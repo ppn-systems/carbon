@@ -236,7 +236,7 @@ public sealed class DesktopOptions
 
     /// <summary>
     /// Gets or sets an explicit path to the local <c>Carbon.Host</c> executable for singleplayer (<c>CARBON_HOST_BINARY</c>, ADR-064).
-    /// When <see langword="null"/>, <c>LocalWorldHost</c> searches next to the client executable and workspace build artifacts.
+    /// When <see langword="null"/>, <c>LocalWorld</c> searches next to the client executable and workspace build artifacts.
     /// </summary>
     public string? HostBinaryPath { get; init; }
 

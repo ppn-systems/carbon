@@ -44,25 +44,44 @@ public sealed record CreatureContent(MonsterCatalog Catalog, SpawningConfig Spaw
     }
 
     /// <summary>
-    /// Loads from the first <c>resources/config</c> directory containing <c>monsters.json</c> found walking up from
-    /// <see cref="AppContext.BaseDirectory"/> (published hosts copy it next to the binary; tests resolve the repo copy).
+    /// Searches <paramref name="startDirectory"/> and its ancestors for <c>config</c> (published host layout) or
+    /// <c>resources/config</c> (repository layout) containing <c>monsters.json</c>.
+    /// </summary>
+    /// <param name="startDirectory">Directory to start from (usually <see cref="AppContext.BaseDirectory"/>).</param>
+    /// <returns>The config directory, or <see langword="null"/> when none was found.</returns>
+    public static string? FindConfigDirectory(string startDirectory)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(startDirectory);
+        for (DirectoryInfo? dir = new(startDirectory); dir is not null; dir = dir.Parent)
+        {
+            string published = Path.Combine(dir.FullName, "config");
+            if (File.Exists(Path.Combine(published, MonstersFileName)))
+            {
+                return published;
+            }
+
+            string repo = Path.Combine(dir.FullName, "resources", "config");
+            if (File.Exists(Path.Combine(repo, MonstersFileName)))
+            {
+                return repo;
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>
+    /// Loads from the first <c>config</c> or <c>resources/config</c> directory containing <c>monsters.json</c>
+    /// found walking up from <see cref="AppContext.BaseDirectory"/> (or <see cref="Environment.CurrentDirectory"/>).
     /// </summary>
     /// <returns>The validated content.</returns>
     /// <exception cref="DirectoryNotFoundException">Thrown when no config directory is found.</exception>
     public static CreatureContent LoadDefault()
     {
-        DirectoryInfo? dir = new(AppContext.BaseDirectory);
-        while (dir is not null)
-        {
-            string candidate = Path.Combine(dir.FullName, "resources", "config");
-            if (File.Exists(Path.Combine(candidate, MonstersFileName)))
-            {
-                return LoadFromDirectory(candidate);
-            }
-
-            dir = dir.Parent;
-        }
-
-        throw new DirectoryNotFoundException($"resources/config/{MonstersFileName} not found above '{AppContext.BaseDirectory}'.");
+        string directory = FindConfigDirectory(AppContext.BaseDirectory)
+            ?? FindConfigDirectory(Environment.CurrentDirectory)
+            ?? throw new DirectoryNotFoundException(
+                $"config/{MonstersFileName} or resources/config/{MonstersFileName} not found above '{AppContext.BaseDirectory}'.");
+        return LoadFromDirectory(directory);
     }
 }

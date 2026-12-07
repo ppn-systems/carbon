@@ -41,22 +41,22 @@ internal static class DesktopApplication
         ObjectPoolManager.Configure(packetPool);
         PacketRegistry.Configure(ObjectPoolManager.Shared);
         MultiplayerSession session = new(options);
-        LocalWorldHost localHost = new(options);
+        LocalWorld localWorld = new(options);
 
         try
         {
-            RunWindowLoop(session, localHost, options, capture);
+            RunWindowLoop(session, localWorld, options, capture);
             return 0;
         }
         finally
         {
-            await localHost.DisposeAsync().ConfigureAwait(false);
+            await localWorld.DisposeAsync().ConfigureAwait(false);
             await session.DisposeAsync().ConfigureAwait(false);
             PacketRegistry.Configure(null);
         }
     }
 
-    private static void RunWindowLoop(IWorldSession session, ILocalWorldHost localHost, DesktopOptions options, ICaptureSession? capture)
+    private static void RunWindowLoop(IWorldSession session, ILocalWorld localWorld, DesktopOptions options, ICaptureSession? capture)
     {
         WindowSettings settings = new()
         {
@@ -90,7 +90,7 @@ internal static class DesktopApplication
                     ServerDirectory.Load(options, new FileUserServerStore(options.UserServersFile)),
                     readUiScaleChoice: static () => UiSettings.LoadOrDefault().UiScaleChoice,
                     worlds: new FileLocalWorldStore(options.WorldsDirectory),
-                    localHost: localHost)
+                    localWorld: localWorld)
                 {
                     Audio = audio,
                     Capture = capture,

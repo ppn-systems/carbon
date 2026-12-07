@@ -7,6 +7,7 @@ using Carbon.Desktop.VectorArt.Biomes;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Procedural;
 using Carbon.Maps.Biomes;
+using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;
 using Carbon.Maps.Hydrology;
 using Carbon.Maps.Streaming;
@@ -81,8 +82,9 @@ internal sealed partial class ChunkGeometryBaker
                     TerrainSurface.ToColor(sw),
                     TerrainSurface.ToColor((nw + ne + se + sw) * 0.25f));
 
-                // Every water tile on the shoreline gets lapping foam; about one open-water tile in ten gets a ripple.
-                if (TerrainSurface.IsWater(tile.Biome))
+                // Every uncovered water tile on the shoreline gets lapping foam; about one open-water tile in ten gets a ripple.
+                if (TerrainSurface.IsWater(tile.Biome) &&
+                    (!world.Buildings.TryGetStructure(wtx, wty, out StructureTile covering) || !covering.IsOccupied))
                 {
                     int rippleSeed = (wtx * 92837111) ^ (wty * 689287499);
                     Vector2 toShore = this.ToShore(lx, ly);
@@ -120,8 +122,19 @@ internal sealed partial class ChunkGeometryBaker
 
                 // Foam and spray at the foot of waterfalls
                 this.BakeTileWaterfallSplash(builder, lx, ly, wtx, wty, tileWorldX, tileWorldY, in tile, tileSize);
+            }
+        }
 
-                // Building Structures (Walls, Doors, Floors, Roof Interior Shading)
+        // Building Structures (Walls, Doors, Floors, Roof Interior Shading) in a second pass so multi-tile
+        // structures (e.g. 2x1 market stalls, beds) are not overwritten by the next ground tile.
+        for (int ly = 0; ly < Chunk2D.Size; ly++)
+        {
+            float tileWorldY = cMinY + (ly * tileSize);
+            for (int lx = 0; lx < Chunk2D.Size; lx++)
+            {
+                float tileWorldX = cMinX + (lx * tileSize);
+                int wtx = (chunk.ChunkX * Chunk2D.Size) + lx;
+                int wty = (chunk.ChunkY * Chunk2D.Size) + ly;
                 BakeTileBuildings(builder, wtx, wty, tileWorldX, tileWorldY, world, tileSize, art);
             }
         }

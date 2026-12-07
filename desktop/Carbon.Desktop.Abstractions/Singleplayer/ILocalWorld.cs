@@ -9,7 +9,7 @@ namespace Carbon.Desktop.Abstractions.Singleplayer;
 /// <summary>
 /// Manages the lifecycle of the integrated local <c>Carbon.Host</c> sidecar process for offline singleplayer (ADR-064).
 /// </summary>
-public interface ILocalWorldHost : IAsyncDisposable
+public interface ILocalWorld : IAsyncDisposable
 {
     /// <summary>Gets whether a local world host process is currently running.</summary>
     bool IsRunning { get; }

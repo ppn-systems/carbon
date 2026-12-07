@@ -183,30 +183,30 @@ internal static class AmbientAnimator
         uint seed = (uint)spot.Seed;
         (float crest, float alpha) = ShoreWave(seed, time);
         Vector2 across = new(-spot.ToShore.Y, spot.ToShore.X);
-        float half = tileSize * 0.55f;
-        Vector2 line = spot.Centre + (spot.ToShore * (crest * tileSize * 0.46f));
-        float wobble = MathF.Sin((time * 2.1f) + Hash01(seed, 7)) * 1.2f;
+        float half = tileSize * 0.30f;
+        Vector2 line = spot.Centre + (spot.ToShore * (crest * tileSize * 0.38f));
+        float wobble = MathF.Sin((time * 2.1f) + Hash01(seed, 7)) * 0.9f;
         Vector2 a = line - (across * half) + (spot.ToShore * wobble);
         Vector2 b = line + (across * half) - (spot.ToShore * wobble);
-        batch.DrawLine(a, b, new ColorRgba(240, 252, 255, (byte)(190f * alpha)), 2.2f);
+        batch.DrawLine(a, b, new ColorRgba(240, 252, 255, (byte)(115f * alpha)), 1.5f);
 
         // Bubbly trail a little behind the crest.
         Vector2 trail = line - (spot.ToShore * 3.5f);
-        batch.DrawLine(trail - (across * half * 0.7f), trail + (across * half * 0.6f), new ColorRgba(220, 244, 250, (byte)(90f * alpha)), 1.3f);
+        batch.DrawLine(trail - (across * half * 0.65f), trail + (across * half * 0.55f), new ColorRgba(220, 244, 250, (byte)(56f * alpha)), 1.0f);
     }
 
-    // Shallow water: a faint, slowly drifting web of light on the bottom.
+    // Shallow water: soft horizontal sunlight glints drifting across the bottom.
     private static void DrawCaustic(GeometryBatch batch, in ChunkTerrainRenderer.RippleSpot spot, float time, float tileSize)
     {
         uint seed = (uint)spot.Seed;
-        float r = tileSize * 0.42f;
-        for (int k = 0; k < 3; k++)
+        for (int k = 0; k < 2; k++)
         {
-            float a0 = (time * (0.35f + (k * 0.11f))) + (Hash01(seed, 40 + k) * MathF.Tau);
-            Vector2 p0 = spot.Centre + new Vector2(MathF.Cos(a0) * r, MathF.Sin(a0 * 1.3f) * r * 0.6f);
-            Vector2 p1 = spot.Centre + new Vector2(MathF.Cos(a0 + 2.1f) * r * 0.8f, MathF.Sin((a0 * 0.9f) + 2.1f) * r * 0.7f);
-            float pulse = 0.5f + (0.5f * MathF.Sin((time * 1.7f) + k + Hash01(seed, 50)));
-            batch.DrawLine(p0, p1, new ColorRgba(225, 250, 255, (byte)(28f + (36f * pulse))), 1.1f);
+            float drift = MathF.Sin((time * (0.45f + (k * 0.14f))) + (Hash01(seed, 40 + k) * MathF.Tau)) * tileSize * 0.20f;
+            float offsetY = ((Hash01(seed, 45 + k) - 0.5f) * tileSize * 0.45f) + (k == 0 ? -3f : 3.5f);
+            float pulse = 0.5f + (0.5f * MathF.Sin((time * 1.6f) + k + Hash01(seed, 50)));
+            float len = 5f + (Hash01(seed, 55 + k) * 3f);
+            byte alpha = (byte)(18f + (26f * pulse));
+            batch.FillRectangle(new RectangleF(spot.Centre.X + drift - (len * 0.5f), spot.Centre.Y + offsetY, len, 1.4f), new ColorRgba(225, 250, 255, alpha));
         }
     }
 

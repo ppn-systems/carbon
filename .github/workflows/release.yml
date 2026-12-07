@@ -153,52 +153,6 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends clang zlib1g-dev
 
-      - name: Publish Carbon Desktop (NativeAOT)
-        if: (inputs.target == 'both' || inputs.target == 'desktop') && inputs.publish_mode == 'aot'
-        shell: bash
-        run: |
-          dotnet publish desktop/Carbon.Desktop/Carbon.Desktop.csproj -c Release -r "${{ matrix.platform.rid }}" -p:PublishAot=true -p:Version="${{ needs.plan.outputs.version }}" -p:AssemblyVersion="${{ needs.plan.outputs.assembly_version }}.0" -p:FileVersion="${{ needs.plan.outputs.assembly_version }}.0"
-
-      - name: Publish Carbon Desktop (Self-contained)
-        if: (inputs.target == 'both' || inputs.target == 'desktop') && inputs.publish_mode == 'self-contained'
-        shell: bash
-        run: |
-          dotnet publish desktop/Carbon.Desktop/Carbon.Desktop.csproj -c Release -r "${{ matrix.platform.rid }}" --self-contained -p:PublishAot=false -p:PublishSingleFile=true -p:Version="${{ needs.plan.outputs.version }}" -p:AssemblyVersion="${{ needs.plan.outputs.assembly_version }}.0" -p:FileVersion="${{ needs.plan.outputs.assembly_version }}.0"
-
-      - name: Verify & package Carbon Desktop
-        if: inputs.target == 'both' || inputs.target == 'desktop'
-        shell: bash
-        env:
-          RID: ${{ matrix.platform.rid }}
-          TAG: ${{ needs.plan.outputs.tag }}
-          ARCHIVE: ${{ matrix.platform.archive }}
-        run: |
-          set -euo pipefail
-          pub_dir="artifacts/publish/Carbon.Desktop/release_${RID}"
-          ext=""
-          if [[ "$RID" == win-* ]]; then ext=".exe"; fi
-
-          client_bin="${pub_dir}/Carbon${ext}"
-          host_bin="${pub_dir}/host/Carbon.Host${ext}"
-          test -f "$client_bin" || { echo "::error::Missing $client_bin"; exit 1; }
-          test -f "$host_bin" || { echo "::error::Missing $host_bin"; exit 1; }
-
-          leftover=$(find "$pub_dir" -type f \( -name "*.pdb" -o -name "*.xml" \) | wc -l)
-          if [ "$leftover" -ne 0 ]; then
-            echo "::error::Found unexpected .pdb/.xml files in desktop publish output ($leftover)"
-            exit 1
-          fi
-
-          mkdir -p dist
-          out="dist/carbon-desktop-${TAG}-${RID}.${ARCHIVE}"
-          if [ "$ARCHIVE" = "zip" ]; then
-            pwsh -NoProfile -Command "Compress-Archive -Path '${pub_dir}/*' -DestinationPath '${out}' -Force"
-          else
-            chmod +x "$client_bin" "$host_bin"
-            tar -czf "$out" -C "$pub_dir" .
-          fi
-          ls -lh "$out"
-
       - name: Publish Carbon Server (NativeAOT)
         if: (inputs.target == 'both' || inputs.target == 'server') && inputs.publish_mode == 'aot'
         shell: bash
@@ -236,6 +190,60 @@ jobs:
             pwsh -NoProfile -Command "Compress-Archive -Path '${pub_dir}/*' -DestinationPath '${out}' -Force"
           else
             chmod +x "$host_bin"
+            tar -czf "$out" -C "$pub_dir" .
+          fi
+          ls -lh "$out"
+
+      - name: Publish Carbon Desktop (NativeAOT)
+        if: (inputs.target == 'both' || inputs.target == 'desktop') && inputs.publish_mode == 'aot'
+        shell: bash
+        run: |
+          staged_host_arg=()
+          if [ "${{ inputs.target }}" = "both" ]; then
+            staged_host_arg=("-p:StagedLocalHostDir=${{ github.workspace }}/artifacts/publish/Carbon.Host/release_${{ matrix.platform.rid }}")
+          fi
+          dotnet publish desktop/Carbon.Desktop/Carbon.Desktop.csproj -c Release -r "${{ matrix.platform.rid }}" -p:PublishAot=true -p:Version="${{ needs.plan.outputs.version }}" -p:AssemblyVersion="${{ needs.plan.outputs.assembly_version }}.0" -p:FileVersion="${{ needs.plan.outputs.assembly_version }}.0" "${staged_host_arg[@]}"
+
+      - name: Publish Carbon Desktop (Self-contained)
+        if: (inputs.target == 'both' || inputs.target == 'desktop') && inputs.publish_mode == 'self-contained'
+        shell: bash
+        run: |
+          staged_host_arg=()
+          if [ "${{ inputs.target }}" = "both" ]; then
+            staged_host_arg=("-p:StagedLocalHostDir=${{ github.workspace }}/artifacts/publish/Carbon.Host/release_${{ matrix.platform.rid }}")
+          fi
+          dotnet publish desktop/Carbon.Desktop/Carbon.Desktop.csproj -c Release -r "${{ matrix.platform.rid }}" --self-contained -p:PublishAot=false -p:PublishSingleFile=true -p:Version="${{ needs.plan.outputs.version }}" -p:AssemblyVersion="${{ needs.plan.outputs.assembly_version }}.0" -p:FileVersion="${{ needs.plan.outputs.assembly_version }}.0" "${staged_host_arg[@]}"
+
+      - name: Verify & package Carbon Desktop
+        if: inputs.target == 'both' || inputs.target == 'desktop'
+        shell: bash
+        env:
+          RID: ${{ matrix.platform.rid }}
+          TAG: ${{ needs.plan.outputs.tag }}
+          ARCHIVE: ${{ matrix.platform.archive }}
+        run: |
+          set -euo pipefail
+          pub_dir="artifacts/publish/Carbon.Desktop/release_${RID}"
+          ext=""
+          if [[ "$RID" == win-* ]]; then ext=".exe"; fi
+
+          client_bin="${pub_dir}/Carbon${ext}"
+          host_bin="${pub_dir}/host/Carbon.Host${ext}"
+          test -f "$client_bin" || { echo "::error::Missing $client_bin"; exit 1; }
+          test -f "$host_bin" || { echo "::error::Missing $host_bin"; exit 1; }
+
+          leftover=$(find "$pub_dir" -type f \( -name "*.pdb" -o -name "*.xml" \) | wc -l)
+          if [ "$leftover" -ne 0 ]; then
+            echo "::error::Found unexpected .pdb/.xml files in desktop publish output ($leftover)"
+            exit 1
+          fi
+
+          mkdir -p dist
+          out="dist/carbon-desktop-${TAG}-${RID}.${ARCHIVE}"
+          if [ "$ARCHIVE" = "zip" ]; then
+            pwsh -NoProfile -Command "Compress-Archive -Path '${pub_dir}/*' -DestinationPath '${out}' -Force"
+          else
+            chmod +x "$client_bin" "$host_bin"
             tar -czf "$out" -C "$pub_dir" .
           fi
           ls -lh "$out"

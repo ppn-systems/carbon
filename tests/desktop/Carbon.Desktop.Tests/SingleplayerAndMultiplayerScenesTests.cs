@@ -43,7 +43,7 @@ public sealed class SingleplayerAndMultiplayerScenesTests : IDisposable, IAsyncD
     private readonly IInputState _input = Substitute.For<IInputState>();
     private readonly ISceneDirector _scenes = Substitute.For<ISceneDirector>();
     private readonly IWorldSession _session = Substitute.For<IWorldSession>();
-    private readonly ILocalWorldHost _localHost = Substitute.For<ILocalWorldHost>();
+    private readonly ILocalWorld _localWorld = Substitute.For<ILocalWorld>();
     private readonly IServerProbe _probe = Substitute.For<IServerProbe>();
     private readonly List<IScene> _changes = [];
     private readonly SceneContext _context;
@@ -87,7 +87,7 @@ public sealed class SingleplayerAndMultiplayerScenesTests : IDisposable, IAsyncD
             _servers,
             _probe,
             worlds: _worlds,
-            localHost: _localHost);
+            localWorld: _localWorld);
     }
 
     public void Dispose()
@@ -109,7 +109,7 @@ public sealed class SingleplayerAndMultiplayerScenesTests : IDisposable, IAsyncD
     public async ValueTask DisposeAsync()
     {
         this.Dispose();
-        await _localHost.DisposeAsync().ConfigureAwait(false);
+        await _localWorld.DisposeAsync().ConfigureAwait(false);
         await _session.DisposeAsync().ConfigureAwait(false);
     }
 
@@ -238,7 +238,7 @@ public sealed class SingleplayerAndMultiplayerScenesTests : IDisposable, IAsyncD
     [Fact]
     public void SingleplayerWorldScene_CreateLaunchAndTwoStepDeleteWorkCleanly()
     {
-        _localHost.StartAsync(Arg.Any<LocalWorldEntry>(), Arg.Any<CancellationToken>())
+        _localWorld.StartAsync(Arg.Any<LocalWorldEntry>(), Arg.Any<CancellationToken>())
             .Returns(Task.FromResult(new LocalWorldEndpoint("127.0.0.1", 59001, 59002, "local", "SECRET")));
         _session.LoginAsync("127.0.0.1", 59001, "local", "SECRET", Arg.Any<CancellationToken>())
             .Returns(Task.FromResult(new AuthOutcome(true, string.Empty)));
@@ -291,7 +291,7 @@ public sealed class SingleplayerAndMultiplayerScenesTests : IDisposable, IAsyncD
     public async Task SingleplayerWorldScene_WhenHostMissing_ShowsFriendlyErrorAndClearsSingleplayerFlag()
     {
         _ = _worlds.Create("BrokenWorld", 7UL);
-        _localHost.StartAsync(Arg.Any<LocalWorldEntry>(), Arg.Any<CancellationToken>())
+        _localWorld.StartAsync(Arg.Any<LocalWorldEntry>(), Arg.Any<CancellationToken>())
             .Returns<LocalWorldEndpoint>(_ => throw new FileNotFoundException("missing host"));
 
         using SingleplayerWorldScene sp = new(_flow);
@@ -311,7 +311,7 @@ public sealed class SingleplayerAndMultiplayerScenesTests : IDisposable, IAsyncD
         loading.HasFailed.Should().BeTrue();
         loading.ErrorMessage.Should().Be(GameText.Get("singleplayer.error.host_missing"));
         _flow.IsSingleplayer.Should().BeFalse();
-        await _localHost.Received(1).StopAsync().ConfigureAwait(true);
+        await _localWorld.Received(1).StopAsync().ConfigureAwait(true);
 
         this.Click(CenterOf(loading.BackButtonBounds));
         loading.Update(_context, 0.016);
@@ -323,7 +323,7 @@ public sealed class SingleplayerAndMultiplayerScenesTests : IDisposable, IAsyncD
     {
         LocalWorldEntry world = _worlds.Create("ChunkWorld", 987654321UL);
         TaskCompletionSource<LocalWorldEndpoint> hostGate = new(TaskCreationOptions.RunContinuationsAsynchronously);
-        _localHost.StartAsync(world, Arg.Any<CancellationToken>()).Returns(hostGate.Task);
+        _localWorld.StartAsync(world, Arg.Any<CancellationToken>()).Returns(hostGate.Task);
         _session.LoginAsync("127.0.0.1", 59001, "local", "SECRET", Arg.Any<CancellationToken>())
             .Returns(Task.FromResult(new AuthOutcome(true, string.Empty)));
 
@@ -347,10 +347,10 @@ public sealed class SingleplayerAndMultiplayerScenesTests : IDisposable, IAsyncD
     }
 
     [Fact]
-    public async Task WorldLoadingScene_WhenLocalHostTimesOut_ShowsFailureAndAllowsReturning()
+    public async Task WorldLoadingScene_WhenLocalWorldTimesOut_ShowsFailureAndAllowsReturning()
     {
         LocalWorldEntry timeoutWorld = _worlds.Create("TimeoutWorld", 11UL);
-        _localHost.StartAsync(timeoutWorld, Arg.Any<CancellationToken>())
+        _localWorld.StartAsync(timeoutWorld, Arg.Any<CancellationToken>())
             .Returns<LocalWorldEndpoint>(_ => throw new TimeoutException("timed out"));
 
         using WorldLoadingScene timeoutLoading = new(_flow, timeoutWorld);
@@ -361,11 +361,11 @@ public sealed class SingleplayerAndMultiplayerScenesTests : IDisposable, IAsyncD
         timeoutLoading.HasFailed.Should().BeTrue();
         timeoutLoading.ErrorMessage.Should().Be(GameText.Get("singleplayer.error.start_failed"));
         _flow.IsSingleplayer.Should().BeFalse();
-        await _localHost.Received(1).StopAsync().ConfigureAwait(true);
+        await _localWorld.Received(1).StopAsync().ConfigureAwait(true);
 
         LocalWorldEntry cancelWorld = _worlds.Create("CanceledWorld", 12UL);
-        _localHost.ClearReceivedCalls();
-        _localHost.StartAsync(cancelWorld, Arg.Any<CancellationToken>())
+        _localWorld.ClearReceivedCalls();
+        _localWorld.StartAsync(cancelWorld, Arg.Any<CancellationToken>())
             .Returns<LocalWorldEndpoint>(_ => throw new OperationCanceledException("internal timeout"));
 
         using WorldLoadingScene cancelLoading = new(_flow, cancelWorld);
@@ -376,7 +376,7 @@ public sealed class SingleplayerAndMultiplayerScenesTests : IDisposable, IAsyncD
         cancelLoading.HasFailed.Should().BeTrue("uncancelled internal OperationCanceledException must surface failure instead of hanging");
         cancelLoading.ErrorMessage.Should().Be(GameText.Get("singleplayer.error.start_failed"));
         _flow.IsSingleplayer.Should().BeFalse();
-        await _localHost.Received(1).StopAsync().ConfigureAwait(true);
+        await _localWorld.Received(1).StopAsync().ConfigureAwait(true);
     }
 
     [Fact]
@@ -405,7 +405,7 @@ public sealed class SingleplayerAndMultiplayerScenesTests : IDisposable, IAsyncD
     }
 
     [Fact]
-    public async Task MenuFlow_ReturnToTitleInSingleplayer_StopsLocalHost()
+    public async Task MenuFlow_ReturnToTitleInSingleplayer_StopsLocalWorld()
     {
         LocalWorldEntry world = _worlds.Create("Solo", 123UL);
         _flow.IsSingleplayer = true;
@@ -414,7 +414,7 @@ public sealed class SingleplayerAndMultiplayerScenesTests : IDisposable, IAsyncD
         await _flow.ReturnToTitleAsync().ConfigureAwait(true);
 
         await _session.Received(1).LogoutAsync(Arg.Any<CancellationToken>()).ConfigureAwait(true);
-        await _localHost.Received(1).StopAsync().ConfigureAwait(true);
+        await _localWorld.Received(1).StopAsync().ConfigureAwait(true);
         _flow.IsSingleplayer.Should().BeFalse();
         _flow.ActiveLocalWorld.Should().BeNull();
     }
@@ -474,11 +474,11 @@ public sealed class SingleplayerAndMultiplayerScenesTests : IDisposable, IAsyncD
     }
 
     [Fact]
-    public async Task WorldLoadingScene_WhenCanceledDuringLogin_StopsLocalHost()
+    public async Task WorldLoadingScene_WhenCanceledDuringLogin_StopsLocalWorld()
     {
         LocalWorldEntry world = _worlds.Create("CancelLoginWorld", 555UL);
         TaskCompletionSource<AuthOutcome> loginGate = new(TaskCreationOptions.RunContinuationsAsynchronously);
-        _localHost.StartAsync(world, Arg.Any<CancellationToken>())
+        _localWorld.StartAsync(world, Arg.Any<CancellationToken>())
             .Returns(Task.FromResult(new LocalWorldEndpoint("127.0.0.1", 59003, 59004, "local", "SECRET")));
         _session.LoginAsync("127.0.0.1", 59003, "local", "SECRET", Arg.Any<CancellationToken>())
             .Returns(call =>
@@ -495,7 +495,7 @@ public sealed class SingleplayerAndMultiplayerScenesTests : IDisposable, IAsyncD
         loading.Leave(_context);
         await Task.Delay(40).ConfigureAwait(true);
 
-        await _localHost.Received(1).StopAsync().ConfigureAwait(true);
+        await _localWorld.Received(1).StopAsync().ConfigureAwait(true);
     }
 
     [Fact]
@@ -531,9 +531,9 @@ public sealed class SingleplayerAndMultiplayerScenesTests : IDisposable, IAsyncD
     }
 
     [Fact]
-    public async Task LocalWorldHost_DisposeAsync_IsIdempotentAndClearsIsRunning()
+    public async Task LocalWorld_DisposeAsync_IsIdempotentAndClearsIsRunning()
     {
-        using Carbon.Desktop.Networking.Singleplayer.LocalWorldHost host = new(new DesktopOptions());
+        using Carbon.Desktop.Networking.Singleplayer.LocalWorld host = new(new DesktopOptions());
         await host.DisposeAsync().ConfigureAwait(true);
         await host.DisposeAsync().ConfigureAwait(true);
 
@@ -543,9 +543,9 @@ public sealed class SingleplayerAndMultiplayerScenesTests : IDisposable, IAsyncD
     }
 
     [Fact]
-    public void LocalWorldHost_SyncDispose_IsIdempotent()
+    public void LocalWorld_SyncDispose_IsIdempotent()
     {
-        using Carbon.Desktop.Networking.Singleplayer.LocalWorldHost host = new(new DesktopOptions());
+        using Carbon.Desktop.Networking.Singleplayer.LocalWorld host = new(new DesktopOptions());
         host.Dispose();
         host.Dispose();
 

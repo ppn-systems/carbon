@@ -3,7 +3,9 @@
 using System;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Procedural;
+using Carbon.Maps.Biomes;
 using Carbon.Maps.Building.Structures;
+using Carbon.Maps.Data;
 using Carbon.Maps.Streaming;
 
 namespace Carbon.Desktop.Rendering.World;
@@ -154,10 +156,10 @@ internal static partial class SmartStructureBaker
         bool hasS,
         bool hasW)
     {
-        ColorRgba mortar = new(88, 92, 99, 255);
-        ColorRgba stoneBase = new(142, 146, 154, 255);
-        ColorRgba hi = new(255, 255, 255, 45);
-        ColorRgba curb = new(108, 113, 122, 255);
+        ColorRgba mortar = new(110, 115, 124, 255);
+        ColorRgba stoneBase = new(144, 149, 158, 255);
+        ColorRgba hi = new(255, 255, 255, 42);
+        ColorRgba curb = new(118, 124, 134, 255);
 
         t.Rect(x, y, s, s, mortar);
 
@@ -203,6 +205,46 @@ internal static partial class SmartStructureBaker
         }
     }
 
+    private static bool IsBridgeTile(ChunkWorld2D world, int tx, int ty)
+    {
+        if (world.Buildings.TryGetStructure(tx, ty, out StructureTile s) &&
+            !s.IsDestroyed &&
+            s.Type == StructureType.WoodBridge)
+        {
+            return true;
+        }
+
+        return world.Construction.TryGetRecord(tx, ty, out StructureRecord rec) &&
+               rec.FloorBeneath == StructureType.WoodBridge;
+    }
+
+    private static bool IsBridgeApproach(ChunkWorld2D world, int tx, int ty)
+    {
+        if (HasFloorContinuity(world, tx, ty))
+        {
+            return true;
+        }
+
+        MapTile tile = world.PeekTileAtWorld(tx, ty);
+        return !TerrainSurface.IsWater(tile.Biome) && tile.Biome != BiomeType.SkyAbyss;
+    }
+
+    private static int CountBridgeSpan(ChunkWorld2D world, int tx, int ty, int dx, int dy)
+    {
+        int count = 0;
+        for (int step = 1; step <= 16; step++)
+        {
+            if (!IsBridgeTile(world, tx + (dx * step), ty + (dy * step)))
+            {
+                break;
+            }
+
+            count++;
+        }
+
+        return count;
+    }
+
     private static void BakeWoodBridge(
         in SurfaceTarget t,
         int wtx,
@@ -214,29 +256,64 @@ internal static partial class SmartStructureBaker
         uint h,
         ChunkWorld2D world)
     {
+        bool bridgeN = IsBridgeTile(world, wtx, wty - 1);
+        bool bridgeS = IsBridgeTile(world, wtx, wty + 1);
+        bool bridgeE = IsBridgeTile(world, wtx + 1, wty);
+        bool bridgeW = IsBridgeTile(world, wtx - 1, wty);
+
         bool hasN = HasBridgeOrFloor(world, wtx, wty - 1);
         bool hasS = HasBridgeOrFloor(world, wtx, wty + 1);
         bool hasE = HasBridgeOrFloor(world, wtx + 1, wty);
         bool hasW = HasBridgeOrFloor(world, wtx - 1, wty);
-        bool verticalRun = (hasN || hasS) && !(hasE && hasW);
 
-        ColorRgba waterShadow = new(0, 0, 0, 54);
+        int distN = CountBridgeSpan(world, wtx, wty, 0, -1);
+        int distS = CountBridgeSpan(world, wtx, wty, 0, 1);
+        int distW = CountBridgeSpan(world, wtx, wty, -1, 0);
+        int distE = CountBridgeSpan(world, wtx, wty, 1, 0);
+
+        int nsApproach = (IsBridgeApproach(world, wtx, wty - distN - 1) ? 1 : 0) +
+                         (IsBridgeApproach(world, wtx, wty + distS + 1) ? 1 : 0);
+        int ewApproach = (IsBridgeApproach(world, wtx - distW - 1, wty) ? 1 : 0) +
+                         (IsBridgeApproach(world, wtx + distE + 1, wty) ? 1 : 0);
+
+        int spanNS = distN + distS;
+        int spanEW = distW + distE;
+        bool verticalRun = nsApproach != ewApproach
+            ? nsApproach > ewApproach
+            : (spanNS != spanEW
+                ? spanNS > spanEW
+                : (hasN || hasS) && !(hasE && hasW));
+
+        ColorRgba waterShadow = new(0, 0, 0, 48);
         ColorRgba beam = new(96, 64, 34, 255);
         ColorRgba plankA = VaryColor(new ColorRgba(174, 128, 76, 255), h, 8);
         ColorRgba plankB = VaryColor(new ColorRgba(152, 108, 62, 255), h ^ 0x51U, 8);
+        ColorRgba plankHi = new(255, 240, 215, 34);
         ColorRgba rail = new(118, 78, 42, 255);
         ColorRgba trim = new(62, 40, 20, 255);
 
-        t.Rect(x + (1.5f * u), y + (3f * u), s, s, waterShadow);
-
         if (verticalRun)
         {
-            t.Rect(x + (2f * u), y, 28f * u, s, beam);
+            float leftX = bridgeW ? x : x + (2f * u);
+            float rightX = bridgeE ? x + s : x + s - (2f * u);
+            float spanW = rightX - leftX;
+            if (!bridgeS)
+            {
+                t.Rect(leftX, y + s, spanW, 2.8f * u, waterShadow);
+            }
+
+            if (!bridgeE)
+            {
+                t.Rect(rightX, y, 2.2f * u, s, waterShadow);
+            }
+
+            t.Rect(leftX, y, spanW, s, beam);
             for (int i = 0; i < 4; i++)
             {
-                float py = y + (i * 8f * u) + (0.6f * u);
-                t.Rect(x + (3.5f * u), py, 25f * u, 6.8f * u, (i & 1) == 0 ? plankA : plankB);
-                t.Rect(x + (3.5f * u), py + (6.4f * u), 25f * u, 0.7f * u, trim);
+                float py = y + (i * 8f * u);
+                t.Rect(leftX, py + (0.4f * u), spanW, 6.8f * u, (i & 1) == 0 ? plankA : plankB);
+                t.Rect(leftX, py + (0.4f * u), spanW, 0.9f * u, plankHi);
+                t.Rect(leftX, py + (7.2f * u), spanW, 0.8f * u, trim);
             }
 
             if (!hasW)
@@ -255,12 +332,26 @@ internal static partial class SmartStructureBaker
         }
         else
         {
-            t.Rect(x, y + (2f * u), s, 28f * u, beam);
+            float topY = bridgeN ? y : y + (2f * u);
+            float botY = bridgeS ? y + s : y + s - (2f * u);
+            float spanH = botY - topY;
+            if (!bridgeS)
+            {
+                t.Rect(x, botY, s, 2.8f * u, waterShadow);
+            }
+
+            if (!bridgeE)
+            {
+                t.Rect(x + s, topY, 2.2f * u, spanH, waterShadow);
+            }
+
+            t.Rect(x, topY, s, spanH, beam);
             for (int i = 0; i < 4; i++)
             {
-                float px = x + (i * 8f * u) + (0.6f * u);
-                t.Rect(px, y + (3.5f * u), 6.8f * u, 25f * u, (i & 1) == 0 ? plankA : plankB);
-                t.Rect(px + (6.4f * u), y + (3.5f * u), 0.7f * u, 25f * u, trim);
+                float px = x + (i * 8f * u);
+                t.Rect(px + (0.4f * u), topY, 6.8f * u, spanH, (i & 1) == 0 ? plankA : plankB);
+                t.Rect(px + (0.4f * u), topY, 0.9f * u, spanH, plankHi);
+                t.Rect(px + (7.2f * u), topY, 0.8f * u, spanH, trim);
             }
 
             if (!hasN)

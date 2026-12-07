@@ -80,6 +80,17 @@ public sealed class SpawningConfig
     /// <summary>Gets optional land-biome boss lair configurations (ADR-048).</summary>
     public IReadOnlyList<BossLairConfig> LandBossLairs { get; set; } = [];
 
+    /// <summary>Returns a shallow copy of this configuration with <see cref="SafeZoneRadius"/> overridden.</summary>
+    /// <param name="safeZoneRadius">Non-negative safe zone radius around the world origin.</param>
+    /// <returns>A new <see cref="SpawningConfig"/> instance with the requested safe zone radius.</returns>
+    public SpawningConfig WithSafeZoneRadius(float safeZoneRadius)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegative(safeZoneRadius);
+        SpawningConfig copy = (SpawningConfig)this.MemberwiseClone();
+        copy.SafeZoneRadius = safeZoneRadius;
+        return copy;
+    }
+
     /// <summary>
     /// Parses and validates a <c>spawning.json</c> document.
     /// </summary>

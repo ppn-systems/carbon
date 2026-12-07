@@ -14,6 +14,8 @@
         <PublishDocumentationFiles>false</PublishDocumentationFiles>
         <_PublishFinalizeAfterTarget Condition="'$(PublishAot)' == 'true'">CopyNativeBinary</_PublishFinalizeAfterTarget>
         <_PublishFinalizeAfterTarget Condition="'$(PublishAot)' != 'true'">Publish</_PublishFinalizeAfterTarget>
+        <_LocalHostProject>..\..\server\Carbon.Host\Carbon.Host.csproj</_LocalHostProject>
+        <_LocalHostAssetsFile>$(ArtifactsPath)\obj\Carbon.Host\project.assets.json</_LocalHostAssetsFile>
     </PropertyGroup>
 
     <ItemGroup>
@@ -52,8 +54,9 @@
         <Content Include="..\..\resources\client\**\*.ini" Link="resources\client\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     </ItemGroup>
 
-    <Target Name="StageLocalHostSidecar" AfterTargets="Build" Condition="'$(DesignTimeBuild)' != 'true' and '$(StageLocalHostSidecar)' != 'false'">
-        <MSBuild Projects="..\..\server\Carbon.Host\Carbon.Host.csproj" Targets="Build" Properties="Configuration=$(Configuration)">
+    <Target Name="StageLocalHostSidecar" AfterTargets="Build" Condition="'$(DesignTimeBuild)' != 'true' and '$(StageLocalHostSidecar)' != 'false' and '$(_IsPublishing)' != 'true'">
+        <Exec Condition="!Exists('$(_LocalHostAssetsFile)')" Command="dotnet restore &quot;$(_LocalHostProject)&quot; --nologo" />
+        <MSBuild Projects="$(_LocalHostProject)" Targets="Build" Properties="Configuration=$(Configuration)" RemoveProperties="RuntimeIdentifier;SelfContained;PublishAot;PublishSingleFile;PublishDir">
             <Output TaskParameter="TargetOutputs" ItemName="_StagedLocalHostAssembly" />
         </MSBuild>
         <PropertyGroup>
@@ -77,18 +80,45 @@
             <_LauncherExt Condition="$(RuntimeIdentifier.StartsWith('win')) or ('$(RuntimeIdentifier)' == '' and '$(OS)' == 'Windows_NT')">.exe</_LauncherExt>
             <_PublishedRootDir>$([MSBuild]::EnsureTrailingSlash($([System.IO.Path]::GetFullPath('$(PublishDir)'))))</_PublishedRootDir>
             <_PublishedHostDir>$(_PublishedRootDir)host/</_PublishedHostDir>
+            <_PublishedHostDirNoSlash>$([System.IO.Path]::Combine($([System.IO.Path]::GetFullPath('$(PublishDir)')), 'host'))</_PublishedHostDirNoSlash>
         </PropertyGroup>
-        <MSBuild Condition="'$(PublishAot)' == 'true' and '$(RuntimeIdentifier)' != ''" Projects="..\..\server\Carbon.Host\Carbon.Host.csproj" Targets="Publish" Properties="Configuration=$(Configuration);RuntimeIdentifier=$(RuntimeIdentifier);PublishDir=$(_PublishedHostDir);CopyOutputSymbolsToPublishDirectory=false;PublishDocumentationFiles=false" />
-        <MSBuild Condition="'$(PublishAot)' != 'true' or '$(RuntimeIdentifier)' == ''" Projects="..\..\server\Carbon.Host\Carbon.Host.csproj" Targets="Build" Properties="Configuration=$(Configuration)">
+
+        <!-- Path 1: Pre-published host directory supplied by CI when packaging both Server and Desktop. -->
+        <PropertyGroup Condition="'$(StagedLocalHostDir)' != ''">
+            <_StagedLocalHostRoot>$([MSBuild]::EnsureTrailingSlash($([System.IO.Path]::GetFullPath('$(StagedLocalHostDir)'))))</_StagedLocalHostRoot>
+        </PropertyGroup>
+        <ItemGroup Condition="'$(StagedLocalHostDir)' != ''">
+            <_PrebuiltLocalHostFiles Include="$(_StagedLocalHostRoot)**\*" Exclude="$(_StagedLocalHostRoot)**\*.pdb;$(_StagedLocalHostRoot)**\*.xml" />
+        </ItemGroup>
+        <Error Condition="'$(StagedLocalHostDir)' != '' and '@(_PrebuiltLocalHostFiles)' == ''" Text="StagedLocalHostDir '$(StagedLocalHostDir)' contains no files to stage for Carbon.Host." />
+        <Copy Condition="'$(StagedLocalHostDir)' != ''" SourceFiles="@(_PrebuiltLocalHostFiles)" DestinationFiles="@(_PrebuiltLocalHostFiles->'$(_PublishedHostDir)%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" />
+
+        <!-- Path 2: Standalone RID publish (NativeAOT or self-contained); dotnet publish restores and builds Carbon.Host in isolation. -->
+        <PropertyGroup Condition="'$(StagedLocalHostDir)' == '' and '$(RuntimeIdentifier)' != ''">
+            <_HostPublishArgs>-p:CopyOutputSymbolsToPublishDirectory=false -p:PublishDocumentationFiles=false --nologo</_HostPublishArgs>
+            <_HostPublishArgs Condition="'$(PublishAot)' == 'true'">$(_HostPublishArgs) -p:PublishAot=true</_HostPublishArgs>
+            <_HostPublishArgs Condition="'$(PublishAot)' != 'true'">$(_HostPublishArgs) -p:PublishAot=false</_HostPublishArgs>
+            <_HostPublishArgs Condition="'$(PublishAot)' != 'true' and '$(SelfContained)' != ''">$(_HostPublishArgs) -p:SelfContained=$(SelfContained)</_HostPublishArgs>
+            <_HostPublishArgs Condition="'$(PublishAot)' != 'true' and '$(PublishSingleFile)' != ''">$(_HostPublishArgs) -p:PublishSingleFile=$(PublishSingleFile)</_HostPublishArgs>
+            <_HostPublishArgs Condition="'$(Version)' != ''">$(_HostPublishArgs) -p:Version=&quot;$(Version)&quot;</_HostPublishArgs>
+            <_HostPublishArgs Condition="'$(AssemblyVersion)' != ''">$(_HostPublishArgs) -p:AssemblyVersion=&quot;$(AssemblyVersion)&quot;</_HostPublishArgs>
+            <_HostPublishArgs Condition="'$(FileVersion)' != ''">$(_HostPublishArgs) -p:FileVersion=&quot;$(FileVersion)&quot;</_HostPublishArgs>
+        </PropertyGroup>
+        <Exec Condition="'$(StagedLocalHostDir)' == '' and '$(RuntimeIdentifier)' != ''" Command="dotnet publish &quot;$(_LocalHostProject)&quot; -c $(Configuration) -r $(RuntimeIdentifier) -o &quot;$(_PublishedHostDirNoSlash)&quot; $(_HostPublishArgs)" />
+
+        <!-- Path 3: Framework-dependent publish without a RuntimeIdentifier. -->
+        <Exec Condition="'$(StagedLocalHostDir)' == '' and '$(RuntimeIdentifier)' == '' and !Exists('$(_LocalHostAssetsFile)')" Command="dotnet restore &quot;$(_LocalHostProject)&quot; --nologo" />
+        <MSBuild Condition="'$(StagedLocalHostDir)' == '' and '$(RuntimeIdentifier)' == ''" Projects="$(_LocalHostProject)" Targets="Build" Properties="Configuration=$(Configuration)" RemoveProperties="RuntimeIdentifier;SelfContained;PublishAot;PublishSingleFile;PublishDir">
             <Output TaskParameter="TargetOutputs" ItemName="_PublishedLocalHostAssembly" />
         </MSBuild>
-        <PropertyGroup Condition="'$(PublishAot)' != 'true' or '$(RuntimeIdentifier)' == ''">
+        <PropertyGroup Condition="'$(StagedLocalHostDir)' == '' and '$(RuntimeIdentifier)' == ''">
             <_PublishedLocalHostDir>$([System.IO.Path]::GetDirectoryName('%(_PublishedLocalHostAssembly.Identity)'))</_PublishedLocalHostDir>
         </PropertyGroup>
-        <ItemGroup Condition="'$(PublishAot)' != 'true' or '$(RuntimeIdentifier)' == ''">
+        <ItemGroup Condition="'$(StagedLocalHostDir)' == '' and '$(RuntimeIdentifier)' == ''">
             <_PublishedLocalHostFiles Include="$(_PublishedLocalHostDir)\**\*" Exclude="$(_PublishedLocalHostDir)\**\*.pdb;$(_PublishedLocalHostDir)\**\*.xml" />
         </ItemGroup>
-        <Copy Condition="'$(PublishAot)' != 'true' or '$(RuntimeIdentifier)' == ''" SourceFiles="@(_PublishedLocalHostFiles)" DestinationFiles="@(_PublishedLocalHostFiles->'$(PublishDir)host/%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" />
+        <Copy Condition="'$(StagedLocalHostDir)' == '' and '$(RuntimeIdentifier)' == ''" SourceFiles="@(_PublishedLocalHostFiles)" DestinationFiles="@(_PublishedLocalHostFiles->'$(_PublishedHostDir)%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" />
+
         <Move SourceFiles="$(PublishDir)$(AssemblyName)$(_LauncherExt)" DestinationFiles="$(PublishDir)Carbon$(_LauncherExt)" OverwriteReadOnlyFiles="true" Condition="Exists('$(PublishDir)$(AssemblyName)$(_LauncherExt)')" />
         <ItemGroup>
             <_PublishedDebugAndDocFiles Include="$(_PublishedRootDir)**\*.pdb;$(_PublishedRootDir)**\*.xml" />

@@ -7,16 +7,17 @@ using System.Numerics;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Singleplayer;
 using Carbon.Desktop.Menu;
+using Carbon.Desktop.Ui.Menu;
 using Carbon.Desktop.Ui.Menu.Widgets;
 using Carbon.Desktop.Ui.UiSkin;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;
+using Carbon.Graphics.Fonts.Layout;
 using Carbon.Graphics.Fonts.Rendering;
 using Carbon.Graphics.Scenes.Management;
 using Carbon.Graphics.Windowing.Input;
 using Silk.NET.Input;
-using Carbon.Desktop.Ui.Menu;
 
 namespace Carbon.Desktop.Scenes;
 
@@ -28,10 +29,23 @@ namespace Carbon.Desktop.Scenes;
 internal sealed class SingleplayerWorldScene : MenuScene
 {
     private const int VisibleRows = 5;
-    private const float RowPitch = 72f;
-    private const float ListWidth = 680f;
-    private const float FooterWidth = 660f;
+    private const float RowPitch = 84f;
+    private const float RowHeight = 74f;
+    private const float ListWidth = 720f;
+    private const float FooterWidth = 720f;
     private const float DoubleClickSeconds = 0.40f;
+    private static readonly ColorRgba s_selectedRowFill = new(24, 31, 45, 248);
+    private static readonly ColorRgba s_selectedBrassWash = new(212, 186, 130, 26);
+    private static readonly ColorRgba s_selectedBrassGlow = new(245, 224, 172, 68);
+    private static readonly ColorRgba s_modePillFill = new(22, 54, 44, 220);
+    private static readonly ColorRgba s_modePillBorder = new(82, 152, 118, 195);
+    private static readonly ColorRgba s_modePillText = new(166, 234, 194, 255);
+    private static readonly ColorRgba s_playRestFill = new(28, 36, 52, 175);
+    private static readonly ColorRgba s_playSelectedFill = new(38, 92, 66, 235);
+    private static readonly ColorRgba s_timestampText = new(170, 184, 206, 235);
+    private static readonly ColorRgba s_idText = new(148, 162, 184, 220);
+    private static readonly ColorRgba s_seedText = new(138, 152, 176, 220);
+    private static readonly ColorRgba s_titleShadow = new(4, 6, 12, 195);
 
     internal enum WorldScreenMode
     {
@@ -146,7 +160,7 @@ internal sealed class SingleplayerWorldScene : MenuScene
     protected override bool UseFullWidthBandLayout => true;
 
     /// <inheritdoc/>
-    protected override float BandTop => _mode == WorldScreenMode.List ? 108f : 76f;
+    protected override float BandTop => _mode == WorldScreenMode.List ? 104f : 76f;
 
     /// <inheritdoc/>
     protected override float BandBottom(int canvasHeight) => canvasHeight - 124f;
@@ -223,14 +237,14 @@ internal sealed class SingleplayerWorldScene : MenuScene
             return new RectangleF(fx, bandTop, formW, _formConfirmButton.Bounds.Bottom - bandTop);
         }
 
-        float searchW = 460f;
+        float searchW = 480f;
         _searchField.Bounds = new RectangleF(MathF.Floor((width - searchW) * 0.5f), 54f, searchW, 38f);
 
         float listX = MathF.Floor((width - ListWidth) * 0.5f);
-        float startY = bandTop + 16f;
+        float startY = bandTop + 14f;
         if (_filteredWorlds.Count == 0)
         {
-            _emptyBox = new RectangleF(listX, startY, ListWidth, RowPitch - 8f);
+            _emptyBox = new RectangleF(listX, startY, ListWidth, RowHeight);
             for (int i = 0; i < _rowButtons.Count; i++)
             {
                 _rowButtons[i].Bounds = default;
@@ -247,9 +261,9 @@ internal sealed class SingleplayerWorldScene : MenuScene
             {
                 if (i < visibleCount)
                 {
-                    int worldIdx = _scrollOffset + i;
-                    _rowButtons[i].Bounds = new RectangleF(listX, startY + (i * RowPitch), ListWidth, RowPitch - 8f);
-                    _rowButtons[i].Style = worldIdx == _selectedIndex ? MenuButtonStyle.PrimaryGold : MenuButtonStyle.NeutralSlate;
+                    _rowButtons[i].Bounds = new RectangleF(listX, startY + (i * RowPitch), ListWidth, RowHeight);
+                    _rowButtons[i].Style = MenuButtonStyle.NeutralSlate;
+                    _rowButtons[i].IsFocused = false;
                 }
                 else
                 {
@@ -257,13 +271,13 @@ internal sealed class SingleplayerWorldScene : MenuScene
                 }
             }
 
-            float trackH = (VisibleRows * RowPitch) - 8f;
+            float trackH = (VisibleRows * RowPitch) - (RowPitch - RowHeight);
             MenuListScrollbar.ComputeGeometry(listX + ListWidth + 10f, startY, trackH, _filteredWorlds.Count, VisibleRows, _scrollOffset, out _scrollTrack, out _scrollThumb);
         }
 
         float footerX = MathF.Floor((width - FooterWidth) * 0.5f);
-        float row1Y = bandBottom + 8f;
-        float row2Y = bandBottom + 50f;
+        float row1Y = bandBottom + 10f;
+        float row2Y = bandBottom + 52f;
         float topHalfW = MathF.Floor((FooterWidth - 12f) * 0.5f);
         _playButton.Bounds = new RectangleF(footerX, row1Y, topHalfW, 36f);
         _createButton.Bounds = new RectangleF(footerX + topHalfW + 12f, row1Y, FooterWidth - topHalfW - 12f, 36f);
@@ -351,14 +365,16 @@ internal sealed class SingleplayerWorldScene : MenuScene
         {
             int worldIdx = _scrollOffset + i;
             _rowButtons[i].IsEnabled = !busy && !_confirmingDelete;
-            _rowButtons[i].IsFocused = !busy && !_confirmingDelete && worldIdx == _selectedIndex;
+            _rowButtons[i].IsFocused = false;
             if (_rowButtons[i].Update(mousePos, leftDown, leftPressed, dt))
             {
+                bool wasSelected = _selectedIndex == worldIdx;
+                bool clickedPlay = wasSelected && mousePos.X >= _rowButtons[i].Bounds.Right - 48f;
                 bool isDoubleClick = _lastClickedIndex == worldIdx && (this.Elapsed - _lastClickTime) <= DoubleClickSeconds;
                 _lastClickedIndex = worldIdx;
                 _lastClickTime = this.Elapsed;
                 _selectedIndex = worldIdx;
-                if (isDoubleClick)
+                if (isDoubleClick || clickedPlay)
                 {
                     this.BeginLaunch(context, _filteredWorlds[worldIdx]);
                     return;
@@ -596,7 +612,17 @@ internal sealed class SingleplayerWorldScene : MenuScene
             int visibleCount = Math.Min(VisibleRows, _filteredWorlds.Count - _scrollOffset);
             for (int i = 0; i < visibleCount; i++)
             {
-                _rowButtons[i].DrawSkin(spriteBatch, skin);
+                int worldIdx = _scrollOffset + i;
+                bool selected = worldIdx == _selectedIndex;
+                MenuButton row = _rowButtons[i];
+                RectangleF b = RowContentBounds(row);
+                ColorRgba fill = selected
+                    ? s_selectedRowFill
+                    : MenuPalette.Lerp(UiPalette.CardFill, UiPalette.SlotHoverFill, row.HotAmount);
+                ColorRgba border = selected
+                    ? UiPalette.BorderActive
+                    : MenuPalette.Lerp(UiPalette.BorderSubtle, MenuPalette.HoverBorder, row.HotAmount);
+                skin.DrawButton(spriteBatch, in b, fill, border);
             }
         }
 
@@ -633,13 +659,57 @@ internal sealed class SingleplayerWorldScene : MenuScene
         }
 
         _searchField.DrawCursorGeometry(geometry, font);
+        BitmapFont captionFont = this.Flow.Ui.FontSet?.Caption ?? font;
         int visibleCount = Math.Min(VisibleRows, _filteredWorlds.Count - _scrollOffset);
         for (int i = 0; i < visibleCount; i++)
         {
+            int worldIdx = _scrollOffset + i;
+            bool selected = worldIdx == _selectedIndex;
+            LocalWorldEntry world = _filteredWorlds[worldIdx];
+            ref WorldRowTextCache cache = ref this.EnsureRowTextCache(i, world);
             MenuButton row = _rowButtons[i];
-            row.DrawOverlay(geometry);
-            RectangleF thumb = new(row.Bounds.X + 8f, row.Bounds.Y + 6f, 52f, 52f);
-            MenuEmblems.DrawWorldEmblem(geometry, in thumb, _filteredWorlds[_scrollOffset + i].Seed);
+            RectangleF b = RowContentBounds(row);
+
+            if (selected)
+            {
+                float washW = b.Width * 0.58f;
+                Vector2 tl = new(b.X + 4f, b.Y + 4f);
+                Vector2 tr = new(b.X + 4f + washW, b.Y + 4f);
+                Vector2 br = new(b.X + 4f + washW, b.Bottom - 4f);
+                Vector2 bl = new(b.X + 4f, b.Bottom - 4f);
+                ColorRgba clearBrass = s_selectedBrassWash.WithAlpha(0);
+                geometry.FillTriangle(tl, tr, br, s_selectedBrassWash, clearBrass, clearBrass);
+                geometry.FillTriangle(tl, br, bl, s_selectedBrassWash, clearBrass, s_selectedBrassWash);
+                geometry.FillRectangle(new RectangleF(b.X + 3f, b.Y + 4f, 3.5f, b.Height - 8f), UiPalette.BorderActive);
+                geometry.FillRectangle(new RectangleF(b.X + 10f, b.Y + 3f, b.Width - 20f, 1.5f), s_selectedBrassGlow);
+            }
+            else
+            {
+                float bevel = 0.05f + (0.08f * row.HotAmount);
+                geometry.FillRectangle(new RectangleF(b.X + 10f, b.Y + 3f, b.Width - 20f, 1.5f), ColorRgba.White.WithAlphaFactor(bevel));
+            }
+
+            RectangleF thumb = new(b.X + 14f, b.Y + 9f, 56f, 56f);
+            MenuEmblems.DrawWorldEmblem(geometry, in thumb, world.Seed, selected);
+
+            float textX = b.X + 82f;
+            float modeW = captionFont.MeasureString(cache.ModeText, TextLayoutOptions.Default, 1f).Width;
+            float pillW = MathF.Min(modeW + 14f, b.Width - 150f);
+            RectangleF modePill = new(textX, b.Y + 33f, pillW, 18f);
+            geometry.FillRectangle(in modePill, s_modePillFill);
+            geometry.DrawRectangle(in modePill, s_modePillBorder, 1f);
+
+            Vector2 playCenter = new(b.Right - 28f, b.Y + (b.Height * 0.5f));
+            ColorRgba playFill = selected ? s_playSelectedFill : s_playRestFill;
+            ColorRgba playRing = selected ? UiPalette.ConfirmBorder : MenuPalette.Lerp(UiPalette.BorderSubtle, UiPalette.BorderOuter, row.HotAmount);
+            ColorRgba arrowColor = selected ? UiPalette.TextPrimary : MenuPalette.Lerp(UiPalette.TextMuted, UiPalette.TextPrimary, row.HotAmount);
+            geometry.FillCircle(playCenter, 14f, playFill, segments: 20);
+            geometry.DrawCircle(playCenter, 14f, playRing, segments: 20, thickness: 1.5f);
+            geometry.FillTriangle(
+                playCenter + new Vector2(-4f, -5.5f),
+                playCenter + new Vector2(6f, 0f),
+                playCenter + new Vector2(-4f, 5.5f),
+                arrowColor);
         }
 
         if (_scrollTrack.Height > 0f)
@@ -688,42 +758,34 @@ internal sealed class SingleplayerWorldScene : MenuScene
         }
         else
         {
+            BitmapFont titleFont = this.Flow.Ui.FontSet?.Ui ?? font;
+            BitmapFont captionFont = this.Flow.Ui.FontSet?.Caption ?? font;
             int visibleCount = Math.Min(VisibleRows, _filteredWorlds.Count - _scrollOffset);
             for (int i = 0; i < visibleCount; i++)
             {
                 int worldIdx = _scrollOffset + i;
                 LocalWorldEntry world = _filteredWorlds[worldIdx];
-                RectangleF b = _rowButtons[i].Bounds;
-                float textX = b.X + 70f;
-                float textW = b.Width - 84f;
+                RectangleF b = RowContentBounds(_rowButtons[i]);
+                float textX = b.X + 82f;
+                float rightEdge = b.Right - 54f;
                 bool selected = worldIdx == _selectedIndex;
+                ref WorldRowTextCache cache = ref this.EnsureRowTextCache(i, world);
 
-                NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, font, world.Name, new Vector2(textX, b.Y + 6f), textW, selected ? UiPalette.TextWarm : UiPalette.TextPrimary, black, 1f);
+                float playedW = captionFont.MeasureString(cache.PlayedText, TextLayoutOptions.Default, 1f).Width;
+                float playedX = MathF.Max(textX + 90f, rightEdge - playedW);
+                spriteBatch.DrawString(captionFont, cache.PlayedText, new Vector2(playedX, b.Y + 11f), TextLayoutOptions.Default, s_timestampText, 1f);
 
-                int localeVersion = GameText.Current.Version;
-                ref WorldRowTextCache cache = ref _rowTextCache[i];
-                if (!string.Equals(cache.WorldId, world.Id, StringComparison.Ordinal) ||
-                    cache.LastPlayedUtc != world.LastPlayedUtc ||
-                    cache.Seed != world.Seed ||
-                    cache.LocaleVersion != localeVersion)
-                {
-                    cache.WorldId = world.Id;
-                    cache.LastPlayedUtc = world.LastPlayedUtc;
-                    cache.Seed = world.Seed;
-                    cache.LocaleVersion = localeVersion;
-                    string played = world.LastPlayedUtc.ToLocalTime().ToString(GameText.Get("singleplayer.date_format"), CultureInfo.InvariantCulture);
-                    cache.SubLine = GameText.Format(
-                        "singleplayer.world_id_line",
-                        new TextArg("id", world.Id),
-                        new TextArg("played", played));
-                    cache.MetaLine = GameText.Format(
-                        "singleplayer.world_meta",
-                        new TextArg("seed", world.Seed.ToString(CultureInfo.InvariantCulture)),
-                        new TextArg("mode", GameText.Get("singleplayer.mode_survival")));
-                }
+                float titleMaxW = MathF.Max(40f, playedX - textX - 12f);
+                DrawTruncatedCleanString(spriteBatch, titleFont, world.Name, new Vector2(textX, b.Y + 9f), titleMaxW, selected ? UiPalette.TextWarm : UiPalette.TextPrimary, s_titleShadow);
 
-                NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, font, cache.SubLine, new Vector2(textX, b.Y + 26f), textW, UiPalette.TextMuted, black, 1f);
-                NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, font, cache.MetaLine, new Vector2(textX, b.Y + 44f), textW, UiPalette.TextMuted, black, 1f);
+                float modeW = captionFont.MeasureString(cache.ModeText, TextLayoutOptions.Default, 1f).Width;
+                float pillW = MathF.Min(modeW + 14f, b.Width - 150f);
+                DrawTruncatedCleanString(spriteBatch, captionFont, cache.ModeText, new Vector2(textX + 7f, b.Y + 35f), pillW - 14f, s_modePillText);
+
+                float idX = textX + pillW + 10f;
+                DrawTruncatedCleanString(spriteBatch, captionFont, world.Id, new Vector2(idX, b.Y + 35f), rightEdge - idX, s_idText);
+
+                DrawTruncatedCleanString(spriteBatch, captionFont, cache.SeedLine, new Vector2(textX, b.Y + 54f), rightEdge - textX, s_seedText);
             }
         }
 
@@ -839,13 +901,84 @@ internal sealed class SingleplayerWorldScene : MenuScene
         _pendingLaunchWorld = world;
     }
 
+    private static RectangleF RowContentBounds(MenuButton row)
+    {
+        RectangleF b = row.Bounds;
+        return new RectangleF(b.X, b.Y + MathF.Round(row.PressAmount), b.Width, b.Height);
+    }
+
+    private ref WorldRowTextCache EnsureRowTextCache(int slot, LocalWorldEntry world)
+    {
+        int localeVersion = GameText.Current.Version;
+        ref WorldRowTextCache cache = ref _rowTextCache[slot];
+        if (!string.Equals(cache.WorldId, world.Id, StringComparison.Ordinal) ||
+            cache.LastPlayedUtc != world.LastPlayedUtc ||
+            cache.Seed != world.Seed ||
+            cache.LocaleVersion != localeVersion)
+        {
+            cache.WorldId = world.Id;
+            cache.LastPlayedUtc = world.LastPlayedUtc;
+            cache.Seed = world.Seed;
+            cache.LocaleVersion = localeVersion;
+            cache.PlayedText = world.LastPlayedUtc.ToLocalTime().ToString(GameText.Get("singleplayer.date_format"), CultureInfo.InvariantCulture);
+            cache.ModeText = GameText.Get("singleplayer.mode_survival");
+            cache.SeedLine = GameText.Format("singleplayer.seed_line", new TextArg("seed", world.Seed.ToString(CultureInfo.InvariantCulture)));
+        }
+
+        return ref cache;
+    }
+
+    private static void DrawTruncatedCleanString(
+        SpriteBatch spriteBatch,
+        BitmapFont font,
+        ReadOnlySpan<char> text,
+        Vector2 position,
+        float maxWidth,
+        ColorRgba color,
+        ColorRgba? dropShadow = null)
+    {
+        if (text.IsEmpty || maxWidth <= 8f)
+        {
+            return;
+        }
+
+        int capacity = text.Length + 2;
+        char[]? rented = null;
+        Span<char> scratch = capacity <= 256
+            ? stackalloc char[256]
+            : (rented = System.Buffers.ArrayPool<char>.Shared.Rent(capacity));
+        try
+        {
+            ReadOnlySpan<char> fitted = NineSliceUiSkin.TruncateToWidth(font, text, maxWidth, scratch, out _, 1f);
+            if (fitted.IsEmpty)
+            {
+                return;
+            }
+
+            if (dropShadow is { } shadow)
+            {
+                spriteBatch.DrawString(font, fitted, position + Vector2.One, TextLayoutOptions.Default, shadow, 1f);
+            }
+
+            spriteBatch.DrawString(font, fitted, position, TextLayoutOptions.Default, color, 1f);
+        }
+        finally
+        {
+            if (rented is not null)
+            {
+                System.Buffers.ArrayPool<char>.Shared.Return(rented);
+            }
+        }
+    }
+
     private struct WorldRowTextCache
     {
         public string? WorldId;
         public DateTimeOffset LastPlayedUtc;
         public ulong Seed;
         public int LocaleVersion;
-        public string SubLine;
-        public string MetaLine;
+        public string PlayedText;
+        public string ModeText;
+        public string SeedLine;
     }
 }

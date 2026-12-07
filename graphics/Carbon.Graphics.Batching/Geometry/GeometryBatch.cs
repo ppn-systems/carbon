@@ -192,6 +192,31 @@ public sealed class GeometryBatch : IDisposable
     }
 
     /// <summary>
+    /// Draws a filled triangle with per-vertex colors.
+    /// </summary>
+    /// <param name="p0">First vertex coordinate.</param>
+    /// <param name="p1">Second vertex coordinate.</param>
+    /// <param name="p2">Third vertex coordinate.</param>
+    /// <param name="c0">Color at <paramref name="p0"/>.</param>
+    /// <param name="c1">Color at <paramref name="p1"/>.</param>
+    /// <param name="c2">Color at <paramref name="p2"/>.</param>
+    /// <param name="depth">Depth coordinate.</param>
+    public void FillTriangle(Vector2 p0, Vector2 p1, Vector2 p2, ColorRgba c0, ColorRgba c1, ColorRgba c2, float depth = 0f)
+    {
+        this.EnsureActive();
+        this.EnsureCapacity(3, 3);
+
+        uint baseIndex = (uint)_vertexCount;
+        _vertices[_vertexCount++] = new VertexColor(p0.X, p0.Y, depth, c0.PackedValue);
+        _vertices[_vertexCount++] = new VertexColor(p1.X, p1.Y, depth, c1.PackedValue);
+        _vertices[_vertexCount++] = new VertexColor(p2.X, p2.Y, depth, c2.PackedValue);
+
+        _indices[_indexCount++] = baseIndex;
+        _indices[_indexCount++] = baseIndex + 1;
+        _indices[_indexCount++] = baseIndex + 2;
+    }
+
+    /// <summary>
     /// Draws an outlined circle.
     /// </summary>
     /// <param name="center">Circle center in world space.</param>

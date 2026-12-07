@@ -280,9 +280,9 @@ internal sealed partial class ChunkGeometryBaker
         bool west = (mask & CliffFaceMask.West) != 0;
 
         // Outer corners on a diagonal edge are chamfered: one slanted face replaces the south face and the
-        // side face, and the lower ground fills the cut-away triangle. Consecutive corner tiles line up,
-        // so a diagonal cliff (or waterfall) reads as one straight slope instead of a staircase.
-        if (south && (east ^ west))
+        // side face, and the lower ground fills the cut-away triangle. Only apply when the northern neighbour shares
+        // this tile's height, so 1-tile-thin rims below a higher cliff never draw sawtooth triangles above their roof.
+        if (south && (east ^ west) && this.BakeTile(lx, ly - 1).HeightLevel == tile.HeightLevel)
         {
             ref readonly MapTile below = ref this.BakeTile(lx, ly + 1);
             ColorRgba nw = this.CornerColor(lx, ly, in below, art);
@@ -389,8 +389,7 @@ internal sealed partial class ChunkGeometryBaker
         if (structure.Type == StructureType.AirshipBalloon)
         {
             // AirshipBalloon is drawn dynamically on the top foreground layer by AirshipBalloonRenderer;
-            // keep a continuous PlankDeck beneath it so the platform has no cutout hole.
-            SmartStructureBaker.BakeFloor(builder, wtx, wty, x, y, StructureType.PlankDeck, world, s);
+            // any floor beneath it is already baked above via record.FloorBeneath.
             return;
         }
 
@@ -418,12 +417,12 @@ internal sealed partial class ChunkGeometryBaker
                     ReadOnlySpan<CompiledVectorShape> shapes = structure.DoorState == DoorState.Open && structArt.OpenShapes.Length > 0
                         ? structArt.OpenShapes
                         : structArt.Shapes;
-                    if (structArt.IsMultiTile && hasRecord)
+                    if (structArt.IsMultiTile)
                     {
                         // Multi-tile art (beds, workbenches, market stalls) is drawn once across the footprint, at its anchor.
-                        if (record.AnchorOffsetX == 0 && record.AnchorOffsetY == 0)
+                        if (!hasRecord || (record.AnchorOffsetX == 0 && record.AnchorOffsetY == 0))
                         {
-                            VectorMeshBaker.StampFootprintShapes(builder, shapes, x, y, s, structArt.FootprintWidth, structArt.FootprintHeight, (int)record.Rotation);
+                            VectorMeshBaker.StampFootprintShapes(builder, shapes, x, y, s, structArt.FootprintWidth, structArt.FootprintHeight, hasRecord ? (int)record.Rotation : 0);
                         }
                     }
                     else
