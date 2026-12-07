@@ -4,7 +4,7 @@
         <OutputType>Exe</OutputType>
         <RootNamespace>Carbon.Desktop</RootNamespace>
         <AssemblyName>Carbon.Desktop</AssemblyName>
-        <ApplicationIcon>app_icon.ico</ApplicationIcon>
+        <ApplicationIcon>..\..\resources\ui\app_icon.ico</ApplicationIcon>
         <NoWarn>$(NoWarn);CA1303</NoWarn>
         <!-- Silk.NET 2.22 third-party trim/single-file warnings (Windowing/Input platform reflection bypassed via
              GlfwWindowing/GlfwInput.RegisterPlatform; DefaultPathResolver / DependencyContext fallback to AppContext.BaseDirectory).
