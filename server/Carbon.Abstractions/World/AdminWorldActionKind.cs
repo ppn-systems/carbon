@@ -81,4 +81,7 @@ public enum AdminWorldActionKind : byte
 
     /// <summary>Searches for the nearest matching point of interest or biome.</summary>
     LocatePoi = 24,
+
+    /// <summary>Resolves a Minecraft-style target selector against players in this world.</summary>
+    ResolvePlayerSelector = 25,
 }

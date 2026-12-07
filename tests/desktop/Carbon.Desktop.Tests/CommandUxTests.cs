@@ -201,4 +201,38 @@ public sealed class CommandUxTests
         widget.HandleClick(doneCenter, settings, 1280, 720, isSingleplayer: true).Should().Be(SettingsModalAction.SettingChanged);
         widget.CurrentPage.Should().Be(SettingsPage.Menu);
     }
+
+    [Fact]
+    public void CommandSuggestionProvider_SuggestsMinecraftSelectorsAndRelativeCoordinates()
+    {
+        List<CommandTreeEntry> serverCommands =
+        [
+            ParseTree("tp||/tp [player] <x> <y> | /tp [player] <target>"),
+            ParseTree("kill||/kill [player|monsters]"),
+            ParseTree("heal||/heal [player]"),
+        ];
+        List<string> players = ["Alice", "Bob"];
+        List<CommandSuggestion> suggestions = [];
+
+        CommandSuggestionProvider.Populate("/heal @", serverCommands, players, suggestions, out _);
+        suggestions.ConvertAll(s => s.Token).Should().Contain(["@s", "@p", "@a", "@r"]);
+
+        CommandSuggestionProvider.Populate("/kill @e", serverCommands, players, suggestions, out _);
+        suggestions.ConvertAll(s => s.Token).Should().Contain(["@e", "@e[type=monster]", "@e[type=monster,r=20]", "@e[type=!player]"]);
+
+        CommandSuggestionProvider.Populate("/tp ~", serverCommands, players, suggestions, out _);
+        suggestions.ConvertAll(s => s.Token).Should().Contain("~");
+
+        CommandSuggestionProvider.Populate("/tp @a ~", serverCommands, players, suggestions, out _);
+        suggestions.ConvertAll(s => s.Token).Should().Contain("~");
+
+        CommandSuggestionProvider.Populate("/tp @a ~ ~", serverCommands, players, suggestions, out _);
+        suggestions.ConvertAll(s => s.Token).Should().Contain("~");
+    }
+
+    private static CommandTreeEntry ParseTree(string raw)
+    {
+        CommandTreeEntry.TryParse(raw, out CommandTreeEntry entry).Should().BeTrue();
+        return entry;
+    }
 }

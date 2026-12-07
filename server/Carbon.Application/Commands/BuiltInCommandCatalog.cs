@@ -151,25 +151,53 @@ public static partial class BuiltInCommandCatalog
             return CommandOutcome.Fail(CommandFeedbackCode.InvalidSyntax, "/mute <player> [seconds]");
         }
 
-        if (!ctx.Services.Roster.TryFindOnlinePlayer(ctx.Args[0], out OnlinePlayerEntry target))
-        {
-            return CommandOutcome.Fail(CommandFeedbackCode.PlayerNotFound, ctx.Args[0]);
-        }
-
-        CompiledRole targetRole = ctx.Services.RoleTracker.ResolveConnectionRole(target.ConnectionId);
-        if (ctx.Caller.EffectivePriority <= targetRole.Priority)
-        {
-            return CommandOutcome.Fail(CommandFeedbackCode.TargetHigherPriority, target.Name);
-        }
-
         int seconds = 600;
         if (ctx.Args.Length >= 2 && (!int.TryParse(ctx.Args[1], NumberStyles.Integer, CultureInfo.InvariantCulture, out seconds) || seconds <= 0))
         {
             return CommandOutcome.Fail(CommandFeedbackCode.InvalidArgument, ctx.Args[1], ">0");
         }
 
-        _ = await ctx.Services.Roster.MutePlayerAsync(target.Name, TimeSpan.FromSeconds(seconds), ct).ConfigureAwait(false);
-        return CommandOutcome.Ok(CommandFeedbackCode.PlayerMuted, target.Name, seconds.ToString(CultureInfo.InvariantCulture));
+        CommandTargetResolver.Result resolved = await CommandTargetResolver.ResolvePlayersAsync(
+            ctx,
+            ctx.Args[0],
+            missingMeansSelf: false,
+            "/mute <player> [seconds]",
+            ct).ConfigureAwait(false);
+        if (!resolved.Succeeded)
+        {
+            return resolved.Error;
+        }
+
+        List<OnlinePlayerEntry> allowed = new(resolved.Targets.Length);
+        string? skippedProtected = null;
+        for (int i = 0; i < resolved.Targets.Length; i++)
+        {
+            OnlinePlayerEntry entry = resolved.Targets[i];
+            CompiledRole targetRole = ctx.Services.RoleTracker.ResolveConnectionRole(entry.ConnectionId);
+            if (ctx.Caller.EffectivePriority <= targetRole.Priority)
+            {
+                skippedProtected ??= entry.Name;
+                continue;
+            }
+
+            allowed.Add(entry);
+        }
+
+        if (allowed.Count == 0)
+        {
+            return CommandOutcome.Fail(CommandFeedbackCode.TargetHigherPriority, skippedProtected ?? ctx.Args[0]);
+        }
+
+        string durationText = seconds.ToString(CultureInfo.InvariantCulture);
+        return await CommandTargetResolver.ForEachAsync(
+            ctx,
+            [.. allowed],
+            async (target, token) =>
+            {
+                _ = await ctx.Services.Roster.MutePlayerAsync(target.Name, TimeSpan.FromSeconds(seconds), token).ConfigureAwait(false);
+                return CommandOutcome.Ok(CommandFeedbackCode.PlayerMuted, target.Name, durationText);
+            },
+            ct).ConfigureAwait(false);
     }
 
     private static async Task<CommandOutcome> ExecuteUnmuteAsync(CommandExecutionContext ctx, CancellationToken ct)
@@ -177,6 +205,30 @@ public static partial class BuiltInCommandCatalog
         if (ctx.Args.Length < 1)
         {
             return CommandOutcome.Fail(CommandFeedbackCode.InvalidSyntax, "/unmute <player>");
+        }
+
+        if (Selectors.TargetSelector.LooksLikeSelector(ctx.Args[0]))
+        {
+            CommandTargetResolver.Result resolved = await CommandTargetResolver.ResolvePlayersAsync(
+                ctx,
+                ctx.Args[0],
+                missingMeansSelf: false,
+                "/unmute <player>",
+                ct).ConfigureAwait(false);
+            if (!resolved.Succeeded)
+            {
+                return resolved.Error;
+            }
+
+            return await CommandTargetResolver.ForEachAsync(
+                ctx,
+                resolved.Targets,
+                async (target, token) =>
+                {
+                    _ = await ctx.Services.Roster.UnmutePlayerAsync(target.Name, token).ConfigureAwait(false);
+                    return CommandOutcome.Ok(CommandFeedbackCode.PlayerUnmuted, target.Name);
+                },
+                ct).ConfigureAwait(false);
         }
 
         if (!await ctx.Services.Roster.UnmutePlayerAsync(ctx.Args[0], ct).ConfigureAwait(false))
@@ -187,27 +239,54 @@ public static partial class BuiltInCommandCatalog
         return CommandOutcome.Ok(CommandFeedbackCode.PlayerUnmuted, ctx.Args[0]);
     }
 
-    private static Task<CommandOutcome> ExecuteKickAsync(CommandExecutionContext ctx, CancellationToken ct)
+    private static async Task<CommandOutcome> ExecuteKickAsync(CommandExecutionContext ctx, CancellationToken ct)
     {
         if (ctx.Args.Length < 1)
         {
-            return Task.FromResult(CommandOutcome.Fail(CommandFeedbackCode.InvalidSyntax, "/kick <player> [reason]"));
+            return CommandOutcome.Fail(CommandFeedbackCode.InvalidSyntax, "/kick <player> [reason]");
         }
 
-        if (!ctx.Services.Roster.TryFindOnlinePlayer(ctx.Args[0], out OnlinePlayerEntry target))
+        CommandTargetResolver.Result resolved = await CommandTargetResolver.ResolvePlayersAsync(
+            ctx,
+            ctx.Args[0],
+            missingMeansSelf: false,
+            "/kick <player> [reason]",
+            ct).ConfigureAwait(false);
+        if (!resolved.Succeeded)
         {
-            return Task.FromResult(CommandOutcome.Fail(CommandFeedbackCode.PlayerNotFound, ctx.Args[0]));
+            return resolved.Error;
         }
 
-        CompiledRole targetRole = ctx.Services.RoleTracker.ResolveConnectionRole(target.ConnectionId);
-        if (ctx.Caller.EffectivePriority <= targetRole.Priority)
+        List<OnlinePlayerEntry> allowed = new(resolved.Targets.Length);
+        string? skippedProtected = null;
+        for (int i = 0; i < resolved.Targets.Length; i++)
         {
-            return Task.FromResult(CommandOutcome.Fail(CommandFeedbackCode.TargetHigherPriority, target.Name));
+            OnlinePlayerEntry entry = resolved.Targets[i];
+            CompiledRole targetRole = ctx.Services.RoleTracker.ResolveConnectionRole(entry.ConnectionId);
+            if (ctx.Caller.EffectivePriority <= targetRole.Priority)
+            {
+                skippedProtected ??= entry.Name;
+                continue;
+            }
+
+            allowed.Add(entry);
+        }
+
+        if (allowed.Count == 0)
+        {
+            return CommandOutcome.Fail(CommandFeedbackCode.TargetHigherPriority, skippedProtected ?? ctx.Args[0]);
         }
 
         string reason = ctx.Args.Length >= 2 ? string.Join(' ', ctx.Args[1..]) : "kicked";
-        ctx.Services.DisconnectConnection?.Invoke(target.ConnectionId, reason);
-        return Task.FromResult(CommandOutcome.Ok(CommandFeedbackCode.PlayerKicked, target.Name, reason));
+        return await CommandTargetResolver.ForEachAsync(
+            ctx,
+            [.. allowed],
+            (target, _) =>
+            {
+                ctx.Services.DisconnectConnection?.Invoke(target.ConnectionId, reason);
+                return Task.FromResult(CommandOutcome.Ok(CommandFeedbackCode.PlayerKicked, target.Name, reason));
+            },
+            ct).ConfigureAwait(false);
     }
 
     private static async Task<CommandOutcome> ExecuteBanAsync(CommandExecutionContext ctx, CancellationToken ct)
@@ -217,7 +296,7 @@ public static partial class BuiltInCommandCatalog
             return CommandOutcome.Fail(CommandFeedbackCode.InvalidSyntax, "/ban <accountOrPlayer> [reason]");
         }
 
-        AccountRecord? account = await ResolveAccountAsync(ctx.Services, ctx.Args[0], ct).ConfigureAwait(false);
+        AccountRecord? account = await ResolveAccountAsync(ctx, ctx.Args[0], ct).ConfigureAwait(false);
         if (account is null)
         {
             return CommandOutcome.Fail(CommandFeedbackCode.PlayerNotFound, ctx.Args[0]);
@@ -307,7 +386,7 @@ public static partial class BuiltInCommandCatalog
             return CommandOutcome.Fail(CommandFeedbackCode.TargetHigherPriority, newRole.Id);
         }
 
-        AccountRecord? account = await ResolveAccountAsync(ctx.Services, targetQuery, ct).ConfigureAwait(false);
+        AccountRecord? account = await ResolveAccountAsync(ctx, targetQuery, ct).ConfigureAwait(false);
         if (account is null)
         {
             return CommandOutcome.Fail(CommandFeedbackCode.PlayerNotFound, targetQuery);
@@ -332,21 +411,45 @@ public static partial class BuiltInCommandCatalog
         return CommandOutcome.Ok(CommandFeedbackCode.RoleUpdated, account.Username, newRole.Id);
     }
 
-    private static async Task<AccountRecord?> ResolveAccountAsync(CommandServices services, string query, CancellationToken ct)
+    private static async Task<AccountRecord?> ResolveAccountAsync(CommandExecutionContext ctx, string query, CancellationToken ct)
     {
-        if (services.Roster.TryFindOnlinePlayer(query, out OnlinePlayerEntry online) &&
-            services.RoleTracker.TryGetCaller(online.ConnectionId, online.Name, out CommandCaller? onlineCaller) &&
+        if (Selectors.TargetSelector.LooksLikeSelector(query))
+        {
+            CommandTargetResolver.Result res = await CommandTargetResolver.ResolvePlayersAsync(
+                ctx,
+                query,
+                missingMeansSelf: false,
+                "/ban <accountOrPlayer>",
+                ct).ConfigureAwait(false);
+            if (!res.Succeeded || res.Targets.Length != 1)
+            {
+                return null;
+            }
+
+            OnlinePlayerEntry matched = res.Targets[0];
+            if (ctx.Services.RoleTracker.TryGetCaller(matched.ConnectionId, matched.Name, out CommandCaller? selCaller) &&
+                selCaller is not null &&
+                selCaller.AccountId != Guid.Empty)
+            {
+                return await ctx.Services.Accounts.FindByIdAsync(selCaller.AccountId, ct).ConfigureAwait(false);
+            }
+
+            return null;
+        }
+
+        if (ctx.Services.Roster.TryFindOnlinePlayer(query, out OnlinePlayerEntry online) &&
+            ctx.Services.RoleTracker.TryGetCaller(online.ConnectionId, online.Name, out CommandCaller? onlineCaller) &&
             onlineCaller is not null &&
             onlineCaller.AccountId != Guid.Empty)
         {
-            AccountRecord? byOnlineId = await services.Accounts.FindByIdAsync(onlineCaller.AccountId, ct).ConfigureAwait(false);
+            AccountRecord? byOnlineId = await ctx.Services.Accounts.FindByIdAsync(onlineCaller.AccountId, ct).ConfigureAwait(false);
             if (byOnlineId is not null)
             {
                 return byOnlineId;
             }
         }
 
-        return await services.Accounts.FindByUsernameAsync(query.Trim().ToUpperInvariant(), ct).ConfigureAwait(false);
+        return await ctx.Services.Accounts.FindByUsernameAsync(query.Trim().ToUpperInvariant(), ct).ConfigureAwait(false);
     }
 
     private static Task<CommandOutcome> ExecuteReloadAsync(CommandExecutionContext ctx, CancellationToken ct)

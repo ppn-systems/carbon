@@ -8,6 +8,7 @@ using System.Numerics;
 using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.World;
+using Carbon.Application.Commands.Selectors;
 using Carbon.Application.World.Actors;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Replication.Messages;
@@ -41,6 +42,8 @@ public sealed partial class AuthoritativeWorld
 {
     private readonly ConcurrentQueue<PendingAdminAction> _pendingAdminActions = new();
     private readonly List<ulong> _killScratch = new(64);
+    private readonly List<PlayerState> _playerKillScratch = new(16);
+    private readonly List<(ulong ConnectionId, string Name, float DistSq)> _selectorScratch = new(32);
     private string[]? _worldIds;
 
     /// <summary>Gets the world outbound sink so <see cref="WorldDirectory"/> can dispatch admin transfer packets outside locks.</summary>
@@ -141,6 +144,7 @@ public sealed partial class AuthoritativeWorld
             AdminWorldActionKind.QueryTime => this.ExecQueryTimeLocked(),
             AdminWorldActionKind.SetWeather => this.ExecSetWeatherLocked(req),
             AdminWorldActionKind.LocatePoi => this.ExecLocatePoiLocked(req),
+            AdminWorldActionKind.ResolvePlayerSelector => this.ExecResolvePlayerSelectorLocked(req),
             _ => AdminWorldOutcome.Failed(OpStatus.Invalid),
         };
     }
@@ -183,14 +187,33 @@ public sealed partial class AuthoritativeWorld
             return AdminWorldOutcome.Failed(OpStatus.NotFound);
         }
 
-        float worldX = (req.FloatArg0 + 0.5f) * this.TileSize;
-        float worldY = (req.FloatArg1 + 0.5f) * this.TileSize;
+        float tileX = req.FloatArg0;
+        float tileY = req.FloatArg1;
+        bool relX = (req.IntArg0 & 1L) != 0;
+        bool relY = (req.IntArg0 & 2L) != 0;
+        if (relX || relY)
+        {
+            PlayerState origin = this.ResolveTargetPlayerLocked(req.ActorConnectionId, 0UL) ?? target;
+            Vector2 originPos = _simulation.Entities.GetTransform(origin.Entity).Position;
+            if (relX)
+            {
+                tileX += MathF.Floor(originPos.X / this.TileSize);
+            }
+
+            if (relY)
+            {
+                tileY += MathF.Floor(originPos.Y / this.TileSize);
+            }
+        }
+
+        float worldX = (tileX + 0.5f) * this.TileSize;
+        float worldY = (tileY + 0.5f) * this.TileSize;
         this.TeleportPlayerLocked(target, new Vector2(worldX, worldY));
         return new AdminWorldOutcome(
             OpStatus.Ok,
             target.SourceCharacter.Name,
-            MathF.Floor(req.FloatArg0).ToString(CultureInfo.InvariantCulture),
-            MathF.Floor(req.FloatArg1).ToString(CultureInfo.InvariantCulture),
+            MathF.Floor(tileX).ToString(CultureInfo.InvariantCulture),
+            MathF.Floor(tileY).ToString(CultureInfo.InvariantCulture),
             this.WorldId);
     }
 
@@ -511,9 +534,20 @@ public sealed partial class AuthoritativeWorld
 
         int count = (int)Math.Clamp(req.IntArg0 <= 0L ? 1L : req.IntArg0, 1L, 20L);
         PlayerState? anchor = this.ResolveTargetPlayerLocked(req.ActorConnectionId, 0UL);
-        Vector2 center = anchor is not null
+        Vector2 origin = anchor is not null
             ? _simulation.Entities.GetTransform(anchor.Entity).Position
             : _chunkWorld.SpawnWorldPosition;
+        Vector2 center = origin;
+        if ((req.IntArg1 & 1L) != 0)
+        {
+            float tileX = (req.IntArg1 & 2L) != 0
+                ? MathF.Floor(origin.X / this.TileSize) + req.FloatArg0
+                : req.FloatArg0;
+            float tileY = (req.IntArg1 & 4L) != 0
+                ? MathF.Floor(origin.Y / this.TileSize) + req.FloatArg1
+                : req.FloatArg1;
+            center = new Vector2((tileX + 0.5f) * this.TileSize, (tileY + 0.5f) * this.TileSize);
+        }
 
         MonsterDefinition def = _creatureCatalog.GetDefinition(monsterIdx);
         float originDist = Vector2.Distance(center, _chunkWorld.SpawnWorldPosition);
@@ -545,6 +579,11 @@ public sealed partial class AuthoritativeWorld
 
     private AdminWorldOutcome ExecKillTargetLocked(AdminWorldRequest req)
     {
+        if (TargetSelector.LooksLikeSelector(req.StringArg0))
+        {
+            return this.ExecKillSelectorLocked(req);
+        }
+
         if (string.Equals(req.StringArg0, "monsters", StringComparison.OrdinalIgnoreCase))
         {
             int killed = 0;
@@ -584,6 +623,250 @@ public sealed partial class AuthoritativeWorld
         Vector2 deathPos = _simulation.Entities.GetTransform(target.Entity).Position;
         this.KillPlayerLocked(target, 0UL, deathPos, DeathCause.Unknown);
         return new AdminWorldOutcome(OpStatus.Ok, target.SourceCharacter.Name);
+    }
+
+    private AdminWorldOutcome ExecKillSelectorLocked(AdminWorldRequest req)
+    {
+        if (!TargetSelector.TryParse(req.StringArg0, out TargetSelector? selector, out string? error) || selector is null)
+        {
+            return AdminWorldOutcome.Failed(OpStatus.Invalid, error ?? req.StringArg0);
+        }
+
+        if (selector.Kind == TargetSelectorKind.Self)
+        {
+            PlayerState? self = this.ResolveTargetPlayerLocked(req.ActorConnectionId, 0UL);
+            if (self is null)
+            {
+                return AdminWorldOutcome.Failed(OpStatus.Forbidden);
+            }
+
+            if (!selector.MatchesPlayer(self.SourceCharacter.Name, 0f) || self.IsDead)
+            {
+                return AdminWorldOutcome.Failed(OpStatus.NotFound);
+            }
+
+            self.IsGodMode = false;
+            Vector2 selfDeathPos = _simulation.Entities.GetTransform(self.Entity).Position;
+            this.KillPlayerLocked(self, 0UL, selfDeathPos, DeathCause.Unknown);
+            return new AdminWorldOutcome(OpStatus.Ok, self.SourceCharacter.Name, "player");
+        }
+
+        PlayerState? anchor = req.ActorConnectionId != 0UL ? this.ResolveTargetPlayerLocked(req.ActorConnectionId, 0UL) : null;
+        if (req.ActorConnectionId != 0UL && anchor is null)
+        {
+            return AdminWorldOutcome.Failed(OpStatus.NotFound);
+        }
+
+        Vector2 origin = anchor is not null ? _simulation.Entities.GetTransform(anchor.Entity).Position : _chunkWorld.SpawnWorldPosition;
+        int limit = selector.EffectiveLimit;
+        int totalKilled = 0;
+        int killedPlayers = 0;
+        string lastPlayerName = string.Empty;
+
+        if (selector.AllowsNonPlayerEntities)
+        {
+            _killScratch.Clear();
+            foreach (KeyValuePair<ulong, NpcActorMeta> kvp in _actorsByNetworkId)
+            {
+                if (kvp.Value.Kind != EntityKind.Monster)
+                {
+                    continue;
+                }
+
+                if (!_simulation.TryGetEntityByNetworkId(kvp.Key, out Entity mob) || !_simulation.Entities.IsAlive(mob))
+                {
+                    continue;
+                }
+
+                Vector2 pos = _simulation.Entities.HasTransform(mob) ? _simulation.Entities.GetTransform(mob).Position : origin;
+                float distTiles = Vector2.Distance(pos, origin) / this.TileSize;
+                string creatureId = this.ResolveMonsterIdLocked(kvp.Value.ArchetypeId);
+                if (selector.MatchesMonster(creatureId, kvp.Value.Name, distTiles))
+                {
+                    _killScratch.Add(kvp.Key);
+                }
+            }
+
+            for (int i = 0; i < _killScratch.Count && totalKilled < limit; i++)
+            {
+                ulong netId = _killScratch[i];
+                if (_simulation.TryGetEntityByNetworkId(netId, out Entity monster) && _simulation.Entities.IsAlive(monster))
+                {
+                    Vector2 pos = _simulation.Entities.HasTransform(monster) ? _simulation.Entities.GetTransform(monster).Position : Vector2.Zero;
+                    this.QueueCombatHitLocked(pos, 0UL, netId, 999999f, 0f, false, true);
+                    _simulation.DespawnEntity(monster);
+                    totalKilled++;
+                }
+
+                _ = _actorsByNetworkId.Remove(netId);
+            }
+        }
+
+        if (selector.AllowsPlayers && totalKilled < limit)
+        {
+            _selectorScratch.Clear();
+            _playerKillScratch.Clear();
+            foreach (KeyValuePair<ulong, PlayerState> kvp in _players)
+            {
+                PlayerState ps = kvp.Value;
+                if (ps.IsDead || !_simulation.Entities.HasTransform(ps.Entity))
+                {
+                    continue;
+                }
+
+                Vector2 pos = _simulation.Entities.GetTransform(ps.Entity).Position;
+                float distSq = Vector2.DistanceSquared(pos, origin);
+                float distTiles = MathF.Sqrt(distSq) / this.TileSize;
+                if (selector.MatchesPlayer(ps.SourceCharacter.Name, distTiles))
+                {
+                    _selectorScratch.Add((kvp.Key, ps.SourceCharacter.Name, distSq));
+                }
+            }
+
+            SortOrShuffleSelectorMatches(selector.Kind, _selectorScratch);
+            for (int i = 0; i < _selectorScratch.Count && totalKilled < limit; i++)
+            {
+                if (_players.TryGetByConnection(_selectorScratch[i].ConnectionId, out PlayerState? victim) && !victim.IsDead)
+                {
+                    _playerKillScratch.Add(victim);
+                    totalKilled++;
+                }
+            }
+
+            for (int i = 0; i < _playerKillScratch.Count; i++)
+            {
+                PlayerState victim = _playerKillScratch[i];
+                victim.IsGodMode = false;
+                Vector2 dPos = _simulation.Entities.GetTransform(victim.Entity).Position;
+                this.KillPlayerLocked(victim, 0UL, dPos, DeathCause.Unknown);
+                killedPlayers++;
+                lastPlayerName = victim.SourceCharacter.Name;
+            }
+        }
+
+        return killedPlayers == 1 && totalKilled == 1
+            ? new AdminWorldOutcome(OpStatus.Ok, lastPlayerName, "player")
+            : new AdminWorldOutcome(OpStatus.Ok, totalKilled.ToString(CultureInfo.InvariantCulture), "entities");
+    }
+
+    private string ResolveMonsterIdLocked(ushort archetypeId)
+    {
+        ReadOnlySpan<MonsterDefinition> defs = _creatureCatalog.Definitions;
+        for (int i = 0; i < defs.Length; i++)
+        {
+            if (defs[i].ArchetypeId == archetypeId)
+            {
+                return defs[i].Id;
+            }
+        }
+
+        return string.Empty;
+    }
+
+    private AdminWorldOutcome ExecResolvePlayerSelectorLocked(AdminWorldRequest req)
+    {
+        if (!TargetSelector.TryParse(req.StringArg0, out TargetSelector? selector, out string? error) || selector is null)
+        {
+            return AdminWorldOutcome.Failed(OpStatus.Invalid, error ?? req.StringArg0);
+        }
+
+        if (selector.Kind == TargetSelectorKind.Self)
+        {
+            PlayerState? self = this.ResolveTargetPlayerLocked(req.ActorConnectionId, 0UL);
+            if (self is null)
+            {
+                return AdminWorldOutcome.Failed(OpStatus.Forbidden);
+            }
+
+            if (!selector.MatchesPlayer(self.SourceCharacter.Name, 0f))
+            {
+                return new AdminWorldOutcome(OpStatus.Ok, "0", string.Empty);
+            }
+
+            return new AdminWorldOutcome(
+                OpStatus.Ok,
+                "1",
+                $"{self.Session.ConnectionId.ToString(CultureInfo.InvariantCulture)}|{self.SourceCharacter.Name}");
+        }
+
+        if (!selector.AllowsPlayers)
+        {
+            return new AdminWorldOutcome(OpStatus.Ok, "0", string.Empty);
+        }
+
+        PlayerState? anchor = req.ActorConnectionId != 0UL ? this.ResolveTargetPlayerLocked(req.ActorConnectionId, 0UL) : null;
+        if (req.ActorConnectionId != 0UL && anchor is null)
+        {
+            return AdminWorldOutcome.Failed(OpStatus.NotFound);
+        }
+
+        Vector2 origin = anchor is not null ? _simulation.Entities.GetTransform(anchor.Entity).Position : _chunkWorld.SpawnWorldPosition;
+        _selectorScratch.Clear();
+        foreach (KeyValuePair<ulong, PlayerState> kvp in _players)
+        {
+            PlayerState ps = kvp.Value;
+            if (!_simulation.Entities.HasTransform(ps.Entity))
+            {
+                continue;
+            }
+
+            Vector2 pos = _simulation.Entities.GetTransform(ps.Entity).Position;
+            float distSq = Vector2.DistanceSquared(pos, origin);
+            float distTiles = MathF.Sqrt(distSq) / this.TileSize;
+            if (selector.MatchesPlayer(ps.SourceCharacter.Name, distTiles))
+            {
+                _selectorScratch.Add((kvp.Key, ps.SourceCharacter.Name, distSq));
+            }
+        }
+
+        SortOrShuffleSelectorMatches(selector.Kind, _selectorScratch);
+        int take = Math.Min(_selectorScratch.Count, selector.EffectiveLimit);
+        if (take == 0)
+        {
+            return new AdminWorldOutcome(OpStatus.Ok, "0", string.Empty);
+        }
+
+        System.Text.StringBuilder sb = new();
+        for (int i = 0; i < take; i++)
+        {
+            if (i > 0)
+            {
+                _ = sb.Append('\n');
+            }
+
+            _ = sb.Append(_selectorScratch[i].ConnectionId.ToString(CultureInfo.InvariantCulture))
+                .Append('|')
+                .Append(_selectorScratch[i].Name);
+        }
+
+        return new AdminWorldOutcome(OpStatus.Ok, take.ToString(CultureInfo.InvariantCulture), sb.ToString());
+    }
+
+    private static void SortOrShuffleSelectorMatches(
+        TargetSelectorKind kind,
+        List<(ulong ConnectionId, string Name, float DistSq)> matches)
+    {
+        if (matches.Count <= 1)
+        {
+            return;
+        }
+
+        if (kind == TargetSelectorKind.NearestPlayer)
+        {
+            matches.Sort(static (a, b) => a.DistSq.CompareTo(b.DistSq));
+        }
+        else if (kind == TargetSelectorKind.RandomPlayer)
+        {
+            for (int i = matches.Count - 1; i > 0; i--)
+            {
+                int j = Random.Shared.Next(i + 1);
+                (matches[i], matches[j]) = (matches[j], matches[i]);
+            }
+        }
+        else
+        {
+            matches.Sort(static (a, b) => string.Compare(a.Name, b.Name, StringComparison.OrdinalIgnoreCase));
+        }
     }
 
     private AdminWorldOutcome ExecHealPlayerLocked(AdminWorldRequest req)

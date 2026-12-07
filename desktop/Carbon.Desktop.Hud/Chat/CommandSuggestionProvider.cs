@@ -39,6 +39,8 @@ internal static class CommandSuggestionProvider
     private static readonly string[] s_locateKinds = ["poi", "biome"];
     private static readonly string[] s_effectSuggestions = ["clear", "speed", "haste", "strength", "regeneration", "resistance", "night_vision"];
     private static readonly string[] s_roleSuggestions = ["player", "moderator", "event_host", "gm", "admin", "owner"];
+    private static readonly string[] s_playerSelectors = ["@s", "@p", "@a", "@r"];
+    private static readonly string[] s_killSelectors = ["@e", "@e[type=monster]", "@e[type=monster,r=20]", "@e[type=!player]"];
 
     /// <summary>Populates <paramref name="output"/> with matching completions and sets <paramref name="syntaxHint"/>.</summary>
     internal static void Populate(
@@ -279,7 +281,34 @@ internal static class CommandSuggestionProvider
                     output.Add(new CommandSuggestion("monsters", "monsters", string.Empty));
                 }
 
+                AddTokenMatches(s_killSelectors, currentToken, output);
                 AddPlayerMatches(knownPlayers, currentToken, output);
+            }
+
+            return;
+        }
+
+        if (lowerVerb == "tp")
+        {
+            if (argIndex == 1)
+            {
+                AddPlayerMatches(knownPlayers, currentToken, output);
+                if (currentToken.Length == 0 || currentToken[0] == '~')
+                {
+                    AddUniqueToken(output, "~");
+                }
+            }
+            else if (argIndex == 2)
+            {
+                AddPlayerMatches(knownPlayers, currentToken, output);
+                if (currentToken.Length == 0 || currentToken[0] == '~')
+                {
+                    AddUniqueToken(output, "~");
+                }
+            }
+            else if (argIndex == 3 && (currentToken.Length == 0 || currentToken[0] == '~'))
+            {
+                AddUniqueToken(output, "~");
             }
 
             return;
@@ -352,6 +381,15 @@ internal static class CommandSuggestionProvider
             if (player.Length > 0 && StartsWithOrdinalIgnoreCase(player, prefix))
             {
                 AddUniqueToken(output, player);
+            }
+        }
+
+        for (int i = 0; i < s_playerSelectors.Length; i++)
+        {
+            string selector = s_playerSelectors[i];
+            if (StartsWithOrdinalIgnoreCase(selector, prefix))
+            {
+                AddUniqueToken(output, selector);
             }
         }
     }
