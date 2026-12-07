@@ -1,0 +1,79 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using Carbon.Contracts.Common;
+using Carbon.Contracts.Maps;
+using Carbon.Contracts.Maps.S2C;
+using Carbon.Contracts.Social;
+using Carbon.Contracts.Social.C2S;
+using Carbon.Contracts.Social.S2C;
+using Xunit;
+
+namespace Carbon.Contracts.Tests;
+
+/// <summary>Wire contracts of slash commands, RBAC tree sync, and world environment sync (ADR-065).</summary>
+public sealed class CommandPacketTests
+{
+    [Fact]
+    public void CommandExecute_RoundTrip_KeepsText()
+    {
+        using CommandExecute cmd = new() { Text = "/give Player1 iron_sword 1" };
+        using CommandExecute copy = CommandExecute.Deserialize(cmd.Serialize());
+
+        Assert.Equal("/give Player1 iron_sword 1", copy.Text);
+    }
+
+    [Fact]
+    public void CommandTreeSync_RoundTrip_KeepsEntries()
+    {
+        using CommandTreeSync tree = new()
+        {
+            Entries = ["help|?|[command|page]", "tp||<x> <y> | <player> [target]"],
+        };
+        using CommandTreeSync copy = CommandTreeSync.Deserialize(tree.Serialize());
+
+        Assert.Equal(tree.Entries, copy.Entries);
+    }
+
+    [Fact]
+    public void CommandFeedback_RoundTrip_KeepsCodeErrorArgsAndTick()
+    {
+        using CommandFeedback feedback = new()
+        {
+            Code = CommandFeedbackCode.Teleported,
+            IsError = false,
+            Args = ["Hero", "skyhaven", "0", "41"],
+            ServerTick = 42_000UL,
+        };
+        using CommandFeedback copy = CommandFeedback.Deserialize(feedback.Serialize());
+
+        Assert.Equal(CommandFeedbackCode.Teleported, copy.Code);
+        Assert.False(copy.IsError);
+        Assert.Equal(["Hero", "skyhaven", "0", "41"], copy.Args);
+        Assert.Equal(42_000UL, copy.ServerTick);
+    }
+
+    [Fact]
+    public void WorldEnvironmentSync_RoundTrip_KeepsTimeAndWeather()
+    {
+        using WorldEnvironmentSync env = new()
+        {
+            TimeOffsetTicks = -3600L,
+            IsTimeFrozen = true,
+            FrozenHour = 18.5f,
+            Weather = WeatherKind.Thunder,
+            RainIntensity = 0.95f,
+            ServerTick = 123_456UL,
+        };
+        using WorldEnvironmentSync copy = WorldEnvironmentSync.Deserialize(env.Serialize());
+
+        Assert.Equal(-3600L, copy.TimeOffsetTicks);
+        Assert.True(copy.IsTimeFrozen);
+        Assert.Equal(18.5f, copy.FrozenHour);
+        Assert.Equal(WeatherKind.Thunder, copy.Weather);
+        Assert.Equal(0.95f, copy.RainIntensity);
+        Assert.Equal(123_456UL, copy.ServerTick);
+    }
+
+    [Fact]
+    public void WireProtocol_Version_IsAtLeast20() => Assert.True(WireProtocol.Version >= 20);
+}

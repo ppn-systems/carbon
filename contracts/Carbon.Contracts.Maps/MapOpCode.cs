@@ -80,4 +80,7 @@ public static class MapOpCode
 
     /// <summary>Server transfers the active player into a different world zone without disconnecting (ADR-050).</summary>
     public const ushort WorldZoneTransfer = 0x1134;
+
+    /// <summary>Server replicates authoritative time-of-day offset, freeze state, and weather to connected clients (ADR-065).</summary>
+    public const ushort WorldEnvironmentSync = 0x1135;
 }

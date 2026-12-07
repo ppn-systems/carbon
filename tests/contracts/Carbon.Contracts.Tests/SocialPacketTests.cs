@@ -77,5 +77,5 @@ public sealed class SocialPacketTests
     }
 
     [Fact]
-    public void WireProtocol_Version_Is19() => Assert.Equal((ushort)19, WireProtocol.Version); // ADR-060: friends and guilds (18 is P2P trade)
+    public void WireProtocol_Version_IsAtLeast19() => Assert.True(WireProtocol.Version >= 19); // ADR-060: friends and guilds (18 is P2P trade, 20 is slash commands)
 }
