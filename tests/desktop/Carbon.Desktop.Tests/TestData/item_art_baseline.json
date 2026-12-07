@@ -1656,6 +1656,15 @@
       "restAngleDeg": 0.0,
       "worldScale": 0.72,
       "heldVisible": false
+    },
+    {
+      "id": "coconut",
+      "itemId": 352,
+      "gripX": 0.0,
+      "gripY": 0.0,
+      "restAngleDeg": 0.0,
+      "worldScale": 0.72,
+      "heldVisible": false
     }
   ]
 }

@@ -320,7 +320,8 @@ internal sealed class PropHarvestService
     /// A tree just broke (ADR-040 D1, amended). Only a felled mature tree leaves a stump that grows back. A stump dug up, a
     /// young tree felled or a sapling cut clears the tile for good: destroyed at its stage, with no timer, so nothing
     /// regrows and the tile can be built on or planted. Drops the stage's wood, a cut sapling comes back as its item, and
-    /// a mature tree or a stump may drop a sapling (rolled on GameplayEntropy). Grants experience.
+    /// a mature tree or a stump may drop a sapling and a felled mature tree its harvest bonus (rolled on GameplayEntropy).
+    /// Grants experience.
     /// </summary>
     private MapProp FellOrDigUp(PlayerState state, int tileX, int tileY, in MapProp existing, in MapProp broken, ItemRules rules, TreeGrowthRules trees)
     {
@@ -351,6 +352,16 @@ internal sealed class PropHarvestService
         if (trees.YieldOf(stage) > 0 && rule.ItemCode is not null && rules.ItemCatalog.TryGetByCode(rule.ItemCode, out ItemCatalogEntry? wood))
         {
             this.RollEnchantYield(state, rules, dropPos, wood.Id, tileX, tileY);
+        }
+
+        if (stage == TreeGrowthStage.Mature)
+        {
+            // A felled mature tree also rolls its harvest bonus (a palm's coconuts); drawn after the sapling roll.
+            ItemSlot bonus = PropHarvestCatalog.ResolveBonusDrop(rules, harvest, existing.Type, random.NextFloat());
+            if (!bonus.IsEmpty)
+            {
+                _groundLoot.Spawn(dropPos + new Vector2(-6f, 4f), in bonus);
+            }
         }
 
         _ = PropHarvestCatalog.ResolveDrop(rules, harvest, existing.Type, out uint propXp);

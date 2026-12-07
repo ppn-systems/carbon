@@ -3350,6 +3350,24 @@
         "gnoll",
         "boss"
       ]
+    },
+    {
+      "id": 352,
+      "code": "coconut",
+      "name": "Coconut",
+      "category": "consumable",
+      "rarity": "common",
+      "tier": 0,
+      "maxStack": 50,
+      "basePrice": 3,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "food",
+        "plant"
+      ],
+      "healHealth": 8.0,
+      "actionHint": "Food | Use: +8 HP"
     }
   ]
 }

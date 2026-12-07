@@ -1924,6 +1924,14 @@
       "tier": 5,
       "accentColor": "#F50B62",
       "file": "items/warchief_banner.cvg.json"
+    },
+    {
+      "itemId": 352,
+      "id": "coconut",
+      "displayName": "Coconut",
+      "tier": 0,
+      "accentColor": "#A16207",
+      "file": "items/coconut.cvg.json"
     }
   ],
   "props": [

@@ -172,7 +172,8 @@ internal sealed class ItemTooltipBuilder
             output.Add(new ItemTooltipLine(value, UiPalette.TextWarm, GameFontRole.Numeric));
         }
 
-        if (rules.Items.TryGet(slot.ItemId, out ItemArchetype? hintDef) && !string.IsNullOrWhiteSpace(hintDef.ActionHint))
+        // The localized item.<code>.hint wins; items.json actionHint is only the fallback, so items without one still get a hint.
+        if (rules.Items.TryGet(slot.ItemId, out ItemArchetype? hintDef))
         {
             string hint = entry is null ? hintDef.ActionHint : GameText.ItemHint(entry.Code, hintDef.ActionHint);
             if (!string.IsNullOrWhiteSpace(hint))
