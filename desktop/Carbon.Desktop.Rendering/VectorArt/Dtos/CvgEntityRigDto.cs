@@ -29,4 +29,19 @@ internal sealed class CvgEntityRigDto
     public float TorsoWidthScale { get; set; } = 1f;
 
     public CvgRigMarkersDto? Markers { get; set; }
+
+    /// <summary>Optional springs on the Cape and Tail bones (ADR-063).</summary>
+    public CvgSecondaryDto? Secondary { get; set; }
+
+    /// <summary>Optional death style of a monster rig (<c>collapse</c>, <c>splat</c>, <c>dissolve</c>, <c>topple</c>).</summary>
+    public string? DeathStyle { get; set; }
+
+    /// <summary>Optional melee attack clip of a monster rig (default <c>attack</c>).</summary>
+    public string? MeleeClip { get; set; }
+
+    /// <summary>Optional tremble amplitude, in world units, over the last part of an attack wind-up.</summary>
+    public float WindupTremble { get; set; }
+
+    /// <summary>Optional clip per skill action (lower_snake action kind, e.g. <c>spin_slash</c>) on character rigs.</summary>
+    public Dictionary<string, string>? SkillClips { get; set; }
 }

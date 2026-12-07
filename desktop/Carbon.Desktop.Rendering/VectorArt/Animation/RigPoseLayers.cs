@@ -3,8 +3,8 @@
 namespace Carbon.Desktop.Rendering.VectorArt.Animation;
 
 /// <summary>
-/// Per-draw animation layers composed over a rig's base clip (ADR-062): the previous clip's pose fading out after a clip
-/// switch, and a procedural forward lean for rigs that move faster than their walk without a <c>run</c> clip. A default value adds nothing, so callers that do not track actors draw the base clip alone.
+/// Per-draw animation layers composed over a rig's base clip (ADR-063): the previous clip's pose fading out after a clip
+/// switch, the additive hurt pose after a hit, spring lag on the Cape and Tail bones, and a procedural forward lean for rigs that move faster than their walk without a <c>run</c> clip. A default value adds nothing, so callers that do not track actors draw the base clip alone.
 /// </summary>
 public readonly struct RigPoseLayers
 {
@@ -22,6 +22,15 @@ public readonly struct RigPoseLayers
 
     /// <summary>Gets the procedural run lean <c>[0..1]</c> (side views only; 0 for none).</summary>
     public float RunLean { get; init; }
+
+    /// <summary>Gets the additive hurt layer weight (recoil curve times amplitude; 0 for none).</summary>
+    public float HurtWeight { get; init; }
+
+    /// <summary>Gets the Cape bone's spring rotation offset in radians.</summary>
+    public float CapeRadians { get; init; }
+
+    /// <summary>Gets the Tail bone's spring rotation offset in radians.</summary>
+    public float TailRadians { get; init; }
 
     /// <summary>Gets whether a previous pose is still fading out.</summary>
     public bool HasCrossFade => this.FromClip is not null && this.FromWeight > 0f;

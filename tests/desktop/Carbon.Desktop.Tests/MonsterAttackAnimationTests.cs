@@ -67,6 +67,8 @@ public sealed class MonsterAttackAnimationTests
     [InlineData(WorldActorCatalog.CrimsonDemon, AttackKind.Leap, "attack_leap")]
     [InlineData(WorldActorCatalog.CrimsonDemon, AttackKind.Melee, "attack_slam")]
     [InlineData(WorldActorCatalog.OrcWarlord, AttackKind.Melee, "attack_slam")]
+    [InlineData(WorldActorCatalog.CrimsonOverlord, AttackKind.Melee, "attack_slam")]
+    [InlineData(WorldActorCatalog.GlacialTitan, AttackKind.Melee, "attack_slam")]
     [InlineData(WorldActorCatalog.OrcWarlord, AttackKind.Leap, "attack_leap")]
     [InlineData(WorldActorCatalog.SlimeKing, AttackKind.Leap, "attack_leap")]
     [InlineData(ThornbackBoar, AttackKind.Leap, "attack_leap")]
@@ -94,7 +96,7 @@ public sealed class MonsterAttackAnimationTests
     {
         CompiledVectorRig rig = LoadRig(archetype);
 
-        MonsterAttackAnimator.ResolveClip(rig, archetype, kind).Should().Be(expected);
+        MonsterAttackAnimator.ResolveClip(rig, kind).Should().Be(expected);
     }
 
     [Fact]
@@ -106,7 +108,7 @@ public sealed class MonsterAttackAnimationTests
             HashSet<string> clips = [];
             for (AttackKind kind = AttackKind.Melee; kind <= AttackKind.Leap; kind++)
             {
-                string clip = MonsterAttackAnimator.ResolveClip(rig, archetype, kind);
+                string clip = MonsterAttackAnimator.ResolveClip(rig, kind);
                 rig.TryGetAnimation(clip, out CompiledVectorAnimation? anim).Should().BeTrue();
                 anim!.PhaseMarks.Should().NotBe(AttackPhaseMarks.Default, $"{archetype}/{clip} must declare phaseMarks aligned to its key poses");
                 anim.Keyframes.Length.Should().BeGreaterThanOrEqualTo(4, $"{archetype}/{clip} needs windup, release/impact and recovery poses");
@@ -172,5 +174,49 @@ public sealed class MonsterAttackAnimationTests
 
         MonsterAttackAnimator.ResolveFacing(aiming, backingOff).Should().Be(Vector2.UnitX, "an archer turns to its target while it draws");
         MonsterAttackAnimator.ResolveFacing(default, backingOff).Should().Be(backingOff, "without an attack the rig keeps its movement facing");
+    }
+
+    [Fact]
+    public void KeyframeEasing_Back_OvershootsThenLandsOnTheKey()
+    {
+        KeyframeEasing.Apply(KeyframeEase.Back, 0f).Should().BeApproximately(0f, 1e-5f);
+        KeyframeEasing.Apply(KeyframeEase.Back, 1f).Should().BeApproximately(1f, 1e-5f);
+        KeyframeEasing.Apply(KeyframeEase.Back, 0.6f).Should().BeGreaterThan(1.05f, "the strike passes the impact pose before settling");
+        KeyframeEasing.Parse("back").Should().Be(KeyframeEase.Back);
+    }
+
+    [Fact]
+    public void KeyframeEasing_Hold_KeepsThePoseUntilTheNextKey()
+    {
+        KeyframeEasing.Apply(KeyframeEase.Hold, 0.99f).Should().Be(0f);
+        KeyframeEasing.Apply(KeyframeEase.Hold, 1f).Should().Be(1f);
+        KeyframeEasing.Parse("HOLD").Should().Be(KeyframeEase.Hold);
+    }
+
+    [Fact]
+    public void WindupTrembleOffset_OnlyAtTheEndOfTheWindup()
+    {
+        AttackPhaseView early = new(AttackKind.Melee, AttackPhase.Windup, 0.5f, Vector2.Zero, Vector2.UnitX, 10f, 0.5f, AttackAreaShape.Cone);
+        AttackPhaseView late = early with { PhaseProgress = 0.95f };
+        AttackPhaseView active = late with { Phase = AttackPhase.Active };
+
+        MonsterAttackAnimator.WindupTrembleOffset(0.8f, early, 0.013f).Should().Be(0f);
+        MonsterAttackAnimator.WindupTrembleOffset(0.8f, active, 0.013f).Should().Be(0f, "the strike itself does not shake");
+        MonsterAttackAnimator.WindupTrembleOffset(0f, late, 0.013f).Should().Be(0f, "rigs without windupTremble stay still");
+        MathF.Abs(MonsterAttackAnimator.WindupTrembleOffset(0.8f, late, 0.013f)).Should().BeGreaterThan(0f).And.BeLessThanOrEqualTo(0.8f);
+    }
+
+    [Fact]
+    public void ShippedBossRigs_WindupEndPose_SquashesTheBody()
+    {
+        Span<BonePose> pose = stackalloc BonePose[(int)VectorBoneId.Count];
+        foreach (ushort archetype in new ushort[] { ElderRootwarden, TempestRoc })
+        {
+            CompiledVectorRig rig = LoadRig(archetype);
+            rig.WindupTremble.Should().BeGreaterThan(0f);
+            rig.TryGetAnimation("attack_spell", out CompiledVectorAnimation? clip).Should().BeTrue();
+            CompiledVectorRig.SampleClip(clip!, clip!.PhaseMarks.WindupEnd, isNormalized: true, pose);
+            pose[(int)VectorBoneId.Body].ScaleY.Should().BeLessThan(0.95f, $"{archetype} crouches into its telegraph");
+        }
     }
 }

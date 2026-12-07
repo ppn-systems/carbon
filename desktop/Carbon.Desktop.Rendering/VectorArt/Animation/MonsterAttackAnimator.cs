@@ -4,13 +4,12 @@ using System;
 using System.Numerics;
 using Carbon.Contracts.Entities;
 using Carbon.Desktop.Abstractions.World.Combat;
-using Carbon.Items.Catalog;
 
 namespace Carbon.Desktop.Rendering.VectorArt.Animation;
 
 /// <summary>
 /// Maps server attack phases onto monster rig clips: picks a distinct clip per attack kind
-/// (<c>attack</c> / <c>attack_slam</c> melee, <c>attack_bow</c> / <c>attack_cast</c> shot, <c>attack_spell</c> spell,
+/// (the rig's <c>meleeClip</c> or <c>attack</c> melee, <c>attack_bow</c> / <c>attack_cast</c> shot, <c>attack_spell</c> spell,
 /// <c>attack_leap</c> leap) and converts (phase, phase progress) into normalized clip time using the clip's
 /// <see cref="AttackPhaseMarks"/>, so animation beats line up with the server timeline for any profile duration.
 /// </summary>
@@ -33,17 +32,16 @@ public static class MonsterAttackAnimator
     /// <summary>
     /// Resolves the clip a monster plays for <paramref name="attackKind"/>, falling back to <see cref="FallbackClip"/>.
     /// </summary>
-    /// <param name="rig">Monster rig.</param>
-    /// <param name="archetypeId">Monster archetype id.</param>
+    /// <param name="rig">Monster rig (its <see cref="CompiledVectorRig.MeleeClip"/> picks the melee clip).</param>
     /// <param name="attackKind">Attack kind.</param>
     /// <returns>A clip name the rig provides (or <see cref="FallbackClip"/>).</returns>
-    public static string ResolveClip(CompiledVectorRig rig, ushort archetypeId, AttackKind attackKind)
+    public static string ResolveClip(CompiledVectorRig rig, AttackKind attackKind)
     {
         ArgumentNullException.ThrowIfNull(rig);
 
         string preferred = attackKind switch
         {
-            AttackKind.Melee => archetypeId is WorldActorCatalog.RockGolem or WorldActorCatalog.CrimsonDemon or WorldActorCatalog.OrcWarlord or WorldActorCatalog.CrimsonOverlord or WorldActorCatalog.GlacialTitan ? "attack_slam" : FallbackClip,
+            AttackKind.Melee => rig.MeleeClip ?? FallbackClip,
             AttackKind.Projectile => rig.TryGetAnimation("attack_bow", out _) ? "attack_bow" : "attack_cast",
             AttackKind.Spell => rig.TryGetAnimation("attack_spell", out _) ? "attack_spell" : "attack_cast",
             AttackKind.Leap => "attack_leap",
@@ -51,6 +49,28 @@ public static class MonsterAttackAnimator
         };
 
         return rig.TryGetAnimation(preferred, out _) ? preferred : FallbackClip;
+    }
+
+    /// <summary>Share of the wind-up after which a rig with <see cref="CompiledVectorRig.WindupTremble"/> trembles.</summary>
+    public const float TrembleStart = 0.8f;
+
+    /// <summary>
+    /// Gets the horizontal tremble offset, in world units, of a rig at the end of its wind-up: zero before
+    /// <see cref="TrembleStart"/>, then a fast shake that grows to <see cref="CompiledVectorRig.WindupTremble"/>.
+    /// </summary>
+    /// <param name="amplitude">Tremble amplitude in world units.</param>
+    /// <param name="attack">Replicated attack phase.</param>
+    /// <param name="animTime">Render clock in seconds (drives the shake, so it is deterministic).</param>
+    /// <returns>Offset along X in world units.</returns>
+    public static float WindupTrembleOffset(float amplitude, in AttackPhaseView attack, float animTime)
+    {
+        if (amplitude <= 0f || !attack.IsActive || attack.Phase != AttackPhase.Windup || attack.PhaseProgress <= TrembleStart)
+        {
+            return 0f;
+        }
+
+        float ramp = Math.Clamp((attack.PhaseProgress - TrembleStart) / (1f - TrembleStart), 0f, 1f);
+        return amplitude * ramp * MathF.Sin(animTime * 70f);
     }
 
     /// <summary>

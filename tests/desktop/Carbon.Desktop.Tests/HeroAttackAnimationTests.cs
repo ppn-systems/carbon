@@ -267,6 +267,32 @@ public sealed class HeroAttackAnimationTests
         weight.Should().Be(0f, "fists and the bow have no wrist curve");
     }
 
+    [Theory]
+    [InlineData(ActionAnimationKind.SpinSlash, "spin_slash")]
+    [InlineData(ActionAnimationKind.EarthSlam, "earth_slam")]
+    [InlineData(ActionAnimationKind.ShadowDash, "shadow_dash")]
+    [InlineData(ActionAnimationKind.VolleyShot, "volley")]
+    [InlineData(ActionAnimationKind.FlameBurst, "flame_burst")]
+    [InlineData(ActionAnimationKind.LightningStrike, "lightning_strike")]
+    [InlineData(ActionAnimationKind.GuardAegis, "guard_aegis")]
+    public void ResolveCharacterClip_Skill_PlaysTheRigsSkillClip(ActionAnimationKind kind, string expected)
+    {
+        ActionState action = new(kind, 1f, 0.5f, System.Numerics.Vector2.UnitX, 0U, 0);
+
+        Carbon.Desktop.Rendering.World.WorldSceneRenderer.ResolveCharacterClip(s_hero.Value, action, 0f, moving: false).Should().Be(expected);
+        s_hero.Value.TryGetAnimation(expected, out _).Should().BeTrue();
+    }
+
+    [Fact]
+    public void ResolveCharacterClip_RigWithoutSkillClips_FallsBackToTheGenericClips()
+    {
+        ActionState spin = new(ActionAnimationKind.SpinSlash, 1f, 0.5f, System.Numerics.Vector2.UnitX, 0U, 0);
+        ActionState flame = spin with { Kind = ActionAnimationKind.FlameBurst };
+
+        Carbon.Desktop.Rendering.World.WorldSceneRenderer.ResolveCharacterClip(null, spin, 0f, moving: false).Should().Be("slash");
+        Carbon.Desktop.Rendering.World.WorldSceneRenderer.ResolveCharacterClip(null, flame, 0f, moving: false).Should().Be("cast");
+    }
+
     [Fact]
     public void ClipName_Pickaxe_SwingsItsOwnClipOnTheOverheadTiming()
     {

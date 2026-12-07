@@ -11,7 +11,7 @@ using Carbon.Graphics.Batching.Common;
 
 namespace Carbon.Desktop.Tests;
 
-/// <summary>Animation layering model (ADR-062): clip cross-fade, and the layers composed over it.</summary>
+/// <summary>Animation layering model (ADR-063): clip cross-fade, and the layers composed over it.</summary>
 public sealed class AnimationLayeringTests
 {
     private const int Bones = (int)VectorBoneId.Count;
@@ -184,5 +184,120 @@ public sealed class AnimationLayeringTests
         CompiledVectorRig rig = Rig(("idle", ConstantClip(0f, true)));
         ActorAnimStateTracker.StrideOf(ConstantClip(0f, true), rig).Should().Be(34f * ActorAnimStateTracker.FallbackStrideHeights);
         ActorAnimStateTracker.StrideOf(Walk(0.5f, 90f), rig).Should().Be(90f);
+    }
+
+    [Fact]
+    public void ApplyAdditive_WeightZero_IsTheIdentity()
+    {
+        Span<BonePose> bones = stackalloc BonePose[Bones];
+        CompiledVectorRig.SampleClip(ConstantClip(3f, true), 0.5f, true, bones);
+        Span<BonePose> hurt = stackalloc BonePose[Bones];
+        MonsterHurtPose.WriteProceduralPose(hurt);
+
+        CompiledVectorRig.ApplyAdditive(bones, hurt, 0f);
+
+        bones[(int)VectorBoneId.Body].Dx.Should().Be(3f);
+        bones[(int)VectorBoneId.Head].RotRad.Should().Be(0f);
+    }
+
+    [Fact]
+    public void ApplyAdditive_Weight_AddsOffsetsAndRotationAndMultipliesScale()
+    {
+        Span<BonePose> bones = stackalloc BonePose[Bones];
+        CompiledVectorRig.SampleClip(ConstantClip(3f, true), 0.5f, true, bones);
+        Span<BonePose> delta = stackalloc BonePose[Bones];
+        for (int i = 0; i < Bones; i++)
+        {
+            delta[i] = BonePose.Identity;
+        }
+
+        delta[(int)VectorBoneId.Body] = new BonePose { Dx = 2f, RotRad = 0.4f, ScaleX = 1.2f, ScaleY = 0.8f };
+
+        CompiledVectorRig.ApplyAdditive(bones, delta, 0.5f);
+
+        BonePose body = bones[(int)VectorBoneId.Body];
+        body.Dx.Should().BeApproximately(4f, 1e-5f);
+        body.RotRad.Should().BeApproximately(0.2f, 1e-5f);
+        body.ScaleX.Should().BeApproximately(1.1f, 1e-5f);
+        body.ScaleY.Should().BeApproximately(0.9f, 1e-5f);
+    }
+
+    [Fact]
+    public void WriteProceduralPose_LeansHeadAndTorsoBackAwayFromTheAttacker()
+    {
+        Span<BonePose> hurt = stackalloc BonePose[Bones];
+        MonsterHurtPose.WriteProceduralPose(hurt);
+
+        hurt[(int)VectorBoneId.Head].Dx.Should().BeLessThan(0f, "the head snaps back, away from an attacker in front");
+        hurt[(int)VectorBoneId.Body].RotRad.Should().BeGreaterThan(0f, "a positive bone rotation tips the torso back in the east-facing side view");
+        hurt[(int)VectorBoneId.LegLeft].Should().Be(BonePose.Identity, "the feet stay planted");
+    }
+
+    [Theory]
+    [InlineData(0f, 0f)]
+    [InlineData(0.02f, 0.5f)]
+    [InlineData(0.04f, 1f)]
+    [InlineData(0.18f, 0f)]
+    public void Weight_HitAge_RisesToThePeakThenDecays(float hitAge, float expected) =>
+        MonsterHurtPose.Weight(hitAge).Should().BeApproximately(expected, 1e-5f);
+
+    private static readonly SecondaryMotionConfig s_spring = new(140f, 14f, 0.001f);
+
+    [Fact]
+    public void Step_LongEnough_ConvergesToTheTarget()
+    {
+        SecondaryMotion.SpringState state = default;
+        for (int i = 0; i < 300; i++)
+        {
+            SecondaryMotion.Step(ref state, in s_spring, 0.3f, 1f / 60f);
+        }
+
+        state.Angle.Should().BeApproximately(0.3f, 1e-3f);
+    }
+
+    [Fact]
+    public void Step_SplitFrames_MatchOneWholeFrame()
+    {
+        SecondaryMotion.SpringState whole = default;
+        SecondaryMotion.SpringState split = default;
+        SecondaryMotion.Step(ref whole, in s_spring, 0.3f, 0.05f);
+        for (int i = 0; i < 5; i++)
+        {
+            SecondaryMotion.Step(ref split, in s_spring, 0.3f, 0.01f);
+        }
+
+        split.Angle.Should().BeApproximately(whole.Angle, 1e-4f, "fixed sub-steps make the spring frame-rate independent");
+        split.Velocity.Should().BeApproximately(whole.Velocity, 1e-3f);
+    }
+
+    [Fact]
+    public void Step_TargetDropsToZero_OvershootsBeforeSettling()
+    {
+        SecondaryMotion.SpringState state = new() { Angle = 0.3f };
+        float lowest = float.MaxValue;
+        for (int i = 0; i < 120; i++)
+        {
+            SecondaryMotion.Step(ref state, in s_spring, 0f, 1f / 60f);
+            lowest = MathF.Min(lowest, state.Angle);
+        }
+
+        lowest.Should().BeLessThan(0f, "an under-damped spring follows through past rest when the actor stops");
+    }
+
+    [Fact]
+    public void StepSecondary_FirstSample_StartsAtRestOnTheTarget()
+    {
+        CompiledVectorRig rig = new("test", "Test", string.Empty, 1, new ColorRgba(255, 255, 255, 255), 34f, 34f, 30f,
+            Vector2.Zero, Vector2.Zero, Vector2.Zero, new Vector2[Bones], [], new Dictionary<string, CompiledVectorAnimation>())
+        {
+            CapeSpring = s_spring,
+        };
+        ActorAnimStateTracker tracker = new();
+
+        RigPoseLayers first = tracker.StepSecondary(1UL, rig, 200f, 0f);
+
+        first.CapeRadians.Should().BeApproximately(SecondaryMotion.Target(in s_spring, 200f), 1e-6f, "a newly seen actor does not swing");
+        first.TailRadians.Should().Be(0f, "the rig has no tail spring");
+        tracker.StepSecondary(2UL, Rig(("idle", ConstantClip(0f, true))), 200f, 0f).CapeRadians.Should().Be(0f, "rigs opt in");
     }
 }

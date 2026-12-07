@@ -126,7 +126,7 @@ internal static class BossShowcaseSheet
             {
                 Vector2 foot = new(FirstColX + (col * ColWidth), footY);
                 geom.FillCircle(foot, 26f, new ColorRgba(0, 0, 0, 80), 18);
-                DrawCell(geom, rig, archId, col, foot, height, kind, shape, sheetRadius, halfDeg);
+                DrawCell(geom, rig, col, foot, height, kind, shape, sheetRadius, halfDeg);
             }
         }
 
@@ -187,7 +187,6 @@ internal static class BossShowcaseSheet
     private static void DrawCell(
         GeometryBatch geom,
         CompiledVectorRig rig,
-        ushort archId,
         int col,
         Vector2 foot,
         float height,
@@ -212,7 +211,7 @@ internal static class BossShowcaseSheet
                 break;
             case 4:
                 {
-                    string clip = MonsterAttackAnimator.ResolveClip(rig, archId, kind);
+                    string clip = MonsterAttackAnimator.ResolveClip(rig, kind);
                     AttackPhaseMarks marks = rig.TryGetAnimation(clip, out CompiledVectorAnimation? anim) ? anim.PhaseMarks : AttackPhaseMarks.Default;
                     Vector2 target = SignatureTarget(foot, kind, radius);
                     AttackPhaseView view = new(kind, AttackPhase.Windup, 0.85f, target, Vector2.UnitX, radius, halfDeg * (MathF.PI / 180f), shape);

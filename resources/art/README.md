@@ -9,9 +9,15 @@ Thư mục này chứa toàn bộ bản vẽ vector 2D khai báo bằng JSON (`.
   - `biomes` (`BiomeType 0..13`)
   - `structures` (`StructureType 1..8`)
 - `characters/base_hero.cvg.json`: Rig cơ sở duy nhất cho người chơi (`supportsModularHuman`, tag `role`).
-  Các clip đòn đánh (`jab`, `hook`, `slash_fore`, `slash_back`, `thrust`, `overhead`, `bow_shot`, `staff_cast`) đặt keyframe đúng ranh giới chuẩn bị / ra đòn / thu đòn của `HeroAttackTiming` (`phaseMarks`), xem `docs/art/combat-animation.md`. Mỗi keyframe có thể khai báo `ease` (`linear`, `in`, `out`, `inOut`; mặc định `inOut` = smoothstep) cho đoạn chuyển động đi ra từ key đó.
-  Mỗi clip có thể khai báo `blendIn` (giây): khi actor chuyển sang clip này, tư thế của clip trước mờ dần trong khoảng đó (mặc định 0.1 s cho clip lặp, 0.04 s cho clip một lần như đòn đánh). Đòn đánh bị cắt trước khi hết pha active thì chuyển ngay, không trộn (ADR-062).
+  Các clip đòn đánh (`jab`, `hook`, `slash_fore`, `slash_back`, `thrust`, `overhead`, `bow_shot`, `staff_cast`) đặt keyframe đúng ranh giới chuẩn bị / ra đòn / thu đòn của `HeroAttackTiming` (`phaseMarks`), xem `docs/art/combat-animation.md`. Mỗi keyframe có thể khai báo `ease` (`linear`, `in`, `out`, `inOut`, `back` = vượt quá rồi dừng đúng key, `hold` = giữ nguyên tư thế đến key sau; mặc định `inOut` = smoothstep) cho đoạn chuyển động đi ra từ key đó.
+  Mỗi clip có thể khai báo `blendIn` (giây): khi actor chuyển sang clip này, tư thế của clip trước mờ dần trong khoảng đó (mặc định 0.1 s cho clip lặp, 0.04 s cho clip một lần như đòn đánh). Đòn đánh bị cắt trước khi hết pha active thì chuyển ngay, không trộn (ADR-063).
   Clip `walk` (và `run` nếu có) khai báo `strideLength`: số đơn vị thế giới actor đi được trong một vòng clip. Nhịp bước chạy theo quãng đường thực tế nên chân không trượt khi bị làm chậm, lội nước hay chạy nhanh; thiếu `strideLength` thì lấy 2.5 × `worldHeight`. Khi actor nhanh hơn 1.3 lần tốc độ của `walk`, rig phát `run` nếu có, nếu không thì nghiêng người về phía trước.
+  Clip đòn đánh cầm vũ khí có thể khai báo `wrist`: 5 góc (độ) của vũ khí so với cánh tay tại các key apex, cock, impact, follow-through, settle. Cuốc chim dùng clip `overhead_pick` với cùng mốc thời gian của `overhead`.
+  Rig có thể có clip `hurt`: key đầu tiên là tư thế bị đánh mạnh nhất, cộng thêm lên clip đang chạy khi trúng đòn; thiếu clip này thì dùng tư thế dựng sẵn trong code (đầu và thân ngả ra sau).
+  `"secondary": { "cape": {...}, "tail": {...} }` ở cấp rig gắn lò xo cho xương `cape`/`tail` (`stiffness`, `damping`, `velocityGain` rad trên mỗi đơn vị/giây, dấu chọn phía vung): áo choàng và đuôi trễ theo chuyển động và vung tiếp khi dừng lại.
+  Rig quái có thể khai báo `deathStyle`: `collapse` (mặc định, sụp xuống và nghiêng), `splat` (bẹp thành vũng), `dissolve` (mảnh dần và bay lên), `topple` (đổ nghiêng sang một bên).
+  Rig quái có thể khai báo `meleeClip` (clip đòn cận chiến, mặc định `attack`) và `windupTremble` (biên độ rung, đơn vị thế giới, trong 20 % cuối pha chuẩn bị đòn).
+  Rig nhân vật có thể khai báo `skillClips`: map từ loại hành động kỹ năng (lower_snake, ví dụ `spin_slash`, `volley_shot`) sang tên clip; kỹ năng không có trong map dùng clip chung `slash` hoặc `cast`.
 - `monsters/*.cvg.json`: 7 quái vật kèm keyframe animation `idle`, `walk`, `attack`.
 - `npcs/*.cvg.json`: 4 NPC kèm animation.
 - `items/*.cvg.json`: 32 vật phẩm, công cụ, vũ khí, tài nguyên và trang bị.

@@ -27,7 +27,7 @@ public sealed class CompiledVectorAnimation
     /// <summary>Cross-fade into a one-shot clip when <c>blendIn</c> is not set; short so attack contact frames stay on time.</summary>
     public const float DefaultOneShotBlendInSeconds = 0.04f;
 
-    /// <summary>Seconds over which the previous clip's pose fades out when this clip starts (<c>blendIn</c>, ADR-062).</summary>
+    /// <summary>Seconds over which the previous clip's pose fades out when this clip starts (<c>blendIn</c>, ADR-063).</summary>
     public float BlendInSeconds { get; }
 
     /// <summary>Held-item wrist angles at the attack keys (<c>wrist</c>, see <see cref="HeroAttackPose.WristDegrees"/>); empty when unset.</summary>

@@ -3,6 +3,7 @@
   "id": "slime_king",
   "designHeight": 24.0,
   "worldHeight": 40.0,
+  "deathStyle": "splat",
   "headTopOffset": 24.0,
   "accentColor": "#EAB308",
   "bonePivots": {

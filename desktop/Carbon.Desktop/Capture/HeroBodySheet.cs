@@ -40,7 +40,7 @@ internal static class HeroBodySheet
     private const uint IronSword = 3U;
     private const ushort LeatherCap = 13;
     private const ushort LeatherBoots = 16;
-    private const ushort IronChestplate = 18;
+    internal const ushort IronChestplate = 18;
 
     // (label, clip or null for an attack, attack kind, held item, direction, normalized progress or loop time)
     private static readonly (string Label, string? Clip, ActionAnimationKind Kind, uint ItemId, Direction8 Dir, float T)[] s_columns =
@@ -129,7 +129,7 @@ internal static class HeroBodySheet
                 }
 
                 ActionState action = kind == ActionAnimationKind.None ? default : new(kind, 1f, 1f - t, Vector2.UnitX, itemId, 0);
-                string shown = clip ?? WorldSceneRenderer.ResolveCharacterClip(action, 0f, moving: false);
+                string shown = clip ?? WorldSceneRenderer.ResolveCharacterClip(rig, action, 0f, moving: false);
                 bool normalized = clip is null or "downed";
                 VectorRigRenderer.DrawEntityRig(
                     geom,

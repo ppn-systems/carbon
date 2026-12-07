@@ -9,7 +9,7 @@ using Carbon.Desktop.Rendering.VectorArt.Animation;
 namespace Carbon.Desktop.Rendering.World;
 
 /// <summary>
-/// Client-only per-actor animation state (ADR-062): remembers each actor's last clip so a clip switch cross-fades from the
+/// Client-only per-actor animation state (ADR-063): remembers each actor's last clip so a clip switch cross-fades from the
 /// previous pose over the new clip's <see cref="CompiledVectorAnimation.BlendInSeconds"/>, and advances each actor's walk
 /// phase by the distance it moved (<see cref="Locomote"/>), so feet do not slide at any speed. State lives in a dictionary of
 /// structs keyed by network id, so steady-state frames do not allocate; actors not seen for a while are pruned.
@@ -53,6 +53,10 @@ internal sealed class ActorAnimStateTracker
         public float Phase;
         public float SmoothedSpeed;
         public float LocomotionTime;
+        public bool HasSecondary;
+        public float SecondaryTime;
+        public SecondaryMotion.SpringState Cape;
+        public SecondaryMotion.SpringState Tail;
     }
 
     private readonly Dictionary<ulong, ActorAnimState> _states = new(64);
@@ -164,6 +168,56 @@ internal sealed class ActorAnimStateTracker
             ? Math.Clamp(((state.SmoothedSpeed / walkSpeed) - RunSpeedRatio) / RunLeanRamp, 0f, 1f)
             : 0f;
         return new LocomotionSample(clipName, state.Phase * clip.Duration, lean);
+    }
+
+    /// <summary>
+    /// Steps <paramref name="actorKey"/>'s Cape and Tail springs (<see cref="SecondaryMotion"/>) toward the lag for its
+    /// forward speed. The springs start at rest on the first sample, so a newly seen actor does not swing.
+    /// </summary>
+    /// <param name="actorKey">Network id (or a reserved key for the local player).</param>
+    /// <param name="rig">Actor rig.</param>
+    /// <param name="forwardSpeed">Speed along the facing, world units per second.</param>
+    /// <param name="animTime">Render clock in seconds.</param>
+    /// <returns>The layers with only the Cape and Tail offsets set.</returns>
+    public RigPoseLayers StepSecondary(ulong actorKey, CompiledVectorRig rig, float forwardSpeed, float animTime)
+    {
+        ArgumentNullException.ThrowIfNull(rig);
+        SecondaryMotionConfig cape = rig.CapeSpring;
+        SecondaryMotionConfig tail = rig.TailSpring;
+        if (!cape.IsEnabled && !tail.IsEnabled)
+        {
+            return default;
+        }
+
+        float capeTarget = SecondaryMotion.Target(in cape, forwardSpeed);
+        float tailTarget = SecondaryMotion.Target(in tail, forwardSpeed);
+        ref ActorAnimState state = ref CollectionsMarshal.GetValueRefOrAddDefault(_states, actorKey, out _);
+        if (!state.HasSecondary)
+        {
+            state.HasSecondary = true;
+            state.SecondaryTime = animTime;
+            state.Cape = new SecondaryMotion.SpringState { Angle = capeTarget };
+            state.Tail = new SecondaryMotion.SpringState { Angle = tailTarget };
+        }
+
+        float dt = animTime - state.SecondaryTime;
+        state.SecondaryTime = animTime;
+        state.LastSeen = animTime;
+        if (cape.IsEnabled)
+        {
+            SecondaryMotion.Step(ref state.Cape, in cape, capeTarget, dt);
+        }
+
+        if (tail.IsEnabled)
+        {
+            SecondaryMotion.Step(ref state.Tail, in tail, tailTarget, dt);
+        }
+
+        return new RigPoseLayers
+        {
+            CapeRadians = cape.IsEnabled ? state.Cape.Angle : 0f,
+            TailRadians = tail.IsEnabled ? state.Tail.Angle : 0f,
+        };
     }
 
     /// <summary>Advances a stride phase <c>[0..1)</c> by <paramref name="distance"/> over <paramref name="stride"/>.</summary>

@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using System.Numerics;
+using Carbon.Desktop.Abstractions.World.Combat;
 using Carbon.Desktop.Rendering.VectorArt.Characters;
 using Carbon.Graphics.Batching.Common;
 
@@ -123,6 +124,24 @@ public sealed class CompiledVectorRig
     /// ADR-042 D11), so the same equipment fits every body rig of one skeleton.
     /// </summary>
     public float TorsoWidthScale { get; init; } = 1f;
+
+    /// <summary>Gets the Cape bone spring (<c>secondary.cape</c>; disabled when unset, ADR-063).</summary>
+    public SecondaryMotionConfig CapeSpring { get; init; }
+
+    /// <summary>Gets the Tail bone spring (<c>secondary.tail</c>; disabled when unset, ADR-063).</summary>
+    public SecondaryMotionConfig TailSpring { get; init; }
+
+    /// <summary>Gets the clip this monster plays for a melee attack (<c>meleeClip</c>), or <see langword="null"/> for <c>attack</c>.</summary>
+    public string? MeleeClip { get; init; }
+
+    /// <summary>Gets the tremble amplitude, in world units, over the end of an attack wind-up (<c>windupTremble</c>; 0 for none).</summary>
+    public float WindupTremble { get; init; }
+
+    /// <summary>Gets the clip each skill action plays on this character rig (<c>skillClips</c>); empty when unset.</summary>
+    public Dictionary<ActionAnimationKind, string> SkillClips { get; init; } = [];
+
+    /// <summary>Gets how a killed monster with this rig leaves the world (<c>deathStyle</c>).</summary>
+    public MonsterDeathStyle DeathStyle { get; init; }
 
     /// <summary>Gets the rig-local anchors for night eye-glow and the elite crown.</summary>
     public RigMarkers Markers { get; init; } = RigMarkers.Empty;
@@ -267,6 +286,33 @@ public sealed class CompiledVectorRig
             float tilt = bones[i].TiltRadians;
             bones[i] = Lerp(bones[i], from[i], w);
             bones[i].TiltRadians = tilt;
+        }
+    }
+
+    /// <summary>
+    /// Adds <paramref name="additive"/> (a delta pose: offsets and rotation add, scales multiply around 1) to
+    /// <paramref name="bones"/> at <paramref name="weight"/>; weight 0 leaves the pose unchanged.
+    /// </summary>
+    /// <param name="bones">Pose, changed in place.</param>
+    /// <param name="additive">Delta pose.</param>
+    /// <param name="weight">Layer weight.</param>
+    public static void ApplyAdditive(Span<BonePose> bones, ReadOnlySpan<BonePose> additive, float weight)
+    {
+        if (weight == 0f)
+        {
+            return;
+        }
+
+        int count = Math.Min(bones.Length, additive.Length);
+        for (int i = 0; i < count; i++)
+        {
+            ref BonePose b = ref bones[i];
+            BonePose a = additive[i];
+            b.Dx += a.Dx * weight;
+            b.Dy += a.Dy * weight;
+            b.RotRad += a.RotRad * weight;
+            b.ScaleX *= 1f + ((a.ScaleX - 1f) * weight);
+            b.ScaleY *= 1f + ((a.ScaleY - 1f) * weight);
         }
     }
 
