@@ -62,7 +62,7 @@ public sealed class WorldGameplayScene : GameScene
     private readonly WorldSceneTelemetry _telemetry = new();
 
     private readonly List<(int ChunkX, int ChunkY)> _dirtyChunksScratch = new(16);
-    private readonly List<string> _notificationsScratch = new(16);
+    private readonly List<HudNotice> _notificationsScratch = new(16);
 
     private CameraRig2D? _cameraRig;
     private WorldSceneRenderer? _worldRenderer;
@@ -88,6 +88,7 @@ public sealed class WorldGameplayScene : GameScene
     private readonly Func<Vector2, Vector2> _worldToScreen;
     private Carbon.Graphics.Windowing.Abstractions.IInputState? _boundTextInput;
     private bool _forgePreviewStarted;
+    private bool _signedOutMenuOpened;
     private float _chatBackspaceHeld;
 
     /// <summary>
@@ -129,6 +130,8 @@ public sealed class WorldGameplayScene : GameScene
         _worldRenderer = new WorldSceneRenderer(context.Device, _options);
         _hudState = new HudUiState();
         _hudRenderer = new HudOverlayRenderer(context.Device, _worldRenderer.VectorArt, _hudState, _flow.Ui);
+        // Screenshot runs stay deterministic: no first-session hints unless CARBON_UI_PREVIEW=onboarding:N asks for one.
+        _hudRenderer.Onboarding.IsSuppressed = _options.AutoExit;
         if (_flow.Audio is not null)
         {
             _sound = new WorldSoundDirector(_flow.Audio);
@@ -418,6 +421,13 @@ public sealed class WorldGameplayScene : GameScene
         _hudState.InteractPrompt = _session.LocalDeath is null ? _interaction.BuildPrompt(_worldToScreen) : null;
         Vector2 playerScreen = _worldToScreen(_session.LocalPlayerInterpolatedPosition);
         _hudRenderer.Update(_session, context.WindowWidth, context.WindowHeight, frameDt, _mouseScreenPosition, _worldRenderer.FeedbackTracker, _mouseWorldPosition);
+        if (_hudRenderer.LinkState == SessionLinkState.SignedOut && !_signedOutMenuOpened)
+        {
+            // The server refused the reconnect sign-in: the session cannot recover, so offer Back to Title Screen at once.
+            _signedOutMenuOpened = true;
+            _hudRenderer.OpenSettings(SettingsPage.Menu);
+        }
+
         _hudRenderer.Render(
             _session,
             spriteBatch,
@@ -477,7 +487,7 @@ public sealed class WorldGameplayScene : GameScene
 
         if (!_session.IsNearForgeStation())
         {
-            _hudRenderer.PushNotification(GameText.Get("forge.need_station"));
+            _hudRenderer.PushNotification(GameText.Get("forge.need_station"), NoticeTone.Warning);
             return false;
         }
 
@@ -548,7 +558,7 @@ public sealed class WorldGameplayScene : GameScene
         _session.DrainHudNotifications(_notificationsScratch);
         for (int i = 0; i < _notificationsScratch.Count; i++)
         {
-            _hudRenderer!.PushNotification(_notificationsScratch[i]);
+            _hudRenderer!.PushNotification(_notificationsScratch[i].Text, _notificationsScratch[i].Tone);
             _sound?.OnNotification();
         }
     }

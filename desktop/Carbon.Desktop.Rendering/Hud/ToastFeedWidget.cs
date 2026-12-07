@@ -2,6 +2,8 @@
 
 using System;
 using System.Collections.Generic;
+using System.Globalization;
+using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Rendering.UiSkin;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Sprites;
@@ -10,20 +12,88 @@ using Carbon.Graphics.Fonts.Rendering;
 
 namespace Carbon.Desktop.Rendering.Hud;
 
-/// <summary>Manages and draws fading right-aligned loot, craft, and warning toast notifications (SRP).</summary>
+/// <summary>
+/// Fading right-aligned notices. Each toast has a <see cref="NoticeTone"/> that picks its colours; a repeat of a toast
+/// still on screen bumps its count (<c>×3</c>) and restarts its time instead of stacking a copy. Longer lines and
+/// warnings stay longer.
+/// </summary>
 internal sealed class ToastFeedWidget
 {
-    private readonly List<NotificationToast> _toasts = new(8);
+    /// <summary>The most toasts on screen; the oldest goes first.</summary>
+    public const int MaxToasts = 5;
 
-    public void Push(string message)
+    private const float BaseSeconds = 2.8f;
+    private const float SecondsPerChar = 0.03f;
+    private const float MaxLengthBonus = 2.2f;
+    private const float AttentionBonus = 1f;
+    private const float FadeSeconds = 0.8f;
+
+    private readonly List<NotificationToast> _toasts = new(MaxToasts + 1);
+
+    /// <summary>Gets the number of toasts on screen.</summary>
+    public int Count => _toasts.Count;
+
+    /// <summary>Gets the line toast <paramref name="index"/> shows, with its repeat count.</summary>
+    public string DisplayText(int index) => _toasts[index].Display;
+
+    /// <summary>Gets the tone of toast <paramref name="index"/>.</summary>
+    public NoticeTone Tone(int index) => _toasts[index].Tone;
+
+    /// <summary>Gets the seconds toast <paramref name="index"/> has left.</summary>
+    public float RemainingSeconds(int index) => _toasts[index].RemainingSeconds;
+
+    /// <summary>Gets how long a toast with <paramref name="message"/> stays: longer lines and warnings stay longer.</summary>
+    internal static float LifetimeFor(string message, NoticeTone tone) =>
+        BaseSeconds + MathF.Min(message.Length * SecondsPerChar, MaxLengthBonus) + (tone is NoticeTone.Warning or NoticeTone.Error ? AttentionBonus : 0f);
+
+    /// <summary>Gets the border colour of a toast of <paramref name="tone"/>.</summary>
+    internal static ColorRgba BorderFor(NoticeTone tone) => tone switch
+    {
+        NoticeTone.Success => UiPalette.ConfirmBorder,
+        NoticeTone.Warning => UiPalette.BorderActive,
+        NoticeTone.Error => UiPalette.DangerBorder,
+        NoticeTone.Info => UiPalette.BorderOuter,
+        _ => UiPalette.BorderOuter,
+    };
+
+    /// <summary>Gets the text colour of a toast of <paramref name="tone"/>.</summary>
+    internal static ColorRgba TextFor(NoticeTone tone) => tone switch
+    {
+        NoticeTone.Success => UiPalette.SuccessText,
+        NoticeTone.Warning => UiPalette.TextWarm,
+        NoticeTone.Error => UiPalette.DangerText,
+        NoticeTone.Info => UiPalette.TextPrimary,
+        _ => UiPalette.TextPrimary,
+    };
+
+    public void Push(string message, NoticeTone tone = NoticeTone.Info)
     {
         if (string.IsNullOrWhiteSpace(message))
         {
             return;
         }
 
-        _toasts.Add(new NotificationToast(message.Trim(), 2.8f));
-        if (_toasts.Count > 5)
+        string text = message.Trim();
+        float life = LifetimeFor(text, tone);
+        for (int i = 0; i < _toasts.Count; i++)
+        {
+            NotificationToast toast = _toasts[i];
+            if (toast.Tone == tone && string.Equals(toast.Message, text, StringComparison.Ordinal))
+            {
+                int repeats = toast.Repeats + 1;
+                _toasts.RemoveAt(i);
+                _toasts.Add(toast with
+                {
+                    Repeats = repeats,
+                    Display = string.Create(CultureInfo.InvariantCulture, $"{text} ×{repeats}"),
+                    RemainingSeconds = life,
+                });
+                return;
+            }
+        }
+
+        _toasts.Add(new NotificationToast(text, text, tone, 1, life));
+        if (_toasts.Count > MaxToasts)
         {
             _toasts.RemoveAt(0);
         }
@@ -47,50 +117,39 @@ internal sealed class ToastFeedWidget
 
     public void DrawSkin(SpriteBatch spriteBatch, NineSliceUiSkin skin, BitmapFont font, int viewportWidth, float topY)
     {
-        float baseY = topY;
         for (int i = 0; i < _toasts.Count; i++)
         {
             NotificationToast toast = _toasts[i];
-            byte alpha = (byte)(Math.Clamp(toast.RemainingSeconds / 0.8f, 0f, 1f) * 235f);
-            TextMeasureOutcome size = font.MeasureString(toast.Message, TextLayoutOptions.Default, 1f);
-            float w = size.Width + 24f;
-            float x = viewportWidth - w - 14f;
-            float y = baseY + (i * 29f);
-            ColorRgba border = toast.Message.StartsWith('+')
-                ? new ColorRgba(UiPalette.ConfirmBorder.R, UiPalette.ConfirmBorder.G, UiPalette.ConfirmBorder.B, alpha)
-                : new ColorRgba(UiPalette.BorderOuter.R, UiPalette.BorderOuter.G, UiPalette.BorderOuter.B, alpha);
-            skin.DrawInset(
-                spriteBatch,
-                new RectangleF(x, y, w, 25f),
-                new ColorRgba(UiPalette.WindowFill.R, UiPalette.WindowFill.G, UiPalette.WindowFill.B, alpha),
-                border);
+            byte alpha = (byte)(Math.Clamp(toast.RemainingSeconds / FadeSeconds, 0f, 1f) * 235f);
+            RectangleF box = Box(font, toast.Display, viewportWidth, topY, i);
+            skin.DrawInset(spriteBatch, box, WithAlpha(UiPalette.WindowFill, alpha), WithAlpha(BorderFor(toast.Tone), alpha));
         }
     }
 
-    public void DrawText(SpriteBatch spriteBatch, BitmapFont font, int viewportWidth, float topY)
+    public void DrawText(SpriteBatch spriteBatch, BitmapFont boxFont, BitmapFont font, int viewportWidth, float topY)
     {
-        float baseY = topY;
         for (int i = 0; i < _toasts.Count; i++)
         {
             NotificationToast toast = _toasts[i];
-            byte alpha = (byte)(Math.Clamp(toast.RemainingSeconds / 0.8f, 0f, 1f) * 255f);
-            TextMeasureOutcome size = font.MeasureString(toast.Message, TextLayoutOptions.Default, 1f);
-            float w = size.Width + 24f;
-            float x = viewportWidth - w - 14f;
-            float y = baseY + (i * 29f);
-            ColorRgba textColor = toast.Message.StartsWith('+')
-                ? new ColorRgba(168, 226, 186, alpha)
-                : new ColorRgba(UiPalette.TextPrimary.R, UiPalette.TextPrimary.G, UiPalette.TextPrimary.B, alpha);
+            byte alpha = (byte)(Math.Clamp(toast.RemainingSeconds / FadeSeconds, 0f, 1f) * 255f);
             NineSliceUiSkin.DrawCenteredText(
                 spriteBatch,
                 font,
-                toast.Message,
-                new RectangleF(x, y, w, 25f),
-                textColor,
-                new ColorRgba(UiPalette.TextOutline.R, UiPalette.TextOutline.G, UiPalette.TextOutline.B, alpha),
+                toast.Display,
+                Box(boxFont, toast.Display, viewportWidth, topY, i),
+                WithAlpha(TextFor(toast.Tone), alpha),
+                WithAlpha(UiPalette.TextOutline, alpha),
                 1f);
         }
     }
 
-    private readonly record struct NotificationToast(string Message, float RemainingSeconds);
+    private static RectangleF Box(BitmapFont font, string text, int viewportWidth, float topY, int index)
+    {
+        float w = font.MeasureString(text, TextLayoutOptions.Default, 1f).Width + 24f;
+        return new RectangleF(viewportWidth - w - 14f, topY + (index * 29f), w, 25f);
+    }
+
+    private static ColorRgba WithAlpha(ColorRgba color, byte alpha) => new(color.R, color.G, color.B, alpha);
+
+    private readonly record struct NotificationToast(string Message, string Display, NoticeTone Tone, int Repeats, float RemainingSeconds);
 }

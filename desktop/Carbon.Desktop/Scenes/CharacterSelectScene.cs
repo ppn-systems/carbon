@@ -71,7 +71,6 @@ public sealed class CharacterSelectScene : GameScene
     private readonly MenuSceneCapture _capture;
     private readonly CachedText _headerText = new();
     private readonly CachedText _dossierText = new();
-    private readonly CachedText _positionText = new();
     private readonly CachedText[] _rosterRowText = [new(), new(), new(), new()];
 
     /// <summary>
@@ -469,7 +468,6 @@ public sealed class CharacterSelectScene : GameScene
                     ? _dossierText.Format("character.dossier_line_basic", new TextArg("level", sel.Level), new TextArg("tier", sel.ZoneTier))
                     : _dossierText.Format("character.dossier_line", new TextArg("class", GameText.ClassName(sel.Class)), new TextArg("level", sel.Level), new TextArg("tier", sel.ZoneTier));
                 spriteBatch.DrawOutlinedString(font, dossierLine, new Vector2(rightCard.X + 16f, rightCard.Y + 78f), UiPalette.TextWarm, black, 1, 1f);
-                spriteBatch.DrawOutlinedString(font, _positionText.Format("character.position", new TextArg("x", (int)sel.PositionX), new TextArg("y", (int)sel.PositionY)), new Vector2(rightCard.X + 16f, rightCard.Y + 102f), UiPalette.TextMuted, black, 1, 1f);
             }
 
             if (_roster.HasFreeSlot)

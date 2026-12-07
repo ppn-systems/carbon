@@ -28,7 +28,7 @@ namespace Carbon.Desktop.Capture;
 internal sealed class ScreenshotAids(DesktopOptions options)
 {
     private bool _openedPanel;
-    private bool _breakToastShown;
+    private long _nextBreakToastMs;
     private bool _chatPreviewed;
     private bool _socialPreviewed;
     private long _nextShatterMs;
@@ -61,7 +61,7 @@ internal sealed class ScreenshotAids(DesktopOptions options)
         }
     }
 
-    // CARBON_UI_PREVIEW=item-break:N (ADR-035): the break toast for the item in slot N once, and its shatter shards every 0.4 s
+    // CARBON_UI_PREVIEW=item-break:N (ADR-035): the break toast for the item in slot N every 2 s, and its shatter shards every 0.4 s
     // so any capture frame shows them. Visual only: the item is not touched and nothing is sent.
     private void PreviewItemBreak(HudOverlayRenderer hud, IWorldSession session, CombatFeedbackTracker? feedback)
     {
@@ -82,10 +82,12 @@ internal sealed class ScreenshotAids(DesktopOptions options)
             return;
         }
 
-        if (!_breakToastShown)
+        long nowMs = Environment.TickCount64;
+        if (nowMs >= _nextBreakToastMs)
         {
-            _breakToastShown = true;
-            hud.PushNotification(GameText.Format("durability.broke", new TextArg("item", session.Items.GetDisplayName(item.ItemId))));
+            // Repeated every 2 s so a capture frame always holds the toast (it collapses into one with a count).
+            _nextBreakToastMs = nowMs + 2000L;
+            hud.PushNotification(GameText.Format("durability.broke", new TextArg("item", session.Items.GetDisplayName(item.ItemId))), NoticeTone.Error);
         }
 
         long now = Environment.TickCount64;
@@ -210,6 +212,33 @@ internal sealed class ScreenshotAids(DesktopOptions options)
         if (hud is not null && options.UiPreview is "chat" or "chat-idle")
         {
             this.ApplyChatPreview(hud.State.Chat, typing: options.UiPreview == "chat");
+            return null;
+        }
+
+        if (hud is not null && options.UiPreview is { Length: > 0 } hintPreview && hintPreview.StartsWith("onboarding:", StringComparison.Ordinal) &&
+            int.TryParse(hintPreview.AsSpan("onboarding:".Length), NumberStyles.Integer, CultureInfo.InvariantCulture, out int hintIndex))
+        {
+            // First-session hint review: hint N of resources/ui/onboarding.json, done or not (visual only).
+            hud.Onboarding.Preview(hintIndex);
+            return null;
+        }
+
+        if (hud is not null && string.Equals(options.UiPreview, "level-up", StringComparison.Ordinal))
+        {
+            // Level-up banner review: held on screen for the character's current level (visual only).
+            hud.PreviewLevelUp(session);
+            return null;
+        }
+
+        if (hud is not null && options.UiPreview is "offline" or "reconnecting" or "signed-out")
+        {
+            // Server link banner review: the session stays connected, only the banner's state is replaced.
+            hud.State.LinkPreview = options.UiPreview switch
+            {
+                "offline" => SessionLinkState.Offline,
+                "reconnecting" => SessionLinkState.Reconnecting,
+                _ => SessionLinkState.SignedOut,
+            };
             return null;
         }
 

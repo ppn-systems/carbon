@@ -7,6 +7,7 @@ using Carbon.Contracts.Entities;
 using Carbon.Desktop.Abstractions.Events;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Rendering.Hud.StatusEffects;
+using Carbon.Desktop.Rendering.UiSkin;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Desktop.Rendering.Hud.Inventory;
@@ -125,18 +126,9 @@ public sealed class CombatFeedbackTracker : IImpactParticleSink
         {
             CombatFeedbackEvent ev = _combatScratch[i];
             string text = ComposeText(ev, _levels);
-            bool isXpPopup = ev.Label is not null && ev.Label.StartsWith('+') && ev.Label.EndsWith(" XP", StringComparison.Ordinal);
             ColorRgba color = ev.StatusEffectId != 0 && !ev.IsHeal
                 ? StatusEffectTints.ForEffect(combat.StatusEffectDefinitions, ev.StatusEffectId)
-                : isXpPopup
-                ? new ColorRgba(192, 132, 252, 255)
-                : ev.Label is not null && !ev.IsHeal
-                    ? new ColorRgba(251, 146, 60, 255)
-                    : ev.IsHeal
-                        ? new ColorRgba(74, 222, 128, 255)
-                        : ev.IsCritical
-                            ? new ColorRgba(250, 204, 21, 255)
-                            : new ColorRgba(248, 113, 113, 255);
+                : ColorFor(in ev);
             float scale = ev.IsCritical || ev.IsHeal ? 1.25f : ev.StatusEffectId != 0 ? 0.9f : 1.0f;
             float yOffset = ev.IsCritical ? -38f : -34f;
             _floatingTexts.Add(new FloatingCombatText(ev.WorldPosition + new Vector2(0f, yOffset), text, color, scale, 0.95f));
@@ -161,6 +153,20 @@ public sealed class CombatFeedbackTracker : IImpactParticleSink
         }
 
         this.UpdateRemoteGhostRatios(terrain.RemoteEntities, frameDt, aimedWorldPos);
+    }
+
+    /// <summary>
+    /// The colour of a floating combat number or label that is not a status effect pulse: experience, word labels, heals,
+    /// critical hits and plain damage, from the <see cref="UiPalette"/> combat tokens.
+    /// </summary>
+    internal static ColorRgba ColorFor(in CombatFeedbackEvent ev)
+    {
+        bool isXpPopup = ev.Label is not null && ev.Label.StartsWith('+') && ev.Label.EndsWith(" XP", StringComparison.Ordinal);
+        return isXpPopup ? UiPalette.CombatXp
+            : ev.Label is not null && !ev.IsHeal ? UiPalette.CombatLabel
+            : ev.IsHeal ? UiPalette.CombatHeal
+            : ev.IsCritical ? UiPalette.CombatCritical
+            : UiPalette.CombatDamage;
     }
 
     /// <summary>

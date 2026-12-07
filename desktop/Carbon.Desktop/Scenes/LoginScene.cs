@@ -63,7 +63,6 @@ internal sealed class LoginScene : MenuScene
             _form.Focus = LoginFocus.Password;
             this.CapsLock.ObserveCharacter(char.ToUpperInvariant('a'), shiftDown: false);
             this.RefreshFeedback();
-            this.SetStatus(GameText.Get("auth.credentials_required"), isError: true);
         }
 
         this.SyncFocus();
@@ -278,7 +277,8 @@ internal sealed class LoginScene : MenuScene
         this.RefreshFeedback();
         if (_form.Validate() is { } errorKey)
         {
-            this.SetStatus(GameText.Get(errorKey), isError: true);
+            // The fields already say what is wrong; a banner would repeat it.
+            this.SetStatus(_form.IsShownInline(errorKey) ? string.Empty : GameText.Get(errorKey), isError: true);
             _form.Focus = _form.VisibleUsernameError() is not null ? LoginFocus.Username : LoginFocus.Password;
             this.SyncFocus();
             return;

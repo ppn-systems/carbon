@@ -214,7 +214,7 @@ internal sealed class WorldEntityOverlayRenderer
                     string lootLabel = FormatLootLabel(in r);
                     BitmapFont lootFont = r.WeaponUpgradeLevel > 0 ? (fontSet?.Arcane ?? font) : font;
                     TextMeasureOutcome lSize = lootFont.MeasureString(lootLabel, TextLayoutOptions.Default, 1f);
-                    ColorRgba lootCol = r.WeaponUpgradeLevel > 0 ? new ColorRgba(34, 211, 238, 255) : new ColorRgba(253, 224, 71, 255);
+                    ColorRgba lootCol = r.WeaponUpgradeLevel > 0 ? UiPalette.LootEnhancedName : UiPalette.LootName;
                     spriteBatch.DrawOutlinedString(lootFont, lootLabel, new Vector2(MathF.Floor(lootScreen.X - (lSize.Width * 0.5f)), MathF.Floor(lootScreen.Y - 29f)), lootCol, outline, 1, 1f);
                 }
 

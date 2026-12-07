@@ -141,4 +141,28 @@ public sealed class SocialPanelTests
         chat.CanInviteToGuild = true;
         chat.MenuItemCount.Should().Be(5);
     }
+
+    [Fact]
+    public void CreateLabel_AnyMachineCulture_GroupsGoldLikeTheRestOfTheUi()
+    {
+        System.Globalization.CultureInfo before = System.Globalization.CultureInfo.CurrentCulture;
+        try
+        {
+            System.Globalization.CultureInfo.CurrentCulture = new System.Globalization.CultureInfo("de-DE");
+            SocialPanelWidget.CreateLabel(10_000).Should().Contain("10,000", "gold reads 10,000 everywhere, not 10.000 on a German machine");
+        }
+        finally
+        {
+            System.Globalization.CultureInfo.CurrentCulture = before;
+        }
+    }
+
+    [Fact]
+    public void EmptyStateKey_EachTab_HasItsOwnLocalizedHint()
+    {
+        SocialPanelWidget.EmptyStateKey(SocialTab.Friends).Should().Be("social.empty.friends");
+        SocialPanelWidget.EmptyStateKey(SocialTab.Guild).Should().Be("social.empty.guild");
+        Carbon.Desktop.Abstractions.Localization.GameText.Get("social.empty.guild").Should().Contain("\n", "the hint is split into short lines for the narrow panel");
+    }
 }
+

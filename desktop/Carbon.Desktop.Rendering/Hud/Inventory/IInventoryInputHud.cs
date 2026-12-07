@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Numerics;
+using Carbon.Desktop.Abstractions.World;
 
 namespace Carbon.Desktop.Rendering.Hud.Inventory;
 
@@ -20,7 +21,7 @@ public interface IInventoryInputHud
     InventoryDialogState InventoryDialog { get; }
 
     /// <summary>Queues a notification toast.</summary>
-    void PushNotification(string message);
+    void PushNotification(string message, NoticeTone tone = NoticeTone.Info);
 
     /// <summary>Returns whether <paramref name="mousePos"/> is inside the open modal window.</summary>
     bool IsPointInActiveModal(Vector2 mousePos, int viewportWidth, int viewportHeight);

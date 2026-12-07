@@ -3,6 +3,7 @@
 using Carbon.Contracts.Entities;
 using Carbon.Contracts.Items.S2C;
 using Carbon.Desktop.Abstractions.Localization;
+using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Networking.Player;
 using Carbon.Items.Definitions;
 using Carbon.Maps.Hydrology;
@@ -73,7 +74,7 @@ public sealed partial class MultiplayerSession
         lock (_world.Gate)
         {
             _stamina.StartFlash();
-            _hudNotifications.Add(GameText.Get(messageKey));
+            _hudNotifications.Add(HudNotice.Warning(GameText.Get(messageKey)));
         }
     }
 

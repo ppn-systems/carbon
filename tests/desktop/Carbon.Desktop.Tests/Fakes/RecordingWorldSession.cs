@@ -139,6 +139,7 @@ internal sealed class RecordingWorldSession : IWorldSession
     public float BuildReachTiles => Unused<float>();
     public StructureCatalog? StructureDefinitions => Unused<StructureCatalog?>();
     public string ConnectionLabel => Unused<string>();
+    public SessionLinkState LinkState => Unused<SessionLinkState>();
     public string ActiveCharacterName => Unused<string>();
     public CharacterLook LocalPlayerLook => Unused<CharacterLook>();
     public SyncedRaceCatalog Races => Unused<SyncedRaceCatalog>();
@@ -194,7 +195,7 @@ internal sealed class RecordingWorldSession : IWorldSession
     public void DrainCombatEvents(List<CombatFeedbackEvent> destination) => Unused<bool>();
     public void DrainPropImpactEvents(List<PropImpactEvent> destination) => Unused<bool>();
     public void DrainDirtyChunks(List<(int ChunkX, int ChunkY)> destination) => Unused<bool>();
-    public void DrainHudNotifications(List<string> destination) => Unused<bool>();
+    public void DrainHudNotifications(List<HudNotice> destination) => Unused<bool>();
     public void CopyConstructionMarkers(List<ConstructionMarker> destination) => Unused<bool>();
     public BuildOutcomeCode PreviewPlacement(int tileX, int tileY, StructureType type, StructureRotation rotation, out int width, out int height) => throw NotUsed();
     public Task<AuthOutcome> LoginAsync(string host, ushort tcpPort, string username, string password, CancellationToken ct = default) => Unused<Task<AuthOutcome>>();

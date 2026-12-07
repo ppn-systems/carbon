@@ -30,6 +30,13 @@ internal static class CaptureModalOpener
             _ => null,
         };
 
+        if (string.Equals(modal, "build", StringComparison.Ordinal))
+        {
+            // The Architect build palette docked over the hotbar (ADR-046).
+            hud.State.BuildPalette.IsOpen = true;
+            return;
+        }
+
         if (tab is { } playerTab)
         {
             _ = hud.State.OpenOrTogglePlayerTab(world, playerTab);

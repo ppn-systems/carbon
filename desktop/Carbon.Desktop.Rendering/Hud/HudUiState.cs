@@ -2,6 +2,7 @@
 
 using System;
 using System.Collections.Generic;
+using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Construction;
 using Carbon.Desktop.Abstractions.World.PlayerTrade;
@@ -187,6 +188,12 @@ public sealed class HudUiState
     /// Visual only: nothing is sent to the server.
     /// </summary>
     public DeathView? DeathPreview { get; set; }
+
+    /// <summary>
+    /// Gets or sets a server link state shown instead of the session's (screenshot preview only,
+    /// <c>CARBON_UI_PREVIEW=offline|reconnecting|signed-out</c>).
+    /// </summary>
+    public SessionLinkState? LinkPreview { get; set; }
 
     /// <summary>Gets or sets the interact-key prompt to draw this frame (hidden while a window is open).</summary>
     public InteractionPrompt? InteractPrompt { get; set; }

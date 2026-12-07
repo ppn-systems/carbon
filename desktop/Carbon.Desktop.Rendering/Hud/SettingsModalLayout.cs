@@ -17,7 +17,10 @@ internal static class SettingsModalLayout
     internal const float OptionsPanelW = 580f;
     internal const float OptionsPanelH = 398f;
     internal const float ControlsPanelW = 600f;
-    internal const float ControlsPanelH = 424f;
+    internal const float ControlsPanelH = 520f;
+    internal const float ControlsFirstRowY = 94f;
+    internal const float ControlsRowStep = 30f;
+    internal const float ControlsCardHeight = 404f;
 
     /// <summary>Gets the panel origin and size of <paramref name="page"/>, centred in the viewport.</summary>
     internal static (float Ox, float Oy, float Width, float Height) Frame(SettingsPage page, int viewportWidth, int viewportHeight)
@@ -51,7 +54,7 @@ internal static class SettingsModalLayout
 
     internal static RectangleF GetDoneButtonRect(float ox, float oy, float panelW, SettingsPage page)
     {
-        float y = page == SettingsPage.Controls ? oy + 362f : oy + 334f;
+        float y = page == SettingsPage.Controls ? oy + 466f : oy + 334f;
         return new(ox + MathF.Floor((panelW - 240f) * 0.5f), y, 240f, 40f);
     }
 }

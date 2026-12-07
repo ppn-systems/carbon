@@ -31,28 +31,6 @@ internal sealed class SettingsModalWidget
     private static readonly ColorRgba s_toggleOnHoverFill = new(38, 92, 68, 240);
     private static readonly ColorRgba s_toggleOnValueText = new(120, 226, 150, 255);
 
-    private static readonly (string KeyLabel, string ActionLabel)[] s_controlsLeft =
-    [
-        ("settings.key.move", "settings.action.move"),
-        ("settings.key.sprint", "settings.action.sprint"),
-        ("settings.key.jump", "settings.action.jump"),
-        ("settings.key.attack", "settings.action.attack"),
-        ("settings.key.select_slot", "settings.action.select_slot"),
-        ("settings.key.lock_target", "settings.action.lock_target"),
-        ("settings.key.pickup", "settings.action.pickup"),
-        ("settings.key.rest", "settings.action.rest"),
-    ];
-
-    private static readonly (string KeyLabel, string ActionLabel)[] s_controlsRight =
-    [
-        ("settings.key.inventory", "settings.action.inventory"),
-        ("settings.key.build", "settings.action.build"),
-        ("settings.key.craft", "settings.action.craft"),
-        ("settings.key.social", "settings.action.social"),
-        ("settings.key.map", "settings.action.map"),
-        ("settings.key.menu", "settings.action.menu"),
-    ];
-
     private static readonly string[] s_zoomLabels = ["settings.zoom.wide", "settings.zoom.standard", "settings.zoom.close"];
     private static readonly string[] s_qualityLabels = ["settings.quality.low", "settings.quality.medium", "settings.quality.high"];
 
@@ -258,9 +236,9 @@ internal sealed class SettingsModalWidget
         }
         else
         {
-            skin.DrawCard(spriteBatch, new RectangleF(ox + 20f, oy + 54f, ControlsPanelW - 40f, 290f), UiPalette.BorderSubtle, bodyAlpha: 238);
-            DrawKeycapColumn(spriteBatch, skin, ox + 32f, oy, 108f, s_controlsLeft.Length);
-            DrawKeycapColumn(spriteBatch, skin, ox + 322f, oy, 64f, s_controlsRight.Length);
+            skin.DrawCard(spriteBatch, new RectangleF(ox + 20f, oy + 54f, ControlsPanelW - 40f, ControlsCardHeight), UiPalette.BorderSubtle, bodyAlpha: 238);
+            DrawKeycapColumn(spriteBatch, skin, ox + 32f, oy, 108f, ControlBindings.Gameplay.Length);
+            DrawKeycapColumn(spriteBatch, skin, ox + 322f, oy, 64f, ControlBindings.Menus.Length);
         }
 
         RectangleF doneRect = GetDoneButtonRect(ox, oy, w, _page);
@@ -345,8 +323,8 @@ internal sealed class SettingsModalWidget
             spriteBatch.DrawOutlinedString(font, GameText.Get("settings.section.combat"), new Vector2(ox + 32f, oy + 66f), UiPalette.TextWarm, black, 1, 1f);
             spriteBatch.DrawOutlinedString(font, GameText.Get("settings.section.menus"), new Vector2(ox + 322f, oy + 66f), UiPalette.TextWarm, black, 1, 1f);
 
-            DrawControlColumnText(spriteBatch, font, black, ox + 32f, oy, 108f, 160f, s_controlsLeft);
-            DrawControlColumnText(spriteBatch, font, black, ox + 322f, oy, 64f, 174f, s_controlsRight);
+            DrawControlColumnText(spriteBatch, font, black, ox + 32f, oy, 108f, 160f, ControlBindings.Gameplay);
+            DrawControlColumnText(spriteBatch, font, black, ox + 322f, oy, 64f, 174f, ControlBindings.Menus);
         }
 
         NineSliceUiSkin.DrawCenteredText(spriteBatch, font, GameText.Get("settings.done"), GetDoneButtonRect(ox, oy, w, _page), UiPalette.TextPrimary, black, 1f);
@@ -452,7 +430,7 @@ internal sealed class SettingsModalWidget
     {
         for (int i = 0; i < rowCount; i++)
         {
-            RectangleF cap = new(colX, oy + 94f + (i * 32f), keyW, 24f);
+            RectangleF cap = new(colX, oy + ControlsFirstRowY + (i * ControlsRowStep), keyW, 24f);
             skin.DrawInset(spriteBatch, in cap, UiPalette.SlotFill, UiPalette.BorderSubtle);
         }
     }
@@ -465,12 +443,12 @@ internal sealed class SettingsModalWidget
         float oy,
         float keyW,
         float actionW,
-        (string KeyLabel, string ActionLabel)[] rows)
+        ReadOnlySpan<ControlBinding> rows)
     {
         float actionX = colX + keyW + 10f;
         for (int i = 0; i < rows.Length; i++)
         {
-            float y = oy + 94f + (i * 32f);
+            float y = oy + ControlsFirstRowY + (i * ControlsRowStep);
             RectangleF cap = new(colX, y, keyW, 24f);
             NineSliceUiSkin.DrawCenteredText(
                 spriteBatch,

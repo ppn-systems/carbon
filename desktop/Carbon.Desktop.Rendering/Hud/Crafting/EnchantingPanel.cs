@@ -41,6 +41,9 @@ internal sealed class EnchantingPanel
     private float _pendingTimer;
     private float _resultTimer;
     private float _time;
+    private readonly CachedText _wallet = new();
+    private long _walletGold = -1;
+    private string _walletGoldText = string.Empty;
     private EnchantResultView _result;
     private Vector2? _mouse;
     private float _shakeTimer;
@@ -356,6 +359,29 @@ internal sealed class EnchantingPanel
         if (!Overlaps(hasTip, tipBox, new RectangleF(CostAnchor(ox, oy).X, CostAnchor(ox, oy).Y, 120f, 20f)))
         {
             spriteBatch.DrawOutlinedString(font, goldText, CostAnchor(ox, oy) + new Vector2(20f, 0f), goldColor, black, 1, 1.15f);
+        }
+
+        // The purse under the cost, so the price reads against what the player has (re-formatted only when it changes).
+        if (economy.LocalPlayerGold != _walletGold)
+        {
+            _walletGold = economy.LocalPlayerGold;
+            _walletGoldText = _walletGold.ToString("N0", CultureInfo.InvariantCulture);
+        }
+
+        Vector2 walletAt = CostAnchor(ox, oy) + new Vector2(0f, 24f);
+        if (!Overlaps(hasTip, tipBox, new RectangleF(walletAt.X, walletAt.Y, 140f, 16f)))
+        {
+            spriteBatch.DrawOutlinedString(font, _wallet.Format("enchanting.wallet", new TextArg("gold", _walletGoldText)), walletAt, UiPalette.TextMuted, black, 1, 0.85f);
+        }
+
+        int capLines = catalog.GetMaxLines(tier);
+        for (int i = count; i < capLines && i < ItemEnchantments.MaxLines; i++)
+        {
+            RectangleF empty = LineRect(ox, oy, i);
+            if (!Overlaps(hasTip, tipBox, empty))
+            {
+                spriteBatch.DrawOutlinedString(font, GameText.Get("enchanting.empty_line"), new Vector2(empty.X + 8f, empty.Y + 4f), UiPalette.TextDisabled, black, 1, 0.9f);
+            }
         }
 
         for (int i = 0; i < count; i++)

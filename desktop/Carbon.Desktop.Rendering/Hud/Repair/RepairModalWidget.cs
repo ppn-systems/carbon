@@ -127,7 +127,11 @@ public sealed class RepairModalWidget
         skin.DrawSlot(spriteBatch, RepairLayout.StageRect(ox, oy), UiPalette.SlotFill, UiPalette.BorderOuter);
         bool idle = !state.Vfx.IsActive;
         DrawActionButton(spriteBatch, skin, RepairLayout.FullButtonRect(ox, oy), idle && full.HasItem && full.CanRepair, mouse);
-        DrawActionButton(spriteBatch, skin, RepairLayout.PartialButtonRect(ox, oy), idle && partial.IsPartial && partial.CanRepair, mouse);
+        if (partial.IsPartial)
+        {
+            // Without a partial plan the slot shows a muted note, not a dead button.
+            DrawActionButton(spriteBatch, skin, RepairLayout.PartialButtonRect(ox, oy), idle && partial.CanRepair, mouse);
+        }
     }
 
     private static void DrawActionButton(SpriteBatch spriteBatch, NineSliceUiSkin skin, RectangleF rect, bool enabled, Vector2? mouse)
@@ -358,7 +362,8 @@ public sealed class RepairModalWidget
         }
 
         string fullLabel = state.Vfx.IsWorking ? GameText.Get("repair.button.working") : GameText.Get("repair.button.full");
-        NineSliceUiSkin.DrawCenteredText(spriteBatch, font, fullLabel, RepairLayout.FullButtonRect(ox, oy), UiPalette.TextPrimary, black, 1f);
+        bool fullEnabled = state.Vfx.IsWorking || (!state.Vfx.IsActive && plan.HasItem && plan.CanRepair);
+        NineSliceUiSkin.DrawCenteredText(spriteBatch, font, fullLabel, RepairLayout.FullButtonRect(ox, oy), fullEnabled ? UiPalette.TextPrimary : UiPalette.TextDisabled, black, 1f);
         string partialLabel = partial.IsPartial
             ? GameText.Format("repair.button.partial", new TextArg("steps", partial.Quote.Steps), new TextArg("total", partial.Quote.StepsNeeded))
             : GameText.Get("repair.button.partial_none");
@@ -369,7 +374,7 @@ public sealed class RepairModalWidget
             RepairLayout.PartialButtonRect(ox, oy),
             partial.IsPartial ? UiPalette.TextPrimary : UiPalette.TextMuted,
             black,
-            1f);
+            partial.IsPartial ? 1f : 0.85f);
     }
 
     // The name of a station tier: blacksmith, forge anvil or workbench (repair.json → stations).

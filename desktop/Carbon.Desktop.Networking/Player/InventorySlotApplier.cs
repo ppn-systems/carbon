@@ -7,6 +7,7 @@ using Carbon.Contracts.Items.S2C;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Events;
 using Carbon.Desktop.Abstractions.Localization;
+using Carbon.Desktop.Abstractions.World;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Enchanting;
@@ -34,7 +35,7 @@ internal static class InventorySlotApplier
         SyncedItemCatalog items,
         Vector2 playerPosition,
         List<CombatFeedbackEvent> combatEvents,
-        List<string> hudNotifications)
+        List<HudNotice> hudNotifications)
     {
         if (pkt.SlotIndex >= inventory.Capacity)
         {
@@ -71,7 +72,7 @@ internal static class InventorySlotApplier
                 IsCritical: true,
                 IsHeal: true,
                 Label: forgeMsg));
-            hudNotifications.Add(forgeMsg);
+            hudNotifications.Add(HudNotice.Success(forgeMsg));
             return;
         }
 
@@ -88,7 +89,7 @@ internal static class InventorySlotApplier
                 IsCritical: false,
                 IsHeal: true,
                 Label: popup));
-            hudNotifications.Add(popup);
+            hudNotifications.Add(HudNotice.Success(popup));
         }
     }
 }
