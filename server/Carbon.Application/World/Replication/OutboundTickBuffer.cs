@@ -43,6 +43,24 @@ internal sealed class OutboundTickBuffer
             sink.SendEntitySpawn(item.ConnectionId, in snap);
         }
 
+        Span<ulong> recipientsSpan = CollectionsMarshal.AsSpan(batch.Recipients);
+        // Dispatch combat hits before despawns/deltas so a killing blow updates or removes the defender on clients
+        // before TCP EntityDespawn arrives, preserving moving monster death animations and hit coordinates.
+        for (int i = 0; i < batch.CombatHits.Count; i++)
+        {
+            OutboundCombatHit hit = batch.CombatHits[i];
+            sink.SendCombatHit(
+                recipientsSpan.Slice(hit.RecipientsOffset, hit.RecipientsCount),
+                hit.AttackerNetworkId,
+                hit.DefenderNetworkId,
+                hit.Damage,
+                hit.RemainingHealth,
+                hit.IsCritical,
+                hit.IsKilled,
+                hit.StatusEffectId,
+                hit.StatusEffectLevel);
+        }
+
         for (int i = 0; i < batch.Despawns.Count; i++)
         {
             OutboundDespawn item = batch.Despawns[i];
@@ -60,22 +78,6 @@ internal sealed class OutboundTickBuffer
                 item.SelfX,
                 item.SelfY,
                 deltaSpan.Slice(item.Offset, item.Count));
-        }
-
-        Span<ulong> recipientsSpan = CollectionsMarshal.AsSpan(batch.Recipients);
-        for (int i = 0; i < batch.CombatHits.Count; i++)
-        {
-            OutboundCombatHit hit = batch.CombatHits[i];
-            sink.SendCombatHit(
-                recipientsSpan.Slice(hit.RecipientsOffset, hit.RecipientsCount),
-                hit.AttackerNetworkId,
-                hit.DefenderNetworkId,
-                hit.Damage,
-                hit.RemainingHealth,
-                hit.IsCritical,
-                hit.IsKilled,
-                hit.StatusEffectId,
-                hit.StatusEffectLevel);
         }
 
         for (int i = 0; i < batch.SlotChanges.Count; i++)

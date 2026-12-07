@@ -29,6 +29,9 @@ internal sealed class ReplicatedWorld
     /// <summary>Gets the killed monsters still playing their death.</summary>
     public DyingMonsterBuffer DyingMonsters { get; } = new();
 
+    /// <summary>Gets monsters that recently despawned without a prior lethal health update (AoI exit vs late kill packet).</summary>
+    public RecentDespawnBuffer RecentlyDespawnedMonsters { get; } = new();
+
     /// <summary>Gets the chunks changed since the renderer last rebuilt them.</summary>
     public List<(int ChunkX, int ChunkY)> DirtyChunks { get; } = new(16);
 

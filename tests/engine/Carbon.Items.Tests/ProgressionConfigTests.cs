@@ -264,6 +264,67 @@ public sealed class ProgressionConfigTests
     }
 
     [Fact]
+    public void ComputeHitExperience_MultiHitAndOverkill_ConservesTotalExperience()
+    {
+        uint baseTotal = 100U;
+        uint granted = 0U;
+        float pending = 0f;
+
+        uint hit1 = s_config.ComputeHitExperience(baseTotal, 100f, monsterLevel: 10, playerLevel: 10, effectiveDamage: 25f, isKilled: false, ref granted, ref pending);
+        uint hit2 = s_config.ComputeHitExperience(baseTotal, 100f, monsterLevel: 10, playerLevel: 10, effectiveDamage: 35f, isKilled: false, ref granted, ref pending);
+        uint hit3 = s_config.ComputeHitExperience(baseTotal, 100f, monsterLevel: 10, playerLevel: 10, effectiveDamage: 900f, isKilled: true, ref granted, ref pending);
+
+        hit1.Should().Be(25U);
+        hit2.Should().Be(35U);
+        hit3.Should().Be(40U, "overkill clamps to remaining base XP and grants the remainder on kill");
+        (hit1 + hit2 + hit3).Should().Be(s_config.ScaleKillExperience(baseTotal, 10, 10));
+        granted.Should().Be(baseTotal);
+
+        // Once pool is drained (e.g. if damage were applied afterward), zero extra XP can be farmed.
+        s_config.ComputeHitExperience(baseTotal, 100f, 10, 10, 50f, false, ref granted, ref pending).Should().Be(0U);
+    }
+
+    [Fact]
+    public void ComputeHitExperience_ManyTinyHits_DoesNotExceedPoolWithMonsterHealing()
+    {
+        uint baseTotal = 40U;
+        uint granted = 0U;
+        float pending = 0f;
+        uint awarded = 0U;
+
+        // 200 tiny non-lethal 1-damage hits simulating a regenerating monster must still respect the finite pool.
+        for (int i = 0; i < 200; i++)
+        {
+            awarded += s_config.ComputeHitExperience(baseTotal, 100f, monsterLevel: 12, playerLevel: 10, effectiveDamage: 1f, isKilled: false, ref granted, ref pending);
+        }
+
+        awarded += s_config.ComputeHitExperience(baseTotal, 100f, monsterLevel: 12, playerLevel: 10, effectiveDamage: 5f, isKilled: true, ref granted, ref pending);
+        uint singleShot = s_config.ScaleKillExperience(baseTotal, 12, 10);
+
+        awarded.Should().BeInRange(singleShot - 5U, singleShot + 5U);
+        granted.Should().Be(baseTotal);
+    }
+
+    [Fact]
+    public void ComputeHitExperience_GrayMonster_GrantsZeroOnPokeAndFloorOnKill()
+    {
+        uint baseTotal = 400U;
+        uint granted = 0U;
+        float pending = 0f;
+
+        uint poke = s_config.ComputeHitExperience(baseTotal, 200f, monsterLevel: 1, playerLevel: 99, effectiveDamage: 50f, isKilled: false, ref granted, ref pending);
+        uint finish = s_config.ComputeHitExperience(baseTotal, 200f, monsterLevel: 1, playerLevel: 99, effectiveDamage: 150f, isKilled: true, ref granted, ref pending);
+
+        if (s_config.GetLevelDifferenceMultiplier(1, 99) <= 0f)
+        {
+            poke.Should().Be(0U, "gray monsters cannot be farmed with non-lethal hits");
+        }
+
+        finish.Should().BeGreaterThanOrEqualTo(1U);
+        granted.Should().Be(baseTotal);
+    }
+
+    [Fact]
     public void GetRespecCost_ByLevel_FreeForNewPlayersThenGrows()
     {
         RespecConfig respec = s_config.Respec;

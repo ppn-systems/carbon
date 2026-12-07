@@ -20,9 +20,17 @@ internal sealed class DyingMonsterBuffer
     /// <summary>Number of monsters currently dying.</summary>
     public int Count => _count;
 
-    /// <summary>Starts the death collapse for <paramref name="snapshot"/>.</summary>
+    /// <summary>Starts the death collapse for <paramref name="snapshot"/> (idempotent per network id).</summary>
     public void Add(in RemoteEntityView snapshot)
     {
+        for (int i = 0; i < _count; i++)
+        {
+            if (_entries[i].Entity.NetworkId == snapshot.NetworkId)
+            {
+                return;
+            }
+        }
+
         if (_count == Capacity)
         {
             Array.Copy(_entries, 1, _entries, 0, Capacity - 1);
@@ -30,6 +38,13 @@ internal sealed class DyingMonsterBuffer
         }
 
         _entries[_count++] = new DyingMonsterView(snapshot, 0f);
+    }
+
+    /// <summary>Clears every dying monster entry (disconnect or zone change).</summary>
+    public void Clear()
+    {
+        Array.Clear(_entries, 0, _count);
+        _count = 0;
     }
 
     /// <summary>Advances every entry by <paramref name="dt"/> seconds and removes the ones whose collapse finished.</summary>

@@ -1230,6 +1230,73 @@ public sealed class AuthoritativeWorldMultiplayerTests
         }
     }
 
+    [Fact]
+    public async Task MonsterHit_NonLethalDamage_GrantsIncrementalExperienceAndSyncsStatsImmediately()
+    {
+        string dbPath = Path.Combine(Path.GetTempPath(), $"carbon-hitxp-test-{Guid.NewGuid():N}.db");
+        try
+        {
+            using SqliteConnectionFactory factory = new($"Data Source={dbPath}");
+            await new SqliteSchemaMigrator(factory).MigrateAsync().ConfigureAwait(true);
+            RecordingOutboundSink sink = new();
+            AuthoritativeWorld world = new(
+                1337UL,
+                32f,
+                0.0008f,
+                30,
+                new SqliteChunkDeltaStore(factory),
+                new SqliteCharacterStore(factory),
+                sink,
+                entropy: TestGameplayEntropy.Create(1337UL));
+            await world.InitializeFromStoreAsync().ConfigureAwait(true);
+
+            InventoryContainer bag = new(PlayerInventoryLayout.TotalCapacity);
+            StarterGameCatalog.GrantStarterLoadout(bag);
+            CharacterRecord template = new(
+                Guid.NewGuid(), Guid.NewGuid(), "Striker", 1, default, 0f, 0f, 100f, 100f, 2, InventoryBinaryCodec.Serialize(bag), DateTimeOffset.UtcNow);
+
+            EntitySpawnSnapshot? mob = null;
+            for (int probeX = 1; probeX <= 12 && mob is null; probeX++)
+            {
+                ulong probeConn = 700UL + (ulong)probeX;
+                world.TryEnterWorld(probeConn, template with { Id = Guid.NewGuid(), PositionX = ((probeX * 32) + 16) * 32f, PositionY = 16f * 32f }).Status.Should().Be(OpStatus.Ok);
+                world.StepFixedTick();
+                mob = sink.Spawns
+                    .Where(x => x.ConnectionId == probeConn && x.Snapshot.Kind == EntityKind.Monster && x.Snapshot.MaxHealth > 20f)
+                    .Select(x => (EntitySpawnSnapshot?)x.Snapshot)
+                    .FirstOrDefault();
+            }
+
+            mob.Should().NotBeNull("wilderness chunks should populate multi-hit monsters");
+
+            const ulong attackerConn = 801UL;
+            CharacterRecord attacker = template with
+            {
+                Id = Guid.NewGuid(),
+                PositionX = mob!.Value.PositionX + 16f,
+                PositionY = mob.Value.PositionY,
+                Experience = 0U,
+            };
+            world.TryEnterWorld(attackerConn, attacker).Status.Should().Be(OpStatus.Ok);
+            sink.StatsSyncs.Clear();
+
+            world.EnqueueAttackInput(attackerConn, mob.Value.NetworkId, new Vector2(mob.Value.PositionX, mob.Value.PositionY), 2);
+            world.StepFixedTick();
+
+            world.TryGetPendingCharacterSnapshot(attacker.Id, out CharacterRecord? midFight).Should().BeTrue();
+            midFight!.Experience.Should().BeGreaterThan(0U, "damaging a monster grants incremental XP immediately without waiting for death");
+            sink.StatsSyncs.Should().Contain(s => s.ConnectionId == attackerConn && s.Experience == midFight.Experience);
+        }
+        finally
+        {
+            SqliteConnection.ClearAllPools();
+            if (File.Exists(dbPath))
+            {
+                File.Delete(dbPath);
+            }
+        }
+    }
+
     [Theory]
     [InlineData("roast_meat")] // built-in StarterGameCatalog consumable
     [InlineData("berries")] // defined only in items.json (economy catalog)
@@ -1994,6 +2061,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
     internal sealed class RecordingOutboundSink : IWorldOutboundSink
     {
         public List<(ulong ConnectionId, EntitySpawnSnapshot Snapshot)> Spawns { get; } = [];
+        public List<string> DispatchOrder { get; } = [];
         public List<(ulong ConnectionId, ulong NetworkId)> Despawns { get; } = [];
         public List<(ulong ConnectionId, uint LastProcessedClientTick)> DeltaBatches { get; } = [];
         public List<(int TileX, int TileY, byte StructureType, byte DoorState)> StructureChanges { get; } = [];
@@ -2064,8 +2132,11 @@ public sealed class AuthoritativeWorldMultiplayerTests
         public void SendEntitySpawn(ulong connectionId, in EntitySpawnSnapshot spawn) =>
             this.Spawns.Add((connectionId, spawn));
 
-        public void SendEntityDespawn(ulong connectionId, ulong networkId) =>
+        public void SendEntityDespawn(ulong connectionId, ulong networkId)
+        {
             this.Despawns.Add((connectionId, networkId));
+            this.DispatchOrder.Add($"despawn:{networkId}");
+        }
 
         public void SendEntityDeltaBatch(
             ulong connectionId,
@@ -2118,8 +2189,11 @@ public sealed class AuthoritativeWorldMultiplayerTests
             bool isDeconstruction) =>
             this.ConstructionChanges.Add((tileX, tileY, stage, progress, isDeconstruction));
 
-        public void SendCombatHit(ReadOnlySpan<ulong> recipientConnectionIds, ulong attackerNetworkId, ulong defenderNetworkId, float damage, float remainingHealth, bool isCritical, bool isKilled) =>
+        public void SendCombatHit(ReadOnlySpan<ulong> recipientConnectionIds, ulong attackerNetworkId, ulong defenderNetworkId, float damage, float remainingHealth, bool isCritical, bool isKilled)
+        {
             this.CombatHits.Add((attackerNetworkId, defenderNetworkId, damage, isKilled));
+            this.DispatchOrder.Add($"hit:{defenderNetworkId}");
+        }
 
         public List<(ulong ConnectionId, DurabilityAlertKind Kind, uint ItemId, byte UpgradeLevel)> DurabilityAlerts { get; } = [];
 

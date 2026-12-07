@@ -37,6 +37,7 @@ internal sealed class CombatService
     private readonly OutboundTickBuffer _outbound;
     private readonly Action<Vector2, List<ulong>> _collectNearbyConnections;
     private readonly MonsterKilledHandler _onMonsterKilled;
+    private readonly MonsterDamagedHandler? _onMonsterDamaged;
     private readonly Func<ulong> _currentTick;
     private readonly EnchantStrikeHooks? _enchants;
     private readonly List<ulong> _recipients = new(64);
@@ -51,7 +52,8 @@ internal sealed class CombatService
         Action<Vector2, List<ulong>> collectNearbyConnections,
         MonsterKilledHandler onMonsterKilled,
         Func<ulong> currentTick,
-        EnchantStrikeHooks? enchants = null)
+        EnchantStrikeHooks? enchants = null,
+        MonsterDamagedHandler? onMonsterDamaged = null)
     {
         _simulation = simulation ?? throw new ArgumentNullException(nameof(simulation));
         _worldPhysics = worldPhysics ?? throw new ArgumentNullException(nameof(worldPhysics));
@@ -61,6 +63,7 @@ internal sealed class CombatService
         _onMonsterKilled = onMonsterKilled ?? throw new ArgumentNullException(nameof(onMonsterKilled));
         _currentTick = currentTick ?? throw new ArgumentNullException(nameof(currentTick));
         _enchants = enchants;
+        _onMonsterDamaged = onMonsterDamaged;
     }
 
     /// <summary>
@@ -150,12 +153,14 @@ internal sealed class CombatService
             attacker.LastCombatDamageTick = _currentTick();
             HealthComponent hp = _simulation.Entities.GetHealth(target);
 
+            float effectiveDamage = MathF.Max(0f, hp.Current - MathF.Max(0f, hp.Current - dealt));
             float remaining = MathF.Max(0f, hp.Current - dealt);
             bool killed = remaining <= 0f;
 
             _simulation.Entities.SetHealth(target, new HealthComponent(remaining, hp.Max));
             _simulation.MarkDirty(target, EntityDirtyMask.Health);
             enchants?.OnHit(attacker, target, targetIdentity.NetworkId, dealt, killed);
+            _onMonsterDamaged?.Invoke(attacker, targetIdentity.NetworkId, effectiveDamage, killed);
 
             if (!killed)
             {

@@ -33,6 +33,40 @@ public sealed partial class AuthoritativeWorld
         bool weaponStrike = false) =>
         _combat.ApplyMonsterHits(attacker, attackerPos, aimDir, _combatHitScratch.AsSpan(0, hitCount), damage, isCritical, knockbackSpeed, weaponStrike);
 
+    /// <summary>Grants per-hit damage experience from the monster's finite XP pool without double-awarding on kill.</summary>
+    private void OnMonsterDamagedLocked(PlayerState attacker, ulong monsterNetworkId, float effectiveDamage, bool isKilled)
+    {
+        if (!_actorsByNetworkId.TryGetValue(monsterNetworkId, out NpcActorMeta meta) ||
+            meta.Kind != EntityKind.Monster ||
+            meta.ExperienceReward == 0U)
+        {
+            return;
+        }
+
+        uint granted = meta.GrantedBaseExperience;
+        float pending = meta.PendingExperienceFraction;
+        uint xp = _progressionService.Config.ComputeHitExperience(
+            meta.ExperienceReward,
+            meta.MaxHealth,
+            meta.Level,
+            attacker.Level,
+            effectiveDamage,
+            isKilled,
+            ref granted,
+            ref pending);
+
+        _actorsByNetworkId[monsterNetworkId] = meta with
+        {
+            GrantedBaseExperience = granted,
+            PendingExperienceFraction = pending,
+        };
+
+        if (xp > 0U)
+        {
+            this.GrantExperienceLocked(attacker, xp, out _);
+        }
+    }
+
     /// <summary>A player killed a monster: drop its loot.json table loot and grant experience.</summary>
     private void OnMonsterKilledLocked(PlayerState attacker, ulong monsterNetworkId, Vector2 position)
     {
@@ -72,7 +106,12 @@ public sealed partial class AuthoritativeWorld
                 }
             }
 
-            this.GrantExperienceLocked(attacker, _progressionService.Config.ScaleKillExperience(meta.ExperienceReward, meta.Level, attacker.Level), out _);
+            if (meta.ExperienceReward > meta.GrantedBaseExperience)
+            {
+                uint remainingBase = meta.ExperienceReward - meta.GrantedBaseExperience;
+                this.GrantExperienceLocked(attacker, _progressionService.Config.ScaleKillExperience(remainingBase, meta.Level, attacker.Level), out _);
+            }
+
             this.MarkCharacterDirtyLocked(attacker, inventoryChanged: false);
         }
     }

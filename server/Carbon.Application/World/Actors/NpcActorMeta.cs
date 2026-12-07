@@ -30,4 +30,6 @@ internal readonly record struct NpcActorMeta(
     ushort LegsId = 0,
     ushort FeetId = 0,
     ushort WeaponId = 0,
-    byte WeaponUpgrade = 0);
+    byte WeaponUpgrade = 0,
+    uint GrantedBaseExperience = 0U,
+    float PendingExperienceFraction = 0f);

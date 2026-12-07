@@ -115,6 +115,88 @@ public sealed class MonsterDeathPresentationTests
         DyingMonsterPresenter.SignedDeathTilt(new Vector2(-1f, 0f), magnitude).Should().Be(-magnitude);
     }
 
+    [Fact]
+    public async Task OneShotMovingMonster_DespawnBeforeCombatHit_StillPlaysDeathAndUsesMonsterPosition()
+    {
+        MultiplayerSession session = new(new DesktopOptions());
+        using EntitySpawn mob = MonsterSpawn(id: 930, health: 40f, maxHealth: 40f);
+        mob.PositionX = 240f;
+        mob.PositionY = 180f;
+        session.OnEntitySpawn(mob);
+
+        // Race 1: TCP EntityDespawn arrives before UDP CombatHit(isKilled: true) while client sees full health.
+        using EntityDespawn despawn = new() { NetworkId = 930 };
+        session.OnEntityDespawn(despawn);
+        session.CopyDyingMonstersTo(new DyingMonsterView[32]).Should().Be(0, "healthy-looking despawn waits briefly before deciding");
+
+        using CombatHit killHit = new()
+        {
+            AttackerNetworkId = 1UL,
+            DefenderNetworkId = 930UL,
+            Damage = 60f,
+            RemainingHealth = 0f,
+            IsCritical = false,
+            IsKilled = true,
+        };
+        session.OnCombatHit(killHit);
+
+        DyingMonsterView[] dying = new DyingMonsterView[32];
+        session.CopyDyingMonstersTo(dying).Should().Be(1, "the delayed killing hit recovers the stashed monster for its death collapse");
+        dying[0].Entity.NetworkId.Should().Be(930UL);
+        dying[0].Entity.Position.Should().Be(new Vector2(240f, 180f));
+
+        System.Collections.Generic.List<Carbon.Desktop.Abstractions.Events.CombatFeedbackEvent> events = [];
+        session.DrainCombatEvents(events);
+        events.Should().ContainSingle().Which.WorldPosition.Should().Be(new Vector2(240f, 180f));
+
+        await session.DisposeAsync().ConfigureAwait(true);
+    }
+
+    [Fact]
+    public async Task OneShotMovingMonster_StaleDeltaAfterKillHit_StillPlaysDeathOnceWithoutResurrecting()
+    {
+        MultiplayerSession session = new(new DesktopOptions());
+        using EntitySpawn mob = MonsterSpawn(id: 940, health: 40f, maxHealth: 40f);
+        mob.PositionX = 320f;
+        mob.PositionY = 120f;
+        session.OnEntitySpawn(mob);
+
+        // Moving monster hit kills it immediately; CombatHit arrives before stale delta & TCP despawn.
+        using CombatHit killHit = new()
+        {
+            AttackerNetworkId = 1UL,
+            DefenderNetworkId = 940UL,
+            Damage = 45f,
+            RemainingHealth = 0f,
+            IsCritical = true,
+            IsKilled = true,
+        };
+        session.OnCombatHit(killHit);
+
+        using EntityDespawn despawn = new() { NetworkId = 940UL };
+        session.OnEntityDespawn(despawn);
+
+        DyingMonsterView[] dying = new DyingMonsterView[32];
+        session.CopyDyingMonstersTo(dying).Should().Be(1, "monster dies immediately on CombatHit and is not duplicated on Despawn");
+        dying[0].Entity.NetworkId.Should().Be(940UL);
+        await session.DisposeAsync().ConfigureAwait(true);
+    }
+
+    [Fact]
+    public async Task HealthyMonsterAoiExit_ExpiresSilentlyWithoutDyingAnimation()
+    {
+        MultiplayerSession session = new(new DesktopOptions());
+        using EntitySpawn healthy = MonsterSpawn(id: 950, health: 40f, maxHealth: 40f);
+        session.OnEntitySpawn(healthy);
+        using EntityDespawn despawn = new() { NetworkId = 950UL };
+        session.OnEntityDespawn(despawn);
+
+        session.AdvanceRemoteEntityPresentation(2.0f);
+
+        session.CopyDyingMonstersTo(new DyingMonsterView[32]).Should().Be(0);
+        await session.DisposeAsync().ConfigureAwait(true);
+    }
+
     private static EntitySpawn MonsterSpawn(ulong id, float health, float maxHealth) => new()
     {
         NetworkId = id,

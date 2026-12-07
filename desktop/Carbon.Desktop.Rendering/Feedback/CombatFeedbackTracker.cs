@@ -122,6 +122,16 @@ public sealed class CombatFeedbackTracker : IImpactParticleSink
 
         _combatScratch.Clear();
         combat.DrainCombatEvents(_combatScratch);
+        int recentXpCount = 0;
+        for (int i = 0; i < _floatingTexts.Count; i++)
+        {
+            if (_floatingTexts[i].RemainingSeconds > 0.65f &&
+                _floatingTexts[i].Color.Equals(UiPalette.CombatXp))
+            {
+                recentXpCount++;
+            }
+        }
+
         for (int i = 0; i < _combatScratch.Count; i++)
         {
             CombatFeedbackEvent ev = _combatScratch[i];
@@ -131,7 +141,16 @@ public sealed class CombatFeedbackTracker : IImpactParticleSink
                 : ColorFor(in ev);
             float scale = ev.IsCritical || ev.IsHeal ? 1.25f : ev.StatusEffectId != 0 ? 0.9f : 1.0f;
             float yOffset = ev.IsCritical ? -38f : -34f;
-            _floatingTexts.Add(new FloatingCombatText(ev.WorldPosition + new Vector2(0f, yOffset), text, color, scale, 0.95f));
+            float xOffset = 0f;
+            if (color.Equals(UiPalette.CombatXp))
+            {
+                int slot = recentXpCount % 4;
+                xOffset = slot == 0 ? 0f : (slot % 2 == 1 ? 14f : -12f);
+                yOffset -= slot * 12f;
+                recentXpCount++;
+            }
+
+            _floatingTexts.Add(new FloatingCombatText(ev.WorldPosition + new Vector2(xOffset, yOffset), text, color, scale, 0.95f));
         }
 
         for (int i = _floatingTexts.Count - 1; i >= 0; i--)
