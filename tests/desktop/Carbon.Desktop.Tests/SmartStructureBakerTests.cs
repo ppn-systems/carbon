@@ -173,6 +173,40 @@ public sealed class SmartStructureBakerTests
     }
 
     [Fact]
+    public void BakeWoodBridge_EastWestRoadBridgeTallyingWaterNorthSouth_OrientsHorizontallyAndPreservesPillarFloor()
+    {
+        SkyhavenGenerator generator = new();
+        ChunkWorld2D world = new(generator);
+        SkyhavenLayout.MaterializeSkyhaven(world, generator.Structures);
+
+        // West stream road bridge at x=[-12..-11], y=[-1..1] is 2x3 (taller N-S) over N-S ShallowWater with StoneFloor approaches W/E.
+        // Its end tiles and center tile must all orient East-West so railings sit on the N/S water edges, never blocking the road.
+        ChunkMeshBuilder northCenter = new();
+        ChunkMeshBuilder midCenter = new();
+        SmartStructureBaker.BakeFloor(northCenter, -12, -1, -12 * 32f, -1 * 32f, StructureType.WoodBridge, world, 32f);
+        SmartStructureBaker.BakeFloor(midCenter, -12, 0, -12 * 32f, 0f, StructureType.WoodBridge, world, 32f);
+        midCenter.VertexCount.Should().BeLessThan(northCenter.VertexCount,
+            "E-W road bridge emits railings only on N/S water edges while middle row omits N/S railings");
+
+        // Placing a RoofPillar on top of a WoodBridge preserves WoodBridge orientation and floor underlay
+        ChunkWorld2D pillarWorld = CreateWorldWithChunk0();
+        for (int x = 4; x <= 7; x++)
+        {
+            BuildViaService(pillarWorld, x, 5, StructureType.WoodBridge);
+        }
+
+        BuildViaService(pillarWorld, 5, 5, StructureType.RoofPillar);
+        pillarWorld.Construction.TryGetRecord(5, 5, out StructureRecord rec).Should().BeTrue();
+        rec.FloorBeneath.Should().Be(StructureType.WoodBridge);
+
+        ChunkMeshBuilder plainBridge = new();
+        ChunkMeshBuilder underPillar = new();
+        SmartStructureBaker.BakeFloor(plainBridge, 6, 5, 6 * 32f, 5 * 32f, StructureType.WoodBridge, pillarWorld, 32f);
+        SmartStructureBaker.BakeFloor(underPillar, 5, 5, 5 * 32f, 5 * 32f, StructureType.WoodBridge, pillarWorld, 32f);
+        underPillar.VertexCount.Should().Be(plainBridge.VertexCount);
+    }
+
+    [Fact]
     public void ChunkGeometryBaker_SkyhavenNorthBridgeOverWater_EmitsZeroRipplesUnderBridgeTiles()
     {
         SkyhavenGenerator generator = new();

@@ -73,10 +73,18 @@ internal static partial class SmartStructureBaker
         return world.Construction.TryGetRecord(tx, ty, out StructureRecord rec) && rec.FloorBeneath != StructureType.None;
     }
 
-    private static bool HasBridgeOrFloor(ChunkWorld2D world, int tx, int ty) =>
-        world.Buildings.TryGetStructure(tx, ty, out StructureTile s) &&
-        !s.IsDestroyed &&
-        s.Category == StructureCategory.Floor;
+    private static bool HasBridgeOrFloor(ChunkWorld2D world, int tx, int ty)
+    {
+        if (world.Buildings.TryGetStructure(tx, ty, out StructureTile s) &&
+            !s.IsDestroyed &&
+            s.Category == StructureCategory.Floor)
+        {
+            return true;
+        }
+
+        return world.Construction.TryGetRecord(tx, ty, out StructureRecord rec) &&
+               rec.FloorBeneath != StructureType.None;
+    }
 
     private static uint TileHash(int x, int y)
     {

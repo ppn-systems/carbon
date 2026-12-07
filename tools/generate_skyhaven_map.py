@@ -94,9 +94,9 @@ for wy in range(ORIGIN_Y, ORIGIN_Y + HEIGHT):
         ny = (wy + 1.0) / 37.5
         d_main = math.hypot(nx, ny) - warp
 
-        # Moonwatch Sanctuary Isle (North-East, center (40, -24))
-        ang_sat = math.atan2(wy + 24, wx - 40)
-        d_sat = math.hypot((wx - 40) / 12.2, (wy + 24) / 11.2) - 0.055 * math.cos(ang_sat * 3.0 + 0.3)
+        # Moonwatch Sanctuary Isle (North-East, center (42, -24), separated by open sky chasm)
+        ang_sat = math.atan2(wy + 24, wx - 42)
+        d_sat = math.hypot((wx - 42) / 9.5, (wy + 24) / 9.0) - 0.045 * math.cos(ang_sat * 3.0 + 0.3)
 
         # Northern Sacred Spring Crag (extends northern shoreline smoothly)
         d_spring = math.hypot(wx / 13.5, (wy + 35) / 8.5)
@@ -106,6 +106,14 @@ for wy in range(ORIGIN_Y, ORIGIN_Y + HEIGHT):
                 set_t(wx, wy, "b")  # BlossomWoods
             else:
                 set_t(wx, wy, "g")  # LushPlains
+
+        # Carve open SkyAbyss chasm between main island (x <= 25) and Moonwatch Isle (x >= 35) across y = -34..-15
+        if 26 <= wx <= 34 and -34 <= wy <= -15:
+            set_t(wx, wy, ".")
+        if 24 <= wx <= 25 and -26 <= wy <= -14 and get_t(wx, wy) == ".":
+            set_t(wx, wy, "b")
+        if 35 <= wx <= 37 and -26 <= wy <= -22:
+            set_t(wx, wy, "b")
 
         # 4 disconnected floating satellite mini-islets (HeightLevel 1 rocky spires)
         d_nw = math.hypot((wx + 43) / 4.2, (wy + 34) / 3.8)
@@ -140,8 +148,9 @@ for wy in range(-33, -12):
         elif in_crescent and get_t(wx, wy) in ("b", "g", "^"):
             set_t(wx, wy, "w")
 
-# Tiny Moon-blossom center island inside Jade Lake (-3..3, -24..-21)
+# Tiny Moon-blossom center island inside Jade Lake (-2..2, -24..-21) & Northern Spring Overlook Terrace (-3..3, -31..-29)
 fill_rect(set_t, -2, -24, 2, -21, "b")
+fill_rect(set_t, -3, -31, 3, -29, "b")
 
 # Organic winding West Stream (from West Jade Lake lobe down to SW cliff rim near (-15..-14, 37))
 west_spine = [
@@ -191,7 +200,7 @@ for wy in range(-9, 10):
             set_t(wx, wy, "g")
             set_f(wx, wy, "S")
 
-# North Avenue up to Jade Lake & North Bridge over Jade Lake
+# North Avenue up to Jade Lake, Overlook Terrace & North Bridge over Jade Lake
 fill_rect(set_f, -1, -20, 1, -9, "S")
 for wy in range(-28, -15):
     for wx in (-1, 0, 1):
@@ -199,6 +208,7 @@ for wy in range(-28, -15):
             set_f(wx, wy, "B")
         else:
             set_f(wx, wy, "S")
+fill_rect(set_f, -3, -31, 3, -29, "S")
 
 # South Grand Avenue down to Harbor Pier
 fill_rect(set_f, -1, 9, 1, 29, "S")
@@ -243,22 +253,17 @@ for wx in range(1, 17):
         else:
             set_f(wx, wy, "S")
 
-# Moonwatch Promenade from Scriptorium north-east door around to Sky Bridge (x = 22..34, y = -25..-12)
+# Moonwatch Promenade from Scriptorium north-east door around to Sky Bridge (x = 20..37, y = -25..-12)
 fill_rect(set_f, 20, -25, 22, -12, "S")
-fill_rect(set_f, 20, -25, 28, -23, "S")
+fill_rect(set_f, 20, -25, 25, -23, "S")
+fill_rect(set_f, 35, -25, 38, -23, "S")
 for wx in range(26, 35):
     for wy in (-25, -24, -23):
-        if get_t(wx, wy) in (".", "^", "w"):
-            if get_t(wx, wy) != "w":
-                set_t(wx, wy, "b")
+        set_t(wx, wy, ".")
         set_f(wx, wy, "B")
 
-# Inlaid WoodFloor Sun-Compass Medallion inside Central Plaza
-for wy in range(-5, 6):
-    for wx in range(-5, 6):
-        d = abs(wx) + abs(wy)
-        if 2 <= d <= 5 and (abs(wx) == abs(wy) or wx == 0 or wy == 0):
-            set_f(wx, wy, "W")
+# Clean inlaid 3x3 PlankDeck center ring around (0, 0) StoneFloor spawn medallion
+fill_rect(set_f, -1, -1, 1, 1, "P")
 set_f(0, 0, "S")
 
 # Preserve SkyhavenWorldTests BeachSand contract at (0,0) and (0,41) underneath their floors
@@ -362,28 +367,29 @@ set_s(18, 15, "T")
 set_s(22, 15, "T")
 set_s(20, 14, "C")
 
-# 8. Moonwatch Sanctuary Isle (East-North center (40, -24))
+# 8. Moonwatch Sanctuary Isle (East-North center (42, -24))
 for wy in range(-28, -19):
-    for wx in range(35, 46):
-        if math.hypot(wx - 40, wy + 24) <= 4.7:
+    for wx in range(37, 48):
+        if math.hypot(wx - 42, wy + 24) <= 4.5:
             set_t(wx, wy, "b")
             set_f(wx, wy, "S")
-for (rx, ry) in [(37, -27), (43, -27), (37, -21), (43, -21)]:
+for (rx, ry) in [(39, -27), (45, -27), (39, -21), (45, -21), (-3, -30), (3, -30)]:
     set_s(rx, ry, "R")
-set_s(38, -24, "C")
-set_s(42, -24, "C")
-set_p(40, -24, "Q")  # AncientShrine centerpiece on Moonwatch Isle
-set_p(40, -28, "Y")  # CrystalCluster north anchor
-set_p(40, -20, "Y")  # CrystalCluster south anchor
-set_p(35, -24, "G")  # GlacialCrystal
-set_p(45, -24, "G")  # GlacialCrystal
+set_s(40, -24, "C")
+set_s(44, -24, "C")
+set_p(42, -24, "Q")  # AncientShrine centerpiece on Moonwatch Isle
+set_p(42, -28, "Y")  # CrystalCluster north anchor
+set_p(42, -20, "Y")  # CrystalCluster south anchor
+set_p(37, -24, "G")  # GlacialCrystal
+set_p(47, -24, "G")  # GlacialCrystal
 
-# Sky Bridge lanterns & crystal pylons
-set_s(28, -25, "R")
-set_s(32, -25, "R")
-set_s(28, -23, "R")
-set_s(32, -23, "R")
-set_s(30, -25, "C")
+# Sky Bridgehead stone gateway pillars & warm beacons (keeps bridge planks clear)
+set_s(25, -25, "R")
+set_s(25, -23, "R")
+set_s(35, -25, "R")
+set_s(35, -23, "R")
+set_s(24, -25, "C")
+set_s(36, -25, "C")
 
 # 9. South Airship Pier Railings, Harbor Lanterns & Anchored Balloon
 for wy in range(30, 38):
@@ -431,9 +437,9 @@ tree_spots = [
     (-31, -22, "O"), (-28, -26, "J"), (-23, -29, "O"), (-18, -32, "O"), (-12, -34, "J"),
     (12, -34, "J"), (18, -32, "O"), (23, -29, "O"), (28, -26, "J"), (29, -18, "O"),
     # Moonwatch Sanctuary Grove
-    (34, -30, "O"), (45, -30, "O"), (36, -18, "J"), (45, -18, "O"), (47, -24, "O"),
-    # Birch Walk between Scriptorium & Moonwatch Bridge
-    (25, -16, "J"), (29, -19, "J"), (29, -28, "J"), (23, -28, "O"),
+    (38, -30, "O"), (46, -30, "O"), (38, -18, "J"), (46, -18, "O"), (49, -24, "O"),
+    # Birch Walk south-west of Sky Bridge
+    (25, -16, "J"), (24, -28, "O"), (21, -28, "J"),
     # West Cloud Gardens
     (-34, -15, "O"), (-35, -6, "K"), (-34, 4, "J"), (-33, 14, "I"), (-30, 23, "O"),
     (-24, 26, "O"), (-21, 22, "J"), (-9, 24, "O"), (-7, 19, "K"),
@@ -531,9 +537,12 @@ solid_props = {"O", "K", "I", "r", "J", "L", "Q", "Y", "G"}
 
 def is_walkable_h2(wx: int, wy: int) -> bool:
     t = get_t(wx, wy)
-    if t not in ("g", "b", "p", "w"):
-        return False
     f = get_f(wx, wy)
+    if t == ".":
+        if f != "B":
+            return False
+    elif t not in ("g", "b", "p", "w"):
+        return False
     if t == "w" and f not in ("B", "P", "S"):
         return False
     if (wx, wy) in occupied_structs and get_s(wx, wy) not in ("D", "d", "A"):
@@ -556,7 +565,10 @@ while queue:
             queue.append((nx, ny))
 
 assert (0, 41) in visited, "Airship Balloon dock (0,41) must be reachable on foot from spawn (0,0)"
-assert (40, -23) in visited or (39, -24) in visited, "Moonwatch Sanctuary Isle must be reachable on foot"
+assert (42, -23) in visited or (41, -24) in visited, "Moonwatch Sanctuary Isle must be reachable on foot"
+assert all(get_t(bx, by) == "." and get_f(bx, by) == "B" for bx in range(26, 35) for by in (-25, -24, -23)), (
+    "Moonwatch Sky Bridge must span open SkyAbyss chasm"
+)
 for npc in npcs:
     nx, ny = npc["tileX"], npc["tileY"]
     assert is_walkable_h2(nx, ny), f"NPC {npc} at ({nx},{ny}) is not walkable"

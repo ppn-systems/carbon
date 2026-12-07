@@ -23,38 +23,38 @@ namespace Carbon.Desktop.Rendering.World;
 /// </summary>
 internal static class SkyCloudRenderer
 {
-    private static readonly ColorRgba s_deepCloudDay = new(165, 206, 250, 72);
-    private static readonly ColorRgba s_cloudShadowDay = new(148, 195, 245, 96);
-    private static readonly ColorRgba s_cloudBodyDay = new(244, 248, 255, 195);
-    private static readonly ColorRgba s_cloudHighlightDay = new(255, 255, 255, 230);
+    private static readonly ColorRgba s_deepCloudDay = new(165, 206, 250, 56);
+    private static readonly ColorRgba s_cloudShadowDay = new(148, 195, 245, 76);
+    private static readonly ColorRgba s_cloudBodyDay = new(246, 250, 255, 160);
+    private static readonly ColorRgba s_cloudHighlightDay = new(255, 255, 255, 195);
 
-    private static readonly ColorRgba s_deepCloudWarm = new(242, 168, 152, 76);
-    private static readonly ColorRgba s_cloudShadowWarm = new(218, 146, 158, 98);
-    private static readonly ColorRgba s_cloudBodyWarm = new(255, 224, 202, 200);
-    private static readonly ColorRgba s_cloudHighlightWarm = new(255, 245, 220, 232);
+    private static readonly ColorRgba s_deepCloudWarm = new(242, 168, 152, 62);
+    private static readonly ColorRgba s_cloudShadowWarm = new(218, 146, 158, 82);
+    private static readonly ColorRgba s_cloudBodyWarm = new(255, 224, 202, 168);
+    private static readonly ColorRgba s_cloudHighlightWarm = new(255, 245, 220, 200);
 
-    private static readonly ColorRgba s_deepCloudNight = new(44, 64, 118, 72);
-    private static readonly ColorRgba s_cloudShadowNight = new(56, 80, 142, 92);
-    private static readonly ColorRgba s_cloudBodyNight = new(132, 158, 212, 170);
-    private static readonly ColorRgba s_cloudHighlightNight = new(186, 206, 245, 200);
+    private static readonly ColorRgba s_deepCloudNight = new(44, 64, 118, 56);
+    private static readonly ColorRgba s_cloudShadowNight = new(56, 80, 142, 74);
+    private static readonly ColorRgba s_cloudBodyNight = new(132, 158, 212, 142);
+    private static readonly ColorRgba s_cloudHighlightNight = new(186, 206, 245, 175);
 
-    private static readonly ColorRgba s_mistWisp = new(255, 255, 255, 52);
+    private static readonly ColorRgba s_mistWisp = new(255, 255, 255, 42);
     private static readonly ColorRgba s_dawnHorizonGlow = new(255, 176, 128, 56);
     private static readonly ColorRgba s_nightVoidWash = new(16, 26, 58, 92);
     private static readonly ColorRgba s_starBright = new(240, 248, 255, 215);
     private static readonly ColorRgba s_starSoft = new(190, 220, 255, 145);
     private static readonly ColorRgba s_birdWing = new(71, 96, 138, 145);
 
-    private static readonly ColorRgba s_spireDark = new(48, 58, 78, 250);
-    private static readonly ColorRgba s_spireMid = new(82, 96, 122, 250);
-    private static readonly ColorRgba s_spireFacet = new(118, 134, 162, 245);
-    private static readonly ColorRgba s_spireFade = new(52, 66, 92, 90);
-    private static readonly ColorRgba s_spireCrystal = new(125, 211, 252, 210);
-    private static readonly ColorRgba s_shardShadow = new(36, 46, 66, 230);
-    private static readonly ColorRgba s_shardRock = new(148, 163, 184, 245);
-    private static readonly ColorRgba s_shardLit = new(226, 232, 240, 245);
-    private static readonly ColorRgba s_vineColor = new(34, 139, 76, 215);
-    private static readonly ColorRgba s_vineBlossom = new(244, 114, 182, 230);
+    private static readonly ColorRgba s_keelTop = new(82, 66, 58, 248);
+    private static readonly ColorRgba s_keelUpper = new(68, 76, 98, 246);
+    private static readonly ColorRgba s_keelFacet = new(102, 116, 144, 232);
+    private static readonly ColorRgba s_keelMid = new(52, 64, 88, 220);
+    private static readonly ColorRgba s_keelDark = new(40, 52, 76, 185);
+    private static readonly ColorRgba s_keelMist = new(96, 138, 200, 0);
+    private static readonly ColorRgba s_keelMistPuff = new(238, 246, 255, 76);
+    private static readonly ColorRgba s_spireCrystal = new(125, 211, 252, 195);
+    private static readonly ColorRgba s_vineColor = new(34, 139, 76, 205);
+    private static readonly ColorRgba s_vineBlossom = new(244, 114, 182, 220);
 
     private static readonly ColorRgba s_waterfallUpper = new(112, 208, 248, 232);
     private static readonly ColorRgba s_waterfallMid = new(76, 180, 238, 180);
@@ -116,9 +116,8 @@ internal static class SkyCloudRenderer
         DrawCloudGrid(batch, chunkWorld, tileSize, minX, maxX, minY, maxY, cameraPos, animTime, parallax: 0.64f, speedX: 9.5f, speedY: 2.6f, cellSize: 232, seedSalt: 0x517CC1B7u, distant: false, deepCloud, cloudShadow, cloudBody, cloudHighlight);
 
         DrawFloatingIslandUnderside(batch, chunkWorld, tileSize, minX, maxX, minY, maxY, animTime);
-        DrawFloatingRockShards(batch, chunkWorld, tileSize, minX, maxX, minY, maxY, animTime);
         DrawSkyWaterfalls(batch, chunkWorld, tileSize, minX, maxX, minY, maxY, animTime, cloudBody, cloudHighlight, nightFactor, rainIntensity);
-        DrawCloudGrid(batch, chunkWorld, tileSize, minX, maxX, minY, maxY, cameraPos, animTime, parallax: 0.40f, speedX: 14.5f, speedY: 3.4f, cellSize: 280, seedSalt: 0x7A2B9C11u, distant: true, s_mistWisp, cloudShadow, cloudBody, cloudHighlight);
+        DrawCloudGrid(batch, chunkWorld, tileSize, minX, maxX, minY, maxY, cameraPos, animTime, parallax: 0.40f, speedX: 14.5f, speedY: 3.4f, cellSize: 310, seedSalt: 0x7A2B9C11u, distant: true, s_mistWisp, cloudShadow, cloudBody, cloudHighlight);
     }
 
     /// <summary>
@@ -161,17 +160,17 @@ internal static class SkyCloudRenderer
         ColorRgba bodyOuter = body.WithAlpha(0);
         ColorRgba highlightOuter = highlight.WithAlpha(0);
 
-        batch.FillRadialGradient(center + (new Vector2(4f, 8f) * scale), 38f * scale, shadow, shadowOuter, segments: 18, scaleY: 0.58f);
-        batch.FillRadialGradient(center + (new Vector2(-24f, 9f) * scale), 28f * scale, shadow, shadowOuter, segments: 14, scaleY: 0.58f);
-        batch.FillRadialGradient(center + (new Vector2(28f, 9f) * scale), 26f * scale, shadow, shadowOuter, segments: 14, scaleY: 0.58f);
+        batch.FillRadialGradient(center + (new Vector2(4f, 7f) * scale), 42f * scale, shadow, shadowOuter, segments: 18, scaleY: 0.46f);
+        batch.FillRadialGradient(center + (new Vector2(-26f, 8f) * scale), 30f * scale, shadow, shadowOuter, segments: 14, scaleY: 0.46f);
+        batch.FillRadialGradient(center + (new Vector2(30f, 8f) * scale), 28f * scale, shadow, shadowOuter, segments: 14, scaleY: 0.46f);
 
-        batch.FillRadialGradient(center + (new Vector2(-22f, 2f) * scale), 30f * scale, body, bodyOuter, segments: 16, scaleY: 0.66f);
-        batch.FillRadialGradient(center + (new Vector2(24f, 3f) * scale), 27f * scale, body, bodyOuter, segments: 16, scaleY: 0.66f);
-        batch.FillRadialGradient(center + (new Vector2(0f, -3f) * scale), 36f * scale, body, bodyOuter, segments: 20, scaleY: 0.68f);
+        batch.FillRadialGradient(center + (new Vector2(-24f, 2f) * scale), 33f * scale, body, bodyOuter, segments: 16, scaleY: 0.50f);
+        batch.FillRadialGradient(center + (new Vector2(26f, 2f) * scale), 30f * scale, body, bodyOuter, segments: 16, scaleY: 0.50f);
+        batch.FillRadialGradient(center + (new Vector2(0f, -2f) * scale), 39f * scale, body, bodyOuter, segments: 20, scaleY: 0.52f);
 
-        batch.FillRadialGradient(center + (new Vector2(-17f, -2f) * scale), 21f * scale, highlight, highlightOuter, segments: 14, scaleY: 0.64f);
-        batch.FillRadialGradient(center + (new Vector2(-1f, -7f) * scale), 26f * scale, highlight, highlightOuter, segments: 16, scaleY: 0.64f);
-        batch.FillRadialGradient(center + (new Vector2(18f, -3f) * scale), 18f * scale, highlight, highlightOuter, segments: 14, scaleY: 0.64f);
+        batch.FillRadialGradient(center + (new Vector2(-18f, -2f) * scale), 22f * scale, highlight, highlightOuter, segments: 14, scaleY: 0.48f);
+        batch.FillRadialGradient(center + (new Vector2(0f, -6f) * scale), 28f * scale, highlight, highlightOuter, segments: 16, scaleY: 0.48f);
+        batch.FillRadialGradient(center + (new Vector2(20f, -2f) * scale), 20f * scale, highlight, highlightOuter, segments: 14, scaleY: 0.48f);
     }
 
     /// <summary>Deterministic spatial hash for procedural sky elements.</summary>
@@ -351,6 +350,13 @@ internal static class SkyCloudRenderer
                 }
 
                 float scale = (distant ? 1.25f : 0.92f) + (((h >> 14) & 0x0Fu) * 0.055f);
+                float radiusX = (distant ? 62f : 58f) * scale;
+                float radiusY = (distant ? 36f : 34f) * scale;
+                if (!IsOpenSkyForCloud(chunkWorld, tileSize, wx, wy, radiusX, radiusY))
+                {
+                    continue;
+                }
+
                 Vector2 center = new(wx, wy);
                 if (distant)
                 {
@@ -364,12 +370,33 @@ internal static class SkyCloudRenderer
         }
     }
 
+    private static bool IsOpenSkyForCloud(ChunkWorld2D chunkWorld, float tileSize, float wx, float wy, float radiusX, float radiusY)
+    {
+        int clearX = (int)MathF.Ceiling(radiusX / tileSize);
+        int clearY = (int)MathF.Ceiling(radiusY / tileSize);
+        int tx = (int)MathF.Floor(wx / tileSize);
+        int ty = (int)MathF.Floor(wy / tileSize);
+
+        for (int dy = -clearY; dy <= clearY; dy++)
+        {
+            for (int dx = -clearX; dx <= clearX; dx++)
+            {
+                if (chunkWorld.Generator.SampleTile(tx + dx, ty + dy).Biome != BiomeType.SkyAbyss)
+                {
+                    return false;
+                }
+            }
+        }
+
+        return true;
+    }
+
     private static void DrawDistantCloudPuff(GeometryBatch batch, Vector2 center, float scale, ColorRgba color)
     {
         ColorRgba outer = color.WithAlpha(0);
-        batch.FillRadialGradient(center + (new Vector2(-26f, 2f) * scale), 34f * scale, color, outer, segments: 14, scaleY: 0.56f);
-        batch.FillRadialGradient(center + (new Vector2(28f, 4f) * scale), 30f * scale, color, outer, segments: 14, scaleY: 0.56f);
-        batch.FillRadialGradient(center, 44f * scale, color, outer, segments: 18, scaleY: 0.58f);
+        batch.FillRadialGradient(center + (new Vector2(-28f, 2f) * scale), 38f * scale, color, outer, segments: 14, scaleY: 0.44f);
+        batch.FillRadialGradient(center + (new Vector2(30f, 3f) * scale), 34f * scale, color, outer, segments: 14, scaleY: 0.44f);
+        batch.FillRadialGradient(center, 48f * scale, color, outer, segments: 18, scaleY: 0.46f);
     }
 
     private static void DrawDistantSkyBirds(
@@ -438,139 +465,173 @@ internal static class SkyCloudRenderer
         float maxY,
         float animTime)
     {
-        int minTx = (int)MathF.Floor(minX / tileSize) - 2;
-        int maxTx = (int)MathF.Ceiling(maxX / tileSize) + 2;
+        int minTx = (int)MathF.Floor(minX / tileSize) - 3;
+        int maxTx = (int)MathF.Ceiling(maxX / tileSize) + 3;
         int minTy = (int)MathF.Floor(minY / tileSize) - 4;
         int maxTy = (int)MathF.Ceiling(maxY / tileSize) + 2;
 
         for (int ty = minTy; ty <= maxTy; ty++)
         {
-            for (int tx = minTx; tx <= maxTx; tx++)
+            int tx = minTx;
+            while (tx <= maxTx)
             {
-                MapTile tile = chunkWorld.Generator.SampleTile(tx, ty);
-                if (tile.Biome is BiomeType.SkyAbyss or BiomeType.ShallowWater or BiomeType.DeepOcean)
+                if (!IsLandSouthernEdge(chunkWorld, tx, ty, out MapTile edgeTile, out bool diagonalEast, out bool diagonalWest))
                 {
+                    tx++;
                     continue;
                 }
 
-                if (chunkWorld.Generator.SampleTile(tx, ty + 1).Biome != BiomeType.SkyAbyss)
+                if (diagonalEast ^ diagonalWest)
                 {
+                    DrawDiagonalCornerUnderbelly(batch, tx, ty, tileSize, diagonalEast);
+                    tx++;
                     continue;
                 }
 
-                float x0 = tx * tileSize;
-                float y0 = (ty + 1) * tileSize;
-                uint h = HashCell(tx, ty, 0x2F41A9C7u);
-                float depthTiles = 1.65f + ((h & 0x0Fu) / 15f * 1.15f);
-                if (chunkWorld.Generator.SampleTile(tx - 1, ty + 1).Biome != BiomeType.SkyAbyss ||
-                    chunkWorld.Generator.SampleTile(tx + 1, ty + 1).Biome != BiomeType.SkyAbyss)
+                int runStart = tx;
+                while (tx + 1 <= maxTx &&
+                       IsLandSouthernEdge(chunkWorld, tx + 1, ty, out _, out bool nextEast, out bool nextWest) &&
+                       !(nextEast ^ nextWest))
                 {
-                    depthTiles *= 0.85f;
+                    tx++;
                 }
 
-                float spireH = tileSize * depthTiles;
-                float tipX = x0 + (tileSize * (0.28f + (((h >> 4) & 0x0Fu) / 15f * 0.44f)));
-                Vector2 topLeft = new(x0, y0 - 1f);
-                Vector2 topRight = new(x0 + tileSize, y0 - 1f);
-                Vector2 topMid = new(x0 + (tileSize * 0.5f), y0 - 1f);
-                Vector2 tip = new(tipX, y0 + spireH);
-
-                // Layered rock belly: sunlit western facet, shaded eastern facet, and mist-faded tail.
-                batch.FillTriangle(topLeft, topRight, tip, s_spireMid);
-                batch.FillTriangle(topLeft, topMid, tip, s_spireFacet);
-                batch.FillTriangle(topMid, topRight, tip, s_spireDark);
-
-                Vector2 midLeft = Vector2.Lerp(topLeft, tip, 0.56f);
-                Vector2 midRight = Vector2.Lerp(topRight, tip, 0.56f);
-                batch.FillTriangle(midLeft, midRight, tip + new Vector2(0f, tileSize * 0.32f), s_spireFade);
-
-                if (tile.Biome == BiomeType.AlpinePeaks && (h % 4u) == 0u)
-                {
-                    Vector2 cTop = Vector2.Lerp(topMid, topLeft, 0.35f);
-                    Vector2 cBot = Vector2.Lerp(cTop, tip, 0.48f);
-                    batch.FillTriangle(cTop + new Vector2(-2.5f, 2f), cTop + new Vector2(2.5f, 2f), cBot, s_spireCrystal);
-                }
-
-                if (tile.Biome is BiomeType.LushPlains or BiomeType.BlossomWoods && ((h >> 8) % 3u) == 0u)
-                {
-                    float sway = MathF.Sin((animTime * 1.9f) + (tx * 0.7f)) * 3.2f;
-                    float vineX = x0 + (tileSize * 0.25f) + (((h >> 12) & 7u) * 2.1f);
-                    float vineLen = tileSize * (0.55f + (((h >> 16) & 7u) / 7f * 0.6f));
-                    Vector2 vStart = new(vineX, y0 - 1f);
-                    Vector2 vEnd = new(vineX + sway, y0 + vineLen);
-                    batch.DrawLine(vStart, vEnd, s_vineColor, 1.7f);
-                    if (tile.Biome == BiomeType.BlossomWoods)
-                    {
-                        batch.FillCircle(vEnd, 2.2f, s_vineBlossom, segments: 6);
-                    }
-                }
+                int runEnd = tx;
+                DrawStraightRockUnderbellyRun(batch, chunkWorld, runStart, runEnd, ty, tileSize, edgeTile.Biome, animTime);
+                tx++;
             }
         }
     }
 
-    private static void DrawFloatingRockShards(
+    private static bool IsLandSouthernEdge(
+        ChunkWorld2D chunkWorld,
+        int tx,
+        int ty,
+        out MapTile tile,
+        out bool diagonalEast,
+        out bool diagonalWest)
+    {
+        tile = chunkWorld.Generator.SampleTile(tx, ty);
+        diagonalEast = false;
+        diagonalWest = false;
+        if (tile.Biome is BiomeType.SkyAbyss or BiomeType.ShallowWater or BiomeType.DeepOcean)
+        {
+            return false;
+        }
+
+        if (chunkWorld.Generator.SampleTile(tx, ty + 1).Biome != BiomeType.SkyAbyss)
+        {
+            return false;
+        }
+
+        MapTile north = chunkWorld.Generator.SampleTile(tx, ty - 1);
+        if (north.HeightLevel == tile.HeightLevel)
+        {
+            diagonalEast = chunkWorld.Generator.SampleTile(tx + 1, ty).HeightLevel < tile.HeightLevel;
+            diagonalWest = chunkWorld.Generator.SampleTile(tx - 1, ty).HeightLevel < tile.HeightLevel;
+        }
+
+        return true;
+    }
+
+    private static void DrawDiagonalCornerUnderbelly(
+        GeometryBatch batch,
+        int tx,
+        int ty,
+        float tileSize,
+        bool diagonalEast)
+    {
+        float x0 = tx * tileSize;
+        float y0 = (ty + 1) * tileSize;
+        float shelfDrop = tileSize * 0.36f;
+        float mistDrop = tileSize * 0.88f;
+
+        Vector2 leftTop = diagonalEast ? new Vector2(x0, y0 - 1f) : new Vector2(x0, y0 - tileSize - 1f);
+        Vector2 rightTop = diagonalEast ? new Vector2(x0 + tileSize, y0 - tileSize - 1f) : new Vector2(x0 + tileSize, y0 - 1f);
+        Vector2 leftShelf = leftTop + new Vector2(0f, shelfDrop + 1f);
+        Vector2 rightShelf = rightTop + new Vector2(0f, shelfDrop + 1f);
+        Vector2 leftMist = leftTop + new Vector2(0f, mistDrop + 1f);
+        Vector2 rightMist = rightTop + new Vector2(0f, mistDrop + 1f);
+
+        batch.FillTriangle(leftTop, rightTop, rightShelf, s_keelTop, s_keelTop, s_keelUpper);
+        batch.FillTriangle(leftTop, rightShelf, leftShelf, s_keelTop, s_keelUpper, s_keelUpper);
+        batch.FillTriangle(leftShelf, rightShelf, rightMist, s_keelFacet, s_keelFacet, s_keelMist);
+        batch.FillTriangle(leftShelf, rightMist, leftMist, s_keelFacet, s_keelMist, s_keelMist);
+    }
+
+    private static void DrawStraightRockUnderbellyRun(
         GeometryBatch batch,
         ChunkWorld2D chunkWorld,
+        int runStart,
+        int runEnd,
+        int ty,
         float tileSize,
-        float minX,
-        float maxX,
-        float minY,
-        float maxY,
+        BiomeType edgeBiome,
         float animTime)
     {
-        int minTx = (int)MathF.Floor(minX / tileSize) - 1;
-        int maxTx = (int)MathF.Ceiling(maxX / tileSize) + 1;
-        int minTy = (int)MathF.Floor(minY / tileSize) - 1;
-        int maxTy = (int)MathF.Ceiling(maxY / tileSize) + 1;
+        float yTop = ((ty + 1) * tileSize) - 1f;
+        float bandDepth = tileSize * 0.36f;
+        int cur = runStart;
 
-        for (int ty = minTy; ty <= maxTy; ty++)
+        while (cur <= runEnd)
         {
-            for (int tx = minTx; tx <= maxTx; tx++)
+            uint h = HashCell(cur, ty, 0x2F41A9C7u);
+            int maxSpan = runEnd - cur + 1;
+            int lobeTiles = maxSpan >= 3 ? 2 + (int)(h & 1u) : maxSpan;
+            int lobeEnd = Math.Min(runEnd, cur + lobeTiles - 1);
+
+            float lx = cur * tileSize;
+            float rx = (lobeEnd + 1) * tileSize;
+            float spanW = rx - lx;
+            bool leftOuter = cur == runStart && chunkWorld.Generator.SampleTile(cur - 1, ty).Biome == BiomeType.SkyAbyss;
+            bool rightOuter = lobeEnd == runEnd && chunkWorld.Generator.SampleTile(lobeEnd + 1, ty).Biome == BiomeType.SkyAbyss;
+            float leftBevel = leftOuter ? tileSize * 0.28f : 0f;
+            float rightBevel = rightOuter ? tileSize * 0.28f : 0f;
+
+            // Upper grounded rock shelf directly hugging the cliff face (no sawtooth teeth).
+            Vector2 tl = new(lx, yTop);
+            Vector2 tr = new(rx, yTop);
+            Vector2 bl = new(lx + leftBevel, yTop + bandDepth);
+            Vector2 br = new(rx - rightBevel, yTop + bandDepth);
+            batch.FillTriangle(tl, tr, br, s_keelTop, s_keelTop, s_keelUpper);
+            batch.FillTriangle(tl, br, bl, s_keelTop, s_keelUpper, s_keelUpper);
+
+            // Broad tapered rock crag belly smoothly dissolving into atmospheric sky haze.
+            float lobeDepth = tileSize * (0.95f + (((h >> 4) & 0x0Fu) / 15f * 0.72f));
+            float tipX = lx + (spanW * (0.36f + (((h >> 8) & 0x0Fu) / 15f * 0.28f)));
+            Vector2 cragTip = new(tipX, yTop + bandDepth + lobeDepth);
+            Vector2 midBottom = Vector2.Lerp(bl, br, 0.5f);
+
+            batch.FillTriangle(bl, midBottom, cragTip, s_keelFacet, s_keelMid, s_keelMist);
+            batch.FillTriangle(midBottom, br, cragTip, s_keelMid, s_keelDark, s_keelMist);
+
+            if (edgeBiome == BiomeType.AlpinePeaks && (h % 3u) == 0u)
             {
-                if (chunkWorld.Generator.SampleTile(tx, ty).Biome != BiomeType.SkyAbyss)
-                {
-                    continue;
-                }
-
-                uint h = HashCell(tx, ty, 0xA41E9B35u);
-                if ((h % 19u) != 0u)
-                {
-                    continue;
-                }
-
-                // Only hover shards close to island cliffs (2..3 tiles away).
-                bool nearLand =
-                    chunkWorld.Generator.SampleTile(tx, ty - 2).Biome != BiomeType.SkyAbyss ||
-                    chunkWorld.Generator.SampleTile(tx, ty - 3).Biome != BiomeType.SkyAbyss ||
-                    chunkWorld.Generator.SampleTile(tx - 2, ty).Biome != BiomeType.SkyAbyss ||
-                    chunkWorld.Generator.SampleTile(tx + 2, ty).Biome != BiomeType.SkyAbyss;
-                if (!nearLand)
-                {
-                    continue;
-                }
-
-                float phase = (h & 0x3Fu) * 0.1f;
-                float bob = MathF.Sin((animTime * 1.45f) + phase) * 3.6f;
-                float sz = 4.5f + (((h >> 6) & 3u) * 1.6f);
-                Vector2 c = new(((tx + 0.5f) * tileSize) + (((h >> 8) & 7u) - 3.5f), ((ty + 0.5f) * tileSize) + bob);
-
-                batch.FillRadialGradient(c + new Vector2(0f, sz * 0.4f), sz * 1.7f, s_spireCrystal.WithAlpha(75), s_transparent, segments: 10);
-                batch.FillTriangle(
-                    c + new Vector2(-sz, -sz * 0.15f),
-                    c + new Vector2(sz, -sz * 0.15f),
-                    c + new Vector2(0f, sz * 1.35f),
-                    s_shardShadow);
-                batch.FillTriangle(
-                    c + new Vector2(-sz, -sz * 0.15f),
-                    c + new Vector2(0f, -sz * 0.85f),
-                    c + new Vector2(sz, -sz * 0.15f),
-                    s_shardLit);
-                batch.FillTriangle(
-                    c + new Vector2(-sz * 0.7f, -sz * 0.15f),
-                    c + new Vector2(sz * 0.7f, -sz * 0.15f),
-                    c + new Vector2(0f, sz * 0.9f),
-                    s_shardRock);
+                Vector2 cBase = Vector2.Lerp(bl, midBottom, 0.45f);
+                Vector2 cTip = Vector2.Lerp(cBase, cragTip, 0.52f);
+                batch.FillTriangle(cBase + new Vector2(-3f, 0f), cBase + new Vector2(3f, 0f), cTip, s_spireCrystal, s_spireCrystal, s_keelMist);
             }
+
+            if ((h & 3u) == 0u && spanW >= tileSize * 1.8f)
+            {
+                batch.FillRadialGradient(cragTip + new Vector2(0f, -4f), tileSize * 0.95f, s_keelMistPuff, s_transparent, segments: 12, scaleY: 0.48f);
+            }
+
+            if (edgeBiome is BiomeType.LushPlains or BiomeType.BlossomWoods && ((h >> 12) % 3u) == 0u)
+            {
+                float sway = MathF.Sin((animTime * 1.8f) + (cur * 0.6f)) * 2.6f;
+                float vineX = lx + (spanW * 0.5f);
+                float vineLen = tileSize * (0.55f + (((h >> 15) & 3u) * 0.14f));
+                Vector2 vStart = new(vineX, yTop);
+                Vector2 vEnd = new(vineX + sway, yTop + vineLen);
+                batch.DrawLine(vStart, vEnd, s_vineColor, 1.6f);
+                if (edgeBiome == BiomeType.BlossomWoods)
+                {
+                    batch.FillCircle(vEnd, 2.0f, s_vineBlossom, segments: 6);
+                }
+            }
+
+            cur = lobeEnd + 1;
         }
     }
 

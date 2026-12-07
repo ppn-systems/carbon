@@ -3,7 +3,9 @@
 using System;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Procedural;
+using Carbon.Maps.Biomes;
 using Carbon.Maps.Building.Structures;
+using Carbon.Maps.Data;
 using Carbon.Maps.Streaming;
 
 namespace Carbon.Desktop.Rendering.World;
@@ -203,10 +205,29 @@ internal static partial class SmartStructureBaker
         }
     }
 
-    private static bool IsBridgeTile(ChunkWorld2D world, int tx, int ty) =>
-        world.Buildings.TryGetStructure(tx, ty, out StructureTile s) &&
-        !s.IsDestroyed &&
-        s.Type == StructureType.WoodBridge;
+    private static bool IsBridgeTile(ChunkWorld2D world, int tx, int ty)
+    {
+        if (world.Buildings.TryGetStructure(tx, ty, out StructureTile s) &&
+            !s.IsDestroyed &&
+            s.Type == StructureType.WoodBridge)
+        {
+            return true;
+        }
+
+        return world.Construction.TryGetRecord(tx, ty, out StructureRecord rec) &&
+               rec.FloorBeneath == StructureType.WoodBridge;
+    }
+
+    private static bool IsBridgeApproach(ChunkWorld2D world, int tx, int ty)
+    {
+        if (HasFloorContinuity(world, tx, ty))
+        {
+            return true;
+        }
+
+        MapTile tile = world.PeekTileAtWorld(tx, ty);
+        return !TerrainSurface.IsWater(tile.Biome) && tile.Biome != BiomeType.SkyAbyss;
+    }
 
     private static int CountBridgeSpan(ChunkWorld2D world, int tx, int ty, int dx, int dy)
     {
@@ -245,11 +266,23 @@ internal static partial class SmartStructureBaker
         bool hasE = HasBridgeOrFloor(world, wtx + 1, wty);
         bool hasW = HasBridgeOrFloor(world, wtx - 1, wty);
 
-        int spanNS = CountBridgeSpan(world, wtx, wty, 0, -1) + CountBridgeSpan(world, wtx, wty, 0, 1);
-        int spanEW = CountBridgeSpan(world, wtx, wty, -1, 0) + CountBridgeSpan(world, wtx, wty, 1, 0);
-        bool verticalRun = spanNS != spanEW
-            ? spanNS > spanEW
-            : (hasN || hasS) && !(hasE && hasW);
+        int distN = CountBridgeSpan(world, wtx, wty, 0, -1);
+        int distS = CountBridgeSpan(world, wtx, wty, 0, 1);
+        int distW = CountBridgeSpan(world, wtx, wty, -1, 0);
+        int distE = CountBridgeSpan(world, wtx, wty, 1, 0);
+
+        int nsApproach = (IsBridgeApproach(world, wtx, wty - distN - 1) ? 1 : 0) +
+                         (IsBridgeApproach(world, wtx, wty + distS + 1) ? 1 : 0);
+        int ewApproach = (IsBridgeApproach(world, wtx - distW - 1, wty) ? 1 : 0) +
+                         (IsBridgeApproach(world, wtx + distE + 1, wty) ? 1 : 0);
+
+        int spanNS = distN + distS;
+        int spanEW = distW + distE;
+        bool verticalRun = nsApproach != ewApproach
+            ? nsApproach > ewApproach
+            : (spanNS != spanEW
+                ? spanNS > spanEW
+                : (hasN || hasS) && !(hasE && hasW));
 
         ColorRgba waterShadow = new(0, 0, 0, 48);
         ColorRgba beam = new(96, 64, 34, 255);
