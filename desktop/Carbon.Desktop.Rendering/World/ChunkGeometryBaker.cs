@@ -389,8 +389,7 @@ internal sealed partial class ChunkGeometryBaker
         if (structure.Type == StructureType.AirshipBalloon)
         {
             // AirshipBalloon is drawn dynamically on the top foreground layer by AirshipBalloonRenderer;
-            // keep a continuous PlankDeck beneath it so the platform has no cutout hole.
-            SmartStructureBaker.BakeFloor(builder, wtx, wty, x, y, StructureType.PlankDeck, world, s);
+            // any floor beneath it is already baked above via record.FloorBeneath.
             return;
         }
 

@@ -48,6 +48,12 @@ public sealed class SkyhavenWorldTests
 
         world.Buildings.TryGetStructure(0, 41, out StructureTile dock).Should().BeTrue();
         dock.Type.Should().Be(StructureType.AirshipBalloon);
+        world.Construction.TryGetRecord(0, 41, out StructureRecord dockRecord).Should().BeTrue();
+        dockRecord.FloorBeneath.Should().Be(StructureType.StoneFloor);
+        world.Buildings.TryGetStructure(0, 40, out StructureTile pierNorth).Should().BeTrue();
+        pierNorth.Type.Should().Be(StructureType.StoneFloor);
+        world.Buildings.TryGetStructure(-1, 41, out StructureTile harborWest).Should().BeTrue();
+        harborWest.Type.Should().Be(StructureType.StoneFloor);
     }
 
     [Fact]
@@ -105,6 +111,8 @@ public sealed class SkyhavenWorldTests
         SkyhavenLayout.MaterializeOverworldSpawnBalloon(world, generator.Structures, (sx, sy));
 
         bool foundBalloon = false;
+        int bx = 0;
+        int by = 0;
         for (int dy = -12; dy <= 12 && !foundBalloon; dy++)
         {
             for (int dx = -12; dx <= 12; dx++)
@@ -113,11 +121,28 @@ public sealed class SkyhavenWorldTests
                     && balloon.Type == StructureType.AirshipBalloon)
                 {
                     foundBalloon = true;
+                    bx = sx + dx;
+                    by = sy + dy;
                     break;
                 }
             }
         }
 
         foundBalloon.Should().BeTrue();
+        for (int dy = -1; dy <= 1; dy++)
+        {
+            for (int dx = -1; dx <= 1; dx++)
+            {
+                if (world.Buildings.TryGetStructure(bx + dx, by + dy, out StructureTile padTile))
+                {
+                    padTile.Type.Should().NotBe(StructureType.PlankDeck);
+                }
+            }
+        }
+
+        if (world.Construction.TryGetRecord(bx, by, out StructureRecord record))
+        {
+            record.FloorBeneath.Should().Be(StructureType.None);
+        }
     }
 }

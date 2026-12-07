@@ -133,10 +133,17 @@ internal static class AirshipBalloonRenderer
         float shadowRadius = (30f * scale) - (bobY * 0.45f);
         batch.FillRadialGradient(Pt(anchor, 2f, 9f, scale), shadowRadius, s_shadowInner, s_shadowOuter, segments: 24, scaleY: 0.55f);
 
-        batch.DrawLine(Pt(anchor, -20f, -5f, scale), Pt(gondolaCenter, -14f, 3f, scale), s_ropeColor, 1.35f * scale);
-        batch.DrawLine(Pt(anchor, 20f, -5f, scale), Pt(gondolaCenter, 14f, 3f, scale), s_ropeColor, 1.35f * scale);
-        batch.DrawLine(Pt(anchor, -20f, 11f, scale), Pt(gondolaCenter, -14f, 6f, scale), s_ropeColor, 1.35f * scale);
-        batch.DrawLine(Pt(anchor, 20f, 11f, scale), Pt(gondolaCenter, 14f, 6f, scale), s_ropeColor, 1.35f * scale);
+        DrawMooringRopeAndStake(batch, Pt(anchor, -20f, -5f, scale), Pt(gondolaCenter, -14f, 3f, scale), scale);
+        DrawMooringRopeAndStake(batch, Pt(anchor, 20f, -5f, scale), Pt(gondolaCenter, 14f, 3f, scale), scale);
+        DrawMooringRopeAndStake(batch, Pt(anchor, -20f, 11f, scale), Pt(gondolaCenter, -14f, 6f, scale), scale);
+        DrawMooringRopeAndStake(batch, Pt(anchor, 20f, 11f, scale), Pt(gondolaCenter, 14f, 6f, scale), scale);
+    }
+
+    private static void DrawMooringRopeAndStake(GeometryBatch batch, Vector2 stakePos, Vector2 gondolaAttach, float scale)
+    {
+        batch.FillCircle(stakePos, 2.1f * scale, s_basketDark, segments: 8);
+        batch.FillCircle(stakePos, 1.1f * scale, s_basketRim, segments: 6);
+        batch.DrawLine(stakePos, gondolaAttach, s_ropeColor, 1.35f * scale);
     }
 
     private static void DrawGondola(GeometryBatch batch, List<PointLight>? lights, Vector2 gondolaCenter, float flamePulse, float night, float scale)

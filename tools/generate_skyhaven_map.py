@@ -274,16 +274,16 @@ set_f(0, 0, "S")
 for wy in range(29, 38):
     for wx in range(-3, 4):
         set_t(wx, wy, "g" if wy <= 31 else "b")
-        set_f(wx, wy, "P")
+        set_f(wx, wy, "S")
 
 for wy in range(36, 47):
     for wx in range(-5, 6):
         if abs(wx) + abs(wy - 41) <= 7 and abs(wx) <= 5 and abs(wy - 41) <= 5:
             set_t(wx, wy, "b")
-            set_f(wx, wy, "P")
+            set_f(wx, wy, "S")
 
 set_t(0, 41, "p")
-set_f(0, 41, "P")
+set_f(0, 41, "S")
 
 # 6. Plaza Pillars, Lantern Hearths & Jade Lake Shrine Island
 for (px, py) in [(-6, -5), (6, -5), (-6, 5), (6, 5), (-4, -7), (4, -7), (-4, 7), (4, 7)]:
@@ -517,7 +517,7 @@ for wy in range(ORIGIN_Y, ORIGIN_Y + HEIGHT):
                 occupied_structs.add(cell)
 
 assert get_t(0, 0) == "p" and get_f(0, 0) == "S", "(0,0) invariant failed"
-assert get_t(0, 41) == "p" and get_f(0, 41) == "P" and get_s(0, 41) == "A", "(0,41) invariant failed"
+assert get_t(0, 41) == "p" and get_f(0, 41) == "S" and get_s(0, 41) == "A", "(0,41) invariant failed"
 assert get_s(-19, 14) == "." and get_f(-19, 14) == "S", "(-19,14) beside MasterBlacksmith must be clear stone floor"
 
 # Verify waterfall cliff edges exist at South-West and South-East spillways AND North H3->H2 spring

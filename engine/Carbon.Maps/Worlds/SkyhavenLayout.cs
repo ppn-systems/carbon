@@ -32,7 +32,7 @@ public static class SkyhavenLayout
 
     /// <summary>
     /// Materializes the anchored return Hot-Air Balloon near Overworld spawn on a flat, prop-free 3x3 patch
-    /// so cliff edges never slice diagonally across the wooden launch deck.
+    /// directly onto the natural ground without any wooden deck underneath.
     /// </summary>
     public static void MaterializeOverworldSpawnBalloon(ChunkWorld2D world, StructureCatalog structures, (int X, int Y) spawnTile)
     {
@@ -40,15 +40,6 @@ public static class SkyhavenLayout
         ArgumentNullException.ThrowIfNull(structures);
 
         (int bx, int by) = FindFlatBalloonPad(world, spawnTile);
-
-        for (int dy = -1; dy <= 1; dy++)
-        {
-            for (int dx = -1; dx <= 1; dx++)
-            {
-                PlaceStructure(world, structures, bx + dx, by + dy, StructureType.PlankDeck);
-            }
-        }
-
         PlaceStructure(world, structures, bx, by, StructureType.AirshipBalloon);
     }
 
