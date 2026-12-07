@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Rendering.Hud;
 using FluentAssertions;
 using Xunit;
@@ -29,7 +30,8 @@ public sealed class LevelUpBannerTests
     {
         LevelUpBannerWidget banner = new();
         string line = banner.PointsLine(3, 1);
-        line.Should().Contain("+3").And.Contain("+1").And.Contain("I", "the inventory key opens the Character tab");
+        string expectedKey = GameText.Get(ControlBindings.Inventory.KeyLabel);
+        line.Should().Contain("+3").And.Contain("+1").And.Contain(expectedKey, "the inventory key opens the Character tab");
     }
 
     [Fact]

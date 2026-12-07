@@ -333,10 +333,12 @@ public sealed class SingleplayerAndMultiplayerScenesTests : IDisposable, IAsyncD
         _changes.Should().BeEmpty();
 
         hostGate.SetResult(new LocalWorldEndpoint("127.0.0.1", 59001, 59002, "local", "SECRET"));
-        await Task.Delay(25).ConfigureAwait(true);
+        for (int i = 0; i < 40 && _changes.Count == 0; i++)
+        {
+            await Task.Delay(15).ConfigureAwait(true);
+            loading.Update(_context, 0.5);
+        }
 
-        loading.Update(_context, 0.5);
-        loading.Update(_context, 0.5);
         loading.Progress.Should().Be(1f);
         _changes.Should().ContainSingle().Which.Should().BeOfType<CharacterSelectScene>();
     }

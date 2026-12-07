@@ -36,6 +36,7 @@ internal sealed class SettingsModalWidget
 
     private static readonly string[] s_percentText = BuildPercentText();
 
+    private readonly CachedText _languageButtonText = new();
     private SettingsPage _page = SettingsPage.Menu;
 
     /// <summary>Gets or sets the audio output devices offered by the Output row (empty = system default only).</summary>
@@ -93,6 +94,13 @@ internal sealed class SettingsModalWidget
             if (GetMenuAudioRect(ox, oy).Contains(mousePos))
             {
                 _page = SettingsPage.Audio;
+                return SettingsModalAction.SettingChanged;
+            }
+
+            if (GetMenuLanguageRect(ox, oy).Contains(mousePos))
+            {
+                CycleLanguage(settings);
+                settings.Save();
                 return SettingsModalAction.SettingChanged;
             }
 
@@ -160,12 +168,7 @@ internal sealed class SettingsModalWidget
                     settings.PixelScaleChoice = NextPixelScaleChoice(settings.PixelScaleChoice);
                     break;
                 default:
-                    ILocalizer localizer = GameText.Current;
-                    if (localizer.SetLanguage(NextLocaleCode(localizer)))
-                    {
-                        settings.Language = localizer.Language;
-                    }
-
+                    CycleLanguage(settings);
                     break;
             }
 
@@ -184,8 +187,7 @@ internal sealed class SettingsModalWidget
         int viewportHeight,
         Vector2? mouseScreenPos)
     {
-        (float ox, float oy, float w, float h) = this.ComputeFrame(viewportWidth, viewportHeight);
-        skin.DrawWindow(spriteBatch, new RectangleF(ox, oy, w, h), UiPalette.BorderOuter, bodyAlpha: 248);
+        (float ox, float oy, float w, _) = this.ComputeFrame(viewportWidth, viewportHeight);
 
         if (_page == SettingsPage.Menu)
         {
@@ -200,6 +202,7 @@ internal sealed class SettingsModalWidget
             DrawNeutralMenuButton(spriteBatch, skin, GetMenuOptionsRect(ox, oy), mouseScreenPos);
             DrawNeutralMenuButton(spriteBatch, skin, GetMenuAudioRect(ox, oy), mouseScreenPos);
             DrawNeutralMenuButton(spriteBatch, skin, GetMenuControlsRect(ox, oy), mouseScreenPos);
+            DrawNeutralMenuButton(spriteBatch, skin, GetMenuLanguageRect(ox, oy), mouseScreenPos);
             DrawNeutralMenuButton(spriteBatch, skin, GetMenuReturnToTitleRect(ox, oy), mouseScreenPos);
             return;
         }
@@ -236,9 +239,9 @@ internal sealed class SettingsModalWidget
         }
         else
         {
-            skin.DrawCard(spriteBatch, new RectangleF(ox + 20f, oy + 54f, ControlsPanelW - 40f, ControlsCardHeight), UiPalette.BorderSubtle, bodyAlpha: 238);
-            DrawKeycapColumn(spriteBatch, skin, ox + 32f, oy, 108f, ControlBindings.Gameplay.Length);
-            DrawKeycapColumn(spriteBatch, skin, ox + 322f, oy, 64f, ControlBindings.Menus.Length);
+            skin.DrawCard(spriteBatch, new RectangleF(ox + 10f, oy + 52f, ControlsPanelW - 20f, ControlsCardHeight), UiPalette.BorderSubtle, bodyAlpha: 215);
+            DrawKeycapColumn(spriteBatch, skin, ox + 28f, oy, 112f, ControlBindings.Gameplay.Length);
+            DrawKeycapColumn(spriteBatch, skin, ox + 344f, oy, 68f, ControlBindings.Menus.Length);
         }
 
         RectangleF doneRect = GetDoneButtonRect(ox, oy, w, _page);
@@ -250,28 +253,41 @@ internal sealed class SettingsModalWidget
             UiPalette.ConfirmBorder);
     }
 
-    public void DrawText(SpriteBatch spriteBatch, BitmapFont font, UiSettings settings, int viewportWidth, int viewportHeight)
+    public void DrawText(
+        SpriteBatch spriteBatch,
+        BitmapFont font,
+        UiSettings settings,
+        int viewportWidth,
+        int viewportHeight,
+        bool isSingleplayer = false,
+        bool showTitle = true)
     {
         (float ox, float oy, float w, _) = this.ComputeFrame(viewportWidth, viewportHeight);
         ColorRgba black = UiPalette.TextOutline;
 
-        string headingKey = _page switch
+        if (showTitle)
         {
-            SettingsPage.Options => "settings.title",
-            SettingsPage.Controls => "settings.controls_title",
-            SettingsPage.Audio => "settings.audio_title",
-            SettingsPage.Menu or _ => "settings.game_menu",
-        };
-        RectangleF titleBand = new(ox + 20f, oy + 16f, w - 40f, 28f);
-        NineSliceUiSkin.DrawCenteredText(spriteBatch, font, GameText.Get(headingKey), in titleBand, UiPalette.TextWarm, black, 1.15f);
+            string headingKey = _page switch
+            {
+                SettingsPage.Options => "settings.title",
+                SettingsPage.Controls => "settings.controls_title",
+                SettingsPage.Audio => "settings.audio_title",
+                SettingsPage.Menu or _ => "settings.game_menu",
+            };
+            RectangleF titleBand = new(ox + 10f, oy + 6f, w - 20f, 32f);
+            float titleScale = _page == SettingsPage.Menu ? 1.25f : 1.15f;
+            NineSliceUiSkin.DrawCenteredText(spriteBatch, font, GameText.Get(headingKey), in titleBand, UiPalette.TextWarm, black, titleScale);
+        }
 
         if (_page == SettingsPage.Menu)
         {
-            NineSliceUiSkin.DrawCenteredText(spriteBatch, font, GameText.Get("settings.back_to_game"), GetMenuBackToGameRect(ox, oy), UiPalette.TextPrimary, black, 1f);
-            NineSliceUiSkin.DrawCenteredText(spriteBatch, font, GameText.Get("settings.title"), GetMenuOptionsRect(ox, oy), UiPalette.TextPrimary, black, 1f);
-            NineSliceUiSkin.DrawCenteredText(spriteBatch, font, GameText.Get("settings.audio_title"), GetMenuAudioRect(ox, oy), UiPalette.TextPrimary, black, 1f);
-            NineSliceUiSkin.DrawCenteredText(spriteBatch, font, GameText.Get("settings.controls_title"), GetMenuControlsRect(ox, oy), UiPalette.TextPrimary, black, 1f);
-            NineSliceUiSkin.DrawCenteredText(spriteBatch, font, GameText.Get("settings.return_to_title"), GetMenuReturnToTitleRect(ox, oy), UiPalette.TextPrimary, black, 1f);
+            DrawCenteredMenuLabel(spriteBatch, font, GameText.Get("settings.back_to_game"), GetMenuBackToGameRect(ox, oy), black);
+            DrawCenteredMenuLabel(spriteBatch, font, GameText.Get("menu.options"), GetMenuOptionsRect(ox, oy), black);
+            DrawCenteredMenuLabel(spriteBatch, font, GameText.Get("options.music_sounds"), GetMenuAudioRect(ox, oy), black);
+            DrawCenteredMenuLabel(spriteBatch, font, GameText.Get("options.controls"), GetMenuControlsRect(ox, oy), black);
+            string langText = _languageButtonText.Format("settings.language_button", new TextArg("name", GameText.Current.Locale.NativeName));
+            DrawCenteredMenuLabel(spriteBatch, font, langText, GetMenuLanguageRect(ox, oy), black);
+            DrawCenteredMenuLabel(spriteBatch, font, GameText.Get(isSingleplayer ? "settings.save_and_quit" : "settings.return_to_title"), GetMenuReturnToTitleRect(ox, oy), black);
             return;
         }
 
@@ -320,11 +336,11 @@ internal sealed class SettingsModalWidget
         }
         else
         {
-            spriteBatch.DrawOutlinedString(font, GameText.Get("settings.section.combat"), new Vector2(ox + 32f, oy + 66f), UiPalette.TextWarm, black, 1, 1f);
-            spriteBatch.DrawOutlinedString(font, GameText.Get("settings.section.menus"), new Vector2(ox + 322f, oy + 66f), UiPalette.TextWarm, black, 1, 1f);
+            spriteBatch.DrawOutlinedString(font, GameText.Get("settings.section.combat"), new Vector2(ox + 28f, oy + 64f), UiPalette.TextWarm, black, 1, 1f);
+            spriteBatch.DrawOutlinedString(font, GameText.Get("settings.section.menus"), new Vector2(ox + 344f, oy + 64f), UiPalette.TextWarm, black, 1, 1f);
 
-            DrawControlColumnText(spriteBatch, font, black, ox + 32f, oy, 108f, 160f, ControlBindings.Gameplay);
-            DrawControlColumnText(spriteBatch, font, black, ox + 322f, oy, 64f, 174f, ControlBindings.Menus);
+            DrawControlColumnText(spriteBatch, font, black, ox + 28f, oy, 112f, 180f, ControlBindings.Gameplay);
+            DrawControlColumnText(spriteBatch, font, black, ox + 344f, oy, 68f, 204f, ControlBindings.Menus);
         }
 
         NineSliceUiSkin.DrawCenteredText(spriteBatch, font, GameText.Get("settings.done"), GetDoneButtonRect(ox, oy, w, _page), UiPalette.TextPrimary, black, 1f);
@@ -390,6 +406,12 @@ internal sealed class SettingsModalWidget
     {
         (float ox, float oy) = OriginFor(MenuPanelW, MenuPanelH, viewportWidth, viewportHeight);
         return GetMenuAudioRect(ox, oy);
+    }
+
+    internal static RectangleF GetMenuLanguageRectForTesting(int viewportWidth, int viewportHeight)
+    {
+        (float ox, float oy) = OriginFor(MenuPanelW, MenuPanelH, viewportWidth, viewportHeight);
+        return GetMenuLanguageRect(ox, oy);
     }
 
     /// <summary>Gets the Audio page row <paramref name="index"/> rectangle (tests).</summary>
@@ -720,6 +742,18 @@ internal sealed class SettingsModalWidget
             float maxLabelW = MathF.Max(0f, valueX - (rect.X + SliderPadX) - 10f);
             spriteBatch.DrawOutlinedString(font, NineSliceUiSkin.TruncateToWidth(font, labelText, maxLabelW, 1f), new Vector2(rect.X + SliderPadX, textY), labelColor, black, 1, 1f);
             spriteBatch.DrawOutlinedString(font, shownValue, new Vector2(valueX, textY), valueColor, black, 1, 1f);
+        }
+    }
+
+    private static void DrawCenteredMenuLabel(SpriteBatch spriteBatch, BitmapFont font, string text, RectangleF rect, ColorRgba outline) =>
+        NineSliceUiSkin.DrawCenteredText(spriteBatch, font, NineSliceUiSkin.TruncateToWidth(font, text, rect.Width - 16f, 1f), in rect, UiPalette.TextPrimary, outline, 1f);
+
+    private static void CycleLanguage(UiSettings settings)
+    {
+        ILocalizer localizer = GameText.Current;
+        if (localizer.SetLanguage(NextLocaleCode(localizer)))
+        {
+            settings.Language = localizer.Language;
         }
     }
 

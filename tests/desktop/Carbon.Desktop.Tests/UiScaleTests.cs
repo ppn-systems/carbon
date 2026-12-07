@@ -400,6 +400,13 @@ public sealed class UiScaleTests : IDisposable
         modal.HandleClick(CenterOf(SettingsModalWidget.GetMenuControlsRectForTesting(1280, 720)), settings, 1280, 720)
             .Should().Be(SettingsModalAction.SettingChanged);
         modal.HandleEscape().Should().BeTrue("Esc returns from Controls back to Game Menu");
+        string beforeLang = GameText.Current.Language;
+        modal.HandleClick(CenterOf(SettingsModalWidget.GetMenuLanguageRectForTesting(1280, 720)), settings, 1280, 720)
+            .Should().Be(SettingsModalAction.SettingChanged);
+        GameText.Current.Language.Should().NotBe(beforeLang);
+        _ = GameText.Current.SetLanguage(beforeLang);
+        settings.Language = beforeLang;
+        settings.Save();
         modal.HandleEscape().Should().BeFalse("second Esc closes Game Menu");
     }
 

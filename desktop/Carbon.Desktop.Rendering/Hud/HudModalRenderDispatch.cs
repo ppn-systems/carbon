@@ -157,10 +157,10 @@ internal sealed class HudModalRenderDispatch(
         switch (state.DisplayedModalKind)
         {
             case HudModalKind.Settings:
-                DrawScrim(geometryBatch, in backdropProj, viewportWidth, viewportHeight, Dim(150, state));
+                DrawScrim(geometryBatch, in backdropProj, viewportWidth, viewportHeight, Dim(160, state));
                 spriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: screenProj);
                 settingsModal.DrawSkin(spriteBatch, uiSkin, settings, viewportWidth, viewportHeight, mouseScreenPos);
-                settingsModal.DrawText(spriteBatch, hudFont, settings, viewportWidth, viewportHeight);
+                settingsModal.DrawText(spriteBatch, hudFont, settings, viewportWidth, viewportHeight, isSingleplayer: state.IsSingleplayer);
                 spriteBatch.End();
                 break;
 

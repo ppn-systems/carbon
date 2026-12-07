@@ -318,7 +318,7 @@ internal sealed class MenuSettingsScene : MenuScene
     {
         if (_view != SettingsHubPage.Hub)
         {
-            _widget.DrawText(spriteBatch, font, _settings, this.CanvasWidth, this.CanvasHeight);
+            _widget.DrawText(spriteBatch, font, _settings, this.CanvasWidth, this.CanvasHeight, isSingleplayer: false, showTitle: false);
             return;
         }
 

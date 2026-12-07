@@ -30,13 +30,13 @@ public static class ControlBindings
     public static readonly ControlBinding LockTarget = new(Key.Tab, "settings.key.lock_target", "settings.action.lock_target");
 
     /// <summary>The interact binding.</summary>
-    public static readonly ControlBinding Interact = new(Key.E, "settings.key.pickup", "settings.action.pickup");
+    public static readonly ControlBinding Interact = new(Key.F, "settings.key.pickup", "settings.action.pickup");
 
     /// <summary>The harvest binding.</summary>
-    public static readonly ControlBinding Harvest = new(Key.F, "settings.key.harvest", "settings.action.harvest");
+    public static readonly ControlBinding Harvest = new(Key.G, "settings.key.harvest", "settings.action.harvest");
 
     /// <summary>The door binding.</summary>
-    public static readonly ControlBinding Door = new(Key.G, "settings.key.door", "settings.action.door");
+    public static readonly ControlBinding Door = new(Key.V, "settings.key.door", "settings.action.door");
 
     /// <summary>The drop binding.</summary>
     public static readonly ControlBinding Drop = new(Key.X, "settings.key.drop", "settings.action.drop");
@@ -48,7 +48,7 @@ public static class ControlBindings
     public static readonly ControlBinding Chat = new(Key.Enter, "settings.key.chat", "settings.action.chat");
 
     /// <summary>The inventory binding.</summary>
-    public static readonly ControlBinding Inventory = new(Key.I, "settings.key.inventory", "settings.action.inventory");
+    public static readonly ControlBinding Inventory = new(Key.E, "settings.key.inventory", "settings.action.inventory");
 
     /// <summary>The craft binding.</summary>
     public static readonly ControlBinding Craft = new(Key.C, "settings.key.craft", "settings.action.craft");
