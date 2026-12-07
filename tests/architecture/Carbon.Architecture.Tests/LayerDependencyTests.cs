@@ -59,9 +59,11 @@ public sealed class LayerDependencyTests
     private static readonly Dictionary<string, string[]> s_allowedDesktopProjectReferences = new(StringComparer.Ordinal)
     {
         ["Carbon.Desktop.Abstractions"] = [],
+        ["Carbon.Desktop.Audio"] = ["Carbon.Desktop.Abstractions"],
         ["Carbon.Desktop.Networking"] = ["Carbon.Desktop.Abstractions"],
-        ["Carbon.Desktop.Rendering"] = ["Carbon.Desktop.Abstractions"],
-        ["Carbon.Desktop"] = ["Carbon.Desktop.Abstractions", "Carbon.Desktop.Networking", "Carbon.Desktop.Rendering"],
+        ["Carbon.Desktop.VectorArt"] = ["Carbon.Desktop.Abstractions"],
+        ["Carbon.Desktop.Rendering"] = ["Carbon.Desktop.Abstractions", "Carbon.Desktop.VectorArt"],
+        ["Carbon.Desktop"] = ["Carbon.Desktop.Abstractions", "Carbon.Desktop.Audio", "Carbon.Desktop.Networking", "Carbon.Desktop.VectorArt", "Carbon.Desktop.Rendering"],
     };
 
     /// <summary>Desktop assemblies that must remain graphics-free (no <c>graphics/</c> dependencies).</summary>

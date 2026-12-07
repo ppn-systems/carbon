@@ -8,7 +8,7 @@ using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Networking.Session;
 using System.Numerics;
-using Carbon.Desktop.Rendering.VectorArt.Animation;
+using Carbon.Desktop.VectorArt.Animation;
 using Carbon.Desktop.Rendering.World;
 using FluentAssertions;
 using Xunit;

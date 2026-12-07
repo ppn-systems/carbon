@@ -12,7 +12,7 @@ using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Networking.Session;
 using Carbon.Desktop.Rendering.Hud;
-using Carbon.Desktop.Rendering.VectorArt;
+using Carbon.Desktop.VectorArt;
 using Carbon.Desktop.Rendering.World;
 using Carbon.Desktop.Scenes;
 using Carbon.Graphics.Fonts.TrueType;

@@ -11,7 +11,7 @@ using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Desktop.Abstractions.Localization;
-using Carbon.Desktop.Rendering.VectorArt;
+using Carbon.Desktop.VectorArt;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Data;
 using Carbon.Maps.Generators;

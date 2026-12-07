@@ -7,8 +7,8 @@ using FluentAssertions;
 using Xunit;
 using Carbon.Desktop.Abstractions.World.Combat;
 using Carbon.Desktop.Networking.Player;
-using Carbon.Desktop.Rendering.VectorArt;
-using Carbon.Desktop.Rendering.VectorArt.Animation;
+using Carbon.Desktop.VectorArt;
+using Carbon.Desktop.VectorArt.Animation;
 using Carbon.Items.Catalog;
 using Carbon.Items.Definitions;
 

@@ -23,7 +23,7 @@ using Carbon.Desktop.Rendering.Hud.Repair;
 using Carbon.Desktop.Rendering.Hud.Social;
 using Carbon.Desktop.Rendering.Hud.StatusEffects;
 using Carbon.Desktop.Rendering.UiSkin;
-using Carbon.Desktop.Rendering.VectorArt;
+using Carbon.Desktop.VectorArt;
 using Carbon.Desktop.Rendering.Water;
 using Carbon.Graphics.Batching;
 using Carbon.Graphics.Batching.Camera;

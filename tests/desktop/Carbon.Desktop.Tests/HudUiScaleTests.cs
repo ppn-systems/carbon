@@ -24,7 +24,7 @@ using Carbon.Desktop.Rendering.Hud.Character;
 using Carbon.Desktop.Rendering.Hud.Repair;
 using Carbon.Desktop.Rendering.Hud.Trade;
 using Carbon.Desktop.Rendering.UiSkin;
-using Carbon.Desktop.Rendering.VectorArt;
+using Carbon.Desktop.VectorArt;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Graphics.Batching.Camera;
 using Carbon.Graphics.Batching.Common;

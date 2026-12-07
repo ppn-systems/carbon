@@ -3,7 +3,7 @@
 using System;
 using System.Numerics;
 using Carbon.Desktop.Rendering.Effects;
-using Carbon.Desktop.Rendering.VectorArt.Animation;
+using Carbon.Desktop.VectorArt.Animation;
 using FluentAssertions;
 using Xunit;
 

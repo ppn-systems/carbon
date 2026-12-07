@@ -8,7 +8,7 @@ using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Social;
 using Carbon.Desktop.Rendering.Hud.Chat;
 using Carbon.Desktop.Rendering.UiSkin;
-using Carbon.Desktop.Rendering.VectorArt;
+using Carbon.Desktop.VectorArt;
 using Carbon.Graphics.Batching;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;

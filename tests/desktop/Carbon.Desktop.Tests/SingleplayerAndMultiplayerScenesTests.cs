@@ -424,7 +424,7 @@ public sealed class SingleplayerAndMultiplayerScenesTests : IDisposable, IAsyncD
         HudUiState state = new() { IsSingleplayer = true };
         using HudOverlayRenderer hud = new(
             Substitute.For<IGraphicsDevice>(),
-            Carbon.Desktop.Rendering.VectorArt.VectorArtLibrary.LoadOrDefault(),
+            Carbon.Desktop.VectorArt.VectorArtLibrary.LoadOrDefault(),
             state,
             _flow.Ui);
         InventoryInputController inv = new(_session);

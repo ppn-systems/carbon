@@ -1,8 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Text.Json;
-using Carbon.Desktop.Rendering.VectorArt;
-using Carbon.Desktop.Rendering.VectorArt.Dtos;
+using Carbon.Desktop.VectorArt;
+using Carbon.Desktop.VectorArt.Dtos;
 using FluentAssertions;
 using Xunit;
 

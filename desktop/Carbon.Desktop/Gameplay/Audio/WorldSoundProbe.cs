@@ -3,7 +3,7 @@
 using System;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Session;
-using Carbon.Desktop.Rendering.Audio;
+using Carbon.Desktop.Audio;
 using Carbon.Desktop.Rendering.Hud;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;

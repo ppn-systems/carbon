@@ -10,7 +10,7 @@ using System.Text;
 using System.Text.Json;
 using FluentAssertions;
 using Xunit;
-using Carbon.Desktop.Rendering.VectorArt;
+using Carbon.Desktop.VectorArt;
 
 namespace Carbon.Desktop.Tests;
 

@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <RootNamespace>Carbon.Desktop.VectorArt</RootNamespace>
+        <AssemblyName>Carbon.Desktop.VectorArt</AssemblyName>
+        <NoWarn>$(NoWarn);CA1303</NoWarn>
+        <IsPackable>false</IsPackable>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <InternalsVisibleTo Include="Carbon.Desktop.Ui" />
+        <InternalsVisibleTo Include="Carbon.Desktop.Rendering" />
+        <InternalsVisibleTo Include="Carbon.Desktop.Hud" />
+        <InternalsVisibleTo Include="Carbon.Desktop" />
+        <InternalsVisibleTo Include="Carbon.Desktop.Tests" />
+        <InternalsVisibleTo Include="Carbon.ScreenshotTool" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\..\contracts\Carbon.Contracts.Entities\Carbon.Contracts.Entities.csproj" />
+        <ProjectReference Include="..\..\contracts\Carbon.Contracts.Identity\Carbon.Contracts.Identity.csproj" />
+        <ProjectReference Include="..\..\engine\Carbon.Data\Carbon.Data.csproj" />
+        <ProjectReference Include="..\..\engine\Carbon.Items\Carbon.Items.csproj" />
+        <ProjectReference Include="..\..\engine\Carbon.Maps\Carbon.Maps.csproj" />
+        <ProjectReference Include="..\..\graphics\Carbon.Graphics.Animation\Carbon.Graphics.Animation.csproj" />
+        <ProjectReference Include="..\..\graphics\Carbon.Graphics.Batching\Carbon.Graphics.Batching.csproj" />
+        <ProjectReference Include="..\Carbon.Desktop.Abstractions\Carbon.Desktop.Abstractions.csproj" />
+    </ItemGroup>
+
+</Project>

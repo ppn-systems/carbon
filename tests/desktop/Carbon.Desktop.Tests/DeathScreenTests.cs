@@ -16,7 +16,7 @@ using Carbon.Desktop.Networking.Player;
 using Carbon.Desktop.Rendering.Hud;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Graphics.Batching.Common;
-using Carbon.Desktop.Rendering.VectorArt;
+using Carbon.Desktop.VectorArt;
 using Carbon.Graphics.OpenGL.Abstractions;
 using FluentAssertions;
 using NSubstitute;

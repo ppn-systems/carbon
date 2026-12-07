@@ -24,7 +24,7 @@ using Carbon.Desktop.Gameplay.Smelting;
 using Carbon.Desktop.Gameplay.Trade;
 using Carbon.Desktop.Input;
 using Carbon.Desktop.Menu;
-using Carbon.Desktop.Rendering.Audio;
+using Carbon.Desktop.Audio;
 using Carbon.Desktop.Rendering.Camera;
 using Carbon.Desktop.Rendering.Feedback;
 using Carbon.Desktop.Rendering.Hud;

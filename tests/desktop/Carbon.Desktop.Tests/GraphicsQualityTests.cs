@@ -4,7 +4,7 @@ using System;
 using System.IO;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Rendering.PostProcessing;
-using Carbon.Desktop.Rendering.VectorArt;
+using Carbon.Desktop.VectorArt;
 using Carbon.Desktop.Rendering.World;
 using Carbon.Graphics.OpenGL.Abstractions;
 using Carbon.Testing;

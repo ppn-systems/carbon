@@ -16,7 +16,7 @@ using Carbon.Desktop.Rendering.Hud.Onboarding;
 using Carbon.Desktop.Rendering.Hud.Social;
 using Carbon.Desktop.Rendering.Hud.StatusEffects;
 using Carbon.Desktop.Rendering.Hud.Trade;
-using Carbon.Desktop.Rendering.VectorArt;
+using Carbon.Desktop.VectorArt;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Desktop.Abstractions.Configuration;
 

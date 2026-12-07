@@ -16,8 +16,8 @@ using Carbon.Desktop.Rendering.Effects;
 using Carbon.Desktop.Rendering.Feedback;
 using Carbon.Desktop.Rendering.Overlays;
 using Carbon.Desktop.Rendering.PostProcessing;
-using Carbon.Desktop.Rendering.VectorArt;
-using Carbon.Desktop.Rendering.VectorArt.Animation;
+using Carbon.Desktop.VectorArt;
+using Carbon.Desktop.VectorArt.Animation;
 using Carbon.Desktop.Rendering.Water;
 using Carbon.Graphics.Batching;
 using Carbon.Graphics.Batching.Camera;
@@ -32,6 +32,7 @@ using Carbon.Maps.Hydrology;
 using Carbon.Maps.Landmarks;
 using Carbon.Maps.Props;
 using Carbon.Maps.Streaming;
+using Carbon.Desktop.Abstractions.Audio;
 
 namespace Carbon.Desktop.Rendering.World;
 

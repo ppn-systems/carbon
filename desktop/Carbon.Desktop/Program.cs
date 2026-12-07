@@ -12,7 +12,7 @@ using Carbon.Desktop.Capture;
 using Carbon.Desktop.Diagnostics;
 using Carbon.Desktop.Menu;
 using Carbon.Desktop.Networking.Singleplayer;
-using Carbon.Desktop.Rendering.Audio;
+using Carbon.Desktop.Audio;
 using Carbon.Desktop.Scenes;
 using Carbon.Graphics.Batching.Camera;
 using Carbon.Graphics.Batching.Sprites;

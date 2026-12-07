@@ -5,7 +5,7 @@ using Carbon.Desktop.Rendering.Hud.Inventory;
 using Carbon.Items.Definitions;
 using FluentAssertions;
 using Xunit;
-using Carbon.Desktop.Rendering.VectorArt.Items;
+using Carbon.Desktop.VectorArt.Items;
 
 namespace Carbon.Desktop.Tests;
 

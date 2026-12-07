@@ -5,7 +5,7 @@ using System.Collections.Generic;
 using System.Numerics;
 using FluentAssertions;
 using Xunit;
-using Carbon.Desktop.Rendering.VectorArt.Animation;
+using Carbon.Desktop.VectorArt.Animation;
 using Carbon.Desktop.Rendering.World;
 using Carbon.Graphics.Batching.Common;
 

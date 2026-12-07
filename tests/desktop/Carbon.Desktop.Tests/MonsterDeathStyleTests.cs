@@ -4,8 +4,8 @@ using System.Numerics;
 using FluentAssertions;
 using Xunit;
 using Carbon.Desktop.Abstractions.World;
-using Carbon.Desktop.Rendering.VectorArt;
-using Carbon.Desktop.Rendering.VectorArt.Animation;
+using Carbon.Desktop.VectorArt;
+using Carbon.Desktop.VectorArt.Animation;
 
 namespace Carbon.Desktop.Tests;
 

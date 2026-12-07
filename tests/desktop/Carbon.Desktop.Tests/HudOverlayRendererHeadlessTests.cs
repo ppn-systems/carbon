@@ -2,7 +2,7 @@
 
 using System;
 using Carbon.Desktop.Rendering.Hud;
-using Carbon.Desktop.Rendering.VectorArt;
+using Carbon.Desktop.VectorArt;
 using Carbon.Graphics.OpenGL.Abstractions;
 using FluentAssertions;
 using NSubstitute;
