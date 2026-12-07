@@ -148,7 +148,7 @@ internal static class SkyCloudRenderer
         DrawSkyBridgeAndHarborLanterns(batch, chunkWorld, lights, tileSize, minX, maxX, minY, maxY, animTime, nightFactor);
     }
 
-    /// <summary>Draws a layered multi-puff cloud cluster centered at <paramref name="center"/>.</summary>
+    /// <summary>Draws a soft volumetric cloud cluster centered at <paramref name="center"/>.</summary>
     internal static void DrawCloudPuff(
         GeometryBatch batch,
         Vector2 center,
@@ -157,17 +157,21 @@ internal static class SkyCloudRenderer
         ColorRgba body,
         ColorRgba highlight)
     {
-        batch.FillCircle(center + (new Vector2(4f, 10f) * scale), 26f * scale, shadow, segments: 16);
-        batch.FillCircle(center + (new Vector2(-24f, 12f) * scale), 20f * scale, shadow, segments: 14);
-        batch.FillCircle(center + (new Vector2(28f, 12f) * scale), 18f * scale, shadow, segments: 14);
+        ColorRgba shadowOuter = shadow.WithAlpha(0);
+        ColorRgba bodyOuter = body.WithAlpha(0);
+        ColorRgba highlightOuter = highlight.WithAlpha(0);
 
-        batch.FillCircle(center + (new Vector2(-22f, 4f) * scale), 20f * scale, body, segments: 16);
-        batch.FillCircle(center + (new Vector2(24f, 5f) * scale), 18f * scale, body, segments: 16);
-        batch.FillCircle(center + (new Vector2(0f, -4f) * scale), 25f * scale, body, segments: 18);
+        batch.FillRadialGradient(center + (new Vector2(4f, 8f) * scale), 38f * scale, shadow, shadowOuter, segments: 18, scaleY: 0.58f);
+        batch.FillRadialGradient(center + (new Vector2(-24f, 9f) * scale), 28f * scale, shadow, shadowOuter, segments: 14, scaleY: 0.58f);
+        batch.FillRadialGradient(center + (new Vector2(28f, 9f) * scale), 26f * scale, shadow, shadowOuter, segments: 14, scaleY: 0.58f);
 
-        batch.FillCircle(center + (new Vector2(-18f, -1f) * scale), 14f * scale, highlight, segments: 14);
-        batch.FillCircle(center + (new Vector2(-2f, -8f) * scale), 18f * scale, highlight, segments: 16);
-        batch.FillCircle(center + (new Vector2(18f, -2f) * scale), 12f * scale, highlight, segments: 12);
+        batch.FillRadialGradient(center + (new Vector2(-22f, 2f) * scale), 30f * scale, body, bodyOuter, segments: 16, scaleY: 0.66f);
+        batch.FillRadialGradient(center + (new Vector2(24f, 3f) * scale), 27f * scale, body, bodyOuter, segments: 16, scaleY: 0.66f);
+        batch.FillRadialGradient(center + (new Vector2(0f, -3f) * scale), 36f * scale, body, bodyOuter, segments: 20, scaleY: 0.68f);
+
+        batch.FillRadialGradient(center + (new Vector2(-17f, -2f) * scale), 21f * scale, highlight, highlightOuter, segments: 14, scaleY: 0.64f);
+        batch.FillRadialGradient(center + (new Vector2(-1f, -7f) * scale), 26f * scale, highlight, highlightOuter, segments: 16, scaleY: 0.64f);
+        batch.FillRadialGradient(center + (new Vector2(18f, -3f) * scale), 18f * scale, highlight, highlightOuter, segments: 14, scaleY: 0.64f);
     }
 
     /// <summary>Deterministic spatial hash for procedural sky elements.</summary>
@@ -362,9 +366,10 @@ internal static class SkyCloudRenderer
 
     private static void DrawDistantCloudPuff(GeometryBatch batch, Vector2 center, float scale, ColorRgba color)
     {
-        batch.FillCircle(center + (new Vector2(-22f, 3f) * scale), 24f * scale, color, segments: 14);
-        batch.FillCircle(center + (new Vector2(24f, 5f) * scale), 21f * scale, color, segments: 14);
-        batch.FillCircle(center, 31f * scale, color, segments: 16);
+        ColorRgba outer = color.WithAlpha(0);
+        batch.FillRadialGradient(center + (new Vector2(-26f, 2f) * scale), 34f * scale, color, outer, segments: 14, scaleY: 0.56f);
+        batch.FillRadialGradient(center + (new Vector2(28f, 4f) * scale), 30f * scale, color, outer, segments: 14, scaleY: 0.56f);
+        batch.FillRadialGradient(center, 44f * scale, color, outer, segments: 18, scaleY: 0.58f);
     }
 
     private static void DrawDistantSkyBirds(
@@ -644,9 +649,12 @@ internal static class SkyCloudRenderer
         batch.FillRectangle(new RectangleF(x0 + 1f, y0 - 2.5f, tileSize - 2f, 4f), s_waterfallFoam);
         float mistPulse = 1f + (0.14f * MathF.Sin((animTime * 3.8f) + tx));
         Vector2 mistCenter = new(x0 + (tileSize * 0.5f), y0 + dropH - 4f);
-        batch.FillCircle(mistCenter, 18f * mistPulse, cloudBody.WithAlpha(200), segments: 14);
-        batch.FillCircle(mistCenter + new Vector2(-12f, 3f), 13f * mistPulse, cloudHighlight.WithAlpha(210), segments: 12);
-        batch.FillCircle(mistCenter + new Vector2(12f, 3f), 13f * mistPulse, cloudHighlight.WithAlpha(210), segments: 12);
+        ColorRgba mistBody = cloudBody.WithAlpha(205);
+        ColorRgba mistHi = cloudHighlight.WithAlpha(215);
+        ColorRgba mistOuter = cloudBody.WithAlpha(0);
+        batch.FillRadialGradient(mistCenter, 26f * mistPulse, mistBody, mistOuter, segments: 16, scaleY: 0.65f);
+        batch.FillRadialGradient(mistCenter + new Vector2(-13f, 2f), 18f * mistPulse, mistHi, mistOuter, segments: 12, scaleY: 0.65f);
+        batch.FillRadialGradient(mistCenter + new Vector2(13f, 2f), 18f * mistPulse, mistHi, mistOuter, segments: 12, scaleY: 0.65f);
 
         if (nightFactor < 0.25f && rainIntensity < 0.30f)
         {

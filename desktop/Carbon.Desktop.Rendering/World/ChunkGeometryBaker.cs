@@ -280,9 +280,9 @@ internal sealed partial class ChunkGeometryBaker
         bool west = (mask & CliffFaceMask.West) != 0;
 
         // Outer corners on a diagonal edge are chamfered: one slanted face replaces the south face and the
-        // side face, and the lower ground fills the cut-away triangle. Consecutive corner tiles line up,
-        // so a diagonal cliff (or waterfall) reads as one straight slope instead of a staircase.
-        if (south && (east ^ west))
+        // side face, and the lower ground fills the cut-away triangle. Only apply when the northern neighbour shares
+        // this tile's height, so 1-tile-thin rims below a higher cliff never draw sawtooth triangles above their roof.
+        if (south && (east ^ west) && this.BakeTile(lx, ly - 1).HeightLevel == tile.HeightLevel)
         {
             ref readonly MapTile below = ref this.BakeTile(lx, ly + 1);
             ColorRgba nw = this.CornerColor(lx, ly, in below, art);

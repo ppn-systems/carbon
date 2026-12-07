@@ -7,6 +7,7 @@ using Carbon.Desktop.VectorArt.Biomes;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Procedural;
 using Carbon.Maps.Biomes;
+using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;
 using Carbon.Maps.Hydrology;
 using Carbon.Maps.Streaming;
@@ -81,8 +82,9 @@ internal sealed partial class ChunkGeometryBaker
                     TerrainSurface.ToColor(sw),
                     TerrainSurface.ToColor((nw + ne + se + sw) * 0.25f));
 
-                // Every water tile on the shoreline gets lapping foam; about one open-water tile in ten gets a ripple.
-                if (TerrainSurface.IsWater(tile.Biome))
+                // Every uncovered water tile on the shoreline gets lapping foam; about one open-water tile in ten gets a ripple.
+                if (TerrainSurface.IsWater(tile.Biome) &&
+                    (!world.Buildings.TryGetStructure(wtx, wty, out StructureTile covering) || !covering.IsOccupied))
                 {
                     int rippleSeed = (wtx * 92837111) ^ (wty * 689287499);
                     Vector2 toShore = this.ToShore(lx, ly);

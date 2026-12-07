@@ -101,13 +101,11 @@ for wy in range(ORIGIN_Y, ORIGIN_Y + HEIGHT):
         # Northern Sacred Spring Crag (extends northern shoreline smoothly)
         d_spring = math.hypot(wx / 13.5, (wy + 35) / 8.5)
 
-        if d_main <= 0.94 or d_sat <= 0.91 or d_spring <= 0.90:
-            if wy <= -10 or d_sat <= 0.95 or (abs(wx) > 13 and abs(wy) > 10):
+        if d_main <= 0.96 or d_sat <= 0.94 or d_spring <= 0.94:
+            if wy <= -10 or d_sat <= 0.96 or (abs(wx) > 13 and abs(wy) > 10):
                 set_t(wx, wy, "b")  # BlossomWoods
             else:
                 set_t(wx, wy, "g")  # LushPlains
-        elif d_main <= 0.985 or d_sat <= 0.965 or d_spring <= 0.98:
-            set_t(wx, wy, "^")  # Stepped HeightLevel 1 rocky cliff rim
 
         # 4 disconnected floating satellite mini-islets (HeightLevel 1 rocky spires)
         d_nw = math.hypot((wx + 43) / 4.2, (wy + 34) / 3.8)

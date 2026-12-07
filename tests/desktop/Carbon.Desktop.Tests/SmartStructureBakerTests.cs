@@ -11,6 +11,7 @@ using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Streaming;
+using Carbon.Maps.Worlds;
 using FluentAssertions;
 using Xunit;
 
@@ -138,6 +139,57 @@ public sealed class SmartStructureBakerTests
             SmartStructureBaker.BakeFloor(builder, 6, 6, 192f, 192f, floor, world, 32f);
             builder.VertexCount.Should().BeGreaterThan(0);
             builder.Clear();
+        }
+    }
+
+    [Fact]
+    public void BakeWoodBridge_MultiWideBridge_OrientsConsistentlyBetweenLeftAndRightColumns()
+    {
+        ChunkWorld2D world = CreateWorldWithChunk0();
+        for (int y = 4; y <= 7; y++)
+        {
+            for (int x = 4; x <= 5; x++)
+            {
+                world.Buildings.ForcePlaceStructure(x, y, StructureType.WoodBridge);
+            }
+        }
+
+        // West and East tiles of an interior row of a 2x4 N-S bridge must emit the same vertex count (vertical run)
+        ChunkMeshBuilder westTile = new();
+        SmartStructureBaker.BakeFloor(westTile, 4, 5, 4 * 32f, 5 * 32f, StructureType.WoodBridge, world, 32f);
+        ChunkMeshBuilder eastTile = new();
+        SmartStructureBaker.BakeFloor(eastTile, 5, 5, 5 * 32f, 5 * 32f, StructureType.WoodBridge, world, 32f);
+
+        // North/South end tiles flanked by a StoneFloor approach must also match orientation with interior tiles
+        world.Buildings.ForcePlaceStructure(4, 3, StructureType.StoneFloor);
+        world.Buildings.ForcePlaceStructure(5, 3, StructureType.StoneFloor);
+        ChunkMeshBuilder northEndWest = new();
+        SmartStructureBaker.BakeFloor(northEndWest, 4, 4, 4 * 32f, 4 * 32f, StructureType.WoodBridge, world, 32f);
+
+        westTile.VertexCount.Should().BeGreaterThan(0);
+        eastTile.VertexCount.Should().BeGreaterThan(0);
+        northEndWest.VertexCount.Should().Be(westTile.VertexCount,
+            "the north end tile beside an approach floor must match vertical plank orientation instead of flipping 90 degrees");
+    }
+
+    [Fact]
+    public void ChunkGeometryBaker_SkyhavenNorthBridgeOverWater_EmitsZeroRipplesUnderBridgeTiles()
+    {
+        SkyhavenGenerator generator = new();
+        ChunkWorld2D world = new(generator);
+        SkyhavenLayout.MaterializeSkyhaven(world, generator.Structures);
+
+        // North Jade Lake bridge spans (0, -20..-16) on top of ShallowWater
+        Chunk2D chunk = world.GetOrCreateChunk(Chunk2D.ToChunkCoord(0), Chunk2D.ToChunkCoord(-18));
+        ChunkGeometryBaker baker = new();
+        baker.Bake(new ChunkMeshBuilder(), chunk, world, art: null);
+
+        foreach (ChunkTerrainRenderer.RippleSpot spot in baker.Ripples)
+        {
+            int tx = (int)MathF.Floor(spot.Centre.X / world.TileSize);
+            int ty = (int)MathF.Floor(spot.Centre.Y / world.TileSize);
+            world.Buildings.TryGetStructure(tx, ty, out _).Should().BeFalse(
+                $"covered water tile ({tx},{ty}) under a bridge must not emit ripples or shore foam");
         }
     }
 

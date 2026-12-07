@@ -183,16 +183,16 @@ internal static class AmbientAnimator
         uint seed = (uint)spot.Seed;
         (float crest, float alpha) = ShoreWave(seed, time);
         Vector2 across = new(-spot.ToShore.Y, spot.ToShore.X);
-        float half = tileSize * 0.55f;
-        Vector2 line = spot.Centre + (spot.ToShore * (crest * tileSize * 0.46f));
-        float wobble = MathF.Sin((time * 2.1f) + Hash01(seed, 7)) * 1.2f;
+        float half = tileSize * 0.36f;
+        Vector2 line = spot.Centre + (spot.ToShore * (crest * tileSize * 0.38f));
+        float wobble = MathF.Sin((time * 2.1f) + Hash01(seed, 7)) * 0.9f;
         Vector2 a = line - (across * half) + (spot.ToShore * wobble);
         Vector2 b = line + (across * half) - (spot.ToShore * wobble);
-        batch.DrawLine(a, b, new ColorRgba(240, 252, 255, (byte)(190f * alpha)), 2.2f);
+        batch.DrawLine(a, b, new ColorRgba(240, 252, 255, (byte)(155f * alpha)), 1.6f);
 
         // Bubbly trail a little behind the crest.
         Vector2 trail = line - (spot.ToShore * 3.5f);
-        batch.DrawLine(trail - (across * half * 0.7f), trail + (across * half * 0.6f), new ColorRgba(220, 244, 250, (byte)(90f * alpha)), 1.3f);
+        batch.DrawLine(trail - (across * half * 0.65f), trail + (across * half * 0.55f), new ColorRgba(220, 244, 250, (byte)(76f * alpha)), 1.1f);
     }
 
     // Shallow water: a faint, slowly drifting web of light on the bottom.
