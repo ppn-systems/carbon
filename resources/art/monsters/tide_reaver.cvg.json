@@ -3,6 +3,7 @@
   "id": "tide_reaver",
   "designHeight": 20.0,
   "worldHeight": 25.2,
+  "secondary": { "tail": { "stiffness": 120, "damping": 12, "velocityGain": 0.0016 } },
   "headTopOffset": 15.0,
   "accentColor": "#14B8A6",
   "bonePivots": {

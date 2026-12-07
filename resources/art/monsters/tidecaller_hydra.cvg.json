@@ -3,6 +3,8 @@
   "id": "tidecaller_hydra",
   "designHeight": 44.0,
   "worldHeight": 60.0,
+  "windupTremble": 0.8,
+  "deathStyle": "topple",
   "headTopOffset": 40.0,
   "accentColor": "#2DD4BF",
   "bonePivots": {

@@ -9,7 +9,7 @@ namespace Carbon.Desktop.Capture;
 
 /// <summary>
 /// Opens the HUD window named by <c>CARBON_CAPTURE_MODAL</c> before a headless capture (ADR-023 D8):
-/// <c>settings</c>, <c>controls</c>, <c>inventory</c>, <c>character</c>, <c>skills</c>, <c>crafting</c> or <c>map</c> (the World Map).
+/// <c>settings</c>, <c>controls</c>, <c>inventory</c>, <c>character</c>, <c>skills</c>, <c>crafting</c>, <c>map</c> (the World Map) or <c>build</c> (the Architect build palette).
 /// </summary>
 internal static class CaptureModalOpener
 {

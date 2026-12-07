@@ -3,6 +3,7 @@
   "id": "gnoll_trapper",
   "designHeight": 33.0,
   "worldHeight": 33.2,
+  "secondary": { "cape": { "stiffness": 140, "damping": 14, "velocityGain": -0.0011 } },
   "headTopOffset": 31.0,
   "accentColor": "#A16207",
   "bonePivots": {

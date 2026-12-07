@@ -3,6 +3,9 @@
   "id": "sun_scarab_pharaoh",
   "designHeight": 48.0,
   "worldHeight": 62.0,
+  "windupTremble": 0.8,
+  "meleeClip": "attack_slam",
+  "deathStyle": "topple",
   "headTopOffset": 45.0,
   "accentColor": "#FBBF24",
   "bonePivots": {

@@ -3,6 +3,10 @@
   "id": "gnoll_warchief",
   "designHeight": 33.0,
   "worldHeight": 62.1,
+  "windupTremble": 0.8,
+  "meleeClip": "attack_slam",
+  "deathStyle": "topple",
+  "secondary": { "cape": { "stiffness": 140, "damping": 14, "velocityGain": -0.0011 } },
   "headTopOffset": 35.0,
   "accentColor": "#EA580C",
   "bonePivots": {

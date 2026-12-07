@@ -3,6 +3,7 @@
   "id": "reef_siren",
   "designHeight": 31.0,
   "worldHeight": 30.0,
+  "deathStyle": "dissolve",
   "headTopOffset": 30.0,
   "accentColor": "#22D3EE",
   "bonePivots": {
