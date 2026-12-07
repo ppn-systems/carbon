@@ -9,14 +9,17 @@ using Carbon.Application.Identity;
 using Carbon.Application.Social;
 using Carbon.Application.World;
 using Carbon.Application.World.Entropy;
-using Carbon.Infrastructure.Config;
+using Carbon.Creatures;
 using Carbon.Economy;
 using Carbon.Host.Configuration;
 using Carbon.Host.Lifecycle;
 using Carbon.Host.Networking;
+using Carbon.Infrastructure.Config;
 using Carbon.Infrastructure.Configuration;
 using Carbon.Infrastructure.Persistence;
 using Carbon.Infrastructure.Security;
+using Carbon.Maps.Building.Structures;
+using Carbon.Maps.Worlds;
 using Microsoft.Extensions.Logging;
 using Nalix.Environment.Configuration;
 using Nalix.Hosting;
@@ -44,9 +47,9 @@ public static class Program
         _ = NetworkApplication.CreateBuilder();
         Startup.SeedDefaultNetworkOptions(ConfigurationManager.Instance);
 
-        HostRuntimeOptions options = ConfigurationManager.Instance
-            .Get<HostRuntimeOptions>()
-            .WithEnvironmentOverrides(Environment.GetEnvironmentVariable);
+        HostRuntimeOptions options = ConfigurationManager.Instance.Get<HostRuntimeOptions>()
+                                                                  .WithEnvironmentOverrides(Environment
+                                                                  .GetEnvironmentVariable);
         options.ApplyCommandLineArgs(args);
 
         if (options.Singleplayer && (string.IsNullOrWhiteSpace(options.SingleplayerSecret) || options.SingleplayerSecret.Length < 16))
@@ -59,6 +62,7 @@ public static class Program
             b.SetMinimumLevel(LogLevel.Information).AddConsole());
 
         ILogger logger = loggerFactory.CreateLogger("Carbon.Host");
+
         if (logger.IsEnabled(LogLevel.Information))
         {
             logger.LogInformation("Loaded server configuration from {Path}.", ConfigurationManager.Instance.ConfigFilePath);
@@ -79,9 +83,11 @@ public static class Program
         Pbkdf2PasswordHasher hasher = new();
         SessionTransportRegistry transportRegistry = new();
         WorldOutboundSink outboundSink = new(transportRegistry, loggerFactory.CreateLogger<WorldOutboundSink>());
+
         // Gameplay config is server-authoritative (ADR-014): the server builds its domains from the same snapshot it
         // serves to clients, so both sides always run on identical bytes.
         GameConfigStore config = GameConfigStore.Load(ResolveConfigDirectory(options.ConfigDirectory), s_serverOnlyDocuments);
+
         if (logger.IsEnabled(LogLevel.Information))
         {
             logger.LogInformation(
@@ -92,10 +98,9 @@ public static class Program
         }
 
         ServerGameConfig gameData = ServerGameConfig.Load(config.Catalog);
-        Carbon.Maps.Worlds.WorldTemplateCatalog worldCatalog = Carbon.Maps.Worlds.WorldTemplateCatalog.LoadFromFileOrEmbedded(
-            System.IO.Path.Combine(config.Directory, "worlds.json"));
-        Carbon.Maps.Building.Structures.StructureCatalog structureCatalog = ServerGameConfig.LoadStructures(config.Catalog);
-        Carbon.Creatures.CreatureContent creatureContent = ServerGameConfig.LoadCreatures(config.Catalog);
+        CreatureContent creatureContent = ServerGameConfig.LoadCreatures(config.Catalog);
+        StructureCatalog structureCatalog = ServerGameConfig.LoadStructures(config.Catalog);
+        WorldTemplateCatalog worldCatalog = WorldTemplateCatalog.LoadFromFileOrEmbedded(System.IO.Path.Combine(config.Directory, "worlds.json"));
 
         WorldDirectory world = new(worldCatalog, template => new AuthoritativeWorldDependencies
         {
@@ -128,7 +133,9 @@ public static class Program
         }
 
         // ADR-058: chat routes outside the world lock; the world answers Nearby lookups on its tick and feeds the roster.
-        ChatRules chatRules = ChatRules.LoadFromFileOrDefault(System.IO.Path.Combine(config.Directory, "chat.json"));
+        ChatRules chatRules = ChatRules.LoadFromFileOrDefault(System.IO.Path
+                                       .Combine(config.Directory, "chat.json"));
+
         ChatService chat = new(
             chatRules,
             outboundSink,
@@ -150,17 +157,25 @@ public static class Program
             blocks: chat,
             gold: world,
             logger: logger);
+
         social.LoadGuilds(await stores.Social.LoadGuildsAsync().ConfigureAwait(false));
+
+        world.Notices = chat;
         chat.GuildChannel = social;
         world.Presence = new PlayerPresenceFanout(chat, social);
-        world.Notices = chat;
-
         world.ApplyGameData(gameData.Economy, gameData.Needs, gameData.Food, gameData.Progression, gameData.StatusEffects, gameData.Stamina, gameData.Water, gameData.Props, gameData.Races, gameData.Harvest);
+
         ServerGameConfig.BindHotReload(config, world);
-        SingleplayerAuthOptions singleplayerAuth = options.Singleplayer
-            ? new SingleplayerAuthOptions(true, options.SingleplayerSecret)
-            : SingleplayerAuthOptions.Disabled;
-        using AuthService authService = new(stores.Accounts, stores.Characters, hasher, time: null, () => world.DefaultWorld.ItemRules, () => world.DefaultWorld.Progression, stores.RememberTokens, () => world.DefaultWorld.Races, singleplayerAuth)
+        SingleplayerAuthOptions singleplayerAuth = options.Singleplayer ? new SingleplayerAuthOptions(true, options.SingleplayerSecret) : SingleplayerAuthOptions.Disabled;
+
+        using AuthService authService = new(
+            stores.Accounts,
+            stores.Characters,
+            hasher, time: null,
+            () => world.DefaultWorld.ItemRules,
+            () => world.DefaultWorld.Progression,
+            stores.RememberTokens,
+            () => world.DefaultWorld.Races, singleplayerAuth)
         {
             DebugKit = new DebugStarterKit
             {
@@ -217,12 +232,8 @@ public static class Program
         ushort activeTcpPort = options.TcpPort ?? ConfigurationManager.Instance.Get<NetworkSocketOptions>().Port;
         if (logger.IsEnabled(LogLevel.Information))
         {
-            string pubKeyHex = Convert.ToHexString(Nalix.Runtime.Handlers.HandshakeHandlers.ServerPublicKey.AsSpan());
             NetworkWebSocketOptions wsOptions = ConfigurationManager.Instance.Get<NetworkWebSocketOptions>();
-            ushort activeWsPort = !options.EnableWebSocket || options.WebSocketPort == 0
-                ? (ushort)0
-                : options.WebSocketPort ?? wsOptions.Port;
-            string activeWsPath = options.WebSocketPath ?? wsOptions.Path;
+
             logger.LogInformation(
                 "Carbon.Host ready (Provider={Provider}, Seed={Seed}, TickRate={TickRate}Hz, TCP={TcpPort}, UDP={UdpPort}, WS={WsPort}{WsPath}, PublicKey={PublicKey}).",
                 options.Provider,
@@ -230,9 +241,9 @@ public static class Program
                 options.TickRate,
                 activeTcpPort,
                 options.UdpPort,
-                activeWsPort,
-                activeWsPath,
-                pubKeyHex);
+                !options.EnableWebSocket || options.WebSocketPort == 0 ? (ushort)0 : options.WebSocketPort ?? wsOptions.Port,
+                options.WebSocketPath ?? wsOptions.Path,
+                Convert.ToHexString(Nalix.Runtime.Handlers.HandshakeHandlers.ServerPublicKey.AsSpan()));
         }
 
         if (options.Singleplayer)
