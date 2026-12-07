@@ -11,6 +11,7 @@ param(
 
 $ErrorActionPreference = "Stop"
 $RepoRoot = Split-Path -Parent $PSScriptRoot
+$HostProject = Join-Path $RepoRoot "server\Carbon.Host\Carbon.Host.csproj"
 $ClientProject = Join-Path $RepoRoot "desktop\Carbon.Desktop\Carbon.Desktop.csproj"
 
 $env:CARBON_SERVER_HOST = $ServerHost
@@ -36,6 +37,13 @@ else {
 }
 
 Write-Host "[Carbon Client] Server=$ServerHost`:$TcpPort (TCP + Authenticated UDP) | AutoLogin=$AutoLogin" -ForegroundColor Green
+
+if (-not $NoBuild) {
+    & dotnet build $HostProject -c $Configuration --nologo -v minimal
+    if ($LASTEXITCODE -ne 0) {
+        exit $LASTEXITCODE
+    }
+}
 
 $dotnetArgs = @(
     "run",

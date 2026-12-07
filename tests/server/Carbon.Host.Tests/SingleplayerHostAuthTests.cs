@@ -221,4 +221,52 @@ public sealed class SingleplayerHostAuthTests
             ctsStdin.IsCancellationRequested.Should().BeTrue("EOF on redirected stdin must trigger host shutdown");
         }
     }
+
+    [Fact]
+    public async Task ParentProcessWatchdog_WithSynchronizedBlockingStdin_DoesNotBlockConstructor()
+    {
+        using BlockingEofReader inner = new();
+        using TextReader syncStdin = TextReader.Synchronized(inner);
+        using CancellationTokenSource cts = new();
+
+        Task<ParentProcessWatchdog> createTask = Task.Run(() => new ParentProcessWatchdog(parentPid: null, syncStdin, isProcessAlive: null, cts));
+        ParentProcessWatchdog watchdog = await createTask.WaitAsync(TimeSpan.FromMilliseconds(500)).ConfigureAwait(true);
+        using (watchdog)
+        {
+            cts.IsCancellationRequested.Should().BeFalse("open stdin must not cancel host shutdown");
+
+            inner.ReleaseEof();
+            using CancellationTokenSource waitCts = new(TimeSpan.FromSeconds(2));
+            while (!cts.IsCancellationRequested && !waitCts.IsCancellationRequested)
+            {
+                await Task.Delay(10, waitCts.Token).ConfigureAwait(true);
+            }
+
+            cts.IsCancellationRequested.Should().BeTrue("EOF on synchronized stdin must trigger host shutdown");
+        }
+    }
+
+    private sealed class BlockingEofReader : TextReader
+    {
+        private readonly ManualResetEventSlim _eof = new(false);
+
+        public void ReleaseEof() => _eof.Set();
+
+        public override string? ReadLine()
+        {
+            _eof.Wait();
+            return null;
+        }
+
+        protected override void Dispose(bool disposing)
+        {
+            if (disposing)
+            {
+                _eof.Set();
+                _eof.Dispose();
+            }
+
+            base.Dispose(disposing);
+        }
+    }
 }

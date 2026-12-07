@@ -297,7 +297,7 @@ internal sealed class WorldLoadingScene : MenuScene
             _phaseCode = (int)LoadingPhase.Finalizing;
             return true;
         }
-        catch (OperationCanceledException)
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
             return false;
         }

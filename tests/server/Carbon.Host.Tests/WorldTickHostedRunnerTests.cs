@@ -109,6 +109,27 @@ public sealed class WorldTickHostedRunnerTests
     }
 
     [Fact]
+    public async Task HostLifetime_WhenStopCancelsRunAppWithOperationCanceled_ExitsZero()
+    {
+        RecordingLoop world = new();
+        using CancellationTokenSource stop = new();
+        WorldTickHostedRunner runner = new(world, NullLogger<WorldTickHostedRunner>.Instance, stop.Cancel);
+
+        int exitCode = await HostLifetime.RunAsync(
+            async ct =>
+            {
+                world.WaitForTicks(2);
+                await stop.CancelAsync().ConfigureAwait(false);
+                await Task.Delay(Timeout.Infinite, ct).ConfigureAwait(false);
+            },
+            runner,
+            stop).WaitAsync(TimeSpan.FromSeconds(30)).ConfigureAwait(true);
+
+        exitCode.Should().Be(0);
+        world.Calls.Should().EndWith(["FailPendingCommands", "FlushDirtyPersistence", "StopBackgroundBuilds"]);
+    }
+
+    [Fact]
     public async Task HostLifetime_WhenCtrlCTriggersObjectDisposedInRunApp_ExitsZero()
     {
         RecordingLoop world = new();

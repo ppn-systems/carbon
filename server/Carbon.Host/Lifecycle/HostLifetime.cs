@@ -30,6 +30,10 @@ internal static class HostLifetime
         {
             await runApp(stop.Token).ConfigureAwait(false);
         }
+        catch (OperationCanceledException) when (stop.IsCancellationRequested)
+        {
+            // Expected when shutdown is requested by Ctrl+C, ParentProcessWatchdog, or a failed tick.
+        }
         catch (ObjectDisposedException) when (stop.IsCancellationRequested)
         {
             // Nalix.Hosting's Bootstrap Console.CancelKeyPress handler disposes InstanceManager before

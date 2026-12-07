@@ -342,6 +342,39 @@ public sealed class SingleplayerAndMultiplayerScenesTests : IDisposable, IAsyncD
     }
 
     [Fact]
+    public async Task WorldLoadingScene_WhenLocalHostTimesOut_ShowsFailureAndAllowsReturning()
+    {
+        LocalWorldEntry timeoutWorld = _worlds.Create("TimeoutWorld", 11UL);
+        _localHost.StartAsync(timeoutWorld, Arg.Any<CancellationToken>())
+            .Returns<LocalWorldEndpoint>(_ => throw new TimeoutException("timed out"));
+
+        using WorldLoadingScene timeoutLoading = new(_flow, timeoutWorld);
+        timeoutLoading.Enter(_context);
+        await Task.Delay(25).ConfigureAwait(true);
+        timeoutLoading.Update(_context, 0.016);
+
+        timeoutLoading.HasFailed.Should().BeTrue();
+        timeoutLoading.ErrorMessage.Should().Be(GameText.Get("singleplayer.error.start_failed"));
+        _flow.IsSingleplayer.Should().BeFalse();
+        await _localHost.Received(1).StopAsync().ConfigureAwait(true);
+
+        LocalWorldEntry cancelWorld = _worlds.Create("CanceledWorld", 12UL);
+        _localHost.ClearReceivedCalls();
+        _localHost.StartAsync(cancelWorld, Arg.Any<CancellationToken>())
+            .Returns<LocalWorldEndpoint>(_ => throw new OperationCanceledException("internal timeout"));
+
+        using WorldLoadingScene cancelLoading = new(_flow, cancelWorld);
+        cancelLoading.Enter(_context);
+        await Task.Delay(25).ConfigureAwait(true);
+        cancelLoading.Update(_context, 0.016);
+
+        cancelLoading.HasFailed.Should().BeTrue("uncancelled internal OperationCanceledException must surface failure instead of hanging");
+        cancelLoading.ErrorMessage.Should().Be(GameText.Get("singleplayer.error.start_failed"));
+        _flow.IsSingleplayer.Should().BeFalse();
+        await _localHost.Received(1).StopAsync().ConfigureAwait(true);
+    }
+
+    [Fact]
     public void ServerSelectScene_SupportsAddEditDeleteAndDirectConnect()
     {
         using ServerSelectScene browser = new(_flow);

@@ -17,7 +17,7 @@ internal sealed class ParentProcessWatchdog : IDisposable
 {
     private readonly CancellationTokenSource _monitorCts = new();
     private readonly Task? _parentTask;
-    private readonly Task? _stdinTask;
+    private readonly Thread? _stdinThread;
 
     /// <summary>Initializes a new watchdog monitoring <paramref name="parentPid"/> and/or <c>stdin</c> EOF.</summary>
     public ParentProcessWatchdog(int? parentPid, bool watchStdinEof, CancellationTokenSource shutdownCts)
@@ -45,7 +45,14 @@ internal sealed class ParentProcessWatchdog : IDisposable
 
         if (stdinReader is not null)
         {
-            _stdinTask = WatchStdinAsync(stdinReader, shutdownCts, _monitorCts.Token);
+            // Console.In uses SyncTextReader, whose ReadLineAsync blocks synchronously on the caller's thread
+            // until a line or EOF arrives; pump it on a dedicated background thread so Program.Main never stalls.
+            _stdinThread = new Thread(() => WatchStdinBlocking(stdinReader, shutdownCts, _monitorCts.Token))
+            {
+                IsBackground = true,
+                Name = "Carbon.ParentStdinWatchdog",
+            };
+            _stdinThread.Start();
         }
     }
 
@@ -56,7 +63,6 @@ internal sealed class ParentProcessWatchdog : IDisposable
         try
         {
             _ = _parentTask?.Wait(TimeSpan.FromMilliseconds(250));
-            _ = _stdinTask?.Wait(TimeSpan.FromMilliseconds(250));
         }
         catch (AggregateException)
         {
@@ -93,7 +99,7 @@ internal sealed class ParentProcessWatchdog : IDisposable
         }
     }
 
-    private static async Task WatchStdinAsync(
+    private static void WatchStdinBlocking(
         TextReader stdinReader,
         CancellationTokenSource shutdownCts,
         CancellationToken monitorToken)
@@ -102,15 +108,22 @@ internal sealed class ParentProcessWatchdog : IDisposable
         {
             while (!monitorToken.IsCancellationRequested && !shutdownCts.IsCancellationRequested)
             {
-                string? line = await stdinReader.ReadLineAsync(monitorToken).ConfigureAwait(false);
+                string? line = stdinReader.ReadLine();
                 if (line is null)
                 {
-                    await shutdownCts.CancelAsync().ConfigureAwait(false);
+                    try
+                    {
+                        shutdownCts.Cancel();
+                    }
+                    catch (ObjectDisposedException)
+                    {
+                    }
+
                     return;
                 }
             }
         }
-        catch (OperationCanceledException)
+        catch (IOException)
         {
         }
         catch (ObjectDisposedException)

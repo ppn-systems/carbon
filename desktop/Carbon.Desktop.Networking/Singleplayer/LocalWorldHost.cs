@@ -6,6 +6,7 @@ using System.Diagnostics;
 using System.Globalization;
 using System.IO;
 using System.Net;
+using System.Net.NetworkInformation;
 using System.Net.Sockets;
 using System.Security.Cryptography;
 using System.Threading;
@@ -87,11 +88,12 @@ public sealed class LocalWorldHost : ILocalWorldHost, IDisposable
 
         _process = process;
         List<string> stderrTail = [];
-        Task stderrTask = DrainStderrAsync(process.StandardError, stderrTail);
+        Task stderrTask = DrainStreamAsync(process.StandardError, stderrTail);
 
         try
         {
-            await WaitForReadyAsync(process, stderrTail, cancellationToken).ConfigureAwait(false);
+            await WaitForReadyAsync(process, tcpPort, stderrTail, cancellationToken).ConfigureAwait(false);
+            _ = DrainStreamAsync(process.StandardOutput, tail: null);
             _ = stderrTask;
             return new LocalWorldEndpoint("127.0.0.1", tcpPort, udpPort, LocalUsername, secret);
         }
@@ -315,36 +317,122 @@ public sealed class LocalWorldHost : ILocalWorldHost, IDisposable
         return null;
     }
 
-    private static async Task WaitForReadyAsync(Process process, List<string> stderrTail, CancellationToken cancellationToken)
+    private static async Task WaitForReadyAsync(Process process, ushort tcpPort, List<string> stderrTail, CancellationToken cancellationToken)
     {
         using CancellationTokenSource timeoutCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         timeoutCts.CancelAfter(s_startTimeout);
 
         while (!timeoutCts.IsCancellationRequested)
         {
-            string? line = await process.StandardOutput.ReadLineAsync(timeoutCts.Token).ConfigureAwait(false);
+            string? line;
+            try
+            {
+                line = await process.StandardOutput.ReadLineAsync(timeoutCts.Token).ConfigureAwait(false);
+            }
+            catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested && timeoutCts.IsCancellationRequested)
+            {
+                string detail = FormatStderrTail(stderrTail);
+                throw new TimeoutException(
+                    string.IsNullOrEmpty(detail)
+                        ? "Timed out waiting for local Carbon.Host readiness signal."
+                        : $"Timed out waiting for local Carbon.Host readiness signal: {detail}");
+            }
+
             if (line is null)
             {
-                string detail = string.Join(Environment.NewLine, stderrTail);
+                string detail = FormatStderrTail(stderrTail);
                 throw new InvalidOperationException(
                     $"Local host exited before becoming ready (code {(process.HasExited ? process.ExitCode : -1)}): {detail}");
             }
 
             if (line.StartsWith(ReadinessPrefix, StringComparison.Ordinal))
             {
+                await WaitForTcpListenerAsync(process, tcpPort, timeoutCts.Token, cancellationToken).ConfigureAwait(false);
                 return;
             }
         }
 
-        throw new TimeoutException("Timed out waiting for local Carbon.Host readiness signal.");
+        string timeoutDetail = FormatStderrTail(stderrTail);
+        throw new TimeoutException(
+            string.IsNullOrEmpty(timeoutDetail)
+                ? "Timed out waiting for local Carbon.Host readiness signal."
+                : $"Timed out waiting for local Carbon.Host readiness signal: {timeoutDetail}");
     }
 
-    private static async Task DrainStderrAsync(StreamReader reader, List<string> tail)
+    private static async Task WaitForTcpListenerAsync(
+        Process process,
+        ushort tcpPort,
+        CancellationToken timeoutToken,
+        CancellationToken callerToken)
+    {
+        long deadline = Environment.TickCount64 + 2000L;
+        while (Environment.TickCount64 < deadline && !process.HasExited)
+        {
+            try
+            {
+                if (IsTcpPortListening(tcpPort))
+                {
+                    return;
+                }
+            }
+            catch (NetworkInformationException)
+            {
+                try
+                {
+                    await Task.Delay(50, timeoutToken).ConfigureAwait(false);
+                }
+                catch (OperationCanceledException) when (!callerToken.IsCancellationRequested && timeoutToken.IsCancellationRequested)
+                {
+                    throw new TimeoutException("Timed out waiting for local Carbon.Host TCP listener.");
+                }
+
+                return;
+            }
+
+            try
+            {
+                await Task.Delay(25, timeoutToken).ConfigureAwait(false);
+            }
+            catch (OperationCanceledException) when (!callerToken.IsCancellationRequested && timeoutToken.IsCancellationRequested)
+            {
+                throw new TimeoutException("Timed out waiting for local Carbon.Host TCP listener.");
+            }
+        }
+    }
+
+    private static bool IsTcpPortListening(ushort port)
+    {
+        IPEndPoint[] endpoints = IPGlobalProperties.GetIPGlobalProperties().GetActiveTcpListeners();
+        for (int i = 0; i < endpoints.Length; i++)
+        {
+            if (endpoints[i].Port == port)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static string FormatStderrTail(List<string> tail)
+    {
+        lock (tail)
+        {
+            return tail.Count == 0 ? string.Empty : string.Join(Environment.NewLine, tail);
+        }
+    }
+
+    private static async Task DrainStreamAsync(StreamReader reader, List<string>? tail)
     {
         try
         {
             while (await reader.ReadLineAsync().ConfigureAwait(false) is { } line)
             {
+                if (tail is null)
+                {
+                    continue;
+                }
+
                 lock (tail)
                 {
                     if (tail.Count >= 16)
