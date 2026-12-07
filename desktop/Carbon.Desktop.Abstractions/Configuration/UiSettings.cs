@@ -37,13 +37,13 @@ public sealed class UiSettings
     public bool ReduceFlashes { get; set; }
 
     /// <summary>Gets or sets discrete camera zoom preset (<c>0</c>=Wide, <c>1</c>=Standard, <c>2</c>=Close).</summary>
-    public int CameraZoomPreset { get; set; } = 1;
+    public int CameraZoomPreset { get; set; } = 2;
 
     /// <summary>
     /// Gets or sets the chosen graphics quality preset (<see langword="null"/> = auto: picked from the GPU, ADR-041).
     /// Cosmetic only; nothing gameplay-relevant reads it.
     /// </summary>
-    public GraphicsQuality? GraphicsQuality { get; set; }
+    public GraphicsQuality? GraphicsQuality { get; set; } = Configuration.GraphicsQuality.High;
 
     /// <summary>Gets or sets whether the world renders as pixel art: a low-resolution target with nearest upscale (on by default, ADR-051).</summary>
     public bool PixelArtMode { get; set; } = true;
@@ -58,7 +58,10 @@ public sealed class UiSettings
     /// Gets or sets the preset the world renderer is actually using (the auto choice resolved, or an override), so the
     /// Settings window can highlight it. Not saved.
     /// </summary>
-    public GraphicsQuality EffectiveGraphicsQuality { get; set; } = Configuration.GraphicsQuality.Medium;
+    public GraphicsQuality EffectiveGraphicsQuality { get; set; } = Configuration.GraphicsQuality.High;
+
+    /// <summary>Optional path recorded by <see cref="UiSettingsStore.LoadOrDefault"/> so <see cref="Save"/> writes back to the same file.</summary>
+    internal string? SourcePath { get; set; }
 
     /// <summary>
     /// Gets or sets the chosen UI scale preset (<see langword="null"/> = auto: picked from the window size,
@@ -176,6 +179,11 @@ public sealed class UiSettings
         foreach (IniEntry entry in document.InSection("display"))
         {
             this.Set(entry.Key, entry.Value);
+        }
+
+        if (this.GraphicsQuality is { } explicitQuality)
+        {
+            this.EffectiveGraphicsQuality = explicitQuality;
         }
 
         foreach (IniEntry entry in document.InSection("audio"))

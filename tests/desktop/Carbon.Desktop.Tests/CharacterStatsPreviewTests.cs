@@ -16,6 +16,7 @@ using Xunit;
 namespace Carbon.Desktop.Tests;
 
 /// <summary>ADR-021: the character panel previews stats from the synced progression.json with the server's own math.</summary>
+[Collection("GameText")]
 public sealed class CharacterStatsPreviewTests
 {
     private static readonly byte[] s_progressionJson = File.ReadAllBytes(RepositoryPaths.ConfigFile("progression.json"));

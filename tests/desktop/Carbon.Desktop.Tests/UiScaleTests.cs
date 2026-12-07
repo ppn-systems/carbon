@@ -45,6 +45,7 @@ namespace Carbon.Desktop.Tests;
 /// when it changes, clicks mapped from window pixels to canvas units, every menu fitting its canvas, and text laying out
 /// the same at every scale.
 /// </summary>
+[Collection("GameText")]
 public sealed class UiScaleTests : IDisposable
 {
     private readonly IInputState _input = Substitute.For<IInputState>();
@@ -380,35 +381,46 @@ public sealed class UiScaleTests : IDisposable
     [Fact]
     public void SettingsModalWidget_MinecraftHierarchy_RoutesPagesDoneEscapeAndReturnToTitle()
     {
-        SettingsModalWidget modal = new();
-        UiSettings settings = new();
+        string tempPath = Path.Combine(Path.GetTempPath(), $"carbon-modal-test-{Guid.NewGuid():N}.ini");
+        try
+        {
+            SettingsModalWidget modal = new();
+            UiSettings settings = UiSettings.LoadOrDefault(tempPath);
 
-        modal.HandleEscape().Should().BeFalse("Game Menu closes directly on Esc");
+            modal.HandleEscape().Should().BeFalse("Game Menu closes directly on Esc");
 
-        modal.SelectTab(SettingsPage.Menu);
-        modal.HandleClick(CenterOf(SettingsModalWidget.GetMenuBackToGameRectForTesting(1280, 720)), settings, 1280, 720)
-            .Should().Be(SettingsModalAction.Resume);
+            modal.SelectTab(SettingsPage.Menu);
+            modal.HandleClick(CenterOf(SettingsModalWidget.GetMenuBackToGameRectForTesting(1280, 720)), settings, 1280, 720)
+                .Should().Be(SettingsModalAction.Resume);
 
-        modal.HandleClick(CenterOf(SettingsModalWidget.GetMenuReturnToTitleRectForTesting(1280, 720)), settings, 1280, 720)
-            .Should().Be(SettingsModalAction.ReturnToTitle);
+            modal.HandleClick(CenterOf(SettingsModalWidget.GetMenuReturnToTitleRectForTesting(1280, 720)), settings, 1280, 720)
+                .Should().Be(SettingsModalAction.ReturnToTitle);
 
-        modal.HandleClick(CenterOf(SettingsModalWidget.GetMenuOptionsRectForTesting(1280, 720)), settings, 1280, 720)
-            .Should().Be(SettingsModalAction.SettingChanged);
-        modal.HandleClick(CenterOf(SettingsModalWidget.GetDoneButtonRectForTesting(1280, 720, controlsPage: false)), settings, 1280, 720)
-            .Should().Be(SettingsModalAction.SettingChanged);
-        modal.HandleEscape().Should().BeFalse("Done returned from Options to Game Menu");
+            modal.HandleClick(CenterOf(SettingsModalWidget.GetMenuOptionsRectForTesting(1280, 720)), settings, 1280, 720)
+                .Should().Be(SettingsModalAction.SettingChanged);
+            modal.HandleClick(CenterOf(SettingsModalWidget.GetDoneButtonRectForTesting(1280, 720, controlsPage: false)), settings, 1280, 720)
+                .Should().Be(SettingsModalAction.SettingChanged);
+            modal.HandleEscape().Should().BeFalse("Done returned from Options to Game Menu");
 
-        modal.HandleClick(CenterOf(SettingsModalWidget.GetMenuControlsRectForTesting(1280, 720)), settings, 1280, 720)
-            .Should().Be(SettingsModalAction.SettingChanged);
-        modal.HandleEscape().Should().BeTrue("Esc returns from Controls back to Game Menu");
-        string beforeLang = GameText.Current.Language;
-        modal.HandleClick(CenterOf(SettingsModalWidget.GetMenuLanguageRectForTesting(1280, 720)), settings, 1280, 720)
-            .Should().Be(SettingsModalAction.SettingChanged);
-        GameText.Current.Language.Should().NotBe(beforeLang);
-        _ = GameText.Current.SetLanguage(beforeLang);
-        settings.Language = beforeLang;
-        settings.Save();
-        modal.HandleEscape().Should().BeFalse("second Esc closes Game Menu");
+            modal.HandleClick(CenterOf(SettingsModalWidget.GetMenuControlsRectForTesting(1280, 720)), settings, 1280, 720)
+                .Should().Be(SettingsModalAction.SettingChanged);
+            modal.HandleEscape().Should().BeTrue("Esc returns from Controls back to Game Menu");
+            string beforeLang = GameText.Current.Language;
+            modal.HandleClick(CenterOf(SettingsModalWidget.GetMenuLanguageRectForTesting(1280, 720)), settings, 1280, 720)
+                .Should().Be(SettingsModalAction.SettingChanged);
+            GameText.Current.Language.Should().NotBe(beforeLang);
+            _ = GameText.Current.SetLanguage(beforeLang);
+            settings.Language = beforeLang;
+            settings.Save();
+            modal.HandleEscape().Should().BeFalse("second Esc closes Game Menu");
+        }
+        finally
+        {
+            if (File.Exists(tempPath))
+            {
+                File.Delete(tempPath);
+            }
+        }
     }
 
     private static Vector2 CenterOf(in RectangleF rect) =>

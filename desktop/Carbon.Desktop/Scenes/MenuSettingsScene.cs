@@ -46,10 +46,10 @@ internal sealed class MenuSettingsScene : MenuScene
     private bool _audioDragDirty;
     private Vector2? _hoverPos;
 
-    public MenuSettingsScene(MenuFlow flow)
+    public MenuSettingsScene(MenuFlow flow, UiSettings? settings = null)
         : base(nameof(MenuSettingsScene), flow, "options")
     {
-        _settings = UiSettings.LoadOrDefault();
+        _settings = settings ?? UiSettings.LoadOrDefault();
         _activeLanguage = GameText.Current.Language;
         _hubButtons =
         [
@@ -274,7 +274,9 @@ internal sealed class MenuSettingsScene : MenuScene
                     this.ApplyChangedSettings();
                     return;
                 case 1:
-                    _settings.GraphicsQuality = SettingsModalWidget.NextGraphicsQuality(_settings.EffectiveGraphicsQuality);
+                    GraphicsQuality next = SettingsModalWidget.NextGraphicsQuality(_settings.GraphicsQuality ?? _settings.EffectiveGraphicsQuality);
+                    _settings.GraphicsQuality = next;
+                    _settings.EffectiveGraphicsQuality = next;
                     _settings.Save();
                     this.ApplyChangedSettings();
                     return;
@@ -288,7 +290,7 @@ internal sealed class MenuSettingsScene : MenuScene
                     this.SelectHubView(SettingsHubPage.Controls);
                     return;
                 case 5:
-                    ChangeTo(context, () => new LanguageScene(this.Flow, () => new MenuSettingsScene(this.Flow)));
+                    ChangeTo(context, () => new LanguageScene(this.Flow, () => new MenuSettingsScene(this.Flow, _settings), _settings));
                     return;
                 case 6:
                     _settings.UiScaleChoice = SettingsModalWidget.NextUiScaleChoice(_settings.UiScaleChoice);
@@ -361,8 +363,9 @@ internal sealed class MenuSettingsScene : MenuScene
         string uiScaleText = GameText.Get(SettingsModalWidget.UiScaleLabelKey(_settings.UiScaleChoice));
         string pixelArtText = GameText.Get(_settings.PixelArtMode ? "settings.on" : "settings.off");
 
+        GraphicsQuality quality = _settings.GraphicsQuality ?? _settings.EffectiveGraphicsQuality;
         _hubButtons[0].Text = GameText.Format("options.zoom_tile", new TextArg("value", GameText.Get(SettingsModalWidget.ZoomLabelKey(_settings.CameraZoomPreset))));
-        _hubButtons[1].Text = GameText.Format("options.graphics_tile", new TextArg("value", GameText.Get(SettingsModalWidget.GraphicsQualityLabelKey(_settings.EffectiveGraphicsQuality))));
+        _hubButtons[1].Text = GameText.Format("options.graphics_tile", new TextArg("value", GameText.Get(SettingsModalWidget.GraphicsQualityLabelKey(quality))));
         _hubButtons[2].Text = GameText.Get("options.display_interface");
         _hubButtons[3].Text = GameText.Get("options.music_sounds");
         _hubButtons[4].Text = GameText.Get("options.controls");

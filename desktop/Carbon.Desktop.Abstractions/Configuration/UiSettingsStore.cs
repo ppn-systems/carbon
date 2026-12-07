@@ -22,6 +22,11 @@ internal static class UiSettingsStore
     {
         string path = string.IsNullOrWhiteSpace(filePath) ? s_settingsPath : filePath;
         UiSettings settings = new();
+        if (!string.IsNullOrWhiteSpace(filePath))
+        {
+            settings.SourcePath = filePath;
+        }
+
         try
         {
             if (File.Exists(path))
@@ -44,7 +49,12 @@ internal static class UiSettingsStore
     public static void Save(UiSettings settings, string? filePath = null)
     {
         ArgumentNullException.ThrowIfNull(settings);
-        string path = string.IsNullOrWhiteSpace(filePath) ? s_settingsPath : filePath;
+        string path = !string.IsNullOrWhiteSpace(filePath)
+            ? filePath
+            : !string.IsNullOrWhiteSpace(settings.SourcePath)
+                ? settings.SourcePath
+                : s_settingsPath;
+        string? tmpPath = null;
         try
         {
             string? dir = Path.GetDirectoryName(path);
@@ -53,11 +63,27 @@ internal static class UiSettingsStore
                 _ = Directory.CreateDirectory(dir);
             }
 
-            File.WriteAllLines(path, settings.ToIniLines(), new UTF8Encoding(encoderShouldEmitUTF8Identifier: false));
+            tmpPath = $"{path}.{Guid.NewGuid():N}.tmp";
+            File.WriteAllLines(tmpPath, settings.ToIniLines(), new UTF8Encoding(encoderShouldEmitUTF8Identifier: false));
+            File.Move(tmpPath, path, overwrite: true);
+            tmpPath = null;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             // Ignore disk write failure on restricted environments.
+        }
+        finally
+        {
+            if (tmpPath is not null && File.Exists(tmpPath))
+            {
+                try
+                {
+                    File.Delete(tmpPath);
+                }
+                catch (IOException)
+                {
+                }
+            }
         }
     }
 }

@@ -239,7 +239,9 @@ internal sealed class SettingsModalWidget
                     settings.Save();
                     return SettingsModalAction.ZoomChanged;
                 case 5:
-                    settings.GraphicsQuality = NextGraphicsQuality(settings.EffectiveGraphicsQuality);
+                    GraphicsQuality next = NextGraphicsQuality(settings.GraphicsQuality ?? settings.EffectiveGraphicsQuality);
+                    settings.GraphicsQuality = next;
+                    settings.EffectiveGraphicsQuality = next;
                     break;
                 case 6:
                     settings.UiScaleChoice = NextUiScaleChoice(settings.UiScaleChoice);
@@ -717,7 +719,7 @@ internal sealed class SettingsModalWidget
         2 => ("combat_feel.screen_shake", GameText.Get(settings.ScreenShake ? "settings.on" : "settings.off")),
         3 => ("combat_feel.reduce_flashes", GameText.Get(settings.ReduceFlashes ? "settings.on" : "settings.off")),
         4 => ("settings.camera_zoom", GameText.Get(ZoomLabelKey(settings.CameraZoomPreset))),
-        5 => ("settings.graphics_quality", GameText.Get(GraphicsQualityLabelKey(settings.EffectiveGraphicsQuality))),
+        5 => ("settings.graphics_quality", GameText.Get(GraphicsQualityLabelKey(settings.GraphicsQuality ?? settings.EffectiveGraphicsQuality))),
         6 => ("settings.ui_scale", GameText.Get(UiScaleLabelKey(settings.UiScaleChoice))),
         8 => ("settings.pixel_art", GameText.Get(settings.PixelArtMode ? "settings.on" : "settings.off")),
         9 => ("settings.pixel_scale", settings.PixelScaleChoice is { } pixelScale ? s_percentText[Math.Clamp(pixelScale, 0, 100)] : GameText.Get("settings.ui_scale.auto")),
