@@ -37,6 +37,18 @@ internal sealed class ServerConsoleCommandLoop
         _output = output ?? Console.Out;
     }
 
+    /// <summary>Starts the interactive console reader on a dedicated background thread so EOF/ReadLine never blocks shutdown.</summary>
+    public Thread StartBackground(CancellationToken cancellationToken)
+    {
+        Thread thread = new(() => this.RunAsync(cancellationToken).GetAwaiter().GetResult())
+        {
+            Name = "carbon-console-cmd",
+            IsBackground = true,
+        };
+        thread.Start();
+        return thread;
+    }
+
     /// <summary>Runs the console loop until EOF or <paramref name="cancellationToken"/> fires.</summary>
     public async Task RunAsync(CancellationToken cancellationToken)
     {

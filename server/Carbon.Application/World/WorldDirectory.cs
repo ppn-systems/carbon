@@ -297,7 +297,9 @@ public sealed class WorldDirectory : IAuthoritativeWorld, INearbyPlayerQuery, ID
         string targetWorldId,
         Vector2? destinationWorldPosition = null,
         CancellationToken ct = default) =>
-        this.TransferPlayerAdminAsync(connectionId, targetWorldId, destinationWorldPosition);
+        ct.IsCancellationRequested
+            ? ValueTask.FromCanceled<WorldTransferOutcome>(ct)
+            : this.TransferPlayerAdminAsync(connectionId, targetWorldId, destinationWorldPosition, ct);
 
     /// <inheritdoc/>
     public WorldEnvironmentSnapshot GetEnvironmentSnapshot(string? worldId = null)
@@ -313,8 +315,13 @@ public sealed class WorldDirectory : IAuthoritativeWorld, INearbyPlayerQuery, ID
     private async ValueTask<WorldTransferOutcome> TransferPlayerAdminAsync(
         ulong connectionId,
         string targetWorldId,
-        Vector2? destinationWorldPosition)
+        Vector2? destinationWorldPosition,
+        CancellationToken ct)
     {
+        if (ct.IsCancellationRequested)
+        {
+            return WorldTransferOutcome.Failed(OpStatus.Conflict);
+        }
         if (string.IsNullOrWhiteSpace(targetWorldId) || !_worlds.TryGetValue(targetWorldId.Trim(), out AuthoritativeWorld? target))
         {
             return WorldTransferOutcome.Failed(OpStatus.NotFound);
@@ -345,7 +352,7 @@ public sealed class WorldDirectory : IAuthoritativeWorld, INearbyPlayerQuery, ID
 
         _connectionWorld[connectionId] = target.WorldId;
         this.Presence?.OnPlayerEntered(connectionId, nextRecord.Id, nextRecord.Name, entered.PlayerNetworkId);
-        await target.FlushDirtyPersistenceAsync().ConfigureAwait(false);
+        await target.FlushDirtyPersistenceAsync(ct).ConfigureAwait(false);
 
         WorldTransferOutcome transfer = new(
             OpStatus.Ok,

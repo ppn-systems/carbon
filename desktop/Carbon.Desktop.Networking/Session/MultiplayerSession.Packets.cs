@@ -257,7 +257,7 @@ public sealed partial class MultiplayerSession : IGameplayPacketTransport
         _world.DirtyChunks.Clear();
         _reconciler.Clear();
         _clientTick = 0U;
-        _latestServerTime = enter.TickRate > 0 ? enter.ServerTick / (double)enter.TickRate : 0.0;
+        Volatile.Write(ref _latestServerTime, enter.TickRate > 0 ? enter.ServerTick / (double)enter.TickRate : 0.0);
         _hasServerReconcile = false;
         _visualOffset = Vector2.Zero;
         _selectedSlot = enter.SelectedHotbarSlot < 9 ? enter.SelectedHotbarSlot : (byte)0;
@@ -325,15 +325,12 @@ public sealed partial class MultiplayerSession : IGameplayPacketTransport
 
     private void OnWorldEnvironmentSync(WorldEnvironmentSync pkt)
     {
-        lock (_world.Gate)
-        {
-            _hasServerEnvironment = true;
-            _envTimeOffsetTicks = pkt.TimeOffsetTicks;
-            _envIsTimeFrozen = pkt.IsTimeFrozen;
-            _envFrozenHour = pkt.FrozenHour;
-            _envWeather = pkt.Weather;
-            _envRainIntensity = pkt.RainIntensity;
-        }
+        _environment = new ReplicatedEnvironmentState(
+            pkt.TimeOffsetTicks,
+            pkt.IsTimeFrozen,
+            pkt.FrozenHour,
+            pkt.Weather,
+            pkt.RainIntensity);
     }
 
     private void OnWorldZoneTransfer(WorldZoneTransfer transfer)
@@ -359,7 +356,7 @@ public sealed partial class MultiplayerSession : IGameplayPacketTransport
             _world.RecentlyDespawnedMonsters.Clear();
             _pendingServerReconcile = Vector2.Zero;
             _pendingServerVelocity = Vector2.Zero;
-            _hasServerEnvironment = false;
+            _environment = null;
             this.InitializeZoneWorldLocked(
                 evt.WorldId ?? "skyhaven",
                 evt.WorldKind,
@@ -707,7 +704,7 @@ public sealed partial class MultiplayerSession : IGameplayPacketTransport
         double snapshotTime = pkt.ServerTick / (double)_tickRate;
         lock (_world.Gate)
         {
-            _latestServerTime = Math.Max(_latestServerTime, snapshotTime);
+            Volatile.Write(ref _latestServerTime, Math.Max(_latestServerTime, snapshotTime));
             _pendingServerAckTick = pkt.LastProcessedClientTick;
             _pendingServerReconcile = new Vector2(pkt.SelfPositionX, pkt.SelfPositionY);
             _pendingServerVelocity = Vector2.Zero;

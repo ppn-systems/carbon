@@ -137,12 +137,14 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxHandl
     private AttackComboCounter _combo;
     private float _comboClock;
     private ulong _lockedTargetNetworkId;
-    private bool _hasServerEnvironment;
-    private long _envTimeOffsetTicks;
-    private bool _envIsTimeFrozen;
-    private float _envFrozenHour;
-    private WeatherKind _envWeather;
-    private float _envRainIntensity;
+    private volatile ReplicatedEnvironmentState? _environment;
+
+    private sealed record ReplicatedEnvironmentState(
+        long TimeOffsetTicks,
+        bool IsTimeFrozen,
+        float FrozenHour,
+        WeatherKind Weather,
+        float RainIntensity);
 
     /// <inheritdoc/>
     public ITraderSession Trading => _trading;
@@ -737,27 +739,15 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxHandl
                 return null;
             }
 
-            bool hasEnv;
-            long offsetTicks;
-            bool frozen;
-            float frozenHour;
-            double serverTime;
-            lock (_world.Gate)
+            ReplicatedEnvironmentState? env = _environment;
+            if (env is not null && env.IsTimeFrozen)
             {
-                hasEnv = _hasServerEnvironment;
-                offsetTicks = _envTimeOffsetTicks;
-                frozen = _envIsTimeFrozen;
-                frozenHour = _envFrozenHour;
-                serverTime = _latestServerTime;
+                return env.FrozenHour;
             }
 
-            if (hasEnv && frozen)
-            {
-                return frozenHour;
-            }
-
+            double serverTime = Volatile.Read(ref _latestServerTime);
             long baseTicks = (long)Math.Round(serverTime * _tickRate);
-            long effectiveTicks = unchecked(baseTicks + (hasEnv ? offsetTicks : 0L));
+            long effectiveTicks = unchecked(baseTicks + (env?.TimeOffsetTicks ?? 0L));
             double elapsedSeconds = effectiveTicks / (double)_tickRate;
             double hours = (Carbon.Maps.Generators.WorldProgression.DefaultStartHour + (elapsedSeconds * 24.0 / Carbon.Maps.Generators.WorldProgression.DefaultDayLengthSeconds)) % 24.0;
             return hours < 0.0 ? (float)(hours + 24.0) : (float)hours;
@@ -778,10 +768,7 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxHandl
                 return null;
             }
 
-            lock (_world.Gate)
-            {
-                return _hasServerEnvironment ? _envWeather : null;
-            }
+            return _environment?.Weather;
         }
     }
 
@@ -795,10 +782,7 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxHandl
                 return null;
             }
 
-            lock (_world.Gate)
-            {
-                return _hasServerEnvironment ? _envRainIntensity : null;
-            }
+            return _environment?.RainIntensity;
         }
     }
 
@@ -1174,6 +1158,7 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxHandl
             _cachedRemoteViews = [];
             _remoteViewsDirty = true;
             _lockedTargetNetworkId = 0UL;
+            _environment = null;
             _forge.ResetLocked();
         }
 

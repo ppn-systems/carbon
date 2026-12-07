@@ -40,12 +40,14 @@ namespace Carbon.Application.World;
 public sealed partial class AuthoritativeWorld
 {
     private readonly ConcurrentQueue<PendingAdminAction> _pendingAdminActions = new();
+    private readonly List<ulong> _killScratch = new(64);
+    private string[]? _worldIds;
 
     /// <summary>Gets the world outbound sink so <see cref="WorldDirectory"/> can dispatch admin transfer packets outside locks.</summary>
     internal IWorldOutboundSink OutboundSink => _outboundSink;
 
     /// <inheritdoc/>
-    public IReadOnlyList<string> WorldIds => [this.WorldId];
+    public IReadOnlyList<string> WorldIds => _worldIds ??= [this.WorldId];
 
     /// <inheritdoc/>
     public WorldEnvironmentSnapshot GetEnvironmentSnapshot(string? worldId = null)
@@ -73,9 +75,16 @@ public sealed partial class AuthoritativeWorld
             return ValueTask.FromResult(AdminWorldOutcome.Failed(OpStatus.NotFound, worldId));
         }
 
+        if (request.Kind == AdminWorldActionKind.LocatePoi)
+        {
+            return ValueTask.FromResult(this.ExecuteLocatePoiOffLock(request));
+        }
+
         PendingAdminAction pending = new(request);
         _pendingAdminActions.Enqueue(pending);
-        return new ValueTask<AdminWorldOutcome>(pending.Completion.Task);
+        return ct.CanBeCanceled
+            ? new ValueTask<AdminWorldOutcome>(pending.Completion.Task.WaitAsync(ct))
+            : new ValueTask<AdminWorldOutcome>(pending.Completion.Task);
     }
 
     /// <inheritdoc/>
@@ -539,18 +548,18 @@ public sealed partial class AuthoritativeWorld
         if (string.Equals(req.StringArg0, "monsters", StringComparison.OrdinalIgnoreCase))
         {
             int killed = 0;
-            List<ulong> monsterNetIds = [];
+            _killScratch.Clear();
             foreach (KeyValuePair<ulong, NpcActorMeta> kvp in _actorsByNetworkId)
             {
                 if (kvp.Value.Kind == EntityKind.Monster)
                 {
-                    monsterNetIds.Add(kvp.Key);
+                    _killScratch.Add(kvp.Key);
                 }
             }
 
-            for (int i = 0; i < monsterNetIds.Count; i++)
+            for (int i = 0; i < _killScratch.Count; i++)
             {
-                ulong netId = monsterNetIds[i];
+                ulong netId = _killScratch[i];
                 if (_simulation.TryGetEntityByNetworkId(netId, out Entity monster) && _simulation.Entities.IsAlive(monster))
                 {
                     Vector2 pos = _simulation.Entities.HasTransform(monster) ? _simulation.Entities.GetTransform(monster).Position : Vector2.Zero;
@@ -755,6 +764,27 @@ public sealed partial class AuthoritativeWorld
         return new AdminWorldOutcome(OpStatus.Ok, req.Weather.ToString().ToLowerInvariant());
     }
 
+    private AdminWorldOutcome ExecuteLocatePoiOffLock(AdminWorldRequest req)
+    {
+        if (_generator is not ProceduralWorldGenerator procGen)
+        {
+            return AdminWorldOutcome.Failed(OpStatus.Forbidden);
+        }
+
+        int fromX;
+        int fromY;
+        lock (_gate)
+        {
+            PlayerState? anchor = this.ResolveTargetPlayerLocked(req.ActorConnectionId, 0UL);
+            (fromX, fromY) = anchor is not null && _simulation.Entities.HasTransform(anchor.Entity)
+                ? ((int)MathF.Floor(_simulation.Entities.GetTransform(anchor.Entity).Position.X / this.TileSize),
+                   (int)MathF.Floor(_simulation.Entities.GetTransform(anchor.Entity).Position.Y / this.TileSize))
+                : _chunkWorld.SpawnTile;
+        }
+
+        return LocateTargetOffLock(procGen, req.StringArg0, fromX, fromY);
+    }
+
     private AdminWorldOutcome ExecLocatePoiLocked(AdminWorldRequest req)
     {
         if (_generator is not ProceduralWorldGenerator procGen)
@@ -768,7 +798,12 @@ public sealed partial class AuthoritativeWorld
                (int)MathF.Floor(_simulation.Entities.GetTransform(anchor.Entity).Position.Y / this.TileSize))
             : _chunkWorld.SpawnTile;
 
-        string target = req.StringArg0.Trim();
+        return LocateTargetOffLock(procGen, req.StringArg0, fromX, fromY);
+    }
+
+    private static AdminWorldOutcome LocateTargetOffLock(ProceduralWorldGenerator procGen, string rawTarget, int fromX, int fromY)
+    {
+        string target = rawTarget.Trim();
         if (Enum.TryParse(target, ignoreCase: true, out PointOfInterestType poiType) &&
             Enum.IsDefined(poiType) &&
             poiType != PointOfInterestType.None)

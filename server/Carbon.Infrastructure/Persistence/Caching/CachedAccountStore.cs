@@ -22,6 +22,7 @@ public sealed class CachedAccountStore : IAccountStore
 
     private readonly IAccountStore _inner;
     private readonly IMemoryCache _cache;
+    private long _mutationEpoch;
 
     /// <summary>
     /// Initializes a new <see cref="CachedAccountStore"/> wrapping <paramref name="inner"/>.
@@ -42,8 +43,9 @@ public sealed class CachedAccountStore : IAccountStore
             return cached;
         }
 
+        long epoch = Volatile.Read(ref _mutationEpoch);
         AccountRecord? record = await _inner.FindByUsernameAsync(normalizedUsername, ct).ConfigureAwait(false);
-        if (record is not null)
+        if (record is not null && Volatile.Read(ref _mutationEpoch) == epoch)
         {
             this.SetEntries(record);
         }
@@ -59,8 +61,9 @@ public sealed class CachedAccountStore : IAccountStore
             return cached;
         }
 
+        long epoch = Volatile.Read(ref _mutationEpoch);
         AccountRecord? record = await _inner.FindByIdAsync(accountId, ct).ConfigureAwait(false);
-        if (record is not null)
+        if (record is not null && Volatile.Read(ref _mutationEpoch) == epoch)
         {
             this.SetEntries(record);
         }
@@ -84,11 +87,13 @@ public sealed class CachedAccountStore : IAccountStore
     /// <inheritdoc />
     public async Task<bool> SetBannedAsync(Guid accountId, bool isBanned, CancellationToken ct = default)
     {
-        AccountRecord? existing = await this.FindByIdAsync(accountId, ct).ConfigureAwait(false);
+        _ = _cache.TryGetValue(("acct:id", accountId), out AccountRecord? cached);
+        _ = Interlocked.Increment(ref _mutationEpoch);
         bool updated = await _inner.SetBannedAsync(accountId, isBanned, ct).ConfigureAwait(false);
         if (updated)
         {
-            this.EvictEntries(accountId, existing);
+            _ = Interlocked.Increment(ref _mutationEpoch);
+            this.EvictEntries(accountId, cached);
         }
 
         return updated;
@@ -97,11 +102,13 @@ public sealed class CachedAccountStore : IAccountStore
     /// <inheritdoc />
     public async Task<bool> SetRoleAsync(Guid accountId, string roleId, CancellationToken ct = default)
     {
-        AccountRecord? existing = await this.FindByIdAsync(accountId, ct).ConfigureAwait(false);
+        _ = _cache.TryGetValue(("acct:id", accountId), out AccountRecord? cached);
+        _ = Interlocked.Increment(ref _mutationEpoch);
         bool updated = await _inner.SetRoleAsync(accountId, roleId, ct).ConfigureAwait(false);
         if (updated)
         {
-            this.EvictEntries(accountId, existing);
+            _ = Interlocked.Increment(ref _mutationEpoch);
+            this.EvictEntries(accountId, cached);
         }
 
         return updated;

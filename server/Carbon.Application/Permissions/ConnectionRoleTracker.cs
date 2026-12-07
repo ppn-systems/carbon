@@ -113,9 +113,9 @@ public sealed class ConnectionRoleTracker : IConnectionRoleTracker
                 continue;
             }
 
-            session.PersistedRoleId = normalized;
             CompiledRole effective = this.ResolveEffectiveRole(session.Username, normalized);
             session.Connection?.Level = effective.TransportLevel;
+            _sessions[pair.Key] = session with { PersistedRoleId = normalized };
 
             affectedConnections.Add(pair.Key);
             count++;
@@ -128,9 +128,9 @@ public sealed class ConnectionRoleTracker : IConnectionRoleTracker
     public void CollectConnectionIds(List<ulong> destination)
     {
         ArgumentNullException.ThrowIfNull(destination);
-        foreach (ulong connectionId in _sessions.Keys)
+        foreach (KeyValuePair<ulong, TrackedSession> pair in _sessions)
         {
-            destination.Add(connectionId);
+            destination.Add(pair.Key);
         }
     }
 
@@ -150,8 +150,9 @@ public sealed class ConnectionRoleTracker : IConnectionRoleTracker
     /// <inheritdoc/>
     public void RefreshAllConnectionLevels()
     {
-        foreach (TrackedSession session in _sessions.Values)
+        foreach (KeyValuePair<ulong, TrackedSession> pair in _sessions)
         {
+            TrackedSession session = pair.Value;
             if (session.Connection is null)
             {
                 continue;
@@ -205,11 +206,5 @@ public sealed class ConnectionRoleTracker : IConnectionRoleTracker
         return set.ToFrozenSet(StringComparer.OrdinalIgnoreCase);
     }
 
-    private sealed class TrackedSession(Guid accountId, string username, string persistedRoleId, IConnection? connection)
-    {
-        public Guid AccountId { get; } = accountId;
-        public string Username { get; } = username;
-        public string PersistedRoleId { get; set; } = persistedRoleId;
-        public IConnection? Connection { get; } = connection;
-    }
+    private sealed record TrackedSession(Guid AccountId, string Username, string PersistedRoleId, IConnection? Connection);
 }

@@ -141,6 +141,7 @@ internal static class Startup
         transportRegistry.ConfigureStreamClosedCallback(streamConnectionId =>
         {
             roleTracker?.ClearSession(streamConnectionId);
+            commandDispatcher?.ClearConnection(streamConnectionId);
             _ = world.LeaveWorld(streamConnectionId);
         });
 

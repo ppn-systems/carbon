@@ -97,6 +97,10 @@ public sealed class CommandDispatcher : ICommandDispatcher
     }
 
     /// <inheritdoc/>
+    public void ClearConnection(ulong connectionId) =>
+        _ = _rateLimits.TryRemove(connectionId, out _);
+
+    /// <inheritdoc/>
     public async Task<CommandOutcome> ExecuteAsync(CommandCaller caller, string rawCommand, CancellationToken ct = default)
     {
         ArgumentNullException.ThrowIfNull(caller);

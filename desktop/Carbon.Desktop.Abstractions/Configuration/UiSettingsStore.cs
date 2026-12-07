@@ -55,6 +55,7 @@ internal static class UiSettingsStore
                 ? settings.SourcePath
                 : s_settingsPath;
         string? tmpPath = null;
+
         try
         {
             string? dir = Path.GetDirectoryName(path);

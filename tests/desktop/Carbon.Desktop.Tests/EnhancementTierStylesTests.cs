@@ -10,6 +10,7 @@ using Carbon.Desktop.VectorArt.Items;
 namespace Carbon.Desktop.Tests;
 
 /// <summary>Owner request: enhanced items get a banded treatment (prompt #19: on the item itself) distinct from the rarity border.</summary>
+[Collection("GameText")]
 public sealed class EnhancementTierStylesTests
 {
     [Theory]

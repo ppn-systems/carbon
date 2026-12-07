@@ -16,4 +16,7 @@ public interface ICommandDispatcher
 
     /// <summary>Parses, authorizes, rate-limits, logs, and executes <paramref name="rawCommand"/>.</summary>
     Task<CommandOutcome> ExecuteAsync(CommandCaller caller, string rawCommand, CancellationToken ct = default);
+
+    /// <summary>Removes transient rate-limit state associated with a disconnected <paramref name="connectionId"/>.</summary>
+    void ClearConnection(ulong connectionId);
 }

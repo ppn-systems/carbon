@@ -296,6 +296,7 @@ public sealed partial class IdentityHandlers
         _transports.DisconnectPairedDatagram(connectionId);
         _ = _world.LeaveWorld(connectionId);
         _roleTracker?.ClearSession(connectionId);
+        _commandDispatcher?.ClearConnection(connectionId);
         connection.ClearAccountId();
         connection.Level = PermissionLevel.NONE;
 

@@ -196,6 +196,7 @@ public static class TextLayoutEngine
         float footY,
         int layer)
     {
+        float invTexelsPerUnit = texelsPerUnit == 1f ? 1f : 1f / texelsPerUnit;
         float cursorX = 0f;
         char prevChar = '\0';
 
@@ -229,8 +230,8 @@ public static class TextLayoutEngine
                 glyphPos = texelsPerUnit == 1f
                     ? new Vector2(MathF.Round(glyphPos.X), MathF.Round(glyphPos.Y))
                     : new Vector2(
-                        MathF.Round(glyphPos.X * texelsPerUnit) / texelsPerUnit,
-                        MathF.Round(glyphPos.Y * texelsPerUnit) / texelsPerUnit);
+                        MathF.Round(glyphPos.X * texelsPerUnit) * invTexelsPerUnit,
+                        MathF.Round(glyphPos.Y * texelsPerUnit) * invTexelsPerUnit);
 
                 spriteBatch.Draw(
                     atlas.Texture,

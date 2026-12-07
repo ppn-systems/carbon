@@ -305,13 +305,12 @@ public static class Program
             await Console.Out.FlushAsync().ConfigureAwait(false);
         }
 
-        Task consoleTask = options.Singleplayer
-            ? Task.CompletedTask
-            : new ServerConsoleCommandLoop(commandDispatcher, commandAuthorization, logger).RunAsync(cts.Token);
+        if (!options.Singleplayer)
+        {
+            _ = new ServerConsoleCommandLoop(commandDispatcher, commandAuthorization, logger).StartBackground(cts.Token);
+        }
 
-        int exitCode = await HostLifetime.RunAsync(app.RunAsync, tickRunner, cts).ConfigureAwait(false);
-        await consoleTask.ConfigureAwait(false);
-        return exitCode;
+        return await HostLifetime.RunAsync(app.RunAsync, tickRunner, cts).ConfigureAwait(false);
     }
 
     private static void HandleSingleplayerControlLine(

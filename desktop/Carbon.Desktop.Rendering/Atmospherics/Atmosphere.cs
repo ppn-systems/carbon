@@ -126,17 +126,23 @@ internal sealed class Atmosphere
         this.StepLightning(dt);
         this.Hour = (this.Hour + (dt * 24f / this.DayLength)) % 24f;
 
-        // Weather: a slow, smooth cycle; showers take about a quarter of the time.
-        float w = (MathF.Sin(_time * 0.011f) * 0.6f) + (MathF.Sin((_time * 0.027f) + 1.3f) * 0.4f);
-        float rain = Math.Clamp((w - 0.45f) / 0.25f, 0f, 1f);
-        this.Rain = _serverRainIntensity is float serverRain
-            ? Math.Clamp(serverRain, 0f, 1f)
-            : _forcedRain switch
-            {
-                true => 1f,
-                false => 0f,
-                _ => rain,
-            };
+        // Weather: a slow, smooth cycle; showers take about a quarter of the time (skip trig when overridden).
+        float rain;
+        if (_serverRainIntensity is float serverRain)
+        {
+            rain = Math.Clamp(serverRain, 0f, 1f);
+        }
+        else if (_forcedRain is bool forcedRain)
+        {
+            rain = forcedRain ? 1f : 0f;
+        }
+        else
+        {
+            float w = (MathF.Sin(_time * 0.011f) * 0.6f) + (MathF.Sin((_time * 0.027f) + 1.3f) * 0.4f);
+            rain = Math.Clamp((w - 0.45f) / 0.25f, 0f, 1f);
+        }
+
+        this.Rain = rain;
 
         Vector3 light = SampleAmbient(this.Hour);
         light *= 1f - (0.28f * this.Rain);                                // overcast

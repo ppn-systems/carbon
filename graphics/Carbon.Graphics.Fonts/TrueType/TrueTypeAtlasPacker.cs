@@ -1,6 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System;
 using System.Collections.Generic;
+using System.Runtime.InteropServices;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Fonts.Model;
 
@@ -57,13 +59,8 @@ internal static class TrueTypeAtlasPacker
         }
 
         byte[] atlasPixels = new byte[atlasWidth * atlasHeight * 4];
-        // Pre-fill RGB with white (A=0) so Linear filtering under NonPremultiplied alpha never fringes toward black.
-        for (int i = 0; i < atlasPixels.Length; i += 4)
-        {
-            atlasPixels[i] = 255;
-            atlasPixels[i + 1] = 255;
-            atlasPixels[i + 2] = 255;
-        }
+        // Pre-fill RGB with white (A=0) in 32-bit chunks so Linear filtering never fringes toward black.
+        MemoryMarshal.Cast<byte, uint>(atlasPixels.AsSpan()).Fill(0x00FFFFFFu);
 
         List<RasterizedGlyphInfo> glyphInfos = new(glyphs.Count);
 

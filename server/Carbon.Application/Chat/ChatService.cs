@@ -176,16 +176,31 @@ public sealed class ChatService : IChatService, ISystemNoticeService, IPlayerPre
             cleanText = cleanText[..ChatLimits.MaxTextLength];
         }
 
-        List<ulong> recipients = [];
-        foreach (ulong connId in _byConnection.Keys)
+        ulong[] recipients = ArrayPool<ulong>.Shared.Rent(Math.Max(16, _byConnection.Count + 4));
+        int count = 0;
+        try
         {
-            recipients.Add(connId);
-        }
+            foreach (KeyValuePair<ulong, ChatMember> kv in _byConnection)
+            {
+                if (count == recipients.Length)
+                {
+                    ulong[] grown = ArrayPool<ulong>.Shared.Rent(recipients.Length * 2);
+                    recipients.AsSpan(0, count).CopyTo(grown);
+                    ArrayPool<ulong>.Shared.Return(recipients);
+                    recipients = grown;
+                }
 
-        if (recipients.Count > 0)
+                recipients[count++] = kv.Key;
+            }
+
+            if (count > 0)
+            {
+                _sink.SendChatMessage(recipients.AsSpan(0, count), ChatChannel.World, 0UL, $"[{cleanSender}]", cleanText, _currentTick(), isOutgoing: false);
+            }
+        }
+        finally
         {
-            System.Span<ulong> span = System.Runtime.InteropServices.CollectionsMarshal.AsSpan(recipients);
-            _sink.SendChatMessage(span, ChatChannel.World, 0UL, $"[{cleanSender}]", cleanText, _currentTick(), isOutgoing: false);
+            ArrayPool<ulong>.Shared.Return(recipients);
         }
     }
 
