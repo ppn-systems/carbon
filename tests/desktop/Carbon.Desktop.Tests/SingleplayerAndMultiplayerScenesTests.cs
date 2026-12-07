@@ -254,6 +254,14 @@ public sealed class SingleplayerAndMultiplayerScenesTests : IDisposable, IAsyncD
         sp.Update(_context, 0.016);
 
         _worlds.List().Should().ContainSingle();
+        WorldLoadingScene loading = _changes.Should().ContainSingle().Which.Should().BeOfType<WorldLoadingScene>().Subject;
+
+        _changes.Clear();
+        loading.Enter(_context);
+        loading.Update(_context, 0.5);
+        loading.Update(_context, 0.5);
+
+        loading.Progress.Should().Be(1f);
         _flow.IsSingleplayer.Should().BeTrue();
         _flow.ActiveLocalWorld.Should().NotBeNull();
         _changes.Should().ContainSingle().Which.Should().BeOfType<CharacterSelectScene>();
@@ -289,13 +297,48 @@ public sealed class SingleplayerAndMultiplayerScenesTests : IDisposable, IAsyncD
 
         this.Click(CenterOf(sp.PlayButtonBounds));
         sp.Update(_context, 0.016);
-        await Task.Delay(25).ConfigureAwait(true);
-        this.ClearInput();
-        sp.Update(_context, 0.016);
+        WorldLoadingScene loading = _changes.Should().ContainSingle().Which.Should().BeOfType<WorldLoadingScene>().Subject;
 
-        sp.CurrentStatusMessage.Should().Be(GameText.Get("singleplayer.error.host_missing"));
+        _changes.Clear();
+        this.ClearInput();
+        loading.Enter(_context);
+        await Task.Delay(25).ConfigureAwait(true);
+        loading.Update(_context, 0.016);
+
+        loading.HasFailed.Should().BeTrue();
+        loading.ErrorMessage.Should().Be(GameText.Get("singleplayer.error.host_missing"));
         _flow.IsSingleplayer.Should().BeFalse();
         await _localHost.Received(1).StopAsync().ConfigureAwait(true);
+
+        this.Click(CenterOf(loading.BackButtonBounds));
+        loading.Update(_context, 0.016);
+        _changes.Should().ContainSingle().Which.Should().BeOfType<SingleplayerWorldScene>();
+    }
+
+    [Fact]
+    public async Task WorldLoadingScene_AdvancesChunkColormapAcrossPhasesAndEntersCharacterSelect()
+    {
+        LocalWorldEntry world = _worlds.Create("ChunkWorld", 987654321UL);
+        TaskCompletionSource<LocalWorldEndpoint> hostGate = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        _localHost.StartAsync(world, Arg.Any<CancellationToken>()).Returns(hostGate.Task);
+        _session.LoginAsync("127.0.0.1", 59001, "local", "SECRET", Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult(new AuthOutcome(true, string.Empty)));
+
+        using WorldLoadingScene loading = new(_flow, world);
+        loading.Enter(_context);
+        loading.Update(_context, 0.25);
+
+        loading.Progress.Should().BeGreaterThan(0f).And.BeLessThan(0.6f);
+        loading.ChunkGridBounds.Width.Should().Be(loading.ChunkGridBounds.Height);
+        _changes.Should().BeEmpty();
+
+        hostGate.SetResult(new LocalWorldEndpoint("127.0.0.1", 59001, 59002, "local", "SECRET"));
+        await Task.Delay(25).ConfigureAwait(true);
+
+        loading.Update(_context, 0.5);
+        loading.Update(_context, 0.5);
+        loading.Progress.Should().Be(1f);
+        _changes.Should().ContainSingle().Which.Should().BeOfType<CharacterSelectScene>();
     }
 
     [Fact]

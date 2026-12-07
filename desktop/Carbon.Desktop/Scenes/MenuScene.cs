@@ -88,6 +88,9 @@ internal abstract class MenuScene : GameScene
     /// <summary>Gets whether the top display title block (<c>CARBON REALMS</c>) renders behind this screen.</summary>
     protected virtual bool ShowGlobalTitle => !this.UseFullWidthBandLayout;
 
+    /// <summary>Gets an optional full-canvas veil drawn over the animated backdrop when <see cref="UseFullWidthBandLayout"/> is false.</summary>
+    protected virtual ColorRgba BackdropScrim => default;
+
     /// <summary>Gets whether this screen uses the spacious full-viewport-width 3-band layout (header, dark middle band, footer).</summary>
     protected virtual bool UseFullWidthBandLayout => false;
 
@@ -241,6 +244,12 @@ internal abstract class MenuScene : GameScene
             geometry.FillRectangle(new RectangleF(0f, bandBottom - 1f, canvasWidth, 1f), MenuPalette.Divider);
             geometry.End();
         }
+        else if (this.BackdropScrim.A > 0)
+        {
+            geometry.Begin(proj);
+            geometry.FillRectangle(new RectangleF(0f, 0f, canvasWidth, canvasHeight), this.BackdropScrim);
+            geometry.End();
+        }
 
         spriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: panel);
         if (this.ShowCardWindow)
@@ -273,7 +282,7 @@ internal abstract class MenuScene : GameScene
         if (this.ShowGlobalTitle)
         {
             BitmapFont displayFont = this.Flow.Ui.FontSet?.DisplayTitle ?? this.Flow.Ui.GetFont(GameFontRole.Display) ?? font;
-            DrawTitle(spriteBatch, displayFont, font, canvasWidth, TitleTop(canvasHeight));
+            DrawTitle(spriteBatch, displayFont, font, canvasWidth, this.GetTitleTop(canvasHeight));
         }
 
         this.DrawFooter(spriteBatch, font, canvasWidth, canvasHeight);
@@ -454,6 +463,9 @@ internal abstract class MenuScene : GameScene
             }
         }
     }
+
+    /// <summary>Top of the title block on this screen (overridden by frameless title layout).</summary>
+    protected virtual float GetTitleTop(int canvasHeight) => TitleTop(canvasHeight);
 
     /// <summary>Top of the title block: the same on every menu screen, so it never jumps when the screen changes.</summary>
     protected static float TitleTop(int height) => MathF.Max(12f, MathF.Floor((height - 600f) * 0.5f));

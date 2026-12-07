@@ -66,6 +66,9 @@ internal sealed class StartScene : MenuScene
     protected override bool ShowCardWindow => false;
 
     /// <inheritdoc/>
+    protected override float GetTitleTop(int canvasHeight) => MathF.Floor(canvasHeight * 0.18f);
+
+    /// <inheritdoc/>
     protected override string? FooterHint => null;
 
     private bool Busy => _pendingSignIn is not null || _pendingAutoEnter is not null;
@@ -134,7 +137,7 @@ internal sealed class StartScene : MenuScene
         const float gapY = 12f;
         const float utilityGapY = 24f;
         float bx = MathF.Floor((width - buttonW) * 0.5f);
-        float topY = MathF.Max(TitleTop(height) + 128f, MathF.Floor(height * 0.34f));
+        float topY = MathF.Max(this.GetTitleTop(height) + 148f, MathF.Floor(height * 0.44f));
 
         float by = topY;
         _buttons[StartMenuAction.Singleplayer].Bounds = new RectangleF(bx, by, buttonW, primaryH);

@@ -180,11 +180,22 @@ public sealed class FileLocalWorldStore : ILocalWorldStore
 
     private string AllocateUniqueSlug(string name)
     {
-        StringBuilder sb = new(name.Length);
+        string decomposed = name.Normalize(NormalizationForm.FormD);
+        StringBuilder sb = new(decomposed.Length);
         bool lastDash = false;
-        for (int i = 0; i < name.Length; i++)
+        for (int i = 0; i < decomposed.Length; i++)
         {
-            char c = char.ToLowerInvariant(name[i]);
+            char raw = decomposed[i];
+            if (CharUnicodeInfo.GetUnicodeCategory(raw) == UnicodeCategory.NonSpacingMark)
+            {
+                continue;
+            }
+
+            char c = raw switch
+            {
+                'đ' or 'Đ' => 'd',
+                _ => char.ToLowerInvariant(raw),
+            };
             if (c is (>= 'a' and <= 'z') or (>= '0' and <= '9'))
             {
                 _ = sb.Append(c);

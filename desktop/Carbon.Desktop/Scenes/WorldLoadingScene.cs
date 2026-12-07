@@ -1,0 +1,381 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using System.IO;
+using System.Numerics;
+using System.Threading;
+using System.Threading.Tasks;
+using Carbon.Desktop.Abstractions.Configuration;
+using Carbon.Desktop.Abstractions.Identity;
+using Carbon.Desktop.Abstractions.Localization;
+using Carbon.Desktop.Abstractions.Singleplayer;
+using Carbon.Desktop.Menu;
+using Carbon.Desktop.Menu.Widgets;
+using Carbon.Desktop.Rendering.UiSkin;
+using Carbon.Graphics.Batching.Common;
+using Carbon.Graphics.Batching.Geometry;
+using Carbon.Graphics.Batching.Sprites;
+using Carbon.Graphics.Fonts.Rendering;
+using Carbon.Graphics.Scenes.Management;
+using Carbon.Graphics.Windowing.Input;
+using Silk.NET.Input;
+
+namespace Carbon.Desktop.Scenes;
+
+/// <summary>
+/// Dedicated singleplayer world startup screen (ADR-064) displaying a Minecraft-inspired Chunk Colormap
+/// progression grid while the integrated <c>Carbon.Host</c> process starts and authenticates the session.
+/// </summary>
+internal sealed class WorldLoadingScene : MenuScene
+{
+    private const int GridDimension = 21;
+    private const float CellSize = 10f;
+    private const float GridPixels = GridDimension * CellSize;
+
+    private static readonly ColorRgba s_backdropScrim = new(8, 12, 20, 168);
+    private static readonly ColorRgba s_stageEmpty = new(0, 0, 0, 255);
+    private static readonly ColorRgba s_stageSeed = new(44, 48, 58, 255);
+    private static readonly ColorRgba s_stageStructure = new(96, 102, 116, 255);
+    private static readonly ColorRgba s_stageBiome = new(58, 118, 158, 255);
+    private static readonly ColorRgba s_stageSurfaceA = new(98, 166, 84, 255);
+    private static readonly ColorRgba s_stageSurfaceB = new(182, 154, 80, 255);
+    private static readonly ColorRgba s_stageLightA = new(126, 212, 206, 255);
+    private static readonly ColorRgba s_stageLightB = new(236, 198, 98, 255);
+    private static readonly ColorRgba s_stageFull = new(244, 246, 250, 255);
+
+    private enum LoadingPhase
+    {
+        StartingHost = 0,
+        Authenticating = 1,
+        Finalizing = 2,
+        Failed = 3,
+    }
+
+    private readonly LocalWorldEntry _world;
+    private readonly float[] _cellThresholds = new float[GridDimension * GridDimension];
+    private readonly byte[] _cellVariants = new byte[GridDimension * GridDimension];
+    private readonly CachedText _percentText = new();
+    private readonly MenuButton _backButton = new(GameText.Get("login.back"), MenuButtonStyle.NeutralSlate);
+    private readonly CancellationTokenSource _cts = new();
+
+    private Task<bool>? _launchTask;
+    private volatile int _phaseCode;
+    private string _errorMessage = string.Empty;
+    private float _displayProgress;
+    private float _completeHold;
+    private bool _transitioned;
+    private bool _disposed;
+    private RectangleF _titleRect;
+    private RectangleF _percentRect;
+    private RectangleF _gridRect;
+    private RectangleF _phaseRect;
+
+    /// <summary>Initializes a new instance of the <see cref="WorldLoadingScene"/> class.</summary>
+    /// <param name="flow">Shared menu coordinator and persistent stores.</param>
+    /// <param name="world">Selected or newly created local world to boot.</param>
+    public WorldLoadingScene(MenuFlow flow, LocalWorldEntry world)
+        : base(nameof(WorldLoadingScene), flow, "loading")
+    {
+        _world = world ?? throw new ArgumentNullException(nameof(world));
+        this.InitializeChunkThresholds(world.Seed);
+    }
+
+    /// <summary>Gets the world currently being loaded (tests).</summary>
+    internal LocalWorldEntry World => _world;
+
+    /// <summary>Gets visual colormap completion from 0 to 1 (tests).</summary>
+    internal float Progress => _displayProgress;
+
+    /// <summary>Gets whether local server boot or login failed (tests).</summary>
+    internal bool HasFailed => (LoadingPhase)_phaseCode == LoadingPhase.Failed;
+
+    /// <summary>Gets the failure detail shown below the colormap square (tests).</summary>
+    internal string ErrorMessage => _errorMessage;
+
+    /// <summary>Gets the back button rectangle shown on failure (tests).</summary>
+    internal RectangleF BackButtonBounds => _backButton.Bounds;
+
+    /// <summary>Gets the centered chunk colormap square rectangle (tests).</summary>
+    internal RectangleF ChunkGridBounds => _gridRect;
+
+    /// <inheritdoc/>
+    protected override bool ShowCardWindow => false;
+
+    /// <inheritdoc/>
+    protected override bool ShowGlobalTitle => false;
+
+    /// <inheritdoc/>
+    protected override bool UseFullWidthBandLayout => false;
+
+    /// <inheritdoc/>
+    protected override ColorRgba BackdropScrim => s_backdropScrim;
+
+    /// <inheritdoc/>
+    protected override string? Header => null;
+
+    /// <inheritdoc/>
+    protected override string? FooterHint => null;
+
+    /// <inheritdoc/>
+    public override void Enter(SceneContext context)
+    {
+        base.Enter(context);
+        this.AttachSounds(_backButton);
+        _launchTask ??= this.LaunchWorldAsync(_cts.Token);
+    }
+
+    /// <inheritdoc/>
+    public override void Leave(SceneContext context)
+    {
+        if (!_disposed)
+        {
+            _cts.Cancel();
+        }
+
+        base.Leave(context);
+    }
+
+    /// <inheritdoc/>
+    protected override RectangleF Layout(int width, int height)
+    {
+        float gridX = MathF.Floor((width - GridPixels) * 0.5f);
+        float gridY = MathF.Floor((height - GridPixels) * 0.5f) + 18f;
+        _gridRect = new RectangleF(gridX, gridY, GridPixels, GridPixels);
+        _titleRect = new RectangleF(0f, gridY - 62f, width, 28f);
+        _percentRect = new RectangleF(0f, gridY - 32f, width, 22f);
+        _phaseRect = new RectangleF(MathF.Floor((width - 620f) * 0.5f), _gridRect.Bottom + 16f, 620f, 28f);
+        _backButton.Bounds = new RectangleF(MathF.Floor((width - 220f) * 0.5f), _gridRect.Bottom + 54f, 220f, 38f);
+        return new RectangleF(MathF.Floor((width - 420f) * 0.5f), _titleRect.Y, 420f, _backButton.Bounds.Bottom - _titleRect.Y);
+    }
+
+    /// <inheritdoc/>
+    protected override void UpdateMenu(SceneContext context, float dt)
+    {
+        KeyboardSnapshot kb = context.Input.Keyboard;
+        MouseSnapshot mouse = context.Input.Mouse;
+        LoadingPhase phase = (LoadingPhase)_phaseCode;
+
+        if (phase == LoadingPhase.Failed)
+        {
+            _backButton.IsEnabled = true;
+            bool leftDown = mouse.IsButtonDown(MouseButton.Left);
+            bool leftPressed = mouse.IsButtonPressed(MouseButton.Left);
+            Vector2 mousePos = this.PointerPosition(in mouse);
+            if (kb.IsKeyPressed(Key.Escape) || _backButton.Update(mousePos, leftDown, leftPressed, dt))
+            {
+                ChangeTo(context, () => new SingleplayerWorldScene(this.Flow));
+            }
+
+            return;
+        }
+
+        if (phase == LoadingPhase.StartingHost)
+        {
+            _displayProgress = MathF.Min(0.58f, _displayProgress + ((0.58f - _displayProgress) * MathF.Min(1f, dt * 1.45f)) + (dt * 0.04f));
+            return;
+        }
+
+        if (phase == LoadingPhase.Authenticating)
+        {
+            _displayProgress = MathF.Min(0.90f, _displayProgress + ((0.90f - _displayProgress) * MathF.Min(1f, dt * 3.2f)) + (dt * 0.08f));
+            return;
+        }
+
+        _displayProgress = MathF.Min(1f, _displayProgress + (dt * 2.6f));
+        if (_displayProgress >= 1f && !_transitioned)
+        {
+            _completeHold += dt;
+            float holdTarget = this.Flow.Options.MenuMotion ? 0.16f : 0f;
+            if (_completeHold >= holdTarget)
+            {
+                _transitioned = true;
+                ChangeTo(context, () => new CharacterSelectScene(this.Flow));
+            }
+        }
+    }
+
+    /// <inheritdoc/>
+    protected override void DrawSkins(SpriteBatch spriteBatch, NineSliceUiSkin skin)
+    {
+        if (this.HasFailed)
+        {
+            _backButton.DrawSkin(spriteBatch, skin);
+        }
+    }
+
+    /// <inheritdoc/>
+    protected override void DrawGeometry(GeometryBatch geometry, BitmapFont font)
+    {
+        ColorRgba frameColor = this.HasFailed ? UiPalette.DangerBorder : UiPalette.BorderOuter;
+        geometry.FillRectangle(new RectangleF(_gridRect.X - 2f, _gridRect.Y - 2f, _gridRect.Width + 4f, _gridRect.Height + 4f), frameColor);
+        geometry.FillRectangle(in _gridRect, s_stageEmpty);
+
+        float progress = _displayProgress;
+        for (int cy = 0; cy < GridDimension; cy++)
+        {
+            float cellY = _gridRect.Y + (cy * CellSize);
+            int rowOffset = cy * GridDimension;
+            for (int cx = 0; cx < GridDimension; cx++)
+            {
+                int idx = rowOffset + cx;
+                float delta = progress - _cellThresholds[idx];
+                if (delta < 0f)
+                {
+                    continue;
+                }
+
+                ColorRgba cellColor = ResolveStageColor(delta, _cellVariants[idx]);
+                geometry.FillRectangle(new RectangleF(_gridRect.X + (cx * CellSize), cellY, CellSize, CellSize), cellColor);
+            }
+        }
+
+        if (this.HasFailed)
+        {
+            _backButton.DrawOverlay(geometry);
+        }
+    }
+
+    /// <inheritdoc/>
+    protected override void DrawTexts(SpriteBatch spriteBatch, BitmapFont font)
+    {
+        ColorRgba black = UiPalette.TextOutline;
+        string heading = GameText.Get("world_loading.loading_terrain");
+        NineSliceUiSkin.DrawCenteredText(spriteBatch, font, heading, in _titleRect, UiPalette.TextPrimary, black, 1.15f);
+
+        int pct = Math.Clamp((int)MathF.Round(_displayProgress * 100f), 0, 100);
+        string pctLabel = _percentText.Format("world_loading.percent", new TextArg("value", pct));
+        NineSliceUiSkin.DrawCenteredText(spriteBatch, font, pctLabel, in _percentRect, UiPalette.TextWarm, black, 1f);
+
+        if (this.HasFailed)
+        {
+            string fittedError = NineSliceUiSkin.TruncateToWidth(font, _errorMessage, _phaseRect.Width, 1f);
+            NineSliceUiSkin.DrawCenteredText(spriteBatch, font, fittedError, in _phaseRect, MenuPalette.ErrorText, black, 1f);
+            _backButton.DrawText(spriteBatch, font);
+            return;
+        }
+
+        LoadingPhase phase = (LoadingPhase)_phaseCode;
+        string phaseKey = phase == LoadingPhase.StartingHost ? "singleplayer.status.starting" : "world_loading.joining";
+        NineSliceUiSkin.DrawCenteredText(spriteBatch, font, GameText.Get(phaseKey), in _phaseRect, UiPalette.TextMuted, black, 1f);
+    }
+
+    /// <inheritdoc/>
+    protected override void Dispose(bool disposing)
+    {
+        if (disposing && !_disposed)
+        {
+            _disposed = true;
+            _cts.Cancel();
+            _cts.Dispose();
+        }
+
+        base.Dispose(disposing);
+    }
+
+    private async Task<bool> LaunchWorldAsync(CancellationToken ct)
+    {
+        try
+        {
+            LocalWorldEndpoint endpoint = await this.Flow.LocalHost.StartAsync(_world, ct).ConfigureAwait(false);
+            LocalWorldEntry updated = this.Flow.Worlds.TouchLastPlayed(_world.Id);
+            this.Flow.IsSingleplayer = true;
+            this.Flow.ActiveLocalWorld = updated;
+            this.Flow.SelectedServer = new GameServer(_world.Id, updated.Name, endpoint.Host, endpoint.TcpPort);
+            _phaseCode = (int)LoadingPhase.Authenticating;
+
+            AuthOutcome auth = await this.Flow.Session.LoginAsync(endpoint.Host, endpoint.TcpPort, endpoint.Username, endpoint.Secret, ct).ConfigureAwait(false);
+            if (!auth.Succeeded)
+            {
+                await this.Flow.LocalHost.StopAsync().ConfigureAwait(false);
+                this.Flow.IsSingleplayer = false;
+                this.Flow.ActiveLocalWorld = null;
+                _errorMessage = auth.Message;
+                _phaseCode = (int)LoadingPhase.Failed;
+                return false;
+            }
+
+            _phaseCode = (int)LoadingPhase.Finalizing;
+            return true;
+        }
+        catch (OperationCanceledException)
+        {
+            return false;
+        }
+        catch (FileNotFoundException)
+        {
+            await this.Flow.LocalHost.StopAsync().ConfigureAwait(false);
+            this.Flow.IsSingleplayer = false;
+            this.Flow.ActiveLocalWorld = null;
+            _errorMessage = GameText.Get("singleplayer.error.host_missing");
+            _phaseCode = (int)LoadingPhase.Failed;
+            return false;
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            await Console.Error.WriteLineAsync($"[Singleplayer] Failed to launch local world: {ex.Message}").ConfigureAwait(false);
+            await this.Flow.LocalHost.StopAsync().ConfigureAwait(false);
+            this.Flow.IsSingleplayer = false;
+            this.Flow.ActiveLocalWorld = null;
+            _errorMessage = GameText.Get("singleplayer.error.start_failed");
+            _phaseCode = (int)LoadingPhase.Failed;
+            return false;
+        }
+    }
+
+    private void InitializeChunkThresholds(ulong seed)
+    {
+        int center = GridDimension / 2;
+        float maxDist = MathF.Sqrt(2f * center * center);
+        for (int cy = 0; cy < GridDimension; cy++)
+        {
+            int dy = cy - center;
+            int rowOffset = cy * GridDimension;
+            for (int cx = 0; cx < GridDimension; cx++)
+            {
+                int dx = cx - center;
+                float normDist = MathF.Sqrt((dx * dx) + (dy * dy)) / maxDist;
+                ulong hash = HashCell(seed, cx, cy);
+                float jitter = (((hash & 0xFFUL) / 255f) - 0.5f) * 0.12f;
+                int idx = rowOffset + cx;
+                _cellThresholds[idx] = Math.Clamp(0.02f + (normDist * 0.78f) + jitter, 0.01f, 0.82f);
+                _cellVariants[idx] = (byte)((hash >> 8) & 3UL);
+            }
+        }
+    }
+
+    private static ulong HashCell(ulong seed, int cx, int cy)
+    {
+        ulong x = seed ^ ((uint)cx * 0x9E3779B97F4A7C15UL) ^ ((uint)cy * 0xBF58476D1CE4E5B9UL);
+        x ^= x >> 30;
+        x *= 0xBF58476D1CE4E5B9UL;
+        x ^= x >> 27;
+        x *= 0x94D049BB133111EBUL;
+        x ^= x >> 31;
+        return x;
+    }
+
+    private static ColorRgba ResolveStageColor(float delta, byte variant)
+    {
+        if (delta >= 0.160f)
+        {
+            return s_stageFull;
+        }
+
+        if (delta >= 0.125f)
+        {
+            return (variant & 1) == 0 ? s_stageLightA : s_stageLightB;
+        }
+
+        if (delta >= 0.090f)
+        {
+            return variant < 2 ? s_stageSurfaceA : s_stageSurfaceB;
+        }
+
+        if (delta >= 0.055f)
+        {
+            return s_stageBiome;
+        }
+
+        return delta >= 0.025f ? s_stageStructure : s_stageSeed;
+    }
+}

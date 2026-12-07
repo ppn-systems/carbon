@@ -67,6 +67,19 @@ public sealed class LocalWorldStoreTests : IDisposable
         store.List().Should().BeEmpty();
     }
 
+    [Fact]
+    public void Create_TransliteratesVietnameseDiacriticsIntoReadableSlug()
+    {
+        FileLocalWorldStore store = new(_root);
+
+        LocalWorldEntry newWorld = store.Create("Thế Giới Mới", 42UL);
+        LocalWorldEntry island = store.Create("Đảo Rồng", 7UL);
+
+        newWorld.Id.Should().Be("the-gioi-moi");
+        newWorld.Name.Should().Be("Thế Giới Mới");
+        island.Id.Should().Be("dao-rong");
+    }
+
     private sealed class MutableClock(DateTimeOffset start) : TimeProvider
     {
         private DateTimeOffset _now = start;

@@ -3,12 +3,8 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
-using System.IO;
 using System.Numerics;
 using System.Text;
-using System.Threading.Tasks;
-using Carbon.Desktop.Abstractions.Configuration;
-using Carbon.Desktop.Abstractions.Identity;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Singleplayer;
 using Carbon.Desktop.Menu;
@@ -93,7 +89,7 @@ internal sealed class SingleplayerWorldScene : MenuScene
     private string _lastQuery = string.Empty;
     private int _lastClickedIndex = -1;
     private float _lastClickTime = -10f;
-    private Task<bool>? _pendingLaunch;
+    private LocalWorldEntry? _pendingLaunchWorld;
     private RectangleF _emptyBox;
     private RectangleF _scrollTrack;
     private RectangleF _scrollThumb;
@@ -167,7 +163,7 @@ internal sealed class SingleplayerWorldScene : MenuScene
     /// <inheritdoc/>
     protected override string? FooterHint => null;
 
-    private bool Busy => _pendingLaunch is not null;
+    private bool Busy => _pendingLaunchWorld is not null;
 
     /// <summary>
     /// Converts user-supplied seed text into a deterministic <see cref="ulong"/> seed, or generates a random seed
@@ -322,8 +318,10 @@ internal sealed class SingleplayerWorldScene : MenuScene
     /// <inheritdoc/>
     protected override void UpdateMenu(SceneContext context, float dt)
     {
-        if (this.CompletePendingLaunch(context))
+        if (_pendingLaunchWorld is { } queuedWorld)
         {
+            _pendingLaunchWorld = null;
+            ChangeTo(context, () => new WorldLoadingScene(this.Flow, queuedWorld));
             return;
         }
 
@@ -336,7 +334,7 @@ internal sealed class SingleplayerWorldScene : MenuScene
 
         if (_mode != WorldScreenMode.List)
         {
-            this.UpdateFormMode(kb, mousePos, leftDown, leftPressed, dt, busy);
+            this.UpdateFormMode(context, kb, mousePos, leftDown, leftPressed, dt, busy);
             return;
         }
 
@@ -399,7 +397,7 @@ internal sealed class SingleplayerWorldScene : MenuScene
                 _selectedIndex = worldIdx;
                 if (isDoubleClick)
                 {
-                    this.BeginLaunch(_filteredWorlds[worldIdx]);
+                    this.BeginLaunch(context, _filteredWorlds[worldIdx]);
                     return;
                 }
             }
@@ -474,7 +472,7 @@ internal sealed class SingleplayerWorldScene : MenuScene
         {
             if (hasSelection)
             {
-                this.BeginLaunch(_filteredWorlds[_selectedIndex]);
+                this.BeginLaunch(context, _filteredWorlds[_selectedIndex]);
             }
             else if (_filteredWorlds.Count == 0 && enter)
             {
@@ -527,7 +525,9 @@ internal sealed class SingleplayerWorldScene : MenuScene
     }
 
     /// <summary>Submits the active Create or Edit form (tests &amp; UI).</summary>
-    internal void SubmitCreateWorld()
+    internal void SubmitCreateWorld() => this.SubmitCreateWorld(context: null);
+
+    private void SubmitCreateWorld(SceneContext? context)
     {
         string rawName = _nameField.Text.Trim();
         string worldName = rawName.Length > 0 ? rawName : GameText.Get("singleplayer.default_name");
@@ -547,10 +547,10 @@ internal sealed class SingleplayerWorldScene : MenuScene
         _searchField.Text = string.Empty;
         _lastQuery = string.Empty;
         this.ReloadWorlds(selectId: created.Id);
-        this.BeginLaunch(created);
+        this.BeginLaunch(context, created);
     }
 
-    private void UpdateFormMode(KeyboardSnapshot kb, Vector2 mousePos, bool leftDown, bool leftPressed, float dt, bool busy)
+    private void UpdateFormMode(SceneContext context, KeyboardSnapshot kb, Vector2 mousePos, bool leftDown, bool leftPressed, float dt, bool busy)
     {
         if (kb.IsKeyPressed(Key.Escape) && !busy)
         {
@@ -600,7 +600,7 @@ internal sealed class SingleplayerWorldScene : MenuScene
         bool enter = kb.IsKeyPressed(Key.Enter) || kb.IsKeyPressed(Key.KeypadEnter);
         if (_formConfirmButton.Update(mousePos, leftDown, leftPressed, dt) || (!busy && enter))
         {
-            this.SubmitCreateWorld();
+            this.SubmitCreateWorld(context);
         }
     }
 
@@ -882,67 +882,14 @@ internal sealed class SingleplayerWorldScene : MenuScene
         _scrollOffset = Math.Clamp(_scrollOffset, 0, Math.Max(0, _filteredWorlds.Count - VisibleRows));
     }
 
-    private void BeginLaunch(LocalWorldEntry world)
+    private void BeginLaunch(SceneContext? context, LocalWorldEntry world)
     {
-        this.SetStatus(GameText.Get("singleplayer.status.starting"), isError: false);
-        _pendingLaunch = this.LaunchWorldAsync(world);
-    }
-
-    private async Task<bool> LaunchWorldAsync(LocalWorldEntry world)
-    {
-        try
+        if (context is not null)
         {
-            LocalWorldEndpoint endpoint = await this.Flow.LocalHost.StartAsync(world).ConfigureAwait(false);
-            LocalWorldEntry updated = this.Flow.Worlds.TouchLastPlayed(world.Id);
-            this.Flow.IsSingleplayer = true;
-            this.Flow.ActiveLocalWorld = updated;
-            this.Flow.SelectedServer = new GameServer(world.Id, updated.Name, endpoint.Host, endpoint.TcpPort);
-
-            AuthOutcome auth = await this.Flow.Session.LoginAsync(endpoint.Host, endpoint.TcpPort, endpoint.Username, endpoint.Secret).ConfigureAwait(false);
-            if (!auth.Succeeded)
-            {
-                await this.Flow.LocalHost.StopAsync().ConfigureAwait(false);
-                this.Flow.IsSingleplayer = false;
-                this.Flow.ActiveLocalWorld = null;
-                this.SetStatus(auth.Message, isError: true);
-                return false;
-            }
-
-            return true;
-        }
-        catch (FileNotFoundException)
-        {
-            await this.Flow.LocalHost.StopAsync().ConfigureAwait(false);
-            this.Flow.IsSingleplayer = false;
-            this.Flow.ActiveLocalWorld = null;
-            this.SetStatus(GameText.Get("singleplayer.error.host_missing"), isError: true);
-            return false;
-        }
-        catch (Exception ex) when (ex is not OutOfMemoryException)
-        {
-            await Console.Error.WriteLineAsync($"[Singleplayer] Failed to launch local world: {ex.Message}").ConfigureAwait(false);
-            await this.Flow.LocalHost.StopAsync().ConfigureAwait(false);
-            this.Flow.IsSingleplayer = false;
-            this.Flow.ActiveLocalWorld = null;
-            this.SetStatus(GameText.Get("singleplayer.error.start_failed"), isError: true);
-            return false;
-        }
-    }
-
-    private bool CompletePendingLaunch(SceneContext context)
-    {
-        if (_pendingLaunch is not { IsCompleted: true } task)
-        {
-            return false;
+            ChangeTo(context, () => new WorldLoadingScene(this.Flow, world));
+            return;
         }
 
-        _pendingLaunch = null;
-        if (task.IsCompletedSuccessfully && task.Result)
-        {
-            ChangeTo(context, () => new CharacterSelectScene(this.Flow));
-            return true;
-        }
-
-        return false;
+        _pendingLaunchWorld = world;
     }
 }
