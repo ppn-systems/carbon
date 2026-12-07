@@ -4,6 +4,7 @@ using System;
 using System.Collections.Concurrent;
 using System.Collections.Frozen;
 using System.Collections.Generic;
+using System.Threading;
 using Carbon.Abstractions.Permissions;
 using Nalix.Abstractions.Networking;
 
@@ -16,7 +17,7 @@ namespace Carbon.Application.Permissions;
 public sealed class ConnectionRoleTracker : IConnectionRoleTracker
 {
     private readonly ICommandAuthorization _authorization;
-    private readonly bool _singleplayerAllowCheats;
+    private int _singleplayerAllowCheats;
     private readonly FrozenSet<string> _ownerUsernames;
     private readonly ConcurrentDictionary<ulong, TrackedSession> _sessions = new();
 
@@ -27,7 +28,7 @@ public sealed class ConnectionRoleTracker : IConnectionRoleTracker
         string? ownerAccountsCsv = null)
     {
         _authorization = authorization ?? throw new ArgumentNullException(nameof(authorization));
-        _singleplayerAllowCheats = singleplayerAllowCheats;
+        _singleplayerAllowCheats = singleplayerAllowCheats ? 1 : 0;
         _ownerUsernames = ParseOwnerAccounts(ownerAccountsCsv);
     }
 
@@ -67,7 +68,7 @@ public sealed class ConnectionRoleTracker : IConnectionRoleTracker
     public CompiledRole ResolveEffectiveRole(string? username, string? persistedRoleId)
     {
         IRoleCatalog catalog = _authorization.CurrentCatalog;
-        if (_singleplayerAllowCheats)
+        if (Volatile.Read(ref _singleplayerAllowCheats) != 0)
         {
             return catalog.ResolveRoleOrDefault(catalog.SingleplayerCheatsRoleId);
         }
@@ -159,6 +160,29 @@ public sealed class ConnectionRoleTracker : IConnectionRoleTracker
             CompiledRole effective = this.ResolveEffectiveRole(session.Username, session.PersistedRoleId);
             session.Connection.Level = effective.TransportLevel;
         }
+    }
+
+    /// <inheritdoc/>
+    public int SetSingleplayerAllowCheats(bool allowCheats, List<ulong> affectedConnections)
+    {
+        ArgumentNullException.ThrowIfNull(affectedConnections);
+        Volatile.Write(ref _singleplayerAllowCheats, allowCheats ? 1 : 0);
+
+        int count = 0;
+        foreach (KeyValuePair<ulong, TrackedSession> pair in _sessions)
+        {
+            TrackedSession session = pair.Value;
+            CompiledRole effective = this.ResolveEffectiveRole(session.Username, session.PersistedRoleId);
+            if (session.Connection is { } connection)
+            {
+                connection.Level = effective.TransportLevel;
+            }
+
+            affectedConnections.Add(pair.Key);
+            count++;
+        }
+
+        return count;
     }
 
     private static FrozenSet<string> ParseOwnerAccounts(string? csv)

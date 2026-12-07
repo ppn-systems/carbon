@@ -22,12 +22,17 @@ internal sealed class ParentProcessWatchdog : IDisposable
     private int _disposed;
 
     /// <summary>Initializes a new watchdog monitoring <paramref name="parentPid"/> and/or <c>stdin</c> EOF.</summary>
-    public ParentProcessWatchdog(int? parentPid, bool watchStdinEof, CancellationTokenSource shutdownCts)
+    public ParentProcessWatchdog(
+        int? parentPid,
+        bool watchStdinEof,
+        CancellationTokenSource shutdownCts,
+        Action<string>? onControlLine = null)
         : this(
             parentPid,
             watchStdinEof && Console.IsInputRedirected ? Console.In : null,
             isProcessAlive: null,
-            shutdownCts)
+            shutdownCts,
+            onControlLine)
     {
     }
 
@@ -36,7 +41,8 @@ internal sealed class ParentProcessWatchdog : IDisposable
         int? parentPid,
         TextReader? stdinReader,
         Func<int, bool>? isProcessAlive,
-        CancellationTokenSource shutdownCts)
+        CancellationTokenSource shutdownCts,
+        Action<string>? onControlLine = null)
     {
         ArgumentNullException.ThrowIfNull(shutdownCts);
 
@@ -51,7 +57,7 @@ internal sealed class ParentProcessWatchdog : IDisposable
         {
             // Console.In uses SyncTextReader, whose ReadLineAsync blocks synchronously on the caller's thread
             // until a line or EOF arrives; pump it on a dedicated background thread so Program.Main never stalls.
-            _stdinThread = new Thread(() => WatchStdinBlocking(stdinReader, shutdownCts, _monitorCts.Token))
+            _stdinThread = new Thread(() => WatchStdinBlocking(stdinReader, shutdownCts, _monitorCts.Token, onControlLine))
             {
                 IsBackground = true,
                 Name = "Carbon.ParentStdinWatchdog",
@@ -146,7 +152,8 @@ internal sealed class ParentProcessWatchdog : IDisposable
     private static void WatchStdinBlocking(
         TextReader stdinReader,
         CancellationTokenSource shutdownCts,
-        CancellationToken monitorToken)
+        CancellationToken monitorToken,
+        Action<string>? onControlLine)
     {
         try
         {
@@ -164,6 +171,17 @@ internal sealed class ParentProcessWatchdog : IDisposable
                     }
 
                     return;
+                }
+
+                if (onControlLine is not null)
+                {
+                    try
+                    {
+                        onControlLine(line);
+                    }
+                    catch (Exception ex) when (ex is not OutOfMemoryException)
+                    {
+                    }
                 }
             }
         }

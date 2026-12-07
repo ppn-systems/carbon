@@ -101,7 +101,8 @@ public sealed class FileLocalWorldStore : ILocalWorldStore
             worldDir,
             Path.Combine(worldDir, DatabaseFileName),
             CurrentGeneratorVersion,
-            allowCheats);
+            allowCheats,
+            CheatsUsed: allowCheats);
 
         WriteMetadata(Path.Combine(worldDir, MetadataFileName), entry);
         return entry;
@@ -161,7 +162,12 @@ public sealed class FileLocalWorldStore : ILocalWorldStore
             throw new DirectoryNotFoundException($"Local world '{id}' metadata was not found.");
         }
 
-        LocalWorldEntry updated = existing with { Name = trimmedName, AllowCheats = allowCheats };
+        LocalWorldEntry updated = existing with
+        {
+            Name = trimmedName,
+            AllowCheats = allowCheats,
+            CheatsUsed = existing.CheatsUsed || allowCheats,
+        };
         WriteMetadata(iniPath, updated);
         return updated;
     }
@@ -241,8 +247,10 @@ public sealed class FileLocalWorldStore : ILocalWorldStore
                 : CurrentGeneratorVersion;
 
             bool allowCheats = doc.TryGetValue("world.allow_cheats", out string cheatsText) &&
-                (string.Equals(cheatsText.Trim(), "true", StringComparison.OrdinalIgnoreCase) ||
-                 string.Equals(cheatsText.Trim(), "1", StringComparison.Ordinal));
+                IsTruthyIniValue(cheatsText);
+
+            bool cheatsUsed = allowCheats ||
+                (doc.TryGetValue("world.cheats_used", out string usedText) && IsTruthyIniValue(usedText));
 
             entry = new LocalWorldEntry(
                 id,
@@ -253,7 +261,8 @@ public sealed class FileLocalWorldStore : ILocalWorldStore
                 worldDir,
                 Path.Combine(worldDir, DatabaseFileName),
                 genVersion,
-                allowCheats);
+                allowCheats,
+                cheatsUsed);
             return true;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or IniFormatException or ArgumentOutOfRangeException)
@@ -275,11 +284,24 @@ public sealed class FileLocalWorldStore : ILocalWorldStore
             $"last_played_utc = {entry.LastPlayedUtc.ToUnixTimeSeconds().ToString(CultureInfo.InvariantCulture)}",
             $"generator_version = {entry.GeneratorVersion.ToString(CultureInfo.InvariantCulture)}",
             $"allow_cheats = {(entry.AllowCheats ? "true" : "false")}",
+            $"cheats_used = {(entry.CheatsUsed ? "true" : "false")}",
             string.Empty);
 
         string temp = iniPath + ".tmp";
         File.WriteAllText(temp, text, s_utf8NoBom);
         File.Move(temp, iniPath, overwrite: true);
+    }
+
+    private static bool IsTruthyIniValue(string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            return false;
+        }
+
+        string trimmed = value.Trim();
+        return string.Equals(trimmed, "true", StringComparison.OrdinalIgnoreCase) ||
+               string.Equals(trimmed, "1", StringComparison.Ordinal);
     }
 
     private static bool IsSafeFolderName(string? id)

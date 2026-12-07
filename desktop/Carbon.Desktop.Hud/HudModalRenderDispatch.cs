@@ -96,7 +96,7 @@ internal sealed class HudModalRenderDispatch(
         state.FirstOpen(s_containsPriority) switch
         {
             HudModalKind.WorldMap => WorldMapModalWidget.ContainsPoint(mousePos, viewportWidth, viewportHeight),
-            HudModalKind.Settings => settingsModal.ContainsPoint(mousePos, viewportWidth, viewportHeight),
+            HudModalKind.Settings => settingsModal.ContainsPoint(mousePos, viewportWidth, viewportHeight, state.IsSingleplayer),
             HudModalKind.Player => state.ActivePlayerTab switch
             {
                 PlayerModalTab.Inventory => bagModal.ContainsPoint(mousePos, viewportWidth, viewportHeight),
@@ -160,8 +160,8 @@ internal sealed class HudModalRenderDispatch(
             case HudModalKind.Settings:
                 DrawScrim(geometryBatch, in backdropProj, viewportWidth, viewportHeight, Dim(160, state));
                 spriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: screenProj);
-                settingsModal.DrawSkin(spriteBatch, uiSkin, settings, viewportWidth, viewportHeight, mouseScreenPos);
-                settingsModal.DrawText(spriteBatch, hudFont, settings, viewportWidth, viewportHeight, isSingleplayer: state.IsSingleplayer);
+                settingsModal.DrawSkin(spriteBatch, uiSkin, settings, viewportWidth, viewportHeight, mouseScreenPos, isSingleplayer: state.IsSingleplayer, localCheatsEnabled: state.LocalCheatsEnabled);
+                settingsModal.DrawText(spriteBatch, hudFont, settings, viewportWidth, viewportHeight, isSingleplayer: state.IsSingleplayer, localCheatsEnabled: state.LocalCheatsEnabled);
                 spriteBatch.End();
                 break;
 

@@ -16,6 +16,7 @@ namespace Carbon.Desktop.Abstractions.Singleplayer;
 /// <param name="DatabasePath">SQLite database file path passed to the integrated local host.</param>
 /// <param name="GeneratorVersion">World terrain generator version recorded when created.</param>
 /// <param name="AllowCheats">Whether administrative slash commands are unlocked for this local world (ADR-065).</param>
+/// <param name="CheatsUsed">Sticky flag recording whether cheats have ever been activated on this local world (ADR-065).</param>
 public sealed record LocalWorldEntry(
     string Id,
     string Name,
@@ -25,4 +26,5 @@ public sealed record LocalWorldEntry(
     string WorldDirectory,
     string DatabasePath,
     int GeneratorVersion = 1,
-    bool AllowCheats = false);
+    bool AllowCheats = false,
+    bool CheatsUsed = false);

@@ -32,6 +32,7 @@ public sealed class LocalWorld : ILocalWorld, IDisposable
     private static readonly TimeSpan s_gracefulStopTimeout = TimeSpan.FromSeconds(5);
 
     private readonly DesktopOptions _options;
+    private readonly Lock _stdinLock = new();
     [SuppressMessage("Usage", "CA2213:Disposable fields should be disposed", Justification = "_process is atomically exchanged and disposed in StopAsync and Dispose.")]
     private Process? _process;
     private int _disposed;
@@ -173,6 +174,35 @@ public sealed class LocalWorld : ILocalWorld, IDisposable
     }
 
     /// <inheritdoc/>
+    public bool TrySetCheatsEnabled(bool enabled)
+    {
+        Process? process = Volatile.Read(ref _process);
+        if (process is null || Volatile.Read(ref _disposed) != 0)
+        {
+            return false;
+        }
+
+        try
+        {
+            lock (_stdinLock)
+            {
+                if (Volatile.Read(ref _disposed) != 0 || process.HasExited)
+                {
+                    return false;
+                }
+
+                process.StandardInput.WriteLine(enabled ? "CHEATS 1" : "CHEATS 0");
+                process.StandardInput.Flush();
+                return true;
+            }
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or IOException or ObjectDisposedException)
+        {
+            return false;
+        }
+    }
+
+    /// <inheritdoc/>
     public async Task StopAsync()
     {
         Process? process = Interlocked.Exchange(ref _process, null);
@@ -186,9 +216,12 @@ public sealed class LocalWorld : ILocalWorld, IDisposable
             try
             {
                 // Closing stdin triggers ParentProcessWatchdog inside Carbon.Host so SQLite flushes cleanly.
-                process.StandardInput.Close();
+                lock (_stdinLock)
+                {
+                    process.StandardInput.Close();
+                }
             }
-            catch (InvalidOperationException)
+            catch (Exception ex) when (ex is InvalidOperationException or IOException or ObjectDisposedException)
             {
             }
 
@@ -240,7 +273,10 @@ public sealed class LocalWorld : ILocalWorld, IDisposable
         {
             try
             {
-                process.StandardInput.Close();
+                lock (_stdinLock)
+                {
+                    process.StandardInput.Close();
+                }
             }
             catch (Exception ex) when (ex is InvalidOperationException or IOException or ObjectDisposedException)
             {

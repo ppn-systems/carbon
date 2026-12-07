@@ -19,4 +19,7 @@ public interface ILocalWorld : IAsyncDisposable
 
     /// <summary>Gracefully stops any running local host process and waits for exit.</summary>
     Task StopAsync();
+
+    /// <summary>Updates Allow Cheats live on a running local host sidecar via its control pipe (ADR-065).</summary>
+    bool TrySetCheatsEnabled(bool enabled) => false;
 }

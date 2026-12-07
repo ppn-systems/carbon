@@ -3,8 +3,11 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Threading;
+using System.Threading.Tasks;
 using Carbon.Abstractions.Permissions;
 using Carbon.Application.Permissions;
+using Carbon.Host.Lifecycle;
 using Carbon.Infrastructure.Configuration;
 using FluentAssertions;
 using Nalix.Abstractions.Security;
@@ -140,5 +143,55 @@ public sealed class RoleCatalogTests
 
         singleplayer.Singleplayer.Should().BeTrue();
         singleplayer.SingleplayerAllowCheats.Should().BeTrue();
+    }
+
+    [Fact]
+    public void ConnectionRoleTracker_SetSingleplayerAllowCheats_TogglesLiveSessionRole()
+    {
+        RoleCatalog catalog = RoleCatalog.CreateDefault();
+        RoleCommandAuthorization auth = new(catalog);
+        ConnectionRoleTracker tracker = new(auth, singleplayerAllowCheats: false);
+
+        CompiledRole initial = tracker.RegisterSession(1UL, Guid.NewGuid(), "local", "player");
+        initial.Id.Should().Be("player");
+
+        List<ulong> affected = [];
+        int updated = tracker.SetSingleplayerAllowCheats(true, affected);
+        updated.Should().Be(1);
+        affected.Should().Equal(1UL);
+        tracker.ResolveConnectionRole(1UL).Id.Should().Be("owner");
+        tracker.TryGetCaller(1UL, "local", out CommandCaller? boostedCaller).Should().BeTrue();
+        boostedCaller!.Role.Id.Should().Be("owner");
+
+        affected.Clear();
+        _ = tracker.SetSingleplayerAllowCheats(false, affected);
+        affected.Should().Equal(1UL);
+        tracker.ResolveConnectionRole(1UL).Id.Should().Be("player");
+        tracker.TryGetCaller(1UL, "local", out CommandCaller? normalCaller).Should().BeTrue();
+        normalCaller!.Role.Id.Should().Be("player");
+    }
+
+    [Fact]
+    public async Task ParentProcessWatchdog_InvokesControlLineCallbackBeforeEof()
+    {
+        using CancellationTokenSource cts = new();
+        List<string> received = [];
+        using StringReader reader = new("CHEATS 1\nCHEATS 0\n");
+
+        using ParentProcessWatchdog watchdog = new(
+            parentPid: null,
+            stdinReader: reader,
+            isProcessAlive: null,
+            cts,
+            onControlLine: received.Add);
+
+        DateTime deadline = DateTime.UtcNow.AddSeconds(2);
+        while (!cts.IsCancellationRequested && DateTime.UtcNow < deadline)
+        {
+            await Task.Delay(15).ConfigureAwait(true);
+        }
+
+        cts.IsCancellationRequested.Should().BeTrue("EOF on stdin must still cancel host shutdown");
+        received.Should().Equal("CHEATS 1", "CHEATS 0");
     }
 }

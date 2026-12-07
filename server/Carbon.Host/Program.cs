@@ -225,7 +225,6 @@ public static class Program
         }
 
         using CancellationTokenSource cts = new();
-        using ParentProcessWatchdog parentWatchdog = new(options.ParentPid, watchStdinEof: options.Singleplayer, cts);
         Console.CancelKeyPress += (_, e) =>
         {
             e.Cancel = true;
@@ -256,6 +255,14 @@ public static class Program
             RequestShutdown = cts.Cancel,
         };
         CommandDispatcher commandDispatcher = new(commandServices, BuiltInCommandCatalog.CreateAll());
+
+        using ParentProcessWatchdog parentWatchdog = new(
+            options.ParentPid,
+            watchStdinEof: options.Singleplayer,
+            cts,
+            onControlLine: options.Singleplayer
+                ? line => HandleSingleplayerControlLine(line, roleTracker, commandDispatcher, logger)
+                : null);
 
         NetworkApplication app = Startup.Build(
             options,
@@ -305,6 +312,40 @@ public static class Program
         int exitCode = await HostLifetime.RunAsync(app.RunAsync, tickRunner, cts).ConfigureAwait(false);
         await consoleTask.ConfigureAwait(false);
         return exitCode;
+    }
+
+    private static void HandleSingleplayerControlLine(
+        string rawLine,
+        ConnectionRoleTracker roleTracker,
+        CommandDispatcher commandDispatcher,
+        ILogger logger)
+    {
+        string trimmed = rawLine.Trim();
+        bool enableCheats;
+        if (string.Equals(trimmed, "CHEATS 1", StringComparison.OrdinalIgnoreCase))
+        {
+            enableCheats = true;
+        }
+        else if (string.Equals(trimmed, "CHEATS 0", StringComparison.OrdinalIgnoreCase))
+        {
+            enableCheats = false;
+        }
+        else
+        {
+            return;
+        }
+
+        System.Collections.Generic.List<ulong> affected = [];
+        _ = roleTracker.SetSingleplayerAllowCheats(enableCheats, affected);
+        for (int i = 0; i < affected.Count; i++)
+        {
+            commandDispatcher.SyncCommandTreeToConnection(affected[i], string.Empty);
+        }
+
+        if (logger.IsEnabled(LogLevel.Information))
+        {
+            logger.LogInformation("Singleplayer Allow Cheats toggled to {Enabled} ({Count} active sessions updated).", enableCheats, affected.Count);
+        }
     }
 
     /// <summary>

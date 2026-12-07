@@ -120,18 +120,25 @@ public sealed class LocalWorldStoreTests : IDisposable
 
         LocalWorldEntry defaultWorld = store.Create("Survival Safe", 123UL);
         defaultWorld.AllowCheats.Should().BeFalse();
+        defaultWorld.CheatsUsed.Should().BeFalse();
 
         LocalWorldEntry cheatWorld = store.Create("Sandbox Realm", 456UL, allowCheats: true);
         cheatWorld.AllowCheats.Should().BeTrue();
+        cheatWorld.CheatsUsed.Should().BeTrue();
 
         IReadOnlyList<LocalWorldEntry> reloaded = store.List();
-        reloaded.Should().Contain(w => w.Id == defaultWorld.Id && !w.AllowCheats);
-        reloaded.Should().Contain(w => w.Id == cheatWorld.Id && w.AllowCheats);
+        reloaded.Should().Contain(w => w.Id == defaultWorld.Id && !w.AllowCheats && !w.CheatsUsed);
+        reloaded.Should().Contain(w => w.Id == cheatWorld.Id && w.AllowCheats && w.CheatsUsed);
 
         LocalWorldEntry toggledOn = store.Update(defaultWorld.Id, "Survival Cheats", allowCheats: true);
         toggledOn.AllowCheats.Should().BeTrue();
+        toggledOn.CheatsUsed.Should().BeTrue();
         toggledOn.Name.Should().Be("Survival Cheats");
-        store.List().Should().Contain(w => w.Id == defaultWorld.Id && w.AllowCheats && w.Name == "Survival Cheats");
+
+        LocalWorldEntry toggledOffAgain = store.Update(defaultWorld.Id, "Survival Cheats", allowCheats: false);
+        toggledOffAgain.AllowCheats.Should().BeFalse();
+        toggledOffAgain.CheatsUsed.Should().BeTrue("cheats_used remains sticky once activated");
+        store.List().Should().Contain(w => w.Id == defaultWorld.Id && !w.AllowCheats && w.CheatsUsed);
     }
 
     private sealed class MutableClock(DateTimeOffset start) : TimeProvider

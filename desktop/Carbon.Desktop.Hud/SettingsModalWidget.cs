@@ -37,6 +37,7 @@ internal sealed class SettingsModalWidget
 
     private readonly CachedText _languageButtonText = new();
     private SettingsPage _page = SettingsPage.Menu;
+    private bool _confirmingLocalCheats;
 
     /// <summary>Gets or sets the audio output devices offered by the Output row (empty = system default only).</summary>
     public IReadOnlyList<string> AudioDevices { get; set; } = [];
@@ -44,14 +45,26 @@ internal sealed class SettingsModalWidget
     /// <summary>Gets the active page of the Settings modal (for tests).</summary>
     internal SettingsPage CurrentPage => _page;
 
+    /// <summary>Gets whether the first-time singleplayer Allow Cheats confirmation dialog is open (tests).</summary>
+    internal bool IsConfirmingLocalCheats => _confirmingLocalCheats;
+
     /// <summary>Selects the Game Menu, Options, or Controls page.</summary>
     /// <param name="page">Target settings page.</param>
-    public void SelectTab(SettingsPage page) =>
+    public void SelectTab(SettingsPage page)
+    {
+        _confirmingLocalCheats = false;
         _page = page is >= SettingsPage.Menu and <= SettingsPage.Audio ? page : SettingsPage.Menu;
+    }
 
     /// <summary>Returns from Options or Controls directly back to Game Menu; returns <see langword="false"/> on Game Menu.</summary>
     public bool HandleEscape()
     {
+        if (_confirmingLocalCheats)
+        {
+            _confirmingLocalCheats = false;
+            return true;
+        }
+
         if (_page != SettingsPage.Menu)
         {
             _page = SettingsPage.Menu;
@@ -61,9 +74,14 @@ internal sealed class SettingsModalWidget
         return false;
     }
 
-    public bool ContainsPoint(Vector2 mousePos, int viewportWidth, int viewportHeight)
+    public bool ContainsPoint(Vector2 mousePos, int viewportWidth, int viewportHeight, bool isSingleplayer = false)
     {
-        (float ox, float oy, float w, float h) = this.ComputeFrame(viewportWidth, viewportHeight);
+        if (_confirmingLocalCheats && _page == SettingsPage.Options && isSingleplayer)
+        {
+            return true;
+        }
+
+        (float ox, float oy, float w, float h) = this.ComputeFrame(viewportWidth, viewportHeight, isSingleplayer);
         return mousePos.X >= ox && mousePos.X <= ox + w && mousePos.Y >= oy && mousePos.Y <= oy + h;
     }
 
@@ -106,9 +124,25 @@ internal sealed class SettingsModalWidget
         return true;
     }
 
-    public SettingsModalAction HandleClick(Vector2 mousePos, UiSettings settings, int viewportWidth, int viewportHeight)
+    public SettingsModalAction HandleClick(
+        Vector2 mousePos,
+        UiSettings settings,
+        int viewportWidth,
+        int viewportHeight,
+        bool isSingleplayer = false,
+        bool localCheatsEnabled = false,
+        bool localCheatsUsed = false)
     {
-        (float ox, float oy, float w, _) = this.ComputeFrame(viewportWidth, viewportHeight);
+        if (_confirmingLocalCheats && _page == SettingsPage.Options && isSingleplayer)
+        {
+            RectangleF dialog = GetCheatsConfirmDialogRect(viewportWidth, viewportHeight);
+            _confirmingLocalCheats = false;
+            return GetCheatsConfirmAcceptRect(in dialog).Contains(mousePos)
+                ? SettingsModalAction.ToggleLocalCheats
+                : SettingsModalAction.SettingChanged;
+        }
+
+        (float ox, float oy, float w, _) = this.ComputeFrame(viewportWidth, viewportHeight, isSingleplayer);
 
         if (_page == SettingsPage.Menu)
         {
@@ -150,7 +184,7 @@ internal sealed class SettingsModalWidget
             return SettingsModalAction.None;
         }
 
-        if (GetDoneButtonRect(ox, oy, w, _page).Contains(mousePos))
+        if (GetDoneButtonRect(ox, oy, w, _page, isSingleplayer).Contains(mousePos))
         {
             _page = SettingsPage.Menu;
             return SettingsModalAction.SettingChanged;
@@ -164,6 +198,17 @@ internal sealed class SettingsModalWidget
         if (_page == SettingsPage.Audio)
         {
             return this.HandleAudioClick(mousePos, settings, ox, oy);
+        }
+
+        if (isSingleplayer && GetLocalCheatsButtonRect(ox, oy).Contains(mousePos))
+        {
+            if (!localCheatsEnabled && !localCheatsUsed)
+            {
+                _confirmingLocalCheats = true;
+                return SettingsModalAction.SettingChanged;
+            }
+
+            return SettingsModalAction.ToggleLocalCheats;
         }
 
         for (int idx = 0; idx < OptionCount; idx++)
@@ -223,9 +268,26 @@ internal sealed class SettingsModalWidget
         UiSettings settings,
         int viewportWidth,
         int viewportHeight,
-        Vector2? mouseScreenPos)
+        Vector2? mouseScreenPos,
+        bool isSingleplayer = false,
+        bool localCheatsEnabled = false)
     {
-        (float ox, float oy, float w, _) = this.ComputeFrame(viewportWidth, viewportHeight);
+        if (_confirmingLocalCheats && _page == SettingsPage.Options && isSingleplayer)
+        {
+            RectangleF dialog = GetCheatsConfirmDialogRect(viewportWidth, viewportHeight);
+            skin.DrawCard(spriteBatch, in dialog, UiPalette.BorderActive);
+            RectangleF acceptBtn = GetCheatsConfirmAcceptRect(in dialog);
+            bool acceptHover = mouseScreenPos.HasValue && acceptBtn.Contains(mouseScreenPos.Value);
+            skin.DrawButton(
+                spriteBatch,
+                in acceptBtn,
+                acceptHover ? UiPalette.ConfirmHoverFill : UiPalette.ConfirmFill,
+                UiPalette.ConfirmBorder);
+            DrawNeutralMenuButton(spriteBatch, skin, GetCheatsConfirmCancelRect(in dialog), mouseScreenPos);
+            return;
+        }
+
+        (float ox, float oy, float w, _) = this.ComputeFrame(viewportWidth, viewportHeight, isSingleplayer);
 
         if (_page == SettingsPage.Menu)
         {
@@ -257,13 +319,7 @@ internal sealed class SettingsModalWidget
                 bool hover = mouseScreenPos.HasValue && rect.Contains(mouseScreenPos.Value);
                 if (TryGetToggleState(idx, settings, out bool on))
                 {
-                    ColorRgba fill = on
-                        ? (hover ? s_toggleOnHoverFill : s_toggleOnFill)
-                        : (hover ? UiPalette.SlotHoverFill : UiPalette.SlotFill);
-                    ColorRgba border = hover
-                        ? UiPalette.BorderActive
-                        : (on ? UiPalette.ConfirmBorder : UiPalette.BorderSubtle);
-                    skin.DrawButton(spriteBatch, in rect, fill, border);
+                    DrawToggleButton(spriteBatch, skin, in rect, on, hover);
                 }
                 else
                 {
@@ -274,6 +330,13 @@ internal sealed class SettingsModalWidget
                         hover ? UiPalette.BorderActive : UiPalette.BorderOuter);
                 }
             }
+
+            if (isSingleplayer)
+            {
+                RectangleF cheatsRect = GetLocalCheatsButtonRect(ox, oy);
+                bool cheatsHover = mouseScreenPos.HasValue && cheatsRect.Contains(mouseScreenPos.Value);
+                DrawToggleButton(spriteBatch, skin, in cheatsRect, localCheatsEnabled, cheatsHover);
+            }
         }
         else
         {
@@ -282,7 +345,7 @@ internal sealed class SettingsModalWidget
             DrawKeycapColumn(spriteBatch, skin, ox + 344f, oy, 68f, ControlBindings.Menus.Length);
         }
 
-        RectangleF doneRect = GetDoneButtonRect(ox, oy, w, _page);
+        RectangleF doneRect = GetDoneButtonRect(ox, oy, w, _page, isSingleplayer);
         bool hoverDone = mouseScreenPos.HasValue && doneRect.Contains(mouseScreenPos.Value);
         skin.DrawButton(
             spriteBatch,
@@ -298,10 +361,33 @@ internal sealed class SettingsModalWidget
         int viewportWidth,
         int viewportHeight,
         bool isSingleplayer = false,
-        bool showTitle = true)
+        bool showTitle = true,
+        bool localCheatsEnabled = false)
     {
-        (float ox, float oy, float w, _) = this.ComputeFrame(viewportWidth, viewportHeight);
         ColorRgba black = UiPalette.TextOutline;
+        if (_confirmingLocalCheats && _page == SettingsPage.Options && isSingleplayer)
+        {
+            RectangleF dialog = GetCheatsConfirmDialogRect(viewportWidth, viewportHeight);
+            RectangleF titleBand = new(dialog.X + 16f, dialog.Y + 12f, dialog.Width - 32f, 32f);
+            NineSliceUiSkin.DrawCenteredText(spriteBatch, font, GameText.Get("settings.cheats_confirm_title"), in titleBand, UiPalette.TextWarm, black, 1.15f);
+
+            TextLayoutOptions wrap = new(dialog.Width - 44f, wordWrap: true);
+            spriteBatch.DrawOutlinedString(
+                font,
+                GameText.Get("settings.cheats_confirm_body"),
+                new Vector2(dialog.X + 22f, dialog.Y + 56f),
+                in wrap,
+                UiPalette.TextPrimary,
+                black,
+                1,
+                0.95f);
+
+            DrawCenteredMenuLabel(spriteBatch, font, GameText.Get("settings.cheats_confirm_accept"), GetCheatsConfirmAcceptRect(in dialog), black);
+            DrawCenteredMenuLabel(spriteBatch, font, GameText.Get("settings.cheats_confirm_cancel"), GetCheatsConfirmCancelRect(in dialog), black);
+            return;
+        }
+
+        (float ox, float oy, float w, _) = this.ComputeFrame(viewportWidth, viewportHeight, isSingleplayer);
 
         if (showTitle)
         {
@@ -335,42 +421,21 @@ internal sealed class SettingsModalWidget
         }
         else if (_page == SettingsPage.Options)
         {
-            const float padX = 14f;
             for (int idx = 0; idx < OptionCount; idx++)
             {
                 RectangleF rect = GetOptionButtonRect(ox, oy, idx / 2, idx % 2);
                 (string labelKey, string valueText) = ResolveOptionParts(idx, settings);
                 string labelText = GameText.Get(labelKey);
-
                 bool isToggle = TryGetToggleState(idx, settings, out bool toggleOn);
-                ColorRgba labelColor = isToggle && !toggleOn ? UiPalette.TextMuted : UiPalette.TextPrimary;
-                ColorRgba valueColor = isToggle
-                    ? (toggleOn ? s_toggleOnValueText : UiPalette.TextMuted)
-                    : UiPalette.TextWarm;
+                DrawOptionTileText(spriteBatch, font, in rect, labelText, valueText, isToggle, toggleOn, black);
+            }
 
-                TextMeasureOutcome valMeasure = font.MeasureString(valueText, TextLayoutOptions.Default, 1f);
-                TextMeasureOutcome lblMeasure = font.MeasureString(labelText, TextLayoutOptions.Default, 1f);
-                float textY = rect.Y + MathF.Floor((rect.Height - MathF.Max(lblMeasure.Height, valMeasure.Height)) * 0.5f);
-                float valueX = rect.Right - padX - valMeasure.Width;
-                float maxLabelW = MathF.Max(0f, valueX - (rect.X + padX) - 10f);
-
-                NineSliceUiSkin.DrawTruncatedOutlinedString(
-                    spriteBatch,
-                    font,
-                    labelText,
-                    new Vector2(rect.X + padX, textY),
-                    maxLabelW,
-                    labelColor,
-                    black,
-                    1f);
-                spriteBatch.DrawOutlinedString(
-                    font,
-                    valueText,
-                    new Vector2(valueX, textY),
-                    valueColor,
-                    black,
-                    1,
-                    1f);
+            if (isSingleplayer)
+            {
+                RectangleF cheatsRect = GetLocalCheatsButtonRect(ox, oy);
+                string labelText = GameText.Get("singleplayer.field.allow_cheats");
+                string valueText = GameText.Get(localCheatsEnabled ? "settings.on" : "settings.off");
+                DrawOptionTileText(spriteBatch, font, in cheatsRect, labelText, valueText, isToggle: true, localCheatsEnabled, black);
             }
         }
         else
@@ -382,7 +447,7 @@ internal sealed class SettingsModalWidget
             DrawControlColumnText(spriteBatch, font, black, ox + 344f, oy, 68f, 204f, ControlBindings.Menus);
         }
 
-        NineSliceUiSkin.DrawCenteredText(spriteBatch, font, GameText.Get("settings.done"), GetDoneButtonRect(ox, oy, w, _page), UiPalette.TextPrimary, black, 1f);
+        NineSliceUiSkin.DrawCenteredText(spriteBatch, font, GameText.Get("settings.done"), GetDoneButtonRect(ox, oy, w, _page, isSingleplayer), UiPalette.TextPrimary, black, 1f);
     }
 
     /// <summary>Cycles camera zoom preset: Wide -&gt; Standard -&gt; Close -&gt; Wide.</summary>
@@ -482,16 +547,86 @@ internal sealed class SettingsModalWidget
         return GetMenuReturnToTitleRect(ox, oy);
     }
 
-    internal static RectangleF GetDoneButtonRectForTesting(int viewportWidth, int viewportHeight, bool controlsPage)
+    internal static RectangleF GetDoneButtonRectForTesting(int viewportWidth, int viewportHeight, bool controlsPage, bool isSingleplayer = false)
     {
         float w = controlsPage ? ControlsPanelW : OptionsPanelW;
-        float h = controlsPage ? ControlsPanelH : OptionsPanelH;
+        float h = controlsPage ? ControlsPanelH : (isSingleplayer ? OptionsSingleplayerPanelH : OptionsPanelH);
         (float ox, float oy) = OriginFor(w, h, viewportWidth, viewportHeight);
-        return GetDoneButtonRect(ox, oy, w, controlsPage ? SettingsPage.Controls : SettingsPage.Options);
+        return GetDoneButtonRect(ox, oy, w, controlsPage ? SettingsPage.Controls : SettingsPage.Options, isSingleplayer);
     }
 
-    private (float Ox, float Oy, float Width, float Height) ComputeFrame(int viewportWidth, int viewportHeight) =>
-        Frame(_page, viewportWidth, viewportHeight);
+    internal static RectangleF GetLocalCheatsButtonRectForTesting(int viewportWidth, int viewportHeight)
+    {
+        (float ox, float oy) = OriginFor(OptionsPanelW, OptionsSingleplayerPanelH, viewportWidth, viewportHeight);
+        return GetLocalCheatsButtonRect(ox, oy);
+    }
+
+    internal static RectangleF GetCheatsConfirmAcceptRectForTesting(int viewportWidth, int viewportHeight)
+    {
+        RectangleF dialog = GetCheatsConfirmDialogRect(viewportWidth, viewportHeight);
+        return GetCheatsConfirmAcceptRect(in dialog);
+    }
+
+    internal static RectangleF GetCheatsConfirmCancelRectForTesting(int viewportWidth, int viewportHeight)
+    {
+        RectangleF dialog = GetCheatsConfirmDialogRect(viewportWidth, viewportHeight);
+        return GetCheatsConfirmCancelRect(in dialog);
+    }
+
+    private (float Ox, float Oy, float Width, float Height) ComputeFrame(int viewportWidth, int viewportHeight, bool isSingleplayer = false) =>
+        Frame(_page, viewportWidth, viewportHeight, isSingleplayer);
+
+    private static void DrawToggleButton(SpriteBatch spriteBatch, NineSliceUiSkin skin, in RectangleF rect, bool on, bool hover)
+    {
+        ColorRgba fill = on
+            ? (hover ? s_toggleOnHoverFill : s_toggleOnFill)
+            : (hover ? UiPalette.SlotHoverFill : UiPalette.SlotFill);
+        ColorRgba border = hover
+            ? UiPalette.BorderActive
+            : (on ? UiPalette.ConfirmBorder : UiPalette.BorderSubtle);
+        skin.DrawButton(spriteBatch, in rect, fill, border);
+    }
+
+    private static void DrawOptionTileText(
+        SpriteBatch spriteBatch,
+        BitmapFont font,
+        in RectangleF rect,
+        string labelText,
+        string valueText,
+        bool isToggle,
+        bool toggleOn,
+        ColorRgba black)
+    {
+        const float padX = 14f;
+        ColorRgba labelColor = isToggle && !toggleOn ? UiPalette.TextMuted : UiPalette.TextPrimary;
+        ColorRgba valueColor = isToggle
+            ? (toggleOn ? s_toggleOnValueText : UiPalette.TextMuted)
+            : UiPalette.TextWarm;
+
+        TextMeasureOutcome valMeasure = font.MeasureString(valueText, TextLayoutOptions.Default, 1f);
+        TextMeasureOutcome lblMeasure = font.MeasureString(labelText, TextLayoutOptions.Default, 1f);
+        float textY = rect.Y + MathF.Floor((rect.Height - MathF.Max(lblMeasure.Height, valMeasure.Height)) * 0.5f);
+        float valueX = rect.Right - padX - valMeasure.Width;
+        float maxLabelW = MathF.Max(0f, valueX - (rect.X + padX) - 10f);
+
+        NineSliceUiSkin.DrawTruncatedOutlinedString(
+            spriteBatch,
+            font,
+            labelText,
+            new Vector2(rect.X + padX, textY),
+            maxLabelW,
+            labelColor,
+            black,
+            1f);
+        spriteBatch.DrawOutlinedString(
+            font,
+            valueText,
+            new Vector2(valueX, textY),
+            valueColor,
+            black,
+            1,
+            1f);
+    }
 
     private static void DrawNeutralMenuButton(SpriteBatch spriteBatch, NineSliceUiSkin skin, RectangleF rect, Vector2? mouseScreenPos)
     {

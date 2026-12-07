@@ -416,7 +416,14 @@ public sealed class HudInput
     {
         (mousePos, viewportWidth, viewportHeight) = this.ToCanvas(mousePos, viewportWidth, viewportHeight);
         SettingsModalAction action = _state.IsVisible && _state.ShowSettingsModal && viewportWidth > 0 && viewportHeight > 0
-            ? _settingsModal.HandleClick(mousePos, _settings, viewportWidth, viewportHeight)
+            ? _settingsModal.HandleClick(
+                mousePos,
+                _settings,
+                viewportWidth,
+                viewportHeight,
+                _state.IsSingleplayer,
+                _state.LocalCheatsEnabled,
+                _state.LocalCheatsUsed)
             : SettingsModalAction.None;
         _resources.UiScale.Choice = _settings.UiScaleChoice; // a new UI scale applies at once, in the world and back in the menus
         return action;

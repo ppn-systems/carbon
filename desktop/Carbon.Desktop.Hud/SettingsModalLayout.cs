@@ -16,18 +16,22 @@ internal static class SettingsModalLayout
     internal const float MenuPanelH = 292f;
     internal const float OptionsPanelW = 660f;
     internal const float OptionsPanelH = 420f;
+    internal const float OptionsSingleplayerPanelH = 474f;
     internal const float ControlsPanelW = 660f;
     internal const float ControlsPanelH = 528f;
     internal const float ControlsFirstRowY = 92f;
     internal const float ControlsRowStep = 30f;
     internal const float ControlsCardHeight = 408f;
+    internal const float CheatsConfirmW = 460f;
+    internal const float CheatsConfirmH = 224f;
 
     /// <summary>Gets the panel origin and size of <paramref name="page"/>, centred in the viewport.</summary>
-    internal static (float Ox, float Oy, float Width, float Height) Frame(SettingsPage page, int viewportWidth, int viewportHeight)
+    internal static (float Ox, float Oy, float Width, float Height) Frame(SettingsPage page, int viewportWidth, int viewportHeight, bool isSingleplayer = false)
     {
         (float w, float h) = page switch
         {
-            SettingsPage.Options or SettingsPage.Audio => (OptionsPanelW, OptionsPanelH),
+            SettingsPage.Options => (OptionsPanelW, isSingleplayer ? OptionsSingleplayerPanelH : OptionsPanelH),
+            SettingsPage.Audio => (OptionsPanelW, OptionsPanelH),
             SettingsPage.Controls => (ControlsPanelW, ControlsPanelH),
             SettingsPage.Menu or _ => (MenuPanelW, MenuPanelH),
         };
@@ -38,6 +42,10 @@ internal static class SettingsModalLayout
     /// <summary>Gets an option button rectangle in row <paramref name="row"/> (<c>0..4</c>), col <paramref name="col"/> (<c>0..1</c>).</summary>
     internal static RectangleF GetOptionButtonRect(float ox, float oy, int row, int col) =>
         new(ox + 10f + (col * 328f), oy + 56f + (row * 54f), 312f, 44f);
+
+    /// <summary>Gets the singleplayer-only Allow Cheats toggle row across the bottom of the Options grid.</summary>
+    internal static RectangleF GetLocalCheatsButtonRect(float ox, float oy) =>
+        new(ox + 10f, oy + 56f + (5 * 54f), 640f, 44f);
 
     internal static (float Ox, float Oy) OriginFor(float w, float h, int viewportWidth, int viewportHeight) =>
         (MathF.Floor((viewportWidth - w) * 0.5f), MathF.Floor((viewportHeight - h) * 0.5f));
@@ -54,9 +62,26 @@ internal static class SettingsModalLayout
 
     internal static RectangleF GetMenuReturnToTitleRect(float ox, float oy) => new(ox + 10f, oy + 224f, 440f, 42f);
 
-    internal static RectangleF GetDoneButtonRect(float ox, float oy, float panelW, SettingsPage page)
+    internal static RectangleF GetDoneButtonRect(float ox, float oy, float panelW, SettingsPage page, bool isSingleplayer = false)
     {
-        float y = page == SettingsPage.Controls ? oy + 476f : oy + 356f;
+        float y = page switch
+        {
+            SettingsPage.Controls => oy + 476f,
+            SettingsPage.Options when isSingleplayer => oy + 410f,
+            SettingsPage.Menu or SettingsPage.Audio or SettingsPage.Options or _ => oy + 356f,
+        };
         return new(ox + MathF.Floor((panelW - 260f) * 0.5f), y, 260f, 40f);
     }
+
+    internal static RectangleF GetCheatsConfirmDialogRect(int viewportWidth, int viewportHeight)
+    {
+        (float ox, float oy) = OriginFor(CheatsConfirmW, CheatsConfirmH, viewportWidth, viewportHeight);
+        return new(ox, oy, CheatsConfirmW, CheatsConfirmH);
+    }
+
+    internal static RectangleF GetCheatsConfirmAcceptRect(in RectangleF dialog) =>
+        new(dialog.X + 20f, dialog.Bottom - 56f, 200f, 38f);
+
+    internal static RectangleF GetCheatsConfirmCancelRect(in RectangleF dialog) =>
+        new(dialog.X + 240f, dialog.Bottom - 56f, 200f, 38f);
 }

@@ -5,7 +5,10 @@ using System.Numerics;
 using System.Threading.Tasks;
 using Carbon.Contracts.Entities;
 using Carbon.Desktop.Abstractions.Configuration;
+using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Session;
+using Carbon.Desktop.Abstractions.Singleplayer;
+using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Gameplay.Input;
 using Carbon.Desktop.Input;
 using Carbon.Desktop.Menu;
@@ -110,6 +113,18 @@ internal sealed class WorldModalInputRouter(
         else if (act == SettingsModalAction.ZoomChanged && !options.MacroView)
         {
             applyZoomPreset(hud.Settings.CameraZoomPreset);
+        }
+        else if (act == SettingsModalAction.ToggleLocalCheats && flow.IsSingleplayer && flow.ActiveLocalWorld is { } activeWorld)
+        {
+            bool nextCheats = !hudState.LocalCheatsEnabled;
+            LocalWorldEntry updated = flow.Worlds.Update(activeWorld.Id, activeWorld.Name, nextCheats);
+            flow.ActiveLocalWorld = updated;
+            _ = flow.LocalWorld.TrySetCheatsEnabled(nextCheats);
+            hudState.LocalCheatsEnabled = updated.AllowCheats;
+            hudState.LocalCheatsUsed = updated.CheatsUsed;
+            hud.PushNotification(
+                GameText.Get(nextCheats ? "settings.local_cheats_enabled" : "settings.local_cheats_disabled"),
+                NoticeTone.Info);
         }
     }
 

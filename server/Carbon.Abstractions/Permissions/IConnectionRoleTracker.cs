@@ -43,4 +43,7 @@ public interface IConnectionRoleTracker
 
     /// <summary>Refreshes Nalix transport permission levels for every active tracked connection (e.g. after <c>/reload</c>).</summary>
     void RefreshAllConnectionLevels();
+
+    /// <summary>Updates the live singleplayer Allow Cheats override and returns affected active connection IDs.</summary>
+    int SetSingleplayerAllowCheats(bool allowCheats, List<ulong> affectedConnections);
 }

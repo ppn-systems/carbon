@@ -124,7 +124,12 @@ public sealed class WorldGameplayScene : GameScene
         _cameraRig = new CameraRig2D(_camera, _options.MacroView);
         _cameraRig.Resize(context.WindowWidth, context.WindowHeight);
         _worldRenderer = new WorldSceneRenderer(context.Device, _options);
-        _hudState = new HudUiState { IsSingleplayer = _flow.IsSingleplayer };
+        _hudState = new HudUiState
+        {
+            IsSingleplayer = _flow.IsSingleplayer,
+            LocalCheatsEnabled = _flow.IsSingleplayer && _flow.ActiveLocalWorld?.AllowCheats == true,
+            LocalCheatsUsed = _flow.IsSingleplayer && (_flow.ActiveLocalWorld?.CheatsUsed == true || _flow.ActiveLocalWorld?.AllowCheats == true),
+        };
         _hudRenderer = new HudOverlayRenderer(context.Device, _worldRenderer.VectorArt, _hudState, _flow.Ui);
         // Screenshot runs stay deterministic: no first-session hints unless CARBON_UI_PREVIEW=onboarding:N asks for one.
         _hudRenderer.Onboarding.IsSuppressed = _options.AutoExit;
