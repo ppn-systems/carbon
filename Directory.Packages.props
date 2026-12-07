@@ -44,11 +44,11 @@
     <!-- Testing Stack -->
     <ItemGroup>
 		<PackageVersion Include="xunit" Version="2.9.3" />
-		<PackageVersion Include="NSubstitute" Version="5.3.0" />
+		<PackageVersion Include="NSubstitute" Version="6.2.0" />
 		<PackageVersion Include="FluentAssertions" Version="8.0.1" />
-		<PackageVersion Include="Microsoft.NET.Test.Sdk" Version="17.13.0" />
-		<PackageVersion Include="xunit.runner.visualstudio" Version="3.0.2" />
-		<PackageVersion Include="coverlet.collector" Version="6.0.4" />
+		<PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.12.0" />
+		<PackageVersion Include="xunit.runner.visualstudio" Version="4.0.2" />
+		<PackageVersion Include="coverlet.collector" Version="10.1.1" />
     </ItemGroup>
 
     <!-- Benchmarking (dev-only, ADR-061) -->
@@ -58,12 +58,12 @@
 
     <!-- Pure Native AOT Database Drivers & Logging -->
     <ItemGroup>
-        <PackageVersion Include="Npgsql" Version="10.0.3" />
-        <PackageVersion Include="Microsoft.Data.Sqlite" Version="10.0.13" />
-        <PackageVersion Include="SQLitePCLRaw.bundle_e_sqlite3" Version="3.0.3" />
-        <PackageVersion Include="Microsoft.Extensions.Caching.Memory" Version="10.0.10" />
-        <PackageVersion Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.13" />
-        <PackageVersion Include="Microsoft.Extensions.Logging.Console" Version="10.0.13" />
+        <PackageVersion Include="Npgsql" Version="11.0.0" />
+        <PackageVersion Include="Microsoft.Data.Sqlite" Version="11.0.0" />
+        <PackageVersion Include="SQLitePCLRaw.bundle_e_sqlite3" Version="3.0.5" />
+        <PackageVersion Include="Microsoft.Extensions.Caching.Memory" Version="11.0.0" />
+        <PackageVersion Include="Microsoft.Extensions.Logging.Abstractions" Version="11.0.0" />
+        <PackageVersion Include="Microsoft.Extensions.Logging.Console" Version="11.0.0" />
     </ItemGroup>
 
     <!-- SDK 10.0.402 (global.json) pins KnownILCompilerPack (Microsoft.DotNet.ILCompiler) to 10.0.13.
