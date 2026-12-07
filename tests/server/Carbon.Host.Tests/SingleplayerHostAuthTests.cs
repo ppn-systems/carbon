@@ -246,6 +246,79 @@ public sealed class SingleplayerHostAuthTests
         }
     }
 
+    [Theory]
+    [InlineData("127.0.0.1", true)]
+    [InlineData("localhost", true)]
+    [InlineData(" [::1] ", true)]
+    [InlineData("::1%1", true)]
+    [InlineData("fe80::1%eth0", false)]
+    [InlineData("203.0.113.10", false)]
+    [InlineData("", false)]
+    [InlineData("   ", false)]
+    public void IdentityHandlers_IsLoopbackAddress_HandlesIpv4Ipv6ZonesAndInvalidInputs(string raw, bool expected) =>
+        IdentityHandlers.IsLoopbackAddress(raw).Should().Be(expected);
+
+    [Fact]
+    public async Task AuthService_Singleplayer_SupportsSecretsOver256Bytes()
+    {
+        string longSecret = new('K', 320);
+        AccountRecord? stored = null;
+        IAccountStore accounts = Substitute.For<IAccountStore>();
+        accounts.FindByUsernameAsync("LOCAL", Arg.Any<CancellationToken>()).Returns(_ => Task.FromResult(stored));
+        accounts.TryCreateAsync(Arg.Any<AccountRecord>(), Arg.Any<CancellationToken>()).Returns(call =>
+        {
+            stored = call.Arg<AccountRecord>();
+            return Task.FromResult(true);
+        });
+
+        using AuthService auth = new(
+            accounts,
+            Substitute.For<ICharacterStore>(),
+            Substitute.For<IPasswordHasher>(),
+            singleplayer: new SingleplayerAuthOptions(true, longSecret));
+
+        AuthOutcome ok = await auth.LoginAsync("local", longSecret, WireProtocol.Version, "::1").ConfigureAwait(true);
+        AuthOutcome wrong = await auth.LoginAsync("local", longSecret + "!", WireProtocol.Version, "::1").ConfigureAwait(true);
+
+        ok.Status.Should().Be(AuthStatus.Ok);
+        wrong.Status.Should().Be(AuthStatus.InvalidCredentials);
+    }
+
+    [Fact]
+    public async Task AuthService_Singleplayer_DeniesRememberTokenIssueAndParentWatchdogDisposeIsIdempotent()
+    {
+        using AuthService auth = new(
+            Substitute.For<IAccountStore>(),
+            Substitute.For<ICharacterStore>(),
+            Substitute.For<IPasswordHasher>(),
+            singleplayer: new SingleplayerAuthOptions(true, EphemeralSecret));
+
+        RememberTokenIssue issued = await auth.IssueRememberTokenAsync(Guid.NewGuid()).ConfigureAwait(true);
+        issued.Token.IsZero.Should().BeTrue();
+
+        using CancellationTokenSource cts = new();
+        using ParentProcessWatchdog watchdog = new(Environment.ProcessId, stdinReader: null, isProcessAlive: _ => true, cts);
+        watchdog.Dispose();
+        watchdog.Dispose();
+        cts.IsCancellationRequested.Should().BeFalse();
+    }
+
+    [Fact]
+    public void HostRuntimeOptions_WithEnvironmentOverrides_PreservesSingleplayerFields()
+    {
+        HostRuntimeOptions options = new();
+        options.ApplyCommandLineArgs(["--singleplayer", "--parent-pid=4321"]);
+        options.SingleplayerSecret = EphemeralSecret;
+
+        HostRuntimeOptions cloned = options.WithEnvironmentOverrides(_ => null);
+
+        cloned.Singleplayer.Should().BeTrue();
+        cloned.ParentPid.Should().Be(4321);
+        cloned.SingleplayerSecret.Should().Be(EphemeralSecret);
+        cloned.EnableWebSocket.Should().BeFalse();
+        cloned.WebSocketPort.Should().Be(0);
+    }
+
     private sealed class BlockingEofReader : TextReader
     {
         private readonly ManualResetEventSlim _eof = new(false);

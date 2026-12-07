@@ -39,4 +39,41 @@
         <Content Include="..\..\resources\client\**\*.ini" Link="resources\client\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     </ItemGroup>
 
+    <Target Name="StageLocalHostSidecar" AfterTargets="Build" Condition="'$(DesignTimeBuild)' != 'true' and '$(StageLocalHostSidecar)' != 'false'">
+        <MSBuild Projects="..\..\server\Carbon.Host\Carbon.Host.csproj" Targets="Build" Properties="Configuration=$(Configuration)">
+            <Output TaskParameter="TargetOutputs" ItemName="_StagedLocalHostAssembly" />
+        </MSBuild>
+        <PropertyGroup>
+            <_StagedLocalHostDir>$([System.IO.Path]::GetDirectoryName('%(_StagedLocalHostAssembly.Identity)'))</_StagedLocalHostDir>
+        </PropertyGroup>
+        <ItemGroup>
+            <_StagedLocalHostFiles Include="$(_StagedLocalHostDir)\**\*" Exclude="$(_StagedLocalHostDir)\**\*.pdb" />
+        </ItemGroup>
+        <Copy SourceFiles="@(_StagedLocalHostFiles)" DestinationFiles="@(_StagedLocalHostFiles->'$(TargetDir)host\%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" />
+    </Target>
+
+    <Target Name="EmitCarbonLauncher" AfterTargets="Build" Condition="'$(DesignTimeBuild)' != 'true'">
+        <PropertyGroup>
+            <_LauncherExt Condition="'$(OS)' == 'Windows_NT'">.exe</_LauncherExt>
+        </PropertyGroup>
+        <Copy SourceFiles="$(TargetDir)$(AssemblyName)$(_LauncherExt)" DestinationFiles="$(TargetDir)Carbon$(_LauncherExt)" SkipUnchangedFiles="true" Condition="Exists('$(TargetDir)$(AssemblyName)$(_LauncherExt)')" />
+    </Target>
+
+    <Target Name="StagePublishedLocalHostAndLauncher" AfterTargets="Publish">
+        <PropertyGroup>
+            <_LauncherExt Condition="'$(OS)' == 'Windows_NT'">.exe</_LauncherExt>
+        </PropertyGroup>
+        <MSBuild Projects="..\..\server\Carbon.Host\Carbon.Host.csproj" Targets="Build" Properties="Configuration=$(Configuration)">
+            <Output TaskParameter="TargetOutputs" ItemName="_PublishedLocalHostAssembly" />
+        </MSBuild>
+        <PropertyGroup>
+            <_PublishedLocalHostDir>$([System.IO.Path]::GetDirectoryName('%(_PublishedLocalHostAssembly.Identity)'))</_PublishedLocalHostDir>
+        </PropertyGroup>
+        <ItemGroup>
+            <_PublishedLocalHostFiles Include="$(_PublishedLocalHostDir)\**\*" Exclude="$(_PublishedLocalHostDir)\**\*.pdb" />
+        </ItemGroup>
+        <Copy SourceFiles="@(_PublishedLocalHostFiles)" DestinationFiles="@(_PublishedLocalHostFiles->'$(PublishDir)host\%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" />
+        <Copy SourceFiles="$(PublishDir)$(AssemblyName)$(_LauncherExt)" DestinationFiles="$(PublishDir)Carbon$(_LauncherExt)" SkipUnchangedFiles="true" Condition="Exists('$(PublishDir)$(AssemblyName)$(_LauncherExt)')" />
+    </Target>
+
 </Project>

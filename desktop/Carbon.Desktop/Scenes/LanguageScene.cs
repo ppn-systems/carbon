@@ -159,8 +159,7 @@ internal sealed class LanguageScene : MenuScene
 
         if (_filtered.Count > VisibleRows && Math.Abs(mouse.ScrollDelta.Y) > 0.01f)
         {
-            int delta = mouse.ScrollDelta.Y > 0 ? -1 : 1;
-            _scrollOffset = Math.Clamp(_scrollOffset + delta, 0, Math.Max(0, _filtered.Count - VisibleRows));
+            _scrollOffset = MenuListScrollbar.StepWheel(mouse.ScrollDelta.Y, _filtered.Count, VisibleRows, _scrollOffset);
         }
 
         if (_filtered.Count > 0)
@@ -304,17 +303,6 @@ internal sealed class LanguageScene : MenuScene
         this.EnsureSelectedVisible();
     }
 
-    private void EnsureSelectedVisible()
-    {
-        if (_selectedIndex < _scrollOffset)
-        {
-            _scrollOffset = _selectedIndex;
-        }
-        else if (_selectedIndex >= _scrollOffset + VisibleRows)
-        {
-            _scrollOffset = _selectedIndex - VisibleRows + 1;
-        }
-
-        _scrollOffset = Math.Clamp(_scrollOffset, 0, Math.Max(0, _filtered.Count - VisibleRows));
-    }
+    private void EnsureSelectedVisible() =>
+        _scrollOffset = MenuListScrollbar.EnsureVisible(_selectedIndex, _filtered.Count, VisibleRows, _scrollOffset);
 }

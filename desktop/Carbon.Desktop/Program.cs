@@ -78,6 +78,7 @@ public static class Program
         SpriteBatch? spriteBatch = null;
         SceneDirector? sceneDirector = null;
         GameAudio? audio = null;
+        MenuFlow? menuFlow = null;
 
         try
         {
@@ -87,7 +88,7 @@ public static class Program
                 spriteBatch = new SpriteBatch(w.Device);
                 sceneDirector = new SceneDirector(w, camera);
                 audio = GameAudio.Create(Path.Combine(AppContext.BaseDirectory, "resources", "audio"), UiSettings.LoadOrDefault());
-                MenuFlow flow = new(
+                menuFlow = new(
                     session,
                     options,
                     camera,
@@ -101,8 +102,8 @@ public static class Program
                 };
                 sceneDirector.ChangeScene(
                     options.AutoLogin || !string.IsNullOrWhiteSpace(options.CaptureScene)
-                        ? new StartScene(flow)
-                        : new BootSplashScene(flow));
+                        ? new StartScene(menuFlow)
+                        : new BootSplashScene(menuFlow));
 
                 Console.WriteLine("=== CARBON ONLINE DESKTOP CLIENT ===");
                 Console.WriteLine($"Target Server: {options.ServerHost}:{options.ServerTcpPort} (TCP + Authenticated UDP)");
@@ -133,6 +134,8 @@ public static class Program
             {
                 sceneDirector?.Dispose();
                 sceneDirector = null;
+                menuFlow?.Dispose();
+                menuFlow = null;
                 spriteBatch?.Dispose();
                 spriteBatch = null;
                 audio?.Dispose();
@@ -144,6 +147,7 @@ public static class Program
         finally
         {
             sceneDirector?.Dispose();
+            menuFlow?.Dispose();
             spriteBatch?.Dispose();
             audio?.Dispose();
         }

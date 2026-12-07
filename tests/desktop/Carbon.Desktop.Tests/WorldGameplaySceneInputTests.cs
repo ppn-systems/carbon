@@ -71,17 +71,20 @@ public sealed class WorldGameplaySceneInputTests : IDisposable
         window.Input.Returns(_input);
         _context = new SceneContext(window, new Camera2D(1280f, 720f), _scenes);
 
-        MenuFlow flow = new(_fake, new DesktopOptions(), _camera, Substitute.For<IRememberedAccountStore>(), ServerDirectory.FromIni(null, "127.0.0.1", 7777));
-        _scene = new WorldGameplayScene(flow);
+        _flow = new(_fake, new DesktopOptions(), _camera, Substitute.For<IRememberedAccountStore>(), ServerDirectory.FromIni(null, "127.0.0.1", 7777));
+        _scene = new WorldGameplayScene(_flow);
         _scene.Load(_context);
         _scene.Enter(_context);
     }
+
+    private readonly MenuFlow _flow;
 
     private HudUiState Hud => _scene.HudState;
 
     public void Dispose()
     {
         _scene.Dispose();
+        _flow.Dispose();
         _scenes.Dispose();
         ((IAsyncDisposable)_fake).DisposeAsync().AsTask().GetAwaiter().GetResult();
     }

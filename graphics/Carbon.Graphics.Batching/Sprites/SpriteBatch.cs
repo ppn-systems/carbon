@@ -30,6 +30,8 @@ public sealed class SpriteBatch : IDisposable
     private readonly IndexBuffer _ebo;
     private readonly VertexArray _vao;
     private readonly IShader _defaultShader;
+    private readonly int _defaultViewProjLocation;
+    private readonly int _defaultTextureLocation;
 
     private readonly SpriteBatchItem[] _items = new SpriteBatchItem[MaxBatchItems];
     private readonly Vertex2D[] _vertexScratch = new Vertex2D[MaxVertices];
@@ -55,6 +57,8 @@ public sealed class SpriteBatch : IDisposable
         _stateCache = device.StateCache ?? throw new ArgumentException("The graphics device must expose a valid StateCache.", nameof(device));
 
         _defaultShader = BuiltinShaders.CreateSpriteShader(device.Gl, _stateCache);
+        _defaultViewProjLocation = _defaultShader.GetUniformLocation("uViewProjection");
+        _defaultTextureLocation = _defaultShader.GetUniformLocation("uTexture");
         _activeShader = _defaultShader;
 
         // Unbind any active VAO before allocating GPU buffers so GL_ELEMENT_ARRAY_BUFFER state cannot leak.
@@ -96,9 +100,16 @@ public sealed class SpriteBatch : IDisposable
         _blendState = blendState ?? BlendState.NonPremultiplied;
         _transformMatrix = transformMatrix ?? Matrix4x4.Identity;
         _activeShader = customShader ?? _defaultShader;
-
-        _uViewProjLocation = _activeShader.GetUniformLocation("uViewProjection");
-        _uTextureLocation = _activeShader.GetUniformLocation("uTexture");
+        if (ReferenceEquals(_activeShader, _defaultShader))
+        {
+            _uViewProjLocation = _defaultViewProjLocation;
+            _uTextureLocation = _defaultTextureLocation;
+        }
+        else
+        {
+            _uViewProjLocation = _activeShader.GetUniformLocation("uViewProjection");
+            _uTextureLocation = _activeShader.GetUniformLocation("uTexture");
+        }
 
         _hasBegun = true;
     }
@@ -323,24 +334,8 @@ public sealed class SpriteBatch : IDisposable
 
     private void RenderUnsorted()
     {
-        int batchStart = 0;
-        ITexture? currentTexture = null;
-
         for (int i = 0; i < _itemCount; i++)
         {
-            ITexture itemTexture = _items[i].Texture;
-
-            if (currentTexture is null)
-            {
-                currentTexture = itemTexture;
-            }
-            else if (currentTexture.Handle != itemTexture.Handle)
-            {
-                this.DrawItemRange(batchStart, i - batchStart, currentTexture);
-                currentTexture = itemTexture;
-                batchStart = i;
-            }
-
             int vBase = i * VerticesPerItem;
             _vertexScratch[vBase + 0] = _items[i].VertexTL;
             _vertexScratch[vBase + 1] = _items[i].VertexTR;
@@ -348,9 +343,29 @@ public sealed class SpriteBatch : IDisposable
             _vertexScratch[vBase + 3] = _items[i].VertexBL;
         }
 
+        _vbo.ReplaceData(_vertexScratch.AsSpan(0, _itemCount * VerticesPerItem));
+
+        int batchStart = 0;
+        ITexture? currentTexture = null;
+
+        for (int i = 0; i < _itemCount; i++)
+        {
+            ITexture itemTexture = _items[i].Texture;
+            if (currentTexture is null)
+            {
+                currentTexture = itemTexture;
+            }
+            else if (currentTexture.Handle != itemTexture.Handle)
+            {
+                this.DrawIndexedRange(batchStart, i - batchStart, currentTexture);
+                currentTexture = itemTexture;
+                batchStart = i;
+            }
+        }
+
         if (currentTexture is not null && _itemCount > batchStart)
         {
-            this.DrawItemRange(batchStart, _itemCount - batchStart, currentTexture);
+            this.DrawIndexedRange(batchStart, _itemCount - batchStart, currentTexture);
         }
     }
 
@@ -363,25 +378,9 @@ public sealed class SpriteBatch : IDisposable
 
         _sortIndices.AsSpan(0, _itemCount).Sort(new SpriteItemComparer(_items));
 
-        int batchStart = 0;
-        ITexture? currentTexture = null;
-
         for (int i = 0; i < _itemCount; i++)
         {
             int itemIndex = _sortIndices[i];
-            ITexture itemTexture = _items[itemIndex].Texture;
-
-            if (currentTexture is null)
-            {
-                currentTexture = itemTexture;
-            }
-            else if (currentTexture.Handle != itemTexture.Handle)
-            {
-                this.DrawItemRange(batchStart, i - batchStart, currentTexture);
-                currentTexture = itemTexture;
-                batchStart = i;
-            }
-
             int vBase = i * VerticesPerItem;
             _vertexScratch[vBase + 0] = _items[itemIndex].VertexTL;
             _vertexScratch[vBase + 1] = _items[itemIndex].VertexTR;
@@ -389,22 +388,36 @@ public sealed class SpriteBatch : IDisposable
             _vertexScratch[vBase + 3] = _items[itemIndex].VertexBL;
         }
 
+        _vbo.ReplaceData(_vertexScratch.AsSpan(0, _itemCount * VerticesPerItem));
+
+        int batchStart = 0;
+        ITexture? currentTexture = null;
+
+        for (int i = 0; i < _itemCount; i++)
+        {
+            ITexture itemTexture = _items[_sortIndices[i]].Texture;
+            if (currentTexture is null)
+            {
+                currentTexture = itemTexture;
+            }
+            else if (currentTexture.Handle != itemTexture.Handle)
+            {
+                this.DrawIndexedRange(batchStart, i - batchStart, currentTexture);
+                currentTexture = itemTexture;
+                batchStart = i;
+            }
+        }
+
         if (currentTexture is not null && _itemCount > batchStart)
         {
-            this.DrawItemRange(batchStart, _itemCount - batchStart, currentTexture);
+            this.DrawIndexedRange(batchStart, _itemCount - batchStart, currentTexture);
         }
     }
 
-    private void DrawItemRange(int itemStart, int itemCount, ITexture texture)
+    private void DrawIndexedRange(int itemStart, int itemCount, ITexture texture)
     {
         texture.Bind(0);
-
-        int vertexStart = itemStart * VerticesPerItem;
-        int vertexCount = itemCount * VerticesPerItem;
         uint indexCount = (uint)(itemCount * IndicesPerItem);
-
-        _vbo.SetData(_vertexScratch.AsSpan(vertexStart, vertexCount), (uint)vertexStart, discardBuffer: itemStart == 0);
-
         _device.DrawElements(PrimitiveType.Triangles, indexCount, DrawElementsType.UnsignedInt, (nuint)(itemStart * IndicesPerItem * sizeof(uint)));
     }
 

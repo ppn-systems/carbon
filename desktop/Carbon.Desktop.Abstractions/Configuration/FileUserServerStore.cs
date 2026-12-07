@@ -78,10 +78,11 @@ public sealed class FileUserServerStore : IUserServerStore
 
         StringBuilder sb = new();
         _ = sb.AppendLine("; Carbon player-added multiplayer servers (ADR-064)");
+        HashSet<string> usedIds = new(StringComparer.Ordinal);
         for (int i = 0; i < servers.Count; i++)
         {
             GameServer server = servers[i];
-            string sectionId = SanitizeSectionId(server.Id, i);
+            string sectionId = AllocateUniqueId(SanitizeSectionId(server.Id, i), usedIds);
             _ = sb.AppendLine(CultureInfo.InvariantCulture, $"[server.{sectionId}]");
             _ = sb.AppendLine(CultureInfo.InvariantCulture, $"name = {IniDocument.Escape(server.Name)}");
             _ = sb.AppendLine(CultureInfo.InvariantCulture, $"host = {IniDocument.Escape(server.Host)}");
@@ -91,6 +92,26 @@ public sealed class FileUserServerStore : IUserServerStore
         string temp = _path + ".tmp";
         File.WriteAllText(temp, sb.ToString(), s_utf8NoBom);
         File.Move(temp, _path, overwrite: true);
+    }
+
+    private static string AllocateUniqueId(string baseId, HashSet<string> used)
+    {
+        if (used.Add(baseId))
+        {
+            return baseId;
+        }
+
+        int suffix = 2;
+        while (true)
+        {
+            string candidate = string.Create(CultureInfo.InvariantCulture, $"{baseId}_{suffix}");
+            if (used.Add(candidate))
+            {
+                return candidate;
+            }
+
+            suffix++;
+        }
     }
 
     private static string SanitizeSectionId(string rawId, int index)

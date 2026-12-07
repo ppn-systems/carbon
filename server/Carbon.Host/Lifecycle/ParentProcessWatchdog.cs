@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
 using System.Threading;
@@ -18,6 +19,7 @@ internal sealed class ParentProcessWatchdog : IDisposable
     private readonly CancellationTokenSource _monitorCts = new();
     private readonly Task? _parentTask;
     private readonly Thread? _stdinThread;
+    private int _disposed;
 
     /// <summary>Initializes a new watchdog monitoring <paramref name="parentPid"/> and/or <c>stdin</c> EOF.</summary>
     public ParentProcessWatchdog(int? parentPid, bool watchStdinEof, CancellationTokenSource shutdownCts)
@@ -40,7 +42,9 @@ internal sealed class ParentProcessWatchdog : IDisposable
 
         if (parentPid is > 0)
         {
-            _parentTask = WatchParentAsync(parentPid.Value, isProcessAlive ?? DefaultIsProcessAlive, shutdownCts, _monitorCts.Token);
+            _parentTask = isProcessAlive is null
+                ? WaitForParentExitAsync(parentPid.Value, shutdownCts, _monitorCts.Token)
+                : WatchParentPollingAsync(parentPid.Value, isProcessAlive, shutdownCts, _monitorCts.Token);
         }
 
         if (stdinReader is not null)
@@ -59,6 +63,11 @@ internal sealed class ParentProcessWatchdog : IDisposable
     /// <inheritdoc/>
     public void Dispose()
     {
+        if (Interlocked.Exchange(ref _disposed, 1) != 0)
+        {
+            return;
+        }
+
         _monitorCts.Cancel();
         try
         {
@@ -75,7 +84,31 @@ internal sealed class ParentProcessWatchdog : IDisposable
         _monitorCts.Dispose();
     }
 
-    private static async Task WatchParentAsync(
+    private static async Task WaitForParentExitAsync(
+        int parentPid,
+        CancellationTokenSource shutdownCts,
+        CancellationToken monitorToken)
+    {
+        try
+        {
+            using Process parent = Process.GetProcessById(parentPid);
+            if (!parent.HasExited)
+            {
+                await parent.WaitForExitAsync(monitorToken).ConfigureAwait(false);
+            }
+
+            await CancelShutdownAsync(shutdownCts).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException)
+        {
+        }
+        catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or Win32Exception)
+        {
+            await CancelShutdownAsync(shutdownCts).ConfigureAwait(false);
+        }
+    }
+
+    private static async Task WatchParentPollingAsync(
         int parentPid,
         Func<int, bool> isProcessAlive,
         CancellationTokenSource shutdownCts,
@@ -87,7 +120,7 @@ internal sealed class ParentProcessWatchdog : IDisposable
             {
                 if (!isProcessAlive(parentPid))
                 {
-                    await shutdownCts.CancelAsync().ConfigureAwait(false);
+                    await CancelShutdownAsync(shutdownCts).ConfigureAwait(false);
                     return;
                 }
 
@@ -95,6 +128,17 @@ internal sealed class ParentProcessWatchdog : IDisposable
             }
         }
         catch (OperationCanceledException)
+        {
+        }
+    }
+
+    private static async Task CancelShutdownAsync(CancellationTokenSource shutdownCts)
+    {
+        try
+        {
+            await shutdownCts.CancelAsync().ConfigureAwait(false);
+        }
+        catch (ObjectDisposedException)
         {
         }
     }
@@ -128,23 +172,6 @@ internal sealed class ParentProcessWatchdog : IDisposable
         }
         catch (ObjectDisposedException)
         {
-        }
-    }
-
-    private static bool DefaultIsProcessAlive(int pid)
-    {
-        try
-        {
-            using Process parent = Process.GetProcessById(pid);
-            return !parent.HasExited;
-        }
-        catch (ArgumentException)
-        {
-            return false;
-        }
-        catch (InvalidOperationException)
-        {
-            return false;
         }
     }
 }

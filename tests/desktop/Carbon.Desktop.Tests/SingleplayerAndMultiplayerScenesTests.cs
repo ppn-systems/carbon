@@ -15,7 +15,9 @@ using Carbon.Desktop.Gameplay.Input;
 using Carbon.Desktop.Gameplay.Repair;
 using Carbon.Desktop.Input;
 using Carbon.Desktop.Menu;
+using Carbon.Desktop.Menu.Widgets;
 using Carbon.Desktop.Rendering.Hud;
+using Carbon.Desktop.Rendering.PostProcessing;
 using Carbon.Desktop.Scenes;
 using Carbon.Graphics.Batching.Camera;
 using Carbon.Graphics.Batching.Common;
@@ -96,6 +98,7 @@ public sealed class SingleplayerAndMultiplayerScenesTests : IDisposable, IAsyncD
             scene.Dispose();
         }
 
+        _flow.Dispose();
         _scenes.Dispose();
         if (Directory.Exists(_dir))
         {
@@ -444,6 +447,109 @@ public sealed class SingleplayerAndMultiplayerScenesTests : IDisposable, IAsyncD
         loading.CountMergedQuads(0f).Should().Be(0);
         loading.CountMergedQuads(0.58f).Should().BeLessThan(220);
         loading.CountMergedQuads(1f).Should().Be(21, "completed 21x21 white grid merges into 1 quad per row instead of 441");
+    }
+
+    [Fact]
+    public void MenuListScrollbar_And_SettingsHelpers_MaintainExpectedBoundsAndTransitions()
+    {
+        MenuListScrollbar.EnsureVisible(-1, 10, 5, 3).Should().Be(0);
+        MenuListScrollbar.EnsureVisible(0, 10, 5, 4).Should().Be(0);
+        MenuListScrollbar.EnsureVisible(7, 10, 5, 0).Should().Be(3);
+        MenuListScrollbar.EnsureVisible(9, 10, 5, 99).Should().Be(5);
+
+        MenuListScrollbar.ComputeGeometry(100f, 50f, 300f, 4, 5, 0, out RectangleF emptyTrack, out RectangleF emptyThumb);
+        emptyTrack.Should().Be(default(RectangleF));
+        emptyThumb.Should().Be(default(RectangleF));
+
+        MenuListScrollbar.ComputeGeometry(100f, 50f, 300f, 10, 5, 5, out RectangleF track, out RectangleF thumb);
+        track.Should().Be(new RectangleF(100f, 50f, 6f, 300f));
+        thumb.Height.Should().Be(150f);
+        thumb.Y.Should().BeApproximately(200f, 0.01f);
+
+        SettingsModalWidget.NextCameraZoomPreset(0).Should().Be(1);
+        SettingsModalWidget.NextCameraZoomPreset(2).Should().Be(0);
+        SettingsModalWidget.ZoomLabelKey(99).Should().Be("settings.zoom.close");
+        SettingsModalWidget.NextGraphicsQuality(GraphicsQuality.High).Should().Be(GraphicsQuality.Low);
+        SettingsModalWidget.GraphicsQualityLabelKey(GraphicsQuality.Medium).Should().Be("settings.quality.medium");
+    }
+
+    [Fact]
+    public async Task WorldLoadingScene_WhenCanceledDuringLogin_StopsLocalHost()
+    {
+        LocalWorldEntry world = _worlds.Create("CancelLoginWorld", 555UL);
+        TaskCompletionSource<AuthOutcome> loginGate = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        _localHost.StartAsync(world, Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult(new LocalWorldEndpoint("127.0.0.1", 59003, 59004, "local", "SECRET")));
+        _session.LoginAsync("127.0.0.1", 59003, "local", "SECRET", Arg.Any<CancellationToken>())
+            .Returns(call =>
+            {
+                CancellationToken ct = call.Arg<CancellationToken>();
+                ct.Register(() => loginGate.TrySetCanceled(ct));
+                return loginGate.Task;
+            });
+
+        using WorldLoadingScene loading = new(_flow, world);
+        loading.Enter(_context);
+        await Task.Delay(25).ConfigureAwait(true);
+
+        loading.Leave(_context);
+        await Task.Delay(40).ConfigureAwait(true);
+
+        await _localHost.Received(1).StopAsync().ConfigureAwait(true);
+    }
+
+    [Fact]
+    public void MenuSettingsScene_HoldingMouseOnAudioToggle_DoesNotFlipRepeatedly()
+    {
+        UiSettings initial = UiSettings.LoadOrDefault();
+        bool beforeMute = initial.MuteAll;
+        try
+        {
+            using MenuSettingsScene settings = new(_flow);
+            settings.Enter(_context);
+            settings.SelectHubView(MenuSettingsScene.SettingsHubPage.Audio);
+            settings.Update(_context, 0.016);
+
+            Vector2 muteAllCenter = CenterOf(SettingsModalWidget.GetAudioRowRectForTesting(1280, 720, 6));
+            bool[] down = new bool[8];
+            down[(int)MouseButton.Left] = true;
+
+            _mouse = new MouseSnapshot(muteAllCenter, Vector2.Zero, Vector2.Zero, down, new bool[8]);
+            settings.Update(_context, 0.016);
+
+            // Held mouse button across subsequent frames (currentButtons and previousButtons both down) must NOT re-toggle MuteAll.
+            _mouse = new MouseSnapshot(muteAllCenter, Vector2.Zero, Vector2.Zero, down, down);
+            settings.Update(_context, 0.016);
+            settings.Update(_context, 0.016);
+
+            UiSettings.LoadOrDefault().MuteAll.Should().Be(!beforeMute, "toggle only flips once on initial press");
+        }
+        finally
+        {
+            initial.Save();
+        }
+    }
+
+    [Fact]
+    public async Task LocalWorldHost_DisposeAsync_IsIdempotentAndClearsIsRunning()
+    {
+        using Carbon.Desktop.Networking.Singleplayer.LocalWorldHost host = new(new DesktopOptions());
+        await host.DisposeAsync().ConfigureAwait(true);
+        await host.DisposeAsync().ConfigureAwait(true);
+
+        host.IsRunning.Should().BeFalse();
+        await FluentActions.Awaiting(() => host.StartAsync(_worlds.Create("Disposed", 1UL)))
+            .Should().ThrowAsync<ObjectDisposedException>();
+    }
+
+    [Fact]
+    public void LocalWorldHost_SyncDispose_IsIdempotent()
+    {
+        using Carbon.Desktop.Networking.Singleplayer.LocalWorldHost host = new(new DesktopOptions());
+        host.Dispose();
+        host.Dispose();
+
+        host.IsRunning.Should().BeFalse();
     }
 
     private void Press(Key key)

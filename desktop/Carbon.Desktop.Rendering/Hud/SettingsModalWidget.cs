@@ -1,7 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using System.Globalization;
 using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Localization;
@@ -66,6 +65,45 @@ internal sealed class SettingsModalWidget
     {
         (float ox, float oy, float w, float h) = this.ComputeFrame(viewportWidth, viewportHeight);
         return mousePos.X >= ox && mousePos.X <= ox + w && mousePos.Y >= oy && mousePos.Y <= oy + h;
+    }
+
+    internal int HitAudioSlider(Vector2 mousePos, int viewportWidth, int viewportHeight)
+    {
+        if (_page != SettingsPage.Audio)
+        {
+            return -1;
+        }
+
+        (float ox, float oy, _, _) = this.ComputeFrame(viewportWidth, viewportHeight);
+        for (int idx = 0; idx < AudioSliderCount; idx++)
+        {
+            if (GetOptionButtonRect(ox, oy, idx / 2, idx % 2).Contains(mousePos))
+            {
+                return idx;
+            }
+        }
+
+        return -1;
+    }
+
+    internal bool UpdateAudioSlider(int sliderIndex, Vector2 mousePos, UiSettings settings, int viewportWidth, int viewportHeight)
+    {
+        ArgumentNullException.ThrowIfNull(settings);
+        if (_page != SettingsPage.Audio || sliderIndex is < 0 or >= AudioSliderCount)
+        {
+            return false;
+        }
+
+        (float ox, float oy, _, _) = this.ComputeFrame(viewportWidth, viewportHeight);
+        RectangleF rect = GetOptionButtonRect(ox, oy, sliderIndex / 2, sliderIndex % 2);
+        int next = SliderValueAt(in rect, mousePos.X);
+        if (GetSliderValue(sliderIndex, settings) == next)
+        {
+            return false;
+        }
+
+        SetSliderValue(sliderIndex, settings, next);
+        return true;
     }
 
     public SettingsModalAction HandleClick(Vector2 mousePos, UiSettings settings, int viewportWidth, int viewportHeight)
@@ -152,11 +190,11 @@ internal sealed class SettingsModalWidget
                     settings.ReduceFlashes = !settings.ReduceFlashes;
                     break;
                 case 4:
-                    settings.CameraZoomPreset = (settings.CameraZoomPreset + 1) % s_zoomLabels.Length;
+                    settings.CameraZoomPreset = NextCameraZoomPreset(settings.CameraZoomPreset);
                     settings.Save();
                     return SettingsModalAction.ZoomChanged;
                 case 5:
-                    settings.GraphicsQuality = (GraphicsQuality)(((int)settings.EffectiveGraphicsQuality + 1) % s_qualityLabels.Length);
+                    settings.GraphicsQuality = NextGraphicsQuality(settings.EffectiveGraphicsQuality);
                     break;
                 case 6:
                     settings.UiScaleChoice = NextUiScaleChoice(settings.UiScaleChoice);
@@ -316,13 +354,14 @@ internal sealed class SettingsModalWidget
                 float valueX = rect.Right - padX - valMeasure.Width;
                 float maxLabelW = MathF.Max(0f, valueX - (rect.X + padX) - 10f);
 
-                spriteBatch.DrawOutlinedString(
+                NineSliceUiSkin.DrawTruncatedOutlinedString(
+                    spriteBatch,
                     font,
-                    NineSliceUiSkin.TruncateToWidth(font, labelText, maxLabelW, 1f),
+                    labelText,
                     new Vector2(rect.X + padX, textY),
+                    maxLabelW,
                     labelColor,
                     black,
-                    1,
                     1f);
                 spriteBatch.DrawOutlinedString(
                     font,
@@ -345,6 +384,22 @@ internal sealed class SettingsModalWidget
 
         NineSliceUiSkin.DrawCenteredText(spriteBatch, font, GameText.Get("settings.done"), GetDoneButtonRect(ox, oy, w, _page), UiPalette.TextPrimary, black, 1f);
     }
+
+    /// <summary>Cycles camera zoom preset: Wide -&gt; Standard -&gt; Close -&gt; Wide.</summary>
+    internal static int NextCameraZoomPreset(int current) =>
+        Math.Clamp(current + 1 >= s_zoomLabels.Length ? 0 : Math.Max(0, current + 1), 0, s_zoomLabels.Length - 1);
+
+    /// <summary>Gets the localization key for camera zoom <paramref name="preset"/>.</summary>
+    internal static string ZoomLabelKey(int preset) =>
+        s_zoomLabels[Math.Clamp(preset, 0, s_zoomLabels.Length - 1)];
+
+    /// <summary>Cycles graphics quality preset: Low -&gt; Medium -&gt; High -&gt; Low.</summary>
+    internal static GraphicsQuality NextGraphicsQuality(GraphicsQuality current) =>
+        (GraphicsQuality)(((int)current + 1) % s_qualityLabels.Length);
+
+    /// <summary>Gets the localization key for graphics quality <paramref name="quality"/>.</summary>
+    internal static string GraphicsQualityLabelKey(GraphicsQuality quality) =>
+        s_qualityLabels[Math.Clamp((int)quality, 0, s_qualityLabels.Length - 1)];
 
     /// <summary>Cycles UI scale: Auto -&gt; 1 -&gt; 1.25 -&gt; 1.5 -&gt; 2 -&gt; Auto.</summary>
     internal static float? NextUiScaleChoice(float? current)
@@ -468,25 +523,26 @@ internal sealed class SettingsModalWidget
         ReadOnlySpan<ControlBinding> rows)
     {
         float actionX = colX + keyW + 10f;
+        Span<char> scratch = stackalloc char[256];
         for (int i = 0; i < rows.Length; i++)
         {
             float y = oy + ControlsFirstRowY + (i * ControlsRowStep);
             RectangleF cap = new(colX, y, keyW, 24f);
-            NineSliceUiSkin.DrawCenteredText(
+            NineSliceUiSkin.DrawCenteredTruncatedText(
                 spriteBatch,
                 font,
-                NineSliceUiSkin.TruncateToWidth(font, GameText.Get(rows[i].KeyLabel), keyW - 8f, 0.90f),
+                GameText.Get(rows[i].KeyLabel),
                 in cap,
+                keyW - 8f,
                 UiPalette.TextWarm,
                 outline,
                 0.90f);
 
-            string actionText = NineSliceUiSkin.TruncateToWidth(font, GameText.Get(rows[i].ActionLabel), actionW, 1f);
-            float textH = font.MeasureString(actionText, TextLayoutOptions.Default, 1f).Height;
+            ReadOnlySpan<char> actionText = NineSliceUiSkin.TruncateToWidth(font, GameText.Get(rows[i].ActionLabel).AsSpan(), actionW, scratch, out TextMeasureOutcome actionMeasure, 1f);
             spriteBatch.DrawOutlinedString(
                 font,
                 actionText,
-                new Vector2(actionX, y + MathF.Floor((24f - textH) * 0.5f)),
+                new Vector2(actionX, y + MathF.Floor((24f - actionMeasure.Height) * 0.5f)),
                 UiPalette.TextPrimary,
                 outline,
                 1,
@@ -525,11 +581,11 @@ internal sealed class SettingsModalWidget
         1 => ("settings.show_combat_numbers", GameText.Get(settings.ShowCombatNumbers ? "settings.on" : "settings.off")),
         2 => ("combat_feel.screen_shake", GameText.Get(settings.ScreenShake ? "settings.on" : "settings.off")),
         3 => ("combat_feel.reduce_flashes", GameText.Get(settings.ReduceFlashes ? "settings.on" : "settings.off")),
-        4 => ("settings.camera_zoom", GameText.Get(s_zoomLabels[Math.Clamp(settings.CameraZoomPreset, 0, s_zoomLabels.Length - 1)])),
-        5 => ("settings.graphics_quality", GameText.Get(s_qualityLabels[Math.Clamp((int)settings.EffectiveGraphicsQuality, 0, s_qualityLabels.Length - 1)])),
+        4 => ("settings.camera_zoom", GameText.Get(ZoomLabelKey(settings.CameraZoomPreset))),
+        5 => ("settings.graphics_quality", GameText.Get(GraphicsQualityLabelKey(settings.EffectiveGraphicsQuality))),
         6 => ("settings.ui_scale", GameText.Get(UiScaleLabelKey(settings.UiScaleChoice))),
         8 => ("settings.pixel_art", GameText.Get(settings.PixelArtMode ? "settings.on" : "settings.off")),
-        9 => ("settings.pixel_scale", settings.PixelScaleChoice is { } pixelScale ? pixelScale.ToString(CultureInfo.InvariantCulture) : GameText.Get("settings.ui_scale.auto")),
+        9 => ("settings.pixel_scale", settings.PixelScaleChoice is { } pixelScale ? s_percentText[Math.Clamp(pixelScale, 0, 100)] : GameText.Get("settings.ui_scale.auto")),
         _ => ("settings.language", GameText.Current.Locale.NativeName),
     };
 
@@ -719,6 +775,7 @@ internal sealed class SettingsModalWidget
     private void DrawAudioText(SpriteBatch spriteBatch, BitmapFont font, UiSettings settings, float ox, float oy)
     {
         ColorRgba black = UiPalette.TextOutline;
+        Span<char> valueScratch = stackalloc char[128];
         for (int idx = 0; idx < AudioOptionCount; idx++)
         {
             RectangleF rect = GetOptionButtonRect(ox, oy, idx / 2, idx % 2);
@@ -735,18 +792,17 @@ internal sealed class SettingsModalWidget
             string labelText = GameText.Get(AudioLabelKey(idx));
             TextMeasureOutcome lblMeasure = font.MeasureString(labelText, TextLayoutOptions.Default, 1f);
             float maxValueW = (rect.Width * 0.5f) - SliderPadX;
-            string shownValue = NineSliceUiSkin.TruncateToWidth(font, valueText, maxValueW, 1f);
-            TextMeasureOutcome valMeasure = font.MeasureString(shownValue, TextLayoutOptions.Default, 1f);
+            ReadOnlySpan<char> shownValue = NineSliceUiSkin.TruncateToWidth(font, valueText.AsSpan(), maxValueW, valueScratch, out TextMeasureOutcome valMeasure, 1f);
             float textY = rect.Y + MathF.Floor((rect.Height - MathF.Max(lblMeasure.Height, valMeasure.Height)) * 0.5f) - lift;
             float valueX = rect.Right - SliderPadX - valMeasure.Width;
             float maxLabelW = MathF.Max(0f, valueX - (rect.X + SliderPadX) - 10f);
-            spriteBatch.DrawOutlinedString(font, NineSliceUiSkin.TruncateToWidth(font, labelText, maxLabelW, 1f), new Vector2(rect.X + SliderPadX, textY), labelColor, black, 1, 1f);
+            NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, font, labelText, new Vector2(rect.X + SliderPadX, textY), maxLabelW, labelColor, black, 1f);
             spriteBatch.DrawOutlinedString(font, shownValue, new Vector2(valueX, textY), valueColor, black, 1, 1f);
         }
     }
 
     private static void DrawCenteredMenuLabel(SpriteBatch spriteBatch, BitmapFont font, string text, RectangleF rect, ColorRgba outline) =>
-        NineSliceUiSkin.DrawCenteredText(spriteBatch, font, NineSliceUiSkin.TruncateToWidth(font, text, rect.Width - 16f, 1f), in rect, UiPalette.TextPrimary, outline, 1f);
+        NineSliceUiSkin.DrawCenteredTruncatedText(spriteBatch, font, text, in rect, rect.Width - 16f, UiPalette.TextPrimary, outline, 1f);
 
     private static void CycleLanguage(UiSettings settings)
     {

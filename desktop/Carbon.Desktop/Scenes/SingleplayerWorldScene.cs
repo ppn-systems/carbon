@@ -41,8 +41,6 @@ internal sealed class SingleplayerWorldScene : MenuScene
 
     private readonly List<LocalWorldEntry> _filteredWorlds = [];
     private readonly List<MenuButton> _rowButtons = [];
-    private readonly CachedText[] _idLines = [new(), new(), new(), new(), new()];
-    private readonly CachedText[] _metaLines = [new(), new(), new(), new(), new()];
     private readonly WorldRowTextCache[] _rowTextCache = new WorldRowTextCache[VisibleRows];
 
     private readonly MenuTextField _searchField = new(
@@ -211,12 +209,10 @@ internal sealed class SingleplayerWorldScene : MenuScene
             if (_mode == WorldScreenMode.Create)
             {
                 _seedField.Bounds = new RectangleF(fx, fy + 94f, formW, 40f);
-                _formConfirmButton.Text = GameText.Get("singleplayer.create_play");
             }
             else
             {
                 _seedField.Bounds = default;
-                _formConfirmButton.Text = GameText.Get("multiplayer.save");
             }
 
             float halfW = MathF.Floor((formW - 14f) * 0.5f);
@@ -260,19 +256,8 @@ internal sealed class SingleplayerWorldScene : MenuScene
                 }
             }
 
-            if (_filteredWorlds.Count > VisibleRows)
-            {
-                float trackH = (VisibleRows * RowPitch) - 8f;
-                _scrollTrack = new RectangleF(listX + ListWidth + 10f, startY, 6f, trackH);
-                float thumbH = MathF.Max(28f, trackH * VisibleRows / _filteredWorlds.Count);
-                float ratio = _scrollOffset / (float)Math.Max(1, _filteredWorlds.Count - VisibleRows);
-                _scrollThumb = new RectangleF(_scrollTrack.X, startY + ((trackH - thumbH) * ratio), 6f, thumbH);
-            }
-            else
-            {
-                _scrollTrack = default;
-                _scrollThumb = default;
-            }
+            float trackH = (VisibleRows * RowPitch) - 8f;
+            MenuListScrollbar.ComputeGeometry(listX + ListWidth + 10f, startY, trackH, _filteredWorlds.Count, VisibleRows, _scrollOffset, out _scrollTrack, out _scrollThumb);
         }
 
         float footerX = MathF.Floor((width - FooterWidth) * 0.5f);
@@ -343,8 +328,7 @@ internal sealed class SingleplayerWorldScene : MenuScene
 
         if (!busy && _filteredWorlds.Count > VisibleRows && Math.Abs(mouse.ScrollDelta.Y) > 0.01f)
         {
-            int delta = mouse.ScrollDelta.Y > 0 ? -1 : 1;
-            _scrollOffset = Math.Clamp(_scrollOffset + delta, 0, Math.Max(0, _filteredWorlds.Count - VisibleRows));
+            _scrollOffset = MenuListScrollbar.StepWheel(mouse.ScrollDelta.Y, _filteredWorlds.Count, VisibleRows, _scrollOffset);
         }
 
         if (!busy && !_confirmingDelete && _filteredWorlds.Count > 0 && !_searchField.IsFocused)
@@ -466,6 +450,7 @@ internal sealed class SingleplayerWorldScene : MenuScene
         _editingWorld = null;
         _confirmingDelete = false;
         _formFieldFocus = 0;
+        _formConfirmButton.Text = GameText.Get("singleplayer.create_play");
         _nameField.Text = GameText.Get("singleplayer.default_name");
         _seedField.Text = string.Empty;
         _nameField.IsFocused = true;
@@ -481,6 +466,7 @@ internal sealed class SingleplayerWorldScene : MenuScene
         _editingWorld = null;
         _confirmingDelete = false;
         _formFieldFocus = 0;
+        _formConfirmButton.Text = GameText.Get("singleplayer.create_play");
         _nameField.Text = GameText.Format("singleplayer.copy_name", new TextArg("name", source.Name));
         _seedField.Text = source.Seed.ToString(CultureInfo.InvariantCulture);
         _nameField.IsFocused = true;
@@ -496,6 +482,7 @@ internal sealed class SingleplayerWorldScene : MenuScene
         _editingWorld = world;
         _confirmingDelete = false;
         _formFieldFocus = 0;
+        _formConfirmButton.Text = GameText.Get("multiplayer.save");
         _nameField.Text = world.Name;
         _seedField.Text = string.Empty;
         _nameField.IsFocused = true;
@@ -651,7 +638,7 @@ internal sealed class SingleplayerWorldScene : MenuScene
             MenuButton row = _rowButtons[i];
             row.DrawOverlay(geometry);
             RectangleF thumb = new(row.Bounds.X + 8f, row.Bounds.Y + 6f, 52f, 52f);
-            DrawWorldEmblem(geometry, in thumb, _filteredWorlds[_scrollOffset + i].Seed);
+            MenuEmblems.DrawWorldEmblem(geometry, in thumb, _filteredWorlds[_scrollOffset + i].Seed);
         }
 
         if (_scrollTrack.Height > 0f)
@@ -710,8 +697,7 @@ internal sealed class SingleplayerWorldScene : MenuScene
                 float textW = b.Width - 84f;
                 bool selected = worldIdx == _selectedIndex;
 
-                string title = NineSliceUiSkin.TruncateToWidth(font, world.Name, textW, 1f);
-                spriteBatch.DrawOutlinedString(font, title, new Vector2(textX, b.Y + 6f), selected ? UiPalette.TextWarm : UiPalette.TextPrimary, black, 1, 1f);
+                NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, font, world.Name, new Vector2(textX, b.Y + 6f), textW, selected ? UiPalette.TextWarm : UiPalette.TextPrimary, black, 1f);
 
                 int localeVersion = GameText.Current.Version;
                 ref WorldRowTextCache cache = ref _rowTextCache[i];
@@ -725,18 +711,18 @@ internal sealed class SingleplayerWorldScene : MenuScene
                     cache.Seed = world.Seed;
                     cache.LocaleVersion = localeVersion;
                     string played = world.LastPlayedUtc.ToLocalTime().ToString(GameText.Get("singleplayer.date_format"), CultureInfo.InvariantCulture);
-                    cache.SubLine = _idLines[i].Format(
+                    cache.SubLine = GameText.Format(
                         "singleplayer.world_id_line",
                         new TextArg("id", world.Id),
                         new TextArg("played", played));
-                    cache.MetaLine = _metaLines[i].Format(
+                    cache.MetaLine = GameText.Format(
                         "singleplayer.world_meta",
                         new TextArg("seed", world.Seed.ToString(CultureInfo.InvariantCulture)),
                         new TextArg("mode", GameText.Get("singleplayer.mode_survival")));
                 }
 
-                spriteBatch.DrawOutlinedString(font, NineSliceUiSkin.TruncateToWidth(font, cache.SubLine, textW, 1f), new Vector2(textX, b.Y + 26f), UiPalette.TextMuted, black, 1, 1f);
-                spriteBatch.DrawOutlinedString(font, NineSliceUiSkin.TruncateToWidth(font, cache.MetaLine, textW, 1f), new Vector2(textX, b.Y + 44f), UiPalette.TextMuted, black, 1, 1f);
+                NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, font, cache.SubLine, new Vector2(textX, b.Y + 26f), textW, UiPalette.TextMuted, black, 1f);
+                NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, font, cache.MetaLine, new Vector2(textX, b.Y + 44f), textW, UiPalette.TextMuted, black, 1f);
             }
         }
 
@@ -798,20 +784,6 @@ internal sealed class SingleplayerWorldScene : MenuScene
         }
     }
 
-    private static void DrawWorldEmblem(GeometryBatch geometry, in RectangleF rect, ulong seed)
-    {
-        byte r = (byte)(64 + ((seed >> 4) % 90));
-        byte g = (byte)(96 + ((seed >> 12) % 96));
-        byte b = (byte)(140 + ((seed >> 20) % 90));
-        ColorRgba sky = new(r, g, b, 240);
-        ColorRgba land = new((byte)(42 + (seed % 48)), (byte)(108 + ((seed >> 8) % 64)), (byte)(52 + ((seed >> 16) % 36)), 255);
-
-        geometry.FillRectangle(in rect, sky);
-        geometry.FillRectangle(new RectangleF(rect.X, rect.Y + (rect.Height * 0.56f), rect.Width, rect.Height * 0.44f), land);
-        geometry.FillCircle(new Vector2(rect.X + (rect.Width * 0.72f), rect.Y + (rect.Height * 0.28f)), 6f, UiPalette.TextWarm);
-        geometry.DrawRectangle(in rect, UiPalette.BorderOuter, 1.5f);
-    }
-
     private void ReloadWorlds(string? selectId = null)
     {
         _allWorlds = this.Flow.Worlds.List();
@@ -852,25 +824,8 @@ internal sealed class SingleplayerWorldScene : MenuScene
         this.EnsureSelectedVisible();
     }
 
-    private void EnsureSelectedVisible()
-    {
-        if (_selectedIndex < 0)
-        {
-            _scrollOffset = 0;
-            return;
-        }
-
-        if (_selectedIndex < _scrollOffset)
-        {
-            _scrollOffset = _selectedIndex;
-        }
-        else if (_selectedIndex >= _scrollOffset + VisibleRows)
-        {
-            _scrollOffset = _selectedIndex - VisibleRows + 1;
-        }
-
-        _scrollOffset = Math.Clamp(_scrollOffset, 0, Math.Max(0, _filteredWorlds.Count - VisibleRows));
-    }
+    private void EnsureSelectedVisible() =>
+        _scrollOffset = MenuListScrollbar.EnsureVisible(_selectedIndex, _filteredWorlds.Count, VisibleRows, _scrollOffset);
 
     private void BeginLaunch(SceneContext? context, LocalWorldEntry world)
     {

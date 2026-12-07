@@ -72,7 +72,7 @@ internal sealed class BuildPaletteWidget
     private readonly bool[] _cardHasMaterials = new bool[32];
     private readonly int[] _inspectedHave = new int[4];
     private readonly CachedText[] _costLabels = [new(), new(), new(), new()];
-    private readonly CachedText _needHammerText = new();
+    private readonly CachedText[] _needHammerByTier = [new(), new(), new(), new(), new(), new()];
     private readonly CachedText _rotateText = new();
 
     private StructureType _hoveredStructure;
@@ -405,8 +405,7 @@ internal sealed class BuildPaletteWidget
             string label = i < s_categories.Length ? GameText.Get(CategoryKey(s_categories[i])) : GameText.Get("build.palette.cat.orders");
             bool active = i < s_categories.Length ? (!state.IsOrdersTabSelected && state.ActiveCategory == s_categories[i]) : state.IsOrdersTabSelected;
             ColorRgba color = active ? UiPalette.TextWarm : UiPalette.TextPrimary;
-            string fitted = NineSliceUiSkin.TruncateToWidth(font, label, textRect.Width - 2f, 0.85f);
-            NineSliceUiSkin.DrawCenteredText(spriteBatch, font, fitted, in textRect, color, outline, 0.85f);
+            NineSliceUiSkin.DrawCenteredTruncatedText(spriteBatch, font, label, in textRect, textRect.Width - 2f, color, outline, 0.85f);
         }
 
         if (state.IsOrdersTabSelected)
@@ -415,9 +414,8 @@ internal sealed class BuildPaletteWidget
             {
                 RectangleF rect = BuildPaletteLayout.GetOrderRect(in panel, i, s_orderTools.Length);
                 RectangleF labelRect = new(rect.X + 4f, rect.Y + 34f, rect.Width - 8f, 20f);
-                string label = NineSliceUiSkin.TruncateToWidth(font, GameText.Get(OrderKey(s_orderTools[i])), labelRect.Width, 0.90f);
                 ColorRgba color = state.ToolMode == s_orderTools[i] ? UiPalette.TextWarm : UiPalette.TextPrimary;
-                NineSliceUiSkin.DrawCenteredText(spriteBatch, font, label, in labelRect, color, outline, 0.90f);
+                NineSliceUiSkin.DrawCenteredTruncatedText(spriteBatch, font, GameText.Get(OrderKey(s_orderTools[i])), in labelRect, labelRect.Width, color, outline, 0.90f);
             }
         }
         else if (construction.StructureDefinitions is { } catalog)
@@ -438,15 +436,15 @@ internal sealed class BuildPaletteWidget
                 StructureDefinition def = _categoryItems[i];
                 bool selected = state.ToolMode == BuildToolMode.Place && state.SelectedStructure == def.Type;
                 RectangleF nameRect = new(card.X + 3f, card.Bottom - 23f, card.Width - 6f, 20f);
-                string fittedName = NineSliceUiSkin.TruncateToWidth(font, GameText.StructureName(def.Type), nameRect.Width, 0.76f);
-                NineSliceUiSkin.DrawCenteredText(spriteBatch, font, fittedName, in nameRect, selected ? UiPalette.TextWarm : UiPalette.TextPrimary, outline, 0.76f);
+                NineSliceUiSkin.DrawCenteredTruncatedText(spriteBatch, font, GameText.StructureName(def.Type), in nameRect, nameRect.Width, selected ? UiPalette.TextWarm : UiPalette.TextPrimary, outline, 0.76f);
 
                 bool hasHammer = i < _cardHasHammer.Length && _cardHasHammer[i];
                 if (!hasHammer)
                 {
                     byte requiredTier = ItemRules.RequiredBuildToolTier(def.ToolTier);
-                    string needHammer = NineSliceUiSkin.TruncateToWidth(font, _needHammerText.Format("build.palette.need_hammer", new TextArg("tier", requiredTier)), card.Width - 8f, 0.70f);
-                    NineSliceUiSkin.DrawCenteredText(spriteBatch, font, needHammer, new RectangleF(card.X + 4f, card.Y + 4f, card.Width - 14f, 14f), s_shortText, outline, 0.70f);
+                    CachedText tierLabel = _needHammerByTier[Math.Clamp(requiredTier, 0, _needHammerByTier.Length - 1)];
+                    string needHammer = tierLabel.Format("build.palette.need_hammer", new TextArg("tier", requiredTier));
+                    NineSliceUiSkin.DrawCenteredTruncatedText(spriteBatch, font, needHammer, new RectangleF(card.X + 4f, card.Y + 4f, card.Width - 14f, 14f), card.Width - 14f, s_shortText, outline, 0.70f);
                 }
             }
         }
@@ -458,16 +456,15 @@ internal sealed class BuildPaletteWidget
         {
             RectangleF modeRect = BuildPaletteLayout.GetDrawModeRect(in panel, i);
             RectangleF labelRect = new(modeRect.X + 20f, modeRect.Y, MathF.Max(0f, modeRect.Width - 22f), modeRect.Height);
-            string label = NineSliceUiSkin.TruncateToWidth(font, GameText.Get(DrawModeKey(s_drawModes[i])), labelRect.Width - 4f, 0.82f);
             ColorRgba color = state.DrawMode == s_drawModes[i] ? UiPalette.TextWarm : UiPalette.TextPrimary;
-            NineSliceUiSkin.DrawCenteredText(spriteBatch, font, label, in labelRect, color, outline, 0.82f);
+            NineSliceUiSkin.DrawCenteredTruncatedText(spriteBatch, font, GameText.Get(DrawModeKey(s_drawModes[i])), in labelRect, labelRect.Width - 4f, color, outline, 0.82f);
         }
 
         RectangleF rotateRect = BuildPaletteLayout.GetRotateRect(in panel);
         RectangleF rotLabelRect = new(rotateRect.X + 22f, rotateRect.Y, MathF.Max(0f, rotateRect.Width - 26f), rotateRect.Height);
         string dir = GameText.Get(DirectionKey(state.Rotation));
-        string rotLabel = NineSliceUiSkin.TruncateToWidth(font, _rotateText.Format("build.palette.rotate", new TextArg("dir", dir)), rotLabelRect.Width - 4f, 0.82f);
-        NineSliceUiSkin.DrawCenteredText(spriteBatch, font, rotLabel, in rotLabelRect, UiPalette.TextPrimary, outline, 0.82f);
+        string rotLabel = _rotateText.Format("build.palette.rotate", new TextArg("dir", dir));
+        NineSliceUiSkin.DrawCenteredTruncatedText(spriteBatch, font, rotLabel, in rotLabelRect, rotLabelRect.Width - 4f, UiPalette.TextPrimary, outline, 0.82f);
     }
 
     internal static bool HasRequiredHammer(IWorldInventoryView world, byte structureToolTier)
@@ -508,7 +505,7 @@ internal sealed class BuildPaletteWidget
             string orderText = tool is BuildToolMode.Demolish or BuildToolMode.Repair or BuildToolMode.Uninstall or BuildToolMode.NoRoof
                 ? GameText.Get(OrderKey(tool))
                 : GameText.Get("build.palette.select_hint");
-            spriteBatch.DrawOutlinedString(font, NineSliceUiSkin.TruncateToWidth(font, orderText, strip.Width - 16f, 0.84f), new Vector2(strip.X + 8f, textY), UiPalette.TextPrimary, outline, 1, 0.84f);
+            NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, font, orderText, new Vector2(strip.X + 8f, textY), strip.Width - 16f, UiPalette.TextPrimary, outline, 0.84f);
             return;
         }
 
@@ -519,7 +516,7 @@ internal sealed class BuildPaletteWidget
             construction.StructureDefinitions is not { } catalog ||
             !catalog.TryGet(inspectedType, out StructureDefinition def))
         {
-            spriteBatch.DrawOutlinedString(font, NineSliceUiSkin.TruncateToWidth(font, GameText.Get("build.palette.select_hint"), strip.Width - 16f, 0.84f), new Vector2(strip.X + 8f, textY), UiPalette.TextMuted, outline, 1, 0.84f);
+            NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, font, GameText.Get("build.palette.select_hint"), new Vector2(strip.X + 8f, textY), strip.Width - 16f, UiPalette.TextMuted, outline, 0.84f);
             return;
         }
 

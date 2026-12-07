@@ -9,6 +9,7 @@ using Carbon.Desktop.Abstractions.Social;
 using Carbon.Desktop.Rendering.Hud.Chat;
 using Carbon.Desktop.Rendering.UiSkin;
 using Carbon.Desktop.Rendering.VectorArt;
+using Carbon.Graphics.Batching;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;
@@ -48,6 +49,8 @@ internal sealed class SocialPanelWidget
 
     private readonly SocialPanelState _state;
     private SocialSnapshot _snapshot = SocialSnapshot.Empty;
+    private SocialSnapshot? _onlineCountSnapshot;
+    private int _cachedOnlineMembers;
     private string _self = string.Empty;
     private Vector2? _hoverMouse;
     private int _hoverMenuItem = -1;
@@ -62,6 +65,9 @@ internal sealed class SocialPanelWidget
     /// <summary>Initializes a new instance of the <see cref="SocialPanelWidget"/> class.</summary>
     /// <param name="state">The panel state.</param>
     public SocialPanelWidget(SocialPanelState state) => _state = state ?? throw new ArgumentNullException(nameof(state));
+
+    /// <summary>Gets whether the panel and its contextual row menu are both open.</summary>
+    internal bool HasOpenMenu => _state.IsOpen && _state.IsMenuOpen;
 
     /// <summary>Takes the latest snapshot and tracks hovered row and menu item.</summary>
     internal void Update(ISocialSession social, string selfName, float dt, Vector2? mouse, int viewportWidth, int viewportHeight)
@@ -277,11 +283,6 @@ internal sealed class SocialPanelWidget
                 skin.DrawButton(spriteBatch, in btnRect, fill, border);
             }
         }
-
-        if (_state.IsMenuOpen)
-        {
-            skin.DrawCard(spriteBatch, SocialPanelLayout.GetMenuRect(_state.MenuAnchor, _state.MenuItems.Count, viewportWidth, viewportHeight), UiPalette.BorderOuter);
-        }
     }
 
     /// <summary>Draws active tab accents, crest shield, presence halos, rank icons, scrollbar, and context menu hover.</summary>
@@ -350,7 +351,7 @@ internal sealed class SocialPanelWidget
             }
             else
             {
-                batch.DrawCircle(dotCenter, DotRadius - 0.5f, s_offline, 12, 1.4f);
+                batch.DrawCircle(dotCenter, DotRadius - 0.5f, s_offline, 8, 1.4f);
             }
 
             if (_state.ActiveTab == SocialTab.Guild)
@@ -367,13 +368,6 @@ internal sealed class SocialPanelWidget
             int maxScroll = Math.Max(1, this.RowCount - visible);
             float ratio = (float)_state.ScrollRows / maxScroll;
             batch.FillRectangle(new RectangleF(track.X, track.Y + ((track.Height - thumbH) * ratio), track.Width, thumbH), s_scrollThumb);
-        }
-
-        if (_state.IsMenuOpen && _hoverMenuItem >= 0 && _hoverMenuItem < _state.MenuItems.Count)
-        {
-            RectangleF menu = SocialPanelLayout.GetMenuRect(_state.MenuAnchor, _state.MenuItems.Count, viewportWidth, viewportHeight);
-            RectangleF item = new(menu.X + 3f, menu.Y + 2f + (_hoverMenuItem * SocialPanelLayout.MenuItemHeight), menu.Width - 6f, SocialPanelLayout.MenuItemHeight);
-            batch.FillRectangle(in item, s_menuHover);
         }
 
         if (_state.ActiveTab == SocialTab.Guild && !_snapshot.InGuild && art is not null && art.TryGetUiIcon("coin", out CompiledItemVectorArt? coin))
@@ -400,20 +394,16 @@ internal sealed class SocialPanelWidget
         if (this.HasHeader)
         {
             RectangleF header = SocialPanelLayout.GetHeaderRect(in panel);
-            int onlineMembers = CountOnlineMembers(_snapshot.Members);
-            string title = NineSliceUiSkin.TruncateToWidth(font, _guildTitle.Get((_snapshot.GuildTag, _snapshot.GuildName), static k => $"[{k.Tag}] {k.Name}"), header.Width - 46f, 0.94f);
-            spriteBatch.DrawOutlinedString(font, title, new Vector2(header.X + 38f, header.Y + 6f), ChatLineFormatter.GuildColor, outline, 1, 0.94f);
+            int onlineMembers = this.GetOnlineMemberCount();
+            string title = _guildTitle.Get((_snapshot.GuildTag, _snapshot.GuildName), static k => $"[{k.Tag}] {k.Name}");
+            NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, font, title, new Vector2(header.X + 38f, header.Y + 6f), header.Width - 46f, ChatLineFormatter.GuildColor, outline, 0.94f);
 
-            string summary = NineSliceUiSkin.TruncateToWidth(
-                font,
-                _guildOnlineSummary.Format(
-                    "social.guild.members_online",
-                    new TextArg("online", onlineMembers),
-                    new TextArg("count", _snapshot.Members.Count),
-                    new TextArg("max", SocialLimits.MaxGuildMembers)),
-                header.Width - 46f,
-                SmallScale);
-            spriteBatch.DrawOutlinedString(font, summary, new Vector2(header.X + 38f, header.Y + 25f), UiPalette.TextMuted, outline, 1, SmallScale);
+            string summary = _guildOnlineSummary.Format(
+                "social.guild.members_online",
+                new TextArg("online", onlineMembers),
+                new TextArg("count", _snapshot.Members.Count),
+                new TextArg("max", SocialLimits.MaxGuildMembers));
+            NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, font, summary, new Vector2(header.X + 38f, header.Y + 25f), header.Width - 46f, UiPalette.TextMuted, outline, SmallScale);
         }
 
         RectangleF list = SocialPanelLayout.GetListRect(in panel, this.HasHeader);
@@ -452,9 +442,8 @@ internal sealed class SocialPanelWidget
             }
 
             ColorRgba color = online ? UiPalette.TextPrimary : UiPalette.TextMuted;
-            string label = NineSliceUiSkin.TruncateToWidth(font, name, MathF.Max(20f, row.Width - nameX - rightReserved), TextScale);
             float nameY = row.Y + MathF.Floor((row.Height - textH) * 0.5f);
-            spriteBatch.DrawOutlinedString(font, label, new Vector2(row.X + nameX, nameY), color, outline, 1, TextScale);
+            NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, font, name, new Vector2(row.X + nameX, nameY), MathF.Max(20f, row.Width - nameX - rightReserved), color, outline, TextScale);
         }
 
         if (this.RowCount == 0)
@@ -465,8 +454,7 @@ internal sealed class SocialPanelWidget
         if (_state.ActiveTab == SocialTab.Friends)
         {
             RectangleF addBtn = SocialPanelLayout.GetFriendsAddButtonRect(in panel);
-            string addLabel = NineSliceUiSkin.TruncateToWidth(font, GameText.Get("social.menu.add_friend"), addBtn.Width - 12f, TextScale);
-            NineSliceUiSkin.DrawCenteredText(spriteBatch, font, addLabel, in addBtn, UiPalette.TextPrimary, outline, TextScale);
+            NineSliceUiSkin.DrawCenteredTruncatedText(spriteBatch, font, GameText.Get("social.menu.add_friend"), in addBtn, addBtn.Width - 12f, UiPalette.TextPrimary, outline, TextScale);
 
             string count = _friendCount.Get(_snapshot.Friends.Count, static n => string.Create(CultureInfo.InvariantCulture, $"{n}/{SocialLimits.MaxFriends}"));
             float countW = font.MeasureString(count, TextLayoutOptions.Default, SmallScale).Width;
@@ -480,20 +468,49 @@ internal sealed class SocialPanelWidget
             {
                 RectangleF button = SocialPanelLayout.GetFooterButtonRect(in panel, i, buttons);
                 RectangleF textRect = !_snapshot.InGuild ? new(button.X + 26f, button.Y, MathF.Max(0f, button.Width - 32f), button.Height) : button;
-                NineSliceUiSkin.DrawCenteredText(spriteBatch, font, NineSliceUiSkin.TruncateToWidth(font, this.FooterLabel(i), textRect.Width - 6f, TextScale), in textRect, UiPalette.TextPrimary, outline, TextScale);
+                NineSliceUiSkin.DrawCenteredTruncatedText(spriteBatch, font, this.FooterLabel(i), in textRect, textRect.Width - 6f, UiPalette.TextPrimary, outline, TextScale);
             }
+        }
+    }
+
+    /// <summary>Draws the contextual row menu in top Z-order above all main HUD panels and text.</summary>
+    internal void DrawMenuOverlay(
+        SpriteBatch spriteBatch,
+        GeometryBatch geometry,
+        NineSliceUiSkin skin,
+        BitmapFont font,
+        in Matrix4x4 screenProj,
+        int viewportWidth,
+        int viewportHeight)
+    {
+        if (!this.HasOpenMenu)
+        {
+            return;
         }
 
-        if (_state.IsMenuOpen)
+        RectangleF menu = SocialPanelLayout.GetMenuRect(_state.MenuAnchor, _state.MenuItems.Count, viewportWidth, viewportHeight);
+        spriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: screenProj);
+        skin.DrawCard(spriteBatch, in menu, UiPalette.BorderOuter);
+        spriteBatch.End();
+
+        if (_hoverMenuItem >= 0 && _hoverMenuItem < _state.MenuItems.Count)
         {
-            RectangleF menu = SocialPanelLayout.GetMenuRect(_state.MenuAnchor, _state.MenuItems.Count, viewportWidth, viewportHeight);
-            for (int i = 0; i < _state.MenuItems.Count; i++)
-            {
-                RectangleF item = new(menu.X, menu.Y + 2f + (i * SocialPanelLayout.MenuItemHeight), menu.Width, SocialPanelLayout.MenuItemHeight);
-                ColorRgba color = _state.MenuItems[i] is SocialMenuAction.Kick or SocialMenuAction.RemoveFriend ? s_dangerText : UiPalette.TextPrimary;
-                NineSliceUiSkin.DrawCenteredText(spriteBatch, font, GameText.Get(MenuKey(_state.MenuItems[i])), in item, color, outline, SmallScale);
-            }
+            geometry.Begin(screenProj);
+            RectangleF item = new(menu.X + 3f, menu.Y + 2f + (_hoverMenuItem * SocialPanelLayout.MenuItemHeight), menu.Width - 6f, SocialPanelLayout.MenuItemHeight);
+            geometry.FillRectangle(in item, s_menuHover);
+            geometry.End();
         }
+
+        spriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: screenProj);
+        ColorRgba outline = UiPalette.TextOutline;
+        for (int i = 0; i < _state.MenuItems.Count; i++)
+        {
+            RectangleF item = new(menu.X, menu.Y + 2f + (i * SocialPanelLayout.MenuItemHeight), menu.Width, SocialPanelLayout.MenuItemHeight);
+            ColorRgba color = _state.MenuItems[i] is SocialMenuAction.Kick or SocialMenuAction.RemoveFriend ? s_dangerText : UiPalette.TextPrimary;
+            NineSliceUiSkin.DrawCenteredText(spriteBatch, font, GameText.Get(MenuKey(_state.MenuItems[i])), in item, color, outline, SmallScale);
+        }
+
+        spriteBatch.End();
     }
 
     private bool HasHeader => _state.ActiveTab == SocialTab.Guild && _snapshot.InGuild;
@@ -555,6 +572,17 @@ internal sealed class SocialPanelWidget
         GuildRank.None or GuildRank.Member or _ => "social.rank.member",
     };
 
+    private int GetOnlineMemberCount()
+    {
+        if (!ReferenceEquals(_onlineCountSnapshot, _snapshot))
+        {
+            _onlineCountSnapshot = _snapshot;
+            _cachedOnlineMembers = CountOnlineMembers(_snapshot.Members);
+        }
+
+        return _cachedOnlineMembers;
+    }
+
     private static int CountOnlineMembers(System.Collections.Generic.IReadOnlyList<GuildMemberEntry> members)
     {
         int count = 0;
@@ -582,11 +610,8 @@ internal sealed class SocialPanelWidget
         return false;
     }
 
-    private static void DrawTabLabel(SpriteBatch spriteBatch, BitmapFont font, string text, RectangleF rect, bool active)
-    {
-        string label = NineSliceUiSkin.TruncateToWidth(font, text, rect.Width - 6f, TabScale);
-        NineSliceUiSkin.DrawCenteredText(spriteBatch, font, label, in rect, active ? UiPalette.TextWarm : UiPalette.TextPrimary, UiPalette.TextOutline, TabScale);
-    }
+    private static void DrawTabLabel(SpriteBatch spriteBatch, BitmapFont font, string text, RectangleF rect, bool active) =>
+        NineSliceUiSkin.DrawCenteredTruncatedText(spriteBatch, font, text, in rect, rect.Width - 6f, active ? UiPalette.TextWarm : UiPalette.TextPrimary, UiPalette.TextOutline, TabScale);
 
     /// <summary>Gets the Create button label: the cost grouped like every other gold amount (invariant, <c>10,000</c>).</summary>
     internal static string CreateLabel(long costGold) =>
@@ -607,11 +632,11 @@ internal sealed class SocialPanelWidget
         }
 
         float y = list.Y + 22f;
+        Span<char> scratch = stackalloc char[256];
         for (int i = 0; i < _emptyLines.Length; i++)
         {
-            string line = NineSliceUiSkin.TruncateToWidth(font, _emptyLines[i], list.Width - 16f, SmallScale);
-            float w = font.MeasureString(line, TextLayoutOptions.Default, SmallScale).Width;
-            spriteBatch.DrawOutlinedString(font, line, new Vector2(MathF.Floor(list.X + ((list.Width - w) * 0.5f)), y), UiPalette.TextMuted, outline, 1, SmallScale);
+            ReadOnlySpan<char> line = NineSliceUiSkin.TruncateToWidth(font, _emptyLines[i].AsSpan(), list.Width - 16f, scratch, out TextMeasureOutcome measure, SmallScale);
+            spriteBatch.DrawOutlinedString(font, line, new Vector2(MathF.Floor(list.X + ((list.Width - measure.Width) * 0.5f)), y), UiPalette.TextMuted, outline, 1, SmallScale);
             y += 18f;
         }
     }

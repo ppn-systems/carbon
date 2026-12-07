@@ -15,7 +15,7 @@ using Xunit;
 
 namespace Carbon.Desktop.Tests;
 
-/// <summary>Audit round 2, PERF-9: <see cref="NineSliceUiSkin.TruncateToWidth"/> no longer builds a string per step.</summary>
+/// <summary>Audit round 2, PERF-9: <see cref="NineSliceUiSkin.TruncateToWidth(BitmapFont, string, float, float)"/> no longer builds a string per step.</summary>
 public sealed class TruncateToWidthTests
 {
     private static readonly BitmapFont s_font = CreateFont();

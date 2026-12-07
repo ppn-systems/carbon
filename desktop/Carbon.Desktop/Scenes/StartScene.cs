@@ -34,14 +34,14 @@ internal sealed class StartScene : MenuScene
     public const string SignedInPreview = "signed-in";
 
     private readonly StartMenuModel _model = new();
-    private readonly Dictionary<StartMenuAction, MenuButton> _buttons = new()
-    {
-        [StartMenuAction.Singleplayer] = new(GameText.Get("menu.singleplayer"), MenuButtonStyle.SecondaryEmerald),
-        [StartMenuAction.Multiplayer] = new(GameText.Get("menu.multiplayer"), MenuButtonStyle.PrimaryGold),
-        [StartMenuAction.Language] = new(string.Empty, MenuButtonStyle.NeutralSlate),
-        [StartMenuAction.Options] = new(GameText.Get("menu.options"), MenuButtonStyle.NeutralSlate),
-        [StartMenuAction.Quit] = new(GameText.Get("login.quit"), MenuButtonStyle.DangerRed),
-    };
+    private readonly MenuButton[] _buttons =
+    [
+        new(GameText.Get("menu.singleplayer"), MenuButtonStyle.SecondaryEmerald),
+        new(GameText.Get("menu.multiplayer"), MenuButtonStyle.PrimaryGold),
+        new(string.Empty, MenuButtonStyle.NeutralSlate),
+        new(GameText.Get("menu.options"), MenuButtonStyle.NeutralSlate),
+        new(GameText.Get("login.quit"), MenuButtonStyle.DangerRed),
+    ];
 
     private readonly string _versionText;
     private Task<AuthOutcome>? _pendingSignIn;
@@ -60,7 +60,7 @@ internal sealed class StartScene : MenuScene
     internal StartMenuAction Focus => _model.Focus;
 
     /// <summary>Gets where <paramref name="action"/>'s button sits, in canvas units (tests click it).</summary>
-    internal RectangleF ButtonBounds(StartMenuAction action) => _buttons[action].Bounds;
+    internal RectangleF ButtonBounds(StartMenuAction action) => _buttons[(int)action].Bounds;
 
     /// <inheritdoc/>
     protected override bool ShowCardWindow => false;
@@ -79,9 +79,9 @@ internal sealed class StartScene : MenuScene
         ArgumentNullException.ThrowIfNull(context);
         base.Enter(context);
         this.RefreshButtonLabels();
-        foreach (MenuButton button in _buttons.Values)
+        for (int i = 0; i < _buttons.Length; i++)
         {
-            this.AttachSounds(button);
+            this.AttachSounds(_buttons[i]);
         }
 
         if (_autoStarted)
@@ -140,18 +140,18 @@ internal sealed class StartScene : MenuScene
         float topY = MathF.Max(this.GetTitleTop(height) + 148f, MathF.Floor(height * 0.44f));
 
         float by = topY;
-        _buttons[StartMenuAction.Singleplayer].Bounds = new RectangleF(bx, by, buttonW, primaryH);
+        _buttons[(int)StartMenuAction.Singleplayer].Bounds = new RectangleF(bx, by, buttonW, primaryH);
         by += primaryH + gapY;
-        _buttons[StartMenuAction.Multiplayer].Bounds = new RectangleF(bx, by, buttonW, primaryH);
+        _buttons[(int)StartMenuAction.Multiplayer].Bounds = new RectangleF(bx, by, buttonW, primaryH);
         by += primaryH + utilityGapY;
 
         const float gapX = 10f;
         const float langW = 48f;
         float halfUtilityW = MathF.Floor((buttonW - langW - (gapX * 2f)) * 0.5f);
-        _buttons[StartMenuAction.Language].Bounds = new RectangleF(bx, by, langW, utilityH);
-        _buttons[StartMenuAction.Options].Bounds = new RectangleF(bx + langW + gapX, by, halfUtilityW, utilityH);
+        _buttons[(int)StartMenuAction.Language].Bounds = new RectangleF(bx, by, langW, utilityH);
+        _buttons[(int)StartMenuAction.Options].Bounds = new RectangleF(bx + langW + gapX, by, halfUtilityW, utilityH);
         float quitX = bx + langW + gapX + halfUtilityW + gapX;
-        _buttons[StartMenuAction.Quit].Bounds = new RectangleF(quitX, by, bx + buttonW - quitX, utilityH);
+        _buttons[(int)StartMenuAction.Quit].Bounds = new RectangleF(quitX, by, bx + buttonW - quitX, utilityH);
 
         float totalH = by + utilityH - topY + (this.StatusMessage.Length > 0 ? 52f : 0f);
         _card = new RectangleF(bx, topY, buttonW, totalH);
@@ -190,9 +190,11 @@ internal sealed class StartScene : MenuScene
         }
 
         StartMenuAction? clicked = null;
-        foreach (StartMenuAction action in _model.Actions)
+        IReadOnlyList<StartMenuAction> actions = _model.Actions;
+        for (int i = 0; i < actions.Count; i++)
         {
-            MenuButton button = _buttons[action];
+            StartMenuAction action = actions[i];
+            MenuButton button = _buttons[(int)action];
             button.IsEnabled = !busy || action == StartMenuAction.Quit;
             button.IsFocused = _model.Focus == action;
             if (button.Update(mousePos, leftDown, leftPressed, dt))
@@ -240,23 +242,24 @@ internal sealed class StartScene : MenuScene
     /// <inheritdoc/>
     protected override void DrawSkins(SpriteBatch spriteBatch, NineSliceUiSkin skin)
     {
-        foreach (StartMenuAction action in _model.Actions)
+        for (int i = 0; i < _buttons.Length; i++)
         {
-            _buttons[action].DrawSkin(spriteBatch, skin);
+            _buttons[i].DrawSkin(spriteBatch, skin);
         }
     }
 
     /// <inheritdoc/>
     protected override void DrawGeometry(GeometryBatch geometry, BitmapFont font)
     {
-        foreach (StartMenuAction action in _model.Actions)
+        for (int i = 0; i < _buttons.Length; i++)
         {
-            _buttons[action].DrawOverlay(geometry);
+            _buttons[i].DrawOverlay(geometry);
         }
 
-        RectangleF langRect = _buttons[StartMenuAction.Language].Bounds;
+        MenuButton langButton = _buttons[(int)StartMenuAction.Language];
+        RectangleF langRect = langButton.Bounds;
         Vector2 globeCenter = new(langRect.X + (langRect.Width * 0.5f), langRect.Y + (langRect.Height * 0.5f));
-        ColorRgba iconColor = _buttons[StartMenuAction.Language].IsHovered || _buttons[StartMenuAction.Language].IsFocused
+        ColorRgba iconColor = langButton.IsHovered || langButton.IsFocused
             ? UiPalette.TextWarm
             : UiPalette.TextPrimary;
         MenuIcons.DrawField(geometry, MenuFieldIcon.Globe, globeCenter, iconColor);
@@ -265,11 +268,11 @@ internal sealed class StartScene : MenuScene
     /// <inheritdoc/>
     protected override void DrawTexts(SpriteBatch spriteBatch, BitmapFont font)
     {
-        foreach (StartMenuAction action in _model.Actions)
+        for (int i = 0; i < _buttons.Length; i++)
         {
-            if (action != StartMenuAction.Language)
+            if (i != (int)StartMenuAction.Language)
             {
-                _buttons[action].DrawText(spriteBatch, font);
+                _buttons[i].DrawText(spriteBatch, font);
             }
         }
     }
@@ -288,11 +291,11 @@ internal sealed class StartScene : MenuScene
 
     private void RefreshButtonLabels()
     {
-        _buttons[StartMenuAction.Singleplayer].Text = GameText.Get("menu.singleplayer");
-        _buttons[StartMenuAction.Multiplayer].Text = GameText.Get("menu.multiplayer");
-        _buttons[StartMenuAction.Language].Text = string.Empty;
-        _buttons[StartMenuAction.Options].Text = GameText.Get("menu.options");
-        _buttons[StartMenuAction.Quit].Text = GameText.Get("login.quit");
+        _buttons[(int)StartMenuAction.Singleplayer].Text = GameText.Get("menu.singleplayer");
+        _buttons[(int)StartMenuAction.Multiplayer].Text = GameText.Get("menu.multiplayer");
+        _buttons[(int)StartMenuAction.Language].Text = string.Empty;
+        _buttons[(int)StartMenuAction.Options].Text = GameText.Get("menu.options");
+        _buttons[(int)StartMenuAction.Quit].Text = GameText.Get("login.quit");
     }
 
     private bool CompletePending(SceneContext context)

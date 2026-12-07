@@ -485,6 +485,15 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
         {
             // Hide the main HUD overlay whenever a modal is open (or still animating out) so the workspace fills the screen without clutter.
             this.DrawElements(HudComposition.MainHud, spriteBatch, screenProj, in frame);
+            if (_chat.HasOpenMenu)
+            {
+                _chat.DrawMenuOverlay(spriteBatch, _resources.GeometryBatch, _resources.UiSkin, hudFont, in screenProj, viewportWidth, viewportHeight);
+            }
+
+            if (!_state.IsSingleplayer && _social.HasOpenMenu)
+            {
+                _social.DrawMenuOverlay(spriteBatch, _resources.GeometryBatch, _resources.UiSkin, hudFont, in screenProj, viewportWidth, viewportHeight);
+            }
         }
 
         // Pass 2 & 3: Active Modal Window & Floating Tooltip/Drag Layer.

@@ -75,6 +75,30 @@ public sealed class UserServerStoreTests : IDisposable
     }
 
     [Fact]
+    public void FileRememberedAccountStore_HandlesCollidingSectionNamesAndSkipsSingleCorruptToken()
+    {
+        string accountFile = Path.Combine(_dir, "collide_account.ini");
+        FileRememberedAccountStore store = new(accountFile);
+        RememberedAccount dashHost = new("dash_user", "play-1.example.com", 57207, RandomToken(), DateTimeOffset.UtcNow.AddDays(5));
+        RememberedAccount underHost = new("under_user", "play_1.example.com", 57207, RandomToken(), DateTimeOffset.UtcNow.AddDays(5));
+
+        store.Save(dashHost);
+        store.Save(underHost);
+
+        FileRememberedAccountStore reloaded = new(accountFile);
+        reloaded.LoadForServer("play-1.example.com", 57207)!.Username.Should().Be("dash_user");
+        reloaded.LoadForServer("play_1.example.com", 57207)!.Username.Should().Be("under_user");
+
+        string corruptPath = Path.Combine(_dir, "corrupt_entry.ini");
+        File.WriteAllText(
+            corruptPath,
+            $"[meta]\nlast = account.good_57207\n[account.bad_57207]\nusername = broken\nhost = bad.example.com\nport = 57207\ntoken = NOT_HEX\nexpires = 1893456000\n[account.good_57207]\nusername = healthy\nhost = good.example.com\nport = 57207\ntoken = {dashHost.Token}\nexpires = 1893456000\n");
+        FileRememberedAccountStore partial = new(corruptPath);
+        partial.LoadForServer("bad.example.com", 57207).Should().BeNull();
+        partial.LoadForServer("good.example.com", 57207)!.Username.Should().Be("healthy");
+    }
+
+    [Fact]
     public void ServerDirectory_WorksWithCustomIUserServerStoreAbstraction()
     {
         InMemoryUserServerStore fakeStore = new();

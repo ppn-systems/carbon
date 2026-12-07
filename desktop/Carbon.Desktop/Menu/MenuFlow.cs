@@ -20,8 +20,10 @@ namespace Carbon.Desktop.Menu;
 /// What the menu scenes share (ADR-037, ADR-064): the session, local worlds &amp; host, remembered per-server accounts,
 /// the server list and the chosen server.
 /// </summary>
-internal sealed class MenuFlow
+internal sealed class MenuFlow : IDisposable
 {
+    private bool _disposed;
+
     public MenuFlow(
         IWorldSession session,
         DesktopOptions options,
@@ -176,5 +178,17 @@ internal sealed class MenuFlow
         {
             await this.ForgetAsync(remembered).ConfigureAwait(false);
         }
+    }
+
+    public void Dispose()
+    {
+        if (_disposed)
+        {
+            return;
+        }
+
+        _disposed = true;
+        this.Ui.Dispose();
+        this.Backdrop.Dispose();
     }
 }

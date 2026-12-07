@@ -2,12 +2,12 @@
 
 using System;
 using System.Collections.Generic;
+using System.ComponentModel;
 using System.Diagnostics;
+using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.IO;
-using System.Net;
 using System.Net.NetworkInformation;
-using System.Net.Sockets;
 using System.Security.Cryptography;
 using System.Threading;
 using System.Threading.Tasks;
@@ -28,7 +28,9 @@ public sealed class LocalWorldHost : ILocalWorldHost, IDisposable
     private static readonly TimeSpan s_gracefulStopTimeout = TimeSpan.FromSeconds(5);
 
     private readonly DesktopOptions _options;
+    [SuppressMessage("Usage", "CA2213:Disposable fields should be disposed", Justification = "_process is atomically exchanged and disposed in StopAsync and Dispose.")]
     private Process? _process;
+    private int _disposed;
 
     /// <summary>Initializes a new instance of the <see cref="LocalWorldHost"/> class.</summary>
     /// <param name="options">Client options providing optional host binary path overrides.</param>
@@ -36,20 +38,41 @@ public sealed class LocalWorldHost : ILocalWorldHost, IDisposable
         _options = options ?? throw new ArgumentNullException(nameof(options));
 
     /// <inheritdoc/>
-    public bool IsRunning => _process is { HasExited: false };
+    public bool IsRunning
+    {
+        get
+        {
+            Process? process = Volatile.Read(ref _process);
+            if (process is null || Volatile.Read(ref _disposed) != 0)
+            {
+                return false;
+            }
+
+            try
+            {
+                return !process.HasExited;
+            }
+            catch (Exception ex) when (ex is ObjectDisposedException or InvalidOperationException)
+            {
+                return false;
+            }
+        }
+    }
 
     /// <inheritdoc/>
     public async Task<LocalWorldEndpoint> StartAsync(LocalWorldEntry world, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(world);
+        ObjectDisposedException.ThrowIf(Volatile.Read(ref _disposed) != 0, this);
         await this.StopAsync().ConfigureAwait(false);
+        ObjectDisposedException.ThrowIf(Volatile.Read(ref _disposed) != 0, this);
 
         string hostBinary = ResolveHostBinary(_options.HostBinaryPath, AppContext.BaseDirectory)
             ?? throw new FileNotFoundException("Local server host binary could not be located.");
 
         (ushort tcpPort, ushort udpPort) = AllocatePortPair();
         string secret = Convert.ToHexString(RandomNumberGenerator.GetBytes(32));
-        string workingDir = ResolveWorkingDirectory(AppContext.BaseDirectory, hostBinary);
+        string workingDir = LocalHostLocator.ResolveWorkingDirectory(AppContext.BaseDirectory, hostBinary);
 
         _ = Directory.CreateDirectory(world.WorldDirectory);
 
@@ -86,7 +109,14 @@ public sealed class LocalWorldHost : ILocalWorldHost, IDisposable
             throw new InvalidOperationException("Failed to start local Carbon.Host process.");
         }
 
-        _process = process;
+        Process? previous = Interlocked.Exchange(ref _process, process);
+        previous?.Dispose();
+        if (Volatile.Read(ref _disposed) != 0)
+        {
+            await this.StopAsync().ConfigureAwait(false);
+            throw new ObjectDisposedException(nameof(LocalWorldHost));
+        }
+
         List<string> stderrTail = [];
         Task stderrTask = DrainStreamAsync(process.StandardError, stderrTail);
 
@@ -161,40 +191,43 @@ public sealed class LocalWorldHost : ILocalWorldHost, IDisposable
     /// <inheritdoc/>
     public void Dispose()
     {
-        if (_process is null)
+        _ = Interlocked.Exchange(ref _disposed, 1);
+        Process? process = Interlocked.Exchange(ref _process, null);
+        if (process is null)
         {
             return;
         }
 
         try
         {
-            _process.StandardInput.Close();
-        }
-        catch (InvalidOperationException)
-        {
-        }
-
-        try
-        {
-            if (!_process.HasExited && !_process.WaitForExit(3000))
+            try
             {
-                _process.Kill(entireProcessTree: true);
+                process.StandardInput.Close();
+            }
+            catch (Exception ex) when (ex is InvalidOperationException or IOException or ObjectDisposedException)
+            {
+            }
+
+            if (!process.HasExited && !process.WaitForExit(3000))
+            {
+                process.Kill(entireProcessTree: true);
+                _ = process.WaitForExit(1000);
             }
         }
-        catch (InvalidOperationException)
+        catch (Exception ex) when (ex is InvalidOperationException or Win32Exception or ObjectDisposedException)
         {
         }
         finally
         {
-            _process?.Dispose();
-            _process = null;
+            process.Dispose();
         }
     }
 
     /// <inheritdoc/>
     public ValueTask DisposeAsync()
     {
-        if (_process is null)
+        _ = Interlocked.Exchange(ref _disposed, 1);
+        if (Volatile.Read(ref _process) is null)
         {
             return ValueTask.CompletedTask;
         }
@@ -206,116 +239,12 @@ public sealed class LocalWorldHost : ILocalWorldHost, IDisposable
     /// Resolves the <c>Carbon.Host</c> executable from <paramref name="configuredPath"/>, application directory,
     /// or repository build artifacts.
     /// </summary>
-    public static string? ResolveHostBinary(string? configuredPath, string baseDirectory)
-    {
-        if (!string.IsNullOrWhiteSpace(configuredPath))
-        {
-            string expanded = Path.GetFullPath(configuredPath.Trim());
-            return File.Exists(expanded) ? expanded : null;
-        }
-
-        string exeName = OperatingSystem.IsWindows() ? "Carbon.Host.exe" : "Carbon.Host";
-        string primaryConfig =
-#if DEBUG
-            "debug";
-#else
-            "release";
-#endif
-        string secondaryConfig =
-#if DEBUG
-            "release";
-#else
-            "debug";
-#endif
-
-        if (!string.IsNullOrWhiteSpace(baseDirectory))
-        {
-            string besideExe = Path.Combine(baseDirectory, exeName);
-            if (File.Exists(besideExe))
-            {
-                return besideExe;
-            }
-
-            string nestedHost = Path.Combine(baseDirectory, "host", exeName);
-            if (File.Exists(nestedHost))
-            {
-                return nestedHost;
-            }
-
-            DirectoryInfo? dir = new(baseDirectory);
-            for (int depth = 0; depth < 8 && dir is not null; depth++, dir = dir.Parent)
-            {
-                string primaryArtifact = Path.Combine(dir.FullName, "artifacts", "bin", "Carbon.Host", primaryConfig, exeName);
-                if (File.Exists(primaryArtifact))
-                {
-                    return primaryArtifact;
-                }
-
-                string secondaryArtifact = Path.Combine(dir.FullName, "artifacts", "bin", "Carbon.Host", secondaryConfig, exeName);
-                if (File.Exists(secondaryArtifact))
-                {
-                    return secondaryArtifact;
-                }
-            }
-        }
-
-        return null;
-    }
+    public static string? ResolveHostBinary(string? configuredPath, string baseDirectory) =>
+        LocalHostLocator.ResolveHostBinary(configuredPath, baseDirectory);
 
     /// <summary>Allocates an ephemeral loopback <c>(tcpPort, udpPort)</c> pair where <c>udpPort = tcpPort + 1</c>.</summary>
-    public static (ushort TcpPort, ushort UdpPort) AllocatePortPair()
-    {
-        for (int attempt = 0; attempt < 32; attempt++)
-        {
-            using TcpListener tcp = new(IPAddress.Loopback, 0);
-            tcp.Start();
-            int candidate = ((IPEndPoint)tcp.LocalEndpoint).Port;
-            if (candidate is <= 0 or >= 65535)
-            {
-                continue;
-            }
-
-            ushort tcpPort = (ushort)candidate;
-            ushort udpPort = (ushort)(candidate + 1);
-            try
-            {
-                using UdpClient udp = new(new IPEndPoint(IPAddress.Loopback, udpPort));
-                tcp.Stop();
-                return (tcpPort, udpPort);
-            }
-            catch (SocketException)
-            {
-                // Adjacent UDP port was busy; pick another ephemeral TCP port.
-            }
-        }
-
-        throw new InvalidOperationException("Unable to allocate a loopback port pair for local host.");
-    }
-
-    private static string ResolveWorkingDirectory(string baseDirectory, string hostBinary)
-    {
-        string? found = FindResourcesRoot(baseDirectory) ?? FindResourcesRoot(Path.GetDirectoryName(hostBinary));
-        return found ?? Path.GetDirectoryName(hostBinary) ?? baseDirectory;
-    }
-
-    private static string? FindResourcesRoot(string? startDirectory)
-    {
-        if (string.IsNullOrWhiteSpace(startDirectory))
-        {
-            return null;
-        }
-
-        DirectoryInfo? dir = new(startDirectory);
-        for (int i = 0; i < 8 && dir is not null; i++, dir = dir.Parent)
-        {
-            if (Directory.Exists(Path.Combine(dir.FullName, "resources", "config")))
-            {
-                return dir.FullName;
-            }
-        }
-
-        return null;
-    }
+    public static (ushort TcpPort, ushort UdpPort) AllocatePortPair() =>
+        LoopbackPortAllocator.AllocatePortPair();
 
     private static async Task WaitForReadyAsync(Process process, ushort tcpPort, List<string> stderrTail, CancellationToken cancellationToken)
     {
@@ -370,7 +299,7 @@ public sealed class LocalWorldHost : ILocalWorldHost, IDisposable
         {
             try
             {
-                if (IsTcpPortListening(tcpPort))
+                if (LoopbackPortAllocator.IsTcpPortListening(tcpPort))
                 {
                     return;
                 }
@@ -398,20 +327,16 @@ public sealed class LocalWorldHost : ILocalWorldHost, IDisposable
                 throw new TimeoutException("Timed out waiting for local Carbon.Host TCP listener.");
             }
         }
-    }
 
-    private static bool IsTcpPortListening(ushort port)
-    {
-        IPEndPoint[] endpoints = IPGlobalProperties.GetIPGlobalProperties().GetActiveTcpListeners();
-        for (int i = 0; i < endpoints.Length; i++)
+        if (process.HasExited)
         {
-            if (endpoints[i].Port == port)
-            {
-                return true;
-            }
+            throw new InvalidOperationException($"Local Carbon.Host exited before opening TCP port {tcpPort} (code {process.ExitCode}).");
         }
 
-        return false;
+        if (!LoopbackPortAllocator.IsTcpPortListening(tcpPort))
+        {
+            throw new TimeoutException($"Timed out waiting for local Carbon.Host TCP listener on port {tcpPort}.");
+        }
     }
 
     private static string FormatStderrTail(List<string> tail)

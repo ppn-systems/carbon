@@ -292,9 +292,7 @@ public sealed partial class HostRuntimeOptions : ConfigurationLoader
 
         if (copy.Singleplayer)
         {
-            copy.EnableWebSocket = false;
-            copy.WebSocketPort = 0;
-            copy.ConfigHotReload = false;
+            ApplySingleplayerConstraints(copy);
         }
 
         ValidateAndNormalize(copy);
@@ -333,10 +331,15 @@ public sealed partial class HostRuntimeOptions : ConfigurationLoader
 
         if (this.Singleplayer)
         {
-            this.EnableWebSocket = false;
-            this.WebSocketPort = 0;
-            this.ConfigHotReload = false;
+            ApplySingleplayerConstraints(this);
         }
+    }
+
+    private static void ApplySingleplayerConstraints(HostRuntimeOptions target)
+    {
+        target.EnableWebSocket = false;
+        target.WebSocketPort = 0;
+        target.ConfigHotReload = false;
     }
 
     /// <summary>
@@ -448,6 +451,9 @@ public sealed partial class HostRuntimeOptions : ConfigurationLoader
             GameplaySecret = this.GameplaySecret,
             GameplayBootSalt = this.GameplayBootSalt,
             DebugOverrides = this.DebugOverrides,
+            Singleplayer = this.Singleplayer,
+            SingleplayerSecret = this.SingleplayerSecret,
+            ParentPid = this.ParentPid,
         };
 
     private static void ValidateAndNormalize(HostRuntimeOptions target)

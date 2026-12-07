@@ -103,8 +103,12 @@ internal sealed class MenuBackdrop : IDisposable
     /// <summary>Lets the backdrop move again (a menu scene entered).</summary>
     public void Resume() => this.Clock.Resume();
 
-    /// <summary>Draws the backdrop over the whole viewport; <paramref name="geometry"/> must not be in a batch.</summary>
-    public void Render(IGraphicsDevice device, GeometryBatch geometry, int width, int height)
+    /// <summary>
+    /// Draws the backdrop over the whole viewport; <paramref name="geometry"/> must not be in a batch.
+    /// Pass <paramref name="endBatch"/> = <see langword="false"/> to keep the window-pixel geometry batch open
+    /// for full-bleed menu bands/scrims in the same GPU flush.
+    /// </summary>
+    public void Render(IGraphicsDevice device, GeometryBatch geometry, int width, int height, bool endBatch = true)
     {
         ArgumentNullException.ThrowIfNull(device);
         ArgumentNullException.ThrowIfNull(geometry);
@@ -136,7 +140,10 @@ internal sealed class MenuBackdrop : IDisposable
         DrawGrade(geometry, width, height, this.Clock.NightAmount, _fade);
         MenuBackdropRenderer.DrawAtmosphere(geometry, width, height, time);
         MenuBackdropRenderer.DrawFireflies(geometry, width, height, time);
-        geometry.End();
+        if (endBatch)
+        {
+            geometry.End();
+        }
     }
 
     /// <summary>Releases the GPU meshes (entering the world); the generated chunks stay for a return to the menus.</summary>

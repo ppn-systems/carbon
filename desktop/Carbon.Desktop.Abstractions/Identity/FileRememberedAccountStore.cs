@@ -17,6 +17,7 @@ namespace Carbon.Desktop.Abstractions.Identity;
 public sealed class FileRememberedAccountStore : IRememberedAccountStore
 {
     private const UnixFileMode OwnerOnly = UnixFileMode.UserRead | UnixFileMode.UserWrite;
+    private static readonly UTF8Encoding s_utf8NoBom = new(encoderShouldEmitUTF8Identifier: false);
 
     private readonly string _path;
 
@@ -62,12 +63,13 @@ public sealed class FileRememberedAccountStore : IRememberedAccountStore
             return null;
         }
 
+        string trimmedHost = serverHost.Trim();
         List<RememberedAccount> entries = this.LoadAll(out _);
         for (int i = 0; i < entries.Count; i++)
         {
             RememberedAccount entry = entries[i];
             if (entry.ServerPort == serverPort &&
-                string.Equals(entry.ServerHost, serverHost.Trim(), StringComparison.OrdinalIgnoreCase))
+                string.Equals(entry.ServerHost, trimmedHost, StringComparison.OrdinalIgnoreCase))
             {
                 return entry;
             }
@@ -198,10 +200,11 @@ public sealed class FileRememberedAccountStore : IRememberedAccountStore
         _ = sb.AppendLine("[meta]");
         _ = sb.AppendLine(CultureInfo.InvariantCulture, $"last = {IniDocument.Escape(lastSection)}");
 
+        HashSet<string> usedSections = new(StringComparer.Ordinal);
         for (int i = 0; i < entries.Count; i++)
         {
             RememberedAccount account = entries[i];
-            string section = BuildSectionName(account.ServerHost, account.ServerPort);
+            string section = AllocateUniqueSection(BuildSectionName(account.ServerHost, account.ServerPort), usedSections);
             _ = sb.AppendLine(CultureInfo.InvariantCulture, $"[{section}]");
             _ = sb.AppendLine(CultureInfo.InvariantCulture, $"username = {IniDocument.Escape(account.Username)}");
             _ = sb.AppendLine(CultureInfo.InvariantCulture, $"host = {IniDocument.Escape(account.ServerHost)}");
@@ -219,7 +222,7 @@ public sealed class FileRememberedAccountStore : IRememberedAccountStore
 
         using (FileStream stream = new(temp, create))
         {
-            byte[] bytes = new UTF8Encoding(encoderShouldEmitUTF8Identifier: false).GetBytes(sb.ToString());
+            byte[] bytes = s_utf8NoBom.GetBytes(sb.ToString());
             stream.Write(bytes);
         }
 
@@ -245,7 +248,16 @@ public sealed class FileRememberedAccountStore : IRememberedAccountStore
             return false;
         }
 
-        Bytes32 token = Bytes32.Parse(tokenText);
+        Bytes32 token;
+        try
+        {
+            token = Bytes32.Parse(tokenText);
+        }
+        catch (FormatException)
+        {
+            return false;
+        }
+
         if (token.IsZero)
         {
             return false;
@@ -253,6 +265,26 @@ public sealed class FileRememberedAccountStore : IRememberedAccountStore
 
         account = new RememberedAccount(username, host, port, token, DateTimeOffset.FromUnixTimeSeconds(expiresUnix));
         return true;
+    }
+
+    private static string AllocateUniqueSection(string baseName, HashSet<string> used)
+    {
+        if (used.Add(baseName))
+        {
+            return baseName;
+        }
+
+        int suffix = 2;
+        while (true)
+        {
+            string candidate = string.Create(CultureInfo.InvariantCulture, $"{baseName}_{suffix}");
+            if (used.Add(candidate))
+            {
+                return candidate;
+            }
+
+            suffix++;
+        }
     }
 
     private static string BuildSectionName(string host, ushort port)

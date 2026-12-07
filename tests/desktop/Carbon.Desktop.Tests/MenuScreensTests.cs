@@ -60,6 +60,7 @@ public sealed class MenuScreensTests : IDisposable
             scene.Dispose();
         }
 
+        _flow.Dispose();
         _scenes.Dispose();
     }
 

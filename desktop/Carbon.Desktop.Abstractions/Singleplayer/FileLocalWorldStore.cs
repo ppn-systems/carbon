@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Buffers;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
@@ -20,6 +21,7 @@ public sealed class FileLocalWorldStore : ILocalWorldStore
     private const int CurrentGeneratorVersion = 1;
 
     private static readonly UTF8Encoding s_utf8NoBom = new(encoderShouldEmitUTF8Identifier: false);
+    private static readonly SearchValues<char> s_invalidFileNameChars = SearchValues.Create(Path.GetInvalidFileNameChars());
 
     private readonly string _rootDirectory;
     private readonly TimeProvider _time;
@@ -180,49 +182,7 @@ public sealed class FileLocalWorldStore : ILocalWorldStore
 
     private string AllocateUniqueSlug(string name)
     {
-        string decomposed = name.Normalize(NormalizationForm.FormD);
-        StringBuilder sb = new(decomposed.Length);
-        bool lastDash = false;
-        for (int i = 0; i < decomposed.Length; i++)
-        {
-            char raw = decomposed[i];
-            if (CharUnicodeInfo.GetUnicodeCategory(raw) == UnicodeCategory.NonSpacingMark)
-            {
-                continue;
-            }
-
-            char c = raw switch
-            {
-                'đ' or 'Đ' => 'd',
-                _ => char.ToLowerInvariant(raw),
-            };
-            if (c is (>= 'a' and <= 'z') or (>= '0' and <= '9'))
-            {
-                _ = sb.Append(c);
-                lastDash = false;
-            }
-            else if (!lastDash && sb.Length > 0)
-            {
-                _ = sb.Append('-');
-                lastDash = true;
-            }
-        }
-
-        string baseSlug = sb.ToString().Trim('-');
-        if (baseSlug.Length == 0)
-        {
-            baseSlug = "world";
-        }
-
-        if (baseSlug.Length > 32)
-        {
-            baseSlug = baseSlug[..32].TrimEnd('-');
-            if (baseSlug.Length == 0)
-            {
-                baseSlug = "world";
-            }
-        }
-
+        string baseSlug = WorldSlug.Normalize(name);
         string candidate = baseSlug;
         int suffix = 2;
         while (Directory.Exists(Path.Combine(_rootDirectory, candidate)))
@@ -300,15 +260,7 @@ public sealed class FileLocalWorldStore : ILocalWorldStore
             return false;
         }
 
-        for (int i = 0; i < id.Length; i++)
-        {
-            char c = id[i];
-            if ((c is '/' or '\\') || (Path.GetInvalidFileNameChars() is char[] invalid && Array.IndexOf(invalid, c) >= 0))
-            {
-                return false;
-            }
-        }
-
-        return true;
+        ReadOnlySpan<char> span = id.AsSpan();
+        return !span.ContainsAny('/', '\\') && !span.ContainsAny(s_invalidFileNameChars);
     }
 }

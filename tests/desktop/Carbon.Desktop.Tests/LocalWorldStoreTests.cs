@@ -96,6 +96,23 @@ public sealed class LocalWorldStoreTests : IDisposable
         WorldSeed.Resolve(longSeed).Should().Be(WorldSeed.Resolve(longSeed));
     }
 
+    [Theory]
+    [InlineData("Thế Giới Mới", "the-gioi-moi")]
+    [InlineData("Đảo Rồng 2026!", "dao-rong-2026")]
+    [InlineData("  ---  ", "world")]
+    [InlineData("", "world")]
+    [InlineData("CON", "world-con")]
+    [InlineData("nul", "world-nul")]
+    [InlineData("COM1", "world-com1")]
+    [InlineData("lpt9", "world-lpt9")]
+    [InlineData("Đây là một tên thế giới rất dài vượt quá ba mươi hai ký tự chuẩn", "day-la-mot-ten-the-gioi-rat-dai")]
+    public void WorldSlug_Normalize_HandlesVietnamesePunctuationLengthAndFallback(string rawName, string expectedSlug)
+    {
+        string normalized = WorldSlug.Normalize(rawName);
+        normalized.Should().Be(expectedSlug);
+        normalized.Length.Should().BeLessThanOrEqualTo(32);
+    }
+
     private sealed class MutableClock(DateTimeOffset start) : TimeProvider
     {
         private DateTimeOffset _now = start;

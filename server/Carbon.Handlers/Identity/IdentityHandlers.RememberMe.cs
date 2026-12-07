@@ -36,13 +36,19 @@ public sealed partial class IdentityHandlers
         // Captured before the first await: the pooled context may be recycled while the store runs (audit TS-4).
         IPacketSender sender = context.Sender;
         CancellationToken ct = context.CancellationToken;
-        if (!context.Connection.TryGetAccountId(out Guid accountId))
+        if (_singleplayerLoopbackOnly || !context.Connection.TryGetAccountId(out Guid accountId))
         {
             await SendRememberTokenAsync(sender, OpStatus.Forbidden, Bytes32.Zero, 0L, ct).ConfigureAwait(false);
             return;
         }
 
         RememberTokenIssue issued = await _authService.IssueRememberTokenAsync(accountId, ct).ConfigureAwait(false);
+        if (issued.Token.IsZero)
+        {
+            await SendRememberTokenAsync(sender, OpStatus.Forbidden, Bytes32.Zero, 0L, ct).ConfigureAwait(false);
+            return;
+        }
+
         await SendRememberTokenAsync(sender, OpStatus.Ok, issued.Token, issued.ExpiresAtUtc.ToUnixTimeSeconds(), ct).ConfigureAwait(false);
     }
 

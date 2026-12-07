@@ -125,8 +125,7 @@ public sealed class NineSliceUiSkin : IDisposable
     }
 
     /// <summary>
-    /// Truncates <paramref name="text"/> with <c>".."</c> if its measured width at <paramref name="scale"/>
-    /// exceeds <paramref name="maxWidth"/>.
+    /// Truncates <paramref name="text"/> with <c>".."</c> using <see cref="TruncateToWidth(BitmapFont, ReadOnlySpan{char}, float, Span{char}, out TextMeasureOutcome, float)"/>.
     /// </summary>
     public static string TruncateToWidth(BitmapFont font, string text, float maxWidth, float scale = 1f)
     {
@@ -141,27 +140,153 @@ public sealed class NineSliceUiSkin : IDisposable
             return text;
         }
 
-        // Same scan as before (longest prefix + ".." that fits, longest first), but each candidate is composed in
-        // a reusable buffer and measured as a span, so only the final string is allocated. The old loop built a
-        // string per step: O(n^2) characters per call for every over-long label, every frame (audit round 2, PERF-9).
-        const string ellipsis = "..";
-        int capacity = text.Length + 1;
+        int capacity = text.Length + 2;
         char[]? rented = null;
-        Span<char> buffer = capacity <= 256
+        Span<char> scratch = capacity <= 256
             ? stackalloc char[256]
             : (rented = System.Buffers.ArrayPool<char>.Shared.Rent(capacity));
         try
         {
-            text.AsSpan().CopyTo(buffer);
-            for (int len = text.Length - 1; len > 0; len--)
+            ReadOnlySpan<char> truncated = TruncateOverflowing(font, text.AsSpan(), maxWidth, scratch, scale, out _);
+            return truncated.Length == 2 && truncated.SequenceEqual("..") ? ".." : new string(truncated);
+        }
+        finally
+        {
+            if (rented is not null)
             {
-                buffer[len] = '.';
-                buffer[len + 1] = '.';
-                ReadOnlySpan<char> candidate = buffer[..(len + ellipsis.Length)];
-                if (font.MeasureString(candidate, TextLayoutOptions.Default, scale).Width <= maxWidth)
-                {
-                    return new string(candidate);
-                }
+                System.Buffers.ArrayPool<char>.Shared.Return(rented);
+            }
+        }
+    }
+
+    /// <summary>
+    /// Zero-allocation O(log N) binary-search truncation of <paramref name="text"/> to fit within <paramref name="maxWidth"/>
+    /// at <paramref name="scale"/>, writing truncated text + <c>".."</c> into <paramref name="scratch"/> only when truncation is required.
+    /// </summary>
+    public static ReadOnlySpan<char> TruncateToWidth(
+        BitmapFont font,
+        ReadOnlySpan<char> text,
+        float maxWidth,
+        Span<char> scratch,
+        float scale = 1f) =>
+        TruncateToWidth(font, text, maxWidth, scratch, out _, scale);
+
+    /// <summary>
+    /// Zero-allocation O(log N) binary-search truncation returning the final <paramref name="measured"/> dimensions so callers
+    /// avoid re-measuring for right-aligned or centered placement.
+    /// </summary>
+    public static ReadOnlySpan<char> TruncateToWidth(
+        BitmapFont font,
+        ReadOnlySpan<char> text,
+        float maxWidth,
+        Span<char> scratch,
+        out TextMeasureOutcome measured,
+        float scale = 1f)
+    {
+        ArgumentNullException.ThrowIfNull(font);
+        if (text.IsEmpty || maxWidth <= 8f)
+        {
+            measured = default;
+            return ReadOnlySpan<char>.Empty;
+        }
+
+        measured = font.MeasureString(text, TextLayoutOptions.Default, scale);
+        if (measured.Width <= maxWidth)
+        {
+            return text;
+        }
+
+        if (scratch.Length < 2)
+        {
+            measured = default;
+            return ReadOnlySpan<char>.Empty;
+        }
+
+        return TruncateOverflowing(font, text, maxWidth, scratch, scale, out measured);
+    }
+
+    private static ReadOnlySpan<char> TruncateOverflowing(
+        BitmapFont font,
+        ReadOnlySpan<char> text,
+        float maxWidth,
+        Span<char> scratch,
+        float scale,
+        out TextMeasureOutcome measured)
+    {
+        int maxPrefix = Math.Min(text.Length - 1, scratch.Length - 2);
+        int bestLen = 0;
+        TextMeasureOutcome bestMeasure = default;
+        int lo = 1;
+        int hi = maxPrefix;
+        while (lo <= hi)
+        {
+            int mid = lo + ((hi - lo) >> 1);
+            int len = mid > 0 && char.IsHighSurrogate(text[mid - 1]) ? mid - 1 : mid;
+            if (len <= 0)
+            {
+                lo = mid + 1;
+                continue;
+            }
+
+            text[..len].CopyTo(scratch);
+            scratch[len] = '.';
+            scratch[len + 1] = '.';
+            TextMeasureOutcome candidateMeasure = font.MeasureString(scratch[..(len + 2)], TextLayoutOptions.Default, scale);
+            if (candidateMeasure.Width <= maxWidth)
+            {
+                bestLen = len;
+                bestMeasure = candidateMeasure;
+                lo = mid + 1;
+            }
+            else
+            {
+                hi = len - 1;
+            }
+        }
+
+        if (bestLen > 0)
+        {
+            text[..bestLen].CopyTo(scratch);
+        }
+
+        scratch[bestLen] = '.';
+        scratch[bestLen + 1] = '.';
+        ReadOnlySpan<char> result = scratch[..(bestLen + 2)];
+        measured = bestLen > 0 ? bestMeasure : font.MeasureString(result, TextLayoutOptions.Default, scale);
+        return result;
+    }
+
+    /// <summary>
+    /// Draws <paramref name="text"/> clipped to <paramref name="maxWidth"/> without heap string allocations.
+    /// </summary>
+    public static void DrawTruncatedOutlinedString(
+        SpriteBatch spriteBatch,
+        BitmapFont font,
+        ReadOnlySpan<char> text,
+        Vector2 position,
+        float maxWidth,
+        ColorRgba color,
+        ColorRgba outline,
+        float scale = 1f)
+    {
+        ArgumentNullException.ThrowIfNull(spriteBatch);
+        ArgumentNullException.ThrowIfNull(font);
+        if (text.IsEmpty || maxWidth <= 8f)
+        {
+            return;
+        }
+
+        int capacity = text.Length + 2;
+        char[]? rented = null;
+        Span<char> scratch = capacity <= 256
+            ? stackalloc char[256]
+            : (rented = System.Buffers.ArrayPool<char>.Shared.Rent(capacity));
+        try
+        {
+            ReadOnlySpan<char> fitted = TruncateToWidth(font, text, maxWidth, scratch, out _, scale);
+            if (!fitted.IsEmpty)
+            {
+                spriteBatch.DrawOutlinedString(font, fitted, position, color, outline, 1, scale);
             }
         }
         finally
@@ -171,8 +296,50 @@ public sealed class NineSliceUiSkin : IDisposable
                 System.Buffers.ArrayPool<char>.Shared.Return(rented);
             }
         }
+    }
 
-        return ellipsis;
+    /// <summary>
+    /// Draws <paramref name="text"/> centered inside <paramref name="bounds"/> and clipped to <paramref name="maxWidth"/> without heap allocations or redundant measurement.
+    /// </summary>
+    public static void DrawCenteredTruncatedText(
+        SpriteBatch spriteBatch,
+        BitmapFont font,
+        ReadOnlySpan<char> text,
+        in RectangleF bounds,
+        float maxWidth,
+        ColorRgba color,
+        ColorRgba outline,
+        float scale = 1f)
+    {
+        ArgumentNullException.ThrowIfNull(spriteBatch);
+        ArgumentNullException.ThrowIfNull(font);
+        if (text.IsEmpty || maxWidth <= 8f)
+        {
+            return;
+        }
+
+        int capacity = text.Length + 2;
+        char[]? rented = null;
+        Span<char> scratch = capacity <= 256
+            ? stackalloc char[256]
+            : (rented = System.Buffers.ArrayPool<char>.Shared.Rent(capacity));
+        try
+        {
+            ReadOnlySpan<char> fitted = TruncateToWidth(font, text, maxWidth, scratch, out TextMeasureOutcome m, scale);
+            if (!fitted.IsEmpty)
+            {
+                float tx = MathF.Floor(bounds.X + ((bounds.Width - m.Width) * 0.5f));
+                float ty = MathF.Floor(bounds.Y + ((bounds.Height - m.Height) * 0.5f));
+                spriteBatch.DrawOutlinedString(font, fitted, new Vector2(tx, ty), color, outline, 1, scale);
+            }
+        }
+        finally
+        {
+            if (rented is not null)
+            {
+                System.Buffers.ArrayPool<char>.Shared.Return(rented);
+            }
+        }
     }
 
     /// <summary>

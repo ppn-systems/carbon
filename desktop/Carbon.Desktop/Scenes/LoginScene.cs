@@ -387,8 +387,13 @@ internal sealed class LoginScene : MenuScene
     /// <summary>Finishes sign-in and the remember-me step; returns whether the scene changed.</summary>
     private bool CompletePending(SceneContext context)
     {
-        if (_pendingRevoke is { IsCompleted: true })
+        if (_pendingRevoke is { IsCompleted: true } revoke)
         {
+            if (revoke.Exception is { } ex)
+            {
+                _ = ex;
+            }
+
             _pendingRevoke = null;
         }
 

@@ -262,7 +262,7 @@ public sealed class LoginFlowTests : IDisposable
             MultiplayerSession second = new(options);
             try
             {
-                MenuFlow flow = new(first, options, new Camera2D(1280f, 720f), new FileRememberedAccountStore(this.AccountFile), ServerDirectory.FromIni(null, "127.0.0.1", tcpPort));
+                using MenuFlow flow = new(first, options, new Camera2D(1280f, 720f), new FileRememberedAccountStore(this.AccountFile), ServerDirectory.FromIni(null, "127.0.0.1", tcpPort));
                 (await first.RegisterAsync("127.0.0.1", tcpPort, username, password).ConfigureAwait(true)).Succeeded.Should().BeTrue();
 
                 // Login screen with "Remember me" ticked.
@@ -284,8 +284,8 @@ public sealed class LoginFlowTests : IDisposable
                 (await second.ListCharactersAsync().ConfigureAwait(true)).Should().BeEmpty("the token signs in the right, freshly registered account");
 
                 // Log out: local copy deleted and the token revoked on the server.
-                await new MenuFlow(second, options, new Camera2D(1280f, 720f), new FileRememberedAccountStore(this.AccountFile), ServerDirectory.FromIni(null, "127.0.0.1", tcpPort))
-                    .SignOutAsync().ConfigureAwait(true);
+                using MenuFlow signOutFlow = new(second, options, new Camera2D(1280f, 720f), new FileRememberedAccountStore(this.AccountFile), ServerDirectory.FromIni(null, "127.0.0.1", tcpPort));
+                await signOutFlow.SignOutAsync().ConfigureAwait(true);
                 File.Exists(this.AccountFile).Should().BeFalse();
                 AuthOutcome replay = await first.LoginWithTokenAsync("127.0.0.1", tcpPort, remembered.Token).ConfigureAwait(true);
                 replay.Succeeded.Should().BeFalse("a logged-out token is revoked server-side and cannot be replayed");

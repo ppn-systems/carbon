@@ -434,8 +434,6 @@ public sealed class CharacterSelectScene : GameScene
             : _headerText.Format("character.header.roster", new TextArg("count", _roster.Count), new TextArg("max", CharacterRoster.MaxHeroes));
         spriteBatch.DrawOutlinedString(font, header, CharacterSelectLayout.GetHeaderPosition(origin), UiPalette.TextWarm, black, 2, 1.5f);
 
-        _stage.DrawTexts(spriteBatch, font, in stageCard);
-
         if (_isCreatorMode)
         {
             _creator.DrawTexts(spriteBatch, font);
@@ -449,7 +447,7 @@ public sealed class CharacterSelectScene : GameScene
                 {
                     CharacterRosterEntry c = _roster.Heroes[i];
                     ColorRgba nc = i == _roster.SelectedIndex ? UiPalette.TextWarm : UiPalette.TextPrimary;
-                    spriteBatch.DrawOutlinedString(font, NineSliceUiSkin.TruncateToWidth(font, c.Name, b.Width - CharacterSelectLayout.SlotTextInset - 12f, 1.25f), new Vector2(b.X + CharacterSelectLayout.SlotTextInset, b.Y + 14f), nc, black, 1, 1.25f);
+                    NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, font, c.Name, new Vector2(b.X + CharacterSelectLayout.SlotTextInset, b.Y + 14f), b.Width - CharacterSelectLayout.SlotTextInset - 12f, nc, black, 1.25f);
                     string rowSubtitle = c.Class == HeroArchetypeClass.None
                         ? _rosterRowText[i].Format("hud.level", new TextArg("level", c.Level))
                         : _rosterRowText[i].Format("character.roster_row", new TextArg("class", GameText.ClassName(c.Class)), new TextArg("level", c.Level));
@@ -457,7 +455,7 @@ public sealed class CharacterSelectScene : GameScene
                 }
                 else
                 {
-                    spriteBatch.DrawOutlinedString(font, NineSliceUiSkin.TruncateToWidth(font, GameText.Get("character.empty_slot"), b.Width - CharacterSelectLayout.SlotTextInset - 12f, 1f), new Vector2(b.X + CharacterSelectLayout.SlotTextInset, b.Y + 30f), i == _hoveredSlot ? UiPalette.TextWarm : UiPalette.TextMuted, black, 1, 1f);
+                    NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, font, GameText.Get("character.empty_slot"), new Vector2(b.X + CharacterSelectLayout.SlotTextInset, b.Y + 30f), b.Width - CharacterSelectLayout.SlotTextInset - 12f, i == _hoveredSlot ? UiPalette.TextWarm : UiPalette.TextMuted, black, 1f);
                 }
             }
 
@@ -465,7 +463,22 @@ public sealed class CharacterSelectScene : GameScene
             if (_roster.HasSelection)
             {
                 CharacterRosterEntry sel = _roster.Heroes[_roster.SelectedIndex];
-                spriteBatch.DrawOutlinedString(font, NineSliceUiSkin.TruncateToWidth(font, sel.Name.ToUpperInvariant(), rightCard.Width - 32f, 1.5f), new Vector2(rightCard.X + 16f, rightCard.Y + 44f), UiPalette.TextPrimary, black, 1, 1.5f);
+                char[]? rentedUpper = null;
+                Span<char> upperBuf = sel.Name.Length <= 64
+                    ? stackalloc char[64]
+                    : (rentedUpper = System.Buffers.ArrayPool<char>.Shared.Rent(sel.Name.Length));
+                try
+                {
+                    int upperLen = sel.Name.AsSpan().ToUpperInvariant(upperBuf);
+                    NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, font, upperBuf[..upperLen], new Vector2(rightCard.X + 16f, rightCard.Y + 44f), rightCard.Width - 32f, UiPalette.TextPrimary, black, 1.5f);
+                }
+                finally
+                {
+                    if (rentedUpper is not null)
+                    {
+                        System.Buffers.ArrayPool<char>.Shared.Return(rentedUpper);
+                    }
+                }
                 string dossierLine = sel.Class == HeroArchetypeClass.None
                     ? _dossierText.Format("character.dossier_line_basic", new TextArg("level", sel.Level), new TextArg("tier", sel.ZoneTier))
                     : _dossierText.Format("character.dossier_line", new TextArg("class", GameText.ClassName(sel.Class)), new TextArg("level", sel.Level), new TextArg("tier", sel.ZoneTier));
@@ -484,8 +497,7 @@ public sealed class CharacterSelectScene : GameScene
         _logoutButton.DrawText(spriteBatch, font);
 
         ColorRgba statusColor = _requests.StatusIsError ? MenuPalette.ErrorText : UiPalette.TextPrimary;
-        string status = NineSliceUiSkin.TruncateToWidth(font, _requests.StatusMessage, statusPill.Width - 20f, 1f);
-        spriteBatch.DrawOutlinedString(font, status, new Vector2(statusPill.X + 10f, statusPill.Y + 7f), statusColor, black, 1, 1f);
+        NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, font, _requests.StatusMessage, new Vector2(statusPill.X + 10f, statusPill.Y + 7f), statusPill.Width - 20f, statusColor, black, 1f);
         spriteBatch.End();
 
         base.Render(context, spriteBatch, dt);

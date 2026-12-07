@@ -224,7 +224,9 @@ public sealed class AuthService : IAuthService, IDisposable
 
     /// <inheritdoc/>
     public Task<RememberTokenIssue> IssueRememberTokenAsync(Guid accountId, CancellationToken ct = default) =>
-        _rememberTokens.IssueAsync(accountId, ct);
+        _singleplayer.Enabled
+            ? Task.FromResult(new RememberTokenIssue(Bytes32.Zero, default))
+            : _rememberTokens.IssueAsync(accountId, ct);
 
     /// <inheritdoc/>
     public Task<AuthOutcome> LoginWithRememberTokenAsync(Bytes32 token, ushort protocolVersion, CancellationToken ct = default) =>
@@ -271,24 +273,26 @@ public sealed class AuthService : IAuthService, IDisposable
             return new AuthOutcome(AuthStatus.InvalidCredentials, Guid.Empty);
         }
 
-        byte[] expectedDigest = SHA256.HashData(Encoding.UTF8.GetBytes(_singleplayer.Secret));
-        byte[] actualDigest = SHA256.HashData(Encoding.UTF8.GetBytes(password));
+        Span<byte> expectedDigest = stackalloc byte[32];
+        Span<byte> actualDigest = stackalloc byte[32];
+        HashUtf8Sha256(_singleplayer.Secret.AsSpan(), expectedDigest);
+        HashUtf8Sha256(password.AsSpan(), actualDigest);
         bool secretMatches = CryptographicOperations.FixedTimeEquals(expectedDigest, actualDigest);
-        bool usernameMatches = string.Equals(username.Trim(), _singleplayer.LocalUsername, StringComparison.Ordinal);
+        string localUsername = _singleplayer.LocalUsername.Trim();
+        bool usernameMatches = string.Equals(username.Trim(), localUsername, StringComparison.Ordinal);
         if (!secretMatches || !usernameMatches)
         {
             return new AuthOutcome(AuthStatus.InvalidCredentials, Guid.Empty);
         }
 
-        string trimmed = _singleplayer.LocalUsername.Trim();
-        string normalized = trimmed.ToUpperInvariant();
+        string normalized = localUsername.ToUpperInvariant();
         AccountRecord? account = await _accounts.FindByUsernameAsync(normalized, ct).ConfigureAwait(false);
         if (account is null)
         {
             (Bytes32 dummyHash, byte[] dummySalt) = _dummyCredentials.Value;
             AccountRecord createdRecord = new(
                 Guid.NewGuid(),
-                trimmed,
+                localUsername,
                 normalized,
                 dummyHash,
                 dummySalt,
@@ -305,6 +309,14 @@ public sealed class AuthService : IAuthService, IDisposable
         return account.IsBanned
             ? new AuthOutcome(AuthStatus.Locked, Guid.Empty)
             : new AuthOutcome(AuthStatus.Ok, account.Id);
+    }
+
+    private static void HashUtf8Sha256(ReadOnlySpan<char> value, Span<byte> destination)
+    {
+        int maxBytes = Encoding.UTF8.GetMaxByteCount(value.Length);
+        Span<byte> buffer = maxBytes <= 256 ? stackalloc byte[256] : new byte[maxBytes];
+        int written = Encoding.UTF8.GetBytes(value, buffer);
+        _ = SHA256.TryHashData(buffer[..written], destination, out _);
     }
 
     private (Bytes32 Hash, byte[] Salt) CreateDummyCredentials()

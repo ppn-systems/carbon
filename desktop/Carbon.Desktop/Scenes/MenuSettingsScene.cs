@@ -6,7 +6,6 @@ using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Menu;
 using Carbon.Desktop.Menu.Widgets;
 using Carbon.Desktop.Rendering.Hud;
-using Carbon.Desktop.Rendering.PostProcessing;
 using Carbon.Desktop.Rendering.UiSkin;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
@@ -27,9 +26,6 @@ internal sealed class MenuSettingsScene : MenuScene
 {
     private const float GridWidth = 660f;
 
-    private static readonly string[] s_zoomKeys = ["settings.zoom.wide", "settings.zoom.standard", "settings.zoom.close"];
-    private static readonly string[] s_qualityKeys = ["settings.quality.low", "settings.quality.medium", "settings.quality.high"];
-
     internal enum SettingsHubPage
     {
         Hub,
@@ -45,7 +41,8 @@ internal sealed class MenuSettingsScene : MenuScene
 
     private SettingsHubPage _view = SettingsHubPage.Hub;
     private string _activeLanguage;
-    private bool _sliderDragging;
+    private int _draggedAudioSlider = -1;
+    private bool _audioDragDirty;
     private Vector2? _hoverPos;
 
     public MenuSettingsScene(MenuFlow flow)
@@ -200,15 +197,34 @@ internal sealed class MenuSettingsScene : MenuScene
 
         if (!leftDown)
         {
-            _sliderDragging = false;
+            if (_draggedAudioSlider >= 0)
+            {
+                if (_audioDragDirty)
+                {
+                    _settings.Save();
+                    _audioDragDirty = false;
+                }
+
+                _draggedAudioSlider = -1;
+            }
         }
 
-        bool interact = leftPressed || (_sliderDragging && leftDown && _widget.CurrentPage == SettingsPage.Audio);
-        if (interact)
+        if (leftPressed)
         {
-            if (leftPressed && _widget.CurrentPage == SettingsPage.Audio)
+            if (_widget.CurrentPage == SettingsPage.Audio)
             {
-                _sliderDragging = true;
+                int slider = _widget.HitAudioSlider(mousePos, this.CanvasWidth, this.CanvasHeight);
+                if (slider >= 0)
+                {
+                    _draggedAudioSlider = slider;
+                    if (_widget.UpdateAudioSlider(slider, mousePos, _settings, this.CanvasWidth, this.CanvasHeight))
+                    {
+                        _audioDragDirty = true;
+                        this.ApplyChangedSettings();
+                    }
+
+                    return;
+                }
             }
 
             SettingsModalAction act = _widget.HandleClick(mousePos, _settings, this.CanvasWidth, this.CanvasHeight);
@@ -222,6 +238,15 @@ internal sealed class MenuSettingsScene : MenuScene
             {
                 this.ApplyChangedSettings();
             }
+
+            return;
+        }
+
+        if (_draggedAudioSlider >= 0 && leftDown && _widget.CurrentPage == SettingsPage.Audio &&
+            _widget.UpdateAudioSlider(_draggedAudioSlider, mousePos, _settings, this.CanvasWidth, this.CanvasHeight))
+        {
+            _audioDragDirty = true;
+            this.ApplyChangedSettings();
         }
     }
 
@@ -243,12 +268,12 @@ internal sealed class MenuSettingsScene : MenuScene
             switch (i)
             {
                 case 0:
-                    _settings.CameraZoomPreset = (_settings.CameraZoomPreset + 1) % s_zoomKeys.Length;
+                    _settings.CameraZoomPreset = SettingsModalWidget.NextCameraZoomPreset(_settings.CameraZoomPreset);
                     _settings.Save();
                     this.ApplyChangedSettings();
                     return;
                 case 1:
-                    _settings.GraphicsQuality = (GraphicsQuality)(((int)_settings.EffectiveGraphicsQuality + 1) % s_qualityKeys.Length);
+                    _settings.GraphicsQuality = SettingsModalWidget.NextGraphicsQuality(_settings.EffectiveGraphicsQuality);
                     _settings.Save();
                     this.ApplyChangedSettings();
                     return;
@@ -332,13 +357,11 @@ internal sealed class MenuSettingsScene : MenuScene
 
     private void RefreshHubLabels()
     {
-        int zoomIdx = Math.Clamp(_settings.CameraZoomPreset, 0, s_zoomKeys.Length - 1);
-        int qualityIdx = Math.Clamp((int)_settings.EffectiveGraphicsQuality, 0, s_qualityKeys.Length - 1);
         string uiScaleText = GameText.Get(SettingsModalWidget.UiScaleLabelKey(_settings.UiScaleChoice));
         string pixelArtText = GameText.Get(_settings.PixelArtMode ? "settings.on" : "settings.off");
 
-        _hubButtons[0].Text = GameText.Format("options.zoom_tile", new TextArg("value", GameText.Get(s_zoomKeys[zoomIdx])));
-        _hubButtons[1].Text = GameText.Format("options.graphics_tile", new TextArg("value", GameText.Get(s_qualityKeys[qualityIdx])));
+        _hubButtons[0].Text = GameText.Format("options.zoom_tile", new TextArg("value", GameText.Get(SettingsModalWidget.ZoomLabelKey(_settings.CameraZoomPreset))));
+        _hubButtons[1].Text = GameText.Format("options.graphics_tile", new TextArg("value", GameText.Get(SettingsModalWidget.GraphicsQualityLabelKey(_settings.EffectiveGraphicsQuality))));
         _hubButtons[2].Text = GameText.Get("options.display_interface");
         _hubButtons[3].Text = GameText.Get("options.music_sounds");
         _hubButtons[4].Text = GameText.Get("options.controls");

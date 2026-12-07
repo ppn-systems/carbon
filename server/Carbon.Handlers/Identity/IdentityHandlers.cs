@@ -323,18 +323,18 @@ public sealed partial class IdentityHandlers
             return false;
         }
 
-        string trimmed = rawAddress.Trim();
-        if (string.Equals(trimmed, "localhost", StringComparison.OrdinalIgnoreCase))
+        ReadOnlySpan<char> trimmed = rawAddress.AsSpan().Trim();
+        if (trimmed.Equals("localhost", StringComparison.OrdinalIgnoreCase))
         {
             return true;
         }
 
-        if (trimmed.StartsWith('[') && trimmed.EndsWith(']') && trimmed.Length > 2)
+        if (trimmed.Length > 2 && trimmed[0] == '[' && trimmed[^1] == ']')
         {
             trimmed = trimmed[1..^1];
         }
 
-        int zoneIndex = trimmed.IndexOf('%', StringComparison.Ordinal);
+        int zoneIndex = trimmed.IndexOf('%');
         if (zoneIndex > 0)
         {
             trimmed = trimmed[..zoneIndex];

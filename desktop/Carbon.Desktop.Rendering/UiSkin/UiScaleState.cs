@@ -66,14 +66,8 @@ public sealed class UiScaleState : IDisposable
         }
     }
 
-    /// <summary>Disposes the cached font atlases so the next screen/frame reloads glyphs for a newly chosen locale.</summary>
-    public void ResetFonts()
-    {
-        bool hadFonts = _fonts is not null;
-        _fonts?.Dispose();
-        _fonts = null;
-        this.NeedsFontReload = hadFonts;
-    }
+    /// <summary>Invalidates the cached font atlases so the next draw re-bakes glyphs for a newly chosen locale.</summary>
+    public void ResetFonts() => _fonts?.Invalidate();
 
     /// <summary>Resolves the scale and canvas for a <paramref name="windowWidth"/> × <paramref name="windowHeight"/> window.</summary>
     /// <param name="windowWidth">Window width in pixels.</param>

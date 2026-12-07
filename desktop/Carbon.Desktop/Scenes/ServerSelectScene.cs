@@ -212,7 +212,6 @@ internal sealed class ServerSelectScene : MenuScene
             _addressField.Bounds = new RectangleF(fx, fieldY, formW, 40f);
             float halfW = MathF.Floor((formW - 14f) * 0.5f);
             float btnY = bandBottom + 24f;
-            _confirmFormButton.Text = GameText.Get(_mode == BrowserMode.DirectConnect ? "multiplayer.connect" : "multiplayer.save");
             _confirmFormButton.Bounds = new RectangleF(fx, btnY, halfW, 40f);
             _cancelFormButton.Bounds = new RectangleF(fx + halfW + 14f, btnY, formW - halfW - 14f, 40f);
             return new RectangleF(fx, bandTop, formW, _confirmFormButton.Bounds.Bottom - bandTop);
@@ -235,19 +234,8 @@ internal sealed class ServerSelectScene : MenuScene
             }
         }
 
-        if (_servers.Count > VisibleRows)
-        {
-            float trackH = (VisibleRows * RowPitch) - 8f;
-            _scrollTrack = new RectangleF(listX + ListWidth + 10f, startY, 6f, trackH);
-            float thumbH = MathF.Max(28f, trackH * VisibleRows / _servers.Count);
-            float ratio = _scrollOffset / (float)Math.Max(1, _servers.Count - VisibleRows);
-            _scrollThumb = new RectangleF(_scrollTrack.X, startY + ((trackH - thumbH) * ratio), 6f, thumbH);
-        }
-        else
-        {
-            _scrollTrack = default;
-            _scrollThumb = default;
-        }
+        float trackH = (VisibleRows * RowPitch) - 8f;
+        MenuListScrollbar.ComputeGeometry(listX + ListWidth + 10f, startY, trackH, _servers.Count, VisibleRows, _scrollOffset, out _scrollTrack, out _scrollThumb);
 
         float footerX = MathF.Floor((width - FooterWidth) * 0.5f);
         float row1Y = bandBottom + 8f;
@@ -290,8 +278,7 @@ internal sealed class ServerSelectScene : MenuScene
 
         if (_servers.Count > VisibleRows && Math.Abs(mouse.ScrollDelta.Y) > 0.01f)
         {
-            int delta = mouse.ScrollDelta.Y > 0 ? -1 : 1;
-            _scrollOffset = Math.Clamp(_scrollOffset + delta, 0, Math.Max(0, _servers.Count - VisibleRows));
+            _scrollOffset = MenuListScrollbar.StepWheel(mouse.ScrollDelta.Y, _servers.Count, VisibleRows, _scrollOffset);
         }
 
         bool shift = kb.IsKeyDown(Key.ShiftLeft) || kb.IsKeyDown(Key.ShiftRight);
@@ -386,6 +373,7 @@ internal sealed class ServerSelectScene : MenuScene
         _mode = BrowserMode.DirectConnect;
         _editingServer = null;
         _formFieldFocus = 1;
+        _confirmFormButton.Text = GameText.Get("multiplayer.connect");
         _nameField.Text = string.Empty;
         _addressField.Text = $"{this.Flow.SelectedServer.Host}:{this.Flow.SelectedServer.Port.ToString(CultureInfo.InvariantCulture)}";
         this.SetStatus(string.Empty, isError: false);
@@ -396,6 +384,7 @@ internal sealed class ServerSelectScene : MenuScene
         _mode = BrowserMode.AddServer;
         _editingServer = null;
         _formFieldFocus = 0;
+        _confirmFormButton.Text = GameText.Get("multiplayer.save");
         _nameField.Text = string.Empty;
         _addressField.Text = string.Empty;
         this.SetStatus(string.Empty, isError: false);
@@ -407,6 +396,7 @@ internal sealed class ServerSelectScene : MenuScene
         _mode = BrowserMode.EditServer;
         _editingServer = server;
         _formFieldFocus = 0;
+        _confirmFormButton.Text = GameText.Get("multiplayer.save");
         _nameField.Text = server.Name;
         _addressField.Text = $"{server.Host}:{server.Port.ToString(CultureInfo.InvariantCulture)}";
         this.SetStatus(string.Empty, isError: false);
@@ -577,7 +567,7 @@ internal sealed class ServerSelectScene : MenuScene
                 MenuIcons.DrawField(geometry, MenuFieldIcon.Globe, icon, MenuPalette.Icon);
             }
 
-            DrawSignal(geometry, b, _status[idx]);
+            MenuEmblems.DrawSignal(geometry, b, _status[idx]);
         }
 
         if (_scrollTrack.Height > 0f)
@@ -619,8 +609,7 @@ internal sealed class ServerSelectScene : MenuScene
             RectangleF b = _cards[idx].Bounds;
             bool selected = _servers[idx] == this.Flow.SelectedServer;
             float textW = b.Width - 68f - 64f;
-            string name = NineSliceUiSkin.TruncateToWidth(font, DisplayName(_servers[idx]), textW, 1f);
-            spriteBatch.DrawOutlinedString(font, name, new Vector2(b.X + 64f, b.Y + 10f), selected ? UiPalette.TextWarm : UiPalette.TextPrimary, black, 1, 1f);
+            NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, font, DisplayName(_servers[idx]), new Vector2(b.X + 64f, b.Y + 10f), textW, selected ? UiPalette.TextWarm : UiPalette.TextPrimary, black, 1f);
 
             ServerStatus status = _status[idx];
             string line = status.QualityKey is { } qualityKey
@@ -633,7 +622,7 @@ internal sealed class ServerSelectScene : MenuScene
                 ServerHealth.Checking => UiPalette.TextMuted,
                 _ => UiPalette.TextMuted,
             };
-            spriteBatch.DrawOutlinedString(font, NineSliceUiSkin.TruncateToWidth(font, line, textW, 1f), new Vector2(b.X + 64f, b.Y + 32f), color, black, 1, 1f);
+            NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, font, line, new Vector2(b.X + 64f, b.Y + 32f), textW, color, black, 1f);
         }
 
         _joinButton.DrawText(spriteBatch, font);
@@ -688,30 +677,6 @@ internal sealed class ServerSelectScene : MenuScene
         base.Dispose(disposing);
     }
 
-    private static void DrawSignal(GeometryBatch geometry, in RectangleF card, ServerStatus status)
-    {
-        ColorRgba lit = status.Quality switch
-        {
-            ConnectionQuality.Excellent or ConnectionQuality.Good => MenuPalette.SuccessText,
-            ConnectionQuality.Fair => MenuPalette.WarningText,
-            ConnectionQuality.Poor => MenuPalette.ErrorText,
-            ConnectionQuality.Unknown => MenuPalette.MeterTrack,
-            _ => MenuPalette.MeterTrack,
-        };
-        float x = card.Right - 50f;
-        float baseY = card.Y + (card.Height * 0.5f) + 10f;
-        for (int bar = 0; bar < 4; bar++)
-        {
-            float h = 6f + (bar * 5f);
-            geometry.FillRectangle(new RectangleF(x + (bar * 8f), baseY - h, 5f, h), bar < status.Bars ? lit : MenuPalette.MeterTrack);
-        }
-
-        if (status.Health == ServerHealth.Unreachable)
-        {
-            geometry.DrawLine(new Vector2(x - 2f, baseY - 20f), new Vector2(x + 31f, baseY + 1f), MenuPalette.ErrorText, 2f);
-        }
-    }
-
     private void ReloadServerList()
     {
         _servers.Clear();
@@ -755,16 +720,7 @@ internal sealed class ServerSelectScene : MenuScene
             return;
         }
 
-        if (_focus < _scrollOffset)
-        {
-            _scrollOffset = _focus;
-        }
-        else if (_focus >= _scrollOffset + VisibleRows)
-        {
-            _scrollOffset = _focus - VisibleRows + 1;
-        }
-
-        _scrollOffset = Math.Clamp(_scrollOffset, 0, Math.Max(0, _servers.Count - VisibleRows));
+        _scrollOffset = MenuListScrollbar.EnsureVisible(_focus, _servers.Count, VisibleRows, _scrollOffset);
     }
 
     private void StartProbes()
@@ -788,6 +744,11 @@ internal sealed class ServerSelectScene : MenuScene
             }
 
             _probes[i] = null;
+            if (probe.IsFaulted && probe.Exception is { } ex)
+            {
+                _ = ex;
+            }
+
             _status[i] = ServerStatus.FromProbe(probe.IsCompletedSuccessfully ? probe.Result : null);
         }
     }

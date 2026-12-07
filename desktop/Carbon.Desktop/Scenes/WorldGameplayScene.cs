@@ -655,7 +655,7 @@ public sealed class WorldGameplayScene : GameScene
         {
             if (input.ConfirmPressed)
             {
-                _hudRenderer.SubmitChat(_session.Chat, _session.LocalPlayerDiamonds, _session.Social);
+                _hudRenderer.SubmitChat(_session.Chat, _session.LocalPlayerDiamonds, _hudState.IsSingleplayer ? null : _session.Social);
             }
             else if (input.BackspacePressed)
             {

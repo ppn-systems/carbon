@@ -237,7 +237,7 @@ public sealed class HudUiScaleTests : IDisposable
     public void MenusAndHud_ShareOneScaleAndOneFontCache()
     {
         IWorldSession session = Substitute.For<IWorldSession>();
-        MenuFlow flow = new(session, new DesktopOptions(), new Camera2D(1280f, 720f), Substitute.For<IRememberedAccountStore>(), ServerDirectory.FromIni(null, "127.0.0.1", 7777));
+        using MenuFlow flow = new(session, new DesktopOptions(), new Camera2D(1280f, 720f), Substitute.For<IRememberedAccountStore>(), ServerDirectory.FromIni(null, "127.0.0.1", 7777));
         int bakes = 0;
         flow.Ui.EnsureFonts(() => new ScaledFontCache(scale =>
         {
@@ -253,7 +253,6 @@ public sealed class HudUiScaleTests : IDisposable
         _ = hud.UiScale.Font;
 
         bakes.Should().Be(1, "entering the world never re-bakes the font");
-        flow.Ui.Dispose();
     }
 
     [Fact]

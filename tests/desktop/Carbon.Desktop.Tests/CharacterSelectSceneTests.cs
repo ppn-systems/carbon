@@ -88,10 +88,12 @@ public sealed class CharacterSelectSceneTests : IDisposable
             .Do(call => _changedTo.Add(call.Arg<IScene>()));
         _context = new SceneContext(window, new Camera2D(1280f, 720f), _scenes);
 
-        MenuFlow flow = new(_session, new DesktopOptions(), new Camera2D(1280f, 720f), Substitute.For<IRememberedAccountStore>(), ServerDirectory.FromIni(null, "127.0.0.1", 7777));
-        _scene = new CharacterSelectScene(flow);
+        _flow = new(_session, new DesktopOptions(), new Camera2D(1280f, 720f), Substitute.For<IRememberedAccountStore>(), ServerDirectory.FromIni(null, "127.0.0.1", 7777));
+        _scene = new CharacterSelectScene(_flow);
         _scene.Enter(_context);
     }
+
+    private readonly MenuFlow _flow;
 
     public void Dispose()
     {
@@ -101,6 +103,7 @@ public sealed class CharacterSelectSceneTests : IDisposable
         }
 
         _scene.Dispose();
+        _flow.Dispose();
         _scenes.Dispose();
         _session.DisposeAsync().AsTask().GetAwaiter().GetResult();
     }

@@ -201,14 +201,15 @@ internal abstract class MenuScene : GameScene
     {
         ArgumentNullException.ThrowIfNull(context);
         ArgumentNullException.ThrowIfNull(spriteBatch);
-        if (this.Geometry is not { } geometry || this.Font is not { } font || this.Skin is not { } skin)
+        int width = context.WindowWidth;
+        int height = context.WindowHeight;
+        if (width <= 0 || height <= 0 || this.Geometry is not { } geometry || this.Skin is not { } skin)
         {
             return;
         }
 
-        int width = context.WindowWidth;
-        int height = context.WindowHeight;
-        if (width <= 0 || height <= 0)
+        this.ApplyScale(width, height);
+        if (this.Font is not { } font)
         {
             return;
         }
@@ -216,10 +217,10 @@ internal abstract class MenuScene : GameScene
         context.Device.SetClearColor(new Vector4(0.04f, 0.06f, 0.11f, 1f));
         context.Device.Clear(ClearBufferMask.ColorBufferBit | ClearBufferMask.DepthBufferBit);
 
-        this.ApplyScale(width, height);
         RectangleF card = this.Layout(this.CanvasWidth, this.CanvasHeight);
         this.PanelBounds = card;
-        Matrix4x4 proj = ScreenProjection.TopLeft(width / this.UiScale, height / this.UiScale);
+        float uiScale = this.UiScale;
+        Matrix4x4 proj = ScreenProjection.TopLeft(width / uiScale, height / uiScale);
         int canvasWidth = this.CanvasWidth;
         int canvasHeight = this.CanvasHeight;
 
@@ -232,22 +233,24 @@ internal abstract class MenuScene : GameScene
             : new RectangleF(card.X + 28f, card.Bottom - 46f, card.Width - 56f, 30f);
         bool showStatus = this.StatusMessage.Length > 0;
 
-        this.Flow.Backdrop.Render(context.Device, geometry, width, height);
+        bool mergeOverlay = this.UseFullWidthBandLayout || this.BackdropScrim.A > 0;
+        this.Flow.Backdrop.Render(context.Device, geometry, width, height, endBatch: !mergeOverlay);
 
         if (this.UseFullWidthBandLayout)
         {
-            geometry.Begin(proj);
-            geometry.FillRectangle(new RectangleF(0f, 0f, canvasWidth, bandTop), new ColorRgba(6, 10, 18, 128));
-            geometry.FillRectangle(new RectangleF(0f, bandTop, canvasWidth, MathF.Max(0f, bandBottom - bandTop)), new ColorRgba(8, 12, 20, 192));
-            geometry.FillRectangle(new RectangleF(0f, bandBottom, canvasWidth, MathF.Max(0f, canvasHeight - bandBottom)), new ColorRgba(6, 10, 18, 138));
-            geometry.FillRectangle(new RectangleF(0f, bandTop, canvasWidth, 1f), MenuPalette.Divider);
-            geometry.FillRectangle(new RectangleF(0f, bandBottom - 1f, canvasWidth, 1f), MenuPalette.Divider);
+            float pxBandTop = bandTop * uiScale;
+            float pxBandBottom = bandBottom * uiScale;
+            float dividerPx = MathF.Max(1f, uiScale);
+            geometry.FillRectangle(new RectangleF(0f, 0f, width, pxBandTop), new ColorRgba(6, 10, 18, 128));
+            geometry.FillRectangle(new RectangleF(0f, pxBandTop, width, MathF.Max(0f, pxBandBottom - pxBandTop)), new ColorRgba(8, 12, 20, 192));
+            geometry.FillRectangle(new RectangleF(0f, pxBandBottom, width, MathF.Max(0f, height - pxBandBottom)), new ColorRgba(6, 10, 18, 138));
+            geometry.FillRectangle(new RectangleF(0f, pxBandTop, width, dividerPx), MenuPalette.Divider);
+            geometry.FillRectangle(new RectangleF(0f, pxBandBottom - dividerPx, width, dividerPx), MenuPalette.Divider);
             geometry.End();
         }
         else if (this.BackdropScrim.A > 0)
         {
-            geometry.Begin(proj);
-            geometry.FillRectangle(new RectangleF(0f, 0f, canvasWidth, canvasHeight), this.BackdropScrim);
+            geometry.FillRectangle(new RectangleF(0f, 0f, width, height), this.BackdropScrim);
             geometry.End();
         }
 
@@ -312,8 +315,7 @@ internal abstract class MenuScene : GameScene
         if (showStatus)
         {
             ColorRgba statusColor = this.StatusIsError ? MenuPalette.ErrorText : UiPalette.TextPrimary;
-            string msg = NineSliceUiSkin.TruncateToWidth(font, this.StatusMessage, statusPill.Width - 20f, 1f);
-            spriteBatch.DrawOutlinedString(font, msg, new Vector2(statusPill.X + 10f, statusPill.Y + 7f), statusColor, black, 1, 1f);
+            NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, font, this.StatusMessage, new Vector2(statusPill.X + 10f, statusPill.Y + 7f), statusPill.Width - 20f, statusColor, black, 1f);
         }
 
         spriteBatch.End();
@@ -498,8 +500,8 @@ internal abstract class MenuScene : GameScene
             return;
         }
 
-        string fitted = NineSliceUiSkin.TruncateToWidth(font, hint, width - 32f, 1f);
-        TextMeasureOutcome measure = font.MeasureString(fitted, TextLayoutOptions.Default, 1f);
+        Span<char> scratch = stackalloc char[256];
+        ReadOnlySpan<char> fitted = NineSliceUiSkin.TruncateToWidth(font, hint.AsSpan(), width - 32f, scratch, out TextMeasureOutcome measure, 1f);
         spriteBatch.DrawOutlinedString(font, fitted, new Vector2(MathF.Floor((width - measure.Width) * 0.5f), height - 30f), UiPalette.TextMuted, UiPalette.TextOutline, 1, 1f);
     }
 
