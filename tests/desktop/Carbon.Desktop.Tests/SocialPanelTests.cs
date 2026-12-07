@@ -164,5 +164,25 @@ public sealed class SocialPanelTests
         SocialPanelWidget.EmptyStateKey(SocialTab.Guild).Should().Be("social.empty.guild");
         Carbon.Desktop.Abstractions.Localization.GameText.Get("social.empty.guild").Should().Contain("\n", "the hint is split into short lines for the narrow panel");
     }
+
+    [Fact]
+    public void SocialPanelLayout_StaysClearOfRightHudColumnAndSupportsQuickAddFriend()
+    {
+        Carbon.Graphics.Batching.Common.RectangleF panel = SocialPanelLayout.GetPanelRect(1280, 720);
+        panel.Right.Should().BeLessThan(HudLayout.GetMinimapFrameRect(1280).X);
+
+        SocialPanelState state = new();
+        state.Open(SocialTab.Friends);
+        SocialPanelWidget widget = new(state);
+        ChatPanelState chat = new();
+        SocialSession session = new(() => null);
+
+        Carbon.Graphics.Batching.Common.RectangleF addBtn = SocialPanelLayout.GetFriendsAddButtonRect(in panel);
+        bool handled = widget.HandleClick(session, chat, new Vector2(addBtn.X + (addBtn.Width * 0.5f), addBtn.Y + (addBtn.Height * 0.5f)), 1280, 720);
+
+        handled.Should().BeTrue();
+        chat.IsTyping.Should().BeTrue();
+        chat.Input.Should().Be("/friend ");
+    }
 }
 

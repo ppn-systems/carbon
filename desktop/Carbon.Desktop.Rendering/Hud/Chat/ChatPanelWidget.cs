@@ -30,8 +30,8 @@ internal sealed class ChatPanelWidget
     internal const float TextScale = 0.9f;
     private const float TabScale = 0.8f;
     private const float BadgeHeight = 12f;
-    private const float MenuWidth = 112f;
-    private const float MenuItemHeight = 20f;
+    private const float MenuWidth = 132f;
+    private const float MenuItemHeight = 24f;
     private const float OfferButtonWidth = 76f;
     private const float OfferButtonGap = 6f;
     private const int WheelRows = 3;
@@ -39,14 +39,23 @@ internal sealed class ChatPanelWidget
     private const float FeeBadgeWidth = 34f;
     private const float CollapsedAlpha = 0.7f;
 
-    private static readonly ColorRgba s_panelFill = new(10, 12, 18, 150);
-    private static readonly ColorRgba s_panelBorder = new(114, 126, 144, 170);
+    private static readonly ColorRgba s_panelFill = new(10, 14, 22, 182);
+    private static readonly ColorRgba s_panelBorder = new(74, 88, 114, 155);
+    private static readonly ColorRgba s_tabActiveFill = new(28, 36, 52, 215);
+    private static readonly ColorRgba s_tabHoverFill = new(255, 255, 255, 20);
+    private static readonly ColorRgba s_divider = new(96, 112, 138, 110);
+    private static readonly ColorRgba s_idleInputFill = new(8, 11, 18, 150);
+    private static readonly ColorRgba s_menuHover = new(218, 174, 86, 46);
+    private static readonly ColorRgba s_scrollTrack = new(255, 255, 255, 22);
+    private static readonly ColorRgba s_scrollThumb = new(218, 174, 86, 190);
+    private static readonly ColorRgba s_blockDanger = new(252, 165, 165, 255);
 
     private readonly ChatPanelState _state;
     private readonly List<ChatRow> _rows = new(256);
     private readonly List<(int Start, int Length)> _wrap = new(8);
     private readonly List<ChatLine> _incoming = new(32);
     private readonly ChatTextMeasure _measure;
+    private Vector2? _hoverMouse;
     private BitmapFont? _measureFont;
     private long _builtVersion = -1;
     private ChatTab _builtTab;
@@ -86,6 +95,7 @@ internal sealed class ChatPanelWidget
         }
 
         _incoming.Clear();
+        _hoverMouse = mouse;
         bool hovered = mouse is Vector2 m && ChatPanelLayout.GetPanelRect(viewportWidth, viewportHeight, _state.IsCollapsed).Contains(m);
         _state.Step(dt, hovered);
         _blink += dt;
@@ -263,16 +273,6 @@ internal sealed class ChatPanelWidget
         if (act > 0.01f)
         {
             skin.DrawInset(spriteBatch, panel, Fade(s_panelFill, act), Fade(s_panelBorder, act));
-            for (int t = 0; t < ChatTabs.Count; t++)
-            {
-                ChatTab tab = (ChatTab)t;
-                bool selected = tab == _state.ActiveTab;
-                skin.DrawSlot(
-                    spriteBatch,
-                    ChatPanelLayout.GetTabRect(in panel, tab),
-                    Fade(selected ? UiPalette.SlotSelectedFill : UiPalette.SlotFill, act * 0.85f),
-                    Fade(selected ? UiPalette.BorderActive : UiPalette.BorderSubtle, act));
-            }
         }
 
         RectangleF log = ChatPanelLayout.GetLogRect(in panel);
@@ -292,6 +292,10 @@ internal sealed class ChatPanelWidget
         {
             skin.DrawInset(spriteBatch, ChatPanelLayout.GetInputRect(in panel), UiPalette.SlotFill, UiPalette.BorderActive);
         }
+        else if (act > 0.01f)
+        {
+            skin.DrawInset(spriteBatch, ChatPanelLayout.GetInputRect(in panel), Fade(s_idleInputFill, act), Fade(UiPalette.BorderSubtle, act * 0.7f));
+        }
 
         if (_state.IsMenuOpen)
         {
@@ -299,16 +303,96 @@ internal sealed class ChatPanelWidget
         }
     }
 
-    /// <summary>Draws the diamond icon of the World fee badge.</summary>
+    /// <summary>Draws active tab accents, scrollbar thumb, channel pill, caret bar, and unread badges.</summary>
     internal void DrawGeometry(GeometryBatch batch, IVectorArtStore? art, int viewportWidth, int viewportHeight)
     {
+        RectangleF panel = ChatPanelLayout.GetPanelRect(viewportWidth, viewportHeight, _state.IsCollapsed);
+        float act = this.FrameAlpha;
+        if (panel.Width > 0f && panel.Height > 0f && act > 0.01f)
+        {
+            batch.FillRectangle(new RectangleF(panel.X + ChatPanelLayout.Pad, panel.Y + 4f + ChatPanelLayout.TabHeight + 2f, panel.Width - (ChatPanelLayout.Pad * 2f), 1f), Fade(s_divider, act));
+            batch.FillRectangle(new RectangleF(panel.X + ChatPanelLayout.Pad, panel.Bottom - ChatPanelLayout.InputHeight - 6f, panel.Width - (ChatPanelLayout.Pad * 2f), 1f), Fade(s_divider, act));
+
+            for (int t = 0; t < ChatTabs.Count; t++)
+            {
+                ChatTab tab = (ChatTab)t;
+                RectangleF rect = ChatPanelLayout.GetTabRect(in panel, tab);
+                bool active = tab == _state.ActiveTab;
+                bool hovered = !active && _hoverMouse is Vector2 m && rect.Contains(m);
+                if (active)
+                {
+                    batch.FillRectangle(in rect, Fade(s_tabActiveFill, act));
+                    ColorRgba accent = TabAccentColor(tab);
+                    batch.FillRectangle(new RectangleF(rect.X + 2f, rect.Bottom - 2f, MathF.Max(0f, rect.Width - 4f), 2f), Fade(accent, act));
+                }
+                else if (hovered)
+                {
+                    batch.FillRectangle(in rect, Fade(s_tabHoverFill, act));
+                }
+            }
+
+            if (!_state.IsCollapsed)
+            {
+                RectangleF log = ChatPanelLayout.GetLogRect(in panel);
+                int capacity = Math.Max(0, (int)MathF.Floor(log.Height / _rowHeight));
+                if (_rows.Count > capacity && capacity > 0)
+                {
+                    RectangleF track = ChatPanelLayout.GetScrollbarTrackRect(in log);
+                    batch.FillRectangle(in track, Fade(s_scrollTrack, act));
+                    float ratio = (float)capacity / _rows.Count;
+                    float thumbH = MathF.Max(14f, track.Height * ratio);
+                    int maxScroll = Math.Max(1, _rows.Count - capacity);
+                    float progress = 1f - ((float)_state.ScrollRows / maxScroll);
+                    float thumbY = track.Y + ((track.Height - thumbH) * progress);
+                    batch.FillRectangle(new RectangleF(track.X, thumbY, track.Width, thumbH), Fade(s_scrollThumb, act));
+                }
+            }
+        }
+
+        if (_state.IsTyping && panel.Width > 0f && panel.Height > 0f && _measureFont is { } font)
+        {
+            RectangleF input = ChatPanelLayout.GetInputRect(in panel);
+            float textX = input.X + 6f;
+            if (!_state.Input.StartsWith('/'))
+            {
+                string label = ChatLineFormatter.InputLabel(_state.InputChannel, _state.WhisperTarget);
+                ColorRgba channelColor = ChatLineFormatter.ColorOf(_state.InputChannel == ChatChannel.None ? ChatChannel.Nearby : _state.InputChannel);
+                float labelW = this.Measure(label);
+                RectangleF pill = new(textX, input.Y + 3f, labelW + 10f, input.Height - 6f);
+                batch.FillRectangle(in pill, channelColor.WithAlpha(42));
+                batch.DrawRectangle(in pill, channelColor.WithAlpha(180), 1f);
+                textX = pill.Right + 6f;
+            }
+
+            if (((int)(_blink * 2f) & 1) == 0)
+            {
+                float available = input.Right - textX - 8f - (_state.ShowsWorldFee ? FeeBadgeWidth : 0f);
+                ReadOnlySpan<char> shown = this.SliceVisibleTail(_state.Input.AsSpan(), available);
+                float caretX = textX + this.Measure(shown) + 1.5f;
+                float caretH = MathF.Max(10f, font.LineHeight * TextScale);
+                float caretY = input.Y + MathF.Floor((input.Height - caretH) * 0.5f);
+                batch.FillRectangle(new RectangleF(caretX, caretY, 1.5f, caretH), UiPalette.TextWarm);
+            }
+        }
+
+        if (_state.IsMenuOpen && _hoverMouse is Vector2 menuMouse)
+        {
+            int hoveredItem = this.HitMenuItem(menuMouse, viewportWidth, viewportHeight);
+            if (hoveredItem >= 0)
+            {
+                RectangleF menu = this.GetMenuRect(viewportWidth, viewportHeight);
+                RectangleF item = new(menu.X + 3f, menu.Y + 2f + (hoveredItem * MenuItemHeight), menu.Width - 6f, MenuItemHeight);
+                batch.FillRectangle(in item, s_menuHover);
+            }
+        }
+
         this.DrawBadgePills(batch, viewportWidth, viewportHeight);
         if (!_state.ShowsWorldFee || art is null || !art.TryGetUiIcon("diamond", out CompiledItemVectorArt? diamond))
         {
             return;
         }
 
-        RectangleF badge = GetFeeBadgeRect(ChatPanelLayout.GetPanelRect(viewportWidth, viewportHeight, _state.IsCollapsed));
+        RectangleF badge = GetFeeBadgeRect(in panel);
         VectorRigRenderer.DrawItemIcon(batch, diamond, new Vector2(badge.X + (FeeIconSize * 0.5f), badge.Y + (badge.Height * 0.5f)), FeeIconSize);
     }
 
@@ -348,12 +432,12 @@ internal sealed class ChatPanelWidget
         {
             this.DrawInput(spriteBatch, font, ChatPanelLayout.GetInputRect(in panel));
         }
-        else if (_state.IsCollapsed)
+        else if (_state.IsCollapsed || act > 0.25f)
         {
             RectangleF input = ChatPanelLayout.GetInputRect(in panel);
             float y = input.Y + MathF.Floor((input.Height - (font.LineHeight * TextScale)) * 0.5f);
-            string hint = NineSliceUiSkin.TruncateToWidth(font, GameText.Get("chat.input_hint"), input.Width - 10f, TextScale);
-            spriteBatch.DrawOutlinedString(font, hint, new Vector2(input.X + 5f, y), Fade(UiPalette.TextMuted, act), Fade(UiPalette.TextOutline, act), 1, TextScale);
+            string hint = NineSliceUiSkin.TruncateToWidth(font, GameText.Get("chat.input_hint"), input.Width - 14f, TextScale);
+            spriteBatch.DrawOutlinedString(font, hint, new Vector2(input.X + 7f, y), Fade(UiPalette.TextMuted, act), Fade(UiPalette.TextOutline, act), 1, TextScale);
         }
 
         if (_state.ShowsWorldFee)
@@ -375,7 +459,8 @@ internal sealed class ChatPanelWidget
                     3 => "social.menu.add_friend",
                     _ => "social.menu.invite",
                 };
-                NineSliceUiSkin.DrawCenteredText(spriteBatch, font, GameText.Get(key), in item, UiPalette.TextPrimary, UiPalette.TextOutline, TabScale);
+                ColorRgba color = i == 1 ? s_blockDanger : UiPalette.TextPrimary;
+                NineSliceUiSkin.DrawCenteredText(spriteBatch, font, GameText.Get(key), in item, color, UiPalette.TextOutline, TabScale);
             }
         }
     }
@@ -649,47 +734,58 @@ internal sealed class ChatPanelWidget
     private void DrawInput(SpriteBatch spriteBatch, BitmapFont font, in RectangleF input)
     {
         float y = input.Y + MathF.Floor((input.Height - (font.LineHeight * TextScale)) * 0.5f);
-        float x = input.X + 5f;
+        float x = input.X + 6f;
 
         // A typed command names its own channel: the current channel's label would contradict it.
         if (!_state.Input.StartsWith('/'))
         {
             string label = ChatLineFormatter.InputLabel(_state.InputChannel, _state.WhisperTarget);
             ColorRgba labelColor = ChatLineFormatter.ColorOf(_state.InputChannel == ChatChannel.None ? ChatChannel.Nearby : _state.InputChannel);
-            spriteBatch.DrawOutlinedString(font, label, new Vector2(x, y), labelColor, UiPalette.TextOutline, 1, TextScale);
-            x += this.Measure(label) + 6f;
+            float labelW = this.Measure(label);
+            spriteBatch.DrawOutlinedString(font, label, new Vector2(x + 5f, y), labelColor, UiPalette.TextOutline, 1, TextScale);
+            x += labelW + 16f;
         }
 
         // Show the end of a line longer than the box, so the caret stays visible.
-        float available = input.Right - x - 10f - (_state.ShowsWorldFee ? FeeBadgeWidth : 0f);
-        ReadOnlySpan<char> text = _state.Input.AsSpan();
-        int start = 0;
-        if (this.Measure(text) > available)
-        {
-            // Smallest start whose tail fits; tail widths only shrink as the start moves right.
-            int lo = 0;
-            int hi = text.Length;
-            while (lo < hi)
-            {
-                int mid = (lo + hi) / 2;
-                if (this.Measure(text[mid..]) <= available)
-                {
-                    hi = mid;
-                }
-                else
-                {
-                    lo = mid + 1;
-                }
-            }
-
-            start = lo < text.Length && char.IsLowSurrogate(text[lo]) ? lo + 1 : lo;
-        }
-
-        ReadOnlySpan<char> shown = text[start..];
+        float available = input.Right - x - 8f - (_state.ShowsWorldFee ? FeeBadgeWidth : 0f);
+        ReadOnlySpan<char> shown = this.SliceVisibleTail(_state.Input.AsSpan(), available);
         spriteBatch.DrawOutlinedString(font, shown, new Vector2(x, y), UiPalette.TextPrimary, UiPalette.TextOutline, 1, TextScale);
-        if (((int)(_blink * 2f) & 1) == 0)
-        {
-            spriteBatch.DrawOutlinedString(font, "|", new Vector2(x + this.Measure(shown) + 1f, y), UiPalette.TextWarm, UiPalette.TextOutline, 1, TextScale);
-        }
     }
+
+    private ReadOnlySpan<char> SliceVisibleTail(ReadOnlySpan<char> text, float available)
+    {
+        if (this.Measure(text) <= available)
+        {
+            return text;
+        }
+
+        // Smallest start whose tail fits; tail widths only shrink as the start moves right.
+        int lo = 0;
+        int hi = text.Length;
+        while (lo < hi)
+        {
+            int mid = (lo + hi) / 2;
+            if (this.Measure(text[mid..]) <= available)
+            {
+                hi = mid;
+            }
+            else
+            {
+                lo = mid + 1;
+            }
+        }
+
+        int start = lo < text.Length && char.IsLowSurrogate(text[lo]) ? lo + 1 : lo;
+        return text[start..];
+    }
+
+    private static ColorRgba TabAccentColor(ChatTab tab) => tab switch
+    {
+        ChatTab.World => ChatLineFormatter.WorldColor,
+        ChatTab.Nearby => ChatLineFormatter.NearbyColor,
+        ChatTab.Whisper => ChatLineFormatter.WhisperColor,
+        ChatTab.Guild => ChatLineFormatter.GuildColor,
+        ChatTab.System => ChatLineFormatter.SystemColor,
+        ChatTab.All or _ => UiPalette.BorderActive,
+    };
 }

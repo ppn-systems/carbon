@@ -21,16 +21,16 @@ internal static class ChatPanelLayout
     internal const float MinWidth = 220f;
 
     /// <summary>Panel height.</summary>
-    internal const float Height = 196f;
+    internal const float Height = 220f;
 
     /// <summary>Height of the tab row.</summary>
-    internal const float TabHeight = 18f;
+    internal const float TabHeight = 24f;
 
     /// <summary>Height of the input row.</summary>
-    internal const float InputHeight = 20f;
+    internal const float InputHeight = 26f;
 
     /// <summary>Inner padding.</summary>
-    internal const float Pad = 6f;
+    internal const float Pad = 8f;
 
     /// <summary>Gap kept between the panel and the hotbar frame.</summary>
     internal const float HotbarGap = 8f;
@@ -71,7 +71,7 @@ internal static class ChatPanelLayout
     }
 
     /// <summary>Height of the collapsed panel: the tab row over the input row.</summary>
-    internal const float CollapsedHeight = 3f + TabHeight + 3f + InputHeight + 3f;
+    internal const float CollapsedHeight = 4f + TabHeight + 4f + InputHeight + 4f;
 
     /// <summary>Gets the collapsed panel (<see cref="ChatPanelState.IsCollapsed"/>): the bottom strip of the full panel.</summary>
     /// <param name="panel">The full panel.</param>
@@ -100,7 +100,7 @@ internal static class ChatPanelLayout
     internal static RectangleF GetTabRect(in RectangleF panel, ChatTab tab)
     {
         float width = (panel.Width - (Pad * 2f)) / ChatTabs.Count;
-        return new RectangleF(panel.X + Pad + ((int)tab * width), panel.Y + 3f, width - 2f, TabHeight);
+        return new RectangleF(panel.X + Pad + ((int)tab * width), panel.Y + 4f, width - 2f, TabHeight);
     }
 
     /// <summary>Gets the scrollback area.</summary>
@@ -108,14 +108,20 @@ internal static class ChatPanelLayout
     /// <returns>The log bounds.</returns>
     internal static RectangleF GetLogRect(in RectangleF panel)
     {
-        float top = panel.Y + 3f + TabHeight + 3f;
-        float bottom = panel.Bottom - InputHeight - 4f;
-        return new RectangleF(panel.X + Pad, top, panel.Width - (Pad * 2f), MathF.Max(0f, bottom - top));
+        float top = panel.Y + 4f + TabHeight + 6f;
+        float bottom = panel.Bottom - InputHeight - 8f;
+        return new RectangleF(panel.X + Pad, top, MathF.Max(0f, panel.Width - (Pad * 2f) - 6f), MathF.Max(0f, bottom - top));
     }
+
+    /// <summary>Gets the slim vertical scrollbar track beside the log.</summary>
+    /// <param name="log">The scrollback area.</param>
+    /// <returns>The scrollbar track bounds.</returns>
+    internal static RectangleF GetScrollbarTrackRect(in RectangleF log) =>
+        new(log.Right + 2f, log.Y + 2f, 3f, MathF.Max(0f, log.Height - 4f));
 
     /// <summary>Gets the input row.</summary>
     /// <param name="panel">The panel.</param>
     /// <returns>The input bounds.</returns>
     internal static RectangleF GetInputRect(in RectangleF panel) =>
-        new(panel.X + 3f, panel.Bottom - InputHeight - 3f, panel.Width - 6f, InputHeight);
+        new(panel.X + Pad, panel.Bottom - InputHeight - 4f, MathF.Max(0f, panel.Width - (Pad * 2f)), InputHeight);
 }
