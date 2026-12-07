@@ -1,0 +1,33 @@
+name: Cleanup PR caches
+
+# GitHub Actions caches are scoped per branch/PR ref (`refs/pull/<n>/merge`), so every PR that runs CI
+# leaves its own NuGet cache entry behind until the 7-day TTL expires. Delete PR-scoped caches on close
+# (best-effort only — must never fail the close event).
+on:
+  pull_request:
+    types: [closed]
+
+permissions:
+  actions: write
+
+jobs:
+  cleanup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Delete caches for closed PR ref
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          REF: refs/pull/${{ github.event.pull_request.number }}/merge
+        run: |
+          set +e
+          keys=$(gh cache list --repo "$REPO" --ref "$REF" --json id --jq '.[].id' 2>/dev/null)
+          if [ -z "$keys" ]; then
+            echo "No caches found for $REF — nothing to do."
+            exit 0
+          fi
+          for id in $keys; do
+            gh cache delete "$id" --repo "$REPO" || echo "Could not delete cache $id — skipping."
+          done
+          exit 0
