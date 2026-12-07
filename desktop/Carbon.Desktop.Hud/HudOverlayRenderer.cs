@@ -305,6 +305,10 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
     /// <param name="social">Friends and guilds, for <c>/friend</c>, <c>/gcreate</c> and the other social commands (ADR-060).</param>
     public void SubmitChat(IChatSession session, long diamonds, ISocialSession? social = null) => _chat.Submit(session, diamonds, social);
 
+    /// <summary>Processes Up/Down history &amp; autocomplete selection plus Tab completion while typing (ADR-065).</summary>
+    public void HandleChatTypingKeys(IChatSession session, bool upPressed, bool downPressed, bool tabPressed, bool shiftHeld) =>
+        _chat.HandleTypingKeys(session, upPressed, downPressed, tabPressed, shiftHeld);
+
     /// <summary>Updates chunk exploration history, last-death capture, arrival checks, and async disk save.</summary>
     public void UpdateExploration(IWorldReadModel world, float frameDt) =>
         _exploration.UpdateExploration(world, _art, _toasts, frameDt);
@@ -488,7 +492,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
         {
             // Hide the main HUD overlay whenever a modal is open (or still animating out) so the workspace fills the screen without clutter.
             this.DrawElements(HudComposition.MainHud, spriteBatch, screenProj, in frame);
-            if (_chat.HasOpenMenu)
+            if (_chat.HasOverlay)
             {
                 _chat.DrawMenuOverlay(spriteBatch, _resources.GeometryBatch, _resources.UiSkin, hudFont, in screenProj, viewportWidth, viewportHeight);
             }

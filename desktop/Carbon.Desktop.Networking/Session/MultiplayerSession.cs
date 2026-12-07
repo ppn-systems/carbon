@@ -11,6 +11,7 @@ using Carbon.Combat.Statuses.Config;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
 using Carbon.Contracts.Identity;
+using Carbon.Contracts.Maps;
 using Carbon.Desktop.Abstractions.Chat;
 using Carbon.Desktop.Abstractions.Social;
 using Carbon.Desktop.Abstractions.Configuration;
@@ -136,6 +137,12 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxHandl
     private AttackComboCounter _combo;
     private float _comboClock;
     private ulong _lockedTargetNetworkId;
+    private bool _hasServerEnvironment;
+    private long _envTimeOffsetTicks;
+    private bool _envIsTimeFrozen;
+    private float _envFrozenHour;
+    private WeatherKind _envWeather;
+    private float _envRainIntensity;
 
     /// <inheritdoc/>
     public ITraderSession Trading => _trading;
@@ -720,14 +727,79 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxHandl
     public string GeneratorKind => _world.GeneratorKind;
 
     /// <inheritdoc/>
-    public float? AuthoritativeTimeHour =>
-        this.IsReady && _connection.IsConnected && _tickRate > 0
-            ? Carbon.Maps.Generators.WorldProgression.ComputeTimeOfDayHours((ulong)(_latestServerTime * _tickRate), _tickRate)
-            : null;
+    public float? AuthoritativeTimeHour
+    {
+        get
+        {
+            if (!this.IsReady || !_connection.IsConnected || _tickRate == 0)
+            {
+                return null;
+            }
+
+            bool hasEnv;
+            long offsetTicks;
+            bool frozen;
+            float frozenHour;
+            double serverTime;
+            lock (_world.Gate)
+            {
+                hasEnv = _hasServerEnvironment;
+                offsetTicks = _envTimeOffsetTicks;
+                frozen = _envIsTimeFrozen;
+                frozenHour = _envFrozenHour;
+                serverTime = _latestServerTime;
+            }
+
+            if (hasEnv && frozen)
+            {
+                return frozenHour;
+            }
+
+            long baseTicks = (long)Math.Round(serverTime * _tickRate);
+            long effectiveTicks = unchecked(baseTicks + (hasEnv ? offsetTicks : 0L));
+            double elapsedSeconds = effectiveTicks / (double)_tickRate;
+            double hours = (Carbon.Maps.Generators.WorldProgression.DefaultStartHour + (elapsedSeconds * 24.0 / Carbon.Maps.Generators.WorldProgression.DefaultDayLengthSeconds)) % 24.0;
+            return hours < 0.0 ? (float)(hours + 24.0) : (float)hours;
+        }
+    }
 
     /// <inheritdoc/>
     public bool? AuthoritativeIsNight =>
         this.AuthoritativeTimeHour is float hour ? Carbon.Maps.Generators.WorldProgression.IsNightHour(hour) : null;
+
+    /// <inheritdoc/>
+    public WeatherKind? AuthoritativeWeather
+    {
+        get
+        {
+            if (!this.IsReady || !_connection.IsConnected)
+            {
+                return null;
+            }
+
+            lock (_world.Gate)
+            {
+                return _hasServerEnvironment ? _envWeather : null;
+            }
+        }
+    }
+
+    /// <inheritdoc/>
+    public float? AuthoritativeRainIntensity
+    {
+        get
+        {
+            if (!this.IsReady || !_connection.IsConnected)
+            {
+                return null;
+            }
+
+            lock (_world.Gate)
+            {
+                return _hasServerEnvironment ? _envRainIntensity : null;
+            }
+        }
+    }
 
     /// <inheritdoc/>
     public NpcCapabilities GetNpcCapabilities(ushort archetypeId) => WorldActorCatalog.GetNpcSpec(archetypeId).Capabilities;
@@ -845,7 +917,15 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxHandl
                 if (result.WasCorrected)
                 {
                     _world.Simulation.Entities.GetTransform(_localPlayer).Position = result.CorrectedPosition;
-                    _visualOffset += result.VisualErrorOffset;
+                    // Long-distance teleports (/tp) snap cleanly rather than visually gliding across chunks.
+                    if (result.VisualErrorOffset.LengthSquared() > (_tileSize * _tileSize * 4f))
+                    {
+                        _visualOffset = Vector2.Zero;
+                    }
+                    else
+                    {
+                        _visualOffset += result.VisualErrorOffset;
+                    }
                 }
                 else
                 {

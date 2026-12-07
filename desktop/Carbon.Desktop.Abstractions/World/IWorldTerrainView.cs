@@ -3,6 +3,7 @@
 using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Contracts.Common;
+using Carbon.Contracts.Maps;
 using Carbon.Maps.Streaming;
 using Carbon.Simulation.World;
 
@@ -59,6 +60,12 @@ public interface IWorldTerrainView
     /// when running offline.
     /// </summary>
     bool? AuthoritativeIsNight => null;
+
+    /// <summary>Gets the server-authoritative weather preset, or <see langword="null"/> when offline/unsynced (ADR-065).</summary>
+    WeatherKind? AuthoritativeWeather => null;
+
+    /// <summary>Gets the server-authoritative normalized rain intensity (<c>0..1</c>), or <see langword="null"/> when offline/unsynced (ADR-065).</summary>
+    float? AuthoritativeRainIntensity => null;
 
     /// <summary>Drains chunk coordinates invalidated by incoming network prop/structure/delta updates.</summary>
     void DrainDirtyChunks(List<(int ChunkX, int ChunkY)> destination);

@@ -68,6 +68,9 @@ public sealed partial class MultiplayerSession : IGameplayPacketTransport
         tcpSubs.Add(tcp.On<ChatMessage>(_chat.OnChatMessage));
         tcpSubs.Add(tcp.On<SystemNotice>(_chat.OnSystemNotice));
         tcpSubs.Add(tcp.On<ChatSettings>(_chat.OnChatSettings));
+        tcpSubs.Add(tcp.On<CommandTreeSync>(_chat.OnCommandTreeSync));
+        tcpSubs.Add(tcp.On<CommandFeedback>(_chat.OnCommandFeedback));
+        tcpSubs.Add(tcp.On<WorldEnvironmentSync>(this.OnWorldEnvironmentSync));
         tcpSubs.Add(tcp.On<FriendList>(_social.OnFriendList));
         tcpSubs.Add(tcp.On<FriendPresence>(_social.OnFriendPresence));
         tcpSubs.Add(tcp.On<GuildInfo>(_social.OnGuildInfo));
@@ -316,6 +319,19 @@ public sealed partial class MultiplayerSession : IGameplayPacketTransport
         }
     }
 
+    private void OnWorldEnvironmentSync(WorldEnvironmentSync pkt)
+    {
+        lock (_world.Gate)
+        {
+            _hasServerEnvironment = true;
+            _envTimeOffsetTicks = pkt.TimeOffsetTicks;
+            _envIsTimeFrozen = pkt.IsTimeFrozen;
+            _envFrozenHour = pkt.FrozenHour;
+            _envWeather = pkt.Weather;
+            _envRainIntensity = pkt.RainIntensity;
+        }
+    }
+
     private void OnWorldZoneTransfer(WorldZoneTransfer transfer)
     {
         Vector2 pos = new(transfer.PositionX, transfer.PositionY);
@@ -337,6 +353,7 @@ public sealed partial class MultiplayerSession : IGameplayPacketTransport
             _world.RemoteEntities.Clear();
             _pendingServerReconcile = Vector2.Zero;
             _pendingServerVelocity = Vector2.Zero;
+            _hasServerEnvironment = false;
             this.InitializeZoneWorldLocked(
                 evt.WorldId ?? "skyhaven",
                 evt.WorldKind,

@@ -29,10 +29,28 @@ public sealed class ChatSession(Func<TcpSession?> tcp) : IChatSession
 
     private readonly Func<TcpSession?> _tcp = tcp ?? throw new ArgumentNullException(nameof(tcp));
     private readonly ConcurrentQueue<ChatLine> _incoming = new();
+    private volatile CommandTreeEntry[] _availableCommands = [];
     private int _worldFee;
 
     /// <inheritdoc/>
     public int WorldFeeDiamonds => Volatile.Read(ref _worldFee);
+
+    /// <inheritdoc/>
+    public IReadOnlyList<CommandTreeEntry> AvailableCommands => _availableCommands;
+
+    /// <inheritdoc/>
+    public bool TrySendCommand(string rawCommand)
+    {
+        if (string.IsNullOrWhiteSpace(rawCommand) || this.Connected() is not TcpSession session)
+        {
+            return false;
+        }
+
+        string trimmed = rawCommand.Trim();
+        string clipped = trimmed.Length > ChatLimits.MaxCommandLength ? trimmed[..ChatLimits.MaxCommandLength] : trimmed;
+        _ = SendAsync<CommandExecute>(session, p => p.Text = clipped);
+        return true;
+    }
 
     /// <inheritdoc/>
     public bool TrySend(ChatChannel channel, string targetName, string text)
@@ -131,6 +149,47 @@ public sealed class ChatSession(Func<TcpSession?> tcp) : IChatSession
             NoticeKind = pkt.Kind,
             Args = args,
             NoticeId = pkt.NoticeId,
+        });
+    }
+
+    /// <summary>Takes the authorized slash-command catalog pushed on sign-in, role updates, or <c>/reload</c> (network thread, ADR-065).</summary>
+    public void OnCommandTreeSync(CommandTreeSync pkt)
+    {
+        ArgumentNullException.ThrowIfNull(pkt);
+        if (pkt.Entries is not { Length: > 0 } raw)
+        {
+            _availableCommands = [];
+            return;
+        }
+
+        List<CommandTreeEntry> parsed = new(raw.Length);
+        for (int i = 0; i < raw.Length; i++)
+        {
+            if (CommandTreeEntry.TryParse(raw[i], out CommandTreeEntry entry))
+            {
+                parsed.Add(entry);
+            }
+        }
+
+        _availableCommands = [.. parsed];
+    }
+
+    /// <summary>Takes a structured slash-command feedback packet (network thread, ADR-065).</summary>
+    public void OnCommandFeedback(CommandFeedback pkt)
+    {
+        ArgumentNullException.ThrowIfNull(pkt);
+        if (pkt.Code == CommandFeedbackCode.None)
+        {
+            return;
+        }
+
+        string[] args = pkt.Args is { Length: > 0 } a ? [.. a] : [];
+        this.Enqueue(new ChatLine
+        {
+            Channel = ChatChannel.System,
+            CommandFeedbackCode = pkt.Code,
+            IsCommandError = pkt.IsError,
+            Args = args,
         });
     }
 

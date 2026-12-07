@@ -108,7 +108,9 @@ public readonly record struct ChatCommand(ChatCommandKind Kind, ChatChannel Chan
                 return new ChatCommand(ChatCommandKind.GuildLeave, channel, string.Empty, string.Empty);
 
             default:
-                return new ChatCommand(ChatCommandKind.Invalid, channel, string.Empty, text);
+                return verb.Length == 0
+                    ? new ChatCommand(ChatCommandKind.Invalid, channel, string.Empty, text)
+                    : new ChatCommand(ChatCommandKind.ServerCommand, channel, string.Empty, text);
         }
     }
 

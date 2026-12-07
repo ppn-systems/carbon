@@ -640,6 +640,10 @@ public sealed class WorldGameplayScene : GameScene
         {
             _ = _hudState.Chat.AppendChar(ch);
         }
+        else if (ch == '/' && !_hudState.HasActiveModal && _session.LocalDeath is null)
+        {
+            _hudState.Chat.BeginCommandTyping();
+        }
     }
 
     /// <summary>
@@ -662,6 +666,7 @@ public sealed class WorldGameplayScene : GameScene
              _hudRenderer.Input.HandleChatClick(_session.Chat, input.MouseScreenPosition, windowWidth, windowHeight, _hudState.IsSingleplayer ? null : _session.Social, _hudState.IsSingleplayer ? null : _session.PlayerTrade));
         if (chat.IsTyping)
         {
+            _hudRenderer.HandleChatTypingKeys(_session.Chat, input.ChatUpPressed, input.ChatDownPressed, input.ChatTabPressed, input.ShiftHeld);
             if (input.ConfirmPressed)
             {
                 _hudRenderer.SubmitChat(_session.Chat, _session.LocalPlayerDiamonds, _hudState.IsSingleplayer ? null : _session.Social);

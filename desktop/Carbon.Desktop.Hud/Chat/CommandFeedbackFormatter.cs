@@ -1,0 +1,110 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using Carbon.Contracts.Social;
+using Carbon.Desktop.Abstractions.Localization;
+
+namespace Carbon.Desktop.Hud.Chat;
+
+/// <summary>
+/// Formats server <see cref="CommandFeedbackCode"/> notifications into localized EN/VI chat text (ADR-065).
+/// Every key is written as a literal string so static localization coverage checks verify 100% key usage.
+/// </summary>
+internal static class CommandFeedbackFormatter
+{
+    /// <summary>Formats a command feedback code and argument list using <see cref="GameText"/>.</summary>
+    /// <param name="code">Feedback result code.</param>
+    /// <param name="args">Positional language-neutral arguments.</param>
+    /// <returns>Localized message for display in the chat log.</returns>
+    internal static string Format(CommandFeedbackCode code, string[] args)
+    {
+        ArgumentNullException.ThrowIfNull(args);
+        string a0 = Arg(args, 0);
+        string a1 = Arg(args, 1);
+        string a2 = Arg(args, 2);
+        string a3 = Arg(args, 3);
+
+        return code switch
+        {
+            CommandFeedbackCode.UnknownCommand => GameText.Format("cmd.error.unknown_command", new TextArg("cmd", a0)),
+            CommandFeedbackCode.PermissionDenied => GameText.Format("cmd.error.permission_denied", new TextArg("cmd", a0)),
+            CommandFeedbackCode.InvalidSyntax => GameText.Format("cmd.error.invalid_syntax", new TextArg("usage", a0)),
+            CommandFeedbackCode.InvalidArgument => GameText.Format("cmd.error.invalid_argument", new TextArg("value", a0), new TextArg("expected", a1)),
+            CommandFeedbackCode.PlayerNotFound => GameText.Format("cmd.error.player_not_found", new TextArg("name", a0)),
+            CommandFeedbackCode.WorldNotFound => GameText.Format("cmd.error.world_not_found", new TextArg("world", a0)),
+            CommandFeedbackCode.ItemNotFound => GameText.Format("cmd.error.item_not_found", new TextArg("item", a0)),
+            CommandFeedbackCode.MonsterNotFound => GameText.Format("cmd.error.monster_not_found", new TextArg("monster", a0)),
+            CommandFeedbackCode.EffectNotFound => GameText.Format("cmd.error.effect_not_found", new TextArg("effect", a0)),
+            CommandFeedbackCode.EnchantNotFound => GameText.Format("cmd.error.enchant_not_found", new TextArg("enchant", a0)),
+            CommandFeedbackCode.RoleNotFound => GameText.Format("cmd.error.role_not_found", new TextArg("role", a0)),
+            CommandFeedbackCode.TargetHigherPriority => GameText.Format("cmd.error.target_higher_priority", new TextArg("target", a0)),
+            CommandFeedbackCode.TradeFrozen => GameText.Get("cmd.error.trade_frozen"),
+            CommandFeedbackCode.NotAvailableInZone => GameText.Format("cmd.error.not_available_in_zone", new TextArg("target", a0)),
+            CommandFeedbackCode.LocateNotFound => GameText.Format("cmd.error.locate_not_found", new TextArg("target", a0)),
+            CommandFeedbackCode.RateLimited => GameText.Get("cmd.error.rate_limited"),
+            CommandFeedbackCode.TargetUnavailable => GameText.Format("cmd.error.target_unavailable", new TextArg("target", a0)),
+            CommandFeedbackCode.EmptyActiveSlot => GameText.Get("cmd.error.empty_active_slot"),
+            CommandFeedbackCode.ConsoleRequiresPlayer => GameText.Format("cmd.error.console_requires_player", new TextArg("usage", a0)),
+
+            CommandFeedbackCode.HelpHeader => GameText.Format("cmd.help.header", new TextArg("page", a0), new TextArg("total", a1), new TextArg("count", a2)),
+            CommandFeedbackCode.HelpEntry => GameText.Format("cmd.help.entry", new TextArg("usage", a0)),
+            CommandFeedbackCode.Pos => GameText.Format("cmd.pos", new TextArg("player", a3), new TextArg("world", a0), new TextArg("x", a1), new TextArg("y", a2)),
+            CommandFeedbackCode.Seed => GameText.Format("cmd.seed", new TextArg("seed", a0)),
+            CommandFeedbackCode.List => GameText.Format("cmd.list", new TextArg("count", a0), new TextArg("names", a1)),
+            CommandFeedbackCode.TimeQuery => GameText.Format("cmd.time.query", new TextArg("time", a0), new TextArg("state", LocalizeState(a2))),
+            CommandFeedbackCode.TimeSet => GameText.Format("cmd.time.set", new TextArg("time", a0)),
+            CommandFeedbackCode.TimeFrozen => GameText.Format("cmd.time.frozen", new TextArg("state", LocalizeState(a0))),
+            CommandFeedbackCode.WeatherSet => GameText.Format("cmd.weather.set", new TextArg("weather", LocalizeWeather(a0))),
+            CommandFeedbackCode.Teleported => GameText.Format("cmd.teleported", new TextArg("player", a0), new TextArg("world", a1), new TextArg("x", a2), new TextArg("y", a3)),
+            CommandFeedbackCode.Spawned => GameText.Format("cmd.spawned", new TextArg("player", a0), new TextArg("world", a1), new TextArg("x", a2), new TextArg("y", a3)),
+            CommandFeedbackCode.ZoneTransferred => GameText.Format("cmd.zone_transferred", new TextArg("player", a0), new TextArg("world", a1)),
+            CommandFeedbackCode.Located => GameText.Format("cmd.located", new TextArg("target", a0), new TextArg("x", a1), new TextArg("y", a2), new TextArg("distance", a3)),
+            CommandFeedbackCode.ItemGiven => GameText.Format("cmd.item_given", new TextArg("player", a0), new TextArg("item", a1), new TextArg("count", a2)),
+            CommandFeedbackCode.InventoryCleared => GameText.Format("cmd.inventory_cleared", new TextArg("player", a0), new TextArg("count", a1)),
+            CommandFeedbackCode.CurrencyUpdated => GameText.Format("cmd.currency_updated", new TextArg("player", a0), new TextArg("currency", a1), new TextArg("amount", a2), new TextArg("balance", a3)),
+            CommandFeedbackCode.EquipmentRepaired => GameText.Format("cmd.equipment_repaired", new TextArg("player", a0), new TextArg("count", a1)),
+            CommandFeedbackCode.ItemEnchanted => GameText.Format("cmd.item_enchanted", new TextArg("player", a0), new TextArg("enchant", a1), new TextArg("rank", a2)),
+            CommandFeedbackCode.MonsterSummoned => GameText.Format("cmd.monster_summoned", new TextArg("monster", a0), new TextArg("count", a1)),
+            CommandFeedbackCode.PlayerKilled => GameText.Format("cmd.player_killed", new TextArg("player", a0)),
+            CommandFeedbackCode.MonstersCleared => GameText.Format("cmd.monsters_cleared", new TextArg("count", a0)),
+            CommandFeedbackCode.Healed => GameText.Format("cmd.healed", new TextArg("player", a0)),
+            CommandFeedbackCode.Fed => GameText.Format("cmd.fed", new TextArg("player", a0)),
+            CommandFeedbackCode.EffectApplied => GameText.Format("cmd.effect_applied", new TextArg("player", a0), new TextArg("effect", a1), new TextArg("seconds", a2), new TextArg("level", a3)),
+            CommandFeedbackCode.EffectCleared => GameText.Format("cmd.effect_cleared", new TextArg("player", a0)),
+            CommandFeedbackCode.XpGranted => GameText.Format("cmd.xp_granted", new TextArg("player", a0), new TextArg("amount", a1), new TextArg("level", a2)),
+            CommandFeedbackCode.LevelSet => GameText.Format("cmd.level_set", new TextArg("player", a0), new TextArg("level", a1)),
+            CommandFeedbackCode.GodModeToggled => GameText.Format("cmd.god_mode_toggled", new TextArg("player", a0), new TextArg("state", LocalizeState(a1))),
+            CommandFeedbackCode.PlayerMuted => GameText.Format("cmd.player_muted", new TextArg("player", a0), new TextArg("seconds", a1)),
+            CommandFeedbackCode.PlayerUnmuted => GameText.Format("cmd.player_unmuted", new TextArg("player", a0)),
+            CommandFeedbackCode.PlayerKicked => GameText.Format("cmd.player_kicked", new TextArg("player", a0), new TextArg("reason", a1)),
+            CommandFeedbackCode.PlayerBanned => GameText.Format("cmd.player_banned", new TextArg("player", a0), new TextArg("reason", a1)),
+            CommandFeedbackCode.PlayerUnbanned => GameText.Format("cmd.player_unbanned", new TextArg("account", a0)),
+            CommandFeedbackCode.RoleUpdated => GameText.Format("cmd.role_updated", new TextArg("account", a0), new TextArg("role", a1)),
+            CommandFeedbackCode.ConfigReloaded => GameText.Format("cmd.config_reloaded", new TextArg("version", a0)),
+            CommandFeedbackCode.WorldSaved => GameText.Get("cmd.world_saved"),
+            CommandFeedbackCode.ServerStopping => GameText.Get("cmd.server_stopping"),
+            CommandFeedbackCode.None => string.Empty,
+            _ => string.Empty,
+        };
+    }
+
+    private static string LocalizeState(string raw) => raw switch
+    {
+        "on" => GameText.Get("cmd.state.on"),
+        "off" => GameText.Get("cmd.state.off"),
+        "frozen" => GameText.Get("cmd.state.frozen"),
+        "running" => GameText.Get("cmd.state.running"),
+        _ => raw,
+    };
+
+    private static string LocalizeWeather(string raw) => raw switch
+    {
+        "clear" => GameText.Get("cmd.weather.clear"),
+        "rain" => GameText.Get("cmd.weather.rain"),
+        "thunder" => GameText.Get("cmd.weather.thunder"),
+        _ => raw,
+    };
+
+    private static string Arg(string[] args, int index) =>
+        (uint)index < (uint)args.Length ? args[index] : string.Empty;
+}

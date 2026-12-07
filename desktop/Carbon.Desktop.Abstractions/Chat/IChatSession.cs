@@ -33,6 +33,12 @@ public interface IChatSession
     /// <returns><see langword="true"/> when the answer was sent.</returns>
     bool TryAnswer(uint noticeId, bool accept);
 
+    /// <summary>Gets the authorized server commands synced for this session (ADR-065).</summary>
+    IReadOnlyList<CommandTreeEntry> AvailableCommands => [];
+
+    /// <summary>Sends a slash command string to the server (<c>0x5006</c>, ADR-065).</summary>
+    bool TrySendCommand(string rawCommand) => false;
+
     /// <summary>Moves the lines received since the last call into <paramref name="output"/> (UI thread).</summary>
     /// <param name="output">Receives the lines, oldest first.</param>
     void DrainIncoming(List<ChatLine> output);
