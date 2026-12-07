@@ -77,7 +77,7 @@ public sealed class FileLocalWorldStore : ILocalWorldStore
     }
 
     /// <inheritdoc/>
-    public LocalWorldEntry Create(string name, ulong seed)
+    public LocalWorldEntry Create(string name, ulong seed, bool allowCheats = false)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(name);
         string trimmedName = name.Trim();
@@ -100,7 +100,8 @@ public sealed class FileLocalWorldStore : ILocalWorldStore
             now,
             worldDir,
             Path.Combine(worldDir, DatabaseFileName),
-            CurrentGeneratorVersion);
+            CurrentGeneratorVersion,
+            allowCheats);
 
         WriteMetadata(Path.Combine(worldDir, MetadataFileName), entry);
         return entry;
@@ -139,6 +140,28 @@ public sealed class FileLocalWorldStore : ILocalWorldStore
         }
 
         LocalWorldEntry updated = existing with { Name = trimmedName };
+        WriteMetadata(iniPath, updated);
+        return updated;
+    }
+
+    /// <inheritdoc/>
+    public LocalWorldEntry Update(string id, string newName, bool allowCheats)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(newName);
+        string trimmedName = newName.Trim();
+        if (trimmedName.Length > 48)
+        {
+            trimmedName = trimmedName[..48];
+        }
+
+        string worldDir = this.ResolveSafeWorldDirectory(id);
+        string iniPath = Path.Combine(worldDir, MetadataFileName);
+        if (!File.Exists(iniPath) || !TryReadEntry(id, worldDir, iniPath, out LocalWorldEntry? existing) || existing is null)
+        {
+            throw new DirectoryNotFoundException($"Local world '{id}' metadata was not found.");
+        }
+
+        LocalWorldEntry updated = existing with { Name = trimmedName, AllowCheats = allowCheats };
         WriteMetadata(iniPath, updated);
         return updated;
     }
@@ -217,6 +240,10 @@ public sealed class FileLocalWorldStore : ILocalWorldStore
                 ? parsedVer
                 : CurrentGeneratorVersion;
 
+            bool allowCheats = doc.TryGetValue("world.allow_cheats", out string cheatsText) &&
+                (string.Equals(cheatsText.Trim(), "true", StringComparison.OrdinalIgnoreCase) ||
+                 string.Equals(cheatsText.Trim(), "1", StringComparison.Ordinal));
+
             entry = new LocalWorldEntry(
                 id,
                 name,
@@ -225,7 +252,8 @@ public sealed class FileLocalWorldStore : ILocalWorldStore
                 DateTimeOffset.FromUnixTimeSeconds(playedUnix),
                 worldDir,
                 Path.Combine(worldDir, DatabaseFileName),
-                genVersion);
+                genVersion,
+                allowCheats);
             return true;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or IniFormatException or ArgumentOutOfRangeException)
@@ -246,6 +274,7 @@ public sealed class FileLocalWorldStore : ILocalWorldStore
             $"created_utc = {entry.CreatedUtc.ToUnixTimeSeconds().ToString(CultureInfo.InvariantCulture)}",
             $"last_played_utc = {entry.LastPlayedUtc.ToUnixTimeSeconds().ToString(CultureInfo.InvariantCulture)}",
             $"generator_version = {entry.GeneratorVersion.ToString(CultureInfo.InvariantCulture)}",
+            $"allow_cheats = {(entry.AllowCheats ? "true" : "false")}",
             string.Empty);
 
         string temp = iniPath + ".tmp";

@@ -76,4 +76,16 @@ public sealed class PostgresRememberTokenStore : IRememberTokenStore
         _ = cmd.Parameters.Add(new NpgsqlParameter("hash", NpgsqlDbType.Bytea) { Value = tokenHash.ToByteArray() });
         return await cmd.ExecuteNonQueryAsync(ct).ConfigureAwait(false) > 0;
     }
+
+    /// <inheritdoc/>
+    public async Task<int> RevokeAccountAsync(Guid accountId, CancellationToken ct = default)
+    {
+        NpgsqlConnection conn = await _dataSource.OpenConnectionAsync(ct).ConfigureAwait(false);
+        await using ConfiguredAsyncDisposable connScope = conn.ConfigureAwait(false);
+
+        NpgsqlCommand cmd = new(PersistenceStoreSql.RememberTokenRevokeAccountSql, conn);
+        await using ConfiguredAsyncDisposable cmdScope = cmd.ConfigureAwait(false);
+        _ = cmd.Parameters.Add(new NpgsqlParameter("account", NpgsqlDbType.Uuid) { Value = accountId });
+        return await cmd.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
+    }
 }

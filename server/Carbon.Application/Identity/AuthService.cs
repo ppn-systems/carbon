@@ -145,7 +145,7 @@ public sealed class AuthService : IAuthService, IDisposable
 
         bool created = await _accounts.TryCreateAsync(account, ct).ConfigureAwait(false);
         return created
-            ? new AuthOutcome(AuthStatus.Ok, account.Id)
+            ? new AuthOutcome(AuthStatus.Ok, account.Id, account.RoleId, account.Username)
             : new AuthOutcome(AuthStatus.AccountExists, Guid.Empty);
     }
 
@@ -219,7 +219,7 @@ public sealed class AuthService : IAuthService, IDisposable
         }
 
         _throttle.ClearAccount(existing.Id);
-        return new AuthOutcome(AuthStatus.Ok, existing.Id);
+        return new AuthOutcome(AuthStatus.Ok, existing.Id, existing.RoleId, existing.Username);
     }
 
     /// <inheritdoc/>
@@ -308,7 +308,7 @@ public sealed class AuthService : IAuthService, IDisposable
 
         return account.IsBanned
             ? new AuthOutcome(AuthStatus.Locked, Guid.Empty)
-            : new AuthOutcome(AuthStatus.Ok, account.Id);
+            : new AuthOutcome(AuthStatus.Ok, account.Id, account.RoleId, account.Username);
     }
 
     private static void HashUtf8Sha256(ReadOnlySpan<char> value, Span<byte> destination)
@@ -374,5 +374,7 @@ public sealed class AuthService : IAuthService, IDisposable
         public Task<RememberTokenRecord?> FindAsync(Bytes32 tokenHash, CancellationToken ct = default) => Task.FromResult<RememberTokenRecord?>(null);
 
         public Task<bool> DeleteAsync(Bytes32 tokenHash, CancellationToken ct = default) => Task.FromResult(false);
+
+        public Task<int> RevokeAccountAsync(Guid accountId, CancellationToken ct = default) => Task.FromResult(0);
     }
 }

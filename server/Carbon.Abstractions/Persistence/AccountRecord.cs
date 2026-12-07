@@ -15,6 +15,7 @@ namespace Carbon.Abstractions.Persistence;
 /// <param name="PasswordSalt">Random cryptographic salt.</param>
 /// <param name="CreatedAtUtc">Account creation UTC timestamp.</param>
 /// <param name="IsBanned">Whether the account is prevented from signing in.</param>
+/// <param name="RoleId">RBAC role identifier resolved against <c>resources/config/roles.json</c> (ADR-065).</param>
 public sealed record AccountRecord(
     Guid Id,
     string Username,
@@ -22,4 +23,5 @@ public sealed record AccountRecord(
     Bytes32 PasswordHash,
     byte[] PasswordSalt,
     DateTimeOffset CreatedAtUtc,
-    bool IsBanned);
+    bool IsBanned,
+    string RoleId = "player");

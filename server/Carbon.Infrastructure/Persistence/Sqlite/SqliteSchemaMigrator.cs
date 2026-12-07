@@ -257,6 +257,16 @@ public sealed class SqliteSchemaMigrator : IDatabaseMigrator
             """,
             ct).ConfigureAwait(false);
 
+        // ADR-065: Config-driven RBAC role identifier per account.
+        await ApplyDdlMigrationAsync(
+            conn,
+            tx,
+            "0030_account_roles",
+            """
+            ALTER TABLE accounts ADD COLUMN role_id TEXT NOT NULL DEFAULT 'player';
+            """,
+            ct).ConfigureAwait(false);
+
         await tx.CommitAsync(ct).ConfigureAwait(false);
     }
 

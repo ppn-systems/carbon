@@ -112,6 +112,14 @@ public sealed class LocalWorld : ILocalWorld, IDisposable
             startInfo.Environment["CARBON_UDP_PORT"] = udpPort.ToString(CultureInfo.InvariantCulture);
             startInfo.Environment["CARBON_WS_PORT"] = "0";
             startInfo.Environment["CARBON_CONFIG_HOT_RELOAD"] = "0";
+            if (world.AllowCheats)
+            {
+                startInfo.Environment["CARBON_SINGLEPLAYER_ALLOW_CHEATS"] = "1";
+            }
+            else
+            {
+                _ = startInfo.Environment.Remove("CARBON_SINGLEPLAYER_ALLOW_CHEATS");
+            }
 
             Process process = new() { StartInfo = startInfo, EnableRaisingEvents = true };
             if (!process.Start())

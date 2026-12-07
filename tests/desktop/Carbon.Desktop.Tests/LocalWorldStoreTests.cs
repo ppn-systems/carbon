@@ -113,6 +113,27 @@ public sealed class LocalWorldStoreTests : IDisposable
         normalized.Length.Should().BeLessThanOrEqualTo(32);
     }
 
+    [Fact]
+    public void CreateAndUpdate_PersistsAllowCheatsToggleWithFalseDefault()
+    {
+        FileLocalWorldStore store = new(_root);
+
+        LocalWorldEntry defaultWorld = store.Create("Survival Safe", 123UL);
+        defaultWorld.AllowCheats.Should().BeFalse();
+
+        LocalWorldEntry cheatWorld = store.Create("Sandbox Realm", 456UL, allowCheats: true);
+        cheatWorld.AllowCheats.Should().BeTrue();
+
+        IReadOnlyList<LocalWorldEntry> reloaded = store.List();
+        reloaded.Should().Contain(w => w.Id == defaultWorld.Id && !w.AllowCheats);
+        reloaded.Should().Contain(w => w.Id == cheatWorld.Id && w.AllowCheats);
+
+        LocalWorldEntry toggledOn = store.Update(defaultWorld.Id, "Survival Cheats", allowCheats: true);
+        toggledOn.AllowCheats.Should().BeTrue();
+        toggledOn.Name.Should().Be("Survival Cheats");
+        store.List().Should().Contain(w => w.Id == defaultWorld.Id && w.AllowCheats && w.Name == "Survival Cheats");
+    }
+
     private sealed class MutableClock(DateTimeOffset start) : TimeProvider
     {
         private DateTimeOffset _now = start;

@@ -226,13 +226,18 @@ public sealed class SingleplayerAndMultiplayerScenesTests : IDisposable, IAsyncD
 
         sp.OpenEditMode(alpha);
         sp.IsEditMode.Should().BeTrue();
+        sp.AllowCheatsChecked.Should().BeFalse();
         sp.NameField.Text = "Alpha Prime";
+        sp.AllowCheatsChecked = true;
         sp.SubmitCreateWorld();
-        _worlds.List().Should().Contain(w => w.Id == alpha.Id && w.Name == "Alpha Prime");
+        LocalWorldEntry edited = _worlds.List().Should().ContainSingle(w => w.Id == alpha.Id).Subject;
+        edited.Name.Should().Be("Alpha Prime");
+        edited.AllowCheats.Should().BeTrue();
 
-        sp.OpenRecreateMode(alpha);
+        sp.OpenRecreateMode(edited);
         sp.IsCreateMode.Should().BeTrue();
         sp.SeedField.Text.Should().Be("1111");
+        sp.AllowCheatsChecked.Should().BeTrue();
     }
 
     [Fact]

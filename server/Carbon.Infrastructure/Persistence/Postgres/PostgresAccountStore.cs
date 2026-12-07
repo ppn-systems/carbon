@@ -67,6 +67,39 @@ public sealed class PostgresAccountStore : IAccountStore
         _ = cmd.Parameters.Add(new NpgsqlParameter("salt", NpgsqlDbType.Bytea) { Value = account.PasswordSalt });
         _ = cmd.Parameters.Add(new NpgsqlParameter("created", NpgsqlDbType.TimestampTz) { Value = account.CreatedAtUtc });
         _ = cmd.Parameters.Add(new NpgsqlParameter("banned", NpgsqlDbType.Boolean) { Value = account.IsBanned });
+        _ = cmd.Parameters.Add(new NpgsqlParameter("role", NpgsqlDbType.Varchar) { Value = string.IsNullOrWhiteSpace(account.RoleId) ? "player" : account.RoleId });
+
+        int affected = await cmd.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
+        return affected == 1;
+    }
+
+    /// <inheritdoc/>
+    public async Task<bool> SetBannedAsync(Guid accountId, bool isBanned, CancellationToken ct = default)
+    {
+        NpgsqlConnection conn = await _dataSource.OpenConnectionAsync(ct).ConfigureAwait(false);
+        await using ConfiguredAsyncDisposable connScope = conn.ConfigureAwait(false);
+
+        NpgsqlCommand cmd = new(PersistenceStoreSql.AccountSetBannedSql, conn);
+        await using ConfiguredAsyncDisposable cmdScope = cmd.ConfigureAwait(false);
+        _ = cmd.Parameters.Add(new NpgsqlParameter("id", NpgsqlDbType.Uuid) { Value = accountId });
+        _ = cmd.Parameters.Add(new NpgsqlParameter("banned", NpgsqlDbType.Boolean) { Value = isBanned });
+
+        int affected = await cmd.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
+        return affected == 1;
+    }
+
+    /// <inheritdoc/>
+    public async Task<bool> SetRoleAsync(Guid accountId, string roleId, CancellationToken ct = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(roleId);
+
+        NpgsqlConnection conn = await _dataSource.OpenConnectionAsync(ct).ConfigureAwait(false);
+        await using ConfiguredAsyncDisposable connScope = conn.ConfigureAwait(false);
+
+        NpgsqlCommand cmd = new(PersistenceStoreSql.AccountSetRoleSql, conn);
+        await using ConfiguredAsyncDisposable cmdScope = cmd.ConfigureAwait(false);
+        _ = cmd.Parameters.Add(new NpgsqlParameter("id", NpgsqlDbType.Uuid) { Value = accountId });
+        _ = cmd.Parameters.Add(new NpgsqlParameter("role", NpgsqlDbType.Varchar) { Value = roleId.Trim() });
 
         int affected = await cmd.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
         return affected == 1;

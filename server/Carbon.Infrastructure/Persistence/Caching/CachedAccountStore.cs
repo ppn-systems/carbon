@@ -81,9 +81,44 @@ public sealed class CachedAccountStore : IAccountStore
         return created;
     }
 
+    /// <inheritdoc />
+    public async Task<bool> SetBannedAsync(Guid accountId, bool isBanned, CancellationToken ct = default)
+    {
+        AccountRecord? existing = await this.FindByIdAsync(accountId, ct).ConfigureAwait(false);
+        bool updated = await _inner.SetBannedAsync(accountId, isBanned, ct).ConfigureAwait(false);
+        if (updated)
+        {
+            this.EvictEntries(accountId, existing);
+        }
+
+        return updated;
+    }
+
+    /// <inheritdoc />
+    public async Task<bool> SetRoleAsync(Guid accountId, string roleId, CancellationToken ct = default)
+    {
+        AccountRecord? existing = await this.FindByIdAsync(accountId, ct).ConfigureAwait(false);
+        bool updated = await _inner.SetRoleAsync(accountId, roleId, ct).ConfigureAwait(false);
+        if (updated)
+        {
+            this.EvictEntries(accountId, existing);
+        }
+
+        return updated;
+    }
+
     private void SetEntries(AccountRecord record)
     {
         _ = _cache.Set(("acct:u", record.NormalizedUsername), record, s_entryOptions);
         _ = _cache.Set(("acct:id", record.Id), record, s_entryOptions);
+    }
+
+    private void EvictEntries(Guid accountId, AccountRecord? existing)
+    {
+        _cache.Remove(("acct:id", accountId));
+        if (existing is not null)
+        {
+            _cache.Remove(("acct:u", existing.NormalizedUsername));
+        }
     }
 }
