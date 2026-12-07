@@ -444,7 +444,7 @@ internal sealed class BuildPaletteWidget
                     byte requiredTier = ItemRules.RequiredBuildToolTier(def.ToolTier);
                     CachedText tierLabel = _needHammerByTier[Math.Clamp(requiredTier, 0, _needHammerByTier.Length - 1)];
                     string needHammer = tierLabel.Format("build.palette.need_hammer", new TextArg("tier", requiredTier));
-                    NineSliceUiSkin.DrawCenteredTruncatedText(spriteBatch, font, needHammer, new RectangleF(card.X + 4f, card.Y + 4f, card.Width - 14f, 14f), card.Width - 14f, s_shortText, outline, 0.70f);
+                    NineSliceUiSkin.DrawCenteredTruncatedText(spriteBatch, font, needHammer, new RectangleF(card.X + 4f, card.Y + 4f, card.Width - 14f, 14f), card.Width - 14f, s_shortText, outline, UiMetrics.CaptionScale);
                 }
             }
         }

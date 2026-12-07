@@ -57,6 +57,14 @@ internal static class TrueTypeAtlasPacker
         }
 
         byte[] atlasPixels = new byte[atlasWidth * atlasHeight * 4];
+        // Pre-fill RGB with white (A=0) so Linear filtering under NonPremultiplied alpha never fringes toward black.
+        for (int i = 0; i < atlasPixels.Length; i += 4)
+        {
+            atlasPixels[i] = 255;
+            atlasPixels[i + 1] = 255;
+            atlasPixels[i + 2] = 255;
+        }
+
         List<RasterizedGlyphInfo> glyphInfos = new(glyphs.Count);
 
         cursorX = CellPadding;
@@ -89,9 +97,6 @@ internal static class TrueTypeAtlasPacker
                     }
 
                     int dstIdx = (((cursorY + py) * atlasWidth) + cursorX + px) * 4;
-                    atlasPixels[dstIdx] = 255;
-                    atlasPixels[dstIdx + 1] = 255;
-                    atlasPixels[dstIdx + 2] = 255;
                     atlasPixels[dstIdx + 3] = cov;
                 }
             }

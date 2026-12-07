@@ -225,13 +225,12 @@ public static class TextLayoutEngine
                 Vector2 glyphPos = new(
                     startX + cursorX + (glyph.XOffset * scale),
                     lineY + (glyph.YOffset * scale));
-                if (texelsPerUnit != 1f)
-                {
-                    // Drawn under a projection of TexelsPerUnit pixels per unit: start every glyph on a whole pixel.
-                    glyphPos = new Vector2(
+                // Start every glyph on a whole screen pixel so vertical stems stay crisp across scales.
+                glyphPos = texelsPerUnit == 1f
+                    ? new Vector2(MathF.Round(glyphPos.X), MathF.Round(glyphPos.Y))
+                    : new Vector2(
                         MathF.Round(glyphPos.X * texelsPerUnit) / texelsPerUnit,
                         MathF.Round(glyphPos.Y * texelsPerUnit) / texelsPerUnit);
-                }
 
                 spriteBatch.Draw(
                     atlas.Texture,

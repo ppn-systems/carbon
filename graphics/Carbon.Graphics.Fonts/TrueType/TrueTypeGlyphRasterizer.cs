@@ -458,7 +458,7 @@ internal sealed class TrueTypeGlyphRasterizer
 
     private static void FlattenQuadraticBezier(Vector2 p0, Vector2 ctrl, Vector2 p2, List<Vector2> output)
     {
-        const int steps = 4;
+        const int steps = 6;
         for (int s = 1; s <= steps; s++)
         {
             float t = s / (float)steps;
@@ -477,7 +477,7 @@ internal sealed class TrueTypeGlyphRasterizer
         float scale)
     {
         byte[] alpha = new byte[width * height];
-        const int subSamples = 3;
+        const int subSamples = 4;
         float invScale = 1f / scale;
         const float subStep = 1f / subSamples;
         const float halfSub = subStep * 0.5f;

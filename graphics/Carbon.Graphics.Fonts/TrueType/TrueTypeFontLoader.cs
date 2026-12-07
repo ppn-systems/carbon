@@ -240,7 +240,7 @@ public static class TrueTypeFontLoader
                 rasterized.AtlasWidth,
                 rasterized.AtlasHeight,
                 TextureFormat.Rgba8,
-                TextureFilter.Nearest,
+                TextureFilter.Linear,
                 TextureWrap.ClampToEdge);
             texture.SetData(rasterized.RgbaPixels);
             font = CreateFont(rasterized, texture, texelsPerUnit);

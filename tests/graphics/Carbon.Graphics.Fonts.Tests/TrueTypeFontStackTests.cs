@@ -80,6 +80,38 @@ public sealed class TrueTypeFontStackTests
         toned.YOffset.Should().BeLessThan(plain.YOffset, "marks extend above the x-height");
     }
 
+    [Fact]
+    public void Rasterize_PreFillsTransparentPixelsWithWhiteRgbToAvoidLinearFilterDarkHalos()
+    {
+        TrueTypeRasterizedFont font = TrueTypeFontLoader.Rasterize(
+            "ui",
+            [new FontFaceSource("inter_medium.ttf", ReadFont("inter_medium.ttf"), 16f)],
+            UnicodeGlyphRanges.Ascii);
+
+        byte[] px = font.RgbaPixels;
+        px.Length.Should().BeGreaterThan(0);
+
+        bool sawTransparent = false;
+        bool sawOpaque = false;
+        for (int i = 0; i < px.Length; i += 4)
+        {
+            px[i].Should().Be(255, "every texel red channel must be 255 for clean linear filtering");
+            px[i + 1].Should().Be(255, "every texel green channel must be 255 for clean linear filtering");
+            px[i + 2].Should().Be(255, "every texel blue channel must be 255 for clean linear filtering");
+            if (px[i + 3] == 0)
+            {
+                sawTransparent = true;
+            }
+            else if (px[i + 3] == 255)
+            {
+                sawOpaque = true;
+            }
+        }
+
+        sawTransparent.Should().BeTrue();
+        sawOpaque.Should().BeTrue();
+    }
+
     private static bool HasGlyph(byte[] font, int codePoint) => TrueTypeFontLoader.HasGlyph(font, codePoint);
 
     private static byte[] ReadFont(string fileName)
