@@ -202,9 +202,8 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         CreatureContent creatureContent = dependencies.Creatures ?? CreatureContent.LoadDefault();
         if (this.WorldKind == WorldKind.TownHub)
         {
-            // Never mutate shared dependencies.Creatures.Spawning — use a fresh default instance for TownHub.
-            creatureContent = CreatureContent.LoadDefault();
-            creatureContent.Spawning.SafeZoneRadius = 1_000_000f;
+            // Never mutate shared dependencies.Creatures.Spawning — clone with an unbounded safe zone for TownHub.
+            creatureContent = creatureContent with { Spawning = creatureContent.Spawning.WithSafeZoneRadius(1_000_000f) };
         }
         _creatureCatalog = creatureContent.Catalog;
         _creatures = RegisterCreatureSystems(_simulation, creatureContent, _chunkWorld, _entropy, this.TileSize, new ServerAttackEffects(this));
