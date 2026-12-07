@@ -1,7 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Linq;
-using Carbon.Desktop.Rendering.Hud.Inventory;
+using Carbon.Desktop.Hud.Inventory;
 using Carbon.Items.Definitions;
 using FluentAssertions;
 using Xunit;

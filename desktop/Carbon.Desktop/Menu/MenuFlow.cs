@@ -10,7 +10,7 @@ using Carbon.Desktop.Menu.Backdrop;
 using Carbon.Desktop.Networking.Servers;
 using Carbon.Desktop.Networking.Singleplayer;
 using Carbon.Desktop.Audio;
-using Carbon.Desktop.Rendering.UiSkin;
+using Carbon.Desktop.Ui.UiSkin;
 using Carbon.Graphics.Batching.Camera;
 
 namespace Carbon.Desktop.Menu;

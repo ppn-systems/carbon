@@ -1,7 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.Desktop.Abstractions.Session;
-using Carbon.Desktop.Rendering.Hud;
+using Carbon.Desktop.Hud;
 using FluentAssertions;
 using Xunit;
 

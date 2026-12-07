@@ -12,8 +12,8 @@ using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.PlayerTrade;
 using Carbon.Desktop.Input;
-using Carbon.Desktop.Rendering.Hud;
-using Carbon.Desktop.Rendering.Hud.PlayerTrade;
+using Carbon.Desktop.Hud;
+using Carbon.Desktop.Hud.PlayerTrade;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Desktop.Abstractions.Audio;
@@ -490,7 +490,7 @@ internal sealed class PlayerTradeInteraction(IWorldSession session, HudOverlayRe
     private (Vector2 Mouse, int Width, int Height) ToCanvas(Vector2 mouse, int width, int height)
     {
         // The HUD is laid out on the UI-scale canvas (docs/art/menu-ui.md rule 21): hit-test there.
-        Carbon.Desktop.Rendering.UiSkin.UiScaleState ui = _hud.UiScale;
+        Carbon.Desktop.Ui.UiSkin.UiScaleState ui = _hud.UiScale;
         ui.Resize(width, height);
         return (ui.ToCanvas(mouse), ui.CanvasWidth, ui.CanvasHeight);
     }

@@ -4,7 +4,7 @@ using System;
 using System.Linq;
 using System.Numerics;
 using Carbon.Desktop.Input;
-using Carbon.Desktop.Rendering.Hud;
+using Carbon.Desktop.Hud;
 using Carbon.Graphics.Windowing.Abstractions;
 using Carbon.Graphics.Windowing.Input;
 using FluentAssertions;

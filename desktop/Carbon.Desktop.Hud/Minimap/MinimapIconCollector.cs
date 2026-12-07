@@ -1,0 +1,151 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using System.Collections.Generic;
+using System.Numerics;
+using Carbon.Contracts.Entities;
+using Carbon.Desktop.Abstractions.World;
+using Carbon.Items.Catalog;
+using Carbon.Maps.Data;
+using Carbon.Maps.Landmarks;
+using Carbon.Maps.Streaming;
+
+namespace Carbon.Desktop.Hud.Minimap;
+
+/// <summary>
+/// Places minimap markers. Sources are only what the client already holds: villages and shrines from the streamed chunks'
+/// points of interest (seed-generated, drawn in the world anyway) and actors from the replicated area-of-interest list.
+/// Nothing outside the AoI is shown, so the minimap reveals no more than the screen around it.
+/// </summary>
+internal static class MinimapIconCollector
+{
+    /// <summary>Pixels kept clear of the map edge so markers never straddle the frame.</summary>
+    internal const float EdgeInset = 3f;
+
+    /// <summary>Chunks beyond the view searched for villages, which then show as direction hints on the map rim.</summary>
+    internal const int RimHintChunks = 4;
+
+    /// <summary>Distance of rim hints inside the map's inscribed circle.</summary>
+    internal const float RimHintInset = 7f;
+
+    /// <summary>Moves <paramref name="point"/> onto the minimap's inscribed circle, in its direction from the centre.</summary>
+    internal static Vector2 ClampToRim(in MinimapView view, Vector2 point)
+    {
+        Vector2 centre = new(view.MapRect.X + (view.MapRect.Width * 0.5f), view.MapRect.Y + (view.MapRect.Height * 0.5f));
+        Vector2 offset = point - centre;
+        float length = offset.Length();
+        float rim = (view.MapRect.Width * 0.5f) - RimHintInset;
+        return length <= rim || length < 0.001f ? point : centre + (offset * (rim / length));
+    }
+
+    /// <summary>Fills <paramref name="destination"/> with markers inside <paramref name="view"/>; landmarks first (drawn under actors).</summary>
+    /// <returns>The number of markers written.</returns>
+    internal static int Collect(
+        ChunkWorld2D? world,
+        IReadOnlyList<RemoteEntityView> remotes,
+        INpcCapabilityLookup npcs,
+        ulong lockedTargetNetworkId,
+        in MinimapView view,
+        float tileSize,
+        Span<MinimapIcon> destination)
+    {
+        ArgumentNullException.ThrowIfNull(remotes);
+        ArgumentNullException.ThrowIfNull(npcs);
+        int count = 0;
+        if (world is not null)
+        {
+            (int minX, int minY, int maxX, int maxY) = view.VisibleChunks();
+            minX -= RimHintChunks;
+            minY -= RimHintChunks;
+            maxX += RimHintChunks;
+            maxY += RimHintChunks;
+            for (int cy = minY; cy <= maxY; cy++)
+            {
+                for (int cx = minX; cx <= maxX; cx++)
+                {
+                    if (!world.TryGetChunk(cx, cy, out Chunk2D? chunk) || chunk is null)
+                    {
+                        continue;
+                    }
+
+                    for (int i = 0; i < chunk.PointsOfInterest.Count && count < destination.Length; i++)
+                    {
+                        PointOfInterest poi = chunk.PointsOfInterest[i];
+
+                        // A point of interest is listed by every chunk it overlaps: count it once, from its centre chunk.
+                        if (Chunk2D.ToChunkCoord(poi.TileX) != cx || Chunk2D.ToChunkCoord(poi.TileY) != cy)
+                        {
+                            continue;
+                        }
+
+                        MinimapIconKind? kind = IsVillage(poi.Type)
+                            ? MinimapIconKind.Village
+                            : poi.Type == PointOfInterestType.MountainShrine
+                                ? MinimapIconKind.Shrine
+                                : null;
+                        if (kind is null)
+                        {
+                            continue;
+                        }
+
+                        Vector2 p = view.Project(poi.TileX + 0.5f, poi.TileY + 0.5f);
+                        if (view.IsInside(p, EdgeInset))
+                        {
+                            destination[count++] = new MinimapIcon(kind.Value, p);
+                        }
+                        else if (kind == MinimapIconKind.Village)
+                        {
+                            destination[count++] = new MinimapIcon(kind.Value, ClampToRim(in view, p), IsRimHint: true);
+                        }
+                    }
+                }
+            }
+        }
+
+        for (int i = 0; i < remotes.Count && count < destination.Length; i++)
+        {
+            RemoteEntityView r = remotes[i];
+            if (r.Kind is EntityKind.LootDrop or EntityKind.Projectile)
+            {
+                continue;
+            }
+
+            Vector2 p = view.ProjectWorld(r.Position, tileSize);
+            if (view.IsInside(p, EdgeInset))
+            {
+                destination[count++] = new MinimapIcon(Classify(in r, npcs), p, r.NetworkId != 0 && r.NetworkId == lockedTargetNetworkId);
+            }
+        }
+
+        return count;
+    }
+
+    /// <summary>Returns the marker kind of a replicated actor (NPC roles and monster rank as the session reports them).</summary>
+    internal static MinimapIconKind Classify(in RemoteEntityView entity, INpcCapabilityLookup npcs)
+    {
+        switch (entity.Kind)
+        {
+            case EntityKind.Player:
+                return MinimapIconKind.Player;
+            case EntityKind.Npc:
+                NpcCapabilities caps = npcs.GetNpcCapabilities(entity.ArchetypeId);
+                return (caps & NpcCapabilities.ForgeArtisan) != 0
+                    ? MinimapIconKind.Blacksmith
+                    : (caps & NpcCapabilities.Trader) != 0 ? MinimapIconKind.Trader : MinimapIconKind.Npc;
+            case EntityKind.Monster:
+                return entity.Rank switch
+                {
+                    MonsterRank.Boss or MonsterRank.Mythic => MinimapIconKind.MonsterBoss,
+                    MonsterRank.Elite or MonsterRank.Champion => MinimapIconKind.MonsterElite,
+                    MonsterRank.Normal or MonsterRank.Veteran or _ => MinimapIconKind.Monster,
+                };
+            case EntityKind.Projectile:
+            case EntityKind.LootDrop:
+            default:
+                return MinimapIconKind.Monster;
+        }
+    }
+
+    private static bool IsVillage(PointOfInterestType type) =>
+        type is PointOfInterestType.RiverVillage or PointOfInterestType.DesertVillage or PointOfInterestType.SnowVillage or PointOfInterestType.SwampVillage;
+}

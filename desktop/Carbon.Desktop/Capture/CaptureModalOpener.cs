@@ -2,8 +2,8 @@
 
 using System;
 using Carbon.Desktop.Abstractions.World;
-using Carbon.Desktop.Rendering.Hud;
-using Carbon.Desktop.Rendering.Hud.Character;
+using Carbon.Desktop.Hud;
+using Carbon.Desktop.Hud.Character;
 
 namespace Carbon.Desktop.Capture;
 

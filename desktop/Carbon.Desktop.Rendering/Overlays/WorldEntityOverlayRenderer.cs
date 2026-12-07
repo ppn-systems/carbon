@@ -8,7 +8,8 @@ using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Rendering.Camera;
 using Carbon.Desktop.Rendering.Feedback;
-using Carbon.Desktop.Rendering.UiSkin;
+using Carbon.Desktop.Ui.Fonts;
+using Carbon.Desktop.Ui.UiSkin;
 using Carbon.Desktop.VectorArt;
 using Carbon.Desktop.VectorArt.Animation;
 using Carbon.Desktop.VectorArt.Characters;
@@ -190,7 +191,7 @@ internal sealed class WorldEntityOverlayRenderer
         int viewportWidth,
         int viewportHeight,
         bool showCombatNumbers = true,
-        Fonts.GameFontSet? fontSet = null)
+        GameFontSet? fontSet = null)
     {
         ColorRgba outline = new(10, 12, 18, 255);
         Vector2 playerPos = world.LocalPlayerInterpolatedPosition;

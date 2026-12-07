@@ -11,7 +11,7 @@ using Carbon.Desktop.Abstractions.Events;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Combat;
 using Carbon.Desktop.Audio;
-using Carbon.Desktop.Rendering.Hud;
+using Carbon.Desktop.Hud;
 using Carbon.Graphics.Audio;
 using Carbon.Graphics.Audio.Backend;
 using Carbon.Graphics.Audio.Catalog;

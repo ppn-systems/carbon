@@ -2,7 +2,7 @@
 
 using System;
 using System.Globalization;
-using Carbon.Desktop.Rendering.Hud.Inventory;
+using Carbon.Desktop.Hud.Inventory;
 using Carbon.Testing;
 using FluentAssertions;
 using Xunit;

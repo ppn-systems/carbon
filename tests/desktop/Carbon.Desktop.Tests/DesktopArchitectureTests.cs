@@ -11,7 +11,7 @@ using Carbon.Desktop.Abstractions.Identity;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Networking.Session;
-using Carbon.Desktop.Rendering.Hud;
+using Carbon.Desktop.Hud;
 using Carbon.Desktop.VectorArt;
 using Carbon.Desktop.Rendering.World;
 using Carbon.Desktop.Scenes;
@@ -115,7 +115,7 @@ public sealed class DesktopArchitectureTests
             rootCsFiles.Should().BeEmpty($"domain files in {Path.GetFileName(projDir)} must live in domain subfolders");
         }
 
-        string craftWidgetPath = Path.Combine(repoRoot, "desktop", "Carbon.Desktop.Rendering", "Hud", "Crafting", "CraftingModalWidget.cs");
+        string craftWidgetPath = Path.Combine(repoRoot, "desktop", "Carbon.Desktop.Hud", "Crafting", "CraftingModalWidget.cs");
         string craftWidgetSource = File.ReadAllText(craftWidgetPath);
         craftWidgetSource.Should().NotContain("CanCraftFromSpan", "crafting eligibility logic belongs in PlayerInventoryLayout");
         craftWidgetSource.Should().NotContain("CountBagItem", "bag counting logic belongs in PlayerInventoryLayout");

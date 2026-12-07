@@ -5,7 +5,7 @@ using System.Numerics;
 using Carbon.Contracts.Maps.C2S;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Construction;
-using Carbon.Desktop.Rendering.Hud;
+using Carbon.Desktop.Hud;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Maps.Building.Structures;
 using FluentAssertions;

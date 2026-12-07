@@ -23,8 +23,10 @@
     <ItemGroup>
         <ProjectReference Include="..\Carbon.Desktop.Abstractions\Carbon.Desktop.Abstractions.csproj" />
         <ProjectReference Include="..\Carbon.Desktop.Audio\Carbon.Desktop.Audio.csproj" />
+        <ProjectReference Include="..\Carbon.Desktop.Hud\Carbon.Desktop.Hud.csproj" />
         <ProjectReference Include="..\Carbon.Desktop.Networking\Carbon.Desktop.Networking.csproj" />
         <ProjectReference Include="..\Carbon.Desktop.Rendering\Carbon.Desktop.Rendering.csproj" />
+        <ProjectReference Include="..\Carbon.Desktop.Ui\Carbon.Desktop.Ui.csproj" />
         <ProjectReference Include="..\Carbon.Desktop.VectorArt\Carbon.Desktop.VectorArt.csproj" />
         <ProjectReference Include="..\..\graphics\Carbon.Graphics.Batching\Carbon.Graphics.Batching.csproj" />
         <ProjectReference Include="..\..\graphics\Carbon.Graphics.Fonts\Carbon.Graphics.Fonts.csproj" />

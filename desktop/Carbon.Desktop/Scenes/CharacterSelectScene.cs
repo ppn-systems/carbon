@@ -12,10 +12,10 @@ using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Capture;
 using Carbon.Desktop.Menu;
-using Carbon.Desktop.Menu.Forms;
-using Carbon.Desktop.Menu.Widgets;
-using Carbon.Desktop.Rendering.Fonts;
-using Carbon.Desktop.Rendering.UiSkin;
+using Carbon.Desktop.Ui.Menu.Forms;
+using Carbon.Desktop.Ui.Menu.Widgets;
+using Carbon.Desktop.Ui.Fonts;
+using Carbon.Desktop.Ui.UiSkin;
 using Carbon.Desktop.VectorArt;
 using Carbon.Desktop.VectorArt.Animation;
 using Carbon.Desktop.VectorArt.Characters;
@@ -32,6 +32,7 @@ using Carbon.Graphics.Scenes.Management;
 using Carbon.Graphics.Windowing.Abstractions;
 using Carbon.Graphics.Windowing.Input;
 using Carbon.Items.Races;
+using Carbon.Desktop.Ui.Menu;
 
 namespace Carbon.Desktop.Scenes;
 

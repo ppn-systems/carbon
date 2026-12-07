@@ -11,10 +11,10 @@ using Carbon.Desktop.Abstractions.Identity;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Menu;
-using Carbon.Desktop.Rendering.Fonts;
-using Carbon.Desktop.Rendering.Hud;
-using Carbon.Desktop.Rendering.Hud.Crafting;
-using Carbon.Desktop.Rendering.UiSkin;
+using Carbon.Desktop.Ui.Fonts;
+using Carbon.Desktop.Hud;
+using Carbon.Desktop.Hud.Crafting;
+using Carbon.Desktop.Ui.UiSkin;
 using Carbon.Desktop.Scenes;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Graphics.Batching.Camera;
@@ -36,6 +36,7 @@ using FluentAssertions;
 using NSubstitute;
 using Silk.NET.Input;
 using Xunit;
+using Carbon.Desktop.Ui.Menu;
 
 namespace Carbon.Desktop.Tests;
 

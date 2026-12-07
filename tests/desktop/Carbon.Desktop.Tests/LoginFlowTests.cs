@@ -13,7 +13,7 @@ using Carbon.Application.World;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Identity;
 using Carbon.Desktop.Menu;
-using Carbon.Desktop.Menu.Forms;
+using Carbon.Desktop.Ui.Menu.Forms;
 using Carbon.Desktop.Networking.Session;
 using Carbon.Desktop.Scenes;
 using Carbon.Economy;
@@ -29,6 +29,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Nalix.Abstractions.Primitives;
 using Nalix.Hosting;
 using Xunit;
+using Carbon.Desktop.Ui.Menu;
 
 namespace Carbon.Desktop.Tests;
 

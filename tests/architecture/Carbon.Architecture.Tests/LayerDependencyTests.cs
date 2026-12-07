@@ -62,8 +62,10 @@ public sealed class LayerDependencyTests
         ["Carbon.Desktop.Audio"] = ["Carbon.Desktop.Abstractions"],
         ["Carbon.Desktop.Networking"] = ["Carbon.Desktop.Abstractions"],
         ["Carbon.Desktop.VectorArt"] = ["Carbon.Desktop.Abstractions"],
-        ["Carbon.Desktop.Rendering"] = ["Carbon.Desktop.Abstractions", "Carbon.Desktop.VectorArt"],
-        ["Carbon.Desktop"] = ["Carbon.Desktop.Abstractions", "Carbon.Desktop.Audio", "Carbon.Desktop.Networking", "Carbon.Desktop.VectorArt", "Carbon.Desktop.Rendering"],
+        ["Carbon.Desktop.Ui"] = ["Carbon.Desktop.Abstractions", "Carbon.Desktop.VectorArt"],
+        ["Carbon.Desktop.Rendering"] = ["Carbon.Desktop.Abstractions", "Carbon.Desktop.Ui", "Carbon.Desktop.VectorArt"],
+        ["Carbon.Desktop.Hud"] = ["Carbon.Desktop.Abstractions", "Carbon.Desktop.Rendering", "Carbon.Desktop.Ui", "Carbon.Desktop.VectorArt"],
+        ["Carbon.Desktop"] = ["Carbon.Desktop.Abstractions", "Carbon.Desktop.Audio", "Carbon.Desktop.Hud", "Carbon.Desktop.Networking", "Carbon.Desktop.Rendering", "Carbon.Desktop.Ui", "Carbon.Desktop.VectorArt"],
     };
 
     /// <summary>Desktop assemblies that must remain graphics-free (no <c>graphics/</c> dependencies).</summary>

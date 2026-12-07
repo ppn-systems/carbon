@@ -9,7 +9,7 @@ using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Identity;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Menu;
-using Carbon.Desktop.Menu.Server;
+using Carbon.Desktop.Ui.Menu.Server;
 using Carbon.Desktop.Scenes;
 using Carbon.Graphics.Batching.Camera;
 using Carbon.Graphics.Batching.Common;
@@ -21,6 +21,7 @@ using FluentAssertions;
 using NSubstitute;
 using Silk.NET.Input;
 using Xunit;
+using Carbon.Desktop.Ui.Menu;
 
 namespace Carbon.Desktop.Tests;
 

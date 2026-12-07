@@ -6,8 +6,8 @@ using System.Numerics;
 using Carbon.Contracts.Common;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Session;
-using Carbon.Desktop.Rendering.Hud;
-using Carbon.Desktop.Rendering.Hud.Character;
+using Carbon.Desktop.Hud;
+using Carbon.Desktop.Hud.Character;
 using Carbon.Items.Enchanting;
 
 namespace Carbon.Desktop.Gameplay.Enchanting;

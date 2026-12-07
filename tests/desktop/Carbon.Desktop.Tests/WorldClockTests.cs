@@ -3,7 +3,7 @@
 using System;
 using System.IO;
 using Carbon.Creatures.Scaling;
-using Carbon.Desktop.Rendering.Hud;
+using Carbon.Desktop.Hud;
 using Carbon.Maps.Generators;
 using Carbon.Testing;
 using FluentAssertions;

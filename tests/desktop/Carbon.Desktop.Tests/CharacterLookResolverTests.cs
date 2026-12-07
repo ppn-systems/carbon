@@ -5,7 +5,7 @@ using FluentAssertions;
 using Xunit;
 using Carbon.Contracts.Identity;
 using Carbon.Desktop.Abstractions.Configuration;
-using Carbon.Desktop.Menu.Forms;
+using Carbon.Desktop.Ui.Menu.Forms;
 using Carbon.Desktop.VectorArt.Characters;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Graphics.Batching.Common;

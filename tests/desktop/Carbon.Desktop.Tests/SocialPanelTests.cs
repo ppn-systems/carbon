@@ -6,9 +6,9 @@ using Carbon.Contracts.Social;
 using Carbon.Contracts.Social.S2C;
 using Carbon.Desktop.Abstractions.Social;
 using Carbon.Desktop.Networking.Social;
-using Carbon.Desktop.Rendering.Hud;
-using Carbon.Desktop.Rendering.Hud.Chat;
-using Carbon.Desktop.Rendering.Hud.Social;
+using Carbon.Desktop.Hud;
+using Carbon.Desktop.Hud.Chat;
+using Carbon.Desktop.Hud.Social;
 using FluentAssertions;
 using Xunit;
 

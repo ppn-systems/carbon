@@ -65,22 +65,22 @@ public sealed partial class ServerAuthorityTests
         "desktop/Carbon.Desktop.Networking/Session/MultiplayerSession.cs|WorldActorCatalog",
         "desktop/Carbon.Desktop.Networking/Session/MultiplayerSession.cs|WorldProgression",
         "desktop/Carbon.Desktop.Rendering/Effects/ActionVfxRenderer.cs|StarterGameCatalog",
-        "desktop/Carbon.Desktop.Rendering/Hud/Crafting/ForgeAnvilModalWidget.cs|ItemEnhancementPolicy",
-        "desktop/Carbon.Desktop.Rendering/Hud/Inventory/HotbarWidget.cs|ItemEnhancementPolicy",
-        "desktop/Carbon.Desktop.Rendering/Hud/Inventory/InventoryModalWidget.cs|ItemEnhancementPolicy",
-        "desktop/Carbon.Desktop.Rendering/Hud/Character/PlayerModalTabs.cs|SkillCatalog",
-        "desktop/Carbon.Desktop.Rendering/Hud/Character/SkillBarWidget.cs|SkillCatalog",
+        "desktop/Carbon.Desktop.Hud/Crafting/ForgeAnvilModalWidget.cs|ItemEnhancementPolicy",
+        "desktop/Carbon.Desktop.Hud/Inventory/HotbarWidget.cs|ItemEnhancementPolicy",
+        "desktop/Carbon.Desktop.Hud/Inventory/InventoryModalWidget.cs|ItemEnhancementPolicy",
+        "desktop/Carbon.Desktop.Hud/Character/PlayerModalTabs.cs|SkillCatalog",
+        "desktop/Carbon.Desktop.Hud/Character/SkillBarWidget.cs|SkillCatalog",
         "desktop/Carbon.Desktop.VectorArt/Characters/ModularCharacterOverlays.cs|StarterGameCatalog",
         "desktop/Carbon.Desktop/Capture/ArtShowcaseRunner.cs|WorldActorCatalog",
         // Offline --showcase filmstrip generator (same category as ArtShowcaseRunner).
         "desktop/Carbon.Desktop/Capture/AnimationStateFilmstrip.cs|WorldActorCatalog",
         // MOVED, not new: extracted from CharacterSelectScene.cs into HeroStagePreview.cs during Wave 1 SRP refactor.
-        "desktop/Carbon.Desktop/Menu/Forms/HeroStagePreview.cs|StarterGameCatalog",
+        "desktop/Carbon.Desktop.Ui/Menu/Forms/HeroStagePreview.cs|StarterGameCatalog",
 
         // MOVED, not new (ADR-020): the inventory tooltip's +N stat multiplier and effective max durability were computed
         // in InventoryModalWidget (allowlisted above) and now live in the cached tooltip builder. Same calls. Audit
         // SA-1: sync the enhancement curve from the server and drop both entries.
-        "desktop/Carbon.Desktop.Rendering/Hud/Inventory/ItemTooltipBuilder.cs|ItemEnhancementPolicy",
+        "desktop/Carbon.Desktop.Hud/Inventory/ItemTooltipBuilder.cs|ItemEnhancementPolicy",
 
         // MOVED, not new: the InventorySlotChanged handling (upgrade level on the pushed slot, forge message on a level
         // rise) moved from MultiplayerSession.Packets.cs into InventorySlotApplier.cs. Same calls.

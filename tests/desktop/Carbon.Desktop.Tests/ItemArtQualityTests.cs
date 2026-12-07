@@ -5,7 +5,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text.Json;
-using Carbon.Desktop.Rendering.Hud.Inventory;
+using Carbon.Desktop.Hud.Inventory;
 using Carbon.Items.Catalog;
 using Carbon.Items.Definitions;
 using FluentAssertions;

@@ -1,8 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.Desktop.Abstractions.World;
-using Carbon.Desktop.Rendering.Hud;
-using Carbon.Desktop.Rendering.UiSkin;
+using Carbon.Desktop.Hud;
+using Carbon.Desktop.Ui.UiSkin;
 using FluentAssertions;
 using Xunit;
 

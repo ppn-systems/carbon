@@ -11,7 +11,7 @@ using Carbon.Desktop.Abstractions.World.Construction;
 using Carbon.Desktop.Gameplay.Interaction;
 using Carbon.Desktop.Gameplay.Trade;
 using Carbon.Desktop.Input;
-using Carbon.Desktop.Rendering.Hud;
+using Carbon.Desktop.Hud;
 using Carbon.Graphics.Batching.Camera;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;

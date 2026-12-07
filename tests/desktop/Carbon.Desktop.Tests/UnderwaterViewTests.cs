@@ -9,10 +9,10 @@ using Carbon.Contracts.Items.S2C;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Networking.Player;
-using Carbon.Desktop.Rendering.Hud;
-using Carbon.Desktop.Rendering.Hud.Character;
-using Carbon.Desktop.Rendering.Hud.Inventory;
-using Carbon.Desktop.Rendering.Hud.StatusEffects;
+using Carbon.Desktop.Hud;
+using Carbon.Desktop.Hud.Character;
+using Carbon.Desktop.Hud.Inventory;
+using Carbon.Desktop.Hud.StatusEffects;
 using Carbon.Desktop.Rendering.Water;
 using Carbon.Desktop.Rendering.World;
 using Carbon.Desktop.Tests.Fakes;
@@ -26,6 +26,7 @@ using Carbon.Maps.Streaming;
 using FluentAssertions;
 using NSubstitute;
 using Xunit;
+using Carbon.Desktop.Hud.Water;
 
 namespace Carbon.Desktop.Tests;
 

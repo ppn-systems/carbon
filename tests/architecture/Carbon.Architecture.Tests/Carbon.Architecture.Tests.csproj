@@ -11,8 +11,10 @@
         <ProjectReference Include="..\..\..\contracts\Carbon.Contracts.Maps\Carbon.Contracts.Maps.csproj" />
         <ProjectReference Include="..\..\..\desktop\Carbon.Desktop.Abstractions\Carbon.Desktop.Abstractions.csproj" />
         <ProjectReference Include="..\..\..\desktop\Carbon.Desktop.Audio\Carbon.Desktop.Audio.csproj" />
+        <ProjectReference Include="..\..\..\desktop\Carbon.Desktop.Hud\Carbon.Desktop.Hud.csproj" />
         <ProjectReference Include="..\..\..\desktop\Carbon.Desktop.Networking\Carbon.Desktop.Networking.csproj" />
         <ProjectReference Include="..\..\..\desktop\Carbon.Desktop.Rendering\Carbon.Desktop.Rendering.csproj" />
+        <ProjectReference Include="..\..\..\desktop\Carbon.Desktop.Ui\Carbon.Desktop.Ui.csproj" />
         <ProjectReference Include="..\..\..\desktop\Carbon.Desktop.VectorArt\Carbon.Desktop.VectorArt.csproj" />
         <ProjectReference Include="..\..\..\desktop\Carbon.Desktop\Carbon.Desktop.csproj" />
         <ProjectReference Include="..\..\..\engine\Carbon.AI\Carbon.AI.csproj" />

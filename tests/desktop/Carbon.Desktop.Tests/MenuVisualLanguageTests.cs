@@ -3,13 +3,13 @@
 using System;
 using System.IO;
 using System.Numerics;
-using Carbon.Desktop.Menu;
-using Carbon.Desktop.Menu.Forms;
-using Carbon.Desktop.Menu.Widgets;
-using Carbon.Desktop.Rendering.UiSkin;
+using Carbon.Desktop.Ui.Menu.Forms;
+using Carbon.Desktop.Ui.Menu.Widgets;
+using Carbon.Desktop.Ui.UiSkin;
 using Carbon.Graphics.Batching.Common;
 using FluentAssertions;
 using Xunit;
+using Carbon.Desktop.Ui.Menu;
 
 namespace Carbon.Desktop.Tests;
 

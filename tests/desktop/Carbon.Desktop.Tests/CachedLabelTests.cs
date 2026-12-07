@@ -3,7 +3,7 @@
 using System.Globalization;
 using FluentAssertions;
 using Xunit;
-using Carbon.Desktop.Rendering.Hud;
+using Carbon.Desktop.Hud;
 
 namespace Carbon.Desktop.Tests;
 

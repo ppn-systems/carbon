@@ -7,8 +7,8 @@ using System.Numerics;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Singleplayer;
 using Carbon.Desktop.Menu;
-using Carbon.Desktop.Menu.Widgets;
-using Carbon.Desktop.Rendering.UiSkin;
+using Carbon.Desktop.Ui.Menu.Widgets;
+using Carbon.Desktop.Ui.UiSkin;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;
@@ -16,6 +16,7 @@ using Carbon.Graphics.Fonts.Rendering;
 using Carbon.Graphics.Scenes.Management;
 using Carbon.Graphics.Windowing.Input;
 using Silk.NET.Input;
+using Carbon.Desktop.Ui.Menu;
 
 namespace Carbon.Desktop.Scenes;
 

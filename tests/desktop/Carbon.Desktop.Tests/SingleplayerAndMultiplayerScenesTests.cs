@@ -15,8 +15,8 @@ using Carbon.Desktop.Gameplay.Input;
 using Carbon.Desktop.Gameplay.Repair;
 using Carbon.Desktop.Input;
 using Carbon.Desktop.Menu;
-using Carbon.Desktop.Menu.Widgets;
-using Carbon.Desktop.Rendering.Hud;
+using Carbon.Desktop.Ui.Menu.Widgets;
+using Carbon.Desktop.Hud;
 using Carbon.Desktop.Scenes;
 using Carbon.Graphics.Batching.Camera;
 using Carbon.Graphics.Batching.Common;
@@ -29,6 +29,7 @@ using FluentAssertions;
 using NSubstitute;
 using Silk.NET.Input;
 using Xunit;
+using Carbon.Desktop.Ui.Menu;
 
 namespace Carbon.Desktop.Tests;
 

@@ -7,7 +7,7 @@ using Carbon.Contracts.Entities;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Interaction;
-using Carbon.Desktop.Rendering.Hud;
+using Carbon.Desktop.Hud;
 using Carbon.Items.Catalog;
 using Carbon.Maps.Building;
 using Carbon.Maps.Building.Structures;

@@ -16,6 +16,7 @@ using Carbon.Desktop.Rendering.Effects;
 using Carbon.Desktop.Rendering.Feedback;
 using Carbon.Desktop.Rendering.Overlays;
 using Carbon.Desktop.Rendering.PostProcessing;
+using Carbon.Desktop.Ui.Fonts;
 using Carbon.Desktop.VectorArt;
 using Carbon.Desktop.VectorArt.Animation;
 using Carbon.Desktop.Rendering.Water;
@@ -245,7 +246,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
         Vector2? aimedWorldPosition = null,
         bool showCombatNumbers = true,
         BuildPaletteState? buildPalette = null,
-        Fonts.GameFontSet? fontSet = null)
+        GameFontSet? fontSet = null)
     {
         ArgumentNullException.ThrowIfNull(world);
         ArgumentNullException.ThrowIfNull(cameraRig);
@@ -528,7 +529,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
         int viewportHeight,
         SpriteBatch? spriteBatch,
         BitmapFont? font,
-        Fonts.GameFontSet? fontSet,
+        GameFontSet? fontSet,
         bool showCombatNumbers,
         Vector2 playerPos,
         float tileSize)

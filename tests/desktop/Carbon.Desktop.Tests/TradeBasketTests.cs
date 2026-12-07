@@ -10,7 +10,7 @@ using Carbon.Contracts.Items;
 using Carbon.Contracts.Items.S2C;
 using Carbon.Desktop.Abstractions.World.Trading;
 using Carbon.Desktop.Gameplay.Trade;
-using Carbon.Desktop.Rendering.Hud.Trade;
+using Carbon.Desktop.Hud.Trade;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 

@@ -8,7 +8,7 @@ using System.Text.Json;
 using FluentAssertions;
 using Xunit;
 using Carbon.Combat.Statuses.Config;
-using Carbon.Desktop.Rendering.UiSkin;
+using Carbon.Desktop.Ui.UiSkin;
 using Carbon.Desktop.VectorArt;
 using Carbon.Desktop.VectorArt.Biomes;
 using Carbon.Items.Catalog;

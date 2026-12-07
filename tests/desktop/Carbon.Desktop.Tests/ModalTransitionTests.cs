@@ -2,7 +2,7 @@
 
 using FluentAssertions;
 using Carbon.Contracts.Common;
-using Carbon.Desktop.Rendering.Hud;
+using Carbon.Desktop.Hud;
 using Xunit;
 
 namespace Carbon.Desktop.Tests;

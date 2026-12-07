@@ -13,9 +13,9 @@ using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Input;
 using Carbon.Desktop.Rendering.Feedback;
-using Carbon.Desktop.Rendering.Hud;
-using Carbon.Desktop.Rendering.Hud.Character;
-using Carbon.Desktop.Rendering.Hud.Chat;
+using Carbon.Desktop.Hud;
+using Carbon.Desktop.Hud.Character;
+using Carbon.Desktop.Hud.Chat;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 
@@ -178,7 +178,7 @@ internal sealed class ScreenshotAids(DesktopOptions options)
         chat.Add(new ChatLine { Channel = ChatChannel.System, NoticeKind = SystemNoticeKind.GuildJoined, Args = ["Tuan"] });
         chat.Add(new ChatLine { Channel = ChatChannel.Guild, SenderId = 21UL, SenderName = "Bao", Text = "Tối nay đi săn boss phía bắc nhé!" });
         chat.Add(new ChatLine { Channel = ChatChannel.System, NoticeKind = SystemNoticeKind.FriendInvite, Args = ["Dax"], NoticeId = 2U });
-        hud.State.Social.Open(preview == "social" ? Carbon.Desktop.Rendering.Hud.Social.SocialTab.Friends : Carbon.Desktop.Rendering.Hud.Social.SocialTab.Guild);
+        hud.State.Social.Open(preview == "social" ? Carbon.Desktop.Hud.Social.SocialTab.Friends : Carbon.Desktop.Hud.Social.SocialTab.Guild);
         if (preview == "social-guild")
         {
             // The member menu of "Cid" (third row): what a leader may do to a member.
@@ -187,10 +187,10 @@ internal sealed class ScreenshotAids(DesktopOptions options)
                 "Cid",
                 new Vector2(panelX + 110f, 100f + 8f + 22f + 4f + 24f + (22f * 2f) + 12f),
                 [
-                    Carbon.Desktop.Rendering.Hud.Social.SocialMenuAction.Whisper,
-                    Carbon.Desktop.Rendering.Hud.Social.SocialMenuAction.Promote,
-                    Carbon.Desktop.Rendering.Hud.Social.SocialMenuAction.MakeLeader,
-                    Carbon.Desktop.Rendering.Hud.Social.SocialMenuAction.Kick,
+                    Carbon.Desktop.Hud.Social.SocialMenuAction.Whisper,
+                    Carbon.Desktop.Hud.Social.SocialMenuAction.Promote,
+                    Carbon.Desktop.Hud.Social.SocialMenuAction.MakeLeader,
+                    Carbon.Desktop.Hud.Social.SocialMenuAction.Kick,
                 ]);
         }
     }

@@ -8,8 +8,10 @@
     </PropertyGroup>
 
     <ItemGroup>
+        <InternalsVisibleTo Include="Carbon.Desktop.Hud" />
         <InternalsVisibleTo Include="Carbon.Desktop" />
         <InternalsVisibleTo Include="Carbon.Desktop.Tests" />
+        <InternalsVisibleTo Include="Carbon.ScreenshotTool" />
     </ItemGroup>
 
     <ItemGroup>
@@ -23,6 +25,7 @@
         <ProjectReference Include="..\..\graphics\Carbon.Graphics.UI\Carbon.Graphics.UI.csproj" />
         <ProjectReference Include="..\..\graphics\Carbon.Graphics.Windowing\Carbon.Graphics.Windowing.csproj" />
         <ProjectReference Include="..\Carbon.Desktop.Abstractions\Carbon.Desktop.Abstractions.csproj" />
+        <ProjectReference Include="..\Carbon.Desktop.Ui\Carbon.Desktop.Ui.csproj" />
         <ProjectReference Include="..\Carbon.Desktop.VectorArt\Carbon.Desktop.VectorArt.csproj" />
     </ItemGroup>
 
