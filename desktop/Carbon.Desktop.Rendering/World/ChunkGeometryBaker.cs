@@ -417,12 +417,12 @@ internal sealed partial class ChunkGeometryBaker
                     ReadOnlySpan<CompiledVectorShape> shapes = structure.DoorState == DoorState.Open && structArt.OpenShapes.Length > 0
                         ? structArt.OpenShapes
                         : structArt.Shapes;
-                    if (structArt.IsMultiTile && hasRecord)
+                    if (structArt.IsMultiTile)
                     {
                         // Multi-tile art (beds, workbenches, market stalls) is drawn once across the footprint, at its anchor.
-                        if (record.AnchorOffsetX == 0 && record.AnchorOffsetY == 0)
+                        if (!hasRecord || (record.AnchorOffsetX == 0 && record.AnchorOffsetY == 0))
                         {
-                            VectorMeshBaker.StampFootprintShapes(builder, shapes, x, y, s, structArt.FootprintWidth, structArt.FootprintHeight, (int)record.Rotation);
+                            VectorMeshBaker.StampFootprintShapes(builder, shapes, x, y, s, structArt.FootprintWidth, structArt.FootprintHeight, hasRecord ? (int)record.Rotation : 0);
                         }
                     }
                     else

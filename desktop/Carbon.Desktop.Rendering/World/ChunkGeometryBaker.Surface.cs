@@ -122,8 +122,19 @@ internal sealed partial class ChunkGeometryBaker
 
                 // Foam and spray at the foot of waterfalls
                 this.BakeTileWaterfallSplash(builder, lx, ly, wtx, wty, tileWorldX, tileWorldY, in tile, tileSize);
+            }
+        }
 
-                // Building Structures (Walls, Doors, Floors, Roof Interior Shading)
+        // Building Structures (Walls, Doors, Floors, Roof Interior Shading) in a second pass so multi-tile
+        // structures (e.g. 2x1 market stalls, beds) are not overwritten by the next ground tile.
+        for (int ly = 0; ly < Chunk2D.Size; ly++)
+        {
+            float tileWorldY = cMinY + (ly * tileSize);
+            for (int lx = 0; lx < Chunk2D.Size; lx++)
+            {
+                float tileWorldX = cMinX + (lx * tileSize);
+                int wtx = (chunk.ChunkX * Chunk2D.Size) + lx;
+                int wty = (chunk.ChunkY * Chunk2D.Size) + ly;
                 BakeTileBuildings(builder, wtx, wty, tileWorldX, tileWorldY, world, tileSize, art);
             }
         }

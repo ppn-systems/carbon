@@ -76,18 +76,19 @@ internal sealed class WorldCollision
 
         int currentTileX = (int)MathF.Floor(position.X / _tileSize);
         int currentTileY = (int)MathF.Floor(position.Y / _tileSize);
+        bool waterBound = TerrainMask.IsWaterBound(terrainMask);
+        bool currentHasDeck = !waterBound && _world.IsBridgeAtWorld(currentTileX, currentTileY);
 
         for (int ty = minTileY; ty <= maxTileY; ty++)
         {
             for (int tx = minTileX; tx <= maxTileX; tx++)
             {
                 MapTile tile = _world.PeekTileAtWorld(tx, ty);
-                bool waterBound = TerrainMask.IsWaterBound(terrainMask);
                 bool hasDeck = !waterBound && _world.IsBridgeAtWorld(tx, ty);
                 bool swimsHere = WaterWading.IsWater(tile.Biome) && TerrainMask.AllowsWaterTier(terrainMask, (int)WaterDepth.TierOf(tile));
                 bool isImpassable = waterBound ? !swimsHere : !hasDeck && tile.IsSolid && !swimsHere;
 
-                if (!isImpassable && !hasDeck && (tx != currentTileX || ty != currentTileY))
+                if (!isImpassable && !hasDeck && !currentHasDeck && (tx != currentTileX || ty != currentTileY))
                 {
                     if (!_world.NavGrid.CanTraverse(currentTileX, currentTileY, tx, ty, terrainMask))
                     {
@@ -216,6 +217,7 @@ internal sealed class WorldCollision
         Vector2 boxCenter = worldBox.Center;
         int currentTileX = (int)MathF.Floor(boxCenter.X / _tileSize);
         int currentTileY = (int)MathF.Floor(boxCenter.Y / _tileSize);
+        bool currentHasDeck = _world.IsBridgeAtWorld(currentTileX, currentTileY);
 
         for (int ty = minTileY; ty <= maxTileY; ty++)
         {
@@ -225,7 +227,7 @@ internal sealed class WorldCollision
                 bool hasDeck = _world.IsBridgeAtWorld(tx, ty);
                 bool isImpassable = !hasDeck && tile.IsSolid;
 
-                if (!isImpassable && !hasDeck && (tx != currentTileX || ty != currentTileY))
+                if (!isImpassable && !hasDeck && !currentHasDeck && (tx != currentTileX || ty != currentTileY))
                 {
                     if (!_world.NavGrid.CanTraverse(currentTileX, currentTileY, tx, ty))
                     {
