@@ -14,11 +14,16 @@ internal static class LoopbackPortAllocator
 {
     internal static (ushort TcpPort, ushort UdpPort) AllocatePortPair()
     {
-        for (int attempt = 0; attempt < 32; attempt++)
+        bool useIPv6 = Socket.OSSupportsIPv6;
+        AddressFamily family = useIPv6 ? AddressFamily.InterNetworkV6 : AddressFamily.InterNetwork;
+        IPAddress bindAddress = useIPv6 ? IPAddress.IPv6Any : IPAddress.Any;
+
+        for (int attempt = 0; attempt < 64; attempt++)
         {
-            using TcpListener tcp = new(IPAddress.Loopback, 0);
-            tcp.Start();
-            int candidate = ((IPEndPoint)tcp.LocalEndpoint).Port;
+            using Socket tcpSocket = CreateProbeSocket(family, SocketType.Stream, ProtocolType.Tcp, useIPv6);
+            tcpSocket.Bind(new IPEndPoint(bindAddress, 0));
+            tcpSocket.Listen(1);
+            int candidate = ((IPEndPoint)tcpSocket.LocalEndPoint!).Port;
             if (candidate is <= 0 or >= 65535)
             {
                 continue;
@@ -28,17 +33,32 @@ internal static class LoopbackPortAllocator
             ushort udpPort = (ushort)(candidate + 1);
             try
             {
-                using UdpClient udp = new(new IPEndPoint(IPAddress.Loopback, udpPort));
-                tcp.Stop();
+                using Socket udpSocket = CreateProbeSocket(family, SocketType.Dgram, ProtocolType.Udp, useIPv6);
+                udpSocket.Bind(new IPEndPoint(bindAddress, udpPort));
                 return (tcpPort, udpPort);
             }
             catch (SocketException)
             {
-                // Adjacent UDP port was busy; pick another ephemeral TCP port.
+                // Adjacent UDP port was busy or excluded on this stack; pick another ephemeral TCP port.
             }
         }
 
-        throw new InvalidOperationException("Unable to allocate a loopback port pair for local host.");
+        throw new InvalidOperationException("Unable to allocate a dual-stack port pair for local host.");
+    }
+
+    private static Socket CreateProbeSocket(
+        AddressFamily family,
+        SocketType socketType,
+        ProtocolType protocolType,
+        bool dualMode)
+    {
+        Socket socket = new(family, socketType, protocolType);
+        if (dualMode)
+        {
+            socket.DualMode = true;
+        }
+
+        return socket;
     }
 
     internal static bool IsTcpPortListening(ushort port)

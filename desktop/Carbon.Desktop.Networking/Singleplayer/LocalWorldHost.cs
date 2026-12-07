@@ -23,6 +23,9 @@ public sealed class LocalWorldHost : ILocalWorldHost, IDisposable
 {
     private const string ReadinessPrefix = "CARBON_HOST_READY";
     private const string LocalUsername = "local";
+    private const int MaxStartAttempts = 2;
+    private const int DiagnosticTailCapacity = 16;
+    private const long TcpListenerWaitMs = 8000L;
 
     private static readonly TimeSpan s_startTimeout = TimeSpan.FromSeconds(15);
     private static readonly TimeSpan s_gracefulStopTimeout = TimeSpan.FromSeconds(5);
@@ -70,68 +73,89 @@ public sealed class LocalWorldHost : ILocalWorldHost, IDisposable
         string hostBinary = ResolveHostBinary(_options.HostBinaryPath, AppContext.BaseDirectory)
             ?? throw new FileNotFoundException("Local server host binary could not be located.");
 
-        (ushort tcpPort, ushort udpPort) = AllocatePortPair();
-        string secret = Convert.ToHexString(RandomNumberGenerator.GetBytes(32));
         string workingDir = LocalHostLocator.ResolveWorkingDirectory(AppContext.BaseDirectory, hostBinary);
-
         _ = Directory.CreateDirectory(world.WorldDirectory);
 
-        ProcessStartInfo startInfo = new()
+        for (int attempt = 1; attempt <= MaxStartAttempts; attempt++)
         {
-            FileName = hostBinary,
-            WorkingDirectory = workingDir,
-            UseShellExecute = false,
-            CreateNoWindow = true,
-            RedirectStandardInput = true,
-            RedirectStandardOutput = true,
-            RedirectStandardError = true,
-        };
+            (ushort tcpPort, ushort udpPort) = AllocatePortPair();
+            string secret = Convert.ToHexString(RandomNumberGenerator.GetBytes(32));
 
-        startInfo.ArgumentList.Add("--singleplayer");
-        startInfo.ArgumentList.Add("--parent-pid");
-        startInfo.ArgumentList.Add(Environment.ProcessId.ToString(CultureInfo.InvariantCulture));
+            ProcessStartInfo startInfo = new()
+            {
+                FileName = hostBinary,
+                WorkingDirectory = workingDir,
+                UseShellExecute = false,
+                CreateNoWindow = true,
+                RedirectStandardInput = true,
+                RedirectStandardOutput = true,
+                RedirectStandardError = true,
+            };
 
-        startInfo.Environment["CARBON_SINGLEPLAYER"] = "1";
-        startInfo.Environment["CARBON_SINGLEPLAYER_SECRET"] = secret;
-        startInfo.Environment["CARBON_PARENT_PID"] = Environment.ProcessId.ToString(CultureInfo.InvariantCulture);
-        startInfo.Environment["CARBON_DB_PROVIDER"] = "sqlite";
-        startInfo.Environment["CARBON_DB_CONNECTION"] = string.Join(' ', "data", $"source={world.DatabasePath}");
-        startInfo.Environment["CARBON_WORLD_SEED"] = world.Seed.ToString(CultureInfo.InvariantCulture);
-        startInfo.Environment["CARBON_TCP_PORT"] = tcpPort.ToString(CultureInfo.InvariantCulture);
-        startInfo.Environment["CARBON_UDP_PORT"] = udpPort.ToString(CultureInfo.InvariantCulture);
-        startInfo.Environment["CARBON_WS_PORT"] = "0";
-        startInfo.Environment["CARBON_CONFIG_HOT_RELOAD"] = "0";
+            startInfo.ArgumentList.Add("--singleplayer");
+            startInfo.ArgumentList.Add("--parent-pid");
+            startInfo.ArgumentList.Add(Environment.ProcessId.ToString(CultureInfo.InvariantCulture));
 
-        Process process = new() { StartInfo = startInfo, EnableRaisingEvents = true };
-        if (!process.Start())
-        {
-            process.Dispose();
-            throw new InvalidOperationException("Failed to start local Carbon.Host process.");
+            startInfo.Environment["CARBON_SINGLEPLAYER"] = "1";
+            startInfo.Environment["CARBON_SINGLEPLAYER_SECRET"] = secret;
+            startInfo.Environment["CARBON_PARENT_PID"] = Environment.ProcessId.ToString(CultureInfo.InvariantCulture);
+            startInfo.Environment["CARBON_DB_PROVIDER"] = "sqlite";
+            startInfo.Environment["CARBON_DB_CONNECTION"] = string.Join(' ', "data", $"source={world.DatabasePath}");
+            startInfo.Environment["CARBON_WORLD_SEED"] = world.Seed.ToString(CultureInfo.InvariantCulture);
+            startInfo.Environment["CARBON_TCP_PORT"] = tcpPort.ToString(CultureInfo.InvariantCulture);
+            startInfo.Environment["CARBON_UDP_PORT"] = udpPort.ToString(CultureInfo.InvariantCulture);
+            startInfo.Environment["CARBON_WS_PORT"] = "0";
+            startInfo.Environment["CARBON_CONFIG_HOT_RELOAD"] = "0";
+
+            Process process = new() { StartInfo = startInfo, EnableRaisingEvents = true };
+            if (!process.Start())
+            {
+                process.Dispose();
+                throw new InvalidOperationException("Failed to start local Carbon.Host process.");
+            }
+
+            Process? previous = Interlocked.Exchange(ref _process, process);
+            previous?.Dispose();
+            if (Volatile.Read(ref _disposed) != 0)
+            {
+                await this.StopAsync().ConfigureAwait(false);
+                throw new ObjectDisposedException(nameof(LocalWorldHost));
+            }
+
+            List<string> stderrTail = [];
+            List<string> stdoutTail = [];
+            Task stderrTask = DrainStreamAsync(process.StandardError, stderrTail);
+
+            try
+            {
+                await WaitForReadyAsync(process, tcpPort, stdoutTail, stderrTail, cancellationToken).ConfigureAwait(false);
+                _ = DrainStreamAsync(process.StandardOutput, tail: null);
+                _ = stderrTask;
+                return new LocalWorldEndpoint("127.0.0.1", tcpPort, udpPort, LocalUsername, secret);
+            }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            {
+                await this.StopAsync().ConfigureAwait(false);
+                throw;
+            }
+            catch (Exception ex) when (ex is not OutOfMemoryException)
+            {
+                await this.StopAsync().ConfigureAwait(false);
+                TryWriteLaunchLog(world.WorldDirectory, attempt, hostBinary, workingDir, tcpPort, udpPort, ex, stdoutTail, stderrTail);
+
+                if (attempt < MaxStartAttempts &&
+                    !cancellationToken.IsCancellationRequested &&
+                    Volatile.Read(ref _disposed) == 0 &&
+                    ex is InvalidOperationException)
+                {
+                    continue;
+                }
+
+                throw;
+            }
         }
 
-        Process? previous = Interlocked.Exchange(ref _process, process);
-        previous?.Dispose();
-        if (Volatile.Read(ref _disposed) != 0)
-        {
-            await this.StopAsync().ConfigureAwait(false);
-            throw new ObjectDisposedException(nameof(LocalWorldHost));
-        }
-
-        List<string> stderrTail = [];
-        Task stderrTask = DrainStreamAsync(process.StandardError, stderrTail);
-
-        try
-        {
-            await WaitForReadyAsync(process, tcpPort, stderrTail, cancellationToken).ConfigureAwait(false);
-            _ = DrainStreamAsync(process.StandardOutput, tail: null);
-            _ = stderrTask;
-            return new LocalWorldEndpoint("127.0.0.1", tcpPort, udpPort, LocalUsername, secret);
-        }
-        catch
-        {
-            await this.StopAsync().ConfigureAwait(false);
-            throw;
-        }
+        throw new InvalidOperationException("Failed to start local Carbon.Host process.");
     }
 
     /// <inheritdoc/>
@@ -246,7 +270,12 @@ public sealed class LocalWorldHost : ILocalWorldHost, IDisposable
     public static (ushort TcpPort, ushort UdpPort) AllocatePortPair() =>
         LoopbackPortAllocator.AllocatePortPair();
 
-    private static async Task WaitForReadyAsync(Process process, ushort tcpPort, List<string> stderrTail, CancellationToken cancellationToken)
+    private static async Task WaitForReadyAsync(
+        Process process,
+        ushort tcpPort,
+        List<string> stdoutTail,
+        List<string> stderrTail,
+        CancellationToken cancellationToken)
     {
         using CancellationTokenSource timeoutCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         timeoutCts.CancelAfter(s_startTimeout);
@@ -260,7 +289,7 @@ public sealed class LocalWorldHost : ILocalWorldHost, IDisposable
             }
             catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested && timeoutCts.IsCancellationRequested)
             {
-                string detail = FormatStderrTail(stderrTail);
+                string detail = FormatFailureDetail(stderrTail, stdoutTail);
                 throw new TimeoutException(
                     string.IsNullOrEmpty(detail)
                         ? "Timed out waiting for local Carbon.Host readiness signal."
@@ -269,19 +298,21 @@ public sealed class LocalWorldHost : ILocalWorldHost, IDisposable
 
             if (line is null)
             {
-                string detail = FormatStderrTail(stderrTail);
+                string detail = FormatFailureDetail(stderrTail, stdoutTail);
                 throw new InvalidOperationException(
                     $"Local host exited before becoming ready (code {(process.HasExited ? process.ExitCode : -1)}): {detail}");
             }
 
             if (line.StartsWith(ReadinessPrefix, StringComparison.Ordinal))
             {
-                await WaitForTcpListenerAsync(process, tcpPort, timeoutCts.Token, cancellationToken).ConfigureAwait(false);
+                await WaitForTcpListenerAsync(process, tcpPort, stdoutTail, stderrTail, timeoutCts.Token, cancellationToken).ConfigureAwait(false);
                 return;
             }
+
+            AppendTailLine(stdoutTail, line);
         }
 
-        string timeoutDetail = FormatStderrTail(stderrTail);
+        string timeoutDetail = FormatFailureDetail(stderrTail, stdoutTail);
         throw new TimeoutException(
             string.IsNullOrEmpty(timeoutDetail)
                 ? "Timed out waiting for local Carbon.Host readiness signal."
@@ -291,10 +322,12 @@ public sealed class LocalWorldHost : ILocalWorldHost, IDisposable
     private static async Task WaitForTcpListenerAsync(
         Process process,
         ushort tcpPort,
+        List<string> stdoutTail,
+        List<string> stderrTail,
         CancellationToken timeoutToken,
         CancellationToken callerToken)
     {
-        long deadline = Environment.TickCount64 + 2000L;
+        long deadline = Environment.TickCount64 + TcpListenerWaitMs;
         while (Environment.TickCount64 < deadline && !process.HasExited)
         {
             try
@@ -330,7 +363,11 @@ public sealed class LocalWorldHost : ILocalWorldHost, IDisposable
 
         if (process.HasExited)
         {
-            throw new InvalidOperationException($"Local Carbon.Host exited before opening TCP port {tcpPort} (code {process.ExitCode}).");
+            string detail = FormatFailureDetail(stderrTail, stdoutTail);
+            throw new InvalidOperationException(
+                string.IsNullOrEmpty(detail)
+                    ? $"Local Carbon.Host exited before opening TCP port {tcpPort} (code {process.ExitCode})."
+                    : $"Local Carbon.Host exited before opening TCP port {tcpPort} (code {process.ExitCode}): {detail}");
         }
 
         if (!LoopbackPortAllocator.IsTcpPortListening(tcpPort))
@@ -347,6 +384,55 @@ public sealed class LocalWorldHost : ILocalWorldHost, IDisposable
         }
     }
 
+    private static string FormatFailureDetail(List<string> stderrTail, List<string> stdoutTail)
+    {
+        string stderrText = FormatStderrTail(stderrTail);
+        string stdoutText = FormatStderrTail(stdoutTail);
+        if (stderrText.Length > 0 && stdoutText.Length > 0)
+        {
+            return $"{stderrText}{Environment.NewLine}[stdout]{Environment.NewLine}{stdoutText}";
+        }
+
+        return stderrText.Length > 0 ? stderrText : stdoutText;
+    }
+
+    private static void AppendTailLine(List<string> tail, string line)
+    {
+        lock (tail)
+        {
+            if (tail.Count >= DiagnosticTailCapacity)
+            {
+                tail.RemoveAt(0);
+            }
+
+            tail.Add(line);
+        }
+    }
+
+    private static void TryWriteLaunchLog(
+        string worldDirectory,
+        int attempt,
+        string hostBinary,
+        string workingDirectory,
+        ushort tcpPort,
+        ushort udpPort,
+        Exception ex,
+        List<string> stdoutTail,
+        List<string> stderrTail)
+    {
+        try
+        {
+            string detail = FormatFailureDetail(stderrTail, stdoutTail);
+            File.AppendAllText(
+                Path.Combine(worldDirectory, "host-launch.log"),
+                $"[{DateTimeOffset.UtcNow:O}] attempt={attempt} binary=\"{hostBinary}\" cwd=\"{workingDirectory}\" ports={tcpPort}/{udpPort} error=\"{ex.GetType().Name}: {ex.Message}\"{Environment.NewLine}" +
+                (string.IsNullOrEmpty(detail) ? string.Empty : detail + Environment.NewLine));
+        }
+        catch (Exception logEx) when (logEx is IOException or UnauthorizedAccessException)
+        {
+        }
+    }
+
     private static async Task DrainStreamAsync(StreamReader reader, List<string>? tail)
     {
         try
@@ -358,15 +444,7 @@ public sealed class LocalWorldHost : ILocalWorldHost, IDisposable
                     continue;
                 }
 
-                lock (tail)
-                {
-                    if (tail.Count >= 16)
-                    {
-                        tail.RemoveAt(0);
-                    }
-
-                    tail.Add(line);
-                }
+                AppendTailLine(tail, line);
             }
         }
         catch (IOException)

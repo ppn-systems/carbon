@@ -155,32 +155,7 @@ internal sealed class WorldLoadingScene : MenuScene
     {
         KeyboardSnapshot kb = context.Input.Keyboard;
         MouseSnapshot mouse = context.Input.Mouse;
-        if (_launchTask is { IsCompleted: true } completed && !_outcomeApplied)
-        {
-            _outcomeApplied = true;
-            LaunchOutcome outcome = completed.IsFaulted
-                ? new LaunchOutcome(false, null, default, GameText.Get("singleplayer.error.start_failed"), false)
-                : completed.Result;
-            if (completed.Exception is { } fault)
-            {
-                _ = fault;
-            }
-
-            if (outcome.Succeeded && outcome.UpdatedWorld is { } updatedWorld && outcome.Endpoint is { } endpoint)
-            {
-                this.Flow.IsSingleplayer = true;
-                this.Flow.ActiveLocalWorld = updatedWorld;
-                this.Flow.SelectedServer = new GameServer(_world.Id, updatedWorld.Name, endpoint.Host, endpoint.TcpPort);
-                _phaseCode = (int)LoadingPhase.Finalizing;
-            }
-            else if (!outcome.Canceled)
-            {
-                this.Flow.IsSingleplayer = false;
-                this.Flow.ActiveLocalWorld = null;
-                _errorMessage = outcome.ErrorMessage;
-                _phaseCode = (int)LoadingPhase.Failed;
-            }
-        }
+        this.ApplyLaunchOutcomeIfCompleted();
 
         LoadingPhase phase = (LoadingPhase)_phaseCode;
 
@@ -325,32 +300,7 @@ internal sealed class WorldLoadingScene : MenuScene
             return;
         }
 
-        if (_launchTask is { IsCompleted: true } completed && !_outcomeApplied)
-        {
-            _outcomeApplied = true;
-            LaunchOutcome outcome = completed.IsFaulted
-                ? new LaunchOutcome(false, null, default, GameText.Get("singleplayer.error.start_failed"), false)
-                : completed.Result;
-            if (completed.Exception is { } fault)
-            {
-                _ = fault;
-            }
-
-            if (outcome.Succeeded && outcome.UpdatedWorld is { } updatedWorld && outcome.Endpoint is { } endpoint)
-            {
-                this.Flow.IsSingleplayer = true;
-                this.Flow.ActiveLocalWorld = updatedWorld;
-                this.Flow.SelectedServer = new GameServer(_world.Id, updatedWorld.Name, endpoint.Host, endpoint.TcpPort);
-                _phaseCode = (int)LoadingPhase.Finalizing;
-            }
-            else if (!outcome.Canceled)
-            {
-                this.Flow.IsSingleplayer = false;
-                this.Flow.ActiveLocalWorld = null;
-                _errorMessage = outcome.ErrorMessage;
-                _phaseCode = (int)LoadingPhase.Failed;
-            }
-        }
+        this.ApplyLaunchOutcomeIfCompleted();
 
         LoadingPhase phase = (LoadingPhase)_phaseCode;
         string phaseKey = phase == LoadingPhase.StartingHost ? "singleplayer.status.starting" : "world_loading.joining";
@@ -380,6 +330,39 @@ internal sealed class WorldLoadingScene : MenuScene
         }
 
         base.Dispose(disposing);
+    }
+
+    private void ApplyLaunchOutcomeIfCompleted()
+    {
+        if (_launchTask is not { IsCompleted: true } completed || _outcomeApplied)
+        {
+            return;
+        }
+
+        _outcomeApplied = true;
+        if (completed.Exception is { } fault)
+        {
+            Console.Error.WriteLine($"[Singleplayer] Launch task faulted: {fault.GetBaseException().Message}");
+        }
+
+        LaunchOutcome outcome = completed.IsFaulted
+            ? new LaunchOutcome(false, null, default, GameText.Get("singleplayer.error.start_failed"), false)
+            : completed.Result;
+
+        if (outcome.Succeeded && outcome.UpdatedWorld is { } updatedWorld && outcome.Endpoint is { } endpoint)
+        {
+            this.Flow.IsSingleplayer = true;
+            this.Flow.ActiveLocalWorld = updatedWorld;
+            this.Flow.SelectedServer = new GameServer(_world.Id, updatedWorld.Name, endpoint.Host, endpoint.TcpPort);
+            _phaseCode = (int)LoadingPhase.Finalizing;
+        }
+        else if (!outcome.Canceled)
+        {
+            this.Flow.IsSingleplayer = false;
+            this.Flow.ActiveLocalWorld = null;
+            _errorMessage = outcome.ErrorMessage;
+            _phaseCode = (int)LoadingPhase.Failed;
+        }
     }
 
     private async Task<LaunchOutcome> LaunchWorldAsync(CancellationToken ct)
