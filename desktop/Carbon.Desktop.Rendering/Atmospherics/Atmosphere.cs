@@ -26,26 +26,36 @@ internal sealed class Atmosphere
         BlendingFactor.Zero,
         BlendingFactor.One);
 
-    // Ambient light keyframes over a 24 h day (hour, rgb multiplier). Nights are moonlit blue rather than
-    // black, so the world stays readable; lights and fireflies still glow because Night saturates early.
-    private const float LanternRadius = 130f;
-    private const float LanternIntensity = 0.38f;
+    // Tighter passive aura at night so campfires, furnaces, glowing crystals, and lit interiors matter tactically (ADR-068).
+    private const float LanternRadius = 96f;
+    private const float LanternIntensity = 0.32f;
+    private const float VisualBlendRate = 1.6f;
     private static readonly Vector2 s_lanternOffset = new(0f, -14f);
     private static readonly ColorRgba s_lantern = new(255, 206, 150);
+    private static readonly ColorRgba s_fireflyNormal = new(214, 240, 120);
+    private static readonly ColorRgba s_fireflyBlood = new(244, 72, 72);
+    private static readonly Vector3 s_newMoonAmbient = new(0.075f, 0.085f, 0.145f);
+    private static readonly Vector3 s_fullMoonAmbient = new(0.36f, 0.42f, 0.62f);
+    private static readonly Vector3 s_bloodMoonAmbient = new(0.27f, 0.08f, 0.10f);
+    private static readonly Vector3 s_bloodWarningTint = new(1.12f, 0.72f, 0.68f);
 
+    // Wide, gentle twilight keyframes so dusk and dawn evolve progressively without abrupt jumps (ADR-068).
     private static readonly (float Hour, Vector3 Light)[] s_ambient =
     [
-        // Night carries a faint cool moon term, so stone and grass keep their value separation in the dark.
-        (0f, new Vector3(0.39f, 0.45f, 0.68f)),
-        (4.5f, new Vector3(0.40f, 0.46f, 0.68f)),
-        (6.0f, new Vector3(0.78f, 0.56f, 0.58f)), // dawn
-        (7.5f, new Vector3(1.00f, 0.88f, 0.78f)),
-        (9.0f, new Vector3(1.00f, 1.00f, 1.00f)),
-        (16.5f, new Vector3(1.00f, 0.98f, 0.94f)),
-        (18.3f, new Vector3(1.00f, 0.70f, 0.50f)), // sunset
-        (19.6f, new Vector3(0.60f, 0.49f, 0.66f)), // dusk: violet, but with enough green left that grass keeps its hue
-        (21.0f, new Vector3(0.40f, 0.45f, 0.67f)),
-        (24f, new Vector3(0.39f, 0.45f, 0.68f)),
+        (0.0f, new Vector3(0.36f, 0.42f, 0.62f)),
+        (3.8f, new Vector3(0.37f, 0.43f, 0.62f)),
+        (4.8f, new Vector3(0.49f, 0.45f, 0.61f)),
+        (5.8f, new Vector3(0.76f, 0.57f, 0.58f)),
+        (6.8f, new Vector3(0.95f, 0.79f, 0.70f)),
+        (8.2f, new Vector3(1.00f, 0.94f, 0.89f)),
+        (9.5f, new Vector3(1.00f, 1.00f, 1.00f)),
+        (15.8f, new Vector3(1.00f, 0.99f, 0.96f)),
+        (17.0f, new Vector3(1.00f, 0.89f, 0.76f)),
+        (18.1f, new Vector3(0.98f, 0.68f, 0.48f)),
+        (19.1f, new Vector3(0.68f, 0.50f, 0.61f)),
+        (20.3f, new Vector3(0.46f, 0.44f, 0.63f)),
+        (21.6f, new Vector3(0.37f, 0.42f, 0.62f)),
+        (24.0f, new Vector3(0.36f, 0.42f, 0.62f)),
     ];
 
 
@@ -71,6 +81,13 @@ internal sealed class Atmosphere
     private float? _serverRainIntensity;
     private float _lightningFlash;
     private float _nextLightningAt = 5f;
+    private bool _visualInitialized;
+    private Vector3 _targetAmbient = Vector3.One;
+    private float _targetRain;
+    private float _targetNightDepth;
+    private float _targetEffectiveMoon = 1f;
+    private float _targetBloodMoon;
+    private float _targetBloodWarning;
 
     /// <summary>Gets the current hour of day (0..24).</summary>
     public float Hour { get; private set; }
@@ -81,6 +98,30 @@ internal sealed class Atmosphere
     /// <summary>Gets how dark it is: 0 at noon, 1 at midnight.</summary>
     public float Night { get; private set; }
 
+    /// <summary>Gets the active lunar phase.</summary>
+    public MoonPhase MoonPhase { get; private set; } = MoonPhase.FullMoon;
+
+    /// <summary>Gets the active or warning special nocturnal world event.</summary>
+    public NightEventKind NightEvent { get; private set; }
+
+    /// <summary>Gets the lifecycle phase of <see cref="NightEvent"/>.</summary>
+    public NightEventPhase NightEventPhase { get; private set; }
+
+    /// <summary>Gets the smooth twilight-to-midnight depth factor (<c>0..1</c>).</summary>
+    public float NightDepth { get; private set; }
+
+    /// <summary>Gets the smoothed effective moon illumination after cloud cover (<c>0..1</c>).</summary>
+    public float EffectiveMoonIllumination { get; private set; } = 1f;
+
+    /// <summary>Gets the smoothed Blood Moon active intensity (<c>0..1</c>).</summary>
+    public float BloodMoonStrength { get; private set; }
+
+    /// <summary>Gets the smoothed Blood Moon dusk warning intensity (<c>0..1</c>).</summary>
+    public float BloodWarningStrength { get; private set; }
+
+    /// <summary>Gets normalized nocturnal darkness (<c>0</c> = bright day/full clear sky, <c>1</c> = moonless black night).</summary>
+    public float DarknessFactor { get; private set; }
+
     /// <summary>Synchronizes the local clock hour to an authoritative server hour.</summary>
     public void SyncToHour(float hour) =>
         this.Hour = ((hour % 24f) + 24f) % 24f;
@@ -90,6 +131,14 @@ internal sealed class Atmosphere
     {
         _serverWeather = weather;
         _serverRainIntensity = rainIntensity;
+    }
+
+    /// <summary>Synchronizes authoritative lunar phase and special night event state (ADR-068).</summary>
+    public void SyncLunarAndEvent(MoonPhase? moonPhase, NightEventKind nightEvent, NightEventPhase nightEventPhase)
+    {
+        this.MoonPhase = moonPhase ?? MoonPhase.FullMoon;
+        this.NightEvent = nightEvent;
+        this.NightEventPhase = nightEventPhase;
     }
 
     /// <summary>Gets the current thunder lightning flash brightness (<c>0..1</c>).</summary>
@@ -110,6 +159,10 @@ internal sealed class Atmosphere
     {
         _anim += dt;
         this.StepLightning(dt);
+        if (dt > 0f)
+        {
+            this.SmoothVisuals(dt);
+        }
     }
 
     /// <summary>Gets the animation clock in seconds (what rain, clouds and fireflies move with).</summary>
@@ -124,7 +177,10 @@ internal sealed class Atmosphere
         _time += dt;
         _anim += dt;
         this.StepLightning(dt);
-        this.Hour = (this.Hour + (dt * 24f / this.DayLength)) % 24f;
+        if (dt > 0f && this.DayLength > 0f)
+        {
+            this.Hour = (this.Hour + (dt * 24f / this.DayLength)) % 24f;
+        }
 
         // Weather: a slow, smooth cycle; showers take about a quarter of the time (skip trig when overridden).
         float rain;
@@ -142,11 +198,35 @@ internal sealed class Atmosphere
             rain = Math.Clamp((w - 0.45f) / 0.25f, 0f, 1f);
         }
 
-        this.Rain = rain;
+        _targetRain = rain;
+        float nightDepth = ComputeNightDepth(this.Hour);
+        _targetNightDepth = nightDepth;
+
+        float moonBase = ResolveVisualMoonBrightness(this.MoonPhase);
+        float effectiveMoon = Math.Clamp(moonBase * (1f - (0.65f * rain)), 0f, 1f);
+        _targetEffectiveMoon = effectiveMoon;
+
+        float bloodActive = this.NightEvent == NightEventKind.BloodMoon && this.NightEventPhase == NightEventPhase.Active ? 1f : 0f;
+        float bloodWarning = this.NightEvent == NightEventKind.BloodMoon && this.NightEventPhase == NightEventPhase.Warning ? 1f : 0f;
+        _targetBloodMoon = bloodActive;
+        _targetBloodWarning = bloodWarning;
+
+        Vector3 lunarNight = Vector3.Lerp(s_newMoonAmbient, s_fullMoonAmbient, effectiveMoon);
+        if (bloodActive > 0f)
+        {
+            lunarNight = Vector3.Lerp(lunarNight, s_bloodMoonAmbient, bloodActive);
+        }
 
         Vector3 light = SampleAmbient(this.Hour);
-        light *= 1f - (0.28f * this.Rain);                                // overcast
-        light = Vector3.Lerp(light, light * new Vector3(0.9f, 0.95f, 1.05f), this.Rain); // cooler
+        light = Vector3.Lerp(light, lunarNight, nightDepth);
+        if (bloodWarning > 0f)
+        {
+            float duskWeight = Math.Clamp(1f - (MathF.Abs(this.Hour - 18f) / 1.5f), 0.25f, 1f);
+            light = Vector3.Lerp(light, light * s_bloodWarningTint, bloodWarning * duskWeight);
+        }
+
+        light *= 1f - (0.28f * rain);                                // overcast
+        light = Vector3.Lerp(light, light * new Vector3(0.9f, 0.95f, 1.05f), rain); // cooler
         if (_serverWeather == WeatherKind.Thunder)
         {
             light *= 0.85f;
@@ -157,9 +237,59 @@ internal sealed class Atmosphere
             light = Vector3.Lerp(light, new Vector3(1.1f, 1.15f, 1.25f), Math.Clamp(_lightningFlash * 0.65f, 0f, 1f));
         }
 
-        this.Ambient = light;
-        float luminance = (light.X * 0.3f) + (light.Y * 0.55f) + (light.Z * 0.15f);
+        _targetAmbient = light;
+
+        if (!_visualInitialized)
+        {
+            this.SnapVisuals();
+            _visualInitialized = true;
+        }
+        else if (dt > 0f)
+        {
+            this.SmoothVisuals(dt);
+        }
+    }
+
+    private void SnapVisuals()
+    {
+        this.Rain = _targetRain;
+        this.NightDepth = _targetNightDepth;
+        this.EffectiveMoonIllumination = _targetEffectiveMoon;
+        this.BloodMoonStrength = _targetBloodMoon;
+        this.BloodWarningStrength = _targetBloodWarning;
+        this.Ambient = _targetAmbient;
+        this.UpdateDerivedNightMetrics();
+    }
+
+    private void SmoothVisuals(float dt)
+    {
+        if (!_visualInitialized)
+        {
+            this.SnapVisuals();
+            _visualInitialized = true;
+            return;
+        }
+
+        float alpha = 1f - MathF.Exp(-VisualBlendRate * Math.Clamp(dt, 0f, 0.25f));
+        this.Rain += (_targetRain - this.Rain) * alpha;
+        this.NightDepth += (_targetNightDepth - this.NightDepth) * alpha;
+        this.EffectiveMoonIllumination += (_targetEffectiveMoon - this.EffectiveMoonIllumination) * alpha;
+        this.BloodMoonStrength += (_targetBloodMoon - this.BloodMoonStrength) * alpha;
+        this.BloodWarningStrength += (_targetBloodWarning - this.BloodWarningStrength) * alpha;
+
+        // Lightning flash updates per frame instantaneously without damping away the crack.
+        Vector3 targetWithFlash = _targetAmbient;
+        this.Ambient = Vector3.Lerp(this.Ambient, targetWithFlash, _lightningFlash > 0.05f ? MathF.Max(alpha, 0.55f) : alpha);
+        this.UpdateDerivedNightMetrics();
+    }
+
+    private void UpdateDerivedNightMetrics()
+    {
+        float luminance = (this.Ambient.X * 0.3f) + (this.Ambient.Y * 0.55f) + (this.Ambient.Z * 0.15f);
         this.Night = Math.Clamp((0.95f - luminance) / 0.5f, 0f, 1f);
+        float moonDarkness = this.NightDepth * (1f - (this.EffectiveMoonIllumination * 0.72f));
+        float bloodDarkness = this.NightDepth * 0.55f * this.BloodMoonStrength;
+        this.DarknessFactor = Math.Clamp(MathF.Max(moonDarkness, bloodDarkness), 0f, 1f);
     }
 
     private void StepLightning(float dt)
@@ -255,10 +385,17 @@ internal sealed class Atmosphere
             return;
         }
 
+        ColorRgba fireflyColor = this.BloodMoonStrength > 0.05f
+            ? new ColorRgba(
+                (byte)Math.Clamp(s_fireflyNormal.R + ((s_fireflyBlood.R - s_fireflyNormal.R) * this.BloodMoonStrength), 0f, 255f),
+                (byte)Math.Clamp(s_fireflyNormal.G + ((s_fireflyBlood.G - s_fireflyNormal.G) * this.BloodMoonStrength), 0f, 255f),
+                (byte)Math.Clamp(s_fireflyNormal.B + ((s_fireflyBlood.B - s_fireflyNormal.B) * this.BloodMoonStrength), 0f, 255f),
+                255)
+            : s_fireflyNormal;
         for (int i = 0; i < FireflyCount; i++)
         {
             (Vector2 p, float glow) = this.Firefly(i, player);
-            lights.Add(new PointLight(p, 34f, new ColorRgba(214, 240, 120), 0.55f * glow * fade));
+            lights.Add(new PointLight(p, 34f, fireflyColor, 0.55f * glow * fade));
         }
     }
 
@@ -317,12 +454,20 @@ internal sealed class Atmosphere
         float fade = this.FireflyFade();
         if (fade > 0f)
         {
-            // Fireflies around the player at night
+            float blood = this.BloodMoonStrength;
+            byte haloR = (byte)Math.Clamp(253f + ((239f - 253f) * blood), 0f, 255f);
+            byte haloG = (byte)Math.Clamp(230f + ((68f - 230f) * blood), 0f, 255f);
+            byte haloB = (byte)Math.Clamp(138f + ((68f - 138f) * blood), 0f, 255f);
+            byte coreR = (byte)Math.Clamp(255f + ((254f - 255f) * blood), 0f, 255f);
+            byte coreG = (byte)Math.Clamp(250f + ((140f - 250f) * blood), 0f, 255f);
+            byte coreB = (byte)Math.Clamp(200f + ((120f - 200f) * blood), 0f, 255f);
+
+            // Fireflies (or crimson embers during a Blood Moon) around the player at night
             for (int i = 0; i < FireflyCount; i++)
             {
                 (Vector2 p, float glow) = this.Firefly(i, player);
-                batch.FillCircle(p, 8f, new ColorRgba(253, 230, 138, (byte)(45 * glow * fade)), 10);
-                batch.FillCircle(p, 1.8f, new ColorRgba(255, 250, 200, (byte)((120 + (130 * glow)) * fade)), 6);
+                batch.FillCircle(p, 8f, new ColorRgba(haloR, haloG, haloB, (byte)(45 * glow * fade)), 10);
+                batch.FillCircle(p, 1.8f, new ColorRgba(coreR, coreG, coreB, (byte)((120 + (130 * glow)) * fade)), 6);
             }
         }
     }
@@ -385,6 +530,38 @@ internal sealed class Atmosphere
         }
     }
 
+    private static float ResolveVisualMoonBrightness(MoonPhase phase) => phase switch
+    {
+        MoonPhase.FullMoon => 1f,
+        MoonPhase.WaningGibbous or MoonPhase.WaxingGibbous => 0.75f,
+        MoonPhase.LastQuarter or MoonPhase.FirstQuarter => 0.50f,
+        MoonPhase.WaningCrescent or MoonPhase.WaxingCrescent => 0.25f,
+        MoonPhase.NewMoon or _ => 0f,
+    };
+
+    private static float ComputeNightDepth(float hour)
+    {
+        float h = ((hour % 24f) + 24f) % 24f;
+        if (h < 3.8f || h >= 21.6f)
+        {
+            return 1f;
+        }
+
+        if (h < 7.5f)
+        {
+            float t = (h - 3.8f) / 3.7f;
+            return 1f - (t * t * (3f - (2f * t)));
+        }
+
+        if (h < 17.2f)
+        {
+            return 0f;
+        }
+
+        float duskT = (h - 17.2f) / 4.4f;
+        return duskT * duskT * (3f - (2f * duskT));
+    }
+
     private static Vector3 SampleAmbient(float hour)
     {
         for (int i = 0; i + 1 < s_ambient.Length; i++)
@@ -394,8 +571,8 @@ internal sealed class Atmosphere
             if (hour >= h0 && hour <= h1)
             {
                 float t = (hour - h0) / (h1 - h0);
-                t = t * t * (3f - (2f * t));
-                return Vector3.Lerp(l0, l1, t);
+                float smooth = t * t * (3f - (2f * t));
+                return Vector3.Lerp(l0, l1, (0.6f * t) + (0.4f * smooth));
             }
         }
 

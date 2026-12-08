@@ -99,6 +99,11 @@ public sealed class AiBehaviorSystem : ISimulationSystem
     /// </summary>
     public bool IsNight { get; set; }
 
+    /// <summary>
+    /// Gets or sets an additional nocturnal aggro/leash multiplier (for example during Blood Moon events, ADR-068).
+    /// </summary>
+    public float NightAggroBonusMultiplier { get; set; } = 1f;
+
     /// <inheritdoc/>
     public void Update(WorldSimulation world, FixedTickArgs tick)
     {
@@ -159,7 +164,8 @@ public sealed class AiBehaviorSystem : ISimulationSystem
                 neighborScratch,
                 ref budget,
                 this.GetMoveSpeedScale,
-                this.OnFleeStarted);
+                this.OnFleeStarted,
+                this.NightAggroBonusMultiplier);
         }
 
         this.PathSearchesLastTick = budget.SearchesUsed;

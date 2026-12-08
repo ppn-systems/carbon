@@ -336,7 +336,10 @@ public sealed partial class MultiplayerSession : IGameplayPacketTransport
             pkt.FrozenHour,
             pkt.Weather,
             pkt.RainIntensity,
-            pkt.ServerTick);
+            pkt.ServerTick,
+            pkt.ActiveNightEvent,
+            pkt.NightEventPhase,
+            pkt.MoonPhaseOverride);
     }
 
     private void OnWorldZoneTransfer(WorldZoneTransfer transfer)

@@ -146,7 +146,10 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxHandl
         float FrozenHour,
         WeatherKind Weather,
         float RainIntensity,
-        ulong ServerTick);
+        ulong ServerTick,
+        NightEventKind ActiveNightEvent,
+        NightEventPhase NightEventPhase,
+        byte MoonPhaseOverride);
 
     /// <inheritdoc/>
     public ITraderSession Trading => _trading;
@@ -792,6 +795,58 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxHandl
             return _environment?.RainIntensity;
         }
     }
+
+    /// <inheritdoc/>
+    public int? AuthoritativeDayNumber
+    {
+        get
+        {
+            if (!this.IsReady || !_connection.IsConnected || _tickRate == 0)
+            {
+                return null;
+            }
+
+            ReplicatedEnvironmentState? env = _environment;
+            double serverTime = Volatile.Read(ref _latestServerTime);
+            ulong baseTicks = (ulong)Math.Max(0L, (long)Math.Round(serverTime * _tickRate));
+            return Carbon.Maps.Generators.WorldProgression.ComputeDayNumber(baseTicks, env?.TimeOffsetTicks ?? 0L, _tickRate);
+        }
+    }
+
+    /// <inheritdoc/>
+    public MoonPhase? AuthoritativeMoonPhase
+    {
+        get
+        {
+            if (!this.IsReady || !_connection.IsConnected || _tickRate == 0)
+            {
+                return null;
+            }
+
+            ReplicatedEnvironmentState? env = _environment;
+            if (env is not null && Carbon.Contracts.Maps.S2C.WorldEnvironmentSync.TryDecodeMoonPhaseOverride(env.MoonPhaseOverride, out MoonPhase manual))
+            {
+                return manual;
+            }
+
+            double serverTime = Volatile.Read(ref _latestServerTime);
+            ulong baseTicks = (ulong)Math.Max(0L, (long)Math.Round(serverTime * _tickRate));
+            int lunarDay = Carbon.Maps.Generators.WorldProgression.ComputeLunarDayIndex(baseTicks, env?.TimeOffsetTicks ?? 0L, _tickRate);
+            return Carbon.Maps.Generators.WorldProgression.ComputeMoonPhase(lunarDay);
+        }
+    }
+
+    /// <inheritdoc/>
+    public NightEventKind AuthoritativeNightEvent =>
+        this.IsReady && _connection.IsConnected && _environment is ReplicatedEnvironmentState env
+            ? env.ActiveNightEvent
+            : NightEventKind.None;
+
+    /// <inheritdoc/>
+    public NightEventPhase AuthoritativeNightEventPhase =>
+        this.IsReady && _connection.IsConnected && _environment is ReplicatedEnvironmentState env
+            ? env.NightEventPhase
+            : NightEventPhase.None;
 
     /// <inheritdoc/>
     public NpcCapabilities GetNpcCapabilities(ushort archetypeId) => WorldActorCatalog.GetNpcSpec(archetypeId).Capabilities;

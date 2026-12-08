@@ -104,6 +104,12 @@ public sealed class MonsterSpawnerSystem : ISimulationSystem
     /// <summary>Gets a value indicating whether <see cref="TimeOfDayHours"/> is inside the configured night window.</summary>
     public bool IsNight => _config.Night.IsNight(this.TimeOfDayHours);
 
+    /// <summary>Gets or sets whether a Blood Moon nocturnal event is currently active (ADR-068).</summary>
+    public bool IsBloodMoon { get; set; }
+
+    /// <summary>Gets the Blood Moon configuration.</summary>
+    public BloodMoonConfig BloodMoon => _config.BloodMoon;
+
     /// <summary>Gets the scaling model used for spawned monsters.</summary>
     public MonsterScaling Scaling => _scaling;
 
@@ -135,12 +141,21 @@ public sealed class MonsterSpawnerSystem : ISimulationSystem
     public int GetLiveCount(CellCoord cell) => _cells.TryGetValue(cell, out CellState state) ? state.Alive : 0;
 
     /// <summary>
-    /// Gets the current per-cell cap (night-boosted).
+    /// Gets the current per-cell cap (night-boosted and Blood Moon-boosted).
     /// </summary>
     /// <returns>Maximum live monsters per cell.</returns>
-    public int GetCellCap() => this.IsNight
-        ? (int)MathF.Ceiling(_config.BaseCellCap * _config.Night.DensityMultiplier)
-        : _config.BaseCellCap;
+    public int GetCellCap()
+    {
+        if (!this.IsNight)
+        {
+            return _config.BaseCellCap;
+        }
+
+        float density = this.IsBloodMoon
+            ? MathF.Max(_config.Night.DensityMultiplier, _config.BloodMoon.DensityMultiplier)
+            : _config.Night.DensityMultiplier;
+        return (int)MathF.Ceiling(_config.BaseCellCap * density);
+    }
 
     /// <inheritdoc/>
     public void Update(WorldSimulation world, FixedTickArgs tick)
@@ -217,7 +232,11 @@ public sealed class MonsterSpawnerSystem : ISimulationSystem
             return;
         }
 
-        float densityRate = isNight ? _config.Night.DensityMultiplier : 1f;
+        float densityRate = !isNight
+            ? 1f
+            : this.IsBloodMoon
+                ? MathF.Max(_config.Night.DensityMultiplier, _config.BloodMoon.DensityMultiplier)
+                : _config.Night.DensityMultiplier;
         state.NextSpawnTick = tickIndex + Math.Max(1UL, (ulong)(_config.SpawnIntervalTicks / densityRate));
 
         // A rejected candidate (safe zone, too close to a player, blocked tile, no eligible monster) retries at once
@@ -274,7 +293,8 @@ public sealed class MonsterSpawnerSystem : ISimulationSystem
 
         // Level depends only on distance from the origin; monsters spawn only inside their level range (loot bands).
         int level = (int)MathF.Floor(_scaling.EvaluateLevel(originDistance, out _));
-        if (table is null || !table.TryPick(rng.NextFloat(), isNight, level, out ushort baseMonsterIndex))
+        bool isBloodMoon = isNight && this.IsBloodMoon;
+        if (table is null || !table.TryPick(rng.NextFloat(), isNight, isBloodMoon, level, out ushort baseMonsterIndex))
         {
             return false;
         }
@@ -297,7 +317,11 @@ public sealed class MonsterSpawnerSystem : ISimulationSystem
 
     private ushort ResolveEliteVariant(ushort baseIndex, int level, bool isNight, ref DeterministicRandom rng)
     {
-        float eliteChance = isNight ? _config.Night.EliteChance : _config.DayEliteChance;
+        float eliteChance = !isNight
+            ? _config.DayEliteChance
+            : this.IsBloodMoon
+                ? MathF.Max(_config.Night.EliteChance, _config.BloodMoon.EliteChance)
+                : _config.Night.EliteChance;
         if (rng.NextFloat() < eliteChance &&
             _catalog.TryGetEliteVariant(baseIndex, out ushort eliteIndex) &&
             _catalog.GetDefinition(eliteIndex).IsSpawnableAt(level))
@@ -324,7 +348,7 @@ public sealed class MonsterSpawnerSystem : ISimulationSystem
         MonsterTraits traits = pickedDef.RareProc is { SpawnChance: > 0f } rareProc && rng.NextFloat() < rareProc.SpawnChance
             ? MonsterTraits.RareProc
             : MonsterTraits.None;
-        ScaledMonsterStats baseStats = _scaling.Compute(originDistance, isNight, pickedDef);
+        ScaledMonsterStats baseStats = _scaling.Compute(originDistance, isNight, pickedDef, isNight && this.IsBloodMoon);
         ScaledMonsterStats rankedStats = MonsterRankPolicy.ApplyRank(ranks, in baseStats, rolledRank);
         ScaledMonsterStats stats = MonsterRankPolicy.ApplyAffixes(ranks, in rankedStats, affixMask);
         Entity monster = MonsterFactory.Spawn(
@@ -563,14 +587,16 @@ public sealed class MonsterSpawnerSystem : ISimulationSystem
         private readonly ushort[] _monsters;
         private readonly float[] _dayWeights;
         private readonly float[] _nightWeights;
+        private readonly float[] _bloodMoonWeights;
         private readonly int[] _minLevels;
         private readonly int[] _maxLevels;
 
-        private SpawnTableData(ushort[] monsters, float[] dayWeights, float[] nightWeights, int[] minLevels, int[] maxLevels)
+        private SpawnTableData(ushort[] monsters, float[] dayWeights, float[] nightWeights, float[] bloodMoonWeights, int[] minLevels, int[] maxLevels)
         {
             _monsters = monsters;
             _dayWeights = dayWeights;
             _nightWeights = nightWeights;
+            _bloodMoonWeights = bloodMoonWeights;
             _minLevels = minLevels;
             _maxLevels = maxLevels;
         }
@@ -581,6 +607,7 @@ public sealed class MonsterSpawnerSystem : ISimulationSystem
             ushort[] monsters = new ushort[count];
             float[] day = new float[count];
             float[] night = new float[count];
+            float[] bloodMoon = new float[count];
             int[] minLevels = new int[count];
             int[] maxLevels = new int[count];
             for (int i = 0; i < count; i++)
@@ -594,17 +621,18 @@ public sealed class MonsterSpawnerSystem : ISimulationSystem
                 MonsterDefinition def = catalog.GetDefinition(monsters[i]);
                 day[i] = entry.Weight;
                 night[i] = entry.NightWeight ?? entry.Weight;
+                bloodMoon[i] = night[i] > day[i] ? night[i] * 1.5f : night[i];
                 minLevels[i] = def.MinLevel;
                 maxLevels[i] = def.MaxLevel;
             }
 
-            return new SpawnTableData(monsters, day, night, minLevels, maxLevels);
+            return new SpawnTableData(monsters, day, night, bloodMoon, minLevels, maxLevels);
         }
 
         /// <summary>Weighted pick among entries whose monster level range contains <paramref name="level"/>.</summary>
-        public bool TryPick(float roll, bool isNight, int level, out ushort monsterIndex)
+        public bool TryPick(float roll, bool isNight, bool isBloodMoon, int level, out ushort monsterIndex)
         {
-            float[] weights = isNight ? _nightWeights : _dayWeights;
+            float[] weights = !isNight ? _dayWeights : isBloodMoon ? _bloodMoonWeights : _nightWeights;
             monsterIndex = 0;
             float total = 0f;
             for (int i = 0; i < weights.Length; i++)

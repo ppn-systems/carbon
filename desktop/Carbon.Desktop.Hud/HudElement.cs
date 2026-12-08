@@ -56,6 +56,9 @@ internal enum HudElement : byte
     /// <summary>The level-up banner at the top centre with the points to spend.</summary>
     LevelUpBanner,
 
+    /// <summary>Top-centre banner announcing nocturnal world events such as Blood Moon (ADR-068).</summary>
+    WorldEventBanner,
+
     /// <summary>The first-session coach-mark above the vitals (<c>resources/ui/onboarding.json</c>).</summary>
     OnboardingHint,
 

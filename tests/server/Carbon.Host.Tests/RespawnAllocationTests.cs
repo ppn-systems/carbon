@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Abstractions.Configuration;
 using Carbon.AI.Threat;
 using Carbon.Combat.Stats;
 using Carbon.Creatures.Components;
@@ -27,7 +28,10 @@ public sealed class RespawnAllocationTests(ITestOutputHelper output)
     [Fact]
     public void KillAndRespawnCycle_SteadyState_AllocatesNothingPerRespawn()
     {
-        using TickAllocationHarness harness = TickAllocationHarness.Create(players: 8);
+        // Start at night (19:00) so the two warm-up cycles saturate peak night cell capacity and night JIT before measuring (ADR-068).
+        using TickAllocationHarness harness = TickAllocationHarness.Create(
+            players: 8,
+            overrides: new WorldDebugOverrides { StartHour = 19f });
         Cycle cycle = new(harness);
         for (int i = 0; i < 900; i++)
         {

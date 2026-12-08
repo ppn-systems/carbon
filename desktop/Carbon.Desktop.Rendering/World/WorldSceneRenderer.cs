@@ -260,7 +260,16 @@ public sealed partial class WorldSceneRenderer : IDisposable
         this.EnsureGpuResources();
         this.EnsureWorldBound(world);
         _animTime += frameDt;
-        AdvanceAtmosphere(_atmosphere, world.AuthoritativeTimeHour, world.AuthoritativeWeather, world.AuthoritativeRainIntensity, frameDt, timeScale);
+        AdvanceAtmosphere(
+            _atmosphere,
+            world.AuthoritativeTimeHour,
+            world.AuthoritativeWeather,
+            world.AuthoritativeRainIntensity,
+            world.AuthoritativeMoonPhase,
+            world.AuthoritativeNightEvent,
+            world.AuthoritativeNightEventPhase,
+            frameDt,
+            timeScale);
         _lights.Clear();
 
         _feedback.Update(world, world, frameDt, _animTime, aimedWorldPosition);
@@ -329,7 +338,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
                 _atmosphere.Rain);
         }
 
-        ColorRgba sky = AmbientAnimator.SkyTint(_atmosphere.Hour);
+        ColorRgba sky = AmbientAnimator.SkyTint(_atmosphere.Hour, _atmosphere.BloodMoonStrength);
         foreach (Chunk2D chunk in chunkWorld.ActiveChunks)
         {
             chunk.GetBounds(tileSize, out float cMinX, out float cMinY, out float cMaxX, out float cMaxY);
@@ -356,7 +365,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
         _construction.BeginFrame(world);
 
         // Sun shadows of the trees, on the ground under everything that stands (docs/art/graphics-quality.md).
-        _sun = SunShadow.At(_atmosphere.Hour, _atmosphere.Rain);
+        _sun = SunShadow.At(_atmosphere.Hour, _atmosphere.Rain, _atmosphere.EffectiveMoonIllumination);
         Span<CanopyRenderItem> shadowTrees = CollectionsMarshal.AsSpan(_canopySortList);
         for (int i = 0; i < shadowTrees.Length; i++)
         {
@@ -537,7 +546,18 @@ public sealed partial class WorldSceneRenderer : IDisposable
             _geometryBatch.Begin(viewProj, BlendState.Additive);
             _atmosphere.DrawLightMapLights(_geometryBatch, _lights);
             _geometryBatch.End();
-            post.Composite(in _plan, TimeOfDayGrading.Sample(_atmosphere.Hour, _atmosphere.Rain), _atmosphere.Ambient, viewportWidth, viewportHeight, pixelScale);
+            post.Composite(
+                in _plan,
+                TimeOfDayGrading.Sample(
+                    _atmosphere.Hour,
+                    _atmosphere.Rain,
+                    _atmosphere.EffectiveMoonIllumination,
+                    _atmosphere.BloodMoonStrength,
+                    _atmosphere.BloodWarningStrength),
+                _atmosphere.Ambient,
+                viewportWidth,
+                viewportHeight,
+                pixelScale);
         }
         else
         {
@@ -571,6 +591,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
             // Screen-space overlays are not world geometry: the pixel-art stroke minimum (world units) does not apply.
             _geometryBatch.MinLineThickness = 0f;
             _geometryBatch.Begin(screenProj);
+            ReadOnlySpan<PointLight> lightSpan = CollectionsMarshal.AsSpan(_lights);
             _overlays.DrawGeometry(
                 _geometryBatch,
                 world,
@@ -581,11 +602,13 @@ public sealed partial class WorldSceneRenderer : IDisposable
                 overlayFont,
                 viewportWidth,
                 viewportHeight,
-                _animTime);
+                _animTime,
+                _atmosphere.DarknessFactor,
+                lightSpan);
             _geometryBatch.End();
 
             spriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: screenProj);
-            _overlays.DrawText(spriteBatch, overlayFont, world, _art, _feedback, cameraRig, viewportWidth, viewportHeight, showCombatNumbers, fontSet);
+            _overlays.DrawText(spriteBatch, overlayFont, world, _art, _feedback, cameraRig, viewportWidth, viewportHeight, showCombatNumbers, fontSet, _atmosphere.DarknessFactor, lightSpan);
             _construction.DrawText(spriteBatch, overlayFont, cameraRig, playerPos, tileSize);
             spriteBatch.End();
         }
@@ -605,9 +628,22 @@ public sealed partial class WorldSceneRenderer : IDisposable
         WeatherKind? authoritativeWeather,
         float? authoritativeRainIntensity,
         float frameDt,
+        float timeScale) =>
+        AdvanceAtmosphere(atmosphere, authoritativeHour, authoritativeWeather, authoritativeRainIntensity, null, NightEventKind.None, NightEventPhase.None, frameDt, timeScale);
+
+    internal static void AdvanceAtmosphere(
+        Atmosphere atmosphere,
+        float? authoritativeHour,
+        WeatherKind? authoritativeWeather,
+        float? authoritativeRainIntensity,
+        MoonPhase? authoritativeMoonPhase,
+        NightEventKind authoritativeNightEvent,
+        NightEventPhase authoritativeNightEventPhase,
+        float frameDt,
         float timeScale)
     {
         atmosphere.SyncWeather(authoritativeWeather, authoritativeRainIntensity);
+        atmosphere.SyncLunarAndEvent(authoritativeMoonPhase, authoritativeNightEvent, authoritativeNightEventPhase);
         if (authoritativeHour is float hour)
         {
             atmosphere.SyncToHour(hour);

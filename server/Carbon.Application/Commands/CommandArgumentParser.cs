@@ -131,4 +131,85 @@ public static class CommandArgumentParser
         int mins = (int)MathF.Floor((normalized - wholeHour) * 60f);
         return string.Create(CultureInfo.InvariantCulture, $"{wholeHour:00}:{mins:00}");
     }
+
+    /// <summary>Parses a moon phase name, alias (<c>full|half|crescent|new|auto|0..7</c>), or index into an encoded wire byte.</summary>
+    public static bool TryParseMoonPhase(string raw, out byte phaseOrAuto)
+    {
+        phaseOrAuto = Contracts.Maps.S2C.WorldEnvironmentSync.AutoMoonPhase;
+        if (string.IsNullOrWhiteSpace(raw))
+        {
+            return false;
+        }
+
+        string normalized = raw.Trim().ToLowerInvariant();
+        switch (normalized)
+        {
+            case "auto":
+            case "natural":
+                phaseOrAuto = Contracts.Maps.S2C.WorldEnvironmentSync.AutoMoonPhase;
+                return true;
+            case "full":
+            case "full_moon":
+                phaseOrAuto = Contracts.Maps.S2C.WorldEnvironmentSync.EncodeMoonPhaseOverride(MoonPhase.FullMoon);
+                return true;
+            case "waning_gibbous":
+                phaseOrAuto = Contracts.Maps.S2C.WorldEnvironmentSync.EncodeMoonPhaseOverride(MoonPhase.WaningGibbous);
+                return true;
+            case "last_quarter":
+                phaseOrAuto = Contracts.Maps.S2C.WorldEnvironmentSync.EncodeMoonPhaseOverride(MoonPhase.LastQuarter);
+                return true;
+            case "waning_crescent":
+                phaseOrAuto = Contracts.Maps.S2C.WorldEnvironmentSync.EncodeMoonPhaseOverride(MoonPhase.WaningCrescent);
+                return true;
+            case "new":
+            case "new_moon":
+                phaseOrAuto = Contracts.Maps.S2C.WorldEnvironmentSync.EncodeMoonPhaseOverride(MoonPhase.NewMoon);
+                return true;
+            case "crescent":
+            case "waxing_crescent":
+                phaseOrAuto = Contracts.Maps.S2C.WorldEnvironmentSync.EncodeMoonPhaseOverride(MoonPhase.WaxingCrescent);
+                return true;
+            case "half":
+            case "first_quarter":
+                phaseOrAuto = Contracts.Maps.S2C.WorldEnvironmentSync.EncodeMoonPhaseOverride(MoonPhase.FirstQuarter);
+                return true;
+            case "waxing_gibbous":
+                phaseOrAuto = Contracts.Maps.S2C.WorldEnvironmentSync.EncodeMoonPhaseOverride(MoonPhase.WaxingGibbous);
+                return true;
+            default:
+                if (byte.TryParse(normalized, NumberStyles.Integer, CultureInfo.InvariantCulture, out byte idx) && idx < 8)
+                {
+                    phaseOrAuto = Contracts.Maps.S2C.WorldEnvironmentSync.EncodeMoonPhaseOverride((MoonPhase)idx);
+                    return true;
+                }
+
+                return false;
+        }
+    }
+
+    /// <summary>Parses a night world event name (<c>bloodmoon|blood_moon|clear|none|off</c>).</summary>
+    public static bool TryParseNightEvent(string raw, out NightEventKind kind)
+    {
+        kind = NightEventKind.None;
+        if (string.IsNullOrWhiteSpace(raw))
+        {
+            return false;
+        }
+
+        switch (raw.Trim().ToLowerInvariant())
+        {
+            case "bloodmoon":
+            case "blood_moon":
+            case "blood":
+                kind = NightEventKind.BloodMoon;
+                return true;
+            case "clear":
+            case "none":
+            case "off":
+                kind = NightEventKind.None;
+                return true;
+            default:
+                return false;
+        }
+    }
 }

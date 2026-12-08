@@ -20,6 +20,7 @@ using Carbon.Application.World.Replication.Messages;
 using Carbon.Contracts.Social;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
+using Carbon.Contracts.Maps;
 using Carbon.Creatures.Components;
 using Carbon.Creatures.Scaling;
 using Carbon.Economy.Trading;
@@ -79,8 +80,30 @@ public sealed partial class AuthoritativeWorld
                 this.PreparePlayerForTickLocked(kvp.Value, dt);
             }
 
+            _environment.StepLunarEvents(
+                _currentTick,
+                this.TickRate,
+                this.WorldKind == WorldKind.Overworld,
+                _creatures.Spawner.BloodMoon,
+                this.WorldSeed,
+                out bool envChanged);
+            if (envChanged)
+            {
+                WorldEnvironmentSnapshot envSnapshot = _environment.Snapshot(_currentTick);
+                foreach (KeyValuePair<ulong, PlayerState> kvp in _players)
+                {
+                    _outbound.Pending.EnvironmentSyncs.Add((kvp.Key, envSnapshot));
+                }
+            }
+
+            bool isBloodMoonActive = _environment.ActiveNightEvent == NightEventKind.BloodMoon
+                && _environment.NightEventPhase == NightEventPhase.Active;
             _creatures.Spawner.TimeOfDayHours = _environment.ComputeTimeOfDayHours(_currentTick, this.TickRate);
+            _creatures.Spawner.IsBloodMoon = isBloodMoonActive;
             _creatures.Ai.IsNight = _creatures.Spawner.IsNight;
+            _creatures.Ai.NightAggroBonusMultiplier = isBloodMoonActive
+                ? _creatures.Spawner.BloodMoon.AggroMultiplierBonus
+                : 1f;
             _simulation.Tick(new FixedTickArgs(_currentTick, dt, _currentTick * dt));
             this.ProcessStatusPulsesLocked();
             this.ProcessSurvivalEventsLocked();

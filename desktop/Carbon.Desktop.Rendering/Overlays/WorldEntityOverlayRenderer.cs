@@ -6,6 +6,7 @@ using System.Numerics;
 using Carbon.Contracts.Entities;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Rendering.Atmospherics;
 using Carbon.Desktop.Rendering.Camera;
 using Carbon.Desktop.Rendering.Feedback;
 using Carbon.Desktop.Ui.Fonts;
@@ -31,6 +32,7 @@ namespace Carbon.Desktop.Rendering.Overlays;
 internal sealed class WorldEntityOverlayRenderer
 {
     private const float NameplateRadiusSq = 380f * 380f;
+    private const float DarkNameplateMinRadius = 135f;
 
     public void DrawGeometry(
         GeometryBatch batch,
@@ -42,7 +44,9 @@ internal sealed class WorldEntityOverlayRenderer
         BitmapFont font,
         int viewportWidth,
         int viewportHeight,
-        float animTime)
+        float animTime,
+        float nightDarkness = 0f,
+        ReadOnlySpan<PointLight> lights = default)
     {
         Vector2 playerPos = world.LocalPlayerInterpolatedPosition;
 
@@ -106,7 +110,7 @@ internal sealed class WorldEntityOverlayRenderer
                 continue;
             }
 
-            if (distSq > NameplateRadiusSq)
+            if (distSq > NameplateRadiusSq || !ShouldShowMonsterOverlay(in r, distSq, nightDarkness, lights))
             {
                 continue;
             }
@@ -191,7 +195,9 @@ internal sealed class WorldEntityOverlayRenderer
         int viewportWidth,
         int viewportHeight,
         bool showCombatNumbers = true,
-        GameFontSet? fontSet = null)
+        GameFontSet? fontSet = null,
+        float nightDarkness = 0f,
+        ReadOnlySpan<PointLight> lights = default)
     {
         ColorRgba outline = new(10, 12, 18, 255);
         Vector2 playerPos = world.LocalPlayerInterpolatedPosition;
@@ -222,7 +228,7 @@ internal sealed class WorldEntityOverlayRenderer
                 continue;
             }
 
-            if (string.IsNullOrEmpty(r.Name) || distSq > NameplateRadiusSq)
+            if (string.IsNullOrEmpty(r.Name) || distSq > NameplateRadiusSq || !ShouldShowMonsterOverlay(in r, distSq, nightDarkness, lights))
             {
                 continue;
             }
@@ -373,6 +379,42 @@ internal sealed class WorldEntityOverlayRenderer
         // ADR-060: a guild member's tag goes before the name.
         string tag = r.Kind == EntityKind.Player ? world.GetGuildTag(r.Name) : string.Empty;
         return tag.Length > 0 ? $"[{tag}] {title}" : title;
+    }
+
+    /// <summary>
+    /// Hides passive monster HP bars and nameplates outside a tightened nocturnal radius unless lit by fire/magic or already engaged (ADR-068).
+    /// </summary>
+    internal static bool ShouldShowMonsterOverlay(in RemoteEntityView r, float distSq, float nightDarkness, ReadOnlySpan<PointLight> lights)
+    {
+        if (r.Kind != EntityKind.Monster || nightDarkness <= 0.05f ||
+            r.CurrentHealth < r.MaxHealth - 0.5f || r.AttackAnimRemaining > 0f)
+        {
+            return true;
+        }
+
+        float darkness = Math.Clamp(nightDarkness, 0f, 1f);
+        float visibleRadius = 380f + ((DarkNameplateMinRadius - 380f) * darkness);
+        if (distSq <= visibleRadius * visibleRadius)
+        {
+            return true;
+        }
+
+        for (int i = 0; i < lights.Length; i++)
+        {
+            ref readonly PointLight light = ref lights[i];
+            if (light.Intensity <= 0.05f || light.Radius <= 1f)
+            {
+                continue;
+            }
+
+            float litRadius = light.Radius * 0.9f;
+            if (Vector2.DistanceSquared(r.Position, light.Position) <= litRadius * litRadius)
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private static string FormatLootLabel(in RemoteEntityView r)

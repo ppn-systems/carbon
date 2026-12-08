@@ -159,6 +159,9 @@ public sealed partial class AuthoritativeWorld
             AdminWorldActionKind.FreezeTime => _adminEnvironment.FreezeTimeLocked(req),
             AdminWorldActionKind.QueryTime => _adminEnvironment.QueryTimeLocked(),
             AdminWorldActionKind.SetWeather => _adminEnvironment.SetWeatherLocked(req),
+            AdminWorldActionKind.QueryMoon => _adminEnvironment.QueryMoonLocked(),
+            AdminWorldActionKind.SetMoon => _adminEnvironment.SetMoonLocked(req),
+            AdminWorldActionKind.SetNightEvent => _adminEnvironment.SetNightEventLocked(req),
             AdminWorldActionKind.LocatePoi => this.ExecuteLocatePoiCore(req),
             _ => AdminWorldOutcome.Failed(OpStatus.Invalid),
         };

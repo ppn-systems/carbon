@@ -63,6 +63,9 @@ public sealed class CommandPacketTests
             Weather = WeatherKind.Thunder,
             RainIntensity = 0.95f,
             ServerTick = 123_456UL,
+            ActiveNightEvent = NightEventKind.BloodMoon,
+            NightEventPhase = NightEventPhase.Warning,
+            MoonPhaseOverride = WorldEnvironmentSync.EncodeMoonPhaseOverride(MoonPhase.NewMoon),
         };
         using WorldEnvironmentSync copy = WorldEnvironmentSync.Deserialize(env.Serialize());
 
@@ -72,6 +75,11 @@ public sealed class CommandPacketTests
         Assert.Equal(WeatherKind.Thunder, copy.Weather);
         Assert.Equal(0.95f, copy.RainIntensity);
         Assert.Equal(123_456UL, copy.ServerTick);
+        Assert.Equal(NightEventKind.BloodMoon, copy.ActiveNightEvent);
+        Assert.Equal(NightEventPhase.Warning, copy.NightEventPhase);
+        Assert.Equal(WorldEnvironmentSync.EncodeMoonPhaseOverride(MoonPhase.NewMoon), copy.MoonPhaseOverride);
+        Assert.True(WorldEnvironmentSync.TryDecodeMoonPhaseOverride(copy.MoonPhaseOverride, out MoonPhase decoded));
+        Assert.Equal(MoonPhase.NewMoon, decoded);
     }
 
     [Fact]

@@ -40,7 +40,8 @@ public static class WireProtocol
     /// <c>CommandExecute</c> (<c>0x5006</c>), <c>CommandTreeSync</c> (<c>0x5017</c>), <c>CommandFeedback</c> (<c>0x5018</c>), and <c>WorldEnvironmentSync</c> (<c>0x1135</c>) (ADR-065). 21: social hub,
     /// presence metadata (<c>Level</c>, <c>ClassId</c>, <c>LastOnlineUnixSeconds</c>), guild notice/created date, synced block list (<c>BlockedList</c> <c>0x5019</c>),
     /// guild directory &amp; leaderboard (<c>GuildDirectoryRequest</c> <c>0x5007</c>, <c>GuildDirectorySync</c> <c>0x501A</c>), and join applications (<c>GuildApplicationsSync</c> <c>0x501B</c>) (ADR-066). 22: <c>EntitySpawn.VisualEffects</c>,
-    /// <c>EntityDeltaBatch.VisualEffects</c> (<c>ActorVisualEffectMask</c>), and <c>MapStructureChanged.IsDamaged</c> (ADR-067).
+    /// <c>EntityDeltaBatch.VisualEffects</c> (<c>ActorVisualEffectMask</c>), and <c>MapStructureChanged.IsDamaged</c> (ADR-067). 23: lunar cycle, Blood Moon events,
+    /// and moon override metadata on <c>WorldEnvironmentSync</c>, plus <c>MoonQuery</c>/<c>MoonSet</c>/<c>NightEventUpdated</c> feedback codes (ADR-068).
     /// </summary>
-    public const ushort Version = 22;
+    public const ushort Version = 23;
 }

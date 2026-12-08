@@ -2,16 +2,23 @@
 
 using Carbon.Abstractions.World;
 using Carbon.Contracts.Maps;
+using Carbon.Contracts.Maps.S2C;
+using Carbon.Creatures.Scaling;
 using Carbon.Maps.Generators;
 
 namespace Carbon.Application.World;
 
 /// <summary>
-/// Server-authoritative world day-time offset, freeze toggle, and atmospheric weather state (ADR-065).
+/// Server-authoritative world day-time offset, freeze toggle, atmospheric weather, lunar cycle, and night event state (ADR-065, ADR-068).
 /// Kept inside <see cref="AuthoritativeWorld"/> under <c>_gate</c> so time controls never mutate the monotonic tick counter.
 /// </summary>
 internal sealed class WorldEnvironmentState
 {
+    private int _lastEvaluatedLunarDay = -1;
+    private int _scheduledBloodMoonLunarDay = -1;
+    private int _lastBloodMoonLunarDay = -1;
+    private bool _manualEventOverride;
+
     public long TimeOffsetTicks { get; private set; }
 
     public bool IsTimeFrozen { get; private set; }
@@ -22,11 +29,31 @@ internal sealed class WorldEnvironmentState
 
     public float RainIntensity { get; private set; }
 
+    public NightEventKind ActiveNightEvent { get; private set; } = NightEventKind.None;
+
+    public NightEventPhase NightEventPhase { get; private set; } = NightEventPhase.None;
+
+    public byte MoonPhaseOverride { get; private set; } = WorldEnvironmentSync.AutoMoonPhase;
+
     /// <summary>Computes normalized in-game hour <c>[0, 24)</c> matching client atmospheric lighting.</summary>
     public float ComputeTimeOfDayHours(ulong serverTick, ushort tickRate) =>
         WorldProgression.ComputeTimeOfDayHours(serverTick, this.TimeOffsetTicks, this.IsTimeFrozen, this.FrozenHour, tickRate);
 
-    /// <summary>Sets the world clock to <paramref name="targetHour"/> while preserving Freeze state if active.</summary>
+    /// <summary>Computes the 1-based calendar day number from the server clock and offset.</summary>
+    public int ComputeDayNumber(ulong serverTick, ushort tickRate) =>
+        WorldProgression.ComputeDayNumber(serverTick, this.TimeOffsetTicks, tickRate);
+
+    /// <summary>Computes the 0-based lunar day index rolling over at noon.</summary>
+    public int ComputeLunarDayIndex(ulong serverTick, ushort tickRate) =>
+        WorldProgression.ComputeLunarDayIndex(serverTick, this.TimeOffsetTicks, tickRate);
+
+    /// <summary>Resolves the active moon phase, honoring any admin override.</summary>
+    public MoonPhase ResolveMoonPhase(ulong serverTick, ushort tickRate) =>
+        WorldEnvironmentSync.TryDecodeMoonPhaseOverride(this.MoonPhaseOverride, out MoonPhase manual)
+            ? manual
+            : WorldProgression.ComputeMoonPhase(this.ComputeLunarDayIndex(serverTick, tickRate));
+
+    /// <summary>Sets the world clock to <paramref name="targetHour"/> while preserving calendar day and Freeze state.</summary>
     public void SetTimeOfDayHours(float targetHour, ulong currentTick, ushort tickRate)
     {
         float normalized = WorldProgression.NormalizeHour(targetHour);
@@ -36,7 +63,7 @@ internal sealed class WorldEnvironmentState
             return;
         }
 
-        this.TimeOffsetTicks = WorldProgression.ComputeTimeOffsetTicksForHour(normalized, currentTick, tickRate);
+        this.TimeOffsetTicks = WorldProgression.ComputeTimeOffsetTicksForHour(normalized, currentTick, this.TimeOffsetTicks, tickRate);
     }
 
     /// <summary>Shifts the world clock forward or backward by <paramref name="deltaTicks"/>.</summary>
@@ -85,6 +112,112 @@ internal sealed class WorldEnvironmentState
         };
     }
 
+    /// <summary>Sets an encoded <see cref="MoonPhase"/> override byte (<c>1..8</c>), or <see cref="WorldEnvironmentSync.AutoMoonPhase"/> for automatic progression.</summary>
+    public void SetMoonPhaseOverride(byte phaseOrAuto) =>
+        this.MoonPhaseOverride = phaseOrAuto is >= 1 and <= 8 ? phaseOrAuto : WorldEnvironmentSync.AutoMoonPhase;
+
+    /// <summary>Manually activates or clears a nocturnal world event.</summary>
+    public void SetNightEventManual(NightEventKind kind, ulong currentTick, ushort tickRate)
+    {
+        int lunarDay = this.ComputeLunarDayIndex(currentTick, tickRate);
+        if (kind == NightEventKind.None)
+        {
+            this.ActiveNightEvent = NightEventKind.None;
+            this.NightEventPhase = NightEventPhase.None;
+            _manualEventOverride = false;
+            if (_scheduledBloodMoonLunarDay == lunarDay)
+            {
+                _scheduledBloodMoonLunarDay = -1;
+            }
+
+            return;
+        }
+
+        float hour = this.ComputeTimeOfDayHours(currentTick, tickRate);
+        this.ActiveNightEvent = kind;
+        if (WorldProgression.IsNightHour(hour))
+        {
+            this.NightEventPhase = NightEventPhase.Active;
+            _lastBloodMoonLunarDay = lunarDay;
+            _scheduledBloodMoonLunarDay = -1;
+            _manualEventOverride = false;
+        }
+        else
+        {
+            this.NightEventPhase = NightEventPhase.Warning;
+            _manualEventOverride = true;
+        }
+    }
+
+    /// <summary>
+    /// Evaluates natural Overworld Blood Moon scheduling once per lunar day and advances dusk warning / active / dawn transitions.
+    /// </summary>
+    public void StepLunarEvents(
+        ulong serverTick,
+        ushort tickRate,
+        bool isOverworld,
+        BloodMoonConfig config,
+        ulong worldSeed,
+        out bool environmentChanged)
+    {
+        environmentChanged = false;
+        float hour = this.ComputeTimeOfDayHours(serverTick, tickRate);
+        int lunarDayIndex = this.ComputeLunarDayIndex(serverTick, tickRate);
+        int dayNumber = this.ComputeDayNumber(serverTick, tickRate);
+
+        if (isOverworld && !this.IsTimeFrozen && lunarDayIndex > _lastEvaluatedLunarDay)
+        {
+            _lastEvaluatedLunarDay = lunarDayIndex;
+            int daysSinceLast = _lastBloodMoonLunarDay >= 0 ? lunarDayIndex - _lastBloodMoonLunarDay : lunarDayIndex;
+            if (dayNumber >= config.MinDayNumber && (_lastBloodMoonLunarDay < 0 || daysSinceLast >= config.CooldownDays))
+            {
+                MoonPhase moon = this.ResolveMoonPhase(serverTick, tickRate);
+                bool isBrightMoon = moon is MoonPhase.FullMoon or MoonPhase.WaningGibbous or MoonPhase.WaxingGibbous;
+                float chance = isBrightMoon ? config.FullMoonChance : config.OtherMoonChance;
+                bool pityTriggered = daysSinceLast >= config.PityMaxDays;
+                float roll = DeterministicUnitFloat(worldSeed, lunarDayIndex);
+                if (pityTriggered || roll < chance)
+                {
+                    _scheduledBloodMoonLunarDay = lunarDayIndex;
+                }
+            }
+        }
+
+        bool isNight = WorldProgression.IsNightHour(hour);
+        bool isWarningWindow = !isNight && hour >= WorldProgression.NightEventWarningHour && hour < 19f;
+
+        if (isNight)
+        {
+            if (this.ActiveNightEvent == NightEventKind.BloodMoon || (isOverworld && _scheduledBloodMoonLunarDay == lunarDayIndex))
+            {
+                if (this.ActiveNightEvent != NightEventKind.BloodMoon || this.NightEventPhase != NightEventPhase.Active)
+                {
+                    this.ActiveNightEvent = NightEventKind.BloodMoon;
+                    this.NightEventPhase = NightEventPhase.Active;
+                    _lastBloodMoonLunarDay = lunarDayIndex;
+                    _scheduledBloodMoonLunarDay = -1;
+                    _manualEventOverride = false;
+                    environmentChanged = true;
+                }
+            }
+        }
+        else if (isWarningWindow)
+        {
+            if (isOverworld && _scheduledBloodMoonLunarDay == lunarDayIndex && this.ActiveNightEvent == NightEventKind.None)
+            {
+                this.ActiveNightEvent = NightEventKind.BloodMoon;
+                this.NightEventPhase = NightEventPhase.Warning;
+                environmentChanged = true;
+            }
+        }
+        else if (this.ActiveNightEvent != NightEventKind.None && !_manualEventOverride)
+        {
+            this.ActiveNightEvent = NightEventKind.None;
+            this.NightEventPhase = NightEventPhase.None;
+            environmentChanged = true;
+        }
+    }
+
     /// <summary>Captures a wire-ready snapshot stamped at <paramref name="serverTick"/>.</summary>
     public WorldEnvironmentSnapshot Snapshot(ulong serverTick) =>
         new(
@@ -93,5 +226,17 @@ internal sealed class WorldEnvironmentState
             this.FrozenHour,
             this.Weather,
             this.RainIntensity,
-            serverTick);
+            serverTick,
+            this.ActiveNightEvent,
+            this.NightEventPhase,
+            this.MoonPhaseOverride);
+
+    private static float DeterministicUnitFloat(ulong worldSeed, int lunarDayIndex)
+    {
+        ulong z = worldSeed ^ (unchecked((ulong)lunarDayIndex) * 0x9E3779B97F4A7C15UL) ^ 0xBF58476D1CE4E5B9UL;
+        z = (z ^ (z >> 30)) * 0xBF58476D1CE4E5B9UL;
+        z = (z ^ (z >> 27)) * 0x94D049BB133111EBUL;
+        z ^= z >> 31;
+        return (z >> 40) * (1f / (1UL << 24));
+    }
 }

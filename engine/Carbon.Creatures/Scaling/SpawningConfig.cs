@@ -92,6 +92,9 @@ public sealed class SpawningConfig
     /// <summary>Gets the night empowerment settings.</summary>
     public NightConfig Night { get; set; } = new();
 
+    /// <summary>Gets the Blood Moon event settings (ADR-068).</summary>
+    public BloodMoonConfig BloodMoon { get; set; } = new();
+
     /// <summary>Gets the rank table, rank rolls and champion affixes.</summary>
     public MonsterRanksConfig Ranks { get; set; } = new();
 
@@ -176,6 +179,16 @@ public sealed class SpawningConfig
         if (this.Night.StatMultiplier < 1f || this.Night.DensityMultiplier < 1f)
         {
             throw new ArgumentException("Night stat and density multipliers must be >= 1 (night is never weaker).");
+        }
+
+        if (this.BloodMoon.MinDayNumber < 1 || this.BloodMoon.CooldownDays < 0 || this.BloodMoon.PityMaxDays < 1 ||
+            !IsProbability(this.BloodMoon.FullMoonChance) || !IsProbability(this.BloodMoon.OtherMoonChance) ||
+            !IsProbability(this.BloodMoon.EliteChance) ||
+            this.BloodMoon.StatMultiplier < 1f || this.BloodMoon.MoveSpeedMultiplier < 1f ||
+            this.BloodMoon.DensityMultiplier < 1f || this.BloodMoon.AggroMultiplierBonus < 1f ||
+            this.BloodMoon.ExperienceMultiplier < 1f || this.BloodMoon.BonusLootRolls < 0)
+        {
+            throw new ArgumentException("BloodMoon configuration values must be non-negative, probabilities in [0, 1], and multipliers >= 1.");
         }
 
         IReadOnlyList<LevelBand> bands = this.Level.Bands;

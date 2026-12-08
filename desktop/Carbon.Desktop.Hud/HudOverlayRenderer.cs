@@ -73,6 +73,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
     private readonly ConnectionBannerWidget _connectionBanner = new();
     private readonly OnboardingHintWidget _onboardingWidget = new();
     private readonly LevelUpBannerWidget _levelUp = new();
+    private readonly WorldEventBannerWidget _worldEventBanner = new();
     private readonly OnboardingTracker _onboarding;
     private ushort _lastSeenLevel;
     private readonly StatusEffectStripWidget _statusStrip = new();
@@ -446,6 +447,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
         _animTime += frameDt;
         _forgeModal.Update(frameDt, world);
         _toasts.Step(frameDt);
+        _worldEventBanner.Update(world.AuthoritativeNightEvent, world.AuthoritativeNightEventPhase, frameDt);
         _connectionBanner.Update(_state.LinkPreview ?? world.LinkState, frameDt);
         this.StepOnboarding(world, frameDt);
         _exploration.TrackWorldTransition(world);
@@ -634,7 +636,15 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
 
                 break;
             case HudElement.Clock:
-                _clock.DrawSkin(spriteBatch, _resources.UiSkin, f.ViewportWidth, this.Settings.ShowMinimap, f.World.AuthoritativeTimeHour, f.World.AuthoritativeIsNight);
+                _clock.DrawSkin(
+                    spriteBatch,
+                    _resources.UiSkin,
+                    f.ViewportWidth,
+                    this.Settings.ShowMinimap,
+                    f.World.AuthoritativeTimeHour,
+                    f.World.AuthoritativeIsNight,
+                    f.World.AuthoritativeNightEvent,
+                    f.World.AuthoritativeNightEventPhase);
                 break;
             case HudElement.Minimap:
                 if (this.Settings.ShowMinimap)
@@ -677,6 +687,9 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
                 break;
             case HudElement.LevelUpBanner:
                 _levelUp.DrawSkin(spriteBatch, _resources.UiSkin, f.Font, f.ViewportWidth, f.World.LocalUnspentStatPoints, f.World.LocalUnspentSkillPoints);
+                break;
+            case HudElement.WorldEventBanner:
+                _worldEventBanner.DrawSkin(spriteBatch, _resources.UiSkin, f.Font, f.ViewportWidth);
                 break;
             case HudElement.OnboardingHint:
                 if (this.IsOnboardingVisible(f.World) && _onboarding.Current is OnboardingHint hintSkin)
@@ -721,7 +734,15 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
 
                 break;
             case HudElement.Clock:
-                _clock.DrawGeometry(_resources.GeometryBatch, f.ViewportWidth, this.Settings.ShowMinimap, f.World.AuthoritativeTimeHour, f.World.AuthoritativeIsNight);
+                _clock.DrawGeometry(
+                    _resources.GeometryBatch,
+                    f.ViewportWidth,
+                    this.Settings.ShowMinimap,
+                    f.World.AuthoritativeTimeHour,
+                    f.World.AuthoritativeIsNight,
+                    f.World.AuthoritativeMoonPhase,
+                    f.World.AuthoritativeNightEvent,
+                    f.World.AuthoritativeNightEventPhase);
                 break;
             case HudElement.Minimap:
                 if (this.Settings.ShowMinimap)
@@ -766,6 +787,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
             case HudElement.ConnectionBanner:
             case HudElement.OnboardingHint:
             case HudElement.LevelUpBanner:
+            case HudElement.WorldEventBanner:
             case HudElement.DeathScreen:
             case HudElement.InteractPrompt:
             default:
@@ -795,7 +817,17 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
 
                 break;
             case HudElement.Clock:
-                _clock.DrawText(spriteBatch, f.Fonts.Ui, f.ViewportWidth, this.Settings.ShowMinimap, f.World.AuthoritativeTimeHour, f.World.AuthoritativeIsNight);
+                _clock.DrawText(
+                    spriteBatch,
+                    f.Fonts.Ui,
+                    f.ViewportWidth,
+                    this.Settings.ShowMinimap,
+                    f.World.AuthoritativeTimeHour,
+                    f.World.AuthoritativeIsNight,
+                    f.World.AuthoritativeDayNumber,
+                    f.World.AuthoritativeMoonPhase,
+                    f.World.AuthoritativeNightEvent,
+                    f.World.AuthoritativeNightEventPhase);
                 break;
             case HudElement.Minimap:
                 if (this.Settings.ShowMinimap)
@@ -841,6 +873,9 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
                 break;
             case HudElement.LevelUpBanner:
                 _levelUp.DrawText(spriteBatch, f.Font, f.ViewportWidth, f.World.LocalUnspentStatPoints, f.World.LocalUnspentSkillPoints);
+                break;
+            case HudElement.WorldEventBanner:
+                _worldEventBanner.DrawText(spriteBatch, f.Font, f.ViewportWidth);
                 break;
             case HudElement.OnboardingHint:
                 if (this.IsOnboardingVisible(f.World) && _onboarding.Current is OnboardingHint hintText)

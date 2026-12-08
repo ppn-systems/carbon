@@ -51,7 +51,8 @@ internal sealed class AiStateMachine
         Span<Entity> neighborScratch,
         ref AiPathBudget budget,
         Func<EntityRegistry, Entity, float>? getMoveSpeedScale = null,
-        Action<WorldSimulation, Entity>? onFleeStarted = null)
+        Action<WorldSimulation, Entity>? onFleeStarted = null,
+        float nightAggroBonus = 1f)
     {
         if (brain.RepathCooldownTicks > 0)
         {
@@ -60,8 +61,9 @@ internal sealed class AiStateMachine
 
         Vector2 pos = entities.GetTransform(aiEntity).Position;
         float entityRadius = entities.HasCollider(aiEntity) ? entities.GetCollider(aiEntity).Radius : 7f;
-        float aggroMult = isNight && tactics.NightAggroMultiplier > 0f ? tactics.NightAggroMultiplier : 1f;
-        float leashMult = isNight && tactics.NightLeashMultiplier > 0f ? tactics.NightLeashMultiplier : 1f;
+        float nightBonus = isNight && nightAggroBonus > 1f ? nightAggroBonus : 1f;
+        float aggroMult = (isNight && tactics.NightAggroMultiplier > 0f ? tactics.NightAggroMultiplier : 1f) * nightBonus;
+        float leashMult = (isNight && tactics.NightLeashMultiplier > 0f ? tactics.NightLeashMultiplier : 1f) * nightBonus;
         float leashRadius = brain.LeashRadius * leashMult;
         float leashSq = leashRadius * leashRadius;
         float statusSpeedScale = getMoveSpeedScale is not null ? MathF.Max(0f, getMoveSpeedScale(entities, aiEntity)) : 1f;

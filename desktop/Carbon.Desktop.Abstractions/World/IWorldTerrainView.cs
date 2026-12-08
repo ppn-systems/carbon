@@ -70,6 +70,18 @@ public interface IWorldTerrainView
     /// <summary>Gets the server-authoritative normalized rain intensity (<c>0..1</c>), or <see langword="null"/> when offline/unsynced (ADR-065).</summary>
     float? AuthoritativeRainIntensity => null;
 
+    /// <summary>Gets the 1-based calendar day number from authoritative server time, or <see langword="null"/> when offline (ADR-068).</summary>
+    int? AuthoritativeDayNumber => null;
+
+    /// <summary>Gets the active lunar phase, or <see langword="null"/> when offline (ADR-068).</summary>
+    MoonPhase? AuthoritativeMoonPhase => null;
+
+    /// <summary>Gets the active or warning special nocturnal world event (ADR-068).</summary>
+    NightEventKind AuthoritativeNightEvent => NightEventKind.None;
+
+    /// <summary>Gets the lifecycle stage of <see cref="AuthoritativeNightEvent"/> (ADR-068).</summary>
+    NightEventPhase AuthoritativeNightEventPhase => NightEventPhase.None;
+
     /// <summary>Drains chunk coordinates invalidated by incoming network prop/structure/delta updates.</summary>
     void DrainDirtyChunks(List<(int ChunkX, int ChunkY)> destination);
 

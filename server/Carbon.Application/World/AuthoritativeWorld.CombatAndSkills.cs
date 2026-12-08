@@ -11,6 +11,7 @@ using Carbon.Application.World.Projectiles;
 using Carbon.Combat.Statuses;
 using Carbon.Combat.Statuses.Config;
 using Carbon.Contracts.Entities;
+using Carbon.Contracts.Maps;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
@@ -66,8 +67,12 @@ public sealed partial class AuthoritativeWorld
             string? resolvedTable = meta.LootTableId ?? EconomyService.ResolveLootTableId(meta.ArchetypeId);
             if (_commerce.TryRollLoot(attacker, resolvedTable, meta.Level, monsterNetworkId, position))
             {
-                // ADR-048: Elite, Champion, and Mythic monsters grant bonus loot table rolls.
+                // ADR-048 / ADR-068: Elite, Champion, Mythic, and Blood Moon monsters grant bonus loot table rolls.
                 int bonusRolls = Carbon.Creatures.Scaling.MonsterRankPolicy.GetBonusLootRolls(_creatures.Spawner.Ranks, meta.Rank);
+                if (_environment.ActiveNightEvent == NightEventKind.BloodMoon && _environment.NightEventPhase == NightEventPhase.Active)
+                {
+                    bonusRolls += _creatures.Spawner.BloodMoon.BonusLootRolls;
+                }
                 for (int r = 0; r < bonusRolls; r++)
                 {
                     Vector2 offset = new((r - 0.5f) * 14f, (r % 2 == 0 ? 1 : -1) * 10f);

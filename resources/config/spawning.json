@@ -84,6 +84,20 @@
     "densityMultiplier": 1.5,
     "eliteChance": 0.12
   },
+  "bloodMoon": {
+    "minDayNumber": 3,
+    "cooldownDays": 3,
+    "pityMaxDays": 12,
+    "fullMoonChance": 0.35,
+    "otherMoonChance": 0.05,
+    "statMultiplier": 1.45,
+    "moveSpeedMultiplier": 1.08,
+    "densityMultiplier": 2.0,
+    "eliteChance": 0.25,
+    "aggroMultiplierBonus": 1.2,
+    "experienceMultiplier": 1.75,
+    "bonusLootRolls": 1
+  },
   "ranks": {
     "distanceScale": 3200,
     "tiers": [

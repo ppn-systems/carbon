@@ -24,8 +24,9 @@ internal static class SunShadow
     /// <summary>Gets the shadow for an hour of day and a rain intensity.</summary>
     /// <param name="hour">Hour of day (wrapped to 0..24).</param>
     /// <param name="rain">Rain intensity, 0..1.</param>
+    /// <param name="moonIllumination">Normalized lunar illumination after cloud cover, 0..1.</param>
     /// <returns>The shadow state.</returns>
-    public static State At(float hour, float rain)
+    public static State At(float hour, float rain, float moonIllumination = 1f)
     {
         float h = ((hour % 24f) + 24f) % 24f;
         bool day = h is >= 6f and <= 18f;
@@ -40,7 +41,7 @@ internal static class SunShadow
 
         // Shadows fade in after sunrise and out before sunset (no hard switch at 6 h and 18 h).
         float sunUp = Math.Clamp(elevation / 0.25f, 0f, 1f);
-        float opacity = day ? sunUp : 0.28f * sunUp;
+        float opacity = day ? sunUp : 0.28f * sunUp * Math.Clamp(moonIllumination, 0f, 1f);
         opacity *= 1f - (0.75f * Math.Clamp(rain, 0f, 1f));
         return new State(direction, length, opacity);
     }
