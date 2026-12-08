@@ -39,6 +39,9 @@ public sealed partial class AuthoritativeWorld
     /// <inheritdoc/>
     public IReadOnlyList<string> WorldIds => _worldIds ??= [this.WorldId];
 
+    /// <inheritdoc/>
+    public ulong GetWorldSeed(ulong connectionId = 0UL) => this.WorldSeed;
+
     // Internal bridges for Carbon.Application.World.Admin handlers (all called while _gate is held).
     internal const uint AdminMonsterLayer = MonsterLayer;
     internal const uint AdminPlayerLayer = PlayerLayer;

@@ -62,7 +62,7 @@ public sealed class CommandHandlers
         string characterName = _roster.TryGetCharacterName(connectionId, out string name) ? name : string.Empty;
         if (!_roles.TryGetCaller(connectionId, characterName, out CommandCaller? caller) || caller is null)
         {
-            await SendFeedbackAsync(sender, CommandFeedbackCode.PermissionDenied, isError: true, ["session"], _currentTick(), ct).ConfigureAwait(false);
+            await SendFeedbackAsync(sender, CommandFeedbackCode.TargetUnavailable, isError: true, [characterName.Length > 0 ? characterName : "player"], _currentTick(), ct).ConfigureAwait(false);
             return;
         }
 
@@ -100,6 +100,13 @@ public sealed class CommandHandlers
         pkt.IsError = isError;
         pkt.Args = args;
         pkt.ServerTick = serverTick;
-        await sender.ReplyAsync(pkt, ct).ConfigureAwait(false);
+        try
+        {
+            await sender.ReplyAsync(pkt, ct).ConfigureAwait(false);
+        }
+        finally
+        {
+            pkt.Args = [];
+        }
     }
 }

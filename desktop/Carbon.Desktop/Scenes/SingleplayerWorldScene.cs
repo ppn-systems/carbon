@@ -82,7 +82,7 @@ internal sealed class SingleplayerWorldScene : MenuScene
         GameText.Get("singleplayer.hint.name"),
         GameText.Get("singleplayer.default_name"),
         isPassword: false,
-        maxLength: 36);
+        maxLength: LocalWorldEntry.MaxNameLength);
     private readonly MenuTextField _seedField = new(
         GameText.Get("singleplayer.field.seed"),
         GameText.Get("singleplayer.hint.seed"),

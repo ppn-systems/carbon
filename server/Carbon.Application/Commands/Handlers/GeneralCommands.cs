@@ -132,12 +132,9 @@ public sealed class GeneralCommands
     }
 
     private Task<CommandOutcome> ExecuteSeedAsync(CommandInvocation invocation, CancellationToken ct) =>
-        Task.FromResult(CommandOutcome.Ok(CommandFeedbackCode.Seed, this.ResolveWorldSeed()));
-
-    private string ResolveWorldSeed() =>
-        _world is IWorldSessionGateway sessionGateway
-            ? sessionGateway.WorldSeed.ToString(CultureInfo.InvariantCulture)
-            : "0";
+        Task.FromResult(CommandOutcome.Ok(
+            CommandFeedbackCode.Seed,
+            _world.GetWorldSeed(invocation.Caller.ConnectionId).ToString(CultureInfo.InvariantCulture)));
 
     private async Task<CommandOutcome> ExecutePosAsync(CommandInvocation invocation, CancellationToken ct)
     {

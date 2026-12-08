@@ -73,7 +73,7 @@ public sealed class NavigationCommands
             return CommandOutcome.Fail(CommandFeedbackCode.LocateNotFound, invocation.Args[0]);
         }
 
-        return CommandOutcome.Fail(CommandFeedbackCode.InvalidArgument, invocation.Args[0], "poi|biome");
+        return CommandOutcome.Fail(CommandFeedbackCode.InvalidArgument, invocation.Args[0], CommandFeedbackTokens.LocateTarget);
     }
 
     private async Task<CommandOutcome> ExecuteTpAsync(CommandInvocation invocation, CancellationToken ct)

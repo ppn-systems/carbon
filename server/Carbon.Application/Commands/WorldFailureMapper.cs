@@ -30,7 +30,7 @@ public static class WorldFailureMapper
             return CommandOutcome.Fail(
                 CommandFeedbackCode.InvalidArgument,
                 outcome.Arg0.Length > 0 ? outcome.Arg0 : fallbackArg,
-                "valid");
+                CommandFeedbackTokens.Valid);
         }
 
         return CommandOutcome.Fail(CommandFeedbackCode.TargetUnavailable, fallbackArg);

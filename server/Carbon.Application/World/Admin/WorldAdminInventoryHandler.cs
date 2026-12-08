@@ -208,7 +208,7 @@ internal sealed class WorldAdminInventoryHandler
         if (held.Enchantments.Contains(matched.Id) ||
             !held.Enchantments.TryAppend(new EnchantLine(matched.Id, rank), out ItemEnchantments updatedEnchants))
         {
-            return AdminWorldOutcome.Failed(OpStatus.Conflict);
+            return AdminWorldOutcome.Failed(OpStatus.Forbidden, matched.Code);
         }
 
         InventoryContainer inv = target.Inventory;

@@ -15,8 +15,8 @@ namespace Carbon.Desktop.Hud.Chat;
 /// </summary>
 public sealed class ChatPanelState
 {
-    /// <summary>Longest input line (a full chat line plus room for a command and a name).</summary>
-    public const int MaxInputLength = ChatLimits.MaxTextLength + 32;
+    /// <summary>Longest input line matching the server's slash-command budget.</summary>
+    public const int MaxInputLength = ChatLimits.MaxCommandLength;
 
     /// <summary>Seconds without activity before the panel fades.</summary>
     public const float IdleFadeSeconds = 8f;

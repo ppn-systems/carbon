@@ -128,13 +128,13 @@ internal sealed class Atmosphere
 
         // Weather: a slow, smooth cycle; showers take about a quarter of the time (skip trig when overridden).
         float rain;
-        if (_serverRainIntensity is float serverRain)
-        {
-            rain = Math.Clamp(serverRain, 0f, 1f);
-        }
-        else if (_forcedRain is bool forcedRain)
+        if (_forcedRain is bool forcedRain)
         {
             rain = forcedRain ? 1f : 0f;
+        }
+        else if (_serverRainIntensity is float serverRain)
+        {
+            rain = Math.Clamp(serverRain, 0f, 1f);
         }
         else
         {

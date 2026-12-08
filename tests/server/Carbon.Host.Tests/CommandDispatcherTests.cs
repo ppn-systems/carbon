@@ -182,6 +182,8 @@ public sealed class CommandDispatcherTests
 
             IAuthoritativeWorld world = Substitute.For<IAuthoritativeWorld>();
             world.WorldSeed.Returns(424242UL);
+            world.GetWorldSeed(Arg.Any<ulong>()).Returns(424242UL);
+            world.TileSize.Returns(32f);
             world.CurrentTick.Returns(100UL);
             world.FlushDirtyPersistenceAsync(default).ReturnsForAnyArgs(Task.CompletedTask);
 

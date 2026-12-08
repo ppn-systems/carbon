@@ -117,9 +117,13 @@ internal sealed class WorldModalInputRouter(
         else if (act == SettingsModalAction.ToggleLocalCheats && flow.IsSingleplayer && flow.ActiveLocalWorld is { } activeWorld)
         {
             bool nextCheats = !hudState.LocalCheatsEnabled;
+            if (!flow.LocalWorld.TrySetCheatsEnabled(nextCheats))
+            {
+                return;
+            }
+
             LocalWorldEntry updated = flow.Worlds.Update(activeWorld.Id, activeWorld.Name, nextCheats);
             flow.ActiveLocalWorld = updated;
-            _ = flow.LocalWorld.TrySetCheatsEnabled(nextCheats);
             hudState.LocalCheatsEnabled = updated.AllowCheats;
             hudState.LocalCheatsUsed = updated.CheatsUsed;
             hud.PushNotification(

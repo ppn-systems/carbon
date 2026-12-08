@@ -153,10 +153,10 @@ public sealed class InventoryCommands
     }
 
     private Task<CommandOutcome> ExecuteGoldAsync(CommandInvocation invocation, CancellationToken ct) =>
-        this.ExecuteCurrencyAsync(invocation, AdminWorldActionKind.ModifyGold, "gold", "/gold [player] <amount>", ct);
+        this.ExecuteCurrencyAsync(invocation, AdminWorldActionKind.ModifyGold, CommandFeedbackTokens.Gold, "/gold [player] <amount>", ct);
 
     private Task<CommandOutcome> ExecuteDiamondAsync(CommandInvocation invocation, CancellationToken ct) =>
-        this.ExecuteCurrencyAsync(invocation, AdminWorldActionKind.ModifyDiamond, "diamond", "/diamond [player] <amount>", ct);
+        this.ExecuteCurrencyAsync(invocation, AdminWorldActionKind.ModifyDiamond, CommandFeedbackTokens.Diamond, "/diamond [player] <amount>", ct);
 
     private async Task<CommandOutcome> ExecuteCurrencyAsync(
         CommandInvocation invocation,
@@ -188,7 +188,7 @@ public sealed class InventoryCommands
 
         if (!long.TryParse(rawAmount, NumberStyles.Integer, CultureInfo.InvariantCulture, out long amount))
         {
-            return CommandOutcome.Fail(CommandFeedbackCode.InvalidArgument, rawAmount, "integer");
+            return CommandOutcome.Fail(CommandFeedbackCode.InvalidArgument, rawAmount, CommandFeedbackTokens.WholeNumber);
         }
 
         return await CommandTargetResolver.ForEachAsync(
@@ -303,6 +303,11 @@ public sealed class InventoryCommands
                 if (res.Status == OpStatus.Invalid)
                 {
                     return CommandOutcome.Fail(CommandFeedbackCode.EnchantNotFound, enchantToken);
+                }
+
+                if (res.Status == OpStatus.Forbidden)
+                {
+                    return CommandOutcome.Fail(CommandFeedbackCode.InvalidArgument, enchantToken, CommandFeedbackTokens.Valid);
                 }
 
                 if (res.Status == OpStatus.Conflict)

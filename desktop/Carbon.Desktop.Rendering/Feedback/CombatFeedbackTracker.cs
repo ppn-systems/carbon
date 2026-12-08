@@ -180,7 +180,8 @@ public sealed class CombatFeedbackTracker : IImpactParticleSink
     /// </summary>
     internal static ColorRgba ColorFor(in CombatFeedbackEvent ev)
     {
-        bool isXpPopup = ev.Label is not null && ev.Label.StartsWith('+') && ev.Label.EndsWith(" XP", StringComparison.Ordinal);
+        bool isXpPopup = ev.IsExperience ||
+                         (ev.Label is not null && ev.Label.StartsWith('+') && ev.Label.EndsWith(" XP", StringComparison.Ordinal));
         return isXpPopup ? UiPalette.CombatXp
             : ev.Label is not null && !ev.IsHeal ? UiPalette.CombatLabel
             : ev.IsHeal ? UiPalette.CombatHeal

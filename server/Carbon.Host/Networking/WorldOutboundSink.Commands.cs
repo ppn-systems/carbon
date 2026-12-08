@@ -100,7 +100,7 @@ internal sealed partial class WorldOutboundSink
         }
     }
 
-    private static ValueTask DispatchWorldEnvironmentAsync(
+    private static async ValueTask DispatchWorldEnvironmentAsync(
         IConnection connection,
         WorldEnvironmentSnapshot environment,
         ILogger logger)
@@ -113,7 +113,7 @@ internal sealed partial class WorldOutboundSink
         pkt.Weather = environment.Weather;
         pkt.RainIntensity = environment.RainIntensity;
         pkt.ServerTick = environment.ServerTick;
-        return SendSingleStreamAsync(connection, pkt, nameof(WorldEnvironmentSync), logger);
+        await SendSingleStreamAsync(connection, pkt, nameof(WorldEnvironmentSync), logger).ConfigureAwait(false);
     }
 
     private static async ValueTask DispatchWorldZoneTransferAsync(

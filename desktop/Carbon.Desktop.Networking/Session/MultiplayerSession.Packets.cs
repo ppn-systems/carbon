@@ -325,12 +325,19 @@ public sealed partial class MultiplayerSession : IGameplayPacketTransport
 
     private void OnWorldEnvironmentSync(WorldEnvironmentSync pkt)
     {
+        if (pkt.ServerTick > 0UL && _tickRate > 0)
+        {
+            double pktTime = pkt.ServerTick / (double)_tickRate;
+            Volatile.Write(ref _latestServerTime, pktTime);
+        }
+
         _environment = new ReplicatedEnvironmentState(
             pkt.TimeOffsetTicks,
             pkt.IsTimeFrozen,
             pkt.FrozenHour,
             pkt.Weather,
-            pkt.RainIntensity);
+            pkt.RainIntensity,
+            pkt.ServerTick);
     }
 
     private void OnWorldZoneTransfer(WorldZoneTransfer transfer)
@@ -343,7 +350,8 @@ public sealed partial class MultiplayerSession : IGameplayPacketTransport
             transfer.GeneratorKind,
             transfer.WorldSeed,
             transfer.Frequency,
-            pos));
+            pos,
+            transfer.ServerTick));
     }
 
     void IWorldInboxHandler.ApplyZoneTransfer(in WorldInboxEvent evt)
@@ -356,7 +364,16 @@ public sealed partial class MultiplayerSession : IGameplayPacketTransport
             _world.RecentlyDespawnedMonsters.Clear();
             _pendingServerReconcile = Vector2.Zero;
             _pendingServerVelocity = Vector2.Zero;
-            _environment = null;
+            if (evt.ServerTick > 0UL && _tickRate > 0)
+            {
+                Volatile.Write(ref _latestServerTime, evt.ServerTick / (double)_tickRate);
+            }
+
+            if (_environment is { } env && env.ServerTick < evt.ServerTick)
+            {
+                _environment = null;
+            }
+
             this.InitializeZoneWorldLocked(
                 evt.WorldId ?? "skyhaven",
                 evt.WorldKind,
@@ -593,7 +610,8 @@ public sealed partial class MultiplayerSession : IGameplayPacketTransport
                     xpGain,
                     IsCritical: false,
                     IsHeal: true,
-                    Label: GameText.Format("hud.xp_gain", new TextArg("amount", xpGain))));
+                    Label: GameText.Format("hud.xp_gain", new TextArg("amount", xpGain)),
+                    IsExperience: true));
             }
 
             // A level-up shows as the HUD's level banner (it watches LocalPlayerLevel), not as a combat number or a toast.

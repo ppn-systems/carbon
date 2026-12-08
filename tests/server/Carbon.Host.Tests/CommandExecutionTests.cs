@@ -99,7 +99,7 @@ public sealed class CommandExecutionTests
 
         CommandOutcome freezeRes = await RunCommandAsync("/time freeze on").ConfigureAwait(true);
         freezeRes.Code.Should().Be(CommandFeedbackCode.TimeFrozen);
-        freezeRes.Args[0].Should().Be("on");
+        freezeRes.Args[0].Should().Be("frozen");
 
         CommandOutcome weatherRes = await RunCommandAsync("/weather thunder").ConfigureAwait(true);
         weatherRes.Code.Should().Be(CommandFeedbackCode.WeatherSet);

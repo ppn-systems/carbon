@@ -27,4 +27,8 @@ public sealed record LocalWorldEntry(
     string DatabasePath,
     int GeneratorVersion = 1,
     bool AllowCheats = false,
-    bool CheatsUsed = false);
+    bool CheatsUsed = false)
+{
+    /// <summary>Maximum allowed display name length enforced across store and UI input.</summary>
+    public const int MaxNameLength = 48;
+}

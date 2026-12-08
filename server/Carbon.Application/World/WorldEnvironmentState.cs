@@ -1,6 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using System;
 using Carbon.Abstractions.World;
 using Carbon.Contracts.Maps;
 using Carbon.Maps.Generators;
@@ -24,38 +23,20 @@ internal sealed class WorldEnvironmentState
     public float RainIntensity { get; private set; }
 
     /// <summary>Computes normalized in-game hour <c>[0, 24)</c> matching client atmospheric lighting.</summary>
-    public float ComputeTimeOfDayHours(ulong serverTick, ushort tickRate)
-    {
-        if (this.IsTimeFrozen)
-        {
-            return NormalizeHour(this.FrozenHour);
-        }
-
-        long effectiveTick = unchecked((long)serverTick + this.TimeOffsetTicks);
-        if (tickRate == 0 || WorldProgression.DefaultDayLengthSeconds <= 0f)
-        {
-            return WorldProgression.DefaultStartHour;
-        }
-
-        double elapsedSeconds = effectiveTick / (double)tickRate;
-        double hours = (WorldProgression.DefaultStartHour + (elapsedSeconds * 24.0 / WorldProgression.DefaultDayLengthSeconds)) % 24.0;
-        return hours < 0.0 ? (float)(hours + 24.0) : (float)hours;
-    }
+    public float ComputeTimeOfDayHours(ulong serverTick, ushort tickRate) =>
+        WorldProgression.ComputeTimeOfDayHours(serverTick, this.TimeOffsetTicks, this.IsTimeFrozen, this.FrozenHour, tickRate);
 
     /// <summary>Sets the world clock to <paramref name="targetHour"/> while preserving Freeze state if active.</summary>
     public void SetTimeOfDayHours(float targetHour, ulong currentTick, ushort tickRate)
     {
-        float normalized = NormalizeHour(targetHour);
+        float normalized = WorldProgression.NormalizeHour(targetHour);
         if (this.IsTimeFrozen)
         {
             this.FrozenHour = normalized;
             return;
         }
 
-        double desiredHoursAhead = normalized - WorldProgression.DefaultStartHour;
-        double ticksPerDay = WorldProgression.DefaultDayLengthSeconds * tickRate;
-        long targetEffectiveTick = (long)Math.Round(desiredHoursAhead / 24.0 * ticksPerDay);
-        this.TimeOffsetTicks = targetEffectiveTick - unchecked((long)currentTick);
+        this.TimeOffsetTicks = WorldProgression.ComputeTimeOffsetTicksForHour(normalized, currentTick, tickRate);
     }
 
     /// <summary>Shifts the world clock forward or backward by <paramref name="deltaTicks"/>.</summary>
@@ -64,7 +45,7 @@ internal sealed class WorldEnvironmentState
         if (this.IsTimeFrozen && tickRate > 0)
         {
             double deltaHours = deltaTicks / (double)tickRate * (24.0 / WorldProgression.DefaultDayLengthSeconds);
-            this.FrozenHour = NormalizeHour((float)(this.FrozenHour + deltaHours));
+            this.FrozenHour = WorldProgression.NormalizeHour((float)(this.FrozenHour + deltaHours));
             return;
         }
 
@@ -113,10 +94,4 @@ internal sealed class WorldEnvironmentState
             this.Weather,
             this.RainIntensity,
             serverTick);
-
-    private static float NormalizeHour(float hour)
-    {
-        float h = ((hour % 24f) + 24f) % 24f;
-        return h >= 24f ? 0f : h;
-    }
 }

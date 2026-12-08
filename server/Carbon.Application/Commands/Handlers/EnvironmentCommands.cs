@@ -43,7 +43,11 @@ public sealed class EnvironmentCommands
                 new AdminWorldRequest(AdminWorldActionKind.QueryTime, invocation.Caller.ConnectionId),
                 ct: ct).ConfigureAwait(false);
             string hhMm = CommandArgumentParser.FormatHourClock(queryRes.Arg0);
-            return CommandOutcome.Ok(CommandFeedbackCode.TimeQuery, hhMm, queryRes.Arg0, queryRes.Flag ? "frozen" : "running");
+            return CommandOutcome.Ok(
+                CommandFeedbackCode.TimeQuery,
+                hhMm,
+                queryRes.Arg0,
+                queryRes.Flag ? CommandFeedbackTokens.Frozen : CommandFeedbackTokens.Running);
         }
 
         string sub = invocation.Args[0].ToLowerInvariant();
@@ -102,7 +106,9 @@ public sealed class EnvironmentCommands
                 new AdminWorldRequest(AdminWorldActionKind.FreezeTime, invocation.Caller.ConnectionId, BoolArg: freeze),
                 ct: ct).ConfigureAwait(false);
 
-            return CommandOutcome.Ok(CommandFeedbackCode.TimeFrozen, res.Flag ? "on" : "off");
+            return CommandOutcome.Ok(
+                CommandFeedbackCode.TimeFrozen,
+                res.Flag ? CommandFeedbackTokens.Frozen : CommandFeedbackTokens.Running);
         }
 
         return CommandOutcome.Fail(CommandFeedbackCode.InvalidSyntax, "/time <query|set|add|freeze> [value]");

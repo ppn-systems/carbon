@@ -52,7 +52,7 @@ public enum CommandFeedbackCode : byte
     /// <summary>Inventory is locked while a player trade is active. Args: none.</summary>
     TradeFrozen = 13,
 
-    /// <summary>Command or target feature is unavailable in this world zone. Args: <c>[worldId]</c>.</summary>
+    /// <summary>Command or target feature is unavailable in this world zone. Args: <c>[target]</c>.</summary>
     NotAvailableInZone = 14,
 
     /// <summary>No matching biome/POI/boss lair was found within search range. Args: <c>[target]</c>.</summary>
@@ -78,7 +78,7 @@ public enum CommandFeedbackCode : byte
     /// <summary>Single command entry for <c>/help</c>. Args: <c>[usage]</c>.</summary>
     HelpEntry = 41,
 
-    /// <summary>Player coordinates readout. Args: <c>[worldId, tileX, tileY, biome, tier]</c>.</summary>
+    /// <summary>Player coordinates readout. Args: <c>[worldId, tileX, tileY, player]</c>.</summary>
     Pos = 42,
 
     /// <summary>World seed readout. Args: <c>[seed]</c>.</summary>
@@ -93,7 +93,7 @@ public enum CommandFeedbackCode : byte
     /// <summary>World time updated. Args: <c>[hhMm]</c>.</summary>
     TimeSet = 46,
 
-    /// <summary>Time freeze toggled. Args: <c>[state]</c> (<c>on</c>/<c>off</c> or <c>1</c>/<c>0</c>).</summary>
+    /// <summary>Time freeze toggled. Args: <c>[state]</c> (<c>frozen</c> or <c>running</c>).</summary>
     TimeFrozen = 47,
 
     /// <summary>World weather updated. Args: <c>[weather, seconds]</c>.</summary>

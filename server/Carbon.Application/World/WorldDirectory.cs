@@ -259,6 +259,21 @@ public sealed class WorldDirectory : IAuthoritativeWorld, IWorldZoneTransferServ
     public IReadOnlyList<string> WorldIds => _worldIds;
 
     /// <inheritdoc/>
+    public ulong GetWorldSeed(ulong connectionId = 0UL)
+    {
+        if (connectionId != 0UL &&
+            _connectionWorld.TryGetValue(connectionId, out string? worldId) &&
+            _worlds.TryGetValue(worldId, out AuthoritativeWorld? active))
+        {
+            return active.WorldSeed;
+        }
+
+        return _worlds.TryGetValue("overworld", out AuthoritativeWorld? overworld)
+            ? overworld.WorldSeed
+            : this.DefaultWorld.WorldSeed;
+    }
+
+    /// <inheritdoc/>
     public ValueTask<AdminWorldOutcome> SubmitAdminActionAsync(
         AdminWorldRequest request,
         string? worldId = null,
@@ -410,6 +425,7 @@ public sealed class WorldDirectory : IAuthoritativeWorld, IWorldZoneTransferServ
         if (notifyOutbound)
         {
             target.OutboundSink.SendWorldZoneTransfer(connectionId, in transfer);
+            target.OutboundSink.SendWorldEnvironment(connectionId, target.GetEnvironmentSnapshot());
         }
 
         return transfer;

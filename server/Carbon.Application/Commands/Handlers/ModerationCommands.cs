@@ -163,7 +163,7 @@ public sealed class ModerationCommands
             return denied;
         }
 
-        string reason = invocation.Args.Length >= 2 ? string.Join(' ', invocation.Args[1..]) : "kicked";
+        string reason = invocation.Args.Length >= 2 ? string.Join(' ', invocation.Args[1..]) : string.Empty;
         return await CommandTargetResolver.ForEachAsync(
             [.. allowed],
             (target, _) =>
@@ -204,7 +204,7 @@ public sealed class ModerationCommands
         _ = await _accounts.SetBannedAsync(account.Id, true, ct).ConfigureAwait(false);
         _ = await _rememberTokens.RevokeAccountAsync(account.Id, ct).ConfigureAwait(false);
 
-        string reason = invocation.Args.Length >= 2 ? string.Join(' ', invocation.Args[1..]) : "banned";
+        string reason = invocation.Args.Length >= 2 ? string.Join(' ', invocation.Args[1..]) : string.Empty;
         List<ulong> connections = [];
         _roleTracker.CollectConnectionsForAccount(account.Id, connections);
         for (int i = 0; i < connections.Count; i++)

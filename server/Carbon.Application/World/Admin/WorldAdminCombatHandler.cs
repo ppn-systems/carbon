@@ -106,7 +106,11 @@ internal sealed class WorldAdminCombatHandler
                 rank);
         }
 
-        return new AdminWorldOutcome(OpStatus.Ok, count.ToString(CultureInfo.InvariantCulture), def.Id);
+        return new AdminWorldOutcome(
+            OpStatus.Ok,
+            count.ToString(CultureInfo.InvariantCulture),
+            def.Id,
+            stats.Level.ToString(CultureInfo.InvariantCulture));
     }
 
     public AdminWorldOutcome KillTargetLocked(AdminWorldRequest req)
@@ -224,7 +228,12 @@ internal sealed class WorldAdminCombatHandler
         _ = _world.AdminStatusEffects.Apply(target.Entity, def, Entity.Null, StatusSource.None, 0, duration, level: level);
         target.StatusSyncedVersion = uint.MaxValue;
         target.IsPersistenceDirty = true;
-        return new AdminWorldOutcome(OpStatus.Ok, target.SourceCharacter.Name, def.Key, duration.ToString("0", CultureInfo.InvariantCulture));
+        return new AdminWorldOutcome(
+            OpStatus.Ok,
+            target.SourceCharacter.Name,
+            def.Key,
+            duration.ToString("0", CultureInfo.InvariantCulture),
+            level.ToString(CultureInfo.InvariantCulture));
     }
 
     public AdminWorldOutcome ClearStatusEffectsLocked(AdminWorldRequest req)

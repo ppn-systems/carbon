@@ -144,7 +144,8 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxHandl
         bool IsTimeFrozen,
         float FrozenHour,
         WeatherKind Weather,
-        float RainIntensity);
+        float RainIntensity,
+        ulong ServerTick);
 
     /// <inheritdoc/>
     public ITraderSession Trading => _trading;
@@ -740,17 +741,16 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxHandl
             }
 
             ReplicatedEnvironmentState? env = _environment;
-            if (env is not null && env.IsTimeFrozen)
-            {
-                return env.FrozenHour;
-            }
-
             double serverTime = Volatile.Read(ref _latestServerTime);
-            long baseTicks = (long)Math.Round(serverTime * _tickRate);
-            long effectiveTicks = unchecked(baseTicks + (env?.TimeOffsetTicks ?? 0L));
-            double elapsedSeconds = effectiveTicks / (double)_tickRate;
-            double hours = (Carbon.Maps.Generators.WorldProgression.DefaultStartHour + (elapsedSeconds * 24.0 / Carbon.Maps.Generators.WorldProgression.DefaultDayLengthSeconds)) % 24.0;
-            return hours < 0.0 ? (float)(hours + 24.0) : (float)hours;
+            ulong baseTicks = (ulong)Math.Max(0L, (long)Math.Round(serverTime * _tickRate));
+            return env is not null
+                ? Carbon.Maps.Generators.WorldProgression.ComputeTimeOfDayHours(
+                    baseTicks,
+                    env.TimeOffsetTicks,
+                    env.IsTimeFrozen,
+                    env.FrozenHour,
+                    _tickRate)
+                : Carbon.Maps.Generators.WorldProgression.ComputeTimeOfDayHours(baseTicks, _tickRate);
         }
     }
 

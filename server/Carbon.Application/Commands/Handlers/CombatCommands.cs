@@ -32,7 +32,7 @@ public sealed class CombatCommands
     /// <summary>Creates the combat command descriptors and handlers.</summary>
     public IReadOnlyList<ISlashCommand> CreateCommands() =>
     [
-        new DelegateSlashCommand(new CommandDescriptor("summon", [], "/summon <monster> [count]", "command.summon"), this.ExecuteSummonAsync),
+        new DelegateSlashCommand(new CommandDescriptor("summon", [], "/summon <monster> [x y] [count]", "command.summon"), this.ExecuteSummonAsync),
         new DelegateSlashCommand(new CommandDescriptor("kill", [], "/kill [player|monsters]", "command.kill"), this.ExecuteKillAsync),
         new DelegateSlashCommand(new CommandDescriptor("heal", [], "/heal [player]", "command.heal"), this.ExecuteHealAsync),
         new DelegateSlashCommand(new CommandDescriptor("feed", [], "/feed [player]", "command.feed"), this.ExecuteFeedAsync),
@@ -84,7 +84,7 @@ public sealed class CombatCommands
         }
 
         return res.Status == OpStatus.Ok
-            ? CommandOutcome.Ok(CommandFeedbackCode.MonsterSummoned, res.Arg1, res.Arg0, "1")
+            ? CommandOutcome.Ok(CommandFeedbackCode.MonsterSummoned, res.Arg1, res.Arg0, res.Arg2.Length > 0 ? res.Arg2 : "1")
             : WorldFailureMapper.Map(res, invocation.Args[0]);
     }
 
@@ -266,7 +266,7 @@ public sealed class CombatCommands
                         ct: token).ConfigureAwait(false);
 
                     return clearRes.Status == OpStatus.Ok
-                        ? CommandOutcome.Ok(CommandFeedbackCode.EffectCleared, clearRes.Arg0, "all")
+                        ? CommandOutcome.Ok(CommandFeedbackCode.EffectCleared, clearRes.Arg0)
                         : WorldFailureMapper.Map(clearRes, target.Name);
                 },
                 ct).ConfigureAwait(false);
@@ -313,7 +313,7 @@ public sealed class CombatCommands
                 }
 
                 return res.Status == OpStatus.Ok
-                    ? CommandOutcome.Ok(CommandFeedbackCode.EffectApplied, res.Arg0, res.Arg1, res.Arg2, levelText)
+                    ? CommandOutcome.Ok(CommandFeedbackCode.EffectApplied, res.Arg0, res.Arg1, res.Arg2, res.Arg3.Length > 0 ? res.Arg3 : levelText)
                     : WorldFailureMapper.Map(res, target.Name);
             },
             ct).ConfigureAwait(false);
@@ -374,7 +374,7 @@ public sealed class CombatCommands
                     ct: token).ConfigureAwait(false);
 
                 return res.Status == OpStatus.Ok
-                    ? CommandOutcome.Ok(CommandFeedbackCode.GodModeToggled, res.Arg0, res.Flag ? "on" : "off")
+                    ? CommandOutcome.Ok(CommandFeedbackCode.GodModeToggled, res.Arg0, res.Flag ? CommandFeedbackTokens.On : CommandFeedbackTokens.Off)
                     : WorldFailureMapper.Map(res, target.Name);
             },
             ct).ConfigureAwait(false);
