@@ -37,7 +37,9 @@ public static class WireProtocol
     /// <c>PlayerTradeInvite</c> (<c>0x40C8</c>) and <c>PlayerTradeStatus</c> (<c>0x40C9</c>) (ADR-059). 19: friends and guilds, <c>FriendCommand</c> (<c>0x5004</c>),
     /// <c>GuildCommand</c> (<c>0x5005</c>), <c>FriendList</c> (<c>0x5013</c>), <c>FriendPresence</c> (<c>0x5014</c>),
     /// <c>GuildInfo</c> (<c>0x5015</c>) and <c>GuildTagSync</c> (<c>0x5016</c>), and the Guild chat channel opens (ADR-060). 20: slash commands, RBAC, and world environment sync,
-    /// <c>CommandExecute</c> (<c>0x5006</c>), <c>CommandTreeSync</c> (<c>0x5017</c>), <c>CommandFeedback</c> (<c>0x5018</c>), and <c>WorldEnvironmentSync</c> (<c>0x1135</c>) (ADR-065).
+    /// <c>CommandExecute</c> (<c>0x5006</c>), <c>CommandTreeSync</c> (<c>0x5017</c>), <c>CommandFeedback</c> (<c>0x5018</c>), and <c>WorldEnvironmentSync</c> (<c>0x1135</c>) (ADR-065). 21: social hub,
+    /// presence metadata (<c>Level</c>, <c>ClassId</c>, <c>LastOnlineUnixSeconds</c>), guild notice/created date, synced block list (<c>BlockedList</c> <c>0x5019</c>),
+    /// guild directory &amp; leaderboard (<c>GuildDirectoryRequest</c> <c>0x5007</c>, <c>GuildDirectorySync</c> <c>0x501A</c>), and join applications (<c>GuildApplicationsSync</c> <c>0x501B</c>) (ADR-066).
     /// </summary>
-    public const ushort Version = 20;
+    public const ushort Version = 21;
 }

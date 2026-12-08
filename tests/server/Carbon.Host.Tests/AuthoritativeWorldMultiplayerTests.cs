@@ -2110,6 +2110,10 @@ public sealed class AuthoritativeWorldMultiplayerTests
         {
         }
 
+        public void SendBlockedList(ulong connectionId, string[] names)
+        {
+        }
+
         public void SendTraderStock(ulong connectionId, in TraderStockSnapshot stock) =>
             this.TraderStocks.Add((connectionId, stock with
             {

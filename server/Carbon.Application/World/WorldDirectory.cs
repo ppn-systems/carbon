@@ -108,8 +108,21 @@ public sealed class WorldDirectory : IAuthoritativeWorld, IWorldZoneTransferServ
     /// <summary>Gets the starter default world instance (typically <c>"skyhaven"</c>).</summary>
     public AuthoritativeWorld DefaultWorld => _worlds[_defaultWorldId];
 
+    private IPlayerPresenceObserver? _presence;
+
     /// <summary>Gets or sets who hears players entering and leaving the world (the chat roster, ADR-058).</summary>
-    public IPlayerPresenceObserver? Presence { get; set; }
+    public IPlayerPresenceObserver? Presence
+    {
+        get => _presence;
+        set
+        {
+            _presence = value;
+            for (int i = 0; i < _worldList.Count; i++)
+            {
+                _worldList[i].Presence = value;
+            }
+        }
+    }
 
     /// <summary>
     /// Gets or sets the chat system-line API (ADR-058 D9); every world uses it to mirror trade requests in chat (ADR-059).
@@ -218,7 +231,7 @@ public sealed class WorldDirectory : IAuthoritativeWorld, IWorldZoneTransferServ
         if (outcome.Status == OpStatus.Ok)
         {
             _connectionWorld[connectionId] = target.WorldId;
-            this.Presence?.OnPlayerEntered(connectionId, character.Id, character.Name, outcome.PlayerNetworkId);
+            this.Presence?.OnPlayerEntered(connectionId, character.Id, character.Name, outcome.PlayerNetworkId, outcome.Level, outcome.ClassId);
         }
 
         return outcome;
@@ -407,7 +420,7 @@ public sealed class WorldDirectory : IAuthoritativeWorld, IWorldZoneTransferServ
         }
 
         _connectionWorld[connectionId] = target.WorldId;
-        this.Presence?.OnPlayerEntered(connectionId, nextRecord.Id, nextRecord.Name, entered.PlayerNetworkId);
+        this.Presence?.OnPlayerEntered(connectionId, nextRecord.Id, nextRecord.Name, entered.PlayerNetworkId, entered.Level, entered.ClassId);
         await target.FlushDirtyPersistenceAsync(ct).ConfigureAwait(false);
 
         WorldTransferOutcome transfer = new(

@@ -148,6 +148,7 @@ public sealed partial class AuthoritativeWorld
             (float Health, float Mana, float Stamina) previousMax = VitalPools.Capture(state);
             this.RecomputeDerivedStatsLocked(state);
             VitalPools.AddGrowth(_simulation, state, previousMax);
+            this.StageLevelChangeLocked(state);
 
             if (_simulation.Entities.HasTransform(state.Entity))
             {

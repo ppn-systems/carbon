@@ -55,4 +55,5 @@ public sealed record CharacterRecord(
     string ReturnWorldId = "overworld",
     float ReturnPositionX = 0f,
     float ReturnPositionY = 0f,
-    bool HasReturnPosition = false);
+    bool HasReturnPosition = false,
+    long LastOnlineUtcMs = 0L);

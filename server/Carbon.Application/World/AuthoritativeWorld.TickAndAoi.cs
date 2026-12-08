@@ -7,6 +7,7 @@ using System.Threading.Tasks;
 using System.Threading;
 using System;
 using Carbon.Abstractions.Chat;
+using Carbon.Abstractions.World;
 using Carbon.Application.World.Persistence;
 using Carbon.AI.Components;
 using Carbon.AI.Threat;
@@ -214,7 +215,12 @@ public sealed partial class AuthoritativeWorld
         this.DispatchPendingTickOutputs();
     }
 
-    private void SwapOutboundBuffersLocked() => _outbound.Swap();
+    private void SwapOutboundBuffersLocked()
+    {
+        _outbound.Swap();
+        (_dispatchLevelChanges, _pendingLevelChanges) = (_pendingLevelChanges, _dispatchLevelChanges);
+        _pendingLevelChanges.Clear();
+    }
 
     /// <summary>
     /// Readies one player for the simulation step, in this order: wake on input, stamina (sprint, regen, bedroom bonus),
@@ -373,6 +379,25 @@ public sealed partial class AuthoritativeWorld
     {
         _outbound.Dispatch(_outboundSink);
         this.MirrorTradeRequestsInChat();
+        this.DispatchLevelChanges();
+    }
+
+    private void DispatchLevelChanges()
+    {
+        IPlayerPresenceObserver? presence = this.Presence;
+        if (presence is null || _dispatchLevelChanges.Count == 0)
+        {
+            _dispatchLevelChanges.Clear();
+            return;
+        }
+
+        for (int i = 0; i < _dispatchLevelChanges.Count; i++)
+        {
+            (ulong connectionId, Guid characterId, ushort level) = _dispatchLevelChanges[i];
+            presence.OnPlayerLevelChanged(connectionId, characterId, level);
+        }
+
+        _dispatchLevelChanges.Clear();
     }
 
     /// <summary>

@@ -90,6 +90,9 @@ public sealed class GuildNameRules(ChatProfanityMask mask)
         return name.ToLowerInvariant();
     }
 
+    /// <summary>Masks any listed words inside an already-cleaned guild notice (ADR-066).</summary>
+    internal string MaskText(string cleaned) => _mask.Apply(cleaned);
+
     private bool IsMasked(string text) =>
         !string.Equals(_mask.Apply(text), text, StringComparison.Ordinal) ||
         !string.Equals(_mask.Apply(text.Replace(" ", string.Empty, StringComparison.Ordinal)), text.Replace(" ", string.Empty, StringComparison.Ordinal), StringComparison.Ordinal);

@@ -31,7 +31,11 @@ public sealed partial class GuildCommand : PacketBase<GuildCommand>, IPacketStat
     [SerializeOrder(2)]
     public string GuildName { get; set; } = string.Empty;
 
-    /// <summary>The new guild's tag (create only).</summary>
+    /// <summary>The new guild's tag (create only) or target guild tag (apply / cancel application).</summary>
     [SerializeOrder(3)]
     public string GuildTag { get; set; } = string.Empty;
+
+    /// <summary>Guild notice / MOTD text (<see cref="GuildAction.SetNotice"/> only).</summary>
+    [SerializeOrder(4)]
+    public string Notice { get; set; } = string.Empty;
 }

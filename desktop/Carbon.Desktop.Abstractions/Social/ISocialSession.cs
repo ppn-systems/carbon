@@ -27,9 +27,17 @@ public interface ISocialSession
 
     /// <summary>Sends a guild command.</summary>
     /// <param name="action">What to do.</param>
-    /// <param name="targetName">The member or invitee (when the action has one).</param>
+    /// <param name="targetName">The member, invitee, or applicant (when the action has one).</param>
     /// <param name="guildName">The new guild's name (create).</param>
-    /// <param name="guildTag">The new guild's tag (create).</param>
+    /// <param name="guildTag">The new guild's tag (create) or target guild tag (apply / cancel).</param>
+    /// <param name="notice">Guild notice / MOTD text (<see cref="GuildAction.SetNotice"/>).</param>
     /// <returns><see langword="true"/> when the request was sent.</returns>
-    bool TryGuild(GuildAction action, string targetName, string guildName = "", string guildTag = "");
+    bool TryGuild(GuildAction action, string targetName, string guildName = "", string guildTag = "", string notice = "");
+
+    /// <summary>Requests one page of the ranked guild directory and leaderboard (ADR-066).</summary>
+    /// <param name="searchQuery">Optional guild name or tag search query.</param>
+    /// <param name="sort">Leaderboard/directory sort order.</param>
+    /// <param name="page">Zero-based page index.</param>
+    /// <returns><see langword="true"/> when the request was sent.</returns>
+    bool TryRequestGuildDirectory(string searchQuery = "", GuildDirectorySort sort = GuildDirectorySort.Rank, ushort page = 0);
 }

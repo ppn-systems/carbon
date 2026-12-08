@@ -35,6 +35,9 @@ public static class SocialOpCode
     /// <summary>The player runs a server-authoritative slash command (ADR-065).</summary>
     public const ushort CommandExecute = 0x5006;
 
+    /// <summary>The player queries the guild directory and leaderboard (ADR-066).</summary>
+    public const ushort GuildDirectoryRequest = 0x5007;
+
     // ── S2C: Server → Client (0x5010–0x501F) ────────────────────────────────
 
     /// <summary>One chat line delivered to a recipient.</summary>
@@ -63,4 +66,13 @@ public static class SocialOpCode
 
     /// <summary>Language-neutral command execution result or error notice (ADR-065).</summary>
     public const ushort CommandFeedback = 0x5018;
+
+    /// <summary>The player's persisted chat block list synced from the server (ADR-066).</summary>
+    public const ushort BlockedList = 0x5019;
+
+    /// <summary>One page of the ranked guild directory and the player's pending applications (ADR-066).</summary>
+    public const ushort GuildDirectorySync = 0x501A;
+
+    /// <summary>Pending guild join applications visible to officers and the leader (ADR-066).</summary>
+    public const ushort GuildApplicationsSync = 0x501B;
 }

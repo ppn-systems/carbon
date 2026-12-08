@@ -75,6 +75,9 @@ public sealed partial class MultiplayerSession : IGameplayPacketTransport
         tcpSubs.Add(tcp.On<FriendPresence>(_social.OnFriendPresence));
         tcpSubs.Add(tcp.On<GuildInfo>(_social.OnGuildInfo));
         tcpSubs.Add(tcp.On<GuildTagSync>(_social.OnGuildTagSync));
+        tcpSubs.Add(tcp.On<BlockedList>(_social.OnBlockedList));
+        tcpSubs.Add(tcp.On<GuildDirectorySync>(_social.OnGuildDirectorySync));
+        tcpSubs.Add(tcp.On<GuildApplicationsSync>(_social.OnGuildApplicationsSync));
         tcpSubs.Add(tcp.On<PlayerDeath>(_death.OnPlayerDeath));
         tcpSubs.Add(tcp.On<PlayerOxygenSync>(_water.OnPlayerOxygenSync));
         tcpSubs.Add(tcp.On<EnhancementAnnouncement>(this.OnEnhancementAnnouncement));

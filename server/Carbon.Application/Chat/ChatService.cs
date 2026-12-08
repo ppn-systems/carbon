@@ -205,7 +205,7 @@ public sealed class ChatService : IChatService, ISystemNoticeService, IPlayerPre
     }
 
     /// <inheritdoc/>
-    public void OnPlayerEntered(ulong connectionId, Guid characterId, string characterName, ulong networkId)
+    public void OnPlayerEntered(ulong connectionId, Guid characterId, string characterName, ulong networkId, ushort level = 1, byte classId = 255)
     {
         ArgumentException.ThrowIfNullOrEmpty(characterName);
         if (_byConnection.TryGetValue(connectionId, out ChatMember? existing) && existing.CharacterId == characterId)
@@ -220,6 +220,12 @@ public sealed class ChatService : IChatService, ISystemNoticeService, IPlayerPre
         _byName[characterName] = member;
         _sink.SendChatSettings(connectionId, (ushort)this.WorldFee);
         _ = this.LoadModerationAsync(member);
+    }
+
+    /// <inheritdoc/>
+    public void OnPlayerLevelChanged(ulong connectionId, Guid characterId, ushort level)
+    {
+        // Chat roster does not display character levels.
     }
 
     /// <inheritdoc/>
@@ -366,7 +372,13 @@ public sealed class ChatService : IChatService, ISystemNoticeService, IPlayerPre
         }
 
         this.NotifyMember(member, block ? SystemNoticeKind.Blocked : SystemNoticeKind.Unblocked, name);
-        return changed ? new ValueTask(this.SaveModerationAsync(member)) : ValueTask.CompletedTask;
+        if (!changed)
+        {
+            return ValueTask.CompletedTask;
+        }
+
+        this.SendBlockedSnapshot(member);
+        return new ValueTask(this.SaveModerationAsync(member));
     }
 
     /// <inheritdoc/>
@@ -583,6 +595,11 @@ public sealed class ChatService : IChatService, ISystemNoticeService, IPlayerPre
         if (_store is null)
         {
             member.IsModerationLoaded = true;
+            if (_byConnection.TryGetValue(member.ConnectionId, out ChatMember? curNoStore) && curNoStore == member)
+            {
+                this.SendBlockedSnapshot(member);
+            }
+
             return;
         }
 
@@ -606,11 +623,28 @@ public sealed class ChatService : IChatService, ISystemNoticeService, IPlayerPre
 
                 member.IsModerationLoaded = true;
             }
+
+            if (_byConnection.TryGetValue(member.ConnectionId, out ChatMember? current) && current == member)
+            {
+                this.SendBlockedSnapshot(member);
+            }
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
             LogStoreFailure(_logger, member.CharacterId, ex);
         }
+    }
+
+    private void SendBlockedSnapshot(ChatMember member)
+    {
+        string[] names;
+        lock (member.Gate)
+        {
+            names = [.. member.Blocked];
+        }
+
+        Array.Sort(names, StringComparer.OrdinalIgnoreCase);
+        _sink.SendBlockedList(member.ConnectionId, names);
     }
 
     private async Task SaveModerationAsync(ChatMember member)

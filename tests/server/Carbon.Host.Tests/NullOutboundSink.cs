@@ -102,6 +102,10 @@ internal sealed class NullOutboundSink : IWorldOutboundSink
     {
     }
 
+    public void SendBlockedList(ulong connectionId, string[] names)
+    {
+    }
+
     public void SendPlayerDeath(ulong connectionId, in PlayerDeathSnapshot death)
     {
     }

@@ -31,4 +31,7 @@ public enum HudModalKind
 
     /// <summary>The player-to-player trade window (ADR-059).</summary>
     PlayerTrade,
+
+    /// <summary>The Social hub modal: friends, guild, directory, invites, blocked (ADR-060, ADR-066).</summary>
+    Social,
 }

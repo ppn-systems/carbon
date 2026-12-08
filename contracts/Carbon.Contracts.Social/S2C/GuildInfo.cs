@@ -45,4 +45,32 @@ public sealed partial class GuildInfo : PacketBase<GuildInfo>, IPacketStaticOpco
     /// <summary>Gold it costs to found a guild (shown next to Create while the player is in no guild).</summary>
     [SerializeOrder(6)]
     public uint CreateCostGold { get; set; }
+
+    /// <summary>Each member's character level at the same index (ADR-066).</summary>
+    [SerializeOrder(7)]
+    public ushort[] MemberLevels { get; set; } = [];
+
+    /// <summary>Each member's class identifier byte at the same index (ADR-066).</summary>
+    [SerializeOrder(8)]
+    public byte[] MemberClassIds { get; set; } = [];
+
+    /// <summary>Unix timestamp in seconds when each member was last online, or 0 when online/unknown (ADR-066).</summary>
+    [SerializeOrder(9)]
+    public long[] MemberLastOnlineUnixSeconds { get; set; } = [];
+
+    /// <summary>Unix timestamp in seconds when the guild was founded, or 0 when not in a guild (ADR-066).</summary>
+    [SerializeOrder(10)]
+    public long CreatedUnixSeconds { get; set; }
+
+    /// <summary>Guild notice / MOTD text (ADR-066).</summary>
+    [SerializeOrder(11)]
+    public string Notice { get; set; } = string.Empty;
+
+    /// <summary>1-based leaderboard rank among all guilds, or 0 when not in a guild (ADR-066).</summary>
+    [SerializeOrder(12)]
+    public ushort LeaderboardRank { get; set; }
+
+    /// <summary>Sum of member levels representing guild leaderboard power (ADR-066).</summary>
+    [SerializeOrder(13)]
+    public uint TotalPower { get; set; }
 }

@@ -44,14 +44,22 @@ public sealed class ServerTextNeutralityTests
         // localizes the sentence from SystemNotice.Kind.
         "SystemNotice.Args",
 
-        // Friends and guilds (ADR-060): character names, and the guild name and tag the founder chose.
+        // Friends and guilds (ADR-060, ADR-066): character names, guild names/tags/notices chosen by players.
         "FriendList.Names",
         "FriendPresence.Name",
         "GuildInfo.Name",
         "GuildInfo.Tag",
         "GuildInfo.MemberNames",
+        "GuildInfo.Notice",
         "GuildTagSync.Names",
         "GuildTagSync.Tags",
+        "BlockedList.Names",
+        "GuildDirectorySync.Names",
+        "GuildDirectorySync.Tags",
+        "GuildDirectorySync.LeaderNames",
+        "GuildDirectorySync.Notices",
+        "GuildDirectorySync.AppliedGuildTags",
+        "GuildApplicationsSync.ApplicantNames",
 
         // Slash commands (ADR-065): non-prose command tree syntax descriptors and numeric/identifier arguments
         // formatted from CommandFeedbackCode on the client.

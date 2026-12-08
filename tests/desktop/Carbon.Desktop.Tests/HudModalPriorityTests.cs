@@ -33,13 +33,13 @@ public sealed class HudModalPriorityTests : IDisposable
 
     // Priority orders as the dispatch had them, highest first.
     private static readonly HudModalKind[] s_drawOrder =
-        [HudModalKind.Settings, HudModalKind.Player, HudModalKind.Trade, HudModalKind.Repair, HudModalKind.Furnace, HudModalKind.PlayerTrade, HudModalKind.Forge, HudModalKind.WorldMap];
+        [HudModalKind.Settings, HudModalKind.Player, HudModalKind.Trade, HudModalKind.Repair, HudModalKind.Furnace, HudModalKind.PlayerTrade, HudModalKind.Forge, HudModalKind.Social, HudModalKind.WorldMap];
 
     private static readonly HudModalKind[] s_closeOrder =
-        [HudModalKind.Forge, HudModalKind.Trade, HudModalKind.Repair, HudModalKind.Furnace, HudModalKind.PlayerTrade, HudModalKind.WorldMap];
+        [HudModalKind.Forge, HudModalKind.Trade, HudModalKind.Repair, HudModalKind.Furnace, HudModalKind.PlayerTrade, HudModalKind.Social, HudModalKind.WorldMap];
 
     private static readonly HudModalKind[] s_containsOrder =
-        [HudModalKind.WorldMap, HudModalKind.Settings, HudModalKind.Player, HudModalKind.Forge, HudModalKind.Trade, HudModalKind.Repair, HudModalKind.Furnace, HudModalKind.PlayerTrade];
+        [HudModalKind.WorldMap, HudModalKind.Settings, HudModalKind.Player, HudModalKind.Forge, HudModalKind.Trade, HudModalKind.Repair, HudModalKind.Furnace, HudModalKind.PlayerTrade, HudModalKind.Social];
 
     private readonly HudUiState _state = new();
     private readonly HudOverlayRenderer _hud;
@@ -51,7 +51,7 @@ public sealed class HudModalPriorityTests : IDisposable
     public void Dispose() => _hud.Dispose();
 
     public static TheoryData<HudModalKind> Kinds() =>
-        [HudModalKind.Settings, HudModalKind.Player, HudModalKind.Trade, HudModalKind.Repair, HudModalKind.Furnace, HudModalKind.PlayerTrade, HudModalKind.Forge, HudModalKind.WorldMap];
+        [HudModalKind.Settings, HudModalKind.Player, HudModalKind.Trade, HudModalKind.Repair, HudModalKind.Furnace, HudModalKind.PlayerTrade, HudModalKind.Forge, HudModalKind.Social, HudModalKind.WorldMap];
 
     public static TheoryData<HudModalKind, HudModalKind> Pairs()
     {
@@ -297,6 +297,9 @@ public sealed class HudModalPriorityTests : IDisposable
                 break;
             case HudModalKind.Forge:
                 state.ShowForgeModal = true;
+                break;
+            case HudModalKind.Social:
+                state.ShowSocialModal = true;
                 break;
             case HudModalKind.WorldMap:
                 state.ShowWorldMapModal = true;

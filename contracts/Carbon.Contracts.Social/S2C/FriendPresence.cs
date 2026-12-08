@@ -25,4 +25,16 @@ public sealed partial class FriendPresence : PacketBase<FriendPresence>, IPacket
     /// <summary>Whether the friend is online now.</summary>
     [SerializeOrder(1)]
     public bool Online { get; set; }
+
+    /// <summary>The friend's current character level (ADR-066).</summary>
+    [SerializeOrder(2)]
+    public ushort Level { get; set; }
+
+    /// <summary>The friend's class identifier byte (ADR-066).</summary>
+    [SerializeOrder(3)]
+    public byte ClassId { get; set; }
+
+    /// <summary>Unix timestamp in seconds when the friend went offline, or 0 when online/unknown (ADR-066).</summary>
+    [SerializeOrder(4)]
+    public long LastOnlineUnixSeconds { get; set; }
 }

@@ -130,6 +130,10 @@ internal sealed class StatusRecordingSink : IWorldOutboundSink
     {
     }
 
+    public void SendBlockedList(ulong connectionId, string[] names)
+    {
+    }
+
     public void SendEnhancementAnnouncement(ReadOnlySpan<ulong> recipientConnectionIds, string playerName, ushort itemId, EnhancementOutcome outcome, byte level)
     {
     }

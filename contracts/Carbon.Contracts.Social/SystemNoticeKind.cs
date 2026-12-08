@@ -121,4 +121,34 @@ public enum SystemNoticeKind : byte
 
     /// <summary>The player cannot pay a gold cost (founding a guild). Args: the cost.</summary>
     InsufficientGold = 37,
+
+    /// <summary>The guild notice (MOTD) was updated (sent to every online member). Args: editor name.</summary>
+    GuildNoticeUpdated = 38,
+
+    /// <summary>The guild notice exceeds the maximum length or contains invalid characters. Args: none.</summary>
+    GuildNoticeInvalid = 39,
+
+    /// <summary>The player submitted a join application to a guild. Args: guild name.</summary>
+    GuildApplicationSent = 40,
+
+    /// <summary>The player cancelled a pending join application. Args: guild name.</summary>
+    GuildApplicationCancelled = 41,
+
+    /// <summary>An applicant submitted a guild join request (sent to online officers and leader). Args: applicant name.</summary>
+    GuildApplicationReceived = 42,
+
+    /// <summary>The guild approved the player's join application. Args: guild name.</summary>
+    GuildApplicationAccepted = 43,
+
+    /// <summary>The guild declined the player's join application. Args: guild name.</summary>
+    GuildApplicationDeclined = 44,
+
+    /// <summary>The player already has a pending application for that guild. Args: guild name.</summary>
+    GuildApplicationExists = 45,
+
+    /// <summary>The player or the target guild reached the maximum pending applications limit. Args: limit.</summary>
+    GuildApplicationLimitReached = 46,
+
+    /// <summary>The join application was withdrawn or no longer exists. Args: none.</summary>
+    GuildApplicationNotFound = 47,
 }

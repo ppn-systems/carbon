@@ -25,7 +25,9 @@ internal sealed class GuildCommands
     private readonly IGoldFeeCollector? _gold;
     private readonly Func<long> _createCost;
     private readonly GuildNameRules _names;
+    private readonly GuildDirectoryQueries _directory;
     private readonly TimeProvider _time;
+    private GuildApplicationCommands? _applications;
 
     public GuildCommands(
         SocialState state,
@@ -35,6 +37,7 @@ internal sealed class GuildCommands
         IGoldFeeCollector? gold,
         Func<long> createCost,
         GuildNameRules names,
+        GuildDirectoryQueries directory,
         TimeProvider time)
     {
         _state = state;
@@ -44,8 +47,11 @@ internal sealed class GuildCommands
         _gold = gold;
         _createCost = createCost;
         _names = names;
+        _directory = directory;
         _time = time;
     }
+
+    public void AttachApplications(GuildApplicationCommands applications) => _applications = applications;
 
     /// <summary>Gets the number of guilds.</summary>
     public int GuildCount
@@ -69,7 +75,7 @@ internal sealed class GuildCommands
             for (int i = 0; i < guilds.Count; i++)
             {
                 GuildRecord record = guilds[i];
-                Guild guild = new(record.GuildId, record.Name, record.Tag, record.CreatedUtc);
+                Guild guild = new(record.GuildId, record.Name, record.Tag, record.CreatedUtc, record.Notice);
                 for (int m = 0; m < record.Members.Count; m++)
                 {
                     GuildMemberRecord member = record.Members[m];
@@ -80,19 +86,25 @@ internal sealed class GuildCommands
                 }
 
                 _state.Guilds[guild.Id] = guild;
+                _state.GuildByTag[guild.Tag] = guild;
                 _ = _state.GuildNames.Add(GuildNameRules.NameKey(guild.Name));
                 _ = _state.GuildTags.Add(guild.Tag);
             }
         }
     }
 
-    public ValueTask HandleAsync(ulong connectionId, GuildAction action, string? targetName, string? guildName, string? guildTag) => action switch
+    public ValueTask HandleAsync(ulong connectionId, GuildAction action, string? targetName, string? guildName, string? guildTag, string? notice = null) => action switch
     {
         GuildAction.Create => this.CreateGuildAsync(connectionId, guildName, guildTag),
         GuildAction.Invite => this.InviteAsync(connectionId, targetName),
         GuildAction.Leave => this.LeaveAsync(connectionId),
         GuildAction.Kick or GuildAction.Promote or GuildAction.Demote or GuildAction.TransferLeader => this.ChangeMemberAsync(connectionId, action, targetName),
         GuildAction.Disband => this.DisbandAsync(connectionId),
+        GuildAction.SetNotice => this.SetNoticeAsync(connectionId, notice),
+        GuildAction.Apply => _applications?.ApplyAsync(connectionId, guildTag) ?? ValueTask.CompletedTask,
+        GuildAction.CancelApplication => _applications?.CancelAsync(connectionId, guildTag) ?? ValueTask.CompletedTask,
+        GuildAction.AcceptApplication => _applications?.ReviewAsync(connectionId, accept: true, targetName) ?? ValueTask.CompletedTask,
+        GuildAction.DeclineApplication => _applications?.ReviewAsync(connectionId, accept: false, targetName) ?? ValueTask.CompletedTask,
         GuildAction.None => _state.RefuseAsync(connectionId, SystemNoticeKind.MessageRejected),
         _ => _state.RefuseAsync(connectionId, SystemNoticeKind.MessageRejected),
     };
@@ -137,6 +149,7 @@ internal sealed class GuildCommands
         bool paid = cost == 0L || _gold is null || await _gold.TryChargeGoldAsync(connectionId, cost).ConfigureAwait(false);
         Guild guild;
         List<ulong> everyone = [];
+        List<(ulong[] Officers, GuildApplicationsView View)> appUpdates = [];
         lock (_state.Gate)
         {
             _ = _state.Founding.Remove(me.CharacterId);
@@ -149,9 +162,13 @@ internal sealed class GuildCommands
             }
 
             guild = new Guild(Guid.NewGuid(), name, tag, _time.GetUtcNow());
-            guild.Members.Add(new GuildMemberRecord(me.CharacterId, me.Name, GuildRank.Leader));
+            guild.Members.Add(new GuildMemberRecord(me.CharacterId, me.Name, GuildRank.Leader, me.Level, me.ClassId, 0L));
             _state.Guilds[guild.Id] = guild;
+            _state.GuildByTag[guild.Tag] = guild;
             _state.GuildOf[me.CharacterId] = guild;
+            HashSet<Guid> touchedGuilds = [];
+            _state.ClearApplicationsForCharacterLocked(me.CharacterId, touchedGuilds);
+            this.CollectApplicationUpdatesLocked(touchedGuilds, appUpdates);
             GuildRecord record = guild.ToRecord();
             _state.Saves.Enqueue(store => store.SaveGuildAsync(record));
             everyone.AddRange(_state.ByConnection.Keys);
@@ -160,6 +177,7 @@ internal sealed class GuildCommands
         _state.Notices.Notify(connectionId, SystemNoticeKind.GuildCreated, name, tag);
         this.SendGuildInfo(guild);
         this.SendTags(everyone, me.Name, tag);
+        this.SendApplicationUpdates(appUpdates);
         await _state.DrainSavesAsync().ConfigureAwait(false);
     }
 
@@ -238,6 +256,7 @@ internal sealed class GuildCommands
         Guild guild;
         List<ulong> members = [];
         List<ulong> everyone = [];
+        List<(ulong[] Officers, GuildApplicationsView View)> appUpdates = [];
         lock (_state.Gate)
         {
             if (!_state.ById.TryGetValue(targetId, out SocialMember? t))
@@ -277,8 +296,11 @@ internal sealed class GuildCommands
                 return;
             }
 
-            guild.Members.Add(new GuildMemberRecord(targetId, target.Name, GuildRank.Member));
+            guild.Members.Add(new GuildMemberRecord(targetId, target.Name, GuildRank.Member, target.Level, target.ClassId, 0L));
             _state.GuildOf[targetId] = guild;
+            HashSet<Guid> touchedGuilds = [];
+            _state.ClearApplicationsForCharacterLocked(targetId, touchedGuilds);
+            this.CollectApplicationUpdatesLocked(touchedGuilds, appUpdates);
             GuildRecord record = guild.ToRecord();
             _state.Saves.Enqueue(store => store.SaveGuildAsync(record));
             this.CollectOnlineMembersLocked(guild, members);
@@ -288,6 +310,7 @@ internal sealed class GuildCommands
         this.NotifyAll(members, SystemNoticeKind.GuildJoined, target.Name);
         this.SendGuildInfo(guild);
         this.SendTags(everyone, target.Name, guild.Tag);
+        this.SendApplicationUpdates(appUpdates);
         await _state.DrainSavesAsync().ConfigureAwait(false);
     }
 
@@ -339,15 +362,70 @@ internal sealed class GuildCommands
         if (disband)
         {
             this.NotifyAll(members, SystemNoticeKind.GuildDisbanded, guild.Name);
+            _sink.SendGuildApplications([connectionId], GuildApplicationCommands.EmptyApplicationsView());
         }
         else
         {
             this.NotifyAll(members, SystemNoticeKind.GuildLeft, myName);
             this.SendGuildInfo(guild);
+            _sink.SendGuildApplications([connectionId], GuildApplicationCommands.EmptyApplicationsView());
         }
 
         _sink.SendGuildInfo(connectionId, this.EmptyView());
         this.SendTags(everyone, myName, string.Empty);
+        await _state.DrainSavesAsync().ConfigureAwait(false);
+    }
+
+    private async ValueTask SetNoticeAsync(ulong connectionId, string? rawNotice)
+    {
+        string trimmed = (rawNotice ?? string.Empty).Trim();
+        string cleanNotice;
+        if (trimmed.Length == 0)
+        {
+            cleanNotice = string.Empty;
+        }
+        else if (ChatTextSanitizer.TryClean(trimmed, SocialLimits.MaxGuildNoticeLength, out string cleaned))
+        {
+            cleanNotice = _names.MaskText(cleaned);
+        }
+        else
+        {
+            await _state.RefuseAsync(connectionId, SystemNoticeKind.GuildNoticeInvalid).ConfigureAwait(false);
+            return;
+        }
+
+        Guild guild;
+        string editorName;
+        List<ulong> members = [];
+        lock (_state.Gate)
+        {
+            if (!_state.ByConnection.TryGetValue(connectionId, out SocialMember? me))
+            {
+                return;
+            }
+
+            if (!_state.GuildOf.TryGetValue(me.CharacterId, out Guild? own))
+            {
+                _state.Notices.Notify(connectionId, SystemNoticeKind.NotInGuild);
+                return;
+            }
+
+            guild = own;
+            if (!GuildPermissions.CanEditNotice(guild.RankOf(me.CharacterId)))
+            {
+                _state.Notices.Notify(connectionId, SystemNoticeKind.GuildPermissionDenied);
+                return;
+            }
+
+            guild.Notice = cleanNotice;
+            editorName = me.Name;
+            this.CollectOnlineMembersLocked(guild, members);
+            GuildRecord record = guild.ToRecord();
+            _state.Saves.Enqueue(store => store.SaveGuildAsync(record));
+        }
+
+        this.NotifyAll(members, SystemNoticeKind.GuildNoticeUpdated, editorName);
+        this.SendGuildInfo(guild);
         await _state.DrainSavesAsync().ConfigureAwait(false);
     }
 
@@ -364,6 +442,9 @@ internal sealed class GuildCommands
         List<ulong> members = [];
         List<ulong> everyone = [];
         ulong kickedConnection = 0UL;
+        ulong targetConnectionForAppSync = 0UL;
+        GuildApplicationsView? currentAppView = null;
+        bool clearTargetAppSync = false;
         SystemNoticeKind kind;
         string[] args;
         lock (_state.Gate)
@@ -397,7 +478,16 @@ internal sealed class GuildCommands
                 GuildAction.Promote => GuildPermissions.CanChangeRanks(actor) && targetRecord.Rank == GuildRank.Member,
                 GuildAction.Demote => GuildPermissions.CanChangeRanks(actor) && targetRecord.Rank == GuildRank.Officer,
                 GuildAction.TransferLeader => GuildPermissions.CanTransferLead(actor),
-                GuildAction.None or GuildAction.Create or GuildAction.Invite or GuildAction.Leave or GuildAction.Disband => false,
+                GuildAction.None
+                or GuildAction.Create
+                or GuildAction.Invite
+                or GuildAction.Leave
+                or GuildAction.Disband
+                or GuildAction.SetNotice
+                or GuildAction.Apply
+                or GuildAction.CancelApplication
+                or GuildAction.AcceptApplication
+                or GuildAction.DeclineApplication => false,
                 _ => false,
             };
 
@@ -427,6 +517,18 @@ internal sealed class GuildCommands
                 guild.Members[target] = targetRecord with { Rank = rank };
                 kind = SystemNoticeKind.GuildRankChanged;
                 args = [memberName, ((byte)rank).ToString(CultureInfo.InvariantCulture)];
+                if (_state.ById.TryGetValue(targetRecord.CharacterId, out SocialMember? promotedOnline))
+                {
+                    targetConnectionForAppSync = promotedOnline.ConnectionId;
+                    if (GuildPermissions.CanManageApplications(rank) && _applications is not null)
+                    {
+                        currentAppView = _applications.BuildApplicationsViewLocked(guild);
+                    }
+                    else
+                    {
+                        clearTargetAppSync = true;
+                    }
+                }
             }
             else
             {
@@ -435,6 +537,11 @@ internal sealed class GuildCommands
                 guild.Members[leader] = guild.Members[leader] with { Rank = GuildRank.Officer };
                 kind = SystemNoticeKind.GuildLeaderChanged;
                 args = [memberName];
+                if (_state.ById.TryGetValue(targetRecord.CharacterId, out SocialMember? newLeaderOnline) && _applications is not null)
+                {
+                    targetConnectionForAppSync = newLeaderOnline.ConnectionId;
+                    currentAppView = _applications.BuildApplicationsViewLocked(guild);
+                }
             }
 
             GuildRecord record = guild.ToRecord();
@@ -443,11 +550,24 @@ internal sealed class GuildCommands
 
         this.NotifyAll(members, kind, args);
         this.SendGuildInfo(guild);
+        if (targetConnectionForAppSync != 0UL)
+        {
+            if (clearTargetAppSync)
+            {
+                _sink.SendGuildApplications([targetConnectionForAppSync], GuildApplicationCommands.EmptyApplicationsView());
+            }
+            else if (currentAppView is not null)
+            {
+                _sink.SendGuildApplications([targetConnectionForAppSync], currentAppView);
+            }
+        }
+
         if (action == GuildAction.Kick)
         {
             if (kickedConnection != 0UL)
             {
                 _sink.SendGuildInfo(kickedConnection, this.EmptyView());
+                _sink.SendGuildApplications([kickedConnection], GuildApplicationCommands.EmptyApplicationsView());
             }
 
             this.SendTags(everyone, memberName, string.Empty);
@@ -488,9 +608,11 @@ internal sealed class GuildCommands
 
         this.NotifyAll(members, SystemNoticeKind.GuildDisbanded, guild.Name);
         GuildInfoView empty = this.EmptyView();
+        GuildApplicationsView emptyApps = GuildApplicationCommands.EmptyApplicationsView();
         for (int i = 0; i < members.Count; i++)
         {
             _sink.SendGuildInfo(members[i], empty);
+            _sink.SendGuildApplications([members[i]], emptyApps);
         }
 
         string[] names = new string[guild.Members.Count];
@@ -513,6 +635,7 @@ internal sealed class GuildCommands
     private void RemoveGuildLocked(Guild guild)
     {
         _ = _state.Guilds.Remove(guild.Id);
+        _ = _state.GuildByTag.Remove(guild.Tag);
         _ = _state.GuildNames.Remove(GuildNameRules.NameKey(guild.Name));
         _ = _state.GuildTags.Remove(guild.Tag);
         for (int i = 0; i < guild.Members.Count; i++)
@@ -520,6 +643,7 @@ internal sealed class GuildCommands
             _ = _state.GuildOf.Remove(guild.Members[i].CharacterId);
         }
 
+        _state.ClearApplicationsForGuildLocked(guild.Id);
         Guid id = guild.Id;
         _state.Saves.Enqueue(store => store.DeleteGuildAsync(id));
     }
@@ -541,21 +665,82 @@ internal sealed class GuildCommands
         string[] names = new string[count];
         byte[] ranks = new byte[count];
         byte[] online = new byte[count];
+        ushort[] levels = new ushort[count];
+        byte[] classIds = new byte[count];
+        long[] lastOnline = new long[count];
         for (int i = 0; i < count; i++)
         {
             GuildMemberRecord m = guild.Members[i];
             names[i] = m.Name;
             ranks[i] = (byte)m.Rank;
-            online[i] = _state.ById.ContainsKey(m.CharacterId) ? (byte)1 : (byte)0;
+            if (_state.ById.TryGetValue(m.CharacterId, out SocialMember? live))
+            {
+                online[i] = 1;
+                levels[i] = live.Level;
+                classIds[i] = live.ClassId;
+                lastOnline[i] = 0L;
+            }
+            else
+            {
+                online[i] = 0;
+                levels[i] = m.Level;
+                classIds[i] = m.ClassId;
+                lastOnline[i] = m.LastOnlineUnixSeconds;
+            }
         }
 
+        (ushort bxhRank, uint totalPower) = _directory.ComputeRankAndPowerLocked(guild);
+        long createdUnix = guild.CreatedUtc.ToUnixTimeSeconds();
         uint cost = this.CreateCost();
         for (int i = 0; i < count; i++)
         {
             if (_state.ById.TryGetValue(guild.Members[i].CharacterId, out SocialMember? member))
             {
-                output.Add((member.ConnectionId, new GuildInfoView(guild.Name, guild.Tag, guild.Members[i].Rank, names, ranks, online, cost)));
+                output.Add((member.ConnectionId, new GuildInfoView(
+                    guild.Name,
+                    guild.Tag,
+                    guild.Members[i].Rank,
+                    names,
+                    ranks,
+                    online,
+                    cost,
+                    levels,
+                    classIds,
+                    lastOnline,
+                    createdUnix,
+                    guild.Notice,
+                    bxhRank,
+                    totalPower)));
             }
+        }
+    }
+
+    private void CollectApplicationUpdatesLocked(HashSet<Guid> touchedGuildIds, List<(ulong[] Officers, GuildApplicationsView View)> output)
+    {
+        if (_applications is null || touchedGuildIds.Count == 0)
+        {
+            return;
+        }
+
+        foreach (Guid gid in touchedGuildIds)
+        {
+            if (_state.Guilds.TryGetValue(gid, out Guild? other))
+            {
+                List<ulong> officers = [];
+                _applications.CollectOnlineOfficersLocked(other, officers);
+                if (officers.Count > 0)
+                {
+                    output.Add(([.. officers], _applications.BuildApplicationsViewLocked(other)));
+                }
+            }
+        }
+    }
+
+    private void SendApplicationUpdates(List<(ulong[] Officers, GuildApplicationsView View)> updates)
+    {
+        for (int i = 0; i < updates.Count; i++)
+        {
+            _sink.SendGuildApplications(updates[i].Officers, updates[i].View);
         }
     }
 
@@ -613,7 +798,7 @@ internal sealed class GuildCommands
         }
     }
 
-    internal GuildInfoView EmptyView() => new(string.Empty, string.Empty, GuildRank.None, [], [], [], this.CreateCost());
+    internal GuildInfoView EmptyView() => new(string.Empty, string.Empty, GuildRank.None, [], [], [], this.CreateCost(), [], [], [], 0L, string.Empty, 0, 0U);
 
     internal uint CreateCost() => (uint)Math.Clamp(_createCost(), 0L, uint.MaxValue);
 }

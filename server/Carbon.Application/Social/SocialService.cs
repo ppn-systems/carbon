@@ -31,6 +31,9 @@ public sealed class SocialService : ISocialService, IGuildChannel, IPlayerPresen
     private readonly SocialState _state;
     private readonly FriendCommands _friends;
     private readonly GuildCommands _guilds;
+    private readonly GuildDirectoryQueries _directory;
+    private readonly GuildApplicationCommands _applications;
+    private readonly TimeProvider _time;
 
     /// <summary>Initializes a new instance of the <see cref="SocialService"/> class.</summary>
     /// <param name="rules">Request limits and offer lifetime.</param>
@@ -60,10 +63,13 @@ public sealed class SocialService : ISocialService, IGuildChannel, IPlayerPresen
         ArgumentNullException.ThrowIfNull(notices);
         GuildNameRules names = new(mask ?? throw new ArgumentNullException(nameof(mask)));
         ArgumentNullException.ThrowIfNull(createCostGold);
-        TimeProvider clock = time ?? TimeProvider.System;
+        _time = time ?? TimeProvider.System;
         _state = new SocialState(notices, store, logger ?? NullLogger.Instance);
-        _friends = new FriendCommands(_state, rules, sink, blocks, clock);
-        _guilds = new GuildCommands(_state, rules, sink, blocks, gold, createCostGold, names, clock);
+        _directory = new GuildDirectoryQueries(_state);
+        _friends = new FriendCommands(_state, rules, sink, blocks, _time);
+        _guilds = new GuildCommands(_state, rules, sink, blocks, gold, createCostGold, names, _directory, _time);
+        _applications = new GuildApplicationCommands(_state, rules, sink, _guilds, _directory, _time);
+        _guilds.AttachApplications(_applications);
     }
 
     /// <summary>Gets the number of guilds.</summary>
@@ -73,8 +79,12 @@ public sealed class SocialService : ISocialService, IGuildChannel, IPlayerPresen
     /// <param name="guilds">The guilds.</param>
     public void LoadGuilds(IReadOnlyList<GuildRecord> guilds) => _guilds.LoadGuilds(guilds);
 
+    /// <summary>Loads pending guild join applications (boot, right after <see cref="LoadGuilds"/>).</summary>
+    /// <param name="applications">The pending applications.</param>
+    public void LoadGuildApplications(IReadOnlyList<GuildApplicationRecord> applications) => _applications.LoadApplications(applications);
+
     /// <inheritdoc/>
-    public void OnPlayerEntered(ulong connectionId, Guid characterId, string characterName, ulong networkId)
+    public void OnPlayerEntered(ulong connectionId, Guid characterId, string characterName, ulong networkId, ushort level = 1, byte classId = 255)
     {
         ArgumentException.ThrowIfNullOrEmpty(characterName);
         SocialMember member;
@@ -90,13 +100,86 @@ public sealed class SocialService : ISocialService, IGuildChannel, IPlayerPresen
         this.OnPlayerLeft(connectionId);
         lock (_state.Gate)
         {
-            member = new SocialMember(connectionId, characterId, characterName);
+            member = new SocialMember(connectionId, characterId, characterName, Math.Max((ushort)1, level), classId);
             _state.ByConnection[connectionId] = member;
             _state.ById[characterId] = member;
             _state.ByName[characterName] = member;
+            if (_state.GuildOf.TryGetValue(characterId, out Guild? guild))
+            {
+                int idx = guild.IndexOf(characterId);
+                if (idx >= 0)
+                {
+                    guild.Members[idx] = guild.Members[idx] with
+                    {
+                        Name = characterName,
+                        Level = member.Level,
+                        ClassId = classId,
+                        LastOnlineUnixSeconds = 0L,
+                    };
+                }
+            }
         }
 
         _ = this.LoadAndAnnounceAsync(member);
+    }
+
+    /// <inheritdoc/>
+    public void OnPlayerLevelChanged(ulong connectionId, Guid characterId, ushort level)
+    {
+        ushort safeLevel = Math.Max((ushort)1, level);
+        List<ulong> friendsOnline = [];
+        List<(ulong, GuildInfoView)> infos = [];
+        string name;
+        byte classId;
+        lock (_state.Gate)
+        {
+            if (!_state.ByConnection.TryGetValue(connectionId, out SocialMember? member) || member.CharacterId != characterId)
+            {
+                return;
+            }
+
+            if (member.Level == safeLevel)
+            {
+                return;
+            }
+
+            member.Level = safeLevel;
+            name = member.Name;
+            classId = member.ClassId;
+            foreach (Guid friendId in member.Friends.Keys)
+            {
+                if (_state.ById.TryGetValue(friendId, out SocialMember? friend) &&
+                    friend.Friends.TryGetValue(characterId, out FriendRecord? cached))
+                {
+                    friend.Friends[characterId] = cached with { Level = safeLevel };
+                    friendsOnline.Add(friend.ConnectionId);
+                }
+            }
+
+            if (_state.GuildOf.TryGetValue(characterId, out Guild? guild))
+            {
+                int idx = guild.IndexOf(characterId);
+                if (idx >= 0)
+                {
+                    guild.Members[idx] = guild.Members[idx] with { Level = safeLevel };
+                }
+
+                _guilds.CollectGuildInfosLocked(guild, infos);
+            }
+        }
+
+        if (friendsOnline.Count > 0)
+        {
+            _sink.SendFriendPresence(
+                System.Runtime.InteropServices.CollectionsMarshal.AsSpan(friendsOnline),
+                name,
+                online: true,
+                safeLevel,
+                classId,
+                0L);
+        }
+
+        _guilds.SendInfos(infos);
     }
 
     /// <inheritdoc/>
@@ -105,6 +188,9 @@ public sealed class SocialService : ISocialService, IGuildChannel, IPlayerPresen
         List<ulong> friendsOnline = [];
         List<(ulong, GuildInfoView)> infos = [];
         string name;
+        ushort level;
+        byte classId;
+        long nowUnix = Math.Max(0L, _time.GetUtcNow().ToUnixTimeSeconds());
         lock (_state.Gate)
         {
             if (!_state.ByConnection.Remove(connectionId, out SocialMember? member))
@@ -115,16 +201,40 @@ public sealed class SocialService : ISocialService, IGuildChannel, IPlayerPresen
             _ = _state.ById.Remove(member.CharacterId);
             _ = _state.ByName.Remove(member.Name);
             name = member.Name;
-            _friends.CollectOnlineFriendsLocked(member, friendsOnline);
+            level = member.Level;
+            classId = member.ClassId;
+
+            foreach (Guid friendId in member.Friends.Keys)
+            {
+                if (_state.ById.TryGetValue(friendId, out SocialMember? friend) &&
+                    friend.Friends.TryGetValue(member.CharacterId, out FriendRecord? cached))
+                {
+                    friend.Friends[member.CharacterId] = cached with { Level = level, ClassId = classId, LastOnlineUnixSeconds = nowUnix };
+                    friendsOnline.Add(friend.ConnectionId);
+                }
+            }
+
             if (_state.GuildOf.TryGetValue(member.CharacterId, out Guild? guild))
             {
+                int idx = guild.IndexOf(member.CharacterId);
+                if (idx >= 0)
+                {
+                    guild.Members[idx] = guild.Members[idx] with { Level = level, ClassId = classId, LastOnlineUnixSeconds = nowUnix };
+                }
+
                 _guilds.CollectGuildInfosLocked(guild, infos);
             }
         }
 
         if (friendsOnline.Count > 0)
         {
-            _sink.SendFriendPresence(System.Runtime.InteropServices.CollectionsMarshal.AsSpan(friendsOnline), name, online: false);
+            _sink.SendFriendPresence(
+                System.Runtime.InteropServices.CollectionsMarshal.AsSpan(friendsOnline),
+                name,
+                online: false,
+                level,
+                classId,
+                nowUnix);
         }
 
         _guilds.SendInfos(infos);
@@ -151,8 +261,31 @@ public sealed class SocialService : ISocialService, IGuildChannel, IPlayerPresen
     public ValueTask FriendAsync(ulong connectionId, FriendAction action, string? targetName) => _friends.HandleAsync(connectionId, action, targetName);
 
     /// <inheritdoc/>
-    public ValueTask GuildAsync(ulong connectionId, GuildAction action, string? targetName, string? guildName, string? guildTag) =>
-        _guilds.HandleAsync(connectionId, action, targetName, guildName, guildTag);
+    public ValueTask GuildAsync(ulong connectionId, GuildAction action, string? targetName, string? guildName = null, string? guildTag = null, string? notice = null) =>
+        _guilds.HandleAsync(connectionId, action, targetName, guildName, guildTag, notice);
+
+    /// <inheritdoc/>
+    public ValueTask RequestGuildDirectoryAsync(ulong connectionId, string? searchQuery, GuildDirectorySort sort, ushort page)
+    {
+        GuildDirectoryView? view = null;
+        lock (_state.Gate)
+        {
+            if (_state.ByConnection.TryGetValue(connectionId, out SocialMember? member))
+            {
+                member.LastDirectoryQuery = GuildDirectoryQueries.CleanSearch(searchQuery);
+                member.LastDirectorySort = sort;
+                member.LastDirectoryPage = page;
+                view = _directory.BuildDirectoryViewLocked(member, searchQuery, sort, page);
+            }
+        }
+
+        if (view is not null)
+        {
+            _sink.SendGuildDirectory(connectionId, view);
+        }
+
+        return ValueTask.CompletedTask;
+    }
 
     /// <inheritdoc/>
     public void Dispose() => _state.Dispose();
@@ -179,8 +312,8 @@ public sealed class SocialService : ISocialService, IGuildChannel, IPlayerPresen
         List<ulong> friendsOnline = [];
         List<(ulong, GuildInfoView)> infos = [];
         List<ulong> everyoneElse = [];
-        string[] friendNames;
-        byte[] friendOnline;
+        FriendListView friendListView;
+        GuildApplicationsView? appView = null;
         string[] tagNames;
         string[] tagValues;
         string ownTag = string.Empty;
@@ -193,16 +326,30 @@ public sealed class SocialService : ISocialService, IGuildChannel, IPlayerPresen
 
             for (int i = 0; i < friends.Count; i++)
             {
-                member.Friends[friends[i].FriendId] = friends[i].FriendName;
+                FriendRecord f = friends[i];
+                member.Friends[f.FriendId] = f;
             }
 
             member.FriendsLoaded = true;
-            (friendNames, friendOnline) = _friends.BuildFriendListLocked(member);
-            _friends.CollectOnlineFriendsLocked(member, friendsOnline);
+            friendListView = _friends.BuildFriendListLocked(member);
+            foreach (Guid friendId in member.Friends.Keys)
+            {
+                if (_state.ById.TryGetValue(friendId, out SocialMember? onlineFriend) &&
+                    onlineFriend.Friends.TryGetValue(member.CharacterId, out FriendRecord? cached))
+                {
+                    onlineFriend.Friends[member.CharacterId] = cached with { Level = member.Level, ClassId = member.ClassId, LastOnlineUnixSeconds = 0L };
+                    friendsOnline.Add(onlineFriend.ConnectionId);
+                }
+            }
+
             if (_state.GuildOf.TryGetValue(member.CharacterId, out Guild? guild))
             {
                 ownTag = guild.Tag;
                 _guilds.CollectGuildInfosLocked(guild, infos);
+                if (GuildPermissions.CanManageApplications(guild.RankOf(member.CharacterId)))
+                {
+                    appView = _applications.BuildApplicationsViewLocked(guild);
+                }
             }
             else
             {
@@ -219,13 +366,24 @@ public sealed class SocialService : ISocialService, IGuildChannel, IPlayerPresen
             }
         }
 
-        _sink.SendFriendList(member.ConnectionId, friendNames, friendOnline);
+        _sink.SendFriendList(member.ConnectionId, friendListView);
         if (friendsOnline.Count > 0)
         {
-            _sink.SendFriendPresence(System.Runtime.InteropServices.CollectionsMarshal.AsSpan(friendsOnline), member.Name, online: true);
+            _sink.SendFriendPresence(
+                System.Runtime.InteropServices.CollectionsMarshal.AsSpan(friendsOnline),
+                member.Name,
+                online: true,
+                member.Level,
+                member.ClassId,
+                0L);
         }
 
         _guilds.SendInfos(infos);
+        if (appView is not null)
+        {
+            _sink.SendGuildApplications([member.ConnectionId], appView);
+        }
+
         _sink.SendGuildTags([member.ConnectionId], replace: true, tagNames, tagValues);
         if (ownTag.Length > 0 && everyoneElse.Count > 0)
         {

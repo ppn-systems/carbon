@@ -49,6 +49,29 @@ internal sealed partial class WorldOutboundSink
         }
     }
 
+    /// <inheritdoc/>
+    public void SendBlockedList(ulong connectionId, string[] names)
+    {
+        if (this.TryResolveConnection(connectionId, out IConnection? conn) && conn is not null)
+        {
+            _ = DispatchBlockedListAsync(conn, names, _logger);
+        }
+    }
+
+    private static async Task DispatchBlockedListAsync(IConnection connection, string[] names, ILogger logger)
+    {
+        try
+        {
+            using PacketScope<BlockedList> lease = PacketFactory<BlockedList>.Acquire();
+            lease.Value.Names = names ?? [];
+            await SendStreamAsync(connection, lease.Value).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            LogSendFailure(logger, nameof(BlockedList), ex);
+        }
+    }
+
     private static async Task DispatchChatSettingsAsync(IConnection connection, ushort worldFeeDiamonds, ILogger logger)
     {
         try

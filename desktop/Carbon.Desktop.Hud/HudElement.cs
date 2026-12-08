@@ -53,9 +53,6 @@ internal enum HudElement : byte
     /// <summary>The chat panel at the bottom-left (ADR-058).</summary>
     Chat,
 
-    /// <summary>The Social panel, friends and guild (ADR-060).</summary>
-    Social,
-
     /// <summary>The level-up banner at the top centre with the points to spend.</summary>
     LevelUpBanner,
 

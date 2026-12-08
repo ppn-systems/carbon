@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Contracts.Social;
+using Carbon.Desktop.Abstractions.Audio;
 using Carbon.Desktop.Abstractions.Chat;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.Social;
@@ -120,7 +121,8 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
             _skillsModal,
             _forgeModal,
             _repairWidget,
-            _worldMap);
+            _worldMap,
+            _social);
         this.Input = new HudInput(
             _state,
             this.Settings,
@@ -261,12 +263,22 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
     /// <param name="mouseWindowPos">Mouse in window pixels, if any.</param>
     /// <param name="windowWidth">Window width.</param>
     /// <param name="windowHeight">Window height.</param>
-    public void UpdateSocial(ISocialSession social, string selfName, float frameDt, Vector2? mouseWindowPos, int windowWidth, int windowHeight)
+    /// <param name="chatSession">Optional chat session for accepting/declining offers or unblocking players.</param>
+    /// <param name="localBalance">Local player's current gold balance for founding-cost checks.</param>
+    public void UpdateSocial(
+        ISocialSession social,
+        string selfName,
+        float frameDt,
+        Vector2? mouseWindowPos,
+        int windowWidth,
+        int windowHeight,
+        IChatSession? chatSession = null,
+        long localBalance = 0L)
     {
         ArgumentNullException.ThrowIfNull(social);
-        (Vector2 mouse, int width, int height) = this.ToCanvas(mouseWindowPos ?? Vector2.Zero, windowWidth, windowHeight);
-        bool mouseOverHud = mouseWindowPos is not null && _state.IsVisible && !_state.HasActiveModal;
-        _social.Update(social, selfName, frameDt, mouseOverHud ? mouse : null, width, height);
+        (Vector2 mouse, _, _) = this.ToCanvas(mouseWindowPos ?? Vector2.Zero, windowWidth, windowHeight);
+        bool mouseOverModal = mouseWindowPos is not null && _state.IsVisible && _state.CurrentModalKind == HudModalKind.Social;
+        _social.Update(social, selfName, frameDt, mouseOverModal ? mouse : null, chatSession, localBalance);
 
         SocialSnapshot snapshot = social.Snapshot;
         _state.Chat.InGuild = snapshot.InGuild;
@@ -505,11 +517,6 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
             {
                 _chat.DrawMenuOverlay(spriteBatch, _resources.GeometryBatch, _resources.UiSkin, hudFont, in screenProj, viewportWidth, viewportHeight, hudFonts.Caption);
             }
-
-            if (!_state.IsSingleplayer && _social.HasOpenMenu)
-            {
-                _social.DrawMenuOverlay(spriteBatch, _resources.GeometryBatch, _resources.UiSkin, hudFont, in screenProj, viewportWidth, viewportHeight);
-            }
         }
 
         // Pass 2 & 3: Active Modal Window & Floating Tooltip/Drag Layer.
@@ -668,13 +675,6 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
                 }
 
                 break;
-            case HudElement.Social:
-                if (!_state.IsSingleplayer)
-                {
-                    _social.DrawSkin(spriteBatch, _resources.UiSkin, f.ViewportWidth, f.ViewportHeight);
-                }
-
-                break;
             case HudElement.LevelUpBanner:
                 _levelUp.DrawSkin(spriteBatch, _resources.UiSkin, f.Font, f.ViewportWidth, f.World.LocalUnspentStatPoints, f.World.LocalUnspentSkillPoints);
                 break;
@@ -761,13 +761,6 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
                 break;
             case HudElement.Chat:
                 _chat.DrawGeometry(_resources.GeometryBatch, _art, f.ViewportWidth, f.ViewportHeight);
-                break;
-            case HudElement.Social:
-                if (!_state.IsSingleplayer)
-                {
-                    _social.DrawGeometry(_resources.GeometryBatch, _art, f.ViewportWidth, f.ViewportHeight);
-                }
-
                 break;
             case HudElement.Toasts:
             case HudElement.ConnectionBanner:
@@ -861,13 +854,6 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
                 break;
             case HudElement.Chat:
                 _chat.DrawText(spriteBatch, f.Fonts.Ui, f.Fonts.NumericCaption, f.ViewportWidth, f.ViewportHeight, f.World.LocalPlayerDiamonds);
-                break;
-            case HudElement.Social:
-                if (!_state.IsSingleplayer)
-                {
-                    _social.DrawText(spriteBatch, f.Fonts.Ui, f.ViewportWidth, f.ViewportHeight);
-                }
-
                 break;
             case HudElement.DeathVeil:
             case HudElement.DeathScreen:

@@ -171,6 +171,7 @@ internal sealed class CharacterPersistence
             : state.SourceCharacter.InventoryBlob;
 
         NeedsComponent needs = _needs.GetForPersistence(state.Entity);
+        DateTimeOffset now = _time.GetUtcNow();
         return state.SourceCharacter with
         {
             Level = state.Level,
@@ -185,7 +186,7 @@ internal sealed class CharacterPersistence
             MaxStamina = state.Stats.MaxStamina,
             SelectedHotbarSlot = state.Session.SelectedHotbarSlot,
             InventoryBlob = blob,
-            UpdatedAtUtc = _time.GetUtcNow(),
+            UpdatedAtUtc = now,
             UnlockedSkills = state.Progression.UnlockedSkillMask,
             ProgressionBlob = CharacterProgressionBinaryCodec.GetOrSerializeShared(state.Progression),
             Gold = state.Wallet.Gold,
@@ -197,6 +198,7 @@ internal sealed class CharacterPersistence
             NeedsPoisonSeconds = needs.PoisonRemainingSeconds,
             NeedsRest = needs.Rest,
             StatusEffects = _statusEffects.Serialize(state.Entity),
+            LastOnlineUtcMs = now.ToUnixTimeMilliseconds(),
         };
     }
 

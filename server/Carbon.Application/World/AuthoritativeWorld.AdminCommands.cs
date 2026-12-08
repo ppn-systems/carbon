@@ -253,6 +253,9 @@ public sealed partial class AuthoritativeWorld
 
         public void GrantExperienceLocked(PlayerState target, uint amount) =>
             world.GrantExperienceLocked(target, amount, out _);
+
+        public void StageLevelChangeLocked(PlayerState state) =>
+            world.StageLevelChangeLocked(state);
     }
 
     private sealed class PendingAdminAction(AdminWorldRequest request)

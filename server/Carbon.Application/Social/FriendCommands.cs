@@ -109,10 +109,8 @@ internal sealed class FriendCommands
     {
         SocialMember requester;
         SocialMember target;
-        string[] requesterNames;
-        byte[] requesterOnline;
-        string[] targetNames;
-        byte[] targetOnline;
+        FriendListView requesterView;
+        FriendListView targetView;
         lock (_state.Gate)
         {
             if (!_state.ById.TryGetValue(targetId, out SocialMember? t))
@@ -154,17 +152,17 @@ internal sealed class FriendCommands
                 return;
             }
 
-            requester.Friends[targetId] = target.Name;
-            target.Friends[requesterId] = requester.Name;
-            (requesterNames, requesterOnline) = this.BuildFriendListLocked(requester);
-            (targetNames, targetOnline) = this.BuildFriendListLocked(target);
-            FriendRecord a = new(requesterId, requester.Name);
-            FriendRecord b = new(targetId, target.Name);
+            FriendRecord a = new(requesterId, requester.Name, requester.Level, requester.ClassId, 0L);
+            FriendRecord b = new(targetId, target.Name, target.Level, target.ClassId, 0L);
+            requester.Friends[targetId] = b;
+            target.Friends[requesterId] = a;
+            requesterView = this.BuildFriendListLocked(requester);
+            targetView = this.BuildFriendListLocked(target);
             _state.Saves.Enqueue(store => store.AddFriendshipAsync(a, b));
         }
 
-        _sink.SendFriendList(requester.ConnectionId, requesterNames, requesterOnline);
-        _sink.SendFriendList(target.ConnectionId, targetNames, targetOnline);
+        _sink.SendFriendList(requester.ConnectionId, requesterView);
+        _sink.SendFriendList(target.ConnectionId, targetView);
         _state.Notices.Notify(requester.ConnectionId, SystemNoticeKind.FriendAdded, target.Name);
         _state.Notices.Notify(target.ConnectionId, SystemNoticeKind.FriendAdded, requester.Name);
         await _state.DrainSavesAsync().ConfigureAwait(false);
@@ -179,11 +177,9 @@ internal sealed class FriendCommands
         }
 
         string friendName;
-        string[] myNames;
-        byte[] myOnline;
+        FriendListView myView;
         SocialMember? other;
-        string[]? otherNames = null;
-        byte[]? otherOnline = null;
+        FriendListView? otherView = null;
         string myName;
         lock (_state.Gate)
         {
@@ -194,12 +190,12 @@ internal sealed class FriendCommands
 
             Guid friendId = Guid.Empty;
             friendName = string.Empty;
-            foreach (KeyValuePair<Guid, string> kvp in me.Friends)
+            foreach (KeyValuePair<Guid, FriendRecord> kvp in me.Friends)
             {
-                if (string.Equals(kvp.Value, name, StringComparison.OrdinalIgnoreCase))
+                if (string.Equals(kvp.Value.FriendName, name, StringComparison.OrdinalIgnoreCase))
                 {
                     friendId = kvp.Key;
-                    friendName = kvp.Value;
+                    friendName = kvp.Value.FriendName;
                     break;
                 }
             }
@@ -212,40 +208,59 @@ internal sealed class FriendCommands
 
             myName = me.Name;
             _ = me.Friends.Remove(friendId);
-            (myNames, myOnline) = this.BuildFriendListLocked(me);
+            myView = this.BuildFriendListLocked(me);
             if (_state.ById.TryGetValue(friendId, out other) && other.Friends.Remove(me.CharacterId))
             {
-                (otherNames, otherOnline) = this.BuildFriendListLocked(other);
+                otherView = this.BuildFriendListLocked(other);
             }
 
             Guid myId = me.CharacterId;
             _state.Saves.Enqueue(store => store.RemoveFriendshipAsync(myId, friendId));
         }
 
-        _sink.SendFriendList(connectionId, myNames, myOnline);
+        _sink.SendFriendList(connectionId, myView);
         _state.Notices.Notify(connectionId, SystemNoticeKind.FriendRemoved, friendName);
-        if (other is not null && otherNames is not null)
+        if (other is not null && otherView is not null)
         {
-            _sink.SendFriendList(other.ConnectionId, otherNames, otherOnline!);
+            _sink.SendFriendList(other.ConnectionId, otherView);
             _state.Notices.Notify(other.ConnectionId, SystemNoticeKind.FriendRemoved, myName);
         }
 
         await _state.DrainSavesAsync().ConfigureAwait(false);
     }
 
-    internal (string[] Names, byte[] Online) BuildFriendListLocked(SocialMember member)
+    internal FriendListView BuildFriendListLocked(SocialMember member)
     {
-        string[] names = new string[member.Friends.Count];
-        byte[] online = new byte[names.Length];
+        int count = member.Friends.Count;
+        string[] names = new string[count];
+        byte[] online = new byte[count];
+        ushort[] levels = new ushort[count];
+        byte[] classIds = new byte[count];
+        long[] lastOnline = new long[count];
         int i = 0;
-        foreach (KeyValuePair<Guid, string> kvp in member.Friends)
+        foreach (KeyValuePair<Guid, FriendRecord> kvp in member.Friends)
         {
-            names[i] = kvp.Value;
-            online[i] = _state.ById.ContainsKey(kvp.Key) ? (byte)1 : (byte)0;
+            FriendRecord stored = kvp.Value;
+            names[i] = stored.FriendName;
+            if (_state.ById.TryGetValue(kvp.Key, out SocialMember? live))
+            {
+                online[i] = 1;
+                levels[i] = live.Level;
+                classIds[i] = live.ClassId;
+                lastOnline[i] = 0L;
+            }
+            else
+            {
+                online[i] = 0;
+                levels[i] = stored.Level;
+                classIds[i] = stored.ClassId;
+                lastOnline[i] = stored.LastOnlineUnixSeconds;
+            }
+
             i++;
         }
 
-        return (names, online);
+        return new FriendListView(names, online, levels, classIds, lastOnline);
     }
 
     internal void CollectOnlineFriendsLocked(SocialMember member, List<ulong> output)

@@ -3,6 +3,7 @@
 using System;
 using System.Numerics;
 using Carbon.Contracts.Entities;
+using Carbon.Desktop.Abstractions.Audio;
 using Carbon.Desktop.Abstractions.Chat;
 using Carbon.Desktop.Abstractions.Social;
 using Carbon.Desktop.Abstractions.World;
@@ -188,35 +189,55 @@ public sealed class HudInput
         return _chat.HandleClick(session, mouse, width, height, social, trade);
     }
 
-    /// <summary>Handles a left click on the Social panel (ADR-060).</summary>
-    /// <param name="social">Friends and guilds.</param>
-    /// <param name="mouseWindowPos">Mouse in window pixels.</param>
-    /// <param name="windowWidth">Window width.</param>
-    /// <param name="windowHeight">Window height.</param>
-    /// <returns><see langword="true"/> when the click was used.</returns>
-    public bool HandleSocialClick(ISocialSession social, Vector2 mouseWindowPos, int windowWidth, int windowHeight)
+    /// <summary>Handles a left click on the Social modal (ADR-060, ADR-066).</summary>
+    public bool HandleSocialClick(
+        ISocialSession social,
+        Vector2 mouseWindowPos,
+        int windowWidth,
+        int windowHeight,
+        IChatSession? chatSession = null,
+        long localBalance = 0L)
     {
         ArgumentNullException.ThrowIfNull(social);
-        if (_state.IsSingleplayer || !_state.IsVisible || _state.HasActiveModal)
+        if (_state.IsSingleplayer || !_state.IsVisible || _state.CurrentModalKind != HudModalKind.Social)
         {
             return false;
         }
 
         (Vector2 mouse, int width, int height) = this.ToCanvas(mouseWindowPos, windowWidth, windowHeight);
-        return _social.HandleClick(social, _state.Chat, mouse, width, height);
+        return _social.HandleClick(social, _state.Chat, mouse, width, height, chatSession, localBalance);
     }
 
-    /// <summary>Scrolls the Social panel's list when the wheel turns over it (ADR-060).</summary>
+    /// <summary>Scrolls the active list inside the Social modal (ADR-060, ADR-066).</summary>
     public bool HandleSocialScroll(int slotDelta, Vector2 mouseWindowPos, int windowWidth, int windowHeight)
     {
-        if (_state.IsSingleplayer || !_state.IsVisible || _state.HasActiveModal)
+        if (_state.IsSingleplayer || !_state.IsVisible || _state.CurrentModalKind != HudModalKind.Social)
         {
             return false;
         }
 
         (Vector2 mouse, int width, int height) = this.ToCanvas(mouseWindowPos, windowWidth, windowHeight);
-        return _social.HandleScroll(slotDelta, mouse, width, height);
+        return _social.HandleScroll(slotDelta, mouse, width, height, _state.Chat);
     }
+
+    /// <summary>Appends a typed character to whichever Social modal text field is focused.</summary>
+    public bool AppendSocialChar(char ch) => _state.Social.AppendChar(ch);
+
+    /// <summary>Deletes one character from whichever Social modal text field is focused.</summary>
+    public bool BackspaceSocialInput() => _state.Social.Backspace();
+
+    /// <summary>Cycles Tab between Create Guild name and tag fields.</summary>
+    public bool CycleSocialInputs() => _state.Social.CycleCreateInputs();
+
+    /// <summary>Submits the active Social input form or confirms the open dialog on Enter.</summary>
+    public bool HandleSocialEnter(ISocialSession social, long localBalance)
+    {
+        ArgumentNullException.ThrowIfNull(social);
+        return _state.Social.IsOpen && _social.HandleEnterPressed(social, localBalance);
+    }
+
+    /// <summary>Handles Escape inside the Social modal (closes confirm dialog or blurs focused field first).</summary>
+    public bool HandleSocialEscape() => _state.Social.IsOpen && _social.HandleEscapePressed();
 
     /// <summary>Scrolls the chat log when the wheel turns over it; returns whether it did (ADR-058).</summary>
     public bool HandleChatScroll(int slotDelta, Vector2 mouseWindowPos, int windowWidth, int windowHeight)

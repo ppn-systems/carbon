@@ -162,6 +162,7 @@ public static class Program
             logger: logger);
 
         social.LoadGuilds(await stores.Social.LoadGuildsAsync().ConfigureAwait(false));
+        social.LoadGuildApplications(await stores.Social.LoadGuildApplicationsAsync().ConfigureAwait(false));
 
         world.Notices = chat;
         chat.GuildChannel = social;

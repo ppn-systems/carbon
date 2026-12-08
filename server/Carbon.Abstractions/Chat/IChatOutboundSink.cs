@@ -37,4 +37,9 @@ public interface IChatOutboundSink
     /// <param name="connectionId">The player's connection.</param>
     /// <param name="worldFeeDiamonds">Diamonds per World line.</param>
     void SendChatSettings(ulong connectionId, ushort worldFeeDiamonds);
+
+    /// <summary>Sends the player's synced blocked-player list (<c>BlockedList</c>, ADR-066).</summary>
+    /// <param name="connectionId">The player's connection.</param>
+    /// <param name="names">Blocked character names.</param>
+    void SendBlockedList(ulong connectionId, string[] names);
 }

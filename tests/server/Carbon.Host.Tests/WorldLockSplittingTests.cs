@@ -237,6 +237,8 @@ public sealed class WorldLockSplittingTests(ITestOutputHelper output)
 
         public void SendChatSettings(ulong connectionId, ushort worldFeeDiamonds) => this.ProbeWorldLockReleased();
 
+        public void SendBlockedList(ulong connectionId, string[] names) => this.ProbeWorldLockReleased();
+
         public void SendEnhancementAnnouncement(ReadOnlySpan<ulong> recipientConnectionIds, string playerName, ushort itemId, EnhancementOutcome outcome, byte level) =>
             this.ProbeWorldLockReleased();
 

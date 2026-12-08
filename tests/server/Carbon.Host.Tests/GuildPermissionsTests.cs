@@ -43,4 +43,14 @@ public sealed class GuildPermissionsTests
     [InlineData(GuildRank.Leader, 5, false)]
     [InlineData(GuildRank.Leader, 1, true)]
     public void CanLeave_LeaderOnlyWhenAlone(GuildRank actor, int members, bool expected) => GuildPermissions.CanLeave(actor, members).Should().Be(expected);
+
+    [Theory]
+    [InlineData(GuildRank.Member, false)]
+    [InlineData(GuildRank.Officer, true)]
+    [InlineData(GuildRank.Leader, true)]
+    public void NoticeAndApplications_LeaderAndOfficers(GuildRank actor, bool expected)
+    {
+        GuildPermissions.CanEditNotice(actor).Should().Be(expected);
+        GuildPermissions.CanManageApplications(actor).Should().Be(expected);
+    }
 }

@@ -87,6 +87,61 @@ internal sealed class WorldModalInputRouter(
             windowHeight);
     }
 
+    public void HandleSocialModalInput(in DesktopInputFrame input, int windowWidth, int windowHeight, float dt)
+    {
+        if (hudState.IsSocialInputCapturingText)
+        {
+            if (input.ChatTabPressed)
+            {
+                _ = hud.Input.CycleSocialInputs();
+            }
+
+            if (input.ConfirmPressed)
+            {
+                _ = hud.Input.HandleSocialEnter(session.Social, session.LocalPlayerGold);
+            }
+
+            if (input.BackspacePressed)
+            {
+                _backspaceHoldTime = 0f;
+                _backspaceRepeatTime = 0f;
+                _ = hud.Input.BackspaceSocialInput();
+            }
+            else if (input.BackspaceDown)
+            {
+                _backspaceHoldTime += dt;
+                if (_backspaceHoldTime >= 0.36f)
+                {
+                    _backspaceRepeatTime += dt;
+                    if (_backspaceRepeatTime >= 0.055f)
+                    {
+                        _backspaceRepeatTime = 0f;
+                        _ = hud.Input.BackspaceSocialInput();
+                    }
+                }
+            }
+            else
+            {
+                _backspaceHoldTime = 0f;
+                _backspaceRepeatTime = 0f;
+            }
+        }
+        else
+        {
+            _backspaceHoldTime = 0f;
+            _backspaceRepeatTime = 0f;
+            if (input.ConfirmPressed)
+            {
+                _ = hud.Input.HandleSocialEnter(session.Social, session.LocalPlayerGold);
+            }
+        }
+
+        if (input.LeftClickPressed)
+        {
+            _ = hud.Input.HandleSocialClick(session.Social, input.MouseScreenPosition, windowWidth, windowHeight, session.Chat, session.LocalPlayerGold);
+        }
+    }
+
     public void HandleSettingsModalClick(in DesktopInputFrame input, int windowWidth, int windowHeight)
     {
         if (!input.LeftClickPressed)
@@ -159,13 +214,13 @@ internal sealed class WorldModalInputRouter(
         {
             _ = hud.Input.HandleWorldMapScroll(-scrollSlotDelta, mouseScreenPosition, windowWidth, windowHeight);
         }
+        else if (hudState.ShowSocialModal)
+        {
+            _ = hud.Input.HandleSocialScroll(scrollSlotDelta, mouseScreenPosition, windowWidth, windowHeight);
+        }
         else if (hud.Input.HandleChatScroll(scrollSlotDelta, mouseScreenPosition, windowWidth, windowHeight))
         {
             // The wheel over the chat panel scrolls its history (ADR-058).
-        }
-        else if (hud.Input.HandleSocialScroll(scrollSlotDelta, mouseScreenPosition, windowWidth, windowHeight))
-        {
-            // The wheel over the Social panel scrolls its list (ADR-060).
         }
         else if (hud.Input.TryZoomMinimap(mouseScreenPosition, -scrollSlotDelta, windowWidth))
         {

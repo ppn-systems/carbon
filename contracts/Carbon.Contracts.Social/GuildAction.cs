@@ -31,4 +31,19 @@ public enum GuildAction : byte
 
     /// <summary>Close the guild and remove every member. Leader only.</summary>
     Disband = 8,
+
+    /// <summary>Update the guild notice / MOTD. Leader and officers (ADR-066).</summary>
+    SetNotice = 9,
+
+    /// <summary>Submit a join application to a guild identified by <c>GuildTag</c> (ADR-066).</summary>
+    Apply = 10,
+
+    /// <summary>Withdraw a pending join application identified by <c>GuildTag</c> (ADR-066).</summary>
+    CancelApplication = 11,
+
+    /// <summary>Approve a pending join application from <c>TargetName</c>. Leader and officers (ADR-066).</summary>
+    AcceptApplication = 12,
+
+    /// <summary>Decline a pending join application from <c>TargetName</c>. Leader and officers (ADR-066).</summary>
+    DeclineApplication = 13,
 }

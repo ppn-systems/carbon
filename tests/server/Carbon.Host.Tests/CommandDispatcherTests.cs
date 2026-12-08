@@ -256,6 +256,10 @@ public sealed class CommandDispatcherTests
         public void SendChatSettings(ulong connectionId, ushort worldFeeDiamonds)
         {
         }
+
+        public void SendBlockedList(ulong connectionId, string[] names)
+        {
+        }
     }
 
     private sealed class InMemoryAccountStore : IAccountStore
