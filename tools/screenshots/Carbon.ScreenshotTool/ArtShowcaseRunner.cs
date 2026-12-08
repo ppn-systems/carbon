@@ -87,6 +87,7 @@ internal static class ArtShowcaseRunner
         (135, "attack_leap", ActionAnimationKind.MonsterStrike, "Sand Wyrm", "Wyrm Scale"),
         (136, "attack_spell", ActionAnimationKind.MonsterHeavySlam, "Tundra Yeti", "Yeti Fur"),
         (137, "attack_spell", ActionAnimationKind.MonsterSpellCast, "Reef Siren", "Siren Scale"),
+        (WorldActorCatalog.DeathKnight, "attack_spell", ActionAnimationKind.MonsterSpellCast, "Death Knight", "Bone Shard"),
     ];
 
     // (archetype, attack kind, shape, area radius, half-angle degrees, label): one filmstrip row per monster attack.
@@ -294,6 +295,7 @@ internal static class ArtShowcaseRunner
                 RenderAttackPhaseSheet(window, geom, sprites, font, art, ortho, s_bossAttackLineup, "WORLD BOSS ATTACK PATTERNS, TELEGRAPHS AND IMPACT VFX", Path.Combine(outputDir, "boss_attack_phases.bmp"), rowHeight: 52f, rigHeight: 42f, vfx, s_bossAttackVfx);
                 BossShowcaseSheet.Render(window, geom, sprites, font, art, vfx, ortho, Path.Combine(outputDir, "bosses_showcase.bmp"));
                 BossShowcaseSheet.RenderRound4(window, geom, sprites, font, art, vfx, ortho, Path.Combine(outputDir, "bosses_showcase_2.bmp"));
+                BossShowcaseSheet.RenderCoreLandBosses(window, geom, sprites, font, art, vfx, ortho, Path.Combine(outputDir, "bosses_showcase_3.bmp"));
             }
 
             RenderDayNightEliteSheet(window, geom, sprites, font, art, ortho, Path.Combine(outputDir, "monsters_day_night_elite.bmp"));
