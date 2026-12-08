@@ -26,10 +26,10 @@ public sealed class ConstructionDeltaSyncTests
         (int wallX, int wallY, int benchX, int benchY) = FindBuildableSpot(service, source);
         BuildActor actor = new(OwnerId, wallX, wallY, ToolTier: 3);
 
-        service.PlaceBlueprint(actor, wallX, wallY, StructureType.WoodWall, StructureRotation.North).IsSuccess.Should().BeTrue();
+        service.PlaceBlueprint(actor, wallX, wallY, StructureKind.WoodWall, StructureRotation.North).IsSuccess.Should().BeTrue();
         service.DeliverMaterials(actor, new FakeInventory().With("wood_log", 3), wallX, wallY);
         service.ApplyConstructionWork(actor, wallX, wallY, 1000f).Stage.Should().Be(ConstructionStage.Complete);
-        service.PlaceBlueprint(actor, benchX, benchY, StructureType.Workbench, StructureRotation.North).IsSuccess.Should().BeTrue();
+        service.PlaceBlueprint(actor, benchX, benchY, StructureKind.Workbench, StructureRotation.North).IsSuccess.Should().BeTrue();
         service.DeliverMaterials(actor, new FakeInventory().With("wood_log", 3), benchX, benchY);
         service.ApplyConstructionWork(actor, benchX, benchY, 1f).Code.Should().Be(BuildOutcomeCode.MaterialsNotDelivered);
 
@@ -40,7 +40,7 @@ public sealed class ConstructionDeltaSyncTests
         }
 
         restored.Buildings.TryGetStructure(wallX, wallY, out StructureTile wall).Should().BeTrue();
-        wall.Type.Should().Be(StructureType.WoodWall);
+        wall.Type.Should().Be(StructureKind.WoodWall);
         restored.Construction.TryGetRecord(wallX, wallY, out StructureRecord record).Should().BeTrue();
         record.OwnerId.Should().Be(OwnerId);
         restored.Construction.TryGetSiteAt(benchX + 1, benchY, out int anchorX, out int anchorY, out ConstructionSite site)
@@ -61,12 +61,12 @@ public sealed class ConstructionDeltaSyncTests
     public void ChunkDeltaPacketMapper_RoundTrip_PreservesSitesAndRecords()
     {
         ChunkDelta delta = new(-2, 3);
-        ConstructionSite site = new(StructureType.WoodBed, StructureRotation.East, OwnerId, width: 2, height: 1, costEntries: 1);
+        ConstructionSite site = new(StructureKind.WoodBed, StructureRotation.East, OwnerId, width: 2, height: 1, costEntries: 1);
         site.WorkDone.Should().Be(0f);
         delta.SetSite(4, 5, site);
-        delta.SetStructure(10, 10, BuildingGrid.CreateBlueprint(StructureType.Stove));
-        delta.SetStructureRecord(10, 10, new StructureRecord(OwnerId, 0, 0, StructureRotation.North, StructureType.StoneFloor));
-        delta.SetStructureRecord(11, 10, new StructureRecord(OwnerId, 1, 0, StructureRotation.West, StructureType.None));
+        delta.SetStructure(10, 10, BuildingGrid.CreateBlueprint(StructureKind.Stove));
+        delta.SetStructureRecord(10, 10, new StructureRecord(OwnerId, 0, 0, StructureRotation.North, StructureKind.StoneFloor));
+        delta.SetStructureRecord(11, 10, new StructureRecord(OwnerId, 1, 0, StructureRotation.West, StructureKind.None));
 
         using MapChunkDelta packet = ChunkDeltaPacketMapper.ToPacket(delta);
         using MapChunkDelta received = MapChunkDelta.Deserialize(packet.Serialize());
@@ -75,7 +75,7 @@ public sealed class ConstructionDeltaSyncTests
         decoded.Revision.Should().Be(delta.Revision);
         decoded.Sites.Should().ContainKey(ChunkDelta.ToLocalIndex(4, 5));
         ConstructionSite decodedSite = decoded.Sites[ChunkDelta.ToLocalIndex(4, 5)];
-        decodedSite.Type.Should().Be(StructureType.WoodBed);
+        decodedSite.Type.Should().Be(StructureKind.WoodBed);
         decodedSite.Rotation.Should().Be(StructureRotation.East);
         (decodedSite.Width, decodedSite.Height).Should().Be((2, 1));
         decodedSite.OwnerId.Should().Be(OwnerId);
@@ -94,8 +94,8 @@ public sealed class ConstructionDeltaSyncTests
                 {
                     int x = spawnX + dx;
                     int y = spawnY + dy;
-                    if (service.ValidatePlacement(x, y, StructureType.WoodWall, StructureRotation.North) == BuildOutcomeCode.Ok &&
-                        service.ValidatePlacement(x + 1, y, StructureType.Workbench, StructureRotation.North) == BuildOutcomeCode.Ok &&
+                    if (service.ValidatePlacement(x, y, StructureKind.WoodWall, StructureRotation.North) == BuildOutcomeCode.Ok &&
+                        service.ValidatePlacement(x + 1, y, StructureKind.Workbench, StructureRotation.North) == BuildOutcomeCode.Ok &&
                         Chunk2D.ToChunkCoord(x) == Chunk2D.ToChunkCoord(x + 2))
                     {
                         return (x, y, x + 1, y);

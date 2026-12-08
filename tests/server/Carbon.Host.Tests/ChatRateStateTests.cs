@@ -17,7 +17,7 @@ public sealed class ChatRateStateTests
     [Fact]
     public void Check_FiveLinesInTenSeconds_AreAllowed_AndTheSixthIsRateLimited()
     {
-        ChatRateState state = new();
+        ChatRateLimiter state = new();
         for (int i = 0; i < 5; i++)
         {
             state.Check(ChatChannel.Nearby, s_t0, s_rules, out _).Should().Be(ChatRateDecision.Allowed);
@@ -30,7 +30,7 @@ public sealed class ChatRateStateTests
     [Fact]
     public void Check_TokensRefill_OverTheBucketPeriod()
     {
-        ChatRateState state = new();
+        ChatRateLimiter state = new();
         for (int i = 0; i < 5; i++)
         {
             _ = state.Check(ChatChannel.Nearby, s_t0, s_rules, out _);
@@ -44,7 +44,7 @@ public sealed class ChatRateStateTests
     [Fact]
     public void Check_World_AllowsOneLinePerFiveSeconds_WithoutBlockingOtherChannels()
     {
-        ChatRateState state = new();
+        ChatRateLimiter state = new();
         state.Check(ChatChannel.World, s_t0, s_rules, out _).Should().Be(ChatRateDecision.Allowed);
         state.Check(ChatChannel.World, s_t0.AddSeconds(4), s_rules, out _).Should().Be(ChatRateDecision.RateLimited);
         state.Check(ChatChannel.Whisper, s_t0.AddSeconds(4), s_rules, out _).Should().Be(ChatRateDecision.Allowed);
@@ -54,7 +54,7 @@ public sealed class ChatRateStateTests
     [Fact]
     public void Check_ThreeViolations_Mute_ThenTheMuteEscalates()
     {
-        ChatRateState state = new();
+        ChatRateLimiter state = new();
         DateTimeOffset now = s_t0;
         _ = state.Check(ChatChannel.World, now, s_rules, out _);
         state.Check(ChatChannel.World, now, s_rules, out _).Should().Be(ChatRateDecision.RateLimited);
@@ -81,7 +81,7 @@ public sealed class ChatRateStateTests
     [Fact]
     public void Check_AfterTheResetPeriod_TheEscalationStartsOver()
     {
-        ChatRateState state = new();
+        ChatRateLimiter state = new();
         state.Restore(s_t0, muteLevel: 3);
         DateTimeOffset later = s_t0.AddSeconds(s_rules.MuteResetSeconds + 1);
         _ = state.Check(ChatChannel.World, later, s_rules, out _);
@@ -96,7 +96,7 @@ public sealed class ChatRateStateTests
     [Fact]
     public void Check_ViolationsSpreadBeyondTheWindow_DoNotMute()
     {
-        ChatRateState state = new();
+        ChatRateLimiter state = new();
         DateTimeOffset now = s_t0;
         _ = state.Check(ChatChannel.World, now, s_rules, out _);
         for (int i = 0; i < 6; i++)

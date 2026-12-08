@@ -170,7 +170,7 @@ internal sealed class FurnaceService : IWorldSmeltingService
             {
                 int tileX = (delta.ChunkX * Chunk2D.Size) + (kvp.Key % Chunk2D.Size);
                 int tileY = (delta.ChunkY * Chunk2D.Size) + (kvp.Key / Chunk2D.Size);
-                if (kvp.Value.Type == StructureType.Furnace && kvp.Value.DoorState == DoorState.Open && !_activeSet.Contains(Pack(tileX, tileY)))
+                if (kvp.Value.Type == StructureKind.Furnace && kvp.Value.DoorState == DoorState.Open && !_activeSet.Contains(Pack(tileX, tileY)))
                 {
                     _litScratch.Add(Pack(tileX, tileY));
                 }
@@ -462,7 +462,7 @@ internal sealed class FurnaceService : IWorldSmeltingService
         }
 
         if (!_chunkWorld.Buildings.TryGetStructure(tileX, tileY, out StructureTile structure) ||
-            structure.Type != StructureType.Furnace ||
+            structure.Type != StructureKind.Furnace ||
             structure.IsDestroyed ||
             !_chunkWorld.TryGetDelta(Chunk2D.ToChunkCoord(tileX), Chunk2D.ToChunkCoord(tileY), out delta) ||
             delta is null)
@@ -486,7 +486,7 @@ internal sealed class FurnaceService : IWorldSmeltingService
     {
         furnace = default;
         if (_chunkWorld.Buildings.TryGetStructure(tileX, tileY, out StructureTile structure) &&
-            structure.Type == StructureType.Furnace &&
+            structure.Type == StructureKind.Furnace &&
             !structure.IsDestroyed &&
             _chunkWorld.TryGetDelta(Chunk2D.ToChunkCoord(tileX), Chunk2D.ToChunkCoord(tileY), out delta) &&
             delta is not null)
@@ -505,7 +505,7 @@ internal sealed class FurnaceService : IWorldSmeltingService
         foreach (long key in _stocked)
         {
             Unpack(key, out int tileX, out int tileY);
-            if (!_chunkWorld.Buildings.TryGetStructure(tileX, tileY, out StructureTile structure) || structure.Type != StructureType.Furnace)
+            if (!_chunkWorld.Buildings.TryGetStructure(tileX, tileY, out StructureTile structure) || structure.Type != StructureKind.Furnace)
             {
                 _sweepScratch.Add(key);
             }

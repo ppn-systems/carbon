@@ -21,6 +21,7 @@ using Carbon.Items.Repair;
 using Carbon.Maps.Building;
 using Carbon.Primitives.Random;
 using Carbon.Simulation.World;
+using Carbon.Items.Enhancement;
 
 namespace Carbon.Application.World.Inventory;
 
@@ -28,7 +29,7 @@ namespace Carbon.Application.World.Inventory;
 /// The inventory rules behind the player's inventory commands (audit SOLID-1, extracted from
 /// <see cref="AuthoritativeWorld"/>): crafting at a station, moving/equipping, enhancing at a forge, dropping, and
 /// plus the harvest-tier lookup; slot rules live in <see cref="InventorySlotRules"/>, station lookups in
-/// <see cref="CraftingVenueQuery"/> and loot pickup in <see cref="GroundLootPickup"/>. Each mutation records the slots it changed
+/// <see cref="CraftingVenueQuery"/> and loot pickup in <see cref="GroundLootPickupService"/>. Each mutation records the slots it changed
 /// so the caller can replicate them; stats, experience, persistence and replies stay with the world. Called only under
 /// the world lock.
 /// </summary>
@@ -346,7 +347,7 @@ internal sealed class InventoryService
         modified.Clear();
         modified.Add((slotIndex, remainder));
         // Same ground rules as kill loot (economy.json → groundLoot): reserved for the dropper, then anyone's, then gone.
-        GroundLootRules rules = _economy()?.Config.GroundLoot ?? new GroundLootRules();
+        GroundLootConfig rules = _economy()?.Config.GroundLoot ?? new GroundLootConfig();
         LootClaim claim = LootClaim.FromRules(
             rules,
             state.Session.CharacterId,

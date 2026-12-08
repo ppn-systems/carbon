@@ -6,10 +6,10 @@ using System.IO;
 using System.Text.Json;
 using System.Numerics;
 using Carbon.Creatures.Definitions;
-using Carbon.Creatures.Scaling;
 using Carbon.Creatures.Spawning;
 using Carbon.Maps.Biomes;
 using Carbon.Testing;
+using Carbon.Creatures.Spawning.Config;
 
 namespace Carbon.Creatures.Tests;
 
@@ -65,9 +65,9 @@ internal static class CreatureTestData
 }
 
 /// <summary>Deterministic spawn surface: walkable everywhere, one biome everywhere.</summary>
-internal sealed class FixedBiomeSampler(BiomeType biome) : ISpawnSurface
+internal sealed class FixedBiomeSampler(BiomeKind biome) : ISpawnSurface
 {
-    public bool TrySampleSpawnBiome(Vector2 worldPosition, out BiomeType sampled)
+    public bool TrySampleSpawnBiome(Vector2 worldPosition, out BiomeKind sampled)
     {
         sampled = biome;
         return true;

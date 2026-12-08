@@ -18,7 +18,7 @@ namespace Carbon.Desktop.Hud.Chat;
 /// </summary>
 internal static class CommandArgumentCatalog
 {
-    /// <summary>All valid <c>/locate</c> targets (functional POIs excluding <see cref="PointOfInterestType.None"/> plus all biomes).</summary>
+    /// <summary>All valid <c>/locate</c> targets (functional POIs excluding <see cref="PointOfInterestKind.None"/> plus all biomes).</summary>
     internal static readonly string[] LocateTargets = BuildLocateTargets();
 
     /// <summary>Collects sorted canonical item codes from <paramref name="catalog"/> into <paramref name="destination"/>.</summary>
@@ -80,13 +80,13 @@ internal static class CommandArgumentCatalog
 
     private static string[] BuildLocateTargets()
     {
-        PointOfInterestType[] pois = Enum.GetValues<PointOfInterestType>();
-        BiomeType[] biomes = Enum.GetValues<BiomeType>();
+        PointOfInterestKind[] pois = Enum.GetValues<PointOfInterestKind>();
+        BiomeKind[] biomes = Enum.GetValues<BiomeKind>();
         List<string> names = new(pois.Length + biomes.Length);
 
         for (int i = 0; i < pois.Length; i++)
         {
-            if (pois[i] != PointOfInterestType.None)
+            if (pois[i] != PointOfInterestKind.None)
             {
                 names.Add(pois[i].ToString());
             }

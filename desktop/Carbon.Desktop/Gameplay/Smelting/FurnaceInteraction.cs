@@ -221,7 +221,7 @@ internal sealed class FurnaceInteraction(IWorldSession session, HudOverlayRender
             for (int dx = -StationReach.StructureTiles; dx <= StationReach.StructureTiles; dx++)
             {
                 int d = (dx * dx) + (dy * dy);
-                if (d < best && buildings.TryGetStructure(ptx + dx, pty + dy, out StructureTile st) && st.Type == StructureType.Furnace && !st.IsDestroyed)
+                if (d < best && buildings.TryGetStructure(ptx + dx, pty + dy, out StructureTile st) && st.Type == StructureKind.Furnace && !st.IsDestroyed)
                 {
                     best = d;
                     x = ptx + dx;

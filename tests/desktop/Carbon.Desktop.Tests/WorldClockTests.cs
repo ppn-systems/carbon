@@ -2,7 +2,7 @@
 
 using System;
 using System.IO;
-using Carbon.Creatures.Scaling;
+using Carbon.Creatures.Spawning.Config;
 using Carbon.Desktop.Hud;
 using Carbon.Maps.Generators;
 using Carbon.Testing;

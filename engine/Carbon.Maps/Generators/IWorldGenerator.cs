@@ -15,7 +15,7 @@ public interface IWorldGenerator : ITileSource
     ulong Seed { get; }
 
     /// <summary>Gets the world settings (seed, frequency, tile size).</summary>
-    WorldGenSettings Settings { get; }
+    WorldGenerationConfig Settings { get; }
 
     /// <summary>Gets the building catalog used for landmark and settlement layout.</summary>
     StructureCatalog Structures { get; }

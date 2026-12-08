@@ -173,7 +173,7 @@ public sealed class WorldGameplayScene : GameScene
         {
             focusPos = new Vector2((_options.FocusTileX.Value + 0.5f) * _options.TileSize, (_options.FocusTileY.Value + 0.5f) * _options.TileSize);
         }
-        else if (_options.FocusBiome is BiomeType focusBiome)
+        else if (_options.FocusBiome is BiomeKind focusBiome)
         {
             ChunkWorld2D world = _session.ChunkWorld;
             (int sx, int sy) = world.SpawnTile;

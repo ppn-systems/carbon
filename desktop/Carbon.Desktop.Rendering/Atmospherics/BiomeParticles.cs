@@ -33,29 +33,29 @@ internal static class BiomeParticles
     /// <summary>Gets the particle kinds a biome sheds (empty for biomes without ambient particles).</summary>
     /// <param name="biome">The biome.</param>
     /// <returns>The kinds, in the order they share the biome's budget.</returns>
-    public static ReadOnlySpan<AmbientParticleKind> KindsFor(BiomeType biome)
+    public static ReadOnlySpan<AmbientParticleKind> KindsFor(BiomeKind biome)
     {
-        if (biome is BiomeType.FrozenTundra or BiomeType.AlpinePeaks)
+        if (biome is BiomeKind.FrozenTundra or BiomeKind.AlpinePeaks)
         {
             return s_snow;
         }
 
-        if (biome == BiomeType.VolcanicAshland)
+        if (biome == BiomeKind.VolcanicAshland)
         {
             return s_ashAndEmbers;
         }
 
-        if (biome is BiomeType.MistySwamp or BiomeType.TropicalJungle)
+        if (biome is BiomeKind.MistySwamp or BiomeKind.TropicalJungle)
         {
             return s_spores;
         }
 
-        if (biome == BiomeType.BlossomWoods)
+        if (biome == BiomeKind.BlossomWoods)
         {
             return s_petals;
         }
 
-        if (biome == BiomeType.DuneDesert)
+        if (biome == BiomeKind.DuneDesert)
         {
             return s_sand;
         }

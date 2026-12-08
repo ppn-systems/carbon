@@ -8,11 +8,11 @@ using System.Text.Json;
 using Carbon.Combat.Attacks;
 using Carbon.Contracts.Entities;
 using Carbon.Creatures.Definitions;
-using Carbon.Creatures.Scaling;
 using Carbon.Maps.Biomes;
 using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
+using Carbon.Creatures.Spawning.Config;
 
 namespace Carbon.Creatures.Tests;
 
@@ -159,7 +159,7 @@ public sealed class MonsterCatalogTests
         SpawningConfig config = CreatureTestData.LoadSpawning();
 
         config.SpawnTables.Should().NotBeEmpty();
-        config.SpawnTables.Select(t => t.Biome).Should().NotContain([BiomeType.DeepOcean, BiomeType.ShallowWater]);
+        config.SpawnTables.Select(t => t.Biome).Should().NotContain([BiomeKind.DeepOcean, BiomeKind.ShallowWater]);
         foreach (SpawnTable table in config.SpawnTables)
         {
             foreach (SpawnTableEntry entry in table.Entries)
@@ -176,7 +176,7 @@ public sealed class MonsterCatalogTests
         MonsterCatalog catalog = CreatureTestData.LoadCatalog();
         SpawningConfig config = CreatureTestData.LoadSpawning();
 
-        foreach (BiomeType biome in LandBiomes())
+        foreach (BiomeKind biome in LandBiomes())
         {
             SpawnTable? table = config.SpawnTables.FirstOrDefault(t => t.Biome == biome);
             table.Should().NotBeNull($"{biome} needs a spawn table");
@@ -196,16 +196,16 @@ public sealed class MonsterCatalogTests
         MonsterCatalog catalog = CreatureTestData.LoadCatalog();
         SpawningConfig config = CreatureTestData.LoadSpawning();
 
-        catalog.Definitions.ToArray().Where(d => d.PreferredBiomes.Contains(BiomeType.SkyAbyss)).Select(d => d.Id)
+        catalog.Definitions.ToArray().Where(d => d.PreferredBiomes.Contains(BiomeKind.SkyAbyss)).Select(d => d.Id)
             .Should().BeEmpty("SkyAbyss surrounds a safe-zone town hub and is intentionally monster-free");
-        config.SpawnTables.Should().NotContain(t => t.Biome == BiomeType.SkyAbyss);
+        config.SpawnTables.Should().NotContain(t => t.Biome == BiomeKind.SkyAbyss);
     }
 
     [Fact]
     public void SpawnWeights_RedMesa_SignatureMonstersOutweighGolem()
     {
         SpawningConfig config = CreatureTestData.LoadSpawning();
-        SpawnTable table = config.SpawnTables.Single(t => t.Biome == BiomeType.RedMesa);
+        SpawnTable table = config.SpawnTables.Single(t => t.Biome == BiomeKind.RedMesa);
 
         float Weight(string id) => table.Entries.Single(e => e.Monster == id).Weight;
 
@@ -263,6 +263,6 @@ public sealed class MonsterCatalogTests
         newMaterials.Should().OnlyContain(code => dropped.Contains(code), "every new material drops from a monster's loot table");
     }
 
-    private static IEnumerable<BiomeType> LandBiomes() =>
-        Enum.GetValues<BiomeType>().Where(b => b is not (BiomeType.DeepOcean or BiomeType.ShallowWater or BiomeType.SkyAbyss));
+    private static IEnumerable<BiomeKind> LandBiomes() =>
+        Enum.GetValues<BiomeKind>().Where(b => b is not (BiomeKind.DeepOcean or BiomeKind.ShallowWater or BiomeKind.SkyAbyss));
 }

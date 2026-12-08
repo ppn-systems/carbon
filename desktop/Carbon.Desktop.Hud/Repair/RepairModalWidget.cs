@@ -409,7 +409,7 @@ public sealed class RepairModalWidget
 
     private static void DrawAnvilStructureIcon(GeometryBatch batch, IVectorArtStore? art, Vector2 center, float sizePx)
     {
-        if (art is null || !art.TryGetStructure((byte)StructureType.ForgeAnvil, out CompiledStructureArt? anvilArt) || anvilArt.Shapes.Length == 0)
+        if (art is null || !art.TryGetStructure((byte)StructureKind.ForgeAnvil, out CompiledStructureArt? anvilArt) || anvilArt.Shapes.Length == 0)
         {
             return;
         }

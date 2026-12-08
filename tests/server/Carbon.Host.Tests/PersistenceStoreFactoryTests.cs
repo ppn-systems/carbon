@@ -3,7 +3,6 @@
 using System;
 using System.IO;
 using System.Threading.Tasks;
-using Carbon.Abstractions.Configuration;
 using Carbon.Abstractions.Persistence;
 using Carbon.Infrastructure.Persistence;
 using Carbon.Infrastructure.Persistence.Postgres;
@@ -37,7 +36,7 @@ public sealed class PersistenceStoreFactoryTests
             await stores.BuildPermissions.GrantAsync(10UL, 20UL).ConfigureAwait(true);
             (await stores.BuildPermissions.LoadAllAsync().ConfigureAwait(true)).Should().ContainSingle().Which.Should().Be((10UL, 20UL));
 
-            PersistedTraderSales sale = new(99L, 12L, [1, 0, 0, 0]);
+            TraderStockRecord sale = new(99L, 12L, [1, 0, 0, 0]);
             await stores.TraderStocks.SaveBatchAsync([sale]).ConfigureAwait(true);
             (await stores.TraderStocks.LoadAllAsync().ConfigureAwait(true)).Should().ContainSingle(s => s.TraderKey == 99L && s.Epoch == 12L);
         }

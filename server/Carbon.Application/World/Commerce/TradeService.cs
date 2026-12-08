@@ -38,7 +38,7 @@ internal sealed class TradeService : IWorldTradeService
     private readonly TraderBook _book;
     private readonly PlayerRegistry _players;
     private readonly WorldSimulation _simulation;
-    private readonly Dictionary<ulong, NpcActorMeta> _actors;
+    private readonly Dictionary<ulong, NpcActorProfile> _actors;
     private readonly Func<GameEconomy?> _economy;
     private readonly OutboundTickBuffer _outbound;
     private readonly TimeProvider _time;
@@ -56,7 +56,7 @@ internal sealed class TradeService : IWorldTradeService
         GameplayKey stockKey,
         PlayerRegistry players,
         WorldSimulation simulation,
-        Dictionary<ulong, NpcActorMeta> actors,
+        Dictionary<ulong, NpcActorProfile> actors,
         Func<GameEconomy?> economy,
         OutboundTickBuffer outbound,
         TimeProvider time,
@@ -195,13 +195,13 @@ internal sealed class TradeService : IWorldTradeService
     }
 
     /// <summary>Reads the persisted sales. Call once at boot, then pass them to <see cref="ImportSalesLocked"/>.</summary>
-    public Task<IReadOnlyList<PersistedTraderSales>> ReadSalesAsync(CancellationToken ct = default) => _store.LoadAllAsync(ct);
+    public Task<IReadOnlyList<TraderStockRecord>> ReadSalesAsync(CancellationToken ct = default) => _store.LoadAllAsync(ct);
 
     /// <summary>Imports persisted sales. Call under the world lock.</summary>
-    public void ImportSalesLocked(IReadOnlyList<PersistedTraderSales> rows)
+    public void ImportSalesLocked(IReadOnlyList<TraderStockRecord> rows)
     {
         ArgumentNullException.ThrowIfNull(rows);
-        foreach (PersistedTraderSales row in rows)
+        foreach (TraderStockRecord row in rows)
         {
             int[] sold = new int[row.Sold.Length / 4];
             for (int i = 0; i < sold.Length; i++)
@@ -230,7 +230,7 @@ internal sealed class TradeService : IWorldTradeService
             return Task.CompletedTask;
         }
 
-        List<PersistedTraderSales> rows = new(dirty.Count);
+        List<TraderStockRecord> rows = new(dirty.Count);
         foreach (TraderSalesRecord record in dirty)
         {
             byte[] blob = new byte[record.Sold.Length * 4];
@@ -239,7 +239,7 @@ internal sealed class TradeService : IWorldTradeService
                 BinaryPrimitives.WriteInt32LittleEndian(blob.AsSpan(i * 4), record.Sold[i]);
             }
 
-            rows.Add(new PersistedTraderSales(unchecked((long)record.TraderKey), record.Epoch, blob));
+            rows.Add(new TraderStockRecord(unchecked((long)record.TraderKey), record.Epoch, blob));
         }
 
         return _store.SaveBatchAsync(rows, ct);
@@ -259,7 +259,7 @@ internal sealed class TradeService : IWorldTradeService
         slots > 0 && slots <= maxLines && items == slots && quantities == slots;
 
     private static WorldMutationOutcome Refused(OpStatus status, TradeBatchError error, int line = -1) =>
-        new(status, new TradeBatchReceipt(error, line is >= 0 and < byte.MaxValue ? (byte)line : byte.MaxValue).Pack());
+        new(status, new TraderBatchReceipt(error, line is >= 0 and < byte.MaxValue ? (byte)line : byte.MaxValue).Pack());
 
     private WorldMutationOutcome Finish(in TradeBatchOutcome outcome, PlayerState state, ReadOnlySpan<ItemSlot> before, ulong traderNetworkId, in TraderIdentity trader, GameEconomy economy)
     {
@@ -275,7 +275,7 @@ internal sealed class TradeService : IWorldTradeService
 
         this.StageChanges(state, before);
         OpStatus stock = this.QueueStock(state, traderNetworkId, trader, economy);
-        return new WorldMutationOutcome(stock, new TradeBatchReceipt(TradeBatchError.None, byte.MaxValue).Pack());
+        return new WorldMutationOutcome(stock, new TraderBatchReceipt(TradeBatchError.None, byte.MaxValue).Pack());
     }
 
     private WorldMutationOutcome ExecuteBatch(in WorldCommand command, ulong trader)
@@ -359,7 +359,7 @@ internal sealed class TradeService : IWorldTradeService
             return OpStatus.Forbidden;
         }
 
-        if (!_actors.TryGetValue(traderNetworkId, out NpcActorMeta meta) || meta.TraderProfileId is null ||
+        if (!_actors.TryGetValue(traderNetworkId, out NpcActorProfile meta) || meta.TraderProfileId is null ||
             !_simulation.TryGetEntityByNetworkId(traderNetworkId, out Entity npc) || !_simulation.Entities.HasTransform(npc))
         {
             return OpStatus.NotFound;
@@ -461,10 +461,10 @@ internal sealed class TradeService : IWorldTradeService
     {
         public static readonly NullTraderStockStore Instance = new();
 
-        public Task<IReadOnlyList<PersistedTraderSales>> LoadAllAsync(CancellationToken ct = default) =>
-            Task.FromResult<IReadOnlyList<PersistedTraderSales>>([]);
+        public Task<IReadOnlyList<TraderStockRecord>> LoadAllAsync(CancellationToken ct = default) =>
+            Task.FromResult<IReadOnlyList<TraderStockRecord>>([]);
 
-        public Task SaveBatchAsync(IReadOnlyList<PersistedTraderSales> sales, CancellationToken ct = default) =>
+        public Task SaveBatchAsync(IReadOnlyList<TraderStockRecord> sales, CancellationToken ct = default) =>
             Task.CompletedTask;
     }
 }

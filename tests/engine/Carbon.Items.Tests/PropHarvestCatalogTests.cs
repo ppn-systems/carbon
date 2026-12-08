@@ -17,57 +17,57 @@ public sealed class PropHarvestCatalogTests
     private static readonly PropHarvestTable s_harvest = PropHarvestTable.LoadEmbedded();
 
     // Props that are scenery, not resources.
-    private static readonly HashSet<MapPropType> s_notHarvestable = [MapPropType.None, MapPropType.AncientShrine];
+    private static readonly HashSet<MapPropKind> s_notHarvestable = [MapPropKind.None, MapPropKind.AncientShrine];
 
     // The exact item each prop drops. A tag check is not enough: a berry herb is a "plant" too, and that is how a
     // mushroom once dropped berry herbs. Change a drop here and in props.json together.
-    private static readonly Dictionary<MapPropType, string> s_expectedDrop = new()
+    private static readonly Dictionary<MapPropKind, string> s_expectedDrop = new()
     {
-        [MapPropType.OakTree] = "wood_log",
-        [MapPropType.PineTree] = "wood_log",
-        [MapPropType.SnowPine] = "wood_log",
-        [MapPropType.PalmTree] = "wood_log",
-        [MapPropType.BirchTree] = "wood_log",
-        [MapPropType.WillowTree] = "wood_log",
-        [MapPropType.DeadTree] = "wood_log",
-        [MapPropType.AcaciaTree] = "wood_log",
-        [MapPropType.CherryBlossomTree] = "wood_log",
-        [MapPropType.Boulder] = "stone_chunk",
-        [MapPropType.BasaltPillar] = "stone_chunk",
-        [MapPropType.CopperVein] = "copper_ore",
-        [MapPropType.IronVein] = "iron_ore",
-        [MapPropType.SilverVein] = "silverthorn_ore",
-        [MapPropType.GoldVein] = "gold_ore",
-        [MapPropType.EmberiteVein] = "emberite_ore",
-        [MapPropType.StarfallVein] = "starfall_ore",
-        [MapPropType.CoalDeposit] = "coal",
-        [MapPropType.CrystalCluster] = "mana_crystal",
-        [MapPropType.GlacialCrystal] = "mana_crystal",
-        [MapPropType.Cactus] = "cactus_fiber",
-        [MapPropType.Bush] = "berries",
-        [MapPropType.MushroomCluster] = "wild_mushroom",
-        [MapPropType.DryBush] = "plant_fiber",
-        [MapPropType.DuneGrass] = "plant_fiber",
-        [MapPropType.LooseStones] = "stone_chunk",
-        [MapPropType.FallenBranch] = "wood_log",
+        [MapPropKind.OakTree] = "wood_log",
+        [MapPropKind.PineTree] = "wood_log",
+        [MapPropKind.SnowPine] = "wood_log",
+        [MapPropKind.PalmTree] = "wood_log",
+        [MapPropKind.BirchTree] = "wood_log",
+        [MapPropKind.WillowTree] = "wood_log",
+        [MapPropKind.DeadTree] = "wood_log",
+        [MapPropKind.AcaciaTree] = "wood_log",
+        [MapPropKind.CherryBlossomTree] = "wood_log",
+        [MapPropKind.Boulder] = "stone_chunk",
+        [MapPropKind.BasaltPillar] = "stone_chunk",
+        [MapPropKind.CopperVein] = "copper_ore",
+        [MapPropKind.IronVein] = "iron_ore",
+        [MapPropKind.SilverVein] = "silverthorn_ore",
+        [MapPropKind.GoldVein] = "gold_ore",
+        [MapPropKind.EmberiteVein] = "emberite_ore",
+        [MapPropKind.StarfallVein] = "starfall_ore",
+        [MapPropKind.CoalDeposit] = "coal",
+        [MapPropKind.CrystalCluster] = "mana_crystal",
+        [MapPropKind.GlacialCrystal] = "mana_crystal",
+        [MapPropKind.Cactus] = "cactus_fiber",
+        [MapPropKind.Bush] = "berries",
+        [MapPropKind.MushroomCluster] = "wild_mushroom",
+        [MapPropKind.DryBush] = "plant_fiber",
+        [MapPropKind.DuneGrass] = "plant_fiber",
+        [MapPropKind.LooseStones] = "stone_chunk",
+        [MapPropKind.FallenBranch] = "wood_log",
     };
 
     // The exact bonus item each prop may drop; props not listed have no bonus.
-    private static readonly Dictionary<MapPropType, string> s_expectedBonus = new()
+    private static readonly Dictionary<MapPropKind, string> s_expectedBonus = new()
     {
-        [MapPropType.GoldVein] = "rough_gem",
-        [MapPropType.BasaltPillar] = "rough_gem",
-        [MapPropType.MushroomCluster] = "glowcap",
-        [MapPropType.PalmTree] = "coconut",
-        [MapPropType.DeadTree] = "charcoal",
+        [MapPropKind.GoldVein] = "rough_gem",
+        [MapPropKind.BasaltPillar] = "rough_gem",
+        [MapPropKind.MushroomCluster] = "glowcap",
+        [MapPropKind.PalmTree] = "coconut",
+        [MapPropKind.DeadTree] = "charcoal",
     };
 
     [Fact]
     public void ResolveDrop_EveryPropType_DropsExactlyTheExpectedItem()
     {
-        foreach (MapPropType type in Enum.GetValues<MapPropType>())
+        foreach (MapPropKind type in Enum.GetValues<MapPropKind>())
         {
-            ItemSlot drop = PropHarvestCatalog.ResolveDrop(s_rules, s_harvest, type, out uint xp);
+            ItemSlot drop = PropHarvestDropResolver.ResolveDrop(s_rules, s_harvest, type, out uint xp);
             if (s_notHarvestable.Contains(type))
             {
                 drop.IsEmpty.Should().BeTrue($"{type} is scenery");
@@ -94,10 +94,10 @@ public sealed class PropHarvestCatalogTests
     [Fact]
     public void ResolveBonusDrop_EveryPropType_RollsOnlyTheExpectedBonus()
     {
-        foreach (MapPropType type in Enum.GetValues<MapPropType>())
+        foreach (MapPropKind type in Enum.GetValues<MapPropKind>())
         {
-            ItemSlot lucky = PropHarvestCatalog.ResolveBonusDrop(s_rules, s_harvest, type, roll: 0f);
-            ItemSlot unlucky = PropHarvestCatalog.ResolveBonusDrop(s_rules, s_harvest, type, roll: 0.999f);
+            ItemSlot lucky = PropHarvestDropResolver.ResolveBonusDrop(s_rules, s_harvest, type, roll: 0f);
+            ItemSlot unlucky = PropHarvestDropResolver.ResolveBonusDrop(s_rules, s_harvest, type, roll: 0.999f);
             unlucky.IsEmpty.Should().BeTrue($"{type}'s bonus is a low-chance roll");
             if (s_expectedBonus.TryGetValue(type, out string? bonus))
             {
@@ -113,7 +113,7 @@ public sealed class PropHarvestCatalogTests
     [Fact]
     public void ResolveDrop_MushroomCluster_DropsAMushroomThatIsFood()
     {
-        ItemSlot drop = PropHarvestCatalog.ResolveDrop(s_rules, s_harvest, MapPropType.MushroomCluster, out _);
+        ItemSlot drop = PropHarvestDropResolver.ResolveDrop(s_rules, s_harvest, MapPropKind.MushroomCluster, out _);
         s_rules.ItemCatalog.TryGet(drop.ItemId, out ItemCatalogEntry? item).Should().BeTrue();
 
         item!.Code.Should().Contain("mushroom", "a mushroom prop drops a mushroom, not a herb or berries");

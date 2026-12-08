@@ -64,7 +64,7 @@ internal sealed class PlayerActionService
     private readonly InventoryService _inventory;
     private readonly NeedsService _needs;
     private readonly StaminaService _stamina;
-    private readonly IPlayerActionHost _host;
+    private readonly IPlayerActionContext _host;
     private readonly IGameplayEntropy _entropy;
     private readonly EquipmentWearService _wear;
     private readonly Func<DefinitionRegistry<ushort, SkillDefinition>> _skills;
@@ -85,7 +85,7 @@ internal sealed class PlayerActionService
         InventoryService inventory,
         NeedsService needs,
         StaminaService stamina,
-        IPlayerActionHost host,
+        IPlayerActionContext host,
         IGameplayEntropy entropy,
         Func<DefinitionRegistry<ushort, SkillDefinition>>? skills = null)
     {

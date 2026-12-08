@@ -2,9 +2,9 @@
 
 using System;
 using System.IO;
-using Carbon.Creatures.Scaling;
 using FluentAssertions;
 using Xunit;
+using Carbon.Creatures.Spawning.Config;
 
 namespace Carbon.Creatures.Tests;
 

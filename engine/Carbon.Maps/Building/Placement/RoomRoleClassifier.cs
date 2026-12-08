@@ -77,19 +77,19 @@ public static class RoomRoleClassifier
                         floorCount++;
                     }
 
-                    if (structure.Type == StructureType.WoodBed)
+                    if (structure.Type == StructureKind.WoodBed)
                     {
                         bedCount++;
                     }
-                    else if (structure.Type is StructureType.Workbench or StructureType.ForgeAnvil or StructureType.Furnace)
+                    else if (structure.Type is StructureKind.Workbench or StructureKind.ForgeAnvil or StructureKind.Furnace)
                     {
                         stationCount++;
                     }
-                    else if (structure.Type == StructureType.Stove)
+                    else if (structure.Type == StructureKind.Stove)
                     {
                         stoveCount++;
                     }
-                    else if (structure.Type is StructureType.WoodChest or StructureType.WoodShelf)
+                    else if (structure.Type is StructureKind.WoodChest or StructureKind.WoodShelf)
                     {
                         storageCount++;
                     }

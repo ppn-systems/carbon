@@ -46,7 +46,7 @@ public sealed class TerrainBakeTests
         ProceduralWorldGenerator generator = new(Seed);
         ChunkWorld2D world = new(generator);
         (int sx, int sy) = generator.SpawnTile;
-        BiomeLocator.TryFind(generator, BiomeType.ShallowWater, sx, sy, 2400, out int wx, out int wy).Should().BeTrue();
+        BiomeLocator.TryFind(generator, BiomeKind.ShallowWater, sx, sy, 2400, out int wx, out int wy).Should().BeTrue();
         Chunk2D water = StreamAround(world, (wx, wy));
         Chunk2D land = StreamAround(world, world.SpawnTile);
         ChunkGeometryBaker waterBaker = new();
@@ -64,7 +64,7 @@ public sealed class TerrainBakeTests
     public void BiomeBlueprints_EveryBiome_DefinesSurfaceAndDecalLayers()
     {
         VectorArtLibrary art = LoadArt();
-        foreach (BiomeType biome in Enum.GetValues<BiomeType>())
+        foreach (BiomeKind biome in Enum.GetValues<BiomeKind>())
         {
             art.TryGetBiome((byte)biome, out CompiledBiomeArt? biomeArt).Should().BeTrue();
             biomeArt!.Surface.Colors.Should().NotBeEmpty();

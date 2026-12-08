@@ -86,7 +86,7 @@ public sealed class WorldDebugOverridesTests
 
         Vector2 spawn = world.DebugSpawnPosition!.Value;
         ProceduralWorldGenerator generator = new(1337UL);
-        generator.SampleTile((int)MathF.Floor(spawn.X / 32f), (int)MathF.Floor(spawn.Y / 32f)).Biome.Should().Be(BiomeType.AncientForest);
+        generator.SampleTile((int)MathF.Floor(spawn.X / 32f), (int)MathF.Floor(spawn.Y / 32f)).Biome.Should().Be(BiomeKind.AncientForest);
     }
 
     [Fact]

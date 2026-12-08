@@ -31,7 +31,7 @@ public sealed class BuildReachTests
 
         (int tx, int ty) = TileAtDistance(at, 1.8f, 2.4f);
 
-        world.TryPlaceStructure(Builder, tx, ty, StructureType.WoodWall).Status.Should().NotBe(OpStatus.OutOfRange);
+        world.TryPlaceStructure(Builder, tx, ty, StructureKind.WoodWall).Status.Should().NotBe(OpStatus.OutOfRange);
     }
 
     [Fact]
@@ -41,7 +41,7 @@ public sealed class BuildReachTests
 
         (int tx, int ty) = TileAtDistance(at, 5.6f, 6.4f);
 
-        world.TryPlaceStructure(Builder, tx, ty, StructureType.WoodWall).Status.Should().Be(OpStatus.OutOfRange);
+        world.TryPlaceStructure(Builder, tx, ty, StructureKind.WoodWall).Status.Should().Be(OpStatus.OutOfRange);
     }
 
     [Fact]
@@ -53,8 +53,8 @@ public sealed class BuildReachTests
         (int inX, int inY) = TileAtDistance(at, 3.6f, 3.95f);
         (int outX, int outY) = TileAtDistance(at, 4.1f, 4.6f);
 
-        world.TryPlaceStructure(Builder, inX, inY, StructureType.WoodWall).Status.Should().NotBe(OpStatus.OutOfRange, "3.6–3.95 tiles is within 4 (the old 3.5 refused it)");
-        world.TryPlaceStructure(Builder, outX, outY, StructureType.WoodWall).Status.Should().Be(OpStatus.OutOfRange);
+        world.TryPlaceStructure(Builder, inX, inY, StructureKind.WoodWall).Status.Should().NotBe(OpStatus.OutOfRange, "3.6–3.95 tiles is within 4 (the old 3.5 refused it)");
+        world.TryPlaceStructure(Builder, outX, outY, StructureKind.WoodWall).Status.Should().Be(OpStatus.OutOfRange);
     }
 
     [Fact]
@@ -65,7 +65,7 @@ public sealed class BuildReachTests
 
         (int tx, int ty) = TileAtDistance(at, 5.2f, 5.8f);
 
-        world.TryPlaceStructure(Builder, tx, ty, StructureType.WoodWall).Status.Should().NotBe(OpStatus.OutOfRange, "the server reads the reach from the loaded catalog");
+        world.TryPlaceStructure(Builder, tx, ty, StructureKind.WoodWall).Status.Should().NotBe(OpStatus.OutOfRange, "the server reads the reach from the loaded catalog");
     }
 
     [Fact]

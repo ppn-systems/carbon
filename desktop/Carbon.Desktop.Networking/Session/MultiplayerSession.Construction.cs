@@ -126,7 +126,7 @@ public sealed partial class MultiplayerSession
     }
 
     /// <inheritdoc/>
-    public BuildOutcomeCode PreviewPlacement(int tileX, int tileY, StructureType type, StructureRotation rotation, out int width, out int height)
+    public BuildOutcomeCode PreviewPlacement(int tileX, int tileY, StructureKind type, StructureRotation rotation, out int width, out int height)
     {
         width = 1;
         height = 1;
@@ -159,7 +159,7 @@ public sealed partial class MultiplayerSession
             pkt.TileY,
             Math.Max(1, pkt.Size & 0x0F),
             Math.Max(1, pkt.Size >> 4),
-            (StructureType)pkt.StructureType,
+            (StructureKind)pkt.StructureType,
             (StructureRotation)(pkt.Rotation & 0x03),
             (ConstructionStage)pkt.Stage,
             Math.Clamp(pkt.Progress, 0f, 1f),

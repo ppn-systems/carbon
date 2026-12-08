@@ -17,28 +17,28 @@ public static class LandmarkRules
     [
         // Biome villages: each climate builds a spacious, high-quality settlement safely back from rivers.
         // Stilt houses also stand in the steaming jungle, and desert folk settle farther from scarce water.
-        new(PointOfInterestType.SwampVillage, 36, 2.5f) { RequireFlat = true, HeightLevel = 0, RiverAbove = 10f, RiverAtMost = 22f, Biomes = [BiomeType.MistySwamp, BiomeType.TropicalJungle] },
-        new(PointOfInterestType.DesertVillage, 36, 2.5f) { RequireFlat = true, HeightLevel = 0, RiverAbove = 10f, RiverAtMost = 40f, Biomes = [BiomeType.DuneDesert, BiomeType.RedMesa] },
-        new(PointOfInterestType.SnowVillage, 36, 2.5f) { RequireFlat = true, HeightLevel = 0, RiverAbove = 10f, RiverAtMost = 22f, Biomes = [BiomeType.FrozenTundra] },
+        new(PointOfInterestKind.SwampVillage, 36, 2.5f) { RequireFlat = true, HeightLevel = 0, RiverAbove = 10f, RiverAtMost = 22f, Biomes = [BiomeKind.MistySwamp, BiomeKind.TropicalJungle] },
+        new(PointOfInterestKind.DesertVillage, 36, 2.5f) { RequireFlat = true, HeightLevel = 0, RiverAbove = 10f, RiverAtMost = 40f, Biomes = [BiomeKind.DuneDesert, BiomeKind.RedMesa] },
+        new(PointOfInterestKind.SnowVillage, 36, 2.5f) { RequireFlat = true, HeightLevel = 0, RiverAbove = 10f, RiverAtMost = 22f, Biomes = [BiomeKind.FrozenTundra] },
 
         // Village: flat fertile lowland, near water but outside the flood zone.
-        new(PointOfInterestType.RiverVillage, 36, 2.5f)
+        new(PointOfInterestKind.RiverVillage, 36, 2.5f)
         {
             RequireFlat = true,
             HeightLevel = 0,
             RiverAbove = 10f,
             RiverAtMost = 22f,
-            Biomes = [BiomeType.LushPlains, BiomeType.Savanna, BiomeType.BlossomWoods, BiomeType.AncientForest],
+            Biomes = [BiomeKind.LushPlains, BiomeKind.Savanna, BiomeKind.BlossomWoods, BiomeKind.AncientForest],
             RiverSweetSpot = 15f,
             RiverSlope = 0.1f,
         },
 
         // Shrine: 7x9 stone sanctuary on high summits, scored below villages.
-        new(PointOfInterestType.MountainShrine, 10, 0.5f) { RequireFlat = true, HeightLevel = 2, MinElevation = 0.78f, ScorePerElevation = 1f },
+        new(PointOfInterestKind.MountainShrine, 10, 0.5f) { RequireFlat = true, HeightLevel = 2, MinElevation = 0.78f, ScorePerElevation = 1f },
     ];
 
     /// <summary>Finds the first rule accepting a spot.</summary>
-    public static (PointOfInterestType Type, float Score, int Radius) Evaluate(in MapTile tile, float river, bool flat)
+    public static (PointOfInterestKind Type, float Score, int Radius) Evaluate(in MapTile tile, float river, bool flat)
     {
         foreach (LandmarkRule rule in All)
         {
@@ -48,6 +48,6 @@ public static class LandmarkRules
             }
         }
 
-        return (PointOfInterestType.None, 0f, 0);
+        return (PointOfInterestKind.None, 0f, 0);
     }
 }

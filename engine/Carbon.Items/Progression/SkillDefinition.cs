@@ -21,7 +21,7 @@ public sealed record SkillDefinition(
     HeroArchetypeClass RequiredClass,
     SkillEffectKind EffectKind,
     SkillScalingMode ScalingMode,
-    SkillAnimArchetype AnimArchetype,
+    SkillAnimationArchetype AnimArchetype,
     byte MaxRank,
     float BaseManaCost,
     float ManaPerRank,

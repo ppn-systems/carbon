@@ -2,7 +2,7 @@
 
 using System;
 using System.Numerics;
-using Carbon.Creatures.Scaling;
+using Carbon.Creatures.Spawning.Config;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Data;
 using Carbon.Maps.Streaming;
@@ -26,7 +26,7 @@ public sealed class LandBossLairSource : ILairSource
     private const int ClearingRadiusTiles = 3;
 
     private readonly ChunkWorld2D _world;
-    private readonly BiomeType[] _biomes;
+    private readonly BiomeKind[] _biomes;
     private readonly float _chance;
     private readonly float _minOriginDistanceSq;
     private readonly ulong _seed;
@@ -45,10 +45,10 @@ public sealed class LandBossLairSource : ILairSource
             throw new ArgumentException($"Land boss lair '{config.Monster}' must specify at least one biome.", nameof(config));
         }
 
-        _biomes = new BiomeType[config.Biomes.Count];
+        _biomes = new BiomeKind[config.Biomes.Count];
         for (int i = 0; i < config.Biomes.Count; i++)
         {
-            if (!Enum.TryParse(config.Biomes[i], ignoreCase: true, out BiomeType biome))
+            if (!Enum.TryParse(config.Biomes[i], ignoreCase: true, out BiomeKind biome))
             {
                 throw new ArgumentException($"Land boss lair '{config.Monster}' names unknown biome '{config.Biomes[i]}'.", nameof(config));
             }
@@ -140,7 +140,7 @@ public sealed class LandBossLairSource : ILairSource
         return true;
     }
 
-    private bool MatchesBiome(BiomeType biome)
+    private bool MatchesBiome(BiomeKind biome)
     {
         for (int i = 0; i < _biomes.Length; i++)
         {
@@ -154,7 +154,7 @@ public sealed class LandBossLairSource : ILairSource
     }
 
     private static bool IsWalkableLand(in MapTile tile) =>
-        !tile.IsSolid && tile.Biome is not (BiomeType.DeepOcean or BiomeType.ShallowWater);
+        !tile.IsSolid && tile.Biome is not (BiomeKind.DeepOcean or BiomeKind.ShallowWater);
 
     private static ulong ComputeSalt(string monsterId)
     {

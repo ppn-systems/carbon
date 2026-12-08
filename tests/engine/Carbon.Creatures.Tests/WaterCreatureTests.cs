@@ -25,6 +25,7 @@ using Carbon.Simulation.World;
 using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
+using Carbon.Creatures.Spawning.Config;
 
 namespace Carbon.Creatures.Tests;
 
@@ -59,7 +60,7 @@ public sealed class WaterCreatureTests
     [Fact]
     public void Update_Land_NeverSpawnsWaterCreatures()
     {
-        List<MonsterSpawnedEvent> spawns = RunSpawner(new FixedBiomeSampler(BiomeType.BeachSand), out MonsterCatalog catalog);
+        List<MonsterSpawnedEvent> spawns = RunSpawner(new FixedBiomeSampler(BiomeKind.BeachSand), out MonsterCatalog catalog);
 
         spawns.Should().NotBeEmpty();
         spawns.Should().OnlyContain(s => catalog.GetDefinition(s.MonsterIndex).Habitat == null, "a land spawn point never yields a water creature");
@@ -69,9 +70,9 @@ public sealed class WaterCreatureTests
     public void Constructor_LandTableListingAWaterCreature_Throws()
     {
         SpawningConfig config = CreatureTestData.LoadSpawning();
-        config.SpawnTables = [.. config.SpawnTables, new SpawnTable { Biome = BiomeType.ShallowWater, Entries = [new SpawnTableEntry { Monster = "shore_crab", Weight = 1f }] }];
+        config.SpawnTables = [.. config.SpawnTables, new SpawnTable { Biome = BiomeKind.ShallowWater, Entries = [new SpawnTableEntry { Monster = "shore_crab", Weight = 1f }] }];
 
-        Action create = () => _ = new MonsterSpawnerSystem(CreatureTestData.LoadCatalog(), config, new FixedBiomeSampler(BiomeType.LushPlains), Vector2.Zero, TestGameplayKeys.Entropy(1UL));
+        Action create = () => _ = new MonsterSpawnerSystem(CreatureTestData.LoadCatalog(), config, new FixedBiomeSampler(BiomeKind.LushPlains), Vector2.Zero, TestGameplayKeys.Entropy(1UL));
 
         create.Should().Throw<ArgumentException>().WithMessage("*shore_crab*");
     }
@@ -82,7 +83,7 @@ public sealed class WaterCreatureTests
         SpawningConfig config = CreatureTestData.LoadSpawning();
         config.WaterSpawnTables = [.. config.WaterSpawnTables.Where(t => t.Tier != WaterDepthTier.Abyss), new WaterSpawnTable { Tier = WaterDepthTier.Abyss, Entries = [new SpawnTableEntry { Monster = "shore_crab", Weight = 1f }] }];
 
-        Action create = () => _ = new MonsterSpawnerSystem(CreatureTestData.LoadCatalog(), config, new FixedBiomeSampler(BiomeType.LushPlains), Vector2.Zero, TestGameplayKeys.Entropy(1UL));
+        Action create = () => _ = new MonsterSpawnerSystem(CreatureTestData.LoadCatalog(), config, new FixedBiomeSampler(BiomeKind.LushPlains), Vector2.Zero, TestGameplayKeys.Entropy(1UL));
 
         create.Should().Throw<ArgumentException>().WithMessage("*shore_crab*");
     }
@@ -184,7 +185,7 @@ public sealed class WaterCreatureTests
     /// <summary>Open water of one tier everywhere.</summary>
     private sealed class FixedWaterSurface(WaterDepthTier tier) : ISpawnSurface
     {
-        public bool TrySampleSpawnBiome(Vector2 worldPosition, out BiomeType biome)
+        public bool TrySampleSpawnBiome(Vector2 worldPosition, out BiomeKind biome)
         {
             biome = WaterDepth.BiomeFor(tier);
             return false;
@@ -216,7 +217,7 @@ public sealed class WaterCreatureTests
                 this.World,
                 this.Catalog,
                 _config,
-                new FixedBiomeSampler(BiomeType.LushPlains),
+                new FixedBiomeSampler(BiomeKind.LushPlains),
                 new Vector2(-1_000_000f, 0f),
                 entropy: TestGameplayKeys.Entropy(5UL),
                 effects: new TestCreatureAttackEffects(),
@@ -266,7 +267,7 @@ public sealed class WaterCreatureTests
             {
                 for (int x = 0; x < Chunk2D.Size; x++)
                 {
-                    chunk.SetTile(x, y, new MapTile(BiomeType.LushPlains, 0.5f, 0.5f, 0.5f, IsSolid: false, Variant: 0));
+                    chunk.SetTile(x, y, new MapTile(BiomeKind.LushPlains, 0.5f, 0.5f, 0.5f, IsSolid: false, Variant: 0));
                 }
             }
 
@@ -274,7 +275,7 @@ public sealed class WaterCreatureTests
             {
                 foreach ((int x, float depth) in columns)
                 {
-                    BiomeType biome = WaterDepth.BiomeFor(WaterDepth.TierOf(depth));
+                    BiomeKind biome = WaterDepth.BiomeFor(WaterDepth.TierOf(depth));
                     chunk.SetTile(x, y, new MapTile(biome, WaterDepth.ToElevation(depth), 0.5f, 0.85f, BiomeProperties.Get(biome).IsSolid, Variant: 0));
                 }
             }

@@ -11,25 +11,25 @@ namespace Carbon.Infrastructure.Persistence.InMemory;
 /// <summary>In-memory <see cref="ITraderStockStore"/> (tests and stores without a database).</summary>
 public sealed class InMemoryTraderStockStore : ITraderStockStore
 {
-    private readonly Dictionary<long, PersistedTraderSales> _rows = new();
+    private readonly Dictionary<long, TraderStockRecord> _rows = new();
     private readonly Lock _gate = new();
 
     /// <inheritdoc/>
-    public Task<IReadOnlyList<PersistedTraderSales>> LoadAllAsync(CancellationToken ct = default)
+    public Task<IReadOnlyList<TraderStockRecord>> LoadAllAsync(CancellationToken ct = default)
     {
         lock (_gate)
         {
-            return Task.FromResult<IReadOnlyList<PersistedTraderSales>>([.. _rows.Values]);
+            return Task.FromResult<IReadOnlyList<TraderStockRecord>>([.. _rows.Values]);
         }
     }
 
     /// <inheritdoc/>
-    public Task SaveBatchAsync(IReadOnlyList<PersistedTraderSales> sales, CancellationToken ct = default)
+    public Task SaveBatchAsync(IReadOnlyList<TraderStockRecord> sales, CancellationToken ct = default)
     {
         ArgumentNullException.ThrowIfNull(sales);
         lock (_gate)
         {
-            foreach (PersistedTraderSales row in sales)
+            foreach (TraderStockRecord row in sales)
             {
                 _rows[row.TraderKey] = row;
             }

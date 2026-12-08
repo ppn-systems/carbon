@@ -51,7 +51,7 @@ public sealed class LandmarkLayout
     {
         ArgumentNullException.ThrowIfNull(tileAt);
         ArgumentNullException.ThrowIfNull(structures);
-        if (poi.Type == PointOfInterestType.None)
+        if (poi.Type == PointOfInterestKind.None)
         {
             return Empty;
         }

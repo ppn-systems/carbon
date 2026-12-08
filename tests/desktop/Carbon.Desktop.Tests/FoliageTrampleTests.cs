@@ -52,9 +52,9 @@ public sealed class FoliageTrampleTests
 
     [Fact]
     public void IsTrampleable_Rock_IsFalse() =>
-        FoliageTrample.IsTrampleable(MapPropType.Boulder).Should().BeFalse("rocks are rigid");
+        FoliageTrample.IsTrampleable(MapPropKind.Boulder).Should().BeFalse("rocks are rigid");
 
     [Fact]
     public void IsTrampleable_Bush_IsTrue() =>
-        FoliageTrample.IsTrampleable(MapPropType.Bush).Should().BeTrue("bushes bend with the wind and under feet");
+        FoliageTrample.IsTrampleable(MapPropKind.Bush).Should().BeTrue("bushes bend with the wind and under feet");
 }

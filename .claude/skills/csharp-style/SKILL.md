@@ -70,7 +70,7 @@ Applies across all C# code in `analyzer/`, `contracts/`, `engine/`, `graphics/`,
 | :--- | :--- |
 | `*System` | engine ECS step run by the tick |
 | `*Service` | server orchestrator called under the world lock |
-| `*Handlers` | static Nalix packet-handler class for one opcode band |
+| `*Handlers` | Nalix packet-handler class for one opcode band (`sealed`, DI-injected) |
 | `*Store` | persistence port. The backend is spelled out: `SqliteAccountStore`, `PostgresAccountStore`. |
 | `*Document` | root DTO of one `resources/config/<x>.json` |
 | `*Config` | nested tuning object |

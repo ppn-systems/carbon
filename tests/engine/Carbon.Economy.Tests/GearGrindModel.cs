@@ -26,7 +26,7 @@ namespace Carbon.Economy.Tests;
 /// minimum level is at most 3 above that is reachable, and the player farms each one at the best level up to that middle
 /// level, so a stockpiled low-level material carries no gray-mob penalty.</item>
 /// <item>Normal monsters die at <c>designTargets.killsPerHour</c>, elites at that times <c>dayEliteChance</c>, bosses once
-/// per two lair respawns. Veins give 2 ore each (<c>PropHarvestCatalog</c>) at the vein rates below.</item>
+/// per two lair respawns. Veins give 2 ore each (<c>PropHarvestDropResolver</c>) at the vein rates below.</item>
 /// <item>Each material comes from its fastest route: a drop, a recipe, or vendor gold. All materials from one source
 /// drop together, so a source costs the hours of its slowest material. Gold (fees, vendor buys, fuel) costs hours only
 /// beyond the net gold earned while farming. Furnace time counts in full.</item>

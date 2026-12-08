@@ -69,10 +69,10 @@ public static class MonsterFactory
 
         // ADR-044: reuses a sheet released by a despawned monster before creating one.
         StatSheet sheet = entities.GetAttachmentStore<StatSheet>().GetOrAdd(monster, static () => new StatSheet());
-        sheet.SetBase(StatType.MaxHealth, stats.MaxHealth);
-        sheet.SetBase(StatType.MoveSpeed, stats.MoveSpeed);
-        sheet.SetBase(StatType.AttackPower, stats.Damage);
-        sheet.SetBase(StatType.Defense, stats.Armor);
+        sheet.SetBase(StatKind.MaxHealth, stats.MaxHealth);
+        sheet.SetBase(StatKind.MoveSpeed, stats.MoveSpeed);
+        sheet.SetBase(StatKind.AttackPower, stats.Damage);
+        sheet.SetBase(StatKind.Defense, stats.Armor);
 
         MonsterBehaviorDefinition behavior = def.Behavior;
         MonsterRank resolvedRank = rankOverride ?? (def.IsBoss ? MonsterRank.Boss : (def.IsElite ? MonsterRank.Elite : MonsterRank.Normal));

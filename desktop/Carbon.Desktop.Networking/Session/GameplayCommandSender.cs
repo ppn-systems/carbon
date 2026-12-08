@@ -164,7 +164,7 @@ internal sealed class GameplayCommandSender(IGameplayPacketTransport transport)
         await _transport.SendTcpAsync(p).ConfigureAwait(false);
     }
 
-    public async Task SendStructurePlaceAsync(int tileX, int tileY, StructureType structureType, StructureRotation rotation)
+    public async Task SendStructurePlaceAsync(int tileX, int tileY, StructureKind structureType, StructureRotation rotation)
     {
         using PacketScope<MapStructurePlace> lease = PacketFactory<MapStructurePlace>.Acquire();
         MapStructurePlace p = lease.Value;
@@ -175,7 +175,7 @@ internal sealed class GameplayCommandSender(IGameplayPacketTransport transport)
         await _transport.SendTcpAsync(p).ConfigureAwait(false);
     }
 
-    public async Task SendStructurePlaceBatchAsync(int[] tileXs, int[] tileYs, StructureType structureType, StructureRotation rotation)
+    public async Task SendStructurePlaceBatchAsync(int[] tileXs, int[] tileYs, StructureKind structureType, StructureRotation rotation)
     {
         using PacketScope<MapStructurePlaceBatch> lease = PacketFactory<MapStructurePlaceBatch>.Acquire();
         MapStructurePlaceBatch p = lease.Value;

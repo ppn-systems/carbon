@@ -25,9 +25,9 @@ public sealed class PropRegrowthRules
     /// <summary>The longest delay a document may set (7 days).</summary>
     public const float MaxDelaySeconds = 7f * 24f * 3600f;
 
-    private readonly FrozenDictionary<MapPropType, float> _regrowSeconds;
+    private readonly FrozenDictionary<MapPropKind, float> _regrowSeconds;
 
-    private PropRegrowthRules(float spawnForageRespawnSeconds, float blockedRetrySeconds, FrozenDictionary<MapPropType, float> regrowSeconds, TreeGrowthRules trees)
+    private PropRegrowthRules(float spawnForageRespawnSeconds, float blockedRetrySeconds, FrozenDictionary<MapPropKind, float> regrowSeconds, TreeGrowthRules trees)
     {
         this.Trees = trees;
         this.SpawnForageRespawnSeconds = spawnForageRespawnSeconds;
@@ -53,21 +53,21 @@ public sealed class PropRegrowthRules
     public ulong BlockedRetryTicks(int tickRate) => Math.Max(1UL, (ulong)MathF.Round(this.BlockedRetrySeconds * Math.Max(1, tickRate)));
 
     /// <summary>Gets the regrowth delay in seconds per prop type; a type that is not listed never comes back.</summary>
-    public IReadOnlyDictionary<MapPropType, float> RegrowSeconds => _regrowSeconds;
+    public IReadOnlyDictionary<MapPropKind, float> RegrowSeconds => _regrowSeconds;
 
     /// <summary>
     /// Gets the seconds until a prop of <paramref name="type"/> destroyed on a tile comes back, or 0 (never).
     /// </summary>
     /// <param name="type">The destroyed prop's type.</param>
     /// <returns>Seconds until it comes back; 0 when it never does.</returns>
-    public float DelaySeconds(MapPropType type) =>
+    public float DelaySeconds(MapPropKind type) =>
         _regrowSeconds.TryGetValue(type, out float seconds) ? seconds : 0f;
 
     /// <summary>Converts <see cref="DelaySeconds"/> into world ticks (at least 1 when the prop comes back; 0 = never).</summary>
     /// <param name="type">The destroyed prop's type.</param>
     /// <param name="tickRate">World ticks per second.</param>
     /// <returns>Ticks until it comes back; 0 when it never does.</returns>
-    public ulong DelayTicks(MapPropType type, int tickRate)
+    public ulong DelayTicks(MapPropKind type, int tickRate)
     {
         float seconds = this.DelaySeconds(type);
         return seconds > 0f ? Math.Max(1UL, (ulong)MathF.Round(seconds * Math.Max(1, tickRate))) : 0UL;
@@ -99,12 +99,12 @@ public sealed class PropRegrowthRules
             float retry = Number(root, "blockedRetrySeconds");
             Range(retry, 1f, 3600f, "blockedRetrySeconds");
 
-            Dictionary<MapPropType, float> regrow = [];
+            Dictionary<MapPropKind, float> regrow = [];
             if (Required(root, "regrowSeconds", out JsonElement table))
             {
                 foreach (JsonProperty entry in table.EnumerateObject())
                 {
-                    MapPropType type = ParseType(entry.Name);
+                    MapPropKind type = ParseType(entry.Name);
                     if (MapProp.IsTree(type))
                     {
                         throw new InvalidDataException(
@@ -177,11 +177,11 @@ public sealed class PropRegrowthRules
             : throw new InvalidDataException($"props.json '{name}' = {value} is outside [{min}, {max}].");
     }
 
-    private static MapPropType ParseType(string name)
+    private static MapPropKind ParseType(string name)
     {
         // Enum.TryParse also accepts numbers ("17"); names only, so a renumbered enum cannot change what a key means.
         if (name.Length == 0 || !char.IsLetter(name[0]) ||
-            !Enum.TryParse(name, ignoreCase: true, out MapPropType type) || type == MapPropType.None)
+            !Enum.TryParse(name, ignoreCase: true, out MapPropKind type) || type == MapPropKind.None)
         {
             throw new InvalidDataException($"props.json names unknown prop type '{name}'.");
         }

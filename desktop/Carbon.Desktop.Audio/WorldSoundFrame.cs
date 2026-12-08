@@ -36,10 +36,10 @@ public struct WorldSoundFrame
     public SwimState Swim { get; set; }
 
     /// <summary>Gets or sets the biome under the hero.</summary>
-    public BiomeType Biome { get; set; }
+    public BiomeKind Biome { get; set; }
 
-    /// <summary>Gets or sets the floor structure under the hero (<see cref="StructureType.None"/> = ground).</summary>
-    public StructureType Floor { get; set; }
+    /// <summary>Gets or sets the floor structure under the hero (<see cref="StructureKind.None"/> = ground).</summary>
+    public StructureKind Floor { get; set; }
 
     /// <summary>Gets or sets a value indicating whether it is night.</summary>
     public bool Night { get; set; }

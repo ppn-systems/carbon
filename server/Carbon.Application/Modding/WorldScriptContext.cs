@@ -92,8 +92,8 @@ public sealed class WorldScriptContext : IScriptContext
         }
 
         int clampedCount = Math.Clamp(count, ScriptActionLimits.MinItemCount, ScriptActionLimits.MaxItemCount);
-        this.Observe(_world.SubmitAdminActionAsync(new AdminWorldRequest(
-            AdminWorldActionKind.GiveItem,
+        this.Observe(_world.SubmitAdminActionAsync(new WorldAdminRequest(
+            WorldAdminActionKind.GiveItem,
             playerConnectionId,
             TargetConnectionId: playerConnectionId,
             StringArg0: itemCode.Trim(),
@@ -108,8 +108,8 @@ public sealed class WorldScriptContext : IScriptContext
             return;
         }
 
-        this.Observe(_world.SubmitAdminActionAsync(new AdminWorldRequest(
-            AdminWorldActionKind.ModifyGold,
+        this.Observe(_world.SubmitAdminActionAsync(new WorldAdminRequest(
+            WorldAdminActionKind.ModifyGold,
             playerConnectionId,
             TargetConnectionId: playerConnectionId,
             IntArg0: amount)));
@@ -123,8 +123,8 @@ public sealed class WorldScriptContext : IScriptContext
             return;
         }
 
-        this.Observe(_world.SubmitAdminActionAsync(new AdminWorldRequest(
-            AdminWorldActionKind.AddExperience,
+        this.Observe(_world.SubmitAdminActionAsync(new WorldAdminRequest(
+            WorldAdminActionKind.AddExperience,
             playerConnectionId,
             TargetConnectionId: playerConnectionId,
             IntArg0: amount)));
@@ -146,8 +146,8 @@ public sealed class WorldScriptContext : IScriptContext
             level <= 0 ? ScriptActionLimits.DefaultEffectLevel : level,
             ScriptActionLimits.MinEffectLevel,
             ScriptActionLimits.MaxEffectLevel);
-        this.Observe(_world.SubmitAdminActionAsync(new AdminWorldRequest(
-            AdminWorldActionKind.ApplyStatusEffect,
+        this.Observe(_world.SubmitAdminActionAsync(new WorldAdminRequest(
+            WorldAdminActionKind.ApplyStatusEffect,
             playerConnectionId,
             TargetConnectionId: playerConnectionId,
             StringArg0: effectKey.Trim(),
@@ -165,8 +165,8 @@ public sealed class WorldScriptContext : IScriptContext
 
         int clampedCount = Math.Clamp(count <= 0 ? 1 : count, ScriptActionLimits.MinSummonCount, ScriptActionLimits.MaxSummonCount);
         this.Observe(_world.SubmitAdminActionAsync(
-            new AdminWorldRequest(
-                AdminWorldActionKind.SummonCreature,
+            new WorldAdminRequest(
+                WorldAdminActionKind.SummonCreature,
                 nearConnectionId,
                 StringArg0: monsterId.Trim(),
                 IntArg0: clampedCount),
@@ -187,7 +187,7 @@ public sealed class WorldScriptContext : IScriptContext
         }
 
         this.Observe(_world.SubmitAdminActionAsync(
-            new AdminWorldRequest(AdminWorldActionKind.SetWeather, 0UL, Weather: parsed),
+            new WorldAdminRequest(WorldAdminActionKind.SetWeather, 0UL, Weather: parsed),
             worldId: string.IsNullOrWhiteSpace(worldId) ? null : worldId));
     }
 
@@ -205,15 +205,15 @@ public sealed class WorldScriptContext : IScriptContext
         }
 
         this.Observe(_world.SubmitAdminActionAsync(
-            new AdminWorldRequest(AdminWorldActionKind.SetNightEvent, 0UL, IntArg0: (long)kind),
+            new WorldAdminRequest(WorldAdminActionKind.SetNightEvent, 0UL, IntArg0: (long)kind),
             worldId: string.IsNullOrWhiteSpace(worldId) ? null : worldId));
     }
 
-    private void Observe(ValueTask<AdminWorldOutcome> task)
+    private void Observe(ValueTask<WorldAdminOutcome> task)
     {
         if (task.IsCompletedSuccessfully)
         {
-            AdminWorldOutcome outcome = task.Result;
+            WorldAdminOutcome outcome = task.Result;
             if (outcome.Status != OpStatus.Ok && _logger is { } logger && logger.IsEnabled(LogLevel.Warning))
             {
                 logger.LogWarning("Mod script world action failed ({Status}: {Arg0}).", outcome.Status, outcome.Arg0);
@@ -225,11 +225,11 @@ public sealed class WorldScriptContext : IScriptContext
         _ = this.ObserveAsync(task);
     }
 
-    private async Task ObserveAsync(ValueTask<AdminWorldOutcome> task)
+    private async Task ObserveAsync(ValueTask<WorldAdminOutcome> task)
     {
         try
         {
-            AdminWorldOutcome outcome = await task.ConfigureAwait(false);
+            WorldAdminOutcome outcome = await task.ConfigureAwait(false);
             if (outcome.Status != OpStatus.Ok && _logger is { } logger && logger.IsEnabled(LogLevel.Warning))
             {
                 logger.LogWarning("Mod script world action failed ({Status}: {Arg0}).", outcome.Status, outcome.Arg0);

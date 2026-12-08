@@ -25,13 +25,13 @@ namespace Carbon.Application.World.Actors;
 /// ADR-025) and a guard at the well plus the blacksmith at the smithy's forge; a harbour master, shrine keeper or guard
 /// at other settlements. Each site is populated once.
 /// <see cref="SpawnActor"/> creates the replicated entity (collider, AI brain, health, threat table for monsters) and
-/// registers its <see cref="NpcActorMeta"/>. Called only under the world lock.
+/// registers its <see cref="NpcActorProfile"/>. Called only under the world lock.
 /// </summary>
 internal sealed class SettlementNpcSpawner
 {
     private readonly WorldSimulation _simulation;
     private readonly ChunkWorld2D _chunkWorld;
-    private readonly Dictionary<ulong, NpcActorMeta> _actors;
+    private readonly Dictionary<ulong, NpcActorProfile> _actors;
     private readonly Func<ulong> _allocateNetworkId;
     private readonly float _tileSize;
     private readonly int _tickRate;
@@ -51,7 +51,7 @@ internal sealed class SettlementNpcSpawner
     public SettlementNpcSpawner(
         WorldSimulation simulation,
         ChunkWorld2D chunkWorld,
-        Dictionary<ulong, NpcActorMeta> actors,
+        Dictionary<ulong, NpcActorProfile> actors,
         Func<ulong> allocateNetworkId,
         float tileSize,
         int tickRate,
@@ -114,7 +114,7 @@ internal sealed class SettlementNpcSpawner
         }
 
         _skyhavenHubSpawned = true;
-        PointOfInterest anchor = new(PointOfInterestType.RiverVillage, 0, 0, 0, 0, 0);
+        PointOfInterest anchor = new(PointOfInterestKind.RiverVillage, 0, 0, 0, 0, 0);
         IReadOnlyList<Carbon.Maps.Worlds.HandCraftedNpcPlacement> npcs = Carbon.Maps.Worlds.HandCraftedMapCatalog.Skyhaven.Npcs;
 
         for (int i = 0; i < npcs.Count; i++)
@@ -127,7 +127,7 @@ internal sealed class SettlementNpcSpawner
             else
             {
                 NpcArchetypeSpec spec = _npcs.GetSpec(npc.ArchetypeId);
-                this.SpawnActor(new NpcActorMeta(
+                this.SpawnActor(new NpcActorProfile(
                     EntityKind.Npc,
                     spec.ArchetypeId,
                     spec.Name,
@@ -153,7 +153,7 @@ internal sealed class SettlementNpcSpawner
         VillageBuildingRole role)
     {
         NpcArchetypeSpec spec = _npcs.GetSpec(archetype);
-        this.SpawnActor(new NpcActorMeta(
+        this.SpawnActor(new NpcActorProfile(
             EntityKind.Npc,
             spec.ArchetypeId,
             spec.Name,
@@ -208,19 +208,19 @@ internal sealed class SettlementNpcSpawner
 
     private void SpawnSettlementNpcs(in PointOfInterest poi)
     {
-        if (poi.Type is not (PointOfInterestType.RiverVillage or
-            PointOfInterestType.MountainShrine or
-            PointOfInterestType.DesertVillage or
-            PointOfInterestType.SnowVillage or
-            PointOfInterestType.SwampVillage))
+        if (poi.Type is not (PointOfInterestKind.RiverVillage or
+            PointOfInterestKind.MountainShrine or
+            PointOfInterestKind.DesertVillage or
+            PointOfInterestKind.SnowVillage or
+            PointOfInterestKind.SwampVillage))
         {
             return;
         }
 
-        VillageBuildingRole anchorRole = poi.Type == PointOfInterestType.MountainShrine
+        VillageBuildingRole anchorRole = poi.Type == PointOfInterestKind.MountainShrine
             ? VillageBuildingRole.Shrine
             : VillageBuildingRole.Plaza;
-        (int npcTx, int npcTy) = poi.Type == PointOfInterestType.MountainShrine
+        (int npcTx, int npcTy) = poi.Type == PointOfInterestKind.MountainShrine
             ? (poi.TileX + 1, poi.TileY + 1)
             : (poi.TileX, poi.TileY);
         if (this.TryFindNpcTile(in poi, anchorRole, out int resolvedX, out int resolvedY))
@@ -231,11 +231,11 @@ internal sealed class SettlementNpcSpawner
 
         if (this.IsStandable(npcTx, npcTy))
         {
-            ushort npcArchetype = poi.Type == PointOfInterestType.MountainShrine
+            ushort npcArchetype = poi.Type == PointOfInterestKind.MountainShrine
                 ? WorldActorCatalog.ShrineKeeper
                 : WorldActorCatalog.VillageGuard;
             NpcArchetypeSpec npcSpec = _npcs.GetSpec(npcArchetype);
-            this.SpawnActor(new NpcActorMeta(
+            this.SpawnActor(new NpcActorProfile(
                 EntityKind.Npc,
                 npcSpec.ArchetypeId,
                 npcSpec.Name,
@@ -272,7 +272,7 @@ internal sealed class SettlementNpcSpawner
         if (this.IsStandable(smithTx, smithTy))
         {
             NpcArchetypeSpec vSmith = _npcs.GetSpec(WorldActorCatalog.MasterBlacksmith);
-            this.SpawnActor(new NpcActorMeta(
+            this.SpawnActor(new NpcActorProfile(
                 EntityKind.Npc,
                 vSmith.ArchetypeId,
                 vSmith.Name,
@@ -308,12 +308,12 @@ internal sealed class SettlementNpcSpawner
     }
 
     /// <summary>Gets the village style index (<see cref="VillageStyle"/>) of a village type.</summary>
-    public static byte StyleOf(PointOfInterestType type) => type switch
+    public static byte StyleOf(PointOfInterestKind type) => type switch
     {
-        PointOfInterestType.DesertVillage => (byte)VillageStyle.Desert,
-        PointOfInterestType.SnowVillage => (byte)VillageStyle.Snow,
-        PointOfInterestType.SwampVillage => (byte)VillageStyle.Swamp,
-        PointOfInterestType.RiverVillage or PointOfInterestType.MountainShrine or PointOfInterestType.None or _ => (byte)VillageStyle.Temperate,
+        PointOfInterestKind.DesertVillage => (byte)VillageStyle.Desert,
+        PointOfInterestKind.SnowVillage => (byte)VillageStyle.Snow,
+        PointOfInterestKind.SwampVillage => (byte)VillageStyle.Swamp,
+        PointOfInterestKind.RiverVillage or PointOfInterestKind.MountainShrine or PointOfInterestKind.None or _ => (byte)VillageStyle.Temperate,
     };
 
     // A trader stands at its building's NPC spot (behind the market stall, at the store counter) and barely moves.
@@ -325,7 +325,7 @@ internal sealed class SettlementNpcSpawner
         }
 
         NpcArchetypeSpec spec = _npcs.GetSpec(archetype);
-        this.SpawnActor(new NpcActorMeta(
+        this.SpawnActor(new NpcActorProfile(
             EntityKind.Npc,
             spec.ArchetypeId,
             spec.Name,
@@ -351,7 +351,7 @@ internal sealed class SettlementNpcSpawner
         }
 
         NpcArchetypeSpec spec = _npcs.GetSpec(WorldActorCatalog.ScrollMerchant);
-        this.SpawnActor(new NpcActorMeta(
+        this.SpawnActor(new NpcActorProfile(
             EntityKind.Npc,
             spec.ArchetypeId,
             spec.Name,
@@ -391,7 +391,7 @@ internal sealed class SettlementNpcSpawner
 
                     Vector2 center = this.TileCenter(cx, cy);
                     bool occupied = false;
-                    foreach (NpcActorMeta existing in _actors.Values)
+                    foreach (NpcActorProfile existing in _actors.Values)
                     {
                         if (Vector2.DistanceSquared(existing.HomePos, center) < (_tileSize * _tileSize * 0.8f))
                         {
@@ -438,21 +438,21 @@ internal sealed class SettlementNpcSpawner
         return false;
     }
 
-    private static bool IsVillage(PointOfInterestType type) =>
-        type is PointOfInterestType.RiverVillage or PointOfInterestType.DesertVillage or PointOfInterestType.SnowVillage or PointOfInterestType.SwampVillage;
+    private static bool IsVillage(PointOfInterestKind type) =>
+        type is PointOfInterestKind.RiverVillage or PointOfInterestKind.DesertVillage or PointOfInterestKind.SnowVillage or PointOfInterestKind.SwampVillage;
 
     private bool IsStandable(int tileX, int tileY)
     {
         MapTile tile = _chunkWorld.GetTileAtWorld(tileX, tileY);
         return !tile.IsSolid &&
-            tile.Biome is not (BiomeType.ShallowWater or BiomeType.DeepOcean) &&
+            tile.Biome is not (BiomeKind.ShallowWater or BiomeKind.DeepOcean) &&
             !_chunkWorld.HasSolidPropAt(tileX, tileY) &&
             !_chunkWorld.Buildings.IsSolidAt(tileX, tileY);
     }
 
     private Vector2 TileCenter(int tileX, int tileY) => new((tileX + 0.5f) * _tileSize, (tileY + 0.5f) * _tileSize);
 
-    public void SpawnActor(in NpcActorMeta meta)
+    public void SpawnActor(in NpcActorProfile meta)
     {
         ulong netId = _allocateNetworkId();
         float radius = meta.Radius > 0f ? meta.Radius : _defaultRadius;

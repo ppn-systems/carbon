@@ -14,6 +14,7 @@ using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
 using FluentAssertions;
 using Xunit;
+using Carbon.Items.Enhancement;
 
 namespace Carbon.Desktop.Tests;
 

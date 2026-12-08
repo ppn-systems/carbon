@@ -24,7 +24,7 @@ public static class BiomeLocator
     /// <summary>
     /// Searches outwards from (<paramref name="originX"/>, <paramref name="originY"/>) for a tile of
     /// <paramref name="biome"/> whose neighbours ±<see cref="InteriorReach"/> tiles away share the biome.
-    /// <see cref="BiomeType.ShallowWater"/> is instead framed at a shore: a shallow tile with dry land two to
+    /// <see cref="BiomeKind.ShallowWater"/> is instead framed at a shore: a shallow tile with dry land two to
     /// three tiles away (wading depth) and none adjacent. Biomes too small for a full interior return the
     /// tile with the most same-biome neighbours (at least half of them) instead.
     /// </summary>
@@ -38,7 +38,7 @@ public static class BiomeLocator
     /// <returns><c>true</c> when a tile was found within <paramref name="maxRadius"/>.</returns>
     public static bool TryFind(
         ProceduralWorldGenerator generator,
-        BiomeType biome,
+        BiomeKind biome,
         int originX,
         int originY,
         int maxRadius,
@@ -103,7 +103,7 @@ public static class BiomeLocator
     /// <param name="x">World tile X.</param>
     /// <param name="y">World tile Y.</param>
     /// <returns><c>true</c> when the tile qualifies.</returns>
-    public static bool IsRepresentative(ProceduralWorldGenerator generator, BiomeType biome, int x, int y)
+    public static bool IsRepresentative(ProceduralWorldGenerator generator, BiomeKind biome, int x, int y)
     {
         ArgumentNullException.ThrowIfNull(generator);
         return Score(generator, biome, x, y) == InteriorScoreMax;
@@ -111,7 +111,7 @@ public static class BiomeLocator
 
     // Number of interior probes that share the biome (InteriorScoreMax = fully inside), or -1 when the tile
     // itself does not qualify.
-    private static int Score(ProceduralWorldGenerator generator, BiomeType biome, int x, int y)
+    private static int Score(ProceduralWorldGenerator generator, BiomeKind biome, int x, int y)
     {
         MapTile centre = generator.SampleTile(x, y);
         if (centre.Biome != biome)
@@ -119,13 +119,13 @@ public static class BiomeLocator
             return -1;
         }
 
-        if (biome == BiomeType.ShallowWater)
+        if (biome == BiomeKind.ShallowWater)
         {
             return IsWadingShore(generator, x, y) ? InteriorScoreMax : -1;
         }
 
         // Deep water is solid by nature; anywhere else the player must be able to stand on the tile.
-        if (centre.IsSolid && biome != BiomeType.DeepOcean)
+        if (centre.IsSolid && biome != BiomeKind.DeepOcean)
         {
             return -1;
         }
@@ -161,8 +161,8 @@ public static class BiomeLocator
                     continue;
                 }
 
-                BiomeType b = generator.SampleTile(x + dx, y + dy).Biome;
-                bool water = b is BiomeType.ShallowWater or BiomeType.DeepOcean;
+                BiomeKind b = generator.SampleTile(x + dx, y + dy).Biome;
+                bool water = b is BiomeKind.ShallowWater or BiomeKind.DeepOcean;
                 int d = Math.Max(Math.Abs(dx), Math.Abs(dy));
                 if (!water && d <= 1)
                 {
@@ -170,7 +170,7 @@ public static class BiomeLocator
                 }
 
                 landNear |= !water;
-                shallow += b == BiomeType.ShallowWater ? 1 : 0;
+                shallow += b == BiomeKind.ShallowWater ? 1 : 0;
             }
         }
 

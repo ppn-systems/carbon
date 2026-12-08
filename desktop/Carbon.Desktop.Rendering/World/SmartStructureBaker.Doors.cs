@@ -50,7 +50,7 @@ internal static partial class SmartStructureBaker
     public static void DrawDoorPreview(
         GeometryBatch batch,
         ChunkWorld2D world,
-        StructureType doorType,
+        StructureKind doorType,
         int tileX,
         int tileY,
         StructureRotation rotation,
@@ -95,7 +95,7 @@ internal static partial class SmartStructureBaker
         float x,
         float y,
         float s,
-        StructureType doorType,
+        StructureKind doorType,
         bool vertical,
         bool isOpen,
         StructureRotation rotation,
@@ -217,9 +217,9 @@ internal static partial class SmartStructureBaker
         }
     }
 
-    private static (ColorRgba Jamb, ColorRgba JambHi, ColorRgba Panel, ColorRgba PanelDark, ColorRgba Strap, ColorRgba Handle, ColorRgba Sill) DoorPalette(StructureType type)
+    private static (ColorRgba Jamb, ColorRgba JambHi, ColorRgba Panel, ColorRgba PanelDark, ColorRgba Strap, ColorRgba Handle, ColorRgba Sill) DoorPalette(StructureKind type)
     {
-        if (type == StructureType.StoneDoor)
+        if (type == StructureKind.StoneDoor)
         {
             return (
                 new ColorRgba(62, 67, 77, 255),
@@ -231,7 +231,7 @@ internal static partial class SmartStructureBaker
                 new ColorRgba(110, 114, 122, 165));
         }
 
-        if (type == StructureType.MetalDoor)
+        if (type == StructureKind.MetalDoor)
         {
             return (
                 new ColorRgba(55, 65, 81, 255),

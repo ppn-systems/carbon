@@ -41,7 +41,7 @@ public sealed class PropDomainTests
         // Oak Tree located at (100, 100)
         // Trunk collision radius = 8f, Overhead canopy radius = 42f, CanopyOffsetY = -22f
         MapProp oak = MapProp.Create(
-            type: MapPropType.OakTree,
+            type: MapPropKind.OakTree,
             category: PropCategory.Flora,
             destructibility: PropDestructibility.Create(100f, 1),
             localX: 3,
@@ -82,7 +82,7 @@ public sealed class PropDomainTests
 
         // Place a custom test tree at (200, 200)
         MapProp testTree = MapProp.Create(
-            type: MapPropType.OakTree,
+            type: MapPropKind.OakTree,
             category: PropCategory.Flora,
             destructibility: PropDestructibility.Create(100f, 1),
             localX: 6,
@@ -118,7 +118,7 @@ public sealed class PropDomainTests
     {
         // Oak Tree at (100, 100) with scale 1.0f
         MapProp oak = MapProp.Create(
-            type: MapPropType.OakTree,
+            type: MapPropKind.OakTree,
             category: PropCategory.Flora,
             destructibility: PropDestructibility.Create(100f, 1),
             localX: 3,
@@ -147,7 +147,7 @@ public sealed class PropDomainTests
 
         // Mineral deposit at (50, 50) with radius 16f
         MapProp ore = MapProp.Create(
-            type: MapPropType.CopperVein,
+            type: MapPropKind.CopperVein,
             category: PropCategory.Mineral,
             destructibility: PropDestructibility.Create(200f, 1),
             localX: 1,
@@ -167,7 +167,7 @@ public sealed class PropDomainTests
 
         // Birch Tree at (200, 200) with scale 1.0f -> footprint at 200 + 22 = 222f
         MapProp birch = MapProp.Create(
-            type: MapPropType.BirchTree,
+            type: MapPropKind.BirchTree,
             category: PropCategory.Flora,
             destructibility: PropDestructibility.Create(80f, 1),
             localX: 6,
@@ -191,7 +191,7 @@ public sealed class PropDomainTests
     {
         // Oak Tree at (100, 100) -> GroundFootprintY = 114f
         MapProp oak = MapProp.Create(
-            type: MapPropType.OakTree,
+            type: MapPropKind.OakTree,
             category: PropCategory.Flora,
             destructibility: PropDestructibility.Create(100f, 1),
             localX: 3,
@@ -246,7 +246,7 @@ public sealed class PropDomainTests
             {
                 if (BiomePropResolver.TryResolveProp(
                     x, y, x, y,
-                    Biomes.BiomeType.LushPlains,
+                    Biomes.BiomeKind.LushPlains,
                     elevation: 0.40f,
                     foliageDensity: 0.25f,
                     mineralNoise: 0.10f,
@@ -270,7 +270,7 @@ public sealed class PropDomainTests
             {
                 if (BiomePropResolver.TryResolveProp(
                     x, y, x, y,
-                    Biomes.BiomeType.LushPlains,
+                    Biomes.BiomeKind.LushPlains,
                     elevation: 0.40f,
                     foliageDensity: 0.85f,
                     mineralNoise: 0.10f,
@@ -300,14 +300,14 @@ public sealed class PropDomainTests
             {
                 if (BiomePropResolver.TryResolveProp(
                     x, y, x % 32, y % 32,
-                    Biomes.BiomeType.RedMesa,
+                    Biomes.BiomeKind.RedMesa,
                     elevation: 0.60f,
                     foliageDensity: 0.20f,
                     mineralNoise: 0.30f,
                     isNearWater: false,
                     tileSize: 32f,
                     seed,
-                    out MapProp prop) && prop.Type is MapPropType.CopperVein or MapPropType.IronVein or MapPropType.EmberiteVein or MapPropType.GoldVein)
+                    out MapProp prop) && prop.Type is MapPropKind.CopperVein or MapPropKind.IronVein or MapPropKind.EmberiteVein or MapPropKind.GoldVein)
                 {
                     barrenOreCount++;
                 }
@@ -324,14 +324,14 @@ public sealed class PropDomainTests
             {
                 if (BiomePropResolver.TryResolveProp(
                     x, y, x, y,
-                    Biomes.BiomeType.RedMesa,
+                    Biomes.BiomeKind.RedMesa,
                     elevation: 0.60f,
                     foliageDensity: 0.20f,
                     mineralNoise: 0.85f,
                     isNearWater: false,
                     tileSize: 32f,
                     seed,
-                    out MapProp prop) && prop.Type is MapPropType.CopperVein or MapPropType.IronVein or MapPropType.EmberiteVein or MapPropType.GoldVein)
+                    out MapProp prop) && prop.Type is MapPropKind.CopperVein or MapPropKind.IronVein or MapPropKind.EmberiteVein or MapPropKind.GoldVein)
                 {
                     veinOreCount++;
                 }
@@ -352,7 +352,7 @@ public sealed class PropDomainTests
             {
                 if (BiomePropResolver.TryResolveProp(
                     x, y, x, y,
-                    Biomes.BiomeType.AncientForest,
+                    Biomes.BiomeKind.AncientForest,
                     elevation: 0.40f,
                     foliageDensity: 0.90f,
                     mineralNoise: 0.90f,

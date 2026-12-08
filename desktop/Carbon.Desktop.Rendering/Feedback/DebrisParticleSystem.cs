@@ -97,7 +97,7 @@ internal sealed class DebrisParticleSystem : IImpactParticleSink
             ColorRgba color = impact.WasTierBlocked
                 ? new ColorRgba(254, 240, 138, 255)
                 : impact.Category == PropCategory.Mineral
-                    ? impact.PropType is MapPropType.CrystalCluster or MapPropType.GlacialCrystal
+                    ? impact.PropType is MapPropKind.CrystalCluster or MapPropKind.GlacialCrystal
                         ? new ColorRgba(56, 189, 248, 255)
                         : (i % 3 == 0 ? new ColorRgba(245, 158, 11, 255) : new ColorRgba(148, 163, 184, 255))
                     : (i % 3 == 0 ? new ColorRgba(74, 222, 128, 255) : new ColorRgba(210, 168, 114, 255));

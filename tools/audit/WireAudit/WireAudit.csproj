@@ -4,7 +4,7 @@
         <OutputType>Exe</OutputType>
         <IsAotCompatible>false</IsAotCompatible>
         <IsTrimmable>false</IsTrimmable>
-        <RootNamespace>Carbon.Tools.WireAudit</RootNamespace>
+        <RootNamespace>WireAudit</RootNamespace>
         <!-- A report writer: StringBuilder.Append results are deliberately discarded. -->
         <NoWarn>$(NoWarn);IDE0058</NoWarn>
     </PropertyGroup>

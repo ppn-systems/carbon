@@ -33,19 +33,19 @@ internal sealed class WorldCommandQueue
         ulong connectionId,
         int tileX,
         int tileY,
-        StructureType structureType = StructureType.None,
+        StructureKind structureType = StructureKind.None,
         StructureRotation rotation = StructureRotation.North) =>
         this.EnqueueAsync(new WorldCommand(kind, connectionId, tileX, tileY, structureType, rotation, 0, 0, 0, 0, null!));
 
     /// <summary>Queues a slot-based command (inventory, crafting); see <see cref="WorldCommandKind"/> for the arguments.</summary>
     public ValueTask<WorldMutationOutcome> SubmitAsync(WorldCommandKind kind, ulong connectionId, ushort arg0, ushort arg1 = 0, int arg2 = 0, ushort arg3 = 0) =>
-        this.EnqueueAsync(new WorldCommand(kind, connectionId, 0, 0, StructureType.None, StructureRotation.North, arg0, arg1, arg2, arg3, null!));
+        this.EnqueueAsync(new WorldCommand(kind, connectionId, 0, 0, StructureKind.None, StructureRotation.North, arg0, arg1, arg2, arg3, null!));
 
     /// <summary>Queues a batch structure placement carrying tile coordinates in <paramref name="payload"/>.</summary>
     public ValueTask<WorldMutationOutcome> SubmitStructureBatchAsync(
         WorldCommandKind kind,
         ulong connectionId,
-        StructureType structureType,
+        StructureKind structureType,
         StructureRotation rotation,
         object payload) =>
         this.EnqueueAsync(new WorldCommand(kind, connectionId, 0, 0, structureType, rotation, 0, 0, 0, 0, null!, payload));
@@ -57,7 +57,7 @@ internal sealed class WorldCommandQueue
         int tileX,
         int tileY,
         bool flag) =>
-        this.EnqueueAsync(new WorldCommand(kind, connectionId, tileX, tileY, StructureType.None, StructureRotation.North, flag ? (ushort)1 : (ushort)0, 0, 0, 0, null!));
+        this.EnqueueAsync(new WorldCommand(kind, connectionId, tileX, tileY, StructureKind.None, StructureRotation.North, flag ? (ushort)1 : (ushort)0, 0, 0, 0, null!));
 
     /// <summary>Queues a command carrying an arbitrary payload and a boolean flag stored in <c>Arg0</c>.</summary>
     public ValueTask<WorldMutationOutcome> SubmitPayloadFlagAsync(
@@ -65,15 +65,15 @@ internal sealed class WorldCommandQueue
         ulong connectionId,
         object payload,
         bool flag) =>
-        this.EnqueueAsync(new WorldCommand(kind, connectionId, 0, 0, StructureType.None, StructureRotation.North, flag ? (ushort)1 : (ushort)0, 0, 0, 0, null!, payload));
+        this.EnqueueAsync(new WorldCommand(kind, connectionId, 0, 0, StructureKind.None, StructureRotation.North, flag ? (ushort)1 : (ushort)0, 0, 0, 0, null!, payload));
 
     /// <summary>Queues a command carrying a 64-bit target (split over TileX/TileY) and three arguments.</summary>
     public ValueTask<WorldMutationOutcome> SubmitTargetedAsync(WorldCommandKind kind, ulong connectionId, ulong target, ushort arg0, ushort arg1, int arg2) =>
-        this.EnqueueAsync(new WorldCommand(kind, connectionId, (int)(uint)target, (int)(uint)(target >> 32), StructureType.None, StructureRotation.North, arg0, arg1, arg2, 0, null!));
+        this.EnqueueAsync(new WorldCommand(kind, connectionId, (int)(uint)target, (int)(uint)(target >> 32), StructureKind.None, StructureRotation.North, arg0, arg1, arg2, 0, null!));
 
     /// <summary>Queues a command carrying a 64-bit target and a variable-length <paramref name="payload"/> (normal path, not the tick).</summary>
     public ValueTask<WorldMutationOutcome> SubmitTargetedAsync(WorldCommandKind kind, ulong connectionId, ulong target, object payload) =>
-        this.EnqueueAsync(new WorldCommand(kind, connectionId, (int)(uint)target, (int)(uint)(target >> 32), StructureType.None, StructureRotation.North, 0, 0, 0, 0, null!, payload));
+        this.EnqueueAsync(new WorldCommand(kind, connectionId, (int)(uint)target, (int)(uint)(target >> 32), StructureKind.None, StructureRotation.North, 0, 0, 0, 0, null!, payload));
 
     private ValueTask<WorldMutationOutcome> EnqueueAsync(WorldCommand command)
     {

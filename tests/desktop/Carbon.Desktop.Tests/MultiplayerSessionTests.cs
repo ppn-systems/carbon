@@ -300,7 +300,7 @@ public sealed class MultiplayerSessionTests
                             int tx = ptx + dx;
                             int ty = pty + dy;
                             MapTile tile = clientA.ChunkWorld.GetTileAtWorld(tx, ty);
-                            if (tile.Biome is not BiomeType.DeepOcean and not BiomeType.ShallowWater &&
+                            if (tile.Biome is not BiomeKind.DeepOcean and not BiomeKind.ShallowWater &&
                                 !clientA.ChunkWorld.HasActivePropAt(tx, ty) &&
                                 !clientA.ChunkWorld.Buildings.TryGetStructure(tx, ty, out _))
                             {
@@ -313,9 +313,9 @@ public sealed class MultiplayerSessionTests
                     }
                 }
 
-                clientA.PreviewPlacement(placeX, placeY, StructureType.WoodWall, StructureRotation.North, out _, out _)
+                clientA.PreviewPlacement(placeX, placeY, StructureKind.WoodWall, StructureRotation.North, out _, out _)
                     .Should().Be(BuildOutcomeCode.Ok, "the client preview runs the same rules as the server");
-                clientA.TryPlaceStructure(placeX, placeY, StructureType.WoodWall, StructureRotation.North).Should().BeTrue();
+                clientA.TryPlaceStructure(placeX, placeY, StructureKind.WoodWall, StructureRotation.North).Should().BeTrue();
 
                 // The Builder's Hammer places a blueprint; the 3 starter wood logs are delivered and 120 work takes 60 ticks.
                 // Meanwhile both clients receive the site and its progress as MapConstructionChanged pushes.
@@ -338,7 +338,7 @@ public sealed class MultiplayerSessionTests
                 }
 
                 clientB.ChunkWorld.Buildings.TryGetStructure(placeX, placeY, out StructureTile placed).Should().BeTrue();
-                placed.Type.Should().Be(StructureType.WoodWall);
+                placed.Type.Should().Be(StructureKind.WoodWall);
                 sawSite.Should().BeTrue("the blueprint/frame was pushed before the wall completed");
                 maxProgress.Should().BeGreaterThan(0.3f, "construction progress is pushed while the builder works");
 
@@ -350,7 +350,7 @@ public sealed class MultiplayerSessionTests
 
                 clientB.CopyConstructionMarkers(markers);
                 markers.Should().NotContain(m => m.AnchorX == placeX && m.AnchorY == placeY && !m.IsDeconstruction, "the site marker is cleared on completion");
-                clientB.PreviewPlacement(placeX, placeY, StructureType.WoodWall, StructureRotation.North, out _, out _)
+                clientB.PreviewPlacement(placeX, placeY, StructureKind.WoodWall, StructureRotation.North, out _, out _)
                     .Should().Be(BuildOutcomeCode.BlockedByExistingStructure);
 
                 // 5.5 Drop UDP transport and verify Update() automatically reconnects UDP on the next heartbeat.

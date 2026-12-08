@@ -70,7 +70,7 @@ public sealed class LandmarkPlanContext
     public bool IsBuildableTile(int tileX, int tileY)
     {
         MapTile t = _tiles.SampleTile(tileX, tileY);
-        return !t.IsSolid && t.HeightLevel == this.Level && t.Biome is not (BiomeType.ShallowWater or BiomeType.DeepOcean);
+        return !t.IsSolid && t.HeightLevel == this.Level && t.Biome is not (BiomeKind.ShallowWater or BiomeKind.DeepOcean);
     }
 
     /// <summary>

@@ -3,11 +3,11 @@
 using System;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Social;
-using Carbon.Abstractions.World;
 using Carbon.Contracts.Social;
 using Carbon.Contracts.Social.C2S;
 using Nalix.Abstractions.Networking.Packets;
 using Nalix.Abstractions.Security;
+using Carbon.Abstractions.Session;
 
 namespace Carbon.Handlers.Social;
 

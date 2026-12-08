@@ -29,7 +29,7 @@ public sealed class SkyhavenGenerator : IWorldGenerator
     public ulong Seed { get; }
 
     /// <inheritdoc/>
-    public WorldGenSettings Settings { get; }
+    public WorldGenerationConfig Settings { get; }
 
     /// <inheritdoc/>
     public StructureCatalog Structures { get; }
@@ -56,7 +56,7 @@ public sealed class SkyhavenGenerator : IWorldGenerator
     {
         _map = map ?? throw new ArgumentNullException(nameof(map));
         this.Seed = seed;
-        this.Settings = new WorldGenSettings(seed, frequency, tileSize);
+        this.Settings = new WorldGenerationConfig(seed, frequency, tileSize);
         this.Structures = structures ?? s_shippedStructures.Value;
     }
 
@@ -118,64 +118,64 @@ public sealed class SkyhavenGenerator : IWorldGenerator
     private static readonly PropDestructibility s_decorativeFlora = new(false, 20f, 20f, 0, false);
 
     private static bool TryGetPropSpec(
-        MapPropType type,
+        MapPropKind type,
         out (PropCategory Category, PropDestructibility Destructibility, float VisualRadius, float CollisionRadius, float CanopyHeight, float CanopyOffsetY, bool HasCanopy, uint PrimaryColor, uint SecondaryColor) spec)
     {
-        if (type == MapPropType.CherryBlossomTree)
+        if (type == MapPropKind.CherryBlossomTree)
         {
             spec = (PropCategory.Flora, s_indestructibleFlora, 32f, 7.5f, 34f, -20f, true, 0xF472B6FFu, 0x5B3A29FFu);
             return true;
         }
 
-        if (type == MapPropType.OakTree)
+        if (type == MapPropKind.OakTree)
         {
             spec = (PropCategory.Flora, s_indestructibleFlora, 32f, 7.5f, 34f, -20f, true, 0x166534FFu, 0x78350FFFu);
             return true;
         }
 
-        if (type == MapPropType.PineTree)
+        if (type == MapPropKind.PineTree)
         {
             spec = (PropCategory.Flora, s_indestructibleFlora, 30f, 7.0f, 30f, -18f, true, 0x14532DFFu, 0x5B3A29FFu);
             return true;
         }
 
-        if (type == MapPropType.BirchTree)
+        if (type == MapPropKind.BirchTree)
         {
             spec = (PropCategory.Flora, s_indestructibleFlora, 30f, 7.0f, 32f, -19f, true, 0x84CC16FFu, 0xF8FAFCFFu);
             return true;
         }
 
-        if (type == MapPropType.WillowTree)
+        if (type == MapPropKind.WillowTree)
         {
             spec = (PropCategory.Flora, s_indestructibleFlora, 38f, 8.0f, 36f, -20f, true, 0x4D7C0FFFu, 0x3F6212FFu);
             return true;
         }
 
-        if (type == MapPropType.Boulder)
+        if (type == MapPropKind.Boulder)
         {
             spec = (PropCategory.Mineral, s_indestructibleMineral, 18f, 12f, 0f, 0f, true, 0x94A3B8FFu, 0x475569FFu);
             return true;
         }
 
-        if (type == MapPropType.AncientShrine)
+        if (type == MapPropKind.AncientShrine)
         {
             spec = (PropCategory.Structure, s_indestructibleMineral, 32f, 14f, 0f, 0f, false, 0x818CF8FFu, 0x4338CAFFu);
             return true;
         }
 
-        if (type == MapPropType.CrystalCluster)
+        if (type == MapPropKind.CrystalCluster)
         {
             spec = (PropCategory.Mineral, s_indestructibleMineral, 22f, 10f, 0f, 0f, false, 0x38BDF8FFu, 0x0EA5E9FFu);
             return true;
         }
 
-        if (type == MapPropType.GlacialCrystal)
+        if (type == MapPropKind.GlacialCrystal)
         {
             spec = (PropCategory.Mineral, s_indestructibleMineral, 22f, 10f, 0f, 0f, false, 0xE0F2FEFFu, 0x0EA5E9FFu);
             return true;
         }
 
-        if (type == MapPropType.LooseStones)
+        if (type == MapPropKind.LooseStones)
         {
             spec = (PropCategory.Mineral, s_decorativeFlora, 12f, 0f, 0f, 0f, false, 0xCBD5E1FFu, 0x94A3B8FFu);
             return true;
@@ -186,7 +186,7 @@ public sealed class SkyhavenGenerator : IWorldGenerator
     }
 
     private static MapProp CreateProp(
-        MapPropType type,
+        MapPropKind type,
         float scale,
         int localX,
         int localY,

@@ -11,6 +11,6 @@ namespace Carbon.Combat.Stats;
 /// <param name="Value">Numeric modifier value.</param>
 public readonly record struct StatModifier(
     uint SourceId,
-    StatType Stat,
-    StatModKind Kind,
+    StatKind Stat,
+    StatModifierKind Kind,
     float Value);

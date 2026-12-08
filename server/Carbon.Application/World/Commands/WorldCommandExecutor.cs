@@ -9,16 +9,16 @@ namespace Carbon.Application.World.Commands;
 
 /// <summary>
 /// Runs tick-queued world commands (audit SOLID-1, extracted from <see cref="AuthoritativeWorld"/>): decodes each
-/// <see cref="WorldCommand"/> into its <see cref="IWorldCommandHandlers"/> call. The drain delegate is created once, so
+/// <see cref="WorldCommand"/> into its <see cref="IWorldCommandTarget"/> call. The drain delegate is created once, so
 /// draining the queue every tick does not allocate.
 /// </summary>
 internal sealed class WorldCommandExecutor
 {
-    private readonly IWorldCommandHandlers _handlers;
+    private readonly IWorldCommandTarget _handlers;
     private readonly Func<WorldCommand, WorldMutationOutcome> _execute;
 
     /// <summary>Initializes a new instance of the <see cref="WorldCommandExecutor"/> class.</summary>
-    public WorldCommandExecutor(IWorldCommandHandlers handlers)
+    public WorldCommandExecutor(IWorldCommandTarget handlers)
     {
         _handlers = handlers ?? throw new ArgumentNullException(nameof(handlers));
         _execute = this.Execute;

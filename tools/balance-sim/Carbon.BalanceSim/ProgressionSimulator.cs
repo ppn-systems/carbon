@@ -24,6 +24,7 @@ using Carbon.Items.Enhancement;
 using Carbon.Items.Progression;
 using Carbon.Items.Repair;
 using Carbon.Primitives.Random;
+using Carbon.Creatures.Spawning.Config;
 
 namespace Carbon.BalanceSim;
 

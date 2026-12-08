@@ -3,6 +3,7 @@
 using System;
 using System.Collections.Generic;
 using Carbon.Creatures.Definitions;
+using Carbon.Creatures.Spawning.Config;
 
 namespace Carbon.Creatures.Scaling;
 

@@ -436,9 +436,9 @@ internal sealed class StaminaPacingWorld
         return new StaminaPacingWorld(world, sink, hero, entered.PlayerNetworkId);
     }
 
-    private static bool IsOak(in MapProp prop) => prop.Type == MapPropType.OakTree;
+    private static bool IsOak(in MapProp prop) => prop.Type == MapPropKind.OakTree;
 
-    private static bool IsBoulder(in MapProp prop) => prop.Type == MapPropType.Boulder;
+    private static bool IsBoulder(in MapProp prop) => prop.Type == MapPropKind.Boulder;
 
     /// <summary>The first matching prop near spawn (deterministic generator) and a point one tile east of it.</summary>
     private static Vector2 StandingPoint(AuthoritativeWorld world, PropFilter filter, out (int X, int Y) oak)

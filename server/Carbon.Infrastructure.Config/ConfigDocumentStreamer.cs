@@ -21,7 +21,7 @@ namespace Carbon.Infrastructure.Config;
 /// </summary>
 internal static class ConfigDocumentStreamer
 {
-    public static ConfigManifest CreateManifest(ConfigSnapshot snapshot, FrozenSet<string> serverOnly)
+    public static ConfigManifest CreateManifest(ConfigDocumentSnapshot snapshot, FrozenSet<string> serverOnly)
     {
         List<string> names = new(snapshot.Entries.Length);
         List<ulong> hashes = new(snapshot.Entries.Length);
@@ -50,7 +50,7 @@ internal static class ConfigDocumentStreamer
     }
 
     public static async ValueTask<ConfigRequestStatus> HandleRequestAsync(
-        ConfigSnapshot snapshot,
+        ConfigDocumentSnapshot snapshot,
         FrozenSet<string> serverOnly,
         ConfigRequest request,
         Func<ConfigDocument, CancellationToken, ValueTask> send,
@@ -114,7 +114,7 @@ internal static class ConfigDocumentStreamer
         return ConfigRequestStatus.Ok;
     }
 
-    private static ConfigRequestStatus Validate(ConfigRequest request, ConfigSnapshot snapshot, FrozenSet<string> serverOnly)
+    private static ConfigRequestStatus Validate(ConfigRequest request, ConfigDocumentSnapshot snapshot, FrozenSet<string> serverOnly)
     {
         string[]? names = request.Names;
         if (names is null)

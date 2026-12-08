@@ -28,21 +28,21 @@ internal static class FallingLeaves
     /// <param name="variant">A per-leaf random value, 0..1 (mixes in a few turning leaves).</param>
     /// <param name="color">The leaf colour.</param>
     /// <returns><see langword="true"/> if the tree sheds leaves or petals.</returns>
-    public static bool TryGetColor(MapPropType type, float variant, out ColorRgba color)
+    public static bool TryGetColor(MapPropKind type, float variant, out ColorRgba color)
     {
-        if (type == MapPropType.CherryBlossomTree)
+        if (type == MapPropKind.CherryBlossomTree)
         {
             color = variant < 0.6f ? new ColorRgba(249, 168, 212) : new ColorRgba(252, 205, 228);
             return true;
         }
 
-        if (type == MapPropType.BirchTree)
+        if (type == MapPropKind.BirchTree)
         {
             color = variant < 0.5f ? new ColorRgba(234, 200, 90) : new ColorRgba(190, 200, 80);
             return true;
         }
 
-        if (type is MapPropType.OakTree or MapPropType.WillowTree or MapPropType.AcaciaTree)
+        if (type is MapPropKind.OakTree or MapPropKind.WillowTree or MapPropKind.AcaciaTree)
         {
             color = variant < 0.75f ? new ColorRgba(104, 160, 64) : new ColorRgba(196, 150, 60);
             return true;

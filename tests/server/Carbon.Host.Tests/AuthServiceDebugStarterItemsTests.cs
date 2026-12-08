@@ -15,6 +15,7 @@ using Carbon.Items.Serialization;
 using FluentAssertions;
 using NSubstitute;
 using Xunit;
+using Carbon.Items.Enhancement;
 
 namespace Carbon.Host.Tests;
 

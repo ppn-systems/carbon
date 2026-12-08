@@ -3,7 +3,7 @@
 using Carbon.Abstractions.World;
 using Carbon.Contracts.Maps;
 using Carbon.Contracts.Maps.S2C;
-using Carbon.Creatures.Scaling;
+using Carbon.Creatures.Spawning.Config;
 using Carbon.Maps.Generators;
 
 namespace Carbon.Application.World;

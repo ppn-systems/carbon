@@ -126,7 +126,7 @@ public sealed class DeathGoldDropTests
                 this.GroundLoot,
                 this.Outbound,
                 _ => { });
-            this.Pickup = new GroundLootPickup(this.Simulation, this.GroundLoot, () => economy.ItemRules, () => this.Tick, this.Outbound, _ => { });
+            this.Pickup = new GroundLootPickupService(this.Simulation, this.GroundLoot, () => economy.ItemRules, () => this.Tick, this.Outbound, _ => { });
             this.Commerce = new EconomyService(TestGameplayEntropy.Create(42UL), TickRate, () => economy, () => this.Tick, this.GroundLoot, this.Outbound);
             this.Victim = this.CreatePlayer(1UL, 900UL, "Victim");
             this.Bystander = this.CreatePlayer(2UL, 901UL, "Bystander");
@@ -142,7 +142,7 @@ public sealed class DeathGoldDropTests
 
         public InventoryService Inventory { get; }
 
-        public GroundLootPickup Pickup { get; }
+        public GroundLootPickupService Pickup { get; }
 
         public EconomyService Commerce { get; }
 

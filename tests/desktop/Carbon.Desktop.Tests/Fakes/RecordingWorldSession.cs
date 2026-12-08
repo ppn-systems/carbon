@@ -199,7 +199,7 @@ internal sealed class RecordingWorldSession : IWorldSession
     public void DrainDirtyChunks(List<(int ChunkX, int ChunkY)> destination) => Unused<bool>();
     public void DrainHudNotifications(List<HudNotice> destination) => Unused<bool>();
     public void CopyConstructionMarkers(List<ConstructionMarker> destination) => Unused<bool>();
-    public BuildOutcomeCode PreviewPlacement(int tileX, int tileY, StructureType type, StructureRotation rotation, out int width, out int height) => throw NotUsed();
+    public BuildOutcomeCode PreviewPlacement(int tileX, int tileY, StructureKind type, StructureRotation rotation, out int width, out int height) => throw NotUsed();
     public Task<AuthOutcome> LoginAsync(string host, ushort tcpPort, string username, string password, CancellationToken ct = default) => Unused<Task<AuthOutcome>>();
     public Task<AuthOutcome> RegisterAsync(string host, ushort tcpPort, string username, string password, CancellationToken ct = default) => Unused<Task<AuthOutcome>>();
     public Task<AuthOutcome> LoginWithTokenAsync(string host, ushort tcpPort, Nalix.Abstractions.Primitives.Bytes32 token, CancellationToken ct = default) => Unused<Task<AuthOutcome>>();
@@ -223,8 +223,8 @@ internal sealed class RecordingWorldSession : IWorldSession
     public global::Carbon.Desktop.Abstractions.Chat.IChatSession Chat => Unused<global::Carbon.Desktop.Abstractions.Chat.IChatSession>();
     public global::Carbon.Desktop.Abstractions.Social.ISocialSession Social => Unused<global::Carbon.Desktop.Abstractions.Social.ISocialSession>();
     public bool TryHarvestNearbyProp(out (int ChunkX, int ChunkY) modifiedChunk) => throw NotUsed();
-    public bool TryPlaceStructure(int tileX, int tileY, Carbon.Maps.Building.Structures.StructureType structureType, Carbon.Maps.Building.Structures.StructureRotation rotation = Carbon.Maps.Building.Structures.StructureRotation.North) => throw NotUsed();
-    public bool TryPlaceStructureBatch(ReadOnlySpan<(int X, int Y)> tiles, Carbon.Maps.Building.Structures.StructureType structureType, Carbon.Maps.Building.Structures.StructureRotation rotation = Carbon.Maps.Building.Structures.StructureRotation.North) => throw NotUsed();
+    public bool TryPlaceStructure(int tileX, int tileY, Carbon.Maps.Building.Structures.StructureKind structureType, Carbon.Maps.Building.Structures.StructureRotation rotation = Carbon.Maps.Building.Structures.StructureRotation.North) => throw NotUsed();
+    public bool TryPlaceStructureBatch(ReadOnlySpan<(int X, int Y)> tiles, Carbon.Maps.Building.Structures.StructureKind structureType, Carbon.Maps.Building.Structures.StructureRotation rotation = Carbon.Maps.Building.Structures.StructureRotation.North) => throw NotUsed();
     public bool TryCastSkill(ushort skillId, Vector2 aimWorldPosition) => Unused<bool>();
     public void SetLockedTarget(ulong networkId) => Unused<bool>();
     public bool CycleNearestHostileTarget(float maxRange = 340f) => Unused<bool>();

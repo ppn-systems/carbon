@@ -34,7 +34,7 @@ internal sealed partial class ChunkGeometryBaker
     public IReadOnlyList<RippleSpot> Ripples => _ripples;
 
     private (ColorRgba rockBase, ColorRgba rockStrata, ColorRgba rockHighlight, ColorRgba rockShadow) GetCliffPalette(
-        BiomeType biome,
+        BiomeKind biome,
         IVectorArtStore? art)
     {
         if (art is not null && art.TryGetBiome((byte)biome, out CompiledBiomeArt? biomeArt))
@@ -44,56 +44,56 @@ internal sealed partial class ChunkGeometryBaker
 
         return biome switch
         {
-            BiomeType.RedMesa => (
+            BiomeKind.RedMesa => (
                 new ColorRgba(160, 80, 56, 255),
                 new ColorRgba(135, 65, 44, 255),
                 new ColorRgba(215, 125, 88, 230),
                 new ColorRgba(95, 42, 28, 255)
             ),
-            BiomeType.FrozenTundra => (
+            BiomeKind.FrozenTundra => (
                 new ColorRgba(125, 140, 155, 255),
                 new ColorRgba(105, 120, 135, 255),
                 new ColorRgba(220, 232, 245, 240),
                 new ColorRgba(75, 90, 105, 255)
             ),
-            BiomeType.AlpinePeaks => (
+            BiomeKind.AlpinePeaks => (
                 new ColorRgba(165, 180, 198, 255),
                 new ColorRgba(135, 150, 168, 255),
                 new ColorRgba(240, 248, 255, 250),
                 new ColorRgba(95, 110, 128, 255)
             ),
-            BiomeType.DuneDesert => (
+            BiomeKind.DuneDesert => (
                 new ColorRgba(180, 128, 70, 255),
                 new ColorRgba(155, 105, 55, 255),
                 new ColorRgba(225, 168, 95, 230),
                 new ColorRgba(115, 75, 35, 255)
             ),
-            BiomeType.Savanna => (
+            BiomeKind.Savanna => (
                 new ColorRgba(175, 135, 80, 255),
                 new ColorRgba(145, 110, 60, 255),
                 new ColorRgba(220, 180, 120, 230),
                 new ColorRgba(110, 80, 40, 255)
             ),
-            BiomeType.VolcanicAshland => (
+            BiomeKind.VolcanicAshland => (
                 new ColorRgba(45, 44, 50, 255),
                 new ColorRgba(34, 33, 38, 255),
                 new ColorRgba(105, 105, 115, 230),
                 new ColorRgba(22, 21, 25, 255)
             ),
-            BiomeType.BlossomWoods => (
+            BiomeKind.BlossomWoods => (
                 new ColorRgba(85, 90, 88, 255),
                 new ColorRgba(65, 72, 70, 255),
                 new ColorRgba(210, 180, 195, 230),
                 new ColorRgba(45, 50, 48, 255)
             ),
-            BiomeType.SkyAbyss => (
+            BiomeKind.SkyAbyss => (
                 new ColorRgba(203, 213, 225, 255),
                 new ColorRgba(148, 163, 184, 255),
                 new ColorRgba(248, 250, 252, 240),
                 new ColorRgba(100, 116, 139, 255)
             ),
-            BiomeType.AncientForest or BiomeType.LushPlains or BiomeType.MistySwamp or BiomeType.TropicalJungle or
-            BiomeType.DeepOcean or BiomeType.ShallowWater or BiomeType.BeachSand or _ => (
+            BiomeKind.AncientForest or BiomeKind.LushPlains or BiomeKind.MistySwamp or BiomeKind.TropicalJungle or
+            BiomeKind.DeepOcean or BiomeKind.ShallowWater or BiomeKind.BeachSand or _ => (
                 new ColorRgba(70, 76, 82, 255),
                 new ColorRgba(54, 59, 65, 255),
                 new ColorRgba(165, 172, 180, 230),
@@ -151,7 +151,7 @@ internal sealed partial class ChunkGeometryBaker
     private void BakeTileCliffFoot(ChunkMeshBuilder builder, int lx, int ly, float x, float y, in MapTile tile, float tileSize)
     {
         ref readonly MapTile north = ref this.BakeTile(lx, ly - 1);
-        if (north.HeightLevel <= tile.HeightLevel || north.Biome == BiomeType.ShallowWater || TerrainSurface.IsWater(tile.Biome))
+        if (north.HeightLevel <= tile.HeightLevel || north.Biome == BiomeKind.ShallowWater || TerrainSurface.IsWater(tile.Biome))
         {
             return;
         }
@@ -215,13 +215,13 @@ internal sealed partial class ChunkGeometryBaker
     private void BakeTileWaterfallSplash(
         ChunkMeshBuilder builder, int lx, int ly, int wtx, int wty, float x, float y, in MapTile tile, float tileSize)
     {
-        if (tile.Biome != BiomeType.ShallowWater)
+        if (tile.Biome != BiomeKind.ShallowWater)
         {
             return;
         }
 
         ref readonly MapTile north = ref this.BakeTile(lx, ly - 1);
-        if (north.Biome != BiomeType.ShallowWater || north.HeightLevel <= tile.HeightLevel)
+        if (north.Biome != BiomeKind.ShallowWater || north.HeightLevel <= tile.HeightLevel)
         {
             return;
         }
@@ -274,7 +274,7 @@ internal sealed partial class ChunkGeometryBaker
         ColorRgba dropShadow = new(0, 0, 0, 80);
 
         const float H = CliffFaceHeight;
-        bool isWater = tile.Biome == BiomeType.ShallowWater;
+        bool isWater = tile.Biome == BiomeKind.ShallowWater;
         bool south = (mask & CliffFaceMask.South) != 0;
         bool east = (mask & CliffFaceMask.East) != 0;
         bool west = (mask & CliffFaceMask.West) != 0;
@@ -381,12 +381,12 @@ internal sealed partial class ChunkGeometryBaker
 
         float s = tileSize;
         bool hasRecord = world.Construction.TryGetRecord(wtx, wty, out StructureRecord record);
-        if (hasRecord && record.FloorBeneath != StructureType.None && structure.Category != StructureCategory.Floor)
+        if (hasRecord && record.FloorBeneath != StructureKind.None && structure.Category != StructureCategory.Floor)
         {
             SmartStructureBaker.BakeFloor(builder, wtx, wty, x, y, record.FloorBeneath, world, s);
         }
 
-        if (structure.Type == StructureType.AirshipBalloon)
+        if (structure.Type == StructureKind.AirshipBalloon)
         {
             // AirshipBalloon is drawn dynamically on the top foreground layer by AirshipBalloonRenderer;
             // any floor beneath it is already baked above via record.FloorBeneath.

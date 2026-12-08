@@ -231,7 +231,7 @@ public sealed class KillLootPickupTests
     public void LoadFromJson_GroundLootProtectionLongerThanLifetime_IsRejected()
     {
         string json = File.ReadAllText(Path.Combine(GameEconomy.FindConfigDirectory(AppContext.BaseDirectory)!, GameEconomy.EconomyFile));
-        EconomyConfig.LoadFromJson(json).GroundLoot.Should().Be(new GroundLootRules { OwnerProtectionSeconds = 60, KillLootLifetimeSeconds = 180 });
+        EconomyConfig.LoadFromJson(json).GroundLoot.Should().Be(new GroundLootConfig { OwnerProtectionSeconds = 60, KillLootLifetimeSeconds = 180 });
 
         Action invalid = () => EconomyConfig.LoadFromJson(json.Replace("\"ownerProtectionSeconds\": 60", "\"ownerProtectionSeconds\": 600", StringComparison.Ordinal));
 
@@ -277,7 +277,7 @@ public sealed class KillLootPickupTests
                 this.GroundLoot,
                 this.Outbound,
                 state => this.DirtyMarks[state] = this.DirtyMarks.GetValueOrDefault(state) + 1);
-            this.Pickup = new GroundLootPickup(this.Simulation, this.GroundLoot, () => economy.ItemRules, () => this.Tick, this.Outbound, state => this.DirtyMarks[state] = this.DirtyMarks.GetValueOrDefault(state) + 1);
+            this.Pickup = new GroundLootPickupService(this.Simulation, this.GroundLoot, () => economy.ItemRules, () => this.Tick, this.Outbound, state => this.DirtyMarks[state] = this.DirtyMarks.GetValueOrDefault(state) + 1);
             this.Commerce = new EconomyService(TestGameplayEntropy.Create(42UL), TickRate, () => economy, () => this.Tick, this.GroundLoot, this.Outbound);
             this.Killer = this.CreatePlayer(1UL, 900UL, "Killer");
             this.Bystander = this.CreatePlayer(2UL, 901UL, "Bystander");
@@ -293,7 +293,7 @@ public sealed class KillLootPickupTests
 
         public InventoryService Inventory { get; }
 
-        public GroundLootPickup Pickup { get; }
+        public GroundLootPickupService Pickup { get; }
 
         public EconomyService Commerce { get; }
 

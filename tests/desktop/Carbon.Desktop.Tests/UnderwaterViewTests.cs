@@ -253,7 +253,7 @@ public sealed class UnderwaterViewTests
             for (int x = 2; x <= 15; x++)
             {
                 float depth = y is < 4 or > 12 || x <= 5 || x >= 13 ? 0f : x <= 7 ? 0.03f : x == 8 ? 0.07f : 0.15f;
-                BiomeType biome = depth > 0f ? WaterDepth.BiomeFor(WaterDepth.TierOf(depth)) : BiomeType.LushPlains;
+                BiomeKind biome = depth > 0f ? WaterDepth.BiomeFor(WaterDepth.TierOf(depth)) : BiomeKind.LushPlains;
                 float elevation = depth > 0f ? WaterDepth.ToElevation(depth) : 0.5f;
                 chunk.SetTile(x, y, new MapTile(biome, elevation, 0.5f, 0.5f, BiomeProperties.Get(biome).IsSolid, Variant: 0));
             }

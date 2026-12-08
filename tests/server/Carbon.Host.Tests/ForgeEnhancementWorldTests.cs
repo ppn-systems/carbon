@@ -18,6 +18,7 @@ using FluentAssertions;
 using Microsoft.Data.Sqlite;
 using Nalix.Abstractions.Primitives;
 using Xunit;
+using Carbon.Items.Enhancement;
 
 namespace Carbon.Host.Tests;
 
@@ -253,7 +254,7 @@ public sealed class ForgeEnhancementWorldTests
             await fixture.World.InitializeFromStoreAsync().ConfigureAwait(true);
             int spawnTx = (int)MathF.Floor(fixture.World.DefaultSpawnWorldPosition.X / 32f);
             int spawnTy = (int)MathF.Floor(fixture.World.DefaultSpawnWorldPosition.Y / 32f);
-            fixture.World.Chunks.Buildings.ForcePlaceStructure(spawnTx + 1, spawnTy, StructureType.ForgeAnvil);
+            fixture.World.Chunks.Buildings.ForcePlaceStructure(spawnTx + 1, spawnTy, StructureKind.ForgeAnvil);
             (await fixture._accounts.TryCreateAsync(new AccountRecord(fixture._accountId, "forger", "FORGER", Bytes32.Zero, [4, 5, 6], DateTimeOffset.UtcNow, false)).ConfigureAwait(true))
                 .Should().BeTrue();
             return fixture;

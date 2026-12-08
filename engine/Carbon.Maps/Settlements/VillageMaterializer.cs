@@ -76,7 +76,7 @@ public sealed class VillageMaterializer
             {
                 foreach (VillagePlacement p in _scratch)
                 {
-                    bool furniture = p.FloorBeneath != StructureType.None || IsFurnitureType(p.Type);
+                    bool furniture = p.FloorBeneath != StructureKind.None || IsFurnitureType(p.Type);
                     if (pass == 0 == furniture)
                     {
                         continue;
@@ -94,10 +94,10 @@ public sealed class VillageMaterializer
         // The square, the streets and the door paths, paved with the village's floor (ADR-027 revision 3).
         if (plots.Length > 0)
         {
-            StructureType paving = VillageBlueprint.PavingType(_villages, plots[0].Style);
+            StructureKind paving = VillageBlueprint.PavingType(_villages, plots[0].Style);
             foreach ((int x, int y) in layout.PavedTiles)
             {
-                if (this.TryPlace(new VillagePlacement(x, y, paving, StructureRotation.North, x, y, StructureType.None)))
+                if (this.TryPlace(new VillagePlacement(x, y, paving, StructureRotation.North, x, y, StructureKind.None)))
                 {
                     placed++;
                     _ = touchedChunks?.Add(Chunk2D.PackKey(Chunk2D.ToChunkCoord(x), Chunk2D.ToChunkCoord(y)));
@@ -108,7 +108,7 @@ public sealed class VillageMaterializer
         return placed;
     }
 
-    private static bool IsFurnitureType(StructureType type) =>
+    private static bool IsFurnitureType(StructureKind type) =>
         BuildingGrid.CreateBlueprint(type).Category is StructureCategory.Furniture or StructureCategory.Station;
 
     private bool TryPlace(in VillagePlacement p)

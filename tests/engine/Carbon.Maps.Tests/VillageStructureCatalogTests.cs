@@ -103,8 +103,8 @@ public sealed class VillageStructureCatalogTests
             for (int sx = -4; sx <= 4; sx++)
             {
                 PointOfInterest poi = generator.Landmarks.GetSite(sx, sy);
-                if (poi.Type is not (PointOfInterestType.RiverVillage or PointOfInterestType.DesertVillage or
-                    PointOfInterestType.SnowVillage or PointOfInterestType.SwampVillage))
+                if (poi.Type is not (PointOfInterestKind.RiverVillage or PointOfInterestKind.DesertVillage or
+                    PointOfInterestKind.SnowVillage or PointOfInterestKind.SwampVillage))
                 {
                     continue;
                 }

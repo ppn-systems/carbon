@@ -55,9 +55,9 @@ internal static partial class SmartStructureBaker
         }
 
         return world.Construction.TryGetSiteAt(tx, ty, out _, out _, out ConstructionSite site) &&
-               site.Type is StructureType.WoodWall or StructureType.StoneWall or StructureType.SandstoneWall or
-               StructureType.MetalWall or StructureType.WoodDoor or StructureType.StoneDoor or
-               StructureType.MetalDoor or StructureType.RoofPillar;
+               site.Type is StructureKind.WoodWall or StructureKind.StoneWall or StructureKind.SandstoneWall or
+               StructureKind.MetalWall or StructureKind.WoodDoor or StructureKind.StoneDoor or
+               StructureKind.MetalDoor or StructureKind.RoofPillar;
     }
 
     private static bool HasFloorContinuity(ChunkWorld2D world, int tx, int ty)
@@ -70,7 +70,7 @@ internal static partial class SmartStructureBaker
             }
         }
 
-        return world.Construction.TryGetRecord(tx, ty, out StructureRecord rec) && rec.FloorBeneath != StructureType.None;
+        return world.Construction.TryGetRecord(tx, ty, out StructureRecord rec) && rec.FloorBeneath != StructureKind.None;
     }
 
     private static bool HasBridgeOrFloor(ChunkWorld2D world, int tx, int ty)
@@ -83,7 +83,7 @@ internal static partial class SmartStructureBaker
         }
 
         return world.Construction.TryGetRecord(tx, ty, out StructureRecord rec) &&
-               rec.FloorBeneath != StructureType.None;
+               rec.FloorBeneath != StructureKind.None;
     }
 
     private static uint TileHash(int x, int y)

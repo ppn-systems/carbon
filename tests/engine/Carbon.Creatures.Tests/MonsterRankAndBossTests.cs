@@ -17,6 +17,7 @@ using Carbon.Simulation.ECS.Components;
 using Carbon.Simulation.World;
 using FluentAssertions;
 using Xunit;
+using Carbon.Creatures.Spawning.Config;
 
 namespace Carbon.Creatures.Tests;
 
@@ -141,10 +142,10 @@ public sealed class MonsterRankAndBossTests
         };
 
         LandBossLairSource source = new(world, fullChanceCfg);
-        HashSet<BiomeType> expected = [];
+        HashSet<BiomeKind> expected = [];
         for (int i = 0; i < crimsonCfg.Biomes.Count; i++)
         {
-            expected.Add(Enum.Parse<BiomeType>(crimsonCfg.Biomes[i], ignoreCase: true));
+            expected.Add(Enum.Parse<BiomeKind>(crimsonCfg.Biomes[i], ignoreCase: true));
         }
 
         // Origin cell should be filtered by _minOriginDistanceSq or biome check.

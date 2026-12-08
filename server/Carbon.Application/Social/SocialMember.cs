@@ -27,7 +27,7 @@ internal sealed class SocialMember(ulong connectionId, Guid characterId, string 
     /// <summary>Gets or sets whether the saved friend list was loaded.</summary>
     public bool FriendsLoaded { get; set; }
 
-    public SocialRequestLimiter Requests { get; } = new();
+    public SocialRateLimiter Requests { get; } = new();
 
     public string LastDirectoryQuery { get; set; } = string.Empty;
 

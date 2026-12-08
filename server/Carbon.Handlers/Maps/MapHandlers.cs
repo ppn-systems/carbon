@@ -17,6 +17,7 @@ using Nalix.Abstractions.Security;
 using Nalix.Codec.Pooling;
 using Nalix.Framework.Memory.Objects;
 using Nalix.Framework.Memory.Pools;
+using Carbon.Abstractions.Session;
 
 namespace Carbon.Handlers.Maps;
 
@@ -112,7 +113,7 @@ public sealed partial class MapHandlers
         CancellationToken ct = context.CancellationToken;
         IConnection connection = context.Connection;
         if (req.StructureType == 0 ||
-            !Enum.IsDefined((StructureType)req.StructureType) ||
+            !Enum.IsDefined((StructureKind)req.StructureType) ||
             req.Rotation > (byte)StructureRotation.West)
         {
             await PacketReplies.SendMutationAsync(sender, OpStatus.Invalid, MapOpCode.StructurePlace, ct).ConfigureAwait(false);
@@ -124,7 +125,7 @@ public sealed partial class MapHandlers
             connectionId,
             req.TileX,
             req.TileY,
-            (StructureType)req.StructureType,
+            (StructureKind)req.StructureType,
             (StructureRotation)req.Rotation).ConfigureAwait(false);
         await PacketReplies.SendMutationAsync(sender, outcome.Status, MapOpCode.StructurePlace, ct).ConfigureAwait(false);
     }
@@ -142,7 +143,7 @@ public sealed partial class MapHandlers
         CancellationToken ct = context.CancellationToken;
         IConnection connection = context.Connection;
         if (req.StructureType == 0 ||
-            !Enum.IsDefined((StructureType)req.StructureType) ||
+            !Enum.IsDefined((StructureKind)req.StructureType) ||
             req.Rotation > (byte)StructureRotation.West ||
             req.TileXs is not { Length: > 0 and <= MapStructurePlaceBatch.MaxTiles } xs ||
             req.TileYs is not { Length: int yLen } ys ||
@@ -162,7 +163,7 @@ public sealed partial class MapHandlers
         WorldMutationOutcome outcome = await _world.SubmitPlaceStructureBatchAsync(
             connectionId,
             coords,
-            (StructureType)req.StructureType,
+            (StructureKind)req.StructureType,
             (StructureRotation)req.Rotation).ConfigureAwait(false);
         await PacketReplies.SendMutationAsync(sender, outcome.Status, MapOpCode.StructurePlaceBatch, ct).ConfigureAwait(false);
     }

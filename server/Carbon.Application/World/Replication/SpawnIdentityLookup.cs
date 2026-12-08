@@ -15,7 +15,7 @@ namespace Carbon.Application.World.Replication;
 internal sealed class SpawnIdentityLookup
 {
     private readonly PlayerRegistry _players;
-    private readonly Dictionary<ulong, NpcActorMeta> _actorsByNetworkId;
+    private readonly Dictionary<ulong, NpcActorProfile> _actorsByNetworkId;
     private readonly GroundLootService _groundLoot;
     private readonly ProjectileService _projectiles;
     private readonly Func<ItemRules> _itemRules;
@@ -30,7 +30,7 @@ internal sealed class SpawnIdentityLookup
     /// <param name="tickRate">Fixed simulation tick rate (loot protection time).</param>
     public SpawnIdentityLookup(
         PlayerRegistry players,
-        Dictionary<ulong, NpcActorMeta> actorsByNetworkId,
+        Dictionary<ulong, NpcActorProfile> actorsByNetworkId,
         GroundLootService groundLoot,
         ProjectileService projectiles,
         Func<ItemRules> itemRules,
@@ -67,7 +67,7 @@ internal sealed class SpawnIdentityLookup
                 ArmorFx: look.ArmorFx);
         }
 
-        if (_actorsByNetworkId.TryGetValue(networkId, out NpcActorMeta meta))
+        if (_actorsByNetworkId.TryGetValue(networkId, out NpcActorProfile meta))
         {
             return SpawnIdentity.Unknown with
             {

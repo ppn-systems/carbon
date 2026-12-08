@@ -65,10 +65,10 @@ internal sealed class PlayerTradeService : IWorldPlayerTradeService
     private readonly Action<PlayerState> _onTraded;
     private readonly ILogger _logger;
     private readonly System.Collections.Concurrent.ConcurrentQueue<ChatOffer> _chatOffers = new();
-    private readonly Dictionary<ulong, PlayerTradeSession> _byConnection = new(8);
-    private readonly Dictionary<ulong, PlayerTradeSession> _pendingByTarget = new(8);
-    private readonly List<PlayerTradeSession> _sessions = new(8);
-    private readonly List<PlayerTradeSession> _closing = new(4);
+    private readonly Dictionary<ulong, ActivePlayerTrade> _byConnection = new(8);
+    private readonly Dictionary<ulong, ActivePlayerTrade> _pendingByTarget = new(8);
+    private readonly List<ActivePlayerTrade> _sessions = new(8);
+    private readonly List<ActivePlayerTrade> _closing = new(4);
     private readonly PlayerTradeResult[] _closingReasons = new PlayerTradeResult[16];
     private readonly Dictionary<Guid, RequestWindow> _requestWindows = new(8);
     private readonly Dictionary<(Guid From, Guid To), ulong> _declineUntil = new(4);
@@ -151,13 +151,13 @@ internal sealed class PlayerTradeService : IWorldPlayerTradeService
     /// <param name="connectionId">A player connection.</param>
     /// <returns><see langword="true"/> while the player's bag is frozen.</returns>
     public bool IsBagFrozen(ulong connectionId) =>
-        _byConnection.TryGetValue(connectionId, out PlayerTradeSession? session) && session.IsRunning;
+        _byConnection.TryGetValue(connectionId, out ActivePlayerTrade? session) && session.IsRunning;
 
     /// <summary>Gets the trade <paramref name="connectionId"/> takes part in (test seam).</summary>
     /// <param name="connectionId">A player connection.</param>
     /// <param name="session">The trade.</param>
     /// <returns><see langword="true"/> when the player is in a trade or has sent a request.</returns>
-    public bool TryGetSession(ulong connectionId, [System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out PlayerTradeSession? session) =>
+    public bool TryGetSession(ulong connectionId, [System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out ActivePlayerTrade? session) =>
         _byConnection.TryGetValue(connectionId, out session) || _pendingByTarget.TryGetValue(connectionId, out session);
 
     /// <summary>Cancels the trade of a player leaving the world; nothing has moved yet, so nothing is lost. Call under the world lock.</summary>
@@ -165,7 +165,7 @@ internal sealed class PlayerTradeService : IWorldPlayerTradeService
     public void RemovePlayerLocked(ulong connectionId)
     {
         // The request rate limit is kept by character, so logging off and back on does not reset it.
-        if (this.TryGetSession(connectionId, out PlayerTradeSession? session))
+        if (this.TryGetSession(connectionId, out ActivePlayerTrade? session))
         {
             this.Close(session, PlayerTradeResult.Disconnected);
         }
@@ -183,7 +183,7 @@ internal sealed class PlayerTradeService : IWorldPlayerTradeService
             _closing.Clear();
             for (int i = 0; i < _sessions.Count; i++)
             {
-                PlayerTradeSession session = _sessions[i];
+                ActivePlayerTrade session = _sessions[i];
                 PlayerTradeResult reason = this.CheckRunning(session, now);
                 if (reason != PlayerTradeResult.None)
                 {
@@ -242,7 +242,7 @@ internal sealed class PlayerTradeService : IWorldPlayerTradeService
         }
 
         this.RecordRequest(requester, now);
-        PlayerTradeSession session = new(++_nextId == 0 ? ++_nextId : _nextId, connectionId, target!.Session.ConnectionId, now, (ulong)MathF.Ceiling(ConfirmCountdownSeconds * _tickRate));
+        ActivePlayerTrade session = new(++_nextId == 0 ? ++_nextId : _nextId, connectionId, target!.Session.ConnectionId, now, (ulong)MathF.Ceiling(ConfirmCountdownSeconds * _tickRate));
         _sessions.Add(session);
         _byConnection[connectionId] = session;
         _pendingByTarget[target.Session.ConnectionId] = session;
@@ -263,7 +263,7 @@ internal sealed class PlayerTradeService : IWorldPlayerTradeService
     /// <returns>The refusal, or <see cref="PlayerTradeResult.None"/> when the answer was taken.</returns>
     public PlayerTradeResult RespondLocked(ulong connectionId, ulong requesterNetworkId, bool accept)
     {
-        if (!_pendingByTarget.TryGetValue(connectionId, out PlayerTradeSession? session) ||
+        if (!_pendingByTarget.TryGetValue(connectionId, out ActivePlayerTrade? session) ||
             !_players.TryGetByConnection(session.Requester, out PlayerState? requester) ||
             requester.Session.PlayerNetworkId != requesterNetworkId ||
             !_players.TryGetByConnection(connectionId, out PlayerState? target))
@@ -306,7 +306,7 @@ internal sealed class PlayerTradeService : IWorldPlayerTradeService
     /// <returns>The refusal, or <see cref="PlayerTradeResult.None"/> when the offer was taken.</returns>
     public PlayerTradeResult OfferLocked(ulong connectionId, uint sessionId, long gold, ReadOnlySpan<ushort> bagSlots, ReadOnlySpan<ushort> itemIds, ReadOnlySpan<ushort> quantities)
     {
-        if (!this.TryResolveOpen(connectionId, sessionId, out PlayerTradeSession? session, out int side, out PlayerState? state))
+        if (!this.TryResolveOpen(connectionId, sessionId, out ActivePlayerTrade? session, out int side, out PlayerState? state))
         {
             return PlayerTradeResult.NotFound;
         }
@@ -357,7 +357,7 @@ internal sealed class PlayerTradeService : IWorldPlayerTradeService
     {
         if (action == PlayerTradeAction.Cancel)
         {
-            if (!this.TryGetSession(connectionId, out PlayerTradeSession? any) || any.Id != sessionId)
+            if (!this.TryGetSession(connectionId, out ActivePlayerTrade? any) || any.Id != sessionId)
             {
                 return PlayerTradeResult.NotFound;
             }
@@ -366,7 +366,7 @@ internal sealed class PlayerTradeService : IWorldPlayerTradeService
             return PlayerTradeResult.None;
         }
 
-        if (!this.TryResolveOpen(connectionId, sessionId, out PlayerTradeSession? session, out int side, out _))
+        if (!this.TryResolveOpen(connectionId, sessionId, out ActivePlayerTrade? session, out int side, out _))
         {
             return PlayerTradeResult.NotFound;
         }
@@ -414,7 +414,7 @@ internal sealed class PlayerTradeService : IWorldPlayerTradeService
     /// Re-checks both offers, both balances and both bags, then swaps everything at once. On any failure both bags are put
     /// back exactly as they were and no gold moves.
     /// </summary>
-    private PlayerTradeResult ExecuteSwap(PlayerTradeSession session, ulong now)
+    private PlayerTradeResult ExecuteSwap(ActivePlayerTrade session, ulong now)
     {
         if (!_players.TryGetByConnection(session.Requester, out PlayerState? a) || !_players.TryGetByConnection(session.Target, out PlayerState? b))
         {
@@ -621,7 +621,7 @@ internal sealed class PlayerTradeService : IWorldPlayerTradeService
         _onTraded(state);
     }
 
-    private void Audit(PlayerTradeSession session, PlayerState a, PlayerState b)
+    private void Audit(ActivePlayerTrade session, PlayerState a, PlayerState b)
     {
         if (!_logger.IsEnabled(LogLevel.Information))
         {
@@ -668,7 +668,7 @@ internal sealed class PlayerTradeService : IWorldPlayerTradeService
         return text.ToString();
     }
 
-    private PlayerTradeResult CheckRunning(PlayerTradeSession session, ulong now)
+    private PlayerTradeResult CheckRunning(ActivePlayerTrade session, ulong now)
     {
         if (session.Phase == PlayerTradePhase.Requested)
         {
@@ -754,7 +754,7 @@ internal sealed class PlayerTradeService : IWorldPlayerTradeService
     private bool TryResolveOpen(
         ulong connectionId,
         uint sessionId,
-        [System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out PlayerTradeSession? session,
+        [System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out ActivePlayerTrade? session,
         out int side,
         [System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out PlayerState? state)
     {
@@ -773,7 +773,7 @@ internal sealed class PlayerTradeService : IWorldPlayerTradeService
         return side >= 0;
     }
 
-    private void Close(PlayerTradeSession session, PlayerTradeResult result)
+    private void Close(ActivePlayerTrade session, PlayerTradeResult result)
     {
         if (!session.TryClose())
         {
@@ -790,9 +790,9 @@ internal sealed class PlayerTradeService : IWorldPlayerTradeService
         this.QueueStatus(session, 1, result);
     }
 
-    private static void RemoveIfSame(Dictionary<ulong, PlayerTradeSession> map, ulong connectionId, PlayerTradeSession session)
+    private static void RemoveIfSame(Dictionary<ulong, ActivePlayerTrade> map, ulong connectionId, ActivePlayerTrade session)
     {
-        if (map.TryGetValue(connectionId, out PlayerTradeSession? held) && ReferenceEquals(held, session))
+        if (map.TryGetValue(connectionId, out ActivePlayerTrade? held) && ReferenceEquals(held, session))
         {
             _ = map.Remove(connectionId);
         }
@@ -818,7 +818,7 @@ internal sealed class PlayerTradeService : IWorldPlayerTradeService
     }
 
     /// <summary>Queues the trade as <paramref name="side"/> sees it, when that player is still in the world.</summary>
-    private void QueueStatus(PlayerTradeSession session, int side, PlayerTradeResult result)
+    private void QueueStatus(ActivePlayerTrade session, int side, PlayerTradeResult result)
     {
         ulong connectionId = session.ConnectionOf(side);
         int other = 1 - side;

@@ -21,8 +21,8 @@ public sealed class ConstructionEngine
     private readonly BuildingGrid _grid;
     private readonly ConstructionLedger _ledger;
     private readonly StructureCatalog _catalog;
-    private readonly ConstructionPlacementValidator _validator;
-    private readonly StructureMaintenanceProcessor _maintenance;
+    private readonly PlacementValidator _validator;
+    private readonly StructureMaintenance _maintenance;
 
     /// <summary>Initializes a new instance of the <see cref="ConstructionEngine"/> class.</summary>
     /// <param name="grid">Grid of completed structures.</param>
@@ -42,8 +42,8 @@ public sealed class ConstructionEngine
         _catalog = catalog ?? throw new ArgumentNullException(nameof(catalog));
         ArgumentNullException.ThrowIfNull(environment);
         ArgumentNullException.ThrowIfNull(permissions);
-        _validator = new ConstructionPlacementValidator(_grid, _ledger, _catalog, environment, permissions);
-        _maintenance = new StructureMaintenanceProcessor(_grid, _ledger, _catalog, permissions, _validator);
+        _validator = new PlacementValidator(_grid, _ledger, _catalog, environment, permissions);
+        _maintenance = new StructureMaintenance(_grid, _ledger, _catalog, permissions, _validator);
     }
 
     /// <summary>Gets the structure catalog.</summary>
@@ -67,7 +67,7 @@ public sealed class ConstructionEngine
         Func<int, int, bool>? isEntityAt = null)
     {
         ArgumentNullException.ThrowIfNull(world);
-        return new ConstructionEngine(world.Buildings, world.Construction, catalog, new ChunkWorldConstructionEnvironment(world, isEntityAt), permissions);
+        return new ConstructionEngine(world.Buildings, world.Construction, catalog, new ChunkConstructionEnvironment(world, isEntityAt), permissions);
     }
 
     /// <summary>
@@ -78,13 +78,13 @@ public sealed class ConstructionEngine
     /// <param name="type">Structure type.</param>
     /// <param name="rotation">Placement rotation.</param>
     /// <returns><see cref="BuildOutcomeCode.Ok"/> or the first violated rule.</returns>
-    public BuildOutcomeCode ValidatePlacement(int worldTileX, int worldTileY, StructureType type, StructureRotation rotation) =>
+    public BuildOutcomeCode ValidatePlacement(int worldTileX, int worldTileY, StructureKind type, StructureRotation rotation) =>
         _validator.ValidatePlacement(worldTileX, worldTileY, type, rotation, actorId: null, out _);
 
     /// <summary>
     /// Validates a placement for a specific acting player (enforcing replace-in-place ownership), without mutating state.
     /// </summary>
-    public BuildOutcomeCode ValidatePlacement(ulong actorId, int worldTileX, int worldTileY, StructureType type, StructureRotation rotation) =>
+    public BuildOutcomeCode ValidatePlacement(ulong actorId, int worldTileX, int worldTileY, StructureKind type, StructureRotation rotation) =>
         _validator.ValidatePlacement(worldTileX, worldTileY, type, rotation, actorId, out _);
 
     /// <summary>
@@ -96,7 +96,7 @@ public sealed class ConstructionEngine
     /// <param name="type">Structure type.</param>
     /// <param name="rotation">Placement rotation.</param>
     /// <returns>The result; <see cref="ConstructionStage.Blueprint"/> on success (or Frame for free structures).</returns>
-    public BuildMutationOutcome PlaceBlueprint(in BuildActor actor, int worldTileX, int worldTileY, StructureType type, StructureRotation rotation)
+    public BuildMutationOutcome PlaceBlueprint(in BuildActor actor, int worldTileX, int worldTileY, StructureKind type, StructureRotation rotation)
     {
         rotation = _validator.AdjustDoorRotation(worldTileX, worldTileY, type, rotation);
         BuildOutcomeCode code = _validator.ValidatePlacement(worldTileX, worldTileY, type, rotation, actor.ActorId, out bool isReplacement);
@@ -107,7 +107,7 @@ public sealed class ConstructionEngine
 
         StructureDefinition definition = this.Definition(type);
         (int width, int height) = definition.GetFootprint(rotation);
-        if (!ConstructionPlacementValidator.IsWithinReach(actor, worldTileX, worldTileY, width, height, _catalog.Rules.PlacementReachTiles))
+        if (!PlacementValidator.IsWithinReach(actor, worldTileX, worldTileY, width, height, _catalog.Rules.PlacementReachTiles))
         {
             return BuildMutationOutcome.Fail(BuildOutcomeCode.OutOfReach);
         }
@@ -297,14 +297,14 @@ public sealed class ConstructionEngine
     /// <summary>
     /// Uninstalls a <see cref="StructureDefinition.Minifiable"/> structure in place, restoring any covered floor,
     /// refunding 100% of its material cost to <paramref name="refundSink"/>, and outputting the uninstalled
-    /// <see cref="StructureType"/> so the server can ensure its kit item is returned (ADR-046).
+    /// <see cref="StructureKind"/> so the server can ensure its kit item is returned (ADR-046).
     /// </summary>
     public BuildMutationOutcome TryUninstallStructure(
         in BuildActor actor,
         int worldTileX,
         int worldTileY,
         IMaterialSink? refundSink,
-        out StructureType uninstalledType) =>
+        out StructureKind uninstalledType) =>
         _maintenance.TryUninstallStructure(in actor, worldTileX, worldTileY, refundSink, out uninstalledType);
 
     /// <summary>
@@ -350,7 +350,7 @@ public sealed class ConstructionEngine
             {
                 int tx = ax + dx;
                 int ty = ay + dy;
-                StructureType floorBeneath = StructureType.None;
+                StructureKind floorBeneath = StructureKind.None;
                 if (site.IsReplacement && _grid.TryGetStructure(tx, ty, out StructureTile replacedTile) && replacedTile.IsOccupied)
                 {
                     if (definition.Category != StructureCategory.Floor && _ledger.TryGetRecord(tx, ty, out StructureRecord prevRecord))
@@ -387,7 +387,7 @@ public sealed class ConstructionEngine
     private static float Progress(ConstructionSite site, StructureDefinition definition) =>
         definition.WorkAmount > 0f ? site.WorkDone / definition.WorkAmount : 0f;
 
-    private StructureDefinition Definition(StructureType type) =>
+    private StructureDefinition Definition(StructureKind type) =>
         _catalog.TryGet(type, out StructureDefinition definition)
             ? definition
             : throw new InvalidOperationException($"Structure type {type} has no definition.");

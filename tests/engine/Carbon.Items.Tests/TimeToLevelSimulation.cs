@@ -8,6 +8,8 @@ using Carbon.Creatures.Scaling;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Progression;
+using Carbon.Items.Enhancement;
+using Carbon.Creatures.Spawning.Config;
 
 namespace Carbon.Items.Tests;
 

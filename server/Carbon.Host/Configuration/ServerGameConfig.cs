@@ -153,7 +153,7 @@ internal sealed record ServerGameConfig(
     private static void BindHotReloadCore(
         GameConfigStore config,
         Func<RaceCatalog> currentRaces,
-        Action<WorldGameDataSnapshot> applySnapshot)
+        Action<WorldCatalogSnapshot> applySnapshot)
     {
         config.AddReloadStep((result, next) =>
         {
@@ -167,7 +167,7 @@ internal sealed record ServerGameConfig(
 
             ServerGameConfig data = Load(next);
             data.Races.RequireCompatibleWith(currentRaces());
-            WorldGameDataSnapshot snapshot = new(
+            WorldCatalogSnapshot snapshot = new(
                 data.Economy,
                 data.Needs,
                 data.Food,
@@ -222,7 +222,7 @@ internal sealed record ServerGameConfig(
     {
         ArgumentNullException.ThrowIfNull(harvest);
         ArgumentNullException.ThrowIfNull(economy);
-        foreach (MapPropType type in Enum.GetValues<MapPropType>())
+        foreach (MapPropKind type in Enum.GetValues<MapPropKind>())
         {
             if (!harvest.TryGet(type, out PropHarvestRule rule))
             {

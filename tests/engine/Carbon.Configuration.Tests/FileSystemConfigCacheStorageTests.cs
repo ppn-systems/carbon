@@ -15,7 +15,7 @@ public sealed class FileSystemConfigCacheStorageTests : IDisposable
     [Fact]
     public void WriteThenRead_RoundTripsBytesAndDeleteRemovesThem()
     {
-        FileSystemConfigCacheStorage storage = new(_directory);
+        FileConfigCacheStore storage = new(_directory);
         byte[] bytes = ConfigTestServer.Utf8("{\"a\":1}");
 
         storage.TryRead("items", out _).Should().BeFalse();
@@ -31,7 +31,7 @@ public sealed class FileSystemConfigCacheStorageTests : IDisposable
     [Fact]
     public void Write_ConcurrentWritersOfSameDocument_AllSucceedAndLeaveNoTempFiles()
     {
-        FileSystemConfigCacheStorage storage = new(_directory);
+        FileConfigCacheStore storage = new(_directory);
         byte[] bytes = ConfigTestServer.Utf8("{\"monsters\":[1,2,3]}");
 
         System.Threading.Tasks.Parallel.For(0, 32, _ => storage.Write("monsters", bytes));
@@ -56,7 +56,7 @@ public sealed class FileSystemConfigCacheStorageTests : IDisposable
     [InlineData("")]
     public void Write_InvalidName_Throws(string name)
     {
-        FileSystemConfigCacheStorage storage = new(_directory);
+        FileConfigCacheStore storage = new(_directory);
 
         Action act = () => storage.Write(name, [1]);
 
@@ -66,7 +66,7 @@ public sealed class FileSystemConfigCacheStorageTests : IDisposable
     [Fact]
     public void Delete_WhenFileIsLocked_DoesNotThrow()
     {
-        FileSystemConfigCacheStorage storage = new(_directory);
+        FileConfigCacheStore storage = new(_directory);
         storage.Write("items", ConfigTestServer.Utf8("{\"a\":1}"));
         string path = Path.Combine(_directory, "items.json");
 
@@ -76,7 +76,7 @@ public sealed class FileSystemConfigCacheStorageTests : IDisposable
         act.Should().NotThrow("evicting a shared cache entry must tolerate concurrent locks from another client");
     }
 
-    private sealed class ThrowingStorage : IConfigCacheStorage
+    private sealed class ThrowingStorage : IConfigCacheStore
     {
         public bool TryRead(string name, [System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out byte[]? utf8)
         {

@@ -13,6 +13,7 @@ using Carbon.Handlers.Internal;
 using Nalix.Abstractions.Networking.Datagrams;
 using Nalix.Abstractions.Networking.Packets;
 using Nalix.Abstractions.Security;
+using Carbon.Abstractions.Session;
 
 namespace Carbon.Handlers.Entities;
 
@@ -22,13 +23,13 @@ namespace Carbon.Handlers.Entities;
 [PacketHandler("Carbon.Entities")]
 public sealed partial class EntityHandlers
 {
-    private readonly IWorldEntityCommandSink _world;
+    private readonly IWorldEntityCommandService _world;
     private readonly ISessionTransportRegistry _transports;
 
     /// <summary>Initializes a new instance of the <see cref="EntityHandlers"/> class.</summary>
     /// <param name="world">World entity command sink.</param>
     /// <param name="transports">Session transport registry.</param>
-    public EntityHandlers(IWorldEntityCommandSink world, ISessionTransportRegistry transports)
+    public EntityHandlers(IWorldEntityCommandService world, ISessionTransportRegistry transports)
     {
         _world = world ?? throw new ArgumentNullException(nameof(world));
         _transports = transports ?? throw new ArgumentNullException(nameof(transports));

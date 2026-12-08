@@ -46,9 +46,9 @@ public sealed class BareHandHarvestTests
     }
 
     [Theory]
-    [InlineData(MapPropType.LooseStones)]
-    [InlineData(MapPropType.FallenBranch)]
-    public void LooseForage_OneBareHandStrike_BreaksItAndDropsItsMaterial(MapPropType type)
+    [InlineData(MapPropKind.LooseStones)]
+    [InlineData(MapPropKind.FallenBranch)]
+    public void LooseForage_OneBareHandStrike_BreaksItAndDropsItsMaterial(MapPropKind type)
     {
         MapProp forage = MapProp.Create(type, 0, 0, 16f, 16f, radius: 10f, isSolid: false, 0U, 0U);
         ToolTargetKind kind = forage.Category == PropCategory.Mineral ? ToolTargetKind.Mineral : ToolTargetKind.Flora;
@@ -58,6 +58,6 @@ public sealed class BareHandHarvestTests
 
         forage.Destructibility.HarvestTier.Should().Be(0, "loose forage is picked up by hand");
         after.IsDestroyed.Should().BeTrue("one grab picks it up");
-        PropHarvestCatalog.ResolveDrop(s_rules, PropHarvestTable.LoadEmbedded(), type, out _).IsEmpty.Should().BeFalse();
+        PropHarvestDropResolver.ResolveDrop(s_rules, PropHarvestTable.LoadEmbedded(), type, out _).IsEmpty.Should().BeFalse();
     }
 }

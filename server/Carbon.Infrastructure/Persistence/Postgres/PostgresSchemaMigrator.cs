@@ -12,7 +12,7 @@ namespace Carbon.Infrastructure.Persistence.Postgres;
 /// <summary>
 /// Idempotent pure-SQL schema migrator for PostgreSQL protected by a transaction advisory lock.
 /// </summary>
-public sealed class PostgresSchemaMigrator : IDatabaseMigrator
+public sealed class PostgresSchemaMigrator : ISchemaMigrator
 {
     private const long MigrationAdvisoryLockId = 0x434152424F4E4442L;
 

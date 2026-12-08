@@ -499,7 +499,7 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxHandl
 
     /// <summary>Returns whether an intact forge anvil stands within the server's crafting reach (<see cref="StationReach"/>).</summary>
     internal static bool IsAnvilInReach(IReadOnlyBuildingGrid buildings, Vector2 playerPos, float tileSize) =>
-        StationReach.IsNearStructure(buildings, playerPos, tileSize, StructureType.ForgeAnvil, StructureType.ForgeAnvil, StationReach.StructureTiles);
+        StationReach.IsNearStructure(buildings, playerPos, tileSize, StructureKind.ForgeAnvil, StructureKind.ForgeAnvil, StationReach.StructureTiles);
 
     /// <inheritdoc/>
     public int GetRepairStationTier(RepairVenue venue)
@@ -539,8 +539,8 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxHandl
                 {
                     if (_world.ChunkWorld.Buildings.TryGetStructure(ptx + dx, pty + dy, out StructureTile st) && !st.IsDestroyed)
                     {
-                        int tier = st.Type == StructureType.ForgeAnvil ? table.ForgeAnvilTier
-                            : st.Type == StructureType.Workbench ? table.WorkbenchTier
+                        int tier = st.Type == StructureKind.ForgeAnvil ? table.ForgeAnvilTier
+                            : st.Type == StructureKind.Workbench ? table.WorkbenchTier
                             : 0;
                         best = Math.Max(best, tier);
                     }

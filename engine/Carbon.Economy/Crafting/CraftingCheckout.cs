@@ -45,7 +45,7 @@ public sealed class CraftingCheckout
         if (!wallet.CanAfford(CurrencyKind.Gold, fee))
         {
             CraftOutcome requirements = RecipeMatcher.CheckRequirements(recipe, context);
-            return requirements.IsOk ? CraftOutcome.Fail(CraftFailure.InsufficientFunds) : requirements;
+            return requirements.IsOk ? CraftOutcome.Fail(CraftError.InsufficientFunds) : requirements;
         }
 
         CraftOutcome result = RecipeMatcher.TryCraft(inventory, recipe, this.Prices.Items, context, slotLimit);

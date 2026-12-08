@@ -25,7 +25,7 @@ public sealed class WorldCommandExecutorTests
         WorldCommandExecutor executor = new(handlers);
         WorldCommandQueue queue = new();
 
-        Task<WorldMutationOutcome> place = queue.SubmitAsync(WorldCommandKind.PlaceStructure, Connection, 3, -4, StructureType.WoodWall, StructureRotation.East).AsTask();
+        Task<WorldMutationOutcome> place = queue.SubmitAsync(WorldCommandKind.PlaceStructure, Connection, 3, -4, StructureKind.WoodWall, StructureRotation.East).AsTask();
         Task<WorldMutationOutcome> drop = queue.SubmitAsync(WorldCommandKind.DropInventoryItem, Connection, 7, arg2: 5, arg3: 13).AsTask();
         Task<WorldMutationOutcome> split = queue.SubmitAsync(WorldCommandKind.SplitInventorySlot, Connection, 9, 10, 4, 21).AsTask();
         Task<WorldMutationOutcome> sort = queue.SubmitAsync(WorldCommandKind.SortInventory, Connection, 0).AsTask();
@@ -114,7 +114,7 @@ public sealed class WorldCommandExecutorTests
         WorldCommandQueue queue = new();
 
         Task<WorldMutationOutcome> sort = queue.SubmitAsync(WorldCommandKind.SortInventory, Connection, 0).AsTask();
-        Task<WorldMutationOutcome> harvest = queue.SubmitAsync(WorldCommandKind.HarvestProp, Connection, 3, -4, StructureType.None, StructureRotation.North).AsTask();
+        Task<WorldMutationOutcome> harvest = queue.SubmitAsync(WorldCommandKind.HarvestProp, Connection, 3, -4, StructureKind.None, StructureRotation.North).AsTask();
         Task<WorldMutationOutcome> buy = queue.SubmitAsync(WorldCommandKind.CraftRecipe, Connection, 5, 1).AsTask();
         Task<WorldMutationOutcome> respawn = queue.SubmitAsync(WorldCommandKind.Respawn, Connection, 0).AsTask();
         executor.Drain(queue);
@@ -151,22 +151,22 @@ public sealed class WorldCommandExecutorTests
     {
         RecordingHandlers handlers = new();
         WorldCommandExecutor executor = new(handlers);
-        WorldCommand unknown = new((WorldCommandKind)250, Connection, 0, 0, StructureType.None, StructureRotation.North, 0, 0, 0, 0, null!);
+        WorldCommand unknown = new((WorldCommandKind)250, Connection, 0, 0, StructureKind.None, StructureRotation.North, 0, 0, 0, 0, null!);
 
         executor.Execute(unknown).Should().Be(new WorldMutationOutcome(OpStatus.Invalid, 0U));
         handlers.Calls.Should().BeEmpty();
     }
 
-    private sealed class RecordingHandlers : IWorldCommandHandlers
+    private sealed class RecordingHandlers : IWorldCommandTarget
     {
         public List<string> Calls { get; } = [];
 
         public WorldMutationOutcome TryHarvestProp(ulong connectionId, int tileX, int tileY) => this.Tile($"HarvestProp {connectionId} {tileX} {tileY}");
 
-        public WorldMutationOutcome TryPlaceStructure(ulong connectionId, int tileX, int tileY, StructureType structureType, StructureRotation rotation, bool requireBuildTool = false) =>
+        public WorldMutationOutcome TryPlaceStructure(ulong connectionId, int tileX, int tileY, StructureKind structureType, StructureRotation rotation, bool requireBuildTool = false) =>
             this.Tile($"PlaceStructure {connectionId} {tileX} {tileY} {structureType} {rotation}");
 
-        public WorldMutationOutcome TryPlaceStructureBatch(ulong connectionId, (int X, int Y)[] tiles, StructureType structureType, StructureRotation rotation, bool requireBuildTool = false) =>
+        public WorldMutationOutcome TryPlaceStructureBatch(ulong connectionId, (int X, int Y)[] tiles, StructureKind structureType, StructureRotation rotation, bool requireBuildTool = false) =>
             this.Tile($"PlaceStructureBatch {connectionId} {tiles.Length} {structureType} {rotation}");
 
         public WorldMutationOutcome TryDemolishStructure(ulong connectionId, int tileX, int tileY) => this.Tile($"DemolishStructure {connectionId} {tileX} {tileY}");

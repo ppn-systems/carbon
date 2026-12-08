@@ -18,7 +18,7 @@ public interface ISpawnSurface
     /// <param name="worldPosition">Candidate world position.</param>
     /// <param name="biome">Biome at the position.</param>
     /// <returns><see langword="false"/> if the position is blocked (solid tile, water, solid prop).</returns>
-    bool TrySampleSpawnBiome(Vector2 worldPosition, out BiomeType biome);
+    bool TrySampleSpawnBiome(Vector2 worldPosition, out BiomeKind biome);
 
     /// <summary>
     /// Samples <paramref name="worldPosition"/> for a water creature (ADR-032 D14): open water free of props and decks.

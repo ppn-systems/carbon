@@ -20,13 +20,13 @@ namespace Carbon.Application.Commands;
 /// </summary>
 internal static class CommandTargetResolver
 {
-    public readonly record struct Result(bool Succeeded, OnlinePlayerEntry[] Targets, CommandOutcome Error)
+    public readonly record struct Outcome(bool Succeeded, OnlinePlayerEntry[] Targets, CommandOutcome Error)
     {
-        public static Result Ok(OnlinePlayerEntry[] targets) => new(true, targets, default);
-        public static Result Fail(CommandOutcome error) => new(false, [], error);
+        public static Outcome Ok(OnlinePlayerEntry[] targets) => new(true, targets, default);
+        public static Outcome Fail(CommandOutcome error) => new(false, [], error);
     }
 
-    public static async Task<Result> ResolvePlayersAsync(
+    public static async Task<Outcome> ResolvePlayersAsync(
         CommandCaller caller,
         IOnlinePlayerRoster roster,
         IWorldAdminService world,
@@ -39,33 +39,33 @@ internal static class CommandTargetResolver
         {
             if (!missingMeansSelf || caller.IsConsole || caller.ConnectionId == 0UL)
             {
-                return Result.Fail(CommandOutcome.Fail(CommandFeedbackCode.ConsoleRequiresPlayer, consoleUsage));
+                return Outcome.Fail(CommandOutcome.Fail(CommandFeedbackCode.ConsoleRequiresPlayer, consoleUsage));
             }
 
-            return Result.Ok([new OnlinePlayerEntry(caller.ConnectionId, Guid.Empty, caller.CharacterName)]);
+            return Outcome.Ok([new OnlinePlayerEntry(caller.ConnectionId, Guid.Empty, caller.CharacterName)]);
         }
 
         string token = rawToken.Trim();
         if (!TargetSelector.LooksLikeSelector(token))
         {
             return roster.TryFindOnlinePlayer(token, out OnlinePlayerEntry exact)
-                ? Result.Ok([exact])
-                : Result.Fail(CommandOutcome.Fail(CommandFeedbackCode.PlayerNotFound, token));
+                ? Outcome.Ok([exact])
+                : Outcome.Fail(CommandOutcome.Fail(CommandFeedbackCode.PlayerNotFound, token));
         }
 
         if (!TargetSelector.TryParse(token, out TargetSelector? selector, out string? error) || selector is null)
         {
-            return Result.Fail(CommandOutcome.Fail(CommandFeedbackCode.InvalidArgument, error ?? token, "@s|@p|@a|@r|@e"));
+            return Outcome.Fail(CommandOutcome.Fail(CommandFeedbackCode.InvalidArgument, error ?? token, "@s|@p|@a|@r|@e"));
         }
 
         if (selector.Kind == TargetSelectorKind.Self && (caller.IsConsole || caller.ConnectionId == 0UL))
         {
-            return Result.Fail(CommandOutcome.Fail(CommandFeedbackCode.ConsoleRequiresPlayer, consoleUsage));
+            return Outcome.Fail(CommandOutcome.Fail(CommandFeedbackCode.ConsoleRequiresPlayer, consoleUsage));
         }
 
         if (!selector.AllowsPlayers)
         {
-            return Result.Fail(CommandOutcome.Fail(CommandFeedbackCode.PlayerNotFound, token));
+            return Outcome.Fail(CommandOutcome.Fail(CommandFeedbackCode.PlayerNotFound, token));
         }
 
         // Console selectors without spatial constraints (@a / @r across all worlds) can query the global roster directly.
@@ -76,33 +76,33 @@ internal static class CommandTargetResolver
         {
             OnlinePlayerEntry[] rosterMatches = ResolveGlobalRosterSelector(roster, selector);
             return rosterMatches.Length > 0
-                ? Result.Ok(rosterMatches)
-                : Result.Fail(CommandOutcome.Fail(CommandFeedbackCode.PlayerNotFound, token));
+                ? Outcome.Ok(rosterMatches)
+                : Outcome.Fail(CommandOutcome.Fail(CommandFeedbackCode.PlayerNotFound, token));
         }
 
-        AdminWorldOutcome worldRes = await world.SubmitAdminActionAsync(
-            new AdminWorldRequest(AdminWorldActionKind.ResolvePlayerSelector, caller.ConnectionId, StringArg0: token),
+        WorldAdminOutcome worldRes = await world.SubmitAdminActionAsync(
+            new WorldAdminRequest(WorldAdminActionKind.ResolvePlayerSelector, caller.ConnectionId, StringArg0: token),
             ct: ct).ConfigureAwait(false);
 
         if (worldRes.Status == OpStatus.Forbidden)
         {
-            return Result.Fail(CommandOutcome.Fail(CommandFeedbackCode.ConsoleRequiresPlayer, consoleUsage));
+            return Outcome.Fail(CommandOutcome.Fail(CommandFeedbackCode.ConsoleRequiresPlayer, consoleUsage));
         }
 
         if (worldRes.Status == OpStatus.Invalid)
         {
-            return Result.Fail(CommandOutcome.Fail(CommandFeedbackCode.InvalidArgument, worldRes.Arg0.Length > 0 ? worldRes.Arg0 : token, "@s|@p|@a|@r|@e"));
+            return Outcome.Fail(CommandOutcome.Fail(CommandFeedbackCode.InvalidArgument, worldRes.Arg0.Length > 0 ? worldRes.Arg0 : token, "@s|@p|@a|@r|@e"));
         }
 
         if (worldRes.Status != OpStatus.Ok || string.IsNullOrEmpty(worldRes.Arg1))
         {
-            return Result.Fail(CommandOutcome.Fail(CommandFeedbackCode.PlayerNotFound, token));
+            return Outcome.Fail(CommandOutcome.Fail(CommandFeedbackCode.PlayerNotFound, token));
         }
 
         OnlinePlayerEntry[] parsed = ParseWorldSelectorMatches(worldRes.Arg1);
         return parsed.Length > 0
-            ? Result.Ok(parsed)
-            : Result.Fail(CommandOutcome.Fail(CommandFeedbackCode.PlayerNotFound, token));
+            ? Outcome.Ok(parsed)
+            : Outcome.Fail(CommandOutcome.Fail(CommandFeedbackCode.PlayerNotFound, token));
     }
 
     public static bool IsExplicitPlayerOrSelector(IOnlinePlayerRoster roster, string token) =>

@@ -18,8 +18,8 @@ public interface IWorldAdminService
     ulong GetWorldSeed(ulong connectionId = 0UL);
 
     /// <summary>Submits an administrative action onto the owning world's fixed-tick queue.</summary>
-    ValueTask<AdminWorldOutcome> SubmitAdminActionAsync(
-        AdminWorldRequest request,
+    ValueTask<WorldAdminOutcome> SubmitAdminActionAsync(
+        WorldAdminRequest request,
         string? worldId = null,
         CancellationToken ct = default);
 

@@ -23,8 +23,8 @@ public sealed class ChunkDelta
     private readonly Dictionary<int, PropDestructibility> _propStates = new();
     private readonly Dictionary<int, ulong> _propRespawnTicks = new();
     private readonly Dictionary<int, TreeGrowth> _propStages = new();
-    private readonly Dictionary<int, MapPropType> _planted = new();
-    private readonly ReadOnlyDictionary<int, MapPropType> _plantedView;
+    private readonly Dictionary<int, MapPropKind> _planted = new();
+    private readonly ReadOnlyDictionary<int, MapPropKind> _plantedView;
     private readonly HashSet<int> _noRoof = new();
     private readonly ReadOnlySet<int> _noRoofView;
     private readonly Dictionary<int, StructureTile> _structures = new();
@@ -125,7 +125,7 @@ public sealed class ChunkDelta
     /// Gets the trees players planted on tiles that had no prop (ADR-040 D1), keyed by local tile index. They are added to
     /// the chunk when it is built; their growth is an ordinary prop state.
     /// </summary>
-    public ReadOnlyDictionary<int, MapPropType> PlantedProps => _plantedView;
+    public ReadOnlyDictionary<int, MapPropKind> PlantedProps => _plantedView;
 
     /// <summary>Gets the local tile indices explicitly marked as no-roof zones (ADR-046 D3).</summary>
     public ReadOnlySet<int> NoRoofTiles => _noRoofView;
@@ -148,7 +148,7 @@ public sealed class ChunkDelta
     /// <param name="localX">Local tile X.</param>
     /// <param name="localY">Local tile Y.</param>
     /// <param name="type">The tree type it grows into.</param>
-    public void SetPlanted(int localX, int localY, MapPropType type)
+    public void SetPlanted(int localX, int localY, MapPropKind type)
     {
         _planted[ToLocalIndex(localX, localY)] = type;
         this.Revision++;
@@ -449,7 +449,7 @@ public sealed class ChunkDelta
 
     internal Dictionary<int, TreeGrowth> RawPropStages => _propStages;
 
-    internal Dictionary<int, MapPropType> RawPlanted => _planted;
+    internal Dictionary<int, MapPropKind> RawPlanted => _planted;
 
     internal HashSet<int> RawNoRoof => _noRoof;
 
@@ -493,7 +493,7 @@ public sealed class ChunkDelta
         ArgumentNullException.ThrowIfNull(chunk);
 
         // Planted trees first, so their prop states (growth stage) below find them.
-        foreach (KeyValuePair<int, MapPropType> kvp in _planted)
+        foreach (KeyValuePair<int, MapPropKind> kvp in _planted)
         {
             int lx = kvp.Key & Chunk2D.SizeMask;
             int ly = kvp.Key >> Chunk2D.SizeBits;

@@ -13,6 +13,7 @@ using Carbon.Simulation.Clock;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.ECS.Systems;
 using Carbon.Simulation.World;
+using Carbon.Creatures.Spawning.Config;
 
 namespace Carbon.Creatures.Systems;
 

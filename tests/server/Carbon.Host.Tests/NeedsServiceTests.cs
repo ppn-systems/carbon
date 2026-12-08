@@ -118,8 +118,8 @@ public sealed class NeedsServiceTests
     public void TryFindBed_TwoIntactBedsInReach_PicksTheClosest()
     {
         Harness h = new();
-        h.Buildings.ForcePlaceStructure(1, 0, StructureType.WoodBed);
-        h.Buildings.ForcePlaceStructure(0, 0, StructureType.WoodBed);
+        h.Buildings.ForcePlaceStructure(1, 0, StructureKind.WoodBed);
+        h.Buildings.ForcePlaceStructure(0, 0, StructureKind.WoodBed);
         Vector2 nearFirstBed = new(0.6f * TileSize, 0.5f * TileSize);
 
         h.Needs.TryFindBed(nearFirstBed, out int bedX, out int bedY).Should().BeTrue();

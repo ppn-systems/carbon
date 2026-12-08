@@ -122,7 +122,7 @@ internal sealed class ConstructionService
         IMaterialSource materials,
         int tileX,
         int tileY,
-        StructureType type,
+        StructureKind type,
         StructureRotation rotation,
         bool queueBehindActiveJob = false)
     {
@@ -166,7 +166,7 @@ internal sealed class ConstructionService
         BuildMutationOutcome result;
         if (_building.Ledger.TryGetSiteAt(tileX, tileY, out int anchorX, out int anchorY, out ConstructionSite site))
         {
-            StructureType siteType = site.Type;
+            StructureKind siteType = site.Type;
             result = _building.CancelBlueprint(actor, tileX, tileY, materials);
             if (result.IsSuccess)
             {
@@ -179,7 +179,7 @@ internal sealed class ConstructionService
         }
         else
         {
-            StructureType type = _chunkWorld.Buildings.TryGetStructure(tileX, tileY, out StructureTile tile) ? tile.Type : StructureType.None;
+            StructureKind type = _chunkWorld.Buildings.TryGetStructure(tileX, tileY, out StructureTile tile) ? tile.Type : StructureKind.None;
             result = _building.ApplyDeconstructionWork(actor, tileX, tileY, firstTickWork, materials);
             if (result.IsSuccess && result.Stage == ConstructionStage.Removed)
             {
@@ -233,7 +233,7 @@ internal sealed class ConstructionService
         IMaterialSource materials,
         int tileX,
         int tileY,
-        out StructureType uninstalledType)
+        out StructureKind uninstalledType)
     {
         BuildMutationOutcome result = _building.TryUninstallStructure(actor, tileX, tileY, materials, out uninstalledType);
         if (result.IsSuccess)
@@ -297,7 +297,7 @@ internal sealed class ConstructionService
             this.QueueFootprintStructureChanges(result, isDamaged: true);
             if (result.Stage == ConstructionStage.Removed)
             {
-                this.QueueConstructionChange(result.AnchorX, result.AnchorY, StructureType.None, StructureRotation.North, ConstructionStage.Removed, result.Width, result.Height, 0f, isDeconstruction: true);
+                this.QueueConstructionChange(result.AnchorX, result.AnchorY, StructureKind.None, StructureRotation.North, ConstructionStage.Removed, result.Width, result.Height, 0f, isDeconstruction: true);
             }
         }
 
@@ -310,7 +310,7 @@ internal sealed class ConstructionService
         if (_chunkWorld.Buildings.TryGetStructure(tileX, tileY, out StructureTile st) &&
             st.IsOccupied &&
             !st.IsDestroyed &&
-            st.Type == StructureType.SpikeTrap &&
+            st.Type == StructureKind.SpikeTrap &&
             _building.Catalog.TryGet(st.Type, out StructureDefinition def) &&
             def.TrapDamage > 0f)
         {
@@ -356,7 +356,7 @@ internal sealed class ConstructionService
             if (result.Stage == ConstructionStage.Removed)
             {
                 // Clears a deconstruction bar that may be showing on the destroyed structure.
-                this.QueueConstructionChange(result.AnchorX, result.AnchorY, StructureType.None, StructureRotation.North, ConstructionStage.Removed, result.Width, result.Height, 0f, isDeconstruction: true);
+                this.QueueConstructionChange(result.AnchorX, result.AnchorY, StructureKind.None, StructureRotation.North, ConstructionStage.Removed, result.Width, result.Height, 0f, isDeconstruction: true);
             }
         }
 
@@ -391,7 +391,7 @@ internal sealed class ConstructionService
         if (job.Kind == BuildJobKind.Deconstruct &&
             (kind != BuildJobKind.Deconstruct || job.TileX != anchorX || job.TileY != anchorY))
         {
-            this.QueueConstructionChange(job.TileX, job.TileY, StructureType.None, StructureRotation.North, ConstructionStage.Removed, 1, 1, 0f, isDeconstruction: true);
+            this.QueueConstructionChange(job.TileX, job.TileY, StructureKind.None, StructureRotation.North, ConstructionStage.Removed, 1, 1, 0f, isDeconstruction: true);
         }
 
         job.Kind = kind;
@@ -417,7 +417,7 @@ internal sealed class ConstructionService
         {
             this.MarkFootprintDirty(result);
             this.QueueFootprintStructureChanges(result);
-            this.QueueConstructionChange(result.AnchorX, result.AnchorY, StructureType.None, StructureRotation.North, ConstructionStage.Removed, result.Width, result.Height, 1f, isDeconstruction: false);
+            this.QueueConstructionChange(result.AnchorX, result.AnchorY, StructureKind.None, StructureRotation.North, ConstructionStage.Removed, result.Width, result.Height, 1f, isDeconstruction: false);
             this.AdvanceToNextQueuedSite(job);
             return true;
         }
@@ -453,7 +453,7 @@ internal sealed class ConstructionService
 
     private bool AdvanceDeconstruction(BuildJob job, in BuildActor actor, IMaterialSource materials, int jx, int jy, float work)
     {
-        StructureType type = _chunkWorld.Buildings.TryGetStructure(jx, jy, out StructureTile tile) ? tile.Type : StructureType.None;
+        StructureKind type = _chunkWorld.Buildings.TryGetStructure(jx, jy, out StructureTile tile) ? tile.Type : StructureKind.None;
         BuildMutationOutcome result = _building.ApplyDeconstructionWork(actor, jx, jy, work, materials);
         if (result.IsSuccess && result.Stage == ConstructionStage.Removed)
         {
@@ -539,7 +539,7 @@ internal sealed class ConstructionService
         this.QueueConstructionChange(ax, ay, site.Type, site.Rotation, site.Stage, site.Width, site.Height, progress, isDeconstruction: false);
     }
 
-    private void PushDeconstructionProgress(BuildJob job, in BuildMutationOutcome result, StructureType type)
+    private void PushDeconstructionProgress(BuildJob job, in BuildMutationOutcome result, StructureKind type)
     {
         int bucket = (int)(result.Progress * 10f);
         if (bucket == job.LastPushedBucket && job.LastPushedStage == ConstructionStage.Complete)
@@ -558,7 +558,7 @@ internal sealed class ConstructionService
     private void QueueConstructionChange(
         int anchorX,
         int anchorY,
-        StructureType type,
+        StructureKind type,
         StructureRotation rotation,
         ConstructionStage stage,
         int width,

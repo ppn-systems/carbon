@@ -15,14 +15,14 @@ public static class TopographyRules
     /// <param name="elevation">Continuous elevation noise value [0..1].</param>
     /// <param name="biome">The resolved biome classification.</param>
     /// <returns>A quantized height level between 0 and 2.</returns>
-    public static byte ResolveHeightLevel(float elevation, BiomeType biome)
+    public static byte ResolveHeightLevel(float elevation, BiomeKind biome)
     {
-        if (biome is BiomeType.DeepOcean or BiomeType.ShallowWater or BiomeType.BeachSand)
+        if (biome is BiomeKind.DeepOcean or BiomeKind.ShallowWater or BiomeKind.BeachSand)
         {
             return 0;
         }
 
-        if (biome is BiomeType.AlpinePeaks || elevation >= 0.70f)
+        if (biome is BiomeKind.AlpinePeaks || elevation >= 0.70f)
         {
             return 2;
         }

@@ -30,10 +30,10 @@ public sealed partial class AuthoritativeWorld
 {
     private readonly ConcurrentQueue<PendingAdminAction> _pendingAdminActions = new();
     private AdminHost? _adminHost;
-    private WorldAdminNavigationHandler? _adminNavigation;
-    private WorldAdminInventoryHandler? _adminInventory;
-    private WorldAdminCombatHandler? _adminCombat;
-    private WorldAdminEnvironmentHandler? _adminEnvironment;
+    private WorldAdminNavigationService? _adminNavigation;
+    private WorldAdminInventoryService? _adminInventory;
+    private WorldAdminCombatService? _adminCombat;
+    private WorldAdminEnvironmentService? _adminEnvironment;
     private string[]? _worldIds;
 
     /// <summary>Gets the world outbound sink so <see cref="WorldDirectory"/> can dispatch admin transfer packets outside locks.</summary>
@@ -78,23 +78,23 @@ public sealed partial class AuthoritativeWorld
     }
 
     /// <inheritdoc/>
-    public ValueTask<AdminWorldOutcome> SubmitAdminActionAsync(
-        AdminWorldRequest request,
+    public ValueTask<WorldAdminOutcome> SubmitAdminActionAsync(
+        WorldAdminRequest request,
         string? worldId = null,
         CancellationToken ct = default)
     {
         ArgumentNullException.ThrowIfNull(request);
         if (ct.IsCancellationRequested)
         {
-            return ValueTask.FromCanceled<AdminWorldOutcome>(ct);
+            return ValueTask.FromCanceled<WorldAdminOutcome>(ct);
         }
 
         if (!string.IsNullOrWhiteSpace(worldId) && !string.Equals(worldId.Trim(), this.WorldId, StringComparison.OrdinalIgnoreCase))
         {
-            return ValueTask.FromResult(AdminWorldOutcome.Failed(OpStatus.NotFound, worldId));
+            return ValueTask.FromResult(WorldAdminOutcome.Failed(OpStatus.NotFound, worldId));
         }
 
-        if (request.Kind == AdminWorldActionKind.LocatePoi)
+        if (request.Kind == WorldAdminActionKind.LocatePoi)
         {
             return ValueTask.FromResult(this.ExecuteLocatePoiOffLock(request));
         }
@@ -102,8 +102,8 @@ public sealed partial class AuthoritativeWorld
         PendingAdminAction pending = new(request);
         _pendingAdminActions.Enqueue(pending);
         return ct.CanBeCanceled
-            ? new ValueTask<AdminWorldOutcome>(pending.Completion.Task.WaitAsync(ct))
-            : new ValueTask<AdminWorldOutcome>(pending.Completion.Task);
+            ? new ValueTask<WorldAdminOutcome>(pending.Completion.Task.WaitAsync(ct))
+            : new ValueTask<WorldAdminOutcome>(pending.Completion.Task);
     }
 
     private PlayerState? ResolveAdminTargetPlayerLocked(ulong targetConnId, ulong actorConnId)
@@ -134,7 +134,7 @@ public sealed partial class AuthoritativeWorld
     {
         while (_pendingAdminActions.TryDequeue(out PendingAdminAction? pending))
         {
-            _ = pending.Completion.TrySetResult(AdminWorldOutcome.Failed(OpStatus.Conflict));
+            _ = pending.Completion.TrySetResult(WorldAdminOutcome.Failed(OpStatus.Conflict));
         }
     }
 
@@ -142,59 +142,59 @@ public sealed partial class AuthoritativeWorld
     {
         while (_pendingAdminActions.TryDequeue(out PendingAdminAction? pending))
         {
-            AdminWorldOutcome outcome = this.ExecuteAdminActionLocked(pending.Request);
+            WorldAdminOutcome outcome = this.ExecuteAdminActionLocked(pending.Request);
             _ = pending.Completion.TrySetResult(outcome);
         }
     }
 
-    private AdminWorldOutcome ExecuteAdminActionLocked(AdminWorldRequest req)
+    private WorldAdminOutcome ExecuteAdminActionLocked(WorldAdminRequest req)
     {
         _adminHost ??= new AdminHost(this);
-        _adminNavigation ??= new WorldAdminNavigationHandler(_adminHost);
-        _adminInventory ??= new WorldAdminInventoryHandler(_adminHost);
-        _adminCombat ??= new WorldAdminCombatHandler(_adminHost);
-        _adminEnvironment ??= new WorldAdminEnvironmentHandler(_adminHost);
+        _adminNavigation ??= new WorldAdminNavigationService(_adminHost);
+        _adminInventory ??= new WorldAdminInventoryService(_adminHost);
+        _adminCombat ??= new WorldAdminCombatService(_adminHost);
+        _adminEnvironment ??= new WorldAdminEnvironmentService(_adminHost);
 
         return req.Kind switch
         {
-            AdminWorldActionKind.QueryPosition => _adminNavigation.QueryPositionLocked(req),
-            AdminWorldActionKind.TeleportToCoords => _adminNavigation.TeleportCoordsLocked(req),
-            AdminWorldActionKind.TeleportToPlayer => _adminNavigation.TeleportPlayerLocked(req),
-            AdminWorldActionKind.TeleportToSpawn => _adminNavigation.TeleportSpawnLocked(req),
-            AdminWorldActionKind.ResolvePlayerSelector => _adminNavigation.ResolvePlayerSelectorLocked(req),
-            AdminWorldActionKind.GiveItem => _adminInventory.GiveItemLocked(req),
-            AdminWorldActionKind.ClearInventory => _adminInventory.ClearInventoryLocked(req),
-            AdminWorldActionKind.ModifyGold => _adminInventory.ModifyCurrencyLocked(req, CurrencyKind.Gold),
-            AdminWorldActionKind.ModifyDiamond => _adminInventory.ModifyCurrencyLocked(req, CurrencyKind.Diamond),
-            AdminWorldActionKind.RepairAll => _adminInventory.RepairAllLocked(req),
-            AdminWorldActionKind.EnchantHeldItem => _adminInventory.EnchantHeldLocked(req),
-            AdminWorldActionKind.AddExperience => _adminInventory.AddXpLocked(req),
-            AdminWorldActionKind.SetLevel => _adminInventory.SetLevelLocked(req),
-            AdminWorldActionKind.SummonCreature => _adminCombat.SummonCreatureLocked(req),
-            AdminWorldActionKind.KillTarget => _adminCombat.KillTargetLocked(req),
-            AdminWorldActionKind.HealPlayer => _adminCombat.HealPlayerLocked(req),
-            AdminWorldActionKind.FeedPlayer => _adminCombat.FeedPlayerLocked(req),
-            AdminWorldActionKind.ApplyStatusEffect => _adminCombat.ApplyStatusEffectLocked(req),
-            AdminWorldActionKind.ClearStatusEffects => _adminCombat.ClearStatusEffectsLocked(req),
-            AdminWorldActionKind.ToggleGodMode => _adminCombat.ToggleGodModeLocked(req),
-            AdminWorldActionKind.SetTime => _adminEnvironment.SetTimeLocked(req),
-            AdminWorldActionKind.AddTime => _adminEnvironment.AddTimeLocked(req),
-            AdminWorldActionKind.FreezeTime => _adminEnvironment.FreezeTimeLocked(req),
-            AdminWorldActionKind.QueryTime => _adminEnvironment.QueryTimeLocked(),
-            AdminWorldActionKind.SetWeather => _adminEnvironment.SetWeatherLocked(req),
-            AdminWorldActionKind.QueryMoon => _adminEnvironment.QueryMoonLocked(),
-            AdminWorldActionKind.SetMoon => _adminEnvironment.SetMoonLocked(req),
-            AdminWorldActionKind.SetNightEvent => _adminEnvironment.SetNightEventLocked(req),
-            AdminWorldActionKind.LocatePoi => this.ExecuteLocatePoiCore(req),
-            _ => AdminWorldOutcome.Failed(OpStatus.Invalid),
+            WorldAdminActionKind.QueryPosition => _adminNavigation.QueryPositionLocked(req),
+            WorldAdminActionKind.TeleportToCoords => _adminNavigation.TeleportCoordsLocked(req),
+            WorldAdminActionKind.TeleportToPlayer => _adminNavigation.TeleportPlayerLocked(req),
+            WorldAdminActionKind.TeleportToSpawn => _adminNavigation.TeleportSpawnLocked(req),
+            WorldAdminActionKind.ResolvePlayerSelector => _adminNavigation.ResolvePlayerSelectorLocked(req),
+            WorldAdminActionKind.GiveItem => _adminInventory.GiveItemLocked(req),
+            WorldAdminActionKind.ClearInventory => _adminInventory.ClearInventoryLocked(req),
+            WorldAdminActionKind.ModifyGold => _adminInventory.ModifyCurrencyLocked(req, CurrencyKind.Gold),
+            WorldAdminActionKind.ModifyDiamond => _adminInventory.ModifyCurrencyLocked(req, CurrencyKind.Diamond),
+            WorldAdminActionKind.RepairAll => _adminInventory.RepairAllLocked(req),
+            WorldAdminActionKind.EnchantHeldItem => _adminInventory.EnchantHeldLocked(req),
+            WorldAdminActionKind.AddExperience => _adminInventory.AddXpLocked(req),
+            WorldAdminActionKind.SetLevel => _adminInventory.SetLevelLocked(req),
+            WorldAdminActionKind.SummonCreature => _adminCombat.SummonCreatureLocked(req),
+            WorldAdminActionKind.KillTarget => _adminCombat.KillTargetLocked(req),
+            WorldAdminActionKind.HealPlayer => _adminCombat.HealPlayerLocked(req),
+            WorldAdminActionKind.FeedPlayer => _adminCombat.FeedPlayerLocked(req),
+            WorldAdminActionKind.ApplyStatusEffect => _adminCombat.ApplyStatusEffectLocked(req),
+            WorldAdminActionKind.ClearStatusEffects => _adminCombat.ClearStatusEffectsLocked(req),
+            WorldAdminActionKind.ToggleGodMode => _adminCombat.ToggleGodModeLocked(req),
+            WorldAdminActionKind.SetTime => _adminEnvironment.SetTimeLocked(req),
+            WorldAdminActionKind.AddTime => _adminEnvironment.AddTimeLocked(req),
+            WorldAdminActionKind.FreezeTime => _adminEnvironment.FreezeTimeLocked(req),
+            WorldAdminActionKind.QueryTime => _adminEnvironment.QueryTimeLocked(),
+            WorldAdminActionKind.SetWeather => _adminEnvironment.SetWeatherLocked(req),
+            WorldAdminActionKind.QueryMoon => _adminEnvironment.QueryMoonLocked(),
+            WorldAdminActionKind.SetMoon => _adminEnvironment.SetMoonLocked(req),
+            WorldAdminActionKind.SetNightEvent => _adminEnvironment.SetNightEventLocked(req),
+            WorldAdminActionKind.LocatePoi => this.ExecuteLocatePoiCore(req),
+            _ => WorldAdminOutcome.Failed(OpStatus.Invalid),
         };
     }
 
-    private AdminWorldOutcome ExecuteLocatePoiOffLock(AdminWorldRequest req)
+    private WorldAdminOutcome ExecuteLocatePoiOffLock(WorldAdminRequest req)
     {
         if (_generator is not ProceduralWorldGenerator procGen)
         {
-            return AdminWorldOutcome.Failed(OpStatus.Forbidden);
+            return WorldAdminOutcome.Failed(OpStatus.Forbidden);
         }
 
         int fromX;
@@ -204,18 +204,18 @@ public sealed partial class AuthoritativeWorld
             (fromX, fromY) = this.ResolveLocateOriginLocked(req.ActorConnectionId);
         }
 
-        return WorldPoiLocator.LocateTarget(procGen, req.StringArg0, fromX, fromY);
+        return WorldLandmarkLocator.LocateTarget(procGen, req.StringArg0, fromX, fromY);
     }
 
-    private AdminWorldOutcome ExecuteLocatePoiCore(AdminWorldRequest req)
+    private WorldAdminOutcome ExecuteLocatePoiCore(WorldAdminRequest req)
     {
         if (_generator is not ProceduralWorldGenerator procGen)
         {
-            return AdminWorldOutcome.Failed(OpStatus.Forbidden);
+            return WorldAdminOutcome.Failed(OpStatus.Forbidden);
         }
 
         (int fromX, int fromY) = this.ResolveLocateOriginLocked(req.ActorConnectionId);
-        return WorldPoiLocator.LocateTarget(procGen, req.StringArg0, fromX, fromY);
+        return WorldLandmarkLocator.LocateTarget(procGen, req.StringArg0, fromX, fromY);
     }
 
     private (int X, int Y) ResolveLocateOriginLocked(ulong actorConnId)
@@ -227,7 +227,7 @@ public sealed partial class AuthoritativeWorld
             : _chunkWorld.SpawnTile;
     }
 
-    private sealed class AdminHost(AuthoritativeWorld world) : IWorldAdminHost
+    private sealed class AdminHost(AuthoritativeWorld world) : IWorldAdminContext
     {
         public string WorldId => world.WorldId;
         public float TileSize => world.TileSize;
@@ -238,7 +238,7 @@ public sealed partial class AuthoritativeWorld
         public WorldSimulation Simulation => world._simulation;
         public ChunkWorld2D ChunkWorld => world._chunkWorld;
         public PlayerRegistry Players => world._players;
-        public Dictionary<ulong, NpcActorMeta> ActorsByNetworkId => world._actorsByNetworkId;
+        public Dictionary<ulong, NpcActorProfile> ActorsByNetworkId => world._actorsByNetworkId;
         public MonsterCatalog CreatureCatalog => world._creatureCatalog;
         public CreatureSystems Creatures => world._creatures;
         public StatusEffectService StatusEffects => world._statusEffects;
@@ -284,9 +284,9 @@ public sealed partial class AuthoritativeWorld
             world.StageLevelChangeLocked(state);
     }
 
-    private sealed class PendingAdminAction(AdminWorldRequest request)
+    private sealed class PendingAdminAction(WorldAdminRequest request)
     {
-        public AdminWorldRequest Request { get; } = request;
-        public TaskCompletionSource<AdminWorldOutcome> Completion { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public WorldAdminRequest Request { get; } = request;
+        public TaskCompletionSource<WorldAdminOutcome> Completion { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
     }
 }

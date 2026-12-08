@@ -20,9 +20,9 @@ using Carbon.Desktop.Abstractions.Identity;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World.Combat;
 using Carbon.Desktop.Networking.Configuration;
-using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Enchanting;
+using Carbon.Items.Enhancement;
 using Carbon.Items.Races;
 
 namespace Carbon.Desktop.Networking.Session;

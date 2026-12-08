@@ -13,7 +13,7 @@ using Carbon.Maps.Streaming;
 namespace Carbon.Desktop.Rendering.World;
 
 /// <summary>
-/// Renders anchored <see cref="StructureType.AirshipBalloon"/> landmarks dynamically on the top foreground layer
+/// Renders anchored <see cref="StructureKind.AirshipBalloon"/> landmarks dynamically on the top foreground layer
 /// and provides the shared ornate airship artwork for the sky-transfer flight animation (ADR-050).
 /// </summary>
 internal static class AirshipBalloonRenderer
@@ -69,7 +69,7 @@ internal static class AirshipBalloonRenderer
         {
             for (int tx = minTx; tx <= maxTx; tx++)
             {
-                if (!buildings.TryGetStructure(tx, ty, out StructureTile st) || st.IsDestroyed || st.Type != StructureType.AirshipBalloon)
+                if (!buildings.TryGetStructure(tx, ty, out StructureTile st) || st.IsDestroyed || st.Type != StructureKind.AirshipBalloon)
                 {
                     continue;
                 }

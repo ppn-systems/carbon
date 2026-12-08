@@ -168,15 +168,15 @@ internal sealed class InteractionController(IWorldSession session)
                     InteractionKind kind = st.DoorState == DoorState.Closed ? InteractionKind.OpenDoor : InteractionKind.CloseDoor;
                     output[count++] = new InteractionCandidate(new InteractionTarget(kind, centre, 0UL, x, y), doorRadius);
                 }
-                else if (!doorsOnly && st.Type == StructureType.ForgeAnvil)
+                else if (!doorsOnly && st.Type == StructureKind.ForgeAnvil)
                 {
                     output[count++] = new InteractionCandidate(new InteractionTarget(InteractionKind.Forge, centre, 0UL, x, y), ForgeRadius);
                 }
-                else if (!doorsOnly && st.Type == StructureType.Furnace)
+                else if (!doorsOnly && st.Type == StructureKind.Furnace)
                 {
                     output[count++] = new InteractionCandidate(new InteractionTarget(InteractionKind.Furnace, centre, 0UL, x, y), ForgeRadius);
                 }
-                else if (!doorsOnly && st.Type == StructureType.AirshipBalloon)
+                else if (!doorsOnly && st.Type == StructureKind.AirshipBalloon)
                 {
                     output[count++] = new InteractionCandidate(new InteractionTarget(InteractionKind.Portal, centre, 0UL, x, y), ForgeRadius);
                 }

@@ -8,6 +8,7 @@ using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.World;
 using Carbon.Configuration.Modding.Scripting;
 using Microsoft.Extensions.Logging;
+using Carbon.Abstractions.Chat;
 
 namespace Carbon.Application.Commands;
 

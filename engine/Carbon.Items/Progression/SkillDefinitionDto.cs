@@ -36,7 +36,7 @@ public sealed class SkillDefinitionDto
     public SkillScalingMode ScalingMode { get; set; }
 
     /// <summary>Animation clip archetype.</summary>
-    public SkillAnimArchetype AnimArchetype { get; set; }
+    public SkillAnimationArchetype AnimArchetype { get; set; }
 
     /// <summary>Maximum skill rank.</summary>
     public byte MaxRank { get; set; } = 5;

@@ -23,7 +23,7 @@ public sealed class PropRegrowthWorldTests
     [Fact]
     public async Task TryHarvestProp_BoulderMined_NeverComesBack()
     {
-        (int x, int y) = RegrowthWorldFixture.FindProp(p => p.Type == MapPropType.Boulder, outsideClearing: true);
+        (int x, int y) = RegrowthWorldFixture.FindProp(p => p.Type == MapPropKind.Boulder, outsideClearing: true);
         using RegrowthWorldFixture f = await RegrowthWorldFixture.CreateAsync(
             RegrowthWorldFixture.Rules(ForageSeconds), x, y, new ItemSlot(StarterGameCatalog.CrystalPickaxe, 1, 0, 500f)).ConfigureAwait(true);
 
@@ -36,7 +36,7 @@ public sealed class PropRegrowthWorldTests
     [Fact]
     public async Task TryHarvestProp_BushCleared_ComesBackAfterRegrowDelay()
     {
-        (int x, int y) = RegrowthWorldFixture.FindProp(p => p.Type == MapPropType.Bush, outsideClearing: true);
+        (int x, int y) = RegrowthWorldFixture.FindProp(p => p.Type == MapPropKind.Bush, outsideClearing: true);
         using RegrowthWorldFixture f = await RegrowthWorldFixture.CreateAsync(
             RegrowthWorldFixture.Rules(ForageSeconds, bushSeconds: ForageSeconds), x, y, ItemSlot.Empty).ConfigureAwait(true);
 
@@ -50,7 +50,7 @@ public sealed class PropRegrowthWorldTests
     [Fact]
     public async Task InitializeFromStoreAsync_ServerRestartsWhileFloraRegrows_ItStillComesBack()
     {
-        (int x, int y) = RegrowthWorldFixture.FindProp(p => p.Type == MapPropType.Bush, outsideClearing: true);
+        (int x, int y) = RegrowthWorldFixture.FindProp(p => p.Type == MapPropKind.Bush, outsideClearing: true);
         using RegrowthWorldFixture f = await RegrowthWorldFixture.CreateAsync(
             RegrowthWorldFixture.Rules(forageSeconds: 30, bushSeconds: 30), x, y, ItemSlot.Empty).ConfigureAwait(true);
         f.StrikeUntilGone(x, y);
@@ -70,7 +70,7 @@ public sealed class PropRegrowthWorldTests
     [Fact]
     public async Task InitializeFromStoreAsync_ServerRestartsWhileATreeIsAStump_ItStillGrowsBack()
     {
-        (int x, int y) = RegrowthWorldFixture.FindProp(p => p.Type == MapPropType.OakTree, outsideClearing: true);
+        (int x, int y) = RegrowthWorldFixture.FindProp(p => p.Type == MapPropKind.OakTree, outsideClearing: true);
         using RegrowthWorldFixture f = await RegrowthWorldFixture.CreateAsync(RegrowthWorldFixture.Rules(), x, y, ItemSlot.Empty).ConfigureAwait(true);
         _ = f.StrikeUntil(x, y, p => p.Stage == TreeGrowthStage.Stump);
         await f.World.FlushDirtyPersistenceAsync().ConfigureAwait(true);
@@ -89,7 +89,7 @@ public sealed class PropRegrowthWorldTests
     [Fact]
     public async Task ProcessPropRespawns_PlayerStandsOnTheTile_FloraWaitsForThem()
     {
-        (int x, int y) = RegrowthWorldFixture.FindProp(p => p.Type == MapPropType.Bush, outsideClearing: true);
+        (int x, int y) = RegrowthWorldFixture.FindProp(p => p.Type == MapPropKind.Bush, outsideClearing: true);
         using RegrowthWorldFixture f = await RegrowthWorldFixture.CreateAsync(
             RegrowthWorldFixture.Rules(ForageSeconds, bushSeconds: ForageSeconds), x, y, ItemSlot.Empty, standOnTile: true).ConfigureAwait(true);
 

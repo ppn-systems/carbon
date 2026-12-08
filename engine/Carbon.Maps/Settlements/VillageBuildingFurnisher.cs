@@ -18,32 +18,32 @@ internal static class VillageBuildingFurnisher
             case VillageBuildingRole.Smithy:
                 // The anvil and the workbench stand out in the open yard, the smith beside the anvil; the forge fire
                 // (stove), stock and tools are inside the stone hall.
-                if (!b.TryPlaceInApron(StructureType.ForgeAnvil, withNpc: true, ref rng))
+                if (!b.TryPlaceInApron(StructureKind.ForgeAnvil, withNpc: true, ref rng))
                 {
-                    _ = b.TryPlaceWithNpc(StructureType.ForgeAnvil, main, ref rng);
+                    _ = b.TryPlaceWithNpc(StructureKind.ForgeAnvil, main, ref rng);
                 }
 
-                _ = b.TryPlaceInApron(StructureType.Workbench, withNpc: false, ref rng);
-                _ = b.TryPlace(StructureType.Stove, main, StructureRotation.North, againstWall: true, ref rng);
-                _ = b.TryPlace(StructureType.WoodShelf, main, StructureRotation.North, againstWall: true, ref rng);
-                _ = b.TryPlace(StructureType.WoodChest, main, StructureRotation.North, againstWall: true, ref rng);
-                _ = b.TryPlace(StructureType.WoodChest, main, StructureRotation.North, againstWall: true, ref rng);
+                _ = b.TryPlaceInApron(StructureKind.Workbench, withNpc: false, ref rng);
+                _ = b.TryPlace(StructureKind.Stove, main, StructureRotation.North, againstWall: true, ref rng);
+                _ = b.TryPlace(StructureKind.WoodShelf, main, StructureRotation.North, againstWall: true, ref rng);
+                _ = b.TryPlace(StructureKind.WoodChest, main, StructureRotation.North, againstWall: true, ref rng);
+                _ = b.TryPlace(StructureKind.WoodChest, main, StructureRotation.North, againstWall: true, ref rng);
                 _ = FurnishBackRooms(b, main, ref rng, bedroomFirst: true);
                 break;
 
             case VillageBuildingRole.Store:
                 // Shelves along the walls, then a counter of two tables (a single table in a cramped shop) with the
                 // trader behind it, then more shelves where there is room.
-                _ = b.TryPlace(StructureType.WoodShelf, main, StructureRotation.North, againstWall: true, ref rng);
-                _ = b.TryPlace(StructureType.WoodShelf, main, StructureRotation.North, againstWall: true, ref rng);
+                _ = b.TryPlace(StructureKind.WoodShelf, main, StructureRotation.North, againstWall: true, ref rng);
+                _ = b.TryPlace(StructureKind.WoodShelf, main, StructureRotation.North, againstWall: true, ref rng);
                 if (!b.TryPlaceCounter(main, ref rng))
                 {
-                    _ = b.TryPlaceWithNpc(StructureType.WoodTable, main, ref rng);
+                    _ = b.TryPlaceWithNpc(StructureKind.WoodTable, main, ref rng);
                 }
 
-                _ = b.TryPlace(StructureType.WoodShelf, main, StructureRotation.North, againstWall: true, ref rng);
-                _ = b.TryPlace(StructureType.WoodShelf, main, StructureRotation.North, againstWall: true, ref rng);
-                _ = b.TryPlace(StructureType.WoodChest, main, StructureRotation.North, againstWall: true, ref rng);
+                _ = b.TryPlace(StructureKind.WoodShelf, main, StructureRotation.North, againstWall: true, ref rng);
+                _ = b.TryPlace(StructureKind.WoodShelf, main, StructureRotation.North, againstWall: true, ref rng);
+                _ = b.TryPlace(StructureKind.WoodChest, main, StructureRotation.North, againstWall: true, ref rng);
                 _ = FurnishBackRooms(b, main, ref rng, bedroomFirst: false);
                 break;
 
@@ -65,9 +65,9 @@ internal static class VillageBuildingFurnisher
                     _ = b.TryPlaceBed(main, ref rng);
                 }
 
-                _ = b.TryPlace(StructureType.Stove, main, StructureRotation.North, againstWall: true, ref rng);
-                _ = b.TryPlace(StructureType.WoodTable, main, StructureRotation.North, againstWall: false, ref rng);
-                _ = b.TryPlace(rng.NextBool() ? StructureType.WoodShelf : StructureType.WoodChest, main, StructureRotation.North, againstWall: true, ref rng);
+                _ = b.TryPlace(StructureKind.Stove, main, StructureRotation.North, againstWall: true, ref rng);
+                _ = b.TryPlace(StructureKind.WoodTable, main, StructureRotation.North, againstWall: false, ref rng);
+                _ = b.TryPlace(rng.NextBool() ? StructureKind.WoodShelf : StructureKind.WoodChest, main, StructureRotation.North, againstWall: true, ref rng);
                 break;
         }
     }
@@ -94,19 +94,19 @@ internal static class VillageBuildingFurnisher
                     bed |= b.TryPlaceBed(room, ref rng);
                 }
 
-                _ = b.TryPlace(StructureType.WoodChest, room, StructureRotation.North, againstWall: true, ref rng);
+                _ = b.TryPlace(StructureKind.WoodChest, room, StructureRotation.North, againstWall: true, ref rng);
             }
             else
             {
                 // A storeroom or a small workroom.
                 if (rng.NextBool(0.4f))
                 {
-                    _ = b.TryPlace(StructureType.Workbench, room, StructureRotation.North, againstWall: true, ref rng);
+                    _ = b.TryPlace(StructureKind.Workbench, room, StructureRotation.North, againstWall: true, ref rng);
                 }
 
-                _ = b.TryPlace(StructureType.WoodChest, room, StructureRotation.North, againstWall: true, ref rng);
-                _ = b.TryPlace(StructureType.WoodShelf, room, StructureRotation.North, againstWall: true, ref rng);
-                _ = b.TryPlace(StructureType.WoodChest, room, StructureRotation.North, againstWall: true, ref rng);
+                _ = b.TryPlace(StructureKind.WoodChest, room, StructureRotation.North, againstWall: true, ref rng);
+                _ = b.TryPlace(StructureKind.WoodShelf, room, StructureRotation.North, againstWall: true, ref rng);
+                _ = b.TryPlace(StructureKind.WoodChest, room, StructureRotation.North, againstWall: true, ref rng);
             }
         }
 

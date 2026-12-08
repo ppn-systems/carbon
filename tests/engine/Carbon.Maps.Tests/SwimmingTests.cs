@@ -156,7 +156,7 @@ public sealed class SwimmingTests
         {
             for (int x = 2; x <= 15; x++)
             {
-                chunk.SetTile(x, y, new MapTile(BiomeType.LushPlains, 0.5f, 0.5f, 0.5f, IsSolid: false, Variant: 0));
+                chunk.SetTile(x, y, new MapTile(BiomeKind.LushPlains, 0.5f, 0.5f, 0.5f, IsSolid: false, Variant: 0));
             }
         }
 
@@ -164,7 +164,7 @@ public sealed class SwimmingTests
         {
             foreach ((int x, float depth) in s_columns)
             {
-                BiomeType biome = WaterDepth.BiomeFor(WaterDepth.TierOf(depth));
+                BiomeKind biome = WaterDepth.BiomeFor(WaterDepth.TierOf(depth));
                 chunk.SetTile(x, y, new MapTile(biome, WaterDepth.ToElevation(depth), 0.5f, 0.85f, BiomeProperties.Get(biome).IsSolid, Variant: 0));
             }
         }

@@ -48,7 +48,7 @@ public sealed record ItemCatalogEntry : IDataDefinition<uint>
     /// <summary>Gets the harvest power tier of tools.</summary>
     public byte HarvestTier { get; set; }
 
-    /// <summary>Gets the <c>StructureType</c> byte placed by placeable kits.</summary>
+    /// <summary>Gets the <c>StructureKind</c> byte placed by placeable kits.</summary>
     public byte PlaceableStructureType { get; set; }
 
     /// <summary>Gets the baseline melee combat damage.</summary>

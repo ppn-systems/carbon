@@ -341,10 +341,10 @@ public sealed class SessionConfigSyncTests : IDisposable
     private SessionConfigSync Create(Action<ConfigCatalog>? apply = null) =>
         new(_cacheDirectory, _server.Open, apply ?? (_ => { }));
 
-    private void Cache(string name, byte[] bytes) => new FileSystemConfigCacheStorage(_cacheDirectory).Write(name, bytes);
+    private void Cache(string name, byte[] bytes) => new FileConfigCacheStore(_cacheDirectory).Write(name, bytes);
 
     private byte[] CachedBytes(string name) =>
-        new FileSystemConfigCacheStorage(_cacheDirectory).TryRead(name, out byte[]? bytes) ? bytes : [];
+        new FileConfigCacheStore(_cacheDirectory).TryRead(name, out byte[]? bytes) ? bytes : [];
 
     /// <summary>Serves published documents in small chunks and records every request it receives.</summary>
     private sealed class FakeConfigServer

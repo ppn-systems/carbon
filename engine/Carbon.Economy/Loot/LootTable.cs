@@ -142,7 +142,7 @@ public sealed class LootTable
             return 0;
         }
 
-        DiamondRules rules = this.Config.Diamond;
+        DiamondConfig rules = this.Config.Diamond;
         long ppm = this.GetBaseDiamondPpm(context.SourceLevel);
         if (context.IsBoss)
         {
@@ -159,7 +159,7 @@ public sealed class LootTable
 
     internal long ScaledGoldMean(in LootContext context)
     {
-        GoldRules rules = this.Config.Gold;
+        GoldConfig rules = this.Config.Gold;
         long percent = 100;
         if (context.IsBoss)
         {
@@ -194,7 +194,7 @@ public sealed class LootTable
     /// <summary>
     /// Shared calculation for the over-level item drop retention curve (<c>[minPercent..100]</c>).
     /// </summary>
-    public static int ComputeItemDropKeepPercent(ItemDropLevelPenaltyRules rules, int sourceLevel, int playerLevel, bool isBoss)
+    public static int ComputeItemDropKeepPercent(DropLevelPenaltyConfig rules, int sourceLevel, int playerLevel, bool isBoss)
     {
         ArgumentNullException.ThrowIfNull(rules);
         if (playerLevel <= 0

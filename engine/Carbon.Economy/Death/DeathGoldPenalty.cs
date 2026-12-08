@@ -12,15 +12,15 @@ namespace Carbon.Economy.Death;
 /// </summary>
 public static class DeathGoldPenalty
 {
-    /// <summary>Upper bound on <see cref="DeathPenaltyRules.MaxPiles"/>, so callers can size a stack buffer.</summary>
+    /// <summary>Upper bound on <see cref="DeathPenaltyConfig.MaxPiles"/>, so callers can size a stack buffer.</summary>
     public const int MaxPilesLimit = 16;
 
     /// <summary>
     /// Returns the gold a player at <paramref name="level"/> carrying <paramref name="carriedGold"/> drops on death:
     /// <c>clamp(carried × dropPercent / 100, floorGoldPerLevel × level, capGoldPerLevel × level)</c>, at most the carried gold,
-    /// and 0 below <see cref="DeathPenaltyRules.MinLevel"/>.
+    /// and 0 below <see cref="DeathPenaltyConfig.MinLevel"/>.
     /// </summary>
-    public static long ComputeLoss(DeathPenaltyRules rules, long carriedGold, int level)
+    public static long ComputeLoss(DeathPenaltyConfig rules, long carriedGold, int level)
     {
         ArgumentNullException.ThrowIfNull(rules);
         if (carriedGold <= 0L || level < rules.MinLevel || rules.DropPercent <= 0)
@@ -41,7 +41,7 @@ public static class DeathGoldPenalty
     /// <paramref name="amount"/> and each holds at least 1 gold.
     /// </summary>
     /// <returns>The number of piles written to <paramref name="piles"/> (0 when <paramref name="amount"/> is not positive).</returns>
-    public static int SplitIntoPiles(DeathPenaltyRules rules, long amount, ref DeterministicRandom random, Span<long> piles)
+    public static int SplitIntoPiles(DeathPenaltyConfig rules, long amount, ref DeterministicRandom random, Span<long> piles)
     {
         ArgumentNullException.ThrowIfNull(rules);
         if (amount <= 0L || piles.IsEmpty)

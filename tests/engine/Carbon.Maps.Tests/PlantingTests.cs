@@ -30,7 +30,7 @@ public sealed class PlantingTests
     public void TryPlantTree_OpenGround_PlantsASaplingThatGrowsIntoTheBiomeTree()
     {
         ChunkWorld2D world = new(new ProceduralWorldGenerator(Seed));
-        (int x, int y, BiomeType biome) = FindOpenGround(world);
+        (int x, int y, BiomeKind biome) = FindOpenGround(world);
         Assert.True(BiomePropTables.TryGetPlantedTree(biome, out PropRule tree));
 
         Assert.Equal(PlantOutcome.Planted, world.TryPlantTree(x, y, s_rules, currentTick: 0UL, TickRate, out MapProp sapling));
@@ -55,7 +55,7 @@ public sealed class PlantingTests
     public void TryPlantTree_Water_IsUnsuitableGround()
     {
         ChunkWorld2D world = new(new ProceduralWorldGenerator(Seed));
-        (int x, int y) = FindTile(world, (tile, _) => tile.Biome is BiomeType.ShallowWater or BiomeType.DeepOcean);
+        (int x, int y) = FindTile(world, (tile, _) => tile.Biome is BiomeKind.ShallowWater or BiomeKind.DeepOcean);
 
         Assert.Equal(PlantOutcome.UnsuitableGround, world.TryPlantTree(x, y, s_rules, 0UL, TickRate, out _));
         Assert.False(world.TryGetPropAt(x, y, out _));
@@ -65,9 +65,9 @@ public sealed class PlantingTests
     public void TryPlantTree_TileWithAStructureOrAnotherProp_IsOccupied()
     {
         ChunkWorld2D world = new(new ProceduralWorldGenerator(Seed));
-        (int x, int y, BiomeType biome) = FindOpenGround(world);
-        Assert.Equal(PlacementValidationOutcome.Success, world.Buildings.TryPlaceStructure(x, y, StructureType.WoodFloor, biome, false, out _));
-        (int bx, int by) = FindTile(world, (_, prop) => prop is { Type: MapPropType.Boulder });
+        (int x, int y, BiomeKind biome) = FindOpenGround(world);
+        Assert.Equal(PlacementValidationOutcome.Success, world.Buildings.TryPlaceStructure(x, y, StructureKind.WoodFloor, biome, false, out _));
+        (int bx, int by) = FindTile(world, (_, prop) => prop is { Type: MapPropKind.Boulder });
 
         Assert.Equal(PlantOutcome.Occupied, world.TryPlantTree(x, y, s_rules, 0UL, TickRate, out _));
         Assert.Equal(PlantOutcome.Occupied, world.TryPlantTree(bx, by, s_rules, 0UL, TickRate, out _));
@@ -146,7 +146,7 @@ public sealed class PlantingTests
             out MapProp previous,
             out MapProp updated));
 
-        Assert.Equal(MapPropType.None, previous.Type);
+        Assert.Equal(MapPropKind.None, previous.Type);
         Assert.Equal(sapling.Type, updated.Type);
         Assert.Equal(TreeGrowthStage.Sapling, updated.GrowthStage);
         Assert.False(updated.Destructibility.IsDestroyed);
@@ -154,10 +154,10 @@ public sealed class PlantingTests
         Assert.Equal(TreeGrowthStage.Sapling, clientProp.GrowthStage);
     }
 
-    private static (int X, int Y, BiomeType Biome) FindOpenGround(ChunkWorld2D world)
+    private static (int X, int Y, BiomeKind Biome) FindOpenGround(ChunkWorld2D world)
     {
         (int x, int y) = FindTile(world, (tile, prop) =>
-            prop is null && !tile.IsSolid && tile.Biome is not (BiomeType.ShallowWater or BiomeType.DeepOcean) &&
+            prop is null && !tile.IsSolid && tile.Biome is not (BiomeKind.ShallowWater or BiomeKind.DeepOcean) &&
             BiomePropTables.TryGetPlantedTree(tile.Biome, out _));
         return (x, y, world.GetTileAtWorld(x, y).Biome);
     }

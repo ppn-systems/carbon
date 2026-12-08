@@ -30,13 +30,13 @@ public sealed class GameConfigStore : IGameConfigStore, IModCatalog
     private readonly List<Func<ConfigReloadOutcome, ConfigCatalog, Action>> _reloadSteps = [];
     private readonly FrozenSet<string> _serverOnly;
     private readonly IModSource? _modSource;
-    private volatile ConfigSnapshot _snapshot;
+    private volatile ConfigDocumentSnapshot _snapshot;
 
     private GameConfigStore(
         string directory,
         string? modsDirectory,
         IModSource? modSource,
-        ConfigSnapshot snapshot,
+        ConfigDocumentSnapshot snapshot,
         FrozenSet<string> serverOnly)
     {
         this.Directory = directory;
@@ -108,7 +108,7 @@ public sealed class GameConfigStore : IGameConfigStore, IModCatalog
 
     /// <summary>Creates a store with no documents and no directory (for hosts or tests without gameplay config).</summary>
     public static GameConfigStore CreateEmpty() =>
-        new(string.Empty, null, null, new ConfigSnapshot([], new ConfigCatalog(1, []), []), FrozenSet<string>.Empty);
+        new(string.Empty, null, null, new ConfigDocumentSnapshot([], new ConfigCatalog(1, []), []), FrozenSet<string>.Empty);
 
     /// <summary>
     /// Re-reads the config directory and mod packs atomically. When only script/asset mods changed without config byte
@@ -119,8 +119,8 @@ public sealed class GameConfigStore : IGameConfigStore, IModCatalog
         ConfigReloadOutcome result;
         lock (_reloadGate)
         {
-            ConfigSnapshot previous = _snapshot;
-            ConfigSnapshot next = ConfigSnapshotBuilder.Build(this.Directory, _modSource, previous);
+            ConfigDocumentSnapshot previous = _snapshot;
+            ConfigDocumentSnapshot next = ConfigSnapshotBuilder.Build(this.Directory, _modSource, previous);
             result = ConfigSnapshotBuilder.DiffDocuments(previous, next);
             if (!result.HasChanges)
             {

@@ -228,10 +228,10 @@ public sealed class MapMutationApplierTests
         (int x, int y) = this.FindEmptyTile();
         (int, int) chunk = (Chunk2D.ToChunkCoord(x), Chunk2D.ToChunkCoord(y));
 
-        _applier.ApplyStructureChanged(_world, x, y, (byte)StructureType.WoodWall, doorState: 0);
+        _applier.ApplyStructureChanged(_world, x, y, (byte)StructureKind.WoodWall, doorState: 0);
 
         _world.Buildings.TryGetStructure(x, y, out StructureTile wall).Should().BeTrue();
-        wall.Type.Should().Be(StructureType.WoodWall);
+        wall.Type.Should().Be(StructureKind.WoodWall);
 
         _applier.ApplyStructureChanged(_world, x, y, structureType: 0, doorState: 0);
 
@@ -246,7 +246,7 @@ public sealed class MapMutationApplierTests
     {
         (int x, int y) = this.FindEmptyTile();
 
-        _applier.ApplyStructureChanged(_world, x, y, (byte)StructureType.WoodDoor, (byte)state);
+        _applier.ApplyStructureChanged(_world, x, y, (byte)StructureKind.WoodDoor, (byte)state);
 
         _world.Buildings.TryGetStructure(x, y, out StructureTile door).Should().BeTrue();
         door.Category.Should().Be(StructureCategory.Door);

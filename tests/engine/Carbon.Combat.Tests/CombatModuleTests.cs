@@ -24,18 +24,18 @@ public sealed class CombatModuleTests
     public void StatSheet_AddAndRemoveModifiers_RecomputesExactValuesWithoutDrift()
     {
         StatSheet sheet = new();
-        sheet.SetBase(StatType.AttackPower, 100f);
+        sheet.SetBase(StatKind.AttackPower, 100f);
 
-        sheet.AddModifier(new StatModifier(SourceId: 1, StatType.AttackPower, StatModKind.Flat, 20f));
-        sheet.AddModifier(new StatModifier(SourceId: 2, StatType.AttackPower, StatModKind.PercentAdd, 0.25f));
-        sheet.AddModifier(new StatModifier(SourceId: 3, StatType.AttackPower, StatModKind.PercentMult, 0.10f));
+        sheet.AddModifier(new StatModifier(SourceId: 1, StatKind.AttackPower, StatModifierKind.Flat, 20f));
+        sheet.AddModifier(new StatModifier(SourceId: 2, StatKind.AttackPower, StatModifierKind.PercentAdd, 0.25f));
+        sheet.AddModifier(new StatModifier(SourceId: 3, StatKind.AttackPower, StatModifierKind.PercentMult, 0.10f));
 
         // (100 + 20) * (1 + 0.25) * 1.10 = 165
-        sheet.GetValue(StatType.AttackPower).Should().BeApproximately(165f, 0.001f);
+        sheet.GetValue(StatKind.AttackPower).Should().BeApproximately(165f, 0.001f);
 
         sheet.RemoveModifiersFromSource(2).Should().Be(1);
         // (100 + 20) * 1.0 * 1.10 = 132
-        sheet.GetValue(StatType.AttackPower).Should().BeApproximately(132f, 0.001f);
+        sheet.GetValue(StatKind.AttackPower).Should().BeApproximately(132f, 0.001f);
     }
 
     [Fact]
@@ -183,7 +183,7 @@ public sealed class CombatModuleTests
         world.Entities.SetHealth(armoredTarget, new HealthComponent(100f, 100f));
 
         StatSheet stats = world.Entities.GetAttachmentStore<StatSheet>().GetOrAdd(armoredTarget, static () => new StatSheet());
-        stats.SetBase(StatType.Defense, 100f); // 100 / (100 + 100) = 50% mitigation -> 40 * 0.5 = 20
+        stats.SetBase(StatKind.Defense, 100f); // 100 / (100 + 100) = 50% mitigation -> 40 * 0.5 = 20
 
         CombatDamage.Apply(world, attacker, armoredTarget, rawDamage: 40f).Should().BeTrue();
         world.Entities.GetHealth(armoredTarget).Current.Should().BeApproximately(80f, 0.001f);
@@ -214,7 +214,7 @@ public sealed class CombatModuleTests
         WorldSimulation world = new(tickRate: 20);
         Entity target = world.SpawnEntity(Vector2.Zero, radius: 4f);
         world.Entities.SetHealth(target, new HealthComponent(100f, 100f));
-        world.Entities.GetAttachmentStore<StatSheet>().GetOrAdd(target, static () => new StatSheet()).SetBase(StatType.Defense, 100f);
+        world.Entities.GetAttachmentStore<StatSheet>().GetOrAdd(target, static () => new StatSheet()).SetBase(StatKind.Defense, 100f);
 
         CombatDamage.TryResolve(world, target, 40f, default(ArmorDamageMitigation), out float dealt).Should().BeTrue();
 

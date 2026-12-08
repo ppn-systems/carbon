@@ -15,6 +15,7 @@ using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Crafting;
 using Carbon.Maps.Building.Placement;
+using Carbon.Items.Enhancement;
 
 namespace Carbon.Application.World;
 

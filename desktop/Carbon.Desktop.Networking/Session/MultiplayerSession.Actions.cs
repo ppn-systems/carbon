@@ -762,7 +762,7 @@ public sealed partial class MultiplayerSession
         int tx = (int)MathF.Floor(aimWorldPosition.X / _tileSize);
         int ty = (int)MathF.Floor(aimWorldPosition.Y / _tileSize);
         bool hasStructure = _world.ChunkWorld.Buildings.TryGetStructure(tx, ty, out StructureTile existing) &&
-            existing.Type != StructureType.None;
+            existing.Type != StructureKind.None;
 
         // A blueprint / frame (synced through chunk deltas) is cancelled by the same request.
         if (!hasStructure && !_world.ChunkWorld.Construction.IsReserved(tx, ty))
@@ -1137,9 +1137,9 @@ public sealed partial class MultiplayerSession
     }
 
     /// <inheritdoc/>
-    public bool TryPlaceStructure(int tileX, int tileY, StructureType structureType, StructureRotation rotation = StructureRotation.North)
+    public bool TryPlaceStructure(int tileX, int tileY, StructureKind structureType, StructureRotation rotation = StructureRotation.North)
     {
-        if (!this.IsReady || _connection.Tcp is not { IsConnected: true } || structureType == StructureType.None)
+        if (!this.IsReady || _connection.Tcp is not { IsConnected: true } || structureType == StructureKind.None)
         {
             return false;
         }
@@ -1162,9 +1162,9 @@ public sealed partial class MultiplayerSession
     }
 
     /// <inheritdoc/>
-    public bool TryPlaceStructureBatch(ReadOnlySpan<(int X, int Y)> tiles, StructureType structureType, StructureRotation rotation = StructureRotation.North)
+    public bool TryPlaceStructureBatch(ReadOnlySpan<(int X, int Y)> tiles, StructureKind structureType, StructureRotation rotation = StructureRotation.North)
     {
-        if (!this.IsReady || _connection.Tcp is not { IsConnected: true } || structureType == StructureType.None ||
+        if (!this.IsReady || _connection.Tcp is not { IsConnected: true } || structureType == StructureKind.None ||
             tiles.IsEmpty || tiles.Length > MapStructurePlaceBatch.MaxTiles)
         {
             return false;

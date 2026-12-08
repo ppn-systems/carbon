@@ -13,7 +13,7 @@ namespace Carbon.Maps.Landmarks;
 /// <param name="Type">The point of interest it founds.</param>
 /// <param name="Radius">Footprint radius in tiles.</param>
 /// <param name="Score">Base score.</param>
-public sealed record LandmarkRule(PointOfInterestType Type, int Radius, float Score)
+public sealed record LandmarkRule(PointOfInterestKind Type, int Radius, float Score)
 {
     /// <summary>Gets a value indicating whether the 9x9 area must be flat, dry and at one height level.</summary>
     public bool RequireFlat { get; init; }
@@ -28,7 +28,7 @@ public sealed record LandmarkRule(PointOfInterestType Type, int Radius, float Sc
     public float RiverAtMost { get; init; } = float.PositiveInfinity;
 
     /// <summary>Gets the allowed biomes; empty for any.</summary>
-    public BiomeType[] Biomes { get; init; } = [];
+    public BiomeKind[] Biomes { get; init; } = [];
 
     /// <summary>Gets the minimum terrain elevation.</summary>
     public float MinElevation { get; init; } = float.NegativeInfinity;

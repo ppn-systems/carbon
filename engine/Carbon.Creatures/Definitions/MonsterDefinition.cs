@@ -74,7 +74,7 @@ public sealed class MonsterDefinition : IDataDefinition<string>
     public int MaxLevel { get; set; } = 100;
 
     /// <summary>Gets the biomes this monster naturally inhabits.</summary>
-    public IReadOnlyList<BiomeType> PreferredBiomes { get; set; } = [];
+    public IReadOnlyList<BiomeKind> PreferredBiomes { get; set; } = [];
 
     /// <summary>
     /// Gets the depth tiers a water creature lives in (ADR-032 D14), or <see langword="null"/> for a land monster. A

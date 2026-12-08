@@ -13,7 +13,7 @@ namespace Carbon.Combat.Damage;
 
 /// <summary>
 /// Server-authoritative damage application shared by projectiles and attacks: honours invulnerability and
-/// <see cref="StatType.Defense"/> mitigation, writes <see cref="HealthComponent"/>, and publishes
+/// <see cref="StatKind.Defense"/> mitigation, writes <see cref="HealthComponent"/>, and publishes
 /// <see cref="DamageEvent"/> / <see cref="EntityKilledEvent"/>. Zero-allocation.
 /// </summary>
 public static class CombatDamage

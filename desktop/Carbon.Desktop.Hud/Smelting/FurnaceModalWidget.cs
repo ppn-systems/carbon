@@ -187,7 +187,7 @@ public static class FurnaceModalWidget
 
     private static void DrawGeometry(GeometryBatch batch, IVectorArtStore? art, FurnaceView furnace, ReadOnlySpan<ItemSlot> bag, int dragSlot, float ox, float oy, Vector2? mouse, DateTimeOffset now, float flameShare)
     {
-        if (art is not null && art.TryGetStructure((byte)Carbon.Maps.Building.Structures.StructureType.Furnace, out CompiledStructureArt? furnaceArt) && furnaceArt.Shapes.Length > 0)
+        if (art is not null && art.TryGetStructure((byte)Carbon.Maps.Building.Structures.StructureKind.Furnace, out CompiledStructureArt? furnaceArt) && furnaceArt.Shapes.Length > 0)
         {
             RectangleF icon = FurnaceLayout.HeaderIconRect(ox, oy);
             DrawStructureIcon(batch, furnace.IsLit && furnaceArt.OpenShapes.Length > 0 ? furnaceArt.OpenShapes : furnaceArt.Shapes, new Vector2(icon.X + (icon.Width * 0.5f), icon.Y + (icon.Height * 0.5f)), icon.Width);

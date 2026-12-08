@@ -42,7 +42,7 @@ internal sealed class PropHarvestService
     private readonly WorldSimulation _simulation;
     private readonly ChunkWorld2D _chunkWorld;
     private readonly float _tileSize;
-    private readonly Func<MapPropType, int, int, ulong> _regrowDelayTicks;
+    private readonly Func<MapPropKind, int, int, ulong> _regrowDelayTicks;
     private readonly Func<TreeGrowthRules> _treeRules;
     private readonly Func<PropHarvestTable> _harvest;
     private readonly int _tickRate;
@@ -63,7 +63,7 @@ internal sealed class PropHarvestService
         WorldSimulation simulation,
         ChunkWorld2D chunkWorld,
         float tileSize,
-        Func<MapPropType, int, int, ulong> regrowDelayTicks,
+        Func<MapPropKind, int, int, ulong> regrowDelayTicks,
         Func<TreeGrowthRules> treeRules,
         Func<PropHarvestTable> harvest,
         int tickRate,
@@ -168,7 +168,7 @@ internal sealed class PropHarvestService
         else if (updated.Destructibility.IsDestroyed)
         {
             PropHarvestTable harvest = _harvest();
-            ItemSlot drop = PropHarvestCatalog.ResolveDrop(rules, harvest, updated.Type, out uint propXp);
+            ItemSlot drop = PropHarvestDropResolver.ResolveDrop(rules, harvest, updated.Type, out uint propXp);
             if (!drop.IsEmpty)
             {
                 Vector2 propDropPos = new((tileX + 0.5f) * _tileSize, (tileY + 0.5f) * _tileSize);
@@ -176,7 +176,7 @@ internal sealed class PropHarvestService
                 this.RollEnchantYield(state, rules, propDropPos, drop.ItemId, tileX, tileY);
                 ulong tick = _currentTick();
                 DeterministicRandom bonusRandom = _entropy.KeyAt(tick).CreateRandom(GameplayDomain.VeinBonus, tick, ((ulong)(uint)tileX << 32) | (uint)tileY);
-                ItemSlot bonus = PropHarvestCatalog.ResolveBonusDrop(rules, harvest, updated.Type, bonusRandom.NextFloat());
+                ItemSlot bonus = PropHarvestDropResolver.ResolveBonusDrop(rules, harvest, updated.Type, bonusRandom.NextFloat());
                 if (!bonus.IsEmpty)
                 {
                     _groundLoot.Spawn(propDropPos + new Vector2(6f, 4f), in bonus);
@@ -222,7 +222,7 @@ internal sealed class PropHarvestService
 
         return _isWithinInteractRange(state.Entity, aimTx, aimTy) &&
             _chunkWorld.Buildings.TryGetStructure(aimTx, aimTy, out StructureTile structure) &&
-            structure.Type != StructureType.None;
+            structure.Type != StructureKind.None;
     }
 
     /// <summary>
@@ -248,7 +248,7 @@ internal sealed class PropHarvestService
                 return;
             }
 
-            if (blockedProp.Type != MapPropType.None)
+            if (blockedProp.Type != MapPropKind.None)
             {
                 blockedTx = aimTx;
                 blockedTy = aimTy;
@@ -281,7 +281,7 @@ internal sealed class PropHarvestService
                     return;
                 }
 
-                if (localBlocked.Type != MapPropType.None)
+                if (localBlocked.Type != MapPropKind.None)
                 {
                     blockedTx = wx;
                     blockedTy = wy;
@@ -300,7 +300,7 @@ internal sealed class PropHarvestService
 
         if (_isWithinInteractRange(state.Entity, aimTx, aimTy) &&
             _chunkWorld.Buildings.TryGetStructure(aimTx, aimTy, out StructureTile targetStruct) &&
-            targetStruct.Type != StructureType.None)
+            targetStruct.Type != StructureKind.None)
         {
             float dmg = SkillMasteryPolicy.EvaluateStructureDamage(
                 _itemRules(),
@@ -357,14 +357,14 @@ internal sealed class PropHarvestService
         if (stage == TreeGrowthStage.Mature)
         {
             // A felled mature tree also rolls its harvest bonus (a palm's coconuts); drawn after the sapling roll.
-            ItemSlot bonus = PropHarvestCatalog.ResolveBonusDrop(rules, harvest, existing.Type, random.NextFloat());
+            ItemSlot bonus = PropHarvestDropResolver.ResolveBonusDrop(rules, harvest, existing.Type, random.NextFloat());
             if (!bonus.IsEmpty)
             {
                 _groundLoot.Spawn(dropPos + new Vector2(-6f, 4f), in bonus);
             }
         }
 
-        _ = PropHarvestCatalog.ResolveDrop(rules, harvest, existing.Type, out uint propXp);
+        _ = PropHarvestDropResolver.ResolveDrop(rules, harvest, existing.Type, out uint propXp);
         uint xp = stage == TreeGrowthStage.Mature ? (propXp > 0U ? propXp : 15U) : 3U;
         _grantHarvestExperience(state, xp);
         return after;
@@ -410,7 +410,7 @@ internal sealed class PropHarvestService
     private bool IsStrikeableProp(Vector2 attackerPos, int tileX, int tileY) =>
         this.IsWithinHarvestRange(attackerPos, tileX, tileY) &&
         _chunkWorld.TryGetPropAt(tileX, tileY, out MapProp prop) &&
-        prop.Type != MapPropType.None &&
+        prop.Type != MapPropKind.None &&
         !prop.Destructibility.IsDestroyed &&
         prop.Destructibility.IsDestructible;
 
@@ -433,7 +433,7 @@ internal sealed class PropHarvestService
         }
 
         if (!_chunkWorld.TryGetPropAt(wx, wy, out MapProp existing) ||
-            existing.Type == MapPropType.None ||
+            existing.Type == MapPropKind.None ||
             existing.Destructibility.IsDestroyed ||
             !existing.Destructibility.IsDestructible)
         {

@@ -17,9 +17,9 @@ characters  ``preset``               every preset in the catalog (no other sourc
 monsters    ``archetypeId``          ``resources/config/monsters.json`` ``monsters[].archetypeId``
 npcs        ``archetypeId``          ``public const ushort X = 2nn`` in ``WorldActorCatalog.cs``
 items       ``itemId``               ``resources/config/items.json`` ``items[].id`` (and ``code``)
-props       ``propType``             ``enum MapPropType`` (``None`` excluded)
-biomes      ``biomeId``              ``enum BiomeType``
-structures  ``structureType``        ``enum StructureType`` (``None`` excluded)
+props       ``propType``             ``enum MapPropKind`` (``None`` excluded)
+biomes      ``biomeId``              ``enum BiomeKind``
+structures  ``structureType``        ``enum StructureKind`` (``None`` excluded)
 uiIcons     ``id`` (string)          ``TryGetUiIcon("x")`` literals + ``status_effects.json`` ``effects[].icon``
 =========== ======================== ==========================================================
 
@@ -140,7 +140,7 @@ def main() -> int:
             spec = re.search(r"new\(" + name + r',\s*"([^"]+)"', sources[actor])
             npcs[int(value)] = snake(spec.group(1)) if spec else snake(name)
     live["npcs"], live_where["npcs"] = npcs, actor
-    for section, enum in (("props", "MapPropType"), ("biomes", "BiomeType"), ("structures", "StructureType")):
+    for section, enum in (("props", "MapPropKind"), ("biomes", "BiomeKind"), ("structures", "StructureKind")):
         values, rel = enum_from("", enum)
         live[section] = {k: snake(v) for k, v in values.items() if v != "None"}
         live_where[section] = rel

@@ -38,7 +38,7 @@ public sealed partial class AuthoritativeWorld
     /// <summary>Grants per-hit damage experience from the monster's finite XP pool without double-awarding on kill.</summary>
     private void OnMonsterDamagedLocked(PlayerState attacker, ulong monsterNetworkId, float effectiveDamage, bool isKilled)
     {
-        if (!_actorsByNetworkId.TryGetValue(monsterNetworkId, out NpcActorMeta meta) ||
+        if (!_actorsByNetworkId.TryGetValue(monsterNetworkId, out NpcActorProfile meta) ||
             meta.Kind != EntityKind.Monster)
         {
             return;
@@ -63,7 +63,7 @@ public sealed partial class AuthoritativeWorld
     /// <summary>A player killed a monster: drop its loot.json table loot and grant experience.</summary>
     private void OnMonsterKilledLocked(PlayerState attacker, ulong monsterNetworkId, Vector2 position)
     {
-        if (_actorsByNetworkId.Remove(monsterNetworkId, out NpcActorMeta meta))
+        if (_actorsByNetworkId.Remove(monsterNetworkId, out NpcActorProfile meta))
         {
             string? resolvedTable = meta.LootTableId ?? EconomyService.ResolveLootTableId(meta.ArchetypeId);
             if (_commerce.TryRollLoot(attacker, resolvedTable, meta.Level, monsterNetworkId, position))
@@ -201,7 +201,7 @@ public sealed partial class AuthoritativeWorld
 
     private bool HasNearbyNpcWithCapabilityLocked(Vector2 worldPos, float radiusSq, NpcCapabilities requiredCapabilities)
     {
-        foreach (KeyValuePair<ulong, NpcActorMeta> kv in _actorsByNetworkId)
+        foreach (KeyValuePair<ulong, NpcActorProfile> kv in _actorsByNetworkId)
         {
             if (kv.Value.Kind != EntityKind.Npc)
             {
@@ -306,8 +306,8 @@ public sealed partial class AuthoritativeWorld
         }
     }
 
-    /// <summary><see cref="IPlayerActionHost"/> for <see cref="PlayerActionService"/>. Invoked inside the locked simulation tick.</summary>
-    private sealed class PlayerActionHost(AuthoritativeWorld owner) : IPlayerActionHost
+    /// <summary><see cref="IPlayerActionContext"/> for <see cref="PlayerActionService"/>. Invoked inside the locked simulation tick.</summary>
+    private sealed class PlayerActionHost(AuthoritativeWorld owner) : IPlayerActionContext
     {
         public void MarkCharacterDirty(PlayerState state, bool inventoryChanged) => owner.MarkCharacterDirtyLocked(state, inventoryChanged);
 

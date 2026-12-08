@@ -1,0 +1,52 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System.Numerics;
+using System.Threading.Tasks;
+using Carbon.Contracts.Common;
+
+namespace Carbon.Abstractions.World;
+
+/// <summary>
+/// Role-segregated real-time player movement, combat/skill input, and ground loot pickup command sink (ISP).
+/// </summary>
+public interface IWorldEntityCommandService
+{
+    /// <summary>Enqueues a client movement input command for the next fixed simulation tick.</summary>
+    void EnqueueMoveInput(ulong connectionId, uint clientTick, Vector2 direction, bool sprint, bool jump = false);
+
+    /// <summary>Enqueues a client combat swing, skill activation, or consumable action onto the next fixed tick.</summary>
+    OpStatus EnqueueAttackInput(ulong connectionId, ulong targetNetworkId, Vector2 aimWorldPosition, byte abilitySlot);
+
+    /// <summary>Enqueues an explicit pickup attempt for a nearby ground loot entity.</summary>
+    OpStatus EnqueuePickupLoot(ulong connectionId, ulong lootNetworkId);
+
+    /// <summary>
+    /// Queues allocating unspent attribute points or skill mastery points for <paramref name="connectionId"/>; completes
+    /// after the next tick (ADR-017).
+    /// </summary>
+    ValueTask<WorldMutationOutcome> SubmitAllocateCharacterPointAsync(
+        ulong connectionId,
+        Contracts.Entities.PointAllocationKind kind,
+        ushort targetId,
+        byte amount = 1);
+
+    /// <summary>
+    /// Queues assigning or clearing one of the 9 active HUD skill bar slots (ADR-048).
+    /// </summary>
+    ValueTask<WorldMutationOutcome> SubmitEquipSkillAsync(ulong connectionId, byte slotIndex, ushort skillId) =>
+        ValueTask.FromResult(new WorldMutationOutcome(OpStatus.Invalid, 0));
+
+    /// <summary>
+    /// Queues a request to start resting (sleeping in a bed within reach, otherwise sitting) or to stand the player
+    /// up (ADR-018). It runs on the next fixed tick (ADR-017).
+    /// </summary>
+    /// <param name="connectionId">Requesting connection.</param>
+    /// <param name="rest"><see langword="true"/> to rest, <see langword="false"/> to stand up.</param>
+    /// <returns>The outcome: <see cref="OpStatus.Ok"/>, or <see cref="OpStatus.Forbidden"/> when not in the world or dead.</returns>
+    ValueTask<WorldMutationOutcome> SubmitSetRestingAsync(ulong connectionId, bool rest);
+
+    /// <summary>
+    /// Queues a dead player's respawn request (ADR-031) at either the sanctuary or in-place with a diamond.
+    /// </summary>
+    ValueTask<WorldMutationOutcome> SubmitRespawnAsync(ulong connectionId, Carbon.Contracts.Items.RespawnMode mode = Carbon.Contracts.Items.RespawnMode.Sanctuary);
+}

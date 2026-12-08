@@ -22,9 +22,9 @@ public sealed class StationReachTests
     public void IsNearStructure_StationTilesAway_CountsWithinTheSharedReach(int dx, int dy, bool expected)
     {
         BuildingGrid grid = new();
-        grid.ForcePlaceStructure(dx, dy, StructureType.ForgeAnvil);
+        grid.ForcePlaceStructure(dx, dy, StructureKind.ForgeAnvil);
 
-        StationReach.IsNearStructure(grid, s_originTileCentre, TileSize, StructureType.ForgeAnvil, StructureType.ForgeAnvil, StationReach.StructureTiles)
+        StationReach.IsNearStructure(grid, s_originTileCentre, TileSize, StructureKind.ForgeAnvil, StructureKind.ForgeAnvil, StationReach.StructureTiles)
             .Should().Be(expected);
     }
 
@@ -32,11 +32,11 @@ public sealed class StationReachTests
     public void IsNearStructure_EitherType_Counts()
     {
         BuildingGrid grid = new();
-        grid.ForcePlaceStructure(2, 0, StructureType.Campfire);
+        grid.ForcePlaceStructure(2, 0, StructureKind.Campfire);
 
-        StationReach.IsNearStructure(grid, s_originTileCentre, TileSize, StructureType.Stove, StructureType.Campfire, StationReach.StructureTiles)
+        StationReach.IsNearStructure(grid, s_originTileCentre, TileSize, StructureKind.Stove, StructureKind.Campfire, StationReach.StructureTiles)
             .Should().BeTrue();
-        StationReach.IsNearStructure(grid, s_originTileCentre, TileSize, StructureType.Workbench, StructureType.Workbench, StationReach.StructureTiles)
+        StationReach.IsNearStructure(grid, s_originTileCentre, TileSize, StructureKind.Workbench, StructureKind.Workbench, StationReach.StructureTiles)
             .Should().BeFalse("a campfire is not a workbench");
     }
 
@@ -44,11 +44,11 @@ public sealed class StationReachTests
     public void IsNearStructure_DestroyedStation_DoesNotCount()
     {
         BuildingGrid grid = new();
-        grid.ForcePlaceStructure(1, 0, StructureType.ForgeAnvil);
+        grid.ForcePlaceStructure(1, 0, StructureKind.ForgeAnvil);
         grid.ApplyDamage(1, 0, float.MaxValue, out StructureTile wreck).Should().BeTrue();
         wreck.IsDestroyed.Should().BeTrue();
 
-        StationReach.IsNearStructure(grid, s_originTileCentre, TileSize, StructureType.ForgeAnvil, StructureType.ForgeAnvil, StationReach.StructureTiles)
+        StationReach.IsNearStructure(grid, s_originTileCentre, TileSize, StructureKind.ForgeAnvil, StructureKind.ForgeAnvil, StationReach.StructureTiles)
             .Should().BeFalse();
     }
 
@@ -56,10 +56,10 @@ public sealed class StationReachTests
     public void IsNearStructure_NegativePosition_MeasuresFromTheFlooredTile()
     {
         BuildingGrid grid = new();
-        grid.ForcePlaceStructure(-6, 0, StructureType.Workbench);
+        grid.ForcePlaceStructure(-6, 0, StructureKind.Workbench);
 
         // x = -0.5 tile lies in tile -1, so tile -6 is 5 tiles away (truncation would make it 6).
-        StationReach.IsNearStructure(grid, new Vector2(-0.5f * TileSize, 0f), TileSize, StructureType.Workbench, StructureType.Workbench, StationReach.StructureTiles)
+        StationReach.IsNearStructure(grid, new Vector2(-0.5f * TileSize, 0f), TileSize, StructureKind.Workbench, StructureKind.Workbench, StationReach.StructureTiles)
             .Should().BeTrue();
     }
 

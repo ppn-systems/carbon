@@ -30,7 +30,7 @@ public sealed class SqliteCharacterStore : ICharacterStore
         SqliteConnection conn = await _factory.OpenAsync(ct).ConfigureAwait(false);
         await using ConfiguredAsyncDisposable connScope = conn.ConfigureAwait(false);
 
-        SqliteCommand cmd = new(CharacterPersistenceSql.ListSql, conn);
+        SqliteCommand cmd = new(CharacterStoreSql.ListSql, conn);
         await using ConfiguredAsyncDisposable cmdScope = cmd.ConfigureAwait(false);
         _ = cmd.Parameters.AddWithValue("@account_id", accountId.ToString("D"));
 
@@ -39,7 +39,7 @@ public sealed class SqliteCharacterStore : ICharacterStore
         await using ConfiguredAsyncDisposable readerScope = reader.ConfigureAwait(false);
         while (await reader.ReadAsync(ct).ConfigureAwait(false))
         {
-            results.Add(await CharacterPersistenceSql.ReadRecordAsync(reader, isSqlite: true, ct).ConfigureAwait(false));
+            results.Add(await CharacterStoreSql.ReadRecordAsync(reader, isSqlite: true, ct).ConfigureAwait(false));
         }
 
         return results;
@@ -51,14 +51,14 @@ public sealed class SqliteCharacterStore : ICharacterStore
         SqliteConnection conn = await _factory.OpenAsync(ct).ConfigureAwait(false);
         await using ConfiguredAsyncDisposable connScope = conn.ConfigureAwait(false);
 
-        SqliteCommand cmd = new(CharacterPersistenceSql.FindSql, conn);
+        SqliteCommand cmd = new(CharacterStoreSql.FindSql, conn);
         await using ConfiguredAsyncDisposable cmdScope = cmd.ConfigureAwait(false);
         _ = cmd.Parameters.AddWithValue("@id", characterId.ToString("D"));
 
         SqliteDataReader reader = await cmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
         await using ConfiguredAsyncDisposable readerScope = reader.ConfigureAwait(false);
         return await reader.ReadAsync(ct).ConfigureAwait(false)
-            ? await CharacterPersistenceSql.ReadRecordAsync(reader, isSqlite: true, ct).ConfigureAwait(false)
+            ? await CharacterStoreSql.ReadRecordAsync(reader, isSqlite: true, ct).ConfigureAwait(false)
             : null;
     }
 
@@ -70,9 +70,9 @@ public sealed class SqliteCharacterStore : ICharacterStore
         SqliteConnection conn = await _factory.OpenAsync(ct).ConfigureAwait(false);
         await using ConfiguredAsyncDisposable connScope = conn.ConfigureAwait(false);
 
-        SqliteCommand cmd = new(CharacterPersistenceSql.InsertSql, conn);
+        SqliteCommand cmd = new(CharacterStoreSql.InsertSql, conn);
         await using ConfiguredAsyncDisposable cmdScope = cmd.ConfigureAwait(false);
-        CharacterPersistenceSql.AddSqliteInsertParameters(cmd.Parameters, character);
+        CharacterStoreSql.AddSqliteInsertParameters(cmd.Parameters, character);
 
         int affected = await cmd.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
         return affected == 1;
@@ -93,11 +93,11 @@ public sealed class SqliteCharacterStore : ICharacterStore
         SqliteTransaction tx = (SqliteTransaction)await conn.BeginTransactionAsync(ct).ConfigureAwait(false);
         await using ConfiguredAsyncDisposable txScope = tx.ConfigureAwait(false);
 
-        SqliteCommand cmd = new(CharacterPersistenceSql.UpdateSql, conn, tx);
+        SqliteCommand cmd = new(CharacterStoreSql.UpdateSql, conn, tx);
         await using ConfiguredAsyncDisposable cmdScope = cmd.ConfigureAwait(false);
 
         SqliteParameter pId = cmd.Parameters.Add("@id", SqliteType.Text);
-        CharacterPersistenceSql.SqliteMutableParameters mutable = CharacterPersistenceSql.CreateSqliteMutableParameters(cmd.Parameters);
+        CharacterStoreSql.SqliteMutableParameters mutable = CharacterStoreSql.CreateSqliteMutableParameters(cmd.Parameters);
         await cmd.PrepareAsync(ct).ConfigureAwait(false);
 
         for (int i = 0; i < characters.Count; i++)

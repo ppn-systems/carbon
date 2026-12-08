@@ -144,9 +144,9 @@ internal static class PersistenceStoreSql
             roleId);
     }
 
-    internal static async Task<IReadOnlyList<PersistedChunkDelta>> ReadChunkDeltasAsync(DbCommand cmd, bool isSqlite, CancellationToken ct)
+    internal static async Task<IReadOnlyList<ChunkDeltaRecord>> ReadChunkDeltasAsync(DbCommand cmd, bool isSqlite, CancellationToken ct)
     {
-        List<PersistedChunkDelta> results = [];
+        List<ChunkDeltaRecord> results = [];
         DbDataReader reader = await cmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
         await using ConfiguredAsyncDisposable readerScope = reader.ConfigureAwait(false);
         while (await reader.ReadAsync(ct).ConfigureAwait(false))
@@ -155,7 +155,7 @@ internal static class PersistenceStoreSql
             DateTimeOffset updated = isSqlite
                 ? DateTimeOffset.FromUnixTimeMilliseconds(reader.GetInt64(5))
                 : await reader.GetFieldValueAsync<DateTimeOffset>(5, ct).ConfigureAwait(false);
-            results.Add(new PersistedChunkDelta(
+            results.Add(new ChunkDeltaRecord(
                 reader.GetInt32(0),
                 reader.GetInt32(1),
                 (uint)reader.GetInt64(2),
@@ -168,15 +168,15 @@ internal static class PersistenceStoreSql
         return results;
     }
 
-    internal static async Task<IReadOnlyList<PersistedTraderSales>> ReadTraderStocksAsync(DbCommand cmd, CancellationToken ct)
+    internal static async Task<IReadOnlyList<TraderStockRecord>> ReadTraderStocksAsync(DbCommand cmd, CancellationToken ct)
     {
-        List<PersistedTraderSales> results = [];
+        List<TraderStockRecord> results = [];
         DbDataReader reader = await cmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
         await using ConfiguredAsyncDisposable readerScope = reader.ConfigureAwait(false);
         while (await reader.ReadAsync(ct).ConfigureAwait(false))
         {
             byte[] sold = await reader.GetFieldValueAsync<byte[]>(2, ct).ConfigureAwait(false);
-            results.Add(new PersistedTraderSales(reader.GetInt64(0), reader.GetInt64(1), sold));
+            results.Add(new TraderStockRecord(reader.GetInt64(0), reader.GetInt64(1), sold));
         }
 
         return results;

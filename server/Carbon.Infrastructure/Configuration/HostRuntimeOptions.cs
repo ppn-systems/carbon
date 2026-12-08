@@ -6,6 +6,7 @@ using Carbon.Abstractions.Configuration;
 using Carbon.Primitives.Random;
 using Nalix.Abstractions;
 using Nalix.Environment.Configuration.Binding;
+using Carbon.Abstractions.Persistence;
 
 namespace Carbon.Infrastructure.Configuration;
 

@@ -33,7 +33,7 @@ public sealed class PostgresCharacterStore : ICharacterStore
         NpgsqlConnection conn = await _dataSource.OpenConnectionAsync(ct).ConfigureAwait(false);
         await using ConfiguredAsyncDisposable connScope = conn.ConfigureAwait(false);
 
-        NpgsqlCommand cmd = new(CharacterPersistenceSql.ListSql, conn);
+        NpgsqlCommand cmd = new(CharacterStoreSql.ListSql, conn);
         await using ConfiguredAsyncDisposable cmdScope = cmd.ConfigureAwait(false);
         _ = cmd.Parameters.Add(new NpgsqlParameter("account_id", NpgsqlDbType.Uuid) { Value = accountId });
 
@@ -42,7 +42,7 @@ public sealed class PostgresCharacterStore : ICharacterStore
         await using ConfiguredAsyncDisposable readerScope = reader.ConfigureAwait(false);
         while (await reader.ReadAsync(ct).ConfigureAwait(false))
         {
-            results.Add(await CharacterPersistenceSql.ReadRecordAsync(reader, isSqlite: false, ct).ConfigureAwait(false));
+            results.Add(await CharacterStoreSql.ReadRecordAsync(reader, isSqlite: false, ct).ConfigureAwait(false));
         }
 
         return results;
@@ -54,14 +54,14 @@ public sealed class PostgresCharacterStore : ICharacterStore
         NpgsqlConnection conn = await _dataSource.OpenConnectionAsync(ct).ConfigureAwait(false);
         await using ConfiguredAsyncDisposable connScope = conn.ConfigureAwait(false);
 
-        NpgsqlCommand cmd = new(CharacterPersistenceSql.FindSql, conn);
+        NpgsqlCommand cmd = new(CharacterStoreSql.FindSql, conn);
         await using ConfiguredAsyncDisposable cmdScope = cmd.ConfigureAwait(false);
         _ = cmd.Parameters.Add(new NpgsqlParameter("id", NpgsqlDbType.Uuid) { Value = characterId });
 
         DbDataReader reader = await cmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
         await using ConfiguredAsyncDisposable readerScope = reader.ConfigureAwait(false);
         return await reader.ReadAsync(ct).ConfigureAwait(false)
-            ? await CharacterPersistenceSql.ReadRecordAsync(reader, isSqlite: false, ct).ConfigureAwait(false)
+            ? await CharacterStoreSql.ReadRecordAsync(reader, isSqlite: false, ct).ConfigureAwait(false)
             : null;
     }
 
@@ -73,13 +73,13 @@ public sealed class PostgresCharacterStore : ICharacterStore
         NpgsqlConnection conn = await _dataSource.OpenConnectionAsync(ct).ConfigureAwait(false);
         await using ConfiguredAsyncDisposable connScope = conn.ConfigureAwait(false);
 
-        NpgsqlCommand cmd = new(CharacterPersistenceSql.InsertSql, conn);
+        NpgsqlCommand cmd = new(CharacterStoreSql.InsertSql, conn);
         await using ConfiguredAsyncDisposable cmdScope = cmd.ConfigureAwait(false);
         _ = cmd.Parameters.Add(new NpgsqlParameter("id", NpgsqlDbType.Uuid) { Value = character.Id });
         _ = cmd.Parameters.Add(new NpgsqlParameter("account_id", NpgsqlDbType.Uuid) { Value = character.AccountId });
         _ = cmd.Parameters.Add(new NpgsqlParameter("name", NpgsqlDbType.Varchar) { Value = character.Name });
         _ = cmd.Parameters.Add(new NpgsqlParameter("appearance", NpgsqlDbType.Bytea) { Value = CharacterLookBinaryCodec.Serialize(character.Look) });
-        CharacterPersistenceSql.AddPostgresMutableParameters(cmd.Parameters, character);
+        CharacterStoreSql.AddPostgresMutableParameters(cmd.Parameters, character);
 
         int affected = await cmd.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
         return affected == 1;
@@ -106,9 +106,9 @@ public sealed class PostgresCharacterStore : ICharacterStore
         for (int i = 0; i < characters.Count; i++)
         {
             CharacterRecord c = characters[i];
-            NpgsqlBatchCommand item = new(CharacterPersistenceSql.UpdateSql);
+            NpgsqlBatchCommand item = new(CharacterStoreSql.UpdateSql);
             _ = item.Parameters.Add(new NpgsqlParameter("id", NpgsqlDbType.Uuid) { Value = c.Id });
-            CharacterPersistenceSql.AddPostgresMutableParameters(item.Parameters, c);
+            CharacterStoreSql.AddPostgresMutableParameters(item.Parameters, c);
             batch.BatchCommands.Add(item);
         }
 

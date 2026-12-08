@@ -13,7 +13,7 @@ namespace Carbon.Economy.Tests;
 /// <summary>ADR-031: the gold a dying player drops, against the shipped <c>economy.json → deathPenalty</c>.</summary>
 public sealed class DeathGoldPenaltyTests
 {
-    private static DeathPenaltyRules Shipped => ShippedConfig.Economy.DeathPenalty;
+    private static DeathPenaltyConfig Shipped => ShippedConfig.Economy.DeathPenalty;
 
     [Theory]
     [InlineData(9, 5_000L, 270L)] // round 4 owner decision: no newbie protection, so cap 30 x level applies from level 1

@@ -17,25 +17,25 @@ public sealed class BuildingSystemTests
     public void BuildingFoundation_EvaluatesAffordanceAndClearance()
     {
         // 1. Water bodies have zero load-bearing affordance
-        Assert.Equal(TerrainAffordance.None, BuildingFoundation.GetAffordance(BiomeType.DeepOcean));
-        Assert.Equal(TerrainAffordance.None, BuildingFoundation.GetAffordance(BiomeType.ShallowWater));
+        Assert.Equal(TerrainAffordance.None, BuildingFoundation.GetAffordance(BiomeKind.DeepOcean));
+        Assert.Equal(TerrainAffordance.None, BuildingFoundation.GetAffordance(BiomeKind.ShallowWater));
 
         // 2. Sand/swamp biomes have medium affordance
-        Assert.Equal(TerrainAffordance.Medium, BuildingFoundation.GetAffordance(BiomeType.DuneDesert));
-        Assert.Equal(TerrainAffordance.Medium, BuildingFoundation.GetAffordance(BiomeType.MistySwamp));
+        Assert.Equal(TerrainAffordance.Medium, BuildingFoundation.GetAffordance(BiomeKind.DuneDesert));
+        Assert.Equal(TerrainAffordance.Medium, BuildingFoundation.GetAffordance(BiomeKind.MistySwamp));
 
         // 3. Solid land biomes have heavy affordance
-        Assert.Equal(TerrainAffordance.Heavy, BuildingFoundation.GetAffordance(BiomeType.LushPlains));
-        Assert.Equal(TerrainAffordance.Heavy, BuildingFoundation.GetAffordance(BiomeType.AncientForest));
+        Assert.Equal(TerrainAffordance.Heavy, BuildingFoundation.GetAffordance(BiomeKind.LushPlains));
+        Assert.Equal(TerrainAffordance.Heavy, BuildingFoundation.GetAffordance(BiomeKind.AncientForest));
 
         // 4. WoodWall requires Medium, StoneWall requires Heavy
-        Assert.Equal(TerrainAffordance.Medium, BuildingFoundation.GetRequiredAffordance(StructureType.WoodWall));
-        Assert.Equal(TerrainAffordance.Heavy, BuildingFoundation.GetRequiredAffordance(StructureType.StoneWall));
+        Assert.Equal(TerrainAffordance.Medium, BuildingFoundation.GetRequiredAffordance(StructureKind.WoodWall));
+        Assert.Equal(TerrainAffordance.Heavy, BuildingFoundation.GetRequiredAffordance(StructureKind.StoneWall));
 
         // Test placement in DeepOcean -> BlockedByWater
         PlacementValidationOutcome oceanResult = BuildingFoundation.ValidatePlacement(
             TerrainAffordance.None,
-            StructureType.WoodWall,
+            StructureKind.WoodWall,
             hasSolidNaturalObstacle: false,
             hasExistingStructure: false);
         Assert.Equal(PlacementValidationOutcome.BlockedByWater, oceanResult);
@@ -43,7 +43,7 @@ public sealed class BuildingSystemTests
         // Test StoneWall on Medium sand terrain -> InsufficientAffordance
         PlacementValidationOutcome desertStoneResult = BuildingFoundation.ValidatePlacement(
             TerrainAffordance.Medium,
-            StructureType.StoneWall,
+            StructureKind.StoneWall,
             hasSolidNaturalObstacle: false,
             hasExistingStructure: false);
         Assert.Equal(PlacementValidationOutcome.InsufficientAffordance, desertStoneResult);
@@ -51,7 +51,7 @@ public sealed class BuildingSystemTests
         // Test WoodWall on Medium sand terrain -> Success
         PlacementValidationOutcome desertWoodResult = BuildingFoundation.ValidatePlacement(
             TerrainAffordance.Medium,
-            StructureType.WoodWall,
+            StructureKind.WoodWall,
             hasSolidNaturalObstacle: false,
             hasExistingStructure: false);
         Assert.Equal(PlacementValidationOutcome.Success, desertWoodResult);
@@ -59,7 +59,7 @@ public sealed class BuildingSystemTests
         // Test tile obstructed by tree trunk -> BlockedByNaturalObstacle
         PlacementValidationOutcome trunkBlocked = BuildingFoundation.ValidatePlacement(
             TerrainAffordance.Heavy,
-            StructureType.StoneWall,
+            StructureKind.StoneWall,
             hasSolidNaturalObstacle: true,
             hasExistingStructure: false);
         Assert.Equal(PlacementValidationOutcome.BlockedByNaturalObstacle, trunkBlocked);
@@ -67,7 +67,7 @@ public sealed class BuildingSystemTests
         // Test tile already occupied by another structure -> BlockedByExistingStructure
         PlacementValidationOutcome existingBlocked = BuildingFoundation.ValidatePlacement(
             TerrainAffordance.Heavy,
-            StructureType.StoneWall,
+            StructureKind.StoneWall,
             hasSolidNaturalObstacle: false,
             hasExistingStructure: true);
         Assert.Equal(PlacementValidationOutcome.BlockedByExistingStructure, existingBlocked);
@@ -113,29 +113,29 @@ public sealed class BuildingSystemTests
         BuildingGrid grid = new();
 
         // 1. Place central wall at (10, 10)
-        PlacementValidationOutcome res1 = grid.TryPlaceStructure(10, 10, StructureType.WoodWall, BiomeType.LushPlains, false, out StructureTile center);
+        PlacementValidationOutcome res1 = grid.TryPlaceStructure(10, 10, StructureKind.WoodWall, BiomeKind.LushPlains, false, out StructureTile center);
         Assert.Equal(PlacementValidationOutcome.Success, res1);
         Assert.Equal(WallConnectionShape.Isolated, center.ConnectionShape);
 
         // 2. Place South neighbor at (10, 11) -> Center becomes EndSouth
-        _ = grid.TryPlaceStructure(10, 11, StructureType.WoodWall, BiomeType.LushPlains, false, out StructureTile south);
+        _ = grid.TryPlaceStructure(10, 11, StructureKind.WoodWall, BiomeKind.LushPlains, false, out StructureTile south);
         Assert.Equal(WallConnectionShape.EndNorth, south.ConnectionShape);
 
         Assert.True(grid.TryGetStructure(10, 10, out center));
         Assert.Equal(WallConnectionShape.EndSouth, center.ConnectionShape);
 
         // 3. Place East neighbor at (11, 10) -> Center becomes CornerEastSouth
-        _ = grid.TryPlaceStructure(11, 10, StructureType.WoodWall, BiomeType.LushPlains, false, out _);
+        _ = grid.TryPlaceStructure(11, 10, StructureKind.WoodWall, BiomeKind.LushPlains, false, out _);
         Assert.True(grid.TryGetStructure(10, 10, out center));
         Assert.Equal(WallConnectionShape.CornerEastSouth, center.ConnectionShape);
 
         // 4. Place North neighbor at (10, 9) -> Center becomes TJunctionNES
-        _ = grid.TryPlaceStructure(10, 9, StructureType.WoodWall, BiomeType.LushPlains, false, out _);
+        _ = grid.TryPlaceStructure(10, 9, StructureKind.WoodWall, BiomeKind.LushPlains, false, out _);
         Assert.True(grid.TryGetStructure(10, 10, out center));
         Assert.Equal(WallConnectionShape.TJunctionNES, center.ConnectionShape);
 
         // 5. Place West neighbor at (9, 10) -> Center becomes CrossIntersection
-        _ = grid.TryPlaceStructure(9, 10, StructureType.WoodWall, BiomeType.LushPlains, false, out _);
+        _ = grid.TryPlaceStructure(9, 10, StructureKind.WoodWall, BiomeKind.LushPlains, false, out _);
         Assert.True(grid.TryGetStructure(10, 10, out center));
         Assert.Equal(WallConnectionShape.CrossIntersection, center.ConnectionShape);
 
@@ -152,8 +152,8 @@ public sealed class BuildingSystemTests
         BuildingGrid grid = new();
 
         // Place two adjacent walls at (5, 5) and (5, 6)
-        _ = grid.TryPlaceStructure(5, 5, StructureType.WoodWall, BiomeType.LushPlains, false, out _);
-        _ = grid.TryPlaceStructure(5, 6, StructureType.WoodWall, BiomeType.LushPlains, false, out StructureTile wall2);
+        _ = grid.TryPlaceStructure(5, 5, StructureKind.WoodWall, BiomeKind.LushPlains, false, out _);
+        _ = grid.TryPlaceStructure(5, 6, StructureKind.WoodWall, BiomeKind.LushPlains, false, out StructureTile wall2);
 
         Assert.Equal(150f, wall2.CurrentDurability);
         Assert.False(wall2.IsDestroyed);
@@ -182,7 +182,7 @@ public sealed class BuildingSystemTests
     {
         BuildingGrid grid = new();
 
-        _ = grid.TryPlaceStructure(20, 20, StructureType.WoodDoor, BiomeType.LushPlains, false, out StructureTile door);
+        _ = grid.TryPlaceStructure(20, 20, StructureKind.WoodDoor, BiomeKind.LushPlains, false, out StructureTile door);
         Assert.Equal(DoorState.Closed, door.DoorState);
         Assert.True(grid.IsSolidAt(20, 20));
 
@@ -212,14 +212,14 @@ public sealed class BuildingSystemTests
         // (0,3) (1,3) (2,3) (3,3)
         for (int x = 0; x <= 3; x++)
         {
-            _ = grid.TryPlaceStructure(x, 0, StructureType.StoneWall, BiomeType.LushPlains, false, out _);
-            _ = grid.TryPlaceStructure(x, 3, StructureType.StoneWall, BiomeType.LushPlains, false, out _);
+            _ = grid.TryPlaceStructure(x, 0, StructureKind.StoneWall, BiomeKind.LushPlains, false, out _);
+            _ = grid.TryPlaceStructure(x, 3, StructureKind.StoneWall, BiomeKind.LushPlains, false, out _);
         }
 
         for (int y = 1; y <= 2; y++)
         {
-            _ = grid.TryPlaceStructure(0, y, StructureType.StoneWall, BiomeType.LushPlains, false, out _);
-            _ = grid.TryPlaceStructure(3, y, StructureType.StoneWall, BiomeType.LushPlains, false, out _);
+            _ = grid.TryPlaceStructure(0, y, StructureKind.StoneWall, BiomeKind.LushPlains, false, out _);
+            _ = grid.TryPlaceStructure(3, y, StructureKind.StoneWall, BiomeKind.LushPlains, false, out _);
         }
 
         // Test room detection from interior point (1, 1)
@@ -250,7 +250,7 @@ public sealed class BuildingSystemTests
         world.UpdateAroundPosition(Vector2.Zero, chunkRadius: 1, evictionRadius: 3);
 
         // Place a solid stone wall at tile (4, 4) -> world box [128..160, 128..160]
-        PlacementValidationOutcome res = world.Buildings.TryPlaceStructure(4, 4, StructureType.StoneWall, BiomeType.LushPlains, false, out _);
+        PlacementValidationOutcome res = world.Buildings.TryPlaceStructure(4, 4, StructureKind.StoneWall, BiomeKind.LushPlains, false, out _);
         Assert.Equal(PlacementValidationOutcome.Success, res);
 
         // Player with radius 10 approaching wall from the left at (120, 144) (collides with box at x=128)
@@ -267,7 +267,7 @@ public sealed class BuildingSystemTests
     public void IsRoofedAt_IsolatedOutdoorWall_DoesNotRoofWilderness_WhileEnclosedRoomWithOpenDoorIsRoofed()
     {
         BuildingGrid grid = new();
-        _ = grid.TryPlaceStructure(50, 50, StructureType.StoneWall, BiomeType.LushPlains, false, out _);
+        _ = grid.TryPlaceStructure(50, 50, StructureKind.StoneWall, BiomeKind.LushPlains, false, out _);
 
         Assert.False(grid.IsRoofedAt(50, 50));
         Assert.False(grid.IsRoofedAt(51, 50));
@@ -276,15 +276,15 @@ public sealed class BuildingSystemTests
         // 4x4 room around (1..2, 1..2) with a WoodDoor at (1, 0) toggled Open
         for (int x = 0; x <= 3; x++)
         {
-            StructureType topType = x == 1 ? StructureType.WoodDoor : StructureType.StoneWall;
-            _ = grid.TryPlaceStructure(x, 0, topType, BiomeType.LushPlains, false, out _);
-            _ = grid.TryPlaceStructure(x, 3, StructureType.StoneWall, BiomeType.LushPlains, false, out _);
+            StructureKind topType = x == 1 ? StructureKind.WoodDoor : StructureKind.StoneWall;
+            _ = grid.TryPlaceStructure(x, 0, topType, BiomeKind.LushPlains, false, out _);
+            _ = grid.TryPlaceStructure(x, 3, StructureKind.StoneWall, BiomeKind.LushPlains, false, out _);
         }
 
         for (int y = 1; y <= 2; y++)
         {
-            _ = grid.TryPlaceStructure(0, y, StructureType.StoneWall, BiomeType.LushPlains, false, out _);
-            _ = grid.TryPlaceStructure(3, y, StructureType.StoneWall, BiomeType.LushPlains, false, out _);
+            _ = grid.TryPlaceStructure(0, y, StructureKind.StoneWall, BiomeKind.LushPlains, false, out _);
+            _ = grid.TryPlaceStructure(3, y, StructureKind.StoneWall, BiomeKind.LushPlains, false, out _);
         }
 
         Assert.True(grid.ToggleDoor(1, 0, out _));
@@ -302,7 +302,7 @@ public sealed class BuildingSystemTests
     public void HarvestTier_PreventsLowTierToolsFromDamagingHighTierWallsAndProps()
     {
         BuildingGrid grid = new();
-        _ = grid.TryPlaceStructure(2, 2, StructureType.StoneWall, BiomeType.LushPlains, false, out StructureTile placed);
+        _ = grid.TryPlaceStructure(2, 2, StructureKind.StoneWall, BiomeKind.LushPlains, false, out StructureTile placed);
         Assert.Equal(2, placed.Destructibility.HarvestTier);
 
         Assert.False(grid.ApplyDamage(2, 2, 100f, toolHarvestTier: 1, out StructureTile tier1Result));
@@ -319,8 +319,8 @@ public sealed class BuildingSystemTests
         ChunkWorld2D world = new(generator, tileSize: 32f);
         world.UpdateAroundPosition(Vector2.Zero, chunkRadius: 1, evictionRadius: 3);
 
-        Assert.Equal(PlacementValidationOutcome.Success, world.Buildings.TryPlaceStructure(4, 4, StructureType.StoneWall, BiomeType.LushPlains, false, out _));
-        Assert.Equal(PlacementValidationOutcome.Success, world.Buildings.TryPlaceStructure(4, 5, StructureType.WoodDoor, BiomeType.LushPlains, false, out _));
+        Assert.Equal(PlacementValidationOutcome.Success, world.Buildings.TryPlaceStructure(4, 4, StructureKind.StoneWall, BiomeKind.LushPlains, false, out _));
+        Assert.Equal(PlacementValidationOutcome.Success, world.Buildings.TryPlaceStructure(4, 5, StructureKind.WoodDoor, BiomeKind.LushPlains, false, out _));
         Assert.True(world.Buildings.ToggleDoor(4, 5, out _));
 
         Carbon.Physics.Shapes.Aabb2D box = Carbon.Physics.Shapes.Aabb2D.FromCenterSize(Vector2.Zero, new Vector2(16f, 16f));

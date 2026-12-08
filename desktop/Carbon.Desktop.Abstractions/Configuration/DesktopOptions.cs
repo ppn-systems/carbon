@@ -29,7 +29,7 @@ public sealed class DesktopOptions
     /// Gets or sets an optional biome to frame on start (<c>CARBON_FOCUS_BIOME</c>): the camera starts on the
     /// nearest representative tile of it (see <c>BiomeLocator</c>). An explicit focus tile wins.
     /// </summary>
-    public BiomeType? FocusBiome { get; init; }
+    public BiomeKind? FocusBiome { get; init; }
 
     /// <summary>Gets or sets a value indicating whether to start zoomed out for macro inspection.</summary>
     public bool MacroView { get; init; }
@@ -276,7 +276,7 @@ public sealed class DesktopOptions
             focusY = py;
         }
 
-        BiomeType? focusBiome = Enum.TryParse(get("CARBON_FOCUS_BIOME"), ignoreCase: true, out BiomeType parsedBiome) &&
+        BiomeKind? focusBiome = Enum.TryParse(get("CARBON_FOCUS_BIOME"), ignoreCase: true, out BiomeKind parsedBiome) &&
             Enum.IsDefined(parsedBiome)
             ? parsedBiome
             : null;

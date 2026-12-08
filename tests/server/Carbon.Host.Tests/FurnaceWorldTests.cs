@@ -131,7 +131,7 @@ public sealed class FurnaceWorldTests
         {
             int x = f.SpawnX + (i % 8) - 4;
             int y = f.SpawnY + 6 + (i / 8);
-            f.World.Chunks.Buildings.ForcePlaceStructure(x, y, StructureType.Furnace);
+            f.World.Chunks.Buildings.ForcePlaceStructure(x, y, StructureKind.Furnace);
             f.World.Chunks.TryGetDelta(Chunk2D.ToChunkCoord(x), Chunk2D.ToChunkCoord(y), out ChunkDelta? delta).Should().BeTrue();
             FurnaceState loaded = new() { InputItemId = (ushort)f.CopperOre, InputCount = 99, FuelItemId = (ushort)f.Coal, FuelCount = 99 };
             delta!.SetFurnace(Chunk2D.ToLocalCoord(x), Chunk2D.ToLocalCoord(y), in loaded);
@@ -220,7 +220,7 @@ public sealed class FurnaceWorldTests
             await fixture.World.InitializeFromStoreAsync().ConfigureAwait(true);
             if (placeFurnace)
             {
-                fixture.World.Chunks.Buildings.ForcePlaceStructure(fixture.FurnaceX, fixture.FurnaceY, StructureType.Furnace);
+                fixture.World.Chunks.Buildings.ForcePlaceStructure(fixture.FurnaceX, fixture.FurnaceY, StructureKind.Furnace);
             }
 
             return fixture;

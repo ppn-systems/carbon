@@ -11,7 +11,7 @@ namespace Carbon.Host.Tests;
 /// <summary>ADR-055: the sink's packet fill maps each armour piece's level and glow to its own wire field.</summary>
 public sealed class ArmorFxPacketFillTests
 {
-    private static readonly ArmorFxSnapshot s_distinct = new(
+    private static readonly ArmorVfxSnapshot s_distinct = new(
         HeadLevel: 1,
         HeadGlow: 0x11,
         ChestLevel: 2,

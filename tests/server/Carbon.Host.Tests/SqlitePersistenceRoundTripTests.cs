@@ -87,10 +87,10 @@ public sealed class SqlitePersistenceRoundTripTests
             unauthorizedLookup.Should().BeNull();
 
             byte[] payload = [1, 2, 3, 4, 42];
-            PersistedChunkDelta delta = new(3, -2, 7U, 12, payload, DateTimeOffset.UtcNow);
+            ChunkDeltaRecord delta = new(3, -2, 7U, 12, payload, DateTimeOffset.UtcNow);
             await chunks.SaveBatchAsync([delta]).ConfigureAwait(true);
 
-            IReadOnlyList<PersistedChunkDelta> loaded = await chunks.LoadAllAsync().ConfigureAwait(true);
+            IReadOnlyList<ChunkDeltaRecord> loaded = await chunks.LoadAllAsync().ConfigureAwait(true);
             loaded.Should().ContainSingle(d => d.ChunkX == 3 && d.ChunkY == -2 && d.Revision == 7U && d.Payload.Length == 5);
 
             // RBAC role, ban flag, and token revocation (ADR-065).

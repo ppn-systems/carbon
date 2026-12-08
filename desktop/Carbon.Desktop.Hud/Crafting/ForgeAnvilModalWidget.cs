@@ -386,7 +386,7 @@ internal sealed class ForgeAnvilModalWidget
         CompiledItemVectorArt? targetArt = null;
         _ = shownItem != 0U && art is not null && art.TryGetItem(shownItem, out targetArt);
         if (art is not null &&
-            art.TryGetStructure((byte)StructureType.ForgeAnvil, out CompiledStructureArt? anvilArt) &&
+            art.TryGetStructure((byte)StructureKind.ForgeAnvil, out CompiledStructureArt? anvilArt) &&
             anvilArt.Shapes.Length > 0)
         {
             float scale = 64f / 32f;

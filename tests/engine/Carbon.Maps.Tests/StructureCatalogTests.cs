@@ -19,7 +19,7 @@ public sealed class StructureCatalogTests
     {
         StructureCatalog catalog = ConstructionFixtures.Catalog;
 
-        foreach (StructureType type in Enum.GetValues<StructureType>().Where(t => t != StructureType.None))
+        foreach (StructureKind type in Enum.GetValues<StructureKind>().Where(t => t != StructureKind.None))
         {
             catalog.TryGet(type, out StructureDefinition definition).Should().BeTrue($"{type} needs a definition");
             Enum.IsDefined(definition.Category).Should().BeTrue();

@@ -8,11 +8,11 @@ namespace Carbon.Items.Crafting;
 /// Server-authoritative outcome of a crafting operation: the wire-level <see cref="OpStatus"/> plus a detailed reason.
 /// </summary>
 /// <param name="Status">Canonical status sent to clients in <see cref="MutationResult"/>.</param>
-/// <param name="Failure">Detailed reason code (<see cref="CraftFailure.None"/> on success).</param>
-public readonly record struct CraftOutcome(OpStatus Status, CraftFailure Failure)
+/// <param name="Failure">Detailed reason code (<see cref="CraftError.None"/> on success).</param>
+public readonly record struct CraftOutcome(OpStatus Status, CraftError Failure)
 {
     /// <summary>Gets the successful result.</summary>
-    public static CraftOutcome Ok => new(OpStatus.Ok, CraftFailure.None);
+    public static CraftOutcome Ok => new(OpStatus.Ok, CraftError.None);
 
     /// <summary>Gets a value indicating whether the operation succeeded.</summary>
     public bool IsOk => this.Status == OpStatus.Ok;
@@ -22,16 +22,16 @@ public readonly record struct CraftOutcome(OpStatus Status, CraftFailure Failure
     /// </summary>
     /// <param name="failure">Failure reason.</param>
     /// <returns>The failed result.</returns>
-    public static CraftOutcome Fail(CraftFailure failure) => new(ToStatus(failure), failure);
+    public static CraftOutcome Fail(CraftError failure) => new(ToStatus(failure), failure);
 
-    private static OpStatus ToStatus(CraftFailure failure) => failure switch
+    private static OpStatus ToStatus(CraftError failure) => failure switch
     {
-        CraftFailure.None => OpStatus.Ok,
-        CraftFailure.InventoryFull => OpStatus.InventoryFull,
-        CraftFailure.WrongStation => OpStatus.OutOfRange,
-        CraftFailure.LevelTooLow or CraftFailure.SkillTooLow => OpStatus.Forbidden,
-        CraftFailure.MissingIngredients or CraftFailure.InsufficientFunds => OpStatus.Conflict,
-        CraftFailure.InvalidRecipe => OpStatus.Invalid,
+        CraftError.None => OpStatus.Ok,
+        CraftError.InventoryFull => OpStatus.InventoryFull,
+        CraftError.WrongStation => OpStatus.OutOfRange,
+        CraftError.LevelTooLow or CraftError.SkillTooLow => OpStatus.Forbidden,
+        CraftError.MissingIngredients or CraftError.InsufficientFunds => OpStatus.Conflict,
+        CraftError.InvalidRecipe => OpStatus.Invalid,
         _ => OpStatus.Invalid
     };
 }

@@ -18,10 +18,10 @@ namespace Carbon.Infrastructure.Config;
 /// </summary>
 internal static class ConfigSnapshotBuilder
 {
-    public static ConfigSnapshot Build(
+    public static ConfigDocumentSnapshot Build(
         string directory,
         IModSource? modSource,
-        ConfigSnapshot? previous)
+        ConfigDocumentSnapshot? previous)
     {
         if (directory.Length == 0 || !Directory.Exists(directory))
         {
@@ -66,17 +66,17 @@ internal static class ConfigSnapshotBuilder
         uint manifestVersion = 1;
         if (previous is not null)
         {
-            ConfigSnapshot candidate = new([.. entries], new ConfigCatalog(previous.Catalog.ManifestVersion, documents), mods, modsChanged);
+            ConfigDocumentSnapshot candidate = new([.. entries], new ConfigCatalog(previous.Catalog.ManifestVersion, documents), mods, modsChanged);
             ConfigReloadOutcome docDiff = DiffDocuments(previous, candidate);
             manifestVersion = docDiff.HasChanges
                 ? previous.Catalog.ManifestVersion + 1
                 : previous.Catalog.ManifestVersion;
         }
 
-        return new ConfigSnapshot([.. entries], new ConfigCatalog(manifestVersion, documents), mods, modsChanged);
+        return new ConfigDocumentSnapshot([.. entries], new ConfigCatalog(manifestVersion, documents), mods, modsChanged);
     }
 
-    public static ConfigReloadOutcome DiffDocuments(ConfigSnapshot previous, ConfigSnapshot next)
+    public static ConfigReloadOutcome DiffDocuments(ConfigDocumentSnapshot previous, ConfigDocumentSnapshot next)
     {
         List<string> changed = [];
         foreach (ConfigManifestEntry entry in next.Entries)

@@ -42,7 +42,7 @@ public sealed class CompiledBiomeArt
         this.DecalLayers = decalLayers ?? BiomeDecalLayer.None;
     }
 
-    /// <summary>Numeric biome ID matching <c>BiomeType</c>.</summary>
+    /// <summary>Numeric biome ID matching <c>BiomeKind</c>.</summary>
     public byte BiomeId { get; }
 
     /// <summary>Canonical biome identifier.</summary>

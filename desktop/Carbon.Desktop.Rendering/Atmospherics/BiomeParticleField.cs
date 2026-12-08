@@ -31,15 +31,15 @@ internal sealed class BiomeParticleField
     private const float LightRadius = 28f;
     private const float LightIntensity = 0.6f;
 
-    private BiomeType _current;
-    private BiomeType _previous;
+    private BiomeKind _current;
+    private BiomeKind _previous;
     private float _blend = 1f;
     private float _sampleClock;
     private float _windPhase;
     private bool _hasBiome;
 
     /// <summary>Gets the biome the particles are currently drawn for.</summary>
-    public BiomeType Current => _current;
+    public BiomeKind Current => _current;
 
     /// <summary>Gets how far the cross-fade from the previous biome to the current one has got (0..1).</summary>
     public float Blend => _blend;
@@ -64,7 +64,7 @@ internal sealed class BiomeParticleField
 
     /// <summary>Records the biome under the camera; a different biome starts a cross-fade from the current one.</summary>
     /// <param name="biome">The sampled biome.</param>
-    public void Observe(BiomeType biome)
+    public void Observe(BiomeKind biome)
     {
         if (!_hasBiome)
         {
@@ -150,7 +150,7 @@ internal sealed class BiomeParticleField
 
     private void DrawLayer(
         GeometryBatch batch,
-        BiomeType biome,
+        BiomeKind biome,
         int count,
         float weight,
         float time,

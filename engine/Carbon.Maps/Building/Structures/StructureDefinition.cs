@@ -16,7 +16,7 @@ public sealed class StructureDefinition
     public required string Id { get; init; }
 
     /// <summary>Gets the structure type stored on the grid and sent over the wire.</summary>
-    public required StructureType Type { get; init; }
+    public required StructureKind Type { get; init; }
 
     /// <summary>Gets the physical role (wall, door, floor, station, furniture, pillar).</summary>
     public required StructureCategory Category { get; init; }

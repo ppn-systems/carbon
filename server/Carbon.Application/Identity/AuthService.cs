@@ -31,7 +31,7 @@ public sealed class AuthService : IAuthService, IDisposable
     private readonly ICharacterStore _characters;
     private readonly IPasswordHasher _hasher;
     private readonly TimeProvider _time;
-    private readonly LoginThrottle _throttle = new();
+    private readonly LoginRateLimiter _throttle = new();
     private readonly RememberTokenIssuer _rememberTokens;
     private readonly CharacterCreator _creator;
     private readonly Lazy<(Bytes32 Hash, byte[] Salt)> _dummyCredentials;

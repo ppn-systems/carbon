@@ -21,7 +21,7 @@ public sealed class SqliteTraderStockStore : ITraderStockStore
         _factory = factory ?? throw new ArgumentNullException(nameof(factory));
 
     /// <inheritdoc/>
-    public async Task<IReadOnlyList<PersistedTraderSales>> LoadAllAsync(CancellationToken ct = default)
+    public async Task<IReadOnlyList<TraderStockRecord>> LoadAllAsync(CancellationToken ct = default)
     {
         SqliteConnection conn = await _factory.OpenAsync(ct).ConfigureAwait(false);
         await using ConfiguredAsyncDisposable connScope = conn.ConfigureAwait(false);
@@ -31,7 +31,7 @@ public sealed class SqliteTraderStockStore : ITraderStockStore
     }
 
     /// <inheritdoc/>
-    public async Task SaveBatchAsync(IReadOnlyList<PersistedTraderSales> sales, CancellationToken ct = default)
+    public async Task SaveBatchAsync(IReadOnlyList<TraderStockRecord> sales, CancellationToken ct = default)
     {
         ArgumentNullException.ThrowIfNull(sales);
         if (sales.Count == 0)

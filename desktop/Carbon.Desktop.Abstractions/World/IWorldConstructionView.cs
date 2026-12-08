@@ -26,7 +26,7 @@ public interface IWorldConstructionView
     void CopyConstructionMarkers(List<ConstructionMarker> destination);
 
     /// <summary>
-    /// Previews a blueprint placement with the same rules the server applies (<see cref="ConstructionEngine.ValidatePlacement(int, int, StructureType, StructureRotation)"/>)
+    /// Previews a blueprint placement with the same rules the server applies (<see cref="ConstructionEngine.ValidatePlacement(int, int, StructureKind, StructureRotation)"/>)
     /// against the client's copy of the world. The server re-validates every request.
     /// </summary>
     /// <param name="tileX">Anchor world tile X.</param>
@@ -36,5 +36,5 @@ public interface IWorldConstructionView
     /// <param name="width">Rotated footprint width.</param>
     /// <param name="height">Rotated footprint height.</param>
     /// <returns><see cref="BuildOutcomeCode.Ok"/> or the first rule the placement breaks.</returns>
-    BuildOutcomeCode PreviewPlacement(int tileX, int tileY, StructureType type, StructureRotation rotation, out int width, out int height);
+    BuildOutcomeCode PreviewPlacement(int tileX, int tileY, StructureKind type, StructureRotation rotation, out int width, out int height);
 }

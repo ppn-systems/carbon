@@ -31,7 +31,7 @@ internal sealed class ChunkWorldWaterQueries
     public bool IsBridgeAtWorld(int worldTileX, int worldTileY) =>
         _buildings.TryGetStructure(worldTileX, worldTileY, out StructureTile st) &&
         !st.IsDestroyed &&
-        st.Type == StructureType.WoodBridge;
+        st.Type == StructureKind.WoodBridge;
 
     public float GetMoveSpeedMultiplier(Vector2 worldPosition, uint terrainMask) =>
         TerrainMask.IsWaterBound(terrainMask) ? 1f : this.GetMoveSpeedMultiplier(worldPosition);
@@ -46,7 +46,7 @@ internal sealed class ChunkWorldWaterQueries
         }
 
         MapTile tile = _world.PeekTileAtWorld(tx, ty);
-        if (tile.Biome == BiomeType.VolcanicAshland && tile.IsSolid)
+        if (tile.Biome == BiomeKind.VolcanicAshland && tile.IsSolid)
         {
             return 0f;
         }
@@ -95,7 +95,7 @@ internal sealed class ChunkWorldWaterQueries
     {
         int tx = (int)MathF.Floor(worldPosition.X / _tileSize);
         int ty = (int)MathF.Floor(worldPosition.Y / _tileSize);
-        if (_world.PeekTileAtWorld(tx, ty).Biome != BiomeType.ShallowWater ||
+        if (_world.PeekTileAtWorld(tx, ty).Biome != BiomeKind.ShallowWater ||
             this.IsBridgeAtWorld(tx, ty))
         {
             return 0f;
@@ -116,8 +116,8 @@ internal sealed class ChunkWorldWaterQueries
 
                 int nx = tx + dx;
                 int ny = ty + dy;
-                BiomeType biome = _world.PeekTileAtWorld(nx, ny).Biome;
-                if (biome == BiomeType.ShallowWater)
+                BiomeKind biome = _world.PeekTileAtWorld(nx, ny).Biome;
+                if (biome == BiomeKind.ShallowWater)
                 {
                     continue;
                 }
@@ -128,7 +128,7 @@ internal sealed class ChunkWorldWaterQueries
                 float ex = MathF.Max(MathF.Max(minX - worldPosition.X, worldPosition.X - (minX + _tileSize)), 0f);
                 float ey = MathF.Max(MathF.Max(minY - worldPosition.Y, worldPosition.Y - (minY + _tileSize)), 0f);
                 float dist = MathF.Sqrt((ex * ex) + (ey * ey));
-                if (biome == BiomeType.DeepOcean)
+                if (biome == BiomeKind.DeepOcean)
                 {
                     toDeep = MathF.Min(toDeep, dist);
                 }

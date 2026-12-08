@@ -80,7 +80,7 @@ internal static class HostCommandComposition
     {
         public (bool Ok, uint ManifestVersion) ReloadConfig()
         {
-            RoleCatalog reloadedRoles = FileRoleCatalogLoader.LoadFromFileOrDefault(rolesConfigPath);
+            RoleCatalog reloadedRoles = RoleCatalogLoader.LoadFromFileOrDefault(rolesConfigPath);
             authorization.UpdateCatalog(reloadedRoles);
             _ = config.Reload();
             return (true, config.ManifestVersion);

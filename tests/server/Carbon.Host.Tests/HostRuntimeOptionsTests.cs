@@ -3,7 +3,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
-using Carbon.Abstractions.Configuration;
+using Carbon.Abstractions.Persistence;
 using Carbon.Infrastructure.Configuration;
 using FluentAssertions;
 using Nalix.Environment.Configuration;

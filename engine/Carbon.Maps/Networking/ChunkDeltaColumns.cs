@@ -145,7 +145,7 @@ public sealed class ChunkDeltaColumns : IPoolable, IPoolStateTracked
             }
 
             int pl = 0;
-            foreach (KeyValuePair<int, MapPropType> kvp in delta.PlantedProps)
+            foreach (KeyValuePair<int, MapPropKind> kvp in delta.PlantedProps)
             {
                 _plantedIndices[pl] = (ushort)kvp.Key;
                 _plantedTypes[pl] = (byte)kvp.Value;

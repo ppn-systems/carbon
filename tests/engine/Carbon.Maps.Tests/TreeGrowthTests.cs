@@ -34,7 +34,7 @@ public sealed class TreeGrowthTests
 
         Assert.Equal(2700f, trees.Stump.Seconds + trees.Sapling.Seconds + trees.Young.Seconds);
         Assert.True(trees.Young.Yield < trees.MatureYield, "a young tree gives fewer logs");
-        foreach (MapPropType type in Enum.GetValues<MapPropType>())
+        foreach (MapPropKind type in Enum.GetValues<MapPropKind>())
         {
             Assert.False(MapProp.IsTree(type) && rules.RegrowSeconds.ContainsKey(type), $"{type} grows through stages, not whole");
         }

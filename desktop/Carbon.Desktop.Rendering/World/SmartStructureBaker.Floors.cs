@@ -22,7 +22,7 @@ internal static partial class SmartStructureBaker
         int wty,
         float x,
         float y,
-        StructureType floorType,
+        StructureKind floorType,
         ChunkWorld2D world,
         float s)
     {
@@ -30,7 +30,7 @@ internal static partial class SmartStructureBaker
         float u = s / 32f;
         uint h = TileHash(wtx, wty);
 
-        if (floorType == StructureType.WoodBridge)
+        if (floorType == StructureKind.WoodBridge)
         {
             BakeWoodBridge(in t, wtx, wty, x, y, s, u, h, world);
             return;
@@ -52,13 +52,13 @@ internal static partial class SmartStructureBaker
             t.Rect(x + s, y + (1f * u), 2f * u, s, new ColorRgba(0, 0, 0, 34));
         }
 
-        if (floorType == StructureType.StoneFloor)
+        if (floorType == StructureKind.StoneFloor)
         {
             BakeStoneFloorTiles(in t, wtx, wty, x, y, s, u, h, hasN, hasE, hasS, hasW);
         }
         else
         {
-            BakeWoodPlankFloor(in t, wtx, wty, x, y, s, u, h, hasN, hasE, hasS, hasW, isDeck: floorType == StructureType.PlankDeck);
+            BakeWoodPlankFloor(in t, wtx, wty, x, y, s, u, h, hasN, hasE, hasS, hasW, isDeck: floorType == StructureKind.PlankDeck);
         }
     }
 
@@ -209,13 +209,13 @@ internal static partial class SmartStructureBaker
     {
         if (world.Buildings.TryGetStructure(tx, ty, out StructureTile s) &&
             !s.IsDestroyed &&
-            s.Type == StructureType.WoodBridge)
+            s.Type == StructureKind.WoodBridge)
         {
             return true;
         }
 
         return world.Construction.TryGetRecord(tx, ty, out StructureRecord rec) &&
-               rec.FloorBeneath == StructureType.WoodBridge;
+               rec.FloorBeneath == StructureKind.WoodBridge;
     }
 
     private static bool IsBridgeApproach(ChunkWorld2D world, int tx, int ty)
@@ -226,7 +226,7 @@ internal static partial class SmartStructureBaker
         }
 
         MapTile tile = world.PeekTileAtWorld(tx, ty);
-        return !TerrainSurface.IsWater(tile.Biome) && tile.Biome != BiomeType.SkyAbyss;
+        return !TerrainSurface.IsWater(tile.Biome) && tile.Biome != BiomeKind.SkyAbyss;
     }
 
     private static int CountBridgeSpan(ChunkWorld2D world, int tx, int ty, int dx, int dy)

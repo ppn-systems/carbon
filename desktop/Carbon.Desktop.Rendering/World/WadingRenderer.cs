@@ -215,7 +215,7 @@ internal static class WadingRenderer
     // water is shallow (the same shading the terrain bake gives the shore).
     private static Vector3 WaterColor(IVectorArtStore? art, Vector2 foot, float tileSize, float depth)
     {
-        BiomeSurfaceStyle style = art is not null && art.TryGetBiome((byte)BiomeType.ShallowWater, out CompiledBiomeArt? water)
+        BiomeSurfaceStyle style = art is not null && art.TryGetBiome((byte)BiomeKind.ShallowWater, out CompiledBiomeArt? water)
             ? water.Surface
             : s_fallbackWater;
         TerrainSurface.Field field = TerrainSurface.Sample(foot.X / tileSize, foot.Y / tileSize);

@@ -162,7 +162,7 @@ public static class GameText
     /// <summary>Returns the localized structure name (<c>structure.&lt;snake_case&gt;</c>, e.g. <c>structure.wood_wall</c>).</summary>
     /// <param name="type">The structure type.</param>
     /// <returns>The display name.</returns>
-    public static string StructureName(StructureType type)
+    public static string StructureName(StructureKind type)
     {
         int index = (int)type;
         return index > 0 && index < s_structureKeys.Length && s_structureKeys[index].Length > 0
@@ -173,12 +173,12 @@ public static class GameText
     /// <summary>Returns the localization key of <paramref name="type"/> (<c>structure.wood_wall</c>).</summary>
     /// <param name="type">The structure type.</param>
     /// <returns>The key.</returns>
-    public static string StructureKey(StructureType type) => "structure." + ToSnakeCase(type.ToString());
+    public static string StructureKey(StructureKind type) => "structure." + ToSnakeCase(type.ToString());
 
     /// <summary>Returns the localization key of <paramref name="biome"/> (<c>biome.lush_plains</c>).</summary>
     /// <param name="biome">The biome.</param>
     /// <returns>The key.</returns>
-    public static string BiomeKey(BiomeType biome) => "biome." + ToSnakeCase(biome.ToString());
+    public static string BiomeKey(BiomeKind biome) => "biome." + ToSnakeCase(biome.ToString());
 
     /// <summary>Converts a PascalCase identifier to <c>snake_case</c>.</summary>
     /// <param name="pascal">PascalCase text such as <c>LushPlains</c>.</param>
@@ -222,7 +222,7 @@ public static class GameText
 
     private static string[] BuildStructureKeys()
     {
-        StructureType[] values = Enum.GetValues<StructureType>();
+        StructureKind[] values = Enum.GetValues<StructureKind>();
         int max = 0;
         for (int i = 0; i < values.Length; i++)
         {
@@ -233,7 +233,7 @@ public static class GameText
         Array.Fill(keys, string.Empty);
         for (int i = 0; i < values.Length; i++)
         {
-            if (values[i] != StructureType.None)
+            if (values[i] != StructureKind.None)
             {
                 keys[(int)values[i]] = StructureKey(values[i]);
             }

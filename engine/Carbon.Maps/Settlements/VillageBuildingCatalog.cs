@@ -89,19 +89,19 @@ public sealed class VillageBuildingCatalog
             ? style
             : throw new FormatException($"Unknown village style '{name}'.");
 
-    private static StructureType ParseStructureType(string raw, string id) =>
-        Enum.TryParse(raw, ignoreCase: false, out StructureType type) && Enum.IsDefined(type) && type != StructureType.None && !char.IsDigit(raw[0])
+    private static StructureKind ParseStructureType(string raw, string id) =>
+        Enum.TryParse(raw, ignoreCase: false, out StructureKind type) && Enum.IsDefined(type) && type != StructureKind.None && !char.IsDigit(raw[0])
             ? type
             : throw new FormatException($"Village style palette '{id}' has unknown structure type '{raw}'.");
 
-    private static StructureType ReadType(JsonElement palette, string name, StructureCategory category, bool required)
+    private static StructureKind ReadType(JsonElement palette, string name, StructureCategory category, bool required)
     {
         if (!palette.TryGetProperty(name, out JsonElement value) || value.ValueKind == JsonValueKind.Null)
         {
-            return required ? throw new FormatException($"Village style palette is missing '{name}'.") : StructureType.None;
+            return required ? throw new FormatException($"Village style palette is missing '{name}'.") : StructureKind.None;
         }
 
-        StructureType type = ParseStructureType(value.GetString() ?? string.Empty, name);
+        StructureKind type = ParseStructureType(value.GetString() ?? string.Empty, name);
         StructureCategory actual = BuildingGrid.CreateBlueprint(type).Category;
         return actual == category
             ? type

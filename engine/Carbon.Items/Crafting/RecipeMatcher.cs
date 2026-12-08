@@ -27,7 +27,7 @@ public static class RecipeMatcher
             ? stackalloc ItemSlot[InventoryDraft.StackBufferLimit]
             : new ItemSlot[inventory.Capacity];
         InventoryDraft draft = InventoryDraft.Begin(inventory, buffer);
-        return ConsumeIngredients(draft, recipe) == CraftFailure.None;
+        return ConsumeIngredients(draft, recipe) == CraftError.None;
     }
 
     /// <summary>
@@ -42,22 +42,22 @@ public static class RecipeMatcher
 
         if (!IsWellFormed(recipe))
         {
-            return CraftOutcome.Fail(CraftFailure.InvalidRecipe);
+            return CraftOutcome.Fail(CraftError.InvalidRecipe);
         }
 
         if (!context.IgnoreStation && recipe.Station != CraftingStation.None && recipe.Station != context.Station)
         {
-            return CraftOutcome.Fail(CraftFailure.WrongStation);
+            return CraftOutcome.Fail(CraftError.WrongStation);
         }
 
         if (context.CharacterLevel < recipe.UnlockLevel)
         {
-            return CraftOutcome.Fail(CraftFailure.LevelTooLow);
+            return CraftOutcome.Fail(CraftError.LevelTooLow);
         }
 
         if (recipe.Skill != CraftingSkill.None && context.SkillLevel < recipe.SkillLevel)
         {
-            return CraftOutcome.Fail(CraftFailure.SkillTooLow);
+            return CraftOutcome.Fail(CraftError.SkillTooLow);
         }
 
         return CraftOutcome.Ok;
@@ -124,8 +124,8 @@ public static class RecipeMatcher
 
         if (consume)
         {
-            CraftFailure failure = ConsumeIngredients(draft, recipe);
-            if (failure != CraftFailure.None)
+            CraftError failure = ConsumeIngredients(draft, recipe);
+            if (failure != CraftError.None)
             {
                 return CraftOutcome.Fail(failure);
             }
@@ -138,7 +138,7 @@ public static class RecipeMatcher
                 ItemSlot output = recipe.GetOutput(i);
                 if (draft.Add(output, Math.Max(1, stacks.GetMaxStack(output.ItemId))) != 0)
                 {
-                    return CraftOutcome.Fail(CraftFailure.InventoryFull);
+                    return CraftOutcome.Fail(CraftError.InventoryFull);
                 }
             }
         }
@@ -151,18 +151,18 @@ public static class RecipeMatcher
         return CraftOutcome.Ok;
     }
 
-    private static CraftFailure ConsumeIngredients(InventoryDraft draft, CraftingRecipe recipe)
+    private static CraftError ConsumeIngredients(InventoryDraft draft, CraftingRecipe recipe)
     {
         for (int i = 0; i < recipe.Ingredients.Count; i++)
         {
             RecipeIngredient ingredient = recipe.Ingredients[i];
             if (ingredient.Quantity > 0 && draft.Remove(ingredient.ItemId, ingredient.Quantity) != ingredient.Quantity)
             {
-                return CraftFailure.MissingIngredients;
+                return CraftError.MissingIngredients;
             }
         }
 
-        return CraftFailure.None;
+        return CraftError.None;
     }
 
     private static bool IsWellFormed(CraftingRecipe recipe)

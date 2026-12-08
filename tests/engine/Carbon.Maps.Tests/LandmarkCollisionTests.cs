@@ -142,7 +142,7 @@ public sealed class LandmarkCollisionTests
             for (int sx = -4; sx <= 4; sx++)
             {
                 PointOfInterest poi = generator.Landmarks.GetSite(sx, sy);
-                if (poi.Type is PointOfInterestType.None)
+                if (poi.Type is PointOfInterestKind.None)
                 {
                     continue;
                 }
@@ -151,7 +151,7 @@ public sealed class LandmarkCollisionTests
                 foreach (VillagePlot plot in generator.Landmarks.GetLayout(sx, sy).Plots)
                 {
                     MapTile t = generator.SampleTile(plot.OriginX + (plot.Width / 2), plot.OriginY + (plot.Height / 2));
-                    Assert.False(t.Biome is BiomeType.ShallowWater or BiomeType.DeepOcean, $"{plot.Role} in water at ({plot.OriginX}, {plot.OriginY}).");
+                    Assert.False(t.Biome is BiomeKind.ShallowWater or BiomeKind.DeepOcean, $"{plot.Role} in water at ({plot.OriginX}, {plot.OriginY}).");
                     Assert.Equal(level, t.HeightLevel);
                 }
             }

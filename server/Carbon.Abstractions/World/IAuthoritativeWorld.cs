@@ -9,7 +9,7 @@ namespace Carbon.Abstractions.World;
 /// </summary>
 public interface IAuthoritativeWorld :
     IWorldSessionGateway,
-    IWorldEntityCommandSink,
+    IWorldEntityCommandService,
     IWorldInventoryService,
     IWorldMapService,
     IWorldAdminService,

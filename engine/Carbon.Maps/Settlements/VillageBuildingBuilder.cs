@@ -179,6 +179,6 @@ internal sealed partial class VillageBuildingBuilder
         }
     }
 
-    private (int W, int H) FootprintOf(StructureType type, StructureRotation rotation) =>
+    private (int W, int H) FootprintOf(StructureKind type, StructureRotation rotation) =>
         _structures.TryGet(type, out StructureDefinition def) ? def.GetFootprint(rotation) : (1, 1);
 }

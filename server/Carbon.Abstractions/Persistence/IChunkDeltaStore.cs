@@ -16,12 +16,12 @@ public interface IChunkDeltaStore
     /// </summary>
     /// <param name="ct">Cancellation token.</param>
     /// <returns>All saved chunk deltas.</returns>
-    Task<IReadOnlyList<PersistedChunkDelta>> LoadAllAsync(CancellationToken ct = default);
+    Task<IReadOnlyList<ChunkDeltaRecord>> LoadAllAsync(CancellationToken ct = default);
 
     /// <summary>
     /// Upserts modified chunk deltas in one atomic batch transaction.
     /// </summary>
     /// <param name="deltas">Serialized chunk delta snapshots.</param>
     /// <param name="ct">Cancellation token.</param>
-    Task SaveBatchAsync(IReadOnlyList<PersistedChunkDelta> deltas, CancellationToken ct = default);
+    Task SaveBatchAsync(IReadOnlyList<ChunkDeltaRecord> deltas, CancellationToken ct = default);
 }

@@ -20,12 +20,12 @@ internal static class HostLifetime
     /// <param name="tickRunner">The world's tick runner, built with <c>stop.Cancel</c> as its stop callback.</param>
     /// <param name="stop">Stops both.</param>
     /// <returns>The process exit code: 0 after an orderly stop, 1 after a failed tick.</returns>
-    public static async Task<int> RunAsync(Func<CancellationToken, Task> runApp, WorldTickHostedRunner tickRunner, CancellationTokenSource stop)
+    public static async Task<int> RunAsync(Func<CancellationToken, Task> runApp, WorldTickRunner tickRunner, CancellationTokenSource stop)
     {
         ArgumentNullException.ThrowIfNull(runApp);
         ArgumentNullException.ThrowIfNull(tickRunner);
         ArgumentNullException.ThrowIfNull(stop);
-        Task<WorldTickRunOutcome> ticks = tickRunner.RunAsync(stop.Token);
+        Task<WorldTickStopReason> ticks = tickRunner.RunAsync(stop.Token);
         try
         {
             await runApp(stop.Token).ConfigureAwait(false);

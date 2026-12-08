@@ -79,7 +79,7 @@ internal sealed class MapMutationApplier
         {
             // ADR-040: a felled tree becomes a stump (it breaks like a destroyed prop); planting or growth skips hit VFX.
             bool felled = updated.GrowthStage == TreeGrowthStage.Stump && previous.GrowthStage != TreeGrowthStage.Stump;
-            bool appearedOrRevived = previous.Type == MapPropType.None || (!isDestroyed && previous.Destructibility.IsDestroyed);
+            bool appearedOrRevived = previous.Type == MapPropKind.None || (!isDestroyed && previous.Destructibility.IsDestroyed);
             if (appearedOrRevived || (!felled && updated.GrowthStage != previous.GrowthStage))
             {
                 return;
@@ -152,7 +152,7 @@ internal sealed class MapMutationApplier
     /// <param name="world">The client world.</param>
     /// <param name="tileX">World tile X of the structure.</param>
     /// <param name="tileY">World tile Y of the structure.</param>
-    /// <param name="structureType">The <see cref="StructureType"/> now on the tile, or 0 when it was demolished.</param>
+    /// <param name="structureType">The <see cref="StructureKind"/> now on the tile, or 0 when it was demolished.</param>
     /// <param name="doorState">The authoritative door state for a door structure.</param>
     /// <param name="isDamaged">Whether this structure change resulted from monster/player damage rather than placement or repair.</param>
     public void ApplyStructureChanged(ChunkWorld2D world, int tileX, int tileY, byte structureType, byte doorState, bool isDamaged = false)
@@ -186,7 +186,7 @@ internal sealed class MapMutationApplier
         }
         else
         {
-            world.Buildings.ForcePlaceStructure(tileX, tileY, (StructureType)structureType);
+            world.Buildings.ForcePlaceStructure(tileX, tileY, (StructureKind)structureType);
             if (world.Buildings.TryGetStructure(tileX, tileY, out StructureTile placed) &&
                 placed.Category == StructureCategory.Door &&
                 (byte)placed.DoorState != doorState)
@@ -202,7 +202,7 @@ internal sealed class MapMutationApplier
                 tileX,
                 tileY,
                 worldPos,
-                MapPropType.None,
+                MapPropKind.None,
                 PropCategory.Structure,
                 DamageDealt: 10f,
                 CurrentDurability: structureType == 0 ? 0f : 1f,

@@ -74,7 +74,7 @@ namespace Carbon.Application.World;
 /// AI monsters/NPCs, melee &amp; skill combat, inventory/crafting persistence, procedural chunk deltas,
 /// Spatial AoI replication, and zero-allocation tick dispatches.
 /// </summary>
-public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldCommandHandlers
+public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldCommandTarget
 {
     /// <summary>Chunks streamed around each player, on each axis (the client requests the same ring).</summary>
     private const int StreamChunkRadius = 2;
@@ -101,7 +101,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
     private readonly ChunkWorld2D _chunkWorld;
     private readonly ConstructionService _construction;
     private readonly BuildPermissionBook _permissions;
-    private readonly DoorSystem _doors;
+    private readonly DoorService _doors;
     private readonly InventoryService _inventory;
     private readonly EconomyService _commerce;
     private readonly CombatService _combat;
@@ -120,9 +120,9 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
     private ItemRules _itemRules;
 
     private readonly PlayerRegistry _players = new();
-    private readonly Dictionary<ulong, NpcActorMeta> _actorsByNetworkId = new();
+    private readonly Dictionary<ulong, NpcActorProfile> _actorsByNetworkId = new();
     private readonly GroundLootService _groundLoot;
-    private readonly GroundLootPickup _lootPickup;
+    private readonly GroundLootPickupService _lootPickup;
     private readonly ProjectileService _projectiles;
     private readonly MonsterCatalog _creatureCatalog;
     private readonly FrozenDictionary<ushort, string> _monsterIdByArchetype;
@@ -130,7 +130,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
     private readonly Entity[] _thornsScratch = new Entity[1];
     private readonly CharacterProgressionService _progressionService;
     private readonly CreatureSystems _creatures;
-    private readonly CharacterPersistence _persistence;
+    private readonly CharacterPersistenceService _persistence;
     private readonly WorldPersistenceFlusher _flusher;
     private readonly NpcCatalog _npcs;
     private DefinitionRegistry<ushort, SkillDefinition> _skills;
@@ -248,7 +248,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             this.AppendTileRecipientsLocked,
             (pos, item) => this.SpawnGroundLootLocked(pos, in item));
         _permissions = new BuildPermissionBook(_construction.Permissions, _flusher);
-        _doors = new DoorSystem(_players, _simulation, _chunkWorld, _construction, _groundLoot, _flusher, this.IsFriendlyEntityOnTileLocked, this.IsHostileNearDoorLocked, this.TileSize);
+        _doors = new DoorService(_players, _simulation, _chunkWorld, _construction, _groundLoot, _flusher, this.IsFriendlyEntityOnTileLocked, this.IsHostileNearDoorLocked, this.TileSize);
         _inventory = new InventoryService(
             _simulation,
             _chunkWorld.Buildings,
@@ -262,7 +262,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             _outbound,
             state => this.MarkCharacterDirtyLocked(state, inventoryChanged: true),
             this.TickRate);
-        _lootPickup = new GroundLootPickup(
+        _lootPickup = new GroundLootPickupService(
             _simulation,
             _groundLoot,
             () => _itemRules,
@@ -338,7 +338,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         _oxygen = new OxygenService(_simulation, _chunkWorld, _statusEffects, _outbound);
         _playerEntry = new PlayerEntryService(_simulation, () => _itemRules, () => _economy, () => _races, _progressionService, _needs, _statusEffects, _inventory, _commerce);
         _statsSnapshots = new PlayerStatsSnapshotBuilder(_simulation, _progressionService, _needs, () => _currentTick, this.TickRate, () => _skills);
-        _persistence = new CharacterPersistence(_simulation, _needs, _statusEffects, _time);
+        _persistence = new CharacterPersistenceService(_simulation, _needs, _statusEffects, _time);
         _commandExecutor = new WorldCommandExecutor(this);
         _playerTrade = new PlayerTradeService(_players, _simulation, this.TileSize, this.TickRate, () => _currentTick, () => _itemRules, _outbound, this.OnPlayerTradedLocked, _logger);
         _trade = new TradeService(_entropy.TraderStockKey, _players, _simulation, _actorsByNetworkId, () => _economy, _outbound, _time, () => _currentTick, s => this.MarkCharacterDirtyLocked(s), dependencies.TraderStock, _playerTrade.IsBagFrozen);
@@ -446,9 +446,9 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
     public string GeneratorKind { get; }
 
     /// <summary>
-    /// Switches the running server domains to tables rebuilt from a <see cref="WorldGameDataSnapshot"/> (ADR-014, ADR-069).
+    /// Switches the running server domains to tables rebuilt from a <see cref="WorldCatalogSnapshot"/> (ADR-014, ADR-069).
     /// </summary>
-    public void ApplyGameData(WorldGameDataSnapshot snapshot)
+    public void ApplyGameData(WorldCatalogSnapshot snapshot)
     {
         ArgumentNullException.ThrowIfNull(snapshot);
         this.ApplyGameData(
@@ -731,8 +731,8 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
     /// <summary>Hydrates persisted chunk deltas and trader state from storage into the world before accepting players.</summary>
     public async Task InitializeFromStoreAsync(CancellationToken ct = default)
     {
-        IReadOnlyList<PersistedChunkDelta> deltas = await _chunkDeltaStore.LoadAllAsync(ct).ConfigureAwait(false);
-        IReadOnlyList<PersistedTraderSales> sales = await _trade.ReadSalesAsync(ct).ConfigureAwait(false);
+        IReadOnlyList<ChunkDeltaRecord> deltas = await _chunkDeltaStore.LoadAllAsync(ct).ConfigureAwait(false);
+        IReadOnlyList<TraderStockRecord> sales = await _trade.ReadSalesAsync(ct).ConfigureAwait(false);
         lock (_gate)
         {
             _trade.ImportSalesLocked(sales);
@@ -1179,7 +1179,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
 
     /// <summary>Gets the monster archetype of <paramref name="networkId"/> (0 when it is not a monster or NPC).</summary>
     private ushort ResolveMonsterArchetypeLocked(ulong networkId) =>
-        _actorsByNetworkId.TryGetValue(networkId, out NpcActorMeta meta) ? meta.ArchetypeId : (ushort)0;
+        _actorsByNetworkId.TryGetValue(networkId, out NpcActorProfile meta) ? meta.ArchetypeId : (ushort)0;
 
     private static Dictionary<string, ushort> BuildArchetypeByMonsterId(MonsterCatalog catalog)
     {
@@ -1360,7 +1360,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
     {
         int x = spawnX + 2;
         int y = spawnY;
-        _chunkWorld.Buildings.ForcePlaceStructure(x, y, StructureType.Furnace);
+        _chunkWorld.Buildings.ForcePlaceStructure(x, y, StructureKind.Furnace);
         ItemCatalog items = _itemRules.ItemCatalog;
         if (!_chunkWorld.TryGetDelta(Chunk2D.ToChunkCoord(x), Chunk2D.ToChunkCoord(y), out ChunkDelta? delta) || delta is null ||
             !items.TryGetByCode("copper_ore", out ItemCatalogEntry? ore) ||

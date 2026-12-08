@@ -16,7 +16,7 @@ public sealed class PlayerTradeSessionTests
     [Fact]
     public void Accept_WhenRequested_OpensTheTrade()
     {
-        PlayerTradeSession session = NewSession();
+        ActivePlayerTrade session = NewSession();
 
         session.IsRunning.Should().BeFalse("an unanswered request takes no offers");
         session.Accept();
@@ -28,7 +28,7 @@ public sealed class PlayerTradeSessionTests
     [Fact]
     public void TryLock_WithStaleRevision_IsRefusedAndLocksNothing()
     {
-        PlayerTradeSession session = OpenSession();
+        ActivePlayerTrade session = OpenSession();
 
         session.TryLock(0, session.Revision + 1, now: 10).Should().BeFalse("the window showed another revision");
         session.IsLocked(0).Should().BeFalse();
@@ -37,7 +37,7 @@ public sealed class PlayerTradeSessionTests
     [Fact]
     public void TryLock_BothSides_EntersLockedAndStartsTheCountdown()
     {
-        PlayerTradeSession session = OpenSession();
+        ActivePlayerTrade session = OpenSession();
 
         session.TryLock(0, session.Revision, now: 10).Should().BeTrue();
         session.Phase.Should().Be(PlayerTradePhase.Open, "one lock is not enough");
@@ -51,7 +51,7 @@ public sealed class PlayerTradeSessionTests
     [Fact]
     public void TryConfirm_BeforeCountdownOrWhileOpen_IsRefused()
     {
-        PlayerTradeSession session = OpenSession();
+        ActivePlayerTrade session = OpenSession();
         session.TryConfirm(0, session.Revision, now: 1_000).Should().BeFalse("confirm needs both offers locked");
 
         LockBoth(session, now: 10);
@@ -63,7 +63,7 @@ public sealed class PlayerTradeSessionTests
     [Fact]
     public void TryConfirm_BothSidesAfterCountdown_IsConfirmedByBoth()
     {
-        PlayerTradeSession session = OpenSession();
+        ActivePlayerTrade session = OpenSession();
         LockBoth(session, now: 10);
 
         session.TryConfirm(0, session.Revision, now: 10 + ConfirmDelay).Should().BeTrue();
@@ -76,7 +76,7 @@ public sealed class PlayerTradeSessionTests
     [Fact]
     public void ReplaceOffer_WhileLocked_DropsLocksAndRaisesRevision()
     {
-        PlayerTradeSession session = OpenSession();
+        ActivePlayerTrade session = OpenSession();
         LockBoth(session, now: 10);
         _ = session.TryConfirm(0, session.Revision, now: 10 + ConfirmDelay);
         uint before = session.Revision;
@@ -96,7 +96,7 @@ public sealed class PlayerTradeSessionTests
     [Fact]
     public void Unlock_WhileLocked_ReturnsToOpenWithSameRevision()
     {
-        PlayerTradeSession session = OpenSession();
+        ActivePlayerTrade session = OpenSession();
         LockBoth(session, now: 10);
         uint before = session.Revision;
 
@@ -110,7 +110,7 @@ public sealed class PlayerTradeSessionTests
     [Fact]
     public void TryClose_Twice_ClosesOnce()
     {
-        PlayerTradeSession session = OpenSession();
+        ActivePlayerTrade session = OpenSession();
 
         session.TryClose().Should().BeTrue();
         session.TryClose().Should().BeFalse("a closed trade is closed once");
@@ -118,16 +118,16 @@ public sealed class PlayerTradeSessionTests
         session.IsRunning.Should().BeFalse();
     }
 
-    private static PlayerTradeSession NewSession() => new(1, requester: 11, target: 22, startTick: 0, ConfirmDelay);
+    private static ActivePlayerTrade NewSession() => new(1, requester: 11, target: 22, startTick: 0, ConfirmDelay);
 
-    private static PlayerTradeSession OpenSession()
+    private static ActivePlayerTrade OpenSession()
     {
-        PlayerTradeSession session = NewSession();
+        ActivePlayerTrade session = NewSession();
         session.Accept();
         return session;
     }
 
-    private static void LockBoth(PlayerTradeSession session, ulong now)
+    private static void LockBoth(ActivePlayerTrade session, ulong now)
     {
         _ = session.TryLock(0, session.Revision, now);
         _ = session.TryLock(1, session.Revision, now);

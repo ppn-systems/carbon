@@ -15,6 +15,7 @@ using Nalix.Abstractions.Networking.Packets;
 using Nalix.Abstractions.Security;
 using Nalix.Codec.Pooling;
 using Nalix.Framework.Memory.Pools;
+using Carbon.Abstractions.Session;
 
 namespace Carbon.Handlers.Items;
 

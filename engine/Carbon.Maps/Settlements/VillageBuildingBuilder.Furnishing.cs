@@ -11,10 +11,10 @@ namespace Carbon.Maps.Settlements;
 internal sealed partial class VillageBuildingBuilder
 {
     public bool TryPlaceBed(int room, ref DeterministicRandom rng) =>
-        this.TryPlace(StructureType.WoodBed, room, StructureRotation.North, againstWall: true, ref rng) ||
-        this.TryPlace(StructureType.WoodBed, room, StructureRotation.East, againstWall: true, ref rng);
+        this.TryPlace(StructureKind.WoodBed, room, StructureRotation.North, againstWall: true, ref rng) ||
+        this.TryPlace(StructureKind.WoodBed, room, StructureRotation.East, againstWall: true, ref rng);
 
-    public bool TryPlace(StructureType type, int room, StructureRotation rotation, bool againstWall, ref DeterministicRandom rng)
+    public bool TryPlace(StructureKind type, int room, StructureRotation rotation, bool againstWall, ref DeterministicRandom rng)
     {
         (int fw, int fh) = this.FootprintOf(type, rotation);
         ReadOnlySpan<(int X, int Y)> anchors = this.CollectShuffledAnchors(room, fw, fh, againstWall, ref rng);
@@ -30,7 +30,7 @@ internal sealed partial class VillageBuildingBuilder
     }
 
     // A station with a free tile beside it where the building's NPC stands (the smith at the anvil).
-    public bool TryPlaceWithNpc(StructureType type, int room, ref DeterministicRandom rng)
+    public bool TryPlaceWithNpc(StructureKind type, int room, ref DeterministicRandom rng)
     {
         ReadOnlySpan<(int X, int Y)> anchors = this.CollectShuffledAnchors(room, 1, 1, againstWall: false, ref rng);
         foreach ((int ax, int ay) in anchors)
@@ -54,7 +54,7 @@ internal sealed partial class VillageBuildingBuilder
     }
 
     // Furniture out on the apron (the smithy's yard), optionally with the NPC standing beside it.
-    public bool TryPlaceInApron(StructureType type, bool withNpc, ref DeterministicRandom rng)
+    public bool TryPlaceInApron(StructureKind type, bool withNpc, ref DeterministicRandom rng)
     {
         (int fw, int fh) = this.FootprintOf(type, StructureRotation.North);
         List<(int X, int Y)> anchors = [];
@@ -138,12 +138,12 @@ internal sealed partial class VillageBuildingBuilder
                 continue;
             }
 
-            if (!this.TryCommit(StructureType.WoodTable, ax, ay, 1, 1, StructureRotation.North))
+            if (!this.TryCommit(StructureKind.WoodTable, ax, ay, 1, 1, StructureRotation.North))
             {
                 continue;
             }
 
-            if (!this.TryCommit(StructureType.WoodTable, ax + 1, ay, 1, 1, StructureRotation.North))
+            if (!this.TryCommit(StructureKind.WoodTable, ax + 1, ay, 1, 1, StructureRotation.North))
             {
                 this.Uncommit(ax, ay, 1, 1);
                 continue;
@@ -288,7 +288,7 @@ internal sealed partial class VillageBuildingBuilder
         return false;
     }
 
-    private bool TryCommit(StructureType type, int ax, int ay, int fw, int fh, StructureRotation rotation)
+    private bool TryCommit(StructureKind type, int ax, int ay, int fw, int fh, StructureRotation rotation)
     {
         for (int j = 0; j < fh; j++)
         {

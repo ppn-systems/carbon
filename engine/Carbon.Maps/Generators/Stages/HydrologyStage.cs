@@ -112,7 +112,7 @@ public sealed class HydrologyStage : ITileStage
     private void SetWater(ref TileSample sample, float depth, byte heightLevel)
     {
         byte variant = (byte)(SpatialHash.Hash32(_seed, sample.WorldX, sample.WorldY, 0x0A71UL) & 3);
-        BiomeType biome = WaterDepth.BiomeFor(WaterDepth.TierOf(depth));
+        BiomeKind biome = WaterDepth.BiomeFor(WaterDepth.TierOf(depth));
         sample.Tile = new MapTile(
             biome,
             WaterDepth.ToElevation(depth),

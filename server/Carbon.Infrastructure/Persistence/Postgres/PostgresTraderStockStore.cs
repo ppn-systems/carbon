@@ -22,7 +22,7 @@ public sealed class PostgresTraderStockStore : ITraderStockStore
         _dataSource = dataSource ?? throw new ArgumentNullException(nameof(dataSource));
 
     /// <inheritdoc/>
-    public async Task<IReadOnlyList<PersistedTraderSales>> LoadAllAsync(CancellationToken ct = default)
+    public async Task<IReadOnlyList<TraderStockRecord>> LoadAllAsync(CancellationToken ct = default)
     {
         NpgsqlConnection conn = await _dataSource.OpenConnectionAsync(ct).ConfigureAwait(false);
         await using ConfiguredAsyncDisposable connScope = conn.ConfigureAwait(false);
@@ -32,7 +32,7 @@ public sealed class PostgresTraderStockStore : ITraderStockStore
     }
 
     /// <inheritdoc/>
-    public async Task SaveBatchAsync(IReadOnlyList<PersistedTraderSales> sales, CancellationToken ct = default)
+    public async Task SaveBatchAsync(IReadOnlyList<TraderStockRecord> sales, CancellationToken ct = default)
     {
         ArgumentNullException.ThrowIfNull(sales);
         if (sales.Count == 0)

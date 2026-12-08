@@ -104,8 +104,8 @@ internal sealed partial class RoofRenderer
         int maxX = startX;
         int minY = startY;
         int maxY = startY;
-        StructureType wall = StructureType.None;
-        StructureType floor = StructureType.None;
+        StructureKind wall = StructureKind.None;
+        StructureKind floor = StructureKind.None;
         int shelves = 0;
         bool forge = false;
         int stoveX = int.MinValue;
@@ -135,19 +135,19 @@ internal sealed partial class RoofRenderer
             maxY = Math.Max(maxY, cy);
             if (grid.TryGetStructure(cx, cy, out StructureTile inner) && !inner.IsDestroyed)
             {
-                if (inner.Type == StructureType.WoodShelf)
+                if (inner.Type == StructureKind.WoodShelf)
                 {
                     shelves++;
                 }
-                else if (inner.Type == StructureType.ForgeAnvil)
+                else if (inner.Type == StructureKind.ForgeAnvil)
                 {
                     forge = true;
                 }
-                else if (inner.Type == StructureType.Stove)
+                else if (inner.Type == StructureKind.Stove)
                 {
                     (stoveX, stoveY) = (cx, cy);
                 }
-                else if (inner.Category == StructureCategory.Floor && floor == StructureType.None)
+                else if (inner.Category == StructureCategory.Floor && floor == StructureKind.None)
                 {
                     floor = inner.Type;
                 }
@@ -166,7 +166,7 @@ internal sealed partial class RoofRenderer
 
                     if (grid.TryGetStructure(nx, ny, out StructureTile w))
                     {
-                        if (wall == StructureType.None && w.Category == StructureCategory.Wall)
+                        if (wall == StructureKind.None && w.Category == StructureCategory.Wall)
                         {
                             wall = w.Type;
                         }
@@ -200,10 +200,10 @@ internal sealed partial class RoofRenderer
         _rooms.Add(new RoofRoom(minX - 1, minY - 1, maxX + 1, maxY + 1, tileStart, count, style, emblem, rectangular, stoveX, stoveY, doorX, doorY));
     }
 
-    private static RoofStyle ResolveStyle(StructureType wall, StructureType floor) =>
-        wall == StructureType.SandstoneWall ? RoofStyle.FlatClay :
-        wall == StructureType.StoneWall ? RoofStyle.SnowSlate :
-        wall == StructureType.MetalWall ? RoofStyle.Metal :
-        floor == StructureType.PlankDeck ? RoofStyle.Thatch :
+    private static RoofStyle ResolveStyle(StructureKind wall, StructureKind floor) =>
+        wall == StructureKind.SandstoneWall ? RoofStyle.FlatClay :
+        wall == StructureKind.StoneWall ? RoofStyle.SnowSlate :
+        wall == StructureKind.MetalWall ? RoofStyle.Metal :
+        floor == StructureKind.PlankDeck ? RoofStyle.Thatch :
         RoofStyle.Shingle;
 }

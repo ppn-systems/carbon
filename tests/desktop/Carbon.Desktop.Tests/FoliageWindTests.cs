@@ -127,15 +127,15 @@ public sealed class FoliageWindTests
     }
 
     [Theory]
-    [InlineData(MapPropType.CherryBlossomTree, true)]
-    [InlineData(MapPropType.OakTree, true)]
-    [InlineData(MapPropType.BirchTree, true)]
-    [InlineData(MapPropType.PineTree, false)]
-    [InlineData(MapPropType.DeadTree, false)]
-    public void TryGetColor_ByTree_ShedsLeavesOrPetals(MapPropType type, bool sheds)
+    [InlineData(MapPropKind.CherryBlossomTree, true)]
+    [InlineData(MapPropKind.OakTree, true)]
+    [InlineData(MapPropKind.BirchTree, true)]
+    [InlineData(MapPropKind.PineTree, false)]
+    [InlineData(MapPropKind.DeadTree, false)]
+    public void TryGetColor_ByTree_ShedsLeavesOrPetals(MapPropKind type, bool sheds)
     {
         FallingLeaves.TryGetColor(type, 0.2f, out ColorRgba color).Should().Be(sheds);
-        if (type == MapPropType.CherryBlossomTree)
+        if (type == MapPropKind.CherryBlossomTree)
         {
             color.R.Should().BeGreaterThan(color.G, "blossom trees drop pink petals");
         }

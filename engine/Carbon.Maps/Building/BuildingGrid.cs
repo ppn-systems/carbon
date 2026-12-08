@@ -194,7 +194,7 @@ public sealed class BuildingGrid : IReadOnlyBuildingGrid
 
     private void TrackCampfire(int worldTileX, int worldTileY, in StructureTile tile)
     {
-        if (tile.Type == StructureType.Campfire && !tile.IsDestroyed)
+        if (tile.Type == StructureKind.Campfire && !tile.IsDestroyed)
         {
             _campfires[(worldTileX, worldTileY)] = 1;
             _campfireCells[(worldTileX >> StructureCellShift, worldTileY >> StructureCellShift)] = 1;
@@ -268,8 +268,8 @@ public sealed class BuildingGrid : IReadOnlyBuildingGrid
     public PlacementValidationOutcome TryPlaceStructure(
         int worldTileX,
         int worldTileY,
-        StructureType structureType,
-        BiomeType biome,
+        StructureKind structureType,
+        BiomeKind biome,
         bool hasNaturalSolidProp,
         out StructureTile placedStructure)
     {
@@ -306,7 +306,7 @@ public sealed class BuildingGrid : IReadOnlyBuildingGrid
     }
 
     /// <inheritdoc/>
-    public void ForcePlaceStructure(int worldTileX, int worldTileY, StructureType structureType)
+    public void ForcePlaceStructure(int worldTileX, int worldTileY, StructureKind structureType)
     {
         StructureTile blueprint = CreateBlueprint(structureType);
 
@@ -483,7 +483,7 @@ public sealed class BuildingGrid : IReadOnlyBuildingGrid
     {
         DoorState nextState = lit ? DoorState.Open : DoorState.Closed;
         if (!_structures.TryGetValue((worldTileX, worldTileY), out StructureTile current) ||
-            current.Type != StructureType.Furnace ||
+            current.Type != StructureKind.Furnace ||
             current.IsDestroyed ||
             current.DoorState == nextState)
         {
@@ -748,8 +748,8 @@ public sealed class BuildingGrid : IReadOnlyBuildingGrid
     /// </summary>
     /// <param name="type">The structure type.</param>
     /// <returns>The default tile, or <see cref="StructureTile.Empty"/> for unknown types.</returns>
-    public static StructureTile CreateBlueprint(StructureType type) =>
-        type != StructureType.None && s_embeddedCatalog.Value.TryGet(type, out StructureDefinition definition)
+    public static StructureTile CreateBlueprint(StructureKind type) =>
+        type != StructureKind.None && s_embeddedCatalog.Value.TryGet(type, out StructureDefinition definition)
             ? definition.CreateTile()
             : StructureTile.Empty;
 }

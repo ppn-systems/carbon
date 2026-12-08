@@ -151,7 +151,7 @@ public sealed class VectorArtLibrary : IVectorArtStore
     public string GetBiomeDisplayName(byte biomeId) =>
         this.TryGetBiome(biomeId, out CompiledBiomeArt? biome)
             ? biome.DisplayName
-            : ((BiomeType)biomeId).ToString();
+            : ((BiomeKind)biomeId).ToString();
 
     private static string NormalizeRigPath(string file) => file.Replace('\\', '/').TrimStart('.', '/');
 }

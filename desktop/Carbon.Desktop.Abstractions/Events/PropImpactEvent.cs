@@ -23,7 +23,7 @@ public readonly record struct PropImpactEvent(
     int TileX,
     int TileY,
     Vector2 WorldPosition,
-    MapPropType PropType,
+    MapPropKind PropType,
     PropCategory Category,
     float DamageDealt,
     float CurrentDurability,

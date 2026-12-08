@@ -162,10 +162,10 @@ public sealed class GenerationPipelineTests
     [Fact]
     public void BiomePropTables_EveryLandBiome_HasOresAndVegetation()
     {
-        foreach (BiomeType biome in Enum.GetValues<BiomeType>())
+        foreach (BiomeKind biome in Enum.GetValues<BiomeKind>())
         {
             BiomePropTable table = BiomePropTables.Get(biome);
-            if (biome is BiomeType.DeepOcean or BiomeType.ShallowWater or BiomeType.SkyAbyss)
+            if (biome is BiomeKind.DeepOcean or BiomeKind.ShallowWater or BiomeKind.SkyAbyss)
             {
                 Assert.Same(BiomePropTable.Empty, table);
                 continue;

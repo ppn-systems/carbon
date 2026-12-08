@@ -4,8 +4,8 @@ using System.Runtime.InteropServices;
 using System;
 using Carbon.Abstractions.World;
 using Carbon.Application.World.Replication.Messages;
-using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
+using Carbon.Items.Enhancement;
 
 namespace Carbon.Application.World.Replication;
 

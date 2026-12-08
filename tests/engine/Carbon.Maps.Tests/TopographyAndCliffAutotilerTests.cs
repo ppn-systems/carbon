@@ -12,20 +12,20 @@ public sealed class TopographyAndCliffAutotilerTests
     public void TopographyRules_ResolvesHeightLevels()
     {
         // Water is always HeightLevel 0
-        Assert.Equal(0, TopographyRules.ResolveHeightLevel(0.1f, BiomeType.DeepOcean));
-        Assert.Equal(0, TopographyRules.ResolveHeightLevel(0.3f, BiomeType.ShallowWater));
+        Assert.Equal(0, TopographyRules.ResolveHeightLevel(0.1f, BiomeKind.DeepOcean));
+        Assert.Equal(0, TopographyRules.ResolveHeightLevel(0.3f, BiomeKind.ShallowWater));
 
         // Lowland plains (elevation < 0.54f)
-        Assert.Equal(0, TopographyRules.ResolveHeightLevel(0.40f, BiomeType.LushPlains));
-        Assert.Equal(0, TopographyRules.ResolveHeightLevel(0.50f, BiomeType.AncientForest));
+        Assert.Equal(0, TopographyRules.ResolveHeightLevel(0.40f, BiomeKind.LushPlains));
+        Assert.Equal(0, TopographyRules.ResolveHeightLevel(0.50f, BiomeKind.AncientForest));
 
         // Highland plateaus (0.54f <= elevation < 0.70f)
-        Assert.Equal(1, TopographyRules.ResolveHeightLevel(0.58f, BiomeType.LushPlains));
-        Assert.Equal(1, TopographyRules.ResolveHeightLevel(0.66f, BiomeType.RedMesa));
+        Assert.Equal(1, TopographyRules.ResolveHeightLevel(0.58f, BiomeKind.LushPlains));
+        Assert.Equal(1, TopographyRules.ResolveHeightLevel(0.66f, BiomeKind.RedMesa));
 
         // Mountain peaks (elevation >= 0.70f)
-        Assert.Equal(2, TopographyRules.ResolveHeightLevel(0.75f, BiomeType.VolcanicAshland));
-        Assert.Equal(2, TopographyRules.ResolveHeightLevel(0.95f, BiomeType.FrozenTundra));
+        Assert.Equal(2, TopographyRules.ResolveHeightLevel(0.75f, BiomeKind.VolcanicAshland));
+        Assert.Equal(2, TopographyRules.ResolveHeightLevel(0.95f, BiomeKind.FrozenTundra));
     }
 
     [Fact]

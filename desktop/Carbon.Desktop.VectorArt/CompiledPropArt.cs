@@ -41,7 +41,7 @@ public sealed class CompiledPropArt
         this.RemnantVariants = remnantVariants;
     }
 
-    /// <summary>Numeric prop type matching <c>MapPropType</c>.</summary>
+    /// <summary>Numeric prop type matching <c>MapPropKind</c>.</summary>
     public byte PropType { get; }
 
     /// <summary>Canonical blueprint identifier.</summary>

@@ -14,7 +14,7 @@ namespace Carbon.Desktop.Rendering.World;
 
 /// <summary>
 /// Renders animated flickering flames, warm ground glow, rising embers, smoke wisps, and dynamic
-/// <see cref="PointLight"/> illumination for every visible <see cref="StructureType.Campfire"/>.
+/// <see cref="PointLight"/> illumination for every visible <see cref="StructureKind.Campfire"/>.
 /// </summary>
 internal static class CampfireRenderer
 {
@@ -52,7 +52,7 @@ internal static class CampfireRenderer
         {
             for (int tx = minTx; tx <= maxTx; tx++)
             {
-                if (!buildings.TryGetStructure(tx, ty, out StructureTile st) || st.IsDestroyed || st.Type != StructureType.Campfire)
+                if (!buildings.TryGetStructure(tx, ty, out StructureTile st) || st.IsDestroyed || st.Type != StructureKind.Campfire)
                 {
                     continue;
                 }

@@ -84,7 +84,7 @@ public sealed class VillageStreetTests
                 for (int x = poi.TileX - 3; x <= poi.TileX + 3; x++)
                 {
                     MapTile t = gen.SampleTile(x, y);
-                    bool dry = !t.IsSolid && t.HeightLevel == level && t.Biome is not (Biomes.BiomeType.ShallowWater or Biomes.BiomeType.DeepOcean);
+                    bool dry = !t.IsSolid && t.HeightLevel == level && t.Biome is not (Biomes.BiomeKind.ShallowWater or Biomes.BiomeKind.DeepOcean);
                     if (dry && !InPlot(layout, x, y))
                     {
                         Assert.Contains((x, y), paved);
@@ -125,7 +125,7 @@ public sealed class VillageStreetTests
                     int x = (int)MathF.Floor(path.X0 + ((path.X1 - path.X0) * k / steps));
                     int y = (int)MathF.Floor(path.Y0 + ((path.Y1 - path.Y0) * k / steps));
                     MapTile t = gen.SampleTile(x, y);
-                    bool dry = !t.IsSolid && t.HeightLevel == level && t.Biome is not (Biomes.BiomeType.ShallowWater or Biomes.BiomeType.DeepOcean);
+                    bool dry = !t.IsSolid && t.HeightLevel == level && t.Biome is not (Biomes.BiomeKind.ShallowWater or Biomes.BiomeKind.DeepOcean);
                     if (dry && !InPlot(layout, x, y))
                     {
                         Assert.Contains((x, y), paved);
@@ -186,7 +186,7 @@ public sealed class VillageStreetTests
             VillageMaterializer materializer = VillageGenerationTests.NewMaterializer(world);
             (int sx, int sy) = VillageMaterializer.SiteOfChunk(Chunk2D.ToChunkCoord(poi.TileX), Chunk2D.ToChunkCoord(poi.TileY));
             _ = materializer.Materialize(sx, sy);
-            StructureType paving = VillageBlueprint.PavingType(VillageBuildingCatalog.Default, layout.Plots[0].Style);
+            StructureKind paving = VillageBlueprint.PavingType(VillageBuildingCatalog.Default, layout.Plots[0].Style);
             foreach ((int x, int y) in layout.PavedTiles)
             {
                 Assert.True(world.Buildings.TryGetStructure(x, y, out StructureTile tile), $"{x},{y} of {poi.TileX},{poi.TileY} is not paved");

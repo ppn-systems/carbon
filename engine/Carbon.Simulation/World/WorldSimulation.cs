@@ -35,7 +35,7 @@ public sealed class WorldSimulation
     private readonly FixedTickClock _clock;
     private readonly EntityRegistry _entities;
     private readonly SpatialHashGrid2D _spatialGrid;
-    private readonly SimulationCommandProcessor _commands;
+    private readonly SimulationCommandQueue _commands;
     private readonly WorldSimulationRaycaster _raycaster;
     private readonly List<ISimulationSystem> _systems = new();
     private readonly Dictionary<ulong, Entity> _networkIdToEntity = new();
@@ -104,7 +104,7 @@ public sealed class WorldSimulation
         _spatialGrid = new SpatialHashGrid2D(cellSize);
         _markDirtyCallback = this.MarkDirty;
         _tickCallback = this.Tick;
-        _commands = new SimulationCommandProcessor(_entities, _spatialGrid, _markDirtyCallback);
+        _commands = new SimulationCommandQueue(_entities, _spatialGrid, _markDirtyCallback);
         _raycaster = new WorldSimulationRaycaster(_entities, _spatialGrid);
     }
 

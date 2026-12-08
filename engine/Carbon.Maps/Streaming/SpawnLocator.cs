@@ -88,12 +88,12 @@ internal static class SpawnLocator
         bool requireLushPlains)
     {
         MapTile t = generator.SampleTile(x, y, frequency);
-        if (t.IsSolid || t.HeightLevel != 0 || t.Biome is BiomeType.DeepOcean or BiomeType.ShallowWater)
+        if (t.IsSolid || t.HeightLevel != 0 || t.Biome is BiomeKind.DeepOcean or BiomeKind.ShallowWater)
         {
             return false;
         }
 
-        if (requireLushPlains && t.Biome != BiomeType.LushPlains)
+        if (requireLushPlains && t.Biome != BiomeKind.LushPlains)
         {
             return false;
         }
@@ -108,6 +108,6 @@ internal static class SpawnLocator
     private static bool IsClearNeighbor(ProceduralWorldGenerator generator, float frequency, int x, int y)
     {
         MapTile n = generator.SampleTile(x, y, frequency);
-        return !n.IsSolid && n.HeightLevel == 0 && n.Biome is not (BiomeType.DeepOcean or BiomeType.ShallowWater);
+        return !n.IsSolid && n.HeightLevel == 0 && n.Biome is not (BiomeKind.DeepOcean or BiomeKind.ShallowWater);
     }
 }

@@ -54,10 +54,10 @@ public interface IGameplayController
     bool TryHarvestNearbyProp(out (int ChunkX, int ChunkY) modifiedChunk);
 
     /// <summary>Asks the server to place a blueprint of <paramref name="structureType"/> at the target world tile when holding a matching kit.</summary>
-    bool TryPlaceStructure(int tileX, int tileY, StructureType structureType, StructureRotation rotation = StructureRotation.North);
+    bool TryPlaceStructure(int tileX, int tileY, StructureKind structureType, StructureRotation rotation = StructureRotation.North);
 
     /// <summary>Asks the server to place a dragged batch of blueprints (up to 32 tiles) of one type and rotation.</summary>
-    bool TryPlaceStructureBatch(ReadOnlySpan<(int X, int Y)> tiles, StructureType structureType, StructureRotation rotation = StructureRotation.North) => false;
+    bool TryPlaceStructureBatch(ReadOnlySpan<(int X, int Y)> tiles, StructureKind structureType, StructureRotation rotation = StructureRotation.North) => false;
 
     /// <summary>
     /// Asks the server to open or close the door at a world tile. The caller picks the door

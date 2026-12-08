@@ -20,7 +20,7 @@ public sealed partial class AuthoritativeWorld
     /// spawn clearing after its short delay, flora after its <c>props.json</c> delay, stone and ore never (0).
     /// Trees felled before the growth stages existed (legacy rows) come back after the stump stage's time.
     /// </summary>
-    private ulong PropRegrowDelayTicksLocked(MapPropType type, int tileX, int tileY)
+    private ulong PropRegrowDelayTicksLocked(MapPropKind type, int tileX, int tileY)
     {
         _ = (tileX, tileY);
         return MapProp.IsTree(type)
@@ -82,7 +82,7 @@ public sealed partial class AuthoritativeWorld
     /// </summary>
     private int StageTreesAroundLocked(int spawnX, int spawnY)
     {
-        List<(int Distance, int X, int Y, MapPropType Type)> trees = [];
+        List<(int Distance, int X, int Y, MapPropKind Type)> trees = [];
         for (int dy = -14; dy <= 14; dy++)
         {
             for (int dx = -14; dx <= 14; dx++)

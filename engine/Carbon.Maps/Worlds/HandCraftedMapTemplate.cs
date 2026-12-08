@@ -15,7 +15,7 @@ namespace Carbon.Maps.Worlds;
 public sealed class HandCraftedMapTemplate
 {
     private static readonly MapTile s_defaultSkyTile =
-        new(BiomeType.SkyAbyss, 0.0f, 0.45f, 0.50f, IsSolid: true, Variant: 0, HeightLevel: 0);
+        new(BiomeKind.SkyAbyss, 0.0f, 0.45f, 0.50f, IsSolid: true, Variant: 0, HeightLevel: 0);
 
     private readonly MapTile[] _tiles;
     private readonly Dictionary<long, List<HandCraftedPropPlacement>> _propsByChunk;

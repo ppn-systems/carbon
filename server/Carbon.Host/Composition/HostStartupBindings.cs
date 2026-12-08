@@ -7,7 +7,7 @@ using Carbon.Abstractions.Permissions;
 using Carbon.Abstractions.Social;
 using Carbon.Abstractions.World;
 using Carbon.Handlers.Commands;
-using Carbon.Handlers.Config;
+using Carbon.Handlers.Configuration;
 using Carbon.Handlers.Entities;
 using Carbon.Handlers.Identity;
 using Carbon.Handlers.Items;
@@ -21,6 +21,7 @@ using Nalix.Hosting;
 using Nalix.Hosting.Protocols;
 using Nalix.Network.Options;
 using Nalix.Runtime.Middleware.Standard;
+using Carbon.Handlers.Chat;
 
 namespace Carbon.Host.Composition;
 

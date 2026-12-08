@@ -31,7 +31,7 @@ public sealed class PacketPoolTests
     [Fact]
     public void Lease_Dispose_ReturnsThePacketOnceAndReset()
     {
-        RecordingPoolManager manager = new();
+        RecordingPool manager = new();
         PacketRegistry.Configure(manager);
         try
         {
@@ -134,7 +134,7 @@ public sealed class PacketPoolTests
             _hub.RegisterConnection(this.Connection);
         }
 
-        public RecordingPoolManager Manager { get; } = new();
+        public RecordingPool Manager { get; } = new();
 
         public SynchronousConnection Connection { get; } = new(PacketPoolTests.Connection, holdSends: true);
 

@@ -471,9 +471,9 @@ public sealed partial class AuthoritativeWorld
         bool checkSiegeThisTick = (_currentTick % this.TickRate) == 0UL;
         float invTile = 1f / this.TileSize;
 
-        foreach (KeyValuePair<ulong, NpcActorMeta> kvp in _actorsByNetworkId)
+        foreach (KeyValuePair<ulong, NpcActorProfile> kvp in _actorsByNetworkId)
         {
-            NpcActorMeta meta = kvp.Value;
+            NpcActorProfile meta = kvp.Value;
             if (meta.Kind != EntityKind.Monster)
             {
                 continue;
@@ -570,7 +570,7 @@ public sealed partial class AuthoritativeWorld
         float monsterDamage = rawDamage;
         if (victim is not null)
         {
-            int attackerLevel = _actorsByNetworkId.TryGetValue(attackerNetId, out NpcActorMeta attackerMeta) ? attackerMeta.Level : victim.Level;
+            int attackerLevel = _actorsByNetworkId.TryGetValue(attackerNetId, out NpcActorProfile attackerMeta) ? attackerMeta.Level : victim.Level;
             monsterDamage = _progressionService.ResolveIncomingDamage(victim, rawDamage, kind, attackerLevel, out bool avoided);
             if (avoided)
             {
@@ -609,7 +609,7 @@ public sealed partial class AuthoritativeWorld
         else
         {
             _simulation.Entities.SetHealth(targetEntity, new HealthComponent(nextHp, hp.Max));
-            if (victim is not null && _actorsByNetworkId.TryGetValue(attackerNetId, out NpcActorMeta hitter) &&
+            if (victim is not null && _actorsByNetworkId.TryGetValue(attackerNetId, out NpcActorProfile hitter) &&
                 _simulation.TryGetEntityByNetworkId(attackerNetId, out Entity attackerEntity))
             {
                 string? rareProcKey = null;

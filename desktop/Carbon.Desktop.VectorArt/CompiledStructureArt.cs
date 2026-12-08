@@ -27,7 +27,7 @@ public sealed class CompiledStructureArt
         this.OpenShapes = openShapes;
     }
 
-    /// <summary>Numeric structure type matching <c>StructureType</c>.</summary>
+    /// <summary>Numeric structure type matching <c>StructureKind</c>.</summary>
     public byte StructureType { get; }
 
     /// <summary>Canonical structure identifier.</summary>

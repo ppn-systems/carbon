@@ -205,8 +205,8 @@ public sealed class WorldDirectory : IAuthoritativeWorld, IWorldZoneTransferServ
         }
     }
 
-    /// <summary>Applies a hot-reloaded <see cref="WorldGameDataSnapshot"/> across all worlds.</summary>
-    public void ApplyGameData(WorldGameDataSnapshot snapshot)
+    /// <summary>Applies a hot-reloaded <see cref="WorldCatalogSnapshot"/> across all worlds.</summary>
+    public void ApplyGameData(WorldCatalogSnapshot snapshot)
     {
         ArgumentNullException.ThrowIfNull(snapshot);
         for (int i = 0; i < _worldList.Count; i++)
@@ -312,8 +312,8 @@ public sealed class WorldDirectory : IAuthoritativeWorld, IWorldZoneTransferServ
     }
 
     /// <inheritdoc/>
-    public ValueTask<AdminWorldOutcome> SubmitAdminActionAsync(
-        AdminWorldRequest request,
+    public ValueTask<WorldAdminOutcome> SubmitAdminActionAsync(
+        WorldAdminRequest request,
         string? worldId = null,
         CancellationToken ct = default)
     {
@@ -323,7 +323,7 @@ public sealed class WorldDirectory : IAuthoritativeWorld, IWorldZoneTransferServ
         {
             if (!_worlds.TryGetValue(worldId.Trim(), out AuthoritativeWorld? explicitWorld))
             {
-                return ValueTask.FromResult(AdminWorldOutcome.Failed(OpStatus.NotFound, worldId));
+                return ValueTask.FromResult(WorldAdminOutcome.Failed(OpStatus.NotFound, worldId));
             }
 
             target = explicitWorld;
@@ -583,11 +583,11 @@ public sealed class WorldDirectory : IAuthoritativeWorld, IWorldZoneTransferServ
         this.ResolveForConnection(connectionId).SubmitHarvestPropAsync(connectionId, tileX, tileY);
 
     /// <inheritdoc/>
-    public ValueTask<WorldMutationOutcome> SubmitPlaceStructureAsync(ulong connectionId, int tileX, int tileY, StructureType structureType, StructureRotation rotation = StructureRotation.North) =>
+    public ValueTask<WorldMutationOutcome> SubmitPlaceStructureAsync(ulong connectionId, int tileX, int tileY, StructureKind structureType, StructureRotation rotation = StructureRotation.North) =>
         this.ResolveForConnection(connectionId).SubmitPlaceStructureAsync(connectionId, tileX, tileY, structureType, rotation);
 
     /// <inheritdoc/>
-    public ValueTask<WorldMutationOutcome> SubmitPlaceStructureBatchAsync(ulong connectionId, (int X, int Y)[] tiles, StructureType structureType, StructureRotation rotation = StructureRotation.North) =>
+    public ValueTask<WorldMutationOutcome> SubmitPlaceStructureBatchAsync(ulong connectionId, (int X, int Y)[] tiles, StructureKind structureType, StructureRotation rotation = StructureRotation.North) =>
         this.ResolveForConnection(connectionId).SubmitPlaceStructureBatchAsync(connectionId, tiles, structureType, rotation);
 
     /// <inheritdoc/>

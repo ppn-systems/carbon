@@ -124,17 +124,17 @@ internal static class MapPinGlyphs
     }
 
     /// <summary>Gets the roof colour of a village marker by settlement style.</summary>
-    public static ColorRgba GetVillageColor(PointOfInterestType type) => type switch
+    public static ColorRgba GetVillageColor(PointOfInterestKind type) => type switch
     {
-        PointOfInterestType.DesertVillage => s_desertVillage,
-        PointOfInterestType.SnowVillage => s_snowVillage,
-        PointOfInterestType.SwampVillage => s_swampVillage,
-        PointOfInterestType.None or PointOfInterestType.RiverVillage or PointOfInterestType.MountainShrine => s_temperateVillage,
+        PointOfInterestKind.DesertVillage => s_desertVillage,
+        PointOfInterestKind.SnowVillage => s_snowVillage,
+        PointOfInterestKind.SwampVillage => s_swampVillage,
+        PointOfInterestKind.None or PointOfInterestKind.RiverVillage or PointOfInterestKind.MountainShrine => s_temperateVillage,
         _ => s_temperateVillage,
     };
 
     /// <summary>Draws a village marker: a small house tinted by settlement style.</summary>
-    public static void DrawVillageMarker(GeometryBatch batch, Vector2 center, float radius, PointOfInterestType type) =>
+    public static void DrawVillageMarker(GeometryBatch batch, Vector2 center, float radius, PointOfInterestKind type) =>
         DrawHomePin(batch, center, radius, GetVillageColor(type));
 
     /// <summary>Draws a trader marker: a gold coin.</summary>
@@ -190,7 +190,7 @@ internal static class MapPinGlyphs
                 batch.FillCircle(position, 2.2f * scale, s_npcColor, 8);
                 break;
             case MinimapIconKind.Village:
-                DrawVillageMarker(batch, position, 4.2f * scale, PointOfInterestType.RiverVillage);
+                DrawVillageMarker(batch, position, 4.2f * scale, PointOfInterestKind.RiverVillage);
                 break;
             case MinimapIconKind.Player:
                 batch.FillCircle(position, 3.2f * scale, s_outline, 10);

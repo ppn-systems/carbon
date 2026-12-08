@@ -1,0 +1,134 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using System.Collections.Generic;
+using System.Numerics;
+using Carbon.Application.World.Players;
+using Carbon.Application.World.Replication;
+using Carbon.Application.World.Replication.Messages;
+using Carbon.Items.Catalog;
+using Carbon.Items.Containers;
+using Carbon.Simulation.ECS;
+using Carbon.Simulation.World;
+
+namespace Carbon.Application.World.Loot;
+
+/// <summary>
+/// Players picking up ground loot: an explicit pickup within a range, and the per-tick auto-collect of nearby stacks.
+/// Items go into the bag (changed slots are replicated), gold and diamond piles into the wallet. Called only under the
+/// world lock; allocation-free per tick.
+/// </summary>
+internal sealed class GroundLootPickupService
+{
+    private readonly WorldSimulation _simulation;
+    private readonly GroundLootService _groundLoot;
+    private readonly Func<ItemRules> _itemRules;
+    private readonly Func<ulong> _currentTick;
+    private readonly OutboundTickBuffer _outbound;
+    private readonly Action<PlayerState> _markInventoryDirty;
+    private readonly List<ulong> _pickupScratch = new(32);
+
+    public GroundLootPickupService(
+        WorldSimulation simulation,
+        GroundLootService groundLoot,
+        Func<ItemRules> itemRules,
+        Func<ulong> currentTick,
+        OutboundTickBuffer outbound,
+        Action<PlayerState> markInventoryDirty)
+    {
+        _simulation = simulation ?? throw new ArgumentNullException(nameof(simulation));
+        _groundLoot = groundLoot ?? throw new ArgumentNullException(nameof(groundLoot));
+        _itemRules = itemRules ?? throw new ArgumentNullException(nameof(itemRules));
+        _currentTick = currentTick ?? throw new ArgumentNullException(nameof(currentTick));
+        _outbound = outbound ?? throw new ArgumentNullException(nameof(outbound));
+        _markInventoryDirty = markInventoryDirty ?? throw new ArgumentNullException(nameof(markInventoryDirty));
+    }
+
+    /// <summary>Picks up every ground-loot stack within auto-pickup range of <paramref name="playerPos"/> that fits.</summary>
+    public void CollectNearbyGroundLoot(PlayerState state, Vector2 playerPos)
+    {
+        if (_groundLoot.Count == 0)
+        {
+            return;
+        }
+
+        _pickupScratch.Clear();
+        _groundLoot.CollectAutoPickupCandidates(playerPos, state.Session.CharacterId, _pickupScratch);
+        for (int i = 0; i < _pickupScratch.Count; i++)
+        {
+            _ = this.TryPickup(state, _pickupScratch[i], GroundLootService.AutoCollectRadius * GroundLootService.AutoCollectRadius);
+        }
+    }
+
+    /// <summary>
+    /// Moves as much of the ground-loot stack <paramref name="lootNetId"/> as fits into the player's bag when it lies within
+    /// <paramref name="maxRangeSq"/>; replicates the changed slots. Returns <see langword="false"/> when nothing was taken.
+    /// </summary>
+    public bool TryPickup(PlayerState state, ulong lootNetId, float maxRangeSq)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+        if (!_groundLoot.TryGet(lootNetId, out GroundLootEntry meta) ||
+            !_simulation.TryGetEntityByNetworkId(lootNetId, out Entity lootEnt) ||
+            !_simulation.Entities.IsAlive(lootEnt) ||
+            !_simulation.Entities.HasTransform(lootEnt) ||
+            !_simulation.Entities.HasTransform(state.Entity))
+        {
+            return false;
+        }
+
+        Vector2 playerPos = _simulation.Entities.GetTransform(state.Entity).Position;
+        Vector2 lootPos = _simulation.Entities.GetTransform(lootEnt).Position;
+        if (Vector2.DistanceSquared(playerPos, lootPos) > maxRangeSq ||
+            !meta.CanBePickedUpBy(state.Session.CharacterId, _currentTick()))
+        {
+            return false;
+        }
+
+        if (meta.IsCurrency)
+        {
+            return this.TryPickupCurrency(state, lootNetId, lootEnt, lootPos, in meta);
+        }
+
+        ItemSlot metaItem = meta.Item;
+        int maxStack = _itemRules().GetMaxStackSize(metaItem.ItemId);
+        ReadOnlySpan<ItemSlot> before = state.Inventory.Slots;
+        Span<ItemSlot> snapshot = stackalloc ItemSlot[before.Length];
+        before.CopyTo(snapshot);
+
+        int remainder = PlayerInventoryLayout.TryAddBagItem(state.Inventory, in metaItem, maxStack);
+        if (remainder >= metaItem.Quantity)
+        {
+            return false;
+        }
+
+        ReadOnlySpan<ItemSlot> after = state.Inventory.Slots;
+        for (int i = 0; i < after.Length; i++)
+        {
+            if (snapshot[i] != after[i])
+            {
+                _outbound.Pending.SlotChanges.Add(new OutboundSlotChange(state.Session.ConnectionId, (ushort)i, after[i]));
+            }
+        }
+
+        _markInventoryDirty(state);
+        _groundLoot.ApplyPickup(lootNetId, lootEnt, lootPos, in meta, remainder);
+        return true;
+    }
+
+    /// <summary>
+    /// Credits a gold or diamond pile to the wallet, persists it and syncs the balance. A pile the wallet cannot take whole
+    /// (at its cap) stays on the ground.
+    /// </summary>
+    private bool TryPickupCurrency(PlayerState state, ulong lootNetId, Entity lootEnt, Vector2 lootPos, in GroundLootEntry meta)
+    {
+        if (!state.Wallet.TryCredit(meta.Currency, meta.CurrencyAmount, meta.CreditReason, _currentTick()).IsOk)
+        {
+            return false;
+        }
+
+        _outbound.Pending.WalletSyncs.Add(new OutboundWalletSync(state.Session.ConnectionId, state.Wallet.Gold, state.Wallet.Diamonds, state.Wallet.Sequence));
+        _markInventoryDirty(state); // marks the character dirty, so the new balance is saved with it (ADR-012 D2)
+        _groundLoot.ApplyPickup(lootNetId, lootEnt, lootPos, in meta, 0);
+        return true;
+    }
+}

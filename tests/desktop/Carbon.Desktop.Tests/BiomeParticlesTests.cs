@@ -28,15 +28,15 @@ public sealed class BiomeParticlesTests
 
     [Fact]
     public void KindsFor_FrozenTundra_IsSnow() =>
-        BiomeParticles.KindsFor(BiomeType.FrozenTundra).ToArray().Should().Equal(AmbientParticleKind.Snow);
+        BiomeParticles.KindsFor(BiomeKind.FrozenTundra).ToArray().Should().Equal(AmbientParticleKind.Snow);
 
     [Fact]
     public void KindsFor_VolcanicAshland_IsAshAndEmbers() =>
-        BiomeParticles.KindsFor(BiomeType.VolcanicAshland).ToArray().Should().Equal(AmbientParticleKind.Ash, AmbientParticleKind.Embers);
+        BiomeParticles.KindsFor(BiomeKind.VolcanicAshland).ToArray().Should().Equal(AmbientParticleKind.Ash, AmbientParticleKind.Embers);
 
     [Fact]
     public void KindsFor_LushPlains_IsEmpty() =>
-        BiomeParticles.KindsFor(BiomeType.LushPlains).IsEmpty.Should().BeTrue("plains shed nothing");
+        BiomeParticles.KindsFor(BiomeKind.LushPlains).IsEmpty.Should().BeTrue("plains shed nothing");
 
     [Fact]
     public void TrySample_SameInputs_IsDeterministic()
@@ -148,10 +148,10 @@ public sealed class BiomeParticlesTests
     public void Observe_DifferentBiome_CrossFadesOverOneAndAHalfSeconds()
     {
         BiomeParticleField field = new();
-        field.Observe(BiomeType.FrozenTundra);
+        field.Observe(BiomeKind.FrozenTundra);
         field.Blend.Should().Be(1f, "the first biome appears at once");
 
-        field.Observe(BiomeType.DuneDesert);
+        field.Observe(BiomeKind.DuneDesert);
         field.Blend.Should().Be(0f, "a new biome starts its cross-fade from nothing");
 
         field.Advance(0.75f, wind: 1f);
@@ -165,11 +165,11 @@ public sealed class BiomeParticlesTests
     public void Observe_SameBiome_DoesNotRestartTheCrossFade()
     {
         BiomeParticleField field = new();
-        field.Observe(BiomeType.FrozenTundra);
-        field.Observe(BiomeType.DuneDesert);
+        field.Observe(BiomeKind.FrozenTundra);
+        field.Observe(BiomeKind.DuneDesert);
         field.Advance(0.75f, wind: 1f);
 
-        field.Observe(BiomeType.DuneDesert);
+        field.Observe(BiomeKind.DuneDesert);
 
         field.Blend.Should().BeApproximately(0.5f, 1e-4f);
     }

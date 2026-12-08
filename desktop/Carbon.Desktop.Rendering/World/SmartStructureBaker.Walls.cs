@@ -17,7 +17,7 @@ internal static partial class SmartStructureBaker
         int wty,
         float x,
         float y,
-        StructureType wallType,
+        StructureKind wallType,
         ChunkWorld2D world,
         float s)
     {
@@ -49,11 +49,11 @@ internal static partial class SmartStructureBaker
         // Top crown fills [0..topH]; runs continuously into southern neighbor when hasS is true
         t.Rect(x, y, s, topH * u, top);
 
-        if (wallType is StructureType.StoneWall or StructureType.SandstoneWall)
+        if (wallType is StructureKind.StoneWall or StructureKind.SandstoneWall)
         {
-            BakeMasonryWallCrown(in t, wtx, wty, x, y, u, topH, h, wallType == StructureType.SandstoneWall, topAlt, trim, frontDark, hi);
+            BakeMasonryWallCrown(in t, wtx, wty, x, y, u, topH, h, wallType == StructureKind.SandstoneWall, topAlt, trim, frontDark, hi);
         }
-        else if (wallType == StructureType.MetalWall)
+        else if (wallType == StructureKind.MetalWall)
         {
             BakeMetalWallCrown(in t, x, y, u, topH, hasN, hasE, hasS, hasW, topAlt, trim, hi);
         }
@@ -86,7 +86,7 @@ internal static partial class SmartStructureBaker
             t.Rect(x, y + (20f * u), s, 1.8f * u, trim); // recessed crown lip
             t.Rect(x, y + (29.5f * u), s, 2.5f * u, frontDark); // base plinth
 
-            if (wallType is StructureType.StoneWall or StructureType.SandstoneWall)
+            if (wallType is StructureKind.StoneWall or StructureKind.SandstoneWall)
             {
                 t.Rect(x, y + (25f * u), s, 1f * u, trim);
                 float offA = ((wtx & 1) == 0 ? 11f : 7f) * u;
@@ -94,7 +94,7 @@ internal static partial class SmartStructureBaker
                 t.Rect(x + offA, y + (21.5f * u), 1.1f * u, 3.8f * u, trim);
                 t.Rect(x + offB, y + (25.5f * u), 1.1f * u, 4f * u, trim);
             }
-            else if (wallType == StructureType.MetalWall)
+            else if (wallType == StructureKind.MetalWall)
             {
                 t.Rect(x + (15.4f * u), y + (21.5f * u), 1.2f * u, 8f * u, trim);
                 t.Rect(x + (4f * u), y + (24.5f * u), 1.8f * u, 1.8f * u, hi);
@@ -275,9 +275,9 @@ internal static partial class SmartStructureBaker
         }
     }
 
-    private static (ColorRgba Top, ColorRgba TopAlt, ColorRgba Front, ColorRgba FrontDark, ColorRgba Trim, ColorRgba Hi) WallPalette(StructureType type)
+    private static (ColorRgba Top, ColorRgba TopAlt, ColorRgba Front, ColorRgba FrontDark, ColorRgba Trim, ColorRgba Hi) WallPalette(StructureKind type)
     {
-        if (type == StructureType.StoneWall)
+        if (type == StructureKind.StoneWall)
         {
             return (
                 new ColorRgba(138, 144, 153, 255),
@@ -288,7 +288,7 @@ internal static partial class SmartStructureBaker
                 new ColorRgba(255, 255, 255, 92));
         }
 
-        if (type == StructureType.SandstoneWall)
+        if (type == StructureKind.SandstoneWall)
         {
             return (
                 new ColorRgba(216, 180, 126, 255),
@@ -299,7 +299,7 @@ internal static partial class SmartStructureBaker
                 new ColorRgba(255, 246, 224, 96));
         }
 
-        if (type == StructureType.MetalWall)
+        if (type == StructureKind.MetalWall)
         {
             return (
                 new ColorRgba(106, 114, 128, 255),

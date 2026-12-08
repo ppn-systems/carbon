@@ -101,13 +101,13 @@ internal sealed class PlayerEntryService
         out float startHp)
     {
         InventoryContainer inventory = new(PlayerInventoryCapacity);
-        character = CharacterPersistence.LoadInventory(character, inventory);
+        character = CharacterPersistenceService.LoadInventory(character, inventory);
         ItemRules itemRules = _itemRules();
-        _ = CharacterPersistence.ClampDurability(itemRules, inventory);
+        _ = CharacterPersistenceService.ClampDurability(itemRules, inventory);
 
         ushort startLevel = (ushort)Math.Min(Math.Max(Math.Max((ushort)1, character.Level), debugStartLevel), _progression.Config.MaxLevel);
         byte selectedSlot = character.SelectedHotbarSlot < PlayerInventoryLayout.HotbarCount ? character.SelectedHotbarSlot : (byte)0;
-        CharacterProgressionState startProg = CharacterPersistence.LoadProgression(character);
+        CharacterProgressionState startProg = CharacterPersistenceService.LoadProgression(character);
         refunded = _progression.RefundIfOverBudget(startLevel, startProg);
 
         StatBlock? raceModifiers = _races().GetStatModifiers(character.Look);

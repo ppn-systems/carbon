@@ -13,7 +13,7 @@ using Carbon.Maps.Streaming;
 namespace Carbon.Desktop.Rendering.World;
 
 /// <summary>
-/// Lights every visible lit <see cref="StructureType.Furnace"/> (ADR-053): a warm glow spilling from the firebox mouth, a
+/// Lights every visible lit <see cref="StructureKind.Furnace"/> (ADR-053): a warm glow spilling from the firebox mouth, a
 /// few sparks rising from the chimney and a flickering <see cref="PointLight"/>. The furnace body (and its glowing mouth)
 /// is the structure art; "lit" is the structure's <see cref="DoorState.Open"/>, replicated by the server.
 /// </summary>
@@ -50,7 +50,7 @@ internal static class FurnaceGlowRenderer
             for (int tx = minTx; tx <= maxTx; tx++)
             {
                 if (!buildings.TryGetStructure(tx, ty, out StructureTile st) ||
-                    st.Type != StructureType.Furnace ||
+                    st.Type != StructureKind.Furnace ||
                     st.IsDestroyed ||
                     st.DoorState != DoorState.Open)
                 {

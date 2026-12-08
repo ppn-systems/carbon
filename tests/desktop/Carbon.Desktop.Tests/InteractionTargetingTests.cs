@@ -113,7 +113,7 @@ public sealed class InteractionTargetingTests
         (RecordingWorldSession session, float tile) = NewWorld();
         PlaceDoor(session, 10, 5);
         PlaceDoor(session, 14, 5);
-        PlaceStation(session, StructureType.ForgeAnvil, 8, 9);
+        PlaceStation(session, StructureKind.ForgeAnvil, 8, 9);
         session.Remotes.Add(Npc(TraderId, TraderArchetype, TileCentre(12, 3, tile)));
         session.Remotes.Add(Npc(78UL, SmithArchetype, TileCentre(16, 8, tile)));
         session.Remotes.Add(Loot(79UL, TileCentre(11, 7, tile), locked: false));
@@ -207,9 +207,9 @@ public sealed class InteractionTargetingTests
         return (session, session.ChunkWorld.TileSize);
     }
 
-    private static void PlaceDoor(RecordingWorldSession session, int x, int y) => PlaceStation(session, StructureType.WoodDoor, x, y);
+    private static void PlaceDoor(RecordingWorldSession session, int x, int y) => PlaceStation(session, StructureKind.WoodDoor, x, y);
 
-    private static void PlaceStation(RecordingWorldSession session, StructureType type, int x, int y)
+    private static void PlaceStation(RecordingWorldSession session, StructureKind type, int x, int y)
     {
         s_structures.TryGet(type, out StructureDefinition definition).Should().BeTrue();
         StructureTile tile = definition.CreateTile();

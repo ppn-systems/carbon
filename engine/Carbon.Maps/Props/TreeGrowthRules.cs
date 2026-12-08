@@ -115,7 +115,7 @@ public sealed class TreeGrowthRules
     /// <param name="type">The tree type.</param>
     /// <param name="stage">The stage.</param>
     /// <returns>The state: the generated baseline for mature, else the stage's durability; stumps and saplings need no tool tier.</returns>
-    public PropDestructibility StateOf(MapPropType type, TreeGrowthStage stage)
+    public PropDestructibility StateOf(MapPropKind type, TreeGrowthStage stage)
     {
         PropDestructibility mature = MapProp.BaselineDestructibility(type);
         return stage switch

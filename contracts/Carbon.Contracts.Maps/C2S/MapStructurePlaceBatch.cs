@@ -29,7 +29,7 @@ public sealed partial class MapStructurePlaceBatch : PacketBase<MapStructurePlac
     [SerializeOrder(1)]
     public int[] TileYs { get; set; } = [];
 
-    /// <summary>Structure type (<c>Carbon.Maps.Building.StructureType</c>).</summary>
+    /// <summary>Structure type (<c>Carbon.Maps.Building.StructureKind</c>).</summary>
     [SerializeOrder(2)]
     public byte StructureType { get; set; }
 

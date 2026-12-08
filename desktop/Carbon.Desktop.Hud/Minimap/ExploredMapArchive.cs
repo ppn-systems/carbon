@@ -225,7 +225,7 @@ public sealed class ExploredMapArchive
     }
 
     /// <summary>Returns the biome of an already-explored tile, if available.</summary>
-    public bool TryGetExploredBiome(int tileX, int tileY, out BiomeType biome)
+    public bool TryGetExploredBiome(int tileX, int tileY, out BiomeKind biome)
     {
         int cx = Chunk2D.ToChunkCoord(tileX);
         int cy = Chunk2D.ToChunkCoord(tileY);
@@ -233,7 +233,7 @@ public sealed class ExploredMapArchive
         {
             int lx = Chunk2D.ToLocalCoord(tileX);
             int ly = Chunk2D.ToLocalCoord(tileY);
-            biome = (BiomeType)snap.Biomes[(ly * Chunk2D.Size) + lx];
+            biome = (BiomeKind)snap.Biomes[(ly * Chunk2D.Size) + lx];
             return true;
         }
 
@@ -658,7 +658,7 @@ public sealed class ExploredMapArchive
             {
                 int tx = br.ReadInt32();
                 int ty = br.ReadInt32();
-                PointOfInterestType type = (PointOfInterestType)br.ReadByte();
+                PointOfInterestKind type = (PointOfInterestKind)br.ReadByte();
                 if (_discoveredPoiKeys.Add(Chunk2D.PackKey(tx, ty)))
                 {
                     _pois.Add(new MapPoiRecord(tx, ty, type));
@@ -729,12 +729,12 @@ public sealed class ExploredMapArchive
         }
     }
 
-    private static bool IsPersistentLandmark(PointOfInterestType type) =>
-        type is PointOfInterestType.RiverVillage
-            or PointOfInterestType.DesertVillage
-            or PointOfInterestType.SnowVillage
-            or PointOfInterestType.SwampVillage
-            or PointOfInterestType.MountainShrine;
+    private static bool IsPersistentLandmark(PointOfInterestKind type) =>
+        type is PointOfInterestKind.RiverVillage
+            or PointOfInterestKind.DesertVillage
+            or PointOfInterestKind.SnowVillage
+            or PointOfInterestKind.SwampVillage
+            or PointOfInterestKind.MountainShrine;
 
     private void MarkPinsChanged()
     {

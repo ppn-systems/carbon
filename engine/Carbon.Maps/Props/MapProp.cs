@@ -10,7 +10,7 @@ namespace Carbon.Maps.Props;
 /// and trunk-vs-canopy physical collision separation (RimWorld 3-layer architecture). Zero heap allocations.
 /// </summary>
 public readonly record struct MapProp(
-    MapPropType Type,
+    MapPropKind Type,
     PropCategory Category,
     PropDestructibility Destructibility,
     int LocalTileX,
@@ -133,7 +133,7 @@ public readonly record struct MapProp(
         new(PropCategory.Mineral, false, PropDestructibility.Create(2800f, 5), FootprintAnchor.CollisionOrRadius, 0f), // 28: StarfallVein
     ];
 
-    private static ref readonly PropSpec SpecFor(MapPropType type)
+    private static ref readonly PropSpec SpecFor(MapPropKind type)
     {
         uint idx = (uint)type;
         return ref idx < (uint)s_propSpecs.Length ? ref s_propSpecs[idx] : ref s_defaultPropSpec;
@@ -158,23 +158,23 @@ public readonly record struct MapProp(
     /// <summary>Gets the durability and harvest tier a prop of <paramref name="type"/> is generated with (full health).</summary>
     /// <param name="type">The prop type.</param>
     /// <returns>The baseline state.</returns>
-    public static PropDestructibility BaselineDestructibility(MapPropType type) => SpecFor(type).Destructibility;
+    public static PropDestructibility BaselineDestructibility(MapPropKind type) => SpecFor(type).Destructibility;
 
     /// <summary>Gets whether <paramref name="type"/> is a standing tree (it has a canopy and a trunk collider).</summary>
     /// <param name="type">The prop type.</param>
     /// <returns><see langword="true"/> for a tree.</returns>
-    public static bool IsTree(MapPropType type) => SpecFor(type).IsTree;
+    public static bool IsTree(MapPropKind type) => SpecFor(type).IsTree;
 
     /// <summary>Gets the category of a prop type: flora, mineral (stone and ore) or structure (landmarks).</summary>
     /// <param name="type">The prop type.</param>
     /// <returns>The category.</returns>
-    public static PropCategory CategoryOf(MapPropType type) => SpecFor(type).Category;
+    public static PropCategory CategoryOf(MapPropKind type) => SpecFor(type).Category;
 
     /// <summary>
     /// Creates a complete domain prop instance with explicit category, destructibility, collision radius, and canopy geometry.
     /// </summary>
     public static MapProp Create(
-        MapPropType type,
+        MapPropKind type,
         PropCategory category,
         PropDestructibility destructibility,
         int localX,
@@ -195,7 +195,7 @@ public readonly record struct MapProp(
     /// Convenience factory overload providing automatic default inference for category, destructibility, and collision bounds.
     /// </summary>
     public static MapProp Create(
-        MapPropType type,
+        MapPropKind type,
         int localX,
         int localY,
         float worldX,

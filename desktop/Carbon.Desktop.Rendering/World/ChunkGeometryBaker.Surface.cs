@@ -93,7 +93,7 @@ internal sealed partial class ChunkGeometryBaker
                         _ripples.Add(new RippleSpot(
                             new Vector2(tileWorldX + (tileSize * 0.5f), tileWorldY + (tileSize * 0.5f)),
                             rippleSeed,
-                            tile.Biome == BiomeType.DeepOcean,
+                            tile.Biome == BiomeKind.DeepOcean,
                             toShore));
                     }
                     else if (((uint)rippleSeed % 100u) < 11u)
@@ -101,7 +101,7 @@ internal sealed partial class ChunkGeometryBaker
                         _ripples.Add(new RippleSpot(
                             new Vector2(tileWorldX + (tileSize * 0.5f), tileWorldY + (tileSize * 0.5f)),
                             rippleSeed,
-                            tile.Biome == BiomeType.DeepOcean));
+                            tile.Biome == BiomeKind.DeepOcean));
                     }
                 }
 
@@ -168,7 +168,7 @@ internal sealed partial class ChunkGeometryBaker
         Array.Clear(_cornerSlotsB);
     }
 
-    private BiomeSurfaceStyle StyleOf(BiomeType biome, IVectorArtStore? art)
+    private BiomeSurfaceStyle StyleOf(BiomeKind biome, IVectorArtStore? art)
     {
         if (art is not null && art.TryGetBiome((byte)biome, out CompiledBiomeArt? biomeArt))
         {

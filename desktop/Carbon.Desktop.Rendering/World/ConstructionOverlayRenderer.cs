@@ -59,7 +59,7 @@ internal sealed class ConstructionOverlayRenderer
     private int _batchCount = 1;
     private int _batchHave;
     private int _batchNeed;
-    private StructureType _ghostType;
+    private StructureKind _ghostType;
     private BuildOutcomeCode _ghostCode;
 
     /// <summary>Snapshots the markers known to the client for this frame.</summary>
@@ -86,7 +86,7 @@ internal sealed class ConstructionOverlayRenderer
         BuildPaletteState? palette = null)
     {
         StructureRotation rotation = palette?.Rotation ?? StructureRotation.North;
-        if (!TryResolveActiveBlueprint(world, palette, out StructureType type))
+        if (!TryResolveActiveBlueprint(world, palette, out StructureKind type))
         {
             return false;
         }
@@ -124,7 +124,7 @@ internal sealed class ConstructionOverlayRenderer
 
             bool valid = code == BuildOutcomeCode.Ok;
             byte previewAlpha = valid ? (byte)130 : (byte)90;
-            if (type is StructureType.WoodDoor or StructureType.StoneDoor or StructureType.MetalDoor &&
+            if (type is StructureKind.WoodDoor or StructureKind.StoneDoor or StructureKind.MetalDoor &&
                 world.ChunkWorld is { } chunkWorld)
             {
                 SmartStructureBaker.DrawDoorPreview(batch, chunkWorld, type, tx, ty, rotation, tileSize, isOpen: false, previewAlpha);
@@ -255,9 +255,9 @@ internal sealed class ConstructionOverlayRenderer
         }
     }
 
-    private static bool TryResolveActiveBlueprint(IWorldInventoryView world, BuildPaletteState? palette, out StructureType type)
+    private static bool TryResolveActiveBlueprint(IWorldInventoryView world, BuildPaletteState? palette, out StructureKind type)
     {
-        if (palette is { ToolMode: BuildToolMode.Place, SelectedStructure: not StructureType.None })
+        if (palette is { ToolMode: BuildToolMode.Place, SelectedStructure: not StructureKind.None })
         {
             type = palette.SelectedStructure;
             return true;
@@ -278,7 +278,7 @@ internal sealed class ConstructionOverlayRenderer
         return PlayerInventoryLayout.CountItem(slots, entry.Id);
     }
 
-    private static bool TryGetHeldBlueprint(IWorldInventoryView world, out StructureType type)
+    private static bool TryGetHeldBlueprint(IWorldInventoryView world, out StructureKind type)
     {
         Span<ItemSlot> slots = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
         world.CopyInventorySlots(slots);
@@ -288,18 +288,18 @@ internal sealed class ConstructionOverlayRenderer
             archetype.Category == ItemCategory.Placeable &&
             archetype.PlaceableStructureType != 0)
         {
-            type = (StructureType)archetype.PlaceableStructureType;
+            type = (StructureKind)archetype.PlaceableStructureType;
             return true;
         }
 
-        type = StructureType.None;
+        type = StructureKind.None;
         return false;
     }
 
     private static void DrawFootprintArt(
         GeometryBatch batch,
         IVectorArtStore? art,
-        StructureType type,
+        StructureKind type,
         int anchorX,
         int anchorY,
         int width,

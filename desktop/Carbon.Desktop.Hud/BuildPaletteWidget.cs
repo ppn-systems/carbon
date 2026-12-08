@@ -75,8 +75,8 @@ internal sealed class BuildPaletteWidget
     private readonly CachedText[] _needHammerByTier = [new(), new(), new(), new(), new(), new()];
     private readonly CachedText _rotateText = new();
 
-    private StructureType _hoveredStructure;
-    private StructureType _inspectedCachedType;
+    private StructureKind _hoveredStructure;
+    private StructureKind _inspectedCachedType;
     private int _inspectedCostCount;
     private BuildToolMode _hoveredOrderTool;
     private bool _framePrepared;
@@ -203,7 +203,7 @@ internal sealed class BuildPaletteWidget
             return;
         }
 
-        _hoveredStructure = StructureType.None;
+        _hoveredStructure = StructureKind.None;
         _hoveredOrderTool = BuildToolMode.None;
         _framePrepared = false;
 
@@ -509,10 +509,10 @@ internal sealed class BuildPaletteWidget
             return;
         }
 
-        StructureType inspectedType = _hoveredStructure != StructureType.None
+        StructureKind inspectedType = _hoveredStructure != StructureKind.None
             ? _hoveredStructure
-            : (state.ToolMode == BuildToolMode.Place ? state.SelectedStructure : StructureType.None);
-        if (inspectedType == StructureType.None ||
+            : (state.ToolMode == BuildToolMode.Place ? state.SelectedStructure : StructureKind.None);
+        if (inspectedType == StructureKind.None ||
             construction.StructureDefinitions is not { } catalog ||
             !catalog.TryGet(inspectedType, out StructureDefinition def))
         {
@@ -590,10 +590,10 @@ internal sealed class BuildPaletteWidget
             _cardHasMaterials[i] = HasAllMaterials(inventory, slots, def.Cost);
         }
 
-        StructureType inspectedType = _hoveredStructure != StructureType.None
+        StructureKind inspectedType = _hoveredStructure != StructureKind.None
             ? _hoveredStructure
-            : (state.ToolMode == BuildToolMode.Place ? state.SelectedStructure : StructureType.None);
-        if (inspectedType != StructureType.None && catalog.TryGet(inspectedType, out StructureDefinition inspectedDef))
+            : (state.ToolMode == BuildToolMode.Place ? state.SelectedStructure : StructureKind.None);
+        if (inspectedType != StructureKind.None && catalog.TryGet(inspectedType, out StructureDefinition inspectedDef))
         {
             _inspectedCachedType = inspectedType;
             _inspectedCostCount = Math.Min(inspectedDef.Cost.Count, _inspectedHave.Length);
@@ -604,7 +604,7 @@ internal sealed class BuildPaletteWidget
         }
         else
         {
-            _inspectedCachedType = StructureType.None;
+            _inspectedCachedType = StructureKind.None;
             _inspectedCostCount = 0;
         }
 

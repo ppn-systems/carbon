@@ -180,10 +180,10 @@ public sealed class WorldMapTests
     [Fact]
     public void LandmarkNameKey_GivesEachSettlementStyleItsOwnName()
     {
-        PointOfInterestType[] kinds =
+        PointOfInterestKind[] kinds =
         [
-            PointOfInterestType.RiverVillage, PointOfInterestType.DesertVillage, PointOfInterestType.SnowVillage,
-            PointOfInterestType.SwampVillage, PointOfInterestType.MountainShrine,
+            PointOfInterestKind.RiverVillage, PointOfInterestKind.DesertVillage, PointOfInterestKind.SnowVillage,
+            PointOfInterestKind.SwampVillage, PointOfInterestKind.MountainShrine,
         ];
 
         kinds.Select(WorldMapModalWidget.LandmarkNameKey).Should().OnlyHaveUniqueItems();

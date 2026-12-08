@@ -75,13 +75,13 @@ public sealed class TreePlantingWorldTests
     [Fact]
     public async Task TryPlantSapling_OnWaterOrABoulder_IsRefusedWithItsReason()
     {
-        (int wx, int wy) = FindTile((tile, _) => tile.Biome is BiomeType.ShallowWater, near: FindOpenGround());
+        (int wx, int wy) = FindTile((tile, _) => tile.Biome is BiomeKind.ShallowWater, near: FindOpenGround());
         using (RegrowthWorldFixture f = await RegrowthWorldFixture.CreateAsync(RegrowthWorldFixture.Rules(), wx, wy, Saplings(1)).ConfigureAwait(true))
         {
             f.World.TryPlantSapling(RegrowthWorldFixture.Conn, wx, wy).Should().Be(OpStatus.Invalid, "nothing is planted in water");
         }
 
-        (int bx, int by) = FindTile((_, prop) => prop is { Type: MapPropType.Boulder }, near: FindOpenGround());
+        (int bx, int by) = FindTile((_, prop) => prop is { Type: MapPropKind.Boulder }, near: FindOpenGround());
         using (RegrowthWorldFixture f = await RegrowthWorldFixture.CreateAsync(RegrowthWorldFixture.Rules(), bx, by, Saplings(1)).ConfigureAwait(true))
         {
             f.World.TryPlantSapling(RegrowthWorldFixture.Conn, bx, by).Should().Be(OpStatus.Conflict, "a boulder already stands on the tile");
@@ -99,7 +99,7 @@ public sealed class TreePlantingWorldTests
         f.World.TryPlantSapling(RegrowthWorldFixture.Conn, x, y).Should().Be(OpStatus.NotFound, "the player holds no sapling");
 
         f.World.TrySelectHotbarSlot(RegrowthWorldFixture.Conn, 0).Should().Be(OpStatus.Ok);
-        f.World.TryPlaceStructure(RegrowthWorldFixture.Conn, x, y, StructureType.WoodFloor).Status.Should().Be(OpStatus.Ok);
+        f.World.TryPlaceStructure(RegrowthWorldFixture.Conn, x, y, StructureKind.WoodFloor).Status.Should().Be(OpStatus.Ok);
         f.World.TryPlantSapling(RegrowthWorldFixture.Conn, x, y).Should().Be(OpStatus.Conflict, "a construction site is on the tile");
         HeldSaplings(f.World).Should().Be(2);
     }
@@ -138,7 +138,7 @@ public sealed class TreePlantingWorldTests
     }
 
     private static (int X, int Y) FindOpenGround() =>
-        FindTile((tile, prop) => prop is null && !tile.IsSolid && tile.Biome is not (BiomeType.ShallowWater or BiomeType.DeepOcean) &&
+        FindTile((tile, prop) => prop is null && !tile.IsSolid && tile.Biome is not (BiomeKind.ShallowWater or BiomeKind.DeepOcean) &&
             BiomePropTables.TryGetPlantedTree(tile.Biome, out _), near: null);
 
     private static (int X, int Y) FindTile(Func<MapTile, MapProp?, bool> match, (int X, int Y)? near)

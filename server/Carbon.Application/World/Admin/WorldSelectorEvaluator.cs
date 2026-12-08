@@ -22,14 +22,14 @@ namespace Carbon.Application.World.Admin;
 /// </summary>
 internal static class WorldSelectorEvaluator
 {
-    internal static AdminWorldOutcome ResolvePlayersLocked(
-        IWorldAdminHost host,
-        AdminWorldRequest req,
+    internal static WorldAdminOutcome ResolvePlayersLocked(
+        IWorldAdminContext host,
+        WorldAdminRequest req,
         List<(ulong ConnectionId, string Name, float DistSq)> scratch)
     {
         if (!TargetSelector.TryParse(req.StringArg0, out TargetSelector? selector, out string? error) || selector is null)
         {
-            return AdminWorldOutcome.Failed(OpStatus.Invalid, error ?? req.StringArg0);
+            return WorldAdminOutcome.Failed(OpStatus.Invalid, error ?? req.StringArg0);
         }
 
         if (selector.Kind == TargetSelectorKind.Self)
@@ -37,15 +37,15 @@ internal static class WorldSelectorEvaluator
             PlayerState? self = host.ResolveTargetPlayerLocked(req.ActorConnectionId, 0UL);
             if (self is null)
             {
-                return AdminWorldOutcome.Failed(OpStatus.Forbidden);
+                return WorldAdminOutcome.Failed(OpStatus.Forbidden);
             }
 
             if (!selector.MatchesPlayer(self.SourceCharacter.Name, 0f))
             {
-                return new AdminWorldOutcome(OpStatus.Ok, "0", string.Empty);
+                return new WorldAdminOutcome(OpStatus.Ok, "0", string.Empty);
             }
 
-            return new AdminWorldOutcome(
+            return new WorldAdminOutcome(
                 OpStatus.Ok,
                 "1",
                 $"{self.Session.ConnectionId.ToString(CultureInfo.InvariantCulture)}|{self.SourceCharacter.Name}");
@@ -53,13 +53,13 @@ internal static class WorldSelectorEvaluator
 
         if (!selector.AllowsPlayers)
         {
-            return new AdminWorldOutcome(OpStatus.Ok, "0", string.Empty);
+            return new WorldAdminOutcome(OpStatus.Ok, "0", string.Empty);
         }
 
         PlayerState? anchor = req.ActorConnectionId != 0UL ? host.ResolveTargetPlayerLocked(req.ActorConnectionId, 0UL) : null;
         if (req.ActorConnectionId != 0UL && anchor is null)
         {
-            return AdminWorldOutcome.Failed(OpStatus.NotFound);
+            return WorldAdminOutcome.Failed(OpStatus.NotFound);
         }
 
         Vector2 origin = anchor is not null
@@ -71,7 +71,7 @@ internal static class WorldSelectorEvaluator
         int take = Math.Min(scratch.Count, selector.EffectiveLimit);
         if (take == 0)
         {
-            return new AdminWorldOutcome(OpStatus.Ok, "0", string.Empty);
+            return new WorldAdminOutcome(OpStatus.Ok, "0", string.Empty);
         }
 
         StringBuilder sb = new();
@@ -87,11 +87,11 @@ internal static class WorldSelectorEvaluator
                 .Append(scratch[i].Name);
         }
 
-        return new AdminWorldOutcome(OpStatus.Ok, take.ToString(CultureInfo.InvariantCulture), sb.ToString());
+        return new WorldAdminOutcome(OpStatus.Ok, take.ToString(CultureInfo.InvariantCulture), sb.ToString());
     }
 
     internal static void CollectMatchingPlayersLocked(
-        IWorldAdminHost host,
+        IWorldAdminContext host,
         TargetSelector selector,
         Vector2 origin,
         bool includeDead,
@@ -117,13 +117,13 @@ internal static class WorldSelectorEvaluator
     }
 
     internal static void CollectMatchingMonstersLocked(
-        IWorldAdminHost host,
+        IWorldAdminContext host,
         TargetSelector selector,
         Vector2 origin,
         List<ulong> scratch)
     {
         scratch.Clear();
-        foreach (KeyValuePair<ulong, NpcActorMeta> kvp in host.ActorsByNetworkId)
+        foreach (KeyValuePair<ulong, NpcActorProfile> kvp in host.ActorsByNetworkId)
         {
             if (kvp.Value.Kind != EntityKind.Monster)
             {
@@ -172,7 +172,7 @@ internal static class WorldSelectorEvaluator
         }
     }
 
-    private static string ResolveMonsterIdLocked(IWorldAdminHost host, ushort archetypeId)
+    private static string ResolveMonsterIdLocked(IWorldAdminContext host, ushort archetypeId)
     {
         ReadOnlySpan<MonsterDefinition> defs = host.CreatureCatalog.Definitions;
         for (int i = 0; i < defs.Length; i++)

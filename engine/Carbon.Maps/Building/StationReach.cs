@@ -29,7 +29,7 @@ public static class StationReach
     /// <param name="first">A station type that counts.</param>
     /// <param name="second">Another station type that counts (pass <paramref name="first"/> again for one type).</param>
     /// <param name="reachTiles">Tiles on either axis; <see cref="StructureTiles"/> for crafting.</param>
-    public static bool IsNearStructure(IReadOnlyBuildingGrid grid, Vector2 worldPos, float tileSize, StructureType first, StructureType second, int reachTiles)
+    public static bool IsNearStructure(IReadOnlyBuildingGrid grid, Vector2 worldPos, float tileSize, StructureKind first, StructureKind second, int reachTiles)
     {
         ArgumentNullException.ThrowIfNull(grid);
         int ptx = (int)MathF.Floor(worldPos.X / tileSize);

@@ -249,7 +249,7 @@ internal sealed class WorldMapModalWidget : IDisposable
                     continue;
                 }
 
-                if (poi.Type == PointOfInterestType.MountainShrine)
+                if (poi.Type == PointOfInterestKind.MountainShrine)
                 {
                     MapPinGlyphs.DrawShrineMarker(batch, p, 6f);
                 }
@@ -426,7 +426,7 @@ internal sealed class WorldMapModalWidget : IDisposable
 
     private static void DrawLegendGlyphs(GeometryBatch batch, in WorldMapLayout layout)
     {
-        MapPinGlyphs.DrawVillageMarker(batch, layout.GetLegendGlyphCenter(0), 5.5f, PointOfInterestType.RiverVillage);
+        MapPinGlyphs.DrawVillageMarker(batch, layout.GetLegendGlyphCenter(0), 5.5f, PointOfInterestKind.RiverVillage);
         MapPinGlyphs.DrawShrineMarker(batch, layout.GetLegendGlyphCenter(1), 4.6f);
         MapPinGlyphs.DrawActorMarker(batch, MinimapIconKind.Trader, layout.GetLegendGlyphCenter(2), 1.32f);
         MapPinGlyphs.DrawActorMarker(batch, MinimapIconKind.Blacksmith, layout.GetLegendGlyphCenter(3), 1.32f);
@@ -533,7 +533,7 @@ internal sealed class WorldMapModalWidget : IDisposable
             (float tx, float ty) = view.ScreenToTile(_lastMouseCanvas);
             int itx = (int)MathF.Floor(tx);
             int ity = (int)MathF.Floor(ty);
-            bool exploredBiome = archive.TryGetExploredBiome(itx, ity, out BiomeType biome);
+            bool exploredBiome = archive.TryGetExploredBiome(itx, ity, out BiomeKind biome);
             string biomeText = exploredBiome
                 ? (art?.GetBiomeDisplayName((byte)biome) ?? biome.ToString())
                 : GameText.Get("world_map.unexplored");
@@ -614,13 +614,13 @@ internal sealed class WorldMapModalWidget : IDisposable
             active ? UiPalette.SlotSelectedFill : (rect.Contains(mouseCanvas) ? UiPalette.SlotHoverFill : UiPalette.SlotFill),
             active ? UiPalette.BorderActive : UiPalette.BorderSubtle);
 
-    internal static string LandmarkNameKey(PointOfInterestType type) => type switch
+    internal static string LandmarkNameKey(PointOfInterestKind type) => type switch
     {
-        PointOfInterestType.DesertVillage => "world_map.landmark_desert_village",
-        PointOfInterestType.SnowVillage => "world_map.landmark_snow_village",
-        PointOfInterestType.SwampVillage => "world_map.landmark_swamp_village",
-        PointOfInterestType.MountainShrine => "world_map.landmark_shrine",
-        PointOfInterestType.None or PointOfInterestType.RiverVillage => "world_map.landmark_river_village",
+        PointOfInterestKind.DesertVillage => "world_map.landmark_desert_village",
+        PointOfInterestKind.SnowVillage => "world_map.landmark_snow_village",
+        PointOfInterestKind.SwampVillage => "world_map.landmark_swamp_village",
+        PointOfInterestKind.MountainShrine => "world_map.landmark_shrine",
+        PointOfInterestKind.None or PointOfInterestKind.RiverVillage => "world_map.landmark_river_village",
         _ => "world_map.landmark_river_village",
     };
 

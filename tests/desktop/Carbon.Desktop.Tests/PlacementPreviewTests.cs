@@ -81,7 +81,7 @@ public sealed class PlacementPreviewTests : IDisposable
     private static BuildPaletteState Palette()
     {
         BuildPaletteState palette = new();
-        palette.SelectStructure(StructureType.WoodWall, StructureCategory.Wall);
+        palette.SelectStructure(StructureKind.WoodWall, StructureCategory.Wall);
         return palette;
     }
 

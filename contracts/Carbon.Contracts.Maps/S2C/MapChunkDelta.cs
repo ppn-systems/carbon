@@ -44,7 +44,7 @@ public sealed partial class MapChunkDelta : PacketBase<MapChunkDelta>, IPacketSt
     [SerializeOrder(5)]
     public ReadOnlyMemory<ushort> TileIndices { get; set; }
 
-    /// <summary>Biome per edited tile (<c>Carbon.Maps.Biomes.BiomeType</c>).</summary>
+    /// <summary>Biome per edited tile (<c>Carbon.Maps.Biomes.BiomeKind</c>).</summary>
     [SerializeOrder(6)]
     public ReadOnlyMemory<byte> TileBiomes { get; set; }
 
@@ -76,7 +76,7 @@ public sealed partial class MapChunkDelta : PacketBase<MapChunkDelta>, IPacketSt
     [SerializeOrder(13)]
     public ReadOnlyMemory<ushort> StructureIndices { get; set; }
 
-    /// <summary>Structure type (<c>Carbon.Maps.Building.StructureType</c>) per constructed structure.</summary>
+    /// <summary>Structure type (<c>Carbon.Maps.Building.StructureKind</c>) per constructed structure.</summary>
     [SerializeOrder(14)]
     public ReadOnlyMemory<byte> StructureTypes { get; set; }
 
@@ -96,7 +96,7 @@ public sealed partial class MapChunkDelta : PacketBase<MapChunkDelta>, IPacketSt
     [SerializeOrder(18)]
     public ReadOnlyMemory<ushort> SiteIndices { get; set; }
 
-    /// <summary>Structure type being built per site (<c>Carbon.Maps.Building.StructureType</c>).</summary>
+    /// <summary>Structure type being built per site (<c>Carbon.Maps.Building.StructureKind</c>).</summary>
     [SerializeOrder(19)]
     public ReadOnlyMemory<byte> SiteTypes { get; set; }
 
@@ -136,7 +136,7 @@ public sealed partial class MapChunkDelta : PacketBase<MapChunkDelta>, IPacketSt
     [SerializeOrder(28)]
     public ReadOnlyMemory<byte> RecordRotations { get; set; }
 
-    /// <summary>Floor type covered by the structure per record (<c>Carbon.Maps.Building.StructureType</c>, 0 = none).</summary>
+    /// <summary>Floor type covered by the structure per record (<c>Carbon.Maps.Building.StructureKind</c>, 0 = none).</summary>
     [SerializeOrder(29)]
     public ReadOnlyMemory<byte> RecordFloorsBeneath { get; set; }
 
@@ -148,7 +148,7 @@ public sealed partial class MapChunkDelta : PacketBase<MapChunkDelta>, IPacketSt
     [SerializeOrder(31)]
     public ReadOnlyMemory<ushort> PlantedIndices { get; set; }
 
-    /// <summary>Tree type per planted tree (<c>Carbon.Maps.Props.MapPropType</c>), parallel to <see cref="PlantedIndices"/>.</summary>
+    /// <summary>Tree type per planted tree (<c>Carbon.Maps.Props.MapPropKind</c>), parallel to <see cref="PlantedIndices"/>.</summary>
     [SerializeOrder(32)]
     public ReadOnlyMemory<byte> PlantedTypes { get; set; }
 

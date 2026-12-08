@@ -17,4 +17,4 @@ public readonly record struct StructureRecord(
     byte AnchorOffsetX,
     byte AnchorOffsetY,
     StructureRotation Rotation,
-    StructureType FloorBeneath);
+    StructureKind FloorBeneath);

@@ -288,7 +288,7 @@ internal sealed class NeedsService
     /// <summary>Gets whether an intact wood bed stands on the tile.</summary>
     public bool IsIntactBed(int tileX, int tileY) =>
         _buildings.TryGetStructure(tileX, tileY, out StructureTile tile) &&
-        tile.Type == StructureType.WoodBed &&
+        tile.Type == StructureKind.WoodBed &&
         !tile.IsDestroyed;
 
     /// <summary>Gets whether the bed tile is under a roof (comfortable sleep).</summary>

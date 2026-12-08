@@ -176,7 +176,7 @@ public static class Program
             ? new SingleplayerAuthOptions(true, options.SingleplayerSecret)
             : SingleplayerAuthOptions.Disabled;
 
-        RoleCatalog roleCatalog = FileRoleCatalogLoader.LoadFromFileOrDefault(System.IO.Path.Combine(config.Directory, "roles.json"));
+        RoleCatalog roleCatalog = RoleCatalogLoader.LoadFromFileOrDefault(System.IO.Path.Combine(config.Directory, "roles.json"));
         RoleCommandAuthorization commandAuthorization = new(roleCatalog);
         ConnectionRoleTracker roleTracker = new(
             commandAuthorization,
@@ -273,7 +273,7 @@ public static class Program
         await using ConfiguredAsyncDisposable appScope = app.ConfigureAwait(false);
 
         // Audit TS-5: a failed tick stops the network app too, and the process exits non-zero so its supervisor restarts it.
-        WorldTickHostedRunner tickRunner = new(world, loggerFactory.CreateLogger<WorldTickHostedRunner>(), cts.Cancel);
+        WorldTickRunner tickRunner = new(world, loggerFactory.CreateLogger<WorldTickRunner>(), cts.Cancel);
 
         ushort activeTcpPort = options.TcpPort ?? ConfigurationManager.Instance.Get<NetworkSocketOptions>().Port;
         if (logger.IsEnabled(LogLevel.Information))

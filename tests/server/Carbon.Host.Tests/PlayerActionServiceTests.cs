@@ -660,7 +660,7 @@ public sealed class PlayerActionServiceTests
                 .StartCooldown(abilityId, this.Tick, durationTicks);
     }
 
-    private sealed class RecordingHost : IPlayerActionHost
+    private sealed class RecordingHost : IPlayerActionContext
     {
         private static readonly ItemRules s_rules = ItemRules.LoadShippedDefaults();
         private static readonly ProgressionConfig s_progression = ProgressionConfig.LoadShippedDefaults();

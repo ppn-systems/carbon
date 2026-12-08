@@ -8,4 +8,4 @@ namespace Carbon.Maps.Props;
 /// </summary>
 /// <param name="Stage">The growth stage.</param>
 /// <param name="Type">The tree type it grows into.</param>
-public readonly record struct TreeGrowth(TreeGrowthStage Stage, MapPropType Type);
+public readonly record struct TreeGrowth(TreeGrowthStage Stage, MapPropKind Type);

@@ -17,4 +17,4 @@ internal readonly record struct OutboundEquipmentChange(
     ushort Level,
     float MaxHealth,
     byte WeaponEnchantLines = 0,
-    ArmorFxSnapshot ArmorFx = default);
+    ArmorVfxSnapshot ArmorFx = default);

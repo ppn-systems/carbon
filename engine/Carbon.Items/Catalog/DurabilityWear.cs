@@ -5,6 +5,7 @@ using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
 using Carbon.Items.Enchanting;
 using Carbon.Items.Repair;
+using Carbon.Items.Enhancement;
 
 namespace Carbon.Items.Catalog;
 

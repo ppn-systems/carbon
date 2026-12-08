@@ -14,6 +14,7 @@ using Carbon.Items.Definitions;
 using Carbon.Items.Repair;
 using Carbon.Survival.Food;
 using Carbon.Desktop.VectorArt.Items;
+using Carbon.Items.Enhancement;
 
 namespace Carbon.Desktop.Hud.Inventory;
 

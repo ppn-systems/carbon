@@ -91,7 +91,7 @@ internal sealed class CombatModel
         bool magic = !weapon.IsEmpty && rules.Items.TryGet(weapon.ItemId, out ItemArchetype? def) && (def.Capabilities & ToolCapabilities.MagicFocus) != 0;
         float multiplier = magic ? stats.SpellPowerMultiplier : stats.AttackMultiplier;
         double crit = 1d + (stats.CritChance * (stats.CritDamage - 1d));
-        _probeSheet.SetBase(StatType.Defense, armor);
+        _probeSheet.SetBase(StatKind.Defense, armor);
         float landed = new ArmorDamageMitigation().Mitigate(_probeWorld, _probe, strike * multiplier);
         double swing = _profile.BaseSwingSeconds / Math.Max(1d, stats.AttackSpeedMultiplier);
         return landed * crit / swing;

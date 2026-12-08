@@ -121,7 +121,7 @@ public sealed partial class AuthoritativeWorld
         _statusEffects.Clear(victim.Entity); // ADR-029: death clears every status effect
 
         ushort killerArchetype = 0;
-        if (cause == DeathCause.Monster && _actorsByNetworkId.TryGetValue(killerNetworkId, out NpcActorMeta killer))
+        if (cause == DeathCause.Monster && _actorsByNetworkId.TryGetValue(killerNetworkId, out NpcActorProfile killer))
         {
             killerArchetype = killer.ArchetypeId;
         }

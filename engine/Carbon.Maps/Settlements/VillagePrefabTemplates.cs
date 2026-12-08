@@ -22,8 +22,8 @@ internal static class VillagePrefabTemplates
         cells[((H - 1) * W) + W - 1] = VillageBuildingTemplate.PillarCell;
         VillageFurniture[] furniture =
         [
-            new(StructureType.MarketStall, mirror ? 2 : 1, 1, StructureRotation.North),
-            new(StructureType.WoodChest, mirror ? 4 : 0, 2, StructureRotation.North),
+            new(StructureKind.MarketStall, mirror ? 2 : 1, 1, StructureRotation.North),
+            new(StructureKind.WoodChest, mirror ? 4 : 0, 2, StructureRotation.North),
         ];
         return new VillageBuildingTemplate("stall", VillageBuildingRole.Stall, W, H, cells, furniture, (mirror ? 2 : 1, 0), 0);
     }
@@ -40,9 +40,9 @@ internal static class VillagePrefabTemplates
         cells[((H - 1) * W) + W - 1] = VillageBuildingTemplate.PillarCell;
         VillageFurniture[] furniture =
         [
-            new(StructureType.Campfire, 2, 1, StructureRotation.North),
-            new(StructureType.WoodTable, 1, 3, StructureRotation.North),
-            new(StructureType.WoodTable, 3, 3, StructureRotation.North),
+            new(StructureKind.Campfire, 2, 1, StructureRotation.North),
+            new(StructureKind.WoodTable, 1, 3, StructureRotation.North),
+            new(StructureKind.WoodTable, 3, 3, StructureRotation.North),
         ];
         return new VillageBuildingTemplate("plaza", VillageBuildingRole.Plaza, W, H, cells, furniture, (2, 2), 0);
     }
@@ -59,10 +59,10 @@ internal static class VillagePrefabTemplates
 
         VillageFurniture[] furniture =
         [
-            new(StructureType.WoodChest, 1, 1, StructureRotation.North),
-            new(StructureType.WoodTable, 3, 1, StructureRotation.North),
-            new(StructureType.WoodChest, 5, 1, StructureRotation.North),
-            new(StructureType.MarketStall, 1, 5, StructureRotation.North),
+            new(StructureKind.WoodChest, 1, 1, StructureRotation.North),
+            new(StructureKind.WoodTable, 3, 1, StructureRotation.North),
+            new(StructureKind.WoodChest, 5, 1, StructureRotation.North),
+            new(StructureKind.MarketStall, 1, 5, StructureRotation.North),
         ];
         return new VillageBuildingTemplate("ore-exchange-7x6", VillageBuildingRole.OreExchange, W, H, cells, furniture, (1, 4), 1);
     }
@@ -81,11 +81,11 @@ internal static class VillagePrefabTemplates
 
         VillageFurniture[] furniture =
         [
-            new(StructureType.Stove, 1, 1, StructureRotation.North),
-            new(StructureType.WoodShelf, 3, 1, StructureRotation.North),
-            new(StructureType.WoodChest, 5, 1, StructureRotation.North),
-            new(StructureType.MarketStall, 1, 5, StructureRotation.North),
-            new(StructureType.WoodTable, 5, 5, StructureRotation.North),
+            new(StructureKind.Stove, 1, 1, StructureRotation.North),
+            new(StructureKind.WoodShelf, 3, 1, StructureRotation.North),
+            new(StructureKind.WoodChest, 5, 1, StructureRotation.North),
+            new(StructureKind.MarketStall, 1, 5, StructureRotation.North),
+            new(StructureKind.WoodTable, 5, 5, StructureRotation.North),
         ];
         return new VillageBuildingTemplate("food-market-7x6", VillageBuildingRole.FoodMarket, W, H, cells, furniture, (1, 4), 1);
     }
@@ -104,13 +104,13 @@ internal static class VillagePrefabTemplates
 
         VillageFurniture[] furniture =
         [
-            new(StructureType.WoodShelf, 1, 1, StructureRotation.North),
-            new(StructureType.WoodTable, 4, 1, StructureRotation.North),
-            new(StructureType.WoodShelf, 7, 1, StructureRotation.North),
-            new(StructureType.WoodChest, 1, 5, StructureRotation.North),
-            new(StructureType.WoodChest, 7, 5, StructureRotation.North),
-            new(StructureType.Campfire, 1, 10, StructureRotation.North),
-            new(StructureType.Campfire, 7, 10, StructureRotation.North),
+            new(StructureKind.WoodShelf, 1, 1, StructureRotation.North),
+            new(StructureKind.WoodTable, 4, 1, StructureRotation.North),
+            new(StructureKind.WoodShelf, 7, 1, StructureRotation.North),
+            new(StructureKind.WoodChest, 1, 5, StructureRotation.North),
+            new(StructureKind.WoodChest, 7, 5, StructureRotation.North),
+            new(StructureKind.Campfire, 1, 10, StructureRotation.North),
+            new(StructureKind.Campfire, 7, 10, StructureRotation.North),
         ];
         return new VillageBuildingTemplate("shrine-9x11-sanctuary", VillageBuildingRole.Shrine, W, H, cells, furniture, (4, 2), 1);
     }
@@ -127,13 +127,13 @@ internal static class VillagePrefabTemplates
 
         VillageFurniture[] furniture =
         [
-            new(StructureType.WoodTable, 3, 2, StructureRotation.North),
-            new(StructureType.WoodShelf, 1, 1, StructureRotation.North),
-            new(StructureType.WoodShelf, 5, 1, StructureRotation.North),
-            new(StructureType.WoodChest, 1, 4, StructureRotation.North),
-            new(StructureType.WoodChest, 5, 4, StructureRotation.North),
-            new(StructureType.Campfire, 1, 7, StructureRotation.North),
-            new(StructureType.Campfire, 5, 7, StructureRotation.North),
+            new(StructureKind.WoodTable, 3, 2, StructureRotation.North),
+            new(StructureKind.WoodShelf, 1, 1, StructureRotation.North),
+            new(StructureKind.WoodShelf, 5, 1, StructureRotation.North),
+            new(StructureKind.WoodChest, 1, 4, StructureRotation.North),
+            new(StructureKind.WoodChest, 5, 4, StructureRotation.North),
+            new(StructureKind.Campfire, 1, 7, StructureRotation.North),
+            new(StructureKind.Campfire, 5, 7, StructureRotation.North),
         ];
         return new VillageBuildingTemplate("shrine-7x7-sanctuary", VillageBuildingRole.Shrine, W, H, cells, furniture, (3, 3), 1);
     }

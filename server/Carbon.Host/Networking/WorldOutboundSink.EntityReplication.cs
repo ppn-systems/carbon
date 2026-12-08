@@ -96,7 +96,7 @@ internal sealed partial class WorldOutboundSink
         ushort level,
         float maxHealth = 0f,
         byte weaponEnchantLines = 0,
-        ArmorFxSnapshot armorFx = default)
+        ArmorVfxSnapshot armorFx = default)
     {
         if (this.TryCollectStreamTargets(recipientConnectionIds, out List<IConnection>? targets))
         {
@@ -105,7 +105,7 @@ internal sealed partial class WorldOutboundSink
     }
 
     /// <summary>Copies the worn-armour forge levels and glows onto an equipment broadcast (ADR-055).</summary>
-    internal static void FillArmorFx(EntityEquipmentChanged pkt, in ArmorFxSnapshot fx)
+    internal static void FillArmorFx(EntityEquipmentChanged pkt, in ArmorVfxSnapshot fx)
     {
         pkt.HeadUpgradeLevel = fx.HeadLevel;
         pkt.ChestUpgradeLevel = fx.ChestLevel;
@@ -118,7 +118,7 @@ internal sealed partial class WorldOutboundSink
     }
 
     /// <summary>Copies the worn-armour forge levels and glows onto a spawn (ADR-055).</summary>
-    internal static void FillArmorFx(EntitySpawn pkt, in ArmorFxSnapshot fx)
+    internal static void FillArmorFx(EntitySpawn pkt, in ArmorVfxSnapshot fx)
     {
         pkt.HeadUpgradeLevel = fx.HeadLevel;
         pkt.ChestUpgradeLevel = fx.ChestLevel;
@@ -142,7 +142,7 @@ internal sealed partial class WorldOutboundSink
         ushort level,
         float maxHealth,
         byte weaponEnchantLines,
-        ArmorFxSnapshot armorFx,
+        ArmorVfxSnapshot armorFx,
         ILogger logger)
     {
         try
@@ -208,7 +208,7 @@ internal sealed partial class WorldOutboundSink
             pkt.AppearanceOptions = spawn.Look.ToOptionArray(pkt.AppearanceOptions);
             pkt.MonsterRank = spawn.MonsterRank;
             pkt.WeaponEnchantLines = spawn.WeaponEnchantLines;
-            ArmorFxSnapshot spawnFx = spawn.ArmorFx;
+            ArmorVfxSnapshot spawnFx = spawn.ArmorFx;
             FillArmorFx(pkt, in spawnFx);
             pkt.VisualEffects = spawn.VisualEffects;
 

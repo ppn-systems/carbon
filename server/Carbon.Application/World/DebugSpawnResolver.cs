@@ -40,7 +40,7 @@ internal static class DebugSpawnResolver
         }
         else if (overrides.SpawnBiome is { } biomeName)
         {
-            if (!Enum.TryParse(biomeName, ignoreCase: true, out BiomeType biome) || !Enum.IsDefined(biome))
+            if (!Enum.TryParse(biomeName, ignoreCase: true, out BiomeKind biome) || !Enum.IsDefined(biome))
             {
                 throw new ArgumentException($"Unknown biome '{biomeName}'.", nameof(overrides));
             }
@@ -58,8 +58,8 @@ internal static class DebugSpawnResolver
             string[] parts = poiName.Split(':', 3, StringSplitOptions.TrimEntries);
             VillageBuildingRole role = VillageBuildingRole.Stall;
             bool inside = parts.Length == 3 && parts[2].Equals("inside", StringComparison.OrdinalIgnoreCase);
-            if (!Enum.TryParse(parts[0], ignoreCase: true, out PointOfInterestType poiType) || !Enum.IsDefined(poiType) ||
-                poiType == PointOfInterestType.None ||
+            if (!Enum.TryParse(parts[0], ignoreCase: true, out PointOfInterestKind poiType) || !Enum.IsDefined(poiType) ||
+                poiType == PointOfInterestKind.None ||
                 (parts.Length >= 2 && (!Enum.TryParse(parts[1], ignoreCase: true, out role) || !Enum.IsDefined(role))) ||
                 (parts.Length == 3 && !inside))
             {
@@ -77,7 +77,7 @@ internal static class DebugSpawnResolver
 
     // Nearest point of interest of a type by site rings around the spawn: in front of a village building (the market
     // stall unless another role is asked for), else three tiles south of its centre.
-    internal static (int X, int Y)? FindNearestPoi(ProceduralWorldGenerator generator, PointOfInterestType type, VillageBuildingRole role, bool inside, (int X, int Y) from)
+    internal static (int X, int Y)? FindNearestPoi(ProceduralWorldGenerator generator, PointOfInterestKind type, VillageBuildingRole role, bool inside, (int X, int Y) from)
     {
         int sx0 = (int)MathF.Floor(from.X / (float)PointOfInterestResolver.SiteSize);
         int sy0 = (int)MathF.Floor(from.Y / (float)PointOfInterestResolver.SiteSize);

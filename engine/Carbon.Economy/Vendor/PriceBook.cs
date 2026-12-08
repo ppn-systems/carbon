@@ -178,7 +178,7 @@ public sealed class PriceBook
     public long GetCraftingFee(CraftingRecipe recipe)
     {
         ArgumentNullException.ThrowIfNull(recipe);
-        CraftingFeeRules fees = this.Config.CraftingFees;
+        CraftingFeeConfig fees = this.Config.CraftingFees;
         long flat = recipe.Station switch
         {
             CraftingStation.None => fees.None,

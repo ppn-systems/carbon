@@ -36,7 +36,7 @@ internal static class TerrainSurface
     /// <summary>Gets a value indicating whether the biome is open water.</summary>
     /// <param name="biome">The biome.</param>
     /// <returns><c>true</c> for shallow and deep water.</returns>
-    public static bool IsWater(BiomeType biome) => biome is BiomeType.ShallowWater or BiomeType.DeepOcean;
+    public static bool IsWater(BiomeKind biome) => biome is BiomeKind.ShallowWater or BiomeKind.DeepOcean;
 
     /// <summary>
     /// Brightness of water at a depth (ADR-032): 1 at the waterline, darkening smoothly to 0.5 on the abyss floor,

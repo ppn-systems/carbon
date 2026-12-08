@@ -23,6 +23,7 @@ using Carbon.Simulation.World;
 using Carbon.Survival.Config;
 using FluentAssertions;
 using Xunit;
+using Carbon.Items.Enhancement;
 
 namespace Carbon.Host.Tests;
 
@@ -34,7 +35,7 @@ public sealed class CharacterPersistenceTests
         CharacterRecord fresh = Character() with { InventoryBlob = [], Flags = CharacterTraits.None };
         InventoryContainer inventory = new(PlayerInventoryLayout.TotalCapacity);
 
-        CharacterRecord loaded = CharacterPersistence.LoadInventory(fresh, inventory);
+        CharacterRecord loaded = CharacterPersistenceService.LoadInventory(fresh, inventory);
 
         loaded.Flags.HasFlag(CharacterTraits.StarterLoadoutGranted).Should().BeTrue();
         inventory.Slots.ToArray().Should().Contain(s => !s.IsEmpty);
@@ -50,7 +51,7 @@ public sealed class CharacterPersistenceTests
         CharacterRecord old = Character() with { InventoryBlob = blob, Flags = CharacterTraits.None };
         InventoryContainer inventory = new(PlayerInventoryLayout.TotalCapacity);
 
-        CharacterRecord loaded = CharacterPersistence.LoadInventory(old, inventory);
+        CharacterRecord loaded = CharacterPersistenceService.LoadInventory(old, inventory);
 
         loaded.Flags.HasFlag(CharacterTraits.StarterLoadoutGranted).Should().BeTrue("the old row is reset, not crashed on");
         inventory.Slots.ToArray().Should().Contain(s => !s.IsEmpty);
@@ -62,7 +63,7 @@ public sealed class CharacterPersistenceTests
         CharacterRecord fresh = Character() with { InventoryBlob = [], Flags = CharacterTraits.None, Class = HeroArchetypeClass.None };
         InventoryContainer inventory = new(PlayerInventoryLayout.TotalCapacity);
 
-        CharacterRecord loaded = CharacterPersistence.LoadInventory(fresh, inventory);
+        CharacterRecord loaded = CharacterPersistenceService.LoadInventory(fresh, inventory);
 
         loaded.Flags.HasFlag(CharacterTraits.StarterLoadoutGranted).Should().BeTrue();
         inventory.Slots.ToArray().Should().OnlyContain(s => s.IsEmpty, "a classless character has no starter kit to fall back to (ADR-030)");
@@ -76,7 +77,7 @@ public sealed class CharacterPersistenceTests
         CharacterRecord record = Character() with { InventoryBlob = InventoryBinaryCodec.Serialize(saved), Flags = CharacterTraits.None };
         InventoryContainer inventory = new(PlayerInventoryLayout.TotalCapacity);
 
-        CharacterRecord loaded = CharacterPersistence.LoadInventory(record, inventory);
+        CharacterRecord loaded = CharacterPersistenceService.LoadInventory(record, inventory);
 
         loaded.Should().BeSameAs(record);
         inventory.GetSlot(3).Should().Be(new ItemSlot(4U, 7));
@@ -97,7 +98,7 @@ public sealed class CharacterPersistenceTests
         CharacterRecord record = Character() with { InventoryBlob = InventoryBinaryCodec.Serialize(saved), Flags = CharacterTraits.None };
         InventoryContainer inventory = new(PlayerInventoryLayout.TotalCapacity);
 
-        _ = CharacterPersistence.LoadInventory(record, inventory);
+        _ = CharacterPersistenceService.LoadInventory(record, inventory);
 
         ItemSlot loaded = inventory.GetSlot(PlayerInventoryLayout.HeadSlot);
         loaded.Should().Be(sword);
@@ -118,7 +119,7 @@ public sealed class CharacterPersistenceTests
         inventory.SetSlot(2, ItemEnhancementPolicy.WithUpgradeLevel(new ItemSlot(StarterGameCatalog.WoodAxe, 1, 0, axeMax), 5) with { Durability = axeMax * 1.25f });
         inventory.SetSlot(3, new ItemSlot(StarterGameCatalog.WoodLog, 12));
 
-        int clamped = CharacterPersistence.ClampDurability(rules, inventory);
+        int clamped = CharacterPersistenceService.ClampDurability(rules, inventory);
 
         clamped.Should().Be(1);
         inventory.GetSlot(0).Durability.Should().Be(axeMax, "an axe saved under a higher max loads as full, not above 100 %");
@@ -132,7 +133,7 @@ public sealed class CharacterPersistenceTests
     {
         CharacterRecord legacy = Character() with { ProgressionBlob = null, UnlockedSkills = (CharacterSkillMask)0b101UL };
 
-        CharacterPersistence.LoadProgression(legacy).UnlockedSkillMask.Should().Be((CharacterSkillMask)0b101UL);
+        CharacterPersistenceService.LoadProgression(legacy).UnlockedSkillMask.Should().Be((CharacterSkillMask)0b101UL);
     }
 
     [Fact]
@@ -257,14 +258,14 @@ public sealed class CharacterPersistenceTests
             ItemRules rules = ItemRules.LoadShippedDefaults();
             NeedsService needs = new(this.Simulation, new BuildingGrid(), 32f, () => rules, () => null, new NeedsConfig(), null, TestGameplayEntropy.Create(1UL));
             StatusEffectService statusEffects = new(this.Simulation, 30, null, CreatureContent.LoadDefault().Catalog, TestGameplayEntropy.Create(1UL));
-            this.Persistence = new CharacterPersistence(this.Simulation, needs, statusEffects, TimeProvider.System);
+            this.Persistence = new CharacterPersistenceService(this.Simulation, needs, statusEffects, TimeProvider.System);
         }
 
         public WorldSimulation Simulation { get; } = new();
 
         public Dictionary<ulong, PlayerState> Players { get; } = new();
 
-        public CharacterPersistence Persistence { get; }
+        public CharacterPersistenceService Persistence { get; }
 
         public PlayerState Join(Vector2 position)
         {

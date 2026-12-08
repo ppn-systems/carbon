@@ -23,19 +23,19 @@ public sealed class OreLadderTests
     private static readonly PropHarvestTable s_harvest = PropHarvestTable.LoadEmbedded();
 
     // Vein → its ore, in ladder order (steel is a furnace alloy, gold is the jewellery metal beside the ladder).
-    private static readonly (MapPropType Vein, string Ore)[] s_ladder =
+    private static readonly (MapPropKind Vein, string Ore)[] s_ladder =
     [
-        (MapPropType.CopperVein, "copper_ore"),
-        (MapPropType.IronVein, "iron_ore"),
-        (MapPropType.SilverVein, "silverthorn_ore"),
-        (MapPropType.EmberiteVein, "emberite_ore"),
-        (MapPropType.StarfallVein, "starfall_ore"),
+        (MapPropKind.CopperVein, "copper_ore"),
+        (MapPropKind.IronVein, "iron_ore"),
+        (MapPropKind.SilverVein, "silverthorn_ore"),
+        (MapPropKind.EmberiteVein, "emberite_ore"),
+        (MapPropKind.StarfallVein, "starfall_ore"),
     ];
 
     [Fact]
     public void PropHarvest_SilverVein_DropsSilverthornOre()
     {
-        ItemSlot drop = PropHarvestCatalog.ResolveDrop(s_rules, s_harvest, MapPropType.SilverVein, out uint xp);
+        ItemSlot drop = PropHarvestDropResolver.ResolveDrop(s_rules, s_harvest, MapPropKind.SilverVein, out uint xp);
 
         drop.ItemId.Should().Be(s_rules.ItemCatalog.ResolveId("silverthorn_ore"), "silver veins no longer drop iron ore");
         drop.Quantity.Should().BePositive();
@@ -45,21 +45,21 @@ public sealed class OreLadderTests
     [Fact]
     public void PropHarvest_GoldVein_DropsGoldOre()
     {
-        ItemSlot drop = PropHarvestCatalog.ResolveDrop(s_rules, s_harvest, MapPropType.GoldVein, out _);
+        ItemSlot drop = PropHarvestDropResolver.ResolveDrop(s_rules, s_harvest, MapPropKind.GoldVein, out _);
         drop.ItemId.Should().Be(s_rules.ItemCatalog.ResolveId("gold_ore"), "gold veins drop gold ore instead of rough gems");
 
         uint gem = s_rules.ItemCatalog.ResolveId("rough_gem");
-        PropHarvestCatalog.ResolveBonusDrop(s_rules, s_harvest, MapPropType.GoldVein, roll: 0.01f).ItemId.Should().Be(gem, "a low roll keeps the rough gem as a bonus");
-        PropHarvestCatalog.ResolveBonusDrop(s_rules, s_harvest, MapPropType.GoldVein, roll: 0.99f).IsEmpty.Should().BeTrue("most gold veins give no gem");
-        PropHarvestCatalog.ResolveBonusDrop(s_rules, s_harvest, MapPropType.IronVein, roll: 0f).IsEmpty.Should().BeTrue("only gold veins carry the gem bonus");
+        PropHarvestDropResolver.ResolveBonusDrop(s_rules, s_harvest, MapPropKind.GoldVein, roll: 0.01f).ItemId.Should().Be(gem, "a low roll keeps the rough gem as a bonus");
+        PropHarvestDropResolver.ResolveBonusDrop(s_rules, s_harvest, MapPropKind.GoldVein, roll: 0.99f).IsEmpty.Should().BeTrue("most gold veins give no gem");
+        PropHarvestDropResolver.ResolveBonusDrop(s_rules, s_harvest, MapPropKind.IronVein, roll: 0f).IsEmpty.Should().BeTrue("only gold veins carry the gem bonus");
     }
 
     [Fact]
     public void OreLadder_EveryVein_DropsItsOreAndEveryOre_SmeltsToAnIngot()
     {
-        foreach ((MapPropType vein, string ore) in s_ladder)
+        foreach ((MapPropKind vein, string ore) in s_ladder)
         {
-            PropHarvestCatalog.ResolveDrop(s_rules, s_harvest, vein, out _).ItemId.Should().Be(s_rules.ItemCatalog.ResolveId(ore), $"{vein} drops {ore}");
+            PropHarvestDropResolver.ResolveDrop(s_rules, s_harvest, vein, out _).ItemId.Should().Be(s_rules.ItemCatalog.ResolveId(ore), $"{vein} drops {ore}");
             s_rules.RecipeCatalog.Smelting.TryGetByInput(s_rules.ItemCatalog.ResolveId(ore), out _).Should().BeTrue($"{ore} smelts at a furnace");
         }
 
@@ -71,22 +71,22 @@ public sealed class OreLadderTests
     {
         byte[] veinTiers = [.. s_ladder.Select(l => Vein(l.Vein).Destructibility.HarvestTier)];
         veinTiers.Should().BeInAscendingOrder("each vein up the ladder needs a better pickaxe").And.OnlyHaveUniqueItems();
-        Vein(MapPropType.GoldVein).Destructibility.HarvestTier.Should().Be(3, "gold sits beside silverthorn");
+        Vein(MapPropKind.GoldVein).Destructibility.HarvestTier.Should().Be(3, "gold sits beside silverthorn");
 
         byte[] pickaxeTiers = [.. s_rules.Items.All.ToArray()
             .Where(i => i.Category == ItemCategory.Tool && (i.Capabilities & ToolCapabilities.MineMineral) != 0)
             .Select(i => i.HarvestTier)];
-        foreach ((MapPropType vein, string _) in s_ladder)
+        foreach ((MapPropKind vein, string _) in s_ladder)
         {
             byte tier = Vein(vein).Destructibility.HarvestTier;
             pickaxeTiers.Should().Contain(t => t >= tier, $"some pickaxe can mine {vein} (tier {tier})");
         }
 
         // The pickaxe that mines a vein is forged from the ingots of the vein below it.
-        PickaxeTier("crystal_pickaxe").Should().Be(Vein(MapPropType.SilverVein).Destructibility.HarvestTier);
-        PickaxeTier("silverthorn_pickaxe").Should().Be(Vein(MapPropType.EmberiteVein).Destructibility.HarvestTier);
-        PickaxeTier("emberite_pickaxe").Should().Be(Vein(MapPropType.StarfallVein).Destructibility.HarvestTier);
-        PickaxeTier("crystal_pickaxe").Should().BeLessThan(Vein(MapPropType.EmberiteVein).Destructibility.HarvestTier, "a tier 3 pick cannot mine emberite");
+        PickaxeTier("crystal_pickaxe").Should().Be(Vein(MapPropKind.SilverVein).Destructibility.HarvestTier);
+        PickaxeTier("silverthorn_pickaxe").Should().Be(Vein(MapPropKind.EmberiteVein).Destructibility.HarvestTier);
+        PickaxeTier("emberite_pickaxe").Should().Be(Vein(MapPropKind.StarfallVein).Destructibility.HarvestTier);
+        PickaxeTier("crystal_pickaxe").Should().BeLessThan(Vein(MapPropKind.EmberiteVein).Destructibility.HarvestTier, "a tier 3 pick cannot mine emberite");
     }
 
     [Fact]
@@ -136,7 +136,7 @@ public sealed class OreLadderTests
         }
     }
 
-    private static MapProp Vein(MapPropType type) => MapProp.Create(type, 0, 0, 16f, 16f, 21f, true, 0u, 0u);
+    private static MapProp Vein(MapPropKind type) => MapProp.Create(type, 0, 0, 16f, 16f, 21f, true, 0u, 0u);
 
     private static byte PickaxeTier(string code) => s_rules.Items.TryGet(s_rules.ItemCatalog.ResolveId(code), out ItemArchetype? pick) ? pick.HarvestTier : (byte)0;
 

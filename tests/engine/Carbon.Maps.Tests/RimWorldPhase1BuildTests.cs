@@ -13,14 +13,14 @@ public sealed class RimWorldPhase1BuildTests
     {
         StructureCatalog catalog = ConstructionFixtures.Catalog;
 
-        catalog.TryGet(StructureType.Workbench, out StructureDefinition workbench).Should().BeTrue();
+        catalog.TryGet(StructureKind.Workbench, out StructureDefinition workbench).Should().BeTrue();
         workbench.HasInteractionCell.Should().BeTrue();
         workbench.GetRotatedInteractionCell(10, 20, StructureRotation.North).Should().Be((10, 21));
         workbench.GetRotatedInteractionCell(10, 20, StructureRotation.East).Should().Be((9, 20));
         workbench.GetRotatedInteractionCell(10, 20, StructureRotation.South).Should().Be((11, 19));
         workbench.GetRotatedInteractionCell(10, 20, StructureRotation.West).Should().Be((11, 21));
 
-        catalog.TryGet(StructureType.RoofPillar, out StructureDefinition pillar).Should().BeTrue();
+        catalog.TryGet(StructureKind.RoofPillar, out StructureDefinition pillar).Should().BeTrue();
         pillar.SupportOverlayRadius.Should().Be(6);
     }
 }

@@ -26,7 +26,7 @@ public sealed class PostgresChunkDeltaStore : IChunkDeltaStore
         _dataSource = dataSource ?? throw new ArgumentNullException(nameof(dataSource));
 
     /// <inheritdoc/>
-    public async Task<IReadOnlyList<PersistedChunkDelta>> LoadAllAsync(CancellationToken ct = default)
+    public async Task<IReadOnlyList<ChunkDeltaRecord>> LoadAllAsync(CancellationToken ct = default)
     {
         NpgsqlConnection conn = await _dataSource.OpenConnectionAsync(ct).ConfigureAwait(false);
         await using ConfiguredAsyncDisposable connScope = conn.ConfigureAwait(false);
@@ -38,7 +38,7 @@ public sealed class PostgresChunkDeltaStore : IChunkDeltaStore
     }
 
     /// <inheritdoc/>
-    public async Task<IReadOnlyList<PersistedChunkDelta>> LoadAllForWorldAsync(string worldId, CancellationToken ct = default)
+    public async Task<IReadOnlyList<ChunkDeltaRecord>> LoadAllForWorldAsync(string worldId, CancellationToken ct = default)
     {
         NpgsqlConnection conn = await _dataSource.OpenConnectionAsync(ct).ConfigureAwait(false);
         await using ConfiguredAsyncDisposable connScope = conn.ConfigureAwait(false);
@@ -51,7 +51,7 @@ public sealed class PostgresChunkDeltaStore : IChunkDeltaStore
     }
 
     /// <inheritdoc/>
-    public async Task SaveBatchAsync(IReadOnlyList<PersistedChunkDelta> deltas, CancellationToken ct = default)
+    public async Task SaveBatchAsync(IReadOnlyList<ChunkDeltaRecord> deltas, CancellationToken ct = default)
     {
         ArgumentNullException.ThrowIfNull(deltas);
         if (deltas.Count == 0)
@@ -70,7 +70,7 @@ public sealed class PostgresChunkDeltaStore : IChunkDeltaStore
 
         for (int i = 0; i < deltas.Count; i++)
         {
-            PersistedChunkDelta d = deltas[i];
+            ChunkDeltaRecord d = deltas[i];
             NpgsqlBatchCommand item = new(PersistenceStoreSql.ChunkDeltaUpsertSql);
             _ = item.Parameters.Add(new NpgsqlParameter("world_id", NpgsqlDbType.Text) { Value = d.WorldId });
             _ = item.Parameters.Add(new NpgsqlParameter("cx", NpgsqlDbType.Integer) { Value = d.ChunkX });

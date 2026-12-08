@@ -24,7 +24,7 @@ internal static class MenuBackdropSite
     private const int SpanYTiles = 50;
 
     /// <summary>Returns the chosen centre tile; <paramref name="biomeAt"/> gives the biome of a world tile.</summary>
-    public static (int X, int Y) Choose(Func<int, int, BiomeType> biomeAt, (int X, int Y) spawn)
+    public static (int X, int Y) Choose(Func<int, int, BiomeKind> biomeAt, (int X, int Y) spawn)
     {
         ArgumentNullException.ThrowIfNull(biomeAt);
         (int X, int Y) best = spawn;
@@ -49,7 +49,7 @@ internal static class MenuBackdropSite
     }
 
     /// <summary>Scores the view centred on a tile: distinct biomes, plus 3 when water covers 8 %–45 % of it.</summary>
-    public static int Score(Func<int, int, BiomeType> biomeAt, int centreX, int centreY)
+    public static int Score(Func<int, int, BiomeKind> biomeAt, int centreX, int centreY)
     {
         ArgumentNullException.ThrowIfNull(biomeAt);
         Span<bool> seen = stackalloc bool[256];
@@ -61,14 +61,14 @@ internal static class MenuBackdropSite
             {
                 int x = centreX - (SpanXTiles / 2) + (sx * SpanXTiles / (SamplesX - 1));
                 int y = centreY - (SpanYTiles / 2) + (sy * SpanYTiles / (SamplesY - 1));
-                BiomeType biome = biomeAt(x, y);
+                BiomeKind biome = biomeAt(x, y);
                 if (!seen[(byte)biome])
                 {
                     seen[(byte)biome] = true;
                     distinct++;
                 }
 
-                if (biome is BiomeType.DeepOcean or BiomeType.ShallowWater)
+                if (biome is BiomeKind.DeepOcean or BiomeKind.ShallowWater)
                 {
                     water++;
                 }

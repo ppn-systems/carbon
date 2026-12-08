@@ -78,7 +78,7 @@ internal static partial class LocalizationStore
     /// <summary>Key literals referenced from production code, with their locations.</summary>
     public static IReadOnlyList<SourceLiteral> KeyReferences() => [.. CodeLiterals.Where(l => LooksLikeKeyReference(l.Text))];
 
-    /// <summary>Keys derived from stable config ids and <c>BiomeType</c> / <c>StructureType</c> names (ADR-023 D4).</summary>
+    /// <summary>Keys derived from stable config ids and <c>BiomeKind</c> / <c>StructureKind</c> names (ADR-023 D4).</summary>
     public static IReadOnlySet<string> DerivedKeys()
     {
         HashSet<string> keys = new(StringComparer.Ordinal);
@@ -154,7 +154,7 @@ internal static partial class LocalizationStore
             }
         }
 
-        foreach (Carbon.Maps.Biomes.BiomeType biome in Enum.GetValues<Carbon.Maps.Biomes.BiomeType>())
+        foreach (Carbon.Maps.Biomes.BiomeKind biome in Enum.GetValues<Carbon.Maps.Biomes.BiomeKind>())
         {
             keys.Add(GameText.BiomeKey(biome));
         }
@@ -171,9 +171,9 @@ internal static partial class LocalizationStore
             keys.Add(EntityNameKeys.NpcKey(Carbon.Items.Catalog.WorldActorCatalog.GetNpcSpec((ushort)id).Name));
         }
 
-        foreach (Carbon.Maps.Building.Structures.StructureType structure in Enum.GetValues<Carbon.Maps.Building.Structures.StructureType>())
+        foreach (Carbon.Maps.Building.Structures.StructureKind structure in Enum.GetValues<Carbon.Maps.Building.Structures.StructureKind>())
         {
-            if (structure != Carbon.Maps.Building.Structures.StructureType.None)
+            if (structure != Carbon.Maps.Building.Structures.StructureKind.None)
             {
                 keys.Add(GameText.StructureKey(structure));
             }

@@ -9,39 +9,39 @@ namespace Carbon.Maps.Tests;
 public sealed class WhittakerBiomeResolverTests
 {
     [Theory]
-    [InlineData(0.10f, 0.5f, 0.5f, BiomeType.DeepOcean)]
-    [InlineData(0.28f, 0.5f, 0.5f, BiomeType.ShallowWater)]
-    [InlineData(0.35f, 0.5f, 0.5f, BiomeType.BeachSand)]
-    [InlineData(0.85f, 0.2f, 0.5f, BiomeType.FrozenTundra)]
-    [InlineData(0.85f, 0.85f, 0.5f, BiomeType.VolcanicAshland)]
-    [InlineData(0.50f, 0.15f, 0.5f, BiomeType.FrozenTundra)]
-    [InlineData(0.50f, 0.80f, 0.15f, BiomeType.DuneDesert)]
-    [InlineData(0.50f, 0.75f, 0.85f, BiomeType.TropicalJungle)]
-    [InlineData(0.50f, 0.50f, 0.85f, BiomeType.MistySwamp)]
-    [InlineData(0.50f, 0.50f, 0.60f, BiomeType.AncientForest)]
-    [InlineData(0.50f, 0.50f, 0.40f, BiomeType.LushPlains)]
-    [InlineData(0.90f, 0.10f, 0.50f, BiomeType.AlpinePeaks)]
-    [InlineData(0.50f, 0.65f, 0.35f, BiomeType.Savanna)]
-    [InlineData(0.50f, 0.50f, 0.68f, BiomeType.BlossomWoods)]
+    [InlineData(0.10f, 0.5f, 0.5f, BiomeKind.DeepOcean)]
+    [InlineData(0.28f, 0.5f, 0.5f, BiomeKind.ShallowWater)]
+    [InlineData(0.35f, 0.5f, 0.5f, BiomeKind.BeachSand)]
+    [InlineData(0.85f, 0.2f, 0.5f, BiomeKind.FrozenTundra)]
+    [InlineData(0.85f, 0.85f, 0.5f, BiomeKind.VolcanicAshland)]
+    [InlineData(0.50f, 0.15f, 0.5f, BiomeKind.FrozenTundra)]
+    [InlineData(0.50f, 0.80f, 0.15f, BiomeKind.DuneDesert)]
+    [InlineData(0.50f, 0.75f, 0.85f, BiomeKind.TropicalJungle)]
+    [InlineData(0.50f, 0.50f, 0.85f, BiomeKind.MistySwamp)]
+    [InlineData(0.50f, 0.50f, 0.60f, BiomeKind.AncientForest)]
+    [InlineData(0.50f, 0.50f, 0.40f, BiomeKind.LushPlains)]
+    [InlineData(0.90f, 0.10f, 0.50f, BiomeKind.AlpinePeaks)]
+    [InlineData(0.50f, 0.65f, 0.35f, BiomeKind.Savanna)]
+    [InlineData(0.50f, 0.50f, 0.68f, BiomeKind.BlossomWoods)]
     public void Resolve_CorrectlyMapsWhittakerBiomes(
         float elevation,
         float temperature,
         float moisture,
-        BiomeType expectedBiome)
+        BiomeKind expectedBiome)
     {
-        BiomeType actual = WhittakerBiomeResolver.Resolve(elevation, temperature, moisture);
+        BiomeKind actual = WhittakerBiomeResolver.Resolve(elevation, temperature, moisture);
         Assert.Equal(expectedBiome, actual);
     }
 
     [Fact]
     public void BiomeProperties_AllBiomesHaveDefinedProperties()
     {
-        foreach (BiomeType biome in Enum.GetValues<BiomeType>())
+        foreach (BiomeKind biome in Enum.GetValues<BiomeKind>())
         {
             ref readonly BiomeProperties props = ref BiomeProperties.Get(biome);
             Assert.Equal(biome, props.Type);
 
-            if (biome is BiomeType.DeepOcean or BiomeType.SkyAbyss)
+            if (biome is BiomeKind.DeepOcean or BiomeKind.SkyAbyss)
             {
                 Assert.True(props.IsSolid);
                 Assert.Equal(0f, props.MoveSpeedMultiplier);

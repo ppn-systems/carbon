@@ -42,13 +42,13 @@ public interface IVectorArtStore
     /// <returns><see langword="true"/> when the catalog declares it.</returns>
     bool TryGetTreeSapling([NotNullWhen(true)] out CompiledPropArt? sapling);
 
-    /// <summary>Resolves a compiled natural prop/tree definition by <c>MapPropType</c> (<c>1..22</c>).</summary>
+    /// <summary>Resolves a compiled natural prop/tree definition by <c>MapPropKind</c> (<c>1..22</c>).</summary>
     bool TryGetProp(byte propType, [NotNullWhen(true)] out CompiledPropArt? prop);
 
-    /// <summary>Resolves a compiled biome visual blueprint by <c>BiomeType</c> (<c>0..13</c>).</summary>
+    /// <summary>Resolves a compiled biome visual blueprint by <c>BiomeKind</c> (<c>0..13</c>).</summary>
     bool TryGetBiome(byte biomeId, [NotNullWhen(true)] out CompiledBiomeArt? biome);
 
-    /// <summary>Resolves a compiled structure blueprint by <c>StructureType</c> (<c>1..8</c>).</summary>
+    /// <summary>Resolves a compiled structure blueprint by <c>StructureKind</c> (<c>1..8</c>).</summary>
     bool TryGetStructure(byte structureType, [NotNullWhen(true)] out CompiledStructureArt? structureArt);
 
     /// <summary>Gets the human-readable localized/standardized display name for <paramref name="biomeId"/>.</summary>

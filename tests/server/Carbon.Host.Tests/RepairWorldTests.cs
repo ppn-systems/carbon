@@ -157,14 +157,14 @@ public sealed class RepairWorldTests
         StationHarness h = new();
         h.Inventory.Venues.GetRepairStationTier(h.Position, RepairVenue.Station, h.Table).Should().Be(0, "nothing is built yet");
 
-        h.Grid.ForcePlaceStructure(6, 0, StructureType.Workbench);
+        h.Grid.ForcePlaceStructure(6, 0, StructureKind.Workbench);
         h.Inventory.Venues.GetRepairStationTier(h.Position, RepairVenue.Station, h.Table).Should().Be(0, "6 tiles is beyond stations.stationReachTiles (5)");
 
-        h.Grid.ForcePlaceStructure(2, 0, StructureType.Workbench);
+        h.Grid.ForcePlaceStructure(2, 0, StructureKind.Workbench);
         h.Inventory.Venues.GetRepairStationTier(h.Position, RepairVenue.Station, h.Table).Should().Be(1, "repair.json stations.workbench");
         h.Inventory.Venues.GetRepairStationTier(h.Position, RepairVenue.Blacksmith, h.Table).Should().Be(0, "no blacksmith in reach");
 
-        h.Grid.ForcePlaceStructure(-2, 0, StructureType.ForgeAnvil);
+        h.Grid.ForcePlaceStructure(-2, 0, StructureKind.ForgeAnvil);
         h.Inventory.Venues.GetRepairStationTier(h.Position, RepairVenue.Station, h.Table).Should().Be(2, "an anvil beats a workbench");
 
         h.BlacksmithNearby = true;
@@ -175,7 +175,7 @@ public sealed class RepairWorldTests
     public void Repair_IronGearAtAWorkbenchOnly_IsRefusedForTheStationTier()
     {
         StationHarness h = new();
-        h.Grid.ForcePlaceStructure(2, 0, StructureType.Workbench);
+        h.Grid.ForcePlaceStructure(2, 0, StructureKind.Workbench);
         uint chest = h.Rules.ItemCatalog.ResolveId("iron_chestplate");
         uint ingot = h.Rules.ItemCatalog.ResolveId("iron_ingot");
         h.Player.Inventory.SetSlot(Chest, new ItemSlot(chest, 1, InstanceId: 3, Durability: 130f));
@@ -310,7 +310,7 @@ public sealed class RepairWorldTests
                 {
                     for (int sx = -ring; sx <= ring; sx++)
                     {
-                        if (gen.Landmarks.GetSite(sx, sy).Type != PointOfInterestType.RiverVillage)
+                        if (gen.Landmarks.GetSite(sx, sy).Type != PointOfInterestKind.RiverVillage)
                         {
                             continue;
                         }

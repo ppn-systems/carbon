@@ -49,7 +49,7 @@ internal sealed class ConstructionSession
         float tileSize,
         int tileX,
         int tileY,
-        StructureType type,
+        StructureKind type,
         StructureRotation rotation)
     {
         if (!ReferenceEquals(_previewWorld, world) || !ReferenceEquals(_previewCatalog, catalog) || _previewService is null)

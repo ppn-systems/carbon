@@ -68,7 +68,7 @@ public sealed partial class ItemHandlers
                 sender,
                 trader,
                 TradeBatchKind.Sell,
-                new WorldMutationOutcome(OpStatus.Invalid, new TradeBatchReceipt(TradeBatchError.InvalidRequest, byte.MaxValue).Pack()),
+                new WorldMutationOutcome(OpStatus.Invalid, new TraderBatchReceipt(TradeBatchError.InvalidRequest, byte.MaxValue).Pack()),
                 ct).ConfigureAwait(false);
             return;
         }
@@ -108,7 +108,7 @@ public sealed partial class ItemHandlers
                 sender,
                 trader,
                 TradeBatchKind.Buy,
-                new WorldMutationOutcome(OpStatus.Invalid, new TradeBatchReceipt(TradeBatchError.InvalidRequest, byte.MaxValue).Pack()),
+                new WorldMutationOutcome(OpStatus.Invalid, new TraderBatchReceipt(TradeBatchError.InvalidRequest, byte.MaxValue).Pack()),
                 ct).ConfigureAwait(false);
             return;
         }
@@ -127,7 +127,7 @@ public sealed partial class ItemHandlers
 
     private static async Task ReplyBatchAsync(IPacketSender sender, ulong trader, TradeBatchKind kind, WorldMutationOutcome outcome, CancellationToken ct)
     {
-        TradeBatchReceipt receipt = TradeBatchReceipt.Unpack(outcome.Revision);
+        TraderBatchReceipt receipt = TraderBatchReceipt.Unpack(outcome.Revision);
         using PacketScope<TraderBatchResult> lease = PacketFactory<TraderBatchResult>.Acquire();
         TraderBatchResult reply = lease.Value;
         reply.TraderNetworkId = trader;

@@ -654,10 +654,10 @@ public sealed class PlayerTradeWorldTests
             this.Sink.PlayerTradeStatuses.Last(s => s.ConnectionId == conn).Status;
 
         public uint SessionId(ulong conn) =>
-            this.World.PlayerTrades.TryGetSession(conn, out PlayerTradeSession? session) ? session.Id : 0U;
+            this.World.PlayerTrades.TryGetSession(conn, out ActivePlayerTrade? session) ? session.Id : 0U;
 
         public uint Revision(ulong conn) =>
-            this.World.PlayerTrades.TryGetSession(conn, out PlayerTradeSession? session) ? session.Revision : 0U;
+            this.World.PlayerTrades.TryGetSession(conn, out ActivePlayerTrade? session) ? session.Revision : 0U;
 
         public ItemSlot[] Bag(ulong conn) => this.Player(conn).Inventory.Slots[..PlayerInventoryLayout.BagLimit].ToArray();
 

@@ -15,10 +15,10 @@ public interface ITraderStockStore
     /// <summary>Loads every trader's latest sales.</summary>
     /// <param name="ct">Cancellation token.</param>
     /// <returns>The rows.</returns>
-    Task<IReadOnlyList<PersistedTraderSales>> LoadAllAsync(CancellationToken ct = default);
+    Task<IReadOnlyList<TraderStockRecord>> LoadAllAsync(CancellationToken ct = default);
 
     /// <summary>Upserts sales rows (one per trader) in one transaction.</summary>
     /// <param name="sales">Rows.</param>
     /// <param name="ct">Cancellation token.</param>
-    Task SaveBatchAsync(IReadOnlyList<PersistedTraderSales> sales, CancellationToken ct = default);
+    Task SaveBatchAsync(IReadOnlyList<TraderStockRecord> sales, CancellationToken ct = default);
 }

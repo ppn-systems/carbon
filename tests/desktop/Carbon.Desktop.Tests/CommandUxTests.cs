@@ -305,9 +305,9 @@ public sealed class CommandUxTests
 
         CommandSuggestionProvider.Populate("/locate ", serverCommands, in context, suggestions, out _);
         List<string> locateTokens = suggestions.ConvertAll(s => s.Token);
-        locateTokens.Should().Contain(nameof(PointOfInterestType.RiverVillage));
-        locateTokens.Should().Contain(nameof(BiomeType.LushPlains));
-        locateTokens.Should().NotContain(nameof(PointOfInterestType.None));
+        locateTokens.Should().Contain(nameof(PointOfInterestKind.RiverVillage));
+        locateTokens.Should().Contain(nameof(BiomeKind.LushPlains));
+        locateTokens.Should().NotContain(nameof(PointOfInterestKind.None));
         locateTokens.Should().NotContain(["poi", "biome"]);
     }
 

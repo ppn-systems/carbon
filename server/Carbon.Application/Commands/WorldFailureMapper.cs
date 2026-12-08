@@ -8,12 +8,12 @@ using Carbon.Contracts.Social;
 namespace Carbon.Application.Commands;
 
 /// <summary>
-/// Translates world tick <see cref="AdminWorldOutcome"/> errors into localized <see cref="CommandOutcome"/> responses (ADR-065).
+/// Translates world tick <see cref="WorldAdminOutcome"/> errors into localized <see cref="CommandOutcome"/> responses (ADR-065).
 /// </summary>
 public static class WorldFailureMapper
 {
     /// <summary>Maps an unsuccessful world admin outcome onto a structured command error.</summary>
-    public static CommandOutcome Map(AdminWorldOutcome outcome, string fallbackArg)
+    public static CommandOutcome Map(WorldAdminOutcome outcome, string fallbackArg)
     {
         if (outcome.Status == OpStatus.NotFound)
         {

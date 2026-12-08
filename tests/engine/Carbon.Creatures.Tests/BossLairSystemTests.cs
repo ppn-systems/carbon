@@ -14,6 +14,7 @@ using Carbon.Simulation.World;
 using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
+using Carbon.Creatures.Spawning.Config;
 
 namespace Carbon.Creatures.Tests;
 
@@ -184,7 +185,7 @@ public sealed class BossLairSystemTests
         SpawningConfig config = CreatureTestData.LoadSpawning();
         config.WaterSpawnTables = [new WaterSpawnTable { Tier = Maps.Hydrology.WaterDepthTier.Abyss, Entries = [new SpawnTableEntry { Monster = "abyss_leviathan", Weight = 1f }] }];
 
-        Action create = () => _ = new MonsterSpawnerSystem(CreatureTestData.LoadCatalog(), config, new FixedBiomeSampler(Maps.Biomes.BiomeType.LushPlains), Vector2.Zero, TestGameplayKeys.Entropy(1UL));
+        Action create = () => _ = new MonsterSpawnerSystem(CreatureTestData.LoadCatalog(), config, new FixedBiomeSampler(Maps.Biomes.BiomeKind.LushPlains), Vector2.Zero, TestGameplayKeys.Entropy(1UL));
 
         create.Should().Throw<ArgumentException>().WithMessage("*abyss_leviathan*");
     }

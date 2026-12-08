@@ -9,4 +9,4 @@ namespace Carbon.Maps.Settlements;
 /// <param name="X">Anchor (top-left) cell X.</param>
 /// <param name="Y">Anchor (top-left) cell Y.</param>
 /// <param name="Rotation">Authored rotation.</param>
-public readonly record struct VillageFurniture(StructureType Type, int X, int Y, StructureRotation Rotation);
+public readonly record struct VillageFurniture(StructureKind Type, int X, int Y, StructureRotation Rotation);

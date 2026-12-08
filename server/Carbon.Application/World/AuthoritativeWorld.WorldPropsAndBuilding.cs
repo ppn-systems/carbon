@@ -37,11 +37,11 @@ public sealed partial class AuthoritativeWorld
         _commands.SubmitAsync(WorldCommandKind.HarvestProp, connectionId, tileX, tileY);
 
     /// <inheritdoc/>
-    public ValueTask<WorldMutationOutcome> SubmitPlaceStructureAsync(ulong connectionId, int tileX, int tileY, StructureType structureType, StructureRotation rotation = StructureRotation.North) =>
+    public ValueTask<WorldMutationOutcome> SubmitPlaceStructureAsync(ulong connectionId, int tileX, int tileY, StructureKind structureType, StructureRotation rotation = StructureRotation.North) =>
         _commands.SubmitAsync(WorldCommandKind.PlaceStructure, connectionId, tileX, tileY, structureType, rotation);
 
     /// <inheritdoc/>
-    public ValueTask<WorldMutationOutcome> SubmitPlaceStructureBatchAsync(ulong connectionId, (int X, int Y)[] tiles, StructureType structureType, StructureRotation rotation = StructureRotation.North)
+    public ValueTask<WorldMutationOutcome> SubmitPlaceStructureBatchAsync(ulong connectionId, (int X, int Y)[] tiles, StructureKind structureType, StructureRotation rotation = StructureRotation.North)
     {
         ArgumentNullException.ThrowIfNull(tiles);
         return _commands.SubmitStructureBatchAsync(WorldCommandKind.PlaceStructureBatch, connectionId, structureType, rotation, tiles);
@@ -126,7 +126,7 @@ public sealed partial class AuthoritativeWorld
                 }
 
                 if (!_chunkWorld.TryGetPropAt(tileX, tileY, out MapProp existing) ||
-                    existing.Type == MapPropType.None ||
+                    existing.Type == MapPropKind.None ||
                     existing.Destructibility.IsDestroyed)
                 {
                     return new WorldMutationOutcome(OpStatus.NotFound, 0);
@@ -230,7 +230,7 @@ public sealed partial class AuthoritativeWorld
         ulong connectionId,
         int tileX,
         int tileY,
-        StructureType structureType,
+        StructureKind structureType,
         StructureRotation rotation = StructureRotation.North,
         bool requireBuildTool = false)
     {
@@ -239,7 +239,7 @@ public sealed partial class AuthoritativeWorld
             return new WorldMutationOutcome(OpStatus.Forbidden, 0);
         }
 
-        if (structureType == StructureType.None)
+        if (structureType == StructureKind.None)
         {
             return new WorldMutationOutcome(OpStatus.Invalid, 0);
         }
@@ -272,7 +272,7 @@ public sealed partial class AuthoritativeWorld
     public WorldMutationOutcome TryPlaceStructureBatch(
         ulong connectionId,
         (int X, int Y)[] tiles,
-        StructureType structureType,
+        StructureKind structureType,
         StructureRotation rotation = StructureRotation.North,
         bool requireBuildTool = false)
     {
@@ -282,7 +282,7 @@ public sealed partial class AuthoritativeWorld
             return new WorldMutationOutcome(OpStatus.Forbidden, 0);
         }
 
-        if (structureType == StructureType.None || tiles.Length == 0 || tiles.Length > 32)
+        if (structureType == StructureKind.None || tiles.Length == 0 || tiles.Length > 32)
         {
             return new WorldMutationOutcome(OpStatus.Invalid, 0);
         }
@@ -335,7 +335,7 @@ public sealed partial class AuthoritativeWorld
         }
     }
 
-    private bool HasBuildToolForLocked(PlayerState state, StructureType structureType) =>
+    private bool HasBuildToolForLocked(PlayerState state, StructureKind structureType) =>
         _construction.Catalog.TryGet(structureType, out StructureDefinition def) &&
         _itemRules.HasBuildToolForTier(state.Inventory.Slots, def.ToolTier);
 
@@ -619,7 +619,7 @@ public sealed partial class AuthoritativeWorld
     {
         _ = attackerPos;
         _ = activeSlot;
-        StructureType structureType = (StructureType)archetype.PlaceableStructureType;
+        StructureKind structureType = (StructureKind)archetype.PlaceableStructureType;
         int aimTx = (int)MathF.Floor(state.PendingAttackAim.X / this.TileSize);
         int aimTy = (int)MathF.Floor(state.PendingAttackAim.Y / this.TileSize);
         if (string.Equals(archetype.Code, PropHarvestService.SaplingCode, StringComparison.Ordinal))
@@ -628,7 +628,7 @@ public sealed partial class AuthoritativeWorld
             return;
         }
 
-        if (structureType == StructureType.None)
+        if (structureType == StructureKind.None)
         {
             return;
         }
@@ -816,7 +816,7 @@ public sealed partial class AuthoritativeWorld
             }
         }
 
-        foreach (KeyValuePair<ulong, Actors.NpcActorMeta> kvp in _actorsByNetworkId)
+        foreach (KeyValuePair<ulong, Actors.NpcActorProfile> kvp in _actorsByNetworkId)
         {
             if (!includeHostiles && kvp.Value.Kind == EntityKind.Monster)
             {
@@ -845,7 +845,7 @@ public sealed partial class AuthoritativeWorld
         float radiusSq = 2.5f * this.TileSize;
         radiusSq *= radiusSq;
         Vector2 doorCenter = new((tileX + 0.5f) * this.TileSize, (tileY + 0.5f) * this.TileSize);
-        foreach (KeyValuePair<ulong, Actors.NpcActorMeta> kvp in _actorsByNetworkId)
+        foreach (KeyValuePair<ulong, Actors.NpcActorProfile> kvp in _actorsByNetworkId)
         {
             if (kvp.Value.Kind != EntityKind.Monster)
             {
@@ -872,7 +872,7 @@ public sealed partial class AuthoritativeWorld
     /// <summary>
     /// Places a blueprint for <paramref name="state"/>, delivers what the player carries and makes it the player's build job.
     /// </summary>
-    private BuildMutationOutcome PlaceBlueprintLocked(PlayerState state, int tileX, int tileY, StructureType type, StructureRotation rotation, bool queueBehindActiveJob = false)
+    private BuildMutationOutcome PlaceBlueprintLocked(PlayerState state, int tileX, int tileY, StructureKind type, StructureRotation rotation, bool queueBehindActiveJob = false)
     {
         if (!this.TryGetBuildActorLocked(state, out BuildActor actor))
         {

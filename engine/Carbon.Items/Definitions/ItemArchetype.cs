@@ -14,7 +14,7 @@ namespace Carbon.Items.Definitions;
 /// <param name="EquipSlot">Target equipment slot, or <see cref="EquipmentSlotKind.None"/> if not equippable.</param>
 /// <param name="HarvestTier">Harvesting power tier for tools interacting with world props/structures.</param>
 /// <param name="MaxDurability">Maximum durability (0 for indestructible/non-durable items).</param>
-/// <param name="PlaceableStructureType">Optional <c>Carbon.Maps.Building.StructureType</c> byte when <see cref="Category"/> is <see cref="ItemCategory.Placeable"/>.</param>
+/// <param name="PlaceableStructureType">Optional <c>Carbon.Maps.Building.StructureKind</c> byte when <see cref="Category"/> is <see cref="ItemCategory.Placeable"/>.</param>
 /// <param name="DisplayName">Human-readable display name.</param>
 /// <param name="BaseDamage">Baseline melee combat damage.</param>
 /// <param name="CritChance">Critical strike probability (<c>0..1</c>).</param>

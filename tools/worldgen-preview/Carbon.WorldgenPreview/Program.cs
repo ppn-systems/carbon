@@ -32,7 +32,7 @@ internal static class Program
         ProceduralWorldGenerator generator = new(seed);
         int size = 2 * half / stride;
         byte[] rgb = new byte[size * size * 3];
-        Dictionary<BiomeType, int> biomes = [];
+        Dictionary<BiomeKind, int> biomes = [];
         for (int py = 0; py < size; py++)
         {
             for (int px = 0; px < size; px++)
@@ -48,14 +48,14 @@ internal static class Program
             }
         }
 
-        Dictionary<PointOfInterestType, int> pois = [];
+        Dictionary<PointOfInterestKind, int> pois = [];
         int sites = (half / PointOfInterestResolver.SiteSize) + 1;
         for (int sy = -sites; sy < sites; sy++)
         {
             for (int sx = -sites; sx < sites; sx++)
             {
                 PointOfInterest poi = generator.Landmarks.GetSite(sx, sy);
-                if (poi.Type == PointOfInterestType.None)
+                if (poi.Type == PointOfInterestKind.None)
                 {
                     continue;
                 }
@@ -68,12 +68,12 @@ internal static class Program
         PngWriter.WriteRgb(output, size, size, rgb);
         long total = (long)size * size;
         Console.WriteLine($"seed {seed}, {2 * half} x {2 * half} tiles, stride {stride}, spawn {generator.SpawnTile}");
-        foreach (KeyValuePair<BiomeType, int> kv in Sorted(biomes))
+        foreach (KeyValuePair<BiomeKind, int> kv in Sorted(biomes))
         {
             Console.WriteLine(string.Create(CultureInfo.InvariantCulture, $"  {kv.Key,-16} {100.0 * kv.Value / total,5:F1} %"));
         }
 
-        foreach (KeyValuePair<PointOfInterestType, int> kv in pois)
+        foreach (KeyValuePair<PointOfInterestKind, int> kv in pois)
         {
             Console.WriteLine($"  POI {kv.Key,-16} {kv.Value}");
         }
@@ -82,9 +82,9 @@ internal static class Program
         return 0;
     }
 
-    private static List<KeyValuePair<BiomeType, int>> Sorted(Dictionary<BiomeType, int> counts)
+    private static List<KeyValuePair<BiomeKind, int>> Sorted(Dictionary<BiomeKind, int> counts)
     {
-        List<KeyValuePair<BiomeType, int>> list = [.. counts];
+        List<KeyValuePair<BiomeKind, int>> list = [.. counts];
         list.Sort((a, b) => b.Value.CompareTo(a.Value));
         return list;
     }
@@ -111,34 +111,34 @@ internal static class Program
         }
     }
 
-    private static (byte R, byte G, byte B) PoiColor(PointOfInterestType type) => type switch
+    private static (byte R, byte G, byte B) PoiColor(PointOfInterestKind type) => type switch
     {
-        PointOfInterestType.RiverVillage => (255, 220, 0),
-        PointOfInterestType.SnowVillage => (255, 60, 200),
-        PointOfInterestType.DesertVillage => (255, 120, 0),
-        PointOfInterestType.SwampVillage => (120, 255, 120),
-        PointOfInterestType.MountainShrine => (255, 0, 0),
-        PointOfInterestType.None => (255, 255, 255),
+        PointOfInterestKind.RiverVillage => (255, 220, 0),
+        PointOfInterestKind.SnowVillage => (255, 60, 200),
+        PointOfInterestKind.DesertVillage => (255, 120, 0),
+        PointOfInterestKind.SwampVillage => (120, 255, 120),
+        PointOfInterestKind.MountainShrine => (255, 0, 0),
+        PointOfInterestKind.None => (255, 255, 255),
         _ => (255, 255, 255),
     };
 
-    private static (byte R, byte G, byte B) BiomeColor(BiomeType biome) => biome switch
+    private static (byte R, byte G, byte B) BiomeColor(BiomeKind biome) => biome switch
     {
-        BiomeType.DeepOcean => (22, 58, 110),
-        BiomeType.ShallowWater => (46, 125, 192),
-        BiomeType.BeachSand => (234, 217, 164),
-        BiomeType.AncientForest => (42, 107, 56),
-        BiomeType.MistySwamp => (86, 105, 74),
-        BiomeType.DuneDesert => (221, 174, 94),
-        BiomeType.Savanna => (185, 169, 86),
-        BiomeType.RedMesa => (180, 90, 56),
-        BiomeType.TropicalJungle => (30, 140, 90),
-        BiomeType.FrozenTundra => (211, 225, 236),
-        BiomeType.AlpinePeaks => (154, 163, 174),
-        BiomeType.VolcanicAshland => (78, 66, 68),
-        BiomeType.BlossomWoods => (180, 139, 164),
-        BiomeType.SkyAbyss => (59, 130, 246),
-        BiomeType.LushPlains => (95, 160, 78),
+        BiomeKind.DeepOcean => (22, 58, 110),
+        BiomeKind.ShallowWater => (46, 125, 192),
+        BiomeKind.BeachSand => (234, 217, 164),
+        BiomeKind.AncientForest => (42, 107, 56),
+        BiomeKind.MistySwamp => (86, 105, 74),
+        BiomeKind.DuneDesert => (221, 174, 94),
+        BiomeKind.Savanna => (185, 169, 86),
+        BiomeKind.RedMesa => (180, 90, 56),
+        BiomeKind.TropicalJungle => (30, 140, 90),
+        BiomeKind.FrozenTundra => (211, 225, 236),
+        BiomeKind.AlpinePeaks => (154, 163, 174),
+        BiomeKind.VolcanicAshland => (78, 66, 68),
+        BiomeKind.BlossomWoods => (180, 139, 164),
+        BiomeKind.SkyAbyss => (59, 130, 246),
+        BiomeKind.LushPlains => (95, 160, 78),
         _ => (95, 160, 78),
     };
 }
