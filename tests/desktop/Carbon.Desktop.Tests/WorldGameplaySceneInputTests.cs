@@ -28,7 +28,7 @@ using FluentAssertions;
 using NSubstitute;
 using Silk.NET.Input;
 using Xunit;
-using Carbon.Items.Progression.Skills;
+using Carbon.Progression.Skills;
 using Carbon.Desktop.Abstractions.Configuration.Servers;
 
 namespace Carbon.Desktop.Tests;
@@ -370,9 +370,9 @@ public sealed class WorldGameplaySceneInputTests : IDisposable
         this.Frame();
         Vector2 aim = _camera.ScreenToWorld(in cursor);
         _session.IsNearForgeStation(Arg.Any<float>()).Returns(true);
-        _session.GetNpcCapabilities(Items.Catalog.Actors.WorldActorCatalog.MasterBlacksmith)
-            .Returns(Items.Catalog.Actors.WorldActorCatalog.GetNpcSpec(Items.Catalog.Actors.WorldActorCatalog.MasterBlacksmith).Capabilities);
-        _session.RemoteEntities.Returns(new List<RemoteEntityView> { Npc(9UL, Items.Catalog.Actors.WorldActorCatalog.MasterBlacksmith, aim + new Vector2(4f, 0f)) });
+        _session.GetNpcCapabilities(Progression.Actors.WorldActorCatalog.MasterBlacksmith)
+            .Returns(Progression.Actors.WorldActorCatalog.GetNpcSpec(Progression.Actors.WorldActorCatalog.MasterBlacksmith).Capabilities);
+        _session.RemoteEntities.Returns(new List<RemoteEntityView> { Npc(9UL, Progression.Actors.WorldActorCatalog.MasterBlacksmith, aim + new Vector2(4f, 0f)) });
 
         this.Click(MouseButton.Left, cursor);
 

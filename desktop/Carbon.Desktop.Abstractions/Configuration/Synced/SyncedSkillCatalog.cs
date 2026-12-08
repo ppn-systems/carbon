@@ -2,7 +2,7 @@
 
 using Carbon.Configuration.Catalog;
 using Carbon.Data.Registry;
-using Carbon.Items.Progression.Skills;
+using Carbon.Progression.Skills;
 
 namespace Carbon.Desktop.Abstractions.Configuration.Synced;
 

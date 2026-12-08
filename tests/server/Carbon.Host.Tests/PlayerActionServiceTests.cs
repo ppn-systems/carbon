@@ -24,7 +24,7 @@ using Carbon.Contracts.Entities;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
-using Carbon.Items.Progression;
+using Carbon.Progression.Characters;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Building;
 using Carbon.Maps.Generators;
@@ -38,8 +38,8 @@ using Carbon.Survival.Config;
 using FluentAssertions;
 using Xunit;
 using Carbon.Maps.Props.Growth;
-using Carbon.Items.Progression.Skills;
-using Carbon.Items.Progression.Config;
+using Carbon.Progression.Skills;
+using Carbon.Progression.Config;
 
 namespace Carbon.Host.Tests;
 

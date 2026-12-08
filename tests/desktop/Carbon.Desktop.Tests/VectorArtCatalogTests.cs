@@ -13,7 +13,7 @@ using Carbon.Desktop.VectorArt;
 using Carbon.Desktop.VectorArt.Biomes;
 using Carbon.Items.Catalog;
 using Carbon.Items.Definitions;
-using Carbon.Items.Races;
+using Carbon.Progression.Races;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Props;

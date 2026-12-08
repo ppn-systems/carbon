@@ -4,7 +4,7 @@ using System;
 using System.IO;
 using System.Text;
 using Carbon.Configuration.Catalog;
-using Carbon.Items.Races;
+using Carbon.Progression.Races;
 
 namespace Carbon.Desktop.Abstractions.Configuration.Synced;
 

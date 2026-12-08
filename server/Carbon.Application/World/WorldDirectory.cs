@@ -17,7 +17,7 @@ using Carbon.Contracts.Maps.S2C;
 using Carbon.Data.Registry;
 using Carbon.Economy;
 using Carbon.Items.Containers;
-using Carbon.Items.Races;
+using Carbon.Progression.Races;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Hydrology;
 using Carbon.Maps.Networking;
@@ -30,8 +30,8 @@ using Carbon.Abstractions.World.Snapshots;
 using Carbon.Abstractions.World.Commerce;
 using Carbon.Maps.Props.Growth;
 using Carbon.Abstractions.World.Admin;
-using Carbon.Items.Progression.Skills;
-using Carbon.Items.Progression.Config;
+using Carbon.Progression.Skills;
+using Carbon.Progression.Config;
 
 namespace Carbon.Application.World;
 

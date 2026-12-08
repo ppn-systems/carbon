@@ -16,7 +16,7 @@ using Carbon.Graphics.Batching.Sprites;
 using Carbon.Graphics.Fonts.Layout;
 using Carbon.Graphics.Fonts.Rendering;
 using Carbon.Items.Catalog;
-using Carbon.Items.Races;
+using Carbon.Progression.Races;
 using Carbon.Desktop.VectorArt.Rendering;
 
 namespace Carbon.Desktop.Ui.Menu.Forms.Character;

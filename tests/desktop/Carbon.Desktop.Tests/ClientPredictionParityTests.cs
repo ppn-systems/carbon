@@ -20,7 +20,7 @@ using Carbon.Simulation.World;
 using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
-using Carbon.Items.Progression.Config;
+using Carbon.Progression.Config;
 using Carbon.Contracts.Entities.S2C;
 
 namespace Carbon.Desktop.Tests;

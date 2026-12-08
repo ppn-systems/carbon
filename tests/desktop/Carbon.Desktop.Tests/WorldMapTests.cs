@@ -14,7 +14,7 @@ using Carbon.Maps.Landmarks;
 using Carbon.Maps.Streaming;
 using FluentAssertions;
 using Xunit;
-using Carbon.Items.Catalog.Actors;
+using Carbon.Progression.Actors;
 using Carbon.Desktop.Hud.Minimap.WorldMap;
 using Carbon.Desktop.Hud.Minimap.Pins;
 

@@ -10,7 +10,7 @@ using Carbon.Economy.Currency;
 using Carbon.Economy.Loot;
 using Carbon.Items.Containers;
 using Carbon.Items.Enchanting;
-using Carbon.Items.Progression;
+using Carbon.Progression.Characters;
 using Carbon.Maps.Hydrology;
 using Carbon.Simulation.ECS;
 using Carbon.Survival.Stamina;

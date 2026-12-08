@@ -19,7 +19,7 @@ using Carbon.Infrastructure.Persistence.Sqlite;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Crafting;
-using Carbon.Items.Progression;
+using Carbon.Progression.Characters;
 using Carbon.Items.Serialization;
 using Carbon.Maps.Building.Construction;
 using Carbon.Maps.Building.Structures;
@@ -39,8 +39,9 @@ using Carbon.Abstractions.World.Snapshots;
 using Carbon.Abstractions.World.Sinks;
 using Carbon.Abstractions.World.Commerce;
 using Carbon.Maps.Settlements.Buildings;
-using Carbon.Items.Progression.Skills;
-using Carbon.Items.Catalog.Actors;
+using Carbon.Progression.Skills;
+using Carbon.Progression.Actors;
+using Carbon.Progression.Serialization;
 
 namespace Carbon.Host.Tests;
 

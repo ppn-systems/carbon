@@ -14,7 +14,7 @@ using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;
 using Carbon.Graphics.Fonts.Layout;
 using Carbon.Graphics.Fonts.Rendering;
-using Carbon.Items.Progression;
+using Carbon.Progression.Characters;
 
 namespace Carbon.Desktop.Hud.Character;
 

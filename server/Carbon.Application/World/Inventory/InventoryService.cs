@@ -23,7 +23,7 @@ using Carbon.Primitives.Random;
 using Carbon.Simulation.World;
 using Carbon.Items.Enhancement;
 using Carbon.Items.Catalog.Tools;
-using Carbon.Items.Catalog.Actors;
+using Carbon.Progression.Actors;
 
 namespace Carbon.Application.World.Inventory;
 

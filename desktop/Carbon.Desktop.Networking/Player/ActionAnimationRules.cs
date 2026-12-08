@@ -2,7 +2,7 @@
 
 using Carbon.Desktop.Abstractions.World.Combat;
 using Carbon.Items.Definitions;
-using Carbon.Items.Progression.Skills;
+using Carbon.Progression.Skills;
 
 namespace Carbon.Desktop.Networking.Player;
 

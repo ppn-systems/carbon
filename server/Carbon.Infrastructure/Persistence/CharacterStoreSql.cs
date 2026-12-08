@@ -8,7 +8,7 @@ using Carbon.Abstractions.Persistence;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
 using Carbon.Contracts.Identity;
-using Carbon.Items.Races;
+using Carbon.Progression.Races;
 using Microsoft.Data.Sqlite;
 using Npgsql;
 using NpgsqlTypes;

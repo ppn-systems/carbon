@@ -47,7 +47,7 @@ flowchart LR
 | Folder | Solution | Projects |
 | :--- | :--- | :--- |
 | `contracts/` | `Carbon.Contracts.slnx` | `Carbon.Contracts.Common`, `Carbon.Contracts.Config`, `Carbon.Contracts.Identity`, `Carbon.Contracts.Entities`, `Carbon.Contracts.Items`, `Carbon.Contracts.Maps`, `Carbon.Contracts.Social` |
-| `engine/` | `Carbon.Engine.slnx` | `Carbon.Primitives`, `Carbon.Physics`, `Carbon.Simulation`, `Carbon.Maps`, `Carbon.Combat`, `Carbon.AI`, `Carbon.Creatures`, `Carbon.Items`, `Carbon.Economy`, `Carbon.Survival`, `Carbon.Prediction`, `Carbon.Data`, `Carbon.Configuration` |
+| `engine/` | `Carbon.Engine.slnx` | `Carbon.Primitives`, `Carbon.Physics`, `Carbon.Simulation`, `Carbon.Maps`, `Carbon.Combat`, `Carbon.AI`, `Carbon.Creatures`, `Carbon.Items`, `Carbon.Progression`, `Carbon.Economy`, `Carbon.Survival`, `Carbon.Prediction`, `Carbon.Data`, `Carbon.Configuration` |
 | `graphics/` | `Carbon.Graphics.slnx` | `Carbon.Graphics.Animation`, `Carbon.Graphics.Assets`, `Carbon.Graphics.Audio`, `Carbon.Graphics.Batching`, `Carbon.Graphics.Fonts`, `Carbon.Graphics.OpenGL`, `Carbon.Graphics.Scenes`, `Carbon.Graphics.Ui`, `Carbon.Graphics.Windowing` |
 | `server/` | `Carbon.Host.slnx` + `Carbon.Server.slnx` | `Carbon.Abstractions`, `Carbon.Application`, `Carbon.Infrastructure`, `Carbon.Infrastructure.Config`, `Carbon.Handlers`, `Carbon.Host` |
 | `desktop/` | `Carbon.Desktop.slnx` | `Carbon.Desktop.Abstractions`, `Carbon.Desktop.Audio`, `Carbon.Desktop.Hud`, `Carbon.Desktop.Networking`, `Carbon.Desktop.Rendering`, `Carbon.Desktop.Ui`, `Carbon.Desktop.VectorArt`, `Carbon.Desktop` |

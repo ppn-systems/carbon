@@ -8,12 +8,12 @@ using Carbon.Application.World.Progression;
 using Carbon.Combat.Cooldowns;
 using Carbon.Contracts.Entities;
 using Carbon.Data.Registry;
-using Carbon.Items.Progression;
-using Carbon.Items.Serialization;
+using Carbon.Progression.Characters;
 using Carbon.Simulation.ECS.Components;
 using Carbon.Simulation.World;
 using Carbon.Abstractions.World.Snapshots;
-using Carbon.Items.Progression.Skills;
+using Carbon.Progression.Skills;
+using Carbon.Progression.Serialization;
 
 namespace Carbon.Application.World.Players;
 

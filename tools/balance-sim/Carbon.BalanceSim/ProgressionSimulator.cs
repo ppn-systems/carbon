@@ -20,13 +20,13 @@ using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
 using Carbon.Items.Enchanting;
 using Carbon.Items.Enhancement;
-using Carbon.Items.Progression;
+using Carbon.Progression.Characters;
 using Carbon.Items.Repair;
 using Carbon.Primitives.Random;
 using Carbon.Creatures.Spawning.Config;
 using Carbon.Economy.Config.Modeling;
 using Carbon.Items.Catalog.Tools;
-using Carbon.Items.Progression.Config;
+using Carbon.Progression.Config;
 
 namespace Carbon.BalanceSim;
 

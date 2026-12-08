@@ -13,6 +13,7 @@
   <Project Path="Carbon.Physics/Carbon.Physics.csproj" />
   <Project Path="Carbon.Prediction/Carbon.Prediction.csproj" />
   <Project Path="Carbon.Primitives/Carbon.Primitives.csproj" />
+  <Project Path="Carbon.Progression/Carbon.Progression.csproj" />
   <Project Path="Carbon.Simulation/Carbon.Simulation.csproj" />
   <Project Path="Carbon.Survival/Carbon.Survival.csproj" />
 </Solution>

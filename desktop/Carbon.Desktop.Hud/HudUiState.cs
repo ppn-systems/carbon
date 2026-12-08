@@ -13,7 +13,7 @@ using Carbon.Desktop.Hud.Chat;
 using Carbon.Desktop.Hud.Social;
 using Carbon.Desktop.Hud.Repair;
 using Carbon.Desktop.Abstractions.Hud;
-using Carbon.Items.Progression.Skills;
+using Carbon.Progression.Skills;
 using Carbon.Desktop.Hud.Minimap.WorldMap;
 using Carbon.Desktop.Hud.Targeting;
 

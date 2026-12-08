@@ -1,6 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Items.Progression.Config;
+using Carbon.Progression.Config;
 
 namespace Carbon.Application.World.Actors;
 

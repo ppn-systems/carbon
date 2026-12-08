@@ -7,7 +7,7 @@ using Carbon.Items.Crafting;
 using Carbon.Items.Repair;
 using Carbon.Maps.Building;
 using Carbon.Maps.Building.Structures;
-using Carbon.Items.Catalog.Actors;
+using Carbon.Progression.Actors;
 
 namespace Carbon.Application.World.Inventory;
 

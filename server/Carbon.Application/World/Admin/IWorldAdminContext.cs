@@ -13,7 +13,7 @@ using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Maps.Streaming;
 using Carbon.Simulation.World;
-using Carbon.Items.Progression.Config;
+using Carbon.Progression.Config;
 
 namespace Carbon.Application.World.Admin;
 

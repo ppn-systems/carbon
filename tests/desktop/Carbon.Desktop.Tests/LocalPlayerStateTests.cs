@@ -5,7 +5,7 @@ using Carbon.Contracts.Entities.S2C;
 using Carbon.Desktop.Networking.Player;
 using FluentAssertions;
 using Xunit;
-using Carbon.Items.Progression.Skills;
+using Carbon.Progression.Skills;
 
 namespace Carbon.Desktop.Tests;
 

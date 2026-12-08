@@ -34,15 +34,15 @@ using Carbon.Desktop.Networking.Player;
 using Carbon.Desktop.Networking.Replication;
 using Carbon.Desktop.Networking.World;
 using Carbon.Items.Definitions;
-using Carbon.Items.Progression;
+using Carbon.Progression.Characters;
 using Carbon.Maps.Data;
 using Carbon.Maps.Networking;
 using Carbon.Maps.Streaming;
 using Carbon.Simulation.World;
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Maps.Props.Growth;
-using Carbon.Items.Progression.Skills;
-using Carbon.Items.Catalog.Actors;
+using Carbon.Progression.Skills;
+using Carbon.Progression.Actors;
 
 namespace Carbon.Desktop.Networking.Session;
 
@@ -263,7 +263,7 @@ public sealed partial class MultiplayerSession : IGameplayPacketTransport
         _visualOffset = Vector2.Zero;
         _selectedSlot = enter.SelectedHotbarSlot < 9 ? enter.SelectedHotbarSlot : (byte)0;
         this.ResetStaminaPrediction(enter.CurrentStamina);
-        Carbon.Items.Progression.Config.ProgressionConfig? progression = _progression.Current;
+        Carbon.Progression.Config.ProgressionConfig? progression = _progression.Current;
         _local.ApplyEnterWorld(
             enter,
             (level, prog) => (

@@ -14,14 +14,14 @@ using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
 using Carbon.Items.Enchanting;
-using Carbon.Items.Progression;
+using Carbon.Progression.Characters;
 using Carbon.Primitives.Random;
 using Carbon.Simulation.ECS.Components;
 using Carbon.Simulation.Networking;
 using Carbon.Simulation.World;
 using Carbon.Items.Catalog.Tools;
-using Carbon.Items.Progression.Skills;
-using Carbon.Items.Progression.Config;
+using Carbon.Progression.Skills;
+using Carbon.Progression.Config;
 
 namespace Carbon.Application.World.Progression;
 

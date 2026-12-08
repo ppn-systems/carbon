@@ -25,10 +25,10 @@ using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
 using Carbon.Items.Enchanting;
-using Carbon.Items.Progression;
+using Carbon.Progression.Characters;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Items.Enhancement;
-using Carbon.Items.Progression.Skills;
+using Carbon.Progression.Skills;
 using Carbon.Desktop.VectorArt.Rendering;
 
 namespace Carbon.Desktop.Hud.Inventory;

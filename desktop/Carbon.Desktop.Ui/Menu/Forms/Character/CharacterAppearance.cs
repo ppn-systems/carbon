@@ -2,7 +2,7 @@
 
 using System;
 using Carbon.Contracts.Identity;
-using Carbon.Items.Races;
+using Carbon.Progression.Races;
 
 namespace Carbon.Desktop.Ui.Menu.Forms.Character;
 

@@ -29,7 +29,7 @@ using static Carbon.Host.Tests.AuthoritativeWorldMultiplayerTests;
 using Carbon.Abstractions.World.Snapshots;
 using Carbon.Abstractions.World.Commerce;
 using Carbon.Maps.Settlements.Buildings;
-using Carbon.Items.Catalog.Actors;
+using Carbon.Progression.Actors;
 
 namespace Carbon.Host.Tests;
 

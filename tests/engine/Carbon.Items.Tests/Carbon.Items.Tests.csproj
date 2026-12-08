@@ -7,6 +7,7 @@
     <ItemGroup>
         <Compile Include="..\..\shared\TestGameplayKeys.cs" Link="shared\TestGameplayKeys.cs" />
         <ProjectReference Include="..\..\..\engine\Carbon.Items\Carbon.Items.csproj" />
+        <ProjectReference Include="..\..\..\engine\Carbon.Progression\Carbon.Progression.csproj" />
         <ProjectReference Include="..\..\..\engine\Carbon.Creatures\Carbon.Creatures.csproj" />
     </ItemGroup>
 </Project>

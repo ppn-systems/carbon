@@ -17,8 +17,8 @@ using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
 using Carbon.Primitives.Random;
 using Carbon.Simulation.ECS;
-using Carbon.Items.Progression.Skills;
-using Carbon.Items.Catalog.Actors;
+using Carbon.Progression.Skills;
+using Carbon.Progression.Actors;
 
 namespace Carbon.Application.World;
 

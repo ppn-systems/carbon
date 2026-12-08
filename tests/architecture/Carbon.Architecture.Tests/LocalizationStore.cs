@@ -159,7 +159,7 @@ internal static partial class LocalizationStore
             keys.Add(GameText.BiomeKey(biome));
         }
 
-        foreach (Carbon.Items.Progression.Skills.SkillDefinition skill in Carbon.Items.Progression.Skills.SkillCatalog.Skills.All)
+        foreach (Carbon.Progression.Skills.SkillDefinition skill in Carbon.Progression.Skills.SkillCatalog.Skills.All)
         {
             keys.Add($"skill.{skill.Code}.name");
             keys.Add($"skill.{skill.Code}.summary");
@@ -168,7 +168,7 @@ internal static partial class LocalizationStore
         // Every NPC archetype the client can be sent (GetNpcSpec falls back to the first one for unknown ids).
         for (int id = 0; id <= ushort.MaxValue; id++)
         {
-            keys.Add(EntityNameKeys.NpcKey(Carbon.Items.Catalog.Actors.WorldActorCatalog.GetNpcSpec((ushort)id).Name));
+            keys.Add(EntityNameKeys.NpcKey(Carbon.Progression.Actors.WorldActorCatalog.GetNpcSpec((ushort)id).Name));
         }
 
         foreach (Carbon.Maps.Building.Structures.StructureKind structure in Enum.GetValues<Carbon.Maps.Building.Structures.StructureKind>())

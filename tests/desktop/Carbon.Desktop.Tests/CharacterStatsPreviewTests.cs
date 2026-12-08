@@ -7,11 +7,11 @@ using Carbon.Contracts.Entities;
 using Carbon.Desktop.Hud.Character;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
-using Carbon.Items.Progression;
+using Carbon.Progression.Characters;
 using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
-using Carbon.Items.Progression.Config;
+using Carbon.Progression.Config;
 using Carbon.Desktop.Abstractions.Configuration.Synced;
 
 namespace Carbon.Desktop.Tests;

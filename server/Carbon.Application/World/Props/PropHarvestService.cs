@@ -22,7 +22,7 @@ using Carbon.Simulation.World;
 using Carbon.Application.World.Replication.Messages;
 using Carbon.Items.Catalog.Tools;
 using Carbon.Maps.Props.Growth;
-using Carbon.Items.Progression.Skills;
+using Carbon.Progression.Skills;
 
 namespace Carbon.Application.World.Props;
 

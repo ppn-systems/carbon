@@ -27,7 +27,7 @@ using Carbon.Simulation.ECS;
 using Carbon.Simulation.World;
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.World.Repair;
-using Carbon.Items.Catalog.Actors;
+using Carbon.Progression.Actors;
 using Carbon.Desktop.Abstractions.Configuration.Synced;
 
 namespace Carbon.Desktop.Tests.Fakes;

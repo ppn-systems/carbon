@@ -15,7 +15,7 @@ using Carbon.Economy;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
 using Carbon.Primitives.Random;
-using Carbon.Items.Catalog.Actors;
+using Carbon.Progression.Actors;
 
 namespace Carbon.Application.World.Commerce;
 

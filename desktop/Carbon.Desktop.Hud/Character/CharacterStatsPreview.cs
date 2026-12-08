@@ -9,8 +9,8 @@ using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
-using Carbon.Items.Progression;
-using Carbon.Items.Progression.Config;
+using Carbon.Progression.Characters;
+using Carbon.Progression.Config;
 
 namespace Carbon.Desktop.Hud.Character;
 

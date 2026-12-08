@@ -24,7 +24,7 @@ using Carbon.Simulation.World;
 using Carbon.Abstractions.World.Snapshots;
 using Carbon.Abstractions.World.Sinks;
 using Carbon.Abstractions.World.Admin;
-using Carbon.Items.Progression.Config;
+using Carbon.Progression.Config;
 
 namespace Carbon.Application.World;
 

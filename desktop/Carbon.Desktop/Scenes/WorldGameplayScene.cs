@@ -44,7 +44,7 @@ using Carbon.Maps.Generators;
 using Carbon.Maps.Streaming;
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Hud.Settings;
-using Carbon.Items.Catalog.Actors;
+using Carbon.Progression.Actors;
 
 namespace Carbon.Desktop.Scenes;
 

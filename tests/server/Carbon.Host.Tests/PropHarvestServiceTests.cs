@@ -23,7 +23,7 @@ using FluentAssertions;
 using Xunit;
 using Carbon.Items.Catalog.Tools;
 using Carbon.Maps.Props.Growth;
-using Carbon.Items.Progression.Skills;
+using Carbon.Progression.Skills;
 
 namespace Carbon.Host.Tests;
 

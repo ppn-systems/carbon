@@ -19,7 +19,7 @@ using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
 using Carbon.Items.Enchanting;
-using Carbon.Items.Progression;
+using Carbon.Progression.Characters;
 using Carbon.Primitives.Random;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.ECS.Components;
@@ -27,7 +27,7 @@ using Carbon.Simulation.Networking;
 using Carbon.Simulation.World;
 using Carbon.Application.World.Replication.Messages;
 using Carbon.Items.Catalog.Tools;
-using Carbon.Items.Progression.Skills;
+using Carbon.Progression.Skills;
 
 namespace Carbon.Application.World.Actions;
 

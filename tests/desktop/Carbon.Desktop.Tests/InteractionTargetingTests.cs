@@ -12,7 +12,7 @@ using Carbon.Desktop.Tests.Fakes;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Streaming;
-using Carbon.Items.Catalog.Actors;
+using Carbon.Progression.Actors;
 using Carbon.Desktop.Hud.Targeting;
 
 namespace Carbon.Desktop.Tests;

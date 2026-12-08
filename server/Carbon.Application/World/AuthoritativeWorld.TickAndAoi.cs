@@ -24,7 +24,7 @@ using Carbon.Contracts.Maps;
 using Carbon.Creatures.Components;
 using Carbon.Creatures.Scaling;
 using Carbon.Economy.Trading;
-using Carbon.Items.Progression;
+using Carbon.Progression.Characters;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Hydrology;
 using Carbon.Simulation.Clock;

@@ -18,7 +18,7 @@ using Carbon.Graphics.Batching.Sprites;
 using Carbon.Graphics.Fonts.Rendering;
 using Carbon.Graphics.Windowing.Abstractions;
 using Carbon.Simulation.ECS.Systems;
-using Carbon.Items.Catalog.Actors;
+using Carbon.Progression.Actors;
 using Carbon.Desktop.VectorArt.Animation.Poses;
 using Carbon.Desktop.VectorArt.Rendering;
 using Carbon.Desktop.Rendering.World.Actors;

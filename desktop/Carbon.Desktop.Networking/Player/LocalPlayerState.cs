@@ -8,8 +8,8 @@ using Carbon.Contracts.Entities;
 using Carbon.Contracts.Entities.S2C;
 using Carbon.Contracts.Identity;
 using Carbon.Contracts.Identity.S2C;
-using Carbon.Items.Progression;
-using Carbon.Items.Serialization;
+using Carbon.Progression.Characters;
+using Carbon.Progression.Serialization;
 
 namespace Carbon.Desktop.Networking.Player;
 

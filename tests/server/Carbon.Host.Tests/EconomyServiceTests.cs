@@ -17,7 +17,7 @@ using Carbon.Items.Containers;
 using Carbon.Simulation.World;
 using FluentAssertions;
 using Xunit;
-using Carbon.Items.Catalog.Actors;
+using Carbon.Progression.Actors;
 
 namespace Carbon.Host.Tests;
 

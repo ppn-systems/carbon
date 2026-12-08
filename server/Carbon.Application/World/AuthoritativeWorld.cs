@@ -45,9 +45,8 @@ using Carbon.Economy;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
-using Carbon.Items.Progression;
-using Carbon.Items.Races;
-using Carbon.Items.Serialization;
+using Carbon.Progression.Characters;
+using Carbon.Progression.Races;
 using Carbon.Items.Systems;
 using Carbon.Maps.Building.Furnaces;
 using Carbon.Maps.Building.Structures;
@@ -71,9 +70,10 @@ using Carbon.Abstractions.World.Sinks;
 using Carbon.Abstractions.World.Commerce;
 using Carbon.Maps.Settlements.Buildings;
 using Carbon.Maps.Props.Growth;
-using Carbon.Items.Progression.Skills;
-using Carbon.Items.Catalog.Actors;
-using Carbon.Items.Progression.Config;
+using Carbon.Progression.Skills;
+using Carbon.Progression.Actors;
+using Carbon.Progression.Config;
+using Carbon.Progression.Serialization;
 
 namespace Carbon.Application.World;
 

@@ -16,9 +16,9 @@ using Carbon.Survival.Stamina;
 using Microsoft.Extensions.Logging;
 using Carbon.Abstractions.World.Sinks;
 using Carbon.Maps.Props.Growth;
-using Carbon.Items.Progression.Skills;
-using Carbon.Items.Catalog.Actors;
-using Carbon.Items.Progression.Config;
+using Carbon.Progression.Skills;
+using Carbon.Progression.Actors;
+using Carbon.Progression.Config;
 
 namespace Carbon.Application.World;
 

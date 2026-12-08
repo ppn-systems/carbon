@@ -15,7 +15,7 @@ using Carbon.Contracts.Identity;
 using Carbon.Economy;
 using Carbon.Infrastructure.Persistence.Sqlite;
 using Carbon.Infrastructure.Security;
-using Carbon.Items.Races;
+using Carbon.Progression.Races;
 using Carbon.Survival.Config;
 using Carbon.Survival.Food;
 using FluentAssertions;

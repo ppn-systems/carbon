@@ -9,7 +9,7 @@ using Carbon.Configuration.Catalog;
 using Carbon.Creatures;
 using Carbon.Creatures.Scaling;
 using Carbon.Economy;
-using Carbon.Items.Progression.Config;
+using Carbon.Progression.Config;
 
 namespace Carbon.BalanceSim;
 

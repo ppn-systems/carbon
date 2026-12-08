@@ -5,7 +5,7 @@ using System.Collections.Generic;
 using Carbon.Contracts.Identity;
 using Carbon.Desktop.VectorArt.Animation;
 using Carbon.Graphics.Batching.Common;
-using Carbon.Items.Races;
+using Carbon.Progression.Races;
 
 namespace Carbon.Desktop.VectorArt.Characters;
 

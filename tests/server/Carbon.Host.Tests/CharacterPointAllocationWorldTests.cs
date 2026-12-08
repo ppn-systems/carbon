@@ -8,12 +8,13 @@ using Carbon.Contracts.Entities;
 using Carbon.Contracts.Identity;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
-using Carbon.Items.Progression;
+using Carbon.Progression.Characters;
 using Carbon.Items.Serialization;
 using FluentAssertions;
 using NSubstitute;
 using Xunit;
-using Carbon.Items.Progression.Skills;
+using Carbon.Progression.Skills;
+using Carbon.Progression.Serialization;
 
 namespace Carbon.Host.Tests;
 

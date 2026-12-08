@@ -7,7 +7,7 @@ using System.Runtime.CompilerServices;
 using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
-using Carbon.Items.Races;
+using Carbon.Progression.Races;
 using Npgsql;
 using NpgsqlTypes;
 

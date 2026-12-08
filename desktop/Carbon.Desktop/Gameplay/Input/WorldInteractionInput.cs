@@ -17,7 +17,7 @@ using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
 using Carbon.Maps.Building.Structures;
-using Carbon.Items.Catalog.Actors;
+using Carbon.Progression.Actors;
 
 namespace Carbon.Desktop.Gameplay.Input;
 
@@ -253,7 +253,7 @@ internal sealed class WorldInteractionInput
 
         if (!rotatedThisFrame && input.SkillSlotPressed is byte slotIdx)
         {
-            Span<ushort> equipped = stackalloc ushort[Carbon.Items.Progression.CharacterProgressionState.MaxEquippedSkillSlots];
+            Span<ushort> equipped = stackalloc ushort[Carbon.Progression.Characters.CharacterProgressionState.MaxEquippedSkillSlots];
             _session.CopyEquippedSkillSlots(equipped);
             if (slotIdx < equipped.Length && equipped[slotIdx] != 0)
             {

@@ -20,7 +20,7 @@ using NSubstitute;
 using Xunit;
 using Carbon.Abstractions.World.Sinks;
 using Carbon.Maps.Props.Growth;
-using Carbon.Items.Progression.Config;
+using Carbon.Progression.Config;
 
 namespace Carbon.Host.Tests;
 

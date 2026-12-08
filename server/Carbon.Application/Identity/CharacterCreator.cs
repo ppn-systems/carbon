@@ -11,10 +11,10 @@ using Carbon.Contracts.Entities;
 using Carbon.Contracts.Identity;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
-using Carbon.Items.Progression;
-using Carbon.Items.Races;
+using Carbon.Progression.Characters;
+using Carbon.Progression.Races;
 using Carbon.Items.Serialization;
-using Carbon.Items.Progression.Config;
+using Carbon.Progression.Config;
 
 namespace Carbon.Application.Identity;
 

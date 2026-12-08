@@ -9,7 +9,7 @@ using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Interaction;
 using Carbon.Maps.Building;
 using Carbon.Maps.Building.Structures;
-using Carbon.Items.Catalog.Actors;
+using Carbon.Progression.Actors;
 using Carbon.Desktop.Hud.Targeting;
 
 namespace Carbon.Desktop.Gameplay.Interaction;

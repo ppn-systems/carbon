@@ -23,7 +23,7 @@ using Carbon.Simulation.World;
 using FluentAssertions;
 using Xunit;
 using Carbon.Maps.Settlements.Buildings;
-using Carbon.Items.Catalog.Actors;
+using Carbon.Progression.Actors;
 
 namespace Carbon.Host.Tests;
 

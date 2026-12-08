@@ -17,7 +17,7 @@ using Carbon.Desktop.Rendering.World;
 using Carbon.Desktop.Scenes;
 using Carbon.Graphics.Fonts.TrueType;
 using Carbon.Prediction.Reconciliation;
-using Carbon.Items.Progression.Skills;
+using Carbon.Progression.Skills;
 using Carbon.Desktop.VectorArt.Compilation;
 
 namespace Carbon.Desktop.Tests;

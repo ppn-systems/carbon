@@ -6,11 +6,11 @@ using System.IO;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
-using Carbon.Items.Progression;
+using Carbon.Progression.Characters;
 using FluentAssertions;
 using Xunit;
 using Carbon.Items.Catalog.Tools;
-using Carbon.Items.Progression.Config;
+using Carbon.Progression.Config;
 
 namespace Carbon.Items.Tests;
 

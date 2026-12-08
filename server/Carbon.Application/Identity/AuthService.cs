@@ -12,9 +12,9 @@ using Carbon.Abstractions.Security;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Identity;
 using Carbon.Items.Catalog;
-using Carbon.Items.Races;
+using Carbon.Progression.Races;
 using Nalix.Abstractions.Primitives;
-using Carbon.Items.Progression.Config;
+using Carbon.Progression.Config;
 
 namespace Carbon.Application.Identity;
 

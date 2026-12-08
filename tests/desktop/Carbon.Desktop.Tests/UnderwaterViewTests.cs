@@ -25,7 +25,7 @@ using NSubstitute;
 using Xunit;
 using Carbon.Desktop.Hud.Water;
 using Carbon.Desktop.Hud.Vitals;
-using Carbon.Items.Progression.Skills;
+using Carbon.Progression.Skills;
 using Carbon.Desktop.Rendering.World.Terrain;
 using Carbon.Contracts.Entities.S2C;
 

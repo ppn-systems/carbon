@@ -7,7 +7,7 @@ using Carbon.Contracts.Identity;
 using Carbon.Desktop.VectorArt.Characters;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Graphics.Batching.Common;
-using Carbon.Items.Races;
+using Carbon.Progression.Races;
 using Carbon.Desktop.Ui.Menu.Forms.Character;
 using Carbon.Desktop.Abstractions.Configuration.Synced;
 

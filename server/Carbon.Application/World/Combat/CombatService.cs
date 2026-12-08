@@ -10,7 +10,7 @@ using Carbon.Application.World.Players;
 using Carbon.Application.World.Replication;
 using Carbon.Combat.Damage;
 using Carbon.Combat.Statuses;
-using Carbon.Items.Progression;
+using Carbon.Progression.Characters;
 using Carbon.Physics.Obstacles;
 using Carbon.Physics.Raycast;
 using Carbon.Physics.Shapes;

@@ -23,7 +23,7 @@ using Carbon.Desktop.Networking.Configuration;
 using Carbon.Items.Containers;
 using Carbon.Items.Enchanting;
 using Carbon.Items.Enhancement;
-using Carbon.Items.Races;
+using Carbon.Progression.Races;
 
 namespace Carbon.Desktop.Networking.Session;
 

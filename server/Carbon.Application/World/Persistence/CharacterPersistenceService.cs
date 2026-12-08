@@ -13,12 +13,13 @@ using Carbon.Contracts.Identity;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
-using Carbon.Items.Progression;
+using Carbon.Progression.Characters;
 using Carbon.Items.Serialization;
 using Carbon.Simulation.ECS.Components;
 using Carbon.Simulation.World;
 using Carbon.Survival.Components;
 using Carbon.Items.Enhancement;
+using Carbon.Progression.Serialization;
 
 namespace Carbon.Application.World.Persistence;
 

@@ -13,6 +13,7 @@
   <Project Path="../engine/Carbon.Physics/Carbon.Physics.csproj" />
   <Project Path="../engine/Carbon.Prediction/Carbon.Prediction.csproj" />
   <Project Path="../engine/Carbon.Primitives/Carbon.Primitives.csproj" />
+  <Project Path="../engine/Carbon.Progression/Carbon.Progression.csproj" />
   <Project Path="../engine/Carbon.Simulation/Carbon.Simulation.csproj" />
   <Project Path="engine/Carbon.AI.Tests/Carbon.AI.Tests.csproj" />
   <Project Path="engine/Carbon.Combat.Tests/Carbon.Combat.Tests.csproj" />
@@ -25,6 +26,7 @@
   <Project Path="engine/Carbon.Physics.Tests/Carbon.Physics.Tests.csproj" />
   <Project Path="engine/Carbon.Prediction.Tests/Carbon.Prediction.Tests.csproj" />
   <Project Path="engine/Carbon.Primitives.Tests/Carbon.Primitives.Tests.csproj" />
+  <Project Path="engine/Carbon.Progression.Tests/Carbon.Progression.Tests.csproj" />
   <Project Path="engine/Carbon.Simulation.Tests/Carbon.Simulation.Tests.csproj" />
   <Project Path="../engine/Carbon.Survival/Carbon.Survival.csproj" />
   <Project Path="engine/Carbon.Survival.Tests/Carbon.Survival.Tests.csproj" />

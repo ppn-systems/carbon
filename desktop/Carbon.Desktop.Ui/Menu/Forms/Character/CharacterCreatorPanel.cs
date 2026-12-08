@@ -11,7 +11,7 @@ using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;
 using Carbon.Graphics.Fonts.Rendering;
 using Carbon.Graphics.Windowing.Input;
-using Carbon.Items.Races;
+using Carbon.Progression.Races;
 using Silk.NET.Input;
 
 namespace Carbon.Desktop.Ui.Menu.Forms.Character;

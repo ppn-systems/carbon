@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <PropertyGroup>
+        <RootNamespace>Carbon.Progression</RootNamespace>
+        <AssemblyName>Carbon.Progression</AssemblyName>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\..\contracts\Carbon.Contracts.Common\Carbon.Contracts.Common.csproj" />
+        <ProjectReference Include="..\..\contracts\Carbon.Contracts.Entities\Carbon.Contracts.Entities.csproj" />
+        <ProjectReference Include="..\..\contracts\Carbon.Contracts.Identity\Carbon.Contracts.Identity.csproj" />
+        <ProjectReference Include="..\Carbon.Primitives\Carbon.Primitives.csproj" />
+        <ProjectReference Include="..\Carbon.Data\Carbon.Data.csproj" />
+        <ProjectReference Include="..\Carbon.Simulation\Carbon.Simulation.csproj" />
+        <ProjectReference Include="..\Carbon.Maps\Carbon.Maps.csproj" />
+        <ProjectReference Include="..\Carbon.Items\Carbon.Items.csproj" />
+    </ItemGroup>
+
+    <!-- Build-time copy of shipped progression defaults: used until server or client config sync installs its own. -->
+    <ItemGroup>
+        <EmbeddedResource Include="..\..\resources\config\progression.json" LogicalName="Carbon.Progression.Config.progression.json" />
+        <EmbeddedResource Include="..\..\resources\config\races.json" LogicalName="Carbon.Progression.Config.races.json" />
+        <EmbeddedResource Include="..\..\resources\config\skills.json" LogicalName="Carbon.Progression.Config.skills.json" />
+        <EmbeddedResource Include="..\..\resources\config\npcs.json" LogicalName="Carbon.Progression.Config.npcs.json" />
+    </ItemGroup>
+</Project>

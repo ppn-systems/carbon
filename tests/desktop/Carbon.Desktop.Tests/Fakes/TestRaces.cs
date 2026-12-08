@@ -3,7 +3,7 @@
 using System.IO;
 using Carbon.Configuration;
 using Carbon.Configuration.Catalog;
-using Carbon.Items.Races;
+using Carbon.Progression.Races;
 using Carbon.Desktop.Abstractions.Configuration.Synced;
 
 namespace Carbon.Desktop.Tests.Fakes;
@@ -11,10 +11,10 @@ namespace Carbon.Desktop.Tests.Fakes;
 /// <summary>Race catalogs for client tests (ADR-042), delivered the way the config sync delivers them.</summary>
 internal static class TestRaces
 {
-    /// <summary>Gets the shipped <c>races.json</c> bytes (the build-time copy embedded in <c>Carbon.Items</c>).</summary>
+    /// <summary>Gets the shipped <c>races.json</c> bytes (the build-time copy embedded in <c>Carbon.Progression</c>).</summary>
     public static byte[] ShippedJson()
     {
-        using Stream stream = typeof(RaceCatalog).Assembly.GetManifestResourceStream("Carbon.Items.Config.races.json")!;
+        using Stream stream = typeof(RaceCatalog).Assembly.GetManifestResourceStream("Carbon.Progression.Config.races.json")!;
         using MemoryStream copy = new();
         stream.CopyTo(copy);
         return copy.ToArray();

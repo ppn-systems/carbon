@@ -55,8 +55,8 @@ internal static class BossShowcaseSheet
     // Core land bosses (archetypes 115-116) on their own page.
     private static readonly (ushort ArchetypeId, string Name, string Lair, string Drop, AttackKind Kind, AttackAreaShape Shape, float Radius, float HalfAngleDeg, VfxClipId Vfx)[] s_coreLandBosses =
     [
-        (Carbon.Items.Catalog.Actors.WorldActorCatalog.CrimsonOverlord, "CRIMSON OVERLORD", "VolcanicAshland / RedMesa", "Demon Ember", AttackKind.Spell, AttackAreaShape.Circle, 92f, 0f, VfxClipId.InfernoCataclysm),
-        (Carbon.Items.Catalog.Actors.WorldActorCatalog.GlacialTitan, "GLACIAL TITAN", "FrozenTundra / AlpinePeaks", "Mana Crystal", AttackKind.Spell, AttackAreaShape.Circle, 76f, 0f, VfxClipId.TidalFrostDome),
+        (Carbon.Progression.Actors.WorldActorCatalog.CrimsonOverlord, "CRIMSON OVERLORD", "VolcanicAshland / RedMesa", "Demon Ember", AttackKind.Spell, AttackAreaShape.Circle, 92f, 0f, VfxClipId.InfernoCataclysm),
+        (Carbon.Progression.Actors.WorldActorCatalog.GlacialTitan, "GLACIAL TITAN", "FrozenTundra / AlpinePeaks", "Mana Crystal", AttackKind.Spell, AttackAreaShape.Circle, 76f, 0f, VfxClipId.TidalFrostDome),
     ];
 
     /// <summary>Renders the boss sheet and captures it to <paramref name="path"/>.</summary>
