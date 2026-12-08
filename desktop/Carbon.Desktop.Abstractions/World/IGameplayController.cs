@@ -4,7 +4,6 @@ using System;
 using System.Numerics;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
-using Carbon.Contracts.Items;
 using Carbon.Desktop.Abstractions.Chat;
 using Carbon.Desktop.Abstractions.Social;
 using Carbon.Desktop.Abstractions.World.Interaction;

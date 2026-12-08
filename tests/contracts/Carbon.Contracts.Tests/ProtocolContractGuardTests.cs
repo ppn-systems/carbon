@@ -469,8 +469,8 @@ public sealed class ProtocolContractGuardTests
 
         Assert.Equal(DeathCause.Monster, copy.Cause);
         Assert.Equal((ushort)40, copy.KillerArchetypeId);
-        Assert.Equal((ushort)0x4078, PlayerDeath.StaticOpCode);
-        Assert.Equal((ushort)0x4079, RespawnRequest.StaticOpCode);
+        Assert.Equal((ushort)0x123A, PlayerDeath.StaticOpCode);
+        Assert.Equal((ushort)0x1207, RespawnRequest.StaticOpCode);
 
         using RespawnRequest req = new() { Mode = RespawnMode.InPlaceWithDiamond };
         using RespawnRequest reqCopy = RespawnRequest.Deserialize(req.Serialize());

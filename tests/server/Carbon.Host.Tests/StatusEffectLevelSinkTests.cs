@@ -1,7 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.Contracts.Entities.S2C;
-using Carbon.Contracts.Items.S2C;
 using Carbon.Host.Networking;
 using FluentAssertions;
 using Xunit;

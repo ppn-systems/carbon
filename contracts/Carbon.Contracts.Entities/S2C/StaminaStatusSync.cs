@@ -4,7 +4,7 @@ using Nalix.Abstractions.Networking.Packets;
 using Nalix.Abstractions.Serialization;
 using Nalix.Codec.DataFrames;
 
-namespace Carbon.Contracts.Items.S2C;
+namespace Carbon.Contracts.Entities.S2C;
 
 /// <summary>
 /// The local player's stamina state that <c>PlayerStatsSync</c> does not carry (ADR-033): whether the body is exhausted
@@ -17,7 +17,7 @@ namespace Carbon.Contracts.Items.S2C;
 public sealed partial class StaminaStatusSync : PacketBase<StaminaStatusSync>, IPacketStaticOpcode
 {
     /// <inheritdoc/>
-    public static ushort StaticOpCode => ItemOpCode.StaminaStatusSync;
+    public static ushort StaticOpCode => EntityOpCode.StaminaStatusSync;
 
     /// <summary>Whether the player is exhausted: no stamina actions and no sprint until the pool recovers.</summary>
     [SerializeOrder(0)]

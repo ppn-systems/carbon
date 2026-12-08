@@ -4,7 +4,7 @@ using Nalix.Abstractions.Networking.Packets;
 using Nalix.Abstractions.Serialization;
 using Nalix.Codec.DataFrames;
 
-namespace Carbon.Contracts.Items.S2C;
+namespace Carbon.Contracts.Entities.S2C;
 
 /// <summary>
 /// The local player's swim state and oxygen (ADR-032 D12). Sent to the owning connection only: at world entry, when
@@ -16,7 +16,7 @@ namespace Carbon.Contracts.Items.S2C;
 public sealed partial class PlayerOxygenSync : PacketBase<PlayerOxygenSync>, IPacketStaticOpcode
 {
     /// <inheritdoc/>
-    public static ushort StaticOpCode => ItemOpCode.PlayerOxygenSync;
+    public static ushort StaticOpCode => EntityOpCode.PlayerOxygenSync;
 
     /// <summary>Gets or sets the oxygen left, in milliseconds of diving.</summary>
     [SerializeOrder(0)]

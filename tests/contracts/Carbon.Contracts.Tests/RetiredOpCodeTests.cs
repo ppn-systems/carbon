@@ -36,6 +36,15 @@ public sealed class RetiredOpCodeTests
         0x4009, // RepairInventoryItem (ADR-028)
         0x4041, // TraderBuyRequest
         0x4042, // TraderSellRequest
+        0x4058, // StatusEffectSync (moved to 0x1239, ADR-070)
+        0x4078, // PlayerDeath (moved to 0x123A, ADR-070)
+        0x4079, // RespawnRequest (moved to 0x1207, ADR-070)
+        0x4080, // PlayerOxygenSync (moved to 0x123B, ADR-070)
+        0x4088, // StaminaStatusSync (moved to 0x123C, ADR-070)
+        0x40A0, // RememberTokenRequest (moved to 0x0107, ADR-070)
+        0x40A1, // RememberTokenResult (moved to 0x0112, ADR-070)
+        0x40A2, // TokenSignInRequest (moved to 0x0108, ADR-070)
+        0x40A3, // RememberTokenRevoke (moved to 0x0109, ADR-070)
     };
 
     [Theory]

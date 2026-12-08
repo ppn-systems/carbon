@@ -7,8 +7,6 @@ using System.Runtime.CompilerServices;
 using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Contracts.Common;
-using Carbon.Contracts.Items;
-using Carbon.Contracts.Items.S2C;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Gameplay.Input;
@@ -23,6 +21,8 @@ using NSubstitute;
 using Xunit;
 using Carbon.Desktop.Hud.Banners;
 using Carbon.Desktop.Hud.Settings;
+using Carbon.Contracts.Entities;
+using Carbon.Contracts.Entities.S2C;
 
 namespace Carbon.Desktop.Tests;
 

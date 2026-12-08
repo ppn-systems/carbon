@@ -77,23 +77,9 @@ public static class ItemOpCode
     /// <summary>S2C: the outcome of <see cref="TraderSellBatch"/> or <see cref="TraderBuyBatch"/>.</summary>
     public const ushort TraderBatchResult = 0x4054;
 
-    // ── Death and respawn (0x4078–0x407F, ADR-031) ──────────────────────────
+    // 0x4058 was StatusEffectSync, moved to EntityOpCode (0x1239) by ADR-070 and retired: never reuse it.
 
-    /// <summary>S2C: the local player died; carries the killer and the gold dropped.</summary>
-    public const ushort PlayerDeath = 0x4078;
-
-    /// <summary>C2S: a dead player asks to respawn (answered with <c>MutationResult</c>).</summary>
-    public const ushort RespawnRequest = 0x4079;
-
-    // ── Status effects (0x4058–0x405F, ADR-029) ─────────────────────────────
-
-    /// <summary>S2C: the local player's active status effects, sent to the owner only when they change.</summary>
-    public const ushort StatusEffectSync = 0x4058;
-
-    // ── Water: swimming, diving and oxygen (0x4080–0x4087, ADR-032) ─────────
-
-    /// <summary>S2C: the local player's swim state and oxygen, sent to the owner only when they change.</summary>
-    public const ushort PlayerOxygenSync = 0x4080;
+    // 0x4078 / 0x4079 were PlayerDeath / RespawnRequest, moved to EntityOpCode (0x123A / 0x1207) by ADR-070 and retired: never reuse them.
 
     // ── S2C: Server → Client push (0x4030–0x40FF) ───────────────────────────
 
@@ -106,30 +92,17 @@ public static class ItemOpCode
     /// <summary>World-wide notice of a notable enhancement (a high-level success or a destroyed item).</summary>
     public const ushort EnhancementAnnouncement = 0x4032;
 
-    // ── Stamina (0x4088–0x408F, ADR-033) ────────────────────────────────────
+    // 0x4080 was PlayerOxygenSync, moved to EntityOpCode (0x123B) by ADR-070 and retired: never reuse it.
 
-    /// <summary>S2C: the local player's stamina exhaustion and refused-action count (ADR-033).</summary>
-    public const ushort StaminaStatusSync = 0x4088;
+    // 0x4088 was StaminaStatusSync, moved to EntityOpCode (0x123C) by ADR-070 and retired: never reuse it.
 
     // ── Durability (0x4090–0x4097, ADR-035) ─────────────────────────────────
 
     /// <summary>S2C: the owner's item is about to break, or broke and was destroyed (ADR-035).</summary>
     public const ushort ItemDurabilityAlert = 0x4090;
 
-    // ── Remember-me sign-in (0x40A0–0x40A7, ADR-037) ───────────────────────
-    // Account packets: these ids were allocated to ADR-037, and the band guard ties each band to its assembly, so they live here.
-
-    /// <summary>C2S: a signed-in player asks for a remember-me token for this device (ADR-037).</summary>
-    public const ushort RememberTokenRequest = 0x40A0;
-
-    /// <summary>S2C: reply to <see cref="RememberTokenRequest"/> with the new token (ADR-037).</summary>
-    public const ushort RememberTokenResult = 0x40A1;
-
-    /// <summary>C2S: sign in with a remember-me token instead of a password; answered with an <c>AuthResult</c> (ADR-037).</summary>
-    public const ushort TokenSignInRequest = 0x40A2;
-
-    /// <summary>C2S: revoke a remember-me token on log out; answered with a <c>MutationResult</c> (ADR-037).</summary>
-    public const ushort RememberTokenRevoke = 0x40A3;
+    // 0x40A0..0x40A3 were RememberTokenRequest, RememberTokenResult, TokenSignInRequest, RememberTokenRevoke,
+    // moved to IdentityOpCode (0x0107..0x0109, 0x0112) by ADR-070 and retired: never reuse them.
 
     // ── Enchanting (0x40B8–0x40BF, ADR-052) ────────────────────────────────
     /// <summary>C2S: enchant, cleanse or reroll one item with a scroll at a forge, answered with <see cref="EnchantItemResult"/>.</summary>

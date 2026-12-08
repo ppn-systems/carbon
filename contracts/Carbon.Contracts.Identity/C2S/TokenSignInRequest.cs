@@ -6,7 +6,7 @@ using Nalix.Abstractions.Primitives;
 using Nalix.Abstractions.Serialization;
 using Nalix.Codec.DataFrames;
 
-namespace Carbon.Contracts.Items.C2S;
+namespace Carbon.Contracts.Identity.C2S;
 
 /// <summary>
 /// Signs in with a remember-me token instead of a password (ADR-037). Answered with the identity module's
@@ -18,7 +18,7 @@ namespace Carbon.Contracts.Items.C2S;
 public sealed partial class TokenSignInRequest : PacketBase<TokenSignInRequest>, IPacketStaticOpcode
 {
     /// <inheritdoc/>
-    public static ushort StaticOpCode => ItemOpCode.TokenSignInRequest;
+    public static ushort StaticOpCode => IdentityOpCode.TokenSignInRequest;
 
     /// <summary>The token from <see cref="S2C.RememberTokenResult"/>, sent over the encrypted session.</summary>
     [SerializeOrder(0)]

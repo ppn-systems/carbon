@@ -9,7 +9,6 @@ using Carbon.Configuration.Catalog;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
 using Carbon.Contracts.Identity;
-using Carbon.Contracts.Items;
 using Carbon.Desktop.Abstractions.Events;
 using Carbon.Desktop.Abstractions.Identity;
 using Carbon.Desktop.Abstractions.Session;

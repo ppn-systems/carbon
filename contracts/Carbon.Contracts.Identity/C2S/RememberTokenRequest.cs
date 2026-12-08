@@ -4,7 +4,7 @@ using Nalix.Abstractions.Networking.Packets;
 using Nalix.Abstractions.Serialization;
 using Nalix.Codec.DataFrames;
 
-namespace Carbon.Contracts.Items.C2S;
+namespace Carbon.Contracts.Identity.C2S;
 
 /// <summary>
 /// A signed-in player ticked "Remember me": the server issues a remember-me token for the account (ADR-037).
@@ -16,5 +16,5 @@ namespace Carbon.Contracts.Items.C2S;
 public sealed partial class RememberTokenRequest : PacketBase<RememberTokenRequest>, IPacketStaticOpcode
 {
     /// <inheritdoc/>
-    public static ushort StaticOpCode => ItemOpCode.RememberTokenRequest;
+    public static ushort StaticOpCode => IdentityOpCode.RememberTokenRequest;
 }

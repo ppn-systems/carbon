@@ -5,7 +5,7 @@ using Nalix.Abstractions.Primitives;
 using Nalix.Abstractions.Serialization;
 using Nalix.Codec.DataFrames;
 
-namespace Carbon.Contracts.Items.C2S;
+namespace Carbon.Contracts.Identity.C2S;
 
 /// <summary>
 /// Log out on this device: the server deletes the remember-me token so it can never sign in again (ADR-037).
@@ -18,7 +18,7 @@ namespace Carbon.Contracts.Items.C2S;
 public sealed partial class RememberTokenRevoke : PacketBase<RememberTokenRevoke>, IPacketStaticOpcode
 {
     /// <inheritdoc/>
-    public static ushort StaticOpCode => ItemOpCode.RememberTokenRevoke;
+    public static ushort StaticOpCode => IdentityOpCode.RememberTokenRevoke;
 
     /// <summary>The token to revoke.</summary>
     [SerializeOrder(0)]

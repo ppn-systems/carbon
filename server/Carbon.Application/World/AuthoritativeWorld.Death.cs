@@ -10,7 +10,6 @@ using Carbon.Application.World.Players;
 using Carbon.Application.World.Replication.Messages;
 using Carbon.Application.World.Water;
 using Carbon.Contracts.Common;
-using Carbon.Contracts.Items;
 using Carbon.Economy.Currency;
 using Carbon.Simulation.ECS.Components;
 using Carbon.Simulation.Networking;
@@ -18,6 +17,7 @@ using Carbon.Simulation.World;
 using Carbon.Survival.Events;
 using Carbon.Survival.Systems;
 using Carbon.Abstractions.World.Snapshots;
+using Carbon.Contracts.Entities;
 
 namespace Carbon.Application.World;
 

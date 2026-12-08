@@ -1,7 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using Carbon.Contracts.Items.S2C;
 using Carbon.Host.Networking;
 using Carbon.Testing;
 using FluentAssertions;
@@ -10,6 +9,7 @@ using Xunit;
 using Xunit.Abstractions;
 using Carbon.Abstractions.World.Snapshots;
 using Carbon.Host.Networking.Columns;
+using Carbon.Contracts.Entities.S2C;
 
 namespace Carbon.Host.Tests;
 

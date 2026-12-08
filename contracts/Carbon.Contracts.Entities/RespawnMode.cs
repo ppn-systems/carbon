@@ -1,6 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-namespace Carbon.Contracts.Items;
+namespace Carbon.Contracts.Entities;
 
 /// <summary>
 /// How a dead player chooses to respawn (ADR-031): free at the world spawn sanctuary or in-place for diamonds.

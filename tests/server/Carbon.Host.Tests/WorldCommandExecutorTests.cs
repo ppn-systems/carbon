@@ -6,7 +6,6 @@ using Carbon.Abstractions.World;
 using Carbon.Application.World.Commands;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
-using Carbon.Contracts.Items;
 using Carbon.Maps.Building.Structures;
 using Carbon.Testing;
 using FluentAssertions;

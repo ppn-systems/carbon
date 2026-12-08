@@ -5,7 +5,6 @@ using System.IO;
 using System.Numerics;
 using System.Text.Json;
 using System.Threading.Tasks;
-using Carbon.Contracts.Items.S2C;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Networking.Player;
@@ -28,6 +27,7 @@ using Carbon.Desktop.Hud.Water;
 using Carbon.Desktop.Hud.Vitals;
 using Carbon.Items.Progression.Skills;
 using Carbon.Desktop.Rendering.World.Terrain;
+using Carbon.Contracts.Entities.S2C;
 
 namespace Carbon.Desktop.Tests;
 

@@ -55,7 +55,7 @@ internal interface IWorldCommandTarget
 
     OpStatus TryEquipSkillSlot(ulong connectionId, byte slotIndex, ushort skillId);
 
-    OpStatus TryRespawn(ulong connectionId, Carbon.Contracts.Items.RespawnMode mode = Carbon.Contracts.Items.RespawnMode.Sanctuary);
+    OpStatus TryRespawn(ulong connectionId, Carbon.Contracts.Entities.RespawnMode mode = Carbon.Contracts.Entities.RespawnMode.Sanctuary);
 
     /// <summary>Gets whether the connection's player is dead and waiting to respawn (ADR-031).</summary>
     bool IsPlayerDead(ulong connectionId);

@@ -28,6 +28,15 @@ public static class IdentityOpCode
     /// <summary>Logs out the active session and clears identity binding.</summary>
     public const ushort Logout = 0x0106;
 
+    /// <summary>Requests a remember-me device token for the signed-in account (ADR-037).</summary>
+    public const ushort RememberTokenRequest = 0x0107;
+
+    /// <summary>Signs in using a previously issued remember-me token (ADR-037).</summary>
+    public const ushort TokenSignInRequest = 0x0108;
+
+    /// <summary>Revokes a remember-me token on log out (ADR-037).</summary>
+    public const ushort RememberTokenRevoke = 0x0109;
+
     // ── S2C: Server → Client request-response (0x0110–0x011F) ───────────────
 
     /// <summary>Server response to <see cref="Register"/> or <see cref="Login"/>.</summary>
@@ -35,6 +44,9 @@ public static class IdentityOpCode
 
     /// <summary>Server response to <see cref="CharacterSelect"/> authorizing world entry.</summary>
     public const ushort CharacterEnterWorld = 0x0111;
+
+    /// <summary>Server response to <see cref="RememberTokenRequest"/> with the issued token (ADR-037).</summary>
+    public const ushort RememberTokenResult = 0x0112;
 
     // ── S2C: Server → Client stream (0x0120–0x012F) ─────────────────────────
 

@@ -2,9 +2,9 @@
 
 using System;
 using System.Numerics;
-using Carbon.Contracts.Items;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Hud;
+using Carbon.Contracts.Entities;
 
 namespace Carbon.Desktop.Gameplay.Input;
 

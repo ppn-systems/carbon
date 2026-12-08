@@ -6,7 +6,7 @@ using Nalix.Abstractions.Primitives;
 using Nalix.Abstractions.Serialization;
 using Nalix.Codec.DataFrames;
 
-namespace Carbon.Contracts.Items.S2C;
+namespace Carbon.Contracts.Identity.S2C;
 
 /// <summary>
 /// Reply to <see cref="C2S.RememberTokenRequest"/> (ADR-037). The token is a bearer secret: the client stores it in the
@@ -19,7 +19,7 @@ namespace Carbon.Contracts.Items.S2C;
 public sealed partial class RememberTokenResult : PacketBase<RememberTokenResult>, IPacketStaticOpcode
 {
     /// <inheritdoc/>
-    public static ushort StaticOpCode => ItemOpCode.RememberTokenResult;
+    public static ushort StaticOpCode => IdentityOpCode.RememberTokenResult;
 
     /// <summary><see cref="OpStatus.Ok"/> with a token, or <see cref="OpStatus.Forbidden"/> when the connection is not signed in.</summary>
     [SerializeOrder(0)]

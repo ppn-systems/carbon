@@ -9,7 +9,6 @@ using Carbon.Combat.Statuses.Config;
 using Carbon.Configuration;
 using Carbon.Configuration.Catalog;
 using Carbon.Contracts.Entities;
-using Carbon.Contracts.Items.S2C;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Networking.Player;
 using Carbon.Desktop.Networking.Session;
@@ -22,6 +21,7 @@ using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
 using Carbon.Items.Progression.Config;
+using Carbon.Contracts.Entities.S2C;
 
 namespace Carbon.Desktop.Tests;
 

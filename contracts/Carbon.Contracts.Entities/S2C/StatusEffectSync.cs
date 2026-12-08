@@ -5,7 +5,7 @@ using Nalix.Abstractions.Networking.Packets;
 using Nalix.Abstractions.Serialization;
 using Nalix.Codec.DataFrames;
 
-namespace Carbon.Contracts.Items.S2C;
+namespace Carbon.Contracts.Entities.S2C;
 
 /// <summary>
 /// The local player's active status effects (ADR-029 D9), as parallel arrays. Sent to the owning connection only, at
@@ -18,7 +18,7 @@ namespace Carbon.Contracts.Items.S2C;
 public sealed partial class StatusEffectSync : PacketBase<StatusEffectSync>, IPacketStaticOpcode
 {
     /// <inheritdoc/>
-    public static ushort StaticOpCode => ItemOpCode.StatusEffectSync;
+    public static ushort StaticOpCode => EntityOpCode.StatusEffectSync;
 
     /// <summary>Effect id per entry (<c>status_effects.json</c> <c>id</c>).</summary>
     [SerializeOrder(0)]

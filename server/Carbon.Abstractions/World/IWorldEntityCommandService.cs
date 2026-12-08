@@ -48,5 +48,5 @@ public interface IWorldEntityCommandService
     /// <summary>
     /// Queues a dead player's respawn request (ADR-031) at either the sanctuary or in-place with a diamond.
     /// </summary>
-    ValueTask<WorldMutationOutcome> SubmitRespawnAsync(ulong connectionId, Carbon.Contracts.Items.RespawnMode mode = Carbon.Contracts.Items.RespawnMode.Sanctuary);
+    ValueTask<WorldMutationOutcome> SubmitRespawnAsync(ulong connectionId, Carbon.Contracts.Entities.RespawnMode mode = Carbon.Contracts.Entities.RespawnMode.Sanctuary);
 }

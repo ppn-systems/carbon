@@ -4,7 +4,7 @@ using Nalix.Abstractions.Networking.Packets;
 using Nalix.Abstractions.Serialization;
 using Nalix.Codec.DataFrames;
 
-namespace Carbon.Contracts.Items.C2S;
+namespace Carbon.Contracts.Entities.C2S;
 
 /// <summary>
 /// A dead player asks to respawn (ADR-031), either returning free to the spawn sanctuary or spending 1 diamond to
@@ -16,7 +16,7 @@ namespace Carbon.Contracts.Items.C2S;
 public sealed partial class RespawnRequest : PacketBase<RespawnRequest>, IPacketStaticOpcode
 {
     /// <inheritdoc/>
-    public static ushort StaticOpCode => ItemOpCode.RespawnRequest;
+    public static ushort StaticOpCode => EntityOpCode.RespawnRequest;
 
     /// <summary>Chosen revival mode (sanctuary return vs in-place diamond revive).</summary>
     [SerializeOrder(0)]

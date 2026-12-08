@@ -5,7 +5,7 @@ using Nalix.Abstractions.Networking.Packets;
 using Nalix.Abstractions.Serialization;
 using Nalix.Codec.DataFrames;
 
-namespace Carbon.Contracts.Items.S2C;
+namespace Carbon.Contracts.Entities.S2C;
 
 /// <summary>
 /// Server push to a player who just died (ADR-031). The player stays dead until they send a
@@ -17,7 +17,7 @@ namespace Carbon.Contracts.Items.S2C;
 public sealed partial class PlayerDeath : PacketBase<PlayerDeath>, IPacketStaticOpcode
 {
     /// <inheritdoc/>
-    public static ushort StaticOpCode => ItemOpCode.PlayerDeath;
+    public static ushort StaticOpCode => EntityOpCode.PlayerDeath;
 
     /// <summary>What killed the player.</summary>
     [SerializeOrder(0)]

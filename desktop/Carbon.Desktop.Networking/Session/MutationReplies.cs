@@ -3,7 +3,7 @@
 using System;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Identity;
-using Carbon.Contracts.Items;
+using Carbon.Contracts.Entities;
 
 namespace Carbon.Desktop.Networking.Session;
 
@@ -21,8 +21,8 @@ internal static class MutationReplies
     public static readonly Func<MutationResult, bool> Logout = static r => r.RequestOpCode == IdentityOpCode.Logout;
 
     /// <summary>Matches the reply to <c>RespawnRequest</c>.</summary>
-    public static readonly Func<MutationResult, bool> Respawn = static r => r.RequestOpCode == ItemOpCode.RespawnRequest;
+    public static readonly Func<MutationResult, bool> Respawn = static r => r.RequestOpCode == EntityOpCode.RespawnRequest;
 
     /// <summary>Matches the reply to <c>RememberTokenRevoke</c>.</summary>
-    public static readonly Func<MutationResult, bool> RememberTokenRevoke = static r => r.RequestOpCode == ItemOpCode.RememberTokenRevoke;
+    public static readonly Func<MutationResult, bool> RememberTokenRevoke = static r => r.RequestOpCode == IdentityOpCode.RememberTokenRevoke;
 }

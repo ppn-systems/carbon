@@ -4,9 +4,9 @@ using System;
 using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Contracts.Common;
-using Carbon.Contracts.Items;
-using Carbon.Contracts.Items.S2C;
 using Carbon.Desktop.Abstractions.World;
+using Carbon.Contracts.Entities;
+using Carbon.Contracts.Entities.S2C;
 
 namespace Carbon.Desktop.Networking.Player;
 
