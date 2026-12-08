@@ -25,8 +25,8 @@ internal static class CharacterSelectLayout
     /// <summary>Left edge of a slot's name and level, from the slot's left edge.</summary>
     internal const float SlotTextInset = 70f;
 
-    /// <summary>Height the stage draws the hero at: about three times the hero's height in the world.</summary>
-    internal const float StageHeroHeight = 230f;
+    /// <summary>Height the stage draws the character at: about three times its height in the world.</summary>
+    internal const float StageCharacterHeight = 230f;
 
     /// <summary>Where the hero's feet stand on the pedestal, from the stage card's top.</summary>
     private const float StageFeetY = 350f;
@@ -65,8 +65,8 @@ internal static class CharacterSelectLayout
     /// <summary>Gets the centre of a roster slot's portrait (the hero, or the "+" of an empty slot).</summary>
     internal static Vector2 GetSlotPortraitCenter(in RectangleF slot) => new(slot.X + 36f, slot.Y + 38f);
 
-    /// <summary>Gets the New Hero button under the roster.</summary>
-    internal static RectangleF GetNewHeroButtonRect(Vector2 origin) => new(origin.X + 22f, origin.Y + 476f, 270f, 44f);
+    /// <summary>Gets the New Character button under the roster.</summary>
+    internal static RectangleF GetNewCharacterButtonRect(Vector2 origin) => new(origin.X + 22f, origin.Y + 476f, 270f, 44f);
 
     /// <summary>Gets the Enter World button at the foot of the dossier.</summary>
     internal static RectangleF GetEnterWorldButtonRect(Vector2 origin) => new(origin.X + 608f, origin.Y + 460f, 274f, 46f);

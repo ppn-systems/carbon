@@ -280,7 +280,7 @@ public sealed class CharacterSelectSceneTests : IDisposable
         this.Click(s_createWithHeroes);
 
         _scene.Look.Should().Be(new CharacterLook(1, 1, [1, 0, 0, 0]), "body 1 is the female human body in races.json, and options keep their row");
-        _session.Received(1).CreateCharacterAsync("Mira", new CharacterLook(1, 1, [1, 0, 0, 0]), Arg.Any<CancellationToken>());
+        _session.Received(1).CreateCharacterAsync("mira", new CharacterLook(1, 1, [1, 0, 0, 0]), Arg.Any<CancellationToken>());
     }
 
     [Fact]
@@ -339,8 +339,8 @@ public sealed class CharacterSelectSceneTests : IDisposable
 
         this.Click(s_createWithHeroes);
 
-        _session.Received(1).CreateCharacterAsync("Cora", new CharacterLook(1, 0, [1, 0, 0, 0]), Arg.Any<CancellationToken>());
-        _scene.StatusMessage.Should().Be(GameText.Format("character.status.creating", new TextArg("name", "Cora")));
+        _session.Received(1).CreateCharacterAsync("cora", new CharacterLook(1, 0, [1, 0, 0, 0]), Arg.Any<CancellationToken>());
+        _scene.StatusMessage.Should().Be(GameText.Format("character.status.creating", new TextArg("name", "cora")));
 
         CharacterRosterEntry cora = new(Guid.NewGuid(), "cora", 1, 1, 0f, 0f);
         _list = new TaskCompletionSource<IReadOnlyList<CharacterRosterEntry>>();
@@ -392,7 +392,7 @@ public sealed class CharacterSelectSceneTests : IDisposable
 
         this.Click(s_createWithHeroes);
 
-        _session.Received(1).CreateCharacterAsync("Dex", Arg.Any<CharacterLook>(), Arg.Any<CancellationToken>());
+        _session.Received(1).CreateCharacterAsync("dex", Arg.Any<CharacterLook>(), Arg.Any<CancellationToken>());
     }
 
     [Fact]
@@ -441,19 +441,19 @@ public sealed class CharacterSelectSceneTests : IDisposable
         this.Click(s_openCreator);
         this.ClearName();
 
-        this.Type("H\u00F9 ng");
+        this.Type("H\u00F9 _ng");
         this.Frame();
 
-        _scene.HeroName.Text.Should().Be("Hng", "the server takes only ASCII letters, digits and _ in a hero name");
-        _scene.HeroName.Feedback.Should().Be(FieldFeedback.Error);
-        _scene.HeroName.FeedbackMessage.Should().Be(GameText.Get("character.name.chars"), "a refused key is explained where the player is looking");
+        _scene.CharacterName.Text.Should().Be("hng", "typing auto-lowercases A-Z while refusing accents, spaces, and underscores");
+        _scene.CharacterName.Feedback.Should().Be(FieldFeedback.Error);
+        _scene.CharacterName.FeedbackMessage.Should().Be(GameText.Get("character.name.chars"), "a refused key is explained where the player is looking");
 
         for (int i = 0; i < 200; i++)
         {
             this.Frame();
         }
 
-        _scene.HeroName.Feedback.Should().Be(FieldFeedback.Success, "after a few seconds the line shows the name is fine");
+        _scene.CharacterName.Feedback.Should().Be(FieldFeedback.Success, "after a few seconds the line shows the name is fine");
     }
 
     [Fact]
@@ -467,8 +467,8 @@ public sealed class CharacterSelectSceneTests : IDisposable
         this.Click(s_createWithHeroes);
 
         _ = _session.DidNotReceive().CreateCharacterAsync(Arg.Any<string>(), Arg.Any<CharacterLook>(), Arg.Any<CancellationToken>());
-        _scene.HeroName.Feedback.Should().Be(FieldFeedback.Error);
-        _scene.HeroName.FeedbackMessage.Should().Be(GameText.Get("character.name.length"));
+        _scene.CharacterName.Feedback.Should().Be(FieldFeedback.Error);
+        _scene.CharacterName.FeedbackMessage.Should().Be(GameText.Get("character.name.length"));
     }
 
     [Fact]
@@ -496,7 +496,7 @@ public sealed class CharacterSelectSceneTests : IDisposable
 
         _scene.Look.Should().Be(new CharacterLook(1, 0, [1, 0, 0, 0]), "Tab from the name walks race, body, then hair; Right steps hair");
         _scene.TurnIndex.Should().Be(0, "a focused selector row takes Left/Right instead of the turntable");
-        _scene.HeroName.IsFocused.Should().BeFalse("typing goes nowhere while a selector row has focus");
+        _scene.CharacterName.IsFocused.Should().BeFalse("typing goes nowhere while a selector row has focus");
     }
 
     [Fact]

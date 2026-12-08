@@ -10,5 +10,5 @@ internal enum MenuFieldIcon
     User,
     Lock,
     Globe,
-    Hero,
+    Character,
 }

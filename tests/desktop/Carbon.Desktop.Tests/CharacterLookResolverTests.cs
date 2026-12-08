@@ -69,10 +69,10 @@ public sealed class CharacterLookResolverTests
     }
 
     [Fact]
-    public void HeroAppearance_ConfigOnlyRace_IsOfferedAndProducesAValidLook()
+    public void CharacterAppearance_ConfigOnlyRace_IsOfferedAndProducesAValidLook()
     {
         RaceCatalog races = RaceCatalog.LoadFromJson(TestRaceJson);
-        HeroAppearance appearance = new();
+        CharacterAppearance appearance = new();
         appearance.Bind(races);
 
         appearance.CycleOption(0, 1);

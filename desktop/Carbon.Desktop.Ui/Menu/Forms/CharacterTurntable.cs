@@ -10,7 +10,7 @@ namespace Carbon.Desktop.Ui.Menu.Forms;
 /// so every side is shown, and after a manual turn it waits <see cref="ResumeSeconds"/> before turning on its own again.
 /// With motion off it only turns when asked.
 /// </summary>
-internal sealed class HeroTurntable
+internal sealed class CharacterTurntable
 {
     /// <summary>Seconds between automatic quarter turns.</summary>
     public const float AutoStepSeconds = 2.5f;
@@ -24,7 +24,7 @@ internal sealed class HeroTurntable
     private float _sinceManual = ResumeSeconds;
     private float _sinceStep;
 
-    public HeroTurntable(bool animate) => _animate = animate;
+    public CharacterTurntable(bool animate) => _animate = animate;
 
     /// <summary>Gets the number of facings.</summary>
     public static int FacingCount => s_facings.Length;

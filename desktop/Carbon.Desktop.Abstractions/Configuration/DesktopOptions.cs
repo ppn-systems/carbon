@@ -198,7 +198,7 @@ public sealed class DesktopOptions
     public string Password { get; init; } = "carbon123";
 
     /// <summary>Gets or sets the preferred character display name when creating a starter character.</summary>
-    public string CharacterName { get; init; } = "Hero";
+    public string CharacterName { get; init; } = "hero";
 
     /// <summary>
     /// Gets the body type code (<c>races.json</c>, e.g. <c>female</c>) an auto-login starter character is created with
@@ -324,7 +324,7 @@ public sealed class DesktopOptions
         string? serverKey = get("CARBON_SERVER_PUBLIC_KEY") is { Length: > 0 } key ? key.Trim() : null;
         string username = get("CARBON_USERNAME") is { Length: > 0 } user ? user.Trim() : "adventurer";
         string password = get("CARBON_PASSWORD") is { Length: > 0 } pass ? pass : "carbon123";
-        string charName = get("CARBON_CHARACTER") is { Length: > 0 } ch ? ch.Trim() : "Hero";
+        string charName = get("CARBON_CHARACTER") is { Length: > 0 } ch ? ch.Trim() : "hero";
         string configCache = get("CARBON_CONFIG_CACHE") is { Length: > 0 } cache ? cache.Trim() : DefaultConfigCacheDirectory();
 
         return new DesktopOptions

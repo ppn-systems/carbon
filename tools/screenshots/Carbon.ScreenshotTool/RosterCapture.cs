@@ -33,8 +33,8 @@ internal static class RosterCapture
         }
 
         // Human (race 1): a female and a male body with different options, so the cards show two distinct portraits.
-        _ = await session.CreateCharacterAsync("Ayla", new CharacterLook(1, 1, [2, 1, 2, 1])).ConfigureAwait(false);
-        _ = await session.CreateCharacterAsync("Bram", new CharacterLook(1, 0, [1, 2, 1, 3])).ConfigureAwait(false);
+        _ = await session.CreateCharacterAsync("ayla", new CharacterLook(1, 1, [2, 1, 2, 1])).ConfigureAwait(false);
+        _ = await session.CreateCharacterAsync("bram", new CharacterLook(1, 0, [1, 2, 1, 3])).ConfigureAwait(false);
         return result;
     }
 }

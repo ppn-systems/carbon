@@ -279,15 +279,20 @@ public sealed partial class MultiplayerSession
         CancellationToken ct = default)
     {
         TcpSession tcp = this.RequireAuthenticatedTcpSession();
-        string trimmed = characterName?.Trim() ?? string.Empty;
-        if (trimmed.Length < 2 || trimmed.Length > 20)
+        CharacterNameValidationError validationError = CharacterNameRules.Validate(characterName);
+        if (validationError == CharacterNameValidationError.Length)
         {
             return (false, GameText.Get("auth.name_length"));
         }
 
+        if (validationError == CharacterNameValidationError.InvalidCharacters)
+        {
+            return (false, GameText.Get("auth.invalid_name"));
+        }
+
         RequestOptions reqOpts = RequestOptions.Default.WithTimeout(5000).WithEncrypt(tcp.State.EncryptionEnabled);
         using PacketScope<CharacterCreate> lease = PacketFactory<CharacterCreate>.Acquire();
-        lease.Value.CharacterName = trimmed;
+        lease.Value.CharacterName = characterName;
         lease.Value.RaceId = look.RaceId;
         lease.Value.BodyType = look.BodyType;
         lease.Value.AppearanceOptions = look.ToOptionArray();
@@ -301,7 +306,7 @@ public sealed partial class MultiplayerSession
         if (reply.Status == OpStatus.Ok)
         {
             _local.Look = look;
-            return (true, GameText.Format("auth.character_created", new TextArg("name", trimmed)));
+            return (true, GameText.Format("auth.character_created", new TextArg("name", characterName)));
         }
 
         if (reply.Status == OpStatus.Invalid)

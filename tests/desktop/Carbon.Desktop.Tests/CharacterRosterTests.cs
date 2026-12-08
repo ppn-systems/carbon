@@ -86,7 +86,7 @@ public sealed class CharacterRosterTests
     [Fact]
     public void Look_BeforeRacesSync_IsDefault()
     {
-        HeroAppearance appearance = new();
+        CharacterAppearance appearance = new();
 
         appearance.Look.Should().Be(default(CharacterLook), "the creator has nothing to offer before races.json arrives");
         appearance.OptionCount.Should().Be(0);
@@ -95,7 +95,7 @@ public sealed class CharacterRosterTests
     [Fact]
     public void Bind_ShippedRaces_StartsOnFirstRaceBodyAndChoices()
     {
-        HeroAppearance appearance = new();
+        CharacterAppearance appearance = new();
 
         appearance.Bind(TestRaces.Synced().Current);
 
@@ -105,7 +105,7 @@ public sealed class CharacterRosterTests
     [Fact]
     public void CycleOption_PastLastChoice_WrapsAndMovesOnlyThatOption()
     {
-        HeroAppearance appearance = new();
+        CharacterAppearance appearance = new();
         appearance.Bind(TestRaces.Synced().Current);
 
         appearance.CycleOption(3, -1);
@@ -118,7 +118,7 @@ public sealed class CharacterRosterTests
     [Fact]
     public void Bind_NewCatalogWithFewerChoices_ClampsChoicesAndKeepsRace()
     {
-        HeroAppearance appearance = new();
+        CharacterAppearance appearance = new();
         appearance.Bind(TestRaces.Synced().Current);
         appearance.CycleOption(0, 3);
 
@@ -135,7 +135,7 @@ public sealed class CharacterRosterTests
     [Fact]
     public void Randomize_SeededRandom_PicksAValidChoicePerOption()
     {
-        HeroAppearance appearance = new();
+        CharacterAppearance appearance = new();
         RaceCatalog races = TestRaces.Synced().Current!;
         appearance.Bind(races);
 

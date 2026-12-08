@@ -208,7 +208,11 @@ public sealed class SocialPanelTests
         SocialPanelWidget.EmptyStateKey(SocialTab.Guild).Should().Be("social.empty.guild");
         SocialPanelWidget.EmptyStateKey(SocialTab.Invites).Should().Be("social.empty.invites");
         SocialPanelWidget.EmptyStateKey(SocialTab.Blocked).Should().Be("social.empty.blocked");
-        Carbon.Desktop.Abstractions.Localization.GameText.Get("social.empty.guild").Should().Contain("\n", "the hint keeps clean multi-line framing");
+        Carbon.Desktop.Abstractions.Localization.Localizer localizer = new(
+            Carbon.Desktop.Abstractions.Localization.LocaleCatalog.Load(
+                Carbon.Desktop.Abstractions.Localization.LocaleCatalog.TryFindDirectory()!));
+        _ = localizer.SetLanguage("en");
+        localizer.Text("social.empty.guild").Should().Contain("\n", "the hint keeps clean multi-line framing");
     }
 
     [Fact]

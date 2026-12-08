@@ -55,7 +55,7 @@ public sealed class SqlitePersistenceRoundTripTests
             loggedIn.AccountId.Should().Be(registered.AccountId);
 
             CharacterLook look = new(1, 0, [2, 3, 1, 2]);
-            CharacterCreateOutcome created = await auth.CreateCharacterAsync(loggedIn.AccountId, "Ranger", look, 128f, 256f).ConfigureAwait(true);
+            CharacterCreateOutcome created = await auth.CreateCharacterAsync(loggedIn.AccountId, "ranger", look, 128f, 256f).ConfigureAwait(true);
             created.Succeeded.Should().BeTrue();
             created.Character.Should().NotBeNull();
 
@@ -73,7 +73,7 @@ public sealed class SqlitePersistenceRoundTripTests
 
             IReadOnlyList<CharacterRecord> roster = await auth.ListCharactersAsync(loggedIn.AccountId).ConfigureAwait(true);
             roster.Should().ContainSingle(c =>
-                c.Name == "Ranger" &&
+                c.Name == "ranger" &&
                 c.Look == look &&
                 c.Level == 4 &&
                 c.Experience == 240U &&
