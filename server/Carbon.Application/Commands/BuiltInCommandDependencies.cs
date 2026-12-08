@@ -6,7 +6,7 @@ using Carbon.Abstractions.Modding;
 using Carbon.Abstractions.Permissions;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.World;
-using Carbon.Configuration.Modding;
+using Carbon.Configuration.Modding.Scripting;
 using Microsoft.Extensions.Logging;
 
 namespace Carbon.Application.Commands;
@@ -56,11 +56,11 @@ public sealed class BuiltInCommandDependencies
     public IServerLifecyclePort? ServerLifecycle { get; init; }
 
     /// <summary>Gets optional catalog exposing loaded community mod packs for <c>/mods</c> (ADR-069).</summary>
-    public IModPackCatalog? ModCatalog { get; init; }
+    public IModCatalog? ModCatalog { get; init; }
 
     /// <summary>Gets optional declarative mod script runtime registering custom <c>on_command</c> handlers (ADR-069).</summary>
-    public IModScriptRuntime? ModScripts { get; init; }
+    public IScriptRuntime? ModScripts { get; init; }
 
     /// <summary>Gets optional server execution bridge used by mod script commands (ADR-069).</summary>
-    public IModScriptContext? ModScriptContext { get; init; }
+    public IScriptContext? ModScriptContext { get; init; }
 }

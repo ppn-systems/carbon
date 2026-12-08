@@ -6,20 +6,21 @@ using System.IO;
 using System.Text.Json;
 using Carbon.Configuration;
 using Carbon.Configuration.Catalog;
+using Carbon.Configuration.Merging;
 using Carbon.Configuration.Modding;
 using Carbon.Contracts.Config;
 
 namespace Carbon.Infrastructure.Config;
 
 /// <summary>
-/// Loads base <c>*.json</c> documents, merges Tier 1 <see cref="IModPackSource"/> overlays via
+/// Loads base <c>*.json</c> documents, merges Tier 1 <see cref="IModSource"/> overlays via
 /// <see cref="ConfigJsonMerger"/>, hashes canonical payloads, and computes snapshot diffs (ADR-014, ADR-069).
 /// </summary>
 internal static class ConfigSnapshotBuilder
 {
     public static ConfigSnapshot Build(
         string directory,
-        IModPackSource? modSource,
+        IModSource? modSource,
         ConfigSnapshot? previous)
     {
         if (directory.Length == 0 || !Directory.Exists(directory))
@@ -28,7 +29,7 @@ internal static class ConfigSnapshotBuilder
         }
 
         Dictionary<string, byte[]> mergedByDoc = LoadBaseDocuments(directory);
-        IReadOnlyList<ModPackEntry> mods = modSource?.Discover() ?? [];
+        IReadOnlyList<ModPack> mods = modSource?.Discover() ?? [];
         ApplyModOverlays(mods, mergedByDoc);
 
         if (mergedByDoc.Count > ConfigProtocolLimits.MaxDocuments)
@@ -125,11 +126,11 @@ internal static class ConfigSnapshotBuilder
         return docs;
     }
 
-    private static void ApplyModOverlays(IReadOnlyList<ModPackEntry> mods, Dictionary<string, byte[]> mergedByDoc)
+    private static void ApplyModOverlays(IReadOnlyList<ModPack> mods, Dictionary<string, byte[]> mergedByDoc)
     {
         for (int m = 0; m < mods.Count; m++)
         {
-            ModPackEntry mod = mods[m];
+            ModPack mod = mods[m];
             string modConfigDir = Path.Combine(mod.RootDirectory, "config");
             if (!Directory.Exists(modConfigDir))
             {
@@ -162,7 +163,7 @@ internal static class ConfigSnapshotBuilder
         }
     }
 
-    private static bool HaveModsChanged(IReadOnlyList<ModPackEntry> previous, IReadOnlyList<ModPackEntry> next)
+    private static bool HaveModsChanged(IReadOnlyList<ModPack> previous, IReadOnlyList<ModPack> next)
     {
         if (previous.Count != next.Count)
         {
@@ -171,8 +172,8 @@ internal static class ConfigSnapshotBuilder
 
         for (int i = 0; i < previous.Count; i++)
         {
-            ModPackEntry a = previous[i];
-            ModPackEntry b = next[i];
+            ModPack a = previous[i];
+            ModPack b = next[i];
             if (!string.Equals(a.Manifest.Id, b.Manifest.Id, StringComparison.Ordinal) ||
                 !string.Equals(a.Manifest.Version, b.Manifest.Version, StringComparison.Ordinal) ||
                 !string.Equals(a.RootDirectory, b.RootDirectory, StringComparison.Ordinal) ||

@@ -14,6 +14,7 @@ using Carbon.Application.World;
 using Carbon.Combat.Statuses.Config;
 using Carbon.Configuration.Catalog;
 using Carbon.Configuration.Modding;
+using Carbon.Configuration.Modding.Scripting;
 using Carbon.Contracts.Entities;
 using Carbon.Contracts.Social;
 using Carbon.Creatures;
@@ -30,7 +31,7 @@ namespace Carbon.Host.Tests;
 
 /// <summary>
 /// End-to-end integration tests validating Crimson Relics mod loading through <see cref="ServerGameConfig"/>,
-/// <see cref="WorldModScriptBridge"/>, <c>/mods</c>, custom <c>on_command</c> execution, built-in command hijack
+/// <see cref="WorldScriptContext"/>, <c>/mods</c>, custom <c>on_command</c> execution, built-in command hijack
 /// prevention, and declarative status visual effects (ADR-069).
 /// </summary>
 public sealed class ModRuntimeAndCommandTests : IDisposable
@@ -76,7 +77,7 @@ public sealed class ModRuntimeAndCommandTests : IDisposable
         gameData.Npcs.GetSpec(9101).Name.Should().Be("Relic Scholar");
         worlds.All.Count.Should().BeGreaterThan(0);
 
-        ModScriptRuntime scripts = ModScriptRuntime.LoadFromMods(store.LoadedMods);
+        ScriptRuntime scripts = ScriptRuntime.LoadFromMods(store.LoadedMods);
         scripts.RegisteredCommands.Should().ContainSingle(c => c.Command == "relic");
         scripts.RuleCount.Should().BeGreaterThanOrEqualTo(3);
     }
@@ -89,7 +90,7 @@ public sealed class ModRuntimeAndCommandTests : IDisposable
         string exampleModsDir = Path.Combine(repoRoot, "examples", "mods");
 
         GameConfigStore store = GameConfigStore.Load(baseConfigDir, serverOnlyDocuments: ["spawning", "loot"], modsDirectory: exampleModsDir);
-        ModScriptRuntime baseScripts = ModScriptRuntime.LoadFromMods(store.LoadedMods);
+        ScriptRuntime baseScripts = ScriptRuntime.LoadFromMods(store.LoadedMods);
 
         // Also craft a second mod attempting to override built-in '/op' and execute blood moon + kill triggers.
         string hijackMod = Path.Combine(_tempDir, "hijack_attempt");
@@ -109,8 +110,8 @@ public sealed class ModRuntimeAndCommandTests : IDisposable
             }
             """);
 
-        System.Collections.Generic.List<ModPackEntry> combinedMods = [.. store.LoadedMods, .. ModPackDiscovery.Discover(_tempDir)];
-        ModScriptRuntime scripts = ModScriptRuntime.LoadFromMods(combinedMods);
+        System.Collections.Generic.List<ModPack> combinedMods = [.. store.LoadedMods, .. ModDiscovery.Discover(_tempDir)];
+        ScriptRuntime scripts = ScriptRuntime.LoadFromMods(combinedMods);
 
         using TickAllocationHarness harness = TickAllocationHarness.Create(
             players: 1,
@@ -119,7 +120,7 @@ public sealed class ModRuntimeAndCommandTests : IDisposable
         ulong connId = harness.Connections[0];
 
         ChatService chat = new(new ChatRules(), world.OutboundSink, world, null, () => world.CurrentTick);
-        WorldModScriptBridge bridge = new(world, chat, null, () => world.CurrentTick, NullLogger.Instance);
+        WorldScriptContext bridge = new(world, chat, null, () => world.CurrentTick, NullLogger.Instance);
         world.Notices = chat;
 
         RoleCatalog roles = RoleCatalog.CreateDefault();
@@ -159,11 +160,11 @@ public sealed class ModRuntimeAndCommandTests : IDisposable
         opOutcome.IsError.Should().BeTrue();
         opOutcome.Code.Should().Be(CommandFeedbackCode.PermissionDenied);
 
-        // Verify Blood Moon event dispatch via WorldModScriptBridge announces into chat.
+        // Verify Blood Moon event dispatch via WorldScriptContext announces into chat.
         DeterministicRandom rng = new(99UL);
         int executed = baseScripts.ExecuteEvent(
-            ModScriptEventKind.OnBloodMoonStart,
-            new ModScriptEventData(world.WorldId, IsNight: true, IsBloodMoon: true),
+            ScriptEventKind.OnBloodMoonStart,
+            new ScriptEvent(world.WorldId, IsNight: true, IsBloodMoon: true),
             bridge,
             ref rng);
         executed.Should().Be(1);
@@ -194,23 +195,23 @@ public sealed class ModRuntimeAndCommandTests : IDisposable
     {
         ServerGameConfig.RestartRequiredDocuments.Should().Contain("npcs");
 
-        ModScriptDocument doc = new()
+        ScriptDocument doc = new()
         {
             Version = 1,
             Rules =
             [
-                new ModScriptRule
+                new ScriptRule
                 {
                     Id = "join_msg",
                     Event = "on_player_join",
-                    Condition = new ModScriptCondition { WorldId = "skyhaven", MinLevel = 5 },
-                    Actions = [new ModScriptAction { Type = "reply", Text = "Welcome {player} to {world}!" }],
+                    Condition = new ScriptCondition { WorldId = "skyhaven", MinLevel = 5 },
+                    Actions = [new ScriptAction { Type = "reply", Text = "Welcome {player} to {world}!" }],
                 },
             ],
         };
-        ModScriptRuntime runtime = ModScriptRuntime.LoadFromDocuments([("test_mod", doc, "mem")]);
+        ScriptRuntime runtime = ScriptRuntime.LoadFromDocuments([("test_mod", doc, "mem")]);
         RecordingScriptContext ctx = new();
-        ModScriptWorldEventAdapter adapter = new(runtime, ctx, () => 10UL, 77UL);
+        WorldScriptObserver adapter = new(runtime, ctx, () => 10UL, 77UL);
 
         // Filtered out when level < 5
         adapter.OnWorldEvent(new Abstractions.World.WorldLifecycleEvent(
@@ -235,7 +236,7 @@ public sealed class ModRuntimeAndCommandTests : IDisposable
         ctx.Replies.Should().ContainSingle().Which.Should().Be((5UL, "Welcome Bob to skyhaven!"));
     }
 
-    private sealed class RecordingScriptContext : IModScriptContext
+    private sealed class RecordingScriptContext : IScriptContext
     {
         public System.Collections.Generic.List<(ulong ConnId, string Message)> Replies { get; } = [];
         public void Announce(string worldId, string message) { }

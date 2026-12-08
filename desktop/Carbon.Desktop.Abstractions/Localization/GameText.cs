@@ -115,7 +115,7 @@ public static class GameText
     public static int ApplyModOverlays(IReadOnlyList<string> localizationDirectories)
     {
         ArgumentNullException.ThrowIfNull(localizationDirectories);
-        return localizationDirectories.Count == 0 || Current is not ILocalizationOverlayTarget target
+        return localizationDirectories.Count == 0 || Current is not IOverlayLocalizer target
             ? 0
             : target.ApplyOverlays(localizationDirectories);
     }

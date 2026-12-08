@@ -9,7 +9,7 @@ namespace Carbon.Desktop.Abstractions.Localization;
 /// Default <see cref="ILocalizer"/> over a <see cref="LocaleCatalog"/>. Every value is precompiled into a
 /// <see cref="TextTemplate"/> when its language is activated, so lookups and placeholder-free values never allocate.
 /// </summary>
-public sealed class Localizer : ILocalizer, ILocalizationOverlayTarget
+public sealed class Localizer : ILocalizer, IOverlayLocalizer
 {
     private readonly LocaleCatalog _catalog;
     private readonly HashSet<string> _reportedMissing = new(StringComparer.Ordinal);

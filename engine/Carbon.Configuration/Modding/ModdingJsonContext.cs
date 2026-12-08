@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Text.Json.Serialization;
+using Carbon.Configuration.Modding.Scripting;
 
 namespace Carbon.Configuration.Modding;
 
@@ -12,6 +13,6 @@ namespace Carbon.Configuration.Modding;
     UseStringEnumConverter = true,
     UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow)]
 [JsonSerializable(typeof(ModManifest))]
-[JsonSerializable(typeof(ModsToggleDocument))]
-[JsonSerializable(typeof(ModScriptDocument))]
+[JsonSerializable(typeof(ModToggleDocument))]
+[JsonSerializable(typeof(ScriptDocument))]
 internal sealed partial class ModdingJsonContext : JsonSerializerContext;

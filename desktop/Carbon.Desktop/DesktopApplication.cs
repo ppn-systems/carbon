@@ -35,8 +35,8 @@ internal static class DesktopApplication
     public static async Task<int> RunAsync(DesktopOptions options, ICaptureSession? capture = null)
     {
         ArgumentNullException.ThrowIfNull(options);
-        ModAssetDirectories modAssets = ModAssetDirectories.Discover(options.ResolveEffectiveModsDirectory());
-        _ = GameText.Initialize(UiSettings.LoadOrDefault().Language, modAssets.LocalizationDirectories);
+        ModAssetRoots modAssets = ModAssetRoots.Discover(options.ResolveEffectiveModsDirectory());
+        _ = GameText.Initialize(UiSettings.LoadOrDefault().Language, modAssets.Localization);
 
         using ObjectPoolManager packetPool = new();
         ObjectPoolManager.Configure(packetPool);
@@ -57,7 +57,7 @@ internal static class DesktopApplication
         }
     }
 
-    private static void RunWindowLoop(IWorldSession session, ILocalWorld localWorld, DesktopOptions options, ModAssetDirectories modAssets, ICaptureSession? capture)
+    private static void RunWindowLoop(IWorldSession session, ILocalWorld localWorld, DesktopOptions options, ModAssetRoots modAssets, ICaptureSession? capture)
     {
         WindowSettings settings = new()
         {
@@ -85,7 +85,7 @@ internal static class DesktopApplication
                 audio = GameAudio.Create(
                     Path.Combine(AppContext.BaseDirectory, "resources", "audio"),
                     UiSettings.LoadOrDefault(),
-                    modAudioDirectories: modAssets.AudioDirectories);
+                    modAudioDirectories: modAssets.Audio);
                 menuFlow = new(
                     session,
                     options,

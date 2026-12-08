@@ -21,7 +21,7 @@ namespace Carbon.Infrastructure.Config;
 /// ADR-069). Delegates snapshot assembly to <see cref="ConfigSnapshotBuilder"/> and client chunk streaming to
 /// <see cref="ConfigDocumentStreamer"/>.
 /// </summary>
-public sealed class GameConfigStore : IGameConfigStore, IModPackCatalog
+public sealed class GameConfigStore : IGameConfigStore, IModCatalog
 {
     /// <summary>File pattern of config documents.</summary>
     public const string SearchPattern = "*.json";
@@ -29,13 +29,13 @@ public sealed class GameConfigStore : IGameConfigStore, IModPackCatalog
     private readonly Lock _reloadGate = new();
     private readonly List<Func<ConfigReloadOutcome, ConfigCatalog, Action>> _reloadSteps = [];
     private readonly FrozenSet<string> _serverOnly;
-    private readonly IModPackSource? _modSource;
+    private readonly IModSource? _modSource;
     private volatile ConfigSnapshot _snapshot;
 
     private GameConfigStore(
         string directory,
         string? modsDirectory,
-        IModPackSource? modSource,
+        IModSource? modSource,
         ConfigSnapshot snapshot,
         FrozenSet<string> serverOnly)
     {
@@ -56,7 +56,7 @@ public sealed class GameConfigStore : IGameConfigStore, IModPackCatalog
     public string? ModsDirectory { get; }
 
     /// <summary>Gets active discovered community mod packs applied on top of base config (ADR-069).</summary>
-    public IReadOnlyList<ModPackEntry> LoadedMods => _snapshot.Mods;
+    public IReadOnlyList<ModPack> LoadedMods => _snapshot.Mods;
 
     /// <summary>Gets the current manifest version.</summary>
     public uint ManifestVersion => _snapshot.Catalog.ManifestVersion;
@@ -78,12 +78,12 @@ public sealed class GameConfigStore : IGameConfigStore, IModPackCatalog
         string directory,
         IEnumerable<string>? serverOnlyDocuments = null,
         string? modsDirectory = null,
-        IModPackSource? modSource = null)
+        IModSource? modSource = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(directory);
         string full = Path.GetFullPath(directory);
         string? fullMods = string.IsNullOrWhiteSpace(modsDirectory) ? null : Path.GetFullPath(modsDirectory);
-        IModPackSource? effectiveSource = modSource ?? (fullMods is not null ? new DirectoryModPackSource(fullMods) : null);
+        IModSource? effectiveSource = modSource ?? (fullMods is not null ? new DirectoryModSource(fullMods) : null);
 
         return new GameConfigStore(
             full,

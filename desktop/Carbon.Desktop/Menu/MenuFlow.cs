@@ -34,7 +34,7 @@ internal sealed class MenuFlow : IDisposable
         Func<float?>? readUiScaleChoice = null,
         ILocalWorldStore? worlds = null,
         ILocalWorld? localWorld = null,
-        ModAssetDirectories? modAssets = null)
+        ModAssetRoots? modAssets = null)
     {
         this.Probe = probe ?? new TcpServerProbe();
         this.Ui = new UiScaleState(readUiScaleChoice ?? (static () => null));
@@ -45,9 +45,9 @@ internal sealed class MenuFlow : IDisposable
         this.Servers = servers ?? throw new ArgumentNullException(nameof(servers));
         this.Worlds = worlds ?? new FileLocalWorldStore(options.WorldsDirectory);
         this.LocalWorld = localWorld ?? new LocalWorld(options);
-        this.ModAssets = modAssets ?? ModAssetDirectories.Empty;
+        this.ModAssets = modAssets ?? ModAssetRoots.Empty;
         this.SelectedServer = servers.Find(options.ServerHost, options.ServerTcpPort) ?? servers.Servers[0];
-        this.Backdrop = new MenuBackdrop(options.Seed, options.MenuMotion, session.TryCreateWorldGenerator, this.ModAssets.ArtDirectories);
+        this.Backdrop = new MenuBackdrop(options.Seed, options.MenuMotion, session.TryCreateWorldGenerator, this.ModAssets.Art);
     }
 
     public IWorldSession Session { get; }
@@ -67,7 +67,7 @@ internal sealed class MenuFlow : IDisposable
     public ILocalWorld LocalWorld { get; }
 
     /// <summary>Gets pre-discovered client mod asset directories shared across menus and world rendering (ADR-069).</summary>
-    public ModAssetDirectories ModAssets { get; }
+    public ModAssetRoots ModAssets { get; }
 
     /// <summary>Gets or sets whether the current or most recent session is an offline singleplayer run (ADR-064).</summary>
     public bool IsSingleplayer { get; set; }

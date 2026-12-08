@@ -5,7 +5,9 @@ using System.Collections.Generic;
 using System.IO;
 using System.IO.Compression;
 using System.Text;
+using Carbon.Configuration.Merging;
 using Carbon.Configuration.Modding;
+using Carbon.Configuration.Modding.Scripting;
 using Carbon.Primitives.Random;
 using FluentAssertions;
 using Xunit;
@@ -54,7 +56,7 @@ public sealed class ModPackTests : IDisposable
             {"disabledMods":["disabled_pack"]}
             """);
 
-        IReadOnlyList<ModPackEntry> loaded = ModPackDiscovery.Discover(modsDir);
+        IReadOnlyList<ModPack> loaded = ModDiscovery.Discover(modsDir);
         loaded.Should().HaveCount(2);
         loaded[0].Manifest.Id.Should().Be("base_pack");
         loaded[1].Manifest.Id.Should().Be("late_pack");
@@ -73,7 +75,7 @@ public sealed class ModPackTests : IDisposable
             WriteZipEntry(zip, "config/items.json", """{"items":[{"id":9201,"code":"sky_feather"}]}""");
         }
 
-        IReadOnlyList<ModPackEntry> loaded = ModPackDiscovery.Discover(modsDir);
+        IReadOnlyList<ModPack> loaded = ModDiscovery.Discover(modsDir);
         loaded.Should().ContainSingle(m => m.Manifest.Id == "sky_plus" && m.IsArchive);
         File.Exists(Path.Combine(loaded[0].RootDirectory, "config", "items.json")).Should().BeTrue();
 
@@ -86,7 +88,7 @@ public sealed class ModPackTests : IDisposable
             WriteZipEntry(zip, "native.dll", "MZ");
         }
 
-        Action actDisallowed = () => ModPackDiscovery.Discover(badExtDir);
+        Action actDisallowed = () => ModDiscovery.Discover(badExtDir);
         actDisallowed.Should().Throw<InvalidDataException>().WithMessage("*disallowed file type*");
 
         // Zip-slip path traversal
@@ -98,14 +100,14 @@ public sealed class ModPackTests : IDisposable
             WriteZipEntry(zip, "../../escape.json", "{}");
         }
 
-        Action actSlip = () => ModPackDiscovery.Discover(slipDir);
+        Action actSlip = () => ModDiscovery.Discover(slipDir);
         actSlip.Should().Throw<InvalidDataException>().WithMessage("*path traversal*");
 
         // Cyclic dependency
         string cycleDir = Path.Combine(_tempRoot, "cycles");
         this.WriteUnpackedMod(cycleDir, "alpha", """{"id":"alpha","name":"Alpha","version":"1.0.0","dependencies":["beta"]}""");
         this.WriteUnpackedMod(cycleDir, "beta", """{"id":"beta","name":"Beta","version":"1.0.0","dependencies":["alpha"]}""");
-        Action actCycle = () => ModPackDiscovery.Discover(cycleDir);
+        Action actCycle = () => ModDiscovery.Discover(cycleDir);
         actCycle.Should().Throw<InvalidDataException>().WithMessage("*Circular mod dependency*");
     }
 
@@ -140,7 +142,7 @@ public sealed class ModPackTests : IDisposable
     }
 
     [Fact]
-    public void ModScriptRuntime_ExecutesEventsCommandsAndEnforcesStepBudgetCap()
+    public void ScriptRuntime_ExecutesEventsCommandsAndEnforcesStepBudgetCap()
     {
         string modsDir = Path.Combine(_tempRoot, "scripted-mods");
         string modRoot = this.WriteUnpackedMod(modsDir, "demo_mod", """
@@ -192,16 +194,16 @@ public sealed class ModPackTests : IDisposable
             }
             """);
 
-        IReadOnlyList<ModPackEntry> mods = ModPackDiscovery.Discover(modsDir);
-        ModScriptRuntime runtime = ModScriptRuntime.LoadFromMods(mods);
+        IReadOnlyList<ModPack> mods = ModDiscovery.Discover(modsDir);
+        ScriptRuntime runtime = ScriptRuntime.LoadFromMods(mods);
         runtime.RegisteredCommands.Should().ContainSingle(c => c.Command == "hello");
 
         FakeScriptContext ctx = new();
         DeterministicRandom rng = new(42UL);
 
         int moonSteps = runtime.ExecuteEvent(
-            ModScriptEventKind.OnBloodMoonStart,
-            new ModScriptEventData("overworld", IsNight: true, IsBloodMoon: true),
+            ScriptEventKind.OnBloodMoonStart,
+            new ScriptEvent("overworld", IsNight: true, IsBloodMoon: true),
             ctx,
             ref rng);
         moonSteps.Should().Be(1);
@@ -209,7 +211,7 @@ public sealed class ModPackTests : IDisposable
 
         bool cmdOk = runtime.TryExecuteCommand(
             "hello",
-            new ModScriptEventData("overworld", IsNight: false, IsBloodMoon: false, PlayerConnectionId: 7UL, PlayerName: "Alice"),
+            new ScriptEvent("overworld", IsNight: false, IsBloodMoon: false, PlayerConnectionId: 7UL, PlayerName: "Alice"),
             ctx,
             ref rng,
             out int cmdSteps);
@@ -219,16 +221,16 @@ public sealed class ModPackTests : IDisposable
         ctx.Items.Should().ContainSingle().Which.Should().Be((7UL, "crimson_core", 2));
 
         int killSteps = runtime.ExecuteEvent(
-            ModScriptEventKind.OnMonsterKilled,
-            new ModScriptEventData("overworld", IsNight: true, IsBloodMoon: false, PlayerConnectionId: 7UL, PlayerName: "Alice", PlayerLevel: 10, MonsterId: "crimson_stalker"),
+            ScriptEventKind.OnMonsterKilled,
+            new ScriptEvent("overworld", IsNight: true, IsBloodMoon: false, PlayerConnectionId: 7UL, PlayerName: "Alice", PlayerLevel: 10, MonsterId: "crimson_stalker"),
             ctx,
             ref rng);
-        killSteps.Should().Be(ModScriptRuntime.MaxStepsPerEvent);
+        killSteps.Should().Be(ScriptRuntime.MaxStepsPerEvent);
 
         // ExecuteEvent(OnCommand) must never trigger command-specific rules (isolation invariant).
         int leakedCmdSteps = runtime.ExecuteEvent(
-            ModScriptEventKind.OnCommand,
-            new ModScriptEventData("overworld", IsNight: false, IsBloodMoon: false, PlayerConnectionId: 7UL, PlayerName: "Alice"),
+            ScriptEventKind.OnCommand,
+            new ScriptEvent("overworld", IsNight: false, IsBloodMoon: false, PlayerConnectionId: 7UL, PlayerName: "Alice"),
             ctx,
             ref rng);
         leakedCmdSteps.Should().Be(0);
@@ -250,7 +252,7 @@ public sealed class ModPackTests : IDisposable
         merged.Should().NotContain("\"extra\":\"keep\"");
         merged.Should().Contain("shield");
 
-        // Custom IConfigMergeKeyPolicy
+        // Custom IMergeKeyPolicy
         byte[] customBase = Encoding.UTF8.GetBytes("""{"custom":[{"slug":"alpha","v":1}]}""");
         byte[] customOverlay = Encoding.UTF8.GetBytes("""{"custom":[{"slug":"alpha","v":9}]}""");
         string customMerged = Encoding.UTF8.GetString(ConfigJsonMerger.Merge(customBase, customOverlay, "custom_doc", new SlugMergePolicy()));
@@ -264,41 +266,41 @@ public sealed class ModPackTests : IDisposable
         ModManifest first = ModManifest.LoadFromJson("""{"id":"core_lib","name":"Core","version":"1.0.0","loadOrder":100}""");
         ModManifest second = ModManifest.LoadFromJson("""{"id":"addon_pack","name":"Addon","version":"1.0.0","loadOrder":1,"dependencies":["core_lib"]}""");
 
-        ModPackEntry[] sorted = ModDependencySorter.Sort([
-            new ModPackEntry(second, "b", false, null, new Dictionary<string, string>(), null, null, null, null, []),
-            new ModPackEntry(first, "a", false, null, new Dictionary<string, string>(), null, null, null, null, []),
+        ModPack[] sorted = ModDependencySorter.Sort([
+            new ModPack(second, "b", false, null, new Dictionary<string, string>(), null, null, null, null, []),
+            new ModPack(first, "a", false, null, new Dictionary<string, string>(), null, null, null, null, []),
         ]);
         sorted.Should().HaveCount(2);
         sorted[0].Manifest.Id.Should().Be("core_lib");
         sorted[1].Manifest.Id.Should().Be("addon_pack");
 
-        ModScriptDocument doc = new()
+        ScriptDocument doc = new()
         {
             Version = 1,
             Rules =
             [
-                new ModScriptRule
+                new ScriptRule
                 {
                     Id = "r1",
                     Event = "on_player_join",
-                    Actions = [new ModScriptAction { Type = "grant_gold", Amount = 25 }],
+                    Actions = [new ScriptAction { Type = "grant_gold", Amount = 25 }],
                 },
             ],
         };
-        ModScriptRuntime memRuntime = ModScriptRuntime.LoadFromDocuments([("core_lib", doc, "in-memory")]);
+        ScriptRuntime memRuntime = ScriptRuntime.LoadFromDocuments([("core_lib", doc, "in-memory")]);
         FakeScriptContext ctx = new();
         DeterministicRandom rng = new(11UL);
-        memRuntime.ExecuteEvent(ModScriptEventKind.OnPlayerJoin, new ModScriptEventData("overworld", false, false, PlayerConnectionId: 1UL), ctx, ref rng).Should().Be(1);
+        memRuntime.ExecuteEvent(ScriptEventKind.OnPlayerJoin, new ScriptEvent("overworld", false, false, PlayerConnectionId: 1UL), ctx, ref rng).Should().Be(1);
         ctx.GoldGrants.Should().Be(25);
     }
 
-    private sealed class SlugMergePolicy : IConfigMergeKeyPolicy
+    private sealed class SlugMergePolicy : IMergeKeyPolicy
     {
-        public bool TryResolveArrayKey(string documentName, string? parentPropertyName, string? propertyName, out JsonArrayKeySelector selector)
+        public bool TryResolveArrayKey(string documentName, string? parentPropertyName, string? propertyName, out ArrayKeySelector selector)
         {
             if (string.Equals(propertyName, "custom", StringComparison.Ordinal))
             {
-                selector = JsonArrayKeySelector.ByProperty("slug");
+                selector = ArrayKeySelector.ByProperty("slug");
                 return true;
             }
 
@@ -323,7 +325,7 @@ public sealed class ModPackTests : IDisposable
         stream.Write(bytes, 0, bytes.Length);
     }
 
-    private sealed class FakeScriptContext : IModScriptContext
+    private sealed class FakeScriptContext : IScriptContext
     {
         public List<string> Announces { get; } = [];
         public List<(ulong ConnId, string Message)> Replies { get; } = [];

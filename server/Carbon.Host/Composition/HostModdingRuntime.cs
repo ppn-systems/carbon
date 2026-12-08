@@ -2,7 +2,7 @@
 
 using Carbon.Abstractions.Modding;
 using Carbon.Abstractions.World;
-using Carbon.Configuration.Modding;
+using Carbon.Configuration.Modding.Scripting;
 
 namespace Carbon.Host.Composition;
 
@@ -10,7 +10,7 @@ namespace Carbon.Host.Composition;
 /// Bundled community modding collaborators wired at <c>Carbon.Host</c> startup (ADR-069).
 /// </summary>
 internal sealed record HostModdingRuntime(
-    IModPackCatalog ModCatalog,
-    IModScriptRuntime Scripts,
-    IModScriptContext? Context,
+    IModCatalog ModCatalog,
+    IScriptRuntime Scripts,
+    IScriptContext? Context,
     IWorldLifecycleObserver? LifecycleObserver);

@@ -6,6 +6,7 @@ using Carbon.Application.Chat;
 using Carbon.Application.Modding;
 using Carbon.Application.World;
 using Carbon.Configuration.Modding;
+using Carbon.Configuration.Modding.Scripting;
 using Carbon.Host.Networking;
 using Carbon.Infrastructure.Config;
 using Microsoft.Extensions.Logging;
@@ -13,7 +14,7 @@ using Microsoft.Extensions.Logging;
 namespace Carbon.Host.Composition;
 
 /// <summary>
-/// Composes the community modding script runtime, <see cref="WorldModScriptBridge"/>, and domain lifecycle
+/// Composes the community modding script runtime, <see cref="WorldScriptContext"/>, and domain lifecycle
 /// event adapter for <c>Carbon.Host</c> (ADR-069).
 /// </summary>
 internal static class HostModdingComposition
@@ -54,16 +55,16 @@ internal static class HostModdingComposition
         ArgumentNullException.ThrowIfNull(outboundSink);
         ArgumentNullException.ThrowIfNull(logger);
 
-        ModScriptRuntime scripts = ModScriptRuntime.LoadFromMods(config.LoadedMods);
-        IModScriptContext? context = null;
+        ScriptRuntime scripts = ScriptRuntime.LoadFromMods(config.LoadedMods);
+        IScriptContext? context = null;
         IWorldLifecycleObserver? observer = null;
 
         if (config.LoadedMods.Count > 0 || scripts.RuleCount > 0)
         {
-            context = new WorldModScriptBridge(world, chat, outboundSink, () => world.CurrentTick, logger);
+            context = new WorldScriptContext(world, chat, outboundSink, () => world.CurrentTick, logger);
             if (scripts.RuleCount > 0)
             {
-                observer = new ModScriptWorldEventAdapter(scripts, context, () => world.CurrentTick, world.WorldSeed);
+                observer = new WorldScriptObserver(scripts, context, () => world.CurrentTick, world.WorldSeed);
                 world.LifecycleObserver = observer;
             }
         }

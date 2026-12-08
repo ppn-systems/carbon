@@ -4,7 +4,7 @@ using System;
 using System.Collections.Generic;
 using Carbon.Abstractions.Commands;
 using Carbon.Abstractions.World;
-using Carbon.Configuration.Modding;
+using Carbon.Configuration.Modding.Scripting;
 using Carbon.Contracts.Maps;
 using Carbon.Contracts.Social;
 using Carbon.Maps.Generators;
@@ -14,20 +14,20 @@ namespace Carbon.Application.Commands;
 
 /// <summary>
 /// Executes mod-registered <c>on_command</c> rules against the caller's live world, character level, and time phase,
-/// converting <see cref="IModScriptMessagingPort.Reply"/> outputs into <see cref="CommandOutcome"/> lines (ADR-069).
+/// converting <see cref="IScriptMessagingPort.Reply"/> outputs into <see cref="CommandOutcome"/> lines (ADR-069).
 /// </summary>
 public sealed class ModScriptCommandExecutor
 {
-    private readonly IModScriptRuntime _runtime;
-    private readonly IModScriptContext _context;
+    private readonly IScriptRuntime _runtime;
+    private readonly IScriptContext _context;
     private readonly IWorldAdminService? _world;
     private readonly IOnlinePlayerRoster? _roster;
     private readonly ushort _tickRate;
 
     /// <summary>Initializes a new instance of the <see cref="ModScriptCommandExecutor"/> class.</summary>
     public ModScriptCommandExecutor(
-        IModScriptRuntime runtime,
-        IModScriptContext context,
+        IScriptRuntime runtime,
+        IScriptContext context,
         IWorldAdminService? world,
         IOnlinePlayerRoster? roster = null,
         ushort tickRate = 30)
@@ -79,7 +79,7 @@ public sealed class ModScriptCommandExecutor
             playerName = liveName;
         }
 
-        ModScriptEventData data = new(
+        ScriptEvent data = new(
             WorldId: worldId,
             IsNight: isNight,
             IsBloodMoon: isBloodMoon,
@@ -117,7 +117,7 @@ public sealed class ModScriptCommandExecutor
         return primary.WithAdditionalLines(extras);
     }
 
-    private sealed class ReplyInterceptingContext(IModScriptContext inner, ulong callerConnectionId) : IModScriptContext
+    private sealed class ReplyInterceptingContext(IScriptContext inner, ulong callerConnectionId) : IScriptContext
     {
         public List<string> Replies { get; } = [];
 

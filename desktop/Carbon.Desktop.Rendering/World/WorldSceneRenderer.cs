@@ -99,14 +99,14 @@ public sealed partial class WorldSceneRenderer : IDisposable
         IGraphicsDevice device,
         DesktopOptions options,
         IVectorArtStore? artRepository = null,
-        ModAssetDirectories? modAssets = null)
+        ModAssetRoots? modAssets = null)
     {
         _device = device ?? throw new ArgumentNullException(nameof(device));
         ArgumentNullException.ThrowIfNull(options);
 
-        ModAssetDirectories resolvedMods = modAssets ?? ModAssetDirectories.Discover(options.ResolveEffectiveModsDirectory());
-        _modVfxDirectories = [.. resolvedMods.VfxDirectories];
-        _art = artRepository ?? VectorArtLibrary.LoadOrDefault(overlayDirectories: resolvedMods.ArtDirectories);
+        ModAssetRoots resolvedMods = modAssets ?? ModAssetRoots.Discover(options.ResolveEffectiveModsDirectory());
+        _modVfxDirectories = [.. resolvedMods.Vfx];
+        _art = artRepository ?? VectorArtLibrary.LoadOrDefault(overlayDirectories: resolvedMods.Art);
         _actors = new WorldActorRenderer(_art);
         _atmosphere = new Atmosphere(options.StartHour, options.DayLengthSeconds, options.WeatherRainOverride);
         _qualityOverride = options.GraphicsQualityOverride;

@@ -13,18 +13,18 @@ namespace Carbon.Configuration.Modding;
 public static class ModDependencySorter
 {
     /// <summary>Validates dependencies and returns <paramref name="candidates"/> in deterministic load order.</summary>
-    public static ModPackEntry[] Sort(ReadOnlySpan<ModPackEntry> candidates)
+    public static ModPack[] Sort(ReadOnlySpan<ModPack> candidates)
     {
         if (candidates.IsEmpty)
         {
             return [];
         }
 
-        Dictionary<string, ModPackEntry> byId = new(candidates.Length, StringComparer.Ordinal);
-        List<ModPackEntry> ordered = new(candidates.Length);
+        Dictionary<string, ModPack> byId = new(candidates.Length, StringComparer.Ordinal);
+        List<ModPack> ordered = new(candidates.Length);
         for (int i = 0; i < candidates.Length; i++)
         {
-            ModPackEntry entry = candidates[i];
+            ModPack entry = candidates[i];
             if (!byId.TryAdd(entry.Manifest.Id, entry))
             {
                 throw new InvalidDataException($"Duplicate mod id '{entry.Manifest.Id}' provided for sorting.");
@@ -52,7 +52,7 @@ public static class ModDependencySorter
             return cmp != 0 ? cmp : string.Compare(a.Manifest.Id, b.Manifest.Id, StringComparison.Ordinal);
         });
 
-        List<ModPackEntry> sorted = new(ordered.Count);
+        List<ModPack> sorted = new(ordered.Count);
         Dictionary<string, int> state = new(ordered.Count, StringComparer.Ordinal); // 1 = visiting, 2 = visited
         for (int i = 0; i < ordered.Count; i++)
         {
@@ -64,9 +64,9 @@ public static class ModDependencySorter
 
     private static void Visit(
         string id,
-        Dictionary<string, ModPackEntry> byId,
+        Dictionary<string, ModPack> byId,
         Dictionary<string, int> state,
-        List<ModPackEntry> sorted)
+        List<ModPack> sorted)
     {
         if (state.TryGetValue(id, out int s))
         {
@@ -79,7 +79,7 @@ public static class ModDependencySorter
         }
 
         state[id] = 1;
-        ModPackEntry entry = byId[id];
+        ModPack entry = byId[id];
         string[] deps = entry.Manifest.Dependencies;
         for (int i = 0; i < deps.Length; i++)
         {

@@ -13,14 +13,14 @@ using Carbon.Contracts.Social;
 namespace Carbon.Application.Commands.Handlers;
 
 /// <summary>
-/// Built-in <c>/mods</c> inspection slash command handler reading from <see cref="IModPackCatalog"/> (ADR-069).
+/// Built-in <c>/mods</c> inspection slash command handler reading from <see cref="IModCatalog"/> (ADR-069).
 /// </summary>
 public sealed class ModInspectionCommands
 {
-    private readonly IModPackCatalog? _modCatalog;
+    private readonly IModCatalog? _modCatalog;
 
     /// <summary>Initializes a new instance of the <see cref="ModInspectionCommands"/> class.</summary>
-    public ModInspectionCommands(IModPackCatalog? modCatalog) => _modCatalog = modCatalog;
+    public ModInspectionCommands(IModCatalog? modCatalog) => _modCatalog = modCatalog;
 
     /// <summary>Creates the built-in <c>/mods</c> slash command.</summary>
     public List<ISlashCommand> CreateCommands() =>
@@ -32,7 +32,7 @@ public sealed class ModInspectionCommands
     {
         _ = ct;
         _ = invocation;
-        IReadOnlyList<ModPackEntry> mods = _modCatalog?.LoadedMods ?? [];
+        IReadOnlyList<ModPack> mods = _modCatalog?.LoadedMods ?? [];
         if (mods.Count == 0)
         {
             return Task.FromResult(CommandOutcome.Ok(CommandFeedbackCode.ModList, "0", string.Empty));

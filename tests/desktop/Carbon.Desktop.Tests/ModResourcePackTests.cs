@@ -47,13 +47,13 @@ public sealed class ModResourcePackTests : IDisposable
         string baseLocDir = Path.Combine(repoRoot, "resources", "localization");
         string baseArtDir = Path.Combine(repoRoot, "resources", "art");
 
-        ModAssetDirectories modAssets = ModAssetDirectories.Discover(exampleModsDir);
+        ModAssetRoots modAssets = ModAssetRoots.Discover(exampleModsDir);
         modAssets.Mods.Should().ContainSingle(m => m.Manifest.Id == "crimson_relics");
-        modAssets.LocalizationDirectories.Should().HaveCount(1);
-        modAssets.ArtDirectories.Should().HaveCount(1);
+        modAssets.Localization.Should().HaveCount(1);
+        modAssets.Art.Should().HaveCount(1);
 
         LocaleCatalog catalog = LocaleCatalog.Load(baseLocDir);
-        foreach (string dir in modAssets.LocalizationDirectories)
+        foreach (string dir in modAssets.Localization)
         {
             _ = catalog.ApplyOverlayDirectory(dir);
         }
@@ -67,7 +67,7 @@ public sealed class ModResourcePackTests : IDisposable
         localizer.Text("item.crimson_fang_blade.name").Should().Be("Kiếm Nanh Đỏ");
         localizer.Text("npc.relic_scholar.name").Should().Be("Học Giả Di Vật");
 
-        VectorArtLibrary art = VectorArtLibrary.LoadFromDirectory(baseArtDir, modAssets.ArtDirectories);
+        VectorArtLibrary art = VectorArtLibrary.LoadFromDirectory(baseArtDir, modAssets.Art);
         art.TryGetItem(9101u, out CompiledItemVectorArt? bladeArt).Should().BeTrue();
         bladeArt.Should().NotBeNull();
         art.TryGetItem(3u, out CompiledItemVectorArt? ironSwordArt).Should().BeTrue("base items must remain loaded");

@@ -14,5 +14,5 @@ namespace Carbon.Infrastructure.Config;
 internal sealed record ConfigSnapshot(
     ConfigManifestEntry[] Entries,
     ConfigCatalog Catalog,
-    IReadOnlyList<ModPackEntry> Mods,
+    IReadOnlyList<ModPack> Mods,
     bool ModsChangedSincePrevious = false);

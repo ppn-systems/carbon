@@ -86,7 +86,7 @@ public sealed class ModdedConfigStoreTests : IDisposable
     {
         _configDir.Write("items.json", """{"version":1,"items":[{"id":1,"code":"wood_axe","baseDamage":12}]}""");
         string repoRoot = FindRepoRoot();
-        ModPackEntry scriptOnlyMod = new(
+        ModPack scriptOnlyMod = new(
             ModManifest.LoadFromJson("""{"id":"script_only","name":"Script Only","version":"1.0.0"}"""),
             repoRoot,
             isArchive: false,
@@ -108,11 +108,11 @@ public sealed class ModdedConfigStoreTests : IDisposable
         store.LoadedMods.Should().ContainSingle(m => m.Manifest.Id == "script_only");
     }
 
-    private sealed class MutableModSource : IModPackSource
+    private sealed class MutableModSource : IModSource
     {
-        public IReadOnlyList<ModPackEntry> Current { get; set; } = [];
+        public IReadOnlyList<ModPack> Current { get; set; } = [];
 
-        public IReadOnlyList<ModPackEntry> Discover() => this.Current;
+        public IReadOnlyList<ModPack> Discover() => this.Current;
     }
 
     private static string FindRepoRoot()

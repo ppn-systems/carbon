@@ -6,7 +6,7 @@ using System.Threading.Tasks;
 using Carbon.Abstractions.Commands;
 using Carbon.Abstractions.Permissions;
 using Carbon.Abstractions.World;
-using Carbon.Configuration.Modding;
+using Carbon.Configuration.Modding.Scripting;
 
 namespace Carbon.Application.Commands.Handlers;
 
@@ -16,13 +16,13 @@ namespace Carbon.Application.Commands.Handlers;
 /// </summary>
 public sealed class ModScriptCommands
 {
-    private readonly IModScriptRuntime? _modScripts;
+    private readonly IScriptRuntime? _modScripts;
     private readonly ModScriptCommandExecutor? _executor;
 
     /// <summary>Initializes a new instance of the <see cref="ModScriptCommands"/> class.</summary>
     public ModScriptCommands(
-        IModScriptRuntime? modScripts,
-        IModScriptContext? modScriptContext,
+        IScriptRuntime? modScripts,
+        IScriptContext? modScriptContext,
         IWorldAdminService? world,
         IOnlinePlayerRoster? roster = null,
         ushort tickRate = 30)
@@ -41,13 +41,13 @@ public sealed class ModScriptCommands
             return [];
         }
 
-        IReadOnlyList<ModScriptCommandRegistration> regs = _modScripts.RegisteredCommands;
+        IReadOnlyList<ScriptCommandDefinition> regs = _modScripts.RegisteredCommands;
         List<ISlashCommand> list = new(regs.Count);
         HashSet<string> seen = new(StringComparer.OrdinalIgnoreCase);
 
         for (int i = 0; i < regs.Count; i++)
         {
-            ModScriptCommandRegistration reg = regs[i];
+            ScriptCommandDefinition reg = regs[i];
             if (string.IsNullOrWhiteSpace(reg.Command) || !seen.Add(reg.Command))
             {
                 continue;

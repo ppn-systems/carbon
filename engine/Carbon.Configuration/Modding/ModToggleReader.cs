@@ -15,7 +15,7 @@ internal static class ModToggleReader
 {
     public static FrozenSet<string> ReadDisabledIds(string modsDirectory)
     {
-        string togglePath = Path.Combine(modsDirectory, ModPackDiscovery.ToggleFileName);
+        string togglePath = Path.Combine(modsDirectory, ModDiscovery.ToggleFileName);
         if (!File.Exists(togglePath))
         {
             return FrozenSet<string>.Empty;
@@ -23,7 +23,7 @@ internal static class ModToggleReader
 
         try
         {
-            ModsToggleDocument? doc = JsonSerializer.Deserialize(File.ReadAllText(togglePath), ModdingJsonContext.Default.ModsToggleDocument);
+            ModToggleDocument? doc = JsonSerializer.Deserialize(File.ReadAllText(togglePath), ModdingJsonContext.Default.ModToggleDocument);
             if (doc is null || doc.DisabledMods.Count == 0)
             {
                 return FrozenSet<string>.Empty;
@@ -42,7 +42,7 @@ internal static class ModToggleReader
         }
         catch (JsonException ex)
         {
-            throw new InvalidDataException($"Invalid {ModPackDiscovery.ToggleFileName}: {ex.Message}", ex);
+            throw new InvalidDataException($"Invalid {ModDiscovery.ToggleFileName}: {ex.Message}", ex);
         }
     }
 }
