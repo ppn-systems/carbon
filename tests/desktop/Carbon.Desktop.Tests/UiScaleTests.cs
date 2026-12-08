@@ -176,7 +176,7 @@ public sealed class UiScaleTests : IDisposable
     public static TheoryData<string, int, int, float> Screens()
     {
         TheoryData<string, int, int, float> data = [];
-        foreach (string screen in new[] { "start", "singleplayer", "language", "options", "login", "register", "server", "characters" })
+        foreach (string screen in new[] { "start", "singleplayer", "language", "options", "mods", "login", "register", "server", "characters" })
         {
             data.Add(screen, 1280, 720, 1f);
             data.Add(screen, 1920, 1080, 1.5f);
@@ -198,6 +198,7 @@ public sealed class UiScaleTests : IDisposable
             "singleplayer" => this.Settle(new SingleplayerWorldScene(flow), s => (s.UiScale, s.PanelBounds)),
             "language" => this.Settle(new LanguageScene(flow), s => (s.UiScale, s.PanelBounds)),
             "options" => this.Settle(new MenuSettingsScene(flow), s => (s.UiScale, s.PanelBounds)),
+            "mods" => this.Settle(new ModsScene(flow), s => (s.UiScale, s.PanelBounds)),
             "login" => this.Settle(new LoginScene(flow), s => (s.UiScale, s.PanelBounds)),
             "register" => this.Settle(new RegisterScene(flow), s => (s.UiScale, s.PanelBounds)),
             _ => this.Settle(new ServerSelectScene(flow), s => (s.UiScale, s.PanelBounds)),

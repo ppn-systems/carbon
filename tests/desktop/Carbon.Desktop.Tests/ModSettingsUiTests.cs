@@ -1,15 +1,35 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System;
+using System.Collections.Generic;
+using System.IO;
 using System.Numerics;
+using System.Threading;
+using System.Threading.Tasks;
+using Carbon.Configuration.Modding;
 using Carbon.Configuration.Modding.Assets;
 using Carbon.Desktop.Abstractions.Configuration;
+using Carbon.Desktop.Abstractions.Configuration.Servers;
+using Carbon.Desktop.Abstractions.Identity;
+using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Hud.Settings;
+using Carbon.Desktop.Menu;
+using Carbon.Desktop.Scenes;
+using Carbon.Graphics.Batching.Camera;
 using Carbon.Graphics.Batching.Common;
+using Carbon.Graphics.Scenes.Abstractions;
+using Carbon.Graphics.Scenes.Director;
+using Carbon.Graphics.Scenes.Transitions;
+using Carbon.Graphics.Windowing.Abstractions;
+using Carbon.Graphics.Windowing.Input;
 using FluentAssertions;
+using NSubstitute;
+using Silk.NET.Input;
 using Xunit;
 
 namespace Carbon.Desktop.Tests;
 
+[Collection("GameText")]
 public sealed class ModSettingsUiTests
 {
     private static Vector2 CenterOf(in RectangleF r) => new(r.X + (r.Width * 0.5f), r.Y + (r.Height * 0.5f));
@@ -22,14 +42,14 @@ public sealed class ModSettingsUiTests
             "mods",
             [new ServerModSummary("crimson_relics", "Crimson Relics", "1.0.0")],
             [
-                new LocalModListItem("top_pack", "Top Pack", "1.0.0", isEnabled: true, manifestEnabled: true, hasAssets: true, hasConfig: false, hasScripts: false),
+                new LocalModListItem("top_pack", "Top Pack", "1.0.0", isEnabled: true, manifestEnabled: true, hasAssets: true, hasConfig: false, hasScripts: false, description: "Overrides textures"),
                 new LocalModListItem("base_pack", "Base Pack", "1.0.0", isEnabled: true, manifestEnabled: true, hasAssets: true, hasConfig: false, hasScripts: false),
                 new LocalModListItem("disabled_pack", "Disabled Pack", "1.0.0", isEnabled: false, manifestEnabled: true, hasAssets: true, hasConfig: false, hasScripts: false),
             ],
             isConnected: true);
 
         // Initial top-is-highest UI order ("top_pack", "base_pack") maps to engine order ("base_pack", "top_pack").
-        Carbon.Configuration.Modding.ModToggleDocument initialDoc = state.BuildToggleDocument();
+        ModToggleDocument initialDoc = state.BuildToggleDocument();
         initialDoc.LoadOrder.Should().Equal("base_pack", "top_pack");
         initialDoc.DisabledMods.Should().Equal("disabled_pack");
 
@@ -42,14 +62,21 @@ public sealed class ModSettingsUiTests
         // Enable "disabled_pack" via ToggleLocal.
         state.ToggleLocal(2).Should().BeTrue();
         state.LocalMods.Should().OnlyContain(m => m.IsEnabled);
+        state.EnabledLocalCount.Should().Be(3);
 
-        Carbon.Configuration.Modding.ModToggleDocument editedDoc = state.BuildToggleDocument();
+        ModToggleDocument editedDoc = state.BuildToggleDocument();
         editedDoc.DisabledMods.Should().BeEmpty();
         editedDoc.LoadOrder.Should().Equal("disabled_pack", "top_pack", "base_pack");
+
+        // ID-based move & disable keep state normalized.
+        state.MovePriorityDownById("base_pack").Should().BeTrue();
+        state.LocalMods[0].Id.Should().Be("top_pack");
+        state.DisableLocalById("disabled_pack").Should().BeTrue();
+        state.EnabledLocalCount.Should().Be(2);
     }
 
     [Fact]
-    public void SettingsModalWidget_ModsButtonAndDone_ShouldNavigateAndEmitModsChanged()
+    public void SettingsModalWidget_TwoColumnModsPage_ShouldMoveBetweenAvailableAndSelectedAndIgnoreLockedRows()
     {
         UiSettings settings = new();
         SettingsModalWidget modal = new();
@@ -57,7 +84,8 @@ public sealed class ModSettingsUiTests
             "mods",
             [new ServerModSummary("crimson_relics", "Crimson Relics", "1.0.0")],
             [
-                new LocalModListItem("my_pack", "My Pack", "1.0.0", isEnabled: true, manifestEnabled: true, hasAssets: true, hasConfig: false, hasScripts: false),
+                new LocalModListItem("top_pack", "Top Pack", "1.0.0", isEnabled: true, manifestEnabled: true, hasAssets: true, hasConfig: false, hasScripts: false),
+                new LocalModListItem("base_pack", "Base Pack", "1.0.0", isEnabled: true, manifestEnabled: true, hasAssets: false, hasConfig: true, hasScripts: false),
             ],
             isConnected: true);
 
@@ -66,17 +94,156 @@ public sealed class ModSettingsUiTests
             .Should().Be(SettingsModalAction.SettingChanged);
         modal.CurrentPage.Should().Be(SettingsPage.Mods);
 
-        // Toggle local mod row 0 via UI button.
         (float ox, float oy, _, _) = SettingsModalLayout.Frame(SettingsPage.Mods, 1280, 720);
-        modal.HandleClick(CenterOf(SettingsModsPage.GetLocalToggleRect(ox, oy, 0)), settings, 1280, 720)
+
+        // Click upper-right quadrant (▲) on Selected slot 1 ("base_pack") -> moves above "top_pack".
+        RectangleF selSlot1Emblem = SettingsModsPage.GetSelectedEmblemRect(ox, oy, 1);
+        Vector2 moveUpPos = new(selSlot1Emblem.X + (selSlot1Emblem.Width * 0.75f), selSlot1Emblem.Y + (selSlot1Emblem.Height * 0.25f));
+        modal.HandleClick(moveUpPos, settings, 1280, 720).Should().Be(SettingsModalAction.SettingChanged);
+        modal.ModState.LocalMods[0].Id.Should().Be("base_pack");
+
+        // Click left half (◀) on Selected slot 0 ("base_pack") -> moves to Available column.
+        RectangleF selSlot0Emblem = SettingsModsPage.GetSelectedEmblemRect(ox, oy, 0);
+        Vector2 moveLeftPos = new(selSlot0Emblem.X + (selSlot0Emblem.Width * 0.25f), selSlot0Emblem.Y + (selSlot0Emblem.Height * 0.5f));
+        modal.HandleClick(moveLeftPos, settings, 1280, 720).Should().Be(SettingsModalAction.SettingChanged);
+        modal.ModState.EnabledLocalCount.Should().Be(1);
+        modal.ModState.LocalMods[1].Id.Should().Be("base_pack");
+        modal.ModState.LocalMods[1].IsEnabled.Should().BeFalse();
+
+        // Clicking locked Server Synced (slot 1 now) or Carbon Default (slot 2) does nothing.
+        RectangleF lockedServerEmblem = SettingsModsPage.GetSelectedEmblemRect(ox, oy, 1);
+        modal.HandleClick(new Vector2(lockedServerEmblem.X + 4f, lockedServerEmblem.Y + 4f), settings, 1280, 720)
+            .Should().Be(SettingsModalAction.None);
+
+        // Click Available slot 0 ("base_pack") -> moves back to Selected.
+        modal.HandleClick(CenterOf(SettingsModsPage.GetAvailableEmblemRect(ox, oy, 0)), settings, 1280, 720)
             .Should().Be(SettingsModalAction.SettingChanged);
-        modal.ModState.IsDirty.Should().BeTrue();
-        modal.ModState.LocalMods[0].IsEnabled.Should().BeFalse();
+        modal.ModState.EnabledLocalCount.Should().Be(2);
 
         // Done with dirty mod changes returns ModsChanged and clears dirty flag.
         modal.HandleClick(CenterOf(SettingsModalWidget.GetModsDoneButtonRectForTesting(1280, 720)), settings, 1280, 720)
             .Should().Be(SettingsModalAction.ModsChanged);
         modal.CurrentPage.Should().Be(SettingsPage.Menu);
         modal.ModState.IsDirty.Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task ModsScene_ShouldSplitAvailableSelectedAndPersistOnDone()
+    {
+        string tempMods = Path.Combine(Path.GetTempPath(), $"carbon_mods_ui_test_{Guid.NewGuid():N}");
+        Directory.CreateDirectory(tempMods);
+        try
+        {
+            string alphaDir = Path.Combine(tempMods, "alpha_pack");
+            Directory.CreateDirectory(Path.Combine(alphaDir, "assets", "art"));
+            await File.WriteAllTextAsync(
+                Path.Combine(alphaDir, "mod.json"),
+                """{"id":"alpha_pack","name":"Alpha Pack","version":"1.2.0","description":"High-res sprites","enabled":true}""");
+
+            string betaDir = Path.Combine(tempMods, "beta_pack");
+            Directory.CreateDirectory(betaDir);
+            await File.WriteAllTextAsync(
+                Path.Combine(betaDir, "mod.json"),
+                """{"id":"beta_pack","name":"Beta Pack","version":"0.9.0","description":"Optional muted pack","enabled":true}""");
+
+            ModToggleStore.Save(tempMods, new ModToggleDocument
+            {
+                DisabledMods = ["beta_pack"],
+                LoadOrder = ["alpha_pack"],
+            });
+
+            IWorldSession session = Substitute.For<IWorldSession>();
+            session.IsConnected.Returns(false);
+            IInputState input = Substitute.For<IInputState>();
+            input.Keyboard.Returns(new KeyboardSnapshot(new bool[512], new bool[512]));
+            MouseSnapshot mouse = new(Vector2.Zero, Vector2.Zero, Vector2.Zero, new bool[8], new bool[8]);
+            input.Mouse.Returns(_ => mouse);
+
+            IGameWindow window = Substitute.For<IGameWindow>();
+            window.Width.Returns(1280);
+            window.Height.Returns(720);
+            window.Input.Returns(input);
+
+            List<IScene> transitions = [];
+            ISceneDirector director = Substitute.For<ISceneDirector>();
+            director.When(d => d.ChangeScene(Arg.Any<IScene>(), Arg.Any<SceneTransitionPayload?>(), Arg.Any<float>()))
+                .Do(call => transitions.Add(call.Arg<IScene>()));
+
+            SceneContext context = new(window, new Camera2D(1280f, 720f), director);
+            DesktopOptions options = new() { ModsDirectory = tempMods };
+            using MenuFlow flow = new(
+                session,
+                options,
+                new Camera2D(1280f, 720f),
+                Substitute.For<IRememberedAccountStore>(),
+                ServerDirectory.FromIni(null, "127.0.0.1", 7777),
+                new DummyProbe());
+
+            bool backCalled = false;
+            using ModsScene scene = new(
+                flow,
+                () =>
+                {
+                    backCalled = true;
+                    return new StartScene(flow);
+                });
+
+            try
+            {
+                scene.Enter(context);
+                scene.Update(context, 0.016);
+
+                scene.AvailableCount.Should().Be(1); // beta_pack
+                scene.SelectedCount.Should().Be(2);  // alpha_pack + Carbon Default
+                scene.PanelBounds.Bottom.Should().BeLessThanOrEqualTo(684f);
+
+                // Click Available slot 0 emblem -> enables beta_pack.
+                bool[] down = new bool[8];
+                down[(int)MouseButton.Left] = true;
+                Vector2 availCenter = CenterOf(scene.GetAvailableEmblemRect(0));
+                mouse = new MouseSnapshot(availCenter, availCenter, Vector2.Zero, down, new bool[8]);
+                scene.Update(context, 0.016);
+
+                mouse = new MouseSnapshot(Vector2.Zero, Vector2.Zero, Vector2.Zero, new bool[8], down);
+                scene.Update(context, 0.016);
+
+                scene.AvailableCount.Should().Be(0);
+                scene.SelectedCount.Should().Be(3); // alpha_pack, beta_pack, Carbon Default
+
+                // Click Done -> persists updated mods.json and invokes back callback.
+                Vector2 doneCenter = CenterOf(scene.DoneButtonBounds);
+                mouse = new MouseSnapshot(doneCenter, doneCenter, Vector2.Zero, down, new bool[8]);
+                scene.Update(context, 0.016);
+
+                backCalled.Should().BeTrue();
+                ModToggleDocument saved = ModToggleStore.Read(tempMods);
+                saved.DisabledMods.Should().BeEmpty();
+                saved.LoadOrder.Should().Equal("beta_pack", "alpha_pack");
+            }
+            finally
+            {
+                foreach (IScene s in transitions)
+                {
+                    s.Dispose();
+                }
+
+                director.Dispose();
+                window.Dispose();
+                await session.DisposeAsync();
+            }
+        }
+        finally
+        {
+            if (Directory.Exists(tempMods))
+            {
+                Directory.Delete(tempMods, recursive: true);
+            }
+        }
+    }
+
+    private sealed class DummyProbe : IServerProbe
+    {
+        public Task<TimeSpan?> ProbeAsync(GameServer server, CancellationToken ct) =>
+            new TaskCompletionSource<TimeSpan?>().Task;
     }
 }

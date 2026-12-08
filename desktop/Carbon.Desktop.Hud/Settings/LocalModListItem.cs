@@ -3,11 +3,12 @@
 namespace Carbon.Desktop.Hud.Settings;
 
 /// <summary>
-/// One local community mod/resource-pack entry presented in <see cref="SettingsModsPage"/> (ADR-071).
+/// View-model item representing a locally discovered community mod pack in <see cref="SettingsModState"/>
+/// (ADR-071).
 /// </summary>
 public sealed class LocalModListItem
 {
-    /// <summary>Initializes a new instance of the <see cref="LocalModListItem"/> class.</summary>
+    /// <summary>Initializes a new local mod list item.</summary>
     public LocalModListItem(
         string id,
         string name,
@@ -16,7 +17,8 @@ public sealed class LocalModListItem
         bool manifestEnabled,
         bool hasAssets,
         bool hasConfig,
-        bool hasScripts)
+        bool hasScripts,
+        string description = "")
     {
         this.Id = id;
         this.Name = name;
@@ -26,29 +28,33 @@ public sealed class LocalModListItem
         this.HasAssets = hasAssets;
         this.HasConfig = hasConfig;
         this.HasScripts = hasScripts;
+        this.Description = description;
     }
 
-    /// <summary>Unique mod identifier.</summary>
+    /// <summary>Unique mod identifier from <c>mod.json</c>.</summary>
     public string Id { get; }
 
-    /// <summary>Human-readable mod display name.</summary>
+    /// <summary>Display name from <c>mod.json</c>.</summary>
     public string Name { get; }
 
-    /// <summary>Mod semantic version string.</summary>
+    /// <summary>Version string from <c>mod.json</c>.</summary>
     public string Version { get; }
 
-    /// <summary>Whether the pack is currently active in local user configuration.</summary>
+    /// <summary>Short summary from <c>mod.json</c>, when declared.</summary>
+    public string Description { get; }
+
+    /// <summary>Whether the mod is currently enabled in UI state (saved to <c>mods.json</c> on Done).</summary>
     public bool IsEnabled { get; set; }
 
-    /// <summary>Whether the underlying <c>mod.json</c> sets <c>enabled = true</c>.</summary>
+    /// <summary>Whether <c>mod.json</c> declares <c>enabled: true</c> by default.</summary>
     public bool ManifestEnabled { get; }
 
-    /// <summary>Whether the mod contains client <c>assets/*</c> overlays.</summary>
+    /// <summary>Whether this mod provides <c>assets/</c> overrides.</summary>
     public bool HasAssets { get; }
 
-    /// <summary>Whether the mod contains server <c>config/*.json</c> overlays.</summary>
+    /// <summary>Whether this mod provides <c>config/</c> patches.</summary>
     public bool HasConfig { get; }
 
-    /// <summary>Whether the mod contains server <c>scripts/*.script.json</c> rules.</summary>
+    /// <summary>Whether this mod provides <c>scripts/</c> behavior.</summary>
     public bool HasScripts { get; }
 }

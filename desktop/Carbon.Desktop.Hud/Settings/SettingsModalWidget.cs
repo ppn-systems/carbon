@@ -7,6 +7,7 @@ using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Common;
+using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;
 using Carbon.Graphics.Fonts.Rendering;
 using static Carbon.Desktop.Hud.Settings.SettingsModalLayout;
@@ -221,6 +222,27 @@ internal sealed class SettingsModalWidget
             in doneRect,
             hoverDone ? UiPalette.ConfirmHoverFill : UiPalette.ConfirmFill,
             UiPalette.ConfirmBorder);
+    }
+
+    /// <summary>Draws procedural vector geometry overlays (mod pack emblems and badges) when needed.</summary>
+    public void DrawGeometry(
+        GeometryBatch geometry,
+        BitmapFont font,
+        int viewportWidth,
+        int viewportHeight,
+        Vector2? mouseScreenPos,
+        SettingsModalContext context)
+    {
+        ArgumentNullException.ThrowIfNull(geometry);
+        ArgumentNullException.ThrowIfNull(font);
+
+        if (_page != SettingsPage.Mods)
+        {
+            return;
+        }
+
+        (float ox, float oy, _, _) = this.ComputeFrame(viewportWidth, viewportHeight, context.IsSingleplayer);
+        SettingsModsPage.DrawGeometry(geometry, font, this.ModState, ox, oy, mouseScreenPos);
     }
 
     public void DrawText(

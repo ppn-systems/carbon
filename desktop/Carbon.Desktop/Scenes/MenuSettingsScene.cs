@@ -2,7 +2,6 @@
 
 using System;
 using System.Numerics;
-using Carbon.Configuration.Modding;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Menu;
 using Carbon.Desktop.Ui.Menu.Widgets;
@@ -34,7 +33,6 @@ internal sealed class MenuSettingsScene : MenuScene
         Display,
         Audio,
         Controls,
-        Mods,
     }
 
     private readonly SettingsModalWidget _widget = new();
@@ -101,7 +99,6 @@ internal sealed class MenuSettingsScene : MenuScene
         SettingsHubPage.Display => "options.display_interface",
         SettingsHubPage.Audio => "settings.audio_title",
         SettingsHubPage.Controls => "settings.controls_title",
-        SettingsHubPage.Mods => "settings.mods_title",
         SettingsHubPage.Hub or _ => "settings.title",
     });
 
@@ -135,13 +132,6 @@ internal sealed class MenuSettingsScene : MenuScene
                 break;
             case SettingsHubPage.Controls:
                 _widget.SelectTab(SettingsPage.Controls);
-                break;
-            case SettingsHubPage.Mods:
-                _widget.ModState.Load(
-                    this.Flow.Options.ResolveEffectiveModsDirectory(),
-                    this.Flow.Session.ServerModAssets?.ServerMods ?? [],
-                    this.Flow.Session.IsConnected);
-                _widget.SelectTab(SettingsPage.Mods);
                 break;
             case SettingsHubPage.Hub:
             default:
@@ -205,19 +195,8 @@ internal sealed class MenuSettingsScene : MenuScene
 
         if (kb.IsKeyPressed(Key.Escape))
         {
-            if (_view == SettingsHubPage.Mods && _widget.ModState.IsDirty)
-            {
-                this.PersistAndReloadMods();
-            }
-
             this.SelectHubView(SettingsHubPage.Hub);
             return;
-        }
-
-        int scrollStep = mouse.ScrollDelta.Y > 0.01f ? -1 : (mouse.ScrollDelta.Y < -0.01f ? 1 : 0);
-        if (scrollStep != 0 && _view == SettingsHubPage.Mods)
-        {
-            _ = _widget.HandleScroll(scrollStep, mousePos, this.CanvasWidth, this.CanvasHeight);
         }
 
         if (!leftDown)
@@ -253,11 +232,6 @@ internal sealed class MenuSettingsScene : MenuScene
             }
 
             SettingsModalAction act = _widget.HandleClick(mousePos, _settings, this.CanvasWidth, this.CanvasHeight);
-            if (act == SettingsModalAction.ModsChanged)
-            {
-                this.PersistAndReloadMods();
-            }
-
             if (_widget.CurrentPage == SettingsPage.Menu)
             {
                 this.SelectHubView(SettingsHubPage.Hub);
@@ -330,7 +304,7 @@ internal sealed class MenuSettingsScene : MenuScene
                     this.ApplyChangedSettings();
                     return;
                 case 8:
-                    this.SelectHubView(SettingsHubPage.Mods);
+                    ChangeTo(context, () => new ModsScene(this.Flow, () => new MenuSettingsScene(this.Flow, _settings), _settings));
                     return;
                 default:
                     break;
@@ -404,18 +378,6 @@ internal sealed class MenuSettingsScene : MenuScene
         _hubButtons[7].Text = GameText.Format("options.pixel_art_tile", new TextArg("value", pixelArtText));
         _hubButtons[8].Text = GameText.Get("options.mods");
         _doneButton.Text = GameText.Get("settings.done");
-    }
-
-    private void PersistAndReloadMods()
-    {
-        if (this.Flow.Options.ResolveEffectiveModsDirectory() is { Length: > 0 } modsDir)
-        {
-            ModToggleStore.Save(modsDir, _widget.ModState.BuildToggleDocument());
-        }
-
-        _widget.ModState.MarkSaved();
-        this.Flow.ReloadLocalModAssets();
-        this.RefreshHubLabels();
     }
 
     private void ApplyChangedSettings()

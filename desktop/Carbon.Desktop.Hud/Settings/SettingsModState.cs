@@ -1,193 +1,310 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System;
 using System.Collections.Generic;
+using System.Collections.ObjectModel;
 using Carbon.Configuration.Modding;
 using Carbon.Configuration.Modding.Assets;
 
 namespace Carbon.Desktop.Hud.Settings;
 
 /// <summary>
-/// UI view-model holding active server-synced mods and reorderable/toggleable local mods for
-/// <see cref="SettingsModsPage"/> (ADR-071). Enabled local items are ordered top-to-bottom from highest override
-/// priority to lowest (reversed relative to engine load order), matching Minecraft resource packs.
+/// Editable view-model backing both the Pause Menu <see cref="SettingsModsPage"/> and full-screen
+/// <c>ModsScene</c> mod/resource-pack management UI (ADR-071).
 /// </summary>
 public sealed class SettingsModState
 {
-    /// <summary>Gets active server mods advertised for the current session in server load order.</summary>
-    public IReadOnlyList<ServerModSummary> ServerMods { get; private set; } = [];
+    private readonly List<LocalModListItem> _localMods = [];
+    private readonly ReadOnlyCollection<LocalModListItem> _readOnlyLocalMods;
+    private ServerModSummary[] _serverMods = [];
 
-    /// <summary>Gets whether the client is currently connected to a server or local host.</summary>
+    /// <summary>Initializes an empty <see cref="SettingsModState"/>.</summary>
+    public SettingsModState() => _readOnlyLocalMods = _localMods.AsReadOnly();
+
+    /// <summary>Gets the active server mod packs announced during session login or <c>/reload</c>.</summary>
+    public IReadOnlyList<ServerModSummary> ServerMods => _serverMods;
+
+    /// <summary>Gets whether the client currently holds a live server mod/asset session.</summary>
     public bool IsConnectedToServer { get; private set; }
 
-    /// <summary>Gets the resolved local <c>mods/</c> directory path, when present or configured.</summary>
+    /// <summary>Gets the resolved local <c>mods/</c> directory path, or <c>null</c> when unavailable.</summary>
     public string? ModsDirectory { get; private set; }
 
-    /// <summary>Gets discovered local mods (enabled packs highest-priority-first, followed by disabled packs).</summary>
-    public List<LocalModListItem> LocalMods { get; } = [];
+    /// <summary>
+    /// Gets local packs ordered highest-priority-first for enabled packs, followed by disabled packs.
+    /// </summary>
+    public ReadOnlyCollection<LocalModListItem> LocalMods => _readOnlyLocalMods;
 
-    /// <summary>Gets whether local toggle/order edits are awaiting save &amp; reload.</summary>
-    public bool IsDirty { get; private set; }
-
-    /// <summary>Gets or sets the server list scroll offset.</summary>
-    public int ServerScroll { get; set; }
-
-    /// <summary>Gets or sets the local list scroll offset.</summary>
-    public int LocalScroll { get; set; }
-
-    /// <summary>Loads current server mods and discovers local packs under <paramref name="modsDirectory"/>.</summary>
-    public void Load(string? modsDirectory, IReadOnlyList<ServerModSummary>? serverMods, bool isConnected)
+    /// <summary>Gets the number of currently enabled local packs at the front of <see cref="LocalMods"/>.</summary>
+    public int EnabledLocalCount
     {
-        this.ModsDirectory = modsDirectory;
-        this.ServerMods = serverMods ?? [];
-        this.IsConnectedToServer = isConnected;
-        this.LocalMods.Clear();
-        this.IsDirty = false;
-        this.ServerScroll = 0;
-        this.LocalScroll = 0;
-
-        DiscoveredModEntry[] discovered = ModDiscovery.DiscoverAll(modsDirectory);
-        List<LocalModListItem> enabled = [];
-        List<LocalModListItem> disabled = [];
-
-        for (int i = 0; i < discovered.Length; i++)
+        get
         {
-            DiscoveredModEntry d = discovered[i];
-            LocalModListItem item = new(
-                d.Manifest.Id,
-                d.Manifest.Name,
-                d.Manifest.Version,
-                d.IsEnabled,
-                d.Manifest.Enabled,
-                d.HasAssets,
-                d.HasConfig,
-                d.HasScripts);
-            if (item.IsEnabled)
+            int count = 0;
+            for (int i = 0; i < _localMods.Count; i++)
             {
-                enabled.Add(item);
+                if (_localMods[i].IsEnabled)
+                {
+                    count++;
+                }
+                else
+                {
+                    break;
+                }
             }
-            else
-            {
-                disabled.Add(item);
-            }
-        }
 
-        // Highest priority on top in UI: reverse engine load order for enabled packs.
-        for (int i = enabled.Count - 1; i >= 0; i--)
-        {
-            this.LocalMods.Add(enabled[i]);
-        }
-
-        for (int i = 0; i < disabled.Count; i++)
-        {
-            this.LocalMods.Add(disabled[i]);
+            return count;
         }
     }
 
-    /// <summary>Populates from explicit lists (unit tests).</summary>
+    /// <summary>Gets whether the user toggled or reordered any local pack since the last load or save.</summary>
+    public bool IsDirty { get; private set; }
+
+    /// <summary>Gets or sets the vertical scroll offset for the legacy server column.</summary>
+    public int ServerScroll { get; set; }
+
+    /// <summary>Gets or sets the vertical scroll offset for the legacy local column.</summary>
+    public int LocalScroll { get; set; }
+
+    /// <summary>Gets or sets the vertical scroll offset for the Minecraft-style Available column.</summary>
+    public int AvailableScroll { get; set; }
+
+    /// <summary>Gets or sets the vertical scroll offset for the Minecraft-style Selected column.</summary>
+    public int SelectedScroll { get; set; }
+
+    /// <summary>Refreshes local packs from <paramref name="modsDirectory"/> and binds server mod metadata.</summary>
+    public void Load(string? modsDirectory, IReadOnlyList<ServerModSummary>? serverMods, bool isConnected)
+    {
+        this.ModsDirectory = modsDirectory;
+        this.IsConnectedToServer = isConnected;
+        _serverMods = serverMods is { Count: > 0 } ? [.. serverMods] : [];
+        _localMods.Clear();
+
+        if (!string.IsNullOrWhiteSpace(modsDirectory))
+        {
+            DiscoveredModEntry[] discovered = ModDiscovery.DiscoverAll(modsDirectory);
+            int enabledCount = 0;
+            for (int i = 0; i < discovered.Length; i++)
+            {
+                if (discovered[i].IsEnabled)
+                {
+                    enabledCount++;
+                }
+                else
+                {
+                    break;
+                }
+            }
+
+            // UI lists highest-priority first; engine DiscoverAll returns base-first (highest last).
+            for (int i = enabledCount - 1; i >= 0; i--)
+            {
+                _localMods.Add(ToListItem(discovered[i]));
+            }
+
+            for (int i = enabledCount; i < discovered.Length; i++)
+            {
+                _localMods.Add(ToListItem(discovered[i]));
+            }
+        }
+
+        this.IsDirty = false;
+        this.ServerScroll = 0;
+        this.LocalScroll = 0;
+        this.AvailableScroll = 0;
+        this.SelectedScroll = 0;
+    }
+
+    /// <summary>Populates deterministic server and local mod lists for headless unit tests.</summary>
     internal void SetForTesting(
         string? modsDirectory,
         IReadOnlyList<ServerModSummary> serverMods,
         IReadOnlyList<LocalModListItem> localMods,
-        bool isConnected = false)
+        bool isConnected)
     {
         this.ModsDirectory = modsDirectory;
-        this.ServerMods = serverMods;
         this.IsConnectedToServer = isConnected;
-        this.LocalMods.Clear();
-        this.LocalMods.AddRange(localMods);
+        _serverMods = serverMods is { Count: > 0 } ? [.. serverMods] : [];
+        _localMods.Clear();
+        for (int i = 0; i < localMods.Count; i++)
+        {
+            _localMods.Add(localMods[i]);
+        }
+
         this.IsDirty = false;
         this.ServerScroll = 0;
         this.LocalScroll = 0;
+        this.AvailableScroll = 0;
+        this.SelectedScroll = 0;
     }
 
-    /// <summary>Toggles enabled state for local item at <paramref name="index"/>, grouping enabled items above disabled.</summary>
+    /// <summary>Finds the index in <see cref="LocalMods"/> matching <paramref name="modId"/>, or <c>-1</c>.</summary>
+    public int IndexOfLocal(string modId)
+    {
+        for (int i = 0; i < _localMods.Count; i++)
+        {
+            if (string.Equals(_localMods[i].Id, modId, StringComparison.Ordinal))
+            {
+                return i;
+            }
+        }
+
+        return -1;
+    }
+
+    /// <summary>Toggles the enabled state of local mod at <paramref name="index"/> and keeps enabled mods grouped first.</summary>
     public bool ToggleLocal(int index)
     {
-        if ((uint)index >= (uint)this.LocalMods.Count)
+        if (index < 0 || index >= _localMods.Count)
         {
             return false;
         }
 
-        LocalModListItem item = this.LocalMods[index];
-        item.IsEnabled = !item.IsEnabled;
-        this.LocalMods.RemoveAt(index);
-
-        int enabledEnd = 0;
-        while (enabledEnd < this.LocalMods.Count && this.LocalMods[enabledEnd].IsEnabled)
-        {
-            enabledEnd++;
-        }
-
-        // Enabled items sit before disabled items; toggling preserves top-enabled priority order and groups disabled below.
-        this.LocalMods.Insert(enabledEnd, item);
-        this.IsDirty = true;
-        return true;
+        return _localMods[index].IsEnabled
+            ? this.DisableLocalAt(index)
+            : this.EnableLocalAt(index);
     }
 
-    /// <summary>Raises priority of the enabled mod at <paramref name="index"/> (moves up one slot).</summary>
+    /// <summary>Enables the disabled local mod with <paramref name="modId"/>, moving it into the Selected list.</summary>
+    public bool EnableLocalById(string modId)
+    {
+        int index = this.IndexOfLocal(modId);
+        return index >= 0 && !_localMods[index].IsEnabled && this.EnableLocalAt(index);
+    }
+
+    /// <summary>Disables the enabled local mod with <paramref name="modId"/>, moving it to Available.</summary>
+    public bool DisableLocalById(string modId)
+    {
+        int index = this.IndexOfLocal(modId);
+        return index >= 0 && _localMods[index].IsEnabled && this.DisableLocalAt(index);
+    }
+
+    /// <summary>Raises priority (moves earlier in <see cref="LocalMods"/>) of an enabled mod by <paramref name="index"/>.</summary>
     public bool MovePriorityUp(int index)
     {
-        if (index <= 0 || index >= this.LocalMods.Count)
+        if (index <= 0 || index >= _localMods.Count || !_localMods[index].IsEnabled || !_localMods[index - 1].IsEnabled)
         {
             return false;
         }
 
-        if (!this.LocalMods[index].IsEnabled || !this.LocalMods[index - 1].IsEnabled)
-        {
-            return false;
-        }
-
-        (this.LocalMods[index - 1], this.LocalMods[index]) = (this.LocalMods[index], this.LocalMods[index - 1]);
+        (_localMods[index - 1], _localMods[index]) = (_localMods[index], _localMods[index - 1]);
         this.IsDirty = true;
         return true;
     }
 
-    /// <summary>Lowers priority of the enabled mod at <paramref name="index"/> (moves down one slot).</summary>
+    /// <summary>Lowers priority (moves later in <see cref="LocalMods"/>) of an enabled mod by <paramref name="index"/>.</summary>
     public bool MovePriorityDown(int index)
     {
-        if (index < 0 || index + 1 >= this.LocalMods.Count)
+        if (index < 0 || index >= _localMods.Count - 1 || !_localMods[index].IsEnabled || !_localMods[index + 1].IsEnabled)
         {
             return false;
         }
 
-        if (!this.LocalMods[index].IsEnabled || !this.LocalMods[index + 1].IsEnabled)
-        {
-            return false;
-        }
-
-        (this.LocalMods[index], this.LocalMods[index + 1]) = (this.LocalMods[index + 1], this.LocalMods[index]);
+        (_localMods[index], _localMods[index + 1]) = (_localMods[index + 1], _localMods[index]);
         this.IsDirty = true;
         return true;
     }
 
-    /// <summary>Builds a normalized <see cref="ModToggleDocument"/> representing the edited UI state.</summary>
-    public ModToggleDocument BuildToggleDocument()
+    /// <summary>Raises priority (moves up in Selected) of an enabled mod identified by <paramref name="modId"/>.</summary>
+    public bool MovePriorityUpById(string modId)
     {
-        ModToggleDocument doc = new();
-        List<string> enabledUiOrder = [];
-
-        for (int i = 0; i < this.LocalMods.Count; i++)
-        {
-            LocalModListItem item = this.LocalMods[i];
-            if (item.IsEnabled)
-            {
-                enabledUiOrder.Add(item.Id);
-            }
-            else
-            {
-                doc.DisabledMods.Add(item.Id);
-            }
-        }
-
-        // Convert top-is-highest UI order back into engine load order (earlier loads first, later overrides earlier).
-        for (int i = enabledUiOrder.Count - 1; i >= 0; i--)
-        {
-            doc.LoadOrder.Add(enabledUiOrder[i]);
-        }
-
-        return doc;
+        int index = this.IndexOfLocal(modId);
+        return this.MovePriorityUp(index);
     }
 
-    /// <summary>Clears dirty state after persisting <c>mods/mods.json</c>.</summary>
+    /// <summary>Lowers priority (moves down in Selected) of an enabled mod identified by <paramref name="modId"/>.</summary>
+    public bool MovePriorityDownById(string modId)
+    {
+        int index = this.IndexOfLocal(modId);
+        return this.MovePriorityDown(index);
+    }
+
+    /// <summary>
+    /// Builds the persisted <c>mods.json</c> document mapping UI top-is-highest order to engine load order
+    /// (lowest priority first, highest priority last).
+    /// </summary>
+    public ModToggleDocument BuildToggleDocument()
+    {
+        List<string> loadOrder = [];
+        List<string> disabledMods = [];
+
+        for (int i = _localMods.Count - 1; i >= 0; i--)
+        {
+            LocalModListItem item = _localMods[i];
+            if (item.IsEnabled)
+            {
+                loadOrder.Add(item.Id);
+            }
+        }
+
+        for (int i = 0; i < _localMods.Count; i++)
+        {
+            LocalModListItem item = _localMods[i];
+            if (!item.IsEnabled)
+            {
+                disabledMods.Add(item.Id);
+            }
+        }
+
+        return new ModToggleDocument
+        {
+            LoadOrder = loadOrder,
+            DisabledMods = disabledMods,
+        };
+    }
+
+    /// <summary>Marks changes as persisted after writing <c>mods.json</c> and triggering asset reload.</summary>
     public void MarkSaved() => this.IsDirty = false;
+
+    private bool EnableLocalAt(int index)
+    {
+        LocalModListItem item = _localMods[index];
+        item.IsEnabled = true;
+
+        int enabledEnd = this.CountEnabledExcluding(index);
+        _localMods.RemoveAt(index);
+        _localMods.Insert(enabledEnd, item);
+
+        this.IsDirty = true;
+        return true;
+    }
+
+    private bool DisableLocalAt(int index)
+    {
+        LocalModListItem item = _localMods[index];
+        item.IsEnabled = false;
+
+        int enabledEnd = this.CountEnabledExcluding(index);
+        _localMods.RemoveAt(index);
+        _localMods.Insert(enabledEnd, item);
+
+        this.IsDirty = true;
+        return true;
+    }
+
+    private int CountEnabledExcluding(int skipIndex)
+    {
+        int count = 0;
+        for (int i = 0; i < _localMods.Count; i++)
+        {
+            if (i != skipIndex && _localMods[i].IsEnabled)
+            {
+                count++;
+            }
+        }
+
+        return count;
+    }
+
+    private static LocalModListItem ToListItem(DiscoveredModEntry entry)
+        => new(
+            entry.Manifest.Id,
+            entry.Manifest.Name,
+            entry.Manifest.Version,
+            entry.IsEnabled,
+            entry.Manifest.Enabled,
+            entry.HasAssets,
+            entry.HasConfig,
+            entry.HasScripts,
+            entry.Manifest.Description);
 }

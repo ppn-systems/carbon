@@ -19,8 +19,8 @@ internal static class SettingsModalLayout
     internal const float OptionsSingleplayerPanelH = 474f;
     internal const float ControlsPanelW = 660f;
     internal const float ControlsPanelH = 528f;
-    internal const float ModsPanelW = 660f;
-    internal const float ModsPanelH = 490f;
+    internal const float ModsPanelW = 880f;
+    internal const float ModsPanelH = 510f;
     internal const float ControlsFirstRowY = 92f;
     internal const float ControlsRowStep = 30f;
     internal const float ControlsCardHeight = 408f;
@@ -72,7 +72,7 @@ internal static class SettingsModalLayout
         float y = page switch
         {
             SettingsPage.Controls => oy + 476f,
-            SettingsPage.Mods => oy + 436f,
+            SettingsPage.Mods => oy + 456f,
             SettingsPage.Options when isSingleplayer => oy + 410f,
             SettingsPage.Menu or SettingsPage.Audio or SettingsPage.Options or _ => oy + 356f,
         };
