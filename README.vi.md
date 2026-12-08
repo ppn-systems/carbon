@@ -18,6 +18,8 @@
 
 Carbon là tựa game nhập vai thế giới mở nhiều người chơi, nơi mọi thế giới đều được sinh ngẫu nhiên từ một mã seed. Các quần xã sinh vật trải dài từ đồng bằng xanh tươi, rừng cổ thụ đến lãnh nguyên băng giá và vùng tro tàn núi lửa. Bạn bắt đầu với hai bàn tay trắng — không class cố định, không trang bị — và tự tạo con đường riêng thông qua khám phá, chiến đấu, chế tạo và giao thương. Thế giới vẫn tiếp tục vận hành ngay cả khi bạn ngoại tuyến.
 
+**Khám phá:** [Thế giới](#-thế-giới-sống-động-sinh-ngẫu-nhiên) · [Chiến đấu](#%EF%B8%8F-chiến-đấu) · [Quái vật](#-quái-vật) · [Nhân vật](#-nhân-vật--tiến-trình) · [Vật phẩm](#-vật-phẩm--trang-bị) · [Sinh tồn](#-nhu-cầu-sinh-tồn) · [Làng mạc](#-làng-mạc--thương-nhân) · [Xây dựng](#-xây-dựng-tự-do) · [Kinh tế](#-kinh-tế) · [Ngày/Đêm](#-chu-kỳ-ngày--đêm) · [Bơi lội](#-nước--bơi-lội) · [Chơi mạng](#-chơi-mạng-multiplayer) · [Chơi thử](#-chơi-thử-trên-máy)
+
 ---
 
 ## 🌍 Thế giới sống động, sinh ngẫu nhiên
@@ -44,6 +46,8 @@ Mọi đòn đánh, cú chém và phép thuật đều được server xử lý 
 
 ![Hero Attack Filmstrips](docs/screenshots/hero_attacks.png)
 
+![Hero Impact and Hit-Stop](docs/screenshots/hero_impact.png)
+
 </div>
 
 **Vũ khí:** tay không, rìu, kiếm (cường hóa từ +0 đến +10), cuốc chim, cung, trượng phép  
@@ -64,19 +68,30 @@ Mọi đòn đánh, cú chém và phép thuật đều được server xử lý 
 
 ![Monsters Day/Night/Elite](docs/screenshots/monsters_day_night_elite.png)
 
+![Region and Biome Monsters](docs/screenshots/monsters_showcase_round4.png)
+
 </div>
 
-Quái vật có hoạt ảnh đầy đủ, mỗi loài có kiểu tấn công riêng và một **biến thể tinh anh (Elite)** đóng vai trò mini-boss. Vào ban đêm, tất cả quái vật đều phát sáng mắt, có hào quang, tầm phát hiện rộng hơn và hung hăng hơn.
+Quái vật có hoạt ảnh đầy đủ, mỗi loài có kiểu tấn công, môi trường sống riêng và **biến thể tinh anh (Elite)** đóng vai trò mini-boss. Vào ban đêm, tất cả quái vật đều phát sáng mắt, có hào quang, tầm phát hiện rộng hơn và hung hăng hơn.
 
-| Quái vật | Kiểu tấn công | Biến thể Tinh anh |
+| Quái vật | Kiểu tấn công | Tinh anh / Bầy đàn |
 | :--- | :--- | :--- |
-| Wild Slime | Cận chiến, Nhảy vồ, Phép độc | Slime King |
-| Frost Wolf | Nhảy vồ | Orc Warlord |
+| Wild Slime | Cận chiến, Nhảy vồ, Phép độc | Slime King (Tinh anh) |
+| Frost Wolf | Nhảy vồ | Orc Warlord (Tinh anh) |
 | Skeleton Archer | Bắn cung tầm xa | — |
 | Rock Golem | Đập mạnh hình nón | — |
 | Ash Wraith | Phép phun trào | — |
 | Orc Shaman | Phép nguyền hình nón, đạn phép | — |
 | Crimson Demon | Nhảy đập | — |
+| Death Knight | Vòng băng hồi máu, chém lan | Đồng minh bầy Slime |
+| **Đặc trưng quần xã** | **Thornback Boar, Moss Warden, Bog Lurker, Dune Scorpion, Shade Panther, Bloom Moth, Cinder Salamander, Storm Harpy** | Kỹ năng & nguyên liệu riêng từng vùng |
+| **Quái vùng & bầy đàn** | **Tide Reaver, Sand Crawler, Stalker Hound, Gnoll Raider & Trapper, Dust Djinn, Sand Wyrm, Tundra Yeti, Reef Siren** | Săn theo bầy, thả diều & phục kích |
+
+<div align="center">
+
+![Monster Attack Phase Timelines](docs/screenshots/monsters_attack_phases.png)
+
+</div>
 
 Quái vật săn mồi theo bầy, gọi đồng minh gần đó, quay về lãnh thổ nếu bạn bỏ chạy và bỏ chạy khi gần chết. Cấp độ và sức mạnh của quái tăng dần khi bạn đi càng xa khu vực xuất phát.
 
@@ -90,11 +105,15 @@ Quái vật săn mồi theo bầy, gọi đồng minh gần đó, quay về lãn
 
 Lội xuống đại dương sẽ mở ra một hệ sinh thái nhiều tầng: Cua Bờ Biển (Shore Crab) ở bãi cát, Slime Cá Piranha ở vùng nước nông, Sứa Trôi (Drift Jelly) ở tầng nước trung, Lươn Vực Thẳm (Abyss Eel) ở vùng nước sâu, và **Abyss Leviathan** — boss có 3 đòn tấn công cảnh báo trước canh giữ hang ổ dưới đáy vực sâu.
 
-Trên đất liền, các boss thế giới trấn giữ hang ổ ở từng vùng: **Elder Rootwarden** (rừng cổ thụ), **Mire Matriarch** (đầm lầy và rừng nhiệt đới) và **Tempest Roc** (đỉnh núi Anpơ) cùng với Crimson Overlord và Glacial Titan. Mỗi boss có bộ 4 chiêu thức báo trước, hào quang cuồng nộ khi dưới 45% HP và rơi nguyên liệu rèn độc quyền ([docs/monsters.md](docs/monsters.md) §2.1).
+Trên đất liền, tám boss thế giới trấn giữ hang ổ khắp các vùng đất: **Crimson Overlord** (Tro tàn núi lửa & Cao nguyên đỏ), **Glacial Titan** (Lãnh nguyên băng & Đỉnh Anpơ), **Elder Rootwarden** (Rừng cổ thụ), **Mire Matriarch** (Đầm lầy & Rừng nhiệt đới), **Tempest Roc** (Đỉnh Anpơ), cùng bộ ba boss nhiều pha **Sun Scarab Pharaoh** (Sa mạc), **Tidecaller Hydra** (Bờ biển & Đồng bằng), và **Gnoll Warchief** (Thảo nguyên). Mỗi boss đều có bộ chiêu thức báo trước, hào quang cuồng nộ khi dưới 45% HP và phần thưởng rèn độc quyền ([docs/monsters.md](docs/monsters.md) §2.1).
 
 <div align="center">
 
 ![World Bosses](docs/screenshots/bosses_showcase.png)
+
+![Phased Bosses](docs/screenshots/bosses_showcase_2.png)
+
+![Land Lair Bosses](docs/screenshots/bosses_showcase_3.png)
 
 ![Boss Attack Patterns](docs/screenshots/boss_attack_phases.png)
 
@@ -144,8 +163,18 @@ Tùy chỉnh dáng người, kiểu tóc, màu tóc, màu mắt và màu da. Gi�
 Túi đồ 40 ô (thanh phím tắt + balo + 4 ô giáp) chứa mọi thứ từ tài nguyên thô đến trang bị huyền thoại. Vật phẩm rơi từ quái ra mặt đất và tự động nhặt khi bạn đi lại gần.
 
 **Bậc trang bị:** Gỗ → Đá → Đồng → Sắt → Pha lê → Huyền thoại  
-**Cường hóa:** Mọi vũ khí và giáp đều có thể nâng cấp lên **+10** tại lò rèn, với chi phí và rủi ro tăng dần — cường hóa thất bại ở cấp cao có thể làm giảm cấp hoặc phá hủy vật phẩm.  
+**Cường hóa & Khảm Rune:** Mọi vũ khí và giáp đều có thể nâng cấp lên **+10** tại lò rèn (chi phí và rủi ro tăng dần — thất bại ở cấp cao có thể làm giảm cấp hoặc phá hủy vật phẩm) và khảm thêm **rune** để mở khóa hiệu ứng chiến đấu đặc biệt. Vũ khí cường hóa cao sẽ phát sáng hào quang nguyên tố trực tiếp trên tay nhân vật.  
 **Độ bền:** Trang bị hao mòn khi chiến đấu. Vật phẩm sẽ hỏng vĩnh viễn khi độ bền về 0; thợ rèn hoặc trạm sửa chữa có thể phục hồi bằng nguyên liệu.
+
+<div align="center">
+
+![Blacksmith Forge Enchanting](docs/screenshots/enchanting_panel.png)
+
+![Enhanced Weapon Glows and Armor Sets](docs/screenshots/forge_enchant_held.png)
+
+![Hotbar and Gear Durability](docs/screenshots/hotbar_durability.png)
+
+</div>
 
 ---
 
@@ -184,7 +213,13 @@ Hàng hóa của thương nhân được bổ sung theo lịch riêng. Giá cả
 Bản vẽ (Blueprint) → Nộp nguyên liệu → Khung sườn (Frame) → Thi công → Hoàn thành
 ```
 
-**Công trình có sẵn:** Tường gỗ/sa thạch/đá, cửa, sàn, cột, lò rèn, bàn chế tạo, bếp nấu, bàn giả kim, giường và nhiều hơn nữa.
+**Công trình có sẵn:** Tường gỗ/sa thạch/đá, cửa, sàn, cột, lò rèn, lò nung, bàn chế tạo, bếp nấu, bàn giả kim, giường và nhiều hơn nữa.
+
+<div align="center">
+
+![Giao diện Lò Nung](docs/screenshots/furnace_window_vi.png)
+
+</div>
 
 Công trình tồn tại bền vững trong thế giới và mọi người chơi ở gần đều nhìn thấy. Chỉ chủ sở hữu (hoặc người được cấp quyền) mới có thể tháo dỡ. Tháo dỡ hoàn trả 75% nguyên liệu; công trình bị phá hủy trong chiến đấu rơi ra 25%.
 
@@ -205,12 +240,18 @@ Chế tạo tại trạm giúp bạn biến nguyên liệu thô thành trang b�
 ## 🌙 Chu kỳ Ngày / Đêm
 
 Đồng hồ thế giới chạy theo thời gian thực. Một ngày đầy đủ kéo dài 10 phút. Vào ban đêm:
-- Ánh sáng môi trường chuyển sang xanh thẫm; đèn lồng và lửa trại tỏa vùng sáng ấm áp
+- Ánh sáng môi trường chuyển sang xanh thẫm; đèn lồng, lửa trại và lò nung tỏa vùng sáng ấm áp
 - Quái vật phát sáng mắt, có hào quang, tăng +25% tầm phát hiện và hung hăng hơn
 - Một số loài sinh vật chỉ xuất hiện vào ban đêm
 - Bầu trời đầy sao và có chu kỳ trăng
 
 Thời tiết mưa cũng phủ lên thế giới, thay đổi không khí và làm tiêu hao thể lực nhanh hơn.
+
+<div align="center">
+
+![Lit Furnace at Night](docs/screenshots/furnace_lit_night.png)
+
+</div>
 
 ---
 
@@ -230,39 +271,27 @@ Vùng nước sâu qua thềm lục địa dẫn xuống vực thẳm — tối 
 
 ## 🌐 Chơi mạng (Multiplayer)
 
-Carbon là thế giới trực tuyến bền vững. Mọi người chơi cùng chia sẻ một bản đồ và có thể nhìn thấy, chiến đấu cùng nhau hoặc giao dịch theo thời gian thực.
+Carbon là thế giới trực tuyến bền vững. Mọi người chơi cùng chia sẻ một bản đồ và có thể nhìn thấy, chiến đấu cùng nhau, trò chuyện, lập bang hội hoặc giao dịch theo thời gian thực.
 
-- **Mạng độ trễ thấp:** cập nhật vị trí mượt mà, truyền tải tin cậy cho mọi sự kiện game, tự động chuyển phương án dự phòng khi kết nối yếu
-- **Tải theo vùng lân cận (Spatial AoI):** chỉ xử lý khu vực xung quanh bạn — thế giới mở rộng tốt với nhiều người chơi cùng lúc
-- **Kết nối lại mượt mà:** đăng nhập lại sau khi rớt mạng sẽ đưa bạn trở về đúng vị trí cũ trong thế giới
-- **Đa ngôn ngữ:** Hỗ trợ đầy đủ Tiếng Anh và Tiếng Việt
+- **Giao dịch trực tiếp:** Trao đổi trang bị, nguyên liệu và vàng an toàn qua cửa sổ giao dịch 2 chiều có khóa và xác nhận
+- **Bạn bè & Bang hội:** Kết bạn, lập bang hội (tối đa 50 thành viên) với phân cấp chức vụ, nhắn tin riêng và kênh chat bang
+- **Kênh chat đa dạng:** Thế giới, Gần, Mật (PM), Bang và Hệ thống — hỗ trợ đầy đủ Tiếng Anh & Tiếng Việt
+- **Thế giới mượt mà & bền vững:** Cập nhật độ trễ thấp, tải theo vùng lân cận (Spatial AoI) và tự động quay lại đúng vị trí cũ khi kết nối lại
 
----
+<div align="center">
 
-## Bắt đầu nhanh
+![Guild and Friends HUD](docs/screenshots/social_guild.png)
 
-**Yêu cầu:** .NET SDK `10.0.402` trở lên.
+![Player-to-Player Trade Window](docs/screenshots/player_trade_window.png)
 
-```bash
-# Build toàn bộ solution
-dotnet build Carbon.slnx -c Release
+![Giao diện và kênh chat Tiếng Việt](docs/screenshots/chat_panel_vi.png)
 
-# Chạy dedicated server
-dotnet run --project server/Carbon.Host -c Release
-
-# Chạy desktop client (mặc định kết nối tới localhost)
-dotnet run --project desktop/Carbon.Desktop -c Release
-
-# Chạy toàn bộ test
-dotnet test Carbon.slnx -c Release
-```
-
-> **Trạng thái hiện tại:** `contracts/`, `engine/`, `graphics/`, `server/`, `desktop/` và `resources/` đã hoàn thiện và có test. Hỗ trợ trình duyệt (WebAssembly) đang nằm trong kế hoạch.
+</div>
 
 ---
 
 ## 🤝 Đóng góp & Giấy phép
 
-Mọi đóng góp — từ code, pixel art, hiệu ứng âm thanh, bản dịch, thiết kế game đến chơi thử tìm lỗi — đều được hoan nghênh! Vui lòng đọc [Hướng dẫn đóng góp (CONTRIBUTING.md)](CONTRIBUTING.md) trước khi mở Pull Request.
+Bạn muốn cùng xây dựng Carbon (code, pixel art, âm thanh, bản dịch, thiết kế game hay chơi thử tìm lỗi)? Hãy xem [Hướng dẫn đóng góp (CONTRIBUTING.md)](CONTRIBUTING.md) để bắt đầu.
 
 Dự án được phát hành theo giấy phép [Apache License, Version 2.0](LICENSE).
