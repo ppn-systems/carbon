@@ -169,7 +169,7 @@ public sealed partial class MultiplayerSession
         this.PostWorldMutation(WorldInboxEvent.ForConstructionMarker(marker));
     }
 
-    void IWorldInboxHandler.ApplyConstructionMarker(ConstructionMarker marker)
+    void IWorldInboxSink.ApplyConstructionMarker(ConstructionMarker marker)
     {
         lock (_world.Gate)
         {
@@ -178,5 +178,5 @@ public sealed partial class MultiplayerSession
     }
 
     /// <summary>Refreshes site markers from a chunk delta just imported under the world lock.</summary>
-    void IWorldInboxHandler.OnChunkDeltaImportedLocked(ChunkDelta delta) => _construction.OnChunkDeltaImportedLocked(delta, _structures.Current);
+    void IWorldInboxSink.OnChunkDeltaImportedLocked(ChunkDelta delta) => _construction.OnChunkDeltaImportedLocked(delta, _structures.Current);
 }

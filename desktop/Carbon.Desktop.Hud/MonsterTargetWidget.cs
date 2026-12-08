@@ -7,7 +7,7 @@ using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Rendering.Feedback;
 using Carbon.Desktop.Ui.Fonts;
-using Carbon.Desktop.Ui.UiSkin;
+using Carbon.Desktop.Ui.Skin;
 using Carbon.Desktop.VectorArt;
 using Carbon.Desktop.VectorArt.Animation;
 using Carbon.Desktop.VectorArt.Characters;
@@ -18,6 +18,7 @@ using Carbon.Graphics.Batching.Sprites;
 using Carbon.Graphics.Fonts.Layout;
 using Carbon.Graphics.Fonts.Rendering;
 using Carbon.Items.Races;
+using Carbon.Desktop.Hud.Vitals;
 
 namespace Carbon.Desktop.Hud;
 
@@ -70,7 +71,7 @@ internal sealed class MonsterTargetWidget
         skin.DrawSlot(spriteBatch, new RectangleF(x + 10f, y + 11f, 52f, 52f), UiPalette.SlotFill, frameBorder);
     }
 
-    public void DrawGeometry(GeometryBatch batch, IVectorArtStore? art, int viewportWidth, float animTime)
+    public void DrawGeometry(GeometryBatch batch, IVectorArtLibrary? art, int viewportWidth, float animTime)
     {
         if (!_hasTarget)
         {
@@ -126,7 +127,7 @@ internal sealed class MonsterTargetWidget
         }
     }
 
-    public void DrawText(SpriteBatch spriteBatch, GameFontSet fonts, IVectorArtStore? art, int viewportWidth)
+    public void DrawText(SpriteBatch spriteBatch, GameFontSet fonts, IVectorArtLibrary? art, int viewportWidth)
     {
         if (!_hasTarget)
         {
@@ -178,11 +179,11 @@ internal sealed class MonsterTargetWidget
         int curHp = (int)MathF.Ceiling(_activeTarget.CurrentHealth);
         int maxHp = (int)MathF.Ceiling(MathF.Max(1f, _activeTarget.MaxHealth));
         Span<char> hpBuffer = stackalloc char[24];
-        ReadOnlySpan<char> hpText = Inventory.VitalsClusterWidget.FormatCompactRatio(hpBuffer, curHp, maxHp);
+        ReadOnlySpan<char> hpText = VitalsClusterWidget.FormatCompactRatio(hpBuffer, curHp, maxHp);
         NineSliceUiSkin.DrawCenteredText(spriteBatch, numericFont, hpText, new RectangleF(x + 70f, y + 40f, BarW, 20f), UiPalette.TextPrimary, black, 1f);
     }
 
-    private static CompiledVectorRig? ResolveRig(IVectorArtStore? art, RaceCatalog? races, in RemoteEntityView target, out CharacterPalette palette)
+    private static CompiledVectorRig? ResolveRig(IVectorArtLibrary? art, RaceCatalog? races, in RemoteEntityView target, out CharacterPalette palette)
     {
         palette = CharacterPalette.Default;
         if (art is null)

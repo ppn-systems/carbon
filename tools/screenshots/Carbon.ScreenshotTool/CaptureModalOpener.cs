@@ -4,6 +4,7 @@ using System;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Hud;
 using Carbon.Desktop.Hud.Character;
+using Carbon.Desktop.Hud.Settings;
 
 namespace Carbon.ScreenshotTool;
 

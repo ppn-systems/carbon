@@ -36,13 +36,15 @@ using Carbon.Graphics.Batching.Camera;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Sprites;
 using Carbon.Graphics.Scenes.Base;
-using Carbon.Graphics.Scenes.Management;
+using Carbon.Graphics.Scenes.Director;
 using Carbon.Graphics.Windowing.Abstractions;
 using Carbon.Items.Catalog;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Building;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Streaming;
+using Carbon.Desktop.Abstractions.Hud;
+using Carbon.Desktop.Hud.Settings;
 
 namespace Carbon.Desktop.Scenes;
 

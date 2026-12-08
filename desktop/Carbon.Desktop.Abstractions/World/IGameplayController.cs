@@ -12,6 +12,7 @@ using Carbon.Desktop.Abstractions.World.PlayerTrade;
 using Carbon.Desktop.Abstractions.World.Smelting;
 using Carbon.Desktop.Abstractions.World.Trading;
 using Carbon.Maps.Building.Structures;
+using Carbon.Desktop.Abstractions.World.Repair;
 
 namespace Carbon.Desktop.Abstractions.World;
 

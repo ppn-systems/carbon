@@ -22,6 +22,7 @@ using Carbon.Items.Progression;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;
 using Carbon.Maps.Props;
+using Carbon.Desktop.Abstractions.Hud;
 
 namespace Carbon.Desktop.Networking.Session;
 

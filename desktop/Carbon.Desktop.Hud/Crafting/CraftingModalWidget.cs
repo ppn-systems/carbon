@@ -5,7 +5,7 @@ using System.Numerics;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Hud.Character;
-using Carbon.Desktop.Ui.UiSkin;
+using Carbon.Desktop.Ui.Skin;
 using Carbon.Desktop.VectorArt;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
@@ -283,7 +283,7 @@ internal sealed class CraftingModalWidget
     public void DrawGeometry(
         GeometryBatch batch,
         IWorldInventoryView world,
-        IVectorArtStore? art,
+        IVectorArtLibrary? art,
         int viewportWidth,
         int viewportHeight)
     {

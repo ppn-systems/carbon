@@ -10,10 +10,10 @@ using Carbon.Maps.Biomes;
 namespace Carbon.Desktop.VectorArt;
 
 /// <summary>
-/// File-backed <see cref="IVectorArtStore"/> serving compiled <c>.cvg.json</c> blueprints with zero-allocation
+/// File-backed <see cref="IVectorArtLibrary"/> serving compiled <c>.cvg.json</c> blueprints with zero-allocation
 /// <c>O(1)</c> lookups and layered community mod art overlay support (ADR-069).
 /// </summary>
-public sealed class VectorArtLibrary : IVectorArtStore
+public sealed class VectorArtLibrary : IVectorArtLibrary
 {
     internal const string DefaultCharacterSubtitle = "ADVENTURER";
     private const ushort DefaultMonsterFallbackId = 101;

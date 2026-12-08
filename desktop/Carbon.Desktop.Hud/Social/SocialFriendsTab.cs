@@ -9,7 +9,7 @@ using Carbon.Desktop.Abstractions.Social;
 using Carbon.Desktop.Hud.Chat;
 using Carbon.Desktop.Ui.Fonts;
 using Carbon.Desktop.Ui.Menu.Widgets;
-using Carbon.Desktop.Ui.UiSkin;
+using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;
@@ -25,7 +25,7 @@ internal sealed class SocialFriendsTab
 {
     private readonly List<FriendEntry> _filtered = new(SocialLimits.MaxFriends);
 
-    public IReadOnlyList<FriendEntry> CollectFiltered(SocialSnapshot snapshot, SocialPanelState state)
+    public IReadOnlyList<FriendEntry> CollectFiltered(SocialSnapshot snapshot, SocialModalState state)
     {
         _filtered.Clear();
         string query = state.FriendSearchInput.Text.Trim();
@@ -115,7 +115,7 @@ internal sealed class SocialFriendsTab
 
     public bool HandleClick(
         ISocialSession social,
-        SocialPanelState state,
+        SocialModalState state,
         ChatPanelState chat,
         in RectangleF content,
         float scale,
@@ -216,7 +216,7 @@ internal sealed class SocialFriendsTab
         return false;
     }
 
-    public bool HandleScroll(ISocialSession social, SocialPanelState state, in RectangleF content, float scale, Vector2 mouse, int delta)
+    public bool HandleScroll(ISocialSession social, SocialModalState state, in RectangleF content, float scale, Vector2 mouse, int delta)
     {
         ComputeRects(content, scale, out RectangleF leftPane, out _, out _, out _, out _, out _, out _, out _, out _, out _);
         if (!leftPane.Contains(mouse))
@@ -232,7 +232,7 @@ internal sealed class SocialFriendsTab
         return true;
     }
 
-    public void SubmitAddFriend(ISocialSession social, SocialPanelState state)
+    public void SubmitAddFriend(ISocialSession social, SocialModalState state)
     {
         string target = state.AddFriendInput.Text.Trim();
         if (target.Length == 0)
@@ -250,7 +250,7 @@ internal sealed class SocialFriendsTab
         SpriteBatch spriteBatch,
         NineSliceUiSkin skin,
         ISocialSession social,
-        SocialPanelState state,
+        SocialModalState state,
         in RectangleF content,
         float scale,
         Vector2? mouse)
@@ -276,11 +276,11 @@ internal sealed class SocialFriendsTab
         state.FriendSearchInput.DrawSkin(spriteBatch, skin, searchBox, mouse is { } m1 && searchBox.Contains(m1));
         state.AddFriendInput.DrawSkin(spriteBatch, skin, addInput, mouse is { } m2 && addInput.Contains(m2));
 
-        SocialSkinDraw.DrawButton(spriteBatch, skin, filterAll, true, mouse is { } m3 && filterAll.Contains(m3), selected: !state.FriendsOnlineOnly);
-        SocialSkinDraw.DrawButton(spriteBatch, skin, filterOnline, true, mouse is { } m4 && filterOnline.Contains(m4), selected: state.FriendsOnlineOnly);
+        SocialSkinPrimitives.DrawButton(spriteBatch, skin, filterAll, true, mouse is { } m3 && filterAll.Contains(m3), selected: !state.FriendsOnlineOnly);
+        SocialSkinPrimitives.DrawButton(spriteBatch, skin, filterOnline, true, mouse is { } m4 && filterOnline.Contains(m4), selected: state.FriendsOnlineOnly);
 
         bool canAdd = state.AddFriendInput.Text.Trim().Length > 0;
-        SocialSkinDraw.DrawButton(spriteBatch, skin, addBtn, canAdd, canAdd && mouse is { } m5 && addBtn.Contains(m5), selected: canAdd);
+        SocialSkinPrimitives.DrawButton(spriteBatch, skin, addBtn, canAdd, canAdd && mouse is { } m5 && addBtn.Contains(m5), selected: canAdd);
 
         IReadOnlyList<FriendEntry> items = this.CollectFiltered(social.Snapshot, state);
         float rowH = MathF.Round(SocialModalLayout.RowHeight * scale);
@@ -298,27 +298,27 @@ internal sealed class SocialFriendsTab
             RectangleF rowRect = new(listRect.X, listRect.Y + (r * rowH), rowW, rowH - 2f);
             bool selected = string.Equals(entry.Name, state.SelectedFriendName, StringComparison.OrdinalIgnoreCase);
             bool hovered = mouse is { } mp && rowRect.Contains(mp);
-            SocialSkinDraw.DrawRowSlot(spriteBatch, skin, rowRect, hovered, selected);
+            SocialSkinPrimitives.DrawRowSlot(spriteBatch, skin, rowRect, hovered, selected);
         }
 
         if (this.TryGetSelectedFriend(social.Snapshot, state, out FriendEntry sel))
         {
             bool canInvite = CanInviteToGuild(social, sel.Name);
             ComputeDetailActionButtons(detailCard, scale, canInvite, out RectangleF whisperRect, out RectangleF inviteRect, out RectangleF removeRect);
-            SocialSkinDraw.DrawButton(spriteBatch, skin, whisperRect, sel.Online, sel.Online && mouse is { } mw && whisperRect.Contains(mw), selected: sel.Online);
+            SocialSkinPrimitives.DrawButton(spriteBatch, skin, whisperRect, sel.Online, sel.Online && mouse is { } mw && whisperRect.Contains(mw), selected: sel.Online);
             if (canInvite)
             {
-                SocialSkinDraw.DrawButton(spriteBatch, skin, inviteRect, true, mouse is { } mi && inviteRect.Contains(mi));
+                SocialSkinPrimitives.DrawButton(spriteBatch, skin, inviteRect, true, mouse is { } mi && inviteRect.Contains(mi));
             }
 
-            SocialSkinDraw.DrawButton(spriteBatch, skin, removeRect, true, mouse is { } mr && removeRect.Contains(mr));
+            SocialSkinPrimitives.DrawButton(spriteBatch, skin, removeRect, true, mouse is { } mr && removeRect.Contains(mr));
         }
     }
 
     public void DrawGeometry(
         GeometryBatch batch,
         ISocialSession social,
-        SocialPanelState state,
+        SocialModalState state,
         GameFontSet fonts,
         in RectangleF content,
         float scale,
@@ -387,7 +387,7 @@ internal sealed class SocialFriendsTab
         SpriteBatch spriteBatch,
         GameFontSet fonts,
         ISocialSession social,
-        SocialPanelState state,
+        SocialModalState state,
         in RectangleF content,
         float scale,
         DateTimeOffset nowUtc)
@@ -410,8 +410,8 @@ internal sealed class SocialFriendsTab
         BitmapFont cap = fonts.Caption;
 
         state.FriendSearchInput.DrawText(spriteBatch, ui, searchBox, GameText.Get("social.search_placeholder"));
-        SocialSkinDraw.DrawCenteredText(spriteBatch, cap, GameText.Get("social.filter.all"), in filterAll, !state.FriendsOnlineOnly ? UiPalette.TextWarm : UiPalette.TextMuted);
-        SocialSkinDraw.DrawCenteredText(spriteBatch, cap, GameText.Get("social.filter.online"), in filterOnline, state.FriendsOnlineOnly ? UiPalette.TextWarm : UiPalette.TextMuted);
+        SocialSkinPrimitives.DrawCenteredText(spriteBatch, cap, GameText.Get("social.filter.all"), in filterAll, !state.FriendsOnlineOnly ? UiPalette.TextWarm : UiPalette.TextMuted);
+        SocialSkinPrimitives.DrawCenteredText(spriteBatch, cap, GameText.Get("social.filter.online"), in filterOnline, state.FriendsOnlineOnly ? UiPalette.TextWarm : UiPalette.TextMuted);
 
         SocialSnapshot snapshot = social.Snapshot;
         string summary = GameText.Format(
@@ -433,7 +433,7 @@ internal sealed class SocialFriendsTab
         if (items.Count == 0)
         {
             string hint = snapshot.Friends.Count == 0 ? GameText.Get("social.empty.friends") : GameText.Get("social.empty.search");
-            SocialSkinDraw.DrawCenteredText(spriteBatch, ui, hint, in listRect, UiPalette.TextMuted, UiMetrics.BodyScale);
+            SocialSkinPrimitives.DrawCenteredText(spriteBatch, ui, hint, in listRect, UiPalette.TextMuted, UiMetrics.BodyScale);
         }
         else
         {
@@ -504,12 +504,12 @@ internal sealed class SocialFriendsTab
             UiPalette.TextOutline,
             1f);
         state.AddFriendInput.DrawText(spriteBatch, ui, addInput, GameText.Get("social.friends.add_placeholder"));
-        SocialSkinDraw.DrawCenteredText(spriteBatch, ui, GameText.Get("social.friends.add_btn"), in addBtn, UiPalette.TextPrimary, UiMetrics.BodyScale);
+        SocialSkinPrimitives.DrawCenteredText(spriteBatch, ui, GameText.Get("social.friends.add_btn"), in addBtn, UiPalette.TextPrimary, UiMetrics.BodyScale);
 
         // Right bottom: Selected Friend details
         if (!this.TryGetSelectedFriend(snapshot, state, out FriendEntry selected))
         {
-            SocialSkinDraw.DrawCenteredText(spriteBatch, ui, GameText.Get("social.friends.select_hint"), in detailCard, UiPalette.TextMuted, UiMetrics.BodyScale);
+            SocialSkinPrimitives.DrawCenteredText(spriteBatch, ui, GameText.Get("social.friends.select_hint"), in detailCard, UiPalette.TextMuted, UiMetrics.BodyScale);
         }
         else
         {
@@ -529,17 +529,17 @@ internal sealed class SocialFriendsTab
 
             bool canInvite = CanInviteToGuild(social, selected.Name);
             ComputeDetailActionButtons(detailCard, scale, canInvite, out RectangleF whisperRect, out RectangleF inviteRect, out RectangleF removeRect);
-            SocialSkinDraw.DrawCenteredText(spriteBatch, ui, GameText.Get("social.action.whisper"), in whisperRect, selected.Online ? UiPalette.TextPrimary : UiPalette.TextMuted, UiMetrics.BodyScale);
+            SocialSkinPrimitives.DrawCenteredText(spriteBatch, ui, GameText.Get("social.action.whisper"), in whisperRect, selected.Online ? UiPalette.TextPrimary : UiPalette.TextMuted, UiMetrics.BodyScale);
             if (canInvite)
             {
-                SocialSkinDraw.DrawCenteredText(spriteBatch, ui, GameText.Get("social.action.invite_guild"), in inviteRect, UiPalette.TextPrimary, UiMetrics.BodyScale);
+                SocialSkinPrimitives.DrawCenteredText(spriteBatch, ui, GameText.Get("social.action.invite_guild"), in inviteRect, UiPalette.TextPrimary, UiMetrics.BodyScale);
             }
 
-            SocialSkinDraw.DrawCenteredText(spriteBatch, ui, GameText.Get("social.action.remove_friend"), in removeRect, UiPalette.TextPrimary, UiMetrics.BodyScale);
+            SocialSkinPrimitives.DrawCenteredText(spriteBatch, ui, GameText.Get("social.action.remove_friend"), in removeRect, UiPalette.TextPrimary, UiMetrics.BodyScale);
         }
     }
 
-    private bool TryGetSelectedFriend(SocialSnapshot snapshot, SocialPanelState state, out FriendEntry friend)
+    private bool TryGetSelectedFriend(SocialSnapshot snapshot, SocialModalState state, out FriendEntry friend)
     {
         if (state.SelectedFriendName.Length > 0)
         {

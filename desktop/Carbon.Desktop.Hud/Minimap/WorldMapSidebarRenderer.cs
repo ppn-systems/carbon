@@ -3,7 +3,7 @@
 using System;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Localization;
-using Carbon.Desktop.Ui.UiSkin;
+using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;
@@ -34,10 +34,10 @@ internal static class WorldMapSidebarRenderer
             for (int i = 0; i < WorldMapLayout.PinIconCount; i++)
             {
                 RectangleF ir = layout.GetInspectorIconButton(i);
-                bool active = selectedPin.Icon == (MapPinIcon)i;
+                bool active = selectedPin.Icon == (MapPinIconKind)i;
                 skin.DrawSlot(spriteBatch, in ir,
                     active ? UiPalette.SlotSelectedFill : UiPalette.SlotFill,
-                    active ? MapPinGlyphs.GetPinColor((MapPinIcon)i) : UiPalette.BorderSubtle);
+                    active ? MapPinGlyphs.GetPinColor((MapPinIconKind)i) : UiPalette.BorderSubtle);
             }
 
             bool isTracked = archive.ActivePinId == selectedPin.Id;
@@ -86,7 +86,7 @@ internal static class WorldMapSidebarRenderer
         {
             for (int i = 0; i < WorldMapLayout.PinIconCount; i++)
             {
-                MapPinGlyphs.DrawPin(batch, layout.GetInspectorIconButton(i).Center, (MapPinIcon)i, 6f);
+                MapPinGlyphs.DrawPin(batch, layout.GetInspectorIconButton(i).Center, (MapPinIconKind)i, 6f);
             }
 
             if (state.IsEditingPinName && ((int)(animTime * 2f) & 1) == 0)

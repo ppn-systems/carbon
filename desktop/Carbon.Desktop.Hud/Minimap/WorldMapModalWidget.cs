@@ -7,7 +7,7 @@ using System.Numerics;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Ui.Fonts;
-using Carbon.Desktop.Ui.UiSkin;
+using Carbon.Desktop.Ui.Skin;
 using Carbon.Desktop.VectorArt;
 using Carbon.Graphics.Batching;
 using Carbon.Graphics.Batching.Common;
@@ -156,11 +156,11 @@ internal sealed class WorldMapModalWidget : IDisposable
         for (int i = 0; i < WorldMapLayout.PinIconCount; i++)
         {
             RectangleF rect = layout.GetPinToolButton(i);
-            bool active = state.ArmedPinIcon == (MapPinIcon)i;
+            bool active = state.ArmedPinIcon == (MapPinIconKind)i;
             bool hover = rect.Contains(mouseCanvas);
             skin.DrawButton(spriteBatch, in rect,
                 active ? UiPalette.SlotSelectedFill : (hover ? UiPalette.SlotHoverFill : UiPalette.SlotFill),
-                active ? MapPinGlyphs.GetPinColor((MapPinIcon)i) : UiPalette.BorderSubtle);
+                active ? MapPinGlyphs.GetPinColor((MapPinIconKind)i) : UiPalette.BorderSubtle);
         }
 
         DrawToolbarButtonSkin(spriteBatch, skin, in layout.CenterButton, mouseCanvas, active: false);
@@ -207,7 +207,7 @@ internal sealed class WorldMapModalWidget : IDisposable
         for (int i = 0; i < WorldMapLayout.PinIconCount; i++)
         {
             RectangleF rect = layout.GetPinToolButton(i);
-            MapPinGlyphs.DrawPin(batch, rect.Center, (MapPinIcon)i, 6.5f);
+            MapPinGlyphs.DrawPin(batch, rect.Center, (MapPinIconKind)i, 6.5f);
         }
 
         DrawCloseCross(batch, in layout.CloseButton);
@@ -239,10 +239,10 @@ internal sealed class WorldMapModalWidget : IDisposable
         // Permanent discovered POIs
         if (state.ShowLandmarks)
         {
-            IReadOnlyList<MapPoiRecord> pois = archive.DiscoveredPois;
+            IReadOnlyList<MapLandmark> pois = archive.DiscoveredPois;
             for (int i = 0; i < pois.Count; i++)
             {
-                MapPoiRecord poi = pois[i];
+                MapLandmark poi = pois[i];
                 Vector2 p = view.Project(poi.TileX + 0.5f, poi.TileY + 0.5f);
                 if (!IsInMapPlot(in layout, p, 8f))
                 {
@@ -338,7 +338,7 @@ internal sealed class WorldMapModalWidget : IDisposable
         }
 
         // Ghost preview when a pin icon is armed and hovering over map
-        if (state.ArmedPinIcon is MapPinIcon armed && IsInMapPlot(in layout, _lastMouseCanvas, 6f))
+        if (state.ArmedPinIcon is MapPinIconKind armed && IsInMapPlot(in layout, _lastMouseCanvas, 6f))
         {
             batch.DrawCircle(_lastMouseCanvas, 11f, MapPinGlyphs.GetPinColor(armed) with { A = 190 }, 16, 1.3f);
             MapPinGlyphs.DrawPin(batch, _lastMouseCanvas, armed, 6.5f);
@@ -444,7 +444,7 @@ internal sealed class WorldMapModalWidget : IDisposable
         IWorldTerrainView world,
         ExploredMapArchive archive,
         WorldMapUiState state,
-        IVectorArtStore? art,
+        IVectorArtLibrary? art,
         int viewportWidth,
         int viewportHeight)
     {
@@ -487,10 +487,10 @@ internal sealed class WorldMapModalWidget : IDisposable
         // Village names under their markers once zoomed in far enough to read them.
         if (state.ShowLandmarks && view.PixelsPerTile >= VillageLabelMinPixelsPerTile)
         {
-            IReadOnlyList<MapPoiRecord> pois = archive.DiscoveredPois;
+            IReadOnlyList<MapLandmark> pois = archive.DiscoveredPois;
             for (int i = 0; i < pois.Count; i++)
             {
-                MapPoiRecord poi = pois[i];
+                MapLandmark poi = pois[i];
                 Vector2 p = view.Project(poi.TileX + 0.5f, poi.TileY + 0.5f);
                 if (!IsInMapPlot(in layout, p, 10f))
                 {

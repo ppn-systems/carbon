@@ -6,13 +6,13 @@ using System.Numerics;
 using Carbon.Contracts.Items.S2C;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Events;
-using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Networking.Player;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using FluentAssertions;
 using Xunit;
 using Carbon.Items.Enhancement;
+using Carbon.Desktop.Abstractions.Hud;
 
 namespace Carbon.Desktop.Tests;
 

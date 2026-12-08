@@ -1,9 +1,9 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using Carbon.Desktop.Hud.Inventory;
 using Carbon.Desktop.Hud.StatusEffects;
 using Carbon.Graphics.Batching.Common;
+using Carbon.Desktop.Hud.Vitals;
 
 namespace Carbon.Desktop.Hud;
 

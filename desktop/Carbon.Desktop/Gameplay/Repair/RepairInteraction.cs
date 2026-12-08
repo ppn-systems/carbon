@@ -9,7 +9,7 @@ using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Input;
 using Carbon.Desktop.Hud;
 using Carbon.Desktop.Hud.Repair;
-using Carbon.Desktop.Ui.UiSkin;
+using Carbon.Desktop.Ui.Skin;
 
 namespace Carbon.Desktop.Gameplay.Repair;
 
@@ -85,17 +85,17 @@ internal sealed class RepairInteraction(IWorldSession session, HudUiState hud, D
 
         switch (_hud.Repair.HandleClick(mouse, _session, width, height))
         {
-            case RepairClick.Close:
+            case RepairTarget.Close:
                 _hud.Repair.Close();
                 break;
-            case RepairClick.RepairFull:
+            case RepairTarget.RepairFull:
                 _ = _hud.Repair.TryStart(_session, _session, _session.Repair, partial: false);
                 break;
-            case RepairClick.RepairPartial:
+            case RepairTarget.RepairPartial:
                 _ = _hud.Repair.TryStart(_session, _session, _session.Repair, partial: true);
                 break;
-            case RepairClick.None:
-            case RepairClick.Consumed:
+            case RepairTarget.None:
+            case RepairTarget.Consumed:
             default:
                 break;
         }

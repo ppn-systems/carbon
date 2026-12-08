@@ -32,18 +32,18 @@ namespace Carbon.Desktop.Rendering.World;
 /// Delegates clip resolution to <see cref="ActorClipResolver"/>, projectiles to <see cref="ProjectileRenderer"/>,
 /// ground loot to <see cref="LootDropRenderer"/>, and shadows/rest motes to <see cref="ActorFeedbackRenderer"/>.
 /// </summary>
-internal sealed class WorldActorRenderer(IVectorArtStore? art)
+internal sealed class WorldActorRenderer(IVectorArtLibrary? art)
 {
     private const string DownedClip = "downed";
     private const string WalkClip = "walk";
     private const ulong LocalActorTrackKey = ulong.MaxValue;
 
-    private readonly SlowTrail _slowTrail = new();
+    private readonly SlowEffectTrail _slowTrail = new();
     private readonly MonsterEffectTints _monsterTints = new();
     private readonly JumpMotionTracker _jumpMotion = new();
-    private readonly JumpDustEffect _jumpDust = new();
+    private readonly JumpDustVfx _jumpDust = new();
     private readonly DyingMonsterPresenter _dyingMonsters = new();
-    private readonly ActorAnimStateTracker _animStates = new();
+    private readonly ActorAnimationTracker _animStates = new();
     private float _slowTrailTime;
 
     /// <summary>Advances transient ground jump particles and drops animation state of actors that left view, once per render frame.</summary>
@@ -203,7 +203,7 @@ internal sealed class WorldActorRenderer(IVectorArtStore? art)
             ushort legsId = PlayerInventoryLayout.LegsSlot < slots.Length ? (ushort)slots[PlayerInventoryLayout.LegsSlot].ItemId : (ushort)0;
             ushort feetId = PlayerInventoryLayout.FeetSlot < slots.Length ? (ushort)slots[PlayerInventoryLayout.FeetSlot].ItemId : (ushort)0;
             EnchantmentCatalog enchants = world.Items.Rules.Enchantments;
-            VisualArmorFx armorFx = new(
+            ArmorVfx armorFx = new(
                 ArmorLevel(slots, PlayerInventoryLayout.HeadSlot),
                 ArmorGlow(enchants, slots, PlayerInventoryLayout.HeadSlot),
                 ArmorLevel(slots, PlayerInventoryLayout.ChestSlot),
@@ -777,12 +777,8 @@ internal sealed class WorldActorRenderer(IVectorArtStore? art)
         }
     }
 
-    /// <summary>Maps a remote player's replicated armour forge levels and glows to the rig's <see cref="VisualArmorFx"/> (ADR-055).</summary>
-    internal static VisualArmorFx ArmorFxOf(in RemoteEntityView remote)
-    {
-        RemoteArmorFx fx = remote.ArmorFx;
-        return new VisualArmorFx(fx.HeadLevel, fx.HeadGlow, fx.ChestLevel, fx.ChestGlow, fx.LegsLevel, fx.LegsGlow, fx.FeetLevel, fx.FeetGlow);
-    }
+    /// <summary>Gets a remote player's replicated armour forge levels and glows (ADR-055).</summary>
+    internal static ArmorVfx ArmorFxOf(in RemoteEntityView remote) => remote.ArmorFx;
 
     // Prompt #19: the local player's worn armour shows its forge sheen and enchant aura on the rig.
     internal static byte ArmorLevel(ReadOnlySpan<ItemSlot> slots, int index) =>

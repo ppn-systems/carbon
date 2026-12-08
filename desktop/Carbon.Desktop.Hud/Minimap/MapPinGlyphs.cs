@@ -35,17 +35,17 @@ internal static class MapPinGlyphs
     private static readonly ColorRgba s_swampVillage = new(132, 204, 22, 255);
 
     /// <summary>Gets the primary accent color for <paramref name="icon"/>.</summary>
-    public static ColorRgba GetPinColor(MapPinIcon icon) => icon switch
+    public static ColorRgba GetPinColor(MapPinIconKind icon) => icon switch
     {
-        MapPinIcon.Home => s_homeColor,
-        MapPinIcon.Danger => s_dangerColor,
-        MapPinIcon.Treasure => s_treasureColor,
-        MapPinIcon.Star => s_starColor,
-        MapPinIcon.Target or _ => s_targetColor,
+        MapPinIconKind.Home => s_homeColor,
+        MapPinIconKind.Danger => s_dangerColor,
+        MapPinIconKind.Treasure => s_treasureColor,
+        MapPinIconKind.Star => s_starColor,
+        MapPinIconKind.Target or _ => s_targetColor,
     };
 
     /// <summary>Draws a custom waypoint pin glyph centered at <paramref name="center"/>.</summary>
-    public static void DrawPin(GeometryBatch batch, Vector2 center, MapPinIcon icon, float radius, bool isActiveRoute = false, bool isSelected = false)
+    public static void DrawPin(GeometryBatch batch, Vector2 center, MapPinIconKind icon, float radius, bool isActiveRoute = false, bool isSelected = false)
     {
         ColorRgba fill = GetPinColor(icon);
         if (isActiveRoute)
@@ -60,22 +60,22 @@ internal static class MapPinGlyphs
 
         switch (icon)
         {
-            case MapPinIcon.Home:
+            case MapPinIconKind.Home:
                 DrawHomePin(batch, center, radius, fill);
                 break;
-            case MapPinIcon.Danger:
+            case MapPinIconKind.Danger:
                 DrawDangerPin(batch, center, radius, fill);
                 break;
-            case MapPinIcon.Treasure:
+            case MapPinIconKind.Treasure:
                 DrawDiamond(batch, center, radius * 0.95f, radius * 1.05f, fill, s_outline);
                 batch.FillCircle(center, MathF.Max(1.4f, radius * 0.25f), new ColorRgba(255, 255, 255, 220), 8);
                 break;
-            case MapPinIcon.Star:
+            case MapPinIconKind.Star:
                 DrawDiamond(batch, center, radius * 0.45f, radius * 1.15f, fill, s_outline);
                 DrawDiamond(batch, center, radius * 1.15f, radius * 0.45f, fill, s_outline);
                 batch.FillCircle(center, MathF.Max(1.6f, radius * 0.32f), new ColorRgba(254, 240, 138, 255), 8);
                 break;
-            case MapPinIcon.Target:
+            case MapPinIconKind.Target:
             default:
                 DrawTargetPin(batch, center, radius, fill);
                 break;

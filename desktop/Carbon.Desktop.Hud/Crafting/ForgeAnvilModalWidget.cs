@@ -7,7 +7,7 @@ using Carbon.Contracts.Common;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Rendering.Effects;
-using Carbon.Desktop.Ui.UiSkin;
+using Carbon.Desktop.Ui.Skin;
 using Carbon.Desktop.VectorArt;
 using Carbon.Desktop.VectorArt.Animation;
 using Carbon.Desktop.VectorArt.Items;
@@ -344,7 +344,7 @@ internal sealed class ForgeAnvilModalWidget
     public void DrawGeometry(
         GeometryBatch batch,
         IWorldInventoryView world,
-        IVectorArtStore? art,
+        IVectorArtLibrary? art,
         int viewportWidth,
         int viewportHeight,
         float animTime = 0f,

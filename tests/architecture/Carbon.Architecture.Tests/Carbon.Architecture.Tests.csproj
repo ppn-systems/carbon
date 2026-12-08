@@ -37,7 +37,7 @@
         <ProjectReference Include="..\..\..\graphics\Carbon.Graphics.Fonts\Carbon.Graphics.Fonts.csproj" />
         <ProjectReference Include="..\..\..\graphics\Carbon.Graphics.OpenGL\Carbon.Graphics.OpenGL.csproj" />
         <ProjectReference Include="..\..\..\graphics\Carbon.Graphics.Scenes\Carbon.Graphics.Scenes.csproj" />
-        <ProjectReference Include="..\..\..\graphics\Carbon.Graphics.UI\Carbon.Graphics.UI.csproj" />
+        <ProjectReference Include="..\..\..\graphics\Carbon.Graphics.Ui\Carbon.Graphics.Ui.csproj" />
         <ProjectReference Include="..\..\..\graphics\Carbon.Graphics.Windowing\Carbon.Graphics.Windowing.csproj" />
         <ProjectReference Include="..\..\..\server\Carbon.Abstractions\Carbon.Abstractions.csproj" />
         <ProjectReference Include="..\..\..\server\Carbon.Application\Carbon.Application.csproj" />

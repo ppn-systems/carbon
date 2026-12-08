@@ -4,10 +4,10 @@ using System;
 using System.IO;
 using System.Numerics;
 using Carbon.Desktop.Rendering.Camera;
-using Carbon.Desktop.Hud;
 using FluentAssertions;
 using Xunit;
 using Carbon.Desktop.Abstractions.Configuration;
+using Carbon.Desktop.Hud.Settings;
 
 namespace Carbon.Desktop.Tests;
 

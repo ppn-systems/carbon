@@ -38,7 +38,7 @@ internal static class CvgBlueprintCompiler
             CvgJsonContext.Default.CvgEntityRigDto)
             ?? throw new InvalidDataException($"Rig blueprint null: {filePath}");
 
-        Dictionary<string, CvgAnimDto> animations = ResolveAnimations(dto, filePath);
+        Dictionary<string, CvgAnimationDto> animations = ResolveAnimations(dto, filePath);
         if (dto.Shapes.Count == 0 || animations.Count == 0)
         {
             throw new InvalidDataException($"Rig '{dto.Id}' must define non-empty shapes and animations in {filePath}");
@@ -327,7 +327,7 @@ internal static class CvgBlueprintCompiler
     /// Returns the rig's own clips, or those of the rig its <c>animationsFrom</c> names (ADR-042 D11). The source must
     /// define its own clips (no chains), and a rig may not do both.
     /// </summary>
-    private static Dictionary<string, CvgAnimDto> ResolveAnimations(CvgEntityRigDto dto, string filePath)
+    private static Dictionary<string, CvgAnimationDto> ResolveAnimations(CvgEntityRigDto dto, string filePath)
     {
         if (string.IsNullOrWhiteSpace(dto.AnimationsFrom))
         {

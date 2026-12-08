@@ -17,6 +17,7 @@ using Carbon.Desktop.Hud.PlayerTrade;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Desktop.Abstractions.Audio;
+using Carbon.Desktop.Abstractions.Hud;
 
 namespace Carbon.Desktop.Gameplay.PlayerTrade;
 
@@ -125,19 +126,19 @@ internal sealed class PlayerTradeInteraction(IWorldSession session, HudOverlayRe
         HudUiState state = _hud.State;
         if (state.TradeInvite is PlayerTradeInviteView invite)
         {
-            if (TradeInviteWidget.AcceptRect(canvasWidth).Contains(mouse))
+            if (PlayerTradeInviteWidget.AcceptRect(canvasWidth).Contains(mouse))
             {
                 _ = _session.PlayerTrade.TryRespond(invite.RequesterNetworkId, accept: true);
                 return true;
             }
 
-            if (TradeInviteWidget.DeclineRect(canvasWidth).Contains(mouse))
+            if (PlayerTradeInviteWidget.DeclineRect(canvasWidth).Contains(mouse))
             {
                 _ = _session.PlayerTrade.TryRespond(invite.RequesterNetworkId, accept: false);
                 return true;
             }
 
-            if (TradeInviteWidget.Rect(canvasWidth).Contains(mouse))
+            if (PlayerTradeInviteWidget.Rect(canvasWidth).Contains(mouse))
             {
                 return true;
             }
@@ -170,16 +171,16 @@ internal sealed class PlayerTradeInteraction(IWorldSession session, HudOverlayRe
             string name = _targets[0].Name ?? string.Empty;
             if (name.Length > 0 && PlayerTargetWidget.IsEnabled(state.PlayerTargetActions, i))
             {
-                TradeGlyph glyph = PlayerTargetWidget.Icons[i];
-                if (glyph == TradeGlyph.Whisper)
+                PlayerTradeGlyph glyph = PlayerTargetWidget.Icons[i];
+                if (glyph == PlayerTradeGlyph.Whisper)
                 {
                     state.Chat.BeginWhisper(name);
                 }
-                else if (glyph == TradeGlyph.Friend)
+                else if (glyph == PlayerTradeGlyph.Friend)
                 {
                     _ = _session.Social.TryFriend(FriendAction.Request, name);
                 }
-                else if (glyph == TradeGlyph.Guild)
+                else if (glyph == PlayerTradeGlyph.Guild)
                 {
                     _ = _session.Social.TryGuild(GuildAction.Invite, name);
                 }
@@ -490,7 +491,7 @@ internal sealed class PlayerTradeInteraction(IWorldSession session, HudOverlayRe
     private (Vector2 Mouse, int Width, int Height) ToCanvas(Vector2 mouse, int width, int height)
     {
         // The HUD is laid out on the UI-scale canvas (docs/art/menu-ui.md rule 21): hit-test there.
-        Carbon.Desktop.Ui.UiSkin.UiScaleState ui = _hud.UiScale;
+        Carbon.Desktop.Ui.Skin.UiScaleState ui = _hud.UiScale;
         ui.Resize(width, height);
         return (ui.ToCanvas(mouse), ui.CanvasWidth, ui.CanvasHeight);
     }

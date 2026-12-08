@@ -78,12 +78,12 @@ internal static class CvgGeometryParser
         return compiled;
     }
 
-    public static Dictionary<string, CompiledVectorAnimation> CompileAnimations(Dictionary<string, CvgAnimDto> raw)
+    public static Dictionary<string, CompiledVectorAnimation> CompileAnimations(Dictionary<string, CvgAnimationDto> raw)
     {
         Dictionary<string, CompiledVectorAnimation> dict = new(raw.Count, StringComparer.OrdinalIgnoreCase);
-        foreach (KeyValuePair<string, CvgAnimDto> kvp in raw)
+        foreach (KeyValuePair<string, CvgAnimationDto> kvp in raw)
         {
-            CvgAnimDto src = kvp.Value;
+            CvgAnimationDto src = kvp.Value;
             CompiledKeyframe[] frames = new CompiledKeyframe[src.Tracks.Count];
             for (int i = 0; i < src.Tracks.Count; i++)
             {

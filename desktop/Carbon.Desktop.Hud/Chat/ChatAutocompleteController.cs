@@ -311,11 +311,11 @@ internal sealed class ChatAutocompleteController
     }
 
     /// <summary>Hit-tests a left click against the visible autocomplete popup and applies any clicked row.</summary>
-    internal AutocompleteHit TryHandleClick(ChatPanelState state, in RectangleF panel, Vector2 mouse)
+    internal AutocompleteHitKind TryHandleClick(ChatPanelState state, in RectangleF panel, Vector2 mouse)
     {
         if (!this.IsActive(state))
         {
-            return AutocompleteHit.Miss;
+            return AutocompleteHitKind.Miss;
         }
 
         this.RefreshIfNeeded(state);
@@ -323,10 +323,10 @@ internal sealed class ChatAutocompleteController
         if (hit >= 0 && hit < _suggestions.Count)
         {
             this.ApplySuggestionAt(state, hit);
-            return AutocompleteHit.Applied;
+            return AutocompleteHitKind.Applied;
         }
 
-        return hit == -2 ? AutocompleteHit.Consumed : AutocompleteHit.Miss;
+        return hit == -2 ? AutocompleteHitKind.Consumed : AutocompleteHitKind.Miss;
     }
 
     /// <summary>Draws the autocomplete popup and syntax hint strip in overlay order.</summary>

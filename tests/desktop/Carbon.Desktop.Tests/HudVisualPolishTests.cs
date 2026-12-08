@@ -4,7 +4,7 @@ using Carbon.Desktop.Abstractions.Chat;
 using Carbon.Desktop.Hud.Chat;
 using Carbon.Desktop.Hud.Inventory;
 using Carbon.Desktop.Hud.Minimap;
-using Carbon.Desktop.Ui.UiSkin;
+using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Common;
 using FluentAssertions;
 using Xunit;

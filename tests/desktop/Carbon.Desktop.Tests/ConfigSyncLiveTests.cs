@@ -81,7 +81,7 @@ public sealed class ConfigSyncLiveTests
             try
             {
                 // 1. First sign-in: empty cache, both documents download, verify and land on disk.
-                AuthOutcome registered = await clientA.RegisterAsync("127.0.0.1", tcpPort, "cfg_player_a", "password123").ConfigureAwait(true);
+                AuthenticationOutcome registered = await clientA.RegisterAsync("127.0.0.1", tcpPort, "cfg_player_a", "password123").ConfigureAwait(true);
                 registered.Succeeded.Should().BeTrue(registered.Message);
                 ConfigCatalog first = await clientA.WaitForGameConfigAsync().WaitAsync(s_timeout).ConfigureAwait(true);
 
@@ -94,7 +94,7 @@ public sealed class ConfigSyncLiveTests
 
                 // 2. Second client sharing the cache: hashes match, nothing is downloaded or rewritten.
                 Dictionary<string, DateTime> stamps = Directory.GetFiles(cacheDir).ToDictionary(static f => f, File.GetLastWriteTimeUtc);
-                AuthOutcome registeredB = await clientB.RegisterAsync("127.0.0.1", tcpPort, "cfg_player_b", "password123").ConfigureAwait(true);
+                AuthenticationOutcome registeredB = await clientB.RegisterAsync("127.0.0.1", tcpPort, "cfg_player_b", "password123").ConfigureAwait(true);
                 registeredB.Succeeded.Should().BeTrue(registeredB.Message);
                 ConfigCatalog cached = await clientB.WaitForGameConfigAsync().WaitAsync(s_timeout).ConfigureAwait(true);
                 cached.GetUtf8("items").ToArray().Should().Equal(first.GetUtf8("items").ToArray());

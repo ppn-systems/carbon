@@ -30,7 +30,7 @@ namespace Carbon.Desktop.Networking.Session;
 public sealed partial class MultiplayerSession
 {
     /// <inheritdoc/>
-    public async Task<AuthOutcome> LoginAsync(
+    public async Task<AuthenticationOutcome> LoginAsync(
         string host,
         ushort tcpPort,
         string username,
@@ -39,12 +39,12 @@ public sealed partial class MultiplayerSession
     {
         if (string.IsNullOrWhiteSpace(host) || tcpPort == 0)
         {
-            return new AuthOutcome(false, GameText.Get("auth.invalid_endpoint"));
+            return new AuthenticationOutcome(false, GameText.Get("auth.invalid_endpoint"));
         }
 
         if (string.IsNullOrWhiteSpace(username) || string.IsNullOrEmpty(password))
         {
-            return new AuthOutcome(false, GameText.Get("auth.credentials_required"));
+            return new AuthenticationOutcome(false, GameText.Get("auth.credentials_required"));
         }
 
         try
@@ -58,10 +58,10 @@ public sealed partial class MultiplayerSession
             {
                 _connection.IsSignedIn = true;
                 _connection.RememberPasswordSignIn(host.Trim(), tcpPort, username.Trim(), password);
-                return new AuthOutcome(true, GameText.Get("auth.signed_in"), result.AccountId);
+                return new AuthenticationOutcome(true, GameText.Get("auth.signed_in"), result.AccountId);
             }
 
-            return new AuthOutcome(false, FormatAuthStatus(result.Status));
+            return new AuthenticationOutcome(false, FormatAuthStatus(result.Status));
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
@@ -73,12 +73,12 @@ public sealed partial class MultiplayerSession
 
             // The exception text names sockets and addresses: log it for developers, show the player plain words.
             await Console.Error.WriteLineAsync($"[Auth] Connection failed: {ex.Message}").ConfigureAwait(false);
-            return new AuthOutcome(false, GameText.Get("auth.server_unreachable"));
+            return new AuthenticationOutcome(false, GameText.Get("auth.server_unreachable"));
         }
     }
 
     /// <inheritdoc/>
-    public async Task<AuthOutcome> RegisterAsync(
+    public async Task<AuthenticationOutcome> RegisterAsync(
         string host,
         ushort tcpPort,
         string username,
@@ -87,18 +87,18 @@ public sealed partial class MultiplayerSession
     {
         if (string.IsNullOrWhiteSpace(host) || tcpPort == 0)
         {
-            return new AuthOutcome(false, GameText.Get("auth.invalid_endpoint"));
+            return new AuthenticationOutcome(false, GameText.Get("auth.invalid_endpoint"));
         }
 
         string trimmedUser = username?.Trim() ?? string.Empty;
         if (trimmedUser.Length < 3 || trimmedUser.Length > 24)
         {
-            return new AuthOutcome(false, GameText.Get("auth.username_length"));
+            return new AuthenticationOutcome(false, GameText.Get("auth.username_length"));
         }
 
         if (string.IsNullOrEmpty(password) || password.Length < 6 || password.Length > 128)
         {
-            return new AuthOutcome(false, GameText.Get("auth.password_length"));
+            return new AuthenticationOutcome(false, GameText.Get("auth.password_length"));
         }
 
         try
@@ -121,10 +121,10 @@ public sealed partial class MultiplayerSession
             {
                 _connection.IsSignedIn = true;
                 _connection.RememberPasswordSignIn(host.Trim(), tcpPort, trimmedUser, password);
-                return new AuthOutcome(true, GameText.Get("auth.registered"), result.AccountId);
+                return new AuthenticationOutcome(true, GameText.Get("auth.registered"), result.AccountId);
             }
 
-            return new AuthOutcome(false, FormatAuthStatus(result.Status));
+            return new AuthenticationOutcome(false, FormatAuthStatus(result.Status));
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
@@ -136,12 +136,12 @@ public sealed partial class MultiplayerSession
 
             // The exception text names sockets and addresses: log it for developers, show the player plain words.
             await Console.Error.WriteLineAsync($"[Auth] Connection failed: {ex.Message}").ConfigureAwait(false);
-            return new AuthOutcome(false, GameText.Get("auth.server_unreachable"));
+            return new AuthenticationOutcome(false, GameText.Get("auth.server_unreachable"));
         }
     }
 
     /// <inheritdoc/>
-    public async Task<AuthOutcome> LoginWithTokenAsync(
+    public async Task<AuthenticationOutcome> LoginWithTokenAsync(
         string host,
         ushort tcpPort,
         Bytes32 token,
@@ -149,12 +149,12 @@ public sealed partial class MultiplayerSession
     {
         if (string.IsNullOrWhiteSpace(host) || tcpPort == 0)
         {
-            return new AuthOutcome(false, GameText.Get("auth.invalid_endpoint"));
+            return new AuthenticationOutcome(false, GameText.Get("auth.invalid_endpoint"));
         }
 
         if (token.IsZero)
         {
-            return new AuthOutcome(false, GameText.Get("auth.invalid_credentials"));
+            return new AuthenticationOutcome(false, GameText.Get("auth.invalid_credentials"));
         }
 
         try
@@ -167,10 +167,10 @@ public sealed partial class MultiplayerSession
             {
                 _connection.IsSignedIn = true;
                 _connection.RememberTokenSignIn(host.Trim(), tcpPort, token);
-                return new AuthOutcome(true, GameText.Get("auth.signed_in"), result.AccountId);
+                return new AuthenticationOutcome(true, GameText.Get("auth.signed_in"), result.AccountId);
             }
 
-            return new AuthOutcome(false, FormatAuthStatus(result.Status), CredentialsRejected: result.Status == AuthStatus.InvalidCredentials);
+            return new AuthenticationOutcome(false, FormatAuthStatus(result.Status), CredentialsRejected: result.Status == AuthStatus.InvalidCredentials);
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
@@ -180,7 +180,7 @@ public sealed partial class MultiplayerSession
         {
             await _connection.TearDownTransportsAsync().ConfigureAwait(false);
             await Console.Error.WriteLineAsync($"[Auth] Connection failed: {ex.Message}").ConfigureAwait(false);
-            return new AuthOutcome(false, GameText.Get("auth.server_unreachable"));
+            return new AuthenticationOutcome(false, GameText.Get("auth.server_unreachable"));
         }
     }
 
@@ -446,7 +446,7 @@ public sealed partial class MultiplayerSession
     /// <inheritdoc/>
     public async Task InitializeAsync(CancellationToken ct = default)
     {
-        AuthOutcome loginOutcome = await this.LoginAsync(
+        AuthenticationOutcome loginOutcome = await this.LoginAsync(
             _options.ServerHost,
             _options.ServerTcpPort,
             _options.Username,
@@ -455,7 +455,7 @@ public sealed partial class MultiplayerSession
 
         if (!loginOutcome.Succeeded)
         {
-            AuthOutcome regOutcome = await this.RegisterAsync(
+            AuthenticationOutcome regOutcome = await this.RegisterAsync(
                 _options.ServerHost,
                 _options.ServerTcpPort,
                 _options.Username,

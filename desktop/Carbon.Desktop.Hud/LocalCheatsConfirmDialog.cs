@@ -2,12 +2,13 @@
 
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Localization;
-using Carbon.Desktop.Ui.UiSkin;
+using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Sprites;
 using Carbon.Graphics.Fonts.Layout;
 using Carbon.Graphics.Fonts.Rendering;
-using static Carbon.Desktop.Hud.SettingsModalLayout;
+using Carbon.Desktop.Hud.Settings;
+using static Carbon.Desktop.Hud.Settings.SettingsModalLayout;
 
 namespace Carbon.Desktop.Hud;
 

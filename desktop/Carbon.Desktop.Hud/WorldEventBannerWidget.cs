@@ -3,7 +3,7 @@
 using System;
 using Carbon.Contracts.Maps;
 using Carbon.Desktop.Abstractions.Localization;
-using Carbon.Desktop.Ui.UiSkin;
+using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Sprites;
 using Carbon.Graphics.Fonts.Layout;

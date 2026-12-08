@@ -8,7 +8,7 @@ using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Social;
 using Carbon.Desktop.Ui.Fonts;
 using Carbon.Desktop.Ui.Menu.Widgets;
-using Carbon.Desktop.Ui.UiSkin;
+using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;
@@ -37,7 +37,7 @@ internal sealed class SocialBlockedTab
         return new RectangleF(rowRect.Right - 8f - btnW, MathF.Floor(rowRect.Y + ((rowRect.Height - btnH) * 0.5f)), btnW, btnH);
     }
 
-    public bool HandleClick(ISocialSession social, IChatSession? chatSession, SocialPanelState state, in RectangleF content, float scale, Vector2 mouse)
+    public bool HandleClick(ISocialSession social, IChatSession? chatSession, SocialModalState state, in RectangleF content, float scale, Vector2 mouse)
     {
         ComputeRects(content, scale, out RectangleF leftPane, out RectangleF listRect, out RectangleF rightPane);
         if (listRect.Contains(mouse))
@@ -63,7 +63,7 @@ internal sealed class SocialBlockedTab
         return leftPane.Contains(mouse) || rightPane.Contains(mouse);
     }
 
-    public bool HandleScroll(ISocialSession social, SocialPanelState state, in RectangleF content, float scale, Vector2 mouse, int delta)
+    public bool HandleScroll(ISocialSession social, SocialModalState state, in RectangleF content, float scale, Vector2 mouse, int delta)
     {
         ComputeRects(content, scale, out RectangleF leftPane, out RectangleF listRect, out _);
         if (!leftPane.Contains(mouse))
@@ -82,7 +82,7 @@ internal sealed class SocialBlockedTab
         SpriteBatch spriteBatch,
         NineSliceUiSkin skin,
         ISocialSession social,
-        SocialPanelState state,
+        SocialModalState state,
         in RectangleF content,
         float scale,
         Vector2? mouse)
@@ -101,13 +101,13 @@ internal sealed class SocialBlockedTab
         for (int r = 0; r < visible && (offset + r) < blocked.Count; r++)
         {
             RectangleF rowRect = new(listRect.X, listRect.Y + (r * rowH), rowW, rowH - 2f);
-            SocialSkinDraw.DrawRowSlot(spriteBatch, skin, rowRect, mouse is { } m && rowRect.Contains(m), false);
+            SocialSkinPrimitives.DrawRowSlot(spriteBatch, skin, rowRect, mouse is { } m && rowRect.Contains(m), false);
             RectangleF btn = UnblockRect(rowRect, scale);
-            SocialSkinDraw.DrawButton(spriteBatch, skin, btn, true, mouse is { } mb && btn.Contains(mb));
+            SocialSkinPrimitives.DrawButton(spriteBatch, skin, btn, true, mouse is { } mb && btn.Contains(mb));
         }
     }
 
-    public void DrawGeometry(GeometryBatch batch, ISocialSession social, SocialPanelState state, in RectangleF content, float scale)
+    public void DrawGeometry(GeometryBatch batch, ISocialSession social, SocialModalState state, in RectangleF content, float scale)
     {
         ComputeRects(content, scale, out _, out RectangleF listRect, out _);
         IReadOnlyList<string> blocked = social.Snapshot.BlockedPlayersOrEmpty;
@@ -127,7 +127,7 @@ internal sealed class SocialBlockedTab
         SpriteBatch spriteBatch,
         GameFontSet fonts,
         ISocialSession social,
-        SocialPanelState state,
+        SocialModalState state,
         in RectangleF content,
         float scale)
     {
@@ -142,7 +142,7 @@ internal sealed class SocialBlockedTab
 
         if (blocked.Count == 0)
         {
-            SocialSkinDraw.DrawCenteredText(spriteBatch, cap, GameText.Get("social.empty.blocked"), in listRect, UiPalette.TextMuted);
+            SocialSkinPrimitives.DrawCenteredText(spriteBatch, cap, GameText.Get("social.empty.blocked"), in listRect, UiPalette.TextMuted);
         }
         else
         {
@@ -158,7 +158,7 @@ internal sealed class SocialBlockedTab
                 float maxW = Math.Max(60f, btn.X - rowRect.X - 16f);
                 float ty = MathF.Floor(rowRect.Y + ((rowRect.Height - ui.LineHeight) * 0.5f));
                 NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, ui, blocked[offset + r].AsSpan(), new Vector2(MathF.Floor(rowRect.X + 10f), ty), maxW, UiPalette.TextPrimary, UiPalette.TextOutline, UiMetrics.BodyScale);
-                SocialSkinDraw.DrawCenteredText(spriteBatch, cap, GameText.Get("social.blocked.unblock"), in btn, UiPalette.TextPrimary);
+                SocialSkinPrimitives.DrawCenteredText(spriteBatch, cap, GameText.Get("social.blocked.unblock"), in btn, UiPalette.TextPrimary);
             }
         }
 

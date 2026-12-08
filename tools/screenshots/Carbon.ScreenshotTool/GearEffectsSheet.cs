@@ -4,7 +4,7 @@ using System;
 using System.Numerics;
 using Carbon.Desktop.Hud.Crafting;
 using Carbon.Desktop.Hud.Inventory;
-using Carbon.Desktop.Ui.UiSkin;
+using Carbon.Desktop.Ui.Skin;
 using Carbon.Desktop.VectorArt;
 using Carbon.Desktop.VectorArt.Characters;
 using Carbon.Desktop.VectorArt.Items;
@@ -16,6 +16,7 @@ using Carbon.Graphics.Fonts.Rendering;
 using Carbon.Items.Catalog;
 using Carbon.Items.Enchanting;
 using Carbon.Desktop.Abstractions.Configuration;
+using Carbon.Desktop.Abstractions.World;
 
 namespace Carbon.ScreenshotTool;
 
@@ -24,7 +25,7 @@ namespace Carbon.ScreenshotTool;
 /// +0..+10 for a weapon and an armour piece, the enchant aura for 1..4 lines of every category, combined examples, the
 /// aura animating over time, and held weapons on the hero rig drawn at one world unit per pixel (the capture tool
 /// upscales that region with nearest-neighbour filtering, as the pixel-art world target does). Same renderers as the
-/// game: <see cref="GearIcon"/>, <see cref="EnhancementSlotDecor"/> and <see cref="VectorRigRenderer"/>.
+/// game: <see cref="GearIcon"/>, <see cref="EnhancementSlotOverlay"/> and <see cref="VectorRigRenderer"/>.
 /// </summary>
 public static class GearEffectsSheet
 {
@@ -73,7 +74,7 @@ public static class GearEffectsSheet
     /// <param name="geom">Geometry batch (begun with the screen projection).</param>
     /// <param name="art">Vector art library.</param>
     /// <param name="rules">Item rules (item ids and enchant catalog).</param>
-    public static void DrawIconGeometry(GeometryBatch geom, IVectorArtStore art, ItemRules rules)
+    public static void DrawIconGeometry(GeometryBatch geom, IVectorArtLibrary art, ItemRules rules)
     {
         ArgumentNullException.ThrowIfNull(geom);
         ArgumentNullException.ThrowIfNull(art);
@@ -122,18 +123,18 @@ public static class GearEffectsSheet
         ArgumentNullException.ThrowIfNull(numeric);
         for (byte level = 1; level <= 10; level++)
         {
-            EnhancementSlotDecor.DrawBadgeText(sprites, numeric, LadderCell(level, 0), level, 1f, 1f);
-            EnhancementSlotDecor.DrawBadgeText(sprites, numeric, LadderCell(level, 1), level, 1f, 1f);
+            EnhancementSlotOverlay.DrawBadgeText(sprites, numeric, LadderCell(level, 0), level, 1f, 1f);
+            EnhancementSlotOverlay.DrawBadgeText(sprites, numeric, LadderCell(level, 1), level, 1f, 1f);
         }
 
         for (int i = 0; i < s_combined.Length; i++)
         {
-            EnhancementSlotDecor.DrawBadgeText(sprites, numeric, CombinedCell(i), s_combined[i].Level, 1f, 1f);
+            EnhancementSlotOverlay.DrawBadgeText(sprites, numeric, CombinedCell(i), s_combined[i].Level, 1f, 1f);
         }
 
         for (int i = 0; i < s_motionTimes.Length; i++)
         {
-            EnhancementSlotDecor.DrawBadgeText(sprites, numeric, MotionCell(i), 10, 1f, 1f);
+            EnhancementSlotOverlay.DrawBadgeText(sprites, numeric, MotionCell(i), 10, 1f, 1f);
         }
     }
 
@@ -203,7 +204,7 @@ public static class GearEffectsSheet
             // An armour-lines value of 255 marks plain armour; any other armour row also wears the iron set.
             bool armoured = armourLines > 0 || armourLevel > 0;
             byte armourGlow = armourLines is > 0 and <= 4 ? new EnchantGlow(armourLines, armourKind).Pack() : (byte)0;
-            VisualArmorFx armour = new(armourLevel, armourGlow, armourLevel, armourGlow, armourLevel, armourGlow, armourLevel, armourGlow);
+            ArmorVfx armour = new(armourLevel, armourGlow, armourLevel, armourGlow, armourLevel, armourGlow, armourLevel, armourGlow);
             VisualEquipmentLoadout loadout = armoured
                 ? new((ushort)head, (ushort)chest, (ushort)legs, (ushort)feet, (ushort)sword, level, new EnchantGlow(lines, kind).Pack(), armour)
                 : new(0, 0, 0, 0, (ushort)sword, level, new EnchantGlow(lines, kind).Pack());
@@ -224,7 +225,7 @@ public static class GearEffectsSheet
         geom.MinLineThickness = 0f;
     }
 
-    private static void DrawSlot(GeometryBatch geom, IVectorArtStore art, ItemRules rules, uint itemId, RectangleF rect, byte level, EnchantGlow glow, float time)
+    private static void DrawSlot(GeometryBatch geom, IVectorArtLibrary art, ItemRules rules, uint itemId, RectangleF rect, byte level, EnchantGlow glow, float time)
     {
         geom.FillRectangle(rect, UiPalette.SlotFill);
         geom.DrawRectangle(rect, ItemRarityColors.GetBorder(ItemRarityColors.GetRarity(rules, itemId)), 1.5f);
@@ -235,7 +236,7 @@ public static class GearEffectsSheet
             GearIcon.Draw(geom, itemArt, center, Icon, level, glow, time, GraphicsQuality.High);
         }
 
-        EnhancementSlotDecor.DrawFrame(geom, in rect, level, 1f);
+        EnhancementSlotOverlay.DrawFrame(geom, in rect, level, 1f);
     }
 
     private static RectangleF LadderCell(int level, int row) => new(200f + (level * 96f), 52f + (row * 72f), Slot, Slot);

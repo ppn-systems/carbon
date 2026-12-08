@@ -11,7 +11,6 @@ using Carbon.Contracts.Entities;
 using Carbon.Contracts.Items.S2C;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Localization;
-using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Networking.Player;
 using Carbon.Desktop.Networking.Session;
 using Carbon.Items.Definitions;
@@ -19,6 +18,7 @@ using Carbon.Survival.Components;
 using Carbon.Survival.Stamina;
 using FluentAssertions;
 using Xunit;
+using Carbon.Desktop.Abstractions.Hud;
 
 namespace Carbon.Desktop.Tests;
 

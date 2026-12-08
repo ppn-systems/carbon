@@ -1,6 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Graphics.Scenes.Management;
+using Carbon.Graphics.Scenes.Director;
 
 namespace Carbon.Desktop.CaptureHooks;
 

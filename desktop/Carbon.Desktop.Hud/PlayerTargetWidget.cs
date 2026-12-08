@@ -8,7 +8,7 @@ using Carbon.Contracts.Entities;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Hud.PlayerTrade;
-using Carbon.Desktop.Ui.UiSkin;
+using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;
@@ -48,7 +48,7 @@ internal static class PlayerTargetWidget
     public static bool IsEnabled(int enabledMask, int index) => (enabledMask & (1 << index)) != 0;
 
     /// <summary>The icons of the frame, left to right.</summary>
-    public static ReadOnlySpan<TradeGlyph> Icons => [TradeGlyph.Trade, TradeGlyph.Whisper, TradeGlyph.Friend, TradeGlyph.Guild];
+    public static ReadOnlySpan<PlayerTradeGlyph> Icons => [PlayerTradeGlyph.Trade, PlayerTradeGlyph.Whisper, PlayerTradeGlyph.Friend, PlayerTradeGlyph.Guild];
 
     /// <summary>Gets the focused player's card.</summary>
     public static RectangleF CardRect() => new(X, Y, CardW, CardH);
@@ -129,11 +129,11 @@ internal static class PlayerTargetWidget
             RectangleF icon = IconRect(i);
             if (IsEnabled(enabledMask, i))
             {
-                TradeGlyphs.Draw(batch, Icons[i], icon, s_gold, s_goldLight);
+                PlayerTradeGlyphs.Draw(batch, Icons[i], icon, s_gold, s_goldLight);
             }
             else
             {
-                TradeGlyphs.Draw(batch, Icons[i], icon, s_disabled, s_disabled);
+                PlayerTradeGlyphs.Draw(batch, Icons[i], icon, s_disabled, s_disabled);
             }
         }
     }

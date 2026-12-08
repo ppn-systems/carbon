@@ -12,7 +12,7 @@ namespace Carbon.Desktop.Abstractions.Chat;
 /// </summary>
 public static class LocalChatCommandCatalog
 {
-    private static readonly LocalChatCommandSpec[] s_all =
+    private static readonly LocalChatCommandDefinition[] s_all =
     [
         new("w", ChatCommandKind.Send, ChatChannel.Whisper, "cmd.syntax.w", ExpectsPlayerFirstArg: true),
         new("whisper", ChatCommandKind.Send, ChatChannel.Whisper, "cmd.syntax.whisper", ExpectsPlayerFirstArg: true),
@@ -34,10 +34,10 @@ public static class LocalChatCommandCatalog
     ];
 
     /// <summary>Gets all registered client/social chat commands.</summary>
-    public static IReadOnlyList<LocalChatCommandSpec> All => s_all;
+    public static IReadOnlyList<LocalChatCommandDefinition> All => s_all;
 
     /// <summary>Finds a local chat command specification matching <paramref name="verb"/> (case-insensitive).</summary>
-    public static bool TryFind(ReadOnlySpan<char> verb, out LocalChatCommandSpec spec)
+    public static bool TryFind(ReadOnlySpan<char> verb, out LocalChatCommandDefinition spec)
     {
         for (int i = 0; i < s_all.Length; i++)
         {

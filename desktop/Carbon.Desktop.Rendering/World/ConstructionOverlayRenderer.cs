@@ -79,7 +79,7 @@ internal sealed class ConstructionOverlayRenderer
     public bool TryDrawPlacementGhost(
         GeometryBatch batch,
         IWorldReadModel world,
-        IVectorArtStore? art,
+        IVectorArtLibrary? art,
         float tileSize,
         int tileX,
         int tileY,
@@ -178,7 +178,7 @@ internal sealed class ConstructionOverlayRenderer
     }
 
     /// <summary>Draws blueprint / frame sites and deconstruction bars inside the visible world rectangle.</summary>
-    public void DrawMarkers(GeometryBatch batch, IVectorArtStore? art, float tileSize, float minX, float minY, float maxX, float maxY, float animTime)
+    public void DrawMarkers(GeometryBatch batch, IVectorArtLibrary? art, float tileSize, float minX, float minY, float maxX, float maxY, float animTime)
     {
         for (int i = 0; i < _markers.Count; i++)
         {
@@ -298,7 +298,7 @@ internal sealed class ConstructionOverlayRenderer
 
     private static void DrawFootprintArt(
         GeometryBatch batch,
-        IVectorArtStore? art,
+        IVectorArtLibrary? art,
         StructureKind type,
         int anchorX,
         int anchorY,

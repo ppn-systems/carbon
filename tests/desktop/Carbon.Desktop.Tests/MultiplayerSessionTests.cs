@@ -136,11 +136,11 @@ public sealed class MultiplayerSessionTests
             try
             {
                 // 1. Unknown user login must fail cleanly over encrypted TCP.
-                AuthOutcome badLogin = await clientA.LoginAsync("127.0.0.1", tcpPort, "playerA", "password123").ConfigureAwait(true);
+                AuthenticationOutcome badLogin = await clientA.LoginAsync("127.0.0.1", tcpPort, "playerA", "password123").ConfigureAwait(true);
                 badLogin.Succeeded.Should().BeFalse();
 
                 // 2. Register both accounts + create hero rosters.
-                AuthOutcome regA = await clientA.RegisterAsync("127.0.0.1", tcpPort, "playerA", "password123").ConfigureAwait(true);
+                AuthenticationOutcome regA = await clientA.RegisterAsync("127.0.0.1", tcpPort, "playerA", "password123").ConfigureAwait(true);
                 regA.Succeeded.Should().BeTrue();
                 clientA.IsAuthenticated.Should().BeTrue();
 
@@ -161,7 +161,7 @@ public sealed class MultiplayerSessionTests
                 IReadOnlyList<CharacterRosterEntry> rosterA = await clientA.ListCharactersAsync().ConfigureAwait(true);
                 rosterA.Should().ContainSingle(c => c.Name == "heroa" && c.Look == lookA, "the roster carries the stored look");
 
-                AuthOutcome regB = await clientB.RegisterAsync("127.0.0.1", tcpPort, "playerB", "password123").ConfigureAwait(true);
+                AuthenticationOutcome regB = await clientB.RegisterAsync("127.0.0.1", tcpPort, "playerB", "password123").ConfigureAwait(true);
                 regB.Succeeded.Should().BeTrue();
                 (bool createdB, _) = await clientB.CreateCharacterAsync("herob", lookB).ConfigureAwait(true);
                 createdB.Should().BeTrue();
@@ -392,7 +392,7 @@ public sealed class MultiplayerSessionTests
                 clientA.IsUdpActive.Should().BeFalse();
                 clientA.IsAuthenticated.Should().BeFalse();
 
-                AuthOutcome relogin = await clientA.LoginAsync("127.0.0.1", tcpPort, "playerA", "password123").ConfigureAwait(true);
+                AuthenticationOutcome relogin = await clientA.LoginAsync("127.0.0.1", tcpPort, "playerA", "password123").ConfigureAwait(true);
                 relogin.Succeeded.Should().BeTrue();
             }
             finally

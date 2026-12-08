@@ -33,7 +33,7 @@
   <Project Path="../graphics/Carbon.Graphics.Fonts/Carbon.Graphics.Fonts.csproj" />
   <Project Path="../graphics/Carbon.Graphics.OpenGL/Carbon.Graphics.OpenGL.csproj" />
   <Project Path="../graphics/Carbon.Graphics.Scenes/Carbon.Graphics.Scenes.csproj" />
-  <Project Path="../graphics/Carbon.Graphics.UI/Carbon.Graphics.UI.csproj" />
+  <Project Path="../graphics/Carbon.Graphics.Ui/Carbon.Graphics.Ui.csproj" />
   <Project Path="../graphics/Carbon.Graphics.Windowing/Carbon.Graphics.Windowing.csproj" />
   <Project Path="../server/Carbon.Abstractions/Carbon.Abstractions.csproj" />
   <Project Path="../server/Carbon.Application/Carbon.Application.csproj" />

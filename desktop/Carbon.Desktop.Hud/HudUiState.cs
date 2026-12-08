@@ -14,7 +14,7 @@ using Carbon.Desktop.Hud.Social;
 using Carbon.Desktop.Hud.Minimap;
 using Carbon.Desktop.Hud.Repair;
 using Carbon.Items.Progression;
-using Carbon.Desktop.Abstractions.Audio;
+using Carbon.Desktop.Abstractions.Hud;
 
 namespace Carbon.Desktop.Hud;
 
@@ -319,7 +319,7 @@ public sealed class HudUiState
     public ChatPanelState Chat { get; } = new();
 
     /// <summary>Gets the Social panel's state (ADR-060).</summary>
-    public SocialPanelState Social { get; } = new();
+    public SocialModalState Social { get; } = new();
 
     /// <summary>Gets whether the keyboard types text (Social input, map pin name, or chat line): movement and hotkeys are off.</summary>
     public bool IsCapturingText => this.IsSocialInputCapturingText || this.IsWorldMapInputCapturingText || this.Chat.IsTyping;

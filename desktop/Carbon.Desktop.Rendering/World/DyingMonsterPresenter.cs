@@ -28,7 +28,7 @@ internal sealed class DyingMonsterPresenter
     private readonly float[] _slotFrozenTime = new float[MaxTracked];
 
     /// <summary>Draws every dying monster reported by <paramref name="world"/>.</summary>
-    public void Draw(GeometryBatch batch, IWorldDyingMonsterView world, IVectorArtStore art, JumpDustEffect dust, float animTime)
+    public void Draw(GeometryBatch batch, IWorldDyingMonsterView world, IVectorArtLibrary art, JumpDustVfx dust, float animTime)
     {
         int count = world.CopyDyingMonstersTo(_scratch);
         this.ReleaseSlotsNoLongerDying(count);

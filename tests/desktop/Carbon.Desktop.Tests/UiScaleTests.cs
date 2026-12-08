@@ -12,9 +12,8 @@ using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Menu;
 using Carbon.Desktop.Ui.Fonts;
-using Carbon.Desktop.Hud;
 using Carbon.Desktop.Hud.Crafting;
-using Carbon.Desktop.Ui.UiSkin;
+using Carbon.Desktop.Ui.Skin;
 using Carbon.Desktop.Scenes;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Graphics.Batching.Camera;
@@ -27,8 +26,8 @@ using Carbon.Graphics.Fonts.TrueType;
 using Carbon.Graphics.OpenGL.Abstractions;
 using Carbon.Graphics.Scenes.Abstractions;
 using Carbon.Graphics.Scenes.Base;
-using Carbon.Graphics.Scenes.Management;
-using Carbon.Graphics.UI.NineSlice;
+using Carbon.Graphics.Scenes.Director;
+using Carbon.Graphics.Ui.NineSlice;
 using Carbon.Graphics.Windowing.Abstractions;
 using Carbon.Graphics.Windowing.Input;
 using Carbon.Testing;
@@ -37,6 +36,8 @@ using NSubstitute;
 using Silk.NET.Input;
 using Xunit;
 using Carbon.Desktop.Ui.Menu;
+using Carbon.Graphics.Scenes.Transitions;
+using Carbon.Desktop.Hud.Settings;
 
 namespace Carbon.Desktop.Tests;
 
@@ -65,7 +66,7 @@ public sealed class UiScaleTests : IDisposable
         this.Resize(1920, 1080);
         _session.ListCharactersAsync(Arg.Any<CancellationToken>()).Returns(Task.FromResult<IReadOnlyList<CharacterRosterEntry>>([]));
         _session.Races.Returns(TestRaces.Synced());
-        _scenes.When(m => m.ChangeScene(Arg.Any<IScene>(), Arg.Any<SceneTransitionData?>(), Arg.Any<float>()))
+        _scenes.When(m => m.ChangeScene(Arg.Any<IScene>(), Arg.Any<SceneTransitionPayload?>(), Arg.Any<float>()))
             .Do(call => _changes.Add(call.Arg<IScene>()));
         _context = new SceneContext(_window, new Camera2D(1920f, 1080f), _scenes);
     }

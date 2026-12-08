@@ -45,7 +45,7 @@ internal sealed class JumpMotionTracker
         float actorRadius,
         bool isWater,
         bool suppressArmPose,
-        JumpDustEffect dust)
+        JumpDustVfx dust)
     {
         ArgumentNullException.ThrowIfNull(dust);
 

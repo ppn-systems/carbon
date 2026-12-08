@@ -15,7 +15,7 @@ using Carbon.Desktop.Menu;
 using Carbon.Desktop.Ui.Menu.Forms;
 using Carbon.Desktop.Ui.Menu.Widgets;
 using Carbon.Desktop.Ui.Fonts;
-using Carbon.Desktop.Ui.UiSkin;
+using Carbon.Desktop.Ui.Skin;
 using Carbon.Desktop.VectorArt;
 using Carbon.Desktop.VectorArt.Animation;
 using Carbon.Desktop.VectorArt.Characters;
@@ -28,7 +28,7 @@ using Carbon.Graphics.Batching.Sprites;
 using Carbon.Graphics.Fonts.Rendering;
 using Carbon.Graphics.OpenGL.Abstractions;
 using Carbon.Graphics.Scenes.Base;
-using Carbon.Graphics.Scenes.Management;
+using Carbon.Graphics.Scenes.Director;
 using Carbon.Graphics.Windowing.Abstractions;
 using Carbon.Graphics.Windowing.Input;
 using Carbon.Items.Races;
@@ -58,7 +58,7 @@ public sealed class CharacterSelectScene : GameScene
 
     private GeometryBatch? _geometryBatch;
     private NineSliceUiSkin? _uiSkin;
-    private IVectorArtStore? _vectorArt;
+    private IVectorArtLibrary? _vectorArt;
     private IInputState? _boundInput;
 
     private bool _enteringWorld;

@@ -11,6 +11,7 @@ using Carbon.Graphics.Audio.Voices;
 using Carbon.Maps.Hydrology;
 using Carbon.Maps.Props;
 using Carbon.Desktop.Abstractions.Audio;
+using Carbon.Desktop.Abstractions.Hud;
 
 namespace Carbon.Desktop.Audio;
 

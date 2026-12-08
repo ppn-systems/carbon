@@ -7,7 +7,7 @@ using Carbon.Desktop.Abstractions.World.Combat;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Hydrology;
-using Carbon.Desktop.Abstractions.Audio;
+using Carbon.Desktop.Abstractions.Hud;
 
 namespace Carbon.Desktop.Audio;
 

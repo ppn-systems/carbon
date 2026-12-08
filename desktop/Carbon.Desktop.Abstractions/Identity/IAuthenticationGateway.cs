@@ -17,13 +17,13 @@ public interface IAuthenticationGateway : IConnectionStatus
     bool IsAuthenticated { get; }
 
     /// <summary>Connects over encrypted TCP (X25519 AEAD handshake) and authenticates an existing account.</summary>
-    Task<AuthOutcome> LoginAsync(string host, ushort tcpPort, string username, string password, CancellationToken ct = default);
+    Task<AuthenticationOutcome> LoginAsync(string host, ushort tcpPort, string username, string password, CancellationToken ct = default);
 
     /// <summary>Connects over encrypted TCP (X25519 AEAD handshake) and registers a new account.</summary>
-    Task<AuthOutcome> RegisterAsync(string host, ushort tcpPort, string username, string password, CancellationToken ct = default);
+    Task<AuthenticationOutcome> RegisterAsync(string host, ushort tcpPort, string username, string password, CancellationToken ct = default);
 
     /// <summary>Connects and signs in with a remember-me token instead of a password (ADR-037).</summary>
-    Task<AuthOutcome> LoginWithTokenAsync(string host, ushort tcpPort, Bytes32 token, CancellationToken ct = default);
+    Task<AuthenticationOutcome> LoginWithTokenAsync(string host, ushort tcpPort, Bytes32 token, CancellationToken ct = default);
 
     /// <summary>Asks the server for a remember-me token for the signed-in account, or returns <see langword="null"/> when refused (ADR-037).</summary>
     Task<RememberTokenGrant?> RequestRememberTokenAsync(CancellationToken ct = default);

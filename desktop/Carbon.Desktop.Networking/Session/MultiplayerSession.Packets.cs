@@ -41,6 +41,7 @@ using Carbon.Maps.Networking;
 using Carbon.Maps.Props;
 using Carbon.Maps.Streaming;
 using Carbon.Simulation.World;
+using Carbon.Desktop.Abstractions.Hud;
 
 namespace Carbon.Desktop.Networking.Session;
 
@@ -301,7 +302,7 @@ public sealed partial class MultiplayerSession : IGameplayPacketTransport
         }
     }
 
-    void IWorldInboxHandler.RebuildWorldForRejoin(Vector2 rejoinPos, ulong worldSeed, float frequency)
+    void IWorldInboxSink.RebuildWorldForRejoin(Vector2 rejoinPos, ulong worldSeed, float frequency)
     {
         lock (_world.Gate)
         {
@@ -356,7 +357,7 @@ public sealed partial class MultiplayerSession : IGameplayPacketTransport
             transfer.ServerTick));
     }
 
-    void IWorldInboxHandler.ApplyZoneTransfer(in WorldInboxEvent evt)
+    void IWorldInboxSink.ApplyZoneTransfer(in WorldInboxEvent evt)
     {
         lock (_world.Gate)
         {
@@ -911,7 +912,7 @@ public sealed partial class MultiplayerSession : IGameplayPacketTransport
         this.PostWorldMutation(WorldInboxEvent.ForPropChanged(tileX, tileY, durability, isDestroyed, stage));
     }
 
-    void IWorldInboxHandler.ApplyMapPropChanged(int tileX, int tileY, float durability, bool isDestroyed, TreeGrowthStage stage)
+    void IWorldInboxSink.ApplyMapPropChanged(int tileX, int tileY, float durability, bool isDestroyed, TreeGrowthStage stage)
     {
         lock (_world.Gate)
         {
@@ -942,7 +943,7 @@ public sealed partial class MultiplayerSession : IGameplayPacketTransport
         this.PostWorldMutation(WorldInboxEvent.ForStructureChanged(tileX, tileY, structureType, doorState, isDamaged));
     }
 
-    void IWorldInboxHandler.ApplyMapStructureChanged(int tileX, int tileY, byte structureType, byte doorState, bool isDamaged)
+    void IWorldInboxSink.ApplyMapStructureChanged(int tileX, int tileY, byte structureType, byte doorState, bool isDamaged)
     {
         lock (_world.Gate)
         {

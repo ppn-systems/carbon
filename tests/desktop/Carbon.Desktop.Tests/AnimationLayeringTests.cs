@@ -75,10 +75,10 @@ public sealed class AnimationLayeringTests
     [Fact]
     public void FromWeight_OverTheBlendWindow_FallsFromOneToZero()
     {
-        ActorAnimStateTracker.FromWeight(0f, 0.1f).Should().Be(1f);
-        ActorAnimStateTracker.FromWeight(0.05f, 0.1f).Should().BeApproximately(0.5f, 1e-4f);
-        ActorAnimStateTracker.FromWeight(0.1f, 0.1f).Should().Be(0f);
-        ActorAnimStateTracker.FromWeight(0.01f, 0f).Should().Be(0f, "a zero window is a hard cut");
+        ActorAnimationTracker.FromWeight(0f, 0.1f).Should().Be(1f);
+        ActorAnimationTracker.FromWeight(0.05f, 0.1f).Should().BeApproximately(0.5f, 1e-4f);
+        ActorAnimationTracker.FromWeight(0.1f, 0.1f).Should().Be(0f);
+        ActorAnimationTracker.FromWeight(0.01f, 0f).Should().Be(0f, "a zero window is a hard cut");
     }
 
     [Fact]
@@ -87,7 +87,7 @@ public sealed class AnimationLayeringTests
         CompiledVectorAnimation idle = ConstantClip(0f, true);
         CompiledVectorAnimation walk = ConstantClip(5f, true, blendIn: 0.2f);
         CompiledVectorRig rig = Rig(("idle", idle), ("walk", walk));
-        ActorAnimStateTracker tracker = new();
+        ActorAnimationTracker tracker = new();
 
         tracker.Update(1UL, rig, "idle", 0.3f, false, 0f).HasCrossFade.Should().BeFalse("the first frame has nothing to fade from");
         tracker.Update(1UL, rig, "idle", 0.4f, false, 0.1f).HasCrossFade.Should().BeFalse("the clip did not change");
@@ -106,7 +106,7 @@ public sealed class AnimationLayeringTests
     {
         CompiledVectorAnimation attack = ConstantClip(3f, false);
         CompiledVectorRig rig = Rig(("idle", ConstantClip(0f, true)), ("attack", attack), ("cast", ConstantClip(6f, false)));
-        ActorAnimStateTracker tracker = new();
+        ActorAnimationTracker tracker = new();
 
         _ = tracker.Update(7UL, rig, "attack", 0.2f, true, 0f);
         tracker.Update(7UL, rig, "cast", 0.0f, true, 0.01f).HasCrossFade.Should().BeFalse("the attack was cut during its wind-up");
@@ -120,7 +120,7 @@ public sealed class AnimationLayeringTests
     {
         CompiledVectorAnimation attack = ConstantClip(3f, false);
         CompiledVectorRig rig = Rig(("idle", ConstantClip(0f, true)), ("attack", attack));
-        ActorAnimStateTracker tracker = new();
+        ActorAnimationTracker tracker = new();
 
         _ = tracker.Update(1UL, rig, "attack", 0.9f, true, 0f);
         RigPoseLayers next = tracker.Update(1UL, rig, "attack", 0.05f, true, 0.01f);
@@ -131,7 +131,7 @@ public sealed class AnimationLayeringTests
     public void Prune_ActorNotSeen_IsDropped()
     {
         CompiledVectorRig rig = Rig(("idle", ConstantClip(0f, true)));
-        ActorAnimStateTracker tracker = new();
+        ActorAnimationTracker tracker = new();
         _ = tracker.Update(1UL, rig, "idle", 0f, false, 0f);
         tracker.Prune(2f);
         tracker.Count.Should().Be(1);
@@ -142,16 +142,16 @@ public sealed class AnimationLayeringTests
     [Fact]
     public void AdvancePhase_Distance_AdvancesByDistanceOverStride()
     {
-        ActorAnimStateTracker.AdvancePhase(0.1f, 30f, 120f).Should().BeApproximately(0.35f, 1e-5f);
-        ActorAnimStateTracker.AdvancePhase(0.9f, 24f, 120f).Should().BeApproximately(0.1f, 1e-5f, "the phase wraps");
+        ActorAnimationTracker.AdvancePhase(0.1f, 30f, 120f).Should().BeApproximately(0.35f, 1e-5f);
+        ActorAnimationTracker.AdvancePhase(0.9f, 24f, 120f).Should().BeApproximately(0.1f, 1e-5f, "the phase wraps");
     }
 
     [Fact]
     public void Locomote_ConstantSpeed_PhaseFollowsDistanceNotWallClock()
     {
         CompiledVectorRig rig = Rig(("idle", ConstantClip(0f, true)), ("walk", Walk(0.5f, 100f)));
-        ActorAnimStateTracker slow = new();
-        ActorAnimStateTracker fast = new();
+        ActorAnimationTracker slow = new();
+        ActorAnimationTracker fast = new();
         LocomotionSample a0 = slow.Locomote(7UL, rig, new Vector2(50f, 0f), 0f);
         LocomotionSample b0 = fast.Locomote(7UL, rig, new Vector2(100f, 0f), 0f);
         LocomotionSample a1 = slow.Locomote(7UL, rig, new Vector2(50f, 0f), 0.1f);
@@ -168,7 +168,7 @@ public sealed class AnimationLayeringTests
         CompiledVectorAnimation walk = Walk(0.5f, 100f); // walks at 200 units/s
         CompiledVectorRig withRun = Rig(("idle", ConstantClip(0f, true)), ("walk", walk), ("run", Walk(0.4f, 180f)));
         CompiledVectorRig withoutRun = Rig(("idle", ConstantClip(0f, true)), ("walk", walk));
-        ActorAnimStateTracker tracker = new();
+        ActorAnimationTracker tracker = new();
 
         tracker.Locomote(1UL, withRun, new Vector2(200f, 0f), 0f).Clip.Should().Be("walk", "walk speed walks");
         tracker.Locomote(2UL, withRun, new Vector2(450f, 0f), 0f).Clip.Should().Be("run");
@@ -182,8 +182,8 @@ public sealed class AnimationLayeringTests
     public void StrideOf_ClipWithoutStride_FallsBackToRigHeight()
     {
         CompiledVectorRig rig = Rig(("idle", ConstantClip(0f, true)));
-        ActorAnimStateTracker.StrideOf(ConstantClip(0f, true), rig).Should().Be(34f * ActorAnimStateTracker.FallbackStrideHeights);
-        ActorAnimStateTracker.StrideOf(Walk(0.5f, 90f), rig).Should().Be(90f);
+        ActorAnimationTracker.StrideOf(ConstantClip(0f, true), rig).Should().Be(34f * ActorAnimationTracker.FallbackStrideHeights);
+        ActorAnimationTracker.StrideOf(Walk(0.5f, 90f), rig).Should().Be(90f);
     }
 
     [Fact]
@@ -292,7 +292,7 @@ public sealed class AnimationLayeringTests
         {
             CapeSpring = s_spring,
         };
-        ActorAnimStateTracker tracker = new();
+        ActorAnimationTracker tracker = new();
 
         RigPoseLayers first = tracker.StepSecondary(1UL, rig, 200f, 0f);
 

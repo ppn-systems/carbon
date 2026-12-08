@@ -60,7 +60,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
     private GraphicsQuality? _qualityChoice;
     private PostPassPlan _plan = PostPassPlan.For(GraphicsQuality.Low);
     private readonly Atmosphere _atmosphere;
-    private readonly IVectorArtStore? _art;
+    private readonly IVectorArtLibrary? _art;
     private readonly WorldActorRenderer _actors;
     private readonly CombatFeedbackTracker _feedback = new();
     private readonly ImpactPresenter _impact = new();
@@ -78,7 +78,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
     private readonly List<GroundRenderItem> _groundSortList = new(2048);
     private readonly List<CanopyRenderItem> _canopySortList = new(1024);
     private readonly List<DestroyedPropRenderItem> _remnantList = new(512);
-    private readonly List<DamagedPropHudMarker> _damagedProps = new(64);
+    private readonly List<DamagedPropOverlayMarker> _damagedProps = new(64);
 
     private readonly string[] _modVfxDirectories;
     private PointOfInterestResolver? _landmarks;
@@ -98,7 +98,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
     public WorldSceneRenderer(
         IGraphicsDevice device,
         DesktopOptions options,
-        IVectorArtStore? artRepository = null,
+        IVectorArtLibrary? artRepository = null,
         ModAssetRoots? modAssets = null)
     {
         _device = device ?? throw new ArgumentNullException(nameof(device));
@@ -156,7 +156,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
     public float RainIntensity => _atmosphere.Rain;
 
     /// <summary>Gets the declarative vector-art repository shared with HUD widgets.</summary>
-    public IVectorArtStore? VectorArt => _art;
+    public IVectorArtLibrary? VectorArt => _art;
 
     /// <summary>Gets the combat &amp; gathering feedback tracker shared with HUD target unit frames.</summary>
     public CombatFeedbackTracker FeedbackTracker => _feedback;

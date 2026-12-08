@@ -7,7 +7,7 @@ using System.Numerics;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Ui.Fonts;
-using Carbon.Desktop.Ui.UiSkin;
+using Carbon.Desktop.Ui.Skin;
 using Carbon.Desktop.VectorArt;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
@@ -58,7 +58,7 @@ internal sealed class MinimapRadarWidget : IMinimapTextureSink, IDisposable
     private readonly IGraphicsDevice _device;
     private Texture2D? _atlas;
     private ChunkWorld2D? _boundWorld;
-    private IVectorArtStore? _boundArt;
+    private IVectorArtLibrary? _boundArt;
     private MinimapView _view;
     private int _iconCount;
     private int _zoomLevel = MinimapView.DefaultZoomLevel;
@@ -136,7 +136,7 @@ internal sealed class MinimapRadarWidget : IMinimapTextureSink, IDisposable
         SpriteBatch spriteBatch,
         NineSliceUiSkin skin,
         IWorldTerrainView world,
-        IVectorArtStore? art,
+        IVectorArtLibrary? art,
         int viewportWidth)
     {
         ArgumentNullException.ThrowIfNull(world);
@@ -201,7 +201,7 @@ internal sealed class MinimapRadarWidget : IMinimapTextureSink, IDisposable
         IWorldTerrainView world,
         INpcCapabilityLookup npcs,
         ulong lockedTargetNetworkId,
-        IVectorArtStore? art,
+        IVectorArtLibrary? art,
         int viewportWidth,
         ExploredMapArchive? archive = null,
         float animTime = 0f)

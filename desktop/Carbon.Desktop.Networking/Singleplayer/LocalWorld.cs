@@ -63,13 +63,13 @@ public sealed class LocalWorld : ILocalWorld, IDisposable
         await this.StopAsync().ConfigureAwait(false);
         ObjectDisposedException.ThrowIf(Volatile.Read(ref _disposed) != 0, this);
 
-        (string hostBinary, string workingDir) = LocalHostLaunchSpec.PrepareBinary(_options.HostBinaryPath);
+        (string hostBinary, string workingDir) = LocalHostLaunchOptions.PrepareBinary(_options.HostBinaryPath);
         _ = Directory.CreateDirectory(world.WorldDirectory);
 
         for (int attempt = 1; attempt <= MaxStartAttempts; attempt++)
         {
             (ProcessStartInfo startInfo, ushort tcpPort, ushort udpPort, string secret) =
-                LocalHostLaunchSpec.CreateStartInfo(hostBinary, workingDir, world, _options.ResolveEffectiveModsDirectory());
+                LocalHostLaunchOptions.CreateStartInfo(hostBinary, workingDir, world, _options.ResolveEffectiveModsDirectory());
 
             Process process = new() { StartInfo = startInfo, EnableRaisingEvents = true };
             if (!process.Start())
@@ -105,7 +105,7 @@ public sealed class LocalWorld : ILocalWorld, IDisposable
             catch (Exception ex) when (ex is not OutOfMemoryException)
             {
                 await this.StopAsync().ConfigureAwait(false);
-                LocalHostLaunchSpec.TryWriteLaunchLog(world.WorldDirectory, attempt, hostBinary, workingDir, tcpPort, udpPort, ex, stdoutTail, stderrTail);
+                LocalHostLaunchOptions.TryWriteLaunchLog(world.WorldDirectory, attempt, hostBinary, workingDir, tcpPort, udpPort, ex, stdoutTail, stderrTail);
 
                 if (attempt < MaxStartAttempts &&
                     !cancellationToken.IsCancellationRequested &&

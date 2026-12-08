@@ -22,7 +22,7 @@ internal static class VectorPropRenderer
     public static void DrawGround(
         GeometryBatch batch,
         in MapProp prop,
-        IVectorArtStore? art,
+        IVectorArtLibrary? art,
         Vector2 shakeOffset = default,
         float hitFlash = 0f,
         float swayX = 0f)
@@ -107,7 +107,7 @@ internal static class VectorPropRenderer
     public static void DrawCanopy(
         GeometryBatch batch,
         in MapProp prop,
-        IVectorArtStore? art,
+        IVectorArtLibrary? art,
         byte alpha,
         float swayX = 0f,
         float damageTilt = 0f)
@@ -142,7 +142,7 @@ internal static class VectorPropRenderer
     public static void DrawDestroyedRemnant(
         GeometryBatch batch,
         in MapProp prop,
-        IVectorArtStore? art)
+        IVectorArtLibrary? art)
     {
         // A tree cleared at a growing stage (a dug-up stump, a cut sapling or young tree; ADR-040) leaves a clear tile.
         if (prop.GrowthStage != TreeGrowthStage.Mature || art is null || !art.TryGetProp((byte)prop.Type, out CompiledPropArt? propArt))
@@ -188,7 +188,7 @@ internal static class VectorPropRenderer
 
     public static bool TryGetLight(
         in MapProp prop,
-        IVectorArtStore? art,
+        IVectorArtLibrary? art,
         out Vector2 position,
         out float radius,
         out ColorRgba color,

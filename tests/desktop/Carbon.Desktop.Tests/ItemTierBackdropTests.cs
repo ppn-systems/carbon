@@ -47,11 +47,11 @@ public sealed class ItemTierBackdropTests
 
         int backdrop = source.IndexOf("ItemTierBackdrop.Draw(", StringComparison.Ordinal);
         int icon = source.IndexOf("GearIcon.Draw(batch, itemArt", StringComparison.Ordinal);
-        int frame = source.IndexOf("EnhancementSlotDecor.DrawFrame(", StringComparison.Ordinal);
+        int frame = source.IndexOf("EnhancementSlotOverlay.DrawFrame(", StringComparison.Ordinal);
 
         backdrop.Should().BeGreaterThan(0, "the slot render path draws the tier backdrop");
         icon.Should().BeGreaterThan(backdrop, "the icon (with its forge sheen and enchant aura) goes over the backdrop");
         frame.Should().BeGreaterThan(icon, "the forge corner frame and badge go on top");
-        source.Should().NotContain("EnhancementSlotDecor.DrawFill(", "prompt #19: the item carries the forge effect, not a slot fill");
+        source.Should().NotContain("EnhancementSlotOverlay.DrawFill(", "prompt #19: the item carries the forge effect, not a slot fill");
     }
 }

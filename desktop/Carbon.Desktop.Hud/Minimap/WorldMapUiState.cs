@@ -41,7 +41,7 @@ public sealed class WorldMapUiState
     /// Currently armed pin icon selected from the toolbar before clicking on the map, or <see langword="null"/> when
     /// browsing/panning in pointer mode.
     /// </summary>
-    public MapPinIcon? ArmedPinIcon { get; set; }
+    public MapPinIconKind? ArmedPinIcon { get; set; }
 
     /// <summary>Pin ID currently selected for renaming, icon change, tracking, or deletion (<c>0</c> when none).</summary>
     public long SelectedPinId { get; set; }

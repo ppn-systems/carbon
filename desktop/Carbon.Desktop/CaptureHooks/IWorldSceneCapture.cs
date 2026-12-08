@@ -6,7 +6,7 @@ using System.Numerics;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Input;
 using Carbon.Desktop.Rendering.Feedback;
-using Carbon.Graphics.Scenes.Management;
+using Carbon.Graphics.Scenes.Director;
 
 namespace Carbon.Desktop.CaptureHooks;
 

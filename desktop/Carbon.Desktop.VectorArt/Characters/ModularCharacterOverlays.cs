@@ -52,7 +52,7 @@ internal static class ModularCharacterOverlays
         float sy,
         bool isNorth,
         ushort chestId,
-        IVectorArtStore? art,
+        IVectorArtLibrary? art,
         float hitFlash,
         byte forgeLevel = 0,
         byte glow = 0,
@@ -88,7 +88,7 @@ internal static class ModularCharacterOverlays
         bool isNorth,
         bool isSide,
         VisualEquipmentLoadout eq,
-        IVectorArtStore? art,
+        IVectorArtLibrary? art,
         float hitFlash,
         float fxTime = 0f)
     {
@@ -141,7 +141,7 @@ internal static class ModularCharacterOverlays
         bool isNorth,
         bool isSide,
         ushort chestId,
-        IVectorArtStore? art,
+        IVectorArtLibrary? art,
         float hitFlash,
         byte forgeLevel = 0,
         byte glow = 0,
@@ -390,7 +390,7 @@ internal static class ModularCharacterOverlays
         bool isSouth,
         bool isNorth,
         ushort headId,
-        IVectorArtStore? art,
+        IVectorArtLibrary? art,
         float hitFlash,
         byte forgeLevel = 0,
         byte glow = 0,
@@ -488,7 +488,7 @@ internal static class ModularCharacterOverlays
 
     private static (ColorRgba Main, ColorRgba Trim) ResolveArmorColors(
         ushort itemId,
-        IVectorArtStore? art,
+        IVectorArtLibrary? art,
         ColorRgba defaultPrimary,
         ColorRgba defaultTrim,
         byte forgeLevel = 0)
@@ -525,7 +525,7 @@ internal static class ModularCharacterOverlays
         return ApplyFlash(forgeLevel == 0 ? s_outline : EnhancementTierStyles.Get(forgeLevel).Tint.ApplyOutline(s_outline), hitFlash * 0.45f);
     }
 
-    private static (ColorRgba Main, ColorRgba Light, ColorRgba Dark) ResolveCapePalette(ushort chestId, IVectorArtStore? art)
+    private static (ColorRgba Main, ColorRgba Light, ColorRgba Dark) ResolveCapePalette(ushort chestId, IVectorArtLibrary? art)
     {
         if (art is not null && art.TryGetItem(chestId, out CompiledItemVectorArt? itemArt) && itemArt.ArmorPrimaryColor.A > 0)
         {

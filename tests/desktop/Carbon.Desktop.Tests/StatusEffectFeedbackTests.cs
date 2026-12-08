@@ -5,11 +5,11 @@ using Carbon.Combat.Statuses.Config;
 using Carbon.Desktop.Abstractions.StatusEffects;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Hud;
-using Carbon.Desktop.Rendering.World;
 using Carbon.Graphics.Batching.Common;
 using FluentAssertions;
 using NSubstitute;
 using Xunit;
+using Carbon.Desktop.Rendering.Effects;
 
 namespace Carbon.Desktop.Tests;
 
@@ -43,13 +43,13 @@ public sealed class StatusEffectFeedbackTests
     [Fact]
     public void Update_WhileSlowed_KeepsTheLastSixPositionsNewestFirstAndClearsWhenTheSlowEnds()
     {
-        SlowTrail trail = new();
+        SlowEffectTrail trail = new();
         for (int i = 0; i < 9; i++)
         {
             trail.Update(new Vector2(i * 10f, 0f), dt: 0.07f, slowed: true);
         }
 
-        trail.Count.Should().Be(SlowTrail.Capacity);
+        trail.Count.Should().Be(SlowEffectTrail.Capacity);
         trail.Get(0).Should().Be(new Vector2(80f, 0f));
         trail.Get(5).Should().Be(new Vector2(30f, 0f));
 

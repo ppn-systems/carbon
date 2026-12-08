@@ -5,7 +5,7 @@ using System.Numerics;
 using Carbon.Contracts.Identity;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Ui.Menu.Widgets;
-using Carbon.Desktop.Ui.UiSkin;
+using Carbon.Desktop.Ui.Skin;
 using Carbon.Desktop.VectorArt;
 using Carbon.Desktop.VectorArt.Animation;
 using Carbon.Desktop.VectorArt.Characters;
@@ -100,7 +100,7 @@ internal sealed class CharacterStagePreview(bool enableMotion)
     public void DrawGeometry(
         GeometryBatch batch,
         in RectangleF stageCard,
-        IVectorArtStore? vectorArt,
+        IVectorArtLibrary? vectorArt,
         RaceCatalog? races,
         CharacterLook previewLook,
         HeroArchetypeClass previewClass,

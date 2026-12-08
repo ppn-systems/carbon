@@ -303,5 +303,5 @@ internal sealed class MenuBackdrop : IDisposable
         return maxX >= view.X && minX <= view.Right && maxY >= view.Y && minY <= view.Bottom;
     }
 
-    private sealed record Prepared(ChunkWorld2D World, Chunk2D[] Chunks, Vector2 Centre, IVectorArtStore? Art);
+    private sealed record Prepared(ChunkWorld2D World, Chunk2D[] Chunks, Vector2 Centre, IVectorArtLibrary? Art);
 }

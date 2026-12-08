@@ -20,7 +20,7 @@ namespace Carbon.Desktop.Hud.Minimap;
 internal static class MinimapPalette
 {
     /// <summary>Returns the biome base colour (the art library's, or a built-in fallback when art is missing).</summary>
-    internal static ColorRgba GetBiomeColor(BiomeKind biome, IVectorArtStore? art)
+    internal static ColorRgba GetBiomeColor(BiomeKind biome, IVectorArtLibrary? art)
     {
         if (art is not null && art.TryGetBiome((byte)biome, out CompiledBiomeArt? biomeArt))
         {
@@ -53,7 +53,7 @@ internal static class MinimapPalette
     /// <param name="northHeightLevel">Height level of the tile to the north (same as the tile when unknown).</param>
     /// <param name="art">Art library for biome colours.</param>
     /// <param name="westHeightLevel">Optional height level of the tile to the west for east-west contour shading.</param>
-    internal static ColorRgba GetTileColor(in MapTile tile, byte northHeightLevel, IVectorArtStore? art, byte? westHeightLevel = null)
+    internal static ColorRgba GetTileColor(in MapTile tile, byte northHeightLevel, IVectorArtLibrary? art, byte? westHeightLevel = null)
     {
         ColorRgba baseColor = GetBiomeColor(tile.Biome, art);
         float shade = 0.92f + (0.05f * Math.Min((int)tile.HeightLevel, 3));
@@ -97,7 +97,7 @@ internal static class MinimapPalette
     /// on water touching land, darker tree canopies, and buildings (roofs, walls, floors and streets) from
     /// <paramref name="world"/>'s building grid. Allocation-free.
     /// </summary>
-    internal static void BakeChunk(Chunk2D chunk, ChunkWorld2D? world, IVectorArtStore? art, Span<byte> pixelDest, Span<byte> biomeDest = default)
+    internal static void BakeChunk(Chunk2D chunk, ChunkWorld2D? world, IVectorArtLibrary? art, Span<byte> pixelDest, Span<byte> biomeDest = default)
     {
         Chunk2D? north = null;
         Chunk2D? south = null;

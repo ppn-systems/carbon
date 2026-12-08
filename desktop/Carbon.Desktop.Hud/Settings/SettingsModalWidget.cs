@@ -1,0 +1,438 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using System.Collections.Generic;
+using System.Numerics;
+using Carbon.Desktop.Abstractions.Configuration;
+using Carbon.Desktop.Abstractions.Localization;
+using Carbon.Desktop.Ui.Skin;
+using Carbon.Graphics.Batching.Common;
+using Carbon.Graphics.Batching.Sprites;
+using Carbon.Graphics.Fonts.Rendering;
+using static Carbon.Desktop.Hud.Settings.SettingsModalLayout;
+
+namespace Carbon.Desktop.Hud.Settings;
+
+/// <summary>
+/// Minecraft-style Pause &amp; Options hierarchy (<c>[ESC]</c>): Page 0 (<c>Game Menu</c>) with Back to Game, side-by-side
+/// Options, Music &amp; Sounds &amp; Controls, and Back to Title Screen; delegating tab rendering &amp; input to focused pages (SRP).
+/// </summary>
+internal sealed class SettingsModalWidget
+{
+    private readonly CachedText _languageButtonText = new();
+    private readonly LocalCheatsConfirmDialog _cheatsConfirmDialog = new();
+    private SettingsPage _page = SettingsPage.Menu;
+
+    /// <summary>Gets or sets the audio output devices offered by the Output row (empty = system default only).</summary>
+    public IReadOnlyList<string> AudioDevices { get; set; } = [];
+
+    /// <summary>Gets the active page of the Settings modal (for tests).</summary>
+    internal SettingsPage CurrentPage => _page;
+
+    /// <summary>Gets whether the first-time singleplayer Allow Cheats confirmation dialog is open (tests).</summary>
+    internal bool IsConfirmingLocalCheats => _cheatsConfirmDialog.IsOpen;
+
+    /// <summary>Selects the Game Menu, Options, Controls, or Audio page.</summary>
+    /// <param name="page">Target settings page.</param>
+    public void SelectTab(SettingsPage page)
+    {
+        _cheatsConfirmDialog.Dismiss();
+        _page = page is >= SettingsPage.Menu and <= SettingsPage.Audio ? page : SettingsPage.Menu;
+    }
+
+    /// <summary>Returns from Options, Controls, or Audio back to Game Menu; returns <see langword="false"/> on Game Menu.</summary>
+    public bool HandleEscape()
+    {
+        if (_cheatsConfirmDialog.IsOpen)
+        {
+            _cheatsConfirmDialog.Dismiss();
+            return true;
+        }
+
+        if (_page != SettingsPage.Menu)
+        {
+            _page = SettingsPage.Menu;
+            return true;
+        }
+
+        return false;
+    }
+
+    public bool ContainsPoint(Vector2 mousePos, int viewportWidth, int viewportHeight, bool isSingleplayer = false)
+    {
+        if (_cheatsConfirmDialog.IsOpen && _page == SettingsPage.Options && isSingleplayer)
+        {
+            return true;
+        }
+
+        (float ox, float oy, float w, float h) = this.ComputeFrame(viewportWidth, viewportHeight, isSingleplayer);
+        return mousePos.X >= ox && mousePos.X <= ox + w && mousePos.Y >= oy && mousePos.Y <= oy + h;
+    }
+
+    internal int HitAudioSlider(Vector2 mousePos, int viewportWidth, int viewportHeight)
+    {
+        if (_page != SettingsPage.Audio)
+        {
+            return -1;
+        }
+
+        (float ox, float oy, _, _) = this.ComputeFrame(viewportWidth, viewportHeight);
+        return SettingsAudioPage.HitSlider(mousePos, ox, oy);
+    }
+
+    internal bool UpdateAudioSlider(int sliderIndex, Vector2 mousePos, UiSettings settings, int viewportWidth, int viewportHeight)
+    {
+        ArgumentNullException.ThrowIfNull(settings);
+        if (_page != SettingsPage.Audio)
+        {
+            return false;
+        }
+
+        (float ox, float oy, _, _) = this.ComputeFrame(viewportWidth, viewportHeight);
+        return SettingsAudioPage.UpdateSlider(sliderIndex, mousePos, settings, ox, oy);
+    }
+
+    public SettingsModalAction HandleClick(
+        Vector2 mousePos,
+        UiSettings settings,
+        int viewportWidth,
+        int viewportHeight,
+        SettingsModalContext context)
+    {
+        ArgumentNullException.ThrowIfNull(settings);
+        if (_cheatsConfirmDialog.IsOpen && _page == SettingsPage.Options && context.IsSingleplayer)
+        {
+            return _cheatsConfirmDialog.HandleClick(mousePos, viewportWidth, viewportHeight);
+        }
+
+        (float ox, float oy, float w, _) = this.ComputeFrame(viewportWidth, viewportHeight, context.IsSingleplayer);
+
+        if (_page == SettingsPage.Menu)
+        {
+            return this.HandleMenuClick(mousePos, settings, ox, oy);
+        }
+
+        if (GetDoneButtonRect(ox, oy, w, _page, context.IsSingleplayer).Contains(mousePos))
+        {
+            _page = SettingsPage.Menu;
+            return SettingsModalAction.SettingChanged;
+        }
+
+        return _page switch
+        {
+            SettingsPage.Options => SettingsOptionsPage.HandleClick(mousePos, settings, ox, oy, context, _cheatsConfirmDialog),
+            SettingsPage.Audio => SettingsAudioPage.HandleClick(mousePos, settings, ox, oy, this.AudioDevices),
+            SettingsPage.Menu or SettingsPage.Controls or _ => SettingsModalAction.None,
+        };
+    }
+
+    public SettingsModalAction HandleClick(
+        Vector2 mousePos,
+        UiSettings settings,
+        int viewportWidth,
+        int viewportHeight,
+        bool isSingleplayer = false,
+        bool localCheatsEnabled = false,
+        bool localCheatsUsed = false) =>
+        this.HandleClick(mousePos, settings, viewportWidth, viewportHeight, new SettingsModalContext(isSingleplayer, localCheatsEnabled, localCheatsUsed));
+
+    public void DrawSkin(
+        SpriteBatch spriteBatch,
+        NineSliceUiSkin skin,
+        UiSettings settings,
+        int viewportWidth,
+        int viewportHeight,
+        Vector2? mouseScreenPos,
+        bool isSingleplayer = false,
+        bool localCheatsEnabled = false) =>
+        this.DrawSkin(spriteBatch, skin, settings, viewportWidth, viewportHeight, mouseScreenPos, new SettingsModalContext(isSingleplayer, localCheatsEnabled));
+
+    public void DrawSkin(
+        SpriteBatch spriteBatch,
+        NineSliceUiSkin skin,
+        UiSettings settings,
+        int viewportWidth,
+        int viewportHeight,
+        Vector2? mouseScreenPos,
+        SettingsModalContext context)
+    {
+        ArgumentNullException.ThrowIfNull(spriteBatch);
+        ArgumentNullException.ThrowIfNull(skin);
+        ArgumentNullException.ThrowIfNull(settings);
+
+        if (_cheatsConfirmDialog.IsOpen && _page == SettingsPage.Options && context.IsSingleplayer)
+        {
+            LocalCheatsConfirmDialog.DrawSkin(spriteBatch, skin, viewportWidth, viewportHeight, mouseScreenPos);
+            return;
+        }
+
+        (float ox, float oy, float w, _) = this.ComputeFrame(viewportWidth, viewportHeight, context.IsSingleplayer);
+
+        if (_page == SettingsPage.Menu)
+        {
+            DrawMenuSkin(spriteBatch, skin, ox, oy, mouseScreenPos);
+            return;
+        }
+
+        if (_page == SettingsPage.Audio)
+        {
+            SettingsAudioPage.DrawSkin(spriteBatch, skin, settings, ox, oy, mouseScreenPos);
+        }
+        else if (_page == SettingsPage.Options)
+        {
+            SettingsOptionsPage.DrawSkin(spriteBatch, skin, settings, ox, oy, mouseScreenPos, context);
+        }
+        else
+        {
+            SettingsControlsPage.DrawSkin(spriteBatch, skin, ox, oy);
+        }
+
+        RectangleF doneRect = GetDoneButtonRect(ox, oy, w, _page, context.IsSingleplayer);
+        bool hoverDone = mouseScreenPos.HasValue && doneRect.Contains(mouseScreenPos.Value);
+        skin.DrawButton(
+            spriteBatch,
+            in doneRect,
+            hoverDone ? UiPalette.ConfirmHoverFill : UiPalette.ConfirmFill,
+            UiPalette.ConfirmBorder);
+    }
+
+    public void DrawText(
+        SpriteBatch spriteBatch,
+        BitmapFont font,
+        UiSettings settings,
+        int viewportWidth,
+        int viewportHeight,
+        bool isSingleplayer = false,
+        bool showTitle = true,
+        bool localCheatsEnabled = false) =>
+        this.DrawText(spriteBatch, font, settings, viewportWidth, viewportHeight, new SettingsModalContext(isSingleplayer, localCheatsEnabled), showTitle);
+
+    public void DrawText(
+        SpriteBatch spriteBatch,
+        BitmapFont font,
+        UiSettings settings,
+        int viewportWidth,
+        int viewportHeight,
+        SettingsModalContext context,
+        bool showTitle = true)
+    {
+        ArgumentNullException.ThrowIfNull(spriteBatch);
+        ArgumentNullException.ThrowIfNull(font);
+        ArgumentNullException.ThrowIfNull(settings);
+
+        ColorRgba black = UiPalette.TextOutline;
+        if (_cheatsConfirmDialog.IsOpen && _page == SettingsPage.Options && context.IsSingleplayer)
+        {
+            LocalCheatsConfirmDialog.DrawText(spriteBatch, font, viewportWidth, viewportHeight);
+            return;
+        }
+
+        (float ox, float oy, float w, _) = this.ComputeFrame(viewportWidth, viewportHeight, context.IsSingleplayer);
+
+        if (showTitle)
+        {
+            string headingKey = _page switch
+            {
+                SettingsPage.Options => "settings.title",
+                SettingsPage.Controls => "settings.controls_title",
+                SettingsPage.Audio => "settings.audio_title",
+                SettingsPage.Menu or _ => "settings.game_menu",
+            };
+            RectangleF titleBand = new(ox + 10f, oy + 6f, w - 20f, 32f);
+            float titleScale = _page == SettingsPage.Menu ? 1.25f : 1.15f;
+            NineSliceUiSkin.DrawCenteredText(spriteBatch, font, GameText.Get(headingKey), in titleBand, UiPalette.TextWarm, black, titleScale);
+        }
+
+        if (_page == SettingsPage.Menu)
+        {
+            this.DrawMenuText(spriteBatch, font, ox, oy, context, black);
+            return;
+        }
+
+        if (_page == SettingsPage.Audio)
+        {
+            SettingsAudioPage.DrawText(spriteBatch, font, settings, ox, oy, black);
+        }
+        else if (_page == SettingsPage.Options)
+        {
+            SettingsOptionsPage.DrawText(spriteBatch, font, settings, ox, oy, context, black);
+        }
+        else
+        {
+            SettingsControlsPage.DrawText(spriteBatch, font, ox, oy, black);
+        }
+
+        NineSliceUiSkin.DrawCenteredText(spriteBatch, font, GameText.Get("settings.done"), GetDoneButtonRect(ox, oy, w, _page, context.IsSingleplayer), UiPalette.TextPrimary, black, 1f);
+    }
+
+    internal static int NextCameraZoomPreset(int current) => UiSettings.NextCameraZoomPreset(current);
+
+    internal static string ZoomLabelKey(int preset) => SettingsOptionLabels.ZoomLabelKey(preset);
+
+    internal static GraphicsQuality NextGraphicsQuality(GraphicsQuality current) => UiSettings.NextGraphicsQuality(current);
+
+    internal static string GraphicsQualityLabelKey(GraphicsQuality quality) => SettingsOptionLabels.GraphicsQualityLabelKey(quality);
+
+    internal static float? NextUiScaleChoice(float? current) => UiSettings.NextUiScaleChoice(current);
+
+    internal static int? NextPixelScaleChoice(int? current) => UiSettings.NextPixelScaleChoice(current);
+
+    internal static string UiScaleLabelKey(float? choice) => SettingsOptionLabels.UiScaleLabelKey(choice);
+
+    internal static int SliderValueAt(in RectangleF row, float mouseX) => SettingsAudioPage.SliderValueAt(in row, mouseX);
+
+    internal static string NextAudioDevice(string current, IReadOnlyList<string> devices) => SettingsAudioPage.NextAudioDevice(current, devices);
+
+    internal static RectangleF GetMenuBackToGameRectForTesting(int viewportWidth, int viewportHeight)
+    {
+        (float ox, float oy) = OriginFor(MenuPanelW, MenuPanelH, viewportWidth, viewportHeight);
+        return GetMenuBackToGameRect(ox, oy);
+    }
+
+    internal static RectangleF GetMenuOptionsRectForTesting(int viewportWidth, int viewportHeight)
+    {
+        (float ox, float oy) = OriginFor(MenuPanelW, MenuPanelH, viewportWidth, viewportHeight);
+        return GetMenuOptionsRect(ox, oy);
+    }
+
+    internal static RectangleF GetMenuControlsRectForTesting(int viewportWidth, int viewportHeight)
+    {
+        (float ox, float oy) = OriginFor(MenuPanelW, MenuPanelH, viewportWidth, viewportHeight);
+        return GetMenuControlsRect(ox, oy);
+    }
+
+    internal static RectangleF GetMenuAudioRectForTesting(int viewportWidth, int viewportHeight)
+    {
+        (float ox, float oy) = OriginFor(MenuPanelW, MenuPanelH, viewportWidth, viewportHeight);
+        return GetMenuAudioRect(ox, oy);
+    }
+
+    internal static RectangleF GetMenuLanguageRectForTesting(int viewportWidth, int viewportHeight)
+    {
+        (float ox, float oy) = OriginFor(MenuPanelW, MenuPanelH, viewportWidth, viewportHeight);
+        return GetMenuLanguageRect(ox, oy);
+    }
+
+    /// <summary>Gets the Audio page row <paramref name="index"/> rectangle (tests).</summary>
+    internal static RectangleF GetAudioRowRectForTesting(int viewportWidth, int viewportHeight, int index)
+    {
+        (float ox, float oy) = OriginFor(OptionsPanelW, OptionsPanelH, viewportWidth, viewportHeight);
+        return GetOptionButtonRect(ox, oy, index / 2, index % 2);
+    }
+
+    internal static RectangleF GetMenuReturnToTitleRectForTesting(int viewportWidth, int viewportHeight)
+    {
+        (float ox, float oy) = OriginFor(MenuPanelW, MenuPanelH, viewportWidth, viewportHeight);
+        return GetMenuReturnToTitleRect(ox, oy);
+    }
+
+    internal static RectangleF GetDoneButtonRectForTesting(int viewportWidth, int viewportHeight, bool controlsPage, bool isSingleplayer = false)
+    {
+        float w = controlsPage ? ControlsPanelW : OptionsPanelW;
+        float h = controlsPage ? ControlsPanelH : (isSingleplayer ? OptionsSingleplayerPanelH : OptionsPanelH);
+        (float ox, float oy) = OriginFor(w, h, viewportWidth, viewportHeight);
+        return GetDoneButtonRect(ox, oy, w, controlsPage ? SettingsPage.Controls : SettingsPage.Options, isSingleplayer);
+    }
+
+    internal static RectangleF GetLocalCheatsButtonRectForTesting(int viewportWidth, int viewportHeight)
+    {
+        (float ox, float oy) = OriginFor(OptionsPanelW, OptionsSingleplayerPanelH, viewportWidth, viewportHeight);
+        return GetLocalCheatsButtonRect(ox, oy);
+    }
+
+    internal static RectangleF GetCheatsConfirmAcceptRectForTesting(int viewportWidth, int viewportHeight)
+    {
+        RectangleF dialog = GetCheatsConfirmDialogRect(viewportWidth, viewportHeight);
+        return GetCheatsConfirmAcceptRect(in dialog);
+    }
+
+    internal static RectangleF GetCheatsConfirmCancelRectForTesting(int viewportWidth, int viewportHeight)
+    {
+        RectangleF dialog = GetCheatsConfirmDialogRect(viewportWidth, viewportHeight);
+        return GetCheatsConfirmCancelRect(in dialog);
+    }
+
+    private (float Ox, float Oy, float Width, float Height) ComputeFrame(int viewportWidth, int viewportHeight, bool isSingleplayer = false) =>
+        Frame(_page, viewportWidth, viewportHeight, isSingleplayer);
+
+    private SettingsModalAction HandleMenuClick(Vector2 mousePos, UiSettings settings, float ox, float oy)
+    {
+        if (GetMenuBackToGameRect(ox, oy).Contains(mousePos))
+        {
+            return SettingsModalAction.Resume;
+        }
+
+        if (GetMenuOptionsRect(ox, oy).Contains(mousePos))
+        {
+            _page = SettingsPage.Options;
+            return SettingsModalAction.SettingChanged;
+        }
+
+        if (GetMenuControlsRect(ox, oy).Contains(mousePos))
+        {
+            _page = SettingsPage.Controls;
+            return SettingsModalAction.SettingChanged;
+        }
+
+        if (GetMenuAudioRect(ox, oy).Contains(mousePos))
+        {
+            _page = SettingsPage.Audio;
+            return SettingsModalAction.SettingChanged;
+        }
+
+        if (GetMenuLanguageRect(ox, oy).Contains(mousePos))
+        {
+            SettingsOptionsPage.CycleLanguage(settings);
+            settings.Save();
+            return SettingsModalAction.SettingChanged;
+        }
+
+        if (GetMenuReturnToTitleRect(ox, oy).Contains(mousePos))
+        {
+            return SettingsModalAction.ReturnToTitle;
+        }
+
+        return SettingsModalAction.None;
+    }
+
+    private static void DrawMenuSkin(SpriteBatch spriteBatch, NineSliceUiSkin skin, float ox, float oy, Vector2? mouseScreenPos)
+    {
+        RectangleF backBtn = GetMenuBackToGameRect(ox, oy);
+        bool backHover = mouseScreenPos.HasValue && backBtn.Contains(mouseScreenPos.Value);
+        skin.DrawButton(
+            spriteBatch,
+            in backBtn,
+            backHover ? UiPalette.ConfirmHoverFill : UiPalette.ConfirmFill,
+            UiPalette.ConfirmBorder);
+
+        DrawNeutralMenuButton(spriteBatch, skin, GetMenuOptionsRect(ox, oy), mouseScreenPos);
+        DrawNeutralMenuButton(spriteBatch, skin, GetMenuAudioRect(ox, oy), mouseScreenPos);
+        DrawNeutralMenuButton(spriteBatch, skin, GetMenuControlsRect(ox, oy), mouseScreenPos);
+        DrawNeutralMenuButton(spriteBatch, skin, GetMenuLanguageRect(ox, oy), mouseScreenPos);
+        DrawNeutralMenuButton(spriteBatch, skin, GetMenuReturnToTitleRect(ox, oy), mouseScreenPos);
+    }
+
+    private void DrawMenuText(SpriteBatch spriteBatch, BitmapFont font, float ox, float oy, SettingsModalContext context, ColorRgba black)
+    {
+        DrawCenteredMenuLabel(spriteBatch, font, GameText.Get("settings.back_to_game"), GetMenuBackToGameRect(ox, oy), black);
+        DrawCenteredMenuLabel(spriteBatch, font, GameText.Get("menu.options"), GetMenuOptionsRect(ox, oy), black);
+        DrawCenteredMenuLabel(spriteBatch, font, GameText.Get("options.music_sounds"), GetMenuAudioRect(ox, oy), black);
+        DrawCenteredMenuLabel(spriteBatch, font, GameText.Get("options.controls"), GetMenuControlsRect(ox, oy), black);
+        string langText = _languageButtonText.Format("settings.language_button", new TextArg("name", GameText.Current.Locale.NativeName));
+        DrawCenteredMenuLabel(spriteBatch, font, langText, GetMenuLanguageRect(ox, oy), black);
+        DrawCenteredMenuLabel(spriteBatch, font, GameText.Get(context.IsSingleplayer ? "settings.save_and_quit" : "settings.return_to_title"), GetMenuReturnToTitleRect(ox, oy), black);
+    }
+
+    private static void DrawNeutralMenuButton(SpriteBatch spriteBatch, NineSliceUiSkin skin, RectangleF rect, Vector2? mouseScreenPos)
+    {
+        bool hover = mouseScreenPos.HasValue && rect.Contains(mouseScreenPos.Value);
+        skin.DrawButton(
+            spriteBatch,
+            in rect,
+            hover ? UiPalette.SlotHoverFill : UiPalette.CardFill,
+            hover ? UiPalette.BorderActive : UiPalette.BorderOuter);
+    }
+
+    private static void DrawCenteredMenuLabel(SpriteBatch spriteBatch, BitmapFont font, string text, RectangleF rect, ColorRgba outline) =>
+        NineSliceUiSkin.DrawCenteredTruncatedText(spriteBatch, font, text, in rect, rect.Width - 16f, UiPalette.TextPrimary, outline, 1f);
+}

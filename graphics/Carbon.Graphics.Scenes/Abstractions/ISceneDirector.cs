@@ -2,7 +2,7 @@
 
 using System;
 using Carbon.Graphics.Batching.Sprites;
-using Carbon.Graphics.Scenes.Management;
+using Carbon.Graphics.Scenes.Transitions;
 
 namespace Carbon.Graphics.Scenes.Abstractions;
 
@@ -27,7 +27,7 @@ public interface ISceneDirector : IDisposable
     /// <typeparam name="T">The concrete scene type to instantiate and mount.</typeparam>
     /// <param name="data">Optional payload data transferred into the next scene.</param>
     /// <param name="transitionDuration">Duration in seconds for fade transitions (0.0 for immediate swap).</param>
-    void ChangeScene<T>(SceneTransitionData? data = null, float transitionDuration = 0f) where T : IScene, new();
+    void ChangeScene<T>(SceneTransitionPayload? data = null, float transitionDuration = 0f) where T : IScene, new();
 
     /// <summary>
     /// Initiates a full scene change transition to an existing scene instance.
@@ -35,14 +35,14 @@ public interface ISceneDirector : IDisposable
     /// <param name="nextScene">The scene to mount as active.</param>
     /// <param name="data">Optional payload data transferred into the next scene.</param>
     /// <param name="transitionDuration">Duration in seconds for fade transitions (0.0 for immediate swap).</param>
-    void ChangeScene(IScene nextScene, SceneTransitionData? data = null, float transitionDuration = 0f);
+    void ChangeScene(IScene nextScene, SceneTransitionPayload? data = null, float transitionDuration = 0f);
 
     /// <summary>
     /// Pushes a modal scene onto the top of the stack without unloading previous underlying scenes (e.g. Pause Menu, Inventory).
     /// </summary>
     /// <param name="modalScene">The modal overlay scene to push.</param>
     /// <param name="data">Optional payload data transferred into the modal scene.</param>
-    void PushScene(IScene modalScene, SceneTransitionData? data = null);
+    void PushScene(IScene modalScene, SceneTransitionPayload? data = null);
 
     /// <summary>
     /// Pops the active top-level modal scene, resuming presentation on the preceding underlying scene.

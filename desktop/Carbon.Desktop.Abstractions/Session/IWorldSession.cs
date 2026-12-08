@@ -9,13 +9,13 @@ namespace Carbon.Desktop.Abstractions.Session;
 
 /// <summary>
 /// Composite world session combining authentication (<see cref="IAuthenticationGateway"/>),
-/// character roster management (<see cref="ICharacterRosterService"/>), read-only rendering state (<see cref="IWorldReadModel"/>),
+/// character roster management (<see cref="ICharacterRosterGateway"/>), read-only rendering state (<see cref="IWorldReadModel"/>),
 /// gameplay command dispatching (<see cref="IGameplayController"/>), and server-sent gameplay config
 /// (<see cref="IGameConfigSource"/>). Kept free of OpenGL/window dependencies.
 /// </summary>
 public interface IWorldSession :
     IAuthenticationGateway,
-    ICharacterRosterService,
+    ICharacterRosterGateway,
     IWorldReadModel,
     IGameplayController,
     IGameConfigSource,

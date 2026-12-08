@@ -7,7 +7,7 @@ using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Hud.Character;
 using Carbon.Desktop.Hud.Tooltips;
-using Carbon.Desktop.Ui.UiSkin;
+using Carbon.Desktop.Ui.Skin;
 using Carbon.Desktop.VectorArt;
 using Carbon.Desktop.VectorArt.Items;
 using Carbon.Graphics.Batching.Common;
@@ -59,7 +59,7 @@ internal sealed class HotbarItemTooltip
     public static void DrawGeometry(
         GeometryBatch batch,
         IWorldInventoryView world,
-        IVectorArtStore? art,
+        IVectorArtLibrary? art,
         float slotX,
         float slotSize,
         float topY,

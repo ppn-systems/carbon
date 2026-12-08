@@ -9,12 +9,12 @@ using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Menu;
 using Carbon.Desktop.Ui.Menu.Forms;
 using Carbon.Desktop.Ui.Menu.Widgets;
-using Carbon.Desktop.Ui.UiSkin;
+using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;
 using Carbon.Graphics.Fonts.Rendering;
-using Carbon.Graphics.Scenes.Management;
+using Carbon.Graphics.Scenes.Director;
 using Carbon.Graphics.Windowing.Input;
 using Silk.NET.Input;
 
@@ -39,7 +39,7 @@ internal sealed class LoginScene : MenuScene
     private readonly MenuButton _backButton = new(GameText.Get("login.back"), MenuButtonStyle.NeutralSlate);
 
     private RememberedAccount? _remembered;
-    private Task<AuthOutcome>? _pendingAuth;
+    private Task<AuthenticationOutcome>? _pendingAuth;
     private Task<bool>? _pendingRemember;
     private Task? _pendingRevoke;
     private bool _tokenLoginAttempted;
@@ -374,7 +374,7 @@ internal sealed class LoginScene : MenuScene
     /// <summary>
     /// Signs in. Without "Remember me", any previously remembered account for this server is forgotten first.
     /// </summary>
-    private async Task<AuthOutcome> SignInAsync(GameServer server, string username, string password, bool remember)
+    private async Task<AuthenticationOutcome> SignInAsync(GameServer server, string username, string password, bool remember)
     {
         if (!remember && this.Flow.Accounts.LoadForServer(server.Host, server.Port) is { } prior)
         {
@@ -402,7 +402,7 @@ internal sealed class LoginScene : MenuScene
             _pendingAuth = null;
             bool wasTokenAttempt = _tokenLoginAttempted;
             _tokenLoginAttempted = false;
-            AuthOutcome result;
+            AuthenticationOutcome result;
             try
             {
                 result = auth.GetAwaiter().GetResult();

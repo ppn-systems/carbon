@@ -40,8 +40,8 @@ public sealed class ExploredMapArchive
     private readonly Dictionary<long, ExploredChunkSnapshot> _chunks = new();
     private readonly HashSet<long> _dirtyChunks = new();
     private readonly HashSet<long> _discoveredPoiKeys = new();
-    private readonly List<MapPoiRecord> _pois = new();
-    private readonly ReadOnlyCollection<MapPoiRecord> _poisReadOnly;
+    private readonly List<MapLandmark> _pois = new();
+    private readonly ReadOnlyCollection<MapLandmark> _poisReadOnly;
     private readonly List<MapPinEntry> _pins = new();
     private readonly ReadOnlyCollection<MapPinEntry> _pinsReadOnly;
     private readonly Lock _fileWriteGate = new();
@@ -78,7 +78,7 @@ public sealed class ExploredMapArchive
     public int ExploredChunkCount => _chunks.Count;
 
     /// <summary>Gets all permanently discovered landmarks.</summary>
-    public IReadOnlyList<MapPoiRecord> DiscoveredPois => _poisReadOnly;
+    public IReadOnlyList<MapLandmark> DiscoveredPois => _poisReadOnly;
 
     /// <summary>Gets all player-placed pins (read-only view; mutate via archive methods).</summary>
     public ReadOnlyCollection<MapPinEntry> Pins => _pinsReadOnly;
@@ -149,7 +149,7 @@ public sealed class ExploredMapArchive
     /// </summary>
     public void RecordAroundPlayer(
         ChunkWorld2D world,
-        IVectorArtStore? art,
+        IVectorArtLibrary? art,
         Vector2 playerWorldPos,
         float dt,
         int exploreRadiusChunks = DefaultExploreRadiusChunks)
@@ -245,7 +245,7 @@ public sealed class ExploredMapArchive
     public bool IsChunkExplored(int chunkX, int chunkY) => _chunks.ContainsKey(Chunk2D.PackKey(chunkX, chunkY));
 
     /// <summary>Adds a new custom pin, enforcing <see cref="MaxPins"/> (returns <see langword="null"/> when full).</summary>
-    public MapPinEntry? AddPin(float tileX, float tileY, MapPinIcon icon, string? name, bool activateNavigation = true)
+    public MapPinEntry? AddPin(float tileX, float tileY, MapPinIconKind icon, string? name, bool activateNavigation = true)
     {
         if (_pins.Count >= MaxPins)
         {
@@ -331,7 +331,7 @@ public sealed class ExploredMapArchive
     }
 
     /// <summary>Updates the icon of an existing pin.</summary>
-    public bool SetPinIcon(long id, MapPinIcon icon)
+    public bool SetPinIcon(long id, MapPinIconKind icon)
     {
         MapPinEntry? pin = this.FindPin(id);
         if (pin is null)
@@ -435,7 +435,7 @@ public sealed class ExploredMapArchive
 
         if (_trackDeath && _lastDeathTile is (float dx, float dy))
         {
-            target = new MapNavigationTarget(dx, dy, MapPinIcon.Danger, GameText.Get("world_map.death_marker"), IsDeathMarker: true);
+            target = new MapNavigationTarget(dx, dy, MapPinIconKind.Danger, GameText.Get("world_map.death_marker"), IsDeathMarker: true);
             return true;
         }
 
@@ -543,7 +543,7 @@ public sealed class ExploredMapArchive
             bw.Write(_pois.Count);
             for (int i = 0; i < _pois.Count; i++)
             {
-                MapPoiRecord poi = _pois[i];
+                MapLandmark poi = _pois[i];
                 bw.Write(poi.TileX);
                 bw.Write(poi.TileY);
                 bw.Write((byte)poi.Type);
@@ -661,7 +661,7 @@ public sealed class ExploredMapArchive
                 PointOfInterestKind type = (PointOfInterestKind)br.ReadByte();
                 if (_discoveredPoiKeys.Add(Chunk2D.PackKey(tx, ty)))
                 {
-                    _pois.Add(new MapPoiRecord(tx, ty, type));
+                    _pois.Add(new MapLandmark(tx, ty, type));
                 }
             }
 
@@ -671,7 +671,7 @@ public sealed class ExploredMapArchive
                 long id = br.ReadInt64();
                 float tx = br.ReadSingle();
                 float ty = br.ReadSingle();
-                MapPinIcon icon = (MapPinIcon)Math.Clamp(br.ReadByte(), (byte)0, (byte)MapPinIcon.Star);
+                MapPinIconKind icon = (MapPinIconKind)Math.Clamp(br.ReadByte(), (byte)0, (byte)MapPinIconKind.Star);
                 string name = SanitizePinName(br.ReadString());
                 _pins.Add(new MapPinEntry(id, tx, ty, icon, string.IsNullOrEmpty(name) ? DefaultPinLabel(icon, i + 1) : name));
                 if (id >= _nextPinId)
@@ -724,7 +724,7 @@ public sealed class ExploredMapArchive
             long key = Chunk2D.PackKey(poi.TileX, poi.TileY);
             if (_discoveredPoiKeys.Add(key))
             {
-                _pois.Add(new MapPoiRecord(poi.TileX, poi.TileY, poi.Type));
+                _pois.Add(new MapLandmark(poi.TileX, poi.TileY, poi.Type));
             }
         }
     }
@@ -787,15 +787,15 @@ public sealed class ExploredMapArchive
         return trimmed.Length <= 24 ? trimmed : trimmed[..24];
     }
 
-    internal static string DefaultPinLabel(MapPinIcon icon, int index)
+    internal static string DefaultPinLabel(MapPinIconKind icon, int index)
     {
         string prefix = icon switch
         {
-            MapPinIcon.Home => GameText.Get("world_map.pin_default.home"),
-            MapPinIcon.Danger => GameText.Get("world_map.pin_default.danger"),
-            MapPinIcon.Treasure => GameText.Get("world_map.pin_default.treasure"),
-            MapPinIcon.Star => GameText.Get("world_map.pin_default.star"),
-            MapPinIcon.Target or _ => GameText.Get("world_map.pin_default.target"),
+            MapPinIconKind.Home => GameText.Get("world_map.pin_default.home"),
+            MapPinIconKind.Danger => GameText.Get("world_map.pin_default.danger"),
+            MapPinIconKind.Treasure => GameText.Get("world_map.pin_default.treasure"),
+            MapPinIconKind.Star => GameText.Get("world_map.pin_default.star"),
+            MapPinIconKind.Target or _ => GameText.Get("world_map.pin_default.target"),
         };
         return string.Create(CultureInfo.InvariantCulture, $"{prefix} #{index}");
     }

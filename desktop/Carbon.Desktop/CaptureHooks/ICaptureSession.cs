@@ -23,7 +23,7 @@ internal interface ICaptureSession
     /// <summary>
     /// Attempts to handle <c>CARBON_CAPTURE_SCENE</c> redirection or sign-in when entering the start scene.
     /// </summary>
-    bool TryStartCaptureScene(MenuFlow flow, out Func<GameScene>? nextSceneFactory, out Task<AuthOutcome>? pendingSignIn);
+    bool TryStartCaptureScene(MenuFlow flow, out Func<GameScene>? nextSceneFactory, out Task<AuthenticationOutcome>? pendingSignIn);
 
     /// <summary>Creates a menu-scene capture driver for <paramref name="sceneName"/> if active.</summary>
     IMenuSceneCapture? CreateMenuCapture(string sceneName);

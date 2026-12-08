@@ -35,7 +35,7 @@ internal sealed partial class ChunkGeometryBaker
 
     private (ColorRgba rockBase, ColorRgba rockStrata, ColorRgba rockHighlight, ColorRgba rockShadow) GetCliffPalette(
         BiomeKind biome,
-        IVectorArtStore? art)
+        IVectorArtLibrary? art)
     {
         if (art is not null && art.TryGetBiome((byte)biome, out CompiledBiomeArt? biomeArt))
         {
@@ -250,7 +250,7 @@ internal sealed partial class ChunkGeometryBaker
         float y,
         in MapTile tile,
         float tileSize,
-        IVectorArtStore? art)
+        IVectorArtLibrary? art)
     {
         if (tile.HeightLevel == 0)
         {
@@ -372,7 +372,7 @@ internal sealed partial class ChunkGeometryBaker
         float y,
         ChunkWorld2D world,
         float tileSize,
-        IVectorArtStore? art)
+        IVectorArtLibrary? art)
     {
         if (!world.Buildings.TryGetStructure(wtx, wty, out StructureTile structure))
         {

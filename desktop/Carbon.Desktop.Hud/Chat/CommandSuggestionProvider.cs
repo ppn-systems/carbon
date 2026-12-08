@@ -168,10 +168,10 @@ internal static class CommandSuggestionProvider
             }
         }
 
-        IReadOnlyList<LocalChatCommandSpec> localCommands = LocalChatCommandCatalog.All;
+        IReadOnlyList<LocalChatCommandDefinition> localCommands = LocalChatCommandCatalog.All;
         for (int i = 0; i < localCommands.Count; i++)
         {
-            LocalChatCommandSpec spec = localCommands[i];
+            LocalChatCommandDefinition spec = localCommands[i];
             if (StartsWithOrdinalIgnoreCase(spec.Verb.AsSpan(), prefix))
             {
                 string argsHint = CommandTreeEntry.StripLeadingVerb(spec.Verb.AsSpan(), GameText.Get(spec.SyntaxKey));
@@ -216,7 +216,7 @@ internal static class CommandSuggestionProvider
             }
         }
 
-        if (LocalChatCommandCatalog.TryFind(typedVerb, out LocalChatCommandSpec spec))
+        if (LocalChatCommandCatalog.TryFind(typedVerb, out LocalChatCommandDefinition spec))
         {
             syntaxHint = GameText.Get(spec.SyntaxKey);
             return spec.Verb.AsSpan();
@@ -457,7 +457,7 @@ internal static class CommandSuggestionProvider
 
     private static bool ExpectsPlayerFirstArg(ReadOnlySpan<char> verb)
     {
-        if (LocalChatCommandCatalog.TryFind(verb, out LocalChatCommandSpec localSpec))
+        if (LocalChatCommandCatalog.TryFind(verb, out LocalChatCommandDefinition localSpec))
         {
             return localSpec.ExpectsPlayerFirstArg;
         }

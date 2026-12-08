@@ -20,6 +20,7 @@ using Carbon.Maps.Streaming;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.ECS.Components;
 using Carbon.Simulation.World;
+using Carbon.Desktop.Rendering.Overlays;
 
 namespace Carbon.Desktop.Rendering.World;
 
@@ -105,7 +106,7 @@ public sealed partial class WorldSceneRenderer
                     float alpha = hasRecentHit
                         ? Math.Clamp(hitState.BarTimer / 1.0f, 0f, 1f)
                         : 1f;
-                    _damagedProps.Add(new DamagedPropHudMarker(
+                    _damagedProps.Add(new DamagedPropOverlayMarker(
                         prop.WorldPosition + new Vector2(0f, prop.Category == PropCategory.Flora && prop.HasCanopy ? -prop.Radius - 22f : -prop.Radius - 10f),
                         prop.Destructibility.CurrentDurability,
                         prop.Destructibility.MaxDurability,

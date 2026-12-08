@@ -20,6 +20,7 @@ using Carbon.Maps.Landmarks;
 using FluentAssertions;
 using NSubstitute;
 using Xunit;
+using Carbon.Desktop.Hud.Settings;
 
 namespace Carbon.Desktop.Tests;
 
@@ -393,7 +394,7 @@ public sealed class CommandUxTests
     [Fact]
     public void LocalChatCommandCatalog_StaysSynchronizedBetweenParserAndSuggestions()
     {
-        foreach (LocalChatCommandSpec spec in LocalChatCommandCatalog.All)
+        foreach (LocalChatCommandDefinition spec in LocalChatCommandCatalog.All)
         {
             ChatCommand parsed = ChatCommand.Parse($"/{spec.Verb} target extra", ChatChannel.Nearby, whisperTarget: null);
             parsed.Kind.Should().NotBe(ChatCommandKind.ServerCommand, $"/{spec.Verb} is registered as a local chat command");

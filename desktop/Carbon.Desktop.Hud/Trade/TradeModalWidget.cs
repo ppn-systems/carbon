@@ -9,7 +9,7 @@ using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Trading;
 using Carbon.Desktop.Hud.Repair;
-using Carbon.Desktop.Ui.UiSkin;
+using Carbon.Desktop.Ui.Skin;
 using Carbon.Desktop.VectorArt;
 using Carbon.Graphics.Batching;
 using Carbon.Graphics.Batching.Common;
@@ -125,7 +125,7 @@ public static class TradeModalWidget
         GeometryBatch geometryBatch,
         NineSliceUiSkin skin,
         BitmapFont font,
-        IVectorArtStore? art,
+        IVectorArtLibrary? art,
         Matrix4x4 screenProj,
         IWorldInventoryView inventory,
         IWorldEconomyView economy,
@@ -377,7 +377,7 @@ public static class TradeModalWidget
         ReadOnlySpan<ItemSlot> slots,
         TraderView trader,
         TradeBasket basket,
-        IVectorArtStore? art)
+        IVectorArtLibrary? art)
     {
         UiGlyphs.DrawClose(batch, layout.CloseButton, UiPalette.TextPrimary);
         CompiledItemVectorArt? coin = null;
@@ -435,7 +435,7 @@ public static class TradeModalWidget
         }
     }
 
-    private static void DrawLineIcons(GeometryBatch batch, IVectorArtStore? art, RectangleF card, IReadOnlyList<TradeBasketLine> lines)
+    private static void DrawLineIcons(GeometryBatch batch, IVectorArtLibrary? art, RectangleF card, IReadOnlyList<TradeBasketLine> lines)
     {
         for (int i = 0; i < Math.Min(VisibleLines, lines.Count); i++)
         {

@@ -76,7 +76,7 @@ public sealed class ReplicatedWorldTests
         _handler.Calls.Should().BeEmpty();
     }
 
-    private sealed class RecordingHandler(ReplicatedWorld world) : IWorldInboxHandler
+    private sealed class RecordingHandler(ReplicatedWorld world) : IWorldInboxSink
     {
         public List<string> Calls { get; } = [];
 

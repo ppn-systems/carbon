@@ -3,12 +3,12 @@
 using System.Numerics;
 using FluentAssertions;
 using Xunit;
-using Carbon.Desktop.Hud;
 using Carbon.Desktop.Hud.Character;
 using Carbon.Desktop.Hud.Crafting;
 using Carbon.Desktop.Hud.Inventory;
 using Carbon.Desktop.Hud.Trade;
 using Carbon.Graphics.Batching.Common;
+using Carbon.Desktop.Hud.Settings;
 
 namespace Carbon.Desktop.Tests;
 

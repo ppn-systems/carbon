@@ -18,7 +18,7 @@ namespace Carbon.Desktop.Rendering.World;
 /// </summary>
 internal static class LootDropRenderer
 {
-    public static void Draw(GeometryBatch batch, IVectorArtStore? art, in RemoteEntityView remote, float animTime)
+    public static void Draw(GeometryBatch batch, IVectorArtLibrary? art, in RemoteEntityView remote, float animTime)
     {
         float bob = (MathF.Sin((animTime * 4.2f) + remote.NetworkId) * 2.8f) - 5f;
         byte alpha = remote.IsLootLocked ? (byte)105 : (byte)255;

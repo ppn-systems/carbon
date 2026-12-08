@@ -4,7 +4,7 @@ using System;
 using Carbon.Graphics.Batching.Camera;
 using Carbon.Graphics.Scenes.Abstractions;
 using Carbon.Graphics.Scenes.Base;
-using Carbon.Graphics.Scenes.Management;
+using Carbon.Graphics.Scenes.Director;
 using Carbon.Graphics.Windowing.Abstractions;
 using FluentAssertions;
 using NSubstitute;

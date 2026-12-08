@@ -33,7 +33,7 @@ public sealed class DeathScreenTests : IDisposable
     private const int Width = 1280;
     private const int Height = 720;
 
-    private readonly HudOverlayRenderer _hud = new(Substitute.For<IGraphicsDevice>(), Substitute.For<IVectorArtStore>());
+    private readonly HudOverlayRenderer _hud = new(Substitute.For<IGraphicsDevice>(), Substitute.For<IVectorArtLibrary>());
 
     public void Dispose() => _hud.Dispose();
 

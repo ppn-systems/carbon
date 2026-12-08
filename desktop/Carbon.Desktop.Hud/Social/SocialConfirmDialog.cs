@@ -4,7 +4,7 @@ using System;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Ui.Fonts;
-using Carbon.Desktop.Ui.UiSkin;
+using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;
@@ -47,7 +47,7 @@ internal static class SocialConfirmDialog
 
     public static void DrawTopOverlayGeometry(
         GeometryBatch batch,
-        SocialPanelState state,
+        SocialModalState state,
         int viewportWidth,
         int viewportHeight,
         Vector2? mousePos)
@@ -81,7 +81,7 @@ internal static class SocialConfirmDialog
     public static void DrawTopOverlayText(
         SpriteBatch spriteBatch,
         GameFontSet fonts,
-        SocialPanelState state,
+        SocialModalState state,
         int viewportWidth,
         int viewportHeight)
     {
@@ -116,8 +116,8 @@ internal static class SocialConfirmDialog
             1,
             UiMetrics.BodyScale);
 
-        SocialSkinDraw.DrawCenteredText(spriteBatch, uiFont, confirmLabel, in confirmRect, UiPalette.TextPrimary);
-        SocialSkinDraw.DrawCenteredText(spriteBatch, uiFont, GameText.Get("social.confirm.cancel"), in cancelRect, UiPalette.TextPrimary);
+        SocialSkinPrimitives.DrawCenteredText(spriteBatch, uiFont, confirmLabel, in confirmRect, UiPalette.TextPrimary);
+        SocialSkinPrimitives.DrawCenteredText(spriteBatch, uiFont, GameText.Get("social.confirm.cancel"), in cancelRect, UiPalette.TextPrimary);
     }
 
     private static (string Title, string Body, string ConfirmLabel) Describe(SocialConfirmKind kind, string target) => kind switch

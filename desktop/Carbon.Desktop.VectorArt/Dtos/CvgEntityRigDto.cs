@@ -17,7 +17,7 @@ internal sealed class CvgEntityRigDto
     public Dictionary<string, CvgPointDto>? BonePivots { get; set; }
     public Dictionary<string, string> Palette { get; set; } = [];
     public List<CvgShapeDto> Shapes { get; set; } = [];
-    public Dictionary<string, CvgAnimDto> Animations { get; set; } = [];
+    public Dictionary<string, CvgAnimationDto> Animations { get; set; } = [];
 
     /// <summary>
     /// Rig file (relative to this rig's folder) whose clips this rig plays instead of its own (ADR-042 D11): body rigs

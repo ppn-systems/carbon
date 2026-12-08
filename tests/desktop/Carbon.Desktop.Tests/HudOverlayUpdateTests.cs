@@ -9,7 +9,7 @@ using Carbon.Desktop.Hud;
 using Carbon.Desktop.VectorArt;
 using Carbon.Graphics.OpenGL.Abstractions;
 using Carbon.Desktop.Abstractions.Configuration;
-using Carbon.Desktop.Abstractions.Audio;
+using Carbon.Desktop.Abstractions.Hud;
 
 namespace Carbon.Desktop.Tests;
 
@@ -26,7 +26,7 @@ public sealed class HudOverlayUpdateTests : IDisposable
 
     public HudOverlayUpdateTests()
     {
-        _hud = new HudOverlayRenderer(_device, Substitute.For<IVectorArtStore>(), _state, uiSettings: new UiSettings());
+        _hud = new HudOverlayRenderer(_device, Substitute.For<IVectorArtLibrary>(), _state, uiSettings: new UiSettings());
         _state.FrameTime = DateTimeOffset.UnixEpoch;
         _state.ShowForgeModal = true;
     }

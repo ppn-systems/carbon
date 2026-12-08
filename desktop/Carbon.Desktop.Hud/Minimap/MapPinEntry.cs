@@ -6,7 +6,7 @@ namespace Carbon.Desktop.Hud.Minimap;
 public sealed class MapPinEntry
 {
     /// <summary>Initializes a new instance of the <see cref="MapPinEntry"/> class.</summary>
-    public MapPinEntry(long id, float tileX, float tileY, MapPinIcon icon, string name)
+    public MapPinEntry(long id, float tileX, float tileY, MapPinIconKind icon, string name)
     {
         this.Id = id;
         this.TileX = tileX;
@@ -25,7 +25,7 @@ public sealed class MapPinEntry
     public float TileY { get; internal set; }
 
     /// <summary>Chosen pin icon symbol.</summary>
-    public MapPinIcon Icon { get; internal set; }
+    public MapPinIconKind Icon { get; internal set; }
 
     /// <summary>User-editable pin label (mutated through <see cref="ExploredMapArchive.RenamePin"/>).</summary>
     public string Name { get; internal set; }

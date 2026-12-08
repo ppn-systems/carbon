@@ -6,6 +6,7 @@ using Carbon.Desktop.Gameplay.Repair;
 using Carbon.Desktop.Input;
 using Carbon.Desktop.Hud;
 using Carbon.Desktop.Hud.Character;
+using Carbon.Desktop.Hud.Settings;
 
 namespace Carbon.Desktop.Gameplay.Input;
 

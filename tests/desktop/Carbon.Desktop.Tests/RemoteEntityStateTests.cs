@@ -62,7 +62,7 @@ public sealed class RemoteEntityStateTests
 
         using EntityEquipmentChanged pkt = new() { NetworkId = 3, FeetUpgradeLevel = 9, FeetEnchantGlow = 0x14 };
         state.ApplyEquipment(pkt);
-        state.ArmorFx.Should().Be(new Carbon.Desktop.Abstractions.World.RemoteArmorFx(FeetLevel: 9, FeetGlow: 0x14));
+        state.ArmorFx.Should().Be(new Carbon.Desktop.Abstractions.World.ArmorVfx(FeetLevel: 9, FeetGlow: 0x14));
     }
 
     [Fact]

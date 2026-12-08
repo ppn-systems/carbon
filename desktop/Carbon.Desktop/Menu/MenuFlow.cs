@@ -11,7 +11,7 @@ using Carbon.Desktop.CaptureHooks;
 using Carbon.Desktop.Menu.Backdrop;
 using Carbon.Desktop.Networking.Servers;
 using Carbon.Desktop.Networking.Singleplayer;
-using Carbon.Desktop.Ui.UiSkin;
+using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Camera;
 
 namespace Carbon.Desktop.Menu;

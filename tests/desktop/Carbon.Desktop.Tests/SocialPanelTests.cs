@@ -123,10 +123,10 @@ public sealed class SocialPanelTests
         SocialSnapshot snapshot = SocialSnapshot.Empty with { GuildName = "Knights", GuildTag = "KN", MyRank = me };
         Span<SocialMenuAction> items = stackalloc SocialMenuAction[8];
 
-        int count = SocialPanelWidget.MemberMenu(new GuildMemberEntry("Bob", member, Online: true), snapshot, "Ann", items);
+        int count = SocialModalWidget.MemberMenu(new GuildMemberEntry("Bob", member, Online: true), snapshot, "Ann", items);
 
         items[..count].ToArray().Should().Equal(expected);
-        SocialPanelWidget.MemberMenu(new GuildMemberEntry("ann", GuildRank.Member, true), snapshot, "Ann", items).Should().Be(0, "no actions on oneself");
+        SocialModalWidget.MemberMenu(new GuildMemberEntry("ann", GuildRank.Member, true), snapshot, "Ann", items).Should().Be(0, "no actions on oneself");
     }
 
     [Fact]
@@ -135,24 +135,24 @@ public sealed class SocialPanelTests
         SocialSnapshot officer = SocialSnapshot.Empty with { GuildName = "Knights", MyRank = GuildRank.Officer, Members = [new GuildMemberEntry("Cid", GuildRank.Member, true)] };
         Span<SocialMenuAction> items = stackalloc SocialMenuAction[8];
 
-        int online = SocialPanelWidget.FriendMenu(new FriendEntry("Bob", true), officer, items);
+        int online = SocialModalWidget.FriendMenu(new FriendEntry("Bob", true), officer, items);
         items[..online].ToArray().Should().Equal(SocialMenuAction.Whisper, SocialMenuAction.InviteToGuild, SocialMenuAction.RemoveFriend);
 
-        int member = SocialPanelWidget.FriendMenu(new FriendEntry("Cid", true), officer, items);
+        int member = SocialModalWidget.FriendMenu(new FriendEntry("Cid", true), officer, items);
         items[..member].ToArray().Should().Equal(SocialMenuAction.Whisper, SocialMenuAction.RemoveFriend);
 
-        int offline = SocialPanelWidget.FriendMenu(new FriendEntry("Bob", false), SocialSnapshot.Empty, items);
+        int offline = SocialModalWidget.FriendMenu(new FriendEntry("Bob", false), SocialSnapshot.Empty, items);
         items[..offline].ToArray().Should().Equal(SocialMenuAction.RemoveFriend);
     }
 
     [Fact]
     public void PanelState_DisbandNeedsASecondClickWithinTheWindow()
     {
-        SocialPanelState state = new();
+        SocialModalState state = new();
         state.Open(SocialTab.Guild);
 
         state.ArmOrConfirm().Should().BeFalse();
-        state.Step(SocialPanelState.ConfirmSeconds + 0.1f);
+        state.Step(SocialModalState.ConfirmSeconds + 0.1f);
         state.ArmOrConfirm().Should().BeFalse("the first click expired");
         state.ArmOrConfirm().Should().BeTrue();
 
@@ -193,7 +193,7 @@ public sealed class SocialPanelTests
         try
         {
             System.Globalization.CultureInfo.CurrentCulture = new System.Globalization.CultureInfo("de-DE");
-            SocialPanelWidget.CreateLabel(10_000).Should().Contain("10,000", "gold reads 10,000 everywhere, not 10.000 on a German machine");
+            SocialModalWidget.CreateLabel(10_000).Should().Contain("10,000", "gold reads 10,000 everywhere, not 10.000 on a German machine");
         }
         finally
         {
@@ -204,10 +204,10 @@ public sealed class SocialPanelTests
     [Fact]
     public void EmptyStateKey_EachTab_HasItsOwnLocalizedHint()
     {
-        SocialPanelWidget.EmptyStateKey(SocialTab.Friends).Should().Be("social.empty.friends");
-        SocialPanelWidget.EmptyStateKey(SocialTab.Guild).Should().Be("social.empty.guild");
-        SocialPanelWidget.EmptyStateKey(SocialTab.Invites).Should().Be("social.empty.invites");
-        SocialPanelWidget.EmptyStateKey(SocialTab.Blocked).Should().Be("social.empty.blocked");
+        SocialModalWidget.EmptyStateKey(SocialTab.Friends).Should().Be("social.empty.friends");
+        SocialModalWidget.EmptyStateKey(SocialTab.Guild).Should().Be("social.empty.guild");
+        SocialModalWidget.EmptyStateKey(SocialTab.Invites).Should().Be("social.empty.invites");
+        SocialModalWidget.EmptyStateKey(SocialTab.Blocked).Should().Be("social.empty.blocked");
         Carbon.Desktop.Abstractions.Localization.Localizer localizer = new(
             Carbon.Desktop.Abstractions.Localization.LocaleCatalog.Load(
                 Carbon.Desktop.Abstractions.Localization.LocaleCatalog.TryFindDirectory()!));
@@ -223,9 +223,9 @@ public sealed class SocialPanelTests
         window.Right.Should().BeLessThan(1080f);
         window.Height.Should().Be(SocialModalLayout.BaseHeight);
 
-        SocialPanelState state = new();
+        SocialModalState state = new();
         state.Open(SocialTab.Friends);
-        SocialPanelWidget widget = new(state);
+        SocialModalWidget widget = new(state);
         ChatPanelState chat = new();
         SocialSession session = new(() => null);
         float scale = SocialModalLayout.Scale(1280, 720);

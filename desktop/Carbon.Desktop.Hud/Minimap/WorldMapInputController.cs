@@ -211,7 +211,7 @@ internal sealed class WorldMapInputController
         {
             if (layout.GetPinToolButton(i).Contains(mouseCanvas))
             {
-                MapPinIcon chosen = (MapPinIcon)i;
+                MapPinIconKind chosen = (MapPinIconKind)i;
                 state.ArmedPinIcon = state.ArmedPinIcon == chosen ? null : chosen;
                 state.IsEditingPinName = false;
                 return true;
@@ -271,7 +271,7 @@ internal sealed class WorldMapInputController
             {
                 if (layout.GetInspectorIconButton(i).Contains(mouseCanvas))
                 {
-                    _ = archive.SetPinIcon(selectedPin.Id, (MapPinIcon)i);
+                    _ = archive.SetPinIcon(selectedPin.Id, (MapPinIconKind)i);
                     return true;
                 }
             }
@@ -311,7 +311,7 @@ internal sealed class WorldMapInputController
     private static void HandleMapCanvasClick(Vector2 mouseCanvas, WorldMapUiState state, ExploredMapArchive archive, in WorldMapLayout layout)
     {
         WorldMapView view = CreateView(state, in layout.MapViewport);
-        if (state.ArmedPinIcon is MapPinIcon armedIcon)
+        if (state.ArmedPinIcon is MapPinIconKind armedIcon)
         {
             (float tileX, float tileY) = view.ScreenToTile(mouseCanvas);
             if (archive.AddPin(tileX, tileY, armedIcon, name: null, activateNavigation: true) is { } created)

@@ -29,7 +29,7 @@ internal sealed class WorldSceneTelemetry
         IGameWindow window,
         IWorldTerrainView terrain,
         ICharacterProfile profile,
-        IVectorArtStore? art,
+        IVectorArtLibrary? art,
         int ptx,
         int pty,
         Action<int, int>? onChunkChanged = null)

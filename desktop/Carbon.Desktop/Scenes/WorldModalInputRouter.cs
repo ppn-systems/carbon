@@ -8,7 +8,6 @@ using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.Singleplayer;
-using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Gameplay.Input;
 using Carbon.Desktop.Input;
 using Carbon.Desktop.Menu;
@@ -17,6 +16,8 @@ using Carbon.Desktop.Hud.Crafting;
 using Carbon.Desktop.Hud.Character;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
+using Carbon.Desktop.Abstractions.Hud;
+using Carbon.Desktop.Hud.Settings;
 
 namespace Carbon.Desktop.Scenes;
 
@@ -263,7 +264,7 @@ internal sealed class WorldModalInputRouter(
                 }
                 else
                 {
-                    hud.PushNotification(Abstractions.Localization.GameText.Get("notice.skills_need_class"), Abstractions.World.NoticeTone.Warning);
+                    hud.PushNotification(Abstractions.Localization.GameText.Get("notice.skills_need_class"), NoticeTone.Warning);
                 }
             }
             else

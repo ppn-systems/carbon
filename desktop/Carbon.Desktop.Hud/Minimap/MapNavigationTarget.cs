@@ -6,6 +6,6 @@ namespace Carbon.Desktop.Hud.Minimap;
 public readonly record struct MapNavigationTarget(
     float TileX,
     float TileY,
-    MapPinIcon Icon,
+    MapPinIconKind Icon,
     string Label,
     bool IsDeathMarker);

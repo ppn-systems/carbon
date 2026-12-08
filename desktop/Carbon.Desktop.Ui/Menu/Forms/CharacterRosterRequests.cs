@@ -16,7 +16,7 @@ namespace Carbon.Desktop.Ui.Menu.Forms;
 /// </summary>
 internal sealed class CharacterRosterRequests
 {
-    private readonly ICharacterRosterService _service;
+    private readonly ICharacterRosterGateway _service;
     private readonly Func<Task> _signOut;
     private readonly CharacterRoster _roster;
     private Task<IReadOnlyList<CharacterRosterEntry>>? _listTask;
@@ -28,7 +28,7 @@ internal sealed class CharacterRosterRequests
     /// <param name="service">The roster service (the session).</param>
     /// <param name="signOut">Signs out and forgets a remembered account (<c>MenuFlow.SignOutAsync</c>).</param>
     /// <param name="roster">Receives every roster that arrives.</param>
-    public CharacterRosterRequests(ICharacterRosterService service, Func<Task> signOut, CharacterRoster roster)
+    public CharacterRosterRequests(ICharacterRosterGateway service, Func<Task> signOut, CharacterRoster roster)
     {
         _service = service ?? throw new ArgumentNullException(nameof(service));
         _signOut = signOut ?? throw new ArgumentNullException(nameof(signOut));

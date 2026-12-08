@@ -6,7 +6,7 @@ using System.Numerics;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Construction;
-using Carbon.Desktop.Ui.UiSkin;
+using Carbon.Desktop.Ui.Skin;
 using Carbon.Desktop.VectorArt;
 using Carbon.Desktop.VectorArt.Animation;
 using Carbon.Graphics.Batching.Common;
@@ -292,7 +292,7 @@ internal sealed class BuildPaletteWidget
         GeometryBatch batch,
         IWorldConstructionView construction,
         IWorldInventoryView inventory,
-        IVectorArtStore? art,
+        IVectorArtLibrary? art,
         BuildPaletteState state,
         int viewportWidth,
         int viewportHeight)

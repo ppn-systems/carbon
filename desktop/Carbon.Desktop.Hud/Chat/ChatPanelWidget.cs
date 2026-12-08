@@ -9,7 +9,7 @@ using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Social;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.PlayerTrade;
-using Carbon.Desktop.Ui.UiSkin;
+using Carbon.Desktop.Ui.Skin;
 using Carbon.Desktop.VectorArt;
 using Carbon.Graphics.Batching;
 using Carbon.Graphics.Batching.Common;
@@ -258,8 +258,8 @@ internal sealed class ChatPanelWidget
         if (!_state.IsMenuOpen)
         {
             _autocomplete.SyncSessionCommands(session.AvailableCommands);
-            AutocompleteHit hit = _autocomplete.TryHandleClick(_state, in panel, mouse);
-            if (hit != AutocompleteHit.Miss)
+            AutocompleteHitKind hit = _autocomplete.TryHandleClick(_state, in panel, mouse);
+            if (hit != AutocompleteHitKind.Miss)
             {
                 return true;
             }
@@ -366,7 +366,7 @@ internal sealed class ChatPanelWidget
     }
 
     /// <summary>Draws active tab accents, scrollbar thumb, channel pill, caret bar, and unread badges.</summary>
-    internal void DrawGeometry(GeometryBatch batch, IVectorArtStore? art, int viewportWidth, int viewportHeight)
+    internal void DrawGeometry(GeometryBatch batch, IVectorArtLibrary? art, int viewportWidth, int viewportHeight)
     {
         RectangleF panel = ChatPanelLayout.GetPanelRect(viewportWidth, viewportHeight, _state.IsCollapsed);
         float act = this.FrameAlpha;
