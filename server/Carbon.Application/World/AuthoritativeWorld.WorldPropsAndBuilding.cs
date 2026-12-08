@@ -13,6 +13,7 @@ using Carbon.Application.World.Players;
 using Carbon.Application.World.Props;
 using Carbon.Application.World.Replication.Messages;
 using Carbon.Contracts.Common;
+using Carbon.Contracts.Entities;
 using Carbon.Contracts.Maps.S2C;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
@@ -791,7 +792,13 @@ public sealed partial class AuthoritativeWorld
     private bool TryGetBuildActorLocked(PlayerState state, out BuildActor actor) =>
         _construction.TryCreateActor(state.Entity, state.SourceCharacter.Id, state.Inventory.Slots, out actor);
 
-    private bool IsLivingEntityOnTileLocked(int tileX, int tileY)
+    private bool IsLivingEntityOnTileLocked(int tileX, int tileY) =>
+        this.IsEntityOnTileLocked(tileX, tileY, includeHostiles: true);
+
+    private bool IsFriendlyEntityOnTileLocked(int tileX, int tileY) =>
+        this.IsEntityOnTileLocked(tileX, tileY, includeHostiles: false);
+
+    private bool IsEntityOnTileLocked(int tileX, int tileY, bool includeHostiles)
     {
         float invTile = 1f / this.TileSize;
         foreach (KeyValuePair<ulong, PlayerState> kvp in _players)
@@ -811,6 +818,11 @@ public sealed partial class AuthoritativeWorld
 
         foreach (KeyValuePair<ulong, Actors.NpcActorMeta> kvp in _actorsByNetworkId)
         {
+            if (!includeHostiles && kvp.Value.Kind == EntityKind.Monster)
+            {
+                continue;
+            }
+
             if (!_simulation.TryGetEntityByNetworkId(kvp.Key, out Entity actorEntity) ||
                 !_simulation.Entities.IsAlive(actorEntity) ||
                 !_simulation.Entities.HasTransform(actorEntity))
@@ -820,6 +832,35 @@ public sealed partial class AuthoritativeWorld
 
             Vector2 pos = _simulation.Entities.GetTransform(actorEntity).Position;
             if ((int)MathF.Floor(pos.X * invTile) == tileX && (int)MathF.Floor(pos.Y * invTile) == tileY)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private bool IsHostileNearDoorLocked(int tileX, int tileY)
+    {
+        float radiusSq = 2.5f * this.TileSize;
+        radiusSq *= radiusSq;
+        Vector2 doorCenter = new((tileX + 0.5f) * this.TileSize, (tileY + 0.5f) * this.TileSize);
+        foreach (KeyValuePair<ulong, Actors.NpcActorMeta> kvp in _actorsByNetworkId)
+        {
+            if (kvp.Value.Kind != EntityKind.Monster)
+            {
+                continue;
+            }
+
+            if (!_simulation.TryGetEntityByNetworkId(kvp.Key, out Entity actorEntity) ||
+                !_simulation.Entities.IsAlive(actorEntity) ||
+                !_simulation.Entities.HasTransform(actorEntity))
+            {
+                continue;
+            }
+
+            Vector2 pos = _simulation.Entities.GetTransform(actorEntity).Position;
+            if (Vector2.DistanceSquared(pos, doorCenter) <= radiusSq)
             {
                 return true;
             }

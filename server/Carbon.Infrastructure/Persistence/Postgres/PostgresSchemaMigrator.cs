@@ -271,6 +271,25 @@ public sealed class PostgresSchemaMigrator : IDatabaseMigrator
             """,
             ct).ConfigureAwait(false);
 
+        // ADR-066: Last online unix ms per character, guild notice/MOTD, and persisted guild join applications.
+        await ApplyDdlMigrationAsync(
+            conn,
+            tx,
+            "0031_social_hub_extensions",
+            """
+            ALTER TABLE characters ADD COLUMN IF NOT EXISTS last_online_utc BIGINT NOT NULL DEFAULT 0;
+            ALTER TABLE guilds ADD COLUMN IF NOT EXISTS notice TEXT NOT NULL DEFAULT '';
+            CREATE TABLE IF NOT EXISTS guild_applications (
+                guild_id       UUID        NOT NULL,
+                character_id   UUID        NOT NULL,
+                character_name VARCHAR(32) NOT NULL,
+                created_at_utc BIGINT      NOT NULL,
+                PRIMARY KEY (guild_id, character_id)
+            );
+            CREATE INDEX IF NOT EXISTS ix_guild_applications_character ON guild_applications (character_id);
+            """,
+            ct).ConfigureAwait(false);
+
         await tx.CommitAsync(ct).ConfigureAwait(false);
     }
 

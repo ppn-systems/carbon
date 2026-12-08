@@ -1,6 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Text.Json.Serialization;
+using Carbon.Contracts.Entities;
 
 namespace Carbon.Combat.Statuses.Config;
 
@@ -61,6 +63,9 @@ public sealed class StatusEffectDefinition
     /// <summary>Gets whether the effect stuns (no movement, no attacks).</summary>
     public bool Stun { get; set; }
 
+    /// <summary>Gets whether the effect roots the target in place (no movement, may still perform non-movement actions).</summary>
+    public bool Root { get; set; }
+
     /// <summary>Gets the out-of-combat health regeneration multiplier while active.</summary>
     public float HealthRegenMultiplier { get; set; } = 1f;
 
@@ -99,6 +104,40 @@ public sealed class StatusEffectDefinition
 
     /// <summary>Gets whether entering water at least <c>Shallow</c> deep removes the effect (burning, ADR-036 D9).</summary>
     public bool ExtinguishedByWater { get; set; }
+
+    /// <summary>Gets the compact replicated visual effect mask for nearby observers (ADR-067).</summary>
+    [JsonIgnore]
+    public ActorVisualEffectMask VisualMask => ResolveVisualMask(this.Key, this.Stun, this.Root);
+
+    /// <summary>Resolves the <see cref="ActorVisualEffectMask"/> corresponding to an effect key and crowd-control flags.</summary>
+    public static ActorVisualEffectMask ResolveVisualMask(string key, bool stun, bool root)
+    {
+        ActorVisualEffectMask mask = key switch
+        {
+            "slimed" => ActorVisualEffectMask.Slimed,
+            "war_haste" => ActorVisualEffectMask.WarHaste,
+            "burning" => ActorVisualEffectMask.Burning,
+            "poisoned" => ActorVisualEffectMask.Poisoned,
+            "bleeding" => ActorVisualEffectMask.Bleeding,
+            "frostbite" => ActorVisualEffectMask.Frostbite,
+            "stunned" => ActorVisualEffectMask.Stunned,
+            "slowed" => ActorVisualEffectMask.Slowed,
+            "iron_aegis" => ActorVisualEffectMask.IronAegis,
+            _ => ActorVisualEffectMask.None,
+        };
+
+        if (stun)
+        {
+            mask |= ActorVisualEffectMask.Stunned;
+        }
+
+        if (root)
+        {
+            mask |= ActorVisualEffectMask.Slimed;
+        }
+
+        return mask;
+    }
 
     /// <summary>Clamps <paramref name="level"/> to <c>[1, MaxLevel]</c>; 0 (none) becomes I.</summary>
     /// <param name="level">Requested level.</param>

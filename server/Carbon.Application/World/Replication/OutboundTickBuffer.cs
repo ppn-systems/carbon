@@ -123,7 +123,8 @@ internal sealed class OutboundTickBuffer
                 st.TileX,
                 st.TileY,
                 st.StructureType,
-                st.DoorState);
+                st.DoorState,
+                st.IsDamaged);
         }
 
         for (int i = 0; i < batch.EquipmentChanges.Count; i++)

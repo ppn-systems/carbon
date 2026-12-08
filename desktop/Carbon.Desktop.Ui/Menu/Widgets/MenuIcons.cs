@@ -32,7 +32,7 @@ internal static class MenuIcons
                 batch.DrawLine(c + new Vector2(-7f, 0f), c + new Vector2(7f, 0f), color, 1.5f);
                 batch.DrawLine(c + new Vector2(0f, -7f), c + new Vector2(0f, 7f), color, 1.5f);
                 break;
-            case MenuFieldIcon.Hero:
+            case MenuFieldIcon.Character:
                 batch.DrawLine(c + new Vector2(-6f, 7f), c + new Vector2(6f, -7f), color, 2.5f);
                 batch.DrawLine(c + new Vector2(-6f, 1f), c + new Vector2(0f, 7f), color, 2f);
                 break;

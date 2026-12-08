@@ -7,8 +7,8 @@ using Carbon.Contracts.Social;
 
 namespace Carbon.Application.Social;
 
-/// <summary>A guild in memory (ADR-060). Guarded by the service's gate.</summary>
-internal sealed class Guild(Guid id, string name, string tag, DateTimeOffset createdUtc)
+/// <summary>A guild in memory (ADR-060, ADR-066). Guarded by the service's gate.</summary>
+internal sealed class Guild(Guid id, string name, string tag, DateTimeOffset createdUtc, string notice = "")
 {
     public Guid Id { get; } = id;
 
@@ -17,6 +17,8 @@ internal sealed class Guild(Guid id, string name, string tag, DateTimeOffset cre
     public string Tag { get; } = tag;
 
     public DateTimeOffset CreatedUtc { get; } = createdUtc;
+
+    public string Notice { get; set; } = notice ?? string.Empty;
 
     public List<GuildMemberRecord> Members { get; } = [];
 
@@ -52,5 +54,5 @@ internal sealed class Guild(Guid id, string name, string tag, DateTimeOffset cre
         return i < 0 ? GuildRank.None : this.Members[i].Rank;
     }
 
-    public GuildRecord ToRecord() => new(this.Id, this.Name, this.Tag, this.CreatedUtc, [.. this.Members]);
+    public GuildRecord ToRecord() => new(this.Id, this.Name, this.Tag, this.CreatedUtc, [.. this.Members], this.Notice);
 }

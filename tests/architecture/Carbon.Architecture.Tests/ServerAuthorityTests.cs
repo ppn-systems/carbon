@@ -71,8 +71,8 @@ public sealed partial class ServerAuthorityTests
         "desktop/Carbon.Desktop.Hud/Character/PlayerModalTabs.cs|SkillCatalog",
         "desktop/Carbon.Desktop.Hud/Character/SkillBarWidget.cs|SkillCatalog",
         "desktop/Carbon.Desktop.VectorArt/Characters/ModularCharacterOverlays.cs|StarterGameCatalog",
-        // MOVED, not new: extracted from CharacterSelectScene.cs into HeroStagePreview.cs during Wave 1 SRP refactor.
-        "desktop/Carbon.Desktop.Ui/Menu/Forms/HeroStagePreview.cs|StarterGameCatalog",
+        // MOVED, not new: extracted from CharacterSelectScene.cs into CharacterStagePreview.cs during Wave 1 SRP refactor.
+        "desktop/Carbon.Desktop.Ui/Menu/Forms/CharacterStagePreview.cs|StarterGameCatalog",
 
         // MOVED, not new (ADR-020): the inventory tooltip's +N stat multiplier and effective max durability were computed
         // in InventoryModalWidget (allowlisted above) and now live in the cached tooltip builder. Same calls. Audit

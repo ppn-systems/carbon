@@ -5,6 +5,8 @@ using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Abstractions.World;
 using Carbon.Combat.Statuses;
+using Carbon.Contracts.Entities;
+using Carbon.Creatures.Components;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.ECS.Components;
 using Carbon.Simulation.Networking;
@@ -105,7 +107,8 @@ internal sealed class AoiReplicator
                     float jumpHeight = _simulation.Entities.TryGetComponent(visibleEntity, out JumpComponent jump)
                         ? jump.VisualHeight
                         : 0f;
-                    pending.DeltaEntries.Add(new EntityDeltaEntry(visibleNetId, pos.X, pos.Y, vel.X, vel.Y, hp, jumpHeight));
+                    ushort visualEffects = this.ComputeVisualEffects(visibleEntity);
+                    pending.DeltaEntries.Add(new EntityDeltaEntry(visibleNetId, pos.X, pos.Y, vel.X, vel.Y, hp, jumpHeight, visualEffects));
                 }
             }
         }
@@ -180,7 +183,25 @@ internal sealed class AoiReplicator
             id.Look,
             (byte)id.MonsterRank,
             id.WeaponEnchantLines,
-            id.ArmorFx);
+            id.ArmorFx,
+            this.ComputeVisualEffects(entity));
         return true;
+    }
+
+    private ushort ComputeVisualEffects(Entity entity)
+    {
+        ActorVisualEffectMask mask = ActorVisualEffectMask.None;
+        if (_simulation.Entities.GetAttachmentStore<StatusEffectBuffer>().TryGet(entity, out StatusEffectBuffer? statuses) && statuses is not null)
+        {
+            mask |= statuses.ActiveVisualMask;
+        }
+
+        if (_simulation.Entities.TryGetComponent(entity, out MonsterComponent monster) &&
+            (monster.Traits & MonsterTraits.RareProc) != 0)
+        {
+            mask |= ActorVisualEffectMask.RareSlimedTrait;
+        }
+
+        return (ushort)mask;
     }
 }

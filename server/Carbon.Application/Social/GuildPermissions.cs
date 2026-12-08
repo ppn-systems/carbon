@@ -40,4 +40,14 @@ public static class GuildPermissions
     /// <returns><see langword="false"/> for a leader with other members (hand over the lead or disband first).</returns>
     public static bool CanLeave(GuildRank actor, int memberCount) =>
         actor is GuildRank.Member or GuildRank.Officer || (actor == GuildRank.Leader && memberCount <= 1);
+
+    /// <summary>Gets whether <paramref name="actor"/> may edit the guild notice / MOTD (ADR-066).</summary>
+    /// <param name="actor">The acting member's rank.</param>
+    /// <returns><see langword="true"/> for the leader and officers.</returns>
+    public static bool CanEditNotice(GuildRank actor) => actor >= GuildRank.Officer;
+
+    /// <summary>Gets whether <paramref name="actor"/> may review and accept/decline join applications (ADR-066).</summary>
+    /// <param name="actor">The acting member's rank.</param>
+    /// <returns><see langword="true"/> for the leader and officers.</returns>
+    public static bool CanManageApplications(GuildRank actor) => actor >= GuildRank.Officer;
 }

@@ -33,6 +33,12 @@ public interface IReadOnlyBuildingGrid
     bool IsRoofedAt(int worldTileX, int worldTileY);
 
     /// <summary>
+    /// Evaluates whether <paramref name="worldTileX"/>,<paramref name="worldTileY"/> lies within
+    /// <paramref name="radiusTiles"/> tiles of any intact campfire structure. Zero heap allocations.
+    /// </summary>
+    bool IsNearCampfire(int worldTileX, int worldTileY, int radiusTiles);
+
+    /// <summary>
     /// Resolves physical circle-box collision against solid constructed walls and closed doors.
     /// </summary>
     bool ResolveCollision(ref Vector2 position, float radius, float tileSize, out Vector2 pushNormal);

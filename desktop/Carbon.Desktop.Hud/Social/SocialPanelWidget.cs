@@ -4,600 +4,541 @@ using System;
 using System.Globalization;
 using System.Numerics;
 using Carbon.Contracts.Social;
+using Carbon.Desktop.Abstractions.Chat;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Social;
 using Carbon.Desktop.Hud.Chat;
+using Carbon.Desktop.Ui.Fonts;
 using Carbon.Desktop.Ui.UiSkin;
-using Carbon.Desktop.VectorArt;
-using Carbon.Graphics.Batching;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;
-using Carbon.Graphics.Fonts.Layout;
-using Carbon.Graphics.Fonts.Rendering;
 
 namespace Carbon.Desktop.Hud.Social;
 
 /// <summary>
-/// The Social panel (ADR-060): clean dark-fantasy card with Friends &amp; Guild tabs, live presence halos,
-/// a vector guild crest banner, rank badges, scrollbar, quick Add Friend action, and contextual row menus.
+/// Full-screen centered 2-column Social hub modal (ADR-060, ADR-066):
+/// Friends | Guild (Overview or Directory/BXH &amp; Create) | Invites &amp; Applications | Blocked.
+/// Coordinates 3-pass rendering + top-overlay confirmation dialog and forwards input to active tabs.
 /// </summary>
-internal sealed class SocialPanelWidget
+internal sealed class SocialPanelWidget(SocialPanelState state)
 {
-    private const float TextScale = 0.88f;
-    private const float TabScale = 0.88f;
-    private const float SmallScale = UiMetrics.CaptionScale;
-    private const float DotRadius = 3.5f;
+    private readonly SocialPanelState _state = state ?? throw new ArgumentNullException(nameof(state));
+    private readonly SocialFriendsTab _friends = new();
+    private readonly SocialGuildTab _guild = new();
+    private readonly SocialGuildBrowserTab _browser = new();
+    private readonly SocialInvitesTab _invites = new();
+    private readonly SocialBlockedTab _blocked = new();
 
-    private string? _emptyKey;
-    private int _emptyVersion = -1;
-    private string[] _emptyLines = [];
+    private ISocialSession? _social;
+    private IChatSession? _chatSession;
+    private string _selfName = string.Empty;
+    private DateTimeOffset _nowUtc = DateTimeOffset.UtcNow;
 
-    private static readonly ColorRgba s_online = new(74, 222, 128, 255);
-    private static readonly ColorRgba s_onlineHalo = new(74, 222, 128, 60);
-    private static readonly ColorRgba s_offline = new(100, 110, 125, 255);
-    private static readonly ColorRgba s_hover = new(218, 174, 86, 30);
-    private static readonly ColorRgba s_altRow = new(255, 255, 255, 8);
-    private static readonly ColorRgba s_tabActive = new(32, 42, 60, 225);
-    private static readonly ColorRgba s_tabHover = new(255, 255, 255, 18);
-    private static readonly ColorRgba s_guildBannerFill = new(18, 34, 30, 228);
-    private static readonly ColorRgba s_guildBannerBorder = new(116, 202, 144, 155);
-    private static readonly ColorRgba s_scrollTrack = new(255, 255, 255, 22);
-    private static readonly ColorRgba s_scrollThumb = new(218, 174, 86, 190);
-    private static readonly ColorRgba s_menuHover = new(218, 174, 86, 46);
-    private static readonly ColorRgba s_dangerText = new(252, 165, 165, 255);
+    public bool HasOpenMenu => _state.IsOpen && (_state.IsMenuOpen || _state.HasConfirmDialog);
 
-    private readonly SocialPanelState _state;
-    private SocialSnapshot _snapshot = SocialSnapshot.Empty;
-    private SocialSnapshot? _onlineCountSnapshot;
-    private int _cachedOnlineMembers;
-    private string _self = string.Empty;
-    private Vector2? _hoverMouse;
-    private int _hoverMenuItem = -1;
-    private long _cachedCreateCost = long.MinValue;
-    private int _cachedCreateLocaleVersion = -1;
-    private string _cachedCreateLabel = string.Empty;
-    private readonly CachedText _friendsTab = new();
-    private readonly CachedText _guildOnlineSummary = new();
-    private readonly CachedLabel<(string Tag, string Name)> _guildTitle = new();
-    private readonly CachedLabel<int> _friendCount = new();
-
-    /// <summary>Initializes a new instance of the <see cref="SocialPanelWidget"/> class.</summary>
-    /// <param name="state">The panel state.</param>
-    public SocialPanelWidget(SocialPanelState state) => _state = state ?? throw new ArgumentNullException(nameof(state));
-
-    /// <summary>Gets whether the panel and its contextual row menu are both open.</summary>
-    internal bool HasOpenMenu => _state.IsOpen && _state.IsMenuOpen;
-
-    /// <summary>Takes the latest snapshot and tracks hovered row and menu item.</summary>
-    internal void Update(ISocialSession social, string selfName, float dt, Vector2? mouse, int viewportWidth, int viewportHeight)
+    public void Update(
+        ISocialSession social,
+        string selfName,
+        float frameDt,
+        Vector2? mouseCanvasPos,
+        IChatSession? chatSession = null,
+        long localBalance = 0L)
     {
         ArgumentNullException.ThrowIfNull(social);
-        _snapshot = social.Snapshot;
-        _self = selfName ?? string.Empty;
-        _state.Step(dt);
-        _state.HoverRow = -1;
-        _hoverMouse = mouse;
-        _hoverMenuItem = -1;
-        if (!_state.IsOpen || mouse is not Vector2 m)
+        _ = mouseCanvasPos;
+        _ = localBalance;
+        _social = social;
+        _chatSession = chatSession;
+        _selfName = selfName ?? string.Empty;
+        _nowUtc = DateTimeOffset.UtcNow;
+        _state.Step(frameDt);
+
+        SocialSnapshot snap = social.Snapshot;
+        if (!snap.InGuild && _state.DirectoryRefreshPending)
         {
-            return;
+            _state.DirectoryRefreshPending = false;
+            _ = social.TryRequestGuildDirectory(_state.DirectorySearchInput.Text, _state.DirectorySort, _state.DirectoryPage);
         }
-
-        if (_state.IsMenuOpen)
+        else if (snap.InGuild)
         {
-            RectangleF menu = SocialPanelLayout.GetMenuRect(_state.MenuAnchor, _state.MenuItems.Count, viewportWidth, viewportHeight);
-            if (menu.Contains(m))
-            {
-                _hoverMenuItem = Math.Clamp((int)((m.Y - menu.Y - 2f) / SocialPanelLayout.MenuItemHeight), 0, _state.MenuItems.Count - 1);
-            }
-
-            return;
-        }
-
-        RectangleF list = SocialPanelLayout.GetListRect(SocialPanelLayout.GetPanelRect(viewportWidth, viewportHeight), this.HasHeader);
-        if (list.Contains(m) && m.Y >= list.Y + 4f)
-        {
-            int index = _state.ScrollRows + (int)((m.Y - list.Y - 4f) / SocialPanelLayout.RowHeight);
-            _state.HoverRow = index < this.RowCount ? index : -1;
+            _state.DirectoryRefreshPending = false;
         }
     }
 
-    /// <summary>Handles a left click; returns whether the panel used it.</summary>
-    internal bool HandleClick(ISocialSession social, ChatPanelState chat, Vector2 mouse, int viewportWidth, int viewportHeight)
+    public bool HandleClick(
+        ISocialSession social,
+        ChatPanelState chat,
+        Vector2 mouseCanvasPos,
+        int viewportWidth,
+        int viewportHeight,
+        IChatSession? chatSession = null,
+        long localBalance = 0L)
     {
         ArgumentNullException.ThrowIfNull(social);
         ArgumentNullException.ThrowIfNull(chat);
-        if (!_state.IsOpen)
+        _social = social;
+        if (chatSession is not null)
+        {
+            _chatSession = chatSession;
+        }
+
+        if (!_state.IsOpen || viewportWidth <= 0 || viewportHeight <= 0)
         {
             return false;
         }
 
-        if (_state.IsMenuOpen)
+        if (_state.HasConfirmDialog)
         {
-            RectangleF menu = SocialPanelLayout.GetMenuRect(_state.MenuAnchor, _state.MenuItems.Count, viewportWidth, viewportHeight);
-            string name = _state.MenuName;
-            if (menu.Contains(mouse))
-            {
-                int item = Math.Clamp((int)((mouse.Y - menu.Y - 2f) / SocialPanelLayout.MenuItemHeight), 0, _state.MenuItems.Count - 1);
-                SocialMenuAction action = _state.MenuItems[item];
-                _state.CloseMenu();
-                Run(social, chat, action, name);
-                return true;
-            }
-
-            _state.CloseMenu();
+            return this.HandleConfirmClick(social, mouseCanvasPos, viewportWidth, viewportHeight);
         }
 
-        RectangleF panel = SocialPanelLayout.GetPanelRect(viewportWidth, viewportHeight);
-        if (!panel.Contains(mouse))
-        {
-            return false;
-        }
+        RectangleF window = SocialModalLayout.WindowRect(viewportWidth, viewportHeight);
+        float scale = SocialModalLayout.Scale(viewportWidth, viewportHeight);
 
-        if (SocialPanelLayout.GetCloseRect(in panel).Contains(mouse))
+        if (!window.Contains(mouseCanvasPos))
         {
             _state.Close();
             return true;
         }
 
-        for (int t = 0; t < 2; t++)
+        if (SocialModalLayout.CloseRect(window, scale).Contains(mouseCanvasPos))
         {
-            if (SocialPanelLayout.GetTabRect(in panel, (SocialTab)t).Contains(mouse))
+            _state.Close();
+            return true;
+        }
+
+        for (int i = 0; i < 4; i++)
+        {
+            if (SocialModalLayout.TabRect(window, scale, i).Contains(mouseCanvasPos))
             {
-                _state.SelectTab((SocialTab)t);
+                _state.SelectTab((SocialTab)i);
                 return true;
             }
         }
 
-        if (this.TryHandleFooter(social, chat, in panel, mouse))
+        RectangleF content = SocialModalLayout.ContentRect(window, scale);
+        SocialSnapshot snap = social.Snapshot;
+        bool handled = _state.ActiveTab switch
         {
-            return true;
-        }
+            SocialTab.Friends => _friends.HandleClick(social, _state, chat, content, scale, mouseCanvasPos),
+            SocialTab.Guild => snap.InGuild
+                ? _guild.HandleClick(social, _state, chat, _selfName, content, scale, mouseCanvasPos)
+                : _browser.HandleClick(social, _state, localBalance, content, scale, mouseCanvasPos),
+            SocialTab.Invites => _invites.HandleClick(social, _chatSession, _state, chat, content, scale, mouseCanvasPos),
+            SocialTab.Blocked => _blocked.HandleClick(social, _chatSession, _state, content, scale, mouseCanvasPos),
+            _ => false,
+        };
 
-        RectangleF list = SocialPanelLayout.GetListRect(in panel, this.HasHeader);
-        if (list.Contains(mouse) && mouse.Y >= list.Y + 4f)
-        {
-            int index = _state.ScrollRows + (int)((mouse.Y - list.Y - 4f) / SocialPanelLayout.RowHeight);
-            this.OpenRowMenu(index, mouse);
-        }
-
-        return true;
+        return handled || window.Contains(mouseCanvasPos);
     }
 
-    /// <summary>Scrolls the list when the wheel turns over the panel.</summary>
-    internal bool HandleScroll(int slotDelta, Vector2 mouse, int viewportWidth, int viewportHeight)
+    public bool HandleScroll(int delta, Vector2 mouseCanvasPos, int viewportWidth, int viewportHeight, ChatPanelState chat)
     {
-        RectangleF panel = SocialPanelLayout.GetPanelRect(viewportWidth, viewportHeight);
-        if (!_state.IsOpen || slotDelta == 0 || !panel.Contains(mouse))
+        if (!_state.IsOpen || _social is null || _state.HasConfirmDialog)
         {
             return false;
         }
 
-        int visible = SocialPanelLayout.VisibleRows(SocialPanelLayout.GetListRect(in panel, this.HasHeader));
-        _state.ScrollRows = Math.Clamp(_state.ScrollRows + Math.Sign(slotDelta), 0, Math.Max(0, this.RowCount - visible));
-        return true;
+        RectangleF window = SocialModalLayout.WindowRect(viewportWidth, viewportHeight);
+        if (!window.Contains(mouseCanvasPos))
+        {
+            return false;
+        }
+
+        float scale = SocialModalLayout.Scale(viewportWidth, viewportHeight);
+        RectangleF content = SocialModalLayout.ContentRect(window, scale);
+        SocialSnapshot snap = _social.Snapshot;
+
+        return _state.ActiveTab switch
+        {
+            SocialTab.Friends => _friends.HandleScroll(_social, _state, content, scale, mouseCanvasPos, delta),
+            SocialTab.Guild => snap.InGuild
+                ? _guild.HandleScroll(_social, _state, content, scale, mouseCanvasPos, delta)
+                : _browser.HandleScroll(_social, _state, content, scale, mouseCanvasPos, delta),
+            SocialTab.Invites => _invites.HandleScroll(_social, _state, chat, content, scale, mouseCanvasPos, delta),
+            SocialTab.Blocked => _blocked.HandleScroll(_social, _state, content, scale, mouseCanvasPos, delta),
+            _ => true,
+        };
     }
 
-    /// <summary>Gets the menu entries for a friend (ADR-060).</summary>
-    internal static int FriendMenu(in FriendEntry friend, SocialSnapshot snapshot, Span<SocialMenuAction> output)
-    {
-        ArgumentNullException.ThrowIfNull(snapshot);
-        int n = 0;
-        if (friend.Online)
-        {
-            output[n++] = SocialMenuAction.Whisper;
-            if (snapshot.MyRank >= GuildRank.Officer && !IsMember(snapshot, friend.Name))
-            {
-                output[n++] = SocialMenuAction.InviteToGuild;
-            }
-        }
-
-        output[n++] = SocialMenuAction.RemoveFriend;
-        return n;
-    }
-
-    /// <summary>Gets the menu entries for a guild member, following the rank rules (ADR-060 D4).</summary>
-    internal static int MemberMenu(in GuildMemberEntry member, SocialSnapshot snapshot, string selfName, Span<SocialMenuAction> output)
-    {
-        ArgumentNullException.ThrowIfNull(snapshot);
-        if (string.Equals(member.Name, selfName, StringComparison.OrdinalIgnoreCase))
-        {
-            return 0;
-        }
-
-        int n = 0;
-        GuildRank me = snapshot.MyRank;
-        if (member.Online)
-        {
-            output[n++] = SocialMenuAction.Whisper;
-        }
-
-        if (me == GuildRank.Leader && member.Rank == GuildRank.Member)
-        {
-            output[n++] = SocialMenuAction.Promote;
-        }
-
-        if (me == GuildRank.Leader && member.Rank == GuildRank.Officer)
-        {
-            output[n++] = SocialMenuAction.Demote;
-        }
-
-        if (me == GuildRank.Leader)
-        {
-            output[n++] = SocialMenuAction.MakeLeader;
-        }
-
-        if (me >= GuildRank.Officer && me > member.Rank)
-        {
-            output[n++] = SocialMenuAction.Kick;
-        }
-
-        return n;
-    }
-
-    /// <summary>Draws the card, tabs, banner, list surface, footer buttons, and context menu.</summary>
-    internal void DrawSkin(SpriteBatch spriteBatch, NineSliceUiSkin skin, int viewportWidth, int viewportHeight)
+    public bool HandleEnterPressed(ISocialSession social, long localBalance)
     {
         if (!_state.IsOpen)
         {
-            return;
+            return false;
         }
 
-        RectangleF panel = SocialPanelLayout.GetPanelRect(viewportWidth, viewportHeight);
-        skin.DrawWindow(spriteBatch, in panel, UiPalette.BorderOuter, 242);
-
-        RectangleF closeRect = SocialPanelLayout.GetCloseRect(in panel);
-        bool closeHover = _hoverMouse is Vector2 cm && closeRect.Contains(cm);
-        skin.DrawButton(
-            spriteBatch,
-            in closeRect,
-            closeHover ? UiPalette.DangerFill : UiPalette.SlotFill,
-            closeHover ? UiPalette.DangerBorder : UiPalette.BorderSubtle);
-
-        if (this.HasHeader)
+        if (_state.HasConfirmDialog)
         {
-            skin.DrawInset(spriteBatch, SocialPanelLayout.GetHeaderRect(in panel), s_guildBannerFill, s_guildBannerBorder);
+            this.ExecuteConfirmedAction(social);
+            return true;
         }
 
-        skin.DrawInset(spriteBatch, SocialPanelLayout.GetListRect(in panel, this.HasHeader), UiPalette.SlotFill, UiPalette.BorderSubtle);
+        SocialTextInput? focused = _state.FocusedInput;
+        if (focused is null)
+        {
+            return false;
+        }
 
-        if (_state.ActiveTab == SocialTab.Friends)
+        if (ReferenceEquals(focused, _state.AddFriendInput))
         {
-            RectangleF addBtn = SocialPanelLayout.GetFriendsAddButtonRect(in panel);
-            bool addHover = _hoverMouse is Vector2 am && addBtn.Contains(am);
-            skin.DrawButton(
-                spriteBatch,
-                in addBtn,
-                addHover ? UiPalette.SlotHoverFill : UiPalette.SlotFill,
-                addHover ? UiPalette.BorderActive : UiPalette.BorderSubtle);
+            _friends.SubmitAddFriend(social, _state);
+            return true;
         }
-        else
+
+        if (ReferenceEquals(focused, _state.InviteMemberInput))
         {
-            int buttons = this.FooterButtons;
-            for (int i = 0; i < buttons; i++)
-            {
-                RectangleF btnRect = SocialPanelLayout.GetFooterButtonRect(in panel, i, buttons);
-                bool hover = _hoverMouse is Vector2 bm && btnRect.Contains(bm);
-                (ColorRgba fill, ColorRgba border) = this.FooterColors(i, hover);
-                skin.DrawButton(spriteBatch, in btnRect, fill, border);
-            }
+            _guild.SubmitInvite(social, _state);
+            return true;
         }
+
+        if (ReferenceEquals(focused, _state.NoticeInput))
+        {
+            _guild.SaveNotice(social, _state);
+            return true;
+        }
+
+        if (ReferenceEquals(focused, _state.DirectorySearchInput))
+        {
+            _state.DirectoryPage = 0;
+            _state.DirectoryRefreshPending = true;
+            return true;
+        }
+
+        if (ReferenceEquals(focused, _state.CreateNameInput) || ReferenceEquals(focused, _state.CreateTagInput))
+        {
+            _browser.SubmitCreateGuild(social, _state, localBalance);
+            return true;
+        }
+
+        return false;
     }
 
-    /// <summary>Draws active tab accents, crest shield, presence halos, rank icons, scrollbar, and context menu hover.</summary>
-    internal void DrawGeometry(GeometryBatch batch, IVectorArtStore? art, int viewportWidth, int viewportHeight)
+    public bool HandleEscapePressed()
     {
-        if (!_state.IsOpen)
+        if (_state.HasConfirmDialog)
         {
-            return;
+            _state.CloseConfirm();
+            return true;
         }
 
-        RectangleF panel = SocialPanelLayout.GetPanelRect(viewportWidth, viewportHeight);
-        for (int t = 0; t < 2; t++)
+        if (_state.FocusedInput is not null)
         {
-            SocialTab tab = (SocialTab)t;
-            RectangleF tabRect = SocialPanelLayout.GetTabRect(in panel, tab);
-            bool active = tab == _state.ActiveTab;
-            bool hovered = !active && _hoverMouse is Vector2 tm && tabRect.Contains(tm);
-            if (active)
+            _state.BlurAllInputs();
+            if (_state.IsEditingNotice)
             {
-                batch.FillRectangle(in tabRect, s_tabActive);
-                batch.FillRectangle(new RectangleF(tabRect.X + 2f, tabRect.Bottom - 2f, MathF.Max(0f, tabRect.Width - 4f), 2f), UiPalette.BorderActive);
+                _state.IsEditingNotice = false;
             }
-            else if (hovered)
-            {
-                batch.FillRectangle(in tabRect, s_tabHover);
-            }
+
+            return true;
         }
 
-        RectangleF close = SocialPanelLayout.GetCloseRect(in panel);
-        UiGlyphs.DrawClose(batch, in close, UiPalette.TextPrimary);
-
-        if (this.HasHeader)
-        {
-            RectangleF header = SocialPanelLayout.GetHeaderRect(in panel);
-            SocialGlyphs.DrawGuildCrest(batch, new Vector2(header.X + 20f, header.Y + (header.Height * 0.5f)));
-        }
-
-        RectangleF list = SocialPanelLayout.GetListRect(in panel, this.HasHeader);
-        int visible = SocialPanelLayout.VisibleRows(in list);
-        for (int j = 0; j < visible; j++)
-        {
-            int index = _state.ScrollRows + j;
-            if (index >= this.RowCount)
-            {
-                break;
-            }
-
-            RectangleF row = SocialPanelLayout.GetRowRect(in list, j);
-            if (index == _state.HoverRow)
-            {
-                batch.FillRectangle(in row, s_hover);
-                batch.FillRectangle(new RectangleF(row.X, row.Y + 2f, 2f, MathF.Max(0f, row.Height - 4f)), UiPalette.BorderActive);
-            }
-            else if ((index & 1) == 1)
-            {
-                batch.FillRectangle(in row, s_altRow);
-            }
-
-            float cy = row.Y + (row.Height * 0.5f);
-            bool online = _state.ActiveTab == SocialTab.Friends ? _snapshot.Friends[index].Online : _snapshot.Members[index].Online;
-            Vector2 dotCenter = new(row.X + 12f, cy);
-            if (online)
-            {
-                batch.FillCircle(dotCenter, DotRadius + 2.5f, s_onlineHalo, 12);
-                batch.FillCircle(dotCenter, DotRadius, s_online, 12);
-            }
-            else
-            {
-                batch.DrawCircle(dotCenter, DotRadius - 0.5f, s_offline, 8, 1.4f);
-            }
-
-            if (_state.ActiveTab == SocialTab.Guild)
-            {
-                SocialGlyphs.DrawRankMark(batch, _snapshot.Members[index].Rank, new Vector2(row.X + 27f, cy));
-            }
-        }
-
-        if (this.RowCount > visible && visible > 0)
-        {
-            RectangleF track = SocialPanelLayout.GetScrollbarTrackRect(in list);
-            batch.FillRectangle(in track, s_scrollTrack);
-            float thumbH = MathF.Max(16f, track.Height * ((float)visible / this.RowCount));
-            int maxScroll = Math.Max(1, this.RowCount - visible);
-            float ratio = (float)_state.ScrollRows / maxScroll;
-            batch.FillRectangle(new RectangleF(track.X, track.Y + ((track.Height - thumbH) * ratio), track.Width, thumbH), s_scrollThumb);
-        }
-
-        if (_state.ActiveTab == SocialTab.Guild && !_snapshot.InGuild && art is not null && art.TryGetUiIcon("coin", out CompiledItemVectorArt? coin))
-        {
-            RectangleF button = SocialPanelLayout.GetFooterButtonRect(in panel, 0, 1);
-            VectorRigRenderer.DrawItemIcon(batch, coin, new Vector2(button.X + 20f, button.Y + (button.Height * 0.5f)), 14f);
-        }
+        return false;
     }
 
-    /// <summary>Draws the tab labels, guild banner, rows with rank labels, footer controls, and context menu.</summary>
-    internal void DrawText(SpriteBatch spriteBatch, BitmapFont font, int viewportWidth, int viewportHeight)
-    {
-        if (!_state.IsOpen)
-        {
-            return;
-        }
-
-        RectangleF panel = SocialPanelLayout.GetPanelRect(viewportWidth, viewportHeight);
-        ColorRgba outline = UiPalette.TextOutline;
-        string friendsLabel = _friendsTab.Format("social.tab.friends", new TextArg("online", _snapshot.FriendsOnline), new TextArg("count", _snapshot.Friends.Count));
-        DrawTabLabel(spriteBatch, font, friendsLabel, SocialPanelLayout.GetTabRect(in panel, SocialTab.Friends), _state.ActiveTab == SocialTab.Friends);
-        DrawTabLabel(spriteBatch, font, GameText.Get("social.tab.guild"), SocialPanelLayout.GetTabRect(in panel, SocialTab.Guild), _state.ActiveTab == SocialTab.Guild);
-
-        if (this.HasHeader)
-        {
-            RectangleF header = SocialPanelLayout.GetHeaderRect(in panel);
-            int onlineMembers = this.GetOnlineMemberCount();
-            string title = _guildTitle.Get((_snapshot.GuildTag, _snapshot.GuildName), static k => $"[{k.Tag}] {k.Name}");
-            NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, font, title, new Vector2(header.X + 38f, header.Y + 6f), header.Width - 46f, ChatLineFormatter.GuildColor, outline, 0.94f);
-
-            string summary = _guildOnlineSummary.Format(
-                "social.guild.members_online",
-                new TextArg("online", onlineMembers),
-                new TextArg("count", _snapshot.Members.Count),
-                new TextArg("max", SocialLimits.MaxGuildMembers));
-            NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, font, summary, new Vector2(header.X + 38f, header.Y + 25f), header.Width - 46f, UiPalette.TextMuted, outline, SmallScale);
-        }
-
-        RectangleF list = SocialPanelLayout.GetListRect(in panel, this.HasHeader);
-        int visible = SocialPanelLayout.VisibleRows(in list);
-        float nameX = _state.ActiveTab == SocialTab.Guild ? 40f : 24f;
-        float textH = font.LineHeight * TextScale;
-        float rankH = font.LineHeight * SmallScale;
-        for (int j = 0; j < visible; j++)
-        {
-            int index = _state.ScrollRows + j;
-            if (index >= this.RowCount)
-            {
-                break;
-            }
-
-            RectangleF row = SocialPanelLayout.GetRowRect(in list, j);
-            (string name, bool online) = _state.ActiveTab == SocialTab.Friends
-                ? (_snapshot.Friends[index].Name, _snapshot.Friends[index].Online)
-                : (_snapshot.Members[index].Name, _snapshot.Members[index].Online);
-
-            float rightReserved = 6f;
-            if (_state.ActiveTab == SocialTab.Guild)
-            {
-                GuildRank rank = _snapshot.Members[index].Rank;
-                string rankText = GameText.Get(RankKey(rank));
-                float rankW = font.MeasureString(rankText, TextLayoutOptions.Default, SmallScale).Width;
-                ColorRgba rankColor = rank switch
-                {
-                    GuildRank.Leader => SocialGlyphs.LeaderColor,
-                    GuildRank.Officer => SocialGlyphs.OfficerColor,
-                    GuildRank.None or GuildRank.Member or _ => UiPalette.TextMuted,
-                };
-                float rankY = row.Y + MathF.Floor((row.Height - rankH) * 0.5f);
-                spriteBatch.DrawOutlinedString(font, rankText, new Vector2(row.Right - rankW - 6f, rankY), rankColor, outline, 1, SmallScale);
-                rightReserved = rankW + 14f;
-            }
-
-            ColorRgba color = online ? UiPalette.TextPrimary : UiPalette.TextMuted;
-            float nameY = row.Y + MathF.Floor((row.Height - textH) * 0.5f);
-            NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, font, name, new Vector2(row.X + nameX, nameY), MathF.Max(20f, row.Width - nameX - rightReserved), color, outline, TextScale);
-        }
-
-        if (this.RowCount == 0)
-        {
-            this.DrawEmptyState(spriteBatch, font, in list, outline);
-        }
-
-        if (_state.ActiveTab == SocialTab.Friends)
-        {
-            RectangleF addBtn = SocialPanelLayout.GetFriendsAddButtonRect(in panel);
-            NineSliceUiSkin.DrawCenteredTruncatedText(spriteBatch, font, GameText.Get("social.menu.add_friend"), in addBtn, addBtn.Width - 12f, UiPalette.TextPrimary, outline, TextScale);
-
-            string count = _friendCount.Get(_snapshot.Friends.Count, static n => string.Create(CultureInfo.InvariantCulture, $"{n}/{SocialLimits.MaxFriends}"));
-            float countW = font.MeasureString(count, TextLayoutOptions.Default, SmallScale).Width;
-            float countY = addBtn.Y + MathF.Floor((addBtn.Height - (font.LineHeight * SmallScale)) * 0.5f);
-            spriteBatch.DrawOutlinedString(font, count, new Vector2(panel.Right - SocialPanelLayout.Pad - countW - 2f, countY), UiPalette.TextMuted, outline, 1, SmallScale);
-        }
-        else
-        {
-            int buttons = this.FooterButtons;
-            for (int i = 0; i < buttons; i++)
-            {
-                RectangleF button = SocialPanelLayout.GetFooterButtonRect(in panel, i, buttons);
-                RectangleF textRect = !_snapshot.InGuild ? new(button.X + 26f, button.Y, MathF.Max(0f, button.Width - 32f), button.Height) : button;
-                NineSliceUiSkin.DrawCenteredTruncatedText(spriteBatch, font, this.FooterLabel(i), in textRect, textRect.Width - 6f, UiPalette.TextPrimary, outline, TextScale);
-            }
-        }
-    }
-
-    /// <summary>Draws the contextual row menu in top Z-order above all main HUD panels and text.</summary>
-    internal void DrawMenuOverlay(
+    public void DrawSkin(
         SpriteBatch spriteBatch,
-        GeometryBatch geometry,
         NineSliceUiSkin skin,
-        BitmapFont font,
-        in Matrix4x4 screenProj,
         int viewportWidth,
-        int viewportHeight)
+        int viewportHeight,
+        Vector2? mousePos,
+        ChatPanelState chat,
+        long localBalance = 0L)
     {
-        if (!this.HasOpenMenu)
+        if (viewportWidth <= 0 || viewportHeight <= 0 || _social is not { } social)
         {
             return;
         }
 
-        RectangleF menu = SocialPanelLayout.GetMenuRect(_state.MenuAnchor, _state.MenuItems.Count, viewportWidth, viewportHeight);
-        spriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: screenProj);
-        skin.DrawCard(spriteBatch, in menu, UiPalette.BorderOuter);
-        spriteBatch.End();
+        Vector2? effectiveMouse = _state.HasConfirmDialog ? null : mousePos;
+        RectangleF window = SocialModalLayout.WindowRect(viewportWidth, viewportHeight);
+        float scale = SocialModalLayout.Scale(viewportWidth, viewportHeight);
+        skin.DrawWindow(spriteBatch, window, UiPalette.BorderOuter, bodyAlpha: 248);
 
-        if (_hoverMenuItem >= 0 && _hoverMenuItem < _state.MenuItems.Count)
+        RectangleF closeRect = SocialModalLayout.CloseRect(window, scale);
+        SocialSkinDraw.DrawButton(spriteBatch, skin, closeRect, true, effectiveMouse is { } mc && closeRect.Contains(mc), selected: false);
+
+        for (int i = 0; i < 4; i++)
         {
-            geometry.Begin(screenProj);
-            RectangleF item = new(menu.X + 3f, menu.Y + 2f + (_hoverMenuItem * SocialPanelLayout.MenuItemHeight), menu.Width - 6f, SocialPanelLayout.MenuItemHeight);
-            geometry.FillRectangle(in item, s_menuHover);
-            geometry.End();
+            RectangleF tabRect = SocialModalLayout.TabRect(window, scale, i);
+            bool active = (int)_state.ActiveTab == i;
+            SocialSkinDraw.DrawButton(spriteBatch, skin, tabRect, true, effectiveMouse is { } mt && tabRect.Contains(mt), selected: active);
         }
 
-        spriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: screenProj);
-        ColorRgba outline = UiPalette.TextOutline;
-        for (int i = 0; i < _state.MenuItems.Count; i++)
+        RectangleF content = SocialModalLayout.ContentRect(window, scale);
+        SocialSnapshot snap = social.Snapshot;
+        switch (_state.ActiveTab)
         {
-            RectangleF item = new(menu.X, menu.Y + 2f + (i * SocialPanelLayout.MenuItemHeight), menu.Width, SocialPanelLayout.MenuItemHeight);
-            ColorRgba color = _state.MenuItems[i] is SocialMenuAction.Kick or SocialMenuAction.RemoveFriend ? s_dangerText : UiPalette.TextPrimary;
-            NineSliceUiSkin.DrawCenteredText(spriteBatch, font, GameText.Get(MenuKey(_state.MenuItems[i])), in item, color, outline, SmallScale);
-        }
+            case SocialTab.Friends:
+                _friends.DrawSkin(spriteBatch, skin, social, _state, content, scale, effectiveMouse);
+                break;
+            case SocialTab.Guild:
+                if (snap.InGuild)
+                {
+                    _guild.DrawSkin(spriteBatch, skin, social, _state, _selfName, content, scale, effectiveMouse);
+                }
+                else
+                {
+                    _browser.DrawSkin(spriteBatch, skin, social, _state, localBalance, content, scale, effectiveMouse);
+                }
 
-        spriteBatch.End();
-    }
-
-    private bool HasHeader => _state.ActiveTab == SocialTab.Guild && _snapshot.InGuild;
-
-    private int RowCount => _state.ActiveTab == SocialTab.Friends ? _snapshot.Friends.Count : _snapshot.Members.Count;
-
-    /// <summary>Friends: quick-add + counter. Guild: Create, or Leave (+ Disband for the leader).</summary>
-    private int FooterButtons => _state.ActiveTab == SocialTab.Friends ? 0
-        : !_snapshot.InGuild ? 1
-        : _snapshot.MyRank == GuildRank.Leader ? 2
-        : 1;
-
-    private static void Run(ISocialSession social, ChatPanelState chat, SocialMenuAction action, string name)
-    {
-        switch (action)
-        {
-            case SocialMenuAction.Whisper:
-                chat.BeginWhisper(name);
                 break;
-            case SocialMenuAction.InviteToGuild:
-                _ = social.TryGuild(GuildAction.Invite, name);
+            case SocialTab.Invites:
+                _invites.DrawSkin(spriteBatch, skin, social, _state, chat, content, scale, effectiveMouse);
                 break;
-            case SocialMenuAction.RemoveFriend:
-                _ = social.TryFriend(FriendAction.Remove, name);
-                break;
-            case SocialMenuAction.Promote:
-                _ = social.TryGuild(GuildAction.Promote, name);
-                break;
-            case SocialMenuAction.Demote:
-                _ = social.TryGuild(GuildAction.Demote, name);
-                break;
-            case SocialMenuAction.MakeLeader:
-                _ = social.TryGuild(GuildAction.TransferLeader, name);
-                break;
-            case SocialMenuAction.Kick:
-                _ = social.TryGuild(GuildAction.Kick, name);
+            case SocialTab.Blocked:
+                _blocked.DrawSkin(spriteBatch, skin, social, _state, content, scale, effectiveMouse);
                 break;
             default:
                 break;
         }
     }
 
-    private static string MenuKey(SocialMenuAction action) => action switch
+    public void DrawGeometry(
+        GeometryBatch batch,
+        GameFontSet fonts,
+        int viewportWidth,
+        int viewportHeight,
+        Vector2? mousePos,
+        ChatPanelState chat)
     {
-        SocialMenuAction.Whisper => "chat.menu.whisper",
-        SocialMenuAction.InviteToGuild => "social.menu.invite",
-        SocialMenuAction.RemoveFriend => "social.menu.remove_friend",
-        SocialMenuAction.Promote => "social.menu.promote",
-        SocialMenuAction.Demote => "social.menu.demote",
-        SocialMenuAction.MakeLeader => "social.menu.make_leader",
-        SocialMenuAction.Kick => "social.menu.kick",
-        _ => "chat.menu.whisper",
-    };
-
-    private static string RankKey(GuildRank rank) => rank switch
-    {
-        GuildRank.Leader => "social.rank.leader",
-        GuildRank.Officer => "social.rank.officer",
-        GuildRank.None or GuildRank.Member or _ => "social.rank.member",
-    };
-
-    private int GetOnlineMemberCount()
-    {
-        if (!ReferenceEquals(_onlineCountSnapshot, _snapshot))
+        if (_social is null)
         {
-            _onlineCountSnapshot = _snapshot;
-            _cachedOnlineMembers = CountOnlineMembers(_snapshot.Members);
+            return;
         }
 
-        return _cachedOnlineMembers;
+        Vector2? effectiveMouse = _state.HasConfirmDialog ? null : mousePos;
+        RectangleF window = SocialModalLayout.WindowRect(viewportWidth, viewportHeight);
+        float scale = SocialModalLayout.Scale(viewportWidth, viewportHeight);
+
+        RectangleF closeRect = SocialModalLayout.CloseRect(window, scale);
+        UiGlyphs.DrawClose(batch, in closeRect, effectiveMouse is { } mc && closeRect.Contains(mc) ? UiPalette.DangerBorder : UiPalette.TextMuted);
+
+        RectangleF activeTabRect = SocialModalLayout.TabRect(window, scale, (int)_state.ActiveTab);
+        batch.FillRectangle(new RectangleF(activeTabRect.X + 2f, activeTabRect.Bottom - 2f, activeTabRect.Width - 4f, 2f), UiPalette.BorderActive);
+
+        RectangleF content = SocialModalLayout.ContentRect(window, scale);
+        SocialSnapshot snap = _social.Snapshot;
+        switch (_state.ActiveTab)
+        {
+            case SocialTab.Friends:
+                _friends.DrawGeometry(batch, _social, _state, fonts, content, scale, effectiveMouse);
+                break;
+            case SocialTab.Guild:
+                if (snap.InGuild)
+                {
+                    _guild.DrawGeometry(batch, _social, _state, fonts, content, scale, effectiveMouse);
+                }
+                else
+                {
+                    _browser.DrawGeometry(batch, _social, _state, fonts, content, scale);
+                }
+
+                break;
+            case SocialTab.Invites:
+                _invites.DrawGeometry(batch, _social, _state, chat, content, scale);
+                break;
+            case SocialTab.Blocked:
+                _blocked.DrawGeometry(batch, _social, _state, content, scale);
+                break;
+            default:
+                break;
+        }
     }
 
-    private static int CountOnlineMembers(System.Collections.Generic.IReadOnlyList<GuildMemberEntry> members)
+    public void DrawText(
+        SpriteBatch spriteBatch,
+        GameFontSet fonts,
+        int viewportWidth,
+        int viewportHeight,
+        ChatPanelState chat,
+        long localBalance = 0L)
     {
-        int count = 0;
-        for (int i = 0; i < members.Count; i++)
+        if (_social is null)
         {
-            if (members[i].Online)
-            {
-                count++;
-            }
+            return;
+        }
+
+        RectangleF window = SocialModalLayout.WindowRect(viewportWidth, viewportHeight);
+        float scale = SocialModalLayout.Scale(viewportWidth, viewportHeight);
+        SocialSnapshot snap = _social.Snapshot;
+
+        RectangleF titleRect = SocialModalLayout.TitleRect(window, scale);
+        NineSliceUiSkin.DrawTruncatedOutlinedString(
+            spriteBatch,
+            fonts.Display,
+            GameText.Get("social.modal.title").AsSpan(),
+            new Vector2(MathF.Floor(titleRect.X), MathF.Floor(titleRect.Y + 4f)),
+            titleRect.Width,
+            UiPalette.TextWarm,
+            UiPalette.TextOutline,
+            1f);
+
+        int inviteCount = _invites.CountPendingBadges(snap, chat);
+        string friendsTabText = snap.Friends.Count > 0
+            ? GameText.Format("social.tab.friends_count", new TextArg("online", snap.FriendsOnline), new TextArg("total", snap.Friends.Count))
+            : GameText.Get("social.tab.friends");
+        string guildTabText = snap.InGuild
+            ? $"[{snap.GuildTag}]"
+            : GameText.Get("social.tab.guild_browser");
+        string invitesTabText = inviteCount > 0
+            ? GameText.Format("social.tab.invites_count", new TextArg("count", inviteCount))
+            : GameText.Get("social.tab.invites");
+        string blockedTabText = snap.BlockedPlayersOrEmpty.Count > 0
+            ? GameText.Format("social.tab.blocked_count", new TextArg("count", snap.BlockedPlayersOrEmpty.Count))
+            : GameText.Get("social.tab.blocked");
+
+        ReadOnlySpan<string> tabLabels = [friendsTabText, guildTabText, invitesTabText, blockedTabText];
+        for (int i = 0; i < 4; i++)
+        {
+            RectangleF tr = SocialModalLayout.TabRect(window, scale, i);
+            bool active = (int)_state.ActiveTab == i;
+            SocialSkinDraw.DrawCenteredText(
+                spriteBatch,
+                fonts.Ui,
+                tabLabels[i],
+                in tr,
+                active ? UiPalette.TextWarm : UiPalette.TextMuted,
+                UiMetrics.BodyScale);
+        }
+
+        RectangleF content = SocialModalLayout.ContentRect(window, scale);
+        switch (_state.ActiveTab)
+        {
+            case SocialTab.Friends:
+                _friends.DrawText(spriteBatch, fonts, _social, _state, content, scale, _nowUtc);
+                break;
+            case SocialTab.Guild:
+                if (snap.InGuild)
+                {
+                    _guild.DrawText(spriteBatch, fonts, _social, _state, _selfName, content, scale, _nowUtc);
+                }
+                else
+                {
+                    _browser.DrawText(spriteBatch, fonts, _social, _state, localBalance, content, scale);
+                }
+
+                break;
+            case SocialTab.Invites:
+                _invites.DrawText(spriteBatch, fonts, _social, _state, chat, content, scale, _nowUtc);
+                break;
+            case SocialTab.Blocked:
+                _blocked.DrawText(spriteBatch, fonts, _social, _state, content, scale);
+                break;
+            default:
+                break;
+        }
+    }
+
+    public void DrawTopOverlayGeometry(GeometryBatch batch, int viewportWidth, int viewportHeight, Vector2? mousePos) =>
+        SocialConfirmDialog.DrawTopOverlayGeometry(batch, _state, viewportWidth, viewportHeight, mousePos);
+
+    public void DrawTopOverlayText(SpriteBatch spriteBatch, GameFontSet fonts, int viewportWidth, int viewportHeight) =>
+        SocialConfirmDialog.DrawTopOverlayText(spriteBatch, fonts, _state, viewportWidth, viewportHeight);
+
+    private bool HandleConfirmClick(ISocialSession social, Vector2 mouse, int viewportWidth, int viewportHeight)
+    {
+        SocialConfirmDialog.ComputeRects(viewportWidth, viewportHeight, out _, out RectangleF boxRect, out RectangleF confirmRect, out RectangleF cancelRect);
+        if (confirmRect.Contains(mouse))
+        {
+            this.ExecuteConfirmedAction(social);
+            return true;
+        }
+
+        if (cancelRect.Contains(mouse) || !boxRect.Contains(mouse))
+        {
+            _state.CloseConfirm();
+            return true;
+        }
+
+        return true;
+    }
+
+    private void ExecuteConfirmedAction(ISocialSession social)
+    {
+        SocialConfirmKind kind = _state.ConfirmKind;
+        string target = _state.ConfirmTarget;
+        _state.CloseConfirm();
+        switch (kind)
+        {
+            case SocialConfirmKind.RemoveFriend:
+                _ = social.TryFriend(FriendAction.Remove, target);
+                break;
+            case SocialConfirmKind.KickMember:
+                _ = social.TryGuild(GuildAction.Kick, target);
+                break;
+            case SocialConfirmKind.TransferLeader:
+                _ = social.TryGuild(GuildAction.TransferLeader, target);
+                break;
+            case SocialConfirmKind.LeaveGuild:
+                _ = social.TryGuild(GuildAction.Leave, string.Empty);
+                break;
+            case SocialConfirmKind.DisbandGuild:
+                _ = social.TryGuild(GuildAction.Disband, string.Empty);
+                break;
+            case SocialConfirmKind.None:
+            default:
+                break;
+        }
+    }
+
+    // ── Shared / test-verified helpers preserved cleanly ─────────────────────
+
+    internal static int MemberMenu(in GuildMemberEntry member, SocialSnapshot snapshot, string selfName, Span<SocialMenuAction> output)
+    {
+        if (string.Equals(member.Name, selfName, StringComparison.OrdinalIgnoreCase))
+        {
+            return 0;
+        }
+
+        int count = 0;
+        if (member.Online)
+        {
+            output[count++] = SocialMenuAction.Whisper;
+        }
+
+        GuildRank actor = snapshot.MyRank;
+        if (actor == GuildRank.Leader && member.Rank == GuildRank.Member)
+        {
+            output[count++] = SocialMenuAction.Promote;
+        }
+
+        if (actor == GuildRank.Leader && member.Rank == GuildRank.Officer)
+        {
+            output[count++] = SocialMenuAction.Demote;
+        }
+
+        if (actor == GuildRank.Leader)
+        {
+            output[count++] = SocialMenuAction.MakeLeader;
+        }
+
+        if (actor >= GuildRank.Officer && member.Rank >= GuildRank.Member && actor > member.Rank)
+        {
+            output[count++] = SocialMenuAction.Kick;
         }
 
         return count;
     }
 
-    private static bool IsMember(SocialSnapshot snapshot, string name)
+    internal static int FriendMenu(in FriendEntry friend, SocialSnapshot snapshot, Span<SocialMenuAction> output)
+    {
+        int count = 0;
+        if (friend.Online)
+        {
+            output[count++] = SocialMenuAction.Whisper;
+            if (snapshot.InGuild && snapshot.MyRank >= GuildRank.Officer && !IsGuildMember(snapshot, friend.Name))
+            {
+                output[count++] = SocialMenuAction.InviteToGuild;
+            }
+        }
+
+        output[count++] = SocialMenuAction.RemoveFriend;
+        return count;
+    }
+
+    private static bool IsGuildMember(SocialSnapshot snapshot, string name)
     {
         for (int i = 0; i < snapshot.Members.Count; i++)
         {
@@ -610,152 +551,16 @@ internal sealed class SocialPanelWidget
         return false;
     }
 
-    private static void DrawTabLabel(SpriteBatch spriteBatch, BitmapFont font, string text, RectangleF rect, bool active) =>
-        NineSliceUiSkin.DrawCenteredTruncatedText(spriteBatch, font, text, in rect, rect.Width - 6f, active ? UiPalette.TextWarm : UiPalette.TextPrimary, UiPalette.TextOutline, TabScale);
+    internal static string CreateLabel(uint gold) => gold > 0U
+        ? GameText.Format("social.guild.create_cost", new TextArg("gold", gold.ToString("N0", CultureInfo.InvariantCulture)))
+        : GameText.Get("social.guild.create");
 
-    /// <summary>Gets the Create button label: the cost grouped like every other gold amount (invariant, <c>10,000</c>).</summary>
-    internal static string CreateLabel(long costGold) =>
-        GameText.Format("social.guild.create", new TextArg("cost", costGold.ToString("N0", CultureInfo.InvariantCulture)));
-
-    /// <summary>Gets the localization key of the line an empty list shows on <paramref name="tab"/>.</summary>
-    internal static string EmptyStateKey(SocialTab tab) => tab == SocialTab.Friends ? "social.empty.friends" : "social.empty.guild";
-
-    private void DrawEmptyState(SpriteBatch spriteBatch, BitmapFont font, in RectangleF list, ColorRgba outline)
+    internal static string EmptyStateKey(SocialTab tab) => tab switch
     {
-        string key = EmptyStateKey(_state.ActiveTab);
-        int version = GameText.Current.Version;
-        if (!string.Equals(key, _emptyKey, StringComparison.Ordinal) || version != _emptyVersion)
-        {
-            _emptyKey = key;
-            _emptyVersion = version;
-            _emptyLines = GameText.Get(key).Split('\n');
-        }
-
-        float y = list.Y + 22f;
-        Span<char> scratch = stackalloc char[256];
-        for (int i = 0; i < _emptyLines.Length; i++)
-        {
-            ReadOnlySpan<char> line = NineSliceUiSkin.TruncateToWidth(font, _emptyLines[i].AsSpan(), list.Width - 16f, scratch, out TextMeasureOutcome measure, SmallScale);
-            spriteBatch.DrawOutlinedString(font, line, new Vector2(MathF.Floor(list.X + ((list.Width - measure.Width) * 0.5f)), y), UiPalette.TextMuted, outline, 1, SmallScale);
-            y += 18f;
-        }
-    }
-
-    private (ColorRgba Fill, ColorRgba Border) FooterColors(int index, bool hover)
-    {
-        if (!_snapshot.InGuild)
-        {
-            return hover
-                ? (UiPalette.ConfirmHoverFill, UiPalette.ConfirmBorder)
-                : (UiPalette.ConfirmFill, UiPalette.ConfirmBorder);
-        }
-
-        bool armed = _state.ConfirmLeft > 0f && index == this.FooterButtons - 1;
-        if (armed)
-        {
-            return (UiPalette.DangerFill, UiPalette.DangerBorder);
-        }
-
-        return hover
-            ? (UiPalette.SlotHoverFill, UiPalette.BorderActive)
-            : (UiPalette.SlotFill, UiPalette.BorderSubtle);
-    }
-
-    private string FooterLabel(int index)
-    {
-        if (!_snapshot.InGuild)
-        {
-            int version = GameText.Current.Version;
-            if (_cachedCreateCost != _snapshot.CreateCostGold || _cachedCreateLocaleVersion != version)
-            {
-                _cachedCreateCost = _snapshot.CreateCostGold;
-                _cachedCreateLocaleVersion = version;
-                _cachedCreateLabel = CreateLabel(_snapshot.CreateCostGold);
-            }
-
-            return _cachedCreateLabel;
-        }
-
-        bool disband = _snapshot.MyRank == GuildRank.Leader && index == 1;
-        bool armed = _state.ConfirmLeft > 0f && index == this.FooterButtons - 1;
-        return armed ? GameText.Get("social.guild.confirm")
-            : disband ? GameText.Get("social.guild.disband")
-            : GameText.Get("social.guild.leave");
-    }
-
-    private bool TryHandleFooter(ISocialSession social, ChatPanelState chat, in RectangleF panel, Vector2 mouse)
-    {
-        if (_state.ActiveTab == SocialTab.Friends)
-        {
-            if (SocialPanelLayout.GetFriendsAddButtonRect(in panel).Contains(mouse))
-            {
-                chat.RestoreInput("/friend ");
-                return true;
-            }
-
-            return false;
-        }
-
-        int buttons = this.FooterButtons;
-        for (int i = 0; i < buttons; i++)
-        {
-            if (!SocialPanelLayout.GetFooterButtonRect(in panel, i, buttons).Contains(mouse))
-            {
-                continue;
-            }
-
-            if (!_snapshot.InGuild)
-            {
-                // Name and tag are typed on the chat line, which already handles IME and Vietnamese input.
-                chat.RestoreInput("/gcreate ");
-                return true;
-            }
-
-            // The last button (Leave for members and officers, Disband for the leader) needs a second click.
-            if (i == buttons - 1 && !_state.ArmOrConfirm())
-            {
-                return true;
-            }
-
-            bool disband = _snapshot.MyRank == GuildRank.Leader && i == 1;
-            _ = social.TryGuild(disband ? GuildAction.Disband : GuildAction.Leave, string.Empty);
-            return true;
-        }
-
-        return false;
-    }
-
-    private void OpenRowMenu(int index, Vector2 mouse)
-    {
-        Span<SocialMenuAction> items = stackalloc SocialMenuAction[8];
-        int count;
-        string name;
-        if (_state.ActiveTab == SocialTab.Friends)
-        {
-            if (index >= _snapshot.Friends.Count)
-            {
-                return;
-            }
-
-            FriendEntry friend = _snapshot.Friends[index];
-            name = friend.Name;
-            count = FriendMenu(in friend, _snapshot, items);
-        }
-        else
-        {
-            if (index >= _snapshot.Members.Count)
-            {
-                return;
-            }
-
-            GuildMemberEntry member = _snapshot.Members[index];
-            name = member.Name;
-            count = MemberMenu(in member, _snapshot, _self, items);
-        }
-
-        if (count > 0)
-        {
-            _state.OpenMenu(name, mouse, items[..count]);
-        }
-    }
+        SocialTab.Friends => "social.empty.friends",
+        SocialTab.Guild => "social.empty.guild",
+        SocialTab.Invites => "social.empty.invites",
+        SocialTab.Blocked => "social.empty.blocked",
+        _ => "social.empty.friends",
+    };
 }

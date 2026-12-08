@@ -28,9 +28,11 @@ internal ref struct AiStepContext
     public ref readonly AiTacticsComponent Tactics;
     public float AggroMultiplier;
     public float LeashRadiusSquared;
+    public float StatusSpeedScale;
     public ulong TickIndex;
     public float DeltaTime;
     public Span<Entity> AggroScratch;
     public Span<Entity> NeighborScratch;
     public ref AiPathBudget Budget;
+    public Action<WorldSimulation, Entity>? OnFleeStarted;
 }

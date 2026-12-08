@@ -16,7 +16,7 @@ public interface IWorldMutationSink
     void SendPropChanged(ReadOnlySpan<ulong> recipientConnectionIds, int tileX, int tileY, float durability, bool isDestroyed, byte growthStage);
 
     /// <summary>Broadcasts a constructed structure update to connections in range.</summary>
-    void SendStructureChanged(ReadOnlySpan<ulong> recipientConnectionIds, int tileX, int tileY, byte structureType, byte doorState);
+    void SendStructureChanged(ReadOnlySpan<ulong> recipientConnectionIds, int tileX, int tileY, byte structureType, byte doorState, bool isDamaged = false);
 
     /// <summary>Broadcasts a construction site or deconstruction stage / progress update to connections in range.</summary>
     void SendConstructionChanged(

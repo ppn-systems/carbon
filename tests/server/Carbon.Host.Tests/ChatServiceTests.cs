@@ -313,6 +313,31 @@ public sealed class ChatServiceTests
         Harness.Create().Sink.Settings.Should().OnlyContain(s => s.Fee == 0);
     }
 
+    [Fact]
+    public async Task BlockedList_IsSyncedOnWorldEntry_AndOnBlockUnblock()
+    {
+        Harness h = Harness.Create();
+        h.Sink.BlockedLists.Should().Contain(b => b.ConnectionId == Ann && b.Names.Length == 0);
+
+        await h.Chat.SetBlockedAsync(Ann, "Cid", block: true).ConfigureAwait(true);
+        await h.Chat.SetBlockedAsync(Ann, "Bob", block: true).ConfigureAwait(true);
+        h.Sink.BlockedLists.Last(b => b.ConnectionId == Ann).Names.Should().Equal("Bob", "Cid");
+
+        await h.Chat.SetBlockedAsync(Ann, "Bob", block: false).ConfigureAwait(true);
+        h.Sink.BlockedLists.Last(b => b.ConnectionId == Ann).Names.Should().Equal("Cid");
+
+        // Re-login replays persisted block list cleanly from store.
+        h.Chat.OnPlayerLeft(Ann);
+        h.Sink.BlockedLists.Clear();
+        h.Chat.OnPlayerEntered(Ann, s_annId, "Ann", 101UL);
+        for (int spin = 0; spin < 50 && h.Sink.BlockedLists.Count == 0; spin++)
+        {
+            await Task.Delay(10).ConfigureAwait(true);
+        }
+
+        h.Sink.BlockedLists.Should().ContainSingle(b => b.ConnectionId == Ann).Which.Names.Should().Equal("Cid");
+    }
+
     private static async Task WaitForAsync(Func<bool> condition)
     {
         for (int i = 0; i < 100 && !condition(); i++)
@@ -339,7 +364,11 @@ public sealed class ChatServiceTests
 
         public List<(ulong ConnectionId, ushort Fee)> Settings { get; } = [];
 
+        public List<(ulong ConnectionId, string[] Names)> BlockedLists { get; } = [];
+
         public void SendChatSettings(ulong connectionId, ushort worldFeeDiamonds) => this.Settings.Add((connectionId, worldFeeDiamonds));
+
+        public void SendBlockedList(ulong connectionId, string[] names) => this.BlockedLists.Add((connectionId, names));
     }
 
     private sealed class FakeNearby : INearbyPlayerQuery

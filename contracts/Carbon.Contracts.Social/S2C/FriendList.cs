@@ -25,4 +25,16 @@ public sealed partial class FriendList : PacketBase<FriendList>, IPacketStaticOp
     /// <summary>1 when the friend at the same index is online, else 0.</summary>
     [SerializeOrder(1)]
     public byte[] Online { get; set; } = [];
+
+    /// <summary>Each friend's character level (ADR-066).</summary>
+    [SerializeOrder(2)]
+    public ushort[] Levels { get; set; } = [];
+
+    /// <summary>Each friend's class identifier byte (ADR-066).</summary>
+    [SerializeOrder(3)]
+    public byte[] ClassIds { get; set; } = [];
+
+    /// <summary>Unix timestamp in seconds when each friend was last online, or 0 if unknown or currently online (ADR-066).</summary>
+    [SerializeOrder(4)]
+    public long[] LastOnlineUnixSeconds { get; set; } = [];
 }

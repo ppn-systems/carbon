@@ -15,6 +15,26 @@ namespace Carbon.Contracts.Maps.S2C;
 [SerializePackable(SerializeLayout.Explicit)]
 public sealed partial class WorldEnvironmentSync : PacketBase<WorldEnvironmentSync>, IPacketStaticOpcode
 {
+    /// <summary>Sentinel value for <see cref="MoonPhaseOverride"/> indicating the natural lunar calendar controls the moon phase.</summary>
+    public const byte AutoMoonPhase = 0;
+
+    /// <summary>Encodes an optional <see cref="MoonPhase"/> override as a wire byte (<c>0</c> = auto, <c>1..8</c> = phase + 1).</summary>
+    public static byte EncodeMoonPhaseOverride(MoonPhase? phase) =>
+        phase is MoonPhase m ? (byte)((byte)m + 1) : AutoMoonPhase;
+
+    /// <summary>Decodes an explicit <see cref="MoonPhase"/> from <see cref="MoonPhaseOverride"/> when set.</summary>
+    public static bool TryDecodeMoonPhaseOverride(byte raw, out MoonPhase phase)
+    {
+        if (raw is >= 1 and <= 8)
+        {
+            phase = (MoonPhase)(raw - 1);
+            return true;
+        }
+
+        phase = MoonPhase.FullMoon;
+        return false;
+    }
+
     /// <inheritdoc/>
     public static ushort StaticOpCode => MapOpCode.WorldEnvironmentSync;
 
@@ -41,4 +61,16 @@ public sealed partial class WorldEnvironmentSync : PacketBase<WorldEnvironmentSy
     /// <summary>Server simulation tick when this state was sampled.</summary>
     [SerializeOrder(5)]
     public ulong ServerTick { get; set; }
+
+    /// <summary>Active or upcoming special nocturnal event (ADR-068).</summary>
+    [SerializeOrder(6)]
+    public NightEventKind ActiveNightEvent { get; set; }
+
+    /// <summary>Lifecycle phase of <see cref="ActiveNightEvent"/> (ADR-068).</summary>
+    [SerializeOrder(7)]
+    public NightEventPhase NightEventPhase { get; set; }
+
+    /// <summary>Encoded <see cref="MoonPhase"/> override byte (<c>0</c> = <see cref="AutoMoonPhase"/>, <c>1..8</c> = phase + 1) (ADR-068).</summary>
+    [SerializeOrder(8)]
+    public byte MoonPhaseOverride { get; set; }
 }

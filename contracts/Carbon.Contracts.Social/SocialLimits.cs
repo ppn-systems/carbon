@@ -22,4 +22,19 @@ public static class SocialLimits
 
     /// <summary>Longest guild tag (ASCII letters or digits), drawn before member names.</summary>
     public const int MaxGuildTagLength = 4;
+
+    /// <summary>Longest guild notice (MOTD) in UTF-16 code units after cleaning (ADR-066).</summary>
+    public const int MaxGuildNoticeLength = 160;
+
+    /// <summary>Most pending join applications one guild holds at once (ADR-066).</summary>
+    public const int MaxGuildApplicationsPerGuild = 30;
+
+    /// <summary>Most pending join applications one character may have open at once (ADR-066).</summary>
+    public const int MaxPendingApplicationsPerPlayer = 5;
+
+    /// <summary>Guild entries returned per page in <see cref="S2C.GuildDirectorySync"/> (ADR-066).</summary>
+    public const int GuildDirectoryPageSize = 20;
+
+    /// <summary>Longest search query accepted by <see cref="C2S.GuildDirectoryRequest"/> (ADR-066).</summary>
+    public const int MaxGuildSearchLength = 24;
 }

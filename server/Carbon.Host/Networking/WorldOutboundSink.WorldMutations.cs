@@ -23,11 +23,11 @@ internal sealed partial class WorldOutboundSink
     }
 
     /// <inheritdoc/>
-    public void SendStructureChanged(ReadOnlySpan<ulong> recipientConnectionIds, int tileX, int tileY, byte structureType, byte doorState)
+    public void SendStructureChanged(ReadOnlySpan<ulong> recipientConnectionIds, int tileX, int tileY, byte structureType, byte doorState, bool isDamaged = false)
     {
         if (this.TryCollectStreamTargets(recipientConnectionIds, out List<IConnection>? targets))
         {
-            _ = DispatchStructureChangedAsync(targets!, tileX, tileY, structureType, doorState, _logger);
+            _ = DispatchStructureChangedAsync(targets!, tileX, tileY, structureType, doorState, isDamaged, _logger);
         }
     }
 
@@ -85,6 +85,7 @@ internal sealed partial class WorldOutboundSink
         int tileY,
         byte structureType,
         byte doorState,
+        bool isDamaged,
         ILogger logger)
     {
         try
@@ -95,6 +96,7 @@ internal sealed partial class WorldOutboundSink
             pkt.TileY = tileY;
             pkt.StructureType = structureType;
             pkt.DoorState = doorState;
+            pkt.IsDamaged = isDamaged;
             await BroadcastToTargetsAsync(targets, pkt, nameof(MapStructureChanged), logger).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)

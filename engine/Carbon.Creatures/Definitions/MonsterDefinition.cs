@@ -85,6 +85,9 @@ public sealed class MonsterDefinition : IDataDefinition<string>
     /// <summary>Gets the tactical personality (positioning role, pack, flee, give-up, night aggression).</summary>
     public MonsterBehaviorDefinition Behavior { get; set; } = new();
 
+    /// <summary>Gets the optional rare per-instance status proc trait rolled at spawn.</summary>
+    public MonsterRareProcDefinition? RareProc { get; set; }
+
     /// <summary>Gets the attack profiles in priority order.</summary>
     public IReadOnlyList<AttackProfileDefinition> Attacks { get; set; } = [];
 

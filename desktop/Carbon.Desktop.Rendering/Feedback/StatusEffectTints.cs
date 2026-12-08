@@ -32,6 +32,9 @@ internal static class StatusEffectTints
     /// <summary>Stun telegraphs: amber.</summary>
     public static readonly ColorRgba Stun = new(251, 191, 36, 255);
 
+    /// <summary>Slimed root pulses and goo telegraphs: slime green.</summary>
+    public static readonly ColorRgba Slimed = new(122, 224, 96, 255);
+
     /// <summary>Any other effect's pulse.</summary>
     public static readonly ColorRgba Other = new(196, 160, 255, 255);
 
@@ -53,6 +56,7 @@ internal static class StatusEffectTints
             "bleeding" => Bleed,
             "burning" => Burn,
             "frostbite" => Frost,
+            "slimed" => Slimed,
             _ => Other,
         };
     }
@@ -70,6 +74,7 @@ internal static class StatusEffectTints
         "blindness" => Blind,
         "slowed" => Slow,
         "stunned" => Stun,
+        "slimed" => Slimed,
         _ => null,
     };
 }

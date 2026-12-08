@@ -69,7 +69,8 @@ public sealed class DeadFieldRemovalContractTests
         Assert.Equal(-4, copy.TileY);
         Assert.Equal((byte)3, copy.StructureType);
         Assert.Equal((byte)1, copy.DoorState);
-        Assert.Equal((2 * sizeof(int)) + (2 * sizeof(byte)), PayloadLength(packet.Serialize()));
+        Assert.False(copy.IsDamaged);
+        Assert.Equal((2 * sizeof(int)) + (2 * sizeof(byte)) + sizeof(bool), PayloadLength(packet.Serialize()));
     }
 
     [Fact]

@@ -27,7 +27,7 @@ internal static class CharacterPersistenceSql
                class_id, character_flags, skill_flags, progression_blob,
                gold, diamonds, wallet_sequence, diamond_pity,
                needs_food, needs_malnutrition, needs_poison_seconds, needs_rest, status_effects,
-               world_id, return_world_id, return_position_x, return_position_y, has_return_position
+               world_id, return_world_id, return_position_x, return_position_y, has_return_position, last_online_utc
         FROM characters
         WHERE account_id = @account_id
         ORDER BY name ASC;
@@ -40,7 +40,7 @@ internal static class CharacterPersistenceSql
                class_id, character_flags, skill_flags, progression_blob,
                gold, diamonds, wallet_sequence, diamond_pity,
                needs_food, needs_malnutrition, needs_poison_seconds, needs_rest, status_effects,
-               world_id, return_world_id, return_position_x, return_position_y, has_return_position
+               world_id, return_world_id, return_position_x, return_position_y, has_return_position, last_online_utc
         FROM characters
         WHERE id = @id
         LIMIT 1;
@@ -54,8 +54,8 @@ internal static class CharacterPersistenceSql
             class_id, character_flags, skill_flags, progression_blob,
             gold, diamonds, wallet_sequence, diamond_pity,
             needs_food, needs_malnutrition, needs_poison_seconds, needs_rest, status_effects,
-            world_id, return_world_id, return_position_x, return_position_y, has_return_position)
-        VALUES (@id, @account_id, @name, @level, @appearance, @px, @py, @hp, @max_hp, @slot, @inv, @updated, @xp, @mp, @max_mp, @stam, @max_stam, @class_id, @cflags, @sflags, @pblob, @gold, @diamonds, @wseq, @pity, @nfood, @nmal, @npoison, @nrest, @nstatus, @world_id, @rworld_id, @rpx, @rpy, @has_ret)
+            world_id, return_world_id, return_position_x, return_position_y, has_return_position, last_online_utc)
+        VALUES (@id, @account_id, @name, @level, @appearance, @px, @py, @hp, @max_hp, @slot, @inv, @updated, @xp, @mp, @max_mp, @stam, @max_stam, @class_id, @cflags, @sflags, @pblob, @gold, @diamonds, @wseq, @pity, @nfood, @nmal, @npoison, @nrest, @nstatus, @world_id, @rworld_id, @rpx, @rpy, @has_ret, @last_online_utc)
         ON CONFLICT DO NOTHING;
         """;
 
@@ -91,7 +91,8 @@ internal static class CharacterPersistenceSql
             return_world_id = @rworld_id,
             return_position_x = @rpx,
             return_position_y = @rpy,
-            has_return_position = @has_ret
+            has_return_position = @has_ret,
+            last_online_utc = @last_online_utc
         WHERE id = @id;
         """;
 
@@ -145,7 +146,8 @@ internal static class CharacterPersistenceSql
             reader.GetString(31),
             reader.GetFloat(32),
             reader.GetFloat(33),
-            isSqlite ? reader.GetInt32(34) != 0 : reader.GetBoolean(34));
+            isSqlite ? reader.GetInt32(34) != 0 : reader.GetBoolean(34),
+            reader.GetInt64(35));
     }
 
     internal static void AddPostgresMutableParameters(NpgsqlParameterCollection parameters, CharacterRecord c)
@@ -181,6 +183,7 @@ internal static class CharacterPersistenceSql
         _ = parameters.Add(new NpgsqlParameter("rpx", NpgsqlDbType.Real) { Value = c.ReturnPositionX });
         _ = parameters.Add(new NpgsqlParameter("rpy", NpgsqlDbType.Real) { Value = c.ReturnPositionY });
         _ = parameters.Add(new NpgsqlParameter("has_ret", NpgsqlDbType.Boolean) { Value = c.HasReturnPosition });
+        _ = parameters.Add(new NpgsqlParameter("last_online_utc", NpgsqlDbType.Bigint) { Value = c.LastOnlineUtcMs });
     }
 
     internal static SqliteMutableParameters CreateSqliteMutableParameters(SqliteParameterCollection parameters) =>
@@ -229,6 +232,7 @@ internal static class CharacterPersistenceSql
         private readonly SqliteParameter _returnPx = parameters.Add("@rpx", SqliteType.Real);
         private readonly SqliteParameter _returnPy = parameters.Add("@rpy", SqliteType.Real);
         private readonly SqliteParameter _hasReturn = parameters.Add("@has_ret", SqliteType.Integer);
+        private readonly SqliteParameter _lastOnlineUtc = parameters.Add("@last_online_utc", SqliteType.Integer);
 
         public void Bind(CharacterRecord c)
         {
@@ -263,6 +267,7 @@ internal static class CharacterPersistenceSql
             _returnPx.Value = c.ReturnPositionX;
             _returnPy.Value = c.ReturnPositionY;
             _hasReturn.Value = c.HasReturnPosition ? 1 : 0;
+            _lastOnlineUtc.Value = c.LastOnlineUtcMs;
         }
     }
 }

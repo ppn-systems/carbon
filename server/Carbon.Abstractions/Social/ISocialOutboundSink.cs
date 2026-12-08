@@ -4,20 +4,28 @@ using System;
 
 namespace Carbon.Abstractions.Social;
 
-/// <summary>Sends friend and guild state (ADR-060), one pooled packet per send shared by its recipients.</summary>
+/// <summary>Sends friend and guild state (ADR-060, ADR-066), one pooled packet per send shared by its recipients.</summary>
 public interface ISocialOutboundSink
 {
     /// <summary>Sends a <c>FriendList</c>.</summary>
     /// <param name="connectionId">Recipient.</param>
-    /// <param name="names">Friends' names.</param>
-    /// <param name="online">1 per online friend at the same index.</param>
-    void SendFriendList(ulong connectionId, string[] names, byte[] online);
+    /// <param name="view">Friend list with presence and character progression metadata.</param>
+    void SendFriendList(ulong connectionId, FriendListView view);
 
     /// <summary>Sends a <c>FriendPresence</c>.</summary>
     /// <param name="recipientConnectionIds">Recipients (the friend's online friends).</param>
     /// <param name="name">The friend whose presence changed.</param>
     /// <param name="online">Whether they are online now.</param>
-    void SendFriendPresence(ReadOnlySpan<ulong> recipientConnectionIds, string name, bool online);
+    /// <param name="level">Current character level.</param>
+    /// <param name="classId">Character class id byte.</param>
+    /// <param name="lastOnlineUnixSeconds">Last online timestamp in Unix seconds when going offline, else <c>0</c>.</param>
+    void SendFriendPresence(
+        ReadOnlySpan<ulong> recipientConnectionIds,
+        string name,
+        bool online,
+        ushort level,
+        byte classId,
+        long lastOnlineUnixSeconds);
 
     /// <summary>Sends a <c>GuildInfo</c>.</summary>
     /// <param name="connectionId">Recipient.</param>
@@ -30,4 +38,14 @@ public interface ISocialOutboundSink
     /// <param name="names">Character names.</param>
     /// <param name="tags">Tags at the same index; empty clears one.</param>
     void SendGuildTags(ReadOnlySpan<ulong> recipientConnectionIds, bool replace, string[] names, string[] tags);
+
+    /// <summary>Sends one page of the ranked guild directory (<c>GuildDirectorySync</c>, ADR-066).</summary>
+    /// <param name="connectionId">Recipient.</param>
+    /// <param name="view">Ranked directory page.</param>
+    void SendGuildDirectory(ulong connectionId, GuildDirectoryView view);
+
+    /// <summary>Sends pending join applications (<c>GuildApplicationsSync</c>, ADR-066) to officers and the leader.</summary>
+    /// <param name="recipientConnectionIds">Recipients.</param>
+    /// <param name="view">Current pending applications for the guild.</param>
+    void SendGuildApplications(ReadOnlySpan<ulong> recipientConnectionIds, GuildApplicationsView view);
 }

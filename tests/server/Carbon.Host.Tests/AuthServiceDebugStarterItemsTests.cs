@@ -32,7 +32,7 @@ public sealed class AuthServiceDebugStarterItemsTests
             DebugKit = new DebugStarterKit { StarterItems = [new DebugStarterItem(StarterGameCatalog.IronSword, 1, 9), new DebugStarterItem(StarterGameCatalog.WoodLog, 40, 0)] },
         };
 
-        CharacterCreateOutcome result = await auth.CreateCharacterAsync(Guid.NewGuid(), "Tester", TestLooks.Human, 0f, 0f).ConfigureAwait(true);
+        CharacterCreateOutcome result = await auth.CreateCharacterAsync(Guid.NewGuid(), "tester", TestLooks.Human, 0f, 0f).ConfigureAwait(true);
 
         result.Succeeded.Should().BeTrue();
         InventoryContainer inv = new(PlayerInventoryLayout.TotalCapacity);

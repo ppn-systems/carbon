@@ -150,6 +150,11 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
     private RaceCatalog _races = RaceCatalog.LoadShippedDefaults();
     private readonly WorldEnvironmentState _environment = new();
     private readonly Entity[] _combatHitScratch = new Entity[32];
+    private List<(ulong ConnectionId, Guid CharacterId, ushort Level)> _pendingLevelChanges = new(4);
+    private List<(ulong ConnectionId, Guid CharacterId, ushort Level)> _dispatchLevelChanges = new(4);
+
+    /// <summary>Gets or sets who hears in-tick player level changes outside the world lock (ADR-066).</summary>
+    internal Carbon.Abstractions.World.IPlayerPresenceObserver? Presence { get; set; }
 
     private ulong _nextNetworkId = 1000UL;
     private ulong _currentTick;
@@ -207,7 +212,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             creatureContent = creatureContent with { Spawning = creatureContent.Spawning.WithSafeZoneRadius(1_000_000f) };
         }
         _creatureCatalog = creatureContent.Catalog;
-        _creatures = RegisterCreatureSystems(_simulation, creatureContent, _chunkWorld, _entropy, this.TileSize, new ServerAttackEffects(this));
+        _creatures = RegisterCreatureSystems(_simulation, creatureContent, _chunkWorld, _entropy, this.TileSize, new ServerAttackEffects(this), () => _statusEffects!.Catalog);
         _simulation.RegisterSystem(new LootExpirationSystem());
         _groundLoot = new GroundLootService(
             _simulation,
@@ -229,7 +234,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             this.AppendTileRecipientsLocked,
             (pos, item) => this.SpawnGroundLootLocked(pos, in item));
         _permissions = new BuildPermissionBook(_construction.Permissions, _flusher);
-        _doors = new DoorSystem(_players, _simulation, _chunkWorld, _construction, _groundLoot, _flusher, this.IsLivingEntityOnTileLocked, this.TileSize);
+        _doors = new DoorSystem(_players, _simulation, _chunkWorld, _construction, _groundLoot, _flusher, this.IsFriendlyEntityOnTileLocked, this.IsHostileNearDoorLocked, this.TileSize);
         _inventory = new InventoryService(
             _simulation,
             _chunkWorld.Buildings,
@@ -478,7 +483,22 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
                 }
             }
 
-            _progressionService.Reconfigure(progression, _players.Values);
+            if (progression is not null)
+            {
+                foreach (PlayerState player in _players.Values)
+                {
+                    if (player.Level > progression.MaxLevel)
+                    {
+                        _pendingLevelChanges.Add((player.Session.ConnectionId, player.SourceCharacter.Id, (ushort)progression.MaxLevel));
+                    }
+                }
+
+                _progressionService.Reconfigure(progression, _players.Values);
+            }
+            else
+            {
+                _progressionService.Reconfigure(null, _players.Values);
+            }
             if (statusEffects is not null)
             {
                 _statusEffects.Reconfigure(statusEffects);
@@ -1180,6 +1200,9 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         int cooldownCount = _outbound.Pending.CooldownEntries.Count - cooldownOffset;
         _outbound.Pending.StatsSyncs.Add(new OutboundStatsSync(state.Session.ConnectionId, snap, cooldownOffset, cooldownCount));
     }
+
+    internal void StageLevelChangeLocked(PlayerState state) =>
+        _pendingLevelChanges.Add((state.Session.ConnectionId, state.SourceCharacter.Id, state.Level));
 
     private bool IsCooldownReadyLocked(Entity entity, uint abilityId) =>
         !_simulation.Entities.GetAttachmentStore<CooldownTracker>().TryGet(entity, out CooldownTracker? tracker) ||

@@ -381,6 +381,11 @@ internal sealed class StatusEffectStripWidget
             return GameText.Get("status_effects.magnitude.stun");
         }
 
+        if (def.Root)
+        {
+            return GameText.Get("status_effects.magnitude.root");
+        }
+
         if (def.Magnitude > 0f && def.TickIntervalSeconds > 0f)
         {
             if (def.IsPercentMaxHealth)

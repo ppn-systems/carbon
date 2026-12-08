@@ -28,15 +28,22 @@ public sealed class WorldSoundDirector : IWorldSoundSink
     public const float BossEngageDistance = 640f;
 
     private const int MaxTrackedProjectiles = 64;
+    private const int MaxTrackedStatusActors = 64;
 
     private readonly GameAudio _audio;
     private readonly ulong[] _projectileIds = new ulong[MaxTrackedProjectiles];
     private readonly Vector2[] _projectilePositions = new Vector2[MaxTrackedProjectiles];
     private readonly ulong[] _seenIds = new ulong[MaxTrackedProjectiles];
     private readonly Vector2[] _seenPositions = new Vector2[MaxTrackedProjectiles];
+    private readonly ulong[] _statusActorIds = new ulong[MaxTrackedStatusActors];
+    private readonly ActorVisualEffectMask[] _statusActorMasks = new ActorVisualEffectMask[MaxTrackedStatusActors];
+    private readonly ulong[] _seenStatusIds = new ulong[MaxTrackedStatusActors];
+    private readonly ActorVisualEffectMask[] _seenStatusMasks = new ActorVisualEffectMask[MaxTrackedStatusActors];
     private int _projectileCount;
+    private int _statusActorCount;
     private WorldSoundFrame _previous;
     private bool _primed;
+    private bool _remotesPrimed;
     private float _stepTimer;
     private float _swimTimer;
     private float _combatTimer;
@@ -158,6 +165,12 @@ public sealed class WorldSoundDirector : IWorldSoundSink
         if (impact.Category == PropCategory.Structure && impact.IsDestroyed)
         {
             _audio.PlayAt(AudioCueIds.BuildBreak, impact.WorldPosition);
+            return;
+        }
+
+        if (impact.Category == PropCategory.Structure && !isLocalStrike)
+        {
+            _audio.PlayAt(AudioCueIds.StructureSiegeHit, impact.WorldPosition);
             return;
         }
 
@@ -307,6 +320,20 @@ public sealed class WorldSoundDirector : IWorldSoundSink
             _audio.Play(airship ? AudioCueIds.Airship : AudioCueIds.Portal);
             _bossId = 0;
             _projectileCount = 0;
+            _statusActorCount = 0;
+            _remotesPrimed = false;
+        }
+
+        if ((frame.LocalVisualEffects & ActorVisualEffectMask.Slimed) != 0 &&
+            (_previous.LocalVisualEffects & ActorVisualEffectMask.Slimed) == 0)
+        {
+            _audio.Play(AudioCueIds.StatusSlimed);
+        }
+
+        if ((frame.LocalVisualEffects & ActorVisualEffectMask.WarHaste) != 0 &&
+            (_previous.LocalVisualEffects & ActorVisualEffectMask.WarHaste) == 0)
+        {
+            _audio.Play(AudioCueIds.StatusWarHaste);
         }
     }
 
@@ -342,6 +369,7 @@ public sealed class WorldSoundDirector : IWorldSoundSink
     private void UpdateRemotes(in WorldSoundFrame frame, IReadOnlyList<RemoteEntityView> remotes)
     {
         int seen = 0;
+        int seenStatus = 0;
         ulong boss = 0;
         float bossDistance = float.MaxValue;
         bool bossEnraged = false;
@@ -360,6 +388,36 @@ public sealed class WorldSoundDirector : IWorldSoundSink
                 }
 
                 continue;
+            }
+
+            ActorVisualEffectMask audioVfx = entity.VisualEffects & (ActorVisualEffectMask.Slimed | ActorVisualEffectMask.WarHaste);
+            if (audioVfx != ActorVisualEffectMask.None && seenStatus < MaxTrackedStatusActors)
+            {
+                _seenStatusIds[seenStatus] = entity.NetworkId;
+                _seenStatusMasks[seenStatus] = audioVfx;
+                seenStatus++;
+
+                if (_remotesPrimed)
+                {
+                    ActorVisualEffectMask prevMask = ActorVisualEffectMask.None;
+                    int prevIdx = Array.IndexOf(_statusActorIds, entity.NetworkId, 0, _statusActorCount);
+                    if (prevIdx >= 0)
+                    {
+                        prevMask = _statusActorMasks[prevIdx];
+                    }
+
+                    if ((audioVfx & ActorVisualEffectMask.WarHaste) != 0 &&
+                        (prevMask & ActorVisualEffectMask.WarHaste) == 0)
+                    {
+                        _audio.PlayAt(AudioCueIds.StatusWarHaste, entity.Position);
+                    }
+
+                    if ((audioVfx & ActorVisualEffectMask.Slimed) != 0 &&
+                        (prevMask & ActorVisualEffectMask.Slimed) == 0)
+                    {
+                        _audio.PlayAt(AudioCueIds.StatusSlimed, entity.Position);
+                    }
+                }
             }
 
             if (entity.Rank == MonsterRank.Boss && entity.CurrentHealth > 0f && entity.CurrentHealth < entity.MaxHealth)
@@ -386,6 +444,11 @@ public sealed class WorldSoundDirector : IWorldSoundSink
         Array.Copy(_seenIds, _projectileIds, seen);
         Array.Copy(_seenPositions, _projectilePositions, seen);
         _projectileCount = seen;
+
+        Array.Copy(_seenStatusIds, _statusActorIds, seenStatus);
+        Array.Copy(_seenStatusMasks, _statusActorMasks, seenStatus);
+        _statusActorCount = seenStatus;
+        _remotesPrimed = true;
 
         if (boss != 0 && boss != _bossId)
         {

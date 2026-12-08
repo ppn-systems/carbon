@@ -224,6 +224,14 @@ public sealed class ChatPanelState
         this.BeginTyping();
     }
 
+    /// <summary>Opens the chat input on the guild channel (ADR-066).</summary>
+    public void BeginGuildTyping()
+    {
+        this.SelectTab(ChatTab.Guild);
+        this.InputChannel = ChatChannel.Guild;
+        this.BeginTyping();
+    }
+
     /// <summary>Stops typing and drops the typed text.</summary>
     public void CancelTyping()
     {

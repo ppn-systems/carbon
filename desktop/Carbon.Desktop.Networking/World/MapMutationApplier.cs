@@ -154,7 +154,8 @@ internal sealed class MapMutationApplier
     /// <param name="tileY">World tile Y of the structure.</param>
     /// <param name="structureType">The <see cref="StructureType"/> now on the tile, or 0 when it was demolished.</param>
     /// <param name="doorState">The authoritative door state for a door structure.</param>
-    public void ApplyStructureChanged(ChunkWorld2D world, int tileX, int tileY, byte structureType, byte doorState)
+    /// <param name="isDamaged">Whether this structure change resulted from monster/player damage rather than placement or repair.</param>
+    public void ApplyStructureChanged(ChunkWorld2D world, int tileX, int tileY, byte structureType, byte doorState, bool isDamaged = false)
     {
         int cx = Chunk2D.ToChunkCoord(tileX);
         int cy = Chunk2D.ToChunkCoord(tileY);
@@ -192,6 +193,23 @@ internal sealed class MapMutationApplier
             {
                 _ = world.Buildings.ToggleDoor(tileX, tileY, out _);
             }
+        }
+
+        if (isDamaged)
+        {
+            Vector2 worldPos = new((tileX + 0.5f) * world.TileSize, (tileY + 0.5f) * world.TileSize);
+            _propImpactEvents.Add(new PropImpactEvent(
+                tileX,
+                tileY,
+                worldPos,
+                MapPropType.None,
+                PropCategory.Structure,
+                DamageDealt: 10f,
+                CurrentDurability: structureType == 0 ? 0f : 1f,
+                MaxDurability: 100f,
+                HarvestTier: 0,
+                IsDestroyed: structureType == 0,
+                WasTierBlocked: false));
         }
     }
 }

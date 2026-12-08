@@ -267,6 +267,25 @@ public sealed class SqliteSchemaMigrator : IDatabaseMigrator
             """,
             ct).ConfigureAwait(false);
 
+        // ADR-066: Last online unix ms per character, guild notice/MOTD, and persisted guild join applications.
+        await ApplyDdlMigrationAsync(
+            conn,
+            tx,
+            "0031_social_hub_extensions",
+            """
+            ALTER TABLE characters ADD COLUMN last_online_utc INTEGER NOT NULL DEFAULT 0;
+            ALTER TABLE guilds ADD COLUMN notice TEXT NOT NULL DEFAULT '';
+            CREATE TABLE IF NOT EXISTS guild_applications (
+                guild_id       TEXT    NOT NULL,
+                character_id   TEXT    NOT NULL,
+                character_name TEXT    NOT NULL,
+                created_at_utc INTEGER NOT NULL,
+                PRIMARY KEY (guild_id, character_id)
+            );
+            CREATE INDEX IF NOT EXISTS ix_guild_applications_character ON guild_applications (character_id);
+            """,
+            ct).ConfigureAwait(false);
+
         await tx.CommitAsync(ct).ConfigureAwait(false);
     }
 

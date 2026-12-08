@@ -13,6 +13,7 @@ namespace Carbon.Abstractions.World;
 /// <param name="VelocityY">Linear Y velocity.</param>
 /// <param name="CurrentHealth">Current health points.</param>
 /// <param name="JumpHeight">Current visual airborne height offset above ground.</param>
+/// <param name="VisualEffects">Packed <see cref="Carbon.Contracts.Entities.ActorVisualEffectMask"/> visual flags.</param>
 public readonly record struct EntityDeltaEntry(
     ulong NetworkId,
     float PositionX,
@@ -20,4 +21,5 @@ public readonly record struct EntityDeltaEntry(
     float VelocityX,
     float VelocityY,
     float CurrentHealth,
-    float JumpHeight = 0f);
+    float JumpHeight = 0f,
+    ushort VisualEffects = 0);

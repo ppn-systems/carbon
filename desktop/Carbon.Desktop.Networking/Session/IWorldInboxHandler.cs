@@ -20,7 +20,7 @@ internal interface IWorldInboxHandler
     void ApplyMapPropChanged(int tileX, int tileY, float durability, bool isDestroyed, TreeGrowthStage stage);
 
     /// <summary>Applies a structure change.</summary>
-    void ApplyMapStructureChanged(int tileX, int tileY, byte structureType, byte doorState);
+    void ApplyMapStructureChanged(int tileX, int tileY, byte structureType, byte doorState, bool isDamaged);
 
     /// <summary>Applies a construction site marker.</summary>
     void ApplyConstructionMarker(ConstructionMarker marker);

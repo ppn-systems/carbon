@@ -49,6 +49,8 @@ public sealed class PointOfInterestResolver
     private const int MinSameBiomeSamples = 42;
     private const int MaxCachedSites = 2048;
 
+    private static readonly int s_maxLandmarkRadius = ComputeMaxLandmarkRadius();
+
     private readonly ulong _seed;
     private readonly StructureCatalog _structures;
     private readonly ITileSource _tiles;
@@ -109,6 +111,71 @@ public sealed class PointOfInterestResolver
 
         poi = default;
         return false;
+    }
+
+    /// <summary>
+    /// Determines whether <paramref name="worldTileX"/>,<paramref name="worldTileY"/> lies inside or within
+    /// <paramref name="marginTiles"/> tiles of any generated village or shrine footprint. Allocation-free.
+    /// </summary>
+    public bool IsNearAny(int worldTileX, int worldTileY, int marginTiles)
+    {
+        int margin = Math.Max(0, marginTiles);
+        int sx = FloorDiv(worldTileX, SiteSize);
+        int sy = FloorDiv(worldTileY, SiteSize);
+        if (this.IsWithinSiteMargin(sx, sy, worldTileX, worldTileY, margin))
+        {
+            return true;
+        }
+
+        int maxReach = s_maxLandmarkRadius + margin - SiteMargin;
+        if (maxReach <= 0)
+        {
+            return false;
+        }
+
+        int lx = worldTileX - (sx * SiteSize);
+        int ly = worldTileY - (sy * SiteSize);
+        int dxSite = lx < maxReach ? -1 : (lx >= SiteSize - maxReach ? 1 : 0);
+        int dySite = ly < maxReach ? -1 : (ly >= SiteSize - maxReach ? 1 : 0);
+        if (dxSite != 0 && this.IsWithinSiteMargin(sx + dxSite, sy, worldTileX, worldTileY, margin))
+        {
+            return true;
+        }
+
+        if (dySite != 0 && this.IsWithinSiteMargin(sx, sy + dySite, worldTileX, worldTileY, margin))
+        {
+            return true;
+        }
+
+        return dxSite != 0 && dySite != 0 && this.IsWithinSiteMargin(sx + dxSite, sy + dySite, worldTileX, worldTileY, margin);
+    }
+
+    private bool IsWithinSiteMargin(int siteX, int siteY, int worldTileX, int worldTileY, int margin)
+    {
+        PointOfInterest site = this.GetSite(siteX, siteY);
+        if (site.Type == PointOfInterestType.None)
+        {
+            return false;
+        }
+
+        long dx = worldTileX - site.TileX;
+        long dy = worldTileY - site.TileY;
+        long r = (long)site.Radius + margin;
+        return (dx * dx) + (dy * dy) <= r * r;
+    }
+
+    private static int ComputeMaxLandmarkRadius()
+    {
+        int maxRadius = 36;
+        foreach (LandmarkRule rule in LandmarkRules.All)
+        {
+            if (rule.Radius > maxRadius)
+            {
+                maxRadius = rule.Radius;
+            }
+        }
+
+        return maxRadius;
     }
 
     /// <summary>Gets the structures and fields of a site's point of interest (cached).</summary>

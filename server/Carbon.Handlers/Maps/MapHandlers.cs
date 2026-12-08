@@ -287,6 +287,9 @@ public sealed partial class MapHandlers
             envPkt.Weather = env.Weather;
             envPkt.RainIntensity = env.RainIntensity;
             envPkt.ServerTick = env.ServerTick;
+            envPkt.ActiveNightEvent = env.ActiveNightEvent;
+            envPkt.NightEventPhase = env.NightEventPhase;
+            envPkt.MoonPhaseOverride = env.MoonPhaseOverride;
             await sender.ReplyAsync(envPkt, ct).ConfigureAwait(false);
         }
     }

@@ -182,4 +182,13 @@ public enum CommandFeedbackCode : byte
 
     /// <summary>Graceful server shutdown initiated. Args: none.</summary>
     ServerStopping = 76,
+
+    /// <summary>Current lunar day and moon phase readout. Args: <c>[dayNumber, moonToken, modeToken]</c>.</summary>
+    MoonQuery = 77,
+
+    /// <summary>Lunar phase override updated. Args: <c>[moonToken, modeToken]</c>.</summary>
+    MoonSet = 78,
+
+    /// <summary>Active or upcoming night event updated. Args: <c>[eventToken, phaseToken]</c>.</summary>
+    NightEventUpdated = 79,
 }

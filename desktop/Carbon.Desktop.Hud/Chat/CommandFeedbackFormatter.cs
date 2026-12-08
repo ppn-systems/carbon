@@ -87,10 +87,58 @@ internal static class CommandFeedbackFormatter
             CommandFeedbackCode.ConfigReloaded => GameText.Format("cmd.config_reloaded", new TextArg("version", a0)),
             CommandFeedbackCode.WorldSaved => GameText.Get("cmd.world_saved"),
             CommandFeedbackCode.ServerStopping => GameText.Get("cmd.server_stopping"),
+            CommandFeedbackCode.MoonQuery => GameText.Format(
+                "cmd.moon.query",
+                new TextArg("day", a0),
+                new TextArg("moon", LocalizeMoon(a1)),
+                new TextArg("mode", LocalizeMoonMode(a2))),
+            CommandFeedbackCode.MoonSet => GameText.Format(
+                "cmd.moon.set",
+                new TextArg("moon", LocalizeMoon(a0)),
+                new TextArg("mode", LocalizeMoonMode(a1))),
+            CommandFeedbackCode.NightEventUpdated => GameText.Format(
+                "cmd.event.set",
+                new TextArg("event", LocalizeNightEvent(a0)),
+                new TextArg("phase", LocalizeNightEventPhase(a1))),
             CommandFeedbackCode.None => string.Empty,
             _ => string.Empty,
         };
     }
+
+    private static string LocalizeMoon(string raw) => raw switch
+    {
+        "full" => GameText.Get("clock.moon.full"),
+        "waning_gibbous" => GameText.Get("clock.moon.waning_gibbous"),
+        "last_quarter" => GameText.Get("clock.moon.last_quarter"),
+        "waning_crescent" => GameText.Get("clock.moon.waning_crescent"),
+        "new" => GameText.Get("clock.moon.new"),
+        "waxing_crescent" => GameText.Get("clock.moon.waxing_crescent"),
+        "first_quarter" => GameText.Get("clock.moon.first_quarter"),
+        "waxing_gibbous" => GameText.Get("clock.moon.waxing_gibbous"),
+        _ => raw,
+    };
+
+    private static string LocalizeMoonMode(string raw) => raw switch
+    {
+        CommandFeedbackTokens.Manual => GameText.Get("cmd.moon.manual"),
+        CommandFeedbackTokens.Auto => GameText.Get("cmd.moon.auto"),
+        _ => raw,
+    };
+
+    private static string LocalizeNightEvent(string raw) => raw switch
+    {
+        CommandFeedbackTokens.BloodMoon => GameText.Get("cmd.event.blood_moon"),
+        CommandFeedbackTokens.None => GameText.Get("cmd.event.none"),
+        _ => raw,
+    };
+
+    private static string LocalizeNightEventPhase(string raw) => raw switch
+    {
+        CommandFeedbackTokens.Warning => GameText.Get("cmd.event.phase_warning"),
+        CommandFeedbackTokens.Active => GameText.Get("cmd.event.phase_active"),
+        CommandFeedbackTokens.None => GameText.Get("cmd.event.phase_none"),
+        _ => raw,
+    };
 
     private static string LocalizeState(string raw) => raw switch
     {

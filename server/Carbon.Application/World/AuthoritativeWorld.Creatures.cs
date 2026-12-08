@@ -43,7 +43,8 @@ public sealed partial class AuthoritativeWorld
         ChunkWorld2D chunkWorld,
         IGameplayEntropy entropy,
         float tileSize,
-        IAttackEffects effects)
+        IAttackEffects effects,
+        Func<Carbon.Combat.Statuses.Config.StatusEffectCatalog> statusCatalogProvider)
     {
         if (content.Spawning.MonsterLayer != MonsterLayer || content.Spawning.TargetLayerMask != PlayerLayer)
         {
@@ -56,13 +57,14 @@ public sealed partial class AuthoritativeWorld
             simulation,
             content.Catalog,
             content.Spawning,
-            new ChunkWorldSpawnSurface(chunkWorld),
+            new ChunkWorldSpawnSurface(chunkWorld, content.Spawning.VillageSafeMarginTiles, content.Spawning.CampfireSafeMarginTiles),
             chunkWorld.SpawnWorldPosition,
             entropy,
             effects,
             new AiBehaviorSystem(chunkWorld.NavGrid, tileSize),
             content.Spawning.BossLairs is { } lairs ? new ChunkWorldLairSource(chunkWorld, lairs.LairChance) : null,
-            landLairFactory: lairCfg => new LandBossLairSource(chunkWorld, lairCfg));
+            landLairFactory: lairCfg => new LandBossLairSource(chunkWorld, lairCfg),
+            statusCatalogProvider: statusCatalogProvider);
     }
 
     private void BindSpawnedMonstersLocked()
@@ -132,6 +134,11 @@ public sealed partial class AuthoritativeWorld
             }
 
             uint baseExp = _progressionService.Config.ComputeBaseKillExperience(hp.Max, evt.Level, evt.IsElite, evt.IsNight);
+            if (evt.IsNight && _creatures.Spawner.IsBloodMoon)
+            {
+                float nightMult = MathF.Max(1f, _progressionService.Config.Experience.Kill.NightMultiplier);
+                baseExp = (uint)MathF.Round(baseExp * (_creatures.Spawner.BloodMoon.ExperienceMultiplier / nightMult));
+            }
             uint scaledExp = (uint)MathF.Round(baseExp * MonsterRankPolicy.GetExperienceMultiplier(_creatures.Spawner.Ranks, evt.Rank));
 
             _actorsByNetworkId[netId] = new NpcActorMeta(
@@ -201,6 +208,20 @@ public sealed partial class AuthoritativeWorld
                         spawnPos = center;
                     }
 
+                    MonsterTraits traits = MonsterTraits.None;
+                    if (summonDef.RareProc is { SpawnChance: > 0f } rareProc)
+                    {
+                        double roll = _entropy.KeyAt(_currentTick).Sample(
+                            GameplayDomain.Spawn,
+                            _currentTick,
+                            (ulong)util.Attacker.Id,
+                            (uint)s);
+                        if (roll < rareProc.SpawnChance)
+                        {
+                            traits = MonsterTraits.RareProc;
+                        }
+                    }
+
                     _ = MonsterFactory.Spawn(
                         _simulation,
                         _creatureCatalog,
@@ -209,7 +230,8 @@ public sealed partial class AuthoritativeWorld
                         in summonStats,
                         MonsterLayer,
                         PlayerLayer,
-                        rankOverride: MonsterRank.Normal);
+                        rankOverride: MonsterRank.Normal,
+                        traits: traits);
                 }
             }
 

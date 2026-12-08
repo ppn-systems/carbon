@@ -28,8 +28,8 @@ public sealed class RosterCaptureTests
         AuthOutcome result = await RosterCapture.RegisterWithHeroesAsync(session, s_server, new DesktopOptions()).ConfigureAwait(true);
 
         result.Succeeded.Should().BeTrue();
-        await session.Received(1).CreateCharacterAsync("Ayla", new CharacterLook(1, 1, [2, 1, 2, 1]), Arg.Any<CancellationToken>()).ConfigureAwait(true);
-        await session.Received(1).CreateCharacterAsync("Bram", new CharacterLook(1, 0, [1, 2, 1, 3]), Arg.Any<CancellationToken>()).ConfigureAwait(true);
+        await session.Received(1).CreateCharacterAsync("ayla", new CharacterLook(1, 1, [2, 1, 2, 1]), Arg.Any<CancellationToken>()).ConfigureAwait(true);
+        await session.Received(1).CreateCharacterAsync("bram", new CharacterLook(1, 0, [1, 2, 1, 3]), Arg.Any<CancellationToken>()).ConfigureAwait(true);
     }
 
     [Fact]

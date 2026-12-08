@@ -120,11 +120,13 @@ internal static class AmbientAnimator
     /// moonlit blue at night.
     /// </summary>
     /// <param name="hour">Hour of day, wrapped to 0..24.</param>
+    /// <param name="bloodMoon">Blood Moon active strength, 0..1.</param>
     /// <returns>The reflected sky colour (opaque).</returns>
-    public static ColorRgba SkyTint(float hour)
+    public static ColorRgba SkyTint(float hour, float bloodMoon = 0f)
     {
         float h = ((hour % 24f) + 24f) % 24f;
         ReadOnlySpan<float> hours = [0f, 5f, 6.5f, 9f, 16.5f, 18.5f, 20.5f, 24f];
+        ColorRgba baseSky = s_skyKeys[^1];
         for (int i = 0; i + 1 < hours.Length; i++)
         {
             if (h <= hours[i + 1])
@@ -132,11 +134,22 @@ internal static class AmbientAnimator
                 float t = (h - hours[i]) / (hours[i + 1] - hours[i]);
                 ColorRgba a = s_skyKeys[i];
                 ColorRgba c = s_skyKeys[i + 1];
-                return new ColorRgba((byte)(a.R + ((c.R - a.R) * t)), (byte)(a.G + ((c.G - a.G) * t)), (byte)(a.B + ((c.B - a.B) * t)), 255);
+                baseSky = new ColorRgba((byte)(a.R + ((c.R - a.R) * t)), (byte)(a.G + ((c.G - a.G) * t)), (byte)(a.B + ((c.B - a.B) * t)), 255);
+                break;
             }
         }
 
-        return s_skyKeys[^1];
+        if (bloodMoon <= 0.001f)
+        {
+            return baseSky;
+        }
+
+        float mix = Math.Clamp(bloodMoon, 0f, 1f);
+        return new ColorRgba(
+            (byte)(baseSky.R + ((148f - baseSky.R) * mix)),
+            (byte)(baseSky.G + ((42f - baseSky.G) * mix)),
+            (byte)(baseSky.B + ((48f - baseSky.B) * mix)),
+            255);
     }
 
     // Open water: a broad, slowly breathing band of reflected sky with a thin specular streak riding its crest.

@@ -11,8 +11,9 @@ namespace Carbon.Infrastructure.Persistence.InMemory;
 /// <summary>In-memory <see cref="ISocialStore"/> (tests and stores without a database).</summary>
 public sealed class InMemorySocialStore : ISocialStore
 {
-    private readonly Dictionary<Guid, Dictionary<Guid, string>> _friends = [];
+    private readonly Dictionary<Guid, Dictionary<Guid, FriendRecord>> _friends = [];
     private readonly Dictionary<Guid, GuildRecord> _guilds = [];
+    private readonly Dictionary<(Guid GuildId, Guid CharacterId), GuildApplicationRecord> _applications = [];
     private readonly Lock _gate = new();
 
     /// <inheritdoc/>
@@ -21,11 +22,11 @@ public sealed class InMemorySocialStore : ISocialStore
         lock (_gate)
         {
             List<FriendRecord> list = [];
-            if (_friends.TryGetValue(characterId, out Dictionary<Guid, string>? row))
+            if (_friends.TryGetValue(characterId, out Dictionary<Guid, FriendRecord>? row))
             {
-                foreach (KeyValuePair<Guid, string> kvp in row)
+                foreach (FriendRecord friend in row.Values)
                 {
-                    list.Add(new FriendRecord(kvp.Key, kvp.Value));
+                    list.Add(friend);
                 }
             }
 
@@ -40,8 +41,8 @@ public sealed class InMemorySocialStore : ISocialStore
         ArgumentNullException.ThrowIfNull(b);
         lock (_gate)
         {
-            this.Row(a.FriendId)[b.FriendId] = b.FriendName;
-            this.Row(b.FriendId)[a.FriendId] = a.FriendName;
+            this.Row(a.FriendId)[b.FriendId] = b;
+            this.Row(b.FriendId)[a.FriendId] = a;
         }
 
         return Task.CompletedTask;
@@ -86,14 +87,86 @@ public sealed class InMemorySocialStore : ISocialStore
         lock (_gate)
         {
             _ = _guilds.Remove(guildId);
+            this.RemoveAppsWhere(key => key.GuildId == guildId);
         }
 
         return Task.CompletedTask;
     }
 
-    private Dictionary<Guid, string> Row(Guid id)
+    /// <inheritdoc/>
+    public Task<IReadOnlyList<GuildApplicationRecord>> LoadGuildApplicationsAsync(CancellationToken ct = default)
     {
-        if (!_friends.TryGetValue(id, out Dictionary<Guid, string>? row))
+        lock (_gate)
+        {
+            return Task.FromResult<IReadOnlyList<GuildApplicationRecord>>([.. _applications.Values]);
+        }
+    }
+
+    /// <inheritdoc/>
+    public Task UpsertGuildApplicationAsync(GuildApplicationRecord application, CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(application);
+        lock (_gate)
+        {
+            _applications[(application.GuildId, application.CharacterId)] = application;
+        }
+
+        return Task.CompletedTask;
+    }
+
+    /// <inheritdoc/>
+    public Task DeleteGuildApplicationAsync(Guid guildId, Guid characterId, CancellationToken ct = default)
+    {
+        lock (_gate)
+        {
+            _ = _applications.Remove((guildId, characterId));
+        }
+
+        return Task.CompletedTask;
+    }
+
+    /// <inheritdoc/>
+    public Task DeleteGuildApplicationsForCharacterAsync(Guid characterId, CancellationToken ct = default)
+    {
+        lock (_gate)
+        {
+            this.RemoveAppsWhere(key => key.CharacterId == characterId);
+        }
+
+        return Task.CompletedTask;
+    }
+
+    /// <inheritdoc/>
+    public Task DeleteGuildApplicationsForGuildAsync(Guid guildId, CancellationToken ct = default)
+    {
+        lock (_gate)
+        {
+            this.RemoveAppsWhere(key => key.GuildId == guildId);
+        }
+
+        return Task.CompletedTask;
+    }
+
+    private void RemoveAppsWhere(Func<(Guid GuildId, Guid CharacterId), bool> predicate)
+    {
+        List<(Guid, Guid)> toRemove = [];
+        foreach ((Guid, Guid) key in _applications.Keys)
+        {
+            if (predicate(key))
+            {
+                toRemove.Add(key);
+            }
+        }
+
+        for (int i = 0; i < toRemove.Count; i++)
+        {
+            _ = _applications.Remove(toRemove[i]);
+        }
+    }
+
+    private Dictionary<Guid, FriendRecord> Row(Guid id)
+    {
+        if (!_friends.TryGetValue(id, out Dictionary<Guid, FriendRecord>? row))
         {
             row = [];
             _friends[id] = row;

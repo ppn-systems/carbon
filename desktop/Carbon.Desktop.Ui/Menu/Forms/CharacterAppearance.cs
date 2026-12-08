@@ -11,7 +11,7 @@ namespace Carbon.Desktop.Ui.Menu.Forms;
 /// server's synced <c>races.json</c>. Nothing here names a race or an option, so a race added to the config shows up in
 /// the creator without a client change.
 /// </summary>
-internal sealed class HeroAppearance
+internal sealed class CharacterAppearance
 {
     private readonly byte[] _choices = new byte[CharacterLook.MaxOptions];
     private RaceCatalog? _catalog;

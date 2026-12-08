@@ -69,6 +69,9 @@ internal sealed class MenuTextField
 
     public Func<char, bool>? CharacterFilter { get; init; }
 
+    /// <summary>Gets or sets an optional character normalizer applied to printable input before <see cref="CharacterFilter"/>.</summary>
+    public Func<char, char>? CharacterTransform { get; init; }
+
     /// <summary>Gets the icon drawn at the left edge.</summary>
     public MenuFieldIcon Icon { get; init; }
 
@@ -166,6 +169,11 @@ internal sealed class MenuTextField
         if (!this.IsFocused || char.IsControl(ch) || _buffer.Length >= this.MaxLength)
         {
             return true;
+        }
+
+        if (this.CharacterTransform is not null)
+        {
+            ch = this.CharacterTransform(ch);
         }
 
         if (this.CharacterFilter is not null && !this.CharacterFilter(ch))

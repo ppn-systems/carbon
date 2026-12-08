@@ -16,15 +16,21 @@ namespace Carbon.Creatures.Spawning;
 public sealed class ChunkWorldSpawnSurface : ISpawnSurface
 {
     private readonly ChunkWorld2D _world;
+    private readonly int _villageSafeMarginTiles;
+    private readonly int _campfireSafeMarginTiles;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="ChunkWorldSpawnSurface"/> class.
     /// </summary>
     /// <param name="world">Chunked world map.</param>
-    public ChunkWorldSpawnSurface(ChunkWorld2D world)
+    /// <param name="villageSafeMarginTiles">Extra tile margin kept clear around generated villages and shrines.</param>
+    /// <param name="campfireSafeMarginTiles">Safe tile radius kept clear around intact campfires.</param>
+    public ChunkWorldSpawnSurface(ChunkWorld2D world, int villageSafeMarginTiles = 20, int campfireSafeMarginTiles = 10)
     {
         ArgumentNullException.ThrowIfNull(world);
         _world = world;
+        _villageSafeMarginTiles = Math.Max(0, villageSafeMarginTiles);
+        _campfireSafeMarginTiles = Math.Max(0, campfireSafeMarginTiles);
     }
 
     /// <inheritdoc/>
@@ -36,7 +42,8 @@ public sealed class ChunkWorldSpawnSurface : ISpawnSurface
         biome = tile.Biome;
         return !tile.IsSolid &&
                tile.Biome is not (BiomeType.DeepOcean or BiomeType.ShallowWater) &&
-               !_world.HasSolidPropAt(tx, ty);
+               !_world.HasSolidPropAt(tx, ty) &&
+               !this.IsBlockedBySettlementOrBuilding(tx, ty);
     }
 
     /// <inheritdoc/>
@@ -47,6 +54,12 @@ public sealed class ChunkWorldSpawnSurface : ISpawnSurface
         tier = _world.GetWaterTierAt(worldPosition);
         return tier != WaterDepthTier.Dry &&
                !_world.HasSolidPropAt(tx, ty) &&
-               !_world.Buildings.TryGetStructure(tx, ty, out _);
+               !this.IsBlockedBySettlementOrBuilding(tx, ty);
     }
+
+    private bool IsBlockedBySettlementOrBuilding(int tx, int ty) =>
+        (_world.Generator.Landmarks is { } landmarks && landmarks.IsNearAny(tx, ty, _villageSafeMarginTiles)) ||
+        _world.Buildings.TryGetStructure(tx, ty, out _) ||
+        _world.Buildings.IsRoofedAt(tx, ty) ||
+        (_campfireSafeMarginTiles > 0 && _world.Buildings.IsNearCampfire(tx, ty, _campfireSafeMarginTiles));
 }

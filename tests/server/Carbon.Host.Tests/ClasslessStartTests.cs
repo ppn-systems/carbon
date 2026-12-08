@@ -43,7 +43,7 @@ public sealed class ClasslessStartTests : IDisposable
     {
         Guid accountId = await this.RegisterAsync("fresh").ConfigureAwait(true);
 
-        CharacterCreateOutcome created = await _auth.CreateCharacterAsync(accountId, "Fresh", TestLooks.Human, 0f, 0f).ConfigureAwait(true);
+        CharacterCreateOutcome created = await _auth.CreateCharacterAsync(accountId, "fresh", TestLooks.Human, 0f, 0f).ConfigureAwait(true);
 
         created.Succeeded.Should().BeTrue();
         CharacterRecord? stored = await _characters.FindByIdAsync(created.Character!.Id).ConfigureAwait(true);
@@ -59,7 +59,7 @@ public sealed class ClasslessStartTests : IDisposable
     public async Task TryEnterWorld_NewCharacter_ArrivesEmptyHandedAndClassless()
     {
         Guid accountId = await this.RegisterAsync("arrival").ConfigureAwait(true);
-        CharacterCreateOutcome created = await _auth.CreateCharacterAsync(accountId, "Arrival", TestLooks.Human, 0f, 0f).ConfigureAwait(true);
+        CharacterCreateOutcome created = await _auth.CreateCharacterAsync(accountId, "arrival", TestLooks.Human, 0f, 0f).ConfigureAwait(true);
         AuthoritativeWorld world = await this.CreateWorldAsync().ConfigureAwait(true);
 
         EnterWorldOutcome entered = world.TryEnterWorld(901UL, (await _characters.FindByIdAsync(created.Character!.Id).ConfigureAwait(true))!);

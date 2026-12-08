@@ -29,7 +29,7 @@ public sealed class HudUiState
     private static readonly HudModalKind[] s_drawPriority =
     [
         HudModalKind.Settings, HudModalKind.Player, HudModalKind.Trade, HudModalKind.Repair,
-        HudModalKind.Furnace, HudModalKind.PlayerTrade, HudModalKind.Forge, HudModalKind.WorldMap,
+        HudModalKind.Furnace, HudModalKind.PlayerTrade, HudModalKind.Forge, HudModalKind.Social, HudModalKind.WorldMap,
     ];
 
     private readonly List<SkillDefinition> _skillScratch = new(8);
@@ -89,6 +89,23 @@ public sealed class HudUiState
     {
         get => this.IsOpen(HudModalKind.WorldMap);
         set => this.SetOpen(HudModalKind.WorldMap, value);
+    }
+
+    /// <summary>Gets or sets whether the centered Social hub modal is open (ADR-066).</summary>
+    public bool ShowSocialModal
+    {
+        get => this.Social.IsOpen;
+        set
+        {
+            if (value)
+            {
+                this.Social.Open(this.Social.ActiveTab);
+            }
+            else
+            {
+                this.Social.Close();
+            }
+        }
     }
 
     /// <summary>Gets interactive camera, pin tool, and naming state for the expanded World Map modal.</summary>
@@ -208,8 +225,8 @@ public sealed class HudUiState
     /// <summary>Gets or sets the interact-key prompt to draw this frame (hidden while a window is open).</summary>
     public InteractionPrompt? InteractPrompt { get; set; }
 
-    /// <summary>Gets whether any full-screen modal (Player Window, Forge, Settings, Trader, Repair or World Map) is open.</summary>
-    public bool HasActiveModal => _openModals != 0 || this.Repair.IsOpen;
+    /// <summary>Gets whether any full-screen modal (Player Window, Forge, Settings, Trader, Repair, Social or World Map) is open.</summary>
+    public bool HasActiveModal => _openModals != 0 || this.Repair.IsOpen || this.Social.IsOpen;
 
     /// <summary>Gets the open/close animation of the full-screen modals (drawn only; input uses <see cref="HasActiveModal"/>).</summary>
     public ModalTransition ModalTransition { get; } = new();
@@ -229,11 +246,22 @@ public sealed class HudUiState
     /// <summary>Gets the highest-priority open modal kind, matching the dispatch's draw order.</summary>
     public HudModalKind CurrentModalKind => this.FirstOpen(s_drawPriority);
 
-    /// <summary>Gets whether the modal <paramref name="kind"/> is open (the repair window reads <see cref="RepairWindowState.IsOpen"/>).</summary>
+    /// <summary>Gets whether the modal <paramref name="kind"/> is open.</summary>
     /// <param name="kind">The modal kind.</param>
     /// <returns><see langword="true"/> while it is open; always <see langword="false"/> for <see cref="HudModalKind.None"/>.</returns>
-    public bool IsOpen(HudModalKind kind) =>
-        kind == HudModalKind.Repair ? this.Repair.IsOpen : kind != HudModalKind.None && (_openModals & Bit(kind)) != 0;
+    public bool IsOpen(HudModalKind kind) => kind switch
+    {
+        HudModalKind.Repair => this.Repair.IsOpen,
+        HudModalKind.Social => this.Social.IsOpen,
+        HudModalKind.Settings
+        or HudModalKind.Player
+        or HudModalKind.Trade
+        or HudModalKind.Forge
+        or HudModalKind.WorldMap
+        or HudModalKind.Furnace
+        or HudModalKind.PlayerTrade => (_openModals & Bit(kind)) != 0,
+        HudModalKind.None or _ => false,
+    };
 
     /// <summary>Gets the first open kind in <paramref name="priority"/>, or <see cref="HudModalKind.None"/>.</summary>
     /// <param name="priority">Kinds, highest priority first.</param>
@@ -293,8 +321,11 @@ public sealed class HudUiState
     /// <summary>Gets the Social panel's state (ADR-060).</summary>
     public SocialPanelState Social { get; } = new();
 
-    /// <summary>Gets whether the keyboard types text (a map pin name or a chat line): movement and hotkeys are off.</summary>
-    public bool IsCapturingText => this.IsWorldMapInputCapturingText || this.Chat.IsTyping;
+    /// <summary>Gets whether the keyboard types text (Social input, map pin name, or chat line): movement and hotkeys are off.</summary>
+    public bool IsCapturingText => this.IsSocialInputCapturingText || this.IsWorldMapInputCapturingText || this.Chat.IsTyping;
+
+    /// <summary>Gets whether the Social modal currently captures text input.</summary>
+    public bool IsSocialInputCapturingText => !this.IsSingleplayer && this.Social.IsCapturingText;
 
     /// <summary>Gets whether the World Map modal currently captures text input for naming a pin.</summary>
     public bool IsWorldMapInputCapturingText => this.ShowWorldMapModal && this.WorldMap.IsEditingPinName;
@@ -332,6 +363,7 @@ public sealed class HudUiState
         this.ShowSettingsModal = false;
         this.ShowWorldMapModal = false;
         this.WorldMap.OnClosed();
+        this.Social.Close();
         this.Trader = null;
         this.Furnace = null;
         this.FurnaceDragSlot = -1;
@@ -362,6 +394,7 @@ public sealed class HudUiState
         this.ShowForgeModal = false;
         this.ShowWorldMapModal = false;
         this.WorldMap.OnClosed();
+        this.Social.Close();
         this.Trader = null;
         this.PlayerTrade = null;
         this.Repair.Close();

@@ -429,9 +429,92 @@ public sealed class SocialServiceTests
         h.Social.TryCollectGuildRecipients(Bob, []).Should().BeFalse("a player who left has no guild channel");
     }
 
+    [Fact]
+    public async Task MetadataLevelUpLastOnline_AndGuildNotice_UpdateAndRespectPermissions()
+    {
+        Harness h = Harness.Create();
+        await h.MakeFriendsAsync(Ann, Bob).ConfigureAwait(true);
+        await h.CreateGuildAsync(Ann).ConfigureAwait(true);
+        await h.JoinAsync(Ann, Bob).ConfigureAwait(true);
+
+        // Level-up updates friend presence & guild info live without re-entering.
+        h.Social.OnPlayerLevelChanged(Bob, h.Id(Bob), 42);
+        h.SocialSink.LastPresenceMeta.Level.Should().Be(42);
+        GuildInfoView afterLv = h.SocialSink.LastGuildInfo(Ann);
+        afterLv.CreatedUnixSeconds.Should().Be(h.Time.Now.ToUnixTimeSeconds());
+        afterLv.LeaderboardRank.Should().Be(1);
+        afterLv.TotalPower.Should().Be(43U);
+
+        // Offline friend & member stamps LastOnlineUnixSeconds immediately.
+        h.Time.Advance(120);
+        long expectedLast = h.Time.Now.ToUnixTimeSeconds();
+        h.Leave(Bob);
+        h.SocialSink.LastPresenceMeta.Online.Should().BeFalse();
+        h.SocialSink.LastPresenceMeta.LastOnlineUnixSeconds.Should().Be(expectedLast);
+
+        // Leader edits guild notice (profanity masked); member cannot edit notice.
+        await h.Social.GuildAsync(Ann, GuildAction.SetNotice, null, notice: "  Raid fuck at 20:00  ").ConfigureAwait(true);
+        h.SocialSink.LastGuildInfo(Ann).Notice.Should().Be("Raid **** at 20:00");
+        h.Enter(Bob);
+        await h.Social.GuildAsync(Bob, GuildAction.SetNotice, null, notice: "Hacked").ConfigureAwait(true);
+        h.LastNotice(Bob).Kind.Should().Be(SystemNoticeKind.GuildPermissionDenied);
+        h.SocialSink.LastGuildInfo(Ann).Notice.Should().Be("Raid **** at 20:00");
+    }
+
+    [Fact]
+    public async Task GuildDirectory_RanksByPower_SearchesAndPaginates()
+    {
+        Harness h = Harness.Create();
+        h.Social.OnPlayerLevelChanged(Ann, h.Id(Ann), 10);
+        h.Social.OnPlayerLevelChanged(Bob, h.Id(Bob), 25);
+        await h.Social.GuildAsync(Ann, GuildAction.Create, null, "Alpha Squad", "ALP").ConfigureAwait(true);
+        await h.Social.GuildAsync(Bob, GuildAction.Create, null, "Rồng Lửa", "RL").ConfigureAwait(true);
+
+        await h.Social.RequestGuildDirectoryAsync(Cid, string.Empty, GuildDirectorySort.Rank, 0).ConfigureAwait(true);
+        GuildDirectoryView dir = h.SocialSink.LastDirectory(Cid);
+        dir.TotalAllGuilds.Should().Be(2);
+        dir.Ranks.Should().Equal(1, 2);
+        dir.Tags.Should().Equal("RL", "ALP");
+        dir.TotalLevels.Should().Equal(25U, 10U);
+
+        await h.Social.RequestGuildDirectoryAsync(Cid, "alp", GuildDirectorySort.Rank, 0).ConfigureAwait(true);
+        GuildDirectoryView filtered = h.SocialSink.LastDirectory(Cid);
+        filtered.TotalGuilds.Should().Be(1);
+        filtered.Tags.Should().Equal("ALP");
+    }
+
+    [Fact]
+    public async Task GuildApplications_ApplyCancelAcceptOfflineAndDecline_WorkAndCleanUp()
+    {
+        Harness h = Harness.Create();
+        await h.CreateGuildAsync(Ann).ConfigureAwait(true);
+        await h.Social.GuildAsync(Bob, GuildAction.Create, null, "Rồng Lửa", "RL").ConfigureAwait(true);
+
+        // Cid applies to KN and RL, cancels RL.
+        await h.Social.GuildAsync(Cid, GuildAction.Apply, null, guildTag: "KN").ConfigureAwait(true);
+        h.LastNotice(Cid).Kind.Should().Be(SystemNoticeKind.GuildApplicationSent);
+        h.SocialSink.LastApplications(Ann).ApplicantNames.Should().Equal("Cid");
+
+        await h.Social.GuildAsync(Cid, GuildAction.Apply, null, guildTag: "rl").ConfigureAwait(true);
+        await h.Social.GuildAsync(Cid, GuildAction.CancelApplication, null, guildTag: "RL").ConfigureAwait(true);
+        h.LastNotice(Cid).Kind.Should().Be(SystemNoticeKind.GuildApplicationCancelled);
+        h.SocialSink.LastApplications(Bob).ApplicantNames.Should().BeEmpty();
+
+        // Cid logs off -> Ann still accepts Cid's application while Cid is offline!
+        h.Leave(Cid);
+        await h.Social.GuildAsync(Ann, GuildAction.AcceptApplication, "Cid").ConfigureAwait(true);
+        await h.Social.FlushAsync().ConfigureAwait(true);
+
+        h.SocialSink.LastApplications(Ann).ApplicantNames.Should().BeEmpty();
+        h.SocialSink.LastGuildInfo(Ann).MemberNames.Should().BeEquivalentTo("Ann", "Cid");
+        (await h.Store.LoadGuildApplicationsAsync().ConfigureAwait(true)).Should().BeEmpty();
+    }
+
     private sealed record SentFriendList(string[] Names, byte[] Online);
 
     private sealed record SentPresence(ulong[] Recipients, string Name, bool Online);
+
+    private sealed record SentPresenceMeta(string Name, bool Online, ushort Level, byte ClassId, long LastOnlineUnixSeconds);
 
     private sealed record SentTags(ulong[] Recipients, bool Replace, string[] Names, string[] Tags);
 
@@ -445,23 +528,54 @@ public sealed class SocialServiceTests
 
         public List<SentPresence> Presence { get; } = [];
 
+        public SentPresenceMeta LastPresenceMeta { get; private set; } = new(string.Empty, false, 1, 255, 0L);
+
         public List<(ulong Connection, GuildInfoView Info)> GuildInfos { get; } = [];
 
         public List<SentTags> Tags { get; } = [];
 
-        public void SendFriendList(ulong connectionId, string[] names, byte[] online) => this.FriendLists.Add((connectionId, new SentFriendList(names, online)));
+        public List<(ulong Connection, GuildDirectoryView View)> Directories { get; } = [];
 
-        public void SendFriendPresence(ReadOnlySpan<ulong> recipientConnectionIds, string name, bool online) =>
+        public List<(ulong Connection, GuildApplicationsView View)> Applications { get; } = [];
+
+        public void SendFriendList(ulong connectionId, FriendListView view) =>
+            this.FriendLists.Add((connectionId, new SentFriendList(view.Names, view.Online)));
+
+        public void SendFriendPresence(
+            ReadOnlySpan<ulong> recipientConnectionIds,
+            string name,
+            bool online,
+            ushort level,
+            byte classId,
+            long lastOnlineUnixSeconds)
+        {
+            this.LastPresenceMeta = new SentPresenceMeta(name, online, level, classId, lastOnlineUnixSeconds);
             this.Presence.Add(new SentPresence(recipientConnectionIds.ToArray(), name, online));
+        }
 
         public void SendGuildInfo(ulong connectionId, GuildInfoView info) => this.GuildInfos.Add((connectionId, info));
 
         public void SendGuildTags(ReadOnlySpan<ulong> recipientConnectionIds, bool replace, string[] names, string[] tags) =>
             this.Tags.Add(new SentTags(recipientConnectionIds.ToArray(), replace, names, tags));
 
+        public void SendGuildDirectory(ulong connectionId, GuildDirectoryView view) =>
+            this.Directories.Add((connectionId, view));
+
+        public void SendGuildApplications(ReadOnlySpan<ulong> recipientConnectionIds, GuildApplicationsView view)
+        {
+            foreach (ulong cid in recipientConnectionIds)
+            {
+                this.Applications.Add((cid, view));
+            }
+        }
+
         public SentFriendList LastFriendList(ulong connection) => this.FriendLists.Last(f => f.Connection == connection).List;
 
         public GuildInfoView LastGuildInfo(ulong connection) => this.GuildInfos.Last(g => g.Connection == connection).Info;
+
+        public GuildDirectoryView LastDirectory(ulong connection) => this.Directories.Last(d => d.Connection == connection).View;
+
+        public GuildApplicationsView LastApplications(ulong connection) => this.Applications.Last(a => a.Connection == connection).View;
     }
 
     private sealed class RecordingChatSink : IChatOutboundSink
@@ -477,6 +591,10 @@ public sealed class SocialServiceTests
             this.Notices.Add(new SentNotice(recipientConnectionIds.ToArray(), kind, args, noticeId));
 
         public void SendChatSettings(ulong connectionId, ushort worldFeeDiamonds)
+        {
+        }
+
+        public void SendBlockedList(ulong connectionId, string[] names)
         {
         }
     }

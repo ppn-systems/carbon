@@ -65,7 +65,7 @@ public sealed class DebugStarterKitTests
     {
         using AuthService auth = NewAuth(DebugStarterKit.None);
 
-        CharacterCreateOutcome created = await auth.CreateCharacterAsync(Guid.NewGuid(), "Plain", TestLooks.Human, 0f, 0f).ConfigureAwait(true);
+        CharacterCreateOutcome created = await auth.CreateCharacterAsync(Guid.NewGuid(), "plain", TestLooks.Human, 0f, 0f).ConfigureAwait(true);
 
         created.Character!.Gold.Should().Be(0L);
         InventoryContainer bag = new(PlayerInventoryLayout.TotalCapacity);
@@ -78,7 +78,7 @@ public sealed class DebugStarterKitTests
 
     private static async Task<ItemSlot> CreateAndReadSlotAsync(AuthService auth, int slot)
     {
-        CharacterCreateOutcome created = await auth.CreateCharacterAsync(Guid.NewGuid(), "Kit", TestLooks.Human, 0f, 0f).ConfigureAwait(true);
+        CharacterCreateOutcome created = await auth.CreateCharacterAsync(Guid.NewGuid(), "kit", TestLooks.Human, 0f, 0f).ConfigureAwait(true);
         created.Succeeded.Should().BeTrue();
         InventoryContainer bag = new(PlayerInventoryLayout.TotalCapacity);
         InventoryBinaryCodec.TryDeserializeInto(created.Character!.InventoryBlob, bag).Should().BeTrue();

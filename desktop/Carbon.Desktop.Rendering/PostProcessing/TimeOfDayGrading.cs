@@ -13,24 +13,27 @@ namespace Carbon.Desktop.Rendering.PostProcessing;
 public static class TimeOfDayGrading
 {
     private static readonly ColorGrade s_night = new(new Vector3(0.020f, 0.030f, 0.070f), new Vector3(0.92f, 0.98f, 1.10f), 1.10f, 0.78f, 0.42f);
+    private static readonly ColorGrade s_newMoon = new(new Vector3(0.004f, 0.006f, 0.014f), new Vector3(0.84f, 0.88f, 0.96f), 1.14f, 0.65f, 0.80f);
+    private static readonly ColorGrade s_bloodMoon = new(new Vector3(0.045f, 0.005f, 0.008f), new Vector3(1.16f, 0.72f, 0.74f), 1.15f, 0.92f, 0.64f);
+    private static readonly ColorGrade s_bloodWarning = new(new Vector3(0.038f, 0.010f, 0.016f), new Vector3(1.12f, 0.80f, 0.74f), 1.06f, 1.06f, 0.38f);
     private static readonly ColorGrade s_dawn = new(new Vector3(0.035f, 0.020f, 0.040f), new Vector3(1.06f, 0.96f, 0.94f), 1.02f, 0.92f, 0.28f);
     private static readonly ColorGrade s_morning = new(new Vector3(0.010f, 0.008f, 0.012f), new Vector3(1.03f, 1.00f, 0.96f), 1.04f, 1.06f, 0.20f);
     private static readonly ColorGrade s_noon = new(new Vector3(0.000f, 0.004f, 0.012f), new Vector3(1.02f, 1.02f, 1.00f), 1.06f, 1.10f, 0.18f);
     private static readonly ColorGrade s_golden = new(new Vector3(0.030f, 0.012f, 0.000f), new Vector3(1.08f, 0.98f, 0.84f), 1.06f, 1.16f, 0.24f);
     private static readonly ColorGrade s_dusk = new(new Vector3(0.035f, 0.015f, 0.055f), new Vector3(1.04f, 0.94f, 1.00f), 1.05f, 1.04f, 0.30f);
 
-    // Keyframes over a 24 h day; Sample blends neighbours with a smoothstep, like the ambient light table.
+    // Wide twilight keyframes so dusk/dawn transitions evolve slowly without abrupt shifts (ADR-068).
     private static readonly (float Hour, ColorGrade Grade)[] s_keys =
     [
         (0f, s_night),
-        (4.6f, s_night),
-        (6.1f, s_dawn),
-        (8.0f, s_morning),
+        (4.0f, s_night),
+        (5.8f, s_dawn),
+        (7.8f, s_morning),
         (12.0f, s_noon),
-        (16.2f, s_morning),
-        (18.0f, s_golden),
-        (19.5f, s_dusk),
-        (21.0f, s_night),
+        (15.8f, s_morning),
+        (17.5f, s_golden),
+        (19.2f, s_dusk),
+        (21.5f, s_night),
         (24f, s_night),
     ];
 
@@ -40,7 +43,11 @@ public static class TimeOfDayGrading
     /// <param name="hour">Hour of day, any value (wrapped to 0..24).</param>
     /// <param name="rain">Rain intensity, 0..1.</param>
     /// <returns>The grade.</returns>
-    public static ColorGrade Sample(float hour, float rain)
+    public static ColorGrade Sample(float hour, float rain) =>
+        Sample(hour, rain, moonIllumination: 1f, bloodMoon: 0f, bloodWarning: 0f);
+
+    /// <summary>Gets the grade for an hour of day, rain intensity, lunar illumination, and Blood Moon strength (ADR-068).</summary>
+    public static ColorGrade Sample(float hour, float rain, float moonIllumination, float bloodMoon, float bloodWarning = 0f)
     {
         float h = ((hour % 24f) + 24f) % 24f;
         ColorGrade grade = s_keys[^1].Grade;
@@ -51,9 +58,31 @@ public static class TimeOfDayGrading
             if (h >= h0 && h <= h1)
             {
                 float t = (h - h0) / (h1 - h0);
-                grade = ColorGrade.Lerp(in g0, in g1, t * t * (3f - (2f * t)));
+                float smooth = t * t * (3f - (2f * t));
+                grade = ColorGrade.Lerp(in g0, in g1, (0.55f * t) + (0.45f * smooth));
                 break;
             }
+        }
+
+        float nightWeight = NightWeight(h);
+        if (nightWeight > 0.001f)
+        {
+            float darkMix = Math.Clamp(1f - moonIllumination, 0f, 1f) * nightWeight;
+            if (darkMix > 0.001f)
+            {
+                grade = ColorGrade.Lerp(in grade, in s_newMoon, darkMix);
+            }
+
+            float bloodMix = Math.Clamp(bloodMoon, 0f, 1f) * nightWeight;
+            if (bloodMix > 0.001f)
+            {
+                grade = ColorGrade.Lerp(in grade, in s_bloodMoon, bloodMix);
+            }
+        }
+
+        if (bloodWarning > 0.001f)
+        {
+            grade = ColorGrade.Lerp(in grade, in s_bloodWarning, Math.Clamp(bloodWarning, 0f, 1f) * 0.65f);
         }
 
         float wet = Math.Clamp(rain, 0f, 1f) * 0.7f;
@@ -72,5 +101,27 @@ public static class TimeOfDayGrading
             Vignette = MathF.Max(grade.Vignette, s_rain.Vignette * wet),
         };
         return wetGrade;
+    }
+
+    private static float NightWeight(float h)
+    {
+        if (h < 4.0f || h >= 21.5f)
+        {
+            return 1f;
+        }
+
+        if (h < 7.0f)
+        {
+            float t = (h - 4.0f) / 3.0f;
+            return 1f - (t * t * (3f - (2f * t)));
+        }
+
+        if (h < 17.5f)
+        {
+            return 0f;
+        }
+
+        float d = (h - 17.5f) / 4.0f;
+        return d * d * (3f - (2f * d));
     }
 }

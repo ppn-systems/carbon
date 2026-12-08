@@ -36,6 +36,7 @@ public sealed class DeltaColumnPoolTests(ITestOutputHelper output)
         columns.VelocitiesX.Span[2].Should().Be(entries[2].VelocityX);
         columns.VelocitiesY.Span[0].Should().Be(entries[0].VelocityY);
         columns.Healths.Span[2].Should().Be(entries[2].CurrentHealth);
+        columns.VisualEffects.Span[1].Should().Be(entries[1].VisualEffects);
         pool.Return(columns);
     }
 
@@ -131,6 +132,7 @@ public sealed class DeltaColumnPoolTests(ITestOutputHelper output)
             VelocitiesY = Array.ConvertAll(entries, e => e.VelocityY),
             CurrentHealths = Array.ConvertAll(entries, e => e.CurrentHealth),
             JumpHeights = Array.ConvertAll(entries, e => e.JumpHeight),
+            VisualEffects = Array.ConvertAll(entries, e => e.VisualEffects),
         };
 
         Serialize(pooled).Should().Equal(Serialize(fresh), "pooling must not change a single byte on the wire");
@@ -140,7 +142,7 @@ public sealed class DeltaColumnPoolTests(ITestOutputHelper output)
     [Fact]
     public void PopulateEntityDeltaBatch_EachEntity_CostsOnlyItsIdPositionVelocityHealthAndJumpHeight()
     {
-        // ADR-038 batch 3 + ADR-049: no per-entity dirty-mask byte; columns pack ID, XY, VelXY, Health, JumpHeight.
+        // ADR-038 batch 3 + ADR-049 + ADR-067: no per-entity dirty-mask byte; columns pack ID, XY, VelXY, Health, JumpHeight, VisualEffects.
         using ObjectPoolManager manager = new();
         TypedObjectPool<DeltaColumns> pool = manager.GetTypedPool<DeltaColumns>();
         DeltaColumns columns = pool.Get();
@@ -151,7 +153,7 @@ public sealed class DeltaColumnPoolTests(ITestOutputHelper output)
         WorldOutboundSink.PopulateEntityDeltaBatch(none, 1UL, 1U, 0f, 0f, DeltaColumns.Empty);
         WorldOutboundSink.PopulateEntityDeltaBatch(three, 1UL, 1U, 0f, 0f, columns);
 
-        (Serialize(three).Length - Serialize(none).Length).Should().Be(3 * (sizeof(ulong) + (6 * sizeof(float))));
+        (Serialize(three).Length - Serialize(none).Length).Should().Be(3 * (sizeof(ulong) + (6 * sizeof(float)) + sizeof(ushort)));
         pool.Return(columns);
     }
 
@@ -171,6 +173,7 @@ public sealed class DeltaColumnPoolTests(ITestOutputHelper output)
         packet.NetworkIds.IsEmpty.Should().BeTrue();
         packet.CurrentHealths.IsEmpty.Should().BeTrue();
         packet.JumpHeights.IsEmpty.Should().BeTrue();
+        packet.VisualEffects.IsEmpty.Should().BeTrue();
         pool.Return(columns);
     }
 
@@ -214,7 +217,7 @@ public sealed class DeltaColumnPoolTests(ITestOutputHelper output)
         for (int i = 0; i < count; i++)
         {
             int v = (seed * 1_000) + i;
-            entries[i] = new EntityDeltaEntry((ulong)v, v * 1.5f, v * -2f, v * 0.25f, v * -0.5f, 100f - i, (i & 1) == 0 ? 12.5f : 0f);
+            entries[i] = new EntityDeltaEntry((ulong)v, v * 1.5f, v * -2f, v * 0.25f, v * -0.5f, 100f - i, (i & 1) == 0 ? 12.5f : 0f, (ushort)(i & 0x3FF));
         }
 
         return entries;

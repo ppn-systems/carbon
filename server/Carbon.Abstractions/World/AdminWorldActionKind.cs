@@ -84,4 +84,13 @@ public enum AdminWorldActionKind : byte
 
     /// <summary>Resolves a Minecraft-style target selector against players in this world.</summary>
     ResolvePlayerSelector = 25,
+
+    /// <summary>Reads the current authoritative day number and moon phase (ADR-068).</summary>
+    QueryMoon = 26,
+
+    /// <summary>Sets or clears the administrative moon phase override (ADR-068).</summary>
+    SetMoon = 27,
+
+    /// <summary>Triggers or clears a special nocturnal world event (ADR-068).</summary>
+    SetNightEvent = 28,
 }

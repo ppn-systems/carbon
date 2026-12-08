@@ -64,6 +64,25 @@ public sealed class SocialHandlers
         string targetName = p.TargetName;
         string guildName = p.GuildName;
         string guildTag = p.GuildTag;
-        await _social.GuildAsync(connectionId, action, targetName, guildName, guildTag).ConfigureAwait(false);
+        string notice = p.Notice;
+        await _social.GuildAsync(connectionId, action, targetName, guildName, guildTag, notice).ConfigureAwait(false);
+    }
+
+    /// <summary>Opcode <c>0x5007</c>. Queries the ranked guild directory and leaderboard.</summary>
+    /// <param name="context">The packet context.</param>
+    /// <returns>A task that completes when the response page is queued.</returns>
+    [PacketOpcode(SocialOpCode.GuildDirectoryRequest)]
+    [PacketPermission(PermissionLevel.USER)]
+    [PacketRateLimit(15, 10)]
+    public async ValueTask HandleGuildDirectoryRequestAsync(IPacketContext<GuildDirectoryRequest> context)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+
+        ulong connectionId = _transports.ResolveLogicalConnectionId(context.Connection);
+        GuildDirectoryRequest p = context.Packet;
+        string searchQuery = p.SearchQuery;
+        GuildDirectorySort sort = p.Sort;
+        ushort page = p.Page;
+        await _social.RequestGuildDirectoryAsync(connectionId, searchQuery, sort, page).ConfigureAwait(false);
     }
 }

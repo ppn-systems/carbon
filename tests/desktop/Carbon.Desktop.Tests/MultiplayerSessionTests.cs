@@ -127,7 +127,7 @@ public sealed class MultiplayerSessionTests
                 ServerTcpPort = tcpPort,
                 Username = "playerA",
                 Password = "password123",
-                CharacterName = "HeroA",
+                CharacterName = "heroa",
             };
 
             MultiplayerSession clientA = new(clientOptions);
@@ -145,33 +145,37 @@ public sealed class MultiplayerSessionTests
                 clientA.IsAuthenticated.Should().BeTrue();
 
                 // ADR-042: the server rejects a look races.json does not define, and stores a valid one as sent.
-                (bool createdUnknownRace, _) = await clientA.CreateCharacterAsync("Ghost", new CharacterLook(999, 0, [0, 0, 0, 0])).ConfigureAwait(true);
+                (bool createdBadNameUpper, _) = await clientA.CreateCharacterAsync("HeroA", new CharacterLook(1, 0, [0, 0, 0, 0])).ConfigureAwait(true);
+                createdBadNameUpper.Should().BeFalse("uppercase letters are not permitted in character names");
+                (bool createdBadNameUnderscore, _) = await clientA.CreateCharacterAsync("hero_a", new CharacterLook(1, 0, [0, 0, 0, 0])).ConfigureAwait(true);
+                createdBadNameUnderscore.Should().BeFalse("underscores are not permitted in character names");
+                (bool createdUnknownRace, _) = await clientA.CreateCharacterAsync("ghost", new CharacterLook(999, 0, [0, 0, 0, 0])).ConfigureAwait(true);
                 createdUnknownRace.Should().BeFalse("race 999 is not in races.json");
-                (bool createdBadChoice, _) = await clientA.CreateCharacterAsync("Ghost", new CharacterLook(1, 0, [0, 0, 0, 9])).ConfigureAwait(true);
+                (bool createdBadChoice, _) = await clientA.CreateCharacterAsync("ghost", new CharacterLook(1, 0, [0, 0, 0, 9])).ConfigureAwait(true);
                 createdBadChoice.Should().BeFalse("the human skin tone has four choices");
 
                 CharacterLook lookA = new(1, 0, [1, 2, 3, 0]);
                 CharacterLook lookB = new(1, 0, [2, 0, 1, 3]);
-                (bool createdA, _) = await clientA.CreateCharacterAsync("HeroA", lookA).ConfigureAwait(true);
+                (bool createdA, _) = await clientA.CreateCharacterAsync("heroa", lookA).ConfigureAwait(true);
                 createdA.Should().BeTrue();
                 IReadOnlyList<CharacterRosterEntry> rosterA = await clientA.ListCharactersAsync().ConfigureAwait(true);
-                rosterA.Should().ContainSingle(c => c.Name == "HeroA" && c.Look == lookA, "the roster carries the stored look");
+                rosterA.Should().ContainSingle(c => c.Name == "heroa" && c.Look == lookA, "the roster carries the stored look");
 
                 AuthOutcome regB = await clientB.RegisterAsync("127.0.0.1", tcpPort, "playerB", "password123").ConfigureAwait(true);
                 regB.Succeeded.Should().BeTrue();
-                (bool createdB, _) = await clientB.CreateCharacterAsync("HeroB", lookB).ConfigureAwait(true);
+                (bool createdB, _) = await clientB.CreateCharacterAsync("herob", lookB).ConfigureAwait(true);
                 createdB.Should().BeTrue();
                 IReadOnlyList<CharacterRosterEntry> freshRosterB = await clientB.ListCharactersAsync().ConfigureAwait(true);
-                freshRosterB.Should().ContainSingle(c => c.Name == "HeroB" && c.Class == Contracts.Identity.HeroArchetypeClass.None, "new heroes start classless (ADR-030)");
+                freshRosterB.Should().ContainSingle(c => c.Name == "herob" && c.Class == Contracts.Identity.HeroArchetypeClass.None, "new heroes start classless (ADR-030)");
 
-                // HeroB stands in for a hero created before ADR-030: an Arcanist that kept its class and starter staff.
+                // herob stands in for a hero created before ADR-030: an Arcanist that kept its class and starter staff.
                 InventoryContainer arcanistKit = new(PlayerInventoryLayout.TotalCapacity);
                 StarterGameCatalog.GrantStarterLoadout(arcanistKit, (byte)Contracts.Identity.HeroArchetypeClass.Arcanist);
                 CharacterRecord? heroBRecord = await characters.FindByIdAsync(freshRosterB[0].CharacterId).ConfigureAwait(true);
                 await characters.SaveBatchAsync([heroBRecord! with { Class = Contracts.Identity.HeroArchetypeClass.Arcanist, InventoryBlob = InventoryBinaryCodec.Serialize(arcanistKit) }]).ConfigureAwait(true);
                 IReadOnlyList<CharacterRosterEntry> rosterB = await clientB.ListCharactersAsync().ConfigureAwait(true);
                 rosterB.Should().ContainSingle(c =>
-                    c.Name == "HeroB" &&
+                    c.Name == "herob" &&
                     c.Look == lookB &&
                     c.Class == Contracts.Identity.HeroArchetypeClass.Arcanist);
 
@@ -195,7 +199,7 @@ public sealed class MultiplayerSessionTests
                 clientA.IsReady.Should().BeTrue();
                 clientA.IsUdpActive.Should().BeTrue("DatagramSession should establish Authenticated UDP over NDP");
                 clientA.ConnectionLabel.Should().Be("ONLINE");
-                clientA.ActiveCharacterName.Should().Be("HeroA");
+                clientA.ActiveCharacterName.Should().Be("heroa");
                 clientA.LocalPlayerLook.Should().Be(lookA, "CharacterEnterWorld carries the look");
                 clientA.LocalPlayerLevel.Should().BeGreaterThanOrEqualTo(1);
                 clientA.LocalPlayerMaxMana.Should().BeGreaterThan(0f);
@@ -243,9 +247,9 @@ public sealed class MultiplayerSessionTests
                 clientA.LocalPlayerEatProgress.Should().BeLessThan(0f);
 
                 clientB.RemoteEntities.Should().Contain(
-                    e => e.Name == "HeroA",
-                    "peer spawn over encrypted TCP and UDP delta updates should replicate HeroA to clientB");
-                RemoteEntityView heroA = clientB.RemoteEntities.First(e => e.Name == "HeroA");
+                    e => e.Name == "heroa",
+                    "peer spawn over encrypted TCP and UDP delta updates should replicate heroa to clientB");
+                RemoteEntityView heroA = clientB.RemoteEntities.First(e => e.Name == "heroa");
                 heroA.Position.X.Should().BeGreaterThan(initialX + 32f);
                 heroA.Look.Should().Be(lookA, "EntitySpawn replicates a player's look to observers");
                 heroA.ArchetypeId.Should().Be(0, "players carry their look, not an archetype");

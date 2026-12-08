@@ -69,28 +69,34 @@ public sealed class MonsterScaling
 
     /// <summary>
     /// Computes the level and scaled stats of <paramref name="def"/> spawned <paramref name="distance"/> world units
-    /// from the world origin, optionally empowered by night.
+    /// from the world origin, optionally empowered by night and active Blood Moon (ADR-068).
     /// </summary>
     /// <param name="distance">Distance from the world origin.</param>
     /// <param name="isNight">Whether the spawn happens at night (from the simulation time-of-day input).</param>
     /// <param name="def">Monster definition.</param>
+    /// <param name="isBloodMoon">Whether a Blood Moon event is currently active.</param>
     /// <returns>Scaled stats.</returns>
-    public ScaledMonsterStats Compute(float distance, bool isNight, MonsterDefinition def)
+    public ScaledMonsterStats Compute(float distance, bool isNight, MonsterDefinition def, bool isBloodMoon = false)
     {
         ArgumentNullException.ThrowIfNull(def);
 
         int level = (int)MathF.Floor(this.EvaluateLevel(distance, out int bandIndex));
         StatCurvesConfig curves = _config.StatCurves;
-        float night = isNight ? _config.Night.StatMultiplier : 1f;
+        float statMult = !isNight
+            ? 1f
+            : isBloodMoon
+                ? MathF.Max(_config.Night.StatMultiplier, _config.BloodMoon.StatMultiplier)
+                : _config.Night.StatMultiplier;
+        float speedMult = isNight && isBloodMoon ? _config.BloodMoon.MoveSpeedMultiplier : 1f;
         MonsterBaseStats stats = def.Stats;
 
         return new ScaledMonsterStats(
             level,
             bandIndex,
-            MaxHealth: stats.Hp * curves.Hp.Evaluate(level) * night,
-            Damage: stats.Damage * curves.Damage.Evaluate(level) * night,
-            Armor: stats.Armor * curves.Armor.Evaluate(level) * night,
-            MoveSpeed: stats.Speed * curves.Speed.Evaluate(level),
+            MaxHealth: stats.Hp * curves.Hp.Evaluate(level) * statMult,
+            Damage: stats.Damage * curves.Damage.Evaluate(level) * statMult,
+            Armor: stats.Armor * curves.Armor.Evaluate(level) * statMult,
+            MoveSpeed: stats.Speed * curves.Speed.Evaluate(level) * speedMult,
             isNight);
     }
 }

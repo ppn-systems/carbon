@@ -7,10 +7,12 @@ using System.Text;
 using Carbon.Abstractions.World;
 using Carbon.Combat.Statuses;
 using Carbon.Combat.Statuses.Config;
+using Carbon.Contracts.Entities;
 using Carbon.Creatures.Definitions;
 using Carbon.Maps.Hydrology;
 using Carbon.Primitives.Random;
 using Carbon.Simulation.ECS;
+using Carbon.Simulation.Networking;
 using Carbon.Simulation.World;
 using Carbon.Survival.Components;
 using Carbon.Survival.Config;
@@ -89,8 +91,15 @@ internal sealed class StatusEffectService
             return false;
         }
 
+        ActorVisualEffectMask beforeVisual = buffer.ActiveVisualMask;
         ActiveStatusEffect active = StatusEffectCatalog.CreateActive(definition, _tickRate, caster, source, sourceId, durationSeconds, stacks, level);
-        return buffer.ApplyOrRefresh(in active);
+        bool changed = buffer.ApplyOrRefresh(in active);
+        if (buffer.ActiveVisualMask != beforeVisual)
+        {
+            _simulation.MarkDirty(target, EntityDirtyMask.Custom);
+        }
+
+        return changed;
     }
 
     /// <summary>Applies the effect with <paramref name="key"/> at <paramref name="level"/>; returns whether the buffer changed.</summary>
@@ -103,7 +112,12 @@ internal sealed class StatusEffectService
     {
         if (this.TryGetBuffer(entity, out StatusEffectBuffer buffer))
         {
+            ActorVisualEffectMask beforeVisual = buffer.ActiveVisualMask;
             buffer.Clear();
+            if (buffer.ActiveVisualMask != beforeVisual)
+            {
+                _simulation.MarkDirty(entity, EntityDirtyMask.Custom);
+            }
         }
     }
 
@@ -117,8 +131,22 @@ internal sealed class StatusEffectService
 
     /// <summary>Puts out every effect water removes (burning) while <paramref name="tier"/> is at least shallow (ADR-036 D9).</summary>
     /// <returns>Whether an effect was removed.</returns>
-    public bool ExtinguishInWater(Entity entity, WaterDepthTier tier) =>
-        tier >= WaterDepthTier.Shallow && this.TryGetBuffer(entity, out StatusEffectBuffer buffer) && buffer.RemoveExtinguishedByWater();
+    public bool ExtinguishInWater(Entity entity, WaterDepthTier tier)
+    {
+        if (tier < WaterDepthTier.Shallow || !this.TryGetBuffer(entity, out StatusEffectBuffer buffer))
+        {
+            return false;
+        }
+
+        ActorVisualEffectMask beforeVisual = buffer.ActiveVisualMask;
+        bool removed = buffer.RemoveExtinguishedByWater();
+        if (removed && buffer.ActiveVisualMask != beforeVisual)
+        {
+            _simulation.MarkDirty(entity, EntityDirtyMask.Custom);
+        }
+
+        return removed;
+    }
 
     /// <summary>Gets the stamina regeneration multiplier from effects.</summary>
     public float GetStaminaRegenMultiplier(Entity entity) =>
@@ -182,7 +210,10 @@ internal sealed class StatusEffectService
         string? attackProcEffectKey = null,
         float attackProcChance = 1f,
         byte attackProcLevel = 1,
-        StatusDurationWard ward = default)
+        StatusDurationWard ward = default,
+        string? rareProcEffectKey = null,
+        float rareProcChance = 0f,
+        byte rareProcLevel = 1)
     {
         if (dealt <= 0f)
         {
@@ -205,6 +236,16 @@ internal sealed class StatusEffectService
             byte baseLv = attackProcLevel > 0 ? attackProcLevel : (byte)1;
             byte attackLevel = attackProc.ClampLevel((byte)Math.Clamp(baseLv + extraProcLevel, 1, byte.MaxValue));
             changed |= this.Apply(victim, attackProc, attacker, StatusSource.Monster, attackerArchetypeId, WardedDuration(attackProc, 0f, ward), level: attackLevel);
+        }
+
+        if (!string.IsNullOrEmpty(rareProcEffectKey) &&
+            rareProcChance > 0f &&
+            catalog.TryGetByKey(rareProcEffectKey, out StatusEffectDefinition rareProc) &&
+            StatusProcRoll.Sample(in key, tick, victimNetworkId, attackerNetworkId, -2) < rareProcChance)
+        {
+            byte baseRareLv = rareProcLevel > 0 ? rareProcLevel : (byte)1;
+            byte resolvedRareLevel = rareProc.ClampLevel((byte)Math.Clamp(baseRareLv + extraProcLevel, 1, byte.MaxValue));
+            changed |= this.Apply(victim, rareProc, attacker, StatusSource.Monster, attackerArchetypeId, WardedDuration(rareProc, 0f, ward), level: resolvedRareLevel);
         }
 
         if (!_procsByArchetype.TryGetValue(attackerArchetypeId, out MonsterProcEntry[]? procs))

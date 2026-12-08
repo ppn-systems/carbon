@@ -75,6 +75,9 @@ public sealed partial class MultiplayerSession : IGameplayPacketTransport
         tcpSubs.Add(tcp.On<FriendPresence>(_social.OnFriendPresence));
         tcpSubs.Add(tcp.On<GuildInfo>(_social.OnGuildInfo));
         tcpSubs.Add(tcp.On<GuildTagSync>(_social.OnGuildTagSync));
+        tcpSubs.Add(tcp.On<BlockedList>(_social.OnBlockedList));
+        tcpSubs.Add(tcp.On<GuildDirectorySync>(_social.OnGuildDirectorySync));
+        tcpSubs.Add(tcp.On<GuildApplicationsSync>(_social.OnGuildApplicationsSync));
         tcpSubs.Add(tcp.On<PlayerDeath>(_death.OnPlayerDeath));
         tcpSubs.Add(tcp.On<PlayerOxygenSync>(_water.OnPlayerOxygenSync));
         tcpSubs.Add(tcp.On<EnhancementAnnouncement>(this.OnEnhancementAnnouncement));
@@ -333,7 +336,10 @@ public sealed partial class MultiplayerSession : IGameplayPacketTransport
             pkt.FrozenHour,
             pkt.Weather,
             pkt.RainIntensity,
-            pkt.ServerTick);
+            pkt.ServerTick,
+            pkt.ActiveNightEvent,
+            pkt.NightEventPhase,
+            pkt.MoonPhaseOverride);
     }
 
     private void OnWorldZoneTransfer(WorldZoneTransfer transfer)
@@ -932,10 +938,11 @@ public sealed partial class MultiplayerSession : IGameplayPacketTransport
         int tileY = pkt.TileY;
         byte structureType = pkt.StructureType;
         byte doorState = pkt.DoorState;
-        this.PostWorldMutation(WorldInboxEvent.ForStructureChanged(tileX, tileY, structureType, doorState));
+        bool isDamaged = pkt.IsDamaged;
+        this.PostWorldMutation(WorldInboxEvent.ForStructureChanged(tileX, tileY, structureType, doorState, isDamaged));
     }
 
-    void IWorldInboxHandler.ApplyMapStructureChanged(int tileX, int tileY, byte structureType, byte doorState)
+    void IWorldInboxHandler.ApplyMapStructureChanged(int tileX, int tileY, byte structureType, byte doorState, bool isDamaged)
     {
         lock (_world.Gate)
         {
@@ -944,7 +951,7 @@ public sealed partial class MultiplayerSession : IGameplayPacketTransport
                 return;
             }
 
-            _mapMutations.ApplyStructureChanged(_world.ChunkWorld, tileX, tileY, structureType, doorState);
+            _mapMutations.ApplyStructureChanged(_world.ChunkWorld, tileX, tileY, structureType, doorState, isDamaged);
         }
     }
 

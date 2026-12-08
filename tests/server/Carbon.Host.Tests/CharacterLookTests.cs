@@ -85,10 +85,31 @@ public sealed class CharacterLookTests : IDisposable
         using AuthService auth = this.CreateAuth(RaceCatalog.LoadShippedDefaults());
         Guid account = await RegisterAsync(auth, "looker").ConfigureAwait(true);
 
-        CharacterCreateOutcome result = await auth.CreateCharacterAsync(account, "Badlook", new CharacterLook(raceId, bodyType, options), 0f, 0f).ConfigureAwait(true);
+        CharacterCreateOutcome result = await auth.CreateCharacterAsync(account, "badlook", new CharacterLook(raceId, bodyType, options), 0f, 0f).ConfigureAwait(true);
 
         result.Succeeded.Should().BeFalse();
         result.FailureReason.Should().Be("invalid_look");
+        (await _characters.ListByAccountAsync(account).ConfigureAwait(true)).Should().BeEmpty();
+    }
+
+    [Theory]
+    [InlineData("Hero")]
+    [InlineData("hero_1")]
+    [InlineData("hero 1")]
+    [InlineData(" hero")]
+    [InlineData("hero ")]
+    [InlineData("hùng")]
+    [InlineData("a")]
+    [InlineData("abcdefghijklmnopqrstu")]
+    public async Task CreateCharacterAsync_InvalidCharacterName_IsRejectedWithInvalidName(string badName)
+    {
+        using AuthService auth = this.CreateAuth(RaceCatalog.LoadShippedDefaults());
+        Guid account = await RegisterAsync(auth, "namer").ConfigureAwait(true);
+
+        CharacterCreateOutcome result = await auth.CreateCharacterAsync(account, badName, TestLooks.Human, 0f, 0f).ConfigureAwait(true);
+
+        result.Succeeded.Should().BeFalse();
+        result.FailureReason.Should().Be("invalid_name");
         (await _characters.ListByAccountAsync(account).ConfigureAwait(true)).Should().BeEmpty();
     }
 
@@ -101,8 +122,8 @@ public sealed class CharacterLookTests : IDisposable
         CharacterLook kin = new(4242, 5, [1, 2]);
         CharacterLook human = new(1, 0, [0]);
 
-        CharacterCreateOutcome created = await auth.CreateCharacterAsync(account, "Kinling", kin, 0f, 0f).ConfigureAwait(true);
-        CharacterCreateOutcome plain = await auth.CreateCharacterAsync(account, "Plainly", human, 0f, 0f).ConfigureAwait(true);
+        CharacterCreateOutcome created = await auth.CreateCharacterAsync(account, "kinling", kin, 0f, 0f).ConfigureAwait(true);
+        CharacterCreateOutcome plain = await auth.CreateCharacterAsync(account, "plainly", human, 0f, 0f).ConfigureAwait(true);
 
         created.Succeeded.Should().BeTrue("race 4242 is defined by config alone");
         plain.Succeeded.Should().BeTrue();

@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Contracts.Entities;
 using Carbon.Simulation.ECS;
 
 namespace Carbon.Combat.Statuses;
@@ -32,6 +33,7 @@ namespace Carbon.Combat.Statuses;
 /// <param name="ViewRadiusMultiplier">Multiplier on the owner's view radius while active (blindness).</param>
 /// <param name="ExtinguishedByWater">Whether water removes the effect (burning).</param>
 /// <param name="IsPercentMaxHealth">Whether <paramref name="MagnitudePerStack"/> is a fraction of target max health.</param>
+/// <param name="VisualMask">Compact replicated visual effect mask (ADR-067).</param>
 public readonly record struct ActiveStatusEffect(
     uint EffectId,
     Entity Caster,
@@ -55,7 +57,8 @@ public readonly record struct ActiveStatusEffect(
     float DamageDealtMultiplier = 1f,
     float ViewRadiusMultiplier = 1f,
     bool ExtinguishedByWater = false,
-    bool IsPercentMaxHealth = false)
+    bool IsPercentMaxHealth = false,
+    ActorVisualEffectMask VisualMask = ActorVisualEffectMask.None)
 {
     /// <summary>
     /// Gets the strength used by <see cref="StatusStacking.Strongest"/> at one level: magnitude plus the speed, damage and

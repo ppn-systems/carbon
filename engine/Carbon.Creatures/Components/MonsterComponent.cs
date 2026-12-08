@@ -15,6 +15,7 @@ namespace Carbon.Creatures.Components;
 /// <param name="SpawnCell">Spawner density cell that owns this monster.</param>
 /// <param name="Rank">Rolled threat/elite rank (<c>Normal..Boss</c>, ADR-048).</param>
 /// <param name="AffixMask">Server-only champion affixes, one bit per <c>spawning.json → ranks.affixes</c> entry.</param>
+/// <param name="Traits">Server-only per-instance trait flags rolled at spawn.</param>
 public readonly record struct MonsterComponent(
     ushort MonsterIndex,
     int Level,
@@ -22,4 +23,5 @@ public readonly record struct MonsterComponent(
     float Damage,
     CellCoord SpawnCell,
     MonsterRank Rank = MonsterRank.Normal,
-    byte AffixMask = 0);
+    byte AffixMask = 0,
+    MonsterTraits Traits = MonsterTraits.None);

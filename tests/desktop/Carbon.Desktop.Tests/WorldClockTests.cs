@@ -34,10 +34,10 @@ public sealed class WorldClockTests
 
     [Theory]
     [InlineData(0UL, nameof(DayPhase.Day), "10:00")] // the world starts at 10:00
-    [InlineData(1_400UL, nameof(DayPhase.Dusk), "17:00")] // +70 s = +7 h
-    [InlineData(1_800UL, nameof(DayPhase.Night), "19:00")] // +90 s = +9 h: monsters empowered
-    [InlineData(3_800UL, nameof(DayPhase.Dawn), "05:00")] // +190 s = +19 h, next morning
-    [InlineData(4_800UL, nameof(DayPhase.Day), "10:00")] // a full 240 s day later
+    [InlineData(3_500UL, nameof(DayPhase.Dusk), "17:00")] // +175 s = +7 h at 600 s/day
+    [InlineData(4_500UL, nameof(DayPhase.Night), "19:00")] // +225 s = +9 h: monsters empowered
+    [InlineData(9_500UL, nameof(DayPhase.Dawn), "05:00")] // +475 s = +19 h, next morning
+    [InlineData(12_000UL, nameof(DayPhase.Day), "10:00")] // a full 600 s day later
     public void GetPhase_ServerTick_FollowsTheServerClock(ulong serverTick, string phase, string time)
     {
         // What MultiplayerSession reports: AuthoritativeTimeHour from the server tick, AuthoritativeIsNight from it.

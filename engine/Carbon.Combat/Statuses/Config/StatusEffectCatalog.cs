@@ -156,7 +156,7 @@ public sealed class StatusEffectCatalog
         return new ActiveStatusEffect(
             definition.Id,
             caster,
-            ControlMaskOf(definition.Stun, moveSpeed),
+            ControlMaskOf(definition.Stun, definition.Root, moveSpeed),
             definition.MagnitudeAt(resolved),
             duration,
             PulseIntervalTicks: SecondsToTicks(definition.TickIntervalSeconds, tickRate),
@@ -175,7 +175,8 @@ public sealed class StatusEffectCatalog
             DamageDealtMultiplier: definition.DamageDealtMultiplierAt(resolved),
             ViewRadiusMultiplier: definition.ViewRadiusMultiplierAt(resolved),
             ExtinguishedByWater: definition.ExtinguishedByWater,
-            IsPercentMaxHealth: definition.IsPercentMaxHealth);
+            IsPercentMaxHealth: definition.IsPercentMaxHealth,
+            VisualMask: definition.VisualMask);
     }
 
     /// <summary>
@@ -242,9 +243,14 @@ public sealed class StatusEffectCatalog
     public StatusEffectDefinition? GetDerived(StatusDerivation derivation) =>
         derivation is > StatusDerivation.None and <= StatusDerivation.WellFed ? _derived[(int)derivation] : null;
 
-    private static CrowdControlMask ControlMaskOf(bool stun, float moveSpeedMultiplier)
+    private static CrowdControlMask ControlMaskOf(bool stun, bool root, float moveSpeedMultiplier)
     {
         CrowdControlMask mask = stun ? CrowdControlMask.Stunned : CrowdControlMask.None;
+        if (root)
+        {
+            mask |= CrowdControlMask.Rooted;
+        }
+
         return moveSpeedMultiplier < 1f ? mask | CrowdControlMask.Slowed : mask;
     }
 

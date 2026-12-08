@@ -43,4 +43,22 @@ public static class CommandFeedbackTokens
 
     /// <summary>Expected-argument token for <c>/locate</c> POI/biome target names.</summary>
     public const string LocateTarget = "locate_target";
+
+    /// <summary>Automatic lunar progression mode token.</summary>
+    public const string Auto = "auto";
+
+    /// <summary>Manual override mode token.</summary>
+    public const string Manual = "manual";
+
+    /// <summary>Blood Moon event token.</summary>
+    public const string BloodMoon = "blood_moon";
+
+    /// <summary>Warning phase token for an upcoming night event.</summary>
+    public const string Warning = "warning";
+
+    /// <summary>Active phase token for an ongoing night event.</summary>
+    public const string Active = "active";
+
+    /// <summary>None/cleared token for inactive night events.</summary>
+    public const string None = "none";
 }

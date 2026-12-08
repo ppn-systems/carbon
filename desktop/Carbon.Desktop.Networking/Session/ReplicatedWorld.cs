@@ -101,7 +101,7 @@ internal sealed class ReplicatedWorld
                         handler.ApplyMapPropChanged(evt.TileX, evt.TileY, evt.Durability, evt.IsDestroyed, evt.GrowthStage);
                         break;
                     case WorldInboxEventKind.MapStructureChanged:
-                        handler.ApplyMapStructureChanged(evt.TileX, evt.TileY, evt.StructureType, evt.DoorState);
+                        handler.ApplyMapStructureChanged(evt.TileX, evt.TileY, evt.StructureType, evt.DoorState, evt.IsDamaged);
                         break;
                     case WorldInboxEventKind.ConstructionMarker:
                         handler.ApplyConstructionMarker(evt.Marker);

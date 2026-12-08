@@ -250,6 +250,7 @@ internal sealed class WorldAdminInventoryHandler
         }
 
         ushort desired = (ushort)Math.Clamp(req.IntArg0, 1L, _world.Progression.MaxLevel);
+        bool levelChanged = target.Level != desired;
         target.Level = desired;
         target.Experience = 0U;
         (float Health, float Mana, float Stamina) previousMax = VitalPools.Capture(target);
@@ -257,6 +258,10 @@ internal sealed class WorldAdminInventoryHandler
         VitalPools.AddGrowth(_world.Simulation, target, previousMax);
         target.IsStatsDirty = true;
         _world.MarkCharacterDirtyLocked(target, inventoryChanged: false);
+        if (levelChanged)
+        {
+            _world.StageLevelChangeLocked(target);
+        }
         if (_world.Simulation.Entities.HasTransform(target.Entity))
         {
             _world.EnqueueEquipmentBroadcastLocked(target, _world.Simulation.Entities.GetTransform(target.Entity).Position);

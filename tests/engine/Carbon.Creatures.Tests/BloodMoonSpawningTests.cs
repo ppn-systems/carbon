@@ -1,0 +1,61 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using System.Numerics;
+using Carbon.Creatures.Definitions;
+using Carbon.Creatures.Scaling;
+using Carbon.Creatures.Systems;
+using Carbon.Maps.Biomes;
+using Carbon.Testing;
+using FluentAssertions;
+using Xunit;
+
+namespace Carbon.Creatures.Tests;
+
+public sealed class BloodMoonSpawningTests
+{
+    [Fact]
+    public void MonsterScaling_BloodMoon_IsStrongerAndFasterThanRegularNight()
+    {
+        SpawningConfig config = CreatureTestData.LoadSpawning();
+        MonsterScaling scaling = new(config);
+        MonsterCatalog catalog = CreatureTestData.LoadCatalog();
+        MonsterDefinition orc = catalog.GetDefinition(catalog.GetIndex("rock_golem"));
+
+        ScaledMonsterStats normalNight = scaling.Compute(5_000f, isNight: true, orc, isBloodMoon: false);
+        ScaledMonsterStats bloodNight = scaling.Compute(5_000f, isNight: true, orc, isBloodMoon: true);
+
+        bloodNight.MaxHealth.Should().BeGreaterThan(normalNight.MaxHealth);
+        bloodNight.Damage.Should().BeGreaterThan(normalNight.Damage);
+        bloodNight.Armor.Should().BeGreaterThan(normalNight.Armor);
+        bloodNight.MoveSpeed.Should().BeGreaterThan(normalNight.MoveSpeed);
+    }
+
+    [Fact]
+    public void Spawner_BloodMoon_RaisesCellCapOverNormalNight()
+    {
+        MonsterCatalog catalog = CreatureTestData.LoadCatalog();
+        SpawningConfig config = CreatureTestData.LoadSpawning();
+        MonsterSpawnerSystem spawner = new(catalog, config, new FixedBiomeSampler(BiomeType.LushPlains), Vector2.Zero, TestGameplayKeys.Entropy(9UL))
+        {
+            TimeOfDayHours = 22f,
+            IsBloodMoon = false,
+        };
+
+        int normalNightCap = spawner.GetCellCap();
+        spawner.IsBloodMoon = true;
+        int bloodMoonCap = spawner.GetCellCap();
+
+        bloodMoonCap.Should().BeGreaterThan(normalNightCap);
+    }
+
+    [Fact]
+    public void SpawningConfig_InvalidBloodMoonValues_ThrowOnValidate()
+    {
+        SpawningConfig config = CreatureTestData.LoadSpawning();
+        config.BloodMoon.StatMultiplier = 0.5f;
+
+        Action act = config.Validate;
+        act.Should().Throw<ArgumentException>();
+    }
+}

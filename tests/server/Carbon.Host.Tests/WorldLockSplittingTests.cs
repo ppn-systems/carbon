@@ -187,7 +187,7 @@ public sealed class WorldLockSplittingTests(ITestOutputHelper output)
         public void SendPropChanged(ReadOnlySpan<ulong> recipientConnectionIds, int tileX, int tileY, float durability, bool isDestroyed, byte growthStage) =>
             this.ProbeWorldLockReleased();
 
-        public void SendStructureChanged(ReadOnlySpan<ulong> recipientConnectionIds, int tileX, int tileY, byte structureType, byte doorState) =>
+        public void SendStructureChanged(ReadOnlySpan<ulong> recipientConnectionIds, int tileX, int tileY, byte structureType, byte doorState, bool isDamaged = false) =>
             this.ProbeWorldLockReleased();
 
         public void SendConstructionChanged(ReadOnlySpan<ulong> recipientConnectionIds, int tileX, int tileY, byte structureType, byte rotation, byte stage, byte size, float progress, bool isDeconstruction) =>
@@ -236,6 +236,8 @@ public sealed class WorldLockSplittingTests(ITestOutputHelper output)
             this.ProbeWorldLockReleased();
 
         public void SendChatSettings(ulong connectionId, ushort worldFeeDiamonds) => this.ProbeWorldLockReleased();
+
+        public void SendBlockedList(ulong connectionId, string[] names) => this.ProbeWorldLockReleased();
 
         public void SendEnhancementAnnouncement(ReadOnlySpan<ulong> recipientConnectionIds, string playerName, ushort itemId, EnhancementOutcome outcome, byte level) =>
             this.ProbeWorldLockReleased();

@@ -2,6 +2,10 @@
 
 > **A 2.5D open-world MMORPG** — procedurally generated worlds, real-time multiplayer combat, survival needs, village economies, and deep character progression.
 
+<p align="center">
+  <b>English</b> · <a href="README.vi.md">Tiếng Việt</a> · <a href="CONTRIBUTING.md">Contributing</a> · <a href="LICENSE">License (Apache-2.0)</a>
+</p>
+
 <div align="center">
 
 ![Monsters Showcase](docs/screenshots/monsters_showcase.png)
@@ -13,6 +17,8 @@
 ## About the Game
 
 Carbon is an open-world multiplayer RPG where every world is procedurally generated from a seed. Biomes stretch from lush plains and ancient forests to frozen tundra and volcanic ashlands. You start with nothing — no class, no gear — and carve your own path through exploration, combat, crafting, and trade. The world keeps running whether you are logged in or not.
+
+**Explore:** [Living World](#-a-living-procedurally-generated-world) · [Combat](#%EF%B8%8F-combat) · [Monsters](#-monsters) · [Character](#-character--progression) · [Items & Gear](#-items--equipment) · [Survival](#-survival-needs) · [Villages](#-villages--traders) · [Building](#-player-building) · [Economy](#-economy) · [Day/Night](#-day--night-cycle) · [Water](#-water--swimming) · [Multiplayer](#-multiplayer) · [Play Locally](#-play-locally)
 
 ---
 
@@ -40,9 +46,11 @@ Every hit, swing, and spell is resolved fairly — the server decides the outcom
 
 ![Hero Attack Filmstrips](docs/screenshots/hero_attacks.png)
 
+![Hero Impact and Hit-Stop](docs/screenshots/hero_impact.png)
+
 </div>
 
-**Weapons:** bare hands, axes, swords (+0 to +10 enhancement), pickaxes, bows, staffs
+**Weapons:** bare hands, axes, swords (+0 to +10 enhancement), pickaxes, bows, staffs  
 **Mechanics:**
 - Three-phase attack loop: **Windup → Active → Recovery**
 - Melee with cone hit areas, ranged projectiles, AoE spells
@@ -60,19 +68,30 @@ Every hit, swing, and spell is resolved fairly — the server decides the outcom
 
 ![Monsters Day/Night/Elite](docs/screenshots/monsters_day_night_elite.png)
 
+![Region and Biome Monsters](docs/screenshots/monsters_showcase_round4.png)
+
 </div>
 
-Monsters are fully animated, each with their own attack patterns and an **elite variant** that acts as a powerful mini-boss. At night, all monsters gain glowing eyes, aura effects, a wider detection range, and increased aggression.
+Monsters are fully animated, each with their own attack patterns, biome habitats, and **elite variants** that act as powerful mini-bosses. At night, all monsters gain glowing eyes, aura effects, a wider detection range, and increased aggression.
 
-| Monster | Attack Style | Elite Variant |
+| Monster | Attack Style | Elite / Pack |
 | :--- | :--- | :--- |
-| Wild Slime | Melee, Leap, Poison Spell | Slime King |
-| Frost Wolf | Leap pounce | Orc Warlord |
+| Wild Slime | Melee, Leap, Poison Spell | Slime King (Elite) |
+| Frost Wolf | Leap pounce | Orc Warlord (Elite) |
 | Skeleton Archer | Ranged bow shot | — |
 | Rock Golem | Heavy slam cone | — |
 | Ash Wraith | Eruption spell | — |
 | Orc Shaman | Hex cone, projectile bolt | — |
 | Crimson Demon | Leap slam | — |
+| Death Knight | Healing frost nova, cleave | Slime-pack ally |
+| **Biome Signatures** | **Thornback Boar, Moss Warden, Bog Lurker, Dune Scorpion, Shade Panther, Bloom Moth, Cinder Salamander, Storm Harpy** | Biome-native abilities & drops |
+| **Region & Pack Creatures** | **Tide Reaver, Sand Crawler, Stalker Hound, Gnoll Raider & Trapper, Dust Djinn, Sand Wyrm, Tundra Yeti, Reef Siren** | Pack hunting, kiting & ambushes |
+
+<div align="center">
+
+![Monster Attack Phase Timelines](docs/screenshots/monsters_attack_phases.png)
+
+</div>
 
 Monsters hunt in packs, call for nearby allies, return to their territory if you run, and flee when near death. They scale up in level and power the further you venture from the starting area.
 
@@ -86,11 +105,15 @@ Monsters hunt in packs, call for nearby allies, return to their territory if you
 
 Wading into the ocean reveals a layered ecosystem: Shore Crabs on the beach, Piranha Slimes in shallow water, Drift Jellies in the medium depths, Abyss Eels in the deep, and the **Abyss Leviathan** — a telegraphed boss with three distinct attack patterns that guards its lair in the ocean abyss.
 
-On land, world bosses guard lairs in their regions: the **Elder Rootwarden** (ancient forests), the **Mire Matriarch** (swamps and jungles) and the **Tempest Roc** (alpine peaks) join the Crimson Overlord and Glacial Titan. Each has a telegraphed four-attack kit, an enrage aura below 45% HP, and a unique forge catalyst drop ([docs/monsters.md](docs/monsters.md) §2.1).
+On land, eight world bosses guard lairs across Carbon's regions: the **Crimson Overlord** (volcanic ashlands & red mesa), **Glacial Titan** (frozen tundra & alpine peaks), **Elder Rootwarden** (ancient forests), **Mire Matriarch** (swamps & jungles), **Tempest Roc** (alpine peaks), plus the phased bosses **Sun Scarab Pharaoh** (dune desert), **Tidecaller Hydra** (coastal plains), and **Gnoll Warchief** (savanna). Each features telegraphed attacks, an enrage aura below 45% HP, and unique high-tier loot ([docs/monsters.md](docs/monsters.md) §2.1).
 
 <div align="center">
 
 ![World Bosses](docs/screenshots/bosses_showcase.png)
+
+![Phased Bosses](docs/screenshots/bosses_showcase_2.png)
+
+![Land Lair Bosses](docs/screenshots/bosses_showcase_3.png)
 
 ![Boss Attack Patterns](docs/screenshots/boss_attack_phases.png)
 
@@ -133,14 +156,25 @@ Choose your body type, hair style, hair color, eye color, and skin tone. Armor v
 ![Item Catalog](docs/screenshots/items_showcase.png)
 ![Item Catalog, page 2](docs/screenshots/items_showcase_2.png)
 ![Item Catalog, page 3](docs/screenshots/items_showcase_3.png)
+![Item Catalog, page 4](docs/screenshots/items_showcase_4.png)
 
 </div>
 
 The 40-slot inventory (hotbar + backpack + 4 armor slots) holds everything from raw resources to legendary gear. Items drop from monsters on the ground and are picked up automatically when you walk close.
 
 **Equipment tiers:** Wood → Stone → Copper → Iron → Crystal → Legendary  
-**Enhancement:** Every weapon and armor piece can be upgraded to **+10** at a forge, with escalating cost and risk — a failed enhancement at high levels can downgrade or destroy the item.  
+**Enhancement & Enchanting:** Every weapon and armor piece can be upgraded to **+10** at a forge (with escalating cost and risk — high-level failures can downgrade or destroy the item) and infused with **runes** for specialized combat bonuses. Upgraded weapons emit distinct elemental glows directly on your character.  
 **Durability:** Gear wears down in combat. Items break permanently at zero durability; a blacksmith or repair station can restore them using materials.
+
+<div align="center">
+
+![Blacksmith Forge Enchanting](docs/screenshots/enchanting_panel.png)
+
+![Enhanced Weapon Glows and Armor Sets](docs/screenshots/forge_enchant_held.png)
+
+![Hotbar and Gear Durability](docs/screenshots/hotbar_durability.png)
+
+</div>
 
 ---
 
@@ -179,7 +213,13 @@ Place, build, and deconstruct your own structures anywhere in the open world (ou
 Blueprint → deliver materials → Frame → apply construction work → Complete
 ```
 
-**Available structures:** Wood/Sandstone/Stone walls, doors, floors, pillars, forges, workbenches, stoves, alchemy tables, beds, and more.
+**Available structures:** Wood/Sandstone/Stone walls, doors, floors, pillars, forges, furnaces, workbenches, stoves, alchemy tables, beds, and more.
+
+<div align="center">
+
+![Furnace Smelting UI](docs/screenshots/furnace_window_en.png)
+
+</div>
 
 Structures are persistent in the world and visible to all nearby players. Only the owner (or a permitted player) can demolish. Deconstructing returns 75% of materials; a structure destroyed in combat drops 25%.
 
@@ -200,12 +240,18 @@ Crafting at a station lets you turn raw materials into equipment, food, and stru
 ## 🌙 Day / Night Cycle
 
 The world clock runs in real time. A full day takes 10 minutes. At night:
-- Ambient light shifts to deep blue; lanterns and campfires cast warm pools of light
+- Ambient light shifts to deep blue; lanterns, campfires, and lit furnaces cast warm pools of light
 - Monsters gain eye glow, aura overlays, +25% detection range, and increased aggression
 - Certain creature types spawn exclusively at night
 - The sky fills with stars and a moon cycle
 
 Rain weather also overlays the world, changing the atmosphere and draining stamina faster.
+
+<div align="center">
+
+![Lit Furnace at Night](docs/screenshots/furnace_lit_night.png)
+
+</div>
 
 ---
 
@@ -225,31 +271,27 @@ Deep water past the continental shelf leads to the abyss — pitch dark, with on
 
 ## 🌐 Multiplayer
 
-Carbon is a persistent online world. All players share the same map and can see, fight alongside, or trade with each other in real time.
+Carbon is a persistent online world. All players share the same map and can see, fight alongside, chat, form guilds, or trade with each other in real time.
 
-- **Smooth networking:** low-latency position updates with reliable delivery for all game events, automatic fallback if the connection degrades
-- **Proximity loading:** only the area around you is active — the world scales to many simultaneous players
-- **Reconnect gracefully:** logging back in after a disconnect drops you right back into the world
-- **Localization:** English and Vietnamese fully supported
+- **Direct Player Trading:** Swap gear, materials, and gold safely through a live two-sided trade window with lock & confirmation
+- **Friends & Guilds:** Add friends, form guilds (up to 50 members) with officer ranks, whispers, and shared guild chat
+- **Multi-Channel Chat:** World, Nearby, Private Messages (PM), Guild, and System channels with full English & Vietnamese support
+- **Smooth & Persistent World:** Low-latency updates with proximity loading (Spatial AoI) and graceful reconnection right back to where you left off
+
+<div align="center">
+
+![Guild and Friends HUD](docs/screenshots/social_guild.png)
+
+![Player-to-Player Trade Window](docs/screenshots/player_trade_window.png)
+
+![In-Game World Chat](docs/screenshots/chat_panel_active.png)
+
+</div>
 
 ---
 
-## Getting Started
+## 🤝 Contributing & License
 
-**Prerequisites:** .NET SDK 10.0.402 or later.
+Want to help build Carbon (code, pixel art, audio, localization, game design, or playtesting)? Read the [Contributing Guide](CONTRIBUTING.md) to get started.
 
-```bash
-# Build everything
-dotnet build Carbon.slnx -c Release
-
-# Run the dedicated server
-dotnet run --project server/Carbon.Host -c Release
-
-# Run the desktop client (connects to localhost by default)
-dotnet run --project desktop/Carbon.Desktop -c Release
-
-# Run all tests
-dotnet test Carbon.slnx -c Release
-```
-
-> **Current status:** `contracts/`, `engine/`, `graphics/`, `server/`, `desktop/`, and `resources/` are implemented and tested. Browser (WebAssembly) client support is planned.
+Licensed under the [Apache License, Version 2.0](LICENSE).

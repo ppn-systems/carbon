@@ -340,6 +340,10 @@ public sealed class WorldGameplayScene : GameScene
         {
             _modalRouter.HandleWorldMapModalInput(in input, context.WindowWidth, context.WindowHeight, (float)dt);
         }
+        else if (!_hudState.IsSingleplayer && _hudState.ShowSocialModal)
+        {
+            _modalRouter.HandleSocialModalInput(in input, context.WindowWidth, context.WindowHeight, (float)dt);
+        }
         else if (!_hudState.Chat.IsTyping && !chatUsedClick && (_hudState.IsSingleplayer || _playerTrade?.HandleHudClick(in input, context.WindowWidth, context.WindowHeight) != true))
         {
             _worldInput!.Handle(in input, _mouseWorldPosition, context.WindowWidth, context.WindowHeight);
@@ -637,7 +641,11 @@ public sealed class WorldGameplayScene : GameScene
 
     private void OnCharacterReceived(char ch)
     {
-        if (_hudState.IsWorldMapInputCapturingText)
+        if (_hudState.IsSocialInputCapturingText)
+        {
+            _ = _hudRenderer?.Input.AppendSocialChar(ch);
+        }
+        else if (_hudState.IsWorldMapInputCapturingText)
         {
             _ = _hudRenderer?.Input.AppendWorldMapPinChar(ch);
         }
@@ -663,12 +671,19 @@ public sealed class WorldGameplayScene : GameScene
         _hudRenderer!.UpdateChat(_session.Chat, dt, input.MouseScreenPosition, windowWidth, windowHeight, _session, _hudState.IsSingleplayer ? null : _session.Social);
         if (!_hudState.IsSingleplayer)
         {
-            _hudRenderer.UpdateSocial(_session.Social, _session.ActiveCharacterName, dt, input.MouseScreenPosition, windowWidth, windowHeight);
+            _hudRenderer.UpdateSocial(
+                _session.Social,
+                _session.ActiveCharacterName,
+                dt,
+                input.MouseScreenPosition,
+                windowWidth,
+                windowHeight,
+                _session.Chat,
+                _session.LocalPlayerGold);
         }
 
         bool usedClick = input.LeftClickPressed &&
-            ((!_hudState.IsSingleplayer && _hudRenderer.Input.HandleSocialClick(_session.Social, input.MouseScreenPosition, windowWidth, windowHeight)) ||
-             _hudRenderer.Input.HandleChatClick(_session.Chat, input.MouseScreenPosition, windowWidth, windowHeight, _hudState.IsSingleplayer ? null : _session.Social, _hudState.IsSingleplayer ? null : _session.PlayerTrade));
+            _hudRenderer.Input.HandleChatClick(_session.Chat, input.MouseScreenPosition, windowWidth, windowHeight, _hudState.IsSingleplayer ? null : _session.Social, _hudState.IsSingleplayer ? null : _session.PlayerTrade);
         if (chat.IsTyping)
         {
             _hudRenderer.HandleChatTypingKeys(_session.Chat, input.ChatUpPressed, input.ChatDownPressed, input.ChatTabPressed, input.ShiftHeld);

@@ -35,7 +35,7 @@ public sealed class CharacterSelectLayoutTests
     public void Buttons_1280x720_MatchTheInlineLayout()
     {
         CharacterSelectLayout.GetBackButtonRect(s_origin).Should().Be(new RectangleF(978f, 94f, 100f, 34f));
-        CharacterSelectLayout.GetNewHeroButtonRect(s_origin).Should().Be(new RectangleF(202f, 556f, 270f, 44f));
+        CharacterSelectLayout.GetNewCharacterButtonRect(s_origin).Should().Be(new RectangleF(202f, 556f, 270f, 44f));
         CharacterSelectLayout.GetEnterWorldButtonRect(s_origin).Should().Be(new RectangleF(788f, 540f, 274f, 46f));
         CharacterSelectLayout.GetTurnButtonRect(s_origin, right: false).Should().Be(new RectangleF(504f, 552f, 112f, 32f));
         CharacterSelectLayout.GetTurnButtonRect(s_origin, right: true).Should().Be(new RectangleF(628f, 552f, 112f, 32f));

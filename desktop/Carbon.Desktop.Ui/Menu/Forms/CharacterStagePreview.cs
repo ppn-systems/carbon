@@ -24,7 +24,7 @@ namespace Carbon.Desktop.Ui.Menu.Forms;
 /// Center turntable pedestal, turn controls, and live 2.5D hero rig preview shared by
 /// both roster inspection and hero creation on <c>CharacterSelectScene</c>.
 /// </summary>
-internal sealed class HeroStagePreview(bool enableMotion)
+internal sealed class CharacterStagePreview(bool enableMotion)
 {
     private static readonly uint[] s_classWeapons =
     [
@@ -43,11 +43,11 @@ internal sealed class HeroStagePreview(bool enableMotion)
     private static readonly ColorRgba s_pedestalRim = new(150, 132, 92, 255);
     private static readonly ColorRgba s_footShadow = new(0, 0, 0, 120);
 
-    private readonly HeroTurntable _turntable = new(enableMotion);
+    private readonly CharacterTurntable _turntable = new(enableMotion);
     private readonly MenuButton _turnLeftBtn = new(GameText.Get("character.turn_left"), MenuButtonStyle.NeutralSlate);
     private readonly MenuButton _turnRightBtn = new(GameText.Get("character.turn_right"), MenuButtonStyle.NeutralSlate);
 
-    public HeroTurntable Turntable => _turntable;
+    public CharacterTurntable Turntable => _turntable;
 
     public int TurnIndex => _turntable.Index;
 
@@ -110,7 +110,7 @@ internal sealed class HeroStagePreview(bool enableMotion)
         Vector2 feet = CharacterSelectLayout.GetStageFeet(in stageCard);
         DrawPedestal(batch, feet);
 
-        for (int f = 0; f < HeroTurntable.FacingCount; f++)
+        for (int f = 0; f < CharacterTurntable.FacingCount; f++)
         {
             Vector2 dot = new(feet.X - 21f + (f * 14f), feet.Y + PedestalDepth + 30f);
             bool lit = f == _turntable.Index;
@@ -144,7 +144,7 @@ internal sealed class HeroStagePreview(bool enableMotion)
                 "idle",
                 elapsed,
                 isNormalized: false,
-                targetHeightOverride: CharacterSelectLayout.StageHeroHeight,
+                targetHeightOverride: CharacterSelectLayout.StageCharacterHeight,
                 hitFlash: 0f,
                 equippedItem: weaponArt,
                 action: default,

@@ -25,8 +25,8 @@ internal static class HudComposition
         HudElement.InteractPrompt,
         HudElement.OnboardingHint,
         HudElement.LevelUpBanner,
+        HudElement.WorldEventBanner,
         HudElement.Chat,
-        HudElement.Social,
         HudElement.Toasts,
         HudElement.StatusEffects,
     ];

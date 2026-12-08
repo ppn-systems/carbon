@@ -1,0 +1,61 @@
+{
+  "schemaVersion": 1,
+  "itemId": 0,
+  "id": "status_slimed",
+  "displayName": "Slimed",
+  "tier": 1,
+  "categoryLabel": "Status",
+  "accentColor": "#86EF6C",
+  "gripX": 0.0,
+  "gripY": 0.0,
+  "restAngleDeg": 0.0,
+  "worldScale": 0.7,
+  "palette": {},
+  "heldVisible": false,
+  "shapes": [
+    {
+      "kind": "ellipse",
+      "x": 0,
+      "y": 0,
+      "rx": 7,
+      "ry": 7,
+      "color": "#14532D",
+      "outlineColor": "#052E16",
+      "outlineThickness": 1.0,
+      "bone": "root",
+      "facing": "any"
+    },
+    {
+      "kind": "ellipse",
+      "x": 0,
+      "y": 1.6,
+      "rx": 4.8,
+      "ry": 3.4,
+      "color": "#4ADE80",
+      "outlineColor": "#22C55E",
+      "outlineThickness": 1.0,
+      "bone": "root",
+      "facing": "any"
+    },
+    {
+      "kind": "ellipse",
+      "x": -1.5,
+      "y": -2.2,
+      "rx": 1.4,
+      "ry": 1.8,
+      "color": "#BBF7D0",
+      "bone": "root",
+      "facing": "any"
+    },
+    {
+      "kind": "ellipse",
+      "x": 2.2,
+      "y": -1.2,
+      "rx": 1.0,
+      "ry": 1.2,
+      "color": "#86EFAC",
+      "bone": "root",
+      "facing": "any"
+    }
+  ]
+}

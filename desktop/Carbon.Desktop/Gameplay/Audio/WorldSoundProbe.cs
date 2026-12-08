@@ -2,7 +2,10 @@
 
 using System;
 using System.Numerics;
+using Carbon.Combat.Statuses.Config;
+using Carbon.Contracts.Entities;
 using Carbon.Desktop.Abstractions.Session;
+using Carbon.Desktop.Abstractions.StatusEffects;
 using Carbon.Desktop.Audio;
 using Carbon.Desktop.Hud;
 using Carbon.Items.Containers;
@@ -59,6 +62,17 @@ internal sealed class WorldSoundProbe
             bagCount += Math.Max(0, _bag[i].Quantity);
         }
 
+        ActorVisualEffectMask localVfx = ActorVisualEffectMask.None;
+        System.Collections.Generic.IReadOnlyList<LocalStatusEffect> localStatuses = session.LocalStatusEffects;
+        StatusEffectCatalog statusCatalog = session.StatusEffectDefinitions;
+        for (int i = 0; i < localStatuses.Count; i++)
+        {
+            if (statusCatalog.TryGet(localStatuses[i].EffectId, out StatusEffectDefinition def))
+            {
+                localVfx |= def.VisualMask;
+            }
+        }
+
         WorldSoundFrame frame = new()
         {
             Listener = listener,
@@ -86,6 +100,7 @@ internal sealed class WorldSoundProbe
             EnchantSucceeded = session.LastEnchantResult.Succeeded,
             RepairSerial = session.Repair.ResultSerial,
             RepairSucceeded = session.Repair.LastResult.IsOk,
+            LocalVisualEffects = localVfx,
         };
 
         ScanStructures(buildings, ptx, pty, tileSize, ref frame);

@@ -62,4 +62,8 @@ public sealed partial class EntityDeltaBatch : PacketBase<EntityDeltaBatch>, IPa
     /// <summary>Current visual airborne height offsets per entity, in world units.</summary>
     [SerializeOrder(10)]
     public ReadOnlyMemory<float> JumpHeights { get; set; }
+
+    /// <summary>Packed <see cref="ActorVisualEffectMask"/> bitmasks per entity (ADR-067).</summary>
+    [SerializeOrder(11)]
+    public ReadOnlyMemory<ushort> VisualEffects { get; set; }
 }

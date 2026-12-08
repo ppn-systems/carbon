@@ -67,6 +67,7 @@ public sealed class CreatureSystems
     /// <param name="ai">Optional pre-built AI system (e.g. with a walkability grid); must not already be registered.</param>
     /// <param name="lairs">Optional boss lair source; with <c>spawning.json → bossLairs</c> it registers <see cref="BossLairSystem"/>.</param>
     /// <param name="landLairFactory">Optional factory creating <see cref="ILairSource"/> instances for land boss lairs.</param>
+    /// <param name="statusCatalogProvider">Optional status effect catalog provider used to apply behavior effects (e.g. flee buff).</param>
     /// <returns>The registered systems.</returns>
     public static CreatureSystems Register(
         WorldSimulation world,
@@ -78,7 +79,8 @@ public sealed class CreatureSystems
         IAttackEffects effects,
         AiBehaviorSystem? ai = null,
         ILairSource? lairs = null,
-        Func<BossLairConfig, ILairSource>? landLairFactory = null)
+        Func<BossLairConfig, ILairSource>? landLairFactory = null,
+        Func<Carbon.Combat.Statuses.Config.StatusEffectCatalog>? statusCatalogProvider = null)
     {
         ArgumentNullException.ThrowIfNull(world);
         ArgumentNullException.ThrowIfNull(catalog);
@@ -88,7 +90,52 @@ public sealed class CreatureSystems
         aiSystem.IsMovementBlocked ??= static (entities, entity) =>
             entities.GetAttachmentStore<Carbon.Combat.Statuses.StatusEffectBuffer>().TryGet(entity, out Carbon.Combat.Statuses.StatusEffectBuffer? buf) &&
             buf is not null &&
-            (buf.ActiveControlMask & Carbon.Combat.Statuses.CrowdControlMask.Stunned) != 0;
+            (buf.ActiveControlMask & (Carbon.Combat.Statuses.CrowdControlMask.Stunned | Carbon.Combat.Statuses.CrowdControlMask.Rooted)) != 0;
+        aiSystem.GetMoveSpeedScale ??= static (entities, entity) =>
+            entities.GetAttachmentStore<Carbon.Combat.Statuses.StatusEffectBuffer>().TryGet(entity, out Carbon.Combat.Statuses.StatusEffectBuffer? buf) &&
+            buf is not null
+                ? buf.MoveSpeedScale
+                : 1f;
+        Carbon.Combat.Statuses.Config.StatusEffectCatalog? defaultStatusCatalog = null;
+        aiSystem.OnFleeStarted ??= new Action<WorldSimulation, Carbon.Simulation.ECS.Entity>((w, entity) =>
+        {
+            if (!w.Entities.TryGetComponent(entity, out Components.MonsterComponent monster))
+            {
+                return;
+            }
+
+            MonsterDefinition def = catalog.GetDefinition(monster.MonsterIndex);
+            if (def.Behavior.FleeStatusEffectKey is not { Length: > 0 } effectKey)
+            {
+                return;
+            }
+
+            Carbon.Combat.Statuses.Config.StatusEffectCatalog statusCatalog = statusCatalogProvider is not null
+                ? statusCatalogProvider()
+                : (defaultStatusCatalog ??= Carbon.Combat.Statuses.Config.StatusEffectCatalog.LoadShippedDefaults());
+            if (!statusCatalog.TryGetByKey(effectKey, out Carbon.Combat.Statuses.Config.StatusEffectDefinition effectDef))
+            {
+                return;
+            }
+
+            Carbon.Combat.Statuses.StatusEffectBuffer buffer = w.Entities
+                .GetAttachmentStore<Carbon.Combat.Statuses.StatusEffectBuffer>()
+                .GetOrAdd(entity, static () => new Carbon.Combat.Statuses.StatusEffectBuffer());
+            Carbon.Contracts.Entities.ActorVisualEffectMask beforeVisual = buffer.ActiveVisualMask;
+            ushort tickRate = (ushort)Math.Clamp(w.Clock.TickRate, 1, ushort.MaxValue);
+            Carbon.Combat.Statuses.ActiveStatusEffect active = Carbon.Combat.Statuses.Config.StatusEffectCatalog.CreateActive(
+                effectDef,
+                tickRate,
+                entity,
+                Carbon.Combat.Statuses.StatusSource.Monster,
+                def.ArchetypeId,
+                level: def.Behavior.FleeStatusEffectLevel);
+            _ = buffer.ApplyOrRefresh(in active);
+            if (buffer.ActiveVisualMask != beforeVisual)
+            {
+                w.MarkDirty(entity, Carbon.Simulation.Networking.EntityDirtyMask.Custom);
+            }
+        });
         AttackSystem attacks = new(catalog.AttackProfiles, effects);
         MonsterBrainSystem brain = new(catalog, attacks);
         MonsterSpawnerSystem spawner = new(catalog, config, surface, worldOrigin, entropy);

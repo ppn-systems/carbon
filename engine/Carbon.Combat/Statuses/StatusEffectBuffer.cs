@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using Carbon.Contracts.Entities;
 using Carbon.Simulation.ECS;
 
 namespace Carbon.Combat.Statuses;
@@ -36,6 +37,23 @@ public sealed class StatusEffectBuffer : IReusableAttachment
             for (int i = 0; i < _count; i++)
             {
                 mask |= _effects[i].ControlMask;
+            }
+
+            return mask;
+        }
+    }
+
+    /// <summary>
+    /// Computes the combined <see cref="ActorVisualEffectMask"/> across all active status effects (ADR-067).
+    /// </summary>
+    public ActorVisualEffectMask ActiveVisualMask
+    {
+        get
+        {
+            ActorVisualEffectMask mask = ActorVisualEffectMask.None;
+            for (int i = 0; i < _count; i++)
+            {
+                mask |= _effects[i].VisualMask;
             }
 
             return mask;

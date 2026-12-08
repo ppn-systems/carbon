@@ -27,13 +27,57 @@ public sealed class SocialPanelTests
         session.Snapshot.Friends.Should().Equal(new FriendEntry("Bob", true), new FriendEntry("Ann", false), new FriendEntry("Zed", false));
         int revision = session.Snapshot.Revision;
 
-        using FriendPresence presence = new() { Name = "zed", Online = true };
+        using FriendPresence presence = new() { Name = "zed", Online = true, Level = 14, ClassId = 255 };
         session.OnFriendPresence(presence);
 
         session.Snapshot.Revision.Should().BeGreaterThan(revision);
         session.Snapshot.FriendsOnline.Should().Be(2);
         session.Snapshot.Friends[0].Should().Be(new FriendEntry("Bob", true));
-        session.Snapshot.Friends[1].Should().Be(new FriendEntry("Zed", true));
+        session.Snapshot.Friends[1].Should().Be(new FriendEntry("Zed", true, 14, 255, 0L));
+    }
+
+    [Fact]
+    public void SocialSession_BlockedDirectoryAndApplications_UpdateSnapshot()
+    {
+        SocialSession session = new(() => null);
+        using BlockedList blocked = new() { Names = ["Zara", "Adam"] };
+        session.OnBlockedList(blocked);
+        session.Snapshot.BlockedPlayersOrEmpty.Should().Equal("Adam", "Zara");
+
+        using GuildDirectorySync dir = new()
+        {
+            Page = 0,
+            TotalGuilds = 1,
+            TotalAllGuilds = 2,
+            Sort = GuildDirectorySort.Rank,
+            Ranks = [1],
+            Names = ["Rồng Lửa"],
+            Tags = ["RL"],
+            LeaderNames = ["Ann"],
+            MemberCounts = [12],
+            OnlineCounts = [5],
+            MaxMembers = [50],
+            TotalLevels = [420U],
+            AverageLevels = [35],
+            CreatedUnixSeconds = [1_764_000_000L],
+            Notices = ["Welcome"],
+            AppliedGuildTags = ["RL"],
+        };
+        session.OnGuildDirectorySync(dir);
+        session.Snapshot.DirectoryOrEmpty.Entries.Should().ContainSingle();
+        session.Snapshot.HasAppliedTo("rl").Should().BeTrue();
+        session.Snapshot.HasAppliedTo("KN").Should().BeFalse();
+
+        using GuildApplicationsSync apps = new()
+        {
+            ApplicantNames = ["Cid"],
+            ApplicantLevels = [22],
+            ApplicantClassIds = [1],
+            ApplicantOnline = [1],
+            AppliedUnixSeconds = [1_765_000_500L],
+        };
+        session.OnGuildApplicationsSync(apps);
+        session.Snapshot.ApplicationsOrEmpty.Should().ContainSingle().Which.Name.Should().Be("Cid");
     }
 
     [Fact]
@@ -162,27 +206,87 @@ public sealed class SocialPanelTests
     {
         SocialPanelWidget.EmptyStateKey(SocialTab.Friends).Should().Be("social.empty.friends");
         SocialPanelWidget.EmptyStateKey(SocialTab.Guild).Should().Be("social.empty.guild");
-        Carbon.Desktop.Abstractions.Localization.GameText.Get("social.empty.guild").Should().Contain("\n", "the hint is split into short lines for the narrow panel");
+        SocialPanelWidget.EmptyStateKey(SocialTab.Invites).Should().Be("social.empty.invites");
+        SocialPanelWidget.EmptyStateKey(SocialTab.Blocked).Should().Be("social.empty.blocked");
+        Carbon.Desktop.Abstractions.Localization.Localizer localizer = new(
+            Carbon.Desktop.Abstractions.Localization.LocaleCatalog.Load(
+                Carbon.Desktop.Abstractions.Localization.LocaleCatalog.TryFindDirectory()!));
+        _ = localizer.SetLanguage("en");
+        localizer.Text("social.empty.guild").Should().Contain("\n", "the hint keeps clean multi-line framing");
     }
 
     [Fact]
-    public void SocialPanelLayout_StaysClearOfRightHudColumnAndSupportsQuickAddFriend()
+    public void SocialModalLayout_IsCenteredTwoColumns_AndRoutesTabAndInputClicks()
     {
-        Carbon.Graphics.Batching.Common.RectangleF panel = SocialPanelLayout.GetPanelRect(1280, 720);
-        panel.Right.Should().BeLessThan(HudLayout.GetMinimapFrameRect(1280).X);
+        Carbon.Graphics.Batching.Common.RectangleF window = SocialModalLayout.WindowRect(1280, 720);
+        window.X.Should().BeGreaterThan(200f);
+        window.Right.Should().BeLessThan(1080f);
+        window.Height.Should().Be(SocialModalLayout.BaseHeight);
 
         SocialPanelState state = new();
         state.Open(SocialTab.Friends);
         SocialPanelWidget widget = new(state);
         ChatPanelState chat = new();
         SocialSession session = new(() => null);
+        float scale = SocialModalLayout.Scale(1280, 720);
+        Carbon.Graphics.Batching.Common.RectangleF content = SocialModalLayout.ContentRect(in window, scale);
+        SocialFriendsTab.ComputeRects(in content, scale, out _, out _, out _, out _, out _, out _, out _, out Carbon.Graphics.Batching.Common.RectangleF addInput, out _, out _);
 
-        Carbon.Graphics.Batching.Common.RectangleF addBtn = SocialPanelLayout.GetFriendsAddButtonRect(in panel);
-        bool handled = widget.HandleClick(session, chat, new Vector2(addBtn.X + (addBtn.Width * 0.5f), addBtn.Y + (addBtn.Height * 0.5f)), 1280, 720);
+        bool clickedInput = widget.HandleClick(session, chat, new Vector2(addInput.X + 10f, addInput.Y + 10f), 1280, 720);
+        clickedInput.Should().BeTrue();
+        state.IsCapturingText.Should().BeTrue();
+        state.AddFriendInput.IsFocused.Should().BeTrue();
 
-        handled.Should().BeTrue();
-        chat.IsTyping.Should().BeTrue();
-        chat.Input.Should().Be("/friend ");
+        state.AppendChar('B').Should().BeTrue();
+        state.AppendChar('o').Should().BeTrue();
+        state.AppendChar('b').Should().BeTrue();
+        state.AddFriendInput.Text.Should().Be("Bob");
+
+        // Switch to Guild Browser tab when guildless: marks directory refresh pending
+        Carbon.Graphics.Batching.Common.RectangleF guildTab = SocialModalLayout.TabRect(in window, scale, (int)SocialTab.Guild);
+        bool clickedGuildTab = widget.HandleClick(session, chat, new Vector2(guildTab.X + 10f, guildTab.Y + 10f), 1280, 720);
+        clickedGuildTab.Should().BeTrue();
+        state.ActiveTab.Should().Be(SocialTab.Guild);
+        state.DirectoryRefreshPending.Should().BeTrue();
+    }
+
+    [Fact]
+    public void SocialTextInput_SupportsVietnameseNfc_AndAsciiUpperTagFilter()
+    {
+        SocialTextInput nameInput = new(SocialLimits.MaxGuildNameLength) { IsFocused = true };
+        nameInput.AppendChar('V').Should().BeTrue();
+        nameInput.AppendChar('i').Should().BeTrue();
+        nameInput.AppendChar('e').Should().BeTrue();
+        nameInput.AppendChar('\u0323').Should().BeTrue(); // combining dot below -> NFC 'ệ'
+        nameInput.AppendChar('\u0302').Should().BeTrue();
+        nameInput.Backspace().Should().BeTrue();
+        nameInput.Text.Should().NotBeEmpty();
+
+        SocialTextInput tagInput = new(SocialLimits.MaxGuildTagLength, asciiUpperOnly: true) { IsFocused = true };
+        tagInput.AppendChar('r').Should().BeTrue();
+        tagInput.AppendChar('l').Should().BeTrue();
+        tagInput.AppendChar(' ').Should().BeFalse("guild tags disallow spaces");
+        tagInput.AppendChar('ế').Should().BeFalse("guild tags are ASCII only");
+        tagInput.AppendChar('9').Should().BeTrue();
+        tagInput.Text.Should().Be("RL9");
+    }
+
+    [Fact]
+    public void GuildCreateForm_ValidatesNameTagAndGoldBalance()
+    {
+        SocialGuildBrowserTab.ValidateCreateForm("Ab", "RL", 50_000, 10_000, out _, out _, out string err1).Should().BeFalse();
+        err1.Should().Be("social.create.name_hint");
+
+        SocialGuildBrowserTab.ValidateCreateForm("Rồng Lửa", "A", 50_000, 10_000, out _, out _, out string err2).Should().BeFalse();
+        err2.Should().Be("social.create.tag_hint");
+
+        SocialGuildBrowserTab.ValidateCreateForm("Rồng Lửa", "RL", 5_000, 10_000, out _, out _, out string err3).Should().BeFalse();
+        err3.Should().Be("social.create.not_enough_gold");
+
+        SocialGuildBrowserTab.ValidateCreateForm("Rồng Lửa", "rl", 10_000, 10_000, out string name, out string tag, out string errOk).Should().BeTrue();
+        name.Should().Be("Rồng Lửa");
+        tag.Should().Be("RL");
+        errOk.Should().BeEmpty();
     }
 }
 

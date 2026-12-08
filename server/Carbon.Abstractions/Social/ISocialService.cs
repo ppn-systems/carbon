@@ -22,9 +22,18 @@ public interface ISocialService
     /// <summary>Runs a guild command.</summary>
     /// <param name="connectionId">The sender's connection.</param>
     /// <param name="action">What to do.</param>
-    /// <param name="targetName">The member or invitee (when the action has one).</param>
+    /// <param name="targetName">The member, invitee, or applicant (when the action has one).</param>
     /// <param name="guildName">The new guild's name (create).</param>
-    /// <param name="guildTag">The new guild's tag (create).</param>
+    /// <param name="guildTag">The new guild's tag (create) or target guild tag (apply/cancel).</param>
+    /// <param name="notice">Guild notice / MOTD (<see cref="GuildAction.SetNotice"/>).</param>
     /// <returns>A task that completes when the command was applied or refused.</returns>
-    ValueTask GuildAsync(ulong connectionId, GuildAction action, string? targetName, string? guildName, string? guildTag);
+    ValueTask GuildAsync(ulong connectionId, GuildAction action, string? targetName, string? guildName = null, string? guildTag = null, string? notice = null);
+
+    /// <summary>Queries one page of the ranked guild directory and leaderboard (ADR-066).</summary>
+    /// <param name="connectionId">The requesting player's connection.</param>
+    /// <param name="searchQuery">Optional substring matching guild name or tag.</param>
+    /// <param name="sort">Leaderboard/directory ordering.</param>
+    /// <param name="page">Zero-based page index.</param>
+    /// <returns>A task that completes once the directory page is sent.</returns>
+    ValueTask RequestGuildDirectoryAsync(ulong connectionId, string? searchQuery, GuildDirectorySort sort, ushort page);
 }

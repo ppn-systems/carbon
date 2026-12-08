@@ -53,7 +53,7 @@ internal sealed class CharacterCreator
         CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(kit);
-        if (!AuthService.IsValidIdentifier(characterName, 2, 20))
+        if (!CharacterNameRules.IsValid(characterName))
         {
             return new CharacterCreateOutcome(false, "invalid_name", null);
         }
@@ -82,7 +82,7 @@ internal sealed class CharacterCreator
         CharacterRecord created = new(
             Guid.NewGuid(),
             accountId,
-            characterName.Trim(),
+            characterName,
             Level: 1,
             look,
             spawnX,

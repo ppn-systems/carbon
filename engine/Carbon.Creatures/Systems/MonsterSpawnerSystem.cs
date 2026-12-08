@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Numerics;
 using System.Runtime.InteropServices;
+using Carbon.AI.Components;
 using Carbon.Contracts.Entities;
 using Carbon.Creatures.Components;
 using Carbon.Creatures.Definitions;
@@ -103,6 +104,12 @@ public sealed class MonsterSpawnerSystem : ISimulationSystem
     /// <summary>Gets a value indicating whether <see cref="TimeOfDayHours"/> is inside the configured night window.</summary>
     public bool IsNight => _config.Night.IsNight(this.TimeOfDayHours);
 
+    /// <summary>Gets or sets whether a Blood Moon nocturnal event is currently active (ADR-068).</summary>
+    public bool IsBloodMoon { get; set; }
+
+    /// <summary>Gets the Blood Moon configuration.</summary>
+    public BloodMoonConfig BloodMoon => _config.BloodMoon;
+
     /// <summary>Gets the scaling model used for spawned monsters.</summary>
     public MonsterScaling Scaling => _scaling;
 
@@ -134,12 +141,21 @@ public sealed class MonsterSpawnerSystem : ISimulationSystem
     public int GetLiveCount(CellCoord cell) => _cells.TryGetValue(cell, out CellState state) ? state.Alive : 0;
 
     /// <summary>
-    /// Gets the current per-cell cap (night-boosted).
+    /// Gets the current per-cell cap (night-boosted and Blood Moon-boosted).
     /// </summary>
     /// <returns>Maximum live monsters per cell.</returns>
-    public int GetCellCap() => this.IsNight
-        ? (int)MathF.Ceiling(_config.BaseCellCap * _config.Night.DensityMultiplier)
-        : _config.BaseCellCap;
+    public int GetCellCap()
+    {
+        if (!this.IsNight)
+        {
+            return _config.BaseCellCap;
+        }
+
+        float density = this.IsBloodMoon
+            ? MathF.Max(_config.Night.DensityMultiplier, _config.BloodMoon.DensityMultiplier)
+            : _config.Night.DensityMultiplier;
+        return (int)MathF.Ceiling(_config.BaseCellCap * density);
+    }
 
     /// <inheritdoc/>
     public void Update(WorldSimulation world, FixedTickArgs tick)
@@ -152,8 +168,6 @@ public sealed class MonsterSpawnerSystem : ISimulationSystem
         }
 
         _scanRequested = false;
-
-        this.ReapDead(world, tick.TickIndex);
 
         EntityRegistry entities = world.Entities;
         ComponentPool<SpawnAnchorComponent> anchorPool = entities.GetPool<SpawnAnchorComponent>();
@@ -168,6 +182,8 @@ public sealed class MonsterSpawnerSystem : ISimulationSystem
                 anchors[anchorCount++] = entities.GetTransform(anchor).Position;
             }
         }
+
+        this.ReapDeadAndDistant(world, anchors[..anchorCount], tick.TickIndex);
 
         if (anchorCount == 0)
         {
@@ -204,13 +220,23 @@ public sealed class MonsterSpawnerSystem : ISimulationSystem
         bool isNight,
         int cap)
     {
+        float maxDist = _config.MaxSpawnDistanceFromAnchor;
+        if (maxDist > 0f && !IsCellWithinMaxDistance(cell, _config.CellSize, anchors, maxDist * maxDist))
+        {
+            return;
+        }
+
         ref CellState state = ref CollectionsMarshal.GetValueRefOrAddDefault(_cells, cell, out _);
         if (state.Alive >= cap || tickIndex < state.NextSpawnTick)
         {
             return;
         }
 
-        float densityRate = isNight ? _config.Night.DensityMultiplier : 1f;
+        float densityRate = !isNight
+            ? 1f
+            : this.IsBloodMoon
+                ? MathF.Max(_config.Night.DensityMultiplier, _config.BloodMoon.DensityMultiplier)
+                : _config.Night.DensityMultiplier;
         state.NextSpawnTick = tickIndex + Math.Max(1UL, (ulong)(_config.SpawnIntervalTicks / densityRate));
 
         // A rejected candidate (safe zone, too close to a player, blocked tile, no eligible monster) retries at once
@@ -224,40 +250,40 @@ public sealed class MonsterSpawnerSystem : ISimulationSystem
                 state.Attempts,
                 tickIndex);
             state.Attempts++;
-            if (this.TrySpawnCandidate(world, cell, anchors, isNight, ref rng))
+            if (this.TrySpawnCandidate(world, cell, anchors, tickIndex, isNight, cap, ref rng))
             {
-                state.Alive++;
                 return;
             }
         }
     }
 
-    private bool TrySpawnCandidate(WorldSimulation world, CellCoord cell, ReadOnlySpan<Vector2> anchors, bool isNight, ref DeterministicRandom rng)
+    private bool TrySpawnCandidate(
+        WorldSimulation world,
+        CellCoord cell,
+        ReadOnlySpan<Vector2> anchors,
+        ulong tickIndex,
+        bool isNight,
+        int cap,
+        ref DeterministicRandom rng)
     {
         float size = _config.CellSize;
         Vector2 position = new((cell.X + rng.NextFloat()) * size, (cell.Y + rng.NextFloat()) * size);
         float originDistance = Vector2.Distance(position, _worldOrigin);
-        if (originDistance < _config.SafeZoneRadius)
+        if (originDistance < _config.SafeZoneRadius || !this.IsWithinAnchorRing(position, anchors))
         {
             return false;
         }
 
-        float minAnchorDistSq = _config.MinSpawnDistanceFromAnchor * _config.MinSpawnDistanceFromAnchor;
-        for (int i = 0; i < anchors.Length; i++)
-        {
-            if (Vector2.DistanceSquared(position, anchors[i]) < minAnchorDistSq)
-            {
-                return false;
-            }
-        }
-
+        bool isLand;
         SpawnTableData? table;
         if (_surface.TrySampleSpawnBiome(position, out BiomeType biome))
         {
+            isLand = true;
             table = _tables[(byte)biome];
         }
         else if (_surface.TrySampleSpawnWater(position, out WaterDepthTier tier))
         {
+            isLand = false;
             table = _waterTables[(int)tier]; // ADR-032 D14: water creatures of that depth tier
         }
         else
@@ -267,24 +293,62 @@ public sealed class MonsterSpawnerSystem : ISimulationSystem
 
         // Level depends only on distance from the origin; monsters spawn only inside their level range (loot bands).
         int level = (int)MathF.Floor(_scaling.EvaluateLevel(originDistance, out _));
-        if (table is null || !table.TryPick(rng.NextFloat(), isNight, level, out ushort monsterIndex))
+        bool isBloodMoon = isNight && this.IsBloodMoon;
+        if (table is null || !table.TryPick(rng.NextFloat(), isNight, isBloodMoon, level, out ushort baseMonsterIndex))
         {
             return false;
         }
 
-        float eliteChance = isNight ? _config.Night.EliteChance : _config.DayEliteChance;
-        if (rng.NextFloat() < eliteChance &&
-            _catalog.TryGetEliteVariant(monsterIndex, out ushort eliteIndex) &&
-            _catalog.GetDefinition(eliteIndex).IsSpawnableAt(level))
+        ushort monsterIndex = this.ResolveEliteVariant(baseMonsterIndex, level, isNight, ref rng);
+        this.SpawnTrackedMonster(world, cell, position, monsterIndex, originDistance, isNight, ref rng);
+
+        MonsterDefinition baseDef = _catalog.GetDefinition(baseMonsterIndex);
+        if (!baseDef.IsBoss &&
+            !string.IsNullOrEmpty(baseDef.Behavior.Pack) &&
+            _config.MaxPackExtra > 0 &&
+            _config.PackSpawnChance > 0f &&
+            rng.NextFloat() < _config.PackSpawnChance)
         {
-            monsterIndex = eliteIndex;
+            this.TrySpawnPackMates(world, cell, position, isLand, baseMonsterIndex, anchors, tickIndex, isNight, cap, ref rng);
         }
 
+        return true;
+    }
+
+    private ushort ResolveEliteVariant(ushort baseIndex, int level, bool isNight, ref DeterministicRandom rng)
+    {
+        float eliteChance = !isNight
+            ? _config.DayEliteChance
+            : this.IsBloodMoon
+                ? MathF.Max(_config.Night.EliteChance, _config.BloodMoon.EliteChance)
+                : _config.Night.EliteChance;
+        if (rng.NextFloat() < eliteChance &&
+            _catalog.TryGetEliteVariant(baseIndex, out ushort eliteIndex) &&
+            _catalog.GetDefinition(eliteIndex).IsSpawnableAt(level))
+        {
+            return eliteIndex;
+        }
+
+        return baseIndex;
+    }
+
+    private void SpawnTrackedMonster(
+        WorldSimulation world,
+        CellCoord cell,
+        Vector2 position,
+        ushort monsterIndex,
+        float originDistance,
+        bool isNight,
+        ref DeterministicRandom rng)
+    {
         MonsterDefinition pickedDef = _catalog.GetDefinition(monsterIndex);
         MonsterRanksConfig ranks = _config.Ranks;
         MonsterRank rolledRank = MonsterRankPolicy.RollRank(ranks, pickedDef.IsBoss, pickedDef.IsElite, originDistance, isNight, rng.NextFloat());
         byte affixMask = MonsterRankPolicy.RollAffixes(ranks, rolledRank, ref rng);
-        ScaledMonsterStats baseStats = _scaling.Compute(originDistance, isNight, pickedDef);
+        MonsterTraits traits = pickedDef.RareProc is { SpawnChance: > 0f } rareProc && rng.NextFloat() < rareProc.SpawnChance
+            ? MonsterTraits.RareProc
+            : MonsterTraits.None;
+        ScaledMonsterStats baseStats = _scaling.Compute(originDistance, isNight, pickedDef, isNight && this.IsBloodMoon);
         ScaledMonsterStats rankedStats = MonsterRankPolicy.ApplyRank(ranks, in baseStats, rolledRank);
         ScaledMonsterStats stats = MonsterRankPolicy.ApplyAffixes(ranks, in rankedStats, affixMask);
         Entity monster = MonsterFactory.Spawn(
@@ -297,10 +361,131 @@ public sealed class MonsterSpawnerSystem : ISimulationSystem
             _config.TargetLayerMask,
             cell,
             rolledRank,
-            affixMask);
+            affixMask,
+            traits);
 
-        _tracked.Add(new TrackedMonster(monster, cell));
-        return true;
+        ref CellState state = ref CollectionsMarshal.GetValueRefOrAddDefault(_cells, cell, out _);
+        state.Alive++;
+        _tracked.Add(new TrackedMonster { Entity = monster, Cell = cell });
+    }
+
+    private void TrySpawnPackMates(
+        WorldSimulation world,
+        CellCoord leaderCell,
+        Vector2 leaderPosition,
+        bool isLand,
+        ushort baseMonsterIndex,
+        ReadOnlySpan<Vector2> anchors,
+        ulong tickIndex,
+        bool isNight,
+        int cap,
+        ref DeterministicRandom rng)
+    {
+        int extraCount = rng.NextInt(1, _config.MaxPackExtra + 1);
+        float radiusSpan = _config.PackMaxRadius - _config.PackMinRadius;
+        MonsterDefinition baseDef = _catalog.GetDefinition(baseMonsterIndex);
+        for (int p = 0; p < extraCount; p++)
+        {
+            float angle = rng.NextFloat() * MathF.Tau;
+            float dist = _config.PackMinRadius + (rng.NextFloat() * radiusSpan);
+            Vector2 matePos = leaderPosition + new Vector2(MathF.Cos(angle) * dist, MathF.Sin(angle) * dist);
+            float mateOriginDist = Vector2.Distance(matePos, _worldOrigin);
+            if (mateOriginDist < _config.SafeZoneRadius || !this.IsWithinAnchorRing(matePos, anchors))
+            {
+                continue;
+            }
+
+            if (isLand)
+            {
+                if (!_surface.TrySampleSpawnBiome(matePos, out _))
+                {
+                    continue;
+                }
+            }
+            else if (!_surface.TrySampleSpawnWater(matePos, out WaterDepthTier mateTier) ||
+                     baseDef.Habitat is not { } habitat ||
+                     !habitat.Contains(mateTier))
+            {
+                continue;
+            }
+
+            int mateLevel = (int)MathF.Floor(_scaling.EvaluateLevel(mateOriginDist, out _));
+            if (!baseDef.IsSpawnableAt(mateLevel))
+            {
+                continue;
+            }
+
+            CellCoord mateCell = this.GetCell(matePos);
+            ref CellState mateState = ref CollectionsMarshal.GetValueRefOrAddDefault(_cells, mateCell, out _);
+            if (mateState.Alive >= cap || (mateCell != leaderCell && tickIndex < mateState.NextSpawnTick))
+            {
+                continue;
+            }
+
+            ushort mateIndex = this.ResolveEliteVariant(baseMonsterIndex, mateLevel, isNight, ref rng);
+            this.SpawnTrackedMonster(world, mateCell, matePos, mateIndex, mateOriginDist, isNight, ref rng);
+        }
+    }
+
+    private bool IsWithinAnchorRing(Vector2 position, ReadOnlySpan<Vector2> anchors)
+    {
+        float minSq = _config.MinSpawnDistanceFromAnchor * _config.MinSpawnDistanceFromAnchor;
+        float maxDist = _config.MaxSpawnDistanceFromAnchor;
+        float maxSq = maxDist > 0f ? maxDist * maxDist : 0f;
+        bool withinMax = maxSq <= 0f;
+
+        for (int i = 0; i < anchors.Length; i++)
+        {
+            float dSq = Vector2.DistanceSquared(position, anchors[i]);
+            if (dSq < minSq)
+            {
+                return false;
+            }
+
+            if (!withinMax && dSq <= maxSq)
+            {
+                withinMax = true;
+            }
+        }
+
+        return withinMax;
+    }
+
+    private static bool IsCellWithinMaxDistance(CellCoord cell, float cellSize, ReadOnlySpan<Vector2> anchors, float maxDistSq)
+    {
+        float minX = cell.X * cellSize;
+        float minY = cell.Y * cellSize;
+        float maxX = minX + cellSize;
+        float maxY = minY + cellSize;
+        for (int i = 0; i < anchors.Length; i++)
+        {
+            Vector2 a = anchors[i];
+            float cx = Math.Clamp(a.X, minX, maxX);
+            float cy = Math.Clamp(a.Y, minY, maxY);
+            float dx = a.X - cx;
+            float dy = a.Y - cy;
+            if ((dx * dx) + (dy * dy) <= maxDistSq)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static float NearestAnchorDistanceSq(Vector2 position, ReadOnlySpan<Vector2> anchors)
+    {
+        float best = float.MaxValue;
+        for (int i = 0; i < anchors.Length; i++)
+        {
+            float dSq = Vector2.DistanceSquared(position, anchors[i]);
+            if (dSq < best)
+            {
+                best = dSq;
+            }
+        }
+
+        return best;
     }
 
     // A land table (no tier) may hold only land monsters, and a water table only creatures living in its tier.
@@ -323,28 +508,63 @@ public sealed class MonsterSpawnerSystem : ISimulationSystem
         }
     }
 
-    private void ReapDead(WorldSimulation world, ulong tickIndex)
+    private void ReapDeadAndDistant(WorldSimulation world, ReadOnlySpan<Vector2> anchors, ulong tickIndex)
     {
         EntityRegistry entities = world.Entities;
+        float despawnDistSq = _config.DespawnDistanceFromAnchor * _config.DespawnDistanceFromAnchor;
+        bool checkDespawn = anchors.Length > 0 && _config.DespawnDistanceFromAnchor > 0f;
+
         for (int i = _tracked.Count - 1; i >= 0; i--)
         {
             TrackedMonster tracked = _tracked[i];
             bool alive = entities.IsAlive(tracked.Entity) &&
                          (!entities.HasHealth(tracked.Entity) || !entities.GetHealth(tracked.Entity).IsDead);
-            if (alive)
+            if (!alive)
             {
+                ref CellState state = ref CollectionsMarshal.GetValueRefOrNullRef(_cells, tracked.Cell);
+                if (!System.Runtime.CompilerServices.Unsafe.IsNullRef(ref state))
+                {
+                    state.Alive = Math.Max(0, state.Alive - 1);
+                    state.NextSpawnTick = Math.Max(state.NextSpawnTick, tickIndex + _config.RespawnDelayTicks);
+                }
+
+                _tracked[i] = _tracked[^1];
+                _tracked.RemoveAt(_tracked.Count - 1);
                 continue;
             }
 
-            ref CellState state = ref CollectionsMarshal.GetValueRefOrNullRef(_cells, tracked.Cell);
-            if (!System.Runtime.CompilerServices.Unsafe.IsNullRef(ref state))
+            if (checkDespawn && entities.HasTransform(tracked.Entity))
             {
-                state.Alive = Math.Max(0, state.Alive - 1);
-                state.NextSpawnTick = Math.Max(state.NextSpawnTick, tickIndex + _config.RespawnDelayTicks);
-            }
+                Vector2 pos = entities.GetTransform(tracked.Entity).Position;
+                float nearestSq = NearestAnchorDistanceSq(pos, anchors);
+                bool engaged = entities.TryGetComponent(tracked.Entity, out AiBrainComponent brain) &&
+                               (brain.State == AiState.Chase || brain.State == AiState.Attack);
+                if (nearestSq > despawnDistSq && !engaged)
+                {
+                    if (tracked.FarSinceTick == 0UL)
+                    {
+                        tracked.FarSinceTick = tickIndex == 0UL ? 1UL : tickIndex;
+                        _tracked[i] = tracked;
+                    }
+                    else if (tickIndex - tracked.FarSinceTick >= _config.DespawnIdleTicks)
+                    {
+                        world.DespawnEntity(tracked.Entity);
+                        ref CellState state = ref CollectionsMarshal.GetValueRefOrNullRef(_cells, tracked.Cell);
+                        if (!System.Runtime.CompilerServices.Unsafe.IsNullRef(ref state))
+                        {
+                            state.Alive = Math.Max(0, state.Alive - 1);
+                        }
 
-            _tracked[i] = _tracked[^1];
-            _tracked.RemoveAt(_tracked.Count - 1);
+                        _tracked[i] = _tracked[^1];
+                        _tracked.RemoveAt(_tracked.Count - 1);
+                    }
+                }
+                else if (tracked.FarSinceTick != 0UL)
+                {
+                    tracked.FarSinceTick = 0UL;
+                    _tracked[i] = tracked;
+                }
+            }
         }
     }
 
@@ -355,21 +575,28 @@ public sealed class MonsterSpawnerSystem : ISimulationSystem
         public uint Attempts;
     }
 
-    private readonly record struct TrackedMonster(Entity Entity, CellCoord Cell);
+    private struct TrackedMonster
+    {
+        public Entity Entity;
+        public CellCoord Cell;
+        public ulong FarSinceTick;
+    }
 
     private sealed class SpawnTableData
     {
         private readonly ushort[] _monsters;
         private readonly float[] _dayWeights;
         private readonly float[] _nightWeights;
+        private readonly float[] _bloodMoonWeights;
         private readonly int[] _minLevels;
         private readonly int[] _maxLevels;
 
-        private SpawnTableData(ushort[] monsters, float[] dayWeights, float[] nightWeights, int[] minLevels, int[] maxLevels)
+        private SpawnTableData(ushort[] monsters, float[] dayWeights, float[] nightWeights, float[] bloodMoonWeights, int[] minLevels, int[] maxLevels)
         {
             _monsters = monsters;
             _dayWeights = dayWeights;
             _nightWeights = nightWeights;
+            _bloodMoonWeights = bloodMoonWeights;
             _minLevels = minLevels;
             _maxLevels = maxLevels;
         }
@@ -380,6 +607,7 @@ public sealed class MonsterSpawnerSystem : ISimulationSystem
             ushort[] monsters = new ushort[count];
             float[] day = new float[count];
             float[] night = new float[count];
+            float[] bloodMoon = new float[count];
             int[] minLevels = new int[count];
             int[] maxLevels = new int[count];
             for (int i = 0; i < count; i++)
@@ -393,17 +621,18 @@ public sealed class MonsterSpawnerSystem : ISimulationSystem
                 MonsterDefinition def = catalog.GetDefinition(monsters[i]);
                 day[i] = entry.Weight;
                 night[i] = entry.NightWeight ?? entry.Weight;
+                bloodMoon[i] = night[i] > day[i] ? night[i] * 1.5f : night[i];
                 minLevels[i] = def.MinLevel;
                 maxLevels[i] = def.MaxLevel;
             }
 
-            return new SpawnTableData(monsters, day, night, minLevels, maxLevels);
+            return new SpawnTableData(monsters, day, night, bloodMoon, minLevels, maxLevels);
         }
 
         /// <summary>Weighted pick among entries whose monster level range contains <paramref name="level"/>.</summary>
-        public bool TryPick(float roll, bool isNight, int level, out ushort monsterIndex)
+        public bool TryPick(float roll, bool isNight, bool isBloodMoon, int level, out ushort monsterIndex)
         {
-            float[] weights = isNight ? _nightWeights : _dayWeights;
+            float[] weights = !isNight ? _dayWeights : isBloodMoon ? _bloodMoonWeights : _nightWeights;
             monsterIndex = 0;
             float total = 0f;
             for (int i = 0; i < weights.Length; i++)

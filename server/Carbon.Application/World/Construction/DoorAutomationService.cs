@@ -39,7 +39,8 @@ internal sealed class DoorAutomationService
         float tileSize,
         ReadOnlySpan<DoorActor> actors,
         Func<int, int, bool> isTileBlocked,
-        Action<int, int, StructureTile> onDoorChanged)
+        Action<int, int, StructureTile> onDoorChanged,
+        Func<int, int, bool>? isHostileNearDoor = null)
     {
         ArgumentNullException.ThrowIfNull(grid);
         ArgumentNullException.ThrowIfNull(ledger);
@@ -106,7 +107,8 @@ internal sealed class DoorAutomationService
                     int durationTicks = ResolveHoldTicks(catalog, door.Type);
                     if (door.DoorState == DoorState.Closed)
                     {
-                        if (_suppressedTimers.ContainsKey((tx, ty)))
+                        if (_suppressedTimers.ContainsKey((tx, ty)) ||
+                            (isHostileNearDoor is not null && isHostileNearDoor(tx, ty)))
                         {
                             continue;
                         }

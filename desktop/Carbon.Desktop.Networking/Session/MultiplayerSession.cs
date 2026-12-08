@@ -146,7 +146,10 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxHandl
         float FrozenHour,
         WeatherKind Weather,
         float RainIntensity,
-        ulong ServerTick);
+        ulong ServerTick,
+        NightEventKind ActiveNightEvent,
+        NightEventPhase NightEventPhase,
+        byte MoonPhaseOverride);
 
     /// <inheritdoc/>
     public ITraderSession Trading => _trading;
@@ -667,7 +670,8 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxHandl
             viewJumpHeight,
             s.SpawnAgeSeconds,
             s.WeaponEnchantLines,
-            s.ArmorFx);
+            s.ArmorFx,
+            s.VisualEffects);
     }
 
     /// <inheritdoc/>
@@ -791,6 +795,58 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxHandl
             return _environment?.RainIntensity;
         }
     }
+
+    /// <inheritdoc/>
+    public int? AuthoritativeDayNumber
+    {
+        get
+        {
+            if (!this.IsReady || !_connection.IsConnected || _tickRate == 0)
+            {
+                return null;
+            }
+
+            ReplicatedEnvironmentState? env = _environment;
+            double serverTime = Volatile.Read(ref _latestServerTime);
+            ulong baseTicks = (ulong)Math.Max(0L, (long)Math.Round(serverTime * _tickRate));
+            return Carbon.Maps.Generators.WorldProgression.ComputeDayNumber(baseTicks, env?.TimeOffsetTicks ?? 0L, _tickRate);
+        }
+    }
+
+    /// <inheritdoc/>
+    public MoonPhase? AuthoritativeMoonPhase
+    {
+        get
+        {
+            if (!this.IsReady || !_connection.IsConnected || _tickRate == 0)
+            {
+                return null;
+            }
+
+            ReplicatedEnvironmentState? env = _environment;
+            if (env is not null && Carbon.Contracts.Maps.S2C.WorldEnvironmentSync.TryDecodeMoonPhaseOverride(env.MoonPhaseOverride, out MoonPhase manual))
+            {
+                return manual;
+            }
+
+            double serverTime = Volatile.Read(ref _latestServerTime);
+            ulong baseTicks = (ulong)Math.Max(0L, (long)Math.Round(serverTime * _tickRate));
+            int lunarDay = Carbon.Maps.Generators.WorldProgression.ComputeLunarDayIndex(baseTicks, env?.TimeOffsetTicks ?? 0L, _tickRate);
+            return Carbon.Maps.Generators.WorldProgression.ComputeMoonPhase(lunarDay);
+        }
+    }
+
+    /// <inheritdoc/>
+    public NightEventKind AuthoritativeNightEvent =>
+        this.IsReady && _connection.IsConnected && _environment is ReplicatedEnvironmentState env
+            ? env.ActiveNightEvent
+            : NightEventKind.None;
+
+    /// <inheritdoc/>
+    public NightEventPhase AuthoritativeNightEventPhase =>
+        this.IsReady && _connection.IsConnected && _environment is ReplicatedEnvironmentState env
+            ? env.NightEventPhase
+            : NightEventPhase.None;
 
     /// <inheritdoc/>
     public NpcCapabilities GetNpcCapabilities(ushort archetypeId) => WorldActorCatalog.GetNpcSpec(archetypeId).Capabilities;
@@ -931,19 +987,23 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxHandl
                 _hasServerReconcile = false;
             }
 
-            bool isMoving = moveDir.LengthSquared() > 0.001f;
+            float statusMoveScale = this.GetLocalStatusMoveScale();
+            bool movementLocked = statusMoveScale <= 0f;
+            bool isMoving = !movementLocked && moveDir.LengthSquared() > 0.001f;
             bool canSprint = this.PredictStaminaTick(fdt, sprint && isMoving, isMoving);
             this.ComputePredictedMovementAndMana(out float moveSpeedMultiplier, out float manaRegenPerSecond);
-            float speed = (canSprint ? MovementSystem.SprintSpeed : MovementSystem.BaseWalkSpeed)
-                * moveSpeedMultiplier
-                * this.GetLocalStatusMoveScale();
+            float speed = movementLocked
+                ? 0f
+                : (canSprint ? MovementSystem.SprintSpeed : MovementSystem.BaseWalkSpeed)
+                    * moveSpeedMultiplier
+                    * statusMoveScale;
 
             _local.RegenerateMana(fdt, manaRegenPerSecond);
 
             int plannedTicks = _world.Simulation!.Clock.PeekStepCount(dt);
             if (plannedTicks > 0)
             {
-                bool jumpThisTick = _pendingJumpThisTick;
+                bool jumpThisTick = !movementLocked && _pendingJumpThisTick;
                 _pendingJumpThisTick = false;
 
                 JumpComponent preJump = _world.Simulation.Entities.TryGetComponent(_localPlayer, out JumpComponent existingJump)
@@ -1045,7 +1105,7 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxHandl
                 continue;
             }
 
-            if (def.Stun)
+            if (def.Stun || def.Root)
             {
                 return 0f;
             }

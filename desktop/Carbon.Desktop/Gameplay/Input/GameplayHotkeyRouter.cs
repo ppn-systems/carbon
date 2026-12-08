@@ -55,14 +55,13 @@ internal sealed class GameplayHotkeyRouter
             {
                 _state.Chat.CloseMenu();
             }
-            else if (_state.Social.IsMenuOpen)
-            {
-                _state.Social.CloseMenu();
-            }
             else if (_state.Social.IsOpen)
             {
-                // ADR-060: Esc closes the Social panel before the windows behind it.
-                _state.Social.Close();
+                // ADR-066: Esc closes active confirm dialog / blurs focused input before closing the Social modal.
+                if (!_hud.Input.HandleSocialEscape())
+                {
+                    _state.Social.Close();
+                }
             }
             else if (_hud.InventoryDialog.IsOpen)
             {
@@ -195,9 +194,18 @@ internal sealed class GameplayHotkeyRouter
             _state.BuildPalette.Toggle();
         }
 
-        if (!_state.IsSingleplayer && input.ToggleSocialPressed && !_state.HasActiveModal)
+        if (!_state.IsSingleplayer && input.ToggleSocialPressed)
         {
-            _state.Social.Toggle();
+            if (_state.ShowSocialModal)
+            {
+                _state.ShowSocialModal = false;
+            }
+            else
+            {
+                _state.CloseAllModals();
+                _inventoryInput.ResetDragState();
+                _state.ShowSocialModal = true;
+            }
         }
     }
 }

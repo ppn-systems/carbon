@@ -20,6 +20,12 @@ public sealed class SpawningConfig
     /// <summary>Gets the radius around the world origin (player spawn) where monsters never spawn.</summary>
     public float SafeZoneRadius { get; set; }
 
+    /// <summary>Gets the extra tile margin kept clear of monsters around generated villages and shrines.</summary>
+    public int VillageSafeMarginTiles { get; set; } = 20;
+
+    /// <summary>Gets the safe tile radius kept clear of monsters around intact campfires.</summary>
+    public int CampfireSafeMarginTiles { get; set; } = 10;
+
     /// <summary>Gets the spawn / AoI density cell size in world units.</summary>
     public float CellSize { get; set; } = 512f;
 
@@ -28,6 +34,27 @@ public sealed class SpawningConfig
 
     /// <summary>Gets the minimum distance from any anchor at which a monster may appear.</summary>
     public float MinSpawnDistanceFromAnchor { get; set; }
+
+    /// <summary>Gets the maximum distance from any anchor within which normal monsters may spawn (0 = unlimited inside active cells).</summary>
+    public float MaxSpawnDistanceFromAnchor { get; set; } = 1800f;
+
+    /// <summary>Gets the distance from all anchors beyond which idle normal monsters begin despawning (0 = disabled).</summary>
+    public float DespawnDistanceFromAnchor { get; set; } = 2400f;
+
+    /// <summary>Gets how many ticks an unengaged monster must remain beyond <see cref="DespawnDistanceFromAnchor"/> before despawning.</summary>
+    public uint DespawnIdleTicks { get; set; } = 600;
+
+    /// <summary>Gets the probability (<c>[0, 1]</c>) that a pack-enabled monster spawns additional packmates nearby.</summary>
+    public float PackSpawnChance { get; set; } = 0.35f;
+
+    /// <summary>Gets the maximum number of extra packmates spawned alongside a pack leader.</summary>
+    public int MaxPackExtra { get; set; } = 2;
+
+    /// <summary>Gets the minimum offset distance of a packmate from the pack leader.</summary>
+    public float PackMinRadius { get; set; } = 44f;
+
+    /// <summary>Gets the maximum offset distance of a packmate from the pack leader.</summary>
+    public float PackMaxRadius { get; set; } = 104f;
 
     /// <summary>
     /// Gets how many candidate positions a cell samples per spawn opportunity before giving up until its next
@@ -64,6 +91,9 @@ public sealed class SpawningConfig
 
     /// <summary>Gets the night empowerment settings.</summary>
     public NightConfig Night { get; set; } = new();
+
+    /// <summary>Gets the Blood Moon event settings (ADR-068).</summary>
+    public BloodMoonConfig BloodMoon { get; set; } = new();
 
     /// <summary>Gets the rank table, rank rolls and champion affixes.</summary>
     public MonsterRanksConfig Ranks { get; set; } = new();
@@ -113,10 +143,27 @@ public sealed class SpawningConfig
     /// <exception cref="ArgumentException">Thrown when a value is inconsistent.</exception>
     public void Validate()
     {
-        if (this.SafeZoneRadius < 0f || this.CellSize <= 0f || this.ActivationRadiusCells < 0 || this.BaseCellCap < 0 ||
-            this.PlacementAttempts < 1)
+        if (this.SafeZoneRadius < 0f || this.VillageSafeMarginTiles < 0 || this.CampfireSafeMarginTiles < 0 ||
+            this.CellSize <= 0f || this.ActivationRadiusCells < 0 || this.BaseCellCap < 0 || this.PlacementAttempts < 1 ||
+            this.MaxSpawnDistanceFromAnchor < 0f || this.DespawnDistanceFromAnchor < 0f ||
+            this.MaxPackExtra < 0 || this.PackMinRadius < 0f || this.PackMaxRadius < this.PackMinRadius)
         {
             throw new ArgumentException("Spawner safe zone, cell size, activation radius, and cap must be non-negative; placement attempts must be positive.");
+        }
+
+        if (!IsProbability(this.PackSpawnChance))
+        {
+            throw new ArgumentException("PackSpawnChance must lie in [0, 1].");
+        }
+
+        if (this.MaxSpawnDistanceFromAnchor > 0f && this.MaxSpawnDistanceFromAnchor <= this.MinSpawnDistanceFromAnchor)
+        {
+            throw new ArgumentException("MaxSpawnDistanceFromAnchor must exceed MinSpawnDistanceFromAnchor when enabled.");
+        }
+
+        if (this.DespawnDistanceFromAnchor > 0f && this.MaxSpawnDistanceFromAnchor > 0f && this.DespawnDistanceFromAnchor < this.MaxSpawnDistanceFromAnchor)
+        {
+            throw new ArgumentException("DespawnDistanceFromAnchor must be >= MaxSpawnDistanceFromAnchor when both are enabled.");
         }
 
         if (this.ScanIntervalTicks == 0 || this.SpawnIntervalTicks == 0)
@@ -132,6 +179,16 @@ public sealed class SpawningConfig
         if (this.Night.StatMultiplier < 1f || this.Night.DensityMultiplier < 1f)
         {
             throw new ArgumentException("Night stat and density multipliers must be >= 1 (night is never weaker).");
+        }
+
+        if (this.BloodMoon.MinDayNumber < 1 || this.BloodMoon.CooldownDays < 0 || this.BloodMoon.PityMaxDays < 1 ||
+            !IsProbability(this.BloodMoon.FullMoonChance) || !IsProbability(this.BloodMoon.OtherMoonChance) ||
+            !IsProbability(this.BloodMoon.EliteChance) ||
+            this.BloodMoon.StatMultiplier < 1f || this.BloodMoon.MoveSpeedMultiplier < 1f ||
+            this.BloodMoon.DensityMultiplier < 1f || this.BloodMoon.AggroMultiplierBonus < 1f ||
+            this.BloodMoon.ExperienceMultiplier < 1f || this.BloodMoon.BonusLootRolls < 0)
+        {
+            throw new ArgumentException("BloodMoon configuration values must be non-negative, probabilities in [0, 1], and multipliers >= 1.");
         }
 
         IReadOnlyList<LevelBand> bands = this.Level.Bands;

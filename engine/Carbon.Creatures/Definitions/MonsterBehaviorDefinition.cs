@@ -41,6 +41,12 @@ public sealed class MonsterBehaviorDefinition
     /// <summary>Gets the flee duration in ticks.</summary>
     public uint FleeTicks { get; set; }
 
+    /// <summary>Gets the optional status effect key (e.g. <c>war_haste</c>) granted when fleeing at low HP.</summary>
+    public string? FleeStatusEffectKey { get; set; }
+
+    /// <summary>Gets the amplifier level applied with <see cref="FleeStatusEffectKey"/> (1..255).</summary>
+    public byte FleeStatusEffectLevel { get; set; } = 1;
+
     /// <summary>Gets the consecutive chase ticks without reaching the target before giving up and leashing; 0 = never.</summary>
     public uint GiveUpTicks { get; set; }
 

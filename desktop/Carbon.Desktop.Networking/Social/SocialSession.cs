@@ -63,7 +63,7 @@ public sealed class SocialSession(Func<TcpSession?> tcp) : ISocialSession
     }
 
     /// <inheritdoc/>
-    public bool TryGuild(GuildAction action, string targetName, string guildName = "", string guildTag = "")
+    public bool TryGuild(GuildAction action, string targetName, string guildName = "", string guildTag = "", string notice = "")
     {
         if (this.Connected() is not TcpSession session)
         {
@@ -76,6 +76,24 @@ public sealed class SocialSession(Func<TcpSession?> tcp) : ISocialSession
             p.TargetName = targetName?.Trim() ?? string.Empty;
             p.GuildName = guildName ?? string.Empty;
             p.GuildTag = guildTag?.Trim() ?? string.Empty;
+            p.Notice = notice ?? string.Empty;
+        });
+        return true;
+    }
+
+    /// <inheritdoc/>
+    public bool TryRequestGuildDirectory(string searchQuery = "", GuildDirectorySort sort = GuildDirectorySort.Rank, ushort page = 0)
+    {
+        if (this.Connected() is not TcpSession session)
+        {
+            return false;
+        }
+
+        _ = SendAsync<GuildDirectoryRequest>(session, p =>
+        {
+            p.SearchQuery = searchQuery?.Trim() ?? string.Empty;
+            p.Sort = sort;
+            p.Page = page;
         });
         return true;
     }
@@ -87,10 +105,18 @@ public sealed class SocialSession(Func<TcpSession?> tcp) : ISocialSession
         ArgumentNullException.ThrowIfNull(pkt);
         string[] names = pkt.Names ?? [];
         byte[] online = pkt.Online ?? [];
+        ushort[] levels = pkt.Levels ?? [];
+        byte[] classIds = pkt.ClassIds ?? [];
+        long[] lastOnline = pkt.LastOnlineUnixSeconds ?? [];
         FriendEntry[] friends = new FriendEntry[names.Length];
         for (int i = 0; i < names.Length; i++)
         {
-            friends[i] = new FriendEntry(names[i] ?? string.Empty, i < online.Length && online[i] != 0);
+            friends[i] = new FriendEntry(
+                names[i] ?? string.Empty,
+                i < online.Length && online[i] != 0,
+                i < levels.Length ? Math.Max((ushort)1, levels[i]) : (ushort)1,
+                i < classIds.Length ? classIds[i] : (byte)255,
+                i < lastOnline.Length ? lastOnline[i] : 0L);
         }
 
         lock (_gate)
@@ -114,7 +140,13 @@ public sealed class SocialSession(Func<TcpSession?> tcp) : ISocialSession
                 FriendEntry f = current[i];
                 if (string.Equals(f.Name, pkt.Name, StringComparison.OrdinalIgnoreCase))
                 {
-                    f = f with { Online = pkt.Online };
+                    f = f with
+                    {
+                        Online = pkt.Online,
+                        Level = pkt.Level > 0 ? pkt.Level : f.Level,
+                        ClassId = pkt.ClassId,
+                        LastOnlineUnixSeconds = pkt.Online ? 0L : pkt.LastOnlineUnixSeconds,
+                    };
                     found = true;
                 }
 
@@ -136,11 +168,20 @@ public sealed class SocialSession(Func<TcpSession?> tcp) : ISocialSession
         string[] names = pkt.MemberNames ?? [];
         byte[] ranks = pkt.MemberRanks ?? [];
         byte[] online = pkt.MemberOnline ?? [];
+        ushort[] levels = pkt.MemberLevels ?? [];
+        byte[] classIds = pkt.MemberClassIds ?? [];
+        long[] lastOnline = pkt.MemberLastOnlineUnixSeconds ?? [];
         GuildMemberEntry[] members = new GuildMemberEntry[names.Length];
         for (int i = 0; i < names.Length; i++)
         {
             GuildRank rank = i < ranks.Length ? (GuildRank)ranks[i] : GuildRank.Member;
-            members[i] = new GuildMemberEntry(names[i] ?? string.Empty, rank, i < online.Length && online[i] != 0);
+            members[i] = new GuildMemberEntry(
+                names[i] ?? string.Empty,
+                rank,
+                i < online.Length && online[i] != 0,
+                i < levels.Length ? Math.Max((ushort)1, levels[i]) : (ushort)1,
+                i < classIds.Length ? classIds[i] : (byte)255,
+                i < lastOnline.Length ? lastOnline[i] : 0L);
         }
 
         Array.Sort(members, static (a, b) =>
@@ -159,7 +200,112 @@ public sealed class SocialSession(Func<TcpSession?> tcp) : ISocialSession
                 MyRank = pkt.MyRank,
                 Members = members,
                 CreateCostGold = pkt.CreateCostGold,
+                GuildCreatedUnixSeconds = pkt.CreatedUnixSeconds,
+                GuildNotice = pkt.Notice ?? string.Empty,
+                GuildLeaderboardRank = pkt.LeaderboardRank,
+                GuildTotalPower = pkt.TotalPower,
             });
+        }
+    }
+
+    /// <summary>Takes the server-synced chat block list (network thread).</summary>
+    /// <param name="pkt">The packet.</param>
+    public void OnBlockedList(BlockedList pkt)
+    {
+        ArgumentNullException.ThrowIfNull(pkt);
+        string[] raw = pkt.Names ?? [];
+        string[] copy = new string[raw.Length];
+        for (int i = 0; i < raw.Length; i++)
+        {
+            copy[i] = raw[i] ?? string.Empty;
+        }
+
+        Array.Sort(copy, StringComparer.OrdinalIgnoreCase);
+        lock (_gate)
+        {
+            this.Publish(_snapshot with { BlockedPlayers = copy });
+        }
+    }
+
+    /// <summary>Takes one page of the ranked guild directory and leaderboard (network thread).</summary>
+    /// <param name="pkt">The packet.</param>
+    public void OnGuildDirectorySync(GuildDirectorySync pkt)
+    {
+        ArgumentNullException.ThrowIfNull(pkt);
+        ushort[] ranks = pkt.Ranks ?? [];
+        string[] names = pkt.Names ?? [];
+        string[] tags = pkt.Tags ?? [];
+        string[] leaders = pkt.LeaderNames ?? [];
+        byte[] members = pkt.MemberCounts ?? [];
+        byte[] online = pkt.OnlineCounts ?? [];
+        byte[] maxMembers = pkt.MaxMembers ?? [];
+        uint[] totalLevels = pkt.TotalLevels ?? [];
+        ushort[] avgLevels = pkt.AverageLevels ?? [];
+        long[] created = pkt.CreatedUnixSeconds ?? [];
+        string[] notices = pkt.Notices ?? [];
+        string[] appliedRaw = pkt.AppliedGuildTags ?? [];
+
+        GuildDirectoryEntry[] entries = new GuildDirectoryEntry[names.Length];
+        for (int i = 0; i < names.Length; i++)
+        {
+            entries[i] = new GuildDirectoryEntry(
+                i < ranks.Length ? ranks[i] : (ushort)(i + 1),
+                names[i] ?? string.Empty,
+                i < tags.Length ? tags[i] ?? string.Empty : string.Empty,
+                i < leaders.Length ? leaders[i] ?? string.Empty : string.Empty,
+                i < members.Length ? members[i] : (byte)0,
+                i < online.Length ? online[i] : (byte)0,
+                i < maxMembers.Length ? maxMembers[i] : (byte)SocialLimits.MaxGuildMembers,
+                i < totalLevels.Length ? totalLevels[i] : 0U,
+                i < avgLevels.Length ? avgLevels[i] : (ushort)0,
+                i < created.Length ? created[i] : 0L,
+                i < notices.Length ? notices[i] ?? string.Empty : string.Empty);
+        }
+
+        string[] applied = new string[appliedRaw.Length];
+        for (int i = 0; i < appliedRaw.Length; i++)
+        {
+            applied[i] = appliedRaw[i] ?? string.Empty;
+        }
+
+        GuildDirectorySnapshot directory = new(
+            pkt.Page,
+            pkt.TotalGuilds,
+            pkt.TotalAllGuilds,
+            pkt.Sort,
+            entries,
+            applied);
+
+        lock (_gate)
+        {
+            this.Publish(_snapshot with { Directory = directory });
+        }
+    }
+
+    /// <summary>Takes pending join applications pushed to guild officers and the leader (network thread).</summary>
+    /// <param name="pkt">The packet.</param>
+    public void OnGuildApplicationsSync(GuildApplicationsSync pkt)
+    {
+        ArgumentNullException.ThrowIfNull(pkt);
+        string[] names = pkt.ApplicantNames ?? [];
+        ushort[] levels = pkt.ApplicantLevels ?? [];
+        byte[] classIds = pkt.ApplicantClassIds ?? [];
+        byte[] online = pkt.ApplicantOnline ?? [];
+        long[] appliedAt = pkt.AppliedUnixSeconds ?? [];
+        GuildApplicationEntry[] entries = new GuildApplicationEntry[names.Length];
+        for (int i = 0; i < names.Length; i++)
+        {
+            entries[i] = new GuildApplicationEntry(
+                names[i] ?? string.Empty,
+                i < levels.Length ? Math.Max((ushort)1, levels[i]) : (ushort)1,
+                i < classIds.Length ? classIds[i] : (byte)255,
+                i < online.Length && online[i] != 0,
+                i < appliedAt.Length ? appliedAt[i] : 0L);
+        }
+
+        lock (_gate)
+        {
+            this.Publish(_snapshot with { GuildApplications = entries });
         }
     }
 

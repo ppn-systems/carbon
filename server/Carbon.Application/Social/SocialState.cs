@@ -45,7 +45,13 @@ internal sealed class SocialState : IDisposable
 
     public Dictionary<Guid, Guild> Guilds { get; } = [];
 
+    public Dictionary<string, Guild> GuildByTag { get; } = new(StringComparer.OrdinalIgnoreCase);
+
     public Dictionary<Guid, Guild> GuildOf { get; } = [];
+
+    public Dictionary<Guid, List<GuildApplicationRecord>> ApplicationsByGuild { get; } = [];
+
+    public Dictionary<Guid, HashSet<Guid>> ApplicationsByCharacter { get; } = [];
 
     public HashSet<string> GuildNames { get; } = new(StringComparer.Ordinal);
 
@@ -54,6 +60,125 @@ internal sealed class SocialState : IDisposable
     public HashSet<Guid> Founding { get; } = [];
 
     public ConcurrentQueue<Func<ISocialStore, Task>> Saves { get; } = new();
+
+    public void AddApplicationLocked(GuildApplicationRecord app)
+    {
+        if (!this.ApplicationsByGuild.TryGetValue(app.GuildId, out List<GuildApplicationRecord>? byGuild))
+        {
+            byGuild = [];
+            this.ApplicationsByGuild[app.GuildId] = byGuild;
+        }
+
+        int existingIdx = -1;
+        for (int i = 0; i < byGuild.Count; i++)
+        {
+            if (byGuild[i].CharacterId == app.CharacterId)
+            {
+                existingIdx = i;
+                break;
+            }
+        }
+
+        if (existingIdx >= 0)
+        {
+            byGuild[existingIdx] = app;
+        }
+        else
+        {
+            byGuild.Add(app);
+        }
+
+        if (!this.ApplicationsByCharacter.TryGetValue(app.CharacterId, out HashSet<Guid>? byChar))
+        {
+            byChar = [];
+            this.ApplicationsByCharacter[app.CharacterId] = byChar;
+        }
+
+        _ = byChar.Add(app.GuildId);
+    }
+
+    public bool RemoveApplicationLocked(Guid guildId, Guid characterId)
+    {
+        bool removed = false;
+        if (this.ApplicationsByGuild.TryGetValue(guildId, out List<GuildApplicationRecord>? byGuild))
+        {
+            for (int i = byGuild.Count - 1; i >= 0; i--)
+            {
+                if (byGuild[i].CharacterId == characterId)
+                {
+                    byGuild.RemoveAt(i);
+                    removed = true;
+                }
+            }
+
+            if (byGuild.Count == 0)
+            {
+                _ = this.ApplicationsByGuild.Remove(guildId);
+            }
+        }
+
+        if (this.ApplicationsByCharacter.TryGetValue(characterId, out HashSet<Guid>? byChar))
+        {
+            _ = byChar.Remove(guildId);
+            if (byChar.Count == 0)
+            {
+                _ = this.ApplicationsByCharacter.Remove(characterId);
+            }
+        }
+
+        return removed;
+    }
+
+    public void ClearApplicationsForCharacterLocked(Guid characterId, HashSet<Guid> touchedGuildIds)
+    {
+        if (!this.ApplicationsByCharacter.Remove(characterId, out HashSet<Guid>? guildIds))
+        {
+            return;
+        }
+
+        foreach (Guid guildId in guildIds)
+        {
+            _ = touchedGuildIds.Add(guildId);
+            if (this.ApplicationsByGuild.TryGetValue(guildId, out List<GuildApplicationRecord>? byGuild))
+            {
+                for (int i = byGuild.Count - 1; i >= 0; i--)
+                {
+                    if (byGuild[i].CharacterId == characterId)
+                    {
+                        byGuild.RemoveAt(i);
+                    }
+                }
+
+                if (byGuild.Count == 0)
+                {
+                    _ = this.ApplicationsByGuild.Remove(guildId);
+                }
+            }
+        }
+
+        this.Saves.Enqueue(store => store.DeleteGuildApplicationsForCharacterAsync(characterId));
+    }
+
+    public void ClearApplicationsForGuildLocked(Guid guildId)
+    {
+        if (!this.ApplicationsByGuild.Remove(guildId, out List<GuildApplicationRecord>? byGuild))
+        {
+            return;
+        }
+
+        for (int i = 0; i < byGuild.Count; i++)
+        {
+            Guid charId = byGuild[i].CharacterId;
+            if (this.ApplicationsByCharacter.TryGetValue(charId, out HashSet<Guid>? byChar))
+            {
+                _ = byChar.Remove(guildId);
+                if (byChar.Count == 0)
+                {
+                    _ = this.ApplicationsByCharacter.Remove(charId);
+                }
+            }
+        }
+    }
 
     public void Dispose() => _saveGate.Dispose();
 

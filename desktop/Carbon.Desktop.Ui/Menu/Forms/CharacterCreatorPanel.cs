@@ -17,10 +17,10 @@ using Silk.NET.Input;
 namespace Carbon.Desktop.Ui.Menu.Forms;
 
 /// <summary>
-/// Hero creator form &amp; appearance selector panel: race/body/option pickers, name input with
+/// Character creator form &amp; appearance selector panel: race/body/option pickers, name input with
 /// live validation, fresh-start lore strip, and create/cancel actions.
 /// </summary>
-internal sealed class HeroCreatorPanel
+internal sealed class CharacterCreatorPanel
 {
     public const int VisibleOptionRows = 6;
     private const int RaceRow = 0;
@@ -41,7 +41,7 @@ internal sealed class HeroCreatorPanel
         "character_creator.fresh_start.line7",
     ];
 
-    private readonly HeroAppearance _appearance;
+    private readonly CharacterAppearance _appearance;
     private readonly CharacterRoster _roster;
     private readonly CharacterRosterRequests _requests;
     private readonly MenuTextField _nameField;
@@ -61,8 +61,8 @@ internal sealed class HeroCreatorPanel
     private float _nameRejectedFor;
     private bool _createAttempted;
 
-    public HeroCreatorPanel(
-        HeroAppearance appearance,
+    public CharacterCreatorPanel(
+        CharacterAppearance appearance,
         CharacterRoster roster,
         CharacterRosterRequests requests,
         string initialCharacterName)
@@ -70,10 +70,11 @@ internal sealed class HeroCreatorPanel
         _appearance = appearance ?? throw new ArgumentNullException(nameof(appearance));
         _roster = roster ?? throw new ArgumentNullException(nameof(roster));
         _requests = requests ?? throw new ArgumentNullException(nameof(requests));
-        _nameField = new MenuTextField(GameText.Get("character.field.name"), GameText.Get("character.hint.name"), initialCharacterName, isPassword: false, maxLength: AccountRules.MaxHeroName)
+        _nameField = new MenuTextField(GameText.Get("character.field.name"), GameText.Get("character.hint.name"), initialCharacterName, isPassword: false, maxLength: AccountRules.MaxCharacterName)
         {
-            CharacterFilter = AccountRules.IsHeroNameChar,
-            Icon = MenuFieldIcon.Hero,
+            CharacterTransform = AccountRules.NormalizeCharacterNameChar,
+            CharacterFilter = AccountRules.IsCharacterNameChar,
+            Icon = MenuFieldIcon.Character,
         };
     }
 
@@ -213,7 +214,7 @@ internal sealed class HeroCreatorPanel
         if (_createButton.Update(mousePos, leftDown, leftPressed, dt) || (enterKey && _nameField.IsFocused && _roster.HasFreeSlot))
         {
             _createAttempted = true;
-            if (AccountRules.HeroNameError(_nameField.Text) is null)
+            if (AccountRules.CharacterNameError(_nameField.Text) is null)
             {
                 _requests.Create(_nameField.Text, _appearance.Look);
             }
@@ -328,7 +329,7 @@ internal sealed class HeroCreatorPanel
 
     private void RefreshNameFeedback()
     {
-        string? error = AccountRules.HeroNameError(_nameField.Text);
+        string? error = AccountRules.CharacterNameError(_nameField.Text);
         if (_nameRejectedFor > 0f)
         {
             _nameField.SetFeedback(FieldFeedback.Error, GameText.Get("character.name.chars"));

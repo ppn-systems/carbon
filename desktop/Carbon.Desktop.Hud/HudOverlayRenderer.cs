@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Contracts.Social;
+using Carbon.Desktop.Abstractions.Audio;
 using Carbon.Desktop.Abstractions.Chat;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.Social;
@@ -72,6 +73,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
     private readonly ConnectionBannerWidget _connectionBanner = new();
     private readonly OnboardingHintWidget _onboardingWidget = new();
     private readonly LevelUpBannerWidget _levelUp = new();
+    private readonly WorldEventBannerWidget _worldEventBanner = new();
     private readonly OnboardingTracker _onboarding;
     private ushort _lastSeenLevel;
     private readonly StatusEffectStripWidget _statusStrip = new();
@@ -120,7 +122,8 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
             _skillsModal,
             _forgeModal,
             _repairWidget,
-            _worldMap);
+            _worldMap,
+            _social);
         this.Input = new HudInput(
             _state,
             this.Settings,
@@ -261,12 +264,22 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
     /// <param name="mouseWindowPos">Mouse in window pixels, if any.</param>
     /// <param name="windowWidth">Window width.</param>
     /// <param name="windowHeight">Window height.</param>
-    public void UpdateSocial(ISocialSession social, string selfName, float frameDt, Vector2? mouseWindowPos, int windowWidth, int windowHeight)
+    /// <param name="chatSession">Optional chat session for accepting/declining offers or unblocking players.</param>
+    /// <param name="localBalance">Local player's current gold balance for founding-cost checks.</param>
+    public void UpdateSocial(
+        ISocialSession social,
+        string selfName,
+        float frameDt,
+        Vector2? mouseWindowPos,
+        int windowWidth,
+        int windowHeight,
+        IChatSession? chatSession = null,
+        long localBalance = 0L)
     {
         ArgumentNullException.ThrowIfNull(social);
-        (Vector2 mouse, int width, int height) = this.ToCanvas(mouseWindowPos ?? Vector2.Zero, windowWidth, windowHeight);
-        bool mouseOverHud = mouseWindowPos is not null && _state.IsVisible && !_state.HasActiveModal;
-        _social.Update(social, selfName, frameDt, mouseOverHud ? mouse : null, width, height);
+        (Vector2 mouse, _, _) = this.ToCanvas(mouseWindowPos ?? Vector2.Zero, windowWidth, windowHeight);
+        bool mouseOverModal = mouseWindowPos is not null && _state.IsVisible && _state.CurrentModalKind == HudModalKind.Social;
+        _social.Update(social, selfName, frameDt, mouseOverModal ? mouse : null, chatSession, localBalance);
 
         SocialSnapshot snapshot = social.Snapshot;
         _state.Chat.InGuild = snapshot.InGuild;
@@ -434,6 +447,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
         _animTime += frameDt;
         _forgeModal.Update(frameDt, world);
         _toasts.Step(frameDt);
+        _worldEventBanner.Update(world.AuthoritativeNightEvent, world.AuthoritativeNightEventPhase, frameDt);
         _connectionBanner.Update(_state.LinkPreview ?? world.LinkState, frameDt);
         this.StepOnboarding(world, frameDt);
         _exploration.TrackWorldTransition(world);
@@ -504,11 +518,6 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
             if (_chat.HasOverlay)
             {
                 _chat.DrawMenuOverlay(spriteBatch, _resources.GeometryBatch, _resources.UiSkin, hudFont, in screenProj, viewportWidth, viewportHeight, hudFonts.Caption);
-            }
-
-            if (!_state.IsSingleplayer && _social.HasOpenMenu)
-            {
-                _social.DrawMenuOverlay(spriteBatch, _resources.GeometryBatch, _resources.UiSkin, hudFont, in screenProj, viewportWidth, viewportHeight);
             }
         }
 
@@ -627,7 +636,15 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
 
                 break;
             case HudElement.Clock:
-                _clock.DrawSkin(spriteBatch, _resources.UiSkin, f.ViewportWidth, this.Settings.ShowMinimap, f.World.AuthoritativeTimeHour, f.World.AuthoritativeIsNight);
+                _clock.DrawSkin(
+                    spriteBatch,
+                    _resources.UiSkin,
+                    f.ViewportWidth,
+                    this.Settings.ShowMinimap,
+                    f.World.AuthoritativeTimeHour,
+                    f.World.AuthoritativeIsNight,
+                    f.World.AuthoritativeNightEvent,
+                    f.World.AuthoritativeNightEventPhase);
                 break;
             case HudElement.Minimap:
                 if (this.Settings.ShowMinimap)
@@ -668,15 +685,11 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
                 }
 
                 break;
-            case HudElement.Social:
-                if (!_state.IsSingleplayer)
-                {
-                    _social.DrawSkin(spriteBatch, _resources.UiSkin, f.ViewportWidth, f.ViewportHeight);
-                }
-
-                break;
             case HudElement.LevelUpBanner:
                 _levelUp.DrawSkin(spriteBatch, _resources.UiSkin, f.Font, f.ViewportWidth, f.World.LocalUnspentStatPoints, f.World.LocalUnspentSkillPoints);
+                break;
+            case HudElement.WorldEventBanner:
+                _worldEventBanner.DrawSkin(spriteBatch, _resources.UiSkin, f.Font, f.ViewportWidth);
                 break;
             case HudElement.OnboardingHint:
                 if (this.IsOnboardingVisible(f.World) && _onboarding.Current is OnboardingHint hintSkin)
@@ -721,7 +734,15 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
 
                 break;
             case HudElement.Clock:
-                _clock.DrawGeometry(_resources.GeometryBatch, f.ViewportWidth, this.Settings.ShowMinimap, f.World.AuthoritativeTimeHour, f.World.AuthoritativeIsNight);
+                _clock.DrawGeometry(
+                    _resources.GeometryBatch,
+                    f.ViewportWidth,
+                    this.Settings.ShowMinimap,
+                    f.World.AuthoritativeTimeHour,
+                    f.World.AuthoritativeIsNight,
+                    f.World.AuthoritativeMoonPhase,
+                    f.World.AuthoritativeNightEvent,
+                    f.World.AuthoritativeNightEventPhase);
                 break;
             case HudElement.Minimap:
                 if (this.Settings.ShowMinimap)
@@ -762,17 +783,11 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
             case HudElement.Chat:
                 _chat.DrawGeometry(_resources.GeometryBatch, _art, f.ViewportWidth, f.ViewportHeight);
                 break;
-            case HudElement.Social:
-                if (!_state.IsSingleplayer)
-                {
-                    _social.DrawGeometry(_resources.GeometryBatch, _art, f.ViewportWidth, f.ViewportHeight);
-                }
-
-                break;
             case HudElement.Toasts:
             case HudElement.ConnectionBanner:
             case HudElement.OnboardingHint:
             case HudElement.LevelUpBanner:
+            case HudElement.WorldEventBanner:
             case HudElement.DeathScreen:
             case HudElement.InteractPrompt:
             default:
@@ -802,7 +817,17 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
 
                 break;
             case HudElement.Clock:
-                _clock.DrawText(spriteBatch, f.Fonts.Ui, f.ViewportWidth, this.Settings.ShowMinimap, f.World.AuthoritativeTimeHour, f.World.AuthoritativeIsNight);
+                _clock.DrawText(
+                    spriteBatch,
+                    f.Fonts.Ui,
+                    f.ViewportWidth,
+                    this.Settings.ShowMinimap,
+                    f.World.AuthoritativeTimeHour,
+                    f.World.AuthoritativeIsNight,
+                    f.World.AuthoritativeDayNumber,
+                    f.World.AuthoritativeMoonPhase,
+                    f.World.AuthoritativeNightEvent,
+                    f.World.AuthoritativeNightEventPhase);
                 break;
             case HudElement.Minimap:
                 if (this.Settings.ShowMinimap)
@@ -849,6 +874,9 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
             case HudElement.LevelUpBanner:
                 _levelUp.DrawText(spriteBatch, f.Font, f.ViewportWidth, f.World.LocalUnspentStatPoints, f.World.LocalUnspentSkillPoints);
                 break;
+            case HudElement.WorldEventBanner:
+                _worldEventBanner.DrawText(spriteBatch, f.Font, f.ViewportWidth);
+                break;
             case HudElement.OnboardingHint:
                 if (this.IsOnboardingVisible(f.World) && _onboarding.Current is OnboardingHint hintText)
                 {
@@ -861,13 +889,6 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
                 break;
             case HudElement.Chat:
                 _chat.DrawText(spriteBatch, f.Fonts.Ui, f.Fonts.NumericCaption, f.ViewportWidth, f.ViewportHeight, f.World.LocalPlayerDiamonds);
-                break;
-            case HudElement.Social:
-                if (!_state.IsSingleplayer)
-                {
-                    _social.DrawText(spriteBatch, f.Fonts.Ui, f.ViewportWidth, f.ViewportHeight);
-                }
-
                 break;
             case HudElement.DeathVeil:
             case HudElement.DeathScreen:

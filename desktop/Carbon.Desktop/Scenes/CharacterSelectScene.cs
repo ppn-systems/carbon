@@ -46,15 +46,15 @@ public sealed class CharacterSelectScene : GameScene
     private readonly MenuFlow _flow;
     private readonly IWorldSession _session;
     private readonly CharacterRoster _roster = new();
-    private readonly HeroAppearance _appearance = new();
+    private readonly CharacterAppearance _appearance = new();
     private readonly CharacterRosterRequests _requests;
-    private readonly HeroCreatorPanel _creator;
-    private readonly HeroStagePreview _stage;
+    private readonly CharacterCreatorPanel _creator;
+    private readonly CharacterStagePreview _stage;
 
     private readonly MenuButton _enterWorldButton = new(GameText.Get("character.enter_world"), MenuButtonStyle.SecondaryEmerald);
     private readonly MenuButton _openCreatorButton = new(GameText.Get("character.new_hero"), MenuButtonStyle.PrimaryGold);
     private readonly MenuButton _logoutButton = new(GameText.Get("character.back"), MenuButtonStyle.NeutralSlate);
-    private readonly RectangleF[] _slotBounds = new RectangleF[CharacterRoster.MaxHeroes];
+    private readonly RectangleF[] _slotBounds = new RectangleF[CharacterRoster.MaxCharacters];
 
     private GeometryBatch? _geometryBatch;
     private NineSliceUiSkin? _uiSkin;
@@ -87,8 +87,8 @@ public sealed class CharacterSelectScene : GameScene
         _requests = new CharacterRosterRequests(_session, flow.ReturnToTitleAsync, _roster);
         DesktopOptions options = flow.Options;
         _capture = flow.Capture?.CreateMenuCapture("characters");
-        _stage = new HeroStagePreview(options.MenuMotion);
-        _creator = new HeroCreatorPanel(_appearance, _roster, _requests, options.CharacterName);
+        _stage = new CharacterStagePreview(options.MenuMotion);
+        _creator = new CharacterCreatorPanel(_appearance, _roster, _requests, options.CharacterName);
     }
 
     /// <summary>Gets the status line under the panels (behaviour tests).</summary>
@@ -101,7 +101,7 @@ public sealed class CharacterSelectScene : GameScene
     internal bool IsCreatorMode => _isCreatorMode;
 
     /// <summary>Gets the heroes last loaded from the server (behaviour tests).</summary>
-    internal IReadOnlyList<CharacterRosterEntry> Characters => _roster.Heroes;
+    internal IReadOnlyList<CharacterRosterEntry> Characters => _roster.Characters;
 
     /// <summary>Gets the selected roster row (behaviour tests).</summary>
     internal int SelectedIndex => _roster.SelectedIndex;
@@ -110,16 +110,16 @@ public sealed class CharacterSelectScene : GameScene
     internal CharacterLook Look => _appearance.Look;
 
     /// <summary>Gets how many selector rows the creator panel has room for: race, body type, then option rows.</summary>
-    internal static int VisibleOptionRows => HeroCreatorPanel.VisibleOptionRows;
+    internal static int VisibleOptionRows => CharacterCreatorPanel.VisibleOptionRows;
 
     /// <summary>Gets how many option rows fit under the race and body rows.</summary>
-    internal static int VisibleAppearanceRows => HeroCreatorPanel.VisibleAppearanceRows;
+    internal static int VisibleAppearanceRows => CharacterCreatorPanel.VisibleAppearanceRows;
 
     /// <summary>Gets the first option shown when the race has more options than fit (the mouse wheel scrolls them).</summary>
     internal int OptionScroll => _creator.OptionScroll;
 
     /// <summary>Gets the hero name field (behaviour tests read its text and feedback).</summary>
-    internal MenuTextField HeroName => _creator.NameField;
+    internal MenuTextField CharacterName => _creator.NameField;
 
     /// <summary>Gets the screen pixels per layout unit (docs/art/menu-ui.md rule 21).</summary>
     internal float UiScale => _flow.Ui.Scale;
@@ -340,7 +340,7 @@ public sealed class CharacterSelectScene : GameScene
         }
         else
         {
-            for (int i = 0; i < CharacterRoster.MaxHeroes; i++)
+            for (int i = 0; i < CharacterRoster.MaxCharacters; i++)
             {
                 bool occupied = i < _roster.Count;
                 bool sel = occupied && i == _roster.SelectedIndex;
@@ -371,9 +371,9 @@ public sealed class CharacterSelectScene : GameScene
         _geometryBatch.Begin(proj);
         CharacterLook previewLook = _isCreatorMode || !_roster.HasSelection
             ? _appearance.Look
-            : _roster.Heroes[_roster.SelectedIndex].Look;
+            : _roster.Characters[_roster.SelectedIndex].Look;
         HeroArchetypeClass previewClass = !_isCreatorMode && _roster.HasSelection
-            ? _roster.Heroes[_roster.SelectedIndex].Class
+            ? _roster.Characters[_roster.SelectedIndex].Class
             : HeroArchetypeClass.None;
         RaceCatalog? races = _session.Races.Current;
         _stage.DrawGeometry(_geometryBatch, in stageCard, _vectorArt, races, previewLook, previewClass, _elapsed);
@@ -384,7 +384,7 @@ public sealed class CharacterSelectScene : GameScene
         }
         else
         {
-            for (int i = _roster.Count; i < CharacterRoster.MaxHeroes; i++)
+            for (int i = _roster.Count; i < CharacterRoster.MaxCharacters; i++)
             {
                 // An empty slot invites a new hero: a "+" where the portrait would be.
                 Vector2 c = CharacterSelectLayout.GetSlotPortraitCenter(in _slotBounds[i]);
@@ -407,7 +407,7 @@ public sealed class CharacterSelectScene : GameScene
         {
             for (int i = 0; i < _roster.Count; i++)
             {
-                if (CharacterLookResolver.TryResolve(_vectorArt, races, _roster.Heroes[i].Look, out CompiledVectorRig? cardRig, out CharacterPalette cardPalette) &&
+                if (CharacterLookResolver.TryResolve(_vectorArt, races, _roster.Characters[i].Look, out CompiledVectorRig? cardRig, out CharacterPalette cardPalette) &&
                     cardRig is not null)
                 {
                     VectorRigRenderer.DrawPortraitRig(
@@ -432,7 +432,7 @@ public sealed class CharacterSelectScene : GameScene
 
         string header = _isCreatorMode
             ? GameText.Get("character.header.creator")
-            : _headerText.Format("character.header.roster", new TextArg("count", _roster.Count), new TextArg("max", CharacterRoster.MaxHeroes));
+            : _headerText.Format("character.header.roster", new TextArg("count", _roster.Count), new TextArg("max", CharacterRoster.MaxCharacters));
         spriteBatch.DrawOutlinedString(font, header, CharacterSelectLayout.GetHeaderPosition(origin), UiPalette.TextWarm, black, 2, 1.5f);
 
         if (_isCreatorMode)
@@ -441,12 +441,12 @@ public sealed class CharacterSelectScene : GameScene
         }
         else
         {
-            for (int i = 0; i < CharacterRoster.MaxHeroes; i++)
+            for (int i = 0; i < CharacterRoster.MaxCharacters; i++)
             {
                 RectangleF b = _slotBounds[i];
                 if (i < _roster.Count)
                 {
-                    CharacterRosterEntry c = _roster.Heroes[i];
+                    CharacterRosterEntry c = _roster.Characters[i];
                     ColorRgba nc = i == _roster.SelectedIndex ? UiPalette.TextWarm : UiPalette.TextPrimary;
                     NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, font, c.Name, new Vector2(b.X + CharacterSelectLayout.SlotTextInset, b.Y + 14f), b.Width - CharacterSelectLayout.SlotTextInset - 12f, nc, black, 1.25f);
                     string rowSubtitle = c.Class == HeroArchetypeClass.None
@@ -463,7 +463,7 @@ public sealed class CharacterSelectScene : GameScene
             spriteBatch.DrawOutlinedString(font, GameText.Get("character.dossier"), new Vector2(rightCard.X + 16f, rightCard.Y + 14f), UiPalette.TextWarm, black, 1, 1f);
             if (_roster.HasSelection)
             {
-                CharacterRosterEntry sel = _roster.Heroes[_roster.SelectedIndex];
+                CharacterRosterEntry sel = _roster.Characters[_roster.SelectedIndex];
                 char[]? rentedUpper = null;
                 Span<char> upperBuf = sel.Name.Length <= 64
                     ? stackalloc char[64]
@@ -526,7 +526,7 @@ public sealed class CharacterSelectScene : GameScene
     {
         _creator.ClearFocus();
         _hoveredSlot = -1;
-        for (int i = 0; i < CharacterRoster.MaxHeroes; i++)
+        for (int i = 0; i < CharacterRoster.MaxCharacters; i++)
         {
             if (_slotBounds[i].Contains(mousePos))
             {
@@ -536,7 +536,7 @@ public sealed class CharacterSelectScene : GameScene
 
         if (leftPressed && !busy)
         {
-            for (int i = 0; i < CharacterRoster.MaxHeroes; i++)
+            for (int i = 0; i < CharacterRoster.MaxCharacters; i++)
             {
                 if (_slotBounds[i].Contains(mousePos) && !_roster.TrySelect(i) && _roster.HasFreeSlot)
                 {
@@ -603,7 +603,7 @@ public sealed class CharacterSelectScene : GameScene
             return;
         }
 
-        if (result.HeroCreated)
+        if (result.CharacterCreated)
         {
             _isCreatorMode = false;
             _creator.ClearFocus();
@@ -638,12 +638,12 @@ public sealed class CharacterSelectScene : GameScene
         _logoutButton.Bounds = CharacterSelectLayout.GetBackButtonRect(origin);
         _stage.Layout(origin);
 
-        for (int i = 0; i < CharacterRoster.MaxHeroes; i++)
+        for (int i = 0; i < CharacterRoster.MaxCharacters; i++)
         {
             _slotBounds[i] = CharacterSelectLayout.GetSlotRect(origin, i);
         }
 
-        _openCreatorButton.Bounds = CharacterSelectLayout.GetNewHeroButtonRect(origin);
+        _openCreatorButton.Bounds = CharacterSelectLayout.GetNewCharacterButtonRect(origin);
         _enterWorldButton.Bounds = CharacterSelectLayout.GetEnterWorldButtonRect(origin);
         _creator.Layout(origin.X, origin.Y);
     }

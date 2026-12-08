@@ -2,6 +2,7 @@
 
 using System.Numerics;
 using Carbon.Contracts.Common;
+using Carbon.Contracts.Entities;
 using Carbon.Desktop.Abstractions.World.Combat;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Building.Structures;
@@ -99,4 +100,7 @@ public struct WorldSoundFrame
 
     /// <summary>Gets or sets the number of door tiles currently open within earshot (a change is a door sound).</summary>
     public int OpenDoorsNearby { get; set; }
+
+    /// <summary>Gets or sets the local actor's active replicated status visual bitmask (ADR-067).</summary>
+    public ActorVisualEffectMask LocalVisualEffects { get; set; }
 }

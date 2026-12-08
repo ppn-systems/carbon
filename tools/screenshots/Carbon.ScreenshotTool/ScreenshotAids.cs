@@ -4,6 +4,7 @@ using System;
 using System.Globalization;
 using System.Numerics;
 using Carbon.Contracts.Common;
+using Carbon.Contracts.Identity;
 using Carbon.Contracts.Social;
 using Carbon.Desktop.Abstractions.Chat;
 using Carbon.Desktop.Abstractions.Configuration;
@@ -134,7 +135,7 @@ internal sealed class ScreenshotAids(DesktopOptions options)
     // the Social panel; "social" shows the Friends tab, "social-guild" the Guild tab with a member's menu open, "social-none"
     // the Guild tab of a player in no guild (Create with its cost). Sample guild lines go to chat. Visual only: the sample
     // state is fed to the client's social session as if the server had pushed it; nothing is sent.
-    private void ApplySocialPreview(HudOverlayRenderer hud, IWorldSession session, string preview, int viewportWidth)
+    private void ApplySocialPreview(HudOverlayRenderer hud, IWorldSession session, string preview)
     {
         if (_socialPreviewed || session.Social is not Carbon.Desktop.Networking.Social.SocialSession social)
         {
@@ -142,10 +143,23 @@ internal sealed class ScreenshotAids(DesktopOptions options)
         }
 
         _socialPreviewed = true;
+        long nowUnix = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
         using (Carbon.Contracts.Social.S2C.FriendList friends = new()
         {
             Names = ["Bao", "Cid", "Linh", "Dax", "Mai", "Long", "Eve"],
             Online = [1, 1, 0, 1, 0, 0, 1],
+            Levels = [42, 38, 29, 45, 31, 18, 52],
+            ClassIds =
+            [
+                (byte)HeroArchetypeClass.Vanguard,
+                (byte)HeroArchetypeClass.Ranger,
+                (byte)HeroArchetypeClass.Arcanist,
+                (byte)HeroArchetypeClass.Vanguard,
+                (byte)HeroArchetypeClass.Arcanist,
+                (byte)HeroArchetypeClass.Ranger,
+                (byte)HeroArchetypeClass.Arcanist,
+            ],
+            LastOnlineUnixSeconds = [0L, 0L, nowUnix - 1800L, 0L, nowUnix - (5L * 3600L), nowUnix - (2L * 86400L), 0L],
         })
         {
             social.OnFriendList(friends);
@@ -161,6 +175,23 @@ internal sealed class ScreenshotAids(DesktopOptions options)
             MemberNames = inGuild ? [self, "Bao", "Cid", "Linh", "Mai", "Tuan"] : [],
             MemberRanks = inGuild ? [(byte)GuildRank.Leader, (byte)GuildRank.Officer, (byte)GuildRank.Member, (byte)GuildRank.Member, (byte)GuildRank.Officer, (byte)GuildRank.Member] : [],
             MemberOnline = inGuild ? [1, 1, 1, 0, 0, 1] : [],
+            MemberLevels = inGuild ? [48, 42, 38, 29, 31, 36] : [],
+            MemberClassIds = inGuild
+                ?
+                [
+                    (byte)HeroArchetypeClass.Vanguard,
+                    (byte)HeroArchetypeClass.Vanguard,
+                    (byte)HeroArchetypeClass.Ranger,
+                    (byte)HeroArchetypeClass.Arcanist,
+                    (byte)HeroArchetypeClass.Arcanist,
+                    (byte)HeroArchetypeClass.Ranger,
+                ]
+                : [],
+            MemberLastOnlineUnixSeconds = inGuild ? [0L, 0L, 0L, nowUnix - 1800L, nowUnix - (5L * 3600L), 0L] : [],
+            CreatedUnixSeconds = inGuild ? nowUnix - (45L * 86400L) : 0L,
+            Notice = inGuild ? "World boss raid tonight at 20:00 — meet at Skyhaven North Gate!" : string.Empty,
+            LeaderboardRank = inGuild ? (ushort)3 : (ushort)0,
+            TotalPower = inGuild ? 224U : 0U,
             CreateCostGold = 10_000U,
         })
         {
@@ -179,19 +210,13 @@ internal sealed class ScreenshotAids(DesktopOptions options)
         chat.Add(new ChatLine { Channel = ChatChannel.Guild, SenderId = 21UL, SenderName = "Bao", Text = "Tối nay đi săn boss phía bắc nhé!" });
         chat.Add(new ChatLine { Channel = ChatChannel.System, NoticeKind = SystemNoticeKind.FriendInvite, Args = ["Dax"], NoticeId = 2U });
         hud.State.Social.Open(preview == "social" ? Carbon.Desktop.Hud.Social.SocialTab.Friends : Carbon.Desktop.Hud.Social.SocialTab.Guild);
-        if (preview == "social-guild")
+        if (preview == "social")
         {
-            // The member menu of "Cid" (third row): what a leader may do to a member.
-            float panelX = viewportWidth - 16f - 196f - 6f - 8f - 232f;
-            hud.State.Social.OpenMenu(
-                "Cid",
-                new Vector2(panelX + 110f, 100f + 8f + 22f + 4f + 24f + (22f * 2f) + 12f),
-                [
-                    Carbon.Desktop.Hud.Social.SocialMenuAction.Whisper,
-                    Carbon.Desktop.Hud.Social.SocialMenuAction.Promote,
-                    Carbon.Desktop.Hud.Social.SocialMenuAction.MakeLeader,
-                    Carbon.Desktop.Hud.Social.SocialMenuAction.Kick,
-                ]);
+            hud.State.Social.SelectedFriendName = "Bao";
+        }
+        else if (preview == "social-guild")
+        {
+            hud.State.Social.SelectedMemberName = "Cid";
         }
     }
 
@@ -205,7 +230,7 @@ internal sealed class ScreenshotAids(DesktopOptions options)
 
         if (hud is not null && options.UiPreview is "social" or "social-guild" or "social-none")
         {
-            this.ApplySocialPreview(hud, session, options.UiPreview, viewportWidth);
+            this.ApplySocialPreview(hud, session, options.UiPreview);
             return null;
         }
 

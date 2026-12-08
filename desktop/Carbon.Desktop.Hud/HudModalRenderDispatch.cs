@@ -14,6 +14,7 @@ using Carbon.Desktop.Hud.Minimap;
 using Carbon.Desktop.Hud.PlayerTrade;
 using Carbon.Desktop.Hud.Repair;
 using Carbon.Desktop.Hud.Smelting;
+using Carbon.Desktop.Hud.Social;
 using Carbon.Desktop.Hud.Trade;
 using Carbon.Desktop.Ui.UiSkin;
 using Carbon.Desktop.VectorArt;
@@ -39,19 +40,20 @@ internal sealed class HudModalRenderDispatch(
     ClassSkillsModalWidget skillsModal,
     ForgeAnvilModalWidget forgeModal,
     RepairModalWidget repairWidget,
-    WorldMapModalWidget worldMap)
+    WorldMapModalWidget worldMap,
+    SocialPanelWidget socialModal)
 {
     // Close-button priority, highest first. Settings and the player window close through their own chrome.
     private static readonly HudModalKind[] s_closePriority =
     [
-        HudModalKind.Forge, HudModalKind.Trade, HudModalKind.Repair, HudModalKind.Furnace, HudModalKind.PlayerTrade, HudModalKind.WorldMap,
+        HudModalKind.Forge, HudModalKind.Trade, HudModalKind.Repair, HudModalKind.Furnace, HudModalKind.PlayerTrade, HudModalKind.Social, HudModalKind.WorldMap,
     ];
 
     // Contains-point priority, highest first.
     private static readonly HudModalKind[] s_containsPriority =
     [
         HudModalKind.WorldMap, HudModalKind.Settings, HudModalKind.Player, HudModalKind.Forge,
-        HudModalKind.Trade, HudModalKind.Repair, HudModalKind.Furnace, HudModalKind.PlayerTrade,
+        HudModalKind.Trade, HudModalKind.Repair, HudModalKind.Furnace, HudModalKind.PlayerTrade, HudModalKind.Social,
     ];
 
     private readonly PlayerTradeModalWidget _playerTradeWidget = new();
@@ -84,6 +86,8 @@ internal sealed class HudModalRenderDispatch(
 
             case HudModalKind.WorldMap:
                 return WorldMapModalWidget.TryHitTestCloseButton(mousePos, viewportWidth, viewportHeight);
+            case HudModalKind.Social:
+                return SocialModalLayout.TryHitTestClose(mousePos, viewportWidth, viewportHeight);
             case HudModalKind.None:
             case HudModalKind.Settings:
             case HudModalKind.Player:
@@ -110,6 +114,7 @@ internal sealed class HudModalRenderDispatch(
             HudModalKind.Repair => RepairModalWidget.ContainsPoint(mousePos, viewportWidth, viewportHeight),
             HudModalKind.Furnace => FurnaceLayout.Contains(mousePos, viewportWidth, viewportHeight),
             HudModalKind.PlayerTrade => PlayerTradeLayout.Contains(mousePos, viewportWidth, viewportHeight),
+            HudModalKind.Social => SocialModalLayout.ContainsPoint(mousePos, viewportWidth, viewportHeight),
             HudModalKind.None or _ => false,
         };
 
@@ -230,6 +235,37 @@ internal sealed class HudModalRenderDispatch(
                 spriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: screenProj);
                 worldMap.DrawText(spriteBatch, hudFonts, world, mapArchive, state.WorldMap, art, viewportWidth, viewportHeight);
                 spriteBatch.End();
+                break;
+
+            case HudModalKind.Social:
+                if (!state.IsSingleplayer)
+                {
+                    DrawScrim(geometryBatch, in backdropProj, viewportWidth, viewportHeight, Dim(138, state));
+
+                    spriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: screenProj);
+                    socialModal.DrawSkin(spriteBatch, uiSkin, viewportWidth, viewportHeight, mouseScreenPos, state.Chat, world.LocalPlayerGold);
+                    spriteBatch.End();
+
+                    geometryBatch.Begin(screenProj);
+                    socialModal.DrawGeometry(geometryBatch, hudFonts, viewportWidth, viewportHeight, mouseScreenPos, state.Chat);
+                    geometryBatch.End();
+
+                    spriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: screenProj);
+                    socialModal.DrawText(spriteBatch, hudFonts, viewportWidth, viewportHeight, state.Chat, world.LocalPlayerGold);
+                    spriteBatch.End();
+
+                    if (state.Social.HasConfirmDialog)
+                    {
+                        geometryBatch.Begin(screenProj);
+                        socialModal.DrawTopOverlayGeometry(geometryBatch, viewportWidth, viewportHeight, mouseScreenPos);
+                        geometryBatch.End();
+
+                        spriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: screenProj);
+                        socialModal.DrawTopOverlayText(spriteBatch, hudFonts, viewportWidth, viewportHeight);
+                        spriteBatch.End();
+                    }
+                }
+
                 break;
 
             case HudModalKind.None:

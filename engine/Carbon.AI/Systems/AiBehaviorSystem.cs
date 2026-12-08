@@ -84,10 +84,25 @@ public sealed class AiBehaviorSystem : ISimulationSystem
     public Func<EntityRegistry, Entity, bool>? IsMovementBlocked { get; set; }
 
     /// <summary>
+    /// Gets or sets an optional status movement speed multiplier callback (1 = normal, &gt; 1 haste, &lt; 1 slow).
+    /// </summary>
+    public Func<EntityRegistry, Entity, float>? GetMoveSpeedScale { get; set; }
+
+    /// <summary>
+    /// Gets or sets an optional callback invoked when an actor transitions into <see cref="AiState.Flee"/>.
+    /// </summary>
+    public Action<WorldSimulation, Entity>? OnFleeStarted { get; set; }
+
+    /// <summary>
     /// Gets or sets a value indicating whether it is night. The host sets it from its authoritative clock; at night
     /// <see cref="AiTacticsComponent.NightAggroMultiplier"/> and <see cref="AiTacticsComponent.NightLeashMultiplier"/> apply.
     /// </summary>
     public bool IsNight { get; set; }
+
+    /// <summary>
+    /// Gets or sets an additional nocturnal aggro/leash multiplier (for example during Blood Moon events, ADR-068).
+    /// </summary>
+    public float NightAggroBonusMultiplier { get; set; } = 1f;
 
     /// <inheritdoc/>
     public void Update(WorldSimulation world, FixedTickArgs tick)
@@ -147,7 +162,10 @@ public sealed class AiBehaviorSystem : ISimulationSystem
                 this.IsNight,
                 aggroScratch,
                 neighborScratch,
-                ref budget);
+                ref budget,
+                this.GetMoveSpeedScale,
+                this.OnFleeStarted,
+                this.NightAggroBonusMultiplier);
         }
 
         this.PathSearchesLastTick = budget.SearchesUsed;

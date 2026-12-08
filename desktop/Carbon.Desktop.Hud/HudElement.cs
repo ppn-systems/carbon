@@ -53,11 +53,11 @@ internal enum HudElement : byte
     /// <summary>The chat panel at the bottom-left (ADR-058).</summary>
     Chat,
 
-    /// <summary>The Social panel, friends and guild (ADR-060).</summary>
-    Social,
-
     /// <summary>The level-up banner at the top centre with the points to spend.</summary>
     LevelUpBanner,
+
+    /// <summary>Top-centre banner announcing nocturnal world events such as Blood Moon (ADR-068).</summary>
+    WorldEventBanner,
 
     /// <summary>The first-session coach-mark above the vitals (<c>resources/ui/onboarding.json</c>).</summary>
     OnboardingHint,

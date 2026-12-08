@@ -7,6 +7,7 @@ using System.Threading.Tasks;
 using System.Threading;
 using System;
 using Carbon.Abstractions.Chat;
+using Carbon.Abstractions.World;
 using Carbon.Application.World.Persistence;
 using Carbon.AI.Components;
 using Carbon.AI.Threat;
@@ -19,11 +20,13 @@ using Carbon.Application.World.Replication.Messages;
 using Carbon.Contracts.Social;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
+using Carbon.Contracts.Maps;
 using Carbon.Creatures.Components;
 using Carbon.Creatures.Scaling;
 using Carbon.Economy.Trading;
 using Carbon.Items.Progression;
 using Carbon.Maps.Building.Placement;
+using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Hydrology;
 using Carbon.Maps.Props;
 using Carbon.Simulation.Clock;
@@ -77,8 +80,30 @@ public sealed partial class AuthoritativeWorld
                 this.PreparePlayerForTickLocked(kvp.Value, dt);
             }
 
+            _environment.StepLunarEvents(
+                _currentTick,
+                this.TickRate,
+                this.WorldKind == WorldKind.Overworld,
+                _creatures.Spawner.BloodMoon,
+                this.WorldSeed,
+                out bool envChanged);
+            if (envChanged)
+            {
+                WorldEnvironmentSnapshot envSnapshot = _environment.Snapshot(_currentTick);
+                foreach (KeyValuePair<ulong, PlayerState> kvp in _players)
+                {
+                    _outbound.Pending.EnvironmentSyncs.Add((kvp.Key, envSnapshot));
+                }
+            }
+
+            bool isBloodMoonActive = _environment.ActiveNightEvent == NightEventKind.BloodMoon
+                && _environment.NightEventPhase == NightEventPhase.Active;
             _creatures.Spawner.TimeOfDayHours = _environment.ComputeTimeOfDayHours(_currentTick, this.TickRate);
+            _creatures.Spawner.IsBloodMoon = isBloodMoonActive;
             _creatures.Ai.IsNight = _creatures.Spawner.IsNight;
+            _creatures.Ai.NightAggroBonusMultiplier = isBloodMoonActive
+                ? _creatures.Spawner.BloodMoon.AggroMultiplierBonus
+                : 1f;
             _simulation.Tick(new FixedTickArgs(_currentTick, dt, _currentTick * dt));
             this.ProcessStatusPulsesLocked();
             this.ProcessSurvivalEventsLocked();
@@ -214,7 +239,12 @@ public sealed partial class AuthoritativeWorld
         this.DispatchPendingTickOutputs();
     }
 
-    private void SwapOutboundBuffersLocked() => _outbound.Swap();
+    private void SwapOutboundBuffersLocked()
+    {
+        _outbound.Swap();
+        (_dispatchLevelChanges, _pendingLevelChanges) = (_pendingLevelChanges, _dispatchLevelChanges);
+        _pendingLevelChanges.Clear();
+    }
 
     /// <summary>
     /// Readies one player for the simulation step, in this order: wake on input, stamina (sprint, regen, bedroom bonus),
@@ -222,20 +252,25 @@ public sealed partial class AuthoritativeWorld
     /// </summary>
     private void PreparePlayerForTickLocked(PlayerState state, float dt)
     {
+        float statusMoveScale = _statusEffects.GetMoveScale(state.Entity);
+        bool movementLocked = statusMoveScale <= 0f;
+
         bool inputMoving = false;
         bool wantsSprint = false;
+        bool pendingJump = false;
         if (state.HasPendingInput)
         {
             inputMoving = state.PendingDirection.LengthSquared() > 1e-4f;
+            pendingJump = !movementLocked && state.IsPendingJump;
             if (inputMoving || state.IsPendingJump)
             {
                 this.WakeLocked(state);
             }
 
-            wantsSprint = inputMoving && state.IsPendingSprint;
+            wantsSprint = !movementLocked && inputMoving && state.IsPendingSprint;
         }
 
-        bool isMoving = inputMoving || this.IsPlayerMovingLocked(state);
+        bool isMoving = !movementLocked && (inputMoving || this.IsPlayerMovingLocked(state));
         float staminaRegenMult = _statusEffects.GetStaminaRegenMultiplier(state.Entity)
             * (1f + MathF.Min(MaxEnchantStaminaRegen, state.Enchants.Fraction(EnchantEffect.StaminaRegenPercent)));
         if (state.RestMode == RestMode.SleepingComfortable &&
@@ -256,16 +291,18 @@ public sealed partial class AuthoritativeWorld
         if (state.HasPendingInput)
         {
             // ADR-033: sprint drains stamina and is off while exhausted.
-            float speed = (isSprinting ? MovementSystem.SprintSpeed : MovementSystem.BaseWalkSpeed)
-                * state.Stats.MoveSpeedMultiplier
-                * _needs.GetMoveScale(state.Entity)
-                * _statusEffects.GetMoveScale(state.Entity);
+            float speed = movementLocked
+                ? 0f
+                : (isSprinting ? MovementSystem.SprintSpeed : MovementSystem.BaseWalkSpeed)
+                    * state.Stats.MoveSpeedMultiplier
+                    * _needs.GetMoveScale(state.Entity)
+                    * statusMoveScale;
             _simulation.EnqueueCommand(SimulationCommand.MoveInput(
                 state.Entity,
                 state.PendingDirection,
                 speed,
                 state.LastClientTick,
-                state.IsPendingJump));
+                pendingJump));
             state.HasPendingInput = false;
             state.IsPendingJump = false;
         }
@@ -373,6 +410,25 @@ public sealed partial class AuthoritativeWorld
     {
         _outbound.Dispatch(_outboundSink);
         this.MirrorTradeRequestsInChat();
+        this.DispatchLevelChanges();
+    }
+
+    private void DispatchLevelChanges()
+    {
+        IPlayerPresenceObserver? presence = this.Presence;
+        if (presence is null || _dispatchLevelChanges.Count == 0)
+        {
+            _dispatchLevelChanges.Clear();
+            return;
+        }
+
+        for (int i = 0; i < _dispatchLevelChanges.Count; i++)
+        {
+            (ulong connectionId, Guid characterId, ushort level) = _dispatchLevelChanges[i];
+            presence.OnPlayerLevelChanged(connectionId, characterId, level);
+        }
+
+        _dispatchLevelChanges.Clear();
     }
 
     /// <summary>
@@ -463,7 +519,9 @@ public sealed partial class AuthoritativeWorld
                 {
                     int targetTileX = mtx + stepX;
                     int targetTileY = mty + stepY;
-                    if (_chunkWorld.Buildings.IsSolidAt(targetTileX, targetTileY))
+                    if (_chunkWorld.Buildings.TryGetStructure(targetTileX, targetTileY, out StructureTile targetStruct) &&
+                        targetStruct.IsSolid &&
+                        targetStruct.Category != StructureCategory.Door)
                     {
                         _ = _construction.DamageStructureFromMonster(targetTileX, targetTileY, MathF.Max(10f, meta.AttackDamage));
                     }
@@ -550,9 +608,23 @@ public sealed partial class AuthoritativeWorld
             if (victim is not null && _actorsByNetworkId.TryGetValue(attackerNetId, out NpcActorMeta hitter) &&
                 _simulation.TryGetEntityByNetworkId(attackerNetId, out Entity attackerEntity))
             {
-                if (_simulation.Entities.TryGetComponent(attackerEntity, out MonsterComponent hitterMonster) && hitterMonster.AffixMask != 0)
+                string? rareProcKey = null;
+                float rareProcChance = 0f;
+                byte rareProcLevel = 1;
+                if (_simulation.Entities.TryGetComponent(attackerEntity, out MonsterComponent hitterMonster))
                 {
-                    this.ApplyChampionAffixesOnHitLocked(attackerEntity, hitterMonster.AffixMask, monsterDamage, ref attackProcEffectKey, ref attackProcChance, ref attackProcLevel);
+                    if (hitterMonster.AffixMask != 0)
+                    {
+                        this.ApplyChampionAffixesOnHitLocked(attackerEntity, hitterMonster.AffixMask, monsterDamage, ref attackProcEffectKey, ref attackProcChance, ref attackProcLevel);
+                    }
+
+                    if ((hitterMonster.Traits & MonsterTraits.RareProc) != 0 &&
+                        _creatureCatalog.GetDefinition(hitterMonster.MonsterIndex).RareProc is { } rareProc)
+                    {
+                        rareProcKey = rareProc.EffectKey;
+                        rareProcChance = rareProc.HitChance;
+                        rareProcLevel = rareProc.Level;
+                    }
                 }
 
                 // ADR-036 D8 + ADR-048: proc level scales with monster level, night, and elite rank.
@@ -571,7 +643,10 @@ public sealed partial class AuthoritativeWorld
                     attackProcEffectKey,
                     attackProcChance,
                     attackProcLevel,
-                    StatusDurationWard.Of(in victim.Enchants));
+                    StatusDurationWard.Of(in victim.Enchants),
+                    rareProcKey,
+                    rareProcChance,
+                    rareProcLevel);
             }
 
             if (victim is not null && kind == DamageKind.Physical && monsterDamage > 0f)

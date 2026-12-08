@@ -27,6 +27,7 @@ internal sealed class DoorSystem
     private readonly GroundLootService _groundLoot;
     private readonly WorldPersistenceFlusher _flusher;
     private readonly Func<int, int, bool> _isLivingEntityOnTile;
+    private readonly Func<int, int, bool> _isHostileNearDoor;
     private readonly Func<int, int, bool> _isTileBlocked;
     private readonly float _tileSize;
     private readonly List<DoorActor> _actorsScratch = new(8);
@@ -39,6 +40,7 @@ internal sealed class DoorSystem
         GroundLootService groundLoot,
         WorldPersistenceFlusher flusher,
         Func<int, int, bool> isLivingEntityOnTile,
+        Func<int, int, bool> isHostileNearDoor,
         float tileSize)
     {
         _players = players ?? throw new ArgumentNullException(nameof(players));
@@ -48,6 +50,7 @@ internal sealed class DoorSystem
         _groundLoot = groundLoot ?? throw new ArgumentNullException(nameof(groundLoot));
         _flusher = flusher ?? throw new ArgumentNullException(nameof(flusher));
         _isLivingEntityOnTile = isLivingEntityOnTile ?? throw new ArgumentNullException(nameof(isLivingEntityOnTile));
+        _isHostileNearDoor = isHostileNearDoor ?? throw new ArgumentNullException(nameof(isHostileNearDoor));
         _tileSize = tileSize;
 
         // Cached once: a method-group conversion per tick would allocate a delegate on the hot path.
@@ -113,7 +116,7 @@ internal sealed class DoorSystem
                 pos.Y));
         }
 
-        _construction.StepDoors(CollectionsMarshal.AsSpan(_actorsScratch), _isTileBlocked);
+        _construction.StepDoors(CollectionsMarshal.AsSpan(_actorsScratch), _isTileBlocked, _isHostileNearDoor);
     }
 
     private bool IsTileBlocked(int tileX, int tileY) =>

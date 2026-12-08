@@ -18,7 +18,12 @@ namespace Carbon.Infrastructure.Persistence;
 /// </summary>
 public abstract class SqlSocialStore : ISocialStore
 {
-    private const string FriendsLoadSql = "SELECT friend_id, friend_name FROM friends WHERE character_id = @id;";
+    private const string FriendsLoadSql = """
+        SELECT f.friend_id, f.friend_name, c.level, c.class_id, c.last_online_utc
+        FROM friends f
+        LEFT JOIN characters c ON c.id = f.friend_id
+        WHERE f.character_id = @id;
+        """;
 
     private const string FriendInsertSql = """
         INSERT INTO friends (character_id, friend_id, friend_name, created_at_utc)
@@ -28,14 +33,18 @@ public abstract class SqlSocialStore : ISocialStore
 
     private const string FriendDeleteSql = "DELETE FROM friends WHERE (character_id = @a AND friend_id = @b) OR (character_id = @b AND friend_id = @a);";
 
-    private const string GuildsLoadSql = "SELECT guild_id, name, tag, created_at_utc FROM guilds;";
+    private const string GuildsLoadSql = "SELECT guild_id, name, tag, created_at_utc, notice FROM guilds;";
 
-    private const string MembersLoadSql = "SELECT guild_id, character_id, character_name, rank FROM guild_members;";
+    private const string MembersLoadSql = """
+        SELECT m.guild_id, m.character_id, m.character_name, m.rank, c.level, c.class_id, c.last_online_utc
+        FROM guild_members m
+        LEFT JOIN characters c ON c.id = m.character_id;
+        """;
 
     private const string GuildUpsertSql = """
-        INSERT INTO guilds (guild_id, name, name_key, tag, created_at_utc)
-        VALUES (@id, @name, @key, @tag, @created)
-        ON CONFLICT (guild_id) DO UPDATE SET name = excluded.name, name_key = excluded.name_key, tag = excluded.tag;
+        INSERT INTO guilds (guild_id, name, name_key, tag, created_at_utc, notice)
+        VALUES (@id, @name, @key, @tag, @created, @notice)
+        ON CONFLICT (guild_id) DO UPDATE SET name = excluded.name, name_key = excluded.name_key, tag = excluded.tag, notice = excluded.notice;
         """;
 
     private const string MembersDeleteSql = "DELETE FROM guild_members WHERE guild_id = @id;";
@@ -47,6 +56,24 @@ public abstract class SqlSocialStore : ISocialStore
         """;
 
     private const string GuildDeleteSql = "DELETE FROM guilds WHERE guild_id = @id;";
+
+    private const string ApplicationsLoadSql = """
+        SELECT a.guild_id, a.character_id, a.character_name, a.created_at_utc, c.level, c.class_id
+        FROM guild_applications a
+        LEFT JOIN characters c ON c.id = a.character_id;
+        """;
+
+    private const string ApplicationUpsertSql = """
+        INSERT INTO guild_applications (guild_id, character_id, character_name, created_at_utc)
+        VALUES (@guild, @character, @name, @created)
+        ON CONFLICT (guild_id, character_id) DO UPDATE SET character_name = excluded.character_name, created_at_utc = excluded.created_at_utc;
+        """;
+
+    private const string ApplicationDeleteSql = "DELETE FROM guild_applications WHERE guild_id = @guild AND character_id = @character;";
+
+    private const string ApplicationsDeleteByCharacterSql = "DELETE FROM guild_applications WHERE character_id = @character;";
+
+    private const string ApplicationsDeleteByGuildSql = "DELETE FROM guild_applications WHERE guild_id = @guild;";
 
     /// <inheritdoc/>
     public async Task<IReadOnlyList<FriendRecord>> LoadFriendsAsync(Guid characterId, CancellationToken ct = default)
@@ -60,7 +87,8 @@ public abstract class SqlSocialStore : ISocialStore
         List<FriendRecord> friends = [];
         while (await reader.ReadAsync(ct).ConfigureAwait(false))
         {
-            friends.Add(new FriendRecord(ReadId(reader, 0), reader.GetString(1)));
+            (ushort level, byte classId, long lastOnlineSec) = await ReadCharacterMetaAsync(reader, 2, 3, 4, ct).ConfigureAwait(false);
+            friends.Add(new FriendRecord(ReadId(reader, 0), reader.GetString(1), level, classId, lastOnlineSec));
         }
 
         return friends;
@@ -109,7 +137,8 @@ public abstract class SqlSocialStore : ISocialStore
                     members[guildId] = list;
                 }
 
-                list.Add(new GuildMemberRecord(ReadId(reader, 1), reader.GetString(2), (GuildRank)reader.GetInt32(3)));
+                (ushort level, byte classId, long lastOnlineSec) = await ReadCharacterMetaAsync(reader, 4, 5, 6, ct).ConfigureAwait(false);
+                list.Add(new GuildMemberRecord(ReadId(reader, 1), reader.GetString(2), (GuildRank)reader.GetInt32(3), level, classId, lastOnlineSec));
             }
         }
 
@@ -122,7 +151,8 @@ public abstract class SqlSocialStore : ISocialStore
         {
             Guid id = ReadId(guildReader, 0);
             DateTimeOffset created = DateTimeOffset.FromUnixTimeMilliseconds(guildReader.GetInt64(3));
-            guilds.Add(new GuildRecord(id, guildReader.GetString(1), guildReader.GetString(2), created, members.TryGetValue(id, out List<GuildMemberRecord>? list) ? list : []));
+            string notice = await guildReader.IsDBNullAsync(4, ct).ConfigureAwait(false) ? string.Empty : guildReader.GetString(4);
+            guilds.Add(new GuildRecord(id, guildReader.GetString(1), guildReader.GetString(2), created, members.TryGetValue(id, out List<GuildMemberRecord>? list) ? list : [], notice));
         }
 
         return guilds;
@@ -137,7 +167,7 @@ public abstract class SqlSocialStore : ISocialStore
         await using ConfiguredAsyncDisposable connScope = conn.ConfigureAwait(false);
         DbTransaction tx = await conn.BeginTransactionAsync(ct).ConfigureAwait(false);
         await using ConfiguredAsyncDisposable txScope = tx.ConfigureAwait(false);
-        await this.ExecuteAsync(conn, tx, GuildUpsertSql, ct, ("@id", id), ("@name", guild.Name), ("@key", guild.Name.ToLowerInvariant()), ("@tag", guild.Tag), ("@created", guild.CreatedUtc.ToUnixTimeMilliseconds())).ConfigureAwait(false);
+        await this.ExecuteAsync(conn, tx, GuildUpsertSql, ct, ("@id", id), ("@name", guild.Name), ("@key", guild.Name.ToLowerInvariant()), ("@tag", guild.Tag), ("@created", guild.CreatedUtc.ToUnixTimeMilliseconds()), ("@notice", guild.Notice ?? string.Empty)).ConfigureAwait(false);
         await this.ExecuteAsync(conn, tx, MembersDeleteSql, ct, ("@id", id)).ConfigureAwait(false);
         for (int i = 0; i < guild.Members.Count; i++)
         {
@@ -157,8 +187,81 @@ public abstract class SqlSocialStore : ISocialStore
         DbTransaction tx = await conn.BeginTransactionAsync(ct).ConfigureAwait(false);
         await using ConfiguredAsyncDisposable txScope = tx.ConfigureAwait(false);
         await this.ExecuteAsync(conn, tx, MembersDeleteSql, ct, ("@id", id)).ConfigureAwait(false);
+        await this.ExecuteAsync(conn, tx, ApplicationsDeleteByGuildSql, ct, ("@guild", id)).ConfigureAwait(false);
         await this.ExecuteAsync(conn, tx, GuildDeleteSql, ct, ("@id", id)).ConfigureAwait(false);
         await tx.CommitAsync(ct).ConfigureAwait(false);
+    }
+
+    /// <inheritdoc/>
+    public async Task<IReadOnlyList<GuildApplicationRecord>> LoadGuildApplicationsAsync(CancellationToken ct = default)
+    {
+        DbConnection conn = await this.OpenAsync(ct).ConfigureAwait(false);
+        await using ConfiguredAsyncDisposable connScope = conn.ConfigureAwait(false);
+        DbCommand cmd = this.Command(conn, null, ApplicationsLoadSql);
+        await using ConfiguredAsyncDisposable cmdScope = cmd.ConfigureAwait(false);
+        DbDataReader reader = await cmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
+        await using ConfiguredAsyncDisposable readerScope = reader.ConfigureAwait(false);
+        List<GuildApplicationRecord> apps = [];
+        while (await reader.ReadAsync(ct).ConfigureAwait(false))
+        {
+            DateTimeOffset created = DateTimeOffset.FromUnixTimeMilliseconds(reader.GetInt64(3));
+            ushort level = await reader.IsDBNullAsync(4, ct).ConfigureAwait(false)
+                ? (ushort)1
+                : (ushort)Math.Clamp(Convert.ToInt32(reader.GetValue(4), System.Globalization.CultureInfo.InvariantCulture), 1, ushort.MaxValue);
+            byte classId = await reader.IsDBNullAsync(5, ct).ConfigureAwait(false)
+                ? (byte)255
+                : (byte)Math.Clamp(Convert.ToInt32(reader.GetValue(5), System.Globalization.CultureInfo.InvariantCulture), 0, 255);
+            apps.Add(new GuildApplicationRecord(ReadId(reader, 0), ReadId(reader, 1), reader.GetString(2), created, level, classId));
+        }
+
+        return apps;
+    }
+
+    /// <inheritdoc/>
+    public async Task UpsertGuildApplicationAsync(GuildApplicationRecord application, CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(application);
+        DbConnection conn = await this.OpenAsync(ct).ConfigureAwait(false);
+        await using ConfiguredAsyncDisposable connScope = conn.ConfigureAwait(false);
+        await this.ExecuteAsync(
+            conn,
+            null,
+            ApplicationUpsertSql,
+            ct,
+            ("@guild", this.IdValue(application.GuildId)),
+            ("@character", this.IdValue(application.CharacterId)),
+            ("@name", application.CharacterName),
+            ("@created", application.CreatedUtc.ToUnixTimeMilliseconds())).ConfigureAwait(false);
+    }
+
+    /// <inheritdoc/>
+    public async Task DeleteGuildApplicationAsync(Guid guildId, Guid characterId, CancellationToken ct = default)
+    {
+        DbConnection conn = await this.OpenAsync(ct).ConfigureAwait(false);
+        await using ConfiguredAsyncDisposable connScope = conn.ConfigureAwait(false);
+        await this.ExecuteAsync(
+            conn,
+            null,
+            ApplicationDeleteSql,
+            ct,
+            ("@guild", this.IdValue(guildId)),
+            ("@character", this.IdValue(characterId))).ConfigureAwait(false);
+    }
+
+    /// <inheritdoc/>
+    public async Task DeleteGuildApplicationsForCharacterAsync(Guid characterId, CancellationToken ct = default)
+    {
+        DbConnection conn = await this.OpenAsync(ct).ConfigureAwait(false);
+        await using ConfiguredAsyncDisposable connScope = conn.ConfigureAwait(false);
+        await this.ExecuteAsync(conn, null, ApplicationsDeleteByCharacterSql, ct, ("@character", this.IdValue(characterId))).ConfigureAwait(false);
+    }
+
+    /// <inheritdoc/>
+    public async Task DeleteGuildApplicationsForGuildAsync(Guid guildId, CancellationToken ct = default)
+    {
+        DbConnection conn = await this.OpenAsync(ct).ConfigureAwait(false);
+        await using ConfiguredAsyncDisposable connScope = conn.ConfigureAwait(false);
+        await this.ExecuteAsync(conn, null, ApplicationsDeleteByGuildSql, ct, ("@guild", this.IdValue(guildId))).ConfigureAwait(false);
     }
 
     /// <summary>Opens a connection.</summary>
@@ -170,6 +273,25 @@ public abstract class SqlSocialStore : ISocialStore
     /// <param name="id">The id.</param>
     /// <returns>The parameter value.</returns>
     protected abstract object IdValue(Guid id);
+
+    private static async Task<(ushort Level, byte ClassId, long LastOnlineUnixSeconds)> ReadCharacterMetaAsync(
+        DbDataReader reader,
+        int levelOrd,
+        int classOrd,
+        int lastOnlineOrd,
+        CancellationToken ct)
+    {
+        ushort level = await reader.IsDBNullAsync(levelOrd, ct).ConfigureAwait(false)
+            ? (ushort)1
+            : (ushort)Math.Clamp(Convert.ToInt32(reader.GetValue(levelOrd), System.Globalization.CultureInfo.InvariantCulture), 1, ushort.MaxValue);
+        byte classId = await reader.IsDBNullAsync(classOrd, ct).ConfigureAwait(false)
+            ? (byte)255
+            : (byte)Math.Clamp(Convert.ToInt32(reader.GetValue(classOrd), System.Globalization.CultureInfo.InvariantCulture), 0, 255);
+        long lastOnlineMs = await reader.IsDBNullAsync(lastOnlineOrd, ct).ConfigureAwait(false)
+            ? 0L
+            : Math.Max(0L, Convert.ToInt64(reader.GetValue(lastOnlineOrd), System.Globalization.CultureInfo.InvariantCulture));
+        return (level, classId, lastOnlineMs > 0L ? lastOnlineMs / 1000L : 0L);
+    }
 
     private static Guid ReadId(DbDataReader reader, int ordinal)
     {

@@ -50,6 +50,13 @@ internal static class BossShowcaseSheet
         (140, "GNOLL WARCHIEF", "Savanna", "Warchief Banner", AttackKind.Leap, AttackAreaShape.Circle, 56f, 0f, VfxClipId.ShockwaveCircle),
     ];
 
+    // Core land bosses (archetypes 115-116) on their own page.
+    private static readonly (ushort ArchetypeId, string Name, string Lair, string Drop, AttackKind Kind, AttackAreaShape Shape, float Radius, float HalfAngleDeg, VfxClipId Vfx)[] s_coreLandBosses =
+    [
+        (Carbon.Items.Catalog.WorldActorCatalog.CrimsonOverlord, "CRIMSON OVERLORD", "VolcanicAshland / RedMesa", "Demon Ember", AttackKind.Spell, AttackAreaShape.Circle, 92f, 0f, VfxClipId.InfernoCataclysm),
+        (Carbon.Items.Catalog.WorldActorCatalog.GlacialTitan, "GLACIAL TITAN", "FrozenTundra / AlpinePeaks", "Mana Crystal", AttackKind.Spell, AttackAreaShape.Circle, 76f, 0f, VfxClipId.TidalFrostDome),
+    ];
+
     /// <summary>Renders the boss sheet and captures it to <paramref name="path"/>.</summary>
     /// <param name="window">Showcase window.</param>
     /// <param name="geom">Geometry batch.</param>
@@ -87,6 +94,25 @@ internal static class BossShowcaseSheet
         SpriteVfxLibrary vfx,
         Matrix4x4 ortho,
         string path) => RenderPage(window, geom, sprites, font, art, vfx, ortho, s_round4Bosses, "PHASED BOSSES - ANIMATION, VFX & ENRAGE", path);
+
+    /// <summary>Renders the core land bosses (Crimson Overlord and Glacial Titan) on a third page.</summary>
+    /// <param name="window">Showcase window.</param>
+    /// <param name="geom">Geometry batch.</param>
+    /// <param name="sprites">Sprite batch for VFX and labels.</param>
+    /// <param name="font">Label font.</param>
+    /// <param name="art">Vector art library.</param>
+    /// <param name="vfx">Loaded VFX sprite sheets.</param>
+    /// <param name="ortho">Screen projection.</param>
+    /// <param name="path">BMP output path.</param>
+    public static void RenderCoreLandBosses(
+        IGameWindow window,
+        GeometryBatch geom,
+        SpriteBatch sprites,
+        BitmapFont font,
+        VectorArtLibrary art,
+        SpriteVfxLibrary vfx,
+        Matrix4x4 ortho,
+        string path) => RenderPage(window, geom, sprites, font, art, vfx, ortho, s_coreLandBosses, "LAND LAIR BOSSES - ANIMATION, VFX & ENRAGE", path);
 
     private static void RenderPage(
         IGameWindow window,

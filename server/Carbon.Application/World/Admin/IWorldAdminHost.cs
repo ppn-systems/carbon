@@ -59,6 +59,8 @@ internal interface IWorldAdminHost
 
     PlayerState? ResolveTargetPlayerLocked(ulong targetConnId, ulong actorConnId);
 
+    void StageLevelChangeLocked(PlayerState state);
+
     void TeleportPlayerLocked(PlayerState target, Vector2 destWorldPos);
 
     void SpawnGroundLootLocked(Vector2 pos, in ItemSlot slot);

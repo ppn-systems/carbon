@@ -26,7 +26,7 @@ internal sealed class NullOutboundSink : IWorldOutboundSink
     {
     }
 
-    public void SendStructureChanged(ReadOnlySpan<ulong> recipientConnectionIds, int tileX, int tileY, byte structureType, byte doorState)
+    public void SendStructureChanged(ReadOnlySpan<ulong> recipientConnectionIds, int tileX, int tileY, byte structureType, byte doorState, bool isDamaged = false)
     {
     }
 
@@ -99,6 +99,10 @@ internal sealed class NullOutboundSink : IWorldOutboundSink
     }
 
     public void SendChatSettings(ulong connectionId, ushort worldFeeDiamonds)
+    {
+    }
+
+    public void SendBlockedList(ulong connectionId, string[] names)
     {
     }
 

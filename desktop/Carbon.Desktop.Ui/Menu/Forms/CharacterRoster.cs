@@ -13,27 +13,27 @@ namespace Carbon.Desktop.Ui.Menu.Forms;
 internal sealed class CharacterRoster
 {
     /// <summary>The most heroes an account holds (one roster slot each).</summary>
-    public const int MaxHeroes = 4;
+    public const int MaxCharacters = 4;
 
     private string? _selectAfterLoad;
 
-    /// <summary>Gets the heroes last loaded from the server.</summary>
-    public IReadOnlyList<CharacterRosterEntry> Heroes { get; private set; } = [];
+    /// <summary>Gets the characters last loaded from the server.</summary>
+    public IReadOnlyList<CharacterRosterEntry> Characters { get; private set; } = [];
 
     /// <summary>Gets the selected row.</summary>
     public int SelectedIndex { get; private set; }
 
-    /// <summary>Gets the number of heroes.</summary>
-    public int Count => this.Heroes.Count;
+    /// <summary>Gets the number of characters.</summary>
+    public int Count => this.Characters.Count;
 
-    /// <summary>Gets whether the account can create another hero.</summary>
-    public bool HasFreeSlot => this.Count < MaxHeroes;
+    /// <summary>Gets whether the account can create another character.</summary>
+    public bool HasFreeSlot => this.Count < MaxCharacters;
 
-    /// <summary>Gets whether a loaded hero is selected.</summary>
+    /// <summary>Gets whether a loaded character is selected.</summary>
     public bool HasSelection => this.SelectedIndex >= 0 && this.SelectedIndex < this.Count;
 
-    /// <summary>Gets the selected hero; check <see cref="HasSelection"/> first.</summary>
-    public CharacterRosterEntry Selected => this.Heroes[this.SelectedIndex];
+    /// <summary>Gets the selected character; check <see cref="HasSelection"/> first.</summary>
+    public CharacterRosterEntry Selected => this.Characters[this.SelectedIndex];
 
     /// <summary>Selects the previous row, wrapping from the first to the last.</summary>
     public void SelectPrevious()
@@ -73,15 +73,15 @@ internal sealed class CharacterRoster
     /// Replaces the heroes. A pending <see cref="SelectAfterNextLoad"/> name selects its hero; otherwise the selection
     /// is clamped to the new list.
     /// </summary>
-    public void Load(IReadOnlyList<CharacterRosterEntry> heroes)
+    public void Load(IReadOnlyList<CharacterRosterEntry> characters)
     {
-        ArgumentNullException.ThrowIfNull(heroes);
-        this.Heroes = heroes;
+        ArgumentNullException.ThrowIfNull(characters);
+        this.Characters = characters;
         if (!string.IsNullOrEmpty(_selectAfterLoad))
         {
-            for (int i = 0; i < heroes.Count; i++)
+            for (int i = 0; i < characters.Count; i++)
             {
-                if (string.Equals(heroes[i].Name, _selectAfterLoad, StringComparison.OrdinalIgnoreCase))
+                if (string.Equals(characters[i].Name, _selectAfterLoad, StringComparison.OrdinalIgnoreCase))
                 {
                     this.SelectedIndex = i;
                     break;
@@ -90,9 +90,9 @@ internal sealed class CharacterRoster
 
             _selectAfterLoad = null;
         }
-        else if (this.SelectedIndex >= heroes.Count)
+        else if (this.SelectedIndex >= characters.Count)
         {
-            this.SelectedIndex = Math.Max(0, heroes.Count - 1);
+            this.SelectedIndex = Math.Max(0, characters.Count - 1);
         }
     }
 }

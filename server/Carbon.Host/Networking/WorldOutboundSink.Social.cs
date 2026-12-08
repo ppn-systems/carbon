@@ -16,20 +16,27 @@ namespace Carbon.Host.Networking;
 internal sealed partial class WorldOutboundSink : ISocialOutboundSink
 {
     /// <inheritdoc/>
-    public void SendFriendList(ulong connectionId, string[] names, byte[] online)
+    public void SendFriendList(ulong connectionId, FriendListView view)
     {
+        ArgumentNullException.ThrowIfNull(view);
         if (this.TryResolveConnection(connectionId, out IConnection? conn) && conn is not null)
         {
-            _ = DispatchFriendListAsync(conn, names, online, _logger);
+            _ = DispatchFriendListAsync(conn, view, _logger);
         }
     }
 
     /// <inheritdoc/>
-    public void SendFriendPresence(ReadOnlySpan<ulong> recipientConnectionIds, string name, bool online)
+    public void SendFriendPresence(
+        ReadOnlySpan<ulong> recipientConnectionIds,
+        string name,
+        bool online,
+        ushort level,
+        byte classId,
+        long lastOnlineUnixSeconds)
     {
         if (this.TryCollectStreamTargets(recipientConnectionIds, out List<IConnection>? targets))
         {
-            _ = DispatchFriendPresenceAsync(targets!, name, online, _logger);
+            _ = DispatchFriendPresenceAsync(targets!, name, online, level, classId, lastOnlineUnixSeconds, _logger);
         }
     }
 
@@ -52,14 +59,38 @@ internal sealed partial class WorldOutboundSink : ISocialOutboundSink
         }
     }
 
-    private static async Task DispatchFriendListAsync(IConnection connection, string[] names, byte[] online, ILogger logger)
+    /// <inheritdoc/>
+    public void SendGuildDirectory(ulong connectionId, GuildDirectoryView view)
+    {
+        ArgumentNullException.ThrowIfNull(view);
+        if (this.TryResolveConnection(connectionId, out IConnection? conn) && conn is not null)
+        {
+            _ = DispatchGuildDirectoryAsync(conn, view, _logger);
+        }
+    }
+
+    /// <inheritdoc/>
+    public void SendGuildApplications(ReadOnlySpan<ulong> recipientConnectionIds, GuildApplicationsView view)
+    {
+        ArgumentNullException.ThrowIfNull(view);
+        if (this.TryCollectStreamTargets(recipientConnectionIds, out List<IConnection>? targets))
+        {
+            _ = DispatchGuildApplicationsAsync(targets!, view, _logger);
+        }
+    }
+
+    private static async Task DispatchFriendListAsync(IConnection connection, FriendListView view, ILogger logger)
     {
         try
         {
             using PacketScope<FriendList> lease = PacketFactory<FriendList>.Acquire();
-            lease.Value.Names = names ?? [];
-            lease.Value.Online = online ?? [];
-            await SendStreamAsync(connection, lease.Value).ConfigureAwait(false);
+            FriendList pkt = lease.Value;
+            pkt.Names = view.Names ?? [];
+            pkt.Online = view.Online ?? [];
+            pkt.Levels = view.Levels ?? [];
+            pkt.ClassIds = view.ClassIds ?? [];
+            pkt.LastOnlineUnixSeconds = view.LastOnlineUnixSeconds ?? [];
+            await SendStreamAsync(connection, pkt).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
@@ -67,14 +98,25 @@ internal sealed partial class WorldOutboundSink : ISocialOutboundSink
         }
     }
 
-    private static async Task DispatchFriendPresenceAsync(List<IConnection> targets, string name, bool online, ILogger logger)
+    private static async Task DispatchFriendPresenceAsync(
+        List<IConnection> targets,
+        string name,
+        bool online,
+        ushort level,
+        byte classId,
+        long lastOnlineUnixSeconds,
+        ILogger logger)
     {
         try
         {
             using PacketScope<FriendPresence> lease = PacketFactory<FriendPresence>.Acquire();
-            lease.Value.Name = name ?? string.Empty;
-            lease.Value.Online = online;
-            await BroadcastToTargetsAsync(targets, lease.Value, nameof(FriendPresence), logger).ConfigureAwait(false);
+            FriendPresence pkt = lease.Value;
+            pkt.Name = name ?? string.Empty;
+            pkt.Online = online;
+            pkt.Level = level;
+            pkt.ClassId = classId;
+            pkt.LastOnlineUnixSeconds = lastOnlineUnixSeconds;
+            await BroadcastToTargetsAsync(targets, pkt, nameof(FriendPresence), logger).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
@@ -99,11 +141,71 @@ internal sealed partial class WorldOutboundSink : ISocialOutboundSink
             pkt.MemberRanks = info.MemberRanks;
             pkt.MemberOnline = info.MemberOnline;
             pkt.CreateCostGold = info.CreateCostGold;
+            pkt.MemberLevels = info.MemberLevels;
+            pkt.MemberClassIds = info.MemberClassIds;
+            pkt.MemberLastOnlineUnixSeconds = info.MemberLastOnlineUnixSeconds;
+            pkt.CreatedUnixSeconds = info.CreatedUnixSeconds;
+            pkt.Notice = info.Notice;
+            pkt.LeaderboardRank = info.LeaderboardRank;
+            pkt.TotalPower = info.TotalPower;
             await SendStreamAsync(connection, pkt).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
             LogSendFailure(logger, nameof(GuildInfo), ex);
+        }
+    }
+
+    private static async Task DispatchGuildDirectoryAsync(IConnection connection, GuildDirectoryView view, ILogger logger)
+    {
+        try
+        {
+            using PacketScope<GuildDirectorySync> lease = PacketFactory<GuildDirectorySync>.Acquire();
+            GuildDirectorySync pkt = lease.Value;
+            pkt.Page = view.Page;
+            pkt.TotalGuilds = view.TotalGuilds;
+            pkt.TotalAllGuilds = view.TotalAllGuilds;
+            pkt.Sort = view.Sort;
+            pkt.Ranks = view.Ranks;
+            pkt.Names = view.Names;
+            pkt.Tags = view.Tags;
+            pkt.LeaderNames = view.LeaderNames;
+            pkt.MemberCounts = view.MemberCounts;
+            pkt.OnlineCounts = view.OnlineCounts;
+            pkt.MaxMembers = view.MaxMembers;
+            pkt.TotalLevels = view.TotalLevels;
+            pkt.AverageLevels = view.AverageLevels;
+            pkt.CreatedUnixSeconds = view.CreatedUnixSeconds;
+            pkt.Notices = view.Notices;
+            pkt.AppliedGuildTags = view.AppliedGuildTags;
+            await SendStreamAsync(connection, pkt).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            LogSendFailure(logger, nameof(GuildDirectorySync), ex);
+        }
+    }
+
+    private static async Task DispatchGuildApplicationsAsync(List<IConnection> targets, GuildApplicationsView view, ILogger logger)
+    {
+        try
+        {
+            using PacketScope<GuildApplicationsSync> lease = PacketFactory<GuildApplicationsSync>.Acquire();
+            GuildApplicationsSync pkt = lease.Value;
+            pkt.ApplicantNames = view.ApplicantNames;
+            pkt.ApplicantLevels = view.ApplicantLevels;
+            pkt.ApplicantClassIds = view.ApplicantClassIds;
+            pkt.ApplicantOnline = view.ApplicantOnline;
+            pkt.AppliedUnixSeconds = view.AppliedUnixSeconds;
+            await BroadcastToTargetsAsync(targets, pkt, nameof(GuildApplicationsSync), logger).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            LogSendFailure(logger, nameof(GuildApplicationsSync), ex);
+        }
+        finally
+        {
+            ListPool<IConnection>.Instance.Return(targets);
         }
     }
 

@@ -2110,6 +2110,10 @@ public sealed class AuthoritativeWorldMultiplayerTests
         {
         }
 
+        public void SendBlockedList(ulong connectionId, string[] names)
+        {
+        }
+
         public void SendTraderStock(ulong connectionId, in TraderStockSnapshot stock) =>
             this.TraderStocks.Add((connectionId, stock with
             {
@@ -2172,8 +2176,13 @@ public sealed class AuthoritativeWorldMultiplayerTests
         public void SendStaminaStatus(ulong connectionId, bool exhausted, uint refusalCount) =>
             this.StaminaStatuses.Add((connectionId, exhausted, refusalCount));
 
-        public void SendStructureChanged(ReadOnlySpan<ulong> recipientConnectionIds, int tileX, int tileY, byte structureType, byte doorState) =>
+        public void SendStructureChanged(ReadOnlySpan<ulong> recipientConnectionIds, int tileX, int tileY, byte structureType, byte doorState, bool isDamaged = false)
+        {
             this.StructureChanges.Add((tileX, tileY, structureType, doorState));
+            this.StructureDamageChanges.Add((tileX, tileY, structureType, doorState, isDamaged));
+        }
+
+        public List<(int TileX, int TileY, byte StructureType, byte DoorState, bool IsDamaged)> StructureDamageChanges { get; } = [];
 
         public List<(int TileX, int TileY, byte Stage, float Progress, bool IsDeconstruction)> ConstructionChanges { get; } = [];
 

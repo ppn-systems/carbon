@@ -113,6 +113,9 @@ internal sealed partial class WorldOutboundSink
         pkt.Weather = environment.Weather;
         pkt.RainIntensity = environment.RainIntensity;
         pkt.ServerTick = environment.ServerTick;
+        pkt.ActiveNightEvent = environment.ActiveNightEvent;
+        pkt.NightEventPhase = environment.NightEventPhase;
+        pkt.MoonPhaseOverride = environment.MoonPhaseOverride;
         await SendSingleStreamAsync(connection, pkt, nameof(WorldEnvironmentSync), logger).ConfigureAwait(false);
     }
 

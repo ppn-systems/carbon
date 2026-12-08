@@ -338,4 +338,64 @@ public sealed class AudioSettingsAndDirectorTests
     };
 
     private static Vector2 CenterOf(RectangleF rect) => new(rect.X + (rect.Width * 0.5f), rect.Y + (rect.Height * 0.5f));
+
+    [Fact]
+    public void Director_StatusTransitions_AndStructureSiege_PlayCuesWithoutAllocating()
+    {
+#pragma warning disable CA2000 // GameAudio owns the engine, which disposes backend.
+        SpyAudioBackend backend = new();
+        AudioCatalog catalog = AudioCatalog.Parse(File.ReadAllText(Path.Combine(s_audioRoot, "audio.json")));
+        using GameAudio audio = GameAudio.FromEngine(new AudioEngine(backend, catalog, new OggAssetSource(s_audioRoot)));
+#pragma warning restore CA2000
+        audio.Engine.LoadClips();
+        WorldSoundDirector director = new(audio);
+
+        WorldSoundFrame frame = Frame(WorldKind.Overworld, BiomeType.LushPlains);
+        RemoteEntityView slime = new(88UL, EntityKind.Monster, "slime", new Vector2(64f, 0f), Vector2.Zero, 8f, 30f, 100f);
+        RemoteEntityView[] initialRemotes = [slime];
+        director.Update(frame, initialRemotes, 0.016f);
+
+        int afterWarmup = backend.VoicesStarted;
+
+        // Local slimed transition plays status_slimed once.
+        frame.LocalVisualEffects = ActorVisualEffectMask.Slimed;
+        director.Update(frame, initialRemotes, 0.016f);
+        backend.VoicesStarted.Should().Be(afterWarmup + 1);
+
+        // Remote slime entering war_haste plays status_war_haste once.
+        RemoteEntityView enragedSlime = slime with { VisualEffects = ActorVisualEffectMask.WarHaste };
+        RemoteEntityView[] enragedRemotes = [enragedSlime];
+        director.Update(frame, enragedRemotes, 0.016f);
+        backend.VoicesStarted.Should().Be(afterWarmup + 2);
+
+        // Monster siege hit on a player structure plays structure_siege_hit.
+        director.OnPropImpact(
+            new PropImpactEvent(2, 3, new Vector2(80f, 112f), MapPropType.None, PropCategory.Structure, 10f, 90f, 100f, 0, IsDestroyed: false, WasTierBlocked: false),
+            isLocalStrike: false);
+        backend.VoicesStarted.Should().Be(afterWarmup + 3);
+
+        // Steady-state status tracking with remote monsters stays 0-alloc.
+        AllocationResult window = AllocationProbe.Measure(400, warmupIterations: 400, _ =>
+            director.Update(frame, enragedRemotes, 0.016f));
+        window.Bytes.Should().Be(0, $"remote status tracking allocates nothing per frame ({window})");
+    }
+
+    private sealed class SpyAudioBackend : IAudioBackend
+    {
+        private int _nextClipId = 1;
+        public bool IsAvailable => true;
+        public string DeviceName => "spy";
+        public int VoicesStarted { get; private set; }
+        public int LoadClip(ReadOnlySpan<short> pcm, int channels, int sampleRate) => _nextClipId++;
+        public void PlayVoice(int voice, int clip, float gain, float pitch, float pan, bool looping) => this.VoicesStarted++;
+        public void UpdateVoice(int voice, float gain, float pan) { }
+        public void StopVoice(int voice) { }
+        public bool IsVoicePlaying(int voice) => false;
+        public void StartStream(int stream, int channels, int sampleRate) { }
+        public int FreeStreamBuffers(int stream) => 4;
+        public void QueueStream(int stream, ReadOnlySpan<short> pcm) { }
+        public void SetStreamGain(int stream, float gain) { }
+        public void StopStream(int stream) { }
+        public void Dispose() { }
+    }
 }

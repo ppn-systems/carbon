@@ -9,4 +9,5 @@ internal readonly record struct OutboundStructureChange(
     int TileX,
     int TileY,
     byte StructureType,
-    byte DoorState);
+    byte DoorState,
+    bool IsDamaged = false);

@@ -33,6 +33,8 @@ public sealed class EnvironmentCommands
     [
         new DelegateSlashCommand(new CommandDescriptor("time", [], "/time <query|set|add|freeze> [value]", CommandPermissions.TimeQuery), this.ExecuteTimeAsync),
         new DelegateSlashCommand(new CommandDescriptor("weather", [], "/weather <clear|rain|thunder>", CommandPermissions.Weather), this.ExecuteWeatherAsync),
+        new DelegateSlashCommand(new CommandDescriptor("moon", [], "/moon [query|<phase>|auto]", CommandPermissions.TimeQuery), this.ExecuteMoonAsync),
+        new DelegateSlashCommand(new CommandDescriptor("event", [], "/event <bloodmoon|clear>", CommandPermissions.Weather), this.ExecuteEventAsync),
     ];
 
     private async Task<CommandOutcome> ExecuteTimeAsync(CommandInvocation invocation, CancellationToken ct)
@@ -131,5 +133,58 @@ public sealed class EnvironmentCommands
             ct: ct).ConfigureAwait(false);
 
         return CommandOutcome.Ok(CommandFeedbackCode.WeatherSet, res.Arg0, "0");
+    }
+
+    private async Task<CommandOutcome> ExecuteMoonAsync(CommandInvocation invocation, CancellationToken ct)
+    {
+        if (invocation.Args.Length == 0 || string.Equals(invocation.Args[0], "query", StringComparison.OrdinalIgnoreCase))
+        {
+            AdminWorldOutcome queryRes = await _world.SubmitAdminActionAsync(
+                new AdminWorldRequest(AdminWorldActionKind.QueryMoon, invocation.Caller.ConnectionId),
+                ct: ct).ConfigureAwait(false);
+            return CommandOutcome.Ok(
+                CommandFeedbackCode.MoonQuery,
+                queryRes.Arg0,
+                queryRes.Arg1,
+                queryRes.Flag ? CommandFeedbackTokens.Manual : CommandFeedbackTokens.Auto);
+        }
+
+        if (!_authorization.CanExecute(invocation.Caller, CommandPermissions.TimeSet))
+        {
+            return CommandOutcome.Fail(CommandFeedbackCode.PermissionDenied, "moon");
+        }
+
+        if (!CommandArgumentParser.TryParseMoonPhase(invocation.Args[0], out byte phaseOrAuto))
+        {
+            return CommandOutcome.Fail(CommandFeedbackCode.InvalidArgument, invocation.Args[0], CommandFeedbackTokens.Valid);
+        }
+
+        AdminWorldOutcome res = await _world.SubmitAdminActionAsync(
+            new AdminWorldRequest(AdminWorldActionKind.SetMoon, invocation.Caller.ConnectionId, IntArg0: phaseOrAuto),
+            ct: ct).ConfigureAwait(false);
+
+        return CommandOutcome.Ok(
+            CommandFeedbackCode.MoonSet,
+            res.Arg0,
+            res.Flag ? CommandFeedbackTokens.Manual : CommandFeedbackTokens.Auto);
+    }
+
+    private async Task<CommandOutcome> ExecuteEventAsync(CommandInvocation invocation, CancellationToken ct)
+    {
+        if (invocation.Args.Length < 1)
+        {
+            return CommandOutcome.Fail(CommandFeedbackCode.InvalidSyntax, "/event <bloodmoon|clear>");
+        }
+
+        if (!CommandArgumentParser.TryParseNightEvent(invocation.Args[0], out NightEventKind kind))
+        {
+            return CommandOutcome.Fail(CommandFeedbackCode.InvalidArgument, invocation.Args[0], CommandFeedbackTokens.Valid);
+        }
+
+        AdminWorldOutcome res = await _world.SubmitAdminActionAsync(
+            new AdminWorldRequest(AdminWorldActionKind.SetNightEvent, invocation.Caller.ConnectionId, IntArg0: (long)kind),
+            ct: ct).ConfigureAwait(false);
+
+        return CommandOutcome.Ok(CommandFeedbackCode.NightEventUpdated, res.Arg0, res.Arg1);
     }
 }
