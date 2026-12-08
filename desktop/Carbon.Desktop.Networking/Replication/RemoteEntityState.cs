@@ -53,6 +53,9 @@ internal sealed class RemoteEntityState
 
     /// <summary>Gets or sets the forge level and enchant glow of each worn armour piece (ADR-055).</summary>
     public RemoteArmorFx ArmorFx { get; set; }
+
+    /// <summary>Gets or sets the replicated status effects and rare spawn traits (ADR-067).</summary>
+    public ActorVisualEffectMask VisualEffects { get; set; }
     public LootCurrency LootCurrency { get; init; }
     public ulong LootOwnerNetworkId { get; init; }
     public float LootProtectionRemaining { get; set; }
@@ -112,6 +115,7 @@ internal sealed class RemoteEntityState
         WeaponUpgradeLevel = pkt.WeaponUpgradeLevel,
         WeaponEnchantLines = pkt.WeaponEnchantLines,
         ArmorFx = ArmorFxOf(pkt.HeadUpgradeLevel, pkt.HeadEnchantGlow, pkt.ChestUpgradeLevel, pkt.ChestEnchantGlow, pkt.LegsUpgradeLevel, pkt.LegsEnchantGlow, pkt.FeetUpgradeLevel, pkt.FeetEnchantGlow),
+        VisualEffects = (ActorVisualEffectMask)pkt.VisualEffects,
         LootCurrency = pkt.LootCurrency,
         LootOwnerNetworkId = pkt.LootOwnerNetworkId,
         LootProtectionRemaining = pkt.LootProtectionMs / 1000f,
@@ -205,6 +209,12 @@ internal sealed class RemoteEntityState
         if (index < jumpHeights.Length)
         {
             this.JumpHeight = jumpHeights[index];
+        }
+
+        ReadOnlySpan<ushort> visualEffects = pkt.VisualEffects.Span;
+        if (index < visualEffects.Length)
+        {
+            this.VisualEffects = (ActorVisualEffectMask)visualEffects[index];
         }
 
         _ = this.Interpolation.PushSnapshot(new TransformSnapshot(

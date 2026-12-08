@@ -935,10 +935,11 @@ public sealed partial class MultiplayerSession : IGameplayPacketTransport
         int tileY = pkt.TileY;
         byte structureType = pkt.StructureType;
         byte doorState = pkt.DoorState;
-        this.PostWorldMutation(WorldInboxEvent.ForStructureChanged(tileX, tileY, structureType, doorState));
+        bool isDamaged = pkt.IsDamaged;
+        this.PostWorldMutation(WorldInboxEvent.ForStructureChanged(tileX, tileY, structureType, doorState, isDamaged));
     }
 
-    void IWorldInboxHandler.ApplyMapStructureChanged(int tileX, int tileY, byte structureType, byte doorState)
+    void IWorldInboxHandler.ApplyMapStructureChanged(int tileX, int tileY, byte structureType, byte doorState, bool isDamaged)
     {
         lock (_world.Gate)
         {
@@ -947,7 +948,7 @@ public sealed partial class MultiplayerSession : IGameplayPacketTransport
                 return;
             }
 
-            _mapMutations.ApplyStructureChanged(_world.ChunkWorld, tileX, tileY, structureType, doorState);
+            _mapMutations.ApplyStructureChanged(_world.ChunkWorld, tileX, tileY, structureType, doorState, isDamaged);
         }
     }
 

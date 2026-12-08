@@ -6,8 +6,11 @@ using System.Numerics;
 using Carbon.Abstractions.World;
 using Carbon.Application.World.StatusEffects;
 using Carbon.Combat.Statuses;
+using Carbon.Contracts.Entities;
 using Carbon.Creatures;
+using Carbon.Maps.Hydrology;
 using Carbon.Simulation.ECS;
+using Carbon.Simulation.Networking;
 using Carbon.Simulation.World;
 using Carbon.Survival.Components;
 using Carbon.Survival.Config;
@@ -196,6 +199,28 @@ public sealed class StatusEffectServiceTests
         }
 
         rootedCount.Should().BeGreaterThan(0).And.BeLessThan(40, "rare slime root procs randomly per hit");
+    }
+
+    [Fact]
+    public void StatusMutations_WhenVisualMaskChanges_MarkEntityCustomDirty()
+    {
+        Harness h = new(entropyLabel: 11UL);
+        h.Simulation.ClearAllDirtyFlags();
+
+        h.Service.Apply(h.Player, "burning", StatusSource.Monster, 101).Should().BeTrue();
+        h.Buffer.ActiveVisualMask.Should().HaveFlag(ActorVisualEffectMask.Burning);
+        h.Simulation.GetDirtyFlags(h.Player).Should().HaveFlag(EntityDirtyMask.Custom);
+
+        h.Simulation.ClearAllDirtyFlags();
+        h.Service.ExtinguishInWater(h.Player, WaterDepthTier.Shallow).Should().BeTrue();
+        h.Buffer.ActiveVisualMask.Should().NotHaveFlag(ActorVisualEffectMask.Burning);
+        h.Simulation.GetDirtyFlags(h.Player).Should().HaveFlag(EntityDirtyMask.Custom);
+
+        h.Service.Apply(h.Player, "slimed", StatusSource.Monster, 101).Should().BeTrue();
+        h.Simulation.ClearAllDirtyFlags();
+        h.Service.Clear(h.Player);
+        h.Buffer.ActiveVisualMask.Should().Be(ActorVisualEffectMask.None);
+        h.Simulation.GetDirtyFlags(h.Player).Should().HaveFlag(EntityDirtyMask.Custom);
     }
 
     private static List<ulong> ProcTicks(ulong entropyLabel)

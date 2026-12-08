@@ -58,7 +58,7 @@ internal sealed class StatusRecordingSink : IWorldOutboundSink
     {
     }
 
-    public void SendStructureChanged(ReadOnlySpan<ulong> recipientConnectionIds, int tileX, int tileY, byte structureType, byte doorState)
+    public void SendStructureChanged(ReadOnlySpan<ulong> recipientConnectionIds, int tileX, int tileY, byte structureType, byte doorState, bool isDamaged = false)
     {
     }
 

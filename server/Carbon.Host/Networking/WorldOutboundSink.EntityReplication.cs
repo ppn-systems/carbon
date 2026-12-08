@@ -210,6 +210,7 @@ internal sealed partial class WorldOutboundSink
             pkt.WeaponEnchantLines = spawn.WeaponEnchantLines;
             ArmorFxSnapshot spawnFx = spawn.ArmorFx;
             FillArmorFx(pkt, in spawnFx);
+            pkt.VisualEffects = spawn.VisualEffects;
 
             await SendStreamAsync(connection, pkt).ConfigureAwait(false);
         }
@@ -330,6 +331,7 @@ internal sealed partial class WorldOutboundSink
         pkt.VelocitiesY = columns.VelocitiesY;
         pkt.CurrentHealths = columns.Healths;
         pkt.JumpHeights = columns.JumpHeights;
+        pkt.VisualEffects = columns.VisualEffects;
     }
 
     // The columns go back to the pool after the send; the (possibly pooled) packet must not keep pointing at them.
@@ -342,5 +344,6 @@ internal sealed partial class WorldOutboundSink
         pkt.VelocitiesY = ReadOnlyMemory<float>.Empty;
         pkt.CurrentHealths = ReadOnlyMemory<float>.Empty;
         pkt.JumpHeights = ReadOnlyMemory<float>.Empty;
+        pkt.VisualEffects = ReadOnlyMemory<ushort>.Empty;
     }
 }

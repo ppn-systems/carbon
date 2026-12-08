@@ -1,0 +1,63 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using Carbon.Contracts.Common;
+using Carbon.Contracts.Entities;
+using Carbon.Contracts.Entities.S2C;
+using Carbon.Contracts.Maps.S2C;
+using Xunit;
+
+namespace Carbon.Contracts.Tests;
+
+/// <summary>
+/// ADR-067: <see cref="EntitySpawn.VisualEffects"/>, <see cref="EntityDeltaBatch.VisualEffects"/>, and
+/// <see cref="MapStructureChanged.IsDamaged"/> survive wire round-trips cleanly.
+/// </summary>
+public sealed class ActorVisualEffectsPacketTests
+{
+    [Fact]
+    public void WireProtocol_Version_IsAtLeast22() =>
+        Assert.True(WireProtocol.Version >= 22);
+
+    [Fact]
+    public void EntitySpawn_AndDeltaBatch_RoundTrip_PreservesVisualEffectMasks()
+    {
+        ushort expectedMask = (ushort)(ActorVisualEffectMask.Slimed | ActorVisualEffectMask.WarHaste | ActorVisualEffectMask.RareSlimedTrait);
+        using EntitySpawn spawn = new() { NetworkId = 42UL, VisualEffects = expectedMask };
+        using EntitySpawn spawnCopy = EntitySpawn.Deserialize(spawn.Serialize());
+        Assert.Equal(expectedMask, spawnCopy.VisualEffects);
+
+        using EntityDeltaBatch batch = new()
+        {
+            ServerTick = 10UL,
+            NetworkIds = new[] { 42UL, 43UL },
+            PositionsX = new[] { 10f, 20f },
+            PositionsY = new[] { 30f, 40f },
+            VelocitiesX = new[] { 0f, 1f },
+            VelocitiesY = new[] { 0f, -1f },
+            CurrentHealths = new[] { 50f, 100f },
+            VisualEffects = new[] { expectedMask, (ushort)ActorVisualEffectMask.Burning },
+        };
+        using EntityDeltaBatch batchCopy = EntityDeltaBatch.Deserialize(batch.Serialize());
+        ushort[] expectedEffects = [expectedMask, (ushort)ActorVisualEffectMask.Burning];
+        Assert.Equal(expectedEffects, batchCopy.VisualEffects.ToArray());
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void MapStructureChanged_RoundTrip_PreservesIsDamaged(bool damaged)
+    {
+        using MapStructureChanged pkt = new()
+        {
+            TileX = 12,
+            TileY = -5,
+            StructureType = damaged ? (byte)0 : (byte)1,
+            DoorState = 0,
+            IsDamaged = damaged,
+        };
+        using MapStructureChanged copy = MapStructureChanged.Deserialize(pkt.Serialize());
+        Assert.Equal(12, copy.TileX);
+        Assert.Equal(-5, copy.TileY);
+        Assert.Equal(damaged, copy.IsDamaged);
+    }
+}

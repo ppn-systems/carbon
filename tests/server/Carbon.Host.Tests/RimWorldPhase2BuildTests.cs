@@ -289,4 +289,34 @@ public sealed class RimWorldPhase2BuildTests
 
         throw new InvalidOperationException($"No clear tile found near spawn for {type}.");
     }
+
+    [Fact]
+    public void DamageStructureFromMonster_ReplicatesIsDamagedTrue_WhilePlacementKeepsIsDamagedFalse()
+    {
+        RecordingOutboundSink sink = new();
+        AuthoritativeWorld world = CreateEmptyWorld(sink);
+        EnterPlayer(
+            world,
+            "WallOwner",
+            new ItemSlot(StarterGameCatalog.WoodHammer, 1, 0UL, 120f),
+            new ItemSlot(StarterGameCatalog.WoodLog, 30));
+        Vector2 spawnPos = world.DefaultSpawnWorldPosition;
+        int tx = (int)MathF.Floor(spawnPos.X / TileSize);
+        int ty = (int)MathF.Floor(spawnPos.Y / TileSize);
+        (int wallX, int wallY) = FindValidTile(world, tx, ty, StructureType.WoodWall);
+
+        world.TryPlaceStructure(BuilderConn, wallX, wallY, StructureType.WoodWall).Status.Should().Be(OpStatus.Ok);
+        for (int i = 0; i < 160; i++)
+        {
+            world.StepFixedTick();
+        }
+
+        sink.StructureDamageChanges.Should().Contain(x => x.TileX == wallX && x.TileY == wallY && !x.IsDamaged);
+        sink.StructureDamageChanges.Clear();
+
+        world.DamageStructureFromMonster(wallX, wallY, 25f).Should().Be(BuildOutcomeCode.Ok);
+        world.StepFixedTick();
+
+        sink.StructureDamageChanges.Should().ContainSingle(x => x.TileX == wallX && x.TileY == wallY && x.IsDamaged);
+    }
 }

@@ -294,7 +294,7 @@ internal sealed class ConstructionService
         if (result.IsSuccess)
         {
             this.MarkFootprintDirty(result);
-            this.QueueFootprintStructureChanges(result);
+            this.QueueFootprintStructureChanges(result, isDamaged: true);
             if (result.Stage == ConstructionStage.Removed)
             {
                 this.QueueConstructionChange(result.AnchorX, result.AnchorY, StructureType.None, StructureRotation.North, ConstructionStage.Removed, result.Width, result.Height, 0f, isDeconstruction: true);
@@ -352,7 +352,7 @@ internal sealed class ConstructionService
         if (result.IsSuccess)
         {
             this.MarkFootprintDirty(result);
-            this.QueueFootprintStructureChanges(result);
+            this.QueueFootprintStructureChanges(result, isDamaged: true);
             if (result.Stage == ConstructionStage.Removed)
             {
                 // Clears a deconstruction bar that may be showing on the destroyed structure.
@@ -595,7 +595,7 @@ internal sealed class ConstructionService
             Chunk2D.ToChunkCoord(result.AnchorY + height - 1)));
     }
 
-    private void QueueFootprintStructureChanges(in BuildMutationOutcome result)
+    private void QueueFootprintStructureChanges(in BuildMutationOutcome result, bool isDamaged = false)
     {
         for (int dy = 0; dy < result.Height; dy++)
         {
@@ -616,7 +616,8 @@ internal sealed class ConstructionService
                     tx,
                     ty,
                     (byte)tile.Type,
-                    (byte)tile.DoorState));
+                    (byte)tile.DoorState,
+                    isDamaged));
             }
         }
     }

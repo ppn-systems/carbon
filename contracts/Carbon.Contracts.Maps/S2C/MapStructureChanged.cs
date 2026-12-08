@@ -33,4 +33,8 @@ public sealed partial class MapStructureChanged : PacketBase<MapStructureChanged
     /// <summary>Door state (<c>Carbon.Maps.Building.DoorState</c>).</summary>
     [SerializeOrder(3)]
     public byte DoorState { get; set; }
+
+    /// <summary>Whether the update was caused by damage rather than placement, repair, or toggle (ADR-067).</summary>
+    [SerializeOrder(4)]
+    public bool IsDamaged { get; set; }
 }

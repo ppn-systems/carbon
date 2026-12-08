@@ -1489,6 +1489,57 @@
       "cooldownMs": 0,
       "priority": 50,
       "stream": true
+    },
+    {
+      "id": "status_slimed",
+      "files": [
+        "sfx/world/splash_1.ogg",
+        "sfx/world/splash_2.ogg"
+      ],
+      "bus": "sfx",
+      "volume": 0.78,
+      "pitchMin": 0.58,
+      "pitchMax": 0.72,
+      "volumeJitter": 0.08,
+      "maxInstances": 3,
+      "cooldownMs": 250,
+      "priority": 72,
+      "spatial": true,
+      "maxDistance": 640
+    },
+    {
+      "id": "status_war_haste",
+      "files": [
+        "sfx/combat/boss_enrage.ogg"
+      ],
+      "bus": "sfx",
+      "volume": 0.62,
+      "pitchMin": 1.35,
+      "pitchMax": 1.55,
+      "volumeJitter": 0.06,
+      "maxInstances": 3,
+      "cooldownMs": 400,
+      "priority": 70,
+      "spatial": true,
+      "maxDistance": 700
+    },
+    {
+      "id": "structure_siege_hit",
+      "files": [
+        "sfx/world/harvest_chop_1.ogg",
+        "sfx/world/harvest_chop_2.ogg",
+        "sfx/world/harvest_chop_3.ogg"
+      ],
+      "bus": "sfx",
+      "volume": 0.75,
+      "pitchMin": 0.62,
+      "pitchMax": 0.76,
+      "volumeJitter": 0.08,
+      "maxInstances": 3,
+      "cooldownMs": 180,
+      "priority": 64,
+      "spatial": true,
+      "maxDistance": 720
     }
   ]
 }

@@ -33,6 +33,9 @@ internal static class AudioCueIds
     public const string DoorClose = "door_close";
     public const string BuildPlace = "build_place";
     public const string BuildBreak = "build_break";
+    public const string StructureSiegeHit = "structure_siege_hit";
+    public const string StatusSlimed = "status_slimed";
+    public const string StatusWarHaste = "status_war_haste";
     public const string Campfire = "campfire_crackle";
     public const string Rain = "rain_loop";
     public const string ForgeCharge = "forge_charge";

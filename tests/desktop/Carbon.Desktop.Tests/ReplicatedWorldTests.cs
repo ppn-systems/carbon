@@ -88,7 +88,7 @@ public sealed class ReplicatedWorldTests
 
         public void ApplyMapPropChanged(int tileX, int tileY, float durability, bool isDestroyed, TreeGrowthStage stage) => this.Record($"prop {tileX},{tileY}");
 
-        public void ApplyMapStructureChanged(int tileX, int tileY, byte structureType, byte doorState) => this.Record($"structure {tileX},{tileY}");
+        public void ApplyMapStructureChanged(int tileX, int tileY, byte structureType, byte doorState, bool isDamaged) => this.Record($"structure {tileX},{tileY}");
 
         public void ApplyConstructionMarker(ConstructionMarker marker) => this.Record("marker");
 

@@ -121,6 +121,7 @@ public sealed class CreatureSystems
             Carbon.Combat.Statuses.StatusEffectBuffer buffer = w.Entities
                 .GetAttachmentStore<Carbon.Combat.Statuses.StatusEffectBuffer>()
                 .GetOrAdd(entity, static () => new Carbon.Combat.Statuses.StatusEffectBuffer());
+            Carbon.Contracts.Entities.ActorVisualEffectMask beforeVisual = buffer.ActiveVisualMask;
             ushort tickRate = (ushort)Math.Clamp(w.Clock.TickRate, 1, ushort.MaxValue);
             Carbon.Combat.Statuses.ActiveStatusEffect active = Carbon.Combat.Statuses.Config.StatusEffectCatalog.CreateActive(
                 effectDef,
@@ -130,6 +131,10 @@ public sealed class CreatureSystems
                 def.ArchetypeId,
                 level: def.Behavior.FleeStatusEffectLevel);
             _ = buffer.ApplyOrRefresh(in active);
+            if (buffer.ActiveVisualMask != beforeVisual)
+            {
+                w.MarkDirty(entity, Carbon.Simulation.Networking.EntityDirtyMask.Custom);
+            }
         });
         AttackSystem attacks = new(catalog.AttackProfiles, effects);
         MonsterBrainSystem brain = new(catalog, attacks);

@@ -175,7 +175,8 @@ public sealed class StatusEffectCatalog
             DamageDealtMultiplier: definition.DamageDealtMultiplierAt(resolved),
             ViewRadiusMultiplier: definition.ViewRadiusMultiplierAt(resolved),
             ExtinguishedByWater: definition.ExtinguishedByWater,
-            IsPercentMaxHealth: definition.IsPercentMaxHealth);
+            IsPercentMaxHealth: definition.IsPercentMaxHealth,
+            VisualMask: definition.VisualMask);
     }
 
     /// <summary>

@@ -37,6 +37,8 @@ internal readonly struct WorldInboxEvent
 
     public byte DoorState { get; init; }
 
+    public bool IsDamaged { get; init; }
+
     public ConstructionMarker Marker { get; init; }
 
     public string? WorldId { get; init; }
@@ -100,7 +102,7 @@ internal readonly struct WorldInboxEvent
             GrowthStage = growthStage,
         };
 
-    public static WorldInboxEvent ForStructureChanged(int tileX, int tileY, byte structureType, byte doorState) =>
+    public static WorldInboxEvent ForStructureChanged(int tileX, int tileY, byte structureType, byte doorState, bool isDamaged = false) =>
         new()
         {
             Kind = WorldInboxEventKind.MapStructureChanged,
@@ -108,6 +110,7 @@ internal readonly struct WorldInboxEvent
             TileY = tileY,
             StructureType = structureType,
             DoorState = doorState,
+            IsDamaged = isDamaged,
         };
 
     public static WorldInboxEvent ForConstructionMarker(ConstructionMarker marker) =>

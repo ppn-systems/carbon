@@ -4,6 +4,7 @@ using System;
 using System.Numerics;
 using Carbon.Combat.Components;
 using Carbon.Combat.Events;
+using Carbon.Contracts.Entities;
 using Carbon.Simulation.Clock;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.ECS.Components;
@@ -43,7 +44,13 @@ public sealed class StatusEffectSystem : ISimulationSystem
                 continue;
             }
 
+            ActorVisualEffectMask beforeVisual = buffer.ActiveVisualMask;
             buffer.AdvanceTick(entity, pulses, out int pulseCount);
+            if (buffer.ActiveVisualMask != beforeVisual)
+            {
+                world.MarkDirty(entity, EntityDirtyMask.Custom);
+            }
+
             CrowdControlMask controlMask = buffer.ActiveControlMask;
 
             float moveScale = buffer.MoveSpeedScale;

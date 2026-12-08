@@ -2,6 +2,7 @@
 
 using System.Numerics;
 using Carbon.Combat.Statuses.Config;
+using Carbon.Contracts.Entities;
 using Carbon.Desktop.Abstractions.StatusEffects;
 using Carbon.Desktop.Rendering.Feedback;
 using Carbon.Desktop.Hud;
@@ -156,6 +157,16 @@ public sealed class StatusEffectStripTests
         shipped.TryGetByKey("slimed", out StatusEffectDefinition slimedDef).Should().BeTrue();
         slimedDef.Root.Should().BeTrue("slimed roots the player in place");
         StatusEffectTints.ForTelegraph("slimed").Should().Be(StatusEffectTints.Slimed);
+        slimedDef.VisualMask.Should().Be(ActorVisualEffectMask.Slimed);
+
+        shipped.TryGetByKey("war_haste", out StatusEffectDefinition hasteDef).Should().BeTrue();
+        hasteDef.VisualMask.Should().Be(ActorVisualEffectMask.WarHaste);
+
+        shipped.TryGetByKey("stunned", out StatusEffectDefinition stunDef).Should().BeTrue();
+        stunDef.VisualMask.Should().Be(ActorVisualEffectMask.Stunned);
+
+        shipped.TryGetByKey("burning", out StatusEffectDefinition burnDef).Should().BeTrue();
+        burnDef.VisualMask.Should().Be(ActorVisualEffectMask.Burning);
     }
 
     [Fact]

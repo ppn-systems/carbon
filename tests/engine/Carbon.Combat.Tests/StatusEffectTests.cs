@@ -7,9 +7,11 @@ using Carbon.Combat.Components;
 using Carbon.Combat.Events;
 using Carbon.Combat.Statuses;
 using Carbon.Combat.Statuses.Config;
+using Carbon.Contracts.Entities;
 using Carbon.Simulation.Clock;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.ECS.Components;
+using Carbon.Simulation.Networking;
 using Carbon.Simulation.World;
 using FluentAssertions;
 using Xunit;
@@ -371,6 +373,27 @@ public sealed class StatusEffectTests
         CombatStateComponent combat = world.Entities.GetComponent<CombatStateComponent>(target);
         combat.CanMove.Should().BeFalse();
         combat.CanAct.Should().BeTrue("root glues feet in place without stunning attacks");
+    }
+
+    [Fact]
+    public void ActiveVisualMask_ReflectsEffects_AndExpiryMarksCustomDirty()
+    {
+        (WorldSimulation world, Entity target, StatusEffectBuffer buffer) = CreateWorld(health: 100f);
+        ActiveStatusEffect slimed = Create("slimed");
+        ActiveStatusEffect haste = Create("war_haste", level: 2);
+        ActiveStatusEffect burning = Create("burning");
+        buffer.ApplyOrRefresh(in slimed).Should().BeTrue();
+        buffer.ApplyOrRefresh(in haste).Should().BeTrue();
+        buffer.ApplyOrRefresh(in burning).Should().BeTrue();
+
+        buffer.ActiveVisualMask.Should().Be(ActorVisualEffectMask.Slimed | ActorVisualEffectMask.WarHaste | ActorVisualEffectMask.Burning);
+
+        // Clear initial dirty flags, then step past slimed duration (2 s = 60 ticks at 30 Hz).
+        world.ClearAllDirtyFlags();
+        Step(world, 60);
+
+        buffer.ActiveVisualMask.Should().NotHaveFlag(ActorVisualEffectMask.Slimed);
+        world.GetDirtyFlags(target).Should().HaveFlag(EntityDirtyMask.Custom);
     }
 
     private static ActiveStatusEffect Create(string key, byte level = 1)

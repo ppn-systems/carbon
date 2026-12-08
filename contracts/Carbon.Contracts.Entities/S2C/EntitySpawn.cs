@@ -159,4 +159,8 @@ public sealed partial class EntitySpawn : PacketBase<EntitySpawn>, IPacketStatic
     /// <summary>Packed <c>EnchantGlow</c> of the worn feet armour piece, for its enchant aura on other players (ADR-055).</summary>
     [SerializeOrder(34)]
     public byte FeetEnchantGlow { get; set; }
+
+    /// <summary>Packed <see cref="ActorVisualEffectMask"/> active status effects and rare spawn traits (ADR-067).</summary>
+    [SerializeOrder(35)]
+    public ushort VisualEffects { get; set; }
 }

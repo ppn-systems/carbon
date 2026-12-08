@@ -42,6 +42,7 @@ namespace Carbon.Desktop.Abstractions.World;
 /// <param name="SpawnAgeSeconds">Seconds since this entity first appeared in the Area of Interest; drives the spawn fade-in. Infinity means fully settled.</param>
 /// <param name="ArmorFx">Forge level and packed enchant glow of each worn armour piece of a player (ADR-055).</param>
 /// <param name="WeaponEnchantLines">Packed <c>EnchantGlow</c> (line count and dominant category) of the equipped weapon or loot drop, for its enchant aura.</param>
+/// <param name="VisualEffects">Replicated status effects and rare spawn traits (ADR-067).</param>
 public readonly record struct RemoteEntityView(
     ulong NetworkId,
     EntityKind Kind,
@@ -74,4 +75,5 @@ public readonly record struct RemoteEntityView(
     float JumpHeight = 0f,
     float SpawnAgeSeconds = float.PositiveInfinity,
     byte WeaponEnchantLines = 0,
-    RemoteArmorFx ArmorFx = default);
+    RemoteArmorFx ArmorFx = default,
+    ActorVisualEffectMask VisualEffects = ActorVisualEffectMask.None);

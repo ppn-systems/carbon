@@ -95,7 +95,13 @@ internal sealed class WorldActorRenderer(IVectorArtStore? art)
         _slowTrail.Update(footPos, animTime - _slowTrailTime, IsSlowed(world));
         _slowTrailTime = animTime;
         _slowTrail.Draw(batch, col.Radius * 1.1f);
-        if (IsRooted(world))
+        ActorVisualEffectMask localVfx = ResolveLocalVisualEffects(world);
+        if ((localVfx & ActorVisualEffectMask.WarHaste) != 0)
+        {
+            DrawWarHasteFeet(batch, footPos, col.Radius, animTime);
+        }
+
+        if ((localVfx & ActorVisualEffectMask.Slimed) != 0)
         {
             DrawSlimedFeet(batch, footPos, col.Radius, animTime);
         }
@@ -224,6 +230,7 @@ internal sealed class WorldActorRenderer(IVectorArtStore? art)
                 palette,
                 loadout,
                 art,
+                overlays: (localVfx & ActorVisualEffectMask.WarHaste) != 0 ? RigOverlay.EnrageAura : RigOverlay.None,
                 overlayTime: animTime,
                 jumpPose: jumpPose,
                 layers: _animStates.Update(LocalActorTrackKey, rig, clip, eval, isNorm, animTime) with
@@ -233,6 +240,10 @@ internal sealed class WorldActorRenderer(IVectorArtStore? art)
                     CapeRadians = secondary.CapeRadians,
                     TailRadians = secondary.TailRadians,
                 });
+            if (!downed && (localVfx & (ActorVisualEffectMask.Stunned | ActorVisualEffectMask.Burning | ActorVisualEffectMask.Poisoned | ActorVisualEffectMask.Bleeding)) != 0)
+            {
+                DrawActorStatusParticles(batch, footPos + jumpOffset, col.Radius, rig.WorldHeight, localVfx, animTime, 1UL);
+            }
             if (!downed && restClip is null)
             {
                 WeaponTrailRenderer.Draw(batch, rig, equipped, footPos + jumpOffset + new Vector2(0f, suppressWade ? 0f : wade.Sink), dir8, in action, loadout.WeaponUpgradeLevel);
@@ -327,6 +338,37 @@ internal sealed class WorldActorRenderer(IVectorArtStore? art)
             batch.DrawCircle(footPos, pulse + 3f, new ColorRgba(250, 204, 21, 160), 18, 1.1f);
         }
 
+        ActorVisualEffectMask vfx = remote.VisualEffects;
+        if ((vfx & ActorVisualEffectMask.RareSlimedTrait) != 0)
+        {
+            DrawRareSlimeAura(batch, footPos, r, animTime);
+        }
+
+        if ((vfx & ActorVisualEffectMask.WarHaste) != 0)
+        {
+            DrawWarHasteFeet(batch, footPos, r, animTime);
+        }
+
+        if ((vfx & ActorVisualEffectMask.Slimed) != 0)
+        {
+            DrawSlimedFeet(batch, footPos, r, animTime);
+        }
+
+        if ((vfx & ActorVisualEffectMask.Slowed) != 0 && (vfx & ActorVisualEffectMask.Slimed) == 0)
+        {
+            batch.DrawCircle(footPos + new Vector2(0f, 1f), r * 1.25f, new ColorRgba(96, 165, 250, 170), segments: 12, thickness: 1.3f);
+        }
+
+        if ((vfx & ActorVisualEffectMask.Frostbite) != 0)
+        {
+            batch.DrawCircle(footPos + new Vector2(0f, 1f), r * 1.32f, new ColorRgba(125, 211, 252, 185), segments: 12, thickness: 1.4f);
+        }
+
+        if ((vfx & ActorVisualEffectMask.IronAegis) != 0)
+        {
+            batch.DrawCircle(footPos + new Vector2(0f, 1f), r * 1.45f, new ColorRgba(250, 204, 21, 180), segments: 14, thickness: 1.4f);
+        }
+
         if (art is not null)
         {
             CompiledVectorRig? rig = null;
@@ -385,6 +427,11 @@ internal sealed class WorldActorRenderer(IVectorArtStore? art)
                 {
                     clip = "idle";
                 }
+
+                if ((vfx & ActorVisualEffectMask.WarHaste) != 0)
+                {
+                    overlays |= RigOverlay.EnrageAura;
+                }
             }
             else if (remote.Kind == EntityKind.Npc && art.TryGetNpc(remote.ArchetypeId, out rig))
             {
@@ -419,7 +466,7 @@ internal sealed class WorldActorRenderer(IVectorArtStore? art)
                 // Night empowerment, elite status and boss enrage are painted on the rig (eye-glow, aura, crown, flames), never as lights.
                 overlays = ((world.AuthoritativeIsNight ?? (atmosphere.Night > 0.4f)) ? RigOverlay.NightGlow : RigOverlay.None) |
                            ((rig.IsElite || remote.Rank >= MonsterRank.Elite) ? RigOverlay.EliteCrown : RigOverlay.None) |
-                           (BossEnrage.IsEnraged(remote.Rank, remote.CurrentHealth, remote.MaxHealth) ? RigOverlay.EnrageAura : RigOverlay.None);
+                           ((BossEnrage.IsEnraged(remote.Rank, remote.CurrentHealth, remote.MaxHealth) || (vfx & ActorVisualEffectMask.WarHaste) != 0) ? RigOverlay.EnrageAura : RigOverlay.None);
                 if (remote.Attack.IsActive)
                 {
                     // Server-authoritative phase timeline (ADR-013): kind-specific clip, beats aligned to phase markers.
@@ -520,11 +567,21 @@ internal sealed class WorldActorRenderer(IVectorArtStore? art)
                     WadingRenderer.DrawFront(batch, art, world.ChunkWorld.TileSize, footPos, in wade, remote.Velocity, animTime, wadeSeed);
                 }
 
+                if (!remoteDead && (vfx & (ActorVisualEffectMask.Stunned | ActorVisualEffectMask.Burning | ActorVisualEffectMask.Poisoned | ActorVisualEffectMask.Bleeding)) != 0)
+                {
+                    float particleHeight = heightOverride > 0f ? heightOverride : rig.WorldHeight;
+                    DrawActorStatusParticles(batch, footPos + jumpOffset, r, particleHeight * spawnScale, vfx, animTime, remote.NetworkId);
+                }
+
                 return;
             }
         }
 
         batch.FillCircle(remote.Position + jumpOffset, r, new ColorRgba(250, 204, 21, 255));
+        if ((vfx & (ActorVisualEffectMask.Stunned | ActorVisualEffectMask.Burning | ActorVisualEffectMask.Poisoned | ActorVisualEffectMask.Bleeding)) != 0)
+        {
+            DrawActorStatusParticles(batch, footPos + jumpOffset, r, r * 2f, vfx, animTime, remote.NetworkId);
+        }
     }
 
     // Speed along the screen-horizontal facing: the rigs draw side views mirrored, so the spring lag follows the facing
@@ -618,18 +675,42 @@ internal sealed class WorldActorRenderer(IVectorArtStore? art)
         return false;
     }
 
-    private static bool IsRooted(IWorldCombatView world)
+    private static ActorVisualEffectMask ResolveLocalVisualEffects(IWorldCombatView world)
     {
+        ActorVisualEffectMask mask = ActorVisualEffectMask.None;
         IReadOnlyList<LocalStatusEffect> effects = world.LocalStatusEffects;
         for (int i = 0; i < effects.Count; i++)
         {
-            if (world.StatusEffectDefinitions.TryGet(effects[i].EffectId, out StatusEffectDefinition def) && def.Root)
+            if (world.StatusEffectDefinitions.TryGet(effects[i].EffectId, out StatusEffectDefinition def))
             {
-                return true;
+                mask |= def.VisualMask;
             }
         }
 
-        return false;
+        return mask;
+    }
+
+    private static void DrawRareSlimeAura(GeometryBatch batch, Vector2 footPos, float radius, float animTime)
+    {
+        float pulse = 0.92f + (0.08f * MathF.Sin(animTime * 4.5f));
+        ColorRgba ring = new(74, 222, 128, 175);
+        ColorRgba droplet = new(163, 230, 53, 215);
+        batch.DrawCircle(footPos + new Vector2(0f, 1f), radius * 1.28f * pulse, ring, segments: 12, thickness: 1.4f);
+        for (int i = 0; i < 3; i++)
+        {
+            float angle = (animTime * 2.1f) + (i * (MathF.Tau / 3f));
+            Vector2 p = footPos + new Vector2(MathF.Cos(angle) * radius * 1.15f, -3f + (MathF.Sin(angle) * radius * 0.45f));
+            batch.FillCircle(p, 1.8f, droplet, segments: 6);
+        }
+    }
+
+    private static void DrawWarHasteFeet(GeometryBatch batch, Vector2 footPos, float radius, float animTime)
+    {
+        float pulse = 0.9f + (0.14f * MathF.Sin(animTime * 11f));
+        ColorRgba outer = new(239, 68, 68, 210);
+        ColorRgba inner = new(249, 115, 22, 150);
+        batch.DrawCircle(footPos + new Vector2(0f, 1f), radius * 1.42f * pulse, outer, segments: 14, thickness: 1.8f);
+        batch.FillCircle(footPos + new Vector2(0f, 1f), radius * 1.1f * pulse, inner, segments: 12);
     }
 
     private static void DrawSlimedFeet(GeometryBatch batch, Vector2 footPos, float radius, float animTime)
@@ -639,6 +720,61 @@ internal sealed class WorldActorRenderer(IVectorArtStore? art)
         ColorRgba brightSlime = new(134, 239, 108, 220);
         batch.FillCircle(footPos + new Vector2(0f, 1f), radius * 1.35f * pulse, darkSlime, segments: 12);
         batch.DrawCircle(footPos + new Vector2(0f, 1f), radius * 1.4f * pulse, brightSlime, segments: 12, thickness: 1.5f);
+    }
+
+    private static void DrawActorStatusParticles(
+        GeometryBatch batch,
+        Vector2 footPos,
+        float radius,
+        float actorHeight,
+        ActorVisualEffectMask vfx,
+        float animTime,
+        ulong seed)
+    {
+        float phaseSeed = seed % 17 * 0.37f;
+        if ((vfx & ActorVisualEffectMask.Stunned) != 0)
+        {
+            Vector2 headCenter = footPos + new Vector2(0f, -(actorHeight + 4f));
+            for (int i = 0; i < 3; i++)
+            {
+                float a = (animTime * 5.5f) + phaseSeed + (i * (MathF.Tau / 3f));
+                Vector2 p = headCenter + new Vector2(MathF.Cos(a) * MathF.Max(6f, radius * 0.85f), MathF.Sin(a) * 2.5f);
+                batch.FillCircle(p, 2.0f, StatusEffectTints.Stun, segments: 6);
+            }
+        }
+
+        if ((vfx & ActorVisualEffectMask.Burning) != 0)
+        {
+            for (int i = 0; i < 3; i++)
+            {
+                float cycle = ((animTime * 1.8f) + phaseSeed + (i * 0.33f)) % 1f;
+                float xOff = (i - 1) * (radius * 0.55f);
+                Vector2 p = footPos + new Vector2(xOff, -4f - (cycle * actorHeight * 0.9f));
+                batch.FillCircle(p, 2.2f * (1f - (cycle * 0.5f)), StatusEffectTints.Burn, segments: 6);
+            }
+        }
+
+        if ((vfx & ActorVisualEffectMask.Poisoned) != 0)
+        {
+            for (int i = 0; i < 3; i++)
+            {
+                float cycle = ((animTime * 1.4f) + phaseSeed + 0.2f + (i * 0.33f)) % 1f;
+                float xOff = ((i % 2 == 0 ? 1f : -1f) * radius * 0.5f) + (MathF.Sin((animTime * 4f) + i) * 2f);
+                Vector2 p = footPos + new Vector2(xOff, -3f - (cycle * actorHeight * 0.8f));
+                batch.FillCircle(p, 1.9f, StatusEffectTints.Poison, segments: 6);
+            }
+        }
+
+        if ((vfx & ActorVisualEffectMask.Bleeding) != 0)
+        {
+            for (int i = 0; i < 2; i++)
+            {
+                float cycle = ((animTime * 1.6f) + phaseSeed + 0.5f + (i * 0.5f)) % 1f;
+                float xOff = (i == 0 ? -0.45f : 0.45f) * radius;
+                Vector2 p = footPos + new Vector2(xOff, -(actorHeight * 0.55f) + (cycle * actorHeight * 0.5f));
+                batch.FillCircle(p, 1.8f, StatusEffectTints.Bleed, segments: 6);
+            }
+        }
     }
 
     /// <summary>Maps a remote player's replicated armour forge levels and glows to the rig's <see cref="VisualArmorFx"/> (ADR-055).</summary>
