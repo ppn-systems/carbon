@@ -183,6 +183,131 @@ public sealed class SlimeAndVillageSpawnTests
         rareCount.Should().BeLessThan(spawnedTraits.Count, "only a minority of random slimes should carry slimed");
     }
 
+    [Fact]
+    public void ChunkWorldSpawnSurface_CampfireCreatesAntiSpawnWard_UntilDemolished()
+    {
+        ProceduralWorldGenerator gen = new(42UL);
+        ChunkWorld2D world = new(gen, TileSize);
+        int tx = 4100;
+        int ty = 4100;
+        Vector2 wardedPos = new((tx + 5.5f) * TileSize, (ty + 0.5f) * TileSize);
+        world.UpdateAroundPosition(wardedPos, chunkRadius: 2, evictionRadius: 4);
+
+        ChunkWorldSpawnSurface surface = new(world, villageSafeMarginTiles: 0, campfireSafeMarginTiles: 10);
+        world.Buildings.ForcePlaceStructure(tx, ty, StructureType.Campfire);
+
+        surface.TrySampleSpawnBiome(wardedPos, out _).Should().BeFalse("monsters never spawn within campfireSafeMarginTiles of an intact campfire");
+
+        Vector2 outsideWardPos = new((tx + 12.5f) * TileSize, (ty + 0.5f) * TileSize);
+        bool outsideAllowed = surface.TrySampleSpawnBiome(outsideWardPos, out _);
+        outsideAllowed.Should().BeTrue("tiles outside the campfire ward remain eligible");
+
+        world.Buildings.TryDemolishStructure(tx, ty).Should().BeTrue();
+        surface.TrySampleSpawnBiome(wardedPos, out _).Should().BeTrue("demolishing a campfire removes its anti-spawn ward");
+    }
+
+    [Fact]
+    public void MonsterSpawnerSystem_DespawnsIdleFarMonsters_WithoutDespawningEngagedOnes()
+    {
+        MonsterCatalog catalog = CreatureTestData.LoadCatalog();
+        SpawningConfig cfg = BuildSlimeSpawnConfig();
+        cfg.MinSpawnDistanceFromAnchor = 256f;
+        cfg.MaxSpawnDistanceFromAnchor = 1000f;
+        cfg.DespawnDistanceFromAnchor = 1400f;
+        cfg.DespawnIdleTicks = 20;
+        cfg.RespawnDelayTicks = 1800;
+
+        WorldSimulation world = new(tickRate: 30);
+        MonsterSpawnerSystem spawner = new(catalog, cfg, new OpenGrassSurface(), Vector2.Zero, TestGameplayKeys.Entropy(77UL));
+        world.RegisterSystem(spawner);
+
+        Vector2 startAnchor = new(5000f, 5000f);
+        Entity anchor = world.SpawnEntity(startAnchor, radius: 7f);
+        world.Entities.SetComponent(anchor, default(SpawnAnchorComponent));
+
+        for (int t = 1; t <= 120; t++)
+        {
+            world.Tick(new FixedTickArgs((ulong)t, 1f / 30f, t / 30.0));
+        }
+
+        ComponentPool<MonsterComponent> pool = world.Entities.GetPool<MonsterComponent>();
+        pool.EntitySlots.Length.Should().BeGreaterThanOrEqualTo(3, "anchor spawns idle slimes around startAnchor");
+
+        Entity engagedMob = world.Entities.GetEntity(pool.EntitySlots[0]);
+        Entity idleMob = world.Entities.GetEntity(pool.EntitySlots[1]);
+        ref AiBrainComponent engagedBrain = ref world.Entities.GetComponent<AiBrainComponent>(engagedMob);
+        engagedBrain = engagedBrain with { State = AiState.Chase };
+
+        // Move anchor far away beyond DespawnDistanceFromAnchor and hold idleMob distant for > DespawnIdleTicks.
+        world.Entities.SetTransform(anchor, new Transform2D(new Vector2(20_000f, 5000f)));
+        for (int t = 121; t <= 180; t++)
+        {
+            world.Tick(new FixedTickArgs((ulong)t, 1f / 30f, t / 30.0));
+        }
+
+        world.Entities.IsAlive(idleMob).Should().BeFalse("abandoned idle monsters despawn when the player moves far away");
+        world.Entities.IsAlive(engagedMob).Should().BeTrue("monsters actively chasing/fighting are never distance-despawned");
+
+        // Returning before RespawnDelayTicks yields fresh spawns right away instead of empty cells.
+        world.Entities.SetTransform(anchor, new Transform2D(startAnchor));
+        world.ClearEvents<MonsterSpawnedEvent>();
+        spawner.RequestScan();
+        world.Tick(new FixedTickArgs(181UL, 1f / 30f, 181.0 / 30.0));
+        world.ReadEvents<MonsterSpawnedEvent>().Length.Should().BeGreaterThan(0);
+    }
+
+    [Fact]
+    public void MonsterSpawnerSystem_CircularHorizonAndPackSpawning_RespectCellCaps()
+    {
+        MonsterCatalog catalog = CreatureTestData.LoadCatalog();
+        SpawningConfig cfg = BuildSlimeSpawnConfig();
+        cfg.MinSpawnDistanceFromAnchor = 300f;
+        cfg.MaxSpawnDistanceFromAnchor = 950f;
+        cfg.DespawnDistanceFromAnchor = 1500f;
+        cfg.PackSpawnChance = 1f;
+        cfg.MaxPackExtra = 2;
+        cfg.PackMinRadius = 44f;
+        cfg.PackMaxRadius = 104f;
+        cfg.BaseCellCap = 3;
+
+        WorldSimulation world = new(tickRate: 30);
+        MonsterSpawnerSystem spawner = new(catalog, cfg, new OpenGrassSurface(), Vector2.Zero, TestGameplayKeys.Entropy(55UL));
+        world.RegisterSystem(spawner);
+
+        Vector2 anchorPos = new(6000f, 6000f);
+        Entity anchor = world.SpawnEntity(anchorPos, radius: 7f);
+        world.Entities.SetComponent(anchor, default(SpawnAnchorComponent));
+
+        List<MonsterSpawnedEvent> spawned = [];
+        for (int t = 1; t <= 90; t++)
+        {
+            world.ClearEvents<MonsterSpawnedEvent>();
+            world.Tick(new FixedTickArgs((ulong)t, 1f / 30f, t / 30.0));
+            ReadOnlySpan<MonsterSpawnedEvent> evts = world.ReadEvents<MonsterSpawnedEvent>();
+            for (int i = 0; i < evts.Length; i++)
+            {
+                spawned.Add(evts[i]);
+            }
+        }
+
+        spawned.Count.Should().BeGreaterThanOrEqualTo(4);
+        foreach (MonsterSpawnedEvent evt in spawned)
+        {
+            float d = Vector2.Distance(evt.Position, anchorPos);
+            d.Should().BeInRange(cfg.MinSpawnDistanceFromAnchor, cfg.MaxSpawnDistanceFromAnchor, "spawns stay inside the circular anchor ring");
+        }
+
+        Dictionary<Carbon.Simulation.Spatial.CellCoord, int> perCell = [];
+        ComponentPool<MonsterComponent> pool = world.Entities.GetPool<MonsterComponent>();
+        for (int i = 0; i < pool.EntitySlots.Length; i++)
+        {
+            Carbon.Simulation.Spatial.CellCoord c = pool.AsSpan()[i].SpawnCell;
+            perCell[c] = perCell.GetValueOrDefault(c) + 1;
+        }
+
+        perCell.Values.Should().OnlyContain(count => count <= spawner.GetCellCap());
+    }
+
     private static SpawningConfig BuildSlimeSpawnConfig()
     {
         SpawningConfig src = CreatureTestData.LoadSpawning();

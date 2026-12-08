@@ -17,17 +17,20 @@ public sealed class ChunkWorldSpawnSurface : ISpawnSurface
 {
     private readonly ChunkWorld2D _world;
     private readonly int _villageSafeMarginTiles;
+    private readonly int _campfireSafeMarginTiles;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="ChunkWorldSpawnSurface"/> class.
     /// </summary>
     /// <param name="world">Chunked world map.</param>
     /// <param name="villageSafeMarginTiles">Extra tile margin kept clear around generated villages and shrines.</param>
-    public ChunkWorldSpawnSurface(ChunkWorld2D world, int villageSafeMarginTiles = 20)
+    /// <param name="campfireSafeMarginTiles">Safe tile radius kept clear around intact campfires.</param>
+    public ChunkWorldSpawnSurface(ChunkWorld2D world, int villageSafeMarginTiles = 20, int campfireSafeMarginTiles = 10)
     {
         ArgumentNullException.ThrowIfNull(world);
         _world = world;
         _villageSafeMarginTiles = Math.Max(0, villageSafeMarginTiles);
+        _campfireSafeMarginTiles = Math.Max(0, campfireSafeMarginTiles);
     }
 
     /// <inheritdoc/>
@@ -57,5 +60,6 @@ public sealed class ChunkWorldSpawnSurface : ISpawnSurface
     private bool IsBlockedBySettlementOrBuilding(int tx, int ty) =>
         (_world.Generator.Landmarks is { } landmarks && landmarks.IsNearAny(tx, ty, _villageSafeMarginTiles)) ||
         _world.Buildings.TryGetStructure(tx, ty, out _) ||
-        _world.Buildings.IsRoofedAt(tx, ty);
+        _world.Buildings.IsRoofedAt(tx, ty) ||
+        (_campfireSafeMarginTiles > 0 && _world.Buildings.IsNearCampfire(tx, ty, _campfireSafeMarginTiles));
 }

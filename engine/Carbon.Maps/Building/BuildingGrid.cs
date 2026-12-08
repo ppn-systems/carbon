@@ -23,6 +23,8 @@ public sealed class BuildingGrid : IReadOnlyBuildingGrid
     private const int StructureCellShift = 4;
     private readonly ConcurrentDictionary<(int X, int Y), StructureTile> _structures = new();
     private readonly ConcurrentDictionary<(int X, int Y), byte> _structureCells = new();
+    private readonly ConcurrentDictionary<(int X, int Y), byte> _campfires = new();
+    private readonly ConcurrentDictionary<(int X, int Y), byte> _campfireCells = new();
     private readonly ConcurrentDictionary<(int X, int Y), bool> _roofCache = new();
     private readonly ConcurrentDictionary<(int X, int Y), byte> _noRoofTiles = new();
     private static readonly Lazy<StructureCatalog> s_embeddedCatalog = new(StructureCatalog.LoadEmbedded);
@@ -144,6 +146,65 @@ public sealed class BuildingGrid : IReadOnlyBuildingGrid
         return false;
     }
 
+    /// <inheritdoc/>
+    public bool IsNearCampfire(int worldTileX, int worldTileY, int radiusTiles)
+    {
+        if (radiusTiles < 0 || _campfires.IsEmpty)
+        {
+            return false;
+        }
+
+        int minBx = (worldTileX - radiusTiles) >> StructureCellShift;
+        int maxBx = (worldTileX + radiusTiles) >> StructureCellShift;
+        int minBy = (worldTileY - radiusTiles) >> StructureCellShift;
+        int maxBy = (worldTileY + radiusTiles) >> StructureCellShift;
+        bool anyCell = false;
+        for (int by = minBy; by <= maxBy && !anyCell; by++)
+        {
+            for (int bx = minBx; bx <= maxBx; bx++)
+            {
+                if (_campfireCells.ContainsKey((bx, by)))
+                {
+                    anyCell = true;
+                    break;
+                }
+            }
+        }
+
+        if (!anyCell)
+        {
+            return false;
+        }
+
+        long rSq = (long)radiusTiles * radiusTiles;
+        for (int dy = -radiusTiles; dy <= radiusTiles; dy++)
+        {
+            long dySq = (long)dy * dy;
+            for (int dx = -radiusTiles; dx <= radiusTiles; dx++)
+            {
+                if (((long)dx * dx) + dySq <= rSq && _campfires.ContainsKey((worldTileX + dx, worldTileY + dy)))
+                {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
+    private void TrackCampfire(int worldTileX, int worldTileY, in StructureTile tile)
+    {
+        if (tile.Type == StructureType.Campfire && !tile.IsDestroyed)
+        {
+            _campfires[(worldTileX, worldTileY)] = 1;
+            _campfireCells[(worldTileX >> StructureCellShift, worldTileY >> StructureCellShift)] = 1;
+        }
+        else
+        {
+            _ = _campfires.TryRemove((worldTileX, worldTileY), out _);
+        }
+    }
+
     /// <summary>
     /// Evaluates whether a structure at (worldTileX, worldTileY) forms a room perimeter boundary (intact wall or door).
     /// </summary>
@@ -232,6 +293,7 @@ public sealed class BuildingGrid : IReadOnlyBuildingGrid
 
         _structures[(worldTileX, worldTileY)] = blueprint;
         _structureCells[(worldTileX >> StructureCellShift, worldTileY >> StructureCellShift)] = 1;
+        this.TrackCampfire(worldTileX, worldTileY, in blueprint);
         placedStructure = blueprint;
         _roofCache.Clear();
         _ = Interlocked.Increment(ref _revision);
@@ -256,6 +318,7 @@ public sealed class BuildingGrid : IReadOnlyBuildingGrid
 
         _structures[(worldTileX, worldTileY)] = blueprint;
         _structureCells[(worldTileX >> StructureCellShift, worldTileY >> StructureCellShift)] = 1;
+        this.TrackCampfire(worldTileX, worldTileY, in blueprint);
         _roofCache.Clear();
         _ = Interlocked.Increment(ref _revision);
         this.UpdateNeighborConnectivity(worldTileX, worldTileY);
@@ -284,6 +347,7 @@ public sealed class BuildingGrid : IReadOnlyBuildingGrid
 
         _structures[(worldTileX, worldTileY)] = placed;
         _structureCells[(worldTileX >> StructureCellShift, worldTileY >> StructureCellShift)] = 1;
+        this.TrackCampfire(worldTileX, worldTileY, in placed);
         _roofCache.Clear();
         _ = Interlocked.Increment(ref _revision);
         this.UpdateNeighborConnectivity(worldTileX, worldTileY);
@@ -295,6 +359,7 @@ public sealed class BuildingGrid : IReadOnlyBuildingGrid
     {
         if (_structures.TryRemove((worldTileX, worldTileY), out _))
         {
+            _ = _campfires.TryRemove((worldTileX, worldTileY), out _);
             _roofCache.Clear();
             _ = Interlocked.Increment(ref _revision);
             this.UpdateNeighborConnectivity(worldTileX, worldTileY);
@@ -329,6 +394,7 @@ public sealed class BuildingGrid : IReadOnlyBuildingGrid
 
         if (updatedStructure.IsDestroyed)
         {
+            this.TrackCampfire(worldTileX, worldTileY, in updatedStructure);
             // Structure collapsed; invalidate roof enclosures and disconnect adjacent walls
             _roofCache.Clear();
             _ = Interlocked.Increment(ref _revision);
@@ -566,6 +632,8 @@ public sealed class BuildingGrid : IReadOnlyBuildingGrid
     {
         _structures.Clear();
         _structureCells.Clear();
+        _campfires.Clear();
+        _campfireCells.Clear();
         _roofCache.Clear();
         _ = Interlocked.Increment(ref _revision);
     }
@@ -592,10 +660,12 @@ public sealed class BuildingGrid : IReadOnlyBuildingGrid
                 {
                     _structures[(wx, wy)] = incoming;
                     _structureCells[(wx >> StructureCellShift, wy >> StructureCellShift)] = 1;
+                    this.TrackCampfire(wx, wy, in incoming);
                 }
                 else
                 {
                     _ = _structures.TryRemove((wx, wy), out _);
+                    _ = _campfires.TryRemove((wx, wy), out _);
                 }
             }
         }

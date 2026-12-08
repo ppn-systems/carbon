@@ -108,7 +108,8 @@ public sealed class LandBossLairSource : ILairSource
     {
         if ((_world.Generator.Landmarks is { } landmarks && landmarks.IsNearAny(tx, ty, ClearingRadiusTiles + 20)) ||
             _world.Buildings.TryGetStructure(tx, ty, out _) ||
-            _world.Buildings.IsRoofedAt(tx, ty))
+            _world.Buildings.IsRoofedAt(tx, ty) ||
+            _world.Buildings.IsNearCampfire(tx, ty, ClearingRadiusTiles + 10))
         {
             return false;
         }
