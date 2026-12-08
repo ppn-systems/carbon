@@ -33,12 +33,6 @@ public sealed class ChatPanelState
     /// <summary>Gets the submitted chat and slash command history buffer (50 entries, Up/Down draft preservation).</summary>
     public ChatHistoryBuffer History { get; } = new();
 
-    /// <summary>Gets or sets the highlighted suggestion index in the autocomplete overlay.</summary>
-    public int SelectedSuggestionIndex { get; set; }
-
-    /// <summary>Gets or sets the first visible suggestion index in the autocomplete overlay.</summary>
-    public int SuggestionScrollOffset { get; set; }
-
     /// <summary>Gets the tab on screen.</summary>
     public ChatTab ActiveTab { get; private set; }
 
@@ -199,8 +193,6 @@ public sealed class ChatPanelState
         this.BeginTyping();
         _ = _input.Clear().Append('/');
         _inputText = "/";
-        this.SelectedSuggestionIndex = 0;
-        this.SuggestionScrollOffset = 0;
         this.History.ResetNavigation();
     }
 
@@ -220,8 +212,6 @@ public sealed class ChatPanelState
 
         _ = _input.Clear().Append(safe);
         _inputText = safe;
-        this.SelectedSuggestionIndex = 0;
-        this.SuggestionScrollOffset = 0;
         this.Wake();
     }
 
@@ -240,8 +230,6 @@ public sealed class ChatPanelState
         this.IsTyping = false;
         _ = _input.Clear();
         _inputText = string.Empty;
-        this.SelectedSuggestionIndex = 0;
-        this.SuggestionScrollOffset = 0;
         this.History.ResetNavigation();
     }
 
@@ -275,8 +263,6 @@ public sealed class ChatPanelState
         }
 
         _inputText = text;
-        this.SelectedSuggestionIndex = 0;
-        this.SuggestionScrollOffset = 0;
         this.History.ResetNavigation();
         this.Wake();
         return true;
@@ -301,8 +287,6 @@ public sealed class ChatPanelState
 
         _ = _input.Remove(lastStart, _input.Length - lastStart);
         _inputText = _input.ToString();
-        this.SelectedSuggestionIndex = 0;
-        this.SuggestionScrollOffset = 0;
         this.History.ResetNavigation();
         this.Wake();
         return true;

@@ -660,7 +660,7 @@ public sealed class WorldGameplayScene : GameScene
     private bool RouteChatInput(in DesktopInputFrame input, int windowWidth, int windowHeight, float dt)
     {
         ChatPanelState chat = _hudState.Chat;
-        _hudRenderer!.UpdateChat(_session.Chat, dt, input.MouseScreenPosition, windowWidth, windowHeight);
+        _hudRenderer!.UpdateChat(_session.Chat, dt, input.MouseScreenPosition, windowWidth, windowHeight, _session, _hudState.IsSingleplayer ? null : _session.Social);
         if (!_hudState.IsSingleplayer)
         {
             _hudRenderer.UpdateSocial(_session.Social, _session.ActiveCharacterName, dt, input.MouseScreenPosition, windowWidth, windowHeight);
@@ -690,10 +690,6 @@ public sealed class WorldGameplayScene : GameScene
                     _ = chat.Backspace();
                 }
             }
-        }
-        else if (input.ConfirmPressed && !_hudState.HasActiveModal && !_hudState.IsWorldMapInputCapturingText && _session.LocalDeath is null)
-        {
-            chat.BeginTyping();
         }
 
         return usedClick;

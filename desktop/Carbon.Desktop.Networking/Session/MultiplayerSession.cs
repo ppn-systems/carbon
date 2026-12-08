@@ -133,6 +133,7 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxHandl
     private float _damageVignetteTimer;
     private LocalStatusEffect[] _localStatusEffects = [];
     private volatile StatusEffectCatalog _statusEffectDefinitions = StatusEffectCatalog.Empty;
+    private volatile string[] _knownWorldIds = LoadEmbeddedWorldIds();
     private ActionState _currentAction = ActionState.None;
     private AttackComboCounter _combo;
     private float _comboClock;
@@ -410,6 +411,9 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxHandl
 
     /// <inheritdoc/>
     public StatusEffectCatalog StatusEffectDefinitions => _statusEffectDefinitions;
+
+    /// <inheritdoc/>
+    public IReadOnlyList<string> MonsterIds => _entityNames.MonsterIds;
 
     /// <inheritdoc/>
     public string? ResolveMonsterNameKey(ushort archetypeId) => _entityNames.Resolve(EntityKind.Monster, archetypeId, LootCurrency.None, null);
@@ -723,6 +727,9 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxHandl
 
     /// <inheritdoc/>
     public string WorldId => _world.Id;
+
+    /// <inheritdoc/>
+    public IReadOnlyList<string> KnownWorldIds => _knownWorldIds;
 
     /// <inheritdoc/>
     public WorldKind WorldKind => _world.Kind;

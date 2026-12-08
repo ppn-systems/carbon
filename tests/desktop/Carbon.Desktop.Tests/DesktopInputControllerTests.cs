@@ -119,7 +119,7 @@ public sealed class DesktopInputControllerTests
             (ControlBindings.Door, f => f.ToggleDoorPressed),
             (ControlBindings.Drop, f => f.DropItemPressed),
             (ControlBindings.Rest, f => f.ToggleRestPressed),
-            (ControlBindings.Chat, f => f.ConfirmPressed),
+            (ControlBindings.Confirm, f => f.ConfirmPressed),
             (ControlBindings.Inventory, f => f.ToggleInventoryPressed),
             (ControlBindings.Craft, f => f.ToggleCraftPressed),
             (ControlBindings.Forge, f => f.ToggleForgePressed),
@@ -146,7 +146,7 @@ public sealed class DesktopInputControllerTests
         ControlBinding[] all = [.. ControlBindings.Gameplay, .. ControlBindings.Menus];
         Key[] keys = [.. all.Where(b => b.Key != Key.Unknown).Select(b => b.Key)];
         keys.Should().OnlyHaveUniqueItems("one key, one row");
-        keys.Should().Contain([Key.E, Key.F, Key.G, Key.V, Key.U, Key.N, Key.X, Key.Z, Key.R, Key.F1, Key.F12, Key.Enter], "every bound key is discoverable on the Controls page");
+        keys.Should().Contain([Key.E, Key.F, Key.G, Key.V, Key.U, Key.N, Key.X, Key.Z, Key.R, Key.F1, Key.F12, Key.Slash], "every bound key is discoverable on the Controls page");
         ControlBindings.Inventory.Key.Should().Be(Key.E);
         ControlBindings.Interact.Key.Should().Be(Key.F);
         ControlBindings.Harvest.Key.Should().Be(Key.G);

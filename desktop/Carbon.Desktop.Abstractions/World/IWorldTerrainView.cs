@@ -44,6 +44,9 @@ public interface IWorldTerrainView
     /// <summary>Gets the active world zone identifier (ADR-050).</summary>
     string WorldId => "skyhaven";
 
+    /// <summary>Gets sorted canonical world identifiers synced from <c>worlds.json</c> (ADR-065).</summary>
+    IReadOnlyList<string> KnownWorldIds => [];
+
     /// <summary>Gets the ruleset classification of the active world zone (ADR-050).</summary>
     WorldKind WorldKind => WorldKind.TownHub;
 

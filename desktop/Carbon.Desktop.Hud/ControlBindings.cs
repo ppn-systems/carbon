@@ -45,7 +45,10 @@ public static class ControlBindings
     public static readonly ControlBinding Rest = new(Key.T, "settings.key.rest", "settings.action.rest");
 
     /// <summary>The chat binding.</summary>
-    public static readonly ControlBinding Chat = new(Key.Enter, "settings.key.chat", "settings.action.chat");
+    public static readonly ControlBinding Chat = new(Key.Slash, "settings.key.chat", "settings.action.chat");
+
+    /// <summary>Submits chat or confirms a dialog and death-screen respawn.</summary>
+    public static readonly ControlBinding Confirm = new(Key.Enter, "settings.key.confirm", string.Empty);
 
     /// <summary>The inventory binding.</summary>
     public static readonly ControlBinding Inventory = new(Key.E, "settings.key.inventory", "settings.action.inventory");

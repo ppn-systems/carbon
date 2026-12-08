@@ -114,7 +114,7 @@ internal sealed class DeathScreenWidget
         GameText.Get("death.title"),
         this.DescribeCause(in death),
         GameText.Get(pending ? "death.respawning" : "death.respawn"),
-        _spawnSubtext.Format("death.respawn_free", new TextArg("key", GameText.Get(ControlBindings.Chat.KeyLabel))),
+        _spawnSubtext.Format("death.respawn_free", new TextArg("key", GameText.Get(ControlBindings.Confirm.KeyLabel))),
         GameText.Get(pending ? "death.respawning" : "death.revive_here"),
         GameText.Get("death.revive_here_cost"),
         diamonds >= 1L ? _diamondsText.Format("death.your_diamonds", new TextArg("count", diamonds)) : GameText.Get("death.no_diamonds"));

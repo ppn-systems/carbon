@@ -1,12 +1,15 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Collections.Generic;
+using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Combat.Statuses.Config;
 using Carbon.Configuration.Catalog;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Networking.Configuration;
+using Carbon.Maps.Worlds;
 
 namespace Carbon.Desktop.Networking.Session;
 
@@ -63,5 +66,75 @@ public sealed partial class MultiplayerSession
         {
             _world.ChunkWorld.WaterRules = _waterRules.Current;
         }
+
+        if (catalog.TryGet("worlds", out ConfigCatalogEntry? worldsEntry))
+        {
+            this.TryUpdateWorldIds(worldsEntry.Utf8);
+        }
+    }
+
+    private void TryUpdateWorldIds(ReadOnlyMemory<byte> utf8)
+    {
+        try
+        {
+            using JsonDocument document = JsonDocument.Parse(utf8);
+            if (!document.RootElement.TryGetProperty("worlds", out JsonElement worldsArray) ||
+                worldsArray.ValueKind != JsonValueKind.Array)
+            {
+                return;
+            }
+
+            List<string> ids = [];
+            HashSet<string> seen = new(StringComparer.OrdinalIgnoreCase);
+            foreach (JsonElement element in worldsArray.EnumerateArray())
+            {
+                string? worldId = null;
+                if (element.TryGetProperty("worldId", out JsonElement worldIdEl) && worldIdEl.ValueKind == JsonValueKind.String)
+                {
+                    worldId = worldIdEl.GetString();
+                }
+                else if (element.TryGetProperty("id", out JsonElement idEl) && idEl.ValueKind == JsonValueKind.String)
+                {
+                    worldId = idEl.GetString();
+                }
+
+                if (!string.IsNullOrWhiteSpace(worldId) && seen.Add(worldId))
+                {
+                    ids.Add(worldId);
+                }
+            }
+
+            if (ids.Count > 0)
+            {
+                ids.Sort(StringComparer.OrdinalIgnoreCase);
+                _knownWorldIds = [.. ids];
+            }
+        }
+        catch (JsonException)
+        {
+            // Keep previous world id list on malformed synced document.
+        }
+        catch (KeyNotFoundException)
+        {
+            // Keep previous world id list on missing keys.
+        }
+    }
+
+    private static string[] LoadEmbeddedWorldIds()
+    {
+        IReadOnlyList<WorldTemplate> templates = WorldTemplateCatalog.LoadEmbedded().All;
+        List<string> ids = new(templates.Count);
+        HashSet<string> seen = new(StringComparer.OrdinalIgnoreCase);
+        for (int i = 0; i < templates.Count; i++)
+        {
+            string worldId = templates[i].WorldId;
+            if (!string.IsNullOrWhiteSpace(worldId) && seen.Add(worldId))
+            {
+                ids.Add(worldId);
+            }
+        }
+
+        ids.Sort(StringComparer.OrdinalIgnoreCase);
+        return ids.Count == 0 ? [] : [.. ids];
     }
 }

@@ -7,6 +7,7 @@ using Carbon.Contracts.Social;
 using Carbon.Desktop.Abstractions.Chat;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Social;
+using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.PlayerTrade;
 using Carbon.Desktop.Ui.UiSkin;
 using Carbon.Desktop.VectorArt;
@@ -89,17 +90,27 @@ internal sealed class ChatPanelWidget
     /// <param name="mouse">Mouse on the canvas, if any.</param>
     /// <param name="viewportWidth">Canvas width.</param>
     /// <param name="viewportHeight">Canvas height.</param>
-    internal void Update(IChatSession session, float dt, Vector2? mouse, int viewportWidth, int viewportHeight)
+    /// <param name="world">Optional live world read model for player and catalog command completions.</param>
+    /// <param name="social">Optional social session for online friend/guild player command completions.</param>
+    internal void Update(
+        IChatSession session,
+        float dt,
+        Vector2? mouse,
+        int viewportWidth,
+        int viewportHeight,
+        IWorldReadModel? world = null,
+        ISocialSession? social = null)
     {
         ArgumentNullException.ThrowIfNull(session);
         _state.WorldFee = session.WorldFeeDiamonds;
         _autocomplete.SyncSessionCommands(session.AvailableCommands);
+        _autocomplete.SyncCompletionSources(world, social);
         _incoming.Clear();
         session.DrainIncoming(_incoming);
         for (int i = 0; i < _incoming.Count; i++)
         {
             ChatLine incoming = _incoming[i];
-            if (incoming.SenderName.Length > 0)
+            if (incoming.SenderName.Length > 0 && !incoming.SenderName.StartsWith('['))
             {
                 _autocomplete.RecordKnownPlayer(incoming.SenderName);
             }

@@ -235,11 +235,20 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
     /// <param name="mouseWindowPos">Mouse in window pixels, if any.</param>
     /// <param name="windowWidth">Window width.</param>
     /// <param name="windowHeight">Window height.</param>
-    public void UpdateChat(IChatSession session, float frameDt, Vector2? mouseWindowPos, int windowWidth, int windowHeight)
+    /// <param name="world">Optional live world read model for player and catalog command completions.</param>
+    /// <param name="social">Optional social session for online friend/guild player command completions.</param>
+    public void UpdateChat(
+        IChatSession session,
+        float frameDt,
+        Vector2? mouseWindowPos,
+        int windowWidth,
+        int windowHeight,
+        IWorldReadModel? world = null,
+        ISocialSession? social = null)
     {
         (Vector2 mouse, int width, int height) = this.ToCanvas(mouseWindowPos ?? Vector2.Zero, windowWidth, windowHeight);
         bool mouseOverHud = mouseWindowPos is not null && _state.IsVisible && !_state.HasActiveModal;
-        _chat.Update(session, frameDt, mouseOverHud ? mouse : null, width, height);
+        _chat.Update(session, frameDt, mouseOverHud ? mouse : null, width, height, world, social);
     }
 
     /// <summary>
