@@ -345,6 +345,10 @@ public sealed partial class IdentityHandlers
         if (outcome.Status == AuthStatus.Ok)
         {
             await ConfigHandlers.SendManifestAsync(_config, sender, ct).ConfigureAwait(false);
+            if (_config is Carbon.Abstractions.Modding.IServerModAssetStore assetStore)
+            {
+                await ConfigHandlers.SendAssetManifestAsync(assetStore, sender, ct).ConfigureAwait(false);
+            }
         }
     }
 

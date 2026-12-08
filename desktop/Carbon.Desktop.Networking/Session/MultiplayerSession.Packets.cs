@@ -51,7 +51,9 @@ public sealed partial class MultiplayerSession : IGameplayPacketTransport
     private void SubscribeTcp(TcpSession tcp, CompositeSubscription tcpSubs)
     {
         _config.ResetForNewConnection();
+        _modAssets.ResetForNewConnection();
         tcpSubs.Add(tcp.On<ConfigManifest>(_config.OnConfigManifest));
+        tcpSubs.Add(tcp.On<ModAssetManifest>(_modAssets.OnAssetManifest));
         tcpSubs.Add(tcp.On<EntitySpawn>(this.OnEntitySpawn));
         tcpSubs.Add(tcp.On<EntityDespawn>(this.OnEntityDespawn));
         tcpSubs.Add(tcp.On<EntityDeltaBatch>(this.OnEntityDeltaBatch));

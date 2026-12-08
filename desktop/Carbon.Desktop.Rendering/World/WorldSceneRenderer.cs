@@ -64,8 +64,8 @@ public sealed partial class WorldSceneRenderer : IDisposable
     private GraphicsQuality? _qualityChoice;
     private PostPassPlan _plan = PostPassPlan.For(GraphicsQuality.Low);
     private readonly Atmosphere _atmosphere;
-    private readonly IVectorArtLibrary? _art;
-    private readonly WorldActorRenderer _actors;
+    private IVectorArtLibrary? _art;
+    private WorldActorRenderer _actors;
     private readonly CombatFeedbackTracker _feedback = new();
     private readonly ImpactPresenter _impact = new();
     private readonly FoliageTrampleCache _trample = new();
@@ -84,7 +84,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
     private readonly List<DestroyedPropRenderItem> _remnantList = new(512);
     private readonly List<DamagedPropOverlayMarker> _damagedProps = new(64);
 
-    private readonly string[] _modVfxDirectories;
+    private string[] _modVfxDirectories;
     private PointOfInterestResolver? _landmarks;
     private ulong _boundSeed;
     private float _animTime;
@@ -161,6 +161,28 @@ public sealed partial class WorldSceneRenderer : IDisposable
 
     /// <summary>Gets the declarative vector-art repository shared with HUD widgets.</summary>
     public IVectorArtLibrary? VectorArt => _art;
+
+    /// <summary>
+    /// Hot-reloads vector art, actor rigs, terrain sprites, and VFX sheets from active mod overlays on the render
+    /// thread (ADR-071).
+    /// </summary>
+    public void ReloadModAssets(ModAssetRoots modAssets)
+    {
+        ArgumentNullException.ThrowIfNull(modAssets);
+        ObjectDisposedException.ThrowIf(_disposed, this);
+
+        _modVfxDirectories = [.. modAssets.Vfx];
+        _art = VectorArtLibrary.LoadOrDefault(overlayDirectories: modAssets.Art);
+        _actors = new WorldActorRenderer(_art);
+
+        if (_gpuReady)
+        {
+            _vfxLibrary?.Dispose();
+            _vfxLibrary = SpriteVfxLibrary.Load(_device, _modVfxDirectories);
+            _terrainRenderer.Dispose();
+            _terrainRenderer = new ChunkTerrainRenderer(_device, _art);
+        }
+    }
 
     /// <summary>Gets the combat &amp; gathering feedback tracker shared with HUD target unit frames.</summary>
     public CombatFeedbackTracker FeedbackTracker => _feedback;

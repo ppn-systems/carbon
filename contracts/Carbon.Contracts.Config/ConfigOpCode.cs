@@ -21,13 +21,22 @@ public static class ConfigOpCode
     /// <summary>Client asks for the documents whose cached hash does not match the manifest.</summary>
     public const ushort Request = 0x0201;
 
+    /// <summary>Client asks for missing or stale server mod asset files announced by <see cref="AssetManifest"/> (ADR-071).</summary>
+    public const ushort AssetRequest = 0x0202;
+
     // ── S2C: Server → Client push (0x0210–0x021F) ───────────────────────────
 
     /// <summary>Server announces every config document with its content hash.</summary>
     public const ushort Manifest = 0x0210;
 
+    /// <summary>Server announces active server mods and their synced asset files with content hashes (ADR-071).</summary>
+    public const ushort AssetManifest = 0x0211;
+
     // ── S2C: Server → Client stream (0x0220–0x022F) ─────────────────────────
 
     /// <summary>One chunk of a config document in a stream response to <see cref="Request"/>.</summary>
     public const ushort Document = 0x0220;
+
+    /// <summary>One chunk of a server mod asset file in a stream response to <see cref="AssetRequest"/> (ADR-071).</summary>
+    public const ushort AssetChunk = 0x0221;
 }

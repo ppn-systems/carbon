@@ -1,8 +1,13 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Collections.Generic;
+using Carbon.Abstractions.Commands;
 using Carbon.Abstractions.World;
+using Carbon.Abstractions.World.Admin;
 using Carbon.Application.Chat;
+using Carbon.Application.Commands;
+using Carbon.Application.Commands.BuiltIn;
 using Carbon.Application.Modding;
 using Carbon.Application.World;
 using Carbon.Configuration.Modding;
@@ -15,8 +20,8 @@ using Carbon.Configuration.Modding.Scripting.Ports;
 namespace Carbon.Host.Composition;
 
 /// <summary>
-/// Composes the community modding script runtime, <see cref="WorldScriptContext"/>, and domain lifecycle
-/// event adapter for <c>Carbon.Host</c> (ADR-069).
+/// Composes the hot-reloadable community modding script runtime, <see cref="WorldScriptContext"/>, and domain
+/// lifecycle event adapter for <c>Carbon.Host</c> (ADR-069, ADR-071).
 /// </summary>
 internal static class HostModdingComposition
 {
@@ -56,21 +61,52 @@ internal static class HostModdingComposition
         ArgumentNullException.ThrowIfNull(outboundSink);
         ArgumentNullException.ThrowIfNull(logger);
 
-        ScriptRuntime scripts = ScriptRuntime.LoadFromMods(config.LoadedMods);
-        IScriptContext? context = null;
-        IWorldLifecycleObserver? observer = null;
-
-        if (config.LoadedMods.Count > 0 || scripts.RuleCount > 0)
-        {
-            context = new WorldScriptContext(world, chat, outboundSink, () => world.CurrentTick, logger);
-            if (scripts.RuleCount > 0)
-            {
-                observer = new WorldScriptObserver(scripts, context, () => world.CurrentTick, world.WorldSeed);
-                world.LifecycleObserver = observer;
-            }
-        }
+        ReloadableScriptRuntime scripts = new(ScriptRuntime.LoadFromMods(config.LoadedMods));
+        IScriptContext context = new WorldScriptContext(world, chat, outboundSink, () => world.CurrentTick, logger);
+        IWorldLifecycleObserver observer = new WorldScriptObserver(scripts, context, () => world.CurrentTick, world.WorldSeed);
+        world.LifecycleObserver = observer;
 
         return new HostModdingRuntime(config, scripts, context, observer);
+    }
+
+    /// <summary>
+    /// Binds transactional mod script + dynamic slash-command hot-reload onto <see cref="GameConfigStore.Reload"/>
+    /// (ADR-071).
+    /// </summary>
+    public static void BindHotReload(
+        GameConfigStore config,
+        HostModdingRuntime modding,
+        IWorldAdminService world,
+        IOnlinePlayerRoster roster,
+        CommandDispatcher dispatcher,
+        ushort tickRate,
+        ILogger logger)
+    {
+        ArgumentNullException.ThrowIfNull(config);
+        ArgumentNullException.ThrowIfNull(modding);
+        ArgumentNullException.ThrowIfNull(world);
+        ArgumentNullException.ThrowIfNull(roster);
+        ArgumentNullException.ThrowIfNull(dispatcher);
+        ArgumentNullException.ThrowIfNull(logger);
+
+        config.AddModReloadStep(nextMods =>
+        {
+            ScriptRuntime compiled = ScriptRuntime.LoadFromMods(nextMods);
+            List<ISlashCommand> modCommands = new ModScriptCommands(compiled, modding.Context, world, roster, tickRate).CreateCommands();
+            return () =>
+            {
+                modding.Scripts.Replace(compiled);
+                dispatcher.ReplaceExtensionCommands(modCommands);
+                if (logger.IsEnabled(LogLevel.Information))
+                {
+                    logger.LogInformation(
+                        "Mod runtime reloaded ({ModCount} mods, {RuleCount} script rules, {CommandCount} mod commands).",
+                        nextMods.Count,
+                        compiled.RuleCount,
+                        modCommands.Count);
+                }
+            };
+        });
     }
 
     public static void EmitWorldStarted(HostModdingRuntime modding, WorldDirectory world)
@@ -78,7 +114,7 @@ internal static class HostModdingComposition
         ArgumentNullException.ThrowIfNull(modding);
         ArgumentNullException.ThrowIfNull(world);
 
-        if (modding.LifecycleObserver is not { } observer)
+        if (modding.Scripts.RuleCount == 0)
         {
             return;
         }
@@ -90,7 +126,7 @@ internal static class HostModdingComposition
                 instance.WorldId,
                 IsNight: false,
                 IsBloodMoon: false);
-            observer.OnWorldEvent(in started);
+            modding.LifecycleObserver.OnWorldEvent(in started);
         }
     }
 }

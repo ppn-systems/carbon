@@ -3,6 +3,7 @@
 using System;
 using System.Numerics;
 using System.Threading.Tasks;
+using Carbon.Configuration.Modding;
 using Carbon.Contracts.Entities;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Localization;
@@ -169,6 +170,16 @@ internal sealed class WorldModalInputRouter(
         else if (act == SettingsModalAction.ZoomChanged && !options.MacroView)
         {
             applyZoomPreset(hud.Settings.CameraZoomPreset);
+        }
+        else if (act == SettingsModalAction.ModsChanged)
+        {
+            if (options.ResolveEffectiveModsDirectory() is { Length: > 0 } modsDir)
+            {
+                ModToggleStore.Save(modsDir, hud.ModSettings.BuildToggleDocument());
+            }
+
+            hud.ModSettings.MarkSaved();
+            flow.ReloadLocalModAssets();
         }
         else if (act == SettingsModalAction.ToggleLocalCheats && flow.IsSingleplayer && flow.ActiveLocalWorld is { } activeWorld)
         {

@@ -1,5 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System;
+using System.IO;
 using System.Threading;
 using Carbon.Abstractions.Commands;
 using Carbon.Abstractions.Persistence;
@@ -39,7 +41,7 @@ internal static class HostCommandComposition
         ILogger logger,
         HostModdingRuntime? modding = null)
     {
-        ServerLifecyclePort lifecycle = new(authorization, config, rolesConfigPath, shutdownCts);
+        ServerLifecyclePort lifecycle = new(authorization, config, rolesConfigPath, shutdownCts, logger);
         CommandDispatcher commandDispatcher = BuiltInCommandCatalog.CreateDispatcher(new BuiltInCommandDependencies
         {
             World = world,
@@ -76,14 +78,23 @@ internal static class HostCommandComposition
         RoleCommandAuthorization authorization,
         GameConfigStore config,
         string rolesConfigPath,
-        CancellationTokenSource shutdownCts) : IServerLifecyclePort
+        CancellationTokenSource shutdownCts,
+        ILogger logger) : IServerLifecyclePort
     {
         public (bool Ok, uint ManifestVersion) ReloadConfig()
         {
-            RoleCatalog reloadedRoles = RoleCatalogLoader.LoadFromFileOrDefault(rolesConfigPath);
-            authorization.UpdateCatalog(reloadedRoles);
-            _ = config.Reload();
-            return (true, config.ManifestVersion);
+            try
+            {
+                RoleCatalog reloadedRoles = RoleCatalogLoader.LoadFromFileOrDefault(rolesConfigPath);
+                authorization.UpdateCatalog(reloadedRoles);
+                _ = config.Reload();
+                return (true, config.ManifestVersion);
+            }
+            catch (Exception ex) when (ex is InvalidDataException or IOException)
+            {
+                logger.LogWarning(ex, "Reload rejected; previous config and mod state kept intact.");
+                return (false, config.ManifestVersion);
+            }
         }
 
         public void RequestShutdown() => shutdownCts.Cancel();

@@ -225,6 +225,12 @@ public sealed class DesktopOptions
     public string ConfigCacheDirectory { get; init; } = DefaultConfigCacheDirectory();
 
     /// <summary>
+    /// Gets or sets the directory where server-synced community mod asset blobs and temporary session packs are
+    /// cached (<c>CARBON_SERVER_PACK_CACHE</c>, ADR-071).
+    /// </summary>
+    public string ServerAssetCacheDirectory { get; init; } = DefaultServerAssetCacheDirectory();
+
+    /// <summary>
     /// Gets or sets the root directory where local offline singleplayer worlds are stored (<c>CARBON_WORLDS_DIR</c>, ADR-064).
     /// </summary>
     public string WorldsDirectory { get; init; } = DefaultWorldsDirectory();
@@ -338,6 +344,9 @@ public sealed class DesktopOptions
         string password = get("CARBON_PASSWORD") is { Length: > 0 } pass ? pass : "carbon123";
         string charName = get("CARBON_CHARACTER") is { Length: > 0 } ch ? ch.Trim() : "hero";
         string configCache = get("CARBON_CONFIG_CACHE") is { Length: > 0 } cache ? cache.Trim() : DefaultConfigCacheDirectory();
+        string serverAssetCache = get("CARBON_SERVER_PACK_CACHE") is { Length: > 0 } packCache
+            ? packCache.Trim()
+            : DefaultServerAssetCacheDirectory();
 
         return new DesktopOptions
         {
@@ -389,6 +398,7 @@ public sealed class DesktopOptions
             CharacterName = charName,
             CharacterBodyCode = get("CARBON_CHARACTER_BODY") is { Length: > 0 } body ? body.Trim() : null,
             ConfigCacheDirectory = configCache,
+            ServerAssetCacheDirectory = serverAssetCache,
             AccountFile = get("CARBON_ACCOUNT_FILE") is { Length: > 0 } accountFile ? accountFile.Trim() : DefaultAccountFile(),
             CustomServerEntry = string.Equals(get("CARBON_DEV_SERVERS"), "1", StringComparison.Ordinal),
             WorldsDirectory = get("CARBON_WORLDS_DIR") is { Length: > 0 } worldsDir ? worldsDir.Trim() : DefaultWorldsDirectory(),
@@ -403,6 +413,9 @@ public sealed class DesktopOptions
 
     private static string DefaultConfigCacheDirectory() =>
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Carbon", "config-cache");
+
+    private static string DefaultServerAssetCacheDirectory() =>
+        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Carbon", "cache", "server-packs");
 
     private static string DefaultWorldsDirectory() =>
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Carbon", "worlds");

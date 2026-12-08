@@ -294,5 +294,15 @@ internal sealed class SubstituteWorldSession : IWorldSession
 
     global::Carbon.Maps.Generators.ProceduralWorldGenerator? global::Carbon.Desktop.Abstractions.Configuration.IGameConfigSource.TryCreateWorldGenerator(ulong seed) => this.Inner.TryCreateWorldGenerator(seed);
 
+    global::Carbon.Configuration.Modding.Assets.SyncedServerModAssets global::Carbon.Desktop.Abstractions.Configuration.IServerModAssetSource.ServerModAssets => this.Inner.ServerModAssets;
+
+    event global::System.Action<global::Carbon.Configuration.Modding.Assets.SyncedServerModAssets>? global::Carbon.Desktop.Abstractions.Configuration.IServerModAssetSource.ServerModAssetsChanged
+    {
+        add => this.Inner.ServerModAssetsChanged += value;
+        remove => this.Inner.ServerModAssetsChanged -= value;
+    }
+
+    global::System.Threading.Tasks.Task<global::Carbon.Configuration.Modding.Assets.SyncedServerModAssets> global::Carbon.Desktop.Abstractions.Configuration.IServerModAssetSource.WaitForServerModAssetsAsync(global::System.Threading.CancellationToken ct) => this.Inner.WaitForServerModAssetsAsync(ct);
+
     global::System.Threading.Tasks.ValueTask global::System.IAsyncDisposable.DisposeAsync() => this.Inner.DisposeAsync();
 }

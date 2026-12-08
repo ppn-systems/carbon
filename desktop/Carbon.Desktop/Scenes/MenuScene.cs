@@ -175,6 +175,7 @@ internal abstract class MenuScene : GameScene
     {
         ArgumentNullException.ThrowIfNull(context);
         base.Update(context, dt);
+        _ = this.Flow.PollModAssetRefresh();
         this.Elapsed += (float)dt;
         _transition.Advance((float)dt);
         this.Flow.Backdrop.Advance((float)dt);

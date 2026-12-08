@@ -256,6 +256,7 @@ public static class Program
             logger,
             modding);
         using ParentProcessWatchdog watchdogScope = parentWatchdog;
+        HostModdingComposition.BindHotReload(config, modding, world, chat, commandDispatcher, options.TickRate, logger);
 
         NetworkApplication app = Startup.Build(
             options,

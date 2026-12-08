@@ -56,7 +56,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
     private readonly HudResourceSet _resources;
     private readonly WorldExplorationTracker _exploration = new();
     private readonly HudModalDispatcher _modalDispatch;
-    private readonly IVectorArtLibrary? _art;
+    private IVectorArtLibrary? _art;
     private readonly MonsterTargetWidget _targetWidget = new();
     private readonly RemoteEntityView[] _playerTargets = new RemoteEntityView[PlayerTargetWidget.MaxTargets];
     private int _playerTargetCount;
@@ -181,6 +181,16 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
 
     /// <summary>Gets the window state this HUD draws (owned and driven by the scene, audit OOP-3).</summary>
     public HudUiState State => _state;
+
+    /// <summary>Gets the server/local community mod list state bound to Settings &gt; Mods (ADR-071).</summary>
+    public SettingsModState ModSettings => _settingsModal.ModState;
+
+    /// <summary>Replaces the shared vector-art repository after a live client mod asset reload (ADR-071).</summary>
+    public void UpdateVectorArt(IVectorArtLibrary? art)
+    {
+        _art = art;
+        this.Input.UpdateVectorArt(art);
+    }
 
     /// <summary>Gets the persistent exploration &amp; waypoint pin archive (tests and diagnostics).</summary>
     internal ExploredMapArchive MapArchive => _exploration.Archive;

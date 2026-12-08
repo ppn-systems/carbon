@@ -91,6 +91,7 @@ public sealed class WorldGameplayScene : GameScene
     private bool _forgePreviewStarted;
     private bool _signedOutMenuOpened;
     private float _chatBackspaceHeld;
+    private int _appliedModAssetsVersion;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="WorldGameplayScene"/> class.
@@ -123,9 +124,11 @@ public sealed class WorldGameplayScene : GameScene
         ArgumentNullException.ThrowIfNull(context);
         base.Load(context);
 
+        _ = _flow.PollModAssetRefresh();
         _cameraRig = new CameraRig2D(_camera, _options.MacroView);
         _cameraRig.Resize(context.WindowWidth, context.WindowHeight);
         _worldRenderer = new WorldSceneRenderer(context.Device, _options, modAssets: _flow.ModAssets);
+        _appliedModAssetsVersion = _flow.ModAssetsVersion;
         _hudState = new HudUiState
         {
             IsSingleplayer = _flow.IsSingleplayer,
@@ -228,6 +231,14 @@ public sealed class WorldGameplayScene : GameScene
             return;
         }
 
+        _ = _flow.PollModAssetRefresh();
+        if (_appliedModAssetsVersion != _flow.ModAssetsVersion)
+        {
+            _appliedModAssetsVersion = _flow.ModAssetsVersion;
+            _worldRenderer.ReloadModAssets(_flow.ModAssets);
+            _hudRenderer.UpdateVectorArt(_worldRenderer.VectorArt);
+        }
+
         _cameraRig.Resize(context.WindowWidth, context.WindowHeight);
         DesktopInputFrame input = DesktopInputController.Poll(context.Input, _hudRenderer.Settings.SkillKeybinds);
         if (_worldCapture is not null)
@@ -255,7 +266,16 @@ public sealed class WorldGameplayScene : GameScene
             return;
         }
 
+        bool wasSettingsOpen = _hudState.ShowSettingsModal;
         _hotkeys!.RouteEscape(in input);
+        if (!wasSettingsOpen && _hudState.ShowSettingsModal)
+        {
+            _hudRenderer.ModSettings.Load(
+                _options.ResolveEffectiveModsDirectory(),
+                _session.ServerModAssets?.ServerMods ?? [],
+                _session.IsConnected);
+        }
+
         _trade?.Sync(_frameCount);
         _furnace?.Sync(_frameCount);
         if (!_hudState.IsSingleplayer)
@@ -269,6 +289,7 @@ public sealed class WorldGameplayScene : GameScene
         _ = _interaction.Refresh();
         if (_hudState.ShowSettingsModal)
         {
+            _ = _hudRenderer.Input.HandleSettingsScroll(input.ScrollSlotDelta, input.MouseScreenPosition, context.WindowWidth, context.WindowHeight);
             _modalRouter!.HandleSettingsModalClick(in input, context.WindowWidth, context.WindowHeight);
             _flow.Audio?.Apply(_hudRenderer.Settings);
             _session.Update(dt, Vector2.Zero, sprint: false);

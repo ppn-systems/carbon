@@ -39,7 +39,7 @@ public sealed class HudInput
     private readonly HudUiState _state;
     private readonly UiSettings _settings;
     private readonly HudResourceSet _resources;
-    private readonly IVectorArtLibrary? _art;
+    private IVectorArtLibrary? _art;
     private readonly WorldExplorationTracker _exploration;
     private readonly HudModalDispatcher _modalDispatch;
     private readonly MinimapRadarWidget _minimap;
@@ -434,8 +434,23 @@ public sealed class HudInput
             _craftModal.TryHandleClick(mousePos, world, viewportWidth, viewportHeight, out craftRecipeId, out craftQuantity);
     }
 
+    /// <summary>Replaces the shared vector-art repository after a live client mod asset reload (ADR-071).</summary>
+    internal void UpdateVectorArt(IVectorArtLibrary? art) => _art = art;
+
     /// <summary>Steps back inside the Pause/Options hierarchy on Escape; returns false when the root menu should close.</summary>
     public bool HandleSettingsEscape() => _settingsModal.HandleEscape();
+
+    /// <summary>Routes scroll-wheel input inside the Settings modal when on a scrollable sub-page (ADR-071).</summary>
+    public bool HandleSettingsScroll(int wheelDelta, Vector2 mousePos, int viewportWidth, int viewportHeight)
+    {
+        if (!_state.IsVisible || !_state.ShowSettingsModal || wheelDelta == 0 || viewportWidth <= 0 || viewportHeight <= 0)
+        {
+            return false;
+        }
+
+        (mousePos, viewportWidth, viewportHeight) = this.ToCanvas(mousePos, viewportWidth, viewportHeight);
+        return _settingsModal.HandleScroll(wheelDelta, mousePos, viewportWidth, viewportHeight, _state.IsSingleplayer);
+    }
 
     /// <summary>Hit-tests clicks inside the System Settings &amp; Controls modal.</summary>
     public SettingsModalAction HandleSettingsClick(Vector2 mousePos, int viewportWidth, int viewportHeight)

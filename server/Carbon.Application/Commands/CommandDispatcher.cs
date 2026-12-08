@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Collections.Generic;
 using System.Globalization;
 using System.Threading;
 using System.Threading.Tasks;
@@ -49,6 +50,15 @@ public sealed class CommandDispatcher : ICommandDispatcher, ICommandTreeSynchron
     /// <summary>Pushes refreshed <see cref="Contracts.Social.S2C.CommandTreeSync"/> entries to every active connection.</summary>
     public void BroadcastCommandTrees() =>
         _treeSynchronizer.BroadcastCommandTrees();
+
+    /// <summary>
+    /// Atomically replaces mod extension slash commands and pushes updated command trees to online clients (ADR-071).
+    /// </summary>
+    public void ReplaceExtensionCommands(IReadOnlyList<ISlashCommand> extensions)
+    {
+        _registry.ReplaceExtensions(extensions);
+        _treeSynchronizer.BroadcastCommandTrees();
+    }
 
     /// <inheritdoc/>
     public void ClearConnection(ulong connectionId) =>

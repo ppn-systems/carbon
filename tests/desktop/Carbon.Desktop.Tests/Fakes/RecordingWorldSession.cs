@@ -6,6 +6,7 @@ using System.Numerics;
 using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Configuration.Catalog;
+using Carbon.Configuration.Modding.Assets;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
 using Carbon.Contracts.Identity;
@@ -54,6 +55,13 @@ internal sealed class RecordingWorldSession : IWorldSession
     public SyncedProgressionConfig Progression { get; } = new();
 
     public SyncedSkillCatalog Skills { get; } = new();
+
+    public SyncedServerModAssets ServerModAssets { get; set; } = SyncedServerModAssets.Empty;
+
+    public event Action<SyncedServerModAssets>? ServerModAssetsChanged { add { } remove { } }
+
+    public Task<SyncedServerModAssets> WaitForServerModAssetsAsync(CancellationToken ct = default) =>
+        Task.FromResult(this.ServerModAssets);
 
     public ItemSlot this[int slot]
     {

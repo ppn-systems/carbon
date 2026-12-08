@@ -195,6 +195,7 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
         _onConnectionLost = this.OnConnectionLost;
         _fullReconnect = this.ReconnectFullSessionBackgroundAsync;
         _config = this.CreateConfigSync();
+        _modAssets = this.CreateModAssetSync();
         _entityNames = new EntityNameKeys(_items);
         _mapMutations = new MapMutationApplier(_world.DirtyChunks, _propImpactEvents, _combatEvents, _hudNotifications);
         _trading = new TraderSession(() => this.IsReady ? _connection.Tcp : null, text => { lock (_world.Gate) { _hudNotifications.Add(HudNotice.Info(text)); } });
@@ -1180,6 +1181,7 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
             await _connection.TearDownTransportsAsync().ConfigureAwait(false);
             this.ClearWorldState();
             _config.DiscardPendingManifest();
+            _modAssets.DiscardPendingManifest();
         }
         finally
         {
@@ -1193,6 +1195,7 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
 
     private void ClearWorldState()
     {
+        _modAssets.ClearSessionAssets();
         _death.Reset();
         lock (_world.Gate)
         {

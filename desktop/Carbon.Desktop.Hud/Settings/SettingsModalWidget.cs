@@ -26,21 +26,24 @@ internal sealed class SettingsModalWidget
     /// <summary>Gets or sets the audio output devices offered by the Output row (empty = system default only).</summary>
     public IReadOnlyList<string> AudioDevices { get; set; } = [];
 
+    /// <summary>Gets or sets the server/local community mod list state bound to the Mods tab (ADR-071).</summary>
+    public SettingsModState ModState { get; set; } = new();
+
     /// <summary>Gets the active page of the Settings modal (for tests).</summary>
     internal SettingsPage CurrentPage => _page;
 
     /// <summary>Gets whether the first-time singleplayer Allow Cheats confirmation dialog is open (tests).</summary>
     internal bool IsConfirmingLocalCheats => _cheatsConfirmDialog.IsOpen;
 
-    /// <summary>Selects the Game Menu, Options, Controls, or Audio page.</summary>
+    /// <summary>Selects the Game Menu, Options, Controls, Audio, or Mods page.</summary>
     /// <param name="page">Target settings page.</param>
     public void SelectTab(SettingsPage page)
     {
         _cheatsConfirmDialog.Dismiss();
-        _page = page is >= SettingsPage.Menu and <= SettingsPage.Audio ? page : SettingsPage.Menu;
+        _page = page is >= SettingsPage.Menu and <= SettingsPage.Mods ? page : SettingsPage.Menu;
     }
 
-    /// <summary>Returns from Options, Controls, or Audio back to Game Menu; returns <see langword="false"/> on Game Menu.</summary>
+    /// <summary>Returns from Options, Controls, Audio, or Mods back to Game Menu; returns <see langword="false"/> on Game Menu.</summary>
     public bool HandleEscape()
     {
         if (_cheatsConfirmDialog.IsOpen)
@@ -56,6 +59,18 @@ internal sealed class SettingsModalWidget
         }
 
         return false;
+    }
+
+    /// <summary>Routes mouse-wheel scroll input when on a scrollable sub-page (ADR-071).</summary>
+    public bool HandleScroll(int wheelDelta, Vector2 mousePos, int viewportWidth, int viewportHeight, bool isSingleplayer = false)
+    {
+        if (_page != SettingsPage.Mods || wheelDelta == 0)
+        {
+            return false;
+        }
+
+        (float ox, float oy, _, _) = this.ComputeFrame(viewportWidth, viewportHeight, isSingleplayer);
+        return SettingsModsPage.HandleScroll(wheelDelta, mousePos, this.ModState, ox, oy);
     }
 
     public bool ContainsPoint(Vector2 mousePos, int viewportWidth, int viewportHeight, bool isSingleplayer = false)
@@ -114,7 +129,14 @@ internal sealed class SettingsModalWidget
 
         if (GetDoneButtonRect(ox, oy, w, _page, context.IsSingleplayer).Contains(mousePos))
         {
+            bool modsDirty = _page == SettingsPage.Mods && this.ModState.IsDirty;
             _page = SettingsPage.Menu;
+            if (modsDirty)
+            {
+                this.ModState.MarkSaved();
+                return SettingsModalAction.ModsChanged;
+            }
+
             return SettingsModalAction.SettingChanged;
         }
 
@@ -122,6 +144,7 @@ internal sealed class SettingsModalWidget
         {
             SettingsPage.Options => SettingsOptionsPage.HandleClick(mousePos, settings, ox, oy, context, _cheatsConfirmDialog),
             SettingsPage.Audio => SettingsAudioPage.HandleClick(mousePos, settings, ox, oy, this.AudioDevices),
+            SettingsPage.Mods => SettingsModsPage.HandleClick(mousePos, this.ModState, ox, oy),
             SettingsPage.Menu or SettingsPage.Controls or _ => SettingsModalAction.None,
         };
     }
@@ -182,6 +205,10 @@ internal sealed class SettingsModalWidget
         {
             SettingsOptionsPage.DrawSkin(spriteBatch, skin, settings, ox, oy, mouseScreenPos, context);
         }
+        else if (_page == SettingsPage.Mods)
+        {
+            SettingsModsPage.DrawSkin(spriteBatch, skin, this.ModState, ox, oy, mouseScreenPos);
+        }
         else
         {
             SettingsControlsPage.DrawSkin(spriteBatch, skin, ox, oy);
@@ -236,6 +263,7 @@ internal sealed class SettingsModalWidget
                 SettingsPage.Options => "settings.title",
                 SettingsPage.Controls => "settings.controls_title",
                 SettingsPage.Audio => "settings.audio_title",
+                SettingsPage.Mods => "settings.mods_title",
                 SettingsPage.Menu or _ => "settings.game_menu",
             };
             RectangleF titleBand = new(ox + 10f, oy + 6f, w - 20f, 32f);
@@ -256,6 +284,10 @@ internal sealed class SettingsModalWidget
         else if (_page == SettingsPage.Options)
         {
             SettingsOptionsPage.DrawText(spriteBatch, font, settings, ox, oy, context, black);
+        }
+        else if (_page == SettingsPage.Mods)
+        {
+            SettingsModsPage.DrawText(spriteBatch, font, this.ModState, ox, oy, black);
         }
         else
         {
@@ -326,6 +358,18 @@ internal sealed class SettingsModalWidget
         return GetMenuReturnToTitleRect(ox, oy);
     }
 
+    internal static RectangleF GetMenuModsRectForTesting(int viewportWidth, int viewportHeight)
+    {
+        (float ox, float oy) = OriginFor(MenuPanelW, MenuPanelH, viewportWidth, viewportHeight);
+        return GetMenuModsRect(ox, oy);
+    }
+
+    internal static RectangleF GetModsDoneButtonRectForTesting(int viewportWidth, int viewportHeight)
+    {
+        (float ox, float oy) = OriginFor(ModsPanelW, ModsPanelH, viewportWidth, viewportHeight);
+        return GetDoneButtonRect(ox, oy, ModsPanelW, SettingsPage.Mods);
+    }
+
     internal static RectangleF GetDoneButtonRectForTesting(int viewportWidth, int viewportHeight, bool controlsPage, bool isSingleplayer = false)
     {
         float w = controlsPage ? ControlsPanelW : OptionsPanelW;
@@ -387,6 +431,12 @@ internal sealed class SettingsModalWidget
             return SettingsModalAction.SettingChanged;
         }
 
+        if (GetMenuModsRect(ox, oy).Contains(mousePos))
+        {
+            _page = SettingsPage.Mods;
+            return SettingsModalAction.SettingChanged;
+        }
+
         if (GetMenuReturnToTitleRect(ox, oy).Contains(mousePos))
         {
             return SettingsModalAction.ReturnToTitle;
@@ -409,6 +459,7 @@ internal sealed class SettingsModalWidget
         DrawNeutralMenuButton(spriteBatch, skin, GetMenuAudioRect(ox, oy), mouseScreenPos);
         DrawNeutralMenuButton(spriteBatch, skin, GetMenuControlsRect(ox, oy), mouseScreenPos);
         DrawNeutralMenuButton(spriteBatch, skin, GetMenuLanguageRect(ox, oy), mouseScreenPos);
+        DrawNeutralMenuButton(spriteBatch, skin, GetMenuModsRect(ox, oy), mouseScreenPos);
         DrawNeutralMenuButton(spriteBatch, skin, GetMenuReturnToTitleRect(ox, oy), mouseScreenPos);
     }
 
@@ -420,6 +471,7 @@ internal sealed class SettingsModalWidget
         DrawCenteredMenuLabel(spriteBatch, font, GameText.Get("options.controls"), GetMenuControlsRect(ox, oy), black);
         string langText = _languageButtonText.Format("settings.language_button", new TextArg("name", GameText.Current.Locale.NativeName));
         DrawCenteredMenuLabel(spriteBatch, font, langText, GetMenuLanguageRect(ox, oy), black);
+        DrawCenteredMenuLabel(spriteBatch, font, GameText.Get("options.mods"), GetMenuModsRect(ox, oy), black);
         DrawCenteredMenuLabel(spriteBatch, font, GameText.Get(context.IsSingleplayer ? "settings.save_and_quit" : "settings.return_to_title"), GetMenuReturnToTitleRect(ox, oy), black);
     }
 

@@ -17,17 +17,17 @@ using Carbon.Contracts.Config.S2C;
 namespace Carbon.Infrastructure.Config;
 
 /// <summary>
-/// Thread-safe, transactional owner of the authoritative server config snapshot and reload pipeline (ADR-014,
-/// ADR-069). Delegates snapshot assembly to <see cref="ConfigSnapshotBuilder"/> and client chunk streaming to
-/// <see cref="ConfigDocumentStreamer"/>.
+/// Thread-safe, transactional owner of the authoritative server config &amp; mod asset snapshot and reload pipeline
+/// (ADR-014, ADR-069, ADR-071).
 /// </summary>
-public sealed class GameConfigStore : IGameConfigStore, IModCatalog
+public sealed class GameConfigStore : IGameConfigStore, IModCatalog, IServerModAssetStore
 {
     /// <summary>File pattern of config documents.</summary>
     public const string SearchPattern = "*.json";
 
     private readonly Lock _reloadGate = new();
     private readonly List<Func<ConfigReloadOutcome, ConfigCatalog, Action>> _reloadSteps = [];
+    private readonly List<Func<IReadOnlyList<ModPack>, Action>> _modReloadSteps = [];
     private readonly FrozenSet<string> _serverOnly;
     private readonly IModSource? _modSource;
     private volatile ConfigDocumentSnapshot _snapshot;
@@ -48,6 +48,9 @@ public sealed class GameConfigStore : IGameConfigStore, IModCatalog
 
     /// <summary>Raised after a reload that changed the manifest.</summary>
     public event Action<ConfigReloadOutcome>? ManifestChanged;
+
+    /// <summary>Raised after a reload that changed active server mods or synced mod assets (ADR-071).</summary>
+    public event Action<ServerModAssetReloadOutcome>? AssetManifestChanged;
 
     /// <summary>Gets the absolute config directory.</summary>
     public string Directory { get; }
@@ -106,47 +109,88 @@ public sealed class GameConfigStore : IGameConfigStore, IModCatalog
         }
     }
 
+    /// <summary>
+    /// Registers a reload step for mod runtimes (scripts, dynamic commands) prepared transactionally on every
+    /// <see cref="Reload"/> when active mods/scripts change (ADR-071).
+    /// </summary>
+    public void AddModReloadStep(Func<IReadOnlyList<ModPack>, Action> prepare)
+    {
+        ArgumentNullException.ThrowIfNull(prepare);
+        lock (_reloadGate)
+        {
+            _modReloadSteps.Add(prepare);
+        }
+    }
+
     /// <summary>Creates a store with no documents and no directory (for hosts or tests without gameplay config).</summary>
     public static GameConfigStore CreateEmpty() =>
-        new(string.Empty, null, null, new ConfigDocumentSnapshot([], new ConfigCatalog(1, []), []), FrozenSet<string>.Empty);
+        new(string.Empty, null, null, new ConfigDocumentSnapshot([], new ConfigCatalog(1, []), [], ServerModAssetSnapshot.Empty), FrozenSet<string>.Empty);
 
     /// <summary>
-    /// Re-reads the config directory and mod packs atomically. When only script/asset mods changed without config byte
-    /// changes, updates <see cref="LoadedMods"/> cleanly without disturbing client manifests.
+    /// Re-reads the config directory, mod scripts, and mod assets atomically. Prepares all domain/mod reload steps
+    /// before swapping snapshots and notifies connected clients for changed manifests (ADR-014, ADR-071).
     /// </summary>
     public ConfigReloadOutcome Reload()
     {
         ConfigReloadOutcome result;
+        bool notifyConfigChanged = false;
+        bool notifyAssetsChanged = false;
+        ServerModAssetReloadOutcome? assetOutcome = null;
         lock (_reloadGate)
         {
             ConfigDocumentSnapshot previous = _snapshot;
             ConfigDocumentSnapshot next = ConfigSnapshotBuilder.Build(this.Directory, _modSource, previous);
             result = ConfigSnapshotBuilder.DiffDocuments(previous, next);
-            if (!result.HasChanges)
+            bool modsOrAssetsChanged = next.ModsChangedSincePrevious || next.AssetsChangedSincePrevious;
+            if (!result.HasChanges && !modsOrAssetsChanged)
             {
-                if (next.ModsChangedSincePrevious)
-                {
-                    _snapshot = next;
-                }
-
                 return result;
             }
 
-            Action[] commits = new Action[_reloadSteps.Count];
-            for (int i = 0; i < commits.Length; i++)
+            List<Action> commits = new(_reloadSteps.Count + _modReloadSteps.Count);
+            if (result.HasChanges)
             {
-                commits[i] = _reloadSteps[i](result, next.Catalog);
+                for (int i = 0; i < _reloadSteps.Count; i++)
+                {
+                    commits.Add(_reloadSteps[i](result, next.Catalog));
+                }
             }
 
-            for (int i = 0; i < commits.Length; i++)
+            if (modsOrAssetsChanged || result.HasChanges)
+            {
+                for (int i = 0; i < _modReloadSteps.Count; i++)
+                {
+                    commits.Add(_modReloadSteps[i](next.Mods));
+                }
+            }
+
+            for (int i = 0; i < commits.Count; i++)
             {
                 commits[i]();
             }
 
             _snapshot = next;
+            notifyConfigChanged = result.HasChanges;
+            if (next.AssetsChangedSincePrevious)
+            {
+                notifyAssetsChanged = true;
+                assetOutcome = new ServerModAssetReloadOutcome(
+                    next.Assets.ManifestVersion,
+                    next.Assets.ServerMods,
+                    next.Assets.Entries.Length);
+            }
         }
 
-        ManifestChanged?.Invoke(result);
+        if (notifyConfigChanged)
+        {
+            ManifestChanged?.Invoke(result);
+        }
+
+        if (notifyAssetsChanged && assetOutcome is not null)
+        {
+            AssetManifestChanged?.Invoke(assetOutcome);
+        }
+
         return result;
     }
 
@@ -159,4 +203,14 @@ public sealed class GameConfigStore : IGameConfigStore, IModCatalog
         Func<ConfigDocument, CancellationToken, ValueTask> send,
         CancellationToken cancellationToken = default) =>
         ConfigDocumentStreamer.HandleRequestAsync(_snapshot, _serverOnly, request, send, cancellationToken);
+
+    /// <inheritdoc/>
+    public ModAssetManifest CreateAssetManifest() => ServerModAssetStreamer.CreateManifest(_snapshot.Assets);
+
+    /// <inheritdoc/>
+    public ValueTask<ConfigRequestStatus> HandleAssetRequestAsync(
+        ModAssetRequest request,
+        Func<ModAssetChunk, CancellationToken, ValueTask> send,
+        CancellationToken cancellationToken = default) =>
+        ServerModAssetStreamer.HandleRequestAsync(_snapshot.Assets, request, send, cancellationToken);
 }

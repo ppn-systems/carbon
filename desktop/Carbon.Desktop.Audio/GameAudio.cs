@@ -22,18 +22,28 @@ namespace Carbon.Desktop.Audio;
 public sealed class GameAudio : IUiSoundSink, IDisposable
 {
     private readonly Action<string> _logger;
+    private readonly string? _audioRoot;
+    private string[] _modAudioDirectories;
     private string _device;
 
-    private GameAudio(AudioEngine engine, string[] devices, string device, Action<string> log)
+    private GameAudio(
+        AudioEngine engine,
+        string[] devices,
+        string device,
+        Action<string> log,
+        string? audioRoot = null,
+        string[]? modAudioDirectories = null)
     {
         this.Engine = engine;
         this.OutputDevices = devices;
         _device = device;
         _logger = log;
+        _audioRoot = audioRoot;
+        _modAudioDirectories = modAudioDirectories ?? [];
     }
 
     /// <summary>Gets the engine.</summary>
-    public AudioEngine Engine { get; }
+    public AudioEngine Engine { get; private set; }
 
     /// <summary>Gets the output devices found at startup (empty when OpenAL is unavailable).</summary>
     public string[] OutputDevices { get; }
@@ -55,25 +65,22 @@ public sealed class GameAudio : IUiSoundSink, IDisposable
     {
         ArgumentNullException.ThrowIfNull(settings);
         Action<string> logger = log ?? Console.WriteLine;
-        AudioCatalog catalog;
-        try
-        {
-            catalog = AudioCatalog.LoadLayered(audioRoot, modAudioDirectories);
-        }
-        catch (Exception ex) when (ex is FormatException or IOException or UnauthorizedAccessException)
-        {
-            logger.Invoke($"[Audio] Catalog unreadable, audio disabled: {ex.Message}");
-            catalog = AudioCatalog.Empty;
-        }
-
-        IAudioAssetSource assetSource = BuildAssetSource(audioRoot, modAudioDirectories);
+        string[] copyDirs = modAudioDirectories is { Count: > 0 } ? [.. modAudioDirectories] : [];
+        AudioCatalog catalog = LoadCatalog(audioRoot, copyDirs, logger);
+        IAudioAssetSource assetSource = BuildAssetSource(audioRoot, copyDirs);
 
 #pragma warning disable CA2000 // The engine owns the backend and disposes it; the service owns the engine.
         IAudioBackend backend = OpenBackend(settings.AudioDevice, logger);
         AudioEngine engine = new(backend, catalog, assetSource);
 #pragma warning restore CA2000
         int clips = engine.LoadClips();
-        GameAudio audio = new(engine, backend.IsAvailable ? OpenAlAudioBackend.ListDevices() : [], settings.AudioDevice, logger);
+        GameAudio audio = new(
+            engine,
+            backend.IsAvailable ? OpenAlAudioBackend.ListDevices() : [],
+            settings.AudioDevice,
+            logger,
+            audioRoot,
+            copyDirs);
         audio.Apply(settings);
         if (backend.IsAvailable)
         {
@@ -81,6 +88,53 @@ public sealed class GameAudio : IUiSoundSink, IDisposable
         }
 
         return audio;
+    }
+
+    /// <summary>
+    /// Hot-reloads layered mod <c>assets/audio</c> catalogs and SFX clips when synced/local overlays change (ADR-071).
+    /// </summary>
+    public void ReloadOverlays(IReadOnlyList<string>? modAudioDirectories, UiSettings settings)
+    {
+        ArgumentNullException.ThrowIfNull(settings);
+        if (string.IsNullOrWhiteSpace(_audioRoot))
+        {
+            return;
+        }
+
+        string[] nextDirs = modAudioDirectories is { Count: > 0 } ? [.. modAudioDirectories] : [];
+        if (_modAudioDirectories.AsSpan().SequenceEqual(nextDirs))
+        {
+            return;
+        }
+
+        AudioCatalog catalog = LoadCatalog(_audioRoot, nextDirs, _logger);
+        IAudioAssetSource assetSource = BuildAssetSource(_audioRoot, nextDirs);
+
+#pragma warning disable CA2000 // Ownership transfers to this.Engine; previous engine is disposed below.
+        IAudioBackend backend = OpenBackend(settings.AudioDevice, _logger);
+        AudioEngine replacement = new(backend, catalog, assetSource);
+#pragma warning restore CA2000
+        _ = replacement.LoadClips();
+
+        AudioEngine previous = this.Engine;
+        this.Engine = replacement;
+        _modAudioDirectories = nextDirs;
+        _device = settings.AudioDevice;
+        this.Apply(settings);
+        previous.Dispose();
+    }
+
+    private static AudioCatalog LoadCatalog(string audioRoot, IReadOnlyList<string>? modAudioDirectories, Action<string> logger)
+    {
+        try
+        {
+            return AudioCatalog.LoadLayered(audioRoot, modAudioDirectories);
+        }
+        catch (Exception ex) when (ex is FormatException or IOException or UnauthorizedAccessException)
+        {
+            logger.Invoke($"[Audio] Catalog unreadable, audio disabled: {ex.Message}");
+            return AudioCatalog.Empty;
+        }
     }
 
     private static IAudioAssetSource BuildAssetSource(string audioRoot, IReadOnlyList<string>? modAudioDirectories)

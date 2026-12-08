@@ -18,4 +18,7 @@ public enum SettingsPage : byte
 
     /// <summary>Volume sliders, music and mute switches, output device (ADR-057).</summary>
     Audio = 3,
+
+    /// <summary>Server-synced mods and local mod/resource-pack priority and toggles (ADR-071).</summary>
+    Mods = 4,
 }

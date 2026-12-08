@@ -62,18 +62,20 @@ internal static class ConfigSnapshotBuilder
             documents.Add(new ConfigCatalogEntry(name, hash, version, canonical));
         }
 
-        bool modsChanged = previous is not null && HaveModsChanged(previous.Mods, mods);
+        ServerModAssetSnapshot nextAssets = ServerModAssetSnapshotBuilder.Build(mods, previous?.Assets);
+        bool modsChanged = previous is not null && HaveModsChanged(previous, mods, nextAssets);
+        bool assetsChanged = previous is not null && nextAssets.ManifestVersion != previous.Assets.ManifestVersion;
         uint manifestVersion = 1;
         if (previous is not null)
         {
-            ConfigDocumentSnapshot candidate = new([.. entries], new ConfigCatalog(previous.Catalog.ManifestVersion, documents), mods, modsChanged);
+            ConfigDocumentSnapshot candidate = new([.. entries], new ConfigCatalog(previous.Catalog.ManifestVersion, documents), mods, nextAssets, modsChanged, assetsChanged);
             ConfigReloadOutcome docDiff = DiffDocuments(previous, candidate);
             manifestVersion = docDiff.HasChanges
                 ? previous.Catalog.ManifestVersion + 1
                 : previous.Catalog.ManifestVersion;
         }
 
-        return new ConfigDocumentSnapshot([.. entries], new ConfigCatalog(manifestVersion, documents), mods, modsChanged);
+        return new ConfigDocumentSnapshot([.. entries], new ConfigCatalog(manifestVersion, documents), mods, nextAssets, modsChanged, assetsChanged);
     }
 
     public static ConfigReloadOutcome DiffDocuments(ConfigDocumentSnapshot previous, ConfigDocumentSnapshot next)
@@ -163,8 +165,17 @@ internal static class ConfigSnapshotBuilder
         }
     }
 
-    private static bool HaveModsChanged(IReadOnlyList<ModPack> previous, IReadOnlyList<ModPack> next)
+    private static bool HaveModsChanged(
+        ConfigDocumentSnapshot previousSnapshot,
+        IReadOnlyList<ModPack> next,
+        ServerModAssetSnapshot nextAssets)
     {
+        if (nextAssets.ManifestVersion != previousSnapshot.Assets.ManifestVersion)
+        {
+            return true;
+        }
+
+        IReadOnlyList<ModPack> previous = previousSnapshot.Mods;
         if (previous.Count != next.Count)
         {
             return true;
@@ -188,6 +199,16 @@ internal static class ConfigSnapshotBuilder
                 {
                     return true;
                 }
+            }
+        }
+
+        // Script contents may be edited in-place without changing paths/mod metadata; run script reload whenever
+        // script files exist so modified rules/commands are picked up on /reload.
+        for (int i = 0; i < next.Count; i++)
+        {
+            if (next[i].ScriptFiles.Count > 0)
+            {
+                return true;
             }
         }
 

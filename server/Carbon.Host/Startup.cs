@@ -62,6 +62,7 @@ internal static class Startup
         GameConfigStore configStore = config ?? GameConfigStore.CreateEmpty();
         ConfigManifestBroadcaster broadcaster = new(configStore, transportRegistry, logger, shutdownToken: shutdownToken);
         configStore.ManifestChanged += broadcaster.OnManifestChanged;
+        configStore.AssetManifestChanged += broadcaster.OnAssetManifestChanged;
 
         INetworkApplicationBuilder builder = NetworkApplication.CreateBuilder()
             .UseLogger(logger)

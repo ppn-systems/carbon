@@ -7,6 +7,7 @@ using Carbon.Contracts.Config;
 using Carbon.Contracts.Config.C2S;
 using Carbon.Contracts.Config.S2C;
 using Carbon.Abstractions.Configuration;
+using Carbon.Abstractions.Modding;
 using Nalix.Abstractions.Networking.Packets;
 using Nalix.Abstractions.Security;
 using Nalix.Codec.Pooling;
@@ -14,18 +15,23 @@ using Nalix.Codec.Pooling;
 namespace Carbon.Handlers.Configuration;
 
 /// <summary>
-/// Server-authoritative config sync (ADR-014): sends the manifest after sign-in and streams the documents
-/// a client asks for. Requests are untrusted and validated by <see cref="IGameConfigStore"/>.
+/// Server-authoritative config and mod asset sync (ADR-014, ADR-071): sends config/asset manifests after sign-in
+/// and streams the documents or mod asset files a client asks for.
 /// </summary>
 [PacketHandler("Carbon.Config")]
 public sealed partial class ConfigHandlers
 {
     private readonly IGameConfigStore _config;
+    private readonly IServerModAssetStore? _modAssets;
 
     /// <summary>Initializes a new instance of the <see cref="ConfigHandlers"/> class.</summary>
     /// <param name="config">Authoritative game config store.</param>
-    public ConfigHandlers(IGameConfigStore config) =>
+    /// <param name="modAssets">Optional mod asset store (defaults to <paramref name="config"/> when supported).</param>
+    public ConfigHandlers(IGameConfigStore config, IServerModAssetStore? modAssets = null)
+    {
         _config = config ?? throw new ArgumentNullException(nameof(config));
+        _modAssets = modAssets ?? config as IServerModAssetStore;
+    }
 
     /// <summary>
     /// Opcode <c>0x0201</c>. Streams the requested documents. A rejected request still ends the client's stream with a
@@ -68,14 +74,60 @@ public sealed partial class ConfigHandlers
         await sender.ReplyAsync(terminator, ct).ConfigureAwait(false);
     }
 
+    /// <summary>
+    /// Opcode <c>0x0202</c>. Streams requested server mod asset files (ADR-071). Rejected or empty requests always
+    /// terminate the stream cleanly; stale requests resend the current <see cref="ModAssetManifest"/> first.
+    /// </summary>
+    [PacketOpcode(ConfigOpCode.AssetRequest)]
+    [PacketPermission(PermissionLevel.USER)]
+    [PacketRateLimit(10, 10)]
+    [PacketTimeout(30_000)]
+    public async ValueTask HandleAssetRequestAsync(IPacketContext<ModAssetRequest> context)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+
+        IPacketSender sender = context.Sender;
+        CancellationToken ct = context.CancellationToken;
+        ModAssetRequest request = context.Packet;
+        if (_modAssets is not null)
+        {
+            ConfigRequestStatus status = await _modAssets
+                .HandleAssetRequestAsync(request, sender.ReplyAsync, ct)
+                .ConfigureAwait(false);
+            if (status == ConfigRequestStatus.Ok)
+            {
+                return;
+            }
+
+            if (status == ConfigRequestStatus.StaleManifest)
+            {
+                await SendAssetManifestAsync(_modAssets, sender, ct).ConfigureAwait(false);
+            }
+        }
+
+        using PacketScope<ModAssetChunk> lease = PacketFactory<ModAssetChunk>.Acquire();
+        ModAssetChunk terminator = lease.Value;
+        terminator.IsEndOfStream = true;
+        terminator.IsTerminator = true;
+        terminator.Path = string.Empty;
+        terminator.ContentHash = 0;
+        terminator.TotalLength = 0;
+        terminator.Offset = 0;
+        terminator.Payload = ReadOnlyMemory<byte>.Empty;
+        await sender.ReplyAsync(terminator, ct).ConfigureAwait(false);
+    }
+
     /// <summary>Sends the current config manifest to the client behind <paramref name="sender"/>.</summary>
-    /// <param name="config">Authoritative game config store.</param>
-    /// <param name="sender">Reply channel of a signed-in client.</param>
-    /// <param name="cancellationToken">Cancellation token.</param>
-    /// <returns>A task completing when the manifest was sent.</returns>
     internal static async ValueTask SendManifestAsync(IGameConfigStore config, IPacketSender sender, CancellationToken cancellationToken)
     {
         using ConfigManifest manifest = config.CreateManifest();
+        await sender.ReplyAsync(manifest, cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>Sends the active server mod asset manifest to the client behind <paramref name="sender"/> (ADR-071).</summary>
+    internal static async ValueTask SendAssetManifestAsync(IServerModAssetStore modAssets, IPacketSender sender, CancellationToken cancellationToken)
+    {
+        using ModAssetManifest manifest = modAssets.CreateAssetManifest();
         await sender.ReplyAsync(manifest, cancellationToken).ConfigureAwait(false);
     }
 }

@@ -1,0 +1,30 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using Nalix.Abstractions.Networking.Packets;
+using Nalix.Abstractions.Serialization;
+using Nalix.Codec.DataFrames;
+
+namespace Carbon.Contracts.Config.C2S;
+
+/// <summary>
+/// Sent by the client after a <see cref="S2C.ModAssetManifest"/> for every asset path whose content hash is
+/// absent from its local blob cache. The server responds with a stream of <see cref="S2C.ModAssetChunk"/> packets
+/// ending in a terminator (ADR-071).
+/// </summary>
+[Packet]
+[PacketIdempotent]
+[GenerateFormatter]
+[SerializePackable(SerializeLayout.Explicit)]
+public sealed partial class ModAssetRequest : PacketBase<ModAssetRequest>, IPacketStaticOpcode
+{
+    /// <inheritdoc/>
+    public static ushort StaticOpCode => ConfigOpCode.AssetRequest;
+
+    /// <summary>Manifest version the client is syncing against.</summary>
+    [SerializeOrder(0)]
+    public uint ManifestVersion { get; set; }
+
+    /// <summary>Canonical paths requested from <see cref="S2C.ModAssetManifest.Paths"/>.</summary>
+    [SerializeOrder(1)]
+    public string[] Paths { get; set; } = [];
+}

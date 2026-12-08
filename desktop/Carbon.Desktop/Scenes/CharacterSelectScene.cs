@@ -76,6 +76,7 @@ public sealed class CharacterSelectScene : GameScene
     private readonly CachedText _headerText = new();
     private readonly CachedText _dossierText = new();
     private readonly CachedText[] _rosterRowText = [new(), new(), new(), new()];
+    private int _appliedModAssetsVersion;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="CharacterSelectScene"/> class.
@@ -145,6 +146,7 @@ public sealed class CharacterSelectScene : GameScene
         _flow.Ui.ReloadChoice();
         this.ApplyScale(context.WindowWidth, context.WindowHeight);
         _vectorArt = VectorArtLibrary.LoadOrDefault(overlayDirectories: _flow.ModAssets.Art);
+        _appliedModAssetsVersion = _flow.ModAssetsVersion;
     }
 
     /// <inheritdoc/>
@@ -181,6 +183,12 @@ public sealed class CharacterSelectScene : GameScene
     {
         ArgumentNullException.ThrowIfNull(context);
         base.Update(context, dt);
+        _ = _flow.PollModAssetRefresh();
+        if (_appliedModAssetsVersion != _flow.ModAssetsVersion)
+        {
+            _appliedModAssetsVersion = _flow.ModAssetsVersion;
+            _vectorArt = VectorArtLibrary.LoadOrDefault(overlayDirectories: _flow.ModAssets.Art);
+        }
 
         _elapsed += (float)dt;
         _frameDt = (float)dt;

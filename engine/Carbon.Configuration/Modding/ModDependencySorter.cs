@@ -8,12 +8,13 @@ namespace Carbon.Configuration.Modding;
 
 /// <summary>
 /// Pure topological sorter validating mod dependency existence/cycles and ordering packs deterministically by
-/// dependency order, <see cref="ModManifest.LoadOrder"/>, and <see cref="ModManifest.Id"/> (ADR-069).
+/// dependency order, optional <c>mods.json</c> priority overrides, <see cref="ModManifest.LoadOrder"/>, and
+/// <see cref="ModManifest.Id"/> (ADR-069, ADR-071).
 /// </summary>
 public static class ModDependencySorter
 {
     /// <summary>Validates dependencies and returns <paramref name="candidates"/> in deterministic load order.</summary>
-    public static ModPack[] Sort(ReadOnlySpan<ModPack> candidates)
+    public static ModPack[] Sort(ReadOnlySpan<ModPack> candidates, IReadOnlyDictionary<string, int>? priorityOverrides = null)
     {
         if (candidates.IsEmpty)
         {
@@ -46,11 +47,7 @@ public static class ModDependencySorter
             }
         }
 
-        ordered.Sort(static (a, b) =>
-        {
-            int cmp = a.Manifest.LoadOrder.CompareTo(b.Manifest.LoadOrder);
-            return cmp != 0 ? cmp : string.Compare(a.Manifest.Id, b.Manifest.Id, StringComparison.Ordinal);
-        });
+        ordered.Sort((a, b) => CompareByPriority(a, b, priorityOverrides));
 
         List<ModPack> sorted = new(ordered.Count);
         Dictionary<string, int> state = new(ordered.Count, StringComparer.Ordinal); // 1 = visiting, 2 = visited
@@ -60,6 +57,31 @@ public static class ModDependencySorter
         }
 
         return [.. sorted];
+    }
+
+    internal static int CompareByPriority(ModPack a, ModPack b, IReadOnlyDictionary<string, int>? priorityOverrides)
+    {
+        if (priorityOverrides is { Count: > 0 })
+        {
+            bool aHas = priorityOverrides.TryGetValue(a.Manifest.Id, out int aPos);
+            bool bHas = priorityOverrides.TryGetValue(b.Manifest.Id, out int bPos);
+            if (aHas && bHas)
+            {
+                int cmp = aPos.CompareTo(bPos);
+                if (cmp != 0)
+                {
+                    return cmp;
+                }
+            }
+            else if (aHas != bHas)
+            {
+                // Explicit entries from mods.json sort deterministically ahead of/relative to unlisted defaults.
+                return aHas ? -1 : 1;
+            }
+        }
+
+        int orderCmp = a.Manifest.LoadOrder.CompareTo(b.Manifest.LoadOrder);
+        return orderCmp != 0 ? orderCmp : string.Compare(a.Manifest.Id, b.Manifest.Id, StringComparison.Ordinal);
     }
 
     private static void Visit(

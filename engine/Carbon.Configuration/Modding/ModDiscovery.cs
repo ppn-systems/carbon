@@ -9,14 +9,15 @@ using System.Runtime.InteropServices;
 namespace Carbon.Configuration.Modding;
 
 /// <summary>
-/// Discovers, unpacks (with archive sandboxing), validates, and topologically orders community mod packs from <c>mods/</c> (ADR-069).
+/// Discovers, unpacks (with archive sandboxing), validates, and topologically orders community mod packs from <c>mods/</c>
+/// (ADR-069, ADR-071).
 /// </summary>
 public static class ModDiscovery
 {
     /// <summary>Manifest filename expected inside each mod pack root.</summary>
     public const string ManifestFileName = "mod.json";
 
-    /// <summary>Optional toggle file inside <c>mods/</c>.</summary>
+    /// <summary>Optional toggle and load-order file inside <c>mods/</c>.</summary>
     public const string ToggleFileName = "mods.json";
 
     /// <summary>Maximum allowed total uncompressed bytes per <c>.zip</c> / <c>.cpack</c> mod archive (32 MiB).</summary>
@@ -27,7 +28,8 @@ public static class ModDiscovery
 
     /// <summary>
     /// Scans <paramref name="modsDirectory"/> for unpacked mod directories (<c>*/mod.json</c>) and <c>.zip</c>/<c>.cpack</c>
-    /// archives, returning active packs sorted deterministically by dependency topology and <see cref="ModManifest.LoadOrder"/>.
+    /// archives, returning active packs sorted deterministically by dependency topology, optional <c>mods.json</c>
+    /// priority overrides, and <see cref="ModManifest.LoadOrder"/>.
     /// Returns an empty list if <paramref name="modsDirectory"/> does not exist.
     /// </summary>
     public static IReadOnlyList<ModPack> Discover(string? modsDirectory, string? archiveCacheRoot = null)
@@ -38,12 +40,98 @@ public static class ModDiscovery
         }
 
         string fullModsDir = Path.GetFullPath(modsDirectory);
-        FrozenSet<string> disabled = ModToggleReader.ReadDisabledIds(fullModsDir);
+        ModToggleDocument toggle = ModToggleStore.Read(fullModsDir);
+        FrozenSet<string> disabled = toggle.DisabledMods.Count == 0
+            ? FrozenSet<string>.Empty
+            : toggle.DisabledMods.ToFrozenSet(StringComparer.Ordinal);
+        IReadOnlyDictionary<string, int>? priorityOverrides = ModToggleStore.BuildPriorityOverrides(toggle);
+
         string cacheRoot = string.IsNullOrWhiteSpace(archiveCacheRoot)
             ? Path.Combine(fullModsDir, ".cache")
             : Path.GetFullPath(archiveCacheRoot);
 
-        List<ModPack> candidates = [];
+        List<ModPack> all = ScanAllPacks(fullModsDir, cacheRoot);
+        List<ModPack> active = new(all.Count);
+        for (int i = 0; i < all.Count; i++)
+        {
+            ModPack pack = all[i];
+            if (pack.Manifest.Enabled && !disabled.Contains(pack.Manifest.Id))
+            {
+                active.Add(pack);
+            }
+        }
+
+        return ModDependencySorter.Sort(CollectionsMarshal.AsSpan(active), priorityOverrides);
+    }
+
+    /// <summary>
+    /// Scans <paramref name="modsDirectory"/> and returns every valid mod pack (enabled packs first in effective
+    /// load order, followed by disabled packs) for Settings UI presentation (ADR-071).
+    /// </summary>
+    public static DiscoveredModEntry[] DiscoverAll(string? modsDirectory, string? archiveCacheRoot = null)
+    {
+        if (string.IsNullOrWhiteSpace(modsDirectory) || !Directory.Exists(modsDirectory))
+        {
+            return [];
+        }
+
+        string fullModsDir = Path.GetFullPath(modsDirectory);
+        ModToggleDocument toggle = ModToggleStore.Read(fullModsDir);
+        FrozenSet<string> disabledSet = toggle.DisabledMods.Count == 0
+            ? FrozenSet<string>.Empty
+            : toggle.DisabledMods.ToFrozenSet(StringComparer.Ordinal);
+        IReadOnlyDictionary<string, int>? priorityOverrides = ModToggleStore.BuildPriorityOverrides(toggle);
+
+        string cacheRoot = string.IsNullOrWhiteSpace(archiveCacheRoot)
+            ? Path.Combine(fullModsDir, ".cache")
+            : Path.GetFullPath(archiveCacheRoot);
+
+        List<ModPack> all = ScanAllPacks(fullModsDir, cacheRoot);
+        List<ModPack> enabled = new(all.Count);
+        List<ModPack> disabled = new(all.Count);
+        for (int i = 0; i < all.Count; i++)
+        {
+            ModPack pack = all[i];
+            if (pack.Manifest.Enabled && !disabledSet.Contains(pack.Manifest.Id))
+            {
+                enabled.Add(pack);
+            }
+            else
+            {
+                disabled.Add(pack);
+            }
+        }
+
+        ModPack[] orderedEnabled;
+        try
+        {
+            orderedEnabled = ModDependencySorter.Sort(CollectionsMarshal.AsSpan(enabled), priorityOverrides);
+        }
+        catch (InvalidDataException)
+        {
+            enabled.Sort((a, b) => ModDependencySorter.CompareByPriority(a, b, priorityOverrides));
+            orderedEnabled = [.. enabled];
+        }
+
+        disabled.Sort((a, b) => ModDependencySorter.CompareByPriority(a, b, priorityOverrides));
+
+        List<DiscoveredModEntry> entries = new(orderedEnabled.Length + disabled.Count);
+        for (int i = 0; i < orderedEnabled.Length; i++)
+        {
+            entries.Add(ToDiscoveredEntry(orderedEnabled[i], isEnabled: true));
+        }
+
+        for (int i = 0; i < disabled.Count; i++)
+        {
+            entries.Add(ToDiscoveredEntry(disabled[i], isEnabled: false));
+        }
+
+        return [.. entries];
+    }
+
+    private static List<ModPack> ScanAllPacks(string fullModsDir, string cacheRoot)
+    {
+        List<ModPack> packs = [];
         HashSet<string> seenIds = new(StringComparer.Ordinal);
 
         string[] subDirs = Directory.GetDirectories(fullModsDir);
@@ -56,7 +144,7 @@ public static class ModDiscovery
                 continue;
             }
 
-            TryAddCandidate(dir, isArchive: false, archivePath: null, disabled, seenIds, candidates);
+            AddScannedPack(dir, isArchive: false, archivePath: null, seenIds, packs);
         }
 
         List<string> archives = [];
@@ -72,17 +160,16 @@ public static class ModDiscovery
                 throw new InvalidDataException($"Mod archive '{Path.GetFileName(archivePath)}' does not contain a root {ManifestFileName}.");
             }
 
-            TryAddCandidate(extractedRoot, isArchive: true, archivePath, disabled, seenIds, candidates);
+            AddScannedPack(extractedRoot, isArchive: true, archivePath, seenIds, packs);
         }
 
-        return ModDependencySorter.Sort(CollectionsMarshal.AsSpan(candidates));
+        return packs;
     }
 
-    private static void TryAddCandidate(
+    private static void AddScannedPack(
         string rootDir,
         bool isArchive,
         string? archivePath,
-        FrozenSet<string> disabled,
         HashSet<string> seenIds,
         List<ModPack> destination)
     {
@@ -93,11 +180,24 @@ public static class ModDiscovery
             throw new InvalidDataException($"Duplicate mod id '{manifest.Id}' discovered in '{rootDir}'.");
         }
 
-        if (!manifest.Enabled || disabled.Contains(manifest.Id))
-        {
-            return;
-        }
-
         destination.Add(ModLayoutScanner.Scan(manifest, rootDir, isArchive, archivePath));
+    }
+
+    private static DiscoveredModEntry ToDiscoveredEntry(ModPack pack, bool isEnabled)
+    {
+        bool hasConfig = pack.ConfigFiles.Count > 0;
+        bool hasAssets = pack.ArtDirectory is not null
+            || pack.AudioDirectory is not null
+            || pack.VfxDirectory is not null
+            || pack.LocalizationDirectory is not null;
+        bool hasScripts = pack.ScriptFiles.Count > 0;
+        return new DiscoveredModEntry(
+            pack.Manifest,
+            isEnabled,
+            hasConfig,
+            hasAssets,
+            hasScripts,
+            pack.IsArchive,
+            pack.RootDirectory);
     }
 }

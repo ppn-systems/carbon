@@ -13,12 +13,14 @@ namespace Carbon.Desktop.Hud.Settings;
 internal static class SettingsModalLayout
 {
     internal const float MenuPanelW = 460f;
-    internal const float MenuPanelH = 292f;
+    internal const float MenuPanelH = 336f;
     internal const float OptionsPanelW = 660f;
     internal const float OptionsPanelH = 420f;
     internal const float OptionsSingleplayerPanelH = 474f;
     internal const float ControlsPanelW = 660f;
     internal const float ControlsPanelH = 528f;
+    internal const float ModsPanelW = 660f;
+    internal const float ModsPanelH = 490f;
     internal const float ControlsFirstRowY = 92f;
     internal const float ControlsRowStep = 30f;
     internal const float ControlsCardHeight = 408f;
@@ -33,6 +35,7 @@ internal static class SettingsModalLayout
             SettingsPage.Options => (OptionsPanelW, isSingleplayer ? OptionsSingleplayerPanelH : OptionsPanelH),
             SettingsPage.Audio => (OptionsPanelW, OptionsPanelH),
             SettingsPage.Controls => (ControlsPanelW, ControlsPanelH),
+            SettingsPage.Mods => (ModsPanelW, ModsPanelH),
             SettingsPage.Menu or _ => (MenuPanelW, MenuPanelH),
         };
         (float ox, float oy) = OriginFor(w, h, viewportWidth, viewportHeight);
@@ -60,13 +63,16 @@ internal static class SettingsModalLayout
 
     internal static RectangleF GetMenuLanguageRect(float ox, float oy) => new(ox + 236f, oy + 162f, 214f, 40f);
 
-    internal static RectangleF GetMenuReturnToTitleRect(float ox, float oy) => new(ox + 10f, oy + 224f, 440f, 42f);
+    internal static RectangleF GetMenuModsRect(float ox, float oy) => new(ox + 10f, oy + 214f, 440f, 40f);
+
+    internal static RectangleF GetMenuReturnToTitleRect(float ox, float oy) => new(ox + 10f, oy + 268f, 440f, 42f);
 
     internal static RectangleF GetDoneButtonRect(float ox, float oy, float panelW, SettingsPage page, bool isSingleplayer = false)
     {
         float y = page switch
         {
             SettingsPage.Controls => oy + 476f,
+            SettingsPage.Mods => oy + 436f,
             SettingsPage.Options when isSingleplayer => oy + 410f,
             SettingsPage.Menu or SettingsPage.Audio or SettingsPage.Options or _ => oy + 356f,
         };

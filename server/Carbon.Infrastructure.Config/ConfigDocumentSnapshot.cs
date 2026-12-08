@@ -8,11 +8,13 @@ using Carbon.Configuration.Modding;
 namespace Carbon.Infrastructure.Config;
 
 /// <summary>
-/// Immutable compiled config snapshot combining canonicalized documents, manifest metadata, and active mod packs
-/// (ADR-014, ADR-069).
+/// Immutable compiled config snapshot combining canonicalized documents, manifest metadata, active mod packs,
+/// and synced mod assets (ADR-014, ADR-069, ADR-071).
 /// </summary>
 internal sealed record ConfigDocumentSnapshot(
     ConfigManifestEntry[] Entries,
     ConfigCatalog Catalog,
     IReadOnlyList<ModPack> Mods,
-    bool ModsChangedSincePrevious = false);
+    ServerModAssetSnapshot Assets,
+    bool ModsChangedSincePrevious = false,
+    bool AssetsChangedSincePrevious = false);

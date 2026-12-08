@@ -45,6 +45,8 @@ public static class WireProtocol
     /// 24: <c>skills.json</c>/<c>npcs.json</c> synced documents, <c>ModList</c>, and <c>ModScriptMessage</c> feedback codes for community modding (ADR-069).
     /// 25: relocate account remember-token and entity death/respawn/status/oxygen/stamina packets from <c>Carbon.Contracts.Items</c>
     /// into <c>IdentityOpCode</c> (<c>0x0107–0x0109</c>, <c>0x0112</c>) and <c>EntityOpCode</c> (<c>0x1207</c>, <c>0x1239–0x123C</c>), retiring the old <c>0x40xx</c> ids (ADR-070).
+    /// 26: server-to-client mod asset sync (<c>ModAssetRequest</c> <c>0x0202</c>, <c>ModAssetManifest</c> <c>0x0211</c>,
+    /// <c>ModAssetChunk</c> <c>0x0221</c>) (ADR-071).
     /// </summary>
-    public const ushort Version = 25;
+    public const ushort Version = 26;
 }
