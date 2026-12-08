@@ -4,7 +4,6 @@ using System.Linq;
 using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Contracts.Items.S2C;
-using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Events;
 using Carbon.Desktop.Networking.Player;
 using Carbon.Items.Catalog;
@@ -13,6 +12,7 @@ using FluentAssertions;
 using Xunit;
 using Carbon.Items.Enhancement;
 using Carbon.Desktop.Abstractions.Hud;
+using Carbon.Desktop.Abstractions.Configuration.Synced;
 
 namespace Carbon.Desktop.Tests;
 

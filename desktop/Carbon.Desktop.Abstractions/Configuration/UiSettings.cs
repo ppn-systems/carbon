@@ -2,6 +2,7 @@
 
 using System;
 using System.Globalization;
+using Carbon.Desktop.Abstractions.Configuration.Ini;
 
 namespace Carbon.Desktop.Abstractions.Configuration;
 

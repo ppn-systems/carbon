@@ -4,7 +4,6 @@ using System.Linq;
 using System;
 using System.Collections.Generic;
 using System.Numerics;
-using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Events;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Networking.World;
@@ -21,6 +20,7 @@ using Xunit;
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Items.Catalog.Tools;
 using Carbon.Maps.Props.Growth;
+using Carbon.Desktop.Abstractions.Configuration.Synced;
 
 namespace Carbon.Desktop.Tests;
 

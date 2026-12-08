@@ -27,6 +27,7 @@ using Xunit;
 using Carbon.Desktop.Hud.Water;
 using Carbon.Desktop.Hud.Vitals;
 using Carbon.Items.Progression.Skills;
+using Carbon.Desktop.Rendering.World.Terrain;
 
 namespace Carbon.Desktop.Tests;
 

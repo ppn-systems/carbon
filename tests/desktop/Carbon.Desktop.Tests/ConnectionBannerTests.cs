@@ -4,6 +4,7 @@ using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Hud;
 using FluentAssertions;
 using Xunit;
+using Carbon.Desktop.Hud.Banners;
 
 namespace Carbon.Desktop.Tests;
 

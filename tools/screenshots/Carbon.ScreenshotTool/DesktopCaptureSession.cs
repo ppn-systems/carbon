@@ -16,6 +16,7 @@ using Carbon.Desktop.Rendering.Feedback;
 using Carbon.Desktop.Scenes;
 using Carbon.Graphics.Scenes.Base;
 using Carbon.Graphics.Scenes.Director;
+using Carbon.Desktop.Abstractions.Configuration.Servers;
 
 namespace Carbon.ScreenshotTool;
 

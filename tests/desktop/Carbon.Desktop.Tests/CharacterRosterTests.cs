@@ -3,11 +3,11 @@
 using System;
 using Carbon.Contracts.Identity;
 using Carbon.Desktop.Abstractions.Identity;
-using Carbon.Desktop.Ui.Menu.Forms;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Items.Races;
 using FluentAssertions;
 using Xunit;
+using Carbon.Desktop.Ui.Menu.Forms.Character;
 
 namespace Carbon.Desktop.Tests;
 

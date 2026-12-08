@@ -6,7 +6,6 @@ using System.IO;
 using Carbon.Contracts.Social;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Localization;
-using Carbon.Desktop.Hud.Chat;
 using Carbon.Desktop.Rendering.Effects;
 using Carbon.Desktop.VectorArt;
 using Carbon.Graphics.Audio;
@@ -14,6 +13,7 @@ using Carbon.Graphics.Audio.Catalog;
 using Carbon.Graphics.Audio.Decoding;
 using FluentAssertions;
 using Xunit;
+using Carbon.Desktop.Hud.Chat.Autocomplete;
 
 namespace Carbon.Desktop.Tests;
 

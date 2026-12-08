@@ -18,6 +18,7 @@ using Carbon.Desktop.VectorArt;
 using Carbon.Graphics.OpenGL.Abstractions;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Hud.Settings;
+using Carbon.Desktop.Hud.Targeting;
 
 namespace Carbon.Desktop.Tests;
 

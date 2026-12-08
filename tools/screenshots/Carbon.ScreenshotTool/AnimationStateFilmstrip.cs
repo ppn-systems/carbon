@@ -10,7 +10,6 @@ using Carbon.Desktop.Rendering.Effects;
 using Carbon.Desktop.VectorArt;
 using Carbon.Desktop.VectorArt.Animation;
 using Carbon.Desktop.VectorArt.Characters;
-using Carbon.Desktop.Rendering.World;
 using Carbon.Graphics.Animation.Directions;
 using Carbon.Graphics.Batching;
 using Carbon.Graphics.Batching.Common;
@@ -20,6 +19,9 @@ using Carbon.Graphics.Fonts.Rendering;
 using Carbon.Graphics.Windowing.Abstractions;
 using Carbon.Simulation.ECS.Systems;
 using Carbon.Items.Catalog.Actors;
+using Carbon.Desktop.VectorArt.Animation.Poses;
+using Carbon.Desktop.VectorArt.Rendering;
+using Carbon.Desktop.Rendering.World.Actors;
 
 namespace Carbon.ScreenshotTool;
 

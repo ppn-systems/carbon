@@ -6,7 +6,6 @@ using System.Numerics;
 using System.Threading;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Maps.S2C;
-using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Construction;
 using Carbon.Maps.Building;
@@ -18,6 +17,7 @@ using Carbon.Simulation.World;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Streaming;
 using Carbon.Desktop.Networking.World;
+using Carbon.Desktop.Abstractions.Configuration.Synced;
 
 namespace Carbon.Desktop.Networking.Session;
 

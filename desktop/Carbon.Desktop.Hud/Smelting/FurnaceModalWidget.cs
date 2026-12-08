@@ -20,6 +20,7 @@ using Carbon.Graphics.Fonts.Rendering;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Smelting;
+using Carbon.Desktop.VectorArt.Rendering;
 
 namespace Carbon.Desktop.Hud.Smelting;
 

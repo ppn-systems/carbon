@@ -3,11 +3,11 @@
 using System;
 using System.IO;
 using Carbon.Creatures.Spawning.Config;
-using Carbon.Desktop.Hud;
 using Carbon.Maps.Generators;
 using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
+using Carbon.Desktop.Hud.Clock;
 
 namespace Carbon.Desktop.Tests;
 

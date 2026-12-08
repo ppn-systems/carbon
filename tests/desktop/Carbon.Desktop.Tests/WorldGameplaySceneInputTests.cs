@@ -29,6 +29,7 @@ using NSubstitute;
 using Silk.NET.Input;
 using Xunit;
 using Carbon.Items.Progression.Skills;
+using Carbon.Desktop.Abstractions.Configuration.Servers;
 
 namespace Carbon.Desktop.Tests;
 

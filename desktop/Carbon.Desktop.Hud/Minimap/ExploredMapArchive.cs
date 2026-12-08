@@ -17,6 +17,7 @@ using Carbon.Maps.Data;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Landmarks;
 using Carbon.Maps.Streaming;
+using Carbon.Desktop.Hud.Minimap.Pins;
 
 namespace Carbon.Desktop.Hud.Minimap;
 

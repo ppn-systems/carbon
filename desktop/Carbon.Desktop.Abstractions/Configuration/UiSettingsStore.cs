@@ -3,6 +3,7 @@
 using System;
 using System.IO;
 using System.Text;
+using Carbon.Desktop.Abstractions.Configuration.Ini;
 
 namespace Carbon.Desktop.Abstractions.Configuration;
 

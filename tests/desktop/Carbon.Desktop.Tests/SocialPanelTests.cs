@@ -11,6 +11,8 @@ using Carbon.Desktop.Hud.Chat;
 using Carbon.Desktop.Hud.Social;
 using FluentAssertions;
 using Xunit;
+using Carbon.Desktop.Hud.Social.Tabs;
+using Carbon.Desktop.Hud.Targeting;
 
 namespace Carbon.Desktop.Tests;
 

@@ -10,6 +10,7 @@ using Carbon.ScreenshotTool;
 using FluentAssertions;
 using NSubstitute;
 using Xunit;
+using Carbon.Desktop.Abstractions.Configuration.Servers;
 
 namespace Carbon.Desktop.Tests;
 

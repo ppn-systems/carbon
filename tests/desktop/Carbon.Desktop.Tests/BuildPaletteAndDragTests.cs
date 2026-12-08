@@ -5,12 +5,12 @@ using System.Numerics;
 using Carbon.Contracts.Maps.C2S;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Construction;
-using Carbon.Desktop.Hud;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Maps.Building.Structures;
 using FluentAssertions;
 using NSubstitute;
 using Xunit;
+using Carbon.Desktop.Hud.Build;
 
 namespace Carbon.Desktop.Tests;
 

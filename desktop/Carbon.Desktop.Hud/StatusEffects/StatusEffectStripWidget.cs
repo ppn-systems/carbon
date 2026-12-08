@@ -17,6 +17,7 @@ using Carbon.Graphics.Batching.Sprites;
 using Carbon.Graphics.Fonts.Layout;
 using Carbon.Graphics.Fonts.Rendering;
 using Carbon.Desktop.Abstractions.Configuration;
+using Carbon.Desktop.VectorArt.Rendering;
 
 namespace Carbon.Desktop.Hud.StatusEffects;
 

@@ -4,7 +4,6 @@ using System;
 using System.Numerics;
 using Carbon.Desktop.Rendering.Atmospherics;
 using Carbon.Desktop.VectorArt;
-using Carbon.Desktop.Rendering.World;
 using Carbon.Graphics.Batching.Procedural;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Data;
@@ -13,6 +12,7 @@ using Carbon.Maps.Streaming;
 using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
+using Carbon.Desktop.Rendering.World.Terrain;
 
 namespace Carbon.Desktop.Tests;
 

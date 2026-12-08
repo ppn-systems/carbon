@@ -17,6 +17,7 @@ using Carbon.Items.Races;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Props;
+using Carbon.Desktop.VectorArt.Compilation;
 
 namespace Carbon.Desktop.Tests;
 

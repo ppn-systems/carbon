@@ -21,6 +21,10 @@ using Carbon.Graphics.Batching.Common;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Hud.Settings;
+using Carbon.Desktop.Hud.Banners;
+using Carbon.Desktop.Hud.Minimap.WorldMap;
+using Carbon.Desktop.Hud.Minimap.Pins;
+using Carbon.Desktop.Hud.Build;
 
 namespace Carbon.Desktop.Hud;
 

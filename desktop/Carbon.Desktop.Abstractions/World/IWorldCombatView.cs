@@ -6,10 +6,10 @@ using Carbon.Combat.Statuses.Config;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
 using Carbon.Contracts.Identity;
-using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.StatusEffects;
 using Carbon.Desktop.Abstractions.World.Combat;
 using Carbon.Simulation.ECS;
+using Carbon.Desktop.Abstractions.Configuration.Synced;
 
 namespace Carbon.Desktop.Abstractions.World;
 

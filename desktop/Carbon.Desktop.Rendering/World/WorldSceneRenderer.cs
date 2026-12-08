@@ -35,6 +35,10 @@ using Carbon.Maps.Landmarks;
 using Carbon.Maps.Props;
 using Carbon.Maps.Streaming;
 using Carbon.Desktop.Abstractions.Audio;
+using Carbon.Desktop.VectorArt.Rendering;
+using Carbon.Desktop.Rendering.World.Terrain;
+using Carbon.Desktop.Rendering.World.Actors;
+using Carbon.Desktop.Rendering.World.Structures;
 
 namespace Carbon.Desktop.Rendering.World;
 

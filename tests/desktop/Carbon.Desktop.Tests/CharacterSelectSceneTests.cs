@@ -26,6 +26,7 @@ using NSubstitute;
 using Silk.NET.Input;
 using Xunit;
 using Carbon.Graphics.Scenes.Transitions;
+using Carbon.Desktop.Abstractions.Configuration.Servers;
 
 namespace Carbon.Desktop.Tests;
 

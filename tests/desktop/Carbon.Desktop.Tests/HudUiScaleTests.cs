@@ -34,6 +34,7 @@ using Carbon.Graphics.Fonts.Rendering;
 using Carbon.Graphics.OpenGL.Abstractions;
 using Carbon.Testing;
 using Carbon.Desktop.Hud.Settings;
+using Carbon.Desktop.Abstractions.Configuration.Servers;
 
 namespace Carbon.Desktop.Tests;
 

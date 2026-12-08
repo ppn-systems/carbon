@@ -4,12 +4,12 @@ using System.Numerics;
 using Carbon.Combat.Statuses.Config;
 using Carbon.Desktop.Abstractions.StatusEffects;
 using Carbon.Desktop.Abstractions.World;
-using Carbon.Desktop.Hud;
 using Carbon.Graphics.Batching.Common;
 using FluentAssertions;
 using NSubstitute;
 using Xunit;
 using Carbon.Desktop.Rendering.Effects;
+using Carbon.Desktop.Hud.Banners;
 
 namespace Carbon.Desktop.Tests;
 

@@ -1,6 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Text.Json.Serialization;
+using Carbon.Desktop.VectorArt.Dtos.Biomes;
+using Carbon.Desktop.VectorArt.Dtos.Catalogs;
 
 namespace Carbon.Desktop.VectorArt.Dtos;
 

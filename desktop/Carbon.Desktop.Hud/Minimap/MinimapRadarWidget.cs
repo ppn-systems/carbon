@@ -17,6 +17,9 @@ using Carbon.Graphics.OpenGL.Abstractions;
 using Carbon.Graphics.OpenGL.Textures;
 using Carbon.Maps.Data;
 using Carbon.Maps.Streaming;
+using Carbon.Desktop.VectorArt.Rendering;
+using Carbon.Desktop.Hud.Minimap.Pins;
+using Carbon.Desktop.Hud.Clock;
 
 namespace Carbon.Desktop.Hud.Minimap;
 

@@ -7,12 +7,12 @@ using FluentAssertions;
 using Xunit;
 using Carbon.Desktop.VectorArt;
 using Carbon.Desktop.VectorArt.Biomes;
-using Carbon.Desktop.Rendering.World;
 using Carbon.Graphics.Batching.Procedural;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Data;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Streaming;
+using Carbon.Desktop.Rendering.World.Terrain;
 
 namespace Carbon.Desktop.Tests;
 

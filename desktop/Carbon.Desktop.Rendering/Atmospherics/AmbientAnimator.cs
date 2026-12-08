@@ -4,7 +4,7 @@ using System;
 using System.Numerics;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
-using Carbon.Desktop.Rendering.World;
+using Carbon.Desktop.Rendering.World.Terrain;
 
 namespace Carbon.Desktop.Rendering.Atmospherics;
 

@@ -8,7 +8,6 @@ using System.Reflection;
 using System.Runtime.CompilerServices;
 using System.Text.Json.Serialization;
 using Xunit;
-using Carbon.Maps.Building.Rooms;
 
 namespace Carbon.Architecture.Tests;
 

@@ -2,7 +2,6 @@
 
 using System.Collections.Generic;
 using System.Linq;
-using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Hud.Character;
@@ -15,6 +14,7 @@ using Carbon.Items.Definitions;
 using FluentAssertions;
 using Xunit;
 using Carbon.Items.Enhancement;
+using Carbon.Desktop.Abstractions.Configuration.Synced;
 
 namespace Carbon.Desktop.Tests;
 

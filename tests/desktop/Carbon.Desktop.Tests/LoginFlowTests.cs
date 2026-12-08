@@ -30,6 +30,8 @@ using Nalix.Abstractions.Primitives;
 using Nalix.Hosting;
 using Xunit;
 using Carbon.Desktop.Ui.Menu;
+using Carbon.Desktop.Abstractions.Configuration.Servers;
+using Carbon.Desktop.Abstractions.Configuration.Ini;
 
 namespace Carbon.Desktop.Tests;
 

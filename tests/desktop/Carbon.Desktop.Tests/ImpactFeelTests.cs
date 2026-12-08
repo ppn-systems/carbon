@@ -9,10 +9,10 @@ using Carbon.Desktop.Abstractions.Events;
 using Carbon.Desktop.Abstractions.World.Combat;
 using Carbon.Desktop.Networking.Replication;
 using Carbon.Desktop.Rendering.Feedback;
-using Carbon.Desktop.VectorArt.Animation;
 using Carbon.Desktop.Rendering.World;
 using Carbon.Testing;
 using Carbon.Desktop.Abstractions.Configuration;
+using Carbon.Desktop.VectorArt.Animation.Poses;
 
 namespace Carbon.Desktop.Tests;
 

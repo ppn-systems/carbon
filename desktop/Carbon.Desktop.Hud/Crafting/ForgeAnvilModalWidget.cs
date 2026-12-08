@@ -24,6 +24,7 @@ using Carbon.Items.Enchanting;
 using Carbon.Items.Enhancement;
 using Carbon.Maps.Building.Structures;
 using Carbon.Desktop.Abstractions.Configuration;
+using Carbon.Desktop.VectorArt.Rendering;
 
 namespace Carbon.Desktop.Hud.Crafting;
 

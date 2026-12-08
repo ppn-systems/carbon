@@ -7,7 +7,6 @@ using System.Runtime.CompilerServices;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Rendering.Atmospherics;
 using Carbon.Desktop.Rendering.Feedback;
-using Carbon.Desktop.VectorArt;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Items.Catalog;
@@ -21,6 +20,7 @@ using Carbon.Simulation.ECS;
 using Carbon.Simulation.ECS.Components;
 using Carbon.Simulation.World;
 using Carbon.Desktop.Rendering.Overlays;
+using Carbon.Desktop.VectorArt.Rendering;
 
 namespace Carbon.Desktop.Rendering.World;
 

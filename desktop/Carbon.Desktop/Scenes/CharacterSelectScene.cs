@@ -33,6 +33,8 @@ using Carbon.Graphics.Windowing.Abstractions;
 using Carbon.Graphics.Windowing.Input;
 using Carbon.Items.Races;
 using Carbon.Desktop.Ui.Menu;
+using Carbon.Desktop.VectorArt.Rendering;
+using Carbon.Desktop.Ui.Menu.Forms.Character;
 
 namespace Carbon.Desktop.Scenes;
 

@@ -19,6 +19,7 @@ using Carbon.Survival.Stamina;
 using FluentAssertions;
 using Xunit;
 using Carbon.Desktop.Abstractions.Hud;
+using Carbon.Desktop.Abstractions.Configuration.Synced;
 
 namespace Carbon.Desktop.Tests;
 

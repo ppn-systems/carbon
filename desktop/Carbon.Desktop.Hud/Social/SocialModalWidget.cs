@@ -13,6 +13,7 @@ using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;
+using Carbon.Desktop.Hud.Social.Tabs;
 
 namespace Carbon.Desktop.Hud.Social;
 

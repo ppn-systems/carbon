@@ -19,6 +19,7 @@ using Carbon.Items.Definitions;
 using Carbon.Items.Enchanting;
 using static Carbon.Desktop.Hud.Crafting.EnchantingLayout;
 using Carbon.Desktop.Abstractions.Configuration;
+using Carbon.Desktop.VectorArt.Rendering;
 
 namespace Carbon.Desktop.Hud.Crafting;
 

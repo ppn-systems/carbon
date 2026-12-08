@@ -6,6 +6,7 @@ using Carbon.Contracts.Identity;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Identity;
 using Carbon.Desktop.Abstractions.Session;
+using Carbon.Desktop.Abstractions.Configuration.Servers;
 
 namespace Carbon.ScreenshotTool;
 

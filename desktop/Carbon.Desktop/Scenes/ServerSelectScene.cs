@@ -6,7 +6,6 @@ using System.Globalization;
 using System.Numerics;
 using System.Threading;
 using System.Threading.Tasks;
-using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Menu;
 using Carbon.Desktop.Ui.Menu.Server;
@@ -20,6 +19,7 @@ using Carbon.Graphics.Scenes.Director;
 using Carbon.Graphics.Windowing.Input;
 using Silk.NET.Input;
 using Carbon.Desktop.Ui.Menu;
+using Carbon.Desktop.Abstractions.Configuration.Servers;
 
 namespace Carbon.Desktop.Scenes;
 

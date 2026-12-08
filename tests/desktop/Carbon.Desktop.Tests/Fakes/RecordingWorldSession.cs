@@ -10,7 +10,6 @@ using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
 using Carbon.Contracts.Identity;
 using Carbon.Contracts.Items;
-using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Events;
 using Carbon.Desktop.Abstractions.Identity;
 using Carbon.Desktop.Abstractions.Session;
@@ -30,6 +29,7 @@ using Carbon.Simulation.World;
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.World.Repair;
 using Carbon.Items.Catalog.Actors;
+using Carbon.Desktop.Abstractions.Configuration.Synced;
 
 namespace Carbon.Desktop.Tests.Fakes;
 

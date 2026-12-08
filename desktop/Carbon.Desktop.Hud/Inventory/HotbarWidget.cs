@@ -22,6 +22,7 @@ using Carbon.Items.Enchanting;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Items.Enhancement;
 using Carbon.Desktop.Hud.Vitals;
+using Carbon.Desktop.Hud.Build;
 
 namespace Carbon.Desktop.Hud.Inventory;
 

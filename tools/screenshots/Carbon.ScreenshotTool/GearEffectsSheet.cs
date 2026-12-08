@@ -17,6 +17,7 @@ using Carbon.Items.Catalog;
 using Carbon.Items.Enchanting;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.VectorArt.Rendering;
 
 namespace Carbon.ScreenshotTool;
 

@@ -11,7 +11,6 @@ using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Social;
 using Carbon.Desktop.Abstractions.World;
-using Carbon.Desktop.Hud;
 using Carbon.Desktop.Hud.Chat;
 using Carbon.Desktop.Rendering.Atmospherics;
 using Carbon.Graphics.Batching.Common;
@@ -21,6 +20,7 @@ using FluentAssertions;
 using NSubstitute;
 using Xunit;
 using Carbon.Desktop.Hud.Settings;
+using Carbon.Desktop.Hud.Chat.Autocomplete;
 
 namespace Carbon.Desktop.Tests;
 

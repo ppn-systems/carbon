@@ -17,6 +17,7 @@ using Carbon.Items.Containers;
 using Carbon.Items.Crafting;
 using Carbon.Items.Definitions;
 using static Carbon.Desktop.Hud.Crafting.CraftingModalLayout;
+using Carbon.Desktop.VectorArt.Rendering;
 
 namespace Carbon.Desktop.Hud.Crafting;
 

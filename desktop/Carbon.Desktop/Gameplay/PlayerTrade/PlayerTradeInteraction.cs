@@ -18,6 +18,7 @@ using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Desktop.Abstractions.Audio;
 using Carbon.Desktop.Abstractions.Hud;
+using Carbon.Desktop.Hud.Targeting;
 
 namespace Carbon.Desktop.Gameplay.PlayerTrade;
 

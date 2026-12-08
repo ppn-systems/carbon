@@ -18,6 +18,8 @@ using Carbon.Graphics.Batching.Sprites;
 using Carbon.Graphics.Fonts.Rendering;
 using Carbon.Graphics.OpenGL.States;
 using Carbon.Graphics.Windowing.Abstractions;
+using Carbon.Desktop.VectorArt.Animation.Poses;
+using Carbon.Desktop.VectorArt.Rendering;
 
 namespace Carbon.ScreenshotTool;
 

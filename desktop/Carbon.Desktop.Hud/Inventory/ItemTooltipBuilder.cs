@@ -3,7 +3,6 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
-using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Ui.Fonts;
 using Carbon.Desktop.Hud.Crafting;
@@ -15,6 +14,7 @@ using Carbon.Items.Repair;
 using Carbon.Survival.Food;
 using Carbon.Desktop.VectorArt.Items;
 using Carbon.Items.Enhancement;
+using Carbon.Desktop.Abstractions.Configuration.Synced;
 
 namespace Carbon.Desktop.Hud.Inventory;
 

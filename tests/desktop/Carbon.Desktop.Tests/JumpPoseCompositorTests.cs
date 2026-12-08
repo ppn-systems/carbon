@@ -6,6 +6,7 @@ using Carbon.Desktop.Rendering.Effects;
 using Carbon.Desktop.VectorArt.Animation;
 using FluentAssertions;
 using Xunit;
+using Carbon.Desktop.VectorArt.Animation.Poses;
 
 namespace Carbon.Desktop.Tests;
 

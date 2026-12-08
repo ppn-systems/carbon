@@ -7,9 +7,9 @@ using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Combat.Statuses.Config;
 using Carbon.Configuration.Catalog;
-using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Networking.Configuration;
 using Carbon.Maps.Worlds;
+using Carbon.Desktop.Abstractions.Configuration.Synced;
 
 namespace Carbon.Desktop.Networking.Session;
 

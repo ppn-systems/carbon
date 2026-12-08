@@ -16,6 +16,7 @@ using Carbon.Maps.Generators;
 using Carbon.Maps.Settlements;
 using FluentAssertions;
 using Xunit;
+using Carbon.Desktop.Abstractions.Configuration.Synced;
 
 namespace Carbon.Desktop.Tests;
 

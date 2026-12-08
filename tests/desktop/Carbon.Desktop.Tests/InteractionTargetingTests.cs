@@ -8,12 +8,12 @@ using Carbon.Contracts.Entities;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Interaction;
 using Carbon.Desktop.Gameplay.Interaction;
-using Carbon.Desktop.Hud;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Streaming;
 using Carbon.Items.Catalog.Actors;
+using Carbon.Desktop.Hud.Targeting;
 
 namespace Carbon.Desktop.Tests;
 

@@ -3,8 +3,8 @@
 using System.IO;
 using Carbon.Configuration;
 using Carbon.Configuration.Catalog;
-using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Items.Races;
+using Carbon.Desktop.Abstractions.Configuration.Synced;
 
 namespace Carbon.Desktop.Tests.Fakes;
 

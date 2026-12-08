@@ -3,7 +3,6 @@
 using System;
 using System.Numerics;
 using Carbon.Contracts.Common;
-using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Rendering.Effects;
 using Carbon.Desktop.Hud.Repair;
 using Carbon.Desktop.Tests.Fakes;
@@ -13,6 +12,7 @@ using FluentAssertions;
 using NSubstitute;
 using Xunit;
 using Carbon.Desktop.Abstractions.World.Repair;
+using Carbon.Desktop.Abstractions.Configuration.Synced;
 
 namespace Carbon.Desktop.Tests;
 

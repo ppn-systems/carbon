@@ -26,6 +26,7 @@ using Carbon.Graphics.Fonts.Rendering;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Hud.Settings;
+using Carbon.Desktop.Hud.Minimap.WorldMap;
 
 namespace Carbon.Desktop.Hud;
 

@@ -29,6 +29,7 @@ using Carbon.Items.Progression;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Items.Enhancement;
 using Carbon.Items.Progression.Skills;
+using Carbon.Desktop.VectorArt.Rendering;
 
 namespace Carbon.Desktop.Hud.Inventory;
 

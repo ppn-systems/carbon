@@ -6,8 +6,9 @@ using System.Numerics;
 using FluentAssertions;
 using Xunit;
 using Carbon.Desktop.VectorArt.Animation;
-using Carbon.Desktop.Rendering.World;
 using Carbon.Graphics.Batching.Common;
+using Carbon.Desktop.VectorArt.Animation.Poses;
+using Carbon.Desktop.Rendering.World.Actors;
 
 namespace Carbon.Desktop.Tests;
 

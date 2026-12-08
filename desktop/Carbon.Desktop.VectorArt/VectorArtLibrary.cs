@@ -6,6 +6,7 @@ using System.Diagnostics.CodeAnalysis;
 using Carbon.Desktop.VectorArt.Animation;
 using Carbon.Desktop.VectorArt.Biomes;
 using Carbon.Maps.Biomes;
+using Carbon.Desktop.VectorArt.Compilation;
 
 namespace Carbon.Desktop.VectorArt;
 

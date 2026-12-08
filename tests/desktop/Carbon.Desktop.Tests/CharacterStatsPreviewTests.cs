@@ -4,7 +4,6 @@ using System.IO;
 using Carbon.Configuration;
 using Carbon.Configuration.Catalog;
 using Carbon.Contracts.Entities;
-using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Hud.Character;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
@@ -13,6 +12,7 @@ using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
 using Carbon.Items.Progression.Config;
+using Carbon.Desktop.Abstractions.Configuration.Synced;
 
 namespace Carbon.Desktop.Tests;
 

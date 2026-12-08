@@ -38,6 +38,11 @@ using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Hud.Water;
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Hud.Settings;
+using Carbon.Desktop.Hud.Banners;
+using Carbon.Desktop.Hud.Minimap.WorldMap;
+using Carbon.Desktop.Hud.Build;
+using Carbon.Desktop.Hud.Clock;
+using Carbon.Desktop.Hud.Targeting;
 
 namespace Carbon.Desktop.Hud;
 

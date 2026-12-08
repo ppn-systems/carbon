@@ -23,6 +23,7 @@ using Carbon.Graphics.Windowing.Window;
 using Nalix.Codec.DataFrames;
 using Nalix.Framework.Memory.Objects;
 using StbImageSharp;
+using Carbon.Desktop.Abstractions.Configuration.Servers;
 
 namespace Carbon.Desktop;
 

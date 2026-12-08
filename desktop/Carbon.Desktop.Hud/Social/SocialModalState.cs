@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Contracts.Social;
+using Carbon.Desktop.Hud.Social.Tabs;
 
 namespace Carbon.Desktop.Hud.Social;
 

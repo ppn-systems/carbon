@@ -11,10 +11,11 @@ using Carbon.Desktop.Abstractions.World.Trading;
 using Carbon.Desktop.Hud.Character;
 using Carbon.Desktop.Hud.Chat;
 using Carbon.Desktop.Hud.Social;
-using Carbon.Desktop.Hud.Minimap;
 using Carbon.Desktop.Hud.Repair;
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Items.Progression.Skills;
+using Carbon.Desktop.Hud.Minimap.WorldMap;
+using Carbon.Desktop.Hud.Targeting;
 
 namespace Carbon.Desktop.Hud;
 

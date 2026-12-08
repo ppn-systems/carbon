@@ -3,6 +3,7 @@
 using Carbon.Desktop.Ui.Menu.Forms;
 using FluentAssertions;
 using Xunit;
+using Carbon.Desktop.Ui.Menu.Forms.Character;
 
 namespace Carbon.Desktop.Tests;
 
