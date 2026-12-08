@@ -96,11 +96,13 @@ public sealed class MonsterBrainSystem : ISimulationSystem
             bool dead = hasHealth && hp.IsDead;
             float hpFraction = hasHealth && hp.Max > 0f ? hp.Current / hp.Max : 1f;
             float statusSpeedScale = 1f;
+            float statusDamageScale = 1f;
             bool stunned = false;
             if (statusStore.TryGet(entity, out StatusEffectBuffer? statusBuf) && statusBuf is not null)
             {
                 stunned = (statusBuf.ActiveControlMask & CrowdControlMask.Stunned) != 0;
                 statusSpeedScale = statusBuf.MoveSpeedScale;
+                statusDamageScale = statusBuf.DamageDealtMultiplier;
             }
 
             if (stunned)
@@ -139,7 +141,7 @@ public sealed class MonsterBrainSystem : ISimulationSystem
             uint terrainMask = entities.HasCollider(entity) ? entities.GetCollider(entity).Mask : uint.MaxValue;
             bool enraged = def.IsBoss && hpFraction <= BossEnrage.HealthFraction;
             float speedMult = (physics is not null ? physics.GetMoveSpeedMultiplier(pos, terrainMask) : 1f) * statusSpeedScale * (enraged ? def.Enrage.SpeedMultiplier : 1f);
-            float damageMult = enraged ? def.Enrage.DamageMultiplier : 1f;
+            float damageMult = (enraged ? def.Enrage.DamageMultiplier : 1f) * statusDamageScale;
             float speed = brain.MoveSpeed * speedMult;
             Vector2 dir = dist > 1e-3f ? toTarget / dist : Vector2.Zero;
             MonsterBehaviorDefinition behavior = def.Behavior;

@@ -212,7 +212,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             creatureContent = creatureContent with { Spawning = creatureContent.Spawning.WithSafeZoneRadius(1_000_000f) };
         }
         _creatureCatalog = creatureContent.Catalog;
-        _creatures = RegisterCreatureSystems(_simulation, creatureContent, _chunkWorld, _entropy, this.TileSize, new ServerAttackEffects(this));
+        _creatures = RegisterCreatureSystems(_simulation, creatureContent, _chunkWorld, _entropy, this.TileSize, new ServerAttackEffects(this), () => _statusEffects!.Catalog);
         _simulation.RegisterSystem(new LootExpirationSystem());
         _groundLoot = new GroundLootService(
             _simulation,
@@ -234,7 +234,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             this.AppendTileRecipientsLocked,
             (pos, item) => this.SpawnGroundLootLocked(pos, in item));
         _permissions = new BuildPermissionBook(_construction.Permissions, _flusher);
-        _doors = new DoorSystem(_players, _simulation, _chunkWorld, _construction, _groundLoot, _flusher, this.IsLivingEntityOnTileLocked, this.TileSize);
+        _doors = new DoorSystem(_players, _simulation, _chunkWorld, _construction, _groundLoot, _flusher, this.IsFriendlyEntityOnTileLocked, this.IsHostileNearDoorLocked, this.TileSize);
         _inventory = new InventoryService(
             _simulation,
             _chunkWorld.Buildings,

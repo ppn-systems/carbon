@@ -2428,6 +2428,10 @@
       "file": "ui/status_war_haste.cvg.json"
     },
     {
+      "id": "status_slimed",
+      "file": "ui/status_slimed.cvg.json"
+    },
+    {
       "id": "repair",
       "file": "ui/repair.cvg.json"
     },

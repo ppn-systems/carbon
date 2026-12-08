@@ -49,7 +49,9 @@ internal sealed class AiStateMachine
         bool isNight,
         Span<Entity> aggroScratch,
         Span<Entity> neighborScratch,
-        ref AiPathBudget budget)
+        ref AiPathBudget budget,
+        Func<EntityRegistry, Entity, float>? getMoveSpeedScale = null,
+        Action<WorldSimulation, Entity>? onFleeStarted = null)
     {
         if (brain.RepathCooldownTicks > 0)
         {
@@ -62,6 +64,7 @@ internal sealed class AiStateMachine
         float leashMult = isNight && tactics.NightLeashMultiplier > 0f ? tactics.NightLeashMultiplier : 1f;
         float leashRadius = brain.LeashRadius * leashMult;
         float leashSq = leashRadius * leashRadius;
+        float statusSpeedScale = getMoveSpeedScale is not null ? MathF.Max(0f, getMoveSpeedScale(entities, aiEntity)) : 1f;
 
         AiStepContext context = new()
         {
@@ -75,11 +78,13 @@ internal sealed class AiStateMachine
             Tactics = ref tactics,
             AggroMultiplier = aggroMult,
             LeashRadiusSquared = leashSq,
+            StatusSpeedScale = statusSpeedScale,
             TickIndex = tickIndex,
             DeltaTime = deltaTime,
             AggroScratch = aggroScratch,
             NeighborScratch = neighborScratch,
             Budget = ref budget,
+            OnFleeStarted = onFleeStarted,
         };
 
         switch (brain.State)
@@ -163,7 +168,7 @@ internal sealed class AiStateMachine
         }
         else if (brain.State == AiState.Patrol && brain.PatrolRadius > 0f && brain.MoveSpeed > 0f)
         {
-            this.StepPatrol(world, context.Physics, aiEntity, pos, context.EntityRadius, ref brain, in terrain, tickIndex);
+            this.StepPatrol(world, context.Physics, aiEntity, pos, context.EntityRadius, context.StatusSpeedScale, ref brain, in terrain, tickIndex);
         }
         else
         {
@@ -177,6 +182,7 @@ internal sealed class AiStateMachine
         Entity aiEntity,
         Vector2 pos,
         float entityRadius,
+        float statusSpeedScale,
         ref AiBrainComponent brain,
         in AiActorTerrain terrain,
         ulong tickIndex)
@@ -190,7 +196,7 @@ internal sealed class AiStateMachine
 
         if (_steerer.TryGetPatrolDirection(world, pos, entityRadius, brain.PatrolDestination, in terrain, out Vector2 moveDir))
         {
-            float speedMult = physics is not null ? physics.GetMoveSpeedMultiplier(pos, terrain.Mask) : 1f;
+            float speedMult = (physics is not null ? physics.GetMoveSpeedMultiplier(pos, terrain.Mask) : 1f) * statusSpeedScale;
             this.ApplyMoveVelocity(world, aiEntity, pos, entityRadius, in terrain, moveDir * (brain.MoveSpeed * 0.6f * speedMult));
             return;
         }
@@ -243,7 +249,7 @@ internal sealed class AiStateMachine
             return;
         }
 
-        if (TryBeginFlee(world, aiEntity, pos, in tactics, aggroMult, context.AggroScratch, ref brain))
+        if (TryBeginFlee(world, aiEntity, pos, in tactics, aggroMult, context.AggroScratch, context.OnFleeStarted, ref brain))
         {
             return;
         }
@@ -297,7 +303,7 @@ internal sealed class AiStateMachine
                 }
             }
 
-            this.ApplyMoveVelocity(world, aiEntity, pos, entityRadius, in terrain, moveDir * (brain.MoveSpeed * speedMult));
+            this.ApplyMoveVelocity(world, aiEntity, pos, entityRadius, in terrain, moveDir * (brain.MoveSpeed * speedMult * context.StatusSpeedScale));
         }
     }
 
@@ -332,7 +338,7 @@ internal sealed class AiStateMachine
             return;
         }
 
-        if (TryBeginFlee(world, aiEntity, pos, in tactics, context.AggroMultiplier, context.AggroScratch, ref brain))
+        if (TryBeginFlee(world, aiEntity, pos, in tactics, context.AggroMultiplier, context.AggroScratch, context.OnFleeStarted, ref brain))
         {
             return;
         }
@@ -372,11 +378,11 @@ internal sealed class AiStateMachine
         Vector2 fleeVelocity = Vector2.Zero;
         if (AiSteering.TryFindOpenDirection(world, pos, fleeDir, FleeProbeDistance, side, out Vector2 openDir))
         {
-            float fleeSpeedMult = physics is not null ? physics.GetMoveSpeedMultiplier(pos, terrain.Mask) : 1f;
+            float fleeSpeedMult = (physics is not null ? physics.GetMoveSpeedMultiplier(pos, terrain.Mask) : 1f) * context.StatusSpeedScale;
             fleeVelocity = openDir * (brain.MoveSpeed * fleeSpeedMult);
         }
 
-        this.ApplyMoveVelocity(world, aiEntity, pos, 7f, in terrain, fleeVelocity);
+        this.ApplyMoveVelocity(world, aiEntity, pos, context.EntityRadius, in terrain, fleeVelocity);
         brain = brain with { FleeRemainingTicks = brain.FleeRemainingTicks - 1 };
     }
 
@@ -473,7 +479,7 @@ internal sealed class AiStateMachine
             return;
         }
 
-        float speedMult = physics is not null ? physics.GetMoveSpeedMultiplier(pos, terrain.Mask) : 1f;
+        float speedMult = (physics is not null ? physics.GetMoveSpeedMultiplier(pos, terrain.Mask) : 1f) * context.StatusSpeedScale;
         Vector2 dirHome = _steerer.ComputeReturnDirection(
             world,
             aiEntity,
@@ -628,6 +634,7 @@ internal sealed class AiStateMachine
         in AiTacticsComponent tactics,
         float assistMult,
         Span<Entity> scratch,
+        Action<WorldSimulation, Entity>? onFleeStarted,
         ref AiBrainComponent brain)
     {
         if (brain.HasFled || tactics.FleeHealthFraction <= 0f || tactics.FleeTicks == 0 || !world.Entities.HasHealth(aiEntity))
@@ -652,6 +659,7 @@ internal sealed class AiStateMachine
 
         // A wounded pack member screams for help; allies weigh its attacker heavily.
         _ = AiPack.CallForHelp(world, aiEntity, pos, brain.TargetEntity, hp.Max * 0.5f, assistMult, scratch);
+        onFleeStarted?.Invoke(world, aiEntity);
         return true;
     }
 

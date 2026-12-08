@@ -316,7 +316,9 @@ public sealed class StatusEffectTests
     [Fact]
     public void LoadShippedDefaults_HasTheAdrEffectsAndRules()
     {
-        s_shipped.Effects.Should().HaveCount(16, "ADR-029, drowning (ADR-032), the four ADR-036 effects, and iron_aegis/war_haste (ADR-048)");
+        s_shipped.Effects.Should().HaveCount(17, "ADR-029, drowning (ADR-032), the four ADR-036 effects, iron_aegis/war_haste (ADR-048), and slimed");
+        s_shipped.TryGetByKey("slimed", out StatusEffectDefinition slimed).Should().BeTrue();
+        slimed.Root.Should().BeTrue();
         s_shipped.HeavyHitEffect!.Key.Should().Be("stunned");
         s_shipped.HeavyHitMinDamageFraction.Should().Be(0.25f);
         s_shipped.RestedEffect!.Key.Should().Be("rested");
@@ -351,6 +353,24 @@ public sealed class StatusEffectTests
         Entity second = world.SpawnEntity(Vector2.Zero, radius: 4f);
         StatusEffectBuffer reused = store.GetOrAdd(second, static () => new StatusEffectBuffer());
         ReferenceEquals(buffer, reused).Should().BeTrue("despawning returns IReusableAttachment instances to the pool");
+    }
+
+    [Fact]
+    public void Slimed_RootsTargetInPlaceWhileAllowingNonMovementActions()
+    {
+        (WorldSimulation world, Entity target, StatusEffectBuffer buffer) = CreateWorld(health: 100f);
+        world.Entities.SetVelocity(target, new Velocity2D(new Vector2(120f, 0f)));
+        ActiveStatusEffect slimed = Create("slimed");
+        buffer.ApplyOrRefresh(in slimed).Should().BeTrue();
+
+        Step(world, 1);
+
+        buffer.ActiveControlMask.Should().HaveFlag(CrowdControlMask.Rooted);
+        buffer.MoveSpeedScale.Should().Be(0f);
+        world.Entities.GetVelocity(target).Linear.Should().Be(Vector2.Zero);
+        CombatStateComponent combat = world.Entities.GetComponent<CombatStateComponent>(target);
+        combat.CanMove.Should().BeFalse();
+        combat.CanAct.Should().BeTrue("root glues feet in place without stunning attacks");
     }
 
     private static ActiveStatusEffect Create(string key, byte level = 1)

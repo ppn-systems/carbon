@@ -35,6 +35,7 @@ public static class MonsterFactory
     /// <param name="spawnCell">Owning spawner cell.</param>
     /// <param name="rankOverride">Optional explicit monster rank override instead of deriving from species flags.</param>
     /// <param name="affixMask">Server-only champion affixes rolled by the spawner (bit per <c>ranks.affixes</c> entry).</param>
+    /// <param name="traits">Server-only per-instance trait flags rolled at spawn.</param>
     /// <returns>The spawned entity.</returns>
     public static Entity Spawn(
         WorldSimulation world,
@@ -46,7 +47,8 @@ public static class MonsterFactory
         uint targetLayerMask,
         CellCoord spawnCell = default,
         MonsterRank? rankOverride = null,
-        byte affixMask = 0)
+        byte affixMask = 0,
+        MonsterTraits traits = MonsterTraits.None)
     {
         ArgumentNullException.ThrowIfNull(world);
         ArgumentNullException.ThrowIfNull(catalog);
@@ -105,7 +107,7 @@ public static class MonsterFactory
             SurroundRadius: behavior.SurroundRadius,
             NightAggroMultiplier: nightAggro,
             NightLeashMultiplier: behavior.NightLeashMultiplier));
-        entities.SetComponent(monster, new MonsterComponent(monsterIndex, stats.Level, def.IsElite || resolvedRank >= MonsterRank.Elite, stats.Damage, spawnCell, resolvedRank, affixMask));
+        entities.SetComponent(monster, new MonsterComponent(monsterIndex, stats.Level, def.IsElite || resolvedRank >= MonsterRank.Elite, stats.Damage, spawnCell, resolvedRank, affixMask, traits));
         entities.SetComponent(monster, default(AttackStateComponent));
 
         world.PublishEvent(new MonsterSpawnedEvent(monster, monsterIndex, stats.Level, def.IsElite || resolvedRank >= MonsterRank.Elite, stats.IsNight, position, resolvedRank));

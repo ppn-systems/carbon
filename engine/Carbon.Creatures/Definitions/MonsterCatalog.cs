@@ -276,6 +276,16 @@ public sealed class MonsterCatalog
 
         ValidateBehavior(def);
 
+        if (def.RareProc is { } rareProc)
+        {
+            if (float.IsNaN(rareProc.SpawnChance) || rareProc.SpawnChance <= 0f || rareProc.SpawnChance > 1f ||
+                float.IsNaN(rareProc.HitChance) || rareProc.HitChance <= 0f || rareProc.HitChance > 1f ||
+                string.IsNullOrWhiteSpace(rareProc.EffectKey) || rareProc.Level == 0)
+            {
+                throw new ArgumentException($"Monster '{id}' rareProc must have spawnChance/hitChance in (0, 1], a non-empty effectKey, and level >= 1.");
+            }
+        }
+
         if (def.Enrage is null || def.Enrage.SpeedMultiplier < 1f || def.Enrage.DamageMultiplier < 1f ||
             def.Enrage.SpeedMultiplier > 2f || def.Enrage.DamageMultiplier > 2f)
         {
@@ -345,6 +355,12 @@ public sealed class MonsterCatalog
         if (b.FleeHealthFraction < 0f || b.FleeHealthFraction >= 1f || (b.FleeHealthFraction > 0f && b.FleeTicks == 0))
         {
             throw new ArgumentException($"Monster '{id}' needs fleeHealthFraction in [0, 1) and fleeTicks > 0 when fleeing.");
+        }
+
+        if (b.FleeStatusEffectKey is not null &&
+            (string.IsNullOrWhiteSpace(b.FleeStatusEffectKey) || b.FleeHealthFraction <= 0f || b.FleeStatusEffectLevel == 0))
+        {
+            throw new ArgumentException($"Monster '{id}' fleeStatusEffectKey must be non-empty with fleeHealthFraction > 0 and fleeStatusEffectLevel >= 1.");
         }
 
         if (b.ThreatSwitchMargin < 1f || b.NightAggroMultiplier <= 0f || b.NightLeashMultiplier <= 0f)

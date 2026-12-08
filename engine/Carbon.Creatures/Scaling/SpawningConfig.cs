@@ -20,6 +20,9 @@ public sealed class SpawningConfig
     /// <summary>Gets the radius around the world origin (player spawn) where monsters never spawn.</summary>
     public float SafeZoneRadius { get; set; }
 
+    /// <summary>Gets the extra tile margin kept clear of monsters around generated villages and shrines.</summary>
+    public int VillageSafeMarginTiles { get; set; } = 20;
+
     /// <summary>Gets the spawn / AoI density cell size in world units.</summary>
     public float CellSize { get; set; } = 512f;
 
@@ -113,7 +116,7 @@ public sealed class SpawningConfig
     /// <exception cref="ArgumentException">Thrown when a value is inconsistent.</exception>
     public void Validate()
     {
-        if (this.SafeZoneRadius < 0f || this.CellSize <= 0f || this.ActivationRadiusCells < 0 || this.BaseCellCap < 0 ||
+        if (this.SafeZoneRadius < 0f || this.VillageSafeMarginTiles < 0 || this.CellSize <= 0f || this.ActivationRadiusCells < 0 || this.BaseCellCap < 0 ||
             this.PlacementAttempts < 1)
         {
             throw new ArgumentException("Spawner safe zone, cell size, activation radius, and cap must be non-negative; placement attempts must be positive.");

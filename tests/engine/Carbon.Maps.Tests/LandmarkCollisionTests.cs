@@ -51,6 +51,35 @@ public sealed class LandmarkCollisionTests
     }
 
     [Fact]
+    public void ResolveCollision_CircleCenteredOnClosedDoor_PushesToNearestExteriorFaceInsteadOfInward()
+    {
+        (ChunkWorld2D world, VillagePlot plot, _) = FindHouse();
+        (int dx, int dy) = VillageBlueprint.EntranceTile(plot);
+        float doorSouthY = (dy + 1) * TileSize;
+        Vector2 nearSouthEdge = new((dx + 0.5f) * TileSize, doorSouthY - 1.5f);
+
+        bool collided = world.Buildings.ResolveCollision(ref nearSouthEdge, radius: 7f, TileSize, out Vector2 normal);
+
+        Assert.True(collided);
+        Assert.Equal(new Vector2(0f, 1f), normal);
+        Assert.True(nearSouthEdge.Y >= doorSouthY + 7f - 0.01f, "must push out through the nearest south face, not +X through the frame");
+    }
+
+    [Fact]
+    public void PointOfInterestResolver_IsNearAny_RespectsRadiusPlusMarginAcrossVillages()
+    {
+        foreach ((ProceduralWorldGenerator gen, PointOfInterest poi, _) in VillageGenerationTests.Villages(42UL))
+        {
+            Assert.True(gen.Landmarks.IsNearAny(poi.TileX, poi.TileY, marginTiles: 20));
+            Assert.True(gen.Landmarks.IsNearAny(poi.TileX + poi.Radius + 10, poi.TileY, marginTiles: 20));
+            Assert.False(gen.Landmarks.IsNearAny(poi.TileX + poi.Radius + 25, poi.TileY, marginTiles: 20));
+            return;
+        }
+
+        throw new InvalidOperationException("No village found near origin.");
+    }
+
+    [Fact]
     public void ResolveEntityCollision_WalkingIntoTheSideWall_IsStoppedOutside()
     {
         (ChunkWorld2D world, VillagePlot plot, _) = FindHouse();

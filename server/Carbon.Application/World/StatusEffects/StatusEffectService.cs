@@ -182,7 +182,10 @@ internal sealed class StatusEffectService
         string? attackProcEffectKey = null,
         float attackProcChance = 1f,
         byte attackProcLevel = 1,
-        StatusDurationWard ward = default)
+        StatusDurationWard ward = default,
+        string? rareProcEffectKey = null,
+        float rareProcChance = 0f,
+        byte rareProcLevel = 1)
     {
         if (dealt <= 0f)
         {
@@ -205,6 +208,16 @@ internal sealed class StatusEffectService
             byte baseLv = attackProcLevel > 0 ? attackProcLevel : (byte)1;
             byte attackLevel = attackProc.ClampLevel((byte)Math.Clamp(baseLv + extraProcLevel, 1, byte.MaxValue));
             changed |= this.Apply(victim, attackProc, attacker, StatusSource.Monster, attackerArchetypeId, WardedDuration(attackProc, 0f, ward), level: attackLevel);
+        }
+
+        if (!string.IsNullOrEmpty(rareProcEffectKey) &&
+            rareProcChance > 0f &&
+            catalog.TryGetByKey(rareProcEffectKey, out StatusEffectDefinition rareProc) &&
+            StatusProcRoll.Sample(in key, tick, victimNetworkId, attackerNetworkId, -2) < rareProcChance)
+        {
+            byte baseRareLv = rareProcLevel > 0 ? rareProcLevel : (byte)1;
+            byte resolvedRareLevel = rareProc.ClampLevel((byte)Math.Clamp(baseRareLv + extraProcLevel, 1, byte.MaxValue));
+            changed |= this.Apply(victim, rareProc, attacker, StatusSource.Monster, attackerArchetypeId, WardedDuration(rareProc, 0f, ward), level: resolvedRareLevel);
         }
 
         if (!_procsByArchetype.TryGetValue(attackerArchetypeId, out MonsterProcEntry[]? procs))

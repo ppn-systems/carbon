@@ -94,7 +94,7 @@ internal sealed class DamageVignetteWidget
 
             // Frostbite is a non-lethal damage effect too, but it chills (slower stamina): it gets the cold edge.
             bool chills = def.StaminaRegenMultiplier < 1f;
-            poisoned |= def.Magnitude > 0f && !def.Lethal && !chills;
+            poisoned |= def.Root || (def.Magnitude > 0f && !def.Lethal && !chills);
             slowed |= def.MoveSpeedMultiplier < 1f || chills;
             if (def.ViewRadiusMultiplier < 1f && effects[i].Magnitude is > 0f and < 1f)
             {

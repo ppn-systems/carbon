@@ -61,6 +61,9 @@ public sealed class StatusEffectDefinition
     /// <summary>Gets whether the effect stuns (no movement, no attacks).</summary>
     public bool Stun { get; set; }
 
+    /// <summary>Gets whether the effect roots the target in place (no movement, may still perform non-movement actions).</summary>
+    public bool Root { get; set; }
+
     /// <summary>Gets the out-of-combat health regeneration multiplier while active.</summary>
     public float HealthRegenMultiplier { get; set; } = 1f;
 

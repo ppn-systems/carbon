@@ -110,6 +110,20 @@ public sealed class RimWorldPhase2BuildTests
 
         world.Chunks.Buildings.TryGetStructure(autoDoorTx, autoDoorTy, out StructureTile autoClosed).Should().BeTrue();
         autoClosed.DoorState.Should().Be(DoorState.Closed);
+
+        // 4. Closed doors never auto-open while a hostile monster is nearby.
+        automation.StepTick(
+            world.Chunks.Buildings,
+            world.Chunks.Construction,
+            new BuildPermissionTable(),
+            world.StructureCatalog,
+            TileSize,
+            nearby,
+            static (_, _) => false,
+            static (_, _, _) => { },
+            isHostileNearDoor: (x, y) => x == autoDoorTx && y == autoDoorTy);
+        world.Chunks.Buildings.TryGetStructure(autoDoorTx, autoDoorTy, out StructureTile guardedClosed).Should().BeTrue();
+        guardedClosed.DoorState.Should().Be(DoorState.Closed);
     }
 
     [Fact]

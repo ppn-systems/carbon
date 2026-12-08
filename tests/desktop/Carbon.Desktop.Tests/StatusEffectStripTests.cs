@@ -149,8 +149,13 @@ public sealed class StatusEffectStripTests
 
         StatusEffectTints.ForEffect(shipped, 1).Should().Be(new ColorRgba(132, 204, 22, 255), "poison numbers are green");
         StatusEffectTints.ForEffect(shipped, 3).Should().Be(new ColorRgba(220, 38, 80, 255), "bleeding numbers are crimson");
+        StatusEffectTints.ForEffect(shipped, 17).Should().Be(StatusEffectTints.Slimed, "slimed uses bright slime green");
         StatusEffectTints.ForEffect(shipped, 2).Should().Be(StatusEffectTints.Other);
         StatusEffectTints.ForEffect(shipped, 999).Should().Be(StatusEffectTints.Other);
+
+        shipped.TryGetByKey("slimed", out StatusEffectDefinition slimedDef).Should().BeTrue();
+        slimedDef.Root.Should().BeTrue("slimed roots the player in place");
+        StatusEffectTints.ForTelegraph("slimed").Should().Be(StatusEffectTints.Slimed);
     }
 
     [Fact]

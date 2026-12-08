@@ -284,6 +284,9 @@ public sealed class MonsterSpawnerSystem : ISimulationSystem
         MonsterRanksConfig ranks = _config.Ranks;
         MonsterRank rolledRank = MonsterRankPolicy.RollRank(ranks, pickedDef.IsBoss, pickedDef.IsElite, originDistance, isNight, rng.NextFloat());
         byte affixMask = MonsterRankPolicy.RollAffixes(ranks, rolledRank, ref rng);
+        MonsterTraits traits = pickedDef.RareProc is { SpawnChance: > 0f } rareProc && rng.NextFloat() < rareProc.SpawnChance
+            ? MonsterTraits.RareProc
+            : MonsterTraits.None;
         ScaledMonsterStats baseStats = _scaling.Compute(originDistance, isNight, pickedDef);
         ScaledMonsterStats rankedStats = MonsterRankPolicy.ApplyRank(ranks, in baseStats, rolledRank);
         ScaledMonsterStats stats = MonsterRankPolicy.ApplyAffixes(ranks, in rankedStats, affixMask);
@@ -297,7 +300,8 @@ public sealed class MonsterSpawnerSystem : ISimulationSystem
             _config.TargetLayerMask,
             cell,
             rolledRank,
-            affixMask);
+            affixMask,
+            traits);
 
         _tracked.Add(new TrackedMonster(monster, cell));
         return true;

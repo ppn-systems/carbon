@@ -1,6 +1,7 @@
 {
   "schemaVersion": 1,
   "safeZoneRadius": 480,
+  "villageSafeMarginTiles": 20,
   "cellSize": 768,
   "activationRadiusCells": 2,
   "minSpawnDistanceFromAnchor": 384,

@@ -165,6 +165,39 @@ public sealed class StatusEffectServiceTests
         h.Buffer.Count.Should().Be(2, "unknown, malformed, never-saved and four-field entries without v2 are skipped");
     }
 
+    [Fact]
+    public void OnMonsterHit_RareProcSlimed_AppliesRootWithoutChangingSlowProcs()
+    {
+        ProcTicks(entropyLabel: 7UL).Should().Equal(
+            [1UL, 3UL, 5UL, 9UL, 11UL, 12UL, 14UL, 17UL, 18UL, 21UL, 22UL, 28UL, 33UL],
+            "adding rareProc channel -2 preserves the existing slow roll sequence");
+
+        Harness h = new(entropyLabel: 7UL);
+        int rootedCount = 0;
+        for (ulong tick = 1UL; tick <= 40UL; tick++)
+        {
+            h.Service.Clear(h.Player);
+            _ = h.Service.OnMonsterHit(
+                h.Player,
+                10UL,
+                Entity.Null,
+                20UL,
+                WildSlimeArchetype,
+                dealt: 5f,
+                victimMaxHealth: 100f,
+                tick,
+                rareProcEffectKey: "slimed",
+                rareProcChance: 0.45f,
+                rareProcLevel: 1);
+            if (h.Service.GetMoveScale(h.Player) <= 0f)
+            {
+                rootedCount++;
+            }
+        }
+
+        rootedCount.Should().BeGreaterThan(0).And.BeLessThan(40, "rare slime root procs randomly per hit");
+    }
+
     private static List<ulong> ProcTicks(ulong entropyLabel)
     {
         Harness h = new(entropyLabel);

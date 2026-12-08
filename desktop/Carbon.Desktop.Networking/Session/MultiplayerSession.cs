@@ -931,19 +931,23 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxHandl
                 _hasServerReconcile = false;
             }
 
-            bool isMoving = moveDir.LengthSquared() > 0.001f;
+            float statusMoveScale = this.GetLocalStatusMoveScale();
+            bool movementLocked = statusMoveScale <= 0f;
+            bool isMoving = !movementLocked && moveDir.LengthSquared() > 0.001f;
             bool canSprint = this.PredictStaminaTick(fdt, sprint && isMoving, isMoving);
             this.ComputePredictedMovementAndMana(out float moveSpeedMultiplier, out float manaRegenPerSecond);
-            float speed = (canSprint ? MovementSystem.SprintSpeed : MovementSystem.BaseWalkSpeed)
-                * moveSpeedMultiplier
-                * this.GetLocalStatusMoveScale();
+            float speed = movementLocked
+                ? 0f
+                : (canSprint ? MovementSystem.SprintSpeed : MovementSystem.BaseWalkSpeed)
+                    * moveSpeedMultiplier
+                    * statusMoveScale;
 
             _local.RegenerateMana(fdt, manaRegenPerSecond);
 
             int plannedTicks = _world.Simulation!.Clock.PeekStepCount(dt);
             if (plannedTicks > 0)
             {
-                bool jumpThisTick = _pendingJumpThisTick;
+                bool jumpThisTick = !movementLocked && _pendingJumpThisTick;
                 _pendingJumpThisTick = false;
 
                 JumpComponent preJump = _world.Simulation.Entities.TryGetComponent(_localPlayer, out JumpComponent existingJump)
@@ -1045,7 +1049,7 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxHandl
                 continue;
             }
 
-            if (def.Stun)
+            if (def.Stun || def.Root)
             {
                 return 0f;
             }

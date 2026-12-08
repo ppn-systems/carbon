@@ -250,8 +250,8 @@ internal sealed class ConstructionService
     }
 
     /// <summary>Advances automatic open/close timers for doors near alive authorized players (ADR-046 D4).</summary>
-    public void StepDoors(ReadOnlySpan<DoorActor> actors, Func<int, int, bool> isTileBlocked) =>
-        _doorAutomation.StepTick(_chunkWorld.Buildings, _building.Ledger, _permissions, _building.Catalog, _tileSize, actors, isTileBlocked, _onDoorChanged);
+    public void StepDoors(ReadOnlySpan<DoorActor> actors, Func<int, int, bool> isTileBlocked, Func<int, int, bool>? isHostileNearDoor = null) =>
+        _doorAutomation.StepTick(_chunkWorld.Buildings, _building.Ledger, _permissions, _building.Catalog, _tileSize, actors, isTileBlocked, _onDoorChanged, isHostileNearDoor);
 
     /// <summary>Temporarily suppresses auto-open after a player manually closes a door.</summary>
     public void SuppressDoorAutoOpen(int tileX, int tileY) => _doorAutomation.SuppressAutoOpen(tileX, tileY);

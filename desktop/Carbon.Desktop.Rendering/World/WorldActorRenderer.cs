@@ -95,6 +95,10 @@ internal sealed class WorldActorRenderer(IVectorArtStore? art)
         _slowTrail.Update(footPos, animTime - _slowTrailTime, IsSlowed(world));
         _slowTrailTime = animTime;
         _slowTrail.Draw(batch, col.Radius * 1.1f);
+        if (IsRooted(world))
+        {
+            DrawSlimedFeet(batch, footPos, col.Radius, animTime);
+        }
 
         ActionState action = ActorClipResolver.ShownAction(world.CurrentAction, impact);
         Vector2 facing = action.IsActive
@@ -612,6 +616,29 @@ internal sealed class WorldActorRenderer(IVectorArtStore? art)
         }
 
         return false;
+    }
+
+    private static bool IsRooted(IWorldCombatView world)
+    {
+        IReadOnlyList<LocalStatusEffect> effects = world.LocalStatusEffects;
+        for (int i = 0; i < effects.Count; i++)
+        {
+            if (world.StatusEffectDefinitions.TryGet(effects[i].EffectId, out StatusEffectDefinition def) && def.Root)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static void DrawSlimedFeet(GeometryBatch batch, Vector2 footPos, float radius, float animTime)
+    {
+        float pulse = 0.88f + (0.12f * MathF.Sin(animTime * 6f));
+        ColorRgba darkSlime = new(46, 125, 50, 175);
+        ColorRgba brightSlime = new(134, 239, 108, 220);
+        batch.FillCircle(footPos + new Vector2(0f, 1f), radius * 1.35f * pulse, darkSlime, segments: 12);
+        batch.DrawCircle(footPos + new Vector2(0f, 1f), radius * 1.4f * pulse, brightSlime, segments: 12, thickness: 1.5f);
     }
 
     /// <summary>Maps a remote player's replicated armour forge levels and glows to the rig's <see cref="VisualArmorFx"/> (ADR-055).</summary>

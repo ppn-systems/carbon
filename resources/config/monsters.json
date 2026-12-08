@@ -17,7 +17,8 @@
       "engageRange": 100,
       "retreatRange": 0,
       "patrolRadius": 96,
-      "behavior": { "role": "Melee", "surroundRadius": 18, "pack": "slime", "assistRadius": 180, "fleeHealthFraction": 0.2, "fleeTicks": 60, "giveUpTicks": 240, "nightAggroMultiplier": 1.3, "nightLeashMultiplier": 1.2 },
+      "behavior": { "role": "Melee", "surroundRadius": 18, "pack": "slime", "assistRadius": 180, "fleeHealthFraction": 0.25, "fleeTicks": 40, "fleeStatusEffectKey": "war_haste", "fleeStatusEffectLevel": 3, "giveUpTicks": 240, "nightAggroMultiplier": 1.3, "nightLeashMultiplier": 1.2 },
+      "rareProc": { "spawnChance": 0.18, "effectKey": "slimed", "hitChance": 0.45 },
       "preferredBiomes": [ "BeachSand", "LushPlains", "AncientForest", "MistySwamp", "TropicalJungle", "Savanna", "BlossomWoods", "DuneDesert", "RedMesa", "FrozenTundra", "AlpinePeaks", "VolcanicAshland" ],
       "attacks": [
         { "kind": "Spell", "requiredRank": 2, "minRange": 0, "maxRange": 75, "windupTicks": 20, "travelTicks": 8, "activeTicks": 1, "recoveryTicks": 14, "cooldownTicks": 120, "damageMultiplier": 1.35, "areaRadius": 38, "shape": "Circle", "visualVfxId": 33, "procEffectKey": "poisoned" },
@@ -42,6 +43,7 @@
       "retreatRange": 0,
       "patrolRadius": 48,
       "behavior": { "role": "Melee", "surroundRadius": 26, "pack": "slime", "assistRadius": 220, "giveUpTicks": 300, "nightAggroMultiplier": 1.3, "nightLeashMultiplier": 1.2 },
+      "rareProc": { "spawnChance": 0.25, "effectKey": "slimed", "hitChance": 0.5 },
       "preferredBiomes": [ "BeachSand", "LushPlains", "AncientForest", "MistySwamp", "TropicalJungle", "Savanna" ],
       "attacks": [
         { "kind": "Spell", "requiredRank": 2, "maxHpFraction": 0.65, "minRange": 0, "maxRange": 140, "windupTicks": 24, "travelTicks": 8, "activeTicks": 1, "recoveryTicks": 16, "cooldownTicks": 330, "damageMultiplier": 1.3, "areaRadius": 56, "shape": "Circle", "visualVfxId": 22, "selfHealFraction": 0.05, "summonMonsterId": "wild_slime", "summonCount": 2, "procEffectKey": "slowed" },
@@ -274,7 +276,8 @@
       "retreatRange": 0,
       "patrolRadius": 96,
       "habitat": { "shallowest": "Shallow", "deepest": "Deep" },
-      "behavior": { "role": "Melee", "surroundRadius": 16, "pack": "piranha", "assistRadius": 220, "fleeHealthFraction": 0.15, "fleeTicks": 50, "giveUpTicks": 200, "nightAggroMultiplier": 1.3, "nightLeashMultiplier": 1.2 },
+      "behavior": { "role": "Melee", "surroundRadius": 16, "pack": "piranha", "assistRadius": 220, "fleeHealthFraction": 0.2, "fleeTicks": 36, "fleeStatusEffectKey": "war_haste", "fleeStatusEffectLevel": 2, "giveUpTicks": 200, "nightAggroMultiplier": 1.3, "nightLeashMultiplier": 1.2 },
+      "rareProc": { "spawnChance": 0.15, "effectKey": "slimed", "hitChance": 0.4 },
       "preferredBiomes": [ "ShallowWater" ],
       "attacks": [
         { "kind": "Leap", "minRange": 40, "maxRange": 105, "windupTicks": 10, "travelTicks": 8, "activeTicks": 2, "recoveryTicks": 12, "cooldownTicks": 70, "damageMultiplier": 1.3, "areaRadius": 22 },
