@@ -1,0 +1,17 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System.Text.Json.Serialization;
+
+namespace Carbon.Configuration.Modding;
+
+/// <summary>
+/// Source-generated Native-AOT JSON metadata for community mod manifests, toggle lists, and script rules (ADR-069).
+/// </summary>
+[JsonSourceGenerationOptions(
+    PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase,
+    UseStringEnumConverter = true,
+    UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow)]
+[JsonSerializable(typeof(ModManifest))]
+[JsonSerializable(typeof(ModsToggleDocument))]
+[JsonSerializable(typeof(ModScriptDocument))]
+internal sealed partial class ModdingJsonContext : JsonSerializerContext;

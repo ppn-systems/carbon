@@ -7,6 +7,7 @@ using Carbon.Application.Chat;
 using Carbon.Application.Commands;
 using Carbon.Application.Permissions;
 using Carbon.Application.World;
+using Carbon.Configuration.Modding;
 using Carbon.Host.Configuration;
 using Carbon.Host.Lifecycle;
 using Carbon.Host.Networking;
@@ -36,7 +37,9 @@ internal static class HostCommandComposition
         GameConfigStore config,
         string rolesConfigPath,
         CancellationTokenSource shutdownCts,
-        ILogger logger)
+        ILogger logger,
+        ModScriptRuntime? modScripts = null,
+        IModScriptContext? modScriptContext = null)
     {
         ServerLifecyclePort lifecycle = new(authorization, config, rolesConfigPath, shutdownCts);
         CommandDispatcher commandDispatcher = BuiltInCommandCatalog.CreateDispatcher(new BuiltInCommandDependencies
@@ -53,6 +56,9 @@ internal static class HostCommandComposition
             Logger = logger,
             DisconnectPort = transportRegistry,
             ServerLifecycle = lifecycle,
+            LoadedMods = () => config.LoadedMods,
+            ModScripts = modScripts,
+            ModScriptContext = modScriptContext,
         });
 
         SingleplayerControlChannel? controlChannel = options.Singleplayer

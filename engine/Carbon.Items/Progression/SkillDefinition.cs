@@ -60,7 +60,10 @@ public sealed record SkillDefinition(
     float BaseStaminaRestoreRatio = 0f,
     float StaminaRestoreRatioPerRank = 0f,
     string UnlockScrollCode = "",
-    float CastLockSeconds = 0.50f) : IDataDefinition<ushort>
+    float CastLockSeconds = 0.50f,
+    string[]? Tier2CleanseEffects = null,
+    string? Tier3BonusEffectKey = null,
+    byte Tier3BonusEffectLevel = 1) : IDataDefinition<ushort>
 {
     /// <summary>Gets whether this skill is an always-on passive mastery (never assigned to the active hotbar).</summary>
     public bool IsPassive => this.EffectKind == SkillEffectKind.PassiveMastery;

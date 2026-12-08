@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 2,
+  "items": [
+    {
+      "itemId": 9101,
+      "id": "crimson_fang_blade",
+      "displayName": "Crimson Fang Blade",
+      "tier": 3,
+      "accentColor": "#EF4444",
+      "file": "items/crimson_fang_blade.cvg.json"
+    }
+  ]
+}

@@ -110,7 +110,7 @@ public sealed partial class MultiplayerSession
                     return false;
                 }
 
-                if (!SkillCatalog.Skills.TryGet(archetype.UnlocksSkillId, out SkillDefinition? scrollSkill) ||
+                if (!_skills.Current.TryGet(archetype.UnlocksSkillId, out SkillDefinition? scrollSkill) ||
                     scrollSkill is null ||
                     !scrollSkill.IsAllowedForRace(this.LocalPlayerRaceId) ||
                     playerLevel < scrollSkill.MinLevel)
@@ -230,7 +230,8 @@ public sealed partial class MultiplayerSession
     {
         if (!this.IsReady ||
             _connection.Tcp is not { IsConnected: true } ||
-            !SkillCatalog.Skills.TryGet(skillId, out SkillDefinition? skillDef))
+            !_skills.Current.TryGet(skillId, out SkillDefinition? skillDef) ||
+            skillDef is null)
         {
             return false;
         }

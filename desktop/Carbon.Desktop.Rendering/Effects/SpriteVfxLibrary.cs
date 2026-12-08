@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Numerics;
 using Carbon.Contracts.Entities;
@@ -28,8 +29,8 @@ internal sealed class SpriteVfxLibrary : IDisposable
     public bool HasAny => _loadedCount > 0;
     private int _loadedCount;
 
-    /// <summary>Loads all manifest clips into GPU <see cref="Texture2D"/> textures with <see cref="TextureFilter.Nearest"/>.</summary>
-    public static SpriteVfxLibrary Load(IGraphicsDevice device)
+    /// <summary>Loads all manifest clips into GPU <see cref="Texture2D"/> textures with <see cref="TextureFilter.Nearest"/> and optional mod overlays (ADR-069).</summary>
+    public static SpriteVfxLibrary Load(IGraphicsDevice device, IReadOnlyList<string>? overlayDirectories = null)
     {
         ArgumentNullException.ThrowIfNull(device);
         SpriteVfxLibrary lib = new();
@@ -39,9 +40,39 @@ internal sealed class SpriteVfxLibrary : IDisposable
         }
 
         VfxManifest? manifest = VfxManifest.LoadOrNull(out string? dir);
-        if (manifest is null || dir is null)
+        if (manifest is not null && dir is not null)
         {
-            return lib;
+            lib.LoadManifestClips(device, manifest, dir, overlayDirectories);
+        }
+
+        if (overlayDirectories is not null)
+        {
+            for (int i = 0; i < overlayDirectories.Count; i++)
+            {
+                string overlayManifestPath = Path.Combine(overlayDirectories[i], "vfx.json");
+                if (!File.Exists(overlayManifestPath))
+                {
+                    continue;
+                }
+
+                VfxManifest? overlayManifest = System.Text.Json.JsonSerializer.Deserialize(
+                    File.ReadAllBytes(overlayManifestPath),
+                    VfxJsonContext.Default.VfxManifest);
+                if (overlayManifest is not null)
+                {
+                    lib.LoadManifestClips(device, overlayManifest, overlayDirectories[i], overlayDirectories: null);
+                }
+            }
+        }
+
+        return lib;
+    }
+
+    private void LoadManifestClips(IGraphicsDevice device, VfxManifest manifest, string baseDir, IReadOnlyList<string>? overlayDirectories)
+    {
+        if (device.Gl is not { } gl)
+        {
+            return;
         }
 
         for (int i = 0; i < manifest.Clips.Count; i++)
@@ -52,7 +83,22 @@ internal sealed class SpriteVfxLibrary : IDisposable
                 continue;
             }
 
-            string fullPath = Path.Combine(dir, entry.Sheet.Replace('/', Path.DirectorySeparatorChar));
+            string relSheet = entry.Sheet.Replace('/', Path.DirectorySeparatorChar);
+            string? fullPath = null;
+            if (overlayDirectories is not null)
+            {
+                for (int o = overlayDirectories.Count - 1; o >= 0; o--)
+                {
+                    string candidate = Path.Combine(overlayDirectories[o], relSheet);
+                    if (File.Exists(candidate))
+                    {
+                        fullPath = candidate;
+                        break;
+                    }
+                }
+            }
+
+            fullPath ??= Path.Combine(baseDir, relSheet);
             if (!File.Exists(fullPath))
             {
                 continue;
@@ -60,7 +106,7 @@ internal sealed class SpriteVfxLibrary : IDisposable
 
             DecodedImage decoded = ImageDecoder.Decode(File.ReadAllBytes(fullPath));
             Texture2D tex = new(
-                device.Gl,
+                gl,
                 device.StateCache,
                 (uint)decoded.Width,
                 (uint)decoded.Height,
@@ -81,11 +127,17 @@ internal sealed class SpriteVfxLibrary : IDisposable
             float defaultScale = entry.DefaultScale > 0f ? entry.DefaultScale : 1.0f;
             Vector2 origin = new(entry.FrameWidth * 0.5f, entry.FrameHeight * anchorY);
             float fps = Math.Max(1, entry.Fps);
-            lib._clips[entry.Id] = new LoadedClip(tex, frames, origin, fps, entry.FrameCount / fps, entry.Additive, entry.Upright, defaultScale);
-            lib._loadedCount++;
-        }
+            if (_clips[entry.Id] is { } previous)
+            {
+                previous.Texture.Dispose();
+            }
+            else
+            {
+                _loadedCount++;
+            }
 
-        return lib;
+            _clips[entry.Id] = new LoadedClip(tex, frames, origin, fps, entry.FrameCount / fps, entry.Additive, entry.Upright, defaultScale);
+        }
     }
 
     public bool TryGet(VfxClipId clipId, out LoadedClip clip)

@@ -21,6 +21,9 @@ public interface IWorldCombatView
     /// <summary>Gets the session's server-synced character progression config (<c>progression.json</c>).</summary>
     SyncedProgressionConfig Progression { get; }
 
+    /// <summary>Gets the session's server-synced skill book registry (<c>skills.json</c>, ADR-069).</summary>
+    SyncedSkillCatalog Skills { get; }
+
     /// <summary>Gets the local player's ECS entity handle.</summary>
     Entity LocalPlayer { get; }
 

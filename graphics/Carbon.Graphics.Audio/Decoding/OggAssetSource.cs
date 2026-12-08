@@ -1,26 +1,33 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Collections.Generic;
 using System.IO;
 using NVorbis;
 
 namespace Carbon.Graphics.Audio.Decoding;
 
-/// <summary>Ogg Vorbis files under an audio root directory, decoded with NVorbis (MIT, fully managed, ADR-057).</summary>
+/// <summary>Ogg Vorbis files under an audio root directory and optional mod overlay roots, decoded with NVorbis (MIT, fully managed, ADR-057, ADR-069).</summary>
 public sealed class OggAssetSource : IAudioAssetSource
 {
     private readonly string _root;
+    private readonly IReadOnlyList<string> _overlayDirectories;
 
     /// <summary>Initializes a new instance of the <see cref="OggAssetSource"/> class.</summary>
     /// <param name="root">The <c>resources/audio</c> directory.</param>
-    public OggAssetSource(string root) => _root = root ?? throw new ArgumentNullException(nameof(root));
+    /// <param name="overlayDirectories">Optional mod overlay directories checked in reverse load order before <paramref name="root"/>.</param>
+    public OggAssetSource(string root, IReadOnlyList<string>? overlayDirectories = null)
+    {
+        _root = root ?? throw new ArgumentNullException(nameof(root));
+        _overlayDirectories = overlayDirectories ?? [];
+    }
 
     /// <inheritdoc />
     public bool TryLoadClip(string file, out PcmClip clip)
     {
         clip = null!;
-        string path = Path.Combine(_root, file);
-        if (!File.Exists(path))
+        string? path = this.ResolvePath(file);
+        if (path is null)
         {
             return false;
         }
@@ -62,8 +69,8 @@ public sealed class OggAssetSource : IAudioAssetSource
     /// <inheritdoc />
     public IPcmSource? OpenStream(string file)
     {
-        string path = Path.Combine(_root, file);
-        if (!File.Exists(path))
+        string? path = this.ResolvePath(file);
+        if (path is null)
         {
             return null;
         }
@@ -87,6 +94,21 @@ public sealed class OggAssetSource : IAudioAssetSource
             reader?.Dispose();
             return null;
         }
+    }
+
+    private string? ResolvePath(string file)
+    {
+        for (int i = _overlayDirectories.Count - 1; i >= 0; i--)
+        {
+            string candidate = Path.Combine(_overlayDirectories[i], file);
+            if (File.Exists(candidate))
+            {
+                return candidate;
+            }
+        }
+
+        string fallback = Path.Combine(_root, file);
+        return File.Exists(fallback) ? fallback : null;
     }
 
     /// <summary>Converts float samples to clamped signed 16-bit.</summary>

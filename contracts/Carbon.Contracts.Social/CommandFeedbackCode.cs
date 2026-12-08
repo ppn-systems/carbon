@@ -191,4 +191,10 @@ public enum CommandFeedbackCode : byte
 
     /// <summary>Active or upcoming night event updated. Args: <c>[eventToken, phaseToken]</c>.</summary>
     NightEventUpdated = 79,
+
+    /// <summary>Installed and active community mod pack list (ADR-069). Args: <c>[count, modsCsv]</c>.</summary>
+    ModList = 80,
+
+    /// <summary>Custom output line emitted by a sandboxed community mod script command (ADR-069). Args: <c>[message]</c>.</summary>
+    ModScriptMessage = 81,
 }

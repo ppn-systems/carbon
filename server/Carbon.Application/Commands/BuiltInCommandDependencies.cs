@@ -1,10 +1,12 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Collections.Generic;
 using Carbon.Abstractions.Commands;
 using Carbon.Abstractions.Permissions;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.World;
+using Carbon.Configuration.Modding;
 using Microsoft.Extensions.Logging;
 
 namespace Carbon.Application.Commands;
@@ -52,4 +54,13 @@ public sealed class BuiltInCommandDependencies
 
     /// <summary>Gets optional operational lifecycle port used by <c>/reload</c> and <c>/stop</c>.</summary>
     public IServerLifecyclePort? ServerLifecycle { get; init; }
+
+    /// <summary>Gets optional accessor returning loaded community mod packs for <c>/mods</c> (ADR-069).</summary>
+    public Func<IReadOnlyList<ModPackEntry>>? LoadedMods { get; init; }
+
+    /// <summary>Gets optional declarative mod script runtime registering custom <c>on_command</c> handlers (ADR-069).</summary>
+    public ModScriptRuntime? ModScripts { get; init; }
+
+    /// <summary>Gets optional server execution bridge used by mod script commands (ADR-069).</summary>
+    public IModScriptContext? ModScriptContext { get; init; }
 }

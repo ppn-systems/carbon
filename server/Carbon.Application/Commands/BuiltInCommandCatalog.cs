@@ -2,6 +2,7 @@
 
 using System;
 using System.Collections.Generic;
+using Carbon.Abstractions.Commands;
 using Carbon.Application.Commands.Handlers;
 
 namespace Carbon.Application.Commands;
@@ -33,6 +34,19 @@ public static class BuiltInCommandCatalog
         commands.AddRange(new InventoryCommands(deps.Roster, deps.World).CreateCommands());
         commands.AddRange(new CombatCommands(deps.Roster, deps.World).CreateCommands());
         commands.AddRange(new EnvironmentCommands(deps.Authorization, deps.World).CreateCommands());
+
+        HashSet<string> reserved = new(StringComparer.OrdinalIgnoreCase);
+        for (int i = 0; i < commands.Count; i++)
+        {
+            CommandDescriptor d = commands[i].Descriptor;
+            _ = reserved.Add(d.Name);
+            for (int a = 0; a < d.Aliases.Length; a++)
+            {
+                _ = reserved.Add(d.Aliases[a]);
+            }
+        }
+
+        commands.AddRange(new ModCommands(deps.LoadedMods, deps.ModScripts, deps.ModScriptContext, deps.World, deps.Roster, deps.World.TickRate).CreateCommands(reserved));
 
         registry = new CommandRegistry(commands);
         CommandRateLimiter rateLimiter = new(deps.Time);

@@ -27,6 +27,12 @@ public sealed class VectorArtLibrary : IVectorArtStore
     private CompiledPropArt?[] _propTable = [];
     private CompiledBiomeArt?[] _biomeTable = [];
     private CompiledStructureArt?[] _structureTable = [];
+    private readonly Dictionary<ushort, CompiledVectorRig> _overflowMonsters = new();
+    private readonly Dictionary<ushort, CompiledVectorRig> _overflowNpcs = new();
+    private readonly Dictionary<uint, CompiledItemVectorArt> _overflowItems = new();
+    private readonly Dictionary<byte, CompiledPropArt> _overflowProps = new();
+    private readonly Dictionary<byte, CompiledBiomeArt> _overflowBiomes = new();
+    private readonly Dictionary<byte, CompiledStructureArt> _overflowStructures = new();
 
     private int _monsterCount;
     private int _npcCount;
@@ -62,16 +68,17 @@ public sealed class VectorArtLibrary : IVectorArtStore
     public int StructureCount => _structureCount;
 
     /// <summary>
-    /// Attempts to load external <c>.cvg.json</c> assets from <paramref name="hintDirectory"/> or discovered <c>resources/art</c>.
+    /// Attempts to load external <c>.cvg.json</c> assets from <paramref name="hintDirectory"/> or discovered <c>resources/art</c>,
+    /// then applies any mod pack art overlays in load order (ADR-069).
     /// </summary>
-    public static VectorArtLibrary? LoadOrDefault(string? hintDirectory = null)
+    public static VectorArtLibrary? LoadOrDefault(string? hintDirectory = null, IReadOnlyList<string>? overlayDirectories = null)
     {
         string? root = VectorArtValidator.TryFindArtRootDirectory(hintDirectory);
-        return root is not null ? LoadFromDirectory(root) : null;
+        return root is not null ? LoadFromDirectory(root, overlayDirectories) : null;
     }
 
-    /// <summary>Loads and validates every blueprint declared in <c>catalog.cvg.json</c> under <paramref name="artRoot"/>.</summary>
-    public static VectorArtLibrary LoadFromDirectory(string artRoot)
+    /// <summary>Loads and validates every blueprint declared in <c>catalog.cvg.json</c> under <paramref name="artRoot"/> and applies optional overlays.</summary>
+    public static VectorArtLibrary LoadFromDirectory(string artRoot, IReadOnlyList<string>? overlayDirectories = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(artRoot);
 
@@ -167,7 +174,246 @@ public sealed class VectorArtLibrary : IVectorArtStore
             static e => e.StructureType,
             e => CvgBlueprintCompiler.CompileStructure(Path.Combine(artRoot, e.File)));
 
+        if (overlayDirectories is not null)
+        {
+            for (int i = 0; i < overlayDirectories.Count; i++)
+            {
+                lib.ApplyOverlayDirectory(overlayDirectories[i]);
+            }
+        }
+
         return lib;
+    }
+
+    /// <summary>
+    /// Compiles and merges any <c>.cvg.json</c> entries declared under <c>&lt;artDirectory&gt;/catalog.cvg.json</c> on top
+    /// of this library (last-applied overlay wins per ID or rig path, ADR-069).
+    /// </summary>
+    public void ApplyOverlayDirectory(string artDirectory)
+    {
+        if (string.IsNullOrWhiteSpace(artDirectory))
+        {
+            return;
+        }
+
+        string catalogPath = Path.Combine(artDirectory, "catalog.cvg.json");
+        if (!File.Exists(catalogPath))
+        {
+            return;
+        }
+
+        CvgCatalogDto? catalog = JsonSerializer.Deserialize(
+            File.ReadAllText(catalogPath),
+            CvgJsonContext.Default.CvgCatalogDto);
+        if (catalog is null)
+        {
+            return;
+        }
+
+        Dictionary<string, CompiledVectorRig> compiledCache = new(StringComparer.OrdinalIgnoreCase);
+        for (int i = 0; i < catalog.Characters.Count; i++)
+        {
+            CvgCharacterCatalogDto entry = catalog.Characters[i];
+            string fullPath = Path.GetFullPath(Path.Combine(artDirectory, entry.File));
+            if (!compiledCache.TryGetValue(fullPath, out CompiledVectorRig? compiled))
+            {
+                compiled = CvgBlueprintCompiler.CompileRig(fullPath, entry.Title, "ADVENTURER", 1, entry.AccentColor);
+                compiledCache[fullPath] = compiled;
+            }
+
+            _characterRigs[NormalizeRigPath(entry.File)] = compiled;
+            _defaultCharacterRig ??= compiled;
+        }
+
+        for (int i = 0; i < catalog.Monsters.Count; i++)
+        {
+            CvgArchetypeCatalogDto entry = catalog.Monsters[i];
+            CompiledVectorRig compiled = CvgBlueprintCompiler.CompileRig(
+                Path.Combine(artDirectory, entry.File),
+                entry.Title,
+                entry.Subtitle,
+                entry.Level,
+                entry.AccentColor,
+                entry.Elite);
+            this.SetMonsterRig(entry.ArchetypeId, compiled);
+        }
+
+        for (int i = 0; i < catalog.Npcs.Count; i++)
+        {
+            CvgArchetypeCatalogDto entry = catalog.Npcs[i];
+            CompiledVectorRig compiled = CvgBlueprintCompiler.CompileRig(
+                Path.Combine(artDirectory, entry.File),
+                entry.Title,
+                entry.Subtitle,
+                1,
+                entry.AccentColor);
+            this.SetNpcRig(entry.ArchetypeId, compiled);
+        }
+
+        for (int i = 0; i < catalog.Items.Count; i++)
+        {
+            CvgItemCatalogDto entry = catalog.Items[i];
+            CompiledItemVectorArt compiled = CvgBlueprintCompiler.CompileItem(Path.Combine(artDirectory, entry.File));
+            this.SetItemArt(entry.ItemId, compiled);
+        }
+
+        for (int i = 0; i < catalog.UiIcons.Count; i++)
+        {
+            CvgUiIconCatalogDto entry = catalog.UiIcons[i];
+            _uiIcons[entry.Id] = CvgBlueprintCompiler.CompileItem(Path.Combine(artDirectory, entry.File));
+        }
+
+        if (catalog.TreeSapling is { File.Length: > 0 } sapling)
+        {
+            _treeSapling = CvgBlueprintCompiler.CompileProp(Path.Combine(artDirectory, sapling.File));
+        }
+
+        for (int i = 0; i < catalog.Props.Count; i++)
+        {
+            CvgPropCatalogDto entry = catalog.Props[i];
+            CompiledPropArt compiled = CvgBlueprintCompiler.CompileProp(Path.Combine(artDirectory, entry.File));
+            this.SetPropArt(entry.PropType, compiled);
+        }
+
+        for (int i = 0; i < catalog.Biomes.Count; i++)
+        {
+            CvgBiomeCatalogDto entry = catalog.Biomes[i];
+            CompiledBiomeArt compiled = CvgBlueprintCompiler.CompileBiome(Path.Combine(artDirectory, entry.File));
+            this.SetBiomeArt(entry.BiomeId, compiled);
+        }
+
+        for (int i = 0; i < catalog.Structures.Count; i++)
+        {
+            CvgStructureCatalogDto entry = catalog.Structures[i];
+            CompiledStructureArt compiled = CvgBlueprintCompiler.CompileStructure(Path.Combine(artDirectory, entry.File));
+            this.SetStructureArt(entry.StructureType, compiled);
+        }
+    }
+
+    private void SetMonsterRig(ushort id, CompiledVectorRig compiled)
+    {
+        if (id < _monsterTable.Length)
+        {
+            if (_monsterTable[id] is null)
+            {
+                _monsterCount++;
+            }
+
+            _monsterTable[id] = compiled;
+            return;
+        }
+
+        if (!_overflowMonsters.ContainsKey(id))
+        {
+            _monsterCount++;
+        }
+
+        _overflowMonsters[id] = compiled;
+    }
+
+    private void SetNpcRig(ushort id, CompiledVectorRig compiled)
+    {
+        if (id < _npcTable.Length)
+        {
+            if (_npcTable[id] is null)
+            {
+                _npcCount++;
+            }
+
+            _npcTable[id] = compiled;
+            return;
+        }
+
+        if (!_overflowNpcs.ContainsKey(id))
+        {
+            _npcCount++;
+        }
+
+        _overflowNpcs[id] = compiled;
+    }
+
+    private void SetItemArt(uint id, CompiledItemVectorArt compiled)
+    {
+        if (id < (uint)_itemTable.Length)
+        {
+            if (_itemTable[id] is null)
+            {
+                _itemCount++;
+            }
+
+            _itemTable[id] = compiled;
+            return;
+        }
+
+        if (!_overflowItems.ContainsKey(id))
+        {
+            _itemCount++;
+        }
+
+        _overflowItems[id] = compiled;
+    }
+
+    private void SetPropArt(byte id, CompiledPropArt compiled)
+    {
+        if (id < _propTable.Length)
+        {
+            if (_propTable[id] is null)
+            {
+                _propCount++;
+            }
+
+            _propTable[id] = compiled;
+            return;
+        }
+
+        if (!_overflowProps.ContainsKey(id))
+        {
+            _propCount++;
+        }
+
+        _overflowProps[id] = compiled;
+    }
+
+    private void SetBiomeArt(byte id, CompiledBiomeArt compiled)
+    {
+        if (id < _biomeTable.Length)
+        {
+            if (_biomeTable[id] is null)
+            {
+                _biomeCount++;
+            }
+
+            _biomeTable[id] = compiled;
+            return;
+        }
+
+        if (!_overflowBiomes.ContainsKey(id))
+        {
+            _biomeCount++;
+        }
+
+        _overflowBiomes[id] = compiled;
+    }
+
+    private void SetStructureArt(byte id, CompiledStructureArt compiled)
+    {
+        if (id < _structureTable.Length)
+        {
+            if (_structureTable[id] is null)
+            {
+                _structureCount++;
+            }
+
+            _structureTable[id] = compiled;
+            return;
+        }
+
+        if (!_overflowStructures.ContainsKey(id))
+        {
+            _structureCount++;
+        }
+
+        _overflowStructures[id] = compiled;
     }
 
     private static (TCompiled?[] Table, int Count) BuildTable<TDto, TCompiled>(
@@ -225,6 +471,11 @@ public sealed class VectorArtLibrary : IVectorArtStore
             return true;
         }
 
+        if (_overflowMonsters.TryGetValue(archetypeId, out rig))
+        {
+            return true;
+        }
+
         if (_monsterTable.Length > 101 && _monsterTable[101] is { } fallback)
         {
             rig = fallback;
@@ -241,6 +492,11 @@ public sealed class VectorArtLibrary : IVectorArtStore
         if (archetypeId < _npcTable.Length && _npcTable[archetypeId] is { } found)
         {
             rig = found;
+            return true;
+        }
+
+        if (_overflowNpcs.TryGetValue(archetypeId, out rig))
+        {
             return true;
         }
 
@@ -270,6 +526,11 @@ public sealed class VectorArtLibrary : IVectorArtStore
             return true;
         }
 
+        if (_overflowItems.TryGetValue(itemId, out item))
+        {
+            return true;
+        }
+
         item = null;
         return false;
     }
@@ -290,6 +551,11 @@ public sealed class VectorArtLibrary : IVectorArtStore
             return true;
         }
 
+        if (_overflowProps.TryGetValue(propType, out prop))
+        {
+            return true;
+        }
+
         prop = null;
         return false;
     }
@@ -303,6 +569,11 @@ public sealed class VectorArtLibrary : IVectorArtStore
             return true;
         }
 
+        if (_overflowBiomes.TryGetValue(biomeId, out biome))
+        {
+            return true;
+        }
+
         biome = null;
         return false;
     }
@@ -313,6 +584,11 @@ public sealed class VectorArtLibrary : IVectorArtStore
         if (structureType < _structureTable.Length && _structureTable[structureType] is { } found)
         {
             structureArt = found;
+            return true;
+        }
+
+        if (_overflowStructures.TryGetValue(structureType, out structureArt))
+        {
             return true;
         }
 

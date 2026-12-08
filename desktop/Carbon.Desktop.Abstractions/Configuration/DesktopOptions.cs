@@ -241,6 +241,32 @@ public sealed class DesktopOptions
     public string? HostBinaryPath { get; init; }
 
     /// <summary>
+    /// Gets or sets the optional community mod packs directory (<c>CARBON_MODS_DIR</c>, ADR-069).
+    /// Empty means check for a local <c>mods</c> folder next to executables or working directory.
+    /// </summary>
+    public string? ModsDirectory { get; init; }
+
+    /// <summary>
+    /// Resolves the configured <see cref="ModsDirectory"/> or returns an existing local <c>mods</c> directory if present.
+    /// </summary>
+    public string? ResolveEffectiveModsDirectory()
+    {
+        if (!string.IsNullOrWhiteSpace(this.ModsDirectory))
+        {
+            return Path.GetFullPath(this.ModsDirectory.Trim());
+        }
+
+        string baseMods = Path.Combine(AppContext.BaseDirectory, "mods");
+        if (Directory.Exists(baseMods))
+        {
+            return baseMods;
+        }
+
+        string cwdMods = Path.Combine(Environment.CurrentDirectory, "mods");
+        return Directory.Exists(cwdMods) ? cwdMods : null;
+    }
+
+    /// <summary>
     /// Parses desktop client options from standard <c>CARBON_*</c> environment variables.
     /// </summary>
     /// <param name="readEnv">Optional environment reader (defaults to <see cref="Environment.GetEnvironmentVariable(string)"/>).</param>
@@ -382,6 +408,7 @@ public sealed class DesktopOptions
             WorldsDirectory = get("CARBON_WORLDS_DIR") is { Length: > 0 } worldsDir ? worldsDir.Trim() : DefaultWorldsDirectory(),
             UserServersFile = get("CARBON_USER_SERVERS_FILE") is { Length: > 0 } userServers ? userServers.Trim() : DefaultUserServersFile(),
             HostBinaryPath = get("CARBON_HOST_BINARY") is { Length: > 0 } hostBinary ? hostBinary.Trim() : null,
+            ModsDirectory = get("CARBON_MODS_DIR") is { Length: > 0 } modsDir ? modsDir.Trim() : null,
         };
     }
 

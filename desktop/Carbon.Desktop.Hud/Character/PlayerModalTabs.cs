@@ -191,7 +191,8 @@ internal static class PlayerModalTabs
             world.LocalCharacterTraits,
             world.LocalUnlockedSkillMask,
             scratch,
-            world.LocalPlayerRaceId);
+            world.LocalPlayerRaceId,
+            world.Skills?.Current);
         return scratch.Count > 0;
     }
 

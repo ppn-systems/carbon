@@ -100,6 +100,10 @@ internal static class CommandFeedbackFormatter
                 "cmd.event.set",
                 new TextArg("event", LocalizeNightEvent(a0)),
                 new TextArg("phase", LocalizeNightEventPhase(a1))),
+            CommandFeedbackCode.ModList => a0 == "0"
+                ? GameText.Get("cmd.mods.none")
+                : GameText.Format("cmd.mods.list", new TextArg("count", a0), new TextArg("mods", a1)),
+            CommandFeedbackCode.ModScriptMessage => a0,
             CommandFeedbackCode.None => string.Empty,
             _ => string.Empty,
         };

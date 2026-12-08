@@ -1,0 +1,41 @@
+{
+  "skills": [
+    {
+      "id": 9101,
+      "code": "crimson_rend",
+      "displayName": "Crimson Rend",
+      "defaultKeyLabel": "X",
+      "summary": "Sweeping crimson slash that cleaves nearby foes.",
+      "accentHex": "#EF4444",
+      "requiredClass": 0,
+      "effectKind": 0,
+      "scalingMode": 0,
+      "animArchetype": 1,
+      "maxRank": 5,
+      "baseManaCost": 0,
+      "manaPerRank": 0,
+      "baseStaminaCost": 16,
+      "staminaCostPerRank": 2,
+      "baseCooldownSeconds": 6.5,
+      "cooldownReductionPerRank": 0.4,
+      "minCooldownSeconds": 4.0,
+      "radius": 92,
+      "halfAngleRad": 1.35,
+      "baseDamageMultiplier": 1.55,
+      "damageBonusRatioPerRank": 0.14,
+      "knockbackSpeed": 220,
+      "school": 0,
+      "minLevel": 5,
+      "allowedRaceIds": [1, 2, 3, 4],
+      "tier1Vfx": 1,
+      "tier2Vfx": 2,
+      "tier3Vfx": 3,
+      "accentVfx": 0,
+      "unlockScrollCode": "",
+      "castLockSeconds": 0.45,
+      "procEffectKey": "bleeding",
+      "procChance": 0.65,
+      "procBaseLevel": 2
+    }
+  ]
+}

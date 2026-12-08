@@ -9,6 +9,7 @@ using System.Threading.Tasks;
 using Carbon.Abstractions.Configuration;
 using Carbon.Configuration;
 using Carbon.Configuration.Catalog;
+using Carbon.Configuration.Modding;
 using Carbon.Contracts.Config;
 using Carbon.Contracts.Config.C2S;
 using Carbon.Contracts.Config.S2C;
@@ -34,9 +35,10 @@ public sealed class GameConfigStore : IGameConfigStore
     private readonly FrozenSet<string> _serverOnly;
     private volatile Snapshot _snapshot;
 
-    private GameConfigStore(string directory, Snapshot snapshot, FrozenSet<string> serverOnly)
+    private GameConfigStore(string directory, string? modsDirectory, Snapshot snapshot, FrozenSet<string> serverOnly)
     {
         this.Directory = directory;
+        this.ModsDirectory = modsDirectory;
         _snapshot = snapshot;
         _serverOnly = serverOnly;
     }
@@ -47,6 +49,12 @@ public sealed class GameConfigStore : IGameConfigStore
     /// <summary>Gets the absolute config directory.</summary>
     public string Directory { get; }
 
+    /// <summary>Gets the resolved community mod packs directory, if configured.</summary>
+    public string? ModsDirectory { get; }
+
+    /// <summary>Gets active discovered community mod packs applied on top of base config (ADR-069).</summary>
+    public IReadOnlyList<ModPackEntry> LoadedMods => _snapshot.Mods;
+
     /// <summary>Gets the current manifest version.</summary>
     public uint ManifestVersion => _snapshot.Catalog.ManifestVersion;
 
@@ -56,16 +64,18 @@ public sealed class GameConfigStore : IGameConfigStore
     /// <summary>Gets the current documents, for server-side domain loaders.</summary>
     public ConfigCatalog Catalog => _snapshot.Catalog;
 
-    /// <summary>Loads the config directory. Fails fast: the server must not start with broken config.</summary>
+    /// <summary>Loads the config directory (and optional community mod packs). Fails fast: the server must not start with broken config.</summary>
     /// <param name="directory">Config directory (normally <c>resources/config</c>).</param>
     /// <param name="serverOnlyDocuments">Documents loaded for the server but never sent to clients.</param>
+    /// <param name="modsDirectory">Optional community mod packs directory (ADR-069).</param>
     /// <returns>The loaded store.</returns>
-    /// <exception cref="InvalidDataException">Thrown when a file is invalid.</exception>
-    public static GameConfigStore Load(string directory, IEnumerable<string>? serverOnlyDocuments = null)
+    /// <exception cref="InvalidDataException">Thrown when a file or mod overlay is invalid.</exception>
+    public static GameConfigStore Load(string directory, IEnumerable<string>? serverOnlyDocuments = null, string? modsDirectory = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(directory);
         string full = Path.GetFullPath(directory);
-        return new GameConfigStore(full, BuildSnapshot(full, previous: null), (serverOnlyDocuments ?? []).ToFrozenSet(StringComparer.Ordinal));
+        string? fullMods = string.IsNullOrWhiteSpace(modsDirectory) ? null : Path.GetFullPath(modsDirectory);
+        return new GameConfigStore(full, fullMods, BuildSnapshot(full, fullMods, previous: null), (serverOnlyDocuments ?? []).ToFrozenSet(StringComparer.Ordinal));
     }
 
     /// <summary>
@@ -91,7 +101,7 @@ public sealed class GameConfigStore : IGameConfigStore
     /// </summary>
     /// <returns>An empty store.</returns>
     public static GameConfigStore CreateEmpty() =>
-        new(string.Empty, new Snapshot([], new ConfigCatalog(1, [])), FrozenSet<string>.Empty);
+        new(string.Empty, null, new Snapshot([], new ConfigCatalog(1, []), []), FrozenSet<string>.Empty);
 
     /// <summary>
     /// Re-reads the config directory. On any invalid file, or any reload step rejecting the new documents, the current
@@ -105,7 +115,7 @@ public sealed class GameConfigStore : IGameConfigStore
         lock (_reloadGate)
         {
             Snapshot previous = _snapshot;
-            Snapshot next = BuildSnapshot(this.Directory, previous);
+            Snapshot next = BuildSnapshot(this.Directory, this.ModsDirectory, previous);
             result = Diff(previous, next);
             if (!result.HasChanges)
             {
@@ -276,7 +286,7 @@ public sealed class GameConfigStore : IGameConfigStore
         return ConfigRequestStatus.Ok;
     }
 
-    private static Snapshot BuildSnapshot(string directory, Snapshot? previous)
+    private static Snapshot BuildSnapshot(string directory, string? modsDirectory, Snapshot? previous)
     {
         if (directory.Length == 0 || !System.IO.Directory.Exists(directory))
         {
@@ -285,13 +295,7 @@ public sealed class GameConfigStore : IGameConfigStore
 
         string[] files = System.IO.Directory.GetFiles(directory, SearchPattern, SearchOption.TopDirectoryOnly);
         Array.Sort(files, StringComparer.Ordinal);
-        if (files.Length > ConfigProtocolLimits.MaxDocuments)
-        {
-            throw new InvalidDataException($"{files.Length} config documents exceed the limit of {ConfigProtocolLimits.MaxDocuments}.");
-        }
-
-        List<ConfigManifestEntry> entries = new(files.Length);
-        List<ConfigCatalogEntry> documents = new(files.Length);
+        Dictionary<string, byte[]> mergedByDoc = new(StringComparer.Ordinal);
         foreach (string file in files)
         {
             string name = Path.GetFileNameWithoutExtension(file);
@@ -300,19 +304,68 @@ public sealed class GameConfigStore : IGameConfigStore
                 throw new InvalidDataException($"Config file '{Path.GetFileName(file)}' must be named [a-z0-9_-] (max {ConfigProtocolLimits.MaxNameLength} chars).");
             }
 
-            byte[] canonical;
             try
             {
-                canonical = ConfigJsonCanonicalizer.Canonicalize(File.ReadAllBytes(file));
+                mergedByDoc[name] = ConfigJsonCanonicalizer.Canonicalize(File.ReadAllBytes(file));
             }
             catch (InvalidDataException ex)
             {
                 throw new InvalidDataException($"Config file '{Path.GetFileName(file)}': {ex.Message}", ex);
             }
+        }
 
+        IReadOnlyList<ModPackEntry> mods = ModPackDiscovery.Discover(modsDirectory);
+        for (int m = 0; m < mods.Count; m++)
+        {
+            ModPackEntry mod = mods[m];
+            string modConfigDir = Path.Combine(mod.RootDirectory, "config");
+            if (!System.IO.Directory.Exists(modConfigDir))
+            {
+                continue;
+            }
+
+            string[] modFiles = System.IO.Directory.GetFiles(modConfigDir, SearchPattern, SearchOption.TopDirectoryOnly);
+            Array.Sort(modFiles, StringComparer.Ordinal);
+            for (int f = 0; f < modFiles.Length; f++)
+            {
+                string modFile = modFiles[f];
+                string docName = Path.GetFileNameWithoutExtension(modFile);
+                if (!ConfigDocumentName.IsValid(docName))
+                {
+                    throw new InvalidDataException($"Mod '{mod.Manifest.Id}' config file '{Path.GetFileName(modFile)}' must be named [a-z0-9_-] (max {ConfigProtocolLimits.MaxNameLength} chars).");
+                }
+
+                try
+                {
+                    byte[] overlayRaw = File.ReadAllBytes(modFile);
+                    mergedByDoc[docName] = mergedByDoc.TryGetValue(docName, out byte[]? existingBytes)
+                        ? ConfigJsonMerger.Merge(existingBytes, overlayRaw, docName)
+                        : ConfigJsonCanonicalizer.Canonicalize(overlayRaw);
+                }
+                catch (Exception ex) when (ex is InvalidDataException or System.Text.Json.JsonException)
+                {
+                    throw new InvalidDataException($"Mod '{mod.Manifest.Id}' config overlay '{Path.GetFileName(modFile)}': {ex.Message}", ex);
+                }
+            }
+        }
+
+        if (mergedByDoc.Count > ConfigProtocolLimits.MaxDocuments)
+        {
+            throw new InvalidDataException($"{mergedByDoc.Count} config documents exceed the limit of {ConfigProtocolLimits.MaxDocuments}.");
+        }
+
+        List<string> orderedNames = [.. mergedByDoc.Keys];
+        orderedNames.Sort(StringComparer.Ordinal);
+
+        List<ConfigManifestEntry> entries = new(orderedNames.Count);
+        List<ConfigCatalogEntry> documents = new(orderedNames.Count);
+        for (int i = 0; i < orderedNames.Count; i++)
+        {
+            string name = orderedNames[i];
+            byte[] canonical = mergedByDoc[name];
             if (canonical.Length > ConfigProtocolLimits.MaxDocumentBytes)
             {
-                throw new InvalidDataException($"Config file '{Path.GetFileName(file)}' exceeds {ConfigProtocolLimits.MaxDocumentBytes} bytes.");
+                throw new InvalidDataException($"Config document '{name}.json' exceeds {ConfigProtocolLimits.MaxDocumentBytes} bytes.");
             }
 
             ulong hash = ConfigContentHash.Compute(canonical);
@@ -329,13 +382,13 @@ public sealed class GameConfigStore : IGameConfigStore
         uint manifestVersion = 1;
         if (previous is not null)
         {
-            Snapshot candidate = new([.. entries], new ConfigCatalog(previous.Catalog.ManifestVersion, documents));
+            Snapshot candidate = new([.. entries], new ConfigCatalog(previous.Catalog.ManifestVersion, documents), mods);
             manifestVersion = Diff(previous, candidate).HasChanges
                 ? previous.Catalog.ManifestVersion + 1
                 : previous.Catalog.ManifestVersion;
         }
 
-        return new Snapshot([.. entries], new ConfigCatalog(manifestVersion, documents));
+        return new Snapshot([.. entries], new ConfigCatalog(manifestVersion, documents), mods);
     }
 
     private static ConfigReloadOutcome Diff(Snapshot previous, Snapshot next)
@@ -361,5 +414,5 @@ public sealed class GameConfigStore : IGameConfigStore
         return new ConfigReloadOutcome(next.Catalog.ManifestVersion, changed, removed);
     }
 
-    private sealed record Snapshot(ConfigManifestEntry[] Entries, ConfigCatalog Catalog);
+    private sealed record Snapshot(ConfigManifestEntry[] Entries, ConfigCatalog Catalog, IReadOnlyList<ModPackEntry> Mods);
 }

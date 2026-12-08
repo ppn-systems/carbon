@@ -65,6 +65,13 @@ public sealed partial class HostRuntimeOptions : ConfigurationLoader
     public string ConfigDirectory { get; set; } = string.Empty;
 
     /// <summary>
+    /// Gets or sets the community mod packs directory (<c>mods/</c>, ADR-069).
+    /// Empty checks for a local <c>mods</c> folder next to executables, working directory, or <c>resources/</c>.
+    /// </summary>
+    [IniComment("Community mod packs directory (empty auto-detects mods/ if present).")]
+    public string ModsDirectory { get; set; } = string.Empty;
+
+    /// <summary>
     /// Gets or sets a value indicating whether config file edits are hot-reloaded: the running server domains and the
     /// manifest pushed to clients switch together. On by default; <c>CARBON_CONFIG_HOT_RELOAD=0</c> turns it off.
     /// </summary>
@@ -262,6 +269,11 @@ public sealed partial class HostRuntimeOptions : ConfigurationLoader
             copy.ConfigDirectory = configDir.Trim();
         }
 
+        if (readEnv("CARBON_MODS_DIR") is { Length: > 0 } modsDir)
+        {
+            copy.ModsDirectory = modsDir.Trim();
+        }
+
         if (readEnv("CARBON_CONFIG_HOT_RELOAD") is { Length: > 0 } hotReload)
         {
             copy.ConfigHotReload = !string.Equals(hotReload, "0", StringComparison.Ordinal);
@@ -365,6 +377,22 @@ public sealed partial class HostRuntimeOptions : ConfigurationLoader
             else if (string.Equals(arg, "--allow-cheats", StringComparison.Ordinal))
             {
                 this.SingleplayerAllowCheats = true;
+            }
+            else if (string.Equals(arg, "--mods-dir", StringComparison.Ordinal) && i + 1 < args.Length)
+            {
+                string raw = args[++i].Trim();
+                if (raw.Length > 0)
+                {
+                    this.ModsDirectory = raw;
+                }
+            }
+            else if (arg.StartsWith("--mods-dir=", StringComparison.Ordinal))
+            {
+                string raw = arg["--mods-dir=".Length..].Trim();
+                if (raw.Length > 0)
+                {
+                    this.ModsDirectory = raw;
+                }
             }
         }
 
@@ -485,6 +513,7 @@ public sealed partial class HostRuntimeOptions : ConfigurationLoader
             UdpPort = this.UdpPort,
             EnableWebSocket = this.EnableWebSocket,
             ConfigDirectory = this.ConfigDirectory,
+            ModsDirectory = this.ModsDirectory,
             ConfigHotReload = this.ConfigHotReload,
             GameplayEpochSeconds = this.GameplayEpochSeconds,
             TcpPort = this.TcpPort,

@@ -66,6 +66,8 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxHandl
     private readonly SyncedFoodCatalog _foods = new();
     private readonly SyncedProgressionConfig _progression = new();
     private readonly SyncedRaceCatalog _races = new();
+    private readonly SyncedSkillCatalog _skills = new();
+    private readonly SyncedNpcCatalog _npcs = new();
     private readonly EntityNameKeys _entityNames;
     private readonly ChunkDeltaRequests _chunkRequests = new();
     private readonly ConcurrentDictionary<Guid, string> _characterNames = new();
@@ -849,7 +851,7 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxHandl
             : NightEventPhase.None;
 
     /// <inheritdoc/>
-    public NpcCapabilities GetNpcCapabilities(ushort archetypeId) => WorldActorCatalog.GetNpcSpec(archetypeId).Capabilities;
+    public NpcCapabilities GetNpcCapabilities(ushort archetypeId) => _npcs.Current.GetSpec(archetypeId).Capabilities;
 
     /// <inheritdoc/>
     public byte GetZoneTier(int tileX, int tileY) => Carbon.Maps.Generators.WorldProgression.GetZoneTier(this.WorldSeed, tileX, tileY);

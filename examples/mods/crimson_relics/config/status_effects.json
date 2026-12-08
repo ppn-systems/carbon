@@ -1,0 +1,17 @@
+{
+  "effects": [
+    {
+      "id": 91,
+      "key": "crimson_frenzy",
+      "icon": "status_war_haste",
+      "category": "Buff",
+      "durationSeconds": 12,
+      "stacking": "Refresh",
+      "moveSpeedMultiplier": 1.18,
+      "damageDealtMultiplier": 1.2,
+      "maxLevel": 3,
+      "moveSpeedMultiplierPerLevel": 0.05,
+      "damageDealtMultiplierPerLevel": 0.06
+    }
+  ]
+}

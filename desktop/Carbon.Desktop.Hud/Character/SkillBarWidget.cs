@@ -3,6 +3,8 @@
 using System;
 using System.Globalization;
 using System.Numerics;
+using Carbon.Data.Registry;
+using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Ui.Fonts;
@@ -12,7 +14,6 @@ using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;
 using Carbon.Graphics.Fonts.Rendering;
 using Carbon.Items.Progression;
-using Carbon.Desktop.Abstractions.Configuration;
 
 namespace Carbon.Desktop.Hud.Character;
 
@@ -103,7 +104,7 @@ internal sealed class SkillBarWidget
         {
             RectangleF rect = HudLayout.GetSkillBarSlotRect(in frame, i, viewportWidth);
             ushort skillId = _visibleSkillIds[i];
-            SkillDefinition skill = SkillCatalog.Skills.TryGet(skillId, out SkillDefinition? found) ? found : null!;
+            SkillDefinition skill = ResolveSkills(world).TryGet(skillId, out SkillDefinition? found) ? found : null!;
             byte rank = world.GetSkillRank(skillId);
             SkillSpec spec = skill.EvaluateRank(rank);
             float cd = world.GetSkillCooldown(skillId);
@@ -144,7 +145,7 @@ internal sealed class SkillBarWidget
             float sx = rect.X;
             float sy = rect.Y;
             ushort skillId = _visibleSkillIds[i];
-            SkillDefinition skill = SkillCatalog.Skills.TryGet(skillId, out SkillDefinition? found) ? found : null!;
+            SkillDefinition skill = ResolveSkills(world).TryGet(skillId, out SkillDefinition? found) ? found : null!;
 
             if (mouseScreenPos.HasValue && rect.Contains(mouseScreenPos.Value))
             {
@@ -243,7 +244,7 @@ internal sealed class SkillBarWidget
             float sy = rect.Y;
             int origSlot = _visibleSlotIndices[i];
             ushort skillId = _visibleSkillIds[i];
-            SkillDefinition skill = SkillCatalog.Skills.TryGet(skillId, out SkillDefinition? found) ? found : null!;
+            SkillDefinition skill = ResolveSkills(world).TryGet(skillId, out SkillDefinition? found) ? found : null!;
 
             string? keyLabel = this.KeyLabels is not null && origSlot < this.KeyLabels.Length && !string.IsNullOrWhiteSpace(this.KeyLabels[origSlot])
                 ? this.KeyLabels[origSlot]
@@ -325,7 +326,7 @@ internal sealed class SkillBarWidget
         {
             ushort skillId = buffer[i];
             if (skillId != 0 &&
-                SkillCatalog.Skills.TryGet(skillId, out _) &&
+                ResolveSkills(world).TryGet(skillId, out _) &&
                 world.GetSkillRank(skillId) > 0)
             {
                 count++;
@@ -334,6 +335,9 @@ internal sealed class SkillBarWidget
 
         return count;
     }
+
+    private static DefinitionRegistry<ushort, SkillDefinition> ResolveSkills(IWorldCombatView world) =>
+        world.Skills?.Current ?? SkillBookCatalog.Embedded;
 
     private static ReadOnlySpan<char> FormatCooldownSpan(float cd, Span<char> buffer)
     {
@@ -385,7 +389,7 @@ internal sealed class SkillBarWidget
         {
             ushort skillId = _slots[i];
             if (skillId != 0 &&
-                SkillCatalog.Skills.TryGet(skillId, out _) &&
+                ResolveSkills(world).TryGet(skillId, out _) &&
                 world.GetSkillRank(skillId) > 0)
             {
                 _visibleSlotIndices[count] = i;

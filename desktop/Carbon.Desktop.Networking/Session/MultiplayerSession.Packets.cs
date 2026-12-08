@@ -499,7 +499,7 @@ public sealed partial class MultiplayerSession : IGameplayPacketTransport
 
         RemoteEntityState state = RemoteEntityState.FromSpawn(
             pkt,
-            _entityNames.Resolve(pkt.Kind, pkt.ArchetypeId, pkt.LootCurrency, pkt.Kind == EntityKind.Npc ? WorldActorCatalog.GetNpcSpec(pkt.ArchetypeId).Name : null));
+            _entityNames.Resolve(pkt.Kind, pkt.ArchetypeId, pkt.LootCurrency, pkt.Kind == EntityKind.Npc ? _npcs.Current.GetSpec(pkt.ArchetypeId).Name : null));
 
         lock (_world.Gate)
         {
@@ -650,7 +650,7 @@ public sealed partial class MultiplayerSession : IGameplayPacketTransport
                         ? ActionAnimationKind.MonsterHeavySlam
                         : ActionAnimationKind.MonsterStrike;
                 }
-                else if (SkillCatalog.Skills.TryGet(pkt.AbilitySlot, out SkillDefinition? skillDef))
+                else if (_skills.Current.TryGet(pkt.AbilitySlot, out SkillDefinition? skillDef) && skillDef is not null)
                 {
                     caster.ActiveActionKind = ActionAnimationRules.MapSkillAnimKind(skillDef.AnimArchetype);
                     Vector2 aimDir = delta.LengthSquared() > 1e-4f ? Vector2.Normalize(delta) : caster.FacingDir;

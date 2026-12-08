@@ -34,7 +34,8 @@ internal static class LocalHostLaunchSpec
     internal static (ProcessStartInfo StartInfo, ushort TcpPort, ushort UdpPort, string Secret) CreateStartInfo(
         string hostBinary,
         string workingDir,
-        LocalWorldEntry world)
+        LocalWorldEntry world,
+        string? modsDirectory = null)
     {
         (ushort tcpPort, ushort udpPort) = LoopbackPortAllocator.AllocatePortPair();
         string secret = Convert.ToHexString(RandomNumberGenerator.GetBytes(32));
@@ -64,6 +65,14 @@ internal static class LocalHostLaunchSpec
         startInfo.Environment["CARBON_UDP_PORT"] = udpPort.ToString(CultureInfo.InvariantCulture);
         startInfo.Environment["CARBON_WS_PORT"] = "0";
         startInfo.Environment["CARBON_CONFIG_HOT_RELOAD"] = "0";
+        if (!string.IsNullOrWhiteSpace(modsDirectory))
+        {
+            startInfo.Environment["CARBON_MODS_DIR"] = modsDirectory;
+        }
+        else
+        {
+            _ = startInfo.Environment.Remove("CARBON_MODS_DIR");
+        }
         if (world.AllowCheats)
         {
             startInfo.Environment["CARBON_SINGLEPLAYER_ALLOW_CHEATS"] = "1";

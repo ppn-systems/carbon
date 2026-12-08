@@ -1,0 +1,97 @@
+# Carbon Community Modding Guide
+
+Carbon supports Native-AOT-safe community mod packs without requiring external C# compilers, `.dll` plugins, or reflection.
+See [ADR-069](../adr/ADR-069-community-modding-platform.md) for architecture details and [`examples/mods/crimson_relics/`](../../examples/mods/crimson_relics/) for a complete reference mod.
+
+## 1. Installing Mods
+
+Place unpacked mod folders or `.zip` / `.cpack` archives into a `mods/` directory:
+
+- **Dedicated server**: auto-detects `<app>/mods`, `./mods`, or `<repo>/mods`, or set explicitly via `CARBON_MODS_DIR=/path/to/mods` or `--mods-dir /path/to/mods`.
+- **Desktop client & singleplayer**: auto-detects `<app>/mods` or `./mods`, or set `CARBON_MODS_DIR=/path/to/mods` (forwarded automatically to local singleplayer hosts).
+- **Disable without deleting**: create `mods/mods.json`:
+
+```json
+{
+  "disabledMods": ["mod_id_to_skip"]
+}
+```
+
+## 2. Mod Pack Structure
+
+```text
+mods/
+  my_mod/                     # or my_mod.zip / my_mod.cpack
+    mod.json                  # required manifest
+    config/                   # Tier 1: gameplay data overlays (server-authoritative, synced to clients)
+      items.json
+      food.json
+      recipes.json
+      repair.json
+      monsters.json
+      spawning.json
+      loot.json
+      status_effects.json
+      skills.json
+      npcs.json
+      worlds.json
+    assets/                   # Tier 2: client resource overlays (art, audio, vfx, i18n)
+      art/
+        catalog.cvg.json
+        items/*.cvg.json
+      audio/
+        audio.json
+        sfx/*.ogg
+      vfx/
+        vfx.json
+        sheets/*.png
+      localization/
+        en.ini
+        vi.ini
+    scripts/                  # Tier 3: sandboxed declarative event/command rules
+      *.script.json
+```
+
+### `mod.json`
+
+```json
+{
+  "id": "my_mod",
+  "name": "My Mod",
+  "version": "1.0.0",
+  "carbonApiVersion": "1.0",
+  "authors": ["AuthorName"],
+  "description": "Short summary shown by /mods",
+  "loadOrder": 100,
+  "dependencies": [],
+  "enabled": true
+}
+```
+
+- `id` must match `[a-z0-9_]{2,48}`.
+- Archives (`.zip` / `.cpack`) enforce zip-slip path traversal rejection, a `32 MiB` uncompressed limit, a `512` entry limit, and a safe file-extension whitelist (`.json`, `.ini`, `.ogg`, `.png`, `.txt`, `.md`).
+- Load order resolves dependencies topologically, breaking ties by ascending `loadOrder` and `id` (later mods override earlier ones).
+
+## 3. Tier 1 — Gameplay Config Overlays (`config/*.json`)
+
+Mod config files merge deterministically onto shipped `resources/config/*.json` files via `ConfigJsonMerger`:
+
+- **Objects**: recursive property merge. Setting a key to `null` removes it. `"$replace": true` replaces the object wholesale.
+- **Keyed arrays** (`items`, `skills`, `recipes`, `monsters`, `tables`, `effects`, `npcs`, `worlds`, `spawnTables`, `waterSpawnTables`, `structures`, root `food` array): matches elements by canonical key (`id`/`code`, `key`, `archetypeId`, `biome`, `monster`, `itemId`) and merges updates or appends new entries cleanly. Setting `{"<key>": ..., "$remove": true}` deletes an entry.
+- **Append helper**: `{"$append": [...]}` appends elements to a base array.
+- Server-syncable documents (such as `items.json`, `food.json`, `recipes.json`, `status_effects.json`, `skills.json`, `npcs.json`, `worlds.json`) are synced automatically to connecting clients with zero version drift.
+
+## 4. Tier 2 — Client Resource Packs (`assets/*`)
+
+- **Vector Art (`assets/art/`)**: Provide `catalog.cvg.json` and `.cvg.json` blueprints; new high IDs (e.g. item `9101`) or overrides apply seamlessly over shipped art.
+- **Localization (`assets/localization/<lang>.ini`)**: Keys override or extend base `<lang>.ini` tables (`en.ini`, `vi.ini`, etc.).
+- **Audio (`assets/audio/`)**: `audio.json` merges new or overridden cues by `id`; `.ogg` files resolve from the highest-priority mod first.
+- **VFX (`assets/vfx/`)**: Sprite sheets or `vfx.json` clip definitions override or extend base VFX clips cleanly.
+
+## 5. Tier 3 — Sandboxed Declarative Scripts (`scripts/*.script.json`)
+
+- **Events**: `on_world_start`, `on_player_join`, `on_command`, `on_monster_killed`, `on_night_start`, `on_blood_moon_start`.
+- **Conditions**: `minLevel`, `worldId`, `isNight`, `isBloodMoon`, `monsterId`, `chance`.
+- **Actions**: `announce`, `reply`, `grant_item`, `grant_gold`, `grant_xp`, `apply_effect`, `summon_monster`, `set_weather`, `set_night_event`.
+- **Security**: Built-in server slash commands cannot be shadowed or overridden by mod scripts, and every event trigger is capped at `64` action steps.
+- Run `/mods` in chat or server console to inspect active mods, and `/reload` to hot-reload config overlays.

@@ -1,0 +1,12 @@
+{
+  "npcs": [
+    {
+      "archetypeId": 9101,
+      "code": "relic_scholar",
+      "name": "Relic Scholar",
+      "level": 30,
+      "radius": 8.0,
+      "capabilities": ["Shrine", "TownGuard"]
+    }
+  ]
+}

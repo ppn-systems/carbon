@@ -80,6 +80,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
     private readonly List<DestroyedPropRenderItem> _remnantList = new(512);
     private readonly List<DamagedPropHudMarker> _damagedProps = new(64);
 
+    private readonly string[] _modVfxDirectories;
     private PointOfInterestResolver? _landmarks;
     private ulong _boundSeed;
     private float _animTime;
@@ -101,7 +102,9 @@ public sealed partial class WorldSceneRenderer : IDisposable
         _device = device ?? throw new ArgumentNullException(nameof(device));
         ArgumentNullException.ThrowIfNull(options);
 
-        _art = artRepository ?? VectorArtLibrary.LoadOrDefault();
+        ModAssetDirectories modAssets = ModAssetDirectories.Discover(options.ResolveEffectiveModsDirectory());
+        _modVfxDirectories = [.. modAssets.VfxDirectories];
+        _art = artRepository ?? VectorArtLibrary.LoadOrDefault(overlayDirectories: modAssets.ArtDirectories);
         _actors = new WorldActorRenderer(_art);
         _atmosphere = new Atmosphere(options.StartHour, options.DayLengthSeconds, options.WeatherRainOverride);
         _qualityOverride = options.GraphicsQualityOverride;
@@ -758,7 +761,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
         ObjectDisposedException.ThrowIf(_disposed, this);
         _geometryBatch = new GeometryBatch(_device);
         _terrainRenderer = new ChunkTerrainRenderer(_device, _art);
-        _vfxLibrary = SpriteVfxLibrary.Load(_device);
+        _vfxLibrary = SpriteVfxLibrary.Load(_device, _modVfxDirectories);
         _gpuRenderer = _device.Capabilities?.Renderer;
         _gpuReady = true;
         this.RefreshQuality();

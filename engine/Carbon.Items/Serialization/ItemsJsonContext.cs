@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Text.Json.Serialization;
+using Carbon.Items.Catalog;
 using Carbon.Items.Crafting;
 using Carbon.Items.Definitions;
 using Carbon.Items.Enchanting;
@@ -26,4 +27,6 @@ namespace Carbon.Items.Serialization;
 [JsonSerializable(typeof(ProgressionConfig))]
 [JsonSerializable(typeof(RepairDocument))]
 [JsonSerializable(typeof(RaceCatalog))]
+[JsonSerializable(typeof(SkillCatalogDocument))]
+[JsonSerializable(typeof(NpcCatalogDocument))]
 public sealed partial class ItemsJsonContext : JsonSerializerContext;

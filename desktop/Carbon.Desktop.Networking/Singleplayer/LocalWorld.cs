@@ -69,7 +69,7 @@ public sealed class LocalWorld : ILocalWorld, IDisposable
         for (int attempt = 1; attempt <= MaxStartAttempts; attempt++)
         {
             (ProcessStartInfo startInfo, ushort tcpPort, ushort udpPort, string secret) =
-                LocalHostLaunchSpec.CreateStartInfo(hostBinary, workingDir, world);
+                LocalHostLaunchSpec.CreateStartInfo(hostBinary, workingDir, world, _options.ResolveEffectiveModsDirectory());
 
             Process process = new() { StartInfo = startInfo, EnableRaisingEvents = true };
             if (!process.Start())

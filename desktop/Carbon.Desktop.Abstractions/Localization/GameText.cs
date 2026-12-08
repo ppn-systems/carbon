@@ -81,6 +81,18 @@ public static class GameText
         return localizer.Language;
     }
 
+    /// <summary>
+    /// Merges overlay localization directories from community mod packs onto the active <see cref="Current"/> catalog (ADR-069).
+    /// </summary>
+    /// <returns>Total localized entries added or overridden across active mods.</returns>
+    public static int ApplyModOverlays(IReadOnlyList<string> localizationDirectories)
+    {
+        ArgumentNullException.ThrowIfNull(localizationDirectories);
+        return localizationDirectories.Count == 0 || Current is not Localizer localizer
+            ? 0
+            : localizer.ApplyModOverlays(localizationDirectories);
+    }
+
     /// <inheritdoc cref="ILocalizer.Text(string)"/>
     public static string Get(string key) => Current.Text(key);
 

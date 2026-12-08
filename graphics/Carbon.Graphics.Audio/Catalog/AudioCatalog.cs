@@ -88,6 +88,67 @@ public sealed class AudioCatalog
         return new AudioCatalog(cues);
     }
 
+    /// <summary>Merges cues from <paramref name="overlay"/> onto <paramref name="baseCatalog"/> (overlay cues win by id, ADR-069).</summary>
+    public static AudioCatalog Merge(AudioCatalog baseCatalog, AudioCatalog overlay)
+    {
+        ArgumentNullException.ThrowIfNull(baseCatalog);
+        ArgumentNullException.ThrowIfNull(overlay);
+
+        if (overlay.Count == 0)
+        {
+            return baseCatalog;
+        }
+
+        Dictionary<string, AudioCue> byId = new(StringComparer.Ordinal);
+        List<string> order = [];
+
+        for (int i = 0; i < baseCatalog.Count; i++)
+        {
+            AudioCue cue = baseCatalog.CueAt(i);
+            if (byId.TryAdd(cue.Id, cue))
+            {
+                order.Add(cue.Id);
+            }
+        }
+
+        for (int i = 0; i < overlay.Count; i++)
+        {
+            AudioCue cue = overlay.CueAt(i);
+            if (!byId.ContainsKey(cue.Id))
+            {
+                order.Add(cue.Id);
+            }
+
+            byId[cue.Id] = cue;
+        }
+
+        List<AudioCue> merged = new(order.Count);
+        for (int i = 0; i < order.Count; i++)
+        {
+            AudioCue src = byId[order[i]];
+            merged.Add(new AudioCue
+            {
+                Id = src.Id,
+                Files = src.Files,
+                Bus = src.Bus,
+                Volume = src.Volume,
+                PitchMin = src.PitchMin,
+                PitchMax = src.PitchMax,
+                VolumeJitter = src.VolumeJitter,
+                MaxInstances = src.MaxInstances,
+                CooldownSeconds = src.CooldownSeconds,
+                DuckDecibels = src.DuckDecibels,
+                Priority = src.Priority,
+                Loop = src.Loop,
+                Spatial = src.Spatial,
+                MaxDistance = src.MaxDistance,
+                Stream = src.Stream,
+            });
+        }
+
+        return new AudioCatalog(merged);
+    }
+
     /// <summary>Loads <paramref name="path"/>, or returns <see cref="Empty"/> when the file is missing.</summary>
     /// <param name="path">Path to <c>audio.json</c>.</param>
     /// <returns>The catalog.</returns>

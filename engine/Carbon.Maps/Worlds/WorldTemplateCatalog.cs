@@ -78,6 +78,13 @@ public sealed class WorldTemplateCatalog
         return Parse(stream);
     }
 
+    /// <summary>Loads <c>worlds.json</c> from raw UTF-8 JSON bytes (ADR-069).</summary>
+    public static WorldTemplateCatalog LoadFromJson(ReadOnlySpan<byte> utf8)
+    {
+        using MemoryStream stream = new(utf8.ToArray());
+        return Parse(stream);
+    }
+
     /// <summary>Loads <c>worlds.json</c> from disk if present, otherwise falls back to embedded.</summary>
     public static WorldTemplateCatalog LoadFromFileOrEmbedded(string? path)
     {

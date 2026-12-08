@@ -1,0 +1,27 @@
+{
+  "monsters": [
+    {
+      "id": "crimson_stalker",
+      "minLevel": 5,
+      "maxLevel": 45,
+      "archetypeId": 107,
+      "displayName": "Crimson Stalker",
+      "visualArchetype": "crimson_demon",
+      "lootTableId": "crimson_stalker",
+      "isElite": true,
+      "radius": 10,
+      "stats": { "hp": 320, "damage": 28, "armor": 8, "speed": 148 },
+      "aggroRange": 240,
+      "leashRange": 420,
+      "engageRange": 130,
+      "retreatRange": 0,
+      "patrolRadius": 80,
+      "behavior": { "role": "Melee", "surroundRadius": 22, "pack": "demon", "assistRadius": 200, "giveUpTicks": 300, "nightAggroMultiplier": 1.4, "nightLeashMultiplier": 1.3 },
+      "rareProc": { "spawnChance": 0.25, "effectKey": "crimson_frenzy", "hitChance": 0.35 },
+      "preferredBiomes": [ "AncientForest", "MistySwamp", "VolcanicAshland" ],
+      "attacks": [
+        { "kind": "Melee", "minRange": 0, "maxRange": 34, "windupTicks": 10, "travelTicks": 4, "activeTicks": 3, "recoveryTicks": 12, "cooldownTicks": 32, "damageMultiplier": 1.25, "areaRadius": 30, "halfAngleDegrees": 55, "lungeDistance": 12 }
+      ]
+    }
+  ]
+}

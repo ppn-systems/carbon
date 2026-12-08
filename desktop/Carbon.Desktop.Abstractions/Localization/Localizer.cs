@@ -12,10 +12,10 @@ namespace Carbon.Desktop.Abstractions.Localization;
 public sealed class Localizer : ILocalizer
 {
     private readonly LocaleCatalog _catalog;
-    private readonly Dictionary<string, TextTemplate> _fallback;
     private readonly HashSet<string> _reportedMissing = new(StringComparer.Ordinal);
     private readonly Dictionary<string, TextTemplate> _missingKeys = new(StringComparer.Ordinal);
     private readonly Action<string> _reportMissing;
+    private Dictionary<string, TextTemplate> _fallback;
     private Dictionary<string, TextTemplate> _active;
     private LocaleInfo _locale;
 
@@ -70,6 +70,33 @@ public sealed class Localizer : ILocalizer
         this.Version++;
         this.LanguageChanged?.Invoke();
         return true;
+    }
+
+    /// <summary>
+    /// Applies community mod localization overlay directories and recompiles active templates (ADR-069).
+    /// </summary>
+    internal int ApplyModOverlays(IReadOnlyList<string> localizationDirectories)
+    {
+        ArgumentNullException.ThrowIfNull(localizationDirectories);
+        int applied = 0;
+        for (int i = 0; i < localizationDirectories.Count; i++)
+        {
+            applied += _catalog.ApplyOverlayDirectory(localizationDirectories[i]);
+        }
+
+        if (applied > 0)
+        {
+            _reportedMissing.Clear();
+            _missingKeys.Clear();
+            _fallback = Compile(_catalog.GetTable(LocaleCatalog.FallbackLocale));
+            _active = string.Equals(_locale.Code, LocaleCatalog.FallbackLocale, StringComparison.Ordinal)
+                ? _fallback
+                : Compile(_catalog.GetTable(_locale.Code));
+            this.Version++;
+            this.LanguageChanged?.Invoke();
+        }
+
+        return applied;
     }
 
     /// <inheritdoc/>

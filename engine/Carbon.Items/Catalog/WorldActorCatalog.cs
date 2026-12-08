@@ -104,18 +104,6 @@ public static class WorldActorCatalog
         new(DeathKnight, "Death Knight", BaseLevel: 5, BaseMaxHealth: 185f, MoveSpeed: 138f, Radius: 9.0f, BaseAttackDamage: 18f, WindupTicks: 12U, AttackRange: 44f),
     ];
 
-    private static readonly NpcArchetypeSpec[] s_npcs =
-    [
-        new(VillageGuard, "Village Guard", Level: 10, Radius: 8f, NpcCapabilities.TownGuard),
-        new(ShrineKeeper, "Shrine Keeper", Level: 12, Radius: 8f, NpcCapabilities.Shrine),
-        new(MasterBlacksmith, "Master Blacksmith", Level: 15, Radius: 8.5f, NpcCapabilities.ForgeArtisan | NpcCapabilities.Trader),
-        new(VillageMerchant, "Village Merchant", Level: 8, Radius: 8f, NpcCapabilities.Trader),
-        new(GeneralTrader, "General Trader", Level: 8, Radius: 8f, NpcCapabilities.Trader),
-        new(OreBroker, "Ore Broker", Level: 10, Radius: 8f, NpcCapabilities.Trader),
-        new(Provisioner, "Food Provisioner", Level: 8, Radius: 8f, NpcCapabilities.Trader),
-        new(ScrollMerchant, "Scroll Merchant", Level: 12, Radius: 8f, NpcCapabilities.Trader),
-    ];
-
     /// <summary>Resolves static baseline specs for <paramref name="archetypeId"/> (defaults to <see cref="WildSlime"/>).</summary>
     public static MonsterArchetypeSpec GetMonsterSpec(ushort archetypeId)
     {
@@ -130,17 +118,7 @@ public static class WorldActorCatalog
         return s_monsters[0];
     }
 
-    /// <summary>Resolves friendly NPC specs for <paramref name="archetypeId"/>.</summary>
-    public static NpcArchetypeSpec GetNpcSpec(ushort archetypeId)
-    {
-        for (int i = 0; i < s_npcs.Length; i++)
-        {
-            if (s_npcs[i].ArchetypeId == archetypeId)
-            {
-                return s_npcs[i];
-            }
-        }
-
-        return s_npcs[0];
-    }
+    /// <summary>Resolves friendly NPC specs for <paramref name="archetypeId"/> from <see cref="NpcCatalog.Embedded"/> (ADR-069).</summary>
+    public static NpcArchetypeSpec GetNpcSpec(ushort archetypeId) =>
+        NpcCatalog.Embedded.GetSpec(archetypeId);
 }

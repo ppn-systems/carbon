@@ -33,6 +33,9 @@ using Carbon.Application.World.StatusEffects;
 using Carbon.Application.World.Water;
 using Carbon.Combat.Cooldowns;
 using Carbon.Combat.Statuses.Config;
+using Carbon.Configuration.Modding;
+using Carbon.Contracts.Maps;
+using Carbon.Data.Registry;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
 using Carbon.Creatures.Components;
@@ -128,6 +131,8 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
     private readonly CreatureSystems _creatures;
     private readonly CharacterPersistence _persistence;
     private readonly WorldPersistenceFlusher _flusher;
+    private readonly NpcCatalog _npcs;
+    private DefinitionRegistry<ushort, SkillDefinition> _skills;
     private readonly GameplayEntropy _entropy;
     private readonly StatusEffectService _statusEffects;
     private readonly OxygenService _oxygen;
@@ -152,6 +157,13 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
     private readonly Entity[] _combatHitScratch = new Entity[32];
     private List<(ulong ConnectionId, Guid CharacterId, ushort Level)> _pendingLevelChanges = new(4);
     private List<(ulong ConnectionId, Guid CharacterId, ushort Level)> _dispatchLevelChanges = new(4);
+    private List<(ModScriptEventKind Kind, ModScriptEventData Data)> _pendingModEvents = new(4);
+    private List<(ModScriptEventKind Kind, ModScriptEventData Data)> _dispatchModEvents = new(4);
+    private bool _wasNightForMods;
+    private bool _wasBloodMoonForMods;
+
+    /// <summary>Gets or sets optional mod-script lifecycle hook raised outside the world lock (ADR-069).</summary>
+    public Action<ModScriptEventKind, ModScriptEventData>? OnModScriptEvent { get; set; }
 
     /// <summary>Gets or sets who hears in-tick player level changes outside the world lock (ADR-066).</summary>
     internal Carbon.Abstractions.World.IPlayerPresenceObserver? Presence { get; set; }
@@ -181,6 +193,9 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
 
         _logger = dependencies.Logger ?? NullLogger.Instance;
         _propRegrowth = dependencies.PropRegrowth ?? PropRegrowthRules.LoadEmbedded();
+        _npcs = dependencies.Npcs ?? NpcCatalog.Embedded;
+        _skills = dependencies.Skills ?? SkillBookCatalog.Embedded;
+        this.OnModScriptEvent = dependencies.OnModScriptEvent;
         this.WorldId = string.IsNullOrWhiteSpace(dependencies.WorldId) ? "overworld" : dependencies.WorldId;
         this.WorldKind = dependencies.WorldKind;
         this.GeneratorKind = string.IsNullOrWhiteSpace(dependencies.GeneratorKind) ? "procedural" : dependencies.GeneratorKind;
@@ -257,7 +272,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             state => this.MarkCharacterDirtyLocked(state, inventoryChanged: true));
         _commerce = new EconomyService(_entropy, this.TickRate, () => _economy, () => _currentTick, _groundLoot, _outbound);
         _progressionService = new CharacterProgressionService(_simulation, dependencies.Progression ?? ProgressionConfig.LoadShippedDefaults(), _creatureCatalog, () => _itemRules,
-            () => _currentTick, state => this.MarkCharacterDirtyLocked(state, inventoryChanged: false), _commerce.QueueWalletSync, _entropy);
+            () => _currentTick, state => this.MarkCharacterDirtyLocked(state, inventoryChanged: false), _commerce.QueueWalletSync, _entropy, () => _skills);
         _enchantHooks = new EnchantStrikeHooks(_simulation, () => _statusEffects!, _entropy, () => _currentTick, this.ResolveMonsterArchetypeLocked);
         _enchantHooks.Configure(_itemRules, BuildArchetypeByMonsterId(_creatureCatalog));
         _combat = new CombatService(_simulation, _chunkWorld, MonsterLayer, _outbound, this.CollectNearbyConnectionsAroundWorldLocked, this.OnMonsterKilledLocked, () => _currentTick, _enchantHooks, this.OnMonsterDamagedLocked);
@@ -287,7 +302,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
                 this.MarkCharacterDirtyLocked(state, inventoryChanged: false);
             });
         VillageMaterializer villages = new(_chunkWorld, VillageBuildingCatalog.Default, _construction.Catalog);
-        _settlements = new SettlementNpcSpawner(_simulation, _chunkWorld, _actorsByNetworkId, () => ++_nextNetworkId, this.TileSize, this.TickRate, DefaultEntityRadius, PlayerLayer, MonsterLayer, NpcLayer, villages, _flusher.DirtyChunks);
+        _settlements = new SettlementNpcSpawner(_simulation, _chunkWorld, _actorsByNetworkId, () => ++_nextNetworkId, this.TileSize, this.TickRate, DefaultEntityRadius, PlayerLayer, MonsterLayer, NpcLayer, villages, _flusher.DirtyChunks, _npcs);
         if (this.WorldKind == WorldKind.TownHub)
         {
             _settlements.SpawnSkyhavenHub();
@@ -318,11 +333,12 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             _needs,
             _stamina,
             new PlayerActionHost(this),
-            _entropy);
+            _entropy,
+            () => _skills);
         _statusEffects = new StatusEffectService(_simulation, this.TickRate, dependencies.StatusEffects, _creatureCatalog, _entropy);
         _oxygen = new OxygenService(_simulation, _chunkWorld, _statusEffects, _outbound);
         _playerEntry = new PlayerEntryService(_simulation, () => _itemRules, () => _economy, () => _races, _progressionService, _needs, _statusEffects, _inventory, _commerce);
-        _statsSnapshots = new PlayerStatsSnapshotBuilder(_simulation, _progressionService, _needs, () => _currentTick, this.TickRate);
+        _statsSnapshots = new PlayerStatsSnapshotBuilder(_simulation, _progressionService, _needs, () => _currentTick, this.TickRate, () => _skills);
         _persistence = new CharacterPersistence(_simulation, _needs, _statusEffects, _time);
         _commandExecutor = new WorldCommandExecutor(this);
         _playerTrade = new PlayerTradeService(_players, _simulation, this.TileSize, this.TickRate, () => _currentTick, () => _itemRules, _outbound, this.OnPlayerTradedLocked, _logger);
@@ -452,6 +468,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
     /// changes are re-read and their stats recomputed.
     /// </param>
     /// <param name="propHarvest">New prop harvest table (<c>props.json</c> <c>harvest</c>), or <see langword="null"/> to keep it.</param>
+    /// <param name="skills">Optional new skill registry (<c>skills.json</c>, ADR-069).</param>
     public void ApplyGameData(
         GameEconomy? economy,
         NeedsConfig needsConfig,
@@ -462,12 +479,17 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         WaterRules? water = null,
         PropRegrowthRules? propRegrowth = null,
         RaceCatalog? races = null,
-        PropHarvestTable? propHarvest = null)
+        PropHarvestTable? propHarvest = null,
+        DefinitionRegistry<ushort, SkillDefinition>? skills = null)
     {
         ArgumentNullException.ThrowIfNull(needsConfig);
         ArgumentNullException.ThrowIfNull(foodCatalog);
         lock (_gate)
         {
+            if (skills is not null)
+            {
+                _skills = skills;
+            }
             _economy = economy;
             _itemRules = economy?.ItemRules ?? _itemRules;
             _enchantHooks.Configure(_itemRules, BuildArchetypeByMonsterId(_creatureCatalog));
@@ -749,6 +771,8 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
 
         EnterWorldOutcome outcome;
         WorldEnvironmentSnapshot initialEnvironment;
+        bool joinedNight;
+        bool joinedBloodMoon;
 
         lock (_gate)
         {
@@ -816,6 +840,9 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             }
 
             initialEnvironment = _environment.Snapshot(_currentTick);
+            joinedNight = _creatures.Spawner.IsNight;
+            joinedBloodMoon = _environment.ActiveNightEvent == NightEventKind.BloodMoon
+                && _environment.NightEventPhase == NightEventPhase.Active;
             outcome = new EnterWorldOutcome(
                 OpStatus.Ok,
                 networkId,
@@ -849,6 +876,19 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         }
 
         _outboundSink.SendWorldEnvironment(connectionId, in initialEnvironment);
+        if (outcome.Status == OpStatus.Ok && this.OnModScriptEvent is { } onModEvent)
+        {
+            onModEvent(
+                ModScriptEventKind.OnPlayerJoin,
+                new ModScriptEventData(
+                    WorldId: this.WorldId,
+                    IsNight: joinedNight,
+                    IsBloodMoon: joinedBloodMoon,
+                    PlayerConnectionId: connectionId,
+                    PlayerName: character.Name,
+                    PlayerLevel: outcome.Level));
+        }
+
         return outcome;
     }
 

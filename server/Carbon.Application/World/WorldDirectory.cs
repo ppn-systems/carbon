@@ -9,14 +9,16 @@ using System.Threading.Tasks;
 using Carbon.Abstractions.Configuration;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.World;
+using Carbon.Data.Registry;
+using Carbon.Items.Progression;
 using Carbon.Combat.Statuses.Config;
+using Carbon.Configuration.Modding;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
 using Carbon.Contracts.Items;
 using Carbon.Contracts.Maps.S2C;
 using Carbon.Economy;
 using Carbon.Items.Containers;
-using Carbon.Items.Progression;
 using Carbon.Items.Races;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Hydrology;
@@ -139,6 +141,19 @@ public sealed class WorldDirectory : IAuthoritativeWorld, IWorldZoneTransferServ
         }
     }
 
+    /// <summary>Gets or sets the active community mod-script lifecycle callback (ADR-069).</summary>
+    public Action<ModScriptEventKind, ModScriptEventData>? OnModScriptEvent
+    {
+        get => _worldList.Count > 0 ? _worldList[0].OnModScriptEvent : null;
+        set
+        {
+            for (int i = 0; i < _worldList.Count; i++)
+            {
+                _worldList[i].OnModScriptEvent = value;
+            }
+        }
+    }
+
     /// <summary>All active world instances.</summary>
     public IReadOnlyList<AuthoritativeWorld> Worlds => _worldList;
 
@@ -202,11 +217,12 @@ public sealed class WorldDirectory : IAuthoritativeWorld, IWorldZoneTransferServ
         WaterRules? water = null,
         PropRegrowthRules? propRegrowth = null,
         RaceCatalog? races = null,
-        PropHarvestTable? propHarvest = null)
+        PropHarvestTable? propHarvest = null,
+        DefinitionRegistry<ushort, SkillDefinition>? skills = null)
     {
         for (int i = 0; i < _worldList.Count; i++)
         {
-            _worldList[i].ApplyGameData(economy, needsConfig, foodCatalog, progression, statusEffects, stamina, water, propRegrowth, races, propHarvest);
+            _worldList[i].ApplyGameData(economy, needsConfig, foodCatalog, progression, statusEffects, stamina, water, propRegrowth, races, propHarvest, skills);
         }
     }
 

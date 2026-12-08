@@ -8,6 +8,7 @@ using Carbon.Application.World.Needs;
 using Carbon.Application.World.Progression;
 using Carbon.Combat.Cooldowns;
 using Carbon.Contracts.Entities;
+using Carbon.Data.Registry;
 using Carbon.Items.Progression;
 using Carbon.Items.Serialization;
 using Carbon.Simulation.ECS.Components;
@@ -26,6 +27,7 @@ internal sealed class PlayerStatsSnapshotBuilder
     private readonly NeedsService _needs;
     private readonly Func<ulong> _currentTick;
     private readonly ushort _tickRate;
+    private readonly Func<DefinitionRegistry<ushort, SkillDefinition>> _skills;
 
     /// <summary>Initializes a new instance of the <see cref="PlayerStatsSnapshotBuilder"/> class.</summary>
     /// <param name="simulation">World simulation (health components and cooldown trackers).</param>
@@ -33,13 +35,21 @@ internal sealed class PlayerStatsSnapshotBuilder
     /// <param name="needs">Survival needs (their snapshot rides along).</param>
     /// <param name="currentTick">Returns the current tick (cooldowns remaining).</param>
     /// <param name="tickRate">Fixed simulation tick rate (ticks to seconds).</param>
-    public PlayerStatsSnapshotBuilder(WorldSimulation simulation, CharacterProgressionService progression, NeedsService needs, Func<ulong> currentTick, ushort tickRate)
+    /// <param name="skills">Optional skill registry accessor (defaults to embedded skills).</param>
+    public PlayerStatsSnapshotBuilder(
+        WorldSimulation simulation,
+        CharacterProgressionService progression,
+        NeedsService needs,
+        Func<ulong> currentTick,
+        ushort tickRate,
+        Func<DefinitionRegistry<ushort, SkillDefinition>>? skills = null)
     {
         _simulation = simulation ?? throw new ArgumentNullException(nameof(simulation));
         _progression = progression ?? throw new ArgumentNullException(nameof(progression));
         _needs = needs ?? throw new ArgumentNullException(nameof(needs));
         _currentTick = currentTick ?? throw new ArgumentNullException(nameof(currentTick));
         _tickRate = tickRate;
+        _skills = skills ?? (static () => SkillBookCatalog.Embedded);
     }
 
     /// <summary>Builds the stats snapshot of <paramref name="state"/>.</summary>
@@ -99,7 +109,7 @@ internal sealed class PlayerStatsSnapshotBuilder
             sink.Add(new CooldownEntry(AbilityInputEncoding.ActionLockCooldownId, lockRem));
         }
 
-        ReadOnlySpan<SkillDefinition> skills = SkillCatalog.Skills.All;
+        ReadOnlySpan<SkillDefinition> skills = _skills().All;
         for (int i = 0; i < skills.Length; i++)
         {
             ushort sid = skills[i].Id;

@@ -12,7 +12,9 @@ using Carbon.Infrastructure.Config;
 using Carbon.Configuration.Catalog;
 using Carbon.Creatures;
 using Carbon.Creatures.Definitions;
+using Carbon.Data.Registry;
 using Carbon.Economy;
+using Carbon.Items.Catalog;
 using Carbon.Items.Definitions;
 using Carbon.Items.Progression;
 using Carbon.Items.Enchanting;
@@ -40,6 +42,8 @@ namespace Carbon.Host.Configuration;
 /// <param name="Props">Natural prop regrowth rules (ADR-040).</param>
 /// <param name="Races">Playable races, bodies and appearance options (ADR-042).</param>
 /// <param name="Harvest">What each breakable prop drops (<c>props.json</c> <c>harvest</c>).</param>
+/// <param name="Skills">Skill definitions and upgrade ranks (<c>skills.json</c>).</param>
+/// <param name="Npcs">Friendly NPC definitions (<c>npcs.json</c>).</param>
 internal sealed record ServerGameConfig(
     GameEconomy Economy,
     NeedsConfig Needs,
@@ -50,7 +54,9 @@ internal sealed record ServerGameConfig(
     WaterRules Water,
     PropRegrowthRules Props,
     RaceCatalog Races,
-    PropHarvestTable Harvest)
+    PropHarvestTable Harvest,
+    DefinitionRegistry<ushort, SkillDefinition> Skills,
+    NpcCatalog Npcs)
 {
     /// <summary>
     /// Documents a running server cannot swap yet, because the building service and the creature systems are built once
@@ -93,7 +99,13 @@ internal sealed record ServerGameConfig(
             PropHarvestTable harvest = PropHarvestTable.LoadFromJson(Read(catalog, PropRegrowthRules.DocumentName + ".json"));
             RequireKnownHarvestItems(harvest, economy);
             RaceCatalog races = RaceCatalog.LoadFromJson(Read(catalog, RaceCatalog.DocumentName + ".json"));
-            return new ServerGameConfig(economy, needs, food, progression, statusEffects, stamina, water, props, races, harvest);
+            DefinitionRegistry<ushort, SkillDefinition> skills = catalog.TryGet(SkillBookCatalog.DocumentName, out ConfigCatalogEntry? skillsEntry)
+                ? SkillBookCatalog.LoadFromJson(Encoding.UTF8.GetString(skillsEntry.Utf8.Span))
+                : SkillBookCatalog.LoadEmbedded();
+            NpcCatalog npcs = catalog.TryGet(NpcCatalog.DocumentName, out ConfigCatalogEntry? npcsEntry)
+                ? NpcCatalog.LoadFromJson(Encoding.UTF8.GetString(npcsEntry.Utf8.Span))
+                : NpcCatalog.LoadEmbedded();
+            return new ServerGameConfig(economy, needs, food, progression, statusEffects, stamina, water, props, races, harvest, skills, npcs);
         }
         catch (Exception ex) when (ex is JsonException or KeyNotFoundException or ArgumentException or FormatException)
         {
@@ -142,7 +154,7 @@ internal sealed record ServerGameConfig(
             ServerGameConfig data = Load(next);
             data.Races.RequireCompatibleWith(world.Races);
             // Item stats and recipes (GameEconomy.ItemRules) swap with the economy, matching what clients re-sync.
-            return () => world.ApplyGameData(data.Economy, data.Needs, data.Food, data.Progression, data.StatusEffects, data.Stamina, data.Water, data.Props, data.Races, data.Harvest);
+            return () => world.ApplyGameData(data.Economy, data.Needs, data.Food, data.Progression, data.StatusEffects, data.Stamina, data.Water, data.Props, data.Races, data.Harvest, data.Skills);
         });
     }
 
@@ -163,7 +175,7 @@ internal sealed record ServerGameConfig(
 
             ServerGameConfig data = Load(next);
             data.Races.RequireCompatibleWith(worldDirectory.DefaultWorld.Races);
-            return () => worldDirectory.ApplyGameData(data.Economy, data.Needs, data.Food, data.Progression, data.StatusEffects, data.Stamina, data.Water, data.Props, data.Races, data.Harvest);
+            return () => worldDirectory.ApplyGameData(data.Economy, data.Needs, data.Food, data.Progression, data.StatusEffects, data.Stamina, data.Water, data.Props, data.Races, data.Harvest, data.Skills);
         });
     }
 

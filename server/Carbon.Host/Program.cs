@@ -7,10 +7,13 @@ using System.Threading.Tasks;
 using Carbon.Application.Chat;
 using Carbon.Application.Commands;
 using Carbon.Application.Identity;
+using Carbon.Application.Modding;
 using Carbon.Application.Permissions;
 using Carbon.Application.Social;
 using Carbon.Application.World;
 using Carbon.Application.World.Entropy;
+using Carbon.Configuration.Catalog;
+using Carbon.Configuration.Modding;
 using Carbon.Creatures;
 using Carbon.Economy;
 using Carbon.Host.Composition;
@@ -23,6 +26,7 @@ using Carbon.Infrastructure.Persistence;
 using Carbon.Infrastructure.Security;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Worlds;
+using Carbon.Primitives.Random;
 using Microsoft.Extensions.Logging;
 using Nalix.Environment.Configuration;
 using Nalix.Hosting;
@@ -88,22 +92,33 @@ public static class Program
         WorldOutboundSink outboundSink = new(transportRegistry, loggerFactory.CreateLogger<WorldOutboundSink>());
 
         // Gameplay config is server-authoritative (ADR-014): the server builds its domains from the same snapshot it
-        // serves to clients, so both sides always run on identical bytes.
-        GameConfigStore config = GameConfigStore.Load(ResolveConfigDirectory(options.ConfigDirectory), s_serverOnlyDocuments);
+        // serves to clients, so both sides always run on identical bytes. Community mods (ADR-069) overlay cleanly on top.
+        string configDir = ResolveConfigDirectory(options.ConfigDirectory);
+        string? modsDir = ResolveModsDirectory(options.ModsDirectory, configDir);
+        GameConfigStore config = GameConfigStore.Load(configDir, s_serverOnlyDocuments, modsDir);
 
         if (logger.IsEnabled(LogLevel.Information))
         {
             logger.LogInformation(
-                "Loaded {Count} config documents from {Directory} (manifest v{Version}).",
+                "Loaded {Count} config documents from {Directory} (manifest v{Version}, mods={ModCount}).",
                 config.Entries.Count,
                 config.Directory,
-                config.ManifestVersion);
+                config.ManifestVersion,
+                config.LoadedMods.Count);
+            for (int i = 0; i < config.LoadedMods.Count; i++)
+            {
+                ModManifest mod = config.LoadedMods[i].Manifest;
+                logger.LogInformation("  + Mod loaded: {ModId} v{Version} ({Name})", mod.Id, mod.Version, mod.Name);
+            }
         }
 
         ServerGameConfig gameData = ServerGameConfig.Load(config.Catalog);
         CreatureContent creatureContent = ServerGameConfig.LoadCreatures(config.Catalog);
         StructureCatalog structureCatalog = ServerGameConfig.LoadStructures(config.Catalog);
-        WorldTemplateCatalog worldCatalog = WorldTemplateCatalog.LoadFromFileOrEmbedded(System.IO.Path.Combine(config.Directory, "worlds.json"));
+        WorldTemplateCatalog worldCatalog = config.Catalog.TryGet("worlds", out ConfigCatalogEntry? worldsEntry)
+            ? WorldTemplateCatalog.LoadFromJson(worldsEntry.Utf8.Span)
+            : WorldTemplateCatalog.LoadFromFileOrEmbedded(System.IO.Path.Combine(config.Directory, "worlds.json"));
+        ModScriptRuntime modScripts = ModScriptRuntime.LoadFromMods(config.LoadedMods);
 
         WorldDirectory world = new(worldCatalog, template => new AuthoritativeWorldDependencies
         {
@@ -129,6 +144,8 @@ public static class Program
             Stamina = gameData.Stamina,
             Logger = logger,
             BuildPermissions = stores.BuildPermissions,
+            Skills = gameData.Skills,
+            Npcs = gameData.Npcs,
         });
         foreach (AuthoritativeWorld instance in world.Worlds)
         {
@@ -167,7 +184,22 @@ public static class Program
         world.Notices = chat;
         chat.GuildChannel = social;
         world.Presence = new PlayerPresenceFanout(chat, social);
-        world.ApplyGameData(gameData.Economy, gameData.Needs, gameData.Food, gameData.Progression, gameData.StatusEffects, gameData.Stamina, gameData.Water, gameData.Props, gameData.Races, gameData.Harvest);
+        world.ApplyGameData(gameData.Economy, gameData.Needs, gameData.Food, gameData.Progression, gameData.StatusEffects, gameData.Stamina, gameData.Water, gameData.Props, gameData.Races, gameData.Harvest, gameData.Skills);
+
+        WorldModScriptBridge? modScriptBridge = null;
+        if (config.LoadedMods.Count > 0 || modScripts.RuleCount > 0)
+        {
+            modScriptBridge = new WorldModScriptBridge(world, chat, outboundSink, () => world.CurrentTick, logger);
+            if (modScripts.RuleCount > 0)
+            {
+                world.OnModScriptEvent = (kind, data) =>
+                {
+                    ulong seed = world.CurrentTick ^ world.WorldSeed ^ data.PlayerConnectionId;
+                    DeterministicRandom rng = new(seed == 0UL ? 1UL : seed);
+                    _ = modScripts.ExecuteEvent(kind, in data, modScriptBridge, ref rng);
+                };
+            }
+        }
 
         ServerGameConfig.BindHotReload(config, world);
         SingleplayerAuthOptions singleplayerAuth = options.Singleplayer
@@ -212,6 +244,18 @@ public static class Program
         }
 
         await world.InitializeAllFromStoreAsync().ConfigureAwait(false);
+        if (modScripts.RuleCount > 0 && modScriptBridge is not null)
+        {
+            foreach (AuthoritativeWorld instance in world.Worlds)
+            {
+                DeterministicRandom rng = new(world.WorldSeed == 0UL ? 1UL : world.WorldSeed);
+                _ = modScripts.ExecuteEvent(
+                    ModScriptEventKind.OnWorldStart,
+                    new ModScriptEventData(instance.WorldId, IsNight: false, IsBloodMoon: false),
+                    modScriptBridge,
+                    ref rng);
+            }
+        }
 
         if (args.Length > 0 && string.Equals(args[0], "--verify-boot", StringComparison.Ordinal))
         {
@@ -250,7 +294,9 @@ public static class Program
             config,
             rolesConfigPath,
             cts,
-            logger);
+            logger,
+            modScripts,
+            modScriptBridge);
         using ParentProcessWatchdog watchdogScope = parentWatchdog;
 
         NetworkApplication app = Startup.Build(
@@ -312,4 +358,36 @@ public static class Program
             : GameEconomy.FindConfigDirectory(AppContext.BaseDirectory)
                 ?? GameEconomy.FindConfigDirectory(Environment.CurrentDirectory)
                 ?? throw new InvalidOperationException("resources/config was not found; set CARBON_CONFIG_DIR.");
+
+    private static string? ResolveModsDirectory(string configured, string configDirectory)
+    {
+        if (!string.IsNullOrWhiteSpace(configured))
+        {
+            return System.IO.Path.GetFullPath(configured.Trim());
+        }
+
+        string baseMods = System.IO.Path.Combine(AppContext.BaseDirectory, "mods");
+        if (System.IO.Directory.Exists(baseMods))
+        {
+            return baseMods;
+        }
+
+        string cwdMods = System.IO.Path.Combine(Environment.CurrentDirectory, "mods");
+        if (System.IO.Directory.Exists(cwdMods))
+        {
+            return cwdMods;
+        }
+
+        string? resourcesParent = System.IO.Directory.GetParent(configDirectory)?.Parent?.FullName;
+        if (!string.IsNullOrWhiteSpace(resourcesParent))
+        {
+            string besideRepoMods = System.IO.Path.Combine(resourcesParent, "mods");
+            if (System.IO.Directory.Exists(besideRepoMods))
+            {
+                return besideRepoMods;
+            }
+        }
+
+        return null;
+    }
 }

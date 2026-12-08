@@ -42,6 +42,7 @@ public static class WireProtocol
     /// guild directory &amp; leaderboard (<c>GuildDirectoryRequest</c> <c>0x5007</c>, <c>GuildDirectorySync</c> <c>0x501A</c>), and join applications (<c>GuildApplicationsSync</c> <c>0x501B</c>) (ADR-066). 22: <c>EntitySpawn.VisualEffects</c>,
     /// <c>EntityDeltaBatch.VisualEffects</c> (<c>ActorVisualEffectMask</c>), and <c>MapStructureChanged.IsDamaged</c> (ADR-067). 23: lunar cycle, Blood Moon events,
     /// and moon override metadata on <c>WorldEnvironmentSync</c>, plus <c>MoonQuery</c>/<c>MoonSet</c>/<c>NightEventUpdated</c> feedback codes (ADR-068).
+    /// 24: <c>skills.json</c>/<c>npcs.json</c> synced documents, <c>ModList</c>, and <c>ModScriptMessage</c> feedback codes for community modding (ADR-069).
     /// </summary>
-    public const ushort Version = 23;
+    public const ushort Version = 24;
 }

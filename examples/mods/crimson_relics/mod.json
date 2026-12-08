@@ -1,0 +1,11 @@
+{
+  "id": "crimson_relics",
+  "name": "Crimson Relics",
+  "version": "1.0.0",
+  "carbonApiVersion": "1.0",
+  "authors": ["Carbon Community"],
+  "description": "Adds the Crimson Fang Blade, Crimson Core, Crimson Elixir, Crimson Rend skill, Crimson Stalker nocturnal hunter, Relic Scholar NPC, and Blood Moon rituals.",
+  "loadOrder": 100,
+  "dependencies": [],
+  "enabled": true
+}

@@ -104,6 +104,26 @@ public sealed partial class AuthoritativeWorld
             _creatures.Ai.NightAggroBonusMultiplier = isBloodMoonActive
                 ? _creatures.Spawner.BloodMoon.AggroMultiplierBonus
                 : 1f;
+            bool isNightNow = _creatures.Spawner.IsNight;
+            if (this.OnModScriptEvent is not null)
+            {
+                if (!_wasNightForMods && isNightNow)
+                {
+                    _pendingModEvents.Add((
+                        Carbon.Configuration.Modding.ModScriptEventKind.OnNightStart,
+                        new Carbon.Configuration.Modding.ModScriptEventData(this.WorldId, IsNight: true, IsBloodMoon: isBloodMoonActive)));
+                }
+
+                if (!_wasBloodMoonForMods && isBloodMoonActive)
+                {
+                    _pendingModEvents.Add((
+                        Carbon.Configuration.Modding.ModScriptEventKind.OnBloodMoonStart,
+                        new Carbon.Configuration.Modding.ModScriptEventData(this.WorldId, IsNight: isNightNow, IsBloodMoon: true)));
+                }
+            }
+
+            _wasNightForMods = isNightNow;
+            _wasBloodMoonForMods = isBloodMoonActive;
             _simulation.Tick(new FixedTickArgs(_currentTick, dt, _currentTick * dt));
             this.ProcessStatusPulsesLocked();
             this.ProcessSurvivalEventsLocked();
@@ -244,6 +264,8 @@ public sealed partial class AuthoritativeWorld
         _outbound.Swap();
         (_dispatchLevelChanges, _pendingLevelChanges) = (_pendingLevelChanges, _dispatchLevelChanges);
         _pendingLevelChanges.Clear();
+        (_dispatchModEvents, _pendingModEvents) = (_pendingModEvents, _dispatchModEvents);
+        _pendingModEvents.Clear();
     }
 
     /// <summary>
@@ -411,6 +433,7 @@ public sealed partial class AuthoritativeWorld
         _outbound.Dispatch(_outboundSink);
         this.MirrorTradeRequestsInChat();
         this.DispatchLevelChanges();
+        this.DispatchModEvents();
     }
 
     private void DispatchLevelChanges()
@@ -429,6 +452,24 @@ public sealed partial class AuthoritativeWorld
         }
 
         _dispatchLevelChanges.Clear();
+    }
+
+    private void DispatchModEvents()
+    {
+        Action<Carbon.Configuration.Modding.ModScriptEventKind, Carbon.Configuration.Modding.ModScriptEventData>? onModEvent = this.OnModScriptEvent;
+        if (onModEvent is null || _dispatchModEvents.Count == 0)
+        {
+            _dispatchModEvents.Clear();
+            return;
+        }
+
+        for (int i = 0; i < _dispatchModEvents.Count; i++)
+        {
+            (Carbon.Configuration.Modding.ModScriptEventKind kind, Carbon.Configuration.Modding.ModScriptEventData data) = _dispatchModEvents[i];
+            onModEvent(kind, data);
+        }
+
+        _dispatchModEvents.Clear();
     }
 
     /// <summary>

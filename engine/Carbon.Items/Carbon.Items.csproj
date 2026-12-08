@@ -23,5 +23,7 @@
         <EmbeddedResource Include="..\..\resources\config\enchantments.json" LogicalName="Carbon.Items.Config.enchantments.json" />
         <EmbeddedResource Include="..\..\resources\config\progression.json" LogicalName="Carbon.Items.Config.progression.json" />
         <EmbeddedResource Include="..\..\resources\config\races.json" LogicalName="Carbon.Items.Config.races.json" />
+        <EmbeddedResource Include="..\..\resources\config\skills.json" LogicalName="Carbon.Items.Config.skills.json" />
+        <EmbeddedResource Include="..\..\resources\config\npcs.json" LogicalName="Carbon.Items.Config.npcs.json" />
     </ItemGroup>
 </Project>

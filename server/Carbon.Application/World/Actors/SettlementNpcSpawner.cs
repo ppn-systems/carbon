@@ -44,6 +44,7 @@ internal sealed class SettlementNpcSpawner
     private readonly HashSet<long> _builtSites = new();
     private readonly VillageMaterializer? _villages;
     private readonly ISet<long>? _dirtyChunks;
+    private readonly NpcCatalog _npcs;
     private bool _skyhavenHubSpawned;
 
     /// <summary>Initializes a new instance of the <see cref="SettlementNpcSpawner"/> class.</summary>
@@ -59,10 +60,12 @@ internal sealed class SettlementNpcSpawner
         uint monsterLayer,
         uint npcLayer,
         VillageMaterializer? villages = null,
-        ISet<long>? dirtyChunks = null)
+        ISet<long>? dirtyChunks = null,
+        NpcCatalog? npcs = null)
     {
         _villages = villages;
         _dirtyChunks = dirtyChunks;
+        _npcs = npcs ?? NpcCatalog.Embedded;
         _simulation = simulation ?? throw new ArgumentNullException(nameof(simulation));
         _chunkWorld = chunkWorld ?? throw new ArgumentNullException(nameof(chunkWorld));
         _actors = actors ?? throw new ArgumentNullException(nameof(actors));
@@ -123,7 +126,7 @@ internal sealed class SettlementNpcSpawner
             }
             else
             {
-                NpcArchetypeSpec spec = WorldActorCatalog.GetNpcSpec(npc.ArchetypeId);
+                NpcArchetypeSpec spec = _npcs.GetSpec(npc.ArchetypeId);
                 this.SpawnActor(new NpcActorMeta(
                     EntityKind.Npc,
                     spec.ArchetypeId,
@@ -149,7 +152,7 @@ internal sealed class SettlementNpcSpawner
         in PointOfInterest anchor,
         VillageBuildingRole role)
     {
-        NpcArchetypeSpec spec = WorldActorCatalog.GetNpcSpec(archetype);
+        NpcArchetypeSpec spec = _npcs.GetSpec(archetype);
         this.SpawnActor(new NpcActorMeta(
             EntityKind.Npc,
             spec.ArchetypeId,
@@ -231,7 +234,7 @@ internal sealed class SettlementNpcSpawner
             ushort npcArchetype = poi.Type == PointOfInterestType.MountainShrine
                 ? WorldActorCatalog.ShrineKeeper
                 : WorldActorCatalog.VillageGuard;
-            NpcArchetypeSpec npcSpec = WorldActorCatalog.GetNpcSpec(npcArchetype);
+            NpcArchetypeSpec npcSpec = _npcs.GetSpec(npcArchetype);
             this.SpawnActor(new NpcActorMeta(
                 EntityKind.Npc,
                 npcSpec.ArchetypeId,
@@ -268,7 +271,7 @@ internal sealed class SettlementNpcSpawner
 
         if (this.IsStandable(smithTx, smithTy))
         {
-            NpcArchetypeSpec vSmith = WorldActorCatalog.GetNpcSpec(WorldActorCatalog.MasterBlacksmith);
+            NpcArchetypeSpec vSmith = _npcs.GetSpec(WorldActorCatalog.MasterBlacksmith);
             this.SpawnActor(new NpcActorMeta(
                 EntityKind.Npc,
                 vSmith.ArchetypeId,
@@ -321,7 +324,7 @@ internal sealed class SettlementNpcSpawner
             return;
         }
 
-        NpcArchetypeSpec spec = WorldActorCatalog.GetNpcSpec(archetype);
+        NpcArchetypeSpec spec = _npcs.GetSpec(archetype);
         this.SpawnActor(new NpcActorMeta(
             EntityKind.Npc,
             spec.ArchetypeId,
@@ -347,7 +350,7 @@ internal sealed class SettlementNpcSpawner
             return;
         }
 
-        NpcArchetypeSpec spec = WorldActorCatalog.GetNpcSpec(WorldActorCatalog.ScrollMerchant);
+        NpcArchetypeSpec spec = _npcs.GetSpec(WorldActorCatalog.ScrollMerchant);
         this.SpawnActor(new NpcActorMeta(
             EntityKind.Npc,
             spec.ArchetypeId,
