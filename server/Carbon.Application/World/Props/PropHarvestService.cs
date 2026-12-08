@@ -12,7 +12,6 @@ using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
 using Carbon.Items.Enchanting;
-using Carbon.Items.Progression;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;
 using Carbon.Maps.Props;
@@ -21,6 +20,9 @@ using Carbon.Primitives.Random;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.World;
 using Carbon.Application.World.Replication.Messages;
+using Carbon.Items.Catalog.Tools;
+using Carbon.Maps.Props.Growth;
+using Carbon.Items.Progression.Skills;
 
 namespace Carbon.Application.World.Props;
 

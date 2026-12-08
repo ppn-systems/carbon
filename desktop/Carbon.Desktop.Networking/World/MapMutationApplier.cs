@@ -6,13 +6,14 @@ using System.Numerics;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Events;
 using Carbon.Desktop.Abstractions.Localization;
-using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;
 using Carbon.Maps.Props;
 using Carbon.Maps.Streaming;
 using Carbon.Desktop.Abstractions.Hud;
+using Carbon.Items.Catalog.Tools;
+using Carbon.Maps.Props.Growth;
 
 namespace Carbon.Desktop.Networking.World;
 

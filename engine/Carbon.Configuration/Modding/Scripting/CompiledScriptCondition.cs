@@ -2,6 +2,7 @@
 
 using System;
 using Carbon.Primitives.Random;
+using Carbon.Configuration.Modding.Scripting.Model;
 
 namespace Carbon.Configuration.Modding.Scripting;
 

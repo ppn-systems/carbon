@@ -30,6 +30,8 @@ using FluentAssertions;
 using Microsoft.Data.Sqlite;
 using Nalix.Abstractions.Primitives;
 using Xunit;
+using Carbon.Abstractions.World.Commerce;
+using Carbon.Maps.Settlements.Buildings;
 
 namespace Carbon.Host.Tests;
 

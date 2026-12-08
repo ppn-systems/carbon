@@ -7,6 +7,7 @@ using Carbon.Maps.Hydrology;
 using Carbon.Maps.Noise;
 using Carbon.Primitives.Hashing;
 using Carbon.Maps.Topography;
+using Carbon.Maps.Hydrology.Rivers;
 
 namespace Carbon.Maps.Generators.Stages;
 

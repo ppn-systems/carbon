@@ -8,6 +8,7 @@ using Carbon.Application.World.Players;
 using Carbon.Application.World.Replication;
 using Carbon.Application.World.Replication.Messages;
 using Carbon.Items.Enhancement;
+using Carbon.Items.Catalog.Tools;
 
 namespace Carbon.Application.World.Actions;
 

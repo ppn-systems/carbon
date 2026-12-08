@@ -13,6 +13,7 @@ using Carbon.Items.Serialization;
 using FluentAssertions;
 using NSubstitute;
 using Xunit;
+using Carbon.Items.Progression.Skills;
 
 namespace Carbon.Host.Tests;
 

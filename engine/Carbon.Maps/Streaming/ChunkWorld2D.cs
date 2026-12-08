@@ -14,6 +14,7 @@ using Carbon.Maps.Props;
 using Carbon.Physics.Obstacles;
 using Carbon.Physics.Raycast;
 using Carbon.Physics.Shapes;
+using Carbon.Maps.Props.Growth;
 
 namespace Carbon.Maps.Streaming;
 

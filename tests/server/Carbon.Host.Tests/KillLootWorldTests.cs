@@ -20,6 +20,7 @@ using Microsoft.Data.Sqlite;
 using Nalix.Abstractions.Primitives;
 using Xunit;
 using RecordingOutboundSink = Carbon.Host.Tests.AuthoritativeWorldMultiplayerTests.RecordingOutboundSink;
+using Carbon.Abstractions.World.Snapshots;
 
 namespace Carbon.Host.Tests;
 

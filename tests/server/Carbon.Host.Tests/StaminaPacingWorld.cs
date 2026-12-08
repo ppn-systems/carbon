@@ -18,6 +18,7 @@ using Carbon.Maps.Props;
 using Carbon.Maps.Streaming;
 using FluentAssertions;
 using NSubstitute;
+using Carbon.Abstractions.World.Snapshots;
 
 namespace Carbon.Host.Tests;
 

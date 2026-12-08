@@ -13,6 +13,7 @@ using Carbon.Abstractions.World;
 using Carbon.Contracts.Social;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
+using Carbon.Abstractions.World.Commerce;
 
 namespace Carbon.Application.Chat;
 

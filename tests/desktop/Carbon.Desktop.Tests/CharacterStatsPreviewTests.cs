@@ -12,6 +12,7 @@ using Carbon.Items.Progression;
 using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
+using Carbon.Items.Progression.Config;
 
 namespace Carbon.Desktop.Tests;
 

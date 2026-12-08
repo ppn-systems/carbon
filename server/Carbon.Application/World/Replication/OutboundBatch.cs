@@ -1,8 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Collections.Generic;
-using Carbon.Abstractions.World;
 using Carbon.Application.World.Replication.Messages;
+using Carbon.Abstractions.World.Snapshots;
 
 namespace Carbon.Application.World.Replication;
 
@@ -83,7 +83,7 @@ internal sealed class OutboundBatch
     public List<OutboundSystemNotice> SystemNotices { get; } = new(4);
 
     /// <summary>Gets the world environment syncs produced by time or weather changes (ADR-065).</summary>
-    public List<(ulong ConnectionId, Carbon.Abstractions.World.WorldEnvironmentSnapshot Snapshot)> EnvironmentSyncs { get; } = new(8);
+    public List<(ulong ConnectionId, Carbon.Abstractions.World.Snapshots.WorldEnvironmentSnapshot Snapshot)> EnvironmentSyncs { get; } = new(8);
 
     public List<ulong> Recipients { get; } = new(256);
 

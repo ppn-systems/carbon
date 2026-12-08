@@ -3,6 +3,7 @@
 using System;
 using System.IO;
 using System.Text.Json;
+using Carbon.Maps.Props.Growth;
 
 namespace Carbon.Maps.Props;
 

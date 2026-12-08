@@ -21,6 +21,7 @@ using Carbon.Survival.Food;
 using FluentAssertions;
 using Microsoft.Data.Sqlite;
 using Xunit;
+using Carbon.Abstractions.World.Snapshots;
 
 namespace Carbon.Host.Tests;
 

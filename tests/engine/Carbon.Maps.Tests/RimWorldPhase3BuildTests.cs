@@ -12,6 +12,7 @@ using Carbon.Maps.Streaming;
 using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
+using Carbon.Maps.Building.Rooms;
 
 namespace Carbon.Maps.Tests;
 

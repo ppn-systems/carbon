@@ -11,6 +11,8 @@ using Carbon.Items.Progression;
 using Carbon.Items.Serialization;
 using FluentAssertions;
 using Xunit;
+using Carbon.Items.Catalog.Tools;
+using Carbon.Items.Progression.Skills;
 
 namespace Carbon.Items.Tests;
 

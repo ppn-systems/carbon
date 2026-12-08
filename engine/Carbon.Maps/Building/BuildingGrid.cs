@@ -11,6 +11,7 @@ using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;
 using Carbon.Physics.Separation;
 using Carbon.Physics.Shapes;
+using Carbon.Maps.Building.Rooms;
 
 namespace Carbon.Maps.Building;
 

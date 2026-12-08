@@ -11,6 +11,7 @@ using Carbon.Contracts.Social;
 using Carbon.Infrastructure.Persistence.InMemory;
 using FluentAssertions;
 using Xunit;
+using Carbon.Abstractions.World.Commerce;
 
 namespace Carbon.Host.Tests;
 

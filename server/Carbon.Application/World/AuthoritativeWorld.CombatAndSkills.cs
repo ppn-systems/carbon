@@ -13,12 +13,12 @@ using Carbon.Combat.Statuses;
 using Carbon.Combat.Statuses.Config;
 using Carbon.Contracts.Entities;
 using Carbon.Contracts.Maps;
-using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
-using Carbon.Items.Progression;
 using Carbon.Primitives.Random;
 using Carbon.Simulation.ECS;
+using Carbon.Items.Progression.Skills;
+using Carbon.Items.Catalog.Actors;
 
 namespace Carbon.Application.World;
 

@@ -2,7 +2,6 @@
 
 using System;
 using System.Collections.Generic;
-using Carbon.Abstractions.World;
 using Carbon.Application.World.Actions;
 using Carbon.Application.World.Needs;
 using Carbon.Application.World.Progression;
@@ -13,6 +12,8 @@ using Carbon.Items.Progression;
 using Carbon.Items.Serialization;
 using Carbon.Simulation.ECS.Components;
 using Carbon.Simulation.World;
+using Carbon.Abstractions.World.Snapshots;
+using Carbon.Items.Progression.Skills;
 
 namespace Carbon.Application.World.Players;
 

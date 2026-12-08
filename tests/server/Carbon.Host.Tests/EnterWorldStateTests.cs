@@ -11,6 +11,7 @@ using Carbon.Items.Serialization;
 using FluentAssertions;
 using NSubstitute;
 using Xunit;
+using Carbon.Abstractions.World.Sinks;
 
 namespace Carbon.Host.Tests;
 

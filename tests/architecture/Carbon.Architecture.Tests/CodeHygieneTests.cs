@@ -8,6 +8,7 @@ using System.Reflection;
 using System.Runtime.CompilerServices;
 using System.Text.Json.Serialization;
 using Xunit;
+using Carbon.Maps.Building.Rooms;
 
 namespace Carbon.Architecture.Tests;
 
@@ -46,7 +47,7 @@ public sealed class CodeHygieneTests
         "Carbon.Simulation.World.WorldSimulation.s_nextEventTypeId",
 
         // [ThreadStatic] per-thread scratch buffers for world generation (no cross-thread sharing; s_ prefix enforced by .editorconfig IDE1006).
-        "Carbon.Maps.Building.Placement.RoomDetector.s_enclosureScratch",
+        "Carbon.Maps.Building.Rooms.RoomDetector.s_enclosureScratch",
         "Carbon.Maps.Generators.ProceduralWorldGenerator.s_chunkSamples",
     };
 

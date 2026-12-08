@@ -10,8 +10,11 @@ using Carbon.Application.World.Commerce;
 using Carbon.Application.World.Replication.Messages;
 using Carbon.Contracts.Common;
 using Carbon.Economy.Repair;
-using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
+using Carbon.Abstractions.World.Snapshots;
+using Carbon.Abstractions.World.Sinks;
+using Carbon.Abstractions.World.Commerce;
+using Carbon.Items.Catalog.Actors;
 
 namespace Carbon.Application.World;
 

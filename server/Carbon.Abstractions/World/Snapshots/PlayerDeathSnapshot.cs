@@ -1,0 +1,12 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using Carbon.Contracts.Common;
+
+namespace Carbon.Abstractions.World.Snapshots;
+
+/// <summary>A player's death (ADR-031), pushed to that player only. Ids only: the client localizes the text.</summary>
+/// <param name="Cause">What killed the player.</param>
+/// <param name="KillerArchetypeId">The killing monster's archetype id (0 when not a monster).</param>
+/// <param name="KillerNetworkId">The killer's network id (0 when none).</param>
+/// <param name="GoldDropped">Gold debited and dropped at the death spot.</param>
+public readonly record struct PlayerDeathSnapshot(DeathCause Cause, ushort KillerArchetypeId, ulong KillerNetworkId, long GoldDropped);

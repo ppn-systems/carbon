@@ -7,6 +7,7 @@ using Carbon.Primitives.Random;
 using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
+using Carbon.Items.Catalog.Actors;
 
 namespace Carbon.Items.Tests;
 

@@ -37,6 +37,9 @@ using Carbon.Survival.Components;
 using Carbon.Survival.Config;
 using FluentAssertions;
 using Xunit;
+using Carbon.Maps.Props.Growth;
+using Carbon.Items.Progression.Skills;
+using Carbon.Items.Progression.Config;
 
 namespace Carbon.Host.Tests;
 

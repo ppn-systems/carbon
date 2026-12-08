@@ -9,7 +9,6 @@ using Carbon.AI.Threat;
 using Carbon.Application.World.Actors;
 using Carbon.Application.World.Commerce;
 using Carbon.Contracts.Entities;
-using Carbon.Items.Catalog;
 using Carbon.Maps.Building;
 using Carbon.Maps.Building.Construction;
 using Carbon.Maps.Building.Placement;
@@ -23,6 +22,8 @@ using Carbon.Simulation.ECS;
 using Carbon.Simulation.World;
 using FluentAssertions;
 using Xunit;
+using Carbon.Maps.Settlements.Buildings;
+using Carbon.Items.Catalog.Actors;
 
 namespace Carbon.Host.Tests;
 

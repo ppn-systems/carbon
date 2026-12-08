@@ -22,6 +22,8 @@ using Carbon.Maps.Building;
 using Carbon.Primitives.Random;
 using Carbon.Simulation.World;
 using Carbon.Items.Enhancement;
+using Carbon.Items.Catalog.Tools;
+using Carbon.Items.Catalog.Actors;
 
 namespace Carbon.Application.World.Inventory;
 

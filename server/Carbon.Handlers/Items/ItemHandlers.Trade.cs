@@ -13,6 +13,7 @@ using Nalix.Abstractions.Networking;
 using Nalix.Abstractions.Networking.Packets;
 using Nalix.Abstractions.Security;
 using Nalix.Codec.Pooling;
+using Carbon.Abstractions.World.Commerce;
 
 namespace Carbon.Handlers.Items;
 

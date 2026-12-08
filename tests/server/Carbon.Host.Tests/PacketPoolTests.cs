@@ -4,7 +4,6 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Threading;
-using Carbon.Abstractions.World;
 using Carbon.Contracts.Entities.S2C;
 using Carbon.Host.Networking;
 using Carbon.Host.Tests.Fakes;
@@ -13,6 +12,7 @@ using Microsoft.Extensions.Logging;
 using Nalix.Codec.DataFrames;
 using Nalix.Codec.Pooling;
 using Xunit;
+using Carbon.Abstractions.World.Snapshots;
 
 namespace Carbon.Host.Tests;
 

@@ -1,6 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Items.Catalog;
+using Carbon.Items.Catalog.Tools;
 
 namespace Carbon.Desktop.Abstractions.Localization;
 

@@ -16,7 +16,6 @@ using Carbon.Desktop.Rendering.Water;
 using Carbon.Desktop.Rendering.World;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Graphics.Batching.Common;
-using Carbon.Items.Progression;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Data;
 using Carbon.Maps.Generators;
@@ -27,6 +26,7 @@ using NSubstitute;
 using Xunit;
 using Carbon.Desktop.Hud.Water;
 using Carbon.Desktop.Hud.Vitals;
+using Carbon.Items.Progression.Skills;
 
 namespace Carbon.Desktop.Tests;
 

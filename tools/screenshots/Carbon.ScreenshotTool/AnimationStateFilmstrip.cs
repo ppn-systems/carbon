@@ -18,8 +18,8 @@ using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;
 using Carbon.Graphics.Fonts.Rendering;
 using Carbon.Graphics.Windowing.Abstractions;
-using Carbon.Items.Catalog;
 using Carbon.Simulation.ECS.Systems;
+using Carbon.Items.Catalog.Actors;
 
 namespace Carbon.ScreenshotTool;
 

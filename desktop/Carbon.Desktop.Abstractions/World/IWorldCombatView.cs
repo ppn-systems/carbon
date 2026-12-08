@@ -171,7 +171,7 @@ public interface IWorldCombatView
     int GetSkillUpgradeCost(byte currentRank, bool isPassive = false) => 0;
 
     /// <summary>Evaluates whether <paramref name="skill"/> can be unlocked or upgraded from <paramref name="currentRank"/>.</summary>
-    bool CanUpgradeSkill(Carbon.Items.Progression.SkillDefinition skill, byte currentRank, out int cost)
+    bool CanUpgradeSkill(Carbon.Items.Progression.Skills.SkillDefinition skill, byte currentRank, out int cost)
     {
         cost = 0;
         return false;

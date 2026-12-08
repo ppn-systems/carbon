@@ -1,10 +1,10 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Abstractions.World;
 using Carbon.Contracts.Maps;
 using Carbon.Contracts.Maps.S2C;
 using Carbon.Creatures.Spawning.Config;
 using Carbon.Maps.Generators;
+using Carbon.Abstractions.World.Snapshots;
 
 namespace Carbon.Application.World;
 

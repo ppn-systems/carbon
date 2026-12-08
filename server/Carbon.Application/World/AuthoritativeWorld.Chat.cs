@@ -10,6 +10,7 @@ using Carbon.Application.World.Players;
 using Carbon.Application.World.Replication.Messages;
 using Carbon.Contracts.Social;
 using Carbon.Economy.Currency;
+using Carbon.Abstractions.World.Commerce;
 
 namespace Carbon.Application.World;
 

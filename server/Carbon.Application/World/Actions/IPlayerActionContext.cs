@@ -5,8 +5,8 @@ using System.Numerics;
 using Carbon.Application.World.Players;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
-using Carbon.Items.Progression;
 using Carbon.Simulation.ECS;
+using Carbon.Items.Progression.Skills;
 
 namespace Carbon.Application.World.Actions;
 

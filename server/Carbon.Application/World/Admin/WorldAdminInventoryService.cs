@@ -3,7 +3,6 @@
 using System;
 using System.Globalization;
 using System.Numerics;
-using Carbon.Abstractions.World;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Replication.Messages;
 using Carbon.Contracts.Common;
@@ -12,6 +11,7 @@ using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
 using Carbon.Items.Enchanting;
+using Carbon.Abstractions.World.Admin;
 
 namespace Carbon.Application.World.Admin;
 

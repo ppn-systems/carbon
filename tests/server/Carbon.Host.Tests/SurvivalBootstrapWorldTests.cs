@@ -24,6 +24,7 @@ using Carbon.Maps.Streaming;
 using FluentAssertions;
 using Microsoft.Data.Sqlite;
 using Xunit;
+using Carbon.Maps.Props.Growth;
 
 namespace Carbon.Host.Tests;
 

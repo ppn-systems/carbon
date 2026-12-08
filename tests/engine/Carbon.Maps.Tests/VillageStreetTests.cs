@@ -9,6 +9,7 @@ using Carbon.Maps.Landmarks;
 using Carbon.Maps.Settlements;
 using Carbon.Maps.Streaming;
 using Xunit;
+using Carbon.Maps.Settlements.Buildings;
 
 namespace Carbon.Maps.Tests;
 

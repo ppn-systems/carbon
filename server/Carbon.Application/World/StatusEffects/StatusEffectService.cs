@@ -4,7 +4,6 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Text;
-using Carbon.Abstractions.World;
 using Carbon.Combat.Statuses;
 using Carbon.Combat.Statuses.Config;
 using Carbon.Contracts.Entities;
@@ -16,6 +15,7 @@ using Carbon.Simulation.Networking;
 using Carbon.Simulation.World;
 using Carbon.Survival.Components;
 using Carbon.Survival.Config;
+using Carbon.Abstractions.World.Snapshots;
 
 namespace Carbon.Application.World.StatusEffects;
 

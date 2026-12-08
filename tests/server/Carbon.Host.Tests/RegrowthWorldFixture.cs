@@ -6,7 +6,6 @@ using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
-using Carbon.Abstractions.World;
 using Carbon.Application.World;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
@@ -23,6 +22,8 @@ using Carbon.Maps.Streaming;
 using FluentAssertions;
 using Microsoft.Data.Sqlite;
 using Nalix.Abstractions.Primitives;
+using Carbon.Abstractions.World.Snapshots;
+using Carbon.Maps.Props.Growth;
 
 namespace Carbon.Host.Tests;
 

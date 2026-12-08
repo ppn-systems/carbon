@@ -13,6 +13,8 @@ using Carbon.Maps.Settlements;
 using Carbon.Maps.Streaming;
 using Xunit;
 using Xunit.Abstractions;
+using Carbon.Maps.Settlements.Buildings;
+using Carbon.Maps.Building.Rooms;
 
 namespace Carbon.Maps.Tests;
 

@@ -4,6 +4,8 @@ using System;
 using Carbon.Abstractions.World;
 using Carbon.Configuration.Modding.Scripting;
 using Carbon.Primitives.Random;
+using Carbon.Configuration.Modding.Scripting.Model;
+using Carbon.Configuration.Modding.Scripting.Ports;
 
 namespace Carbon.Application.Modding;
 

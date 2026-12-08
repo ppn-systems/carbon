@@ -7,6 +7,7 @@ using Carbon.Items.Definitions;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Settlements;
 using Xunit;
+using Carbon.Maps.Settlements.Buildings;
 
 namespace Carbon.Maps.Tests;
 

@@ -13,7 +13,6 @@ using Carbon.Contracts.Items.S2C;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Networking.Player;
 using Carbon.Desktop.Networking.Session;
-using Carbon.Items.Progression;
 using Carbon.Physics.Obstacles;
 using Carbon.Prediction.Reconciliation;
 using Carbon.Simulation.ECS;
@@ -22,6 +21,7 @@ using Carbon.Simulation.World;
 using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
+using Carbon.Items.Progression.Config;
 
 namespace Carbon.Desktop.Tests;
 

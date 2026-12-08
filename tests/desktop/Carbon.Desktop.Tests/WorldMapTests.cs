@@ -9,12 +9,12 @@ using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Hud;
 using Carbon.Desktop.Hud.Minimap;
 using Carbon.Graphics.Batching.Common;
-using Carbon.Items.Catalog;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Landmarks;
 using Carbon.Maps.Streaming;
 using FluentAssertions;
 using Xunit;
+using Carbon.Items.Catalog.Actors;
 
 namespace Carbon.Desktop.Tests;
 

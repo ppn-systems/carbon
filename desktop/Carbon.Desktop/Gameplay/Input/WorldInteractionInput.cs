@@ -17,6 +17,7 @@ using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
 using Carbon.Maps.Building.Structures;
+using Carbon.Items.Catalog.Actors;
 
 namespace Carbon.Desktop.Gameplay.Input;
 

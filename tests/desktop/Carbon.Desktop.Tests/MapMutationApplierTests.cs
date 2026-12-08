@@ -19,6 +19,8 @@ using Carbon.Maps.Streaming;
 using FluentAssertions;
 using Xunit;
 using Carbon.Desktop.Abstractions.Hud;
+using Carbon.Items.Catalog.Tools;
+using Carbon.Maps.Props.Growth;
 
 namespace Carbon.Desktop.Tests;
 

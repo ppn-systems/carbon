@@ -7,6 +7,7 @@ using System.Threading.Tasks;
 using Carbon.Abstractions.Commands;
 using Carbon.Abstractions.Permissions;
 using Carbon.Contracts.Social;
+using Carbon.Application.Commands.Parsing;
 
 namespace Carbon.Application.Commands;
 

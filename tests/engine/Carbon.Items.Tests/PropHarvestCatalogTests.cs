@@ -8,6 +8,7 @@ using Carbon.Items.Definitions;
 using Carbon.Maps.Props;
 using FluentAssertions;
 using Xunit;
+using Carbon.Items.Catalog.Tools;
 
 namespace Carbon.Items.Tests;
 

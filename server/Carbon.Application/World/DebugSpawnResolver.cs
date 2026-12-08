@@ -6,6 +6,7 @@ using Carbon.Maps.Biomes;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Landmarks;
 using Carbon.Maps.Settlements;
+using Carbon.Maps.Settlements.Buildings;
 
 namespace Carbon.Application.World;
 

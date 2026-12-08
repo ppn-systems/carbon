@@ -2,6 +2,7 @@
 
 
 using Carbon.Maps.Settlements;
+using Carbon.Maps.Settlements.Buildings;
 
 namespace Carbon.Maps.Landmarks.Planners;
 

@@ -221,7 +221,7 @@ internal sealed class SubstituteWorldSession : IWorldSession
 
     global::Carbon.Maps.Building.Placement.BuildOutcomeCode global::Carbon.Desktop.Abstractions.World.IWorldConstructionView.PreviewPlacement(global::System.Int32 tileX, global::System.Int32 tileY, global::Carbon.Maps.Building.Structures.StructureKind type, global::Carbon.Maps.Building.Structures.StructureRotation rotation, out global::System.Int32 width, out global::System.Int32 height) => this.Inner.PreviewPlacement(tileX, tileY, type, rotation, out width, out height);
 
-    global::Carbon.Items.Catalog.NpcCapabilities global::Carbon.Desktop.Abstractions.World.INpcCapabilityLookup.GetNpcCapabilities(global::System.UInt16 archetypeId) => this.Inner.GetNpcCapabilities(archetypeId);
+    global::Carbon.Items.Catalog.Actors.NpcCapabilities global::Carbon.Desktop.Abstractions.World.INpcCapabilityLookup.GetNpcCapabilities(global::System.UInt16 archetypeId) => this.Inner.GetNpcCapabilities(archetypeId);
 
     global::Carbon.Desktop.Abstractions.World.Repair.IRepairSession global::Carbon.Desktop.Abstractions.World.IGameplayController.Repair => this.Inner.Repair;
 

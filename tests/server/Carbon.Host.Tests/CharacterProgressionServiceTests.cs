@@ -20,6 +20,7 @@ using Carbon.Simulation.ECS.Components;
 using Carbon.Simulation.World;
 using FluentAssertions;
 using Xunit;
+using Carbon.Items.Progression.Config;
 
 namespace Carbon.Host.Tests;
 

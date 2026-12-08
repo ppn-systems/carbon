@@ -4,9 +4,9 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Numerics;
-using Carbon.Abstractions.World;
 using Carbon.Application.World.Players;
 using Carbon.Contracts.Common;
+using Carbon.Abstractions.World.Admin;
 
 namespace Carbon.Application.World.Admin;
 

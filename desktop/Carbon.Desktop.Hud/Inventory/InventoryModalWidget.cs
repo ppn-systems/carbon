@@ -28,6 +28,7 @@ using Carbon.Items.Enchanting;
 using Carbon.Items.Progression;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Items.Enhancement;
+using Carbon.Items.Progression.Skills;
 
 namespace Carbon.Desktop.Hud.Inventory;
 

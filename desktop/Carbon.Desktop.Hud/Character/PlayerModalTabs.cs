@@ -10,7 +10,7 @@ using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;
 using Carbon.Graphics.Fonts.Layout;
 using Carbon.Graphics.Fonts.Rendering;
-using Carbon.Items.Progression;
+using Carbon.Items.Progression.Skills;
 
 namespace Carbon.Desktop.Hud.Character;
 

@@ -1,7 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Text.Json.Serialization;
-using Carbon.Configuration.Modding.Scripting;
+using Carbon.Configuration.Modding.Scripting.Model;
 
 namespace Carbon.Configuration.Modding;
 

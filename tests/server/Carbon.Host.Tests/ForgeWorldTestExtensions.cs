@@ -3,6 +3,7 @@
 using Carbon.Abstractions.World;
 using Carbon.Application.World;
 using Carbon.Contracts.Common;
+using Carbon.Abstractions.World.Commerce;
 
 namespace Carbon.Host.Tests;
 

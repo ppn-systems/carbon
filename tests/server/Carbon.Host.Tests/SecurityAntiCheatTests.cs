@@ -28,6 +28,8 @@ using NSubstitute;
 using Xunit;
 using Carbon.Abstractions.Session;
 using RecordingOutboundSink = Carbon.Host.Tests.AuthoritativeWorldMultiplayerTests.RecordingOutboundSink;
+using Carbon.Abstractions.World.Snapshots;
+using Carbon.Abstractions.World.Commerce;
 
 namespace Carbon.Host.Tests;
 

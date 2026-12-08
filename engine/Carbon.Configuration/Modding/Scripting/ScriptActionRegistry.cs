@@ -4,6 +4,8 @@ using System;
 using System.Collections.Frozen;
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
+using Carbon.Configuration.Modding.Scripting.Model;
+using Carbon.Configuration.Modding.Scripting.Ports;
 
 namespace Carbon.Configuration.Modding.Scripting;
 

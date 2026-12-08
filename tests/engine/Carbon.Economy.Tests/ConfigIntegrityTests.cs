@@ -17,6 +17,7 @@ using Carbon.Items.Definitions;
 using Carbon.Items.Serialization;
 using FluentAssertions;
 using Xunit;
+using Carbon.Economy.Config.Modeling;
 
 namespace Carbon.Economy.Tests;
 

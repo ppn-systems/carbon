@@ -2,8 +2,8 @@
 
 using System.Numerics;
 using Carbon.Desktop.Abstractions.World.Construction;
-using Carbon.Maps.Props;
 using Carbon.Maps.Streaming;
+using Carbon.Maps.Props.Growth;
 
 namespace Carbon.Desktop.Networking.Session;
 

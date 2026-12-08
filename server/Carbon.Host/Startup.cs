@@ -21,6 +21,7 @@ using Nalix.Environment.Options;
 using Nalix.Framework.Memory.Pools;
 using Nalix.Hosting;
 using Nalix.Network.Options;
+using Carbon.Host.Networking.Columns;
 
 namespace Carbon.Host;
 

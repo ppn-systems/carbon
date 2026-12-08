@@ -5,7 +5,6 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Numerics;
 using System.Text;
-using Carbon.Abstractions.World;
 using Carbon.Application.Commands.Selectors;
 using Carbon.Application.World.Actors;
 using Carbon.Application.World.Players;
@@ -13,6 +12,7 @@ using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
 using Carbon.Creatures.Definitions;
 using Carbon.Simulation.ECS;
+using Carbon.Abstractions.World.Admin;
 
 namespace Carbon.Application.World.Admin;
 

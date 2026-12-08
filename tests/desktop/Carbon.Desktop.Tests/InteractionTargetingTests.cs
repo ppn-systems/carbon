@@ -10,10 +10,10 @@ using Carbon.Desktop.Abstractions.World.Interaction;
 using Carbon.Desktop.Gameplay.Interaction;
 using Carbon.Desktop.Hud;
 using Carbon.Desktop.Tests.Fakes;
-using Carbon.Items.Catalog;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Streaming;
+using Carbon.Items.Catalog.Actors;
 
 namespace Carbon.Desktop.Tests;
 

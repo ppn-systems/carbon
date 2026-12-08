@@ -14,9 +14,7 @@ using Carbon.Creatures;
 using Carbon.Creatures.Definitions;
 using Carbon.Data.Registry;
 using Carbon.Economy;
-using Carbon.Items.Catalog;
 using Carbon.Items.Definitions;
-using Carbon.Items.Progression;
 using Carbon.Items.Enchanting;
 using Carbon.Items.Races;
 using Carbon.Maps.Building.Structures;
@@ -25,6 +23,10 @@ using Carbon.Maps.Props;
 using Carbon.Survival.Config;
 using Carbon.Survival.Food;
 using Carbon.Survival.Stamina;
+using Carbon.Maps.Props.Growth;
+using Carbon.Items.Progression.Skills;
+using Carbon.Items.Catalog.Actors;
+using Carbon.Items.Progression.Config;
 
 namespace Carbon.Host.Configuration;
 

@@ -9,6 +9,7 @@ using Carbon.Maps.Landmarks;
 using Carbon.Maps.Settlements;
 using FluentAssertions;
 using Xunit;
+using Carbon.Maps.Settlements.Buildings;
 
 namespace Carbon.Maps.Tests;
 

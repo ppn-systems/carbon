@@ -1,7 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Collections.Generic;
-using Carbon.Abstractions.World;
+using Carbon.Abstractions.World.Commerce;
 
 namespace Carbon.Application.World.PlayerTrade;
 

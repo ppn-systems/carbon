@@ -10,6 +10,7 @@ using Carbon.Items.Containers;
 using Carbon.Items.Progression;
 using Carbon.Items.Enhancement;
 using Carbon.Creatures.Spawning.Config;
+using Carbon.Items.Progression.Config;
 
 namespace Carbon.Items.Tests;
 

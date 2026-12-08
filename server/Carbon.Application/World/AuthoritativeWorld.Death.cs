@@ -17,6 +17,7 @@ using Carbon.Simulation.Networking;
 using Carbon.Simulation.World;
 using Carbon.Survival.Events;
 using Carbon.Survival.Systems;
+using Carbon.Abstractions.World.Snapshots;
 
 namespace Carbon.Application.World;
 

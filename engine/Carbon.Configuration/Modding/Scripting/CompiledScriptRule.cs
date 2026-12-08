@@ -1,5 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Configuration.Modding.Scripting.Model;
+
 namespace Carbon.Configuration.Modding.Scripting;
 
 /// <summary>

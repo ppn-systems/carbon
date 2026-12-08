@@ -8,6 +8,7 @@ using Carbon.Contracts.Social.S2C;
 using Microsoft.Extensions.Logging;
 using Nalix.Abstractions.Networking;
 using Nalix.Codec.Pooling;
+using Carbon.Abstractions.World.Snapshots;
 
 namespace Carbon.Host.Networking;
 

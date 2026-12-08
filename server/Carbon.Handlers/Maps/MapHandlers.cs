@@ -18,6 +18,8 @@ using Nalix.Codec.Pooling;
 using Nalix.Framework.Memory.Objects;
 using Nalix.Framework.Memory.Pools;
 using Carbon.Abstractions.Session;
+using Carbon.Abstractions.World.Snapshots;
+using Carbon.Abstractions.World.Admin;
 
 namespace Carbon.Handlers.Maps;
 

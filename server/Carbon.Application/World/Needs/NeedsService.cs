@@ -4,7 +4,6 @@ using System;
 using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Abstractions.Persistence;
-using Carbon.Abstractions.World;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
 using Carbon.Economy;
@@ -20,6 +19,7 @@ using Carbon.Survival.Components;
 using Carbon.Survival.Config;
 using Carbon.Survival.Food;
 using Carbon.Survival.Systems;
+using Carbon.Abstractions.World.Snapshots;
 
 namespace Carbon.Application.World.Needs;
 

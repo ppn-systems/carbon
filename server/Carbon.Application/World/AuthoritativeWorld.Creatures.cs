@@ -3,7 +3,6 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
-using Carbon.Abstractions.World;
 using Carbon.AI.Components;
 using Carbon.AI.Systems;
 using Carbon.AI.Threat;
@@ -19,7 +18,6 @@ using Carbon.Creatures.Events;
 using Carbon.Creatures.Scaling;
 using Carbon.Creatures.Spawning;
 using Carbon.Creatures;
-using Carbon.Items.Catalog;
 using Carbon.Items.Progression;
 using Carbon.Maps.Streaming;
 using Carbon.Primitives.Random;
@@ -27,6 +25,8 @@ using Carbon.Simulation.ECS.Components;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.Networking;
 using Carbon.Simulation.World;
+using Carbon.Abstractions.World.Snapshots;
+using Carbon.Items.Catalog.Actors;
 
 namespace Carbon.Application.World;
 

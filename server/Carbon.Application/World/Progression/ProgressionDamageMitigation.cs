@@ -4,6 +4,7 @@ using Carbon.Combat.Damage;
 using Carbon.Items.Progression;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.World;
+using Carbon.Items.Progression.Config;
 
 namespace Carbon.Application.World.Progression;
 

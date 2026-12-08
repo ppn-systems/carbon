@@ -9,7 +9,7 @@ using Carbon.Contracts.Entities;
 using Carbon.Desktop.Abstractions.World.Combat;
 using Carbon.Desktop.VectorArt;
 using Carbon.Desktop.VectorArt.Animation;
-using Carbon.Items.Catalog;
+using Carbon.Items.Catalog.Actors;
 
 namespace Carbon.Desktop.Tests;
 

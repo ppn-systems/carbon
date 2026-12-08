@@ -5,9 +5,9 @@ using System.Collections.Generic;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;
 using Carbon.Maps.Generators.Stages;
-using Carbon.Maps.Hydrology;
 using Carbon.Maps.Landmarks;
 using Carbon.Maps.Streaming;
+using Carbon.Maps.Hydrology.Rivers;
 
 namespace Carbon.Maps.Generators;
 

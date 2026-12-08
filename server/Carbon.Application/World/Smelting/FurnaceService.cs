@@ -21,6 +21,8 @@ using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;
 using Carbon.Maps.Streaming;
 using Carbon.Simulation.World;
+using Carbon.Abstractions.World.Snapshots;
+using Carbon.Abstractions.World.Commerce;
 
 namespace Carbon.Application.World.Smelting;
 

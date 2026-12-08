@@ -192,7 +192,7 @@ public sealed class WorldDebugOverridesTests
         TickRate = 30,
         ChunkDeltaStore = Substitute.For<IChunkDeltaStore>(),
         CharacterStore = Substitute.For<ICharacterStore>(),
-        OutboundSink = Substitute.For<Carbon.Abstractions.World.IWorldOutboundSink>(),
+        OutboundSink = Substitute.For<Carbon.Abstractions.World.Sinks.IWorldOutboundSink>(),
         Logger = Microsoft.Extensions.Logging.Abstractions.NullLogger.Instance,
     });
 
@@ -203,5 +203,5 @@ public sealed class WorldDebugOverridesTests
         30,
         Substitute.For<IChunkDeltaStore>(),
         Substitute.For<ICharacterStore>(),
-        Substitute.For<Carbon.Abstractions.World.IWorldOutboundSink>());
+        Substitute.For<Carbon.Abstractions.World.Sinks.IWorldOutboundSink>());
 }

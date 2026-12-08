@@ -22,6 +22,7 @@ using Carbon.Items.Containers;
 using Carbon.Primitives.Random;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.World;
+using Carbon.Abstractions.World.Commerce;
 
 namespace Carbon.Application.World.Commerce;
 

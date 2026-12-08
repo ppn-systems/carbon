@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.Maps.Building.Structures;
+using Carbon.Maps.Settlements.Buildings;
 
 namespace Carbon.Maps.Settlements;
 

@@ -7,6 +7,8 @@ using Carbon.Items.Definitions;
 using Carbon.Items.Progression;
 using FluentAssertions;
 using Xunit;
+using Carbon.Items.Catalog.Tools;
+using Carbon.Items.Progression.Config;
 
 namespace Carbon.Items.Tests;
 

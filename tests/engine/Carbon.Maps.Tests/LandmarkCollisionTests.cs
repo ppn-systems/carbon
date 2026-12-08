@@ -10,6 +10,7 @@ using Carbon.Maps.Navigation;
 using Carbon.Maps.Settlements;
 using Carbon.Maps.Streaming;
 using Xunit;
+using Carbon.Maps.Settlements.Buildings;
 
 namespace Carbon.Maps.Tests;
 

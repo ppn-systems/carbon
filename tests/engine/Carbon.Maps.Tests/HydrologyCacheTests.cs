@@ -6,10 +6,10 @@ using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Generators.Stages;
-using Carbon.Maps.Hydrology;
 using Carbon.Maps.Streaming;
 using FluentAssertions;
 using Xunit;
+using Carbon.Maps.Hydrology.Rivers;
 
 namespace Carbon.Maps.Tests;
 

@@ -10,6 +10,7 @@ using Carbon.Contracts.Common;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
 using Carbon.Maps.Props;
+using Carbon.Maps.Props.Growth;
 
 namespace Carbon.Application.World;
 

@@ -3,6 +3,8 @@
 using System;
 using System.Collections.Generic;
 using Carbon.Maps.Settlements;
+using Carbon.Maps.Settlements.Buildings;
+using Carbon.Maps.Landmarks.Villages;
 
 namespace Carbon.Maps.Landmarks.Planners;
 

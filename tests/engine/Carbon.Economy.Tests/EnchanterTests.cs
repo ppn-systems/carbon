@@ -16,6 +16,8 @@ using Carbon.Items.Progression;
 using Carbon.Primitives.Random;
 using FluentAssertions;
 using Xunit;
+using Carbon.Items.Catalog.Tools;
+using Carbon.Items.Progression.Config;
 
 namespace Carbon.Economy.Tests;
 

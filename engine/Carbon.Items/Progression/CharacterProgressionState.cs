@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using Carbon.Contracts.Entities;
 using Carbon.Data.Registry;
+using Carbon.Items.Progression.Skills;
 
 namespace Carbon.Items.Progression;
 

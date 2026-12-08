@@ -1,8 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Abstractions.World;
 using Carbon.Contracts.Entities;
 using Carbon.Contracts.Identity;
+using Carbon.Abstractions.World.Snapshots;
 
 namespace Carbon.Application.World.Replication;
 

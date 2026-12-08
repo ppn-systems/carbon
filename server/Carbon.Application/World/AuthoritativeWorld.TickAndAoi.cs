@@ -25,10 +25,8 @@ using Carbon.Creatures.Components;
 using Carbon.Creatures.Scaling;
 using Carbon.Economy.Trading;
 using Carbon.Items.Progression;
-using Carbon.Maps.Building.Placement;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Hydrology;
-using Carbon.Maps.Props;
 using Carbon.Simulation.Clock;
 using Carbon.Simulation.ECS.Components;
 using Carbon.Simulation.ECS.Systems;
@@ -38,6 +36,9 @@ using Carbon.Simulation.Networking;
 using Carbon.Simulation.World;
 using Carbon.Survival.Components;
 using Carbon.Survival.Stamina;
+using Carbon.Abstractions.World.Snapshots;
+using Carbon.Maps.Props.Growth;
+using Carbon.Maps.Building.Rooms;
 
 namespace Carbon.Application.World;
 

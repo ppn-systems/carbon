@@ -26,6 +26,8 @@ using Carbon.Simulation.ECS.Components;
 using Carbon.Simulation.Networking;
 using Carbon.Simulation.World;
 using Carbon.Application.World.Replication.Messages;
+using Carbon.Items.Catalog.Tools;
+using Carbon.Items.Progression.Skills;
 
 namespace Carbon.Application.World.Actions;
 

@@ -8,6 +8,7 @@ using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Streaming;
 using Xunit;
+using Carbon.Maps.Building.Rooms;
 
 namespace Carbon.Maps.Tests;
 

@@ -15,6 +15,8 @@ using Carbon.Items.Enchanting;
 using Carbon.Items.Progression;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.World;
+using Carbon.Items.Catalog.Tools;
+using Carbon.Items.Progression.Config;
 
 namespace Carbon.BalanceSim;
 

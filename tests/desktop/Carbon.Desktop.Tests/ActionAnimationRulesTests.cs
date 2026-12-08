@@ -2,9 +2,9 @@
 
 using Carbon.Desktop.Abstractions.World.Combat;
 using Carbon.Desktop.Networking.Player;
-using Carbon.Items.Progression;
 using FluentAssertions;
 using Xunit;
+using Carbon.Items.Progression.Skills;
 
 namespace Carbon.Desktop.Tests;
 

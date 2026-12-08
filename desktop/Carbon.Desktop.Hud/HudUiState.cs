@@ -13,8 +13,8 @@ using Carbon.Desktop.Hud.Chat;
 using Carbon.Desktop.Hud.Social;
 using Carbon.Desktop.Hud.Minimap;
 using Carbon.Desktop.Hud.Repair;
-using Carbon.Items.Progression;
 using Carbon.Desktop.Abstractions.Hud;
+using Carbon.Items.Progression.Skills;
 
 namespace Carbon.Desktop.Hud;
 

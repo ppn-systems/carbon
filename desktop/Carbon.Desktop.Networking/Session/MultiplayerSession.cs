@@ -48,6 +48,7 @@ using Carbon.Simulation.ECS.Systems;
 using Carbon.Simulation.World;
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.World.Repair;
+using Carbon.Items.Catalog.Actors;
 
 namespace Carbon.Desktop.Networking.Session;
 

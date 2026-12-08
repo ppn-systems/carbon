@@ -12,6 +12,7 @@ using Carbon.Economy.Config;
 using Carbon.Items.Definitions;
 using Carbon.Items.Enhancement;
 using Carbon.Items.Progression;
+using Carbon.Economy.Config.Modeling;
 
 namespace Carbon.BalanceSim;
 

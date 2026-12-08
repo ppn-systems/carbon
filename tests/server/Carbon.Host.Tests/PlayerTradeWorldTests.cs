@@ -24,6 +24,7 @@ using FluentAssertions;
 using Microsoft.Data.Sqlite;
 using Nalix.Abstractions.Primitives;
 using Xunit;
+using Carbon.Abstractions.World.Commerce;
 
 namespace Carbon.Host.Tests;
 

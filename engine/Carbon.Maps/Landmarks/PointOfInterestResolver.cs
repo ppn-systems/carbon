@@ -5,9 +5,9 @@ using System.Collections.Concurrent;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;
-using Carbon.Maps.Hydrology;
 using Carbon.Primitives.Hashing;
 using Carbon.Primitives.Math;
+using Carbon.Maps.Hydrology.Rivers;
 
 namespace Carbon.Maps.Landmarks;
 

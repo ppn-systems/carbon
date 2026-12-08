@@ -5,10 +5,10 @@ using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Contracts.Entities;
 using Carbon.Desktop.Abstractions.World;
-using Carbon.Items.Catalog;
 using Carbon.Maps.Data;
 using Carbon.Maps.Landmarks;
 using Carbon.Maps.Streaming;
+using Carbon.Items.Catalog.Actors;
 
 namespace Carbon.Desktop.Hud.Minimap;
 

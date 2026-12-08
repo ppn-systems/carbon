@@ -16,6 +16,7 @@ using Carbon.Creatures.Scaling;
 using FluentAssertions;
 using NSubstitute;
 using Xunit;
+using Carbon.Abstractions.World.Snapshots;
 
 namespace Carbon.Host.Tests;
 

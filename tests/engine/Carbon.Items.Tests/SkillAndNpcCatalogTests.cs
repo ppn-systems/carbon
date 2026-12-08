@@ -2,10 +2,10 @@
 
 using System.IO;
 using Carbon.Data.Registry;
-using Carbon.Items.Catalog;
-using Carbon.Items.Progression;
 using FluentAssertions;
 using Xunit;
+using Carbon.Items.Progression.Skills;
+using Carbon.Items.Catalog.Actors;
 
 namespace Carbon.Items.Tests;
 

@@ -10,7 +10,6 @@ using Carbon.Contracts.Entities;
 using Carbon.Creatures.Definitions;
 using Carbon.Creatures.Scaling;
 using Carbon.Economy;
-using Carbon.Economy.Config;
 using Carbon.Economy.Currency;
 using Carbon.Economy.Death;
 using Carbon.Economy.Enchanting;
@@ -25,6 +24,9 @@ using Carbon.Items.Progression;
 using Carbon.Items.Repair;
 using Carbon.Primitives.Random;
 using Carbon.Creatures.Spawning.Config;
+using Carbon.Economy.Config.Modeling;
+using Carbon.Items.Catalog.Tools;
+using Carbon.Items.Progression.Config;
 
 namespace Carbon.BalanceSim;
 

@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Text.Json;
 using Carbon.Economy.Serialization;
+using Carbon.Economy.Config.Modeling;
 
 namespace Carbon.Economy.Config;
 

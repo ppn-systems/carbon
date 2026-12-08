@@ -7,6 +7,7 @@ using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
 using Carbon.Items.Progression;
+using Carbon.Items.Progression.Config;
 
 namespace Carbon.BalanceSim;
 

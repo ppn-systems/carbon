@@ -4,7 +4,6 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Numerics;
-using Carbon.Abstractions.World;
 using Carbon.Application.Commands.Selectors;
 using Carbon.Application.World.Actors;
 using Carbon.Application.World.Players;
@@ -21,6 +20,7 @@ using Carbon.Simulation.ECS.Components;
 using Carbon.Simulation.Networking;
 using Carbon.Simulation.Spatial;
 using Carbon.Survival.Components;
+using Carbon.Abstractions.World.Admin;
 
 namespace Carbon.Application.World.Admin;
 

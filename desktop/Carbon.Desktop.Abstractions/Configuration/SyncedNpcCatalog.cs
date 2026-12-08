@@ -1,7 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.Configuration.Catalog;
-using Carbon.Items.Catalog;
+using Carbon.Items.Catalog.Actors;
 
 namespace Carbon.Desktop.Abstractions.Configuration;
 

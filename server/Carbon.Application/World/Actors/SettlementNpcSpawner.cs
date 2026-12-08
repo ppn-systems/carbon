@@ -7,7 +7,6 @@ using Carbon.AI.Components;
 using Carbon.AI.Threat;
 using Carbon.Application.World.Commerce;
 using Carbon.Contracts.Entities;
-using Carbon.Items.Catalog;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Data;
 using Carbon.Maps.Landmarks;
@@ -16,6 +15,8 @@ using Carbon.Maps.Streaming;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.ECS.Components;
 using Carbon.Simulation.World;
+using Carbon.Maps.Settlements.Buildings;
+using Carbon.Items.Catalog.Actors;
 
 namespace Carbon.Application.World.Actors;
 

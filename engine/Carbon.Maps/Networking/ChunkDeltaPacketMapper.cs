@@ -10,6 +10,7 @@ using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;
 using Carbon.Maps.Props;
 using Carbon.Maps.Streaming;
+using Carbon.Maps.Props.Growth;
 
 namespace Carbon.Maps.Networking;
 

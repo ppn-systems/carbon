@@ -7,6 +7,7 @@ using Carbon.Items.Containers;
 using Carbon.Maps.Props;
 using FluentAssertions;
 using Xunit;
+using Carbon.Maps.Props.Growth;
 
 namespace Carbon.Host.Tests;
 

@@ -6,7 +6,6 @@ using System.IO;
 using System.Numerics;
 using Carbon.Abstractions.Configuration;
 using Carbon.Abstractions.Persistence;
-using Carbon.Abstractions.World;
 using Carbon.Application.World;
 using Carbon.Contracts.Common;
 using Carbon.Economy;
@@ -15,6 +14,7 @@ using Carbon.Testing;
 using Nalix.Abstractions.Primitives;
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Logging;
+using Carbon.Abstractions.World.Sinks;
 
 namespace Carbon.Host.Tests;
 

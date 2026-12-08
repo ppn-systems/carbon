@@ -18,6 +18,9 @@ using FluentAssertions;
 using Microsoft.Data.Sqlite;
 using Xunit;
 using Xunit.Abstractions;
+using Carbon.Abstractions.World.Snapshots;
+using Carbon.Abstractions.World.Sinks;
+using Carbon.Abstractions.World.Commerce;
 
 namespace Carbon.Host.Tests;
 

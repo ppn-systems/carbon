@@ -1,14 +1,15 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Text.Json.Serialization;
-using Carbon.Items.Catalog;
 using Carbon.Items.Crafting;
 using Carbon.Items.Definitions;
-using Carbon.Items.Enchanting;
 using Carbon.Items.Enhancement;
-using Carbon.Items.Progression;
 using Carbon.Items.Races;
 using Carbon.Items.Repair;
+using Carbon.Items.Enchanting.Config;
+using Carbon.Items.Progression.Skills;
+using Carbon.Items.Catalog.Actors;
+using Carbon.Items.Progression.Config;
 
 namespace Carbon.Items.Serialization;
 

@@ -11,9 +11,9 @@ using Carbon.Creatures;
 using Carbon.Creatures.Definitions;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
-using Carbon.Items.Progression;
 using Carbon.Maps.Streaming;
 using Carbon.Simulation.World;
+using Carbon.Items.Progression.Config;
 
 namespace Carbon.Application.World.Admin;
 

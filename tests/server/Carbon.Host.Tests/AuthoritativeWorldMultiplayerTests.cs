@@ -35,6 +35,12 @@ using Microsoft.Data.Sqlite;
 using Nalix.Abstractions.Primitives;
 using Xunit;
 using Carbon.Items.Enhancement;
+using Carbon.Abstractions.World.Snapshots;
+using Carbon.Abstractions.World.Sinks;
+using Carbon.Abstractions.World.Commerce;
+using Carbon.Maps.Settlements.Buildings;
+using Carbon.Items.Progression.Skills;
+using Carbon.Items.Catalog.Actors;
 
 namespace Carbon.Host.Tests;
 

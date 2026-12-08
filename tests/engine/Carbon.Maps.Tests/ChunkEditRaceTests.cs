@@ -11,6 +11,7 @@ using Carbon.Maps.Props;
 using Carbon.Maps.Streaming;
 using FluentAssertions;
 using Xunit;
+using Carbon.Maps.Props.Growth;
 
 namespace Carbon.Maps.Tests;
 

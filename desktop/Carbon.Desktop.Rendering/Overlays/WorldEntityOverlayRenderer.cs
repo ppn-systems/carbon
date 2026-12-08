@@ -19,9 +19,9 @@ using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;
 using Carbon.Graphics.Fonts.Layout;
 using Carbon.Graphics.Fonts.Rendering;
-using Carbon.Items.Catalog;
 using Carbon.Items.Races;
 using Carbon.Maps.Building;
+using Carbon.Items.Catalog.Actors;
 
 namespace Carbon.Desktop.Rendering.Overlays;
 

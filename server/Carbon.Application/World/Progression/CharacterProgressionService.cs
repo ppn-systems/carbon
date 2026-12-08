@@ -19,6 +19,9 @@ using Carbon.Primitives.Random;
 using Carbon.Simulation.ECS.Components;
 using Carbon.Simulation.Networking;
 using Carbon.Simulation.World;
+using Carbon.Items.Catalog.Tools;
+using Carbon.Items.Progression.Skills;
+using Carbon.Items.Progression.Config;
 
 namespace Carbon.Application.World.Progression;
 

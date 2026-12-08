@@ -27,6 +27,7 @@ using Carbon.Graphics.Windowing.Configuration;
 using Carbon.Graphics.Windowing.Window;
 using Carbon.Items.Catalog;
 using Carbon.Items.Definitions;
+using Carbon.Items.Catalog.Actors;
 
 namespace Carbon.ScreenshotTool;
 

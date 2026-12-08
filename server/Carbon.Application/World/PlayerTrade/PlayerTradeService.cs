@@ -17,6 +17,7 @@ using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Simulation.World;
 using Microsoft.Extensions.Logging;
+using Carbon.Abstractions.World.Commerce;
 
 namespace Carbon.Application.World.PlayerTrade;
 

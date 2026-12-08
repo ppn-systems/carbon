@@ -10,6 +10,7 @@ using Carbon.Configuration.Modding.Scripting;
 using Carbon.Host.Networking;
 using Carbon.Infrastructure.Config;
 using Microsoft.Extensions.Logging;
+using Carbon.Configuration.Modding.Scripting.Ports;
 
 namespace Carbon.Host.Composition;
 

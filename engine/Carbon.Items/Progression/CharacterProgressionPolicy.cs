@@ -2,7 +2,9 @@
 
 using System;
 using Carbon.Data.Registry;
-using Carbon.Items.Catalog;
+using Carbon.Items.Progression.Skills;
+using Carbon.Items.Catalog.Actors;
+using Carbon.Items.Progression.Config;
 
 namespace Carbon.Items.Progression;
 

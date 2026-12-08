@@ -2,13 +2,13 @@
 
 using System.Collections.Generic;
 using System.Linq;
-using Carbon.Economy.Config;
 using Carbon.Economy.Simulation;
 using Carbon.Items.Definitions;
 using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
 using Xunit.Abstractions;
+using Carbon.Economy.Config.Modeling;
 
 namespace Carbon.Economy.Tests;
 

@@ -3,7 +3,6 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
-using Carbon.Abstractions.World;
 using Carbon.Combat.Statuses;
 using Carbon.Contracts.Entities;
 using Carbon.Creatures.Components;
@@ -12,6 +11,7 @@ using Carbon.Simulation.ECS.Components;
 using Carbon.Simulation.Networking;
 using Carbon.Simulation.World;
 using Carbon.Application.World.Replication.Messages;
+using Carbon.Abstractions.World.Snapshots;
 
 namespace Carbon.Application.World.Replication;
 
