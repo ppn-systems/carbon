@@ -5,7 +5,7 @@
     </PropertyGroup>
 
     <ItemGroup>
-        <Compile Include="..\..\Shared\TestGameplayKeys.cs" Link="Shared\TestGameplayKeys.cs" />
+        <Compile Include="..\..\shared\TestGameplayKeys.cs" Link="shared\TestGameplayKeys.cs" />
         <ProjectReference Include="..\..\..\engine\Carbon.Survival\Carbon.Survival.csproj" />
     </ItemGroup>
 </Project>
