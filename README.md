@@ -2,6 +2,10 @@
 
 > **A 2.5D open-world MMORPG** — procedurally generated worlds, real-time multiplayer combat, survival needs, village economies, and deep character progression.
 
+<p align="center">
+  <b>English</b> · <a href="README.vi.md">Tiếng Việt</a> · <a href="CONTRIBUTING.md">Contributing</a> · <a href="LICENSE">License (Apache-2.0)</a>
+</p>
+
 <div align="center">
 
 ![Monsters Showcase](docs/screenshots/monsters_showcase.png)
@@ -133,6 +137,7 @@ Choose your body type, hair style, hair color, eye color, and skin tone. Armor v
 ![Item Catalog](docs/screenshots/items_showcase.png)
 ![Item Catalog, page 2](docs/screenshots/items_showcase_2.png)
 ![Item Catalog, page 3](docs/screenshots/items_showcase_3.png)
+![Item Catalog, page 4](docs/screenshots/items_showcase_4.png)
 
 </div>
 
@@ -253,3 +258,11 @@ dotnet test Carbon.slnx -c Release
 ```
 
 > **Current status:** `contracts/`, `engine/`, `graphics/`, `server/`, `desktop/`, and `resources/` are implemented and tested. Browser (WebAssembly) client support is planned.
+
+---
+
+## 🤝 Contributing & License
+
+Contributions of all kinds — code, pixel art, sound effects, localization, game design, and playtesting — are welcome! Please read the [Contributing Guide](CONTRIBUTING.md) before opening a Pull Request.
+
+Licensed under the [Apache License, Version 2.0](LICENSE).
