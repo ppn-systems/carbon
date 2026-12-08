@@ -42,11 +42,11 @@ public sealed class GeneralCommands
     /// <summary>Creates the general command descriptors and handlers.</summary>
     public IReadOnlyList<ISlashCommand> CreateCommands() =>
     [
-        new DelegateSlashCommand(new CommandDescriptor("help", ["?"], "/help [page]", "command.help"), this.ExecuteHelpAsync),
-        new DelegateSlashCommand(new CommandDescriptor("list", ["who"], "/list", "command.list"), this.ExecuteListAsync),
-        new DelegateSlashCommand(new CommandDescriptor("say", ["broadcast"], "/say <message>", "command.say"), this.ExecuteSayAsync),
-        new DelegateSlashCommand(new CommandDescriptor("seed", [], "/seed", "command.seed"), this.ExecuteSeedAsync),
-        new DelegateSlashCommand(new CommandDescriptor("pos", [], "/pos [player]", "command.pos"), this.ExecutePosAsync),
+        new DelegateSlashCommand(new CommandDescriptor("help", ["?"], "/help [page]", CommandPermissions.Help), this.ExecuteHelpAsync),
+        new DelegateSlashCommand(new CommandDescriptor("list", ["who"], "/list", CommandPermissions.List), this.ExecuteListAsync),
+        new DelegateSlashCommand(new CommandDescriptor("say", ["broadcast"], "/say <message>", CommandPermissions.Say), this.ExecuteSayAsync),
+        new DelegateSlashCommand(new CommandDescriptor("seed", [], "/seed", CommandPermissions.Seed), this.ExecuteSeedAsync),
+        new DelegateSlashCommand(new CommandDescriptor("pos", [], "/pos [player]", CommandPermissions.Pos), this.ExecutePosAsync),
     ];
 
     private Task<CommandOutcome> ExecuteHelpAsync(CommandInvocation invocation, CancellationToken ct)

@@ -41,9 +41,18 @@ public static class CommandTreeWireCodec
             return false;
         }
 
-        aliases = parts.Length >= 2 && !string.IsNullOrWhiteSpace(parts[1])
-            ? parts[1].Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
-            : [];
+        if (parts.Length >= 2 && !string.IsNullOrWhiteSpace(parts[1]))
+        {
+            aliases = parts[1].Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+            for (int i = 0; i < aliases.Length; i++)
+            {
+                aliases[i] = aliases[i].ToLowerInvariant();
+            }
+        }
+        else
+        {
+            aliases = [];
+        }
         syntax = parts.Length >= 3 ? parts[2].Trim() : "/" + name;
         return true;
     }

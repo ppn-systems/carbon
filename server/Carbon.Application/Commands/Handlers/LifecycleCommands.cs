@@ -19,43 +19,40 @@ public sealed class LifecycleCommands
 {
     private readonly IWorldSimulationLoop _simulationLoop;
     private readonly IConnectionRoleTracker _roleTracker;
-    private readonly Func<(bool Ok, uint ManifestVersion)>? _reloadConfig;
-    private readonly Action? _requestShutdown;
-    private readonly Action? _broadcastCommandTrees;
+    private readonly IServerLifecyclePort? _lifecycle;
+    private readonly ICommandTreeSynchronizer? _treeSynchronizer;
 
     /// <summary>Initializes a new instance of the <see cref="LifecycleCommands"/> class.</summary>
     public LifecycleCommands(
         IWorldSimulationLoop simulationLoop,
         IConnectionRoleTracker roleTracker,
-        Func<(bool Ok, uint ManifestVersion)>? reloadConfig,
-        Action? requestShutdown,
-        Action? broadcastCommandTrees)
+        IServerLifecyclePort? lifecycle,
+        ICommandTreeSynchronizer? treeSynchronizer)
     {
         _simulationLoop = simulationLoop ?? throw new ArgumentNullException(nameof(simulationLoop));
         _roleTracker = roleTracker ?? throw new ArgumentNullException(nameof(roleTracker));
-        _reloadConfig = reloadConfig;
-        _requestShutdown = requestShutdown;
-        _broadcastCommandTrees = broadcastCommandTrees;
+        _lifecycle = lifecycle;
+        _treeSynchronizer = treeSynchronizer;
     }
 
     /// <summary>Creates the lifecycle command descriptors and handlers.</summary>
     public IReadOnlyList<ISlashCommand> CreateCommands() =>
     [
-        new DelegateSlashCommand(new CommandDescriptor("reload", [], "/reload", "command.reload"), this.ExecuteReloadAsync),
-        new DelegateSlashCommand(new CommandDescriptor("save", [], "/save", "command.save"), this.ExecuteSaveAsync),
-        new DelegateSlashCommand(new CommandDescriptor("stop", [], "/stop", "command.stop"), this.ExecuteStopAsync),
+        new DelegateSlashCommand(new CommandDescriptor("reload", [], "/reload", CommandPermissions.Reload), this.ExecuteReloadAsync),
+        new DelegateSlashCommand(new CommandDescriptor("save", [], "/save", CommandPermissions.Save), this.ExecuteSaveAsync),
+        new DelegateSlashCommand(new CommandDescriptor("stop", [], "/stop", CommandPermissions.Stop), this.ExecuteStopAsync),
     ];
 
     private Task<CommandOutcome> ExecuteReloadAsync(CommandInvocation invocation, CancellationToken ct)
     {
         uint version = 0U;
-        if (_reloadConfig is not null)
+        if (_lifecycle is not null)
         {
-            (_, version) = _reloadConfig();
+            (_, version) = _lifecycle.ReloadConfig();
         }
 
         _roleTracker.RefreshAllConnectionLevels();
-        _broadcastCommandTrees?.Invoke();
+        _treeSynchronizer?.BroadcastCommandTrees();
         return Task.FromResult(CommandOutcome.Ok(CommandFeedbackCode.ConfigReloaded, version.ToString(CultureInfo.InvariantCulture)));
     }
 
@@ -68,7 +65,7 @@ public sealed class LifecycleCommands
     private async Task<CommandOutcome> ExecuteStopAsync(CommandInvocation invocation, CancellationToken ct)
     {
         await _simulationLoop.FlushDirtyPersistenceAsync(ct).ConfigureAwait(false);
-        _requestShutdown?.Invoke();
+        _lifecycle?.RequestShutdown();
         return CommandOutcome.Ok(CommandFeedbackCode.ServerStopping);
     }
 }

@@ -25,7 +25,7 @@ public sealed class ModerationCommands
     private readonly IConnectionRoleTracker _roleTracker;
     private readonly IAccountStore _accounts;
     private readonly IRememberTokenStore _rememberTokens;
-    private readonly Action<ulong, string>? _disconnectConnection;
+    private readonly IConnectionDisconnectPort? _disconnectPort;
 
     /// <summary>Initializes a new instance of the <see cref="ModerationCommands"/> class.</summary>
     public ModerationCommands(
@@ -35,7 +35,7 @@ public sealed class ModerationCommands
         IConnectionRoleTracker roleTracker,
         IAccountStore accounts,
         IRememberTokenStore rememberTokens,
-        Action<ulong, string>? disconnectConnection)
+        IConnectionDisconnectPort? disconnectPort)
     {
         _roster = roster ?? throw new ArgumentNullException(nameof(roster));
         _chatModeration = chatModeration ?? throw new ArgumentNullException(nameof(chatModeration));
@@ -43,17 +43,17 @@ public sealed class ModerationCommands
         _roleTracker = roleTracker ?? throw new ArgumentNullException(nameof(roleTracker));
         _accounts = accounts ?? throw new ArgumentNullException(nameof(accounts));
         _rememberTokens = rememberTokens ?? throw new ArgumentNullException(nameof(rememberTokens));
-        _disconnectConnection = disconnectConnection;
+        _disconnectPort = disconnectPort;
     }
 
     /// <summary>Creates the moderation command descriptors and handlers.</summary>
     public IReadOnlyList<ISlashCommand> CreateCommands() =>
     [
-        new DelegateSlashCommand(new CommandDescriptor("mute", [], "/mute <player> [seconds]", "command.mute"), this.ExecuteMuteAsync),
-        new DelegateSlashCommand(new CommandDescriptor("unmute", [], "/unmute <player>", "command.unmute"), this.ExecuteUnmuteAsync),
-        new DelegateSlashCommand(new CommandDescriptor("kick", [], "/kick <player> [reason]", "command.kick"), this.ExecuteKickAsync),
-        new DelegateSlashCommand(new CommandDescriptor("ban", [], "/ban <accountOrPlayer> [reason]", "command.ban"), this.ExecuteBanAsync),
-        new DelegateSlashCommand(new CommandDescriptor("unban", [], "/unban <account>", "command.unban"), this.ExecuteUnbanAsync),
+        new DelegateSlashCommand(new CommandDescriptor("mute", [], "/mute <player> [seconds]", CommandPermissions.Mute), this.ExecuteMuteAsync),
+        new DelegateSlashCommand(new CommandDescriptor("unmute", [], "/unmute <player>", CommandPermissions.Unmute), this.ExecuteUnmuteAsync),
+        new DelegateSlashCommand(new CommandDescriptor("kick", [], "/kick <player> [reason]", CommandPermissions.Kick), this.ExecuteKickAsync),
+        new DelegateSlashCommand(new CommandDescriptor("ban", [], "/ban <accountOrPlayer> [reason]", CommandPermissions.Ban), this.ExecuteBanAsync),
+        new DelegateSlashCommand(new CommandDescriptor("unban", [], "/unban <account>", CommandPermissions.Unban), this.ExecuteUnbanAsync),
     ];
 
     private async Task<CommandOutcome> ExecuteMuteAsync(CommandInvocation invocation, CancellationToken ct)
@@ -168,7 +168,7 @@ public sealed class ModerationCommands
             [.. allowed],
             (target, _) =>
             {
-                _disconnectConnection?.Invoke(target.ConnectionId, reason);
+                _disconnectPort?.DisconnectSession(target.ConnectionId, reason);
                 return Task.FromResult(CommandOutcome.Ok(CommandFeedbackCode.PlayerKicked, target.Name, reason));
             },
             ct).ConfigureAwait(false);
@@ -209,7 +209,7 @@ public sealed class ModerationCommands
         _roleTracker.CollectConnectionsForAccount(account.Id, connections);
         for (int i = 0; i < connections.Count; i++)
         {
-            _disconnectConnection?.Invoke(connections[i], reason);
+            _disconnectPort?.DisconnectSession(connections[i], reason);
         }
 
         return CommandOutcome.Ok(CommandFeedbackCode.PlayerBanned, account.Username, reason);

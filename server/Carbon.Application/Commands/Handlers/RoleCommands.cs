@@ -8,7 +8,6 @@ using Carbon.Abstractions.Commands;
 using Carbon.Abstractions.Permissions;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.World;
-using Carbon.Application.Permissions;
 using Carbon.Contracts.Social;
 
 namespace Carbon.Application.Commands.Handlers;
@@ -23,7 +22,7 @@ public sealed class RoleCommands
     private readonly IOnlinePlayerRoster _roster;
     private readonly IWorldAdminService _world;
     private readonly IAccountStore _accounts;
-    private readonly Action<ulong, string>? _syncConnectionTree;
+    private readonly ICommandTreeSynchronizer? _treeSynchronizer;
 
     /// <summary>Initializes a new instance of the <see cref="RoleCommands"/> class.</summary>
     public RoleCommands(
@@ -32,22 +31,22 @@ public sealed class RoleCommands
         IOnlinePlayerRoster roster,
         IWorldAdminService world,
         IAccountStore accounts,
-        Action<ulong, string>? syncConnectionTree)
+        ICommandTreeSynchronizer? treeSynchronizer)
     {
         _authorization = authorization ?? throw new ArgumentNullException(nameof(authorization));
         _roleTracker = roleTracker ?? throw new ArgumentNullException(nameof(roleTracker));
         _roster = roster ?? throw new ArgumentNullException(nameof(roster));
         _world = world ?? throw new ArgumentNullException(nameof(world));
         _accounts = accounts ?? throw new ArgumentNullException(nameof(accounts));
-        _syncConnectionTree = syncConnectionTree;
+        _treeSynchronizer = treeSynchronizer;
     }
 
     /// <summary>Creates the role-management command descriptors and handlers.</summary>
     public IReadOnlyList<ISlashCommand> CreateCommands() =>
     [
-        new DelegateSlashCommand(new CommandDescriptor("role", [], "/role <accountOrPlayer> <roleId>", "command.role"), this.ExecuteRoleAsync),
-        new DelegateSlashCommand(new CommandDescriptor("op", [], "/op <accountOrPlayer>", "command.op"), this.ExecuteOpAsync),
-        new DelegateSlashCommand(new CommandDescriptor("deop", [], "/deop <accountOrPlayer>", "command.deop"), this.ExecuteDeopAsync),
+        new DelegateSlashCommand(new CommandDescriptor("role", [], "/role <accountOrPlayer> <roleId>", CommandPermissions.Role), this.ExecuteRoleAsync),
+        new DelegateSlashCommand(new CommandDescriptor("op", [], "/op <accountOrPlayer>", CommandPermissions.Op), this.ExecuteOpAsync),
+        new DelegateSlashCommand(new CommandDescriptor("deop", [], "/deop <accountOrPlayer>", CommandPermissions.Deop), this.ExecuteDeopAsync),
     ];
 
     private Task<CommandOutcome> ExecuteRoleAsync(CommandInvocation invocation, CancellationToken ct) =>
@@ -58,7 +57,7 @@ public sealed class RoleCommands
     private Task<CommandOutcome> ExecuteOpAsync(CommandInvocation invocation, CancellationToken ct) =>
         invocation.Args.Length < 1
             ? Task.FromResult(CommandOutcome.Fail(CommandFeedbackCode.InvalidSyntax, "/op <accountOrPlayer>"))
-            : this.ChangeAccountRoleAsync(invocation.Caller, invocation.Args[0], RoleCatalog.OperatorRoleId, ct);
+            : this.ChangeAccountRoleAsync(invocation.Caller, invocation.Args[0], _authorization.CurrentCatalog.OperatorRoleId, ct);
 
     private Task<CommandOutcome> ExecuteDeopAsync(CommandInvocation invocation, CancellationToken ct) =>
         invocation.Args.Length < 1
@@ -109,7 +108,7 @@ public sealed class RoleCommands
         {
             ulong connId = updatedConnections[i];
             string charName = _roster.TryGetCharacterName(connId, out string foundName) ? foundName : account.Username;
-            _syncConnectionTree?.Invoke(connId, charName);
+            _treeSynchronizer?.SyncCommandTreeToConnection(connId, charName);
         }
 
         return CommandOutcome.Ok(CommandFeedbackCode.RoleUpdated, account.Username, newRole.Id);

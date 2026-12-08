@@ -47,12 +47,9 @@ public sealed class BuiltInCommandDependencies
     /// <summary>Gets the time source used for rate limiting.</summary>
     public TimeProvider Time { get; init; } = TimeProvider.System;
 
-    /// <summary>Gets optional delegate disconnecting a live connection (used by <c>/kick</c> and <c>/ban</c>).</summary>
-    public Action<ulong, string>? DisconnectConnection { get; init; }
+    /// <summary>Gets optional port disconnecting a live connection (used by <c>/kick</c> and <c>/ban</c>).</summary>
+    public IConnectionDisconnectPort? DisconnectPort { get; init; }
 
-    /// <summary>Gets optional delegate reloading <c>roles.json</c> and game config documents (<c>/reload</c>).</summary>
-    public Func<(bool Ok, uint ManifestVersion)>? ReloadConfig { get; init; }
-
-    /// <summary>Gets optional delegate triggering clean host shutdown (<c>/stop</c>).</summary>
-    public Action? RequestShutdown { get; init; }
+    /// <summary>Gets optional operational lifecycle port used by <c>/reload</c> and <c>/stop</c>.</summary>
+    public IServerLifecyclePort? ServerLifecycle { get; init; }
 }

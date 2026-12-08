@@ -63,6 +63,7 @@ public sealed class RoleCatalogTests
     {
         const string cyclic = """
             {
+              "schemaVersion": 1,
               "defaultRole": "a",
               "singleplayerCheatsRole": "a",
               "roles": {
@@ -77,6 +78,7 @@ public sealed class RoleCatalogTests
 
         const string missingParent = """
             {
+              "schemaVersion": 1,
               "defaultRole": "a",
               "singleplayerCheatsRole": "a",
               "roles": {
@@ -87,6 +89,20 @@ public sealed class RoleCatalogTests
 
         Action actMissing = static () => RoleCatalog.Parse(missingParent);
         actMissing.Should().Throw<InvalidDataException>();
+
+        const string badSchema = """
+            {
+              "schemaVersion": 2,
+              "defaultRole": "a",
+              "singleplayerCheatsRole": "a",
+              "roles": {
+                "a": { "priority": 1, "inherits": [], "permissions": [] }
+              }
+            }
+            """;
+
+        Action actSchema = static () => RoleCatalog.Parse(badSchema);
+        actSchema.Should().Throw<InvalidDataException>();
     }
 
     [Fact]

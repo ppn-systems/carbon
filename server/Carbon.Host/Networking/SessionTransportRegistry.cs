@@ -3,6 +3,7 @@
 using System;
 using System.Collections.Concurrent;
 using System.Threading;
+using Carbon.Abstractions.Commands;
 using Carbon.Abstractions.World;
 using Nalix.Abstractions.Networking;
 using Nalix.Framework.Injection;
@@ -15,7 +16,7 @@ namespace Carbon.Host.Networking;
 /// authenticated UDP <see cref="DatagramConnection"/> sessions so handlers and world pushes
 /// share one canonical logical session identifier.
 /// </summary>
-internal sealed class SessionTransportRegistry : ISessionTransportRegistry
+internal sealed class SessionTransportRegistry : ISessionTransportRegistry, IConnectionDisconnectPort
 {
     private readonly ConcurrentDictionary<ulong, DatagramConnection> _datagramByStreamId = new();
     private volatile IConnectionHub? _hub;

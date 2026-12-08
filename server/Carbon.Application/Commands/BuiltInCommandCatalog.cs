@@ -17,19 +17,24 @@ public static class BuiltInCommandCatalog
         ArgumentNullException.ThrowIfNull(deps);
 
         List<ISlashCommand> commands = new(36);
-        CommandTreeSynchronizer? sync = null;
+        CommandRegistry? registry = null;
+        CommandTreeSynchronizer sync = new(
+            () => registry?.Ordered ?? commands,
+            deps.Authorization,
+            deps.RoleTracker,
+            deps.Roster,
+            deps.OutboundSink);
 
         commands.AddRange(new GeneralCommands(() => commands, deps.Authorization, deps.Roster, deps.ChatModeration, deps.World).CreateCommands());
-        commands.AddRange(new ModerationCommands(deps.Roster, deps.ChatModeration, deps.World, deps.RoleTracker, deps.Accounts, deps.RememberTokens, deps.DisconnectConnection).CreateCommands());
-        commands.AddRange(new RoleCommands(deps.Authorization, deps.RoleTracker, deps.Roster, deps.World, deps.Accounts, (connId, name) => sync?.SyncCommandTreeToConnection(connId, name)).CreateCommands());
-        commands.AddRange(new LifecycleCommands(deps.World, deps.RoleTracker, deps.ReloadConfig, deps.RequestShutdown, () => sync?.BroadcastCommandTrees()).CreateCommands());
+        commands.AddRange(new ModerationCommands(deps.Roster, deps.ChatModeration, deps.World, deps.RoleTracker, deps.Accounts, deps.RememberTokens, deps.DisconnectPort).CreateCommands());
+        commands.AddRange(new RoleCommands(deps.Authorization, deps.RoleTracker, deps.Roster, deps.World, deps.Accounts, sync).CreateCommands());
+        commands.AddRange(new LifecycleCommands(deps.World, deps.RoleTracker, deps.ServerLifecycle, sync).CreateCommands());
         commands.AddRange(new NavigationCommands(deps.Roster, deps.World, deps.ZoneTransfer ?? deps.World as Carbon.Abstractions.World.IWorldZoneTransferService, deps.World.TileSize).CreateCommands());
         commands.AddRange(new InventoryCommands(deps.Roster, deps.World).CreateCommands());
         commands.AddRange(new CombatCommands(deps.Roster, deps.World).CreateCommands());
         commands.AddRange(new EnvironmentCommands(deps.Authorization, deps.World).CreateCommands());
 
-        CommandRegistry registry = new(commands);
-        sync = new CommandTreeSynchronizer(registry, deps.Authorization, deps.RoleTracker, deps.Roster, deps.OutboundSink);
+        registry = new CommandRegistry(commands);
         CommandRateLimiter rateLimiter = new(deps.Time);
         CommandAuditLogger auditLogger = new(deps.Logger);
         return new CommandDispatcher(registry, rateLimiter, auditLogger, sync, deps.Authorization);

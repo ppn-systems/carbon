@@ -25,8 +25,17 @@ public static class RoleCatalogCompiler
             throw new InvalidDataException("roles.json root must be a JSON object.");
         }
 
+        if (!root.TryGetProperty("schemaVersion", out JsonElement schemaElem) ||
+            !schemaElem.TryGetInt32(out int schemaVersion) ||
+            schemaVersion != 1)
+        {
+            throw new InvalidDataException("roles.json must declare integer schemaVersion == 1.");
+        }
+
         string defaultRole = ReadRequiredString(root, "defaultRole").ToLowerInvariant();
         string spCheatsRole = ReadRequiredString(root, "singleplayerCheatsRole").ToLowerInvariant();
+        string operatorRole = ReadOptionalString(root, "operatorRole")?.ToLowerInvariant() ?? RoleCatalog.DefaultOperatorRoleId;
+        string ownerRole = ReadOptionalString(root, "ownerRole")?.ToLowerInvariant() ?? spCheatsRole;
         if (!root.TryGetProperty("roles", out JsonElement rolesElem) || rolesElem.ValueKind != JsonValueKind.Object)
         {
             throw new InvalidDataException("roles.json must define a 'roles' object.");
@@ -69,7 +78,20 @@ public static class RoleCatalogCompiler
         return new RoleCatalog(
             defaultRole,
             spCheatsRole,
+            rawRoles.ContainsKey(operatorRole) ? operatorRole : spCheatsRole,
+            rawRoles.ContainsKey(ownerRole) ? ownerRole : spCheatsRole,
             compiled.ToFrozenDictionary(StringComparer.OrdinalIgnoreCase));
+    }
+
+    private static string? ReadOptionalString(JsonElement parent, string propertyName)
+    {
+        if (!parent.TryGetProperty(propertyName, out JsonElement elem) || elem.ValueKind != JsonValueKind.String)
+        {
+            return null;
+        }
+
+        string? value = elem.GetString();
+        return string.IsNullOrWhiteSpace(value) ? null : value.Trim();
     }
 
     private static CompiledRole CompileRole(

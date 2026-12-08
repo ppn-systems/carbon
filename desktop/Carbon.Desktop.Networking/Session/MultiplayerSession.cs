@@ -582,8 +582,7 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxHandl
     {
         lock (_world.Gate)
         {
-            _world.DyingMonsters.Advance(fdt);
-            _world.RecentlyDespawnedMonsters.Advance(fdt);
+            _world.MonsterDeaths.Advance(fdt);
 
             foreach (KeyValuePair<ulong, RemoteEntityState> kvp in _world.RemoteEntities)
             {
@@ -622,7 +621,7 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxHandl
     {
         lock (_world.Gate)
         {
-            return _world.DyingMonsters.CopyTo(destination);
+            return _world.MonsterDeaths.CopyDyingTo(destination);
         }
     }
 
@@ -1133,9 +1132,7 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxHandl
         {
             _world.DiscardPending();
 
-            _world.RemoteEntities.Clear();
-            _world.DyingMonsters.Clear();
-            _world.RecentlyDespawnedMonsters.Clear();
+            _world.ClearEntities();
             _chunkRequests.Reset();
             _combatEvents.Clear();
             _propImpactEvents.Clear();

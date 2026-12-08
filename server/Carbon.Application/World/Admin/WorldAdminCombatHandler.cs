@@ -29,12 +29,12 @@ namespace Carbon.Application.World.Admin;
 /// </summary>
 internal sealed class WorldAdminCombatHandler
 {
-    private readonly AuthoritativeWorld _world;
+    private readonly IWorldAdminHost _world;
     private readonly List<ulong> _killScratch = new(64);
     private readonly List<PlayerState> _playerKillScratch = new(16);
     private readonly List<(ulong ConnectionId, string Name, float DistSq)> _selectorScratch = new(32);
 
-    public WorldAdminCombatHandler(AuthoritativeWorld world) => _world = world;
+    public WorldAdminCombatHandler(IWorldAdminHost world) => _world = world;
 
     public AdminWorldOutcome SummonCreatureLocked(AdminWorldRequest req)
     {
@@ -44,10 +44,10 @@ internal sealed class WorldAdminCombatHandler
             return AdminWorldOutcome.Failed(OpStatus.Invalid);
         }
 
-        if (!_world.AdminCreatureCatalog.TryGetIndex(monsterId, out ushort monsterIdx))
+        if (!_world.CreatureCatalog.TryGetIndex(monsterId, out ushort monsterIdx))
         {
             bool found = false;
-            ReadOnlySpan<MonsterDefinition> defs = _world.AdminCreatureCatalog.Definitions;
+            ReadOnlySpan<MonsterDefinition> defs = _world.CreatureCatalog.Definitions;
             for (int i = 0; i < defs.Length; i++)
             {
                 if (string.Equals(defs[i].Id, monsterId, StringComparison.OrdinalIgnoreCase))
@@ -65,10 +65,10 @@ internal sealed class WorldAdminCombatHandler
         }
 
         int count = (int)Math.Clamp(req.IntArg0 <= 0L ? 1L : req.IntArg0, 1L, 20L);
-        PlayerState? anchor = _world.AdminResolveTargetPlayerLocked(req.ActorConnectionId, 0UL);
+        PlayerState? anchor = _world.ResolveTargetPlayerLocked(req.ActorConnectionId, 0UL);
         Vector2 origin = anchor is not null
-            ? _world.AdminSimulation.Entities.GetTransform(anchor.Entity).Position
-            : _world.AdminChunkWorld.SpawnWorldPosition;
+            ? _world.Simulation.Entities.GetTransform(anchor.Entity).Position
+            : _world.ChunkWorld.SpawnWorldPosition;
         Vector2 center = origin;
         if ((req.IntArg1 & 1L) != 0)
         {
@@ -81,13 +81,13 @@ internal sealed class WorldAdminCombatHandler
             center = new Vector2((tileX + 0.5f) * _world.TileSize, (tileY + 0.5f) * _world.TileSize);
         }
 
-        MonsterDefinition def = _world.AdminCreatureCatalog.GetDefinition(monsterIdx);
-        float originDist = Vector2.Distance(center, _world.AdminChunkWorld.SpawnWorldPosition);
-        bool isNight = _world.AdminCreatures.Spawner.IsNight;
-        ScaledMonsterStats baseStats = _world.AdminCreatures.Spawner.Scaling.Compute(originDist, isNight, def);
+        MonsterDefinition def = _world.CreatureCatalog.GetDefinition(monsterIdx);
+        float originDist = Vector2.Distance(center, _world.ChunkWorld.SpawnWorldPosition);
+        bool isNight = _world.Creatures.Spawner.IsNight;
+        ScaledMonsterStats baseStats = _world.Creatures.Spawner.Scaling.Compute(originDist, isNight, def);
         MonsterRank rank = def.IsBoss ? MonsterRank.Boss : (def.IsElite ? MonsterRank.Elite : MonsterRank.Normal);
-        ScaledMonsterStats stats = MonsterRankPolicy.ApplyRank(_world.AdminCreatures.Spawner.Ranks, in baseStats, rank);
-        CellCoord cell = _world.AdminCreatures.Spawner.GetCell(center);
+        ScaledMonsterStats stats = MonsterRankPolicy.ApplyRank(_world.Creatures.Spawner.Ranks, in baseStats, rank);
+        CellCoord cell = _world.Creatures.Spawner.GetCell(center);
 
         float spread = _world.TileSize * 2f;
         for (int i = 0; i < count; i++)
@@ -95,13 +95,13 @@ internal sealed class WorldAdminCombatHandler
             float angle = MathF.Tau * i / Math.Max(1, count);
             Vector2 pos = count == 1 ? center + new Vector2(_world.TileSize, 0f) : center + (new Vector2(MathF.Cos(angle), MathF.Sin(angle)) * spread);
             _ = MonsterFactory.Spawn(
-                _world.AdminSimulation,
-                _world.AdminCreatureCatalog,
+                _world.Simulation,
+                _world.CreatureCatalog,
                 monsterIdx,
                 pos,
                 in stats,
-                AuthoritativeWorld.AdminMonsterLayer,
-                AuthoritativeWorld.AdminPlayerLayer,
+                _world.MonsterLayer,
+                _world.PlayerLayer,
                 cell,
                 rank);
         }
@@ -124,7 +124,7 @@ internal sealed class WorldAdminCombatHandler
         {
             int killed = 0;
             _killScratch.Clear();
-            foreach (KeyValuePair<ulong, NpcActorMeta> kvp in _world.AdminActorsByNetworkId)
+            foreach (KeyValuePair<ulong, NpcActorMeta> kvp in _world.ActorsByNetworkId)
             {
                 if (kvp.Value.Kind == EntityKind.Monster)
                 {
@@ -135,35 +135,35 @@ internal sealed class WorldAdminCombatHandler
             for (int i = 0; i < _killScratch.Count; i++)
             {
                 ulong netId = _killScratch[i];
-                if (_world.AdminSimulation.TryGetEntityByNetworkId(netId, out Entity monster) && _world.AdminSimulation.Entities.IsAlive(monster))
+                if (_world.Simulation.TryGetEntityByNetworkId(netId, out Entity monster) && _world.Simulation.Entities.IsAlive(monster))
                 {
-                    Vector2 pos = _world.AdminSimulation.Entities.HasTransform(monster) ? _world.AdminSimulation.Entities.GetTransform(monster).Position : Vector2.Zero;
-                    _world.AdminQueueCombatHitLocked(pos, 0UL, netId, 999999f, 0f, false, true);
-                    _world.AdminSimulation.DespawnEntity(monster);
+                    Vector2 pos = _world.Simulation.Entities.HasTransform(monster) ? _world.Simulation.Entities.GetTransform(monster).Position : Vector2.Zero;
+                    _world.QueueCombatHitLocked(pos, 0UL, netId, 999999f, 0f, false, true);
+                    _world.Simulation.DespawnEntity(monster);
                     killed++;
                 }
 
-                _ = _world.AdminActorsByNetworkId.Remove(netId);
+                _ = _world.ActorsByNetworkId.Remove(netId);
             }
 
             return new AdminWorldOutcome(OpStatus.Ok, killed.ToString(CultureInfo.InvariantCulture), "monsters");
         }
 
-        PlayerState? target = _world.AdminResolveTargetPlayerLocked(req.TargetConnectionId, req.ActorConnectionId);
+        PlayerState? target = _world.ResolveTargetPlayerLocked(req.TargetConnectionId, req.ActorConnectionId);
         if (target is null || target.IsDead)
         {
             return AdminWorldOutcome.Failed(OpStatus.NotFound);
         }
 
         target.IsGodMode = false;
-        Vector2 deathPos = _world.AdminSimulation.Entities.GetTransform(target.Entity).Position;
-        _world.AdminKillPlayerLocked(target, 0UL, deathPos, DeathCause.Unknown);
+        Vector2 deathPos = _world.Simulation.Entities.GetTransform(target.Entity).Position;
+        _world.KillPlayerLocked(target, 0UL, deathPos, DeathCause.Unknown);
         return new AdminWorldOutcome(OpStatus.Ok, target.SourceCharacter.Name);
     }
 
     public AdminWorldOutcome HealPlayerLocked(AdminWorldRequest req)
     {
-        PlayerState? target = _world.AdminResolveTargetPlayerLocked(req.TargetConnectionId, req.ActorConnectionId);
+        PlayerState? target = _world.ResolveTargetPlayerLocked(req.TargetConnectionId, req.ActorConnectionId);
         if (target is null)
         {
             return AdminWorldOutcome.Failed(OpStatus.NotFound);
@@ -171,16 +171,16 @@ internal sealed class WorldAdminCombatHandler
 
         if (target.IsDead)
         {
-            _world.AdminRespawnLocked(target, teleportToSanctuary: false);
+            _world.RespawnLocked(target, teleportToSanctuary: false);
         }
         else
         {
-            _world.AdminSimulation.Entities.SetHealth(target.Entity, new HealthComponent(target.Stats.MaxHealth, target.Stats.MaxHealth));
-            _world.AdminSimulation.MarkDirty(target.Entity, EntityDirtyMask.Health);
+            _world.Simulation.Entities.SetHealth(target.Entity, new HealthComponent(target.Stats.MaxHealth, target.Stats.MaxHealth));
+            _world.Simulation.MarkDirty(target.Entity, EntityDirtyMask.Health);
             target.RefillVitals();
             OxygenService.RefillBreath(target);
             target.IsStatsDirty = true;
-            _world.AdminMarkCharacterDirtyLocked(target, inventoryChanged: false);
+            _world.MarkCharacterDirtyLocked(target, inventoryChanged: false);
         }
 
         return new AdminWorldOutcome(OpStatus.Ok, target.SourceCharacter.Name);
@@ -188,15 +188,15 @@ internal sealed class WorldAdminCombatHandler
 
     public AdminWorldOutcome FeedPlayerLocked(AdminWorldRequest req)
     {
-        PlayerState? target = _world.AdminResolveTargetPlayerLocked(req.TargetConnectionId, req.ActorConnectionId);
+        PlayerState? target = _world.ResolveTargetPlayerLocked(req.TargetConnectionId, req.ActorConnectionId);
         if (target is null)
         {
             return AdminWorldOutcome.Failed(OpStatus.NotFound);
         }
 
-        if (_world.AdminSimulation.Entities.HasComponent<NeedsComponent>(target.Entity))
+        if (_world.Simulation.Entities.HasComponent<NeedsComponent>(target.Entity))
         {
-            ref NeedsComponent needs = ref _world.AdminSimulation.Entities.GetComponent<NeedsComponent>(target.Entity);
+            ref NeedsComponent needs = ref _world.Simulation.Entities.GetComponent<NeedsComponent>(target.Entity);
             needs.Food = needs.FoodMax;
             needs.Rest = needs.RestMax;
             needs.Malnutrition = 0f;
@@ -206,26 +206,26 @@ internal sealed class WorldAdminCombatHandler
         }
 
         target.IsStatsDirty = true;
-        _world.AdminMarkCharacterDirtyLocked(target, inventoryChanged: false);
+        _world.MarkCharacterDirtyLocked(target, inventoryChanged: false);
         return new AdminWorldOutcome(OpStatus.Ok, target.SourceCharacter.Name);
     }
 
     public AdminWorldOutcome ApplyStatusEffectLocked(AdminWorldRequest req)
     {
-        PlayerState? target = _world.AdminResolveTargetPlayerLocked(req.TargetConnectionId, req.ActorConnectionId);
+        PlayerState? target = _world.ResolveTargetPlayerLocked(req.TargetConnectionId, req.ActorConnectionId);
         if (target is null || target.IsDead)
         {
             return AdminWorldOutcome.Failed(OpStatus.NotFound);
         }
 
-        if (!_world.AdminStatusEffects.Catalog.TryGetByKey(req.StringArg0.Trim(), out StatusEffectDefinition def))
+        if (!_world.StatusEffects.Catalog.TryGetByKey(req.StringArg0.Trim(), out StatusEffectDefinition def))
         {
             return AdminWorldOutcome.Failed(OpStatus.Invalid, req.StringArg0);
         }
 
         float duration = req.FloatArg0 > 0f ? Math.Clamp(req.FloatArg0, 1f, 3600f) : 30f;
         byte level = (byte)Math.Clamp(req.IntArg0 <= 0L ? 1L : req.IntArg0, 1L, 10L);
-        _ = _world.AdminStatusEffects.Apply(target.Entity, def, Entity.Null, StatusSource.None, 0, duration, level: level);
+        _ = _world.StatusEffects.Apply(target.Entity, def, Entity.Null, StatusSource.None, 0, duration, level: level);
         target.StatusSyncedVersion = uint.MaxValue;
         target.IsPersistenceDirty = true;
         return new AdminWorldOutcome(
@@ -238,13 +238,13 @@ internal sealed class WorldAdminCombatHandler
 
     public AdminWorldOutcome ClearStatusEffectsLocked(AdminWorldRequest req)
     {
-        PlayerState? target = _world.AdminResolveTargetPlayerLocked(req.TargetConnectionId, req.ActorConnectionId);
+        PlayerState? target = _world.ResolveTargetPlayerLocked(req.TargetConnectionId, req.ActorConnectionId);
         if (target is null)
         {
             return AdminWorldOutcome.Failed(OpStatus.NotFound);
         }
 
-        _world.AdminStatusEffects.Clear(target.Entity);
+        _world.StatusEffects.Clear(target.Entity);
         target.StatusSyncedVersion = uint.MaxValue;
         target.IsPersistenceDirty = true;
         return new AdminWorldOutcome(OpStatus.Ok, target.SourceCharacter.Name);
@@ -252,7 +252,7 @@ internal sealed class WorldAdminCombatHandler
 
     public AdminWorldOutcome ToggleGodModeLocked(AdminWorldRequest req)
     {
-        PlayerState? target = _world.AdminResolveTargetPlayerLocked(req.TargetConnectionId, req.ActorConnectionId);
+        PlayerState? target = _world.ResolveTargetPlayerLocked(req.TargetConnectionId, req.ActorConnectionId);
         if (target is null)
         {
             return AdminWorldOutcome.Failed(OpStatus.NotFound);
@@ -271,7 +271,7 @@ internal sealed class WorldAdminCombatHandler
 
         if (selector.Kind == TargetSelectorKind.Self)
         {
-            PlayerState? self = _world.AdminResolveTargetPlayerLocked(req.ActorConnectionId, 0UL);
+            PlayerState? self = _world.ResolveTargetPlayerLocked(req.ActorConnectionId, 0UL);
             if (self is null)
             {
                 return AdminWorldOutcome.Failed(OpStatus.Forbidden);
@@ -283,20 +283,20 @@ internal sealed class WorldAdminCombatHandler
             }
 
             self.IsGodMode = false;
-            Vector2 selfDeathPos = _world.AdminSimulation.Entities.GetTransform(self.Entity).Position;
-            _world.AdminKillPlayerLocked(self, 0UL, selfDeathPos, DeathCause.Unknown);
+            Vector2 selfDeathPos = _world.Simulation.Entities.GetTransform(self.Entity).Position;
+            _world.KillPlayerLocked(self, 0UL, selfDeathPos, DeathCause.Unknown);
             return new AdminWorldOutcome(OpStatus.Ok, self.SourceCharacter.Name, "player");
         }
 
-        PlayerState? anchor = req.ActorConnectionId != 0UL ? _world.AdminResolveTargetPlayerLocked(req.ActorConnectionId, 0UL) : null;
+        PlayerState? anchor = req.ActorConnectionId != 0UL ? _world.ResolveTargetPlayerLocked(req.ActorConnectionId, 0UL) : null;
         if (req.ActorConnectionId != 0UL && anchor is null)
         {
             return AdminWorldOutcome.Failed(OpStatus.NotFound);
         }
 
         Vector2 origin = anchor is not null
-            ? _world.AdminSimulation.Entities.GetTransform(anchor.Entity).Position
-            : _world.AdminChunkWorld.SpawnWorldPosition;
+            ? _world.Simulation.Entities.GetTransform(anchor.Entity).Position
+            : _world.ChunkWorld.SpawnWorldPosition;
         int limit = selector.EffectiveLimit;
         int totalKilled = 0;
         int killedPlayers = 0;
@@ -304,68 +304,30 @@ internal sealed class WorldAdminCombatHandler
 
         if (selector.AllowsNonPlayerEntities)
         {
-            _killScratch.Clear();
-            foreach (KeyValuePair<ulong, NpcActorMeta> kvp in _world.AdminActorsByNetworkId)
-            {
-                if (kvp.Value.Kind != EntityKind.Monster)
-                {
-                    continue;
-                }
-
-                if (!_world.AdminSimulation.TryGetEntityByNetworkId(kvp.Key, out Entity mob) || !_world.AdminSimulation.Entities.IsAlive(mob))
-                {
-                    continue;
-                }
-
-                Vector2 pos = _world.AdminSimulation.Entities.HasTransform(mob) ? _world.AdminSimulation.Entities.GetTransform(mob).Position : origin;
-                float distTiles = Vector2.Distance(pos, origin) / _world.TileSize;
-                string creatureId = this.ResolveMonsterIdLocked(kvp.Value.ArchetypeId);
-                if (selector.MatchesMonster(creatureId, kvp.Value.Name, distTiles))
-                {
-                    _killScratch.Add(kvp.Key);
-                }
-            }
-
+            WorldSelectorEvaluator.CollectMatchingMonstersLocked(_world, selector, origin, _killScratch);
             for (int i = 0; i < _killScratch.Count && totalKilled < limit; i++)
             {
                 ulong netId = _killScratch[i];
-                if (_world.AdminSimulation.TryGetEntityByNetworkId(netId, out Entity monster) && _world.AdminSimulation.Entities.IsAlive(monster))
+                if (_world.Simulation.TryGetEntityByNetworkId(netId, out Entity monster) && _world.Simulation.Entities.IsAlive(monster))
                 {
-                    Vector2 pos = _world.AdminSimulation.Entities.HasTransform(monster) ? _world.AdminSimulation.Entities.GetTransform(monster).Position : Vector2.Zero;
-                    _world.AdminQueueCombatHitLocked(pos, 0UL, netId, 999999f, 0f, false, true);
-                    _world.AdminSimulation.DespawnEntity(monster);
+                    Vector2 pos = _world.Simulation.Entities.HasTransform(monster) ? _world.Simulation.Entities.GetTransform(monster).Position : Vector2.Zero;
+                    _world.QueueCombatHitLocked(pos, 0UL, netId, 999999f, 0f, false, true);
+                    _world.Simulation.DespawnEntity(monster);
                     totalKilled++;
                 }
 
-                _ = _world.AdminActorsByNetworkId.Remove(netId);
+                _ = _world.ActorsByNetworkId.Remove(netId);
             }
         }
 
         if (selector.AllowsPlayers && totalKilled < limit)
         {
-            _selectorScratch.Clear();
+            WorldSelectorEvaluator.CollectMatchingPlayersLocked(_world, selector, origin, includeDead: false, _selectorScratch);
+            WorldSelectorEvaluator.SortOrShuffleMatches(selector.Kind, _selectorScratch);
             _playerKillScratch.Clear();
-            foreach (KeyValuePair<ulong, PlayerState> kvp in _world.AdminPlayers)
-            {
-                PlayerState ps = kvp.Value;
-                if (ps.IsDead || !_world.AdminSimulation.Entities.HasTransform(ps.Entity))
-                {
-                    continue;
-                }
-
-                Vector2 pos = _world.AdminSimulation.Entities.GetTransform(ps.Entity).Position;
-                float distSq = Vector2.DistanceSquared(pos, origin);
-                float distTiles = MathF.Sqrt(distSq) / _world.TileSize;
-                if (selector.MatchesPlayer(ps.SourceCharacter.Name, distTiles))
-                {
-                    _selectorScratch.Add((kvp.Key, ps.SourceCharacter.Name, distSq));
-                }
-            }
-
-            WorldAdminNavigationHandler.SortOrShuffleSelectorMatches(selector.Kind, _selectorScratch);
             for (int i = 0; i < _selectorScratch.Count && totalKilled < limit; i++)
             {
-                if (_world.AdminPlayers.TryGetByConnection(_selectorScratch[i].ConnectionId, out PlayerState? victim) && !victim.IsDead)
+                if (_world.Players.TryGetByConnection(_selectorScratch[i].ConnectionId, out PlayerState? victim) && !victim.IsDead)
                 {
                     _playerKillScratch.Add(victim);
                     totalKilled++;
@@ -376,8 +338,8 @@ internal sealed class WorldAdminCombatHandler
             {
                 PlayerState victim = _playerKillScratch[i];
                 victim.IsGodMode = false;
-                Vector2 dPos = _world.AdminSimulation.Entities.GetTransform(victim.Entity).Position;
-                _world.AdminKillPlayerLocked(victim, 0UL, dPos, DeathCause.Unknown);
+                Vector2 dPos = _world.Simulation.Entities.GetTransform(victim.Entity).Position;
+                _world.KillPlayerLocked(victim, 0UL, dPos, DeathCause.Unknown);
                 killedPlayers++;
                 lastPlayerName = victim.SourceCharacter.Name;
             }
@@ -386,19 +348,5 @@ internal sealed class WorldAdminCombatHandler
         return killedPlayers == 1 && totalKilled == 1
             ? new AdminWorldOutcome(OpStatus.Ok, lastPlayerName, "player")
             : new AdminWorldOutcome(OpStatus.Ok, totalKilled.ToString(CultureInfo.InvariantCulture), "entities");
-    }
-
-    private string ResolveMonsterIdLocked(ushort archetypeId)
-    {
-        ReadOnlySpan<MonsterDefinition> defs = _world.AdminCreatureCatalog.Definitions;
-        for (int i = 0; i < defs.Length; i++)
-        {
-            if (defs[i].ArchetypeId == archetypeId)
-            {
-                return defs[i].Id;
-            }
-        }
-
-        return string.Empty;
     }
 }

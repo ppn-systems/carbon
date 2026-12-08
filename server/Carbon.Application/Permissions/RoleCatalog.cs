@@ -13,24 +13,30 @@ namespace Carbon.Application.Permissions;
 /// </summary>
 public sealed class RoleCatalog : IRoleCatalog
 {
-    /// <summary>Canonical role identifier for server owners.</summary>
-    public const string OwnerRoleId = "owner";
+    /// <summary>Canonical default role identifier for server owners.</summary>
+    public const string DefaultOwnerRoleId = "owner";
 
-    /// <summary>Canonical role identifier assigned by <c>/op</c>.</summary>
-    public const string OperatorRoleId = "admin";
+    /// <summary>Canonical default role identifier assigned by <c>/op</c>.</summary>
+    public const string DefaultOperatorRoleId = "admin";
 
     private readonly FrozenDictionary<string, CompiledRole> _roles;
 
     internal RoleCatalog(
         string defaultRoleId,
         string singleplayerCheatsRoleId,
+        string operatorRoleId,
+        string ownerRoleId,
         FrozenDictionary<string, CompiledRole> roles)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(defaultRoleId);
         ArgumentException.ThrowIfNullOrWhiteSpace(singleplayerCheatsRoleId);
+        ArgumentException.ThrowIfNullOrWhiteSpace(operatorRoleId);
+        ArgumentException.ThrowIfNullOrWhiteSpace(ownerRoleId);
         _roles = roles ?? throw new ArgumentNullException(nameof(roles));
         this.DefaultRoleId = defaultRoleId;
         this.SingleplayerCheatsRoleId = singleplayerCheatsRoleId;
+        this.OperatorRoleId = operatorRoleId;
+        this.OwnerRoleId = ownerRoleId;
     }
 
     /// <summary>Gets the built-in fallback catalog used when <c>roles.json</c> is absent in unit tests.</summary>
@@ -82,6 +88,12 @@ public sealed class RoleCatalog : IRoleCatalog
 
     /// <inheritdoc/>
     public string SingleplayerCheatsRoleId { get; }
+
+    /// <inheritdoc/>
+    public string OperatorRoleId { get; }
+
+    /// <inheritdoc/>
+    public string OwnerRoleId { get; }
 
     /// <inheritdoc/>
     public IReadOnlyCollection<CompiledRole> Roles => _roles.Values;

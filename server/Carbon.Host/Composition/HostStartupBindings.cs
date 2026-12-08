@@ -1,0 +1,115 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using Carbon.Abstractions.Chat;
+using Carbon.Abstractions.Commands;
+using Carbon.Abstractions.Identity;
+using Carbon.Abstractions.Permissions;
+using Carbon.Abstractions.Social;
+using Carbon.Abstractions.World;
+using Carbon.Handlers.Commands;
+using Carbon.Handlers.Config;
+using Carbon.Handlers.Entities;
+using Carbon.Handlers.Identity;
+using Carbon.Handlers.Items;
+using Carbon.Handlers.Maps;
+using Carbon.Handlers.Social;
+using Carbon.Host.Networking;
+using Carbon.Infrastructure.Config;
+using Carbon.Infrastructure.Configuration;
+using Microsoft.Extensions.Logging;
+using Nalix.Hosting;
+using Nalix.Hosting.Protocols;
+using Nalix.Network.Options;
+using Nalix.Runtime.Middleware.Standard;
+
+namespace Carbon.Host.Composition;
+
+/// <summary>
+/// Registers Nalix packet handlers, middleware, and network protocol bindings for <see cref="Startup"/> (SRP).
+/// </summary>
+internal static class HostStartupBindings
+{
+    internal static INetworkApplicationBuilder RegisterHandlers(
+        INetworkApplicationBuilder builder,
+        HostRuntimeOptions options,
+        IAuthService authService,
+        IAuthoritativeWorld world,
+        SessionTransportRegistry transportRegistry,
+        GameConfigStore configStore,
+        ILogger logger,
+        IChatService? chat,
+        ISocialService? social,
+        IConnectionRoleTracker? roleTracker,
+        ICommandDispatcher? commandDispatcher,
+        IOnlinePlayerRoster? commandRoster)
+    {
+        builder = builder
+            .MapHandlers(() => new IdentityHandlers(authService, world, transportRegistry, configStore, singleplayerLoopbackOnly: options.Singleplayer, roleTracker: roleTracker, commandDispatcher: commandDispatcher))
+            .MapHandlers(() => new ConfigHandlers(configStore))
+            .MapHandlers(() => new MapHandlers(world, transportRegistry, world))
+            .MapHandlers(() => new EntityHandlers(world, transportRegistry))
+            .MapHandlers(() => new ItemHandlers(world, transportRegistry))
+            .ConfigureDispatchOptions(o =>
+            {
+                _ = o.WithMiddleware(new PermissionMiddleware())
+                     .WithMiddleware(new RateLimitMiddleware())
+                     .WithMiddleware(new TimeoutMiddleware())
+                     .WithErrorHandling((ex, opcode) =>
+                         logger.LogError(ex, "Dispatch error on opcode 0x{Opcode:X4}", opcode));
+            });
+
+        if (chat is not null)
+        {
+            builder = builder.MapHandlers(() => new ChatHandlers(chat, transportRegistry));
+        }
+
+        if (social is not null)
+        {
+            builder = builder.MapHandlers(() => new SocialHandlers(social, transportRegistry));
+        }
+
+        if (commandDispatcher is not null && roleTracker is not null && commandRoster is not null)
+        {
+            builder = builder.MapHandlers(() => new CommandHandlers(commandDispatcher, roleTracker, commandRoster, transportRegistry, () => world.CurrentTick));
+        }
+
+        return builder;
+    }
+
+    internal static INetworkApplicationBuilder BindTransports(INetworkApplicationBuilder builder, HostRuntimeOptions options)
+    {
+        IProtocolBindingBuilder tcpBinding = builder.MapTcp<DefaultProtocol>();
+        if (options.TcpPort is ushort tcpPort)
+        {
+            tcpBinding = tcpBinding.OnPort(tcpPort);
+        }
+
+        builder = tcpBinding.Bind()
+            .MapDatagram<DefaultProtocol>()
+                .OnPort(options.UdpPort)
+                .Bind();
+
+        if (!options.EnableWebSocket || options.WebSocketPort == 0)
+        {
+            return builder;
+        }
+
+        if (options.WebSocketHost is { Length: > 0 } wsHost)
+        {
+            builder = builder.Configure<NetworkWebSocketOptions>(o => o.Host = wsHost);
+        }
+
+        IWebSocketBindingBuilder wsBinding = builder.MapWebSocket<DefaultProtocol>();
+        if (options.WebSocketPort is ushort wsPort)
+        {
+            wsBinding = wsBinding.OnPort(wsPort);
+        }
+
+        if (options.WebSocketPath is { Length: > 0 } wsPath)
+        {
+            wsBinding = wsBinding.WithPath(wsPath);
+        }
+
+        return wsBinding.Bind();
+    }
+}

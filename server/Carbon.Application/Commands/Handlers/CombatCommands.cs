@@ -6,6 +6,7 @@ using System.Globalization;
 using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Commands;
+using Carbon.Abstractions.Permissions;
 using Carbon.Abstractions.World;
 using Carbon.Application.Commands.Selectors;
 using Carbon.Contracts.Common;
@@ -32,12 +33,12 @@ public sealed class CombatCommands
     /// <summary>Creates the combat command descriptors and handlers.</summary>
     public IReadOnlyList<ISlashCommand> CreateCommands() =>
     [
-        new DelegateSlashCommand(new CommandDescriptor("summon", [], "/summon <monster> [x y] [count]", "command.summon"), this.ExecuteSummonAsync),
-        new DelegateSlashCommand(new CommandDescriptor("kill", [], "/kill [player|monsters]", "command.kill"), this.ExecuteKillAsync),
-        new DelegateSlashCommand(new CommandDescriptor("heal", [], "/heal [player]", "command.heal"), this.ExecuteHealAsync),
-        new DelegateSlashCommand(new CommandDescriptor("feed", [], "/feed [player]", "command.feed"), this.ExecuteFeedAsync),
-        new DelegateSlashCommand(new CommandDescriptor("effect", [], "/effect [player] <clear|effect> [seconds] [level]", "command.effect"), this.ExecuteEffectAsync),
-        new DelegateSlashCommand(new CommandDescriptor("god", [], "/god [player] [on|off]", "command.god"), this.ExecuteGodAsync),
+        new DelegateSlashCommand(new CommandDescriptor("summon", [], "/summon <monster> [x y] [count]", CommandPermissions.Summon), this.ExecuteSummonAsync),
+        new DelegateSlashCommand(new CommandDescriptor("kill", [], "/kill [player|monsters]", CommandPermissions.Kill), this.ExecuteKillAsync),
+        new DelegateSlashCommand(new CommandDescriptor("heal", [], "/heal [player]", CommandPermissions.Heal), this.ExecuteHealAsync),
+        new DelegateSlashCommand(new CommandDescriptor("feed", [], "/feed [player]", CommandPermissions.Feed), this.ExecuteFeedAsync),
+        new DelegateSlashCommand(new CommandDescriptor("effect", [], "/effect [player] <clear|effect> [seconds] [level]", CommandPermissions.Effect), this.ExecuteEffectAsync),
+        new DelegateSlashCommand(new CommandDescriptor("god", [], "/god [player] [on|off]", CommandPermissions.God), this.ExecuteGodAsync),
     ];
 
     private async Task<CommandOutcome> ExecuteSummonAsync(CommandInvocation invocation, CancellationToken ct)

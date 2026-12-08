@@ -13,57 +13,57 @@ namespace Carbon.Application.World.Admin;
 /// </summary>
 internal sealed class WorldAdminEnvironmentHandler
 {
-    private readonly AuthoritativeWorld _world;
+    private readonly IWorldAdminHost _world;
 
-    public WorldAdminEnvironmentHandler(AuthoritativeWorld world) => _world = world;
+    public WorldAdminEnvironmentHandler(IWorldAdminHost world) => _world = world;
 
     public AdminWorldOutcome SetTimeLocked(AdminWorldRequest req)
     {
-        _world.AdminEnvironment.SetTimeOfDayHours(req.FloatArg0, _world.CurrentTick, _world.TickRate);
+        _world.Environment.SetTimeOfDayHours(req.FloatArg0, _world.CurrentTick, _world.TickRate);
         this.QueueEnvironmentSyncForAllPlayersLocked();
-        float hour = _world.AdminEnvironment.ComputeTimeOfDayHours(_world.CurrentTick, _world.TickRate);
+        float hour = _world.Environment.ComputeTimeOfDayHours(_world.CurrentTick, _world.TickRate);
         return new AdminWorldOutcome(OpStatus.Ok, hour.ToString("0.0", CultureInfo.InvariantCulture));
     }
 
     public AdminWorldOutcome AddTimeLocked(AdminWorldRequest req)
     {
-        _world.AdminEnvironment.AddTimeTicks(req.IntArg0, _world.TickRate);
+        _world.Environment.AddTimeTicks(req.IntArg0, _world.TickRate);
         this.QueueEnvironmentSyncForAllPlayersLocked();
-        float hour = _world.AdminEnvironment.ComputeTimeOfDayHours(_world.CurrentTick, _world.TickRate);
+        float hour = _world.Environment.ComputeTimeOfDayHours(_world.CurrentTick, _world.TickRate);
         return new AdminWorldOutcome(OpStatus.Ok, hour.ToString("0.0", CultureInfo.InvariantCulture));
     }
 
     public AdminWorldOutcome FreezeTimeLocked(AdminWorldRequest req)
     {
-        _world.AdminEnvironment.SetFreeze(req.BoolArg, _world.CurrentTick, _world.TickRate);
+        _world.Environment.SetFreeze(req.BoolArg, _world.CurrentTick, _world.TickRate);
         this.QueueEnvironmentSyncForAllPlayersLocked();
-        float hour = _world.AdminEnvironment.ComputeTimeOfDayHours(_world.CurrentTick, _world.TickRate);
-        return new AdminWorldOutcome(OpStatus.Ok, hour.ToString("0.0", CultureInfo.InvariantCulture), Flag: _world.AdminEnvironment.IsTimeFrozen);
+        float hour = _world.Environment.ComputeTimeOfDayHours(_world.CurrentTick, _world.TickRate);
+        return new AdminWorldOutcome(OpStatus.Ok, hour.ToString("0.0", CultureInfo.InvariantCulture), Flag: _world.Environment.IsTimeFrozen);
     }
 
     public AdminWorldOutcome QueryTimeLocked()
     {
-        float hour = _world.AdminEnvironment.ComputeTimeOfDayHours(_world.CurrentTick, _world.TickRate);
+        float hour = _world.Environment.ComputeTimeOfDayHours(_world.CurrentTick, _world.TickRate);
         return new AdminWorldOutcome(
             OpStatus.Ok,
             hour.ToString("0.0", CultureInfo.InvariantCulture),
-            _world.AdminEnvironment.Weather.ToString().ToLowerInvariant(),
-            Flag: _world.AdminEnvironment.IsTimeFrozen);
+            _world.Environment.Weather.ToString().ToLowerInvariant(),
+            Flag: _world.Environment.IsTimeFrozen);
     }
 
     public AdminWorldOutcome SetWeatherLocked(AdminWorldRequest req)
     {
-        _world.AdminEnvironment.SetWeather(req.Weather);
+        _world.Environment.SetWeather(req.Weather);
         this.QueueEnvironmentSyncForAllPlayersLocked();
         return new AdminWorldOutcome(OpStatus.Ok, req.Weather.ToString().ToLowerInvariant());
     }
 
     private void QueueEnvironmentSyncForAllPlayersLocked()
     {
-        WorldEnvironmentSnapshot snapshot = _world.AdminEnvironment.Snapshot(_world.CurrentTick);
-        foreach (KeyValuePair<ulong, PlayerState> kvp in _world.AdminPlayers)
+        WorldEnvironmentSnapshot snapshot = _world.Environment.Snapshot(_world.CurrentTick);
+        foreach (KeyValuePair<ulong, PlayerState> kvp in _world.Players)
         {
-            _world.AdminOutbound.Pending.EnvironmentSyncs.Add((kvp.Key, snapshot));
+            _world.Outbound.Pending.EnvironmentSyncs.Add((kvp.Key, snapshot));
         }
     }
 }

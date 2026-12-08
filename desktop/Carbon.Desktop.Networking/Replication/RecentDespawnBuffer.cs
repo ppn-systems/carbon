@@ -42,6 +42,22 @@ internal sealed class RecentDespawnBuffer
         _entries[_count++] = new Entry(snapshot, 0f);
     }
 
+    /// <summary>Returns the stashed view for <paramref name="networkId"/> without removing it (used by non-lethal hits).</summary>
+    public bool TryPeek(ulong networkId, out RemoteEntityView view)
+    {
+        for (int i = 0; i < _count; i++)
+        {
+            if (_entries[i].View.NetworkId == networkId)
+            {
+                view = _entries[i].View;
+                return true;
+            }
+        }
+
+        view = default;
+        return false;
+    }
+
     /// <summary>Removes and returns the stashed view for <paramref name="networkId"/> if present.</summary>
     public bool TryTake(ulong networkId, out RemoteEntityView view)
     {

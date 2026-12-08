@@ -16,17 +16,17 @@ using Carbon.Items.Enchanting;
 namespace Carbon.Application.World.Admin;
 
 /// <summary>
-/// Tick-locked inventory, wallet, equipment, and progression admin handler for <see cref="AuthoritativeWorld"/> (ADR-065).
+/// Tick-locked inventory, wallet, equipment, and progression admin handler for <see cref="IWorldAdminHost"/> (ADR-065).
 /// </summary>
 internal sealed class WorldAdminInventoryHandler
 {
-    private readonly AuthoritativeWorld _world;
+    private readonly IWorldAdminHost _world;
 
-    public WorldAdminInventoryHandler(AuthoritativeWorld world) => _world = world;
+    public WorldAdminInventoryHandler(IWorldAdminHost world) => _world = world;
 
     public AdminWorldOutcome GiveItemLocked(AdminWorldRequest req)
     {
-        PlayerState? target = _world.AdminResolveTargetPlayerLocked(req.TargetConnectionId, req.ActorConnectionId);
+        PlayerState? target = _world.ResolveTargetPlayerLocked(req.TargetConnectionId, req.ActorConnectionId);
         if (target is null)
         {
             return AdminWorldOutcome.Failed(OpStatus.NotFound);
@@ -53,9 +53,9 @@ internal sealed class WorldAdminInventoryHandler
             remaining -= batch;
             if (overflow > 0)
             {
-                Vector2 pos = _world.AdminSimulation.Entities.GetTransform(target.Entity).Position;
+                Vector2 pos = _world.Simulation.Entities.GetTransform(target.Entity).Position;
                 ItemSlot drop = new(item.Id, overflow + Math.Max(0, remaining), 0UL, item.MaxDurability);
-                _world.AdminSpawnGroundLootLocked(pos, in drop);
+                _world.SpawnGroundLootLocked(pos, in drop);
                 break;
             }
         }
@@ -70,7 +70,7 @@ internal sealed class WorldAdminInventoryHandler
 
     public AdminWorldOutcome ClearInventoryLocked(AdminWorldRequest req)
     {
-        PlayerState? target = _world.AdminResolveTargetPlayerLocked(req.TargetConnectionId, req.ActorConnectionId);
+        PlayerState? target = _world.ResolveTargetPlayerLocked(req.TargetConnectionId, req.ActorConnectionId);
         if (target is null)
         {
             return AdminWorldOutcome.Failed(OpStatus.NotFound);
@@ -96,7 +96,7 @@ internal sealed class WorldAdminInventoryHandler
 
     public AdminWorldOutcome ModifyCurrencyLocked(AdminWorldRequest req, CurrencyKind kind)
     {
-        PlayerState? target = _world.AdminResolveTargetPlayerLocked(req.TargetConnectionId, req.ActorConnectionId);
+        PlayerState? target = _world.ResolveTargetPlayerLocked(req.TargetConnectionId, req.ActorConnectionId);
         if (target is null)
         {
             return AdminWorldOutcome.Failed(OpStatus.NotFound);
@@ -112,7 +112,7 @@ internal sealed class WorldAdminInventoryHandler
         }
 
         target.IsPersistenceDirty = true;
-        _world.AdminOutbound.Pending.WalletSyncs.Add(new OutboundWalletSync(
+        _world.Outbound.Pending.WalletSyncs.Add(new OutboundWalletSync(
             target.Session.ConnectionId,
             target.Wallet.Gold,
             target.Wallet.Diamonds,
@@ -128,7 +128,7 @@ internal sealed class WorldAdminInventoryHandler
 
     public AdminWorldOutcome RepairAllLocked(AdminWorldRequest req)
     {
-        PlayerState? target = _world.AdminResolveTargetPlayerLocked(req.TargetConnectionId, req.ActorConnectionId);
+        PlayerState? target = _world.ResolveTargetPlayerLocked(req.TargetConnectionId, req.ActorConnectionId);
         if (target is null)
         {
             return AdminWorldOutcome.Failed(OpStatus.NotFound);
@@ -152,8 +152,8 @@ internal sealed class WorldAdminInventoryHandler
         if (repairedCount > 0)
         {
             this.StageAdminSlotDiffsLocked(target, before);
-            _world.AdminRecomputeDerivedStatsLocked(target);
-            _world.AdminEnqueueStatsSyncLocked(target, leveledUp: false);
+            _world.RecomputeDerivedStatsLocked(target);
+            _world.EnqueueStatsSyncLocked(target, leveledUp: false);
         }
 
         return new AdminWorldOutcome(OpStatus.Ok, target.SourceCharacter.Name, repairedCount.ToString(CultureInfo.InvariantCulture));
@@ -161,7 +161,7 @@ internal sealed class WorldAdminInventoryHandler
 
     public AdminWorldOutcome EnchantHeldLocked(AdminWorldRequest req)
     {
-        PlayerState? target = _world.AdminResolveTargetPlayerLocked(req.TargetConnectionId, req.ActorConnectionId);
+        PlayerState? target = _world.ResolveTargetPlayerLocked(req.TargetConnectionId, req.ActorConnectionId);
         if (target is null)
         {
             return AdminWorldOutcome.Failed(OpStatus.NotFound);
@@ -217,23 +217,23 @@ internal sealed class WorldAdminInventoryHandler
         inv.SetSlot(slotIdx, held with { Enchantments = updatedEnchants });
 
         this.StageAdminSlotDiffsLocked(target, before);
-        _world.AdminRecomputeDerivedStatsLocked(target);
-        _world.AdminEnqueueStatsSyncLocked(target, leveledUp: false);
-        _world.AdminEnqueueEquipmentBroadcastLocked(target, _world.AdminSimulation.Entities.GetTransform(target.Entity).Position);
+        _world.RecomputeDerivedStatsLocked(target);
+        _world.EnqueueStatsSyncLocked(target, leveledUp: false);
+        _world.EnqueueEquipmentBroadcastLocked(target, _world.Simulation.Entities.GetTransform(target.Entity).Position);
 
         return new AdminWorldOutcome(OpStatus.Ok, matched.Code, rank.ToString(CultureInfo.InvariantCulture));
     }
 
     public AdminWorldOutcome AddXpLocked(AdminWorldRequest req)
     {
-        PlayerState? target = _world.AdminResolveTargetPlayerLocked(req.TargetConnectionId, req.ActorConnectionId);
+        PlayerState? target = _world.ResolveTargetPlayerLocked(req.TargetConnectionId, req.ActorConnectionId);
         if (target is null)
         {
             return AdminWorldOutcome.Failed(OpStatus.NotFound);
         }
 
         uint amount = (uint)Math.Clamp(req.IntArg0, 1L, int.MaxValue);
-        _world.AdminGrantExperienceLocked(target, amount);
+        _world.GrantExperienceLocked(target, amount);
         return new AdminWorldOutcome(
             OpStatus.Ok,
             amount.ToString(CultureInfo.InvariantCulture),
@@ -243,7 +243,7 @@ internal sealed class WorldAdminInventoryHandler
 
     public AdminWorldOutcome SetLevelLocked(AdminWorldRequest req)
     {
-        PlayerState? target = _world.AdminResolveTargetPlayerLocked(req.TargetConnectionId, req.ActorConnectionId);
+        PlayerState? target = _world.ResolveTargetPlayerLocked(req.TargetConnectionId, req.ActorConnectionId);
         if (target is null)
         {
             return AdminWorldOutcome.Failed(OpStatus.NotFound);
@@ -253,13 +253,13 @@ internal sealed class WorldAdminInventoryHandler
         target.Level = desired;
         target.Experience = 0U;
         (float Health, float Mana, float Stamina) previousMax = VitalPools.Capture(target);
-        _world.AdminRecomputeDerivedStatsLocked(target);
-        VitalPools.AddGrowth(_world.AdminSimulation, target, previousMax);
+        _world.RecomputeDerivedStatsLocked(target);
+        VitalPools.AddGrowth(_world.Simulation, target, previousMax);
         target.IsStatsDirty = true;
-        _world.AdminMarkCharacterDirtyLocked(target, inventoryChanged: false);
-        if (_world.AdminSimulation.Entities.HasTransform(target.Entity))
+        _world.MarkCharacterDirtyLocked(target, inventoryChanged: false);
+        if (_world.Simulation.Entities.HasTransform(target.Entity))
         {
-            _world.AdminEnqueueEquipmentBroadcastLocked(target, _world.AdminSimulation.Entities.GetTransform(target.Entity).Position);
+            _world.EnqueueEquipmentBroadcastLocked(target, _world.Simulation.Entities.GetTransform(target.Entity).Position);
         }
 
         return new AdminWorldOutcome(OpStatus.Ok, target.SourceCharacter.Name, desired.ToString(CultureInfo.InvariantCulture));
@@ -306,14 +306,14 @@ internal sealed class WorldAdminInventoryHandler
         {
             if (before[i] != after[i])
             {
-                _world.AdminOutbound.Pending.SlotChanges.Add(new OutboundSlotChange(state.Session.ConnectionId, (ushort)i, after[i]));
+                _world.Outbound.Pending.SlotChanges.Add(new OutboundSlotChange(state.Session.ConnectionId, (ushort)i, after[i]));
                 changed = true;
             }
         }
 
         if (changed)
         {
-            _world.AdminMarkCharacterDirtyLocked(state, inventoryChanged: true);
+            _world.MarkCharacterDirtyLocked(state, inventoryChanged: true);
         }
     }
 }

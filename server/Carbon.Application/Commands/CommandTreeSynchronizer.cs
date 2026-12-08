@@ -10,9 +10,9 @@ namespace Carbon.Application.Commands;
 /// <summary>
 /// Builds and pushes permission-filtered <see cref="Contracts.Social.S2C.CommandTreeSync"/> snapshots (ADR-065).
 /// </summary>
-public sealed class CommandTreeSynchronizer
+public sealed class CommandTreeSynchronizer : ICommandTreeSynchronizer
 {
-    private readonly CommandRegistry _registry;
+    private readonly Func<IReadOnlyList<ISlashCommand>> _getCommands;
     private readonly ICommandAuthorization _authorization;
     private readonly IConnectionRoleTracker _roleTracker;
     private readonly IOnlinePlayerRoster _roster;
@@ -20,13 +20,13 @@ public sealed class CommandTreeSynchronizer
 
     /// <summary>Initializes a new instance of the <see cref="CommandTreeSynchronizer"/> class.</summary>
     public CommandTreeSynchronizer(
-        CommandRegistry registry,
+        Func<IReadOnlyList<ISlashCommand>> getCommands,
         ICommandAuthorization authorization,
         IConnectionRoleTracker roleTracker,
         IOnlinePlayerRoster roster,
         ICommandOutboundSink outboundSink)
     {
-        _registry = registry ?? throw new ArgumentNullException(nameof(registry));
+        _getCommands = getCommands ?? throw new ArgumentNullException(nameof(getCommands));
         _authorization = authorization ?? throw new ArgumentNullException(nameof(authorization));
         _roleTracker = roleTracker ?? throw new ArgumentNullException(nameof(roleTracker));
         _roster = roster ?? throw new ArgumentNullException(nameof(roster));
@@ -37,7 +37,7 @@ public sealed class CommandTreeSynchronizer
     public string[] BuildCommandTree(CommandCaller caller)
     {
         ArgumentNullException.ThrowIfNull(caller);
-        IReadOnlyList<ISlashCommand> ordered = _registry.Ordered;
+        IReadOnlyList<ISlashCommand> ordered = _getCommands();
         List<string> entries = new(ordered.Count);
         for (int i = 0; i < ordered.Count; i++)
         {

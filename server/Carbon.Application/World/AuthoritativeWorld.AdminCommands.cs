@@ -16,7 +16,9 @@ using Carbon.Contracts.Common;
 using Carbon.Creatures;
 using Carbon.Creatures.Definitions;
 using Carbon.Economy.Currency;
+using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
+using Carbon.Items.Progression;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Streaming;
 using Carbon.Simulation.ECS.Components;
@@ -27,6 +29,7 @@ namespace Carbon.Application.World;
 public sealed partial class AuthoritativeWorld
 {
     private readonly ConcurrentQueue<PendingAdminAction> _pendingAdminActions = new();
+    private AdminHost? _adminHost;
     private WorldAdminNavigationHandler? _adminNavigation;
     private WorldAdminInventoryHandler? _adminInventory;
     private WorldAdminCombatHandler? _adminCombat;
@@ -41,19 +44,6 @@ public sealed partial class AuthoritativeWorld
 
     /// <inheritdoc/>
     public ulong GetWorldSeed(ulong connectionId = 0UL) => this.WorldSeed;
-
-    // Internal bridges for Carbon.Application.World.Admin handlers (all called while _gate is held).
-    internal const uint AdminMonsterLayer = MonsterLayer;
-    internal const uint AdminPlayerLayer = PlayerLayer;
-    internal WorldSimulation AdminSimulation => _simulation;
-    internal ChunkWorld2D AdminChunkWorld => _chunkWorld;
-    internal PlayerRegistry AdminPlayers => _players;
-    internal Dictionary<ulong, NpcActorMeta> AdminActorsByNetworkId => _actorsByNetworkId;
-    internal MonsterCatalog AdminCreatureCatalog => _creatureCatalog;
-    internal CreatureSystems AdminCreatures => _creatures;
-    internal StatusEffectService AdminStatusEffects => _statusEffects;
-    internal OutboundTickBuffer AdminOutbound => _outbound;
-    internal WorldEnvironmentState AdminEnvironment => _environment;
 
     /// <inheritdoc/>
     public WorldEnvironmentSnapshot GetEnvironmentSnapshot(string? worldId = null)
@@ -93,7 +83,7 @@ public sealed partial class AuthoritativeWorld
             : new ValueTask<AdminWorldOutcome>(pending.Completion.Task);
     }
 
-    internal PlayerState? AdminResolveTargetPlayerLocked(ulong targetConnId, ulong actorConnId)
+    private PlayerState? ResolveAdminTargetPlayerLocked(ulong targetConnId, ulong actorConnId)
     {
         ulong id = targetConnId != 0UL ? targetConnId : actorConnId;
         if (id != 0UL && _players.TryGetByConnection(id, out PlayerState? state) && _simulation.Entities.HasTransform(state.Entity))
@@ -104,7 +94,7 @@ public sealed partial class AuthoritativeWorld
         return null;
     }
 
-    internal void AdminTeleportPlayerLocked(PlayerState target, Vector2 destWorldPos)
+    private void TeleportAdminPlayerLocked(PlayerState target, Vector2 destWorldPos)
     {
         _simulation.EnqueueCommand(SimulationCommand.Teleport(target.Entity, destWorldPos));
         if (_simulation.Entities.HasVelocity(target.Entity))
@@ -116,26 +106,6 @@ public sealed partial class AuthoritativeWorld
         _settlements.PopulateAround(destWorldPos, radius: 2);
         this.MarkCharacterDirtyLocked(target, inventoryChanged: false);
     }
-
-    internal void AdminSpawnGroundLootLocked(Vector2 pos, in ItemSlot slot) => this.SpawnGroundLootLocked(pos, in slot);
-
-    internal void AdminMarkCharacterDirtyLocked(PlayerState state, bool inventoryChanged) => this.MarkCharacterDirtyLocked(state, inventoryChanged);
-
-    internal void AdminRecomputeDerivedStatsLocked(PlayerState state) => this.RecomputeDerivedStatsLocked(state);
-
-    internal void AdminEnqueueStatsSyncLocked(PlayerState state, bool leveledUp) => this.EnqueueStatsSyncLocked(state, leveledUp);
-
-    internal void AdminEnqueueEquipmentBroadcastLocked(PlayerState state, Vector2 pos) => this.EnqueueEquipmentBroadcastLocked(state, pos);
-
-    internal void AdminQueueCombatHitLocked(Vector2 pos, ulong attackerNetId, ulong victimNetId, float damage, float remainingHp, bool isCrit, bool isKill) =>
-        this.QueueCombatHitLocked(pos, attackerNetId, victimNetId, damage, remainingHp, isCrit, isKill);
-
-    internal void AdminKillPlayerLocked(PlayerState victim, ulong killerNetId, Vector2 pos, DeathCause cause) =>
-        this.KillPlayerLocked(victim, killerNetId, pos, cause);
-
-    internal void AdminRespawnLocked(PlayerState target, bool teleportToSanctuary) => this.RespawnLocked(target, teleportToSanctuary);
-
-    internal void AdminGrantExperienceLocked(PlayerState target, uint amount) => this.GrantExperienceLocked(target, amount, out _);
 
     private void FailPendingAdminActions()
     {
@@ -156,10 +126,11 @@ public sealed partial class AuthoritativeWorld
 
     private AdminWorldOutcome ExecuteAdminActionLocked(AdminWorldRequest req)
     {
-        _adminNavigation ??= new WorldAdminNavigationHandler(this);
-        _adminInventory ??= new WorldAdminInventoryHandler(this);
-        _adminCombat ??= new WorldAdminCombatHandler(this);
-        _adminEnvironment ??= new WorldAdminEnvironmentHandler(this);
+        _adminHost ??= new AdminHost(this);
+        _adminNavigation ??= new WorldAdminNavigationHandler(_adminHost);
+        _adminInventory ??= new WorldAdminInventoryHandler(_adminHost);
+        _adminCombat ??= new WorldAdminCombatHandler(_adminHost);
+        _adminEnvironment ??= new WorldAdminEnvironmentHandler(_adminHost);
 
         return req.Kind switch
         {
@@ -223,11 +194,65 @@ public sealed partial class AuthoritativeWorld
 
     private (int X, int Y) ResolveLocateOriginLocked(ulong actorConnId)
     {
-        PlayerState? anchor = this.AdminResolveTargetPlayerLocked(actorConnId, 0UL);
+        PlayerState? anchor = this.ResolveAdminTargetPlayerLocked(actorConnId, 0UL);
         return anchor is not null && _simulation.Entities.HasTransform(anchor.Entity)
             ? ((int)MathF.Floor(_simulation.Entities.GetTransform(anchor.Entity).Position.X / this.TileSize),
                (int)MathF.Floor(_simulation.Entities.GetTransform(anchor.Entity).Position.Y / this.TileSize))
             : _chunkWorld.SpawnTile;
+    }
+
+    private sealed class AdminHost(AuthoritativeWorld world) : IWorldAdminHost
+    {
+        public string WorldId => world.WorldId;
+        public float TileSize => world.TileSize;
+        public ulong CurrentTick => world.CurrentTick;
+        public ushort TickRate => world.TickRate;
+        public uint MonsterLayer => AuthoritativeWorld.MonsterLayer;
+        public uint PlayerLayer => AuthoritativeWorld.PlayerLayer;
+        public WorldSimulation Simulation => world._simulation;
+        public ChunkWorld2D ChunkWorld => world._chunkWorld;
+        public PlayerRegistry Players => world._players;
+        public Dictionary<ulong, NpcActorMeta> ActorsByNetworkId => world._actorsByNetworkId;
+        public MonsterCatalog CreatureCatalog => world._creatureCatalog;
+        public CreatureSystems Creatures => world._creatures;
+        public StatusEffectService StatusEffects => world._statusEffects;
+        public OutboundTickBuffer Outbound => world._outbound;
+        public WorldEnvironmentState Environment => world._environment;
+        public ItemRules ItemRules => world.ItemRules;
+        public ProgressionConfig Progression => world.Progression;
+
+        public PlayerState? ResolveTargetPlayerLocked(ulong targetConnId, ulong actorConnId) =>
+            world.ResolveAdminTargetPlayerLocked(targetConnId, actorConnId);
+
+        public void TeleportPlayerLocked(PlayerState target, Vector2 destWorldPos) =>
+            world.TeleportAdminPlayerLocked(target, destWorldPos);
+
+        public void SpawnGroundLootLocked(Vector2 pos, in ItemSlot slot) =>
+            world.SpawnGroundLootLocked(pos, in slot);
+
+        public void MarkCharacterDirtyLocked(PlayerState state, bool inventoryChanged) =>
+            world.MarkCharacterDirtyLocked(state, inventoryChanged);
+
+        public void RecomputeDerivedStatsLocked(PlayerState state) =>
+            world.RecomputeDerivedStatsLocked(state);
+
+        public void EnqueueStatsSyncLocked(PlayerState state, bool leveledUp) =>
+            world.EnqueueStatsSyncLocked(state, leveledUp);
+
+        public void EnqueueEquipmentBroadcastLocked(PlayerState state, Vector2 pos) =>
+            world.EnqueueEquipmentBroadcastLocked(state, pos);
+
+        public void QueueCombatHitLocked(Vector2 pos, ulong attackerNetId, ulong victimNetId, float damage, float remainingHp, bool isCrit, bool isKill) =>
+            world.QueueCombatHitLocked(pos, attackerNetId, victimNetId, damage, remainingHp, isCrit, isKill);
+
+        public void KillPlayerLocked(PlayerState victim, ulong killerNetId, Vector2 pos, DeathCause cause) =>
+            world.KillPlayerLocked(victim, killerNetId, pos, cause);
+
+        public void RespawnLocked(PlayerState target, bool teleportToSanctuary) =>
+            world.RespawnLocked(target, teleportToSanctuary);
+
+        public void GrantExperienceLocked(PlayerState target, uint amount) =>
+            world.GrantExperienceLocked(target, amount, out _);
     }
 
     private sealed class PendingAdminAction(AdminWorldRequest request)

@@ -37,29 +37,20 @@ public sealed partial class AuthoritativeWorld
     private void OnMonsterDamagedLocked(PlayerState attacker, ulong monsterNetworkId, float effectiveDamage, bool isKilled)
     {
         if (!_actorsByNetworkId.TryGetValue(monsterNetworkId, out NpcActorMeta meta) ||
-            meta.Kind != EntityKind.Monster ||
-            meta.ExperienceReward == 0U)
+            meta.Kind != EntityKind.Monster)
         {
             return;
         }
 
-        uint granted = meta.GrantedBaseExperience;
-        float pending = meta.PendingExperienceFraction;
-        uint xp = _progressionService.Config.ComputeHitExperience(
-            meta.ExperienceReward,
+        ExperiencePoolState updated = meta.ExperiencePool.GrantHit(
+            _progressionService.Config,
             meta.MaxHealth,
             meta.Level,
             attacker.Level,
             effectiveDamage,
             isKilled,
-            ref granted,
-            ref pending);
-
-        _actorsByNetworkId[monsterNetworkId] = meta with
-        {
-            GrantedBaseExperience = granted,
-            PendingExperienceFraction = pending,
-        };
+            out uint xp);
+        _actorsByNetworkId[monsterNetworkId] = meta.WithExperiencePool(updated);
 
         if (xp > 0U)
         {
@@ -106,10 +97,10 @@ public sealed partial class AuthoritativeWorld
                 }
             }
 
-            if (meta.ExperienceReward > meta.GrantedBaseExperience)
+            _ = meta.ExperiencePool.DrainRemaining(_progressionService.Config, meta.Level, attacker.Level, out uint remainingXp);
+            if (remainingXp > 0U)
             {
-                uint remainingBase = meta.ExperienceReward - meta.GrantedBaseExperience;
-                this.GrantExperienceLocked(attacker, _progressionService.Config.ScaleKillExperience(remainingBase, meta.Level, attacker.Level), out _);
+                this.GrantExperienceLocked(attacker, remainingXp, out _);
             }
 
             this.MarkCharacterDirtyLocked(attacker, inventoryChanged: false);

@@ -13,6 +13,7 @@ using Carbon.Application.World;
 using Carbon.Application.World.Entropy;
 using Carbon.Creatures;
 using Carbon.Economy;
+using Carbon.Host.Composition;
 using Carbon.Host.Configuration;
 using Carbon.Host.Lifecycle;
 using Carbon.Host.Networking;
@@ -169,7 +170,7 @@ public static class Program
 
         ServerGameConfig.BindHotReload(config, world);
         SingleplayerAuthOptions singleplayerAuth = options.Singleplayer
-            ? new SingleplayerAuthOptions(true, options.SingleplayerSecret, AllowCheats: options.SingleplayerAllowCheats)
+            ? new SingleplayerAuthOptions(true, options.SingleplayerSecret)
             : SingleplayerAuthOptions.Disabled;
 
         RoleCatalog roleCatalog = FileRoleCatalogLoader.LoadFromFileOrDefault(System.IO.Path.Combine(config.Directory, "roles.json"));
@@ -235,38 +236,21 @@ public static class Program
         // Hot reload swaps the served manifest and the running domains together (ServerGameConfig.BindHotReload).
         using ConfigHotReloadWatcher? configWatcher = options.ConfigHotReload ? new(config, logger) : null;
         string rolesConfigPath = System.IO.Path.Combine(config.Directory, "roles.json");
-        CommandDispatcher commandDispatcher = BuiltInCommandCatalog.CreateDispatcher(new BuiltInCommandDependencies
-        {
-            World = world,
-            ZoneTransfer = world,
-            Roster = chat,
-            ChatModeration = chat,
-            OutboundSink = outboundSink,
-            Authorization = commandAuthorization,
-            RoleTracker = roleTracker,
-            Accounts = stores.Accounts,
-            RememberTokens = stores.RememberTokens,
-            Logger = logger,
-            DisconnectConnection = transportRegistry.DisconnectSession,
-            ReloadConfig = () =>
-            {
-                RoleCatalog reloadedRoles = FileRoleCatalogLoader.LoadFromFileOrDefault(rolesConfigPath);
-                commandAuthorization.UpdateCatalog(reloadedRoles);
-                _ = config.Reload();
-                return (true, config.ManifestVersion);
-            },
-            RequestShutdown = cts.Cancel,
-        });
-
-        SingleplayerControlChannel? controlChannel = options.Singleplayer
-            ? new SingleplayerControlChannel(roleTracker, commandDispatcher, logger)
-            : null;
-        using ParentProcessWatchdog parentWatchdog = new(
-            options.ParentPid,
-            watchStdinEof: options.Singleplayer,
+        (CommandDispatcher commandDispatcher, ParentProcessWatchdog parentWatchdog) = HostCommandComposition.Create(
+            options,
+            world,
+            chat,
+            outboundSink,
+            commandAuthorization,
+            roleTracker,
+            stores.Accounts,
+            stores.RememberTokens,
+            transportRegistry,
+            config,
+            rolesConfigPath,
             cts,
-            onControlLine: controlChannel is not null ? controlChannel.HandleLine : null,
-            logger: logger);
+            logger);
+        using ParentProcessWatchdog watchdogScope = parentWatchdog;
 
         NetworkApplication app = Startup.Build(
             options,

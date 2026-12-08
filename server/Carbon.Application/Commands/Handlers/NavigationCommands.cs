@@ -41,10 +41,10 @@ public sealed class NavigationCommands
     /// <summary>Creates the navigation command descriptors and handlers.</summary>
     public IReadOnlyList<ISlashCommand> CreateCommands() =>
     [
-        new DelegateSlashCommand(new CommandDescriptor("locate", [], "/locate <poi|biome>", "command.locate"), this.ExecuteLocateAsync),
-        new DelegateSlashCommand(new CommandDescriptor("tp", [], "/tp [player] <x> <y> | /tp [player] <target>", "command.tp"), this.ExecuteTpAsync),
-        new DelegateSlashCommand(new CommandDescriptor("spawn", [], "/spawn [player]", "command.spawn"), this.ExecuteSpawnAsync),
-        new DelegateSlashCommand(new CommandDescriptor("zone", ["warp"], "/zone <worldId> [player]", "command.zone"), this.ExecuteZoneAsync),
+        new DelegateSlashCommand(new CommandDescriptor("locate", [], "/locate <poi|biome>", CommandPermissions.Locate), this.ExecuteLocateAsync),
+        new DelegateSlashCommand(new CommandDescriptor("tp", [], "/tp [player] <x> <y> | /tp [player] <target>", CommandPermissions.Tp), this.ExecuteTpAsync),
+        new DelegateSlashCommand(new CommandDescriptor("spawn", [], "/spawn [player]", CommandPermissions.Spawn), this.ExecuteSpawnAsync),
+        new DelegateSlashCommand(new CommandDescriptor("zone", ["warp"], "/zone <worldId> [player]", CommandPermissions.Zone), this.ExecuteZoneAsync),
     ];
 
     private async Task<CommandOutcome> ExecuteLocateAsync(CommandInvocation invocation, CancellationToken ct)
@@ -76,106 +76,107 @@ public sealed class NavigationCommands
         return CommandOutcome.Fail(CommandFeedbackCode.InvalidArgument, invocation.Args[0], CommandFeedbackTokens.LocateTarget);
     }
 
-    private async Task<CommandOutcome> ExecuteTpAsync(CommandInvocation invocation, CancellationToken ct)
-    {
-        if (invocation.Args.Length == 0)
+    private Task<CommandOutcome> ExecuteTpAsync(CommandInvocation invocation, CancellationToken ct) =>
+        invocation.Args.Length switch
         {
-            return CommandOutcome.Fail(CommandFeedbackCode.InvalidSyntax, "/tp [player] <x> <y> | /tp [player] <target>");
+            0 => Task.FromResult(CommandOutcome.Fail(CommandFeedbackCode.InvalidSyntax, "/tp [player] <x> <y> | /tp [player] <target>")),
+            1 => this.ExecuteTpSingleArgAsync(invocation, ct),
+            2 => this.ExecuteTpTwoArgsAsync(invocation, ct),
+            _ => this.ExecuteTpThreeArgsAsync(invocation, ct),
+        };
+
+    private async Task<CommandOutcome> ExecuteTpSingleArgAsync(CommandInvocation invocation, CancellationToken ct)
+    {
+        if (invocation.Caller.IsConsole)
+        {
+            return CommandOutcome.Fail(CommandFeedbackCode.ConsoleRequiresPlayer, "/tp <player> <target>");
         }
 
-        // /tp <targetPlayerOrWorld>
-        if (invocation.Args.Length == 1)
+        if (!TargetSelector.LooksLikeSelector(invocation.Args[0]) && CommandArgumentParser.IsKnownWorldId(_world, invocation.Args[0]))
+        {
+            return await this.TransferPlayerToWorldAsync(invocation.Caller.ConnectionId, invocation.Caller.CharacterName, invocation.Args[0], mapInvalidToZoneUnavailable: false, ct).ConfigureAwait(false);
+        }
+
+        CommandTargetResolver.Result destRes = await CommandTargetResolver.ResolvePlayersAsync(
+            invocation.Caller,
+            _roster,
+            _world,
+            invocation.Args[0],
+            missingMeansSelf: false,
+            "/tp <player> <target>",
+            ct).ConfigureAwait(false);
+        if (!destRes.Succeeded)
+        {
+            return destRes.Error;
+        }
+
+        OnlinePlayerEntry selfMover = new(invocation.Caller.ConnectionId, Guid.Empty, invocation.Caller.CharacterName);
+        return await this.TeleportToAnchorAsync(invocation.Caller, selfMover, destRes.Targets[0], ct).ConfigureAwait(false);
+    }
+
+    private async Task<CommandOutcome> ExecuteTpTwoArgsAsync(CommandInvocation invocation, CancellationToken ct)
+    {
+        if (RelativeCoordinate.TryParse(invocation.Args[0], out RelativeCoordinate selfX) &&
+            RelativeCoordinate.TryParse(invocation.Args[1], out RelativeCoordinate selfY))
         {
             if (invocation.Caller.IsConsole)
             {
-                return CommandOutcome.Fail(CommandFeedbackCode.ConsoleRequiresPlayer, "/tp <player> <target>");
+                return CommandOutcome.Fail(CommandFeedbackCode.ConsoleRequiresPlayer, "/tp <player> <x> <y>");
             }
 
-            if (!TargetSelector.LooksLikeSelector(invocation.Args[0]) && CommandArgumentParser.IsKnownWorldId(_world, invocation.Args[0]))
-            {
-                return await this.TransferPlayerToWorldAsync(invocation.Caller.ConnectionId, invocation.Caller.CharacterName, invocation.Args[0], mapInvalidToZoneUnavailable: false, ct).ConfigureAwait(false);
-            }
+            long relFlags = (selfX.IsRelative ? 1L : 0L) | (selfY.IsRelative ? 2L : 0L);
+            AdminWorldOutcome res = await _world.SubmitAdminActionAsync(
+                new AdminWorldRequest(AdminWorldActionKind.TeleportToCoords, invocation.Caller.ConnectionId, TargetConnectionId: invocation.Caller.ConnectionId, FloatArg0: selfX.Value, FloatArg1: selfY.Value, IntArg0: relFlags),
+                ct: ct).ConfigureAwait(false);
 
-            CommandTargetResolver.Result destRes = await CommandTargetResolver.ResolvePlayersAsync(
-                invocation.Caller,
-                _roster,
-                _world,
-                invocation.Args[0],
-                missingMeansSelf: false,
-                "/tp <player> <target>",
-                ct).ConfigureAwait(false);
-            if (!destRes.Succeeded)
-            {
-                return destRes.Error;
-            }
-
-            OnlinePlayerEntry selfMover = new(invocation.Caller.ConnectionId, Guid.Empty, invocation.Caller.CharacterName);
-            return await this.TeleportToAnchorAsync(invocation.Caller, selfMover, destRes.Targets[0], ct).ConfigureAwait(false);
+            return res.Status == OpStatus.Ok
+                ? CommandOutcome.Ok(CommandFeedbackCode.Teleported, res.Arg0, res.Arg3, res.Arg1, res.Arg2)
+                : WorldFailureMapper.Map(res, invocation.Caller.CharacterName);
         }
 
-        // /tp <x> <y> (supports ~ relative) OR /tp <player> <targetPlayer|worldId>
-        if (invocation.Args.Length == 2)
+        CommandTargetResolver.Result moverRes = await CommandTargetResolver.ResolvePlayersAsync(
+            invocation.Caller,
+            _roster,
+            _world,
+            invocation.Args[0],
+            missingMeansSelf: false,
+            "/tp <player> <target>",
+            ct).ConfigureAwait(false);
+        if (!moverRes.Succeeded)
         {
-            if (RelativeCoordinate.TryParse(invocation.Args[0], out RelativeCoordinate selfX) &&
-                RelativeCoordinate.TryParse(invocation.Args[1], out RelativeCoordinate selfY))
-            {
-                if (invocation.Caller.IsConsole)
-                {
-                    return CommandOutcome.Fail(CommandFeedbackCode.ConsoleRequiresPlayer, "/tp <player> <x> <y>");
-                }
+            return moverRes.Error;
+        }
 
-                long relFlags = (selfX.IsRelative ? 1L : 0L) | (selfY.IsRelative ? 2L : 0L);
-                AdminWorldOutcome res = await _world.SubmitAdminActionAsync(
-                    new AdminWorldRequest(AdminWorldActionKind.TeleportToCoords, invocation.Caller.ConnectionId, TargetConnectionId: invocation.Caller.ConnectionId, FloatArg0: selfX.Value, FloatArg1: selfY.Value, IntArg0: relFlags),
-                    ct: ct).ConfigureAwait(false);
-
-                return res.Status == OpStatus.Ok
-                    ? CommandOutcome.Ok(CommandFeedbackCode.Teleported, res.Arg0, res.Arg3, res.Arg1, res.Arg2)
-                    : WorldFailureMapper.Map(res, invocation.Caller.CharacterName);
-            }
-
-            CommandTargetResolver.Result moverRes = await CommandTargetResolver.ResolvePlayersAsync(
-                invocation.Caller,
-                _roster,
-                _world,
-                invocation.Args[0],
-                missingMeansSelf: false,
-                "/tp <player> <target>",
-                ct).ConfigureAwait(false);
-            if (!moverRes.Succeeded)
-            {
-                return moverRes.Error;
-            }
-
-            if (!TargetSelector.LooksLikeSelector(invocation.Args[1]) && CommandArgumentParser.IsKnownWorldId(_world, invocation.Args[1]))
-            {
-                return await CommandTargetResolver.ForEachAsync(
-                    moverRes.Targets,
-                    (mover, token) => this.TransferPlayerToWorldAsync(mover.ConnectionId, mover.Name, invocation.Args[1], mapInvalidToZoneUnavailable: false, token),
-                    ct).ConfigureAwait(false);
-            }
-
-            CommandTargetResolver.Result anchorRes = await CommandTargetResolver.ResolvePlayersAsync(
-                invocation.Caller,
-                _roster,
-                _world,
-                invocation.Args[1],
-                missingMeansSelf: false,
-                "/tp <player> <target>",
-                ct).ConfigureAwait(false);
-            if (!anchorRes.Succeeded)
-            {
-                return anchorRes.Error;
-            }
-
-            OnlinePlayerEntry anchor = anchorRes.Targets[0];
+        if (!TargetSelector.LooksLikeSelector(invocation.Args[1]) && CommandArgumentParser.IsKnownWorldId(_world, invocation.Args[1]))
+        {
             return await CommandTargetResolver.ForEachAsync(
                 moverRes.Targets,
-                (mover, token) => this.TeleportToAnchorAsync(invocation.Caller, mover, anchor, token),
+                (mover, token) => this.TransferPlayerToWorldAsync(mover.ConnectionId, mover.Name, invocation.Args[1], mapInvalidToZoneUnavailable: false, token),
                 ct).ConfigureAwait(false);
         }
 
-        // /tp <player> <x> <y> (supports ~ relative)
+        CommandTargetResolver.Result anchorRes = await CommandTargetResolver.ResolvePlayersAsync(
+            invocation.Caller,
+            _roster,
+            _world,
+            invocation.Args[1],
+            missingMeansSelf: false,
+            "/tp <player> <target>",
+            ct).ConfigureAwait(false);
+        if (!anchorRes.Succeeded)
+        {
+            return anchorRes.Error;
+        }
+
+        OnlinePlayerEntry anchor = anchorRes.Targets[0];
+        return await CommandTargetResolver.ForEachAsync(
+            moverRes.Targets,
+            (mover, token) => this.TeleportToAnchorAsync(invocation.Caller, mover, anchor, token),
+            ct).ConfigureAwait(false);
+    }
+
+    private async Task<CommandOutcome> ExecuteTpThreeArgsAsync(CommandInvocation invocation, CancellationToken ct)
+    {
         CommandTargetResolver.Result targetsRes = await CommandTargetResolver.ResolvePlayersAsync(
             invocation.Caller,
             _roster,

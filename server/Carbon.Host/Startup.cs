@@ -9,16 +9,10 @@ using Carbon.Abstractions.Identity;
 using Carbon.Abstractions.Permissions;
 using Carbon.Abstractions.Social;
 using Carbon.Abstractions.World;
-using Carbon.Infrastructure.Config;
-using Carbon.Handlers.Commands;
-using Carbon.Handlers.Config;
-using Carbon.Handlers.Entities;
-using Carbon.Handlers.Identity;
-using Carbon.Handlers.Items;
-using Carbon.Handlers.Maps;
-using Carbon.Handlers.Social;
+using Carbon.Host.Composition;
 using Carbon.Host.Configuration;
 using Carbon.Host.Networking;
+using Carbon.Infrastructure.Config;
 using Carbon.Infrastructure.Configuration;
 using Carbon.Maps.Networking;
 using Microsoft.Extensions.Logging;
@@ -26,9 +20,7 @@ using Nalix.Environment.Configuration;
 using Nalix.Environment.Options;
 using Nalix.Framework.Memory.Pools;
 using Nalix.Hosting;
-using Nalix.Hosting.Protocols;
 using Nalix.Network.Options;
-using Nalix.Runtime.Middleware.Standard;
 
 namespace Carbon.Host;
 
@@ -76,67 +68,22 @@ internal static class Startup
             .UseGroups()
             .UseTimeSync()
             .UseSystemControl()
-            .UseSecureConnections()
-            .MapHandlers(() => new IdentityHandlers(authService, world, transportRegistry, configStore, singleplayerLoopbackOnly: options.Singleplayer, roleTracker: roleTracker, commandDispatcher: commandDispatcher))
-            .MapHandlers(() => new ConfigHandlers(configStore))
-            .MapHandlers(() => new MapHandlers(world, transportRegistry, world))
-            .MapHandlers(() => new EntityHandlers(world, transportRegistry))
-            .MapHandlers(() => new ItemHandlers(world, transportRegistry))
-            .ConfigureDispatchOptions(o =>
-            {
-                _ = o.WithMiddleware(new PermissionMiddleware())
-                     .WithMiddleware(new RateLimitMiddleware())
-                     .WithMiddleware(new TimeoutMiddleware())
-                     .WithErrorHandling((ex, opcode) =>
-                         logger.LogError(ex, "Dispatch error on opcode 0x{Opcode:X4}", opcode));
-            });
+            .UseSecureConnections();
 
-        if (chat is not null)
-        {
-            builder = builder.MapHandlers(() => new ChatHandlers(chat, transportRegistry));
-        }
-
-        if (social is not null)
-        {
-            builder = builder.MapHandlers(() => new SocialHandlers(social, transportRegistry));
-        }
-
-        if (commandDispatcher is not null && roleTracker is not null && commandRoster is not null)
-        {
-            builder = builder.MapHandlers(() => new CommandHandlers(commandDispatcher, roleTracker, commandRoster, transportRegistry, () => world.CurrentTick));
-        }
-
-        IProtocolBindingBuilder tcpBinding = builder.MapTcp<DefaultProtocol>();
-        if (options.TcpPort is ushort tcpPort)
-        {
-            tcpBinding = tcpBinding.OnPort(tcpPort);
-        }
-
-        builder = tcpBinding.Bind()
-            .MapDatagram<DefaultProtocol>()
-                .OnPort(options.UdpPort)
-                .Bind();
-
-        if (options.EnableWebSocket && options.WebSocketPort != 0)
-        {
-            if (options.WebSocketHost is { Length: > 0 } wsHost)
-            {
-                builder = builder.Configure<NetworkWebSocketOptions>(o => o.Host = wsHost);
-            }
-
-            IWebSocketBindingBuilder wsBinding = builder.MapWebSocket<DefaultProtocol>();
-            if (options.WebSocketPort is ushort wsPort)
-            {
-                wsBinding = wsBinding.OnPort(wsPort);
-            }
-
-            if (options.WebSocketPath is { Length: > 0 } wsPath)
-            {
-                wsBinding = wsBinding.WithPath(wsPath);
-            }
-
-            builder = wsBinding.Bind();
-        }
+        builder = HostStartupBindings.RegisterHandlers(
+            builder,
+            options,
+            authService,
+            world,
+            transportRegistry,
+            configStore,
+            logger,
+            chat,
+            social,
+            roleTracker,
+            commandDispatcher,
+            commandRoster);
+        builder = HostStartupBindings.BindTransports(builder, options);
 
         transportRegistry.ConfigureStreamClosedCallback(streamConnectionId =>
         {

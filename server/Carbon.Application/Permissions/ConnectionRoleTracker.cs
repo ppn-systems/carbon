@@ -75,7 +75,7 @@ public sealed class ConnectionRoleTracker : IConnectionRoleTracker, ISingleplaye
 
         if (!string.IsNullOrWhiteSpace(username) && _ownerUsernames.Contains(username.Trim()))
         {
-            if (catalog.TryGetRole(RoleCatalog.OwnerRoleId, out CompiledRole? ownerRole) && ownerRole is not null)
+            if (catalog.TryGetRole(catalog.OwnerRoleId, out CompiledRole? ownerRole) && ownerRole is not null)
             {
                 return ownerRole;
             }

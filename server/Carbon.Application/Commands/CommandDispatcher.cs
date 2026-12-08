@@ -14,12 +14,12 @@ namespace Carbon.Application.Commands;
 /// Slim orchestrator coordinating slash-command tokenization, sliding-window rate limiting, RBAC checks,
 /// handler invocation, audit logging, and command-tree synchronization (ADR-065).
 /// </summary>
-public sealed class CommandDispatcher : ICommandDispatcher
+public sealed class CommandDispatcher : ICommandDispatcher, ICommandTreeSynchronizer
 {
     private readonly CommandRegistry _registry;
     private readonly CommandRateLimiter _rateLimiter;
     private readonly CommandAuditLogger _auditLogger;
-    private readonly CommandTreeSynchronizer _treeSynchronizer;
+    private readonly ICommandTreeSynchronizer _treeSynchronizer;
     private readonly ICommandAuthorization _authorization;
 
     /// <summary>Initializes a new instance of the <see cref="CommandDispatcher"/> class.</summary>
@@ -27,7 +27,7 @@ public sealed class CommandDispatcher : ICommandDispatcher
         CommandRegistry registry,
         CommandRateLimiter rateLimiter,
         CommandAuditLogger auditLogger,
-        CommandTreeSynchronizer treeSynchronizer,
+        ICommandTreeSynchronizer treeSynchronizer,
         ICommandAuthorization authorization)
     {
         _registry = registry ?? throw new ArgumentNullException(nameof(registry));

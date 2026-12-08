@@ -6,6 +6,7 @@ using System.Globalization;
 using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Commands;
+using Carbon.Abstractions.Permissions;
 using Carbon.Abstractions.World;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Social;
@@ -31,14 +32,14 @@ public sealed class InventoryCommands
     /// <summary>Creates the inventory and progression command descriptors and handlers.</summary>
     public IReadOnlyList<ISlashCommand> CreateCommands() =>
     [
-        new DelegateSlashCommand(new CommandDescriptor("give", [], "/give [player] <item> [count]", "command.give"), this.ExecuteGiveAsync),
-        new DelegateSlashCommand(new CommandDescriptor("clear", [], "/clear [player]", "command.clear"), this.ExecuteClearAsync),
-        new DelegateSlashCommand(new CommandDescriptor("gold", [], "/gold [player] <amount>", "command.gold"), this.ExecuteGoldAsync),
-        new DelegateSlashCommand(new CommandDescriptor("diamond", [], "/diamond [player] <amount>", "command.diamond"), this.ExecuteDiamondAsync),
-        new DelegateSlashCommand(new CommandDescriptor("repair", [], "/repair [player]", "command.repair"), this.ExecuteRepairAsync),
-        new DelegateSlashCommand(new CommandDescriptor("enchant", [], "/enchant [player] <enchant> [rank]", "command.enchant"), this.ExecuteEnchantAsync),
-        new DelegateSlashCommand(new CommandDescriptor("xp", [], "/xp [player] <amount>", "command.xp"), this.ExecuteXpAsync),
-        new DelegateSlashCommand(new CommandDescriptor("level", [], "/level [player] <level>", "command.level"), this.ExecuteLevelAsync),
+        new DelegateSlashCommand(new CommandDescriptor("give", [], "/give [player] <item> [count]", CommandPermissions.Give), this.ExecuteGiveAsync),
+        new DelegateSlashCommand(new CommandDescriptor("clear", [], "/clear [player]", CommandPermissions.Clear), this.ExecuteClearAsync),
+        new DelegateSlashCommand(new CommandDescriptor("gold", [], "/gold [player] <amount>", CommandPermissions.Gold), this.ExecuteGoldAsync),
+        new DelegateSlashCommand(new CommandDescriptor("diamond", [], "/diamond [player] <amount>", CommandPermissions.Diamond), this.ExecuteDiamondAsync),
+        new DelegateSlashCommand(new CommandDescriptor("repair", [], "/repair [player]", CommandPermissions.Repair), this.ExecuteRepairAsync),
+        new DelegateSlashCommand(new CommandDescriptor("enchant", [], "/enchant [player] <enchant> [rank]", CommandPermissions.Enchant), this.ExecuteEnchantAsync),
+        new DelegateSlashCommand(new CommandDescriptor("xp", [], "/xp [player] <amount>", CommandPermissions.Xp), this.ExecuteXpAsync),
+        new DelegateSlashCommand(new CommandDescriptor("level", [], "/level [player] <level>", CommandPermissions.Level), this.ExecuteLevelAsync),
     ];
 
     private async Task<CommandOutcome> ExecuteGiveAsync(CommandInvocation invocation, CancellationToken ct)

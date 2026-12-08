@@ -31,8 +31,8 @@ public sealed class EnvironmentCommands
     /// <summary>Creates the environment command descriptors and handlers.</summary>
     public IReadOnlyList<ISlashCommand> CreateCommands() =>
     [
-        new DelegateSlashCommand(new CommandDescriptor("time", [], "/time <query|set|add|freeze> [value]", "command.time.query"), this.ExecuteTimeAsync),
-        new DelegateSlashCommand(new CommandDescriptor("weather", [], "/weather <clear|rain|thunder>", "command.weather"), this.ExecuteWeatherAsync),
+        new DelegateSlashCommand(new CommandDescriptor("time", [], "/time <query|set|add|freeze> [value]", CommandPermissions.TimeQuery), this.ExecuteTimeAsync),
+        new DelegateSlashCommand(new CommandDescriptor("weather", [], "/weather <clear|rain|thunder>", CommandPermissions.Weather), this.ExecuteWeatherAsync),
     ];
 
     private async Task<CommandOutcome> ExecuteTimeAsync(CommandInvocation invocation, CancellationToken ct)
@@ -53,7 +53,7 @@ public sealed class EnvironmentCommands
         string sub = invocation.Args[0].ToLowerInvariant();
         if (sub == "set")
         {
-            if (!_authorization.CanExecute(invocation.Caller, "command.time.set"))
+            if (!_authorization.CanExecute(invocation.Caller, CommandPermissions.TimeSet))
             {
                 return CommandOutcome.Fail(CommandFeedbackCode.PermissionDenied, "time set");
             }
@@ -72,7 +72,7 @@ public sealed class EnvironmentCommands
 
         if (sub == "add")
         {
-            if (!_authorization.CanExecute(invocation.Caller, "command.time.add"))
+            if (!_authorization.CanExecute(invocation.Caller, CommandPermissions.TimeAdd))
             {
                 return CommandOutcome.Fail(CommandFeedbackCode.PermissionDenied, "time add");
             }
@@ -91,7 +91,7 @@ public sealed class EnvironmentCommands
 
         if (sub == "freeze")
         {
-            if (!_authorization.CanExecute(invocation.Caller, "command.time.freeze"))
+            if (!_authorization.CanExecute(invocation.Caller, CommandPermissions.TimeFreeze))
             {
                 return CommandOutcome.Fail(CommandFeedbackCode.PermissionDenied, "time freeze");
             }

@@ -169,7 +169,7 @@ public sealed class CommandDispatcherTests
         public CommandCaller OwnerCaller { get; }
         public CommandCaller ConsoleCaller { get; }
         public List<(ulong ConnectionId, string Reason)> Disconnected { get; } = [];
-        public bool ShutdownRequested { get; private set; }
+        public bool ShutdownRequested { get; set; }
 
         public static DispatcherHarness Create()
         {
@@ -216,9 +216,8 @@ public sealed class CommandDispatcherTests
                 Accounts = accounts,
                 RememberTokens = tokens,
                 Logger = NullLogger.Instance,
-                DisconnectConnection = (connId, reason) => holder!.Disconnected.Add((connId, reason)),
-                ReloadConfig = () => (true, 7U),
-                RequestShutdown = () => holder!.ShutdownRequested = true,
+                DisconnectPort = new TestDisconnectPort(() => holder!),
+                ServerLifecycle = new TestServerLifecyclePort(() => holder!),
             });
             holder = new DispatcherHarness(
                 dispatcher,
@@ -303,5 +302,17 @@ public sealed class CommandDispatcherTests
             _byId[accountId] = existing with { RoleId = roleId };
             return Task.FromResult(true);
         }
+    }
+
+    private sealed class TestDisconnectPort(Func<DispatcherHarness> getHolder) : IConnectionDisconnectPort
+    {
+        public void DisconnectSession(ulong connectionId, string reason) => getHolder().Disconnected.Add((connectionId, reason));
+    }
+
+    private sealed class TestServerLifecyclePort(Func<DispatcherHarness> getHolder) : IServerLifecyclePort
+    {
+        public (bool Ok, uint ManifestVersion) ReloadConfig() => (true, 7U);
+
+        public void RequestShutdown() => getHolder().ShutdownRequested = true;
     }
 }

@@ -2,8 +2,8 @@
 
 using System;
 using System.Collections.Generic;
+using Carbon.Abstractions.Commands;
 using Carbon.Abstractions.Permissions;
-using Carbon.Application.Commands;
 using Carbon.Contracts.Common;
 using Microsoft.Extensions.Logging;
 
@@ -16,16 +16,16 @@ namespace Carbon.Host.Lifecycle;
 internal sealed class SingleplayerControlChannel
 {
     private readonly ISingleplayerCheatsOverride _cheatsOverride;
-    private readonly CommandDispatcher _commandDispatcher;
+    private readonly ICommandTreeSynchronizer _treeSynchronizer;
     private readonly ILogger _logger;
 
     public SingleplayerControlChannel(
         ISingleplayerCheatsOverride cheatsOverride,
-        CommandDispatcher commandDispatcher,
+        ICommandTreeSynchronizer treeSynchronizer,
         ILogger logger)
     {
         _cheatsOverride = cheatsOverride ?? throw new ArgumentNullException(nameof(cheatsOverride));
-        _commandDispatcher = commandDispatcher ?? throw new ArgumentNullException(nameof(commandDispatcher));
+        _treeSynchronizer = treeSynchronizer ?? throw new ArgumentNullException(nameof(treeSynchronizer));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
     }
 
@@ -40,7 +40,7 @@ internal sealed class SingleplayerControlChannel
         _ = _cheatsOverride.SetSingleplayerAllowCheats(enableCheats, affected);
         for (int i = 0; i < affected.Count; i++)
         {
-            _commandDispatcher.SyncCommandTreeToConnection(affected[i], string.Empty);
+            _treeSynchronizer.SyncCommandTreeToConnection(affected[i], string.Empty);
         }
 
         if (_logger.IsEnabled(LogLevel.Information))

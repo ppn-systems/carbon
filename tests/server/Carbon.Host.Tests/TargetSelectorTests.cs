@@ -133,6 +133,11 @@ public sealed class TargetSelectorTests
             _ = tracker.RegisterSession(102UL, aliceId, "aliceacct", "player");
             _ = tracker.RegisterSession(103UL, bobId, "bobacct", "player");
 
+            IConnectionDisconnectPort disconnectPort = Substitute.For<IConnectionDisconnectPort>();
+            disconnectPort
+                .When(x => x.DisconnectSession(Arg.Any<ulong>(), Arg.Any<string>()))
+                .Do(call => kicked.Add((call.ArgAt<ulong>(0), call.ArgAt<string>(1))));
+
             CommandDispatcher dispatcher = BuiltInCommandCatalog.CreateDispatcher(new BuiltInCommandDependencies
             {
                 World = world,
@@ -144,7 +149,7 @@ public sealed class TargetSelectorTests
                 Accounts = Substitute.For<IAccountStore>(),
                 RememberTokens = new InMemoryRememberTokenStore(),
                 Logger = NullLogger.Instance,
-                DisconnectConnection = (c, r) => kicked.Add((c, r)),
+                DisconnectPort = disconnectPort,
             });
             CommandCaller ownerCaller = new(100UL, ownerId, "Owner", ownerRole);
             CommandCaller modCaller = new(101UL, modId, "ModHero", modRole);

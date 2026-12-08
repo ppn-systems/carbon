@@ -15,6 +15,12 @@ public interface IRoleCatalog
     /// <summary>Gets the role assigned to the local player when singleplayer <c>allow_cheats</c> is enabled.</summary>
     string SingleplayerCheatsRoleId { get; }
 
+    /// <summary>Gets the canonical role identifier assigned by <c>/op</c>.</summary>
+    string OperatorRoleId { get; }
+
+    /// <summary>Gets the canonical highest-privilege owner role identifier.</summary>
+    string OwnerRoleId { get; }
+
     /// <summary>Gets every compiled role sorted or keyed by canonical identifier.</summary>
     IReadOnlyCollection<CompiledRole> Roles { get; }
 

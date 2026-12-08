@@ -111,9 +111,7 @@ public sealed partial class MultiplayerSession : IGameplayPacketTransport
     {
         lock (_world.Gate)
         {
-            _world.RemoteEntities.Clear();
-            _world.DyingMonsters.Clear();
-            _world.RecentlyDespawnedMonsters.Clear();
+            _world.ClearEntities();
             _cachedRemoteViews = [];
             _remoteViewsDirty = true;
             _lockedTargetNetworkId = 0UL;
@@ -250,9 +248,7 @@ public sealed partial class MultiplayerSession : IGameplayPacketTransport
 
     private void ApplyLocalCharacterEntryLocked(CharacterEnterWorld enter, bool resetNeedsAndWallet)
     {
-        _world.RemoteEntities.Clear();
-        _world.DyingMonsters.Clear();
-        _world.RecentlyDespawnedMonsters.Clear();
+        _world.ClearEntities();
         _chunkRequests.Reset();
         _world.DirtyChunks.Clear();
         _reconciler.Clear();
@@ -359,9 +355,7 @@ public sealed partial class MultiplayerSession : IGameplayPacketTransport
         lock (_world.Gate)
         {
             _localNetworkId = evt.PlayerNetworkId;
-            _world.RemoteEntities.Clear();
-            _world.DyingMonsters.Clear();
-            _world.RecentlyDespawnedMonsters.Clear();
+            _world.ClearEntities();
             _pendingServerReconcile = Vector2.Zero;
             _pendingServerVelocity = Vector2.Zero;
             if (evt.ServerTick > 0UL && _tickRate > 0)
@@ -526,11 +520,11 @@ public sealed partial class MultiplayerSession : IGameplayPacketTransport
                 RemoteEntityView view = this.BuildRemoteView(removed, GameText.Current, renderTime);
                 if (IsKilledMonster(removed))
                 {
-                    _world.DyingMonsters.Add(in view);
+                    _world.MonsterDeaths.RecordKilled(in view);
                 }
                 else if (removed.Kind == EntityKind.Monster)
                 {
-                    _world.RecentlyDespawnedMonsters.Add(in view);
+                    _world.MonsterDeaths.StashRecentDespawn(in view);
                 }
             }
 
@@ -793,23 +787,23 @@ public sealed partial class MultiplayerSession : IGameplayPacketTransport
                         double renderTime = Math.Max(0.0, _latestServerTime - InterpolationDelaySeconds);
                         RemoteEntityView dyingView = this.BuildRemoteView(defenderState, GameText.Current, renderTime);
                         _ = _world.RemoteEntities.TryRemove(pkt.DefenderNetworkId, out _);
-                        _world.DyingMonsters.Add(in dyingView);
+                        _world.MonsterDeaths.RecordKilled(in dyingView);
                     }
                 }
             }
-            else if (_world.RecentlyDespawnedMonsters.TryTake(pkt.DefenderNetworkId, out RemoteEntityView stashed))
+            else if (pkt.IsKilled && _world.MonsterDeaths.TryPromoteRecentDespawnToKilled(pkt.DefenderNetworkId, out RemoteEntityView killedStashed))
             {
-                worldPos = stashed.Position;
-                defenderMax = stashed.MaxHealth;
-                if (pkt.IsKilled)
+                worldPos = killedStashed.Position;
+                defenderMax = killedStashed.MaxHealth;
+                if (pkt.DefenderNetworkId == _lockedTargetNetworkId)
                 {
-                    if (pkt.DefenderNetworkId == _lockedTargetNetworkId)
-                    {
-                        _lockedTargetNetworkId = 0UL;
-                    }
-
-                    _world.DyingMonsters.Add(in stashed);
+                    _lockedTargetNetworkId = 0UL;
                 }
+            }
+            else if (!pkt.IsKilled && _world.MonsterDeaths.TryPeekRecentDespawn(pkt.DefenderNetworkId, out RemoteEntityView peeked))
+            {
+                worldPos = peeked.Position;
+                defenderMax = peeked.MaxHealth;
             }
 
             if (pkt.AttackerNetworkId != _localNetworkId &&

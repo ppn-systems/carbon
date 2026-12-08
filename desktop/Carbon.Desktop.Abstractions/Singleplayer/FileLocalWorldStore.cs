@@ -79,12 +79,7 @@ public sealed class FileLocalWorldStore : ILocalWorldStore
     /// <inheritdoc/>
     public LocalWorldEntry Create(string name, ulong seed, bool allowCheats = false)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(name);
-        string trimmedName = name.Trim();
-        if (trimmedName.Length > 48)
-        {
-            trimmedName = trimmedName[..48];
-        }
+        string trimmedName = NormalizeName(name);
 
         _ = Directory.CreateDirectory(_rootDirectory);
         string id = this.AllocateUniqueSlug(trimmedName);
@@ -109,52 +104,32 @@ public sealed class FileLocalWorldStore : ILocalWorldStore
     }
 
     /// <inheritdoc/>
-    public LocalWorldEntry TouchLastPlayed(string id)
-    {
-        string worldDir = this.ResolveSafeWorldDirectory(id);
-        string iniPath = Path.Combine(worldDir, MetadataFileName);
-        if (!File.Exists(iniPath) || !TryReadEntry(id, worldDir, iniPath, out LocalWorldEntry? existing) || existing is null)
-        {
-            throw new DirectoryNotFoundException($"Local world '{id}' metadata was not found.");
-        }
-
-        LocalWorldEntry updated = existing with { LastPlayedUtc = _time.GetUtcNow() };
-        WriteMetadata(iniPath, updated);
-        return updated;
-    }
+    public LocalWorldEntry TouchLastPlayed(string id) =>
+        this.UpdateEntry(id, existing => existing with { LastPlayedUtc = _time.GetUtcNow() });
 
     /// <inheritdoc/>
     public LocalWorldEntry Rename(string id, string newName)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(newName);
-        string trimmedName = newName.Trim();
-        if (trimmedName.Length > 48)
-        {
-            trimmedName = trimmedName[..48];
-        }
-
-        string worldDir = this.ResolveSafeWorldDirectory(id);
-        string iniPath = Path.Combine(worldDir, MetadataFileName);
-        if (!File.Exists(iniPath) || !TryReadEntry(id, worldDir, iniPath, out LocalWorldEntry? existing) || existing is null)
-        {
-            throw new DirectoryNotFoundException($"Local world '{id}' metadata was not found.");
-        }
-
-        LocalWorldEntry updated = existing with { Name = trimmedName };
-        WriteMetadata(iniPath, updated);
-        return updated;
+        string trimmedName = NormalizeName(newName);
+        return this.UpdateEntry(id, existing => existing with { Name = trimmedName });
     }
 
     /// <inheritdoc/>
     public LocalWorldEntry Update(string id, string newName, bool allowCheats)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(newName);
-        string trimmedName = newName.Trim();
-        if (trimmedName.Length > 48)
-        {
-            trimmedName = trimmedName[..48];
-        }
+        string trimmedName = NormalizeName(newName);
+        return this.UpdateEntry(
+            id,
+            existing => existing with
+            {
+                Name = trimmedName,
+                AllowCheats = allowCheats,
+                CheatsUsed = existing.CheatsUsed || allowCheats,
+            });
+    }
 
+    private LocalWorldEntry UpdateEntry(string id, Func<LocalWorldEntry, LocalWorldEntry> transform)
+    {
         string worldDir = this.ResolveSafeWorldDirectory(id);
         string iniPath = Path.Combine(worldDir, MetadataFileName);
         if (!File.Exists(iniPath) || !TryReadEntry(id, worldDir, iniPath, out LocalWorldEntry? existing) || existing is null)
@@ -162,14 +137,18 @@ public sealed class FileLocalWorldStore : ILocalWorldStore
             throw new DirectoryNotFoundException($"Local world '{id}' metadata was not found.");
         }
 
-        LocalWorldEntry updated = existing with
-        {
-            Name = trimmedName,
-            AllowCheats = allowCheats,
-            CheatsUsed = existing.CheatsUsed || allowCheats,
-        };
+        LocalWorldEntry updated = transform(existing);
         WriteMetadata(iniPath, updated);
         return updated;
+    }
+
+    private static string NormalizeName(string name)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(name);
+        string trimmedName = name.Trim();
+        return trimmedName.Length > LocalWorldEntry.MaxNameLength
+            ? trimmedName[..LocalWorldEntry.MaxNameLength]
+            : trimmedName;
     }
 
     /// <inheritdoc/>

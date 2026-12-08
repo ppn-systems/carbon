@@ -26,11 +26,8 @@ internal sealed class ReplicatedWorld
     /// <summary>Gets the remote entities in view, by network id.</summary>
     public ConcurrentDictionary<ulong, RemoteEntityState> RemoteEntities { get; } = new();
 
-    /// <summary>Gets the killed monsters still playing their death.</summary>
-    public DyingMonsterBuffer DyingMonsters { get; } = new();
-
-    /// <summary>Gets monsters that recently despawned without a prior lethal health update (AoI exit vs late kill packet).</summary>
-    public RecentDespawnBuffer RecentlyDespawnedMonsters { get; } = new();
+    /// <summary>Gets the active monster death-animation and despawn-race tracker.</summary>
+    public MonsterDeathTracker MonsterDeaths { get; } = new();
 
     /// <summary>Gets the chunks changed since the renderer last rebuilt them.</summary>
     public List<(int ChunkX, int ChunkY)> DirtyChunks { get; } = new(16);
@@ -62,6 +59,13 @@ internal sealed class ReplicatedWorld
         while (_inbox.TryDequeue(out _))
         {
         }
+    }
+
+    /// <summary>Clears all remote entities and monster death-tracking buffers (zone transition or disconnect).</summary>
+    public void ClearEntities()
+    {
+        this.RemoteEntities.Clear();
+        this.MonsterDeaths.Clear();
     }
 
     /// <summary>
