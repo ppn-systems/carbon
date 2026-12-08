@@ -28,15 +28,18 @@ public sealed partial class MapHandlers
 {
     private readonly IWorldMapService _world;
     private readonly ISessionTransportRegistry _transports;
+    private readonly IWorldAdminService? _admin;
     private readonly TypedObjectPool<ChunkDeltaColumns> _chunkColumns;
 
     /// <summary>Initializes a new instance of the <see cref="MapHandlers"/> class.</summary>
     /// <param name="world">World map service.</param>
     /// <param name="transports">Session transport registry.</param>
-    public MapHandlers(IWorldMapService world, ISessionTransportRegistry transports)
+    /// <param name="admin">Optional world admin service used to push destination environment state on portal transfer.</param>
+    public MapHandlers(IWorldMapService world, ISessionTransportRegistry transports, IWorldAdminService? admin = null)
     {
         _world = world ?? throw new ArgumentNullException(nameof(world));
         _transports = transports ?? throw new ArgumentNullException(nameof(transports));
+        _admin = admin;
         _chunkColumns = ObjectPool.Default.CreateTypedPool<ChunkDeltaColumns>();
     }
 
@@ -272,5 +275,19 @@ public sealed partial class MapHandlers
         transfer.PositionY = outcome.PositionY;
         transfer.ServerTick = outcome.ServerTick;
         await sender.ReplyAsync(transfer, ct).ConfigureAwait(false);
+
+        if (_admin is not null)
+        {
+            WorldEnvironmentSnapshot env = _admin.GetEnvironmentSnapshot(outcome.WorldId);
+            using PacketScope<WorldEnvironmentSync> envLease = PacketFactory<WorldEnvironmentSync>.Acquire();
+            WorldEnvironmentSync envPkt = envLease.Value;
+            envPkt.TimeOffsetTicks = env.TimeOffsetTicks;
+            envPkt.IsTimeFrozen = env.IsTimeFrozen;
+            envPkt.FrozenHour = env.FrozenHour;
+            envPkt.Weather = env.Weather;
+            envPkt.RainIntensity = env.RainIntensity;
+            envPkt.ServerTick = env.ServerTick;
+            await sender.ReplyAsync(envPkt, ct).ConfigureAwait(false);
+        }
     }
 }

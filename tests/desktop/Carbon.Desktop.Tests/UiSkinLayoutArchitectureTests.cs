@@ -133,14 +133,14 @@ public sealed class UiSkinLayoutArchitectureTests
             {
                 ShowMinimap = false,
                 ShowCombatNumbers = false,
-                CameraZoomPreset = 2,
+                CameraZoomPreset = 0,
             };
             saved.Save(tempCfg);
 
             UiSettings loaded = UiSettings.LoadOrDefault(tempCfg);
             loaded.ShowMinimap.Should().BeFalse();
             loaded.ShowCombatNumbers.Should().BeFalse();
-            loaded.CameraZoomPreset.Should().Be(2);
+            loaded.CameraZoomPreset.Should().Be(0);
         }
         finally
         {

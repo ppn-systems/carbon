@@ -132,6 +132,19 @@ public sealed class CachedRememberTokenStore : IRememberTokenStore
         return deleted;
     }
 
+    /// <inheritdoc />
+    public async Task<int> RevokeAccountAsync(Guid accountId, CancellationToken ct = default)
+    {
+        int removed = await _inner.RevokeAccountAsync(accountId, ct).ConfigureAwait(false);
+        lock (_mutationGate)
+        {
+            _ = Interlocked.Increment(ref _mutationEpoch);
+            this.ClearAccountTokensLocked(accountId, Bytes32.Zero);
+        }
+
+        return removed;
+    }
+
     private void TrackTokenLocked(RememberTokenRecord record, int? keepPerAccount)
     {
         while (true)

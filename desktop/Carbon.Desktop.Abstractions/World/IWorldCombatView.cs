@@ -147,6 +147,9 @@ public interface IWorldCombatView
     /// <summary>Gets the status effect definitions synced from the server config (ADR-029); empty before the sync.</summary>
     StatusEffectCatalog StatusEffectDefinitions => StatusEffectCatalog.Empty;
 
+    /// <summary>Gets sorted canonical monster identifiers synced from <c>monsters.json</c> (ADR-065).</summary>
+    IReadOnlyList<string> MonsterIds => [];
+
     /// <summary>Gets the localization key of a monster archetype's name, or <see langword="null"/> when unknown.</summary>
     /// <param name="archetypeId">Monster archetype id.</param>
     /// <returns>The key, or <see langword="null"/>.</returns>

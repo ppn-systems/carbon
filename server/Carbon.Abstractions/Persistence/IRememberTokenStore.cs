@@ -30,4 +30,7 @@ public interface IRememberTokenStore
     /// <param name="ct">Cancellation token.</param>
     /// <returns><see langword="true"/> when a row was deleted.</returns>
     Task<bool> DeleteAsync(Bytes32 tokenHash, CancellationToken ct = default);
+
+    /// <summary>Revokes every remembered sign-in token belonging to <paramref name="accountId"/> (e.g. on ban, ADR-065).</summary>
+    Task<int> RevokeAccountAsync(System.Guid accountId, CancellationToken ct = default);
 }

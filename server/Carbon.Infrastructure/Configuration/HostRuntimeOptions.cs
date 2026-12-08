@@ -133,6 +133,20 @@ public sealed partial class HostRuntimeOptions : ConfigurationLoader
     public int? ParentPid { get; set; }
 
     /// <summary>
+    /// Gets or sets the comma/semicolon-delimited usernames automatically elevated to the <c>owner</c> role on sign-in
+    /// (<c>CARBON_OWNER_ACCOUNTS</c>, ADR-065).
+    /// </summary>
+    public string OwnerAccounts { get; set; } = string.Empty;
+
+    /// <summary>
+    /// Gets or sets whether the singleplayer loopback user receives the configured <c>singleplayerCheatsRole</c>
+    /// (<c>CARBON_SINGLEPLAYER_ALLOW_CHEATS=1</c> or <c>--allow-cheats</c>, ADR-065). Never persisted on disk and ignored
+    /// unless <see cref="Singleplayer"/> is <see langword="true"/>.
+    /// </summary>
+    [ConfiguredIgnore("Singleplayer cheat toggle is supplied per launch by the client.")]
+    public bool SingleplayerAllowCheats { get; set; }
+
+    /// <summary>
     /// Binds a new <see cref="HostRuntimeOptions"/> from the <c>[HostRuntime]</c> section of <paramref name="config"/>
     /// and optionally overlays <c>CARBON_*</c> environment variables.
     /// </summary>
@@ -290,9 +304,30 @@ public sealed partial class HostRuntimeOptions : ConfigurationLoader
             copy.ParentPid = parentPid;
         }
 
+        if (readEnv("CARBON_OWNER_ACCOUNTS") is { Length: > 0 } ownerAccounts && !string.IsNullOrWhiteSpace(ownerAccounts))
+        {
+            copy.OwnerAccounts = ownerAccounts.Trim();
+        }
+
+        string? rawAllowCheats = readEnv("CARBON_SINGLEPLAYER_ALLOW_CHEATS")?.Trim();
+        if (string.Equals(rawAllowCheats, "1", StringComparison.Ordinal) ||
+            string.Equals(rawAllowCheats, "true", StringComparison.OrdinalIgnoreCase))
+        {
+            copy.SingleplayerAllowCheats = true;
+        }
+        else if (string.Equals(rawAllowCheats, "0", StringComparison.Ordinal) ||
+                 string.Equals(rawAllowCheats, "false", StringComparison.OrdinalIgnoreCase))
+        {
+            copy.SingleplayerAllowCheats = false;
+        }
+
         if (copy.Singleplayer)
         {
             ApplySingleplayerConstraints(copy);
+        }
+        else
+        {
+            copy.SingleplayerAllowCheats = false;
         }
 
         ValidateAndNormalize(copy);
@@ -327,11 +362,19 @@ public sealed partial class HostRuntimeOptions : ConfigurationLoader
                     this.ParentPid = pid;
                 }
             }
+            else if (string.Equals(arg, "--allow-cheats", StringComparison.Ordinal))
+            {
+                this.SingleplayerAllowCheats = true;
+            }
         }
 
         if (this.Singleplayer)
         {
             ApplySingleplayerConstraints(this);
+        }
+        else
+        {
+            this.SingleplayerAllowCheats = false;
         }
     }
 
@@ -454,6 +497,8 @@ public sealed partial class HostRuntimeOptions : ConfigurationLoader
             Singleplayer = this.Singleplayer,
             SingleplayerSecret = this.SingleplayerSecret,
             ParentPid = this.ParentPid,
+            OwnerAccounts = this.OwnerAccounts,
+            SingleplayerAllowCheats = this.SingleplayerAllowCheats,
         };
 
     private static void ValidateAndNormalize(HostRuntimeOptions target)

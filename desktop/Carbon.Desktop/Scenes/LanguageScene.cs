@@ -30,6 +30,7 @@ internal sealed class LanguageScene : MenuScene
     private const float ListWidth = 520f;
 
     private readonly Func<GameScene> _returnFactory;
+    private readonly UiSettings _settings;
     private readonly List<LocaleInfo> _filtered = [];
     private readonly List<MenuButton> _rowButtons = [];
     private readonly MenuTextField _searchField = new(
@@ -47,10 +48,11 @@ internal sealed class LanguageScene : MenuScene
     private int _scrollOffset;
     private string _lastQuery = string.Empty;
 
-    public LanguageScene(MenuFlow flow, Func<GameScene>? returnFactory = null)
+    public LanguageScene(MenuFlow flow, Func<GameScene>? returnFactory = null, UiSettings? settings = null)
         : base(nameof(LanguageScene), flow, "language")
     {
         _returnFactory = returnFactory ?? (() => new StartScene(this.Flow));
+        _settings = settings ?? UiSettings.LoadOrDefault();
         for (int i = 0; i < VisibleRows; i++)
         {
             _rowButtons.Add(new MenuButton(string.Empty));
@@ -208,9 +210,8 @@ internal sealed class LanguageScene : MenuScene
         ArgumentNullException.ThrowIfNull(locale);
         if (GameText.Current.SetLanguage(locale.Code))
         {
-            UiSettings settings = UiSettings.LoadOrDefault();
-            settings.Language = GameText.Current.Language;
-            settings.Save();
+            _settings.Language = GameText.Current.Language;
+            _settings.Save();
             this.Flow.Ui.ResetFonts();
             _doneButton.Text = GameText.Get("settings.done");
         }

@@ -80,4 +80,13 @@ public sealed class InMemoryRememberTokenStore : IRememberTokenStore
             return Task.FromResult(_tokens.RemoveAll(t => t.TokenHash == tokenHash) > 0);
         }
     }
+
+    /// <inheritdoc/>
+    public Task<int> RevokeAccountAsync(Guid accountId, CancellationToken ct = default)
+    {
+        lock (_gate)
+        {
+            return Task.FromResult(_tokens.RemoveAll(t => t.AccountId == accountId));
+        }
+    }
 }

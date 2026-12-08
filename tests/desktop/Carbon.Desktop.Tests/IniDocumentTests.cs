@@ -181,11 +181,49 @@ public sealed class IniDocumentTests
             UiSettings loaded = UiSettings.LoadOrDefault(path);
 
             loaded.Language.Should().BeEmpty();
-            loaded.CameraZoomPreset.Should().Be(1);
+            loaded.CameraZoomPreset.Should().Be(2);
         }
         finally
         {
             File.Delete(path);
+        }
+    }
+
+    [Fact]
+    public void UiSettings_DefaultValues_MatchRecommendedPresetAndPersistRoundTrip()
+    {
+        UiSettings defaults = new();
+        defaults.ShowMinimap.Should().BeTrue();
+        defaults.ShowCombatNumbers.Should().BeTrue();
+        defaults.ScreenShake.Should().BeTrue();
+        defaults.ReduceFlashes.Should().BeFalse();
+        defaults.CameraZoomPreset.Should().Be(2);
+        defaults.GraphicsQuality.Should().Be(GraphicsQuality.High);
+        defaults.EffectiveGraphicsQuality.Should().Be(GraphicsQuality.High);
+        defaults.UiScaleChoice.Should().BeNull();
+        defaults.Language.Should().BeEmpty();
+        defaults.PixelArtMode.Should().BeTrue();
+        defaults.PixelScaleChoice.Should().BeNull();
+
+        string path = Path.Combine(Path.GetTempPath(), $"carbon-defaults-{Guid.NewGuid():N}.ini");
+        try
+        {
+            UiSettings custom = UiSettings.LoadOrDefault(path);
+            custom.GraphicsQuality = GraphicsQuality.Low;
+            custom.CameraZoomPreset = 0;
+            custom.Save(); // uses recorded SourcePath cleanly
+
+            UiSettings reloaded = UiSettings.LoadOrDefault(path);
+            reloaded.GraphicsQuality.Should().Be(GraphicsQuality.Low);
+            reloaded.EffectiveGraphicsQuality.Should().Be(GraphicsQuality.Low);
+            reloaded.CameraZoomPreset.Should().Be(0);
+        }
+        finally
+        {
+            if (File.Exists(path))
+            {
+                File.Delete(path);
+            }
         }
     }
 }

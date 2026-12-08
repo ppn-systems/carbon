@@ -7,6 +7,8 @@ using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
 
+using Microsoft.Extensions.Logging;
+
 namespace Carbon.Host.Lifecycle;
 
 /// <summary>
@@ -22,12 +24,19 @@ internal sealed class ParentProcessWatchdog : IDisposable
     private int _disposed;
 
     /// <summary>Initializes a new watchdog monitoring <paramref name="parentPid"/> and/or <c>stdin</c> EOF.</summary>
-    public ParentProcessWatchdog(int? parentPid, bool watchStdinEof, CancellationTokenSource shutdownCts)
+    public ParentProcessWatchdog(
+        int? parentPid,
+        bool watchStdinEof,
+        CancellationTokenSource shutdownCts,
+        Action<string>? onControlLine = null,
+        ILogger? logger = null)
         : this(
             parentPid,
             watchStdinEof && Console.IsInputRedirected ? Console.In : null,
             isProcessAlive: null,
-            shutdownCts)
+            shutdownCts,
+            onControlLine,
+            logger)
     {
     }
 
@@ -36,7 +45,9 @@ internal sealed class ParentProcessWatchdog : IDisposable
         int? parentPid,
         TextReader? stdinReader,
         Func<int, bool>? isProcessAlive,
-        CancellationTokenSource shutdownCts)
+        CancellationTokenSource shutdownCts,
+        Action<string>? onControlLine = null,
+        ILogger? logger = null)
     {
         ArgumentNullException.ThrowIfNull(shutdownCts);
 
@@ -51,7 +62,7 @@ internal sealed class ParentProcessWatchdog : IDisposable
         {
             // Console.In uses SyncTextReader, whose ReadLineAsync blocks synchronously on the caller's thread
             // until a line or EOF arrives; pump it on a dedicated background thread so Program.Main never stalls.
-            _stdinThread = new Thread(() => WatchStdinBlocking(stdinReader, shutdownCts, _monitorCts.Token))
+            _stdinThread = new Thread(() => WatchStdinBlocking(stdinReader, shutdownCts, _monitorCts.Token, onControlLine, logger))
             {
                 IsBackground = true,
                 Name = "Carbon.ParentStdinWatchdog",
@@ -146,7 +157,9 @@ internal sealed class ParentProcessWatchdog : IDisposable
     private static void WatchStdinBlocking(
         TextReader stdinReader,
         CancellationTokenSource shutdownCts,
-        CancellationToken monitorToken)
+        CancellationToken monitorToken,
+        Action<string>? onControlLine,
+        ILogger? logger)
     {
         try
         {
@@ -164,6 +177,21 @@ internal sealed class ParentProcessWatchdog : IDisposable
                     }
 
                     return;
+                }
+
+                if (onControlLine is not null)
+                {
+                    try
+                    {
+                        onControlLine(line);
+                    }
+                    catch (Exception ex) when (ex is not OutOfMemoryException)
+                    {
+                        if (logger is not null && logger.IsEnabled(LogLevel.Warning))
+                        {
+                            logger.LogWarning(ex, "Unhandled error processing sidecar control line.");
+                        }
+                    }
                 }
             }
         }

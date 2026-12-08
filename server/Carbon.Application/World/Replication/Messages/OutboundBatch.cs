@@ -81,6 +81,9 @@ internal sealed class OutboundBatch
     /// <summary>Gets the system lines the tick produced (ADR-058).</summary>
     public List<OutboundSystemNotice> SystemNotices { get; } = new(4);
 
+    /// <summary>Gets the world environment syncs produced by time or weather changes (ADR-065).</summary>
+    public List<(ulong ConnectionId, Carbon.Abstractions.World.WorldEnvironmentSnapshot Snapshot)> EnvironmentSyncs { get; } = new(8);
+
     public List<ulong> Recipients { get; } = new(256);
 
     public void Clear()
@@ -118,6 +121,7 @@ internal sealed class OutboundBatch
         this.AttackPhases.Clear();
         this.EnhancementAnnouncements.Clear();
         this.SystemNotices.Clear();
+        this.EnvironmentSyncs.Clear();
         this.Recipients.Clear();
     }
 }

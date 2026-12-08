@@ -81,7 +81,7 @@ internal sealed class RememberTokenIssuer
 
         return account.IsBanned
             ? new AuthOutcome(AuthStatus.Locked, Guid.Empty)
-            : new AuthOutcome(AuthStatus.Ok, account.Id);
+            : new AuthOutcome(AuthStatus.Ok, account.Id, account.RoleId, account.Username);
     }
 
     public async Task RevokeAsync(Bytes32 token, CancellationToken ct)

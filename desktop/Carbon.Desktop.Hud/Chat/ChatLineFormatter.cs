@@ -33,6 +33,14 @@ internal static class ChatLineFormatter
     /// <summary>Clickable name colour.</summary>
     internal static readonly ColorRgba NameColor = new(140, 200, 255, 255);
 
+    /// <summary>Command error colour.</summary>
+    internal static readonly ColorRgba ErrorColor = new(248, 128, 128, 255);
+
+    /// <summary>Gets the colour of a chat line (command errors use red; otherwise its channel colour).</summary>
+    /// <param name="line">The line.</param>
+    /// <returns>The colour.</returns>
+    internal static ColorRgba ColorOf(ChatLine line) => line.IsCommandError ? ErrorColor : ColorOf(line.Channel);
+
     /// <summary>Gets the colour of a channel.</summary>
     /// <param name="channel">The channel.</param>
     /// <returns>The colour.</returns>
@@ -79,6 +87,11 @@ internal static class ChatLineFormatter
     internal static string FormatNotice(ChatLine line)
     {
         ArgumentNullException.ThrowIfNull(line);
+        if (line.CommandFeedbackCode != CommandFeedbackCode.None)
+        {
+            return CommandFeedbackFormatter.Format(line.CommandFeedbackCode, line.Args);
+        }
+
         string a0 = line.Args.Length > 0 ? line.Args[0] : string.Empty;
         string a1 = line.Args.Length > 1 ? line.Args[1] : string.Empty;
         return line.NoticeKind switch

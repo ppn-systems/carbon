@@ -196,6 +196,7 @@ public static class TextLayoutEngine
         float footY,
         int layer)
     {
+        float invTexelsPerUnit = texelsPerUnit == 1f ? 1f : 1f / texelsPerUnit;
         float cursorX = 0f;
         char prevChar = '\0';
 
@@ -225,13 +226,12 @@ public static class TextLayoutEngine
                 Vector2 glyphPos = new(
                     startX + cursorX + (glyph.XOffset * scale),
                     lineY + (glyph.YOffset * scale));
-                if (texelsPerUnit != 1f)
-                {
-                    // Drawn under a projection of TexelsPerUnit pixels per unit: start every glyph on a whole pixel.
-                    glyphPos = new Vector2(
-                        MathF.Round(glyphPos.X * texelsPerUnit) / texelsPerUnit,
-                        MathF.Round(glyphPos.Y * texelsPerUnit) / texelsPerUnit);
-                }
+                // Start every glyph on a whole screen pixel so vertical stems stay crisp across scales.
+                glyphPos = texelsPerUnit == 1f
+                    ? new Vector2(MathF.Round(glyphPos.X), MathF.Round(glyphPos.Y))
+                    : new Vector2(
+                        MathF.Round(glyphPos.X * texelsPerUnit) * invTexelsPerUnit,
+                        MathF.Round(glyphPos.Y * texelsPerUnit) * invTexelsPerUnit);
 
                 spriteBatch.Draw(
                     atlas.Texture,

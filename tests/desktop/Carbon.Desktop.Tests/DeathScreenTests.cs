@@ -90,7 +90,7 @@ public sealed class DeathScreenTests : IDisposable
     {
         DeathView death = new(DeathCause.Starvation, 0);
         DeathScreenText text = new DeathScreenWidget().GetText(in death, pending: false);
-        text.SpawnSubtext.Should().Contain(GameText.Get(ControlBindings.Chat.KeyLabel), "Enter also respawns");
+        text.SpawnSubtext.Should().Contain(GameText.Get(ControlBindings.Confirm.KeyLabel), "Enter also respawns");
     }
 
     [Theory]

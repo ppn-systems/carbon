@@ -6,6 +6,7 @@ using System.Numerics;
 using System.Runtime.InteropServices;
 using Silk.NET.OpenGL;
 using Carbon.Contracts.Entities;
+using Carbon.Contracts.Maps;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Combat;
@@ -259,7 +260,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
         this.EnsureGpuResources();
         this.EnsureWorldBound(world);
         _animTime += frameDt;
-        AdvanceAtmosphere(_atmosphere, world.AuthoritativeTimeHour, frameDt, timeScale);
+        AdvanceAtmosphere(_atmosphere, world.AuthoritativeTimeHour, world.AuthoritativeWeather, world.AuthoritativeRainIntensity, frameDt, timeScale);
         _lights.Clear();
 
         _feedback.Update(world, world, frameDt, _animTime, aimedWorldPosition);
@@ -595,8 +596,18 @@ public sealed partial class WorldSceneRenderer : IDisposable
     /// server owns the hour (and the weather clock stays put, as before), but the animation clock still advances by
     /// real frame time, so rain falls, clouds drift and fireflies move.
     /// </summary>
-    internal static void AdvanceAtmosphere(Atmosphere atmosphere, float? authoritativeHour, float frameDt, float timeScale)
+    internal static void AdvanceAtmosphere(Atmosphere atmosphere, float? authoritativeHour, float frameDt, float timeScale) =>
+        AdvanceAtmosphere(atmosphere, authoritativeHour, null, null, frameDt, timeScale);
+
+    internal static void AdvanceAtmosphere(
+        Atmosphere atmosphere,
+        float? authoritativeHour,
+        WeatherKind? authoritativeWeather,
+        float? authoritativeRainIntensity,
+        float frameDt,
+        float timeScale)
     {
+        atmosphere.SyncWeather(authoritativeWeather, authoritativeRainIntensity);
         if (authoritativeHour is float hour)
         {
             atmosphere.SyncToHour(hour);

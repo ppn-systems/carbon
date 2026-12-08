@@ -15,6 +15,8 @@ namespace Carbon.Desktop.Abstractions.Singleplayer;
 /// <param name="WorldDirectory">Directory containing <c>world.ini</c> and <c>world.db</c>.</param>
 /// <param name="DatabasePath">SQLite database file path passed to the integrated local host.</param>
 /// <param name="GeneratorVersion">World terrain generator version recorded when created.</param>
+/// <param name="AllowCheats">Whether administrative slash commands are unlocked for this local world (ADR-065).</param>
+/// <param name="CheatsUsed">Sticky flag recording whether cheats have ever been activated on this local world (ADR-065).</param>
 public sealed record LocalWorldEntry(
     string Id,
     string Name,
@@ -23,4 +25,10 @@ public sealed record LocalWorldEntry(
     DateTimeOffset LastPlayedUtc,
     string WorldDirectory,
     string DatabasePath,
-    int GeneratorVersion = 1);
+    int GeneratorVersion = 1,
+    bool AllowCheats = false,
+    bool CheatsUsed = false)
+{
+    /// <summary>Maximum allowed display name length enforced across store and UI input.</summary>
+    public const int MaxNameLength = 48;
+}

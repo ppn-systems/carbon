@@ -84,7 +84,7 @@ internal sealed class OxygenService
             _ = _statusEffects.ExtinguishInWater(state.Entity, tier); // ADR-036 D9: water puts out burning.
 
             float oxygen = float.IsNaN(state.OxygenSeconds) ? rules.MaxOxygenSeconds : state.OxygenSeconds;
-            float drain = state.IsDead ? 0f : rules.DrainPerSecond(tier);
+            float drain = state.IsDead || state.IsGodMode ? 0f : rules.DrainPerSecond(tier);
             oxygen = drain > 0f
                 ? MathF.Max(0f, oxygen - (drain * dt))
                 : MathF.Min(rules.MaxOxygenSeconds, oxygen + (rules.RefillPerSecond * dt));

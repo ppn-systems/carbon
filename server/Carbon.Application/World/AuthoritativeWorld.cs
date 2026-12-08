@@ -148,6 +148,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
     private PropRegrowthRules _propRegrowth;
     private PropHarvestTable _propHarvest = PropHarvestTable.LoadEmbedded();
     private RaceCatalog _races = RaceCatalog.LoadShippedDefaults();
+    private readonly WorldEnvironmentState _environment = new();
     private readonly Entity[] _combatHitScratch = new Entity[32];
 
     private ulong _nextNetworkId = 1000UL;
@@ -254,7 +255,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             () => _currentTick, state => this.MarkCharacterDirtyLocked(state, inventoryChanged: false), _commerce.QueueWalletSync, _entropy);
         _enchantHooks = new EnchantStrikeHooks(_simulation, () => _statusEffects!, _entropy, () => _currentTick, this.ResolveMonsterArchetypeLocked);
         _enchantHooks.Configure(_itemRules, BuildArchetypeByMonsterId(_creatureCatalog));
-        _combat = new CombatService(_simulation, _chunkWorld, MonsterLayer, _outbound, this.CollectNearbyConnectionsAroundWorldLocked, this.OnMonsterKilledLocked, () => _currentTick, _enchantHooks);
+        _combat = new CombatService(_simulation, _chunkWorld, MonsterLayer, _outbound, this.CollectNearbyConnectionsAroundWorldLocked, this.OnMonsterKilledLocked, () => _currentTick, _enchantHooks, this.OnMonsterDamagedLocked);
         _isPropTileBlocked = this.IsPropTileBlockedLocked;
         _isPropTileWatched = this.IsPropTileWatchedLocked;
         _props = new PropHarvestService(
@@ -726,6 +727,9 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
     {
         ArgumentNullException.ThrowIfNull(character);
 
+        EnterWorldOutcome outcome;
+        WorldEnvironmentSnapshot initialEnvironment;
+
         lock (_gate)
         {
             if (_players.ContainsConnection(connectionId))
@@ -791,7 +795,8 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
                 this.MarkCharacterDirtyLocked(playerState, inventoryChanged: false);
             }
 
-            return new EnterWorldOutcome(
+            initialEnvironment = _environment.Snapshot(_currentTick);
+            outcome = new EnterWorldOutcome(
                 OpStatus.Ok,
                 networkId,
                 this.WorldSeed,
@@ -822,6 +827,9 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
                 this.WorldKind,
                 this.GeneratorKind);
         }
+
+        _outboundSink.SendWorldEnvironment(connectionId, in initialEnvironment);
+        return outcome;
     }
 
     /// <inheritdoc/>

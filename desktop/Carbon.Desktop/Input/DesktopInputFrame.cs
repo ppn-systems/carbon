@@ -43,4 +43,7 @@ internal readonly record struct DesktopInputFrame(
     bool RotateBlueprintPressed = false,
     bool BackspacePressed = false,
     bool BackspaceDown = false,
-    bool ToggleSocialPressed = false);
+    bool ToggleSocialPressed = false,
+    bool ChatUpPressed = false,
+    bool ChatDownPressed = false,
+    bool ChatTabPressed = false);

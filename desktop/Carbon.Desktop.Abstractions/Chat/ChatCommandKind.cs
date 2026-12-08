@@ -37,4 +37,7 @@ public enum ChatCommandKind : byte
 
     /// <summary>Leave the guild (<c>/gleave</c>, ADR-060).</summary>
     GuildLeave = 10,
+
+    /// <summary>Execute an authoritative server slash command (<c>0x5006</c>, ADR-065).</summary>
+    ServerCommand = 11,
 }

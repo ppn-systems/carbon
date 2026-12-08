@@ -32,6 +32,9 @@ public static class SocialOpCode
     /// <summary>The player creates, joins, manages or leaves a guild (ADR-060).</summary>
     public const ushort GuildCommand = 0x5005;
 
+    /// <summary>The player runs a server-authoritative slash command (ADR-065).</summary>
+    public const ushort CommandExecute = 0x5006;
+
     // ── S2C: Server → Client (0x5010–0x501F) ────────────────────────────────
 
     /// <summary>One chat line delivered to a recipient.</summary>
@@ -54,4 +57,10 @@ public static class SocialOpCode
 
     /// <summary>Guild tags drawn before player names (ADR-060).</summary>
     public const ushort GuildTagSync = 0x5016;
+
+    /// <summary>Authorized command specifications synced to the client for autocomplete and help (ADR-065).</summary>
+    public const ushort CommandTreeSync = 0x5017;
+
+    /// <summary>Language-neutral command execution result or error notice (ADR-065).</summary>
+    public const ushort CommandFeedback = 0x5018;
 }

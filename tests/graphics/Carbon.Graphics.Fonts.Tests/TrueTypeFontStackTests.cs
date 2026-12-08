@@ -80,6 +80,87 @@ public sealed class TrueTypeFontStackTests
         toned.YOffset.Should().BeLessThan(plain.YOffset, "marks extend above the x-height");
     }
 
+    [Fact]
+    public void Rasterize_PreFillsTransparentPixelsWithWhiteRgbToAvoidLinearFilterDarkHalos()
+    {
+        TrueTypeRasterizedFont font = TrueTypeFontLoader.Rasterize(
+            "ui",
+            [new FontFaceSource("inter_medium.ttf", ReadFont("inter_medium.ttf"), 16f)],
+            UnicodeGlyphRanges.Ascii);
+
+        byte[] px = font.RgbaPixels;
+        px.Length.Should().BeGreaterThan(0);
+
+        bool sawTransparent = false;
+        bool sawOpaque = false;
+        for (int i = 0; i < px.Length; i += 4)
+        {
+            px[i].Should().Be(255, "every texel red channel must be 255 for clean linear filtering");
+            px[i + 1].Should().Be(255, "every texel green channel must be 255 for clean linear filtering");
+            px[i + 2].Should().Be(255, "every texel blue channel must be 255 for clean linear filtering");
+            if (px[i + 3] == 0)
+            {
+                sawTransparent = true;
+            }
+            else if (px[i + 3] == 255)
+            {
+                sawOpaque = true;
+            }
+        }
+
+        sawTransparent.Should().BeTrue();
+        sawOpaque.Should().BeTrue();
+    }
+
+    [Fact]
+    public void Rasterize_ConcaveAndHollowGlyphs_PreservesCountersAndSolidStrokes()
+    {
+        TrueTypeRasterizedFont font = TrueTypeFontLoader.Rasterize(
+            "counters",
+            [new FontFaceSource("inter_medium.ttf", ReadFont("inter_medium.ttf"), 32f)],
+            UnicodeGlyphRanges.LatinFull);
+
+        // 'O', '8', and Vietnamese glyphs 'Ệ', 'Đ' have counters and stacked curves that exercise non-zero winding.
+        foreach (char ch in new[] { 'O', '8', 'Ệ', 'Đ' })
+        {
+            RasterizedGlyphInfo info = font.Glyphs.Single(g => g.CodePoint == ch);
+            int gx = (int)info.Bounds.X;
+            int gy = (int)info.Bounds.Y;
+            int gw = (int)info.Bounds.Width;
+            int gh = (int)info.Bounds.Height;
+            gw.Should().BeGreaterThan(4);
+            gh.Should().BeGreaterThan(4);
+
+            int opaque = 0;
+            int transparent = 0;
+            for (int py = 0; py < gh; py++)
+            {
+                for (int px = 0; px < gw; px++)
+                {
+                    byte a = font.RgbaPixels[((((gy + py) * (int)font.AtlasWidth) + gx + px) * 4) + 3];
+                    if (a == 255)
+                    {
+                        opaque++;
+                    }
+                    else if (a == 0)
+                    {
+                        transparent++;
+                    }
+                }
+            }
+
+            opaque.Should().BeGreaterThan(0, $"glyph '{ch}' must have solid strokes");
+            transparent.Should().BeGreaterThan(0, $"glyph '{ch}' must preserve hollow counters / outer corners");
+        }
+
+        // Specifically verify the center of 'O' is hollow (alpha == 0).
+        RasterizedGlyphInfo o = font.Glyphs.Single(g => g.CodePoint == 'O');
+        int centerX = (int)o.Bounds.X + ((int)o.Bounds.Width / 2);
+        int centerY = (int)o.Bounds.Y + ((int)o.Bounds.Height / 2);
+        byte centerAlpha = font.RgbaPixels[(((centerY * (int)font.AtlasWidth) + centerX) * 4) + 3];
+        centerAlpha.Should().Be(0, "the interior counter of 'O' must remain empty");
+    }
+
     private static bool HasGlyph(byte[] font, int codePoint) => TrueTypeFontLoader.HasGlyph(font, codePoint);
 
     private static byte[] ReadFont(string fileName)

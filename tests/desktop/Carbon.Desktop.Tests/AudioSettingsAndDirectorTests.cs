@@ -96,40 +96,50 @@ public sealed class AudioSettingsAndDirectorTests
     [Fact]
     public void SettingsModal_AudioPage_SlidersTogglesAndDevice()
     {
-        SettingsModalWidget modal = new() { AudioDevices = ["Speakers", "Headphones"] };
-        UiSettings settings = new();
-        modal.HandleClick(CenterOf(SettingsModalWidget.GetMenuAudioRectForTesting(1280, 720)), settings, 1280, 720)
-            .Should().Be(SettingsModalAction.SettingChanged);
-        modal.CurrentPage.Should().Be(SettingsPage.Audio);
-
-        RectangleF master = SettingsModalWidget.GetAudioRowRectForTesting(1280, 720, 0);
-        modal.HandleClick(new Vector2(master.X + (master.Width * 0.5f), master.Y + 10f), settings, 1280, 720);
-        settings.MasterVolume.Should().Be(50);
-
-        RectangleF music = SettingsModalWidget.GetAudioRowRectForTesting(1280, 720, 1);
-        modal.HandleClick(new Vector2(music.X + 1f, music.Y + 10f), settings, 1280, 720);
-        settings.MusicVolume.Should().Be(0);
-
-        for (int row = 5; row <= 8; row++)
+        string tempPath = System.IO.Path.Combine(System.IO.Path.GetTempPath(), $"carbon-audio-test-{System.Guid.NewGuid():N}.ini");
+        try
         {
-            modal.HandleClick(CenterOf(SettingsModalWidget.GetAudioRowRectForTesting(1280, 720, row)), settings, 1280, 720);
+            SettingsModalWidget modal = new() { AudioDevices = ["Speakers", "Headphones"] };
+            UiSettings settings = UiSettings.LoadOrDefault(tempPath);
+            modal.HandleClick(CenterOf(SettingsModalWidget.GetMenuAudioRectForTesting(1280, 720)), settings, 1280, 720)
+                .Should().Be(SettingsModalAction.SettingChanged);
+            modal.CurrentPage.Should().Be(SettingsPage.Audio);
+
+            RectangleF master = SettingsModalWidget.GetAudioRowRectForTesting(1280, 720, 0);
+            modal.HandleClick(new Vector2(master.X + (master.Width * 0.5f), master.Y + 10f), settings, 1280, 720);
+            settings.MasterVolume.Should().Be(50);
+
+            RectangleF music = SettingsModalWidget.GetAudioRowRectForTesting(1280, 720, 1);
+            modal.HandleClick(new Vector2(music.X + 1f, music.Y + 10f), settings, 1280, 720);
+            settings.MusicVolume.Should().Be(0);
+
+            for (int row = 5; row <= 8; row++)
+            {
+                modal.HandleClick(CenterOf(SettingsModalWidget.GetAudioRowRectForTesting(1280, 720, row)), settings, 1280, 720);
+            }
+
+            settings.MusicEnabled.Should().BeFalse();
+            settings.MuteAll.Should().BeTrue();
+            settings.MuteWhenUnfocused.Should().BeFalse();
+            settings.CombatMusic.Should().BeFalse();
+
+            RectangleF device = SettingsModalWidget.GetAudioRowRectForTesting(1280, 720, 9);
+            modal.HandleClick(CenterOf(device), settings, 1280, 720);
+            settings.AudioDevice.Should().Be("Speakers");
+            modal.HandleClick(CenterOf(device), settings, 1280, 720);
+            modal.HandleClick(CenterOf(device), settings, 1280, 720);
+            settings.AudioDevice.Should().BeEmpty("cycles back to the system default");
+
+            modal.HandleEscape().Should().BeTrue();
+            modal.CurrentPage.Should().Be(SettingsPage.Menu);
         }
-
-        settings.MusicEnabled.Should().BeFalse();
-        settings.MuteAll.Should().BeTrue();
-        settings.MuteWhenUnfocused.Should().BeFalse();
-        settings.CombatMusic.Should().BeFalse();
-
-        RectangleF device = SettingsModalWidget.GetAudioRowRectForTesting(1280, 720, 9);
-        modal.HandleClick(CenterOf(device), settings, 1280, 720);
-        settings.AudioDevice.Should().Be("Speakers");
-        modal.HandleClick(CenterOf(device), settings, 1280, 720);
-        modal.HandleClick(CenterOf(device), settings, 1280, 720);
-        settings.AudioDevice.Should().BeEmpty("cycles back to the system default");
-
-        modal.HandleEscape().Should().BeTrue();
-        modal.CurrentPage.Should().Be(SettingsPage.Menu);
-        new UiSettings().Save();
+        finally
+        {
+            if (System.IO.File.Exists(tempPath))
+            {
+                System.IO.File.Delete(tempPath);
+            }
+        }
     }
 
     [Fact]

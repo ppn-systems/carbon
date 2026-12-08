@@ -261,6 +261,16 @@ public sealed class PostgresSchemaMigrator : IDatabaseMigrator
             """,
             ct).ConfigureAwait(false);
 
+        // ADR-065: Config-driven RBAC role identifier per account.
+        await ApplyDdlMigrationAsync(
+            conn,
+            tx,
+            "0030_account_roles",
+            """
+            ALTER TABLE accounts ADD COLUMN IF NOT EXISTS role_id VARCHAR(32) NOT NULL DEFAULT 'player';
+            """,
+            ct).ConfigureAwait(false);
+
         await tx.CommitAsync(ct).ConfigureAwait(false);
     }
 

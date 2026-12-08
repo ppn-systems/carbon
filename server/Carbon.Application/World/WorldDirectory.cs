@@ -33,7 +33,7 @@ namespace Carbon.Application.World;
 /// Multi-world coordinator hosting concurrent <see cref="AuthoritativeWorld"/> instances (e.g. Skyhaven and Overworld),
 /// routing per-connection commands and executing atomic cross-world portal transfers (ADR-050).
 /// </summary>
-public sealed class WorldDirectory : IAuthoritativeWorld, INearbyPlayerQuery, IDiamondFeeCollector, IGoldFeeCollector
+public sealed class WorldDirectory : IAuthoritativeWorld, IWorldZoneTransferService, INearbyPlayerQuery, IDiamondFeeCollector, IGoldFeeCollector
 {
     private readonly Dictionary<string, AuthoritativeWorld> _worlds;
     private readonly List<AuthoritativeWorld> _worldList;
@@ -42,6 +42,7 @@ public sealed class WorldDirectory : IAuthoritativeWorld, INearbyPlayerQuery, ID
     private readonly WorldDirectorySmeltingRouter _smeltingRouter;
     private readonly WorldDirectoryPlayerTradeRouter _playerTradeRouter;
     private readonly string _defaultWorldId;
+    private readonly IReadOnlyList<string> _worldIds;
     private string? _debugEntryWorldId;
 
     /// <summary>Initializes a new <see cref="WorldDirectory"/> from a catalog and per-template dependency builder.</summary>
@@ -72,6 +73,13 @@ public sealed class WorldDirectory : IAuthoritativeWorld, INearbyPlayerQuery, ID
         }
 
         _defaultWorldId = catalog.StarterDefault.WorldId;
+        string[] ids = new string[_worldList.Count];
+        for (int i = 0; i < _worldList.Count; i++)
+        {
+            ids[i] = _worldList[i].WorldId;
+        }
+
+        _worldIds = ids;
         _tradeRouter = new WorldDirectoryTradeRouter(this);
         _smeltingRouter = new WorldDirectorySmeltingRouter(this);
         _playerTradeRouter = new WorldDirectoryPlayerTradeRouter(this);
@@ -248,13 +256,123 @@ public sealed class WorldDirectory : IAuthoritativeWorld, INearbyPlayerQuery, ID
     }
 
     /// <inheritdoc/>
+    public IReadOnlyList<string> WorldIds => _worldIds;
+
+    /// <inheritdoc/>
+    public ulong GetWorldSeed(ulong connectionId = 0UL)
+    {
+        if (connectionId != 0UL &&
+            _connectionWorld.TryGetValue(connectionId, out string? worldId) &&
+            _worlds.TryGetValue(worldId, out AuthoritativeWorld? active))
+        {
+            return active.WorldSeed;
+        }
+
+        return _worlds.TryGetValue("overworld", out AuthoritativeWorld? overworld)
+            ? overworld.WorldSeed
+            : this.DefaultWorld.WorldSeed;
+    }
+
+    /// <inheritdoc/>
+    public ValueTask<AdminWorldOutcome> SubmitAdminActionAsync(
+        AdminWorldRequest request,
+        string? worldId = null,
+        CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        AuthoritativeWorld target;
+        if (!string.IsNullOrWhiteSpace(worldId))
+        {
+            if (!_worlds.TryGetValue(worldId.Trim(), out AuthoritativeWorld? explicitWorld))
+            {
+                return ValueTask.FromResult(AdminWorldOutcome.Failed(OpStatus.NotFound, worldId));
+            }
+
+            target = explicitWorld;
+        }
+        else if (request.TargetConnectionId != 0UL)
+        {
+            target = this.ResolveForConnection(request.TargetConnectionId);
+        }
+        else if (request.ActorConnectionId != 0UL)
+        {
+            target = this.ResolveForConnection(request.ActorConnectionId);
+        }
+        else
+        {
+            target = this.DefaultWorld;
+        }
+
+        return target.SubmitAdminActionAsync(request, worldId: null, ct);
+    }
+
+    /// <inheritdoc/>
+    public ValueTask<WorldTransferOutcome> SubmitAdminWorldTransferAsync(
+        ulong connectionId,
+        string targetWorldId,
+        Vector2? destinationWorldPosition = null,
+        CancellationToken ct = default) =>
+        ct.IsCancellationRequested
+            ? ValueTask.FromCanceled<WorldTransferOutcome>(ct)
+            : this.TransferPlayerAdminAsync(connectionId, targetWorldId, destinationWorldPosition, ct);
+
+    /// <inheritdoc/>
+    public WorldEnvironmentSnapshot GetEnvironmentSnapshot(string? worldId = null)
+    {
+        if (!string.IsNullOrWhiteSpace(worldId) && _worlds.TryGetValue(worldId.Trim(), out AuthoritativeWorld? explicitWorld))
+        {
+            return explicitWorld.GetEnvironmentSnapshot();
+        }
+
+        return this.DefaultWorld.GetEnvironmentSnapshot();
+    }
+
+    private async ValueTask<WorldTransferOutcome> TransferPlayerAdminAsync(
+        ulong connectionId,
+        string targetWorldId,
+        Vector2? destinationWorldPosition,
+        CancellationToken ct)
+    {
+        if (ct.IsCancellationRequested)
+        {
+            return WorldTransferOutcome.Failed(OpStatus.Conflict);
+        }
+
+        WorldTransferOutcome outcome = await this.ExecuteWorldTransferAsync(
+            connectionId,
+            targetWorldId,
+            requirePortalTile: null,
+            destinationWorldPosition,
+            notifyOutbound: true,
+            ct).ConfigureAwait(false);
+        return outcome;
+    }
+
+    /// <inheritdoc/>
     public async ValueTask<WorldTransferOutcome> SubmitPortalInteractAsync(
         ulong connectionId,
         string targetWorldId,
         int portalTileX,
         int portalTileY)
     {
-        if (string.IsNullOrWhiteSpace(targetWorldId) || !_worlds.TryGetValue(targetWorldId, out AuthoritativeWorld? target))
+        return await this.ExecuteWorldTransferAsync(
+            connectionId,
+            targetWorldId,
+            requirePortalTile: (portalTileX, portalTileY),
+            destinationWorldPosition: null,
+            notifyOutbound: false,
+            CancellationToken.None).ConfigureAwait(false);
+    }
+
+    private async ValueTask<WorldTransferOutcome> ExecuteWorldTransferAsync(
+        ulong connectionId,
+        string targetWorldId,
+        (int X, int Y)? requirePortalTile,
+        Vector2? destinationWorldPosition,
+        bool notifyOutbound,
+        CancellationToken ct)
+    {
+        if (string.IsNullOrWhiteSpace(targetWorldId) || !_worlds.TryGetValue(targetWorldId.Trim(), out AuthoritativeWorld? target))
         {
             return WorldTransferOutcome.Failed(OpStatus.NotFound);
         }
@@ -265,7 +383,7 @@ public sealed class WorldDirectory : IAuthoritativeWorld, INearbyPlayerQuery, ID
             return WorldTransferOutcome.Failed(OpStatus.Invalid);
         }
 
-        if (!source.IsNearPortalTile(connectionId, portalTileX, portalTileY))
+        if (requirePortalTile is { } portal && !source.IsNearPortalTile(connectionId, portal.X, portal.Y))
         {
             return WorldTransferOutcome.Failed(OpStatus.OutOfRange);
         }
@@ -276,7 +394,9 @@ public sealed class WorldDirectory : IAuthoritativeWorld, INearbyPlayerQuery, ID
             return WorldTransferOutcome.Failed(OpStatus.NotFound);
         }
 
-        CharacterRecord nextRecord = BuildTransferRecord(source, target, snapshot, leaveX, leaveY);
+        CharacterRecord nextRecord = destinationWorldPosition is { } explicitPos
+            ? snapshot with { WorldId = target.WorldId, PositionX = explicitPos.X, PositionY = explicitPos.Y }
+            : BuildTransferRecord(source, target, snapshot, leaveX, leaveY);
 
         EnterWorldOutcome entered = target.TryEnterWorld(connectionId, nextRecord);
         if (entered.Status != OpStatus.Ok)
@@ -288,9 +408,9 @@ public sealed class WorldDirectory : IAuthoritativeWorld, INearbyPlayerQuery, ID
 
         _connectionWorld[connectionId] = target.WorldId;
         this.Presence?.OnPlayerEntered(connectionId, nextRecord.Id, nextRecord.Name, entered.PlayerNetworkId);
-        await target.FlushDirtyPersistenceAsync().ConfigureAwait(false);
+        await target.FlushDirtyPersistenceAsync(ct).ConfigureAwait(false);
 
-        return new WorldTransferOutcome(
+        WorldTransferOutcome transfer = new(
             OpStatus.Ok,
             entered.WorldId,
             entered.WorldKind,
@@ -302,6 +422,13 @@ public sealed class WorldDirectory : IAuthoritativeWorld, INearbyPlayerQuery, ID
             entered.PositionY,
             entered.PlayerNetworkId,
             entered.ServerTick);
+        if (notifyOutbound)
+        {
+            target.OutboundSink.SendWorldZoneTransfer(connectionId, in transfer);
+            target.OutboundSink.SendWorldEnvironment(connectionId, target.GetEnvironmentSnapshot());
+        }
+
+        return transfer;
     }
 
     /// <inheritdoc/>

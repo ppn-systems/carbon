@@ -12,4 +12,5 @@ public interface IAuthoritativeWorld :
     IWorldEntityCommandSink,
     IWorldInventoryService,
     IWorldMapService,
+    IWorldAdminService,
     IWorldSimulationLoop;

@@ -187,6 +187,79 @@ public sealed class ProgressionConfig
     }
 
     /// <summary>
+    /// Computes incremental experience granted by a single damaging hit (or killing blow) from a finite per-monster
+    /// pool (<paramref name="grantedBaseExperience"/> / <paramref name="pendingBaseFraction"/>), conserving total
+    /// base XP across hits even if the monster heals or takes overkill damage.
+    /// </summary>
+    public uint ComputeHitExperience(
+        uint totalBaseExperience,
+        float monsterMaxHealth,
+        int monsterLevel,
+        int playerLevel,
+        float effectiveDamage,
+        bool isKilled,
+        ref uint grantedBaseExperience,
+        ref float pendingBaseFraction)
+    {
+        if (totalBaseExperience == 0U || grantedBaseExperience >= totalBaseExperience)
+        {
+            return 0U;
+        }
+
+        uint remainingBase = totalBaseExperience - grantedBaseExperience;
+        if (isKilled)
+        {
+            grantedBaseExperience = totalBaseExperience;
+            pendingBaseFraction = 0f;
+            return this.ScaleKillExperience(remainingBase, monsterLevel, playerLevel);
+        }
+
+        if (effectiveDamage <= 0f || monsterMaxHealth <= 0f)
+        {
+            return 0U;
+        }
+
+        float mult = this.GetLevelDifferenceMultiplier(monsterLevel, playerLevel);
+        if (mult <= 0f)
+        {
+            // Gray-mob non-lethal pokes award 0; the killing blow still grants the +1 floor via ScaleKillExperience.
+            return 0U;
+        }
+
+        float fraction = Math.Clamp(effectiveDamage / monsterMaxHealth, 0f, 1f);
+        float accrued = (totalBaseExperience * fraction) + pendingBaseFraction;
+        uint wholeBase = (uint)MathF.Floor(accrued);
+        if (wholeBase > remainingBase)
+        {
+            wholeBase = remainingBase;
+        }
+
+        if (wholeBase == 0U)
+        {
+            pendingBaseFraction = accrued;
+            return 0U;
+        }
+
+        uint minBaseForOneXp = (uint)MathF.Ceiling(1f / mult);
+        uint scaled = (uint)MathF.Round(wholeBase * mult);
+        if (scaled == 0U)
+        {
+            if (wholeBase < minBaseForOneXp)
+            {
+                pendingBaseFraction = accrued;
+                return 0U;
+            }
+
+            scaled = 1U;
+            wholeBase = minBaseForOneXp;
+        }
+
+        grantedBaseExperience += wholeBase;
+        pendingBaseFraction = MathF.Max(0f, accrued - wholeBase);
+        return scaled;
+    }
+
+    /// <summary>
     /// Computes derived stats from level, allocations and summed gear bonuses, then applies the caps.
     /// </summary>
     /// <param name="level">Character level.</param>

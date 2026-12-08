@@ -77,7 +77,7 @@ internal static class DebugSpawnResolver
 
     // Nearest point of interest of a type by site rings around the spawn: in front of a village building (the market
     // stall unless another role is asked for), else three tiles south of its centre.
-    private static (int X, int Y)? FindNearestPoi(ProceduralWorldGenerator generator, PointOfInterestType type, VillageBuildingRole role, bool inside, (int X, int Y) from)
+    internal static (int X, int Y)? FindNearestPoi(ProceduralWorldGenerator generator, PointOfInterestType type, VillageBuildingRole role, bool inside, (int X, int Y) from)
     {
         int sx0 = (int)MathF.Floor(from.X / (float)PointOfInterestResolver.SiteSize);
         int sy0 = (int)MathF.Floor(from.Y / (float)PointOfInterestResolver.SiteSize);

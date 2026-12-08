@@ -37,13 +37,13 @@ public sealed class UiSettings
     public bool ReduceFlashes { get; set; }
 
     /// <summary>Gets or sets discrete camera zoom preset (<c>0</c>=Wide, <c>1</c>=Standard, <c>2</c>=Close).</summary>
-    public int CameraZoomPreset { get; set; } = 1;
+    public int CameraZoomPreset { get; set; } = 2;
 
     /// <summary>
     /// Gets or sets the chosen graphics quality preset (<see langword="null"/> = auto: picked from the GPU, ADR-041).
     /// Cosmetic only; nothing gameplay-relevant reads it.
     /// </summary>
-    public GraphicsQuality? GraphicsQuality { get; set; }
+    public GraphicsQuality? GraphicsQuality { get; set; } = Configuration.GraphicsQuality.High;
 
     /// <summary>Gets or sets whether the world renders as pixel art: a low-resolution target with nearest upscale (on by default, ADR-051).</summary>
     public bool PixelArtMode { get; set; } = true;
@@ -58,7 +58,10 @@ public sealed class UiSettings
     /// Gets or sets the preset the world renderer is actually using (the auto choice resolved, or an override), so the
     /// Settings window can highlight it. Not saved.
     /// </summary>
-    public GraphicsQuality EffectiveGraphicsQuality { get; set; } = Configuration.GraphicsQuality.Medium;
+    public GraphicsQuality EffectiveGraphicsQuality { get; set; } = Configuration.GraphicsQuality.High;
+
+    /// <summary>Optional path recorded by <see cref="UiSettingsStore.LoadOrDefault"/> so <see cref="Save"/> writes back to the same file.</summary>
+    internal string? SourcePath { get; set; }
 
     /// <summary>
     /// Gets or sets the chosen UI scale preset (<see langword="null"/> = auto: picked from the window size,
@@ -121,6 +124,62 @@ public sealed class UiSettings
     /// <param name="filePath">Optional settings file path.</param>
     public void Save(string? filePath = null) => UiSettingsStore.Save(this, filePath);
 
+    /// <summary>Cycles camera zoom preset: Wide (0) -&gt; Standard (1) -&gt; Close (2) -&gt; Wide (0).</summary>
+    public void CycleCameraZoom() => this.CameraZoomPreset = NextCameraZoomPreset(this.CameraZoomPreset);
+
+    /// <summary>Cycles graphics quality preset: Low -&gt; Medium -&gt; High -&gt; Low, keeping effective quality aligned.</summary>
+    public void CycleGraphicsQuality()
+    {
+        GraphicsQuality next = NextGraphicsQuality(this.GraphicsQuality ?? this.EffectiveGraphicsQuality);
+        this.GraphicsQuality = next;
+        this.EffectiveGraphicsQuality = next;
+    }
+
+    /// <summary>Cycles UI scale override: Auto -&gt; 1 -&gt; 1.25 -&gt; 1.5 -&gt; 2 -&gt; Auto.</summary>
+    public void CycleUiScale() => this.UiScaleChoice = NextUiScaleChoice(this.UiScaleChoice);
+
+    /// <summary>Cycles pixel scale override: Auto -&gt; 2 -&gt; 3 -&gt; 4 -&gt; Auto.</summary>
+    public void CyclePixelScale() => this.PixelScaleChoice = NextPixelScaleChoice(this.PixelScaleChoice);
+
+    /// <summary>Toggles pixel-art low-resolution upscaling mode.</summary>
+    public void TogglePixelArt() => this.PixelArtMode = !this.PixelArtMode;
+
+    /// <summary>Returns the next discrete camera zoom preset (<c>0..2</c>).</summary>
+    public static int NextCameraZoomPreset(int current) =>
+        Math.Clamp(current + 1 >= 3 ? 0 : Math.Max(0, current + 1), 0, 2);
+
+    /// <summary>Returns the next graphics quality preset in Low -&gt; Medium -&gt; High order.</summary>
+    public static GraphicsQuality NextGraphicsQuality(GraphicsQuality current) =>
+        (GraphicsQuality)(((int)current + 1) % 3);
+
+    /// <summary>Returns the next UI scale choice in Auto -&gt; 1 -&gt; 1.25 -&gt; 1.5 -&gt; 2 order.</summary>
+    public static float? NextUiScaleChoice(float? current)
+    {
+        if (current is not float value)
+        {
+            return UiScale.Presets[0];
+        }
+
+        for (int i = 0; i < UiScale.Presets.Length - 1; i++)
+        {
+            if (MathF.Abs(value - UiScale.Presets[i]) < 0.01f)
+            {
+                return UiScale.Presets[i + 1];
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>Returns the next pixel scale choice in Auto -&gt; 2 -&gt; 3 -&gt; 4 order.</summary>
+    public static int? NextPixelScaleChoice(int? current) => current switch
+    {
+        null => 2,
+        2 => 3,
+        3 => 4,
+        _ => null,
+    };
+
     internal string[] ToIniLines() =>
     [
         "; Carbon client settings. CARBON_LANG overrides [general] language.",
@@ -176,6 +235,11 @@ public sealed class UiSettings
         foreach (IniEntry entry in document.InSection("display"))
         {
             this.Set(entry.Key, entry.Value);
+        }
+
+        if (this.GraphicsQuality is { } explicitQuality)
+        {
+            this.EffectiveGraphicsQuality = explicitQuality;
         }
 
         foreach (IniEntry entry in document.InSection("audio"))

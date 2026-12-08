@@ -235,11 +235,20 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
     /// <param name="mouseWindowPos">Mouse in window pixels, if any.</param>
     /// <param name="windowWidth">Window width.</param>
     /// <param name="windowHeight">Window height.</param>
-    public void UpdateChat(IChatSession session, float frameDt, Vector2? mouseWindowPos, int windowWidth, int windowHeight)
+    /// <param name="world">Optional live world read model for player and catalog command completions.</param>
+    /// <param name="social">Optional social session for online friend/guild player command completions.</param>
+    public void UpdateChat(
+        IChatSession session,
+        float frameDt,
+        Vector2? mouseWindowPos,
+        int windowWidth,
+        int windowHeight,
+        IWorldReadModel? world = null,
+        ISocialSession? social = null)
     {
         (Vector2 mouse, int width, int height) = this.ToCanvas(mouseWindowPos ?? Vector2.Zero, windowWidth, windowHeight);
         bool mouseOverHud = mouseWindowPos is not null && _state.IsVisible && !_state.HasActiveModal;
-        _chat.Update(session, frameDt, mouseOverHud ? mouse : null, width, height);
+        _chat.Update(session, frameDt, mouseOverHud ? mouse : null, width, height, world, social);
     }
 
     /// <summary>
@@ -304,6 +313,10 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
     /// <param name="diamonds">The player's diamond balance (for the World fee).</param>
     /// <param name="social">Friends and guilds, for <c>/friend</c>, <c>/gcreate</c> and the other social commands (ADR-060).</param>
     public void SubmitChat(IChatSession session, long diamonds, ISocialSession? social = null) => _chat.Submit(session, diamonds, social);
+
+    /// <summary>Processes Up/Down history &amp; autocomplete selection plus Tab completion while typing (ADR-065).</summary>
+    public void HandleChatTypingKeys(IChatSession session, bool upPressed, bool downPressed, bool tabPressed, bool shiftHeld) =>
+        _chat.HandleTypingKeys(session, upPressed, downPressed, tabPressed, shiftHeld);
 
     /// <summary>Updates chunk exploration history, last-death capture, arrival checks, and async disk save.</summary>
     public void UpdateExploration(IWorldReadModel world, float frameDt) =>
@@ -488,9 +501,9 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
         {
             // Hide the main HUD overlay whenever a modal is open (or still animating out) so the workspace fills the screen without clutter.
             this.DrawElements(HudComposition.MainHud, spriteBatch, screenProj, in frame);
-            if (_chat.HasOpenMenu)
+            if (_chat.HasOverlay)
             {
-                _chat.DrawMenuOverlay(spriteBatch, _resources.GeometryBatch, _resources.UiSkin, hudFont, in screenProj, viewportWidth, viewportHeight);
+                _chat.DrawMenuOverlay(spriteBatch, _resources.GeometryBatch, _resources.UiSkin, hudFont, in screenProj, viewportWidth, viewportHeight, hudFonts.Caption);
             }
 
             if (!_state.IsSingleplayer && _social.HasOpenMenu)

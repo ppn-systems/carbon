@@ -239,5 +239,14 @@ public sealed class WorldLockSplittingTests(ITestOutputHelper output)
 
         public void SendEnhancementAnnouncement(ReadOnlySpan<ulong> recipientConnectionIds, string playerName, ushort itemId, EnhancementOutcome outcome, byte level) =>
             this.ProbeWorldLockReleased();
+
+        public void SendCommandTree(ulong connectionId, string[] entries) => this.ProbeWorldLockReleased();
+
+        public void SendCommandFeedback(ulong connectionId, CommandFeedbackCode code, bool isError, string[] args, ulong serverTick) =>
+            this.ProbeWorldLockReleased();
+
+        public void SendWorldEnvironment(ulong connectionId, in WorldEnvironmentSnapshot environment) => this.ProbeWorldLockReleased();
+
+        public void SendWorldZoneTransfer(ulong connectionId, in WorldTransferOutcome transfer) => this.ProbeWorldLockReleased();
     }
 }

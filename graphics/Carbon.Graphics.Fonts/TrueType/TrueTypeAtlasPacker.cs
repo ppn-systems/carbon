@@ -1,6 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System;
 using System.Collections.Generic;
+using System.Runtime.InteropServices;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Fonts.Model;
 
@@ -57,6 +59,9 @@ internal static class TrueTypeAtlasPacker
         }
 
         byte[] atlasPixels = new byte[atlasWidth * atlasHeight * 4];
+        // Pre-fill RGB with white (A=0) in 32-bit chunks so Linear filtering never fringes toward black.
+        MemoryMarshal.Cast<byte, uint>(atlasPixels.AsSpan()).Fill(0x00FFFFFFu);
+
         List<RasterizedGlyphInfo> glyphInfos = new(glyphs.Count);
 
         cursorX = CellPadding;
@@ -89,9 +94,6 @@ internal static class TrueTypeAtlasPacker
                     }
 
                     int dstIdx = (((cursorY + py) * atlasWidth) + cursorX + px) * 4;
-                    atlasPixels[dstIdx] = 255;
-                    atlasPixels[dstIdx + 1] = 255;
-                    atlasPixels[dstIdx + 2] = 255;
                     atlasPixels[dstIdx + 3] = cov;
                 }
             }

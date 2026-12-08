@@ -16,4 +16,7 @@ public static class ChatLimits
 
     /// <summary>Longest single system notice argument (an announcement is the longest).</summary>
     public const int MaxNoticeArgLength = 200;
+
+    /// <summary>Longest raw slash command line sent to the server (ADR-065).</summary>
+    public const int MaxCommandLength = 256;
 }

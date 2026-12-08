@@ -33,6 +33,31 @@ public sealed partial class AuthoritativeWorld
         bool weaponStrike = false) =>
         _combat.ApplyMonsterHits(attacker, attackerPos, aimDir, _combatHitScratch.AsSpan(0, hitCount), damage, isCritical, knockbackSpeed, weaponStrike);
 
+    /// <summary>Grants per-hit damage experience from the monster's finite XP pool without double-awarding on kill.</summary>
+    private void OnMonsterDamagedLocked(PlayerState attacker, ulong monsterNetworkId, float effectiveDamage, bool isKilled)
+    {
+        if (!_actorsByNetworkId.TryGetValue(monsterNetworkId, out NpcActorMeta meta) ||
+            meta.Kind != EntityKind.Monster)
+        {
+            return;
+        }
+
+        ExperiencePoolState updated = meta.ExperiencePool.GrantHit(
+            _progressionService.Config,
+            meta.MaxHealth,
+            meta.Level,
+            attacker.Level,
+            effectiveDamage,
+            isKilled,
+            out uint xp);
+        _actorsByNetworkId[monsterNetworkId] = meta.WithExperiencePool(updated);
+
+        if (xp > 0U)
+        {
+            this.GrantExperienceLocked(attacker, xp, out _);
+        }
+    }
+
     /// <summary>A player killed a monster: drop its loot.json table loot and grant experience.</summary>
     private void OnMonsterKilledLocked(PlayerState attacker, ulong monsterNetworkId, Vector2 position)
     {
@@ -72,7 +97,12 @@ public sealed partial class AuthoritativeWorld
                 }
             }
 
-            this.GrantExperienceLocked(attacker, _progressionService.Config.ScaleKillExperience(meta.ExperienceReward, meta.Level, attacker.Level), out _);
+            _ = meta.ExperiencePool.DrainRemaining(_progressionService.Config, meta.Level, attacker.Level, out uint remainingXp);
+            if (remainingXp > 0U)
+            {
+                this.GrantExperienceLocked(attacker, remainingXp, out _);
+            }
+
             this.MarkCharacterDirtyLocked(attacker, inventoryChanged: false);
         }
     }

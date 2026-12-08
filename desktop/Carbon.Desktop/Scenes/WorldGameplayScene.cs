@@ -124,7 +124,12 @@ public sealed class WorldGameplayScene : GameScene
         _cameraRig = new CameraRig2D(_camera, _options.MacroView);
         _cameraRig.Resize(context.WindowWidth, context.WindowHeight);
         _worldRenderer = new WorldSceneRenderer(context.Device, _options);
-        _hudState = new HudUiState { IsSingleplayer = _flow.IsSingleplayer };
+        _hudState = new HudUiState
+        {
+            IsSingleplayer = _flow.IsSingleplayer,
+            LocalCheatsEnabled = _flow.IsSingleplayer && _flow.ActiveLocalWorld?.AllowCheats == true,
+            LocalCheatsUsed = _flow.IsSingleplayer && (_flow.ActiveLocalWorld?.CheatsUsed == true || _flow.ActiveLocalWorld?.AllowCheats == true),
+        };
         _hudRenderer = new HudOverlayRenderer(context.Device, _worldRenderer.VectorArt, _hudState, _flow.Ui);
         // Screenshot runs stay deterministic: no first-session hints unless CARBON_UI_PREVIEW=onboarding:N asks for one.
         _hudRenderer.Onboarding.IsSuppressed = _options.AutoExit;
@@ -640,6 +645,10 @@ public sealed class WorldGameplayScene : GameScene
         {
             _ = _hudState.Chat.AppendChar(ch);
         }
+        else if (ch == '/' && !_hudState.HasActiveModal && _session.LocalDeath is null)
+        {
+            _hudState.Chat.BeginCommandTyping();
+        }
     }
 
     /// <summary>
@@ -651,7 +660,7 @@ public sealed class WorldGameplayScene : GameScene
     private bool RouteChatInput(in DesktopInputFrame input, int windowWidth, int windowHeight, float dt)
     {
         ChatPanelState chat = _hudState.Chat;
-        _hudRenderer!.UpdateChat(_session.Chat, dt, input.MouseScreenPosition, windowWidth, windowHeight);
+        _hudRenderer!.UpdateChat(_session.Chat, dt, input.MouseScreenPosition, windowWidth, windowHeight, _session, _hudState.IsSingleplayer ? null : _session.Social);
         if (!_hudState.IsSingleplayer)
         {
             _hudRenderer.UpdateSocial(_session.Social, _session.ActiveCharacterName, dt, input.MouseScreenPosition, windowWidth, windowHeight);
@@ -662,6 +671,7 @@ public sealed class WorldGameplayScene : GameScene
              _hudRenderer.Input.HandleChatClick(_session.Chat, input.MouseScreenPosition, windowWidth, windowHeight, _hudState.IsSingleplayer ? null : _session.Social, _hudState.IsSingleplayer ? null : _session.PlayerTrade));
         if (chat.IsTyping)
         {
+            _hudRenderer.HandleChatTypingKeys(_session.Chat, input.ChatUpPressed, input.ChatDownPressed, input.ChatTabPressed, input.ShiftHeld);
             if (input.ConfirmPressed)
             {
                 _hudRenderer.SubmitChat(_session.Chat, _session.LocalPlayerDiamonds, _hudState.IsSingleplayer ? null : _session.Social);
@@ -680,10 +690,6 @@ public sealed class WorldGameplayScene : GameScene
                     _ = chat.Backspace();
                 }
             }
-        }
-        else if (input.ConfirmPressed && !_hudState.HasActiveModal && !_hudState.IsWorldMapInputCapturingText && _session.LocalDeath is null)
-        {
-            chat.BeginTyping();
         }
 
         return usedClick;

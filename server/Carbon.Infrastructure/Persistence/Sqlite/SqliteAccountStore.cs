@@ -66,6 +66,39 @@ public sealed class SqliteAccountStore : IAccountStore
         _ = cmd.Parameters.AddWithValue("@salt", account.PasswordSalt);
         _ = cmd.Parameters.AddWithValue("@created", account.CreatedAtUtc.ToUnixTimeMilliseconds());
         _ = cmd.Parameters.AddWithValue("@banned", account.IsBanned ? 1L : 0L);
+        _ = cmd.Parameters.AddWithValue("@role", string.IsNullOrWhiteSpace(account.RoleId) ? "player" : account.RoleId);
+
+        int affected = await cmd.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
+        return affected == 1;
+    }
+
+    /// <inheritdoc/>
+    public async Task<bool> SetBannedAsync(Guid accountId, bool isBanned, CancellationToken ct = default)
+    {
+        SqliteConnection conn = await _factory.OpenAsync(ct).ConfigureAwait(false);
+        await using ConfiguredAsyncDisposable connScope = conn.ConfigureAwait(false);
+
+        SqliteCommand cmd = new(PersistenceStoreSql.AccountSetBannedSql, conn);
+        await using ConfiguredAsyncDisposable cmdScope = cmd.ConfigureAwait(false);
+        _ = cmd.Parameters.AddWithValue("@id", accountId.ToString("D"));
+        _ = cmd.Parameters.AddWithValue("@banned", isBanned ? 1L : 0L);
+
+        int affected = await cmd.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
+        return affected == 1;
+    }
+
+    /// <inheritdoc/>
+    public async Task<bool> SetRoleAsync(Guid accountId, string roleId, CancellationToken ct = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(roleId);
+
+        SqliteConnection conn = await _factory.OpenAsync(ct).ConfigureAwait(false);
+        await using ConfiguredAsyncDisposable connScope = conn.ConfigureAwait(false);
+
+        SqliteCommand cmd = new(PersistenceStoreSql.AccountSetRoleSql, conn);
+        await using ConfiguredAsyncDisposable cmdScope = cmd.ConfigureAwait(false);
+        _ = cmd.Parameters.AddWithValue("@id", accountId.ToString("D"));
+        _ = cmd.Parameters.AddWithValue("@role", roleId.Trim());
 
         int affected = await cmd.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
         return affected == 1;

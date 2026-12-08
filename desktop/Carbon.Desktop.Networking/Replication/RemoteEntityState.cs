@@ -37,6 +37,8 @@ internal sealed class RemoteEntityState
     public float Radius { get; init; }
     public float CurrentHealth { get; set; }
     public float MaxHealth { get; set; }
+    /// <summary>Latched once a lethal hit arrives so stale in-flight deltas cannot restore health before despawn.</summary>
+    public bool IsKilled { get; set; }
     public ushort EquippedHeadId { get; set; }
     public ushort EquippedChestId { get; set; }
     public ushort EquippedLegsId { get; set; }
@@ -194,7 +196,7 @@ internal sealed class RemoteEntityState
         }
 
         ReadOnlySpan<float> healths = pkt.CurrentHealths.Span;
-        if (index < healths.Length)
+        if (!this.IsKilled && index < healths.Length)
         {
             this.CurrentHealth = healths[index];
         }

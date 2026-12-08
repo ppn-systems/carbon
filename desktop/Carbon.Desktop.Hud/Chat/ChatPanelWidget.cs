@@ -7,6 +7,7 @@ using Carbon.Contracts.Social;
 using Carbon.Desktop.Abstractions.Chat;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Social;
+using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.PlayerTrade;
 using Carbon.Desktop.Ui.UiSkin;
 using Carbon.Desktop.VectorArt;
@@ -57,6 +58,7 @@ internal sealed class ChatPanelWidget
     private readonly List<ChatLine> _incoming = new(32);
     private readonly ChatTextMeasure _measure;
     private readonly CachedText _whisperInputLabel = new();
+    private readonly ChatAutocompleteController _autocomplete = new();
     private Vector2? _hoverMouse;
     private BitmapFont? _measureFont;
     private long _builtVersion = -1;
@@ -79,8 +81,8 @@ internal sealed class ChatPanelWidget
     /// <summary>Gets the drawn rows (tests).</summary>
     internal IReadOnlyList<ChatRow> Rows => _rows;
 
-    /// <summary>Gets whether the player-action context menu is open.</summary>
-    internal bool HasOpenMenu => _state.IsMenuOpen;
+    /// <summary>Gets whether the player-action context menu or slash-command autocomplete popup is open.</summary>
+    internal bool HasOverlay => _state.IsMenuOpen || _autocomplete.IsActive(_state);
 
     /// <summary>Drains the lines the server pushed and advances the idle fade.</summary>
     /// <param name="session">Chat session.</param>
@@ -88,15 +90,32 @@ internal sealed class ChatPanelWidget
     /// <param name="mouse">Mouse on the canvas, if any.</param>
     /// <param name="viewportWidth">Canvas width.</param>
     /// <param name="viewportHeight">Canvas height.</param>
-    internal void Update(IChatSession session, float dt, Vector2? mouse, int viewportWidth, int viewportHeight)
+    /// <param name="world">Optional live world read model for player and catalog command completions.</param>
+    /// <param name="social">Optional social session for online friend/guild player command completions.</param>
+    internal void Update(
+        IChatSession session,
+        float dt,
+        Vector2? mouse,
+        int viewportWidth,
+        int viewportHeight,
+        IWorldReadModel? world = null,
+        ISocialSession? social = null)
     {
         ArgumentNullException.ThrowIfNull(session);
         _state.WorldFee = session.WorldFeeDiamonds;
+        _autocomplete.SyncSessionCommands(session.AvailableCommands);
+        _autocomplete.SyncCompletionSources(world, social);
         _incoming.Clear();
         session.DrainIncoming(_incoming);
         for (int i = 0; i < _incoming.Count; i++)
         {
-            _state.Add(_incoming[i]);
+            ChatLine incoming = _incoming[i];
+            if (incoming.SenderName.Length > 0 && !incoming.SenderName.StartsWith('['))
+            {
+                _autocomplete.RecordKnownPlayer(incoming.SenderName);
+            }
+
+            _state.Add(incoming);
         }
 
         _incoming.Clear();
@@ -104,6 +123,35 @@ internal sealed class ChatPanelWidget
         bool hovered = mouse is Vector2 m && ChatPanelLayout.GetPanelRect(viewportWidth, viewportHeight, _state.IsCollapsed).Contains(m);
         _state.Step(dt, hovered);
         _blink += dt;
+
+        _autocomplete.RefreshIfNeeded(_state);
+    }
+
+    /// <summary>Processes Up/Down history &amp; autocomplete selection plus Tab/Shift+Tab completion while typing (ADR-065).</summary>
+    internal void HandleTypingKeys(IChatSession session, bool upPressed, bool downPressed, bool tabPressed, bool shiftHeld)
+    {
+        ArgumentNullException.ThrowIfNull(session);
+        if (!_state.IsTyping || (!upPressed && !downPressed && !tabPressed))
+        {
+            return;
+        }
+
+        _autocomplete.SyncSessionCommands(session.AvailableCommands);
+        if (_autocomplete.TryHandleTypingKeys(_state, upPressed, downPressed, tabPressed, shiftHeld))
+        {
+            return;
+        }
+
+        if (upPressed && _state.History.TryStepPrevious(_state.Input, out string previous))
+        {
+            _state.SetInput(previous);
+            _autocomplete.RefreshIfNeeded(_state);
+        }
+        else if (downPressed && _state.History.TryStepNext(out string next))
+        {
+            _state.SetInput(next);
+            _autocomplete.RefreshIfNeeded(_state);
+        }
     }
 
     /// <summary>Sends or runs the typed line and stops typing (a channel switch keeps the input open).</summary>
@@ -125,11 +173,15 @@ internal sealed class ChatPanelWidget
         }
 
         _state.ScrollRows = 0;
+        _state.History.Record(typed);
         switch (command.Kind)
         {
             case ChatCommandKind.Send:
                 this.UseChannel(command);
                 _ = session.TrySend(command.Channel, command.TargetName, command.Text);
+                break;
+            case ChatCommandKind.ServerCommand:
+                _ = session.TrySendCommand(command.Text);
                 break;
             case ChatCommandKind.SwitchChannel:
                 this.UseChannel(command);
@@ -200,6 +252,16 @@ internal sealed class ChatPanelWidget
                     return true;
                 default:
                     return panel.Contains(mouse);
+            }
+        }
+
+        if (!_state.IsMenuOpen)
+        {
+            _autocomplete.SyncSessionCommands(session.AvailableCommands);
+            AutocompleteHit hit = _autocomplete.TryHandleClick(_state, in panel, mouse);
+            if (hit != AutocompleteHit.Miss)
+            {
+                return true;
             }
         }
 
@@ -450,10 +512,17 @@ internal sealed class ChatPanelWidget
         BitmapFont font,
         in Matrix4x4 screenProj,
         int viewportWidth,
-        int viewportHeight)
+        int viewportHeight,
+        BitmapFont? captionFont = null)
     {
         if (!_state.IsMenuOpen)
         {
+            if (_autocomplete.IsActive(_state))
+            {
+                RectangleF panel = ChatPanelLayout.GetPanelRect(viewportWidth, viewportHeight, _state.IsCollapsed);
+                _autocomplete.Draw(_state, spriteBatch, geometry, captionFont ?? font, in screenProj, in panel, _hoverMouse);
+            }
+
             return;
         }
 
@@ -527,7 +596,7 @@ internal sealed class ChatPanelWidget
             }
 
             string display = ChatLineFormatter.Format(line, out int nameStart, out int nameLength);
-            ColorRgba color = ChatLineFormatter.ColorOf(line.Channel);
+            ColorRgba color = ChatLineFormatter.ColorOf(line);
             _wrap.Clear();
             _ = ChatTextWrapper.Wrap(display, width, measure, _wrap);
             for (int r = 0; r < _wrap.Count; r++)

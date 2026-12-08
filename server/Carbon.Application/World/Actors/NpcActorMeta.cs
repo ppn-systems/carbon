@@ -30,4 +30,18 @@ internal readonly record struct NpcActorMeta(
     ushort LegsId = 0,
     ushort FeetId = 0,
     ushort WeaponId = 0,
-    byte WeaponUpgrade = 0);
+    byte WeaponUpgrade = 0,
+    uint GrantedBaseExperience = 0U,
+    float PendingExperienceFraction = 0f)
+{
+    /// <summary>Gets the immutable conservation snapshot of remaining monster base experience.</summary>
+    internal ExperiencePoolState ExperiencePool => new(this.ExperienceReward, this.GrantedBaseExperience, this.PendingExperienceFraction);
+
+    /// <summary>Returns a copy with updated granted/pending base experience fields.</summary>
+    internal NpcActorMeta WithExperiencePool(ExperiencePoolState pool) =>
+        this with
+        {
+            GrantedBaseExperience = pool.GrantedBase,
+            PendingExperienceFraction = pool.PendingFraction,
+        };
+}

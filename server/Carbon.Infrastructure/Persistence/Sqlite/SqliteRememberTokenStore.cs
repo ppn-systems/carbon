@@ -80,4 +80,16 @@ public sealed class SqliteRememberTokenStore : IRememberTokenStore
         cmd.Parameters.Add("@hash", SqliteType.Blob).Value = tokenHash.ToByteArray();
         return await cmd.ExecuteNonQueryAsync(ct).ConfigureAwait(false) > 0;
     }
+
+    /// <inheritdoc/>
+    public async Task<int> RevokeAccountAsync(Guid accountId, CancellationToken ct = default)
+    {
+        SqliteConnection conn = await _factory.OpenAsync(ct).ConfigureAwait(false);
+        await using ConfiguredAsyncDisposable connScope = conn.ConfigureAwait(false);
+
+        SqliteCommand cmd = new(PersistenceStoreSql.RememberTokenRevokeAccountSql, conn);
+        await using ConfiguredAsyncDisposable cmdScope = cmd.ConfigureAwait(false);
+        _ = cmd.Parameters.AddWithValue("@account", accountId.ToString("D"));
+        return await cmd.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
+    }
 }

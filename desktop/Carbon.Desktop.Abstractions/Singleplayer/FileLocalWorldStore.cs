@@ -77,14 +77,9 @@ public sealed class FileLocalWorldStore : ILocalWorldStore
     }
 
     /// <inheritdoc/>
-    public LocalWorldEntry Create(string name, ulong seed)
+    public LocalWorldEntry Create(string name, ulong seed, bool allowCheats = false)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(name);
-        string trimmedName = name.Trim();
-        if (trimmedName.Length > 48)
-        {
-            trimmedName = trimmedName[..48];
-        }
+        string trimmedName = NormalizeName(name);
 
         _ = Directory.CreateDirectory(_rootDirectory);
         string id = this.AllocateUniqueSlug(trimmedName);
@@ -100,37 +95,41 @@ public sealed class FileLocalWorldStore : ILocalWorldStore
             now,
             worldDir,
             Path.Combine(worldDir, DatabaseFileName),
-            CurrentGeneratorVersion);
+            CurrentGeneratorVersion,
+            allowCheats,
+            CheatsUsed: allowCheats);
 
         WriteMetadata(Path.Combine(worldDir, MetadataFileName), entry);
         return entry;
     }
 
     /// <inheritdoc/>
-    public LocalWorldEntry TouchLastPlayed(string id)
-    {
-        string worldDir = this.ResolveSafeWorldDirectory(id);
-        string iniPath = Path.Combine(worldDir, MetadataFileName);
-        if (!File.Exists(iniPath) || !TryReadEntry(id, worldDir, iniPath, out LocalWorldEntry? existing) || existing is null)
-        {
-            throw new DirectoryNotFoundException($"Local world '{id}' metadata was not found.");
-        }
-
-        LocalWorldEntry updated = existing with { LastPlayedUtc = _time.GetUtcNow() };
-        WriteMetadata(iniPath, updated);
-        return updated;
-    }
+    public LocalWorldEntry TouchLastPlayed(string id) =>
+        this.UpdateEntry(id, existing => existing with { LastPlayedUtc = _time.GetUtcNow() });
 
     /// <inheritdoc/>
     public LocalWorldEntry Rename(string id, string newName)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(newName);
-        string trimmedName = newName.Trim();
-        if (trimmedName.Length > 48)
-        {
-            trimmedName = trimmedName[..48];
-        }
+        string trimmedName = NormalizeName(newName);
+        return this.UpdateEntry(id, existing => existing with { Name = trimmedName });
+    }
 
+    /// <inheritdoc/>
+    public LocalWorldEntry Update(string id, string newName, bool allowCheats)
+    {
+        string trimmedName = NormalizeName(newName);
+        return this.UpdateEntry(
+            id,
+            existing => existing with
+            {
+                Name = trimmedName,
+                AllowCheats = allowCheats,
+                CheatsUsed = existing.CheatsUsed || allowCheats,
+            });
+    }
+
+    private LocalWorldEntry UpdateEntry(string id, Func<LocalWorldEntry, LocalWorldEntry> transform)
+    {
         string worldDir = this.ResolveSafeWorldDirectory(id);
         string iniPath = Path.Combine(worldDir, MetadataFileName);
         if (!File.Exists(iniPath) || !TryReadEntry(id, worldDir, iniPath, out LocalWorldEntry? existing) || existing is null)
@@ -138,9 +137,18 @@ public sealed class FileLocalWorldStore : ILocalWorldStore
             throw new DirectoryNotFoundException($"Local world '{id}' metadata was not found.");
         }
 
-        LocalWorldEntry updated = existing with { Name = trimmedName };
+        LocalWorldEntry updated = transform(existing);
         WriteMetadata(iniPath, updated);
         return updated;
+    }
+
+    private static string NormalizeName(string name)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(name);
+        string trimmedName = name.Trim();
+        return trimmedName.Length > LocalWorldEntry.MaxNameLength
+            ? trimmedName[..LocalWorldEntry.MaxNameLength]
+            : trimmedName;
     }
 
     /// <inheritdoc/>
@@ -217,6 +225,12 @@ public sealed class FileLocalWorldStore : ILocalWorldStore
                 ? parsedVer
                 : CurrentGeneratorVersion;
 
+            bool allowCheats = doc.TryGetValue("world.allow_cheats", out string cheatsText) &&
+                IsTruthyIniValue(cheatsText);
+
+            bool cheatsUsed = allowCheats ||
+                (doc.TryGetValue("world.cheats_used", out string usedText) && IsTruthyIniValue(usedText));
+
             entry = new LocalWorldEntry(
                 id,
                 name,
@@ -225,7 +239,9 @@ public sealed class FileLocalWorldStore : ILocalWorldStore
                 DateTimeOffset.FromUnixTimeSeconds(playedUnix),
                 worldDir,
                 Path.Combine(worldDir, DatabaseFileName),
-                genVersion);
+                genVersion,
+                allowCheats,
+                cheatsUsed);
             return true;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or IniFormatException or ArgumentOutOfRangeException)
@@ -246,11 +262,25 @@ public sealed class FileLocalWorldStore : ILocalWorldStore
             $"created_utc = {entry.CreatedUtc.ToUnixTimeSeconds().ToString(CultureInfo.InvariantCulture)}",
             $"last_played_utc = {entry.LastPlayedUtc.ToUnixTimeSeconds().ToString(CultureInfo.InvariantCulture)}",
             $"generator_version = {entry.GeneratorVersion.ToString(CultureInfo.InvariantCulture)}",
+            $"allow_cheats = {(entry.AllowCheats ? "true" : "false")}",
+            $"cheats_used = {(entry.CheatsUsed ? "true" : "false")}",
             string.Empty);
 
         string temp = iniPath + ".tmp";
         File.WriteAllText(temp, text, s_utf8NoBom);
         File.Move(temp, iniPath, overwrite: true);
+    }
+
+    private static bool IsTruthyIniValue(string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            return false;
+        }
+
+        string trimmed = value.Trim();
+        return string.Equals(trimmed, "true", StringComparison.OrdinalIgnoreCase) ||
+               string.Equals(trimmed, "1", StringComparison.Ordinal);
     }
 
     private static bool IsSafeFolderName(string? id)

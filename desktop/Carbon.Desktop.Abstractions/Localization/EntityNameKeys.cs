@@ -33,6 +33,7 @@ public sealed class EntityNameKeys
     private readonly Dictionary<ushort, string> _npcKeys = [];
     private readonly Dictionary<uint, string> _itemKeys = [];
     private Dictionary<ushort, string> _monsterKeys = [];
+    private volatile string[] _monsterIds = [];
 
     /// <summary>Initializes a new instance of the <see cref="EntityNameKeys"/> class.</summary>
     /// <param name="items">The session's synced item catalog (resolves loot item codes).</param>
@@ -41,6 +42,9 @@ public sealed class EntityNameKeys
         ArgumentNullException.ThrowIfNull(items);
         _items = items;
     }
+
+    /// <summary>Gets sorted canonical monster identifiers from the last synced <c>monsters.json</c> (ADR-065).</summary>
+    public IReadOnlyList<string> MonsterIds => _monsterIds;
 
     /// <summary>Returns the localization key of an NPC from its catalog name (<c>Village Guard</c> → <c>npc.village_guard.name</c>).</summary>
     /// <param name="specName">The NPC archetype name in <c>WorldActorCatalog</c>.</param>
@@ -72,20 +76,30 @@ public sealed class EntityNameKeys
         try
         {
             Dictionary<ushort, string> keys = [];
+            List<string> ids = [];
+            HashSet<string> seenIds = new(StringComparer.OrdinalIgnoreCase);
             using JsonDocument document = JsonDocument.Parse(entry.Utf8);
             foreach (JsonElement monster in document.RootElement.GetProperty(MonstersDocumentName).EnumerateArray())
             {
                 if (monster.GetProperty("id").GetString() is { Length: > 0 } id)
                 {
                     _ = keys.TryAdd(monster.GetProperty("archetypeId").GetUInt16(), string.Concat("monster.", id, ".name"));
+                    if (seenIds.Add(id))
+                    {
+                        ids.Add(id);
+                    }
                 }
             }
+
+            ids.Sort(StringComparer.OrdinalIgnoreCase);
 
             lock (_gate)
             {
                 _monsterKeys = keys;
                 _itemKeys.Clear();
             }
+
+            _monsterIds = ids.Count == 0 ? [] : [.. ids];
 
             return true;
         }

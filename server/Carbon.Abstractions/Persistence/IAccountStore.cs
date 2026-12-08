@@ -33,4 +33,14 @@ public interface IAccountStore
     /// <param name="ct">Cancellation token.</param>
     /// <returns><see langword="true"/> if created; <see langword="false"/> if a duplicate username existed.</returns>
     Task<bool> TryCreateAsync(AccountRecord account, CancellationToken ct = default);
+
+    /// <summary>
+    /// Updates <see cref="AccountRecord.IsBanned"/> for <paramref name="accountId"/> and evicts caches (ADR-065).
+    /// </summary>
+    Task<bool> SetBannedAsync(System.Guid accountId, bool isBanned, CancellationToken ct = default);
+
+    /// <summary>
+    /// Updates <see cref="AccountRecord.RoleId"/> for <paramref name="accountId"/> and evicts caches (ADR-065).
+    /// </summary>
+    Task<bool> SetRoleAsync(System.Guid accountId, string roleId, CancellationToken ct = default);
 }

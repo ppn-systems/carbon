@@ -1,0 +1,81 @@
+{
+  "schemaVersion": 1,
+  "defaultRole": "player",
+  "singleplayerCheatsRole": "owner",
+  "roles": {
+    "player": {
+      "priority": 0,
+      "inherits": [],
+      "permissions": [
+        "command.help",
+        "command.pos",
+        "command.seed",
+        "command.list",
+        "command.time.query"
+      ]
+    },
+    "moderator": {
+      "priority": 10,
+      "inherits": ["player"],
+      "permissions": [
+        "command.mute",
+        "command.unmute",
+        "command.kick",
+        "command.say"
+      ]
+    },
+    "event_host": {
+      "priority": 20,
+      "inherits": ["player"],
+      "permissions": [
+        "command.say",
+        "command.summon",
+        "command.weather",
+        "command.time.*",
+        "command.locate"
+      ]
+    },
+    "gm": {
+      "priority": 30,
+      "inherits": ["moderator", "event_host"],
+      "permissions": [
+        "command.tp",
+        "command.spawn",
+        "command.zone",
+        "command.give",
+        "command.clear",
+        "command.gold",
+        "command.diamond",
+        "command.repair",
+        "command.enchant",
+        "command.kill",
+        "command.heal",
+        "command.feed",
+        "command.effect",
+        "command.xp",
+        "command.level",
+        "command.god"
+      ]
+    },
+    "admin": {
+      "priority": 80,
+      "inherits": ["gm"],
+      "permissions": [
+        "command.ban",
+        "command.unban",
+        "command.role",
+        "command.op",
+        "command.deop",
+        "command.reload",
+        "command.save"
+      ]
+    },
+    "owner": {
+      "priority": 100,
+      "inherits": ["admin"],
+      "permissions": [
+        "*"
+      ]
+    }
+  }
+}

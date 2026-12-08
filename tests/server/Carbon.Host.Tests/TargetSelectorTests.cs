@@ -1,0 +1,212 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Threading.Tasks;
+using Carbon.Abstractions.Commands;
+using Carbon.Abstractions.Permissions;
+using Carbon.Abstractions.Persistence;
+using Carbon.Application.Chat;
+using Carbon.Application.Commands;
+using Carbon.Application.Commands.Selectors;
+using Carbon.Application.Permissions;
+using Carbon.Application.World;
+using Carbon.Contracts.Common;
+using Carbon.Contracts.Social;
+using Carbon.Infrastructure.Persistence.InMemory;
+using Carbon.Infrastructure.Persistence.Sqlite;
+using Carbon.Items.Catalog;
+using Carbon.Items.Containers;
+using Carbon.Items.Serialization;
+using FluentAssertions;
+using Microsoft.Data.Sqlite;
+using Microsoft.Extensions.Logging.Abstractions;
+using NSubstitute;
+using Xunit;
+
+namespace Carbon.Host.Tests;
+
+public sealed class TargetSelectorTests
+{
+    [Fact]
+    public void TargetSelector_TryParse_HandlesAllKindsFiltersAndErrors()
+    {
+        TargetSelector.TryParse("@s", out TargetSelector? s, out _).Should().BeTrue();
+        s!.Kind.Should().Be(TargetSelectorKind.Self);
+        s.EffectiveLimit.Should().Be(1);
+
+        TargetSelector.TryParse("@p[r=15,rm=2,name=!Bob]", out TargetSelector? p, out _).Should().BeTrue();
+        p!.Kind.Should().Be(TargetSelectorKind.NearestPlayer);
+        p.MaxDistanceTiles.Should().Be(15f);
+        p.MinDistanceTiles.Should().Be(2f);
+        p.NameFilter.Should().Be("Bob");
+        p.NegateName.Should().BeTrue();
+        p.MatchesPlayer("Alice", 10f).Should().BeTrue();
+        p.MatchesPlayer("Bob", 10f).Should().BeFalse();
+        p.MatchesPlayer("Alice", 1f).Should().BeFalse();
+
+        TargetSelector.TryParse("@e[type=slime,distance=5..20,limit=3]", out TargetSelector? e, out _).Should().BeTrue();
+        e!.Kind.Should().Be(TargetSelectorKind.Entities);
+        e.Limit.Should().Be(3);
+        e.MatchesMonster("forest_slime", "Forest Slime", 10f).Should().BeTrue();
+        e.MatchesMonster("goblin", "Goblin", 10f).Should().BeFalse();
+        e.AllowsPlayers.Should().BeFalse();
+
+        TargetSelector.TryParse("@e[type=!player,r=20]", out TargetSelector? nonPlayer, out _).Should().BeTrue();
+        nonPlayer!.AllowsPlayers.Should().BeFalse();
+        nonPlayer.MatchesMonster("slime", "Slime", 10f).Should().BeTrue();
+
+        TargetSelector.TryParse("@x", out _, out _).Should().BeFalse();
+        TargetSelector.TryParse("@e[unknown=1]", out _, out _).Should().BeFalse();
+        TargetSelector.TryParse("@e[r=-5]", out _, out _).Should().BeFalse();
+        TargetSelector.TryParse("@a[r=5,rm=10]", out _, out _).Should().BeFalse();
+    }
+
+    [Fact]
+    public void RelativeCoordinate_TryParse_ParsesRelativeAndAbsolute()
+    {
+        RelativeCoordinate.TryParse("~", out RelativeCoordinate r0).Should().BeTrue();
+        r0.IsRelative.Should().BeTrue();
+        r0.Resolve(42f).Should().Be(42f);
+
+        RelativeCoordinate.TryParse("~10", out RelativeCoordinate rPos).Should().BeTrue();
+        rPos.Resolve(42f).Should().Be(52f);
+
+        RelativeCoordinate.TryParse("~-5.5", out RelativeCoordinate rNeg).Should().BeTrue();
+        rNeg.Resolve(42f).Should().BeApproximately(36.5f, 1e-4f);
+
+        RelativeCoordinate.TryParse("100", out RelativeCoordinate abs).Should().BeTrue();
+        abs.IsRelative.Should().BeFalse();
+        abs.Resolve(42f).Should().Be(100f);
+
+        RelativeCoordinate.TryParse("~abc", out _).Should().BeFalse();
+        RelativeCoordinate.TryParse("", out _).Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task Commands_WithSelectorsAndRelativeCoords_ExecuteEndToEndOnWorldTick()
+    {
+        string dbPath = Path.Combine(Path.GetTempPath(), $"carbon-selector-test-{Guid.NewGuid():N}.db");
+        try
+        {
+            using SqliteConnectionFactory factory = new($"Data Source={dbPath}");
+            await new SqliteSchemaMigrator(factory).MigrateAsync().ConfigureAwait(true);
+            AuthoritativeWorldMultiplayerTests.RecordingOutboundSink worldSink = new();
+            AuthoritativeWorld world = new(
+                1337UL,
+                32f,
+                0.0008f,
+                30,
+                new SqliteChunkDeltaStore(factory),
+                new SqliteCharacterStore(factory),
+                worldSink,
+                entropy: TestGameplayEntropy.Create(1337UL));
+            await world.InitializeFromStoreAsync().ConfigureAwait(true);
+
+            RoleCatalog catalog = RoleCatalog.CreateDefault();
+            RoleCommandAuthorization auth = new(catalog);
+            ConnectionRoleTracker tracker = new(auth);
+            ChatService chat = new(new ChatRules(), worldSink, world, null, () => world.CurrentTick);
+            List<(ulong ConnId, string Reason)> kicked = [];
+
+            Guid ownerId = Guid.NewGuid();
+            Guid modId = Guid.NewGuid();
+            Guid aliceId = Guid.NewGuid();
+            Guid bobId = Guid.NewGuid();
+
+            InventoryContainer emptyInv = new(PlayerInventoryLayout.TotalCapacity);
+            byte[] emptyBlob = InventoryBinaryCodec.Serialize(emptyInv);
+            CharacterRecord modChar = new(Guid.NewGuid(), modId, "ModHero", 1, default, 10f * 32f, 10f * 32f, 50f, 100f, 0, emptyBlob, DateTimeOffset.UtcNow);
+            CharacterRecord aliceChar = new(Guid.NewGuid(), aliceId, "Alice", 1, default, 12f * 32f, 10f * 32f, 40f, 100f, 0, emptyBlob, DateTimeOffset.UtcNow);
+            CharacterRecord bobChar = new(Guid.NewGuid(), bobId, "Bob", 1, default, 30f * 32f, 10f * 32f, 40f, 100f, 0, emptyBlob, DateTimeOffset.UtcNow);
+
+            world.TryEnterWorld(101UL, modChar).Status.Should().Be(OpStatus.Ok);
+            world.TryEnterWorld(102UL, aliceChar).Status.Should().Be(OpStatus.Ok);
+            world.TryEnterWorld(103UL, bobChar).Status.Should().Be(OpStatus.Ok);
+            chat.OnPlayerEntered(101UL, modChar.Id, modChar.Name, 1UL);
+            chat.OnPlayerEntered(102UL, aliceChar.Id, aliceChar.Name, 2UL);
+            chat.OnPlayerEntered(103UL, bobChar.Id, bobChar.Name, 3UL);
+
+            CompiledRole ownerRole = tracker.RegisterSession(100UL, ownerId, "owneracct", "owner");
+            CompiledRole modRole = tracker.RegisterSession(101UL, modId, "modacct", "moderator");
+            _ = tracker.RegisterSession(102UL, aliceId, "aliceacct", "player");
+            _ = tracker.RegisterSession(103UL, bobId, "bobacct", "player");
+
+            IConnectionDisconnectPort disconnectPort = Substitute.For<IConnectionDisconnectPort>();
+            disconnectPort
+                .When(x => x.DisconnectSession(Arg.Any<ulong>(), Arg.Any<string>()))
+                .Do(call => kicked.Add((call.ArgAt<ulong>(0), call.ArgAt<string>(1))));
+
+            CommandDispatcher dispatcher = BuiltInCommandCatalog.CreateDispatcher(new BuiltInCommandDependencies
+            {
+                World = world,
+                Roster = chat,
+                ChatModeration = chat,
+                OutboundSink = worldSink,
+                Authorization = auth,
+                RoleTracker = tracker,
+                Accounts = Substitute.For<IAccountStore>(),
+                RememberTokens = new InMemoryRememberTokenStore(),
+                Logger = NullLogger.Instance,
+                DisconnectPort = disconnectPort,
+            });
+            CommandCaller ownerCaller = new(100UL, ownerId, "Owner", ownerRole);
+            CommandCaller modCaller = new(101UL, modId, "ModHero", modRole);
+            CommandCaller consoleCaller = CommandCaller.CreateConsole(ownerRole);
+
+            async Task<CommandOutcome> RunWithTicksAsync(CommandCaller caller, string cmd)
+            {
+                Task<CommandOutcome> task = dispatcher.ExecuteAsync(caller, cmd);
+                for (int i = 0; i < 10 && !task.IsCompleted; i++)
+                {
+                    world.StepFixedTick();
+                    await Task.Delay(5).ConfigureAwait(true);
+                }
+
+                return await task.ConfigureAwait(true);
+            }
+
+            // 1. /tp ~5 ~-3 resolves relative to ModHero's current tile (10, 10) -> (15, 7).
+            CommandOutcome tpRes = await RunWithTicksAsync(new CommandCaller(101UL, modId, "ModHero", ownerRole), "/tp ~5 ~-3").ConfigureAwait(true);
+            tpRes.IsError.Should().BeFalse();
+            tpRes.Code.Should().Be(CommandFeedbackCode.Teleported);
+            tpRes.Args.Should().Equal("ModHero", world.WorldId, "15", "7");
+
+            // 2. Console using @s fails with ConsoleRequiresPlayer.
+            CommandOutcome consoleSelf = await RunWithTicksAsync(consoleCaller, "/tp @s").ConfigureAwait(true);
+            consoleSelf.IsError.Should().BeTrue();
+            consoleSelf.Code.Should().Be(CommandFeedbackCode.ConsoleRequiresPlayer);
+
+            // 3. /heal @a heals every online player.
+            CommandOutcome healAll = await RunWithTicksAsync(new CommandCaller(101UL, modId, "ModHero", ownerRole), "/heal @a").ConfigureAwait(true);
+            healAll.IsError.Should().BeFalse();
+            healAll.Code.Should().Be(CommandFeedbackCode.Healed);
+
+            // 4. /summon wild_slime 2 & /kill @e[type=slime,r=20] kills the nearby spawned slimes.
+            CommandOutcome summonRes = await RunWithTicksAsync(new CommandCaller(101UL, modId, "ModHero", ownerRole), "/summon wild_slime 2").ConfigureAwait(true);
+            summonRes.IsError.Should().BeFalse();
+
+            CommandOutcome killMobs = await RunWithTicksAsync(new CommandCaller(101UL, modId, "ModHero", ownerRole), "/kill @e[type=slime,r=20]").ConfigureAwait(true);
+            killMobs.IsError.Should().BeFalse();
+            killMobs.Code.Should().Be(CommandFeedbackCode.MonstersCleared);
+            int.Parse(killMobs.Args[0], System.Globalization.CultureInfo.InvariantCulture).Should().BeGreaterThanOrEqualTo(2);
+
+            // 5. /kick @a by moderator enforces RBAC priority per target: kicks Alice & Bob, skips self/higher-priority ModHero.
+            CommandOutcome kickAll = await RunWithTicksAsync(modCaller, "/kick @a cleanup").ConfigureAwait(true);
+            kickAll.IsError.Should().BeFalse();
+            kickAll.Code.Should().Be(CommandFeedbackCode.PlayerKicked);
+            kicked.Should().Contain(k => k.ConnId == 102UL);
+            kicked.Should().Contain(k => k.ConnId == 103UL);
+            kicked.Should().NotContain(k => k.ConnId == 101UL, "moderator cannot kick equal/higher priority self");
+        }
+        finally
+        {
+            SqliteConnection.ClearAllPools();
+            if (File.Exists(dbPath))
+            {
+                File.Delete(dbPath);
+            }
+        }
+    }
+}

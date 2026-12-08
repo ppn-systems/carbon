@@ -82,13 +82,17 @@ internal sealed class SingleplayerWorldScene : MenuScene
         GameText.Get("singleplayer.hint.name"),
         GameText.Get("singleplayer.default_name"),
         isPassword: false,
-        maxLength: 36);
+        maxLength: LocalWorldEntry.MaxNameLength);
     private readonly MenuTextField _seedField = new(
         GameText.Get("singleplayer.field.seed"),
         GameText.Get("singleplayer.hint.seed"),
         string.Empty,
         isPassword: false,
         maxLength: 32);
+    private readonly MenuCheckbox _allowCheatsCheckbox = new(GameText.Get("singleplayer.field.allow_cheats"))
+    {
+        Note = GameText.Get("singleplayer.hint.allow_cheats"),
+    };
     private readonly MenuButton _formConfirmButton = new(GameText.Get("singleplayer.create_play"), MenuButtonStyle.SecondaryEmerald);
     private readonly MenuButton _formCancelButton = new(GameText.Get("singleplayer.cancel"), MenuButtonStyle.NeutralSlate);
 
@@ -224,10 +228,12 @@ internal sealed class SingleplayerWorldScene : MenuScene
             if (_mode == WorldScreenMode.Create)
             {
                 _seedField.Bounds = new RectangleF(fx, fy + 94f, formW, 40f);
+                _allowCheatsCheckbox.Bounds = new RectangleF(fx, fy + 150f, formW, 46f);
             }
             else
             {
                 _seedField.Bounds = default;
+                _allowCheatsCheckbox.Bounds = new RectangleF(fx, fy + 62f, formW, 46f);
             }
 
             float halfW = MathF.Floor((formW - 14f) * 0.5f);
@@ -472,6 +478,8 @@ internal sealed class SingleplayerWorldScene : MenuScene
         _seedField.Text = string.Empty;
         _nameField.IsFocused = true;
         _seedField.IsFocused = false;
+        _allowCheatsCheckbox.IsChecked = false;
+        _allowCheatsCheckbox.IsFocused = false;
         this.SetStatus(string.Empty, isError: false);
     }
 
@@ -488,7 +496,16 @@ internal sealed class SingleplayerWorldScene : MenuScene
         _seedField.Text = source.Seed.ToString(CultureInfo.InvariantCulture);
         _nameField.IsFocused = true;
         _seedField.IsFocused = false;
+        _allowCheatsCheckbox.IsChecked = source.AllowCheats;
+        _allowCheatsCheckbox.IsFocused = false;
         this.SetStatus(string.Empty, isError: false);
+    }
+
+    /// <summary>Gets or sets the active Allow Cheats toggle state (tests &amp; UI).</summary>
+    internal bool AllowCheatsChecked
+    {
+        get => _allowCheatsCheckbox.IsChecked;
+        set => _allowCheatsCheckbox.IsChecked = value;
     }
 
     /// <summary>Opens Rename World mode for <paramref name="world"/> (tests &amp; UI).</summary>
@@ -503,6 +520,8 @@ internal sealed class SingleplayerWorldScene : MenuScene
         _nameField.Text = world.Name;
         _seedField.Text = string.Empty;
         _nameField.IsFocused = true;
+        _allowCheatsCheckbox.IsChecked = world.AllowCheats;
+        _allowCheatsCheckbox.IsFocused = false;
         this.SetStatus(string.Empty, isError: false);
     }
 
@@ -515,16 +534,16 @@ internal sealed class SingleplayerWorldScene : MenuScene
         string worldName = rawName.Length > 0 ? rawName : GameText.Get("singleplayer.default_name");
         if (_mode == WorldScreenMode.Edit && _editingWorld is { } target)
         {
-            LocalWorldEntry renamed = this.Flow.Worlds.Rename(target.Id, worldName);
+            LocalWorldEntry updated = this.Flow.Worlds.Update(target.Id, worldName, _allowCheatsCheckbox.IsChecked);
             _mode = WorldScreenMode.List;
             _editingWorld = null;
-            this.ReloadWorlds(selectId: renamed.Id);
+            this.ReloadWorlds(selectId: updated.Id);
             this.SetStatus(string.Empty, isError: false);
             return;
         }
 
         ulong seed = ResolveSeed(_seedField.Text);
-        LocalWorldEntry created = this.Flow.Worlds.Create(worldName, seed);
+        LocalWorldEntry created = this.Flow.Worlds.Create(worldName, seed, _allowCheatsCheckbox.IsChecked);
         _mode = WorldScreenMode.List;
         _searchField.Text = string.Empty;
         _lastQuery = string.Empty;
@@ -567,6 +586,8 @@ internal sealed class SingleplayerWorldScene : MenuScene
             _seedField.Update(dt, mousePos, leftPressed: false);
         }
 
+        _ = _allowCheatsCheckbox.Update(mousePos, !busy && leftPressed, dt);
+
         _formConfirmButton.IsEnabled = !busy;
         _formConfirmButton.IsBusy = busy;
         _formCancelButton.IsEnabled = !busy;
@@ -597,6 +618,7 @@ internal sealed class SingleplayerWorldScene : MenuScene
                 _seedField.DrawSkin(spriteBatch, skin);
             }
 
+            _allowCheatsCheckbox.DrawSkin(spriteBatch, skin);
             _formConfirmButton.DrawSkin(spriteBatch, skin);
             _formCancelButton.DrawSkin(spriteBatch, skin);
             return;
@@ -653,6 +675,7 @@ internal sealed class SingleplayerWorldScene : MenuScene
                 _seedField.DrawCursorGeometry(geometry, font);
             }
 
+            _allowCheatsCheckbox.DrawGeometry(geometry);
             _formConfirmButton.DrawOverlay(geometry);
             _formCancelButton.DrawOverlay(geometry);
             return;
@@ -746,6 +769,7 @@ internal sealed class SingleplayerWorldScene : MenuScene
                 _seedField.DrawText(spriteBatch, font);
             }
 
+            _allowCheatsCheckbox.DrawText(spriteBatch, font);
             _formConfirmButton.DrawText(spriteBatch, font);
             _formCancelButton.DrawText(spriteBatch, font);
             return;

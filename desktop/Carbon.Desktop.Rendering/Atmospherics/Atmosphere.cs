@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Numerics;
 using System.Runtime.InteropServices;
+using Carbon.Contracts.Maps;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.OpenGL.States;
@@ -66,6 +67,10 @@ internal sealed class Atmosphere
 
     // Animation clock: always advances with frame time, so rain falls, clouds drift and fireflies move online too.
     private float _anim;
+    private WeatherKind? _serverWeather;
+    private float? _serverRainIntensity;
+    private float _lightningFlash;
+    private float _nextLightningAt = 5f;
 
     /// <summary>Gets the current hour of day (0..24).</summary>
     public float Hour { get; private set; }
@@ -80,6 +85,16 @@ internal sealed class Atmosphere
     public void SyncToHour(float hour) =>
         this.Hour = ((hour % 24f) + 24f) % 24f;
 
+    /// <summary>Synchronizes atmospheric weather and rain intensity from <c>WorldEnvironmentSync</c> (ADR-065).</summary>
+    public void SyncWeather(WeatherKind? weather, float? rainIntensity)
+    {
+        _serverWeather = weather;
+        _serverRainIntensity = rainIntensity;
+    }
+
+    /// <summary>Gets the current thunder lightning flash brightness (<c>0..1</c>).</summary>
+    internal float LightningFlash => _lightningFlash;
+
     /// <summary>Gets the rain intensity 0..1.</summary>
     public float Rain { get; private set; }
 
@@ -91,7 +106,11 @@ internal sealed class Atmosphere
     /// while the server owns the hour: <see cref="Update"/> then runs with zero time so the hour and weather stay put.
     /// </summary>
     /// <param name="dt">Frame time in seconds.</param>
-    public void Animate(float dt) => _anim += dt;
+    public void Animate(float dt)
+    {
+        _anim += dt;
+        this.StepLightning(dt);
+    }
 
     /// <summary>Gets the animation clock in seconds (what rain, clouds and fireflies move with).</summary>
     public float AnimationTime => _anim;
@@ -104,24 +123,69 @@ internal sealed class Atmosphere
     {
         _time += dt;
         _anim += dt;
+        this.StepLightning(dt);
         this.Hour = (this.Hour + (dt * 24f / this.DayLength)) % 24f;
 
-        // Weather: a slow, smooth cycle; showers take about a quarter of the time.
-        float w = (MathF.Sin(_time * 0.011f) * 0.6f) + (MathF.Sin((_time * 0.027f) + 1.3f) * 0.4f);
-        float rain = Math.Clamp((w - 0.45f) / 0.25f, 0f, 1f);
-        this.Rain = _forcedRain switch
+        // Weather: a slow, smooth cycle; showers take about a quarter of the time (skip trig when overridden).
+        float rain;
+        if (_forcedRain is bool forcedRain)
         {
-            true => 1f,
-            false => 0f,
-            _ => rain,
-        };
+            rain = forcedRain ? 1f : 0f;
+        }
+        else if (_serverRainIntensity is float serverRain)
+        {
+            rain = Math.Clamp(serverRain, 0f, 1f);
+        }
+        else
+        {
+            float w = (MathF.Sin(_time * 0.011f) * 0.6f) + (MathF.Sin((_time * 0.027f) + 1.3f) * 0.4f);
+            rain = Math.Clamp((w - 0.45f) / 0.25f, 0f, 1f);
+        }
+
+        this.Rain = rain;
 
         Vector3 light = SampleAmbient(this.Hour);
         light *= 1f - (0.28f * this.Rain);                                // overcast
         light = Vector3.Lerp(light, light * new Vector3(0.9f, 0.95f, 1.05f), this.Rain); // cooler
+        if (_serverWeather == WeatherKind.Thunder)
+        {
+            light *= 0.85f;
+        }
+
+        if (_lightningFlash > 0.01f)
+        {
+            light = Vector3.Lerp(light, new Vector3(1.1f, 1.15f, 1.25f), Math.Clamp(_lightningFlash * 0.65f, 0f, 1f));
+        }
+
         this.Ambient = light;
         float luminance = (light.X * 0.3f) + (light.Y * 0.55f) + (light.Z * 0.15f);
         this.Night = Math.Clamp((0.95f - luminance) / 0.5f, 0f, 1f);
+    }
+
+    private void StepLightning(float dt)
+    {
+        if (dt <= 0f)
+        {
+            return;
+        }
+
+        if (_lightningFlash > 0f)
+        {
+            _lightningFlash = MathF.Max(0f, _lightningFlash - (dt * 4.2f));
+        }
+
+        if (_serverWeather != WeatherKind.Thunder)
+        {
+            _lightningFlash = 0f;
+            return;
+        }
+
+        if (_anim >= _nextLightningAt)
+        {
+            _lightningFlash = 0.85f;
+            int salt = (int)(_anim * 10f);
+            _nextLightningAt = _anim + 4.2f + (AmbientAnimator.Hash01(97u, salt) * 4.8f);
+        }
     }
 
     /// <summary>
@@ -240,6 +304,14 @@ internal sealed class Atmosphere
         if (this.Rain > 0.02f)
         {
             this.DrawRain(batch, minX, minY, maxX, maxY);
+        }
+
+        if (_lightningFlash > 0.02f)
+        {
+            byte flashAlpha = (byte)Math.Clamp(MathF.Round(_lightningFlash * 115f), 0f, 140f);
+            batch.FillRectangle(
+                new RectangleF(minX - 64f, minY - 64f, maxX - minX + 128f, maxY - minY + 128f),
+                new ColorRgba(210, 228, 255, flashAlpha));
         }
 
         float fade = this.FireflyFade();

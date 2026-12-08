@@ -40,4 +40,10 @@ public sealed class ChatLine
 
     /// <summary>Gets whether the line offers Accept/Decline that has not been answered.</summary>
     public bool HasOpenOffer => this.NoticeId != 0U && !this.IsAnswered;
+
+    /// <summary>Gets the slash-command feedback code when this system line came from <c>0x5018</c> (ADR-065).</summary>
+    public CommandFeedbackCode CommandFeedbackCode { get; init; }
+
+    /// <summary>Gets whether the slash-command feedback represents an error or refusal.</summary>
+    public bool IsCommandError { get; init; }
 }

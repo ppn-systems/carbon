@@ -18,24 +18,28 @@ namespace Carbon.Infrastructure.Persistence;
 internal static class PersistenceStoreSql
 {
     internal const string AccountFindSql = """
-        SELECT id, username, normalized_username, password_hash, password_salt, created_at_utc, is_banned
+        SELECT id, username, normalized_username, password_hash, password_salt, created_at_utc, is_banned, role_id
         FROM accounts
         WHERE normalized_username = @norm
         LIMIT 1;
         """;
 
     internal const string AccountFindByIdSql = """
-        SELECT id, username, normalized_username, password_hash, password_salt, created_at_utc, is_banned
+        SELECT id, username, normalized_username, password_hash, password_salt, created_at_utc, is_banned, role_id
         FROM accounts
         WHERE id = @id
         LIMIT 1;
         """;
 
     internal const string AccountInsertSql = """
-        INSERT INTO accounts (id, username, normalized_username, password_hash, password_salt, created_at_utc, is_banned)
-        VALUES (@id, @name, @norm, @hash, @salt, @created, @banned)
+        INSERT INTO accounts (id, username, normalized_username, password_hash, password_salt, created_at_utc, is_banned, role_id)
+        VALUES (@id, @name, @norm, @hash, @salt, @created, @banned, @role)
         ON CONFLICT (normalized_username) DO NOTHING;
         """;
+
+    internal const string AccountSetBannedSql = "UPDATE accounts SET is_banned = @banned WHERE id = @id;";
+
+    internal const string AccountSetRoleSql = "UPDATE accounts SET role_id = @role WHERE id = @id;";
 
     internal const string ChunkDeltaLoadAllSql = """
         SELECT chunk_x, chunk_y, revision, generator_version, payload, updated_at_utc, world_id
@@ -109,6 +113,8 @@ internal static class PersistenceStoreSql
 
     internal const string RememberTokenDeleteSql = "DELETE FROM remember_tokens WHERE token_hash = @hash;";
 
+    internal const string RememberTokenRevokeAccountSql = "DELETE FROM remember_tokens WHERE account_id = @account;";
+
     internal static async Task<AccountRecord?> ReadAccountAsync(DbCommand cmd, bool isSqlite, CancellationToken ct)
     {
         DbDataReader reader = await cmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
@@ -125,6 +131,7 @@ internal static class PersistenceStoreSql
             ? DateTimeOffset.FromUnixTimeMilliseconds(reader.GetInt64(5))
             : await reader.GetFieldValueAsync<DateTimeOffset>(5, ct).ConfigureAwait(false);
         bool isBanned = isSqlite ? reader.GetInt64(6) != 0 : reader.GetBoolean(6);
+        string roleId = await reader.IsDBNullAsync(7, ct).ConfigureAwait(false) ? "player" : reader.GetString(7);
 
         return new AccountRecord(
             id,
@@ -133,7 +140,8 @@ internal static class PersistenceStoreSql
             hash,
             salt,
             created,
-            isBanned);
+            isBanned,
+            roleId);
     }
 
     internal static async Task<IReadOnlyList<PersistedChunkDelta>> ReadChunkDeltasAsync(DbCommand cmd, bool isSqlite, CancellationToken ct)

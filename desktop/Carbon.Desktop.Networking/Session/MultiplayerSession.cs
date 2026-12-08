@@ -11,6 +11,7 @@ using Carbon.Combat.Statuses.Config;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
 using Carbon.Contracts.Identity;
+using Carbon.Contracts.Maps;
 using Carbon.Desktop.Abstractions.Chat;
 using Carbon.Desktop.Abstractions.Social;
 using Carbon.Desktop.Abstractions.Configuration;
@@ -132,10 +133,20 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxHandl
     private float _damageVignetteTimer;
     private LocalStatusEffect[] _localStatusEffects = [];
     private volatile StatusEffectCatalog _statusEffectDefinitions = StatusEffectCatalog.Empty;
+    private volatile string[] _knownWorldIds = LoadEmbeddedWorldIds();
     private ActionState _currentAction = ActionState.None;
     private AttackComboCounter _combo;
     private float _comboClock;
     private ulong _lockedTargetNetworkId;
+    private volatile ReplicatedEnvironmentState? _environment;
+
+    private sealed record ReplicatedEnvironmentState(
+        long TimeOffsetTicks,
+        bool IsTimeFrozen,
+        float FrozenHour,
+        WeatherKind Weather,
+        float RainIntensity,
+        ulong ServerTick);
 
     /// <inheritdoc/>
     public ITraderSession Trading => _trading;
@@ -402,6 +413,9 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxHandl
     public StatusEffectCatalog StatusEffectDefinitions => _statusEffectDefinitions;
 
     /// <inheritdoc/>
+    public IReadOnlyList<string> MonsterIds => _entityNames.MonsterIds;
+
+    /// <inheritdoc/>
     public string? ResolveMonsterNameKey(ushort archetypeId) => _entityNames.Resolve(EntityKind.Monster, archetypeId, LootCurrency.None, null);
 
     /// <inheritdoc/>
@@ -568,7 +582,7 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxHandl
     {
         lock (_world.Gate)
         {
-            _world.DyingMonsters.Advance(fdt);
+            _world.MonsterDeaths.Advance(fdt);
 
             foreach (KeyValuePair<ulong, RemoteEntityState> kvp in _world.RemoteEntities)
             {
@@ -607,7 +621,7 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxHandl
     {
         lock (_world.Gate)
         {
-            return _world.DyingMonsters.CopyTo(destination);
+            return _world.MonsterDeaths.CopyDyingTo(destination);
         }
     }
 
@@ -714,20 +728,69 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxHandl
     public string WorldId => _world.Id;
 
     /// <inheritdoc/>
+    public IReadOnlyList<string> KnownWorldIds => _knownWorldIds;
+
+    /// <inheritdoc/>
     public WorldKind WorldKind => _world.Kind;
 
     /// <summary>Gets the active terrain generator key (ADR-050).</summary>
     public string GeneratorKind => _world.GeneratorKind;
 
     /// <inheritdoc/>
-    public float? AuthoritativeTimeHour =>
-        this.IsReady && _connection.IsConnected && _tickRate > 0
-            ? Carbon.Maps.Generators.WorldProgression.ComputeTimeOfDayHours((ulong)(_latestServerTime * _tickRate), _tickRate)
-            : null;
+    public float? AuthoritativeTimeHour
+    {
+        get
+        {
+            if (!this.IsReady || !_connection.IsConnected || _tickRate == 0)
+            {
+                return null;
+            }
+
+            ReplicatedEnvironmentState? env = _environment;
+            double serverTime = Volatile.Read(ref _latestServerTime);
+            ulong baseTicks = (ulong)Math.Max(0L, (long)Math.Round(serverTime * _tickRate));
+            return env is not null
+                ? Carbon.Maps.Generators.WorldProgression.ComputeTimeOfDayHours(
+                    baseTicks,
+                    env.TimeOffsetTicks,
+                    env.IsTimeFrozen,
+                    env.FrozenHour,
+                    _tickRate)
+                : Carbon.Maps.Generators.WorldProgression.ComputeTimeOfDayHours(baseTicks, _tickRate);
+        }
+    }
 
     /// <inheritdoc/>
     public bool? AuthoritativeIsNight =>
         this.AuthoritativeTimeHour is float hour ? Carbon.Maps.Generators.WorldProgression.IsNightHour(hour) : null;
+
+    /// <inheritdoc/>
+    public WeatherKind? AuthoritativeWeather
+    {
+        get
+        {
+            if (!this.IsReady || !_connection.IsConnected)
+            {
+                return null;
+            }
+
+            return _environment?.Weather;
+        }
+    }
+
+    /// <inheritdoc/>
+    public float? AuthoritativeRainIntensity
+    {
+        get
+        {
+            if (!this.IsReady || !_connection.IsConnected)
+            {
+                return null;
+            }
+
+            return _environment?.RainIntensity;
+        }
+    }
 
     /// <inheritdoc/>
     public NpcCapabilities GetNpcCapabilities(ushort archetypeId) => WorldActorCatalog.GetNpcSpec(archetypeId).Capabilities;
@@ -845,7 +908,15 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxHandl
                 if (result.WasCorrected)
                 {
                     _world.Simulation.Entities.GetTransform(_localPlayer).Position = result.CorrectedPosition;
-                    _visualOffset += result.VisualErrorOffset;
+                    // Long-distance teleports (/tp) snap cleanly rather than visually gliding across chunks.
+                    if (result.VisualErrorOffset.LengthSquared() > (_tileSize * _tileSize * 4f))
+                    {
+                        _visualOffset = Vector2.Zero;
+                    }
+                    else
+                    {
+                        _visualOffset += result.VisualErrorOffset;
+                    }
                 }
                 else
                 {
@@ -1061,7 +1132,7 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxHandl
         {
             _world.DiscardPending();
 
-            _world.RemoteEntities.Clear();
+            _world.ClearEntities();
             _chunkRequests.Reset();
             _combatEvents.Clear();
             _propImpactEvents.Clear();
@@ -1091,6 +1162,7 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxHandl
             _cachedRemoteViews = [];
             _remoteViewsDirty = true;
             _lockedTargetNetworkId = 0UL;
+            _environment = null;
             _forge.ResetLocked();
         }
 

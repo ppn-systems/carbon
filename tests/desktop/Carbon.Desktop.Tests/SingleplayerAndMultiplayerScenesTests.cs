@@ -37,6 +37,7 @@ namespace Carbon.Desktop.Tests;
 /// End-to-end behavioural tests for Title Screen, Options, Singleplayer World Browser,
 /// upgraded Multiplayer Server Browser, and Singleplayer HUD gating (ADR-064).
 /// </summary>
+[Collection("GameText")]
 public sealed class SingleplayerAndMultiplayerScenesTests : IDisposable, IAsyncDisposable
 {
     private readonly string _dir = Path.Combine(Path.GetTempPath(), $"carbon-scenes-{Guid.NewGuid():N}");
@@ -157,32 +158,46 @@ public sealed class SingleplayerAndMultiplayerScenesTests : IDisposable, IAsyncD
     [Fact]
     public void LanguageScene_FiltersLocalesAndAppliesSelectionLive()
     {
-        using LanguageScene language = new(_flow);
-        language.Enter(_context);
-        language.Update(_context, 0.016);
-
-        language.FilteredLocales.Count.Should().BeGreaterThanOrEqualTo(2);
-        LocaleInfo? vi = null;
-        for (int i = 0; i < language.FilteredLocales.Count; i++)
+        string tempPath = Path.Combine(Path.GetTempPath(), $"carbon-lang-test-{Guid.NewGuid():N}.ini");
+        string beforeLang = GameText.Current.Language;
+        try
         {
-            if (string.Equals(language.FilteredLocales[i].Code, "vi", StringComparison.Ordinal))
+            UiSettings settings = UiSettings.LoadOrDefault(tempPath);
+            using LanguageScene language = new(_flow, settings: settings);
+            language.Enter(_context);
+            language.Update(_context, 0.016);
+
+            language.FilteredLocales.Count.Should().BeGreaterThanOrEqualTo(2);
+            LocaleInfo? vi = null;
+            for (int i = 0; i < language.FilteredLocales.Count; i++)
             {
-                vi = language.FilteredLocales[i];
-                break;
+                if (string.Equals(language.FilteredLocales[i].Code, "vi", StringComparison.Ordinal))
+                {
+                    vi = language.FilteredLocales[i];
+                    break;
+                }
+            }
+
+            vi.Should().NotBeNull();
+            language.SelectLocale(vi!);
+            GameText.Current.Language.Should().Be("vi");
+
+            language.SearchField.Text = "English";
+            language.Update(_context, 0.016);
+            language.FilteredLocales.Should().ContainSingle().Which.Code.Should().Be("en");
+
+            this.Click(CenterOf(language.DoneButtonBounds));
+            language.Update(_context, 0.016);
+            _changes.Should().ContainSingle().Which.Should().BeOfType<StartScene>();
+        }
+        finally
+        {
+            _ = GameText.Current.SetLanguage(beforeLang);
+            if (File.Exists(tempPath))
+            {
+                File.Delete(tempPath);
             }
         }
-
-        vi.Should().NotBeNull();
-        language.SelectLocale(vi!);
-        GameText.Current.Language.Should().Be("vi");
-
-        language.SearchField.Text = "English";
-        language.Update(_context, 0.016);
-        language.FilteredLocales.Should().ContainSingle().Which.Code.Should().Be("en");
-
-        this.Click(CenterOf(language.DoneButtonBounds));
-        language.Update(_context, 0.016);
-        _changes.Should().ContainSingle().Which.Should().BeOfType<StartScene>();
     }
 
     [Fact]
@@ -226,13 +241,18 @@ public sealed class SingleplayerAndMultiplayerScenesTests : IDisposable, IAsyncD
 
         sp.OpenEditMode(alpha);
         sp.IsEditMode.Should().BeTrue();
+        sp.AllowCheatsChecked.Should().BeFalse();
         sp.NameField.Text = "Alpha Prime";
+        sp.AllowCheatsChecked = true;
         sp.SubmitCreateWorld();
-        _worlds.List().Should().Contain(w => w.Id == alpha.Id && w.Name == "Alpha Prime");
+        LocalWorldEntry edited = _worlds.List().Should().ContainSingle(w => w.Id == alpha.Id).Subject;
+        edited.Name.Should().Be("Alpha Prime");
+        edited.AllowCheats.Should().BeTrue();
 
-        sp.OpenRecreateMode(alpha);
+        sp.OpenRecreateMode(edited);
         sp.IsCreateMode.Should().BeTrue();
         sp.SeedField.Text.Should().Be("1111");
+        sp.AllowCheatsChecked.Should().BeTrue();
     }
 
     [Fact]
@@ -501,11 +521,12 @@ public sealed class SingleplayerAndMultiplayerScenesTests : IDisposable, IAsyncD
     [Fact]
     public void MenuSettingsScene_HoldingMouseOnAudioToggle_DoesNotFlipRepeatedly()
     {
-        UiSettings initial = UiSettings.LoadOrDefault();
-        bool beforeMute = initial.MuteAll;
+        string tempPath = Path.Combine(Path.GetTempPath(), $"carbon-menu-hold-{Guid.NewGuid():N}.ini");
         try
         {
-            using MenuSettingsScene settings = new(_flow);
+            UiSettings initial = UiSettings.LoadOrDefault(tempPath);
+            bool beforeMute = initial.MuteAll;
+            using MenuSettingsScene settings = new(_flow, initial);
             settings.Enter(_context);
             settings.SelectHubView(MenuSettingsScene.SettingsHubPage.Audio);
             settings.Update(_context, 0.016);
@@ -522,11 +543,58 @@ public sealed class SingleplayerAndMultiplayerScenesTests : IDisposable, IAsyncD
             settings.Update(_context, 0.016);
             settings.Update(_context, 0.016);
 
-            UiSettings.LoadOrDefault().MuteAll.Should().Be(!beforeMute, "toggle only flips once on initial press");
+            UiSettings.LoadOrDefault(tempPath).MuteAll.Should().Be(!beforeMute, "toggle only flips once on initial press");
         }
         finally
         {
-            initial.Save();
+            if (File.Exists(tempPath))
+            {
+                File.Delete(tempPath);
+            }
+        }
+    }
+
+    [Fact]
+    public void MenuSettingsScene_And_SettingsModalWidget_CycleGraphicsQualityAndPersist()
+    {
+        string tempPath = Path.Combine(Path.GetTempPath(), $"carbon-gfx-{Guid.NewGuid():N}.ini");
+        try
+        {
+            UiSettings initial = UiSettings.LoadOrDefault(tempPath);
+            initial.GraphicsQuality.Should().Be(GraphicsQuality.High);
+
+            using MenuSettingsScene scene = new(_flow, initial);
+            scene.Enter(_context);
+            scene.Update(_context, 0.016);
+
+            this.Click(CenterOf(scene.HubButtonBounds(1)));
+            scene.Update(_context, 0.016);
+
+            initial.GraphicsQuality.Should().Be(GraphicsQuality.Low);
+            initial.EffectiveGraphicsQuality.Should().Be(GraphicsQuality.Low);
+
+            UiSettings reloaded = UiSettings.LoadOrDefault(tempPath);
+            reloaded.GraphicsQuality.Should().Be(GraphicsQuality.Low);
+            reloaded.EffectiveGraphicsQuality.Should().Be(GraphicsQuality.Low);
+
+            SettingsModalWidget modal = new();
+            modal.SelectTab(SettingsPage.Options);
+            RectangleF gfxOption = SettingsModalLayout.GetOptionButtonRect(
+                SettingsModalLayout.Frame(SettingsPage.Options, 1280, 720).Ox,
+                SettingsModalLayout.Frame(SettingsPage.Options, 1280, 720).Oy,
+                5 / 2,
+                5 % 2);
+            modal.HandleClick(CenterOf(gfxOption), reloaded, 1280, 720).Should().Be(SettingsModalAction.SettingChanged);
+            reloaded.GraphicsQuality.Should().Be(GraphicsQuality.Medium);
+            reloaded.EffectiveGraphicsQuality.Should().Be(GraphicsQuality.Medium);
+            UiSettings.LoadOrDefault(tempPath).GraphicsQuality.Should().Be(GraphicsQuality.Medium);
+        }
+        finally
+        {
+            if (File.Exists(tempPath))
+            {
+                File.Delete(tempPath);
+            }
         }
     }
 

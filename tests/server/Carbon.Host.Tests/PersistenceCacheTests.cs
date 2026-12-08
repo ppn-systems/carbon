@@ -383,6 +383,28 @@ public sealed class PersistenceCacheTests
             this._record = account;
             return Task.FromResult(true);
         }
+
+        public Task<bool> SetBannedAsync(Guid accountId, bool isBanned, CancellationToken ct = default)
+        {
+            if (this._record is null || this._record.Id != accountId)
+            {
+                return Task.FromResult(false);
+            }
+
+            this._record = this._record with { IsBanned = isBanned };
+            return Task.FromResult(true);
+        }
+
+        public Task<bool> SetRoleAsync(Guid accountId, string roleId, CancellationToken ct = default)
+        {
+            if (this._record is null || this._record.Id != accountId)
+            {
+                return Task.FromResult(false);
+            }
+
+            this._record = this._record with { RoleId = roleId };
+            return Task.FromResult(true);
+        }
     }
 
     private sealed class RecordingCharacterStore : ICharacterStore
@@ -472,6 +494,25 @@ public sealed class PersistenceCacheTests
 
         public Task<bool> DeleteAsync(Bytes32 tokenHash, CancellationToken ct = default)
             => Task.FromResult(this._tokens.Remove(tokenHash));
+
+        public Task<int> RevokeAccountAsync(Guid accountId, CancellationToken ct = default)
+        {
+            if (!this._byAccount.TryGetValue(accountId, out Queue<Bytes32>? queue))
+            {
+                return Task.FromResult(0);
+            }
+
+            int removed = 0;
+            while (queue.TryDequeue(out Bytes32 hash))
+            {
+                if (this._tokens.Remove(hash))
+                {
+                    removed++;
+                }
+            }
+
+            return Task.FromResult(removed);
+        }
     }
 
     private sealed class GatedRememberTokenStore(RememberTokenRecord initial, Task<RememberTokenRecord?> findResult) : IRememberTokenStore
@@ -510,6 +551,17 @@ public sealed class PersistenceCacheTests
             }
 
             return Task.FromResult(existed);
+        }
+
+        public Task<int> RevokeAccountAsync(Guid accountId, CancellationToken ct = default)
+        {
+            if (_stored is null || _stored.AccountId != accountId)
+            {
+                return Task.FromResult(0);
+            }
+
+            _stored = null;
+            return Task.FromResult(1);
         }
     }
 

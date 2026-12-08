@@ -19,4 +19,7 @@ public enum SettingsModalAction : byte
 
     /// <summary>Disconnects cleanly and returns to the title screen without forgetting login.</summary>
     ReturnToTitle = 4,
+
+    /// <summary>Toggles singleplayer Allow Cheats live in-game and persists it to world.ini.</summary>
+    ToggleLocalCheats = 5,
 }

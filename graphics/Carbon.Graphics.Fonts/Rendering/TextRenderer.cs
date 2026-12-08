@@ -254,6 +254,8 @@ public static class TextRenderer
     {
         float offset = Math.Max(1, thickness) * scale;
         float texelsPerUnit = font.TexelsPerUnit;
-        return texelsPerUnit == 1f ? offset : MathF.Max(1f, MathF.Round(offset * texelsPerUnit)) / texelsPerUnit;
+        return texelsPerUnit == 1f
+            ? MathF.Max(1f, MathF.Round(offset))
+            : MathF.Max(1f, MathF.Round(offset * texelsPerUnit)) / texelsPerUnit;
     }
 }

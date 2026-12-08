@@ -92,6 +92,21 @@ public sealed class SqlitePersistenceRoundTripTests
 
             IReadOnlyList<PersistedChunkDelta> loaded = await chunks.LoadAllAsync().ConfigureAwait(true);
             loaded.Should().ContainSingle(d => d.ChunkX == 3 && d.ChunkY == -2 && d.Revision == 7U && d.Payload.Length == 5);
+
+            // RBAC role, ban flag, and token revocation (ADR-065).
+            SqliteRememberTokenStore tokens = new(factory);
+            Bytes32 tokenHash = new([.. new byte[32]]);
+            await tokens.InsertAsync(new RememberTokenRecord(tokenHash, registered.AccountId, DateTimeOffset.UtcNow.AddDays(7)), 5).ConfigureAwait(true);
+
+            (await accounts.SetRoleAsync(registered.AccountId, "gm").ConfigureAwait(true)).Should().BeTrue();
+            (await accounts.SetBannedAsync(registered.AccountId, true).ConfigureAwait(true)).Should().BeTrue();
+            AccountRecord? moderated = await accounts.FindByIdAsync(registered.AccountId).ConfigureAwait(true);
+            moderated.Should().NotBeNull();
+            moderated!.RoleId.Should().Be("gm");
+            moderated.IsBanned.Should().BeTrue();
+
+            _ = await tokens.RevokeAccountAsync(registered.AccountId).ConfigureAwait(true);
+            (await tokens.FindAsync(tokenHash).ConfigureAwait(true)).Should().BeNull();
         }
         finally
         {

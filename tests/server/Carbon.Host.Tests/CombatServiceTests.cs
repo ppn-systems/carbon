@@ -155,8 +155,21 @@ public sealed class CombatServiceTests
         _ = h.Combat.ApplyMonsterHits(h.Player, Vector2.Zero, Vector2.UnitX, [mob], 10f, isCritical: false, knockbackSpeed: 135f);
 
         h.Kills.Should().Equal((500UL, new Vector2(20f, 0f)));
+        h.Damages.Should().Equal((500UL, 5f, true));
         h.Simulation.Entities.IsAlive(mob).Should().BeFalse();
         h.Outbound.Pending.CombatHits.Should().ContainSingle().Which.IsKilled.Should().BeTrue();
+    }
+
+    [Fact]
+    public void ApplyMonsterHits_NonLethalHit_InvokesDamageHandlerBeforeKill()
+    {
+        Harness h = new();
+        Entity mob = h.SpawnMonster(500UL, new Vector2(20f, 0f), health: 50f);
+
+        _ = h.Combat.ApplyMonsterHits(h.Player, Vector2.Zero, Vector2.UnitX, [mob], 18f, isCritical: false, knockbackSpeed: 0f);
+
+        h.Damages.Should().Equal((500UL, 18f, false));
+        h.Kills.Should().BeEmpty();
     }
 
     [Fact]
@@ -213,7 +226,8 @@ public sealed class CombatServiceTests
                     }
                 },
                 (_, netId, pos) => this.Kills.Add((netId, pos)),
-                () => this.Tick);
+                () => this.Tick,
+                onMonsterDamaged: (_, netId, dmg, killed) => this.Damages.Add((netId, dmg, killed)));
 
             ConnectedPlayerSession session = new(9UL, Guid.NewGuid(), Guid.NewGuid(), "Tester", 900UL, 0, 0);
             CharacterRecord character = new(
@@ -236,6 +250,8 @@ public sealed class CombatServiceTests
         public bool NobodyNearby { get; set; }
 
         public List<(ulong NetworkId, Vector2 Position)> Kills { get; } = [];
+
+        public List<(ulong NetworkId, float Damage, bool Killed)> Damages { get; } = [];
 
         public Entity SpawnMonster(ulong netId, Vector2 position, float health)
         {

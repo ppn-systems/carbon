@@ -15,8 +15,8 @@ namespace Carbon.Desktop.Hud.Chat;
 /// </summary>
 public sealed class ChatPanelState
 {
-    /// <summary>Longest input line (a full chat line plus room for a command and a name).</summary>
-    public const int MaxInputLength = ChatLimits.MaxTextLength + 32;
+    /// <summary>Longest input line matching the server's slash-command budget.</summary>
+    public const int MaxInputLength = ChatLimits.MaxCommandLength;
 
     /// <summary>Seconds without activity before the panel fades.</summary>
     public const float IdleFadeSeconds = 8f;
@@ -29,6 +29,9 @@ public sealed class ChatPanelState
 
     /// <summary>Gets the scrollback.</summary>
     public ChatLog Log { get; } = new();
+
+    /// <summary>Gets the submitted chat and slash command history buffer (50 entries, Up/Down draft preservation).</summary>
+    public ChatHistoryBuffer History { get; } = new();
 
     /// <summary>Gets the tab on screen.</summary>
     public ChatTab ActiveTab { get; private set; }
@@ -184,6 +187,34 @@ public sealed class ChatPanelState
         this.Wake();
     }
 
+    /// <summary>Opens the chat input pre-filled with a leading slash <c>'/'</c> (ADR-065).</summary>
+    public void BeginCommandTyping()
+    {
+        this.BeginTyping();
+        _ = _input.Clear().Append('/');
+        _inputText = "/";
+        this.History.ResetNavigation();
+    }
+
+    /// <summary>Replaces the active input buffer without discarding active history navigation.</summary>
+    public void SetInput(string text)
+    {
+        if (!this.IsTyping)
+        {
+            return;
+        }
+
+        string safe = text ?? string.Empty;
+        if (safe.Length > MaxInputLength)
+        {
+            safe = safe[..MaxInputLength];
+        }
+
+        _ = _input.Clear().Append(safe);
+        _inputText = safe;
+        this.Wake();
+    }
+
     /// <summary>Starts typing a whisper to <paramref name="name"/>.</summary>
     /// <param name="name">The target.</param>
     public void BeginWhisper(string name)
@@ -199,6 +230,7 @@ public sealed class ChatPanelState
         this.IsTyping = false;
         _ = _input.Clear();
         _inputText = string.Empty;
+        this.History.ResetNavigation();
     }
 
     /// <summary>Takes the typed text and stops typing.</summary>
@@ -231,6 +263,7 @@ public sealed class ChatPanelState
         }
 
         _inputText = text;
+        this.History.ResetNavigation();
         this.Wake();
         return true;
     }
@@ -254,6 +287,7 @@ public sealed class ChatPanelState
 
         _ = _input.Remove(lastStart, _input.Length - lastStart);
         _inputText = _input.ToString();
+        this.History.ResetNavigation();
         this.Wake();
         return true;
     }

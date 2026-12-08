@@ -82,7 +82,7 @@ public sealed class ChatPanelWidgetTests
     }
 
     [Fact]
-    public void Submit_UnknownCommand_AddsALocalRefusalLine()
+    public void Submit_ServerSlashCommand_SendsCommandPacket_WhileInvalidClientSyntaxRefusesLocally()
     {
         ChatPanelState state = new();
         ChatPanelWidget widget = new(state);
@@ -92,9 +92,15 @@ public sealed class ChatPanelWidgetTests
         widget.Submit(session);
 
         session.Sent.Should().BeEmpty();
+        session.SentCommands.Should().Equal("/dance");
+        state.IsTyping.Should().BeFalse();
+
+        Type(state, "/w");
+        widget.Submit(session);
+
         state.Log.Count.Should().Be(1);
         state.Log[0].NoticeKind.Should().Be(SystemNoticeKind.MessageRejected);
-        state.IsTyping.Should().BeFalse();
+        state.History.Count.Should().Be(2);
     }
 
     [Fact]
@@ -157,7 +163,15 @@ public sealed class ChatPanelWidgetTests
 
         public List<(ChatChannel Channel, string Target, string Text)> Sent { get; } = [];
 
+        public List<string> SentCommands { get; } = [];
+
         public List<(string Name, bool Block)> Blocks { get; } = [];
+
+        public bool TrySendCommand(string rawCommand)
+        {
+            this.SentCommands.Add(rawCommand);
+            return true;
+        }
 
         public bool TrySend(ChatChannel channel, string targetName, string text)
         {

@@ -81,4 +81,19 @@ public sealed class OutboundTickBufferTests
         (name, itemId, outcome, level).Should().Be(("Smith", 31, EnhancementOutcome.Success, 8));
         sink.SkillCasts.Should().ContainSingle().Which.Should().Be((55UL, 2));
     }
+
+    [Fact]
+    public void Dispatch_WhenCombatHitAndDespawnShareTick_DispatchesCombatHitBeforeDespawn()
+    {
+        OutboundTickBuffer buffer = new();
+        AuthoritativeWorldMultiplayerTests.RecordingOutboundSink sink = new();
+        buffer.Pending.Recipients.Add(7UL);
+        buffer.Pending.Despawns.Add(new OutboundDespawn(7UL, 444UL));
+        buffer.Pending.CombatHits.Add(new OutboundCombatHit(0, 1, 10UL, 444UL, 50f, 0f, IsCritical: false, IsKilled: true, StatusEffectId: 0, StatusEffectLevel: 0));
+
+        buffer.Swap();
+        buffer.Dispatch(sink);
+
+        sink.DispatchOrder.Should().Equal("hit:444", "despawn:444");
+    }
 }

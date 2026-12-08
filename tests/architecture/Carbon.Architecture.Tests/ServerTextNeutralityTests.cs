@@ -52,6 +52,11 @@ public sealed class ServerTextNeutralityTests
         "GuildInfo.MemberNames",
         "GuildTagSync.Names",
         "GuildTagSync.Tags",
+
+        // Slash commands (ADR-065): non-prose command tree syntax descriptors and numeric/identifier arguments
+        // formatted from CommandFeedbackCode on the client.
+        "CommandTreeSync.Entries",
+        "CommandFeedback.Args",
     };
 
     [Fact]

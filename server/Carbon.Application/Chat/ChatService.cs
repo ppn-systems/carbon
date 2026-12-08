@@ -7,6 +7,7 @@ using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Chat;
+using Carbon.Abstractions.Commands;
 using Carbon.Abstractions.Social;
 using Carbon.Abstractions.World;
 using Carbon.Contracts.Social;
@@ -23,7 +24,7 @@ namespace Carbon.Application.Chat;
 /// system-line API of other features. Runs on network threads and never takes the world lock; the roster is concurrent
 /// and each member's state is locked on its own gate.
 /// </summary>
-public sealed class ChatService : IChatService, ISystemNoticeService, IPlayerPresenceObserver, IChatBlockList
+public sealed class ChatService : IChatService, ISystemNoticeService, IPlayerPresenceObserver, IChatBlockList, IOnlinePlayerRoster, IChatModerationService
 {
     private const int MaxPendingOffers = 4096;
 
@@ -79,6 +80,129 @@ public sealed class ChatService : IChatService, ISystemNoticeService, IPlayerPre
 
     /// <summary>Gets the number of players in the chat roster.</summary>
     public int OnlineCount => _byConnection.Count;
+
+    /// <inheritdoc/>
+    public void CollectOnlinePlayers(List<OnlinePlayerEntry> output)
+    {
+        ArgumentNullException.ThrowIfNull(output);
+        foreach (KeyValuePair<ulong, ChatMember> kvp in _byConnection)
+        {
+            ChatMember member = kvp.Value;
+            output.Add(new OnlinePlayerEntry(member.ConnectionId, member.CharacterId, member.Name));
+        }
+    }
+
+    /// <inheritdoc/>
+    public bool TryFindOnlinePlayer(string name, out OnlinePlayerEntry player)
+    {
+        string cleaned = ShortName(name);
+        if (cleaned.Length > 0 && _byName.TryGetValue(cleaned, out ChatMember? member))
+        {
+            player = new OnlinePlayerEntry(member.ConnectionId, member.CharacterId, member.Name);
+            return true;
+        }
+
+        player = default;
+        return false;
+    }
+
+    /// <inheritdoc/>
+    public bool TryGetCharacterName(ulong connectionId, out string characterName)
+    {
+        if (_byConnection.TryGetValue(connectionId, out ChatMember? member))
+        {
+            characterName = member.Name;
+            return true;
+        }
+
+        characterName = string.Empty;
+        return false;
+    }
+
+    /// <inheritdoc/>
+    public async Task<bool> MutePlayerAsync(string characterName, TimeSpan duration, CancellationToken ct = default)
+    {
+        string cleaned = ShortName(characterName);
+        if (cleaned.Length == 0 || !_byName.TryGetValue(cleaned, out ChatMember? member))
+        {
+            return false;
+        }
+
+        DateTimeOffset until = _time.GetUtcNow() + (duration <= TimeSpan.Zero ? TimeSpan.FromMinutes(10) : duration);
+        lock (member.Gate)
+        {
+            member.Rate.Restore(until, member.Rate.MuteLevel);
+        }
+
+        await this.SaveModerationAsync(member).ConfigureAwait(false);
+        return true;
+    }
+
+    /// <inheritdoc/>
+    public async Task<bool> UnmutePlayerAsync(string characterName, CancellationToken ct = default)
+    {
+        string cleaned = ShortName(characterName);
+        if (cleaned.Length == 0 || !_byName.TryGetValue(cleaned, out ChatMember? member))
+        {
+            return false;
+        }
+
+        lock (member.Gate)
+        {
+            member.Rate.Restore(DateTimeOffset.MinValue, 0);
+        }
+
+        await this.SaveModerationAsync(member).ConfigureAwait(false);
+        return true;
+    }
+
+    /// <inheritdoc/>
+    public void BroadcastAnnouncement(string senderName, string message)
+    {
+        string cleanSender = ShortName(senderName);
+        if (cleanSender.Length == 0)
+        {
+            cleanSender = "SERVER";
+        }
+
+        string cleanText = (message ?? string.Empty).Trim();
+        if (cleanText.Length == 0)
+        {
+            return;
+        }
+
+        if (cleanText.Length > ChatLimits.MaxTextLength)
+        {
+            cleanText = cleanText[..ChatLimits.MaxTextLength];
+        }
+
+        ulong[] recipients = ArrayPool<ulong>.Shared.Rent(Math.Max(16, _byConnection.Count + 4));
+        int count = 0;
+        try
+        {
+            foreach (KeyValuePair<ulong, ChatMember> kv in _byConnection)
+            {
+                if (count == recipients.Length)
+                {
+                    ulong[] grown = ArrayPool<ulong>.Shared.Rent(recipients.Length * 2);
+                    recipients.AsSpan(0, count).CopyTo(grown);
+                    ArrayPool<ulong>.Shared.Return(recipients);
+                    recipients = grown;
+                }
+
+                recipients[count++] = kv.Key;
+            }
+
+            if (count > 0)
+            {
+                _sink.SendChatMessage(recipients.AsSpan(0, count), ChatChannel.World, 0UL, $"[{cleanSender}]", cleanText, _currentTick(), isOutgoing: false);
+            }
+        }
+        finally
+        {
+            ArrayPool<ulong>.Shared.Return(recipients);
+        }
+    }
 
     /// <inheritdoc/>
     public void OnPlayerEntered(ulong connectionId, Guid characterId, string characterName, ulong networkId)
