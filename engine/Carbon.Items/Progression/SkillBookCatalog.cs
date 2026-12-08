@@ -37,8 +37,17 @@ public static class SkillBookCatalog
     public static DefinitionRegistry<ushort, SkillDefinition> LoadFromJson(string json)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(json);
-        SkillCatalogDocument doc = JsonSerializer.Deserialize(json, ItemsJsonContext.Default.SkillCatalogDocument)
-            ?? throw new InvalidDataException("skills.json deserialized to null.");
+        SkillCatalogDocument doc;
+        try
+        {
+            doc = JsonSerializer.Deserialize(json, ItemsJsonContext.Default.SkillCatalogDocument)
+                ?? throw new InvalidDataException("skills.json deserialized to null.");
+        }
+        catch (JsonException ex)
+        {
+            throw new InvalidDataException($"skills.json is malformed: {ex.Message}", ex);
+        }
+
         if (doc.Skills.Count == 0)
         {
             throw new InvalidDataException("skills.json must declare at least one skill.");
@@ -50,17 +59,13 @@ public static class SkillBookCatalog
         for (int i = 0; i < doc.Skills.Count; i++)
         {
             SkillDefinitionDto dto = doc.Skills[i];
-            if (dto.Id == 0 || string.IsNullOrWhiteSpace(dto.Code))
+            SkillDefinition def = SkillDefinitionMapper.MapAndValidate(dto, i);
+            if (!seenIds.Add(def.Id) || !seenCodes.Add(def.Code))
             {
-                throw new InvalidDataException($"Skill entry #{i} must specify positive id and non-empty code.");
+                throw new InvalidDataException($"Duplicate skill id ({def.Id}) or code '{def.Code}' in skills.json.");
             }
 
-            if (!seenIds.Add(dto.Id) || !seenCodes.Add(dto.Code))
-            {
-                throw new InvalidDataException($"Duplicate skill id ({dto.Id}) or code '{dto.Code}' in skills.json.");
-            }
-
-            defs.Add(dto.ToDefinition());
+            defs.Add(def);
         }
 
         return new DefinitionRegistry<ushort, SkillDefinition>(defs);

@@ -112,5 +112,45 @@ public sealed class SkillAndNpcCatalogTests
             }
             """);
         actBadCap.Should().Throw<InvalidDataException>();
+
+        // Verify TryGetByCode, TryGetSpec, Count, and fail-fast numeric validation.
+        modded.Count.Should().Be(1);
+        modded.TryGetByCode("RELIC_SCHOLAR", out NpcArchetypeSpec byCode).Should().BeTrue();
+        byCode.ArchetypeId.Should().Be(9101);
+        modded.TryGetSpec(9101, out _).Should().BeTrue();
+        modded.TryGetSpec(12345, out _).Should().BeFalse();
+
+        System.Action actBadLevel = () => NpcCatalog.LoadFromJson("""
+            {"npcs":[{"archetypeId": 998, "code": "bad_lvl", "name": "Bad", "level": 0}]}
+            """);
+        actBadLevel.Should().Throw<InvalidDataException>();
+    }
+
+    [Fact]
+    public void SkillBookCatalog_RejectsNegativeSpecs_AndDefensivelyCopiesArrays()
+    {
+        SkillDefinitionDto dto = new()
+        {
+            Id = 9202,
+            Code = "copy_test",
+            DisplayName = "Copy Test",
+            AllowedRaceIds = [1, 2],
+            Tier2CleanseEffects = ["bleeding"],
+        };
+        SkillDefinition def = dto.ToDefinition();
+        dto.AllowedRaceIds[0] = 99;
+        dto.Tier2CleanseEffects[0] = "mutated";
+        def.AllowedRaceIds.Should().Equal(1, 2);
+        def.Tier2CleanseEffects.Should().Equal("bleeding");
+
+        System.Action actNegativeCost = () => SkillBookCatalog.LoadFromJson("""
+            {"skills":[{"id":9203,"code":"neg","displayName":"Neg","baseManaCost":-5}]}
+            """);
+        actNegativeCost.Should().Throw<InvalidDataException>();
+
+        System.Action actBadChance = () => SkillBookCatalog.LoadFromJson("""
+            {"skills":[{"id":9204,"code":"chance","displayName":"Chance","procChance":1.5}]}
+            """);
+        actBadChance.Should().Throw<InvalidDataException>();
     }
 }

@@ -1,6 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using System;
 using Carbon.Contracts.Entities;
 using Carbon.Contracts.Identity;
 
@@ -165,59 +164,7 @@ public sealed class SkillDefinitionDto
     /// <summary>Level of <see cref="Tier3BonusEffectKey"/>.</summary>
     public byte Tier3BonusEffectLevel { get; set; } = 1;
 
-    /// <summary>Materializes an immutable <see cref="SkillDefinition"/>.</summary>
+    /// <summary>Materializes a validated immutable <see cref="SkillDefinition"/>.</summary>
     public SkillDefinition ToDefinition() =>
-        new(
-            Id: this.Id,
-            Code: this.Code,
-            DisplayName: this.DisplayName,
-            DefaultKeyLabel: this.DefaultKeyLabel,
-            Summary: this.Summary,
-            AccentHex: this.AccentHex,
-            RequiredClass: this.RequiredClass,
-            EffectKind: this.EffectKind,
-            ScalingMode: this.ScalingMode,
-            AnimArchetype: this.AnimArchetype,
-            MaxRank: Math.Max((byte)1, this.MaxRank),
-            BaseManaCost: this.BaseManaCost,
-            ManaPerRank: this.ManaPerRank,
-            BaseStaminaCost: this.BaseStaminaCost,
-            StaminaCostPerRank: this.StaminaCostPerRank,
-            BaseCooldownSeconds: this.BaseCooldownSeconds,
-            CooldownReductionPerRank: this.CooldownReductionPerRank,
-            MinCooldownSeconds: this.MinCooldownSeconds,
-            Radius: this.Radius,
-            HalfAngleRad: this.HalfAngleRad,
-            BaseDamageMultiplier: this.BaseDamageMultiplier,
-            DamageBonusRatioPerRank: this.DamageBonusRatioPerRank,
-            BaseSelfHealRatio: this.BaseSelfHealRatio,
-            SelfHealRatioPerRank: this.SelfHealRatioPerRank,
-            BaseStaminaRestore: this.BaseStaminaRestore,
-            StaminaRestorePerRank: this.StaminaRestorePerRank,
-            KnockbackSpeed: this.KnockbackSpeed,
-            School: this.School,
-            MinLevel: this.MinLevel,
-            AllowedRaceIds: this.AllowedRaceIds,
-            CastRange: this.CastRange,
-            RadiusPerTier: this.RadiusPerTier,
-            BaseProjectileCount: this.BaseProjectileCount,
-            ProjectilesPerTier: this.ProjectilesPerTier,
-            ProjectileSpeed: this.ProjectileSpeed,
-            ProjectileVisual: this.ProjectileVisual,
-            ProcEffectKey: this.ProcEffectKey,
-            ProcChance: this.ProcChance,
-            ProcBaseLevel: this.ProcBaseLevel,
-            Tier1Vfx: this.Tier1Vfx,
-            Tier2Vfx: this.Tier2Vfx,
-            Tier3Vfx: this.Tier3Vfx,
-            AccentVfx: this.AccentVfx,
-            ManaCostPercent: this.ManaCostPercent,
-            StaminaCostPercent: this.StaminaCostPercent,
-            BaseStaminaRestoreRatio: this.BaseStaminaRestoreRatio,
-            StaminaRestoreRatioPerRank: this.StaminaRestoreRatioPerRank,
-            UnlockScrollCode: this.UnlockScrollCode,
-            CastLockSeconds: this.CastLockSeconds,
-            Tier2CleanseEffects: this.Tier2CleanseEffects,
-            Tier3BonusEffectKey: this.Tier3BonusEffectKey,
-            Tier3BonusEffectLevel: Math.Max((byte)1, this.Tier3BonusEffectLevel));
+        SkillDefinitionMapper.MapAndValidate(this, 0);
 }

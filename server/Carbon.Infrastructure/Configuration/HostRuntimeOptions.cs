@@ -352,49 +352,7 @@ public sealed partial class HostRuntimeOptions : ConfigurationLoader
     /// <param name="args">Command-line arguments passed to <c>Carbon.Host</c>.</param>
     public void ApplyCommandLineArgs(string[] args)
     {
-        ArgumentNullException.ThrowIfNull(args);
-        for (int i = 0; i < args.Length; i++)
-        {
-            string arg = args[i];
-            if (string.Equals(arg, "--singleplayer", StringComparison.Ordinal))
-            {
-                this.Singleplayer = true;
-            }
-            else if (string.Equals(arg, "--parent-pid", StringComparison.Ordinal) && i + 1 < args.Length)
-            {
-                if (int.TryParse(args[++i], NumberStyles.Integer, CultureInfo.InvariantCulture, out int pid) && pid > 0)
-                {
-                    this.ParentPid = pid;
-                }
-            }
-            else if (arg.StartsWith("--parent-pid=", StringComparison.Ordinal))
-            {
-                if (int.TryParse(arg.AsSpan("--parent-pid=".Length), NumberStyles.Integer, CultureInfo.InvariantCulture, out int pid) && pid > 0)
-                {
-                    this.ParentPid = pid;
-                }
-            }
-            else if (string.Equals(arg, "--allow-cheats", StringComparison.Ordinal))
-            {
-                this.SingleplayerAllowCheats = true;
-            }
-            else if (string.Equals(arg, "--mods-dir", StringComparison.Ordinal) && i + 1 < args.Length)
-            {
-                string raw = args[++i].Trim();
-                if (raw.Length > 0)
-                {
-                    this.ModsDirectory = raw;
-                }
-            }
-            else if (arg.StartsWith("--mods-dir=", StringComparison.Ordinal))
-            {
-                string raw = arg["--mods-dir=".Length..].Trim();
-                if (raw.Length > 0)
-                {
-                    this.ModsDirectory = raw;
-                }
-            }
-        }
+        HostCommandLineParser.Apply(this, args);
 
         if (this.Singleplayer)
         {
@@ -404,6 +362,8 @@ public sealed partial class HostRuntimeOptions : ConfigurationLoader
         {
             this.SingleplayerAllowCheats = false;
         }
+
+        ValidateAndNormalize(this);
     }
 
     private static void ApplySingleplayerConstraints(HostRuntimeOptions target)

@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using Carbon.Data.Registry;
 using Carbon.Items.Catalog;
 
 namespace Carbon.Items.Progression;
@@ -51,23 +52,38 @@ public static class CharacterProgressionPolicy
         (isPassive && rank >= 1 ? 1 : 0) + GetCumulativeUpgradeCost(rank);
 
     /// <summary>
-    /// Returns cumulative skill mastery points earned by <paramref name="level"/> (<c>1 SP</c> per level up to <see cref="SkillCatalog.TotalUpgradeCost"/>).
+    /// Returns cumulative skill mastery points earned by <paramref name="level"/> (<c>1 SP</c> per level up to the
+    /// active skill registry's upgrade cap).
     /// </summary>
-    public static ushort GetTotalSkillPointsForLevel(ushort level) =>
-        (ushort)Math.Min(SkillCatalog.TotalUpgradeCost, Math.Max(1, (int)level));
-
-    /// <summary>Computes unspent skill points remaining for <paramref name="level"/> after <paramref name="state"/>.</summary>
-    public static ushort GetUnspentSkillPoints(ushort level, CharacterProgressionState state)
+    public static ushort GetTotalSkillPointsForLevel(
+        ushort level,
+        DefinitionRegistry<ushort, SkillDefinition>? skills = null)
     {
-        ArgumentNullException.ThrowIfNull(state);
-        int total = GetTotalSkillPointsForLevel(level);
-        return (ushort)Math.Max(0, total - state.GetTotalSpentSkillPoints());
+        int maxPoints = skills is null
+            ? SkillCatalog.TotalUpgradeCost
+            : SkillCatalog.ComputeTotalUpgradeCost(skills);
+        return (ushort)Math.Min(maxPoints, Math.Max(1, (int)level));
     }
 
-    /// <summary>Resolves rank-scaled combat &amp; resource specs for <paramref name="skillId"/> via <see cref="SkillCatalog"/>.</summary>
-    public static bool TryGetSkillSpec(ushort skillId, byte rank, out SkillSpec spec)
+    /// <summary>Computes unspent skill points remaining for <paramref name="level"/> after <paramref name="state"/>.</summary>
+    public static ushort GetUnspentSkillPoints(
+        ushort level,
+        CharacterProgressionState state,
+        DefinitionRegistry<ushort, SkillDefinition>? skills = null)
     {
-        if (!SkillCatalog.Skills.TryGet(skillId, out SkillDefinition? def))
+        ArgumentNullException.ThrowIfNull(state);
+        int total = GetTotalSkillPointsForLevel(level, skills);
+        return (ushort)Math.Max(0, total - state.GetTotalSpentSkillPoints(skills));
+    }
+
+    /// <summary>Resolves rank-scaled combat &amp; resource specs for <paramref name="skillId"/> via <paramref name="skills"/> or <see cref="SkillCatalog.Skills"/>.</summary>
+    public static bool TryGetSkillSpec(
+        ushort skillId,
+        byte rank,
+        out SkillSpec spec,
+        DefinitionRegistry<ushort, SkillDefinition>? skills = null)
+    {
+        if (!(skills ?? SkillCatalog.Skills).TryGet(skillId, out SkillDefinition? def))
         {
             spec = default;
             return false;

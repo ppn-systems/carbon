@@ -36,8 +36,7 @@ internal static class DesktopApplication
     {
         ArgumentNullException.ThrowIfNull(options);
         ModAssetDirectories modAssets = ModAssetDirectories.Discover(options.ResolveEffectiveModsDirectory());
-        _ = GameText.Initialize(UiSettings.LoadOrDefault().Language);
-        _ = GameText.ApplyModOverlays(modAssets.LocalizationDirectories);
+        _ = GameText.Initialize(UiSettings.LoadOrDefault().Language, modAssets.LocalizationDirectories);
 
         using ObjectPoolManager packetPool = new();
         ObjectPoolManager.Configure(packetPool);
@@ -95,7 +94,8 @@ internal static class DesktopApplication
                     ServerDirectory.Load(options, new FileUserServerStore(options.UserServersFile)),
                     readUiScaleChoice: static () => UiSettings.LoadOrDefault().UiScaleChoice,
                     worlds: new FileLocalWorldStore(options.WorldsDirectory),
-                    localWorld: localWorld)
+                    localWorld: localWorld,
+                    modAssets: modAssets)
                 {
                     Audio = audio,
                     Capture = capture,

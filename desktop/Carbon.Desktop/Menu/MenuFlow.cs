@@ -33,7 +33,8 @@ internal sealed class MenuFlow : IDisposable
         IServerProbe? probe = null,
         Func<float?>? readUiScaleChoice = null,
         ILocalWorldStore? worlds = null,
-        ILocalWorld? localWorld = null)
+        ILocalWorld? localWorld = null,
+        ModAssetDirectories? modAssets = null)
     {
         this.Probe = probe ?? new TcpServerProbe();
         this.Ui = new UiScaleState(readUiScaleChoice ?? (static () => null));
@@ -44,8 +45,9 @@ internal sealed class MenuFlow : IDisposable
         this.Servers = servers ?? throw new ArgumentNullException(nameof(servers));
         this.Worlds = worlds ?? new FileLocalWorldStore(options.WorldsDirectory);
         this.LocalWorld = localWorld ?? new LocalWorld(options);
+        this.ModAssets = modAssets ?? ModAssetDirectories.Empty;
         this.SelectedServer = servers.Find(options.ServerHost, options.ServerTcpPort) ?? servers.Servers[0];
-        this.Backdrop = new MenuBackdrop(options.Seed, options.MenuMotion, session.TryCreateWorldGenerator);
+        this.Backdrop = new MenuBackdrop(options.Seed, options.MenuMotion, session.TryCreateWorldGenerator, this.ModAssets.ArtDirectories);
     }
 
     public IWorldSession Session { get; }
@@ -63,6 +65,9 @@ internal sealed class MenuFlow : IDisposable
 
     /// <summary>Gets the local singleplayer host sidecar controller (ADR-064).</summary>
     public ILocalWorld LocalWorld { get; }
+
+    /// <summary>Gets pre-discovered client mod asset directories shared across menus and world rendering (ADR-069).</summary>
+    public ModAssetDirectories ModAssets { get; }
 
     /// <summary>Gets or sets whether the current or most recent session is an offline singleplayer run (ADR-064).</summary>
     public bool IsSingleplayer { get; set; }

@@ -9,7 +9,7 @@ namespace Carbon.Desktop.Abstractions.Localization;
 /// Default <see cref="ILocalizer"/> over a <see cref="LocaleCatalog"/>. Every value is precompiled into a
 /// <see cref="TextTemplate"/> when its language is activated, so lookups and placeholder-free values never allocate.
 /// </summary>
-public sealed class Localizer : ILocalizer
+public sealed class Localizer : ILocalizer, ILocalizationOverlayTarget
 {
     private readonly LocaleCatalog _catalog;
     private readonly HashSet<string> _reportedMissing = new(StringComparer.Ordinal);
@@ -71,6 +71,10 @@ public sealed class Localizer : ILocalizer
         this.LanguageChanged?.Invoke();
         return true;
     }
+
+    /// <inheritdoc/>
+    public int ApplyOverlays(IReadOnlyList<string> localizationDirectories) =>
+        this.ApplyModOverlays(localizationDirectories);
 
     /// <summary>
     /// Applies community mod localization overlay directories and recompiles active templates (ADR-069).

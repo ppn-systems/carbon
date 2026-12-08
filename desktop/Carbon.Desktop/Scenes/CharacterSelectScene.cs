@@ -142,7 +142,7 @@ public sealed class CharacterSelectScene : GameScene
         _flow.Ui.EnsureFonts(() => new ScaledFontCache(scale => GameFontLoader.LoadFontSet(device, locale: null, scale)));
         _flow.Ui.ReloadChoice();
         this.ApplyScale(context.WindowWidth, context.WindowHeight);
-        _vectorArt = VectorArtLibrary.LoadOrDefault();
+        _vectorArt = VectorArtLibrary.LoadOrDefault(overlayDirectories: _flow.ModAssets.ArtDirectories);
     }
 
     /// <inheritdoc/>

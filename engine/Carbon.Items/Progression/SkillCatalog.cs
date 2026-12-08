@@ -60,14 +60,45 @@ public static class SkillCatalog
     /// <summary>Passive mastery boosting mining pickaxe harvest speed and combat damage.</summary>
     public const ushort PickaxeMasteryId = 15;
 
+    private static readonly int s_embeddedTotalLearnableRanks = ComputeTotalLearnableRanks(SkillBookCatalog.Embedded);
+    private static readonly int s_embeddedTotalUpgradeCost = ComputeTotalUpgradeCost(SkillBookCatalog.Embedded);
+
     /// <summary>Built-in skills ordered cleanly for UI &amp; server lookup (backed by <see cref="SkillBookCatalog.Embedded"/>).</summary>
     public static DefinitionRegistry<ushort, SkillDefinition> Skills => SkillBookCatalog.Embedded;
 
-    /// <summary>Total learnable mastery ranks summed across all active skills.</summary>
-    public static int TotalLearnableRanks => ComputeTotalLearnableRanks();
+    /// <summary>Total learnable mastery ranks summed across all embedded skills.</summary>
+    public static int TotalLearnableRanks => s_embeddedTotalLearnableRanks;
 
-    /// <summary>Total cumulative skill points required to upgrade every active skill from Rank 1 to MaxRank.</summary>
-    public static int TotalUpgradeCost => ComputeTotalUpgradeCost();
+    /// <summary>Total cumulative skill points required to upgrade every embedded skill from Rank 1 to MaxRank.</summary>
+    public static int TotalUpgradeCost => s_embeddedTotalUpgradeCost;
+
+    /// <summary>Computes total learnable mastery ranks summed across <paramref name="skills"/>.</summary>
+    public static int ComputeTotalLearnableRanks(DefinitionRegistry<ushort, SkillDefinition> skills)
+    {
+        ArgumentNullException.ThrowIfNull(skills);
+        int sum = 0;
+        ReadOnlySpan<SkillDefinition> all = skills.All;
+        for (int i = 0; i < all.Length; i++)
+        {
+            sum += all[i].MaxRank;
+        }
+
+        return sum;
+    }
+
+    /// <summary>Computes total cumulative skill points required to max every skill in <paramref name="skills"/>.</summary>
+    public static int ComputeTotalUpgradeCost(DefinitionRegistry<ushort, SkillDefinition> skills)
+    {
+        ArgumentNullException.ThrowIfNull(skills);
+        int sum = 0;
+        ReadOnlySpan<SkillDefinition> all = skills.All;
+        for (int i = 0; i < all.Length; i++)
+        {
+            sum += CharacterProgressionPolicy.GetCumulativeUpgradeCost(all[i].MaxRank, all[i].IsPassive);
+        }
+
+        return sum;
+    }
 
     /// <summary>
     /// Returns <see langword="true"/> when a character of <paramref name="raceId"/> at <paramref name="level"/>
@@ -126,29 +157,5 @@ public static class SkillCatalog
             int cmp = a.MinLevel.CompareTo(b.MinLevel);
             return cmp != 0 ? cmp : a.Id.CompareTo(b.Id);
         });
-    }
-
-    private static int ComputeTotalLearnableRanks()
-    {
-        int sum = 0;
-        ReadOnlySpan<SkillDefinition> all = Skills.All;
-        for (int i = 0; i < all.Length; i++)
-        {
-            sum += all[i].MaxRank;
-        }
-
-        return sum;
-    }
-
-    private static int ComputeTotalUpgradeCost()
-    {
-        int sum = 0;
-        ReadOnlySpan<SkillDefinition> all = Skills.All;
-        for (int i = 0; i < all.Length; i++)
-        {
-            sum += CharacterProgressionPolicy.GetCumulativeUpgradeCost(all[i].MaxRank, all[i].IsPassive);
-        }
-
-        return sum;
     }
 }

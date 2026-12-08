@@ -135,5 +135,23 @@ public sealed class LocaleCatalog
         return applied;
     }
 
+    /// <summary>
+    /// Loads the base localization catalog from <paramref name="directory"/> and merges <paramref name="overlayDirectories"/>
+    /// in load order before returning (ADR-069).
+    /// </summary>
+    public static LocaleCatalog Load(string directory, IReadOnlyList<string>? overlayDirectories)
+    {
+        LocaleCatalog catalog = Load(directory);
+        if (overlayDirectories is not null)
+        {
+            for (int i = 0; i < overlayDirectories.Count; i++)
+            {
+                _ = catalog.ApplyOverlayDirectory(overlayDirectories[i]);
+            }
+        }
+
+        return catalog;
+    }
+
     private static readonly IReadOnlyDictionary<string, string> s_empty = new Dictionary<string, string>(StringComparer.Ordinal);
 }

@@ -108,44 +108,36 @@ public sealed partial class AuthoritativeWorld
                 this.GrantExperienceLocked(attacker, remainingXp, out _);
             }
 
-            if (this.OnModScriptEvent is not null)
+            if (this.LifecycleObserver is not null)
             {
-                string monsterId = this.ResolveMonsterIdForModLocked(meta.ArchetypeId, meta.LootTableId);
+                string monsterId = this.ResolveMonsterIdLocked(meta.ArchetypeId, meta.LootTableId);
                 bool isBloodMoon = _environment.ActiveNightEvent == NightEventKind.BloodMoon
                     && _environment.NightEventPhase == NightEventPhase.Active;
-                _pendingModEvents.Add((
-                    Carbon.Configuration.Modding.ModScriptEventKind.OnMonsterKilled,
-                    new Carbon.Configuration.Modding.ModScriptEventData(
-                        WorldId: this.WorldId,
-                        IsNight: _creatures.Spawner.IsNight,
-                        IsBloodMoon: isBloodMoon,
-                        PlayerConnectionId: attacker.Session.ConnectionId,
-                        PlayerName: attacker.SourceCharacter.Name,
-                        PlayerLevel: attacker.Level,
-                        MonsterId: monsterId)));
+                _lifecycleEvents.Enqueue(new Carbon.Abstractions.World.WorldLifecycleEvent(
+                    Carbon.Abstractions.World.WorldLifecycleEventKind.MonsterKilled,
+                    this.WorldId,
+                    IsNight: _creatures.Spawner.IsNight,
+                    IsBloodMoon: isBloodMoon,
+                    PlayerConnectionId: attacker.Session.ConnectionId,
+                    PlayerName: attacker.SourceCharacter.Name,
+                    PlayerLevel: attacker.Level,
+                    MonsterId: monsterId));
             }
 
             this.MarkCharacterDirtyLocked(attacker, inventoryChanged: false);
         }
     }
 
-    private string ResolveMonsterIdForModLocked(ushort archetypeId, string? lootTableId)
+    private string ResolveMonsterIdLocked(ushort archetypeId, string? lootTableId)
     {
         if (!string.IsNullOrWhiteSpace(lootTableId))
         {
             return lootTableId;
         }
 
-        ReadOnlySpan<Carbon.Creatures.Definitions.MonsterDefinition> defs = _creatureCatalog.Definitions;
-        for (int i = 0; i < defs.Length; i++)
-        {
-            if (defs[i].ArchetypeId == archetypeId && !string.IsNullOrWhiteSpace(defs[i].Id))
-            {
-                return defs[i].Id;
-            }
-        }
-
-        return archetypeId.ToString(CultureInfo.InvariantCulture);
+        return _monsterIdByArchetype.TryGetValue(archetypeId, out string? monsterId)
+            ? monsterId
+            : archetypeId.ToString(CultureInfo.InvariantCulture);
     }
 
     private void QueueCombatHitLocked(

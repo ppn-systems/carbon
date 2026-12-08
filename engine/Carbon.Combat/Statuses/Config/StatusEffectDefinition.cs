@@ -105,12 +105,18 @@ public sealed class StatusEffectDefinition
     /// <summary>Gets whether entering water at least <c>Shallow</c> deep removes the effect (burning, ADR-036 D9).</summary>
     public bool ExtinguishedByWater { get; set; }
 
+    private ActorVisualEffectMask? _cachedVisualMask;
+
     /// <summary>Optional declarative visual mask configured in <c>status_effects.json</c> for custom effects (ADR-069).</summary>
-    public ActorVisualEffectMask VisualEffect { get; set; }
+    public ActorVisualEffectMask? VisualEffect { get; set; }
 
     /// <summary>Gets the compact replicated visual effect mask for nearby observers (ADR-067, ADR-069).</summary>
     [JsonIgnore]
-    public ActorVisualEffectMask VisualMask => this.VisualEffect | ResolveVisualMask(this.Key, this.Stun, this.Root);
+    public ActorVisualEffectMask VisualMask =>
+        _cachedVisualMask ?? this.VisualEffect ?? ResolveVisualMask(this.Key, this.Stun, this.Root);
+
+    internal void FreezeVisualMask() =>
+        _cachedVisualMask = this.VisualEffect ?? ResolveVisualMask(this.Key, this.Stun, this.Root);
 
     /// <summary>Resolves the <see cref="ActorVisualEffectMask"/> corresponding to an effect key and crowd-control flags.</summary>
     public static ActorVisualEffectMask ResolveVisualMask(string key, bool stun, bool root)

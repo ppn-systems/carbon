@@ -58,18 +58,7 @@ public sealed class GameAudio : IUiSoundSink, IDisposable
         AudioCatalog catalog;
         try
         {
-            catalog = AudioCatalog.LoadOrEmpty(Path.Combine(audioRoot, "audio.json"));
-            if (modAudioDirectories is not null)
-            {
-                for (int i = 0; i < modAudioDirectories.Count; i++)
-                {
-                    string overlayCatalogPath = Path.Combine(modAudioDirectories[i], "audio.json");
-                    if (File.Exists(overlayCatalogPath))
-                    {
-                        catalog = AudioCatalog.Merge(catalog, AudioCatalog.LoadOrEmpty(overlayCatalogPath));
-                    }
-                }
-            }
+            catalog = AudioCatalog.LoadLayered(audioRoot, modAudioDirectories);
         }
         catch (Exception ex) when (ex is FormatException or IOException or UnauthorizedAccessException)
         {
@@ -77,9 +66,11 @@ public sealed class GameAudio : IUiSoundSink, IDisposable
             catalog = AudioCatalog.Empty;
         }
 
+        IAudioAssetSource assetSource = BuildAssetSource(audioRoot, modAudioDirectories);
+
 #pragma warning disable CA2000 // The engine owns the backend and disposes it; the service owns the engine.
         IAudioBackend backend = OpenBackend(settings.AudioDevice, logger);
-        AudioEngine engine = new(backend, catalog, new OggAssetSource(audioRoot, modAudioDirectories));
+        AudioEngine engine = new(backend, catalog, assetSource);
 #pragma warning restore CA2000
         int clips = engine.LoadClips();
         GameAudio audio = new(engine, backend.IsAvailable ? OpenAlAudioBackend.ListDevices() : [], settings.AudioDevice, logger);
@@ -90,6 +81,23 @@ public sealed class GameAudio : IUiSoundSink, IDisposable
         }
 
         return audio;
+    }
+
+    private static IAudioAssetSource BuildAssetSource(string audioRoot, IReadOnlyList<string>? modAudioDirectories)
+    {
+        OggAssetSource baseSource = new(audioRoot);
+        if (modAudioDirectories is null || modAudioDirectories.Count == 0)
+        {
+            return baseSource;
+        }
+
+        IAudioAssetSource[] overlays = new IAudioAssetSource[modAudioDirectories.Count];
+        for (int i = 0; i < modAudioDirectories.Count; i++)
+        {
+            overlays[i] = new OggAssetSource(modAudioDirectories[i]);
+        }
+
+        return new LayeredAudioAssetSource(baseSource, overlays);
     }
 
     /// <summary>Wraps an existing engine (tests).</summary>

@@ -249,22 +249,8 @@ public sealed class DesktopOptions
     /// <summary>
     /// Resolves the configured <see cref="ModsDirectory"/> or returns an existing local <c>mods</c> directory if present.
     /// </summary>
-    public string? ResolveEffectiveModsDirectory()
-    {
-        if (!string.IsNullOrWhiteSpace(this.ModsDirectory))
-        {
-            return Path.GetFullPath(this.ModsDirectory.Trim());
-        }
-
-        string baseMods = Path.Combine(AppContext.BaseDirectory, "mods");
-        if (Directory.Exists(baseMods))
-        {
-            return baseMods;
-        }
-
-        string cwdMods = Path.Combine(Environment.CurrentDirectory, "mods");
-        return Directory.Exists(cwdMods) ? cwdMods : null;
-    }
+    public string? ResolveEffectiveModsDirectory() =>
+        Carbon.Configuration.Modding.ModDirectoryLocator.Resolve(this.ModsDirectory);
 
     /// <summary>
     /// Parses desktop client options from standard <c>CARBON_*</c> environment variables.

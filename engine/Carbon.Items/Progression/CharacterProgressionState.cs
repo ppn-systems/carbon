@@ -3,6 +3,7 @@
 using System;
 using System.Collections.Generic;
 using Carbon.Contracts.Entities;
+using Carbon.Data.Registry;
 
 namespace Carbon.Items.Progression;
 
@@ -202,12 +203,13 @@ public sealed class CharacterProgressionState
     }
 
     /// <summary>Gets total cumulative skill points invested across all upgraded skill ranks.</summary>
-    public int GetTotalSpentSkillPoints()
+    public int GetTotalSpentSkillPoints(DefinitionRegistry<ushort, SkillDefinition>? skills = null)
     {
+        DefinitionRegistry<ushort, SkillDefinition> catalog = skills ?? SkillCatalog.Skills;
         int sum = 0;
         foreach (KeyValuePair<ushort, byte> kvp in _skillRanks)
         {
-            bool isPassive = SkillCatalog.Skills.TryGet(kvp.Key, out SkillDefinition? def) && def.IsPassive;
+            bool isPassive = catalog.TryGet(kvp.Key, out SkillDefinition? def) && def.IsPassive;
             sum += CharacterProgressionPolicy.GetCumulativeUpgradeCost(kvp.Value, isPassive);
         }
 

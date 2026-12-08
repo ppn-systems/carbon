@@ -64,7 +64,7 @@ internal sealed record ServerGameConfig(
     /// Restart the server to apply them.
     /// </summary>
     public static readonly FrozenSet<string> RestartRequiredDocuments =
-        FrozenSet.ToFrozenSet(["structures", "monsters", "spawning"], StringComparer.Ordinal);
+        FrozenSet.ToFrozenSet(["structures", "monsters", "spawning", "npcs"], StringComparer.Ordinal);
 
     /// <summary>Builds and validates every swappable server domain from <paramref name="catalog"/>.</summary>
     /// <param name="catalog">Config snapshot.</param>
@@ -135,27 +135,11 @@ internal sealed record ServerGameConfig(
     /// Registers the reload step that rebuilds the domains from each new snapshot and swaps them into
     /// <paramref name="world"/> together with the served manifest (or rejects the reload, changing nothing).
     /// </summary>
-    /// <param name="config">Game config store.</param>
-    /// <param name="world">Running world.</param>
     public static void BindHotReload(GameConfigStore config, AuthoritativeWorld world)
     {
         ArgumentNullException.ThrowIfNull(config);
         ArgumentNullException.ThrowIfNull(world);
-        config.AddReloadStep((result, next) =>
-        {
-            foreach (string name in (IEnumerable<string>)[.. result.Changed, .. result.Removed])
-            {
-                if (RestartRequiredDocuments.Contains(name))
-                {
-                    throw new InvalidDataException($"'{name}.json' changed, and the running server cannot swap it; restart the server to apply it.");
-                }
-            }
-
-            ServerGameConfig data = Load(next);
-            data.Races.RequireCompatibleWith(world.Races);
-            // Item stats and recipes (GameEconomy.ItemRules) swap with the economy, matching what clients re-sync.
-            return () => world.ApplyGameData(data.Economy, data.Needs, data.Food, data.Progression, data.StatusEffects, data.Stamina, data.Water, data.Props, data.Races, data.Harvest, data.Skills);
-        });
+        BindHotReloadCore(config, () => world.Races, world.ApplyGameData);
     }
 
     /// <summary>Registers the hot-reload step across all worlds in <paramref name="worldDirectory"/>.</summary>
@@ -163,6 +147,14 @@ internal sealed record ServerGameConfig(
     {
         ArgumentNullException.ThrowIfNull(config);
         ArgumentNullException.ThrowIfNull(worldDirectory);
+        BindHotReloadCore(config, () => worldDirectory.DefaultWorld.Races, worldDirectory.ApplyGameData);
+    }
+
+    private static void BindHotReloadCore(
+        GameConfigStore config,
+        Func<RaceCatalog> currentRaces,
+        Action<WorldGameDataSnapshot> applySnapshot)
+    {
         config.AddReloadStep((result, next) =>
         {
             foreach (string name in (IEnumerable<string>)[.. result.Changed, .. result.Removed])
@@ -174,8 +166,20 @@ internal sealed record ServerGameConfig(
             }
 
             ServerGameConfig data = Load(next);
-            data.Races.RequireCompatibleWith(worldDirectory.DefaultWorld.Races);
-            return () => worldDirectory.ApplyGameData(data.Economy, data.Needs, data.Food, data.Progression, data.StatusEffects, data.Stamina, data.Water, data.Props, data.Races, data.Harvest, data.Skills);
+            data.Races.RequireCompatibleWith(currentRaces());
+            WorldGameDataSnapshot snapshot = new(
+                data.Economy,
+                data.Needs,
+                data.Food,
+                data.Progression,
+                data.StatusEffects,
+                data.Stamina,
+                data.Water,
+                data.Props,
+                data.Races,
+                data.Harvest,
+                data.Skills);
+            return () => applySnapshot(snapshot);
         });
     }
 

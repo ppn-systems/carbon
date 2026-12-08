@@ -55,6 +55,29 @@ public sealed partial class AuthoritativeWorld
     }
 
     /// <inheritdoc/>
+    public bool TryGetPlayerContext(ulong connectionId, out string worldId, out int playerLevel)
+    {
+        worldId = this.WorldId;
+        if (connectionId == 0UL)
+        {
+            playerLevel = 1;
+            return false;
+        }
+
+        lock (_gate)
+        {
+            if (_players.TryGetByConnection(connectionId, out PlayerState? player))
+            {
+                playerLevel = player.Level;
+                return true;
+            }
+        }
+
+        playerLevel = 1;
+        return false;
+    }
+
+    /// <inheritdoc/>
     public ValueTask<AdminWorldOutcome> SubmitAdminActionAsync(
         AdminWorldRequest request,
         string? worldId = null,

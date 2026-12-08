@@ -125,25 +125,68 @@ public sealed class AudioCatalog
         List<AudioCue> merged = new(order.Count);
         for (int i = 0; i < order.Count; i++)
         {
-            AudioCue src = byId[order[i]];
-            merged.Add(new AudioCue
+            merged.Add(byId[order[i]].Clone());
+        }
+
+        return new AudioCatalog(merged);
+    }
+
+    /// <summary>
+    /// Loads the base <c>audio.json</c> under <paramref name="audioRoot"/> and applies all overlay
+    /// <c>audio.json</c> catalogs in one pass (ADR-069).
+    /// </summary>
+    public static AudioCatalog LoadLayered(string audioRoot, IReadOnlyList<string>? overlayDirectories = null)
+    {
+        ArgumentNullException.ThrowIfNull(audioRoot);
+        AudioCatalog baseCatalog = LoadOrEmpty(Path.Combine(audioRoot, "audio.json"));
+        if (overlayDirectories is null || overlayDirectories.Count == 0)
+        {
+            return baseCatalog;
+        }
+
+        Dictionary<string, AudioCue> byId = new(baseCatalog.Count, StringComparer.Ordinal);
+        List<string> order = new(baseCatalog.Count);
+        for (int i = 0; i < baseCatalog.Count; i++)
+        {
+            AudioCue cue = baseCatalog.CueAt(i);
+            if (byId.TryAdd(cue.Id, cue))
             {
-                Id = src.Id,
-                Files = src.Files,
-                Bus = src.Bus,
-                Volume = src.Volume,
-                PitchMin = src.PitchMin,
-                PitchMax = src.PitchMax,
-                VolumeJitter = src.VolumeJitter,
-                MaxInstances = src.MaxInstances,
-                CooldownSeconds = src.CooldownSeconds,
-                DuckDecibels = src.DuckDecibels,
-                Priority = src.Priority,
-                Loop = src.Loop,
-                Spatial = src.Spatial,
-                MaxDistance = src.MaxDistance,
-                Stream = src.Stream,
-            });
+                order.Add(cue.Id);
+            }
+        }
+
+        bool anyOverlayApplied = false;
+        for (int d = 0; d < overlayDirectories.Count; d++)
+        {
+            string overlayPath = Path.Combine(overlayDirectories[d], "audio.json");
+            if (!File.Exists(overlayPath))
+            {
+                continue;
+            }
+
+            AudioCatalog overlay = LoadOrEmpty(overlayPath);
+            for (int i = 0; i < overlay.Count; i++)
+            {
+                AudioCue cue = overlay.CueAt(i);
+                if (!byId.ContainsKey(cue.Id))
+                {
+                    order.Add(cue.Id);
+                }
+
+                byId[cue.Id] = cue;
+                anyOverlayApplied = true;
+            }
+        }
+
+        if (!anyOverlayApplied)
+        {
+            return baseCatalog;
+        }
+
+        List<AudioCue> merged = new(order.Count);
+        for (int i = 0; i < order.Count; i++)
+        {
+            merged.Add(byId[order[i]].Clone());
         }
 
         return new AudioCatalog(merged);

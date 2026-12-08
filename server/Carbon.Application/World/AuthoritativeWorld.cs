@@ -1,11 +1,12 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System;
+using System.Collections.Frozen;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Numerics;
-using System.Threading.Tasks;
 using System.Threading;
-using System;
+using System.Threading.Tasks;
 using Carbon.Abstractions.Configuration;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.World;
@@ -25,22 +26,21 @@ using Carbon.Application.World.PlayerTrade;
 using Carbon.Application.World.Progression;
 using Carbon.Application.World.Projectiles;
 using Carbon.Application.World.Props;
-using Carbon.Application.World.Replication.Messages;
 using Carbon.Application.World.Replication;
+using Carbon.Application.World.Replication.Messages;
 using Carbon.Application.World.Smelting;
 using Carbon.Application.World.Stamina;
 using Carbon.Application.World.StatusEffects;
 using Carbon.Application.World.Water;
 using Carbon.Combat.Cooldowns;
 using Carbon.Combat.Statuses.Config;
-using Carbon.Configuration.Modding;
-using Carbon.Contracts.Maps;
-using Carbon.Data.Registry;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
+using Carbon.Contracts.Maps;
+using Carbon.Creatures;
 using Carbon.Creatures.Components;
 using Carbon.Creatures.Definitions;
-using Carbon.Creatures;
+using Carbon.Data.Registry;
 using Carbon.Economy;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
@@ -125,6 +125,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
     private readonly GroundLootPickup _lootPickup;
     private readonly ProjectileService _projectiles;
     private readonly MonsterCatalog _creatureCatalog;
+    private readonly FrozenDictionary<ushort, string> _monsterIdByArchetype;
     private readonly EnchantStrikeHooks _enchantHooks;
     private readonly Entity[] _thornsScratch = new Entity[1];
     private readonly CharacterProgressionService _progressionService;
@@ -157,13 +158,10 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
     private readonly Entity[] _combatHitScratch = new Entity[32];
     private List<(ulong ConnectionId, Guid CharacterId, ushort Level)> _pendingLevelChanges = new(4);
     private List<(ulong ConnectionId, Guid CharacterId, ushort Level)> _dispatchLevelChanges = new(4);
-    private List<(ModScriptEventKind Kind, ModScriptEventData Data)> _pendingModEvents = new(4);
-    private List<(ModScriptEventKind Kind, ModScriptEventData Data)> _dispatchModEvents = new(4);
-    private bool _wasNightForMods;
-    private bool _wasBloodMoonForMods;
+    private readonly WorldLifecycleEventBuffer _lifecycleEvents = new();
 
-    /// <summary>Gets or sets optional mod-script lifecycle hook raised outside the world lock (ADR-069).</summary>
-    public Action<ModScriptEventKind, ModScriptEventData>? OnModScriptEvent { get; set; }
+    /// <summary>Gets or sets optional domain lifecycle observer raised outside the world lock (ADR-069).</summary>
+    public IWorldLifecycleObserver? LifecycleObserver { get; set; }
 
     /// <summary>Gets or sets who hears in-tick player level changes outside the world lock (ADR-066).</summary>
     internal Carbon.Abstractions.World.IPlayerPresenceObserver? Presence { get; set; }
@@ -195,7 +193,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         _propRegrowth = dependencies.PropRegrowth ?? PropRegrowthRules.LoadEmbedded();
         _npcs = dependencies.Npcs ?? NpcCatalog.Embedded;
         _skills = dependencies.Skills ?? SkillBookCatalog.Embedded;
-        this.OnModScriptEvent = dependencies.OnModScriptEvent;
+        this.LifecycleObserver = dependencies.LifecycleObserver;
         this.WorldId = string.IsNullOrWhiteSpace(dependencies.WorldId) ? "overworld" : dependencies.WorldId;
         this.WorldKind = dependencies.WorldKind;
         this.GeneratorKind = string.IsNullOrWhiteSpace(dependencies.GeneratorKind) ? "procedural" : dependencies.GeneratorKind;
@@ -227,6 +225,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             creatureContent = creatureContent with { Spawning = creatureContent.Spawning.WithSafeZoneRadius(1_000_000f) };
         }
         _creatureCatalog = creatureContent.Catalog;
+        _monsterIdByArchetype = BuildMonsterIdByArchetype(_creatureCatalog);
         _creatures = RegisterCreatureSystems(_simulation, creatureContent, _chunkWorld, _entropy, this.TileSize, new ServerAttackEffects(this), () => _statusEffects!.Catalog);
         _simulation.RegisterSystem(new LootExpirationSystem());
         _groundLoot = new GroundLootService(
@@ -445,6 +444,26 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
 
     /// <summary>Gets the terrain generator key (ADR-050).</summary>
     public string GeneratorKind { get; }
+
+    /// <summary>
+    /// Switches the running server domains to tables rebuilt from a <see cref="WorldGameDataSnapshot"/> (ADR-014, ADR-069).
+    /// </summary>
+    public void ApplyGameData(WorldGameDataSnapshot snapshot)
+    {
+        ArgumentNullException.ThrowIfNull(snapshot);
+        this.ApplyGameData(
+            snapshot.Economy,
+            snapshot.NeedsConfig,
+            snapshot.FoodCatalog,
+            snapshot.Progression,
+            snapshot.StatusEffects,
+            snapshot.Stamina,
+            snapshot.Water,
+            snapshot.PropRegrowth,
+            snapshot.Races,
+            snapshot.PropHarvest,
+            snapshot.Skills);
+    }
 
     /// <summary>
     /// Switches the running server domains to tables rebuilt from a new config snapshot (ADR-014 hot reload).
@@ -876,17 +895,17 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         }
 
         _outboundSink.SendWorldEnvironment(connectionId, in initialEnvironment);
-        if (outcome.Status == OpStatus.Ok && this.OnModScriptEvent is { } onModEvent)
+        if (outcome.Status == OpStatus.Ok && this.LifecycleObserver is { } observer)
         {
-            onModEvent(
-                ModScriptEventKind.OnPlayerJoin,
-                new ModScriptEventData(
-                    WorldId: this.WorldId,
-                    IsNight: joinedNight,
-                    IsBloodMoon: joinedBloodMoon,
-                    PlayerConnectionId: connectionId,
-                    PlayerName: character.Name,
-                    PlayerLevel: outcome.Level));
+            WorldLifecycleEvent ev = new(
+                WorldLifecycleEventKind.PlayerJoined,
+                this.WorldId,
+                IsNight: joinedNight,
+                IsBloodMoon: joinedBloodMoon,
+                PlayerConnectionId: connectionId,
+                PlayerName: character.Name,
+                PlayerLevel: outcome.Level);
+            observer.OnWorldEvent(in ev);
         }
 
         return outcome;
@@ -1413,5 +1432,25 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
 
         IPlayerStateSink playerSink = _outboundSink;
         playerSink.SendPlayerStatsSync(connectionId, in immediateSync, cooldowns);
+    }
+
+    private static FrozenDictionary<ushort, string> BuildMonsterIdByArchetype(MonsterCatalog catalog)
+    {
+        ReadOnlySpan<MonsterDefinition> defs = catalog.Definitions;
+        if (defs.IsEmpty)
+        {
+            return FrozenDictionary<ushort, string>.Empty;
+        }
+
+        Dictionary<ushort, string> map = new(defs.Length);
+        for (int i = 0; i < defs.Length; i++)
+        {
+            if (!string.IsNullOrWhiteSpace(defs[i].Id))
+            {
+                _ = map.TryAdd(defs[i].ArchetypeId, defs[i].Id);
+            }
+        }
+
+        return map.Count == 0 ? FrozenDictionary<ushort, string>.Empty : map.ToFrozenDictionary();
     }
 }

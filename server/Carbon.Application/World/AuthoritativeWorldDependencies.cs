@@ -5,7 +5,6 @@ using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.World;
 using Carbon.Application.World.Entropy;
 using Carbon.Combat.Statuses.Config;
-using Carbon.Configuration.Modding;
 using Carbon.Contracts.Common;
 using Carbon.Creatures;
 using Carbon.Data.Registry;
@@ -104,6 +103,6 @@ public sealed record AuthoritativeWorldDependencies
     /// <summary>Gets the optional friendly NPC catalog loaded from <c>npcs.json</c> (defaults to embedded).</summary>
     public NpcCatalog? Npcs { get; init; }
 
-    /// <summary>Gets optional mod-script event dispatcher invoked outside the world lock (ADR-069).</summary>
-    public Action<ModScriptEventKind, ModScriptEventData>? OnModScriptEvent { get; init; }
+    /// <summary>Gets optional domain lifecycle observer invoked outside the world lock (ADR-069).</summary>
+    public IWorldLifecycleObserver? LifecycleObserver { get; init; }
 }

@@ -118,7 +118,11 @@ public static class WorldActorCatalog
         return s_monsters[0];
     }
 
-    /// <summary>Resolves friendly NPC specs for <paramref name="archetypeId"/> from <see cref="NpcCatalog.Embedded"/> (ADR-069).</summary>
+    /// <summary>
+    /// Resolves baseline friendly NPC specs for <paramref name="archetypeId"/> from <see cref="NpcCatalog.Embedded"/>
+    /// (ADR-069).
+    /// </summary>
+    /// <remarks>Production server and desktop code must prefer the injected session/host <see cref="NpcCatalog"/> instance.</remarks>
     public static NpcArchetypeSpec GetNpcSpec(ushort archetypeId) =>
         NpcCatalog.Embedded.GetSpec(archetypeId);
 }

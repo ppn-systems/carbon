@@ -99,12 +99,17 @@ internal sealed class SkillBarWidget
 
         RectangleF frame = HudLayout.GetSkillBarFrameRect(viewportWidth, viewportHeight, visibleCount);
         skin.DrawCard(spriteBatch, in frame, UiPalette.BorderOuter, bodyAlpha: 236);
+        DefinitionRegistry<ushort, SkillDefinition> skills = ResolveSkills(world);
 
         for (int i = 0; i < visibleCount; i++)
         {
             RectangleF rect = HudLayout.GetSkillBarSlotRect(in frame, i, viewportWidth);
             ushort skillId = _visibleSkillIds[i];
-            SkillDefinition skill = ResolveSkills(world).TryGet(skillId, out SkillDefinition? found) ? found : null!;
+            if (!skills.TryGet(skillId, out SkillDefinition? skill))
+            {
+                continue;
+            }
+
             byte rank = world.GetSkillRank(skillId);
             SkillSpec spec = skill.EvaluateRank(rank);
             float cd = world.GetSkillCooldown(skillId);
@@ -136,6 +141,7 @@ internal sealed class SkillBarWidget
         }
 
         RectangleF frame = HudLayout.GetSkillBarFrameRect(viewportWidth, viewportHeight, visibleCount);
+        DefinitionRegistry<ushort, SkillDefinition> skills = ResolveSkills(world);
         SkillDefinition? hoveredDef = null;
         float hoveredX = frame.X;
 
@@ -145,7 +151,10 @@ internal sealed class SkillBarWidget
             float sx = rect.X;
             float sy = rect.Y;
             ushort skillId = _visibleSkillIds[i];
-            SkillDefinition skill = ResolveSkills(world).TryGet(skillId, out SkillDefinition? found) ? found : null!;
+            if (!skills.TryGet(skillId, out SkillDefinition? skill))
+            {
+                continue;
+            }
 
             if (mouseScreenPos.HasValue && rect.Contains(mouseScreenPos.Value))
             {
@@ -232,6 +241,7 @@ internal sealed class SkillBarWidget
         BitmapFont arcaneFont = fonts.Arcane;
         BitmapFont uiFont = fonts.Ui;
         RectangleF frame = HudLayout.GetSkillBarFrameRect(viewportWidth, viewportHeight, visibleCount);
+        DefinitionRegistry<ushort, SkillDefinition> skills = ResolveSkills(world);
         ColorRgba black = UiPalette.TextOutline;
         SkillDefinition? hoveredDef = null;
         float hoveredX = frame.X;
@@ -244,7 +254,10 @@ internal sealed class SkillBarWidget
             float sy = rect.Y;
             int origSlot = _visibleSlotIndices[i];
             ushort skillId = _visibleSkillIds[i];
-            SkillDefinition skill = ResolveSkills(world).TryGet(skillId, out SkillDefinition? found) ? found : null!;
+            if (!skills.TryGet(skillId, out SkillDefinition? skill))
+            {
+                continue;
+            }
 
             string? keyLabel = this.KeyLabels is not null && origSlot < this.KeyLabels.Length && !string.IsNullOrWhiteSpace(this.KeyLabels[origSlot])
                 ? this.KeyLabels[origSlot]

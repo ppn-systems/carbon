@@ -1,13 +1,13 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System;
 using System.Collections.Generic;
-using System.IO;
 using Carbon.Configuration.Modding;
 
 namespace Carbon.Desktop.Abstractions.Configuration;
 
 /// <summary>
-/// Resolves layered client resource-pack directories (<c>assets/localization</c>, <c>assets/art</c>,
+/// Projects layered client resource-pack directories (<c>assets/localization</c>, <c>assets/art</c>,
 /// <c>assets/audio</c>, <c>assets/vfx</c>) from discovered community mod packs in deterministic load order (ADR-069).
 /// </summary>
 public sealed class ModAssetDirectories
@@ -44,10 +44,10 @@ public sealed class ModAssetDirectories
     /// <summary>Gets existing <c>assets/vfx</c> directories across loaded mods in load order.</summary>
     public IReadOnlyList<string> VfxDirectories { get; }
 
-    /// <summary>Discovers active mods under <paramref name="modsDirectory"/> and collects existing asset overlay subdirectories.</summary>
-    public static ModAssetDirectories Discover(string? modsDirectory)
+    /// <summary>Projects client resource-pack directories from an already-discovered <paramref name="mods"/> list.</summary>
+    public static ModAssetDirectories FromMods(IReadOnlyList<ModPackEntry> mods)
     {
-        IReadOnlyList<ModPackEntry> mods = ModPackDiscovery.Discover(modsDirectory);
+        ArgumentNullException.ThrowIfNull(mods);
         if (mods.Count == 0)
         {
             return Empty;
@@ -60,26 +60,32 @@ public sealed class ModAssetDirectories
 
         for (int i = 0; i < mods.Count; i++)
         {
-            string assetsDir = Path.Combine(mods[i].RootDirectory, "assets");
-            if (!Directory.Exists(assetsDir))
+            ModPackEntry mod = mods[i];
+            if (mod.LocalizationDirectory is { Length: > 0 } locDir)
             {
-                continue;
+                loc.Add(locDir);
             }
 
-            AddIfExists(Path.Combine(assetsDir, "localization"), loc);
-            AddIfExists(Path.Combine(assetsDir, "art"), art);
-            AddIfExists(Path.Combine(assetsDir, "audio"), audio);
-            AddIfExists(Path.Combine(assetsDir, "vfx"), vfx);
+            if (mod.ArtDirectory is { Length: > 0 } artDir)
+            {
+                art.Add(artDir);
+            }
+
+            if (mod.AudioDirectory is { Length: > 0 } audioDir)
+            {
+                audio.Add(audioDir);
+            }
+
+            if (mod.VfxDirectory is { Length: > 0 } vfxDir)
+            {
+                vfx.Add(vfxDir);
+            }
         }
 
         return new ModAssetDirectories(mods, loc, art, audio, vfx);
     }
 
-    private static void AddIfExists(string path, List<string> target)
-    {
-        if (Directory.Exists(path))
-        {
-            target.Add(path);
-        }
-    }
+    /// <summary>Discovers active mods under <paramref name="modsDirectory"/> and collects existing asset overlay subdirectories.</summary>
+    public static ModAssetDirectories Discover(string? modsDirectory) =>
+        FromMods(ModPackDiscovery.Discover(modsDirectory));
 }

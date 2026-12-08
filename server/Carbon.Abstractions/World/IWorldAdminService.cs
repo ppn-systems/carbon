@@ -25,4 +25,9 @@ public interface IWorldAdminService
 
     /// <summary>Gets the latest authoritative time/weather snapshot for <paramref name="worldId"/> (or default world).</summary>
     WorldEnvironmentSnapshot GetEnvironmentSnapshot(string? worldId = null);
+
+    /// <summary>
+    /// Looks up the active world zone ID and live character level for <paramref name="connectionId"/> when online.
+    /// </summary>
+    bool TryGetPlayerContext(ulong connectionId, out string worldId, out int playerLevel);
 }

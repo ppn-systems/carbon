@@ -224,6 +224,87 @@ public sealed class ModPackTests : IDisposable
             ctx,
             ref rng);
         killSteps.Should().Be(ModScriptRuntime.MaxStepsPerEvent);
+
+        // ExecuteEvent(OnCommand) must never trigger command-specific rules (isolation invariant).
+        int leakedCmdSteps = runtime.ExecuteEvent(
+            ModScriptEventKind.OnCommand,
+            new ModScriptEventData("overworld", IsNight: false, IsBloodMoon: false, PlayerConnectionId: 7UL, PlayerName: "Alice"),
+            ctx,
+            ref rng);
+        leakedCmdSteps.Should().Be(0);
+    }
+
+    [Fact]
+    public void ConfigJsonMerger_ReplacesKeyedArrayElementWithoutLeakingMarker_AndSupportsCustomPolicy()
+    {
+        byte[] baseJson = Encoding.UTF8.GetBytes("""
+            {"items":[{"id":1,"code":"sword","damage":10,"extra":"keep"},{"id":2,"code":"shield","armor":5}]}
+            """);
+        byte[] overlayJson = Encoding.UTF8.GetBytes("""
+            {"items":[{"id":1,"code":"sword","damage":42,"$replace":true}]}
+            """);
+
+        string merged = Encoding.UTF8.GetString(ConfigJsonMerger.Merge(baseJson, overlayJson, "items"));
+        merged.Should().Contain("\"damage\":42");
+        merged.Should().NotContain("$replace");
+        merged.Should().NotContain("\"extra\":\"keep\"");
+        merged.Should().Contain("shield");
+
+        // Custom IConfigMergeKeyPolicy
+        byte[] customBase = Encoding.UTF8.GetBytes("""{"custom":[{"slug":"alpha","v":1}]}""");
+        byte[] customOverlay = Encoding.UTF8.GetBytes("""{"custom":[{"slug":"alpha","v":9}]}""");
+        string customMerged = Encoding.UTF8.GetString(ConfigJsonMerger.Merge(customBase, customOverlay, "custom_doc", new SlugMergePolicy()));
+        customMerged.Should().Contain("\"v\":9");
+        customMerged.Should().NotContain("\"v\":1");
+    }
+
+    [Fact]
+    public void ModDependencySorter_And_LoadFromDocuments_WorkWithoutFilesystem()
+    {
+        ModManifest first = ModManifest.LoadFromJson("""{"id":"core_lib","name":"Core","version":"1.0.0","loadOrder":100}""");
+        ModManifest second = ModManifest.LoadFromJson("""{"id":"addon_pack","name":"Addon","version":"1.0.0","loadOrder":1,"dependencies":["core_lib"]}""");
+
+        ModPackEntry[] sorted = ModDependencySorter.Sort([
+            new ModPackEntry(second, "b", false, null, new Dictionary<string, string>(), null, null, null, null, []),
+            new ModPackEntry(first, "a", false, null, new Dictionary<string, string>(), null, null, null, null, []),
+        ]);
+        sorted.Should().HaveCount(2);
+        sorted[0].Manifest.Id.Should().Be("core_lib");
+        sorted[1].Manifest.Id.Should().Be("addon_pack");
+
+        ModScriptDocument doc = new()
+        {
+            Version = 1,
+            Rules =
+            [
+                new ModScriptRule
+                {
+                    Id = "r1",
+                    Event = "on_player_join",
+                    Actions = [new ModScriptAction { Type = "grant_gold", Amount = 25 }],
+                },
+            ],
+        };
+        ModScriptRuntime memRuntime = ModScriptRuntime.LoadFromDocuments([("core_lib", doc, "in-memory")]);
+        FakeScriptContext ctx = new();
+        DeterministicRandom rng = new(11UL);
+        memRuntime.ExecuteEvent(ModScriptEventKind.OnPlayerJoin, new ModScriptEventData("overworld", false, false, PlayerConnectionId: 1UL), ctx, ref rng).Should().Be(1);
+        ctx.GoldGrants.Should().Be(25);
+    }
+
+    private sealed class SlugMergePolicy : IConfigMergeKeyPolicy
+    {
+        public bool TryResolveArrayKey(string documentName, string? parentPropertyName, string? propertyName, out JsonArrayKeySelector selector)
+        {
+            if (string.Equals(propertyName, "custom", StringComparison.Ordinal))
+            {
+                selector = JsonArrayKeySelector.ByProperty("slug");
+                return true;
+            }
+
+            selector = default;
+            return false;
+        }
     }
 
     private string WriteUnpackedMod(string modsDir, string folderName, string manifestJson)

@@ -9,16 +9,15 @@ using System.Threading.Tasks;
 using Carbon.Abstractions.Configuration;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.World;
-using Carbon.Data.Registry;
-using Carbon.Items.Progression;
 using Carbon.Combat.Statuses.Config;
-using Carbon.Configuration.Modding;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
 using Carbon.Contracts.Items;
 using Carbon.Contracts.Maps.S2C;
+using Carbon.Data.Registry;
 using Carbon.Economy;
 using Carbon.Items.Containers;
+using Carbon.Items.Progression;
 using Carbon.Items.Races;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Hydrology;
@@ -141,15 +140,15 @@ public sealed class WorldDirectory : IAuthoritativeWorld, IWorldZoneTransferServ
         }
     }
 
-    /// <summary>Gets or sets the active community mod-script lifecycle callback (ADR-069).</summary>
-    public Action<ModScriptEventKind, ModScriptEventData>? OnModScriptEvent
+    /// <summary>Gets or sets the domain lifecycle observer attached to every hosted world (ADR-069).</summary>
+    public IWorldLifecycleObserver? LifecycleObserver
     {
-        get => _worldList.Count > 0 ? _worldList[0].OnModScriptEvent : null;
+        get => _worldList.Count > 0 ? _worldList[0].LifecycleObserver : null;
         set
         {
             for (int i = 0; i < _worldList.Count; i++)
             {
-                _worldList[i].OnModScriptEvent = value;
+                _worldList[i].LifecycleObserver = value;
             }
         }
     }
@@ -203,6 +202,16 @@ public sealed class WorldDirectory : IAuthoritativeWorld, IWorldZoneTransferServ
         for (int i = 0; i < _worldList.Count; i++)
         {
             await _worldList[i].InitializeFromStoreAsync(ct).ConfigureAwait(false);
+        }
+    }
+
+    /// <summary>Applies a hot-reloaded <see cref="WorldGameDataSnapshot"/> across all worlds.</summary>
+    public void ApplyGameData(WorldGameDataSnapshot snapshot)
+    {
+        ArgumentNullException.ThrowIfNull(snapshot);
+        for (int i = 0; i < _worldList.Count; i++)
+        {
+            _worldList[i].ApplyGameData(snapshot);
         }
     }
 
@@ -354,6 +363,23 @@ public sealed class WorldDirectory : IAuthoritativeWorld, IWorldZoneTransferServ
         }
 
         return this.DefaultWorld.GetEnvironmentSnapshot();
+    }
+
+    /// <inheritdoc/>
+    public bool TryGetPlayerContext(ulong connectionId, out string worldId, out int playerLevel)
+    {
+        if (connectionId != 0UL)
+        {
+            AuthoritativeWorld resolved = this.ResolveForConnection(connectionId);
+            if (resolved.TryGetPlayerContext(connectionId, out worldId, out playerLevel))
+            {
+                return true;
+            }
+        }
+
+        worldId = this.DefaultWorld.WorldId;
+        playerLevel = 1;
+        return false;
     }
 
     private async ValueTask<WorldTransferOutcome> TransferPlayerAdminAsync(

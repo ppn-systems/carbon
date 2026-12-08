@@ -140,7 +140,7 @@ public sealed class ModRuntimeAndCommandTests : IDisposable
             Accounts = NSubstitute.Substitute.For<IAccountStore>(),
             RememberTokens = new InMemoryRememberTokenStore(),
             Logger = NullLogger.Instance,
-            LoadedMods = () => store.LoadedMods,
+            ModCatalog = store,
             ModScripts = scripts,
             ModScriptContext = bridge,
         });
@@ -179,6 +179,74 @@ public sealed class ModRuntimeAndCommandTests : IDisposable
         };
 
         def.VisualMask.Should().Be(ActorVisualEffectMask.Burning | ActorVisualEffectMask.Slimed);
+
+        // Explicit visualEffect on a built-in key overrides instead of bitwise-ORing built-in flags.
+        StatusEffectDefinition overridden = new()
+        {
+            Key = "burning",
+            VisualEffect = ActorVisualEffectMask.Frostbite,
+        };
+        overridden.VisualMask.Should().Be(ActorVisualEffectMask.Frostbite);
+    }
+
+    [Fact]
+    public void ServerGameConfig_RequiresRestartForNpcsAndLifecycleAdapterRoutesEvents()
+    {
+        ServerGameConfig.RestartRequiredDocuments.Should().Contain("npcs");
+
+        ModScriptDocument doc = new()
+        {
+            Version = 1,
+            Rules =
+            [
+                new ModScriptRule
+                {
+                    Id = "join_msg",
+                    Event = "on_player_join",
+                    Condition = new ModScriptCondition { WorldId = "skyhaven", MinLevel = 5 },
+                    Actions = [new ModScriptAction { Type = "reply", Text = "Welcome {player} to {world}!" }],
+                },
+            ],
+        };
+        ModScriptRuntime runtime = ModScriptRuntime.LoadFromDocuments([("test_mod", doc, "mem")]);
+        RecordingScriptContext ctx = new();
+        ModScriptWorldEventAdapter adapter = new(runtime, ctx, () => 10UL, 77UL);
+
+        // Filtered out when level < 5
+        adapter.OnWorldEvent(new Abstractions.World.WorldLifecycleEvent(
+            Abstractions.World.WorldLifecycleEventKind.PlayerJoined,
+            "skyhaven",
+            IsNight: false,
+            IsBloodMoon: false,
+            PlayerConnectionId: 5UL,
+            PlayerName: "Bob",
+            PlayerLevel: 2));
+        ctx.Replies.Should().BeEmpty();
+
+        // Delivered when player world and level satisfy conditions
+        adapter.OnWorldEvent(new Abstractions.World.WorldLifecycleEvent(
+            Abstractions.World.WorldLifecycleEventKind.PlayerJoined,
+            "skyhaven",
+            IsNight: false,
+            IsBloodMoon: false,
+            PlayerConnectionId: 5UL,
+            PlayerName: "Bob",
+            PlayerLevel: 5));
+        ctx.Replies.Should().ContainSingle().Which.Should().Be((5UL, "Welcome Bob to skyhaven!"));
+    }
+
+    private sealed class RecordingScriptContext : IModScriptContext
+    {
+        public System.Collections.Generic.List<(ulong ConnId, string Message)> Replies { get; } = [];
+        public void Announce(string worldId, string message) { }
+        public void Reply(ulong playerConnectionId, string message) => this.Replies.Add((playerConnectionId, message));
+        public void GrantItem(ulong playerConnectionId, string itemCode, int count) { }
+        public void GrantGold(ulong playerConnectionId, int amount) { }
+        public void GrantXp(ulong playerConnectionId, int amount) { }
+        public void ApplyEffect(ulong playerConnectionId, string effectKey, float durationSeconds, int level) { }
+        public void SummonMonster(string worldId, ulong nearConnectionId, string monsterId, int count) { }
+        public void SetWeather(string worldId, string weather) { }
+        public void SetNightEvent(string worldId, string eventName) { }
     }
 
     private static string FindRepoRoot()

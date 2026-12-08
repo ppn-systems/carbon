@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.Numerics;
 using System.Threading.Tasks;
@@ -47,6 +48,7 @@ internal sealed class MenuBackdrop : IDisposable
 
     private readonly ulong _seed;
     private readonly Func<ulong, ProceduralWorldGenerator?> _createGenerator;
+    private readonly IReadOnlyList<string>? _artOverlayDirectories;
     private readonly Camera2D _camera = new(1280f, 720f);
     private Task<Prepared?>? _preparing;
     private long _retryAt;
@@ -58,11 +60,16 @@ internal sealed class MenuBackdrop : IDisposable
     private bool _failureLogged;
     private bool _disposed;
 
-    public MenuBackdrop(ulong seed, bool animate, Func<ulong, ProceduralWorldGenerator?> createGenerator)
+    public MenuBackdrop(
+        ulong seed,
+        bool animate,
+        Func<ulong, ProceduralWorldGenerator?> createGenerator,
+        IReadOnlyList<string>? artOverlayDirectories = null)
     {
         ArgumentNullException.ThrowIfNull(createGenerator);
         _seed = seed;
         _createGenerator = createGenerator;
+        _artOverlayDirectories = artOverlayDirectories;
         this.Clock = new MenuBackdropClock(Vector2.Zero, animate);
     }
 
@@ -84,7 +91,8 @@ internal sealed class MenuBackdrop : IDisposable
         {
             Func<ulong, ProceduralWorldGenerator?> create = _createGenerator;
             ulong seed = _seed;
-            _preparing = Task.Run(() => Prepare(create, seed));
+            IReadOnlyList<string>? overlays = _artOverlayDirectories;
+            _preparing = Task.Run(() => Prepare(create, seed, overlays));
         }
     }
 
@@ -169,7 +177,10 @@ internal sealed class MenuBackdrop : IDisposable
     }
 
     /// <summary>Generates the world and every chunk the camera loop can see (worker thread, cold path).</summary>
-    private static Prepared? Prepare(Func<ulong, ProceduralWorldGenerator?> create, ulong seed)
+    private static Prepared? Prepare(
+        Func<ulong, ProceduralWorldGenerator?> create,
+        ulong seed,
+        IReadOnlyList<string>? artOverlayDirectories)
     {
         if (create(seed) is not { } generator)
         {
@@ -192,7 +203,7 @@ internal sealed class MenuBackdrop : IDisposable
             }
         }
 
-        return new Prepared(world, chunks, centre, VectorArtLibrary.LoadOrDefault());
+        return new Prepared(world, chunks, centre, VectorArtLibrary.LoadOrDefault(overlayDirectories: artOverlayDirectories));
     }
 
     private static void DrawGrade(GeometryBatch geometry, int width, int height, float night, float worldAlpha)

@@ -13,7 +13,7 @@ namespace Carbon.Desktop.Abstractions.Localization;
 /// <summary>
 /// Process-wide access to the client <see cref="ILocalizer"/> (ADR-023 D3), so widgets created with <c>new()</c>
 /// can localize without constructor changes. The localizer loads <c>resources/localization</c> on first use;
-/// the composition root picks the language with <see cref="Initialize"/>.
+/// the composition root picks the language with <see cref="Initialize(string?, Func{string, string?}?)"/>.
 /// </summary>
 public static class GameText
 {
@@ -59,7 +59,34 @@ public static class GameText
     public static string Initialize(string? savedLanguage, Func<string, string?>? readEnv = null) =>
         SelectLanguage(Current, savedLanguage, readEnv);
 
-    /// <summary>Applies the startup language precedence of <see cref="Initialize"/> to <paramref name="localizer"/>.</summary>
+    /// <summary>
+    /// Builds the startup localizer with <paramref name="overlayDirectories"/> applied in a single pass before
+    /// selecting language, avoiding redundant template recompilation on modded boots (ADR-069).
+    /// </summary>
+    public static string Initialize(
+        string? savedLanguage,
+        IReadOnlyList<string>? overlayDirectories,
+        Func<string, string?>? readEnv = null)
+    {
+        if (overlayDirectories is not { Count: > 0 })
+        {
+            return Initialize(savedLanguage, readEnv);
+        }
+
+        lock (s_gate)
+        {
+            if (s_current is null)
+            {
+                s_current = CreateDefault(overlayDirectories);
+                return SelectLanguage(s_current, savedLanguage, readEnv);
+            }
+        }
+
+        _ = ApplyModOverlays(overlayDirectories);
+        return SelectLanguage(Current, savedLanguage, readEnv);
+    }
+
+    /// <summary>Applies the startup language precedence of <see cref="Initialize(string?, Func{string, string?}?)"/> to <paramref name="localizer"/>.</summary>
     /// <param name="localizer">The localizer to configure.</param>
     /// <param name="savedLanguage">The language saved in the player's settings, if any.</param>
     /// <param name="readEnv">Optional environment reader.</param>
@@ -88,9 +115,9 @@ public static class GameText
     public static int ApplyModOverlays(IReadOnlyList<string> localizationDirectories)
     {
         ArgumentNullException.ThrowIfNull(localizationDirectories);
-        return localizationDirectories.Count == 0 || Current is not Localizer localizer
+        return localizationDirectories.Count == 0 || Current is not ILocalizationOverlayTarget target
             ? 0
-            : localizer.ApplyModOverlays(localizationDirectories);
+            : target.ApplyOverlays(localizationDirectories);
     }
 
     /// <inheritdoc cref="ILocalizer.Text(string)"/>
@@ -215,7 +242,7 @@ public static class GameText
         return keys;
     }
 
-    private static ILocalizer CreateDefault()
+    private static ILocalizer CreateDefault(IReadOnlyList<string>? overlayDirectories = null)
     {
         string? directory = LocaleCatalog.TryFindDirectory();
         if (directory is null)
@@ -225,6 +252,6 @@ public static class GameText
             return new Localizer(LocaleCatalog.FromTables(manifest, new Dictionary<string, IReadOnlyDictionary<string, string>>()));
         }
 
-        return new Localizer(LocaleCatalog.Load(directory));
+        return new Localizer(LocaleCatalog.Load(directory, overlayDirectories));
     }
 }

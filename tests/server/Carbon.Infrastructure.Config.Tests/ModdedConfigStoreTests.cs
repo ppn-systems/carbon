@@ -1,8 +1,10 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Text;
+using Carbon.Configuration.Modding;
 using FluentAssertions;
 using Xunit;
 
@@ -77,6 +79,40 @@ public sealed class ModdedConfigStoreTests : IDisposable
         reload.Changed.Should().Contain("items");
         store.ManifestVersion.Should().Be(2u);
         Encoding.UTF8.GetString(store.Catalog.GetUtf8("items")).Should().Contain("\"baseDamage\":45");
+    }
+
+    [Fact]
+    public void Reload_UpdatesLoadedModsWhenScriptOnlyModChangesWithoutConfigDiff()
+    {
+        _configDir.Write("items.json", """{"version":1,"items":[{"id":1,"code":"wood_axe","baseDamage":12}]}""");
+        string repoRoot = FindRepoRoot();
+        ModPackEntry scriptOnlyMod = new(
+            ModManifest.LoadFromJson("""{"id":"script_only","name":"Script Only","version":"1.0.0"}"""),
+            repoRoot,
+            isArchive: false,
+            archivePath: null,
+            configFiles: new Dictionary<string, string>(),
+            artDirectory: null,
+            audioDirectory: null,
+            vfxDirectory: null,
+            localizationDirectory: null,
+            scriptFiles: ["scripts/a.script.json"]);
+
+        MutableModSource source = new();
+        GameConfigStore store = GameConfigStore.Load(_configDir.Path, modSource: source);
+        store.LoadedMods.Should().BeEmpty();
+
+        source.Current = [scriptOnlyMod];
+        ConfigReloadOutcome reload = store.Reload();
+        reload.HasChanges.Should().BeFalse();
+        store.LoadedMods.Should().ContainSingle(m => m.Manifest.Id == "script_only");
+    }
+
+    private sealed class MutableModSource : IModPackSource
+    {
+        public IReadOnlyList<ModPackEntry> Current { get; set; } = [];
+
+        public IReadOnlyList<ModPackEntry> Discover() => this.Current;
     }
 
     private static string FindRepoRoot()

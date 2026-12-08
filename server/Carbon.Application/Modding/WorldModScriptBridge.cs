@@ -5,11 +5,11 @@ using System.Threading.Tasks;
 using Carbon.Abstractions.Chat;
 using Carbon.Abstractions.Commands;
 using Carbon.Abstractions.World;
-using Carbon.Application.Commands;
 using Carbon.Configuration.Modding;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Maps;
 using Carbon.Contracts.Social;
+using Carbon.Maps.Worlds;
 using Microsoft.Extensions.Logging;
 
 namespace Carbon.Application.Modding;
@@ -42,7 +42,7 @@ public sealed class WorldModScriptBridge : IModScriptContext
         _logger = logger;
     }
 
-    /// <inheritdoc/>
+    /// <summary>Broadcasts a server system notice (globally when <see cref="ISystemNoticeService"/> is broadcast-scoped).</summary>
     public void Announce(string worldId, string message)
     {
         if (string.IsNullOrWhiteSpace(message))
@@ -91,7 +91,7 @@ public sealed class WorldModScriptBridge : IModScriptContext
             return;
         }
 
-        int clampedCount = Math.Clamp(count, 1, 9999);
+        int clampedCount = Math.Clamp(count, ModScriptActionLimits.MinItemCount, ModScriptActionLimits.MaxItemCount);
         this.Observe(_world.SubmitAdminActionAsync(new AdminWorldRequest(
             AdminWorldActionKind.GiveItem,
             playerConnectionId,
@@ -138,8 +138,14 @@ public sealed class WorldModScriptBridge : IModScriptContext
             return;
         }
 
-        float clampedDuration = Math.Clamp(durationSeconds <= 0f ? 10f : durationSeconds, 0.5f, 3600f);
-        int clampedLevel = Math.Clamp(level <= 0 ? 1 : level, 1, 10);
+        float clampedDuration = Math.Clamp(
+            durationSeconds <= 0f ? ModScriptActionLimits.DefaultEffectDurationSeconds : durationSeconds,
+            ModScriptActionLimits.MinEffectDurationSeconds,
+            ModScriptActionLimits.MaxEffectDurationSeconds);
+        int clampedLevel = Math.Clamp(
+            level <= 0 ? ModScriptActionLimits.DefaultEffectLevel : level,
+            ModScriptActionLimits.MinEffectLevel,
+            ModScriptActionLimits.MaxEffectLevel);
         this.Observe(_world.SubmitAdminActionAsync(new AdminWorldRequest(
             AdminWorldActionKind.ApplyStatusEffect,
             playerConnectionId,
@@ -157,7 +163,7 @@ public sealed class WorldModScriptBridge : IModScriptContext
             return;
         }
 
-        int clampedCount = Math.Clamp(count <= 0 ? 1 : count, 1, 20);
+        int clampedCount = Math.Clamp(count <= 0 ? 1 : count, ModScriptActionLimits.MinSummonCount, ModScriptActionLimits.MaxSummonCount);
         this.Observe(_world.SubmitAdminActionAsync(
             new AdminWorldRequest(
                 AdminWorldActionKind.SummonCreature,
@@ -170,7 +176,7 @@ public sealed class WorldModScriptBridge : IModScriptContext
     /// <inheritdoc/>
     public void SetWeather(string worldId, string weather)
     {
-        if (!CommandArgumentParser.TryParseWeather(weather, out WeatherKind parsed))
+        if (!WorldEnvironmentParser.TryParseWeather(weather, out WeatherKind parsed))
         {
             if (_logger is not null && _logger.IsEnabled(LogLevel.Warning))
             {
@@ -188,7 +194,7 @@ public sealed class WorldModScriptBridge : IModScriptContext
     /// <inheritdoc/>
     public void SetNightEvent(string worldId, string eventName)
     {
-        if (!CommandArgumentParser.TryParseNightEvent(eventName, out NightEventKind kind))
+        if (!WorldEnvironmentParser.TryParseNightEvent(eventName, out NightEventKind kind))
         {
             if (_logger is not null && _logger.IsEnabled(LogLevel.Warning))
             {

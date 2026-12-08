@@ -123,7 +123,7 @@ public sealed class WorldGameplayScene : GameScene
 
         _cameraRig = new CameraRig2D(_camera, _options.MacroView);
         _cameraRig.Resize(context.WindowWidth, context.WindowHeight);
-        _worldRenderer = new WorldSceneRenderer(context.Device, _options);
+        _worldRenderer = new WorldSceneRenderer(context.Device, _options, modAssets: _flow.ModAssets);
         _hudState = new HudUiState
         {
             IsSingleplayer = _flow.IsSingleplayer,

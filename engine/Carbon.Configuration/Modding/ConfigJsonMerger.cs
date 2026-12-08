@@ -12,7 +12,7 @@ namespace Carbon.Configuration.Modding;
 
 /// <summary>
 /// AOT-safe, reflection-free JSON structural merger applying Tier 1 community mod <c>config/*.json</c> patches
-/// on top of base server config documents (ADR-069).
+/// on top of base server config documents using a pluggable <see cref="IConfigMergeKeyPolicy"/> (ADR-069).
 /// </summary>
 public static class ConfigJsonMerger
 {
@@ -22,16 +22,36 @@ public static class ConfigJsonMerger
 
     /// <summary>
     /// Merges <paramref name="overlayUtf8"/> onto <paramref name="baseUtf8"/> for <paramref name="documentName"/>
-    /// and returns canonicalized UTF-8 JSON bytes ready for <see cref="ConfigCatalog"/>.
+    /// using <see cref="DefaultConfigMergeKeyPolicy.Instance"/> and returns canonicalized UTF-8 JSON bytes ready for
+    /// <see cref="ConfigCatalog"/>.
     /// </summary>
-    public static byte[] Merge(ReadOnlySpan<byte> baseUtf8, ReadOnlySpan<byte> overlayUtf8, string documentName)
+    public static byte[] Merge(ReadOnlySpan<byte> baseUtf8, ReadOnlySpan<byte> overlayUtf8, string documentName) =>
+        Merge(baseUtf8, overlayUtf8, documentName, DefaultConfigMergeKeyPolicy.Instance);
+
+    /// <summary>
+    /// Merges <paramref name="overlayUtf8"/> onto <paramref name="baseUtf8"/> for <paramref name="documentName"/>
+    /// using <paramref name="keyPolicy"/> and returns canonicalized UTF-8 JSON bytes ready for <see cref="ConfigCatalog"/>.
+    /// </summary>
+    public static byte[] Merge(
+        ReadOnlySpan<byte> baseUtf8,
+        ReadOnlySpan<byte> overlayUtf8,
+        string documentName,
+        IConfigMergeKeyPolicy keyPolicy)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(documentName);
+        ArgumentNullException.ThrowIfNull(keyPolicy);
+
         JsonNode? baseNode = baseUtf8.IsEmpty ? null : JsonNode.Parse(baseUtf8);
         JsonNode? overlayNode = JsonNode.Parse(overlayUtf8)
             ?? throw new InvalidDataException($"Mod overlay for '{documentName}.json' parsed to null.");
 
-        JsonNode merged = MergeNodes(baseNode, overlayNode, documentName, arrayPropertyName: null, grandParentName: null);
+        JsonNode merged = MergeNodes(
+            baseNode,
+            overlayNode,
+            documentName,
+            keyPolicy,
+            parentPropertyName: null,
+            propertyName: null);
         return SerializeNode(merged);
     }
 
@@ -39,16 +59,15 @@ public static class ConfigJsonMerger
         JsonNode? baseNode,
         JsonNode overlayNode,
         string documentName,
-        string? arrayPropertyName,
-        string? grandParentName)
+        IConfigMergeKeyPolicy keyPolicy,
+        string? parentPropertyName,
+        string? propertyName)
     {
         if (overlayNode is JsonObject overlayObj)
         {
             if (TryGetBoolMarker(overlayObj, ReplaceMarker))
             {
-                JsonObject replacement = (JsonObject)overlayObj.DeepClone();
-                _ = replacement.Remove(ReplaceMarker);
-                return replacement;
+                return StripReplaceMarker(overlayObj);
             }
 
             if (baseNode is JsonArray baseArray && TryGetAppendArray(overlayObj, out JsonArray? appendItems))
@@ -67,7 +86,7 @@ public static class ConfigJsonMerger
 
             if (baseNode is JsonObject baseObj)
             {
-                return MergeObjects(baseObj, overlayObj, documentName, grandParentName);
+                return MergeObjects(baseObj, overlayObj, documentName, keyPolicy, propertyName);
             }
 
             return overlayObj.DeepClone();
@@ -77,7 +96,7 @@ public static class ConfigJsonMerger
         {
             if (baseNode is JsonArray baseArr)
             {
-                return MergeArrays(baseArr, overlayArr, documentName, arrayPropertyName, grandParentName);
+                return MergeArrays(baseArr, overlayArr, documentName, keyPolicy, parentPropertyName, propertyName);
             }
 
             return overlayArr.DeepClone();
@@ -90,7 +109,8 @@ public static class ConfigJsonMerger
         JsonObject baseObj,
         JsonObject overlayObj,
         string documentName,
-        string? grandParentName)
+        IConfigMergeKeyPolicy keyPolicy,
+        string? ownerPropertyName)
     {
         JsonObject result = (JsonObject)baseObj.DeepClone();
         foreach (KeyValuePair<string, JsonNode?> kvp in overlayObj)
@@ -103,7 +123,13 @@ public static class ConfigJsonMerger
 
             if (result.TryGetPropertyValue(kvp.Key, out JsonNode? existing) && existing is not null)
             {
-                result[kvp.Key] = MergeNodes(existing, kvp.Value, documentName, kvp.Key, grandParentName ?? kvp.Key);
+                result[kvp.Key] = MergeNodes(
+                    existing,
+                    kvp.Value,
+                    documentName,
+                    keyPolicy,
+                    parentPropertyName: ownerPropertyName,
+                    propertyName: kvp.Key);
             }
             else
             {
@@ -118,12 +144,12 @@ public static class ConfigJsonMerger
         JsonArray baseArray,
         JsonArray overlayArray,
         string documentName,
-        string? propertyName,
-        string? grandParentName)
+        IConfigMergeKeyPolicy keyPolicy,
+        string? parentPropertyName,
+        string? propertyName)
     {
         JsonArray result = (JsonArray)baseArray.DeepClone();
-        string? keyMode = ResolveArrayKeyMode(documentName, propertyName, grandParentName);
-        if (keyMode is null)
+        if (!keyPolicy.TryResolveArrayKey(documentName, parentPropertyName, propertyName, out JsonArrayKeySelector selector))
         {
             // Positional / primitive arrays are appended unless an object parent uses "$replace": true.
             for (int i = 0; i < overlayArray.Count; i++)
@@ -135,13 +161,7 @@ public static class ConfigJsonMerger
         }
 
         Dictionary<string, int> indexByKey = new(result.Count, StringComparer.OrdinalIgnoreCase);
-        for (int i = 0; i < result.Count; i++)
-        {
-            if (result[i] is JsonObject item && TryExtractElementKey(item, keyMode, out string key))
-            {
-                indexByKey[key] = i;
-            }
-        }
+        RebuildKeyIndex(result, selector, indexByKey);
 
         for (int i = 0; i < overlayArray.Count; i++)
         {
@@ -152,11 +172,11 @@ public static class ConfigJsonMerger
             }
 
             bool isRemove = TryGetBoolMarker(overlayItem, RemoveMarker);
-            if (!TryExtractElementKey(overlayItem, keyMode, out string key))
+            if (!selector.TryExtractKey(overlayItem, out string key))
             {
                 if (!isRemove)
                 {
-                    result.Add(overlayItem.DeepClone());
+                    result.Add(StripReplaceMarker(overlayItem));
                 }
 
                 continue;
@@ -167,7 +187,7 @@ public static class ConfigJsonMerger
                 if (indexByKey.TryGetValue(key, out int removeIdx))
                 {
                     result.RemoveAt(removeIdx);
-                    RebuildKeyIndex(result, keyMode, indexByKey);
+                    RebuildKeyIndex(result, selector, indexByKey);
                 }
 
                 continue;
@@ -175,98 +195,37 @@ public static class ConfigJsonMerger
 
             if (indexByKey.TryGetValue(key, out int existingIdx) && result[existingIdx] is JsonObject existingItem)
             {
-                string nextParent = propertyName is "spawnTables" or "waterSpawnTables" ? propertyName : (grandParentName ?? propertyName ?? documentName);
-                result[existingIdx] = MergeObjects(existingItem, overlayItem, documentName, nextParent);
+                result[existingIdx] = TryGetBoolMarker(overlayItem, ReplaceMarker)
+                    ? StripReplaceMarker(overlayItem)
+                    : MergeObjects(existingItem, overlayItem, documentName, keyPolicy, propertyName);
             }
             else
             {
-                JsonObject added = (JsonObject)overlayItem.DeepClone();
-                _ = added.Remove(ReplaceMarker);
                 indexByKey[key] = result.Count;
-                result.Add((JsonNode)added);
+                result.Add(StripReplaceMarker(overlayItem));
             }
         }
 
         return result;
     }
 
-    private static void RebuildKeyIndex(JsonArray array, string keyMode, Dictionary<string, int> indexByKey)
+    private static JsonNode StripReplaceMarker(JsonObject source)
+    {
+        JsonObject clone = (JsonObject)source.DeepClone();
+        _ = clone.Remove(ReplaceMarker);
+        return clone;
+    }
+
+    private static void RebuildKeyIndex(JsonArray array, JsonArrayKeySelector selector, Dictionary<string, int> indexByKey)
     {
         indexByKey.Clear();
         for (int i = 0; i < array.Count; i++)
         {
-            if (array[i] is JsonObject item && TryExtractElementKey(item, keyMode, out string key))
+            if (array[i] is JsonObject item && selector.TryExtractKey(item, out string key))
             {
                 indexByKey[key] = i;
             }
         }
-    }
-
-    private static string? ResolveArrayKeyMode(string documentName, string? propertyName, string? grandParentName)
-    {
-        if (propertyName is null)
-        {
-            return documentName == "food" ? "itemId" : null;
-        }
-
-        return propertyName switch
-        {
-            "items" or "skills" or "recipes" or "races" => "id|code",
-            "monsters" or "tables" or "profiles" or "families" => "id",
-            "fuels" => "itemCode|id",
-            "effects" or "enchants" => "key|id",
-            "monsterProcs" => "monster+effect",
-            "structures" => "id|type",
-            "worlds" => "worldId",
-            "npcs" => "archetypeId|code",
-            "spawnTables" => "biome",
-            "waterSpawnTables" => "tier",
-            "landBossLairs" => "boss|id",
-            "entries" when grandParentName is "spawnTables" or "waterSpawnTables" => "monster",
-            _ => null,
-        };
-    }
-
-    private static bool TryExtractElementKey(JsonObject obj, string keyMode, out string key)
-    {
-        switch (keyMode)
-        {
-            case "id|code":
-                return TryReadScalar(obj, "id", out key) || TryReadScalar(obj, "code", out key);
-            case "itemCode|id":
-                return TryReadScalar(obj, "itemCode", out key) || TryReadScalar(obj, "id", out key);
-            case "key|id":
-                return TryReadScalar(obj, "key", out key) || TryReadScalar(obj, "id", out key);
-            case "id|type":
-                return TryReadScalar(obj, "id", out key) || TryReadScalar(obj, "type", out key);
-            case "archetypeId|code":
-                return TryReadScalar(obj, "archetypeId", out key) || TryReadScalar(obj, "code", out key);
-            case "boss|id":
-                return TryReadScalar(obj, "boss", out key) || TryReadScalar(obj, "id", out key);
-            case "monster+effect":
-                if (TryReadScalar(obj, "monster", out string m) && TryReadScalar(obj, "effect", out string e))
-                {
-                    key = $"{m}|{e}";
-                    return true;
-                }
-
-                key = string.Empty;
-                return false;
-            default:
-                return TryReadScalar(obj, keyMode, out key);
-        }
-    }
-
-    private static bool TryReadScalar(JsonObject obj, string prop, out string value)
-    {
-        if (obj.TryGetPropertyValue(prop, out JsonNode? node) && node is JsonValue jv)
-        {
-            value = jv.ToString();
-            return !string.IsNullOrEmpty(value);
-        }
-
-        value = string.Empty;
-        return false;
     }
 
     private static bool TryGetBoolMarker(JsonObject obj, string marker) =>
