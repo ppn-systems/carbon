@@ -6,7 +6,9 @@ using System.Globalization;
 using System.IO;
 using System.Numerics;
 using System.Threading.Tasks;
+#if DEBUG
 using Silk.NET.OpenGL;
+#endif
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
 using Carbon.Desktop.Abstractions.Configuration;
@@ -501,11 +503,13 @@ public sealed class WorldGameplayScene : GameScene
                 _session.LocalDeath is not null);
         }
 
+#if DEBUG
         GLEnum glError = context.Device.Gl.GetError();
         if (glError != GLEnum.NoError)
         {
             Console.WriteLine($"[OpenGL Error] {glError}");
         }
+#endif
     }
 
     /// <inheritdoc/>

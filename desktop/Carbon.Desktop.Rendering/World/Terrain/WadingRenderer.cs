@@ -234,11 +234,18 @@ internal static class WadingRenderer
         }
 
         float step = (to - from) / RingSegments;
-        Vector2 prev = c + new Vector2(MathF.Cos(from) * rx, MathF.Sin(from) * ry);
+        float cosStep = MathF.Cos(step);
+        float sinStep = MathF.Sin(step);
+        float cosVal = MathF.Cos(from);
+        float sinVal = MathF.Sin(from);
+        Vector2 prev = c + new Vector2(cosVal * rx, sinVal * ry);
         for (int i = 1; i <= RingSegments; i++)
         {
-            float a = from + (i * step);
-            Vector2 next = c + new Vector2(MathF.Cos(a) * rx, MathF.Sin(a) * ry);
+            float nextCos = (cosVal * cosStep) - (sinVal * sinStep);
+            float nextSin = (sinVal * cosStep) + (cosVal * sinStep);
+            cosVal = nextCos;
+            sinVal = nextSin;
+            Vector2 next = c + new Vector2(cosVal * rx, sinVal * ry);
             batch.DrawLine(prev, next, color, thickness);
             prev = next;
         }

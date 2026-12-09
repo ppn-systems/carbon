@@ -59,6 +59,11 @@ internal sealed class ModsScene : MenuScene
 
     private readonly List<LocalModListItem> _availableView = [];
     private readonly List<SelectedPackEntry> _selectedView = [];
+    private readonly CachedText _availHeaderText = new();
+    private readonly CachedText _selHeaderText = new();
+    private readonly CachedText _searchEmptyText = new();
+    private readonly CachedText[] _availVersionTexts = CreateCachedTexts(VisibleRows);
+    private readonly CachedText[] _selVersionTexts = CreateCachedTexts(VisibleRows);
 
     private readonly MenuTextField _searchField = new(
         string.Empty,
@@ -87,6 +92,19 @@ internal sealed class ModsScene : MenuScene
     private float _lastClickTime = -10f;
     private float _elapsed;
     private Vector2 _lastMousePos = new(-1000f, -1000f);
+    private string? _lastSearchQuery;
+    private int _lastLocaleVersion = -1;
+
+    private static CachedText[] CreateCachedTexts(int count)
+    {
+        CachedText[] array = new CachedText[count];
+        for (int i = 0; i < count; i++)
+        {
+            array[i] = new CachedText();
+        }
+
+        return array;
+    }
 
     public ModsScene(MenuFlow flow, Func<GameScene>? back = null, UiSettings? settings = null)
         : base(nameof(ModsScene), flow, "mods")
@@ -213,7 +231,10 @@ internal sealed class ModsScene : MenuScene
             _searchField.IsFocused = _searchField.Bounds.Contains(mousePos);
         }
 
-        this.RebuildFilteredViews();
+        if (_searchField.Text != _lastSearchQuery || GameText.Current.Version != _lastLocaleVersion)
+        {
+            this.RebuildFilteredViews();
+        }
         this.ClampScrolls();
 
         if (MathF.Abs(mouse.ScrollDelta.Y) > 0.01f)
@@ -378,10 +399,10 @@ internal sealed class ModsScene : MenuScene
         _searchField.DrawText(spriteBatch, font);
         ColorRgba black = UiPalette.TextOutline;
 
-        string availHeader = GameText.Format(
+        string availHeader = _availHeaderText.Format(
             "settings.mods_available_header",
             new TextArg("count", _availableView.Count));
-        string selHeader = GameText.Format(
+        string selHeader = _selHeaderText.Format(
             "settings.mods_selected_header",
             new TextArg("count", _selectedView.Count));
 
@@ -548,6 +569,7 @@ internal sealed class ModsScene : MenuScene
                 font,
                 black,
                 in rowRect,
+                _availVersionTexts[slot],
                 item.Name,
                 item.Version,
                 descText,
@@ -564,7 +586,7 @@ internal sealed class ModsScene : MenuScene
     {
         if (_selectedView.Count == 0)
         {
-            string msg = GameText.Format("settings.mods_search_empty", new TextArg("query", _searchField.Text.Trim()));
+            string msg = _searchEmptyText.Format("settings.mods_search_empty", new TextArg("query", _searchField.Text.Trim()));
             RectangleF emptyRect = new(_selectedListRect.X + 18f, _selectedListRect.Y + 24f, _selectedListRect.Width - 36f, 60f);
             NineSliceUiSkin.DrawCenteredTruncatedText(spriteBatch, font, msg, in emptyRect, emptyRect.Width - 16f, UiPalette.TextMuted, black, 0.90f);
             return;
@@ -591,6 +613,7 @@ internal sealed class ModsScene : MenuScene
                 font,
                 black,
                 in rowRect,
+                _selVersionTexts[slot],
                 entry.Name,
                 entry.Version,
                 descText,
@@ -608,6 +631,7 @@ internal sealed class ModsScene : MenuScene
         BitmapFont font,
         ColorRgba black,
         in RectangleF rowRect,
+        CachedText versionCache,
         string name,
         string version,
         string description,
@@ -622,7 +646,7 @@ internal sealed class ModsScene : MenuScene
         float rightEdge = rowRect.Right - (kind == ModPackEmblemKind.Local ? 14f : 34f);
         string verText = string.IsNullOrWhiteSpace(version)
             ? string.Empty
-            : GameText.Format("settings.mods_version", new TextArg("version", version));
+            : versionCache.Format("settings.mods_version", new TextArg("version", version));
         float verWidth = string.IsNullOrEmpty(verText) ? 0f : font.MeasureString(verText, scale: 0.82f).Width;
 
         float nameMaxW = MathF.Max(60f, rightEdge - textX - (verWidth > 0f ? verWidth + 10f : 0f));
@@ -820,6 +844,8 @@ internal sealed class ModsScene : MenuScene
 
     private void RebuildFilteredViews()
     {
+        _lastSearchQuery = _searchField.Text;
+        _lastLocaleVersion = GameText.Current.Version;
         _availableView.Clear();
         _selectedView.Clear();
 
@@ -959,7 +985,7 @@ internal sealed class ModsScene : MenuScene
     private static RectangleF ComputeEmblemRect(in RectangleF rowRect)
         => new(rowRect.X + 10f, rowRect.Y + ((rowRect.Height - EmblemSize) * 0.5f), EmblemSize, EmblemSize);
 
-    private sealed record SelectedPackEntry(
+    private readonly record struct SelectedPackEntry(
         string Id,
         string Name,
         string Version,

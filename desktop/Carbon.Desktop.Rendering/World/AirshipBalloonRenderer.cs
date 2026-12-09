@@ -4,16 +4,16 @@ using System;
 using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Desktop.Rendering.Atmospherics;
+using Carbon.Desktop.Rendering.World.Structures;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Maps.Building;
-using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Streaming;
 
 namespace Carbon.Desktop.Rendering.World;
 
 /// <summary>
-/// Renders anchored <see cref="StructureKind.AirshipBalloon"/> landmarks dynamically on the top foreground layer
+/// Renders anchored <see cref="Carbon.Maps.Building.Structures.StructureKind.AirshipBalloon"/> landmarks dynamically on the top foreground layer
 /// and provides the shared ornate airship artwork for the sky-transfer flight animation (ADR-050).
 /// </summary>
 internal static class AirshipBalloonRenderer
@@ -65,18 +65,22 @@ internal static class AirshipBalloonRenderer
         int maxTy = (int)MathF.Ceiling(maxY / tileSize) + 5;
 
         BuildingGrid buildings = chunkWorld.Buildings;
-        for (int ty = minTy; ty <= maxTy; ty++)
+        if (buildings.StructureCount == 0)
         {
-            for (int tx = minTx; tx <= maxTx; tx++)
-            {
-                if (!buildings.TryGetStructure(tx, ty, out StructureTile st) || st.IsDestroyed || st.Type != StructureKind.AirshipBalloon)
-                {
-                    continue;
-                }
+            return;
+        }
 
-                Vector2 anchor = new((tx + 0.5f) * tileSize, (ty + 0.5f) * tileSize);
-                DrawAirship(batch, lights, anchor, animTime, scale: 1.0f, drawMooring: true, nightFactor, rainIntensity);
+        IReadOnlyList<(int Tx, int Ty)> balloons = VisibleStructureEffectIndex.GetSnapshot(buildings).AirshipBalloons;
+        for (int i = 0; i < balloons.Count; i++)
+        {
+            (int tx, int ty) = balloons[i];
+            if (tx < minTx || tx > maxTx || ty < minTy || ty > maxTy)
+            {
+                continue;
             }
+
+            Vector2 anchor = new((tx + 0.5f) * tileSize, (ty + 0.5f) * tileSize);
+            DrawAirship(batch, lights, anchor, animTime, scale: 1.0f, drawMooring: true, nightFactor, rainIntensity);
         }
     }
 

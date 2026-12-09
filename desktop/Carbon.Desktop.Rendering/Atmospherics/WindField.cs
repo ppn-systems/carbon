@@ -42,11 +42,14 @@ internal static class WindField
     /// <param name="rain">Rain intensity, 0..1.</param>
     /// <param name="scale">The plant's drawn scale (young trees sway less).</param>
     /// <returns>The horizontal lean in world pixels.</returns>
-    public static float Sway(float time, Vector2 position, float rain, float scale)
+    public static float Sway(float time, Vector2 position, float rain, float scale) =>
+        SwayWithStrength(time, position, Strength(time, rain), scale);
+
+    /// <summary>Gets horizontal lean using a frame-precomputed <see cref="Strength"/> scalar.</summary>
+    public static float SwayWithStrength(float time, Vector2 position, float strength, float scale)
     {
         float flutter = MathF.Sin((time * 2.3f) + (position.X * 0.031f) + (position.Y * 0.017f));
         float swing = MathF.Sin((time * 1.25f) + (position.X * 0.013f) + (position.Y * 0.007f));
-        float strength = Strength(time, rain);
         float gust = Gust(time, position);
         return strength * scale * (0.6f + (1.9f * gust) + (0.9f * swing * (0.4f + gust)) + (0.3f * flutter));
     }

@@ -33,6 +33,7 @@ using Carbon.Maps.Data;
 using Carbon.Maps.Hydrology;
 using Carbon.Maps.Landmarks;
 using Carbon.Maps.Props;
+using Carbon.Simulation.ECS;
 using Carbon.Maps.Streaming;
 using Carbon.Desktop.Abstractions.Audio;
 using Carbon.Desktop.VectorArt.Rendering;
@@ -79,10 +80,15 @@ public sealed partial class WorldSceneRenderer : IDisposable
     private readonly List<PointLight> _lights = new(128);
     private readonly BiomeParticleField _biomeParticles = new();
     private SunShadow.State _sun;
-    private readonly List<GroundRenderItem> _groundSortList = new(2048);
-    private readonly List<CanopyRenderItem> _canopySortList = new(1024);
+    private readonly List<GroundSortKey> _groundKeys = new(2048);
+    private readonly List<PropRenderPayload> _groundProps = new(2048);
+    private readonly List<Entity> _groundEntities = new(128);
+    private readonly List<RemoteEntityView> _groundRemotes = new(128);
+    private readonly List<CanopySortKey> _canopyKeys = new(1024);
+    private readonly List<CanopyRenderPayload> _canopyPayloads = new(1024);
     private readonly List<DestroyedPropRenderItem> _remnantList = new(512);
     private readonly List<DamagedPropOverlayMarker> _damagedProps = new(64);
+    private float _frameWindStrength;
 
     private string[] _modVfxDirectories;
     private PointOfInterestResolver? _landmarks;
@@ -397,7 +403,8 @@ public sealed partial class WorldSceneRenderer : IDisposable
 
         // Sun shadows of the trees, on the ground under everything that stands (docs/art/graphics-quality.md).
         _sun = SunShadow.At(_atmosphere.Hour, _atmosphere.Rain, _atmosphere.EffectiveMoonIllumination);
-        Span<CanopyRenderItem> shadowTrees = CollectionsMarshal.AsSpan(_canopySortList);
+        _frameWindStrength = WindField.Strength(_animTime, _atmosphere.Rain);
+        Span<CanopyRenderPayload> shadowTrees = CollectionsMarshal.AsSpan(_canopyPayloads);
         for (int i = 0; i < shadowTrees.Length; i++)
         {
             ref readonly MapProp tree = ref shadowTrees[i].Prop;
@@ -513,22 +520,26 @@ public sealed partial class WorldSceneRenderer : IDisposable
     private void DrawYSortedPass(IWorldReadModel world, float tileSize, bool trample)
     {
         // Pass 3: Strict North-to-South Y-sorted drawing
-        _groundSortList.Sort();
-        Span<GroundRenderItem> groundSpan = CollectionsMarshal.AsSpan(_groundSortList);
-        for (int i = 0; i < groundSpan.Length; i++)
+        _groundKeys.Sort();
+        Span<GroundSortKey> groundKeys = CollectionsMarshal.AsSpan(_groundKeys);
+        Span<PropRenderPayload> props = CollectionsMarshal.AsSpan(_groundProps);
+        Span<Entity> entities = CollectionsMarshal.AsSpan(_groundEntities);
+        Span<RemoteEntityView> remotes = CollectionsMarshal.AsSpan(_groundRemotes);
+        for (int i = 0; i < groundKeys.Length; i++)
         {
-            ref readonly GroundRenderItem item = ref groundSpan[i];
-            switch (item.Kind)
+            ref readonly GroundSortKey key = ref groundKeys[i];
+            switch (key.Kind)
             {
                 case GroundItemKind.Prop:
-                    float swayX = this.GroundPropSwayX(in item.Prop, tileSize, trample);
-                    VectorPropRenderer.DrawGround(_geometryBatch, in item.Prop, _art, item.ShakeOffset, item.HitFlash, swayX);
+                    ref readonly PropRenderPayload propPayload = ref props[key.Index];
+                    float swayX = this.GroundPropSwayX(in propPayload.Prop, tileSize, trample);
+                    VectorPropRenderer.DrawGround(_geometryBatch, in propPayload.Prop, _art, propPayload.ShakeOffset, propPayload.HitFlash, swayX);
                     break;
                 case GroundItemKind.LocalEntity:
-                    _actors.DrawLocalEntity(_geometryBatch, world, item.Entity, in _sun, _impact, this.Feel, this.PreviewDowned, _animTime);
+                    _actors.DrawLocalEntity(_geometryBatch, world, entities[key.Index], in _sun, _impact, this.Feel, this.PreviewDowned, _animTime);
                     break;
                 case GroundItemKind.RemoteEntity:
-                    _actors.DrawRemoteEntity(_geometryBatch, world, in item.Remote, in _sun, _impact, this.Feel, _atmosphere, _lights, _animTime);
+                    _actors.DrawRemoteEntity(_geometryBatch, world, in remotes[key.Index], in _sun, _impact, this.Feel, _atmosphere, _lights, _animTime);
                     break;
                 default:
                     break;
@@ -546,13 +557,14 @@ public sealed partial class WorldSceneRenderer : IDisposable
 
     private void DrawCanopies(Vector2 playerPos)
     {
-        _canopySortList.Sort();
-        Span<CanopyRenderItem> canopySpan = CollectionsMarshal.AsSpan(_canopySortList);
-        for (int i = 0; i < canopySpan.Length; i++)
+        _canopyKeys.Sort();
+        Span<CanopySortKey> canopyKeys = CollectionsMarshal.AsSpan(_canopyKeys);
+        Span<CanopyRenderPayload> payloads = CollectionsMarshal.AsSpan(_canopyPayloads);
+        for (int i = 0; i < canopyKeys.Length; i++)
         {
-            ref readonly CanopyRenderItem canopyItem = ref canopySpan[i];
+            ref readonly CanopyRenderPayload canopyItem = ref payloads[canopyKeys[i].Index];
             MapProp tree = canopyItem.Prop;
-            float sway = WindField.Sway(_animTime, tree.WorldPosition, _atmosphere.Rain, tree.Scale);
+            float sway = WindField.SwayWithStrength(_animTime, tree.WorldPosition, _frameWindStrength, tree.Scale);
             byte alpha = tree.IsUnderCanopy(playerPos) ? (byte)90 : (byte)255;
             VectorPropRenderer.DrawCanopy(_geometryBatch, in tree, _art, alpha, sway + canopyItem.ShakeX, canopyItem.DamageTilt);
             if (alpha == 255)
@@ -560,7 +572,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
                 // Leaves leave the canopy centre and land on the ground about 12 units below the prop origin.
                 Vector2 canopy = tree.WorldPosition + new Vector2(sway, tree.CanopyOffsetY);
                 uint seed = ((uint)(int)tree.WorldPositionX * 73856093u) ^ ((uint)(int)tree.WorldPositionY * 19349663u);
-                FallingLeaves.Draw(_geometryBatch, in tree, seed, canopy, (12f * tree.Scale) - tree.CanopyOffsetY, _animTime, _atmosphere.Rain);
+                FallingLeaves.Draw(_geometryBatch, in tree, seed, canopy, (12f * tree.Scale) - tree.CanopyOffsetY, _animTime, _atmosphere.Rain, _frameWindStrength);
             }
         }
     }

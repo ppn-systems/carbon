@@ -26,6 +26,28 @@ public sealed class GeometryBatch : IDisposable
     /// <summary>Largest convex polygon accepted by <see cref="FillConvexPolygonBanded"/>.</summary>
     public const int MaxBandedVertices = ConvexBandClipper.MaxInputVertices;
 
+    private const int MaxLutSegments = 64;
+    private static readonly Vector2[][] s_unitCircleLut = BuildUnitCircleLut(MaxLutSegments);
+
+    private static Vector2[][] BuildUnitCircleLut(int maxSegments)
+    {
+        Vector2[][] table = new Vector2[maxSegments][];
+        for (int s = 3; s < maxSegments; s++)
+        {
+            Vector2[] points = new Vector2[s];
+            float step = MathF.PI * 2.0f / s;
+            for (int i = 0; i < s; i++)
+            {
+                float angle = i * step;
+                points[i] = new Vector2(MathF.Cos(angle), MathF.Sin(angle));
+            }
+
+            table[s] = points;
+        }
+
+        return table;
+    }
+
     private readonly IGraphicsDevice _device;
     private readonly GlStateCache _stateCache;
     private readonly VertexBuffer<VertexColor> _vbo;
@@ -230,16 +252,41 @@ public sealed class GeometryBatch : IDisposable
         this.EnsureActive();
         ArgumentOutOfRangeException.ThrowIfLessThan(segments, 3, nameof(segments));
 
-        float angleStep = MathF.PI * 2.0f / segments;
-        Vector2 previousPoint = center + new Vector2(radius, 0f);
+        Vector2 startPoint = center + new Vector2(radius, 0f);
+        Vector2 previousPoint = startPoint;
 
-        for (int i = 1; i <= segments; i++)
+        if ((uint)segments < (uint)s_unitCircleLut.Length)
         {
-            float angle = i * angleStep;
-            Vector2 currentPoint = center + new Vector2(MathF.Cos(angle) * radius, MathF.Sin(angle) * radius);
+            Vector2[] unit = s_unitCircleLut[segments];
+            for (int i = 1; i < segments; i++)
+            {
+                Vector2 currentPoint = center + (unit[i] * radius);
+                this.DrawLine(previousPoint, currentPoint, color, thickness, depth);
+                previousPoint = currentPoint;
+            }
+
+            this.DrawLine(previousPoint, startPoint, color, thickness, depth);
+            return;
+        }
+
+        float angleStep = MathF.PI * 2.0f / segments;
+        float cosStep = MathF.Cos(angleStep);
+        float sinStep = MathF.Sin(angleStep);
+        float c = 1f;
+        float s = 0f;
+
+        for (int i = 1; i < segments; i++)
+        {
+            float nextC = (c * cosStep) - (s * sinStep);
+            float nextS = (s * cosStep) + (c * sinStep);
+            c = nextC;
+            s = nextS;
+            Vector2 currentPoint = center + new Vector2(c * radius, s * radius);
             this.DrawLine(previousPoint, currentPoint, color, thickness, depth);
             previousPoint = currentPoint;
         }
+
+        this.DrawLine(previousPoint, startPoint, color, thickness, depth);
     }
 
     /// <summary>
@@ -250,36 +297,8 @@ public sealed class GeometryBatch : IDisposable
     /// <param name="color">Fill color.</param>
     /// <param name="segments">Number of triangle segments.</param>
     /// <param name="depth">Depth coordinate.</param>
-    public void FillCircle(Vector2 center, float radius, ColorRgba color, int segments = 32, float depth = 0f)
-    {
-        this.EnsureActive();
-        ArgumentOutOfRangeException.ThrowIfLessThan(segments, 3, nameof(segments));
-
-        this.EnsureCapacity(segments + 1, segments * 3);
-
-        uint packedColor = color.PackedValue;
-        uint centerIndex = (uint)_vertexCount;
-        _vertices[_vertexCount++] = new VertexColor(center.X, center.Y, depth, packedColor);
-
-        float angleStep = MathF.PI * 2.0f / segments;
-        uint firstPerimeterIndex = (uint)_vertexCount;
-
-        for (int i = 0; i < segments; i++)
-        {
-            float angle = i * angleStep;
-            float px = center.X + (MathF.Cos(angle) * radius);
-            float py = center.Y + (MathF.Sin(angle) * radius);
-            _vertices[_vertexCount++] = new VertexColor(px, py, depth, packedColor);
-        }
-
-        for (uint i = 0; i < (uint)segments; i++)
-        {
-            uint next = (i + 1) % (uint)segments;
-            _indices[_indexCount++] = centerIndex;
-            _indices[_indexCount++] = firstPerimeterIndex + i;
-            _indices[_indexCount++] = firstPerimeterIndex + next;
-        }
-    }
+    public void FillCircle(Vector2 center, float radius, ColorRgba color, int segments = 32, float depth = 0f) =>
+        this.FillRadialGradient(center, radius, color, color, segments, scaleY: 1f, depth);
 
     /// <summary>
     /// Draws a filled circle whose colour blends from <paramref name="innerColor"/> at the centre to
@@ -303,12 +322,39 @@ public sealed class GeometryBatch : IDisposable
         uint centerIndex = (uint)_vertexCount;
         _vertices[_vertexCount++] = new VertexColor(center.X, center.Y, depth, innerColor.PackedValue);
 
-        float angleStep = MathF.PI * 2.0f / segments;
         uint firstPerimeterIndex = (uint)_vertexCount;
-        for (int i = 0; i < segments; i++)
+        float scaledRadiusY = radius * scaleY;
+        if ((uint)segments < (uint)s_unitCircleLut.Length)
         {
-            float angle = i * angleStep;
-            _vertices[_vertexCount++] = new VertexColor(center.X + (MathF.Cos(angle) * radius), center.Y + (MathF.Sin(angle) * radius * scaleY), depth, rimColor);
+            Vector2[] unit = s_unitCircleLut[segments];
+            for (int i = 0; i < segments; i++)
+            {
+                _vertices[_vertexCount++] = new VertexColor(
+                    center.X + (unit[i].X * radius),
+                    center.Y + (unit[i].Y * scaledRadiusY),
+                    depth,
+                    rimColor);
+            }
+        }
+        else
+        {
+            float angleStep = MathF.PI * 2.0f / segments;
+            float cosStep = MathF.Cos(angleStep);
+            float sinStep = MathF.Sin(angleStep);
+            float c = 1f;
+            float s = 0f;
+            for (int i = 0; i < segments; i++)
+            {
+                _vertices[_vertexCount++] = new VertexColor(
+                    center.X + (c * radius),
+                    center.Y + (s * scaledRadiusY),
+                    depth,
+                    rimColor);
+                float nextC = (c * cosStep) - (s * sinStep);
+                float nextS = (s * cosStep) + (c * sinStep);
+                c = nextC;
+                s = nextS;
+            }
         }
 
         for (uint i = 0; i < (uint)segments; i++)

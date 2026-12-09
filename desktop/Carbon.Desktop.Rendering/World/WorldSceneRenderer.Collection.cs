@@ -38,8 +38,12 @@ public sealed partial class WorldSceneRenderer
         int aimTileX,
         int aimTileY)
     {
-        _groundSortList.Clear();
-        _canopySortList.Clear();
+        _groundKeys.Clear();
+        _groundProps.Clear();
+        _groundEntities.Clear();
+        _groundRemotes.Clear();
+        _canopyKeys.Clear();
+        _canopyPayloads.Clear();
         _remnantList.Clear();
         _damagedProps.Clear();
 
@@ -82,7 +86,9 @@ public sealed partial class WorldSceneRenderer
                     hitFlash = Math.Clamp(frac * 0.72f, 0f, 0.72f);
                 }
 
-                _groundSortList.Add(new GroundRenderItem(prop.GroundFootprintY, in prop, shakeOffset, hitFlash));
+                int propIdx = _groundProps.Count;
+                _groundProps.Add(new PropRenderPayload(in prop, shakeOffset, hitFlash));
+                _groundKeys.Add(new GroundSortKey(prop.GroundFootprintY, GroundItemKind.Prop, propIdx));
                 if (VectorPropRenderer.TryGetLight(in prop, _art, out Vector2 propLightPos, out float propLightRadius, out ColorRgba propLightColor, out float propLightIntensity))
                 {
                     _lights.Add(new PointLight(propLightPos, propLightRadius, propLightColor, propLightIntensity));
@@ -92,7 +98,9 @@ public sealed partial class WorldSceneRenderer
                 {
                     float hpRatio = prop.Destructibility.IsDestructible ? prop.Destructibility.HealthPercentage : 1f;
                     float damageTilt = hpRatio < 0.99f ? (1f - hpRatio) * ((propWx & 1) == 0 ? 5.5f : -5.5f) : 0f;
-                    _canopySortList.Add(new CanopyRenderItem(prop.WorldPositionY, in prop, shakeOffset.X, damageTilt));
+                    int canopyIdx = _canopyPayloads.Count;
+                    _canopyPayloads.Add(new CanopyRenderPayload(in prop, shakeOffset.X, damageTilt));
+                    _canopyKeys.Add(new CanopySortKey(prop.WorldPositionY, canopyIdx));
                 }
 
                 bool isHovered = hasAimTile && propWx == aimTileX && propWy == aimTileY;
@@ -131,7 +139,9 @@ public sealed partial class WorldSceneRenderer
 
             ref readonly Transform2D trans = ref sim.Entities.GetTransform(entity);
             ref readonly Collider2D col = ref sim.Entities.GetCollider(entity);
-            _groundSortList.Add(new GroundRenderItem(trans.Position.Y + col.Radius, entity));
+            int entIdx = _groundEntities.Count;
+            _groundEntities.Add(entity);
+            _groundKeys.Add(new GroundSortKey(trans.Position.Y + col.Radius, GroundItemKind.LocalEntity, entIdx));
             this.AddActorFeet(trans.Position, viewCenter);
         }
 
@@ -142,7 +152,9 @@ public sealed partial class WorldSceneRenderer
             if (remote.Position.X + 64f >= minX && remote.Position.X - 64f <= maxX &&
                 remote.Position.Y + 64f >= minY && remote.Position.Y - 64f <= maxY)
             {
-                _groundSortList.Add(new GroundRenderItem(remote.Position.Y + remote.Radius, in remote));
+                int remIdx = _groundRemotes.Count;
+                _groundRemotes.Add(remote);
+                _groundKeys.Add(new GroundSortKey(remote.Position.Y + remote.Radius, GroundItemKind.RemoteEntity, remIdx));
                 this.AddActorFeet(remote.Position, viewCenter);
             }
         }
@@ -183,7 +195,7 @@ public sealed partial class WorldSceneRenderer
             return 0f;
         }
 
-        float swayX = WindField.Sway(_animTime, prop.WorldPosition, _atmosphere.Rain, prop.Scale) * 0.5f;
+        float swayX = WindField.SwayWithStrength(_animTime, prop.WorldPosition, _frameWindStrength, prop.Scale) * 0.5f;
         if (!bendEnabled)
         {
             return swayX;
@@ -287,63 +299,51 @@ public sealed partial class WorldSceneRenderer
         RemoteEntity = 2,
     }
 
-    private readonly struct GroundRenderItem : IComparable<GroundRenderItem>
+    private readonly struct GroundSortKey : IComparable<GroundSortKey>
     {
         public readonly float SortY;
+        public readonly int Index;
         public readonly GroundItemKind Kind;
-        public readonly MapProp Prop;
-        public readonly Vector2 ShakeOffset;
-        public readonly float HitFlash;
-        public readonly Entity Entity;
-        public readonly RemoteEntityView Remote;
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public GroundRenderItem(float sortY, in MapProp prop, Vector2 shakeOffset, float hitFlash)
+        public GroundSortKey(float sortY, GroundItemKind kind, int index)
         {
             this.SortY = sortY;
-            this.Kind = GroundItemKind.Prop;
-            this.Prop = prop;
-            this.ShakeOffset = shakeOffset;
-            this.HitFlash = hitFlash;
+            this.Kind = kind;
+            this.Index = index;
         }
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public GroundRenderItem(float sortY, Entity entity)
-        {
-            this.SortY = sortY;
-            this.Kind = GroundItemKind.LocalEntity;
-            this.Entity = entity;
-        }
-
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public GroundRenderItem(float sortY, in RemoteEntityView remote)
-        {
-            this.SortY = sortY;
-            this.Kind = GroundItemKind.RemoteEntity;
-            this.Remote = remote;
-        }
-
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public int CompareTo(GroundRenderItem other) => this.SortY.CompareTo(other.SortY);
+        public int CompareTo(GroundSortKey other) => this.SortY.CompareTo(other.SortY);
     }
 
-    private readonly struct CanopyRenderItem : IComparable<CanopyRenderItem>
+    private readonly struct PropRenderPayload(in MapProp prop, Vector2 shakeOffset, float hitFlash)
+    {
+        public readonly MapProp Prop = prop;
+        public readonly Vector2 ShakeOffset = shakeOffset;
+        public readonly float HitFlash = hitFlash;
+    }
+
+    private readonly struct CanopySortKey : IComparable<CanopySortKey>
     {
         public readonly float SortY;
-        public readonly MapProp Prop;
-        public readonly float ShakeX;
-        public readonly float DamageTilt;
+        public readonly int Index;
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public CanopyRenderItem(float sortY, in MapProp prop, float shakeX, float damageTilt)
+        public CanopySortKey(float sortY, int index)
         {
             this.SortY = sortY;
-            this.Prop = prop;
-            this.ShakeX = shakeX;
-            this.DamageTilt = damageTilt;
+            this.Index = index;
         }
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public int CompareTo(CanopyRenderItem other) => this.SortY.CompareTo(other.SortY);
+        public int CompareTo(CanopySortKey other) => this.SortY.CompareTo(other.SortY);
+    }
+
+    private readonly struct CanopyRenderPayload(in MapProp prop, float shakeX, float damageTilt)
+    {
+        public readonly MapProp Prop = prop;
+        public readonly float ShakeX = shakeX;
+        public readonly float DamageTilt = damageTilt;
     }
 }

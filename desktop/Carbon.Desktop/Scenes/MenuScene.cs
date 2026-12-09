@@ -42,6 +42,7 @@ internal abstract class MenuScene : GameScene
 
     private readonly IMenuSceneCapture? _capture;
     private readonly MenuTransition _transition;
+    private readonly CachedText _modSyncText = new();
     private IInputState? _boundInput;
     private float _backspaceHoldTime;
     private float _backspaceRepeatTime;
@@ -334,7 +335,7 @@ internal abstract class MenuScene : GameScene
 
         if (this.Flow.Session.ServerModAssetSyncProgress is { IsSyncing: true } syncProgress)
         {
-            DrawModSyncPill(spriteBatch, skin, geometry, font, in proj, canvasWidth, in syncProgress);
+            this.DrawModSyncPill(spriteBatch, skin, geometry, font, in proj, canvasWidth, in syncProgress);
         }
 
         base.Render(context, spriteBatch, dt);
@@ -519,7 +520,7 @@ internal abstract class MenuScene : GameScene
         this.OnCharacter(ch);
     }
 
-    private static void DrawModSyncPill(
+    private void DrawModSyncPill(
         SpriteBatch spriteBatch,
         NineSliceUiSkin skin,
         GeometryBatch geometry,
@@ -529,7 +530,7 @@ internal abstract class MenuScene : GameScene
         in ModAssetSyncProgress progress)
     {
         int percent = (int)MathF.Round(progress.Fraction * 100f);
-        string text = GameText.Format(
+        string text = _modSyncText.Format(
             "hud.mod_sync_progress",
             new TextArg("done", progress.CompletedFiles),
             new TextArg("total", progress.TotalFiles),
