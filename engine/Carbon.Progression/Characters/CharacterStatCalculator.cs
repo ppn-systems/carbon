@@ -18,8 +18,8 @@ namespace Carbon.Progression.Characters;
 public static class CharacterStatCalculator
 {
     /// <summary>
-    /// Computes derived stats from <paramref name="config"/> (<c>progression.json</c>): base and per-level growth,
-    /// attribute allocations, equipped armor and accessories (slots <c>36..41</c>) and the held weapon, with caps applied.
+    /// Computes derived stats from <paramref name="config"/> (<c>progression.json</c>): base stats, attribute
+    /// allocations, race modifiers, equipped armor and accessories (slots <c>36..41</c>), and the held weapon, with caps applied.
     /// </summary>
     /// <param name="rules">Item rules (armor and weapon stats).</param>
     /// <param name="config">Progression tuning.</param>
@@ -40,7 +40,7 @@ public static class CharacterStatCalculator
     {
         ArgumentNullException.ThrowIfNull(config);
         GearStatBonus gear = SumGear(rules, inventory, selectedHotbarSlot, level);
-        return config.ComputeStats(level, progression, in gear, raceModifiers);
+        return config.ComputeStats(progression, in gear, raceModifiers);
     }
 
     /// <summary>
