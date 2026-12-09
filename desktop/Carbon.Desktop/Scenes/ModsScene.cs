@@ -45,19 +45,11 @@ internal sealed class ModsScene : MenuScene
     private static readonly ColorRgba s_lockedRowFill = new(15, 21, 32, 236);
     private static readonly ColorRgba s_selectedBrassWash = new(212, 186, 130, 18);
     private static readonly ColorRgba s_headerStripFill = new(14, 19, 29, 232);
-    private static readonly ColorRgba s_artPillFill = new(24, 72, 56, 225);
-    private static readonly ColorRgba s_artPillBorder = new(82, 168, 128, 225);
-    private static readonly ColorRgba s_cfgPillFill = new(78, 56, 24, 225);
-    private static readonly ColorRgba s_cfgPillBorder = new(184, 140, 68, 225);
-    private static readonly ColorRgba s_scrPillFill = new(58, 38, 86, 225);
-    private static readonly ColorRgba s_scrPillBorder = new(152, 114, 212, 225);
     private static readonly ColorRgba s_serverPillFill = new(18, 66, 76, 232);
     private static readonly ColorRgba s_serverPillBorder = new(78, 178, 186, 232);
     private static readonly ColorRgba s_basePillFill = new(60, 50, 28, 232);
     private static readonly ColorRgba s_basePillBorder = new(178, 146, 76, 232);
     private static readonly ColorRgba s_warnBorder = new(214, 142, 56, 235);
-    private static readonly ColorRgba s_warnPillFill = new(92, 52, 20, 235);
-    private static readonly ColorRgba s_warnPillBorder = new(226, 152, 62, 235);
     private static readonly ColorRgba s_warnTextColor = new(250, 198, 108, 255);
 
     private readonly Func<GameScene> _back;
@@ -446,14 +438,20 @@ internal sealed class ModsScene : MenuScene
                 ModPackEmblemRenderer.DrawAvailableOverlay(geometry, in emblemRect, emblemRect.Contains(mousePos));
             }
 
-            DrawCapabilityPillsGeometry(
+            SettingsModsPage.DrawCapabilityPillsGeometry(
                 geometry,
                 font,
                 in rowRect,
                 item.HasAssets,
                 item.HasConfig,
                 item.HasScripts,
-                SettingsModsPage.ResolveWarnBadge(item));
+                SettingsModsPage.ResolveWarnBadge(item),
+                rightInset: 14f,
+                bottomOffset: 27f,
+                pillHeight: 18f,
+                pillPad: 12f,
+                pillGap: 6f,
+                scale: 0.78f);
         }
     }
 
@@ -509,14 +507,20 @@ internal sealed class ModsScene : MenuScene
             }
             else if (entry.LocalItem is not null)
             {
-                DrawCapabilityPillsGeometry(
+                SettingsModsPage.DrawCapabilityPillsGeometry(
                     geometry,
                     font,
                     in rowRect,
                     entry.LocalItem.HasAssets,
                     entry.LocalItem.HasConfig,
                     entry.LocalItem.HasScripts,
-                    SettingsModsPage.ResolveWarnBadge(entry.LocalItem));
+                    SettingsModsPage.ResolveWarnBadge(entry.LocalItem),
+                    rightInset: 14f,
+                    bottomOffset: 27f,
+                    pillHeight: 18f,
+                    pillPad: 12f,
+                    pillGap: 6f,
+                    scale: 0.78f);
             }
         }
     }
@@ -661,7 +665,21 @@ internal sealed class ModsScene : MenuScene
 
         if (kind == ModPackEmblemKind.Local)
         {
-            DrawCapabilityBadgesText(spriteBatch, font, black, in rowRect, hasAssets, hasConfig, hasScripts, warnBadge);
+            SettingsModsPage.DrawCapabilityBadgesText(
+                spriteBatch,
+                font,
+                black,
+                in rowRect,
+                hasAssets,
+                hasConfig,
+                hasScripts,
+                warnBadge,
+                rightInset: 14f,
+                bottomOffset: 27f,
+                pillHeight: 18f,
+                pillPad: 12f,
+                pillGap: 6f,
+                scale: 0.78f);
         }
         else
         {
@@ -671,109 +689,6 @@ internal sealed class ModsScene : MenuScene
             float pillW = font.MeasureString(badgeText, scale: 0.78f).Width + 14f;
             RectangleF pill = new(rowRect.Right - pillW - 14f, rowRect.Bottom - 27f, pillW, 18f);
             NineSliceUiSkin.DrawCenteredText(spriteBatch, font, badgeText, in pill, UiPalette.TextPrimary, black, 0.78f);
-        }
-    }
-
-    private static void DrawCapabilityPillsGeometry(
-        GeometryBatch geometry,
-        BitmapFont font,
-        in RectangleF rowRect,
-        bool hasAssets,
-        bool hasConfig,
-        bool hasScripts,
-        string? warnBadge)
-    {
-        float cursorX = rowRect.Right - 14f;
-        float pillY = rowRect.Bottom - 27f;
-
-        if (hasScripts)
-        {
-            string label = GameText.Get("settings.mods_badge_scripts");
-            float w = font.MeasureString(label, scale: 0.78f).Width + 12f;
-            cursorX -= w;
-            RectangleF pill = new(cursorX, pillY, w, 18f);
-            ModPackEmblemRenderer.DrawPill(geometry, in pill, s_scrPillFill, s_scrPillBorder);
-            cursorX -= 6f;
-        }
-
-        if (hasConfig)
-        {
-            string label = GameText.Get("settings.mods_badge_config");
-            float w = font.MeasureString(label, scale: 0.78f).Width + 12f;
-            cursorX -= w;
-            RectangleF pill = new(cursorX, pillY, w, 18f);
-            ModPackEmblemRenderer.DrawPill(geometry, in pill, s_cfgPillFill, s_cfgPillBorder);
-            cursorX -= 6f;
-        }
-
-        if (hasAssets)
-        {
-            string label = GameText.Get("settings.mods_badge_assets");
-            float w = font.MeasureString(label, scale: 0.78f).Width + 12f;
-            cursorX -= w;
-            RectangleF pill = new(cursorX, pillY, w, 18f);
-            ModPackEmblemRenderer.DrawPill(geometry, in pill, s_artPillFill, s_artPillBorder);
-            cursorX -= 6f;
-        }
-
-        if (!string.IsNullOrEmpty(warnBadge))
-        {
-            float w = font.MeasureString(warnBadge, scale: 0.78f).Width + 12f;
-            cursorX -= w;
-            RectangleF pill = new(cursorX, pillY, w, 18f);
-            ModPackEmblemRenderer.DrawPill(geometry, in pill, s_warnPillFill, s_warnPillBorder);
-        }
-    }
-
-    private static void DrawCapabilityBadgesText(
-        SpriteBatch spriteBatch,
-        BitmapFont font,
-        ColorRgba black,
-        in RectangleF rowRect,
-        bool hasAssets,
-        bool hasConfig,
-        bool hasScripts,
-        string? warnBadge)
-    {
-        float cursorX = rowRect.Right - 14f;
-        float pillY = rowRect.Bottom - 27f;
-
-        if (hasScripts)
-        {
-            string label = GameText.Get("settings.mods_badge_scripts");
-            float w = font.MeasureString(label, scale: 0.78f).Width + 12f;
-            cursorX -= w;
-            RectangleF pill = new(cursorX, pillY, w, 18f);
-            NineSliceUiSkin.DrawCenteredText(spriteBatch, font, label, in pill, UiPalette.TextPrimary, black, 0.78f);
-            cursorX -= 6f;
-        }
-
-        if (hasConfig)
-        {
-            string label = GameText.Get("settings.mods_badge_config");
-            float w = font.MeasureString(label, scale: 0.78f).Width + 12f;
-            cursorX -= w;
-            RectangleF pill = new(cursorX, pillY, w, 18f);
-            NineSliceUiSkin.DrawCenteredText(spriteBatch, font, label, in pill, UiPalette.TextPrimary, black, 0.78f);
-            cursorX -= 6f;
-        }
-
-        if (hasAssets)
-        {
-            string label = GameText.Get("settings.mods_badge_assets");
-            float w = font.MeasureString(label, scale: 0.78f).Width + 12f;
-            cursorX -= w;
-            RectangleF pill = new(cursorX, pillY, w, 18f);
-            NineSliceUiSkin.DrawCenteredText(spriteBatch, font, label, in pill, UiPalette.TextPrimary, black, 0.78f);
-            cursorX -= 6f;
-        }
-
-        if (!string.IsNullOrEmpty(warnBadge))
-        {
-            float w = font.MeasureString(warnBadge, scale: 0.78f).Width + 12f;
-            cursorX -= w;
-            RectangleF pill = new(cursorX, pillY, w, 18f);
-            NineSliceUiSkin.DrawCenteredText(spriteBatch, font, warnBadge, in pill, s_warnTextColor, black, 0.78f);
         }
     }
 

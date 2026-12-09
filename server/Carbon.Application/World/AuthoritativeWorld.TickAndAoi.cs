@@ -277,8 +277,7 @@ public sealed partial class AuthoritativeWorld
         bool isMoving = !movementLocked && (inputMoving || this.IsPlayerMovingLocked(state));
         float staminaRegenMult = _statusEffects.GetStaminaRegenMultiplier(state.Entity)
             * (1f + MathF.Min(MaxEnchantStaminaRegen, state.Enchants.Fraction(EnchantEffect.StaminaRegenPercent)));
-        if (state.RestMode == RestMode.SleepingComfortable &&
-            RoomRoleClassifier.Classify(_chunkWorld.Buildings, state.RestBedTileX, state.RestBedTileY).Role == RoomRole.Bedroom)
+        if (state.RestMode == RestMode.SleepingComfortable && this.IsBedroomCachedLocked(state))
         {
             staminaRegenMult *= 1.25f;
         }
@@ -340,6 +339,20 @@ public sealed partial class AuthoritativeWorld
             _ = _lootPickup.TryPickup(state, state.PendingPickupLootId, 84f * 84f);
             state.PendingPickupLootId = 0UL;
         }
+    }
+
+    private bool IsBedroomCachedLocked(PlayerState state)
+    {
+        int rev = _chunkWorld.Buildings.Revision;
+        if (state.RestRoomRevision != rev || state.RestRoomBedX != state.RestBedTileX || state.RestRoomBedY != state.RestBedTileY)
+        {
+            state.RestIsBedroom = RoomRoleClassifier.Classify(_chunkWorld.Buildings, state.RestBedTileX, state.RestBedTileY).Role == RoomRole.Bedroom;
+            state.RestRoomRevision = rev;
+            state.RestRoomBedX = state.RestBedTileX;
+            state.RestRoomBedY = state.RestBedTileY;
+        }
+
+        return state.RestIsBedroom;
     }
 
     /// <inheritdoc/>

@@ -249,11 +249,11 @@ public sealed class NeedsConfig
         this.RestActivity.Validate("restActivity");
     }
 
-    internal static void RequireRange(float value, float min, float max, string name)
+    internal static void RequireRange(float value, float min, float max, string name, string file = "needs.json")
     {
         if (!float.IsFinite(value) || value < min || value > max)
         {
-            throw new InvalidDataException($"needs.json '{name}' = {value} is outside [{min}, {max}].");
+            throw new InvalidDataException($"{file} '{name}' = {value} is outside [{min}, {max}].");
         }
     }
 }

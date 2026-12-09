@@ -31,6 +31,8 @@ internal sealed class CharacterSheetModalWidget
     private readonly CharacterStatsPreview _preview = new();
     private readonly CachedText _levelText = new();
     private readonly CachedLabel<(string Hero, string Level, HeroArchetypeClass Class, int Version)> _identity = new();
+    private readonly CachedLabel<(ulong Xp, ulong Next, int Version)> _xpText = new();
+    private readonly CachedText _pointsBadge = new();
     private readonly CachedLabel<(string Name, int Points, bool Previewing)>[] _attributeRows = CachedLabel<(string Name, int Points, bool Previewing)>.Rows(CharacterStatsPreview.Attributes.Length);
 
     public bool ContainsPoint(Vector2 mousePos, int viewportWidth, int viewportHeight)
@@ -190,10 +192,12 @@ internal sealed class CharacterSheetModalWidget
             ts);
 
         RectangleF xpTrack = GetXpTrackRect(in layout);
-        string xpText = GameText.Format(
-            "character.xp",
-            new TextArg("xp", world.LocalPlayerExperience.ToString("N0", CultureInfo.InvariantCulture)),
-            new TextArg("next", world.LocalPlayerXpToNext.ToString("N0", CultureInfo.InvariantCulture)));
+        string xpText = _xpText.Get(
+            (world.LocalPlayerExperience, world.LocalPlayerXpToNext, GameText.Current.Version),
+            static k => GameText.Format(
+                "character.xp",
+                new TextArg("xp", k.Xp.ToString("N0", CultureInfo.InvariantCulture)),
+                new TextArg("next", k.Next.ToString("N0", CultureInfo.InvariantCulture))));
         spriteBatch.DrawOutlinedString(
             numericFont,
             NineSliceUiSkin.TruncateToWidth(numericFont, xpText, idW, ts),
@@ -218,7 +222,7 @@ internal sealed class CharacterSheetModalWidget
             1,
             layout.TitleScale);
 
-        string pointsText = GameText.Format("character.points_badge", new TextArg("count", unspentAp));
+        string pointsText = _pointsBadge.Format("character.points_badge", new TextArg("count", unspentAp));
         float pointsW = numericFont.MeasureString(pointsText, scale: ts).Width;
         spriteBatch.DrawOutlinedString(
             numericFont,

@@ -5,6 +5,7 @@ using System.Collections.Frozen;
 using System.Collections.Generic;
 using System.IO;
 using System.Text.Json;
+using Carbon.Maps.Hydrology;
 
 namespace Carbon.Maps.Props.Growth;
 
@@ -177,11 +178,6 @@ public sealed class PropRegrowthRules
             ? value.GetSingle()
             : throw new InvalidDataException($"props.json is missing '{name}'.");
 
-    private static void Range(float value, float min, float max, string name)
-    {
-        if (!float.IsFinite(value) || value < min || value > max)
-        {
-            throw new InvalidDataException($"props.json '{name}' = {value} is outside [{min}, {max}].");
-        }
-    }
+    private static void Range(float value, float min, float max, string name) =>
+        WaterRules.Range(value, min, max, name, "props.json");
 }

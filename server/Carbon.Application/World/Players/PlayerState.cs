@@ -98,6 +98,10 @@ internal sealed class PlayerState(
     public RestMode RestMode { get; set; }
     public int RestBedTileX { get; set; }
     public int RestBedTileY { get; set; }
+    public int RestRoomRevision { get; set; } = -1;
+    public int RestRoomBedX { get; set; }
+    public int RestRoomBedY { get; set; }
+    public bool RestIsBedroom { get; set; }
     public BuildJob Build { get; } = new();
 
     /// <summary>Server-authoritative gold/diamond balances (in-memory until a persistence ADR lands).</summary>

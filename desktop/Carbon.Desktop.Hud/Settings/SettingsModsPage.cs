@@ -576,58 +576,66 @@ internal static class SettingsModsPage
         }
     }
 
-    private static void DrawCapabilityPillsGeometry(
+    internal static void DrawCapabilityPillsGeometry(
         GeometryBatch geometry,
         BitmapFont font,
         in RectangleF rowRect,
         bool hasAssets,
         bool hasConfig,
         bool hasScripts,
-        string? warnBadge)
+        string? warnBadge,
+        float rightInset = 10f,
+        float bottomOffset = 22f,
+        float pillHeight = 15f,
+        float pillPad = 10f,
+        float pillGap = 4f,
+        float scale = 0.72f)
     {
-        float cursorX = rowRect.Right - 10f;
-        float pillY = rowRect.Bottom - 22f;
+        float cursorX = rowRect.Right - rightInset;
+        float pillY = rowRect.Bottom - bottomOffset;
 
         if (hasScripts)
         {
-            string label = GameText.Get("settings.mods_badge_scripts");
-            float w = font.MeasureString(label, TextLayoutOptions.Default, 0.72f).Width + 10f;
-            cursorX -= w;
-            RectangleF pill = new(cursorX, pillY, w, 15f);
-            ModPackEmblemRenderer.DrawPill(geometry, in pill, s_scrPillFill, s_scrPillBorder);
-            cursorX -= 4f;
+            DrawCapabilityPill(geometry, font, GameText.Get("settings.mods_badge_scripts"), ref cursorX, pillY, pillHeight, pillPad, pillGap, scale, s_scrPillFill, s_scrPillBorder);
         }
 
         if (hasConfig)
         {
-            string label = GameText.Get("settings.mods_badge_config");
-            float w = font.MeasureString(label, TextLayoutOptions.Default, 0.72f).Width + 10f;
-            cursorX -= w;
-            RectangleF pill = new(cursorX, pillY, w, 15f);
-            ModPackEmblemRenderer.DrawPill(geometry, in pill, s_cfgPillFill, s_cfgPillBorder);
-            cursorX -= 4f;
+            DrawCapabilityPill(geometry, font, GameText.Get("settings.mods_badge_config"), ref cursorX, pillY, pillHeight, pillPad, pillGap, scale, s_cfgPillFill, s_cfgPillBorder);
         }
 
         if (hasAssets)
         {
-            string label = GameText.Get("settings.mods_badge_assets");
-            float w = font.MeasureString(label, TextLayoutOptions.Default, 0.72f).Width + 10f;
-            cursorX -= w;
-            RectangleF pill = new(cursorX, pillY, w, 15f);
-            ModPackEmblemRenderer.DrawPill(geometry, in pill, s_artPillFill, s_artPillBorder);
-            cursorX -= 4f;
+            DrawCapabilityPill(geometry, font, GameText.Get("settings.mods_badge_assets"), ref cursorX, pillY, pillHeight, pillPad, pillGap, scale, s_artPillFill, s_artPillBorder);
         }
 
         if (!string.IsNullOrEmpty(warnBadge))
         {
-            float w = font.MeasureString(warnBadge, TextLayoutOptions.Default, 0.72f).Width + 10f;
-            cursorX -= w;
-            RectangleF pill = new(cursorX, pillY, w, 15f);
-            ModPackEmblemRenderer.DrawPill(geometry, in pill, s_warnPillFill, s_warnPillBorder);
+            DrawCapabilityPill(geometry, font, warnBadge, ref cursorX, pillY, pillHeight, pillPad, 0f, scale, s_warnPillFill, s_warnPillBorder);
         }
     }
 
-    private static void DrawCapabilityBadgesText(
+    private static void DrawCapabilityPill(
+        GeometryBatch geometry,
+        BitmapFont font,
+        string label,
+        ref float cursorX,
+        float pillY,
+        float pillHeight,
+        float pillPad,
+        float pillGap,
+        float scale,
+        ColorRgba fill,
+        ColorRgba border)
+    {
+        float w = font.MeasureString(label, TextLayoutOptions.Default, scale).Width + pillPad;
+        cursorX -= w;
+        RectangleF pill = new(cursorX, pillY, w, pillHeight);
+        ModPackEmblemRenderer.DrawPill(geometry, in pill, fill, border);
+        cursorX -= pillGap;
+    }
+
+    internal static void DrawCapabilityBadgesText(
         SpriteBatch spriteBatch,
         BitmapFont font,
         ColorRgba black,
@@ -635,48 +643,56 @@ internal static class SettingsModsPage
         bool hasAssets,
         bool hasConfig,
         bool hasScripts,
-        string? warnBadge)
+        string? warnBadge,
+        float rightInset = 10f,
+        float bottomOffset = 22f,
+        float pillHeight = 15f,
+        float pillPad = 10f,
+        float pillGap = 4f,
+        float scale = 0.72f)
     {
-        float cursorX = rowRect.Right - 10f;
-        float pillY = rowRect.Bottom - 22f;
+        float cursorX = rowRect.Right - rightInset;
+        float pillY = rowRect.Bottom - bottomOffset;
 
         if (hasScripts)
         {
-            string label = GameText.Get("settings.mods_badge_scripts");
-            float w = font.MeasureString(label, TextLayoutOptions.Default, 0.72f).Width + 10f;
-            cursorX -= w;
-            RectangleF pill = new(cursorX, pillY, w, 15f);
-            NineSliceUiSkin.DrawCenteredText(spriteBatch, font, label, in pill, UiPalette.TextPrimary, black, 0.72f);
-            cursorX -= 4f;
+            DrawCapabilityBadgeText(spriteBatch, font, black, GameText.Get("settings.mods_badge_scripts"), UiPalette.TextPrimary, ref cursorX, pillY, pillHeight, pillPad, pillGap, scale);
         }
 
         if (hasConfig)
         {
-            string label = GameText.Get("settings.mods_badge_config");
-            float w = font.MeasureString(label, TextLayoutOptions.Default, 0.72f).Width + 10f;
-            cursorX -= w;
-            RectangleF pill = new(cursorX, pillY, w, 15f);
-            NineSliceUiSkin.DrawCenteredText(spriteBatch, font, label, in pill, UiPalette.TextPrimary, black, 0.72f);
-            cursorX -= 4f;
+            DrawCapabilityBadgeText(spriteBatch, font, black, GameText.Get("settings.mods_badge_config"), UiPalette.TextPrimary, ref cursorX, pillY, pillHeight, pillPad, pillGap, scale);
         }
 
         if (hasAssets)
         {
-            string label = GameText.Get("settings.mods_badge_assets");
-            float w = font.MeasureString(label, TextLayoutOptions.Default, 0.72f).Width + 10f;
-            cursorX -= w;
-            RectangleF pill = new(cursorX, pillY, w, 15f);
-            NineSliceUiSkin.DrawCenteredText(spriteBatch, font, label, in pill, UiPalette.TextPrimary, black, 0.72f);
-            cursorX -= 4f;
+            DrawCapabilityBadgeText(spriteBatch, font, black, GameText.Get("settings.mods_badge_assets"), UiPalette.TextPrimary, ref cursorX, pillY, pillHeight, pillPad, pillGap, scale);
         }
 
         if (!string.IsNullOrEmpty(warnBadge))
         {
-            float w = font.MeasureString(warnBadge, TextLayoutOptions.Default, 0.72f).Width + 10f;
-            cursorX -= w;
-            RectangleF pill = new(cursorX, pillY, w, 15f);
-            NineSliceUiSkin.DrawCenteredText(spriteBatch, font, warnBadge, in pill, s_warnTextColor, black, 0.72f);
+            DrawCapabilityBadgeText(spriteBatch, font, black, warnBadge, s_warnTextColor, ref cursorX, pillY, pillHeight, pillPad, 0f, scale);
         }
+    }
+
+    private static void DrawCapabilityBadgeText(
+        SpriteBatch spriteBatch,
+        BitmapFont font,
+        ColorRgba black,
+        string label,
+        ColorRgba color,
+        ref float cursorX,
+        float pillY,
+        float pillHeight,
+        float pillPad,
+        float pillGap,
+        float scale)
+    {
+        float w = font.MeasureString(label, TextLayoutOptions.Default, scale).Width + pillPad;
+        cursorX -= w;
+        RectangleF pill = new(cursorX, pillY, w, pillHeight);
+        NineSliceUiSkin.DrawCenteredText(spriteBatch, font, label, in pill, color, black, scale);
+        cursorX -= pillGap;
     }
 
     internal static float MeasureCapabilityBadgesWidth(
