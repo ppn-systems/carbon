@@ -64,4 +64,7 @@ internal enum HudElement : byte
 
     /// <summary>The server link banner at the top centre while reconnecting, offline or signed out.</summary>
     ConnectionBanner,
+
+    /// <summary>Top-centre banner showing active server resource-pack download progress (ADR-071).</summary>
+    ModAssetSyncBanner,
 }

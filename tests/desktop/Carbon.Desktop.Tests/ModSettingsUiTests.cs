@@ -12,9 +12,11 @@ using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Configuration.Servers;
 using Carbon.Desktop.Abstractions.Identity;
 using Carbon.Desktop.Abstractions.Session;
+using Carbon.Desktop.Hud.Banners;
 using Carbon.Desktop.Hud.Settings;
 using Carbon.Desktop.Menu;
 using Carbon.Desktop.Scenes;
+using Carbon.Desktop.Ui.Menu.Widgets;
 using Carbon.Graphics.Batching.Camera;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Scenes.Abstractions;
@@ -239,6 +241,69 @@ public sealed class ModSettingsUiTests
                 Directory.Delete(tempMods, recursive: true);
             }
         }
+    }
+
+    [Fact]
+    public void SettingsModState_ShouldFlagApiMismatchAndMissingDependenciesUntilSatisfied()
+    {
+        SettingsModState state = new();
+        state.SetForTesting(
+            "mods",
+            [new ServerModSummary("server_core", "Server Core", "1.0.0")],
+            [
+                new LocalModListItem(
+                    "addon_pack",
+                    "Addon Pack",
+                    "1.0.0",
+                    isEnabled: true,
+                    manifestEnabled: true,
+                    hasAssets: true,
+                    hasConfig: false,
+                    hasScripts: false,
+                    carbonApiVersion: "2.0",
+                    dependencies: ["base_lib", "server_core"]),
+                new LocalModListItem(
+                    "base_lib",
+                    "Base Lib",
+                    "1.0.0",
+                    isEnabled: false,
+                    manifestEnabled: true,
+                    hasAssets: false,
+                    hasConfig: true,
+                    hasScripts: false,
+                    carbonApiVersion: "1.0"),
+            ],
+            isConnected: true);
+
+        LocalModListItem addon = state.LocalMods[0];
+        addon.IsApiCompatible.Should().BeFalse();
+        addon.MissingDependencies.Should().Equal("base_lib");
+        addon.HasWarning.Should().BeTrue();
+
+        // Enabling base_lib clears missing dependency warning while keeping incompatible API warning.
+        state.EnableLocalById("base_lib").Should().BeTrue();
+        addon.MissingDependencies.Should().BeEmpty();
+        addon.IsApiCompatible.Should().BeFalse();
+        addon.HasWarning.Should().BeTrue();
+    }
+
+    [Fact]
+    public void ModAssetSyncBannerWidget_And_ModPackIconCache_ShouldHandleProgressOffsetAndMissingIconsSafely()
+    {
+        ModAssetSyncBannerWidget banner = new();
+        banner.IsVisible.Should().BeFalse();
+
+        banner.Update(new ModAssetSyncProgress(true, 3, 10, 300, 1000), connectionBannerVisible: false, frameDt: 0.016f);
+        banner.IsVisible.Should().BeTrue();
+        banner.TopOffset.Should().Be(8f);
+        banner.Text.Should().Contain("3/10").And.Contain("30%");
+
+        banner.Update(new ModAssetSyncProgress(true, 4, 10, 400, 1000), connectionBannerVisible: true, frameDt: 0.016f);
+        banner.TopOffset.Should().BeGreaterThan(8f);
+
+        using ModPackIconCache cache = new();
+        cache.GetOrLoad(null, null).Should().BeNull();
+        cache.GetOrLoad(null, "nonexistent_pack.png").Should().BeNull();
     }
 
     private sealed class DummyProbe : IServerProbe

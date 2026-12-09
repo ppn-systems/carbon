@@ -5,11 +5,13 @@ using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Localization;
+using Carbon.Desktop.Ui.Menu.Widgets;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;
 using Carbon.Graphics.Fonts.Rendering;
+using Carbon.Graphics.OpenGL.Abstractions;
 using static Carbon.Desktop.Hud.Settings.SettingsModalLayout;
 
 namespace Carbon.Desktop.Hud.Settings;
@@ -178,7 +180,9 @@ internal sealed class SettingsModalWidget
         int viewportWidth,
         int viewportHeight,
         Vector2? mouseScreenPos,
-        SettingsModalContext context)
+        SettingsModalContext context,
+        ModPackIconCache? modIconCache = null,
+        IGraphicsDevice? device = null)
     {
         ArgumentNullException.ThrowIfNull(spriteBatch);
         ArgumentNullException.ThrowIfNull(skin);
@@ -208,7 +212,7 @@ internal sealed class SettingsModalWidget
         }
         else if (_page == SettingsPage.Mods)
         {
-            SettingsModsPage.DrawSkin(spriteBatch, skin, this.ModState, ox, oy, mouseScreenPos);
+            SettingsModsPage.DrawSkin(spriteBatch, skin, this.ModState, ox, oy, mouseScreenPos, modIconCache, device);
         }
         else
         {
@@ -231,7 +235,9 @@ internal sealed class SettingsModalWidget
         int viewportWidth,
         int viewportHeight,
         Vector2? mouseScreenPos,
-        SettingsModalContext context)
+        SettingsModalContext context,
+        ModPackIconCache? modIconCache = null,
+        IGraphicsDevice? device = null)
     {
         ArgumentNullException.ThrowIfNull(geometry);
         ArgumentNullException.ThrowIfNull(font);
@@ -242,7 +248,7 @@ internal sealed class SettingsModalWidget
         }
 
         (float ox, float oy, _, _) = this.ComputeFrame(viewportWidth, viewportHeight, context.IsSingleplayer);
-        SettingsModsPage.DrawGeometry(geometry, font, this.ModState, ox, oy, mouseScreenPos);
+        SettingsModsPage.DrawGeometry(geometry, font, this.ModState, ox, oy, mouseScreenPos, modIconCache, device);
     }
 
     public void DrawText(

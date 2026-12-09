@@ -39,6 +39,7 @@ using Carbon.Desktop.Hud.Water;
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Hud.Settings;
 using Carbon.Desktop.Hud.Banners;
+using Carbon.Desktop.Ui.Menu.Widgets;
 using Carbon.Desktop.Hud.Minimap.WorldMap;
 using Carbon.Desktop.Hud.Build;
 using Carbon.Desktop.Hud.Clock;
@@ -77,6 +78,8 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
     private readonly BuildPaletteWidget _buildPalette = new();
     private readonly ToastFeedWidget _toasts = new();
     private readonly ConnectionBannerWidget _connectionBanner = new();
+    private readonly ModAssetSyncBannerWidget _modSyncBanner = new();
+    private readonly ModPackIconCache _modIconCache = new();
     private readonly OnboardingHintWidget _onboardingWidget = new();
     private readonly LevelUpBannerWidget _levelUp = new();
     private readonly WorldEventBannerWidget _worldEventBanner = new();
@@ -185,10 +188,14 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
     /// <summary>Gets the server/local community mod list state bound to Settings &gt; Mods (ADR-071).</summary>
     public SettingsModState ModSettings => _settingsModal.ModState;
 
+    /// <summary>Clears cached mod pack <c>pack.png</c> textures so reloaded packs re-read disk icons.</summary>
+    public void ClearModIconCache() => _modIconCache.Clear();
+
     /// <summary>Replaces the shared vector-art repository after a live client mod asset reload (ADR-071).</summary>
     public void UpdateVectorArt(IVectorArtLibrary? art)
     {
         _art = art;
+        _modIconCache.Clear();
         this.Input.UpdateVectorArt(art);
     }
 
@@ -465,6 +472,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
         _toasts.Step(frameDt);
         _worldEventBanner.Update(world.AuthoritativeNightEvent, world.AuthoritativeNightEventPhase, frameDt);
         _connectionBanner.Update(_state.LinkPreview ?? world.LinkState, frameDt);
+        _modSyncBanner.Update(_state.ModSyncPreview ?? world.ModAssetSyncProgress, _connectionBanner.IsVisible, frameDt);
         this.StepOnboarding(world, frameDt);
         _exploration.TrackWorldTransition(world);
 
@@ -558,7 +566,9 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
             viewportWidth,
             viewportHeight,
             mouseScreenPos,
-            _animTime);
+            _animTime,
+            _modIconCache,
+            _resources.Device);
 
         // The death screen covers everything else while the player is dead (ADR-031).
         if ((_state.DeathPreview ?? world.LocalDeath) is DeathView death)
@@ -576,6 +586,11 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
         if (_connectionBanner.IsVisible)
         {
             this.DrawElements(HudComposition.ConnectionBanner, spriteBatch, screenProj, in frame);
+        }
+
+        if (_modSyncBanner.IsVisible)
+        {
+            this.DrawElements(HudComposition.ModAssetSyncBanner, spriteBatch, screenProj, in frame);
         }
 
         if (_exploration.AirshipFlightRemaining > 0f)
@@ -717,6 +732,9 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
             case HudElement.ConnectionBanner:
                 _connectionBanner.DrawSkin(spriteBatch, _resources.UiSkin, f.Font, f.ViewportWidth);
                 break;
+            case HudElement.ModAssetSyncBanner:
+                _modSyncBanner.DrawSkin(spriteBatch, _resources.UiSkin, f.Font, f.ViewportWidth);
+                break;
             case HudElement.Chat:
                 _chat.DrawSkin(spriteBatch, _resources.UiSkin, f.Fonts.Ui, f.ViewportWidth, f.ViewportHeight);
                 break;
@@ -801,6 +819,10 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
                 break;
             case HudElement.Toasts:
             case HudElement.ConnectionBanner:
+                break;
+            case HudElement.ModAssetSyncBanner:
+                _modSyncBanner.DrawGeometry(_resources.GeometryBatch, f.Font, f.ViewportWidth);
+                break;
             case HudElement.OnboardingHint:
             case HudElement.LevelUpBanner:
             case HudElement.WorldEventBanner:
@@ -903,6 +925,9 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
             case HudElement.ConnectionBanner:
                 _connectionBanner.DrawText(spriteBatch, f.Font, f.ViewportWidth);
                 break;
+            case HudElement.ModAssetSyncBanner:
+                _modSyncBanner.DrawText(spriteBatch, f.Font, f.ViewportWidth);
+                break;
             case HudElement.Chat:
                 _chat.DrawText(spriteBatch, f.Fonts.Ui, f.Fonts.NumericCaption, f.ViewportWidth, f.ViewportHeight, f.World.LocalPlayerDiamonds);
                 break;
@@ -998,6 +1023,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
         if (!_disposed)
         {
             _exploration.Archive.TrySave(force: true);
+            _modIconCache.Dispose();
             _worldMap.Dispose();
             _minimap.Dispose();
             _resources.Dispose();

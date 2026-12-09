@@ -31,6 +31,7 @@ internal sealed class SessionModAssetSync
     private ModAssetManifest? _pendingManifest;
     private TaskCompletionSource<SyncedServerModAssets> _readySource = NewReadySource();
     private SyncedServerModAssets _current = SyncedServerModAssets.Empty;
+    private ModAssetSyncProgress _progress = ModAssetSyncProgress.Idle;
     private int _pumpRunning;
 
     /// <summary>Initializes a new instance of the <see cref="SessionModAssetSync"/> class.</summary>
@@ -43,10 +44,14 @@ internal sealed class SessionModAssetSync
         _syncClient = new ModAssetSyncClient(_cache);
         _syncClient.Ready += this.OnAssetsReady;
         _syncClient.Faulted += this.OnAssetsFaulted;
+        _syncClient.ProgressChanged += this.OnProgressChanged;
     }
 
     /// <summary>Raised on the network/worker thread whenever verified server mod assets update or clear.</summary>
     public event Action<SyncedServerModAssets>? Changed;
+
+    /// <summary>Raised when resource-pack download progress transitions.</summary>
+    public event Action<ModAssetSyncProgress>? ProgressChanged;
 
     /// <summary>Gets the active server-synced mod assets (or empty when offline).</summary>
     public SyncedServerModAssets Current
@@ -56,6 +61,18 @@ internal sealed class SessionModAssetSync
             lock (_gate)
             {
                 return _current;
+            }
+        }
+    }
+
+    /// <summary>Gets live server resource-pack download progress.</summary>
+    public ModAssetSyncProgress Progress
+    {
+        get
+        {
+            lock (_gate)
+            {
+                return _progress;
             }
         }
     }
@@ -84,6 +101,7 @@ internal sealed class SessionModAssetSync
 
             _pendingManifest?.Dispose();
             _pendingManifest = null;
+            _progress = ModAssetSyncProgress.Idle;
         }
     }
 
@@ -117,6 +135,7 @@ internal sealed class SessionModAssetSync
         {
             _pendingManifest?.Dispose();
             _pendingManifest = null;
+            _progress = ModAssetSyncProgress.Idle;
         }
     }
 
@@ -132,6 +151,7 @@ internal sealed class SessionModAssetSync
             previous = _current;
             hadAssets = previous.ServerMods.Count > 0 || previous.SessionDirectory is not null;
             _current = SyncedServerModAssets.Empty;
+            _progress = ModAssetSyncProgress.Idle;
         }
 
         previous.CleanupSessionFiles();
@@ -270,7 +290,20 @@ internal sealed class SessionModAssetSync
     {
         lock (_gate)
         {
+            _progress = new ModAssetSyncProgress(false, _progress.CompletedFiles, _progress.TotalFiles, _progress.DownloadedBytes, _progress.TotalBytes, reason);
             _ = _readySource.TrySetException(new InvalidOperationException(reason));
         }
+
+        ProgressChanged?.Invoke(this.Progress);
+    }
+
+    private void OnProgressChanged(ModAssetSyncProgress progress)
+    {
+        lock (_gate)
+        {
+            _progress = progress;
+        }
+
+        ProgressChanged?.Invoke(progress);
     }
 }

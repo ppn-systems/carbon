@@ -20,7 +20,8 @@ public sealed class ModPack
         string? audioDirectory,
         string? vfxDirectory,
         string? localizationDirectory,
-        IReadOnlyList<string> scriptFiles)
+        IReadOnlyList<string> scriptFiles,
+        string? packIconPath = null)
     {
         this.Manifest = manifest;
         this.RootDirectory = rootDirectory;
@@ -32,6 +33,7 @@ public sealed class ModPack
         this.VfxDirectory = vfxDirectory;
         this.LocalizationDirectory = localizationDirectory;
         this.ScriptFiles = scriptFiles;
+        this.PackIconPath = packIconPath;
     }
 
     /// <summary>Gets the validated <c>mod.json</c> manifest.</summary>
@@ -63,4 +65,7 @@ public sealed class ModPack
 
     /// <summary>Gets the sorted paths of <c>scripts/*.script.json</c> files declared by this mod.</summary>
     public IReadOnlyList<string> ScriptFiles { get; }
+
+    /// <summary>Gets the optional <c>pack.png</c> icon file path when present in the pack root.</summary>
+    public string? PackIconPath { get; }
 }

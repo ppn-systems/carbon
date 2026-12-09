@@ -2,6 +2,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using System.Text.Json;
 using System.Text.Json.Serialization;
@@ -13,6 +14,9 @@ namespace Carbon.Configuration.Modding;
 /// </summary>
 public sealed class ModManifest
 {
+    /// <summary>Current Carbon community modding API version supported by this build.</summary>
+    public const string CurrentCarbonApiVersion = "1.0";
+
     /// <summary>Unique snake_case mod identifier (<c>[a-z0-9_]{2,48}</c>).</summary>
     [JsonInclude]
     public string Id { get; internal set; } = string.Empty;
@@ -91,6 +95,30 @@ public sealed class ModManifest
 
     /// <summary>Returns <see langword="true"/> when <paramref name="id"/> matches <c>[a-z0-9_]{2,48}</c>.</summary>
     public static bool IsValidId(string? id) => ModId.IsValid(id);
+
+    /// <summary>
+    /// Returns <see langword="true"/> when <paramref name="apiVersion"/> targets the supported Carbon modding API
+    /// major/minor version (<c>1.0</c>).
+    /// </summary>
+    public static bool IsSupportedApiVersion(string? apiVersion)
+    {
+        if (string.IsNullOrWhiteSpace(apiVersion))
+        {
+            return false;
+        }
+
+        string trimmed = apiVersion.Trim();
+        int dot = trimmed.IndexOf('.', StringComparison.Ordinal);
+        if (dot <= 0 || dot >= trimmed.Length - 1 || trimmed.AsSpan(dot + 1).IndexOf('.') >= 0)
+        {
+            return false;
+        }
+
+        return int.TryParse(trimmed.AsSpan(0, dot), NumberStyles.None, CultureInfo.InvariantCulture, out int major)
+            && int.TryParse(trimmed.AsSpan(dot + 1), NumberStyles.None, CultureInfo.InvariantCulture, out int minor)
+            && major == 1
+            && minor == 0;
+    }
 
     /// <summary>Deserializes and validates a <c>mod.json</c> manifest using Native-AOT JSON metadata (ADR-069).</summary>
     public static ModManifest LoadFromJson(string json, string sourceName = "mod.json")

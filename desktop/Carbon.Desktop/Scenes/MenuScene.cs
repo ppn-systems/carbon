@@ -2,6 +2,7 @@
 
 using System;
 using System.Numerics;
+using Carbon.Configuration.Modding.Assets;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.CaptureHooks;
 using Carbon.Desktop.Menu;
@@ -331,6 +332,11 @@ internal abstract class MenuScene : GameScene
             geometry.End();
         }
 
+        if (this.Flow.Session.ServerModAssetSyncProgress is { IsSyncing: true } syncProgress)
+        {
+            DrawModSyncPill(spriteBatch, skin, geometry, font, in proj, canvasWidth, in syncProgress);
+        }
+
         base.Render(context, spriteBatch, dt);
         _capture?.AfterRender(context, this.ReadyForCapture && _transition.IsDone && this.Flow.Backdrop.IsSettled(expectWorld: this.Flow.Session.GameConfig is not null));
     }
@@ -511,6 +517,47 @@ internal abstract class MenuScene : GameScene
     {
         this.CapsLock.ObserveCharacter(ch, _shiftDown);
         this.OnCharacter(ch);
+    }
+
+    private static void DrawModSyncPill(
+        SpriteBatch spriteBatch,
+        NineSliceUiSkin skin,
+        GeometryBatch geometry,
+        BitmapFont font,
+        in Matrix4x4 proj,
+        int canvasWidth,
+        in ModAssetSyncProgress progress)
+    {
+        int percent = (int)MathF.Round(progress.Fraction * 100f);
+        string text = GameText.Format(
+            "hud.mod_sync_progress",
+            new TextArg("done", progress.CompletedFiles),
+            new TextArg("total", progress.TotalFiles),
+            new TextArg("percent", percent));
+        float textW = font.MeasureString(text, TextLayoutOptions.Default, 0.86f).Width;
+        float boxW = MathF.Min(MathF.Max(230f, textW + 28f), canvasWidth - 28f);
+        RectangleF box = new(MathF.Floor(canvasWidth - boxW - 14f), 10f, boxW, 32f);
+
+        spriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: proj);
+        skin.DrawInset(spriteBatch, in box, UiPalette.WindowFill, UiPalette.BorderActive);
+        spriteBatch.End();
+
+        geometry.Begin(proj);
+        RectangleF track = new(box.X + 10f, box.Bottom - 7f, box.Width - 20f, 3f);
+        geometry.FillRectangle(in track, UiPalette.BarTrack);
+        float fillW = track.Width * progress.Fraction;
+        if (fillW >= 1f)
+        {
+            RectangleF fill = new(track.X, track.Y, fillW, track.Height);
+            geometry.FillRectangle(in fill, new ColorRgba(82, 188, 134, 255));
+        }
+
+        geometry.End();
+
+        spriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: proj);
+        RectangleF textBox = new(box.X, box.Y, box.Width, box.Height - 5f);
+        NineSliceUiSkin.DrawCenteredText(spriteBatch, font, text, in textBox, UiPalette.TextWarm, UiPalette.TextOutline, 0.86f);
+        spriteBatch.End();
     }
 
     private void DetachInput()

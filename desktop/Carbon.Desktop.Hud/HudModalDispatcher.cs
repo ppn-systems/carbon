@@ -23,10 +23,12 @@ using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;
 using Carbon.Graphics.Fonts.Rendering;
+using Carbon.Graphics.OpenGL.Abstractions;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Hud.Settings;
 using Carbon.Desktop.Hud.Minimap.WorldMap;
+using Carbon.Desktop.Ui.Menu.Widgets;
 
 namespace Carbon.Desktop.Hud;
 
@@ -139,6 +141,8 @@ internal sealed class HudModalDispatcher(
     /// <param name="viewportHeight">The window height in pixels.</param>
     /// <param name="mouseScreenPos">The mouse position in canvas coordinates, or null when the modal should not react to it.</param>
     /// <param name="animTime">Accumulated animation time in seconds.</param>
+    /// <param name="modIconCache">Optional cached <c>pack.png</c> textures for the Mods settings page.</param>
+    /// <param name="device">Optional graphics device used to decode <c>pack.png</c> icons lazily.</param>
     public void RenderActiveModal(
         HudUiState state,
         UiSettings settings,
@@ -154,7 +158,9 @@ internal sealed class HudModalDispatcher(
         int viewportWidth,
         int viewportHeight,
         Vector2? mouseScreenPos,
-        float animTime)
+        float animTime,
+        ModPackIconCache? modIconCache = null,
+        IGraphicsDevice? device = null)
     {
         if (!state.HasActiveModal && !state.ModalTransition.IsVisible)
         {
@@ -168,12 +174,12 @@ internal sealed class HudModalDispatcher(
                 DrawScrim(geometryBatch, in backdropProj, viewportWidth, viewportHeight, Dim(160, state));
                 SettingsModalContext modalCtx = new(state.IsSingleplayer, state.LocalCheatsEnabled, state.LocalCheatsUsed);
                 spriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: screenProj);
-                settingsModal.DrawSkin(spriteBatch, uiSkin, settings, viewportWidth, viewportHeight, mouseScreenPos, modalCtx);
+                settingsModal.DrawSkin(spriteBatch, uiSkin, settings, viewportWidth, viewportHeight, mouseScreenPos, modalCtx, modIconCache, device);
                 spriteBatch.End();
                 if (settingsModal.CurrentPage == SettingsPage.Mods)
                 {
                     geometryBatch.Begin(screenProj);
-                    settingsModal.DrawGeometry(geometryBatch, hudFont, viewportWidth, viewportHeight, mouseScreenPos, modalCtx);
+                    settingsModal.DrawGeometry(geometryBatch, hudFont, viewportWidth, viewportHeight, mouseScreenPos, modalCtx, modIconCache, device);
                     geometryBatch.End();
                 }
 

@@ -42,6 +42,9 @@ internal static class ModLayoutScanner
         string? vfxDir = OptionalSubdir(rootDir, "assets", "vfx");
         string? locDir = OptionalSubdir(rootDir, "assets", "localization");
 
+        string candidateIcon = Path.Combine(rootDir, ModDiscovery.PackIconFileName);
+        string? packIconPath = File.Exists(candidateIcon) ? candidateIcon : null;
+
         string[] scriptFiles = [];
         string scriptsDir = Path.Combine(rootDir, "scripts");
         if (Directory.Exists(scriptsDir))
@@ -60,7 +63,8 @@ internal static class ModLayoutScanner
             audioDir,
             vfxDir,
             locDir,
-            scriptFiles);
+            scriptFiles,
+            packIconPath);
     }
 
     private static string? OptionalSubdir(string rootDir, string part1, string part2)

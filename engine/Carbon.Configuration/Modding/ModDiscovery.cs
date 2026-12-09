@@ -20,6 +20,12 @@ public static class ModDiscovery
     /// <summary>Optional toggle and load-order file inside <c>mods/</c>.</summary>
     public const string ToggleFileName = "mods.json";
 
+    /// <summary>Optional pack icon PNG filename inside each mod pack root (<c>64x64</c> recommended).</summary>
+    public const string PackIconFileName = "pack.png";
+
+    /// <summary>Maximum allowed size for <c>pack.png</c> (256 KiB).</summary>
+    public const int MaxPackIconBytes = 256 * 1024;
+
     /// <summary>Maximum allowed total uncompressed bytes per <c>.zip</c> / <c>.cpack</c> mod archive (32 MiB).</summary>
     public const long MaxArchiveUncompressedBytes = 32L * 1024L * 1024L;
 
@@ -198,6 +204,7 @@ public static class ModDiscovery
             hasAssets,
             hasScripts,
             pack.IsArchive,
-            pack.RootDirectory);
+            pack.RootDirectory,
+            pack.PackIconPath);
     }
 }

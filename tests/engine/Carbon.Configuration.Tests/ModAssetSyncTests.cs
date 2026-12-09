@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Text;
 using Carbon.Configuration.Modding.Assets;
@@ -148,6 +149,73 @@ public sealed class ModAssetSyncTests : IDisposable
         retryClient.HandleChunk(badChunk).Should().BeEmpty();
         retryClient.State.Should().Be(ConfigSyncState.Faulted);
         retryFault.Should().NotBeNullOrEmpty();
+    }
+
+    [Fact]
+    public void ModAssetSyncClient_ShouldEmitSyncProgressAndResetOnCompletion()
+    {
+        ModAssetBlobCache cache = new(_root);
+        ModAssetSyncClient client = new(cache);
+        List<ModAssetSyncProgress> snapshots = [];
+        client.ProgressChanged += snapshots.Add;
+
+        byte[] payloadA = Encoding.UTF8.GetBytes("{\"item\":1234}");
+        byte[] payloadB = Encoding.UTF8.GetBytes("lang=en");
+        using ModAssetManifest manifest = new()
+        {
+            ManifestVersion = 2,
+            ModIds = ["sync_mod"],
+            ModNames = ["Sync Mod"],
+            ModVersions = ["1.0.0"],
+            Paths = ["sync_mod/art/a.json", "sync_mod/localization/en.ini"],
+            ContentHashes = [ConfigContentHash.Compute(payloadA), ConfigContentHash.Compute(payloadB)],
+            ByteLengths = [payloadA.Length, payloadB.Length],
+        };
+
+        client.HandleManifest(manifest).Should().Equal("sync_mod/art/a.json", "sync_mod/localization/en.ini");
+        client.Progress.IsSyncing.Should().BeTrue();
+        client.Progress.TotalFiles.Should().Be(2);
+        client.Progress.CompletedFiles.Should().Be(0);
+
+        int split = 6;
+        using ModAssetChunk part1 = new()
+        {
+            Path = "sync_mod/art/a.json",
+            ContentHash = ConfigContentHash.Compute(payloadA),
+            TotalLength = payloadA.Length,
+            Offset = 0,
+            Payload = payloadA.AsMemory(0, split),
+        };
+        client.HandleChunk(part1);
+        client.Progress.IsSyncing.Should().BeTrue();
+        client.Progress.CompletedFiles.Should().Be(0);
+        client.Progress.DownloadedBytes.Should().Be(split);
+        client.Progress.Fraction.Should().BeGreaterThan(0f);
+
+        using ModAssetChunk part2 = new()
+        {
+            Path = "sync_mod/art/a.json",
+            ContentHash = ConfigContentHash.Compute(payloadA),
+            TotalLength = payloadA.Length,
+            Offset = split,
+            Payload = payloadA.AsMemory(split),
+        };
+        client.HandleChunk(part2);
+        client.Progress.CompletedFiles.Should().Be(1);
+
+        using ModAssetChunk fileB = new()
+        {
+            IsEndOfStream = true,
+            Path = "sync_mod/localization/en.ini",
+            ContentHash = ConfigContentHash.Compute(payloadB),
+            TotalLength = payloadB.Length,
+            Offset = 0,
+            Payload = payloadB,
+        };
+        client.HandleChunk(fileB);
+        client.State.Should().Be(ConfigSyncState.Ready);
+        client.Progress.Should().Be(ModAssetSyncProgress.Idle);
+        snapshots.Should().NotBeEmpty();
     }
 
     public void Dispose()

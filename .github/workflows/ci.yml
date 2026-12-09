@@ -167,7 +167,7 @@ jobs:
                     resources/*)
                       engine=true; server=true; desktop=true; architecture=true
                       ;;
-                    tools/balance-sim/*|tools/worldgen-preview/*)
+                    tools/balance-sim/*|tools/worldgen-preview/*|tools/mod-tool/*)
                       engine=true; architecture=true
                       ;;
                     tools/benchmarks/*)

@@ -31,6 +31,8 @@
   <Project Path="../engine/Carbon.Survival/Carbon.Survival.csproj" />
   <Project Path="engine/Carbon.Survival.Tests/Carbon.Survival.Tests.csproj" />
   <Project Path="../tools/balance-sim/Carbon.BalanceSim/Carbon.BalanceSim.csproj" />
+  <Project Path="../tools/mod-tool/Carbon.ModTool/Carbon.ModTool.csproj" />
   <Project Path="../tools/worldgen-preview/Carbon.WorldgenPreview/Carbon.WorldgenPreview.csproj" />
   <Project Path="tools/Carbon.BalanceSim.Tests/Carbon.BalanceSim.Tests.csproj" />
+  <Project Path="tools/Carbon.ModTool.Tests/Carbon.ModTool.Tests.csproj" />
 </Solution>

@@ -38,6 +38,9 @@ internal sealed class HudResourceSet : IDisposable
 
     public UiScaleState UiScale => _ui;
 
+    /// <summary>Gets the underlying OpenGL graphics device for auxiliary cached UI textures.</summary>
+    public IGraphicsDevice Device => _device;
+
     public GeometryBatch GeometryBatch
     {
         get

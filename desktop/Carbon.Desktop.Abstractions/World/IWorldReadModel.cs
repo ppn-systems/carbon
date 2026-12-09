@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Configuration.Modding.Assets;
 using Carbon.Desktop.Abstractions.Identity;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Progression.Actors;
@@ -23,6 +24,8 @@ public interface IWorldReadModel :
     IWorldConstructionView,
     IWorldDyingMonsterView
 {
+    /// <summary>Gets live server resource-pack download progress when syncing assets.</summary>
+    ModAssetSyncProgress ModAssetSyncProgress => ModAssetSyncProgress.Idle;
     /// <inheritdoc/>
     NpcCapabilities INpcCapabilityLookup.GetNpcCapabilities(ushort archetypeId) => NpcCapabilities.None;
 
