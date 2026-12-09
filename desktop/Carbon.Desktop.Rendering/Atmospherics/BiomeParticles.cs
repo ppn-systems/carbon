@@ -28,6 +28,8 @@ internal static class BiomeParticles
     private static readonly AmbientParticleKind[] s_spores = [AmbientParticleKind.Spores];
     private static readonly AmbientParticleKind[] s_petals = [AmbientParticleKind.Petals];
     private static readonly AmbientParticleKind[] s_sand = [AmbientParticleKind.Sand];
+    private static readonly AmbientParticleKind[] s_sporesAndMist = [AmbientParticleKind.Spores, AmbientParticleKind.Mist];
+    private static readonly AmbientParticleKind[] s_mist = [AmbientParticleKind.Mist];
     private static readonly AmbientParticleKind[] s_none = [];
 
     /// <summary>Gets the particle kinds a biome sheds (empty for biomes without ambient particles).</summary>
@@ -45,7 +47,17 @@ internal static class BiomeParticles
             return s_ashAndEmbers;
         }
 
-        if (biome is BiomeKind.MistySwamp or BiomeKind.TropicalJungle)
+        if (biome == BiomeKind.MistySwamp)
+        {
+            return s_sporesAndMist;
+        }
+
+        if (biome == BiomeKind.AncientForest)
+        {
+            return s_mist;
+        }
+
+        if (biome == BiomeKind.TropicalJungle)
         {
             return s_spores;
         }
@@ -137,6 +149,12 @@ internal static class BiomeParticles
                 y = baseY + (MathF.Cos((time * 0.27f) + phase) * 0.03f) - (time * 0.005f);
                 size = 1.6f + (jitter * 1.4f);
                 color = new ColorRgba(200, 230, 90, 210);
+                break;
+            case AmbientParticleKind.Mist:
+                x = baseX + (time * 0.004f) + (windPhase * 0.01f) + (MathF.Sin((time * 0.12f) + phase) * 0.03f);
+                y = baseY + (MathF.Cos((time * 0.1f) + phase) * 0.02f);
+                size = 16f + (jitter * 18f);
+                color = new ColorRgba(150, 162, 180, 20);
                 break;
             case AmbientParticleKind.Petals:
                 x = baseX + (windPhase * 0.025f) + (MathF.Sin((time * 1.1f) + phase) * 0.02f);

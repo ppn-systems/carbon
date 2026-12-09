@@ -25,4 +25,7 @@ public enum AmbientParticleKind : byte
 
     /// <summary>Sand streaks blown sideways by the wind.</summary>
     Sand = 6,
+
+    /// <summary>Large, faint grey-blue mist banks drifting low over the ground.</summary>
+    Mist = 7,
 }
