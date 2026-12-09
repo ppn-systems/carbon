@@ -47,7 +47,7 @@ public static class UiPalette
     public static readonly ColorRgba TextOutline = new(8, 10, 14, 255);
 
     /// <summary>Health bar fill.</summary>
-    public static readonly ColorRgba HpFill = new(188, 48, 56, 255);
+    public static readonly ColorRgba HpFill = new(160, 32, 44, 255);
 
     /// <summary>Mana bar fill.</summary>
     public static readonly ColorRgba MpFill = new(52, 108, 194, 255);

@@ -119,6 +119,18 @@ internal sealed class MonsterTargetWidget
                 : UiPalette.HpFill;
             batch.FillRectangle(new RectangleF(barX, barY, BarW * ratio, barH), fill);
             batch.FillRectangle(new RectangleF(barX, barY, BarW * ratio, 3f), UiPalette.BarHighlight);
+            batch.FillRectangle(new RectangleF(barX, barY + (barH * 0.58f), BarW * ratio, barH * 0.42f), new ColorRgba(20, 0, 4, 90));
+        }
+
+        if (_activeTarget.Kind == EntityKind.Monster && _activeTarget.Rank != MonsterRank.Normal)
+        {
+            // Elite and boss bars get a thin rank-coloured rim, brighter for bosses, so they read as threats.
+            ColorRgba accent = UiPalette.ResolveMonsterRankAppearance(_activeTarget.Rank).Accent;
+            ColorRgba rim = accent with { A = _activeTarget.Rank == MonsterRank.Boss ? (byte)230 : (byte)150 };
+            batch.FillRectangle(new RectangleF(barX - 2f, barY - 2f, BarW + 4f, 1f), rim);
+            batch.FillRectangle(new RectangleF(barX - 2f, barY + barH + 1f, BarW + 4f, 1f), rim);
+            batch.FillRectangle(new RectangleF(barX - 2f, barY - 2f, 1f, barH + 4f), rim);
+            batch.FillRectangle(new RectangleF(barX + BarW + 1f, barY - 2f, 1f, barH + 4f), rim);
         }
 
         for (int seg = 1; seg <= 3; seg++)
