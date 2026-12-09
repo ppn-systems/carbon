@@ -27,6 +27,10 @@ public static class ModArchiveExtractor
         ".md",
     }.ToFrozenSet(StringComparer.OrdinalIgnoreCase);
 
+    /// <summary>Returns <see langword="true"/> when <paramref name="extension"/> is permitted inside community mod packs.</summary>
+    public static bool IsAllowedExtension(string? extension) =>
+        !string.IsNullOrEmpty(extension) && s_allowedExtensions.Contains(extension);
+
     /// <summary>
     /// Extracts <paramref name="archivePath"/> under <paramref name="cacheRoot"/> when not already cached, returning
     /// the verified extracted root directory path.

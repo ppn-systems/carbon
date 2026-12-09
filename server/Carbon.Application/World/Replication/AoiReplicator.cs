@@ -31,6 +31,7 @@ internal sealed class AoiReplicator
     private readonly List<ulong> _entered = new(64);
     private readonly List<ulong> _visible = new(128);
     private readonly List<ulong> _exited = new(64);
+    private readonly Dictionary<Entity, EntityDeltaEntry> _dirtyDeltaCache = new(64);
 
     /// <summary>Initializes a new instance of the <see cref="AoiReplicator"/> class.</summary>
     public AoiReplicator(
@@ -94,8 +95,11 @@ internal sealed class AoiReplicator
             ulong visibleNetId = _visible[i];
             if (_simulation.TryGetEntityByNetworkId(visibleNetId, out Entity visibleEntity))
             {
-                EntityDirtyMask mask = _simulation.GetDirtyFlags(visibleEntity);
-                if (mask != EntityDirtyMask.None)
+                if (_dirtyDeltaCache.TryGetValue(visibleEntity, out EntityDeltaEntry cachedDelta))
+                {
+                    pending.DeltaEntries.Add(cachedDelta);
+                }
+                else if (_simulation.GetDirtyFlags(visibleEntity) != EntityDirtyMask.None)
                 {
                     Vector2 pos = _simulation.Entities.GetTransform(visibleEntity).Position;
                     Vector2 vel = _simulation.Entities.HasVelocity(visibleEntity)
@@ -108,7 +112,9 @@ internal sealed class AoiReplicator
                         ? jump.VisualHeight
                         : 0f;
                     ushort visualEffects = this.ComputeVisualEffects(visibleEntity);
-                    pending.DeltaEntries.Add(new EntityDeltaEntry(visibleNetId, pos.X, pos.Y, vel.X, vel.Y, hp, jumpHeight, visualEffects));
+                    EntityDeltaEntry entry = new(visibleNetId, pos.X, pos.Y, vel.X, vel.Y, hp, jumpHeight, visualEffects);
+                    _dirtyDeltaCache[visibleEntity] = entry;
+                    pending.DeltaEntries.Add(entry);
                 }
             }
         }
@@ -131,7 +137,11 @@ internal sealed class AoiReplicator
     }
 
     /// <summary>Clears the dirty flags of every active entity once all observers were replicated.</summary>
-    public void ClearDirtyFlags() => _simulation.ClearAllDirtyFlags();
+    public void ClearDirtyFlags()
+    {
+        _dirtyDeltaCache.Clear();
+        _simulation.ClearAllDirtyFlags();
+    }
 
     /// <summary>Builds the spawn snapshot of a replicated entity: its physical state plus its <see cref="SpawnIdentity"/>.</summary>
     public bool TryBuildSpawnSnapshot(ulong networkId, out EntitySpawnSnapshot snapshot)

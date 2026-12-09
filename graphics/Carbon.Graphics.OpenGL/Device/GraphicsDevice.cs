@@ -49,7 +49,7 @@ public sealed class GraphicsDevice : IGraphicsDevice
     public void SetClearColor(in Vector4 color)
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
-        this.Gl.ClearColor(color.X, color.Y, color.Z, color.W);
+        this.StateCache.SetClearColor(in color);
     }
 
     /// <inheritdoc/>

@@ -46,7 +46,7 @@ internal sealed class GroundLootService
     private readonly Func<GroundLootConfig?> _groundLootRules;
     private readonly Dictionary<ulong, GroundLootEntry> _byNetworkId = new();
     private readonly List<ulong> _scratch = new(32);
-    private readonly List<ulong> _rearmScratch = new(8);
+    private readonly List<ulong> _unrearmedNetIds = new(16);
 
     /// <summary>Initializes a new instance of the <see cref="GroundLootService"/> class.</summary>
     /// <param name="simulation">The world simulation that owns the loot entities.</param>
@@ -95,6 +95,23 @@ internal sealed class GroundLootService
         }
 
         float invTile = 1f / tileSize;
+        Vector2 tileCenter = new((tileX + 0.5f) * tileSize, (tileY + 0.5f) * tileSize);
+        Span<Entity> nearby = stackalloc Entity[32];
+        _simulation.OverlapCircle(tileCenter, tileSize * 0.75f, nearby, out int overlapCount, LootLayer, includeTriggers: true);
+        if (overlapCount < nearby.Length)
+        {
+            for (int i = 0; i < overlapCount; i++)
+            {
+                Vector2 pos = _simulation.Entities.GetTransform(nearby[i]).Position;
+                if ((int)MathF.Floor(pos.X * invTile) == tileX && (int)MathF.Floor(pos.Y * invTile) == tileY)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
         foreach (KeyValuePair<ulong, GroundLootEntry> kvp in _byNetworkId)
         {
             if (!_simulation.TryGetEntityByNetworkId(kvp.Key, out Entity ent) ||
@@ -126,43 +143,42 @@ internal sealed class GroundLootService
         }
 
         int maxStack = _itemRules().GetMaxStackSize(item.ItemId);
-        if (maxStack > 1 && item.IsStackable)
+        if (maxStack > 1 && item.IsStackable && _byNetworkId.Count > 0)
         {
-            foreach (KeyValuePair<ulong, GroundLootEntry> kvp in _byNetworkId)
+            Span<Entity> nearby = stackalloc Entity[32];
+            _simulation.OverlapCircle(worldPos, MergeRadius, nearby, out int overlapCount, LootLayer, includeTriggers: true);
+            if (overlapCount < nearby.Length)
             {
-                GroundLootEntry existing = kvp.Value;
-                if (existing.OwnerCharacterId != Guid.Empty || existing.IsCurrency ||
-                    existing.Item.ItemId != item.ItemId || !existing.Item.IsStackable || existing.Item.Quantity >= maxStack)
+                for (int i = 0; i < overlapCount; i++)
                 {
-                    continue;
-                }
+                    Entity existingEnt = nearby[i];
+                    if (!_simulation.TryGetNetworkIdentity(existingEnt, out NetworkIdentity netIdentity) ||
+                        !_byNetworkId.TryGetValue(netIdentity.NetworkId, out GroundLootEntry existing))
+                    {
+                        continue;
+                    }
 
-                if (!_simulation.TryGetEntityByNetworkId(kvp.Key, out Entity existingEnt) ||
-                    !_simulation.Entities.IsAlive(existingEnt) ||
-                    !_simulation.Entities.HasTransform(existingEnt))
-                {
-                    continue;
-                }
-
-                Vector2 existingPos = _simulation.Entities.GetTransform(existingEnt).Position;
-                if (Vector2.DistanceSquared(existingPos, worldPos) <= (MergeRadius * MergeRadius))
-                {
-                    int room = maxStack - existing.Item.Quantity;
-                    int added = Math.Min(room, item.Quantity);
-                    ItemSlot merged = existing.Item with { Quantity = existing.Item.Quantity + added };
-                    _byNetworkId[kvp.Key] = existing with { Item = merged };
-                    _simulation.Entities.SetComponent(existingEnt, new LootDropComponent(merged, 0, _currentTick() + this.UnclaimedLifetimeTicks()));
-                    _onStackChanged(kvp.Key, existingPos);
-
-                    int leftQty = item.Quantity - added;
-                    if (leftQty <= 0)
+                    if (this.TryMergeIntoStack(existingEnt, netIdentity.NetworkId, existing, in item, worldPos, maxStack))
                     {
                         return;
                     }
+                }
+            }
+            else
+            {
+                foreach (KeyValuePair<ulong, GroundLootEntry> kvp in _byNetworkId)
+                {
+                    if (!_simulation.TryGetEntityByNetworkId(kvp.Key, out Entity existingEnt) ||
+                        !_simulation.Entities.IsAlive(existingEnt) ||
+                        !_simulation.Entities.HasTransform(existingEnt))
+                    {
+                        continue;
+                    }
 
-                    ItemSlot overflow = item with { Quantity = leftQty };
-                    this.SpawnNewEntity(worldPos, in overflow);
-                    return;
+                    if (this.TryMergeIntoStack(existingEnt, kvp.Key, kvp.Value, in item, worldPos, maxStack))
+                    {
+                        return;
+                    }
                 }
             }
         }
@@ -185,6 +201,10 @@ internal sealed class GroundLootService
         ulong netId = this.SpawnEntity(worldPos, in item, in claim, 0, 0L);
         Guid dropperCharacterId = claim.OwnerCharacterId;
         _byNetworkId[netId] = _byNetworkId[netId] with { DroppedBy = dropperCharacterId };
+        if (dropperCharacterId != Guid.Empty)
+        {
+            _unrearmedNetIds.Add(netId);
+        }
     }
 
     /// <summary>
@@ -257,39 +277,126 @@ internal sealed class GroundLootService
     public void CollectAutoPickupCandidates(Vector2 position, Guid collector, List<ulong> output)
     {
         ArgumentNullException.ThrowIfNull(output);
+        if (_byNetworkId.Count == 0)
+        {
+            _unrearmedNetIds.Clear();
+            return;
+        }
+
+        const float rearmSq = DropperRearmRadius * DropperRearmRadius;
+        for (int i = _unrearmedNetIds.Count - 1; i >= 0; i--)
+        {
+            ulong key = _unrearmedNetIds[i];
+            if (!_byNetworkId.TryGetValue(key, out GroundLootEntry droppedEntry) ||
+                droppedEntry.DropperRearmed ||
+                !_simulation.TryGetEntityByNetworkId(key, out Entity droppedEnt) ||
+                !_simulation.Entities.IsAlive(droppedEnt) ||
+                !_simulation.Entities.HasTransform(droppedEnt))
+            {
+                int last = _unrearmedNetIds.Count - 1;
+                _unrearmedNetIds[i] = _unrearmedNetIds[last];
+                _unrearmedNetIds.RemoveAt(last);
+                continue;
+            }
+
+            if (collector != Guid.Empty && droppedEntry.DroppedBy == collector)
+            {
+                float dSq = Vector2.DistanceSquared(position, _simulation.Entities.GetTransform(droppedEnt).Position);
+                if (dSq > rearmSq)
+                {
+                    _byNetworkId[key] = droppedEntry with { DropperRearmed = true };
+                    int last = _unrearmedNetIds.Count - 1;
+                    _unrearmedNetIds[i] = _unrearmedNetIds[last];
+                    _unrearmedNetIds.RemoveAt(last);
+                }
+            }
+        }
+
         ulong now = _currentTick();
-        _rearmScratch.Clear();
+        const float collectSq = AutoCollectRadius * AutoCollectRadius;
+        Span<Entity> nearby = stackalloc Entity[64];
+        _simulation.OverlapCircle(position, AutoCollectRadius, nearby, out int overlapCount, LootLayer, includeTriggers: true);
+        if (overlapCount < nearby.Length)
+        {
+            for (int i = 0; i < overlapCount; i++)
+            {
+                Entity lootEnt = nearby[i];
+                if (_simulation.TryGetNetworkIdentity(lootEnt, out NetworkIdentity netId) &&
+                    _byNetworkId.TryGetValue(netId.NetworkId, out GroundLootEntry entry) &&
+                    IsAutoCollectCandidate(in entry, lootEnt, _simulation, position, collector, now, collectSq))
+                {
+                    output.Add(netId.NetworkId);
+                }
+            }
+
+            return;
+        }
+
         foreach (KeyValuePair<ulong, GroundLootEntry> kv in _byNetworkId)
         {
-            if (!_simulation.TryGetEntityByNetworkId(kv.Key, out Entity lootEnt) ||
-                !_simulation.Entities.IsAlive(lootEnt) ||
-                !_simulation.Entities.HasTransform(lootEnt))
-            {
-                continue;
-            }
-
-            float distanceSq = Vector2.DistanceSquared(position, _simulation.Entities.GetTransform(lootEnt).Position);
-            if (collector != Guid.Empty && kv.Value.DroppedBy == collector && !kv.Value.DropperRearmed)
-            {
-                if (distanceSq > DropperRearmRadius * DropperRearmRadius)
-                {
-                    _rearmScratch.Add(kv.Key);
-                }
-
-                continue;
-            }
-
-            if (now >= kv.Value.SpawnTick + AutoCollectGraceTicks && distanceSq <= AutoCollectRadius * AutoCollectRadius)
+            if (_simulation.TryGetEntityByNetworkId(kv.Key, out Entity lootEnt) &&
+                _simulation.Entities.IsAlive(lootEnt) &&
+                _simulation.Entities.HasTransform(lootEnt) &&
+                IsAutoCollectCandidate(kv.Value, lootEnt, _simulation, position, collector, now, collectSq))
             {
                 output.Add(kv.Key);
             }
         }
+    }
 
-        for (int i = 0; i < _rearmScratch.Count; i++)
+    private bool TryMergeIntoStack(
+        Entity existingEnt,
+        ulong existingNetId,
+        in GroundLootEntry existing,
+        in ItemSlot item,
+        Vector2 worldPos,
+        int maxStack)
+    {
+        if (existing.OwnerCharacterId != Guid.Empty || existing.IsCurrency ||
+            existing.Item.ItemId != item.ItemId || !existing.Item.IsStackable || existing.Item.Quantity >= maxStack)
         {
-            ulong key = _rearmScratch[i];
-            _byNetworkId[key] = _byNetworkId[key] with { DropperRearmed = true };
+            return false;
         }
+
+        Vector2 existingPos = _simulation.Entities.GetTransform(existingEnt).Position;
+        if (Vector2.DistanceSquared(existingPos, worldPos) > (MergeRadius * MergeRadius))
+        {
+            return false;
+        }
+
+        int room = maxStack - existing.Item.Quantity;
+        int added = Math.Min(room, item.Quantity);
+        ItemSlot merged = existing.Item with { Quantity = existing.Item.Quantity + added };
+        _byNetworkId[existingNetId] = existing with { Item = merged };
+        _simulation.Entities.SetComponent(existingEnt, new LootDropComponent(merged, 0, _currentTick() + this.UnclaimedLifetimeTicks()));
+        _onStackChanged(existingNetId, existingPos);
+
+        int leftQty = item.Quantity - added;
+        if (leftQty > 0)
+        {
+            ItemSlot overflow = item with { Quantity = leftQty };
+            this.SpawnNewEntity(worldPos, in overflow);
+        }
+
+        return true;
+    }
+
+    private static bool IsAutoCollectCandidate(
+        in GroundLootEntry entry,
+        Entity lootEnt,
+        WorldSimulation simulation,
+        Vector2 collectorPos,
+        Guid collector,
+        ulong now,
+        float collectSq)
+    {
+        if (collector != Guid.Empty && entry.DroppedBy == collector && !entry.DropperRearmed)
+        {
+            return false;
+        }
+
+        float distanceSq = Vector2.DistanceSquared(collectorPos, simulation.Entities.GetTransform(lootEnt).Position);
+        return now >= entry.SpawnTick + AutoCollectGraceTicks && distanceSq <= collectSq;
     }
 
     /// <summary>

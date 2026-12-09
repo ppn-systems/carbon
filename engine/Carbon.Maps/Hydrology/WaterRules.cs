@@ -163,11 +163,11 @@ public sealed record WaterRules
 
     private static float Number(JsonElement parent, string name) => Required(parent, name).GetSingle();
 
-    private static void Range(float value, float min, float max, string name)
+    internal static void Range(float value, float min, float max, string name, string file = "water.json")
     {
         if (!float.IsFinite(value) || value < min || value > max)
         {
-            throw new InvalidDataException($"water.json '{name}' = {value} is outside [{min}, {max}].");
+            throw new InvalidDataException($"{file} '{name}' = {value} is outside [{min}, {max}].");
         }
     }
 }

@@ -14,7 +14,6 @@ using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;
 using Carbon.Graphics.Fonts.Layout;
 using Carbon.Graphics.Fonts.Rendering;
-using Carbon.Progression.Characters;
 
 namespace Carbon.Desktop.Hud.Character;
 
@@ -31,6 +30,8 @@ internal sealed class CharacterSheetModalWidget
     private readonly CharacterStatsPreview _preview = new();
     private readonly CachedText _levelText = new();
     private readonly CachedLabel<(string Hero, string Level, HeroArchetypeClass Class, int Version)> _identity = new();
+    private readonly CachedLabel<(ulong Xp, ulong Next, int Version)> _xpText = new();
+    private readonly CachedText _pointsBadge = new();
     private readonly CachedLabel<(string Name, int Points, bool Previewing)>[] _attributeRows = CachedLabel<(string Name, int Points, bool Previewing)>.Rows(CharacterStatsPreview.Attributes.Length);
 
     public bool ContainsPoint(Vector2 mousePos, int viewportWidth, int viewportHeight)
@@ -190,10 +191,12 @@ internal sealed class CharacterSheetModalWidget
             ts);
 
         RectangleF xpTrack = GetXpTrackRect(in layout);
-        string xpText = GameText.Format(
-            "character.xp",
-            new TextArg("xp", world.LocalPlayerExperience.ToString("N0", CultureInfo.InvariantCulture)),
-            new TextArg("next", world.LocalPlayerXpToNext.ToString("N0", CultureInfo.InvariantCulture)));
+        string xpText = _xpText.Get(
+            (world.LocalPlayerExperience, world.LocalPlayerXpToNext, GameText.Current.Version),
+            static k => GameText.Format(
+                "character.xp",
+                new TextArg("xp", k.Xp.ToString("N0", CultureInfo.InvariantCulture)),
+                new TextArg("next", k.Next.ToString("N0", CultureInfo.InvariantCulture))));
         spriteBatch.DrawOutlinedString(
             numericFont,
             NineSliceUiSkin.TruncateToWidth(numericFont, xpText, idW, ts),
@@ -218,7 +221,7 @@ internal sealed class CharacterSheetModalWidget
             1,
             layout.TitleScale);
 
-        string pointsText = GameText.Format("character.points_badge", new TextArg("count", unspentAp));
+        string pointsText = _pointsBadge.Format("character.points_badge", new TextArg("count", unspentAp));
         float pointsW = numericFont.MeasureString(pointsText, scale: ts).Width;
         spriteBatch.DrawOutlinedString(
             numericFont,
@@ -229,13 +232,11 @@ internal sealed class CharacterSheetModalWidget
             1,
             ts);
 
+        float textPadX = MathF.Round(10f * s);
         for (int i = 0; i < CharacterStatsPreview.Attributes.Length; i++)
         {
             PrimaryAttributeId attr = CharacterStatsPreview.Attributes[i];
             RectangleF rowRect = GetStatRowRect(in layout, i);
-            RectangleF plusRect = GetStatPlusRect(in layout, i);
-            float textPadX = MathF.Round(10f * s);
-            float textW = plusRect.X - rowRect.X - MathF.Round(12f * s);
             bool previewing = _preview.PreviewAttribute == attr;
             spriteBatch.DrawOutlinedString(
                 numericFont,
@@ -247,16 +248,26 @@ internal sealed class CharacterSheetModalWidget
                 black,
                 1,
                 ts);
+        }
+
+        BitmapFont captionFont = fonts.Caption;
+        float captionScale = MathF.Max(1f, ts);
+        for (int i = 0; i < CharacterStatsPreview.Attributes.Length; i++)
+        {
+            PrimaryAttributeId attr = CharacterStatsPreview.Attributes[i];
+            RectangleF rowRect = GetStatRowRect(in layout, i);
+            RectangleF plusRect = GetStatPlusRect(in layout, i);
+            float textW = plusRect.X - rowRect.X - MathF.Round(12f * s);
             TextLayoutOptions descWrap = new(textW, wordWrap: true);
             spriteBatch.DrawOutlinedString(
-                fonts.Caption,
+                captionFont,
                 _preview.DescribePerPoint(attr),
                 new Vector2(rowRect.X + textPadX, rowRect.Y + MathF.Round(32f * s)),
                 in descWrap,
                 UiPalette.TextMuted,
                 black,
                 1,
-                MathF.Max(1f, ts));
+                captionScale);
         }
     }
 
@@ -366,34 +377,42 @@ internal sealed class CharacterSheetModalWidget
             return;
         }
 
-        DerivedCharacterStats now = _preview.Current;
-        DerivedCharacterStats next = _preview.Preview;
         float padX = MathF.Round(6f * s);
         float padY = MathF.Round(3f * s);
+        Span<float> valueWidths = stackalloc float[CharacterStatsPreview.DisplayRowCount];
         for (int row = 0; row < CharacterStatsPreview.DisplayRowCount; row++)
         {
             int statIdx = GetGroupedStatIndex(row);
             RectangleF rowRect = GetDerivedStatRowRect(in layout, row);
-            bool changes = _preview.PreviewChanges(statIdx);
-            string value = changes ? _preview.FormatStat(statIdx, in next) : _preview.FormatStat(statIdx, in now);
+            string value = _preview.GetDisplayStat(statIdx, out _);
             float valueW = numericFont.MeasureString(value, scale: ts).Width;
+            valueWidths[row] = valueW;
             float valueRight = rowRect.Right - padX;
             float labelX = rowRect.X + padX;
             float labelW = MathF.Max(0f, valueRight - valueW - labelX - MathF.Round(6f * s));
             float textY = rowRect.Y + padY;
 
-            spriteBatch.DrawOutlinedString(
+            NineSliceUiSkin.DrawTruncatedOutlinedString(
+                spriteBatch,
                 uiFont,
-                NineSliceUiSkin.TruncateToWidth(uiFont, CharacterStatsPreview.StatLabel(statIdx), labelW, ts),
+                CharacterStatsPreview.StatLabel(statIdx),
                 new Vector2(labelX, textY),
+                labelW,
                 UiPalette.TextMuted,
                 black,
-                1,
                 ts);
+        }
+
+        for (int row = 0; row < CharacterStatsPreview.DisplayRowCount; row++)
+        {
+            int statIdx = GetGroupedStatIndex(row);
+            RectangleF rowRect = GetDerivedStatRowRect(in layout, row);
+            string value = _preview.GetDisplayStat(statIdx, out bool changes);
+            float valueRight = rowRect.Right - padX;
             spriteBatch.DrawOutlinedString(
                 numericFont,
                 value,
-                new Vector2(valueRight - valueW, textY),
+                new Vector2(valueRight - valueWidths[row], rowRect.Y + padY),
                 changes ? s_previewText : UiPalette.TextPrimary,
                 black,
                 1,

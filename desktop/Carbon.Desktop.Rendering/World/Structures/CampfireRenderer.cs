@@ -48,18 +48,22 @@ internal static class CampfireRenderer
         int maxTy = (int)MathF.Ceiling(maxY / tileSize) + 2;
 
         BuildingGrid buildings = chunkWorld.Buildings;
-        for (int ty = minTy; ty <= maxTy; ty++)
+        if (buildings.StructureCount == 0)
         {
-            for (int tx = minTx; tx <= maxTx; tx++)
-            {
-                if (!buildings.TryGetStructure(tx, ty, out StructureTile st) || st.IsDestroyed || st.Type != StructureKind.Campfire)
-                {
-                    continue;
-                }
+            return;
+        }
 
-                Vector2 center = new((tx + 0.5f) * tileSize, (ty + 0.5f) * tileSize);
-                DrawCampfire(batch, lights, center, tx, ty, animTime);
+        IReadOnlyList<(int Tx, int Ty)> campfires = VisibleStructureEffectIndex.GetSnapshot(buildings).Campfires;
+        for (int i = 0; i < campfires.Count; i++)
+        {
+            (int tx, int ty) = campfires[i];
+            if (tx < minTx || tx > maxTx || ty < minTy || ty > maxTy)
+            {
+                continue;
             }
+
+            Vector2 center = new((tx + 0.5f) * tileSize, (ty + 0.5f) * tileSize);
+            DrawCampfire(batch, lights, center, tx, ty, animTime);
         }
     }
 

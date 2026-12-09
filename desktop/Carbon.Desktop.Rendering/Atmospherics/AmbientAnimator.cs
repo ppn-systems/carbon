@@ -5,6 +5,7 @@ using System.Numerics;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Desktop.Rendering.World.Terrain;
+using Carbon.Desktop.VectorArt.Compilation;
 
 namespace Carbon.Desktop.Rendering.Atmospherics;
 
@@ -31,11 +32,32 @@ internal static class AmbientAnimator
     /// Falling water on every waterfall curtain: droplets sliding down the face, a shimmering foam lip,
     /// and splash rings spreading at the foot.
     /// </summary>
-    public static void DrawWaterfalls(GeometryBatch batch, ReadOnlySpan<ChunkTerrainRenderer.WaterfallEdge> edges, float time)
+    public static void DrawWaterfalls(
+        GeometryBatch batch,
+        ReadOnlySpan<ChunkTerrainRenderer.WaterfallEdge> edges,
+        float time,
+        float minX,
+        float maxX,
+        float minY,
+        float maxY)
     {
+        float cullMinX = minX - 24f;
+        float cullMaxX = maxX + 24f;
+        float cullMinY = minY - 24f;
+        float cullMaxY = maxY + 24f;
+
         for (int e = 0; e < edges.Length; e++)
         {
             ChunkTerrainRenderer.WaterfallEdge edge = edges[e];
+            float edgeMinX = MathF.Min(edge.A.X, edge.B.X);
+            float edgeMaxX = MathF.Max(edge.A.X, edge.B.X);
+            float edgeMinY = MathF.Min(edge.A.Y, edge.B.Y);
+            float edgeMaxY = MathF.Max(edge.A.Y, edge.B.Y);
+            if (edgeMaxX < cullMinX || edgeMinX > cullMaxX || edgeMaxY < cullMinY || edgeMinY > cullMaxY)
+            {
+                continue;
+            }
+
             Vector2 dir = edge.B - edge.A;
             uint seed = (uint)edge.Seed;
 
@@ -79,11 +101,35 @@ internal static class AmbientAnimator
     /// <param name="time">Animation time in seconds.</param>
     /// <param name="tileSize">Tile size in world units.</param>
     /// <param name="sky">The sky colour the open water reflects (<see cref="SkyTint"/>).</param>
-    public static void DrawRipples(GeometryBatch batch, ReadOnlySpan<ChunkTerrainRenderer.RippleSpot> spots, float time, float tileSize, ColorRgba sky)
+    /// <param name="minX">Visible world minimum X bound.</param>
+    /// <param name="maxX">Visible world maximum X bound.</param>
+    /// <param name="minY">Visible world minimum Y bound.</param>
+    /// <param name="maxY">Visible world maximum Y bound.</param>
+    public static void DrawRipples(
+        GeometryBatch batch,
+        ReadOnlySpan<ChunkTerrainRenderer.RippleSpot> spots,
+        float time,
+        float tileSize,
+        ColorRgba sky,
+        float minX,
+        float maxX,
+        float minY,
+        float maxY)
     {
+        float pad = tileSize * 2.5f;
+        float cullMinX = minX - pad;
+        float cullMaxX = maxX + pad;
+        float cullMinY = minY - pad;
+        float cullMaxY = maxY + pad;
+
         for (int i = 0; i < spots.Length; i++)
         {
             ChunkTerrainRenderer.RippleSpot spot = spots[i];
+            if (spot.Centre.X < cullMinX || spot.Centre.X > cullMaxX || spot.Centre.Y < cullMinY || spot.Centre.Y > cullMaxY)
+            {
+                continue;
+            }
+
             uint seed = (uint)spot.Seed;
             if (spot.IsShore)
             {
@@ -161,7 +207,7 @@ internal static class AmbientAnimator
         float drift = (phase - 0.5f) * tileSize * 0.8f;
         Vector2 c = spot.Centre + new Vector2(drift, (Hash01(seed, 10) - 0.5f) * tileSize);
         byte band = (byte)(life * (spot.IsDeep ? 30f : 40f));
-        batch.FillRadialGradient(c, tileSize * 2.2f, sky.WithAlpha(band), sky.WithAlpha(0), 18, 0.22f);
+        batch.FillRadialGradient(c, tileSize * 2.2f, sky.WithAlpha(band), sky.WithAlpha(0), 12, 0.22f);
 
         float streak = tileSize * (0.6f + (life * 0.7f));
         byte glint = (byte)(life * life * (spot.IsDeep ? 80f : 120f));
@@ -227,14 +273,5 @@ internal static class AmbientAnimator
     public static float Frac(float v) => v - MathF.Floor(v);
 
     /// <summary>Stable pseudo-random value in [0, 1] for a seed and an index.</summary>
-    public static float Hash01(uint seed, int i)
-    {
-        uint h = seed ^ (uint)(i * 0x9E3779B9);
-        h ^= h >> 16;
-        h *= 0x7FEB352D;
-        h ^= h >> 15;
-        h *= 0x846CA68B;
-        h ^= h >> 16;
-        return (h & 0xFFFF) / 65535f;
-    }
+    public static float Hash01(uint seed, int i) => VectorArtHash.Hash01(seed, i);
 }

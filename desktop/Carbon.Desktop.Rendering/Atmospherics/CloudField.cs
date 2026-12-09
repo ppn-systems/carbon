@@ -89,7 +89,7 @@ internal sealed class CloudField
                 (Vector2 p, float r, float puffLife) = puffs[i];
                 float a = strength * cloud.Life * puffLife;
                 // A soft, wide, flattened falloff with no rim, so a shadow reads as passing shade, not a grey disc.
-                batch.FillRadialGradient(p + offset, r * 1.35f, new ColorRgba(12, 22, 38, (byte)(a * 0.8f)), s_clear, 20, ShadowAspect);
+                batch.FillRadialGradient(p + offset, r * 1.35f, new ColorRgba(12, 22, 38, (byte)(a * 0.8f)), s_clear, 14, ShadowAspect);
             }
         }
     }
@@ -122,21 +122,21 @@ internal sealed class CloudField
             {
                 (Vector2 p, float r, float puffLife) = puffs[i];
                 float a = baseAlpha * puffLife;
-                batch.FillRadialGradient(p + new Vector2(0f, r * 0.22f), r * 1.15f, cShade.WithAlpha((byte)Math.Clamp(a * 0.5f, 0f, 255f)), cShade.WithAlpha(0), 22, BodyAspect);
+                batch.FillRadialGradient(p + new Vector2(0f, r * 0.22f), r * 1.15f, cShade.WithAlpha((byte)Math.Clamp(a * 0.5f, 0f, 255f)), cShade.WithAlpha(0), 14, BodyAspect);
             }
 
             for (int i = 0; i < count; i++)
             {
                 (Vector2 p, float r, float puffLife) = puffs[i];
                 float a = baseAlpha * puffLife;
-                batch.FillRadialGradient(p, r * 1.2f, cMid.WithAlpha((byte)Math.Clamp(a * 0.6f, 0f, 255f)), cMid.WithAlpha(0), 22, BodyAspect);
+                batch.FillRadialGradient(p, r * 1.2f, cMid.WithAlpha((byte)Math.Clamp(a * 0.6f, 0f, 255f)), cMid.WithAlpha(0), 14, BodyAspect);
             }
 
             for (int i = 0; i < count; i++)
             {
                 (Vector2 p, float r, float puffLife) = puffs[i];
                 float a = baseAlpha * puffLife;
-                batch.FillRadialGradient(p + new Vector2(-r * 0.22f, -r * 0.26f), r * 0.75f, cLit.WithAlpha((byte)Math.Clamp(a * 0.5f, 0f, 255f)), cLit.WithAlpha(0), 16, BodyAspect);
+                batch.FillRadialGradient(p + new Vector2(-r * 0.22f, -r * 0.26f), r * 0.75f, cLit.WithAlpha((byte)Math.Clamp(a * 0.5f, 0f, 255f)), cLit.WithAlpha(0), 10, BodyAspect);
             }
         }
     }

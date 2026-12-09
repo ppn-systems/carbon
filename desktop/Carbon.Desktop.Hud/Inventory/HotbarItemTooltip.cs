@@ -30,6 +30,7 @@ internal sealed class HotbarItemTooltip
     private readonly CachedText _tooltipStats = new();
     private readonly CachedLabel<(string Name, byte Level)> _title = new();
     private readonly CachedLabel<int> _quantity = new();
+    private readonly CachedLabel<(string ItemId, int FreshnessWholeSec, int Version)> _foodTooltip = new();
 
     public static float ComputeTopY(
         IWorldCombatView combat,
@@ -117,13 +118,14 @@ internal sealed class HotbarItemTooltip
 
         string name = world.Items.GetDisplayName(item.ItemId);
         string titleName = upgradeLevel > 0 ? _title.Get((name, upgradeLevel), static k => $"{k.Name} +{k.Level}") : name;
-        spriteBatch.DrawOutlinedString(
+        NineSliceUiSkin.DrawTruncatedOutlinedString(
+            spriteBatch,
             font,
-            NineSliceUiSkin.TruncateToWidth(font, titleName, cardW - 62f, 1f),
+            titleName,
             new Vector2(x + 54f, y + 8f),
+            cardW - 62f,
             upgradeLevel > 0 ? EnhancementTierStyles.Get(upgradeLevel).Accent : UiPalette.TextWarm,
             black,
-            1,
             1f);
 
         string stats = world.Items.Rules.Items.TryGet(item.ItemId, out ItemArchetype? def)
@@ -151,16 +153,20 @@ internal sealed class HotbarItemTooltip
 
         if (world.Foods is not null && world.Foods.TryGet(world.Items, item.ItemId, out FoodDefinition? food))
         {
-            stats = SyncedFoodCatalog.FormatTooltip(food, item.FreshnessSeconds);
+            float rawFreshness = item.FreshnessSeconds;
+            float effSeconds = food.IsPerishable ? (rawFreshness > 0f ? rawFreshness : food.SpoilSeconds) : 0f;
+            int secBucket = (int)MathF.Floor(MathF.Max(0f, effSeconds));
+            stats = _foodTooltip.Get((food.ItemId, secBucket, GameText.Current.Version), _ => SyncedFoodCatalog.FormatTooltip(food, rawFreshness));
         }
 
-        spriteBatch.DrawOutlinedString(
+        NineSliceUiSkin.DrawTruncatedOutlinedString(
+            spriteBatch,
             font,
-            NineSliceUiSkin.TruncateToWidth(font, stats, cardW - 62f, 1f),
+            stats,
             new Vector2(x + 54f, y + 29f),
+            cardW - 62f,
             UiPalette.TextMuted,
             black,
-            1,
             1f);
     }
 }

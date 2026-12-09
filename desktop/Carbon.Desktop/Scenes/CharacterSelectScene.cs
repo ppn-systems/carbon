@@ -145,7 +145,7 @@ public sealed class CharacterSelectScene : GameScene
         _flow.Ui.EnsureFonts(() => new ScaledFontCache(scale => GameFontLoader.LoadFontSet(device, locale: null, scale)));
         _flow.Ui.ReloadChoice();
         this.ApplyScale(context.WindowWidth, context.WindowHeight);
-        _vectorArt = VectorArtLibrary.LoadOrDefault(overlayDirectories: _flow.ModAssets.Art);
+        _vectorArt = _flow.GetOrLoadVectorArt();
         _appliedModAssetsVersion = _flow.ModAssetsVersion;
     }
 
@@ -187,7 +187,7 @@ public sealed class CharacterSelectScene : GameScene
         if (_appliedModAssetsVersion != _flow.ModAssetsVersion)
         {
             _appliedModAssetsVersion = _flow.ModAssetsVersion;
-            _vectorArt = VectorArtLibrary.LoadOrDefault(overlayDirectories: _flow.ModAssets.Art);
+            _vectorArt = _flow.GetOrLoadVectorArt();
         }
 
         _elapsed += (float)dt;

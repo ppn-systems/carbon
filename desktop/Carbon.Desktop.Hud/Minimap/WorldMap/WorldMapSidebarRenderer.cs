@@ -18,6 +18,7 @@ namespace Carbon.Desktop.Hud.Minimap.WorldMap;
 /// </summary>
 internal static class WorldMapSidebarRenderer
 {
+    private static readonly CachedText s_pinListHeader = new();
     public static void DrawSkin(
         SpriteBatch spriteBatch,
         NineSliceUiSkin skin,
@@ -141,8 +142,7 @@ internal static class WorldMapSidebarRenderer
                 ? (showPlaceholder ? GameText.Get("world_map.name_placeholder") : state.PinNameDraft)
                 : selectedPin.Name;
             ColorRgba nameColor = showPlaceholder ? UiPalette.TextMuted : UiPalette.TextPrimary;
-            string clipped = NineSliceUiSkin.TruncateToWidth(font, shownText, layout.NameInputBox.Width - 16f, 0.85f);
-            spriteBatch.DrawOutlinedString(font, clipped, new Vector2(layout.NameInputBox.X + 8f, layout.NameInputBox.Y + 7f), nameColor, outline, 1, 0.85f);
+            NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, font, shownText, new Vector2(layout.NameInputBox.X + 8f, layout.NameInputBox.Y + 7f), layout.NameInputBox.Width - 16f, nameColor, outline, 0.85f);
 
             bool isTracked = archive.ActivePinId == selectedPin.Id;
             NineSliceUiSkin.DrawCenteredText(spriteBatch, font,
@@ -170,7 +170,7 @@ internal static class WorldMapSidebarRenderer
             spriteBatch.DrawOutlinedString(font, emptyHint, new Vector2(layout.InspectorCard.X + 10f, layout.InspectorCard.Y + 38f), in wrap, UiPalette.TextMuted, outline, 1, 0.78f);
         }
 
-        string listHeader = GameText.Format(
+        string listHeader = s_pinListHeader.Format(
             "world_map.pin_list_header",
             new TextArg("count", archive.Pins.Count),
             new TextArg("max", ExploredMapArchive.MaxPins));
@@ -201,8 +201,7 @@ internal static class WorldMapSidebarRenderer
                 }
             }
 
-            string clipped = NineSliceUiSkin.TruncateToWidth(font, rowText, rowRect.Width - 62f, 0.8f);
-            spriteBatch.DrawOutlinedString(font, clipped, new Vector2(rowRect.X + 28f, rowRect.Y + 9f), rowColor, outline, 1, 0.8f);
+            NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, font, rowText, new Vector2(rowRect.X + 28f, rowRect.Y + 9f), rowRect.Width - 62f, rowColor, outline, 0.8f);
         }
     }
 

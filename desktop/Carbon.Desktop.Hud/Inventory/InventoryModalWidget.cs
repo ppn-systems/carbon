@@ -52,6 +52,8 @@ internal sealed class InventoryModalWidget(HudUiState state)
     private readonly CachedLabel<(string Hero, int Level, int Version)> _summaryHeader = new();
     private readonly CachedText _vitals = new();
     private readonly CachedLabel<(int Attack, int Defense, float Crit, int Version)> _summaryStats = new();
+    private readonly CachedText _potentialsBtn = new();
+    private readonly CachedText _skillsBtn = new();
 
     /// <summary>Gets the split/confirm dialog state shown on top of the bag.</summary>
     public InventoryDialogState Dialog => _dialog.State;
@@ -396,7 +398,7 @@ internal sealed class InventoryModalWidget(HudUiState state)
         RectangleF potentialsBtn = InventoryModalLayout.GetCharacterDetailsButtonRect(in layout);
         ushort unspentStats = world.LocalUnspentStatPoints;
         string potentialsText = unspentStats > 0
-            ? GameText.Format("inventory.potentials_btn_points", new TextArg("count", unspentStats))
+            ? _potentialsBtn.Format("inventory.potentials_btn_points", new TextArg("count", unspentStats))
             : GameText.Get("inventory.potentials_btn");
         DrawSummaryActionText(spriteBatch, uiFont, in potentialsBtn, potentialsText, enabled: true, s, ts);
 
@@ -404,7 +406,7 @@ internal sealed class InventoryModalWidget(HudUiState state)
         bool hasClassSkills = PlayerModalTabs.HasClassSkills(world, _skillScratch);
         ushort unspentSkills = world.LocalUnspentSkillPoints;
         string skillsText = hasClassSkills && unspentSkills > 0
-            ? GameText.Format("inventory.skills_btn_points", new TextArg("count", unspentSkills))
+            ? _skillsBtn.Format("inventory.skills_btn_points", new TextArg("count", unspentSkills))
             : GameText.Get("inventory.skills_btn");
         DrawSummaryActionText(spriteBatch, uiFont, in skillsBtn, skillsText, enabled: hasClassSkills, s, ts);
     }

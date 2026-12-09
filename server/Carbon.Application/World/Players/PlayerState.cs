@@ -82,6 +82,8 @@ internal sealed class PlayerState(
     /// <summary>Gets or sets the exhaustion and refusal count last pushed to the client.</summary>
     public (bool Exhausted, uint Refusals) StaminaStatusSent { get; set; }
     public bool IsStatsDirty { get; set; }
+    public int LastStreamedChunkX { get; set; } = int.MinValue;
+    public int LastStreamedChunkY { get; set; } = int.MinValue;
     /// <summary>Gets or sets whether this session is temporarily invulnerable via <c>/god</c> (ephemeral, ADR-065).</summary>
     public bool IsGodMode { get; set; }
     public bool HasLeveledUpPending { get; set; }
@@ -98,6 +100,10 @@ internal sealed class PlayerState(
     public RestMode RestMode { get; set; }
     public int RestBedTileX { get; set; }
     public int RestBedTileY { get; set; }
+    public int RestRoomRevision { get; set; } = -1;
+    public int RestRoomBedX { get; set; }
+    public int RestRoomBedY { get; set; }
+    public bool RestIsBedroom { get; set; }
     public BuildJob Build { get; } = new();
 
     /// <summary>Server-authoritative gold/diamond balances (in-memory until a persistence ADR lands).</summary>

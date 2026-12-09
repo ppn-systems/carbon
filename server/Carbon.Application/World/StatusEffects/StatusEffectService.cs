@@ -34,6 +34,8 @@ internal sealed class StatusEffectService
     private readonly IGameplayEntropy _entropy;
     private readonly MonsterCatalog _monsters;
     private readonly Dictionary<ushort, MonsterProcEntry[]> _procsByArchetype = [];
+    private ushort _poisonedEffectId;
+    private bool _hasPoisonedEffect;
 
     /// <summary>Initializes a new instance of the <see cref="StatusEffectService"/> class and registers its system.</summary>
     public StatusEffectService(WorldSimulation simulation, ushort tickRate, StatusEffectCatalog? catalog, MonsterCatalog monsters, IGameplayEntropy entropy)
@@ -43,6 +45,7 @@ internal sealed class StatusEffectService
         _entropy = entropy ?? throw new ArgumentNullException(nameof(entropy));
         _tickRate = tickRate;
         this.Catalog = catalog ?? StatusEffectCatalog.LoadShippedDefaults();
+        this.RefreshCachedDefinitions();
         this.BuildProcTable();
         _simulation.RegisterSystem(new StatusEffectSystem());
     }
@@ -54,6 +57,7 @@ internal sealed class StatusEffectService
     public void Reconfigure(StatusEffectCatalog catalog)
     {
         this.Catalog = catalog ?? throw new ArgumentNullException(nameof(catalog));
+        this.RefreshCachedDefinitions();
         this.BuildProcTable();
     }
 
@@ -178,9 +182,9 @@ internal sealed class StatusEffectService
         }
 
         float seconds = 0f;
-        if (this.Catalog.TryGetByKey(StatusEffectKeys.Poisoned, out StatusEffectDefinition poisoned) &&
+        if (_hasPoisonedEffect &&
             this.TryGetBuffer(entity, out StatusEffectBuffer buffer) &&
-            buffer.TryGet(poisoned.Id, out ActiveStatusEffect active))
+            buffer.TryGet(_poisonedEffectId, out ActiveStatusEffect active))
         {
             seconds = active.RemainingTicks / (float)_tickRate;
         }
@@ -471,6 +475,12 @@ internal sealed class StatusEffectService
     }
 
     private uint TicksToMs(uint ticks) => (uint)Math.Min(uint.MaxValue, ticks * 1000UL / _tickRate);
+
+    private void RefreshCachedDefinitions()
+    {
+        _hasPoisonedEffect = this.Catalog.TryGetByKey(StatusEffectKeys.Poisoned, out StatusEffectDefinition poisoned);
+        _poisonedEffectId = _hasPoisonedEffect ? poisoned.Id : (ushort)0;
+    }
 
     private void BuildProcTable()
     {

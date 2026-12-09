@@ -4,11 +4,11 @@ using System;
 using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Desktop.Rendering.Atmospherics;
+using Carbon.Desktop.Rendering.World.Structures;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Building;
-using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;
 using Carbon.Maps.Props;
 using Carbon.Maps.Streaming;
@@ -75,17 +75,6 @@ internal static class SkyCloudRenderer
     private static readonly ColorRgba s_pillarLanternColor = new(255, 198, 118, 255);
     private static readonly ColorRgba s_transparent = new(0, 0, 0, 0);
 
-    public static void DrawDriftingClouds(
-        GeometryBatch batch,
-        ChunkWorld2D chunkWorld,
-        float tileSize,
-        float minX,
-        float maxX,
-        float minY,
-        float maxY,
-        float animTime) =>
-        DrawSkyAtmosphere(batch, chunkWorld, tileSize, minX, maxX, minY, maxY, Vector2.Zero, animTime, hour: 12f, nightFactor: 0f, rainIntensity: 0f);
-
     /// <summary>
     /// Draws Pass 2 sky atmosphere: time-of-day sky washes, stars, parallax cloud banks, distant sky birds,
     /// hanging floating island underside spires &amp; vines, bobbing crystal shards, and cascading sky waterfalls.
@@ -143,7 +132,7 @@ internal static class SkyCloudRenderer
 
         DrawSakuraPetals(batch, chunkWorld, tileSize, minX, maxX, minY, maxY, animTime, rainIntensity);
         DrawGardenMotesAndFireflies(batch, chunkWorld, lights, tileSize, minX, maxX, minY, maxY, animTime, nightFactor, rainIntensity);
-        DrawCrystalAndShrineAtmosphere(batch, chunkWorld, lights, minX, maxX, minY, maxY, animTime, nightFactor);
+        DrawCrystalAndShrineAtmosphere(batch, chunkWorld, lights, tileSize, minX, maxX, minY, maxY, animTime, nightFactor);
         DrawSkyBridgeAndHarborLanterns(batch, chunkWorld, lights, tileSize, minX, maxX, minY, maxY, animTime, nightFactor);
     }
 
@@ -251,12 +240,28 @@ internal static class SkyCloudRenderer
 
             for (int ty = minTy; ty <= maxTy; ty++)
             {
+                int runStart = int.MinValue;
+                float y = ty * tileSize;
                 for (int tx = minTx; tx <= maxTx; tx++)
                 {
-                    if (chunkWorld.Generator.SampleTile(tx, ty).Biome == BiomeKind.SkyAbyss)
+                    bool isAbyss = chunkWorld.Generator.SampleTile(tx, ty).Biome == BiomeKind.SkyAbyss;
+                    if (isAbyss)
                     {
-                        batch.FillRectangle(new RectangleF(tx * tileSize, ty * tileSize, tileSize, tileSize), wash);
+                        if (runStart == int.MinValue)
+                        {
+                            runStart = tx;
+                        }
                     }
+                    else if (runStart != int.MinValue)
+                    {
+                        batch.FillRectangle(new RectangleF(runStart * tileSize, y, (tx - runStart) * tileSize, tileSize), wash);
+                        runStart = int.MinValue;
+                    }
+                }
+
+                if (runStart != int.MinValue)
+                {
+                    batch.FillRectangle(new RectangleF(runStart * tileSize, y, (maxTx + 1 - runStart) * tileSize, tileSize), wash);
                 }
             }
         }
@@ -848,6 +853,7 @@ internal static class SkyCloudRenderer
         GeometryBatch batch,
         ChunkWorld2D chunkWorld,
         List<PointLight> lights,
+        float tileSize,
         float minX,
         float maxX,
         float minY,
@@ -857,6 +863,12 @@ internal static class SkyCloudRenderer
     {
         foreach (Chunk2D chunk in chunkWorld.ActiveChunks)
         {
+            chunk.GetBounds(tileSize, out float cMinX, out float cMinY, out float cMaxX, out float cMaxY);
+            if (cMaxX + 96f < minX || cMinX - 96f > maxX || cMaxY + 96f < minY || cMinY - 96f > maxY)
+            {
+                continue;
+            }
+
             for (int i = 0; i < chunk.Props.Count; i++)
             {
                 MapProp prop = chunk.Props[i];
@@ -926,22 +938,25 @@ internal static class SkyCloudRenderer
         int minTy = (int)MathF.Floor(minY / tileSize) - 1;
         int maxTy = (int)MathF.Ceiling(maxY / tileSize) + 1;
         BuildingGrid buildings = chunkWorld.Buildings;
-
-        for (int ty = minTy; ty <= maxTy; ty++)
+        if (buildings.StructureCount == 0)
         {
-            for (int tx = minTx; tx <= maxTx; tx++)
-            {
-                if (!buildings.TryGetStructure(tx, ty, out StructureTile st) || st.IsDestroyed || st.Type != StructureKind.RoofPillar)
-                {
-                    continue;
-                }
+            return;
+        }
 
-                float pulse = 0.9f + (0.1f * MathF.Sin((animTime * 3.8f) + tx + ty));
-                Vector2 lanternPos = new((tx + 0.5f) * tileSize, (ty + 0.25f) * tileSize);
-                batch.FillRadialGradient(lanternPos, 11f * pulse, s_fireflyGlow.WithAlphaFactor(nightFactor), s_transparent, segments: 12);
-                batch.FillCircle(lanternPos, 2.2f, s_pillarLanternColor.WithAlphaFactor(nightFactor), segments: 8);
-                lights.Add(new PointLight(lanternPos, 115f * pulse, s_pillarLanternColor, 0.58f * nightFactor * pulse));
+        IReadOnlyList<(int Tx, int Ty)> pillars = VisibleStructureEffectIndex.GetSnapshot(buildings).RoofPillars;
+        for (int i = 0; i < pillars.Count; i++)
+        {
+            (int tx, int ty) = pillars[i];
+            if (tx < minTx || tx > maxTx || ty < minTy || ty > maxTy)
+            {
+                continue;
             }
+
+            float pulse = 0.9f + (0.1f * MathF.Sin((animTime * 3.8f) + tx + ty));
+            Vector2 lanternPos = new((tx + 0.5f) * tileSize, (ty + 0.25f) * tileSize);
+            batch.FillRadialGradient(lanternPos, 11f * pulse, s_fireflyGlow.WithAlphaFactor(nightFactor), s_transparent, segments: 12);
+            batch.FillCircle(lanternPos, 2.2f, s_pillarLanternColor.WithAlphaFactor(nightFactor), segments: 8);
+            lights.Add(new PointLight(lanternPos, 115f * pulse, s_pillarLanternColor, 0.58f * nightFactor * pulse));
         }
     }
 }

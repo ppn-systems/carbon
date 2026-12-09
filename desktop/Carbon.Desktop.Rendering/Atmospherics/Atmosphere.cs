@@ -7,6 +7,8 @@ using System.Runtime.InteropServices;
 using Carbon.Contracts.Maps;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
+using Carbon.Graphics.Batching.Sprites;
+using Carbon.Graphics.OpenGL.Abstractions;
 using Carbon.Graphics.OpenGL.States;
 using Silk.NET.OpenGL;
 
@@ -359,6 +361,44 @@ internal sealed class Atmosphere
     }
 
     /// <summary>
+    /// Textured-quad variant of <see cref="DrawLights(GeometryBatch, List{PointLight})"/> using a pre-baked radial
+    /// falloff LUT (2 quads = 4 triangles per light instead of 2 radial fans).
+    /// </summary>
+    public void DrawLights(SpriteBatch batch, ITexture radialGlow, List<PointLight> lights)
+    {
+        float strength = MathF.Pow(this.Night, 1.3f);
+        if (strength < 0.02f)
+        {
+            return;
+        }
+
+        DrawGlows(batch, radialGlow, lights, strength, 0.25f, 0.20f);
+    }
+
+    /// <summary>
+    /// Returns whether any light in <paramref name="lights"/> will actually contribute to the light map this frame.
+    /// </summary>
+    public bool HasLightMapLights(List<PointLight> lights)
+    {
+        float strength = MathF.Pow(this.Night, 1.1f);
+        if (strength < 0.02f)
+        {
+            return false;
+        }
+
+        Span<PointLight> span = CollectionsMarshal.AsSpan(lights);
+        for (int i = 0; i < span.Length; i++)
+        {
+            if (span[i].Intensity * strength >= 0.02f)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>
     /// The light-map pass (ADR-041): lights added into a map cleared to the ambient, which the composite multiplies
     /// over the scene. The map stores half the light, so these peaks (0.7 × intensity) light the scene up to about 1.4×.
     /// </summary>
@@ -371,6 +411,21 @@ internal sealed class Atmosphere
         }
 
         DrawGlows(batch, lights, strength, 0.40f, 0.30f);
+    }
+
+    /// <summary>
+    /// Textured-quad variant of <see cref="DrawLightMapLights(GeometryBatch, List{PointLight})"/> using a pre-baked
+    /// radial falloff LUT.
+    /// </summary>
+    public void DrawLightMapLights(SpriteBatch batch, ITexture radialGlow, List<PointLight> lights)
+    {
+        float strength = MathF.Pow(this.Night, 1.1f);
+        if (strength < 0.02f)
+        {
+            return;
+        }
+
+        DrawGlows(batch, radialGlow, lights, strength, 0.40f, 0.30f);
     }
 
     /// <summary>
@@ -427,8 +482,43 @@ internal sealed class Atmosphere
             ColorRgba rim = new(light.Color.R, light.Color.G, light.Color.B, 0);
             byte outer = (byte)Math.Clamp(255f * outerShare * k, 0f, 255f);
             byte core = (byte)Math.Clamp(255f * coreShare * k, 0f, 255f);
-            batch.FillRadialGradient(light.Position, light.Radius, new ColorRgba(light.Color.R, light.Color.G, light.Color.B, outer), rim, 24);
-            batch.FillRadialGradient(light.Position, light.Radius * 0.45f, new ColorRgba(light.Color.R, light.Color.G, light.Color.B, core), rim, 16);
+            int outerSegs = light.Radius < 45f ? 12 : 24;
+            int coreSegs = light.Radius < 45f ? 8 : 16;
+            batch.FillRadialGradient(light.Position, light.Radius, new ColorRgba(light.Color.R, light.Color.G, light.Color.B, outer), rim, outerSegs);
+            batch.FillRadialGradient(light.Position, light.Radius * 0.45f, new ColorRgba(light.Color.R, light.Color.G, light.Color.B, core), rim, coreSegs);
+        }
+    }
+
+    private static void DrawGlows(SpriteBatch batch, ITexture radialGlow, List<PointLight> lights, float strength, float outerShare, float coreShare)
+    {
+        Span<PointLight> span = CollectionsMarshal.AsSpan(lights);
+        for (int i = 0; i < span.Length; i++)
+        {
+            ref readonly PointLight light = ref span[i];
+            float k = light.Intensity * strength;
+            if (k < 0.02f)
+            {
+                continue;
+            }
+
+            byte outer = (byte)Math.Clamp(255f * outerShare * k, 0f, 255f);
+            byte core = (byte)Math.Clamp(255f * coreShare * k, 0f, 255f);
+
+            float outerRadius = light.Radius;
+            RectangleF outerRect = new(
+                light.Position.X - outerRadius,
+                light.Position.Y - outerRadius,
+                outerRadius * 2f,
+                outerRadius * 2f);
+            batch.Draw(radialGlow, in outerRect, new ColorRgba(light.Color.R, light.Color.G, light.Color.B, outer));
+
+            float coreRadius = outerRadius * 0.45f;
+            RectangleF coreRect = new(
+                light.Position.X - coreRadius,
+                light.Position.Y - coreRadius,
+                coreRadius * 2f,
+                coreRadius * 2f);
+            batch.Draw(radialGlow, in coreRect, new ColorRgba(light.Color.R, light.Color.G, light.Color.B, core));
         }
     }
 

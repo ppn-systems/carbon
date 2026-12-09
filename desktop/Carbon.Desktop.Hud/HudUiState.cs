@@ -2,6 +2,7 @@
 
 using System;
 using System.Collections.Generic;
+using Carbon.Configuration.Modding.Assets;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Construction;
@@ -222,6 +223,9 @@ public sealed class HudUiState
     /// <c>CARBON_UI_PREVIEW=offline|reconnecting|signed-out</c>).
     /// </summary>
     public SessionLinkState? LinkPreview { get; set; }
+
+    /// <summary>Optional preview override for testing resource-pack download progress banners.</summary>
+    internal ModAssetSyncProgress? ModSyncPreview { get; set; }
 
     /// <summary>Gets or sets the interact-key prompt to draw this frame (hidden while a window is open).</summary>
     public InteractionPrompt? InteractPrompt { get; set; }

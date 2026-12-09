@@ -586,19 +586,20 @@ public static class VectorRigRenderer
         }
         float cosBone = MathF.Cos(bone.RotRad);
         float sinBone = MathF.Sin(bone.RotRad);
+        bool flatFill = tint.Solid.A > 0;
 
         switch (s.Kind)
         {
             case VectorShapeKind.Ellipse:
-                DrawEllipse(batch, in s, bonePivot, in bone, origin, sx, sy, cosBone, sinBone, fill, s.HasOutline, outline);
+                DrawEllipse(batch, in s, bonePivot, in bone, origin, sx, sy, cosBone, sinBone, fill, s.HasOutline, outline, flatFill);
                 break;
 
             case VectorShapeKind.Rect:
-                DrawRect(batch, in s, bonePivot, in bone, origin, sx, sy, cosBone, sinBone, fill, s.HasOutline, outline);
+                DrawRect(batch, in s, bonePivot, in bone, origin, sx, sy, cosBone, sinBone, fill, s.HasOutline, outline, flatFill);
                 break;
 
             case VectorShapeKind.Polygon:
-                DrawPolygon(batch, in s, bonePivot, in bone, origin, sx, sy, cosBone, sinBone, fill, s.HasOutline, outline);
+                DrawPolygon(batch, in s, bonePivot, in bone, origin, sx, sy, cosBone, sinBone, fill, s.HasOutline, outline, flatFill);
                 break;
 
             case VectorShapeKind.Capsule:
@@ -606,7 +607,8 @@ public static class VectorRigRenderer
                     Vector2 a = Transform(s.P0, bonePivot, in bone, origin, sx, sy, cosBone, sinBone);
                     Vector2 b = Transform(s.P1, bonePivot, in bone, origin, sx, sy, cosBone, sinBone);
                     float w = s.Thickness * MathF.Abs(sx);
-                    if (s.HasOutline)
+                    bool hasOutline = s.HasOutline;
+                    if (hasOutline)
                     {
                         float ow = w + (s.OutlineThickness * MathF.Abs(sx) * 1.4f);
                         batch.DrawLine(a, b, outline, ow);
@@ -614,9 +616,12 @@ public static class VectorRigRenderer
                         batch.FillCircle(b, ow * 0.5f, outline, 10);
                     }
 
-                    batch.DrawLine(a, b, fill, w);
-                    batch.FillCircle(a, w * 0.5f, fill, 10);
-                    batch.FillCircle(b, w * 0.5f, fill, 10);
+                    if (!hasOutline || outline != fill)
+                    {
+                        batch.DrawLine(a, b, fill, w);
+                        batch.FillCircle(a, w * 0.5f, fill, 10);
+                        batch.FillCircle(b, w * 0.5f, fill, 10);
+                    }
                     break;
                 }
 
@@ -653,7 +658,8 @@ public static class VectorRigRenderer
         float sinB,
         ColorRgba fill,
         bool hasOutline,
-        ColorRgba outline)
+        ColorRgba outline,
+        bool flatFill)
     {
         Span<Vector2> pts = stackalloc Vector2[EllipsePts];
         float cosL = MathF.Cos(s.RotRad);
@@ -666,14 +672,17 @@ public static class VectorRigRenderer
             batch.FillConvexPolygon(pts, outline);
         }
 
-        FillEllipseSpan(pts, s.P0, s.P1.X, s.P1.Y, cosL, sinL, invertOrder, bonePivot, in bone, origin, sx, sy, cosB, sinB);
-        FillBodyPolygon(batch, in s, pts, fill);
+        if (!hasOutline || !flatFill || outline != fill)
+        {
+            FillEllipseSpan(pts, s.P0, s.P1.X, s.P1.Y, cosL, sinL, invertOrder, bonePivot, in bone, origin, sx, sy, cosB, sinB);
+            FillBodyPolygon(batch, in s, pts, fill, flatFill);
+        }
     }
 
-    /// <summary>Fills a body polygon with cel-shading bands, or flat when the shape opts out (<c>shade: 0</c>).</summary>
-    private static void FillBodyPolygon(GeometryBatch batch, in CompiledVectorShape s, ReadOnlySpan<Vector2> pts, ColorRgba fill)
+    /// <summary>Fills a body polygon with cel-shading bands, or flat when the shape opts out (<c>shade: 0</c>) or renders a solid tint silhouette.</summary>
+    private static void FillBodyPolygon(GeometryBatch batch, in CompiledVectorShape s, ReadOnlySpan<Vector2> pts, ColorRgba fill, bool flatFill)
     {
-        if (s.Shade <= 0f || pts.Length > GeometryBatch.MaxBandedVertices)
+        if (flatFill || s.Shade <= 0f || pts.Length > GeometryBatch.MaxBandedVertices)
         {
             batch.FillConvexPolygon(pts, fill);
             return;
@@ -721,7 +730,8 @@ public static class VectorRigRenderer
         float sinB,
         ColorRgba fill,
         bool hasOutline,
-        ColorRgba outline)
+        ColorRgba outline,
+        bool flatFill)
     {
         Span<Vector2> quad = stackalloc Vector2[4];
         Vector2 c = new(s.P0.X + (s.P1.X * 0.5f), s.P0.Y + (s.P1.Y * 0.5f));
@@ -737,8 +747,11 @@ public static class VectorRigRenderer
             batch.FillConvexPolygon(quad, outline);
         }
 
-        FillQuadSpan(quad, c, hw, hh, cosL, sinL, bonePivot, in bone, origin, sx, sy, cosB, sinB);
-        FillBodyPolygon(batch, in s, quad, fill);
+        if (!hasOutline || !flatFill || outline != fill)
+        {
+            FillQuadSpan(quad, c, hw, hh, cosL, sinL, bonePivot, in bone, origin, sx, sy, cosB, sinB);
+            FillBodyPolygon(batch, in s, quad, fill, flatFill);
+        }
     }
 
     private static void FillQuadSpan(
@@ -774,7 +787,8 @@ public static class VectorRigRenderer
         float sinB,
         ColorRgba fill,
         bool hasOutline,
-        ColorRgba outline)
+        ColorRgba outline,
+        bool flatFill)
     {
         Vector2[]? rawPts = s.PolygonPoints;
         if (rawPts is null || rawPts.Length < 3)
@@ -788,7 +802,7 @@ public static class VectorRigRenderer
             pts[i] = Transform(rawPts[i], bonePivot, in bone, origin, sx, sy, cosB, sinB);
         }
 
-        FillBodyPolygon(batch, in s, pts, fill);
+        FillBodyPolygon(batch, in s, pts, fill, flatFill);
         if (hasOutline)
         {
             float stroke = MathF.Max(1f, s.OutlineThickness * MathF.Abs(sx));
@@ -819,13 +833,6 @@ public static class VectorRigRenderer
     private static Vector2 RotateOffset(Vector2 c, float dx, float dy, float cos, float sin) =>
         new(c.X + (dx * cos) - (dy * sin), c.Y + (dx * sin) + (dy * cos));
 
-    private static Vector2 Rotate(Vector2 v, float rad)
-    {
-        float c = MathF.Cos(rad);
-        float s = MathF.Sin(rad);
-        return new Vector2((v.X * c) - (v.Y * s), (v.X * s) + (v.Y * c));
-    }
-
     /// <summary>Converts a 0..1 opacity to an alpha byte; exactly 255 when fully opaque so the default path is unchanged.</summary>
     private static byte OpacityToAlpha(float opacity) =>
         opacity >= 1f ? (byte)255 : opacity <= 0f ? (byte)0 : (byte)MathF.Round(opacity * 255f);
@@ -834,7 +841,7 @@ public static class VectorRigRenderer
     private static ColorRgba Fade(ColorRgba color, byte alpha) =>
         alpha == 255 ? color : new ColorRgba(color.R, color.G, color.B, (byte)(color.A * alpha / 255));
 
-    private static ColorRgba ApplyHitFlash(ColorRgba src, float flash)
+    internal static ColorRgba ApplyHitFlash(ColorRgba src, float flash)
     {
         if (flash <= 0.001f)
         {
@@ -848,7 +855,7 @@ public static class VectorRigRenderer
         return new ColorRgba(r, g, b, src.A);
     }
 
-    private static Vector2[] BuildUnitCircle(int count)
+    internal static Vector2[] BuildUnitCircle(int count)
     {
         Vector2[] arr = new Vector2[count];
         float step = MathF.Tau / count;

@@ -38,19 +38,6 @@ public sealed class PostgresChunkDeltaStore : IChunkDeltaStore
     }
 
     /// <inheritdoc/>
-    public async Task<IReadOnlyList<ChunkDeltaRecord>> LoadAllForWorldAsync(string worldId, CancellationToken ct = default)
-    {
-        NpgsqlConnection conn = await _dataSource.OpenConnectionAsync(ct).ConfigureAwait(false);
-        await using ConfiguredAsyncDisposable connScope = conn.ConfigureAwait(false);
-
-        NpgsqlCommand cmd = new(PersistenceStoreSql.ChunkDeltaLoadForWorldSql, conn);
-        await using ConfiguredAsyncDisposable cmdScope = cmd.ConfigureAwait(false);
-        _ = cmd.Parameters.AddWithValue("world_id", worldId);
-
-        return await PersistenceStoreSql.ReadChunkDeltasAsync(cmd, isSqlite: false, ct).ConfigureAwait(false);
-    }
-
-    /// <inheritdoc/>
     public async Task SaveBatchAsync(IReadOnlyList<ChunkDeltaRecord> deltas, CancellationToken ct = default)
     {
         ArgumentNullException.ThrowIfNull(deltas);

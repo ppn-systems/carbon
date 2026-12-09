@@ -2,6 +2,7 @@
 
 using System;
 using System.Numerics;
+using Carbon.Configuration.Modding;
 using Carbon.Configuration.Modding.Assets;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Ui.Menu;
@@ -12,6 +13,8 @@ using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;
 using Carbon.Graphics.Fonts.Layout;
 using Carbon.Graphics.Fonts.Rendering;
+using Carbon.Graphics.OpenGL.Abstractions;
+using Carbon.Graphics.OpenGL.Textures;
 using static Carbon.Desktop.Hud.Settings.SettingsModalLayout;
 
 namespace Carbon.Desktop.Hud.Settings;
@@ -40,6 +43,56 @@ internal static class SettingsModsPage
 
     private static readonly ColorRgba s_headerStripFill = new(14, 19, 29, 232);
     private static readonly ColorRgba s_selectedRowFill = new(27, 36, 52, 245);
+    private static readonly CachedText s_availHeaderText = new();
+    private static readonly CachedText s_selHeaderText = new();
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<LocalModListItem, ItemTextCache> s_itemTextCache = new();
+
+    private sealed class ItemTextCache
+    {
+        public int LocaleVersion = -1;
+        public string Description = string.Empty;
+        public bool IsWarning;
+        public string? WarnBadge;
+        public string VersionText = string.Empty;
+    }
+
+    private static ItemTextCache GetItemTextCache(LocalModListItem item)
+    {
+        ItemTextCache cache = s_itemTextCache.GetOrCreateValue(item);
+        int localeVer = GameText.Current.Version;
+        if (cache.LocaleVersion != localeVer)
+        {
+            cache.LocaleVersion = localeVer;
+            cache.VersionText = string.IsNullOrWhiteSpace(item.Version)
+                ? string.Empty
+                : GameText.Format("settings.mods_version", new TextArg("version", item.Version));
+            if (!item.IsApiCompatible)
+            {
+                cache.Description = GameText.Format(
+                    "settings.mods_warn_api",
+                    new TextArg("expected", ModManifest.CurrentCarbonApiVersion),
+                    new TextArg("actual", item.CarbonApiVersion));
+                cache.IsWarning = true;
+                cache.WarnBadge = GameText.Get("settings.mods_badge_warn_api");
+            }
+            else if (item.MissingDependencies.Count > 0)
+            {
+                cache.Description = GameText.Format(
+                    "settings.mods_warn_deps",
+                    new TextArg("deps", string.Join(", ", item.MissingDependencies)));
+                cache.IsWarning = true;
+                cache.WarnBadge = GameText.Get("settings.mods_badge_warn_deps");
+            }
+            else
+            {
+                cache.Description = string.IsNullOrWhiteSpace(item.Description) ? item.Id : item.Description;
+                cache.IsWarning = false;
+                cache.WarnBadge = null;
+            }
+        }
+
+        return cache;
+    }
     private static readonly ColorRgba s_lockedRowFill = new(15, 21, 32, 236);
     private static readonly ColorRgba s_artPillFill = new(24, 72, 56, 225);
     private static readonly ColorRgba s_artPillBorder = new(82, 168, 128, 225);
@@ -51,6 +104,10 @@ internal static class SettingsModsPage
     private static readonly ColorRgba s_serverPillBorder = new(78, 178, 186, 232);
     private static readonly ColorRgba s_basePillFill = new(60, 50, 28, 232);
     private static readonly ColorRgba s_basePillBorder = new(178, 146, 76, 232);
+    private static readonly ColorRgba s_warnBorder = new(214, 142, 56, 235);
+    private static readonly ColorRgba s_warnPillFill = new(92, 52, 20, 235);
+    private static readonly ColorRgba s_warnPillBorder = new(226, 152, 62, 235);
+    private static readonly ColorRgba s_warnTextColor = new(250, 198, 108, 255);
 
     /// <summary>Computes the emblem rectangle for visible slot <paramref name="slot"/> in Available (tests).</summary>
     internal static RectangleF GetAvailableEmblemRect(float ox, float oy, int slot) =>
@@ -172,7 +229,9 @@ internal static class SettingsModsPage
         SettingsModState modState,
         float ox,
         float oy,
-        Vector2? mouseScreenPos)
+        Vector2? mouseScreenPos,
+        ModPackIconCache? iconCache = null,
+        IGraphicsDevice? device = null)
     {
         ArgumentNullException.ThrowIfNull(modState);
 
@@ -191,17 +250,22 @@ internal static class SettingsModsPage
 
         ClampScroll(modState);
 
+        // Group all UiSkin button draws before custom mod icons to minimize SpriteBatch texture swaps.
         int availTotal = CountAvailable(modState);
         int availVisible = Math.Min(VisibleRows, Math.Max(0, availTotal - modState.AvailableScroll));
         for (int slot = 0; slot < availVisible; slot++)
         {
+            LocalModListItem? item = GetAvailableAt(modState, modState.AvailableScroll + slot);
             RectangleF rowRect = ComputeAvailableRowRect(ox, oy, slot);
             bool hovered = mouseScreenPos.HasValue && rowRect.Contains(mouseScreenPos.Value);
+            ColorRgba border = item is { HasWarning: true }
+                ? s_warnBorder
+                : (hovered ? MenuPalette.HoverBorder : UiPalette.BorderSubtle);
             skin.DrawButton(
                 spriteBatch,
                 in rowRect,
                 hovered ? s_selectedRowFill : UiPalette.CardFill,
-                hovered ? MenuPalette.HoverBorder : UiPalette.BorderSubtle);
+                border);
         }
 
         int selTotal = CountSelected(modState);
@@ -212,11 +276,30 @@ internal static class SettingsModsPage
             RectangleF rowRect = ComputeSelectedRowRect(ox, oy, slot);
             bool locked = entry.Kind != ModPackEmblemKind.Local;
             bool hovered = !locked && mouseScreenPos.HasValue && rowRect.Contains(mouseScreenPos.Value);
+            bool hasWarning = entry.LocalItem is { HasWarning: true };
+            ColorRgba border = hasWarning
+                ? s_warnBorder
+                : (hovered ? MenuPalette.HoverBorder : UiPalette.BorderSubtle);
             skin.DrawButton(
                 spriteBatch,
                 in rowRect,
                 locked ? s_lockedRowFill : (hovered ? s_selectedRowFill : UiPalette.CardFill),
-                hovered ? MenuPalette.HoverBorder : UiPalette.BorderSubtle);
+                border);
+        }
+
+        for (int slot = 0; slot < availVisible; slot++)
+        {
+            LocalModListItem? item = GetAvailableAt(modState, modState.AvailableScroll + slot);
+            DrawCustomIconIfPresent(spriteBatch, ComputeAvailableRowRect(ox, oy, slot), item?.IconPath, iconCache, device);
+        }
+
+        for (int slot = 0; slot < selVisible; slot++)
+        {
+            SelectedEntry entry = GetSelectedAt(modState, modState.SelectedScroll + slot);
+            if (entry.Kind == ModPackEmblemKind.Local)
+            {
+                DrawCustomIconIfPresent(spriteBatch, ComputeSelectedRowRect(ox, oy, slot), entry.LocalItem?.IconPath, iconCache, device);
+            }
         }
     }
 
@@ -227,7 +310,9 @@ internal static class SettingsModsPage
         SettingsModState modState,
         float ox,
         float oy,
-        Vector2? mouseScreenPos)
+        Vector2? mouseScreenPos,
+        ModPackIconCache? iconCache = null,
+        IGraphicsDevice? device = null)
     {
         ArgumentNullException.ThrowIfNull(geometry);
         ArgumentNullException.ThrowIfNull(font);
@@ -249,13 +334,28 @@ internal static class SettingsModsPage
             RectangleF rowRect = ComputeAvailableRowRect(ox, oy, slot);
             bool hovered = rowRect.Contains(mouse);
             RectangleF emblemRect = ComputeEmblemRect(in rowRect);
-            ModPackEmblemRenderer.DrawEmblem(geometry, in emblemRect, item.Id, ModPackEmblemKind.Local, hovered);
+            if (iconCache?.GetOrLoad(device, item.IconPath) is not null)
+            {
+                ModPackEmblemRenderer.DrawEmblemFrame(geometry, in emblemRect, hovered);
+            }
+            else
+            {
+                ModPackEmblemRenderer.DrawEmblem(geometry, in emblemRect, item.Id, ModPackEmblemKind.Local, hovered);
+            }
+
             if (hovered)
             {
                 ModPackEmblemRenderer.DrawAvailableOverlay(geometry, in emblemRect, emblemRect.Contains(mouse));
             }
 
-            DrawCapabilityPillsGeometry(geometry, font, in rowRect, item.HasAssets, item.HasConfig, item.HasScripts);
+            DrawCapabilityPillsGeometry(
+                geometry,
+                font,
+                in rowRect,
+                item.HasAssets,
+                item.HasConfig,
+                item.HasScripts,
+                ResolveWarnBadge(item));
         }
 
         int selTotal = CountSelected(modState);
@@ -268,7 +368,15 @@ internal static class SettingsModsPage
             bool hovered = !locked && rowRect.Contains(mouse);
             RectangleF emblemRect = ComputeEmblemRect(in rowRect);
 
-            ModPackEmblemRenderer.DrawEmblem(geometry, in emblemRect, entry.Id, entry.Kind, hovered);
+            if (!locked && iconCache?.GetOrLoad(device, entry.LocalItem?.IconPath) is not null)
+            {
+                ModPackEmblemRenderer.DrawEmblemFrame(geometry, in emblemRect, hovered);
+            }
+            else
+            {
+                ModPackEmblemRenderer.DrawEmblem(geometry, in emblemRect, entry.Id, entry.Kind, hovered);
+            }
+
             if (hovered)
             {
                 int localIdx = modState.IndexOfLocal(entry.Id);
@@ -300,7 +408,8 @@ internal static class SettingsModsPage
                     in rowRect,
                     entry.LocalItem.HasAssets,
                     entry.LocalItem.HasConfig,
-                    entry.LocalItem.HasScripts);
+                    entry.LocalItem.HasScripts,
+                    ResolveWarnBadge(entry.LocalItem));
             }
         }
 
@@ -344,7 +453,8 @@ internal static class SettingsModsPage
         SettingsModState modState,
         float ox,
         float oy,
-        ColorRgba black)
+        ColorRgba black,
+        ref BadgeWidthCache badgeCache)
     {
         ArgumentNullException.ThrowIfNull(modState);
 
@@ -356,7 +466,7 @@ internal static class SettingsModsPage
         NineSliceUiSkin.DrawCenteredText(
             spriteBatch,
             font,
-            GameText.Format("settings.mods_available_header", new TextArg("count", availTotal)),
+            s_availHeaderText.Format("settings.mods_available_header", new TextArg("count", availTotal)),
             in availHeader,
             UiPalette.TextWarm,
             black,
@@ -364,7 +474,7 @@ internal static class SettingsModsPage
         NineSliceUiSkin.DrawCenteredText(
             spriteBatch,
             font,
-            GameText.Format("settings.mods_selected_header", new TextArg("count", selTotal)),
+            s_selHeaderText.Format("settings.mods_selected_header", new TextArg("count", selTotal)),
             in selHeader,
             UiPalette.TextWarm,
             black,
@@ -395,14 +505,18 @@ internal static class SettingsModsPage
                 }
 
                 RectangleF rowRect = ComputeAvailableRowRect(ox, oy, slot);
+                (string descText, bool descWarn, string? warnBadge) = ResolveDescriptionAndWarn(item);
                 DrawRowText(
                     spriteBatch,
                     font,
                     black,
+                    ref badgeCache,
                     in rowRect,
                     item.Name,
                     item.Version,
-                    string.IsNullOrWhiteSpace(item.Description) ? item.Id : item.Description,
+                    descText,
+                    descWarn,
+                    warnBadge,
                     ModPackEmblemKind.Local,
                     item.HasAssets,
                     item.HasConfig,
@@ -415,14 +529,25 @@ internal static class SettingsModsPage
         {
             SelectedEntry entry = GetSelectedAt(modState, modState.SelectedScroll + slot);
             RectangleF rowRect = ComputeSelectedRowRect(ox, oy, slot);
+            string descText = entry.Description;
+            bool descWarn = false;
+            string? warnBadge = null;
+            if (entry.LocalItem is not null)
+            {
+                (descText, descWarn, warnBadge) = ResolveDescriptionAndWarn(entry.LocalItem);
+            }
+
             DrawRowText(
                 spriteBatch,
                 font,
                 black,
+                ref badgeCache,
                 in rowRect,
                 entry.Name,
                 entry.Version,
-                entry.Description,
+                descText,
+                descWarn,
+                warnBadge,
                 entry.Kind,
                 entry.LocalItem?.HasAssets ?? false,
                 entry.LocalItem?.HasConfig ?? false,
@@ -444,10 +569,13 @@ internal static class SettingsModsPage
         SpriteBatch spriteBatch,
         BitmapFont font,
         ColorRgba black,
+        ref BadgeWidthCache badgeCache,
         in RectangleF rowRect,
         string name,
         string version,
         string description,
+        bool isWarningDescription,
+        string? warnBadge,
         ModPackEmblemKind kind,
         bool hasAssets,
         bool hasConfig,
@@ -457,7 +585,7 @@ internal static class SettingsModsPage
         float rightEdge = rowRect.Right - (kind == ModPackEmblemKind.Local ? 10f : 28f);
         string verText = string.IsNullOrWhiteSpace(version)
             ? string.Empty
-            : GameText.Format("settings.mods_version", new TextArg("version", version));
+            : GetVersionText(version);
         float verWidth = string.IsNullOrEmpty(verText) ? 0f : font.MeasureString(verText, TextLayoutOptions.Default, 0.76f).Width;
 
         float nameMaxW = MathF.Max(48f, rightEdge - textX - (verWidth > 0f ? verWidth + 8f : 0f));
@@ -486,7 +614,7 @@ internal static class SettingsModsPage
                 0.76f);
         }
 
-        float badgeSpan = MeasureCapabilityBadgesWidth(font, kind, hasAssets, hasConfig, hasScripts);
+        float badgeSpan = MeasureCapabilityBadgesWidth(ref badgeCache, font, kind, hasAssets, hasConfig, hasScripts, warnBadge);
         float descMaxW = MathF.Max(48f, rowRect.Right - 10f - badgeSpan - 6f - textX);
         NineSliceUiSkin.DrawTruncatedOutlinedString(
             spriteBatch,
@@ -494,13 +622,13 @@ internal static class SettingsModsPage
             description,
             new Vector2(textX, rowRect.Y + 34f),
             descMaxW,
-            UiPalette.TextMuted,
+            isWarningDescription ? s_warnTextColor : UiPalette.TextMuted,
             black,
             0.76f);
 
         if (kind == ModPackEmblemKind.Local)
         {
-            DrawCapabilityBadgesText(spriteBatch, font, black, in rowRect, hasAssets, hasConfig, hasScripts);
+            DrawCapabilityBadgesText(spriteBatch, font, black, in rowRect, hasAssets, hasConfig, hasScripts, warnBadge);
         }
         else
         {
@@ -513,121 +641,229 @@ internal static class SettingsModsPage
         }
     }
 
-    private static void DrawCapabilityPillsGeometry(
+    internal static void DrawCapabilityPillsGeometry(
         GeometryBatch geometry,
         BitmapFont font,
         in RectangleF rowRect,
         bool hasAssets,
         bool hasConfig,
-        bool hasScripts)
+        bool hasScripts,
+        string? warnBadge,
+        float rightInset = 10f,
+        float bottomOffset = 22f,
+        float pillHeight = 15f,
+        float pillPad = 10f,
+        float pillGap = 4f,
+        float scale = 0.72f)
     {
-        float cursorX = rowRect.Right - 10f;
-        float pillY = rowRect.Bottom - 22f;
+        float cursorX = rowRect.Right - rightInset;
+        float pillY = rowRect.Bottom - bottomOffset;
 
         if (hasScripts)
         {
-            string label = GameText.Get("settings.mods_badge_scripts");
-            float w = font.MeasureString(label, TextLayoutOptions.Default, 0.72f).Width + 10f;
-            cursorX -= w;
-            RectangleF pill = new(cursorX, pillY, w, 15f);
-            ModPackEmblemRenderer.DrawPill(geometry, in pill, s_scrPillFill, s_scrPillBorder);
-            cursorX -= 4f;
+            DrawCapabilityPill(geometry, font, GameText.Get("settings.mods_badge_scripts"), ref cursorX, pillY, pillHeight, pillPad, pillGap, scale, s_scrPillFill, s_scrPillBorder);
         }
 
         if (hasConfig)
         {
-            string label = GameText.Get("settings.mods_badge_config");
-            float w = font.MeasureString(label, TextLayoutOptions.Default, 0.72f).Width + 10f;
-            cursorX -= w;
-            RectangleF pill = new(cursorX, pillY, w, 15f);
-            ModPackEmblemRenderer.DrawPill(geometry, in pill, s_cfgPillFill, s_cfgPillBorder);
-            cursorX -= 4f;
+            DrawCapabilityPill(geometry, font, GameText.Get("settings.mods_badge_config"), ref cursorX, pillY, pillHeight, pillPad, pillGap, scale, s_cfgPillFill, s_cfgPillBorder);
         }
 
         if (hasAssets)
         {
-            string label = GameText.Get("settings.mods_badge_assets");
-            float w = font.MeasureString(label, TextLayoutOptions.Default, 0.72f).Width + 10f;
-            cursorX -= w;
-            RectangleF pill = new(cursorX, pillY, w, 15f);
-            ModPackEmblemRenderer.DrawPill(geometry, in pill, s_artPillFill, s_artPillBorder);
+            DrawCapabilityPill(geometry, font, GameText.Get("settings.mods_badge_assets"), ref cursorX, pillY, pillHeight, pillPad, pillGap, scale, s_artPillFill, s_artPillBorder);
+        }
+
+        if (!string.IsNullOrEmpty(warnBadge))
+        {
+            DrawCapabilityPill(geometry, font, warnBadge, ref cursorX, pillY, pillHeight, pillPad, 0f, scale, s_warnPillFill, s_warnPillBorder);
         }
     }
 
-    private static void DrawCapabilityBadgesText(
+    private static void DrawCapabilityPill(
+        GeometryBatch geometry,
+        BitmapFont font,
+        string label,
+        ref float cursorX,
+        float pillY,
+        float pillHeight,
+        float pillPad,
+        float pillGap,
+        float scale,
+        ColorRgba fill,
+        ColorRgba border)
+    {
+        float w = font.MeasureString(label, TextLayoutOptions.Default, scale).Width + pillPad;
+        cursorX -= w;
+        RectangleF pill = new(cursorX, pillY, w, pillHeight);
+        ModPackEmblemRenderer.DrawPill(geometry, in pill, fill, border);
+        cursorX -= pillGap;
+    }
+
+    internal static void DrawCapabilityBadgesText(
         SpriteBatch spriteBatch,
         BitmapFont font,
         ColorRgba black,
         in RectangleF rowRect,
         bool hasAssets,
         bool hasConfig,
-        bool hasScripts)
+        bool hasScripts,
+        string? warnBadge,
+        float rightInset = 10f,
+        float bottomOffset = 22f,
+        float pillHeight = 15f,
+        float pillPad = 10f,
+        float pillGap = 4f,
+        float scale = 0.72f)
     {
-        float cursorX = rowRect.Right - 10f;
-        float pillY = rowRect.Bottom - 22f;
+        float cursorX = rowRect.Right - rightInset;
+        float pillY = rowRect.Bottom - bottomOffset;
 
         if (hasScripts)
         {
-            string label = GameText.Get("settings.mods_badge_scripts");
-            float w = font.MeasureString(label, TextLayoutOptions.Default, 0.72f).Width + 10f;
-            cursorX -= w;
-            RectangleF pill = new(cursorX, pillY, w, 15f);
-            NineSliceUiSkin.DrawCenteredText(spriteBatch, font, label, in pill, UiPalette.TextPrimary, black, 0.72f);
-            cursorX -= 4f;
+            DrawCapabilityBadgeText(spriteBatch, font, black, GameText.Get("settings.mods_badge_scripts"), UiPalette.TextPrimary, ref cursorX, pillY, pillHeight, pillPad, pillGap, scale);
         }
 
         if (hasConfig)
         {
-            string label = GameText.Get("settings.mods_badge_config");
-            float w = font.MeasureString(label, TextLayoutOptions.Default, 0.72f).Width + 10f;
-            cursorX -= w;
-            RectangleF pill = new(cursorX, pillY, w, 15f);
-            NineSliceUiSkin.DrawCenteredText(spriteBatch, font, label, in pill, UiPalette.TextPrimary, black, 0.72f);
-            cursorX -= 4f;
+            DrawCapabilityBadgeText(spriteBatch, font, black, GameText.Get("settings.mods_badge_config"), UiPalette.TextPrimary, ref cursorX, pillY, pillHeight, pillPad, pillGap, scale);
         }
 
         if (hasAssets)
         {
-            string label = GameText.Get("settings.mods_badge_assets");
-            float w = font.MeasureString(label, TextLayoutOptions.Default, 0.72f).Width + 10f;
-            cursorX -= w;
-            RectangleF pill = new(cursorX, pillY, w, 15f);
-            NineSliceUiSkin.DrawCenteredText(spriteBatch, font, label, in pill, UiPalette.TextPrimary, black, 0.72f);
+            DrawCapabilityBadgeText(spriteBatch, font, black, GameText.Get("settings.mods_badge_assets"), UiPalette.TextPrimary, ref cursorX, pillY, pillHeight, pillPad, pillGap, scale);
+        }
+
+        if (!string.IsNullOrEmpty(warnBadge))
+        {
+            DrawCapabilityBadgeText(spriteBatch, font, black, warnBadge, s_warnTextColor, ref cursorX, pillY, pillHeight, pillPad, 0f, scale);
         }
     }
 
-    private static float MeasureCapabilityBadgesWidth(
+    private static void DrawCapabilityBadgeText(
+        SpriteBatch spriteBatch,
+        BitmapFont font,
+        ColorRgba black,
+        string label,
+        ColorRgba color,
+        ref float cursorX,
+        float pillY,
+        float pillHeight,
+        float pillPad,
+        float pillGap,
+        float scale)
+    {
+        float w = font.MeasureString(label, TextLayoutOptions.Default, scale).Width + pillPad;
+        cursorX -= w;
+        RectangleF pill = new(cursorX, pillY, w, pillHeight);
+        NineSliceUiSkin.DrawCenteredText(spriteBatch, font, label, in pill, color, black, scale);
+        cursorX -= pillGap;
+    }
+
+    internal struct BadgeWidthCache
+    {
+        public BitmapFont? Font;
+        public float Scale;
+        public int Locale;
+        public float ScriptsTextW;
+        public float ConfigTextW;
+        public float AssetsTextW;
+        public float ServerTextW;
+        public float BaseTextW;
+    }
+
+    internal static float MeasureCapabilityBadgesWidth(
+        ref BadgeWidthCache cache,
         BitmapFont font,
         ModPackEmblemKind kind,
         bool hasAssets,
         bool hasConfig,
-        bool hasScripts)
+        bool hasScripts,
+        string? warnBadge,
+        float scale = 0.72f,
+        float badgePad = 14f)
     {
+        int localeVer = GameText.Current.Version;
+        if (!ReferenceEquals(cache.Font, font) || cache.Scale != scale || cache.Locale != localeVer)
+        {
+            cache.Font = font;
+            cache.Scale = scale;
+            cache.Locale = localeVer;
+            cache.ScriptsTextW = font.MeasureString(GameText.Get("settings.mods_badge_scripts"), TextLayoutOptions.Default, scale).Width;
+            cache.ConfigTextW = font.MeasureString(GameText.Get("settings.mods_badge_config"), TextLayoutOptions.Default, scale).Width;
+            cache.AssetsTextW = font.MeasureString(GameText.Get("settings.mods_badge_assets"), TextLayoutOptions.Default, scale).Width;
+            cache.ServerTextW = font.MeasureString(GameText.Get("settings.mods_badge_server"), TextLayoutOptions.Default, scale).Width;
+            cache.BaseTextW = font.MeasureString(GameText.Get("settings.mods_badge_base"), TextLayoutOptions.Default, scale).Width;
+        }
+
         if (kind != ModPackEmblemKind.Local)
         {
-            string badge = kind == ModPackEmblemKind.ServerSynced
-                ? GameText.Get("settings.mods_badge_server")
-                : GameText.Get("settings.mods_badge_base");
-            return font.MeasureString(badge, TextLayoutOptions.Default, 0.72f).Width + 14f;
+            return (kind == ModPackEmblemKind.ServerSynced ? cache.ServerTextW : cache.BaseTextW) + badgePad;
         }
 
         float total = 0f;
         if (hasScripts)
         {
-            total += font.MeasureString(GameText.Get("settings.mods_badge_scripts"), TextLayoutOptions.Default, 0.72f).Width + 14f;
+            total += cache.ScriptsTextW + badgePad;
         }
 
         if (hasConfig)
         {
-            total += font.MeasureString(GameText.Get("settings.mods_badge_config"), TextLayoutOptions.Default, 0.72f).Width + 14f;
+            total += cache.ConfigTextW + badgePad;
         }
 
         if (hasAssets)
         {
-            total += font.MeasureString(GameText.Get("settings.mods_badge_assets"), TextLayoutOptions.Default, 0.72f).Width + 14f;
+            total += cache.AssetsTextW + badgePad;
+        }
+
+        if (!string.IsNullOrEmpty(warnBadge))
+        {
+            total += font.MeasureString(warnBadge, TextLayoutOptions.Default, scale).Width + badgePad;
         }
 
         return total;
+    }
+
+    private static readonly CachedLabel<(string Version, int LocaleVersion)> s_versionLabel = new();
+
+    private static string GetVersionText(string version) =>
+        s_versionLabel.Get((version, GameText.Current.Version), static k => GameText.Format("settings.mods_version", new TextArg("version", k.Version)));
+
+    internal static string? ResolveWarnBadge(LocalModListItem item)
+    {
+        if (!item.IsApiCompatible)
+        {
+            return GameText.Get("settings.mods_badge_warn_api");
+        }
+
+        if (item.MissingDependencies.Count > 0)
+        {
+            return GameText.Get("settings.mods_badge_warn_deps");
+        }
+
+        return null;
+    }
+
+    internal static (string Description, bool IsWarning, string? WarnBadge) ResolveDescriptionAndWarn(LocalModListItem item)
+    {
+        ItemTextCache cached = GetItemTextCache(item);
+        return (cached.Description, cached.IsWarning, cached.WarnBadge);
+    }
+
+    private static void DrawCustomIconIfPresent(
+        SpriteBatch spriteBatch,
+        in RectangleF rowRect,
+        string? iconPath,
+        ModPackIconCache? iconCache,
+        IGraphicsDevice? device)
+    {
+        if (iconCache?.GetOrLoad(device, iconPath) is Texture2D texture)
+        {
+            RectangleF emblemRect = ComputeEmblemRect(in rowRect);
+            RectangleF dest = new(emblemRect.X + 2f, emblemRect.Y + 2f, emblemRect.Width - 4f, emblemRect.Height - 4f);
+            spriteBatch.Draw(texture, in dest);
+        }
     }
 
     private static int CountAvailable(SettingsModState modState) =>

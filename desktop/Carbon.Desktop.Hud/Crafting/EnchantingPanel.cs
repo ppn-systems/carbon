@@ -43,6 +43,7 @@ internal sealed class EnchantingPanel
     private float _resultTimer;
     private float _time;
     private readonly CachedText _wallet = new();
+    private readonly CachedLabel<(ushort EnchantId, byte Rank, int Version)>[] _lineNames = CachedLabel<(ushort EnchantId, byte Rank, int Version)>.Rows(ItemEnchantments.MaxLines);
     private long _walletGold = -1;
     private string _walletGoldText = string.Empty;
     private EnchantOutcomeView _result;
@@ -102,14 +103,6 @@ internal sealed class EnchantingPanel
 
     /// <summary>Marks a request as sent (the rune circle spins until the result arrives).</summary>
     public void BeginPending() => _pendingTimer = PendingTimeout;
-
-    /// <summary>Shows a result without a server, for screenshot previews.</summary>
-    /// <param name="result">The result to show.</param>
-    public void Preview(EnchantOutcomeView result)
-    {
-        _result = result;
-        _resultTimer = ResultSeconds * 0.55f;
-    }
 
     /// <summary>Picks scroll choice <paramref name="choice"/>.</summary>
     /// <param name="choice">Choice index.</param>
@@ -344,22 +337,26 @@ internal sealed class EnchantingPanel
         int tier = rules.GetItemTier(target.ItemId);
         ItemEnchantments lines = target.Enchantments;
         int count = lines.Count;
-        spriteBatch.DrawOutlinedString(font, NineSliceUiSkin.TruncateToWidth(font, inventory.Items.GetDisplayName(target.ItemId), 210f, 1.25f), new Vector2(ox + ForgeAnvilLayout.InfoX, oy + 80f), UiPalette.TextPrimary, black, 1, 1.25f);
+        NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, font, inventory.Items.GetDisplayName(target.ItemId), new Vector2(ox + ForgeAnvilLayout.InfoX, oy + 80f), 210f, UiPalette.TextPrimary, black, 1.25f);
 
+        Span<char> numBuf = stackalloc char[32];
         uint scroll = this.ResolveScroll(rules);
         int owned = CountItem(inventory, scroll);
         RectangleF slot = ScrollSlotRect(ox, oy);
         if (!Overlaps(hasTip, tipBox, slot))
         {
-            spriteBatch.DrawOutlinedString(font, owned.ToString(CultureInfo.InvariantCulture), new Vector2(slot.Right - 14f, slot.Bottom - 16f), owned > 0 ? UiPalette.TextPrimary : UiPalette.DangerBorder, black, 1, 1f);
+            _ = owned.TryFormat(numBuf, out int ownedLen, provider: CultureInfo.InvariantCulture);
+            spriteBatch.DrawOutlinedString(font, numBuf[..ownedLen], new Vector2(slot.Right - 14f, slot.Bottom - 16f), owned > 0 ? UiPalette.TextPrimary : UiPalette.DangerBorder, black, 1, 1f);
         }
 
         long gold = this.Action == EnchantAction.Enchant ? catalog.GetEnchantGold(tier, lines.AppliedCount) : catalog.GetServiceGold(tier, lines.AppliedCount);
-        string goldText = gold.ToString("N0", CultureInfo.InvariantCulture);
+        Span<char> goldBuf = stackalloc char[32];
+        _ = gold.TryFormat(goldBuf, out int goldLen, "N0", CultureInfo.InvariantCulture);
+        ReadOnlySpan<char> goldTextSpan = goldBuf[..goldLen];
         ColorRgba goldColor = economy.LocalPlayerGold >= gold ? UiPalette.GoldText : UiPalette.DangerBorder;
         if (!Overlaps(hasTip, tipBox, new RectangleF(CostAnchor(ox, oy).X, CostAnchor(ox, oy).Y, 120f, 20f)))
         {
-            spriteBatch.DrawOutlinedString(font, goldText, CostAnchor(ox, oy) + new Vector2(20f, 0f), goldColor, black, 1, 1.15f);
+            spriteBatch.DrawOutlinedString(font, goldTextSpan, CostAnchor(ox, oy) + new Vector2(20f, 0f), goldColor, black, 1, 1.15f);
         }
 
         // The purse under the cost, so the price reads against what the player has (re-formatted only when it changes).
@@ -393,7 +390,8 @@ internal sealed class EnchantingPanel
                 continue;
             }
 
-            spriteBatch.DrawOutlinedString(font, EnchantLineText.Name(def, lines[i].Rank), new Vector2(row.X + 8f, row.Y + 4f), RankColor(lines[i].Rank), black, 1, 1f);
+            string lineName = _lineNames[i].Get((lines[i].EnchantId, lines[i].Rank, GameText.Current.Version), _ => EnchantLineText.Name(def, lines[i].Rank));
+            spriteBatch.DrawOutlinedString(font, lineName, new Vector2(row.X + 8f, row.Y + 4f), RankColor(lines[i].Rank), black, 1, 1f);
         }
 
         for (int i = 0; i < ChoiceCount; i++)
@@ -406,7 +404,8 @@ internal sealed class EnchantingPanel
 
             int have = CountItem(inventory, ChoiceScroll(catalog, i));
             bool reaches = i > 2 || catalog.ScrollReachesTier(ChoiceScroll(catalog, i), tier);
-            spriteBatch.DrawOutlinedString(font, have.ToString(CultureInfo.InvariantCulture), new Vector2(btn.X + 38f, btn.Y + 12f), !reaches ? UiPalette.DangerBorder : have > 0 ? UiPalette.TextPrimary : UiPalette.TextMuted, black, 1, 1f);
+            _ = have.TryFormat(numBuf, out int haveLen, provider: CultureInfo.InvariantCulture);
+            spriteBatch.DrawOutlinedString(font, numBuf[..haveLen], new Vector2(btn.X + 38f, btn.Y + 12f), !reaches ? UiPalette.DangerBorder : have > 0 ? UiPalette.TextPrimary : UiPalette.TextMuted, black, 1, 1f);
         }
 
         RectangleF action = ForgeAnvilLayout.GetForgeButtonRect(ox, oy);
@@ -421,7 +420,7 @@ internal sealed class EnchantingPanel
             });
             bool can = !this.IsPending && this.CanSubmit(inventory, economy, in target);
             NineSliceUiSkin.DrawCenteredText(spriteBatch, font, label, new RectangleF(action.X, action.Y, action.Width - 90f, action.Height), can ? UiPalette.TextPrimary : UiPalette.TextMuted, black, 1f);
-            spriteBatch.DrawOutlinedString(font, goldText, ActionCoinAnchor(ox, oy) + new Vector2(12f, -8f), goldColor, black, 1, 1f);
+            spriteBatch.DrawOutlinedString(font, goldTextSpan, ActionCoinAnchor(ox, oy) + new Vector2(12f, -8f), goldColor, black, 1, 1f);
         }
 
         this.DrawTip(spriteBatch, font, hasTip, tipBox, tip);

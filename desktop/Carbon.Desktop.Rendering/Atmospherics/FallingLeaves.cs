@@ -65,7 +65,11 @@ internal static class FallingLeaves
     /// <param name="position">The leaf's world position.</param>
     /// <param name="angle">The leaf's rotation in radians.</param>
     /// <returns>Visibility 0..1; 0 when this slot drops nothing in its current cycle.</returns>
-    public static float Sample(uint seed, int slot, float time, Vector2 canopy, float fallHeight, float rain, out Vector2 position, out float angle)
+    public static float Sample(uint seed, int slot, float time, Vector2 canopy, float fallHeight, float rain, out Vector2 position, out float angle) =>
+        SampleWithStrength(seed, slot, time, canopy, fallHeight, rain, WindField.Strength(time, rain), out position, out angle);
+
+    /// <summary>Samples one leaf slot using a precomputed <see cref="WindField.Strength"/> scalar.</summary>
+    public static float SampleWithStrength(uint seed, int slot, float time, Vector2 canopy, float fallHeight, float rain, float wind, out Vector2 position, out float angle)
     {
         float offset = AmbientAnimator.Hash01(seed, 70 + slot) * CycleSeconds;
         float cycleTime = time + offset;
@@ -82,7 +86,6 @@ internal static class FallingLeaves
 
         float t = age / FallSeconds;
         Vector2 start = canopy + new Vector2((AmbientAnimator.Hash01(cycleSeed, 10 + slot) - 0.5f) * 36f, (AmbientAnimator.Hash01(cycleSeed, 20 + slot) - 0.5f) * 14f);
-        float wind = WindField.Strength(time, rain);
         float drift = t * t * 46f * wind;                                         // pushed downwind, faster as it falls clear
         float flutter = MathF.Sin((age * 3.1f) + (slot * 1.7f)) * 7f * (1f - (t * 0.5f));
         position = start + new Vector2(drift + flutter, t * fallHeight);
@@ -100,11 +103,13 @@ internal static class FallingLeaves
     /// <param name="fallHeight">Canopy-to-ground distance in world pixels.</param>
     /// <param name="time">Animation time in seconds.</param>
     /// <param name="rain">Rain intensity, 0..1.</param>
-    public static void Draw(GeometryBatch batch, in MapProp tree, uint seed, Vector2 canopy, float fallHeight, float time, float rain)
+    /// <param name="precomputedStrength">Optional precomputed wind strength scalar for this frame.</param>
+    public static void Draw(GeometryBatch batch, in MapProp tree, uint seed, Vector2 canopy, float fallHeight, float time, float rain, float? precomputedStrength = null)
     {
+        float wind = precomputedStrength ?? WindField.Strength(time, rain);
         for (int slot = 0; slot < SlotsPerTree; slot++)
         {
-            float visible = Sample(seed, slot, time, canopy, fallHeight, rain, out Vector2 p, out float angle);
+            float visible = SampleWithStrength(seed, slot, time, canopy, fallHeight, rain, wind, out Vector2 p, out float angle);
             if (visible <= 0.01f || !TryGetColor(tree.Type, AmbientAnimator.Hash01(seed, 90 + slot), out ColorRgba color))
             {
                 continue;

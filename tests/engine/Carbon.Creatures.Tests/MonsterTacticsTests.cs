@@ -670,6 +670,42 @@ public sealed class MonsterTacticsTests(ITestOutputHelper output)
         threat!.GetThreat(player).Should().Be(75f, "the reused table starts empty, without the previous life's threat");
     }
 
+    [Fact]
+    public void EliteWildSlime_ProfileZeroSpell_ShouldAttackAndDamagePlayer()
+    {
+        TacticsArena arena = new();
+        Vector2 playerPos = new(1600f, 1600f);
+        Entity player = arena.SpawnPlayer(playerPos, health: 1000f);
+        Entity eliteSlime = arena.SpawnMonster("wild_slime", playerPos + new Vector2(18f, 0f), MonsterRank.Elite);
+        arena.Threat(eliteSlime).AddThreat(player, 50f);
+
+        for (int t = 0; t < 90 && arena.World.Entities.GetHealth(player).Current >= 1000f; t++)
+        {
+            arena.StepTick();
+        }
+
+        arena.World.Entities.GetHealth(player).Current.Should().BeLessThan(1000f, "Elite wild_slime's profile #0 attack must not be skipped by a zero-ID sentinel");
+    }
+
+    [Fact]
+    public void TwoCrowdedMeleeMonsters_NextToPlayer_ShouldNotDeadlockAndMustAttack()
+    {
+        TacticsArena arena = new();
+        Vector2 playerPos = new(1600f, 1600f);
+        Entity player = arena.SpawnPlayer(playerPos, health: 1000f);
+        Entity slimeA = arena.SpawnMonster("wild_slime", playerPos + new Vector2(12f, -2f), MonsterRank.Elite);
+        Entity slimeB = arena.SpawnMonster("wild_slime", playerPos + new Vector2(12f, 2f));
+        arena.Threat(slimeA).AddThreat(player, 50f);
+        arena.Threat(slimeB).AddThreat(player, 50f);
+
+        for (int t = 0; t < 90 && arena.World.Entities.GetHealth(player).Current >= 1000f; t++)
+        {
+            arena.StepTick();
+        }
+
+        arena.World.Entities.GetHealth(player).Current.Should().BeLessThan(1000f, "crowded monsters beside the player must still land hits instead of mutally yielding forever");
+    }
+
     /// <summary>Spawns a golem behind the wall, lets it path towards the player, and despawns it (one monster life).</summary>
     private static (Entity Golem, StatSheet Sheet, ThreatTable Threat, PathWaypointBuffer Path) LivePathingLife(TacticsArena arena, Entity player)
     {
@@ -744,11 +780,11 @@ public sealed class MonsterTacticsTests(ITestOutputHelper output)
             return player;
         }
 
-        public Entity SpawnMonster(string id, Vector2 position)
+        public Entity SpawnMonster(string id, Vector2 position, MonsterRank? rankOverride = null)
         {
             ushort index = this.Catalog.GetIndex(id);
             ScaledMonsterStats stats = this.Systems.Spawner.Scaling.Compute(0f, isNight: false, this.Catalog.GetDefinition(index));
-            Entity monster = MonsterFactory.Spawn(this.World, this.Catalog, index, position, in stats, _config.MonsterLayer, _config.TargetLayerMask);
+            Entity monster = MonsterFactory.Spawn(this.World, this.Catalog, index, position, in stats, _config.MonsterLayer, _config.TargetLayerMask, rankOverride: rankOverride);
             _ = this.World.Entities.GetAttachmentStore<ThreatTable>().GetOrAdd(monster, static () => new ThreatTable());
             return monster;
         }

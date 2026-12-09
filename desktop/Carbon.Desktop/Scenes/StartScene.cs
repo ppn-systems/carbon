@@ -30,9 +30,6 @@ namespace Carbon.Desktop.Scenes;
 /// </summary>
 internal sealed class StartScene : MenuScene
 {
-    /// <summary>Kept for capture tooling compatibility.</summary>
-    public const string SignedInPreview = "signed-in";
-
     private readonly StartMenuModel _model = new();
     private readonly MenuButton[] _buttons =
     [

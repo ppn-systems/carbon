@@ -34,7 +34,7 @@ public sealed class ConvexBandClipperTests
         ColorRgba mid = new(0, 255, 0, 255);
         ColorRgba dark = new(0, 0, 255, 255);
         VertexColor[] vertices = new VertexColor[64];
-        uint[] indices = new uint[64];
+        ushort[] indices = new ushort[64];
         int vertexCount = 0;
         int indexCount = 0;
 

@@ -24,7 +24,7 @@ using Carbon.Desktop.VectorArt.Rendering;
 namespace Carbon.Desktop.Hud.Build;
 
 /// <summary>
-/// RimWorld-style Architect Build Palette docked above the hotbar (<c>[B]</c>, ADR-046): category tabs with mini
+/// Architect Build Palette docked above the hotbar (<c>[B]</c>, ADR-046): category tabs with mini
 /// vector glyphs, labeled blueprint cards with material/tool readiness pips, a live material inspector strip, draw
 /// shapes (<c>1x1</c>, <c>Line</c>, <c>Box</c>, <c>Fill</c>), rotation (<c>[R]</c>), and Orders tools.
 /// </summary>
@@ -466,13 +466,6 @@ internal sealed class BuildPaletteWidget
         string dir = GameText.Get(DirectionKey(state.Rotation));
         string rotLabel = _rotateText.Format("build.palette.rotate", new TextArg("dir", dir));
         NineSliceUiSkin.DrawCenteredTruncatedText(spriteBatch, font, rotLabel, in rotLabelRect, rotLabelRect.Width - 4f, UiPalette.TextPrimary, outline, 0.82f);
-    }
-
-    internal static bool HasRequiredHammer(IWorldInventoryView world, byte structureToolTier)
-    {
-        Span<ItemSlot> slots = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
-        world.CopyInventorySlots(slots);
-        return world.Items.Rules.HasBuildToolForTier(slots, structureToolTier);
     }
 
     internal static bool HasAllMaterials(IWorldInventoryView inventory, ReadOnlySpan<ItemSlot> bagSlots, IReadOnlyList<MaterialCost> costs)

@@ -8,7 +8,7 @@ namespace Carbon.Maps.Props;
 /// <summary>
 /// Unmanaged record struct describing a physical or decorative environmental entity placed within a map chunk.
 /// Follows DDD principles with clear domain categorization, destructibility parameters, canopy occlusion,
-/// and trunk-vs-canopy physical collision separation (RimWorld 3-layer architecture). Zero heap allocations.
+/// and trunk-vs-canopy physical collision separation (3-layer architecture). Zero heap allocations.
 /// </summary>
 public readonly record struct MapProp(
     MapPropKind Type,

@@ -3,7 +3,7 @@
 namespace Carbon.Survival.Components;
 
 /// <summary>
-/// RimWorld-style food thresholds, ordered from best to worst.
+/// Tiered food thresholds, ordered from best to worst.
 /// </summary>
 public enum HungerState : byte
 {

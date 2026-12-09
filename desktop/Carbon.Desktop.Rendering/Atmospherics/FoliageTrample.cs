@@ -36,16 +36,23 @@ public static class FoliageTrample
         }
 
         float invRadius = 1f / radius;
+        float radiusSq = radius * radius;
         float sum = 0f;
         for (int i = 0; i < actorFeet.Length; i++)
         {
             Vector2 offset = propPos - actorFeet[i];
-            float dist = offset.Length();
-            if (dist >= radius || dist <= 1e-4f)
+            if (MathF.Abs(offset.X) >= radius || MathF.Abs(offset.Y) >= radius)
             {
                 continue;
             }
 
+            float distSq = offset.LengthSquared();
+            if (distSq >= radiusSq || distSq <= 1e-8f)
+            {
+                continue;
+            }
+
+            float dist = MathF.Sqrt(distSq);
             float falloff = 1f - (dist * invRadius);
             float horizontalShare = offset.X / dist;
             sum += horizontalShare * falloff * falloff;

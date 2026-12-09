@@ -34,6 +34,8 @@ internal sealed class MenuTextField
     private int _revision;
     private string _plain = string.Empty;
     private int _plainRevision = -1;
+    private string _masked = string.Empty;
+    private int _maskedRevision = -1;
     private string _clipped = string.Empty;
     private int _clipRevision = -1;
     private bool _clipFocused;
@@ -273,10 +275,16 @@ internal sealed class MenuTextField
         spriteBatch.DrawOutlinedString(font, this.Label, new Vector2(b.X, b.Y - 23f), this.IsFocused ? UiPalette.TextWarm : UiPalette.TextMuted, black, 1, 1f);
 
         bool empty = _buffer.Length == 0;
-        string display = empty ? NineSliceUiSkin.TruncateToWidth(font, this.Placeholder, this.TextRight() - this.TextLeft(), 1f) : this.ClippedDisplay(font);
         ColorRgba textColor = empty ? MenuPalette.Placeholder : UiPalette.TextPrimary;
         float ty = b.Y + MathF.Floor((b.Height - font.LineHeight) * 0.5f);
-        spriteBatch.DrawOutlinedString(font, display, new Vector2(this.TextLeft(), ty), textColor, black, 1, 1f);
+        if (empty)
+        {
+            NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, font, this.Placeholder, new Vector2(this.TextLeft(), ty), this.TextRight() - this.TextLeft(), textColor, black, 1f);
+        }
+        else
+        {
+            spriteBatch.DrawOutlinedString(font, this.ClippedDisplay(font), new Vector2(this.TextLeft(), ty), textColor, black, 1, 1f);
+        }
 
         (string line, ColorRgba color) = this.ShowsCapsLockWarning
             ? (this.CapsLockMessage, MenuPalette.WarningText)
@@ -291,8 +299,7 @@ internal sealed class MenuTextField
         {
             bool badged = this.ShowsCapsLockWarning || this.Feedback == FieldFeedback.Error;
             float lx = b.X + (badged ? 18f : 0f);
-            string fitted = NineSliceUiSkin.TruncateToWidth(font, line, b.Right - lx, 1f);
-            spriteBatch.DrawOutlinedString(font, fitted, new Vector2(lx, b.Bottom + 4f), color, black, 1, 1f);
+            NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, font, line, new Vector2(lx, b.Bottom + 4f), b.Right - lx, color, black, 1f);
         }
     }
 
@@ -312,7 +319,16 @@ internal sealed class MenuTextField
         return _plain;
     }
 
-    private string Masked() => new(MaskChar, _buffer.Length);
+    private string Masked()
+    {
+        if (_maskedRevision != _revision)
+        {
+            _masked = _buffer.Length == 0 ? string.Empty : new string(MaskChar, _buffer.Length);
+            _maskedRevision = _revision;
+        }
+
+        return _masked;
+    }
 
     /// <summary>The display text fitted to the field: the tail while typing, the head with an ellipsis otherwise. Cached.</summary>
     private string ClippedDisplay(BitmapFont font)

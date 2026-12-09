@@ -9,9 +9,6 @@ namespace Carbon.Contracts.Entities;
 /// </summary>
 public static class AbilityInputEncoding
 {
-    /// <summary>Maximum valid hotbar slot index for standard primary actions.</summary>
-    public const byte MaxHotbarSlot = 8;
-
     /// <summary>Offset added to active skill IDs (<c>1..109</c>) on <c>EntityAttackInput.AbilitySlot</c>.</summary>
     public const byte SkillCodeOffset = 100;
 
@@ -53,10 +50,6 @@ public static class AbilityInputEncoding
     /// <summary>Encodes a monster ranged projectile cast VFX code for <paramref name="projectileArchetype"/> (<c>0..9</c>).</summary>
     public static byte EncodeMonsterProjectileCast(byte projectileArchetype) =>
         (byte)(MonsterProjectileCastOffset + (projectileArchetype % 10));
-
-    /// <summary>Encodes a monster melee strike VFX code for <paramref name="archetypeId"/>.</summary>
-    public static byte EncodeMonsterMeleeCast(ushort archetypeId) =>
-        (byte)(MonsterMeleeCastOffset + (archetypeId % 20));
 
     /// <summary>Attempts to decode a player projectile archetype from <see cref="S2C.SkillCastBroadcast.AbilitySlot"/>.</summary>
     public static bool TryDecodePlayerProjectileCast(byte castCode, out byte projectileArchetype)

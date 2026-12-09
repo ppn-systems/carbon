@@ -34,10 +34,6 @@ public sealed class ModAssetBlobCache
     /// <summary>Gets the root cache directory.</summary>
     public string CacheDirectory => _cacheRoot;
 
-    /// <summary>Checks whether a verified blob matching <paramref name="entry"/> exists in cache.</summary>
-    public bool ContainsVerified(in ModAssetManifestEntry entry) =>
-        this.TryReadVerified(entry.ContentHash, entry.ByteLength, out _);
-
     /// <summary>Tries to read a verified blob matching <paramref name="contentHash"/> and <paramref name="expectedLength"/>.</summary>
     public bool TryReadVerified(ulong contentHash, int expectedLength, [NotNullWhen(true)] out byte[]? bytes)
     {

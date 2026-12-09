@@ -15,6 +15,9 @@ public interface IServerModAssetSource
     /// <summary>Gets the latest verified server mod asset snapshot (empty when offline or before sync).</summary>
     SyncedServerModAssets ServerModAssets { get; }
 
+    /// <summary>Gets the current server mod asset transfer progress.</summary>
+    ModAssetSyncProgress ServerModAssetSyncProgress => ModAssetSyncProgress.Idle;
+
     /// <summary>Raised on the network thread when server-synced mod assets update or clear.</summary>
     event Action<SyncedServerModAssets>? ServerModAssetsChanged;
 

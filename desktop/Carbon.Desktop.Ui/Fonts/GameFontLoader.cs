@@ -72,7 +72,14 @@ public static class GameFontLoader
     /// Builds the ordered face stack of <paramref name="locale"/> for <paramref name="role"/> from <paramref name="fontsDirectory"/>.
     /// Missing files are skipped.
     /// </summary>
-    public static List<FontFaceSource> LoadFaces(LocaleInfo locale, GameFontRole role, string fontsDirectory)
+    public static List<FontFaceSource> LoadFaces(LocaleInfo locale, GameFontRole role, string fontsDirectory) =>
+        LoadFacesCore(locale, role, fontsDirectory, fileBytesCache: null);
+
+    private static List<FontFaceSource> LoadFacesCore(
+        LocaleInfo locale,
+        GameFontRole role,
+        string fontsDirectory,
+        Dictionary<string, byte[]>? fileBytesCache)
     {
         ArgumentNullException.ThrowIfNull(locale);
         ArgumentException.ThrowIfNullOrEmpty(fontsDirectory, nameof(fontsDirectory));
@@ -82,40 +89,45 @@ public static class GameFontLoader
         {
             LocaleFontFace face = stack[i];
             string path = Path.Combine(fontsDirectory, face.File);
-            if (File.Exists(path))
+            byte[]? ttfBytes = ReadFontBytesCached(path, fileBytesCache);
+            if (ttfBytes is not null)
             {
-                faces.Add(new FontFaceSource(face.File, File.ReadAllBytes(path), face.PixelSize));
+                faces.Add(new FontFaceSource(face.File, ttfBytes, face.PixelSize));
             }
         }
 
         return faces;
     }
 
-    /// <summary>
-    /// Loads the UI <see cref="BitmapFont"/> for <paramref name="locale"/> (defaults to the active <see cref="GameText"/> locale),
-    /// baking every Latin range English and Vietnamese need.
-    /// </summary>
-    /// <param name="device">Active OpenGL graphics device.</param>
-    /// <param name="locale">The locale whose font stack to load.</param>
-    /// <returns>The ready-to-render UI font.</returns>
-    public static BitmapFont LoadFont(IGraphicsDevice device, LocaleInfo? locale = null) => LoadFont(device, locale, uiScale: 1f);
+    private static byte[]? ReadFontBytesCached(string path, Dictionary<string, byte[]>? cache)
+    {
+        if (cache is not null && cache.TryGetValue(path, out byte[]? cached))
+        {
+            return cached;
+        }
 
-    /// <summary>
-    /// Loads the UI <see cref="BitmapFont"/> re-baked for a UI drawn <paramref name="uiScale"/> times larger: the glyphs are
-    /// rasterized from the TrueType outlines at <c>size·scale</c> pixels while text lays out exactly as at scale 1
-    /// (<see cref="BitmapFont.TexelsPerUnit"/>), so text stays sharp at 1.25× and 1.5× instead of being stretched.
-    /// </summary>
-    /// <param name="device">Active OpenGL graphics device.</param>
-    /// <param name="locale">The locale whose font stack to load (<see langword="null"/> = the active one).</param>
-    /// <param name="uiScale">Screen pixels per layout unit.</param>
-    /// <returns>The ready-to-render UI font.</returns>
-    public static BitmapFont LoadFont(IGraphicsDevice device, LocaleInfo? locale, float uiScale) =>
-        LoadFont(device, locale, GameFontRole.Ui, uiScale);
+        if (!File.Exists(path))
+        {
+            return null;
+        }
+
+        byte[] bytes = File.ReadAllBytes(path);
+        cache?.Add(path, bytes);
+        return bytes;
+    }
 
     /// <summary>
     /// Loads a <see cref="BitmapFont"/> for a specific <see cref="GameFontRole"/> baked at <paramref name="uiScale"/>.
     /// </summary>
-    public static BitmapFont LoadFont(IGraphicsDevice device, LocaleInfo? locale, GameFontRole role, float uiScale)
+    public static BitmapFont LoadFont(IGraphicsDevice device, LocaleInfo? locale, GameFontRole role, float uiScale) =>
+        LoadFontCore(device, locale, role, uiScale, fileBytesCache: null);
+
+    private static BitmapFont LoadFontCore(
+        IGraphicsDevice device,
+        LocaleInfo? locale,
+        GameFontRole role,
+        float uiScale,
+        Dictionary<string, byte[]>? fileBytesCache)
     {
         ArgumentNullException.ThrowIfNull(device);
 
@@ -123,7 +135,7 @@ public static class GameFontLoader
         string? fontsDir = TryFindFontsDirectory();
         if (fontsDir is not null)
         {
-            List<FontFaceSource> faces = LoadFaces(active, role, fontsDir);
+            List<FontFaceSource> faces = LoadFacesCore(active, role, fontsDir, fileBytesCache);
             if (faces.Count > 0)
             {
                 return TrueTypeFontLoader.CreateFromTrueType($"{active.Code}:{role}", device, faces, UnicodeGlyphRanges.LatinFull, uiScale);
@@ -131,7 +143,7 @@ public static class GameFontLoader
 
             if (role != GameFontRole.Ui)
             {
-                List<FontFaceSource> uiFaces = LoadFaces(active, GameFontRole.Ui, fontsDir);
+                List<FontFaceSource> uiFaces = LoadFacesCore(active, GameFontRole.Ui, fontsDir, fileBytesCache);
                 if (uiFaces.Count > 0)
                 {
                     return TrueTypeFontLoader.CreateFromTrueType(active.Code, device, uiFaces, UnicodeGlyphRanges.LatinFull, uiScale);
@@ -142,7 +154,8 @@ public static class GameFontLoader
             if (anyFont is not null)
             {
                 string fallbackName = Path.GetFileNameWithoutExtension(anyFont);
-                FontFaceSource[] fallback = [new FontFaceSource(fallbackName, File.ReadAllBytes(anyFont), 16f)];
+                byte[] fallbackBytes = ReadFontBytesCached(anyFont, fileBytesCache) ?? File.ReadAllBytes(anyFont);
+                FontFaceSource[] fallback = [new FontFaceSource(fallbackName, fallbackBytes, 16f)];
                 return TrueTypeFontLoader.CreateFromTrueType(fallbackName, device, fallback, UnicodeGlyphRanges.Ascii, uiScale);
             }
         }
@@ -159,6 +172,8 @@ public static class GameFontLoader
         ArgumentNullException.ThrowIfNull(device);
 
         LocaleInfo active = locale ?? GameText.Current.Locale;
+        // Cache each .ttf payload only for the duration of this LoadFontSet call so overlapping stacks read disk once.
+        Dictionary<string, byte[]> fileBytesCache = new(StringComparer.OrdinalIgnoreCase);
         BitmapFont? ownedUi = null;
         BitmapFont? ownedDisplay = null;
         BitmapFont? ownedArcane = null;
@@ -168,27 +183,27 @@ public static class GameFontLoader
         BitmapFont? ownedNumericCaption = null;
         try
         {
-            ownedUi = LoadFont(device, active, GameFontRole.Ui, uiScale);
+            ownedUi = LoadFontCore(device, active, GameFontRole.Ui, uiScale, fileBytesCache);
             BitmapFont display = StacksEqual(active.DisplayFonts, active.Fonts)
                 ? ownedUi
-                : (ownedDisplay = LoadFont(device, active, GameFontRole.Display, uiScale));
+                : (ownedDisplay = LoadFontCore(device, active, GameFontRole.Display, uiScale, fileBytesCache));
             BitmapFont arcane = StacksEqual(active.ArcaneFonts, active.Fonts)
                 ? ownedUi
-                : (ownedArcane = LoadFont(device, active, GameFontRole.Arcane, uiScale));
+                : (ownedArcane = LoadFontCore(device, active, GameFontRole.Arcane, uiScale, fileBytesCache));
             BitmapFont numeric = StacksEqual(active.NumericFonts, active.Fonts)
                 ? ownedUi
-                : (ownedNumeric = LoadFont(device, active, GameFontRole.Numeric, uiScale));
+                : (ownedNumeric = LoadFontCore(device, active, GameFontRole.Numeric, uiScale, fileBytesCache));
 
-            BitmapFont displayTitle = LoadDisplayTitleFont(device, active, uiScale) ?? display;
+            BitmapFont displayTitle = LoadDisplayTitleFont(device, active, uiScale, fileBytesCache) ?? display;
             if (!ReferenceEquals(displayTitle, display))
             {
                 ownedTitle = displayTitle;
             }
 
-            BitmapFont caption = (ownedCaption = LoadCaptionFont(device, active, GameFontRole.Ui, uiScale)) ?? ownedUi;
+            BitmapFont caption = (ownedCaption = LoadCaptionFont(device, active, GameFontRole.Ui, uiScale, fileBytesCache)) ?? ownedUi;
             BitmapFont numericCaption = StacksEqual(active.NumericFonts, active.Fonts)
                 ? caption
-                : (ownedNumericCaption = LoadCaptionFont(device, active, GameFontRole.Numeric, uiScale)) ?? numeric;
+                : (ownedNumericCaption = LoadCaptionFont(device, active, GameFontRole.Numeric, uiScale, fileBytesCache)) ?? numeric;
 
             GameFontSet result = new(ownedUi, display, arcane, numeric, displayTitle, caption, numericCaption);
             ownedUi = null;
@@ -216,7 +231,12 @@ public static class GameFontLoader
     /// Bakes <paramref name="role"/>'s stack at the caption pixel size (<see cref="UiMetrics.CaptionScale"/> of its
     /// configured size), so captions drawn at scale 1 are rasterized for their own size rather than minified.
     /// </summary>
-    private static BitmapFont? LoadCaptionFont(IGraphicsDevice device, LocaleInfo active, GameFontRole role, float uiScale)
+    private static BitmapFont? LoadCaptionFont(
+        IGraphicsDevice device,
+        LocaleInfo active,
+        GameFontRole role,
+        float uiScale,
+        Dictionary<string, byte[]> fileBytesCache)
     {
         string? fontsDir = TryFindFontsDirectory();
         if (fontsDir is null)
@@ -224,7 +244,7 @@ public static class GameFontLoader
             return null;
         }
 
-        List<FontFaceSource> faces = LoadFaces(active, role, fontsDir);
+        List<FontFaceSource> faces = LoadFacesCore(active, role, fontsDir, fileBytesCache);
         if (faces.Count == 0)
         {
             return null;
@@ -239,7 +259,11 @@ public static class GameFontLoader
         return TrueTypeFontLoader.CreateFromTrueType($"{active.Code}:{role}:caption", device, faces, UnicodeGlyphRanges.LatinFull, uiScale);
     }
 
-    private static BitmapFont? LoadDisplayTitleFont(IGraphicsDevice device, LocaleInfo active, float uiScale)
+    private static BitmapFont? LoadDisplayTitleFont(
+        IGraphicsDevice device,
+        LocaleInfo active,
+        float uiScale,
+        Dictionary<string, byte[]> fileBytesCache)
     {
         string? fontsDir = TryFindFontsDirectory();
         if (fontsDir is null)
@@ -247,10 +271,10 @@ public static class GameFontLoader
             return null;
         }
 
-        List<FontFaceSource> faces = LoadFaces(active, GameFontRole.Display, fontsDir);
+        List<FontFaceSource> faces = LoadFacesCore(active, GameFontRole.Display, fontsDir, fileBytesCache);
         if (faces.Count == 0)
         {
-            faces = LoadFaces(active, GameFontRole.Ui, fontsDir);
+            faces = LoadFacesCore(active, GameFontRole.Ui, fontsDir, fileBytesCache);
         }
 
         return faces.Count > 0
@@ -267,7 +291,7 @@ public static class GameFontLoader
 
     /// <summary>
     /// Loads the game UI <see cref="BitmapFont"/> baked for <paramref name="uiScale"/> (see
-    /// <see cref="LoadFont(IGraphicsDevice, LocaleInfo?, float)"/>) and the shared 1x1 white pixel texture.
+    /// <see cref="LoadFont(IGraphicsDevice, LocaleInfo?, GameFontRole, float)"/>) and the shared 1x1 white pixel texture.
     /// </summary>
     /// <param name="device">Active OpenGL graphics device.</param>
     /// <param name="uiScale">Screen pixels per layout unit.</param>

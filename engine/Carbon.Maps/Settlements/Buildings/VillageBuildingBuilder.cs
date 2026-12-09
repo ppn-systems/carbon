@@ -90,7 +90,7 @@ internal sealed partial class VillageBuildingBuilder
 
     private (int X, int Y) InsideEntrance => (_doorX, this.BodyHeight - 2);
 
-    // Roof pillars at the outer corners of the work yard (an open-sided shelter, like a RimWorld forge yard).
+    // Roof pillars at the outer corners of the work yard (an open-sided shelter, e.g., a forge yard).
     public void SetPillars()
     {
         this.Set(0, this.Height - 1, VillageBuildingTemplate.PillarCell);

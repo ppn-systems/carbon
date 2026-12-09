@@ -87,7 +87,7 @@ internal static class ConvexBandClipper
         float depth,
         Span<VertexColor> vertices,
         ref int vertexCount,
-        Span<uint> indices,
+        Span<ushort> indices,
         ref int indexCount)
     {
         Span<Vector2> lightPts = stackalloc Vector2[MaxOutputVertices];
@@ -108,7 +108,7 @@ internal static class ConvexBandClipper
         float depth,
         Span<VertexColor> vertices,
         ref int vertexCount,
-        Span<uint> indices,
+        Span<ushort> indices,
         ref int indexCount)
     {
         if (slice.Length < 3)
@@ -116,18 +116,18 @@ internal static class ConvexBandClipper
             return;
         }
 
-        uint baseIndex = (uint)vertexCount;
+        ushort baseIndex = (ushort)vertexCount;
         uint packedColor = color.PackedValue;
         for (int i = 0; i < slice.Length; i++)
         {
             vertices[vertexCount++] = new VertexColor(slice[i].X, slice[i].Y, depth, packedColor);
         }
 
-        for (uint i = 1; i < (uint)(slice.Length - 1); i++)
+        for (ushort i = 1; i < (ushort)(slice.Length - 1); i++)
         {
             indices[indexCount++] = baseIndex;
-            indices[indexCount++] = baseIndex + i;
-            indices[indexCount++] = baseIndex + i + 1;
+            indices[indexCount++] = (ushort)(baseIndex + i);
+            indices[indexCount++] = (ushort)(baseIndex + i + 1);
         }
     }
 

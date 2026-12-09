@@ -97,15 +97,6 @@ public sealed class ServerDirectory
         return new ServerDirectory(servers, userStore);
     }
 
-    /// <summary>Loads the shipped list merged with user-saved servers for <paramref name="options"/>.</summary>
-    /// <param name="options">Client options holding the start endpoint and user servers file path.</param>
-    /// <returns>The directory; only the start endpoint when the shipped file is missing or malformed.</returns>
-    public static ServerDirectory Load(DesktopOptions options)
-    {
-        ArgumentNullException.ThrowIfNull(options);
-        return Load(options, userStore: new FileUserServerStore(options.UserServersFile));
-    }
-
     /// <summary>Loads the shipped list merged with <paramref name="userStore"/> for <paramref name="options"/>.</summary>
     [SuppressMessage("Performance", "CA1859:Use concrete types when possible for improved performance", Justification = "Public DIP interface boundary allowing non-file IUserServerStore implementations.")]
     public static ServerDirectory Load(DesktopOptions options, IUserServerStore? userStore)

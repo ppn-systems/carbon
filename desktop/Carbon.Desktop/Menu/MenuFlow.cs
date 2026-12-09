@@ -15,6 +15,7 @@ using Carbon.Desktop.Menu.Backdrop;
 using Carbon.Desktop.Networking.Servers;
 using Carbon.Desktop.Networking.Singleplayer;
 using Carbon.Desktop.Ui.Skin;
+using Carbon.Desktop.VectorArt;
 using Carbon.Graphics.Batching.Camera;
 using Carbon.Desktop.Abstractions.Configuration.Servers;
 
@@ -31,6 +32,8 @@ internal sealed class MenuFlow : IDisposable
     private SyncedServerModAssets _serverModAssets;
     private SyncedServerModAssets? _pendingServerAssets;
     private int _pendingServerAssetsDirty;
+    private VectorArtLibrary? _cachedVectorArt;
+    private int _cachedVectorArtVersion = -1;
 
     public MenuFlow(
         IWorldSession session,
@@ -110,6 +113,21 @@ internal sealed class MenuFlow : IDisposable
     /// <summary>Gets or sets the optional automated screenshot session hook; <see langword="null"/> in play.</summary>
     public ICaptureSession? Capture { get; init; }
 
+    /// <summary>
+    /// Returns the compiled declarative vector-art repository for the current <see cref="ModAssetsVersion"/>,
+    /// caching it across menu and world scene transitions so 330+ blueprints are not parsed repeatedly.
+    /// </summary>
+    public IVectorArtLibrary? GetOrLoadVectorArt()
+    {
+        if (_cachedVectorArtVersion != this.ModAssetsVersion)
+        {
+            _cachedVectorArt = VectorArtLibrary.LoadOrDefault(overlayDirectories: this.ModAssets.Art);
+            _cachedVectorArtVersion = this.ModAssetsVersion;
+        }
+
+        return _cachedVectorArt;
+    }
+
     /// <summary>Starts the title music and fades out world ambience (every menu screen).</summary>
     public void PlayMenuMusic()
     {
@@ -122,18 +140,6 @@ internal sealed class MenuFlow : IDisposable
         this.Audio.Engine.PlayAmbience(null);
         this.Audio.Engine.PlayMusic(AudioCueIds.MusicMenu);
     }
-
-    /// <summary>Creates the flow for the real client: local worlds, account file, and server list from <paramref name="options"/>.</summary>
-    public static MenuFlow Create(IWorldSession session, DesktopOptions options, Camera2D camera) =>
-        new(
-            session,
-            options,
-            camera,
-            new FileRememberedAccountStore(options.AccountFile),
-            ServerDirectory.Load(options, new FileUserServerStore(options.UserServersFile)),
-            readUiScaleChoice: static () => UiSettings.LoadOrDefault().UiScaleChoice,
-            worlds: new FileLocalWorldStore(options.WorldsDirectory),
-            localWorld: new LocalWorld(options));
 
     /// <summary>
     /// After a password sign-in with "Remember me": asks the server for a token and keeps it keyed per server.
@@ -235,6 +241,8 @@ internal sealed class MenuFlow : IDisposable
         _ = GameText.Initialize(GameText.Current.Language, effective.Localization);
         this.Ui.ResetFonts();
         this.Audio?.ReloadOverlays(effective.Audio, UiSettings.LoadOrDefault());
+        _cachedVectorArt = null;
+        _cachedVectorArtVersion = -1;
         this.ModAssetsVersion++;
     }
 

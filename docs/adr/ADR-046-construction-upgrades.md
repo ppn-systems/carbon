@@ -1,4 +1,4 @@
-# ADR-046: Nâng cấp hệ thống xây dựng kiểu RimWorld (Phases 1–3)
+# ADR-046: Nâng cấp hệ thống xây dựng theo từng giai đoạn (Phases 1–3)
 
 - **Status**: Accepted
 - **Supersedes / Extends**: [ADR-011](ADR-011-construction-sites-in-chunk-delta.md), [ADR-025](ADR-025-villages-from-real-structures-and-trader-npcs.md)

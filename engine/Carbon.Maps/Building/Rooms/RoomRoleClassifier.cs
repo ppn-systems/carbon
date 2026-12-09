@@ -2,12 +2,13 @@
 
 using System;
 using System.Buffers;
+using System.Numerics;
 using Carbon.Maps.Building.Structures;
 
 namespace Carbon.Maps.Building.Rooms;
 
 /// <summary>
-/// Zero-allocation RimWorld-style room role classifier: flood-fills an enclosed interior up to
+/// Zero-allocation colony-style room role classifier: flood-fills an enclosed interior up to
 /// <see cref="RoomDetector.DefaultMaxRoomTiles"/> using pooled scratch buffers and infers
 /// <see cref="RoomRole"/> from the intact stations and furniture inside (ADR-046 D4).
 /// </summary>
@@ -32,7 +33,7 @@ public static class RoomRoleClassifier
         }
 
         int requiredQueue = maxRoomTiles + 2;
-        int tableSize = NextPowerOfTwo(requiredQueue * 8);
+        int tableSize = (int)BitOperations.RoundUpToPowerOf2((uint)Math.Max(64, requiredQueue * 8));
         int tableMask = tableSize - 1;
 
         int[] queueX = ArrayPool<int>.Shared.Rent(requiredQueue);
@@ -104,7 +105,7 @@ public static class RoomRoleClassifier
                 }
             }
 
-            // Priority order mirrors RimWorld's most impact-specific roles first:
+            // Priority order evaluates most specific functional roles first:
             // Workshop -> Kitchen -> Bedroom -> Storeroom.
             RoomRole role = RoomRole.None;
             if (stationCount > 0)
@@ -197,16 +198,5 @@ public static class RoomRoleClassifier
 
             slot = (slot + 1) & mask;
         }
-    }
-
-    private static int NextPowerOfTwo(int value)
-    {
-        int capacity = 64;
-        while (capacity < value)
-        {
-            capacity <<= 1;
-        }
-
-        return capacity;
     }
 }

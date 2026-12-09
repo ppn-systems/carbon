@@ -75,10 +75,12 @@ internal sealed class ChunkWorldWaterQueries
         int y0 = (int)MathF.Floor(v);
         float fx = u - x0;
         float fy = v - y0;
-        float top = WaterDepth.Of(_world.PeekTileAtWorld(x0, y0)) +
-            ((WaterDepth.Of(_world.PeekTileAtWorld(x0 + 1, y0)) - WaterDepth.Of(_world.PeekTileAtWorld(x0, y0))) * fx);
-        float bottom = WaterDepth.Of(_world.PeekTileAtWorld(x0, y0 + 1)) +
-            ((WaterDepth.Of(_world.PeekTileAtWorld(x0 + 1, y0 + 1)) - WaterDepth.Of(_world.PeekTileAtWorld(x0, y0 + 1))) * fx);
+        float d00 = WaterDepth.Of(_world.PeekTileAtWorld(x0, y0));
+        float d10 = WaterDepth.Of(_world.PeekTileAtWorld(x0 + 1, y0));
+        float d01 = WaterDepth.Of(_world.PeekTileAtWorld(x0, y0 + 1));
+        float d11 = WaterDepth.Of(_world.PeekTileAtWorld(x0 + 1, y0 + 1));
+        float top = d00 + ((d10 - d00) * fx);
+        float bottom = d01 + ((d11 - d01) * fx);
         return MathF.Max(top + ((bottom - top) * fy), WaterDepth.MinDepth);
     }
 

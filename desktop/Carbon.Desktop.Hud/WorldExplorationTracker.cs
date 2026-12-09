@@ -24,7 +24,12 @@ internal sealed class WorldExplorationTracker
 
     public bool AirshipFlightAscending { get; private set; }
 
-    public void UpdateExploration(IWorldReadModel world, IVectorArtLibrary? art, ToastFeedWidget toasts, float frameDt)
+    public void UpdateExploration(
+        IWorldReadModel world,
+        IVectorArtLibrary? art,
+        ToastFeedWidget toasts,
+        float frameDt,
+        int maxChunksToBake = 4)
     {
         ArgumentNullException.ThrowIfNull(world);
         ArgumentNullException.ThrowIfNull(toasts);
@@ -34,7 +39,7 @@ internal sealed class WorldExplorationTracker
         }
 
         this.Archive.BindWorld(world.WorldSeed, world.ActiveCharacterName, world.WorldId);
-        this.Archive.RecordAroundPlayer(world.ChunkWorld, art, world.LocalPlayerInterpolatedPosition, frameDt);
+        this.Archive.RecordAroundPlayer(world.ChunkWorld, art, world.LocalPlayerInterpolatedPosition, frameDt, maxChunksToBake: maxChunksToBake);
         if (world.LocalDeath is not null)
         {
             this.Archive.RecordDeathMarker(world.LocalPlayerInterpolatedPosition, world.ChunkWorld.TileSize);

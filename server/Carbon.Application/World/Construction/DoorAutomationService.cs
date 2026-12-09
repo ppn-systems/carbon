@@ -10,7 +10,7 @@ using Carbon.Maps.Building.Structures;
 namespace Carbon.Application.World.Construction;
 
 /// <summary>
-/// Zero-allocation RimWorld-style automatic door controller: opens closed doors when an authorized alive player
+/// Zero-allocation automatic door controller: opens closed doors when an authorized alive player
 /// approaches within reach, keeps tracked open doors open while occupied, and closes them after their hold delay
 /// elapses while respecting <see cref="DoorState.HoldOpen"/> (ADR-046 D4).
 /// </summary>

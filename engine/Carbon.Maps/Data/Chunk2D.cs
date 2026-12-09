@@ -36,6 +36,8 @@ public sealed class Chunk2D
     private readonly MapTile[] _tiles = new MapTile[Size * Size];
     private readonly List<MapProp> _props = new();
     private readonly ReadOnlyCollection<MapProp> _propsView;
+    private readonly List<MapProp> _solidProps = new();
+    private readonly ReadOnlyCollection<MapProp> _solidPropsView;
     private readonly List<PointOfInterest> _pointsOfInterest = new();
     private readonly ReadOnlyCollection<PointOfInterest> _pointsOfInterestView;
 
@@ -51,6 +53,9 @@ public sealed class Chunk2D
     /// solid-prop index stays in sync.
     /// </summary>
     public ReadOnlyCollection<MapProp> Props => _propsView;
+
+    /// <summary>Gets only props with active physical collision in this chunk (subset of <see cref="Props"/>).</summary>
+    public ReadOnlyCollection<MapProp> SolidProps => _solidPropsView;
 
     /// <summary>
     /// Gets the horizontal chunk coordinate in chunk space.
@@ -89,6 +94,7 @@ public sealed class Chunk2D
         _chunkX = chunkX;
         _chunkY = chunkY;
         _propsView = _props.AsReadOnly();
+        _solidPropsView = _solidProps.AsReadOnly();
         _pointsOfInterestView = _pointsOfInterest.AsReadOnly();
     }
 
@@ -119,6 +125,7 @@ public sealed class Chunk2D
         _chunkX = chunkX;
         _chunkY = chunkY;
         _props.Clear();
+        _solidProps.Clear();
         _pointsOfInterest.Clear();
         Array.Clear(_solidPropMask);
         Array.Clear(_activePropMask);
@@ -165,6 +172,7 @@ public sealed class Chunk2D
         _props.Add(prop);
         if (prop.HasCollision)
         {
+            _solidProps.Add(prop);
             this.MarkSolidProp(prop.LocalTileX, prop.LocalTileY);
         }
 
@@ -259,6 +267,7 @@ public sealed class Chunk2D
     public void ClearProps()
     {
         _props.Clear();
+        _solidProps.Clear();
         Array.Clear(_solidPropMask);
         Array.Clear(_activePropMask);
     }
@@ -281,6 +290,7 @@ public sealed class Chunk2D
 
     private void RebuildSolidPropMask()
     {
+        _solidProps.Clear();
         Span<ulong> nextSolidMask = stackalloc ulong[_solidPropMask.Length];
         Span<ulong> nextActiveMask = stackalloc ulong[_activePropMask.Length];
         for (int i = 0; i < _props.Count; i++)
@@ -300,6 +310,7 @@ public sealed class Chunk2D
             nextActiveMask[word] |= flag;
             if (p.HasCollision)
             {
+                _solidProps.Add(p);
                 nextSolidMask[word] |= flag;
             }
         }

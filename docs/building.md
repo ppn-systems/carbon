@@ -1,6 +1,6 @@
 # Building: Blueprint, Construction & Deconstruction
 
-RimWorld-style construction (`engine/Carbon.Maps/Building/`), configured by `resources/config/structures.json` (synced per ADR-014, persisted per [ADR-011](adr/ADR-011-construction-sites-in-chunk-delta.md)).
+Tile-based construction (`engine/Carbon.Maps/Building/`), configured by `resources/config/structures.json` (synced per ADR-014, persisted per [ADR-011](adr/ADR-011-construction-sites-in-chunk-delta.md)).
 
 ## 1. Lifecycle & Rules
 
@@ -18,7 +18,7 @@ All mutations validate server-side in `BuildingService` (`BuildResultCode` → `
 
 `ConstructionService` (`server/Carbon.Application/World/Construction/ConstructionService.cs`) drives build jobs on the fixed tick:
 - **Architect Palette (`[B]`) & Builder's Hammer**: Placement requires carrying a `ToolCapabilities.Build` hammer matching `def.ToolTier` ([ADR-047](adr/ADR-047-builders-hammer-and-smart-architectural-tiles.md)); supports `[R]` rotation and drag-batch placement (`MapStructurePlaceBatch`, `0x1107`).
-- **Upgrades, Repairs, Uninstall ([ADR-046](adr/ADR-046-rimworld-construction-upgrades.md))**: Replace-in-place wall/floor upgrades swap atomically with 75% old refund; `MapStructureRepair` (`0x1108`) repairs over ticks; `MapStructureUninstall` (`0x1109`) packs `minifiable` furniture with 100% refund.
+- **Upgrades, Repairs, Uninstall ([ADR-046](adr/ADR-046-construction-upgrades.md))**: Replace-in-place wall/floor upgrades swap atomically with 75% old refund; `MapStructureRepair` (`0x1108`) repairs over ticks; `MapStructureUninstall` (`0x1109`) packs `minifiable` furniture with 100% refund.
 - **Smart Tiles & Rooms**: `SmartStructureBaker` handles 16-state autotiled walls, auto-doors (`DoorAutomationService`), and `FloorBeneath` underlays. `RoomRoleClassifier` grants bonuses for `Bedroom` (+25% sleep stamina), `Workshop` (+25% craft XP), `Kitchen` (+15% meal restore), and `Storeroom`.
 - **No-Roof & Permissions**: `MapRoofToggle` (`0x110B`) toggles open-sky tiles (`ChunkDelta` v7); `MapBuildPermissionUpdate` (`0x110A`) persists guest access.
 - **Sync**: `MapConstructionChanged` (`0x1133`) pushes stage changes and 10% progress steps to client `ConstructionMarkerBook`. Deconstruction progress is in-memory only.

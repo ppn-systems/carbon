@@ -109,7 +109,7 @@ internal static class EquippedItemPose
 
         float totalRot = baseItemRot + swingOffset;
         float itemScale = uniformScale * item.WorldScale * 0.9f;
-        Vector2 rotatedGrip = Rotate(item.GripPoint * itemScale, totalRot);
+        Vector2 rotatedGrip = RigTilt.Rotate(item.GripPoint * itemScale, totalRot);
         return new HeldItemPose(handWorld, handWorld - rotatedGrip, totalRot, itemScale);
     }
 
@@ -140,7 +140,7 @@ internal static class EquippedItemPose
         Vector2 gripRel = new(
             (baseGrip.X - armPivot.X) * frontArmPose.ScaleX,
             (baseGrip.Y - armPivot.Y) * frontArmPose.ScaleY);
-        Vector2 rotatedRel = Rotate(gripRel, frontArmPose.RotRad);
+        Vector2 rotatedRel = RigTilt.Rotate(gripRel, frontArmPose.RotRad);
         float handLocalX = armPivot.X + rotatedRel.X + frontArmPose.Dx;
         float handLocalY = armPivot.Y + rotatedRel.Y + frontArmPose.Dy;
         return new Vector2(
@@ -169,10 +169,10 @@ internal static class EquippedItemPose
         float drawFrac = KeyframeEasing.Apply(KeyframeEase.InOut, Math.Clamp(action.Progress / apex, 0f, 1f));
         float pullDist = 4.6f * drawFrac;
         bowString = new BowStringPose(
-            held.Center + Rotate(new Vector2(-3.2f, -8.2f) * held.Scale, held.Rotation),
-            held.Center + Rotate(new Vector2(-3.2f, 8.2f) * held.Scale, held.Rotation),
-            held.Center + Rotate(new Vector2(-3.2f - pullDist, 0f) * held.Scale, held.Rotation),
-            held.Center + Rotate(new Vector2(9.2f - (pullDist * 0.35f), 0f) * held.Scale, held.Rotation));
+            held.Center + RigTilt.Rotate(new Vector2(-3.2f, -8.2f) * held.Scale, held.Rotation),
+            held.Center + RigTilt.Rotate(new Vector2(-3.2f, 8.2f) * held.Scale, held.Rotation),
+            held.Center + RigTilt.Rotate(new Vector2(-3.2f - pullDist, 0f) * held.Scale, held.Rotation),
+            held.Center + RigTilt.Rotate(new Vector2(9.2f - (pullDist * 0.35f), 0f) * held.Scale, held.Rotation));
         return true;
     }
 
@@ -191,7 +191,7 @@ internal static class EquippedItemPose
 
         float pulse = MathF.Sin(action.Progress * MathF.PI);
         focus = new StaffFocusPose(
-            held.Center + Rotate(new Vector2(6.2f, -6.2f) * held.Scale, held.Rotation),
+            held.Center + RigTilt.Rotate(new Vector2(6.2f, -6.2f) * held.Scale, held.Rotation),
             (4.8f + (pulse * 5.2f)) * held.Scale,
             (2.4f + (pulse * 1.8f)) * held.Scale,
             (byte)Math.Clamp((int)(pulse * 220f), 40, 220));
@@ -227,12 +227,5 @@ internal static class EquippedItemPose
         float decay = 1f - ((1f - rec) * (1f - rec));
         thrustFactor = (1f - decay) * 0.25f;
         return strikeRad * (1f - (0.35f * decay));
-    }
-
-    private static Vector2 Rotate(Vector2 v, float rad)
-    {
-        float c = MathF.Cos(rad);
-        float s = MathF.Sin(rad);
-        return new Vector2((v.X * c) - (v.Y * s), (v.X * s) + (v.Y * c));
     }
 }

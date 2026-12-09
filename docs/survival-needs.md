@@ -1,6 +1,6 @@
 # Survival Needs (Hunger, Rest, Mood)
 
-RimWorld-inspired survival needs (`engine/Carbon.Survival`). Config: [`resources/config/needs.json`](../resources/config/needs.json) and [`resources/config/food.json`](../resources/config/food.json). All rates are per **real minute**, independent of tick rate.
+Tiered colony survival needs (`engine/Carbon.Survival`). Config: [`resources/config/needs.json`](../resources/config/needs.json) and [`resources/config/food.json`](../resources/config/food.json). All rates are per **real minute**, independent of tick rate.
 
 ## 1. Hunger & Starvation
 

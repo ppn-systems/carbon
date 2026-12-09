@@ -150,17 +150,22 @@ internal sealed class WorldCollision
                     continue;
                 }
 
-                for (int i = 0; i < chunk.Props.Count; i++)
+                for (int i = 0; i < chunk.SolidProps.Count; i++)
                 {
-                    MapProp prop = chunk.Props[i];
+                    MapProp prop = chunk.SolidProps[i];
                     if (!prop.HasCollision)
                     {
                         continue;
                     }
 
                     Vector2 propPos = prop.CollisionCenter;
-                    Vector2 diff = position - propPos;
                     float minDist = prop.CollisionRadius + radius;
+                    Vector2 diff = position - propPos;
+                    if (MathF.Abs(diff.X) >= minDist || MathF.Abs(diff.Y) >= minDist)
+                    {
+                        continue;
+                    }
+
                     float distSq = diff.LengthSquared();
 
                     if (distSq < minDist * minDist)
@@ -266,10 +271,18 @@ internal sealed class WorldCollision
                     continue;
                 }
 
-                for (int i = 0; i < chunk.Props.Count; i++)
+                for (int i = 0; i < chunk.SolidProps.Count; i++)
                 {
-                    MapProp prop = chunk.Props[i];
+                    MapProp prop = chunk.SolidProps[i];
                     if (!prop.HasCollision)
+                    {
+                        continue;
+                    }
+
+                    Vector2 propCenter = prop.CollisionCenter;
+                    float propRadius = prop.CollisionRadius;
+                    if (propCenter.X + propRadius < worldBox.Min.X || propCenter.X - propRadius > worldBox.Max.X ||
+                        propCenter.Y + propRadius < worldBox.Min.Y || propCenter.Y - propRadius > worldBox.Max.Y)
                     {
                         continue;
                     }
@@ -277,8 +290,8 @@ internal sealed class WorldCollision
                     if (EntitySeparation.ResolveStaticAabbVsCircle(
                         ref position,
                         in localBox,
-                        prop.CollisionCenter,
-                        prop.CollisionRadius,
+                        propCenter,
+                        propRadius,
                         ref pushNormal))
                     {
                         collided = true;
@@ -414,15 +427,23 @@ internal sealed class WorldCollision
                     continue;
                 }
 
-                for (int i = 0; i < chunk.Props.Count; i++)
+                for (int i = 0; i < chunk.SolidProps.Count; i++)
                 {
-                    MapProp prop = chunk.Props[i];
+                    MapProp prop = chunk.SolidProps[i];
                     if (!prop.HasCollision)
                     {
                         continue;
                     }
 
-                    Circle2D propCircle = new(prop.CollisionCenter, prop.CollisionRadius);
+                    Vector2 propCenter = prop.CollisionCenter;
+                    float propRadius = prop.CollisionRadius;
+                    if (propCenter.X + propRadius < minWorldX || propCenter.X - propRadius > maxWorldX ||
+                        propCenter.Y + propRadius < minWorldY || propCenter.Y - propRadius > maxWorldY)
+                    {
+                        continue;
+                    }
+
+                    Circle2D propCircle = new(propCenter, propRadius);
                     if (Raycaster2D.IntersectCircle(in boundedRay, in propCircle, out RaycastHit2D propHit) && propHit.Distance < bestDist)
                     {
                         bestHit = propHit;

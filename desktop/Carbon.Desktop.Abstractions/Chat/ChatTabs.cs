@@ -15,9 +15,4 @@ public static class ChatTabs
     /// <param name="channel">The line's channel.</param>
     /// <returns><see langword="true"/> when the tab shows the line.</returns>
     public static bool Shows(ChatTab tab, ChatChannel channel) => tab == ChatTab.All || (byte)tab == (byte)channel;
-
-    /// <summary>Gets the tab of a channel.</summary>
-    /// <param name="channel">The channel.</param>
-    /// <returns>The channel's own tab.</returns>
-    public static ChatTab Of(ChatChannel channel) => channel is >= ChatChannel.World and <= ChatChannel.System ? (ChatTab)(byte)channel : ChatTab.All;
 }

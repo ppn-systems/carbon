@@ -40,6 +40,14 @@ internal sealed class CharacterStatsPreview
     private ProgressionConfig? _describedConfig;
     private ILocalizer? _describedLanguage;
     private readonly string[] _perPoint = new string[Attributes.Length];
+    private readonly string[] _cachedDisplayStats = new string[DisplayRowCount];
+    private readonly bool[] _cachedPreviewChanged = new bool[DisplayRowCount];
+    private DerivedCharacterStats _cachedCurrentStats;
+    private DerivedCharacterStats _cachedPreviewStats;
+    private ProgressionConfig? _cachedStatsConfig;
+    private int _cachedStatsLevel = -1;
+    private bool _hasPreviewCached;
+    private bool _statsCacheValid;
     private InventoryContainer? _inventory;
 
     /// <summary>Gets the config the last <c>Update</c> used (<see langword="null"/> before the first sync).</summary>
@@ -234,6 +242,52 @@ internal sealed class CharacterStatsPreview
     public bool PreviewChanges(int index) =>
         this.PreviewAttribute is not null &&
         !string.Equals(this.FormatStat(index, this.Current), this.FormatStat(index, this.Preview), StringComparison.Ordinal);
+
+    /// <summary>Gets the cached display text and preview-change flag for stat line <paramref name="index"/> without per-frame allocations.</summary>
+    public string GetDisplayStat(int index, out bool changes)
+    {
+        this.EnsureDisplayCache();
+        changes = _cachedPreviewChanged[index];
+        return _cachedDisplayStats[index];
+    }
+
+    private void EnsureDisplayCache()
+    {
+        bool hasPreview = this.PreviewAttribute is not null;
+        if (_statsCacheValid &&
+            _hasPreviewCached == hasPreview &&
+            _cachedStatsLevel == this.Level &&
+            ReferenceEquals(_cachedStatsConfig, this.Config) &&
+            _cachedCurrentStats.Equals(this.Current) &&
+            (!hasPreview || _cachedPreviewStats.Equals(this.Preview)))
+        {
+            return;
+        }
+
+        _cachedCurrentStats = this.Current;
+        _cachedPreviewStats = this.Preview;
+        _cachedStatsConfig = this.Config;
+        _cachedStatsLevel = this.Level;
+        _hasPreviewCached = hasPreview;
+        for (int i = 0; i < DisplayRowCount; i++)
+        {
+            string currentText = this.FormatStat(i, in _cachedCurrentStats);
+            if (hasPreview)
+            {
+                string previewText = this.FormatStat(i, in _cachedPreviewStats);
+                bool changed = !string.Equals(currentText, previewText, StringComparison.Ordinal);
+                _cachedPreviewChanged[i] = changed;
+                _cachedDisplayStats[i] = changed ? previewText : currentText;
+            }
+            else
+            {
+                _cachedPreviewChanged[i] = false;
+                _cachedDisplayStats[i] = currentText;
+            }
+        }
+
+        _statsCacheValid = true;
+    }
 
     internal static string Describe(StatBlock b)
     {

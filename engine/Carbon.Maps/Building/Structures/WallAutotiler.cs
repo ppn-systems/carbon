@@ -6,7 +6,7 @@ namespace Carbon.Maps.Building.Structures;
 
 /// <summary>
 /// Stateless domain service computing 4-cardinal connectivity and 16 autotiling corner shapes for constructed walls.
-/// Follows RimWorld dual-wall snapping standards with zero heap allocations.
+/// Follows dual-wall snapping standards with zero heap allocations.
 /// </summary>
 public static class WallAutotiler
 {

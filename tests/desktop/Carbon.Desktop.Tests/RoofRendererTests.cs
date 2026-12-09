@@ -13,7 +13,7 @@ using Carbon.Desktop.Rendering.World.Terrain;
 
 namespace Carbon.Desktop.Tests;
 
-// RimWorld-style roofs (ADR-027 revision 3): the whole roof of the building the player stands in is cut away, and roofs
+// Cutaway roofs (ADR-027 revision 3): the whole roof of the building the player stands in is cut away, and roofs
 // near the player fade, so interiors show from inside and from the doorstep.
 public sealed class RoofRendererTests
 {

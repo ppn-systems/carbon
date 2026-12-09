@@ -619,12 +619,27 @@ public sealed class WorldSimulation
     private void SnapshotPreviousTransforms()
     {
         ComponentPool<Transform2D> transforms = _entities.GetPool<Transform2D>();
+        ComponentPool<PreviousTransform2D> previous = _entities.GetPool<PreviousTransform2D>();
         ReadOnlySpan<int> slots = transforms.EntitySlots;
         Span<Transform2D> values = transforms.AsSpan();
 
         for (int i = 0; i < slots.Length; i++)
         {
-            Entity entity = _entities.GetEntity(slots[i]);
+            int slot = slots[i];
+            if (previous.Has(slot))
+            {
+                ref PreviousTransform2D prev = ref previous.Get(slot);
+                Vector2 pos = values[i].Position;
+                float rot = values[i].Rotation;
+                if (prev.Position != pos || prev.Rotation != rot)
+                {
+                    prev = new PreviousTransform2D(pos, rot);
+                }
+
+                continue;
+            }
+
+            Entity entity = _entities.GetEntity(slot);
             if (entity.IsValid)
             {
                 _entities.SetPreviousTransform(entity, new PreviousTransform2D(values[i].Position, values[i].Rotation));

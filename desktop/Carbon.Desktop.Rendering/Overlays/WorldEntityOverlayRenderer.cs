@@ -2,7 +2,9 @@
 
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Numerics;
+using System.Runtime.InteropServices;
 using Carbon.Contracts.Entities;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
@@ -33,6 +35,23 @@ internal sealed class WorldEntityOverlayRenderer
 {
     private const float NameplateRadiusSq = 380f * 380f;
     private const float DarkNameplateMinRadius = 135f;
+    private const int MaxCachedTitles = 512;
+
+    private readonly Dictionary<ulong, CachedTitle> _titleCache = new();
+
+    private struct CachedTitle
+    {
+        public string RawName;
+        public string GuildTag;
+        public string Formatted;
+        public BitmapFont? WidthFont;
+        public float MeasuredWidth;
+        public int LocaleVersion;
+        public ushort Level;
+        public MonsterRank Rank;
+        public EntityKind Kind;
+        public bool IsNearForge;
+    }
 
     public void DrawGeometry(
         GeometryBatch batch,
@@ -85,6 +104,7 @@ internal sealed class WorldEntityOverlayRenderer
         }
 
         // 2. Monster / NPC / Remote Player proportional overhead plates & ground loot labels
+        Span<char> lootBuf = stackalloc char[128];
         IReadOnlyList<RemoteEntityView> remotes = world.RemoteEntities;
         for (int i = 0; i < remotes.Count; i++)
         {
@@ -101,7 +121,7 @@ internal sealed class WorldEntityOverlayRenderer
                 {
                     Vector2 lootWorld = r.Position;
                     Vector2 lootScreen = cameraRig.Camera.WorldToScreen(in lootWorld);
-                    string lootLabel = FormatLootLabel(in r);
+                    ReadOnlySpan<char> lootLabel = FormatLootLabel(in r, lootBuf);
                     TextMeasureOutcome lSize = font.MeasureString(lootLabel, TextLayoutOptions.Default, 1f);
                     float lpW = lSize.Width + 10f;
                     batch.FillRectangle(new RectangleF(MathF.Floor(lootScreen.X - (lpW * 0.5f)), MathF.Floor(lootScreen.Y - 30f), lpW, 18f), new ColorRgba(10, 13, 20, 200));
@@ -175,9 +195,8 @@ internal sealed class WorldEntityOverlayRenderer
 
             if (!string.IsNullOrEmpty(r.Name))
             {
-                string displayName = FormatDisplayTitle(in r, distSq, world);
-                TextMeasureOutcome measure = font.MeasureString(displayName, TextLayoutOptions.Default, 1f);
-                float pillW = measure.Width + 12f;
+                float labelWidth = this.GetDisplayTitleLayout(in r, distSq, world, font, out _);
+                float pillW = labelWidth + 12f;
                 float pillX = MathF.Floor(screenPt.X - (pillW * 0.5f));
                 float pillY = showBar ? barTopY - 21f : MathF.Floor(screenPt.Y - 19f);
                 batch.FillRectangle(new RectangleF(pillX, pillY, pillW, 18f), new ColorRgba(10, 13, 20, 185));
@@ -201,6 +220,7 @@ internal sealed class WorldEntityOverlayRenderer
     {
         ColorRgba outline = new(10, 12, 18, 255);
         Vector2 playerPos = world.LocalPlayerInterpolatedPosition;
+        Span<char> lootBuf = stackalloc char[128];
         IReadOnlyList<RemoteEntityView> remotes = world.RemoteEntities;
 
         for (int i = 0; i < remotes.Count; i++)
@@ -218,7 +238,7 @@ internal sealed class WorldEntityOverlayRenderer
                 {
                     Vector2 lootWorld = r.Position;
                     Vector2 lootScreen = cameraRig.Camera.WorldToScreen(in lootWorld);
-                    string lootLabel = FormatLootLabel(in r);
+                    ReadOnlySpan<char> lootLabel = FormatLootLabel(in r, lootBuf);
                     BitmapFont lootFont = r.WeaponUpgradeLevel > 0 ? (fontSet?.Arcane ?? font) : font;
                     TextMeasureOutcome lSize = lootFont.MeasureString(lootLabel, TextLayoutOptions.Default, 1f);
                     ColorRgba lootCol = r.WeaponUpgradeLevel > 0 ? UiPalette.LootEnhancedName : UiPalette.LootName;
@@ -253,9 +273,8 @@ internal sealed class WorldEntityOverlayRenderer
             BitmapFont nameFont = r.Kind == EntityKind.Monster && r.Rank == MonsterRank.Boss
                 ? (fontSet?.Display ?? font)
                 : font;
-            string displayName = FormatDisplayTitle(in r, distSq, world);
-            TextMeasureOutcome measure = nameFont.MeasureString(displayName, TextLayoutOptions.Default, 1f);
-            Vector2 labelPos = new(MathF.Floor(screenPt.X - (measure.Width * 0.5f)), nameY);
+            float labelWidth = this.GetDisplayTitleLayout(in r, distSq, world, nameFont, out string displayName);
+            Vector2 labelPos = new(MathF.Floor(screenPt.X - (labelWidth * 0.5f)), nameY);
             spriteBatch.DrawOutlinedString(nameFont, displayName, labelPos, labelColor, outline, 1, 1f);
         }
 
@@ -351,12 +370,64 @@ internal sealed class WorldEntityOverlayRenderer
         batch.FillConvexPolygon(inner, fill);
     }
 
-    private static string FormatDisplayTitle(in RemoteEntityView r, float distSq, IWorldReadModel world)
+    private float GetDisplayTitleLayout(in RemoteEntityView r, float distSq, IWorldReadModel world, BitmapFont font, out string displayName)
+    {
+        bool isNearForge = r.Kind == EntityKind.Npc && distSq <= (StationReach.NpcPx * StationReach.NpcPx) &&
+            (world.GetNpcCapabilities(r.ArchetypeId) & NpcCapabilities.ForgeArtisan) != 0;
+        string tag = r.Kind == EntityKind.Player ? world.GetGuildTag(r.Name) : string.Empty;
+        int localeVersion = GameText.Current.Version;
+
+        if (_titleCache.Count > MaxCachedTitles)
+        {
+            _titleCache.Clear();
+        }
+
+        ref CachedTitle entry = ref CollectionsMarshal.GetValueRefOrAddDefault(_titleCache, r.NetworkId, out bool exists);
+        if (exists &&
+            entry.LocaleVersion == localeVersion &&
+            entry.Kind == r.Kind &&
+            entry.Level == r.Level &&
+            entry.Rank == r.Rank &&
+            entry.IsNearForge == isNearForge &&
+            string.Equals(entry.RawName, r.Name, StringComparison.Ordinal) &&
+            string.Equals(entry.GuildTag, tag, StringComparison.Ordinal))
+        {
+            displayName = entry.Formatted;
+            if (ReferenceEquals(entry.WidthFont, font))
+            {
+                return entry.MeasuredWidth;
+            }
+
+            float measured = font.MeasureString(displayName, TextLayoutOptions.Default, 1f).Width;
+            entry.WidthFont = font;
+            entry.MeasuredWidth = measured;
+            return measured;
+        }
+
+        string formatted = BuildDisplayTitle(in r, isNearForge, tag);
+        float width = font.MeasureString(formatted, TextLayoutOptions.Default, 1f).Width;
+        entry = new CachedTitle
+        {
+            RawName = r.Name,
+            GuildTag = tag,
+            Formatted = formatted,
+            WidthFont = font,
+            MeasuredWidth = width,
+            LocaleVersion = localeVersion,
+            Level = r.Level,
+            Rank = r.Rank,
+            Kind = r.Kind,
+            IsNearForge = isNearForge,
+        };
+        displayName = formatted;
+        return width;
+    }
+
+    private static string BuildDisplayTitle(in RemoteEntityView r, bool isNearForge, string tag)
     {
         // Near a forge artisan (the village blacksmith too), U opens the forge (ADR-024). What E does is shown by the
         // interact prompt over its one target, not on name tags (InteractionController).
-        if (r.Kind == EntityKind.Npc && distSq <= (StationReach.NpcPx * StationReach.NpcPx) &&
-            (world.GetNpcCapabilities(r.ArchetypeId) & NpcCapabilities.ForgeArtisan) != 0)
+        if (isNearForge)
         {
             return GameText.Format("hud.nameplate.forge", new TextArg("name", r.Name));
         }
@@ -377,7 +448,6 @@ internal sealed class WorldEntityOverlayRenderer
             : r.Name;
 
         // ADR-060: a guild member's tag goes before the name.
-        string tag = r.Kind == EntityKind.Player ? world.GetGuildTag(r.Name) : string.Empty;
         return tag.Length > 0 ? $"[{tag}] {title}" : title;
     }
 
@@ -417,13 +487,41 @@ internal sealed class WorldEntityOverlayRenderer
         return false;
     }
 
-    private static string FormatLootLabel(in RemoteEntityView r)
+    private static ReadOnlySpan<char> FormatLootLabel(in RemoteEntityView r, Span<char> buffer)
     {
         if (r.WeaponUpgradeLevel > 0)
         {
+            if (buffer.Length > 2 &&
+                r.WeaponUpgradeLevel.TryFormat(buffer[1..], out int digits, provider: CultureInfo.InvariantCulture) &&
+                1 + digits + 1 + r.Name.Length <= buffer.Length)
+            {
+                buffer[0] = '+';
+                int pos = 1 + digits;
+                buffer[pos++] = ' ';
+                r.Name.AsSpan().CopyTo(buffer[pos..]);
+                return buffer[..(pos + r.Name.Length)];
+            }
+
             return $"+{r.WeaponUpgradeLevel} {r.Name}";
         }
 
-        return r.LootCount > 1 ? $"{r.Name} x{r.LootCount}" : r.Name;
+        if (r.LootCount > 1)
+        {
+            if (r.Name.Length + 2 < buffer.Length)
+            {
+                r.Name.AsSpan().CopyTo(buffer);
+                int pos = r.Name.Length;
+                buffer[pos++] = ' ';
+                buffer[pos++] = 'x';
+                if (r.LootCount.TryFormat(buffer[pos..], out int digits, provider: CultureInfo.InvariantCulture))
+                {
+                    return buffer[..(pos + digits)];
+                }
+            }
+
+            return $"{r.Name} x{r.LootCount}";
+        }
+
+        return r.Name.AsSpan();
     }
 }

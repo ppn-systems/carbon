@@ -98,15 +98,6 @@ public sealed class StatSheet : IReusableAttachment
         return _cachedValues[idx];
     }
 
-    /// <summary>
-    /// Clears every modifier while retaining base values.
-    /// </summary>
-    public void ClearModifiers()
-    {
-        _modifiers.Clear();
-        _dirtyMask = ulong.MaxValue;
-    }
-
     private float Recompute(StatKind stat, int idx)
     {
         float flat = 0f;

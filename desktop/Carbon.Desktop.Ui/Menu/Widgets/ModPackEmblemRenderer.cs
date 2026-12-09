@@ -68,6 +68,20 @@ internal static class ModPackEmblemRenderer
         geometry.DrawRectangle(in rect, border, 1.5f);
     }
 
+    /// <summary>Draws only the crisp border frame around a custom <c>pack.png</c> icon texture.</summary>
+    internal static void DrawEmblemFrame(
+        GeometryBatch geometry,
+        in RectangleF rect,
+        bool emphasized)
+    {
+        ArgumentNullException.ThrowIfNull(geometry);
+
+        ColorRgba border = emphasized
+            ? new ColorRgba(214, 174, 88, 235)
+            : new ColorRgba(62, 82, 110, 220);
+        geometry.DrawRectangle(in rect, border, 1.5f);
+    }
+
     /// <summary>Draws the Minecraft <c>▶</c> overlay over an Available pack emblem when hovered or selected.</summary>
     internal static void DrawAvailableOverlay(
         GeometryBatch geometry,

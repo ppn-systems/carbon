@@ -1,6 +1,6 @@
 # Villages, Traders & Blacksmith
 
-Generated RimWorld-style settlements, deterministic restocking traders, and village blacksmiths ([ADR-025](adr/ADR-025-villages-from-real-structures-and-trader-npcs.md), [ADR-027](adr/ADR-027-organic-village-layout-and-generated-buildings.md)).
+Generated tile-built settlements, deterministic restocking traders, and village blacksmiths ([ADR-025](adr/ADR-025-villages-from-real-structures-and-trader-npcs.md), [ADR-027](adr/ADR-027-organic-village-layout-and-generated-buildings.md)).
 
 ## 1. Village Generation & Materialization
 

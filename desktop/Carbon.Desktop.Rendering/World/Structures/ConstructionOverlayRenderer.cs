@@ -2,6 +2,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
@@ -45,6 +46,7 @@ internal sealed class ConstructionOverlayRenderer
     private static readonly ColorRgba s_buildBar = new(34, 197, 94, 255);
     private static readonly ColorRgba s_deconstructBar = new(249, 115, 22, 255);
     private static readonly ColorRgba s_textOutline = new(10, 12, 18, 255);
+    private readonly CachedText _ghostLabel = new();
     private static readonly ColorRgba s_interactionCell = new(250, 204, 21, 220);
     private static readonly ColorRgba s_interactionFill = new(250, 204, 21, 55);
     private static readonly ColorRgba s_roofSupportRing = new(56, 189, 248, 200);
@@ -221,20 +223,21 @@ internal sealed class ConstructionOverlayRenderer
         if (_hasGhost)
         {
             string label = _batchCount > 1
-                ? GameText.Format(
+                ? _ghostLabel.Format(
                     "build.batch_preview",
                     new TextArg("name", GameText.StructureName(_ghostType)),
                     new TextArg("count", _batchCount),
                     new TextArg("have", _batchHave),
                     new TextArg("need", _batchNeed))
                 : (_ghostCode == BuildOutcomeCode.Ok
-                    ? GameText.Format("build.place_blueprint", new TextArg("name", GameText.StructureName(_ghostType)))
+                    ? _ghostLabel.Format("build.place_blueprint", new TextArg("name", GameText.StructureName(_ghostType)))
                     : BuildOutcomeText.Describe(_ghostCode));
             ColorRgba color = _ghostCode == BuildOutcomeCode.Ok ? new ColorRgba(134, 239, 172, 255) : new ColorRgba(252, 165, 165, 255);
             Vector2 top = new((_ghostX + (_ghostWidth * 0.5f)) * tileSize, _ghostY * tileSize);
             DrawCenteredLabel(spriteBatch, font, cameraRig, top, label, color, offsetY: 16f);
         }
 
+        Span<char> labelBuf = stackalloc char[64];
         float radiusSq = LabelRadiusPx * LabelRadiusPx;
         for (int i = 0; i < _markers.Count; i++)
         {
@@ -246,10 +249,10 @@ internal sealed class ConstructionOverlayRenderer
             }
 
             int percent = (int)MathF.Round(m.Progress * 100f);
-            string label = m.IsDeconstruction
-                ? GameText.Format("build.deconstructing", new TextArg("percent", percent))
+            ReadOnlySpan<char> label = m.IsDeconstruction
+                ? FormatPercentLabel("build.deconstructing", percent, labelBuf)
                 : m.Stage == ConstructionStage.Frame
-                    ? GameText.Format("build.progress", new TextArg("percent", percent))
+                    ? FormatPercentLabel("build.progress", percent, labelBuf)
                     : GameText.Get("build.needs_materials");
             ColorRgba color = m.IsDeconstruction ? new ColorRgba(253, 186, 116, 255) : new ColorRgba(191, 219, 254, 255);
             DrawCenteredLabel(spriteBatch, font, cameraRig, top, label, color, offsetY: 22f);
@@ -383,7 +386,27 @@ internal sealed class ConstructionOverlayRenderer
         }
     }
 
-    private static void DrawCenteredLabel(SpriteBatch spriteBatch, BitmapFont font, CameraRig2D cameraRig, Vector2 worldTop, string label, ColorRgba color, float offsetY)
+    private static ReadOnlySpan<char> FormatPercentLabel(string key, int percent, Span<char> buffer)
+    {
+        const string Placeholder = "{percent}";
+        string template = GameText.Get(key);
+        int idx = template.IndexOf(Placeholder, StringComparison.Ordinal);
+        if (idx >= 0)
+        {
+            int tailLen = template.Length - idx - Placeholder.Length;
+            if (idx + 11 + tailLen <= buffer.Length &&
+                percent.TryFormat(buffer[idx..], out int digits, provider: CultureInfo.InvariantCulture))
+            {
+                template.AsSpan(0, idx).CopyTo(buffer);
+                template.AsSpan(idx + Placeholder.Length).CopyTo(buffer[(idx + digits)..]);
+                return buffer[..(idx + digits + tailLen)];
+            }
+        }
+
+        return GameText.Format(key, new TextArg("percent", percent));
+    }
+
+    private static void DrawCenteredLabel(SpriteBatch spriteBatch, BitmapFont font, CameraRig2D cameraRig, Vector2 worldTop, ReadOnlySpan<char> label, ColorRgba color, float offsetY)
     {
         Vector2 screen = cameraRig.Camera.WorldToScreen(in worldTop);
         TextMeasureOutcome size = font.MeasureString(label, TextLayoutOptions.Default, 1f);

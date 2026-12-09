@@ -256,14 +256,6 @@ public abstract class SqlSocialStore : ISocialStore
         await this.ExecuteAsync(conn, null, ApplicationsDeleteByCharacterSql, ct, ("@character", this.IdValue(characterId))).ConfigureAwait(false);
     }
 
-    /// <inheritdoc/>
-    public async Task DeleteGuildApplicationsForGuildAsync(Guid guildId, CancellationToken ct = default)
-    {
-        DbConnection conn = await this.OpenAsync(ct).ConfigureAwait(false);
-        await using ConfiguredAsyncDisposable connScope = conn.ConfigureAwait(false);
-        await this.ExecuteAsync(conn, null, ApplicationsDeleteByGuildSql, ct, ("@guild", this.IdValue(guildId))).ConfigureAwait(false);
-    }
-
     /// <summary>Opens a connection.</summary>
     /// <param name="ct">Cancellation token.</param>
     /// <returns>An open connection the caller disposes.</returns>

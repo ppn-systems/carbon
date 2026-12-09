@@ -16,6 +16,8 @@ public sealed class SettingsModState
 {
     private readonly List<LocalModListItem> _localMods = [];
     private readonly ReadOnlyCollection<LocalModListItem> _readOnlyLocalMods;
+    private readonly HashSet<string> _enabledIds = new(StringComparer.Ordinal);
+    private readonly HashSet<string> _availableOrServerIds = new(StringComparer.Ordinal);
     private ServerModSummary[] _serverMods = [];
 
     /// <summary>Initializes an empty <see cref="SettingsModState"/>.</summary>
@@ -108,6 +110,7 @@ public sealed class SettingsModState
             }
         }
 
+        this.RecomputeWarnings();
         this.IsDirty = false;
         this.ServerScroll = 0;
         this.LocalScroll = 0;
@@ -131,6 +134,7 @@ public sealed class SettingsModState
             _localMods.Add(localMods[i]);
         }
 
+        this.RecomputeWarnings();
         this.IsDirty = false;
         this.ServerScroll = 0;
         this.LocalScroll = 0;
@@ -265,6 +269,7 @@ public sealed class SettingsModState
         _localMods.RemoveAt(index);
         _localMods.Insert(enabledEnd, item);
 
+        this.RecomputeWarnings();
         this.IsDirty = true;
         return true;
     }
@@ -278,8 +283,60 @@ public sealed class SettingsModState
         _localMods.RemoveAt(index);
         _localMods.Insert(enabledEnd, item);
 
+        this.RecomputeWarnings();
         this.IsDirty = true;
         return true;
+    }
+
+    private void RecomputeWarnings()
+    {
+        _enabledIds.Clear();
+        _availableOrServerIds.Clear();
+
+        for (int i = 0; i < _localMods.Count; i++)
+        {
+            LocalModListItem item = _localMods[i];
+            _ = _availableOrServerIds.Add(item.Id);
+            if (item.IsEnabled)
+            {
+                _ = _enabledIds.Add(item.Id);
+            }
+        }
+
+        if (this.IsConnectedToServer)
+        {
+            for (int i = 0; i < _serverMods.Length; i++)
+            {
+                _ = _enabledIds.Add(_serverMods[i].Id);
+                _ = _availableOrServerIds.Add(_serverMods[i].Id);
+            }
+        }
+
+        for (int i = 0; i < _localMods.Count; i++)
+        {
+            LocalModListItem item = _localMods[i];
+            item.IsApiCompatible = ModManifest.IsSupportedApiVersion(item.CarbonApiVersion);
+
+            if (item.Dependencies.Count == 0)
+            {
+                item.MissingDependencies = [];
+                continue;
+            }
+
+            HashSet<string> satisfied = item.IsEnabled ? _enabledIds : _availableOrServerIds;
+            List<string>? missing = null;
+            for (int d = 0; d < item.Dependencies.Count; d++)
+            {
+                string dep = item.Dependencies[d];
+                if (!satisfied.Contains(dep))
+                {
+                    missing ??= [];
+                    missing.Add(dep);
+                }
+            }
+
+            item.MissingDependencies = missing is null ? [] : [.. missing];
+        }
     }
 
     private int CountEnabledExcluding(int skipIndex)
@@ -306,5 +363,8 @@ public sealed class SettingsModState
             entry.HasAssets,
             entry.HasConfig,
             entry.HasScripts,
-            entry.Manifest.Description);
+            entry.Manifest.Description,
+            entry.PackIconPath,
+            entry.Manifest.CarbonApiVersion,
+            entry.Manifest.Dependencies);
 }

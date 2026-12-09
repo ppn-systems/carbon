@@ -6,11 +6,11 @@ on:
       - master
     tags:
       - "v*"
-  pull_request:
-    branches:
-      - master
-    types: [opened, reopened, synchronize, labeled, unlabeled]
   workflow_dispatch:
+
+concurrency:
+  group: release-drafter-${{ github.ref }}
+  cancel-in-progress: false
 
 permissions:
   contents: write
@@ -21,7 +21,7 @@ jobs:
     name: Update draft release notes
     permissions:
       contents: write
-      pull-requests: write
+      pull-requests: read
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:

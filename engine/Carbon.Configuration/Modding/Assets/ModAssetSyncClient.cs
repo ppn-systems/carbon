@@ -19,6 +19,9 @@ public sealed class ModAssetSyncClient
     private readonly Dictionary<string, byte[]> _verified = new(StringComparer.Ordinal);
     private ServerModSummary[] _mods = [];
     private ModAssetManifestEntry[] _entries = [];
+    private long _totalBytes;
+    private long _downloadedBytes;
+    private int _completedFiles;
 
     /// <summary>Initializes a new instance of the <see cref="ModAssetSyncClient"/> class.</summary>
     public ModAssetSyncClient(ModAssetBlobCache cache, int maxAttemptsPerAsset = 3)
@@ -35,8 +38,14 @@ public sealed class ModAssetSyncClient
     /// <summary>Raised when sync fails validation or exceeds retry attempts.</summary>
     public event Action<string>? Faulted;
 
+    /// <summary>Raised whenever active download progress transitions.</summary>
+    public event Action<ModAssetSyncProgress>? ProgressChanged;
+
     /// <summary>Current sync state.</summary>
     public ConfigSyncState State { get; private set; }
+
+    /// <summary>Current resource-pack transfer progress.</summary>
+    public ModAssetSyncProgress Progress { get; private set; }
 
     /// <summary>Manifest version currently tracked.</summary>
     public uint ManifestVersion { get; private set; }
@@ -62,14 +71,20 @@ public sealed class ModAssetSyncClient
         _entries = entries;
         this.ManifestVersion = manifest.ManifestVersion;
         this.FaultReason = null;
+        _totalBytes = 0;
+        _downloadedBytes = 0;
+        _completedFiles = 0;
 
         List<string> request = [];
         for (int i = 0; i < entries.Length; i++)
         {
             ModAssetManifestEntry entry = entries[i];
+            _totalBytes += entry.ByteLength;
             if (_cache.TryReadVerified(entry.ContentHash, entry.ByteLength, out byte[]? cached))
             {
                 _verified[entry.Path] = cached;
+                _completedFiles++;
+                _downloadedBytes += entry.ByteLength;
             }
             else
             {
@@ -85,6 +100,7 @@ public sealed class ModAssetSyncClient
         }
 
         this.State = ConfigSyncState.Downloading;
+        this.PublishProgress(new ModAssetSyncProgress(true, _completedFiles, _entries.Length, _downloadedBytes, _totalBytes));
         return [.. request];
     }
 
@@ -105,6 +121,11 @@ public sealed class ModAssetSyncClient
                 this.Complete();
                 return [];
             }
+
+            if (this.State == ConfigSyncState.Downloading)
+            {
+                this.PublishProgress(new ModAssetSyncProgress(true, _completedFiles, _entries.Length, _downloadedBytes, _totalBytes));
+            }
         }
 
         return chunk.IsEndOfStream ? this.EndOfStream() : [];
@@ -122,6 +143,7 @@ public sealed class ModAssetSyncClient
             && payload.Length <= entry.ByteLength - pending.Received;
         if (!consistent)
         {
+            _downloadedBytes = Math.Max(0, _downloadedBytes - pending.Received);
             pending.Reject();
             return;
         }
@@ -129,6 +151,7 @@ public sealed class ModAssetSyncClient
         pending.Buffer ??= new byte[entry.ByteLength];
         payload.CopyTo(pending.Buffer.AsSpan(pending.Received));
         pending.Received += payload.Length;
+        _downloadedBytes += payload.Length;
         if (pending.Received < entry.ByteLength)
         {
             return;
@@ -136,17 +159,20 @@ public sealed class ModAssetSyncClient
 
         if (ConfigContentHash.Compute(pending.Buffer) != entry.ContentHash)
         {
+            _downloadedBytes = Math.Max(0, _downloadedBytes - pending.Received);
             pending.Reject();
             return;
         }
 
         if (!_cache.SaveVerified(entry.ContentHash, pending.Buffer))
         {
+            _downloadedBytes = Math.Max(0, _downloadedBytes - pending.Received);
             pending.Reject();
             return;
         }
 
         _verified[entry.Path] = pending.Buffer;
+        _completedFiles++;
         _ = _pending.Remove(entry.Path);
     }
 
@@ -161,10 +187,12 @@ public sealed class ModAssetSyncClient
                 return [];
             }
 
+            _downloadedBytes = Math.Max(0, _downloadedBytes - pending.Received);
             pending.Reset();
             retry.Add(pending.Entry.Path);
         }
 
+        this.PublishProgress(new ModAssetSyncProgress(true, _completedFiles, _entries.Length, _downloadedBytes, _totalBytes));
         return [.. retry];
     }
 
@@ -173,6 +201,7 @@ public sealed class ModAssetSyncClient
         SyncedServerModAssets result = _cache.MaterializeSessionPack(this.ManifestVersion, _mods, _entries, _verified);
         _verified.Clear();
         this.State = ConfigSyncState.Ready;
+        this.PublishProgress(ModAssetSyncProgress.Idle);
         Ready?.Invoke(result);
     }
 
@@ -182,7 +211,14 @@ public sealed class ModAssetSyncClient
         _verified.Clear();
         this.FaultReason = reason;
         this.State = ConfigSyncState.Faulted;
+        this.PublishProgress(new ModAssetSyncProgress(false, _completedFiles, _entries.Length, _downloadedBytes, _totalBytes, reason));
         Faulted?.Invoke(reason);
+    }
+
+    private void PublishProgress(ModAssetSyncProgress progress)
+    {
+        this.Progress = progress;
+        ProgressChanged?.Invoke(progress);
     }
 
     private sealed class PendingAsset(ModAssetManifestEntry entry)

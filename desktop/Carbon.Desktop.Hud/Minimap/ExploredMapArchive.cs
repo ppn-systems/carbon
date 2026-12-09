@@ -153,9 +153,11 @@ public sealed class ExploredMapArchive
         IVectorArtLibrary? art,
         Vector2 playerWorldPos,
         float dt,
-        int exploreRadiusChunks = DefaultExploreRadiusChunks)
+        int exploreRadiusChunks = DefaultExploreRadiusChunks,
+        int maxChunksToBake = int.MaxValue)
     {
         ArgumentNullException.ThrowIfNull(world);
+        ArgumentOutOfRangeException.ThrowIfLessThan(maxChunksToBake, 1);
 
         if (_dirty)
         {
@@ -176,22 +178,34 @@ public sealed class ExploredMapArchive
         }
 
         bool capturedAny = false;
-        bool allResident = true;
+        bool allCompleted = true;
+        int bakedThisCall = 0;
         for (int cy = centerCy - exploreRadiusChunks; cy <= centerCy + exploreRadiusChunks; cy++)
         {
             for (int cx = centerCx - exploreRadiusChunks; cx <= centerCx + exploreRadiusChunks; cx++)
             {
                 long key = Chunk2D.PackKey(cx, cy);
-                bool needRebake = _dirtyChunks.Remove(key);
+                bool needRebake = _dirtyChunks.Contains(key);
                 if (_chunks.TryGetValue(key, out ExploredChunkSnapshot? existing) && !needRebake)
                 {
                     continue;
                 }
 
+                if (bakedThisCall >= maxChunksToBake)
+                {
+                    allCompleted = false;
+                    continue;
+                }
+
                 if (!world.TryGetChunk(cx, cy, out Chunk2D? chunk) || chunk is null)
                 {
-                    allResident = false;
+                    allCompleted = false;
                     continue;
+                }
+
+                if (needRebake)
+                {
+                    _ = _dirtyChunks.Remove(key);
                 }
 
                 if (existing is null)
@@ -209,10 +223,11 @@ public sealed class ExploredMapArchive
 
                 this.RecordChunkPois(chunk);
                 capturedAny = true;
+                bakedThisCall++;
             }
         }
 
-        if (allResident)
+        if (allCompleted && _dirtyChunks.Count == 0)
         {
             _lastCaptureChunkX = centerCx;
             _lastCaptureChunkY = centerCy;
@@ -506,7 +521,7 @@ public sealed class ExploredMapArchive
             return;
         }
 
-        byte[] rawPayload = this.BuildBinaryPayload();
+        ArraySegment<byte> rawPayload = this.BuildBinaryPayload();
         _dirty = false;
         _pinDirty = false;
         _saveCooldown = AutoSaveIntervalSeconds;
@@ -522,7 +537,7 @@ public sealed class ExploredMapArchive
         }
     }
 
-    private byte[] BuildBinaryPayload()
+    private ArraySegment<byte> BuildBinaryPayload()
     {
         using MemoryStream ms = new(Math.Max(256, (_chunks.Count * 5120) + 256));
         using (BinaryWriter bw = new(ms, Encoding.UTF8, leaveOpen: true))
@@ -571,10 +586,13 @@ public sealed class ExploredMapArchive
             }
         }
 
-        return ms.ToArray();
+        // Reuse the MemoryStream backing buffer directly instead of allocating a second LOH copy with ms.ToArray().
+        return ms.TryGetBuffer(out ArraySegment<byte> segment)
+            ? segment
+            : new ArraySegment<byte>(ms.ToArray());
     }
 
-    private static void WriteCompressedFile(string filePath, byte[] rawPayload, Lock writeGate)
+    private static void WriteCompressedFile(string filePath, ArraySegment<byte> rawPayload, Lock writeGate)
     {
         lock (writeGate)
         {
@@ -590,7 +608,7 @@ public sealed class ExploredMapArchive
                 using (FileStream fs = new(tempPath, FileMode.Create, FileAccess.Write, FileShare.None))
                 using (DeflateStream deflate = new(fs, CompressionLevel.Fastest, leaveOpen: true))
                 {
-                    deflate.Write(rawPayload, 0, rawPayload.Length);
+                    deflate.Write(rawPayload.Array!, rawPayload.Offset, rawPayload.Count);
                 }
 
                 File.Move(tempPath, filePath, overwrite: true);

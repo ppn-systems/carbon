@@ -167,6 +167,9 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
     private List<(ulong ConnectionId, Guid CharacterId, ushort Level)> _pendingLevelChanges = new(4);
     private List<(ulong ConnectionId, Guid CharacterId, ushort Level)> _dispatchLevelChanges = new(4);
     private readonly WorldLifecycleEventBuffer _lifecycleEvents = new();
+    private readonly System.Collections.Concurrent.ConcurrentQueue<PendingMoveInput> _pendingMoveInputs = new();
+
+    private readonly record struct PendingMoveInput(ulong ConnectionId, uint ClientTick, Vector2 Direction, bool Sprint, bool Jump);
 
     /// <summary>Gets or sets optional domain lifecycle observer raised outside the world lock (ADR-069).</summary>
     public IWorldLifecycleObserver? LifecycleObserver { get; set; }
@@ -858,6 +861,8 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
                 _debugStatusEffects,
                 out bool refunded,
                 out float startHp);
+            playerState.LastStreamedChunkX = Chunk2D.ToChunkCoord((int)MathF.Floor(spawnPos.X / this.TileSize));
+            playerState.LastStreamedChunkY = Chunk2D.ToChunkCoord((int)MathF.Floor(spawnPos.Y / this.TileSize));
 
             _players.Add(playerState);
             _replication.Track(connectionId);
@@ -961,17 +966,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             return;
         }
 
-        lock (_gate)
-        {
-            if (_players.TryGetByConnection(connectionId, out PlayerState? state) && !state.IsDead)
-            {
-                state.PendingDirection = direction;
-                state.IsPendingSprint = sprint;
-                state.IsPendingJump |= jump;
-                state.LastClientTick = clientTick;
-                state.HasPendingInput = true;
-            }
-        }
+        _pendingMoveInputs.Enqueue(new PendingMoveInput(connectionId, clientTick, direction, sprint, jump));
     }
 
     /// <inheritdoc/>

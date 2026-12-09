@@ -15,7 +15,7 @@ using Carbon.Survival.Events;
 namespace Carbon.Survival.Systems;
 
 /// <summary>
-/// Drains food and rest every fixed tick, applies RimWorld-style threshold effects (mood thoughts, speed
+/// Drains food and rest every fixed tick, applies tiered threshold effects (mood thoughts, speed
 /// penalties, regen block, malnutrition and starvation damage), and publishes <see cref="NeedStateChangedEvent"/>
 /// on threshold crossings. Starvation damage is published as <see cref="DamageEvent"/> /
 /// <see cref="EntityKilledEvent"/> with the entity as its own attacker. Zero heap allocations per tick.

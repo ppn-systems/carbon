@@ -39,6 +39,7 @@ using Carbon.Progression.Characters;
 using Carbon.Items.Repair;
 using Carbon.Maps.Building;
 using Carbon.Maps.Building.Structures;
+using Carbon.Maps.Data;
 using Carbon.Maps.Streaming;
 using Carbon.Prediction.Reconciliation;
 using Carbon.Prediction.Remote;
@@ -109,6 +110,9 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
     private IReadOnlyList<RemoteEntityView> _cachedRemoteViews = [];
     private bool _remoteViewsDirty = true;
     private int _remoteViewsTextVersion;
+    private ChunkWorld2D? _lastStreamedChunkWorld;
+    private int _lastStreamedChunkX;
+    private int _lastStreamedChunkY;
 
     private Guid _activeCharacterId;
     private string _activeCharacterName = string.Empty;
@@ -202,7 +206,7 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
         _death = new DeathSession(this.SendRespawnRequestAsync, id => _entityNames.Resolve(EntityKind.Monster, id, LootCurrency.None, null));
         _repair = new RepairSession(() => this.IsReady ? _connection.Tcp : null, text => { lock (_world.Gate) { _hudNotifications.Add(HudNotice.Info(text)); } });
         _playerTrade = new PlayerTradeSession(() => this.IsReady ? _connection.Tcp : null);
-        _furnace = new FurnaceSession(() => this.IsReady ? _connection.Tcp : null, text => { lock (_world.Gate) { _hudNotifications.Add(HudNotice.Info(text)); } });
+        _furnace = new FurnaceSession(() => this.IsReady ? _connection.Tcp : null);
         _chat = new ChatSession(() => this.IsReady ? _connection.Tcp : null);
         _social = new SocialSession(() => this.IsReady ? _connection.Tcp : null);
         _commands = new GameplayCommandSender(this);
@@ -592,36 +596,41 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
     {
         lock (_world.Gate)
         {
-            _world.MonsterDeaths.Advance(fdt);
+            this.AdvanceRemoteEntityPresentationLocked(fdt);
+        }
+    }
 
-            foreach (KeyValuePair<ulong, RemoteEntityState> kvp in _world.RemoteEntities)
+    private void AdvanceRemoteEntityPresentationLocked(float fdt)
+    {
+        _world.MonsterDeaths.Advance(fdt);
+
+        foreach (KeyValuePair<ulong, RemoteEntityState> kvp in _world.RemoteEntities)
+        {
+            RemoteEntityState rs = kvp.Value;
+            rs.SpawnAgeSeconds += fdt;
+            if (rs.AttackAnimTimer > 0f)
             {
-                RemoteEntityState rs = kvp.Value;
-                rs.SpawnAgeSeconds += fdt;
-                if (rs.AttackAnimTimer > 0f)
+                rs.AttackAnimTimer = MathF.Max(0f, rs.AttackAnimTimer - fdt);
+                if (rs.AttackAnimTimer <= 0f)
                 {
-                    rs.AttackAnimTimer = MathF.Max(0f, rs.AttackAnimTimer - fdt);
-                    if (rs.AttackAnimTimer <= 0f)
-                    {
-                        rs.ActiveActionKind = ActionAnimationKind.None;
-                    }
+                    rs.ActiveActionKind = ActionAnimationKind.None;
                 }
+            }
 
-                if (rs.HitFlashTimer > 0f)
-                {
-                    rs.HitFlashTimer = MathF.Max(0f, rs.HitFlashTimer - fdt);
-                }
+            if (rs.HitFlashTimer > 0f)
+            {
+                rs.HitFlashTimer = MathF.Max(0f, rs.HitFlashTimer - fdt);
+            }
 
-                if (rs.LootProtectionRemaining > 0f)
-                {
-                    rs.LootProtectionRemaining = MathF.Max(0f, rs.LootProtectionRemaining - fdt);
-                }
+            if (rs.LootProtectionRemaining > 0f)
+            {
+                rs.LootProtectionRemaining = MathF.Max(0f, rs.LootProtectionRemaining - fdt);
+            }
 
-                if (rs.AttackPhase != AttackPhase.None)
-                {
-                    // Advance the announced phase locally; hold the last pose until the next phase packet arrives.
-                    rs.AttackPhaseElapsed = MathF.Min(rs.AttackPhaseDuration, rs.AttackPhaseElapsed + fdt);
-                }
+            if (rs.AttackPhase != AttackPhase.None)
+            {
+                // Advance the announced phase locally; hold the last pose until the next phase packet arrives.
+                rs.AttackPhaseElapsed = MathF.Min(rs.AttackPhaseDuration, rs.AttackPhaseElapsed + fdt);
             }
         }
     }
@@ -865,17 +874,14 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
     /// Counts perishable stacks down locally between server updates (ADR-016). The server stays authoritative: it
     /// sends the spoiled replacement, and the local countdown never reaches zero (zero means not perishable).
     /// </summary>
-    private void AgePerishableSlots(float dt)
+    private void AgePerishableSlotsLocked(float dt)
     {
-        lock (_world.Gate)
+        for (int i = 0; i < _inventory.Capacity; i++)
         {
-            for (int i = 0; i < _inventory.Capacity; i++)
+            ItemSlot slot = _inventory.GetSlot(i);
+            if (slot.IsPerishable)
             {
-                ItemSlot slot = _inventory.GetSlot(i);
-                if (slot.IsPerishable)
-                {
-                    _inventory.SetSlot(i, slot with { FreshnessSeconds = MathF.Max(MinLocalFreshnessSeconds, slot.FreshnessSeconds - dt) });
-                }
+                _inventory.SetSlot(i, slot with { FreshnessSeconds = MathF.Max(MinLocalFreshnessSeconds, slot.FreshnessSeconds - dt) });
             }
         }
     }
@@ -927,8 +933,6 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
 
         _forge.TickLocked(fdt);
 
-        this.AgePerishableSlots(fdt);
-
         if (_currentAction.IsActive)
         {
             float rem = _currentAction.RemainingSeconds - fdt;
@@ -937,12 +941,18 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
                 : ActionState.None;
         }
 
+        _idleKeepAliveTimer += fdt;
+
         lock (_world.Gate)
         {
+            this.AgePerishableSlotsLocked(fdt);
             _local.TickCooldowns(fdt);
-            this.AdvanceRemoteEntityPresentation(fdt);
+            this.AdvanceRemoteEntityPresentationLocked(fdt);
 
-            _remoteViewsDirty = true;
+            if (!_world.RemoteEntities.IsEmpty || _cachedRemoteViews.Count > 0)
+            {
+                _remoteViewsDirty = true;
+            }
 
             if (_lockedTargetNetworkId != 0UL &&
                 (!_world.RemoteEntities.TryGetValue(_lockedTargetNetworkId, out RemoteEntityState? lockedState) ||
@@ -950,12 +960,7 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
             {
                 _lockedTargetNetworkId = 0UL;
             }
-        }
 
-        _idleKeepAliveTimer += fdt;
-
-        lock (_world.Gate)
-        {
             _visualOffset = VisualErrorSmoother.Decay(_visualOffset, fdt);
 
             if (_hasServerReconcile && _world.Simulation!.Entities.IsAlive(_localPlayer))
@@ -1073,7 +1078,17 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
             }
 
             Vector2 pos = _world.Simulation.Entities.GetTransform(_localPlayer).Position;
-            _world.ChunkWorld!.UpdateAroundPosition(pos, chunkRadius: 4, evictionRadius: 7);
+            ChunkWorld2D chunkWorld = _world.ChunkWorld!;
+            int chunkX = Chunk2D.ToChunkCoord((int)MathF.Floor(pos.X / _tileSize));
+            int chunkY = Chunk2D.ToChunkCoord((int)MathF.Floor(pos.Y / _tileSize));
+            if (!ReferenceEquals(_lastStreamedChunkWorld, chunkWorld) || _lastStreamedChunkX != chunkX || _lastStreamedChunkY != chunkY)
+            {
+                chunkWorld.UpdateAroundPosition(pos, chunkRadius: 4, evictionRadius: 7);
+                _lastStreamedChunkWorld = chunkWorld;
+                _lastStreamedChunkX = chunkX;
+                _lastStreamedChunkY = chunkY;
+            }
+
             this.RequestMissingChunkDeltasAround(pos);
         }
     }

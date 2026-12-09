@@ -52,6 +52,14 @@ public static class TradeModalWidget
     private static readonly ColorRgba s_gaugeFill = new(16, 185, 129, 230);
     private static readonly ColorRgba s_scrollTrackFill = new(12, 16, 26, 220);
     private static readonly ColorRgba s_bagDimOverlay = new(8, 10, 14, 140);
+    private static readonly CachedText s_restockText = new();
+    private static readonly CachedLabel<(int Seconds, int Version)> s_restockLabel = new();
+    private static readonly CachedText s_buyTotalText = new();
+    private static readonly CachedText s_sellTotalText = new();
+    private static readonly CachedLabel<(long Total, int Version)> s_buyTotalLabel = new();
+    private static readonly CachedLabel<(long Total, int Version)> s_sellTotalLabel = new();
+    private static readonly CachedText s_buyMoreText = new();
+    private static readonly CachedText s_sellMoreText = new();
 
     private readonly record struct BasketCardSpec(
         RectangleF Card,
@@ -477,7 +485,9 @@ public static class TradeModalWidget
         ColorRgba black = UiPalette.TextOutline;
         spriteBatch.DrawOutlinedString(font, Title(trader.Kind), new Vector2(layout.Ox + 18f, layout.Oy + 13f), UiPalette.TextWarm, black, 1, 1f);
         int seconds = trader.SecondsUntilRestock(DateTimeOffset.UtcNow);
-        string restock = GameText.Format("trade.restock_in", new TextArg("time", DurationTextFormatter.FormatClock(seconds)));
+        string restock = s_restockLabel.Get(
+            (seconds, GameText.Current.Version),
+            k => s_restockText.Format("trade.restock_in", new TextArg("time", DurationTextFormatter.FormatClock(k.Seconds))));
         spriteBatch.DrawOutlinedString(font, restock, new Vector2(layout.Ox + PanelW - 60f - Width(font, restock, 1f), layout.Oy + 14f), UiPalette.TextMuted, black, 1, 1f);
     }
 
@@ -493,21 +503,30 @@ public static class TradeModalWidget
         ColorRgba black = UiPalette.TextOutline;
         spriteBatch.DrawOutlinedString(font, GameText.Get("trade.stock"), new Vector2(layout.Ox + 26f, layout.Oy + 52f), UiPalette.TextMuted, black, 1, 1f);
 
+        Span<char> numBuf = stackalloc char[32];
         for (int i = 0; i < layout.VisibleStock; i++)
         {
             int idx = layout.ScrollOffset + i;
             RectangleF row = layout.StockRow(i);
             int left = trader.Remaining[idx] - basket.InCartAt(idx);
             bool soldOut = left <= 0;
-            string name = NineSliceUiSkin.TruncateToWidth(font, inventory.Items.GetDisplayName(trader.ItemIds[idx]), 144f, 1f);
-            spriteBatch.DrawOutlinedString(font, name, new Vector2(row.X + 44f, row.Y + 7f), soldOut ? UiPalette.TextMuted : UiPalette.TextPrimary, black, 1, 1f);
+            NineSliceUiSkin.DrawTruncatedOutlinedString(
+                spriteBatch,
+                font,
+                inventory.Items.GetDisplayName(trader.ItemIds[idx]),
+                new Vector2(row.X + 44f, row.Y + 7f),
+                144f,
+                soldOut ? UiPalette.TextMuted : UiPalette.TextPrimary,
+                black,
+                1f);
             string leftText = trader.Remaining[idx] == 0
                 ? GameText.Get("trade.sold_out")
                 : GameText.Format("trade.left", new TextArg("count", Math.Max(0, left)));
             spriteBatch.DrawOutlinedString(font, leftText, new Vector2(row.X + 192f, row.Y + 12f), soldOut ? s_soldOut : UiPalette.TextMuted, black, 1, 1f);
+            _ = trader.UnitPrices[idx].TryFormat(numBuf, out int priceLen, "N0", CultureInfo.InvariantCulture);
             spriteBatch.DrawOutlinedString(
                 font,
-                trader.UnitPrices[idx].ToString("N0", CultureInfo.InvariantCulture),
+                numBuf[..priceLen],
                 new Vector2(row.X + 270f, row.Y + 12f),
                 economy.LocalPlayerGold >= trader.UnitPrices[idx] ? s_gold : UiPalette.DangerBorder,
                 black,
@@ -533,6 +552,7 @@ public static class TradeModalWidget
         ColorRgba black = UiPalette.TextOutline;
         spriteBatch.DrawOutlinedString(font, GameText.Get("trade.your_bag"), new Vector2(layout.Ox + 432f, layout.Oy + 52f), UiPalette.TextMuted, black, 1, 1f);
 
+        Span<char> numBuf = stackalloc char[32];
         for (int s = 0; s < PlayerInventoryLayout.BagLimit; s++)
         {
             ItemSlot slot = slots[s];
@@ -546,13 +566,15 @@ public static class TradeModalWidget
             int shown = slot.Quantity - reserved;
             if (shown > 1 || (reserved > 0 && shown > 0))
             {
-                spriteBatch.DrawOutlinedString(font, shown.ToString(CultureInfo.InvariantCulture), new Vector2(cell.X + 3f, cell.Y + 2f), reserved > 0 ? s_reserved : UiPalette.TextPrimary, black, 1, 0.8f);
+                _ = shown.TryFormat(numBuf, out int qtyLen, provider: CultureInfo.InvariantCulture);
+                spriteBatch.DrawOutlinedString(font, numBuf[..qtyLen], new Vector2(cell.X + 3f, cell.Y + 2f), reserved > 0 ? s_reserved : UiPalette.TextPrimary, black, 1, 0.8f);
             }
 
             int amount = trader.SellPriceOf(slot.ItemId);
             if (amount > 0)
             {
-                string price = amount.ToString("N0", CultureInfo.InvariantCulture);
+                _ = amount.TryFormat(numBuf, out int priceLen, "N0", CultureInfo.InvariantCulture);
+                ReadOnlySpan<char> price = numBuf[..priceLen];
                 spriteBatch.DrawOutlinedString(font, price, new Vector2(cell.X + cell.Width - 4f - Width(font, price, 0.8f), cell.Y + cell.Height - 18f), s_gold, black, 1, 0.8f);
             }
         }
@@ -561,7 +583,9 @@ public static class TradeModalWidget
     private static void DrawFooterText(SpriteBatch spriteBatch, BitmapFont font, in TradeModalLayout layout, TraderView trader, long gold)
     {
         ColorRgba black = UiPalette.TextOutline;
-        spriteBatch.DrawOutlinedString(font, gold.ToString("N0", CultureInfo.InvariantCulture), new Vector2(layout.Ox + 46f, layout.Oy + PanelH - 38f), s_gold, black, 1, 1f);
+        Span<char> goldBuf = stackalloc char[32];
+        _ = gold.TryFormat(goldBuf, out int goldLen, "N0", CultureInfo.InvariantCulture);
+        spriteBatch.DrawOutlinedString(font, goldBuf[..goldLen], new Vector2(layout.Ox + 46f, layout.Oy + PanelH - 38f), s_gold, black, 1, 1f);
         if (trader.CanRepair)
         {
             NineSliceUiSkin.DrawCenteredText(spriteBatch, font, GameText.Get("trade.repair"), layout.RepairButton, UiPalette.TextPrimary, black, 1f);
@@ -580,6 +604,7 @@ public static class TradeModalWidget
         RectangleF card = spec.Card;
         spriteBatch.DrawOutlinedString(font, spec.Title, new Vector2(card.X + 10f, card.Y + 6f), UiPalette.TextMuted, black, 1, 1f);
 
+        Span<char> numBuf = stackalloc char[32];
         for (int i = 0; i < Math.Min(VisibleLines, spec.Lines.Count); i++)
         {
             TradeBasketLine line = spec.Lines[i];
@@ -592,19 +617,22 @@ public static class TradeModalWidget
             }
 
             float nameMax = minus.X - (row.X + 26f) - 6f;
-            spriteBatch.DrawOutlinedString(
+            NineSliceUiSkin.DrawTruncatedOutlinedString(
+                spriteBatch,
                 font,
-                NineSliceUiSkin.TruncateToWidth(font, name, nameMax, 1f),
+                name,
                 new Vector2(row.X + 26f, row.Y + 3f),
+                nameMax,
                 line.UpgradeLevel > 0 ? s_warning : UiPalette.TextPrimary,
                 black,
-                1,
                 1f);
             NineSliceUiSkin.DrawCenteredText(spriteBatch, font, "-", minus, UiPalette.TextPrimary, black, 1f);
             NineSliceUiSkin.DrawCenteredText(spriteBatch, font, "+", PlusRect(row), UiPalette.TextPrimary, black, 1f);
             RectangleF qty = new(minus.Right, row.Y, PlusRect(row).X - minus.Right, row.Height);
-            NineSliceUiSkin.DrawCenteredText(spriteBatch, font, line.Quantity.ToString(CultureInfo.InvariantCulture), qty, UiPalette.TextPrimary, black, 1f);
-            string subtotal = line.Subtotal.ToString("N0", CultureInfo.InvariantCulture);
+            _ = line.Quantity.TryFormat(numBuf, out int qtyLen, provider: CultureInfo.InvariantCulture);
+            NineSliceUiSkin.DrawCenteredText(spriteBatch, font, numBuf[..qtyLen], qty, UiPalette.TextPrimary, black, 1f);
+            _ = line.Subtotal.TryFormat(numBuf, out int subLen, "N0", CultureInfo.InvariantCulture);
+            ReadOnlySpan<char> subtotal = numBuf[..subLen];
             spriteBatch.DrawOutlinedString(font, subtotal, new Vector2(row.Right - 6f - Width(font, subtotal, 1f), row.Y + 3f), s_gold, black, 1, 1f);
         }
 
@@ -612,18 +640,23 @@ public static class TradeModalWidget
         float statusY = spec.Lines.Count == 0 ? card.Y + 32f : card.Y + 26f + (VisibleLines * LineStep) + 1f;
         if (status is not null)
         {
-            spriteBatch.DrawOutlinedString(font, NineSliceUiSkin.TruncateToWidth(font, status, card.Width - 20f, 0.85f), new Vector2(card.X + 10f, statusY), color, black, 1, 0.85f);
+            NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, font, status, new Vector2(card.X + 10f, statusY), card.Width - 20f, color, black, 0.85f);
         }
 
         RectangleF action = ActionRect(card);
-        string totalText = GameText.Format("trade_basket.total", new TextArg("gold", spec.Total.ToString("N0", CultureInfo.InvariantCulture)));
-        spriteBatch.DrawOutlinedString(
+        CachedText totalCache = spec.IsBuy ? s_buyTotalText : s_sellTotalText;
+        CachedLabel<(long Total, int Version)> totalLabelCache = spec.IsBuy ? s_buyTotalLabel : s_sellTotalLabel;
+        string totalText = totalLabelCache.Get(
+            (spec.Total, GameText.Current.Version),
+            k => totalCache.Format("trade_basket.total", new TextArg("gold", k.Total.ToString("N0", CultureInfo.InvariantCulture))));
+        NineSliceUiSkin.DrawTruncatedOutlinedString(
+            spriteBatch,
             font,
-            NineSliceUiSkin.TruncateToWidth(font, totalText, ClearRect(card).X - card.X - 16f, 1f),
+            totalText,
             new Vector2(card.X + 10f, action.Y + 5f),
+            ClearRect(card).X - card.X - 16f,
             spec.IsBuy && spec.Total > gold ? UiPalette.DangerBorder : s_gold,
             black,
-            1,
             1f);
         NineSliceUiSkin.DrawCenteredText(spriteBatch, font, GameText.Get("trade_basket.clear"), ClearRect(card), spec.Lines.Count > 0 ? UiPalette.TextPrimary : UiPalette.TextMuted, black, 0.9f);
         bool confirm = spec.PricesChanged || (!spec.IsBuy && spec.NeedsEnhancedConfirm);
@@ -638,7 +671,7 @@ public static class TradeModalWidget
             : spec.PricesChanged ? (GameText.Get("trade_basket.prices_changed"), s_warning)
             : !spec.IsBuy && spec.NeedsEnhancedConfirm ? (GameText.Get("trade_basket.enhanced_warning"), s_warning)
             : spec.IsBuy && spec.Total > gold ? (GameText.Get("trade_basket.not_enough_gold"), UiPalette.DangerBorder)
-            : spec.Lines.Count > VisibleLines ? (GameText.Format("trade_basket.more", new TextArg("count", spec.Lines.Count - VisibleLines)), UiPalette.TextMuted)
+            : spec.Lines.Count > VisibleLines ? ((spec.IsBuy ? s_buyMoreText : s_sellMoreText).Format("trade_basket.more", new TextArg("count", spec.Lines.Count - VisibleLines)), UiPalette.TextMuted)
             : (null, UiPalette.TextMuted);
 
     private static bool IsBagSlotActive(TraderView trader, TradeBasket basket, in ItemSlot slot, int bagSlot) =>
@@ -657,6 +690,6 @@ public static class TradeModalWidget
 
     private static bool Hover(Vector2? mouse, RectangleF rect) => mouse.HasValue && rect.Contains(mouse.Value);
 
-    private static float Width(BitmapFont font, string text, float scale) =>
+    private static float Width(BitmapFont font, ReadOnlySpan<char> text, float scale) =>
         font.MeasureString(text, TextLayoutOptions.Default, scale).Width;
 }

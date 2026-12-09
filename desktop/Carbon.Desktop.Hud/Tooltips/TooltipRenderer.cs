@@ -94,8 +94,11 @@ internal static class TooltipRenderer
         {
             BitmapFont lineFont = fonts.Resolve(lines[i].FontRole);
             spriteBatch.DrawOutlinedString(lineFont, lines[i].Text, new Vector2(tip.X + padX, y), in wrap, lines[i].Color, UiPalette.TextOutline, 1, textScale);
-            float measuredH = lineFont.MeasureString(lines[i].Text, innerW, wordWrap: true, textScale).Height + MathF.Round(4f * scale);
-            y += MathF.Max(minLineH, measuredH);
+            if (i + 1 < lines.Count)
+            {
+                float measuredH = lineFont.MeasureString(lines[i].Text, innerW, wordWrap: true, textScale).Height + MathF.Round(4f * scale);
+                y += MathF.Max(minLineH, measuredH);
+            }
         }
     }
 

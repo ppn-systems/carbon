@@ -97,7 +97,7 @@ public static class Program
         HostModdingComposition.LogLoadedConfigAndMods(config, logger);
 
         ServerGameConfig gameData = ServerGameConfig.Load(config.Catalog);
-        CreatureContent creatureContent = ServerGameConfig.LoadCreatures(config.Catalog);
+        CreatureContent creatureContent = gameData.Creatures;
         StructureCatalog structureCatalog = ServerGameConfig.LoadStructures(config.Catalog);
         WorldTemplateCatalog worldCatalog = config.Catalog.TryGet("worlds", out ConfigCatalogEntry? worldsEntry)
             ? WorldTemplateCatalog.LoadFromJson(worldsEntry.Utf8.Span)

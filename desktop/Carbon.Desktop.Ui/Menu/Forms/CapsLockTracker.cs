@@ -39,7 +39,4 @@ internal sealed class CapsLockTracker
             _on = !known;
         }
     }
-
-    /// <summary>Forgets the state (e.g. when the window loses focus).</summary>
-    public void Reset() => _on = null;
 }

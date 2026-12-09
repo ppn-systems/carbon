@@ -45,20 +45,21 @@ internal static class FurnaceGlowRenderer
         int maxTy = (int)MathF.Ceiling(maxY / tileSize) + 2;
 
         BuildingGrid buildings = chunkWorld.Buildings;
-        for (int ty = minTy; ty <= maxTy; ty++)
+        if (buildings.StructureCount == 0)
         {
-            for (int tx = minTx; tx <= maxTx; tx++)
-            {
-                if (!buildings.TryGetStructure(tx, ty, out StructureTile st) ||
-                    st.Type != StructureKind.Furnace ||
-                    st.IsDestroyed ||
-                    st.DoorState != DoorState.Open)
-                {
-                    continue;
-                }
+            return;
+        }
 
-                DrawFurnace(batch, lights, tx, ty, tileSize, animTime);
+        IReadOnlyList<(int Tx, int Ty)> furnaces = VisibleStructureEffectIndex.GetSnapshot(buildings).OpenFurnaces;
+        for (int i = 0; i < furnaces.Count; i++)
+        {
+            (int tx, int ty) = furnaces[i];
+            if (tx < minTx || tx > maxTx || ty < minTy || ty > maxTy)
+            {
+                continue;
             }
+
+            DrawFurnace(batch, lights, tx, ty, tileSize, animTime);
         }
     }
 

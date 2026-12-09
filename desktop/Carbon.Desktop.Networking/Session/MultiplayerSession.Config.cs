@@ -44,6 +44,12 @@ public sealed partial class MultiplayerSession
     public SyncedServerModAssets ServerModAssets => _modAssets.Current;
 
     /// <inheritdoc/>
+    public ModAssetSyncProgress ServerModAssetSyncProgress => _modAssets.Progress;
+
+    /// <inheritdoc/>
+    public ModAssetSyncProgress ModAssetSyncProgress => _modAssets.Progress;
+
+    /// <inheritdoc/>
     public SyncedItemCatalog Items => _items;
 
     /// <inheritdoc/>

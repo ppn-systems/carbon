@@ -66,6 +66,38 @@ internal static class SocialTimeFormatter
         return GameText.Format("social.last_online.days", new TextArg("count", days));
     }
 
+    /// <summary>
+    /// Returns a coarse monotonic bucket key matching the unit displayed by <see cref="FormatLastOnline"/> so UI caches
+    /// reformat only when the displayed minute/hour/day string changes.
+    /// </summary>
+    public static long LastOnlineBucket(long lastOnlineUnixSeconds, DateTimeOffset nowUtc)
+    {
+        if (lastOnlineUnixSeconds <= 0L)
+        {
+            return -1L;
+        }
+
+        long deltaSeconds = Math.Max(0L, nowUtc.ToUnixTimeSeconds() - lastOnlineUnixSeconds);
+        if (deltaSeconds < 60L)
+        {
+            return 0L;
+        }
+
+        long minutes = deltaSeconds / 60L;
+        if (minutes < 60L)
+        {
+            return minutes;
+        }
+
+        long hours = minutes / 60L;
+        if (hours < 24L)
+        {
+            return 100L + hours;
+        }
+
+        return 1_000L + (hours / 24L);
+    }
+
     public static string FormatFoundedDate(long createdUnixSeconds)
     {
         if (createdUnixSeconds <= 0L)

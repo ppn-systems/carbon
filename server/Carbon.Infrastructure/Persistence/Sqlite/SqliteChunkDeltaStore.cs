@@ -37,19 +37,6 @@ public sealed class SqliteChunkDeltaStore : IChunkDeltaStore
     }
 
     /// <inheritdoc/>
-    public async Task<IReadOnlyList<ChunkDeltaRecord>> LoadAllForWorldAsync(string worldId, CancellationToken ct = default)
-    {
-        SqliteConnection conn = await _factory.OpenAsync(ct).ConfigureAwait(false);
-        await using ConfiguredAsyncDisposable connScope = conn.ConfigureAwait(false);
-
-        SqliteCommand cmd = new(PersistenceStoreSql.ChunkDeltaLoadForWorldSql, conn);
-        await using ConfiguredAsyncDisposable cmdScope = cmd.ConfigureAwait(false);
-        _ = cmd.Parameters.AddWithValue("@world_id", worldId);
-
-        return await PersistenceStoreSql.ReadChunkDeltasAsync(cmd, isSqlite: true, ct).ConfigureAwait(false);
-    }
-
-    /// <inheritdoc/>
     public async Task SaveBatchAsync(IReadOnlyList<ChunkDeltaRecord> deltas, CancellationToken ct = default)
     {
         ArgumentNullException.ThrowIfNull(deltas);

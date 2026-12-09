@@ -32,6 +32,7 @@ internal sealed class ClassSkillsModalWidget
     private readonly CachedText _points = new();
     private readonly CachedText[] _rankLines = CreateCachedTextArray(ClassSkillsLayout.MaxRenderedCards);
     private readonly CachedText[] _details = CreateCachedTextArray(ClassSkillsLayout.MaxRenderedCards);
+    private readonly CachedText[] _actionButtons = CreateCachedTextArray(ClassSkillsLayout.MaxRenderedCards);
     private readonly SkillTooltipBuilder _tooltip = new();
 
     private ushort _selectedSkillForBar;
@@ -275,7 +276,7 @@ internal sealed class ClassSkillsModalWidget
             for (int b = 0; b < HudLayout.SkillBarSlotCount; b++)
             {
                 ushort eqId = _equippedSlots[b];
-                if (eqId == 0 || !TryFindSkill(_allSkills, eqId, out SkillDefinition? eqSkill))
+                if (eqId == 0 || !SkillTooltipBuilder.TryFindSkill(_allSkills, eqId, out SkillDefinition? eqSkill))
                 {
                     continue;
                 }
@@ -410,7 +411,7 @@ internal sealed class ClassSkillsModalWidget
                 black,
                 0f);
 
-            ResolveCardActionButton(world, skill, rank, out string btnTxt, out bool activeBtn);
+            ResolveCardActionButton(world, skill, rank, _actionButtons[i], out string btnTxt, out bool activeBtn);
             NineSliceUiSkin.DrawCenteredText(spriteBatch, uiFont, btnTxt, in btnRect, activeBtn ? UiPalette.TextPrimary : UiPalette.TextMuted, black, 0.78f * layout.TextScale);
         }
 
@@ -419,14 +420,14 @@ internal sealed class ClassSkillsModalWidget
             ? strip.Width - MathF.Round(20f * s)
             : MathF.Max(60f, ClassSkillsLayout.GetBarSlotRect(in layout, 0).X - strip.X - MathF.Round(22f * s));
         float capX = strip.X + MathF.Round(10f * s);
-        string barCaption = NineSliceUiSkin.TruncateToWidth(uiFont, GameText.Get(_showPassives ? "hud.skills.passive_bar" : "hud.skills.active_bar"), maxCaptionW, layout.TextScale);
-        spriteBatch.DrawOutlinedString(
+        NineSliceUiSkin.DrawTruncatedOutlinedString(
+            spriteBatch,
             uiFont,
-            barCaption,
+            GameText.Get(_showPassives ? "hud.skills.passive_bar" : "hud.skills.active_bar"),
             new Vector2(capX, strip.Y + MathF.Round(10f * s)),
+            maxCaptionW,
             UiPalette.TextPrimary,
             black,
-            1,
             layout.TextScale);
 
         if (!_showPassives)
@@ -491,21 +492,6 @@ internal sealed class ClassSkillsModalWidget
         return 0;
     }
 
-    private static bool TryFindSkill(List<SkillDefinition> list, ushort skillId, out SkillDefinition found)
-    {
-        for (int i = 0; i < list.Count; i++)
-        {
-            if (list[i].Id == skillId)
-            {
-                found = list[i];
-                return true;
-            }
-        }
-
-        found = null!;
-        return false;
-    }
-
     private static CachedText[] CreateCachedTextArray(int count)
     {
         CachedText[] arr = new CachedText[count];
@@ -517,7 +503,7 @@ internal sealed class ClassSkillsModalWidget
         return arr;
     }
 
-    private static void ResolveCardActionButton(IWorldCombatView world, SkillDefinition skill, byte rank, out string text, out bool actionable)
+    private static void ResolveCardActionButton(IWorldCombatView world, SkillDefinition skill, byte rank, CachedText cache, out string text, out bool actionable)
     {
         bool levelOk = world.LocalPlayerLevel >= skill.MinLevel || rank > 0;
         bool canAffordNext = world.CanUpgradeSkill(skill, rank, out int upgradeCost);
@@ -525,14 +511,14 @@ internal sealed class ClassSkillsModalWidget
         {
             if (!levelOk)
             {
-                text = GameText.Format("hud.skills.req_level", new TextArg("level", skill.MinLevel));
+                text = cache.Format("hud.skills.req_level", new TextArg("level", skill.MinLevel));
                 actionable = false;
                 return;
             }
 
             if (skill.IsPassive)
             {
-                text = GameText.Format("hud.skills.unlock_cost", new TextArg("cost", upgradeCost));
+                text = cache.Format("hud.skills.unlock_cost", new TextArg("cost", upgradeCost));
                 actionable = canAffordNext;
                 return;
             }
@@ -549,7 +535,7 @@ internal sealed class ClassSkillsModalWidget
             return;
         }
 
-        text = GameText.Format("hud.skills.upgrade_cost", new TextArg("cost", upgradeCost));
+        text = cache.Format("hud.skills.upgrade_cost", new TextArg("cost", upgradeCost));
         actionable = canAffordNext;
     }
 }

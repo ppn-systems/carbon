@@ -42,6 +42,8 @@ public sealed class SpriteBatch : IDisposable
     private DepthSortMode _sortMode;
     private BlendState _blendState;
     private Matrix4x4 _transformMatrix;
+    private Matrix4x4 _lastDefaultViewProj;
+    private bool _hasDefaultViewProj;
     private IShader _activeShader;
     private int _uViewProjLocation;
     private int _uTextureLocation;
@@ -59,13 +61,18 @@ public sealed class SpriteBatch : IDisposable
         _defaultShader = BuiltinShaders.CreateSpriteShader(device.Gl, _stateCache);
         _defaultViewProjLocation = _defaultShader.GetUniformLocation("uViewProjection");
         _defaultTextureLocation = _defaultShader.GetUniformLocation("uTexture");
+        if (_defaultTextureLocation != -1)
+        {
+            _defaultShader.SetUniform(_defaultTextureLocation, 0);
+        }
+
         _activeShader = _defaultShader;
 
         // Unbind any active VAO before allocating GPU buffers so GL_ELEMENT_ARRAY_BUFFER state cannot leak.
         _stateCache.BindVertexArray(0);
 
         _vbo = new VertexBuffer<Vertex2D>(device.Gl, _stateCache, MaxVertices, BufferUsage.DynamicDraw);
-        _ebo = new IndexBuffer(device.Gl, _stateCache, MaxIndices, DrawElementsType.UnsignedInt, BufferUsage.StaticDraw);
+        _ebo = new IndexBuffer(device.Gl, _stateCache, MaxIndices, DrawElementsType.UnsignedShort, BufferUsage.StaticDraw);
         _vao = new VertexArray(device.Gl, _stateCache);
 
         _vao.AttachVertexBuffer(_vbo, Vertex2D.Layout);
@@ -289,12 +296,18 @@ public sealed class SpriteBatch : IDisposable
         }
 
         _activeShader.Bind();
-        if (_uViewProjLocation != -1)
+        bool isDefaultShader = ReferenceEquals(_activeShader, _defaultShader);
+        if (_uViewProjLocation != -1 && (!isDefaultShader || !_hasDefaultViewProj || _lastDefaultViewProj != _transformMatrix))
         {
             _activeShader.SetUniform(_uViewProjLocation, in _transformMatrix);
+            if (isDefaultShader)
+            {
+                _lastDefaultViewProj = _transformMatrix;
+                _hasDefaultViewProj = true;
+            }
         }
 
-        if (_uTextureLocation != -1)
+        if (!isDefaultShader && _uTextureLocation != -1)
         {
             _activeShader.SetUniform(_uTextureLocation, 0);
         }
@@ -302,7 +315,6 @@ public sealed class SpriteBatch : IDisposable
         _stateCache.SetBlendState(in _blendState);
         _stateCache.SetDepthStencilState(DepthStencilState.None);
         _vao.Bind();
-        _ebo.Bind();
 
         if (_sortMode == DepthSortMode.Immediate)
         {
@@ -418,20 +430,20 @@ public sealed class SpriteBatch : IDisposable
     {
         texture.Bind(0);
         uint indexCount = (uint)(itemCount * IndicesPerItem);
-        _device.DrawElements(PrimitiveType.Triangles, indexCount, DrawElementsType.UnsignedInt, (nuint)(itemStart * IndicesPerItem * sizeof(uint)));
+        _device.DrawElements(PrimitiveType.Triangles, indexCount, DrawElementsType.UnsignedShort, (nuint)(itemStart * IndicesPerItem * sizeof(ushort)));
     }
 
     private void InitializeIndexBuffer()
     {
-        uint[] indices = new uint[MaxIndices];
-        for (uint i = 0, v = 0; i < MaxIndices; i += IndicesPerItem, v += VerticesPerItem)
+        ushort[] indices = new ushort[MaxIndices];
+        for (int i = 0, v = 0; i < MaxIndices; i += IndicesPerItem, v += VerticesPerItem)
         {
-            indices[i + 0] = v + 0;
-            indices[i + 1] = v + 1;
-            indices[i + 2] = v + 2;
-            indices[i + 3] = v + 2;
-            indices[i + 4] = v + 3;
-            indices[i + 5] = v + 0;
+            indices[i + 0] = (ushort)(v + 0);
+            indices[i + 1] = (ushort)(v + 1);
+            indices[i + 2] = (ushort)(v + 2);
+            indices[i + 3] = (ushort)(v + 2);
+            indices[i + 4] = (ushort)(v + 3);
+            indices[i + 5] = (ushort)(v + 0);
         }
 
         _ebo.SetData(indices);

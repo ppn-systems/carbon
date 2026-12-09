@@ -29,10 +29,12 @@ using Carbon.Graphics.Batching.Sprites;
 using Carbon.Graphics.Fonts.Rendering;
 using Carbon.Graphics.OpenGL.Abstractions;
 using Carbon.Graphics.OpenGL.States;
+using Carbon.Graphics.OpenGL.Textures;
 using Carbon.Maps.Data;
 using Carbon.Maps.Hydrology;
 using Carbon.Maps.Landmarks;
 using Carbon.Maps.Props;
+using Carbon.Simulation.ECS;
 using Carbon.Maps.Streaming;
 using Carbon.Desktop.Abstractions.Audio;
 using Carbon.Desktop.VectorArt.Rendering;
@@ -57,6 +59,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
     // GPU resources, created on first draw (EnsureGpuResources) so the renderer can be built without a GL context.
     private GeometryBatch _geometryBatch = null!;
     private ChunkTerrainRenderer _terrainRenderer = null!;
+    private Texture2D? _radialGlowTexture;
     private bool _gpuReady;
     private WorldPostPipeline? _post;
     private readonly string? _qualityOverride;
@@ -79,10 +82,15 @@ public sealed partial class WorldSceneRenderer : IDisposable
     private readonly List<PointLight> _lights = new(128);
     private readonly BiomeParticleField _biomeParticles = new();
     private SunShadow.State _sun;
-    private readonly List<GroundRenderItem> _groundSortList = new(2048);
-    private readonly List<CanopyRenderItem> _canopySortList = new(1024);
+    private readonly List<GroundSortKey> _groundKeys = new(2048);
+    private readonly List<PropRenderPayload> _groundProps = new(2048);
+    private readonly List<Entity> _groundEntities = new(128);
+    private readonly List<RemoteEntityView> _groundRemotes = new(128);
+    private readonly List<CanopySortKey> _canopyKeys = new(1024);
+    private readonly List<CanopyRenderPayload> _canopyPayloads = new(1024);
     private readonly List<DestroyedPropRenderItem> _remnantList = new(512);
     private readonly List<DamagedPropOverlayMarker> _damagedProps = new(64);
+    private float _frameWindStrength;
 
     private string[] _modVfxDirectories;
     private PointOfInterestResolver? _landmarks;
@@ -166,13 +174,13 @@ public sealed partial class WorldSceneRenderer : IDisposable
     /// Hot-reloads vector art, actor rigs, terrain sprites, and VFX sheets from active mod overlays on the render
     /// thread (ADR-071).
     /// </summary>
-    public void ReloadModAssets(ModAssetRoots modAssets)
+    public void ReloadModAssets(ModAssetRoots modAssets, IVectorArtLibrary? artRepository = null)
     {
         ArgumentNullException.ThrowIfNull(modAssets);
         ObjectDisposedException.ThrowIf(_disposed, this);
 
         _modVfxDirectories = [.. modAssets.Vfx];
-        _art = VectorArtLibrary.LoadOrDefault(overlayDirectories: modAssets.Art);
+        _art = artRepository ?? VectorArtLibrary.LoadOrDefault(overlayDirectories: modAssets.Art);
         _actors = new WorldActorRenderer(_art);
 
         if (_gpuReady)
@@ -378,8 +386,8 @@ public sealed partial class WorldSceneRenderer : IDisposable
                 continue;
             }
 
-            AmbientAnimator.DrawRipples(_geometryBatch, _terrainRenderer.GetRipples(chunk.Key), _animTime, tileSize, sky);
-            AmbientAnimator.DrawWaterfalls(_geometryBatch, _terrainRenderer.GetWaterfalls(chunk.Key), _animTime);
+            AmbientAnimator.DrawRipples(_geometryBatch, _terrainRenderer.GetRipples(chunk.Key), _animTime, tileSize, sky, minX, maxX, minY, maxY);
+            AmbientAnimator.DrawWaterfalls(_geometryBatch, _terrainRenderer.GetWaterfalls(chunk.Key), _animTime, minX, maxX, minY, maxY);
         }
 
         _atmosphere.DrawCloudShadows(_geometryBatch, minX, minY, maxX, maxY);
@@ -397,7 +405,8 @@ public sealed partial class WorldSceneRenderer : IDisposable
 
         // Sun shadows of the trees, on the ground under everything that stands (docs/art/graphics-quality.md).
         _sun = SunShadow.At(_atmosphere.Hour, _atmosphere.Rain, _atmosphere.EffectiveMoonIllumination);
-        Span<CanopyRenderItem> shadowTrees = CollectionsMarshal.AsSpan(_canopySortList);
+        _frameWindStrength = WindField.Strength(_animTime, _atmosphere.Rain);
+        Span<CanopyRenderPayload> shadowTrees = CollectionsMarshal.AsSpan(_canopyPayloads);
         for (int i = 0; i < shadowTrees.Length; i++)
         {
             ref readonly MapProp tree = ref shadowTrees[i].Prop;
@@ -482,7 +491,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
             _vfxLayer.AppendLights(_lights, _vfxLibrary);
         }
 
-        this.DrawLightingPass(post, in viewProj, playerPos, minX, minY, maxX, maxY, viewportWidth, viewportHeight, pixelScale);
+        this.DrawLightingPass(post, spriteBatch, in viewProj, playerPos, minX, minY, maxX, maxY, viewportWidth, viewportHeight, pixelScale);
 
         if (spriteBatch is not null && _vfxLibrary is not null)
         {
@@ -513,22 +522,26 @@ public sealed partial class WorldSceneRenderer : IDisposable
     private void DrawYSortedPass(IWorldReadModel world, float tileSize, bool trample)
     {
         // Pass 3: Strict North-to-South Y-sorted drawing
-        _groundSortList.Sort();
-        Span<GroundRenderItem> groundSpan = CollectionsMarshal.AsSpan(_groundSortList);
-        for (int i = 0; i < groundSpan.Length; i++)
+        _groundKeys.Sort();
+        Span<GroundSortKey> groundKeys = CollectionsMarshal.AsSpan(_groundKeys);
+        Span<PropRenderPayload> props = CollectionsMarshal.AsSpan(_groundProps);
+        Span<Entity> entities = CollectionsMarshal.AsSpan(_groundEntities);
+        Span<RemoteEntityView> remotes = CollectionsMarshal.AsSpan(_groundRemotes);
+        for (int i = 0; i < groundKeys.Length; i++)
         {
-            ref readonly GroundRenderItem item = ref groundSpan[i];
-            switch (item.Kind)
+            ref readonly GroundSortKey key = ref groundKeys[i];
+            switch (key.Kind)
             {
                 case GroundItemKind.Prop:
-                    float swayX = this.GroundPropSwayX(in item.Prop, tileSize, trample);
-                    VectorPropRenderer.DrawGround(_geometryBatch, in item.Prop, _art, item.ShakeOffset, item.HitFlash, swayX);
+                    ref readonly PropRenderPayload propPayload = ref props[key.Index];
+                    float swayX = this.GroundPropSwayX(in propPayload.Prop, tileSize, trample);
+                    VectorPropRenderer.DrawGround(_geometryBatch, in propPayload.Prop, _art, propPayload.ShakeOffset, propPayload.HitFlash, swayX);
                     break;
                 case GroundItemKind.LocalEntity:
-                    _actors.DrawLocalEntity(_geometryBatch, world, item.Entity, in _sun, _impact, this.Feel, this.PreviewDowned, _animTime);
+                    _actors.DrawLocalEntity(_geometryBatch, world, entities[key.Index], in _sun, _impact, this.Feel, this.PreviewDowned, _animTime);
                     break;
                 case GroundItemKind.RemoteEntity:
-                    _actors.DrawRemoteEntity(_geometryBatch, world, in item.Remote, in _sun, _impact, this.Feel, _atmosphere, _lights, _animTime);
+                    _actors.DrawRemoteEntity(_geometryBatch, world, in remotes[key.Index], in _sun, _impact, this.Feel, _atmosphere, _lights, _animTime);
                     break;
                 default:
                     break;
@@ -546,13 +559,14 @@ public sealed partial class WorldSceneRenderer : IDisposable
 
     private void DrawCanopies(Vector2 playerPos)
     {
-        _canopySortList.Sort();
-        Span<CanopyRenderItem> canopySpan = CollectionsMarshal.AsSpan(_canopySortList);
-        for (int i = 0; i < canopySpan.Length; i++)
+        _canopyKeys.Sort();
+        Span<CanopySortKey> canopyKeys = CollectionsMarshal.AsSpan(_canopyKeys);
+        Span<CanopyRenderPayload> payloads = CollectionsMarshal.AsSpan(_canopyPayloads);
+        for (int i = 0; i < canopyKeys.Length; i++)
         {
-            ref readonly CanopyRenderItem canopyItem = ref canopySpan[i];
+            ref readonly CanopyRenderPayload canopyItem = ref payloads[canopyKeys[i].Index];
             MapProp tree = canopyItem.Prop;
-            float sway = WindField.Sway(_animTime, tree.WorldPosition, _atmosphere.Rain, tree.Scale);
+            float sway = WindField.SwayWithStrength(_animTime, tree.WorldPosition, _frameWindStrength, tree.Scale);
             byte alpha = tree.IsUnderCanopy(playerPos) ? (byte)90 : (byte)255;
             VectorPropRenderer.DrawCanopy(_geometryBatch, in tree, _art, alpha, sway + canopyItem.ShakeX, canopyItem.DamageTilt);
             if (alpha == 255)
@@ -560,12 +574,12 @@ public sealed partial class WorldSceneRenderer : IDisposable
                 // Leaves leave the canopy centre and land on the ground about 12 units below the prop origin.
                 Vector2 canopy = tree.WorldPosition + new Vector2(sway, tree.CanopyOffsetY);
                 uint seed = ((uint)(int)tree.WorldPositionX * 73856093u) ^ ((uint)(int)tree.WorldPositionY * 19349663u);
-                FallingLeaves.Draw(_geometryBatch, in tree, seed, canopy, (12f * tree.Scale) - tree.CanopyOffsetY, _animTime, _atmosphere.Rain);
+                FallingLeaves.Draw(_geometryBatch, in tree, seed, canopy, (12f * tree.Scale) - tree.CanopyOffsetY, _animTime, _atmosphere.Rain, _frameWindStrength);
             }
         }
     }
 
-    private void DrawLightingPass(WorldPostPipeline? post, in Matrix4x4 viewProj, Vector2 playerPos, float minX, float minY, float maxX, float maxY, int viewportWidth, int viewportHeight, int pixelScale)
+    private void DrawLightingPass(WorldPostPipeline? post, SpriteBatch? spriteBatch, in Matrix4x4 viewProj, Vector2 playerPos, float minX, float minY, float maxX, float maxY, int viewportWidth, int viewportHeight, int pixelScale)
     {
         // Pass 5: Day/night lighting, weather overlay & interior dimming.
         _atmosphere.CollectPlayerLantern(_lights, playerPos);
@@ -573,10 +587,24 @@ public sealed partial class WorldSceneRenderer : IDisposable
         {
             // ADR-041: lights into the half-res light map (cleared to the ambient), then one composite to the back buffer.
             _atmosphere.CollectFireflyLights(_lights, playerPos);
-            post.BeginLightMap(_atmosphere.Ambient);
-            _geometryBatch.Begin(viewProj, BlendState.Additive);
-            _atmosphere.DrawLightMapLights(_geometryBatch, _lights);
-            _geometryBatch.End();
+            bool hasLights = _atmosphere.HasLightMapLights(_lights);
+            if (hasLights)
+            {
+                post.BeginLightMap(_atmosphere.Ambient);
+                if (spriteBatch is not null && _radialGlowTexture is not null)
+                {
+                    spriteBatch.Begin(DepthSortMode.Immediate, BlendState.Additive, transformMatrix: viewProj);
+                    _atmosphere.DrawLightMapLights(spriteBatch, _radialGlowTexture, _lights);
+                    spriteBatch.End();
+                }
+                else
+                {
+                    _geometryBatch.Begin(viewProj, BlendState.Additive);
+                    _atmosphere.DrawLightMapLights(_geometryBatch, _lights);
+                    _geometryBatch.End();
+                }
+            }
+
             post.Composite(
                 in _plan,
                 TimeOfDayGrading.Sample(
@@ -588,7 +616,8 @@ public sealed partial class WorldSceneRenderer : IDisposable
                 _atmosphere.Ambient,
                 viewportWidth,
                 viewportHeight,
-                pixelScale);
+                pixelScale,
+                hasLights);
         }
         else
         {
@@ -596,9 +625,18 @@ public sealed partial class WorldSceneRenderer : IDisposable
             _atmosphere.DrawAmbient(_geometryBatch, minX, minY, maxX, maxY);
             _geometryBatch.End();
 
-            _geometryBatch.Begin(viewProj, BlendState.Additive);
-            _atmosphere.DrawLights(_geometryBatch, _lights);
-            _geometryBatch.End();
+            if (spriteBatch is not null && _radialGlowTexture is not null)
+            {
+                spriteBatch.Begin(DepthSortMode.Immediate, BlendState.Additive, transformMatrix: viewProj);
+                _atmosphere.DrawLights(spriteBatch, _radialGlowTexture, _lights);
+                spriteBatch.End();
+            }
+            else
+            {
+                _geometryBatch.Begin(viewProj, BlendState.Additive);
+                _atmosphere.DrawLights(_geometryBatch, _lights);
+                _geometryBatch.End();
+            }
         }
     }
 
@@ -718,6 +756,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
             {
                 _post?.Dispose();
                 _vfxLibrary?.Dispose();
+                _radialGlowTexture?.Dispose();
                 _terrainRenderer.Dispose();
                 _geometryBatch.Dispose();
             }
@@ -790,9 +829,57 @@ public sealed partial class WorldSceneRenderer : IDisposable
         _geometryBatch = new GeometryBatch(_device);
         _terrainRenderer = new ChunkTerrainRenderer(_device, _art);
         _vfxLibrary = SpriteVfxLibrary.Load(_device, _modVfxDirectories);
+        if (_device.Gl is not null)
+        {
+            _radialGlowTexture = CreateRadialGlowTexture(_device);
+        }
+
         _gpuRenderer = _device.Capabilities?.Renderer;
         _gpuReady = true;
         this.RefreshQuality();
+    }
+
+    private static Texture2D CreateRadialGlowTexture(IGraphicsDevice device)
+    {
+        const int size = 64;
+        const float half = size * 0.5f;
+        byte[] rgba = new byte[size * size * 4];
+        for (int y = 0; y < size; y++)
+        {
+            float v = ((y + 0.5f) / half) - 1f;
+            for (int x = 0; x < size; x++)
+            {
+                float u = ((x + 0.5f) / half) - 1f;
+                float dist = MathF.Sqrt((u * u) + (v * v));
+                byte alpha = (byte)MathF.Round(Math.Clamp(1f - dist, 0f, 1f) * 255f);
+                int idx = ((y * size) + x) * 4;
+                rgba[idx] = 255;
+                rgba[idx + 1] = 255;
+                rgba[idx + 2] = 255;
+                rgba[idx + 3] = alpha;
+            }
+        }
+
+        Texture2D? tex = null;
+        try
+        {
+            tex = new Texture2D(
+                device.Gl,
+                device.StateCache,
+                size,
+                size,
+                TextureFormat.Rgba8,
+                TextureFilter.Linear,
+                TextureWrap.ClampToEdge);
+            tex.SetData(rgba);
+            Texture2D owned = tex;
+            tex = null;
+            return owned;
+        }
+        finally
+        {
+            tex?.Dispose();
+        }
     }
 
     // Resolves the preset (override, saved choice, GPU default) and its pass plan; runs only when an input changes.

@@ -99,32 +99,36 @@ internal sealed class PlayerStatsSnapshotBuilder
     /// <param name="sink">Receives the running cooldowns.</param>
     public void CollectCooldowns(PlayerState state, List<CooldownEntry> sink)
     {
-        if (!_simulation.Entities.GetAttachmentStore<CooldownTracker>().TryGet(state.Entity, out CooldownTracker? tracker))
+        if (!_simulation.Entities.GetAttachmentStore<CooldownTracker>().TryGet(state.Entity, out CooldownTracker? tracker) ||
+            tracker.EntryCount == 0)
         {
             return;
         }
 
-        float lockRem = this.GetCooldownSecondsRemaining(tracker, PlayerActionService.ActionLockAbilityId);
-        if (lockRem > 0f)
-        {
-            sink.Add(new CooldownEntry(AbilityInputEncoding.ActionLockCooldownId, lockRem));
-        }
+        ulong now = _currentTick();
+        int cap = tracker.EntryCount;
+        Span<(uint AbilityId, uint RemainingTicks)> active = cap <= 32
+            ? stackalloc (uint, uint)[32]
+            : new (uint, uint)[cap];
+        _ = tracker.TryCopyActive(now, active, out int count);
+        DefinitionRegistry<ushort, SkillDefinition> skillBook = _skills();
 
-        ReadOnlySpan<SkillDefinition> skills = _skills().All;
-        for (int i = 0; i < skills.Length; i++)
+        for (int i = 0; i < count; i++)
         {
-            ushort sid = skills[i].Id;
-            float rem = this.GetCooldownSecondsRemaining(tracker, PlayerActionService.SkillAbilityIdBase + sid);
-            if (rem > 0f)
+            (uint abilityId, uint remTicks) = active[i];
+            float rem = (float)remTicks / _tickRate;
+            if (abilityId == PlayerActionService.ActionLockAbilityId)
             {
-                sink.Add(new CooldownEntry(sid, rem));
+                sink.Add(new CooldownEntry(AbilityInputEncoding.ActionLockCooldownId, rem));
+            }
+            else if (abilityId >= PlayerActionService.SkillAbilityIdBase)
+            {
+                uint rawSkillId = abilityId - PlayerActionService.SkillAbilityIdBase;
+                if (rawSkillId <= ushort.MaxValue && skillBook.TryGet((ushort)rawSkillId, out _))
+                {
+                    sink.Add(new CooldownEntry((ushort)rawSkillId, rem));
+                }
             }
         }
-    }
-
-    private float GetCooldownSecondsRemaining(CooldownTracker tracker, uint abilityId)
-    {
-        uint remTicks = tracker.GetRemainingTicks(abilityId, _currentTick());
-        return remTicks > 0U ? (float)remTicks / _tickRate : 0f;
     }
 }

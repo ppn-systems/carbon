@@ -37,11 +37,8 @@ internal sealed class WorldMapAtlasCache : IDisposable
         Array.Fill(_slotKeys, NoChunk);
     }
 
-    public void DrawExploredTerrain(
-        SpriteBatch spriteBatch,
-        ExploredMapArchive archive,
-        ChunkWorld2D? liveWorld,
-        in WorldMapView view)
+    /// <summary>Uploads stale or evicted explored chunks before opening <see cref="SpriteBatch"/> so mid-batch flushes never observe overwritten slot pixels.</summary>
+    public void PrepareAtlas(ExploredMapArchive archive, ChunkWorld2D? liveWorld, in WorldMapView view)
     {
         this.EnsureAtlas();
         if (_atlas is null)
@@ -59,14 +56,6 @@ internal sealed class WorldMapAtlasCache : IDisposable
 
         (int minX, int minY, int maxX, int maxY) = view.VisibleChunks();
         int uploaded = 0;
-        float minTx = view.MinTileX;
-        float maxTx = view.MaxTileX;
-        float minTy = view.MinTileY;
-        float maxTy = view.MaxTileY;
-        float ppt = view.PixelsPerTile;
-
-        ColorRgba exploredDimmed = new(176, 184, 198, 255);
-        ColorRgba liveTint = ColorRgba.White;
 
         for (int cy = minY; cy <= maxY; cy++)
         {
@@ -84,17 +73,51 @@ internal sealed class WorldMapAtlasCache : IDisposable
 
                 if (_slotKeys[slot] != key || _slotVersions[slot] != snap.BakeVersion)
                 {
-                    if (uploaded < MaxUploadsPerFrame)
+                    if (uploaded >= MaxUploadsPerFrame)
                     {
-                        _atlas.SetData(snap.RgbaPixels, slotX * Chunk2D.Size, slotY * Chunk2D.Size, Chunk2D.Size, Chunk2D.Size);
-                        _slotKeys[slot] = key;
-                        _slotVersions[slot] = snap.BakeVersion;
-                        uploaded++;
+                        return;
                     }
-                    else
-                    {
-                        continue;
-                    }
+
+                    _atlas.SetData(snap.RgbaPixels, slotX * Chunk2D.Size, slotY * Chunk2D.Size, Chunk2D.Size, Chunk2D.Size);
+                    _slotKeys[slot] = key;
+                    _slotVersions[slot] = snap.BakeVersion;
+                    uploaded++;
+                }
+            }
+        }
+    }
+
+    public void DrawExploredTerrain(
+        SpriteBatch spriteBatch,
+        ChunkWorld2D? liveWorld,
+        in WorldMapView view)
+    {
+        if (_atlas is null)
+        {
+            return;
+        }
+
+        (int minX, int minY, int maxX, int maxY) = view.VisibleChunks();
+        float minTx = view.MinTileX;
+        float maxTx = view.MaxTileX;
+        float minTy = view.MinTileY;
+        float maxTy = view.MaxTileY;
+        float ppt = view.PixelsPerTile;
+
+        ColorRgba exploredDimmed = new(176, 184, 198, 255);
+        ColorRgba liveTint = ColorRgba.White;
+
+        for (int cy = minY; cy <= maxY; cy++)
+        {
+            for (int cx = minX; cx <= maxX; cx++)
+            {
+                int slotX = cx & (RingSize - 1);
+                int slotY = cy & (RingSize - 1);
+                int slot = (slotY * RingSize) + slotX;
+                long key = Chunk2D.PackKey(cx, cy);
+                if (_slotKeys[slot] != key)
+                {
+                    continue;
                 }
 
                 float tx0 = cx * Chunk2D.Size;

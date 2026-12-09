@@ -150,6 +150,30 @@ public sealed class WaterCreatureTests
         arena.World.Entities.GetHealth(player).Current.Should().BeLessThan(full, $"'{id}' attacks the diver");
     }
 
+    [Fact]
+    public void Tick_ShoreCrabWithPlayerAtDryShoreEdge_EntersAttackAndDamagesPlayerWithoutLeavingWater()
+    {
+        LakeArena arena = new();
+        Entity crab = arena.SpawnMonster("shore_crab", Centre(7));
+        // Col 5 is Dry land right next to Shore col 6 (boundary at x = 6 * Tile).
+        Entity player = arena.SpawnPlayer(new Vector2((5 + 0.85f) * Tile, (Row + 0.5f) * Tile));
+        WaterHabitat habitat = arena.Catalog.GetDefinition(arena.Catalog.GetIndex("shore_crab")).Habitat!.Value;
+        float full = arena.World.Entities.GetHealth(player).Current;
+
+        for (int t = 0; t < 240; t++)
+        {
+            arena.StepTick();
+            WaterDepthTier under = arena.Map.GetWaterTierAt(arena.Position(crab));
+            habitat.Contains(under).Should().BeTrue($"shore_crab left its habitat for {under} at tick {t}");
+            if (arena.World.Entities.GetHealth(player).Current < full)
+            {
+                break;
+            }
+        }
+
+        arena.World.Entities.GetHealth(player).Current.Should().BeLessThan(full, "shore_crab should attack a player standing right at the shoreline edge");
+    }
+
     private static List<MonsterSpawnedEvent> RunSpawner(ISpawnSurface surface, out MonsterCatalog catalog)
     {
         catalog = CreatureTestData.LoadCatalog();

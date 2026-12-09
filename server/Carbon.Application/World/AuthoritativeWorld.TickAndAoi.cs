@@ -26,6 +26,7 @@ using Carbon.Creatures.Scaling;
 using Carbon.Economy.Trading;
 using Carbon.Progression.Characters;
 using Carbon.Maps.Building.Structures;
+using Carbon.Maps.Data;
 using Carbon.Maps.Hydrology;
 using Carbon.Simulation.Clock;
 using Carbon.Simulation.ECS.Components;
@@ -52,6 +53,18 @@ public sealed partial class AuthoritativeWorld
 
             _currentTick++;
             float dt = 1f / this.TickRate;
+
+            while (_pendingMoveInputs.TryDequeue(out PendingMoveInput moveInput))
+            {
+                if (_players.TryGetByConnection(moveInput.ConnectionId, out PlayerState? moveState) && !moveState.IsDead)
+                {
+                    moveState.PendingDirection = moveInput.Direction;
+                    moveState.IsPendingSprint = moveInput.Sprint;
+                    moveState.IsPendingJump |= moveInput.Jump;
+                    moveState.LastClientTick = moveInput.ClientTick;
+                    moveState.HasPendingInput = true;
+                }
+            }
 
             // ADR-017: mutating requests submitted since the last tick run first, in arrival order.
             _isTickDraining = true;
@@ -175,8 +188,12 @@ public sealed partial class AuthoritativeWorld
                 }
 
                 Vector2 obsPos = _simulation.Entities.GetTransform(observer.Entity).Position;
-                if ((_currentTick % 10UL) == 0UL)
+                int obsChunkX = Chunk2D.ToChunkCoord((int)MathF.Floor(obsPos.X / this.TileSize));
+                int obsChunkY = Chunk2D.ToChunkCoord((int)MathF.Floor(obsPos.Y / this.TileSize));
+                if (observer.LastStreamedChunkX != obsChunkX || observer.LastStreamedChunkY != obsChunkY)
                 {
+                    observer.LastStreamedChunkX = obsChunkX;
+                    observer.LastStreamedChunkY = obsChunkY;
                     _chunkWorld.UpdateAroundPosition(obsPos, chunkRadius: StreamChunkRadius, evictionRadius: 8, stream: kvp.Key);
                     _settlements.PopulateAround(obsPos, radius: 2);
                 }
@@ -277,8 +294,7 @@ public sealed partial class AuthoritativeWorld
         bool isMoving = !movementLocked && (inputMoving || this.IsPlayerMovingLocked(state));
         float staminaRegenMult = _statusEffects.GetStaminaRegenMultiplier(state.Entity)
             * (1f + MathF.Min(MaxEnchantStaminaRegen, state.Enchants.Fraction(EnchantEffect.StaminaRegenPercent)));
-        if (state.RestMode == RestMode.SleepingComfortable &&
-            RoomRoleClassifier.Classify(_chunkWorld.Buildings, state.RestBedTileX, state.RestBedTileY).Role == RoomRole.Bedroom)
+        if (state.RestMode == RestMode.SleepingComfortable && this.IsBedroomCachedLocked(state))
         {
             staminaRegenMult *= 1.25f;
         }
@@ -340,6 +356,20 @@ public sealed partial class AuthoritativeWorld
             _ = _lootPickup.TryPickup(state, state.PendingPickupLootId, 84f * 84f);
             state.PendingPickupLootId = 0UL;
         }
+    }
+
+    private bool IsBedroomCachedLocked(PlayerState state)
+    {
+        int rev = _chunkWorld.Buildings.Revision;
+        if (state.RestRoomRevision != rev || state.RestRoomBedX != state.RestBedTileX || state.RestRoomBedY != state.RestBedTileY)
+        {
+            state.RestIsBedroom = RoomRoleClassifier.Classify(_chunkWorld.Buildings, state.RestBedTileX, state.RestBedTileY).Role == RoomRole.Bedroom;
+            state.RestRoomRevision = rev;
+            state.RestRoomBedX = state.RestBedTileX;
+            state.RestRoomBedY = state.RestBedTileY;
+        }
+
+        return state.RestIsBedroom;
     }
 
     /// <inheritdoc/>
@@ -468,8 +498,14 @@ public sealed partial class AuthoritativeWorld
             return;
         }
 
-        _killedByTrapScratch.Clear();
         bool checkSiegeThisTick = (_currentTick % this.TickRate) == 0UL;
+        bool hasTraps = _chunkWorld.Buildings.HasActiveTraps;
+        if (!checkSiegeThisTick && !hasTraps)
+        {
+            return;
+        }
+
+        _killedByTrapScratch.Clear();
         float invTile = 1f / this.TileSize;
 
         foreach (KeyValuePair<ulong, NpcActorProfile> kvp in _actorsByNetworkId)
@@ -491,7 +527,8 @@ public sealed partial class AuthoritativeWorld
             int mtx = (int)MathF.Floor(pos.X * invTile);
             int mty = (int)MathF.Floor(pos.Y * invTile);
 
-            if (_construction.TryGetTrapDamage(mtx, mty, out float trapDamage) &&
+            if (hasTraps &&
+                _construction.TryGetTrapDamage(mtx, mty, out float trapDamage) &&
                 _simulation.Entities.HasHealth(ent))
             {
                 HealthComponent hp = _simulation.Entities.GetHealth(ent);

@@ -314,6 +314,17 @@ internal sealed class HotbarWidget
         Span<ItemSlot> slots = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
         inventory.CopyInventorySlots(slots);
 
+        // Group draws by font role so SpriteBatch flushes NumericCaption once and Numeric once across all slots.
+        for (int i = 0; i < SlotCount; i++)
+        {
+            float sx = startX + (i * (SlotSize + Gap));
+            bool active = i == inventory.SelectedHotbarSlot;
+            float sy = active ? hotbarY - 3f : hotbarY;
+            Span<char> key = [(char)('1' + i)];
+            // Inset clear of the 2-unit selection ring (and its 1-unit outline), so the number never touches it.
+            spriteBatch.DrawOutlinedString(fonts.NumericCaption, key, new Vector2(sx + KeyInset, sy + KeyInset), active ? UiPalette.TextWarm : UiPalette.KeyHintText, black, 1, 1f);
+        }
+
         Span<char> qtyBuffer = stackalloc char[11];
         for (int i = 0; i < SlotCount; i++)
         {
@@ -323,9 +334,6 @@ internal sealed class HotbarWidget
 
             ItemSlot item = slots[i];
             RectangleF slotRect = new(sx, sy, SlotSize, SlotSize);
-            Span<char> key = [(char)('1' + i)];
-            // Inset clear of the 2-unit selection ring (and its 1-unit outline), so the number never touches it.
-            spriteBatch.DrawOutlinedString(fonts.NumericCaption, key, new Vector2(sx + KeyInset, sy + KeyInset), active ? UiPalette.TextWarm : UiPalette.KeyHintText, black, 1, 1f);
             EnhancementSlotOverlay.DrawBadgeText(spriteBatch, numericFont, in slotRect, ItemEnhancementPolicy.GetUpgradeLevel(in item), 1f, 0.8f);
 
             if (!item.IsEmpty && item.Quantity > 1)

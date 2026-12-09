@@ -5,6 +5,7 @@ using System.Collections.Frozen;
 using System.Collections.Generic;
 using System.IO;
 using System.Text.Json;
+using Carbon.Maps.Hydrology;
 
 namespace Carbon.Maps.Props.Growth;
 
@@ -104,7 +105,7 @@ public sealed class PropRegrowthRules
             {
                 foreach (JsonProperty entry in table.EnumerateObject())
                 {
-                    MapPropKind type = ParseType(entry.Name);
+                    MapPropKind type = PropHarvestTable.ParseType(entry.Name);
                     if (MapProp.IsTree(type))
                     {
                         throw new InvalidDataException(
@@ -145,12 +146,12 @@ public sealed class PropRegrowthRules
         TreeStageRule stumpRule = Stage(stump, "trees.stump", "durability", 1f, 10_000f);
         TreeStageRule saplingRule = Stage(sapling, "trees.sapling", "durability", 1f, 10_000f);
         TreeStageRule youngRule = Stage(young, "trees.young", "durabilityShare", 0.05f, 1f);
-        int matureYield = Integer(mature, "yield", 0, 99, "trees.mature.yield");
+        int matureYield = PropHarvestTable.Integer(mature, "yield", 0, 99, "trees.mature.yield");
         float matureChance = Number(mature, "saplingChance");
         Range(matureChance, 0f, 1f, "trees.mature.saplingChance");
         float chance = Number(stump, "saplingChance");
         Range(chance, 0f, 1f, "trees.stump.saplingChance");
-        int defer = Integer(trees, "deferWithinTiles", 0, 64, "trees.deferWithinTiles");
+        int defer = PropHarvestTable.Integer(trees, "deferWithinTiles", 0, 64, "trees.deferWithinTiles");
         float bareHand = Number(dig, "bareHandDamage");
         Range(bareHand, 0.1f, 10_000f, "trees.dig.bareHandDamage");
         float axe = Number(dig, "axeEfficiency");
@@ -164,29 +165,7 @@ public sealed class PropRegrowthRules
         Range(seconds, 1f, MaxDelaySeconds, name + ".seconds");
         float durability = Number(stage, durabilityKey);
         Range(durability, minDurability, maxDurability, name + "." + durabilityKey);
-        return new TreeStageRule(seconds, durability, Integer(stage, "yield", 0, 99, name + ".yield"));
-    }
-
-    private static int Integer(JsonElement parent, string key, int min, int max, string name)
-    {
-        int value = parent.TryGetProperty(key, out JsonElement element)
-            ? element.GetInt32()
-            : throw new InvalidDataException($"props.json is missing '{name}'.");
-        return value >= min && value <= max
-            ? value
-            : throw new InvalidDataException($"props.json '{name}' = {value} is outside [{min}, {max}].");
-    }
-
-    private static MapPropKind ParseType(string name)
-    {
-        // Enum.TryParse also accepts numbers ("17"); names only, so a renumbered enum cannot change what a key means.
-        if (name.Length == 0 || !char.IsLetter(name[0]) ||
-            !Enum.TryParse(name, ignoreCase: true, out MapPropKind type) || type == MapPropKind.None)
-        {
-            throw new InvalidDataException($"props.json names unknown prop type '{name}'.");
-        }
-
-        return type;
+        return new TreeStageRule(seconds, durability, PropHarvestTable.Integer(stage, "yield", 0, 99, name + ".yield"));
     }
 
     private static bool Required(JsonElement parent, string name, out JsonElement value) =>
@@ -199,11 +178,6 @@ public sealed class PropRegrowthRules
             ? value.GetSingle()
             : throw new InvalidDataException($"props.json is missing '{name}'.");
 
-    private static void Range(float value, float min, float max, string name)
-    {
-        if (!float.IsFinite(value) || value < min || value > max)
-        {
-            throw new InvalidDataException($"props.json '{name}' = {value} is outside [{min}, {max}].");
-        }
-    }
+    private static void Range(float value, float min, float max, string name) =>
+        WaterRules.Range(value, min, max, name, "props.json");
 }

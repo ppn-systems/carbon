@@ -6,7 +6,7 @@
 
 ## Context
 
-Xây dựng kiểu RimWorld (`docs/building.md`) cần lưu blueprint/frame đang xây dở, owner để kiểm tra quyền deconstruct, anchor offset cho công trình nhiều ô, và sàn bên dưới đồ đạc. Theo ADR-001 D2, `ChunkDelta` (`engine/Carbon.Maps/Streaming/ChunkDelta.cs`) là đơn vị duy nhất cho persist và sync nên phải chứa các trạng thái này.
+Xây dựng theo blueprint/frame (`docs/building.md`) cần lưu blueprint/frame đang xây dở, owner để kiểm tra quyền deconstruct, anchor offset cho công trình nhiều ô, và sàn bên dưới đồ đạc. Theo ADR-001 D2, `ChunkDelta` (`engine/Carbon.Maps/Streaming/ChunkDelta.cs`) là đơn vị duy nhất cho persist và sync nên phải chứa các trạng thái này.
 
 ## Decision
 

@@ -23,6 +23,7 @@ Place unpacked mod folders or `.zip` / `.cpack` archives into a `mods/` director
 mods/
   my_mod/                     # or my_mod.zip / my_mod.cpack
     mod.json                  # required manifest
+    pack.png                  # optional pack icon (64x64 RGBA PNG, <= 256 KiB)
     config/                   # Tier 1: gameplay data overlays (server-authoritative, synced to clients)
       items.json
       food.json
@@ -69,8 +70,9 @@ mods/
 ```
 
 - `id` must match `[a-z0-9_]{2,48}`.
+- Optional `pack.png` provides a custom pack icon in the **Mods & Resource Packs** UI (recommended 64×64 RGBA PNG, max `256 KiB`; falls back to a procedural isometric cube emblem when omitted).
 - Archives (`.zip` / `.cpack`) enforce zip-slip path traversal rejection, a `32 MiB` uncompressed limit, a `512` entry limit, and a safe file-extension whitelist (`.json`, `.ini`, `.ogg`, `.png`, `.txt`, `.md`).
-- Load order resolves dependencies topologically, breaking ties by ascending `loadOrder` and `id` (later mods override earlier ones).
+- Load order resolves dependencies topologically, breaking ties by ascending `loadOrder` and `id` (later mods override earlier ones). Missing dependencies or `carbonApiVersion` mismatches highlight an amber warning badge on the pack card.
 
 ## 3. Tier 1 — Gameplay Config Overlays (`config/*.json`)
 
@@ -94,4 +96,18 @@ Mod config files merge deterministically onto shipped `resources/config/*.json` 
 - **Conditions**: `minLevel`, `worldId`, `isNight`, `isBloodMoon`, `monsterId`, `chance`.
 - **Actions**: `announce`, `reply`, `grant_item`, `grant_gold`, `grant_xp`, `apply_effect`, `summon_monster`, `set_weather`, `set_night_event`.
 - **Security**: Built-in server slash commands cannot be shadowed or overridden by mod scripts, and every event trigger is capped at `64` action steps.
-- Run `/mods` in chat or server console to inspect active mods, and `/reload` to hot-reload config overlays.
+- Run `/mods` in chat or server console to inspect active mods, and `/reload` to hot-reload config overlays, scripts, and synced client resource packs.
+
+## 6. Server-to-Client Resource Pack Sync & In-Game Manager
+
+- On login or `/reload`, the server streams only missing `assets/{art,audio,vfx,localization}` blobs into `cache/server-packs/<hash>` with a live download progress banner and cleans session packs up automatically on disconnect (see [ADR-071](../adr/ADR-071-mod-asset-sync-hot-reload-and-client-settings.md)).
+- Manage local packs cleanly through the 2-column **Mods & Resource Packs** (`Available` ↔ `Selected`) screen from Options Hub or the in-game **`[ESC]`** pause menu.
+
+## 7. Validation & Packaging CLI (`Carbon.ModTool`)
+
+Validate a directory or `.zip`/`.cpack` archive, or build a sandbox-verified `.cpack`:
+
+```bash
+dotnet run --project tools/mod-tool/Carbon.ModTool -- validate mods/my_mod
+dotnet run --project tools/mod-tool/Carbon.ModTool -- pack mods/my_mod --out dist/my_mod-1.0.0.cpack
+```

@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <PropertyGroup>
+        <RootNamespace>Carbon.ModTool.Tests</RootNamespace>
+        <AssemblyName>Carbon.ModTool.Tests</AssemblyName>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\..\..\tools\mod-tool\Carbon.ModTool\Carbon.ModTool.csproj" />
+    </ItemGroup>
+</Project>

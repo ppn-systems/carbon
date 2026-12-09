@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System;
 using System.Numerics;
 using Carbon.Contracts.Common;
 using Carbon.Desktop.Abstractions.Localization;
@@ -55,21 +56,46 @@ internal static class ForgeOutcomeStyle
         _ => UiPalette.TextMuted,
     };
 
-    internal static void DrawChance(SpriteBatch spriteBatch, BitmapFont font, string label, int permille, Vector2 pos, ColorRgba color) =>
+    private static readonly CachedText s_outcomeText = new();
+
+    internal static void DrawChance(SpriteBatch spriteBatch, BitmapFont font, string label, int permille, Vector2 pos, ColorRgba color)
+    {
+        Span<char> buf = stackalloc char[64];
+        int posIdx = 0;
+        if (label.Length <= buf.Length - 12)
+        {
+            label.AsSpan().CopyTo(buf);
+            posIdx = label.Length;
+        }
+
+        buf[posIdx++] = ' ';
+        if ((permille / 10).TryFormat(buf[posIdx..], out int wholeLen, provider: System.Globalization.CultureInfo.InvariantCulture))
+        {
+            posIdx += wholeLen;
+        }
+
+        buf[posIdx++] = '.';
+        if ((permille % 10).TryFormat(buf[posIdx..], out int fracLen, provider: System.Globalization.CultureInfo.InvariantCulture))
+        {
+            posIdx += fracLen;
+        }
+
+        buf[posIdx++] = '%';
         spriteBatch.DrawOutlinedString(
             font,
-            $"{label} {permille / 10}.{permille % 10}%",
+            buf[..posIdx],
             pos,
             permille > 0 ? color : UiPalette.TextMuted,
             UiPalette.TextOutline,
             1,
             1f);
+    }
 
     internal static string DescribeOutcome(EnhancementOutcome outcome, byte newLevel) => outcome switch
     {
-        EnhancementOutcome.Success => GameText.Format("forge.outcome.success", new TextArg("level", newLevel)),
+        EnhancementOutcome.Success => s_outcomeText.Format("forge.outcome.success", new TextArg("level", newLevel)),
         EnhancementOutcome.NoChange => GameText.Get("forge.outcome.no_change"),
-        EnhancementOutcome.Downgrade => GameText.Format("forge.outcome.downgrade", new TextArg("level", newLevel)),
+        EnhancementOutcome.Downgrade => s_outcomeText.Format("forge.outcome.downgrade", new TextArg("level", newLevel)),
         EnhancementOutcome.Destroyed => GameText.Get("forge.outcome.destroyed"),
         EnhancementOutcome.None => string.Empty,
         _ => string.Empty,

@@ -23,6 +23,7 @@ Xem thêm chi tiết kiến trúc tại [ADR-069](../adr/ADR-069-community-moddi
 mods/
   my_mod/                     # hoặc my_mod.zip / my_mod.cpack
     mod.json                  # tệp khai báo bắt buộc
+    pack.png                  # (tùy chọn) biểu tượng 64x64 RGBA PNG (<= 256 KiB)
     config/                   # Tầng 1: dữ liệu gameplay (máy chủ đồng bộ xuống client)
       items.json
       food.json
@@ -69,8 +70,9 @@ mods/
 ```
 
 - `id` chỉ dùng ký tự `[a-z0-9_]` dài `2..48` ký tự.
+- `pack.png` (tùy chọn) hiển thị làm biểu tượng riêng của gói mod trên màn hình **Mod & Gói tài nguyên** (nên dùng PNG 64×64, tối đa `256 KiB`; nếu không có sẽ dùng biểu tượng khối lập phương mặc định).
 - File nén `.zip` / `.cpack` bị kiểm tra chặn path traversal (zip-slip), giới hạn `32 MiB` giải nén, tối đa `512` mục và chỉ cho phép phần mở rộng an toàn (`.json`, `.ini`, `.ogg`, `.png`, `.txt`, `.md`).
-- Thứ tự tải tự động sắp xếp topo theo `dependencies`, ưu tiên `loadOrder` và `id` (mod tải sau ghi đè mod trước).
+- Thứ tự tải tự động sắp xếp topo theo `dependencies`, ưu tiên `loadOrder` và `id` (mod tải sau ghi đè mod trước). Nếu thiếu `dependencies` hoặc lệch `carbonApiVersion`, card mod trong Settings sẽ hiện cảnh báo màu hổ phách.
 
 ## 3. Tầng 1 — Gói Dữ Liệu Gameplay (`config/*.json`)
 
@@ -94,4 +96,18 @@ Các tệp trong `config/` được trộn (merge) tự động lên dữ liệu
 - **Điều kiện**: `minLevel`, `worldId`, `isNight`, `isBloodMoon`, `monsterId`, `chance`.
 - **Hành động**: `announce`, `reply`, `grant_item`, `grant_gold`, `grant_xp`, `apply_effect`, `summon_monster`, `set_weather`, `set_night_event`.
 - **An toàn**: mod không thể chiếm quyền lệnh hệ thống có sẵn (như `/op`, `/ban`, `/stop`), và mỗi lần kích hoạt sự kiện bị giới hạn tối đa `64` bước thực thi.
-- Gõ `/mods` trong chat để xem các mod đang chạy và `/reload` để tải lại cấu hình.
+- Gõ `/mods` trong chat để xem các mod đang chạy và `/reload` để tải lại đồng bộ cả config, script lẫn gói tài nguyên gửi cho client đang online.
+
+## 6. Đồng Bộ Resource Pack Server → Client & Quản Lý Trong Game
+
+- Khi đăng nhập máy chủ (hoặc admin chạy `/reload`), server tự quét `assets/{art,audio,vfx,localization}`, gửi `ModAssetManifest` để client chỉ tải các tệp còn thiếu về `cache/server-packs/<hash>` (có thanh tiến trình trực tiếp), nạp tạm cho phiên chơi và tự gỡ khi ngắt kết nối (xem [ADR-071](../adr/ADR-071-mod-asset-sync-hot-reload-and-client-settings.md)).
+- Người chơi có thể bật/tắt và sắp xếp mức độ ưu tiên gói cục bộ bằng màn hình **Mod & Gói tài nguyên** 2 cột (`Khả dụng` ↔ `Đang dùng`) ngay trong **Tùy chọn** hoặc menu tạm dừng **`[ESC]`**.
+
+## 7. Công Cụ Đóng Gói & Kiểm Tra (`Carbon.ModTool`)
+
+Kiểm tra cấu trúc gói mod hoặc đóng gói thành `.cpack` (tự kiểm tra giải nén sandbox trước khi xuất file):
+
+```bash
+dotnet run --project tools/mod-tool/Carbon.ModTool -- validate mods/my_mod
+dotnet run --project tools/mod-tool/Carbon.ModTool -- pack mods/my_mod --out dist/my_mod-1.0.0.cpack
+```

@@ -46,12 +46,6 @@ internal static class PersistenceStoreSql
         FROM world_chunk_deltas;
         """;
 
-    internal const string ChunkDeltaLoadForWorldSql = """
-        SELECT chunk_x, chunk_y, revision, generator_version, payload, updated_at_utc, world_id
-        FROM world_chunk_deltas
-        WHERE world_id = @world_id;
-        """;
-
     internal const string ChunkDeltaUpsertSql = """
         INSERT INTO world_chunk_deltas (world_id, chunk_x, chunk_y, revision, generator_version, payload, updated_at_utc)
         VALUES (@world_id, @cx, @cy, @rev, @ver, @payload, @updated)

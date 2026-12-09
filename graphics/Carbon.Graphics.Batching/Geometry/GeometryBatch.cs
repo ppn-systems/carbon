@@ -26,6 +26,28 @@ public sealed class GeometryBatch : IDisposable
     /// <summary>Largest convex polygon accepted by <see cref="FillConvexPolygonBanded"/>.</summary>
     public const int MaxBandedVertices = ConvexBandClipper.MaxInputVertices;
 
+    private const int MaxLutSegments = 64;
+    private static readonly Vector2[][] s_unitCircleLut = BuildUnitCircleLut(MaxLutSegments);
+
+    private static Vector2[][] BuildUnitCircleLut(int maxSegments)
+    {
+        Vector2[][] table = new Vector2[maxSegments][];
+        for (int s = 3; s < maxSegments; s++)
+        {
+            Vector2[] points = new Vector2[s];
+            float step = MathF.PI * 2.0f / s;
+            for (int i = 0; i < s; i++)
+            {
+                float angle = i * step;
+                points[i] = new Vector2(MathF.Cos(angle), MathF.Sin(angle));
+            }
+
+            table[s] = points;
+        }
+
+        return table;
+    }
+
     private readonly IGraphicsDevice _device;
     private readonly GlStateCache _stateCache;
     private readonly VertexBuffer<VertexColor> _vbo;
@@ -34,13 +56,15 @@ public sealed class GeometryBatch : IDisposable
     private readonly IShader _colorShader;
 
     private readonly VertexColor[] _vertices = new VertexColor[MaxVertices];
-    private readonly uint[] _indices = new uint[MaxIndices];
+    private readonly ushort[] _indices = new ushort[MaxIndices];
     private int _vertexCount;
     private int _indexCount;
 
     private bool _hasBegun;
     private BlendState _blendState;
     private Matrix4x4 _transformMatrix;
+    private Matrix4x4 _lastUploadedViewProj;
+    private bool _hasUploadedViewProj;
     private readonly int _uViewProjLocation;
     private bool _disposed;
 
@@ -64,7 +88,7 @@ public sealed class GeometryBatch : IDisposable
         _colorShader = BuiltinShaders.CreateColorShader(device.Gl, _stateCache);
         _uViewProjLocation = _colorShader.GetUniformLocation("uViewProjection");
         _vbo = new VertexBuffer<VertexColor>(device.Gl, _stateCache, MaxVertices, BufferUsage.DynamicDraw);
-        _ebo = new IndexBuffer(device.Gl, _stateCache, MaxIndices, DrawElementsType.UnsignedInt, BufferUsage.DynamicDraw);
+        _ebo = new IndexBuffer(device.Gl, _stateCache, MaxIndices, DrawElementsType.UnsignedShort, BufferUsage.DynamicDraw);
         _vao = new VertexArray(device.Gl, _stateCache);
 
         _vao.AttachVertexBuffer(_vbo, VertexColor.Layout);
@@ -179,7 +203,7 @@ public sealed class GeometryBatch : IDisposable
         this.EnsureActive();
         this.EnsureCapacity(3, 3);
 
-        uint baseIndex = (uint)_vertexCount;
+        ushort baseIndex = (ushort)_vertexCount;
         uint packedColor = color.PackedValue;
 
         _vertices[_vertexCount++] = new VertexColor(p0.X, p0.Y, depth, packedColor);
@@ -187,8 +211,8 @@ public sealed class GeometryBatch : IDisposable
         _vertices[_vertexCount++] = new VertexColor(p2.X, p2.Y, depth, packedColor);
 
         _indices[_indexCount++] = baseIndex;
-        _indices[_indexCount++] = baseIndex + 1;
-        _indices[_indexCount++] = baseIndex + 2;
+        _indices[_indexCount++] = (ushort)(baseIndex + 1);
+        _indices[_indexCount++] = (ushort)(baseIndex + 2);
     }
 
     /// <summary>
@@ -206,14 +230,14 @@ public sealed class GeometryBatch : IDisposable
         this.EnsureActive();
         this.EnsureCapacity(3, 3);
 
-        uint baseIndex = (uint)_vertexCount;
+        ushort baseIndex = (ushort)_vertexCount;
         _vertices[_vertexCount++] = new VertexColor(p0.X, p0.Y, depth, c0.PackedValue);
         _vertices[_vertexCount++] = new VertexColor(p1.X, p1.Y, depth, c1.PackedValue);
         _vertices[_vertexCount++] = new VertexColor(p2.X, p2.Y, depth, c2.PackedValue);
 
         _indices[_indexCount++] = baseIndex;
-        _indices[_indexCount++] = baseIndex + 1;
-        _indices[_indexCount++] = baseIndex + 2;
+        _indices[_indexCount++] = (ushort)(baseIndex + 1);
+        _indices[_indexCount++] = (ushort)(baseIndex + 2);
     }
 
     /// <summary>
@@ -230,15 +254,63 @@ public sealed class GeometryBatch : IDisposable
         this.EnsureActive();
         ArgumentOutOfRangeException.ThrowIfLessThan(segments, 3, nameof(segments));
 
-        float angleStep = MathF.PI * 2.0f / segments;
-        Vector2 previousPoint = center + new Vector2(radius, 0f);
-
-        for (int i = 1; i <= segments; i++)
+        thickness = MathF.Max(thickness, this.MinLineThickness);
+        if (thickness <= 0.00001f)
         {
-            float angle = i * angleStep;
-            Vector2 currentPoint = center + new Vector2(MathF.Cos(angle) * radius, MathF.Sin(angle) * radius);
-            this.DrawLine(previousPoint, currentPoint, color, thickness, depth);
-            previousPoint = currentPoint;
+            return;
+        }
+
+        float half = thickness * 0.5f;
+        float outerR = radius + half;
+        float innerR = MathF.Max(0f, radius - half);
+        uint packedColor = color.PackedValue;
+
+        this.EnsureCapacity(segments * 2, segments * 6);
+        ushort baseIndex = (ushort)_vertexCount;
+
+        if ((uint)segments < (uint)s_unitCircleLut.Length)
+        {
+            Vector2[] unit = s_unitCircleLut[segments];
+            for (int i = 0; i < segments; i++)
+            {
+                float ux = unit[i].X;
+                float uy = unit[i].Y;
+                _vertices[_vertexCount++] = new VertexColor(center.X + (ux * outerR), center.Y + (uy * outerR), depth, packedColor);
+                _vertices[_vertexCount++] = new VertexColor(center.X + (ux * innerR), center.Y + (uy * innerR), depth, packedColor);
+            }
+        }
+        else
+        {
+            float angleStep = MathF.PI * 2.0f / segments;
+            float cosStep = MathF.Cos(angleStep);
+            float sinStep = MathF.Sin(angleStep);
+            float c = 1f;
+            float s = 0f;
+            for (int i = 0; i < segments; i++)
+            {
+                _vertices[_vertexCount++] = new VertexColor(center.X + (c * outerR), center.Y + (s * outerR), depth, packedColor);
+                _vertices[_vertexCount++] = new VertexColor(center.X + (c * innerR), center.Y + (s * innerR), depth, packedColor);
+                float nextC = (c * cosStep) - (s * sinStep);
+                float nextS = (s * cosStep) + (c * sinStep);
+                c = nextC;
+                s = nextS;
+            }
+        }
+
+        for (int i = 0; i < segments; i++)
+        {
+            int next = (i + 1) % segments;
+            ushort o0 = (ushort)(baseIndex + (i * 2));
+            ushort i0 = (ushort)(o0 + 1);
+            ushort o1 = (ushort)(baseIndex + (next * 2));
+            ushort i1 = (ushort)(o1 + 1);
+
+            _indices[_indexCount++] = o0;
+            _indices[_indexCount++] = o1;
+            _indices[_indexCount++] = i1;
+            _indices[_indexCount++] = i1;
+            _indices[_indexCount++] = i0;
+            _indices[_indexCount++] = o0;
         }
     }
 
@@ -250,36 +322,8 @@ public sealed class GeometryBatch : IDisposable
     /// <param name="color">Fill color.</param>
     /// <param name="segments">Number of triangle segments.</param>
     /// <param name="depth">Depth coordinate.</param>
-    public void FillCircle(Vector2 center, float radius, ColorRgba color, int segments = 32, float depth = 0f)
-    {
-        this.EnsureActive();
-        ArgumentOutOfRangeException.ThrowIfLessThan(segments, 3, nameof(segments));
-
-        this.EnsureCapacity(segments + 1, segments * 3);
-
-        uint packedColor = color.PackedValue;
-        uint centerIndex = (uint)_vertexCount;
-        _vertices[_vertexCount++] = new VertexColor(center.X, center.Y, depth, packedColor);
-
-        float angleStep = MathF.PI * 2.0f / segments;
-        uint firstPerimeterIndex = (uint)_vertexCount;
-
-        for (int i = 0; i < segments; i++)
-        {
-            float angle = i * angleStep;
-            float px = center.X + (MathF.Cos(angle) * radius);
-            float py = center.Y + (MathF.Sin(angle) * radius);
-            _vertices[_vertexCount++] = new VertexColor(px, py, depth, packedColor);
-        }
-
-        for (uint i = 0; i < (uint)segments; i++)
-        {
-            uint next = (i + 1) % (uint)segments;
-            _indices[_indexCount++] = centerIndex;
-            _indices[_indexCount++] = firstPerimeterIndex + i;
-            _indices[_indexCount++] = firstPerimeterIndex + next;
-        }
-    }
+    public void FillCircle(Vector2 center, float radius, ColorRgba color, int segments = 32, float depth = 0f) =>
+        this.FillRadialGradient(center, radius, color, color, segments, scaleY: 1f, depth);
 
     /// <summary>
     /// Draws a filled circle whose colour blends from <paramref name="innerColor"/> at the centre to
@@ -300,23 +344,50 @@ public sealed class GeometryBatch : IDisposable
         this.EnsureCapacity(segments + 1, segments * 3);
 
         uint rimColor = outerColor.PackedValue;
-        uint centerIndex = (uint)_vertexCount;
+        ushort centerIndex = (ushort)_vertexCount;
         _vertices[_vertexCount++] = new VertexColor(center.X, center.Y, depth, innerColor.PackedValue);
 
-        float angleStep = MathF.PI * 2.0f / segments;
-        uint firstPerimeterIndex = (uint)_vertexCount;
-        for (int i = 0; i < segments; i++)
+        ushort firstPerimeterIndex = (ushort)_vertexCount;
+        float scaledRadiusY = radius * scaleY;
+        if ((uint)segments < (uint)s_unitCircleLut.Length)
         {
-            float angle = i * angleStep;
-            _vertices[_vertexCount++] = new VertexColor(center.X + (MathF.Cos(angle) * radius), center.Y + (MathF.Sin(angle) * radius * scaleY), depth, rimColor);
+            Vector2[] unit = s_unitCircleLut[segments];
+            for (int i = 0; i < segments; i++)
+            {
+                _vertices[_vertexCount++] = new VertexColor(
+                    center.X + (unit[i].X * radius),
+                    center.Y + (unit[i].Y * scaledRadiusY),
+                    depth,
+                    rimColor);
+            }
+        }
+        else
+        {
+            float angleStep = MathF.PI * 2.0f / segments;
+            float cosStep = MathF.Cos(angleStep);
+            float sinStep = MathF.Sin(angleStep);
+            float c = 1f;
+            float s = 0f;
+            for (int i = 0; i < segments; i++)
+            {
+                _vertices[_vertexCount++] = new VertexColor(
+                    center.X + (c * radius),
+                    center.Y + (s * scaledRadiusY),
+                    depth,
+                    rimColor);
+                float nextC = (c * cosStep) - (s * sinStep);
+                float nextS = (s * cosStep) + (c * sinStep);
+                c = nextC;
+                s = nextS;
+            }
         }
 
-        for (uint i = 0; i < (uint)segments; i++)
+        for (int i = 0; i < segments; i++)
         {
-            uint next = (i + 1) % (uint)segments;
+            int next = (i + 1) % segments;
             _indices[_indexCount++] = centerIndex;
-            _indices[_indexCount++] = firstPerimeterIndex + i;
-            _indices[_indexCount++] = firstPerimeterIndex + next;
+            _indices[_indexCount++] = (ushort)(firstPerimeterIndex + i);
+            _indices[_indexCount++] = (ushort)(firstPerimeterIndex + next);
         }
     }
 
@@ -338,7 +409,7 @@ public sealed class GeometryBatch : IDisposable
         int triangleCount = points.Length - 2;
         this.EnsureCapacity(points.Length, triangleCount * 3);
 
-        uint baseIndex = (uint)_vertexCount;
+        ushort baseIndex = (ushort)_vertexCount;
         uint packedColor = color.PackedValue;
 
         for (int i = 0; i < points.Length; i++)
@@ -346,11 +417,11 @@ public sealed class GeometryBatch : IDisposable
             _vertices[_vertexCount++] = new VertexColor(points[i].X, points[i].Y, depth, packedColor);
         }
 
-        for (uint i = 1; i < (uint)(points.Length - 1); i++)
+        for (ushort i = 1; i < (ushort)(points.Length - 1); i++)
         {
             _indices[_indexCount++] = baseIndex;
-            _indices[_indexCount++] = baseIndex + i;
-            _indices[_indexCount++] = baseIndex + i + 1;
+            _indices[_indexCount++] = (ushort)(baseIndex + i);
+            _indices[_indexCount++] = (ushort)(baseIndex + i + 1);
         }
     }
 
@@ -401,9 +472,11 @@ public sealed class GeometryBatch : IDisposable
         }
 
         _colorShader.Bind();
-        if (_uViewProjLocation != -1)
+        if (_uViewProjLocation != -1 && (!_hasUploadedViewProj || _lastUploadedViewProj != _transformMatrix))
         {
             _colorShader.SetUniform(_uViewProjLocation, in _transformMatrix);
+            _lastUploadedViewProj = _transformMatrix;
+            _hasUploadedViewProj = true;
         }
 
         _stateCache.SetBlendState(in _blendState);
@@ -413,7 +486,7 @@ public sealed class GeometryBatch : IDisposable
         _vbo.ReplaceData(_vertices.AsSpan(0, _vertexCount));
         _ebo.ReplaceData(_indices.AsSpan(0, _indexCount));
 
-        _device.DrawElements(PrimitiveType.Triangles, (uint)_indexCount, DrawElementsType.UnsignedInt);
+        _device.DrawElements(PrimitiveType.Triangles, (uint)_indexCount, DrawElementsType.UnsignedShort);
 
         _vertexCount = 0;
         _indexCount = 0;
@@ -449,7 +522,7 @@ public sealed class GeometryBatch : IDisposable
     {
         this.EnsureCapacity(4, 6);
 
-        uint baseIndex = (uint)_vertexCount;
+        ushort baseIndex = (ushort)_vertexCount;
         uint packedColor = color.PackedValue;
 
         _vertices[_vertexCount++] = new VertexColor(p0.X, p0.Y, depth, packedColor);
@@ -457,12 +530,12 @@ public sealed class GeometryBatch : IDisposable
         _vertices[_vertexCount++] = new VertexColor(p2.X, p2.Y, depth, packedColor);
         _vertices[_vertexCount++] = new VertexColor(p3.X, p3.Y, depth, packedColor);
 
-        _indices[_indexCount++] = baseIndex + 0;
-        _indices[_indexCount++] = baseIndex + 1;
-        _indices[_indexCount++] = baseIndex + 2;
-        _indices[_indexCount++] = baseIndex + 2;
-        _indices[_indexCount++] = baseIndex + 3;
-        _indices[_indexCount++] = baseIndex + 0;
+        _indices[_indexCount++] = baseIndex;
+        _indices[_indexCount++] = (ushort)(baseIndex + 1);
+        _indices[_indexCount++] = (ushort)(baseIndex + 2);
+        _indices[_indexCount++] = (ushort)(baseIndex + 2);
+        _indices[_indexCount++] = (ushort)(baseIndex + 3);
+        _indices[_indexCount++] = baseIndex;
     }
 
     private void EnsureCapacity(int neededVertices, int neededIndices)

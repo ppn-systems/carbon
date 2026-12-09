@@ -7,7 +7,7 @@ namespace Carbon.Maps.Building.Rooms;
 
 /// <summary>
 /// Domain value object encapsulating the geometry, boundary, and indoor classification of a detected room.
-/// Follows RimWorld colony room metrics.
+/// Follows colony-style room metrics.
 /// </summary>
 public sealed class RoomEnclosure
 {

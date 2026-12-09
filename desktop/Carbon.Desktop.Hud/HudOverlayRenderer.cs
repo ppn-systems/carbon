@@ -39,6 +39,7 @@ using Carbon.Desktop.Hud.Water;
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Hud.Settings;
 using Carbon.Desktop.Hud.Banners;
+using Carbon.Desktop.Ui.Menu.Widgets;
 using Carbon.Desktop.Hud.Minimap.WorldMap;
 using Carbon.Desktop.Hud.Build;
 using Carbon.Desktop.Hud.Clock;
@@ -77,12 +78,15 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
     private readonly BuildPaletteWidget _buildPalette = new();
     private readonly ToastFeedWidget _toasts = new();
     private readonly ConnectionBannerWidget _connectionBanner = new();
+    private readonly ModAssetSyncBannerWidget _modSyncBanner = new();
+    private readonly ModPackIconCache _modIconCache = new();
     private readonly OnboardingHintWidget _onboardingWidget = new();
     private readonly LevelUpBannerWidget _levelUp = new();
     private readonly WorldEventBannerWidget _worldEventBanner = new();
     private readonly OnboardingTracker _onboarding;
     private ushort _lastSeenLevel;
     private readonly StatusEffectStripWidget _statusStrip = new();
+    private readonly InteractionPromptWidget _interactionPrompt = new();
     private readonly DamageVignetteWidget _vignette = new();
     private readonly ChatPanelWidget _chat;
     private readonly SocialModalWidget _social;
@@ -189,6 +193,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
     public void UpdateVectorArt(IVectorArtLibrary? art)
     {
         _art = art;
+        _modIconCache.Clear();
         this.Input.UpdateVectorArt(art);
     }
 
@@ -348,8 +353,8 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
         _chat.HandleTypingKeys(session, upPressed, downPressed, tabPressed, shiftHeld);
 
     /// <summary>Updates chunk exploration history, last-death capture, arrival checks, and async disk save.</summary>
-    public void UpdateExploration(IWorldReadModel world, float frameDt) =>
-        _exploration.UpdateExploration(world, _art, _toasts, frameDt);
+    public void UpdateExploration(IWorldReadModel world, float frameDt, int maxChunksToBake = 4) =>
+        _exploration.UpdateExploration(world, _art, _toasts, frameDt, maxChunksToBake);
 
     /// <summary>Queues a brief fading notification toast on the right edge of the HUD.</summary>
     /// <param name="message">The localized line.</param>
@@ -395,9 +400,6 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
         get => _forgeModal.EnchantMode;
         set => _forgeModal.EnchantMode = value;
     }
-
-    /// <summary>Shows an Enchant tab result without a server (screenshot previews).</summary>
-    public void PreviewEnchantResult(EnchantOutcomeView result) => _forgeModal.Enchanting.Preview(result);
 
     /// <summary>Picks a scroll choice on the Enchant tab (screenshot previews).</summary>
     public void PickEnchantScroll(int choice) => _forgeModal.Enchanting.Pick(choice);
@@ -465,6 +467,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
         _toasts.Step(frameDt);
         _worldEventBanner.Update(world.AuthoritativeNightEvent, world.AuthoritativeNightEventPhase, frameDt);
         _connectionBanner.Update(_state.LinkPreview ?? world.LinkState, frameDt);
+        _modSyncBanner.Update(_state.ModSyncPreview ?? world.ModAssetSyncProgress, _connectionBanner.IsVisible, frameDt);
         this.StepOnboarding(world, frameDt);
         _exploration.TrackWorldTransition(world);
 
@@ -558,7 +561,9 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
             viewportWidth,
             viewportHeight,
             mouseScreenPos,
-            _animTime);
+            _animTime,
+            _modIconCache,
+            _resources.Device);
 
         // The death screen covers everything else while the player is dead (ADR-031).
         if ((_state.DeathPreview ?? world.LocalDeath) is DeathView death)
@@ -576,6 +581,11 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
         if (_connectionBanner.IsVisible)
         {
             this.DrawElements(HudComposition.ConnectionBanner, spriteBatch, screenProj, in frame);
+        }
+
+        if (_modSyncBanner.IsVisible)
+        {
+            this.DrawElements(HudComposition.ModAssetSyncBanner, spriteBatch, screenProj, in frame);
         }
 
         if (_exploration.AirshipFlightRemaining > 0f)
@@ -663,12 +673,11 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
                     f.World.AuthoritativeNightEventPhase);
                 break;
             case HudElement.Minimap:
+                MinimapRadarWidget.DrawNavigationBannerSkin(spriteBatch, _resources.UiSkin, f.ViewportWidth, this.Settings.ShowMinimap, _exploration.Archive);
                 if (this.Settings.ShowMinimap)
                 {
                     _minimap.DrawSkin(spriteBatch, _resources.UiSkin, f.World, _art, f.ViewportWidth);
                 }
-
-                MinimapRadarWidget.DrawNavigationBannerSkin(spriteBatch, _resources.UiSkin, f.ViewportWidth, this.Settings.ShowMinimap, _exploration.Archive);
                 break;
             case HudElement.Hotbar:
                 _hotbar.DrawSkin(spriteBatch, _resources.UiSkin, f.World, f.ViewportWidth, f.ViewportHeight, hideHotbarSlots: this.IsBuildPaletteVisible);
@@ -697,7 +706,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
                 if (!_state.HasActiveModal && _state.InteractPrompt is InteractionPrompt prompt)
                 {
                     InteractionPrompt onCanvas = prompt with { ScreenAnchor = _resources.UiScale.ToCanvas(prompt.ScreenAnchor) };
-                    InteractionPromptWidget.DrawSkin(spriteBatch, _resources.UiSkin, f.Font, in onCanvas);
+                    _interactionPrompt.DrawSkin(spriteBatch, _resources.UiSkin, f.Font, in onCanvas);
                 }
 
                 break;
@@ -716,6 +725,9 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
                 break;
             case HudElement.ConnectionBanner:
                 _connectionBanner.DrawSkin(spriteBatch, _resources.UiSkin, f.Font, f.ViewportWidth);
+                break;
+            case HudElement.ModAssetSyncBanner:
+                _modSyncBanner.DrawSkin(spriteBatch, _resources.UiSkin, f.Font, f.ViewportWidth);
                 break;
             case HudElement.Chat:
                 _chat.DrawSkin(spriteBatch, _resources.UiSkin, f.Fonts.Ui, f.ViewportWidth, f.ViewportHeight);
@@ -755,7 +767,6 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
                     f.ViewportWidth,
                     this.Settings.ShowMinimap,
                     f.World.AuthoritativeTimeHour,
-                    f.World.AuthoritativeIsNight,
                     f.World.AuthoritativeMoonPhase,
                     f.World.AuthoritativeNightEvent,
                     f.World.AuthoritativeNightEventPhase);
@@ -801,6 +812,10 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
                 break;
             case HudElement.Toasts:
             case HudElement.ConnectionBanner:
+                break;
+            case HudElement.ModAssetSyncBanner:
+                _modSyncBanner.DrawGeometry(_resources.GeometryBatch, f.Font, f.ViewportWidth);
+                break;
             case HudElement.OnboardingHint:
             case HudElement.LevelUpBanner:
             case HudElement.WorldEventBanner:
@@ -873,7 +888,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
                 if (!_state.HasActiveModal && _state.InteractPrompt is InteractionPrompt prompt)
                 {
                     InteractionPrompt onCanvas = prompt with { ScreenAnchor = _resources.UiScale.ToCanvas(prompt.ScreenAnchor) };
-                    InteractionPromptWidget.DrawText(spriteBatch, f.Fonts.Ui, in onCanvas);
+                    _interactionPrompt.DrawText(spriteBatch, f.Fonts.Ui, in onCanvas);
                 }
 
                 break;
@@ -902,6 +917,9 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
                 break;
             case HudElement.ConnectionBanner:
                 _connectionBanner.DrawText(spriteBatch, f.Font, f.ViewportWidth);
+                break;
+            case HudElement.ModAssetSyncBanner:
+                _modSyncBanner.DrawText(spriteBatch, f.Font, f.ViewportWidth);
                 break;
             case HudElement.Chat:
                 _chat.DrawText(spriteBatch, f.Fonts.Ui, f.Fonts.NumericCaption, f.ViewportWidth, f.ViewportHeight, f.World.LocalPlayerDiamonds);
@@ -998,6 +1016,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
         if (!_disposed)
         {
             _exploration.Archive.TrySave(force: true);
+            _modIconCache.Dispose();
             _worldMap.Dispose();
             _minimap.Dispose();
             _resources.Dispose();

@@ -13,4 +13,5 @@ public sealed record DiscoveredModEntry(
     bool HasAssets,
     bool HasScripts,
     bool IsArchive,
-    string RootDirectory);
+    string RootDirectory,
+    string? PackIconPath = null);

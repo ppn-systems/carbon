@@ -96,7 +96,7 @@ public sealed class SurvivalConfigTests
 
             if (food.Quality == FoodQuality.Raw && food.ItemId != "rotten_food")
             {
-                food.IsPerishable.Should().BeTrue($"raw '{food.ItemId}' must spoil (RimWorld-style food chain)");
+                food.IsPerishable.Should().BeTrue($"raw '{food.ItemId}' must spoil (tiered food spoilage chain)");
             }
         }
 
