@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Contracts.Entities;
+using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Hud.Vitals;
 using Carbon.Desktop.Ui.Fonts;
@@ -150,7 +151,7 @@ internal sealed class BossHealthBarWidget
 
         float panelX = MathF.Floor((viewportWidth - BarW) * 0.5f);
         ColorRgba outline = UiPalette.TextOutline;
-        string name = string.IsNullOrEmpty(_boss.Name) ? "Boss" : _boss.Name;
+        string name = string.IsNullOrEmpty(_boss.Name) ? GameText.Get("monster.rank.boss") : _boss.Name;
         NineSliceUiSkin.DrawCenteredText(spriteBatch, fonts.Display, name.AsSpan(), new RectangleF(panelX + 20f, Top + 6f, BarW - 40f, 22f), UiPalette.TextWarm, outline, 1f);
 
         int cur = (int)MathF.Ceiling(_boss.CurrentHealth);
