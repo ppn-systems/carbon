@@ -126,7 +126,7 @@ public sealed class MenuScreensTests : IDisposable
     {
         StartMenuModel model = new();
         model.Focus.Should().Be(StartMenuAction.Singleplayer, "Singleplayer starts focused");
-        StartMenuAction[] seen = new StartMenuAction[6];
+        StartMenuAction[] seen = new StartMenuAction[7];
         for (int i = 0; i < seen.Length; i++)
         {
             seen[i] = model.Focus;
@@ -139,11 +139,12 @@ public sealed class MenuScreensTests : IDisposable
             StartMenuAction.Language,
             StartMenuAction.Options,
             StartMenuAction.Quit,
+            StartMenuAction.Profile,
             StartMenuAction.Singleplayer);
         model.MoveFocus(reverse: true);
         model.Focus.Should().Be(StartMenuAction.Singleplayer, "Up steps back one button");
         model.MoveFocus(reverse: true);
-        model.Focus.Should().Be(StartMenuAction.Quit, "Up from the first button wraps to Quit");
+        model.Focus.Should().Be(StartMenuAction.Profile, "Up from the first button wraps to Profile");
     }
 
     [Fact]
@@ -174,16 +175,21 @@ public sealed class MenuScreensTests : IDisposable
         RectangleF lang = start.ButtonBounds(StartMenuAction.Language);
         RectangleF options = start.ButtonBounds(StartMenuAction.Options);
         RectangleF quit = start.ButtonBounds(StartMenuAction.Quit);
+        RectangleF profile = start.ButtonBounds(StartMenuAction.Profile);
 
         multi.Width.Should().Be(single.Width);
         multi.Height.Should().Be(single.Height);
         lang.Y.Should().Be(options.Y);
         quit.Y.Should().Be(options.Y);
+        profile.Y.Should().Be(quit.Y);
         options.X.Should().Be(single.X);
         quit.Right.Should().BeApproximately(single.Right, 0.01f);
         options.Width.Should().BeApproximately(quit.Width, 1f);
         lang.Right.Should().BeLessThan(options.X);
         lang.Width.Should().Be(lang.Height);
+        profile.X.Should().BeGreaterThan(quit.Right);
+        profile.Width.Should().Be(profile.Height);
+        (profile.X - quit.Right).Should().BeApproximately(options.X - lang.Right, 0.01f);
     }
 
     [Fact]

@@ -323,7 +323,7 @@ public sealed partial class MultiplayerSession
     }
 
     /// <inheritdoc/>
-    public async Task<(bool Succeeded, string Message)> EnterWorldAsync(Guid characterId, CancellationToken ct = default)
+    public async Task<(bool Succeeded, string Message)> EnterWorldAsync(Guid characterId, CharacterLook? look = null, CancellationToken ct = default)
     {
         if (characterId == Guid.Empty)
         {
@@ -352,6 +352,20 @@ public sealed partial class MultiplayerSession
 
         using PacketScope<CharacterSelect> selectLease = PacketFactory<CharacterSelect>.Acquire();
         selectLease.Value.CharacterId = characterId;
+        if (look is CharacterLook desiredLook)
+        {
+            selectLease.Value.HasLook = true;
+            selectLease.Value.RaceId = desiredLook.RaceId;
+            selectLease.Value.BodyType = desiredLook.BodyType;
+            selectLease.Value.AppearanceOptions = desiredLook.ToOptionArray();
+        }
+        else
+        {
+            selectLease.Value.HasLook = false;
+            selectLease.Value.RaceId = 0;
+            selectLease.Value.BodyType = 0;
+            selectLease.Value.AppearanceOptions = [];
+        }
 
         using CharacterEnterWorld enter = await tcp.RequestAsync<CharacterEnterWorld>(
             selectLease.Value,
@@ -494,7 +508,7 @@ public sealed partial class MultiplayerSession
             selectedCharacterId = updated[0].CharacterId;
         }
 
-        (bool entered, string enterMsg) = await this.EnterWorldAsync(selectedCharacterId, ct).ConfigureAwait(false);
+        (bool entered, string enterMsg) = await this.EnterWorldAsync(selectedCharacterId, ct: ct).ConfigureAwait(false);
         if (!entered)
         {
             throw new InvalidOperationException(enterMsg);

@@ -24,8 +24,8 @@ namespace Carbon.Application.Identity;
 /// </summary>
 internal sealed class CharacterCreator
 {
-    /// <summary>Maximum number of characters permitted per account.</summary>
-    public const int MaxCharactersPerAccount = 4;
+    /// <summary>Maximum number of characters permitted per account (ADR-074).</summary>
+    public const int MaxCharactersPerAccount = 1;
 
     private const byte SelectedSlot = 2;
 

@@ -158,16 +158,17 @@ public sealed class UiScaleTests : IDisposable
     }
 
     [Fact]
-    public void CharacterSelectScene_AtFullHd_MapsAClickToTheTurnButtonAsDrawn()
+    public void ProfileScene_AtFullHd_MapsAClickToTheTurnButtonAsDrawn()
     {
-        // Turn right sits at (684, 568) on the 1280x720 canvas (CharacterSelectSceneTests); at 1.5x it is drawn at 1.5 times that.
-        CharacterSelectScene scene = this.Own(new CharacterSelectScene(this.Flow()));
+        ProfileScene scene = this.Own(new ProfileScene(this.Flow()));
         scene.Enter(_context);
         scene.Update(_context, 0.016);
         scene.UiScale.Should().Be(1.5f);
         int before = scene.TurnIndex;
+        RectangleF turnRight = scene.TurnRightButtonBounds;
+        Vector2 turnCentre = new(turnRight.X + (turnRight.Width * 0.5f), turnRight.Y + (turnRight.Height * 0.5f));
 
-        this.Click(new Vector2(684f, 568f) * 1.5f);
+        this.Click(turnCentre * 1.5f);
         scene.Update(_context, 0.016);
 
         scene.TurnIndex.Should().NotBe(before, "the click lands on the turn button as drawn at 1.5x");
@@ -176,7 +177,7 @@ public sealed class UiScaleTests : IDisposable
     public static TheoryData<string, int, int, float> Screens()
     {
         TheoryData<string, int, int, float> data = [];
-        foreach (string screen in new[] { "start", "singleplayer", "language", "options", "mods", "login", "register", "server", "characters" })
+        foreach (string screen in new[] { "start", "singleplayer", "language", "options", "mods", "login", "register", "server", "profile" })
         {
             data.Add(screen, 1280, 720, 1f);
             data.Add(screen, 1920, 1080, 1.5f);
@@ -193,7 +194,7 @@ public sealed class UiScaleTests : IDisposable
         MenuFlow flow = this.Flow();
         (float uiScale, RectangleF panel) = screen switch
         {
-            "characters" => this.Settle(new CharacterSelectScene(flow), s => (s.UiScale, s.PanelBounds)),
+            "profile" => this.Settle(new ProfileScene(flow), s => (s.UiScale, s.PanelBounds)),
             "start" => this.Settle(new StartScene(flow), s => (s.UiScale, s.PanelBounds)),
             "singleplayer" => this.Settle(new SingleplayerWorldScene(flow), s => (s.UiScale, s.PanelBounds)),
             "language" => this.Settle(new LanguageScene(flow), s => (s.UiScale, s.PanelBounds)),
@@ -479,7 +480,7 @@ public sealed class UiScaleTests : IDisposable
     }
 
     private MenuFlow Flow(Func<float?>? readChoice = null) =>
-        this.Own(new MenuFlow(_session, new DesktopOptions(), new Camera2D(1280f, 720f), Substitute.For<IRememberedAccountStore>(), ServerDirectory.FromIni(null, "127.0.0.1", 7777), new SilentProbe(), readChoice));
+        this.Own(new MenuFlow(_session, new DesktopOptions(), new Camera2D(1280f, 720f), Substitute.For<IRememberedAccountStore>(), ServerDirectory.FromIni(null, "127.0.0.1", 7777), new SilentProbe(), readChoice, loadProfileSettings: static () => new UiSettings()));
 
     private (float Scale, RectangleF Panel) Settle<TScene>(TScene scene, Func<TScene, (float, RectangleF)> read)
         where TScene : GameScene

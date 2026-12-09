@@ -219,7 +219,7 @@ internal sealed class RecordingWorldSession : IWorldSession
     public Task InitializeAsync(CancellationToken ct = default) => Unused<Task>();
     public Task<IReadOnlyList<CharacterRosterEntry>> ListCharactersAsync(CancellationToken ct = default) => Unused<Task<IReadOnlyList<CharacterRosterEntry>>>();
     public Task<(bool Succeeded, string Message)> CreateCharacterAsync(string characterName, CharacterLook look, CancellationToken ct = default) => Unused<Task<(bool, string)>>();
-    public Task<(bool Succeeded, string Message)> EnterWorldAsync(Guid characterId, CancellationToken ct = default) => Unused<Task<(bool, string)>>();
+    public Task<(bool Succeeded, string Message)> EnterWorldAsync(Guid characterId, CharacterLook? look = null, CancellationToken ct = default) => Unused<Task<(bool, string)>>();
 
     public ProceduralWorldGenerator? TryCreateWorldGenerator(ulong seed) => null;
     public void Update(double dt, Vector2 moveDir, bool sprint, bool jump = false) => Unused<bool>();

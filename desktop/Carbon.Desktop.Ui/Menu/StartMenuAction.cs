@@ -19,4 +19,7 @@ internal enum StartMenuAction
 
     /// <summary>Close the game.</summary>
     Quit,
+
+    /// <summary>Open the Hero Name and Skin profile editor (ADR-074).</summary>
+    Profile,
 }

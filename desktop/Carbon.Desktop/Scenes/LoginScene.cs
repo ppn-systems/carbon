@@ -41,6 +41,7 @@ internal sealed class LoginScene : MenuScene
     private RememberedAccount? _remembered;
     private Task<AuthenticationOutcome>? _pendingAuth;
     private Task<bool>? _pendingRemember;
+    private Task<(bool Succeeded, string Message)>? _pendingEnterWorld;
     private Task? _pendingRevoke;
     private bool _tokenLoginAttempted;
     private string _signedInUser = string.Empty;
@@ -94,7 +95,7 @@ internal sealed class LoginScene : MenuScene
     /// <inheritdoc/>
     protected override string? Header => GameText.Get("login.header.login");
 
-    private bool Busy => _pendingAuth is not null || _pendingRemember is not null;
+    private bool Busy => _pendingAuth is not null || _pendingRemember is not null || _pendingEnterWorld is not null;
 
     /// <inheritdoc/>
     protected override RectangleF Layout(int width, int height)
@@ -430,8 +431,9 @@ internal sealed class LoginScene : MenuScene
 
             if (wasTokenAttempt)
             {
-                ChangeTo(context, () => new CharacterSelectScene(this.Flow));
-                return true;
+                this.SetStatus(GameText.Get("login.status.entering_world"), isError: false);
+                _pendingEnterWorld = this.Flow.EnterWorldWithProfileAsync();
+                return false;
             }
 
             // The password was needed only for this sign-in; clear the field and hide it again.
@@ -440,8 +442,9 @@ internal sealed class LoginScene : MenuScene
             _form.Password = string.Empty;
             if (!_form.RememberMe)
             {
-                ChangeTo(context, () => new CharacterSelectScene(this.Flow));
-                return true;
+                this.SetStatus(GameText.Get("login.status.entering_world"), isError: false);
+                _pendingEnterWorld = this.Flow.EnterWorldWithProfileAsync();
+                return false;
             }
 
             _pendingRemember = this.Flow.RememberAsync(_signedInUser, _signedInServer);
@@ -463,8 +466,33 @@ internal sealed class LoginScene : MenuScene
                 Console.Error.WriteLine($"[Auth] Could not remember the sign-in: {ex.Message}");
             }
 
-            ChangeTo(context, () => new CharacterSelectScene(this.Flow));
-            return true;
+            this.SetStatus(GameText.Get("login.status.entering_world"), isError: false);
+            _pendingEnterWorld = this.Flow.EnterWorldWithProfileAsync();
+            return false;
+        }
+
+        if (_pendingEnterWorld is { IsCompleted: true } enter)
+        {
+            _pendingEnterWorld = null;
+            try
+            {
+                (bool succeeded, string msg) = enter.GetAwaiter().GetResult();
+                if (succeeded)
+                {
+                    this.EnteringWorld = true;
+                    ChangeTo(context, () => new WorldGameplayScene(this.Flow));
+                    return true;
+                }
+
+                _ = this.Flow.Session.LogoutAsync();
+                this.SetStatus(msg, isError: true);
+            }
+            catch (Exception ex) when (ex is not OutOfMemoryException)
+            {
+                Console.Error.WriteLine($"[Auth] World entry failed: {ex.Message}");
+                _ = this.Flow.Session.LogoutAsync();
+                this.SetStatus(GameText.Get("login.status.auth_error"), isError: true);
+            }
         }
 
         return false;

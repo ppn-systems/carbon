@@ -6,6 +6,7 @@ using System.IO;
 using System.Numerics;
 using System.Threading;
 using System.Threading.Tasks;
+using Carbon.Contracts.Identity;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Identity;
 using Carbon.Desktop.Abstractions.Localization;
@@ -18,6 +19,7 @@ using Carbon.Desktop.Menu;
 using Carbon.Desktop.Ui.Menu.Widgets;
 using Carbon.Desktop.Hud;
 using Carbon.Desktop.Scenes;
+using Carbon.Desktop.Tests.Fakes;
 using Carbon.Graphics.Batching.Camera;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.OpenGL.Abstractions;
@@ -72,6 +74,11 @@ public sealed class SingleplayerAndMultiplayerScenesTests : IDisposable, IAsyncD
         _context = new SceneContext(window, new Camera2D(1280f, 720f), _scenes);
         _probe.ProbeAsync(Arg.Any<GameServer>(), Arg.Any<CancellationToken>())
             .Returns(Task.FromResult<TimeSpan?>(TimeSpan.FromMilliseconds(25)));
+        _session.Races.Returns(TestRaces.Synced());
+        _session.ListCharactersAsync(Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult<IReadOnlyList<CharacterRosterEntry>>([new CharacterRosterEntry(Guid.NewGuid(), "adventurer", 1, 1, 0f, 0f)]));
+        _session.EnterWorldAsync(Arg.Any<Guid>(), Arg.Any<CharacterLook?>(), Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult((true, string.Empty)));
 
         FileUserServerStore userStore = new(Path.Combine(_dir, "user_servers.ini"));
         IniDocument shipped = IniDocument.Parse("[server.home]\nname = Home Realm\nhost = 127.0.0.1\nport = 57207\n");
@@ -92,7 +99,8 @@ public sealed class SingleplayerAndMultiplayerScenesTests : IDisposable, IAsyncD
             _servers,
             _probe,
             worlds: _worlds,
-            localWorld: _localWorld);
+            localWorld: _localWorld,
+            loadProfileSettings: static () => new UiSettings());
     }
 
     public void Dispose()
@@ -142,6 +150,12 @@ public sealed class SingleplayerAndMultiplayerScenesTests : IDisposable, IAsyncD
         this.Click(CenterOf(start.ButtonBounds(StartMenuAction.Options)));
         start.Update(_context, 0.016);
         _changes.Should().ContainSingle().Which.Should().BeOfType<MenuSettingsScene>();
+
+        _changes.Clear();
+        this.ClearInput();
+        this.Click(CenterOf(start.ButtonBounds(StartMenuAction.Profile)));
+        start.Update(_context, 0.016);
+        _changes.Should().ContainSingle().Which.Should().BeOfType<ProfileScene>();
     }
 
     [Fact]
@@ -291,7 +305,7 @@ public sealed class SingleplayerAndMultiplayerScenesTests : IDisposable, IAsyncD
         loading.Progress.Should().Be(1f);
         _flow.IsSingleplayer.Should().BeTrue();
         _flow.ActiveLocalWorld.Should().NotBeNull();
-        _changes.Should().ContainSingle().Which.Should().BeOfType<CharacterSelectScene>();
+        _changes.Should().ContainSingle().Which.Should().BeOfType<WorldGameplayScene>();
 
         // Re-open list, verify two-step Delete confirmation.
         _changes.Clear();
@@ -343,7 +357,7 @@ public sealed class SingleplayerAndMultiplayerScenesTests : IDisposable, IAsyncD
     }
 
     [Fact]
-    public async Task WorldLoadingScene_AdvancesChunkColormapAcrossPhasesAndEntersCharacterSelect()
+    public async Task WorldLoadingScene_AdvancesChunkColormapAcrossPhasesAndEntersWorldGameplay()
     {
         LocalWorldEntry world = _worlds.Create("ChunkWorld", 987654321UL);
         TaskCompletionSource<LocalWorldEndpoint> hostGate = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -355,7 +369,7 @@ public sealed class SingleplayerAndMultiplayerScenesTests : IDisposable, IAsyncD
         loading.Enter(_context);
         loading.Update(_context, 0.25);
 
-        loading.Progress.Should().BeGreaterThan(0f).And.BeLessThan(0.6f);
+        loading.Progress.Should().BeGreaterThan(0f).And.BeLessThan(0.5f);
         loading.ChunkGridBounds.Width.Should().Be(loading.ChunkGridBounds.Height);
         _changes.Should().BeEmpty();
 
@@ -367,7 +381,7 @@ public sealed class SingleplayerAndMultiplayerScenesTests : IDisposable, IAsyncD
         }
 
         loading.Progress.Should().Be(1f);
-        _changes.Should().ContainSingle().Which.Should().BeOfType<CharacterSelectScene>();
+        _changes.Should().ContainSingle().Which.Should().BeOfType<WorldGameplayScene>();
     }
 
     [Fact]

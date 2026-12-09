@@ -39,6 +39,7 @@ internal sealed class RegisterScene : MenuScene
     private readonly CachedText _strengthText = new();
 
     private Task<AuthenticationOutcome>? _pendingRegister;
+    private Task<(bool Succeeded, string Message)>? _pendingEnterWorld;
     private RectangleF _card;
 
     public RegisterScene(MenuFlow flow)
@@ -116,7 +117,7 @@ internal sealed class RegisterScene : MenuScene
 
         KeyboardSnapshot kb = context.Input.Keyboard;
         MouseSnapshot mouse = context.Input.Mouse;
-        bool busy = _pendingRegister is not null;
+        bool busy = _pendingRegister is not null || _pendingEnterWorld is not null;
         bool leftDown = mouse.IsButtonDown(MouseButton.Left);
         bool leftPressed = mouse.IsButtonPressed(MouseButton.Left);
         Vector2 mousePos = this.PointerPosition(in mouse);
@@ -355,27 +356,52 @@ internal sealed class RegisterScene : MenuScene
 
     private bool CompletePending(SceneContext context)
     {
-        if (_pendingRegister is not { IsCompleted: true } register)
+        if (_pendingRegister is { IsCompleted: true } register)
         {
+            _pendingRegister = null;
+            try
+            {
+                AuthenticationOutcome result = register.GetAwaiter().GetResult();
+                if (result.Succeeded)
+                {
+                    this.SetStatus(GameText.Get("login.status.entering_world"), isError: false);
+                    _pendingEnterWorld = this.Flow.EnterWorldWithProfileAsync();
+                    return false;
+                }
+
+                this.SetStatus(result.Message, isError: true);
+            }
+            catch (Exception ex) when (ex is not OutOfMemoryException)
+            {
+                Console.Error.WriteLine($"[Auth] Registration failed: {ex.Message}");
+                this.SetStatus(GameText.Get("login.status.auth_error"), isError: true);
+            }
+
             return false;
         }
 
-        _pendingRegister = null;
-        try
+        if (_pendingEnterWorld is { IsCompleted: true } enter)
         {
-            AuthenticationOutcome result = register.GetAwaiter().GetResult();
-            if (result.Succeeded)
+            _pendingEnterWorld = null;
+            try
             {
-                ChangeTo(context, () => new CharacterSelectScene(this.Flow));
-                return true;
-            }
+                (bool succeeded, string msg) = enter.GetAwaiter().GetResult();
+                if (succeeded)
+                {
+                    this.EnteringWorld = true;
+                    ChangeTo(context, () => new WorldGameplayScene(this.Flow));
+                    return true;
+                }
 
-            this.SetStatus(result.Message, isError: true);
-        }
-        catch (Exception ex) when (ex is not OutOfMemoryException)
-        {
-            Console.Error.WriteLine($"[Auth] Registration failed: {ex.Message}");
-            this.SetStatus(GameText.Get("login.status.auth_error"), isError: true);
+                _ = this.Flow.Session.LogoutAsync();
+                this.SetStatus(msg, isError: true);
+            }
+            catch (Exception ex) when (ex is not OutOfMemoryException)
+            {
+                Console.Error.WriteLine($"[Auth] World entry failed: {ex.Message}");
+                _ = this.Flow.Session.LogoutAsync();
+                this.SetStatus(GameText.Get("login.status.auth_error"), isError: true);
+            }
         }
 
         return false;

@@ -62,17 +62,18 @@ public sealed class CharacterLookTests : IDisposable
     }
 
     [Fact]
-    public async Task SaveBatch_ProgressedCharacter_KeepsTheLookItWasCreatedWith()
+    public async Task SaveBatch_ProgressedCharacter_UpdatesLevelAndAppearance()
     {
         CharacterLook look = new(1, 0, [1, 3, 0, 2]);
         CharacterRecord hero = Character(await this.AccountAsync("keeper").ConfigureAwait(true), "Keeper", look);
         (await _characters.TryCreateAsync(hero).ConfigureAwait(true)).Should().BeTrue();
 
-        await _characters.SaveBatchAsync([hero with { Level = 9, Look = new CharacterLook(1, 0, [0, 0, 0, 0]) }]).ConfigureAwait(true);
+        CharacterLook updatedLook = new(1, 0, [0, 2, 1, 0]);
+        await _characters.SaveBatchAsync([hero with { Level = 9, Look = updatedLook }]).ConfigureAwait(true);
 
         CharacterRecord stored = (await _characters.FindByIdAsync(hero.Id).ConfigureAwait(true))!;
         stored.Level.Should().Be(9);
-        stored.Look.Should().Be(look, "a look is chosen once, at creation; saves never rewrite it");
+        stored.Look.Should().Be(updatedLook, "SaveBatch persists appearance changes for title-screen skin sync (ADR-074)");
     }
 
     [Theory]
@@ -119,12 +120,13 @@ public sealed class CharacterLookTests : IDisposable
     {
         RaceCatalog races = RaceCatalog.LoadFromJson(TestRaceJson);
         using AuthService auth = this.CreateAuth(races);
-        Guid account = await RegisterAsync(auth, "kinfolk").ConfigureAwait(true);
+        Guid accountKin = await RegisterAsync(auth, "kinfolk").ConfigureAwait(true);
+        Guid accountPlain = await RegisterAsync(auth, "plainfolk").ConfigureAwait(true);
         CharacterLook kin = new(4242, 5, [1, 2]);
         CharacterLook human = new(1, 0, [0]);
 
-        CharacterCreateOutcome created = await auth.CreateCharacterAsync(account, "kinling", kin, 0f, 0f).ConfigureAwait(true);
-        CharacterCreateOutcome plain = await auth.CreateCharacterAsync(account, "plainly", human, 0f, 0f).ConfigureAwait(true);
+        CharacterCreateOutcome created = await auth.CreateCharacterAsync(accountKin, "kinling", kin, 0f, 0f).ConfigureAwait(true);
+        CharacterCreateOutcome plain = await auth.CreateCharacterAsync(accountPlain, "plainly", human, 0f, 0f).ConfigureAwait(true);
 
         created.Succeeded.Should().BeTrue("race 4242 is defined by config alone");
         plain.Succeeded.Should().BeTrue();
@@ -160,6 +162,43 @@ public sealed class CharacterLookTests : IDisposable
         world.StepFixedTick();
 
         sink.LatestStats[51UL].MaxHealth.Should().Be(before + 30f, "a hot reload of races.json re-reads the race's stat changes");
+    }
+
+    [Fact]
+    public async Task CreateCharacterAsync_SecondCharacterOnSameAccount_IsRejectedWithCharacterLimitReached()
+    {
+        RaceCatalog races = RaceCatalog.LoadFromJson(TestRaceJson);
+        using AuthService auth = this.CreateAuth(races);
+        Guid account = await RegisterAsync(auth, "solo_owner").ConfigureAwait(true);
+
+        CharacterLook human = new(1, 0, [0]);
+        CharacterCreateOutcome first = await auth.CreateCharacterAsync(account, "firsthero", human, 0f, 0f).ConfigureAwait(true);
+        CharacterCreateOutcome second = await auth.CreateCharacterAsync(account, "secondhero", human, 0f, 0f).ConfigureAwait(true);
+
+        first.Succeeded.Should().BeTrue();
+        second.Succeeded.Should().BeFalse();
+        second.FailureReason.Should().Be("character_limit_reached");
+    }
+
+    [Fact]
+    public async Task ApplyCharacterLookAsync_ValidNewLook_UpdatesStoredAppearanceAndRejectsInvalidLook()
+    {
+        RaceCatalog races = RaceCatalog.LoadFromJson(TestRaceJson);
+        using AuthService auth = this.CreateAuth(races);
+        Guid account = await RegisterAsync(auth, "skin_owner").ConfigureAwait(true);
+        CharacterCreateOutcome created = await auth.CreateCharacterAsync(account, "skinheroo", new CharacterLook(1, 0, [0]), 0f, 0f).ConfigureAwait(true);
+        created.Succeeded.Should().BeTrue();
+
+        CharacterLook updatedLook = new(4242, 5, [1, 2]);
+        CharacterRecord synced = await auth.ApplyCharacterLookAsync(created.Character!, updatedLook).ConfigureAwait(true);
+        synced.Look.Should().Be(updatedLook);
+
+        CharacterRecord reloaded = (await _characters.FindByIdAsync(created.Character!.Id).ConfigureAwait(true))!;
+        reloaded.Look.Should().Be(updatedLook, "skin changes persist across world re-entry");
+
+        CharacterLook invalidLook = new(9999, 0, [0]);
+        CharacterRecord ignored = await auth.ApplyCharacterLookAsync(reloaded, invalidLook).ConfigureAwait(true);
+        ignored.Look.Should().Be(updatedLook, "invalid looks from races.json are ignored");
     }
 
     public void Dispose()

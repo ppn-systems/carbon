@@ -146,6 +146,31 @@ internal static class MenuIcons
         }
     }
 
+    /// <summary>Draws a clean hero silhouette badge for skin/profile customization centred on <paramref name="c"/>.</summary>
+    public static void DrawProfileIcon(GeometryBatch batch, Vector2 c, float radius, ColorRgba color)
+    {
+        float stroke = MathF.Max(1.6f, radius * 0.155f);
+        batch.FillCircle(c, radius, color.WithAlphaFactor(0.14f), segments: 24);
+        batch.DrawCircle(c, radius, color, segments: 28, thickness: stroke);
+
+        // Hero head + curved shoulders inside the medallion
+        float headR = radius * 0.30f;
+        batch.FillCircle(c + new Vector2(0f, -radius * 0.24f), headR, color, segments: 14);
+
+        const int arcSegments = 10;
+        float shoulderW = radius * 0.62f;
+        float baseY = radius * 0.56f;
+        float liftY = radius * 0.42f;
+        for (int i = 0; i < arcSegments; i++)
+        {
+            float t0 = (i / (float)arcSegments * 2f) - 1f;
+            float t1 = ((i + 1) / (float)arcSegments * 2f) - 1f;
+            Vector2 p0 = c + new Vector2(t0 * shoulderW, baseY - ((1f - (t0 * t0)) * liftY));
+            Vector2 p1 = c + new Vector2(t1 * shoulderW, baseY - ((1f - (t1 * t1)) * liftY));
+            batch.FillTriangle(c + new Vector2(0f, baseY), p0, p1, color);
+        }
+    }
+
     /// <summary>Draws a small diamond (panel header ornament).</summary>
     public static void DrawDiamond(GeometryBatch batch, Vector2 c, float r, ColorRgba color)
     {

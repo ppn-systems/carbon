@@ -248,6 +248,10 @@ public sealed partial class IdentityHandlers
         IPacketSender sender = context.Sender;
         CancellationToken ct = context.CancellationToken;
         Guid characterId = context.Packet.CharacterId;
+        bool hasLook = context.Packet.HasLook;
+        ushort raceId = context.Packet.RaceId;
+        byte bodyType = context.Packet.BodyType;
+        byte[]? lookOptions = hasLook ? [.. context.Packet.AppearanceOptions] : null;
         ulong connectionId = _transports.ResolveLogicalConnectionId(context.Connection);
         if (!context.Connection.TryGetAccountId(out Guid accountId))
         {
@@ -268,6 +272,11 @@ public sealed partial class IdentityHandlers
         if (_world.TryGetPendingCharacterSnapshot(owned.Id, out CharacterRecord? pendingSnapshot) && pendingSnapshot is not null)
         {
             owned = pendingSnapshot;
+        }
+
+        if (hasLook && CharacterLook.TryCreate(raceId, bodyType, lookOptions, out CharacterLook desiredLook))
+        {
+            owned = await _authService.ApplyCharacterLookAsync(owned, desiredLook, ct).ConfigureAwait(false);
         }
 
         EnterWorldOutcome enter = _world.TryEnterWorld(connectionId, owned);

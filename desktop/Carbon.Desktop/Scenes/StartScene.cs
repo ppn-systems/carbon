@@ -24,9 +24,9 @@ using Carbon.Desktop.Ui.Menu;
 namespace Carbon.Desktop.Scenes;
 
 /// <summary>
-/// Frameless spacious Title Screen (ADR-064): edge-to-edge living world backdrop with centered <c>CARBON</c>
+/// Frameless spacious Title Screen (ADR-064, ADR-074): edge-to-edge living world backdrop with centered <c>CARBON</c>
 /// logo and floating wide buttons: Singleplayer, Multiplayer, Language globe icon -> <see cref="LanguageScene"/>,
-/// Options... -> <see cref="MenuSettingsScene"/>, and Quit Game.
+/// Options... -> <see cref="MenuSettingsScene"/>, Quit Game, and Skin/Profile icon -> <see cref="ProfileScene"/>.
 /// </summary>
 internal sealed class StartScene : MenuScene
 {
@@ -38,11 +38,13 @@ internal sealed class StartScene : MenuScene
         new(string.Empty, MenuButtonStyle.NeutralSlate),
         new(GameText.Get("menu.options"), MenuButtonStyle.NeutralSlate),
         new(GameText.Get("login.quit"), MenuButtonStyle.DangerRed),
+        new(string.Empty, MenuButtonStyle.NeutralSlate),
     ];
 
     private readonly string _versionText;
     private Task<AuthenticationOutcome>? _pendingSignIn;
     private Task? _pendingAutoEnter;
+    private Task<(bool Succeeded, string Message)>? _pendingEnterWorld;
     private bool _autoStarted;
     private RectangleF _card;
 
@@ -74,7 +76,7 @@ internal sealed class StartScene : MenuScene
     /// <inheritdoc/>
     protected override string? FooterHint => null;
 
-    private bool Busy => _pendingSignIn is not null || _pendingAutoEnter is not null;
+    private bool Busy => _pendingSignIn is not null || _pendingAutoEnter is not null || _pendingEnterWorld is not null;
 
     /// <inheritdoc/>
     public override void Enter(SceneContext context)
@@ -140,6 +142,8 @@ internal sealed class StartScene : MenuScene
         _buttons[(int)StartMenuAction.Quit].Bounds = new RectangleF(quitX, by, bx + buttonW - quitX, utilityH);
         float langX = MathF.Max(12f, bx - gapX - langSize);
         _buttons[(int)StartMenuAction.Language].Bounds = new RectangleF(langX, by, langSize, utilityH);
+        float profileX = MathF.Min(width - langSize - 12f, bx + buttonW + gapX);
+        _buttons[(int)StartMenuAction.Profile].Bounds = new RectangleF(profileX, by, langSize, utilityH);
 
         float totalH = by + utilityH - topY + (this.StatusMessage.Length > 0 ? 52f : 0f);
         _card = new RectangleF(bx, topY, buttonW, totalH);
@@ -222,6 +226,9 @@ internal sealed class StartScene : MenuScene
             case StartMenuAction.Quit:
                 context.Window.Close();
                 break;
+            case StartMenuAction.Profile:
+                ChangeTo(context, () => new ProfileScene(this.Flow));
+                break;
             default:
                 throw new ArgumentOutOfRangeException(nameof(action), action, null);
         }
@@ -251,6 +258,14 @@ internal sealed class StartScene : MenuScene
             ? UiPalette.TextWarm
             : UiPalette.TextPrimary;
         MenuIcons.DrawLanguageGlobe(geometry, globeCenter, 11.5f, iconColor);
+
+        MenuButton profileButton = _buttons[(int)StartMenuAction.Profile];
+        RectangleF profileRect = profileButton.Bounds;
+        Vector2 profileCenter = new(profileRect.X + (profileRect.Width * 0.5f), profileRect.Y + (profileRect.Height * 0.5f));
+        ColorRgba profileColor = profileButton.IsHovered || profileButton.IsFocused
+            ? UiPalette.TextWarm
+            : UiPalette.TextPrimary;
+        MenuIcons.DrawProfileIcon(geometry, profileCenter, 11.5f, profileColor);
     }
 
     /// <inheritdoc/>
@@ -258,7 +273,7 @@ internal sealed class StartScene : MenuScene
     {
         for (int i = 0; i < _buttons.Length; i++)
         {
-            if (i != (int)StartMenuAction.Language)
+            if (i != (int)StartMenuAction.Language && i != (int)StartMenuAction.Profile)
             {
                 _buttons[i].DrawText(spriteBatch, font);
             }
@@ -284,6 +299,7 @@ internal sealed class StartScene : MenuScene
         _buttons[(int)StartMenuAction.Language].Text = string.Empty;
         _buttons[(int)StartMenuAction.Options].Text = GameText.Get("menu.options");
         _buttons[(int)StartMenuAction.Quit].Text = GameText.Get("login.quit");
+        _buttons[(int)StartMenuAction.Profile].Text = string.Empty;
     }
 
     private bool CompletePending(SceneContext context)
@@ -313,8 +329,9 @@ internal sealed class StartScene : MenuScene
                 AuthenticationOutcome result = signIn.GetAwaiter().GetResult();
                 if (result.Succeeded)
                 {
-                    ChangeTo(context, () => new CharacterSelectScene(this.Flow));
-                    return true;
+                    this.SetStatus(GameText.Get("login.status.entering_world"), isError: false);
+                    _pendingEnterWorld = this.Flow.EnterWorldWithProfileAsync();
+                    return false;
                 }
 
                 this.SetStatus(result.Message, isError: true);
@@ -322,6 +339,28 @@ internal sealed class StartScene : MenuScene
             catch (Exception ex) when (ex is not OutOfMemoryException)
             {
                 Console.Error.WriteLine($"[Auth] Sign-in failed: {ex.Message}");
+                this.SetStatus(GameText.Get("login.status.auth_error"), isError: true);
+            }
+        }
+
+        if (_pendingEnterWorld is { IsCompleted: true } enter)
+        {
+            _pendingEnterWorld = null;
+            try
+            {
+                (bool succeeded, string msg) = enter.GetAwaiter().GetResult();
+                if (succeeded)
+                {
+                    this.EnteringWorld = true;
+                    ChangeTo(context, () => new WorldGameplayScene(this.Flow));
+                    return true;
+                }
+
+                this.SetStatus(msg, isError: true);
+            }
+            catch (Exception ex) when (ex is not OutOfMemoryException)
+            {
+                Console.Error.WriteLine($"[Auth] World entry failed: {ex.Message}");
                 this.SetStatus(GameText.Get("login.status.auth_error"), isError: true);
             }
         }

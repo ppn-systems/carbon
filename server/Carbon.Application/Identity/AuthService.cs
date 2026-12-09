@@ -34,6 +34,7 @@ public sealed class AuthService : IAuthService, IDisposable
     private readonly LoginRateLimiter _throttle = new();
     private readonly RememberTokenIssuer _rememberTokens;
     private readonly CharacterCreator _creator;
+    private readonly Func<RaceCatalog> _races;
     private readonly Lazy<(Bytes32 Hash, byte[] Salt)> _dummyCredentials;
     private readonly SingleplayerAuthOptions _singleplayer;
 
@@ -103,6 +104,7 @@ public sealed class AuthService : IAuthService, IDisposable
             races = () => defaults;
         }
 
+        _races = races;
         _creator = new CharacterCreator(_characters, _time, itemRules, progression, races);
     }
 
@@ -261,6 +263,24 @@ public sealed class AuthService : IAuthService, IDisposable
     {
         CharacterRecord? character = await _characters.FindByIdAsync(characterId, ct).ConfigureAwait(false);
         return character is not null && character.AccountId == accountId ? character : null;
+    }
+
+    /// <inheritdoc/>
+    public async Task<CharacterRecord> ApplyCharacterLookAsync(CharacterRecord character, CharacterLook look, CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(character);
+        if (_races().Check(in look) != CharacterLookStatus.Valid || character.Look.Equals(look))
+        {
+            return character;
+        }
+
+        CharacterRecord updated = character with
+        {
+            Look = look,
+            UpdatedAtUtc = _time.GetUtcNow(),
+        };
+        await _characters.SaveBatchAsync([updated], ct).ConfigureAwait(false);
+        return updated;
     }
 
     /// <inheritdoc/>

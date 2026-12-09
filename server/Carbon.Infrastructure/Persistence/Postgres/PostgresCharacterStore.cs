@@ -7,7 +7,6 @@ using System.Runtime.CompilerServices;
 using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
-using Carbon.Progression.Races;
 using Npgsql;
 using NpgsqlTypes;
 
@@ -78,7 +77,6 @@ public sealed class PostgresCharacterStore : ICharacterStore
         _ = cmd.Parameters.Add(new NpgsqlParameter("id", NpgsqlDbType.Uuid) { Value = character.Id });
         _ = cmd.Parameters.Add(new NpgsqlParameter("account_id", NpgsqlDbType.Uuid) { Value = character.AccountId });
         _ = cmd.Parameters.Add(new NpgsqlParameter("name", NpgsqlDbType.Varchar) { Value = character.Name });
-        _ = cmd.Parameters.Add(new NpgsqlParameter("appearance", NpgsqlDbType.Bytea) { Value = CharacterLookBinaryCodec.Serialize(character.Look) });
         CharacterStoreSql.AddPostgresMutableParameters(cmd.Parameters, character);
 
         int affected = await cmd.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
