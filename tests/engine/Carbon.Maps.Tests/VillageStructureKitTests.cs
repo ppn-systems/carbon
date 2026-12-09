@@ -7,6 +7,7 @@ using Carbon.Items.Definitions;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Settlements;
 using Xunit;
+using Carbon.Maps.Settlements.Buildings;
 
 namespace Carbon.Maps.Tests;
 
@@ -21,7 +22,7 @@ public sealed class VillageStructureKitTests
     {
         ItemRules rules = ItemRules.LoadShippedDefaults();
         StructureCatalog structures = StructureCatalog.LoadEmbedded();
-        HashSet<StructureType> emitted = [];
+        HashSet<StructureKind> emitted = [];
         List<VillagePlacement> placements = [];
         foreach (VillageStyle style in Enum.GetValues<VillageStyle>())
         {
@@ -56,7 +57,7 @@ public sealed class VillageStructureKitTests
 
         Assert.True(maxHammerTier >= 3, "shipped item rules must provide Builder's Hammers up to tier 3");
         Assert.True(emitted.Count >= 10, $"only {emitted.Count} structure types seen");
-        foreach (StructureType type in emitted)
+        foreach (StructureKind type in emitted)
         {
             Assert.True(structures.TryGet(type, out StructureDefinition def) && def.Cost.Count > 0, $"{type} has no build cost in structures.json");
             Assert.True(ItemRules.RequiredBuildToolTier(def.ToolTier) <= maxHammerTier, $"no Builder's Hammer reaches tier {def.ToolTier} for {type}");

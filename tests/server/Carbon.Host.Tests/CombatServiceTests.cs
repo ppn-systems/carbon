@@ -101,7 +101,7 @@ public sealed class CombatServiceTests
         Harness h = new();
         Entity mob = h.SpawnMonster(500UL, new Vector2(20f, 0f), health: 500f);
         StatSheet sheet = h.Simulation.Entities.GetAttachmentStore<StatSheet>().GetOrAdd(mob, static () => new StatSheet());
-        sheet.SetBase(StatType.Defense, 100f);
+        sheet.SetBase(StatKind.Defense, 100f);
         float expected = new ArmorDamageMitigation().Mitigate(h.Simulation, mob, 100f);
 
         _ = h.Combat.ApplyMonsterHits(h.Player, Vector2.Zero, Vector2.UnitX, [mob], 100f, isCritical: false, knockbackSpeed: 0f);

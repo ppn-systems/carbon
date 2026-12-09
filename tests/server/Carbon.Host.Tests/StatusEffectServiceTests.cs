@@ -3,7 +3,6 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
-using Carbon.Abstractions.World;
 using Carbon.Application.World.StatusEffects;
 using Carbon.Combat.Statuses;
 using Carbon.Contracts.Entities;
@@ -16,6 +15,7 @@ using Carbon.Survival.Components;
 using Carbon.Survival.Config;
 using FluentAssertions;
 using Xunit;
+using Carbon.Abstractions.World.Snapshots;
 
 namespace Carbon.Host.Tests;
 

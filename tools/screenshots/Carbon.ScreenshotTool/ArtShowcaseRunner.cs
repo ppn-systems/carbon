@@ -27,6 +27,9 @@ using Carbon.Graphics.Windowing.Configuration;
 using Carbon.Graphics.Windowing.Window;
 using Carbon.Items.Catalog;
 using Carbon.Items.Definitions;
+using Carbon.Progression.Actors;
+using Carbon.Desktop.VectorArt.Animation.Poses;
+using Carbon.Desktop.VectorArt.Rendering;
 
 namespace Carbon.ScreenshotTool;
 

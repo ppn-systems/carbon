@@ -2,9 +2,7 @@
 
 using System;
 using System.Numerics;
-using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.World.Construction;
-using Carbon.Desktop.Rendering.World;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
@@ -13,6 +11,8 @@ using Carbon.Maps.Props;
 using FluentAssertions;
 using NSubstitute;
 using Xunit;
+using Carbon.Desktop.Abstractions.Configuration.Synced;
+using Carbon.Desktop.Rendering.World.Structures;
 
 namespace Carbon.Desktop.Tests;
 
@@ -81,7 +81,7 @@ public sealed class PlacementPreviewTests : IDisposable
     private static BuildPaletteState Palette()
     {
         BuildPaletteState palette = new();
-        palette.SelectStructure(StructureType.WoodWall, StructureCategory.Wall);
+        palette.SelectStructure(StructureKind.WoodWall, StructureCategory.Wall);
         return palette;
     }
 

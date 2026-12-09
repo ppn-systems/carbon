@@ -151,10 +151,10 @@ public sealed class LocalizerTests
     }
 
     [Theory]
-    [InlineData(BiomeType.LushPlains, "biome.lush_plains")]
-    [InlineData(BiomeType.DeepOcean, "biome.deep_ocean")]
-    [InlineData(BiomeType.Savanna, "biome.savanna")]
-    public void BiomeKey_DerivesSnakeCaseKeyFromEnumName(BiomeType biome, string expected) =>
+    [InlineData(BiomeKind.LushPlains, "biome.lush_plains")]
+    [InlineData(BiomeKind.DeepOcean, "biome.deep_ocean")]
+    [InlineData(BiomeKind.Savanna, "biome.savanna")]
+    public void BiomeKey_DerivesSnakeCaseKeyFromEnumName(BiomeKind biome, string expected) =>
         GameText.BiomeKey(biome).Should().Be(expected);
 
     [Fact]

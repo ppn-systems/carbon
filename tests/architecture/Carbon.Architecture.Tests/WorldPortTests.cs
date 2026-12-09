@@ -29,11 +29,16 @@ public sealed class WorldPortTests
     /// result (<see cref="OpStatus"/> or <see cref="WorldMutationOutcome"/>). Queries returning <c>bool</c> and the session
     /// lifecycle (<c>TryEnterWorld</c>, which ADR-017 D8 keeps synchronous) are not mutators in this sense.
     /// </summary>
-    private static IEnumerable<string> FindSyncMutators() =>
-        typeof(IWorldMapService).Assembly.GetExportedTypes()
-            .Where(t => t.IsInterface && t.Namespace == typeof(IWorldMapService).Namespace)
+    private static IEnumerable<string> FindSyncMutators()
+    {
+        string? worldNs = typeof(IWorldMapService).Namespace;
+        return typeof(IWorldMapService).Assembly.GetExportedTypes()
+            .Where(t => t.IsInterface &&
+                        t.Namespace is not null &&
+                        (t.Namespace == worldNs || t.Namespace.StartsWith(worldNs + ".", StringComparison.Ordinal)))
             .SelectMany(t => t.GetMethods(BindingFlags.Public | BindingFlags.Instance)
                 .Where(m => m.Name.StartsWith("Try", StringComparison.Ordinal) &&
                             (m.ReturnType == typeof(OpStatus) || m.ReturnType == typeof(WorldMutationOutcome)))
                 .Select(m => $"{t.Name}.{m.Name}"));
+    }
 }

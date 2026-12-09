@@ -64,7 +64,7 @@ public sealed class ChunkDeltaBootTests
         return delta.Serialize(currentTick: 0UL);
     }
 
-    private static PersistedChunkDelta Persisted(int chunkX, byte[] payload) =>
+    private static ChunkDeltaRecord Persisted(int chunkX, byte[] payload) =>
         new(chunkX, 0, 1U, 0, payload, DateTimeOffset.UnixEpoch);
 
     private sealed class CapturingLogger : ILogger

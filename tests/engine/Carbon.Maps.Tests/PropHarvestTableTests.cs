@@ -33,11 +33,11 @@ public sealed class PropHarvestTableTests
         PropHarvestTable table = PropHarvestTable.LoadFromJson(
             Document(""", "mushroomCluster": { "item": "wild_mushroom", "quantity": 2, "xp": 10, "bonus": { "item": "glowcap", "chance": 0.1, "quantity": 1 } }"""));
 
-        table.TryGet(MapPropType.MushroomCluster, out PropHarvestRule mushroom).Should().BeTrue();
+        table.TryGet(MapPropKind.MushroomCluster, out PropHarvestRule mushroom).Should().BeTrue();
         mushroom.Should().Be(new PropHarvestRule("wild_mushroom", 2, 10U, "glowcap", 0.1f, 1));
-        table.TryGet(MapPropType.OakTree, out PropHarvestRule oak).Should().BeTrue();
+        table.TryGet(MapPropKind.OakTree, out PropHarvestRule oak).Should().BeTrue();
         oak.Quantity.Should().Be(0, "a felled tree's wood comes from the growth stages");
-        table.TryGet(MapPropType.AncientShrine, out _).Should().BeFalse("shrines cannot be broken");
+        table.TryGet(MapPropKind.AncientShrine, out _).Should().BeFalse("shrines cannot be broken");
     }
 
     [Fact]

@@ -34,14 +34,14 @@ public sealed class ChunkWorldSpawnSurface : ISpawnSurface
     }
 
     /// <inheritdoc/>
-    public bool TrySampleSpawnBiome(Vector2 worldPosition, out BiomeType biome)
+    public bool TrySampleSpawnBiome(Vector2 worldPosition, out BiomeKind biome)
     {
         int tx = (int)MathF.Floor(worldPosition.X / _world.TileSize);
         int ty = (int)MathF.Floor(worldPosition.Y / _world.TileSize);
         MapTile tile = _world.PeekTileAtWorld(tx, ty);
         biome = tile.Biome;
         return !tile.IsSolid &&
-               tile.Biome is not (BiomeType.DeepOcean or BiomeType.ShallowWater) &&
+               tile.Biome is not (BiomeKind.DeepOcean or BiomeKind.ShallowWater) &&
                !_world.HasSolidPropAt(tx, ty) &&
                !this.IsBlockedBySettlementOrBuilding(tx, ty);
     }

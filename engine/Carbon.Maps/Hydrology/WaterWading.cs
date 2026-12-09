@@ -31,7 +31,7 @@ public static class WaterWading
     /// <summary>
     /// Gets whether <paramref name="biome"/> is water of any depth.
     /// </summary>
-    public static bool IsWater(BiomeType biome) => biome is BiomeType.ShallowWater or BiomeType.DeepOcean;
+    public static bool IsWater(BiomeKind biome) => biome is BiomeKind.ShallowWater or BiomeKind.DeepOcean;
 
     /// <summary>
     /// Computes the normalized wading depth from the distances to the nearest dry tile and the nearest deep tile.

@@ -14,7 +14,7 @@ internal readonly record struct LootClaim(Guid OwnerCharacterId, ulong OwnerNetw
 {
     /// <summary>Builds a claim from server <c>groundLoot</c> config.</summary>
     public static LootClaim FromRules(
-        GroundLootRules rules,
+        GroundLootConfig rules,
         Guid ownerCharacterId,
         ulong ownerNetworkId,
         ulong currentTick,

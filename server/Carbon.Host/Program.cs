@@ -11,6 +11,8 @@ using Carbon.Application.Permissions;
 using Carbon.Application.Social;
 using Carbon.Application.World;
 using Carbon.Application.World.Entropy;
+using Carbon.Configuration.Catalog;
+using Carbon.Configuration.Modding;
 using Carbon.Creatures;
 using Carbon.Economy;
 using Carbon.Host.Composition;
@@ -88,22 +90,18 @@ public static class Program
         WorldOutboundSink outboundSink = new(transportRegistry, loggerFactory.CreateLogger<WorldOutboundSink>());
 
         // Gameplay config is server-authoritative (ADR-014): the server builds its domains from the same snapshot it
-        // serves to clients, so both sides always run on identical bytes.
-        GameConfigStore config = GameConfigStore.Load(ResolveConfigDirectory(options.ConfigDirectory), s_serverOnlyDocuments);
-
-        if (logger.IsEnabled(LogLevel.Information))
-        {
-            logger.LogInformation(
-                "Loaded {Count} config documents from {Directory} (manifest v{Version}).",
-                config.Entries.Count,
-                config.Directory,
-                config.ManifestVersion);
-        }
+        // serves to clients, so both sides always run on identical bytes. Community mods (ADR-069) overlay cleanly on top.
+        string configDir = ResolveConfigDirectory(options.ConfigDirectory);
+        string? modsDir = ModDirectoryLocator.Resolve(options.ModsDirectory, configDir);
+        GameConfigStore config = GameConfigStore.Load(configDir, s_serverOnlyDocuments, modsDir);
+        HostModdingComposition.LogLoadedConfigAndMods(config, logger);
 
         ServerGameConfig gameData = ServerGameConfig.Load(config.Catalog);
         CreatureContent creatureContent = ServerGameConfig.LoadCreatures(config.Catalog);
         StructureCatalog structureCatalog = ServerGameConfig.LoadStructures(config.Catalog);
-        WorldTemplateCatalog worldCatalog = WorldTemplateCatalog.LoadFromFileOrEmbedded(System.IO.Path.Combine(config.Directory, "worlds.json"));
+        WorldTemplateCatalog worldCatalog = config.Catalog.TryGet("worlds", out ConfigCatalogEntry? worldsEntry)
+            ? WorldTemplateCatalog.LoadFromJson(worldsEntry.Utf8.Span)
+            : WorldTemplateCatalog.LoadFromFileOrEmbedded(System.IO.Path.Combine(config.Directory, "worlds.json"));
 
         WorldDirectory world = new(worldCatalog, template => new AuthoritativeWorldDependencies
         {
@@ -129,6 +127,8 @@ public static class Program
             Stamina = gameData.Stamina,
             Logger = logger,
             BuildPermissions = stores.BuildPermissions,
+            Skills = gameData.Skills,
+            Npcs = gameData.Npcs,
         });
         foreach (AuthoritativeWorld instance in world.Worlds)
         {
@@ -167,14 +167,16 @@ public static class Program
         world.Notices = chat;
         chat.GuildChannel = social;
         world.Presence = new PlayerPresenceFanout(chat, social);
-        world.ApplyGameData(gameData.Economy, gameData.Needs, gameData.Food, gameData.Progression, gameData.StatusEffects, gameData.Stamina, gameData.Water, gameData.Props, gameData.Races, gameData.Harvest);
+        world.ApplyGameData(gameData.Economy, gameData.Needs, gameData.Food, gameData.Progression, gameData.StatusEffects, gameData.Stamina, gameData.Water, gameData.Props, gameData.Races, gameData.Harvest, gameData.Skills);
+
+        HostModdingRuntime modding = HostModdingComposition.Create(config, world, chat, outboundSink, logger);
 
         ServerGameConfig.BindHotReload(config, world);
         SingleplayerAuthOptions singleplayerAuth = options.Singleplayer
             ? new SingleplayerAuthOptions(true, options.SingleplayerSecret)
             : SingleplayerAuthOptions.Disabled;
 
-        RoleCatalog roleCatalog = FileRoleCatalogLoader.LoadFromFileOrDefault(System.IO.Path.Combine(config.Directory, "roles.json"));
+        RoleCatalog roleCatalog = RoleCatalogLoader.LoadFromFileOrDefault(System.IO.Path.Combine(config.Directory, "roles.json"));
         RoleCommandAuthorization commandAuthorization = new(roleCatalog);
         ConnectionRoleTracker roleTracker = new(
             commandAuthorization,
@@ -212,6 +214,7 @@ public static class Program
         }
 
         await world.InitializeAllFromStoreAsync().ConfigureAwait(false);
+        HostModdingComposition.EmitWorldStarted(modding, world);
 
         if (args.Length > 0 && string.Equals(args[0], "--verify-boot", StringComparison.Ordinal))
         {
@@ -250,8 +253,10 @@ public static class Program
             config,
             rolesConfigPath,
             cts,
-            logger);
+            logger,
+            modding);
         using ParentProcessWatchdog watchdogScope = parentWatchdog;
+        HostModdingComposition.BindHotReload(config, modding, world, chat, commandDispatcher, options.TickRate, logger);
 
         NetworkApplication app = Startup.Build(
             options,
@@ -269,7 +274,7 @@ public static class Program
         await using ConfiguredAsyncDisposable appScope = app.ConfigureAwait(false);
 
         // Audit TS-5: a failed tick stops the network app too, and the process exits non-zero so its supervisor restarts it.
-        WorldTickHostedRunner tickRunner = new(world, loggerFactory.CreateLogger<WorldTickHostedRunner>(), cts.Cancel);
+        WorldTickRunner tickRunner = new(world, loggerFactory.CreateLogger<WorldTickRunner>(), cts.Cancel);
 
         ushort activeTcpPort = options.TcpPort ?? ConfigurationManager.Instance.Get<NetworkSocketOptions>().Port;
         if (logger.IsEnabled(LogLevel.Information))

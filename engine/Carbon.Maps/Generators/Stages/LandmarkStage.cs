@@ -29,7 +29,7 @@ public sealed class LandmarkStage : IChunkStage
         // SiteMargin = 24 keeps centers strictly inside their owning site, so only owning site (sx, sy) can hold POIs
         // except very wide harbor piers near a boundary. Checking only (sx, sy) is fast and avoids redundant lookups.
         PointOfInterest poi = _landmarks.GetSite(sx, sy);
-        if (poi.Type != PointOfInterestType.None)
+        if (poi.Type != PointOfInterestKind.None)
         {
             int pad = poi.Radius + 4;
             if (poi.TileX >= x0 - pad && poi.TileX < x0 + Chunk2D.Size + pad &&

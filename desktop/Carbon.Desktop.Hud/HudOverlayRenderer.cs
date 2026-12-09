@@ -4,7 +4,6 @@ using System;
 using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Contracts.Social;
-using Carbon.Desktop.Abstractions.Audio;
 using Carbon.Desktop.Abstractions.Chat;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.Social;
@@ -25,7 +24,7 @@ using Carbon.Desktop.Hud.PlayerTrade;
 using Carbon.Desktop.Hud.Repair;
 using Carbon.Desktop.Hud.Social;
 using Carbon.Desktop.Hud.StatusEffects;
-using Carbon.Desktop.Ui.UiSkin;
+using Carbon.Desktop.Ui.Skin;
 using Carbon.Desktop.VectorArt;
 using Carbon.Graphics.Batching;
 using Carbon.Graphics.Batching.Camera;
@@ -37,6 +36,13 @@ using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Hud.Water;
+using Carbon.Desktop.Abstractions.Hud;
+using Carbon.Desktop.Hud.Settings;
+using Carbon.Desktop.Hud.Banners;
+using Carbon.Desktop.Hud.Minimap.WorldMap;
+using Carbon.Desktop.Hud.Build;
+using Carbon.Desktop.Hud.Clock;
+using Carbon.Desktop.Hud.Targeting;
 
 namespace Carbon.Desktop.Hud;
 
@@ -49,8 +55,8 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
     private readonly OxygenBarWidget _oxygenBar = new();
     private readonly HudResourceSet _resources;
     private readonly WorldExplorationTracker _exploration = new();
-    private readonly HudModalRenderDispatch _modalDispatch;
-    private readonly IVectorArtStore? _art;
+    private readonly HudModalDispatcher _modalDispatch;
+    private IVectorArtLibrary? _art;
     private readonly MonsterTargetWidget _targetWidget = new();
     private readonly RemoteEntityView[] _playerTargets = new RemoteEntityView[PlayerTargetWidget.MaxTargets];
     private int _playerTargetCount;
@@ -79,7 +85,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
     private readonly StatusEffectStripWidget _statusStrip = new();
     private readonly DamageVignetteWidget _vignette = new();
     private readonly ChatPanelWidget _chat;
-    private readonly SocialPanelWidget _social;
+    private readonly SocialModalWidget _social;
 
     private float _animTime;
     private bool _disposed;
@@ -95,7 +101,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
     /// <param name="uiSettings">Optional HUD settings; loads persisted <c>settings.ini</c> when <see langword="null"/>.</param>
     public HudOverlayRenderer(
         IGraphicsDevice device,
-        IVectorArtStore? artRepository = null,
+        IVectorArtLibrary? artRepository = null,
         HudUiState? state = null,
         UiScaleState? uiScale = null,
         UiSettings? uiSettings = null)
@@ -108,13 +114,13 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
         _resources = new HudResourceSet(device, ui, ownsUi);
         _state = state ?? new HudUiState();
         _chat = new ChatPanelWidget(_state.Chat);
-        _social = new SocialPanelWidget(_state.Social);
+        _social = new SocialModalWidget(_state.Social);
         _bagModal = new InventoryModalWidget(_state);
         _art = artRepository ?? VectorArtLibrary.LoadOrDefault();
         _minimap = new MinimapRadarWidget(device);
         _worldMap = new WorldMapModalWidget(device);
         _onboarding = new OnboardingTracker(OnboardingManifest.LoadOrEmpty(), this.Settings.OnboardingDone, this.Settings.OnboardingEnabled);
-        _modalDispatch = new HudModalRenderDispatch(
+        _modalDispatch = new HudModalDispatcher(
             _settingsModal,
             _bagModal,
             _characterModal,
@@ -175,6 +181,16 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
 
     /// <summary>Gets the window state this HUD draws (owned and driven by the scene, audit OOP-3).</summary>
     public HudUiState State => _state;
+
+    /// <summary>Gets the server/local community mod list state bound to Settings &gt; Mods (ADR-071).</summary>
+    public SettingsModState ModSettings => _settingsModal.ModState;
+
+    /// <summary>Replaces the shared vector-art repository after a live client mod asset reload (ADR-071).</summary>
+    public void UpdateVectorArt(IVectorArtLibrary? art)
+    {
+        _art = art;
+        this.Input.UpdateVectorArt(art);
+    }
 
     /// <summary>Gets the persistent exploration &amp; waypoint pin archive (tests and diagnostics).</summary>
     internal ExploredMapArchive MapArchive => _exploration.Archive;
@@ -381,7 +397,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
     }
 
     /// <summary>Shows an Enchant tab result without a server (screenshot previews).</summary>
-    public void PreviewEnchantResult(EnchantResultView result) => _forgeModal.Enchanting.Preview(result);
+    public void PreviewEnchantResult(EnchantOutcomeView result) => _forgeModal.Enchanting.Preview(result);
 
     /// <summary>Picks a scroll choice on the Enchant tab (screenshot previews).</summary>
     public void PickEnchantScroll(int choice) => _forgeModal.Enchanting.Pick(choice);
@@ -407,7 +423,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
     // ADR-059: while a trade request shows, its notice takes the slot above the minimap and the column moves down.
     private void ApplyColumnInset()
     {
-        float inset = _state.TradeInvite is not null ? TradeInviteWidget.ColumnInset : 0f;
+        float inset = _state.TradeInvite is not null ? PlayerTradeInviteWidget.ColumnInset : 0f;
         _minimap.ColumnInset = inset;
         _clock.ColumnInset = inset;
         _statusStrip.ColumnInset = inset;
@@ -631,7 +647,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
             case HudElement.TradeInvite:
                 if (!_state.IsSingleplayer && _state.TradeInvite is not null)
                 {
-                    TradeInviteWidget.DrawSkin(spriteBatch, _resources.UiSkin, f.ViewportWidth, f.BackgroundMouse);
+                    PlayerTradeInviteWidget.DrawSkin(spriteBatch, _resources.UiSkin, f.ViewportWidth, f.BackgroundMouse);
                 }
 
                 break;
@@ -729,7 +745,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
             case HudElement.TradeInvite:
                 if (!_state.IsSingleplayer && _state.TradeInvite is PlayerTradeInviteView inviteGeometry)
                 {
-                    TradeInviteWidget.DrawGeometry(_resources.GeometryBatch, f.ViewportWidth, inviteGeometry, _state.FrameTime);
+                    PlayerTradeInviteWidget.DrawGeometry(_resources.GeometryBatch, f.ViewportWidth, inviteGeometry, _state.FrameTime);
                 }
 
                 break;
@@ -812,7 +828,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
             case HudElement.TradeInvite:
                 if (!_state.IsSingleplayer && _state.TradeInvite is PlayerTradeInviteView inviteText)
                 {
-                    TradeInviteWidget.DrawText(spriteBatch, f.Fonts.Ui, f.ViewportWidth, inviteText, _state.FrameTime);
+                    PlayerTradeInviteWidget.DrawText(spriteBatch, f.Fonts.Ui, f.ViewportWidth, inviteText, _state.FrameTime);
                 }
 
                 break;

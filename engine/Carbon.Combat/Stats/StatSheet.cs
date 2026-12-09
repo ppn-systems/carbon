@@ -12,7 +12,7 @@ namespace Carbon.Combat.Stats;
 /// </summary>
 public sealed class StatSheet : IReusableAttachment
 {
-    private const int StatCount = (int)StatType.CritMultiplier + 1;
+    private const int StatCount = (int)StatKind.CritMultiplier + 1;
 
     private readonly float[] _baseValues = new float[StatCount];
     private readonly float[] _cachedValues = new float[StatCount];
@@ -33,7 +33,7 @@ public sealed class StatSheet : IReusableAttachment
     /// </summary>
     /// <param name="stat">Target stat.</param>
     /// <param name="value">New base value.</param>
-    public void SetBase(StatType stat, float value)
+    public void SetBase(StatKind stat, float value)
     {
         int idx = ValidateIndex(stat);
         _baseValues[idx] = value;
@@ -45,7 +45,7 @@ public sealed class StatSheet : IReusableAttachment
     /// </summary>
     /// <param name="stat">Target stat.</param>
     /// <returns>Base stat value.</returns>
-    public float GetBase(StatType stat) => _baseValues[ValidateIndex(stat)];
+    public float GetBase(StatKind stat) => _baseValues[ValidateIndex(stat)];
 
     /// <summary>
     /// Appends a modifier and marks its target stat dirty.
@@ -85,7 +85,7 @@ public sealed class StatSheet : IReusableAttachment
     /// </summary>
     /// <param name="stat">Target stat.</param>
     /// <returns>Effective stat value.</returns>
-    public float GetValue(StatType stat)
+    public float GetValue(StatKind stat)
     {
         int idx = ValidateIndex(stat);
         ulong bit = 1UL << idx;
@@ -107,7 +107,7 @@ public sealed class StatSheet : IReusableAttachment
         _dirtyMask = ulong.MaxValue;
     }
 
-    private float Recompute(StatType stat, int idx)
+    private float Recompute(StatKind stat, int idx)
     {
         float flat = 0f;
         float percentAdd = 0f;
@@ -123,13 +123,13 @@ public sealed class StatSheet : IReusableAttachment
 
             switch (mod.Kind)
             {
-                case StatModKind.Flat:
+                case StatModifierKind.Flat:
                     flat += mod.Value;
                     break;
-                case StatModKind.PercentAdd:
+                case StatModifierKind.PercentAdd:
                     percentAdd += mod.Value;
                     break;
-                case StatModKind.PercentMult:
+                case StatModifierKind.PercentMult:
                     percentMult *= MathF.Max(0f, 1f + mod.Value);
                     break;
                 default:
@@ -140,7 +140,7 @@ public sealed class StatSheet : IReusableAttachment
         return (_baseValues[idx] + flat) * MathF.Max(0f, 1f + percentAdd) * percentMult;
     }
 
-    private static int ValidateIndex(StatType stat)
+    private static int ValidateIndex(StatKind stat)
     {
         int idx = (int)stat;
         if ((uint)idx >= StatCount)

@@ -2,9 +2,9 @@
 
 using System;
 using System.Numerics;
-using Carbon.Contracts.Items.S2C;
 using Carbon.Desktop.Abstractions.Events;
 using Carbon.Desktop.Abstractions.StatusEffects;
+using Carbon.Contracts.Entities.S2C;
 
 namespace Carbon.Desktop.Networking.Replication;
 

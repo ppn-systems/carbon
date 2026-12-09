@@ -23,7 +23,7 @@ public readonly record struct ConstructionMarker(
     int AnchorY,
     int Width,
     int Height,
-    StructureType Type,
+    StructureKind Type,
     StructureRotation Rotation,
     ConstructionStage Stage,
     float Progress,

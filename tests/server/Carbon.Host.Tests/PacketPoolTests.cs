@@ -4,7 +4,6 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Threading;
-using Carbon.Abstractions.World;
 using Carbon.Contracts.Entities.S2C;
 using Carbon.Host.Networking;
 using Carbon.Host.Tests.Fakes;
@@ -13,6 +12,7 @@ using Microsoft.Extensions.Logging;
 using Nalix.Codec.DataFrames;
 using Nalix.Codec.Pooling;
 using Xunit;
+using Carbon.Abstractions.World.Snapshots;
 
 namespace Carbon.Host.Tests;
 
@@ -31,7 +31,7 @@ public sealed class PacketPoolTests
     [Fact]
     public void Lease_Dispose_ReturnsThePacketOnceAndReset()
     {
-        RecordingPoolManager manager = new();
+        RecordingPool manager = new();
         PacketRegistry.Configure(manager);
         try
         {
@@ -134,7 +134,7 @@ public sealed class PacketPoolTests
             _hub.RegisterConnection(this.Connection);
         }
 
-        public RecordingPoolManager Manager { get; } = new();
+        public RecordingPool Manager { get; } = new();
 
         public SynchronousConnection Connection { get; } = new(PacketPoolTests.Connection, holdSends: true);
 

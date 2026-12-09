@@ -68,8 +68,8 @@ public sealed partial class DeltaSyncAndDeterminismTests
     public void ChunkDelta_FromOlderGenerator_KeepsTileEditsAndDropsPropStates()
     {
         ChunkDelta delta = new(1, 2);
-        MapTile tile = new(Biomes.BiomeType.BeachSand, 0.5f, 0.5f, 0.5f, false, 1, 0);
-        StructureTile wall = StructureTile.CreateWall(StructureType.StoneWall, StructureMaterial.Stone);
+        MapTile tile = new(Biomes.BiomeKind.BeachSand, 0.5f, 0.5f, 0.5f, false, 1, 0);
+        StructureTile wall = StructureTile.CreateWall(StructureKind.StoneWall, StructureMaterial.Stone);
         delta.SetTile(4, 5, tile);
         delta.SetStructure(2, 3, in wall);
         delta.SetPropState(6, 7, PropDestructibility.Create(10f) with { IsDestroyed = true });
@@ -96,10 +96,10 @@ public sealed partial class DeltaSyncAndDeterminismTests
 
         Assert.Equal(
             PlacementValidationOutcome.Success,
-            server.Buildings.TryPlaceStructure(sx, sy, StructureType.StoneWall, BiomeType.LushPlains, false, out _));
+            server.Buildings.TryPlaceStructure(sx, sy, StructureKind.StoneWall, BiomeKind.LushPlains, false, out _));
         Assert.Equal(
             PlacementValidationOutcome.Success,
-            server.Buildings.TryPlaceStructure(sx + 1, sy, StructureType.WoodDoor, BiomeType.LushPlains, false, out _));
+            server.Buildings.TryPlaceStructure(sx + 1, sy, StructureKind.WoodDoor, BiomeKind.LushPlains, false, out _));
         Assert.True(server.Buildings.ToggleDoor(sx + 1, sy, out _));
         Assert.True(server.Buildings.ApplyDamage(sx, sy, 50f, out StructureTile damagedWall));
 
@@ -137,10 +137,10 @@ public sealed partial class DeltaSyncAndDeterminismTests
     public void ChunkDeltaPacketMapper_ToAndFromPacket_PreservesTilesPropsAndStructures()
     {
         ChunkDelta source = new(3, -2);
-        MapTile tile = new(BiomeType.LushPlains, 0.5f, 0.5f, 0.5f, IsSolid: true, Variant: 4, HeightLevel: 2);
+        MapTile tile = new(BiomeKind.LushPlains, 0.5f, 0.5f, 0.5f, IsSolid: true, Variant: 4, HeightLevel: 2);
         source.SetTile(5, 6, in tile);
         source.SetPropState(7, 8, new PropDestructibility(true, 100f, 35f, 1, false));
-        StructureTile door = StructureTile.CreateDoor(StructureType.WoodDoor, StructureMaterial.Wood)
+        StructureTile door = StructureTile.CreateDoor(StructureKind.WoodDoor, StructureMaterial.Wood)
             .ApplyDamage(25f)
             .WithDoorState(DoorState.Open)
             .WithConnectivity(WallConnectivityMask.East | WallConnectivityMask.West);
@@ -155,7 +155,7 @@ public sealed partial class DeltaSyncAndDeterminismTests
         ChunkDelta roundTripped = ChunkDeltaPacketMapper.FromPacket(packet);
         Assert.Equal(42U, roundTripped.Revision);
         Assert.True(roundTripped.Tiles.TryGetValue(ChunkDelta.ToLocalIndex(5, 6), out MapTile rtTile));
-        Assert.Equal(BiomeType.LushPlains, rtTile.Biome);
+        Assert.Equal(BiomeKind.LushPlains, rtTile.Biome);
         Assert.True(rtTile.IsSolid);
         Assert.Equal((byte)4, rtTile.Variant);
         Assert.Equal((byte)2, rtTile.HeightLevel);
@@ -164,7 +164,7 @@ public sealed partial class DeltaSyncAndDeterminismTests
         Assert.Equal(35f, rtProp.CurrentDurability);
 
         Assert.True(roundTripped.Structures.TryGetValue(ChunkDelta.ToLocalIndex(9, 10), out StructureTile rtStruct));
-        Assert.Equal(StructureType.WoodDoor, rtStruct.Type);
+        Assert.Equal(StructureKind.WoodDoor, rtStruct.Type);
         Assert.Equal(75f, rtStruct.CurrentDurability);
         Assert.Equal(DoorState.Open, rtStruct.DoorState);
         Assert.Equal(WallConnectivityMask.East | WallConnectivityMask.West, rtStruct.Connectivity);
@@ -174,7 +174,7 @@ public sealed partial class DeltaSyncAndDeterminismTests
     public void ChunkDelta_Deserialize_RejectsCorruptData()
     {
         ChunkDelta delta = new(0, 0);
-        delta.SetTile(1, 1, new MapTile(Biomes.BiomeType.LushPlains, 0.5f, 0.5f, 0.5f, false, 0, 0));
+        delta.SetTile(1, 1, new MapTile(Biomes.BiomeKind.LushPlains, 0.5f, 0.5f, 0.5f, false, 0, 0));
         byte[] bytes = delta.Serialize(currentTick: 0);
 
         _ = Assert.Throws<FormatException>(() => ChunkDelta.Deserialize(bytes.AsSpan(0, bytes.Length - 3), currentTick: 0));

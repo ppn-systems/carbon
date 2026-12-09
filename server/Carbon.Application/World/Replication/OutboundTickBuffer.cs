@@ -2,10 +2,12 @@
 
 using System.Runtime.InteropServices;
 using System;
-using Carbon.Abstractions.World;
 using Carbon.Application.World.Replication.Messages;
-using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
+using Carbon.Items.Enhancement;
+using Carbon.Abstractions.World.Snapshots;
+using Carbon.Abstractions.World.Sinks;
+using Carbon.Abstractions.World.Commerce;
 
 namespace Carbon.Application.World.Replication;
 

@@ -55,7 +55,7 @@ public sealed class AtomicCraftingTests
         CraftOutcome result = RecipeMatcher.TryCraft(bag, SawRecipe(), s_stacks, s_atBench);
 
         result.Status.Should().Be(OpStatus.InventoryFull);
-        result.Failure.Should().Be(CraftFailure.InventoryFull);
+        result.Failure.Should().Be(CraftError.InventoryFull);
         bag.CountItem(Log).Should().Be(5, "ingredients must not be consumed when outputs cannot be placed");
         bag.CountItem(Plank).Should().Be(0);
     }
@@ -80,11 +80,11 @@ public sealed class AtomicCraftingTests
         bag.TryAdd(new ItemSlot(Log, 1));
         CraftingRecipe recipe = SawRecipe();
 
-        RecipeMatcher.TryCraft(bag, recipe, s_stacks, s_atBench with { Station = CraftingStation.Forge }).Failure.Should().Be(CraftFailure.WrongStation);
-        RecipeMatcher.TryCraft(bag, recipe, s_stacks, s_atBench with { CharacterLevel = 2 }).Failure.Should().Be(CraftFailure.LevelTooLow);
-        RecipeMatcher.TryCraft(bag, recipe, s_stacks, s_atBench with { SkillLevel = 1 }).Failure.Should().Be(CraftFailure.SkillTooLow);
+        RecipeMatcher.TryCraft(bag, recipe, s_stacks, s_atBench with { Station = CraftingStation.Forge }).Failure.Should().Be(CraftError.WrongStation);
+        RecipeMatcher.TryCraft(bag, recipe, s_stacks, s_atBench with { CharacterLevel = 2 }).Failure.Should().Be(CraftError.LevelTooLow);
+        RecipeMatcher.TryCraft(bag, recipe, s_stacks, s_atBench with { SkillLevel = 1 }).Failure.Should().Be(CraftError.SkillTooLow);
         CraftOutcome missing = RecipeMatcher.TryCraft(bag, recipe with { Ingredients = [new RecipeIngredient(Log, 2)] }, s_stacks, s_atBench);
-        missing.Failure.Should().Be(CraftFailure.MissingIngredients);
+        missing.Failure.Should().Be(CraftError.MissingIngredients);
         missing.Status.Should().Be(OpStatus.Conflict);
 
         bag.CountItem(Log).Should().Be(1);
@@ -97,7 +97,7 @@ public sealed class AtomicCraftingTests
         bag.TryAdd(new ItemSlot(Log, 3));
         CraftingRecipe recipe = SawRecipe() with { Ingredients = [new RecipeIngredient(Log, 2), new RecipeIngredient(Log, 2)] };
 
-        RecipeMatcher.TryCraft(bag, recipe, s_stacks, s_atBench).Failure.Should().Be(CraftFailure.MissingIngredients);
+        RecipeMatcher.TryCraft(bag, recipe, s_stacks, s_atBench).Failure.Should().Be(CraftError.MissingIngredients);
         bag.CountItem(Log).Should().Be(3);
     }
 

@@ -41,7 +41,7 @@ public sealed class TownHubSafeZoneTests
     {
         using Fixture f = await Fixture.CreateAsync(WorldKind.TownHub);
 
-        WorldMutationOutcome outcome = f.World.TryPlaceStructure(Conn, 1, 1, StructureType.WoodWall);
+        WorldMutationOutcome outcome = f.World.TryPlaceStructure(Conn, 1, 1, StructureKind.WoodWall);
 
         outcome.Status.Should().Be(OpStatus.Forbidden);
     }
@@ -51,7 +51,7 @@ public sealed class TownHubSafeZoneTests
     {
         using Fixture f = await Fixture.CreateAsync(WorldKind.TownHub);
 
-        WorldMutationOutcome outcome = f.World.TryPlaceStructureBatch(Conn, [(1, 1), (2, 1)], StructureType.WoodWall);
+        WorldMutationOutcome outcome = f.World.TryPlaceStructureBatch(Conn, [(1, 1), (2, 1)], StructureKind.WoodWall);
 
         outcome.Status.Should().Be(OpStatus.Forbidden);
     }

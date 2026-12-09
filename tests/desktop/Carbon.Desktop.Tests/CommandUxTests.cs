@@ -11,7 +11,6 @@ using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Social;
 using Carbon.Desktop.Abstractions.World;
-using Carbon.Desktop.Hud;
 using Carbon.Desktop.Hud.Chat;
 using Carbon.Desktop.Rendering.Atmospherics;
 using Carbon.Graphics.Batching.Common;
@@ -20,6 +19,8 @@ using Carbon.Maps.Landmarks;
 using FluentAssertions;
 using NSubstitute;
 using Xunit;
+using Carbon.Desktop.Hud.Settings;
+using Carbon.Desktop.Hud.Chat.Autocomplete;
 
 namespace Carbon.Desktop.Tests;
 
@@ -305,9 +306,9 @@ public sealed class CommandUxTests
 
         CommandSuggestionProvider.Populate("/locate ", serverCommands, in context, suggestions, out _);
         List<string> locateTokens = suggestions.ConvertAll(s => s.Token);
-        locateTokens.Should().Contain(nameof(PointOfInterestType.RiverVillage));
-        locateTokens.Should().Contain(nameof(BiomeType.LushPlains));
-        locateTokens.Should().NotContain(nameof(PointOfInterestType.None));
+        locateTokens.Should().Contain(nameof(PointOfInterestKind.RiverVillage));
+        locateTokens.Should().Contain(nameof(BiomeKind.LushPlains));
+        locateTokens.Should().NotContain(nameof(PointOfInterestKind.None));
         locateTokens.Should().NotContain(["poi", "biome"]);
     }
 
@@ -393,7 +394,7 @@ public sealed class CommandUxTests
     [Fact]
     public void LocalChatCommandCatalog_StaysSynchronizedBetweenParserAndSuggestions()
     {
-        foreach (LocalChatCommandSpec spec in LocalChatCommandCatalog.All)
+        foreach (LocalChatCommandDefinition spec in LocalChatCommandCatalog.All)
         {
             ChatCommand parsed = ChatCommand.Parse($"/{spec.Verb} target extra", ChatChannel.Nearby, whisperTarget: null);
             parsed.Kind.Should().NotBe(ChatCommandKind.ServerCommand, $"/{spec.Verb} is registered as a local chat command");

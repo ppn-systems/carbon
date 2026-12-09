@@ -11,7 +11,7 @@ using Carbon.Desktop.Gameplay.Interaction;
 using Carbon.Desktop.Input;
 using Carbon.Desktop.Hud;
 using Carbon.Desktop.Hud.Trade;
-using Carbon.Desktop.Ui.UiSkin;
+using Carbon.Desktop.Ui.Skin;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 

@@ -49,7 +49,7 @@ public sealed class RoleCatalog : IRoleCatalog
             "player": {
               "priority": 0,
               "inherits": [],
-              "permissions": ["command.help", "command.pos", "command.seed", "command.list", "command.time.query"]
+              "permissions": ["command.help", "command.pos", "command.seed", "command.list", "command.time.query", "command.mods"]
             },
             "moderator": {
               "priority": 10,

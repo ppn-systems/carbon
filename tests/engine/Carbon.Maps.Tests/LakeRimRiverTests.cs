@@ -117,5 +117,5 @@ public sealed class LakeRimRiverTests
     }
 
     private static bool IsWater(ProceduralWorldGenerator generator, int x, int y) =>
-        generator.SampleTile(x, y).Biome is BiomeType.ShallowWater or BiomeType.DeepOcean;
+        generator.SampleTile(x, y).Biome is BiomeKind.ShallowWater or BiomeKind.DeepOcean;
 }

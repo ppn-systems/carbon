@@ -7,7 +7,7 @@ using Carbon.Contracts.Entities;
 using Carbon.Desktop.Abstractions.Events;
 using Carbon.Desktop.Abstractions.StatusEffects;
 using Carbon.Desktop.Abstractions.World;
-using Carbon.Desktop.Ui.UiSkin;
+using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Maps.Props;
@@ -17,12 +17,12 @@ namespace Carbon.Desktop.Rendering.Feedback;
 
 /// <summary>
 /// Manages transient combat &amp; gathering feedback: prop shake timers, floating combat numbers,
-/// smooth delayed HP ghost-damage trails, active target lock, and composed debris bursts (<see cref="DebrisParticleSystem"/>) (SRP).
+/// smooth delayed HP ghost-damage trails, active target lock, and composed debris bursts (<see cref="DebrisParticleEmitter"/>) (SRP).
 /// </summary>
 public sealed class CombatFeedbackTracker : IImpactParticleSink
 {
     /// <summary>Shards a broken item throws before its enhancement bonus (ADR-035).</summary>
-    internal const int ItemBreakShardCount = DebrisParticleSystem.ItemBreakShardCount;
+    internal const int ItemBreakShardCount = DebrisParticleEmitter.ItemBreakShardCount;
 
     private readonly List<CombatFeedbackEvent> _combatScratch = new(16);
     private readonly List<PropImpactEvent> _propImpactScratch = new(16);
@@ -32,7 +32,7 @@ public sealed class CombatFeedbackTracker : IImpactParticleSink
     private readonly List<long> _expiredPropHits = new(16);
     private readonly Dictionary<ulong, float> _entityGhostRatios = new(64);
     private readonly List<ulong> _ghostRemoveScratch = new(16);
-    private readonly DebrisParticleSystem _debris = new();
+    private readonly DebrisParticleEmitter _debris = new();
     private readonly StatusLevelLabels _levels = new();
     private readonly VitalsDisplayState _vitals = new();
     private ulong _engagedTargetId;

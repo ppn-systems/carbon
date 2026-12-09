@@ -6,11 +6,11 @@ using System.IO;
 using System.Linq;
 using System.Text.Json;
 using System.Text.RegularExpressions;
-using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Localization;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
+using Carbon.Desktop.Abstractions.Configuration.Ini;
 
 namespace Carbon.Architecture.Tests;
 
@@ -78,7 +78,7 @@ internal static partial class LocalizationStore
     /// <summary>Key literals referenced from production code, with their locations.</summary>
     public static IReadOnlyList<SourceLiteral> KeyReferences() => [.. CodeLiterals.Where(l => LooksLikeKeyReference(l.Text))];
 
-    /// <summary>Keys derived from stable config ids and <c>BiomeType</c> / <c>StructureType</c> names (ADR-023 D4).</summary>
+    /// <summary>Keys derived from stable config ids and <c>BiomeKind</c> / <c>StructureKind</c> names (ADR-023 D4).</summary>
     public static IReadOnlySet<string> DerivedKeys()
     {
         HashSet<string> keys = new(StringComparer.Ordinal);
@@ -154,12 +154,12 @@ internal static partial class LocalizationStore
             }
         }
 
-        foreach (Carbon.Maps.Biomes.BiomeType biome in Enum.GetValues<Carbon.Maps.Biomes.BiomeType>())
+        foreach (Carbon.Maps.Biomes.BiomeKind biome in Enum.GetValues<Carbon.Maps.Biomes.BiomeKind>())
         {
             keys.Add(GameText.BiomeKey(biome));
         }
 
-        foreach (Carbon.Items.Progression.SkillDefinition skill in Carbon.Items.Progression.SkillCatalog.Skills.All)
+        foreach (Carbon.Progression.Skills.SkillDefinition skill in Carbon.Progression.Skills.SkillCatalog.Skills.All)
         {
             keys.Add($"skill.{skill.Code}.name");
             keys.Add($"skill.{skill.Code}.summary");
@@ -168,12 +168,12 @@ internal static partial class LocalizationStore
         // Every NPC archetype the client can be sent (GetNpcSpec falls back to the first one for unknown ids).
         for (int id = 0; id <= ushort.MaxValue; id++)
         {
-            keys.Add(EntityNameKeys.NpcKey(Carbon.Items.Catalog.WorldActorCatalog.GetNpcSpec((ushort)id).Name));
+            keys.Add(EntityNameKeys.NpcKey(Carbon.Progression.Actors.WorldActorCatalog.GetNpcSpec((ushort)id).Name));
         }
 
-        foreach (Carbon.Maps.Building.Structures.StructureType structure in Enum.GetValues<Carbon.Maps.Building.Structures.StructureType>())
+        foreach (Carbon.Maps.Building.Structures.StructureKind structure in Enum.GetValues<Carbon.Maps.Building.Structures.StructureKind>())
         {
-            if (structure != Carbon.Maps.Building.Structures.StructureType.None)
+            if (structure != Carbon.Maps.Building.Structures.StructureKind.None)
             {
                 keys.Add(GameText.StructureKey(structure));
             }

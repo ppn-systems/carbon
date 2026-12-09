@@ -1,6 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 
+using Carbon.Abstractions.World.Admin;
+
 namespace Carbon.Abstractions.World;
 
 /// <summary>
@@ -9,7 +11,7 @@ namespace Carbon.Abstractions.World;
 /// </summary>
 public interface IAuthoritativeWorld :
     IWorldSessionGateway,
-    IWorldEntityCommandSink,
+    IWorldEntityCommandService,
     IWorldInventoryService,
     IWorldMapService,
     IWorldAdminService,

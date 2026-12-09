@@ -2,7 +2,7 @@
 
 using System;
 using System.Collections.Generic;
-using Carbon.Application.Commands.Handlers;
+using Carbon.Application.Commands.BuiltIn;
 
 namespace Carbon.Application.Commands;
 
@@ -25,7 +25,7 @@ public static class BuiltInCommandCatalog
             deps.Roster,
             deps.OutboundSink);
 
-        commands.AddRange(new GeneralCommands(() => commands, deps.Authorization, deps.Roster, deps.ChatModeration, deps.World).CreateCommands());
+        commands.AddRange(new GeneralCommands(() => registry?.Ordered ?? commands, deps.Authorization, deps.Roster, deps.ChatModeration, deps.World).CreateCommands());
         commands.AddRange(new ModerationCommands(deps.Roster, deps.ChatModeration, deps.World, deps.RoleTracker, deps.Accounts, deps.RememberTokens, deps.DisconnectPort).CreateCommands());
         commands.AddRange(new RoleCommands(deps.Authorization, deps.RoleTracker, deps.Roster, deps.World, deps.Accounts, sync).CreateCommands());
         commands.AddRange(new LifecycleCommands(deps.World, deps.RoleTracker, deps.ServerLifecycle, sync).CreateCommands());
@@ -33,8 +33,10 @@ public static class BuiltInCommandCatalog
         commands.AddRange(new InventoryCommands(deps.Roster, deps.World).CreateCommands());
         commands.AddRange(new CombatCommands(deps.Roster, deps.World).CreateCommands());
         commands.AddRange(new EnvironmentCommands(deps.Authorization, deps.World).CreateCommands());
+        commands.AddRange(new ModInspectionCommands(deps.ModCatalog).CreateCommands());
 
-        registry = new CommandRegistry(commands);
+        List<ISlashCommand> extensionCommands = new ModScriptCommands(deps.ModScripts, deps.ModScriptContext, deps.World, deps.Roster, deps.World.TickRate).CreateCommands();
+        registry = new CommandRegistry(commands, extensionCommands);
         CommandRateLimiter rateLimiter = new(deps.Time);
         CommandAuditLogger auditLogger = new(deps.Logger);
         return new CommandDispatcher(registry, rateLimiter, auditLogger, sync, deps.Authorization);

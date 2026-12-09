@@ -9,6 +9,7 @@ using Carbon.Desktop.Rendering.Effects;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Repair;
+using Carbon.Desktop.Abstractions.World.Repair;
 
 namespace Carbon.Desktop.Hud.Repair;
 
@@ -69,23 +70,23 @@ public sealed class RepairWindowState
     }
 
     /// <summary>Handles a click: closes, selects an item, scrolls, or reports a repair button.</summary>
-    public RepairClick HandleClick(Vector2 mouse, IWorldInventoryView world, int viewportWidth, int viewportHeight)
+    public RepairTarget HandleClick(Vector2 mouse, IWorldInventoryView world, int viewportWidth, int viewportHeight)
     {
         ArgumentNullException.ThrowIfNull(world);
         (float ox, float oy) = RepairLayout.Origin(viewportWidth, viewportHeight);
         if (RepairLayout.CloseRect(ox, oy).Contains(mouse))
         {
-            return RepairClick.Close;
+            return RepairTarget.Close;
         }
 
         if (RepairLayout.FullButtonRect(ox, oy).Contains(mouse))
         {
-            return RepairClick.RepairFull;
+            return RepairTarget.RepairFull;
         }
 
         if (RepairLayout.PartialButtonRect(ox, oy).Contains(mouse))
         {
-            return RepairClick.RepairPartial;
+            return RepairTarget.RepairPartial;
         }
 
         Span<ItemSlot> slots = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
@@ -94,13 +95,13 @@ public sealed class RepairWindowState
         if (RepairLayout.ScrollUpRect(ox, oy).Contains(mouse))
         {
             _scrollOffset = Math.Max(0, _scrollOffset - 1);
-            return RepairClick.Consumed;
+            return RepairTarget.Consumed;
         }
 
         if (RepairLayout.ScrollDownRect(ox, oy).Contains(mouse))
         {
             _scrollOffset = Math.Min(Math.Max(0, _damaged.Count - RepairLayout.MaxRows), _scrollOffset + 1);
-            return RepairClick.Consumed;
+            return RepairTarget.Consumed;
         }
 
         for (int i = 0; i < RepairLayout.MaxRows && _scrollOffset + i < _damaged.Count; i++)
@@ -112,11 +113,11 @@ public sealed class RepairWindowState
                     _selectedSlot = _damaged[_scrollOffset + i];
                 }
 
-                return RepairClick.Consumed;
+                return RepairTarget.Consumed;
             }
         }
 
-        return RepairClick.None;
+        return RepairTarget.None;
     }
 
     /// <summary>

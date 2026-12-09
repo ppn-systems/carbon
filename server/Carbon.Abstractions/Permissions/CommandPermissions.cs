@@ -25,6 +25,9 @@ public static class CommandPermissions
     /// <summary>Permission node for <c>/time query</c>.</summary>
     public const string TimeQuery = "command.time.query";
 
+    /// <summary>Permission node for <c>/mods</c> (ADR-069).</summary>
+    public const string Mods = "command.mods";
+
     /// <summary>Permission node for <c>/time set</c>.</summary>
     public const string TimeSet = "command.time.set";
 

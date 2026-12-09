@@ -14,6 +14,7 @@ using FluentAssertions;
 using NSubstitute;
 using Xunit;
 using RecordingOutboundSink = Carbon.Host.Tests.AuthoritativeWorldMultiplayerTests.RecordingOutboundSink;
+using Carbon.Abstractions.World.Snapshots;
 
 namespace Carbon.Host.Tests;
 
@@ -91,13 +92,13 @@ public sealed class PlayerDeathStateTests
     {
         DeathFixture noGemFixture = DeathFixture.KillVictim(diamonds: 0L);
 
-        ValueTask<WorldMutationOutcome> noDiamonds = noGemFixture.World.SubmitRespawnAsync(VictimConn, Carbon.Contracts.Items.RespawnMode.InPlaceWithDiamond);
+        ValueTask<WorldMutationOutcome> noDiamonds = noGemFixture.World.SubmitRespawnAsync(VictimConn, Carbon.Contracts.Entities.RespawnMode.InPlaceWithDiamond);
         noGemFixture.World.StepFixedTick();
         (await noDiamonds.ConfigureAwait(true)).Status.Should().Be(OpStatus.Forbidden, "in-place revive costs 1 diamond");
         noGemFixture.World.IsPlayerDead(VictimConn).Should().BeTrue();
 
         // Sanctuary respawn still succeeds cleanly when 0 diamonds
-        ValueTask<WorldMutationOutcome> freeSpawn = noGemFixture.World.SubmitRespawnAsync(VictimConn, Carbon.Contracts.Items.RespawnMode.Sanctuary);
+        ValueTask<WorldMutationOutcome> freeSpawn = noGemFixture.World.SubmitRespawnAsync(VictimConn, Carbon.Contracts.Entities.RespawnMode.Sanctuary);
         noGemFixture.World.StepFixedTick();
         (await freeSpawn.ConfigureAwait(true)).Status.Should().Be(OpStatus.Ok);
         noGemFixture.World.IsPlayerDead(VictimConn).Should().BeFalse();
@@ -105,7 +106,7 @@ public sealed class PlayerDeathStateTests
         // With 2 diamonds, in-place revive deducts 1 diamond and restores player right at death position
         DeathFixture gemFixture = DeathFixture.KillVictim(diamonds: 2L);
 
-        ValueTask<WorldMutationOutcome> gemRevive = gemFixture.World.SubmitRespawnAsync(VictimConn, Carbon.Contracts.Items.RespawnMode.InPlaceWithDiamond);
+        ValueTask<WorldMutationOutcome> gemRevive = gemFixture.World.SubmitRespawnAsync(VictimConn, Carbon.Contracts.Entities.RespawnMode.InPlaceWithDiamond);
         gemFixture.World.StepFixedTick();
         gemFixture.World.StepFixedTick();
 

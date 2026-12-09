@@ -14,6 +14,7 @@ using Carbon.Maps.Props;
 using Carbon.Physics.Obstacles;
 using Carbon.Physics.Raycast;
 using Carbon.Physics.Shapes;
+using Carbon.Maps.Props.Growth;
 
 namespace Carbon.Maps.Streaming;
 
@@ -31,7 +32,7 @@ public sealed class ChunkWorld2D : IWorldPhysics2D
     private readonly Lock _gate = new();
     private readonly ChunkDeltaStore _deltas = new();
     private readonly ChunkStreamer _streamer;
-    private readonly ChunkWorldDeltaBridge _deltaBridge;
+    private readonly ChunkDeltaRecorder _deltaBridge;
     private readonly BuildingGrid _buildings;
     private readonly ConstructionLedger _construction;
     private readonly ChunkWorldPropMutator _props;
@@ -136,7 +137,7 @@ public sealed class ChunkWorld2D : IWorldPhysics2D
         _tileSize = tileSize ?? generator.Settings.TileSize;
         _frequency = frequency ?? generator.Settings.Frequency;
         _streamer = new ChunkStreamer(generator, _deltas, _gate, _frequency, _tileSize);
-        _deltaBridge = new ChunkWorldDeltaBridge(_gate, _deltas, _streamer);
+        _deltaBridge = new ChunkDeltaRecorder(_gate, _deltas, _streamer);
         _buildings = new BuildingGrid(_deltaBridge.OnStructureChanged, _deltaBridge.OnStructureConnectivityUpdated, _deltaBridge.OnNoRoofChanged);
         _construction = new ConstructionLedger(_deltaBridge.OnConstructionSiteChanged, _deltaBridge.OnStructureRecordChanged);
         _props = new ChunkWorldPropMutator(_gate, _deltas, _streamer, _buildings, _construction, _tileSize);

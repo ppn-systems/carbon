@@ -100,7 +100,7 @@ public sealed class WaterHabitatTests
     {
         ChunkWorld2D world = CreateLake();
         Chunk2D chunk = world.GetOrCreateChunk(0, 0);
-        chunk.SetTile(7, Row, new MapTile(BiomeType.LushPlains, 0.5f, 0.5f, 0.5f, IsSolid: false, Variant: 0)); // a sand bar
+        chunk.SetTile(7, Row, new MapTile(BiomeKind.LushPlains, 0.5f, 0.5f, 0.5f, IsSolid: false, Variant: 0)); // a sand bar
         ITileWalkabilityGrid crabGrid = world.NavGrid.ForTerrainMask(s_crab);
         GridPathfinder pathfinder = new();
         Span<(int X, int Y)> path = stackalloc (int X, int Y)[64];
@@ -142,7 +142,7 @@ public sealed class WaterHabitatTests
         {
             for (int x = 2; x <= 15; x++)
             {
-                chunk.SetTile(x, y, new MapTile(BiomeType.LushPlains, 0.5f, 0.5f, 0.5f, IsSolid: false, Variant: 0));
+                chunk.SetTile(x, y, new MapTile(BiomeKind.LushPlains, 0.5f, 0.5f, 0.5f, IsSolid: false, Variant: 0));
             }
         }
 
@@ -150,7 +150,7 @@ public sealed class WaterHabitatTests
         {
             foreach ((int x, float depth) in s_columns)
             {
-                BiomeType biome = WaterDepth.BiomeFor(WaterDepth.TierOf(depth));
+                BiomeKind biome = WaterDepth.BiomeFor(WaterDepth.TierOf(depth));
                 chunk.SetTile(x, y, new MapTile(biome, WaterDepth.ToElevation(depth), 0.5f, 0.85f, BiomeProperties.Get(biome).IsSolid, Variant: 0));
             }
         }

@@ -79,7 +79,7 @@ public sealed class ForgeSessionTests
     public void ApplyEnchantReply_RecordsResultAndBumpsSerialEvenOnRefusal()
     {
         ForgeSession forge = this.Create();
-        EnchantResultView refused = new(EnchantError.NotEnoughGold, EnchantAction.Enchant, 3, 0, 0, 0);
+        EnchantOutcomeView refused = new(EnchantError.NotEnoughGold, EnchantAction.Enchant, 3, 0, 0, 0);
 
         forge.ApplyEnchantReply(refused);
 

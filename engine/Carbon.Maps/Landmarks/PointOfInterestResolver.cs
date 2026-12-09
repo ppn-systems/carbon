@@ -5,9 +5,9 @@ using System.Collections.Concurrent;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;
-using Carbon.Maps.Hydrology;
 using Carbon.Primitives.Hashing;
 using Carbon.Primitives.Math;
+using Carbon.Maps.Hydrology.Rivers;
 
 namespace Carbon.Maps.Landmarks;
 
@@ -75,7 +75,7 @@ public sealed class PointOfInterestResolver
         _rivers = rivers ?? throw new ArgumentNullException(nameof(rivers));
     }
 
-    /// <summary>Gets the point of interest of a site, or one with <see cref="PointOfInterestType.None"/>.</summary>
+    /// <summary>Gets the point of interest of a site, or one with <see cref="PointOfInterestKind.None"/>.</summary>
     public PointOfInterest GetSite(int siteX, int siteY)
     {
         long key = ((long)siteX << 32) | (uint)siteY;
@@ -103,7 +103,7 @@ public sealed class PointOfInterestResolver
         int sx = FloorDiv(worldTileX, SiteSize);
         int sy = FloorDiv(worldTileY, SiteSize);
         PointOfInterest site = this.GetSite(sx, sy);
-        if (site.Type != PointOfInterestType.None && site.Contains(worldTileX, worldTileY))
+        if (site.Type != PointOfInterestKind.None && site.Contains(worldTileX, worldTileY))
         {
             poi = site;
             return true;
@@ -153,7 +153,7 @@ public sealed class PointOfInterestResolver
     private bool IsWithinSiteMargin(int siteX, int siteY, int worldTileX, int worldTileY, int margin)
     {
         PointOfInterest site = this.GetSite(siteX, siteY);
-        if (site.Type == PointOfInterestType.None)
+        if (site.Type == PointOfInterestKind.None)
         {
             return false;
         }
@@ -201,7 +201,7 @@ public sealed class PointOfInterestResolver
     private PointOfInterest Space(int siteX, int siteY)
     {
         PointOfInterest own = this.GetCandidate(siteX, siteY);
-        if (own.Type == PointOfInterestType.None)
+        if (own.Type == PointOfInterestKind.None)
         {
             return own;
         }
@@ -217,7 +217,7 @@ public sealed class PointOfInterestResolver
                 }
 
                 PointOfInterest other = this.GetCandidate(siteX + dx, siteY + dy);
-                if (other.Type == PointOfInterestType.None)
+                if (other.Type == PointOfInterestKind.None)
                 {
                     continue;
                 }
@@ -274,21 +274,21 @@ public sealed class PointOfInterestResolver
             int x = (siteX * SiteSize) + margin + (int)(h % (ulong)(SiteSize - (2 * margin)));
             int y = (siteY * SiteSize) + margin + (int)((h >> 24) % (ulong)(SiteSize - (2 * margin)));
             MapTile tile = _tiles.SampleTile(x, y);
-            if (tile.IsSolid || tile.Biome is BiomeType.DeepOcean or BiomeType.ShallowWater)
+            if (tile.IsSolid || tile.Biome is BiomeKind.DeepOcean or BiomeKind.ShallowWater)
             {
                 continue;
             }
 
             float river = _rivers.GetDistance(x, y);
 
-            (PointOfInterestType coarseType, _, _) = LandmarkRules.Evaluate(in tile, river, flat: true);
-            if (coarseType == PointOfInterestType.None)
+            (PointOfInterestKind coarseType, _, _) = LandmarkRules.Evaluate(in tile, river, flat: true);
+            if (coarseType == PointOfInterestKind.None)
             {
                 continue;
             }
 
             bool flat = this.IsFlat(x, y, tile.HeightLevel, tile.Biome);
-            (PointOfInterestType type, float score, int radius) = LandmarkRules.Evaluate(in tile, river, flat);
+            (PointOfInterestKind type, float score, int radius) = LandmarkRules.Evaluate(in tile, river, flat);
             if (score > bestScore && (radius < VillageRadius || this.HasRoom(x, y, tile.HeightLevel, radius)))
             {
                 bestScore = score;
@@ -302,7 +302,7 @@ public sealed class PointOfInterestResolver
     private PointOfInterest FinishSite(int siteX, int siteY, PointOfInterest best)
     {
         uint finishHash = SpatialHash.Hash32(_seed, siteX, siteY, 0x1F3D5B79UL);
-        return best.Type == PointOfInterestType.MountainShrine && (finishHash % 3) != 0 ? default : best;
+        return best.Type == PointOfInterestKind.MountainShrine && (finishHash % 3) != 0 ? default : best;
     }
 
     private static void TrimQueue<TValue>(ConcurrentDictionary<long, TValue> dict, ConcurrentQueue<long> queue, int max)
@@ -317,7 +317,7 @@ public sealed class PointOfInterestResolver
 
     // Flat: checks an 8-tile ring + cardinal 1-tile safety neighborhood at the site height level without rivers or cliffs,
     // mostly in the site's own biome (so a village is not planned on a small ecotone island of another climate).
-    private bool IsFlat(int x, int y, byte level, BiomeType biome)
+    private bool IsFlat(int x, int y, byte level, BiomeKind biome)
     {
         int sameBiome = 0;
         for (int dy = -6; dy <= 6; dy += 2)
@@ -325,7 +325,7 @@ public sealed class PointOfInterestResolver
             for (int dx = -6; dx <= 6; dx += 2)
             {
                 MapTile t = _tiles.SampleTile(x + dx, y + dy);
-                if (t.HeightLevel != level || t.IsSolid || t.Biome is BiomeType.ShallowWater or BiomeType.DeepOcean)
+                if (t.HeightLevel != level || t.IsSolid || t.Biome is BiomeKind.ShallowWater or BiomeKind.DeepOcean)
                 {
                     return false;
                 }
@@ -365,7 +365,7 @@ public sealed class PointOfInterestResolver
     private bool IsDryAtLevel(int x, int y, byte level)
     {
         MapTile t = _tiles.SampleTile(x, y);
-        return !t.IsSolid && t.HeightLevel == level && t.Biome is not (BiomeType.ShallowWater or BiomeType.DeepOcean);
+        return !t.IsSolid && t.HeightLevel == level && t.Biome is not (BiomeKind.ShallowWater or BiomeKind.DeepOcean);
     }
 
     private static int FloorDiv(int a, int b) => a >= 0 ? a / b : ((a + 1) / b) - 1;

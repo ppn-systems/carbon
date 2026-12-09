@@ -1,0 +1,128 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System.Collections.Generic;
+using Carbon.Application.World.Replication.Messages;
+using Carbon.Abstractions.World.Snapshots;
+
+namespace Carbon.Application.World.Replication;
+
+/// <summary>
+/// One tick's worth of outbound messages. Multicast messages store a slice (offset, count) into <see cref="Recipients"/>;
+/// entity deltas store a slice into <see cref="DeltaEntries"/>. All lists are reused across ticks.
+/// </summary>
+internal sealed class OutboundBatch
+{
+    public List<OutboundSpawn> Spawns { get; } = new(512);
+
+    public List<OutboundDespawn> Despawns { get; } = new(512);
+
+    public List<OutboundDelta> Deltas { get; } = new(64);
+
+    public List<EntityDeltaEntry> DeltaEntries { get; } = new(512);
+
+    public List<OutboundCombatHit> CombatHits { get; } = new(32);
+
+    public List<OutboundSlotChange> SlotChanges { get; } = new(32);
+
+    public List<OutboundDurabilityAlert> DurabilityAlerts { get; } = new(8);
+
+    public List<OutboundPropChange> PropChanges { get; } = new(16);
+
+    public List<OutboundStructureChange> StructureChanges { get; } = new(16);
+
+    public List<OutboundConstructionChange> ConstructionChanges { get; } = new(16);
+
+    public List<OutboundEquipmentChange> EquipmentChanges { get; } = new(16);
+
+    public List<OutboundStatsSync> StatsSyncs { get; } = new(32);
+
+    public List<CooldownEntry> CooldownEntries { get; } = new(64);
+
+    public List<OutboundWalletSync> WalletSyncs { get; } = new(16);
+
+    public List<OutboundStatusSync> StatusSyncs { get; } = new(16);
+
+    public List<StatusEffectEntry> StatusEntries { get; } = new(64);
+
+    public List<OutboundStaminaStatus> StaminaStatuses { get; } = new(16);
+
+    public List<OutboundTraderStock> TraderStocks { get; } = new(4);
+
+    /// <summary>Gets the furnace windows to update (ADR-053).</summary>
+    public List<OutboundFurnaceStatus> FurnaceStatuses { get; } = new(8);
+
+    /// <summary>Gets the trade requests to deliver (ADR-059).</summary>
+    public List<OutboundPlayerTradeInvite> PlayerTradeInvites { get; } = new(4);
+
+    /// <summary>Gets the trade windows to update (ADR-059).</summary>
+    public List<OutboundPlayerTradeStatus> PlayerTradeStatuses { get; } = new(8);
+
+    public OutboundColumnBuffer<ushort> TraderItemIds { get; } = new(32);
+
+    public OutboundColumnBuffer<int> TraderUnitPrices { get; } = new(32);
+
+    public OutboundColumnBuffer<ushort> TraderStocked { get; } = new(32);
+
+    public OutboundColumnBuffer<ushort> TraderRemaining { get; } = new(32);
+
+    public OutboundColumnBuffer<ushort> TraderSellItemIds { get; } = new(32);
+
+    public OutboundColumnBuffer<int> TraderSellPrices { get; } = new(32);
+
+    public List<OutboundPlayerDeath> PlayerDeaths { get; } = new(4);
+
+    public List<OutboundOxygenSync> OxygenSyncs { get; } = new(32);
+
+    public List<OutboundSkillCast> SkillCasts { get; } = new(16);
+
+    public List<OutboundAttackPhase> AttackPhases { get; } = new(32);
+
+    public List<OutboundEnhancementAnnouncement> EnhancementAnnouncements { get; } = new(4);
+
+    /// <summary>Gets the system lines the tick produced (ADR-058).</summary>
+    public List<OutboundSystemNotice> SystemNotices { get; } = new(4);
+
+    /// <summary>Gets the world environment syncs produced by time or weather changes (ADR-065).</summary>
+    public List<(ulong ConnectionId, Carbon.Abstractions.World.Snapshots.WorldEnvironmentSnapshot Snapshot)> EnvironmentSyncs { get; } = new(8);
+
+    public List<ulong> Recipients { get; } = new(256);
+
+    public void Clear()
+    {
+        this.Spawns.Clear();
+        this.Despawns.Clear();
+        this.Deltas.Clear();
+        this.DeltaEntries.Clear();
+        this.CombatHits.Clear();
+        this.SlotChanges.Clear();
+        this.FurnaceStatuses.Clear();
+        this.PlayerTradeInvites.Clear();
+        this.PlayerTradeStatuses.Clear();
+        this.DurabilityAlerts.Clear();
+        this.PropChanges.Clear();
+        this.StructureChanges.Clear();
+        this.ConstructionChanges.Clear();
+        this.EquipmentChanges.Clear();
+        this.StatsSyncs.Clear();
+        this.CooldownEntries.Clear();
+        this.StaminaStatuses.Clear();
+        this.WalletSyncs.Clear();
+        this.StatusSyncs.Clear();
+        this.StatusEntries.Clear();
+        this.TraderStocks.Clear();
+        this.TraderItemIds.Clear();
+        this.TraderUnitPrices.Clear();
+        this.TraderStocked.Clear();
+        this.TraderRemaining.Clear();
+        this.TraderSellItemIds.Clear();
+        this.TraderSellPrices.Clear();
+        this.PlayerDeaths.Clear();
+        this.OxygenSyncs.Clear();
+        this.SkillCasts.Clear();
+        this.AttackPhases.Clear();
+        this.EnhancementAnnouncements.Clear();
+        this.SystemNotices.Clear();
+        this.EnvironmentSyncs.Clear();
+        this.Recipients.Clear();
+    }
+}

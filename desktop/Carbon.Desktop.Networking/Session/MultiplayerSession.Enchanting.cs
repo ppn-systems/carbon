@@ -55,7 +55,7 @@ public sealed partial class MultiplayerSession
     /// <summary>
     /// Shows a server Enchanting panel result: a new line floats its name over the player. No HUD sentences (owner UI rule).
     /// </summary>
-    private void OnEnchantResultLocked(EnchantResultView result)
+    private void OnEnchantResultLocked(EnchantOutcomeView result)
     {
         if (!result.Succeeded || result.Action == EnchantAction.Cleanse ||
             !_items.Rules.Enchantments.TryGet(result.EnchantId, out EnchantDefinition def))

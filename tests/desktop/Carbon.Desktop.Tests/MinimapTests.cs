@@ -12,7 +12,6 @@ using Carbon.Desktop.Hud;
 using Carbon.Desktop.Hud.Minimap;
 using Carbon.Desktop.VectorArt;
 using Carbon.Graphics.Batching.Common;
-using Carbon.Items.Catalog;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;
@@ -22,6 +21,7 @@ using Carbon.Maps.Streaming;
 using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
+using Carbon.Progression.Actors;
 
 namespace Carbon.Desktop.Tests;
 
@@ -228,7 +228,7 @@ public sealed class MinimapTests
             for (int dx = 0; dx < 5; dx++)
             {
                 bool edge = dx is 0 or 4 || dy is 0 or 4;
-                world.Buildings.ForcePlaceStructure(roomX + dx, roomY + dy, edge ? StructureType.StoneWall : StructureType.StoneFloor);
+                world.Buildings.ForcePlaceStructure(roomX + dx, roomY + dy, edge ? StructureKind.StoneWall : StructureKind.StoneFloor);
             }
         }
 
@@ -325,7 +325,7 @@ public sealed class MinimapTests
     public void BiomeColors_FromTheArtLibrary_AreDistinctPerBiome()
     {
         VectorArtLibrary art = VectorArtLibrary.LoadOrDefault() ?? throw new InvalidOperationException("resources/art must be available");
-        BiomeType[] biomes = Enum.GetValues<BiomeType>();
+        BiomeKind[] biomes = Enum.GetValues<BiomeKind>();
         for (int i = 0; i < biomes.Length; i++)
         {
             for (int j = i + 1; j < biomes.Length; j++)
@@ -368,7 +368,7 @@ public sealed class MinimapTests
     private static RemoteEntityView Actor(ulong id, EntityKind kind, Vector2 position, ushort archetype = 0) =>
         new(id, kind, string.Empty, position, Vector2.Zero, 8f, 10f, 10f, ArchetypeId: archetype);
 
-    private static bool IsWater(in MapTile tile) => tile.Biome is BiomeType.ShallowWater or BiomeType.DeepOcean;
+    private static bool IsWater(in MapTile tile) => tile.Biome is BiomeKind.ShallowWater or BiomeKind.DeepOcean;
 
     private static ColorRgba Pixel(byte[] pixels, int lx, int ly)
     {
@@ -416,7 +416,7 @@ public sealed class MinimapTests
                 for (int sx = -r; sx <= r; sx++)
                 {
                     PointOfInterest poi = generator.Landmarks.GetSite(sx, sy);
-                    if (poi.Type is PointOfInterestType.RiverVillage or PointOfInterestType.DesertVillage or PointOfInterestType.SnowVillage or PointOfInterestType.SwampVillage)
+                    if (poi.Type is PointOfInterestKind.RiverVillage or PointOfInterestKind.DesertVillage or PointOfInterestKind.SnowVillage or PointOfInterestKind.SwampVillage)
                     {
                         return poi;
                     }

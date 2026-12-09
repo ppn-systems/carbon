@@ -14,7 +14,7 @@ namespace Carbon.Infrastructure.Persistence.Sqlite;
 /// <summary>
 /// Idempotent pure-SQLite schema migrator using <c>Microsoft.Data.Sqlite</c> with zero reflection.
 /// </summary>
-public sealed class SqliteSchemaMigrator : IDatabaseMigrator
+public sealed class SqliteSchemaMigrator : ISchemaMigrator
 {
     private const string EnsureMigrationsTableSql = """
         CREATE TABLE IF NOT EXISTS schema_migrations (

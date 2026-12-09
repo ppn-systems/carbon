@@ -4,7 +4,6 @@ using System;
 using System.Numerics;
 using Carbon.Desktop.Rendering.Atmospherics;
 using Carbon.Desktop.VectorArt;
-using Carbon.Desktop.Rendering.World;
 using Carbon.Graphics.Batching.Procedural;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Data;
@@ -13,6 +12,7 @@ using Carbon.Maps.Streaming;
 using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
+using Carbon.Desktop.Rendering.World.Terrain;
 
 namespace Carbon.Desktop.Tests;
 
@@ -29,7 +29,7 @@ public sealed class ShorelineFoamTests
         ProceduralWorldGenerator generator = new(1337UL);
         ChunkWorld2D world = new(generator);
         (int sx, int sy) = generator.SpawnTile;
-        BiomeLocator.TryFind(generator, BiomeType.ShallowWater, sx, sy, 2400, out int wx, out int wy).Should().BeTrue();
+        BiomeLocator.TryFind(generator, BiomeKind.ShallowWater, sx, sy, 2400, out int wx, out int wy).Should().BeTrue();
         Vector2 pos = new((wx + 0.5f) * world.TileSize, (wy + 0.5f) * world.TileSize);
         world.UpdateAroundPosition(pos, chunkRadius: 1, evictionRadius: 400);
         world.TryGetChunk(Chunk2D.ToChunkCoord(wx), Chunk2D.ToChunkCoord(wy), out Chunk2D? chunk).Should().BeTrue();

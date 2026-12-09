@@ -5,6 +5,8 @@ using System.Numerics;
 using Carbon.Desktop.Abstractions.World.Combat;
 using Carbon.Desktop.VectorArt.Animation;
 using Carbon.Graphics.Animation.Directions;
+using Carbon.Desktop.VectorArt.Animation.Poses;
+using Carbon.Desktop.VectorArt.Rendering;
 
 namespace Carbon.Desktop.VectorArt.Characters;
 

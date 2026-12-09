@@ -118,10 +118,10 @@ public sealed class WaterWadingTests
             for (int x = 2; x <= 18; x++)
             {
                 bool lakeRow = y is >= 4 and <= 12;
-                BiomeType biome = !lakeRow || x <= LandEdgeX || x >= 16
-                    ? BiomeType.LushPlains
-                    : x >= DeepStartX ? BiomeType.DeepOcean : BiomeType.ShallowWater;
-                chunk.SetTile(x, y, new MapTile(biome, 0.3f, 0.5f, 0.5f, IsSolid: biome == BiomeType.DeepOcean, Variant: 0));
+                BiomeKind biome = !lakeRow || x <= LandEdgeX || x >= 16
+                    ? BiomeKind.LushPlains
+                    : x >= DeepStartX ? BiomeKind.DeepOcean : BiomeKind.ShallowWater;
+                chunk.SetTile(x, y, new MapTile(biome, 0.3f, 0.5f, 0.5f, IsSolid: biome == BiomeKind.DeepOcean, Variant: 0));
                 Assert.False(world.IsBridgeAtWorld(x, y), $"test lake overlaps a bridge at ({x}, {y})");
             }
         }

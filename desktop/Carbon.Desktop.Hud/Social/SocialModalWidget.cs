@@ -1,0 +1,567 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using System.Globalization;
+using System.Numerics;
+using Carbon.Contracts.Social;
+using Carbon.Desktop.Abstractions.Chat;
+using Carbon.Desktop.Abstractions.Localization;
+using Carbon.Desktop.Abstractions.Social;
+using Carbon.Desktop.Hud.Chat;
+using Carbon.Desktop.Ui.Fonts;
+using Carbon.Desktop.Ui.Skin;
+using Carbon.Graphics.Batching.Common;
+using Carbon.Graphics.Batching.Geometry;
+using Carbon.Graphics.Batching.Sprites;
+using Carbon.Desktop.Hud.Social.Tabs;
+
+namespace Carbon.Desktop.Hud.Social;
+
+/// <summary>
+/// Full-screen centered 2-column Social hub modal (ADR-060, ADR-066):
+/// Friends | Guild (Overview or Directory/BXH &amp; Create) | Invites &amp; Applications | Blocked.
+/// Coordinates 3-pass rendering + top-overlay confirmation dialog and forwards input to active tabs.
+/// </summary>
+internal sealed class SocialModalWidget(SocialModalState state)
+{
+    private readonly SocialModalState _state = state ?? throw new ArgumentNullException(nameof(state));
+    private readonly SocialFriendsTab _friends = new();
+    private readonly SocialGuildTab _guild = new();
+    private readonly SocialGuildBrowserTab _browser = new();
+    private readonly SocialInvitesTab _invites = new();
+    private readonly SocialBlockedTab _blocked = new();
+
+    private ISocialSession? _social;
+    private IChatSession? _chatSession;
+    private string _selfName = string.Empty;
+    private DateTimeOffset _nowUtc = DateTimeOffset.UtcNow;
+
+    public bool HasOpenMenu => _state.IsOpen && (_state.IsMenuOpen || _state.HasConfirmDialog);
+
+    public void Update(
+        ISocialSession social,
+        string selfName,
+        float frameDt,
+        Vector2? mouseCanvasPos,
+        IChatSession? chatSession = null,
+        long localBalance = 0L)
+    {
+        ArgumentNullException.ThrowIfNull(social);
+        _ = mouseCanvasPos;
+        _ = localBalance;
+        _social = social;
+        _chatSession = chatSession;
+        _selfName = selfName ?? string.Empty;
+        _nowUtc = DateTimeOffset.UtcNow;
+        _state.Step(frameDt);
+
+        SocialSnapshot snap = social.Snapshot;
+        if (!snap.InGuild && _state.DirectoryRefreshPending)
+        {
+            _state.DirectoryRefreshPending = false;
+            _ = social.TryRequestGuildDirectory(_state.DirectorySearchInput.Text, _state.DirectorySort, _state.DirectoryPage);
+        }
+        else if (snap.InGuild)
+        {
+            _state.DirectoryRefreshPending = false;
+        }
+    }
+
+    public bool HandleClick(
+        ISocialSession social,
+        ChatPanelState chat,
+        Vector2 mouseCanvasPos,
+        int viewportWidth,
+        int viewportHeight,
+        IChatSession? chatSession = null,
+        long localBalance = 0L)
+    {
+        ArgumentNullException.ThrowIfNull(social);
+        ArgumentNullException.ThrowIfNull(chat);
+        _social = social;
+        if (chatSession is not null)
+        {
+            _chatSession = chatSession;
+        }
+
+        if (!_state.IsOpen || viewportWidth <= 0 || viewportHeight <= 0)
+        {
+            return false;
+        }
+
+        if (_state.HasConfirmDialog)
+        {
+            return this.HandleConfirmClick(social, mouseCanvasPos, viewportWidth, viewportHeight);
+        }
+
+        RectangleF window = SocialModalLayout.WindowRect(viewportWidth, viewportHeight);
+        float scale = SocialModalLayout.Scale(viewportWidth, viewportHeight);
+
+        if (!window.Contains(mouseCanvasPos))
+        {
+            _state.Close();
+            return true;
+        }
+
+        if (SocialModalLayout.CloseRect(window, scale).Contains(mouseCanvasPos))
+        {
+            _state.Close();
+            return true;
+        }
+
+        for (int i = 0; i < 4; i++)
+        {
+            if (SocialModalLayout.TabRect(window, scale, i).Contains(mouseCanvasPos))
+            {
+                _state.SelectTab((SocialTab)i);
+                return true;
+            }
+        }
+
+        RectangleF content = SocialModalLayout.ContentRect(window, scale);
+        SocialSnapshot snap = social.Snapshot;
+        bool handled = _state.ActiveTab switch
+        {
+            SocialTab.Friends => _friends.HandleClick(social, _state, chat, content, scale, mouseCanvasPos),
+            SocialTab.Guild => snap.InGuild
+                ? _guild.HandleClick(social, _state, chat, _selfName, content, scale, mouseCanvasPos)
+                : _browser.HandleClick(social, _state, localBalance, content, scale, mouseCanvasPos),
+            SocialTab.Invites => _invites.HandleClick(social, _chatSession, _state, chat, content, scale, mouseCanvasPos),
+            SocialTab.Blocked => _blocked.HandleClick(social, _chatSession, _state, content, scale, mouseCanvasPos),
+            _ => false,
+        };
+
+        return handled || window.Contains(mouseCanvasPos);
+    }
+
+    public bool HandleScroll(int delta, Vector2 mouseCanvasPos, int viewportWidth, int viewportHeight, ChatPanelState chat)
+    {
+        if (!_state.IsOpen || _social is null || _state.HasConfirmDialog)
+        {
+            return false;
+        }
+
+        RectangleF window = SocialModalLayout.WindowRect(viewportWidth, viewportHeight);
+        if (!window.Contains(mouseCanvasPos))
+        {
+            return false;
+        }
+
+        float scale = SocialModalLayout.Scale(viewportWidth, viewportHeight);
+        RectangleF content = SocialModalLayout.ContentRect(window, scale);
+        SocialSnapshot snap = _social.Snapshot;
+
+        return _state.ActiveTab switch
+        {
+            SocialTab.Friends => _friends.HandleScroll(_social, _state, content, scale, mouseCanvasPos, delta),
+            SocialTab.Guild => snap.InGuild
+                ? _guild.HandleScroll(_social, _state, content, scale, mouseCanvasPos, delta)
+                : _browser.HandleScroll(_social, _state, content, scale, mouseCanvasPos, delta),
+            SocialTab.Invites => _invites.HandleScroll(_social, _state, chat, content, scale, mouseCanvasPos, delta),
+            SocialTab.Blocked => _blocked.HandleScroll(_social, _state, content, scale, mouseCanvasPos, delta),
+            _ => true,
+        };
+    }
+
+    public bool HandleEnterPressed(ISocialSession social, long localBalance)
+    {
+        if (!_state.IsOpen)
+        {
+            return false;
+        }
+
+        if (_state.HasConfirmDialog)
+        {
+            this.ExecuteConfirmedAction(social);
+            return true;
+        }
+
+        SocialTextInput? focused = _state.FocusedInput;
+        if (focused is null)
+        {
+            return false;
+        }
+
+        if (ReferenceEquals(focused, _state.AddFriendInput))
+        {
+            _friends.SubmitAddFriend(social, _state);
+            return true;
+        }
+
+        if (ReferenceEquals(focused, _state.InviteMemberInput))
+        {
+            _guild.SubmitInvite(social, _state);
+            return true;
+        }
+
+        if (ReferenceEquals(focused, _state.NoticeInput))
+        {
+            _guild.SaveNotice(social, _state);
+            return true;
+        }
+
+        if (ReferenceEquals(focused, _state.DirectorySearchInput))
+        {
+            _state.DirectoryPage = 0;
+            _state.DirectoryRefreshPending = true;
+            return true;
+        }
+
+        if (ReferenceEquals(focused, _state.CreateNameInput) || ReferenceEquals(focused, _state.CreateTagInput))
+        {
+            _browser.SubmitCreateGuild(social, _state, localBalance);
+            return true;
+        }
+
+        return false;
+    }
+
+    public bool HandleEscapePressed()
+    {
+        if (_state.HasConfirmDialog)
+        {
+            _state.CloseConfirm();
+            return true;
+        }
+
+        if (_state.FocusedInput is not null)
+        {
+            _state.BlurAllInputs();
+            if (_state.IsEditingNotice)
+            {
+                _state.IsEditingNotice = false;
+            }
+
+            return true;
+        }
+
+        return false;
+    }
+
+    public void DrawSkin(
+        SpriteBatch spriteBatch,
+        NineSliceUiSkin skin,
+        int viewportWidth,
+        int viewportHeight,
+        Vector2? mousePos,
+        ChatPanelState chat,
+        long localBalance = 0L)
+    {
+        if (viewportWidth <= 0 || viewportHeight <= 0 || _social is not { } social)
+        {
+            return;
+        }
+
+        Vector2? effectiveMouse = _state.HasConfirmDialog ? null : mousePos;
+        RectangleF window = SocialModalLayout.WindowRect(viewportWidth, viewportHeight);
+        float scale = SocialModalLayout.Scale(viewportWidth, viewportHeight);
+        skin.DrawWindow(spriteBatch, window, UiPalette.BorderOuter, bodyAlpha: 248);
+
+        RectangleF closeRect = SocialModalLayout.CloseRect(window, scale);
+        SocialSkinPrimitives.DrawButton(spriteBatch, skin, closeRect, true, effectiveMouse is { } mc && closeRect.Contains(mc), selected: false);
+
+        for (int i = 0; i < 4; i++)
+        {
+            RectangleF tabRect = SocialModalLayout.TabRect(window, scale, i);
+            bool active = (int)_state.ActiveTab == i;
+            SocialSkinPrimitives.DrawButton(spriteBatch, skin, tabRect, true, effectiveMouse is { } mt && tabRect.Contains(mt), selected: active);
+        }
+
+        RectangleF content = SocialModalLayout.ContentRect(window, scale);
+        SocialSnapshot snap = social.Snapshot;
+        switch (_state.ActiveTab)
+        {
+            case SocialTab.Friends:
+                _friends.DrawSkin(spriteBatch, skin, social, _state, content, scale, effectiveMouse);
+                break;
+            case SocialTab.Guild:
+                if (snap.InGuild)
+                {
+                    _guild.DrawSkin(spriteBatch, skin, social, _state, _selfName, content, scale, effectiveMouse);
+                }
+                else
+                {
+                    _browser.DrawSkin(spriteBatch, skin, social, _state, localBalance, content, scale, effectiveMouse);
+                }
+
+                break;
+            case SocialTab.Invites:
+                _invites.DrawSkin(spriteBatch, skin, social, _state, chat, content, scale, effectiveMouse);
+                break;
+            case SocialTab.Blocked:
+                _blocked.DrawSkin(spriteBatch, skin, social, _state, content, scale, effectiveMouse);
+                break;
+            default:
+                break;
+        }
+    }
+
+    public void DrawGeometry(
+        GeometryBatch batch,
+        GameFontSet fonts,
+        int viewportWidth,
+        int viewportHeight,
+        Vector2? mousePos,
+        ChatPanelState chat)
+    {
+        if (_social is null)
+        {
+            return;
+        }
+
+        Vector2? effectiveMouse = _state.HasConfirmDialog ? null : mousePos;
+        RectangleF window = SocialModalLayout.WindowRect(viewportWidth, viewportHeight);
+        float scale = SocialModalLayout.Scale(viewportWidth, viewportHeight);
+
+        RectangleF closeRect = SocialModalLayout.CloseRect(window, scale);
+        UiGlyphs.DrawClose(batch, in closeRect, effectiveMouse is { } mc && closeRect.Contains(mc) ? UiPalette.DangerBorder : UiPalette.TextMuted);
+
+        RectangleF activeTabRect = SocialModalLayout.TabRect(window, scale, (int)_state.ActiveTab);
+        batch.FillRectangle(new RectangleF(activeTabRect.X + 2f, activeTabRect.Bottom - 2f, activeTabRect.Width - 4f, 2f), UiPalette.BorderActive);
+
+        RectangleF content = SocialModalLayout.ContentRect(window, scale);
+        SocialSnapshot snap = _social.Snapshot;
+        switch (_state.ActiveTab)
+        {
+            case SocialTab.Friends:
+                _friends.DrawGeometry(batch, _social, _state, fonts, content, scale, effectiveMouse);
+                break;
+            case SocialTab.Guild:
+                if (snap.InGuild)
+                {
+                    _guild.DrawGeometry(batch, _social, _state, fonts, content, scale, effectiveMouse);
+                }
+                else
+                {
+                    _browser.DrawGeometry(batch, _social, _state, fonts, content, scale);
+                }
+
+                break;
+            case SocialTab.Invites:
+                _invites.DrawGeometry(batch, _social, _state, chat, content, scale);
+                break;
+            case SocialTab.Blocked:
+                _blocked.DrawGeometry(batch, _social, _state, content, scale);
+                break;
+            default:
+                break;
+        }
+    }
+
+    public void DrawText(
+        SpriteBatch spriteBatch,
+        GameFontSet fonts,
+        int viewportWidth,
+        int viewportHeight,
+        ChatPanelState chat,
+        long localBalance = 0L)
+    {
+        if (_social is null)
+        {
+            return;
+        }
+
+        RectangleF window = SocialModalLayout.WindowRect(viewportWidth, viewportHeight);
+        float scale = SocialModalLayout.Scale(viewportWidth, viewportHeight);
+        SocialSnapshot snap = _social.Snapshot;
+
+        RectangleF titleRect = SocialModalLayout.TitleRect(window, scale);
+        NineSliceUiSkin.DrawTruncatedOutlinedString(
+            spriteBatch,
+            fonts.Display,
+            GameText.Get("social.modal.title").AsSpan(),
+            new Vector2(MathF.Floor(titleRect.X), MathF.Floor(titleRect.Y + 4f)),
+            titleRect.Width,
+            UiPalette.TextWarm,
+            UiPalette.TextOutline,
+            1f);
+
+        int inviteCount = _invites.CountPendingBadges(snap, chat);
+        string friendsTabText = snap.Friends.Count > 0
+            ? GameText.Format("social.tab.friends_count", new TextArg("online", snap.FriendsOnline), new TextArg("total", snap.Friends.Count))
+            : GameText.Get("social.tab.friends");
+        string guildTabText = snap.InGuild
+            ? $"[{snap.GuildTag}]"
+            : GameText.Get("social.tab.guild_browser");
+        string invitesTabText = inviteCount > 0
+            ? GameText.Format("social.tab.invites_count", new TextArg("count", inviteCount))
+            : GameText.Get("social.tab.invites");
+        string blockedTabText = snap.BlockedPlayersOrEmpty.Count > 0
+            ? GameText.Format("social.tab.blocked_count", new TextArg("count", snap.BlockedPlayersOrEmpty.Count))
+            : GameText.Get("social.tab.blocked");
+
+        ReadOnlySpan<string> tabLabels = [friendsTabText, guildTabText, invitesTabText, blockedTabText];
+        for (int i = 0; i < 4; i++)
+        {
+            RectangleF tr = SocialModalLayout.TabRect(window, scale, i);
+            bool active = (int)_state.ActiveTab == i;
+            SocialSkinPrimitives.DrawCenteredText(
+                spriteBatch,
+                fonts.Ui,
+                tabLabels[i],
+                in tr,
+                active ? UiPalette.TextWarm : UiPalette.TextMuted,
+                UiMetrics.BodyScale);
+        }
+
+        RectangleF content = SocialModalLayout.ContentRect(window, scale);
+        switch (_state.ActiveTab)
+        {
+            case SocialTab.Friends:
+                _friends.DrawText(spriteBatch, fonts, _social, _state, content, scale, _nowUtc);
+                break;
+            case SocialTab.Guild:
+                if (snap.InGuild)
+                {
+                    _guild.DrawText(spriteBatch, fonts, _social, _state, _selfName, content, scale, _nowUtc);
+                }
+                else
+                {
+                    _browser.DrawText(spriteBatch, fonts, _social, _state, localBalance, content, scale);
+                }
+
+                break;
+            case SocialTab.Invites:
+                _invites.DrawText(spriteBatch, fonts, _social, _state, chat, content, scale, _nowUtc);
+                break;
+            case SocialTab.Blocked:
+                _blocked.DrawText(spriteBatch, fonts, _social, _state, content, scale);
+                break;
+            default:
+                break;
+        }
+    }
+
+    public void DrawTopOverlayGeometry(GeometryBatch batch, int viewportWidth, int viewportHeight, Vector2? mousePos) =>
+        SocialConfirmDialog.DrawTopOverlayGeometry(batch, _state, viewportWidth, viewportHeight, mousePos);
+
+    public void DrawTopOverlayText(SpriteBatch spriteBatch, GameFontSet fonts, int viewportWidth, int viewportHeight) =>
+        SocialConfirmDialog.DrawTopOverlayText(spriteBatch, fonts, _state, viewportWidth, viewportHeight);
+
+    private bool HandleConfirmClick(ISocialSession social, Vector2 mouse, int viewportWidth, int viewportHeight)
+    {
+        SocialConfirmDialog.ComputeRects(viewportWidth, viewportHeight, out _, out RectangleF boxRect, out RectangleF confirmRect, out RectangleF cancelRect);
+        if (confirmRect.Contains(mouse))
+        {
+            this.ExecuteConfirmedAction(social);
+            return true;
+        }
+
+        if (cancelRect.Contains(mouse) || !boxRect.Contains(mouse))
+        {
+            _state.CloseConfirm();
+            return true;
+        }
+
+        return true;
+    }
+
+    private void ExecuteConfirmedAction(ISocialSession social)
+    {
+        SocialConfirmKind kind = _state.ConfirmKind;
+        string target = _state.ConfirmTarget;
+        _state.CloseConfirm();
+        switch (kind)
+        {
+            case SocialConfirmKind.RemoveFriend:
+                _ = social.TryFriend(FriendAction.Remove, target);
+                break;
+            case SocialConfirmKind.KickMember:
+                _ = social.TryGuild(GuildAction.Kick, target);
+                break;
+            case SocialConfirmKind.TransferLeader:
+                _ = social.TryGuild(GuildAction.TransferLeader, target);
+                break;
+            case SocialConfirmKind.LeaveGuild:
+                _ = social.TryGuild(GuildAction.Leave, string.Empty);
+                break;
+            case SocialConfirmKind.DisbandGuild:
+                _ = social.TryGuild(GuildAction.Disband, string.Empty);
+                break;
+            case SocialConfirmKind.None:
+            default:
+                break;
+        }
+    }
+
+    // ── Shared / test-verified helpers preserved cleanly ─────────────────────
+
+    internal static int MemberMenu(in GuildMemberEntry member, SocialSnapshot snapshot, string selfName, Span<SocialMenuAction> output)
+    {
+        if (string.Equals(member.Name, selfName, StringComparison.OrdinalIgnoreCase))
+        {
+            return 0;
+        }
+
+        int count = 0;
+        if (member.Online)
+        {
+            output[count++] = SocialMenuAction.Whisper;
+        }
+
+        GuildRank actor = snapshot.MyRank;
+        if (actor == GuildRank.Leader && member.Rank == GuildRank.Member)
+        {
+            output[count++] = SocialMenuAction.Promote;
+        }
+
+        if (actor == GuildRank.Leader && member.Rank == GuildRank.Officer)
+        {
+            output[count++] = SocialMenuAction.Demote;
+        }
+
+        if (actor == GuildRank.Leader)
+        {
+            output[count++] = SocialMenuAction.MakeLeader;
+        }
+
+        if (actor >= GuildRank.Officer && member.Rank >= GuildRank.Member && actor > member.Rank)
+        {
+            output[count++] = SocialMenuAction.Kick;
+        }
+
+        return count;
+    }
+
+    internal static int FriendMenu(in FriendEntry friend, SocialSnapshot snapshot, Span<SocialMenuAction> output)
+    {
+        int count = 0;
+        if (friend.Online)
+        {
+            output[count++] = SocialMenuAction.Whisper;
+            if (snapshot.InGuild && snapshot.MyRank >= GuildRank.Officer && !IsGuildMember(snapshot, friend.Name))
+            {
+                output[count++] = SocialMenuAction.InviteToGuild;
+            }
+        }
+
+        output[count++] = SocialMenuAction.RemoveFriend;
+        return count;
+    }
+
+    private static bool IsGuildMember(SocialSnapshot snapshot, string name)
+    {
+        for (int i = 0; i < snapshot.Members.Count; i++)
+        {
+            if (string.Equals(snapshot.Members[i].Name, name, StringComparison.OrdinalIgnoreCase))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    internal static string CreateLabel(uint gold) => gold > 0U
+        ? GameText.Format("social.guild.create_cost", new TextArg("gold", gold.ToString("N0", CultureInfo.InvariantCulture)))
+        : GameText.Get("social.guild.create");
+
+    internal static string EmptyStateKey(SocialTab tab) => tab switch
+    {
+        SocialTab.Friends => "social.empty.friends",
+        SocialTab.Guild => "social.empty.guild",
+        SocialTab.Invites => "social.empty.invites",
+        SocialTab.Blocked => "social.empty.blocked",
+        _ => "social.empty.friends",
+    };
+}

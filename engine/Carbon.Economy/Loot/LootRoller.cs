@@ -115,7 +115,7 @@ public static class LootRoller
             return 0;
         }
 
-        GoldRules rules = table.Config.Gold;
+        GoldConfig rules = table.Config.Gold;
         bool trivial = table.IsTrivial(context);
         int dropChance = trivial
             ? rules.LowLevelChancePercent
@@ -146,7 +146,7 @@ public static class LootRoller
         }
 
         long ppm = table.DiamondChancePpm(context);
-        DiamondPityRules rules = table.Config.Diamond.Pity;
+        DiamondPityConfig rules = table.Config.Diamond.Pity;
         if (rules.Enabled)
         {
             int streak = pity.KillsSinceDiamond;

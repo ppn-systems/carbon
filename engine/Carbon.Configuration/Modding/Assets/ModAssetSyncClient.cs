@@ -1,0 +1,214 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using System.Collections.Generic;
+using Carbon.Configuration.Sync;
+using Carbon.Contracts.Config.S2C;
+
+namespace Carbon.Configuration.Modding.Assets;
+
+/// <summary>
+/// Transport-agnostic client state machine synchronizing server mod asset manifests against a
+/// content-addressed <see cref="ModAssetBlobCache"/> (ADR-071).
+/// </summary>
+public sealed class ModAssetSyncClient
+{
+    private readonly ModAssetBlobCache _cache;
+    private readonly int _maxAttemptsPerAsset;
+    private readonly Dictionary<string, PendingAsset> _pending = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, byte[]> _verified = new(StringComparer.Ordinal);
+    private ServerModSummary[] _mods = [];
+    private ModAssetManifestEntry[] _entries = [];
+
+    /// <summary>Initializes a new instance of the <see cref="ModAssetSyncClient"/> class.</summary>
+    public ModAssetSyncClient(ModAssetBlobCache cache, int maxAttemptsPerAsset = 3)
+    {
+        ArgumentNullException.ThrowIfNull(cache);
+        ArgumentOutOfRangeException.ThrowIfLessThan(maxAttemptsPerAsset, 1);
+        _cache = cache;
+        _maxAttemptsPerAsset = maxAttemptsPerAsset;
+    }
+
+    /// <summary>Raised when all server mod assets for the active manifest are verified and materialized.</summary>
+    public event Action<SyncedServerModAssets>? Ready;
+
+    /// <summary>Raised when sync fails validation or exceeds retry attempts.</summary>
+    public event Action<string>? Faulted;
+
+    /// <summary>Current sync state.</summary>
+    public ConfigSyncState State { get; private set; }
+
+    /// <summary>Manifest version currently tracked.</summary>
+    public uint ManifestVersion { get; private set; }
+
+    /// <summary>Reason of the most recent fault, if any.</summary>
+    public string? FaultReason { get; private set; }
+
+    /// <summary>Processes an inbound <see cref="ModAssetManifest"/> and returns asset paths to request.</summary>
+    public string[] HandleManifest(ModAssetManifest manifest)
+    {
+        ArgumentNullException.ThrowIfNull(manifest);
+
+        _pending.Clear();
+        _verified.Clear();
+
+        if (!ModAssetManifestParser.TryParse(manifest, out ServerModSummary[]? mods, out ModAssetManifestEntry[]? entries, out string? error))
+        {
+            this.Fault(error);
+            return [];
+        }
+
+        _mods = mods;
+        _entries = entries;
+        this.ManifestVersion = manifest.ManifestVersion;
+        this.FaultReason = null;
+
+        List<string> request = [];
+        for (int i = 0; i < entries.Length; i++)
+        {
+            ModAssetManifestEntry entry = entries[i];
+            if (_cache.TryReadVerified(entry.ContentHash, entry.ByteLength, out byte[]? cached))
+            {
+                _verified[entry.Path] = cached;
+            }
+            else
+            {
+                _pending[entry.Path] = new PendingAsset(entry);
+                request.Add(entry.Path);
+            }
+        }
+
+        if (request.Count == 0)
+        {
+            this.Complete();
+            return [];
+        }
+
+        this.State = ConfigSyncState.Downloading;
+        return [.. request];
+    }
+
+    /// <summary>Processes one inbound <see cref="ModAssetChunk"/> or stream terminator.</summary>
+    public string[] HandleChunk(ModAssetChunk chunk)
+    {
+        ArgumentNullException.ThrowIfNull(chunk);
+        if (this.State != ConfigSyncState.Downloading)
+        {
+            return [];
+        }
+
+        if (!chunk.IsTerminator && _pending.TryGetValue(chunk.Path ?? string.Empty, out PendingAsset? pending))
+        {
+            this.Accept(pending, chunk);
+            if (_pending.Count == 0)
+            {
+                this.Complete();
+                return [];
+            }
+        }
+
+        return chunk.IsEndOfStream ? this.EndOfStream() : [];
+    }
+
+    private void Accept(PendingAsset pending, ModAssetChunk chunk)
+    {
+        ModAssetManifestEntry entry = pending.Entry;
+        ReadOnlySpan<byte> payload = chunk.Payload.Span;
+
+        bool consistent = !pending.Rejected
+            && chunk.ContentHash == entry.ContentHash
+            && chunk.TotalLength == entry.ByteLength
+            && chunk.Offset == pending.Received
+            && payload.Length <= entry.ByteLength - pending.Received;
+        if (!consistent)
+        {
+            pending.Reject();
+            return;
+        }
+
+        pending.Buffer ??= new byte[entry.ByteLength];
+        payload.CopyTo(pending.Buffer.AsSpan(pending.Received));
+        pending.Received += payload.Length;
+        if (pending.Received < entry.ByteLength)
+        {
+            return;
+        }
+
+        if (ConfigContentHash.Compute(pending.Buffer) != entry.ContentHash)
+        {
+            pending.Reject();
+            return;
+        }
+
+        if (!_cache.SaveVerified(entry.ContentHash, pending.Buffer))
+        {
+            pending.Reject();
+            return;
+        }
+
+        _verified[entry.Path] = pending.Buffer;
+        _ = _pending.Remove(entry.Path);
+    }
+
+    private string[] EndOfStream()
+    {
+        List<string> retry = new(_pending.Count);
+        foreach (PendingAsset pending in _pending.Values)
+        {
+            if (++pending.Attempts > _maxAttemptsPerAsset)
+            {
+                this.Fault($"Mod asset '{pending.Entry.Path}' failed verification {_maxAttemptsPerAsset} times.");
+                return [];
+            }
+
+            pending.Reset();
+            retry.Add(pending.Entry.Path);
+        }
+
+        return [.. retry];
+    }
+
+    private void Complete()
+    {
+        SyncedServerModAssets result = _cache.MaterializeSessionPack(this.ManifestVersion, _mods, _entries, _verified);
+        _verified.Clear();
+        this.State = ConfigSyncState.Ready;
+        Ready?.Invoke(result);
+    }
+
+    private void Fault(string reason)
+    {
+        _pending.Clear();
+        _verified.Clear();
+        this.FaultReason = reason;
+        this.State = ConfigSyncState.Faulted;
+        Faulted?.Invoke(reason);
+    }
+
+    private sealed class PendingAsset(ModAssetManifestEntry entry)
+    {
+        public ModAssetManifestEntry Entry { get; } = entry;
+
+        public byte[]? Buffer { get; set; }
+
+        public int Received { get; set; }
+
+        public bool Rejected { get; private set; }
+
+        public int Attempts { get; set; } = 1;
+
+        public void Reject()
+        {
+            this.Rejected = true;
+            this.Buffer = null;
+            this.Received = 0;
+        }
+
+        public void Reset()
+        {
+            this.Rejected = false;
+            this.Buffer = null;
+            this.Received = 0;
+        }
+    }
+}

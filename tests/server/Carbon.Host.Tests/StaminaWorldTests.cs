@@ -271,7 +271,7 @@ public sealed class StaminaWorldTests
             int py = (int)MathF.Floor(hero.PositionY / 32f);
             foreach ((int dx, int dy) in new[] { (0, 2), (0, -2), (2, 0), (2, 2), (2, -2), (-1, 2), (-1, -2), (1, 2), (1, -2) })
             {
-                if (this.World.TryPlaceStructure(ConnectionId, px + dx, py + dy, StructureType.WoodWall).Status == OpStatus.Ok)
+                if (this.World.TryPlaceStructure(ConnectionId, px + dx, py + dy, StructureKind.WoodWall).Status == OpStatus.Ok)
                 {
                     return (px + dx, py + dy);
                 }

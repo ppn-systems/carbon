@@ -37,23 +37,23 @@ public sealed class SkyhavenWorldTests
         ChunkWorld2D world = new(generator);
         SkyhavenLayout.MaterializeSkyhaven(world, generator.Structures);
 
-        generator.SampleTile(0, 0).Biome.Should().Be(BiomeType.BeachSand);
+        generator.SampleTile(0, 0).Biome.Should().Be(BiomeKind.BeachSand);
         generator.SampleTile(0, 0).IsSolid.Should().BeFalse();
 
-        generator.SampleTile(0, 41).Biome.Should().Be(BiomeType.BeachSand);
+        generator.SampleTile(0, 41).Biome.Should().Be(BiomeKind.BeachSand);
         generator.SampleTile(0, 41).IsSolid.Should().BeFalse();
 
-        generator.SampleTile(70, 70).Biome.Should().Be(BiomeType.SkyAbyss);
+        generator.SampleTile(70, 70).Biome.Should().Be(BiomeKind.SkyAbyss);
         generator.SampleTile(70, 70).IsSolid.Should().BeTrue();
 
         world.Buildings.TryGetStructure(0, 41, out StructureTile dock).Should().BeTrue();
-        dock.Type.Should().Be(StructureType.AirshipBalloon);
+        dock.Type.Should().Be(StructureKind.AirshipBalloon);
         world.Construction.TryGetRecord(0, 41, out StructureRecord dockRecord).Should().BeTrue();
-        dockRecord.FloorBeneath.Should().Be(StructureType.StoneFloor);
+        dockRecord.FloorBeneath.Should().Be(StructureKind.StoneFloor);
         world.Buildings.TryGetStructure(0, 40, out StructureTile pierNorth).Should().BeTrue();
-        pierNorth.Type.Should().Be(StructureType.StoneFloor);
+        pierNorth.Type.Should().Be(StructureKind.StoneFloor);
         world.Buildings.TryGetStructure(-1, 41, out StructureTile harborWest).Should().BeTrue();
-        harborWest.Type.Should().Be(StructureType.StoneFloor);
+        harborWest.Type.Should().Be(StructureKind.StoneFloor);
     }
 
     [Fact]
@@ -65,23 +65,23 @@ public sealed class SkyhavenWorldTests
 
         // Northern Sacred Spring sits at height 3 above the height-2 Crescent Jade Lake
         MapTile spring = generator.SampleTile(0, -34);
-        spring.Biome.Should().Be(BiomeType.ShallowWater);
+        spring.Biome.Should().Be(BiomeKind.ShallowWater);
         spring.HeightLevel.Should().Be(3);
 
         MapTile lake = generator.SampleTile(0, -33);
-        lake.Biome.Should().Be(BiomeType.ShallowWater);
+        lake.Biome.Should().Be(BiomeKind.ShallowWater);
         lake.HeightLevel.Should().Be(2);
 
         // Royal Smithy keeps (-19, 14) open next to MasterBlacksmith and houses Furnaces + 2x1 Workbench
         world.Buildings.TryGetStructure(-19, 14, out StructureTile openFloor).Should().BeTrue();
         openFloor.Category.Should().Be(StructureCategory.Floor);
         world.Buildings.TryGetStructure(-23, 12, out StructureTile furnace).Should().BeTrue();
-        furnace.Type.Should().Be(StructureType.Furnace);
+        furnace.Type.Should().Be(StructureKind.Furnace);
         world.Buildings.TryGetStructure(-25, 17, out StructureTile workbenchSecondTile).Should().BeTrue();
-        workbenchSecondTile.Type.Should().Be(StructureType.Workbench);
+        workbenchSecondTile.Type.Should().Be(StructureKind.Workbench);
 
         // Enriched props are materialized across Skyhaven chunks with valid visual specs
-        HashSet<MapPropType> foundProps = [];
+        HashSet<MapPropKind> foundProps = [];
         for (int cy = -3; cy <= 2; cy++)
         {
             for (int cx = -3; cx <= 2; cx++)
@@ -94,11 +94,11 @@ public sealed class SkyhavenWorldTests
             }
         }
 
-        foundProps.Should().Contain(MapPropType.WillowTree);
-        foundProps.Should().Contain(MapPropType.BirchTree);
-        foundProps.Should().Contain(MapPropType.AncientShrine);
-        foundProps.Should().Contain(MapPropType.CrystalCluster);
-        foundProps.Should().Contain(MapPropType.GlacialCrystal);
+        foundProps.Should().Contain(MapPropKind.WillowTree);
+        foundProps.Should().Contain(MapPropKind.BirchTree);
+        foundProps.Should().Contain(MapPropKind.AncientShrine);
+        foundProps.Should().Contain(MapPropKind.CrystalCluster);
+        foundProps.Should().Contain(MapPropKind.GlacialCrystal);
     }
 
     [Fact]
@@ -118,7 +118,7 @@ public sealed class SkyhavenWorldTests
             for (int dx = -12; dx <= 12; dx++)
             {
                 if (world.Buildings.TryGetStructure(sx + dx, sy + dy, out StructureTile balloon)
-                    && balloon.Type == StructureType.AirshipBalloon)
+                    && balloon.Type == StructureKind.AirshipBalloon)
                 {
                     foundBalloon = true;
                     bx = sx + dx;
@@ -135,14 +135,14 @@ public sealed class SkyhavenWorldTests
             {
                 if (world.Buildings.TryGetStructure(bx + dx, by + dy, out StructureTile padTile))
                 {
-                    padTile.Type.Should().NotBe(StructureType.PlankDeck);
+                    padTile.Type.Should().NotBe(StructureKind.PlankDeck);
                 }
             }
         }
 
         if (world.Construction.TryGetRecord(bx, by, out StructureRecord record))
         {
-            record.FloorBeneath.Should().Be(StructureType.None);
+            record.FloorBeneath.Should().Be(StructureKind.None);
         }
     }
 }

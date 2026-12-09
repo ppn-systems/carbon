@@ -5,10 +5,10 @@ using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Contracts.Entities;
 using Carbon.Desktop.Abstractions.World;
-using Carbon.Items.Catalog;
 using Carbon.Maps.Data;
 using Carbon.Maps.Landmarks;
 using Carbon.Maps.Streaming;
+using Carbon.Progression.Actors;
 
 namespace Carbon.Desktop.Hud.Minimap;
 
@@ -80,7 +80,7 @@ internal static class MinimapIconCollector
 
                         MinimapIconKind? kind = IsVillage(poi.Type)
                             ? MinimapIconKind.Village
-                            : poi.Type == PointOfInterestType.MountainShrine
+                            : poi.Type == PointOfInterestKind.MountainShrine
                                 ? MinimapIconKind.Shrine
                                 : null;
                         if (kind is null)
@@ -146,6 +146,6 @@ internal static class MinimapIconCollector
         }
     }
 
-    private static bool IsVillage(PointOfInterestType type) =>
-        type is PointOfInterestType.RiverVillage or PointOfInterestType.DesertVillage or PointOfInterestType.SnowVillage or PointOfInterestType.SwampVillage;
+    private static bool IsVillage(PointOfInterestKind type) =>
+        type is PointOfInterestKind.RiverVillage or PointOfInterestKind.DesertVillage or PointOfInterestKind.SnowVillage or PointOfInterestKind.SwampVillage;
 }

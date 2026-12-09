@@ -6,14 +6,15 @@ using NVorbis;
 
 namespace Carbon.Graphics.Audio.Decoding;
 
-/// <summary>Ogg Vorbis files under an audio root directory, decoded with NVorbis (MIT, fully managed, ADR-057).</summary>
+/// <summary>Ogg Vorbis files under a single audio root directory, decoded with NVorbis (MIT, fully managed, ADR-057).</summary>
 public sealed class OggAssetSource : IAudioAssetSource
 {
     private readonly string _root;
 
     /// <summary>Initializes a new instance of the <see cref="OggAssetSource"/> class.</summary>
-    /// <param name="root">The <c>resources/audio</c> directory.</param>
-    public OggAssetSource(string root) => _root = root ?? throw new ArgumentNullException(nameof(root));
+    /// <param name="root">The <c>resources/audio</c> or mod audio overlay directory.</param>
+    public OggAssetSource(string root) =>
+        _root = root ?? throw new ArgumentNullException(nameof(root));
 
     /// <inheritdoc />
     public bool TryLoadClip(string file, out PcmClip clip)
@@ -96,15 +97,16 @@ public sealed class OggAssetSource : IAudioAssetSource
     {
         for (int i = 0; i < source.Length; i++)
         {
-            float v = Math.Clamp(source[i], -1f, 1f);
-            destination[i] = (short)(v * short.MaxValue);
+            float clamped = Math.Clamp(source[i], -1f, 1f);
+            int sample = (int)MathF.Round(clamped * short.MaxValue);
+            destination[i] = (short)Math.Clamp(sample, short.MinValue, short.MaxValue);
         }
     }
 
     private sealed class OggPcmSource : IPcmSource
     {
         private readonly VorbisReader _reader;
-        private float[] _floats = new float[8192];
+        private readonly float[] _scratch = new float[4096];
 
         public OggPcmSource(VorbisReader reader) => _reader = reader;
 
@@ -112,36 +114,23 @@ public sealed class OggAssetSource : IAudioAssetSource
 
         public int SampleRate => _reader.SampleRate;
 
+        public bool SeekToStart()
+        {
+            _reader.SeekTo(0);
+            return true;
+        }
+
         public int Read(Span<short> destination)
         {
-            if (_floats.Length < destination.Length)
+            int want = Math.Min(destination.Length, _scratch.Length);
+            int got = _reader.ReadSamples(_scratch, 0, want);
+            if (got <= 0)
             {
-                _floats = new float[destination.Length];
+                return 0;
             }
 
-            int written = 0;
-            bool rewound = false;
-            while (written < destination.Length)
-            {
-                int n = _reader.ReadSamples(_floats, 0, destination.Length - written);
-                if (n <= 0)
-                {
-                    if (rewound)
-                    {
-                        break;
-                    }
-
-                    _reader.SamplePosition = 0;
-                    rewound = true;
-                    continue;
-                }
-
-                rewound = false;
-                Convert(_floats.AsSpan(0, n), destination.Slice(written, n));
-                written += n;
-            }
-
-            return written;
+            Convert(_scratch.AsSpan(0, got), destination);
+            return got;
         }
 
         public void Dispose() => _reader.Dispose();

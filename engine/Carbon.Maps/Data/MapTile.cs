@@ -8,7 +8,7 @@ namespace Carbon.Maps.Data;
 /// Unmanaged 2D map tile containing biome classification, climate data, and physical properties.
 /// </summary>
 public readonly record struct MapTile(
-    BiomeType Biome,
+    BiomeKind Biome,
     float Elevation,
     float Temperature,
     float Moisture,

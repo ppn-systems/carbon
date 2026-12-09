@@ -22,7 +22,7 @@ namespace Carbon.Architecture.Tests;
 public sealed partial class LocalizationLiteralTests
 {
     /// <summary>Directories scanned for UI literals.</summary>
-    private static readonly string[] s_scannedDirectories = ["desktop", "graphics/Carbon.Graphics.UI"];
+    private static readonly string[] s_scannedDirectories = ["desktop", "graphics/Carbon.Graphics.Ui"];
 
     /// <summary>Developer tooling and the localization infrastructure itself (diagnostics only).</summary>
     private static readonly string[] s_excludedPrefixes = ["desktop/Carbon.Desktop.Abstractions/Localization/"];

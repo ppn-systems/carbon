@@ -16,6 +16,7 @@ using Carbon.Maps.Generators;
 using Carbon.Maps.Settlements;
 using FluentAssertions;
 using Xunit;
+using Carbon.Desktop.Abstractions.Configuration.Synced;
 
 namespace Carbon.Desktop.Tests;
 
@@ -33,9 +34,9 @@ public sealed class SyncedStructureCatalogTests : IDisposable
             session.ApplyConfigCatalog(Catalog(1, ShippedJson()));
 
             session.BuildReachTiles.Should().Be(4f, "structures.json placementReachTiles");
-            session.PreviewPlacement(0, 0, StructureType.Workbench, StructureRotation.North, out int width, out int height);
+            session.PreviewPlacement(0, 0, StructureKind.Workbench, StructureRotation.North, out int width, out int height);
             (width, height).Should().Be((2, 1));
-            session.PreviewPlacement(0, 0, StructureType.Workbench, StructureRotation.East, out width, out height);
+            session.PreviewPlacement(0, 0, StructureKind.Workbench, StructureRotation.East, out width, out height);
             (width, height).Should().Be((1, 2));
         }
     }
@@ -47,7 +48,7 @@ public sealed class SyncedStructureCatalogTests : IDisposable
         await using (session.ConfigureAwait(true))
         {
             session.BuildReachTiles.Should().Be(0f, "the client has no structures.json of its own");
-            session.PreviewPlacement(0, 0, StructureType.Workbench, StructureRotation.North, out _, out _)
+            session.PreviewPlacement(0, 0, StructureKind.Workbench, StructureRotation.North, out _, out _)
                 .Should().Be(BuildOutcomeCode.UnknownStructure);
         }
     }
@@ -100,7 +101,7 @@ public sealed class SyncedStructureCatalogTests : IDisposable
             session.ApplyConfigCatalog(Catalog(1, ServerTuned(reachTiles: 7, workbenchWidth: 3)));
 
             session.BuildReachTiles.Should().Be(7f);
-            session.PreviewPlacement(0, 0, StructureType.Workbench, StructureRotation.North, out int width, out int height);
+            session.PreviewPlacement(0, 0, StructureKind.Workbench, StructureRotation.North, out int width, out int height);
             (width, height).Should().Be((3, 1), "the footprint comes from the synced document, not a client copy");
         }
     }
@@ -128,7 +129,7 @@ public sealed class SyncedStructureCatalogTests : IDisposable
 
         synced.Apply(Catalog(1, ShippedJson())).Should().BeTrue();
 
-        synced.Current!.TryGet(StructureType.WoodBed, out StructureDefinition bed).Should().BeTrue();
+        synced.Current!.TryGet(StructureKind.WoodBed, out StructureDefinition bed).Should().BeTrue();
         bed.GetFootprint(StructureRotation.North).Should().Be((1, 2));
     }
 

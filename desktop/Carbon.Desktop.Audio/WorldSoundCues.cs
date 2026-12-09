@@ -14,30 +14,30 @@ namespace Carbon.Desktop.Audio;
 internal static class WorldSoundCues
 {
     /// <summary>Footstep cue for the surface under the hero: a floor tile wins over the biome.</summary>
-    public static string StepCue(BiomeType biome, StructureType floor, SwimState swim)
+    public static string StepCue(BiomeKind biome, StructureKind floor, SwimState swim)
     {
         if (swim != SwimState.Walking)
         {
             return "step_water";
         }
 
-        if (floor is StructureType.WoodFloor or StructureType.PlankDeck or StructureType.WoodBridge)
+        if (floor is StructureKind.WoodFloor or StructureKind.PlankDeck or StructureKind.WoodBridge)
         {
             return "step_wood";
         }
 
-        if (floor == StructureType.StoneFloor)
+        if (floor == StructureKind.StoneFloor)
         {
             return "step_stone";
         }
 
         return biome switch
         {
-            BiomeType.BeachSand or BiomeType.DuneDesert or BiomeType.RedMesa => "step_sand",
-            BiomeType.FrozenTundra => "step_snow",
-            BiomeType.AlpinePeaks or BiomeType.VolcanicAshland or BiomeType.SkyAbyss => "step_stone",
-            BiomeType.ShallowWater or BiomeType.DeepOcean or BiomeType.MistySwamp => "step_water",
-            BiomeType.LushPlains or BiomeType.AncientForest or BiomeType.TropicalJungle or BiomeType.Savanna or BiomeType.BlossomWoods or _ => "step_grass",
+            BiomeKind.BeachSand or BiomeKind.DuneDesert or BiomeKind.RedMesa => "step_sand",
+            BiomeKind.FrozenTundra => "step_snow",
+            BiomeKind.AlpinePeaks or BiomeKind.VolcanicAshland or BiomeKind.SkyAbyss => "step_stone",
+            BiomeKind.ShallowWater or BiomeKind.DeepOcean or BiomeKind.MistySwamp => "step_water",
+            BiomeKind.LushPlains or BiomeKind.AncientForest or BiomeKind.TropicalJungle or BiomeKind.Savanna or BiomeKind.BlossomWoods or _ => "step_grass",
         };
     }
 
@@ -77,34 +77,34 @@ internal static class WorldSoundCues
     };
 
     /// <summary>Harvest cue for a prop hit: ore clinks, trees thunk, bushes and grass rustle.</summary>
-    public static string HarvestCue(PropCategory category, MapPropType prop) => category switch
+    public static string HarvestCue(PropCategory category, MapPropKind prop) => category switch
     {
         PropCategory.Mineral => AudioCueIds.HarvestMine,
         PropCategory.Structure => AudioCueIds.HarvestChop,
         PropCategory.None or PropCategory.Flora or _ => prop switch
         {
-            MapPropType.Bush or MapPropType.MushroomCluster or MapPropType.DryBush or MapPropType.DuneGrass or MapPropType.FallenBranch or MapPropType.Cactus => AudioCueIds.HarvestPick,
-            MapPropType.None or MapPropType.OakTree or MapPropType.PineTree or MapPropType.SnowPine or MapPropType.PalmTree or MapPropType.BirchTree or MapPropType.WillowTree or MapPropType.DeadTree or MapPropType.CopperVein or MapPropType.IronVein or MapPropType.GoldVein or MapPropType.CoalDeposit or MapPropType.SilverVein or MapPropType.CrystalCluster or MapPropType.Boulder or MapPropType.BasaltPillar or MapPropType.AncientShrine or MapPropType.AcaciaTree or MapPropType.CherryBlossomTree or MapPropType.GlacialCrystal or MapPropType.LooseStones or MapPropType.EmberiteVein or MapPropType.StarfallVein or _ => AudioCueIds.HarvestChop,
+            MapPropKind.Bush or MapPropKind.MushroomCluster or MapPropKind.DryBush or MapPropKind.DuneGrass or MapPropKind.FallenBranch or MapPropKind.Cactus => AudioCueIds.HarvestPick,
+            MapPropKind.None or MapPropKind.OakTree or MapPropKind.PineTree or MapPropKind.SnowPine or MapPropKind.PalmTree or MapPropKind.BirchTree or MapPropKind.WillowTree or MapPropKind.DeadTree or MapPropKind.CopperVein or MapPropKind.IronVein or MapPropKind.GoldVein or MapPropKind.CoalDeposit or MapPropKind.SilverVein or MapPropKind.CrystalCluster or MapPropKind.Boulder or MapPropKind.BasaltPillar or MapPropKind.AncientShrine or MapPropKind.AcaciaTree or MapPropKind.CherryBlossomTree or MapPropKind.GlacialCrystal or MapPropKind.LooseStones or MapPropKind.EmberiteVein or MapPropKind.StarfallVein or _ => AudioCueIds.HarvestChop,
         },
     };
 
     /// <summary>Ambience bed for a biome by day or night.</summary>
-    public static string AmbienceCue(BiomeType biome, bool night) => biome switch
+    public static string AmbienceCue(BiomeKind biome, bool night) => biome switch
     {
-        BiomeType.LushPlains or BiomeType.Savanna => night ? "amb_plains_night" : "amb_plains_day",
-        BiomeType.AncientForest or BiomeType.BlossomWoods => night ? "amb_forest_night" : "amb_forest_day",
-        BiomeType.TropicalJungle => "amb_jungle",
-        BiomeType.MistySwamp => "amb_swamp",
-        BiomeType.DuneDesert or BiomeType.RedMesa => "amb_desert",
-        BiomeType.BeachSand or BiomeType.ShallowWater or BiomeType.DeepOcean => "amb_beach",
-        BiomeType.FrozenTundra or BiomeType.AlpinePeaks => "amb_snow",
-        BiomeType.VolcanicAshland => "amb_volcanic",
-        BiomeType.SkyAbyss => "amb_sky",
+        BiomeKind.LushPlains or BiomeKind.Savanna => night ? "amb_plains_night" : "amb_plains_day",
+        BiomeKind.AncientForest or BiomeKind.BlossomWoods => night ? "amb_forest_night" : "amb_forest_day",
+        BiomeKind.TropicalJungle => "amb_jungle",
+        BiomeKind.MistySwamp => "amb_swamp",
+        BiomeKind.DuneDesert or BiomeKind.RedMesa => "amb_desert",
+        BiomeKind.BeachSand or BiomeKind.ShallowWater or BiomeKind.DeepOcean => "amb_beach",
+        BiomeKind.FrozenTundra or BiomeKind.AlpinePeaks => "amb_snow",
+        BiomeKind.VolcanicAshland => "amb_volcanic",
+        BiomeKind.SkyAbyss => "amb_sky",
         _ => night ? "amb_plains_night" : "amb_plains_day",
     };
 
     /// <summary>Exploration music: Skyhaven town theme, dungeon theme, or the overworld set of the biome group.</summary>
-    public static string ExplorationMusic(WorldKind kind, BiomeType biome, bool night)
+    public static string ExplorationMusic(WorldKind kind, BiomeKind biome, bool night)
     {
         if (kind == WorldKind.TownHub)
         {
@@ -118,10 +118,10 @@ internal static class WorldSoundCues
 
         return biome switch
         {
-            BiomeType.DuneDesert or BiomeType.RedMesa or BiomeType.BeachSand => night ? "music_arid_night" : "music_arid_day",
-            BiomeType.FrozenTundra or BiomeType.AlpinePeaks => night ? "music_cold_night" : "music_cold_day",
-            BiomeType.VolcanicAshland or BiomeType.SkyAbyss => "music_volcanic",
-            BiomeType.DeepOcean or BiomeType.ShallowWater or BiomeType.LushPlains or BiomeType.AncientForest or BiomeType.MistySwamp or BiomeType.TropicalJungle or BiomeType.Savanna or BiomeType.BlossomWoods or _ => night ? "music_temperate_night" : "music_temperate_day",
+            BiomeKind.DuneDesert or BiomeKind.RedMesa or BiomeKind.BeachSand => night ? "music_arid_night" : "music_arid_day",
+            BiomeKind.FrozenTundra or BiomeKind.AlpinePeaks => night ? "music_cold_night" : "music_cold_day",
+            BiomeKind.VolcanicAshland or BiomeKind.SkyAbyss => "music_volcanic",
+            BiomeKind.DeepOcean or BiomeKind.ShallowWater or BiomeKind.LushPlains or BiomeKind.AncientForest or BiomeKind.MistySwamp or BiomeKind.TropicalJungle or BiomeKind.Savanna or BiomeKind.BlossomWoods or _ => night ? "music_temperate_night" : "music_temperate_day",
         };
     }
 }

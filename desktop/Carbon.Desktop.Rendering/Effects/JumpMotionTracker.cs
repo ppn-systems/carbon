@@ -4,7 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Simulation.ECS.Systems;
-using Carbon.Desktop.VectorArt.Animation;
+using Carbon.Desktop.VectorArt.Animation.Poses;
 
 namespace Carbon.Desktop.Rendering.Effects;
 
@@ -45,7 +45,7 @@ internal sealed class JumpMotionTracker
         float actorRadius,
         bool isWater,
         bool suppressArmPose,
-        JumpDustEffect dust)
+        JumpDustVfx dust)
     {
         ArgumentNullException.ThrowIfNull(dust);
 

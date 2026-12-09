@@ -103,12 +103,12 @@ public sealed class TileWalkabilityGrid : ITileWalkabilityGrid
         // 5. Natural terrain
         MapTile tile = _world.PeekTileAtWorld(worldTileX, worldTileY);
 
-        if (tile.IsSolid || tile.Biome is BiomeType.DeepOcean)
+        if (tile.IsSolid || tile.Biome is BiomeKind.DeepOcean)
         {
             return TileWalkability.Impassable;
         }
 
-        if (tile.Biome is BiomeType.ShallowWater or BiomeType.MistySwamp)
+        if (tile.Biome is BiomeKind.ShallowWater or BiomeKind.MistySwamp)
         {
             return TileWalkability.WalkableSlow;
         }

@@ -17,7 +17,8 @@ using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;
 using Carbon.Graphics.Fonts.Rendering;
 using Carbon.Graphics.Windowing.Abstractions;
-using Carbon.Items.Races;
+using Carbon.Progression.Races;
+using Carbon.Desktop.VectorArt.Rendering;
 
 namespace Carbon.ScreenshotTool;
 

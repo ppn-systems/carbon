@@ -26,7 +26,10 @@ using Nalix.Codec.DataFrames;
 using Nalix.Framework.Memory.Objects;
 using NSubstitute;
 using Xunit;
+using Carbon.Abstractions.Session;
 using RecordingOutboundSink = Carbon.Host.Tests.AuthoritativeWorldMultiplayerTests.RecordingOutboundSink;
+using Carbon.Abstractions.World.Snapshots;
+using Carbon.Abstractions.World.Commerce;
 
 namespace Carbon.Host.Tests;
 
@@ -49,7 +52,7 @@ public sealed class SecurityAntiCheatTests
         world.TryEnterWorld(Conn, Character("NoHammer", pos.X, pos.Y, invWithoutHammer)).Status.Should().Be(OpStatus.Ok);
 
         (int buildTx, int buildTy) = FindFreeAdjacentTile(world, tx, ty);
-        ValueTask<WorldMutationOutcome> refusedTask = world.SubmitPlaceStructureAsync(Conn, buildTx, buildTy, StructureType.WoodWall);
+        ValueTask<WorldMutationOutcome> refusedTask = world.SubmitPlaceStructureAsync(Conn, buildTx, buildTy, StructureKind.WoodWall);
         world.StepFixedTick();
         WorldMutationOutcome refused = await refusedTask.ConfigureAwait(true);
         _ = refused.Status.Should().Be(OpStatus.Forbidden);
@@ -61,11 +64,11 @@ public sealed class SecurityAntiCheatTests
             new ItemSlot(StarterGameCatalog.StoneChunk, 10));
         world.TryEnterWorld(Conn, Character("WithWoodHammer", pos.X, pos.Y, invWithTier1Hammer)).Status.Should().Be(OpStatus.Ok);
 
-        ValueTask<WorldMutationOutcome> stoneRefusedTask = world.SubmitPlaceStructureAsync(Conn, buildTx, buildTy, StructureType.StoneWall);
+        ValueTask<WorldMutationOutcome> stoneRefusedTask = world.SubmitPlaceStructureAsync(Conn, buildTx, buildTy, StructureKind.StoneWall);
         world.StepFixedTick();
         _ = (await stoneRefusedTask.ConfigureAwait(true)).Status.Should().Be(OpStatus.Forbidden);
 
-        ValueTask<WorldMutationOutcome> acceptedTask = world.SubmitPlaceStructureAsync(Conn, buildTx, buildTy, StructureType.WoodWall);
+        ValueTask<WorldMutationOutcome> acceptedTask = world.SubmitPlaceStructureAsync(Conn, buildTx, buildTy, StructureKind.WoodWall);
         world.StepFixedTick();
         WorldMutationOutcome accepted = await acceptedTask.ConfigureAwait(true);
         _ = accepted.Status.Should().Be(OpStatus.Ok);
@@ -88,7 +91,7 @@ public sealed class SecurityAntiCheatTests
         world.TryEnterWorld(Conn, victim).Status.Should().Be(OpStatus.Ok);
 
         (int buildTx, int buildTy) = FindFreeAdjacentTile(world, tx, ty);
-        world.TryPlaceStructure(Conn, buildTx, buildTy, StructureType.WoodWall).Status.Should().Be(OpStatus.Ok);
+        world.TryPlaceStructure(Conn, buildTx, buildTy, StructureKind.WoodWall).Status.Should().Be(OpStatus.Ok);
 
         // Step until the adjacent monster kills the 1 HP player.
         bool died = false;
@@ -106,7 +109,7 @@ public sealed class SecurityAntiCheatTests
         int structuresAtDeath = sink.StructureChanges.Count;
 
         // Every direct world mutation refuses dead players.
-        _ = world.TryPlaceStructure(Conn, buildTx, buildTy, StructureType.WoodWall).Status.Should().Be(OpStatus.Forbidden);
+        _ = world.TryPlaceStructure(Conn, buildTx, buildTy, StructureKind.WoodWall).Status.Should().Be(OpStatus.Forbidden);
         _ = world.TryHarvestProp(Conn, buildTx, buildTy).Status.Should().Be(OpStatus.Forbidden);
         _ = world.TryDemolishStructure(Conn, buildTx, buildTy).Status.Should().Be(OpStatus.Forbidden);
         _ = world.TryToggleDoor(Conn, buildTx, buildTy).Status.Should().Be(OpStatus.Forbidden);
@@ -142,8 +145,8 @@ public sealed class SecurityAntiCheatTests
         int wallTx = tx + 1;
         int doorTx = tx + 2;
 
-        world.StructureCatalog.TryGet(StructureType.StoneWall, out StructureDefinition wallDef).Should().BeTrue();
-        world.StructureCatalog.TryGet(StructureType.WoodDoor, out StructureDefinition doorDef).Should().BeTrue();
+        world.StructureCatalog.TryGet(StructureKind.StoneWall, out StructureDefinition wallDef).Should().BeTrue();
+        world.StructureCatalog.TryGet(StructureKind.WoodDoor, out StructureDefinition doorDef).Should().BeTrue();
         StructureTile wallTile = wallDef.CreateTile();
         StructureTile doorTile = doorDef.CreateTile();
 

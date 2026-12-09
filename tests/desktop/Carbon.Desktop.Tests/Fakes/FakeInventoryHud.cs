@@ -2,9 +2,9 @@
 
 using System.Collections.Generic;
 using System.Numerics;
-using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Hud.Inventory;
 using Carbon.Items.Catalog;
+using Carbon.Desktop.Abstractions.Hud;
 
 namespace Carbon.Desktop.Tests.Fakes;
 

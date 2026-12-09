@@ -15,7 +15,8 @@ using Carbon.Desktop.Menu;
 using Carbon.Desktop.Rendering.Feedback;
 using Carbon.Desktop.Scenes;
 using Carbon.Graphics.Scenes.Base;
-using Carbon.Graphics.Scenes.Management;
+using Carbon.Graphics.Scenes.Director;
+using Carbon.Desktop.Abstractions.Configuration.Servers;
 
 namespace Carbon.ScreenshotTool;
 
@@ -26,7 +27,7 @@ internal sealed class DesktopCaptureSession(DesktopOptions options) : ICaptureSe
 
     public bool SkipSplash => !string.IsNullOrWhiteSpace(_options.CaptureScene);
 
-    public bool TryStartCaptureScene(MenuFlow flow, out Func<GameScene>? nextSceneFactory, out Task<AuthOutcome>? pendingSignIn)
+    public bool TryStartCaptureScene(MenuFlow flow, out Func<GameScene>? nextSceneFactory, out Task<AuthenticationOutcome>? pendingSignIn)
     {
         nextSceneFactory = null;
         pendingSignIn = null;

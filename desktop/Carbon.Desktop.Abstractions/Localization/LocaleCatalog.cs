@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using Carbon.Desktop.Abstractions.Configuration;
+using Carbon.Desktop.Abstractions.Configuration.Ini;
 
 namespace Carbon.Desktop.Abstractions.Localization;
 
@@ -92,6 +93,66 @@ public sealed class LocaleCatalog
     /// <returns>Key → text.</returns>
     public IReadOnlyDictionary<string, string> GetTable(string code) =>
         _tables.TryGetValue(code, out IReadOnlyDictionary<string, string>? table) ? table : s_empty;
+
+    /// <summary>
+    /// Merges any <c>&lt;lang&gt;.ini</c> files present in <paramref name="directory"/> on top of matching locales
+    /// (last-applied overlay wins per key; existing unoverridden keys remain intact, ADR-069).
+    /// </summary>
+    /// <returns>Number of localized entries added or overridden.</returns>
+    public int ApplyOverlayDirectory(string directory)
+    {
+        if (string.IsNullOrWhiteSpace(directory) || !Directory.Exists(directory))
+        {
+            return 0;
+        }
+
+        int applied = 0;
+        foreach (LocaleInfo locale in this.Manifest.Locales)
+        {
+            string overlayPath = Path.Combine(directory, locale.Code + TableExtension);
+            if (!File.Exists(overlayPath))
+            {
+                continue;
+            }
+
+            Dictionary<string, string> overlay = LoadTable(overlayPath);
+            if (overlay.Count == 0)
+            {
+                continue;
+            }
+
+            Dictionary<string, string> merged = _tables.TryGetValue(locale.Code, out IReadOnlyDictionary<string, string>? existing)
+                ? new Dictionary<string, string>(existing, StringComparer.Ordinal)
+                : new Dictionary<string, string>(StringComparer.Ordinal);
+            foreach (KeyValuePair<string, string> kv in overlay)
+            {
+                merged[kv.Key] = kv.Value;
+                applied++;
+            }
+
+            _tables[locale.Code] = merged;
+        }
+
+        return applied;
+    }
+
+    /// <summary>
+    /// Loads the base localization catalog from <paramref name="directory"/> and merges <paramref name="overlayDirectories"/>
+    /// in load order before returning (ADR-069).
+    /// </summary>
+    public static LocaleCatalog Load(string directory, IReadOnlyList<string>? overlayDirectories)
+    {
+        LocaleCatalog catalog = Load(directory);
+        if (overlayDirectories is not null)
+        {
+            for (int i = 0; i < overlayDirectories.Count; i++)
+            {
+                _ = catalog.ApplyOverlayDirectory(overlayDirectories[i]);
+            }
+        }
+
+        return catalog;
+    }
 
     private static readonly IReadOnlyDictionary<string, string> s_empty = new Dictionary<string, string>(StringComparer.Ordinal);
 }

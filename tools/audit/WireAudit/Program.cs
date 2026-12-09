@@ -11,7 +11,7 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
-namespace Carbon.Tools.WireAudit;
+namespace WireAudit;
 
 /// <summary>
 /// Mechanical wire-protocol audit. Compiles every production source file (contracts, engine, graphics, server,

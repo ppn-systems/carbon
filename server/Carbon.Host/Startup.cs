@@ -21,6 +21,7 @@ using Nalix.Environment.Options;
 using Nalix.Framework.Memory.Pools;
 using Nalix.Hosting;
 using Nalix.Network.Options;
+using Carbon.Host.Networking.Columns;
 
 namespace Carbon.Host;
 
@@ -61,6 +62,7 @@ internal static class Startup
         GameConfigStore configStore = config ?? GameConfigStore.CreateEmpty();
         ConfigManifestBroadcaster broadcaster = new(configStore, transportRegistry, logger, shutdownToken: shutdownToken);
         configStore.ManifestChanged += broadcaster.OnManifestChanged;
+        configStore.AssetManifestChanged += broadcaster.OnAssetManifestChanged;
 
         INetworkApplicationBuilder builder = NetworkApplication.CreateBuilder()
             .UseLogger(logger)

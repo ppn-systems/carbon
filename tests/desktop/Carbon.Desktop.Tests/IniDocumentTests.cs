@@ -7,6 +7,7 @@ using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Localization;
 using FluentAssertions;
 using Xunit;
+using Carbon.Desktop.Abstractions.Configuration.Ini;
 
 namespace Carbon.Desktop.Tests;
 

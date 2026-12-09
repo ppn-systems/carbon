@@ -3,21 +3,21 @@
 using System;
 using System.Numerics;
 using System.Threading.Tasks;
-using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Identity;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Menu;
 using Carbon.Desktop.Ui.Menu.Forms;
 using Carbon.Desktop.Ui.Menu.Widgets;
-using Carbon.Desktop.Ui.UiSkin;
+using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;
 using Carbon.Graphics.Fonts.Rendering;
-using Carbon.Graphics.Scenes.Management;
+using Carbon.Graphics.Scenes.Director;
 using Carbon.Graphics.Windowing.Input;
 using Silk.NET.Input;
 using Carbon.Desktop.Ui.Menu;
+using Carbon.Desktop.Abstractions.Configuration.Servers;
 
 namespace Carbon.Desktop.Scenes;
 
@@ -38,7 +38,7 @@ internal sealed class RegisterScene : MenuScene
     private readonly MenuButton _backButton = new(GameText.Get("login.back"), MenuButtonStyle.NeutralSlate);
     private readonly CachedText _strengthText = new();
 
-    private Task<AuthOutcome>? _pendingRegister;
+    private Task<AuthenticationOutcome>? _pendingRegister;
     private RectangleF _card;
 
     public RegisterScene(MenuFlow flow)
@@ -363,7 +363,7 @@ internal sealed class RegisterScene : MenuScene
         _pendingRegister = null;
         try
         {
-            AuthOutcome result = register.GetAwaiter().GetResult();
+            AuthenticationOutcome result = register.GetAwaiter().GetResult();
             if (result.Succeeded)
             {
                 ChangeTo(context, () => new CharacterSelectScene(this.Flow));

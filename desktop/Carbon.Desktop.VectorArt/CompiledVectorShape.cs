@@ -3,6 +3,7 @@
 using System.Numerics;
 using Carbon.Desktop.VectorArt.Animation;
 using Carbon.Graphics.Batching.Common;
+using Carbon.Desktop.VectorArt.Rendering;
 
 namespace Carbon.Desktop.VectorArt;
 

@@ -3,11 +3,11 @@
 using System;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Identity;
-using Carbon.Contracts.Items;
 using Carbon.Contracts.Maps;
 using Carbon.Desktop.Networking.Session;
 using FluentAssertions;
 using Xunit;
+using Carbon.Contracts.Entities;
 
 namespace Carbon.Desktop.Tests;
 
@@ -18,8 +18,8 @@ public sealed class MutationRepliesTests
     {
         { nameof(MutationReplies.CharacterCreate), IdentityOpCode.CharacterCreate },
         { nameof(MutationReplies.Logout), IdentityOpCode.Logout },
-        { nameof(MutationReplies.Respawn), ItemOpCode.RespawnRequest },
-        { nameof(MutationReplies.RememberTokenRevoke), ItemOpCode.RememberTokenRevoke },
+        { nameof(MutationReplies.Respawn), EntityOpCode.RespawnRequest },
+        { nameof(MutationReplies.RememberTokenRevoke), IdentityOpCode.RememberTokenRevoke },
     };
 
     [Theory]

@@ -18,6 +18,7 @@ using Carbon.Simulation.ECS;
 using Carbon.Simulation.ECS.Systems;
 using Carbon.Simulation.Spatial;
 using Carbon.Simulation.World;
+using Carbon.Creatures.Spawning.Config;
 
 namespace Carbon.Creatures.Systems;
 
@@ -276,7 +277,7 @@ public sealed class MonsterSpawnerSystem : ISimulationSystem
 
         bool isLand;
         SpawnTableData? table;
-        if (_surface.TrySampleSpawnBiome(position, out BiomeType biome))
+        if (_surface.TrySampleSpawnBiome(position, out BiomeKind biome))
         {
             isLand = true;
             table = _tables[(byte)biome];

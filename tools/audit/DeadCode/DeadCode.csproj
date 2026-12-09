@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
     <PropertyGroup>
         <OutputType>Exe</OutputType>
-        <RootNamespace>Carbon.Tools.Audit.DeadCode</RootNamespace>
+        <RootNamespace>DeadCode</RootNamespace>
         <!-- A console tool that writes progress to stderr; blocking writes are fine here. -->
         <NoWarn>$(NoWarn);CA1849</NoWarn>
     </PropertyGroup>

@@ -14,6 +14,7 @@ using Carbon.Desktop.Rendering.Feedback;
 using Carbon.Items.Catalog;
 using FluentAssertions;
 using Xunit;
+using Carbon.Desktop.Abstractions.Hud;
 
 namespace Carbon.Desktop.Tests;
 

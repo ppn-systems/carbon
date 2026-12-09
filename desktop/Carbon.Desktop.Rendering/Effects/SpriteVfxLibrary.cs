@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Numerics;
 using Carbon.Contracts.Entities;
@@ -18,6 +19,7 @@ namespace Carbon.Desktop.Rendering.Effects;
 internal sealed class SpriteVfxLibrary : IDisposable
 {
     private readonly LoadedClip?[] _clips = new LoadedClip?[256];
+    private int _loadedCount;
     private bool _disposed;
 
     private SpriteVfxLibrary()
@@ -26,41 +28,25 @@ internal sealed class SpriteVfxLibrary : IDisposable
 
     /// <summary>Gets whether any GPU VFX sheets loaded cleanly.</summary>
     public bool HasAny => _loadedCount > 0;
-    private int _loadedCount;
 
-    /// <summary>Loads all manifest clips into GPU <see cref="Texture2D"/> textures with <see cref="TextureFilter.Nearest"/>.</summary>
-    public static SpriteVfxLibrary Load(IGraphicsDevice device)
+    /// <summary>Loads all merged base and overlay manifest clips into GPU <see cref="Texture2D"/> textures (ADR-069).</summary>
+    public static SpriteVfxLibrary Load(IGraphicsDevice device, IReadOnlyList<string>? overlayDirectories = null)
     {
         ArgumentNullException.ThrowIfNull(device);
         SpriteVfxLibrary lib = new();
-        if (device.Gl is null)
+        if (device.Gl is not { } gl)
         {
             return lib;
         }
 
-        VfxManifest? manifest = VfxManifest.LoadOrNull(out string? dir);
-        if (manifest is null || dir is null)
+        VfxManifest? baseManifest = VfxManifest.LoadOrNull(out string? baseDir);
+        List<ResolvedVfxClip> clips = VfxManifestMerger.Merge(baseManifest, baseDir, overlayDirectories);
+        for (int i = 0; i < clips.Count; i++)
         {
-            return lib;
-        }
-
-        for (int i = 0; i < manifest.Clips.Count; i++)
-        {
-            VfxClipEntry entry = manifest.Clips[i];
-            if (entry.Id == 0 || entry.FrameCount <= 0 || entry.FrameWidth <= 0 || entry.FrameHeight <= 0 || entry.Columns <= 0)
-            {
-                continue;
-            }
-
-            string fullPath = Path.Combine(dir, entry.Sheet.Replace('/', Path.DirectorySeparatorChar));
-            if (!File.Exists(fullPath))
-            {
-                continue;
-            }
-
-            DecodedImage decoded = ImageDecoder.Decode(File.ReadAllBytes(fullPath));
+            ResolvedVfxClip spec = clips[i];
+            DecodedImage decoded = ImageDecoder.Decode(File.ReadAllBytes(spec.SheetPath));
             Texture2D tex = new(
-                device.Gl,
+                gl,
                 device.StateCache,
                 (uint)decoded.Width,
                 (uint)decoded.Height,
@@ -69,20 +55,24 @@ internal sealed class SpriteVfxLibrary : IDisposable
                 TextureWrap.ClampToEdge);
             tex.SetData(decoded.Pixels);
 
-            RectangleF[] frames = new RectangleF[entry.FrameCount];
-            for (int f = 0; f < entry.FrameCount; f++)
+            if (lib._clips[spec.Id] is null)
             {
-                int col = f % entry.Columns;
-                int row = f / entry.Columns;
-                frames[f] = new RectangleF(col * entry.FrameWidth, row * entry.FrameHeight, entry.FrameWidth, entry.FrameHeight);
+                lib._loadedCount++;
+            }
+            else
+            {
+                lib._clips[spec.Id]!.Texture.Dispose();
             }
 
-            float anchorY = entry.AnchorY > 0f ? Math.Clamp(entry.AnchorY, 0.05f, 1.0f) : 0.5f;
-            float defaultScale = entry.DefaultScale > 0f ? entry.DefaultScale : 1.0f;
-            Vector2 origin = new(entry.FrameWidth * 0.5f, entry.FrameHeight * anchorY);
-            float fps = Math.Max(1, entry.Fps);
-            lib._clips[entry.Id] = new LoadedClip(tex, frames, origin, fps, entry.FrameCount / fps, entry.Additive, entry.Upright, defaultScale);
-            lib._loadedCount++;
+            lib._clips[spec.Id] = new LoadedClip(
+                tex,
+                spec.Frames,
+                spec.Origin,
+                spec.Fps,
+                spec.NaturalDuration,
+                spec.DefaultAdditive,
+                spec.Upright,
+                spec.DefaultScale);
         }
 
         return lib;

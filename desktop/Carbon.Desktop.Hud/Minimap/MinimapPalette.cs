@@ -20,7 +20,7 @@ namespace Carbon.Desktop.Hud.Minimap;
 internal static class MinimapPalette
 {
     /// <summary>Returns the biome base colour (the art library's, or a built-in fallback when art is missing).</summary>
-    internal static ColorRgba GetBiomeColor(BiomeType biome, IVectorArtStore? art)
+    internal static ColorRgba GetBiomeColor(BiomeKind biome, IVectorArtLibrary? art)
     {
         if (art is not null && art.TryGetBiome((byte)biome, out CompiledBiomeArt? biomeArt))
         {
@@ -29,21 +29,21 @@ internal static class MinimapPalette
 
         return biome switch
         {
-            BiomeType.DeepOcean => new ColorRgba(22, 58, 110, 255),
-            BiomeType.ShallowWater => new ColorRgba(46, 125, 192, 255),
-            BiomeType.BeachSand => new ColorRgba(234, 217, 164, 255),
-            BiomeType.AncientForest => new ColorRgba(42, 107, 56, 255),
-            BiomeType.MistySwamp => new ColorRgba(86, 105, 74, 255),
-            BiomeType.DuneDesert => new ColorRgba(221, 174, 94, 255),
-            BiomeType.Savanna => new ColorRgba(185, 169, 86, 255),
-            BiomeType.RedMesa => new ColorRgba(180, 90, 56, 255),
-            BiomeType.TropicalJungle => new ColorRgba(30, 140, 90, 255),
-            BiomeType.FrozenTundra => new ColorRgba(211, 225, 236, 255),
-            BiomeType.AlpinePeaks => new ColorRgba(154, 163, 174, 255),
-            BiomeType.VolcanicAshland => new ColorRgba(78, 66, 68, 255),
-            BiomeType.BlossomWoods => new ColorRgba(180, 139, 164, 255),
-            BiomeType.SkyAbyss => new ColorRgba(59, 130, 246, 255),
-            BiomeType.LushPlains => new ColorRgba(95, 160, 78, 255),
+            BiomeKind.DeepOcean => new ColorRgba(22, 58, 110, 255),
+            BiomeKind.ShallowWater => new ColorRgba(46, 125, 192, 255),
+            BiomeKind.BeachSand => new ColorRgba(234, 217, 164, 255),
+            BiomeKind.AncientForest => new ColorRgba(42, 107, 56, 255),
+            BiomeKind.MistySwamp => new ColorRgba(86, 105, 74, 255),
+            BiomeKind.DuneDesert => new ColorRgba(221, 174, 94, 255),
+            BiomeKind.Savanna => new ColorRgba(185, 169, 86, 255),
+            BiomeKind.RedMesa => new ColorRgba(180, 90, 56, 255),
+            BiomeKind.TropicalJungle => new ColorRgba(30, 140, 90, 255),
+            BiomeKind.FrozenTundra => new ColorRgba(211, 225, 236, 255),
+            BiomeKind.AlpinePeaks => new ColorRgba(154, 163, 174, 255),
+            BiomeKind.VolcanicAshland => new ColorRgba(78, 66, 68, 255),
+            BiomeKind.BlossomWoods => new ColorRgba(180, 139, 164, 255),
+            BiomeKind.SkyAbyss => new ColorRgba(59, 130, 246, 255),
+            BiomeKind.LushPlains => new ColorRgba(95, 160, 78, 255),
             _ => new ColorRgba(95, 160, 78, 255),
         };
     }
@@ -53,7 +53,7 @@ internal static class MinimapPalette
     /// <param name="northHeightLevel">Height level of the tile to the north (same as the tile when unknown).</param>
     /// <param name="art">Art library for biome colours.</param>
     /// <param name="westHeightLevel">Optional height level of the tile to the west for east-west contour shading.</param>
-    internal static ColorRgba GetTileColor(in MapTile tile, byte northHeightLevel, IVectorArtStore? art, byte? westHeightLevel = null)
+    internal static ColorRgba GetTileColor(in MapTile tile, byte northHeightLevel, IVectorArtLibrary? art, byte? westHeightLevel = null)
     {
         ColorRgba baseColor = GetBiomeColor(tile.Biome, art);
         float shade = 0.92f + (0.05f * Math.Min((int)tile.HeightLevel, 3));
@@ -97,7 +97,7 @@ internal static class MinimapPalette
     /// on water touching land, darker tree canopies, and buildings (roofs, walls, floors and streets) from
     /// <paramref name="world"/>'s building grid. Allocation-free.
     /// </summary>
-    internal static void BakeChunk(Chunk2D chunk, ChunkWorld2D? world, IVectorArtStore? art, Span<byte> pixelDest, Span<byte> biomeDest = default)
+    internal static void BakeChunk(Chunk2D chunk, ChunkWorld2D? world, IVectorArtLibrary? art, Span<byte> pixelDest, Span<byte> biomeDest = default)
     {
         Chunk2D? north = null;
         Chunk2D? south = null;

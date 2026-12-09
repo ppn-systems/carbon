@@ -86,12 +86,12 @@ public static class WaterDepth
     public static float ToElevation(float depth) => WorldConstants.SeaLevel - Math.Clamp(depth, MinDepth, MaxDepth);
 
     /// <summary>
-    /// Gets the biome a water tier is drawn and collided as: diving water is <see cref="BiomeType.DeepOcean"/>,
-    /// everything shallower is <see cref="BiomeType.ShallowWater"/>.
+    /// Gets the biome a water tier is drawn and collided as: diving water is <see cref="BiomeKind.DeepOcean"/>,
+    /// everything shallower is <see cref="BiomeKind.ShallowWater"/>.
     /// </summary>
     /// <param name="tier">A water tier.</param>
     /// <returns>The biome.</returns>
-    public static BiomeType BiomeFor(WaterDepthTier tier) => tier >= WaterDepthTier.Deep ? BiomeType.DeepOcean : BiomeType.ShallowWater;
+    public static BiomeKind BiomeFor(WaterDepthTier tier) => tier >= WaterDepthTier.Deep ? BiomeKind.DeepOcean : BiomeKind.ShallowWater;
 
     /// <summary>Gets the deepest a river or lake of this width may be.</summary>
     /// <param name="widthTiles">Full channel width in tiles.</param>

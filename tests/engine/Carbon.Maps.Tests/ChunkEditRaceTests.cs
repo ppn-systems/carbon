@@ -11,6 +11,7 @@ using Carbon.Maps.Props;
 using Carbon.Maps.Streaming;
 using FluentAssertions;
 using Xunit;
+using Carbon.Maps.Props.Growth;
 
 namespace Carbon.Maps.Tests;
 
@@ -50,7 +51,7 @@ public sealed class ChunkEditRaceTests
         int wx = (cx * Chunk2D.Size) + 3;
         int wy = (cy * Chunk2D.Size) + 4;
         MapTile original = world.GetTileAtWorld(wx, wy);
-        MapTile edited = original with { Biome = original.Biome == BiomeType.LushPlains ? BiomeType.DeepOcean : BiomeType.LushPlains };
+        MapTile edited = original with { Biome = original.Biome == BiomeKind.LushPlains ? BiomeKind.DeepOcean : BiomeKind.LushPlains };
         MapTile farOriginal = new ChunkWorld2D(new ProceduralWorldGenerator(1337UL), TileSize).GetTileAtWorld(wx + (FarChunks * Chunk2D.Size), wy);
 
         RaceAgainstRecycling(world, cx, cy, () => world.SetTileAtWorld(wx, wy, in edited));
@@ -111,7 +112,7 @@ public sealed class ChunkEditRaceTests
         PropRegrowthRules rules = PropRegrowthRules.LoadFromJson(
             """{ "spawnForage": { "respawnSeconds": 45 }, "blockedRetrySeconds": 5, "regrowSeconds": {}, """ + PropRegrowthTests.TreesJson + "}");
         (int wx, int wy) = Scout((tile, prop) =>
-            prop is null && !tile.IsSolid && tile.Biome is not (BiomeType.ShallowWater or BiomeType.DeepOcean) &&
+            prop is null && !tile.IsSolid && tile.Biome is not (BiomeKind.ShallowWater or BiomeKind.DeepOcean) &&
             BiomePropTables.TryGetPlantedTree(tile.Biome, out _));
         ChunkWorld2D world = WorldWithOnly(wx, wy);
         PlantOutcome result = PlantOutcome.Occupied;

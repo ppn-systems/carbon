@@ -21,7 +21,7 @@ public sealed class DesktopOptionsTests
 
         DesktopOptions options = DesktopOptions.FromEnvironment(k => env.GetValueOrDefault(k));
 
-        options.FocusBiome.Should().Be(BiomeType.RedMesa);
+        options.FocusBiome.Should().Be(BiomeKind.RedMesa);
         options.AutoWalk.Should().Be((1f, 0.5f));
     }
 

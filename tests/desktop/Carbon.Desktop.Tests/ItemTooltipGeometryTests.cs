@@ -7,7 +7,7 @@ using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Ui.Fonts;
 using Carbon.Desktop.Hud.Character;
 using Carbon.Desktop.Hud.Inventory;
-using Carbon.Desktop.Ui.UiSkin;
+using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Fonts.Rendering;
 using Carbon.Graphics.Fonts.TrueType;

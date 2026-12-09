@@ -4,8 +4,8 @@ using System;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Generators.Stages;
-using Carbon.Maps.Hydrology;
 using Xunit;
+using Carbon.Maps.Hydrology.Rivers;
 
 namespace Carbon.Maps.Tests;
 
@@ -26,14 +26,14 @@ public sealed class BiomeDistributionTests
     public void Survey_LandBiomes_EachHaveAPlayableShareAndNoneDominates(ulong seed)
     {
         float[] shares = Survey(seed);
-        float water = shares[(int)BiomeType.DeepOcean] + shares[(int)BiomeType.ShallowWater];
+        float water = shares[(int)BiomeKind.DeepOcean] + shares[(int)BiomeKind.ShallowWater];
         string table = Describe(shares);
         Assert.True(water is >= 0.15f and <= 0.40f, $"water covers {water:P1}: {table}");
-        Assert.True(shares[(int)BiomeType.FrozenTundra] + shares[(int)BiomeType.AlpinePeaks] <= 0.24f, $"the cold lands must not swallow the map: {table}");
-        Assert.True(shares[(int)BiomeType.DuneDesert] >= 0.015f, $"deserts must be common enough to find: {table}");
-        foreach (BiomeType biome in Enum.GetValues<BiomeType>())
+        Assert.True(shares[(int)BiomeKind.FrozenTundra] + shares[(int)BiomeKind.AlpinePeaks] <= 0.24f, $"the cold lands must not swallow the map: {table}");
+        Assert.True(shares[(int)BiomeKind.DuneDesert] >= 0.015f, $"deserts must be common enough to find: {table}");
+        foreach (BiomeKind biome in Enum.GetValues<BiomeKind>())
         {
-            if (biome is BiomeType.DeepOcean or BiomeType.ShallowWater or BiomeType.SkyAbyss)
+            if (biome is BiomeKind.DeepOcean or BiomeKind.ShallowWater or BiomeKind.SkyAbyss)
             {
                 continue;
             }
@@ -47,7 +47,7 @@ public sealed class BiomeDistributionTests
     {
         ElevationStage elevation = new(seed);
         ITileStage[] stages = [elevation, new ClimateStage(seed), new HydrologyStage(seed, new NoRivers()), new BiomeStage(seed)];
-        int[] counts = new int[Enum.GetValues<BiomeType>().Length];
+        int[] counts = new int[Enum.GetValues<BiomeKind>().Length];
         int total = 0;
         for (int y = -HalfTiles; y < HalfTiles; y += Stride)
         {
@@ -85,7 +85,7 @@ public sealed class BiomeDistributionTests
         string text = string.Empty;
         for (int i = 0; i < shares.Length; i++)
         {
-            text += $"{(BiomeType)i} {shares[i]:P1}; ";
+            text += $"{(BiomeKind)i} {shares[i]:P1}; ";
         }
 
         return text;

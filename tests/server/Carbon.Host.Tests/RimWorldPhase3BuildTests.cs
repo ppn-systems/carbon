@@ -27,6 +27,7 @@ using Nalix.Codec.DataFrames;
 using Nalix.Framework.Memory.Objects;
 using NSubstitute;
 using Xunit;
+using Carbon.Abstractions.Session;
 using RecordingOutboundSink = Carbon.Host.Tests.AuthoritativeWorldMultiplayerTests.RecordingOutboundSink;
 
 namespace Carbon.Host.Tests;
@@ -69,14 +70,14 @@ public sealed class RimWorldPhase3BuildTests
 
             int originX = (int)MathF.Floor(spawn.X / TileSize);
             int originY = (int)MathF.Floor(spawn.Y / TileSize);
-            (int wallX, int wallY) = FindValidTile(world2, originX, originY, StructureType.WoodWall);
+            (int wallX, int wallY) = FindValidTile(world2, originX, originY, StructureKind.WoodWall);
             EnterPlayer(world2, OwnerConn, s_ownerId, "OwnerHero", spawn,
                 new ItemSlot(StarterGameCatalog.WoodHammer, 1, 0UL, 120f),
                 new ItemSlot(StarterGameCatalog.WoodLog, 10));
             EnterPlayer(world2, GuestConn, s_guestId, "GuestHero", spawn,
                 new ItemSlot(StarterGameCatalog.StonePickaxe, 1));
 
-            world2.TryPlaceStructure(OwnerConn, wallX, wallY, StructureType.WoodWall).Status.Should().Be(OpStatus.Ok);
+            world2.TryPlaceStructure(OwnerConn, wallX, wallY, StructureKind.WoodWall).Status.Should().Be(OpStatus.Ok);
             for (int i = 0; i < 200; i++)
             {
                 world2.StepFixedTick();
@@ -119,12 +120,12 @@ public sealed class RimWorldPhase3BuildTests
             {
                 if (x == ox - 2 || x == ox + 2 || y == oy - 2 || y == oy + 2)
                 {
-                    world.Chunks.Buildings.ForcePlaceStructure(x, y, StructureType.WoodWall);
+                    world.Chunks.Buildings.ForcePlaceStructure(x, y, StructureKind.WoodWall);
                 }
             }
         }
 
-        world.Chunks.Buildings.ForcePlaceStructure(ox + 1, oy, StructureType.Workbench);
+        world.Chunks.Buildings.ForcePlaceStructure(ox + 1, oy, StructureKind.Workbench);
         world.TryCraftRecipe(OwnerConn, plankRecipeId, 1).Should().Be(OpStatus.Ok);
         uint xpInside = sink.StatsSyncs[^1].Experience - xpOutside;
         xpInside.Should().BeGreaterThan(xpOutside, "crafting inside an enclosed Workshop grants +25% bonus XP");
@@ -142,7 +143,7 @@ public sealed class RimWorldPhase3BuildTests
         wallAfter.CurrentDurability.Should().BeLessThan(wallBefore.CurrentDurability);
 
         // Spike trap on tile reports positive trap damage and is consumed when hit.
-        world.Chunks.Buildings.ForcePlaceStructure(ox, oy + 1, StructureType.SpikeTrap);
+        world.Chunks.Buildings.ForcePlaceStructure(ox, oy + 1, StructureKind.SpikeTrap);
         world.DamageStructureFromMonster(ox, oy + 1, 1_000f).Should().Be(BuildOutcomeCode.Ok);
         world.Chunks.Buildings.TryGetStructure(ox, oy + 1, out _).Should().BeFalse("consumed spike trap is removed after triggering");
     }
@@ -205,7 +206,7 @@ public sealed class RimWorldPhase3BuildTests
         throw new InvalidOperationException("wood_plank recipe missing from ItemRules.");
     }
 
-    private static (int X, int Y) FindValidTile(AuthoritativeWorld world, int originX, int originY, StructureType type)
+    private static (int X, int Y) FindValidTile(AuthoritativeWorld world, int originX, int originY, StructureKind type)
     {
         ConstructionEngine checker = ConstructionEngine.ForWorld(world.Chunks, world.StructureCatalog, new BuildPermissionTable());
         for (int dy = -2; dy <= 2; dy++)

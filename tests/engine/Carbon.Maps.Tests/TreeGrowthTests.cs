@@ -11,6 +11,7 @@ using Carbon.Maps.Props;
 using Carbon.Maps.Streaming;
 using Carbon.Testing;
 using Xunit;
+using Carbon.Maps.Props.Growth;
 
 namespace Carbon.Maps.Tests;
 
@@ -34,7 +35,7 @@ public sealed class TreeGrowthTests
 
         Assert.Equal(2700f, trees.Stump.Seconds + trees.Sapling.Seconds + trees.Young.Seconds);
         Assert.True(trees.Young.Yield < trees.MatureYield, "a young tree gives fewer logs");
-        foreach (MapPropType type in Enum.GetValues<MapPropType>())
+        foreach (MapPropKind type in Enum.GetValues<MapPropKind>())
         {
             Assert.False(MapProp.IsTree(type) && rules.RegrowSeconds.ContainsKey(type), $"{type} grows through stages, not whole");
         }

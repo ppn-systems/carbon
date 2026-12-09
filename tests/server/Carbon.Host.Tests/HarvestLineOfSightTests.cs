@@ -32,7 +32,7 @@ public sealed class HarvestLineOfSightTests
         (int x, int y) = FindBushWithClearEastLine();
         using RegrowthWorldFixture f = await RegrowthWorldFixture.CreateAsync(RegrowthWorldFixture.Rules(), x, y, ItemSlot.Empty).ConfigureAwait(true);
         StandTilesEastOf(f.World, x, y, tiles: 3);
-        f.World.Chunks.Buildings.ForcePlaceStructure(x + 2, y, StructureType.StoneWall);
+        f.World.Chunks.Buildings.ForcePlaceStructure(x + 2, y, StructureKind.StoneWall);
 
         f.World.TryHarvestProp(RegrowthWorldFixture.Conn, x, y).Status.Should().Be(OpStatus.OutOfRange, "the wall blocks the strike");
         f.Probe(x, y).Destroyed.Should().BeFalse();
@@ -59,7 +59,7 @@ public sealed class HarvestLineOfSightTests
         (int x, int y) = FindBushWithClearEastLine();
         using RegrowthWorldFixture f = await RegrowthWorldFixture.CreateAsync(RegrowthWorldFixture.Rules(), x, y, ItemSlot.Empty).ConfigureAwait(true);
         StandTilesEastOf(f.World, x, y, tiles: 3);
-        f.World.Chunks.Buildings.ForcePlaceStructure(x + 2, y + 1, StructureType.StoneWall);
+        f.World.Chunks.Buildings.ForcePlaceStructure(x + 2, y + 1, StructureKind.StoneWall);
 
         f.World.TryHarvestProp(RegrowthWorldFixture.Conn, x, y).Status.Should().Be(OpStatus.Ok);
     }
@@ -82,7 +82,7 @@ public sealed class HarvestLineOfSightTests
                     int x = sx + dx;
                     int y = sy + dy;
                     if (!mirror.TryGetPropAt(x, y, out MapProp prop) ||
-                        prop.Type != MapPropType.Bush ||
+                        prop.Type != MapPropKind.Bush ||
                         !prop.Destructibility.IsDestructible)
                     {
                         continue;
@@ -92,7 +92,7 @@ public sealed class HarvestLineOfSightTests
                     for (int step = 1; step <= 3; step++)
                     {
                         MapTile tile = mirror.GetTileAtWorld(x + step, y);
-                        if (tile.IsSolid || tile.Biome is BiomeType.ShallowWater or BiomeType.DeepOcean || mirror.HasActivePropAt(x + step, y))
+                        if (tile.IsSolid || tile.Biome is BiomeKind.ShallowWater or BiomeKind.DeepOcean || mirror.HasActivePropAt(x + step, y))
                         {
                             clear = false;
                             break;

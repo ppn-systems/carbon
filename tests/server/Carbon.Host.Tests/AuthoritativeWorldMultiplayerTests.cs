@@ -19,7 +19,7 @@ using Carbon.Infrastructure.Persistence.Sqlite;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Crafting;
-using Carbon.Items.Progression;
+using Carbon.Progression.Characters;
 using Carbon.Items.Serialization;
 using Carbon.Maps.Building.Construction;
 using Carbon.Maps.Building.Structures;
@@ -34,6 +34,14 @@ using FluentAssertions;
 using Microsoft.Data.Sqlite;
 using Nalix.Abstractions.Primitives;
 using Xunit;
+using Carbon.Items.Enhancement;
+using Carbon.Abstractions.World.Snapshots;
+using Carbon.Abstractions.World.Sinks;
+using Carbon.Abstractions.World.Commerce;
+using Carbon.Maps.Settlements.Buildings;
+using Carbon.Progression.Skills;
+using Carbon.Progression.Actors;
+using Carbon.Progression.Serialization;
 
 namespace Carbon.Host.Tests;
 
@@ -154,7 +162,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
             // Player B stands two tiles east of A, so that tile is rejected (entities block walls); find a free one.
             int playerTileX = (int)MathF.Floor(enterA.PositionX / 32f);
             int playerTileY = (int)MathF.Floor(enterA.PositionY / 32f);
-            world.TryPlaceStructure(101UL, playerTileX + 2, playerTileY, StructureType.WoodWall).Status
+            world.TryPlaceStructure(101UL, playerTileX + 2, playerTileY, StructureKind.WoodWall).Status
                 .Should().Be(OpStatus.Conflict, "player B occupies that tile");
 
             WorldMutationOutcome placeOutcome = default;
@@ -164,7 +172,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
             {
                 buildTileX = playerTileX + dx;
                 buildTileY = playerTileY + dy;
-                placeOutcome = world.TryPlaceStructure(101UL, buildTileX, buildTileY, StructureType.WoodWall);
+                placeOutcome = world.TryPlaceStructure(101UL, buildTileX, buildTileY, StructureKind.WoodWall);
                 if (placeOutcome.Status == OpStatus.Ok)
                 {
                     break;
@@ -181,7 +189,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
                 world.StepFixedTick();
             }
 
-            sink.StructureChanges.Should().Contain(c => c.TileX == buildTileX && c.TileY == buildTileY && c.StructureType == (byte)StructureType.WoodWall);
+            sink.StructureChanges.Should().Contain(c => c.TileX == buildTileX && c.TileY == buildTileY && c.StructureType == (byte)StructureKind.WoodWall);
 
             // Clients saw the frame, throttled progress steps, and the site's removal once the wall completed.
             sink.ConstructionChanges.Should().Contain(c => c.TileX == buildTileX && c.TileY == buildTileY && c.Stage == (byte)ConstructionStage.Frame && !c.IsDeconstruction);
@@ -208,10 +216,10 @@ public sealed class AuthoritativeWorldMultiplayerTests
             builderSlots.Where(x => x.Slot.ItemId == StarterGameCatalog.WoodLog).Sum(x => x.Slot.Quantity).Should().Be(17);
 
             // Rebuild it so the persisted delta below carries a structure.
-            world.TryPlaceStructure(101UL, buildTileX, buildTileY, StructureType.WoodWall).Status.Should().Be(OpStatus.Ok);
+            world.TryPlaceStructure(101UL, buildTileX, buildTileY, StructureKind.WoodWall).Status.Should().Be(OpStatus.Ok);
 
             await world.FlushDirtyPersistenceAsync().ConfigureAwait(true);
-            IReadOnlyList<PersistedChunkDelta> savedDeltas = await chunks.LoadAllAsync().ConfigureAwait(true);
+            IReadOnlyList<ChunkDeltaRecord> savedDeltas = await chunks.LoadAllAsync().ConfigureAwait(true);
             savedDeltas.Should().NotBeEmpty();
 
             world.LeaveWorld(202UL).Should().BeTrue();
@@ -417,7 +425,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
             // Forge upgrade +0 -> +1 on IronSword (slot 2) using mats in scout inventory (101UL)
             int scoutTx = (int)MathF.Floor(world.DefaultSpawnWorldPosition.X / 32f);
             int scoutTy = (int)MathF.Floor(world.DefaultSpawnWorldPosition.Y / 32f);
-            world.Chunks.Buildings.ForcePlaceStructure(scoutTx + 1, scoutTy, StructureType.ForgeAnvil);
+            world.Chunks.Buildings.ForcePlaceStructure(scoutTx + 1, scoutTy, StructureKind.ForgeAnvil);
             world.TryUpgradeInventoryItem(101UL, 2).Should().Be(OpStatus.Ok);
             invSnapshot.Clear();
             world.TryGetInventorySnapshot(101UL, invSnapshot).Should().BeTrue();
@@ -481,9 +489,9 @@ public sealed class AuthoritativeWorldMultiplayerTests
             int wallTx = (int)MathF.Floor(world.DefaultSpawnWorldPosition.X / 32f) + 2;
             int wallTy = (int)MathF.Floor(world.DefaultSpawnWorldPosition.Y / 32f);
             // No kit needed any more: the blueprint takes 4 of the hero's 50 stone chunks.
-            world.TryPlaceStructure(701UL, wallTx, wallTy, StructureType.StoneWall).Status.Should().Be(OpStatus.Ok);
+            world.TryPlaceStructure(701UL, wallTx, wallTy, StructureKind.StoneWall).Status.Should().Be(OpStatus.Ok);
             world.TryDemolishStructure(701UL, wallTx, wallTy).Status.Should().Be(OpStatus.Ok, "cancelling the blueprint refunds the stone");
-            world.Chunks.Buildings.ForcePlaceStructure(wallTx, wallTy, StructureType.ForgeAnvil);
+            world.Chunks.Buildings.ForcePlaceStructure(wallTx, wallTy, StructureKind.ForgeAnvil);
             List<(ushort SlotIndex, ItemSlot Slot)> refunded = [];
             world.TryGetInventorySnapshot(701UL, refunded).Should().BeTrue();
             refunded.Where(s => s.Slot.ItemId == StarterGameCatalog.StoneChunk).Sum(s => s.Slot.Quantity).Should().Be(50);
@@ -561,7 +569,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
 
             int tx = (int)MathF.Floor(world.DefaultSpawnWorldPosition.X / 32f) + 1;
             int ty = (int)MathF.Floor(world.DefaultSpawnWorldPosition.Y / 32f);
-            world.Chunks.Buildings.ForcePlaceStructure(tx, ty, StructureType.ForgeAnvil);
+            world.Chunks.Buildings.ForcePlaceStructure(tx, ty, StructureKind.ForgeAnvil);
 
             int before = sink.ArmorFxChanges.Count;
             OpStatus attempt = OpStatus.EnhancementFailed;
@@ -623,7 +631,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
 
             int tx = (int)MathF.Floor(world.DefaultSpawnWorldPosition.X / 32f) + 1;
             int ty = (int)MathF.Floor(world.DefaultSpawnWorldPosition.Y / 32f);
-            world.Chunks.Buildings.ForcePlaceStructure(tx, ty, StructureType.ForgeAnvil);
+            world.Chunks.Buildings.ForcePlaceStructure(tx, ty, StructureKind.ForgeAnvil);
 
             int before = sink.ArmorFxChanges.Count;
             WorldMutationOutcome outcome = world.TryEnchantItem(801UL, PlayerInventoryLayout.ChestSlot, (ushort)StarterGameCatalog.IronChestplate, EnchantAction.Enchant, scroll, 0);
@@ -700,7 +708,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
             mobSpawn.Should().NotBeNull();
 
             // 2. Station-bound Forging: trying to enhance in open wilderness without NPC/Anvil must return OutOfRange,
-            //    then placing StructureType.ForgeAnvil nearby unlocks OpStatus.Ok enhancement!
+            //    then placing StructureKind.ForgeAnvil nearby unlocks OpStatus.Ok enhancement!
             world.TryUpgradeInventoryItem(hunterConn, slotIndex: 2).Should().Be(OpStatus.OutOfRange);
 
             int anvilTx = (int)MathF.Floor(hunterX / 32f) + 2;
@@ -714,7 +722,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
                         continue;
                     }
 
-                    WorldMutationOutcome tryAnvil = world.TryPlaceStructure(hunterConn, (int)MathF.Floor(hunterX / 32f) + dx, (int)MathF.Floor(hunterY / 32f) + dy, StructureType.ForgeAnvil);
+                    WorldMutationOutcome tryAnvil = world.TryPlaceStructure(hunterConn, (int)MathF.Floor(hunterX / 32f) + dx, (int)MathF.Floor(hunterY / 32f) + dy, StructureKind.ForgeAnvil);
                     if (tryAnvil.Status == OpStatus.Ok)
                     {
                         dx = 99;
@@ -1579,7 +1587,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
             WorldMutationOutcome placed = default;
             foreach ((int dx, int dy) in new[] { (0, 2), (0, -2), (-2, 0), (2, 0), (2, 2), (-2, -2), (2, -2), (-2, 2) })
             {
-                placed = world.TryPlaceStructure(930UL, px + dx, py + dy, StructureType.Campfire);
+                placed = world.TryPlaceStructure(930UL, px + dx, py + dy, StructureKind.Campfire);
                 if (placed.Status == OpStatus.Ok)
                 {
                     break;
@@ -1588,7 +1596,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
 
             placed.Status.Should().Be(OpStatus.Ok, "a campfire blueprint fits next to the player");
             StepTicks(world, 60);
-            sink.StructureChanges.Should().Contain(c => c.StructureType == (byte)StructureType.Campfire, "the campfire is built");
+            sink.StructureChanges.Should().Contain(c => c.StructureType == (byte)StructureKind.Campfire, "the campfire is built");
 
             world.TryCraftRecipe(930UL, (ushort)recipe.Id, 1).Should().Be(OpStatus.Ok, "a campfire counts as a stove (the 1-gold stove fee is paid)");
             List<(ushort SlotIndex, ItemSlot Slot)> slots = [];
@@ -1680,11 +1688,11 @@ public sealed class AuthoritativeWorldMultiplayerTests
             {
                 int bx = ptx + dx;
                 int by = pty + dy;
-                OpStatus floorA = world.TryPlaceStructure(940UL, bx, by, StructureType.WoodFloor).Status;
+                OpStatus floorA = world.TryPlaceStructure(940UL, bx, by, StructureKind.WoodFloor).Status;
                 StepTicks(world, 40);
-                OpStatus floorB = world.TryPlaceStructure(940UL, bx, by + 1, StructureType.WoodFloor).Status;
+                OpStatus floorB = world.TryPlaceStructure(940UL, bx, by + 1, StructureKind.WoodFloor).Status;
                 StepTicks(world, 40);
-                OpStatus bed = world.TryPlaceStructure(940UL, bx, by, StructureType.WoodBed).Status;
+                OpStatus bed = world.TryPlaceStructure(940UL, bx, by, StructureKind.WoodBed).Status;
                 attempts.Add($"({dx},{dy}) floors={floorA}/{floorB} bed={bed}");
                 if (bed == OpStatus.Ok)
                 {
@@ -1695,7 +1703,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
 
             bedPlaced.Should().BeTrue($"a bed fits next to the player; attempts: {string.Join(" | ", attempts)}");
             StepTicks(world, 120);
-            sink.StructureChanges.Should().Contain(c => c.StructureType == (byte)StructureType.WoodBed, "the bed is built");
+            sink.StructureChanges.Should().Contain(c => c.StructureType == (byte)StructureKind.WoodBed, "the bed is built");
 
             world.TrySetResting(940UL, rest: true).Should().Be(OpStatus.Ok);
             world.StepFixedTick();
@@ -2008,7 +2016,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
             {
                 for (int sx = -ring; sx <= ring; sx++)
                 {
-                    if (gen.Landmarks.GetSite(sx, sy).Type != PointOfInterestType.RiverVillage)
+                    if (gen.Landmarks.GetSite(sx, sy).Type != PointOfInterestKind.RiverVillage)
                     {
                         continue;
                     }
@@ -2069,7 +2077,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
         public List<(ulong ConnectionId, ushort SlotIndex, uint ItemId, int Quantity)> SlotChanges { get; } = [];
         public List<(ulong EntityNetworkId, ushort ChestId, ushort WeaponId, ushort Level)> EquipmentChanges { get; } = [];
 
-        public List<(ulong EntityNetworkId, ArmorFxSnapshot ArmorFx)> ArmorFxChanges { get; } = [];
+        public List<(ulong EntityNetworkId, ArmorVfxSnapshot ArmorFx)> ArmorFxChanges { get; } = [];
         public List<(ulong ConnectionId, ushort Level, uint Experience, float Defense, ushort VitPoints, byte Skill1Rank)> StatsSyncs { get; } = [];
         public List<(ulong CasterNetworkId, byte AbilitySlot)> SkillCasts { get; } = [];
         public List<(ulong ConnectionId, AttackPhaseSnapshot Snapshot)> AttackPhases { get; } = [];
@@ -2215,7 +2223,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
             this.SlotFreshness.Add((connectionId, slotIndex, itemId, freshnessSeconds));
         }
 
-        public void SendEntityEquipmentChanged(ReadOnlySpan<ulong> recipientConnectionIds, ulong entityNetworkId, ushort headId, ushort chestId, ushort legsId, ushort feetId, ushort weaponId, byte weaponUpgrade, ushort level, float maxHealth = 0f, byte weaponEnchantLines = 0, ArmorFxSnapshot armorFx = default)
+        public void SendEntityEquipmentChanged(ReadOnlySpan<ulong> recipientConnectionIds, ulong entityNetworkId, ushort headId, ushort chestId, ushort legsId, ushort feetId, ushort weaponId, byte weaponUpgrade, ushort level, float maxHealth = 0f, byte weaponEnchantLines = 0, ArmorVfxSnapshot armorFx = default)
         {
             this.EquipmentChanges.Add((entityNetworkId, chestId, weaponId, level));
             this.ArmorFxChanges.Add((entityNetworkId, armorFx));

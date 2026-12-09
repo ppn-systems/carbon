@@ -5,14 +5,13 @@ using System.Numerics;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Menu;
 using Carbon.Desktop.Ui.Menu.Widgets;
-using Carbon.Desktop.Hud;
 using Carbon.Desktop.Hud.Settings;
-using Carbon.Desktop.Ui.UiSkin;
+using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;
 using Carbon.Graphics.Fonts.Rendering;
-using Carbon.Graphics.Scenes.Management;
+using Carbon.Graphics.Scenes.Director;
 using Carbon.Graphics.Windowing.Input;
 using Silk.NET.Input;
 using Carbon.Desktop.Abstractions.Configuration;
@@ -62,6 +61,7 @@ internal sealed class MenuSettingsScene : MenuScene
             new(GameText.Get("options.language"), MenuButtonStyle.PrimaryGold),
             new(string.Empty, MenuButtonStyle.NeutralSlate),
             new(string.Empty, MenuButtonStyle.NeutralSlate),
+            new(GameText.Get("options.mods"), MenuButtonStyle.NeutralSlate),
         ];
 
         if (flow.Audio is { } audio)
@@ -169,6 +169,8 @@ internal sealed class MenuSettingsScene : MenuScene
             _hubButtons[leftIdx].Bounds = new RectangleF(gx, rowY, colW, btnH);
             _hubButtons[leftIdx + 1].Bounds = new RectangleF(gx + colW + colGap, rowY, GridWidth - colW - colGap, btnH);
         }
+
+        _hubButtons[8].Bounds = new RectangleF(gx, y + (3 * (btnH + rowGap)), GridWidth, btnH);
 
         float doneW = 260f;
         _doneButton.Bounds = new RectangleF(MathF.Floor((width - doneW) * 0.5f), bandBottom + 18f, doneW, 40f);
@@ -301,6 +303,9 @@ internal sealed class MenuSettingsScene : MenuScene
                     _settings.Save();
                     this.ApplyChangedSettings();
                     return;
+                case 8:
+                    ChangeTo(context, () => new ModsScene(this.Flow, () => new MenuSettingsScene(this.Flow, _settings), _settings));
+                    return;
                 default:
                     break;
             }
@@ -371,6 +376,7 @@ internal sealed class MenuSettingsScene : MenuScene
         _hubButtons[5].Text = GameText.Get("options.language");
         _hubButtons[6].Text = GameText.Format("options.ui_scale_tile", new TextArg("value", uiScaleText));
         _hubButtons[7].Text = GameText.Format("options.pixel_art_tile", new TextArg("value", pixelArtText));
+        _hubButtons[8].Text = GameText.Get("options.mods");
         _doneButton.Text = GameText.Get("settings.done");
     }
 

@@ -23,7 +23,7 @@ public sealed class BuildPaletteState
     public BuildToolMode ToolMode { get; set; } = BuildToolMode.None;
 
     /// <summary>Gets or sets the structure selected for blueprint placement.</summary>
-    public StructureType SelectedStructure { get; set; } = StructureType.None;
+    public StructureKind SelectedStructure { get; set; } = StructureKind.None;
 
     /// <summary>Gets or sets the current placement rotation.</summary>
     public StructureRotation Rotation { get; set; } = StructureRotation.North;
@@ -67,7 +67,7 @@ public sealed class BuildPaletteState
     public void ClearTool()
     {
         this.ToolMode = BuildToolMode.None;
-        this.SelectedStructure = StructureType.None;
+        this.SelectedStructure = StructureKind.None;
         this.CancelDrag();
     }
 
@@ -79,7 +79,7 @@ public sealed class BuildPaletteState
     }
 
     /// <summary>Selects a blueprint type and resets rotation/draw mode appropriately.</summary>
-    public void SelectStructure(StructureType type, StructureCategory category)
+    public void SelectStructure(StructureKind type, StructureCategory category)
     {
         this.IsOrdersTabSelected = false;
         this.ActiveCategory = category;
@@ -93,7 +93,7 @@ public sealed class BuildPaletteState
     public void SelectOrderTool(BuildToolMode mode)
     {
         this.IsOrdersTabSelected = true;
-        this.SelectedStructure = StructureType.None;
+        this.SelectedStructure = StructureKind.None;
         this.ToolMode = mode;
         this.CancelDrag();
     }

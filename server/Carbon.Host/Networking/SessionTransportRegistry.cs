@@ -4,7 +4,7 @@ using System;
 using System.Collections.Concurrent;
 using System.Threading;
 using Carbon.Abstractions.Commands;
-using Carbon.Abstractions.World;
+using Carbon.Abstractions.Session;
 using Nalix.Abstractions.Networking;
 using Nalix.Framework.Injection;
 using Nalix.Network.Connections;

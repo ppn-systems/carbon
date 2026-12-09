@@ -25,8 +25,8 @@ public sealed class GridPathfinderTests
         // Build a vertical wall across x = sx + 2, with a door at y = sy
         for (int y = sy - 2; y <= sy + 2; y++)
         {
-            StructureType type = y == sy ? StructureType.WoodDoor : StructureType.StoneWall;
-            _ = world.Buildings.TryPlaceStructure(sx + 2, y, type, BiomeType.LushPlains, false, out _);
+            StructureKind type = y == sy ? StructureKind.WoodDoor : StructureKind.StoneWall;
+            _ = world.Buildings.TryPlaceStructure(sx + 2, y, type, BiomeKind.LushPlains, false, out _);
         }
 
         GridPathfinder pathfinder = new(maxNodes: 1024);
@@ -84,7 +84,7 @@ public sealed class GridPathfinderTests
 
         Assert.Equal(
             PlacementValidationOutcome.Success,
-            world.Buildings.TryPlaceStructure(sx + 2, sy, StructureType.WoodDoor, BiomeType.LushPlains, false, out _));
+            world.Buildings.TryPlaceStructure(sx + 2, sy, StructureKind.WoodDoor, BiomeKind.LushPlains, false, out _));
 
         Ray2D ray = new(new Vector2((sx + 0.5f) * 32f, (sy + 0.5f) * 32f), Vector2.UnitX, maxDistance: 128f);
 

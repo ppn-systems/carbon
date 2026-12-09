@@ -9,14 +9,14 @@ using Carbon.Desktop.Abstractions.Identity;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Menu;
 using Carbon.Desktop.Ui.Menu.Widgets;
-using Carbon.Desktop.Ui.UiSkin;
+using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;
 using Carbon.Graphics.Fonts.Layout;
 using Carbon.Graphics.Fonts.Rendering;
 using Carbon.Graphics.Scenes.Base;
-using Carbon.Graphics.Scenes.Management;
+using Carbon.Graphics.Scenes.Director;
 using Carbon.Graphics.Windowing.Input;
 using Silk.NET.Input;
 using Carbon.Desktop.Ui.Menu;
@@ -44,7 +44,7 @@ internal sealed class StartScene : MenuScene
     ];
 
     private readonly string _versionText;
-    private Task<AuthOutcome>? _pendingSignIn;
+    private Task<AuthenticationOutcome>? _pendingSignIn;
     private Task? _pendingAutoEnter;
     private bool _autoStarted;
     private RectangleF _card;
@@ -91,7 +91,7 @@ internal sealed class StartScene : MenuScene
 
         _autoStarted = true;
         if (this.Flow.Capture is not null &&
-            this.Flow.Capture.TryStartCaptureScene(this.Flow, out Func<GameScene>? captureScene, out Task<AuthOutcome>? captureSignIn))
+            this.Flow.Capture.TryStartCaptureScene(this.Flow, out Func<GameScene>? captureScene, out Task<AuthenticationOutcome>? captureSignIn))
         {
             if (captureScene is not null)
             {
@@ -306,7 +306,7 @@ internal sealed class StartScene : MenuScene
             _pendingSignIn = null;
             try
             {
-                AuthOutcome result = signIn.GetAwaiter().GetResult();
+                AuthenticationOutcome result = signIn.GetAwaiter().GetResult();
                 if (result.Succeeded)
                 {
                     ChangeTo(context, () => new CharacterSelectScene(this.Flow));

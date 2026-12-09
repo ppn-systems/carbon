@@ -2,10 +2,10 @@
 
 using System;
 using System.Numerics;
-using Carbon.Desktop.Hud;
 using Carbon.Graphics.Windowing.Abstractions;
 using Carbon.Graphics.Windowing.Input;
 using Silk.NET.Input;
+using Carbon.Desktop.Hud.Settings;
 
 namespace Carbon.Desktop.Input;
 
@@ -158,7 +158,7 @@ internal static class DesktopInputController
             return null;
         }
 
-        int count = Math.Min(skillKeybinds.Length, Carbon.Items.Progression.CharacterProgressionState.MaxEquippedSkillSlots);
+        int count = Math.Min(skillKeybinds.Length, Carbon.Progression.Characters.CharacterProgressionState.MaxEquippedSkillSlots);
         for (int i = 0; i < count; i++)
         {
             string raw = skillKeybinds[i];

@@ -19,9 +19,9 @@ namespace Carbon.Desktop.Scenes;
 /// </summary>
 internal sealed class WorldSceneTelemetry
 {
-    private BiomeType _lastBiome = (BiomeType)255;
+    private BiomeKind _lastBiome = (BiomeKind)255;
     private byte _lastHeight = 255;
-    private StructureType _lastStructure = StructureType.None;
+    private StructureKind _lastStructure = StructureKind.None;
     private (int X, int Y) _lastChunk = (int.MinValue, int.MinValue);
     private WindowTitleKey _lastTitleKey;
 
@@ -29,7 +29,7 @@ internal sealed class WorldSceneTelemetry
         IGameWindow window,
         IWorldTerrainView terrain,
         ICharacterProfile profile,
-        IVectorArtStore? art,
+        IVectorArtLibrary? art,
         int ptx,
         int pty,
         Action<int, int>? onChunkChanged = null)
@@ -63,9 +63,9 @@ internal sealed class WorldSceneTelemetry
                 Console.WriteLine($"[Structure] Entered: {structureName} | Roofed: {isRoofed}");
             }
         }
-        else if (_lastStructure != StructureType.None)
+        else if (_lastStructure != StructureKind.None)
         {
-            _lastStructure = StructureType.None;
+            _lastStructure = StructureKind.None;
         }
 
         WindowTitleKey titleKey = new(profile.ActiveCharacterName);

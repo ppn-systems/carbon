@@ -10,6 +10,7 @@ using Carbon.Maps.Building.Furnaces;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;
 using Carbon.Maps.Props;
+using Carbon.Maps.Props.Growth;
 
 namespace Carbon.Maps.Streaming;
 
@@ -338,7 +339,7 @@ internal static class ChunkDeltaCodec
         {
             int key = ReadIndex(data[o..]);
             delta.RawTiles[key] = new MapTile(
-                (BiomeType)data[o + 2],
+                (BiomeKind)data[o + 2],
                 BinaryPrimitives.ReadSingleLittleEndian(data[(o + 3)..]),
                 BinaryPrimitives.ReadSingleLittleEndian(data[(o + 7)..]),
                 BinaryPrimitives.ReadSingleLittleEndian(data[(o + 11)..]),
@@ -374,7 +375,7 @@ internal static class ChunkDeltaCodec
 
             if (stage != TreeGrowthStage.Mature)
             {
-                delta.RawPropStages[key] = new TreeGrowth(stage, (MapPropType)data[o + 17]);
+                delta.RawPropStages[key] = new TreeGrowth(stage, (MapPropKind)data[o + 17]);
             }
 
             if (!state.IsDestroyed && stage == TreeGrowthStage.Mature)
@@ -408,7 +409,7 @@ internal static class ChunkDeltaCodec
                 data[o + 6],
                 (flags & 2) != 0);
             delta.RawStructures[key] = new StructureTile(
-                (StructureType)data[o + 2],
+                (StructureKind)data[o + 2],
                 (StructureMaterial)data[o + 3],
                 (StructureCategory)data[o + 4],
                 destructibility,
@@ -443,7 +444,7 @@ internal static class ChunkDeltaCodec
             }
 
             ConstructionSite site = new(
-                (StructureType)data[o + 2],
+                (StructureKind)data[o + 2],
                 (StructureRotation)data[o + 3],
                 BinaryPrimitives.ReadUInt64LittleEndian(data[(o + 7)..]),
                 width,
@@ -481,7 +482,7 @@ internal static class ChunkDeltaCodec
                 data[o + 10],
                 data[o + 11],
                 (StructureRotation)data[o + 12],
-                (StructureType)data[o + 13]);
+                (StructureKind)data[o + 13]);
         }
 
         return o;
@@ -495,7 +496,7 @@ internal static class ChunkDeltaCodec
         Require(data, o + (planted * PlantedSize));
         for (int i = 0; i < planted; i++, o += PlantedSize)
         {
-            MapPropType type = (MapPropType)data[o + 2];
+            MapPropKind type = (MapPropKind)data[o + 2];
             delta.RawPlanted[ReadIndex(data[o..])] = MapProp.IsTree(type)
                 ? type
                 : throw new FormatException("Chunk delta planted prop is not a tree.");

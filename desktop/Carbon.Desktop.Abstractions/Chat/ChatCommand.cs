@@ -39,7 +39,7 @@ public readonly record struct ChatCommand(ChatCommandKind Kind, ChatChannel Chan
         ReadOnlySpan<char> verb = space < 0 ? text.AsSpan(1) : text.AsSpan(1, space - 1);
         string rest = space < 0 ? string.Empty : text[(space + 1)..].Trim();
 
-        if (!LocalChatCommandCatalog.TryFind(verb, out LocalChatCommandSpec spec))
+        if (!LocalChatCommandCatalog.TryFind(verb, out LocalChatCommandDefinition spec))
         {
             return verb.IsEmpty
                 ? new ChatCommand(ChatCommandKind.Invalid, channel, string.Empty, text)

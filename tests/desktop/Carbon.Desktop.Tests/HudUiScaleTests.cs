@@ -23,7 +23,7 @@ using Carbon.Desktop.Hud;
 using Carbon.Desktop.Hud.Character;
 using Carbon.Desktop.Hud.Repair;
 using Carbon.Desktop.Hud.Trade;
-using Carbon.Desktop.Ui.UiSkin;
+using Carbon.Desktop.Ui.Skin;
 using Carbon.Desktop.VectorArt;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Graphics.Batching.Camera;
@@ -33,6 +33,8 @@ using Carbon.Graphics.Fonts.Model;
 using Carbon.Graphics.Fonts.Rendering;
 using Carbon.Graphics.OpenGL.Abstractions;
 using Carbon.Testing;
+using Carbon.Desktop.Hud.Settings;
+using Carbon.Desktop.Abstractions.Configuration.Servers;
 
 namespace Carbon.Desktop.Tests;
 
@@ -52,7 +54,7 @@ public sealed class HudUiScaleTests : IDisposable
 
     public HudUiScaleTests()
     {
-        _hud = new HudOverlayRenderer(Substitute.For<IGraphicsDevice>(), Substitute.For<IVectorArtStore>(), _state, _ui, new UiSettings());
+        _hud = new HudOverlayRenderer(Substitute.For<IGraphicsDevice>(), Substitute.For<IVectorArtLibrary>(), _state, _ui, new UiSettings());
         _ui.Choice = null; // Auto, whatever the machine's settings.ini says
         _hud.Settings.ShowMinimap = true; // Deterministic regardless of the machine's settings.ini
     }
@@ -247,7 +249,7 @@ public sealed class HudUiScaleTests : IDisposable
         flow.Ui.Resize(1920, 1080);
         _ = flow.Ui.Font;
 
-        using HudOverlayRenderer hud = new(Substitute.For<IGraphicsDevice>(), Substitute.For<IVectorArtStore>(), new HudUiState(), flow.Ui);
+        using HudOverlayRenderer hud = new(Substitute.For<IGraphicsDevice>(), Substitute.For<IVectorArtLibrary>(), new HudUiState(), flow.Ui);
         hud.UiScale.Should().BeSameAs(flow.Ui, "the world's HUD draws with the menus' scale");
         flow.Ui.EnsureFonts(() => throw new InvalidOperationException("a second font cache"));
         _ = hud.UiScale.Font;

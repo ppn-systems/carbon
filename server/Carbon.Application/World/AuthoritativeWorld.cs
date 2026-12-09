@@ -1,11 +1,12 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System;
+using System.Collections.Frozen;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Numerics;
-using System.Threading.Tasks;
 using System.Threading;
-using System;
+using System.Threading.Tasks;
 using Carbon.Abstractions.Configuration;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.World;
@@ -25,8 +26,8 @@ using Carbon.Application.World.PlayerTrade;
 using Carbon.Application.World.Progression;
 using Carbon.Application.World.Projectiles;
 using Carbon.Application.World.Props;
-using Carbon.Application.World.Replication.Messages;
 using Carbon.Application.World.Replication;
+using Carbon.Application.World.Replication.Messages;
 using Carbon.Application.World.Smelting;
 using Carbon.Application.World.Stamina;
 using Carbon.Application.World.StatusEffects;
@@ -35,16 +36,17 @@ using Carbon.Combat.Cooldowns;
 using Carbon.Combat.Statuses.Config;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
+using Carbon.Contracts.Maps;
+using Carbon.Creatures;
 using Carbon.Creatures.Components;
 using Carbon.Creatures.Definitions;
-using Carbon.Creatures;
+using Carbon.Data.Registry;
 using Carbon.Economy;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
-using Carbon.Items.Progression;
-using Carbon.Items.Races;
-using Carbon.Items.Serialization;
+using Carbon.Progression.Characters;
+using Carbon.Progression.Races;
 using Carbon.Items.Systems;
 using Carbon.Maps.Building.Furnaces;
 using Carbon.Maps.Building.Structures;
@@ -63,6 +65,15 @@ using Carbon.Survival.Food;
 using Carbon.Survival.Stamina;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Logging;
+using Carbon.Abstractions.World.Snapshots;
+using Carbon.Abstractions.World.Sinks;
+using Carbon.Abstractions.World.Commerce;
+using Carbon.Maps.Settlements.Buildings;
+using Carbon.Maps.Props.Growth;
+using Carbon.Progression.Skills;
+using Carbon.Progression.Actors;
+using Carbon.Progression.Config;
+using Carbon.Progression.Serialization;
 
 namespace Carbon.Application.World;
 
@@ -71,7 +82,7 @@ namespace Carbon.Application.World;
 /// AI monsters/NPCs, melee &amp; skill combat, inventory/crafting persistence, procedural chunk deltas,
 /// Spatial AoI replication, and zero-allocation tick dispatches.
 /// </summary>
-public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldCommandHandlers
+public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldCommandTarget
 {
     /// <summary>Chunks streamed around each player, on each axis (the client requests the same ring).</summary>
     private const int StreamChunkRadius = 2;
@@ -98,7 +109,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
     private readonly ChunkWorld2D _chunkWorld;
     private readonly ConstructionService _construction;
     private readonly BuildPermissionBook _permissions;
-    private readonly DoorSystem _doors;
+    private readonly DoorService _doors;
     private readonly InventoryService _inventory;
     private readonly EconomyService _commerce;
     private readonly CombatService _combat;
@@ -117,17 +128,20 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
     private ItemRules _itemRules;
 
     private readonly PlayerRegistry _players = new();
-    private readonly Dictionary<ulong, NpcActorMeta> _actorsByNetworkId = new();
+    private readonly Dictionary<ulong, NpcActorProfile> _actorsByNetworkId = new();
     private readonly GroundLootService _groundLoot;
-    private readonly GroundLootPickup _lootPickup;
+    private readonly GroundLootPickupService _lootPickup;
     private readonly ProjectileService _projectiles;
     private readonly MonsterCatalog _creatureCatalog;
+    private readonly FrozenDictionary<ushort, string> _monsterIdByArchetype;
     private readonly EnchantStrikeHooks _enchantHooks;
     private readonly Entity[] _thornsScratch = new Entity[1];
     private readonly CharacterProgressionService _progressionService;
     private readonly CreatureSystems _creatures;
-    private readonly CharacterPersistence _persistence;
+    private readonly CharacterPersistenceService _persistence;
     private readonly WorldPersistenceFlusher _flusher;
+    private readonly NpcCatalog _npcs;
+    private DefinitionRegistry<ushort, SkillDefinition> _skills;
     private readonly GameplayEntropy _entropy;
     private readonly StatusEffectService _statusEffects;
     private readonly OxygenService _oxygen;
@@ -152,6 +166,10 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
     private readonly Entity[] _combatHitScratch = new Entity[32];
     private List<(ulong ConnectionId, Guid CharacterId, ushort Level)> _pendingLevelChanges = new(4);
     private List<(ulong ConnectionId, Guid CharacterId, ushort Level)> _dispatchLevelChanges = new(4);
+    private readonly WorldLifecycleEventBuffer _lifecycleEvents = new();
+
+    /// <summary>Gets or sets optional domain lifecycle observer raised outside the world lock (ADR-069).</summary>
+    public IWorldLifecycleObserver? LifecycleObserver { get; set; }
 
     /// <summary>Gets or sets who hears in-tick player level changes outside the world lock (ADR-066).</summary>
     internal Carbon.Abstractions.World.IPlayerPresenceObserver? Presence { get; set; }
@@ -181,6 +199,9 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
 
         _logger = dependencies.Logger ?? NullLogger.Instance;
         _propRegrowth = dependencies.PropRegrowth ?? PropRegrowthRules.LoadEmbedded();
+        _npcs = dependencies.Npcs ?? NpcCatalog.Embedded;
+        _skills = dependencies.Skills ?? SkillBookCatalog.Embedded;
+        this.LifecycleObserver = dependencies.LifecycleObserver;
         this.WorldId = string.IsNullOrWhiteSpace(dependencies.WorldId) ? "overworld" : dependencies.WorldId;
         this.WorldKind = dependencies.WorldKind;
         this.GeneratorKind = string.IsNullOrWhiteSpace(dependencies.GeneratorKind) ? "procedural" : dependencies.GeneratorKind;
@@ -212,6 +233,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             creatureContent = creatureContent with { Spawning = creatureContent.Spawning.WithSafeZoneRadius(1_000_000f) };
         }
         _creatureCatalog = creatureContent.Catalog;
+        _monsterIdByArchetype = BuildMonsterIdByArchetype(_creatureCatalog);
         _creatures = RegisterCreatureSystems(_simulation, creatureContent, _chunkWorld, _entropy, this.TileSize, new ServerAttackEffects(this), () => _statusEffects!.Catalog);
         _simulation.RegisterSystem(new LootExpirationSystem());
         _groundLoot = new GroundLootService(
@@ -234,7 +256,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             this.AppendTileRecipientsLocked,
             (pos, item) => this.SpawnGroundLootLocked(pos, in item));
         _permissions = new BuildPermissionBook(_construction.Permissions, _flusher);
-        _doors = new DoorSystem(_players, _simulation, _chunkWorld, _construction, _groundLoot, _flusher, this.IsFriendlyEntityOnTileLocked, this.IsHostileNearDoorLocked, this.TileSize);
+        _doors = new DoorService(_players, _simulation, _chunkWorld, _construction, _groundLoot, _flusher, this.IsFriendlyEntityOnTileLocked, this.IsHostileNearDoorLocked, this.TileSize);
         _inventory = new InventoryService(
             _simulation,
             _chunkWorld.Buildings,
@@ -248,7 +270,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             _outbound,
             state => this.MarkCharacterDirtyLocked(state, inventoryChanged: true),
             this.TickRate);
-        _lootPickup = new GroundLootPickup(
+        _lootPickup = new GroundLootPickupService(
             _simulation,
             _groundLoot,
             () => _itemRules,
@@ -257,7 +279,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             state => this.MarkCharacterDirtyLocked(state, inventoryChanged: true));
         _commerce = new EconomyService(_entropy, this.TickRate, () => _economy, () => _currentTick, _groundLoot, _outbound);
         _progressionService = new CharacterProgressionService(_simulation, dependencies.Progression ?? ProgressionConfig.LoadShippedDefaults(), _creatureCatalog, () => _itemRules,
-            () => _currentTick, state => this.MarkCharacterDirtyLocked(state, inventoryChanged: false), _commerce.QueueWalletSync, _entropy);
+            () => _currentTick, state => this.MarkCharacterDirtyLocked(state, inventoryChanged: false), _commerce.QueueWalletSync, _entropy, () => _skills);
         _enchantHooks = new EnchantStrikeHooks(_simulation, () => _statusEffects!, _entropy, () => _currentTick, this.ResolveMonsterArchetypeLocked);
         _enchantHooks.Configure(_itemRules, BuildArchetypeByMonsterId(_creatureCatalog));
         _combat = new CombatService(_simulation, _chunkWorld, MonsterLayer, _outbound, this.CollectNearbyConnectionsAroundWorldLocked, this.OnMonsterKilledLocked, () => _currentTick, _enchantHooks, this.OnMonsterDamagedLocked);
@@ -287,7 +309,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
                 this.MarkCharacterDirtyLocked(state, inventoryChanged: false);
             });
         VillageMaterializer villages = new(_chunkWorld, VillageBuildingCatalog.Default, _construction.Catalog);
-        _settlements = new SettlementNpcSpawner(_simulation, _chunkWorld, _actorsByNetworkId, () => ++_nextNetworkId, this.TileSize, this.TickRate, DefaultEntityRadius, PlayerLayer, MonsterLayer, NpcLayer, villages, _flusher.DirtyChunks);
+        _settlements = new SettlementNpcSpawner(_simulation, _chunkWorld, _actorsByNetworkId, () => ++_nextNetworkId, this.TileSize, this.TickRate, DefaultEntityRadius, PlayerLayer, MonsterLayer, NpcLayer, villages, _flusher.DirtyChunks, _npcs);
         if (this.WorldKind == WorldKind.TownHub)
         {
             _settlements.SpawnSkyhavenHub();
@@ -318,12 +340,13 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             _needs,
             _stamina,
             new PlayerActionHost(this),
-            _entropy);
+            _entropy,
+            () => _skills);
         _statusEffects = new StatusEffectService(_simulation, this.TickRate, dependencies.StatusEffects, _creatureCatalog, _entropy);
         _oxygen = new OxygenService(_simulation, _chunkWorld, _statusEffects, _outbound);
         _playerEntry = new PlayerEntryService(_simulation, () => _itemRules, () => _economy, () => _races, _progressionService, _needs, _statusEffects, _inventory, _commerce);
-        _statsSnapshots = new PlayerStatsSnapshotBuilder(_simulation, _progressionService, _needs, () => _currentTick, this.TickRate);
-        _persistence = new CharacterPersistence(_simulation, _needs, _statusEffects, _time);
+        _statsSnapshots = new PlayerStatsSnapshotBuilder(_simulation, _progressionService, _needs, () => _currentTick, this.TickRate, () => _skills);
+        _persistence = new CharacterPersistenceService(_simulation, _needs, _statusEffects, _time);
         _commandExecutor = new WorldCommandExecutor(this);
         _playerTrade = new PlayerTradeService(_players, _simulation, this.TileSize, this.TickRate, () => _currentTick, () => _itemRules, _outbound, this.OnPlayerTradedLocked, _logger);
         _trade = new TradeService(_entropy.TraderStockKey, _players, _simulation, _actorsByNetworkId, () => _economy, _outbound, _time, () => _currentTick, s => this.MarkCharacterDirtyLocked(s), dependencies.TraderStock, _playerTrade.IsBagFrozen);
@@ -431,6 +454,26 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
     public string GeneratorKind { get; }
 
     /// <summary>
+    /// Switches the running server domains to tables rebuilt from a <see cref="WorldCatalogSnapshot"/> (ADR-014, ADR-069).
+    /// </summary>
+    public void ApplyGameData(WorldCatalogSnapshot snapshot)
+    {
+        ArgumentNullException.ThrowIfNull(snapshot);
+        this.ApplyGameData(
+            snapshot.Economy,
+            snapshot.NeedsConfig,
+            snapshot.FoodCatalog,
+            snapshot.Progression,
+            snapshot.StatusEffects,
+            snapshot.Stamina,
+            snapshot.Water,
+            snapshot.PropRegrowth,
+            snapshot.Races,
+            snapshot.PropHarvest,
+            snapshot.Skills);
+    }
+
+    /// <summary>
     /// Switches the running server domains to tables rebuilt from a new config snapshot (ADR-014 hot reload).
     /// Runs under the world lock between ticks, so a tick sees either the old or the new tables, never a mix.
     /// Meals in progress are remapped to the new food catalog (or cancelled when their food is gone). Existing players
@@ -452,6 +495,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
     /// changes are re-read and their stats recomputed.
     /// </param>
     /// <param name="propHarvest">New prop harvest table (<c>props.json</c> <c>harvest</c>), or <see langword="null"/> to keep it.</param>
+    /// <param name="skills">Optional new skill registry (<c>skills.json</c>, ADR-069).</param>
     public void ApplyGameData(
         GameEconomy? economy,
         NeedsConfig needsConfig,
@@ -462,12 +506,17 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         WaterRules? water = null,
         PropRegrowthRules? propRegrowth = null,
         RaceCatalog? races = null,
-        PropHarvestTable? propHarvest = null)
+        PropHarvestTable? propHarvest = null,
+        DefinitionRegistry<ushort, SkillDefinition>? skills = null)
     {
         ArgumentNullException.ThrowIfNull(needsConfig);
         ArgumentNullException.ThrowIfNull(foodCatalog);
         lock (_gate)
         {
+            if (skills is not null)
+            {
+                _skills = skills;
+            }
             _economy = economy;
             _itemRules = economy?.ItemRules ?? _itemRules;
             _enchantHooks.Configure(_itemRules, BuildArchetypeByMonsterId(_creatureCatalog));
@@ -690,8 +739,8 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
     /// <summary>Hydrates persisted chunk deltas and trader state from storage into the world before accepting players.</summary>
     public async Task InitializeFromStoreAsync(CancellationToken ct = default)
     {
-        IReadOnlyList<PersistedChunkDelta> deltas = await _chunkDeltaStore.LoadAllAsync(ct).ConfigureAwait(false);
-        IReadOnlyList<PersistedTraderSales> sales = await _trade.ReadSalesAsync(ct).ConfigureAwait(false);
+        IReadOnlyList<ChunkDeltaRecord> deltas = await _chunkDeltaStore.LoadAllAsync(ct).ConfigureAwait(false);
+        IReadOnlyList<TraderStockRecord> sales = await _trade.ReadSalesAsync(ct).ConfigureAwait(false);
         lock (_gate)
         {
             _trade.ImportSalesLocked(sales);
@@ -749,6 +798,8 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
 
         EnterWorldOutcome outcome;
         WorldEnvironmentSnapshot initialEnvironment;
+        bool joinedNight;
+        bool joinedBloodMoon;
 
         lock (_gate)
         {
@@ -816,6 +867,9 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             }
 
             initialEnvironment = _environment.Snapshot(_currentTick);
+            joinedNight = _creatures.Spawner.IsNight;
+            joinedBloodMoon = _environment.ActiveNightEvent == NightEventKind.BloodMoon
+                && _environment.NightEventPhase == NightEventPhase.Active;
             outcome = new EnterWorldOutcome(
                 OpStatus.Ok,
                 networkId,
@@ -849,6 +903,19 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         }
 
         _outboundSink.SendWorldEnvironment(connectionId, in initialEnvironment);
+        if (outcome.Status == OpStatus.Ok && this.LifecycleObserver is { } observer)
+        {
+            WorldLifecycleEvent ev = new(
+                WorldLifecycleEventKind.PlayerJoined,
+                this.WorldId,
+                IsNight: joinedNight,
+                IsBloodMoon: joinedBloodMoon,
+                PlayerConnectionId: connectionId,
+                PlayerName: character.Name,
+                PlayerLevel: outcome.Level);
+            observer.OnWorldEvent(in ev);
+        }
+
         return outcome;
     }
 
@@ -1120,7 +1187,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
 
     /// <summary>Gets the monster archetype of <paramref name="networkId"/> (0 when it is not a monster or NPC).</summary>
     private ushort ResolveMonsterArchetypeLocked(ulong networkId) =>
-        _actorsByNetworkId.TryGetValue(networkId, out NpcActorMeta meta) ? meta.ArchetypeId : (ushort)0;
+        _actorsByNetworkId.TryGetValue(networkId, out NpcActorProfile meta) ? meta.ArchetypeId : (ushort)0;
 
     private static Dictionary<string, ushort> BuildArchetypeByMonsterId(MonsterCatalog catalog)
     {
@@ -1301,7 +1368,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
     {
         int x = spawnX + 2;
         int y = spawnY;
-        _chunkWorld.Buildings.ForcePlaceStructure(x, y, StructureType.Furnace);
+        _chunkWorld.Buildings.ForcePlaceStructure(x, y, StructureKind.Furnace);
         ItemCatalog items = _itemRules.ItemCatalog;
         if (!_chunkWorld.TryGetDelta(Chunk2D.ToChunkCoord(x), Chunk2D.ToChunkCoord(y), out ChunkDelta? delta) || delta is null ||
             !items.TryGetByCode("copper_ore", out ItemCatalogEntry? ore) ||
@@ -1373,5 +1440,25 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
 
         IPlayerStateSink playerSink = _outboundSink;
         playerSink.SendPlayerStatsSync(connectionId, in immediateSync, cooldowns);
+    }
+
+    private static FrozenDictionary<ushort, string> BuildMonsterIdByArchetype(MonsterCatalog catalog)
+    {
+        ReadOnlySpan<MonsterDefinition> defs = catalog.Definitions;
+        if (defs.IsEmpty)
+        {
+            return FrozenDictionary<ushort, string>.Empty;
+        }
+
+        Dictionary<ushort, string> map = new(defs.Length);
+        for (int i = 0; i < defs.Length; i++)
+        {
+            if (!string.IsNullOrWhiteSpace(defs[i].Id))
+            {
+                _ = map.TryAdd(defs[i].ArchetypeId, defs[i].Id);
+            }
+        }
+
+        return map.Count == 0 ? FrozenDictionary<ushort, string>.Empty : map.ToFrozenDictionary();
     }
 }

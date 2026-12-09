@@ -85,7 +85,7 @@ public sealed class WorldFeatureStageTests
 
                     MapTile tile = world.PeekTileAtWorld(wx, wy);
                     if (!tile.IsSolid &&
-                        tile.Biome is not (BiomeType.ShallowWater or BiomeType.DeepOcean))
+                        tile.Biome is not (BiomeKind.ShallowWater or BiomeKind.DeepOcean))
                     {
                         propX = wx;
                         propY = wy;
@@ -96,17 +96,17 @@ public sealed class WorldFeatureStageTests
         }
 
         Assert.True(found, "seeded world has a non-solid prop on buildable ground");
-        Assert.Equal(BuildOutcomeCode.BlockedByNaturalObstacle, service.ValidatePlacement(propX, propY, StructureType.WoodWall, StructureRotation.North));
+        Assert.Equal(BuildOutcomeCode.BlockedByNaturalObstacle, service.ValidatePlacement(propX, propY, StructureKind.WoodWall, StructureRotation.North));
 
         Assert.True(world.TryDamagePropAt(propX, propY, float.MaxValue, byte.MaxValue, respawnAtTick: 0UL, out MapProp cleared));
         Assert.True(cleared.Destructibility.IsDestroyed);
-        Assert.Equal(BuildOutcomeCode.Ok, service.ValidatePlacement(propX, propY, StructureType.WoodWall, StructureRotation.North));
+        Assert.Equal(BuildOutcomeCode.Ok, service.ValidatePlacement(propX, propY, StructureKind.WoodWall, StructureRotation.North));
     }
 
-    private static List<(MapPropType Type, int Dx, int Dy)> CollectSpawnProps(ProceduralWorldGenerator generator)
+    private static List<(MapPropKind Type, int Dx, int Dy)> CollectSpawnProps(ProceduralWorldGenerator generator)
     {
         (int sx, int sy) = generator.SpawnTile;
-        List<(MapPropType Type, int Dx, int Dy)> props = [];
+        List<(MapPropKind Type, int Dx, int Dy)> props = [];
         for (int cy = Chunk2D.ToChunkCoord(sy - SpawnClearingStage.Radius); cy <= Chunk2D.ToChunkCoord(sy + SpawnClearingStage.Radius); cy++)
         {
             for (int cx = Chunk2D.ToChunkCoord(sx - SpawnClearingStage.Radius); cx <= Chunk2D.ToChunkCoord(sx + SpawnClearingStage.Radius); cx++)

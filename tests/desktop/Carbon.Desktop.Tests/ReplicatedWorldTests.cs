@@ -6,10 +6,10 @@ using System.Threading.Tasks;
 using Carbon.Desktop.Abstractions.World.Construction;
 using Carbon.Desktop.Networking.Session;
 using Carbon.Maps.Generators;
-using Carbon.Maps.Props;
 using Carbon.Maps.Streaming;
 using FluentAssertions;
 using Xunit;
+using Carbon.Maps.Props.Growth;
 
 namespace Carbon.Desktop.Tests;
 
@@ -76,7 +76,7 @@ public sealed class ReplicatedWorldTests
         _handler.Calls.Should().BeEmpty();
     }
 
-    private sealed class RecordingHandler(ReplicatedWorld world) : IWorldInboxHandler
+    private sealed class RecordingHandler(ReplicatedWorld world) : IWorldInboxSink
     {
         public List<string> Calls { get; } = [];
 

@@ -5,12 +5,12 @@ using System.Numerics;
 using Carbon.Contracts.Maps.C2S;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Construction;
-using Carbon.Desktop.Hud;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Maps.Building.Structures;
 using FluentAssertions;
 using NSubstitute;
 using Xunit;
+using Carbon.Desktop.Hud.Build;
 
 namespace Carbon.Desktop.Tests;
 
@@ -39,7 +39,7 @@ public sealed class BuildPaletteAndDragTests
         state.Toggle();
         state.IsOpen.Should().BeTrue();
 
-        state.SelectStructure(StructureType.Workbench, StructureCategory.Station);
+        state.SelectStructure(StructureKind.Workbench, StructureCategory.Station);
         state.ToolMode.Should().Be(BuildToolMode.Place);
         state.DrawMode.Should().Be(BuildDrawMode.SingleTile);
         state.Rotation.Should().Be(StructureRotation.North);
@@ -49,7 +49,7 @@ public sealed class BuildPaletteAndDragTests
         state.RotateClockwise();
         state.Rotation.Should().Be(StructureRotation.South);
 
-        state.SelectStructure(StructureType.WoodWall, StructureCategory.Wall);
+        state.SelectStructure(StructureKind.WoodWall, StructureCategory.Wall);
         state.DrawMode.Should().Be(BuildDrawMode.Line);
 
         state.Close();
@@ -87,7 +87,7 @@ public sealed class BuildPaletteAndDragTests
         Vector2 firstItem = new(firstCard.X + (firstCard.Width * 0.5f), firstCard.Y + (firstCard.Height * 0.5f));
         widget.TryHandleClick(firstItem, world, state, 1280, 720).Should().BeTrue();
         state.ToolMode.Should().Be(BuildToolMode.Place);
-        state.SelectedStructure.Should().NotBe(StructureType.None);
+        state.SelectedStructure.Should().NotBe(StructureKind.None);
 
         // Rotate button on bottom-right
         RectangleF rotRect = BuildPaletteLayout.GetRotateRect(in panel);
@@ -112,7 +112,7 @@ public sealed class BuildPaletteAndDragTests
         RectangleF inspector = BuildPaletteLayout.GetInspectorRect(in panel);
         inspector.Y.Should().BeGreaterThan(firstCard.Bottom);
         inspector.Bottom.Should().BeLessThan(rotRect.Y);
-        catalog.TryGet(StructureType.WoodWall, out StructureDefinition wall).Should().BeTrue();
+        catalog.TryGet(StructureKind.WoodWall, out StructureDefinition wall).Should().BeTrue();
         wall.Cost.Should().NotBeEmpty();
     }
 }

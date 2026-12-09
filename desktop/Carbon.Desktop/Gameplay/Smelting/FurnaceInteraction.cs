@@ -6,7 +6,6 @@ using Carbon.Contracts.Items;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Session;
-using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Smelting;
 using Carbon.Desktop.Input;
 using Carbon.Desktop.Hud;
@@ -16,6 +15,7 @@ using Carbon.Items.Containers;
 using Carbon.Items.Smelting;
 using Carbon.Maps.Building;
 using Carbon.Maps.Building.Structures;
+using Carbon.Desktop.Abstractions.Hud;
 
 namespace Carbon.Desktop.Gameplay.Smelting;
 
@@ -221,7 +221,7 @@ internal sealed class FurnaceInteraction(IWorldSession session, HudOverlayRender
             for (int dx = -StationReach.StructureTiles; dx <= StationReach.StructureTiles; dx++)
             {
                 int d = (dx * dx) + (dy * dy);
-                if (d < best && buildings.TryGetStructure(ptx + dx, pty + dy, out StructureTile st) && st.Type == StructureType.Furnace && !st.IsDestroyed)
+                if (d < best && buildings.TryGetStructure(ptx + dx, pty + dy, out StructureTile st) && st.Type == StructureKind.Furnace && !st.IsDestroyed)
                 {
                     best = d;
                     x = ptx + dx;

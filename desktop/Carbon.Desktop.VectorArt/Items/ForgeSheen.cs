@@ -5,6 +5,7 @@ using System.Numerics;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Desktop.Abstractions.Configuration;
+using Carbon.Desktop.VectorArt.Rendering;
 
 namespace Carbon.Desktop.VectorArt.Items;
 

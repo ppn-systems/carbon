@@ -17,9 +17,9 @@ internal sealed class FakeConstructionEnvironment : IConstructionEnvironment
     private readonly HashSet<(int X, int Y)> _props = [];
     private readonly HashSet<(int X, int Y)> _entities = [];
 
-    public void SetBiome(int x, int y, BiomeType biome) => _terrain[(x, y)] = new MapTile(biome, 0f, 0f, 0f, false, 0, 0);
+    public void SetBiome(int x, int y, BiomeKind biome) => _terrain[(x, y)] = new MapTile(biome, 0f, 0f, 0f, false, 0, 0);
 
-    public void SetCliff(int x, int y) => _terrain[(x, y)] = new MapTile(BiomeType.AlpinePeaks, 0f, 0f, 0f, true, 0, 0);
+    public void SetCliff(int x, int y) => _terrain[(x, y)] = new MapTile(BiomeKind.AlpinePeaks, 0f, 0f, 0f, true, 0, 0);
 
     public void SetProp(int x, int y) => _props.Add((x, y));
 
@@ -38,7 +38,7 @@ internal sealed class FakeConstructionEnvironment : IConstructionEnvironment
     public MapTile GetTerrain(int worldTileX, int worldTileY) =>
         _terrain.TryGetValue((worldTileX, worldTileY), out MapTile tile)
             ? tile
-            : new MapTile(BiomeType.LushPlains, 0f, 0f, 0f, false, 0, 0);
+            : new MapTile(BiomeKind.LushPlains, 0f, 0f, 0f, false, 0, 0);
 
     public bool HasSolidProp(int worldTileX, int worldTileY) => _props.Contains((worldTileX, worldTileY));
 

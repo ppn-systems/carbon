@@ -3,8 +3,6 @@
 using System;
 using System.Numerics;
 using Carbon.Contracts.Common;
-using Carbon.Desktop.Abstractions.Configuration;
-using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Rendering.Effects;
 using Carbon.Desktop.Hud.Repair;
 using Carbon.Desktop.Tests.Fakes;
@@ -13,6 +11,8 @@ using Carbon.Items.Containers;
 using FluentAssertions;
 using NSubstitute;
 using Xunit;
+using Carbon.Desktop.Abstractions.World.Repair;
+using Carbon.Desktop.Abstractions.Configuration.Synced;
 
 namespace Carbon.Desktop.Tests;
 
@@ -61,10 +61,10 @@ public sealed class RepairWindowStateTests : IDisposable
         this.Damage(BagStart, 1);
         _window.Open(RepairVenue.Station);
 
-        this.Click(RepairLayout.CloseRect(_origin.X, _origin.Y).Center).Should().Be(RepairClick.Close);
-        this.Click(RepairLayout.FullButtonRect(_origin.X, _origin.Y).Center).Should().Be(RepairClick.RepairFull);
-        this.Click(RepairLayout.PartialButtonRect(_origin.X, _origin.Y).Center).Should().Be(RepairClick.RepairPartial);
-        this.Click(new Vector2(2f, 2f)).Should().Be(RepairClick.None);
+        this.Click(RepairLayout.CloseRect(_origin.X, _origin.Y).Center).Should().Be(RepairTarget.Close);
+        this.Click(RepairLayout.FullButtonRect(_origin.X, _origin.Y).Center).Should().Be(RepairTarget.RepairFull);
+        this.Click(RepairLayout.PartialButtonRect(_origin.X, _origin.Y).Center).Should().Be(RepairTarget.RepairPartial);
+        this.Click(new Vector2(2f, 2f)).Should().Be(RepairTarget.None);
     }
 
     [Fact]
@@ -84,7 +84,7 @@ public sealed class RepairWindowStateTests : IDisposable
         this.Damage(BagStart, 2);
         _window.Open(RepairVenue.Station);
 
-        this.Click(RepairLayout.ItemRow(_origin.X, _origin.Y, 1).Center).Should().Be(RepairClick.Consumed);
+        this.Click(RepairLayout.ItemRow(_origin.X, _origin.Y, 1).Center).Should().Be(RepairTarget.Consumed);
         _window.TryStart(_world, _world, _repair, partial: false).Should().BeTrue();
 
         _repair.Received(1).TryRepair(BagStart + 1, (ushort)this.Sword, Arg.Any<byte>(), RepairVenue.Station);
@@ -127,7 +127,7 @@ public sealed class RepairWindowStateTests : IDisposable
         this.Damage(BagStart, RepairLayout.MaxRows + 2);
         _window.Open(RepairVenue.Station);
 
-        this.Click(RepairLayout.ScrollDownRect(_origin.X, _origin.Y).Center).Should().Be(RepairClick.Consumed);
+        this.Click(RepairLayout.ScrollDownRect(_origin.X, _origin.Y).Center).Should().Be(RepairTarget.Consumed);
         this.Click(RepairLayout.ItemRow(_origin.X, _origin.Y, 0).Center);
         _window.TryStart(_world, _world, _repair, partial: false).Should().BeTrue();
 
@@ -140,7 +140,7 @@ public sealed class RepairWindowStateTests : IDisposable
         this.Damage(BagStart, RepairLayout.MaxRows + 2);
         _window.Open(RepairVenue.Station);
 
-        this.Click(RepairLayout.ScrollUpRect(_origin.X, _origin.Y).Center).Should().Be(RepairClick.Consumed);
+        this.Click(RepairLayout.ScrollUpRect(_origin.X, _origin.Y).Center).Should().Be(RepairTarget.Consumed);
         this.Click(RepairLayout.ItemRow(_origin.X, _origin.Y, 0).Center);
         _window.TryStart(_world, _world, _repair, partial: false).Should().BeTrue();
 
@@ -205,7 +205,7 @@ public sealed class RepairWindowStateTests : IDisposable
 
     public void Dispose() => ((IAsyncDisposable)_world).DisposeAsync().AsTask().GetAwaiter().GetResult();
 
-    private RepairClick Click(Vector2 at) => _window.HandleClick(at, _world, Width, Height);
+    private RepairTarget Click(Vector2 at) => _window.HandleClick(at, _world, Width, Height);
 
     private void Damage(int firstSlot, int count)
     {

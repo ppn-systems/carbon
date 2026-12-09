@@ -6,9 +6,6 @@ using System.Threading.Tasks;
 using Carbon.Abstractions.Identity;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Identity;
-using Carbon.Contracts.Items;
-using Carbon.Contracts.Items.C2S;
-using Carbon.Contracts.Items.S2C;
 using Carbon.Handlers.Internal;
 using Carbon.Handlers.Session;
 using Nalix.Abstractions.Networking;
@@ -17,14 +14,16 @@ using Nalix.Abstractions.Primitives;
 using Nalix.Abstractions.Security;
 using Nalix.Codec.Extensions;
 using Nalix.Codec.Pooling;
+using Carbon.Contracts.Identity.C2S;
+using Carbon.Contracts.Identity.S2C;
 
 namespace Carbon.Handlers.Identity;
 
 /// <summary>Remember-me sign-in handlers (ADR-037): issue, sign in with, and revoke a token.</summary>
 public sealed partial class IdentityHandlers
 {
-    /// <summary>Opcode <c>0x40A0</c>. Issues a remember-me token for the signed-in account.</summary>
-    [PacketOpcode(ItemOpCode.RememberTokenRequest)]
+    /// <summary>Opcode <c>0x0107</c>. Issues a remember-me token for the signed-in account.</summary>
+    [PacketOpcode(IdentityOpCode.RememberTokenRequest)]
     [PacketPermission(PermissionLevel.USER)]
     [PacketEncryption(true)]
     [PacketRateLimit(5, 5)]
@@ -52,8 +51,8 @@ public sealed partial class IdentityHandlers
         await SendRememberTokenAsync(sender, OpStatus.Ok, issued.Token, issued.ExpiresAtUtc.ToUnixTimeSeconds(), ct).ConfigureAwait(false);
     }
 
-    /// <summary>Opcode <c>0x40A2</c>. Signs in with a remember-me token and elevates the session upon success.</summary>
-    [PacketOpcode(ItemOpCode.TokenSignInRequest)]
+    /// <summary>Opcode <c>0x0108</c>. Signs in with a remember-me token and elevates the session upon success.</summary>
+    [PacketOpcode(IdentityOpCode.TokenSignInRequest)]
     [PacketPermission(PermissionLevel.NONE)]
     [PacketEncryption(true)]
     [PacketRateLimit(5, 5)]
@@ -86,8 +85,8 @@ public sealed partial class IdentityHandlers
         await this.CompleteSignInAsync(connection, sender, connectionId, outcome, ct).ConfigureAwait(false);
     }
 
-    /// <summary>Opcode <c>0x40A3</c>. Revokes a remember-me token; holding the token is the authority.</summary>
-    [PacketOpcode(ItemOpCode.RememberTokenRevoke)]
+    /// <summary>Opcode <c>0x0109</c>. Revokes a remember-me token; holding the token is the authority.</summary>
+    [PacketOpcode(IdentityOpCode.RememberTokenRevoke)]
     [PacketPermission(PermissionLevel.NONE)]
     [PacketEncryption(true)]
     [PacketRateLimit(5, 5)]
@@ -101,7 +100,7 @@ public sealed partial class IdentityHandlers
         CancellationToken ct = context.CancellationToken;
         await _authService.RevokeRememberTokenAsync(token, ct).ConfigureAwait(false);
         Bytes32.Wipe(ref token);
-        await PacketReplies.SendMutationAsync(sender, OpStatus.Ok, ItemOpCode.RememberTokenRevoke, ct).ConfigureAwait(false);
+        await PacketReplies.SendMutationAsync(sender, OpStatus.Ok, IdentityOpCode.RememberTokenRevoke, ct).ConfigureAwait(false);
     }
 
     private static ValueTask SendRememberTokenAsync(

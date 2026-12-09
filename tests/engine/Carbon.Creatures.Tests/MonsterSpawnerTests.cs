@@ -5,7 +5,6 @@ using System.Numerics;
 using Carbon.Creatures.Components;
 using Carbon.Creatures.Definitions;
 using Carbon.Creatures.Events;
-using Carbon.Creatures.Scaling;
 using Carbon.Creatures.Systems;
 using Carbon.Maps.Biomes;
 using Carbon.Simulation.ECS;
@@ -15,6 +14,7 @@ using Carbon.Simulation.World;
 using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
+using Carbon.Creatures.Spawning.Config;
 
 namespace Carbon.Creatures.Tests;
 
@@ -83,8 +83,8 @@ public sealed class MonsterSpawnerTests
     [Fact]
     public void Update_Night_SpawnsDenserStrongerAndMoreElites()
     {
-        SpawnRun day = new(seed: 9UL, anchor: s_frontier, biome: BiomeType.BeachSand);
-        SpawnRun night = new(seed: 9UL, anchor: s_frontier, biome: BiomeType.BeachSand, hour: 23f);
+        SpawnRun day = new(seed: 9UL, anchor: s_frontier, biome: BiomeKind.BeachSand);
+        SpawnRun night = new(seed: 9UL, anchor: s_frontier, biome: BiomeKind.BeachSand, hour: 23f);
 
         day.Step(6000);
         night.Step(6000);
@@ -145,7 +145,7 @@ public sealed class MonsterSpawnerTests
 
     private sealed class SpawnRun
     {
-        public SpawnRun(ulong seed, Vector2 anchor, BiomeType biome = BiomeType.LushPlains, float hour = 12f)
+        public SpawnRun(ulong seed, Vector2 anchor, BiomeKind biome = BiomeKind.LushPlains, float hour = 12f)
         {
             this.World = new WorldSimulation(tickRate: 30);
             this.Spawner = new MonsterSpawnerSystem(this.Catalog, this.Config, new FixedBiomeSampler(biome), Vector2.Zero, TestGameplayKeys.Entropy(seed))

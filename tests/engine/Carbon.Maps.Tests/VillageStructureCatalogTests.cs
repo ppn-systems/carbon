@@ -9,6 +9,7 @@ using Carbon.Maps.Landmarks;
 using Carbon.Maps.Settlements;
 using FluentAssertions;
 using Xunit;
+using Carbon.Maps.Settlements.Buildings;
 
 namespace Carbon.Maps.Tests;
 
@@ -103,8 +104,8 @@ public sealed class VillageStructureCatalogTests
             for (int sx = -4; sx <= 4; sx++)
             {
                 PointOfInterest poi = generator.Landmarks.GetSite(sx, sy);
-                if (poi.Type is not (PointOfInterestType.RiverVillage or PointOfInterestType.DesertVillage or
-                    PointOfInterestType.SnowVillage or PointOfInterestType.SwampVillage))
+                if (poi.Type is not (PointOfInterestKind.RiverVillage or PointOfInterestKind.DesertVillage or
+                    PointOfInterestKind.SnowVillage or PointOfInterestKind.SwampVillage))
                 {
                     continue;
                 }

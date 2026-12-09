@@ -3,6 +3,7 @@
 using System.Collections.Generic;
 using Carbon.Contracts.Common;
 using Carbon.Maps.Building;
+using Carbon.Desktop.Abstractions.Hud;
 
 namespace Carbon.Desktop.Abstractions.World;
 
@@ -33,7 +34,7 @@ public interface IWorldEconomyView
     uint ForgeResultSerial => 0U;
 
     /// <summary>Gets the most recent Enchanting panel result (ADR-052).</summary>
-    EnchantResultView LastEnchantResult => default;
+    EnchantOutcomeView LastEnchantResult => default;
 
     /// <summary>Gets a counter that increases with every Enchanting panel result, so the panel plays one effect per result.</summary>
     uint EnchantResultSerial => 0U;

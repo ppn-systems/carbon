@@ -10,7 +10,7 @@ using Carbon.Desktop.Menu.Backdrop;
 using Carbon.Desktop.Scenes;
 using Carbon.Graphics.Batching.Camera;
 using Carbon.Graphics.Scenes.Abstractions;
-using Carbon.Graphics.Scenes.Management;
+using Carbon.Graphics.Scenes.Director;
 using Carbon.Graphics.Windowing.Abstractions;
 using Carbon.Graphics.Windowing.Input;
 using Carbon.Maps.Biomes;
@@ -18,6 +18,7 @@ using Carbon.Testing;
 using FluentAssertions;
 using NSubstitute;
 using Xunit;
+using Carbon.Desktop.Abstractions.Configuration.Servers;
 
 namespace Carbon.Desktop.Tests;
 
@@ -180,7 +181,7 @@ public sealed class MenuBackdropTests
     public void SiteChoose_PrefersAShoreOverOpenPlainsAndIsDeterministic()
     {
         // Plains everywhere except a sea to the east of x = 160: the best view straddles the shore.
-        static BiomeType World(int x, int y) => x > 160 ? BiomeType.ShallowWater : x > 140 ? BiomeType.BeachSand : BiomeType.LushPlains;
+        static BiomeKind World(int x, int y) => x > 160 ? BiomeKind.ShallowWater : x > 140 ? BiomeKind.BeachSand : BiomeKind.LushPlains;
 
         (int X, int Y) site = MenuBackdropSite.Choose(World, (0, 0));
 
@@ -193,9 +194,9 @@ public sealed class MenuBackdropTests
     public void SiteScore_RewardsAShoreButNotOpenSea()
     {
         // The scored view spans 88 tiles across the centre (x -44..44 around 0).
-        int plains = MenuBackdropSite.Score(static (_, _) => BiomeType.LushPlains, 0, 0);
-        int shore = MenuBackdropSite.Score(static (x, _) => x > 20 ? BiomeType.ShallowWater : BiomeType.LushPlains, 0, 0);
-        int sea = MenuBackdropSite.Score(static (x, _) => x > -40 ? BiomeType.ShallowWater : BiomeType.LushPlains, 0, 0);
+        int plains = MenuBackdropSite.Score(static (_, _) => BiomeKind.LushPlains, 0, 0);
+        int shore = MenuBackdropSite.Score(static (x, _) => x > 20 ? BiomeKind.ShallowWater : BiomeKind.LushPlains, 0, 0);
+        int sea = MenuBackdropSite.Score(static (x, _) => x > -40 ? BiomeKind.ShallowWater : BiomeKind.LushPlains, 0, 0);
 
         plains.Should().Be(1, "one biome, no water");
         shore.Should().Be(2 + 3, "two biomes plus the bonus for a view that is about a quarter water");
@@ -204,5 +205,5 @@ public sealed class MenuBackdropTests
 
     [Fact]
     public void SiteChoose_OnUniformLand_StaysAtTheSpawn() =>
-        MenuBackdropSite.Choose(static (_, _) => BiomeType.LushPlains, (40, -12)).Should().Be((40, -12), "ties keep the spot nearest the spawn");
+        MenuBackdropSite.Choose(static (_, _) => BiomeKind.LushPlains, (40, -12)).Should().Be((40, -12), "ties keep the spot nearest the spawn");
 }

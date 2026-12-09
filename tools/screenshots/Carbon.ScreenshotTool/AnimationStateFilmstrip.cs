@@ -10,7 +10,6 @@ using Carbon.Desktop.Rendering.Effects;
 using Carbon.Desktop.VectorArt;
 using Carbon.Desktop.VectorArt.Animation;
 using Carbon.Desktop.VectorArt.Characters;
-using Carbon.Desktop.Rendering.World;
 using Carbon.Graphics.Animation.Directions;
 using Carbon.Graphics.Batching;
 using Carbon.Graphics.Batching.Common;
@@ -18,8 +17,11 @@ using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;
 using Carbon.Graphics.Fonts.Rendering;
 using Carbon.Graphics.Windowing.Abstractions;
-using Carbon.Items.Catalog;
 using Carbon.Simulation.ECS.Systems;
+using Carbon.Progression.Actors;
+using Carbon.Desktop.VectorArt.Animation.Poses;
+using Carbon.Desktop.VectorArt.Rendering;
+using Carbon.Desktop.Rendering.World.Actors;
 
 namespace Carbon.ScreenshotTool;
 
@@ -115,8 +117,8 @@ internal static class AnimationStateFilmstrip
                 continue;
             }
 
-            float speed = ActorAnimStateTracker.StrideOf(walk, rig) / walk.Duration;
-            ActorAnimStateTracker tracker = new();
+            float speed = ActorAnimationTracker.StrideOf(walk, rig) / walk.Duration;
+            ActorAnimationTracker tracker = new();
             int col = 0;
             int steps = (int)MathF.Ceiling(SecondaryAge(Columns - 1) / FrameDt);
             for (int frame = 0; frame <= steps && col < Columns; frame++)
@@ -237,7 +239,7 @@ internal static class AnimationStateFilmstrip
                 continue;
             }
 
-            ActorAnimStateTracker tracker = new();
+            ActorAnimationTracker tracker = new();
             for (int col = 0; col < Columns; col++)
             {
                 float t = col * TransitionDt;
@@ -256,7 +258,7 @@ internal static class AnimationStateFilmstrip
             row => s_locomotionRows[row].Label, col => string.Create(CultureInfo.InvariantCulture, $"frame {col}"), path);
     }
 
-    // (from clip, to clip, label): each transition is drawn twice, as a hard cut and through ActorAnimStateTracker.
+    // (from clip, to clip, label): each transition is drawn twice, as a hard cut and through ActorAnimationTracker.
     private static readonly (string From, string To, string Label)[] s_transitions =
     [
         ("idle", "walk", "idle > walk"),
@@ -279,7 +281,7 @@ internal static class AnimationStateFilmstrip
         {
             (string from, string to, _) = s_transitions[row / 2];
             bool blended = row % 2 == 1;
-            ActorAnimStateTracker tracker = new();
+            ActorAnimationTracker tracker = new();
             for (int col = 0; col < Columns; col++)
             {
                 float t = col * TransitionDt;
@@ -387,7 +389,7 @@ internal static class AnimationStateFilmstrip
     private static void RenderJump(IGameWindow window, GeometryBatch geom, SpriteBatch sprites, BitmapFont font, VectorArtLibrary art, Matrix4x4 ortho, string path)
     {
         BeginPage(window, geom, ortho, s_jumpRows.Length, JumpSlots);
-        JumpDustEffect dust = new();
+        JumpDustVfx dust = new();
         for (int row = 0; row < s_jumpRows.Length; row++)
         {
             (ushort rigId, Direction8 facing, _) = s_jumpRows[row];

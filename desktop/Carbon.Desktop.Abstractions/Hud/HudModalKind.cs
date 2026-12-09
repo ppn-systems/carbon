@@ -1,0 +1,37 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+namespace Carbon.Desktop.Abstractions.Hud;
+
+/// <summary>The full-screen HUD modal that is drawn, in the dispatch's draw priority order.</summary>
+public enum HudModalKind
+{
+    /// <summary>No modal.</summary>
+    None = 0,
+
+    /// <summary>Settings window.</summary>
+    Settings,
+
+    /// <summary>Unified player window (Inventory, Character, Crafting, Skills).</summary>
+    Player,
+
+    /// <summary>Trader window.</summary>
+    Trade,
+
+    /// <summary>Repair window.</summary>
+    Repair,
+
+    /// <summary>Forge (anvil) window.</summary>
+    Forge,
+
+    /// <summary>Expanded world map.</summary>
+    WorldMap,
+
+    /// <summary>The furnace window (ADR-053).</summary>
+    Furnace,
+
+    /// <summary>The player-to-player trade window (ADR-059).</summary>
+    PlayerTrade,
+
+    /// <summary>The Social hub modal: friends, guild, directory, invites, blocked (ADR-060, ADR-066).</summary>
+    Social,
+}

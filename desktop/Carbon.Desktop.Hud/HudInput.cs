@@ -3,7 +3,6 @@
 using System;
 using System.Numerics;
 using Carbon.Contracts.Entities;
-using Carbon.Desktop.Abstractions.Audio;
 using Carbon.Desktop.Abstractions.Chat;
 using Carbon.Desktop.Abstractions.Social;
 using Carbon.Desktop.Abstractions.World;
@@ -20,6 +19,12 @@ using Carbon.Desktop.Hud.Trade;
 using Carbon.Desktop.VectorArt;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Desktop.Abstractions.Configuration;
+using Carbon.Desktop.Abstractions.Hud;
+using Carbon.Desktop.Hud.Settings;
+using Carbon.Desktop.Hud.Banners;
+using Carbon.Desktop.Hud.Minimap.WorldMap;
+using Carbon.Desktop.Hud.Minimap.Pins;
+using Carbon.Desktop.Hud.Build;
 
 namespace Carbon.Desktop.Hud;
 
@@ -34,9 +39,9 @@ public sealed class HudInput
     private readonly HudUiState _state;
     private readonly UiSettings _settings;
     private readonly HudResourceSet _resources;
-    private readonly IVectorArtStore? _art;
+    private IVectorArtLibrary? _art;
     private readonly WorldExplorationTracker _exploration;
-    private readonly HudModalRenderDispatch _modalDispatch;
+    private readonly HudModalDispatcher _modalDispatch;
     private readonly MinimapRadarWidget _minimap;
     private readonly WorldMapModalWidget _worldMap;
     private readonly HotbarWidget _hotbar;
@@ -50,7 +55,7 @@ public sealed class HudInput
     private readonly BuildPaletteWidget _buildPalette;
     private readonly StatusEffectStripWidget _statusStrip;
     private readonly ChatPanelWidget _chat;
-    private readonly SocialPanelWidget _social;
+    private readonly SocialModalWidget _social;
     private readonly OnboardingTracker _onboarding;
     private readonly OnboardingHintWidget _onboardingWidget;
 
@@ -58,9 +63,9 @@ public sealed class HudInput
         HudUiState state,
         UiSettings settings,
         HudResourceSet resources,
-        IVectorArtStore? art,
+        IVectorArtLibrary? art,
         WorldExplorationTracker exploration,
-        HudModalRenderDispatch modalDispatch,
+        HudModalDispatcher modalDispatch,
         MinimapRadarWidget minimap,
         WorldMapModalWidget worldMap,
         HotbarWidget hotbar,
@@ -74,7 +79,7 @@ public sealed class HudInput
         BuildPaletteWidget buildPalette,
         StatusEffectStripWidget statusStrip,
         ChatPanelWidget chat,
-        SocialPanelWidget social,
+        SocialModalWidget social,
         OnboardingTracker onboarding,
         OnboardingHintWidget onboardingWidget)
     {
@@ -429,8 +434,23 @@ public sealed class HudInput
             _craftModal.TryHandleClick(mousePos, world, viewportWidth, viewportHeight, out craftRecipeId, out craftQuantity);
     }
 
+    /// <summary>Replaces the shared vector-art repository after a live client mod asset reload (ADR-071).</summary>
+    internal void UpdateVectorArt(IVectorArtLibrary? art) => _art = art;
+
     /// <summary>Steps back inside the Pause/Options hierarchy on Escape; returns false when the root menu should close.</summary>
     public bool HandleSettingsEscape() => _settingsModal.HandleEscape();
+
+    /// <summary>Routes scroll-wheel input inside the Settings modal when on a scrollable sub-page (ADR-071).</summary>
+    public bool HandleSettingsScroll(int wheelDelta, Vector2 mousePos, int viewportWidth, int viewportHeight)
+    {
+        if (!_state.IsVisible || !_state.ShowSettingsModal || wheelDelta == 0 || viewportWidth <= 0 || viewportHeight <= 0)
+        {
+            return false;
+        }
+
+        (mousePos, viewportWidth, viewportHeight) = this.ToCanvas(mousePos, viewportWidth, viewportHeight);
+        return _settingsModal.HandleScroll(wheelDelta, mousePos, viewportWidth, viewportHeight, _state.IsSingleplayer);
+    }
 
     /// <summary>Hit-tests clicks inside the System Settings &amp; Controls modal.</summary>
     public SettingsModalAction HandleSettingsClick(Vector2 mousePos, int viewportWidth, int viewportHeight)

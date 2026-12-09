@@ -26,7 +26,7 @@ public sealed partial class MapStructurePlace : PacketBase<MapStructurePlace>, I
     [SerializeOrder(1)]
     public int TileY { get; set; }
 
-    /// <summary>Structure type (<c>Carbon.Maps.Building.StructureType</c>).</summary>
+    /// <summary>Structure type (<c>Carbon.Maps.Building.StructureKind</c>).</summary>
     [SerializeOrder(2)]
     public byte StructureType { get; set; }
 

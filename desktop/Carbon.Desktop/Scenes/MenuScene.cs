@@ -8,7 +8,7 @@ using Carbon.Desktop.Menu;
 using Carbon.Desktop.Ui.Menu.Forms;
 using Carbon.Desktop.Ui.Menu.Widgets;
 using Carbon.Desktop.Ui.Fonts;
-using Carbon.Desktop.Ui.UiSkin;
+using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching;
 using Carbon.Graphics.Batching.Camera;
 using Carbon.Graphics.Batching.Common;
@@ -18,7 +18,7 @@ using Carbon.Graphics.Fonts.Layout;
 using Carbon.Graphics.Fonts.Rendering;
 using Carbon.Graphics.OpenGL.Abstractions;
 using Carbon.Graphics.Scenes.Base;
-using Carbon.Graphics.Scenes.Management;
+using Carbon.Graphics.Scenes.Director;
 using Carbon.Graphics.Windowing.Abstractions;
 using Carbon.Graphics.Windowing.Input;
 using Silk.NET.Input;
@@ -175,6 +175,7 @@ internal abstract class MenuScene : GameScene
     {
         ArgumentNullException.ThrowIfNull(context);
         base.Update(context, dt);
+        _ = this.Flow.PollModAssetRefresh();
         this.Elapsed += (float)dt;
         _transition.Advance((float)dt);
         this.Flow.Backdrop.Advance((float)dt);

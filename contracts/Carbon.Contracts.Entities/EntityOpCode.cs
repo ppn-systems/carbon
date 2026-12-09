@@ -28,6 +28,9 @@ public static class EntityOpCode
     /// <summary>Client request to assign or clear an active skill bar slot (ADR-048).</summary>
     public const ushort EquipSkill = 0x1206;
 
+    /// <summary>Client request from a dead player to respawn (ADR-031).</summary>
+    public const ushort RespawnRequest = 0x1207;
+
     // ── S2C: Server → Client push (0x1230–0x12FF) ───────────────────────────
 
     /// <summary>Notifies a client that an entity entered its Area of Interest.</summary>
@@ -56,4 +59,16 @@ public static class EntityOpCode
 
     /// <summary>Broadcasts the start of a server-authoritative monster attack phase (telegraph, release, impact) to observers.</summary>
     public const ushort EntityAttackPhase = 0x1238;
+
+    /// <summary>Unilateral push of the local player's active status effects (ADR-029).</summary>
+    public const ushort StatusEffectSync = 0x1239;
+
+    /// <summary>Server push notifying the local player of death and its cause (ADR-031).</summary>
+    public const ushort PlayerDeath = 0x123A;
+
+    /// <summary>Unilateral push of the local player's swim state and oxygen pool (ADR-032).</summary>
+    public const ushort PlayerOxygenSync = 0x123B;
+
+    /// <summary>Unilateral push of the local player's stamina exhaustion and refusal count (ADR-033).</summary>
+    public const ushort StaminaStatusSync = 0x123C;
 }

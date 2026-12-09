@@ -1,0 +1,51 @@
+{
+  "version": 1,
+  "rules": [
+    {
+      "id": "blood_moon_herald",
+      "event": "on_blood_moon_start",
+      "actions": [
+        {
+          "type": "announce",
+          "text": "[Crimson Relics] Crimson Stalkers stir beneath the Blood Moon!"
+        }
+      ]
+    },
+    {
+      "id": "stalker_bounty",
+      "event": "on_monster_killed",
+      "condition": {
+        "monsterId": "crimson_stalker",
+        "chance": 1.0
+      },
+      "actions": [
+        {
+          "type": "grant_gold",
+          "amount": 25
+        },
+        {
+          "type": "apply_effect",
+          "target": "crimson_frenzy",
+          "durationSeconds": 10.0,
+          "level": 1
+        },
+        {
+          "type": "reply",
+          "text": "Crimson Frenzy surges within you (+25 gold bounty)!"
+        }
+      ]
+    },
+    {
+      "id": "relic_command",
+      "event": "on_command",
+      "command": "relic",
+      "description": "/relic - Inspect active Crimson Relics blessing status",
+      "actions": [
+        {
+          "type": "reply",
+          "text": "Crimson Relics v1.0.0 active! Hunt Crimson Stalkers under the Blood Moon for Crimson Cores and Crimson Frenzy."
+        }
+      ]
+    }
+  ]
+}

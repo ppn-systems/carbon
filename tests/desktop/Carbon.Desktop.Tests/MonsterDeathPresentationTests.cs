@@ -9,9 +9,10 @@ using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Networking.Session;
 using System.Numerics;
 using Carbon.Desktop.VectorArt.Animation;
-using Carbon.Desktop.Rendering.World;
 using FluentAssertions;
 using Xunit;
+using Carbon.Desktop.VectorArt.Animation.Poses;
+using Carbon.Desktop.Rendering.World.Actors;
 
 namespace Carbon.Desktop.Tests;
 

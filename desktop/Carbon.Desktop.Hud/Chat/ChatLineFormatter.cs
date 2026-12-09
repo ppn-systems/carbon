@@ -6,6 +6,7 @@ using Carbon.Contracts.Social;
 using Carbon.Desktop.Abstractions.Chat;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Graphics.Batching.Common;
+using Carbon.Desktop.Hud.Chat.Autocomplete;
 
 namespace Carbon.Desktop.Hud.Chat;
 

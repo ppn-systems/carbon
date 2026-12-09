@@ -7,9 +7,10 @@ using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Combat.Statuses.Config;
 using Carbon.Configuration.Catalog;
-using Carbon.Desktop.Abstractions.Configuration;
+using Carbon.Configuration.Modding.Assets;
 using Carbon.Desktop.Networking.Configuration;
 using Carbon.Maps.Worlds;
+using Carbon.Desktop.Abstractions.Configuration.Synced;
 
 namespace Carbon.Desktop.Networking.Session;
 
@@ -20,6 +21,7 @@ namespace Carbon.Desktop.Networking.Session;
 public sealed partial class MultiplayerSession
 {
     private readonly SessionConfigSync _config;
+    private readonly SessionModAssetSync _modAssets;
 
     /// <summary>Raised on the network thread whenever a sync completes with a new verified config.</summary>
     public event Action<ConfigCatalog>? GameConfigChanged
@@ -29,7 +31,17 @@ public sealed partial class MultiplayerSession
     }
 
     /// <inheritdoc/>
+    public event Action<SyncedServerModAssets>? ServerModAssetsChanged
+    {
+        add => _modAssets.Changed += value;
+        remove => _modAssets.Changed -= value;
+    }
+
+    /// <inheritdoc/>
     public ConfigCatalog? GameConfig => _config.GameConfig;
+
+    /// <inheritdoc/>
+    public SyncedServerModAssets ServerModAssets => _modAssets.Current;
 
     /// <inheritdoc/>
     public SyncedItemCatalog Items => _items;
@@ -43,11 +55,20 @@ public sealed partial class MultiplayerSession
     /// <inheritdoc/>
     public SyncedRaceCatalog Races => _races;
 
+    /// <inheritdoc/>
+    public SyncedSkillCatalog Skills => _skills;
+
     /// <summary>Waits until the config of the current server connection is verified.</summary>
     public Task<ConfigCatalog> WaitForGameConfigAsync(CancellationToken ct = default) => _config.WaitForGameConfigAsync(ct);
 
+    /// <inheritdoc/>
+    public Task<SyncedServerModAssets> WaitForServerModAssetsAsync(CancellationToken ct = default) => _modAssets.WaitForAssetsAsync(ct);
+
     private SessionConfigSync CreateConfigSync() =>
         new(_options.ConfigCacheDirectory, (version, names) => SessionConfigSync.OpenTcpStream(_connection.Tcp, version, names), this.ApplyConfigCatalog);
+
+    private SessionModAssetSync CreateModAssetSync() =>
+        new(_options.ServerAssetCacheDirectory, (version, paths) => SessionModAssetSync.OpenTcpStream(_connection.Tcp, version, paths));
 
     internal void ApplyConfigCatalog(ConfigCatalog catalog)
     {
@@ -61,6 +82,8 @@ public sealed partial class MultiplayerSession
         }
         _ = _stamina.Config.Apply(catalog);
         _ = _races.Apply(catalog);
+        _ = _skills.Apply(catalog);
+        _ = _npcs.Apply(catalog);
         _ = _structures.Apply(catalog);
         if (_waterRules.Apply(catalog) && _world.ChunkWorld is not null)
         {

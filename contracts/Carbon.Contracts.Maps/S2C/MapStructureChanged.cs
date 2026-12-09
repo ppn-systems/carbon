@@ -26,7 +26,7 @@ public sealed partial class MapStructureChanged : PacketBase<MapStructureChanged
     [SerializeOrder(1)]
     public int TileY { get; set; }
 
-    /// <summary>Structure type (<c>Carbon.Maps.Building.StructureType</c>), zero when removed.</summary>
+    /// <summary>Structure type (<c>Carbon.Maps.Building.StructureKind</c>), zero when removed.</summary>
     [SerializeOrder(2)]
     public byte StructureType { get; set; }
 

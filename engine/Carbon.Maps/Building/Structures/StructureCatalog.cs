@@ -19,12 +19,12 @@ public sealed class StructureCatalog
     /// <summary>Manifest resource name of the embedded <c>structures.json</c>.</summary>
     public const string EmbeddedResourceName = "Carbon.Maps.Building.structures.json";
 
-    private readonly Dictionary<StructureType, StructureDefinition> _byType;
+    private readonly Dictionary<StructureKind, StructureDefinition> _byType;
     private readonly Dictionary<string, StructureDefinition> _byId;
 
     private StructureCatalog(List<StructureDefinition> definitions, BuildingRules rules)
     {
-        _byType = new Dictionary<StructureType, StructureDefinition>(definitions.Count);
+        _byType = new Dictionary<StructureKind, StructureDefinition>(definitions.Count);
         _byId = new Dictionary<string, StructureDefinition>(definitions.Count, StringComparer.Ordinal);
         foreach (StructureDefinition definition in definitions)
         {
@@ -53,7 +53,7 @@ public sealed class StructureCatalog
     /// <param name="type">The structure type.</param>
     /// <param name="definition">The definition, when found.</param>
     /// <returns><c>true</c> when the type is defined.</returns>
-    public bool TryGet(StructureType type, out StructureDefinition definition) =>
+    public bool TryGet(StructureKind type, out StructureDefinition definition) =>
         _byType.TryGetValue(type, out definition!);
 
     /// <summary>Looks up a definition by its string id.</summary>
@@ -128,8 +128,8 @@ public sealed class StructureCatalog
     private static StructureDefinition ParseDefinition(JsonElement element)
     {
         string id = ReadRequiredString(element, "id");
-        StructureType type = ReadEnum<StructureType>(element, "type", id);
-        if (type == StructureType.None)
+        StructureKind type = ReadEnum<StructureKind>(element, "type", id);
+        if (type == StructureKind.None)
         {
             throw new FormatException($"Structure '{id}' cannot use type None.");
         }

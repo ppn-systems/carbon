@@ -3,10 +3,10 @@
 using System;
 using System.Security.Cryptography;
 using Carbon.Contracts.Common;
-using Carbon.Contracts.Items.C2S;
-using Carbon.Contracts.Items.S2C;
 using Nalix.Abstractions.Primitives;
 using Xunit;
+using Carbon.Contracts.Identity.C2S;
+using Carbon.Contracts.Identity.S2C;
 
 namespace Carbon.Contracts.Tests;
 

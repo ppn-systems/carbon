@@ -25,6 +25,7 @@ using Nalix.Codec.DataFrames;
 using Nalix.Framework.Memory.Objects;
 using NSubstitute;
 using Xunit;
+using Carbon.Abstractions.Session;
 
 namespace Carbon.Host.Tests;
 

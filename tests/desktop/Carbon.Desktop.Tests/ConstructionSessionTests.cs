@@ -35,7 +35,7 @@ public sealed class ConstructionSessionTests
         {
             for (int dx = -12; dx <= 12; dx++)
             {
-                if (probe.PreviewLocked(_world, _catalog, [], s_farAway, TileSize, sx + dx, sy + dy, StructureType.WoodWall, StructureRotation.North) == BuildOutcomeCode.Ok)
+                if (probe.PreviewLocked(_world, _catalog, [], s_farAway, TileSize, sx + dx, sy + dy, StructureKind.WoodWall, StructureRotation.North) == BuildOutcomeCode.Ok)
                 {
                     _freeTile = (sx + dx, sy + dy);
                     break;
@@ -50,7 +50,7 @@ public sealed class ConstructionSessionTests
         _freeTile.Should().NotBe((0, 0), "the spawn area has a free tile for a wall");
         ConstructionSession construction = new();
 
-        BuildOutcomeCode result = construction.PreviewLocked(_world, _catalog, [], TileCenter(_freeTile), TileSize, _freeTile.X, _freeTile.Y, StructureType.WoodWall, StructureRotation.North);
+        BuildOutcomeCode result = construction.PreviewLocked(_world, _catalog, [], TileCenter(_freeTile), TileSize, _freeTile.X, _freeTile.Y, StructureKind.WoodWall, StructureRotation.North);
 
         result.Should().Be(BuildOutcomeCode.BlockedByEntity);
     }
@@ -64,7 +64,7 @@ public sealed class ConstructionSessionTests
         ConstructionSession construction = new();
         RemoteEntityView remote = new(1UL, kind, string.Empty, TileCenter(_freeTile), Vector2.Zero, 7f, 1f, 1f);
 
-        BuildOutcomeCode result = construction.PreviewLocked(_world, _catalog, [remote], s_farAway, TileSize, _freeTile.X, _freeTile.Y, StructureType.WoodWall, StructureRotation.North);
+        BuildOutcomeCode result = construction.PreviewLocked(_world, _catalog, [remote], s_farAway, TileSize, _freeTile.X, _freeTile.Y, StructureKind.WoodWall, StructureRotation.North);
 
         result.Should().Be(expected);
     }
@@ -73,14 +73,14 @@ public sealed class ConstructionSessionTests
     public void ApplyMarkerLocked_Blueprint_ImportsTheSiteSoPreviewsSeeIt_ThenCompleteForgetsIt()
     {
         ConstructionSession construction = new();
-        ConstructionMarker blueprint = new(_freeTile.X, _freeTile.Y, 1, 1, StructureType.WoodWall, StructureRotation.North, ConstructionStage.Blueprint, 0.5f, IsDeconstruction: false);
+        ConstructionMarker blueprint = new(_freeTile.X, _freeTile.Y, 1, 1, StructureKind.WoodWall, StructureRotation.North, ConstructionStage.Blueprint, 0.5f, IsDeconstruction: false);
 
         construction.ApplyMarkerLocked(in blueprint, _world, _catalog);
 
         List<ConstructionMarker> markers = [];
         construction.CopyMarkersLocked(markers);
         markers.Should().ContainSingle().Which.Should().Be(blueprint);
-        construction.PreviewLocked(_world, _catalog, [], s_farAway, TileSize, _freeTile.X, _freeTile.Y, StructureType.WoodWall, StructureRotation.North)
+        construction.PreviewLocked(_world, _catalog, [], s_farAway, TileSize, _freeTile.X, _freeTile.Y, StructureKind.WoodWall, StructureRotation.North)
             .Should().Be(BuildOutcomeCode.BlockedByConstructionSite, "the client ledger imported the pushed site");
 
         construction.ApplyMarkerLocked(blueprint with { Stage = ConstructionStage.Complete, Progress = 1f }, _world, _catalog);
@@ -92,7 +92,7 @@ public sealed class ConstructionSessionTests
     public void ClearLocked_ForgetsEveryMarker()
     {
         ConstructionSession construction = new();
-        ConstructionMarker marker = new(1, 1, 1, 1, StructureType.WoodWall, StructureRotation.North, ConstructionStage.Frame, 0.1f, IsDeconstruction: true);
+        ConstructionMarker marker = new(1, 1, 1, 1, StructureKind.WoodWall, StructureRotation.North, ConstructionStage.Frame, 0.1f, IsDeconstruction: true);
         construction.ApplyMarkerLocked(in marker, world: null, _catalog);
 
         construction.ClearLocked();

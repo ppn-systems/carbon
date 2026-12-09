@@ -19,6 +19,7 @@ using Carbon.Desktop.Hud.Character;
 using Carbon.Desktop.Hud.Chat;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
+using Carbon.Desktop.Abstractions.Hud;
 
 namespace Carbon.ScreenshotTool;
 

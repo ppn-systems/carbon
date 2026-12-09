@@ -27,7 +27,7 @@ public sealed partial class ServerAuthorityTests
         "StarterGameCatalog",
         "SkillCatalog",
         "WorldActorCatalog",
-        "PropHarvestCatalog",
+        "PropHarvestDropResolver",
         "CharacterProgressionPolicy",
         "ItemEnhancementPolicy",
         "WorldProgression",
@@ -60,19 +60,16 @@ public sealed partial class ServerAuthorityTests
         "desktop/Carbon.Desktop.Networking/Session/MultiplayerSession.Actions.cs|SkillCatalog",
         "desktop/Carbon.Desktop.Networking/Session/MultiplayerSession.Auth.cs|ItemEnhancementPolicy",
         "desktop/Carbon.Desktop.Networking/Session/MultiplayerSession.Packets.cs|CharacterProgressionPolicy",
-        "desktop/Carbon.Desktop.Networking/Session/MultiplayerSession.Packets.cs|SkillCatalog",
         "desktop/Carbon.Desktop.Networking/Session/MultiplayerSession.Packets.cs|WorldActorCatalog",
-        "desktop/Carbon.Desktop.Networking/Session/MultiplayerSession.cs|WorldActorCatalog",
         "desktop/Carbon.Desktop.Networking/Session/MultiplayerSession.cs|WorldProgression",
         "desktop/Carbon.Desktop.Rendering/Effects/ActionVfxRenderer.cs|StarterGameCatalog",
         "desktop/Carbon.Desktop.Hud/Crafting/ForgeAnvilModalWidget.cs|ItemEnhancementPolicy",
         "desktop/Carbon.Desktop.Hud/Inventory/HotbarWidget.cs|ItemEnhancementPolicy",
         "desktop/Carbon.Desktop.Hud/Inventory/InventoryModalWidget.cs|ItemEnhancementPolicy",
         "desktop/Carbon.Desktop.Hud/Character/PlayerModalTabs.cs|SkillCatalog",
-        "desktop/Carbon.Desktop.Hud/Character/SkillBarWidget.cs|SkillCatalog",
         "desktop/Carbon.Desktop.VectorArt/Characters/ModularCharacterOverlays.cs|StarterGameCatalog",
         // MOVED, not new: extracted from CharacterSelectScene.cs into CharacterStagePreview.cs during Wave 1 SRP refactor.
-        "desktop/Carbon.Desktop.Ui/Menu/Forms/CharacterStagePreview.cs|StarterGameCatalog",
+        "desktop/Carbon.Desktop.Ui/Menu/Forms/Character/CharacterStagePreview.cs|StarterGameCatalog",
 
         // MOVED, not new (ADR-020): the inventory tooltip's +N stat multiplier and effective max durability were computed
         // in InventoryModalWidget (allowlisted above) and now live in the cached tooltip builder. Same calls. Audit

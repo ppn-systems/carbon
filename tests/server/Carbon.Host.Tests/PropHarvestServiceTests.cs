@@ -13,7 +13,6 @@ using Carbon.Application.World.Replication;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
-using Carbon.Items.Progression;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;
 using Carbon.Maps.Generators;
@@ -22,6 +21,9 @@ using Carbon.Maps.Streaming;
 using Carbon.Simulation.World;
 using FluentAssertions;
 using Xunit;
+using Carbon.Items.Catalog.Tools;
+using Carbon.Maps.Props.Growth;
+using Carbon.Progression.Skills;
 
 namespace Carbon.Host.Tests;
 

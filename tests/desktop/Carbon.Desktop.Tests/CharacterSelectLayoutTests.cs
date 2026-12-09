@@ -1,10 +1,10 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Numerics;
-using Carbon.Desktop.Ui.Menu.Forms;
 using Carbon.Graphics.Batching.Common;
 using FluentAssertions;
 using Xunit;
+using Carbon.Desktop.Ui.Menu.Forms.Character;
 
 namespace Carbon.Desktop.Tests;
 

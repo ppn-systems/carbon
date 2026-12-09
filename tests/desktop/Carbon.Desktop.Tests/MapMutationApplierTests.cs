@@ -4,10 +4,8 @@ using System.Linq;
 using System;
 using System.Collections.Generic;
 using System.Numerics;
-using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Events;
 using Carbon.Desktop.Abstractions.Localization;
-using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Networking.World;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
@@ -19,6 +17,10 @@ using Carbon.Maps.Props;
 using Carbon.Maps.Streaming;
 using FluentAssertions;
 using Xunit;
+using Carbon.Desktop.Abstractions.Hud;
+using Carbon.Items.Catalog.Tools;
+using Carbon.Maps.Props.Growth;
+using Carbon.Desktop.Abstractions.Configuration.Synced;
 
 namespace Carbon.Desktop.Tests;
 
@@ -228,10 +230,10 @@ public sealed class MapMutationApplierTests
         (int x, int y) = this.FindEmptyTile();
         (int, int) chunk = (Chunk2D.ToChunkCoord(x), Chunk2D.ToChunkCoord(y));
 
-        _applier.ApplyStructureChanged(_world, x, y, (byte)StructureType.WoodWall, doorState: 0);
+        _applier.ApplyStructureChanged(_world, x, y, (byte)StructureKind.WoodWall, doorState: 0);
 
         _world.Buildings.TryGetStructure(x, y, out StructureTile wall).Should().BeTrue();
-        wall.Type.Should().Be(StructureType.WoodWall);
+        wall.Type.Should().Be(StructureKind.WoodWall);
 
         _applier.ApplyStructureChanged(_world, x, y, structureType: 0, doorState: 0);
 
@@ -246,7 +248,7 @@ public sealed class MapMutationApplierTests
     {
         (int x, int y) = this.FindEmptyTile();
 
-        _applier.ApplyStructureChanged(_world, x, y, (byte)StructureType.WoodDoor, (byte)state);
+        _applier.ApplyStructureChanged(_world, x, y, (byte)StructureKind.WoodDoor, (byte)state);
 
         _world.Buildings.TryGetStructure(x, y, out StructureTile door).Should().BeTrue();
         door.Category.Should().Be(StructureCategory.Door);

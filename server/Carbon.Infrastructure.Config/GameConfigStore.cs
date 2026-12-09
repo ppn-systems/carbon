@@ -7,36 +7,41 @@ using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Configuration;
+using Carbon.Abstractions.Modding;
 using Carbon.Configuration;
 using Carbon.Configuration.Catalog;
-using Carbon.Contracts.Config;
+using Carbon.Configuration.Modding;
 using Carbon.Contracts.Config.C2S;
 using Carbon.Contracts.Config.S2C;
-using Nalix.Codec.Pooling;
 
 namespace Carbon.Infrastructure.Config;
 
 /// <summary>
-/// The authoritative source of gameplay config: loads every <c>*.json</c> in the config directory
-/// (<c>resources/config</c>), canonicalizes and hashes it, builds the manifest clients sync against, and
-/// answers <see cref="ConfigRequest"/>s. <see cref="Reload"/> swaps in a new snapshot atomically; when any
-/// hash changes, the manifest version increases and <see cref="ManifestChanged"/> fires so the host can push
-/// the new manifest to every connected client.
+/// Thread-safe, transactional owner of the authoritative server config &amp; mod asset snapshot and reload pipeline
+/// (ADR-014, ADR-069, ADR-071).
 /// </summary>
-/// <remarks>Thread-safe: readers see one immutable snapshot; reloads are serialized.</remarks>
-public sealed class GameConfigStore : IGameConfigStore
+public sealed class GameConfigStore : IGameConfigStore, IModCatalog, IServerModAssetStore
 {
     /// <summary>File pattern of config documents.</summary>
     public const string SearchPattern = "*.json";
 
     private readonly Lock _reloadGate = new();
     private readonly List<Func<ConfigReloadOutcome, ConfigCatalog, Action>> _reloadSteps = [];
+    private readonly List<Func<IReadOnlyList<ModPack>, Action>> _modReloadSteps = [];
     private readonly FrozenSet<string> _serverOnly;
-    private volatile Snapshot _snapshot;
+    private readonly IModSource? _modSource;
+    private volatile ConfigDocumentSnapshot _snapshot;
 
-    private GameConfigStore(string directory, Snapshot snapshot, FrozenSet<string> serverOnly)
+    private GameConfigStore(
+        string directory,
+        string? modsDirectory,
+        IModSource? modSource,
+        ConfigDocumentSnapshot snapshot,
+        FrozenSet<string> serverOnly)
     {
         this.Directory = directory;
+        this.ModsDirectory = modsDirectory;
+        _modSource = modSource;
         _snapshot = snapshot;
         _serverOnly = serverOnly;
     }
@@ -44,8 +49,17 @@ public sealed class GameConfigStore : IGameConfigStore
     /// <summary>Raised after a reload that changed the manifest.</summary>
     public event Action<ConfigReloadOutcome>? ManifestChanged;
 
+    /// <summary>Raised after a reload that changed active server mods or synced mod assets (ADR-071).</summary>
+    public event Action<ServerModAssetReloadOutcome>? AssetManifestChanged;
+
     /// <summary>Gets the absolute config directory.</summary>
     public string Directory { get; }
+
+    /// <summary>Gets the resolved community mod packs directory, if configured.</summary>
+    public string? ModsDirectory { get; }
+
+    /// <summary>Gets active discovered community mod packs applied on top of base config (ADR-069).</summary>
+    public IReadOnlyList<ModPack> LoadedMods => _snapshot.Mods;
 
     /// <summary>Gets the current manifest version.</summary>
     public uint ManifestVersion => _snapshot.Catalog.ManifestVersion;
@@ -56,26 +70,36 @@ public sealed class GameConfigStore : IGameConfigStore
     /// <summary>Gets the current documents, for server-side domain loaders.</summary>
     public ConfigCatalog Catalog => _snapshot.Catalog;
 
-    /// <summary>Loads the config directory. Fails fast: the server must not start with broken config.</summary>
+    /// <summary>Loads the config directory (and optional community mod packs). Fails fast: the server must not start with broken config.</summary>
     /// <param name="directory">Config directory (normally <c>resources/config</c>).</param>
     /// <param name="serverOnlyDocuments">Documents loaded for the server but never sent to clients.</param>
+    /// <param name="modsDirectory">Optional community mod packs directory (ADR-069).</param>
+    /// <param name="modSource">Optional injected mod pack source (defaults to scanning <paramref name="modsDirectory"/>).</param>
     /// <returns>The loaded store.</returns>
-    /// <exception cref="InvalidDataException">Thrown when a file is invalid.</exception>
-    public static GameConfigStore Load(string directory, IEnumerable<string>? serverOnlyDocuments = null)
+    /// <exception cref="InvalidDataException">Thrown when a file or mod overlay is invalid.</exception>
+    public static GameConfigStore Load(
+        string directory,
+        IEnumerable<string>? serverOnlyDocuments = null,
+        string? modsDirectory = null,
+        IModSource? modSource = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(directory);
         string full = Path.GetFullPath(directory);
-        return new GameConfigStore(full, BuildSnapshot(full, previous: null), (serverOnlyDocuments ?? []).ToFrozenSet(StringComparer.Ordinal));
+        string? fullMods = string.IsNullOrWhiteSpace(modsDirectory) ? null : Path.GetFullPath(modsDirectory);
+        IModSource? effectiveSource = modSource ?? (fullMods is not null ? new DirectoryModSource(fullMods) : null);
+
+        return new GameConfigStore(
+            full,
+            fullMods,
+            effectiveSource,
+            ConfigSnapshotBuilder.Build(full, effectiveSource, previous: null),
+            (serverOnlyDocuments ?? []).ToFrozenSet(StringComparer.Ordinal));
     }
 
     /// <summary>
     /// Registers a reload step for a server domain built from config, so a reload swaps the served manifest and the
-    /// running tables together. On each changed reload, <paramref name="prepare"/> receives the diff and the candidate
-    /// documents and builds the new domain without touching live state; throwing <see cref="InvalidDataException"/>
-    /// rejects the reload, leaving the manifest and every domain unchanged. The returned action is the commit,
-    /// which runs only after every step prepared successfully and must not fail.
+    /// running tables together.
     /// </summary>
-    /// <param name="prepare">Builds the new domain and returns the action that installs it.</param>
     public void AddReloadStep(Func<ConfigReloadOutcome, ConfigCatalog, Action> prepare)
     {
         ArgumentNullException.ThrowIfNull(prepare);
@@ -86,280 +110,107 @@ public sealed class GameConfigStore : IGameConfigStore
     }
 
     /// <summary>
-    /// Creates a store with no documents and no directory (for hosts or tests without gameplay config).
-    /// Its manifest is empty, so clients become ready immediately; <see cref="Reload"/> throws.
+    /// Registers a reload step for mod runtimes (scripts, dynamic commands) prepared transactionally on every
+    /// <see cref="Reload"/> when active mods/scripts change (ADR-071).
     /// </summary>
-    /// <returns>An empty store.</returns>
+    public void AddModReloadStep(Func<IReadOnlyList<ModPack>, Action> prepare)
+    {
+        ArgumentNullException.ThrowIfNull(prepare);
+        lock (_reloadGate)
+        {
+            _modReloadSteps.Add(prepare);
+        }
+    }
+
+    /// <summary>Creates a store with no documents and no directory (for hosts or tests without gameplay config).</summary>
     public static GameConfigStore CreateEmpty() =>
-        new(string.Empty, new Snapshot([], new ConfigCatalog(1, [])), FrozenSet<string>.Empty);
+        new(string.Empty, null, null, new ConfigDocumentSnapshot([], new ConfigCatalog(1, []), [], ServerModAssetSnapshot.Empty), FrozenSet<string>.Empty);
 
     /// <summary>
-    /// Re-reads the config directory. On any invalid file, or any reload step rejecting the new documents, the current
-    /// snapshot and every domain are kept and the exception is rethrown, so a bad edit never reaches clients or the server.
+    /// Re-reads the config directory, mod scripts, and mod assets atomically. Prepares all domain/mod reload steps
+    /// before swapping snapshots and notifies connected clients for changed manifests (ADR-014, ADR-071).
     /// </summary>
-    /// <returns>What changed.</returns>
-    /// <exception cref="InvalidDataException">Thrown when a file is invalid.</exception>
     public ConfigReloadOutcome Reload()
     {
         ConfigReloadOutcome result;
+        bool notifyConfigChanged = false;
+        bool notifyAssetsChanged = false;
+        ServerModAssetReloadOutcome? assetOutcome = null;
         lock (_reloadGate)
         {
-            Snapshot previous = _snapshot;
-            Snapshot next = BuildSnapshot(this.Directory, previous);
-            result = Diff(previous, next);
-            if (!result.HasChanges)
+            ConfigDocumentSnapshot previous = _snapshot;
+            ConfigDocumentSnapshot next = ConfigSnapshotBuilder.Build(this.Directory, _modSource, previous);
+            result = ConfigSnapshotBuilder.DiffDocuments(previous, next);
+            bool modsOrAssetsChanged = next.ModsChangedSincePrevious || next.AssetsChangedSincePrevious;
+            if (!result.HasChanges && !modsOrAssetsChanged)
             {
                 return result;
             }
 
-            // Two-phase: every step prepares against the candidate first, so one invalid domain rejects the whole reload
-            // and nothing changes; only then do the steps commit and the served snapshot switch, before clients are told.
-            Action[] commits = new Action[_reloadSteps.Count];
-            for (int i = 0; i < commits.Length; i++)
+            List<Action> commits = new(_reloadSteps.Count + _modReloadSteps.Count);
+            if (result.HasChanges)
             {
-                commits[i] = _reloadSteps[i](result, next.Catalog);
+                for (int i = 0; i < _reloadSteps.Count; i++)
+                {
+                    commits.Add(_reloadSteps[i](result, next.Catalog));
+                }
             }
 
-            for (int i = 0; i < commits.Length; i++)
+            if (modsOrAssetsChanged || result.HasChanges)
+            {
+                for (int i = 0; i < _modReloadSteps.Count; i++)
+                {
+                    commits.Add(_modReloadSteps[i](next.Mods));
+                }
+            }
+
+            for (int i = 0; i < commits.Count; i++)
             {
                 commits[i]();
             }
 
             _snapshot = next;
+            notifyConfigChanged = result.HasChanges;
+            if (next.AssetsChangedSincePrevious)
+            {
+                notifyAssetsChanged = true;
+                assetOutcome = new ServerModAssetReloadOutcome(
+                    next.Assets.ManifestVersion,
+                    next.Assets.ServerMods,
+                    next.Assets.Entries.Length);
+            }
         }
 
-        ManifestChanged?.Invoke(result);
+        if (notifyConfigChanged)
+        {
+            ManifestChanged?.Invoke(result);
+        }
+
+        if (notifyAssetsChanged && assetOutcome is not null)
+        {
+            AssetManifestChanged?.Invoke(assetOutcome);
+        }
+
         return result;
     }
 
     /// <summary>Creates the manifest packet of the current snapshot. The caller sends and disposes it.</summary>
-    /// <returns>A rented manifest packet.</returns>
-    public ConfigManifest CreateManifest()
-    {
-        Snapshot snapshot = _snapshot;
-        List<string> names = new(snapshot.Entries.Length);
-        List<ulong> hashes = new(snapshot.Entries.Length);
-        List<int> lengths = new(snapshot.Entries.Length);
-        List<uint> versions = new(snapshot.Entries.Length);
-        foreach (ConfigManifestEntry entry in snapshot.Entries)
-        {
-            if (_serverOnly.Contains(entry.Name))
-            {
-                continue;
-            }
+    public ConfigManifest CreateManifest() => ConfigDocumentStreamer.CreateManifest(_snapshot, _serverOnly);
 
-            names.Add(entry.Name);
-            hashes.Add(entry.ContentHash);
-            lengths.Add(entry.ByteLength);
-            versions.Add(entry.Version);
-        }
-
-        ConfigManifest manifest = ConfigManifest.Create();
-        manifest.ManifestVersion = snapshot.Catalog.ManifestVersion;
-        manifest.Names = [.. names];
-        manifest.ContentHashes = [.. hashes];
-        manifest.ByteLengths = [.. lengths];
-        manifest.Versions = [.. versions];
-        return manifest;
-    }
-
-    /// <summary>
-    /// Validates a client request and, when valid, sends the document stream: the chunks of every requested
-    /// document followed by one terminator. Malformed requests are rejected without throwing and without sending.
-    /// Each packet is rented for the duration of its <paramref name="send"/> call and returned to the pool afterwards.
-    /// </summary>
-    /// <param name="request">Untrusted client request.</param>
-    /// <param name="send">Sends one packet to the requesting client.</param>
-    /// <param name="cancellationToken">Cancellation token.</param>
-    /// <returns>The validation outcome.</returns>
-    public async ValueTask<ConfigRequestStatus> HandleRequestAsync(
+    /// <inheritdoc/>
+    public ValueTask<ConfigRequestStatus> HandleRequestAsync(
         ConfigRequest request,
         Func<ConfigDocument, CancellationToken, ValueTask> send,
-        CancellationToken cancellationToken = default)
-    {
-        ArgumentNullException.ThrowIfNull(request);
-        ArgumentNullException.ThrowIfNull(send);
+        CancellationToken cancellationToken = default) =>
+        ConfigDocumentStreamer.HandleRequestAsync(_snapshot, _serverOnly, request, send, cancellationToken);
 
-        Snapshot snapshot = _snapshot;
-        ConfigRequestStatus status = this.Validate(request, snapshot);
-        if (status != ConfigRequestStatus.Ok)
-        {
-            return status;
-        }
+    /// <inheritdoc/>
+    public ModAssetManifest CreateAssetManifest() => ServerModAssetStreamer.CreateManifest(_snapshot.Assets);
 
-        foreach (string name in request.Names)
-        {
-            ConfigCatalogEntry document = snapshot.Catalog.GetRequired(name);
-            int total = document.Utf8.Length;
-            int offset = 0;
-            do
-            {
-                int length = Math.Min(ConfigProtocolLimits.ChunkBytes, total - offset);
-                using PacketScope<ConfigDocument> lease = PacketFactory<ConfigDocument>.Acquire();
-                ConfigDocument chunk = lease.Value;
-                chunk.IsEndOfStream = false;
-                chunk.IsTerminator = false;
-                chunk.Name = document.Name;
-                chunk.ContentHash = document.ContentHash;
-                chunk.Version = document.Version;
-                chunk.TotalLength = total;
-                chunk.Offset = offset;
-                chunk.Payload = document.Utf8.Slice(offset, length);
-                try
-                {
-                    await send(chunk, cancellationToken).ConfigureAwait(false);
-                }
-                finally
-                {
-                    chunk.Payload = ReadOnlyMemory<byte>.Empty;
-                }
-
-                offset += length;
-            }
-            while (offset < total);
-        }
-
-        using (PacketScope<ConfigDocument> lease = PacketFactory<ConfigDocument>.Acquire())
-        {
-            ConfigDocument terminator = lease.Value;
-            terminator.IsEndOfStream = true;
-            terminator.IsTerminator = true;
-            terminator.Name = string.Empty;
-            terminator.ContentHash = 0;
-            terminator.Version = 0;
-            terminator.TotalLength = 0;
-            terminator.Offset = 0;
-            terminator.Payload = ReadOnlyMemory<byte>.Empty;
-            await send(terminator, cancellationToken).ConfigureAwait(false);
-        }
-
-        return ConfigRequestStatus.Ok;
-    }
-
-    private ConfigRequestStatus Validate(ConfigRequest request, Snapshot snapshot)
-    {
-        string[]? names = request.Names;
-        if (names is null)
-        {
-            return ConfigRequestStatus.InvalidName;
-        }
-
-        if (names.Length > ConfigProtocolLimits.MaxDocuments)
-        {
-            return ConfigRequestStatus.TooManyNames;
-        }
-
-        if (request.ManifestVersion != snapshot.Catalog.ManifestVersion)
-        {
-            return ConfigRequestStatus.StaleManifest;
-        }
-
-        HashSet<string> seen = new(StringComparer.Ordinal);
-        foreach (string name in names)
-        {
-            if (!ConfigDocumentName.IsValid(name))
-            {
-                return ConfigRequestStatus.InvalidName;
-            }
-
-            if (!seen.Add(name))
-            {
-                return ConfigRequestStatus.DuplicateName;
-            }
-
-            if (!snapshot.Catalog.Contains(name) || _serverOnly.Contains(name))
-            {
-                return ConfigRequestStatus.UnknownName;
-            }
-        }
-
-        return ConfigRequestStatus.Ok;
-    }
-
-    private static Snapshot BuildSnapshot(string directory, Snapshot? previous)
-    {
-        if (directory.Length == 0 || !System.IO.Directory.Exists(directory))
-        {
-            throw new InvalidDataException($"Config directory '{directory}' does not exist.");
-        }
-
-        string[] files = System.IO.Directory.GetFiles(directory, SearchPattern, SearchOption.TopDirectoryOnly);
-        Array.Sort(files, StringComparer.Ordinal);
-        if (files.Length > ConfigProtocolLimits.MaxDocuments)
-        {
-            throw new InvalidDataException($"{files.Length} config documents exceed the limit of {ConfigProtocolLimits.MaxDocuments}.");
-        }
-
-        List<ConfigManifestEntry> entries = new(files.Length);
-        List<ConfigCatalogEntry> documents = new(files.Length);
-        foreach (string file in files)
-        {
-            string name = Path.GetFileNameWithoutExtension(file);
-            if (!ConfigDocumentName.IsValid(name))
-            {
-                throw new InvalidDataException($"Config file '{Path.GetFileName(file)}' must be named [a-z0-9_-] (max {ConfigProtocolLimits.MaxNameLength} chars).");
-            }
-
-            byte[] canonical;
-            try
-            {
-                canonical = ConfigJsonCanonicalizer.Canonicalize(File.ReadAllBytes(file));
-            }
-            catch (InvalidDataException ex)
-            {
-                throw new InvalidDataException($"Config file '{Path.GetFileName(file)}': {ex.Message}", ex);
-            }
-
-            if (canonical.Length > ConfigProtocolLimits.MaxDocumentBytes)
-            {
-                throw new InvalidDataException($"Config file '{Path.GetFileName(file)}' exceeds {ConfigProtocolLimits.MaxDocumentBytes} bytes.");
-            }
-
-            ulong hash = ConfigContentHash.Compute(canonical);
-            uint version = 1;
-            if (previous is not null && previous.Catalog.TryGet(name, out ConfigCatalogEntry? old))
-            {
-                version = old.ContentHash == hash ? old.Version : old.Version + 1;
-            }
-
-            entries.Add(new ConfigManifestEntry(name, hash, canonical.Length, version));
-            documents.Add(new ConfigCatalogEntry(name, hash, version, canonical));
-        }
-
-        uint manifestVersion = 1;
-        if (previous is not null)
-        {
-            Snapshot candidate = new([.. entries], new ConfigCatalog(previous.Catalog.ManifestVersion, documents));
-            manifestVersion = Diff(previous, candidate).HasChanges
-                ? previous.Catalog.ManifestVersion + 1
-                : previous.Catalog.ManifestVersion;
-        }
-
-        return new Snapshot([.. entries], new ConfigCatalog(manifestVersion, documents));
-    }
-
-    private static ConfigReloadOutcome Diff(Snapshot previous, Snapshot next)
-    {
-        List<string> changed = [];
-        foreach (ConfigManifestEntry entry in next.Entries)
-        {
-            if (!previous.Catalog.TryGet(entry.Name, out ConfigCatalogEntry? old) || old.ContentHash != entry.ContentHash)
-            {
-                changed.Add(entry.Name);
-            }
-        }
-
-        List<string> removed = [];
-        foreach (ConfigManifestEntry entry in previous.Entries)
-        {
-            if (!next.Catalog.Contains(entry.Name))
-            {
-                removed.Add(entry.Name);
-            }
-        }
-
-        return new ConfigReloadOutcome(next.Catalog.ManifestVersion, changed, removed);
-    }
-
-    private sealed record Snapshot(ConfigManifestEntry[] Entries, ConfigCatalog Catalog);
+    /// <inheritdoc/>
+    public ValueTask<ConfigRequestStatus> HandleAssetRequestAsync(
+        ModAssetRequest request,
+        Func<ModAssetChunk, CancellationToken, ValueTask> send,
+        CancellationToken cancellationToken = default) =>
+        ServerModAssetStreamer.HandleRequestAsync(_snapshot.Assets, request, send, cancellationToken);
 }

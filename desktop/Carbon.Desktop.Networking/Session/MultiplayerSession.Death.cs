@@ -3,14 +3,14 @@
 using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Contracts.Common;
-using Carbon.Contracts.Items;
-using Carbon.Contracts.Items.C2S;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Networking.Player;
 using Nalix.Codec.Pooling;
 using Nalix.SDK.Options;
 using Nalix.SDK.Transport;
 using Nalix.SDK.Transport.Extensions;
+using Carbon.Contracts.Entities;
+using Carbon.Contracts.Entities.C2S;
 
 namespace Carbon.Desktop.Networking.Session;
 

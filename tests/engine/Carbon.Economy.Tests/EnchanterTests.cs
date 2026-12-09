@@ -12,10 +12,12 @@ using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
 using Carbon.Items.Enchanting;
-using Carbon.Items.Progression;
+using Carbon.Progression.Characters;
 using Carbon.Primitives.Random;
 using FluentAssertions;
 using Xunit;
+using Carbon.Items.Catalog.Tools;
+using Carbon.Progression.Config;
 
 namespace Carbon.Economy.Tests;
 

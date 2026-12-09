@@ -14,10 +14,10 @@ using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
 using Carbon.Contracts.Items;
 using Carbon.Contracts.Maps.S2C;
+using Carbon.Data.Registry;
 using Carbon.Economy;
 using Carbon.Items.Containers;
-using Carbon.Items.Progression;
-using Carbon.Items.Races;
+using Carbon.Progression.Races;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Hydrology;
 using Carbon.Maps.Networking;
@@ -26,6 +26,12 @@ using Carbon.Maps.Worlds;
 using Carbon.Survival.Config;
 using Carbon.Survival.Food;
 using Carbon.Survival.Stamina;
+using Carbon.Abstractions.World.Snapshots;
+using Carbon.Abstractions.World.Commerce;
+using Carbon.Maps.Props.Growth;
+using Carbon.Abstractions.World.Admin;
+using Carbon.Progression.Skills;
+using Carbon.Progression.Config;
 
 namespace Carbon.Application.World;
 
@@ -139,6 +145,19 @@ public sealed class WorldDirectory : IAuthoritativeWorld, IWorldZoneTransferServ
         }
     }
 
+    /// <summary>Gets or sets the domain lifecycle observer attached to every hosted world (ADR-069).</summary>
+    public IWorldLifecycleObserver? LifecycleObserver
+    {
+        get => _worldList.Count > 0 ? _worldList[0].LifecycleObserver : null;
+        set
+        {
+            for (int i = 0; i < _worldList.Count; i++)
+            {
+                _worldList[i].LifecycleObserver = value;
+            }
+        }
+    }
+
     /// <summary>All active world instances.</summary>
     public IReadOnlyList<AuthoritativeWorld> Worlds => _worldList;
 
@@ -191,6 +210,16 @@ public sealed class WorldDirectory : IAuthoritativeWorld, IWorldZoneTransferServ
         }
     }
 
+    /// <summary>Applies a hot-reloaded <see cref="WorldCatalogSnapshot"/> across all worlds.</summary>
+    public void ApplyGameData(WorldCatalogSnapshot snapshot)
+    {
+        ArgumentNullException.ThrowIfNull(snapshot);
+        for (int i = 0; i < _worldList.Count; i++)
+        {
+            _worldList[i].ApplyGameData(snapshot);
+        }
+    }
+
     /// <summary>Applies hot-reloaded game data across all worlds.</summary>
     public void ApplyGameData(
         GameEconomy? economy,
@@ -202,11 +231,12 @@ public sealed class WorldDirectory : IAuthoritativeWorld, IWorldZoneTransferServ
         WaterRules? water = null,
         PropRegrowthRules? propRegrowth = null,
         RaceCatalog? races = null,
-        PropHarvestTable? propHarvest = null)
+        PropHarvestTable? propHarvest = null,
+        DefinitionRegistry<ushort, SkillDefinition>? skills = null)
     {
         for (int i = 0; i < _worldList.Count; i++)
         {
-            _worldList[i].ApplyGameData(economy, needsConfig, foodCatalog, progression, statusEffects, stamina, water, propRegrowth, races, propHarvest);
+            _worldList[i].ApplyGameData(economy, needsConfig, foodCatalog, progression, statusEffects, stamina, water, propRegrowth, races, propHarvest, skills);
         }
     }
 
@@ -287,8 +317,8 @@ public sealed class WorldDirectory : IAuthoritativeWorld, IWorldZoneTransferServ
     }
 
     /// <inheritdoc/>
-    public ValueTask<AdminWorldOutcome> SubmitAdminActionAsync(
-        AdminWorldRequest request,
+    public ValueTask<WorldAdminOutcome> SubmitAdminActionAsync(
+        WorldAdminRequest request,
         string? worldId = null,
         CancellationToken ct = default)
     {
@@ -298,7 +328,7 @@ public sealed class WorldDirectory : IAuthoritativeWorld, IWorldZoneTransferServ
         {
             if (!_worlds.TryGetValue(worldId.Trim(), out AuthoritativeWorld? explicitWorld))
             {
-                return ValueTask.FromResult(AdminWorldOutcome.Failed(OpStatus.NotFound, worldId));
+                return ValueTask.FromResult(WorldAdminOutcome.Failed(OpStatus.NotFound, worldId));
             }
 
             target = explicitWorld;
@@ -338,6 +368,23 @@ public sealed class WorldDirectory : IAuthoritativeWorld, IWorldZoneTransferServ
         }
 
         return this.DefaultWorld.GetEnvironmentSnapshot();
+    }
+
+    /// <inheritdoc/>
+    public bool TryGetPlayerContext(ulong connectionId, out string worldId, out int playerLevel)
+    {
+        if (connectionId != 0UL)
+        {
+            AuthoritativeWorld resolved = this.ResolveForConnection(connectionId);
+            if (resolved.TryGetPlayerContext(connectionId, out worldId, out playerLevel))
+            {
+                return true;
+            }
+        }
+
+        worldId = this.DefaultWorld.WorldId;
+        playerLevel = 1;
+        return false;
     }
 
     private async ValueTask<WorldTransferOutcome> TransferPlayerAdminAsync(
@@ -541,11 +588,11 @@ public sealed class WorldDirectory : IAuthoritativeWorld, IWorldZoneTransferServ
         this.ResolveForConnection(connectionId).SubmitHarvestPropAsync(connectionId, tileX, tileY);
 
     /// <inheritdoc/>
-    public ValueTask<WorldMutationOutcome> SubmitPlaceStructureAsync(ulong connectionId, int tileX, int tileY, StructureType structureType, StructureRotation rotation = StructureRotation.North) =>
+    public ValueTask<WorldMutationOutcome> SubmitPlaceStructureAsync(ulong connectionId, int tileX, int tileY, StructureKind structureType, StructureRotation rotation = StructureRotation.North) =>
         this.ResolveForConnection(connectionId).SubmitPlaceStructureAsync(connectionId, tileX, tileY, structureType, rotation);
 
     /// <inheritdoc/>
-    public ValueTask<WorldMutationOutcome> SubmitPlaceStructureBatchAsync(ulong connectionId, (int X, int Y)[] tiles, StructureType structureType, StructureRotation rotation = StructureRotation.North) =>
+    public ValueTask<WorldMutationOutcome> SubmitPlaceStructureBatchAsync(ulong connectionId, (int X, int Y)[] tiles, StructureKind structureType, StructureRotation rotation = StructureRotation.North) =>
         this.ResolveForConnection(connectionId).SubmitPlaceStructureBatchAsync(connectionId, tiles, structureType, rotation);
 
     /// <inheritdoc/>

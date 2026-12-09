@@ -6,6 +6,7 @@ using Carbon.Abstractions.Configuration;
 using Carbon.Primitives.Random;
 using Nalix.Abstractions;
 using Nalix.Environment.Configuration.Binding;
+using Carbon.Abstractions.Persistence;
 
 namespace Carbon.Infrastructure.Configuration;
 
@@ -63,6 +64,13 @@ public sealed partial class HostRuntimeOptions : ConfigurationLoader
     /// </summary>
     [IniComment("Gameplay config directory (empty locates resources/config automatically).")]
     public string ConfigDirectory { get; set; } = string.Empty;
+
+    /// <summary>
+    /// Gets or sets the community mod packs directory (<c>mods/</c>, ADR-069).
+    /// Empty checks for a local <c>mods</c> folder next to executables, working directory, or <c>resources/</c>.
+    /// </summary>
+    [IniComment("Community mod packs directory (empty auto-detects mods/ if present).")]
+    public string ModsDirectory { get; set; } = string.Empty;
 
     /// <summary>
     /// Gets or sets a value indicating whether config file edits are hot-reloaded: the running server domains and the
@@ -262,6 +270,11 @@ public sealed partial class HostRuntimeOptions : ConfigurationLoader
             copy.ConfigDirectory = configDir.Trim();
         }
 
+        if (readEnv("CARBON_MODS_DIR") is { Length: > 0 } modsDir)
+        {
+            copy.ModsDirectory = modsDir.Trim();
+        }
+
         if (readEnv("CARBON_CONFIG_HOT_RELOAD") is { Length: > 0 } hotReload)
         {
             copy.ConfigHotReload = !string.Equals(hotReload, "0", StringComparison.Ordinal);
@@ -340,33 +353,7 @@ public sealed partial class HostRuntimeOptions : ConfigurationLoader
     /// <param name="args">Command-line arguments passed to <c>Carbon.Host</c>.</param>
     public void ApplyCommandLineArgs(string[] args)
     {
-        ArgumentNullException.ThrowIfNull(args);
-        for (int i = 0; i < args.Length; i++)
-        {
-            string arg = args[i];
-            if (string.Equals(arg, "--singleplayer", StringComparison.Ordinal))
-            {
-                this.Singleplayer = true;
-            }
-            else if (string.Equals(arg, "--parent-pid", StringComparison.Ordinal) && i + 1 < args.Length)
-            {
-                if (int.TryParse(args[++i], NumberStyles.Integer, CultureInfo.InvariantCulture, out int pid) && pid > 0)
-                {
-                    this.ParentPid = pid;
-                }
-            }
-            else if (arg.StartsWith("--parent-pid=", StringComparison.Ordinal))
-            {
-                if (int.TryParse(arg.AsSpan("--parent-pid=".Length), NumberStyles.Integer, CultureInfo.InvariantCulture, out int pid) && pid > 0)
-                {
-                    this.ParentPid = pid;
-                }
-            }
-            else if (string.Equals(arg, "--allow-cheats", StringComparison.Ordinal))
-            {
-                this.SingleplayerAllowCheats = true;
-            }
-        }
+        HostCommandLineParser.Apply(this, args);
 
         if (this.Singleplayer)
         {
@@ -376,6 +363,8 @@ public sealed partial class HostRuntimeOptions : ConfigurationLoader
         {
             this.SingleplayerAllowCheats = false;
         }
+
+        ValidateAndNormalize(this);
     }
 
     private static void ApplySingleplayerConstraints(HostRuntimeOptions target)
@@ -485,6 +474,7 @@ public sealed partial class HostRuntimeOptions : ConfigurationLoader
             UdpPort = this.UdpPort,
             EnableWebSocket = this.EnableWebSocket,
             ConfigDirectory = this.ConfigDirectory,
+            ModsDirectory = this.ModsDirectory,
             ConfigHotReload = this.ConfigHotReload,
             GameplayEpochSeconds = this.GameplayEpochSeconds,
             TcpPort = this.TcpPort,

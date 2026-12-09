@@ -2,7 +2,6 @@
 
 using System;
 using System.Collections.Generic;
-using Carbon.Desktop.Rendering.World;
 using Carbon.Graphics.Batching.Procedural;
 using Carbon.Maps.Building;
 using Carbon.Maps.Building.Construction;
@@ -14,32 +13,34 @@ using Carbon.Maps.Streaming;
 using Carbon.Maps.Worlds;
 using FluentAssertions;
 using Xunit;
+using Carbon.Desktop.Rendering.World.Terrain;
+using Carbon.Desktop.Rendering.World.Structures;
 
 namespace Carbon.Desktop.Tests;
 
 public sealed class SmartStructureBakerTests
 {
-    private static readonly StructureType[] s_wallTypes =
+    private static readonly StructureKind[] s_wallTypes =
     [
-        StructureType.WoodWall,
-        StructureType.StoneWall,
-        StructureType.SandstoneWall,
-        StructureType.MetalWall,
+        StructureKind.WoodWall,
+        StructureKind.StoneWall,
+        StructureKind.SandstoneWall,
+        StructureKind.MetalWall,
     ];
 
-    private static readonly StructureType[] s_doorTypes =
+    private static readonly StructureKind[] s_doorTypes =
     [
-        StructureType.WoodDoor,
-        StructureType.StoneDoor,
-        StructureType.MetalDoor,
+        StructureKind.WoodDoor,
+        StructureKind.StoneDoor,
+        StructureKind.MetalDoor,
     ];
 
-    private static readonly StructureType[] s_floorTypes =
+    private static readonly StructureKind[] s_floorTypes =
     [
-        StructureType.WoodFloor,
-        StructureType.StoneFloor,
-        StructureType.PlankDeck,
-        StructureType.WoodBridge,
+        StructureKind.WoodFloor,
+        StructureKind.StoneFloor,
+        StructureKind.PlankDeck,
+        StructureKind.WoodBridge,
     ];
 
     [Fact]
@@ -48,21 +49,21 @@ public sealed class SmartStructureBakerTests
         ChunkWorld2D world = CreateWorldWithChunk0();
 
         // East-West corridor at y=4, door at (5,4)
-        world.Buildings.ForcePlaceStructure(4, 4, StructureType.WoodWall);
-        world.Buildings.ForcePlaceStructure(6, 4, StructureType.WoodWall);
+        world.Buildings.ForcePlaceStructure(4, 4, StructureKind.WoodWall);
+        world.Buildings.ForcePlaceStructure(6, 4, StructureKind.WoodWall);
         SmartStructureBaker.IsVerticalDoor(world, 5, 4, StructureRotation.North).Should().BeFalse();
         SmartStructureBaker.IsVerticalDoor(world, 5, 4, StructureRotation.East).Should().BeFalse("E-W walls snap door horizontally");
 
         // North-South corridor at x=10, door at (10,5)
-        world.Buildings.ForcePlaceStructure(10, 4, StructureType.WoodWall);
-        world.Buildings.ForcePlaceStructure(10, 6, StructureType.WoodWall);
+        world.Buildings.ForcePlaceStructure(10, 4, StructureKind.WoodWall);
+        world.Buildings.ForcePlaceStructure(10, 6, StructureKind.WoodWall);
         SmartStructureBaker.IsVerticalDoor(world, 10, 5, StructureRotation.North).Should().BeTrue("N-S walls snap door vertically");
 
         // Four-way junction at (15,15): explicit rotation chooses axis
-        world.Buildings.ForcePlaceStructure(14, 15, StructureType.WoodWall);
-        world.Buildings.ForcePlaceStructure(16, 15, StructureType.WoodWall);
-        world.Buildings.ForcePlaceStructure(15, 14, StructureType.WoodWall);
-        world.Buildings.ForcePlaceStructure(15, 16, StructureType.WoodWall);
+        world.Buildings.ForcePlaceStructure(14, 15, StructureKind.WoodWall);
+        world.Buildings.ForcePlaceStructure(16, 15, StructureKind.WoodWall);
+        world.Buildings.ForcePlaceStructure(15, 14, StructureKind.WoodWall);
+        world.Buildings.ForcePlaceStructure(15, 16, StructureKind.WoodWall);
         SmartStructureBaker.IsVerticalDoor(world, 15, 15, StructureRotation.North).Should().BeFalse();
         SmartStructureBaker.IsVerticalDoor(world, 15, 15, StructureRotation.East).Should().BeTrue();
     }
@@ -71,16 +72,16 @@ public sealed class SmartStructureBakerTests
     public void BakeWall_ConnectedNorthSouthPair_SkipsSharedFacadeAndUsesFewerVerticesThanTwoIsolatedWalls()
     {
         ChunkWorld2D isolatedWorld = CreateWorldWithChunk0();
-        isolatedWorld.Buildings.ForcePlaceStructure(4, 4, StructureType.StoneWall);
+        isolatedWorld.Buildings.ForcePlaceStructure(4, 4, StructureKind.StoneWall);
         ChunkMeshBuilder isolatedBuilder = new();
-        SmartStructureBaker.BakeWall(isolatedBuilder, 4, 4, 4 * 32f, 4 * 32f, StructureType.StoneWall, isolatedWorld, 32f);
+        SmartStructureBaker.BakeWall(isolatedBuilder, 4, 4, 4 * 32f, 4 * 32f, StructureKind.StoneWall, isolatedWorld, 32f);
         int isolatedVertices = isolatedBuilder.VertexCount;
 
         ChunkWorld2D connectedWorld = CreateWorldWithChunk0();
-        connectedWorld.Buildings.ForcePlaceStructure(4, 4, StructureType.StoneWall);
-        connectedWorld.Buildings.ForcePlaceStructure(4, 5, StructureType.StoneWall);
+        connectedWorld.Buildings.ForcePlaceStructure(4, 4, StructureKind.StoneWall);
+        connectedWorld.Buildings.ForcePlaceStructure(4, 5, StructureKind.StoneWall);
         ChunkMeshBuilder connectedNorthBuilder = new();
-        SmartStructureBaker.BakeWall(connectedNorthBuilder, 4, 4, 4 * 32f, 4 * 32f, StructureType.StoneWall, connectedWorld, 32f);
+        SmartStructureBaker.BakeWall(connectedNorthBuilder, 4, 4, 4 * 32f, 4 * 32f, StructureKind.StoneWall, connectedWorld, 32f);
 
         connectedNorthBuilder.VertexCount.Should().BeLessThan(isolatedVertices,
             "connected northern wall skips the South facade and mid-wall drop shadow");
@@ -91,16 +92,16 @@ public sealed class SmartStructureBakerTests
     {
         ChunkWorld2D plainWorld = CreateWorldWithChunk0();
         Chunk2D plainChunk = plainWorld.GetOrCreateChunk(0, 0);
-        BuildViaService(plainWorld, 5, 5, StructureType.WoodChest);
+        BuildViaService(plainWorld, 5, 5, StructureKind.WoodChest);
         ChunkMeshBuilder plainBuilder = new();
         new ChunkGeometryBaker().Bake(plainBuilder, plainChunk, plainWorld, art: null);
 
         ChunkWorld2D flooredWorld = CreateWorldWithChunk0();
         Chunk2D flooredChunk = flooredWorld.GetOrCreateChunk(0, 0);
-        BuildViaService(flooredWorld, 5, 5, StructureType.WoodFloor);
-        BuildViaService(flooredWorld, 5, 5, StructureType.WoodChest);
+        BuildViaService(flooredWorld, 5, 5, StructureKind.WoodFloor);
+        BuildViaService(flooredWorld, 5, 5, StructureKind.WoodChest);
         flooredWorld.Construction.TryGetRecord(5, 5, out StructureRecord rec).Should().BeTrue();
-        rec.FloorBeneath.Should().Be(StructureType.WoodFloor);
+        rec.FloorBeneath.Should().Be(StructureKind.WoodFloor);
 
         ChunkMeshBuilder flooredBuilder = new();
         new ChunkGeometryBaker().Bake(flooredBuilder, flooredChunk, flooredWorld, art: null);
@@ -115,14 +116,14 @@ public sealed class SmartStructureBakerTests
         ChunkWorld2D world = CreateWorldWithChunk0();
         ChunkMeshBuilder builder = new();
 
-        foreach (StructureType wall in s_wallTypes)
+        foreach (StructureKind wall in s_wallTypes)
         {
             SmartStructureBaker.BakeWall(builder, 6, 6, 192f, 192f, wall, world, 32f);
             builder.VertexCount.Should().BeGreaterThan(0);
             builder.Clear();
         }
 
-        foreach (StructureType door in s_doorTypes)
+        foreach (StructureKind door in s_doorTypes)
         {
             StructureTile closed = StructureTile.CreateDoor(door, StructureMaterial.Wood, 100f, 1);
             StructureTile open = closed.WithDoorState(DoorState.Open);
@@ -134,7 +135,7 @@ public sealed class SmartStructureBakerTests
             builder.Clear();
         }
 
-        foreach (StructureType floor in s_floorTypes)
+        foreach (StructureKind floor in s_floorTypes)
         {
             SmartStructureBaker.BakeFloor(builder, 6, 6, 192f, 192f, floor, world, 32f);
             builder.VertexCount.Should().BeGreaterThan(0);
@@ -150,21 +151,21 @@ public sealed class SmartStructureBakerTests
         {
             for (int x = 4; x <= 5; x++)
             {
-                world.Buildings.ForcePlaceStructure(x, y, StructureType.WoodBridge);
+                world.Buildings.ForcePlaceStructure(x, y, StructureKind.WoodBridge);
             }
         }
 
         // West and East tiles of an interior row of a 2x4 N-S bridge must emit the same vertex count (vertical run)
         ChunkMeshBuilder westTile = new();
-        SmartStructureBaker.BakeFloor(westTile, 4, 5, 4 * 32f, 5 * 32f, StructureType.WoodBridge, world, 32f);
+        SmartStructureBaker.BakeFloor(westTile, 4, 5, 4 * 32f, 5 * 32f, StructureKind.WoodBridge, world, 32f);
         ChunkMeshBuilder eastTile = new();
-        SmartStructureBaker.BakeFloor(eastTile, 5, 5, 5 * 32f, 5 * 32f, StructureType.WoodBridge, world, 32f);
+        SmartStructureBaker.BakeFloor(eastTile, 5, 5, 5 * 32f, 5 * 32f, StructureKind.WoodBridge, world, 32f);
 
         // North/South end tiles flanked by a StoneFloor approach must also match orientation with interior tiles
-        world.Buildings.ForcePlaceStructure(4, 3, StructureType.StoneFloor);
-        world.Buildings.ForcePlaceStructure(5, 3, StructureType.StoneFloor);
+        world.Buildings.ForcePlaceStructure(4, 3, StructureKind.StoneFloor);
+        world.Buildings.ForcePlaceStructure(5, 3, StructureKind.StoneFloor);
         ChunkMeshBuilder northEndWest = new();
-        SmartStructureBaker.BakeFloor(northEndWest, 4, 4, 4 * 32f, 4 * 32f, StructureType.WoodBridge, world, 32f);
+        SmartStructureBaker.BakeFloor(northEndWest, 4, 4, 4 * 32f, 4 * 32f, StructureKind.WoodBridge, world, 32f);
 
         westTile.VertexCount.Should().BeGreaterThan(0);
         eastTile.VertexCount.Should().BeGreaterThan(0);
@@ -183,8 +184,8 @@ public sealed class SmartStructureBakerTests
         // Its end tiles and center tile must all orient East-West so railings sit on the N/S water edges, never blocking the road.
         ChunkMeshBuilder northCenter = new();
         ChunkMeshBuilder midCenter = new();
-        SmartStructureBaker.BakeFloor(northCenter, -12, -1, -12 * 32f, -1 * 32f, StructureType.WoodBridge, world, 32f);
-        SmartStructureBaker.BakeFloor(midCenter, -12, 0, -12 * 32f, 0f, StructureType.WoodBridge, world, 32f);
+        SmartStructureBaker.BakeFloor(northCenter, -12, -1, -12 * 32f, -1 * 32f, StructureKind.WoodBridge, world, 32f);
+        SmartStructureBaker.BakeFloor(midCenter, -12, 0, -12 * 32f, 0f, StructureKind.WoodBridge, world, 32f);
         midCenter.VertexCount.Should().BeLessThan(northCenter.VertexCount,
             "E-W road bridge emits railings only on N/S water edges while middle row omits N/S railings");
 
@@ -192,17 +193,17 @@ public sealed class SmartStructureBakerTests
         ChunkWorld2D pillarWorld = CreateWorldWithChunk0();
         for (int x = 4; x <= 7; x++)
         {
-            BuildViaService(pillarWorld, x, 5, StructureType.WoodBridge);
+            BuildViaService(pillarWorld, x, 5, StructureKind.WoodBridge);
         }
 
-        BuildViaService(pillarWorld, 5, 5, StructureType.RoofPillar);
+        BuildViaService(pillarWorld, 5, 5, StructureKind.RoofPillar);
         pillarWorld.Construction.TryGetRecord(5, 5, out StructureRecord rec).Should().BeTrue();
-        rec.FloorBeneath.Should().Be(StructureType.WoodBridge);
+        rec.FloorBeneath.Should().Be(StructureKind.WoodBridge);
 
         ChunkMeshBuilder plainBridge = new();
         ChunkMeshBuilder underPillar = new();
-        SmartStructureBaker.BakeFloor(plainBridge, 6, 5, 6 * 32f, 5 * 32f, StructureType.WoodBridge, pillarWorld, 32f);
-        SmartStructureBaker.BakeFloor(underPillar, 5, 5, 5 * 32f, 5 * 32f, StructureType.WoodBridge, pillarWorld, 32f);
+        SmartStructureBaker.BakeFloor(plainBridge, 6, 5, 6 * 32f, 5 * 32f, StructureKind.WoodBridge, pillarWorld, 32f);
+        SmartStructureBaker.BakeFloor(underPillar, 5, 5, 5 * 32f, 5 * 32f, StructureKind.WoodBridge, pillarWorld, 32f);
         underPillar.VertexCount.Should().Be(plainBridge.VertexCount);
     }
 
@@ -234,7 +235,7 @@ public sealed class SmartStructureBakerTests
         return world;
     }
 
-    private static void BuildViaService(ChunkWorld2D world, int tx, int ty, StructureType type)
+    private static void BuildViaService(ChunkWorld2D world, int tx, int ty, StructureKind type)
     {
         ConstructionEngine service = ConstructionEngine.ForWorld(world, StructureCatalog.LoadEmbedded(), new BuildPermissionTable(), static (_, _) => false);
         BuildActor actor = new(1UL, tx, ty, 3);

@@ -23,7 +23,7 @@ public sealed class PersistenceStores : IDisposable
         PersistenceMemoryCache cache,
         NpgsqlDataSource? postgresSource,
         SqliteConnectionFactory? sqliteFactory,
-        IDatabaseMigrator migrator,
+        ISchemaMigrator migrator,
         IAccountStore accounts,
         ICharacterStore characters,
         IChunkDeltaStore chunkDeltas,
@@ -50,7 +50,7 @@ public sealed class PersistenceStores : IDisposable
     }
 
     /// <summary>Gets the schema migrator.</summary>
-    public IDatabaseMigrator Migrator { get; }
+    public ISchemaMigrator Migrator { get; }
 
     /// <summary>Gets the account store.</summary>
     public IAccountStore Accounts { get; }

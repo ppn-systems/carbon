@@ -26,10 +26,10 @@ internal sealed class ForgeSession
     private readonly Func<TcpSession?> _tcp;
     private readonly Lock _worldGate;
     private readonly Action<OpStatus, EnhancementOutcome, ushort, byte, bool> _onForgeLocked;
-    private readonly Action<EnchantResultView> _onEnchantLocked;
+    private readonly Action<EnchantOutcomeView> _onEnchantLocked;
     private uint _forgeResultSerial;
     private uint _enchantResultSerial;
-    private EnchantResultView _lastEnchantResult;
+    private EnchantOutcomeView _lastEnchantResult;
 
     /// <param name="tcp">Gets the current TCP session, or <see langword="null"/>.</param>
     /// <param name="worldGate">The session's world lock; results are recorded under it.</param>
@@ -39,7 +39,7 @@ internal sealed class ForgeSession
         Func<TcpSession?> tcp,
         Lock worldGate,
         Action<OpStatus, EnhancementOutcome, ushort, byte, bool> onForgeLocked,
-        Action<EnchantResultView> onEnchantLocked)
+        Action<EnchantOutcomeView> onEnchantLocked)
     {
         _tcp = tcp ?? throw new ArgumentNullException(nameof(tcp));
         _worldGate = worldGate ?? throw new ArgumentNullException(nameof(worldGate));
@@ -66,7 +66,7 @@ internal sealed class ForgeSession
     public uint EnchantResultSerial => Volatile.Read(ref _enchantResultSerial);
 
     /// <summary>Gets the last enchant result; the caller holds the world lock.</summary>
-    public EnchantResultView LastEnchantResultLocked => _lastEnchantResult;
+    public EnchantOutcomeView LastEnchantResultLocked => _lastEnchantResult;
 
     /// <summary>Sends an upgrade request; the reply is recorded when it arrives.</summary>
     public void SendUpgrade(ushort slotIndex, ushort protectionItemId, ushort seq) =>
@@ -109,7 +109,7 @@ internal sealed class ForgeSession
         }
     }
 
-    internal void ApplyEnchantReply(EnchantResultView result)
+    internal void ApplyEnchantReply(EnchantOutcomeView result)
     {
         lock (_worldGate)
         {
@@ -173,7 +173,7 @@ internal sealed class ForgeSession
                 reqOpts,
                 predicate: null,
                 CancellationToken.None).ConfigureAwait(false);
-            this.ApplyEnchantReply(new EnchantResultView(
+            this.ApplyEnchantReply(new EnchantOutcomeView(
                 reply.Status == OpStatus.Ok ? EnchantError.None : reply.Error == EnchantError.None ? EnchantError.InvalidRequest : reply.Error,
                 reply.Action,
                 reply.SlotIndex,

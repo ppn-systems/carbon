@@ -24,7 +24,7 @@ using Carbon.Contracts.Entities;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
-using Carbon.Items.Progression;
+using Carbon.Progression.Characters;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Building;
 using Carbon.Maps.Generators;
@@ -37,6 +37,9 @@ using Carbon.Survival.Components;
 using Carbon.Survival.Config;
 using FluentAssertions;
 using Xunit;
+using Carbon.Maps.Props.Growth;
+using Carbon.Progression.Skills;
+using Carbon.Progression.Config;
 
 namespace Carbon.Host.Tests;
 
@@ -660,7 +663,7 @@ public sealed class PlayerActionServiceTests
                 .StartCooldown(abilityId, this.Tick, durationTicks);
     }
 
-    private sealed class RecordingHost : IPlayerActionHost
+    private sealed class RecordingHost : IPlayerActionContext
     {
         private static readonly ItemRules s_rules = ItemRules.LoadShippedDefaults();
         private static readonly ProgressionConfig s_progression = ProgressionConfig.LoadShippedDefaults();

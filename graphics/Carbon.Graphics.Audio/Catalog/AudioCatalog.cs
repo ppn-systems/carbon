@@ -88,6 +88,110 @@ public sealed class AudioCatalog
         return new AudioCatalog(cues);
     }
 
+    /// <summary>Merges cues from <paramref name="overlay"/> onto <paramref name="baseCatalog"/> (overlay cues win by id, ADR-069).</summary>
+    public static AudioCatalog Merge(AudioCatalog baseCatalog, AudioCatalog overlay)
+    {
+        ArgumentNullException.ThrowIfNull(baseCatalog);
+        ArgumentNullException.ThrowIfNull(overlay);
+
+        if (overlay.Count == 0)
+        {
+            return baseCatalog;
+        }
+
+        Dictionary<string, AudioCue> byId = new(StringComparer.Ordinal);
+        List<string> order = [];
+
+        for (int i = 0; i < baseCatalog.Count; i++)
+        {
+            AudioCue cue = baseCatalog.CueAt(i);
+            if (byId.TryAdd(cue.Id, cue))
+            {
+                order.Add(cue.Id);
+            }
+        }
+
+        for (int i = 0; i < overlay.Count; i++)
+        {
+            AudioCue cue = overlay.CueAt(i);
+            if (!byId.ContainsKey(cue.Id))
+            {
+                order.Add(cue.Id);
+            }
+
+            byId[cue.Id] = cue;
+        }
+
+        List<AudioCue> merged = new(order.Count);
+        for (int i = 0; i < order.Count; i++)
+        {
+            merged.Add(byId[order[i]].Clone());
+        }
+
+        return new AudioCatalog(merged);
+    }
+
+    /// <summary>
+    /// Loads the base <c>audio.json</c> under <paramref name="audioRoot"/> and applies all overlay
+    /// <c>audio.json</c> catalogs in one pass (ADR-069).
+    /// </summary>
+    public static AudioCatalog LoadLayered(string audioRoot, IReadOnlyList<string>? overlayDirectories = null)
+    {
+        ArgumentNullException.ThrowIfNull(audioRoot);
+        AudioCatalog baseCatalog = LoadOrEmpty(Path.Combine(audioRoot, "audio.json"));
+        if (overlayDirectories is null || overlayDirectories.Count == 0)
+        {
+            return baseCatalog;
+        }
+
+        Dictionary<string, AudioCue> byId = new(baseCatalog.Count, StringComparer.Ordinal);
+        List<string> order = new(baseCatalog.Count);
+        for (int i = 0; i < baseCatalog.Count; i++)
+        {
+            AudioCue cue = baseCatalog.CueAt(i);
+            if (byId.TryAdd(cue.Id, cue))
+            {
+                order.Add(cue.Id);
+            }
+        }
+
+        bool anyOverlayApplied = false;
+        for (int d = 0; d < overlayDirectories.Count; d++)
+        {
+            string overlayPath = Path.Combine(overlayDirectories[d], "audio.json");
+            if (!File.Exists(overlayPath))
+            {
+                continue;
+            }
+
+            AudioCatalog overlay = LoadOrEmpty(overlayPath);
+            for (int i = 0; i < overlay.Count; i++)
+            {
+                AudioCue cue = overlay.CueAt(i);
+                if (!byId.ContainsKey(cue.Id))
+                {
+                    order.Add(cue.Id);
+                }
+
+                byId[cue.Id] = cue;
+                anyOverlayApplied = true;
+            }
+        }
+
+        if (!anyOverlayApplied)
+        {
+            return baseCatalog;
+        }
+
+        List<AudioCue> merged = new(order.Count);
+        for (int i = 0; i < order.Count; i++)
+        {
+            merged.Add(byId[order[i]].Clone());
+        }
+
+        return new AudioCatalog(merged);
+    }
+
     /// <summary>Loads <paramref name="path"/>, or returns <see cref="Empty"/> when the file is missing.</summary>
     /// <param name="path">Path to <c>audio.json</c>.</param>
     /// <returns>The catalog.</returns>

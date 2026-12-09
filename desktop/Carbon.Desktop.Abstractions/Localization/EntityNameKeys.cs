@@ -7,8 +7,8 @@ using System.Text.Json;
 using System.Threading;
 using Carbon.Configuration.Catalog;
 using Carbon.Contracts.Entities;
-using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Items.Definitions;
+using Carbon.Desktop.Abstractions.Configuration.Synced;
 
 namespace Carbon.Desktop.Abstractions.Localization;
 

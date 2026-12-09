@@ -2,10 +2,10 @@
 
 using System.Globalization;
 using System.Text;
-using Carbon.Abstractions.World;
 using Carbon.Items.Catalog;
 using Xunit;
 using Xunit.Abstractions;
+using Carbon.Abstractions.World.Snapshots;
 
 namespace Carbon.Host.Tests;
 

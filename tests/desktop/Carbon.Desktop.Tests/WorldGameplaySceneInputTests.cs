@@ -16,12 +16,11 @@ using Carbon.Desktop.Tests.Fakes;
 using Carbon.Graphics.Batching.Camera;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Scenes.Abstractions;
-using Carbon.Graphics.Scenes.Management;
+using Carbon.Graphics.Scenes.Director;
 using Carbon.Graphics.Windowing.Abstractions;
 using Carbon.Graphics.Windowing.Input;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
-using Carbon.Items.Progression;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Streaming;
@@ -29,6 +28,8 @@ using FluentAssertions;
 using NSubstitute;
 using Silk.NET.Input;
 using Xunit;
+using Carbon.Progression.Skills;
+using Carbon.Desktop.Abstractions.Configuration.Servers;
 
 namespace Carbon.Desktop.Tests;
 
@@ -280,7 +281,7 @@ public sealed class WorldGameplaySceneInputTests : IDisposable
         _session.DidNotReceive().TryPlaceStructure(
             Arg.Any<int>(),
             Arg.Any<int>(),
-            Arg.Any<StructureType>(),
+            Arg.Any<StructureKind>(),
             Arg.Any<StructureRotation>());
         _session.Received(1).TryDemolishStructure(Arg.Any<Vector2>(), out Arg.Any<(int, int)>());
     }
@@ -300,7 +301,7 @@ public sealed class WorldGameplaySceneInputTests : IDisposable
         _session.DidNotReceive().TryPlaceStructure(
             Arg.Any<int>(),
             Arg.Any<int>(),
-            Arg.Any<StructureType>(),
+            Arg.Any<StructureKind>(),
             Arg.Any<StructureRotation>());
         _session.DidNotReceive().TryDemolishStructure(Arg.Any<Vector2>(), out Arg.Any<(int, int)>());
     }
@@ -310,7 +311,7 @@ public sealed class WorldGameplaySceneInputTests : IDisposable
     {
         int tx = (int)MathF.Floor(_player.X / 32f) + 1;
         int ty = (int)MathF.Floor(_player.Y / 32f);
-        StructureCatalog.LoadEmbedded().TryGet(StructureType.WoodDoor, out StructureDefinition door).Should().BeTrue();
+        StructureCatalog.LoadEmbedded().TryGet(StructureKind.WoodDoor, out StructureDefinition door).Should().BeTrue();
         StructureTile tile = door.CreateTile();
         _world.Buildings.PlaceStructure(tx, ty, in tile);
 
@@ -369,9 +370,9 @@ public sealed class WorldGameplaySceneInputTests : IDisposable
         this.Frame();
         Vector2 aim = _camera.ScreenToWorld(in cursor);
         _session.IsNearForgeStation(Arg.Any<float>()).Returns(true);
-        _session.GetNpcCapabilities(Items.Catalog.WorldActorCatalog.MasterBlacksmith)
-            .Returns(Items.Catalog.WorldActorCatalog.GetNpcSpec(Items.Catalog.WorldActorCatalog.MasterBlacksmith).Capabilities);
-        _session.RemoteEntities.Returns(new List<RemoteEntityView> { Npc(9UL, Items.Catalog.WorldActorCatalog.MasterBlacksmith, aim + new Vector2(4f, 0f)) });
+        _session.GetNpcCapabilities(Progression.Actors.WorldActorCatalog.MasterBlacksmith)
+            .Returns(Progression.Actors.WorldActorCatalog.GetNpcSpec(Progression.Actors.WorldActorCatalog.MasterBlacksmith).Capabilities);
+        _session.RemoteEntities.Returns(new List<RemoteEntityView> { Npc(9UL, Progression.Actors.WorldActorCatalog.MasterBlacksmith, aim + new Vector2(4f, 0f)) });
 
         this.Click(MouseButton.Left, cursor);
 
@@ -425,7 +426,7 @@ public sealed class WorldGameplaySceneInputTests : IDisposable
         this.Press(Key.B);
         this.Hud.BuildPalette.IsOpen.Should().BeTrue();
 
-        this.Hud.BuildPalette.SelectStructure(StructureType.Workbench, StructureCategory.Station);
+        this.Hud.BuildPalette.SelectStructure(StructureKind.Workbench, StructureCategory.Station);
         this.Press(Key.R);
 
         this.Hud.BuildPalette.Rotation.Should().Be(StructureRotation.East);

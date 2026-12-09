@@ -14,6 +14,7 @@ using Carbon.Graphics.Batching.Common;
 using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
+using Carbon.Desktop.Hud.Banners;
 
 namespace Carbon.Desktop.Tests;
 

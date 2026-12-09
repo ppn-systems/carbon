@@ -1,0 +1,13 @@
+[
+  {
+    "itemId": "crimson_elixir",
+    "nutrition": 18,
+    "quality": "fine",
+    "poisonChance": 0.0,
+    "moodOffset": 4,
+    "moodDurationSeconds": 600,
+    "eatSeconds": 1.2,
+    "spoilSeconds": 0,
+    "spoilsInto": ""
+  }
+]

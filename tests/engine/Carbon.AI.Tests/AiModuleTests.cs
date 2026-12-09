@@ -66,7 +66,7 @@ public sealed class AiModuleTests
     {
         ChunkWorld2D world = new(new ProceduralWorldGenerator(42UL), tileSize: 32f);
         (int sx, int sy) = world.SpawnTile;
-        _ = world.Buildings.TryPlaceStructure(sx + 1, sy, StructureType.StoneWall, BiomeType.LushPlains, false, out _);
+        _ = world.Buildings.TryPlaceStructure(sx + 1, sy, StructureKind.StoneWall, BiomeKind.LushPlains, false, out _);
 
         GridPathfinder pathfinder = new(512);
         PathWaypointBuffer waypoints = new(64);

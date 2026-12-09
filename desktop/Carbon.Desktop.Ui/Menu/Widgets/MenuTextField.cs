@@ -4,7 +4,7 @@ using System;
 using System.Numerics;
 using System.Text;
 using Carbon.Desktop.Ui.Menu.Forms;
-using Carbon.Desktop.Ui.UiSkin;
+using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;

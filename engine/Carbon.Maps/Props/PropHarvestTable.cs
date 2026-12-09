@@ -3,6 +3,7 @@
 using System;
 using System.IO;
 using System.Text.Json;
+using Carbon.Maps.Props.Growth;
 
 namespace Carbon.Maps.Props;
 
@@ -21,7 +22,7 @@ public sealed class PropHarvestTable
     /// <param name="type">The prop type.</param>
     /// <param name="rule">The rule, when the prop yields something.</param>
     /// <returns>Whether the prop type has a harvest entry (scenery such as shrines has none).</returns>
-    public bool TryGet(MapPropType type, out PropHarvestRule rule)
+    public bool TryGet(MapPropKind type, out PropHarvestRule rule)
     {
         uint index = (uint)type;
         if (index < (uint)_rules.Length && _rules[index] is PropHarvestRule found)
@@ -62,11 +63,11 @@ public sealed class PropHarvestTable
                 throw new InvalidDataException("props.json is missing object 'harvest'.");
             }
 
-            MapPropType[] types = Enum.GetValues<MapPropType>();
+            MapPropKind[] types = Enum.GetValues<MapPropKind>();
             PropHarvestRule?[] rules = new PropHarvestRule?[(int)types[^1] + 1];
             foreach (JsonProperty entry in harvest.EnumerateObject())
             {
-                MapPropType type = ParseType(entry.Name);
+                MapPropKind type = ParseType(entry.Name);
                 if (!MapProp.BaselineDestructibility(type).IsDestructible)
                 {
                     throw new InvalidDataException($"props.json 'harvest.{entry.Name}': the prop cannot be broken, so it drops nothing.");
@@ -80,7 +81,7 @@ public sealed class PropHarvestTable
                 rules[(int)type] = ParseRule(entry.Value, "harvest." + entry.Name, MapProp.IsTree(type));
             }
 
-            foreach (MapPropType type in types)
+            foreach (MapPropKind type in types)
             {
                 if (MapProp.BaselineDestructibility(type).IsDestructible && rules[(int)type] is null)
                 {
@@ -148,11 +149,11 @@ public sealed class PropHarvestTable
             : throw new InvalidDataException($"props.json '{name}.{key}' = {value} is outside [{min}, {max}].");
     }
 
-    private static MapPropType ParseType(string name)
+    private static MapPropKind ParseType(string name)
     {
         // Names only, so a renumbered enum cannot change what a key means.
         if (name.Length == 0 || !char.IsLetter(name[0]) ||
-            !Enum.TryParse(name, ignoreCase: true, out MapPropType type) || type == MapPropType.None)
+            !Enum.TryParse(name, ignoreCase: true, out MapPropKind type) || type == MapPropKind.None)
         {
             throw new InvalidDataException($"props.json names unknown prop type '{name}'.");
         }

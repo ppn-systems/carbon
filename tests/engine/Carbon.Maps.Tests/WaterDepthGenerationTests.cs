@@ -82,7 +82,7 @@ public sealed class WaterDepthGenerationTests
                 {
                     narrowTiles++;
                     Assert.True(
-                        tile.Biome == BiomeType.ShallowWater && WaterDepth.TierOf(depth) <= WaterDepthTier.Shallow,
+                        tile.Biome == BiomeKind.ShallowWater && WaterDepth.TierOf(depth) <= WaterDepthTier.Shallow,
                         $"A {width}-tile stream at {x0 + x},{y0 + y} is {WaterDepth.TierOf(depth)} ({tile.Biome}).");
                 }
             }

@@ -24,6 +24,7 @@ using Carbon.Maps.Streaming;
 using FluentAssertions;
 using Microsoft.Data.Sqlite;
 using Xunit;
+using Carbon.Maps.Props.Growth;
 
 namespace Carbon.Host.Tests;
 
@@ -70,8 +71,8 @@ public sealed class SurvivalBootstrapWorldTests
             ChunkWorld2D mirror = new(new ProceduralWorldGenerator(Seed), TileSize, 0.0008f);
 
             // 1. Gather wood by punching an oak tree and plant fiber by tearing dry bushes outside the empty spawn clearing.
-            List<(int X, int Y)> oaks = FindProps(mirror, spawnTile, 40, MapPropType.OakTree);
-            List<(int X, int Y)> bushes = FindProps(mirror, spawnTile, 45, MapPropType.DryBush);
+            List<(int X, int Y)> oaks = FindProps(mirror, spawnTile, 40, MapPropKind.OakTree);
+            List<(int X, int Y)> bushes = FindProps(mirror, spawnTile, 45, MapPropKind.DryBush);
 
             WalkTo(world, sink, TileCenter(oaks[0]));
             int punches = StrikeUntilGone(world, oaks[0], untilStump: true);
@@ -126,7 +127,7 @@ public sealed class SurvivalBootstrapWorldTests
             ItemCatalog items = world.ItemRules.ItemCatalog;
 
             // 1. Gather wood by punching oak trees and fiber from dry bushes with bare hands.
-            foreach ((int X, int Y) tree in FindProps(mirror, spawnTile, 60, MapPropType.OakTree).Take(3))
+            foreach ((int X, int Y) tree in FindProps(mirror, spawnTile, 60, MapPropKind.OakTree).Take(3))
             {
                 WalkTo(world, sink, TileCenter(tree));
                 SelectEmptyHotbarSlot(world);
@@ -134,7 +135,7 @@ public sealed class SurvivalBootstrapWorldTests
                 PickUpNewLoot(world, sink);
             }
 
-            List<(int X, int Y)> bushes = FindProps(mirror, spawnTile, 45, MapPropType.DryBush);
+            List<(int X, int Y)> bushes = FindProps(mirror, spawnTile, 45, MapPropKind.DryBush);
             uint fiber = items.ResolveId("plant_fiber");
             for (int round = 0; round < 5 && Count(world, fiber) < 8; round++)
             {
@@ -167,7 +168,7 @@ public sealed class SurvivalBootstrapWorldTests
             Count(world, items.ResolveId("wood_sword")).Should().Be(1);
 
             // 3. A boulder resists bare hands but breaks to the wood pickaxe, dropping stone.
-            (int X, int Y) boulder = FindProps(mirror, spawnTile, 60, MapPropType.Boulder).First();
+            (int X, int Y) boulder = FindProps(mirror, spawnTile, 60, MapPropKind.Boulder).First();
             WalkTo(world, sink, TileCenter(boulder), TileSize * 1.5f, mirror);
             SelectEmptyHotbarSlot(world);
             StepTicks(world, 30);
@@ -228,7 +229,7 @@ public sealed class SurvivalBootstrapWorldTests
 
     private static Vector2 TileCenter((int X, int Y) tile) => new((tile.X + 0.5f) * TileSize, (tile.Y + 0.5f) * TileSize);
 
-    private static List<(int X, int Y)> FindProps(ChunkWorld2D world, (int X, int Y) center, int radius, MapPropType type)
+    private static List<(int X, int Y)> FindProps(ChunkWorld2D world, (int X, int Y) center, int radius, MapPropKind type)
     {
         List<(int X, int Y)> found = [];
         for (int dy = -radius; dy <= radius; dy++)

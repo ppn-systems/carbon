@@ -10,6 +10,7 @@ using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;
 using Carbon.Maps.Props;
 using Carbon.Maps.Streaming;
+using Carbon.Maps.Props.Growth;
 
 namespace Carbon.Maps.Networking;
 
@@ -166,7 +167,7 @@ public static class ChunkDeltaPacketMapper
             int ly = idx / Chunk2D.Size;
             bool isSolid = ((MapTileTraits)tileTraits[i] & MapTileTraits.Solid) != 0;
             MapTile tile = new(
-                (BiomeType)tileBiomes[i],
+                (BiomeKind)tileBiomes[i],
                 Elevation: 0f,
                 Temperature: 0f,
                 Moisture: 0f,
@@ -179,7 +180,7 @@ public static class ChunkDeltaPacketMapper
         for (int i = 0; i < plantedIndices.Length; i++)
         {
             int idx = plantedIndices[i];
-            MapPropType type = (MapPropType)plantedTypes[i];
+            MapPropKind type = (MapPropKind)plantedTypes[i];
             if ((uint)idx <= (uint)maxLocalIndex && MapProp.IsTree(type))
             {
                 delta.SetPlanted(idx % Chunk2D.Size, idx / Chunk2D.Size, type);
@@ -211,7 +212,7 @@ public static class ChunkDeltaPacketMapper
             }
 
             // The client keeps no growth timers or tree types: the server replicates every stage change.
-            delta.SetPropState(lx, ly, state, 0UL, new TreeGrowth(stage, MapPropType.None));
+            delta.SetPropState(lx, ly, state, 0UL, new TreeGrowth(stage, MapPropKind.None));
         }
 
         for (int i = 0; i < structCount; i++)
@@ -224,7 +225,7 @@ public static class ChunkDeltaPacketMapper
 
             int lx = idx % Chunk2D.Size;
             int ly = idx / Chunk2D.Size;
-            StructureTile blueprint = BuildingGrid.CreateBlueprint((StructureType)structTypes[i]);
+            StructureTile blueprint = BuildingGrid.CreateBlueprint((StructureKind)structTypes[i]);
             float durability = MathF.Max(0f, structDurabilities[i]);
             bool destroyed = durability <= 0f;
             PropDestructibility destructibility = new(
@@ -256,7 +257,7 @@ public static class ChunkDeltaPacketMapper
             }
 
             // Delivered quantities stay server-side; clients only render stage and progress.
-            ConstructionSite site = new((StructureType)siteTypes[i], (StructureRotation)siteRotations[i], siteOwnerIds[i], width, height, costEntries: 0)
+            ConstructionSite site = new((StructureKind)siteTypes[i], (StructureRotation)siteRotations[i], siteOwnerIds[i], width, height, costEntries: 0)
             {
                 Stage = stage,
                 WorkDone = MathF.Max(0f, siteWorkDone[i])
@@ -278,7 +279,7 @@ public static class ChunkDeltaPacketMapper
                 (byte)(offsets & 0x0F),
                 (byte)(offsets >> 4),
                 (StructureRotation)recordRotations[i],
-                (StructureType)recordFloorsBeneath[i]);
+                (StructureKind)recordFloorsBeneath[i]);
             delta.SetStructureRecord(idx % Chunk2D.Size, idx / Chunk2D.Size, record);
         }
 

@@ -9,6 +9,7 @@
         <ProjectReference Include="..\Carbon.Simulation\Carbon.Simulation.csproj" />
         <ProjectReference Include="..\Carbon.Combat\Carbon.Combat.csproj" />
         <ProjectReference Include="..\Carbon.Items\Carbon.Items.csproj" />
+        <ProjectReference Include="..\Carbon.Progression\Carbon.Progression.csproj" />
     </ItemGroup>
 
     <ItemGroup>

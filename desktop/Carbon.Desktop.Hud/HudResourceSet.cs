@@ -7,7 +7,7 @@ using Carbon.Desktop.Ui.Fonts;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.OpenGL.Abstractions;
 using Carbon.Graphics.OpenGL.Textures;
-using Carbon.Desktop.Ui.UiSkin;
+using Carbon.Desktop.Ui.Skin;
 
 namespace Carbon.Desktop.Hud;
 

@@ -8,5 +8,5 @@ namespace Carbon.Maps.Worlds;
 public readonly record struct HandCraftedPropPlacement(
     int TileX,
     int TileY,
-    MapPropType Type,
+    MapPropKind Type,
     float Scale);

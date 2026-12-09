@@ -9,7 +9,6 @@ using Carbon.AI.Threat;
 using Carbon.Application.World.Actors;
 using Carbon.Application.World.Commerce;
 using Carbon.Contracts.Entities;
-using Carbon.Items.Catalog;
 using Carbon.Maps.Building;
 using Carbon.Maps.Building.Construction;
 using Carbon.Maps.Building.Placement;
@@ -23,6 +22,8 @@ using Carbon.Simulation.ECS;
 using Carbon.Simulation.World;
 using FluentAssertions;
 using Xunit;
+using Carbon.Maps.Settlements.Buildings;
+using Carbon.Progression.Actors;
 
 namespace Carbon.Host.Tests;
 
@@ -94,11 +95,11 @@ public sealed class SettlementNpcSpawnerTests
     public void SpawnActor_Monster_GetsTheMonsterLayerAThreatTableAndAnAggressiveBrain()
     {
         Harness h = new();
-        NpcActorMeta meta = Meta(EntityKind.Monster, attackRange: 40f);
+        NpcActorProfile meta = Meta(EntityKind.Monster, attackRange: 40f);
 
         h.Spawner.SpawnActor(in meta);
 
-        (ulong netId, NpcActorMeta registered) = h.Actors.Single();
+        (ulong netId, NpcActorProfile registered) = h.Actors.Single();
         registered.Should().Be(meta);
         h.Simulation.TryGetEntityByNetworkId(netId, out Entity entity).Should().BeTrue();
         h.Simulation.Entities.GetCollider(entity).Layer.Should().Be(MonsterLayer);
@@ -114,7 +115,7 @@ public sealed class SettlementNpcSpawnerTests
     public void SpawnActor_Npc_IsPassiveOnTheNpcLayer()
     {
         Harness h = new();
-        NpcActorMeta meta = Meta(EntityKind.Npc, attackRange: 44f);
+        NpcActorProfile meta = Meta(EntityKind.Npc, attackRange: 44f);
 
         h.Spawner.SpawnActor(in meta);
 
@@ -145,7 +146,7 @@ public sealed class SettlementNpcSpawnerTests
         h.Actors.Count.Should().Be(actors);
         h.Dirty.Should().NotBeEmpty("built chunks are persisted");
         h.Actors.Values.Count(a => a.ArchetypeId == WorldActorCatalog.VillageGuard && Near(a.HomePos, centre, 3f)).Should().Be(1, "one guard per village, not one per chunk");
-        NpcActorMeta smith = h.Actors.Values.Single(a => a.ArchetypeId == WorldActorCatalog.MasterBlacksmith && Near(a.HomePos, centre, village.Radius));
+        NpcActorProfile smith = h.Actors.Values.Single(a => a.ArchetypeId == WorldActorCatalog.MasterBlacksmith && Near(a.HomePos, centre, village.Radius));
         h.Spawner.TryFindNpcTile(village, VillageBuildingRole.Smithy, out int sx, out int sy).Should().BeTrue();
         smith.HomePos.Should().Be(new Vector2((sx + 0.5f) * 32f, (sy + 0.5f) * 32f), "the blacksmith works at the smithy");
         bool anvilNear = false;
@@ -153,7 +154,7 @@ public sealed class SettlementNpcSpawnerTests
         {
             for (int dx = -1; dx <= 1; dx++)
             {
-                anvilNear |= h.Chunks.Buildings.TryGetStructure(sx + dx, sy + dy, out StructureTile t) && t.Type == StructureType.ForgeAnvil;
+                anvilNear |= h.Chunks.Buildings.TryGetStructure(sx + dx, sy + dy, out StructureTile t) && t.Type == StructureKind.ForgeAnvil;
             }
         }
 
@@ -170,7 +171,7 @@ public sealed class SettlementNpcSpawnerTests
 
         h.Spawner.PopulateAround(centre, radius: 2);
 
-        List<NpcActorMeta> traders = [.. h.Actors.Values.Where(a => a.TraderProfileId is not null && Near(a.HomePos, centre, village.Radius))];
+        List<NpcActorProfile> traders = [.. h.Actors.Values.Where(a => a.TraderProfileId is not null && Near(a.HomePos, centre, village.Radius))];
         traders.Should().HaveCount(6, "every village trader building plus the scroll merchant spawns its own trader");
         traders.Select(t => t.ArchetypeId).Should().BeEquivalentTo(
             [
@@ -224,7 +225,7 @@ public sealed class SettlementNpcSpawnerTests
                 for (int sx = -ring; sx <= ring; sx++)
                 {
                     PointOfInterest poi = generator.Landmarks.GetSite(sx, sy);
-                    if (poi.Type == PointOfInterestType.RiverVillage)
+                    if (poi.Type == PointOfInterestKind.RiverVillage)
                     {
                         bool hasSmithy = false;
                         foreach (VillagePlot plot in generator.Landmarks.GetLayout(sx, sy).Plots)
@@ -253,7 +254,7 @@ public sealed class SettlementNpcSpawnerTests
                 for (int sx = -ring; sx <= ring; sx++)
                 {
                     PointOfInterest poi = generator.Landmarks.GetSite(sx, sy);
-                    if (poi.Type != PointOfInterestType.RiverVillage)
+                    if (poi.Type != PointOfInterestKind.RiverVillage)
                     {
                         continue;
                     }
@@ -283,7 +284,7 @@ public sealed class SettlementNpcSpawnerTests
         throw new System.InvalidOperationException("No river village with all five trader buildings near the origin.");
     }
 
-    private static NpcActorMeta Meta(EntityKind kind, float attackRange) => new(
+    private static NpcActorProfile Meta(EntityKind kind, float attackRange) => new(
         kind, 3, "Test", 2, new Vector2(64f, 64f), 120f, 50f, 9f, 5f, 0U, 10U, attackRange);
 
     private sealed class Harness
@@ -311,7 +312,7 @@ public sealed class SettlementNpcSpawnerTests
 
         public ChunkWorld2D Chunks { get; } = new(new ProceduralWorldGenerator(1337UL), 32f, 0.0008f);
 
-        public Dictionary<ulong, NpcActorMeta> Actors { get; } = new();
+        public Dictionary<ulong, NpcActorProfile> Actors { get; } = new();
 
         public SettlementNpcSpawner Spawner { get; }
     }

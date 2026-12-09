@@ -29,7 +29,7 @@ public sealed class DesktopOptions
     /// Gets or sets an optional biome to frame on start (<c>CARBON_FOCUS_BIOME</c>): the camera starts on the
     /// nearest representative tile of it (see <c>BiomeLocator</c>). An explicit focus tile wins.
     /// </summary>
-    public BiomeType? FocusBiome { get; init; }
+    public BiomeKind? FocusBiome { get; init; }
 
     /// <summary>Gets or sets a value indicating whether to start zoomed out for macro inspection.</summary>
     public bool MacroView { get; init; }
@@ -225,6 +225,12 @@ public sealed class DesktopOptions
     public string ConfigCacheDirectory { get; init; } = DefaultConfigCacheDirectory();
 
     /// <summary>
+    /// Gets or sets the directory where server-synced community mod asset blobs and temporary session packs are
+    /// cached (<c>CARBON_SERVER_PACK_CACHE</c>, ADR-071).
+    /// </summary>
+    public string ServerAssetCacheDirectory { get; init; } = DefaultServerAssetCacheDirectory();
+
+    /// <summary>
     /// Gets or sets the root directory where local offline singleplayer worlds are stored (<c>CARBON_WORLDS_DIR</c>, ADR-064).
     /// </summary>
     public string WorldsDirectory { get; init; } = DefaultWorldsDirectory();
@@ -239,6 +245,18 @@ public sealed class DesktopOptions
     /// When <see langword="null"/>, <c>LocalWorld</c> searches next to the client executable and workspace build artifacts.
     /// </summary>
     public string? HostBinaryPath { get; init; }
+
+    /// <summary>
+    /// Gets or sets the optional community mod packs directory (<c>CARBON_MODS_DIR</c>, ADR-069).
+    /// Empty means check for a local <c>mods</c> folder next to executables or working directory.
+    /// </summary>
+    public string? ModsDirectory { get; init; }
+
+    /// <summary>
+    /// Resolves the configured <see cref="ModsDirectory"/> or returns an existing local <c>mods</c> directory if present.
+    /// </summary>
+    public string? ResolveEffectiveModsDirectory() =>
+        Carbon.Configuration.Modding.ModDirectoryLocator.Resolve(this.ModsDirectory);
 
     /// <summary>
     /// Parses desktop client options from standard <c>CARBON_*</c> environment variables.
@@ -264,7 +282,7 @@ public sealed class DesktopOptions
             focusY = py;
         }
 
-        BiomeType? focusBiome = Enum.TryParse(get("CARBON_FOCUS_BIOME"), ignoreCase: true, out BiomeType parsedBiome) &&
+        BiomeKind? focusBiome = Enum.TryParse(get("CARBON_FOCUS_BIOME"), ignoreCase: true, out BiomeKind parsedBiome) &&
             Enum.IsDefined(parsedBiome)
             ? parsedBiome
             : null;
@@ -326,6 +344,9 @@ public sealed class DesktopOptions
         string password = get("CARBON_PASSWORD") is { Length: > 0 } pass ? pass : "carbon123";
         string charName = get("CARBON_CHARACTER") is { Length: > 0 } ch ? ch.Trim() : "hero";
         string configCache = get("CARBON_CONFIG_CACHE") is { Length: > 0 } cache ? cache.Trim() : DefaultConfigCacheDirectory();
+        string serverAssetCache = get("CARBON_SERVER_PACK_CACHE") is { Length: > 0 } packCache
+            ? packCache.Trim()
+            : DefaultServerAssetCacheDirectory();
 
         return new DesktopOptions
         {
@@ -377,11 +398,13 @@ public sealed class DesktopOptions
             CharacterName = charName,
             CharacterBodyCode = get("CARBON_CHARACTER_BODY") is { Length: > 0 } body ? body.Trim() : null,
             ConfigCacheDirectory = configCache,
+            ServerAssetCacheDirectory = serverAssetCache,
             AccountFile = get("CARBON_ACCOUNT_FILE") is { Length: > 0 } accountFile ? accountFile.Trim() : DefaultAccountFile(),
             CustomServerEntry = string.Equals(get("CARBON_DEV_SERVERS"), "1", StringComparison.Ordinal),
             WorldsDirectory = get("CARBON_WORLDS_DIR") is { Length: > 0 } worldsDir ? worldsDir.Trim() : DefaultWorldsDirectory(),
             UserServersFile = get("CARBON_USER_SERVERS_FILE") is { Length: > 0 } userServers ? userServers.Trim() : DefaultUserServersFile(),
             HostBinaryPath = get("CARBON_HOST_BINARY") is { Length: > 0 } hostBinary ? hostBinary.Trim() : null,
+            ModsDirectory = get("CARBON_MODS_DIR") is { Length: > 0 } modsDir ? modsDir.Trim() : null,
         };
     }
 
@@ -390,6 +413,9 @@ public sealed class DesktopOptions
 
     private static string DefaultConfigCacheDirectory() =>
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Carbon", "config-cache");
+
+    private static string DefaultServerAssetCacheDirectory() =>
+        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Carbon", "cache", "server-packs");
 
     private static string DefaultWorldsDirectory() =>
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Carbon", "worlds");

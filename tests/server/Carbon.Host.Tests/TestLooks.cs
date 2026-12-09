@@ -1,7 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.Contracts.Identity;
-using Carbon.Items.Races;
+using Carbon.Progression.Races;
 
 namespace Carbon.Host.Tests;
 

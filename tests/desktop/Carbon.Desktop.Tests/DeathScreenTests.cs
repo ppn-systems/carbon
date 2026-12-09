@@ -7,8 +7,6 @@ using System.Runtime.CompilerServices;
 using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Contracts.Common;
-using Carbon.Contracts.Items;
-using Carbon.Contracts.Items.S2C;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Gameplay.Input;
@@ -21,6 +19,10 @@ using Carbon.Graphics.OpenGL.Abstractions;
 using FluentAssertions;
 using NSubstitute;
 using Xunit;
+using Carbon.Desktop.Hud.Banners;
+using Carbon.Desktop.Hud.Settings;
+using Carbon.Contracts.Entities;
+using Carbon.Contracts.Entities.S2C;
 
 namespace Carbon.Desktop.Tests;
 
@@ -33,7 +35,7 @@ public sealed class DeathScreenTests : IDisposable
     private const int Width = 1280;
     private const int Height = 720;
 
-    private readonly HudOverlayRenderer _hud = new(Substitute.For<IGraphicsDevice>(), Substitute.For<IVectorArtStore>());
+    private readonly HudOverlayRenderer _hud = new(Substitute.For<IGraphicsDevice>(), Substitute.For<IVectorArtLibrary>());
 
     public void Dispose() => _hud.Dispose();
 

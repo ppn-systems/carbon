@@ -35,6 +35,10 @@ using Carbon.Maps.Landmarks;
 using Carbon.Maps.Props;
 using Carbon.Maps.Streaming;
 using Carbon.Desktop.Abstractions.Audio;
+using Carbon.Desktop.VectorArt.Rendering;
+using Carbon.Desktop.Rendering.World.Terrain;
+using Carbon.Desktop.Rendering.World.Actors;
+using Carbon.Desktop.Rendering.World.Structures;
 
 namespace Carbon.Desktop.Rendering.World;
 
@@ -60,8 +64,8 @@ public sealed partial class WorldSceneRenderer : IDisposable
     private GraphicsQuality? _qualityChoice;
     private PostPassPlan _plan = PostPassPlan.For(GraphicsQuality.Low);
     private readonly Atmosphere _atmosphere;
-    private readonly IVectorArtStore? _art;
-    private readonly WorldActorRenderer _actors;
+    private IVectorArtLibrary? _art;
+    private WorldActorRenderer _actors;
     private readonly CombatFeedbackTracker _feedback = new();
     private readonly ImpactPresenter _impact = new();
     private readonly FoliageTrampleCache _trample = new();
@@ -78,8 +82,9 @@ public sealed partial class WorldSceneRenderer : IDisposable
     private readonly List<GroundRenderItem> _groundSortList = new(2048);
     private readonly List<CanopyRenderItem> _canopySortList = new(1024);
     private readonly List<DestroyedPropRenderItem> _remnantList = new(512);
-    private readonly List<DamagedPropHudMarker> _damagedProps = new(64);
+    private readonly List<DamagedPropOverlayMarker> _damagedProps = new(64);
 
+    private string[] _modVfxDirectories;
     private PointOfInterestResolver? _landmarks;
     private ulong _boundSeed;
     private float _animTime;
@@ -93,15 +98,19 @@ public sealed partial class WorldSceneRenderer : IDisposable
     /// <param name="device">Graphics device the world renders with.</param>
     /// <param name="options">Client rendering/atmosphere options.</param>
     /// <param name="artRepository">Optional injected declarative vector-art repository (DIP).</param>
+    /// <param name="modAssets">Optional pre-discovered client mod asset directories from composition root (DIP).</param>
     public WorldSceneRenderer(
         IGraphicsDevice device,
         DesktopOptions options,
-        IVectorArtStore? artRepository = null)
+        IVectorArtLibrary? artRepository = null,
+        ModAssetRoots? modAssets = null)
     {
         _device = device ?? throw new ArgumentNullException(nameof(device));
         ArgumentNullException.ThrowIfNull(options);
 
-        _art = artRepository ?? VectorArtLibrary.LoadOrDefault();
+        ModAssetRoots resolvedMods = modAssets ?? ModAssetRoots.Discover(options.ResolveEffectiveModsDirectory());
+        _modVfxDirectories = [.. resolvedMods.Vfx];
+        _art = artRepository ?? VectorArtLibrary.LoadOrDefault(overlayDirectories: resolvedMods.Art);
         _actors = new WorldActorRenderer(_art);
         _atmosphere = new Atmosphere(options.StartHour, options.DayLengthSeconds, options.WeatherRainOverride);
         _qualityOverride = options.GraphicsQualityOverride;
@@ -151,7 +160,29 @@ public sealed partial class WorldSceneRenderer : IDisposable
     public float RainIntensity => _atmosphere.Rain;
 
     /// <summary>Gets the declarative vector-art repository shared with HUD widgets.</summary>
-    public IVectorArtStore? VectorArt => _art;
+    public IVectorArtLibrary? VectorArt => _art;
+
+    /// <summary>
+    /// Hot-reloads vector art, actor rigs, terrain sprites, and VFX sheets from active mod overlays on the render
+    /// thread (ADR-071).
+    /// </summary>
+    public void ReloadModAssets(ModAssetRoots modAssets)
+    {
+        ArgumentNullException.ThrowIfNull(modAssets);
+        ObjectDisposedException.ThrowIf(_disposed, this);
+
+        _modVfxDirectories = [.. modAssets.Vfx];
+        _art = VectorArtLibrary.LoadOrDefault(overlayDirectories: modAssets.Art);
+        _actors = new WorldActorRenderer(_art);
+
+        if (_gpuReady)
+        {
+            _vfxLibrary?.Dispose();
+            _vfxLibrary = SpriteVfxLibrary.Load(_device, _modVfxDirectories);
+            _terrainRenderer.Dispose();
+            _terrainRenderer = new ChunkTerrainRenderer(_device, _art);
+        }
+    }
 
     /// <summary>Gets the combat &amp; gathering feedback tracker shared with HUD target unit frames.</summary>
     public CombatFeedbackTracker FeedbackTracker => _feedback;
@@ -758,7 +789,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
         ObjectDisposedException.ThrowIf(_disposed, this);
         _geometryBatch = new GeometryBatch(_device);
         _terrainRenderer = new ChunkTerrainRenderer(_device, _art);
-        _vfxLibrary = SpriteVfxLibrary.Load(_device);
+        _vfxLibrary = SpriteVfxLibrary.Load(_device, _modVfxDirectories);
         _gpuRenderer = _device.Capabilities?.Renderer;
         _gpuReady = true;
         this.RefreshQuality();

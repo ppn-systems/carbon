@@ -41,7 +41,7 @@ public sealed class ClientReachTests
     public void IsAnvilInReach_AnvilTilesAway_CountsWithinTheServersFiveTiles(int tilesAway, bool expected)
     {
         BuildingGrid grid = new();
-        grid.ForcePlaceStructure(tilesAway, 0, StructureType.ForgeAnvil);
+        grid.ForcePlaceStructure(tilesAway, 0, StructureKind.ForgeAnvil);
 
         MultiplayerSession.IsAnvilInReach(grid, new Vector2(0.5f * TileSize, 0.5f * TileSize), TileSize).Should().Be(expected);
     }
@@ -50,7 +50,7 @@ public sealed class ClientReachTests
     public void IsAnvilInReach_Workbench_DoesNotCount()
     {
         BuildingGrid grid = new();
-        grid.ForcePlaceStructure(1, 0, StructureType.Workbench);
+        grid.ForcePlaceStructure(1, 0, StructureKind.Workbench);
 
         MultiplayerSession.IsAnvilInReach(grid, new Vector2(0.5f * TileSize, 0.5f * TileSize), TileSize).Should().BeFalse();
     }

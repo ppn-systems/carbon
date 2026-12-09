@@ -71,7 +71,7 @@ internal sealed class MinimapTerrainCache
     /// <returns>The number of chunks baked by this call.</returns>
     public int Prepare(
         ChunkWorld2D world,
-        IVectorArtStore? art,
+        IVectorArtLibrary? art,
         (int MinX, int MinY, int MaxX, int MaxY) range,
         IMinimapTextureSink sink,
         int maxBakes)

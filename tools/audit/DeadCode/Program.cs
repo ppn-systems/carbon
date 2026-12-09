@@ -23,7 +23,7 @@ using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.MSBuild;
 
-namespace Carbon.Tools.Audit.DeadCode;
+namespace DeadCode;
 
 internal static class Program
 {

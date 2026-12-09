@@ -63,10 +63,10 @@ public sealed class GameplayCommandSenderTests
     {
         RecordingTransport transport = new();
 
-        await new GameplayCommandSender(transport).SendStructurePlaceAsync(-3, 8, StructureType.WoodDoor, StructureRotation.East);
+        await new GameplayCommandSender(transport).SendStructurePlaceAsync(-3, 8, StructureKind.WoodDoor, StructureRotation.East);
 
         transport.Sent.Should().ContainSingle().Which.Should().Be(
-            new Sent("tcp", null, null, $"place -3 8 {(byte)StructureType.WoodDoor} {(byte)StructureRotation.East}"));
+            new Sent("tcp", null, null, $"place -3 8 {(byte)StructureKind.WoodDoor} {(byte)StructureRotation.East}"));
     }
 
     [Fact]

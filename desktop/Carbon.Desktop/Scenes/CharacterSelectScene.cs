@@ -15,7 +15,7 @@ using Carbon.Desktop.Menu;
 using Carbon.Desktop.Ui.Menu.Forms;
 using Carbon.Desktop.Ui.Menu.Widgets;
 using Carbon.Desktop.Ui.Fonts;
-using Carbon.Desktop.Ui.UiSkin;
+using Carbon.Desktop.Ui.Skin;
 using Carbon.Desktop.VectorArt;
 using Carbon.Desktop.VectorArt.Animation;
 using Carbon.Desktop.VectorArt.Characters;
@@ -28,11 +28,13 @@ using Carbon.Graphics.Batching.Sprites;
 using Carbon.Graphics.Fonts.Rendering;
 using Carbon.Graphics.OpenGL.Abstractions;
 using Carbon.Graphics.Scenes.Base;
-using Carbon.Graphics.Scenes.Management;
+using Carbon.Graphics.Scenes.Director;
 using Carbon.Graphics.Windowing.Abstractions;
 using Carbon.Graphics.Windowing.Input;
-using Carbon.Items.Races;
+using Carbon.Progression.Races;
 using Carbon.Desktop.Ui.Menu;
+using Carbon.Desktop.VectorArt.Rendering;
+using Carbon.Desktop.Ui.Menu.Forms.Character;
 
 namespace Carbon.Desktop.Scenes;
 
@@ -58,7 +60,7 @@ public sealed class CharacterSelectScene : GameScene
 
     private GeometryBatch? _geometryBatch;
     private NineSliceUiSkin? _uiSkin;
-    private IVectorArtStore? _vectorArt;
+    private IVectorArtLibrary? _vectorArt;
     private IInputState? _boundInput;
 
     private bool _enteringWorld;
@@ -74,6 +76,7 @@ public sealed class CharacterSelectScene : GameScene
     private readonly CachedText _headerText = new();
     private readonly CachedText _dossierText = new();
     private readonly CachedText[] _rosterRowText = [new(), new(), new(), new()];
+    private int _appliedModAssetsVersion;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="CharacterSelectScene"/> class.
@@ -142,7 +145,8 @@ public sealed class CharacterSelectScene : GameScene
         _flow.Ui.EnsureFonts(() => new ScaledFontCache(scale => GameFontLoader.LoadFontSet(device, locale: null, scale)));
         _flow.Ui.ReloadChoice();
         this.ApplyScale(context.WindowWidth, context.WindowHeight);
-        _vectorArt = VectorArtLibrary.LoadOrDefault();
+        _vectorArt = VectorArtLibrary.LoadOrDefault(overlayDirectories: _flow.ModAssets.Art);
+        _appliedModAssetsVersion = _flow.ModAssetsVersion;
     }
 
     /// <inheritdoc/>
@@ -179,6 +183,12 @@ public sealed class CharacterSelectScene : GameScene
     {
         ArgumentNullException.ThrowIfNull(context);
         base.Update(context, dt);
+        _ = _flow.PollModAssetRefresh();
+        if (_appliedModAssetsVersion != _flow.ModAssetsVersion)
+        {
+            _appliedModAssetsVersion = _flow.ModAssetsVersion;
+            _vectorArt = VectorArtLibrary.LoadOrDefault(overlayDirectories: _flow.ModAssets.Art);
+        }
 
         _elapsed += (float)dt;
         _frameDt = (float)dt;

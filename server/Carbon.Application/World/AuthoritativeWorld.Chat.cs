@@ -10,6 +10,7 @@ using Carbon.Application.World.Players;
 using Carbon.Application.World.Replication.Messages;
 using Carbon.Contracts.Social;
 using Carbon.Economy.Currency;
+using Carbon.Abstractions.World.Commerce;
 
 namespace Carbon.Application.World;
 
@@ -58,7 +59,7 @@ public sealed partial class AuthoritativeWorld : INearbyPlayerQuery, IDiamondFee
     }
 
     /// <summary>Gets the gold it costs to found a guild (<c>economy.json → guild.createGold</c>, ADR-060).</summary>
-    public long GuildCreateGold => _economy?.Config.Guild.CreateGold ?? new Carbon.Economy.Config.GuildRules().CreateGold;
+    public long GuildCreateGold => _economy?.Config.Guild.CreateGold ?? new Carbon.Economy.Config.GuildConfig().CreateGold;
 
     /// <summary>Applies the queued diamond and gold fees, all or nothing each. Call on the tick, under the world lock.</summary>
     private void DrainFeeChargesLocked()

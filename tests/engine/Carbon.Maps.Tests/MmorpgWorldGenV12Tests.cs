@@ -20,13 +20,13 @@ namespace Carbon.Maps.Tests;
 
 public sealed class MmorpgWorldGenV12Tests
 {
-    private static readonly PointOfInterestType[] s_expectedPois =
+    private static readonly PointOfInterestKind[] s_expectedPois =
     [
-        PointOfInterestType.RiverVillage,
-        PointOfInterestType.MountainShrine,
-        PointOfInterestType.DesertVillage,
-        PointOfInterestType.SnowVillage,
-        PointOfInterestType.SwampVillage,
+        PointOfInterestKind.RiverVillage,
+        PointOfInterestKind.MountainShrine,
+        PointOfInterestKind.DesertVillage,
+        PointOfInterestKind.SnowVillage,
+        PointOfInterestKind.SwampVillage,
     ];
 
     [Fact]
@@ -60,7 +60,7 @@ public sealed class MmorpgWorldGenV12Tests
                     y,
                     x,
                     y,
-                    BiomeType.AncientForest,
+                    BiomeKind.AncientForest,
                     elevation: 0.52f,
                     foliageDensity: 0.88f,
                     mineralNoise: 0.20f,
@@ -100,13 +100,13 @@ public sealed class MmorpgWorldGenV12Tests
     [Fact]
     public void Props_EnforceHarvestTiers_IndestructibleShrines_AndTickRespawn()
     {
-        MapProp shrine = MapProp.Create(MapPropType.AncientShrine, 1, 1, 48f, 48f, 24f, isSolid: true, 0x818CF8FFu, 0x4338CAFFu, 1.2f);
+        MapProp shrine = MapProp.Create(MapPropKind.AncientShrine, 1, 1, 48f, 48f, 24f, isSolid: true, 0x818CF8FFu, 0x4338CAFFu, 1.2f);
         Assert.False(shrine.Destructibility.IsDestructible);
 
-        MapProp gold = MapProp.Create(MapPropType.GoldVein, 2, 2, 80f, 80f, 20f, isSolid: true, 0xFFD700FFu, 0xB8860BFFu, 1f);
+        MapProp gold = MapProp.Create(MapPropKind.GoldVein, 2, 2, 80f, 80f, 20f, isSolid: true, 0xFFD700FFu, 0xB8860BFFu, 1f);
         Assert.Equal((byte)3, gold.Destructibility.HarvestTier);
 
-        MapProp bush = MapProp.Create(MapPropType.Bush, 3, 3, 112f, 112f, 14f, isSolid: false, 0x22C55EFFu, 0x15803DFFu, 1f);
+        MapProp bush = MapProp.Create(MapPropKind.Bush, 3, 3, 112f, 112f, 14f, isSolid: false, 0x22C55EFFu, 0x15803DFFu, 1f);
         Assert.Equal((byte)0, bush.Destructibility.HarvestTier);
 
         ChunkWorld2D world = new(new ProceduralWorldGenerator(42UL), tileSize: 32f);
@@ -199,8 +199,8 @@ public sealed class MmorpgWorldGenV12Tests
 
         Chunk2D chunk = world.GetOrCreateChunk(0, 0);
         _ = chunk.RemoveProps(static p => p.LocalTileX == 10 && p.LocalTileY == 10);
-        chunk.SetTile(10, 10, new MapTile(BiomeType.ShallowWater, 0.10f, 0.5f, 0.5f, false, 0));
-        StructureTile bridge = BuildingGrid.CreateBlueprint(StructureType.WoodBridge);
+        chunk.SetTile(10, 10, new MapTile(BiomeKind.ShallowWater, 0.10f, 0.5f, 0.5f, false, 0));
+        StructureTile bridge = BuildingGrid.CreateBlueprint(StructureKind.WoodBridge);
         world.Buildings.PlaceStructure(10, 10, in bridge);
 
         Assert.True(world.IsBridgeAtWorld(10, 10));

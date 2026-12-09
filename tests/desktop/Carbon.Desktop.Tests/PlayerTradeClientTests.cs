@@ -17,6 +17,7 @@ using Carbon.Items.Catalog;
 using Carbon.Items.Enchanting;
 using FluentAssertions;
 using Xunit;
+using Carbon.Desktop.Hud.Text;
 
 namespace Carbon.Desktop.Tests;
 
@@ -175,8 +176,8 @@ public sealed class PlayerTradeClientTests
     [Fact]
     public void InviteNotice_SitsDirectlyAboveTheMinimap_WhichMovesDownForIt()
     {
-        const float Inset = TradeInviteWidget.ColumnInset;
-        RectangleF notice = TradeInviteWidget.Rect(1280);
+        const float Inset = PlayerTradeInviteWidget.ColumnInset;
+        RectangleF notice = PlayerTradeInviteWidget.Rect(1280);
         RectangleF minimap = HudLayout.GetMinimapFrameRect(1280, Inset);
         (notice.X, notice.Width).Should().Be((minimap.X, minimap.Width), "the notice spans the minimap column");
         notice.Y.Should().Be(HudLayout.GetMinimapFrameRect(1280).Y, "it takes the minimap's place at the top");
@@ -184,9 +185,9 @@ public sealed class PlayerTradeClientTests
         Overlaps(notice, minimap).Should().BeFalse("the notice does not cover the map");
         HudLayout.GetClockRect(1280, showMinimap: true, Inset).Y.Should().Be(HudLayout.GetClockRect(1280, showMinimap: true).Y + Inset, "the whole column moves down");
         HudLayout.GetToastTop(1280, showMinimap: true, statusRows: 1, Inset).Should().Be(HudLayout.GetToastTop(1280, showMinimap: true, statusRows: 1) + Inset);
-        notice.Contains(new Vector2(TradeInviteWidget.AcceptRect(1280).X + 1f, TradeInviteWidget.AcceptRect(1280).Y + 1f)).Should().BeTrue();
-        TradeInviteWidget.DeclineRect(1280).Right.Should().BeLessThanOrEqualTo(notice.Right);
-        TradeInviteWidget.NameRect(1280).Right.Should().BeLessThan(TradeInviteWidget.AcceptRect(1280).X);
+        notice.Contains(new Vector2(PlayerTradeInviteWidget.AcceptRect(1280).X + 1f, PlayerTradeInviteWidget.AcceptRect(1280).Y + 1f)).Should().BeTrue();
+        PlayerTradeInviteWidget.DeclineRect(1280).Right.Should().BeLessThanOrEqualTo(notice.Right);
+        PlayerTradeInviteWidget.NameRect(1280).Right.Should().BeLessThan(PlayerTradeInviteWidget.AcceptRect(1280).X);
     }
 
     [Fact]

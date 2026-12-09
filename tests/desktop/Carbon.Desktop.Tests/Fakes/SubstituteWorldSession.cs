@@ -5,7 +5,7 @@ using NSubstitute;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
-using Carbon.Items.Progression;
+using Carbon.Progression.Characters;
 
 namespace Carbon.Desktop.Tests.Fakes;
 
@@ -28,11 +28,11 @@ internal sealed class SubstituteWorldSession : IWorldSession
 
     global::System.Boolean global::Carbon.Desktop.Abstractions.Identity.IAuthenticationGateway.IsAuthenticated => this.Inner.IsAuthenticated;
 
-    global::System.Threading.Tasks.Task<global::Carbon.Desktop.Abstractions.Identity.AuthOutcome> global::Carbon.Desktop.Abstractions.Identity.IAuthenticationGateway.LoginAsync(global::System.String host, global::System.UInt16 tcpPort, global::System.String username, global::System.String password, global::System.Threading.CancellationToken ct) => this.Inner.LoginAsync(host, tcpPort, username, password, ct);
+    global::System.Threading.Tasks.Task<global::Carbon.Desktop.Abstractions.Identity.AuthenticationOutcome> global::Carbon.Desktop.Abstractions.Identity.IAuthenticationGateway.LoginAsync(global::System.String host, global::System.UInt16 tcpPort, global::System.String username, global::System.String password, global::System.Threading.CancellationToken ct) => this.Inner.LoginAsync(host, tcpPort, username, password, ct);
 
-    global::System.Threading.Tasks.Task<global::Carbon.Desktop.Abstractions.Identity.AuthOutcome> global::Carbon.Desktop.Abstractions.Identity.IAuthenticationGateway.RegisterAsync(global::System.String host, global::System.UInt16 tcpPort, global::System.String username, global::System.String password, global::System.Threading.CancellationToken ct) => this.Inner.RegisterAsync(host, tcpPort, username, password, ct);
+    global::System.Threading.Tasks.Task<global::Carbon.Desktop.Abstractions.Identity.AuthenticationOutcome> global::Carbon.Desktop.Abstractions.Identity.IAuthenticationGateway.RegisterAsync(global::System.String host, global::System.UInt16 tcpPort, global::System.String username, global::System.String password, global::System.Threading.CancellationToken ct) => this.Inner.RegisterAsync(host, tcpPort, username, password, ct);
 
-    global::System.Threading.Tasks.Task<global::Carbon.Desktop.Abstractions.Identity.AuthOutcome> global::Carbon.Desktop.Abstractions.Identity.IAuthenticationGateway.LoginWithTokenAsync(global::System.String host, global::System.UInt16 tcpPort, global::Nalix.Abstractions.Primitives.Bytes32 token, global::System.Threading.CancellationToken ct) => this.Inner.LoginWithTokenAsync(host, tcpPort, token, ct);
+    global::System.Threading.Tasks.Task<global::Carbon.Desktop.Abstractions.Identity.AuthenticationOutcome> global::Carbon.Desktop.Abstractions.Identity.IAuthenticationGateway.LoginWithTokenAsync(global::System.String host, global::System.UInt16 tcpPort, global::Nalix.Abstractions.Primitives.Bytes32 token, global::System.Threading.CancellationToken ct) => this.Inner.LoginWithTokenAsync(host, tcpPort, token, ct);
 
     global::System.Threading.Tasks.Task<global::Carbon.Desktop.Abstractions.Identity.RememberTokenGrant?> global::Carbon.Desktop.Abstractions.Identity.IAuthenticationGateway.RequestRememberTokenAsync(global::System.Threading.CancellationToken ct) => this.Inner.RequestRememberTokenAsync(ct);
 
@@ -50,22 +50,24 @@ internal sealed class SubstituteWorldSession : IWorldSession
 
     global::Carbon.Desktop.Abstractions.Session.SessionLinkState global::Carbon.Desktop.Abstractions.Session.IConnectionStatus.LinkState => this.Inner.LinkState;
 
-    global::System.Threading.Tasks.Task<global::System.Collections.Generic.IReadOnlyList<global::Carbon.Desktop.Abstractions.Identity.CharacterRosterEntry>> global::Carbon.Desktop.Abstractions.Identity.ICharacterRosterService.ListCharactersAsync(global::System.Threading.CancellationToken ct) => this.Inner.ListCharactersAsync(ct);
+    global::System.Threading.Tasks.Task<global::System.Collections.Generic.IReadOnlyList<global::Carbon.Desktop.Abstractions.Identity.CharacterRosterEntry>> global::Carbon.Desktop.Abstractions.Identity.ICharacterRosterGateway.ListCharactersAsync(global::System.Threading.CancellationToken ct) => this.Inner.ListCharactersAsync(ct);
 
-    global::System.Threading.Tasks.Task<(global::System.Boolean, global::System.String)> global::Carbon.Desktop.Abstractions.Identity.ICharacterRosterService.CreateCharacterAsync(global::System.String characterName, global::Carbon.Contracts.Identity.CharacterLook look, global::System.Threading.CancellationToken ct) => this.Inner.CreateCharacterAsync(characterName, look, ct);
+    global::System.Threading.Tasks.Task<(global::System.Boolean, global::System.String)> global::Carbon.Desktop.Abstractions.Identity.ICharacterRosterGateway.CreateCharacterAsync(global::System.String characterName, global::Carbon.Contracts.Identity.CharacterLook look, global::System.Threading.CancellationToken ct) => this.Inner.CreateCharacterAsync(characterName, look, ct);
 
-    global::System.Threading.Tasks.Task<(global::System.Boolean, global::System.String)> global::Carbon.Desktop.Abstractions.Identity.ICharacterRosterService.EnterWorldAsync(global::System.Guid characterId, global::System.Threading.CancellationToken ct) => this.Inner.EnterWorldAsync(characterId, ct);
+    global::System.Threading.Tasks.Task<(global::System.Boolean, global::System.String)> global::Carbon.Desktop.Abstractions.Identity.ICharacterRosterGateway.EnterWorldAsync(global::System.Guid characterId, global::System.Threading.CancellationToken ct) => this.Inner.EnterWorldAsync(characterId, ct);
 
     global::System.String global::Carbon.Desktop.Abstractions.Identity.ICharacterProfile.ActiveCharacterName => this.Inner.ActiveCharacterName;
 
     global::Carbon.Contracts.Identity.CharacterLook global::Carbon.Desktop.Abstractions.Identity.ICharacterProfile.LocalPlayerLook => this.Inner.LocalPlayerLook;
-    global::Carbon.Desktop.Abstractions.Configuration.SyncedRaceCatalog global::Carbon.Desktop.Abstractions.Identity.ICharacterProfile.Races => this.Inner.Races;
+    global::Carbon.Desktop.Abstractions.Configuration.Synced.SyncedRaceCatalog global::Carbon.Desktop.Abstractions.Identity.ICharacterProfile.Races => this.Inner.Races;
 
-    global::Carbon.Desktop.Abstractions.Configuration.SyncedItemCatalog global::Carbon.Desktop.Abstractions.World.IWorldInventoryView.Items => this.Inner.Items;
+    global::Carbon.Desktop.Abstractions.Configuration.Synced.SyncedItemCatalog global::Carbon.Desktop.Abstractions.World.IWorldInventoryView.Items => this.Inner.Items;
 
-    global::Carbon.Desktop.Abstractions.Configuration.SyncedFoodCatalog global::Carbon.Desktop.Abstractions.World.IWorldInventoryView.Foods => this.Inner.Foods;
+    global::Carbon.Desktop.Abstractions.Configuration.Synced.SyncedFoodCatalog global::Carbon.Desktop.Abstractions.World.IWorldInventoryView.Foods => this.Inner.Foods;
 
-    global::Carbon.Desktop.Abstractions.Configuration.SyncedProgressionConfig global::Carbon.Desktop.Abstractions.World.IWorldCombatView.Progression => this.Inner.Progression;
+    global::Carbon.Desktop.Abstractions.Configuration.Synced.SyncedProgressionConfig global::Carbon.Desktop.Abstractions.World.IWorldCombatView.Progression => this.Inner.Progression;
+
+    global::Carbon.Desktop.Abstractions.Configuration.Synced.SyncedSkillCatalog global::Carbon.Desktop.Abstractions.World.IWorldCombatView.Skills => this.Inner.Skills;
 
     global::Carbon.Maps.Streaming.ChunkWorld2D global::Carbon.Desktop.Abstractions.World.IWorldTerrainView.ChunkWorld => this.Inner.ChunkWorld;
 
@@ -213,15 +215,15 @@ internal sealed class SubstituteWorldSession : IWorldSession
 
     void global::Carbon.Desktop.Abstractions.World.IWorldTerrainView.DrainDirtyChunks(global::System.Collections.Generic.List<(global::System.Int32, global::System.Int32)> destination) => this.Inner.DrainDirtyChunks(destination);
 
-    void global::Carbon.Desktop.Abstractions.World.IWorldEconomyView.DrainHudNotifications(global::System.Collections.Generic.List<global::Carbon.Desktop.Abstractions.World.HudNotice> destination) => this.Inner.DrainHudNotifications(destination);
+    void global::Carbon.Desktop.Abstractions.World.IWorldEconomyView.DrainHudNotifications(global::System.Collections.Generic.List<global::Carbon.Desktop.Abstractions.Hud.HudNotice> destination) => this.Inner.DrainHudNotifications(destination);
 
     void global::Carbon.Desktop.Abstractions.World.IWorldConstructionView.CopyConstructionMarkers(global::System.Collections.Generic.List<global::Carbon.Desktop.Abstractions.World.Construction.ConstructionMarker> destination) => this.Inner.CopyConstructionMarkers(destination);
 
-    global::Carbon.Maps.Building.Placement.BuildOutcomeCode global::Carbon.Desktop.Abstractions.World.IWorldConstructionView.PreviewPlacement(global::System.Int32 tileX, global::System.Int32 tileY, global::Carbon.Maps.Building.Structures.StructureType type, global::Carbon.Maps.Building.Structures.StructureRotation rotation, out global::System.Int32 width, out global::System.Int32 height) => this.Inner.PreviewPlacement(tileX, tileY, type, rotation, out width, out height);
+    global::Carbon.Maps.Building.Placement.BuildOutcomeCode global::Carbon.Desktop.Abstractions.World.IWorldConstructionView.PreviewPlacement(global::System.Int32 tileX, global::System.Int32 tileY, global::Carbon.Maps.Building.Structures.StructureKind type, global::Carbon.Maps.Building.Structures.StructureRotation rotation, out global::System.Int32 width, out global::System.Int32 height) => this.Inner.PreviewPlacement(tileX, tileY, type, rotation, out width, out height);
 
-    global::Carbon.Items.Catalog.NpcCapabilities global::Carbon.Desktop.Abstractions.World.INpcCapabilityLookup.GetNpcCapabilities(global::System.UInt16 archetypeId) => this.Inner.GetNpcCapabilities(archetypeId);
+    global::Carbon.Progression.Actors.NpcCapabilities global::Carbon.Desktop.Abstractions.World.INpcCapabilityLookup.GetNpcCapabilities(global::System.UInt16 archetypeId) => this.Inner.GetNpcCapabilities(archetypeId);
 
-    global::Carbon.Desktop.Abstractions.World.IRepairSession global::Carbon.Desktop.Abstractions.World.IGameplayController.Repair => this.Inner.Repair;
+    global::Carbon.Desktop.Abstractions.World.Repair.IRepairSession global::Carbon.Desktop.Abstractions.World.IGameplayController.Repair => this.Inner.Repair;
 
     global::Carbon.Desktop.Abstractions.World.Smelting.IFurnaceSession global::Carbon.Desktop.Abstractions.World.IGameplayController.Smelting => this.Inner.Smelting;
     global::Carbon.Desktop.Abstractions.World.PlayerTrade.IPlayerTradeSession global::Carbon.Desktop.Abstractions.World.IGameplayController.PlayerTrade => this.Inner.PlayerTrade;
@@ -244,9 +246,9 @@ internal sealed class SubstituteWorldSession : IWorldSession
 
     global::System.Boolean global::Carbon.Desktop.Abstractions.World.IGameplayController.TryHarvestNearbyProp(out (global::System.Int32, global::System.Int32) modifiedChunk) => this.Inner.TryHarvestNearbyProp(out modifiedChunk);
 
-    global::System.Boolean global::Carbon.Desktop.Abstractions.World.IGameplayController.TryPlaceStructure(global::System.Int32 tileX, global::System.Int32 tileY, global::Carbon.Maps.Building.Structures.StructureType structureType, global::Carbon.Maps.Building.Structures.StructureRotation rotation) => this.Inner.TryPlaceStructure(tileX, tileY, structureType, rotation);
+    global::System.Boolean global::Carbon.Desktop.Abstractions.World.IGameplayController.TryPlaceStructure(global::System.Int32 tileX, global::System.Int32 tileY, global::Carbon.Maps.Building.Structures.StructureKind structureType, global::Carbon.Maps.Building.Structures.StructureRotation rotation) => this.Inner.TryPlaceStructure(tileX, tileY, structureType, rotation);
 
-    global::System.Boolean global::Carbon.Desktop.Abstractions.World.IGameplayController.TryPlaceStructureBatch(global::System.ReadOnlySpan<(global::System.Int32 X, global::System.Int32 Y)> tiles, global::Carbon.Maps.Building.Structures.StructureType structureType, global::Carbon.Maps.Building.Structures.StructureRotation rotation) => false;
+    global::System.Boolean global::Carbon.Desktop.Abstractions.World.IGameplayController.TryPlaceStructureBatch(global::System.ReadOnlySpan<(global::System.Int32 X, global::System.Int32 Y)> tiles, global::Carbon.Maps.Building.Structures.StructureKind structureType, global::Carbon.Maps.Building.Structures.StructureRotation rotation) => false;
 
     global::System.Boolean global::Carbon.Desktop.Abstractions.World.IGameplayController.TryToggleDoor(global::System.Int32 tileX, global::System.Int32 tileY) => this.Inner.TryToggleDoor(tileX, tileY);
 
@@ -286,11 +288,21 @@ internal sealed class SubstituteWorldSession : IWorldSession
 
     global::System.Boolean global::Carbon.Desktop.Abstractions.World.IGameplayController.TryToggleRest() => this.Inner.TryToggleRest();
 
-    global::System.Boolean global::Carbon.Desktop.Abstractions.World.IGameplayController.TryRequestRespawn(global::Carbon.Contracts.Items.RespawnMode mode) => this.Inner.TryRequestRespawn(mode);
+    global::System.Boolean global::Carbon.Desktop.Abstractions.World.IGameplayController.TryRequestRespawn(global::Carbon.Contracts.Entities.RespawnMode mode) => this.Inner.TryRequestRespawn(mode);
 
     global::Carbon.Configuration.Catalog.ConfigCatalog? global::Carbon.Desktop.Abstractions.Configuration.IGameConfigSource.GameConfig => this.Inner.GameConfig;
 
     global::Carbon.Maps.Generators.ProceduralWorldGenerator? global::Carbon.Desktop.Abstractions.Configuration.IGameConfigSource.TryCreateWorldGenerator(ulong seed) => this.Inner.TryCreateWorldGenerator(seed);
+
+    global::Carbon.Configuration.Modding.Assets.SyncedServerModAssets global::Carbon.Desktop.Abstractions.Configuration.IServerModAssetSource.ServerModAssets => this.Inner.ServerModAssets;
+
+    event global::System.Action<global::Carbon.Configuration.Modding.Assets.SyncedServerModAssets>? global::Carbon.Desktop.Abstractions.Configuration.IServerModAssetSource.ServerModAssetsChanged
+    {
+        add => this.Inner.ServerModAssetsChanged += value;
+        remove => this.Inner.ServerModAssetsChanged -= value;
+    }
+
+    global::System.Threading.Tasks.Task<global::Carbon.Configuration.Modding.Assets.SyncedServerModAssets> global::Carbon.Desktop.Abstractions.Configuration.IServerModAssetSource.WaitForServerModAssetsAsync(global::System.Threading.CancellationToken ct) => this.Inner.WaitForServerModAssetsAsync(ct);
 
     global::System.Threading.Tasks.ValueTask global::System.IAsyncDisposable.DisposeAsync() => this.Inner.DisposeAsync();
 }

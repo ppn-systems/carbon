@@ -4,7 +4,6 @@ using System;
 using System.Linq;
 using System.Numerics;
 using Carbon.Abstractions.Persistence;
-using Carbon.Abstractions.World;
 using Carbon.Application.World;
 using Carbon.Contracts.Common;
 using Carbon.Maps.Generators;
@@ -12,6 +11,7 @@ using Carbon.Maps.Hydrology;
 using FluentAssertions;
 using NSubstitute;
 using Xunit;
+using Carbon.Abstractions.World.Snapshots;
 
 namespace Carbon.Host.Tests;
 

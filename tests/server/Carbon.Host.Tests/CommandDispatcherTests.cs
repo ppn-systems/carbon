@@ -21,6 +21,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Nalix.Abstractions.Primitives;
 using NSubstitute;
 using Xunit;
+using Carbon.Application.Commands.Parsing;
 
 namespace Carbon.Host.Tests;
 

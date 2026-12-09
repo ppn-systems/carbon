@@ -13,6 +13,7 @@ using Carbon.Items.Containers;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.ECS.Components;
 using Carbon.Simulation.World;
+using Carbon.Items.Enhancement;
 
 namespace Carbon.Application.World.Loot;
 
@@ -42,7 +43,7 @@ internal sealed class GroundLootService
     private readonly Func<ulong> _currentTick;
     private readonly Action<ulong, Vector2> _onStackChanged;
     private readonly Func<Guid, ulong> _ownerNetworkId;
-    private readonly Func<GroundLootRules?> _groundLootRules;
+    private readonly Func<GroundLootConfig?> _groundLootRules;
     private readonly Dictionary<ulong, GroundLootEntry> _byNetworkId = new();
     private readonly List<ulong> _scratch = new(32);
     private readonly List<ulong> _rearmScratch = new(8);
@@ -59,7 +60,7 @@ internal sealed class GroundLootService
     /// </param>
     /// <param name="groundLootRules">
     /// Current <c>economy.json → groundLoot</c> rules (they can be swapped by a config reload), for the lifetime of unclaimed
-    /// stacks. Defaults to none, which uses the <see cref="GroundLootRules"/> defaults.
+    /// stacks. Defaults to none, which uses the <see cref="GroundLootConfig"/> defaults.
     /// </param>
     public GroundLootService(
         WorldSimulation simulation,
@@ -68,7 +69,7 @@ internal sealed class GroundLootService
         Func<ulong> currentTick,
         Action<ulong, Vector2> onStackChanged,
         Func<Guid, ulong>? ownerNetworkId = null,
-        Func<GroundLootRules?>? groundLootRules = null)
+        Func<GroundLootConfig?>? groundLootRules = null)
     {
         _simulation = simulation ?? throw new ArgumentNullException(nameof(simulation));
         _itemRules = itemRules ?? throw new ArgumentNullException(nameof(itemRules));
@@ -341,9 +342,9 @@ internal sealed class GroundLootService
 
     /// <summary>
     /// Lifetime of an unclaimed stack (harvest drops, top-ups): <c>economy.json → groundLoot.killLootLifetimeSeconds</c> at
-    /// the world's tick rate, or the <see cref="GroundLootRules"/> default when no economy is loaded (audit MAGIC-1).
+    /// the world's tick rate, or the <see cref="GroundLootConfig"/> default when no economy is loaded (audit MAGIC-1).
     /// </summary>
-    private ulong UnclaimedLifetimeTicks() => (_groundLootRules() ?? new GroundLootRules()).LifetimeTicks(_simulation.Clock.TickRate);
+    private ulong UnclaimedLifetimeTicks() => (_groundLootRules() ?? new GroundLootConfig()).LifetimeTicks(_simulation.Clock.TickRate);
 
     private ulong SpawnEntity(Vector2 worldPos, in ItemSlot item, in LootClaim claim, CurrencyKind currency, long amount, CurrencyReason creditReason = CurrencyReason.MonsterLoot)
     {

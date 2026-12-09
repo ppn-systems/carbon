@@ -9,7 +9,9 @@ using Carbon.Contracts.Entities;
 using Carbon.Desktop.Abstractions.World.Combat;
 using Carbon.Desktop.VectorArt;
 using Carbon.Desktop.VectorArt.Animation;
-using Carbon.Items.Catalog;
+using Carbon.Progression.Actors;
+using Carbon.Desktop.VectorArt.Animation.Poses;
+using Carbon.Desktop.VectorArt.Compilation;
 
 namespace Carbon.Desktop.Tests;
 

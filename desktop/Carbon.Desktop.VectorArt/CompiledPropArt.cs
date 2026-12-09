@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using Carbon.Desktop.VectorArt.Compilation;
 
 namespace Carbon.Desktop.VectorArt;
 
@@ -41,7 +42,7 @@ public sealed class CompiledPropArt
         this.RemnantVariants = remnantVariants;
     }
 
-    /// <summary>Numeric prop type matching <c>MapPropType</c>.</summary>
+    /// <summary>Numeric prop type matching <c>MapPropKind</c>.</summary>
     public byte PropType { get; }
 
     /// <summary>Canonical blueprint identifier.</summary>

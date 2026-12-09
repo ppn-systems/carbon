@@ -5,7 +5,6 @@ using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.StatusEffects;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Rendering.Feedback;
-using Carbon.Desktop.Hud;
 using Carbon.Desktop.Hud.StatusEffects;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Fonts.Atlases;
@@ -15,6 +14,7 @@ using Carbon.Graphics.OpenGL.Abstractions;
 using FluentAssertions;
 using NSubstitute;
 using Xunit;
+using Carbon.Desktop.Hud.Banners;
 
 namespace Carbon.Desktop.Tests;
 

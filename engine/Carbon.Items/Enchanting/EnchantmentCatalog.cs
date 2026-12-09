@@ -9,6 +9,7 @@ using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
 using Carbon.Items.Serialization;
 using Carbon.Primitives.Random;
+using Carbon.Items.Enchanting.Config;
 
 namespace Carbon.Items.Enchanting;
 

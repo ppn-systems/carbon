@@ -15,8 +15,8 @@ namespace Carbon.Maps.Settlements;
 public readonly record struct VillagePlacement(
     int X,
     int Y,
-    StructureType Type,
+    StructureKind Type,
     StructureRotation Rotation,
     int AnchorX,
     int AnchorY,
-    StructureType FloorBeneath);
+    StructureKind FloorBeneath);

@@ -14,17 +14,20 @@ using Carbon.Combat.Cooldowns;
 using Carbon.Combat.Hitboxes;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
+using Carbon.Data.Registry;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
 using Carbon.Items.Enchanting;
-using Carbon.Items.Progression;
+using Carbon.Progression.Characters;
 using Carbon.Primitives.Random;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.ECS.Components;
 using Carbon.Simulation.Networking;
 using Carbon.Simulation.World;
 using Carbon.Application.World.Replication.Messages;
+using Carbon.Items.Catalog.Tools;
+using Carbon.Progression.Skills;
 
 namespace Carbon.Application.World.Actions;
 
@@ -63,9 +66,10 @@ internal sealed class PlayerActionService
     private readonly InventoryService _inventory;
     private readonly NeedsService _needs;
     private readonly StaminaService _stamina;
-    private readonly IPlayerActionHost _host;
+    private readonly IPlayerActionContext _host;
     private readonly IGameplayEntropy _entropy;
     private readonly EquipmentWearService _wear;
+    private readonly Func<DefinitionRegistry<ushort, SkillDefinition>> _skills;
     private readonly Entity[] _hitScratch = new Entity[32];
     private readonly Entity[] _damagedScratch = new Entity[32];
 
@@ -83,8 +87,9 @@ internal sealed class PlayerActionService
         InventoryService inventory,
         NeedsService needs,
         StaminaService stamina,
-        IPlayerActionHost host,
-        IGameplayEntropy entropy)
+        IPlayerActionContext host,
+        IGameplayEntropy entropy,
+        Func<DefinitionRegistry<ushort, SkillDefinition>>? skills = null)
     {
         _simulation = simulation ?? throw new ArgumentNullException(nameof(simulation));
         _tickRate = tickRate;
@@ -101,6 +106,7 @@ internal sealed class PlayerActionService
         _host = host ?? throw new ArgumentNullException(nameof(host));
         _entropy = entropy ?? throw new ArgumentNullException(nameof(entropy));
         _wear = new EquipmentWearService(_itemRules, _outbound, _host);
+        _skills = skills ?? (static () => SkillBookCatalog.Embedded);
     }
 
     private ItemRules Rules => _itemRules();
@@ -433,7 +439,7 @@ internal sealed class PlayerActionService
             return false;
         }
 
-        if (!SkillCatalog.Skills.TryGet(skillId, out SkillDefinition? skillDef) ||
+        if (!_skills().TryGet(skillId, out SkillDefinition? skillDef) ||
             !skillDef.IsAllowedForRace(state.SourceCharacter.Look.RaceId) ||
             state.Level < skillDef.MinLevel)
         {
@@ -469,7 +475,7 @@ internal sealed class PlayerActionService
     private void UseSkill(PlayerState state, ushort skillId)
     {
         byte rank = state.Progression.GetSkillRank(skillId);
-        if (rank == 0 || !IsSkillEquipped(state.Progression, skillId) || !SkillCatalog.Skills.TryGet(skillId, out SkillDefinition? skillDef))
+        if (rank == 0 || !IsSkillEquipped(state.Progression, skillId) || !_skills().TryGet(skillId, out SkillDefinition? skillDef))
         {
             return;
         }

@@ -33,14 +33,16 @@ using Carbon.Desktop.Abstractions.World.Combat;
 using Carbon.Desktop.Networking.Player;
 using Carbon.Desktop.Networking.Replication;
 using Carbon.Desktop.Networking.World;
-using Carbon.Items.Catalog;
 using Carbon.Items.Definitions;
-using Carbon.Items.Progression;
+using Carbon.Progression.Characters;
 using Carbon.Maps.Data;
 using Carbon.Maps.Networking;
-using Carbon.Maps.Props;
 using Carbon.Maps.Streaming;
 using Carbon.Simulation.World;
+using Carbon.Desktop.Abstractions.Hud;
+using Carbon.Maps.Props.Growth;
+using Carbon.Progression.Skills;
+using Carbon.Progression.Actors;
 
 namespace Carbon.Desktop.Networking.Session;
 
@@ -49,7 +51,9 @@ public sealed partial class MultiplayerSession : IGameplayPacketTransport
     private void SubscribeTcp(TcpSession tcp, CompositeSubscription tcpSubs)
     {
         _config.ResetForNewConnection();
+        _modAssets.ResetForNewConnection();
         tcpSubs.Add(tcp.On<ConfigManifest>(_config.OnConfigManifest));
+        tcpSubs.Add(tcp.On<ModAssetManifest>(_modAssets.OnAssetManifest));
         tcpSubs.Add(tcp.On<EntitySpawn>(this.OnEntitySpawn));
         tcpSubs.Add(tcp.On<EntityDespawn>(this.OnEntityDespawn));
         tcpSubs.Add(tcp.On<EntityDeltaBatch>(this.OnEntityDeltaBatch));
@@ -261,7 +265,7 @@ public sealed partial class MultiplayerSession : IGameplayPacketTransport
         _visualOffset = Vector2.Zero;
         _selectedSlot = enter.SelectedHotbarSlot < 9 ? enter.SelectedHotbarSlot : (byte)0;
         this.ResetStaminaPrediction(enter.CurrentStamina);
-        Carbon.Items.Progression.ProgressionConfig? progression = _progression.Current;
+        Carbon.Progression.Config.ProgressionConfig? progression = _progression.Current;
         _local.ApplyEnterWorld(
             enter,
             (level, prog) => (
@@ -301,7 +305,7 @@ public sealed partial class MultiplayerSession : IGameplayPacketTransport
         }
     }
 
-    void IWorldInboxHandler.RebuildWorldForRejoin(Vector2 rejoinPos, ulong worldSeed, float frequency)
+    void IWorldInboxSink.RebuildWorldForRejoin(Vector2 rejoinPos, ulong worldSeed, float frequency)
     {
         lock (_world.Gate)
         {
@@ -356,7 +360,7 @@ public sealed partial class MultiplayerSession : IGameplayPacketTransport
             transfer.ServerTick));
     }
 
-    void IWorldInboxHandler.ApplyZoneTransfer(in WorldInboxEvent evt)
+    void IWorldInboxSink.ApplyZoneTransfer(in WorldInboxEvent evt)
     {
         lock (_world.Gate)
         {
@@ -499,7 +503,7 @@ public sealed partial class MultiplayerSession : IGameplayPacketTransport
 
         RemoteEntityState state = RemoteEntityState.FromSpawn(
             pkt,
-            _entityNames.Resolve(pkt.Kind, pkt.ArchetypeId, pkt.LootCurrency, pkt.Kind == EntityKind.Npc ? WorldActorCatalog.GetNpcSpec(pkt.ArchetypeId).Name : null));
+            _entityNames.Resolve(pkt.Kind, pkt.ArchetypeId, pkt.LootCurrency, pkt.Kind == EntityKind.Npc ? _npcs.Current.GetSpec(pkt.ArchetypeId).Name : null));
 
         lock (_world.Gate)
         {
@@ -650,7 +654,7 @@ public sealed partial class MultiplayerSession : IGameplayPacketTransport
                         ? ActionAnimationKind.MonsterHeavySlam
                         : ActionAnimationKind.MonsterStrike;
                 }
-                else if (SkillCatalog.Skills.TryGet(pkt.AbilitySlot, out SkillDefinition? skillDef))
+                else if (_skills.Current.TryGet(pkt.AbilitySlot, out SkillDefinition? skillDef) && skillDef is not null)
                 {
                     caster.ActiveActionKind = ActionAnimationRules.MapSkillAnimKind(skillDef.AnimArchetype);
                     Vector2 aimDir = delta.LengthSquared() > 1e-4f ? Vector2.Normalize(delta) : caster.FacingDir;
@@ -911,7 +915,7 @@ public sealed partial class MultiplayerSession : IGameplayPacketTransport
         this.PostWorldMutation(WorldInboxEvent.ForPropChanged(tileX, tileY, durability, isDestroyed, stage));
     }
 
-    void IWorldInboxHandler.ApplyMapPropChanged(int tileX, int tileY, float durability, bool isDestroyed, TreeGrowthStage stage)
+    void IWorldInboxSink.ApplyMapPropChanged(int tileX, int tileY, float durability, bool isDestroyed, TreeGrowthStage stage)
     {
         lock (_world.Gate)
         {
@@ -942,7 +946,7 @@ public sealed partial class MultiplayerSession : IGameplayPacketTransport
         this.PostWorldMutation(WorldInboxEvent.ForStructureChanged(tileX, tileY, structureType, doorState, isDamaged));
     }
 
-    void IWorldInboxHandler.ApplyMapStructureChanged(int tileX, int tileY, byte structureType, byte doorState, bool isDamaged)
+    void IWorldInboxSink.ApplyMapStructureChanged(int tileX, int tileY, byte structureType, byte doorState, bool isDamaged)
     {
         lock (_world.Gate)
         {

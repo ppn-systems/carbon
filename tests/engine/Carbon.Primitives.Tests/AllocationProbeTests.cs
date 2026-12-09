@@ -8,7 +8,7 @@ using Xunit;
 namespace Carbon.Primitives.Tests;
 
 /// <summary>
-/// The shared allocation probe every zero-allocation test relies on (tests/Shared/AllocationProbe.cs): if it stopped
+/// The shared allocation probe every zero-allocation test relies on (tests/shared/AllocationProbe.cs): if it stopped
 /// running the body or stopped counting, every one of those tests would pass without measuring anything.
 /// </summary>
 public sealed class AllocationProbeTests

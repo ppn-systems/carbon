@@ -37,9 +37,9 @@ public sealed class BiomeStage : ITileStage
         float ey = sample.Fy * EcotoneScale;
         float temperatureJitter = (_ecotone.Evaluate(ex, ey, octaves: 2) - 0.5f) * EcotoneAmplitude;
         float moistureJitter = (_ecotone.Evaluate(ex + 57.3f, ey - 91.1f, octaves: 2) - 0.5f) * EcotoneAmplitude;
-        BiomeType biome = WhittakerBiomeResolver.Resolve(sample.Elevation, sample.Temperature + temperatureJitter, sample.Moisture + moistureJitter);
+        BiomeKind biome = WhittakerBiomeResolver.Resolve(sample.Elevation, sample.Temperature + temperatureJitter, sample.Moisture + moistureJitter);
         bool isSolid = BiomeProperties.Get(biome).IsSolid;
-        if (!isSolid && biome == BiomeType.VolcanicAshland)
+        if (!isSolid && biome == BiomeKind.VolcanicAshland)
         {
             // Volcanic ashlands are walkable overall, punctuated by impassable obsidian lava fissures.
             isSolid = (SpatialHash.Hash32(_seed, sample.WorldX >> 1, sample.WorldY >> 1, 0x7A7AUL) & 15) == 0;

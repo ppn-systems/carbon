@@ -10,7 +10,9 @@ using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
 using Carbon.Items.Enchanting;
-using Carbon.Items.Progression;
+using Carbon.Progression.Characters;
+using Carbon.Items.Enhancement;
+using Carbon.Creatures.Spawning.Config;
 
 namespace Carbon.BalanceSim;
 

@@ -7,6 +7,7 @@ using Carbon.Desktop.Hud.Onboarding;
 using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
+using Carbon.Desktop.Abstractions.Configuration.Ini;
 
 namespace Carbon.Desktop.Tests;
 

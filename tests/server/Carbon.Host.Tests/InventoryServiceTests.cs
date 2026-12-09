@@ -90,7 +90,7 @@ public sealed class InventoryServiceTests
         h.Inventory.Drop(h.Player, 2, 0, new Vector2(100f, 100f), []).Should().Be(OpStatus.Ok);
 
         h.GroundLoot.TryGet(h.LastLootNetworkId, out GroundLootEntry dropped).Should().BeTrue();
-        dropped.LifetimeTicks.Should().Be(180UL * 30UL, "the GroundLootRules default (180 s) at 30 Hz, not a hard-coded 120 s (audit MAGIC-1)");
+        dropped.LifetimeTicks.Should().Be(180UL * 30UL, "the GroundLootConfig default (180 s) at 30 Hz, not a hard-coded 120 s (audit MAGIC-1)");
     }
 
     [Fact]
@@ -133,17 +133,17 @@ public sealed class InventoryServiceTests
     public void IsNearForgeStation_AnvilTilesAway_IsInReachUpToFiveTiles(int tilesAway, bool expected)
     {
         Harness h = new();
-        h.Buildings.ForcePlaceStructure(tilesAway, 0, StructureType.ForgeAnvil);
+        h.Buildings.ForcePlaceStructure(tilesAway, 0, StructureKind.ForgeAnvil);
 
         h.Inventory.Venues.IsNearForgeStation(new Vector2(0.5f * TileSize, 0.5f * TileSize)).Should().Be(expected);
     }
 
     [Theory]
-    [InlineData(StructureType.Workbench, CraftingStation.Workbench, 5, true)]
-    [InlineData(StructureType.Workbench, CraftingStation.Workbench, 6, false)]
-    [InlineData(StructureType.Campfire, CraftingStation.Stove, 5, true)]
-    [InlineData(StructureType.Campfire, CraftingStation.Stove, 6, false)]
-    public void IsCraftingStationAvailable_StationTilesAway_IsInReachUpToFiveTiles(StructureType built, CraftingStation station, int tilesAway, bool expected)
+    [InlineData(StructureKind.Workbench, CraftingStation.Workbench, 5, true)]
+    [InlineData(StructureKind.Workbench, CraftingStation.Workbench, 6, false)]
+    [InlineData(StructureKind.Campfire, CraftingStation.Stove, 5, true)]
+    [InlineData(StructureKind.Campfire, CraftingStation.Stove, 6, false)]
+    public void IsCraftingStationAvailable_StationTilesAway_IsInReachUpToFiveTiles(StructureKind built, CraftingStation station, int tilesAway, bool expected)
     {
         Harness h = new();
         h.Buildings.ForcePlaceStructure(0, -tilesAway, built);
@@ -181,7 +181,7 @@ public sealed class InventoryServiceTests
     public void IsNearForgeStation_IntactAnvilWithinFiveTiles_IsTrue()
     {
         Harness h = new();
-        h.Buildings.ForcePlaceStructure(4, 0, StructureType.ForgeAnvil);
+        h.Buildings.ForcePlaceStructure(4, 0, StructureKind.ForgeAnvil);
 
         h.Inventory.Venues.IsNearForgeStation(new Vector2(0.5f * TileSize, 0.5f * TileSize)).Should().BeTrue();
         h.Inventory.Venues.IsNearForgeStation(new Vector2(20f * TileSize, 0f)).Should().BeFalse();
@@ -280,7 +280,7 @@ public sealed class InventoryServiceTests
                 this.GroundLoot,
                 this.Outbound,
                 _ => this.DirtyMarks++);
-            this.Pickup = new GroundLootPickup(this.Simulation, this.GroundLoot, () => this.Rules, () => this.Tick, this.Outbound, _ => this.DirtyMarks++);
+            this.Pickup = new GroundLootPickupService(this.Simulation, this.GroundLoot, () => this.Rules, () => this.Tick, this.Outbound, _ => this.DirtyMarks++);
 
             ConnectedPlayerSession session = new(9UL, Guid.NewGuid(), Guid.NewGuid(), "Tester", 900UL, 0, 0);
             CharacterRecord character = new(
@@ -308,7 +308,7 @@ public sealed class InventoryServiceTests
 
         public InventoryService Inventory { get; }
 
-        public GroundLootPickup Pickup { get; }
+        public GroundLootPickupService Pickup { get; }
 
         public PlayerState Player { get; }
 

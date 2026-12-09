@@ -13,7 +13,7 @@ namespace Carbon.Desktop.Abstractions.Localization;
 /// <summary>
 /// Process-wide access to the client <see cref="ILocalizer"/> (ADR-023 D3), so widgets created with <c>new()</c>
 /// can localize without constructor changes. The localizer loads <c>resources/localization</c> on first use;
-/// the composition root picks the language with <see cref="Initialize"/>.
+/// the composition root picks the language with <see cref="Initialize(string?, Func{string, string?}?)"/>.
 /// </summary>
 public static class GameText
 {
@@ -59,7 +59,34 @@ public static class GameText
     public static string Initialize(string? savedLanguage, Func<string, string?>? readEnv = null) =>
         SelectLanguage(Current, savedLanguage, readEnv);
 
-    /// <summary>Applies the startup language precedence of <see cref="Initialize"/> to <paramref name="localizer"/>.</summary>
+    /// <summary>
+    /// Builds the startup localizer with <paramref name="overlayDirectories"/> applied in a single pass before
+    /// selecting language, avoiding redundant template recompilation on modded boots (ADR-069).
+    /// </summary>
+    public static string Initialize(
+        string? savedLanguage,
+        IReadOnlyList<string>? overlayDirectories,
+        Func<string, string?>? readEnv = null)
+    {
+        if (overlayDirectories is not { Count: > 0 })
+        {
+            return Initialize(savedLanguage, readEnv);
+        }
+
+        lock (s_gate)
+        {
+            if (s_current is null)
+            {
+                s_current = CreateDefault(overlayDirectories);
+                return SelectLanguage(s_current, savedLanguage, readEnv);
+            }
+        }
+
+        _ = ApplyModOverlays(overlayDirectories);
+        return SelectLanguage(Current, savedLanguage, readEnv);
+    }
+
+    /// <summary>Applies the startup language precedence of <see cref="Initialize(string?, Func{string, string?}?)"/> to <paramref name="localizer"/>.</summary>
     /// <param name="localizer">The localizer to configure.</param>
     /// <param name="savedLanguage">The language saved in the player's settings, if any.</param>
     /// <param name="readEnv">Optional environment reader.</param>
@@ -79,6 +106,18 @@ public static class GameText
         }
 
         return localizer.Language;
+    }
+
+    /// <summary>
+    /// Merges overlay localization directories from community mod packs onto the active <see cref="Current"/> catalog (ADR-069).
+    /// </summary>
+    /// <returns>Total localized entries added or overridden across active mods.</returns>
+    public static int ApplyModOverlays(IReadOnlyList<string> localizationDirectories)
+    {
+        ArgumentNullException.ThrowIfNull(localizationDirectories);
+        return localizationDirectories.Count == 0 || Current is not IOverlayLocalizer target
+            ? 0
+            : target.ApplyOverlays(localizationDirectories);
     }
 
     /// <inheritdoc cref="ILocalizer.Text(string)"/>
@@ -123,7 +162,7 @@ public static class GameText
     /// <summary>Returns the localized structure name (<c>structure.&lt;snake_case&gt;</c>, e.g. <c>structure.wood_wall</c>).</summary>
     /// <param name="type">The structure type.</param>
     /// <returns>The display name.</returns>
-    public static string StructureName(StructureType type)
+    public static string StructureName(StructureKind type)
     {
         int index = (int)type;
         return index > 0 && index < s_structureKeys.Length && s_structureKeys[index].Length > 0
@@ -134,12 +173,12 @@ public static class GameText
     /// <summary>Returns the localization key of <paramref name="type"/> (<c>structure.wood_wall</c>).</summary>
     /// <param name="type">The structure type.</param>
     /// <returns>The key.</returns>
-    public static string StructureKey(StructureType type) => "structure." + ToSnakeCase(type.ToString());
+    public static string StructureKey(StructureKind type) => "structure." + ToSnakeCase(type.ToString());
 
     /// <summary>Returns the localization key of <paramref name="biome"/> (<c>biome.lush_plains</c>).</summary>
     /// <param name="biome">The biome.</param>
     /// <returns>The key.</returns>
-    public static string BiomeKey(BiomeType biome) => "biome." + ToSnakeCase(biome.ToString());
+    public static string BiomeKey(BiomeKind biome) => "biome." + ToSnakeCase(biome.ToString());
 
     /// <summary>Converts a PascalCase identifier to <c>snake_case</c>.</summary>
     /// <param name="pascal">PascalCase text such as <c>LushPlains</c>.</param>
@@ -183,7 +222,7 @@ public static class GameText
 
     private static string[] BuildStructureKeys()
     {
-        StructureType[] values = Enum.GetValues<StructureType>();
+        StructureKind[] values = Enum.GetValues<StructureKind>();
         int max = 0;
         for (int i = 0; i < values.Length; i++)
         {
@@ -194,7 +233,7 @@ public static class GameText
         Array.Fill(keys, string.Empty);
         for (int i = 0; i < values.Length; i++)
         {
-            if (values[i] != StructureType.None)
+            if (values[i] != StructureKind.None)
             {
                 keys[(int)values[i]] = StructureKey(values[i]);
             }
@@ -203,7 +242,7 @@ public static class GameText
         return keys;
     }
 
-    private static ILocalizer CreateDefault()
+    private static ILocalizer CreateDefault(IReadOnlyList<string>? overlayDirectories = null)
     {
         string? directory = LocaleCatalog.TryFindDirectory();
         if (directory is null)
@@ -213,6 +252,6 @@ public static class GameText
             return new Localizer(LocaleCatalog.FromTables(manifest, new Dictionary<string, IReadOnlyDictionary<string, string>>()));
         }
 
-        return new Localizer(LocaleCatalog.Load(directory));
+        return new Localizer(LocaleCatalog.Load(directory, overlayDirectories));
     }
 }

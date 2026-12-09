@@ -2,7 +2,7 @@
 
 using System.Numerics;
 using Carbon.Desktop.Ui.Menu.Server;
-using Carbon.Desktop.Ui.UiSkin;
+using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 

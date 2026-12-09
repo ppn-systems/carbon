@@ -11,7 +11,6 @@ using Carbon.Desktop.Abstractions.Events;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Combat;
 using Carbon.Desktop.Audio;
-using Carbon.Desktop.Hud;
 using Carbon.Graphics.Audio;
 using Carbon.Graphics.Audio.Backend;
 using Carbon.Graphics.Audio.Catalog;
@@ -25,6 +24,7 @@ using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
 using Carbon.Desktop.Abstractions.Configuration;
+using Carbon.Desktop.Hud.Settings;
 
 namespace Carbon.Desktop.Tests;
 
@@ -178,7 +178,7 @@ public sealed class AudioSettingsAndDirectorTests
             asked.Add((string)field.GetValue(null)!);
         }
 
-        foreach (BiomeType biome in Enum.GetValues<BiomeType>())
+        foreach (BiomeKind biome in Enum.GetValues<BiomeKind>())
         {
             asked.Add(WorldSoundCues.AmbienceCue(biome, night: false));
             asked.Add(WorldSoundCues.AmbienceCue(biome, night: true));
@@ -190,13 +190,13 @@ public sealed class AudioSettingsAndDirectorTests
 
             foreach (SwimState swim in Enum.GetValues<SwimState>())
             {
-                asked.Add(WorldSoundCues.StepCue(biome, StructureType.None, swim));
+                asked.Add(WorldSoundCues.StepCue(biome, StructureKind.None, swim));
             }
         }
 
-        foreach (StructureType floor in Enum.GetValues<StructureType>())
+        foreach (StructureKind floor in Enum.GetValues<StructureKind>())
         {
-            asked.Add(WorldSoundCues.StepCue(BiomeType.LushPlains, floor, SwimState.Walking));
+            asked.Add(WorldSoundCues.StepCue(BiomeKind.LushPlains, floor, SwimState.Walking));
         }
 
         foreach (ActionAnimationKind kind in Enum.GetValues<ActionAnimationKind>())
@@ -212,7 +212,7 @@ public sealed class AudioSettingsAndDirectorTests
 
         foreach (PropCategory category in Enum.GetValues<PropCategory>())
         {
-            foreach (MapPropType prop in Enum.GetValues<MapPropType>())
+            foreach (MapPropKind prop in Enum.GetValues<MapPropKind>())
             {
                 asked.Add(WorldSoundCues.HarvestCue(category, prop));
             }
@@ -230,10 +230,10 @@ public sealed class AudioSettingsAndDirectorTests
         using GameAudio audio = SilentAudio();
         WorldSoundDirector director = new(audio);
 
-        director.Update(Frame(WorldKind.TownHub, BiomeType.LushPlains), [], 0.016f);
+        director.Update(Frame(WorldKind.TownHub, BiomeKind.LushPlains), [], 0.016f);
         director.DesiredMusic.Should().Be("music_town");
 
-        WorldSoundFrame desertNight = Frame(WorldKind.Overworld, BiomeType.DuneDesert);
+        WorldSoundFrame desertNight = Frame(WorldKind.Overworld, BiomeKind.DuneDesert);
         desertNight.Night = true;
         director.Update(desertNight, [], 0.016f);
         director.DesiredMusic.Should().Be("music_arid_night");
@@ -245,7 +245,7 @@ public sealed class AudioSettingsAndDirectorTests
     {
         using GameAudio audio = SilentAudio();
         WorldSoundDirector director = new(audio);
-        WorldSoundFrame frame = Frame(WorldKind.Overworld, BiomeType.LushPlains);
+        WorldSoundFrame frame = Frame(WorldKind.Overworld, BiomeKind.LushPlains);
         director.Update(frame, [], 0.016f);
 
         director.OnStrikeContact(new StrikeImpactEvent(1, 2, Vector2.Zero, 5f, 50f, false, false, IsLocalAttacker: true, IsLocalVictim: false));
@@ -265,7 +265,7 @@ public sealed class AudioSettingsAndDirectorTests
     {
         using GameAudio audio = SilentAudio();
         WorldSoundDirector director = new(audio);
-        WorldSoundFrame frame = Frame(WorldKind.Overworld, BiomeType.AncientForest);
+        WorldSoundFrame frame = Frame(WorldKind.Overworld, BiomeKind.AncientForest);
         RemoteEntityView boss = new(77, EntityKind.Monster, "boss", new Vector2(100f, 0f), Vector2.Zero, 20f, 400f, 1000f, Rank: MonsterRank.Boss);
 
         director.Update(frame, [boss], 0.016f);
@@ -285,7 +285,7 @@ public sealed class AudioSettingsAndDirectorTests
     {
         using GameAudio audio = SilentAudio();
         WorldSoundDirector director = new(audio);
-        WorldSoundFrame frame = Frame(WorldKind.Overworld, BiomeType.LushPlains);
+        WorldSoundFrame frame = Frame(WorldKind.Overworld, BiomeKind.LushPlains);
         director.Update(frame, [], 0.016f);
         frame.Dead = true;
         director.Update(frame, [], 0.016f);
@@ -297,7 +297,7 @@ public sealed class AudioSettingsAndDirectorTests
     {
         using GameAudio audio = SilentAudio();
         WorldSoundDirector director = new(audio);
-        WorldSoundFrame frame = Frame(WorldKind.Overworld, BiomeType.LushPlains);
+        WorldSoundFrame frame = Frame(WorldKind.Overworld, BiomeKind.LushPlains);
         frame.Moving = true;
         frame.HasCampfire = true;
         List<RemoteEntityView> remotes = [new(5, EntityKind.Projectile, "arrow", Vector2.One, Vector2.Zero, 2f, 1f, 1f)];
@@ -329,7 +329,7 @@ public sealed class AudioSettingsAndDirectorTests
 #pragma warning restore CA2000
     }
 
-    private static WorldSoundFrame Frame(WorldKind kind, BiomeType biome) => new()
+    private static WorldSoundFrame Frame(WorldKind kind, BiomeKind biome) => new()
     {
         WorldKind = kind,
         WorldId = kind == WorldKind.TownHub ? "skyhaven" : "overworld",
@@ -350,7 +350,7 @@ public sealed class AudioSettingsAndDirectorTests
         audio.Engine.LoadClips();
         WorldSoundDirector director = new(audio);
 
-        WorldSoundFrame frame = Frame(WorldKind.Overworld, BiomeType.LushPlains);
+        WorldSoundFrame frame = Frame(WorldKind.Overworld, BiomeKind.LushPlains);
         RemoteEntityView slime = new(88UL, EntityKind.Monster, "slime", new Vector2(64f, 0f), Vector2.Zero, 8f, 30f, 100f);
         RemoteEntityView[] initialRemotes = [slime];
         director.Update(frame, initialRemotes, 0.016f);
@@ -370,7 +370,7 @@ public sealed class AudioSettingsAndDirectorTests
 
         // Monster siege hit on a player structure plays structure_siege_hit.
         director.OnPropImpact(
-            new PropImpactEvent(2, 3, new Vector2(80f, 112f), MapPropType.None, PropCategory.Structure, 10f, 90f, 100f, 0, IsDestroyed: false, WasTierBlocked: false),
+            new PropImpactEvent(2, 3, new Vector2(80f, 112f), MapPropKind.None, PropCategory.Structure, 10f, 90f, 100f, 0, IsDestroyed: false, WasTierBlocked: false),
             isLocalStrike: false);
         backend.VoicesStarted.Should().Be(afterWarmup + 3);
 

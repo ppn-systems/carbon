@@ -17,7 +17,7 @@ using Carbon.Contracts.Identity;
 using Carbon.Contracts.Identity.C2S;
 using Carbon.Contracts.Identity.S2C;
 using Carbon.Contracts.Social.S2C;
-using Carbon.Handlers.Config;
+using Carbon.Handlers.Configuration;
 using Carbon.Handlers.Internal;
 using Carbon.Handlers.Session;
 using Nalix.Abstractions.Networking;
@@ -26,6 +26,7 @@ using Nalix.Abstractions.Security;
 using Nalix.Codec.Extensions;
 using Nalix.Codec.Pooling;
 using Nalix.Framework.Injection;
+using Carbon.Abstractions.Session;
 
 namespace Carbon.Handlers.Identity;
 
@@ -344,6 +345,10 @@ public sealed partial class IdentityHandlers
         if (outcome.Status == AuthStatus.Ok)
         {
             await ConfigHandlers.SendManifestAsync(_config, sender, ct).ConfigureAwait(false);
+            if (_config is Carbon.Abstractions.Modding.IServerModAssetStore assetStore)
+            {
+                await ConfigHandlers.SendAssetManifestAsync(assetStore, sender, ct).ConfigureAwait(false);
+            }
         }
     }
 

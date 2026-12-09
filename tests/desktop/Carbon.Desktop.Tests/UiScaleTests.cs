@@ -12,9 +12,8 @@ using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Menu;
 using Carbon.Desktop.Ui.Fonts;
-using Carbon.Desktop.Hud;
 using Carbon.Desktop.Hud.Crafting;
-using Carbon.Desktop.Ui.UiSkin;
+using Carbon.Desktop.Ui.Skin;
 using Carbon.Desktop.Scenes;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Graphics.Batching.Camera;
@@ -27,8 +26,8 @@ using Carbon.Graphics.Fonts.TrueType;
 using Carbon.Graphics.OpenGL.Abstractions;
 using Carbon.Graphics.Scenes.Abstractions;
 using Carbon.Graphics.Scenes.Base;
-using Carbon.Graphics.Scenes.Management;
-using Carbon.Graphics.UI.NineSlice;
+using Carbon.Graphics.Scenes.Director;
+using Carbon.Graphics.Ui.NineSlice;
 using Carbon.Graphics.Windowing.Abstractions;
 using Carbon.Graphics.Windowing.Input;
 using Carbon.Testing;
@@ -37,6 +36,10 @@ using NSubstitute;
 using Silk.NET.Input;
 using Xunit;
 using Carbon.Desktop.Ui.Menu;
+using Carbon.Graphics.Scenes.Transitions;
+using Carbon.Desktop.Hud.Settings;
+using Carbon.Desktop.Abstractions.Configuration.Servers;
+using Carbon.Desktop.Abstractions.Configuration.Ini;
 
 namespace Carbon.Desktop.Tests;
 
@@ -65,7 +68,7 @@ public sealed class UiScaleTests : IDisposable
         this.Resize(1920, 1080);
         _session.ListCharactersAsync(Arg.Any<CancellationToken>()).Returns(Task.FromResult<IReadOnlyList<CharacterRosterEntry>>([]));
         _session.Races.Returns(TestRaces.Synced());
-        _scenes.When(m => m.ChangeScene(Arg.Any<IScene>(), Arg.Any<SceneTransitionData?>(), Arg.Any<float>()))
+        _scenes.When(m => m.ChangeScene(Arg.Any<IScene>(), Arg.Any<SceneTransitionPayload?>(), Arg.Any<float>()))
             .Do(call => _changes.Add(call.Arg<IScene>()));
         _context = new SceneContext(_window, new Camera2D(1920f, 1080f), _scenes);
     }
@@ -173,7 +176,7 @@ public sealed class UiScaleTests : IDisposable
     public static TheoryData<string, int, int, float> Screens()
     {
         TheoryData<string, int, int, float> data = [];
-        foreach (string screen in new[] { "start", "singleplayer", "language", "options", "login", "register", "server", "characters" })
+        foreach (string screen in new[] { "start", "singleplayer", "language", "options", "mods", "login", "register", "server", "characters" })
         {
             data.Add(screen, 1280, 720, 1f);
             data.Add(screen, 1920, 1080, 1.5f);
@@ -195,6 +198,7 @@ public sealed class UiScaleTests : IDisposable
             "singleplayer" => this.Settle(new SingleplayerWorldScene(flow), s => (s.UiScale, s.PanelBounds)),
             "language" => this.Settle(new LanguageScene(flow), s => (s.UiScale, s.PanelBounds)),
             "options" => this.Settle(new MenuSettingsScene(flow), s => (s.UiScale, s.PanelBounds)),
+            "mods" => this.Settle(new ModsScene(flow), s => (s.UiScale, s.PanelBounds)),
             "login" => this.Settle(new LoginScene(flow), s => (s.UiScale, s.PanelBounds)),
             "register" => this.Settle(new RegisterScene(flow), s => (s.UiScale, s.PanelBounds)),
             _ => this.Settle(new ServerSelectScene(flow), s => (s.UiScale, s.PanelBounds)),

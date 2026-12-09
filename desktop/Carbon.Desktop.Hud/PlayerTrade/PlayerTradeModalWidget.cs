@@ -9,7 +9,7 @@ using Carbon.Desktop.Abstractions.World.PlayerTrade;
 using Carbon.Desktop.Ui.Fonts;
 using Carbon.Desktop.Hud.Inventory;
 using Carbon.Desktop.Hud.Tooltips;
-using Carbon.Desktop.Ui.UiSkin;
+using Carbon.Desktop.Ui.Skin;
 using Carbon.Desktop.VectorArt;
 using Carbon.Graphics.Batching;
 using Carbon.Graphics.Batching.Common;
@@ -20,6 +20,7 @@ using Carbon.Graphics.Fonts.Rendering;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
+using Carbon.Desktop.VectorArt.Rendering;
 
 namespace Carbon.Desktop.Hud.PlayerTrade;
 
@@ -61,7 +62,7 @@ internal sealed class PlayerTradeModalWidget
         GeometryBatch geometryBatch,
         NineSliceUiSkin skin,
         GameFontSet fonts,
-        IVectorArtStore? art,
+        IVectorArtLibrary? art,
         Matrix4x4 screenProj,
         IWorldReadModel world,
         PlayerTradeView trade,
@@ -174,9 +175,9 @@ internal sealed class PlayerTradeModalWidget
         }
     }
 
-    private static void DrawGeometry(GeometryBatch batch, IVectorArtStore? art, PlayerTradeView trade, ReadOnlySpan<ItemSlot> bag, ReadOnlySpan<int> offered, float ox, float oy, DateTimeOffset now)
+    private static void DrawGeometry(GeometryBatch batch, IVectorArtLibrary? art, PlayerTradeView trade, ReadOnlySpan<ItemSlot> bag, ReadOnlySpan<int> offered, float ox, float oy, DateTimeOffset now)
     {
-        TradeGlyphs.Draw(batch, TradeGlyph.Trade, PlayerTradeLayout.HeaderIconRect(ox, oy), UiPalette.GoldText, s_goldLight);
+        PlayerTradeGlyphs.Draw(batch, PlayerTradeGlyph.Trade, PlayerTradeLayout.HeaderIconRect(ox, oy), UiPalette.GoldText, s_goldLight);
         UiGlyphs.DrawClose(batch, PlayerTradeLayout.CloseRect(ox, oy), UiPalette.TextPrimary);
 
         DrawBadges(batch, ox, oy, mine: true, trade.MyLocked, trade.MyConfirmed);
@@ -195,11 +196,11 @@ internal sealed class PlayerTradeModalWidget
         DrawCoin(batch, PlayerTradeLayout.GoldRect(ox, oy, mine: true));
         DrawCoin(batch, PlayerTradeLayout.GoldRect(ox, oy, mine: false));
 
-        TradeGlyphs.Draw(batch, trade.MyLocked ? TradeGlyph.Lock : TradeGlyph.Unlock, Shrink(PlayerTradeLayout.ButtonRect(ox, oy, PlayerTradeTarget.Lock)), trade.MyLocked ? s_lockOn : UiPalette.TextPrimary, UiPalette.TextOutline);
+        PlayerTradeGlyphs.Draw(batch, trade.MyLocked ? PlayerTradeGlyph.Lock : PlayerTradeGlyph.Unlock, Shrink(PlayerTradeLayout.ButtonRect(ox, oy, PlayerTradeTarget.Lock)), trade.MyLocked ? s_lockOn : UiPalette.TextPrimary, UiPalette.TextOutline);
         bool counting = trade.Phase == PlayerTradePhase.Locked && trade.ConfirmSecondsLeft(now) > 0f;
         if (!counting)
         {
-            TradeGlyphs.Draw(batch, TradeGlyph.Check, Shrink(PlayerTradeLayout.ButtonRect(ox, oy, PlayerTradeTarget.Confirm)), trade.CanConfirm(now) || trade.MyConfirmed ? UiPalette.TextPrimary : s_badgeOffLight, UiPalette.TextPrimary);
+            PlayerTradeGlyphs.Draw(batch, PlayerTradeGlyph.Check, Shrink(PlayerTradeLayout.ButtonRect(ox, oy, PlayerTradeTarget.Confirm)), trade.CanConfirm(now) || trade.MyConfirmed ? UiPalette.TextPrimary : s_badgeOffLight, UiPalette.TextPrimary);
         }
         else
         {
@@ -209,7 +210,7 @@ internal sealed class PlayerTradeModalWidget
             batch.FillRectangle(new RectangleF(confirm.X + 4f, confirm.Bottom - 7f, (confirm.Width - 8f) * share, 3f), s_confirm);
         }
 
-        TradeGlyphs.Draw(batch, TradeGlyph.Cross, Shrink(PlayerTradeLayout.ButtonRect(ox, oy, PlayerTradeTarget.Cancel)), UiPalette.TextPrimary, UiPalette.TextPrimary);
+        PlayerTradeGlyphs.Draw(batch, PlayerTradeGlyph.Cross, Shrink(PlayerTradeLayout.ButtonRect(ox, oy, PlayerTradeTarget.Cancel)), UiPalette.TextPrimary, UiPalette.TextPrimary);
 
         for (int i = 0; i < PlayerInventoryLayout.BagLimit; i++)
         {
@@ -223,21 +224,21 @@ internal sealed class PlayerTradeModalWidget
             if (offered[i] > 0)
             {
                 batch.FillRectangle(slot, s_offeredVeil);
-                TradeGlyphs.Draw(batch, TradeGlyph.Trade, new RectangleF(slot.X + 1f, slot.Y + 1f, 14f, 14f), UiPalette.GoldText, s_goldLight);
+                PlayerTradeGlyphs.Draw(batch, PlayerTradeGlyph.Trade, new RectangleF(slot.X + 1f, slot.Y + 1f, 14f, 14f), UiPalette.GoldText, s_goldLight);
             }
         }
     }
 
     private static void DrawBadges(GeometryBatch batch, float ox, float oy, bool mine, bool locked, bool confirmed)
     {
-        TradeGlyphs.Draw(batch, TradeGlyph.Lock, PlayerTradeLayout.BadgeRect(ox, oy, mine, 1), locked ? s_lockOn : s_badgeOff, locked ? UiPalette.TextOutline : s_badgeOffLight);
-        TradeGlyphs.Draw(batch, TradeGlyph.Check, PlayerTradeLayout.BadgeRect(ox, oy, mine, 0), confirmed ? s_confirm : s_badgeOff, confirmed ? s_confirmLight : s_badgeOffLight);
+        PlayerTradeGlyphs.Draw(batch, PlayerTradeGlyph.Lock, PlayerTradeLayout.BadgeRect(ox, oy, mine, 1), locked ? s_lockOn : s_badgeOff, locked ? UiPalette.TextOutline : s_badgeOffLight);
+        PlayerTradeGlyphs.Draw(batch, PlayerTradeGlyph.Check, PlayerTradeLayout.BadgeRect(ox, oy, mine, 0), confirmed ? s_confirm : s_badgeOff, confirmed ? s_confirmLight : s_badgeOffLight);
     }
 
     private static void DrawCoin(GeometryBatch batch, RectangleF gold) =>
-        TradeGlyphs.Draw(batch, TradeGlyph.Coin, new RectangleF(gold.X + 4f, gold.Y + 3f, 20f, 20f), UiPalette.GoldText, s_goldLight);
+        PlayerTradeGlyphs.Draw(batch, PlayerTradeGlyph.Coin, new RectangleF(gold.X + 4f, gold.Y + 3f, 20f, 20f), UiPalette.GoldText, s_goldLight);
 
-    private static void DrawItem(GeometryBatch batch, IVectorArtStore? art, RectangleF slot, in ItemSlot item, float size, bool backdrop = false)
+    private static void DrawItem(GeometryBatch batch, IVectorArtLibrary? art, RectangleF slot, in ItemSlot item, float size, bool backdrop = false)
     {
         if (item.IsEmpty || art is null || !art.TryGetItem(item.ItemId, out CompiledItemVectorArt? icon))
         {

@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Text.Json;
 using Carbon.Economy.Serialization;
+using Carbon.Economy.Config.Modeling;
 
 namespace Carbon.Economy.Config;
 
@@ -20,32 +21,32 @@ public sealed record EconomyConfig
     public int MaxLevel { get; set; } = 100;
 
     /// <summary>Gets the wallet caps.</summary>
-    public CurrencyRules Currencies { get; set; } = new();
+    public CurrencyConfig Currencies { get; set; } = new();
 
     /// <summary>Gets the gold faucet rules.</summary>
-    public GoldRules Gold { get; set; } = new();
+    public GoldConfig Gold { get; set; } = new();
 
     /// <summary>Gets the diamond faucet rules.</summary>
-    public DiamondRules Diamond { get; set; } = new();
+    public DiamondConfig Diamond { get; set; } = new();
 
     /// <summary>Gets the level-difference penalty applied to item drops from lower-level sources.</summary>
-    public ItemDropLevelPenaltyRules ItemDropLevelPenalty { get; set; } = new();
+    public DropLevelPenaltyConfig ItemDropLevelPenalty { get; set; } = new();
 
     /// <summary>Gets the vendor price spread.</summary>
-    public VendorRules Vendor { get; set; } = new();
+    public VendorConfig Vendor { get; set; } = new();
 
 
     /// <summary>Gets the crafting fee sink.</summary>
-    public CraftingFeeRules CraftingFees { get; set; } = new();
+    public CraftingFeeConfig CraftingFees { get; set; } = new();
 
     /// <summary>Gets the owner protection and lifetime of monster kill loot on the ground.</summary>
-    public GroundLootRules GroundLoot { get; set; } = new();
+    public GroundLootConfig GroundLoot { get; set; } = new();
 
     /// <summary>Gets the gold a player drops on death (ADR-031).</summary>
-    public DeathPenaltyRules DeathPenalty { get; set; } = new();
+    public DeathPenaltyConfig DeathPenalty { get; set; } = new();
 
     /// <summary>Gets the guild founding cost (ADR-060).</summary>
-    public GuildRules Guild { get; set; } = new();
+    public GuildConfig Guild { get; set; } = new();
 
     /// <summary>Gets the designed income bands asserted by tests.</summary>
     public DesignTargets DesignTargets { get; set; } = new();

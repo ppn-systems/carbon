@@ -8,7 +8,7 @@ using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Smelting;
 using Carbon.Desktop.Hud.Inventory;
-using Carbon.Desktop.Ui.UiSkin;
+using Carbon.Desktop.Ui.Skin;
 using Carbon.Desktop.VectorArt;
 using Carbon.Desktop.VectorArt.Animation;
 using Carbon.Graphics.Batching;
@@ -20,6 +20,7 @@ using Carbon.Graphics.Fonts.Rendering;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Smelting;
+using Carbon.Desktop.VectorArt.Rendering;
 
 namespace Carbon.Desktop.Hud.Smelting;
 
@@ -84,7 +85,7 @@ public static class FurnaceModalWidget
         GeometryBatch geometryBatch,
         NineSliceUiSkin skin,
         BitmapFont font,
-        IVectorArtStore? art,
+        IVectorArtLibrary? art,
         Matrix4x4 screenProj,
         IWorldInventoryView inventory,
         FurnaceView furnace,
@@ -185,9 +186,9 @@ public static class FurnaceModalWidget
         return Math.Clamp(charge / furnace.FuelChargeMax, 0f, 1f);
     }
 
-    private static void DrawGeometry(GeometryBatch batch, IVectorArtStore? art, FurnaceView furnace, ReadOnlySpan<ItemSlot> bag, int dragSlot, float ox, float oy, Vector2? mouse, DateTimeOffset now, float flameShare)
+    private static void DrawGeometry(GeometryBatch batch, IVectorArtLibrary? art, FurnaceView furnace, ReadOnlySpan<ItemSlot> bag, int dragSlot, float ox, float oy, Vector2? mouse, DateTimeOffset now, float flameShare)
     {
-        if (art is not null && art.TryGetStructure((byte)Carbon.Maps.Building.Structures.StructureType.Furnace, out CompiledStructureArt? furnaceArt) && furnaceArt.Shapes.Length > 0)
+        if (art is not null && art.TryGetStructure((byte)Carbon.Maps.Building.Structures.StructureKind.Furnace, out CompiledStructureArt? furnaceArt) && furnaceArt.Shapes.Length > 0)
         {
             RectangleF icon = FurnaceLayout.HeaderIconRect(ox, oy);
             DrawStructureIcon(batch, furnace.IsLit && furnaceArt.OpenShapes.Length > 0 ? furnaceArt.OpenShapes : furnaceArt.Shapes, new Vector2(icon.X + (icon.Width * 0.5f), icon.Y + (icon.Height * 0.5f)), icon.Width);
@@ -221,7 +222,7 @@ public static class FurnaceModalWidget
         }
     }
 
-    private static void DrawSlotItem(GeometryBatch batch, IVectorArtStore? art, RectangleF slot, ushort itemId, float size, bool backdrop = false)
+    private static void DrawSlotItem(GeometryBatch batch, IVectorArtLibrary? art, RectangleF slot, ushort itemId, float size, bool backdrop = false)
     {
         if (itemId == 0 || art is null || !art.TryGetItem(itemId, out CompiledItemVectorArt? icon))
         {

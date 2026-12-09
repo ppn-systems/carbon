@@ -60,6 +60,6 @@ public static class FoliageTrample
     /// </summary>
     /// <param name="type">The prop type to test.</param>
     /// <returns><see langword="true"/> for trampleable low vegetation; otherwise <see langword="false"/>.</returns>
-    public static bool IsTrampleable(MapPropType type) =>
-        type is MapPropType.Bush or MapPropType.DryBush or MapPropType.DuneGrass;
+    public static bool IsTrampleable(MapPropKind type) =>
+        type is MapPropKind.Bush or MapPropKind.DryBush or MapPropKind.DuneGrass;
 }

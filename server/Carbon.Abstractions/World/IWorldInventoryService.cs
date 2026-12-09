@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Threading.Tasks;
 using Carbon.Contracts.Common;
 using Carbon.Items.Containers;
+using Carbon.Abstractions.World.Commerce;
 
 namespace Carbon.Abstractions.World;
 

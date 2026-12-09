@@ -100,4 +100,24 @@ public sealed class AudioCue
     /// <param name="unit">Random value.</param>
     /// <returns>Linear volume.</returns>
     public float VolumeAt(float unit) => this.Volume * (1f - (this.VolumeJitter * Math.Clamp(unit, 0f, 1f)));
+
+    internal AudioCue Clone() =>
+        new()
+        {
+            Id = this.Id,
+            Files = this.Files,
+            Bus = this.Bus,
+            Volume = this.Volume,
+            PitchMin = this.PitchMin,
+            PitchMax = this.PitchMax,
+            VolumeJitter = this.VolumeJitter,
+            MaxInstances = this.MaxInstances,
+            CooldownSeconds = this.CooldownSeconds,
+            Priority = this.Priority,
+            Loop = this.Loop,
+            Spatial = this.Spatial,
+            MaxDistance = this.MaxDistance,
+            DuckDecibels = this.DuckDecibels,
+            Stream = this.Stream,
+        };
 }

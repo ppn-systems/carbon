@@ -6,7 +6,6 @@ using System.Numerics;
 using System.Threading;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Maps.S2C;
-using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Construction;
 using Carbon.Maps.Building;
@@ -18,6 +17,7 @@ using Carbon.Simulation.World;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Streaming;
 using Carbon.Desktop.Networking.World;
+using Carbon.Desktop.Abstractions.Configuration.Synced;
 
 namespace Carbon.Desktop.Networking.Session;
 
@@ -126,7 +126,7 @@ public sealed partial class MultiplayerSession
     }
 
     /// <inheritdoc/>
-    public BuildOutcomeCode PreviewPlacement(int tileX, int tileY, StructureType type, StructureRotation rotation, out int width, out int height)
+    public BuildOutcomeCode PreviewPlacement(int tileX, int tileY, StructureKind type, StructureRotation rotation, out int width, out int height)
     {
         width = 1;
         height = 1;
@@ -159,7 +159,7 @@ public sealed partial class MultiplayerSession
             pkt.TileY,
             Math.Max(1, pkt.Size & 0x0F),
             Math.Max(1, pkt.Size >> 4),
-            (StructureType)pkt.StructureType,
+            (StructureKind)pkt.StructureType,
             (StructureRotation)(pkt.Rotation & 0x03),
             (ConstructionStage)pkt.Stage,
             Math.Clamp(pkt.Progress, 0f, 1f),
@@ -169,7 +169,7 @@ public sealed partial class MultiplayerSession
         this.PostWorldMutation(WorldInboxEvent.ForConstructionMarker(marker));
     }
 
-    void IWorldInboxHandler.ApplyConstructionMarker(ConstructionMarker marker)
+    void IWorldInboxSink.ApplyConstructionMarker(ConstructionMarker marker)
     {
         lock (_world.Gate)
         {
@@ -178,5 +178,5 @@ public sealed partial class MultiplayerSession
     }
 
     /// <summary>Refreshes site markers from a chunk delta just imported under the world lock.</summary>
-    void IWorldInboxHandler.OnChunkDeltaImportedLocked(ChunkDelta delta) => _construction.OnChunkDeltaImportedLocked(delta, _structures.Current);
+    void IWorldInboxSink.OnChunkDeltaImportedLocked(ChunkDelta delta) => _construction.OnChunkDeltaImportedLocked(delta, _structures.Current);
 }

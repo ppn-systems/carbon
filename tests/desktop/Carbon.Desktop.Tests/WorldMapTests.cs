@@ -9,12 +9,14 @@ using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Hud;
 using Carbon.Desktop.Hud.Minimap;
 using Carbon.Graphics.Batching.Common;
-using Carbon.Items.Catalog;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Landmarks;
 using Carbon.Maps.Streaming;
 using FluentAssertions;
 using Xunit;
+using Carbon.Progression.Actors;
+using Carbon.Desktop.Hud.Minimap.WorldMap;
+using Carbon.Desktop.Hud.Minimap.Pins;
 
 namespace Carbon.Desktop.Tests;
 
@@ -46,7 +48,7 @@ public sealed class WorldMapTests
             world.TryGetChunk(0, 0, out _).Should().BeFalse("chunk (0,0) was evicted from live streaming");
             archive.IsChunkExplored(0, 0).Should().BeTrue("chunk (0,0) remains in explored history");
 
-            MapPinEntry? pin = archive.AddPin(42.5f, -18.25f, MapPinIcon.Home, "Base Camp", activateNavigation: true);
+            MapPinEntry? pin = archive.AddPin(42.5f, -18.25f, MapPinIconKind.Home, "Base Camp", activateNavigation: true);
             pin.Should().NotBeNull();
             archive.TrySave(force: true);
 
@@ -54,7 +56,7 @@ public sealed class WorldMapTests
             ExploredMapArchive reloaded = new(tempDir);
             reloaded.BindWorld(9001UL, "Aria");
             reloaded.IsChunkExplored(0, 0).Should().BeTrue("explored chunks persist across sessions");
-            reloaded.Pins.Should().ContainSingle(p => p.Name == "Base Camp" && p.Icon == MapPinIcon.Home);
+            reloaded.Pins.Should().ContainSingle(p => p.Name == "Base Camp" && p.Icon == MapPinIconKind.Home);
             reloaded.TryGetActiveTarget(out MapNavigationTarget target).Should().BeTrue();
             target.TileX.Should().BeApproximately(42.5f, 0.01f);
             target.TileY.Should().BeApproximately(-18.25f, 0.01f);
@@ -81,7 +83,7 @@ public sealed class WorldMapTests
         ExploredMapArchive archive = new(string.Empty);
         archive.BindWorld(77UL, "Hero");
 
-        WorldMapUiState mapUi = new() { ArmedPinIcon = MapPinIcon.Treasure };
+        WorldMapUiState mapUi = new() { ArmedPinIcon = MapPinIconKind.Treasure };
 
         // Placing pin with chosen icon and editing its name
         MapPinEntry? pin = archive.AddPin(100f, 50f, mapUi.ArmedPinIcon.Value, null, activateNavigation: true);
@@ -101,7 +103,7 @@ public sealed class WorldMapTests
         mapUi.PinNameDraftLength.Should().Be("Gold Mine".Length);
         WorldMapModalWidget.CommitOrRevertDraftName(mapUi, archive);
         archive.FindPin(pin.Id)!.Name.Should().Be("Gold Mine");
-        archive.FindPin(pin.Id)!.Icon.Should().Be(MapPinIcon.Treasure);
+        archive.FindPin(pin.Id)!.Icon.Should().Be(MapPinIconKind.Treasure);
 
         // Far away: not arrived yet
         archive.CheckArrival(new Vector2(0f, 0f), TileSize, 5f, out _).Should().BeFalse();
@@ -180,10 +182,10 @@ public sealed class WorldMapTests
     [Fact]
     public void LandmarkNameKey_GivesEachSettlementStyleItsOwnName()
     {
-        PointOfInterestType[] kinds =
+        PointOfInterestKind[] kinds =
         [
-            PointOfInterestType.RiverVillage, PointOfInterestType.DesertVillage, PointOfInterestType.SnowVillage,
-            PointOfInterestType.SwampVillage, PointOfInterestType.MountainShrine,
+            PointOfInterestKind.RiverVillage, PointOfInterestKind.DesertVillage, PointOfInterestKind.SnowVillage,
+            PointOfInterestKind.SwampVillage, PointOfInterestKind.MountainShrine,
         ];
 
         kinds.Select(WorldMapModalWidget.LandmarkNameKey).Should().OnlyHaveUniqueItems();

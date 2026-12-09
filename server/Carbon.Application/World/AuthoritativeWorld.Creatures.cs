@@ -3,7 +3,6 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
-using Carbon.Abstractions.World;
 using Carbon.AI.Components;
 using Carbon.AI.Systems;
 using Carbon.AI.Threat;
@@ -19,14 +18,15 @@ using Carbon.Creatures.Events;
 using Carbon.Creatures.Scaling;
 using Carbon.Creatures.Spawning;
 using Carbon.Creatures;
-using Carbon.Items.Catalog;
-using Carbon.Items.Progression;
+using Carbon.Progression.Characters;
 using Carbon.Maps.Streaming;
 using Carbon.Primitives.Random;
 using Carbon.Simulation.ECS.Components;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.Networking;
 using Carbon.Simulation.World;
+using Carbon.Abstractions.World.Snapshots;
+using Carbon.Progression.Actors;
 
 namespace Carbon.Application.World;
 
@@ -118,17 +118,17 @@ public sealed partial class AuthoritativeWorld
                 {
                     if (gear.BonusHealth > 0f)
                     {
-                        sheet.SetBase(StatType.MaxHealth, hp.Max);
+                        sheet.SetBase(StatKind.MaxHealth, hp.Max);
                     }
 
                     if (gear.BonusDamage > 0f)
                     {
-                        sheet.SetBase(StatType.AttackPower, monster.Damage);
+                        sheet.SetBase(StatKind.AttackPower, monster.Damage);
                     }
 
                     if (gear.BonusDefense > 0f)
                     {
-                        sheet.SetBase(StatType.Defense, sheet.GetBase(StatType.Defense) + gear.BonusDefense);
+                        sheet.SetBase(StatKind.Defense, sheet.GetBase(StatKind.Defense) + gear.BonusDefense);
                     }
                 }
             }
@@ -141,7 +141,7 @@ public sealed partial class AuthoritativeWorld
             }
             uint scaledExp = (uint)MathF.Round(baseExp * MonsterRankPolicy.GetExperienceMultiplier(_creatures.Spawner.Ranks, evt.Rank));
 
-            _actorsByNetworkId[netId] = new NpcActorMeta(
+            _actorsByNetworkId[netId] = new NpcActorProfile(
                 EntityKind.Monster,
                 def.ArchetypeId,
                 def.DisplayName,
@@ -280,7 +280,7 @@ public sealed partial class AuthoritativeWorld
     }
 
     private DamageKind ResolveMonsterDamageKindLocked(ulong attackerNetworkId, AttackKind kind) =>
-        _actorsByNetworkId.TryGetValue(attackerNetworkId, out NpcActorMeta meta)
+        _actorsByNetworkId.TryGetValue(attackerNetworkId, out NpcActorProfile meta)
             ? _progressionService.ResolveMonsterDamageKind(meta.ArchetypeId, kind)
             : DamageKind.Physical;
 

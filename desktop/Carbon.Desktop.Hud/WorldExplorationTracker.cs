@@ -24,7 +24,7 @@ internal sealed class WorldExplorationTracker
 
     public bool AirshipFlightAscending { get; private set; }
 
-    public void UpdateExploration(IWorldReadModel world, IVectorArtStore? art, ToastFeedWidget toasts, float frameDt)
+    public void UpdateExploration(IWorldReadModel world, IVectorArtLibrary? art, ToastFeedWidget toasts, float frameDt)
     {
         ArgumentNullException.ThrowIfNull(world);
         ArgumentNullException.ThrowIfNull(toasts);

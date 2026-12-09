@@ -23,6 +23,7 @@ using Nalix.Codec.DataFrames;
 using Nalix.Framework.Memory.Objects;
 using NSubstitute;
 using Xunit;
+using Carbon.Abstractions.Session;
 using RecordingOutboundSink = Carbon.Host.Tests.AuthoritativeWorldMultiplayerTests.RecordingOutboundSink;
 
 namespace Carbon.Host.Tests;
@@ -48,7 +49,7 @@ public sealed class RimWorldPhase1BuildTests
         world.TryEnterWorld(Conn, Character("BatchBuilder", pos.X, pos.Y, inv)).Status.Should().Be(OpStatus.Ok);
 
         (int X, int Y)[] line = FindThreeFreeAdjacentTiles(world, tx, ty);
-        world.TryPlaceStructureBatch(Conn, line, StructureType.WoodWall, StructureRotation.North, requireBuildTool: true)
+        world.TryPlaceStructureBatch(Conn, line, StructureKind.WoodWall, StructureRotation.North, requireBuildTool: true)
             .Status.Should().Be(OpStatus.Ok);
 
         // WoodWall costs 120 work; 3 walls at 60 work/s = 6s = 180 ticks; step generously for exhaustion/regen.
@@ -60,7 +61,7 @@ public sealed class RimWorldPhase1BuildTests
         foreach ((int lx, int ly) in line)
         {
             world.Chunks.Buildings.TryGetStructure(lx, ly, out StructureTile placed).Should().BeTrue();
-            placed.Type.Should().Be(StructureType.WoodWall);
+            placed.Type.Should().Be(StructureKind.WoodWall);
         }
     }
 
@@ -78,7 +79,7 @@ public sealed class RimWorldPhase1BuildTests
         world.TryEnterWorld(Conn, Character("Rotator", pos.X, pos.Y, inv)).Status.Should().Be(OpStatus.Ok);
 
         (int ax, int ay) = FindFreeAdjacentFootprint(world, tx, ty, width: 1, height: 2);
-        ValueTask<WorldMutationOutcome> task = world.SubmitPlaceStructureAsync(Conn, ax, ay, StructureType.Workbench, StructureRotation.East);
+        ValueTask<WorldMutationOutcome> task = world.SubmitPlaceStructureAsync(Conn, ax, ay, StructureKind.Workbench, StructureRotation.East);
         world.StepFixedTick();
         (await task.ConfigureAwait(true)).Status.Should().Be(OpStatus.Ok);
 
@@ -90,8 +91,8 @@ public sealed class RimWorldPhase1BuildTests
 
         world.Chunks.Buildings.TryGetStructure(ax, ay, out StructureTile top).Should().BeTrue();
         world.Chunks.Buildings.TryGetStructure(ax, ay + 1, out StructureTile bottom).Should().BeTrue();
-        top.Type.Should().Be(StructureType.Workbench);
-        bottom.Type.Should().Be(StructureType.Workbench);
+        top.Type.Should().Be(StructureKind.Workbench);
+        bottom.Type.Should().Be(StructureKind.Workbench);
         world.Chunks.Construction.TryGetRecord(ax, ay + 1, out StructureRecord rec).Should().BeTrue();
         rec.Rotation.Should().Be(StructureRotation.East);
         rec.AnchorOffsetY.Should().Be(1);
@@ -130,7 +131,7 @@ public sealed class RimWorldPhase1BuildTests
             {
                 TileXs = new int[MapStructurePlaceBatch.MaxTiles + 1],
                 TileYs = new int[MapStructurePlaceBatch.MaxTiles + 1],
-                StructureType = (byte)StructureType.WoodWall,
+                StructureType = (byte)StructureKind.WoodWall,
                 Rotation = (byte)StructureRotation.North,
             };
             IPacketContext<MapStructurePlaceBatch> ctx = Substitute.For<IPacketContext<MapStructurePlaceBatch>>();

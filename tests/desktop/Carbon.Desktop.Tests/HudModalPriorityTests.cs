@@ -17,7 +17,7 @@ using Carbon.Desktop.Hud.Character;
 using Carbon.Desktop.VectorArt;
 using Carbon.Graphics.OpenGL.Abstractions;
 using Carbon.Desktop.Abstractions.Configuration;
-using Carbon.Desktop.Abstractions.Audio;
+using Carbon.Desktop.Abstractions.Hud;
 
 namespace Carbon.Desktop.Tests;
 
@@ -46,7 +46,7 @@ public sealed class HudModalPriorityTests : IDisposable
     private readonly IWorldReadModel _world = Substitute.For<IWorldReadModel>();
 
     public HudModalPriorityTests() =>
-        _hud = new HudOverlayRenderer(Substitute.For<IGraphicsDevice>(), Substitute.For<IVectorArtStore>(), _state, uiSettings: new UiSettings());
+        _hud = new HudOverlayRenderer(Substitute.For<IGraphicsDevice>(), Substitute.For<IVectorArtLibrary>(), _state, uiSettings: new UiSettings());
 
     public void Dispose() => _hud.Dispose();
 
@@ -98,7 +98,7 @@ public sealed class HudModalPriorityTests : IDisposable
         Open(_state, b);
         HudModalKind winner = Winner(s_closeOrder, a, b);
 
-        using HudOverlayRenderer alone = new(Substitute.For<IGraphicsDevice>(), Substitute.For<IVectorArtStore>(), Single(winner), uiSettings: new UiSettings());
+        using HudOverlayRenderer alone = new(Substitute.For<IGraphicsDevice>(), Substitute.For<IVectorArtLibrary>(), Single(winner), uiSettings: new UiSettings());
         foreach (Vector2 point in Grid())
         {
             _hud.Input.TryHitTestModalCloseButton(point, Width, Height).Should().Be(
@@ -115,7 +115,7 @@ public sealed class HudModalPriorityTests : IDisposable
         Open(_state, b);
         HudModalKind winner = Winner(s_containsOrder, a, b);
 
-        using HudOverlayRenderer alone = new(Substitute.For<IGraphicsDevice>(), Substitute.For<IVectorArtStore>(), Single(winner), uiSettings: new UiSettings());
+        using HudOverlayRenderer alone = new(Substitute.For<IGraphicsDevice>(), Substitute.For<IVectorArtLibrary>(), Single(winner), uiSettings: new UiSettings());
         foreach (Vector2 point in Grid())
         {
             _hud.Input.IsPointInActiveModal(point, Width, Height).Should().Be(
@@ -130,7 +130,7 @@ public sealed class HudModalPriorityTests : IDisposable
         foreach (HudModalKind kind in new[] { HudModalKind.Settings, HudModalKind.Player })
         {
             HudUiState state = Single(kind);
-            using HudOverlayRenderer hud = new(Substitute.For<IGraphicsDevice>(), Substitute.For<IVectorArtStore>(), state, uiSettings: new UiSettings());
+            using HudOverlayRenderer hud = new(Substitute.For<IGraphicsDevice>(), Substitute.For<IVectorArtLibrary>(), state, uiSettings: new UiSettings());
             bool anyClose = false;
             bool anyInside = false;
             foreach (Vector2 point in Grid())

@@ -150,7 +150,7 @@ public sealed class VendorAndCheckoutTests
         Wallet broke = new(1);
 
         fee.Should().BeGreaterThan(0, "forge use is a gold sink");
-        checkout.TryCraft(broke, bag, ingot, atForge).Failure.Should().Be(CraftFailure.InsufficientFunds);
+        checkout.TryCraft(broke, bag, ingot, atForge).Failure.Should().Be(CraftError.InsufficientFunds);
         bag.CountItem(Id("iron_ingot")).Should().Be(1, "nothing is consumed when the fee cannot be paid");
 
         Wallet wallet = new(2);

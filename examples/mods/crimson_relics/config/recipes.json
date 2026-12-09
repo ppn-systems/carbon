@@ -1,0 +1,28 @@
+{
+  "recipes": [
+    {
+      "id": 9101,
+      "code": "crimson_fang_blade",
+      "station": "forge",
+      "unlockLevel": 5,
+      "skill": "smithing",
+      "skillLevel": 1,
+      "ingredients": [
+        {
+          "item": "crimson_core",
+          "qty": 3
+        },
+        {
+          "item": "iron_sword",
+          "qty": 1
+        }
+      ],
+      "outputs": [
+        {
+          "item": "crimson_fang_blade",
+          "qty": 1
+        }
+      ]
+    }
+  ]
+}

@@ -9,6 +9,7 @@ using Carbon.Maps.Biomes;
 using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
+using Carbon.Creatures.Spawning.Config;
 
 namespace Carbon.Creatures.Tests;
 
@@ -36,7 +37,7 @@ public sealed class BloodMoonSpawningTests
     {
         MonsterCatalog catalog = CreatureTestData.LoadCatalog();
         SpawningConfig config = CreatureTestData.LoadSpawning();
-        MonsterSpawnerSystem spawner = new(catalog, config, new FixedBiomeSampler(BiomeType.LushPlains), Vector2.Zero, TestGameplayKeys.Entropy(9UL))
+        MonsterSpawnerSystem spawner = new(catalog, config, new FixedBiomeSampler(BiomeKind.LushPlains), Vector2.Zero, TestGameplayKeys.Entropy(9UL))
         {
             TimeOfDayHours = 22f,
             IsBloodMoon = false,

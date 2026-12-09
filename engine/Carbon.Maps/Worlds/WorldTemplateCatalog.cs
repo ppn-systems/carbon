@@ -14,6 +14,9 @@ namespace Carbon.Maps.Worlds;
 /// </summary>
 public sealed class WorldTemplateCatalog
 {
+    /// <summary>Config document base name without extension.</summary>
+    public const string DocumentName = "worlds";
+
     private const string EmbeddedResourceName = "Carbon.Maps.Worlds.worlds.json";
 
     private readonly Dictionary<string, WorldTemplate> _byId;
@@ -75,7 +78,42 @@ public sealed class WorldTemplateCatalog
         Assembly asm = typeof(WorldTemplateCatalog).Assembly;
         using Stream stream = asm.GetManifestResourceStream(EmbeddedResourceName)
             ?? throw new InvalidOperationException($"Embedded world catalog '{EmbeddedResourceName}' was not found.");
-        return Parse(stream);
+        return ParseStream(stream);
+    }
+
+    /// <summary>Parses and validates <c>worlds.json</c> from JSON text (ADR-069).</summary>
+    public static WorldTemplateCatalog LoadFromJson(string json)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(json);
+        try
+        {
+            using JsonDocument doc = JsonDocument.Parse(json);
+            return ParseDocument(doc);
+        }
+        catch (Exception ex) when (ex is JsonException or KeyNotFoundException or ArgumentException or FormatException or InvalidOperationException)
+        {
+            throw new InvalidDataException($"worlds.json is malformed: {ex.Message}", ex);
+        }
+    }
+
+    /// <summary>Loads <c>worlds.json</c> from raw UTF-8 JSON bytes without copying (ADR-069).</summary>
+    public static WorldTemplateCatalog LoadFromJson(ReadOnlySpan<byte> utf8)
+    {
+        if (utf8.IsEmpty)
+        {
+            throw new InvalidDataException("worlds.json payload is empty.");
+        }
+
+        try
+        {
+            Utf8JsonReader reader = new(utf8);
+            using JsonDocument doc = JsonDocument.ParseValue(ref reader);
+            return ParseDocument(doc);
+        }
+        catch (Exception ex) when (ex is JsonException or KeyNotFoundException or ArgumentException or FormatException or InvalidOperationException)
+        {
+            throw new InvalidDataException($"worlds.json is malformed: {ex.Message}", ex);
+        }
     }
 
     /// <summary>Loads <c>worlds.json</c> from disk if present, otherwise falls back to embedded.</summary>
@@ -84,15 +122,27 @@ public sealed class WorldTemplateCatalog
         if (!string.IsNullOrWhiteSpace(path) && File.Exists(path))
         {
             using FileStream stream = File.OpenRead(path);
-            return Parse(stream);
+            return ParseStream(stream);
         }
 
         return LoadEmbedded();
     }
 
-    private static WorldTemplateCatalog Parse(Stream stream)
+    private static WorldTemplateCatalog ParseStream(Stream stream)
     {
-        using JsonDocument doc = JsonDocument.Parse(stream);
+        try
+        {
+            using JsonDocument doc = JsonDocument.Parse(stream);
+            return ParseDocument(doc);
+        }
+        catch (Exception ex) when (ex is JsonException or KeyNotFoundException or ArgumentException or FormatException or InvalidOperationException)
+        {
+            throw new InvalidDataException($"worlds.json is malformed: {ex.Message}", ex);
+        }
+    }
+
+    private static WorldTemplateCatalog ParseDocument(JsonDocument doc)
+    {
         JsonElement worldsArray = doc.RootElement.GetProperty("worlds");
         List<WorldTemplate> templates = new(worldsArray.GetArrayLength());
 

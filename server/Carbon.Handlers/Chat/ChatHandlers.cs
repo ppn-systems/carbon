@@ -1,0 +1,84 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using System.Threading.Tasks;
+using Carbon.Abstractions.Chat;
+using Carbon.Abstractions.Session;
+using Carbon.Contracts.Social;
+using Carbon.Contracts.Social.C2S;
+using Nalix.Abstractions.Networking.Packets;
+using Nalix.Abstractions.Security;
+
+namespace Carbon.Handlers.Chat;
+
+/// <summary>
+/// Chat packets (ADR-058). The handlers only hand the packet to <see cref="IChatService"/>, which answers refusals with
+/// system notices; the packet-level rate limits here are a coarse flood guard above the chat service's own per-channel
+/// token buckets.
+/// </summary>
+[PacketHandler("Carbon.Social")]
+public sealed class ChatHandlers
+{
+    private readonly IChatService _chat;
+    private readonly ISessionTransportRegistry _transports;
+
+    /// <summary>Initializes a new instance of the <see cref="ChatHandlers"/> class.</summary>
+    /// <param name="chat">Chat service.</param>
+    /// <param name="transports">Resolves the logical connection of a packet.</param>
+    public ChatHandlers(IChatService chat, ISessionTransportRegistry transports)
+    {
+        _chat = chat ?? throw new ArgumentNullException(nameof(chat));
+        _transports = transports ?? throw new ArgumentNullException(nameof(transports));
+    }
+
+    /// <summary>Opcode <c>0x5001</c>. Routes one chat line.</summary>
+    /// <param name="context">The packet context.</param>
+    /// <returns>A task that completes when the line was routed or refused.</returns>
+    [PacketOpcode(SocialOpCode.ChatSend)]
+    [PacketPermission(PermissionLevel.USER)]
+    [PacketRateLimit(20, 10)]
+    public async ValueTask HandleChatSendAsync(IPacketContext<ChatSend> context)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+
+        // Captured before the first await: the pooled context may be recycled while suspended (audit TS-4).
+        ulong connectionId = _transports.ResolveLogicalConnectionId(context.Connection);
+        ChatSend p = context.Packet;
+        ChatChannel channel = p.Channel;
+        string targetName = p.TargetName;
+        string text = p.Text;
+        await _chat.SubmitAsync(connectionId, channel, targetName, text).ConfigureAwait(false);
+    }
+
+    /// <summary>Opcode <c>0x5002</c>. Blocks or unblocks a player.</summary>
+    /// <param name="context">The packet context.</param>
+    /// <returns>A task that completes when the change was applied.</returns>
+    [PacketOpcode(SocialOpCode.ChatBlock)]
+    [PacketPermission(PermissionLevel.USER)]
+    [PacketRateLimit(10, 10)]
+    public async ValueTask HandleChatBlockAsync(IPacketContext<ChatBlockRequest> context)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+
+        ulong connectionId = _transports.ResolveLogicalConnectionId(context.Connection);
+        ChatBlockRequest p = context.Packet;
+        string targetName = p.TargetName;
+        bool block = p.Block;
+        await _chat.SetBlockedAsync(connectionId, targetName, block).ConfigureAwait(false);
+    }
+
+    /// <summary>Opcode <c>0x5003</c>. Answers a system notice offer.</summary>
+    /// <param name="context">The packet context.</param>
+    /// <returns>A completed task.</returns>
+    [PacketOpcode(SocialOpCode.SystemNoticeAnswer)]
+    [PacketPermission(PermissionLevel.USER)]
+    [PacketRateLimit(20, 10)]
+    public ValueTask HandleSystemNoticeAnswerAsync(IPacketContext<SystemNoticeAnswer> context)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+
+        ulong connectionId = _transports.ResolveLogicalConnectionId(context.Connection);
+        _chat.Answer(connectionId, context.Packet.NoticeId, context.Packet.Accept);
+        return ValueTask.CompletedTask;
+    }
+}

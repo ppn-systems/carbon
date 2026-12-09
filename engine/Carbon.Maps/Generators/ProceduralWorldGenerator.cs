@@ -5,9 +5,9 @@ using System.Collections.Generic;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;
 using Carbon.Maps.Generators.Stages;
-using Carbon.Maps.Hydrology;
 using Carbon.Maps.Landmarks;
 using Carbon.Maps.Streaming;
+using Carbon.Maps.Hydrology.Rivers;
 
 namespace Carbon.Maps.Generators;
 
@@ -53,7 +53,7 @@ public sealed class ProceduralWorldGenerator : IWorldGenerator
     public ulong Seed => _seed;
 
     /// <summary>Gets the world settings (seed, frequency, tile size).</summary>
-    public WorldGenSettings Settings { get; }
+    public WorldGenerationConfig Settings { get; }
 
     /// <summary>
     /// Gets the building catalog (<c>structures.json</c>) village planning sizes furniture with. The server passes the one it
@@ -82,7 +82,7 @@ public sealed class ProceduralWorldGenerator : IWorldGenerator
         IReadOnlyList<ITileStage>? extraTileStages = null,
         IReadOnlyList<IChunkStage>? extraChunkStages = null,
         StructureCatalog? structures = null)
-        : this(new WorldGenSettings(seed), extraTileStages, extraChunkStages, structures)
+        : this(new WorldGenerationConfig(seed), extraTileStages, extraChunkStages, structures)
     {
     }
 
@@ -95,7 +95,7 @@ public sealed class ProceduralWorldGenerator : IWorldGenerator
     /// <param name="extraChunkStages">Optional chunk stages run after props.</param>
     /// <param name="structures">Building catalog for village planning; the shipped one when <see langword="null"/>.</param>
     public ProceduralWorldGenerator(
-        WorldGenSettings settings,
+        WorldGenerationConfig settings,
         IReadOnlyList<ITileStage>? extraTileStages = null,
         IReadOnlyList<IChunkStage>? extraChunkStages = null,
         StructureCatalog? structures = null)

@@ -1,0 +1,160 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using System.IO;
+using System.Text;
+using Carbon.Configuration.Modding.Assets;
+using Carbon.Configuration.Sync;
+using Carbon.Contracts.Config.S2C;
+using FluentAssertions;
+using Xunit;
+
+namespace Carbon.Configuration.Tests;
+
+public sealed class ModAssetSyncTests : IDisposable
+{
+    private readonly string _root = Path.Combine(Path.GetTempPath(), $"carbon-asset-sync-{Guid.NewGuid():N}");
+
+    [Fact]
+    public void ModAssetSyncClient_ShouldDownloadVerifyCacheAndMaterializeOrderedDirectories()
+    {
+        ModAssetBlobCache cache = new(_root);
+        ModAssetSyncClient client = new(cache);
+        SyncedServerModAssets? completed = null;
+        string? fault = null;
+        client.Ready += assets => completed = assets;
+        client.Faulted += reason => fault = reason;
+
+        byte[] artBytes = Encoding.UTF8.GetBytes("{\"id\":9101}");
+        byte[] locBytes = Encoding.UTF8.GetBytes("[items]\nblade=Crimson Blade\n");
+        using ModAssetManifest manifest = new()
+        {
+            ManifestVersion = 2,
+            ModIds = ["base_pack", "top_pack"],
+            ModNames = ["Base Pack", "Top Pack"],
+            ModVersions = ["1.0.0", "2.0.0"],
+            Paths = ["top_pack/art/items/blade.cvg.json", "base_pack/localization/en.ini"],
+            ContentHashes = [ConfigContentHash.Compute(artBytes), ConfigContentHash.Compute(locBytes)],
+            ByteLengths = [artBytes.Length, locBytes.Length],
+        };
+
+        string[] toRequest = client.HandleManifest(manifest);
+        toRequest.Should().BeEquivalentTo(["top_pack/art/items/blade.cvg.json", "base_pack/localization/en.ini"]);
+        client.State.Should().Be(ConfigSyncState.Downloading);
+
+        using ModAssetChunk chunk1 = new()
+        {
+            Path = "top_pack/art/items/blade.cvg.json",
+            ContentHash = ConfigContentHash.Compute(artBytes),
+            TotalLength = artBytes.Length,
+            Offset = 0,
+            Payload = artBytes,
+        };
+        client.HandleChunk(chunk1).Should().BeEmpty();
+
+        using ModAssetChunk chunk2 = new()
+        {
+            IsEndOfStream = true,
+            Path = "base_pack/localization/en.ini",
+            ContentHash = ConfigContentHash.Compute(locBytes),
+            TotalLength = locBytes.Length,
+            Offset = 0,
+            Payload = locBytes,
+        };
+        client.HandleChunk(chunk2).Should().BeEmpty();
+
+        fault.Should().BeNull();
+        client.State.Should().Be(ConfigSyncState.Ready);
+        completed.Should().NotBeNull();
+        try
+        {
+            completed!.ServerMods.Should().HaveCount(2);
+            completed.ArtDirectories.Should().ContainSingle();
+            completed.LocalizationDirectories.Should().ContainSingle();
+            File.ReadAllBytes(Path.Combine(completed.ArtDirectories[0], "items", "blade.cvg.json")).Should().Equal(artBytes);
+            File.ReadAllBytes(Path.Combine(completed.LocalizationDirectories[0], "en.ini")).Should().Equal(locBytes);
+        }
+        finally
+        {
+            completed?.CleanupSessionFiles();
+        }
+
+        // Second sync with the exact same hashes uses the verified disk blob cache without requesting chunks.
+        ModAssetSyncClient secondClient = new(cache);
+        SyncedServerModAssets? cachedCompleted = null;
+        secondClient.Ready += assets => cachedCompleted = assets;
+        secondClient.HandleManifest(manifest).Should().BeEmpty();
+        secondClient.State.Should().Be(ConfigSyncState.Ready);
+        cachedCompleted.Should().NotBeNull();
+        try
+        {
+            cachedCompleted!.ArtDirectories.Should().ContainSingle();
+        }
+        finally
+        {
+            cachedCompleted?.CleanupSessionFiles();
+        }
+    }
+
+    [Fact]
+    public void ModAssetSyncClient_ShouldFaultOnCorruptedChunksOrPathTraversalManifest()
+    {
+        ModAssetBlobCache cache = new(_root);
+        ModAssetSyncClient badManifestClient = new(cache);
+        string? badReason = null;
+        badManifestClient.Faulted += r => badReason = r;
+
+        using ModAssetManifest unsafeManifest = new()
+        {
+            ManifestVersion = 1,
+            ModIds = ["evil_mod"],
+            ModNames = ["Evil"],
+            ModVersions = ["1.0.0"],
+            Paths = ["evil_mod/art/../../evil.json"],
+            ContentHashes = [123UL],
+            ByteLengths = [4],
+        };
+        badManifestClient.HandleManifest(unsafeManifest).Should().BeEmpty();
+        badManifestClient.State.Should().Be(ConfigSyncState.Faulted);
+        badReason.Should().NotBeNullOrEmpty();
+
+        ModAssetSyncClient retryClient = new(cache, maxAttemptsPerAsset: 2);
+        string? retryFault = null;
+        retryClient.Faulted += r => retryFault = r;
+        byte[] expected = Encoding.UTF8.GetBytes("{\"ok\":true}");
+        using ModAssetManifest validManifest = new()
+        {
+            ManifestVersion = 1,
+            ModIds = ["good_mod"],
+            ModNames = ["Good"],
+            ModVersions = ["1.0.0"],
+            Paths = ["good_mod/art/a.json"],
+            ContentHashes = [ConfigContentHash.Compute(expected)],
+            ByteLengths = [expected.Length],
+        };
+        retryClient.HandleManifest(validManifest).Should().Equal("good_mod/art/a.json");
+
+        byte[] tampered = Encoding.UTF8.GetBytes("{\"ok\":nope}");
+        using ModAssetChunk badChunk = new()
+        {
+            IsEndOfStream = true,
+            Path = "good_mod/art/a.json",
+            ContentHash = ConfigContentHash.Compute(expected),
+            TotalLength = expected.Length,
+            Offset = 0,
+            Payload = tampered,
+        };
+        retryClient.HandleChunk(badChunk).Should().Equal("good_mod/art/a.json");
+        retryClient.HandleChunk(badChunk).Should().BeEmpty();
+        retryClient.State.Should().Be(ConfigSyncState.Faulted);
+        retryFault.Should().NotBeNullOrEmpty();
+    }
+
+    public void Dispose()
+    {
+        if (Directory.Exists(_root))
+        {
+            Directory.Delete(_root, recursive: true);
+        }
+    }
+}

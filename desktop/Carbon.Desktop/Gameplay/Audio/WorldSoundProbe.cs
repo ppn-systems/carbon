@@ -51,9 +51,9 @@ internal sealed class WorldSoundProbe
         int pty = (int)MathF.Floor(player.Y / tileSize);
         MapTile tile = world.GetTileAtWorld(ptx, pty);
         BuildingGrid buildings = world.Buildings;
-        StructureType floor = buildings.TryGetStructure(ptx, pty, out StructureTile under) && under.Category == StructureCategory.Floor && !under.IsDestroyed
+        StructureKind floor = buildings.TryGetStructure(ptx, pty, out StructureTile under) && under.Category == StructureCategory.Floor && !under.IsDestroyed
             ? under.Type
-            : StructureType.None;
+            : StructureKind.None;
 
         session.CopyInventorySlots(_bag);
         int bagCount = 0;
@@ -127,7 +127,7 @@ internal sealed class WorldSoundProbe
                 }
 
                 int d2 = (dx * dx) + (dy * dy);
-                if (st.Type == StructureType.Campfire && d2 < nearest)
+                if (st.Type == StructureKind.Campfire && d2 < nearest)
                 {
                     nearest = d2;
                     frame.HasCampfire = true;

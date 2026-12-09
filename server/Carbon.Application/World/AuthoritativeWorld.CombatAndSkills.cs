@@ -2,6 +2,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Numerics;
 using Carbon.Application.World.Actors;
 using Carbon.Application.World.Commerce;
@@ -12,12 +13,12 @@ using Carbon.Combat.Statuses;
 using Carbon.Combat.Statuses.Config;
 using Carbon.Contracts.Entities;
 using Carbon.Contracts.Maps;
-using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
-using Carbon.Items.Progression;
 using Carbon.Primitives.Random;
 using Carbon.Simulation.ECS;
+using Carbon.Progression.Skills;
+using Carbon.Progression.Actors;
 
 namespace Carbon.Application.World;
 
@@ -37,7 +38,7 @@ public sealed partial class AuthoritativeWorld
     /// <summary>Grants per-hit damage experience from the monster's finite XP pool without double-awarding on kill.</summary>
     private void OnMonsterDamagedLocked(PlayerState attacker, ulong monsterNetworkId, float effectiveDamage, bool isKilled)
     {
-        if (!_actorsByNetworkId.TryGetValue(monsterNetworkId, out NpcActorMeta meta) ||
+        if (!_actorsByNetworkId.TryGetValue(monsterNetworkId, out NpcActorProfile meta) ||
             meta.Kind != EntityKind.Monster)
         {
             return;
@@ -62,7 +63,7 @@ public sealed partial class AuthoritativeWorld
     /// <summary>A player killed a monster: drop its loot.json table loot and grant experience.</summary>
     private void OnMonsterKilledLocked(PlayerState attacker, ulong monsterNetworkId, Vector2 position)
     {
-        if (_actorsByNetworkId.Remove(monsterNetworkId, out NpcActorMeta meta))
+        if (_actorsByNetworkId.Remove(monsterNetworkId, out NpcActorProfile meta))
         {
             string? resolvedTable = meta.LootTableId ?? EconomyService.ResolveLootTableId(meta.ArchetypeId);
             if (_commerce.TryRollLoot(attacker, resolvedTable, meta.Level, monsterNetworkId, position))
@@ -85,8 +86,7 @@ public sealed partial class AuthoritativeWorld
             if (equippedLoadout.HasAny)
             {
                 DeterministicRandom gearDropRng = _entropy.KeyAt(_currentTick).CreateRandom(GameplayDomain.MonsterDrop, _currentTick + 17UL, monsterNetworkId);
-                bool isBossActor = meta.ArchetypeId is WorldActorCatalog.SlimeKing or WorldActorCatalog.OrcWarlord
-                    or WorldActorCatalog.AbyssLeviathan or WorldActorCatalog.CrimsonOverlord or WorldActorCatalog.GlacialTitan;
+                bool isBossActor = meta.Rank == Carbon.Contracts.Entities.MonsterRank.Boss;
                 float keepMult = _commerce.ShouldDropFallbackLoot(attacker.Level, meta.Level, isBossActor, ref gearDropRng) ? 1f : 0f;
                 if (keepMult > 0f && gearDropRng.NextFloat() < MonsterEquipmentPolicy.EquippedItemDropChance)
                 {
@@ -108,8 +108,36 @@ public sealed partial class AuthoritativeWorld
                 this.GrantExperienceLocked(attacker, remainingXp, out _);
             }
 
+            if (this.LifecycleObserver is not null)
+            {
+                string monsterId = this.ResolveMonsterIdLocked(meta.ArchetypeId, meta.LootTableId);
+                bool isBloodMoon = _environment.ActiveNightEvent == NightEventKind.BloodMoon
+                    && _environment.NightEventPhase == NightEventPhase.Active;
+                _lifecycleEvents.Enqueue(new Carbon.Abstractions.World.WorldLifecycleEvent(
+                    Carbon.Abstractions.World.WorldLifecycleEventKind.MonsterKilled,
+                    this.WorldId,
+                    IsNight: _creatures.Spawner.IsNight,
+                    IsBloodMoon: isBloodMoon,
+                    PlayerConnectionId: attacker.Session.ConnectionId,
+                    PlayerName: attacker.SourceCharacter.Name,
+                    PlayerLevel: attacker.Level,
+                    MonsterId: monsterId));
+            }
+
             this.MarkCharacterDirtyLocked(attacker, inventoryChanged: false);
         }
+    }
+
+    private string ResolveMonsterIdLocked(ushort archetypeId, string? lootTableId)
+    {
+        if (!string.IsNullOrWhiteSpace(lootTableId))
+        {
+            return lootTableId;
+        }
+
+        return _monsterIdByArchetype.TryGetValue(archetypeId, out string? monsterId)
+            ? monsterId
+            : archetypeId.ToString(CultureInfo.InvariantCulture);
     }
 
     private void QueueCombatHitLocked(
@@ -173,14 +201,14 @@ public sealed partial class AuthoritativeWorld
 
     private bool HasNearbyNpcWithCapabilityLocked(Vector2 worldPos, float radiusSq, NpcCapabilities requiredCapabilities)
     {
-        foreach (KeyValuePair<ulong, NpcActorMeta> kv in _actorsByNetworkId)
+        foreach (KeyValuePair<ulong, NpcActorProfile> kv in _actorsByNetworkId)
         {
             if (kv.Value.Kind != EntityKind.Npc)
             {
                 continue;
             }
 
-            NpcCapabilities caps = WorldActorCatalog.GetNpcSpec(kv.Value.ArchetypeId).Capabilities;
+            NpcCapabilities caps = _npcs.GetSpec(kv.Value.ArchetypeId).Capabilities;
             if ((caps & requiredCapabilities) == 0)
             {
                 continue;
@@ -278,8 +306,8 @@ public sealed partial class AuthoritativeWorld
         }
     }
 
-    /// <summary><see cref="IPlayerActionHost"/> for <see cref="PlayerActionService"/>. Invoked inside the locked simulation tick.</summary>
-    private sealed class PlayerActionHost(AuthoritativeWorld owner) : IPlayerActionHost
+    /// <summary><see cref="IPlayerActionContext"/> for <see cref="PlayerActionService"/>. Invoked inside the locked simulation tick.</summary>
+    private sealed class PlayerActionHost(AuthoritativeWorld owner) : IPlayerActionContext
     {
         public void MarkCharacterDirty(PlayerState state, bool inventoryChanged) => owner.MarkCharacterDirtyLocked(state, inventoryChanged);
 
@@ -307,21 +335,14 @@ public sealed partial class AuthoritativeWorld
                 buffer = owner._statusEffects.Attach(state.Entity);
             }
 
-            if (skill.Id == SkillCatalog.VitalSurgeId && spec.VisualTier >= 2)
+            if (skill.Tier2CleanseEffects is { Length: > 0 } cleanseKeys && spec.VisualTier >= 2)
             {
-                if (owner._statusEffects.Catalog.TryGetByKey("poisoned", out StatusEffectDefinition poisonDef))
+                for (int i = 0; i < cleanseKeys.Length; i++)
                 {
-                    _ = buffer.RemoveByEffectId(poisonDef.Id);
-                }
-
-                if (owner._statusEffects.Catalog.TryGetByKey("bleeding", out StatusEffectDefinition bleedDef))
-                {
-                    _ = buffer.RemoveByEffectId(bleedDef.Id);
-                }
-
-                if (spec.VisualTier >= 3 && owner._statusEffects.Catalog.TryGetByKey("war_haste", out StatusEffectDefinition hasteDef))
-                {
-                    _ = owner._statusEffects.Apply(state.Entity, hasteDef, state.Entity, StatusSource.Skill, skill.Id, level: 1);
+                    if (owner._statusEffects.Catalog.TryGetByKey(cleanseKeys[i], out StatusEffectDefinition cleanDef))
+                    {
+                        _ = buffer.RemoveByEffectId(cleanDef.Id);
+                    }
                 }
             }
 
@@ -329,12 +350,19 @@ public sealed partial class AuthoritativeWorld
                 owner._statusEffects.Catalog.TryGetByKey(skill.ProcEffectKey, out StatusEffectDefinition buffDef))
             {
                 _ = owner._statusEffects.Apply(state.Entity, buffDef, state.Entity, StatusSource.Skill, skill.Id, level: spec.ProcLevel);
-                if (skill.Id == SkillCatalog.IronAegisId &&
-                    spec.VisualTier >= 3 &&
-                    owner._statusEffects.Catalog.TryGetByKey("war_haste", out StatusEffectDefinition hasteDef))
-                {
-                    _ = owner._statusEffects.Apply(state.Entity, hasteDef, state.Entity, StatusSource.Skill, skill.Id, level: 2);
-                }
+            }
+
+            if (!string.IsNullOrEmpty(skill.Tier3BonusEffectKey) &&
+                spec.VisualTier >= 3 &&
+                owner._statusEffects.Catalog.TryGetByKey(skill.Tier3BonusEffectKey, out StatusEffectDefinition bonusDef))
+            {
+                _ = owner._statusEffects.Apply(
+                    state.Entity,
+                    bonusDef,
+                    state.Entity,
+                    StatusSource.Skill,
+                    skill.Id,
+                    level: Math.Max((byte)1, skill.Tier3BonusEffectLevel));
             }
         }
 

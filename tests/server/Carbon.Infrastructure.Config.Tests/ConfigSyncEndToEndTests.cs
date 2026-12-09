@@ -15,7 +15,7 @@ namespace Carbon.Infrastructure.Config.Tests;
 public sealed class ConfigSyncEndToEndTests : System.IDisposable
 {
     private readonly TempConfigDirectory _dir = new();
-    private readonly InMemoryConfigCacheStorage _cache = new();
+    private readonly MemoryConfigCacheStore _cache = new();
 
     [Fact]
     public async Task Sync_FirstConnectDownloadsAllThenCacheHitThenHotReloadDownloadsOnlyChanged()

@@ -7,7 +7,6 @@ using Carbon.Contracts.Entities;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.VectorArt.Characters;
 using Carbon.Desktop.VectorArt.Items;
-using Carbon.Desktop.Rendering.World;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
@@ -15,6 +14,7 @@ using Carbon.Items.Enchanting;
 using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
+using Carbon.Desktop.Rendering.World.Actors;
 
 namespace Carbon.Desktop.Tests;
 
@@ -31,11 +31,11 @@ public sealed class GearEffectsTests
     public void RemoteView_WithArmourFx_ProducesNonDefaultVisualArmorFx_AndNoneStaysDefault()
     {
         RemoteEntityView plain = new(1UL, EntityKind.Player, "A", Vector2.Zero, Vector2.Zero, 7f, 100f, 100f);
-        WorldActorRenderer.ArmorFxOf(in plain).Should().Be(default(VisualArmorFx));
+        WorldActorRenderer.ArmorFxOf(in plain).Should().Be(default(ArmorVfx));
 
-        RemoteEntityView forged = plain with { ArmorFx = new RemoteArmorFx(1, 0x12, 4, 0x23, 7, 0x31, 10, 0x44) };
-        VisualArmorFx fx = WorldActorRenderer.ArmorFxOf(in forged);
-        fx.Should().NotBe(default(VisualArmorFx));
+        RemoteEntityView forged = plain with { ArmorFx = new ArmorVfx(1, 0x12, 4, 0x23, 7, 0x31, 10, 0x44) };
+        ArmorVfx fx = WorldActorRenderer.ArmorFxOf(in forged);
+        fx.Should().NotBe(default(ArmorVfx));
         (fx.HeadLevel, fx.HeadGlow, fx.ChestLevel, fx.ChestGlow, fx.LegsLevel, fx.LegsGlow, fx.FeetLevel, fx.FeetGlow)
             .Should().Be((1, 0x12, 4, 0x23, 7, 0x31, 10, 0x44));
         fx.Strongest.Lines.Should().BeGreaterThan(0);
@@ -44,7 +44,7 @@ public sealed class GearEffectsTests
     [Fact]
     public void RemoteArmorFxMapping_AllocatesNothing()
     {
-        RemoteEntityView forged = new(1UL, EntityKind.Player, "A", Vector2.Zero, Vector2.Zero, 7f, 100f, 100f) { ArmorFx = new RemoteArmorFx(1, 0x12, 4, 0x23, 7, 0x31, 10, 0x44) };
+        RemoteEntityView forged = new(1UL, EntityKind.Player, "A", Vector2.Zero, Vector2.Zero, 7f, 100f, 100f) { ArmorFx = new ArmorVfx(1, 0x12, 4, 0x23, 7, 0x31, 10, 0x44) };
         _ = WorldActorRenderer.ArmorFxOf(in forged);
         long before = System.GC.GetAllocatedBytesForCurrentThread();
         for (int i = 0; i < 1000; i++)
@@ -235,7 +235,7 @@ public sealed class GearEffectsTests
             }
 
             ReadOnlySpan<ItemSlot> view = slots;
-            VisualArmorFx fx = new(
+            ArmorVfx fx = new(
                 WorldActorRenderer.ArmorLevel(view, PlayerInventoryLayout.HeadSlot),
                 WorldActorRenderer.ArmorGlow(enchants, view, PlayerInventoryLayout.HeadSlot),
                 WorldActorRenderer.ArmorLevel(view, PlayerInventoryLayout.ChestSlot),

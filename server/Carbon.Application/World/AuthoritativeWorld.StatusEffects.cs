@@ -3,6 +3,7 @@
 using System.Numerics;
 using System;
 using Carbon.Application.World.Players;
+using Carbon.Application.World.Replication;
 using Carbon.Application.World.Replication.Messages;
 using Carbon.Combat.Statuses;
 using Carbon.Contracts.Common;

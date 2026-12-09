@@ -2,12 +2,12 @@
 
 using System;
 using System.Threading.Tasks;
-using Carbon.Abstractions.World;
 using Carbon.Contracts.Items.S2C;
 using Carbon.Maps.Building.Furnaces;
 using Microsoft.Extensions.Logging;
 using Nalix.Abstractions.Networking;
 using Nalix.Codec.Pooling;
+using Carbon.Abstractions.World.Snapshots;
 
 namespace Carbon.Host.Networking;
 

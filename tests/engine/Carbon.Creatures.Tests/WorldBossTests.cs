@@ -9,8 +9,8 @@ using FluentAssertions;
 using Xunit;
 using Carbon.Contracts.Entities;
 using Carbon.Creatures.Definitions;
-using Carbon.Creatures.Scaling;
 using Carbon.Testing;
+using Carbon.Creatures.Spawning.Config;
 
 namespace Carbon.Creatures.Tests;
 

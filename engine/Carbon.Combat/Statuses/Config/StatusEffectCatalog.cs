@@ -29,6 +29,7 @@ public sealed class StatusEffectCatalog
         this.Effects = document.Effects;
         foreach (StatusEffectDefinition def in document.Effects)
         {
+            def.FreezeVisualMask();
             _byId.Add(def.Id, def);
             _byKey.Add(def.Key, def);
             if (def.Derived != StatusDerivation.None)

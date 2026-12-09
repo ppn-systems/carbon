@@ -3,12 +3,12 @@
 using System;
 using System.Numerics;
 using System.Threading.Tasks;
+using Carbon.Configuration.Modding;
 using Carbon.Contracts.Entities;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.Singleplayer;
-using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Gameplay.Input;
 using Carbon.Desktop.Input;
 using Carbon.Desktop.Menu;
@@ -17,6 +17,8 @@ using Carbon.Desktop.Hud.Crafting;
 using Carbon.Desktop.Hud.Character;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
+using Carbon.Desktop.Abstractions.Hud;
+using Carbon.Desktop.Hud.Settings;
 
 namespace Carbon.Desktop.Scenes;
 
@@ -169,6 +171,16 @@ internal sealed class WorldModalInputRouter(
         {
             applyZoomPreset(hud.Settings.CameraZoomPreset);
         }
+        else if (act == SettingsModalAction.ModsChanged)
+        {
+            if (options.ResolveEffectiveModsDirectory() is { Length: > 0 } modsDir)
+            {
+                ModToggleStore.Save(modsDir, hud.ModSettings.BuildToggleDocument());
+            }
+
+            hud.ModSettings.MarkSaved();
+            flow.ReloadLocalModAssets();
+        }
         else if (act == SettingsModalAction.ToggleLocalCheats && flow.IsSingleplayer && flow.ActiveLocalWorld is { } activeWorld)
         {
             bool nextCheats = !hudState.LocalCheatsEnabled;
@@ -263,7 +275,7 @@ internal sealed class WorldModalInputRouter(
                 }
                 else
                 {
-                    hud.PushNotification(Abstractions.Localization.GameText.Get("notice.skills_need_class"), Abstractions.World.NoticeTone.Warning);
+                    hud.PushNotification(Abstractions.Localization.GameText.Get("notice.skills_need_class"), NoticeTone.Warning);
                 }
             }
             else

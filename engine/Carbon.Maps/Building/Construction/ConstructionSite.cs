@@ -23,7 +23,7 @@ public sealed class ConstructionSite
     /// <param name="width">Rotated footprint width.</param>
     /// <param name="height">Rotated footprint height.</param>
     /// <param name="costEntries">Number of material cost entries tracked in <see cref="GetDelivered"/>.</param>
-    public ConstructionSite(StructureType type, StructureRotation rotation, ulong ownerId, int width, int height, int costEntries)
+    public ConstructionSite(StructureKind type, StructureRotation rotation, ulong ownerId, int width, int height, int costEntries)
     {
         ArgumentOutOfRangeException.ThrowIfLessThan(width, 1);
         ArgumentOutOfRangeException.ThrowIfLessThan(height, 1);
@@ -42,7 +42,7 @@ public sealed class ConstructionSite
     }
 
     /// <summary>Gets the structure type being built.</summary>
-    public StructureType Type { get; }
+    public StructureKind Type { get; }
 
     /// <summary>Gets the placement rotation.</summary>
     public StructureRotation Rotation { get; }

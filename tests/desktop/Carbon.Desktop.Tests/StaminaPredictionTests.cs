@@ -8,10 +8,8 @@ using System.Text;
 using Carbon.Configuration;
 using Carbon.Configuration.Catalog;
 using Carbon.Contracts.Entities;
-using Carbon.Contracts.Items.S2C;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Localization;
-using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Networking.Player;
 using Carbon.Desktop.Networking.Session;
 using Carbon.Items.Definitions;
@@ -19,6 +17,9 @@ using Carbon.Survival.Components;
 using Carbon.Survival.Stamina;
 using FluentAssertions;
 using Xunit;
+using Carbon.Desktop.Abstractions.Hud;
+using Carbon.Desktop.Abstractions.Configuration.Synced;
+using Carbon.Contracts.Entities.S2C;
 
 namespace Carbon.Desktop.Tests;
 

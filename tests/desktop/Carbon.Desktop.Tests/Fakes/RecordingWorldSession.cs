@@ -6,11 +6,10 @@ using System.Numerics;
 using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Configuration.Catalog;
+using Carbon.Configuration.Modding.Assets;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
 using Carbon.Contracts.Identity;
-using Carbon.Contracts.Items;
-using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Events;
 using Carbon.Desktop.Abstractions.Identity;
 using Carbon.Desktop.Abstractions.Session;
@@ -27,6 +26,10 @@ using Carbon.Maps.Generators;
 using Carbon.Maps.Streaming;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.World;
+using Carbon.Desktop.Abstractions.Hud;
+using Carbon.Desktop.Abstractions.World.Repair;
+using Carbon.Progression.Actors;
+using Carbon.Desktop.Abstractions.Configuration.Synced;
 
 namespace Carbon.Desktop.Tests.Fakes;
 
@@ -50,6 +53,15 @@ internal sealed class RecordingWorldSession : IWorldSession
     public SyncedFoodCatalog Foods { get; } = new();
 
     public SyncedProgressionConfig Progression { get; } = new();
+
+    public SyncedSkillCatalog Skills { get; } = new();
+
+    public SyncedServerModAssets ServerModAssets { get; set; } = SyncedServerModAssets.Empty;
+
+    public event Action<SyncedServerModAssets>? ServerModAssetsChanged { add { } remove { } }
+
+    public Task<SyncedServerModAssets> WaitForServerModAssetsAsync(CancellationToken ct = default) =>
+        Task.FromResult(this.ServerModAssets);
 
     public ItemSlot this[int slot]
     {
@@ -197,10 +209,10 @@ internal sealed class RecordingWorldSession : IWorldSession
     public void DrainDirtyChunks(List<(int ChunkX, int ChunkY)> destination) => Unused<bool>();
     public void DrainHudNotifications(List<HudNotice> destination) => Unused<bool>();
     public void CopyConstructionMarkers(List<ConstructionMarker> destination) => Unused<bool>();
-    public BuildOutcomeCode PreviewPlacement(int tileX, int tileY, StructureType type, StructureRotation rotation, out int width, out int height) => throw NotUsed();
-    public Task<AuthOutcome> LoginAsync(string host, ushort tcpPort, string username, string password, CancellationToken ct = default) => Unused<Task<AuthOutcome>>();
-    public Task<AuthOutcome> RegisterAsync(string host, ushort tcpPort, string username, string password, CancellationToken ct = default) => Unused<Task<AuthOutcome>>();
-    public Task<AuthOutcome> LoginWithTokenAsync(string host, ushort tcpPort, Nalix.Abstractions.Primitives.Bytes32 token, CancellationToken ct = default) => Unused<Task<AuthOutcome>>();
+    public BuildOutcomeCode PreviewPlacement(int tileX, int tileY, StructureKind type, StructureRotation rotation, out int width, out int height) => throw NotUsed();
+    public Task<AuthenticationOutcome> LoginAsync(string host, ushort tcpPort, string username, string password, CancellationToken ct = default) => Unused<Task<AuthenticationOutcome>>();
+    public Task<AuthenticationOutcome> RegisterAsync(string host, ushort tcpPort, string username, string password, CancellationToken ct = default) => Unused<Task<AuthenticationOutcome>>();
+    public Task<AuthenticationOutcome> LoginWithTokenAsync(string host, ushort tcpPort, Nalix.Abstractions.Primitives.Bytes32 token, CancellationToken ct = default) => Unused<Task<AuthenticationOutcome>>();
     public Task<RememberTokenGrant?> RequestRememberTokenAsync(CancellationToken ct = default) => Unused<Task<RememberTokenGrant?>>();
     public Task RevokeRememberTokenAsync(string host, ushort tcpPort, Nalix.Abstractions.Primitives.Bytes32 token, CancellationToken ct = default) => Unused<Task>();
     public Task LogoutAsync(CancellationToken ct = default) => Unused<Task>();
@@ -221,8 +233,8 @@ internal sealed class RecordingWorldSession : IWorldSession
     public global::Carbon.Desktop.Abstractions.Chat.IChatSession Chat => Unused<global::Carbon.Desktop.Abstractions.Chat.IChatSession>();
     public global::Carbon.Desktop.Abstractions.Social.ISocialSession Social => Unused<global::Carbon.Desktop.Abstractions.Social.ISocialSession>();
     public bool TryHarvestNearbyProp(out (int ChunkX, int ChunkY) modifiedChunk) => throw NotUsed();
-    public bool TryPlaceStructure(int tileX, int tileY, Carbon.Maps.Building.Structures.StructureType structureType, Carbon.Maps.Building.Structures.StructureRotation rotation = Carbon.Maps.Building.Structures.StructureRotation.North) => throw NotUsed();
-    public bool TryPlaceStructureBatch(ReadOnlySpan<(int X, int Y)> tiles, Carbon.Maps.Building.Structures.StructureType structureType, Carbon.Maps.Building.Structures.StructureRotation rotation = Carbon.Maps.Building.Structures.StructureRotation.North) => throw NotUsed();
+    public bool TryPlaceStructure(int tileX, int tileY, Carbon.Maps.Building.Structures.StructureKind structureType, Carbon.Maps.Building.Structures.StructureRotation rotation = Carbon.Maps.Building.Structures.StructureRotation.North) => throw NotUsed();
+    public bool TryPlaceStructureBatch(ReadOnlySpan<(int X, int Y)> tiles, Carbon.Maps.Building.Structures.StructureKind structureType, Carbon.Maps.Building.Structures.StructureRotation rotation = Carbon.Maps.Building.Structures.StructureRotation.North) => throw NotUsed();
     public bool TryCastSkill(ushort skillId, Vector2 aimWorldPosition) => Unused<bool>();
     public void SetLockedTarget(ulong networkId) => Unused<bool>();
     public bool CycleNearestHostileTarget(float maxRange = 340f) => Unused<bool>();

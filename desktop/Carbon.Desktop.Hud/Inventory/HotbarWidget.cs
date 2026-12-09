@@ -7,7 +7,7 @@ using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Rendering.Feedback;
 using Carbon.Desktop.Ui.Fonts;
 using Carbon.Desktop.Hud.Crafting;
-using Carbon.Desktop.Ui.UiSkin;
+using Carbon.Desktop.Ui.Skin;
 using Carbon.Desktop.VectorArt;
 using Carbon.Desktop.VectorArt.Items;
 using Carbon.Graphics.Batching.Common;
@@ -20,6 +20,9 @@ using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
 using Carbon.Items.Enchanting;
 using Carbon.Desktop.Abstractions.Configuration;
+using Carbon.Items.Enhancement;
+using Carbon.Desktop.Hud.Vitals;
+using Carbon.Desktop.Hud.Build;
 
 namespace Carbon.Desktop.Hud.Inventory;
 
@@ -144,7 +147,7 @@ internal sealed class HotbarWidget
         GeometryBatch batch,
         IWorldCombatView combat,
         IWorldInventoryView inventory,
-        IVectorArtStore? art,
+        IVectorArtLibrary? art,
         CombatFeedbackTracker? feedback,
         int viewportWidth,
         int viewportHeight,
@@ -206,7 +209,7 @@ internal sealed class HotbarWidget
                     GearIcon.Draw(batch, itemArt, iconCenter, IconSize, tierLevel, glow, animTime, quality);
                 }
 
-                EnhancementSlotDecor.DrawFrame(batch, in slotRect, tierLevel, 0.8f);
+                EnhancementSlotOverlay.DrawFrame(batch, in slotRect, tierLevel, 0.8f);
 
                 if (inventory.Items.Rules.Items.TryGet(item.ItemId, out ItemArchetype? archetype) && archetype.MaxDurability > 0f)
                 {
@@ -323,7 +326,7 @@ internal sealed class HotbarWidget
             Span<char> key = [(char)('1' + i)];
             // Inset clear of the 2-unit selection ring (and its 1-unit outline), so the number never touches it.
             spriteBatch.DrawOutlinedString(fonts.NumericCaption, key, new Vector2(sx + KeyInset, sy + KeyInset), active ? UiPalette.TextWarm : UiPalette.KeyHintText, black, 1, 1f);
-            EnhancementSlotDecor.DrawBadgeText(spriteBatch, numericFont, in slotRect, ItemEnhancementPolicy.GetUpgradeLevel(in item), 1f, 0.8f);
+            EnhancementSlotOverlay.DrawBadgeText(spriteBatch, numericFont, in slotRect, ItemEnhancementPolicy.GetUpgradeLevel(in item), 1f, 0.8f);
 
             if (!item.IsEmpty && item.Quantity > 1)
             {

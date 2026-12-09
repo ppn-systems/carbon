@@ -27,7 +27,7 @@
 
     <!-- Shared test utilities linked into every test project (audit round 3). -->
     <ItemGroup>
-        <Compile Include="$(MSBuildThisFileDirectory)Shared/AllocationProbe.cs" Link="Shared/AllocationProbe.cs" />
-        <Compile Include="$(MSBuildThisFileDirectory)Shared/RepositoryPaths.cs" Link="Shared/RepositoryPaths.cs" />
+        <Compile Include="$(MSBuildThisFileDirectory)shared/AllocationProbe.cs" Link="shared/AllocationProbe.cs" />
+        <Compile Include="$(MSBuildThisFileDirectory)shared/RepositoryPaths.cs" Link="shared/RepositoryPaths.cs" />
     </ItemGroup>
 </Project>

@@ -7,12 +7,11 @@ using Carbon.Abstractions.World;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
 using Carbon.Contracts.Entities.C2S;
-using Carbon.Contracts.Items;
-using Carbon.Contracts.Items.C2S;
 using Carbon.Handlers.Internal;
 using Nalix.Abstractions.Networking.Datagrams;
 using Nalix.Abstractions.Networking.Packets;
 using Nalix.Abstractions.Security;
+using Carbon.Abstractions.Session;
 
 namespace Carbon.Handlers.Entities;
 
@@ -22,13 +21,13 @@ namespace Carbon.Handlers.Entities;
 [PacketHandler("Carbon.Entities")]
 public sealed partial class EntityHandlers
 {
-    private readonly IWorldEntityCommandSink _world;
+    private readonly IWorldEntityCommandService _world;
     private readonly ISessionTransportRegistry _transports;
 
     /// <summary>Initializes a new instance of the <see cref="EntityHandlers"/> class.</summary>
     /// <param name="world">World entity command sink.</param>
     /// <param name="transports">Session transport registry.</param>
-    public EntityHandlers(IWorldEntityCommandSink world, ISessionTransportRegistry transports)
+    public EntityHandlers(IWorldEntityCommandService world, ISessionTransportRegistry transports)
     {
         _world = world ?? throw new ArgumentNullException(nameof(world));
         _transports = transports ?? throw new ArgumentNullException(nameof(transports));
@@ -111,11 +110,11 @@ public sealed partial class EntityHandlers
         PacketReplies.ExecuteMutationAsync(context, _transports, EntityOpCode.EquipSkill, (connId, req) =>
             _world.SubmitEquipSkillAsync(connId, req.SlotIndex, req.SkillId));
 
-    /// <summary>Opcode <c>0x4079</c>. A dead player asks to respawn at the sanctuary (ADR-031).</summary>
-    [PacketOpcode(ItemOpCode.RespawnRequest)]
+    /// <summary>Opcode <c>0x1207</c>. A dead player asks to respawn at the sanctuary (ADR-031).</summary>
+    [PacketOpcode(EntityOpCode.RespawnRequest)]
     [PacketPermission(PermissionLevel.USER)]
     [PacketRateLimit(20, 5)]
     public ValueTask HandleRespawnRequestAsync(IPacketContext<RespawnRequest> context) =>
-        PacketReplies.ExecuteMutationAsync(context, _transports, ItemOpCode.RespawnRequest, (connId, req) =>
+        PacketReplies.ExecuteMutationAsync(context, _transports, EntityOpCode.RespawnRequest, (connId, req) =>
             _world.SubmitRespawnAsync(connId, req.Mode));
 }

@@ -35,7 +35,7 @@ using Carbon.Desktop.Networking.Replication;
 using Carbon.Desktop.Networking.World;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
-using Carbon.Items.Progression;
+using Carbon.Progression.Characters;
 using Carbon.Items.Repair;
 using Carbon.Maps.Building;
 using Carbon.Maps.Building.Structures;
@@ -46,6 +46,10 @@ using Carbon.Simulation.ECS;
 using Carbon.Simulation.ECS.Components;
 using Carbon.Simulation.ECS.Systems;
 using Carbon.Simulation.World;
+using Carbon.Desktop.Abstractions.Hud;
+using Carbon.Desktop.Abstractions.World.Repair;
+using Carbon.Progression.Actors;
+using Carbon.Desktop.Abstractions.Configuration.Synced;
 
 namespace Carbon.Desktop.Networking.Session;
 
@@ -55,7 +59,7 @@ namespace Carbon.Desktop.Networking.Session;
 /// low-latency movement/combat state over Authenticated UDP (<see cref="DatagramSession"/>),
 /// with automatic TCP fallback, background UDP auto-reconnect, prediction reconciliation, and snapshot interpolation.
 /// </summary>
-public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxHandler
+public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
 {
     private const double InterpolationDelaySeconds = 0.065;
     private const float IdleKeepAliveSeconds = 2.5f;
@@ -66,6 +70,8 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxHandl
     private readonly SyncedFoodCatalog _foods = new();
     private readonly SyncedProgressionConfig _progression = new();
     private readonly SyncedRaceCatalog _races = new();
+    private readonly SyncedSkillCatalog _skills = new();
+    private readonly SyncedNpcCatalog _npcs = new();
     private readonly EntityNameKeys _entityNames;
     private readonly ChunkDeltaRequests _chunkRequests = new();
     private readonly ConcurrentDictionary<Guid, string> _characterNames = new();
@@ -189,6 +195,7 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxHandl
         _onConnectionLost = this.OnConnectionLost;
         _fullReconnect = this.ReconnectFullSessionBackgroundAsync;
         _config = this.CreateConfigSync();
+        _modAssets = this.CreateModAssetSync();
         _entityNames = new EntityNameKeys(_items);
         _mapMutations = new MapMutationApplier(_world.DirtyChunks, _propImpactEvents, _combatEvents, _hudNotifications);
         _trading = new TraderSession(() => this.IsReady ? _connection.Tcp : null, text => { lock (_world.Gate) { _hudNotifications.Add(HudNotice.Info(text)); } });
@@ -443,7 +450,7 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxHandl
     public uint ForgeResultSerial => _forge.ForgeResultSerial;
 
     /// <inheritdoc/>
-    public EnchantResultView LastEnchantResult
+    public EnchantOutcomeView LastEnchantResult
     {
         get
         {
@@ -497,7 +504,7 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxHandl
 
     /// <summary>Returns whether an intact forge anvil stands within the server's crafting reach (<see cref="StationReach"/>).</summary>
     internal static bool IsAnvilInReach(IReadOnlyBuildingGrid buildings, Vector2 playerPos, float tileSize) =>
-        StationReach.IsNearStructure(buildings, playerPos, tileSize, StructureType.ForgeAnvil, StructureType.ForgeAnvil, StationReach.StructureTiles);
+        StationReach.IsNearStructure(buildings, playerPos, tileSize, StructureKind.ForgeAnvil, StructureKind.ForgeAnvil, StationReach.StructureTiles);
 
     /// <inheritdoc/>
     public int GetRepairStationTier(RepairVenue venue)
@@ -537,8 +544,8 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxHandl
                 {
                     if (_world.ChunkWorld.Buildings.TryGetStructure(ptx + dx, pty + dy, out StructureTile st) && !st.IsDestroyed)
                     {
-                        int tier = st.Type == StructureType.ForgeAnvil ? table.ForgeAnvilTier
-                            : st.Type == StructureType.Workbench ? table.WorkbenchTier
+                        int tier = st.Type == StructureKind.ForgeAnvil ? table.ForgeAnvilTier
+                            : st.Type == StructureKind.Workbench ? table.WorkbenchTier
                             : 0;
                         best = Math.Max(best, tier);
                     }
@@ -849,7 +856,7 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxHandl
             : NightEventPhase.None;
 
     /// <inheritdoc/>
-    public NpcCapabilities GetNpcCapabilities(ushort archetypeId) => WorldActorCatalog.GetNpcSpec(archetypeId).Capabilities;
+    public NpcCapabilities GetNpcCapabilities(ushort archetypeId) => _npcs.Current.GetSpec(archetypeId).Capabilities;
 
     /// <inheritdoc/>
     public byte GetZoneTier(int tileX, int tileY) => Carbon.Maps.Generators.WorldProgression.GetZoneTier(this.WorldSeed, tileX, tileY);
@@ -1174,6 +1181,7 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxHandl
             await _connection.TearDownTransportsAsync().ConfigureAwait(false);
             this.ClearWorldState();
             _config.DiscardPendingManifest();
+            _modAssets.DiscardPendingManifest();
         }
         finally
         {
@@ -1187,6 +1195,7 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxHandl
 
     private void ClearWorldState()
     {
+        _modAssets.ClearSessionAssets();
         _death.Reset();
         lock (_world.Gate)
         {

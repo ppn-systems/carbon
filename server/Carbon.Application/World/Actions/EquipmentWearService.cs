@@ -7,6 +7,8 @@ using Carbon.Items.Containers;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Replication;
 using Carbon.Application.World.Replication.Messages;
+using Carbon.Items.Enhancement;
+using Carbon.Items.Catalog.Tools;
 
 namespace Carbon.Application.World.Actions;
 
@@ -17,11 +19,11 @@ namespace Carbon.Application.World.Actions;
 internal sealed class EquipmentWearService(
     Func<ItemRules> itemRules,
     OutboundTickBuffer outbound,
-    IPlayerActionHost host)
+    IPlayerActionContext host)
 {
     private readonly Func<ItemRules> _itemRules = itemRules ?? throw new ArgumentNullException(nameof(itemRules));
     private readonly OutboundTickBuffer _outbound = outbound ?? throw new ArgumentNullException(nameof(outbound));
-    private readonly IPlayerActionHost _host = host ?? throw new ArgumentNullException(nameof(host));
+    private readonly IPlayerActionContext _host = host ?? throw new ArgumentNullException(nameof(host));
 
     /// <summary>
     /// Wears the player's currently held tool/weapon by <paramref name="loss"/>, queuing a break/critical alert and

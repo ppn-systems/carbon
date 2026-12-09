@@ -1,0 +1,132 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using System.Collections.Generic;
+using Carbon.Abstractions.Commands;
+using Carbon.Abstractions.World;
+using Carbon.Abstractions.World.Admin;
+using Carbon.Application.Chat;
+using Carbon.Application.Commands;
+using Carbon.Application.Commands.BuiltIn;
+using Carbon.Application.Modding;
+using Carbon.Application.World;
+using Carbon.Configuration.Modding;
+using Carbon.Configuration.Modding.Scripting;
+using Carbon.Host.Networking;
+using Carbon.Infrastructure.Config;
+using Microsoft.Extensions.Logging;
+using Carbon.Configuration.Modding.Scripting.Ports;
+
+namespace Carbon.Host.Composition;
+
+/// <summary>
+/// Composes the hot-reloadable community modding script runtime, <see cref="WorldScriptContext"/>, and domain
+/// lifecycle event adapter for <c>Carbon.Host</c> (ADR-069, ADR-071).
+/// </summary>
+internal static class HostModdingComposition
+{
+    public static void LogLoadedConfigAndMods(GameConfigStore config, ILogger logger)
+    {
+        ArgumentNullException.ThrowIfNull(config);
+        ArgumentNullException.ThrowIfNull(logger);
+        if (!logger.IsEnabled(LogLevel.Information))
+        {
+            return;
+        }
+
+        logger.LogInformation(
+            "Loaded {Count} config documents from {Directory} (manifest v{Version}, mods={ModCount}).",
+            config.Entries.Count,
+            config.Directory,
+            config.ManifestVersion,
+            config.LoadedMods.Count);
+
+        for (int i = 0; i < config.LoadedMods.Count; i++)
+        {
+            ModManifest mod = config.LoadedMods[i].Manifest;
+            logger.LogInformation("  + Mod loaded: {ModId} v{Version} ({Name})", mod.Id, mod.Version, mod.Name);
+        }
+    }
+
+    public static HostModdingRuntime Create(
+        GameConfigStore config,
+        WorldDirectory world,
+        ChatService chat,
+        WorldOutboundSink outboundSink,
+        ILogger logger)
+    {
+        ArgumentNullException.ThrowIfNull(config);
+        ArgumentNullException.ThrowIfNull(world);
+        ArgumentNullException.ThrowIfNull(chat);
+        ArgumentNullException.ThrowIfNull(outboundSink);
+        ArgumentNullException.ThrowIfNull(logger);
+
+        ReloadableScriptRuntime scripts = new(ScriptRuntime.LoadFromMods(config.LoadedMods));
+        IScriptContext context = new WorldScriptContext(world, chat, outboundSink, () => world.CurrentTick, logger);
+        IWorldLifecycleObserver observer = new WorldScriptObserver(scripts, context, () => world.CurrentTick, world.WorldSeed);
+        world.LifecycleObserver = observer;
+
+        return new HostModdingRuntime(config, scripts, context, observer);
+    }
+
+    /// <summary>
+    /// Binds transactional mod script + dynamic slash-command hot-reload onto <see cref="GameConfigStore.Reload"/>
+    /// (ADR-071).
+    /// </summary>
+    public static void BindHotReload(
+        GameConfigStore config,
+        HostModdingRuntime modding,
+        IWorldAdminService world,
+        IOnlinePlayerRoster roster,
+        CommandDispatcher dispatcher,
+        ushort tickRate,
+        ILogger logger)
+    {
+        ArgumentNullException.ThrowIfNull(config);
+        ArgumentNullException.ThrowIfNull(modding);
+        ArgumentNullException.ThrowIfNull(world);
+        ArgumentNullException.ThrowIfNull(roster);
+        ArgumentNullException.ThrowIfNull(dispatcher);
+        ArgumentNullException.ThrowIfNull(logger);
+
+        config.AddModReloadStep(nextMods =>
+        {
+            ScriptRuntime compiled = ScriptRuntime.LoadFromMods(nextMods);
+            List<ISlashCommand> modCommands = new ModScriptCommands(compiled, modding.Context, world, roster, tickRate).CreateCommands();
+            return () =>
+            {
+                modding.Scripts.Replace(compiled);
+                dispatcher.ReplaceExtensionCommands(modCommands);
+                if (logger.IsEnabled(LogLevel.Information))
+                {
+                    logger.LogInformation(
+                        "Mod runtime reloaded ({ModCount} mods, {RuleCount} script rules, {CommandCount} mod commands).",
+                        nextMods.Count,
+                        compiled.RuleCount,
+                        modCommands.Count);
+                }
+            };
+        });
+    }
+
+    public static void EmitWorldStarted(HostModdingRuntime modding, WorldDirectory world)
+    {
+        ArgumentNullException.ThrowIfNull(modding);
+        ArgumentNullException.ThrowIfNull(world);
+
+        if (modding.Scripts.RuleCount == 0)
+        {
+            return;
+        }
+
+        foreach (AuthoritativeWorld instance in world.Worlds)
+        {
+            WorldLifecycleEvent started = new(
+                WorldLifecycleEventKind.WorldStarted,
+                instance.WorldId,
+                IsNight: false,
+                IsBloodMoon: false);
+            modding.LifecycleObserver.OnWorldEvent(in started);
+        }
+    }
+}

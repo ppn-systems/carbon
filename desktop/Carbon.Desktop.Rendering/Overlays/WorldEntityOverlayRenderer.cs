@@ -10,7 +10,7 @@ using Carbon.Desktop.Rendering.Atmospherics;
 using Carbon.Desktop.Rendering.Camera;
 using Carbon.Desktop.Rendering.Feedback;
 using Carbon.Desktop.Ui.Fonts;
-using Carbon.Desktop.Ui.UiSkin;
+using Carbon.Desktop.Ui.Skin;
 using Carbon.Desktop.VectorArt;
 using Carbon.Desktop.VectorArt.Animation;
 using Carbon.Desktop.VectorArt.Characters;
@@ -19,9 +19,9 @@ using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;
 using Carbon.Graphics.Fonts.Layout;
 using Carbon.Graphics.Fonts.Rendering;
-using Carbon.Items.Catalog;
-using Carbon.Items.Races;
+using Carbon.Progression.Races;
 using Carbon.Maps.Building;
+using Carbon.Progression.Actors;
 
 namespace Carbon.Desktop.Rendering.Overlays;
 
@@ -37,10 +37,10 @@ internal sealed class WorldEntityOverlayRenderer
     public void DrawGeometry(
         GeometryBatch batch,
         IWorldReadModel world,
-        IVectorArtStore? art,
+        IVectorArtLibrary? art,
         CombatFeedbackTracker feedback,
         CameraRig2D cameraRig,
-        ReadOnlySpan<DamagedPropHudMarker> damagedProps,
+        ReadOnlySpan<DamagedPropOverlayMarker> damagedProps,
         BitmapFont font,
         int viewportWidth,
         int viewportHeight,
@@ -53,7 +53,7 @@ internal sealed class WorldEntityOverlayRenderer
         // 1. Prop durability bars (46x6px beveled with smooth fade-out)
         for (int i = 0; i < damagedProps.Length; i++)
         {
-            ref readonly DamagedPropHudMarker pm = ref damagedProps[i];
+            ref readonly DamagedPropOverlayMarker pm = ref damagedProps[i];
             if (pm.Alpha <= 0.02f)
             {
                 continue;
@@ -189,7 +189,7 @@ internal sealed class WorldEntityOverlayRenderer
         SpriteBatch spriteBatch,
         BitmapFont font,
         IWorldReadModel world,
-        IVectorArtStore? art,
+        IVectorArtLibrary? art,
         CombatFeedbackTracker feedback,
         CameraRig2D cameraRig,
         int viewportWidth,
@@ -280,7 +280,7 @@ internal sealed class WorldEntityOverlayRenderer
         }
     }
 
-    private static Vector2 ResolveHeadCrownWorld(in RemoteEntityView remote, IVectorArtStore? art, RaceCatalog? races)
+    private static Vector2 ResolveHeadCrownWorld(in RemoteEntityView remote, IVectorArtLibrary? art, RaceCatalog? races)
     {
         float radius = remote.Radius > 0f ? remote.Radius : 7f;
         float footY = remote.Position.Y + radius;
@@ -305,7 +305,7 @@ internal sealed class WorldEntityOverlayRenderer
         return new Vector2(remote.Position.X, footY - worldHeight - 4f);
     }
 
-    private static ColorRgba ResolveEntityAccent(in RemoteEntityView remote, IVectorArtStore? art)
+    private static ColorRgba ResolveEntityAccent(in RemoteEntityView remote, IVectorArtLibrary? art)
     {
         if (remote.Kind == EntityKind.Monster && remote.Rank != MonsterRank.Normal)
         {

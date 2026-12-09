@@ -4,12 +4,14 @@ using System;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
+using Carbon.Abstractions.Modding;
 using Carbon.Infrastructure.Config;
 using Carbon.Contracts.Config.S2C;
 using Carbon.Handlers.Session;
 using Carbon.Host.Networking;
 using Microsoft.Extensions.Logging;
 using Nalix.Abstractions.Networking;
+using Nalix.Abstractions.Networking.Packets;
 using Nalix.Abstractions.Security;
 using Nalix.Framework.Injection;
 using Nalix.Network.Connections;
@@ -18,8 +20,8 @@ using Nalix.Runtime.Extensions;
 namespace Carbon.Host.Configuration;
 
 /// <summary>
-/// Pushes the new config manifest to every signed-in stream connection after a reload changes it, so clients
-/// re-download exactly the documents whose hash changed (ADR-014 D7).
+/// Pushes updated config and server mod asset manifests to every signed-in stream connection after a reload changes them
+/// (ADR-014 D7, ADR-071).
 /// </summary>
 internal sealed class ConfigManifestBroadcaster
 {
@@ -78,7 +80,51 @@ internal sealed class ConfigManifestBroadcaster
         this.TrackBroadcast(this.BroadcastManifestAsync(hub));
     }
 
+    /// <summary>Handles <see cref="GameConfigStore.AssetManifestChanged"/> (ADR-071).</summary>
+    public void OnAssetManifestChanged(ServerModAssetReloadOutcome result)
+    {
+        ArgumentNullException.ThrowIfNull(result);
+        if (_shutdownToken.IsCancellationRequested)
+        {
+            return;
+        }
+
+        if (_logger.IsEnabled(LogLevel.Information))
+        {
+            _logger.LogInformation(
+                "Mod asset manifest v{Version}: {ModCount} server mods, {AssetCount} synced assets; pushing to signed-in clients.",
+                result.ManifestVersion,
+                result.ServerMods.Count,
+                result.AssetCount);
+        }
+
+        IConnectionHub? hub = _transportRegistry.ResolveHub();
+        if (hub is null)
+        {
+            return;
+        }
+
+        this.TrackBroadcast(this.BroadcastAssetManifestAsync(hub));
+    }
+
     internal async Task BroadcastManifestAsync(IConnectionHub hub, CancellationToken cancellationToken = default)
+    {
+        using ConfigManifest manifest = _config.CreateManifest();
+        await this.BroadcastPacketAsync(hub, manifest, "Config manifest", cancellationToken).ConfigureAwait(false);
+    }
+
+    internal async Task BroadcastAssetManifestAsync(IConnectionHub hub, CancellationToken cancellationToken = default)
+    {
+        using ModAssetManifest manifest = _config.CreateAssetManifest();
+        await this.BroadcastPacketAsync(hub, manifest, "Mod asset manifest", cancellationToken).ConfigureAwait(false);
+    }
+
+    private async Task BroadcastPacketAsync<TPacket>(
+        IConnectionHub hub,
+        TPacket packet,
+        string label,
+        CancellationToken cancellationToken)
+        where TPacket : class, IPacket
     {
         if (_shutdownToken.IsCancellationRequested || cancellationToken.IsCancellationRequested)
         {
@@ -106,23 +152,22 @@ internal sealed class ConfigManifestBroadcaster
                 return;
             }
 
-            using ConfigManifest manifest = _config.CreateManifest();
             if (hub is IConnectionBroadcaster broadcaster)
             {
                 if (groups is not null)
                 {
-                    await broadcaster.MulticastAsync(groups, ConnectionGroupNames.Authenticated, manifest, new AuthenticatedManifestSender(_logger), ct).ConfigureAwait(false);
+                    await broadcaster.MulticastAsync(groups, ConnectionGroupNames.Authenticated, packet, new AuthenticatedPacketSender<TPacket>(_logger, label), ct).ConfigureAwait(false);
                     return;
                 }
 
-                await broadcaster.BroadcastAsync(manifest, new AuthenticatedManifestSender(_logger), ct).ConfigureAwait(false);
+                await broadcaster.BroadcastAsync(packet, new AuthenticatedPacketSender<TPacket>(_logger, label), ct).ConfigureAwait(false);
                 return;
             }
 
-            AuthenticatedManifestSender sender = new(_logger);
+            AuthenticatedPacketSender<TPacket> sender = new(_logger, label);
             foreach (IConnection connection in hub.ListConnections())
             {
-                ConfigManifest snapshot = manifest;
+                TPacket snapshot = packet;
                 await sender.SendAsync(connection, ref snapshot, ct).ConfigureAwait(false);
             }
         }
@@ -131,7 +176,7 @@ internal sealed class ConfigManifestBroadcaster
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            _logger.LogWarning(ex, "Config manifest broadcast failed.");
+            _logger.LogWarning(ex, "{Label} broadcast failed.", label);
         }
         finally
         {
@@ -139,7 +184,11 @@ internal sealed class ConfigManifestBroadcaster
         }
     }
 
-    private void DetachOnShutdown() => _config.ManifestChanged -= this.OnManifestChanged;
+    private void DetachOnShutdown()
+    {
+        _config.ManifestChanged -= this.OnManifestChanged;
+        _config.AssetManifestChanged -= this.OnAssetManifestChanged;
+    }
 
     private void TrackBroadcast(Task task)
     {
@@ -168,9 +217,10 @@ internal sealed class ConfigManifestBroadcaster
             TaskScheduler.Default);
     }
 
-    private readonly struct AuthenticatedManifestSender(ILogger logger) : IConnectionSender<ConfigManifest>
+    private readonly struct AuthenticatedPacketSender<TPacket>(ILogger logger, string label) : IConnectionSender<TPacket>
+        where TPacket : class, IPacket
     {
-        public ValueTask SendAsync(IConnection connection, ref ConfigManifest state, CancellationToken cancellationToken)
+        public ValueTask SendAsync(IConnection connection, ref TPacket state, CancellationToken cancellationToken)
         {
             if (connection is DatagramConnection
                 || connection.Level < PermissionLevel.USER
@@ -179,26 +229,27 @@ internal sealed class ConfigManifestBroadcaster
                 return ValueTask.CompletedTask;
             }
 
-            return SendSingleAsync(connection, state, logger, cancellationToken);
+            return SendSingleAsync(connection, state, logger, label, cancellationToken);
         }
 
         private static async ValueTask SendSingleAsync(
             IConnection connection,
-            ConfigManifest manifest,
+            TPacket packet,
             ILogger logger,
+            string label,
             CancellationToken cancellationToken)
         {
             try
             {
                 bool encrypt = connection.Algorithm != CipherSuiteType.None;
-                await connection.SendAsync(manifest, enableEncrypt: encrypt, cancellationToken).ConfigureAwait(false);
+                await connection.SendAsync(packet, enableEncrypt: encrypt, cancellationToken).ConfigureAwait(false);
             }
             catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
             {
             }
             catch (Exception ex) when (ex is not OutOfMemoryException)
             {
-                logger.LogWarning(ex, "Config manifest push to connection {ConnectionId} failed.", connection.ConnectionId);
+                logger.LogWarning(ex, "{Label} push to connection {ConnectionId} failed.", label, connection.ConnectionId);
             }
         }
     }

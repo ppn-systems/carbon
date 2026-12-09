@@ -4,7 +4,6 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Carbon.Combat.Statuses.Config;
-using Carbon.Contracts.Items.S2C;
 using Carbon.Desktop.Abstractions.Events;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.StatusEffects;
@@ -20,6 +19,7 @@ using Carbon.Graphics.OpenGL.Abstractions;
 using FluentAssertions;
 using NSubstitute;
 using Xunit;
+using Carbon.Contracts.Entities.S2C;
 
 namespace Carbon.Desktop.Tests;
 

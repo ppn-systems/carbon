@@ -13,6 +13,7 @@ using Carbon.Maps.Props;
 using Carbon.Maps.Streaming;
 using Carbon.Testing;
 using Xunit;
+using Carbon.Maps.Props.Growth;
 
 namespace Carbon.Maps.Tests;
 
@@ -40,7 +41,7 @@ public sealed class PropRegrowthTests
     public void LoadEmbedded_EveryStoneAndOreType_NeverComesBack()
     {
         PropRegrowthRules rules = PropRegrowthRules.LoadEmbedded();
-        foreach (MapPropType type in Enum.GetValues<MapPropType>())
+        foreach (MapPropKind type in Enum.GetValues<MapPropKind>())
         {
             if (MapProp.CategoryOf(type) != PropCategory.Mineral)
             {
@@ -76,10 +77,10 @@ public sealed class PropRegrowthTests
         PropRegrowthRules rules = PropRegrowthRules.LoadFromJson(
             """{ "spawnForage": { "respawnSeconds": 40 }, "blockedRetrySeconds": 10, "regrowSeconds": { "dryBush": 600, "deadTree": 2700 }, """ + TreesJson + "}");
 
-        Assert.Equal(600f, rules.DelaySeconds(MapPropType.DryBush));
-        Assert.Equal(0f, rules.DelaySeconds(MapPropType.LooseStones));
-        Assert.Equal(2700f, rules.DelaySeconds(MapPropType.DeadTree));
-        Assert.Equal(18000UL, rules.DelayTicks(MapPropType.DryBush, tickRate: 30));
+        Assert.Equal(600f, rules.DelaySeconds(MapPropKind.DryBush));
+        Assert.Equal(0f, rules.DelaySeconds(MapPropKind.LooseStones));
+        Assert.Equal(2700f, rules.DelaySeconds(MapPropKind.DeadTree));
+        Assert.Equal(18000UL, rules.DelayTicks(MapPropKind.DryBush, tickRate: 30));
     }
 
     [Fact]
@@ -216,7 +217,7 @@ public sealed class PropRegrowthTests
         Assert.True(world.TryDamagePropAt(x, y, float.MaxValue, byte.MaxValue, respawnAtTick: 100UL, out _));
         Assert.Equal(
             PlacementValidationOutcome.Success,
-            world.Buildings.TryPlaceStructure(x, y, StructureType.WoodFloor, BiomeType.LushPlains, hasNaturalSolidProp: false, out _));
+            world.Buildings.TryPlaceStructure(x, y, StructureKind.WoodFloor, BiomeKind.LushPlains, hasNaturalSolidProp: false, out _));
 
         Assert.Equal(0, world.ProcessPropRespawns(10_000UL));
         Assert.True(world.TryGetPropAt(x, y, out MapProp stump));
@@ -271,7 +272,7 @@ public sealed class PropRegrowthTests
                     {
                         tree ??= tile;
                     }
-                    else if (prop.Category == PropCategory.Mineral && prop.Destructibility.IsDestructible && prop.Type != MapPropType.LooseStones)
+                    else if (prop.Category == PropCategory.Mineral && prop.Destructibility.IsDestructible && prop.Type != MapPropKind.LooseStones)
                     {
                         stone ??= tile;
                     }

@@ -3,7 +3,6 @@
 using System.Collections.Generic;
 using System.Numerics;
 using System;
-using Carbon.Abstractions.World;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Replication.Messages;
 using Carbon.Application.World.Replication;
@@ -13,6 +12,7 @@ using Carbon.Combat.Statuses;
 using Carbon.Maps.Hydrology;
 using Carbon.Maps.Streaming;
 using Carbon.Simulation.World;
+using Carbon.Abstractions.World.Snapshots;
 
 namespace Carbon.Application.World.Water;
 

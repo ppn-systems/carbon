@@ -16,7 +16,7 @@ public sealed class ConfigSyncClientTests
     private static readonly byte[] s_items = Utf8("[{\"id\":1,\"name\":\"stick\"}]");
     private static readonly byte[] s_monsters = Utf8("[{\"id\":7,\"hp\":30}]");
 
-    private readonly InMemoryConfigCacheStorage _storage = new();
+    private readonly MemoryConfigCacheStore _storage = new();
 
     [Fact]
     public void HandleManifest_CacheHit_SendsNoRequestAndRaisesReady()

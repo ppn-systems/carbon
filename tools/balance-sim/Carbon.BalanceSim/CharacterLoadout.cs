@@ -6,7 +6,8 @@ using Carbon.Contracts.Entities;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
-using Carbon.Items.Progression;
+using Carbon.Progression.Characters;
+using Carbon.Progression.Config;
 
 namespace Carbon.BalanceSim;
 

@@ -44,7 +44,7 @@ internal sealed class SessionConfigSync
     {
         _openDocumentStream = openDocumentStream;
         _applyCatalog = applyCatalog;
-        _configSync = new ConfigSyncClient(new ConfigDocumentStore(new FileSystemConfigCacheStorage(cacheDirectory)));
+        _configSync = new ConfigSyncClient(new ConfigDocumentStore(new FileConfigCacheStore(cacheDirectory)));
         _configSync.Ready += this.OnConfigReady;
         _configSync.Faulted += this.OnConfigFaulted;
     }

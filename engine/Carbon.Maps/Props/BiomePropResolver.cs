@@ -49,7 +49,7 @@ public static class BiomePropResolver
         int worldTileY,
         int localX,
         int localY,
-        BiomeType biome,
+        BiomeKind biome,
         float elevation,
         float foliageDensity,
         float mineralNoise,
@@ -97,7 +97,7 @@ public static class BiomePropResolver
         int worldTileY,
         int localX,
         int localY,
-        BiomeType biome,
+        BiomeKind biome,
         float elevation,
         float foliageDensity,
         float mineralNoise,
@@ -115,7 +115,7 @@ public static class BiomePropResolver
         }
 
         // Aquatic biomes do not spawn standard land props
-        if (biome is BiomeType.DeepOcean or BiomeType.ShallowWater)
+        if (biome is BiomeKind.DeepOcean or BiomeKind.ShallowWater)
         {
             return false;
         }
@@ -162,7 +162,7 @@ public static class BiomePropResolver
         if (!isNearWater && mineralNoise >= 0.86f && foliageDensity >= 0.76f &&
             (SpatialHash.Hash32(seed, worldTileX, worldTileY, 0x5A41UL) % 67) == 0)
         {
-            prop = MapProp.Create(MapPropType.AncientShrine, localX, localY, worldX, worldY, radius: 34f * scaleVar, isSolid: true, 0x818CF8FF, 0x4338CAFF, 1.3f);
+            prop = MapProp.Create(MapPropKind.AncientShrine, localX, localY, worldX, worldY, radius: 34f * scaleVar, isSolid: true, 0x818CF8FF, 0x4338CAFF, 1.3f);
             return true;
         }
 
@@ -172,7 +172,7 @@ public static class BiomePropResolver
             if (IsStarfallBand(worldTileX, worldTileY) &&
                 (SpatialHash.Hash32(seed, worldTileX, worldTileY, 0x57A2UL) % StarfallOneIn) == 0)
             {
-                prop = MapProp.Create(MapPropType.StarfallVein, localX, localY, worldX, worldY, radius: 21f * scaleVar, isSolid: true, 0x2E1065FF, 0xC4B5FDFF, scaleVar);
+                prop = MapProp.Create(MapPropKind.StarfallVein, localX, localY, worldX, worldY, radius: 21f * scaleVar, isSolid: true, 0x2E1065FF, 0xC4B5FDFF, scaleVar);
                 return true;
             }
 
@@ -193,7 +193,7 @@ public static class BiomePropResolver
         if (!isNearWater && isOreSlot && mineralNoise >= 0.58f &&
             (SpatialHash.Hash32(seed, worldTileX, worldTileY, 0xB01DUL) % 37) == 0)
         {
-            prop = MapProp.Create(MapPropType.Boulder, localX, localY, worldX, worldY, radius: 21f * scaleVar, isSolid: true, 0x7A7E84FF, 0x9CA0A6FF, scaleVar);
+            prop = MapProp.Create(MapPropKind.Boulder, localX, localY, worldX, worldY, radius: 21f * scaleVar, isSolid: true, 0x7A7E84FF, 0x9CA0A6FF, scaleVar);
             return true;
         }
 

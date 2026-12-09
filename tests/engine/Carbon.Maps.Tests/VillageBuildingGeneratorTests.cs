@@ -3,8 +3,8 @@
 using System;
 using System.Collections.Generic;
 using Carbon.Maps.Building.Structures;
-using Carbon.Maps.Settlements;
 using Xunit;
+using Carbon.Maps.Settlements.Buildings;
 
 namespace Carbon.Maps.Tests;
 
@@ -138,25 +138,25 @@ public sealed class VillageBuildingGeneratorTests
         for (ulong seed = 1; seed <= Seeds; seed++)
         {
             VillageBuildingTemplate house = VillageBuildingGenerator.Generate(VillageBuildingRole.House, seed, s_structures);
-            Assert.True(Count(house, StructureType.WoodBed) >= 1, $"{house.Id} (seed {seed}) has no bed");
-            Assert.True(Count(house, StructureType.Stove) == 1, $"{house.Id} (seed {seed}) needs one stove to cook on");
-            Assert.True(Count(house, StructureType.WoodTable) >= 1, $"{house.Id} (seed {seed}) has no table");
-            Assert.Equal(0, Count(house, StructureType.ForgeAnvil));
+            Assert.True(Count(house, StructureKind.WoodBed) >= 1, $"{house.Id} (seed {seed}) has no bed");
+            Assert.True(Count(house, StructureKind.Stove) == 1, $"{house.Id} (seed {seed}) needs one stove to cook on");
+            Assert.True(Count(house, StructureKind.WoodTable) >= 1, $"{house.Id} (seed {seed}) has no table");
+            Assert.Equal(0, Count(house, StructureKind.ForgeAnvil));
             Assert.Null(house.NpcSpot);
 
             VillageBuildingTemplate smithy = VillageBuildingGenerator.Generate(VillageBuildingRole.Smithy, seed, s_structures);
-            Assert.Equal(1, Count(smithy, StructureType.ForgeAnvil));
-            Assert.True(smithy.NpcSpot is (int sx, int sy) && NextTo(smithy, StructureType.ForgeAnvil, sx, sy), $"{smithy.Id} (seed {seed}): the smith must stand at the anvil");
+            Assert.Equal(1, Count(smithy, StructureKind.ForgeAnvil));
+            Assert.True(smithy.NpcSpot is (int sx, int sy) && NextTo(smithy, StructureKind.ForgeAnvil, sx, sy), $"{smithy.Id} (seed {seed}): the smith must stand at the anvil");
 
-            Assert.True(OnApron(smithy, StructureType.ForgeAnvil), $"{smithy.Id} (seed {seed}): the anvil stands out in the work yard");
-            Assert.True(OnApron(smithy, StructureType.Workbench), $"{smithy.Id} (seed {seed}): the workbench stands out in the work yard");
+            Assert.True(OnApron(smithy, StructureKind.ForgeAnvil), $"{smithy.Id} (seed {seed}): the anvil stands out in the work yard");
+            Assert.True(OnApron(smithy, StructureKind.Workbench), $"{smithy.Id} (seed {seed}): the workbench stands out in the work yard");
             Assert.Equal(2, CountCells(smithy, VillageBuildingTemplate.PillarCell));
-            Assert.True(Count(smithy, StructureType.Stove) == 1, $"{smithy.Id} (seed {seed}) needs its forge fire");
+            Assert.True(Count(smithy, StructureKind.Stove) == 1, $"{smithy.Id} (seed {seed}) needs its forge fire");
 
             VillageBuildingTemplate store = VillageBuildingGenerator.Generate(VillageBuildingRole.Store, seed, s_structures);
-            Assert.True(Count(store, StructureType.WoodShelf) >= 2, $"{store.Id} (seed {seed}) has fewer than two shelves");
-            Assert.Equal(0, Count(store, StructureType.ForgeAnvil));
-            Assert.True(store.NpcSpot is (int tx, int ty) && NextTo(store, StructureType.WoodTable, tx, ty), $"{store.Id} (seed {seed}): the trader must stand at the counter");
+            Assert.True(Count(store, StructureKind.WoodShelf) >= 2, $"{store.Id} (seed {seed}) has fewer than two shelves");
+            Assert.Equal(0, Count(store, StructureKind.ForgeAnvil));
+            Assert.True(store.NpcSpot is (int tx, int ty) && NextTo(store, StructureKind.WoodTable, tx, ty), $"{store.Id} (seed {seed}): the trader must stand at the counter");
             Assert.True(CountCells(store, VillageBuildingTemplate.YardCell) >= 2 * store.Width, $"{store.Id} (seed {seed}): the store has a paved frontage");
         }
     }
@@ -166,14 +166,14 @@ public sealed class VillageBuildingGeneratorTests
     {
         VillageBuildingTemplate stall = VillageBuildingGenerator.Generate(VillageBuildingRole.Stall, 7UL, s_structures);
         Assert.Equal(0, stall.RoomCount);
-        Assert.Equal(1, Count(stall, StructureType.MarketStall));
+        Assert.Equal(1, Count(stall, StructureKind.MarketStall));
         Assert.Equal(4, CountCells(stall, VillageBuildingTemplate.PillarCell));
         Assert.NotNull(stall.NpcSpot);
 
         VillageBuildingTemplate plaza = VillageBuildingGenerator.Generate(VillageBuildingRole.Plaza, 7UL, s_structures);
         Assert.Equal(0, plaza.RoomCount);
-        Assert.Equal(1, Count(plaza, StructureType.Campfire));
-        Assert.Equal(2, Count(plaza, StructureType.WoodTable));
+        Assert.Equal(1, Count(plaza, StructureKind.Campfire));
+        Assert.Equal(2, Count(plaza, StructureKind.WoodTable));
         Assert.Equal(4, CountCells(plaza, VillageBuildingTemplate.PillarCell));
         Assert.NotNull(plaza.NpcSpot);
 
@@ -181,10 +181,10 @@ public sealed class VillageBuildingGeneratorTests
         Assert.Equal(9, shrine.Width);
         Assert.Equal(11, shrine.Height);
         Assert.Equal(1, shrine.RoomCount);
-        Assert.Equal(2, Count(shrine, StructureType.Campfire));
-        Assert.Equal(1, Count(shrine, StructureType.WoodTable));
-        Assert.Equal(2, Count(shrine, StructureType.WoodShelf));
-        Assert.Equal(2, Count(shrine, StructureType.WoodChest));
+        Assert.Equal(2, Count(shrine, StructureKind.Campfire));
+        Assert.Equal(1, Count(shrine, StructureKind.WoodTable));
+        Assert.Equal(2, Count(shrine, StructureKind.WoodShelf));
+        Assert.Equal(2, Count(shrine, StructureKind.WoodChest));
         Assert.Equal(4, CountCells(shrine, VillageBuildingTemplate.PillarCell));
         Assert.NotNull(shrine.NpcSpot);
 
@@ -192,8 +192,8 @@ public sealed class VillageBuildingGeneratorTests
         Assert.Equal(7, compactShrine.Width);
         Assert.Equal(9, compactShrine.Height);
         Assert.Equal(1, compactShrine.RoomCount);
-        Assert.Equal(2, Count(compactShrine, StructureType.Campfire));
-        Assert.Equal(1, Count(compactShrine, StructureType.WoodTable));
+        Assert.Equal(2, Count(compactShrine, StructureKind.Campfire));
+        Assert.Equal(1, Count(compactShrine, StructureKind.WoodTable));
         Assert.Equal(2, CountCells(compactShrine, VillageBuildingTemplate.PillarCell));
         Assert.NotNull(compactShrine.NpcSpot);
         bool[] compactBlocked = FurnitureMask(compactShrine, s_structures);
@@ -204,9 +204,9 @@ public sealed class VillageBuildingGeneratorTests
         Assert.Equal(7, oreExchange.Width);
         Assert.Equal(6, oreExchange.Height);
         Assert.Equal(1, oreExchange.RoomCount);
-        Assert.Equal(1, Count(oreExchange, StructureType.MarketStall));
-        Assert.Equal(1, Count(oreExchange, StructureType.WoodTable));
-        Assert.Equal(2, Count(oreExchange, StructureType.WoodChest));
+        Assert.Equal(1, Count(oreExchange, StructureKind.MarketStall));
+        Assert.Equal(1, Count(oreExchange, StructureKind.WoodTable));
+        Assert.Equal(2, Count(oreExchange, StructureKind.WoodChest));
         Assert.Equal(2, CountCells(oreExchange, VillageBuildingTemplate.PillarCell));
         Assert.NotNull(oreExchange.NpcSpot);
 
@@ -214,11 +214,11 @@ public sealed class VillageBuildingGeneratorTests
         Assert.Equal(7, foodMarket.Width);
         Assert.Equal(6, foodMarket.Height);
         Assert.Equal(1, foodMarket.RoomCount);
-        Assert.Equal(1, Count(foodMarket, StructureType.Stove));
-        Assert.Equal(1, Count(foodMarket, StructureType.WoodShelf));
-        Assert.Equal(1, Count(foodMarket, StructureType.WoodChest));
-        Assert.Equal(1, Count(foodMarket, StructureType.MarketStall));
-        Assert.Equal(1, Count(foodMarket, StructureType.WoodTable));
+        Assert.Equal(1, Count(foodMarket, StructureKind.Stove));
+        Assert.Equal(1, Count(foodMarket, StructureKind.WoodShelf));
+        Assert.Equal(1, Count(foodMarket, StructureKind.WoodChest));
+        Assert.Equal(1, Count(foodMarket, StructureKind.MarketStall));
+        Assert.Equal(1, Count(foodMarket, StructureKind.WoodTable));
         Assert.Equal(4, CountCells(foodMarket, VillageBuildingTemplate.PillarCell));
         Assert.NotNull(foodMarket.NpcSpot);
     }
@@ -261,7 +261,7 @@ public sealed class VillageBuildingGeneratorTests
     private static bool IsLShaped(VillageBuildingTemplate t) =>
         t.CellAt(0, 0) == VillageBuildingTemplate.EmptyCell || t.CellAt(t.Width - 1, 0) == VillageBuildingTemplate.EmptyCell;
 
-    private static int Count(VillageBuildingTemplate t, StructureType type)
+    private static int Count(VillageBuildingTemplate t, StructureKind type)
     {
         int n = 0;
         foreach (VillageFurniture f in t.Furniture)
@@ -272,7 +272,7 @@ public sealed class VillageBuildingGeneratorTests
         return n;
     }
 
-    private static bool OnApron(VillageBuildingTemplate t, StructureType type)
+    private static bool OnApron(VillageBuildingTemplate t, StructureKind type)
     {
         foreach (VillageFurniture f in t.Furniture)
         {
@@ -299,7 +299,7 @@ public sealed class VillageBuildingGeneratorTests
         return n;
     }
 
-    private static bool NextTo(VillageBuildingTemplate t, StructureType type, int x, int y)
+    private static bool NextTo(VillageBuildingTemplate t, StructureKind type, int x, int y)
     {
         foreach (VillageFurniture f in t.Furniture)
         {

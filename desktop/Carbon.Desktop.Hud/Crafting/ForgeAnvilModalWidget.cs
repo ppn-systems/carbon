@@ -7,7 +7,7 @@ using Carbon.Contracts.Common;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Rendering.Effects;
-using Carbon.Desktop.Ui.UiSkin;
+using Carbon.Desktop.Ui.Skin;
 using Carbon.Desktop.VectorArt;
 using Carbon.Desktop.VectorArt.Animation;
 using Carbon.Desktop.VectorArt.Items;
@@ -24,6 +24,7 @@ using Carbon.Items.Enchanting;
 using Carbon.Items.Enhancement;
 using Carbon.Maps.Building.Structures;
 using Carbon.Desktop.Abstractions.Configuration;
+using Carbon.Desktop.VectorArt.Rendering;
 
 namespace Carbon.Desktop.Hud.Crafting;
 
@@ -344,7 +345,7 @@ internal sealed class ForgeAnvilModalWidget
     public void DrawGeometry(
         GeometryBatch batch,
         IWorldInventoryView world,
-        IVectorArtStore? art,
+        IVectorArtLibrary? art,
         int viewportWidth,
         int viewportHeight,
         float animTime = 0f,
@@ -386,7 +387,7 @@ internal sealed class ForgeAnvilModalWidget
         CompiledItemVectorArt? targetArt = null;
         _ = shownItem != 0U && art is not null && art.TryGetItem(shownItem, out targetArt);
         if (art is not null &&
-            art.TryGetStructure((byte)StructureType.ForgeAnvil, out CompiledStructureArt? anvilArt) &&
+            art.TryGetStructure((byte)StructureKind.ForgeAnvil, out CompiledStructureArt? anvilArt) &&
             anvilArt.Shapes.Length > 0)
         {
             float scale = 64f / 32f;

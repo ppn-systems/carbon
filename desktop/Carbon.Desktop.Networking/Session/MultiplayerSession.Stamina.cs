@@ -1,14 +1,14 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.Contracts.Entities;
-using Carbon.Contracts.Items.S2C;
 using Carbon.Desktop.Abstractions.Localization;
-using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Networking.Player;
 using Carbon.Items.Definitions;
 using Carbon.Maps.Hydrology;
 using Carbon.Survival.Components;
 using Carbon.Survival.Stamina;
+using Carbon.Desktop.Abstractions.Hud;
+using Carbon.Contracts.Entities.S2C;
 
 namespace Carbon.Desktop.Networking.Session;
 

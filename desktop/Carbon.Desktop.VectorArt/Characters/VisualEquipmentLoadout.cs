@@ -1,5 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.VectorArt.Rendering;
+
 namespace Carbon.Desktop.VectorArt.Characters;
 
 /// <summary>
@@ -16,4 +19,4 @@ public readonly record struct VisualEquipmentLoadout(
     ushort WeaponId = 0,
     byte WeaponUpgradeLevel = 0,
     byte WeaponEnchantLines = 0,
-    VisualArmorFx ArmorFx = default);
+    ArmorVfx ArmorFx = default);

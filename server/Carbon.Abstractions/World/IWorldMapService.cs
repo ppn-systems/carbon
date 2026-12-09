@@ -50,13 +50,13 @@ public interface IWorldMapService
     /// and construction work advances each tick while the player stays in reach (<c>docs/building.md</c>). Completes
     /// after the next tick has processed it (ADR-017).
     /// </summary>
-    ValueTask<WorldMutationOutcome> SubmitPlaceStructureAsync(ulong connectionId, int tileX, int tileY, StructureType structureType, StructureRotation rotation = StructureRotation.North);
+    ValueTask<WorldMutationOutcome> SubmitPlaceStructureAsync(ulong connectionId, int tileX, int tileY, StructureKind structureType, StructureRotation rotation = StructureRotation.North);
 
     /// <summary>
     /// Queues placing up to 32 construction blueprints of one type and rotation; accepted sites join the builder's
     /// automatic queue (ADR-046).
     /// </summary>
-    ValueTask<WorldMutationOutcome> SubmitPlaceStructureBatchAsync(ulong connectionId, (int X, int Y)[] tiles, StructureType structureType, StructureRotation rotation = StructureRotation.North);
+    ValueTask<WorldMutationOutcome> SubmitPlaceStructureBatchAsync(ulong connectionId, (int X, int Y)[] tiles, StructureKind structureType, StructureRotation rotation = StructureRotation.North);
 
     /// <summary>
     /// Queues cancelling the blueprint covering the tile (100% refund), or deconstructing the owned structure there

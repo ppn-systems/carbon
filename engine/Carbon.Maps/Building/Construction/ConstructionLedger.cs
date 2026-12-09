@@ -86,7 +86,7 @@ public sealed class ConstructionLedger
     /// <param name="height">Rotated footprint height.</param>
     /// <param name="stage">Site stage (<see cref="ConstructionStage.Blueprint"/> or <see cref="ConstructionStage.Frame"/>).</param>
     /// <param name="workDone">Accumulated work points.</param>
-    public void ImportSite(int anchorX, int anchorY, StructureType type, StructureRotation rotation, int width, int height, ConstructionStage stage, float workDone)
+    public void ImportSite(int anchorX, int anchorY, StructureKind type, StructureRotation rotation, int width, int height, ConstructionStage stage, float workDone)
     {
         if (stage is not (ConstructionStage.Blueprint or ConstructionStage.Frame))
         {

@@ -1,0 +1,17 @@
+{
+  "families": [
+    {
+      "id": "crimson_relic",
+      "stationTier": 2,
+      "materials": [
+        {
+          "item": "crimson_core",
+          "qty": 1
+        }
+      ],
+      "items": [
+        "crimson_fang_blade"
+      ]
+    }
+  ]
+}

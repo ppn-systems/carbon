@@ -29,7 +29,7 @@ public sealed class HudInputRoutingTests : IDisposable
 
     public HudInputRoutingTests()
     {
-        _hud = new HudOverlayRenderer(Substitute.For<IGraphicsDevice>(), Substitute.For<IVectorArtStore>(), _state, uiSettings: new UiSettings());
+        _hud = new HudOverlayRenderer(Substitute.For<IGraphicsDevice>(), Substitute.For<IVectorArtLibrary>(), _state, uiSettings: new UiSettings());
         _hud.Settings.ShowMinimap = true;
     }
 

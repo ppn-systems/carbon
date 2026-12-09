@@ -8,6 +8,7 @@ using Carbon.Contracts.Common;
 using Nalix.Abstractions.Networking.Packets;
 using Nalix.Codec.Extensions;
 using Nalix.Codec.Pooling;
+using Carbon.Abstractions.Session;
 
 namespace Carbon.Handlers.Internal;
 

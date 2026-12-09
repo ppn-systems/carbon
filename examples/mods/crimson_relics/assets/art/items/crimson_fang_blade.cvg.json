@@ -1,0 +1,42 @@
+{
+  "schemaVersion": 1,
+  "itemId": 9101,
+  "id": "crimson_fang_blade",
+  "displayName": "Crimson Fang Blade",
+  "tier": 3,
+  "categoryLabel": "Relic Weapon",
+  "accentColor": "#EF4444",
+  "gripX": -4.5,
+  "gripY": 4.5,
+  "restAngleDeg": -82.0,
+  "worldScale": 1.1,
+  "palette": {},
+  "shapes": [
+    {
+      "kind": "capsule",
+      "bone": "root",
+      "facing": "any",
+      "x": -6.9,
+      "y": 6.9,
+      "x2": -3.2,
+      "y2": 3.2,
+      "thickness": 2.2,
+      "color": "#450A0A",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "capsule",
+      "bone": "root",
+      "facing": "any",
+      "x": -2.5,
+      "y": 2.5,
+      "x2": 10.5,
+      "y2": -10.5,
+      "thickness": 3.0,
+      "color": "#EF4444",
+      "outlineColor": "#7F1D1D",
+      "outlineThickness": 1.1
+    }
+  ]
+}

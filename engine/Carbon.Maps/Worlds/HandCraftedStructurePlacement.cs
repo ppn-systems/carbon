@@ -8,5 +8,5 @@ namespace Carbon.Maps.Worlds;
 public readonly record struct HandCraftedStructurePlacement(
     int TileX,
     int TileY,
-    StructureType Type,
-    StructureType FloorBeneath);
+    StructureKind Type,
+    StructureKind FloorBeneath);

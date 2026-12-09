@@ -2,7 +2,6 @@
 
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities.S2C;
-using Carbon.Contracts.Items.S2C;
 using Xunit;
 
 namespace Carbon.Contracts.Tests;

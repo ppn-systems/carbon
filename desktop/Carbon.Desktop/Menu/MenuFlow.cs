@@ -1,9 +1,12 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Threading;
 using System.Threading.Tasks;
+using Carbon.Configuration.Modding.Assets;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Identity;
+using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.Singleplayer;
 using Carbon.Desktop.Audio;
@@ -11,8 +14,9 @@ using Carbon.Desktop.CaptureHooks;
 using Carbon.Desktop.Menu.Backdrop;
 using Carbon.Desktop.Networking.Servers;
 using Carbon.Desktop.Networking.Singleplayer;
-using Carbon.Desktop.Ui.UiSkin;
+using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Camera;
+using Carbon.Desktop.Abstractions.Configuration.Servers;
 
 namespace Carbon.Desktop.Menu;
 
@@ -23,6 +27,10 @@ namespace Carbon.Desktop.Menu;
 internal sealed class MenuFlow : IDisposable
 {
     private bool _disposed;
+    private ModAssetRoots _localModAssets;
+    private SyncedServerModAssets _serverModAssets;
+    private SyncedServerModAssets? _pendingServerAssets;
+    private int _pendingServerAssetsDirty;
 
     public MenuFlow(
         IWorldSession session,
@@ -33,7 +41,8 @@ internal sealed class MenuFlow : IDisposable
         IServerProbe? probe = null,
         Func<float?>? readUiScaleChoice = null,
         ILocalWorldStore? worlds = null,
-        ILocalWorld? localWorld = null)
+        ILocalWorld? localWorld = null,
+        ModAssetRoots? modAssets = null)
     {
         this.Probe = probe ?? new TcpServerProbe();
         this.Ui = new UiScaleState(readUiScaleChoice ?? (static () => null));
@@ -44,8 +53,12 @@ internal sealed class MenuFlow : IDisposable
         this.Servers = servers ?? throw new ArgumentNullException(nameof(servers));
         this.Worlds = worlds ?? new FileLocalWorldStore(options.WorldsDirectory);
         this.LocalWorld = localWorld ?? new LocalWorld(options);
+        _localModAssets = modAssets ?? ModAssetRoots.Empty;
+        _serverModAssets = session.ServerModAssets ?? SyncedServerModAssets.Empty;
+        this.ModAssets = ModAssetRoots.Compose(_serverModAssets, _localModAssets);
         this.SelectedServer = servers.Find(options.ServerHost, options.ServerTcpPort) ?? servers.Servers[0];
-        this.Backdrop = new MenuBackdrop(options.Seed, options.MenuMotion, session.TryCreateWorldGenerator);
+        this.Backdrop = new MenuBackdrop(options.Seed, options.MenuMotion, session.TryCreateWorldGenerator, this.ModAssets.Art);
+        session.ServerModAssetsChanged += this.OnServerModAssetsChanged;
     }
 
     public IWorldSession Session { get; }
@@ -63,6 +76,12 @@ internal sealed class MenuFlow : IDisposable
 
     /// <summary>Gets the local singleplayer host sidecar controller (ADR-064).</summary>
     public ILocalWorld LocalWorld { get; }
+
+    /// <summary>Gets effective client mod asset directories (server-synced overlaid by local packs, ADR-071).</summary>
+    public ModAssetRoots ModAssets { get; private set; }
+
+    /// <summary>Monotonic counter incremented each time effective mod assets reload (ADR-071).</summary>
+    public int ModAssetsVersion { get; private set; }
 
     /// <summary>Gets or sets whether the current or most recent session is an offline singleplayer run (ADR-064).</summary>
     public bool IsSingleplayer { get; set; }
@@ -183,6 +202,42 @@ internal sealed class MenuFlow : IDisposable
         }
     }
 
+    /// <summary>Polls server-synced mod asset updates on the main thread and hot-reloads client assets (ADR-071).</summary>
+    public bool PollModAssetRefresh()
+    {
+        if (Interlocked.Exchange(ref _pendingServerAssetsDirty, 0) == 0)
+        {
+            return false;
+        }
+
+        _serverModAssets = Interlocked.Exchange(ref _pendingServerAssets, null) ?? SyncedServerModAssets.Empty;
+        this.ApplyEffectiveModAssets();
+        return true;
+    }
+
+    /// <summary>Re-discovers local client mod packs and hot-reloads client assets on the main thread (ADR-071).</summary>
+    public void ReloadLocalModAssets()
+    {
+        _localModAssets = ModAssetRoots.Discover(this.Options.ResolveEffectiveModsDirectory());
+        this.ApplyEffectiveModAssets();
+    }
+
+    private void OnServerModAssetsChanged(SyncedServerModAssets next)
+    {
+        _ = Interlocked.Exchange(ref _pendingServerAssets, next ?? SyncedServerModAssets.Empty);
+        Volatile.Write(ref _pendingServerAssetsDirty, 1);
+    }
+
+    private void ApplyEffectiveModAssets()
+    {
+        ModAssetRoots effective = ModAssetRoots.Compose(_serverModAssets, _localModAssets);
+        this.ModAssets = effective;
+        _ = GameText.Initialize(GameText.Current.Language, effective.Localization);
+        this.Ui.ResetFonts();
+        this.Audio?.ReloadOverlays(effective.Audio, UiSettings.LoadOrDefault());
+        this.ModAssetsVersion++;
+    }
+
     public void Dispose()
     {
         if (_disposed)
@@ -191,6 +246,7 @@ internal sealed class MenuFlow : IDisposable
         }
 
         _disposed = true;
+        this.Session.ServerModAssetsChanged -= this.OnServerModAssetsChanged;
         this.Ui.Dispose();
         this.Backdrop.Dispose();
     }

@@ -6,10 +6,10 @@ using Carbon.Combat.Statuses.Config;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
 using Carbon.Contracts.Identity;
-using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.StatusEffects;
 using Carbon.Desktop.Abstractions.World.Combat;
 using Carbon.Simulation.ECS;
+using Carbon.Desktop.Abstractions.Configuration.Synced;
 
 namespace Carbon.Desktop.Abstractions.World;
 
@@ -20,6 +20,9 @@ public interface IWorldCombatView
 {
     /// <summary>Gets the session's server-synced character progression config (<c>progression.json</c>).</summary>
     SyncedProgressionConfig Progression { get; }
+
+    /// <summary>Gets the session's server-synced skill book registry (<c>skills.json</c>, ADR-069).</summary>
+    SyncedSkillCatalog Skills { get; }
 
     /// <summary>Gets the local player's ECS entity handle.</summary>
     Entity LocalPlayer { get; }
@@ -168,7 +171,7 @@ public interface IWorldCombatView
     int GetSkillUpgradeCost(byte currentRank, bool isPassive = false) => 0;
 
     /// <summary>Evaluates whether <paramref name="skill"/> can be unlocked or upgraded from <paramref name="currentRank"/>.</summary>
-    bool CanUpgradeSkill(Carbon.Items.Progression.SkillDefinition skill, byte currentRank, out int cost)
+    bool CanUpgradeSkill(Carbon.Progression.Skills.SkillDefinition skill, byte currentRank, out int cost)
     {
         cost = 0;
         return false;

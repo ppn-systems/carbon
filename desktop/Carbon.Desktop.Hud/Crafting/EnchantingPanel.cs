@@ -6,7 +6,7 @@ using System.Numerics;
 using Carbon.Contracts.Common;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
-using Carbon.Desktop.Ui.UiSkin;
+using Carbon.Desktop.Ui.Skin;
 using Carbon.Desktop.VectorArt;
 using Carbon.Desktop.VectorArt.Items;
 using Carbon.Graphics.Batching.Common;
@@ -19,6 +19,7 @@ using Carbon.Items.Definitions;
 using Carbon.Items.Enchanting;
 using static Carbon.Desktop.Hud.Crafting.EnchantingLayout;
 using Carbon.Desktop.Abstractions.Configuration;
+using Carbon.Desktop.VectorArt.Rendering;
 
 namespace Carbon.Desktop.Hud.Crafting;
 
@@ -44,7 +45,7 @@ internal sealed class EnchantingPanel
     private readonly CachedText _wallet = new();
     private long _walletGold = -1;
     private string _walletGoldText = string.Empty;
-    private EnchantResultView _result;
+    private EnchantOutcomeView _result;
     private Vector2? _mouse;
     private float _shakeTimer;
     private TipKey _tipKey;
@@ -104,7 +105,7 @@ internal sealed class EnchantingPanel
 
     /// <summary>Shows a result without a server, for screenshot previews.</summary>
     /// <param name="result">The result to show.</param>
-    public void Preview(EnchantResultView result)
+    public void Preview(EnchantOutcomeView result)
     {
         _result = result;
         _resultTimer = ResultSeconds * 0.55f;
@@ -247,7 +248,7 @@ internal sealed class EnchantingPanel
     }
 
     /// <summary>Draws the item, scroll, line pips, coins, glint, rune circle and hover tip box (geometry pass).</summary>
-    public void DrawGeometry(GeometryBatch batch, IWorldInventoryView inventory, IVectorArtStore? art, in ItemSlot target, float ox, float oy, GraphicsQuality quality)
+    public void DrawGeometry(GeometryBatch batch, IWorldInventoryView inventory, IVectorArtLibrary? art, in ItemSlot target, float ox, float oy, GraphicsQuality quality)
     {
         ArgumentNullException.ThrowIfNull(batch);
         ArgumentNullException.ThrowIfNull(inventory);

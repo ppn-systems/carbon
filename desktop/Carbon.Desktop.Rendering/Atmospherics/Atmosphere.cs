@@ -71,7 +71,7 @@ internal sealed class Atmosphere
     }
 
     private readonly bool? _forcedRain;
-    private readonly CloudSystem _clouds = new();
+    private readonly CloudField _clouds = new();
     // Weather clock: advances only with the local day cycle (frozen while the server owns the hour, as before).
     private float _time;
 
@@ -499,7 +499,7 @@ internal sealed class Atmosphere
     }
 
     /// <summary>Gets the clouds of the last <see cref="UpdateClouds"/>.</summary>
-    internal CloudSystem Clouds => _clouds;
+    internal CloudField Clouds => _clouds;
 
     /// <summary>Works out the clouds alive around the view for this frame, drifting with the animation clock.</summary>
     internal void UpdateClouds(float minX, float minY, float maxX, float maxY) =>

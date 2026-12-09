@@ -1,0 +1,14 @@
+{
+  "spawnTables": [
+    {
+      "biome": "AncientForest",
+      "entries": [
+        {
+          "monster": "crimson_stalker",
+          "weight": 15,
+          "nightWeight": 45
+        }
+      ]
+    }
+  ]
+}

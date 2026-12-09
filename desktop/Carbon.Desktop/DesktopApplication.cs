@@ -17,12 +17,13 @@ using Carbon.Desktop.Networking.Singleplayer;
 using Carbon.Desktop.Scenes;
 using Carbon.Graphics.Batching.Camera;
 using Carbon.Graphics.Batching.Sprites;
-using Carbon.Graphics.Scenes.Management;
+using Carbon.Graphics.Scenes.Director;
 using Carbon.Graphics.Windowing.Configuration;
 using Carbon.Graphics.Windowing.Window;
 using Nalix.Codec.DataFrames;
 using Nalix.Framework.Memory.Objects;
 using StbImageSharp;
+using Carbon.Desktop.Abstractions.Configuration.Servers;
 
 namespace Carbon.Desktop;
 
@@ -35,7 +36,8 @@ internal static class DesktopApplication
     public static async Task<int> RunAsync(DesktopOptions options, ICaptureSession? capture = null)
     {
         ArgumentNullException.ThrowIfNull(options);
-        _ = GameText.Initialize(UiSettings.LoadOrDefault().Language);
+        ModAssetRoots modAssets = ModAssetRoots.Discover(options.ResolveEffectiveModsDirectory());
+        _ = GameText.Initialize(UiSettings.LoadOrDefault().Language, modAssets.Localization);
 
         using ObjectPoolManager packetPool = new();
         ObjectPoolManager.Configure(packetPool);
@@ -45,7 +47,7 @@ internal static class DesktopApplication
 
         try
         {
-            RunWindowLoop(session, localWorld, options, capture);
+            RunWindowLoop(session, localWorld, options, modAssets, capture);
             return 0;
         }
         finally
@@ -56,7 +58,7 @@ internal static class DesktopApplication
         }
     }
 
-    private static void RunWindowLoop(IWorldSession session, ILocalWorld localWorld, DesktopOptions options, ICaptureSession? capture)
+    private static void RunWindowLoop(IWorldSession session, ILocalWorld localWorld, DesktopOptions options, ModAssetRoots modAssets, ICaptureSession? capture)
     {
         WindowSettings settings = new()
         {
@@ -81,7 +83,10 @@ internal static class DesktopApplication
                 Camera2D camera = new(w.Width, w.Height);
                 spriteBatch = new SpriteBatch(w.Device);
                 sceneDirector = new SceneDirector(w, camera);
-                audio = GameAudio.Create(Path.Combine(AppContext.BaseDirectory, "resources", "audio"), UiSettings.LoadOrDefault());
+                audio = GameAudio.Create(
+                    Path.Combine(AppContext.BaseDirectory, "resources", "audio"),
+                    UiSettings.LoadOrDefault(),
+                    modAudioDirectories: modAssets.Audio);
                 menuFlow = new(
                     session,
                     options,
@@ -90,7 +95,8 @@ internal static class DesktopApplication
                     ServerDirectory.Load(options, new FileUserServerStore(options.UserServersFile)),
                     readUiScaleChoice: static () => UiSettings.LoadOrDefault().UiScaleChoice,
                     worlds: new FileLocalWorldStore(options.WorldsDirectory),
-                    localWorld: localWorld)
+                    localWorld: localWorld,
+                    modAssets: modAssets)
                 {
                     Audio = audio,
                     Capture = capture,

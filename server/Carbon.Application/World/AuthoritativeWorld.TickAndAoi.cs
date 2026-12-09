@@ -24,11 +24,9 @@ using Carbon.Contracts.Maps;
 using Carbon.Creatures.Components;
 using Carbon.Creatures.Scaling;
 using Carbon.Economy.Trading;
-using Carbon.Items.Progression;
-using Carbon.Maps.Building.Placement;
+using Carbon.Progression.Characters;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Hydrology;
-using Carbon.Maps.Props;
 using Carbon.Simulation.Clock;
 using Carbon.Simulation.ECS.Components;
 using Carbon.Simulation.ECS.Systems;
@@ -38,6 +36,9 @@ using Carbon.Simulation.Networking;
 using Carbon.Simulation.World;
 using Carbon.Survival.Components;
 using Carbon.Survival.Stamina;
+using Carbon.Abstractions.World.Snapshots;
+using Carbon.Maps.Props.Growth;
+using Carbon.Maps.Building.Rooms;
 
 namespace Carbon.Application.World;
 
@@ -104,6 +105,8 @@ public sealed partial class AuthoritativeWorld
             _creatures.Ai.NightAggroBonusMultiplier = isBloodMoonActive
                 ? _creatures.Spawner.BloodMoon.AggroMultiplierBonus
                 : 1f;
+            bool isNightNow = _creatures.Spawner.IsNight;
+            _lifecycleEvents.RecordTimeTransitions(this.WorldId, isNightNow, isBloodMoonActive, this.LifecycleObserver is not null);
             _simulation.Tick(new FixedTickArgs(_currentTick, dt, _currentTick * dt));
             this.ProcessStatusPulsesLocked();
             this.ProcessSurvivalEventsLocked();
@@ -244,6 +247,7 @@ public sealed partial class AuthoritativeWorld
         _outbound.Swap();
         (_dispatchLevelChanges, _pendingLevelChanges) = (_pendingLevelChanges, _dispatchLevelChanges);
         _pendingLevelChanges.Clear();
+        _lifecycleEvents.SwapBuffers();
     }
 
     /// <summary>
@@ -411,6 +415,7 @@ public sealed partial class AuthoritativeWorld
         _outbound.Dispatch(_outboundSink);
         this.MirrorTradeRequestsInChat();
         this.DispatchLevelChanges();
+        _lifecycleEvents.DrainAndDispatch(this.LifecycleObserver);
     }
 
     private void DispatchLevelChanges()
@@ -467,9 +472,9 @@ public sealed partial class AuthoritativeWorld
         bool checkSiegeThisTick = (_currentTick % this.TickRate) == 0UL;
         float invTile = 1f / this.TileSize;
 
-        foreach (KeyValuePair<ulong, NpcActorMeta> kvp in _actorsByNetworkId)
+        foreach (KeyValuePair<ulong, NpcActorProfile> kvp in _actorsByNetworkId)
         {
-            NpcActorMeta meta = kvp.Value;
+            NpcActorProfile meta = kvp.Value;
             if (meta.Kind != EntityKind.Monster)
             {
                 continue;
@@ -566,7 +571,7 @@ public sealed partial class AuthoritativeWorld
         float monsterDamage = rawDamage;
         if (victim is not null)
         {
-            int attackerLevel = _actorsByNetworkId.TryGetValue(attackerNetId, out NpcActorMeta attackerMeta) ? attackerMeta.Level : victim.Level;
+            int attackerLevel = _actorsByNetworkId.TryGetValue(attackerNetId, out NpcActorProfile attackerMeta) ? attackerMeta.Level : victim.Level;
             monsterDamage = _progressionService.ResolveIncomingDamage(victim, rawDamage, kind, attackerLevel, out bool avoided);
             if (avoided)
             {
@@ -605,7 +610,7 @@ public sealed partial class AuthoritativeWorld
         else
         {
             _simulation.Entities.SetHealth(targetEntity, new HealthComponent(nextHp, hp.Max));
-            if (victim is not null && _actorsByNetworkId.TryGetValue(attackerNetId, out NpcActorMeta hitter) &&
+            if (victim is not null && _actorsByNetworkId.TryGetValue(attackerNetId, out NpcActorProfile hitter) &&
                 _simulation.TryGetEntityByNetworkId(attackerNetId, out Entity attackerEntity))
             {
                 string? rareProcKey = null;

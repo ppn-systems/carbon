@@ -6,7 +6,6 @@ using System.Linq;
 using FluentAssertions;
 using Xunit;
 using Carbon.Desktop.Abstractions.World.Construction;
-using Carbon.Desktop.Rendering.World;
 using Carbon.Maps.Building.Construction;
 using Carbon.Maps.Building.Placement;
 using Carbon.Maps.Building.Structures;
@@ -17,7 +16,7 @@ namespace Carbon.Desktop.Tests;
 public sealed class ConstructionUxTests
 {
     private static ConstructionMarker Site(int x, int y, ConstructionStage stage, float progress = 0f) =>
-        new(x, y, 2, 1, StructureType.Workbench, StructureRotation.North, stage, progress, IsDeconstruction: false);
+        new(x, y, 2, 1, StructureKind.Workbench, StructureRotation.North, stage, progress, IsDeconstruction: false);
 
     [Fact]
     public void Apply_SitePushes_AddUpdateAndRemoveBySameAnchor()
@@ -42,7 +41,7 @@ public sealed class ConstructionUxTests
     {
         ConstructionMarkerBook book = new();
         List<ConstructionMarker> markers = [];
-        ConstructionMarker deconstruct = new(3, 4, 1, 1, StructureType.WoodWall, StructureRotation.North, ConstructionStage.Complete, 0.4f, IsDeconstruction: true);
+        ConstructionMarker deconstruct = new(3, 4, 1, 1, StructureKind.WoodWall, StructureRotation.North, ConstructionStage.Complete, 0.4f, IsDeconstruction: true);
 
         book.Apply(Site(3, 4, ConstructionStage.Blueprint));
         book.Apply(deconstruct);
@@ -62,14 +61,14 @@ public sealed class ConstructionUxTests
         book.Apply(Site(40, 4, ConstructionStage.Blueprint));
 
         ChunkDelta delta = new(0, 0);
-        ConstructionSite site = new(StructureType.WoodWall, StructureRotation.North, ownerId: 1, width: 1, height: 1, costEntries: 1);
+        ConstructionSite site = new(StructureKind.WoodWall, StructureRotation.North, ownerId: 1, width: 1, height: 1, costEntries: 1);
         delta.SetSite(10, 2, site);
         book.ReplaceChunkSites(0, 0, delta.Sites, StructureCatalog.LoadEmbedded());
 
         List<ConstructionMarker> markers = [];
         book.CopyTo(markers);
         markers.Select(m => (m.AnchorX, m.AnchorY)).Should().BeEquivalentTo([(10, 2), (40, 4)]);
-        markers.Single(m => m.AnchorX == 10).Type.Should().Be(StructureType.WoodWall);
+        markers.Single(m => m.AnchorX == 10).Type.Should().Be(StructureKind.WoodWall);
     }
 
     [Fact]

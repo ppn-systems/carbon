@@ -13,6 +13,8 @@ using Carbon.Maps.Settlements;
 using Carbon.Maps.Streaming;
 using Xunit;
 using Xunit.Abstractions;
+using Carbon.Maps.Settlements.Buildings;
+using Carbon.Maps.Building.Rooms;
 
 namespace Carbon.Maps.Tests;
 
@@ -44,10 +46,10 @@ public sealed class VillageGenerationTests
     public void Catalog_Default_HasExpectedStylePorches()
     {
         VillageBuildingCatalog catalog = VillageBuildingCatalog.Default;
-        Assert.Equal(StructureType.WoodFloor, catalog.Palette(VillageStyle.Temperate).Porch);
-        Assert.Equal(StructureType.StoneFloor, catalog.Palette(VillageStyle.Desert).Porch);
-        Assert.Equal(StructureType.WoodFloor, catalog.Palette(VillageStyle.Snow).Porch);
-        Assert.Equal(StructureType.PlankDeck, catalog.Palette(VillageStyle.Swamp).Porch);
+        Assert.Equal(StructureKind.WoodFloor, catalog.Palette(VillageStyle.Temperate).Porch);
+        Assert.Equal(StructureKind.StoneFloor, catalog.Palette(VillageStyle.Desert).Porch);
+        Assert.Equal(StructureKind.WoodFloor, catalog.Palette(VillageStyle.Snow).Porch);
+        Assert.Equal(StructureKind.PlankDeck, catalog.Palette(VillageStyle.Swamp).Porch);
     }
 
     [Fact]
@@ -62,7 +64,7 @@ public sealed class VillageGenerationTests
                 for (int sx = -10; sx <= 10; sx++)
                 {
                     PointOfInterest poi = gen.Landmarks.GetSite(sx, sy);
-                    if (poi.Type != PointOfInterestType.MountainShrine)
+                    if (poi.Type != PointOfInterestKind.MountainShrine)
                     {
                         continue;
                     }
@@ -86,7 +88,7 @@ public sealed class VillageGenerationTests
                             MapTile t = gen.SampleTile(x, y);
                             Assert.False(t.IsSolid);
                             Assert.Equal(level, t.HeightLevel);
-                            Assert.False(t.Biome is Biomes.BiomeType.ShallowWater or Biomes.BiomeType.DeepOcean);
+                            Assert.False(t.Biome is Biomes.BiomeKind.ShallowWater or Biomes.BiomeKind.DeepOcean);
                         }
                     }
 
@@ -122,7 +124,7 @@ public sealed class VillageGenerationTests
     {
         int villages = 0;
         int complete = 0;
-        Dictionary<PointOfInterestType, int> byType = new();
+        Dictionary<PointOfInterestKind, int> byType = new();
         foreach ((ProceduralWorldGenerator gen, PointOfInterest poi, LandmarkLayout layout) in Villages(seed))
         {
             _ = gen;
@@ -272,7 +274,7 @@ public sealed class VillageGenerationTests
                     for (int x = plot.OriginX - 1; x <= plot.OriginX + plot.Width; x++)
                     {
                         MapTile t = gen.SampleTile(x, y);
-                        bool dry = !t.IsSolid && t.HeightLevel == level && t.Biome is not (Biomes.BiomeType.ShallowWater or Biomes.BiomeType.DeepOcean);
+                        bool dry = !t.IsSolid && t.HeightLevel == level && t.Biome is not (Biomes.BiomeKind.ShallowWater or Biomes.BiomeKind.DeepOcean);
                         Assert.True(dry, $"{plot.Template.Id} at {poi.TileX},{poi.TileY} stands on water or a cliff at {x},{y}");
                     }
                 }
@@ -462,7 +464,7 @@ public sealed class VillageGenerationTests
                 }
 
                 // A multi-tile piece covers exactly its catalog footprint.
-                foreach (IGrouping<(int, int, StructureType), VillagePlacement> piece in placements.GroupBy(p => (p.AnchorX, p.AnchorY, p.Type)))
+                foreach (IGrouping<(int, int, StructureKind), VillagePlacement> piece in placements.GroupBy(p => (p.AnchorX, p.AnchorY, p.Type)))
                 {
                     VillagePlacement first = piece.First();
                     (int fw, int fh) = catalog.TryGet(first.Type, out StructureDefinition def) ? def.GetFootprint(first.Rotation) : (1, 1);
@@ -549,7 +551,7 @@ public sealed class VillageGenerationTests
             lx++;
         }
 
-        StructureTile player = BuildingGrid.CreateBlueprint(StructureType.StoneWall);
+        StructureTile player = BuildingGrid.CreateBlueprint(StructureKind.StoneWall);
         village.SetStructure(lx, ly, in player);
 
         ChunkDelta migrated = village.MigrateTo(ProceduralWorldGenerator.GeneratorVersion + 1);
@@ -586,7 +588,7 @@ public sealed class VillageGenerationTests
                 if (template.CellAt(x, y) == VillageBuildingTemplate.FloorCell &&
                     world.Buildings.TryGetStructure(fx, fy, out StructureTile floor) && floor.Category == StructureCategory.Floor)
                 {
-                    Assert.Equal(BuildOutcomeCode.ProtectedSettlement, service.ValidatePlacement(fx, fy, StructureType.WoodChest, StructureRotation.North));
+                    Assert.Equal(BuildOutcomeCode.ProtectedSettlement, service.ValidatePlacement(fx, fy, StructureKind.WoodChest, StructureRotation.North));
                     return;
                 }
             }
@@ -616,8 +618,8 @@ public sealed class VillageGenerationTests
             for (int sx = -8; sx <= 8; sx++)
             {
                 PointOfInterest poi = gen.Landmarks.GetSite(sx, sy);
-                if (poi.Type is PointOfInterestType.RiverVillage or PointOfInterestType.DesertVillage or
-                    PointOfInterestType.SnowVillage or PointOfInterestType.SwampVillage)
+                if (poi.Type is PointOfInterestKind.RiverVillage or PointOfInterestKind.DesertVillage or
+                    PointOfInterestKind.SnowVillage or PointOfInterestKind.SwampVillage)
                 {
                     yield return (gen, poi, gen.Landmarks.GetLayout(sx, sy));
                 }

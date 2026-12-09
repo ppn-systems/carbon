@@ -55,9 +55,9 @@ public static class HandCraftedMapCatalog
         (int X, int Y) spawnTile = ReadCoordPair(root.GetProperty("spawnTile"));
         (int X, int Y) dockTile = ReadCoordPair(root.GetProperty("balloonDockTile"));
 
-        Dictionary<char, (BiomeType Biome, byte Height, bool IsSolid)> terrainLegend = ParseTerrainLegend(root.GetProperty("terrainLegend"));
-        Dictionary<char, StructureType> structureLegend = ParseStructureLegend(root.GetProperty("structureLegend"));
-        Dictionary<char, (MapPropType Type, float Scale)> propLegend = ParsePropLegend(root.GetProperty("propLegend"));
+        Dictionary<char, (BiomeKind Biome, byte Height, bool IsSolid)> terrainLegend = ParseTerrainLegend(root.GetProperty("terrainLegend"));
+        Dictionary<char, StructureKind> structureLegend = ParseStructureLegend(root.GetProperty("structureLegend"));
+        Dictionary<char, (MapPropKind Type, float Scale)> propLegend = ParsePropLegend(root.GetProperty("propLegend"));
 
         MapTile[] tiles = ParseTerrainTiles(root.GetProperty("terrainRows"), originX, originY, width, height, terrainLegend);
         List<HandCraftedStructurePlacement> structures = ParseStructures(root, originX, originY, width, height, structureLegend);
@@ -75,7 +75,7 @@ public static class HandCraftedMapCatalog
         int originY,
         int width,
         int height,
-        Dictionary<char, (BiomeType Biome, byte Height, bool IsSolid)> terrainLegend)
+        Dictionary<char, (BiomeKind Biome, byte Height, bool IsSolid)> terrainLegend)
     {
         MapTile[] tiles = new MapTile[width * height];
         int rowCount = Math.Min(height, terrainRows.GetArrayLength());
@@ -86,9 +86,9 @@ public static class HandCraftedMapCatalog
             for (int x = 0; x < width; x++)
             {
                 char ch = x < row.Length ? row[x] : '.';
-                (BiomeType biome, byte h, bool isSolid) = terrainLegend.TryGetValue(ch, out (BiomeType Biome, byte Height, bool IsSolid) entry)
+                (BiomeKind biome, byte h, bool isSolid) = terrainLegend.TryGetValue(ch, out (BiomeKind Biome, byte Height, bool IsSolid) entry)
                     ? entry
-                    : (BiomeType.SkyAbyss, (byte)0, true);
+                    : (BiomeKind.SkyAbyss, (byte)0, true);
                 byte variant = HandCraftedMapTemplate.ComputeTileVariant(originX + x, wy);
                 tiles[(y * width) + x] = new MapTile(biome, h * 0.25f, 0.55f, 0.55f, isSolid, variant, h);
             }
@@ -103,19 +103,19 @@ public static class HandCraftedMapCatalog
         int originY,
         int width,
         int height,
-        Dictionary<char, StructureType> structureLegend)
+        Dictionary<char, StructureKind> structureLegend)
     {
         List<HandCraftedStructurePlacement> structures = [];
-        StructureType[,] floorGrid = new StructureType[height, width];
+        StructureKind[,] floorGrid = new StructureKind[height, width];
 
         if (root.TryGetProperty("floorRows", out JsonElement floorRows))
         {
             ForEachRowSymbol(floorRows, width, height, (x, y, ch) =>
             {
-                if (structureLegend.TryGetValue(ch, out StructureType floorType) && floorType != StructureType.None)
+                if (structureLegend.TryGetValue(ch, out StructureKind floorType) && floorType != StructureKind.None)
                 {
                     floorGrid[y, x] = floorType;
-                    structures.Add(new HandCraftedStructurePlacement(originX + x, originY + y, floorType, StructureType.None));
+                    structures.Add(new HandCraftedStructurePlacement(originX + x, originY + y, floorType, StructureKind.None));
                 }
             });
         }
@@ -124,7 +124,7 @@ public static class HandCraftedMapCatalog
         {
             ForEachRowSymbol(structureRows, width, height, (x, y, ch) =>
             {
-                if (structureLegend.TryGetValue(ch, out StructureType stType) && stType != StructureType.None)
+                if (structureLegend.TryGetValue(ch, out StructureKind stType) && stType != StructureKind.None)
                 {
                     structures.Add(new HandCraftedStructurePlacement(originX + x, originY + y, stType, floorGrid[y, x]));
                 }
@@ -140,7 +140,7 @@ public static class HandCraftedMapCatalog
         int originY,
         int width,
         int height,
-        Dictionary<char, (MapPropType Type, float Scale)> propLegend)
+        Dictionary<char, (MapPropKind Type, float Scale)> propLegend)
     {
         Dictionary<long, List<HandCraftedPropPlacement>> propsByChunk = [];
         if (!root.TryGetProperty("propRows", out JsonElement propRows))
@@ -150,7 +150,7 @@ public static class HandCraftedMapCatalog
 
         ForEachRowSymbol(propRows, width, height, (x, y, ch) =>
         {
-            if (!propLegend.TryGetValue(ch, out (MapPropType Type, float Scale) prop) || prop.Type == MapPropType.None)
+            if (!propLegend.TryGetValue(ch, out (MapPropKind Type, float Scale) prop) || prop.Type == MapPropKind.None)
             {
                 return;
             }
@@ -211,9 +211,9 @@ public static class HandCraftedMapCatalog
         return npcs;
     }
 
-    private static Dictionary<char, (BiomeType Biome, byte Height, bool IsSolid)> ParseTerrainLegend(JsonElement legendEl)
+    private static Dictionary<char, (BiomeKind Biome, byte Height, bool IsSolid)> ParseTerrainLegend(JsonElement legendEl)
     {
-        Dictionary<char, (BiomeType, byte, bool)> map = [];
+        Dictionary<char, (BiomeKind, byte, bool)> map = [];
         foreach (JsonProperty prop in legendEl.EnumerateObject())
         {
             if (prop.Name.Length == 0)
@@ -223,7 +223,7 @@ public static class HandCraftedMapCatalog
 
             string biomeName = prop.Value.GetProperty("biome").GetString()
                 ?? throw new InvalidDataException($"Terrain legend '{prop.Name}' is missing 'biome'.");
-            BiomeType biome = Enum.Parse<BiomeType>(biomeName, ignoreCase: true);
+            BiomeKind biome = Enum.Parse<BiomeKind>(biomeName, ignoreCase: true);
             byte height = prop.Value.TryGetProperty("height", out JsonElement hEl) ? hEl.GetByte() : (byte)2;
             bool isSolid = prop.Value.TryGetProperty("solid", out JsonElement sEl) && sEl.GetBoolean();
             map[prop.Name[0]] = (biome, height, isSolid);
@@ -232,9 +232,9 @@ public static class HandCraftedMapCatalog
         return map;
     }
 
-    private static Dictionary<char, StructureType> ParseStructureLegend(JsonElement legendEl)
+    private static Dictionary<char, StructureKind> ParseStructureLegend(JsonElement legendEl)
     {
-        Dictionary<char, StructureType> map = [];
+        Dictionary<char, StructureKind> map = [];
         foreach (JsonProperty prop in legendEl.EnumerateObject())
         {
             if (prop.Name.Length == 0)
@@ -244,15 +244,15 @@ public static class HandCraftedMapCatalog
 
             string typeName = prop.Value.GetString()
                 ?? throw new InvalidDataException($"Structure legend '{prop.Name}' is null.");
-            map[prop.Name[0]] = Enum.Parse<StructureType>(typeName, ignoreCase: true);
+            map[prop.Name[0]] = Enum.Parse<StructureKind>(typeName, ignoreCase: true);
         }
 
         return map;
     }
 
-    private static Dictionary<char, (MapPropType Type, float Scale)> ParsePropLegend(JsonElement legendEl)
+    private static Dictionary<char, (MapPropKind Type, float Scale)> ParsePropLegend(JsonElement legendEl)
     {
-        Dictionary<char, (MapPropType, float)> map = [];
+        Dictionary<char, (MapPropKind, float)> map = [];
         foreach (JsonProperty prop in legendEl.EnumerateObject())
         {
             if (prop.Name.Length == 0)
@@ -262,7 +262,7 @@ public static class HandCraftedMapCatalog
 
             string typeName = prop.Value.GetProperty("type").GetString()
                 ?? throw new InvalidDataException($"Prop legend '{prop.Name}' is missing 'type'.");
-            MapPropType type = Enum.Parse<MapPropType>(typeName, ignoreCase: true);
+            MapPropKind type = Enum.Parse<MapPropKind>(typeName, ignoreCase: true);
             float scale = prop.Value.TryGetProperty("scale", out JsonElement scEl) ? scEl.GetSingle() : 1.0f;
             map[prop.Name[0]] = (type, scale);
         }

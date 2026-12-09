@@ -22,7 +22,7 @@ internal sealed class ChatMember(ulong connectionId, Guid characterId, string na
 
     public ulong NetworkId { get; set; } = networkId;
 
-    public ChatRateState Rate { get; } = new();
+    public ChatRateLimiter Rate { get; } = new();
 
     public HashSet<string> Blocked { get; } = new(StringComparer.OrdinalIgnoreCase);
 

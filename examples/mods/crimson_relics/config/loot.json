@@ -1,0 +1,38 @@
+{
+  "tables": [
+    {
+      "id": "crimson_stalker",
+      "kind": "monster",
+      "minLevel": 5,
+      "maxLevel": 45,
+      "goldBase": 18,
+      "diamondBasePpm": 40,
+      "rolls": 2,
+      "nothingWeight": 12,
+      "guaranteed": [
+        {
+          "item": "crimson_core",
+          "min": 1,
+          "max": 2,
+          "minLevel": 1
+        }
+      ],
+      "entries": [
+        {
+          "item": "crimson_core",
+          "weight": 55,
+          "min": 1,
+          "max": 3,
+          "minLevel": 1
+        },
+        {
+          "item": "crimson_elixir",
+          "weight": 25,
+          "min": 1,
+          "max": 1,
+          "minLevel": 5
+        }
+      ]
+    }
+  ]
+}

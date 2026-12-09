@@ -22,7 +22,7 @@ using Carbon.Graphics.Batching.Camera;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.OpenGL.Abstractions;
 using Carbon.Graphics.Scenes.Abstractions;
-using Carbon.Graphics.Scenes.Management;
+using Carbon.Graphics.Scenes.Director;
 using Carbon.Graphics.Windowing.Abstractions;
 using Carbon.Graphics.Windowing.Input;
 using FluentAssertions;
@@ -30,6 +30,10 @@ using NSubstitute;
 using Silk.NET.Input;
 using Xunit;
 using Carbon.Desktop.Ui.Menu;
+using Carbon.Graphics.Scenes.Transitions;
+using Carbon.Desktop.Hud.Settings;
+using Carbon.Desktop.Abstractions.Configuration.Servers;
+using Carbon.Desktop.Abstractions.Configuration.Ini;
 
 namespace Carbon.Desktop.Tests;
 
@@ -63,7 +67,7 @@ public sealed class SingleplayerAndMultiplayerScenesTests : IDisposable, IAsyncD
         window.Width.Returns(1280);
         window.Height.Returns(720);
         window.Input.Returns(_input);
-        _scenes.When(m => m.ChangeScene(Arg.Any<IScene>(), Arg.Any<SceneTransitionData?>(), Arg.Any<float>()))
+        _scenes.When(m => m.ChangeScene(Arg.Any<IScene>(), Arg.Any<SceneTransitionPayload?>(), Arg.Any<float>()))
             .Do(call => _changes.Add(call.Arg<IScene>()));
         _context = new SceneContext(window, new Camera2D(1280f, 720f), _scenes);
         _probe.ProbeAsync(Arg.Any<GameServer>(), Arg.Any<CancellationToken>())
@@ -261,7 +265,7 @@ public sealed class SingleplayerAndMultiplayerScenesTests : IDisposable, IAsyncD
         _localWorld.StartAsync(Arg.Any<LocalWorldEntry>(), Arg.Any<CancellationToken>())
             .Returns(Task.FromResult(new LocalWorldEndpoint("127.0.0.1", 59001, 59002, "local", "SECRET")));
         _session.LoginAsync("127.0.0.1", 59001, "local", "SECRET", Arg.Any<CancellationToken>())
-            .Returns(Task.FromResult(new AuthOutcome(true, string.Empty)));
+            .Returns(Task.FromResult(new AuthenticationOutcome(true, string.Empty)));
 
         SingleplayerWorldScene.ResolveSeed("4242").Should().Be(4242UL);
         SingleplayerWorldScene.ResolveSeed("carbon-seed").Should().Be(SingleplayerWorldScene.ResolveSeed("carbon-seed"));
@@ -345,7 +349,7 @@ public sealed class SingleplayerAndMultiplayerScenesTests : IDisposable, IAsyncD
         TaskCompletionSource<LocalWorldEndpoint> hostGate = new(TaskCreationOptions.RunContinuationsAsynchronously);
         _localWorld.StartAsync(world, Arg.Any<CancellationToken>()).Returns(hostGate.Task);
         _session.LoginAsync("127.0.0.1", 59001, "local", "SECRET", Arg.Any<CancellationToken>())
-            .Returns(Task.FromResult(new AuthOutcome(true, string.Empty)));
+            .Returns(Task.FromResult(new AuthenticationOutcome(true, string.Empty)));
 
         using WorldLoadingScene loading = new(_flow, world);
         loading.Enter(_context);
@@ -497,7 +501,7 @@ public sealed class SingleplayerAndMultiplayerScenesTests : IDisposable, IAsyncD
     public async Task WorldLoadingScene_WhenCanceledDuringLogin_StopsLocalWorld()
     {
         LocalWorldEntry world = _worlds.Create("CancelLoginWorld", 555UL);
-        TaskCompletionSource<AuthOutcome> loginGate = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        TaskCompletionSource<AuthenticationOutcome> loginGate = new(TaskCreationOptions.RunContinuationsAsynchronously);
         _localWorld.StartAsync(world, Arg.Any<CancellationToken>())
             .Returns(Task.FromResult(new LocalWorldEndpoint("127.0.0.1", 59003, 59004, "local", "SECRET")));
         _session.LoginAsync("127.0.0.1", 59003, "local", "SECRET", Arg.Any<CancellationToken>())

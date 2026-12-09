@@ -24,6 +24,7 @@ using Carbon.Simulation.World;
 using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
+using Carbon.Creatures.Spawning.Config;
 
 namespace Carbon.Creatures.Tests;
 
@@ -45,7 +46,7 @@ public sealed class SlimeAndVillageSpawnTests
             for (int sx = -3; sx <= 3; sx++)
             {
                 PointOfInterest poi = gen.Landmarks.GetSite(sx, sy);
-                if (poi.Type is PointOfInterestType.RiverVillage or PointOfInterestType.SwampVillage or PointOfInterestType.DesertVillage or PointOfInterestType.SnowVillage)
+                if (poi.Type is PointOfInterestKind.RiverVillage or PointOfInterestKind.SwampVillage or PointOfInterestKind.DesertVillage or PointOfInterestKind.SnowVillage)
                 {
                     village = poi;
                     break;
@@ -67,8 +68,8 @@ public sealed class SlimeAndVillageSpawnTests
 
         // Built enclosed room far outside villages must also block both land and water sampling.
         StructureCatalog structures = StructureCatalog.LoadEmbedded();
-        structures.TryGet(StructureType.WoodWall, out StructureDefinition wallDef).Should().BeTrue();
-        structures.TryGet(StructureType.WoodDoor, out StructureDefinition doorDef).Should().BeTrue();
+        structures.TryGet(StructureKind.WoodWall, out StructureDefinition wallDef).Should().BeTrue();
+        structures.TryGet(StructureKind.WoodDoor, out StructureDefinition doorDef).Should().BeTrue();
         int roomX = 4000;
         int roomY = 4000;
         for (int y = roomY; y <= roomY + 3; y++)
@@ -194,7 +195,7 @@ public sealed class SlimeAndVillageSpawnTests
         world.UpdateAroundPosition(wardedPos, chunkRadius: 2, evictionRadius: 4);
 
         ChunkWorldSpawnSurface surface = new(world, villageSafeMarginTiles: 0, campfireSafeMarginTiles: 10);
-        world.Buildings.ForcePlaceStructure(tx, ty, StructureType.Campfire);
+        world.Buildings.ForcePlaceStructure(tx, ty, StructureKind.Campfire);
 
         surface.TrySampleSpawnBiome(wardedPos, out _).Should().BeFalse("monsters never spawn within campfireSafeMarginTiles of an intact campfire");
 
@@ -321,7 +322,7 @@ public sealed class SlimeAndVillageSpawnTests
         [
             new SpawnTable
             {
-                Biome = BiomeType.LushPlains,
+                Biome = BiomeKind.LushPlains,
                 Entries = [new SpawnTableEntry { Monster = "wild_slime", Weight = 100f }],
             },
         ];
@@ -330,9 +331,9 @@ public sealed class SlimeAndVillageSpawnTests
 
     private sealed class OpenGrassSurface : ISpawnSurface
     {
-        public bool TrySampleSpawnBiome(Vector2 worldPosition, out BiomeType biome)
+        public bool TrySampleSpawnBiome(Vector2 worldPosition, out BiomeKind biome)
         {
-            biome = BiomeType.LushPlains;
+            biome = BiomeKind.LushPlains;
             return true;
         }
 

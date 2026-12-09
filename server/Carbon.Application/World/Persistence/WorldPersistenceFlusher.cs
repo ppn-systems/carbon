@@ -53,7 +53,7 @@ internal sealed class WorldPersistenceFlusher
 
     /// <summary>Moves every dirty row (with the characters <paramref name="characters"/> snapshots) into a new batch. Call under the world lock.</summary>
     public FlushBatch CollectLocked(
-        CharacterPersistence characters,
+        CharacterPersistenceService characters,
         Dictionary<ulong, PlayerState>.ValueCollection players,
         ulong currentTick,
         DateTimeOffset now)
@@ -68,7 +68,7 @@ internal sealed class WorldPersistenceFlusher
                 int cy = (int)(uint)key;
                 if (_chunkWorld.TryGetDelta(cx, cy, out ChunkDelta? delta) && delta is not null)
                 {
-                    batch.Chunks.Add(new PersistedChunkDelta(
+                    batch.Chunks.Add(new ChunkDeltaRecord(
                         cx,
                         cy,
                         delta.Revision,
@@ -153,7 +153,7 @@ internal sealed class WorldPersistenceFlusher
     }
 
     /// <summary>Releases the saved characters and puts the rows of every failed store back. Call under the world lock.</summary>
-    public void CompleteLocked(CharacterPersistence characters, FlushBatch batch)
+    public void CompleteLocked(CharacterPersistenceService characters, FlushBatch batch)
     {
         ArgumentNullException.ThrowIfNull(characters);
         ArgumentNullException.ThrowIfNull(batch);
@@ -183,7 +183,7 @@ internal sealed class WorldPersistenceFlusher
     /// <summary>The rows of one flush and what failed while saving them.</summary>
     internal sealed class FlushBatch
     {
-        public List<PersistedChunkDelta> Chunks { get; } = [];
+        public List<ChunkDeltaRecord> Chunks { get; } = [];
 
         public List<CharacterRecord> Characters { get; } = [];
 

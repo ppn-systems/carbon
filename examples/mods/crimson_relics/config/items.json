@@ -1,0 +1,64 @@
+{
+  "items": [
+    {
+      "id": 9101,
+      "code": "crimson_fang_blade",
+      "name": "Crimson Fang Blade",
+      "category": "weapon",
+      "rarity": "epic",
+      "tier": 3,
+      "requiredLevel": 5,
+      "maxStack": 1,
+      "basePrice": 420,
+      "maxDurability": 260,
+      "vendorBuyable": false,
+      "tags": [
+        "weapon",
+        "relic"
+      ],
+      "equipSlot": "MainHand",
+      "baseDamage": 46.0,
+      "critChance": 0.25,
+      "floraHarvestDamage": 24.0,
+      "mineralHarvestDamage": 14.0,
+      "actionHint": "Relic Blade | Combat 46 dmg (+25% Crit)",
+      "capabilities": "MeleeWeapon"
+    },
+    {
+      "id": 9102,
+      "code": "crimson_core",
+      "name": "Crimson Core",
+      "category": "resource",
+      "rarity": "rare",
+      "tier": 2,
+      "maxStack": 99,
+      "basePrice": 45,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "relic",
+        "material"
+      ],
+      "actionHint": "Relic Essence | Forge Crimson Gear"
+    },
+    {
+      "id": 9103,
+      "code": "crimson_elixir",
+      "name": "Crimson Elixir",
+      "category": "consumable",
+      "rarity": "rare",
+      "tier": 2,
+      "maxStack": 20,
+      "basePrice": 60,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "consumable",
+        "potion"
+      ],
+      "healHealth": 75.0,
+      "restoreMana": 35.0,
+      "actionHint": "Consumable | Restores 75 HP, 35 MP"
+    }
+  ]
+}

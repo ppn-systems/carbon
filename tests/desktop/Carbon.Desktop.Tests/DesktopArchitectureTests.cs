@@ -16,8 +16,9 @@ using Carbon.Desktop.VectorArt;
 using Carbon.Desktop.Rendering.World;
 using Carbon.Desktop.Scenes;
 using Carbon.Graphics.Fonts.TrueType;
-using Carbon.Items.Progression;
 using Carbon.Prediction.Reconciliation;
+using Carbon.Progression.Skills;
+using Carbon.Desktop.VectorArt.Compilation;
 
 namespace Carbon.Desktop.Tests;
 
@@ -28,7 +29,7 @@ public sealed class DesktopArchitectureTests
     {
         // ISP: composite session implements all 4 focused role ports, and IWorldReadModel composes its sub-views.
         typeof(IWorldSession).Should().Implement<IAuthenticationGateway>();
-        typeof(IWorldSession).Should().Implement<ICharacterRosterService>();
+        typeof(IWorldSession).Should().Implement<ICharacterRosterGateway>();
         typeof(IWorldSession).Should().Implement<IWorldReadModel>();
         typeof(IWorldSession).Should().Implement<IGameplayController>();
         typeof(IWorldReadModel).Should().Implement<IWorldTerrainView>();
@@ -70,11 +71,11 @@ public sealed class DesktopArchitectureTests
         hudRender.Should().NotBeNull();
         hudRender!.GetParameters()[0].ParameterType.Should().Be<IWorldReadModel>();
 
-        // DIP: renderers accept IVectorArtStore injection.
+        // DIP: renderers accept IVectorArtLibrary injection.
         typeof(WorldSceneRenderer).GetConstructors()[0].GetParameters()
-            .Should().Contain(p => p.ParameterType == typeof(IVectorArtStore));
+            .Should().Contain(p => p.ParameterType == typeof(IVectorArtLibrary));
         typeof(HudOverlayRenderer).GetConstructors()[0].GetParameters()
-            .Should().Contain(p => p.ParameterType == typeof(IVectorArtStore));
+            .Should().Contain(p => p.ParameterType == typeof(IVectorArtLibrary));
 
         // Script folder strictly holds run-server.ps1 & run-client.ps1 only.
         string? artRoot = VectorArtValidator.TryFindArtRootDirectory();

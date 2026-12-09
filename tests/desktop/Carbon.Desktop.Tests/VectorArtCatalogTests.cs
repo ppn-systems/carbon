@@ -8,15 +8,16 @@ using System.Text.Json;
 using FluentAssertions;
 using Xunit;
 using Carbon.Combat.Statuses.Config;
-using Carbon.Desktop.Ui.UiSkin;
+using Carbon.Desktop.Ui.Skin;
 using Carbon.Desktop.VectorArt;
 using Carbon.Desktop.VectorArt.Biomes;
 using Carbon.Items.Catalog;
 using Carbon.Items.Definitions;
-using Carbon.Items.Races;
+using Carbon.Progression.Races;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Props;
+using Carbon.Desktop.VectorArt.Compilation;
 
 namespace Carbon.Desktop.Tests;
 
@@ -41,9 +42,9 @@ public sealed class VectorArtCatalogTests
         summary.MonstersValidated.Should().Be(monsterArchetypes, "every monsters.json archetype has a rig");
         summary.NpcsValidated.Should().Be(9, "guard, harbour master, shrine keeper, blacksmith, village merchant, general trader, ore broker, provisioner, scroll merchant");
         summary.ItemsValidated.Should().Be(ItemRules.LoadShippedDefaults().ItemCatalog.Count, "every items.json item has art");
-        summary.PropsValidated.Should().Be(Enum.GetValues<MapPropType>().Length - 1, "every non-None prop type has art");
-        summary.BiomesValidated.Should().Be(Enum.GetValues<BiomeType>().Length);
-        summary.StructuresValidated.Should().Be(Enum.GetValues<StructureType>().Length - 1, "every non-None structure type has art");
+        summary.PropsValidated.Should().Be(Enum.GetValues<MapPropKind>().Length - 1, "every non-None prop type has art");
+        summary.BiomesValidated.Should().Be(Enum.GetValues<BiomeKind>().Length);
+        summary.StructuresValidated.Should().Be(Enum.GetValues<StructureKind>().Length - 1, "every non-None structure type has art");
         summary.RasterImagesFound.Should().Be(0, "declarative vector pipeline uses zero PNG/JPG images");
 
         string? uiPanelDir = NineSliceUiSkin.TryFindPanelDirectory();
@@ -54,9 +55,9 @@ public sealed class VectorArtCatalogTests
 
         VectorArtLibrary lib = VectorArtLibrary.LoadFromDirectory(artRoot!);
 
-        foreach (MapPropType propType in Enum.GetValues<MapPropType>())
+        foreach (MapPropKind propType in Enum.GetValues<MapPropKind>())
         {
-            if (propType == MapPropType.None)
+            if (propType == MapPropKind.None)
             {
                 continue;
             }
@@ -79,25 +80,25 @@ public sealed class VectorArtCatalogTests
         sapling!.GroundVariants.Should().NotBeEmpty();
         sapling.GroundVariants[0].Should().NotBeEmpty();
 
-        foreach (BiomeType biome in Enum.GetValues<BiomeType>())
+        foreach (BiomeKind biome in Enum.GetValues<BiomeKind>())
         {
             lib.TryGetBiome((byte)biome, out CompiledBiomeArt? biomeArt).Should().BeTrue($"biome {biome} must exist in biomes/*.cvg.json");
             biomeArt!.DisplayName.Should().NotBeNullOrWhiteSpace();
             biomeArt.DetailVariants.Length.Should().BeGreaterThanOrEqualTo(3, $"every biome ({biome}) should define surface micro-detail variants");
         }
 
-        lib.GetBiomeDisplayName((byte)BiomeType.RedMesa).Should().Be("Red Mesa");
+        lib.GetBiomeDisplayName((byte)BiomeKind.RedMesa).Should().Be("Red Mesa");
 
-        foreach (StructureType structType in Enum.GetValues<StructureType>())
+        foreach (StructureKind structType in Enum.GetValues<StructureKind>())
         {
-            if (structType == StructureType.None)
+            if (structType == StructureKind.None)
             {
                 continue;
             }
 
             lib.TryGetStructure((byte)structType, out CompiledStructureArt? structArt).Should().BeTrue($"structure {structType} must exist in structures/*.cvg.json");
             structArt!.Shapes.Length.Should().BeGreaterThan(0);
-            if (structType is StructureType.WoodDoor or StructureType.StoneDoor)
+            if (structType is StructureKind.WoodDoor or StructureKind.StoneDoor)
             {
                 structArt.OpenShapes.Length.Should().BeGreaterThan(0);
             }

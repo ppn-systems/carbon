@@ -3,7 +3,7 @@
 using System;
 using Carbon.Graphics.Batching.Sprites;
 using Carbon.Graphics.Scenes.Abstractions;
-using Carbon.Graphics.Scenes.Management;
+using Carbon.Graphics.Scenes.Director;
 
 namespace Carbon.Graphics.Scenes.Base;
 

@@ -7,7 +7,8 @@ using FluentAssertions;
 using Xunit;
 using Carbon.Desktop.VectorArt;
 using Carbon.Desktop.VectorArt.Animation;
-using Carbon.Items.Races;
+using Carbon.Progression.Races;
+using Carbon.Desktop.VectorArt.Compilation;
 
 namespace Carbon.Desktop.Tests;
 

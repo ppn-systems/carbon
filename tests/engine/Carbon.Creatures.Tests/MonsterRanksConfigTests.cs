@@ -6,6 +6,7 @@ using Carbon.Creatures.Scaling;
 using Carbon.Primitives.Random;
 using FluentAssertions;
 using Xunit;
+using Carbon.Creatures.Spawning.Config;
 
 namespace Carbon.Creatures.Tests;
 

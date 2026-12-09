@@ -72,7 +72,7 @@ public static class InventoryBinaryCodec
     /// Attempts to deserialize <paramref name="data"/> into <paramref name="target"/>.
     /// Accepts the current format (v4, with enchant lines, ADR-052) and v3 (the same entries without enchantments, so
     /// saves from before enchanting keep their bags); any other payload is refused, and the caller treats the record as
-    /// having no inventory (<c>CharacterPersistence.LoadInventory</c> grants the starter loadout). Non-finite or negative
+    /// having no inventory (<c>CharacterPersistenceService.LoadInventory</c> grants the starter loadout). Non-finite or negative
     /// durability loads as <c>0</c>, and a repeated slot index keeps its first entry.
     /// </summary>
     /// <param name="data">Raw persisted inventory bytes.</param>

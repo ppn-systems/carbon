@@ -26,6 +26,10 @@ using FluentAssertions;
 using Microsoft.Data.Sqlite;
 using Xunit;
 using static Carbon.Host.Tests.AuthoritativeWorldMultiplayerTests;
+using Carbon.Abstractions.World.Snapshots;
+using Carbon.Abstractions.World.Commerce;
+using Carbon.Maps.Settlements.Buildings;
+using Carbon.Progression.Actors;
 
 namespace Carbon.Host.Tests;
 
@@ -222,14 +226,14 @@ public sealed class TraderWorldTests
             int wallets = sink.WalletSyncs.Count;
             WorldMutationOutcome bad = await RunOutcome(world, world.Trade.SubmitTraderSellBatchAsync(Conn, merchant, [0, 1], [(ushort)leather, (ushort)pelt], [7, 21], total + SellPrice(stock, pelt)));
             bad.Status.Should().Be(OpStatus.Conflict);
-            TradeBatchReceipt.Unpack(bad.Revision).Should().Be(new TradeBatchReceipt(TradeBatchError.BagChanged, 1));
+            TraderBatchReceipt.Unpack(bad.Revision).Should().Be(new TraderBatchReceipt(TradeBatchError.BagChanged, 1));
             sink.WalletSyncs.Count.Should().Be(wallets, "a refused basket pays nothing");
             Bag(world).Should().Equal([new ItemSlot(leather, 10), new ItemSlot(pelt, 20)], "a refused basket leaves the bag as it was");
 
             // A total the server does not agree with is refused, and a fresh stock is pushed for the re-confirm.
             int stocks = sink.TraderStocks.Count;
             WorldMutationOutcome stale = await RunOutcome(world, world.Trade.SubmitTraderSellBatchAsync(Conn, merchant, [0, 1], [(ushort)leather, (ushort)pelt], [7, 20], total - 1));
-            TradeBatchReceipt.Unpack(stale.Revision).Error.Should().Be(TradeBatchError.PricesChanged);
+            TraderBatchReceipt.Unpack(stale.Revision).Error.Should().Be(TradeBatchError.PricesChanged);
             sink.TraderStocks.Count.Should().Be(stocks + 1, "the window gets the current prices to re-confirm against");
             Bag(world).Should().Equal([new ItemSlot(leather, 10), new ItemSlot(pelt, 20)]);
 
@@ -274,7 +278,7 @@ public sealed class TraderWorldTests
             // Asking for more than is left on the second line buys nothing at all.
             WorldMutationOutcome soldOut = await RunOutcome(world, world.Trade.SubmitTraderBuyBatchAsync(
                 Conn, merchant, stock.Epoch, [0, 1], [stock.ItemIds.Span[0], stock.ItemIds.Span[1]], [1, (ushort)(stock.Remaining.Span[1] + 1)], total + ((long)stock.Remaining.Span[1] * stock.UnitPrices.Span[1])));
-            TradeBatchReceipt.Unpack(soldOut.Revision).Should().Be(new TradeBatchReceipt(TradeBatchError.SoldOut, 1));
+            TraderBatchReceipt.Unpack(soldOut.Revision).Should().Be(new TraderBatchReceipt(TradeBatchError.SoldOut, 1));
             Bag(world).Should().OnlyContain(slot => slot.IsEmpty, "a refused cart adds nothing");
 
             // The confirmed cart: exactly its gold out and one unit of each line in.
@@ -289,7 +293,7 @@ public sealed class TraderWorldTests
             time.Advance(TimeSpan.FromSeconds(after.SecondsUntilRestock));
             long gold = sink.WalletSyncs.Last(w => w.ConnectionId == Conn).Gold;
             WorldMutationOutcome restocked = await RunOutcome(world, world.Trade.SubmitTraderBuyBatchAsync(Conn, merchant, stock.Epoch, [0], [stock.ItemIds.Span[0]], [1], stock.UnitPrices.Span[0]));
-            TradeBatchReceipt.Unpack(restocked.Revision).Error.Should().Be(TradeBatchError.PricesChanged);
+            TraderBatchReceipt.Unpack(restocked.Revision).Error.Should().Be(TradeBatchError.PricesChanged);
             sink.TraderStocks.Last(t => t.ConnectionId == Conn).Stock.Epoch.Should().Be(stock.Epoch + 1, "the re-confirm is against the new stock");
             sink.WalletSyncs.Last(w => w.ConnectionId == Conn).Gold.Should().Be(gold);
         }
@@ -340,11 +344,11 @@ public sealed class TraderWorldTests
 
             WorldMutationOutcome refuseBread = await RunOutcome(world, world.Trade.SubmitTraderSellBatchAsync(Conn, broker, [1], [(ushort)bread], [2], 4));
             refuseBread.Status.Should().Be(OpStatus.Invalid);
-            TradeBatchReceipt.Unpack(refuseBread.Revision).Should().Be(new TradeBatchReceipt(TradeBatchError.NotSellable, 0));
+            TraderBatchReceipt.Unpack(refuseBread.Revision).Should().Be(new TraderBatchReceipt(TradeBatchError.NotSellable, 0));
 
             WorldMutationOutcome refuseBerries = await RunOutcome(world, world.Trade.SubmitTraderSellBatchAsync(Conn, broker, [2], [(ushort)berries], [3], 0));
             refuseBerries.Status.Should().Be(OpStatus.Invalid);
-            TradeBatchReceipt.Unpack(refuseBerries.Revision).Should().Be(new TradeBatchReceipt(TradeBatchError.NotSellable, 0));
+            TraderBatchReceipt.Unpack(refuseBerries.Revision).Should().Be(new TraderBatchReceipt(TradeBatchError.NotSellable, 0));
 
             WorldMutationOutcome acceptOre = await RunOutcome(world, world.Trade.SubmitTraderSellBatchAsync(Conn, broker, [0], [(ushort)ironOre], [5], 25));
             acceptOre.Status.Should().Be(OpStatus.Ok);
@@ -400,11 +404,11 @@ public sealed class TraderWorldTests
 
             WorldMutationOutcome refuseOre = await RunOutcome(world, world.Trade.SubmitTraderSellBatchAsync(Conn, provisioner, [2], [(ushort)ironOre], [4], 8));
             refuseOre.Status.Should().Be(OpStatus.Invalid);
-            TradeBatchReceipt.Unpack(refuseOre.Revision).Should().Be(new TradeBatchReceipt(TradeBatchError.NotSellable, 0));
+            TraderBatchReceipt.Unpack(refuseOre.Revision).Should().Be(new TraderBatchReceipt(TradeBatchError.NotSellable, 0));
 
             WorldMutationOutcome refuseStone = await RunOutcome(world, world.Trade.SubmitTraderSellBatchAsync(Conn, provisioner, [3], [(ushort)stoneChunk], [5], 5));
             refuseStone.Status.Should().Be(OpStatus.Invalid);
-            TradeBatchReceipt.Unpack(refuseStone.Revision).Should().Be(new TradeBatchReceipt(TradeBatchError.NotSellable, 0));
+            TraderBatchReceipt.Unpack(refuseStone.Revision).Should().Be(new TraderBatchReceipt(TradeBatchError.NotSellable, 0));
 
             WorldMutationOutcome acceptFood = await RunOutcome(world, world.Trade.SubmitTraderSellBatchAsync(Conn, provisioner, [0, 1], [(ushort)bread, (ushort)roastMeat], [3, 2], 14));
             acceptFood.Status.Should().Be(OpStatus.Ok);
@@ -607,7 +611,7 @@ public sealed class TraderWorldTests
     {
         foreach ((int dx, int dy) in new[] { (0, 2), (0, -2), (-2, 0), (2, 0), (2, 2), (-2, -2), (2, -2), (-2, 2), (1, 2), (-1, -2), (3, 0), (-3, 0) })
         {
-            if (world.TryPlaceStructure(Conn, tileX + dx, tileY + dy, Carbon.Maps.Building.Structures.StructureType.WoodWall).Status == OpStatus.Ok)
+            if (world.TryPlaceStructure(Conn, tileX + dx, tileY + dy, Carbon.Maps.Building.Structures.StructureKind.WoodWall).Status == OpStatus.Ok)
             {
                 return true;
             }
@@ -637,15 +641,15 @@ public sealed class TraderWorldTests
             return Task.CompletedTask;
         }
 
-        public Task SaveBatchAsync(System.Collections.Generic.IReadOnlyList<PersistedChunkDelta> deltas, System.Threading.CancellationToken ct = default)
+        public Task SaveBatchAsync(System.Collections.Generic.IReadOnlyList<ChunkDeltaRecord> deltas, System.Threading.CancellationToken ct = default)
         {
             this.FailOnce();
             this.Saves++;
             return Task.CompletedTask;
         }
 
-        public Task<System.Collections.Generic.IReadOnlyList<PersistedChunkDelta>> LoadAllAsync(System.Threading.CancellationToken ct = default) =>
-            Task.FromResult<System.Collections.Generic.IReadOnlyList<PersistedChunkDelta>>([]);
+        public Task<System.Collections.Generic.IReadOnlyList<ChunkDeltaRecord>> LoadAllAsync(System.Threading.CancellationToken ct = default) =>
+            Task.FromResult<System.Collections.Generic.IReadOnlyList<ChunkDeltaRecord>>([]);
 
         public Task<System.Collections.Generic.IReadOnlyList<CharacterRecord>> ListByAccountAsync(Guid accountId, System.Threading.CancellationToken ct = default) =>
             Task.FromResult<System.Collections.Generic.IReadOnlyList<CharacterRecord>>([]);
@@ -672,10 +676,10 @@ public sealed class TraderWorldTests
 
         public int Saves { get; private set; }
 
-        public Task<System.Collections.Generic.IReadOnlyList<PersistedTraderSales>> LoadAllAsync(System.Threading.CancellationToken ct = default) =>
+        public Task<System.Collections.Generic.IReadOnlyList<TraderStockRecord>> LoadAllAsync(System.Threading.CancellationToken ct = default) =>
             _inner.LoadAllAsync(ct);
 
-        public Task SaveBatchAsync(System.Collections.Generic.IReadOnlyList<PersistedTraderSales> sales, System.Threading.CancellationToken ct = default)
+        public Task SaveBatchAsync(System.Collections.Generic.IReadOnlyList<TraderStockRecord> sales, System.Threading.CancellationToken ct = default)
         {
             if (!_failed)
             {
@@ -758,7 +762,7 @@ public sealed class TraderWorldTests
             {
                 for (int sx = -ring; sx <= ring; sx++)
                 {
-                    if (gen.Landmarks.GetSite(sx, sy).Type != PointOfInterestType.RiverVillage)
+                    if (gen.Landmarks.GetSite(sx, sy).Type != PointOfInterestKind.RiverVillage)
                     {
                         continue;
                     }

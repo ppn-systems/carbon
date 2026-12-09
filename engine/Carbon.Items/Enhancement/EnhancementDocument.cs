@@ -10,7 +10,7 @@ public sealed record EnhancementDocument
     /// <summary>Gets or sets the schema version.</summary>
     public int Version { get; set; }
 
-    /// <summary>Gets or sets the highest level the forge can reach (at most <see cref="Catalog.ItemEnhancementPolicy.MaxUpgradeLevel"/>).</summary>
+    /// <summary>Gets or sets the highest level the forge can reach (at most <see cref="ItemEnhancementPolicy.MaxUpgradeLevel"/>).</summary>
     public int MaxLevel { get; set; }
 
     /// <summary>Gets or sets the lowest current level from which a failed attempt may drop a level (below it is safe).</summary>

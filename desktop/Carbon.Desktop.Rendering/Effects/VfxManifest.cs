@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Text.Json;
@@ -26,7 +27,12 @@ internal sealed class VfxManifest
     public static VfxManifest? LoadOrNull(out string? directory)
     {
         directory = TryFindDirectory();
-        if (directory is null)
+        return directory is null ? null : TryLoadFromDirectory(directory, reportMalformedToStderr: false);
+    }
+
+    public static VfxManifest? TryLoadFromDirectory(string directory, bool reportMalformedToStderr = true)
+    {
+        if (string.IsNullOrWhiteSpace(directory))
         {
             return null;
         }
@@ -37,6 +43,14 @@ internal sealed class VfxManifest
             return null;
         }
 
-        return JsonSerializer.Deserialize(File.ReadAllBytes(path), VfxJsonContext.Default.VfxManifest);
+        try
+        {
+            return JsonSerializer.Deserialize(File.ReadAllBytes(path), VfxJsonContext.Default.VfxManifest);
+        }
+        catch (JsonException ex) when (reportMalformedToStderr)
+        {
+            Console.Error.WriteLine($"[Vfx] Ignoring malformed overlay manifest '{path}': {ex.Message}");
+            return null;
+        }
     }
 }

@@ -18,6 +18,7 @@
         <ProjectReference Include="..\..\..\engine\Carbon.Creatures\Carbon.Creatures.csproj" />
         <ProjectReference Include="..\..\..\engine\Carbon.Economy\Carbon.Economy.csproj" />
         <ProjectReference Include="..\..\..\engine\Carbon.Items\Carbon.Items.csproj" />
+        <ProjectReference Include="..\..\..\engine\Carbon.Progression\Carbon.Progression.csproj" />
         <ProjectReference Include="..\..\..\engine\Carbon.Simulation\Carbon.Simulation.csproj" />
     </ItemGroup>
 </Project>

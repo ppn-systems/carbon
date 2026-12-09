@@ -11,6 +11,9 @@ using Carbon.Contracts.Common;
 using Carbon.Economy.Enchanting;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
+using Carbon.Abstractions.World.Snapshots;
+using Carbon.Abstractions.World.Sinks;
+using Carbon.Abstractions.World.Commerce;
 
 namespace Carbon.Application.World;
 

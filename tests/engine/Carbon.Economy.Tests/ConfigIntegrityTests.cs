@@ -17,6 +17,7 @@ using Carbon.Items.Definitions;
 using Carbon.Items.Serialization;
 using FluentAssertions;
 using Xunit;
+using Carbon.Economy.Config.Modeling;
 
 namespace Carbon.Economy.Tests;
 
@@ -249,7 +250,7 @@ public sealed class ConfigIntegrityTests
     [Fact]
     public void EconomyConfig_WithSellAboveBuy_FailsValidation()
     {
-        EconomyConfig config = ShippedConfig.Economy with { Vendor = new VendorRules { BuyMarkupPercent = 100, SellRatioPercent = 100 } };
+        EconomyConfig config = ShippedConfig.Economy with { Vendor = new VendorConfig { BuyMarkupPercent = 100, SellRatioPercent = 100 } };
         Action act = config.Validate;
         act.Should().Throw<InvalidDataException>().WithMessage("*sellRatioPercent*");
     }

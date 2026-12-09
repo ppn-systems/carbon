@@ -6,7 +6,7 @@ using Carbon.Contracts.Common;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Rendering.Effects;
-using Carbon.Desktop.Ui.UiSkin;
+using Carbon.Desktop.Ui.Skin;
 using Carbon.Desktop.VectorArt;
 using Carbon.Desktop.VectorArt.Animation;
 using Carbon.Graphics.Batching;
@@ -18,6 +18,7 @@ using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Repair;
 using Carbon.Maps.Building.Structures;
+using Carbon.Desktop.VectorArt.Rendering;
 
 namespace Carbon.Desktop.Hud.Repair;
 
@@ -50,7 +51,7 @@ public sealed class RepairModalWidget
         GeometryBatch geometryBatch,
         NineSliceUiSkin skin,
         BitmapFont font,
-        IVectorArtStore? art,
+        IVectorArtLibrary? art,
         Matrix4x4 screenProj,
         IWorldInventoryView inventory,
         IWorldEconomyView economy,
@@ -148,7 +149,7 @@ public sealed class RepairModalWidget
         RepairWindowState state,
         GeometryBatch batch,
         IWorldInventoryView world,
-        IVectorArtStore? art,
+        IVectorArtLibrary? art,
         ReadOnlySpan<ItemSlot> slots,
         in RepairPlan plan,
         ReadOnlySpan<RepairRequirement> rows,
@@ -407,9 +408,9 @@ public sealed class RepairModalWidget
         return caches;
     }
 
-    private static void DrawAnvilStructureIcon(GeometryBatch batch, IVectorArtStore? art, Vector2 center, float sizePx)
+    private static void DrawAnvilStructureIcon(GeometryBatch batch, IVectorArtLibrary? art, Vector2 center, float sizePx)
     {
-        if (art is null || !art.TryGetStructure((byte)StructureType.ForgeAnvil, out CompiledStructureArt? anvilArt) || anvilArt.Shapes.Length == 0)
+        if (art is null || !art.TryGetStructure((byte)StructureKind.ForgeAnvil, out CompiledStructureArt? anvilArt) || anvilArt.Shapes.Length == 0)
         {
             return;
         }

@@ -1,10 +1,12 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using Carbon.Abstractions.World;
 using Carbon.Items.Containers;
 using Carbon.Items.Catalog;
 using Carbon.Items.Enchanting;
+using Carbon.Items.Enhancement;
+using Carbon.Abstractions.World.Snapshots;
+using Carbon.Abstractions.World.Sinks;
 
 namespace Carbon.Application.World.Players;
 
@@ -20,7 +22,7 @@ internal readonly record struct EquipmentLook(
     ushort Level,
     float MaxHealth,
     byte WeaponEnchantLines = 0,
-    ArmorFxSnapshot ArmorFx = default)
+    ArmorVfxSnapshot ArmorFx = default)
 {
     /// <summary>
     /// Captures the current look of <paramref name="state"/>: armor slots, held hotbar item, level, max health, and the
@@ -48,7 +50,7 @@ internal readonly record struct EquipmentLook(
             state.Level,
             state.Stats.MaxHealth,
             enchantments.GetGlow(held.Enchantments).Pack(),
-            new ArmorFxSnapshot(
+            new ArmorVfxSnapshot(
                 HeadLevel: head.UpgradeLevel,
                 HeadGlow: enchantments.GetGlow(head.Enchantments).Pack(),
                 ChestLevel: chest.UpgradeLevel,

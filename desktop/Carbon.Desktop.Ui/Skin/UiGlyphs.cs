@@ -1,0 +1,59 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using System.Numerics;
+using Carbon.Graphics.Batching.Common;
+using Carbon.Graphics.Batching.Geometry;
+
+namespace Carbon.Desktop.Ui.Skin;
+
+/// <summary>
+/// Vector button glyphs (close cross, plus, chevrons) drawn in the geometry pass, sized from the button so they stay
+/// crisp and centred at any UI scale instead of relying on ASCII characters of the text font.
+/// </summary>
+public static class UiGlyphs
+{
+    /// <summary>Draws a close cross centred in <paramref name="button"/>.</summary>
+    public static void DrawClose(GeometryBatch batch, in RectangleF button, ColorRgba color)
+    {
+        ArgumentNullException.ThrowIfNull(batch);
+        float half = MathF.Round(MathF.Min(button.Width, button.Height) * 0.2f);
+        float thickness = MathF.Max(2f, MathF.Round(half * 0.45f));
+        Vector2 c = Center(in button);
+        batch.DrawLine(c + new Vector2(-half, -half), c + new Vector2(half, half), color, thickness);
+        batch.DrawLine(c + new Vector2(-half, half), c + new Vector2(half, -half), color, thickness);
+    }
+
+    /// <summary>Draws a plus centred in <paramref name="button"/>.</summary>
+    public static void DrawPlus(GeometryBatch batch, in RectangleF button, ColorRgba color)
+    {
+        ArgumentNullException.ThrowIfNull(batch);
+        float arm = MathF.Round(MathF.Min(button.Width, button.Height) * 0.28f);
+        float thickness = MathF.Max(2f, MathF.Round(arm * 0.4f));
+        Vector2 c = Center(in button);
+        float x = MathF.Round(c.X - (thickness * 0.5f));
+        float y = MathF.Round(c.Y - (thickness * 0.5f));
+        batch.FillRectangle(new RectangleF(MathF.Round(c.X - arm), y, arm * 2f, thickness), color);
+        batch.FillRectangle(new RectangleF(x, MathF.Round(c.Y - arm), thickness, arm * 2f), color);
+    }
+
+    /// <summary>Draws a chevron of height <paramref name="size"/> centred on <paramref name="center"/>.</summary>
+    /// <param name="batch">Geometry batch.</param>
+    /// <param name="center">Glyph centre.</param>
+    /// <param name="size">Glyph height.</param>
+    /// <param name="pointsLeft"><see langword="true"/> for a back chevron, <see langword="false"/> for a forward one.</param>
+    /// <param name="color">Glyph colour.</param>
+    public static void DrawChevron(GeometryBatch batch, Vector2 center, float size, bool pointsLeft, ColorRgba color)
+    {
+        ArgumentNullException.ThrowIfNull(batch);
+        float half = size * 0.5f;
+        float depth = half * 0.6f;
+        float dir = pointsLeft ? -1f : 1f;
+        float thickness = MathF.Max(2f, MathF.Round(size * 0.18f));
+        Vector2 tip = center + new Vector2(dir * depth * 0.5f, 0f);
+        batch.DrawLine(tip, tip + new Vector2(-dir * depth, -half), color, thickness);
+        batch.DrawLine(tip, tip + new Vector2(-dir * depth, half), color, thickness);
+    }
+
+    private static Vector2 Center(in RectangleF r) => new(r.X + (r.Width * 0.5f), r.Y + (r.Height * 0.5f));
+}

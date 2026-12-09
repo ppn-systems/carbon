@@ -14,18 +14,18 @@ public static class WhittakerBiomeResolver
     /// <param name="elevation">Normalized elevation height [0.0, 1.0].</param>
     /// <param name="temperature">Normalized temperature [0.0, 1.0] (0 = sub-zero, 1 = scorching).</param>
     /// <param name="moisture">Normalized moisture rainfall [0.0, 1.0] (0 = arid, 1 = deluge).</param>
-    /// <returns>Resolved <see cref="BiomeType"/>.</returns>
-    public static BiomeType Resolve(float elevation, float temperature, float moisture)
+    /// <returns>Resolved <see cref="BiomeKind"/>.</returns>
+    public static BiomeKind Resolve(float elevation, float temperature, float moisture)
     {
         // 1. Water boundaries
         if (elevation < 0.22f)
         {
-            return BiomeType.DeepOcean;
+            return BiomeKind.DeepOcean;
         }
 
         if (elevation < WorldConstants.SeaLevel)
         {
-            return BiomeType.ShallowWater;
+            return BiomeKind.ShallowWater;
         }
 
         // Ocean coastal beach sand in temperate and warm climates (polar ice meets water directly)
@@ -33,10 +33,10 @@ public static class WhittakerBiomeResolver
         {
             if (temperature < 0.25f)
             {
-                return BiomeType.FrozenTundra;
+                return BiomeKind.FrozenTundra;
             }
 
-            return BiomeType.BeachSand;
+            return BiomeKind.BeachSand;
         }
 
         // 2. High altitude mountain peaks (elevation > 0.80f)
@@ -44,31 +44,31 @@ public static class WhittakerBiomeResolver
         {
             if (temperature < 0.18f)
             {
-                return BiomeType.AlpinePeaks; // Glaciated eternal ice peak
+                return BiomeKind.AlpinePeaks; // Glaciated eternal ice peak
             }
 
             if (temperature < 0.32f)
             {
-                return BiomeType.FrozenTundra; // Alpine snow peak
+                return BiomeKind.FrozenTundra; // Alpine snow peak
             }
 
             if (temperature > 0.60f)
             {
-                return BiomeType.VolcanicAshland; // Scorched volcanic peak
+                return BiomeKind.VolcanicAshland; // Scorched volcanic peak
             }
 
             if (temperature > 0.48f && moisture < 0.48f)
             {
-                return BiomeType.RedMesa; // Arid canyon plateau
+                return BiomeKind.RedMesa; // Arid canyon plateau
             }
 
             if (moisture >= 0.70f)
             {
-                return BiomeType.BlossomWoods; // Highland fairy blossom valley
+                return BiomeKind.BlossomWoods; // Highland fairy blossom valley
             }
 
             // High altitude temperate mountain: conifer woods or bare alpine rock
-            return moisture >= 0.45f ? BiomeType.AncientForest : BiomeType.AlpinePeaks;
+            return moisture >= 0.45f ? BiomeKind.AncientForest : BiomeKind.AlpinePeaks;
         }
 
         // 3. Sub-zero polar climate
@@ -76,52 +76,52 @@ public static class WhittakerBiomeResolver
         {
             if (elevation >= 0.72f)
             {
-                return BiomeType.AlpinePeaks; // Mountain glacier
+                return BiomeKind.AlpinePeaks; // Mountain glacier
             }
 
-            return BiomeType.FrozenTundra;
+            return BiomeKind.FrozenTundra;
         }
 
         // 4. Hot arid desert, red mesa highlands & savanna
         if (temperature > 0.62f && moisture < 0.28f)
         {
-            return BiomeType.DuneDesert;
+            return BiomeKind.DuneDesert;
         }
 
         if (temperature > 0.55f && moisture < 0.48f && elevation >= 0.62f)
         {
-            return BiomeType.RedMesa;
+            return BiomeKind.RedMesa;
         }
 
         if (temperature >= 0.55f && moisture < 0.48f)
         {
-            return BiomeType.Savanna; // Golden acacia savanna transitions to forest at 0.48
+            return BiomeKind.Savanna; // Golden acacia savanna transitions to forest at 0.48
         }
 
         // 5. Tropical jungle
         if (temperature > 0.60f && moisture >= 0.62f)
         {
-            return BiomeType.TropicalJungle;
+            return BiomeKind.TropicalJungle;
         }
 
         // 6. Wetlands, blossom woods & swamps
         if (temperature is >= 0.35f and <= 0.60f && moisture >= 0.74f)
         {
-            return BiomeType.MistySwamp;
+            return BiomeKind.MistySwamp;
         }
 
         if (temperature is >= 0.40f and <= 0.60f && moisture >= 0.62f)
         {
-            return BiomeType.BlossomWoods; // Blooming sakura paradise
+            return BiomeKind.BlossomWoods; // Blooming sakura paradise
         }
 
         // 7. Woodlands & forests
         if (moisture >= 0.50f)
         {
-            return BiomeType.AncientForest;
+            return BiomeKind.AncientForest;
         }
 
         // 8. Default starter plains
-        return BiomeType.LushPlains;
+        return BiomeKind.LushPlains;
     }
 }

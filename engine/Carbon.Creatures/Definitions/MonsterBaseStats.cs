@@ -13,7 +13,7 @@ public sealed class MonsterBaseStats
     /// <summary>Gets the base damage per hit (multiplied by each attack's damage multiplier).</summary>
     public float Damage { get; set; }
 
-    /// <summary>Gets the base armor, applied as <see cref="Combat.Stats.StatType.Defense"/> mitigation.</summary>
+    /// <summary>Gets the base armor, applied as <see cref="Combat.Stats.StatKind.Defense"/> mitigation.</summary>
     public float Armor { get; set; }
 
     /// <summary>Gets the base movement speed in world units per second.</summary>

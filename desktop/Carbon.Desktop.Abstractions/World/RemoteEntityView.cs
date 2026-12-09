@@ -75,5 +75,5 @@ public readonly record struct RemoteEntityView(
     float JumpHeight = 0f,
     float SpawnAgeSeconds = float.PositiveInfinity,
     byte WeaponEnchantLines = 0,
-    RemoteArmorFx ArmorFx = default,
+    ArmorVfx ArmorFx = default,
     ActorVisualEffectMask VisualEffects = ActorVisualEffectMask.None);

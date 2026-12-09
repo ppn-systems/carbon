@@ -1,6 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 
+using Carbon.Desktop.Ui.Menu.Forms.Character;
+
 namespace Carbon.Desktop.Ui.Menu.Forms;
 
 /// <summary>The result of one <see cref="CharacterRosterRequests.Poll"/>.</summary>

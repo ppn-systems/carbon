@@ -10,7 +10,7 @@ using Carbon.Desktop.Ui.Fonts;
 using Carbon.Desktop.Hud.Character;
 using Carbon.Desktop.Hud.Crafting;
 using Carbon.Desktop.Hud.Tooltips;
-using Carbon.Desktop.Ui.UiSkin;
+using Carbon.Desktop.Ui.Skin;
 using Carbon.Desktop.VectorArt;
 using Carbon.Desktop.VectorArt.Animation;
 using Carbon.Desktop.VectorArt.Characters;
@@ -25,8 +25,11 @@ using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
 using Carbon.Items.Enchanting;
-using Carbon.Items.Progression;
+using Carbon.Progression.Characters;
 using Carbon.Desktop.Abstractions.Configuration;
+using Carbon.Items.Enhancement;
+using Carbon.Progression.Skills;
+using Carbon.Desktop.VectorArt.Rendering;
 
 namespace Carbon.Desktop.Hud.Inventory;
 
@@ -42,7 +45,7 @@ internal sealed class InventoryModalWidget(HudUiState state)
 
     private readonly ItemTooltipBuilder _tooltip = new();
     private readonly CharacterStatsPreview _statsPreview = new();
-    private readonly InventoryDialogRenderer _dialog = new();
+    private readonly InventoryConfirmDialog _dialog = new();
     private readonly List<SkillDefinition> _skillScratch = new(8);
     private readonly CachedLabel<int>[] _slotQuantities = CachedLabel<int>.Rows(PlayerInventoryLayout.TotalCapacity);
     private readonly CachedLabel<int> _carriedQuantity = new();
@@ -152,7 +155,7 @@ internal sealed class InventoryModalWidget(HudUiState state)
     public int DrawGeometry(
         GeometryBatch batch,
         IWorldReadModel world,
-        IVectorArtStore? art,
+        IVectorArtLibrary? art,
         int viewportWidth,
         int viewportHeight,
         Vector2? mouseScreenPos,
@@ -261,7 +264,7 @@ internal sealed class InventoryModalWidget(HudUiState state)
                     GearIcon.Draw(batch, itemArt, new Vector2(rect.X + (rect.Width * 0.5f), rect.Y + (rect.Height * 0.46f)), iconSize, tierLevel, glow, animTime, quality);
                 }
 
-                EnhancementSlotDecor.DrawFrame(batch, in rect, tierLevel, s);
+                EnhancementSlotOverlay.DrawFrame(batch, in rect, tierLevel, s);
 
                 if (world.Items.Rules.Items.TryGet(item.ItemId, out ItemArchetype? def) && def.MaxDurability > 0f)
                 {
@@ -305,7 +308,7 @@ internal sealed class InventoryModalWidget(HudUiState state)
 
             if (!item.IsEmpty && idx != this.CarriedSlot)
             {
-                EnhancementSlotDecor.DrawBadgeText(spriteBatch, numericFont, in rect, ItemEnhancementPolicy.GetUpgradeLevel(in item), layout.TextScale, s);
+                EnhancementSlotOverlay.DrawBadgeText(spriteBatch, numericFont, in rect, ItemEnhancementPolicy.GetUpgradeLevel(in item), layout.TextScale, s);
 
                 if (item.Quantity > 1)
                 {
@@ -456,7 +459,7 @@ internal sealed class InventoryModalWidget(HudUiState state)
         GeometryBatch batch,
         GameFontSet fonts,
         IWorldReadModel world,
-        IVectorArtStore? art,
+        IVectorArtLibrary? art,
         int viewportWidth,
         int viewportHeight,
         Vector2? mouseScreenPos,
@@ -553,7 +556,7 @@ internal sealed class InventoryModalWidget(HudUiState state)
         InventoryModalLayout.GetSkillsButtonRect(in layout);
 
     internal static RectangleF GetDialogButtonRectForTesting(in PlayerModalLayout layout, InventoryDialogButton button) =>
-        InventoryDialogRenderer.GetButtonRect(in layout, button);
+        InventoryConfirmDialog.GetButtonRect(in layout, button);
 
     internal static RectangleF GetSlotRectForTesting(in PlayerModalLayout layout, int slotIndex) =>
         InventoryModalLayout.GetSlotRect(in layout, slotIndex);

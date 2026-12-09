@@ -9,7 +9,7 @@ namespace Carbon.Maps.Landmarks;
 /// <param name="Radius">Radius in tiles kept clear of natural props.</param>
 /// <param name="FacingX">X of the unit direction the site faces (towards the sea for a harbour), or 0.</param>
 /// <param name="FacingY">Y of the unit direction the site faces, or 0.</param>
-public readonly record struct PointOfInterest(PointOfInterestType Type, int TileX, int TileY, int Radius, float FacingX = 0f, float FacingY = 0f)
+public readonly record struct PointOfInterest(PointOfInterestKind Type, int TileX, int TileY, int Radius, float FacingX = 0f, float FacingY = 0f)
 {
     /// <summary>Returns whether a world tile lies inside the cleared footprint.</summary>
     /// <param name="worldTileX">World tile X.</param>

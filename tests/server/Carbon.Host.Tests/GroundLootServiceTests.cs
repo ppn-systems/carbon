@@ -128,7 +128,7 @@ public sealed class GroundLootServiceTests
     [InlineData(20, 45, 900UL)]
     public void Spawn_UnclaimedStack_LivesTheConfiguredLifetimeAtTheWorldsTickRate(int tickRate, int lifetimeSeconds, ulong expectedTicks)
     {
-        Harness h = new(tickRate, new GroundLootRules { KillLootLifetimeSeconds = lifetimeSeconds });
+        Harness h = new(tickRate, new GroundLootConfig { KillLootLifetimeSeconds = lifetimeSeconds });
 
         h.Loot.Spawn(new Vector2(100f, 100f), new ItemSlot(StackableItemId, 3));
 
@@ -144,13 +144,13 @@ public sealed class GroundLootServiceTests
 
         h.Loot.Spawn(new Vector2(100f, 100f), new ItemSlot(StackableItemId, 3));
 
-        h.DespawnAtTick(h.FirstNetworkId).Should().Be(h.Tick + (180UL * 10UL), "the GroundLootRules default (180 s) at 10 Hz");
+        h.DespawnAtTick(h.FirstNetworkId).Should().Be(h.Tick + (180UL * 10UL), "the GroundLootConfig default (180 s) at 10 Hz");
     }
 
     [Fact]
     public void Spawn_MergeIntoAStack_RefreshesItsExpiryToTheConfiguredLifetime()
     {
-        Harness h = new(tickRate: 10, new GroundLootRules { KillLootLifetimeSeconds = 90 });
+        Harness h = new(tickRate: 10, new GroundLootConfig { KillLootLifetimeSeconds = 90 });
         h.Loot.Spawn(new Vector2(100f, 100f), new ItemSlot(StackableItemId, 3));
         h.Tick += 400UL;
 
@@ -162,10 +162,10 @@ public sealed class GroundLootServiceTests
     [Fact]
     public void Spawn_RulesChangeAfterAReload_NewStacksUseTheNewLifetime()
     {
-        GroundLootRules rules = new() { KillLootLifetimeSeconds = 90 };
+        GroundLootConfig rules = new() { KillLootLifetimeSeconds = 90 };
         Harness h = new(tickRate: 10, rulesSource: () => rules);
         h.Loot.Spawn(new Vector2(100f, 100f), new ItemSlot(StackableItemId, 1));
-        rules = new GroundLootRules { KillLootLifetimeSeconds = 30 };
+        rules = new GroundLootConfig { KillLootLifetimeSeconds = 30 };
 
         h.Loot.Spawn(new Vector2(400f, 100f), new ItemSlot(StackableItemId, 1));
 
@@ -181,12 +181,12 @@ public sealed class GroundLootServiceTests
         {
         }
 
-        public Harness(int tickRate, GroundLootRules? rules)
+        public Harness(int tickRate, GroundLootConfig? rules)
             : this(tickRate, () => rules)
         {
         }
 
-        public Harness(int tickRate, System.Func<GroundLootRules?>? rulesSource)
+        public Harness(int tickRate, System.Func<GroundLootConfig?>? rulesSource)
         {
             ItemRules rules = ItemRules.LoadShippedDefaults();
             this.Simulation = new WorldSimulation(tickRate);

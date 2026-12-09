@@ -170,7 +170,7 @@ internal sealed class DoorAutomationService
         }
     }
 
-    private static int ResolveHoldTicks(StructureCatalog catalog, StructureType type) =>
+    private static int ResolveHoldTicks(StructureCatalog catalog, StructureKind type) =>
         catalog.TryGet(type, out StructureDefinition def)
             ? Math.Max(MinAutoCloseTicks, def.DoorOpenTicks * 4)
             : MinAutoCloseTicks;

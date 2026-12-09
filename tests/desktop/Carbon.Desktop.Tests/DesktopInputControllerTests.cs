@@ -4,12 +4,12 @@ using System;
 using System.Linq;
 using System.Numerics;
 using Carbon.Desktop.Input;
-using Carbon.Desktop.Hud;
 using Carbon.Graphics.Windowing.Abstractions;
 using Carbon.Graphics.Windowing.Input;
 using FluentAssertions;
 using Silk.NET.Input;
 using Xunit;
+using Carbon.Desktop.Hud.Settings;
 
 namespace Carbon.Desktop.Tests;
 

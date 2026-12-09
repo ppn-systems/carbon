@@ -1,0 +1,14 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using Carbon.Abstractions.World.Snapshots;
+
+namespace Carbon.Abstractions.World.Sinks;
+
+/// <summary>Sends furnace windows their state (ADR-053).</summary>
+public interface IFurnaceOutboundSink
+{
+    /// <summary>Sends a <c>FurnaceStatus</c> to one player.</summary>
+    /// <param name="connectionId">The watching player's connection.</param>
+    /// <param name="status">The furnace state.</param>
+    void SendFurnaceStatus(ulong connectionId, in FurnaceStatusSnapshot status);
+}

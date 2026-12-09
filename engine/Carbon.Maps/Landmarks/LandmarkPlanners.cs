@@ -13,17 +13,17 @@ namespace Carbon.Maps.Landmarks;
 /// </summary>
 public static class LandmarkPlanners
 {
-    private static readonly FrozenDictionary<PointOfInterestType, ILandmarkPlanner> s_planners = new Dictionary<PointOfInterestType, ILandmarkPlanner>
+    private static readonly FrozenDictionary<PointOfInterestKind, ILandmarkPlanner> s_planners = new Dictionary<PointOfInterestKind, ILandmarkPlanner>
     {
-        [PointOfInterestType.RiverVillage] = new VillagePlanner(VillageStyle.Temperate),
-        [PointOfInterestType.DesertVillage] = new VillagePlanner(VillageStyle.Desert),
-        [PointOfInterestType.SnowVillage] = new VillagePlanner(VillageStyle.Snow),
-        [PointOfInterestType.SwampVillage] = new VillagePlanner(VillageStyle.Swamp),
-        [PointOfInterestType.MountainShrine] = new ShrinePlanner(),
+        [PointOfInterestKind.RiverVillage] = new VillagePlanner(VillageStyle.Temperate),
+        [PointOfInterestKind.DesertVillage] = new VillagePlanner(VillageStyle.Desert),
+        [PointOfInterestKind.SnowVillage] = new VillagePlanner(VillageStyle.Snow),
+        [PointOfInterestKind.SwampVillage] = new VillagePlanner(VillageStyle.Swamp),
+        [PointOfInterestKind.MountainShrine] = new ShrinePlanner(),
     }.ToFrozenDictionary();
 
     /// <summary>Gets the planner of a kind of point of interest, or <c>null</c>.</summary>
     /// <param name="type">The kind.</param>
     /// <returns>The planner.</returns>
-    public static ILandmarkPlanner? Get(PointOfInterestType type) => s_planners.GetValueOrDefault(type);
+    public static ILandmarkPlanner? Get(PointOfInterestKind type) => s_planners.GetValueOrDefault(type);
 }

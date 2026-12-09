@@ -68,13 +68,13 @@ public sealed class ConstructionServiceTests
     public void DamageStructure_DestroyingAWall_ReplicatesTheEmptyTileClearsBarsAndMarksTheChunkDirty()
     {
         Harness h = new();
-        h.ChunkWorld.Buildings.ForcePlaceStructure(4, 5, StructureType.WoodWall);
+        h.ChunkWorld.Buildings.ForcePlaceStructure(4, 5, StructureKind.WoodWall);
 
         h.Construction.DamageStructure(4, 5, 1_000_000f);
 
         h.ChunkWorld.Buildings.TryGetStructure(4, 5, out _).Should().BeFalse();
         h.Outbound.Pending.StructureChanges.Should().ContainSingle(c => c.TileX == 4 && c.TileY == 5)
-            .Which.StructureType.Should().Be((byte)StructureType.None);
+            .Which.StructureType.Should().Be((byte)StructureKind.None);
         h.Outbound.Pending.ConstructionChanges.Should().ContainSingle(c => c.TileX == 4 && c.TileY == 5 && c.IsDeconstruction);
         h.DirtyChunks.Should().NotBeEmpty();
     }

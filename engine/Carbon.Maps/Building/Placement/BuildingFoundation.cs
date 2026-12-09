@@ -17,13 +17,13 @@ public static class BuildingFoundation
     /// </summary>
     /// <param name="biome">The biome type of the terrain tile.</param>
     /// <returns>The affordance rating.</returns>
-    public static TerrainAffordance GetAffordance(BiomeType biome) => biome switch
+    public static TerrainAffordance GetAffordance(BiomeKind biome) => biome switch
     {
-        BiomeType.DeepOcean or BiomeType.ShallowWater or BiomeType.SkyAbyss => TerrainAffordance.None,
-        BiomeType.DuneDesert or BiomeType.MistySwamp or BiomeType.BeachSand => TerrainAffordance.Medium,
-        BiomeType.LushPlains or BiomeType.AncientForest or BiomeType.RedMesa or
-        BiomeType.TropicalJungle or BiomeType.FrozenTundra or BiomeType.VolcanicAshland or
-        BiomeType.AlpinePeaks or BiomeType.Savanna or BiomeType.BlossomWoods => TerrainAffordance.Heavy,
+        BiomeKind.DeepOcean or BiomeKind.ShallowWater or BiomeKind.SkyAbyss => TerrainAffordance.None,
+        BiomeKind.DuneDesert or BiomeKind.MistySwamp or BiomeKind.BeachSand => TerrainAffordance.Medium,
+        BiomeKind.LushPlains or BiomeKind.AncientForest or BiomeKind.RedMesa or
+        BiomeKind.TropicalJungle or BiomeKind.FrozenTundra or BiomeKind.VolcanicAshland or
+        BiomeKind.AlpinePeaks or BiomeKind.Savanna or BiomeKind.BlossomWoods => TerrainAffordance.Heavy,
         _ => TerrainAffordance.Heavy
     };
 
@@ -32,21 +32,21 @@ public static class BuildingFoundation
     /// </summary>
     /// <param name="type">The blueprint structure type.</param>
     /// <returns>Minimum affordance rating required.</returns>
-    public static TerrainAffordance GetRequiredAffordance(StructureType type) => type switch
+    public static TerrainAffordance GetRequiredAffordance(StructureKind type) => type switch
     {
-        StructureType.None => TerrainAffordance.None,
-        StructureType.WoodFloor or StructureType.StoneFloor => TerrainAffordance.Light,
-        StructureType.WoodWall or StructureType.WoodDoor or StructureType.ForgeAnvil or StructureType.Furnace => TerrainAffordance.Medium,
-        StructureType.StoneWall or StructureType.StoneDoor or StructureType.RoofPillar => TerrainAffordance.Heavy,
-        StructureType.MetalWall or StructureType.MetalDoor => TerrainAffordance.Heavy,
-        StructureType.Campfire => TerrainAffordance.Light,
-        StructureType.Workbench or StructureType.Stove or StructureType.WoodChest or StructureType.WoodBed => TerrainAffordance.Medium,
-        StructureType.WoodTable or StructureType.WoodShelf or StructureType.MarketStall => TerrainAffordance.Medium,
-        StructureType.PlankDeck => TerrainAffordance.Light,
-        StructureType.SandstoneWall => TerrainAffordance.Medium,
-        StructureType.WoodBridge => TerrainAffordance.None,
-        StructureType.WoodFence or StructureType.Barricade or StructureType.SpikeTrap => TerrainAffordance.Medium,
-        StructureType.AirshipBalloon => TerrainAffordance.Light,
+        StructureKind.None => TerrainAffordance.None,
+        StructureKind.WoodFloor or StructureKind.StoneFloor => TerrainAffordance.Light,
+        StructureKind.WoodWall or StructureKind.WoodDoor or StructureKind.ForgeAnvil or StructureKind.Furnace => TerrainAffordance.Medium,
+        StructureKind.StoneWall or StructureKind.StoneDoor or StructureKind.RoofPillar => TerrainAffordance.Heavy,
+        StructureKind.MetalWall or StructureKind.MetalDoor => TerrainAffordance.Heavy,
+        StructureKind.Campfire => TerrainAffordance.Light,
+        StructureKind.Workbench or StructureKind.Stove or StructureKind.WoodChest or StructureKind.WoodBed => TerrainAffordance.Medium,
+        StructureKind.WoodTable or StructureKind.WoodShelf or StructureKind.MarketStall => TerrainAffordance.Medium,
+        StructureKind.PlankDeck => TerrainAffordance.Light,
+        StructureKind.SandstoneWall => TerrainAffordance.Medium,
+        StructureKind.WoodBridge => TerrainAffordance.None,
+        StructureKind.WoodFence or StructureKind.Barricade or StructureKind.SpikeTrap => TerrainAffordance.Medium,
+        StructureKind.AirshipBalloon => TerrainAffordance.Light,
         _ => TerrainAffordance.Heavy
     };
 
@@ -60,7 +60,7 @@ public static class BuildingFoundation
     /// <returns>The placement validation status.</returns>
     public static PlacementValidationOutcome ValidatePlacement(
         TerrainAffordance affordance,
-        StructureType type,
+        StructureKind type,
         bool hasSolidNaturalObstacle,
         bool hasExistingStructure)
     {

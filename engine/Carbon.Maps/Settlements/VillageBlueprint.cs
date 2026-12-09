@@ -3,6 +3,7 @@
 using System;
 using System.Collections.Generic;
 using Carbon.Maps.Building.Structures;
+using Carbon.Maps.Settlements.Buildings;
 
 namespace Carbon.Maps.Settlements;
 
@@ -30,14 +31,14 @@ public static class VillageBlueprint
         {
             for (int x = 0; x < template.Width; x++)
             {
-                StructureType type = CellType(template.CellAt(x, y), palette, plot.Role);
-                if (type == StructureType.None)
+                StructureKind type = CellType(template.CellAt(x, y), palette, plot.Role);
+                if (type == StructureKind.None)
                 {
                     continue;
                 }
 
                 (int wx, int wy) = plot.ToWorld(x, y);
-                output.Add(new VillagePlacement(wx, wy, type, StructureRotation.North, wx, wy, StructureType.None));
+                output.Add(new VillagePlacement(wx, wy, type, StructureRotation.North, wx, wy, StructureKind.None));
             }
         }
 
@@ -56,13 +57,13 @@ public static class VillageBlueprint
             {
                 for (int tx = minX; tx <= maxX; tx++)
                 {
-                    StructureType floor = StructureType.None;
+                    StructureKind floor = StructureKind.None;
                     for (int i = start; i < baseCount; i++)
                     {
                         if (output[i].X == tx && output[i].Y == ty)
                         {
                             floor = output[i].Type;
-                            output[i] = output[i] with { Type = StructureType.None };
+                            output[i] = output[i] with { Type = StructureKind.None };
                             break;
                         }
                     }
@@ -75,7 +76,7 @@ public static class VillageBlueprint
         // Floors covered by furniture were marked None above; drop them (the furniture records the floor beneath).
         for (int i = baseCount - 1; i >= start; i--)
         {
-            if (output[i].Type == StructureType.None)
+            if (output[i].Type == StructureKind.None)
             {
                 output.RemoveAt(i);
             }
@@ -138,7 +139,7 @@ public static class VillageBlueprint
     /// <param name="catalog">Village style palettes.</param>
     /// <param name="style">The village style.</param>
     /// <returns>A player-buildable floor structure.</returns>
-    public static StructureType PavingType(VillageBuildingCatalog catalog, VillageStyle style)
+    public static StructureKind PavingType(VillageBuildingCatalog catalog, VillageStyle style)
     {
         ArgumentNullException.ThrowIfNull(catalog);
         return CellType(VillageBuildingTemplate.YardCell, catalog.Palette(style), VillageBuildingRole.House);
@@ -147,21 +148,21 @@ public static class VillageBlueprint
     // Materials by role (ADR-027 design rules): the smithy, ore exchange and shrine use masonry (fireproof walls,
     // a stone floor), homes, food market and the store use the style's wood or stone. Yards and plazas are paved in
     // stone; the swamp builds on plank deck.
-    private static StructureType CellType(char cell, in VillageStylePalette palette, VillageBuildingRole role)
+    private static StructureKind CellType(char cell, in VillageStylePalette palette, VillageBuildingRole role)
     {
-        bool deck = palette.Floor == StructureType.PlankDeck;
-        StructureType masonryFloor = deck ? StructureType.PlankDeck : StructureType.StoneFloor;
+        bool deck = palette.Floor == StructureKind.PlankDeck;
+        StructureKind masonryFloor = deck ? StructureKind.PlankDeck : StructureKind.StoneFloor;
         bool stoneSanctuary = role == VillageBuildingRole.Shrine;
         bool masonryDepot = role is VillageBuildingRole.Smithy or VillageBuildingRole.OreExchange;
         return cell switch
         {
-            VillageBuildingTemplate.WallCell => stoneSanctuary || (masonryDepot && palette.Wall == StructureType.WoodWall) ? StructureType.StoneWall : palette.Wall,
-            VillageBuildingTemplate.DoorCell => stoneSanctuary ? StructureType.StoneDoor : palette.Door,
-            VillageBuildingTemplate.FloorCell => stoneSanctuary ? StructureType.StoneFloor : masonryDepot ? masonryFloor : palette.Floor,
+            VillageBuildingTemplate.WallCell => stoneSanctuary || (masonryDepot && palette.Wall == StructureKind.WoodWall) ? StructureKind.StoneWall : palette.Wall,
+            VillageBuildingTemplate.DoorCell => stoneSanctuary ? StructureKind.StoneDoor : palette.Door,
+            VillageBuildingTemplate.FloorCell => stoneSanctuary ? StructureKind.StoneFloor : masonryDepot ? masonryFloor : palette.Floor,
             VillageBuildingTemplate.PorchCell => palette.Porch,
-            VillageBuildingTemplate.YardCell => stoneSanctuary ? StructureType.StoneFloor : masonryFloor,
-            VillageBuildingTemplate.PillarCell => StructureType.RoofPillar,
-            _ => StructureType.None,
+            VillageBuildingTemplate.YardCell => stoneSanctuary ? StructureKind.StoneFloor : masonryFloor,
+            VillageBuildingTemplate.PillarCell => StructureKind.RoofPillar,
+            _ => StructureKind.None,
         };
     }
 }

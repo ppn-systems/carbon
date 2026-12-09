@@ -7,10 +7,12 @@ using System.Linq;
 using Carbon.Contracts.Entities;
 using Carbon.Creatures.Definitions;
 using Carbon.Creatures.Scaling;
+using Carbon.Creatures.Spawning.Config;
 using Carbon.Economy.Config;
-using Carbon.Items.Catalog;
 using Carbon.Items.Definitions;
-using Carbon.Items.Progression;
+using Carbon.Items.Enhancement;
+using Carbon.Progression.Characters;
+using Carbon.Economy.Config.Modeling;
 
 namespace Carbon.BalanceSim;
 

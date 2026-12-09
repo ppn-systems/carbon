@@ -7,14 +7,18 @@ using Carbon.Application.World.Entropy;
 using Carbon.Combat.Statuses.Config;
 using Carbon.Contracts.Common;
 using Carbon.Creatures;
+using Carbon.Data.Registry;
 using Carbon.Economy;
-using Carbon.Items.Progression;
 using Carbon.Maps.Building.Structures;
-using Carbon.Maps.Props;
 using Carbon.Survival.Config;
 using Carbon.Survival.Food;
 using Carbon.Survival.Stamina;
 using Microsoft.Extensions.Logging;
+using Carbon.Abstractions.World.Sinks;
+using Carbon.Maps.Props.Growth;
+using Carbon.Progression.Skills;
+using Carbon.Progression.Actors;
+using Carbon.Progression.Config;
 
 namespace Carbon.Application.World;
 
@@ -94,4 +98,13 @@ public sealed record AuthoritativeWorldDependencies
 
     /// <summary>Gets the optional build/door permission repository.</summary>
     public IBuildPermissionStore? BuildPermissions { get; init; }
+
+    /// <summary>Gets the optional skill registry loaded from <c>skills.json</c> (defaults to embedded).</summary>
+    public DefinitionRegistry<ushort, SkillDefinition>? Skills { get; init; }
+
+    /// <summary>Gets the optional friendly NPC catalog loaded from <c>npcs.json</c> (defaults to embedded).</summary>
+    public NpcCatalog? Npcs { get; init; }
+
+    /// <summary>Gets optional domain lifecycle observer invoked outside the world lock (ADR-069).</summary>
+    public IWorldLifecycleObserver? LifecycleObserver { get; init; }
 }

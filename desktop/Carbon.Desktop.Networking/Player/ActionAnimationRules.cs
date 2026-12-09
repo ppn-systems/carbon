@@ -2,7 +2,7 @@
 
 using Carbon.Desktop.Abstractions.World.Combat;
 using Carbon.Items.Definitions;
-using Carbon.Items.Progression;
+using Carbon.Progression.Skills;
 
 namespace Carbon.Desktop.Networking.Player;
 
@@ -48,19 +48,19 @@ internal static class ActionAnimationRules
     }
 
     /// <summary>Gets the action animation a skill plays.</summary>
-    internal static ActionAnimationKind MapSkillAnimKind(SkillAnimArchetype anim) => anim switch
+    internal static ActionAnimationKind MapSkillAnimKind(SkillAnimationArchetype anim) => anim switch
     {
-        SkillAnimArchetype.SpinSlash => ActionAnimationKind.SpinSlash,
-        SkillAnimArchetype.ArcaneWave => ActionAnimationKind.ArcaneWave,
-        SkillAnimArchetype.EarthSlam => ActionAnimationKind.EarthSlam,
-        SkillAnimArchetype.ShadowDash => ActionAnimationKind.ShadowDash,
-        SkillAnimArchetype.VolleyShot => ActionAnimationKind.VolleyShot,
-        SkillAnimArchetype.FlameBurst => ActionAnimationKind.FlameBurst,
-        SkillAnimArchetype.LightningStrike => ActionAnimationKind.LightningStrike,
-        SkillAnimArchetype.GuardAegis => ActionAnimationKind.GuardAegis,
-        SkillAnimArchetype.UnarmedFist or SkillAnimArchetype.BladeEdge or SkillAnimArchetype.StaffFocus or
-        SkillAnimArchetype.BowString or SkillAnimArchetype.AxeCleaver or SkillAnimArchetype.PickaxeStrike or
-        SkillAnimArchetype.SelfAura or _ => ActionAnimationKind.SelfAura,
+        SkillAnimationArchetype.SpinSlash => ActionAnimationKind.SpinSlash,
+        SkillAnimationArchetype.ArcaneWave => ActionAnimationKind.ArcaneWave,
+        SkillAnimationArchetype.EarthSlam => ActionAnimationKind.EarthSlam,
+        SkillAnimationArchetype.ShadowDash => ActionAnimationKind.ShadowDash,
+        SkillAnimationArchetype.VolleyShot => ActionAnimationKind.VolleyShot,
+        SkillAnimationArchetype.FlameBurst => ActionAnimationKind.FlameBurst,
+        SkillAnimationArchetype.LightningStrike => ActionAnimationKind.LightningStrike,
+        SkillAnimationArchetype.GuardAegis => ActionAnimationKind.GuardAegis,
+        SkillAnimationArchetype.UnarmedFist or SkillAnimationArchetype.BladeEdge or SkillAnimationArchetype.StaffFocus or
+        SkillAnimationArchetype.BowString or SkillAnimationArchetype.AxeCleaver or SkillAnimationArchetype.PickaxeStrike or
+        SkillAnimationArchetype.SelfAura or _ => ActionAnimationKind.SelfAura,
     };
 
     /// <summary>

@@ -29,13 +29,13 @@ public sealed class TileWalkabilityGridTests
         chunk.ClearProps();
 
         // 1. Deep Ocean -> Impassable, infinite cost
-        chunk.SetTile(0, 0, new MapTile(BiomeType.DeepOcean, 0.1f, 0.5f, 0.5f, true, 0));
+        chunk.SetTile(0, 0, new MapTile(BiomeKind.DeepOcean, 0.1f, 0.5f, 0.5f, true, 0));
         Assert.Equal(TileWalkability.Impassable, world.NavGrid.GetWalkability(0, 0));
         Assert.False(world.NavGrid.IsWalkable(0, 0));
         Assert.True(float.IsPositiveInfinity(world.NavGrid.GetMoveCost(0, 0)));
 
         // 2. Shallow Water -> WalkableSlow, higher cost
-        chunk.SetTile(1, 0, new MapTile(BiomeType.ShallowWater, 0.3f, 0.5f, 0.5f, false, 0));
+        chunk.SetTile(1, 0, new MapTile(BiomeKind.ShallowWater, 0.3f, 0.5f, 0.5f, false, 0));
         Assert.Equal(TileWalkability.WalkableSlow, world.NavGrid.GetWalkability(1, 0));
         Assert.True(world.NavGrid.IsWalkable(1, 0));
         Assert.True(world.NavGrid.GetMoveCost(1, 0) > 1.2f);
@@ -47,7 +47,7 @@ public sealed class TileWalkabilityGridTests
             plain++;
         }
 
-        chunk.SetTile(plain, 0, new MapTile(BiomeType.LushPlains, 0.5f, 0.5f, 0.5f, false, 0));
+        chunk.SetTile(plain, 0, new MapTile(BiomeKind.LushPlains, 0.5f, 0.5f, 0.5f, false, 0));
         Assert.Equal(TileWalkability.WalkableNormal, world.NavGrid.GetWalkability(plain, 0));
         Assert.True(world.NavGrid.IsWalkable(plain, 0));
         Assert.Equal(1.0f, world.NavGrid.GetMoveCost(plain, 0));
@@ -62,11 +62,11 @@ public sealed class TileWalkabilityGridTests
         world.UpdateAroundPosition(Vector2.Zero, chunkRadius: 1, evictionRadius: 3);
         Chunk2D chunk = world.GetOrCreateChunk(0, 0);
 
-        chunk.SetTile(5, 5, new MapTile(BiomeType.LushPlains, 0.5f, 0.5f, 0.5f, false, 0));
+        chunk.SetTile(5, 5, new MapTile(BiomeKind.LushPlains, 0.5f, 0.5f, 0.5f, false, 0));
 
         // Place an active oak tree at (5, 5)
         MapProp oakTree = MapProp.Create(
-            type: MapPropType.OakTree,
+            type: MapPropKind.OakTree,
             category: PropCategory.Flora,
             destructibility: PropDestructibility.Create(100f, 1),
             localX: 5,
@@ -111,12 +111,12 @@ public sealed class TileWalkabilityGridTests
         world.UpdateAroundPosition(Vector2.Zero, chunkRadius: 1, evictionRadius: 3);
 
         // 1. Solid stone wall at (10, 10) -> Impassable
-        _ = world.Buildings.TryPlaceStructure(10, 10, StructureType.StoneWall, BiomeType.LushPlains, false, out _);
+        _ = world.Buildings.TryPlaceStructure(10, 10, StructureKind.StoneWall, BiomeKind.LushPlains, false, out _);
         Assert.Equal(TileWalkability.Impassable, world.NavGrid.GetWalkability(10, 10));
         Assert.False(world.NavGrid.IsWalkable(10, 10));
 
         // 2. Closed door at (10, 11) -> Impassable
-        _ = world.Buildings.TryPlaceStructure(10, 11, StructureType.WoodDoor, BiomeType.LushPlains, false, out _);
+        _ = world.Buildings.TryPlaceStructure(10, 11, StructureKind.WoodDoor, BiomeKind.LushPlains, false, out _);
         Assert.Equal(TileWalkability.Impassable, world.NavGrid.GetWalkability(10, 11));
 
         // Open the door -> Walkable
@@ -124,7 +124,7 @@ public sealed class TileWalkabilityGridTests
         Assert.True(world.NavGrid.IsWalkable(10, 11));
 
         // 3. Wood floor at (10, 12) -> WalkableFast with speed boost (cost < 1.0f)
-        _ = world.Buildings.TryPlaceStructure(10, 12, StructureType.WoodFloor, BiomeType.LushPlains, false, out _);
+        _ = world.Buildings.TryPlaceStructure(10, 12, StructureKind.WoodFloor, BiomeKind.LushPlains, false, out _);
         Assert.Equal(TileWalkability.WalkableFast, world.NavGrid.GetWalkability(10, 12));
         Assert.True(world.NavGrid.GetMoveCost(10, 12) < 0.9f);
     }
@@ -138,8 +138,8 @@ public sealed class TileWalkabilityGridTests
         world.UpdateAroundPosition(Vector2.Zero, chunkRadius: 1, evictionRadius: 3);
 
         // Build a corner: Wall at (20, 19) and Wall at (19, 20)
-        _ = world.Buildings.TryPlaceStructure(20, 19, StructureType.StoneWall, BiomeType.LushPlains, false, out _);
-        _ = world.Buildings.TryPlaceStructure(19, 20, StructureType.StoneWall, BiomeType.LushPlains, false, out _);
+        _ = world.Buildings.TryPlaceStructure(20, 19, StructureKind.StoneWall, BiomeKind.LushPlains, false, out _);
+        _ = world.Buildings.TryPlaceStructure(19, 20, StructureKind.StoneWall, BiomeKind.LushPlains, false, out _);
 
         // Trying to walk diagonally from (19, 19) to (20, 20) through the squeeze point
         bool canSqueezeThroughCorner = world.NavGrid.CanTraverse(19, 19, 20, 20);
@@ -175,10 +175,10 @@ public sealed class TileWalkabilityGridTests
         }
 
         // Tile (x, y) is Level 0 (Lowland)
-        chunk.SetTile(x, y, new MapTile(BiomeType.LushPlains, 0.4f, 0.5f, 0.5f, false, 0, HeightLevel: 0));
+        chunk.SetTile(x, y, new MapTile(BiomeKind.LushPlains, 0.4f, 0.5f, 0.5f, false, 0, HeightLevel: 0));
 
         // Tile (x, y - 1) is Level 1 (Plateau)
-        chunk.SetTile(x, y - 1, new MapTile(BiomeType.LushPlains, 0.72f, 0.5f, 0.5f, false, 0, HeightLevel: 1));
+        chunk.SetTile(x, y - 1, new MapTile(BiomeKind.LushPlains, 0.72f, 0.5f, 0.5f, false, 0, HeightLevel: 1));
 
         // Without ramp -> Cannot traverse from Level 0 to Level 1
         Assert.False(world.NavGrid.CanTraverse(x, y, x, y - 1));
@@ -210,9 +210,9 @@ public sealed class TileWalkabilityGridTests
 
         const int x = 4;
         const int y = 6;
-        chunk.SetTile(x, y, new MapTile(BiomeType.LushPlains, 0.4f, 0.5f, 0.5f, false, 0, HeightLevel: 0));
-        chunk.SetTile(x, y - 1, new MapTile(BiomeType.LushPlains, 0.62f, 0.5f, 0.5f, false, 0, HeightLevel: 1));
-        chunk.SetTile(x, y - 2, new MapTile(BiomeType.AlpinePeaks, 0.85f, 0.5f, 0.5f, false, 0, HeightLevel: 2));
+        chunk.SetTile(x, y, new MapTile(BiomeKind.LushPlains, 0.4f, 0.5f, 0.5f, false, 0, HeightLevel: 0));
+        chunk.SetTile(x, y - 1, new MapTile(BiomeKind.LushPlains, 0.62f, 0.5f, 0.5f, false, 0, HeightLevel: 1));
+        chunk.SetTile(x, y - 2, new MapTile(BiomeKind.AlpinePeaks, 0.85f, 0.5f, 0.5f, false, 0, HeightLevel: 2));
 
         // Grounded walking cannot step onto plateau.
         Assert.False(world.NavGrid.CanTraverse(x, y, x, y - 1, uint.MaxValue));
@@ -224,12 +224,12 @@ public sealed class TileWalkabilityGridTests
         Assert.False(world.NavGrid.CanTraverse(x, y, x, y - 2, jumpMask));
 
         // Diagonal jump corner onto plateau stays passable when one adjacent cardinal side is clear.
-        chunk.SetTile(x + 1, y, new MapTile(BiomeType.LushPlains, 0.85f, 0.5f, 0.5f, false, 0, HeightLevel: 2));
-        chunk.SetTile(x + 1, y - 1, new MapTile(BiomeType.LushPlains, 0.62f, 0.5f, 0.5f, false, 0, HeightLevel: 1));
+        chunk.SetTile(x + 1, y, new MapTile(BiomeKind.LushPlains, 0.85f, 0.5f, 0.5f, false, 0, HeightLevel: 2));
+        chunk.SetTile(x + 1, y - 1, new MapTile(BiomeKind.LushPlains, 0.62f, 0.5f, 0.5f, false, 0, HeightLevel: 1));
         Assert.True(world.NavGrid.CanTraverse(x, y, x + 1, y - 1, jumpMask));
 
         // Standing flush against the East cliff (pos.X = (x+1)*32 - 7) is blocked while grounded, but clears while jumping.
-        chunk.SetTile(x + 1, y, new MapTile(BiomeType.LushPlains, 0.62f, 0.5f, 0.5f, false, 0, HeightLevel: 1));
+        chunk.SetTile(x + 1, y, new MapTile(BiomeKind.LushPlains, 0.62f, 0.5f, 0.5f, false, 0, HeightLevel: 1));
         float tileSize = world.TileSize;
         Vector2 flushPos = new(((x + 1) * tileSize) - 7f, (y + 0.5f) * tileSize);
         Vector2 blockedPos = flushPos + new Vector2(2.5f, 0f);

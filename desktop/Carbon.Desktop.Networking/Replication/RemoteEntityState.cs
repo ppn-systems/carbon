@@ -52,7 +52,7 @@ internal sealed class RemoteEntityState
     public byte WeaponEnchantLines { get; set; }
 
     /// <summary>Gets or sets the forge level and enchant glow of each worn armour piece (ADR-055).</summary>
-    public RemoteArmorFx ArmorFx { get; set; }
+    public ArmorVfx ArmorFx { get; set; }
 
     /// <summary>Gets or sets the replicated status effects and rare spawn traits (ADR-067).</summary>
     public ActorVisualEffectMask VisualEffects { get; set; }
@@ -88,7 +88,7 @@ internal sealed class RemoteEntityState
         this.AttackAnimTimer = this.AttackAnimDuration;
     }
 
-    private static RemoteArmorFx ArmorFxOf(byte headLevel, byte headGlow, byte chestLevel, byte chestGlow, byte legsLevel, byte legsGlow, byte feetLevel, byte feetGlow) =>
+    private static ArmorVfx ArmorFxOf(byte headLevel, byte headGlow, byte chestLevel, byte chestGlow, byte legsLevel, byte legsGlow, byte feetLevel, byte feetGlow) =>
         new(headLevel, headGlow, chestLevel, chestGlow, legsLevel, legsGlow, feetLevel, feetGlow);
 
     public static RemoteEntityState FromSpawn(EntitySpawn pkt, string? nameKey) => new()

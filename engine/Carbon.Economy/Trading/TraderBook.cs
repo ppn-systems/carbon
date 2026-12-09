@@ -89,7 +89,7 @@ public sealed class TraderBook
     /// <param name="slotLimit">Only the first <paramref name="slotLimit"/> inventory slots receive items (the bag).</param>
     /// <param name="tick">Simulation tick (ledger).</param>
     /// <returns>The result.</returns>
-    public TradeOutcome TryBuy(
+    public TradeStatus TryBuy(
         TraderCatalog catalog,
         PriceBook prices,
         in TraderIdentity trader,
@@ -109,23 +109,23 @@ public sealed class TraderBook
         int count = this.GetOffers(catalog, prices, trader, unixSeconds, buyerLevel, offers, out long epoch, out _);
         if (count < 0)
         {
-            return TradeOutcome.UnknownTrader;
+            return TradeStatus.UnknownTrader;
         }
 
         if (epoch != expectedEpoch)
         {
-            return TradeOutcome.StaleEpoch;
+            return TradeStatus.StaleEpoch;
         }
 
         if ((uint)slotIndex >= (uint)count || quantity <= 0)
         {
-            return TradeOutcome.InvalidRequest;
+            return TradeStatus.InvalidRequest;
         }
 
         TraderOffer offer = offers[slotIndex];
         if (offer.Remaining < quantity)
         {
-            return TradeOutcome.SoldOut;
+            return TradeStatus.SoldOut;
         }
 
         long total;
@@ -135,17 +135,17 @@ public sealed class TraderBook
         }
         catch (OverflowException)
         {
-            return TradeOutcome.InvalidRequest;
+            return TradeStatus.InvalidRequest;
         }
 
         if (!wallet.CanAfford(CurrencyKind.Gold, total))
         {
-            return TradeOutcome.InsufficientFunds;
+            return TradeStatus.InsufficientFunds;
         }
 
         if (!prices.Items.TryGet(offer.ItemId, out ItemCatalogEntry? item))
         {
-            return TradeOutcome.InvalidRequest;
+            return TradeStatus.InvalidRequest;
         }
 
         Span<ItemSlot> buffer = inventory.Capacity <= InventoryDraft.StackBufferLimit
@@ -154,17 +154,17 @@ public sealed class TraderBook
         InventoryDraft draft = InventoryDraft.Begin(inventory, buffer, slotLimit);
         if (draft.Add(new ItemSlot(offer.ItemId, quantity, Durability: item.MaxDurability), item.MaxStack) != 0)
         {
-            return TradeOutcome.InventoryFull;
+            return TradeStatus.InventoryFull;
         }
 
         if (!wallet.TrySpend(CurrencyKind.Gold, total, CurrencyReason.VendorPurchase, tick).IsOk)
         {
-            return TradeOutcome.InsufficientFunds;
+            return TradeStatus.InsufficientFunds;
         }
 
         draft.CommitTo(inventory);
         this.RecordSale(trader.Key, epoch, slotIndex, quantity, count);
-        return TradeOutcome.Ok;
+        return TradeStatus.Ok;
     }
 
     /// <summary>

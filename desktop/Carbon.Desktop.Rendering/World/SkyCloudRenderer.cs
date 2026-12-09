@@ -16,7 +16,7 @@ using Carbon.Maps.Streaming;
 namespace Carbon.Desktop.Rendering.World;
 
 /// <summary>
-/// Renders floating-sky atmosphere and island underside geometry for <see cref="BiomeType.SkyAbyss"/> zones such as
+/// Renders floating-sky atmosphere and island underside geometry for <see cref="BiomeKind.SkyAbyss"/> zones such as
 /// Skyhaven (ADR-050): day/dusk/night sky washes &amp; twinkling stars, multi-layer parallax drifting clouds, jagged
 /// underside rock spires with trailing vines &amp; bobbing shards, rainbow sky waterfalls, overhead sakura petals, and
 /// glowing crystal motes. Steady-state rendering allocates zero heap memory.
@@ -253,7 +253,7 @@ internal static class SkyCloudRenderer
             {
                 for (int tx = minTx; tx <= maxTx; tx++)
                 {
-                    if (chunkWorld.Generator.SampleTile(tx, ty).Biome == BiomeType.SkyAbyss)
+                    if (chunkWorld.Generator.SampleTile(tx, ty).Biome == BiomeKind.SkyAbyss)
                     {
                         batch.FillRectangle(new RectangleF(tx * tileSize, ty * tileSize, tileSize, tileSize), wash);
                     }
@@ -286,7 +286,7 @@ internal static class SkyCloudRenderer
                 float wy = (cy * StarCell) + ((h >> 6) & 0x3Fu) + parallaxShift.Y;
                 int tx = (int)MathF.Floor(wx / tileSize);
                 int ty = (int)MathF.Floor(wy / tileSize);
-                if (chunkWorld.Generator.SampleTile(tx, ty).Biome != BiomeType.SkyAbyss)
+                if (chunkWorld.Generator.SampleTile(tx, ty).Biome != BiomeKind.SkyAbyss)
                 {
                     continue;
                 }
@@ -344,7 +344,7 @@ internal static class SkyCloudRenderer
                 float wy = (cy * cellSize) + (((h >> 7) & 0x7Fu) * 1.4f) + driftY;
                 int tx = (int)MathF.Floor(wx / tileSize);
                 int ty = (int)MathF.Floor(wy / tileSize);
-                if (chunkWorld.Generator.SampleTile(tx, ty).Biome != BiomeType.SkyAbyss)
+                if (chunkWorld.Generator.SampleTile(tx, ty).Biome != BiomeKind.SkyAbyss)
                 {
                     continue;
                 }
@@ -381,7 +381,7 @@ internal static class SkyCloudRenderer
         {
             for (int dx = -clearX; dx <= clearX; dx++)
             {
-                if (chunkWorld.Generator.SampleTile(tx + dx, ty + dy).Biome != BiomeType.SkyAbyss)
+                if (chunkWorld.Generator.SampleTile(tx + dx, ty + dy).Biome != BiomeKind.SkyAbyss)
                 {
                     return false;
                 }
@@ -439,7 +439,7 @@ internal static class SkyCloudRenderer
                 float by = (cy * BirdCell) + ((h >> 8) & 0xFFu) + driftY;
                 int tx = (int)MathF.Floor(bx / tileSize);
                 int ty = (int)MathF.Floor(by / tileSize);
-                if (chunkWorld.Generator.SampleTile(tx, ty).Biome != BiomeType.SkyAbyss)
+                if (chunkWorld.Generator.SampleTile(tx, ty).Biome != BiomeKind.SkyAbyss)
                 {
                     continue;
                 }
@@ -514,12 +514,12 @@ internal static class SkyCloudRenderer
         tile = chunkWorld.Generator.SampleTile(tx, ty);
         diagonalEast = false;
         diagonalWest = false;
-        if (tile.Biome is BiomeType.SkyAbyss or BiomeType.ShallowWater or BiomeType.DeepOcean)
+        if (tile.Biome is BiomeKind.SkyAbyss or BiomeKind.ShallowWater or BiomeKind.DeepOcean)
         {
             return false;
         }
 
-        if (chunkWorld.Generator.SampleTile(tx, ty + 1).Biome != BiomeType.SkyAbyss)
+        if (chunkWorld.Generator.SampleTile(tx, ty + 1).Biome != BiomeKind.SkyAbyss)
         {
             return false;
         }
@@ -566,7 +566,7 @@ internal static class SkyCloudRenderer
         int runEnd,
         int ty,
         float tileSize,
-        BiomeType edgeBiome,
+        BiomeKind edgeBiome,
         float animTime)
     {
         float yTop = ((ty + 1) * tileSize) - 1f;
@@ -583,8 +583,8 @@ internal static class SkyCloudRenderer
             float lx = cur * tileSize;
             float rx = (lobeEnd + 1) * tileSize;
             float spanW = rx - lx;
-            bool leftOuter = cur == runStart && chunkWorld.Generator.SampleTile(cur - 1, ty).Biome == BiomeType.SkyAbyss;
-            bool rightOuter = lobeEnd == runEnd && chunkWorld.Generator.SampleTile(lobeEnd + 1, ty).Biome == BiomeType.SkyAbyss;
+            bool leftOuter = cur == runStart && chunkWorld.Generator.SampleTile(cur - 1, ty).Biome == BiomeKind.SkyAbyss;
+            bool rightOuter = lobeEnd == runEnd && chunkWorld.Generator.SampleTile(lobeEnd + 1, ty).Biome == BiomeKind.SkyAbyss;
             float leftBevel = leftOuter ? tileSize * 0.28f : 0f;
             float rightBevel = rightOuter ? tileSize * 0.28f : 0f;
 
@@ -605,7 +605,7 @@ internal static class SkyCloudRenderer
             batch.FillTriangle(bl, midBottom, cragTip, s_keelFacet, s_keelMid, s_keelMist);
             batch.FillTriangle(midBottom, br, cragTip, s_keelMid, s_keelDark, s_keelMist);
 
-            if (edgeBiome == BiomeType.AlpinePeaks && (h % 3u) == 0u)
+            if (edgeBiome == BiomeKind.AlpinePeaks && (h % 3u) == 0u)
             {
                 Vector2 cBase = Vector2.Lerp(bl, midBottom, 0.45f);
                 Vector2 cTip = Vector2.Lerp(cBase, cragTip, 0.52f);
@@ -617,7 +617,7 @@ internal static class SkyCloudRenderer
                 batch.FillRadialGradient(cragTip + new Vector2(0f, -4f), tileSize * 0.95f, s_keelMistPuff, s_transparent, segments: 12, scaleY: 0.48f);
             }
 
-            if (edgeBiome is BiomeType.LushPlains or BiomeType.BlossomWoods && ((h >> 12) % 3u) == 0u)
+            if (edgeBiome is BiomeKind.LushPlains or BiomeKind.BlossomWoods && ((h >> 12) % 3u) == 0u)
             {
                 float sway = MathF.Sin((animTime * 1.8f) + (cur * 0.6f)) * 2.6f;
                 float vineX = lx + (spanW * 0.5f);
@@ -625,7 +625,7 @@ internal static class SkyCloudRenderer
                 Vector2 vStart = new(vineX, yTop);
                 Vector2 vEnd = new(vineX + sway, yTop + vineLen);
                 batch.DrawLine(vStart, vEnd, s_vineColor, 1.6f);
-                if (edgeBiome == BiomeType.BlossomWoods)
+                if (edgeBiome == BiomeKind.BlossomWoods)
                 {
                     batch.FillCircle(vEnd, 2.0f, s_vineBlossom, segments: 6);
                 }
@@ -658,12 +658,12 @@ internal static class SkyCloudRenderer
         {
             for (int tx = minTx; tx <= maxTx; tx++)
             {
-                if (chunkWorld.Generator.SampleTile(tx, ty).Biome != BiomeType.ShallowWater)
+                if (chunkWorld.Generator.SampleTile(tx, ty).Biome != BiomeKind.ShallowWater)
                 {
                     continue;
                 }
 
-                if (chunkWorld.Generator.SampleTile(tx, ty + 1).Biome != BiomeType.SkyAbyss)
+                if (chunkWorld.Generator.SampleTile(tx, ty + 1).Biome != BiomeKind.SkyAbyss)
                 {
                     continue;
                 }
@@ -761,8 +761,8 @@ internal static class SkyCloudRenderer
 
                 int tx = (int)MathF.Floor(wx / tileSize);
                 int ty = (int)MathF.Floor(wy / tileSize);
-                BiomeType b = chunkWorld.Generator.SampleTile(tx, ty).Biome;
-                if (b is not (BiomeType.BlossomWoods or BiomeType.LushPlains))
+                BiomeKind b = chunkWorld.Generator.SampleTile(tx, ty).Biome;
+                if (b is not (BiomeKind.BlossomWoods or BiomeKind.LushPlains))
                 {
                     continue;
                 }
@@ -816,8 +816,8 @@ internal static class SkyCloudRenderer
                 float py = (cy * CellSize) + ((h >> 7) & 0x7Fu) + (MathF.Cos((animTime * 1.15f) + phase) * 11f);
                 int tx = (int)MathF.Floor(px / tileSize);
                 int ty = (int)MathF.Floor(py / tileSize);
-                BiomeType b = chunkWorld.Generator.SampleTile(tx, ty).Biome;
-                if (b is not (BiomeType.BlossomWoods or BiomeType.LushPlains or BiomeType.ShallowWater))
+                BiomeKind b = chunkWorld.Generator.SampleTile(tx, ty).Biome;
+                if (b is not (BiomeKind.BlossomWoods or BiomeKind.LushPlains or BiomeKind.ShallowWater))
                 {
                     continue;
                 }
@@ -865,7 +865,7 @@ internal static class SkyCloudRenderer
                     continue;
                 }
 
-                if (prop.Type is not (MapPropType.CrystalCluster or MapPropType.GlacialCrystal or MapPropType.AncientShrine))
+                if (prop.Type is not (MapPropKind.CrystalCluster or MapPropKind.GlacialCrystal or MapPropKind.AncientShrine))
                 {
                     continue;
                 }
@@ -877,7 +877,7 @@ internal static class SkyCloudRenderer
                     continue;
                 }
 
-                bool isShrine = prop.Type == MapPropType.AncientShrine;
+                bool isShrine = prop.Type == MapPropKind.AncientShrine;
                 ColorRgba moteCol = isShrine ? s_shrineMote : s_crystalMote;
                 float baseRadius = isShrine ? 22f : 15f;
                 float phase = (px * 0.05f) + (py * 0.03f);
@@ -931,7 +931,7 @@ internal static class SkyCloudRenderer
         {
             for (int tx = minTx; tx <= maxTx; tx++)
             {
-                if (!buildings.TryGetStructure(tx, ty, out StructureTile st) || st.IsDestroyed || st.Type != StructureType.RoofPillar)
+                if (!buildings.TryGetStructure(tx, ty, out StructureTile st) || st.IsDestroyed || st.Type != StructureKind.RoofPillar)
                 {
                     continue;
                 }

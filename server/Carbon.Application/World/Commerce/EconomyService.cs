@@ -12,10 +12,10 @@ using Carbon.Economy.Currency;
 using Carbon.Economy.Death;
 using Carbon.Economy.Loot;
 using Carbon.Economy;
-using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
 using Carbon.Primitives.Random;
+using Carbon.Progression.Actors;
 
 namespace Carbon.Application.World.Commerce;
 
@@ -76,7 +76,7 @@ internal sealed class EconomyService
     /// Rolls the config loot table of a killed monster and drops everything near the corpse: the item stacks and one pile
     /// each of gold and diamonds. The drops are reserved for <paramref name="killer"/> for
     /// <c>economy.json → groundLoot.ownerProtectionSeconds</c> and despawn after <c>killLootLifetimeSeconds</c>; picking a
-    /// pile up credits the wallet (<see cref="GroundLootPickup.TryPickup"/>).
+    /// pile up credits the wallet (<see cref="GroundLootPickupService.TryPickup"/>).
     /// </summary>
     /// <remarks><paramref name="tableId"/> is the monster definition's <c>lootTableId</c> (falls back to <see cref="ResolveLootTableId"/>).</remarks>
     /// <returns><see langword="false"/> when no economy or table applies (caller falls back to legacy drops).</returns>
@@ -145,7 +145,7 @@ internal sealed class EconomyService
             return 0L;
         }
 
-        DeathPenaltyRules rules = economy.Config.DeathPenalty;
+        DeathPenaltyConfig rules = economy.Config.DeathPenalty;
         long loss = DeathGoldPenalty.ComputeLoss(rules, victim.Wallet.Gold, victim.Level);
         if (loss <= 0L)
         {
@@ -186,6 +186,6 @@ internal sealed class EconomyService
     }
 
     /// <summary>Builds the claim of a kill at <paramref name="tick"/>: owner protection and ground lifetime from config.</summary>
-    private LootClaim CreateKillClaim(GroundLootRules rules, ConnectedPlayerSession killer, ulong tick) =>
+    private LootClaim CreateKillClaim(GroundLootConfig rules, ConnectedPlayerSession killer, ulong tick) =>
         LootClaim.FromRules(rules, killer.CharacterId, killer.PlayerNetworkId, tick, _tickRate);
 }

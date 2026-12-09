@@ -22,7 +22,7 @@ public sealed class LandmarkAndHydrologyRulesTests
             for (int sx = -4; sx <= 4; sx++)
             {
                 PointOfInterest poi = generator.Landmarks.GetSite(sx, sy);
-                if (poi.Type == PointOfInterestType.None)
+                if (poi.Type == PointOfInterestKind.None)
                 {
                     continue;
                 }
@@ -33,23 +33,23 @@ public sealed class LandmarkAndHydrologyRulesTests
 
                 switch (poi.Type)
                 {
-                    case PointOfInterestType.RiverVillage:
+                    case PointOfInterestKind.RiverVillage:
                         villages++;
                         Assert.Equal(0, tile.HeightLevel);
                         Assert.InRange(river, 10f, 22f); // near water, but far enough that the spacious village stays dry (ADR-027)
                         break;
-                    case PointOfInterestType.MountainShrine:
+                    case PointOfInterestKind.MountainShrine:
                         Assert.Equal(2, tile.HeightLevel);
                         Assert.True(generator.Landmarks.GetLayout(sx, sy).Plots.Length > 0);
                         break;
-                    case PointOfInterestType.DesertVillage:
-                    case PointOfInterestType.SnowVillage:
-                    case PointOfInterestType.SwampVillage:
+                    case PointOfInterestKind.DesertVillage:
+                    case PointOfInterestKind.SnowVillage:
+                    case PointOfInterestKind.SwampVillage:
                         villages++;
                         Assert.Equal(0, tile.HeightLevel);
                         Assert.InRange(river, 10f, 22f);
                         break;
-                    case PointOfInterestType.None:
+                    case PointOfInterestKind.None:
                     default:
                         break;
                 }
@@ -72,7 +72,7 @@ public sealed class LandmarkAndHydrologyRulesTests
             for (int sx = -Half; sx < Half; sx++)
             {
                 PointOfInterest a = generator.Landmarks.GetSite(sx, sy);
-                if (a.Type == PointOfInterestType.None)
+                if (a.Type == PointOfInterestKind.None)
                 {
                     continue;
                 }
@@ -83,7 +83,7 @@ public sealed class LandmarkAndHydrologyRulesTests
                     for (int dx = -1; dx <= 1; dx++)
                     {
                         PointOfInterest b = generator.Landmarks.GetSite(sx + dx, sy + dy);
-                        if ((dx == 0 && dy == 0) || b.Type == PointOfInterestType.None)
+                        if ((dx == 0 && dy == 0) || b.Type == PointOfInterestKind.None)
                         {
                             continue;
                         }
@@ -110,7 +110,7 @@ public sealed class LandmarkAndHydrologyRulesTests
             for (int sx = -4; sx <= 4; sx++)
             {
                 PointOfInterest poi = generator.Landmarks.GetSite(sx, sy);
-                if (poi.Type == PointOfInterestType.None)
+                if (poi.Type == PointOfInterestKind.None)
                 {
                     continue;
                 }

@@ -3,13 +3,13 @@
 using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Desktop.Rendering.Atmospherics;
-using Carbon.Desktop.Rendering.World;
 using Carbon.Maps.Building;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Streaming;
 using FluentAssertions;
 using Xunit;
+using Carbon.Desktop.Rendering.World.Terrain;
 
 namespace Carbon.Desktop.Tests;
 
@@ -127,16 +127,16 @@ public sealed class RoofRendererTests
         Box(grid, 10, 10, 18, 14);
         for (int y = 11; y <= 13; y++)
         {
-            Place(grid, y == 12 ? StructureType.WoodDoor : StructureType.WoodWall, 14, y);
+            Place(grid, y == 12 ? StructureKind.WoodDoor : StructureKind.WoodWall, 14, y);
         }
 
-        Place(grid, StructureType.WoodDoor, 12, 14);
+        Place(grid, StructureKind.WoodDoor, 12, 14);
         Box(grid, 21, 10, 25, 14);
-        Place(grid, StructureType.WoodDoor, 23, 14);
+        Place(grid, StructureKind.WoodDoor, 23, 14);
         if (smithy)
         {
-            Place(grid, StructureType.Stove, 24, 11);
-            Place(grid, StructureType.ForgeAnvil, 22, 11);
+            Place(grid, StructureKind.Stove, 24, 11);
+            Place(grid, StructureKind.ForgeAnvil, 22, 11);
         }
 
         float tile = world.TileSize;
@@ -149,18 +149,18 @@ public sealed class RoofRendererTests
     {
         for (int x = x0; x <= x1; x++)
         {
-            Place(grid, StructureType.WoodWall, x, y0);
-            Place(grid, StructureType.WoodWall, x, y1);
+            Place(grid, StructureKind.WoodWall, x, y0);
+            Place(grid, StructureKind.WoodWall, x, y1);
         }
 
         for (int y = y0 + 1; y < y1; y++)
         {
-            Place(grid, StructureType.WoodWall, x0, y);
-            Place(grid, StructureType.WoodWall, x1, y);
+            Place(grid, StructureKind.WoodWall, x0, y);
+            Place(grid, StructureKind.WoodWall, x1, y);
         }
     }
 
-    private static void Place(BuildingGrid grid, StructureType type, int x, int y)
+    private static void Place(BuildingGrid grid, StructureKind type, int x, int y)
     {
         s_structures.TryGet(type, out StructureDefinition definition).Should().BeTrue();
         StructureTile tile = definition.CreateTile();

@@ -51,7 +51,7 @@ public sealed class SpriteAnimator
     /// <summary>
     /// Occurs when an animation frame with an event tag is activated.
     /// </summary>
-    public event AnimationCustomEventCallback? EventTriggered;
+    public event AnimationEventCallback? EventTriggered;
 
     #endregion Events
 

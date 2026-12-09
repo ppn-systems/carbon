@@ -11,6 +11,7 @@ using Carbon.Maps.Props;
 using Carbon.Primitives.Random;
 using FluentAssertions;
 using Xunit;
+using Carbon.Maps.Props.Growth;
 
 namespace Carbon.Host.Tests;
 
@@ -76,7 +77,7 @@ public sealed class TreeGrowthWorldTests
         f.Probe(x, y).Should().Be((true, TreeGrowthStage.Young), "only a mature tree leaves a stump (ADR-040 D1 amendment)");
         f.Step(60 * TickRate);
         f.Probe(x, y).Destroyed.Should().BeTrue("a felled young tree never regrows");
-        f.World.TryPlaceStructure(RegrowthWorldFixture.Conn, x, y, StructureType.WoodFloor).Status.Should().Be(OpStatus.Ok, "the tile is free");
+        f.World.TryPlaceStructure(RegrowthWorldFixture.Conn, x, y, StructureKind.WoodFloor).Status.Should().Be(OpStatus.Ok, "the tile is free");
     }
 
     [Fact]
@@ -96,7 +97,7 @@ public sealed class TreeGrowthWorldTests
         f.DroppedQuantity(StarterGameCatalog.WoodLog).Should().Be(0);
         f.Step(60 * TickRate);
         f.Probe(x, y).Destroyed.Should().BeTrue("nothing regrows on the tile");
-        f.World.TryPlaceStructure(RegrowthWorldFixture.Conn, x, y, StructureType.WoodFloor).Status.Should().Be(OpStatus.Ok, "the tile is free");
+        f.World.TryPlaceStructure(RegrowthWorldFixture.Conn, x, y, StructureKind.WoodFloor).Status.Should().Be(OpStatus.Ok, "the tile is free");
     }
 
     [Fact]
@@ -171,10 +172,10 @@ public sealed class TreeGrowthWorldTests
         using RegrowthWorldFixture f = await RegrowthWorldFixture.CreateAsync(RegrowthWorldFixture.Rules(), x, y, ItemSlot.Empty).ConfigureAwait(true);
         _ = f.StrikeUntil(x, y, p => p.Stage == TreeGrowthStage.Stump);
 
-        f.World.TryPlaceStructure(RegrowthWorldFixture.Conn, x, y, StructureType.WoodFloor).Status.Should().NotBe(OpStatus.Ok, "a stump blocks building: dig it up first");
+        f.World.TryPlaceStructure(RegrowthWorldFixture.Conn, x, y, StructureKind.WoodFloor).Status.Should().NotBe(OpStatus.Ok, "a stump blocks building: dig it up first");
 
         _ = f.StrikeUntil(x, y, p => p.Destroyed);
-        f.World.TryPlaceStructure(RegrowthWorldFixture.Conn, x, y, StructureType.WoodFloor).Status.Should().Be(OpStatus.Ok, "a dug-up stump leaves the tile clear for building");
+        f.World.TryPlaceStructure(RegrowthWorldFixture.Conn, x, y, StructureKind.WoodFloor).Status.Should().Be(OpStatus.Ok, "a dug-up stump leaves the tile clear for building");
     }
 
     [Fact]
@@ -190,7 +191,7 @@ public sealed class TreeGrowthWorldTests
     }
 
     private static (int X, int Y) FindTree() =>
-        RegrowthWorldFixture.FindProp(p => p.Type == MapPropType.OakTree && p.Destructibility.HarvestTier <= 1, outsideClearing: true);
+        RegrowthWorldFixture.FindProp(p => p.Type == MapPropKind.OakTree && p.Destructibility.HarvestTier <= 1, outsideClearing: true);
 
     private static ulong TileKey(int x, int y) => ((ulong)(uint)x << 32) | (uint)y;
 

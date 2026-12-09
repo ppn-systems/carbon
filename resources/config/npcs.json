@@ -1,0 +1,69 @@
+{
+  "version": 1,
+  "npcs": [
+    {
+      "archetypeId": 201,
+      "code": "village_guard",
+      "name": "Village Guard",
+      "level": 10,
+      "radius": 8.0,
+      "capabilities": ["TownGuard"]
+    },
+    {
+      "archetypeId": 203,
+      "code": "shrine_keeper",
+      "name": "Shrine Keeper",
+      "level": 12,
+      "radius": 8.0,
+      "capabilities": ["Shrine"]
+    },
+    {
+      "archetypeId": 204,
+      "code": "master_blacksmith",
+      "name": "Master Blacksmith",
+      "level": 15,
+      "radius": 8.5,
+      "capabilities": ["ForgeArtisan", "Trader"]
+    },
+    {
+      "archetypeId": 205,
+      "code": "village_merchant",
+      "name": "Village Merchant",
+      "level": 8,
+      "radius": 8.0,
+      "capabilities": ["Trader"]
+    },
+    {
+      "archetypeId": 206,
+      "code": "general_trader",
+      "name": "General Trader",
+      "level": 8,
+      "radius": 8.0,
+      "capabilities": ["Trader"]
+    },
+    {
+      "archetypeId": 207,
+      "code": "ore_broker",
+      "name": "Ore Broker",
+      "level": 10,
+      "radius": 8.0,
+      "capabilities": ["Trader"]
+    },
+    {
+      "archetypeId": 208,
+      "code": "provisioner",
+      "name": "Food Provisioner",
+      "level": 8,
+      "radius": 8.0,
+      "capabilities": ["Trader"]
+    },
+    {
+      "archetypeId": 209,
+      "code": "scroll_merchant",
+      "name": "Scroll Merchant",
+      "level": 12,
+      "radius": 8.0,
+      "capabilities": ["Trader"]
+    }
+  ]
+}

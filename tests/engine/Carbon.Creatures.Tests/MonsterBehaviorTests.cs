@@ -15,6 +15,7 @@ using Carbon.Simulation.World;
 using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
+using Carbon.Creatures.Spawning.Config;
 
 namespace Carbon.Creatures.Tests;
 
@@ -147,7 +148,7 @@ public sealed class MonsterBehaviorTests
                 this.World,
                 _catalog,
                 _config,
-                new FixedBiomeSampler(BiomeType.LushPlains),
+                new FixedBiomeSampler(BiomeKind.LushPlains),
                 Vector2.Zero,
                 entropy: TestGameplayKeys.Entropy(7UL),
                 effects: new TestCreatureAttackEffects());

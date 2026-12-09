@@ -40,7 +40,7 @@ public static class SkyhavenLayout
         ArgumentNullException.ThrowIfNull(structures);
 
         (int bx, int by) = FindFlatBalloonPad(world, spawnTile);
-        PlaceStructure(world, structures, bx, by, StructureType.AirshipBalloon);
+        PlaceStructure(world, structures, bx, by, StructureKind.AirshipBalloon);
     }
 
     private static (int X, int Y) FindFlatBalloonPad(ChunkWorld2D world, (int X, int Y) spawnTile)
@@ -72,7 +72,7 @@ public static class SkyhavenLayout
     private static bool IsFlatDryPad(ChunkWorld2D world, int cx, int cy)
     {
         MapTile center = world.Generator.SampleTile(cx, cy);
-        if (center.IsSolid || center.Biome is BiomeType.DeepOcean or BiomeType.ShallowWater or BiomeType.SkyAbyss)
+        if (center.IsSolid || center.Biome is BiomeKind.DeepOcean or BiomeKind.ShallowWater or BiomeKind.SkyAbyss)
         {
             return false;
         }
@@ -84,7 +84,7 @@ public static class SkyhavenLayout
                 int tx = cx + dx;
                 int ty = cy + dy;
                 MapTile t = world.Generator.SampleTile(tx, ty);
-                if (t.IsSolid || t.HeightLevel != center.HeightLevel || t.Biome is BiomeType.DeepOcean or BiomeType.ShallowWater or BiomeType.SkyAbyss)
+                if (t.IsSolid || t.HeightLevel != center.HeightLevel || t.Biome is BiomeKind.DeepOcean or BiomeKind.ShallowWater or BiomeKind.SkyAbyss)
                 {
                     return false;
                 }
@@ -105,8 +105,8 @@ public static class SkyhavenLayout
         StructureCatalog structures,
         int tileX,
         int tileY,
-        StructureType type,
-        StructureType? floorBeneath = null)
+        StructureKind type,
+        StructureKind? floorBeneath = null)
     {
         if (!structures.TryGet(type, out StructureDefinition def))
         {
@@ -144,12 +144,12 @@ public static class SkyhavenLayout
                     continue;
                 }
 
-                StructureType existingFloor = floorBeneath
+                StructureKind existingFloor = floorBeneath
                     ?? (world.Buildings.TryGetStructure(px, py, out StructureTile existing) && existing.Category == StructureCategory.Floor
                         ? existing.Type
-                        : StructureType.None);
+                        : StructureKind.None);
                 world.Buildings.PlaceStructure(px, py, in tile);
-                if (existingFloor != StructureType.None || width > 1 || height > 1)
+                if (existingFloor != StructureKind.None || width > 1 || height > 1)
                 {
                     world.Construction.SetRecord(px, py, new StructureRecord(
                         StructureOwners.Village,

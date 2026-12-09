@@ -15,12 +15,12 @@ using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
-using Carbon.Maps.Building.Placement;
 using Carbon.Maps.Hydrology;
 using Carbon.Simulation.ECS.Components;
 using Carbon.Survival.Components;
 using Carbon.Survival.Events;
 using Carbon.Survival.Systems;
+using Carbon.Maps.Building.Rooms;
 
 namespace Carbon.Application.World;
 

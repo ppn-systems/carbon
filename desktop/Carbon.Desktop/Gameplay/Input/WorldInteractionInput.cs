@@ -17,6 +17,7 @@ using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
 using Carbon.Maps.Building.Structures;
+using Carbon.Progression.Actors;
 
 namespace Carbon.Desktop.Gameplay.Input;
 
@@ -89,7 +90,7 @@ internal sealed class WorldInteractionInput
 
         if (palette.IsDragging && !input.LeftMouseDown)
         {
-            if (palette.ToolMode == BuildToolMode.Place && palette.SelectedStructure != StructureType.None)
+            if (palette.ToolMode == BuildToolMode.Place && palette.SelectedStructure != StructureKind.None)
             {
                 BuildDragPlanner.CollectTiles(palette.DrawMode, palette.DragStartTileX, palette.DragStartTileY, aimTileX, aimTileY, _dragTiles);
                 if (_dragTiles.Count == 1)
@@ -136,7 +137,7 @@ internal sealed class WorldInteractionInput
             {
                 _ = _session.TryCastSkill(skillFromClick, this.ResolveSmartSkillAim());
             }
-            else if (palette.ToolMode == BuildToolMode.Place && palette.SelectedStructure != StructureType.None)
+            else if (palette.ToolMode == BuildToolMode.Place && palette.SelectedStructure != StructureKind.None)
             {
                 Vector2 aimWorld = _camera.ScreenToWorld(in mouseScreen);
                 int clickTileX = (int)MathF.Floor(aimWorld.X / tileSize);
@@ -209,7 +210,7 @@ internal sealed class WorldInteractionInput
                     {
                         palette.IsOpen = true;
                     }
-                    else if (TryGetHeldPlaceableType(_session, out StructureType heldStructure) && palette.Rotation != StructureRotation.North)
+                    else if (TryGetHeldPlaceableType(_session, out StructureKind heldStructure) && palette.Rotation != StructureRotation.North)
                     {
                         int clickTileX = (int)MathF.Floor(aimWorld.X / tileSize);
                         int clickTileY = (int)MathF.Floor(aimWorld.Y / tileSize);
@@ -252,7 +253,7 @@ internal sealed class WorldInteractionInput
 
         if (!rotatedThisFrame && input.SkillSlotPressed is byte slotIdx)
         {
-            Span<ushort> equipped = stackalloc ushort[Carbon.Items.Progression.CharacterProgressionState.MaxEquippedSkillSlots];
+            Span<ushort> equipped = stackalloc ushort[Carbon.Progression.Characters.CharacterProgressionState.MaxEquippedSkillSlots];
             _session.CopyEquippedSkillSlots(equipped);
             if (slotIdx < equipped.Length && equipped[slotIdx] != 0)
             {
@@ -332,10 +333,10 @@ internal sealed class WorldInteractionInput
     }
 
     private static bool IsPlacingBlueprint(IWorldSession session, BuildPaletteState palette) =>
-        (palette.ToolMode == BuildToolMode.Place && palette.SelectedStructure != StructureType.None) ||
+        (palette.ToolMode == BuildToolMode.Place && palette.SelectedStructure != StructureKind.None) ||
         TryGetHeldPlaceableType(session, out _);
 
-    private static bool TryGetHeldPlaceableType(IWorldSession session, out StructureType structureType)
+    private static bool TryGetHeldPlaceableType(IWorldSession session, out StructureKind structureType)
     {
         Span<ItemSlot> slots = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
         session.CopyInventorySlots(slots);
@@ -345,11 +346,11 @@ internal sealed class WorldInteractionInput
             def.Category == ItemCategory.Placeable &&
             def.PlaceableStructureType != 0)
         {
-            structureType = (StructureType)def.PlaceableStructureType;
+            structureType = (StructureKind)def.PlaceableStructureType;
             return true;
         }
 
-        structureType = StructureType.None;
+        structureType = StructureKind.None;
         return false;
     }
 

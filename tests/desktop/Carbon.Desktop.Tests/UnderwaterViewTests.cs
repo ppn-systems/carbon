@@ -5,19 +5,16 @@ using System.IO;
 using System.Numerics;
 using System.Text.Json;
 using System.Threading.Tasks;
-using Carbon.Contracts.Items.S2C;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Networking.Player;
 using Carbon.Desktop.Hud;
 using Carbon.Desktop.Hud.Character;
-using Carbon.Desktop.Hud.Inventory;
 using Carbon.Desktop.Hud.StatusEffects;
 using Carbon.Desktop.Rendering.Water;
 using Carbon.Desktop.Rendering.World;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Graphics.Batching.Common;
-using Carbon.Items.Progression;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Data;
 using Carbon.Maps.Generators;
@@ -27,6 +24,10 @@ using FluentAssertions;
 using NSubstitute;
 using Xunit;
 using Carbon.Desktop.Hud.Water;
+using Carbon.Desktop.Hud.Vitals;
+using Carbon.Progression.Skills;
+using Carbon.Desktop.Rendering.World.Terrain;
+using Carbon.Contracts.Entities.S2C;
 
 namespace Carbon.Desktop.Tests;
 
@@ -253,7 +254,7 @@ public sealed class UnderwaterViewTests
             for (int x = 2; x <= 15; x++)
             {
                 float depth = y is < 4 or > 12 || x <= 5 || x >= 13 ? 0f : x <= 7 ? 0.03f : x == 8 ? 0.07f : 0.15f;
-                BiomeType biome = depth > 0f ? WaterDepth.BiomeFor(WaterDepth.TierOf(depth)) : BiomeType.LushPlains;
+                BiomeKind biome = depth > 0f ? WaterDepth.BiomeFor(WaterDepth.TierOf(depth)) : BiomeKind.LushPlains;
                 float elevation = depth > 0f ? WaterDepth.ToElevation(depth) : 0.5f;
                 chunk.SetTile(x, y, new MapTile(biome, elevation, 0.5f, 0.5f, BiomeProperties.Get(biome).IsSolid, Variant: 0));
             }

@@ -5,6 +5,7 @@ using Carbon.Desktop.VectorArt;
 using Carbon.Desktop.VectorArt.Dtos;
 using FluentAssertions;
 using Xunit;
+using Carbon.Desktop.VectorArt.Compilation;
 
 namespace Carbon.Desktop.Tests;
 

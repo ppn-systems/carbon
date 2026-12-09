@@ -4,8 +4,8 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using Carbon.Desktop.Abstractions.Configuration;
 using Xunit;
+using Carbon.Desktop.Abstractions.Configuration.Ini;
 
 namespace Carbon.Architecture.Tests;
 

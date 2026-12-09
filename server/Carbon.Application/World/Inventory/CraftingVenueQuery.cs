@@ -3,11 +3,11 @@
 using System;
 using System.Numerics;
 using Carbon.Contracts.Common;
-using Carbon.Items.Catalog;
 using Carbon.Items.Crafting;
 using Carbon.Items.Repair;
 using Carbon.Maps.Building;
 using Carbon.Maps.Building.Structures;
+using Carbon.Progression.Actors;
 
 namespace Carbon.Application.World.Inventory;
 
@@ -37,8 +37,8 @@ internal sealed class CraftingVenueQuery
     {
         CraftingStation.None => true,
         CraftingStation.Forge => this.IsNearForgeStation(worldPos),
-        CraftingStation.Workbench => this.IsNearStructure(worldPos, StructureType.Workbench, StructureType.Workbench),
-        CraftingStation.Stove => this.IsNearStructure(worldPos, StructureType.Stove, StructureType.Campfire),
+        CraftingStation.Workbench => this.IsNearStructure(worldPos, StructureKind.Workbench, StructureKind.Workbench),
+        CraftingStation.Stove => this.IsNearStructure(worldPos, StructureKind.Stove, StructureKind.Campfire),
         CraftingStation.Alchemy => _hasNearbyNpc(worldPos, StationReach.NpcPx * StationReach.NpcPx, NpcCapabilities.Shrine),
         CraftingStation.Furnace => false, // furnace recipes are never instant crafts: the furnace smelts them over time (ADR-053)
         _ => false,
@@ -47,7 +47,7 @@ internal sealed class CraftingVenueQuery
     /// <summary>Gets whether a forge-artisan NPC or an intact forge anvil is within reach of <paramref name="worldPos"/>.</summary>
     public bool IsNearForgeStation(Vector2 worldPos) =>
         _hasNearbyNpc(worldPos, StationReach.NpcPx * StationReach.NpcPx, NpcCapabilities.ForgeArtisan) ||
-        this.IsNearStructure(worldPos, StructureType.ForgeAnvil, StructureType.ForgeAnvil);
+        this.IsNearStructure(worldPos, StructureKind.ForgeAnvil, StructureKind.ForgeAnvil);
 
     /// <summary>
     /// Gets the tier of the <paramref name="venue"/> in reach of <paramref name="worldPos"/> (ADR-028): a blacksmith
@@ -61,16 +61,16 @@ internal sealed class CraftingVenueQuery
         return venue switch
         {
             RepairVenue.Blacksmith => _hasNearbyNpc(worldPos, reach * reach, NpcCapabilities.ForgeArtisan) ? table.BlacksmithTier : 0,
-            RepairVenue.Station when this.IsNearStructure(worldPos, StructureType.ForgeAnvil, table.StationReachTiles) => table.ForgeAnvilTier,
-            RepairVenue.Station when this.IsNearStructure(worldPos, StructureType.Workbench, table.StationReachTiles) => table.WorkbenchTier,
+            RepairVenue.Station when this.IsNearStructure(worldPos, StructureKind.ForgeAnvil, table.StationReachTiles) => table.ForgeAnvilTier,
+            RepairVenue.Station when this.IsNearStructure(worldPos, StructureKind.Workbench, table.StationReachTiles) => table.WorkbenchTier,
             RepairVenue.None or RepairVenue.Station or RepairVenue.Blacksmith => 0,
             _ => 0,
         };
     }
 
-    private bool IsNearStructure(Vector2 worldPos, StructureType first, StructureType second) =>
+    private bool IsNearStructure(Vector2 worldPos, StructureKind first, StructureKind second) =>
         StationReach.IsNearStructure(_buildings, worldPos, _tileSize, first, second, StationReach.StructureTiles);
 
-    private bool IsNearStructure(Vector2 worldPos, StructureType type, int reachTiles) =>
+    private bool IsNearStructure(Vector2 worldPos, StructureKind type, int reachTiles) =>
         StationReach.IsNearStructure(_buildings, worldPos, _tileSize, type, type, reachTiles);
 }

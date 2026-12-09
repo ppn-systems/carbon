@@ -23,7 +23,7 @@ public sealed class ChunkDeltaAndDeterminismTests
     public void SetTileAtWorld_EditedTile_SurvivesChunkEviction()
     {
         ChunkWorld2D world = new(new ProceduralWorldGenerator(42UL));
-        MapTile edited = new(BiomeType.VolcanicAshland, 0.5f, 0.5f, 0.5f, IsSolid: true, Variant: 0);
+        MapTile edited = new(BiomeKind.VolcanicAshland, 0.5f, 0.5f, 0.5f, IsSolid: true, Variant: 0);
 
         world.SetTileAtWorld(10, 12, edited);
         world.UpdateAroundPosition(s_farAway, chunkRadius: 0, evictionRadius: 0);
@@ -56,7 +56,7 @@ public sealed class ChunkDeltaAndDeterminismTests
     {
         ChunkWorld2D world = new(new ProceduralWorldGenerator(42UL));
         _ = world.GetOrCreateChunk(0, 0);
-        MapTile edited = new(BiomeType.RedMesa, 0.6f, 0.6f, 0.2f, IsSolid: false, Variant: 1);
+        MapTile edited = new(BiomeKind.RedMesa, 0.6f, 0.6f, 0.2f, IsSolid: false, Variant: 1);
         ChunkDelta delta = new(0, 0);
         delta.SetTile(3, 4, edited);
 

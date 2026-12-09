@@ -5,7 +5,7 @@ using System.Collections.Generic;
 using Carbon.Contracts.Identity;
 using Carbon.Desktop.VectorArt.Animation;
 using Carbon.Graphics.Batching.Common;
-using Carbon.Items.Races;
+using Carbon.Progression.Races;
 
 namespace Carbon.Desktop.VectorArt.Characters;
 
@@ -33,7 +33,7 @@ public static class CharacterLookResolver
     /// <param name="palette">The palette (<see cref="CharacterPalette.Default"/> where the look names nothing).</param>
     /// <returns><see langword="true"/> when a rig was found.</returns>
     public static bool TryResolve(
-        IVectorArtStore art,
+        IVectorArtLibrary art,
         RaceCatalog? races,
         in CharacterLook look,
         out CompiledVectorRig? rig,

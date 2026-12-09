@@ -116,7 +116,7 @@ public sealed class WorldPersistenceFlushTests
         public FailOnceStores()
         {
             this.Chunks = Substitute.For<IChunkDeltaStore>();
-            _ = this.Chunks.SaveBatchAsync(Arg.Any<IReadOnlyList<PersistedChunkDelta>>(), Arg.Any<CancellationToken>()).Returns(call =>
+            _ = this.Chunks.SaveBatchAsync(Arg.Any<IReadOnlyList<ChunkDeltaRecord>>(), Arg.Any<CancellationToken>()).Returns(call =>
             {
                 if (this.ShouldFail && !_chunkFailed)
                 {
@@ -124,7 +124,7 @@ public sealed class WorldPersistenceFlushTests
                     throw new InvalidOperationException("chunk store down");
                 }
 
-                this.SavedChunks.AddRange(call.Arg<IReadOnlyList<PersistedChunkDelta>>().Select(d => (d.ChunkX, d.ChunkY)));
+                this.SavedChunks.AddRange(call.Arg<IReadOnlyList<ChunkDeltaRecord>>().Select(d => (d.ChunkX, d.ChunkY)));
                 return Task.CompletedTask;
             });
             this.Characters = Substitute.For<ICharacterStore>();

@@ -15,6 +15,6 @@ namespace Carbon.Survival.Serialization;
     UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow,
     UseStringEnumConverter = true)]
 [JsonSerializable(typeof(NeedsConfig))]
-[JsonSerializable(typeof(FoodDefinition[]))]
 [JsonSerializable(typeof(StaminaConfig))]
+[JsonSerializable(typeof(FoodDefinition[]))]
 internal sealed partial class SurvivalJsonContext : JsonSerializerContext;

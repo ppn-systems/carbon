@@ -4,9 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
-using Carbon.Abstractions.World;
 using Carbon.Contracts.Entities.S2C;
-using Carbon.Contracts.Items.S2C;
 using Microsoft.Extensions.Logging;
 using Nalix.Abstractions;
 using Nalix.Abstractions.Networking;
@@ -15,6 +13,8 @@ using Nalix.Codec.Pooling;
 using Nalix.Framework.Memory.Objects;
 using Nalix.Framework.Memory.Pools;
 using Nalix.Network.Connections;
+using Carbon.Abstractions.World.Snapshots;
+using Carbon.Host.Networking.Columns;
 
 namespace Carbon.Host.Networking;
 

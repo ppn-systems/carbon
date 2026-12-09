@@ -10,7 +10,7 @@ namespace Carbon.Maps.Building.Structures;
 /// Zero heap allocations.
 /// </summary>
 public readonly record struct StructureTile(
-    StructureType Type,
+    StructureKind Type,
     StructureMaterial Material,
     StructureCategory Category,
     PropDestructibility Destructibility,
@@ -27,13 +27,13 @@ public readonly record struct StructureTile(
     /// <summary>
     /// Gets a value indicating whether this tile currently contains an active constructed structure.
     /// </summary>
-    public bool IsOccupied => this.Type != StructureType.None;
+    public bool IsOccupied => this.Type != StructureKind.None;
 
     /// <summary>
     /// Gets a value indicating whether this structure acts as an impassable physical collision obstacle on Layer 2.
     /// </summary>
     public bool IsSolid =>
-        this.Type is not (StructureType.WoodFence or StructureType.Barricade or StructureType.SpikeTrap) &&
+        this.Type is not (StructureKind.WoodFence or StructureKind.Barricade or StructureKind.SpikeTrap) &&
         this.Category switch
         {
             StructureCategory.Wall => !this.Destructibility.IsDestroyed,
@@ -100,36 +100,36 @@ public readonly record struct StructureTile(
     /// <summary>
     /// Creates a constructible wall blueprint instance.
     /// </summary>
-    public static StructureTile CreateWall(StructureType type, StructureMaterial material, float durability = 150f, byte harvestTier = 1) =>
+    public static StructureTile CreateWall(StructureKind type, StructureMaterial material, float durability = 150f, byte harvestTier = 1) =>
         new(type, material, StructureCategory.Wall, PropDestructibility.Create(durability, harvestTier), DoorState.Closed, WallConnectivityMask.None, false, 0f);
 
     /// <summary>
     /// Creates a constructible door passage blueprint instance.
     /// </summary>
-    public static StructureTile CreateDoor(StructureType type, StructureMaterial material, float durability = 100f, byte harvestTier = 1) =>
+    public static StructureTile CreateDoor(StructureKind type, StructureMaterial material, float durability = 100f, byte harvestTier = 1) =>
         new(type, material, StructureCategory.Door, PropDestructibility.Create(durability, harvestTier), DoorState.Closed, WallConnectivityMask.None, false, 0.9f);
 
     /// <summary>
     /// Creates a constructible floor planking / tiling instance.
     /// </summary>
-    public static StructureTile CreateFloor(StructureType type, StructureMaterial material, float moveSpeedMultiplier = 1.15f) =>
+    public static StructureTile CreateFloor(StructureKind type, StructureMaterial material, float moveSpeedMultiplier = 1.15f) =>
         new(type, material, StructureCategory.Floor, PropDestructibility.Create(50f, 0), DoorState.Closed, WallConnectivityMask.None, false, moveSpeedMultiplier);
 
     /// <summary>
     /// Creates a constructible roof pillar support column instance.
     /// </summary>
     public static StructureTile CreatePillar(StructureMaterial material, float durability = 300f) =>
-        new(StructureType.RoofPillar, material, StructureCategory.Pillar, PropDestructibility.Create(durability, 1), DoorState.Closed, WallConnectivityMask.None, true, 0f);
+        new(StructureKind.RoofPillar, material, StructureCategory.Pillar, PropDestructibility.Create(durability, 1), DoorState.Closed, WallConnectivityMask.None, true, 0f);
 
     /// <summary>
     /// Creates an interactive workstation tile instance (e.g. blacksmith forge anvil).
     /// </summary>
-    public static StructureTile CreateStation(StructureType type, StructureMaterial material, float durability = 350f, byte harvestTier = 2) =>
+    public static StructureTile CreateStation(StructureKind type, StructureMaterial material, float durability = 350f, byte harvestTier = 2) =>
         new(type, material, StructureCategory.Station, PropDestructibility.Create(durability, harvestTier), DoorState.Closed, WallConnectivityMask.None, false, 0f);
 
     /// <summary>
     /// Creates a furniture or defense tile instance (e.g. chest, bed, barricade, spike trap).
     /// </summary>
-    public static StructureTile CreateFurniture(StructureType type, StructureMaterial material, float durability = 80f, byte harvestTier = 1, float moveSpeedMultiplier = 0f) =>
+    public static StructureTile CreateFurniture(StructureKind type, StructureMaterial material, float durability = 80f, byte harvestTier = 1, float moveSpeedMultiplier = 0f) =>
         new(type, material, StructureCategory.Furniture, PropDestructibility.Create(durability, harvestTier), DoorState.Closed, WallConnectivityMask.None, false, moveSpeedMultiplier);
 }

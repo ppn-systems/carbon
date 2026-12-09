@@ -24,6 +24,7 @@ using Nalix.Codec.DataFrames;
 using Nalix.Framework.Memory.Objects;
 using NSubstitute;
 using Xunit;
+using Carbon.Abstractions.Session;
 using RecordingOutboundSink = Carbon.Host.Tests.AuthoritativeWorldMultiplayerTests.RecordingOutboundSink;
 
 namespace Carbon.Host.Tests;
@@ -47,7 +48,7 @@ public sealed class RimWorldPhase2BuildTests
         int doorTx = tx;
         int doorTy = ty + 1;
 
-        world.StructureCatalog.TryGet(StructureType.WoodDoor, out StructureDefinition doorDef).Should().BeTrue();
+        world.StructureCatalog.TryGet(StructureKind.WoodDoor, out StructureDefinition doorDef).Should().BeTrue();
         StructureTile closedDoor = doorDef.CreateTile();
         world.Chunks.Buildings.PlaceStructure(doorTx, doorTy, in closedDoor);
 
@@ -143,15 +144,15 @@ public sealed class RimWorldPhase2BuildTests
         int originY = (int)MathF.Floor(pos.Y / TileSize);
 
         // 1. Place and complete a WoodWall through authoritative placement + tick progression, then damage & repair it.
-        (int wallX, int wallY) = FindValidTile(world, originX, originY, StructureType.WoodWall);
-        world.TryPlaceStructure(BuilderConn, wallX, wallY, StructureType.WoodWall).Status.Should().Be(OpStatus.Ok);
+        (int wallX, int wallY) = FindValidTile(world, originX, originY, StructureKind.WoodWall);
+        world.TryPlaceStructure(BuilderConn, wallX, wallY, StructureKind.WoodWall).Status.Should().Be(OpStatus.Ok);
         for (int i = 0; i < 160; i++)
         {
             world.StepFixedTick();
         }
 
         world.Chunks.Buildings.TryGetStructure(wallX, wallY, out StructureTile builtWall).Should().BeTrue();
-        builtWall.Type.Should().Be(StructureType.WoodWall);
+        builtWall.Type.Should().Be(StructureKind.WoodWall);
         world.Chunks.Buildings.ApplyDamage(wallX, wallY, 40f, out StructureTile damaged).Should().BeTrue();
         damaged.CurrentDurability.Should().BeLessThan(damaged.MaxDurability);
 
@@ -165,15 +166,15 @@ public sealed class RimWorldPhase2BuildTests
         repaired.CurrentDurability.Should().Be(repaired.MaxDurability);
 
         // 2. Place and complete a minifiable Workbench (2x1), then uninstall it and verify full material refund without kit creation.
-        (int benchX, int benchY) = FindValidTile(world, originX, originY, StructureType.Workbench);
-        world.TryPlaceStructure(BuilderConn, benchX, benchY, StructureType.Workbench, StructureRotation.North).Status.Should().Be(OpStatus.Ok);
+        (int benchX, int benchY) = FindValidTile(world, originX, originY, StructureKind.Workbench);
+        world.TryPlaceStructure(BuilderConn, benchX, benchY, StructureKind.Workbench, StructureRotation.North).Status.Should().Be(OpStatus.Ok);
         for (int i = 0; i < 180; i++)
         {
             world.StepFixedTick();
         }
 
         world.Chunks.Buildings.TryGetStructure(benchX, benchY, out StructureTile builtBench).Should().BeTrue();
-        builtBench.Type.Should().Be(StructureType.Workbench);
+        builtBench.Type.Should().Be(StructureKind.Workbench);
 
         int logsBeforeUninstall = sink.SlotChanges.Last(s => s.ConnectionId == BuilderConn && s.ItemId == StarterGameCatalog.WoodLog).Quantity;
 
@@ -266,7 +267,7 @@ public sealed class RimWorldPhase2BuildTests
         world.TryEnterWorld(BuilderConn, record).Status.Should().Be(OpStatus.Ok);
     }
 
-    private static (int X, int Y) FindValidTile(AuthoritativeWorld world, int originX, int originY, StructureType type)
+    private static (int X, int Y) FindValidTile(AuthoritativeWorld world, int originX, int originY, StructureKind type)
     {
         ConstructionEngine checker = ConstructionEngine.ForWorld(world.Chunks, world.StructureCatalog, new BuildPermissionTable());
         for (int dy = -2; dy <= 2; dy++)
@@ -303,9 +304,9 @@ public sealed class RimWorldPhase2BuildTests
         Vector2 spawnPos = world.DefaultSpawnWorldPosition;
         int tx = (int)MathF.Floor(spawnPos.X / TileSize);
         int ty = (int)MathF.Floor(spawnPos.Y / TileSize);
-        (int wallX, int wallY) = FindValidTile(world, tx, ty, StructureType.WoodWall);
+        (int wallX, int wallY) = FindValidTile(world, tx, ty, StructureKind.WoodWall);
 
-        world.TryPlaceStructure(BuilderConn, wallX, wallY, StructureType.WoodWall).Status.Should().Be(OpStatus.Ok);
+        world.TryPlaceStructure(BuilderConn, wallX, wallY, StructureKind.WoodWall).Status.Should().Be(OpStatus.Ok);
         for (int i = 0; i < 160; i++)
         {
             world.StepFixedTick();

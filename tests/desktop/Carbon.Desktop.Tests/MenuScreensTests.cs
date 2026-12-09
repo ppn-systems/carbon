@@ -14,7 +14,7 @@ using Carbon.Desktop.Scenes;
 using Carbon.Graphics.Batching.Camera;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Scenes.Abstractions;
-using Carbon.Graphics.Scenes.Management;
+using Carbon.Graphics.Scenes.Director;
 using Carbon.Graphics.Windowing.Abstractions;
 using Carbon.Graphics.Windowing.Input;
 using FluentAssertions;
@@ -22,6 +22,9 @@ using NSubstitute;
 using Silk.NET.Input;
 using Xunit;
 using Carbon.Desktop.Ui.Menu;
+using Carbon.Graphics.Scenes.Transitions;
+using Carbon.Desktop.Abstractions.Configuration.Servers;
+using Carbon.Desktop.Abstractions.Configuration.Ini;
 
 namespace Carbon.Desktop.Tests;
 
@@ -47,7 +50,7 @@ public sealed class MenuScreensTests : IDisposable
         window.Width.Returns(1280);
         window.Height.Returns(720);
         window.Input.Returns(_input);
-        _scenes.When(m => m.ChangeScene(Arg.Any<IScene>(), Arg.Any<SceneTransitionData?>(), Arg.Any<float>()))
+        _scenes.When(m => m.ChangeScene(Arg.Any<IScene>(), Arg.Any<SceneTransitionPayload?>(), Arg.Any<float>()))
             .Do(call => _changes.Add((call.Arg<IScene>(), call.Arg<float>())));
         _context = new SceneContext(window, new Camera2D(1280f, 720f), _scenes);
         IniDocument servers = IniDocument.Parse("[server.home]\nname = Home Realm\nhost = 127.0.0.1\nport = 57207\n[server.far]\nname = Far Shore\nhost = 127.0.0.2\nport = 57207\n");

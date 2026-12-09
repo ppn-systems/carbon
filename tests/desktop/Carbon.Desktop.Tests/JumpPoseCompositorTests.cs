@@ -6,6 +6,7 @@ using Carbon.Desktop.Rendering.Effects;
 using Carbon.Desktop.VectorArt.Animation;
 using FluentAssertions;
 using Xunit;
+using Carbon.Desktop.VectorArt.Animation.Poses;
 
 namespace Carbon.Desktop.Tests;
 
@@ -64,7 +65,7 @@ public sealed class JumpPoseCompositorTests
     public void JumpMotionTracker_DetectsTakeoffAndLandingSquashTransitions()
     {
         JumpMotionTracker tracker = new();
-        JumpDustEffect dust = new();
+        JumpDustVfx dust = new();
         Vector2 footPos = new(100f, 100f);
 
         // Grounded baseline

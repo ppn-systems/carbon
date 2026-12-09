@@ -8,16 +8,20 @@ using Carbon.Combat.Damage;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
 using Carbon.Creatures.Definitions;
+using Carbon.Data.Registry;
 using Carbon.Economy.Currency;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
 using Carbon.Items.Enchanting;
-using Carbon.Items.Progression;
+using Carbon.Progression.Characters;
 using Carbon.Primitives.Random;
 using Carbon.Simulation.ECS.Components;
 using Carbon.Simulation.Networking;
 using Carbon.Simulation.World;
+using Carbon.Items.Catalog.Tools;
+using Carbon.Progression.Skills;
+using Carbon.Progression.Config;
 
 namespace Carbon.Application.World.Progression;
 
@@ -35,6 +39,7 @@ internal sealed class CharacterProgressionService
     private readonly Action<PlayerState> _markCharacterDirty;
     private readonly Action<PlayerState> _queueWalletSync;
     private readonly HashSet<ushort> _casterArchetypes;
+    private readonly Func<DefinitionRegistry<ushort, SkillDefinition>> _skills;
     private ProgressionConfig _config;
 
     /// <summary>Initializes a new instance of the <see cref="CharacterProgressionService"/> class.</summary>
@@ -46,6 +51,7 @@ internal sealed class CharacterProgressionService
     /// <param name="markCharacterDirty">Queues a character for persistence.</param>
     /// <param name="queueWalletSync">Queues a wallet sync after a paid reset.</param>
     /// <param name="entropy">Secret roll key source for evasion rolls (ADR-026).</param>
+    /// <param name="skills">Optional skill registry accessor (defaults to embedded skills).</param>
     public CharacterProgressionService(
         WorldSimulation simulation,
         ProgressionConfig config,
@@ -54,7 +60,8 @@ internal sealed class CharacterProgressionService
         Func<ulong> currentTick,
         Action<PlayerState> markCharacterDirty,
         Action<PlayerState> queueWalletSync,
-        IGameplayEntropy entropy)
+        IGameplayEntropy entropy,
+        Func<DefinitionRegistry<ushort, SkillDefinition>>? skills = null)
     {
         _simulation = simulation ?? throw new ArgumentNullException(nameof(simulation));
         _config = config ?? throw new ArgumentNullException(nameof(config));
@@ -65,6 +72,7 @@ internal sealed class CharacterProgressionService
         _queueWalletSync = queueWalletSync ?? throw new ArgumentNullException(nameof(queueWalletSync));
         _entropy = entropy ?? throw new ArgumentNullException(nameof(entropy));
         _casterArchetypes = BuildCasterArchetypes(monsters);
+        _skills = skills ?? (static () => SkillBookCatalog.Embedded);
     }
 
     /// <summary>Gets the progression tuning currently in use.</summary>
@@ -177,7 +185,7 @@ internal sealed class CharacterProgressionService
     {
         ArgumentNullException.ThrowIfNull(state);
         CharacterProgressionState prog = state.Progression;
-        if (!SkillCatalog.Skills.TryGet(skillId, out SkillDefinition? skillDef))
+        if (!_skills().TryGet(skillId, out SkillDefinition? skillDef))
         {
             return OpStatus.Invalid;
         }
@@ -243,7 +251,7 @@ internal sealed class CharacterProgressionService
         ArgumentNullException.ThrowIfNull(state);
         if (skillId != 0)
         {
-            if (!SkillCatalog.Skills.TryGet(skillId, out SkillDefinition? equipDef) || equipDef.IsPassive)
+            if (!_skills().TryGet(skillId, out SkillDefinition? equipDef) || equipDef.IsPassive)
             {
                 return OpStatus.Invalid;
             }

@@ -15,6 +15,8 @@ using Carbon.Items.Crafting;
 using Carbon.Items.Definitions;
 using Carbon.Items.Repair;
 using Carbon.Primitives.Random;
+using Carbon.Economy.Config.Modeling;
+using Carbon.Items.Catalog.Tools;
 
 namespace Carbon.Economy.Simulation;
 

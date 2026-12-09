@@ -15,7 +15,7 @@ namespace Carbon.Maps.Props;
 /// <param name="Secondary">Secondary RGBA colour.</param>
 /// <param name="MinFoliage">Minimum foliage density for this candidate.</param>
 public readonly record struct PropRule(
-    MapPropType Type,
+    MapPropKind Type,
     float MaxRoll,
     float Radius,
     bool IsSolid,

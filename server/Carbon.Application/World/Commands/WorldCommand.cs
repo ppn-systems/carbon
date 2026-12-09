@@ -15,7 +15,7 @@ internal readonly record struct WorldCommand(
     ulong ConnectionId,
     int TileX,
     int TileY,
-    StructureType StructureType,
+    StructureKind StructureType,
     StructureRotation Rotation,
     ushort Arg0,
     ushort Arg1,

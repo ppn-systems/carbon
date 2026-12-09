@@ -72,7 +72,7 @@ internal sealed class ReplicatedWorld
     /// Applies the queued changes in order on the calling (main) thread, under <see cref="Gate"/>. Chunk deltas are
     /// imported here; the other events go to <paramref name="handler"/>.
     /// </summary>
-    public void Drain(IWorldInboxHandler handler)
+    public void Drain(IWorldInboxSink handler)
     {
         if (_inbox.IsEmpty)
         {

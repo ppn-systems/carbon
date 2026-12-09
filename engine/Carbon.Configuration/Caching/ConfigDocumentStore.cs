@@ -12,11 +12,11 @@ namespace Carbon.Configuration.Caching;
 /// </summary>
 public sealed class ConfigDocumentStore
 {
-    private readonly IConfigCacheStorage _storage;
+    private readonly IConfigCacheStore _storage;
 
     /// <summary>Initializes a new instance of the <see cref="ConfigDocumentStore"/> class.</summary>
     /// <param name="storage">Underlying byte storage.</param>
-    public ConfigDocumentStore(IConfigCacheStorage storage)
+    public ConfigDocumentStore(IConfigCacheStore storage)
     {
         ArgumentNullException.ThrowIfNull(storage);
         _storage = storage;

@@ -21,6 +21,13 @@ public sealed class ServerTextNeutralityTests
         "ConfigDocument.Name",
         "ConfigManifest.Names",
 
+        // Server-synced community mod identifiers, manifest names/versions, and canonical asset paths (ADR-071).
+        "ModAssetChunk.Path",
+        "ModAssetManifest.ModIds",
+        "ModAssetManifest.ModNames",
+        "ModAssetManifest.ModVersions",
+        "ModAssetManifest.Paths",
+
         // World zone and generator identifiers (ADR-050; localized on client via worlds/biomes).
         "CharacterEnterWorld.WorldId",
         "CharacterEnterWorld.GeneratorKind",
