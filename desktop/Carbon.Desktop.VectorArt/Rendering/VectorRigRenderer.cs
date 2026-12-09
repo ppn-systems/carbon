@@ -135,6 +135,11 @@ public static class VectorRigRenderer
             DrawEnrageAura(batch, rig, in bones[(int)VectorBoneId.Body], footPosition, sx, sy, overlayTime, alpha);
         }
 
+        if ((overlays & (RigOverlay.BossPhaseOne | RigOverlay.BossPhaseTwo)) != 0)
+        {
+            DrawBossPhaseAura(batch, rig, in bones[(int)VectorBoneId.Body], footPosition, sx, sy, overlayTime, alpha, (overlays & RigOverlay.BossPhaseTwo) != 0);
+        }
+
         if ((overlays & RigOverlay.NightGlow) != 0)
         {
             DrawNightAura(batch, rig, in bones[(int)VectorBoneId.Body], footPosition, sx, sy, overlayTime, alpha);
@@ -177,7 +182,7 @@ public static class VectorRigRenderer
             DrawEquippedItemOnRig(batch, rig, equippedItem, footPosition, direction, uniformScale, mirrorX, in bones[(int)VectorBoneId.ArmFront], action, swingTimer, equipment.WeaponUpgradeLevel, stretch.X, stretch.Y, equipment.WeaponEnchantLines, overlayTime);
         }
 
-        if ((overlays & RigOverlay.NightGlow) != 0)
+        if ((overlays & (RigOverlay.NightGlow | RigOverlay.HostileEyes)) != 0)
         {
             DrawNightEyes(batch, rig, in bones[(int)VectorBoneId.Head], footPosition, sx, sy, isSide, isNorth, overlayTime, alpha);
         }
@@ -245,6 +250,20 @@ public static class VectorRigRenderer
             batch.FillCircle(new Vector2(x, y), MathF.Max(1.2f, unit * (1.3f - (phase * 0.7f))), Fade(new ColorRgba(253, 186, 116, a), alpha), 6);
             batch.FillCircle(new Vector2(x, y), MathF.Max(0.6f, unit * (0.6f - (phase * 0.3f))), Fade(new ColorRgba(254, 249, 195, a), alpha), 6);
         }
+    }
+
+    // Boss phase tint: a cold violet aura above 70% health, amber below it (the crimson enrage aura takes over at 45%).
+    private static void DrawBossPhaseAura(GeometryBatch batch, CompiledVectorRig rig, in BonePose body, Vector2 origin, float sx, float sy, float time, byte alpha, bool second)
+    {
+        Vector2 pivot = rig.GetBonePivot(VectorBoneId.Body);
+        Vector2 center = Transform(pivot, pivot, in body, origin, sx, sy, 1f, 0f);
+        float unit = MathF.Abs(sy);
+        float pulse = 0.9f + (0.1f * MathF.Sin(time * (second ? 5f : 2.2f)));
+        float radius = rig.DesignHeight * 0.55f * unit * pulse;
+        (byte r, byte g, byte b) = second ? ((byte)245, (byte)158, (byte)11) : ((byte)150, (byte)90, (byte)230);
+        batch.FillCircle(center, radius, Fade(new ColorRgba(r, g, b, 26), alpha), 28);
+        batch.FillCircle(center, radius * 0.7f, Fade(new ColorRgba(r, g, b, 22), alpha), 24);
+        batch.DrawCircle(center, radius, Fade(new ColorRgba(r, g, b, 120), alpha), 28, MathF.Max(1f, unit * 0.4f));
     }
 
     // Night / elite overlays are painted geometry on the rig only: they never register scene lights.

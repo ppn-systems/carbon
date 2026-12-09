@@ -34,6 +34,7 @@ internal sealed class MonsterTargetWidget
     private const float BarW = CardW - 84f;
 
     private readonly CachedText _title = new();
+    private readonly BossHealthBarWidget _bossBar = new();
     private RemoteEntityView _activeTarget;
     private RaceCatalog? _races;
     private CharacterPalette _palette = CharacterPalette.Default;
@@ -54,10 +55,19 @@ internal sealed class MonsterTargetWidget
 
         _isLocked = _hasTarget && _activeTarget.NetworkId != 0UL && _activeTarget.NetworkId == world.LockedTargetNetworkId;
         _races = world.Races.Current;
+
+        // A boss in view (targeted or nearby) swaps the small card for the wide boss bar.
+        RemoteEntityView? bossCandidate = _hasTarget ? _activeTarget : null;
+        _bossBar.Update(world, in bossCandidate);
+        if (_bossBar.IsVisible)
+        {
+            _hasTarget = false;
+        }
     }
 
     public void DrawSkin(SpriteBatch spriteBatch, NineSliceUiSkin skin, int viewportWidth)
     {
+        _bossBar.DrawSkin(spriteBatch, skin, viewportWidth);
         if (!_hasTarget)
         {
             return;
@@ -74,6 +84,7 @@ internal sealed class MonsterTargetWidget
 
     public void DrawGeometry(GeometryBatch batch, IVectorArtLibrary? art, int viewportWidth, float animTime)
     {
+        _bossBar.DrawGeometry(batch, viewportWidth, animTime);
         if (!_hasTarget)
         {
             return;
@@ -142,6 +153,7 @@ internal sealed class MonsterTargetWidget
 
     public void DrawText(SpriteBatch spriteBatch, GameFontSet fonts, IVectorArtLibrary? art, int viewportWidth)
     {
+        _bossBar.DrawText(spriteBatch, fonts, viewportWidth);
         if (!_hasTarget)
         {
             return;

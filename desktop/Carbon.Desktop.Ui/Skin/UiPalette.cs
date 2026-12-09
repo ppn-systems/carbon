@@ -26,13 +26,13 @@ public static class UiPalette
     public static readonly ColorRgba SlotSelectedFill = new(34, 42, 58, 250);
 
     /// <summary>Restrained steel outer frame border.</summary>
-    public static readonly ColorRgba BorderOuter = new(114, 126, 144, 235);
+    public static readonly ColorRgba BorderOuter = new(104, 106, 112, 235);
 
     /// <summary>Subtle muted divider and slot border.</summary>
-    public static readonly ColorRgba BorderSubtle = new(66, 76, 92, 220);
+    public static readonly ColorRgba BorderSubtle = new(62, 60, 62, 220);
 
     /// <summary>Warm muted brass accent used sparingly on active focus/selection.</summary>
-    public static readonly ColorRgba BorderActive = new(212, 186, 130, 255);
+    public static readonly ColorRgba BorderActive = new(190, 156, 98, 255);
 
     /// <summary>Primary crisp off-white UI text.</summary>
     public static readonly ColorRgba TextPrimary = new(236, 240, 245, 255);
