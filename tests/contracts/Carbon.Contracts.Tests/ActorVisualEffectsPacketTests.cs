@@ -15,8 +15,8 @@ namespace Carbon.Contracts.Tests;
 public sealed class ActorVisualEffectsPacketTests
 {
     [Fact]
-    public void WireProtocol_Version_IsAtLeast22() =>
-        Assert.True(WireProtocol.Version >= 22);
+    public void WireProtocol_Version_IsAtLeastOne() =>
+        Assert.True(WireProtocol.Version >= 1);
 
     [Fact]
     public void EntitySpawn_AndDeltaBatch_RoundTrip_PreservesVisualEffectMasks()

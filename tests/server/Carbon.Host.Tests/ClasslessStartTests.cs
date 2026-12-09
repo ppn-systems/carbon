@@ -95,13 +95,13 @@ public sealed class ClasslessStartTests : IDisposable
     }
 
     [Fact]
-    public async Task LoginAsync_ProtocolOneClient_IsRefusedSoItCannotSendTheOldCreatePacket()
+    public async Task LoginAsync_MismatchedProtocolClient_IsRefused()
     {
         _ = await this.RegisterAsync("oldclient").ConfigureAwait(true);
 
-        AuthOutcome outcome = await _auth.LoginAsync("oldclient", "secret-pass", protocolVersion: 1).ConfigureAwait(true);
+        AuthOutcome outcome = await _auth.LoginAsync("oldclient", "secret-pass", protocolVersion: WireProtocol.Version + 1).ConfigureAwait(true);
 
-        outcome.Status.Should().Be(AuthStatus.ProtocolMismatch, "protocol 1 clients still send a StartingClass byte");
+        outcome.Status.Should().Be(AuthStatus.ProtocolMismatch, "clients on another protocol version must be refused");
     }
 
     public void Dispose()

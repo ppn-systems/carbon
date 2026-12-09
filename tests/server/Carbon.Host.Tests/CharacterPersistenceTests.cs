@@ -42,11 +42,13 @@ public sealed class CharacterPersistenceTests
     }
 
     [Theory]
-    [InlineData((byte)1)]
+    [InlineData((byte)0)]
     [InlineData((byte)2)]
+    [InlineData((byte)3)]
+    [InlineData((byte)4)]
     public void LoadInventory_RetiredFormatBlob_GrantsTheStarterLoadoutAndFlagsIt(byte retiredVersion)
     {
-        // A dev database row written before inventory format v3: header (version, capacity, count) and no entries.
+        // A pre-release database row not matching inventory format v1: header (version, capacity, count) and no entries.
         byte[] blob = [retiredVersion, 40, 0, 0, 0];
         CharacterRecord old = Character() with { InventoryBlob = blob, Flags = CharacterTraits.None };
         InventoryContainer inventory = new(PlayerInventoryLayout.TotalCapacity);

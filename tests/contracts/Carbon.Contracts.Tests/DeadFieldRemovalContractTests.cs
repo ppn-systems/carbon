@@ -277,8 +277,8 @@ public sealed class DeadFieldRemovalContractTests
     }
 
     [Fact]
-    public void Version_IsAtLeastFiveSinceTheDeadFieldsLeftTheLayout() =>
-        Assert.True(WireProtocol.Version >= 5, $"protocol {WireProtocol.Version} still uses the layouts with the dead fields");
+    public void Version_IsAtLeastOneSinceTheDeadFieldsLeftTheLayout() =>
+        Assert.True(WireProtocol.Version >= 1, $"protocol {WireProtocol.Version} still uses the layouts with the dead fields");
 
     /// <summary>Bytes after the frame header, measured against a packet with no fields at all.</summary>
     private static int PayloadLength(byte[] frame)

@@ -109,7 +109,7 @@ public sealed class MonsterProcLevelWorldTests
         return (mob.Level, LevelOf(saved!.StatusEffects));
     }
 
-    // Saved as "v2;marked:<ms>:<stacks>:<level>" (ADR-036 D5).
+    // Saved as "v1;marked:<ms>:<stacks>:<level>" (ADR-073).
     private static byte LevelOf(string persisted)
     {
         string entry = persisted.Split(';').Single(e => e.StartsWith("marked:", StringComparison.Ordinal));

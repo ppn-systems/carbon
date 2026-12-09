@@ -13,11 +13,9 @@ namespace Carbon.Items.Serialization;
 /// </summary>
 public static class InventoryBinaryCodec
 {
-    private const byte FormatVersion = 4;
-    private const byte PreviousFormatVersion = 3;
+    private const byte FormatVersion = 1;
     private const int HeaderBytes = 5;
     private const int EntryBytes = 36;
-    private const int PreviousEntryBytes = 27;
 
     /// <summary>
     /// Serializes all non-empty slots in <paramref name="container"/> into a binary payload.
@@ -70,8 +68,7 @@ public static class InventoryBinaryCodec
 
     /// <summary>
     /// Attempts to deserialize <paramref name="data"/> into <paramref name="target"/>.
-    /// Accepts the current format (v4, with enchant lines, ADR-052) and v3 (the same entries without enchantments, so
-    /// saves from before enchanting keep their bags); any other payload is refused, and the caller treats the record as
+    /// Accepts the current format (v1, ADR-073); any other payload is refused, and the caller treats the record as
     /// having no inventory (<c>CharacterPersistenceService.LoadInventory</c> grants the starter loadout). Non-finite or negative
     /// durability loads as <c>0</c>, and a repeated slot index keeps its first entry.
     /// </summary>
@@ -82,14 +79,13 @@ public static class InventoryBinaryCodec
     {
         ArgumentNullException.ThrowIfNull(target);
 
-        if (data.Length < HeaderBytes || (data[0] != FormatVersion && data[0] != PreviousFormatVersion))
+        if (data.Length < HeaderBytes || data[0] != FormatVersion)
         {
             return false;
         }
 
-        int entryBytes = data[0] == FormatVersion ? EntryBytes : PreviousEntryBytes;
         ushort entryCount = BinaryPrimitives.ReadUInt16LittleEndian(data.Slice(3, 2));
-        if (data.Length < HeaderBytes + (entryCount * entryBytes))
+        if (data.Length < HeaderBytes + (entryCount * EntryBytes))
         {
             return false;
         }
@@ -115,10 +111,8 @@ public static class InventoryBinaryCodec
                 freshness = 0f;
             }
 
-            ItemEnchantments enchantments = entryBytes == EntryBytes
-                ? new ItemEnchantments(BinaryPrimitives.ReadUInt64LittleEndian(data.Slice(offset + 27, 8)), data[offset + 35])
-                : ItemEnchantments.None;
-            offset += entryBytes;
+            ItemEnchantments enchantments = new(BinaryPrimitives.ReadUInt64LittleEndian(data.Slice(offset + 27, 8)), data[offset + 35]);
+            offset += EntryBytes;
 
             // A repeated slot index keeps the first entry rather than silently overwriting it.
             if (slotIndex < target.Capacity && itemId > 0 && quantity > 0 && target.GetSlot(slotIndex).IsEmpty)

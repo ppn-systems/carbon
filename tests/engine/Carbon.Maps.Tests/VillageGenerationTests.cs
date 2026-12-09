@@ -21,7 +21,7 @@ namespace Carbon.Maps.Tests;
 public sealed class VillageGenerationTests
 {
     // Pins every village plot (generated footprint, furniture, origin, turns) and every paved tile of seed 42 over a 13x13
-    // site window (generator version 36, ADR-072: max 1 bed and 1 chest per house, door clearance for chests).
+    // site window (generator version 1 baseline, ADR-072/ADR-073: max 1 bed and 1 chest per house, door clearance for chests).
     // Update it only together with GeneratorVersion.
     private const ulong GoldenVillagePlotFingerprint = 5791462435534516963UL;
 

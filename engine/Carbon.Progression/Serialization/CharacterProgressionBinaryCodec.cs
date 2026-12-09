@@ -14,8 +14,7 @@ namespace Carbon.Progression.Serialization;
 /// </summary>
 public static class CharacterProgressionBinaryCodec
 {
-    private const byte LegacyFormatVersion = 1;
-    private const byte FormatVersion = 2;
+    private const byte FormatVersion = 1;
     private const int HeaderBytes = 12; // Version(1) + UnlockedSkillMask(8) + AttrCount(1) + SkillCount(2)
 
     /// <summary>Serializes <paramref name="state"/> into a compact little-endian byte payload.</summary>
@@ -125,7 +124,7 @@ public static class CharacterProgressionBinaryCodec
         }
 
         byte version = data[0];
-        if (data.Length < HeaderBytes || (version != LegacyFormatVersion && version != FormatVersion))
+        if (data.Length < HeaderBytes || version != FormatVersion)
         {
             return false;
         }
@@ -156,13 +155,9 @@ public static class CharacterProgressionBinaryCodec
             byte rank = data[offset + 2];
             offset += 3;
             target.SetSkillRank(skillId, rank);
-            if (version == LegacyFormatVersion && rank > 0)
-            {
-                _ = target.TryAutoAssignSkill(skillId);
-            }
         }
 
-        if (version >= FormatVersion && offset < data.Length)
+        if (offset < data.Length)
         {
             int equippedCount = data[offset++];
             if (offset + (equippedCount * 2) > data.Length)

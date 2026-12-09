@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System;
 using Carbon.Maps.Building.Furnaces;
 using Carbon.Maps.Building.Storage;
 using Carbon.Maps.Building.Structures;
@@ -10,7 +11,7 @@ using Xunit;
 
 namespace Carbon.Maps.Tests;
 
-/// <summary>ChunkDelta v9 chest persistence and generator migration tests (ADR-072).</summary>
+/// <summary>ChunkDelta v1 chest persistence and generator migration tests (ADR-072, ADR-073).</summary>
 public sealed class ChestDeltaCodecTests
 {
     private static readonly StructureCatalog s_structures = StructureCatalog.LoadEmbedded();
@@ -85,24 +86,22 @@ public sealed class ChestDeltaCodecTests
         migrated.Structures.Should().NotContainKey(ChunkDelta.ToLocalIndex(5, 6));
     }
 
-    [Fact]
-    public void Deserialize_Version8Payload_ReadsFurnacesAndLeavesChestsEmpty()
+    [Theory]
+    [InlineData((byte)0)]
+    [InlineData((byte)2)]
+    [InlineData((byte)8)]
+    [InlineData((byte)9)]
+    public void Deserialize_UnsupportedFormatVersion_ThrowsFormatException(byte version)
     {
         ChunkDelta source = new(0, 0);
         FurnaceState furnace = new() { InputItemId = 10, InputCount = 4, FuelItemId = 11, FuelCount = 2 };
         source.SetFurnace(1, 2, in furnace);
 
-        byte[] v9 = ChunkDeltaCodec.Serialize(source, currentTick: 50UL);
-        // ChunkDelta without any chests appends a final 2-byte ushort count (0) in v9;
-        // trimming those 2 bytes and stamping FormatVersion 8 yields a valid v8 payload.
-        byte[] v8 = v9[..^2];
-        v8[0] = 8;
+        byte[] payload = ChunkDeltaCodec.Serialize(source, currentTick: 50UL);
+        payload[0] = version;
 
-        ChunkDelta decoded = ChunkDeltaCodec.Deserialize(v8, currentTick: 50UL);
+        Action act = () => _ = ChunkDeltaCodec.Deserialize(payload, currentTick: 50UL);
 
-        decoded.TryGetFurnace(1, 2, out FurnaceState loadedFurnace).Should().BeTrue();
-        loadedFurnace.InputItemId.Should().Be(10);
-        loadedFurnace.InputCount.Should().Be(4);
-        decoded.Chests.Should().BeEmpty();
+        act.Should().Throw<FormatException>();
     }
 }

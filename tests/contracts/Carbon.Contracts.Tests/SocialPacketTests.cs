@@ -208,5 +208,5 @@ public sealed class SocialPacketTests
     }
 
     [Fact]
-    public void WireProtocol_Version_IsAtLeast21() => Assert.True(WireProtocol.Version >= 21); // ADR-066: social hub, presence metadata, guild directory & applications
+    public void WireProtocol_Version_IsAtLeastOne() => Assert.True(WireProtocol.Version >= 1); // ADR-073: v1 baseline
 }

@@ -83,7 +83,7 @@ public sealed class CommandPacketTests
     }
 
     [Fact]
-    public void WireProtocol_Version_IsAtLeast20() => Assert.True(WireProtocol.Version >= 20);
+    public void WireProtocol_Version_IsAtLeastOne() => Assert.True(WireProtocol.Version >= 1);
 
     [Fact]
     public void SidecarControlCommand_FormatAndTryParse_RoundTripsAndRejectsNoise()

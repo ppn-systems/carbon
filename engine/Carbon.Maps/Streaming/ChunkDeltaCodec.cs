@@ -16,12 +16,11 @@ using Carbon.Maps.Props.Growth;
 namespace Carbon.Maps.Streaming;
 
 /// <summary>
-/// Deterministic binary v9 codec for <see cref="ChunkDelta"/> persistence and replication (supports reading v8 rows).
+/// Deterministic binary v1 codec for <see cref="ChunkDelta"/> persistence and replication (ADR-073).
 /// </summary>
 internal static class ChunkDeltaCodec
 {
-    private const byte FormatVersion = 9;
-    private const byte PreviousFormatVersion = 8;
+    private const byte FormatVersion = 1;
     private const int HeaderSize = 1 + 2 + 4 + 4 + 4;
     private const int TileSize = 2 + 1 + 4 + 4 + 4 + 1 + 1 + 1;
     private const int PropSize = 2 + 1 + 4 + 4 + 1 + 4 + 2;
@@ -106,10 +105,10 @@ internal static class ChunkDeltaCodec
 
     public static ChunkDelta Deserialize(ReadOnlySpan<byte> data, ulong currentTick)
     {
-        if (data.Length < HeaderSize + 4 || (data[0] != FormatVersion && data[0] != PreviousFormatVersion))
+        if (data.Length < HeaderSize + 4 || data[0] != FormatVersion)
         {
-            throw new FormatException(data.Length > 0 && data[0] is > 0 and < PreviousFormatVersion
-                ? $"Chunk delta format {data[0]} is retired."
+            throw new FormatException(data.Length > 0 && data[0] != FormatVersion
+                ? $"Chunk delta format {data[0]} is not supported (expected {FormatVersion})."
                 : "Unknown or truncated chunk delta.");
         }
 
@@ -128,10 +127,7 @@ internal static class ChunkDeltaCodec
         o = ReadPlanted(delta, data, o);
         o = ReadNoRoof(delta, data, o);
         o = ReadFurnaces(delta, data, o);
-        if (data[0] == FormatVersion)
-        {
-            _ = ReadChests(delta, data, o);
-        }
+        _ = ReadChests(delta, data, o);
 
         delta.RestoreRevision(revision);
         return delta;

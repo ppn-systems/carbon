@@ -67,7 +67,7 @@ public sealed class SqlitePersistenceRoundTripTests
                 MaxMana = 110f,
                 CurrentStamina = 74f,
                 MaxStamina = 118f,
-                StatusEffects = "v2;poisoned:4000:2:3;rested:600000:1:1",
+                StatusEffects = "v1;poisoned:4000:2:3;rested:600000:1:1",
             };
             await characters.SaveBatchAsync([progressed]).ConfigureAwait(true);
 
@@ -81,7 +81,7 @@ public sealed class SqlitePersistenceRoundTripTests
                 c.MaxMana == 110f &&
                 c.CurrentStamina == 74f &&
                 c.MaxStamina == 118f &&
-                c.StatusEffects == "v2;poisoned:4000:2:3;rested:600000:1:1");
+                c.StatusEffects == "v1;poisoned:4000:2:3;rested:600000:1:1");
 
             CharacterRecord? unauthorizedLookup = await auth.FindOwnedCharacterAsync(Guid.NewGuid(), created.Character!.Id).ConfigureAwait(true);
             unauthorizedLookup.Should().BeNull();

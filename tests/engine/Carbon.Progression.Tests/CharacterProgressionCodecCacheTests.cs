@@ -98,7 +98,7 @@ public sealed class CharacterProgressionCodecCacheTests
 
         byte[] expected = new byte[12 + (attributes.Count * 3) + (skills.Count * 3) + 1 + (CharacterProgressionState.MaxEquippedSkillSlots * 2)];
         Span<byte> span = expected;
-        span[0] = 2;
+        span[0] = 1;
         BinaryPrimitives.WriteUInt64LittleEndian(span.Slice(1, 8), (ulong)state.UnlockedSkillMask);
         span[9] = (byte)attributes.Count;
         BinaryPrimitives.WriteUInt16LittleEndian(span.Slice(10, 2), (ushort)skills.Count);

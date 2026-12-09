@@ -53,7 +53,7 @@ public sealed class ChunkDeltaBootTests
 
         await boot.Should().NotThrowAsync("an old or corrupt row is dropped, never fatal");
         logger.Warnings.Should().HaveCount(2);
-        logger.Warnings[0].Should().Contain("chunk (1, 0)").And.Contain("format 3 is retired");
+        logger.Warnings[0].Should().Contain("chunk (1, 0)").And.Contain("format 3 is not supported");
         logger.Warnings[1].Should().Contain("chunk (2, 0)");
     }
 

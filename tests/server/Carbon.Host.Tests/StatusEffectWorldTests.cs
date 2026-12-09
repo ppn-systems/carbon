@@ -27,14 +27,14 @@ public sealed class StatusEffectWorldTests
     public void StepFixedTick_SavedBleeding_PulsesOnTheThirtiethTickAsATintedCombatHit()
     {
         (AuthoritativeWorld world, StatusRecordingSink sink) = CreateWorld();
-        EnterWorldOutcome entered = world.TryEnterWorld(1UL, Character(statusEffects: "bleeding:6000:2"));
+        EnterWorldOutcome entered = world.TryEnterWorld(1UL, Character(statusEffects: "v1;bleeding:6000:2:1"));
 
         Step(world, 29);
         sink.CombatHits.Should().NotContain(h => h.StatusEffectId == Bleeding, "bleeding pulses once per second");
 
         Step(world, 1);
         (ulong[] recipients, ulong defender, float damage, float remaining, ushort effect, byte level) = sink.CombatHits.Single(h => h.StatusEffectId == Bleeding);
-        (defender, effect, level).Should().Be((entered.PlayerNetworkId, Bleeding, 1), "a legacy row loads at level I");
+        (defender, effect, level).Should().Be((entered.PlayerNetworkId, Bleeding, 1));
         float expectedDamage = 0.024f * entered.MaxHealth;
         damage.Should().BeApproximately(expectedDamage, 1e-3f, "two stacks of 1.2% max HP");
         remaining.Should().BeApproximately(entered.CurrentHealth - expectedDamage, 1e-3f);
@@ -45,7 +45,7 @@ public sealed class StatusEffectWorldTests
     public void StepFixedTick_SavedBleedingLevelTwo_PulsesLevelTwoDamageAndSendsTheLevel()
     {
         (AuthoritativeWorld world, StatusRecordingSink sink) = CreateWorld();
-        EnterWorldOutcome entered = world.TryEnterWorld(1UL, Character(statusEffects: "v2;bleeding:6000:2:2"));
+        EnterWorldOutcome entered = world.TryEnterWorld(1UL, Character(statusEffects: "v1;bleeding:6000:2:2"));
 
         Step(world, 30);
 
@@ -60,7 +60,7 @@ public sealed class StatusEffectWorldTests
     public async Task StepFixedTick_LethalBleedingPulse_KillsThePlayerAndClearsEveryEffect()
     {
         (AuthoritativeWorld world, StatusRecordingSink sink) = CreateWorld();
-        CharacterRecord hero = Character(statusEffects: "bleeding:6000:2;poisoned:8000:1", health: 1f);
+        CharacterRecord hero = Character(statusEffects: "v1;bleeding:6000:2:1;poisoned:8000:1:1", health: 1f);
         EnterWorldOutcome entered = world.TryEnterWorld(1UL, hero);
 
         Step(world, 31);
@@ -83,7 +83,7 @@ public sealed class StatusEffectWorldTests
     public void StepFixedTick_TwoPlayers_SendsEachPlayersEffectsOnlyToThatPlayer()
     {
         (AuthoritativeWorld world, StatusRecordingSink sink) = CreateWorld();
-        _ = world.TryEnterWorld(1UL, Character(statusEffects: "poisoned:8000:2"));
+        _ = world.TryEnterWorld(1UL, Character(statusEffects: "v1;poisoned:8000:2:1"));
         _ = world.TryEnterWorld(2UL, Character(statusEffects: string.Empty, offsetX: 48f));
 
         Step(world, 2);
@@ -126,7 +126,7 @@ public sealed class StatusEffectWorldTests
     public void TryEnterWorld_DebugStatusEffects_ApplyNeverSavedEffectsAtTheGivenDuration()
     {
         (AuthoritativeWorld world, StatusRecordingSink sink) = CreateWorld(new WorldDebugOverrides { StatusEffects = "slowed:60000:1" });
-        _ = world.TryEnterWorld(1UL, Character(statusEffects: "slowed:60000:1"));
+        _ = world.TryEnterWorld(1UL, Character(statusEffects: "v1;slowed:60000:1:1"));
 
         Step(world, 1);
 

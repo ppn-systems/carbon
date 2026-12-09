@@ -14,7 +14,7 @@ namespace Carbon.Contracts.Tests;
 public sealed class ChestPacketTests
 {
     [Fact]
-    public void WireProtocol_Version_IsAtLeast27() => WireProtocol.Version.Should().BeGreaterThanOrEqualTo(27);
+    public void WireProtocol_Version_IsOne() => WireProtocol.Version.Should().Be(1);
 
     [Fact]
     public void Opcodes_SitInTheChestBand_AndAreDistinct()

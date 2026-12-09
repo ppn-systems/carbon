@@ -35,7 +35,7 @@ public sealed class ExploredMapArchive
     public const int DefaultExploreRadiusChunks = 3;
 
     private const uint FileMagic = 0x50414D43; // 'C','M','A','P'
-    private const int FileVersion = 3;
+    private const int FileVersion = 1;
     private const float AutoSaveIntervalSeconds = 8f;
 
     private readonly Dictionary<long, ExploredChunkSnapshot> _chunks = new();
