@@ -124,8 +124,8 @@ public sealed class InventoryCodecAndCatalogTests
 
         DerivedCharacterStats stats = CharacterStatCalculator.Compute(s_rules, s_progression, 8, inv, byte.MaxValue, null);
         stats.Defense.Should().BeGreaterThan(10f);
-        stats.MaxHealth.Should().BeGreaterThan(140f);
-        stats.MaxMana.Should().Be(s_progression.BaseStats.MaxMana + (7f * s_progression.PerLevel.MaxMana), "level 8 with no mana gear");
+        stats.MaxHealth.Should().BeGreaterThan(s_progression.BaseStats.MaxHealth);
+        stats.MaxMana.Should().Be(s_progression.BaseStats.MaxMana, "level-ups grant attribute points rather than automatic mana");
         s_progression.GetXpToNextLevel(1).Should().BeGreaterThan(0U);
         s_progression.Mitigate(100f, DamageKind.Physical, in stats, attackerLevel: 3).Should().BeInRange(25f, 99f, "armor mitigates part of a hit, never all of it");
 

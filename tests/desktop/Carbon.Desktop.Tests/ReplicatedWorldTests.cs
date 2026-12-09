@@ -76,6 +76,22 @@ public sealed class ReplicatedWorldTests
         _handler.Calls.Should().BeEmpty();
     }
 
+    [Fact]
+    public void Drain_StaleChunkDeltaFromPreviousGeneration_IsIgnored()
+    {
+        _world.ChunkWorld = new ChunkWorld2D(new ProceduralWorldGenerator(1337UL));
+        int skyhavenGeneration = _world.AdvanceGeneration();
+        _world.Post(WorldInboxEvent.ForChunkDelta(0, 0, new ChunkDelta(0, 0), skyhavenGeneration));
+
+        int overworldGeneration = _world.AdvanceGeneration();
+        _world.Post(WorldInboxEvent.ForChunkDelta(1, 0, new ChunkDelta(1, 0), overworldGeneration));
+
+        _world.Drain(_handler);
+
+        _handler.Calls.Should().Equal("delta 1,0");
+        _world.DirtyChunks.Should().Equal((1, 0));
+    }
+
     private sealed class RecordingHandler(ReplicatedWorld world) : IWorldInboxSink
     {
         public List<string> Calls { get; } = [];

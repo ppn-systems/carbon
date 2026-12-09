@@ -485,20 +485,6 @@ internal sealed class ChatPanelWidget
         {
             this.DrawInput(spriteBatch, font, ChatPanelLayout.GetInputRect(in panel));
         }
-        else if (_state.IsCollapsed || act > 0.25f)
-        {
-            RectangleF input = ChatPanelLayout.GetInputRect(in panel);
-            float y = input.Y + MathF.Floor((input.Height - (font.LineHeight * TextScale)) * 0.5f);
-            NineSliceUiSkin.DrawTruncatedOutlinedString(
-                spriteBatch,
-                font,
-                GameText.Get("chat.input_hint"),
-                new Vector2(input.X + 7f, y),
-                input.Width - 14f,
-                Fade(UiPalette.TextMuted, act),
-                Fade(UiPalette.TextOutline, act),
-                TextScale);
-        }
 
         if (_state.ShowsWorldFee)
         {

@@ -58,4 +58,7 @@ public static class GameplayDomain
 
     /// <summary>Bonus rough gem a mined gold vein may drop (ADR-053).</summary>
     public const ulong VeinBonus = 0x534E4F42565F4B47UL; // "GK_VBONS"
+
+    /// <summary>Random loot rolled when a procedural village or shrine chest is materialized.</summary>
+    public const ulong ChestLoot = 0x54534548435F4B47UL; // "GK_CHEST"
 }

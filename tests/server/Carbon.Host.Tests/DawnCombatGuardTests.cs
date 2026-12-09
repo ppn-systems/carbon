@@ -14,6 +14,8 @@ using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Serialization;
 using Carbon.Maps.Generators;
+using Carbon.Progression.Characters;
+using Carbon.Progression.Serialization;
 using FluentAssertions;
 using Microsoft.Data.Sqlite;
 using Xunit;
@@ -68,6 +70,9 @@ public sealed class DawnCombatGuardTests
 
             InventoryContainer bag = new(PlayerInventoryLayout.TotalCapacity);
             StarterGameCatalog.GrantStarterLoadout(bag);
+            CharacterProgressionState progression = new();
+            progression.SetAttribute(PrimaryAttributeId.Vitality, 15);
+            progression.SetAttribute(PrimaryAttributeId.Power, 10);
             CharacterRecord fighter = scout with
             {
                 Id = Guid.NewGuid(),
@@ -77,6 +82,7 @@ public sealed class DawnCombatGuardTests
                 MaxHealth = 1_000f,
                 SelectedHotbarSlot = 2,
                 InventoryBlob = InventoryBinaryCodec.Serialize(bag),
+                ProgressionBlob = CharacterProgressionBinaryCodec.Serialize(progression),
                 PositionX = mob.PositionX + 16f,
                 PositionY = mob.PositionY,
             };

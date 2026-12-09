@@ -34,6 +34,7 @@ internal sealed class MonsterTargetWidget
     private const float BarW = CardW - 84f;
 
     private readonly CachedText _title = new();
+    private readonly BossHealthBarWidget _bossBar = new();
     private RemoteEntityView _activeTarget;
     private RaceCatalog? _races;
     private CharacterPalette _palette = CharacterPalette.Default;
@@ -54,10 +55,19 @@ internal sealed class MonsterTargetWidget
 
         _isLocked = _hasTarget && _activeTarget.NetworkId != 0UL && _activeTarget.NetworkId == world.LockedTargetNetworkId;
         _races = world.Races.Current;
+
+        // A boss in view (targeted or nearby) swaps the small card for the wide boss bar.
+        RemoteEntityView? bossCandidate = _hasTarget ? _activeTarget : null;
+        _bossBar.Update(world, in bossCandidate);
+        if (_bossBar.IsVisible)
+        {
+            _hasTarget = false;
+        }
     }
 
     public void DrawSkin(SpriteBatch spriteBatch, NineSliceUiSkin skin, int viewportWidth)
     {
+        _bossBar.DrawSkin(spriteBatch, skin, viewportWidth);
         if (!_hasTarget)
         {
             return;
@@ -74,6 +84,7 @@ internal sealed class MonsterTargetWidget
 
     public void DrawGeometry(GeometryBatch batch, IVectorArtLibrary? art, int viewportWidth, float animTime)
     {
+        _bossBar.DrawGeometry(batch, viewportWidth, animTime);
         if (!_hasTarget)
         {
             return;
@@ -119,6 +130,18 @@ internal sealed class MonsterTargetWidget
                 : UiPalette.HpFill;
             batch.FillRectangle(new RectangleF(barX, barY, BarW * ratio, barH), fill);
             batch.FillRectangle(new RectangleF(barX, barY, BarW * ratio, 3f), UiPalette.BarHighlight);
+            batch.FillRectangle(new RectangleF(barX, barY + (barH * 0.58f), BarW * ratio, barH * 0.42f), new ColorRgba(20, 0, 4, 90));
+        }
+
+        if (_activeTarget.Kind == EntityKind.Monster && _activeTarget.Rank != MonsterRank.Normal)
+        {
+            // Elite and boss bars get a thin rank-coloured rim, brighter for bosses, so they read as threats.
+            ColorRgba accent = UiPalette.ResolveMonsterRankAppearance(_activeTarget.Rank).Accent;
+            ColorRgba rim = accent with { A = _activeTarget.Rank == MonsterRank.Boss ? (byte)230 : (byte)150 };
+            batch.FillRectangle(new RectangleF(barX - 2f, barY - 2f, BarW + 4f, 1f), rim);
+            batch.FillRectangle(new RectangleF(barX - 2f, barY + barH + 1f, BarW + 4f, 1f), rim);
+            batch.FillRectangle(new RectangleF(barX - 2f, barY - 2f, 1f, barH + 4f), rim);
+            batch.FillRectangle(new RectangleF(barX + BarW + 1f, barY - 2f, 1f, barH + 4f), rim);
         }
 
         for (int seg = 1; seg <= 3; seg++)
@@ -130,6 +153,7 @@ internal sealed class MonsterTargetWidget
 
     public void DrawText(SpriteBatch spriteBatch, GameFontSet fonts, IVectorArtLibrary? art, int viewportWidth)
     {
+        _bossBar.DrawText(spriteBatch, fonts, viewportWidth);
         if (!_hasTarget)
         {
             return;

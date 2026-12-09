@@ -329,7 +329,7 @@ public sealed class SingleplayerAndMultiplayerScenesTests : IDisposable, IAsyncD
         _changes.Clear();
         this.ClearInput();
         loading.Enter(_context);
-        await Task.Delay(25).ConfigureAwait(true);
+        await loading.LaunchTask.WaitAsync(TimeSpan.FromSeconds(5)).ConfigureAwait(true);
         loading.Update(_context, 0.016);
 
         loading.HasFailed.Should().BeTrue();
@@ -360,9 +360,9 @@ public sealed class SingleplayerAndMultiplayerScenesTests : IDisposable, IAsyncD
         _changes.Should().BeEmpty();
 
         hostGate.SetResult(new LocalWorldEndpoint("127.0.0.1", 59001, 59002, "local", "SECRET"));
+        await loading.LaunchTask.WaitAsync(TimeSpan.FromSeconds(5)).ConfigureAwait(true);
         for (int i = 0; i < 40 && _changes.Count == 0; i++)
         {
-            await Task.Delay(15).ConfigureAwait(true);
             loading.Update(_context, 0.5);
         }
 
@@ -379,7 +379,7 @@ public sealed class SingleplayerAndMultiplayerScenesTests : IDisposable, IAsyncD
 
         using WorldLoadingScene timeoutLoading = new(_flow, timeoutWorld);
         timeoutLoading.Enter(_context);
-        await Task.Delay(25).ConfigureAwait(true);
+        await timeoutLoading.LaunchTask.WaitAsync(TimeSpan.FromSeconds(5)).ConfigureAwait(true);
         timeoutLoading.Update(_context, 0.016);
 
         timeoutLoading.HasFailed.Should().BeTrue();
@@ -394,7 +394,7 @@ public sealed class SingleplayerAndMultiplayerScenesTests : IDisposable, IAsyncD
 
         using WorldLoadingScene cancelLoading = new(_flow, cancelWorld);
         cancelLoading.Enter(_context);
-        await Task.Delay(25).ConfigureAwait(true);
+        await cancelLoading.LaunchTask.WaitAsync(TimeSpan.FromSeconds(5)).ConfigureAwait(true);
         cancelLoading.Update(_context, 0.016);
 
         cancelLoading.HasFailed.Should().BeTrue("uncancelled internal OperationCanceledException must surface failure instead of hanging");
@@ -501,6 +501,7 @@ public sealed class SingleplayerAndMultiplayerScenesTests : IDisposable, IAsyncD
     public async Task WorldLoadingScene_WhenCanceledDuringLogin_StopsLocalWorld()
     {
         LocalWorldEntry world = _worlds.Create("CancelLoginWorld", 555UL);
+        TaskCompletionSource<bool> loginStarted = new(TaskCreationOptions.RunContinuationsAsynchronously);
         TaskCompletionSource<AuthenticationOutcome> loginGate = new(TaskCreationOptions.RunContinuationsAsynchronously);
         _localWorld.StartAsync(world, Arg.Any<CancellationToken>())
             .Returns(Task.FromResult(new LocalWorldEndpoint("127.0.0.1", 59003, 59004, "local", "SECRET")));
@@ -509,15 +510,16 @@ public sealed class SingleplayerAndMultiplayerScenesTests : IDisposable, IAsyncD
             {
                 CancellationToken ct = call.Arg<CancellationToken>();
                 ct.Register(() => loginGate.TrySetCanceled(ct));
+                loginStarted.TrySetResult(true);
                 return loginGate.Task;
             });
 
         using WorldLoadingScene loading = new(_flow, world);
         loading.Enter(_context);
-        await Task.Delay(25).ConfigureAwait(true);
+        await loginStarted.Task.WaitAsync(TimeSpan.FromSeconds(5)).ConfigureAwait(true);
 
         loading.Leave(_context);
-        await Task.Delay(40).ConfigureAwait(true);
+        await loading.LaunchTask.WaitAsync(TimeSpan.FromSeconds(5)).ConfigureAwait(true);
 
         await _localWorld.Received(1).StopAsync().ConfigureAwait(true);
     }

@@ -19,7 +19,6 @@ using Carbon.Desktop.Hud.Chat;
 using Carbon.Desktop.Hud.Crafting;
 using Carbon.Desktop.Hud.Inventory;
 using Carbon.Desktop.Hud.Minimap;
-using Carbon.Desktop.Hud.Onboarding;
 using Carbon.Desktop.Hud.PlayerTrade;
 using Carbon.Desktop.Hud.Repair;
 using Carbon.Desktop.Hud.Social;
@@ -32,8 +31,6 @@ using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Sprites;
 using Carbon.Graphics.Fonts.Rendering;
 using Carbon.Graphics.OpenGL.Abstractions;
-using Carbon.Items.Catalog;
-using Carbon.Items.Containers;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Hud.Water;
 using Carbon.Desktop.Abstractions.Hud;
@@ -80,10 +77,8 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
     private readonly ConnectionBannerWidget _connectionBanner = new();
     private readonly ModAssetSyncBannerWidget _modSyncBanner = new();
     private readonly ModPackIconCache _modIconCache = new();
-    private readonly OnboardingHintWidget _onboardingWidget = new();
     private readonly LevelUpBannerWidget _levelUp = new();
     private readonly WorldEventBannerWidget _worldEventBanner = new();
-    private readonly OnboardingTracker _onboarding;
     private ushort _lastSeenLevel;
     private readonly StatusEffectStripWidget _statusStrip = new();
     private readonly InteractionPromptWidget _interactionPrompt = new();
@@ -123,7 +118,6 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
         _art = artRepository ?? VectorArtLibrary.LoadOrDefault();
         _minimap = new MinimapRadarWidget(device);
         _worldMap = new WorldMapModalWidget(device);
-        _onboarding = new OnboardingTracker(OnboardingManifest.LoadOrEmpty(), this.Settings.OnboardingDone, this.Settings.OnboardingEnabled);
         _modalDispatch = new HudModalDispatcher(
             _settingsModal,
             _bagModal,
@@ -154,9 +148,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
             _buildPalette,
             _statusStrip,
             _chat,
-            _social,
-            _onboarding,
-            _onboardingWidget);
+            _social);
     }
 
     /// <summary>Gets the HUD's hit-tests, clicks, scrolls and text input (window pixels in, mapped onto the canvas).</summary>
@@ -361,9 +353,6 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
     /// <param name="tone">How the toast reads (its colours and how long it stays).</param>
     public void PushNotification(string message, NoticeTone tone = NoticeTone.Info) => _toasts.Push(message, tone);
 
-    /// <summary>Gets the first-session hints (signals, previews and the screenshot hold-back).</summary>
-    public OnboardingTracker Onboarding => _onboarding;
-
     /// <summary>Holds the level-up banner on screen for the current level (screenshot previews).</summary>
     public void PreviewLevelUp(IWorldReadModel world)
     {
@@ -468,7 +457,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
         _worldEventBanner.Update(world.AuthoritativeNightEvent, world.AuthoritativeNightEventPhase, frameDt);
         _connectionBanner.Update(_state.LinkPreview ?? world.LinkState, frameDt);
         _modSyncBanner.Update(_state.ModSyncPreview ?? world.ModAssetSyncProgress, _connectionBanner.IsVisible, frameDt);
-        this.StepOnboarding(world, frameDt);
+        this.StepLevelUpBanner(world, frameDt);
         _exploration.TrackWorldTransition(world);
 
         _resources.EnsureReady();
@@ -716,13 +705,6 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
             case HudElement.WorldEventBanner:
                 _worldEventBanner.DrawSkin(spriteBatch, _resources.UiSkin, f.Font, f.ViewportWidth);
                 break;
-            case HudElement.OnboardingHint:
-                if (this.IsOnboardingVisible(f.World) && _onboarding.Current is OnboardingHint hintSkin)
-                {
-                    _onboardingWidget.DrawSkin(spriteBatch, _resources.UiSkin, f.Font, hintSkin, f.ViewportWidth, f.ViewportHeight, f.BackgroundMouse);
-                }
-
-                break;
             case HudElement.ConnectionBanner:
                 _connectionBanner.DrawSkin(spriteBatch, _resources.UiSkin, f.Font, f.ViewportWidth);
                 break;
@@ -816,7 +798,6 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
             case HudElement.ModAssetSyncBanner:
                 _modSyncBanner.DrawGeometry(_resources.GeometryBatch, f.Font, f.ViewportWidth);
                 break;
-            case HudElement.OnboardingHint:
             case HudElement.LevelUpBanner:
             case HudElement.WorldEventBanner:
             case HudElement.DeathScreen:
@@ -908,13 +889,6 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
             case HudElement.WorldEventBanner:
                 _worldEventBanner.DrawText(spriteBatch, f.Font, f.ViewportWidth);
                 break;
-            case HudElement.OnboardingHint:
-                if (this.IsOnboardingVisible(f.World) && _onboarding.Current is OnboardingHint hintText)
-                {
-                    _onboardingWidget.DrawText(spriteBatch, f.Font, hintText, f.ViewportWidth, f.ViewportHeight);
-                }
-
-                break;
             case HudElement.ConnectionBanner:
                 _connectionBanner.DrawText(spriteBatch, f.Font, f.ViewportWidth);
                 break;
@@ -955,52 +929,16 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
     private (Vector2 Point, int Width) ToCanvas(Vector2 windowPoint, int windowWidth) =>
         _resources.ToCanvas(windowPoint, windowWidth);
 
-    private bool IsOnboardingVisible(IWorldReadModel world) =>
-        _onboarding.Current is not null && !this.IsBuildPaletteVisible && (_state.DeathPreview ?? world.LocalDeath) is null;
-
-    private void StepOnboarding(IWorldReadModel world, float frameDt)
+    private void StepLevelUpBanner(IWorldReadModel world, float frameDt)
     {
-        _onboarding.Signal(OnboardingTrigger.EnteredWorld);
-        if (_state.InteractPrompt is not null)
-        {
-            _onboarding.Signal(OnboardingTrigger.InteractPrompt);
-        }
-
         ushort level = world.LocalPlayerLevel;
         if (_lastSeenLevel != 0 && level > _lastSeenLevel)
         {
-            _onboarding.Signal(OnboardingTrigger.LevelUp);
             _levelUp.Show(level);
         }
 
         _levelUp.Step(frameDt);
-
         _lastSeenLevel = level;
-        if (!_onboarding.HasFired(OnboardingTrigger.ItemInBag) && HasAnyItem(world))
-        {
-            _onboarding.Signal(OnboardingTrigger.ItemInBag);
-        }
-
-        if (_onboarding.Step(frameDt))
-        {
-            this.Settings.OnboardingDone = _onboarding.DoneIds;
-            this.Settings.Save();
-        }
-    }
-
-    private static bool HasAnyItem(IWorldReadModel world)
-    {
-        Span<ItemSlot> slots = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
-        world.CopyInventorySlots(slots);
-        for (int i = 0; i < slots.Length; i++)
-        {
-            if (!slots[i].IsEmpty)
-            {
-                return true;
-            }
-        }
-
-        return false;
     }
 
     /// <summary>Keeps the skill bar under the minimap/clock column and the status strip (<see cref="HudLayout"/>); always returns <see langword="true"/>.</summary>

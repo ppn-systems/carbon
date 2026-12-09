@@ -46,6 +46,7 @@ public sealed class WorldDirectory : IAuthoritativeWorld, IWorldZoneTransferServ
     private readonly ConcurrentDictionary<ulong, string> _connectionWorld = new();
     private readonly WorldDirectoryTradeRouter _tradeRouter;
     private readonly WorldDirectorySmeltingRouter _smeltingRouter;
+    private readonly WorldDirectoryStorageRouter _storageRouter;
     private readonly WorldDirectoryPlayerTradeRouter _playerTradeRouter;
     private readonly string _defaultWorldId;
     private readonly IReadOnlyList<string> _worldIds;
@@ -88,6 +89,7 @@ public sealed class WorldDirectory : IAuthoritativeWorld, IWorldZoneTransferServ
         _worldIds = ids;
         _tradeRouter = new WorldDirectoryTradeRouter(this);
         _smeltingRouter = new WorldDirectorySmeltingRouter(this);
+        _storageRouter = new WorldDirectoryStorageRouter(this);
         _playerTradeRouter = new WorldDirectoryPlayerTradeRouter(this);
     }
 
@@ -197,6 +199,9 @@ public sealed class WorldDirectory : IAuthoritativeWorld, IWorldZoneTransferServ
 
     /// <inheritdoc/>
     public IWorldSmeltingService Smelting => _smeltingRouter;
+
+    /// <inheritdoc/>
+    public IWorldStorageService Storage => _storageRouter;
 
     /// <inheritdoc/>
     public IWorldPlayerTradeService PlayerTrade => _playerTradeRouter;
@@ -731,6 +736,23 @@ public sealed class WorldDirectory : IAuthoritativeWorld, IWorldZoneTransferServ
             ushort quantity,
             ushort expectedItemId) =>
             directory.ResolveForConnection(connectionId).Smelting.SubmitFurnaceTransferAsync(connectionId, tileX, tileY, slot, take, bagSlot, quantity, expectedItemId);
+    }
+
+    private sealed class WorldDirectoryStorageRouter(WorldDirectory directory) : IWorldStorageService
+    {
+        public ValueTask<WorldMutationOutcome> SubmitChestOpenAsync(ulong connectionId, int tileX, int tileY, bool open) =>
+            directory.ResolveForConnection(connectionId).Storage.SubmitChestOpenAsync(connectionId, tileX, tileY, open);
+
+        public ValueTask<WorldMutationOutcome> SubmitChestTransferAsync(
+            ulong connectionId,
+            int tileX,
+            int tileY,
+            byte chestSlot,
+            bool take,
+            ushort bagSlot,
+            ushort quantity,
+            ushort expectedItemId) =>
+            directory.ResolveForConnection(connectionId).Storage.SubmitChestTransferAsync(connectionId, tileX, tileY, chestSlot, take, bagSlot, quantity, expectedItemId);
     }
 
     // A trade is between two players of one world: each request goes to the requester's world, which only finds the

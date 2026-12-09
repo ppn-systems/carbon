@@ -60,23 +60,12 @@
     "healthRegen": 3,
     "manaRegen": 6
   },
-  "perLevel": {
-    "maxHealth": 18,
-    "maxMana": 8,
-    "maxStamina": 5,
-    "defense": 1,
-    "magicResist": 0.6,
-    "attack": 0.03,
-    "spellPower": 0.03,
-    "healthRegen": 0.25,
-    "manaRegen": 0.25
-  },
   "attributes": {
-    "vitality": { "maxHealth": 14, "defense": 0.7, "healthRegen": 0.15 },
-    "wisdom": { "maxMana": 10, "spellPower": 0.012, "magicResist": 0.6, "manaRegen": 0.3 },
-    "power": { "attack": 0.012, "maxStamina": 2 },
-    "agility": { "attackSpeed": 0.0025, "moveSpeed": 0.002, "evasion": 1, "maxStamina": 6 },
-    "dexterity": { "critChance": 0.002, "critDamage": 0.0035, "attack": 0.003 }
+    "vitality": { "maxHealth": 28, "defense": 1.5, "healthRegen": 0.35 },
+    "wisdom": { "maxMana": 18, "spellPower": 0.028, "magicResist": 1.2, "manaRegen": 0.55 },
+    "power": { "attack": 0.028, "maxStamina": 4 },
+    "agility": { "attackSpeed": 0.0025, "moveSpeed": 0.002, "evasion": 1.2, "maxStamina": 8 },
+    "dexterity": { "critChance": 0.002, "critDamage": 0.0035, "attack": 0.006 }
   },
   "caps": {
     "critChance": 0.5,

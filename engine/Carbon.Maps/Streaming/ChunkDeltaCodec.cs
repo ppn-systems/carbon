@@ -7,6 +7,7 @@ using System.Collections.Generic;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Building.Construction;
 using Carbon.Maps.Building.Furnaces;
+using Carbon.Maps.Building.Storage;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;
 using Carbon.Maps.Props;
@@ -15,11 +16,11 @@ using Carbon.Maps.Props.Growth;
 namespace Carbon.Maps.Streaming;
 
 /// <summary>
-/// Deterministic binary v8 codec for <see cref="ChunkDelta"/> persistence and replication.
+/// Deterministic binary v1 codec for <see cref="ChunkDelta"/> persistence and replication (ADR-073).
 /// </summary>
 internal static class ChunkDeltaCodec
 {
-    private const byte FormatVersion = 8;
+    private const byte FormatVersion = 1;
     private const int HeaderSize = 1 + 2 + 4 + 4 + 4;
     private const int TileSize = 2 + 1 + 4 + 4 + 4 + 1 + 1 + 1;
     private const int PropSize = 2 + 1 + 4 + 4 + 1 + 4 + 2;
@@ -28,6 +29,7 @@ internal static class ChunkDeltaCodec
     private const int RecordSize = 2 + 8 + 1 + 1 + 1 + 1;
     private const int PlantedSize = 2 + 1;
     private const int FurnaceSize = 2 + (6 * 2) + (3 * 2) + 1;
+    private const int ChestSlotEntrySize = 1 + 2 + 4 + 8 + 4 + 1 + 4 + 8 + 1;
 
     public static byte[] Serialize(ChunkDelta delta, ulong currentTick)
     {
@@ -39,6 +41,12 @@ internal static class ChunkDeltaCodec
             siteBytes += SiteBaseSize + (site.CostEntryCount * 4);
         }
 
+        int chestBytes = 0;
+        foreach (ChestState chest in delta.RawChests.Values)
+        {
+            chestBytes += 3 + (chest.OccupiedCount * ChestSlotEntrySize);
+        }
+
         int totalSize = HeaderSize +
             2 + (delta.Tiles.Count * TileSize) +
             2 + (delta.PropStates.Count * PropSize) +
@@ -47,7 +55,8 @@ internal static class ChunkDeltaCodec
             2 + (delta.StructureRecords.Count * RecordSize) +
             2 + (delta.PlantedProps.Count * PlantedSize) +
             2 + (delta.NoRoofTiles.Count * 2) +
-            2 + (delta.RawFurnaces.Count * FurnaceSize);
+            2 + (delta.RawFurnaces.Count * FurnaceSize) +
+            2 + chestBytes;
 
         byte[] buffer = new byte[totalSize];
         Span<byte> span = buffer;
@@ -67,7 +76,9 @@ internal static class ChunkDeltaCodec
                         delta.RawSites.Count,
                         Math.Max(
                             delta.RawRecords.Count,
-                            Math.Max(delta.RawPlanted.Count, Math.Max(delta.RawNoRoof.Count, delta.RawFurnaces.Count)))))));
+                            Math.Max(
+                                delta.RawPlanted.Count,
+                                Math.Max(delta.RawNoRoof.Count, Math.Max(delta.RawFurnaces.Count, delta.RawChests.Count))))))));
         int[]? keyBuffer = maxKeys > 0 ? ArrayPool<int>.Shared.Rent(maxKeys) : null;
         try
         {
@@ -79,7 +90,8 @@ internal static class ChunkDeltaCodec
             o = WriteRecords(delta, span, o, keyBuffer);
             o = WritePlanted(delta, span, o, keyBuffer);
             o = WriteNoRoof(delta, span, o, keyBuffer);
-            _ = WriteFurnaces(delta, span, o, keyBuffer);
+            o = WriteFurnaces(delta, span, o, keyBuffer);
+            _ = WriteChests(delta, span, o, keyBuffer);
             return buffer;
         }
         finally
@@ -95,8 +107,8 @@ internal static class ChunkDeltaCodec
     {
         if (data.Length < HeaderSize + 4 || data[0] != FormatVersion)
         {
-            throw new FormatException(data.Length > 0 && data[0] is > 0 and < FormatVersion
-                ? $"Chunk delta format {data[0]} is retired."
+            throw new FormatException(data.Length > 0 && data[0] != FormatVersion
+                ? $"Chunk delta format {data[0]} is not supported (expected {FormatVersion})."
                 : "Unknown or truncated chunk delta.");
         }
 
@@ -114,7 +126,8 @@ internal static class ChunkDeltaCodec
         o = ReadRecords(delta, data, o);
         o = ReadPlanted(delta, data, o);
         o = ReadNoRoof(delta, data, o);
-        _ = ReadFurnaces(delta, data, o);
+        o = ReadFurnaces(delta, data, o);
+        _ = ReadChests(delta, data, o);
 
         delta.RestoreRevision(revision);
         return delta;
@@ -325,6 +338,98 @@ internal static class ChunkDeltaCodec
                 ProgressTicks = BinaryPrimitives.ReadUInt16LittleEndian(e[18..]),
                 IsSmelting = e[20] != 0,
             };
+        }
+
+        return o;
+    }
+
+    private static int WriteChests(ChunkDelta delta, Span<byte> span, int o, int[]? keyBuffer)
+    {
+        ReadOnlySpan<int> keys = CollectSortedKeys(delta.RawChests, keyBuffer);
+        BinaryPrimitives.WriteUInt16LittleEndian(span[o..], (ushort)keys.Length);
+        o += 2;
+        foreach (int key in keys)
+        {
+            ChestState chest = delta.RawChests[key];
+            BinaryPrimitives.WriteUInt16LittleEndian(span[o..], (ushort)key);
+            span[o + 2] = (byte)chest.OccupiedCount;
+            o += 3;
+
+            ReadOnlySpan<StoredItemSlot> slots = chest.Slots;
+            for (int s = 0; s < slots.Length; s++)
+            {
+                StoredItemSlot slot = slots[s];
+                if (slot.IsEmpty)
+                {
+                    continue;
+                }
+
+                span[o] = (byte)s;
+                BinaryPrimitives.WriteUInt16LittleEndian(span[(o + 1)..], slot.ItemId);
+                BinaryPrimitives.WriteInt32LittleEndian(span[(o + 3)..], slot.Quantity);
+                BinaryPrimitives.WriteUInt64LittleEndian(span[(o + 7)..], slot.InstanceId);
+                BinaryPrimitives.WriteSingleLittleEndian(span[(o + 15)..], slot.Durability);
+                span[o + 19] = slot.UpgradeLevel;
+                BinaryPrimitives.WriteSingleLittleEndian(span[(o + 20)..], slot.FreshnessSeconds);
+                BinaryPrimitives.WriteUInt64LittleEndian(span[(o + 24)..], slot.EnchantLines);
+                span[o + 32] = slot.EnchantCount;
+                o += ChestSlotEntrySize;
+            }
+        }
+
+        return o;
+    }
+
+    private static int ReadChests(ChunkDelta delta, ReadOnlySpan<byte> data, int o)
+    {
+        Require(data, o + 2);
+        int chests = BinaryPrimitives.ReadUInt16LittleEndian(data[o..]);
+        o += 2;
+        for (int i = 0; i < chests; i++)
+        {
+            Require(data, o + 3);
+            int key = ReadIndex(data[o..]);
+            int occupied = data[o + 2];
+            o += 3;
+            Require(data, o + (occupied * ChestSlotEntrySize));
+
+            ChestState chest = new();
+            for (int c = 0; c < occupied; c++, o += ChestSlotEntrySize)
+            {
+                ReadOnlySpan<byte> e = data[o..];
+                byte slotIndex = e[0];
+                if (slotIndex >= ChestState.SlotCount)
+                {
+                    throw new FormatException("Chunk delta chest slot index out of range.");
+                }
+
+                float durability = BinaryPrimitives.ReadSingleLittleEndian(e[15..]);
+                if (!float.IsFinite(durability) || durability < 0f)
+                {
+                    durability = 0f;
+                }
+
+                float freshness = BinaryPrimitives.ReadSingleLittleEndian(e[20..]);
+                if (!float.IsFinite(freshness) || freshness < 0f)
+                {
+                    freshness = 0f;
+                }
+
+                chest.SetSlot(slotIndex, new StoredItemSlot(
+                    BinaryPrimitives.ReadUInt16LittleEndian(e[1..]),
+                    BinaryPrimitives.ReadInt32LittleEndian(e[3..]),
+                    BinaryPrimitives.ReadUInt64LittleEndian(e[7..]),
+                    durability,
+                    e[19],
+                    freshness,
+                    BinaryPrimitives.ReadUInt64LittleEndian(e[24..]),
+                    e[32]));
+            }
+
+            if (!chest.IsEmpty)
+            {
+                delta.RawChests[key] = chest;
+            }
         }
 
         return o;

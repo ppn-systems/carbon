@@ -171,12 +171,11 @@ public sealed class PropRegrowthTests
     }
 
     [Theory]
-    [InlineData((byte)1)]
+    [InlineData((byte)0)]
     [InlineData((byte)2)]
     [InlineData((byte)3)]
-    [InlineData((byte)4)]
-    [InlineData((byte)5)]
-    [InlineData((byte)6)]
+    [InlineData((byte)8)]
+    [InlineData((byte)9)]
     public void Deserialize_RowInARetiredFormat_IsRefused(byte format)
     {
         ChunkWorld2D source = new(new ProceduralWorldGenerator(Seed));
@@ -187,7 +186,7 @@ public sealed class PropRegrowthTests
         oldRow[0] = format;
 
         FormatException refused = Assert.Throws<FormatException>(() => ChunkDelta.Deserialize(oldRow, currentTick: 0UL));
-        Assert.Contains($"format {format} is retired", refused.Message, StringComparison.Ordinal);
+        Assert.Contains($"format {format} is not supported", refused.Message, StringComparison.Ordinal);
     }
 
     [Fact]

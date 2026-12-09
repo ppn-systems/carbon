@@ -12,7 +12,7 @@ namespace Carbon.Progression.Config;
 
 /// <summary>
 /// Character progression tuning loaded from <c>resources/config/progression.json</c> (ADR-021): the experience curve,
-/// kill experience, attribute point budget, per-level and per-attribute stat growth, caps, mitigation curves and the
+/// kill experience, attribute point budget, per-attribute stat growth, caps, mitigation curves and the
 /// respec price. The server builds it from its config snapshot and clients read the same synced document, so both
 /// sides evaluate identical numbers. Evaluation is allocation-free; tables are precomputed by <see cref="LoadFromJson"/>.
 /// </summary>
@@ -41,9 +41,6 @@ public sealed class ProgressionConfig
 
     /// <summary>Gets the level-1 stats of a character with no points and no gear.</summary>
     public StatBlock BaseStats { get; init; } = new();
-
-    /// <summary>Gets the stats gained per level above 1.</summary>
-    public StatBlock PerLevel { get; init; } = new();
 
     /// <summary>Gets the stats gained per point in each attribute.</summary>
     public AttributeEffectsConfig Attributes { get; init; } = new();
@@ -261,19 +258,16 @@ public sealed class ProgressionConfig
     }
 
     /// <summary>
-    /// Computes derived stats from level, allocations and summed gear bonuses, then applies the caps.
+    /// Computes derived stats from base stats, race modifiers, attribute allocations, and summed gear bonuses, then applies the caps.
     /// </summary>
-    /// <param name="level">Character level.</param>
     /// <param name="progression">Allocations (<see langword="null"/> = none).</param>
     /// <param name="gear">Summed equipment bonuses.</param>
     /// <param name="raceModifiers">The character's race stat changes from <c>races.json</c> (ADR-042), or <see langword="null"/>.</param>
     /// <returns>The derived stats.</returns>
-    public DerivedCharacterStats ComputeStats(int level, CharacterProgressionState? progression, in GearStatBonus gear, StatBlock? raceModifiers = null)
+    public DerivedCharacterStats ComputeStats(CharacterProgressionState? progression, in GearStatBonus gear, StatBlock? raceModifiers = null)
     {
-        float levels = Math.Clamp(level, 1, this.MaxLevel) - 1;
         StatAccumulator acc = default;
         acc.Add(this.BaseStats, 1f);
-        acc.Add(this.PerLevel, levels);
         if (raceModifiers is not null)
         {
             acc.Add(raceModifiers, 1f);
@@ -370,7 +364,7 @@ public sealed class ProgressionConfig
             throw new InvalidDataException("progression.json maxLevel must be in [2, 999].");
         }
 
-        if (this.Experience is null || this.StatPoints is null || this.BaseStats is null || this.PerLevel is null ||
+        if (this.Experience is null || this.StatPoints is null || this.BaseStats is null ||
             this.Attributes is null || this.Caps is null || this.Mitigation is null || this.Respec is null ||
             this.Experience.Kill?.LevelDifference is null || this.Experience.XpToNext is null || this.StatPoints.Brackets is null)
         {
@@ -474,7 +468,6 @@ public sealed class ProgressionConfig
             throw new InvalidDataException("progression.json baseStats needs maxHealth >= 1 and attack, spellPower, critDamage, attackSpeed, moveSpeed >= 1.");
         }
 
-        this.PerLevel.ValidateGrowth("perLevel");
         this.Attributes.Vitality.ValidateGrowth("attributes.vitality");
         this.Attributes.Wisdom.ValidateGrowth("attributes.wisdom");
         this.Attributes.Power.ValidateGrowth("attributes.power");

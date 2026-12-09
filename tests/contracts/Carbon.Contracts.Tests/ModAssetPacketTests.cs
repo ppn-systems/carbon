@@ -12,8 +12,8 @@ namespace Carbon.Contracts.Tests;
 public sealed class ModAssetPacketTests
 {
     [Fact]
-    public void WireProtocol_Version_IsAtLeast26() =>
-        Assert.True(WireProtocol.Version >= 26);
+    public void WireProtocol_Version_IsAtLeastOne() =>
+        Assert.True(WireProtocol.Version >= 1);
 
     [Fact]
     public void ModAssetManifest_RoundTrip_PreservesModListAndAssets()

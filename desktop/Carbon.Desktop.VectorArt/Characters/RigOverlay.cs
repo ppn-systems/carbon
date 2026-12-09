@@ -23,4 +23,13 @@ public enum RigOverlay : byte
 
     /// <summary>Enraged boss (<see cref="Carbon.Contracts.Entities.BossEnrage"/>): a pulsing crimson aura with flame tongues and rising embers.</summary>
     EnrageAura = 4,
+
+    /// <summary>Boss phase 1 (above 70% health): a cold violet aura.</summary>
+    BossPhaseOne = 8,
+
+    /// <summary>Boss phase 2 (70% down to the enrage threshold): an amber aura.</summary>
+    BossPhaseTwo = 16,
+
+    /// <summary>Hostile monster: glowing eyes at any hour (the night overlay already adds them after dark).</summary>
+    HostileEyes = 32,
 }

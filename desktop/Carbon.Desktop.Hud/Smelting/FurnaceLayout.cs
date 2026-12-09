@@ -18,7 +18,7 @@ public static class FurnaceLayout
     public const float PanelW = 520f;
 
     /// <summary>Window height.</summary>
-    public const float PanelH = 502f;
+    public const float PanelH = 482f;
 
     /// <summary>Bag slot edge.</summary>
     public const float BagSlot = 44f;
@@ -42,10 +42,10 @@ public static class FurnaceLayout
     public static RectangleF CloseRect(float ox, float oy) => new(ox + PanelW - 34f, oy + 10f, 24f, 24f);
 
     /// <summary>Gets the furnace card.</summary>
-    public static RectangleF FurnaceCard(float ox, float oy) => new(ox + 16f, oy + 44f, PanelW - 32f, 212f);
+    public static RectangleF FurnaceCard(float ox, float oy) => new(ox + 16f, oy + 44f, PanelW - 32f, 192f);
 
     /// <summary>Gets the bag card.</summary>
-    public static RectangleF BagCard(float ox, float oy) => new(ox + 16f, oy + 264f, PanelW - 32f, 222f);
+    public static RectangleF BagCard(float ox, float oy) => new(ox + 16f, oy + 244f, PanelW - 32f, 222f);
 
     /// <summary>Gets the ore (input) slot.</summary>
     public static RectangleF InputRect(float ox, float oy) => new(ox + 112f, oy + 58f, 56f, 56f);
@@ -79,13 +79,6 @@ public static class FurnaceLayout
         return new RectangleF(arrow.X, arrow.Bottom + 6f, arrow.Width, 18f);
     }
 
-    /// <summary>Gets the how-to line along the bottom of the furnace card.</summary>
-    public static RectangleF HintRect(float ox, float oy)
-    {
-        RectangleF card = FurnaceCard(ox, oy);
-        return new RectangleF(card.X + 8f, card.Bottom - 24f, card.Width - 16f, 18f);
-    }
-
     /// <summary>Gets bag slot <paramref name="index"/> (0..35: the hotbar row first, then the backpack).</summary>
     public static RectangleF BagRect(float ox, float oy, int index)
     {
@@ -95,7 +88,7 @@ public static class FurnaceLayout
         float x0 = ox + MathF.Floor((PanelW - width) * 0.5f);
 
         // The hotbar row sits a little apart from the backpack, as on the inventory screen.
-        float y = oy + 276f + (row * (BagSlot + BagGap)) + (row > 0 ? 6f : 0f);
+        float y = oy + 256f + (row * (BagSlot + BagGap)) + (row > 0 ? 6f : 0f);
         return new RectangleF(x0 + (col * (BagSlot + BagGap)), y, BagSlot, BagSlot);
     }
 

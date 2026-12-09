@@ -28,4 +28,7 @@ public enum InteractionKind : byte
 
     /// <summary>Open a furnace window (ADR-053).</summary>
     Furnace = 7,
+
+    /// <summary>Open a storage chest window (ADR-072).</summary>
+    Chest = 8,
 }

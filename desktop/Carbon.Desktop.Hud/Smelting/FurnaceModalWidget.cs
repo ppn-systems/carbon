@@ -335,9 +335,6 @@ public static class FurnaceModalWidget
         {
             NineSliceUiSkin.DrawCenteredText(spriteBatch, font, s_timeLeft.Format("furnace.time_left", new TextArg("seconds", secondsLeft)), FurnaceLayout.TimeLeftRect(ox, oy), UiPalette.TextWarm, black, 0.9f);
         }
-
-        RectangleF hint = FurnaceLayout.HintRect(ox, oy);
-        NineSliceUiSkin.DrawCenteredText(spriteBatch, font, NineSliceUiSkin.TruncateToWidth(font, GameText.Get("furnace.hint"), hint.Width, 0.85f), hint, UiPalette.TextMuted, black, 0.85f);
     }
 
     private static void DrawRightAligned(SpriteBatch spriteBatch, BitmapFont font, string text, RectangleF box, ColorRgba black)

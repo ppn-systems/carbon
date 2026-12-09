@@ -27,7 +27,7 @@ namespace Carbon.Application.World.StatusEffects;
 internal sealed class StatusEffectService
 {
     /// <summary>Leading token of the persisted format with levels (ADR-036 D5).</summary>
-    private const string FormatV2 = "v2";
+    private const string FormatV1 = "v1";
 
     private readonly WorldSimulation _simulation;
     private readonly ushort _tickRate;
@@ -389,7 +389,7 @@ internal sealed class StatusEffectService
     }
 
     /// <summary>
-    /// Serializes the effects marked <c>persist</c> as format <c>v2</c> (ADR-036 D5): a leading <c>v2</c> token, then
+    /// Serializes the effects marked <c>persist</c> as format <c>v1</c> (ADR-073): a leading <c>v1</c> token, then
     /// <c>key:remainingMs:stacks:level</c> entries, all joined by <c>;</c>. Cold path (saves).
     /// </summary>
     public string Serialize(Entity entity)
@@ -408,7 +408,7 @@ internal sealed class StatusEffectService
                 continue;
             }
 
-            _ = text.Append(text.Length == 0 ? FormatV2 : string.Empty)
+            _ = text.Append(text.Length == 0 ? FormatV1 : string.Empty)
                 .Append(';')
                 .Append(def.Key)
                 .Append(':')
@@ -423,24 +423,28 @@ internal sealed class StatusEffectService
     }
 
     /// <summary>
-    /// Restores persisted effects at world entry (ADR-029 D8, ADR-036 D5). A value starting with the <c>v2</c> token holds
-    /// <c>key:remainingMs:stacks:level</c> entries; any other value uses <c>key:remainingMs:stacks</c> at level 1. Unknown
-    /// keys and malformed entries are skipped, durations and levels are clamped to the definition.
-    /// <paramref name="persistedOnly"/> false also accepts effects that are never saved, at any duration (the screenshot debug
-    /// override).
+    /// Restores persisted effects at world entry (ADR-029 D8, ADR-073). Persisted rows require the leading <c>v1</c>
+    /// token followed by <c>key:remainingMs:stacks:level</c> entries; when <paramref name="persistedOnly"/> is
+    /// <see langword="false"/> (the screenshot debug override), unprefixed <c>key:remainingMs:stacks</c> shorthand at
+    /// level 1 is also accepted. Unknown keys and malformed entries are skipped, and durations/levels are clamped.
     /// </summary>
     public void Restore(Entity entity, string persisted, NeedsConfig needsConfig, bool persistedOnly = true)
     {
         ArgumentNullException.ThrowIfNull(needsConfig);
         _ = this.Attach(entity);
         string[] items = (persisted ?? string.Empty).Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
-        bool v2 = items.Length > 0 && string.Equals(items[0], FormatV2, StringComparison.Ordinal);
-        for (int index = v2 ? 1 : 0; index < items.Length; index++)
+        bool hasV1Prefix = items.Length > 0 && string.Equals(items[0], FormatV1, StringComparison.Ordinal);
+        if (persistedOnly && !hasV1Prefix)
+        {
+            return;
+        }
+
+        for (int index = hasV1Prefix ? 1 : 0; index < items.Length; index++)
         {
             string[] parts = items[index].Split(':');
             byte level = 1;
-            if (parts.Length != (v2 ? 4 : 3) ||
-                (v2 && (!byte.TryParse(parts[3], NumberStyles.None, CultureInfo.InvariantCulture, out level) || level == 0)) ||
+            if (parts.Length != (hasV1Prefix ? 4 : 3) ||
+                (hasV1Prefix && (!byte.TryParse(parts[3], NumberStyles.None, CultureInfo.InvariantCulture, out level) || level == 0)) ||
                 !this.Catalog.TryGetByKey(parts[0], out StatusEffectDefinition def) ||
                 (persistedOnly && !def.Persist) ||
                 def.Derived != StatusDerivation.None ||

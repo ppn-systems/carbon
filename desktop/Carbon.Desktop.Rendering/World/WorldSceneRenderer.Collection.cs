@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Numerics;
 using System.Runtime.CompilerServices;
+using Carbon.Contracts.Entities;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Rendering.Atmospherics;
 using Carbon.Desktop.Rendering.Feedback;
@@ -156,7 +157,28 @@ public sealed partial class WorldSceneRenderer
                 _groundRemotes.Add(remote);
                 _groundKeys.Add(new GroundSortKey(remote.Position.Y + remote.Radius, GroundItemKind.RemoteEntity, remIdx));
                 this.AddActorFeet(remote.Position, viewCenter);
+                this.AddMonsterRankAura(in remote);
             }
+        }
+    }
+
+    // Elite and boss monsters glow in the dark: a violet (elite) or pulsing crimson (boss) point light, so they read as threats at a distance.
+    private void AddMonsterRankAura(in RemoteEntityView remote)
+    {
+        if (remote.Kind != EntityKind.Monster || remote.Rank == MonsterRank.Normal)
+        {
+            return;
+        }
+
+        Vector2 centre = remote.Position + new Vector2(0f, -remote.Radius);
+        if (remote.Rank == MonsterRank.Boss)
+        {
+            float pulse = 0.85f + (0.15f * MathF.Sin(_animTime * 2.4f));
+            _lights.Add(new PointLight(centre, 150f * pulse, new ColorRgba(255, 64, 48), 0.6f * pulse));
+        }
+        else
+        {
+            _lights.Add(new PointLight(centre, 72f, new ColorRgba(170, 96, 255), 0.35f));
         }
     }
 

@@ -2,7 +2,11 @@
 
 using System;
 using System.Collections.Generic;
+using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Procedural;
+using Carbon.Graphics.Batching.Vertices;
+using Carbon.Desktop.VectorArt;
+using Carbon.Desktop.VectorArt.Compilation;
 using Carbon.Maps.Building;
 using Carbon.Maps.Building.Construction;
 using Carbon.Maps.Building.Placement;
@@ -228,6 +232,90 @@ public sealed class SmartStructureBakerTests
         }
     }
 
+    [Fact]
+    public void ChunkGeometryBaker_MultiTileBedOverWoodFloor_DrawsBedAfterSecondTileFloorBeneath()
+    {
+        string? artRoot = VectorArtValidator.TryFindArtRootDirectory();
+        artRoot.Should().NotBeNull();
+        VectorArtLibrary art = VectorArtLibrary.LoadFromDirectory(artRoot!);
+
+        ChunkWorld2D world = CreateWorldWithChunk0();
+        Chunk2D chunk = world.GetOrCreateChunk(0, 0);
+
+        // Horizontal 2x1 WoodBed (East) over WoodFloor at (5,5) and (6,5) -> pillow falls in second tile (6,5)
+        BuildViaService(world, 5, 5, StructureKind.WoodFloor);
+        BuildViaService(world, 6, 5, StructureKind.WoodFloor);
+        BuildViaService(world, 5, 5, StructureKind.WoodBed, StructureRotation.East);
+
+        // Vertical 1x2 WoodBed (North) over WoodFloor at (5,8) and (5,9) -> blanket falls in second tile (5,9)
+        BuildViaService(world, 5, 8, StructureKind.WoodFloor);
+        BuildViaService(world, 5, 9, StructureKind.WoodFloor);
+        BuildViaService(world, 5, 8, StructureKind.WoodBed, StructureRotation.North);
+
+        ChunkMeshBuilder floorProbe = new();
+        SmartStructureBaker.BakeFloor(floorProbe, 6, 5, 6 * 32f, 5 * 32f, StructureKind.WoodFloor, world, 32f);
+        HashSet<uint> woodFloorColors = [];
+        foreach (VertexColor v in floorProbe.Vertices)
+        {
+            _ = woodFloorColors.Add(v.Color);
+        }
+
+        ChunkMeshBuilder builder = new();
+        new ChunkGeometryBaker().Bake(builder, chunk, world, art);
+
+        uint pillowColor = new ColorRgba(0xFA, 0xFA, 0xF9, 255).PackedValue;
+        uint blanketColor = new ColorRgba(0x25, 0x63, 0xEB, 255).PackedValue;
+
+        AssertFurnitureDrawnAfterFloorInTile(builder.Vertices, woodFloorColors, pillowColor, tileX: 6, tileY: 5, tileSize: 32f);
+        AssertFurnitureDrawnAfterFloorInTile(builder.Vertices, woodFloorColors, blanketColor, tileX: 5, tileY: 9, tileSize: 32f);
+    }
+
+    private static void AssertFurnitureDrawnAfterFloorInTile(
+        ReadOnlySpan<VertexColor> vertices,
+        HashSet<uint> floorColors,
+        uint furnitureColor,
+        int tileX,
+        int tileY,
+        float tileSize)
+    {
+        float minX = tileX * tileSize;
+        float maxX = (tileX + 1) * tileSize;
+        float minY = tileY * tileSize;
+        float maxY = (tileY + 1) * tileSize;
+
+        int lastFloorVertex = -1;
+        int firstFurnitureVertex = int.MaxValue;
+        int furnitureVertexCount = 0;
+
+        for (int i = 0; i < vertices.Length; i++)
+        {
+            VertexColor v = vertices[i];
+            if (v.Position.X < minX || v.Position.X > maxX || v.Position.Y < minY || v.Position.Y > maxY)
+            {
+                continue;
+            }
+
+            if (floorColors.Contains(v.Color))
+            {
+                lastFloorVertex = i;
+            }
+            else if (v.Color == furnitureColor)
+            {
+                if (i < firstFurnitureVertex)
+                {
+                    firstFurnitureVertex = i;
+                }
+
+                furnitureVertexCount++;
+            }
+        }
+
+        lastFloorVertex.Should().BeGreaterThanOrEqualTo(0, $"tile ({tileX},{tileY}) must bake its FloorBeneath");
+        furnitureVertexCount.Should().BeGreaterThan(0, $"tile ({tileX},{tileY}) must contain the multi-tile bed geometry");
+        firstFurnitureVertex.Should().BeGreaterThan(lastFloorVertex,
+            $"multi-tile bed art in non-anchor tile ({tileX},{tileY}) must be baked after FloorBeneath so the floor never covers it");
+    }
+
     private static ChunkWorld2D CreateWorldWithChunk0()
     {
         ChunkWorld2D world = new(new ProceduralWorldGenerator(1337UL));
@@ -235,11 +323,11 @@ public sealed class SmartStructureBakerTests
         return world;
     }
 
-    private static void BuildViaService(ChunkWorld2D world, int tx, int ty, StructureKind type)
+    private static void BuildViaService(ChunkWorld2D world, int tx, int ty, StructureKind type, StructureRotation rotation = StructureRotation.North)
     {
         ConstructionEngine service = ConstructionEngine.ForWorld(world, StructureCatalog.LoadEmbedded(), new BuildPermissionTable(), static (_, _) => false);
         BuildActor actor = new(1UL, tx, ty, 3);
-        _ = service.PlaceBlueprint(actor, tx, ty, type, StructureRotation.North);
+        _ = service.PlaceBlueprint(actor, tx, ty, type, rotation);
         _ = service.DeliverMaterials(actor, new UnlimitedMaterials(), tx, ty);
         _ = service.ApplyConstructionWork(actor, tx, ty, 10_000f);
     }

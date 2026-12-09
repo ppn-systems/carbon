@@ -446,7 +446,7 @@ internal static class SettingsModsPage
         }
     }
 
-    /// <summary>Draws column headers, pack names/versions/descriptions, badges, and priority hint.</summary>
+    /// <summary>Draws column headers, pack names/versions/descriptions, and badges.</summary>
     internal static void DrawText(
         SpriteBatch spriteBatch,
         BitmapFont font,
@@ -553,16 +553,6 @@ internal static class SettingsModsPage
                 entry.LocalItem?.HasConfig ?? false,
                 entry.LocalItem?.HasScripts ?? false);
         }
-
-        NineSliceUiSkin.DrawTruncatedOutlinedString(
-            spriteBatch,
-            font,
-            GameText.Get("settings.mods_priority_hint"),
-            new Vector2(ox + RightColOffset + 2f, oy + 432f),
-            ColW - 4f,
-            UiPalette.TextMuted,
-            black,
-            0.78f);
     }
 
     private static void DrawRowText(

@@ -195,6 +195,14 @@ internal sealed class OutboundTickBuffer
             sink.SendFurnaceStatus(furnace.ConnectionId, in snapshot);
         }
 
+        // After the slot changes, so a window that just moved items already shows the updated bag (ADR-072).
+        for (int i = 0; i < batch.ChestStatuses.Count; i++)
+        {
+            OutboundChestStatus chest = batch.ChestStatuses[i];
+            ChestStatusSnapshot snapshot = chest.Status;
+            sink.SendChestStatus(chest.ConnectionId, in snapshot);
+        }
+
         // After the slot changes and wallet syncs, so a completed trade window closes over the bag it filled (ADR-059).
         for (int i = 0; i < batch.PlayerTradeInvites.Count; i++)
         {

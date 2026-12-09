@@ -88,16 +88,14 @@ public sealed class ProgressionConfigTests
         s_config.GetStatPointsForLevelUp(level).Should().Be(expected);
 
     [Fact]
-    public void ComputeStats_HigherLevel_NeverLowersAnyStat()
+    public void ComputeStats_HigherLevelWithoutPoints_KeepsBaseStatsWhileGrantingAttributePoints()
     {
         GearStatBonus noGear = default;
-        DerivedCharacterStats previous = s_config.ComputeStats(1, null, in noGear);
+        DerivedCharacterStats baseStats = s_config.ComputeStats(null, in noGear);
         for (int lv = 2; lv <= s_config.MaxLevel; lv++)
         {
-            DerivedCharacterStats next = s_config.ComputeStats(lv, null, in noGear);
-            AssertNoStatLower(previous, next, $"level {lv}");
-            next.MaxHealth.Should().BeGreaterThan(previous.MaxHealth);
-            previous = next;
+            s_config.ComputeStats(null, in noGear).Should().Be(baseStats, $"level {lv} grants no automatic stat growth without allocating attribute points");
+            s_config.GetTotalStatPoints(lv).Should().BeGreaterThan(s_config.GetTotalStatPoints(lv - 1));
         }
     }
 
@@ -108,11 +106,11 @@ public sealed class ProgressionConfigTests
         foreach (PrimaryAttributeId attr in s_attributes)
         {
             CharacterProgressionState state = new();
-            DerivedCharacterStats previous = s_config.ComputeStats(50, state, in noGear);
+            DerivedCharacterStats previous = s_config.ComputeStats(state, in noGear);
             for (int points = 1; points <= 60; points++)
             {
                 state.SetAttribute(attr, (ushort)points);
-                DerivedCharacterStats next = s_config.ComputeStats(50, state, in noGear);
+                DerivedCharacterStats next = s_config.ComputeStats(state, in noGear);
                 AssertNoStatLower(previous, next, $"{attr} = {points}");
                 next.Should().NotBe(previous, $"{attr} must affect at least one stat");
                 previous = next;
@@ -130,7 +128,7 @@ public sealed class ProgressionConfigTests
         }
 
         GearStatBonus gear = new(0f, 0f, 0f, CritChance: 0.9f);
-        DerivedCharacterStats stats = s_config.ComputeStats(s_config.MaxLevel, state, in gear);
+        DerivedCharacterStats stats = s_config.ComputeStats(state, in gear);
 
         stats.CritChance.Should().Be(s_config.Caps.CritChance);
         stats.CritDamage.Should().Be(s_config.Caps.CritDamage);
@@ -145,7 +143,7 @@ public sealed class ProgressionConfigTests
     public void ComputeStats_LevelOneNoPointsNoGear_EqualsBaseStats()
     {
         GearStatBonus noGear = default;
-        DerivedCharacterStats stats = s_config.ComputeStats(1, null, in noGear);
+        DerivedCharacterStats stats = s_config.ComputeStats(null, in noGear);
         StatBlock b = s_config.BaseStats;
 
         stats.MaxHealth.Should().Be(b.MaxHealth);
@@ -160,8 +158,8 @@ public sealed class ProgressionConfigTests
     {
         GearStatBonus gear = new(MaxHealth: 40f, MaxMana: 10f, Defense: 20f, CritChance: 0.2f);
         GearStatBonus noGear = default;
-        DerivedCharacterStats bare = s_config.ComputeStats(10, null, in noGear);
-        DerivedCharacterStats geared = s_config.ComputeStats(10, null, in gear);
+        DerivedCharacterStats bare = s_config.ComputeStats(null, in noGear);
+        DerivedCharacterStats geared = s_config.ComputeStats(null, in gear);
 
         (geared.MaxHealth - bare.MaxHealth).Should().BeApproximately(40f, 1e-3f);
         (geared.Defense - bare.Defense).Should().BeApproximately(20f, 1e-3f);
@@ -378,9 +376,10 @@ public sealed class ProgressionConfigTests
     [InlineData("{ \"level\": 98, \"xp\": 870000 }", "{ \"level\": 97, \"xp\": 870000 }")]
     [InlineData("{ \"fromLevel\": 21, \"toLevel\": 50", "{ \"fromLevel\": 22, \"toLevel\": 50")]
     [InlineData("\"critChance\": 0.5,", "\"critChance\": 1.5,")]
-    [InlineData("\"vitality\": { \"maxHealth\": 14,", "\"vitality\": { \"maxHealth\": -14,")]
+    [InlineData("\"vitality\": { \"maxHealth\": 28,", "\"vitality\": { \"maxHealth\": -28,")]
     [InlineData("\"cap\": 0.75 },\n    \"magical\"", "\"cap\": 1.0 },\n    \"magical\"")]
     [InlineData("\"baseGold\": 50,", "\"baseGold\": -1,")]
+    [InlineData("\"schemaVersion\": 1,", "\"schemaVersion\": 1, \"perLevel\": {},")]
     [InlineData("\"schemaVersion\": 1,", "\"schemaVersion\": 1, \"unknownField\": 3,")]
     [InlineData("\"attack\": 1,", "\"attack\": 0.5,")]
     public void LoadFromJson_InvalidValue_Throws(string find, string replace)

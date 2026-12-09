@@ -5,6 +5,7 @@ using System.Numerics;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.PlayerTrade;
 using Carbon.Desktop.Abstractions.World.Smelting;
+using Carbon.Desktop.Abstractions.World.Storage;
 using Carbon.Desktop.Abstractions.World.Trading;
 using Carbon.Desktop.Ui.Fonts;
 using Carbon.Desktop.Hud.Character;
@@ -15,6 +16,7 @@ using Carbon.Desktop.Hud.PlayerTrade;
 using Carbon.Desktop.Hud.Repair;
 using Carbon.Desktop.Hud.Smelting;
 using Carbon.Desktop.Hud.Social;
+using Carbon.Desktop.Hud.Storage;
 using Carbon.Desktop.Hud.Trade;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Desktop.VectorArt;
@@ -50,14 +52,14 @@ internal sealed class HudModalDispatcher(
     // Close-button priority, highest first. Settings and the player window close through their own chrome.
     private static readonly HudModalKind[] s_closePriority =
     [
-        HudModalKind.Forge, HudModalKind.Trade, HudModalKind.Repair, HudModalKind.Furnace, HudModalKind.PlayerTrade, HudModalKind.Social, HudModalKind.WorldMap,
+        HudModalKind.Forge, HudModalKind.Trade, HudModalKind.Repair, HudModalKind.Furnace, HudModalKind.Chest, HudModalKind.PlayerTrade, HudModalKind.Social, HudModalKind.WorldMap,
     ];
 
     // Contains-point priority, highest first.
     private static readonly HudModalKind[] s_containsPriority =
     [
         HudModalKind.WorldMap, HudModalKind.Settings, HudModalKind.Player, HudModalKind.Forge,
-        HudModalKind.Trade, HudModalKind.Repair, HudModalKind.Furnace, HudModalKind.PlayerTrade, HudModalKind.Social,
+        HudModalKind.Trade, HudModalKind.Repair, HudModalKind.Furnace, HudModalKind.Chest, HudModalKind.PlayerTrade, HudModalKind.Social,
     ];
 
     private readonly PlayerTradeModalWidget _playerTradeWidget = new();
@@ -80,6 +82,13 @@ internal sealed class HudModalDispatcher(
                 {
                     (float ox, float oy) = FurnaceLayout.Origin(viewportWidth, viewportHeight);
                     return FurnaceLayout.CloseRect(ox, oy).Contains(mousePos);
+                }
+
+            case HudModalKind.Chest:
+                {
+                    int capacity = (state.DisplayedChest ?? state.Chest)?.Capacity ?? ChestLayout.SingleChestSlots;
+                    (float ox, float oy) = ChestLayout.Origin(viewportWidth, viewportHeight, capacity);
+                    return ChestLayout.CloseRect(ox, oy).Contains(mousePos);
                 }
 
             case HudModalKind.PlayerTrade:
@@ -117,6 +126,7 @@ internal sealed class HudModalDispatcher(
             HudModalKind.Trade => TradeModalWidget.ContainsPoint(mousePos, viewportWidth, viewportHeight),
             HudModalKind.Repair => RepairModalWidget.ContainsPoint(mousePos, viewportWidth, viewportHeight),
             HudModalKind.Furnace => FurnaceLayout.Contains(mousePos, viewportWidth, viewportHeight),
+            HudModalKind.Chest => ChestLayout.Contains(mousePos, viewportWidth, viewportHeight, (state.DisplayedChest ?? state.Chest)?.Capacity ?? ChestLayout.SingleChestSlots),
             HudModalKind.PlayerTrade => PlayerTradeLayout.Contains(mousePos, viewportWidth, viewportHeight),
             HudModalKind.Social => SocialModalLayout.ContainsPoint(mousePos, viewportWidth, viewportHeight),
             HudModalKind.None or _ => false,
@@ -205,6 +215,14 @@ internal sealed class HudModalDispatcher(
                 if (state.DisplayedFurnace is FurnaceView furnace)
                 {
                     FurnaceModalWidget.Render(spriteBatch, geometryBatch, uiSkin, hudFont, art, screenProj, world, furnace, state.FurnaceDragSlot, viewportWidth, viewportHeight, mouseScreenPos, DateTimeOffset.UtcNow, state.ModalTransition.Alpha);
+                }
+
+                break;
+
+            case HudModalKind.Chest:
+                if (state.DisplayedChest is ChestView chest)
+                {
+                    ChestModalWidget.Render(spriteBatch, geometryBatch, uiSkin, hudFont, art, screenProj, world, chest, state.ChestDragBagSlot, state.ChestDragChestSlot, viewportWidth, viewportHeight, mouseScreenPos, state.ModalTransition.Alpha);
                 }
 
                 break;

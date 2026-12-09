@@ -12,14 +12,14 @@ public sealed class ItemFreshnessTests
     private const uint RawMeat = 121;
 
     [Fact]
-    public void InventoryBinaryCodec_V4_RoundTripsFreshness()
+    public void InventoryBinaryCodec_V1_RoundTripsFreshness()
     {
         InventoryContainer source = new(8);
         source.SetSlot(2, new ItemSlot(RawMeat, 5, FreshnessSeconds: 734.5f));
         source.SetSlot(3, new ItemSlot(4, 20));
 
         byte[] blob = InventoryBinaryCodec.Serialize(source);
-        blob[0].Should().Be(4, "the codec writes format v4 (ADR-052)");
+        blob[0].Should().Be(1, "the codec writes format v1 (ADR-073)");
 
         InventoryContainer copy = new(8);
         InventoryBinaryCodec.TryDeserializeInto(blob, copy).Should().BeTrue();
@@ -38,7 +38,7 @@ public sealed class ItemFreshnessTests
 
         InventoryContainer target = new(8);
         target.SetSlot(0, new ItemSlot(RawMeat, 1));
-        InventoryBinaryCodec.TryDeserializeInto(payload, target).Should().BeFalse("only the current format v3 is read; there are no saves to keep");
+        InventoryBinaryCodec.TryDeserializeInto(payload, target).Should().BeFalse("only format v1 is supported");
         target.GetSlot(0).Should().Be(new ItemSlot(RawMeat, 1), "a refused payload leaves the target untouched");
     }
 

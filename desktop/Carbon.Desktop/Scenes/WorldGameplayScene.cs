@@ -23,6 +23,7 @@ using Carbon.Desktop.Gameplay.Audio;
 using Carbon.Desktop.Gameplay.Repair;
 using Carbon.Desktop.Gameplay.PlayerTrade;
 using Carbon.Desktop.Gameplay.Smelting;
+using Carbon.Desktop.Gameplay.Storage;
 using Carbon.Desktop.Gameplay.Trade;
 using Carbon.Desktop.Input;
 using Carbon.Desktop.Menu;
@@ -75,6 +76,7 @@ public sealed class WorldGameplayScene : GameScene
     private HudUiState _hudState = new(); // the HUD's window state; the renderer only reads it (audit OOP-3)
     private TradeInteraction? _trade;
     private FurnaceInteraction? _furnace;
+    private ChestInteraction? _chest;
     private PlayerTradeInteraction? _playerTrade;
     private RepairInteraction? _repair;
     private IWorldSceneCapture? _worldCapture;
@@ -138,8 +140,6 @@ public sealed class WorldGameplayScene : GameScene
             LocalCheatsUsed = _flow.IsSingleplayer && (_flow.ActiveLocalWorld?.CheatsUsed == true || _flow.ActiveLocalWorld?.AllowCheats == true),
         };
         _hudRenderer = new HudOverlayRenderer(context.Device, _worldRenderer.VectorArt, _hudState, _flow.Ui);
-        // Screenshot runs stay deterministic: no first-session hints unless CARBON_UI_PREVIEW=onboarding:N asks for one.
-        _hudRenderer.Onboarding.IsSuppressed = _options.AutoExit;
         if (_flow.Audio is not null)
         {
             _sound = new WorldSoundDirector(_flow.Audio);
@@ -150,6 +150,7 @@ public sealed class WorldGameplayScene : GameScene
         _inventoryInput.AttachHud(_hudRenderer);
         _repair = new RepairInteraction(_session, _hudState, _options, _flow.Ui);
         _furnace = new FurnaceInteraction(_session, _hudRenderer, _options);
+        _chest = new ChestInteraction(_session, _hudRenderer);
         _playerTrade = new PlayerTradeInteraction(_session, _hudRenderer, _options);
         if (_sound is not null)
         {
@@ -280,6 +281,7 @@ public sealed class WorldGameplayScene : GameScene
 
         _trade?.Sync(_frameCount);
         _furnace?.Sync(_frameCount);
+        _chest?.Sync();
         if (!_hudState.IsSingleplayer)
         {
             _playerTrade?.Sync(_frameCount);
@@ -356,6 +358,10 @@ public sealed class WorldGameplayScene : GameScene
         else if (_hudState.Furnace is not null)
         {
             _furnace?.HandleWindowInput(input, context.WindowWidth, context.WindowHeight);
+        }
+        else if (_hudState.Chest is not null)
+        {
+            _chest?.HandleWindowInput(input, context.WindowWidth, context.WindowHeight);
         }
         else if (!_hudState.IsSingleplayer && _hudState.PlayerTrade is not null)
         {

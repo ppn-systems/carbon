@@ -29,6 +29,9 @@ public enum HudModalKind
     /// <summary>The furnace window (ADR-053).</summary>
     Furnace,
 
+    /// <summary>The storage chest window (ADR-072).</summary>
+    Chest,
+
     /// <summary>The player-to-player trade window (ADR-059).</summary>
     PlayerTrade,
 

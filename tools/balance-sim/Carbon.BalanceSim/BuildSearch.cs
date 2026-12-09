@@ -57,7 +57,7 @@ internal sealed class BuildSearch(BalanceContent content, BalanceProfile profile
     public CharacterLoadout Dress(int tier, int level, byte forge, bool enchant)
     {
         CharacterLoadout hero = new(level);
-        hero.AllocateAttributes(content.Progression, profile.AttributeSplit);
+        bool magicWeapon = false;
         for (int s = 0; s < GearLadder.Slots.Length; s++)
         {
             if (ladder.Kit(tier, s) is not { } item || !_rules.Items.TryGet(item.Id, out ItemArchetype? archetype))
@@ -65,11 +65,29 @@ internal sealed class BuildSearch(BalanceContent content, BalanceProfile profile
                 continue;
             }
 
+            if (GearLadder.Slots[s] == EquipmentSlotKind.MainHand && (archetype.Capabilities & ToolCapabilities.MagicFocus) != 0)
+            {
+                magicWeapon = true;
+            }
+
             ItemEnchantments lines = enchant ? this.BestLines(archetype, tier) : default;
             hero.Equipment.SetSlot(CharacterLoadout.SlotOf(GearLadder.Slots[s]), new ItemSlot(item.Id, 1, (ulong)(s + 1), item.MaxDurability, forge, 0f, lines));
         }
 
+        hero.AllocateAttributes(content.Progression, MatchWeaponAttributeSplit(profile.AttributeSplit, magicWeapon));
         return hero;
+    }
+
+    private static IReadOnlyList<double> MatchWeaponAttributeSplit(IReadOnlyList<double> split, bool isMagicWeapon)
+    {
+        if (!isMagicWeapon || split.Count < 3 || split[1] >= split[2])
+        {
+            return split;
+        }
+
+        double[] tuned = [.. split];
+        (tuned[1], tuned[2]) = (tuned[2], tuned[1]);
+        return tuned;
     }
 
     /// <summary>Measures one character against same-level content.</summary>

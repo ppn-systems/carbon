@@ -67,6 +67,7 @@ public sealed partial class MultiplayerSession : IGameplayPacketTransport
         tcpSubs.Add(tcp.On<WalletSync>(this.OnWalletSync));
         tcpSubs.Add(tcp.On<TraderStock>(_trading.OnStock));
         tcpSubs.Add(tcp.On<FurnaceStatus>(_furnace.OnStatus));
+        tcpSubs.Add(tcp.On<ChestStatus>(_chest.OnStatus));
         tcpSubs.Add(tcp.On<PlayerTradeInvite>(_playerTrade.OnInvite));
         tcpSubs.Add(tcp.On<PlayerTradeStatus>(_playerTrade.OnStatus));
         tcpSubs.Add(tcp.On<ChatMessage>(_chat.OnChatMessage));
@@ -256,6 +257,7 @@ public sealed partial class MultiplayerSession : IGameplayPacketTransport
     private void ApplyLocalCharacterEntryLocked(CharacterEnterWorld enter, bool resetNeedsAndWallet)
     {
         _world.ClearEntities();
+        _ = _world.AdvanceGeneration();
         _chunkRequests.Reset();
         _world.DirtyChunks.Clear();
         _reconciler.Clear();
@@ -366,6 +368,9 @@ public sealed partial class MultiplayerSession : IGameplayPacketTransport
         {
             _localNetworkId = evt.PlayerNetworkId;
             _world.ClearEntities();
+            _ = _world.AdvanceGeneration();
+            _chunkRequests.Reset();
+            _world.DirtyChunks.Clear();
             _pendingServerReconcile = Vector2.Zero;
             _pendingServerVelocity = Vector2.Zero;
             if (evt.ServerTick > 0UL && _tickRate > 0)
@@ -387,6 +392,7 @@ public sealed partial class MultiplayerSession : IGameplayPacketTransport
                 evt.RejoinPosition);
         }
 
+        _chest.Close();
         this.RequestMissingChunkDeltasAround(evt.RejoinPosition);
     }
 
@@ -431,16 +437,25 @@ public sealed partial class MultiplayerSession : IGameplayPacketTransport
     private async Task SyncChunkDeltaAsync(int cx, int cy)
     {
         long key = Chunk2D.PackKey(cx, cy);
+        int generation = _world.Generation;
         bool gateAcquired = false;
         try
         {
             await _chunkSyncGate.WaitAsync(_disposeCts.Token).ConfigureAwait(false);
             gateAcquired = true;
+            if (_world.Generation != generation)
+            {
+                return;
+            }
 
             TcpSession? tcp = _connection.Tcp;
             if (tcp is null || !tcp.IsConnected)
             {
-                _chunkRequests.Completed(key, ChunkRequestOutcome.Failed, NowSeconds());
+                if (_world.Generation == generation)
+                {
+                    _chunkRequests.Completed(key, ChunkRequestOutcome.Failed, NowSeconds());
+                }
+
                 return;
             }
 
@@ -461,18 +476,29 @@ public sealed partial class MultiplayerSession : IGameplayPacketTransport
                     continue;
                 }
 
+                if (_world.Generation != generation)
+                {
+                    return;
+                }
+
                 ChunkDelta domainDelta = ChunkDeltaPacketMapper.FromPacket(packet);
                 receivedDelta = true;
 
                 // Imported on the main thread so the renderer never reads a chunk mid-import (audit TS-2).
-                this.PostWorldMutation(WorldInboxEvent.ForChunkDelta(cx, cy, domainDelta));
+                this.PostWorldMutation(WorldInboxEvent.ForChunkDelta(cx, cy, domainDelta, generation));
             }
 
-            _chunkRequests.Completed(key, receivedDelta ? ChunkRequestOutcome.Delta : ChunkRequestOutcome.NoDelta, NowSeconds());
+            if (_world.Generation == generation)
+            {
+                _chunkRequests.Completed(key, receivedDelta ? ChunkRequestOutcome.Delta : ChunkRequestOutcome.NoDelta, NowSeconds());
+            }
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            _chunkRequests.Completed(key, ChunkRequestOutcome.Failed, NowSeconds());
+            if (_world.Generation == generation)
+            {
+                _chunkRequests.Completed(key, ChunkRequestOutcome.Failed, NowSeconds());
+            }
         }
         finally
         {

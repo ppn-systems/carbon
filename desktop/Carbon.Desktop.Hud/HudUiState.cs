@@ -8,6 +8,7 @@ using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Construction;
 using Carbon.Desktop.Abstractions.World.PlayerTrade;
 using Carbon.Desktop.Abstractions.World.Smelting;
+using Carbon.Desktop.Abstractions.World.Storage;
 using Carbon.Desktop.Abstractions.World.Trading;
 using Carbon.Desktop.Hud.Character;
 using Carbon.Desktop.Hud.Chat;
@@ -31,7 +32,7 @@ public sealed class HudUiState
     private static readonly HudModalKind[] s_drawPriority =
     [
         HudModalKind.Settings, HudModalKind.Player, HudModalKind.Trade, HudModalKind.Repair,
-        HudModalKind.Furnace, HudModalKind.PlayerTrade, HudModalKind.Forge, HudModalKind.Social, HudModalKind.WorldMap,
+        HudModalKind.Furnace, HudModalKind.Chest, HudModalKind.PlayerTrade, HudModalKind.Forge, HudModalKind.Social, HudModalKind.WorldMap,
     ];
 
     private readonly List<SkillDefinition> _skillScratch = new(8);
@@ -41,10 +42,12 @@ public sealed class HudUiState
     private int _openModals;
     private TraderView? _trader;
     private FurnaceView? _furnace;
+    private ChestView? _chest;
     private PlayerTradeView? _playerTrade;
     private TraderView? _lastTrader;
     private PlayerTradeView? _lastPlayerTrade;
     private FurnaceView? _lastFurnace;
+    private ChestView? _lastChest;
     private readonly RepairWindowState _repairSnapshot = new();
 
     /// <summary>Gets or sets whether the HUD overlay is visible.</summary>
@@ -152,6 +155,26 @@ public sealed class HudUiState
 
     /// <summary>Gets the furnace to draw: the open one, or the last one while the window fades out.</summary>
     public FurnaceView? DisplayedFurnace => this.Furnace ?? (this.ModalTransition.IsVisible ? _lastFurnace : null);
+
+    /// <summary>Gets or sets the open chest window's chest (ADR-072), or <see langword="null"/>.</summary>
+    public ChestView? Chest
+    {
+        get => this.IsOpen(HudModalKind.Chest) ? _chest : null;
+        set
+        {
+            _chest = value;
+            this.SetOpen(HudModalKind.Chest, value is not null);
+        }
+    }
+
+    /// <summary>Gets or sets the bag slot being dragged in the chest window, or -1.</summary>
+    public int ChestDragBagSlot { get; set; } = -1;
+
+    /// <summary>Gets or sets the chest slot being dragged in the chest window, or -1.</summary>
+    public int ChestDragChestSlot { get; set; } = -1;
+
+    /// <summary>Gets the chest to draw: the open one, or the last one while the window fades out.</summary>
+    public ChestView? DisplayedChest => this.Chest ?? (this.ModalTransition.IsVisible ? _lastChest : null);
 
     /// <summary>Gets or sets the open player trade window's trade (ADR-059), or <see langword="null"/>.</summary>
     public PlayerTradeView? PlayerTrade
@@ -264,6 +287,7 @@ public sealed class HudUiState
         or HudModalKind.Forge
         or HudModalKind.WorldMap
         or HudModalKind.Furnace
+        or HudModalKind.Chest
         or HudModalKind.PlayerTrade => (_openModals & Bit(kind)) != 0,
         HudModalKind.None or _ => false,
     };
@@ -305,6 +329,11 @@ public sealed class HudUiState
             if (this.Furnace is not null)
             {
                 _lastFurnace = this.Furnace;
+            }
+
+            if (this.Chest is not null)
+            {
+                _lastChest = this.Chest;
             }
 
             if (this.PlayerTrade is not null)
@@ -372,6 +401,9 @@ public sealed class HudUiState
         this.Trader = null;
         this.Furnace = null;
         this.FurnaceDragSlot = -1;
+        this.Chest = null;
+        this.ChestDragBagSlot = -1;
+        this.ChestDragChestSlot = -1;
         this.PlayerTrade = null;
         this.Repair.Close();
         this.ShowPlayerModal = true;
@@ -401,6 +433,9 @@ public sealed class HudUiState
         this.WorldMap.OnClosed();
         this.Social.Close();
         this.Trader = null;
+        this.Chest = null;
+        this.ChestDragBagSlot = -1;
+        this.ChestDragChestSlot = -1;
         this.PlayerTrade = null;
         this.Repair.Close();
         if (!keepSettings)

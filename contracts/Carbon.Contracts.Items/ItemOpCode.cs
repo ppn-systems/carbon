@@ -141,4 +141,15 @@ public static class ItemOpCode
 
     /// <summary>S2C: a furnace's slots, fuel and smelt progress, sent to the players watching it whenever it changes.</summary>
     public const ushort FurnaceStatus = 0x40B4;
+
+    // ── Storage chests (0x40D0–0x40D7, ADR-072) ──────────────────────────
+
+    /// <summary>C2S: open (watch) or close a chest window; answered with <see cref="ChestStatus"/> or a <c>MutationResult</c> failure.</summary>
+    public const ushort ChestOpen = 0x40D0;
+
+    /// <summary>C2S: move an item stack between the bag and a chest slot; answered with <see cref="ChestStatus"/>.</summary>
+    public const ushort ChestTransfer = 0x40D1;
+
+    /// <summary>S2C: a chest's occupied slots and capacity, sent to the players watching it whenever it changes.</summary>
+    public const ushort ChestStatus = 0x40D4;
 }

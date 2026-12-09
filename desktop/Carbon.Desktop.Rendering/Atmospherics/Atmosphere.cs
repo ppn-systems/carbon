@@ -29,35 +29,35 @@ internal sealed class Atmosphere
         BlendingFactor.One);
 
     // Tighter passive aura at night so campfires, furnaces, glowing crystals, and lit interiors matter tactically (ADR-068).
-    private const float LanternRadius = 96f;
-    private const float LanternIntensity = 0.32f;
+    private const float LanternRadius = 110f;
+    private const float LanternIntensity = 0.40f;
     private const float VisualBlendRate = 1.6f;
     private static readonly Vector2 s_lanternOffset = new(0f, -14f);
     private static readonly ColorRgba s_lantern = new(255, 206, 150);
     private static readonly ColorRgba s_fireflyNormal = new(214, 240, 120);
     private static readonly ColorRgba s_fireflyBlood = new(244, 72, 72);
-    private static readonly Vector3 s_newMoonAmbient = new(0.075f, 0.085f, 0.145f);
-    private static readonly Vector3 s_fullMoonAmbient = new(0.36f, 0.42f, 0.62f);
+    private static readonly Vector3 s_newMoonAmbient = new(0.055f, 0.065f, 0.115f);
+    private static readonly Vector3 s_fullMoonAmbient = new(0.26f, 0.31f, 0.48f);
     private static readonly Vector3 s_bloodMoonAmbient = new(0.27f, 0.08f, 0.10f);
     private static readonly Vector3 s_bloodWarningTint = new(1.12f, 0.72f, 0.68f);
 
     // Wide, gentle twilight keyframes so dusk and dawn evolve progressively without abrupt jumps (ADR-068).
     private static readonly (float Hour, Vector3 Light)[] s_ambient =
     [
-        (0.0f, new Vector3(0.36f, 0.42f, 0.62f)),
-        (3.8f, new Vector3(0.37f, 0.43f, 0.62f)),
-        (4.8f, new Vector3(0.49f, 0.45f, 0.61f)),
-        (5.8f, new Vector3(0.76f, 0.57f, 0.58f)),
-        (6.8f, new Vector3(0.95f, 0.79f, 0.70f)),
-        (8.2f, new Vector3(1.00f, 0.94f, 0.89f)),
-        (9.5f, new Vector3(1.00f, 1.00f, 1.00f)),
-        (15.8f, new Vector3(1.00f, 0.99f, 0.96f)),
-        (17.0f, new Vector3(1.00f, 0.89f, 0.76f)),
-        (18.1f, new Vector3(0.98f, 0.68f, 0.48f)),
-        (19.1f, new Vector3(0.68f, 0.50f, 0.61f)),
-        (20.3f, new Vector3(0.46f, 0.44f, 0.63f)),
-        (21.6f, new Vector3(0.37f, 0.42f, 0.62f)),
-        (24.0f, new Vector3(0.36f, 0.42f, 0.62f)),
+        (0.0f, new Vector3(0.24f, 0.29f, 0.47f)),
+        (3.8f, new Vector3(0.25f, 0.30f, 0.47f)),
+        (4.8f, new Vector3(0.36f, 0.34f, 0.48f)),
+        (5.8f, new Vector3(0.62f, 0.48f, 0.50f)),
+        (6.8f, new Vector3(0.80f, 0.68f, 0.62f)),
+        (8.2f, new Vector3(0.86f, 0.82f, 0.79f)),
+        (9.5f, new Vector3(0.88f, 0.88f, 0.90f)),
+        (15.8f, new Vector3(0.88f, 0.87f, 0.86f)),
+        (17.0f, new Vector3(0.88f, 0.76f, 0.64f)),
+        (18.1f, new Vector3(0.86f, 0.56f, 0.40f)),
+        (19.1f, new Vector3(0.52f, 0.38f, 0.50f)),
+        (20.3f, new Vector3(0.34f, 0.33f, 0.50f)),
+        (21.6f, new Vector3(0.25f, 0.29f, 0.47f)),
+        (24.0f, new Vector3(0.24f, 0.29f, 0.47f)),
     ];
 
 
@@ -288,7 +288,7 @@ internal sealed class Atmosphere
     private void UpdateDerivedNightMetrics()
     {
         float luminance = (this.Ambient.X * 0.3f) + (this.Ambient.Y * 0.55f) + (this.Ambient.Z * 0.15f);
-        this.Night = Math.Clamp((0.95f - luminance) / 0.5f, 0f, 1f);
+        this.Night = Math.Clamp((0.80f - luminance) / 0.45f, 0f, 1f);
         float moonDarkness = this.NightDepth * (1f - (this.EffectiveMoonIllumination * 0.72f));
         float bloodDarkness = this.NightDepth * 0.55f * this.BloodMoonStrength;
         this.DarknessFactor = Math.Clamp(MathF.Max(moonDarkness, bloodDarkness), 0f, 1f);

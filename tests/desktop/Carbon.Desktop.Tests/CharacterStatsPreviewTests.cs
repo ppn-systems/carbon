@@ -66,7 +66,7 @@ public sealed class CharacterStatsPreviewTests
         CharacterStatsPreview preview = new();
         _ = Run(preview, s_config, 5, 3, null);
 
-        preview.DescribePerPoint(PrimaryAttributeId.Vitality).Should().Be("+14 HP +0.7 DEF +0.15 HP/s");
+        preview.DescribePerPoint(PrimaryAttributeId.Vitality).Should().Be("+28 HP +1.5 DEF +0.35 HP/s");
         preview.DescribePerPoint(PrimaryAttributeId.Dexterity).Should().Contain("% Crit").And.Contain("% CritDmg");
         foreach (PrimaryAttributeId attr in CharacterStatsPreview.Attributes)
         {

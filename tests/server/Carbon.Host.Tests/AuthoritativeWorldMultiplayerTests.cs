@@ -1447,7 +1447,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
                 Guid.NewGuid(), accountId, "Famished", 1, default,
                 world.DefaultSpawnWorldPosition.X, world.DefaultSpawnWorldPosition.Y,
                 100f, 100f, 0, [], now,
-                NeedsFood: 20f, NeedsMalnutrition: 0.3f, NeedsPoisonSeconds: 30f, StatusEffects: "v2;poisoned:30000:1:1");
+                NeedsFood: 20f, NeedsMalnutrition: 0.3f, NeedsPoisonSeconds: 30f, StatusEffects: "v1;poisoned:30000:1:1");
             CharacterRecord legacy = famished with { Id = Guid.NewGuid(), Name = "Legacy", NeedsFood = -1f, NeedsMalnutrition = 0f, NeedsPoisonSeconds = 0f };
             (await characters.TryCreateAsync(famished).ConfigureAwait(true)).Should().BeTrue();
             (await characters.TryCreateAsync(legacy).ConfigureAwait(true)).Should().BeTrue();
@@ -2096,6 +2096,10 @@ public sealed class AuthoritativeWorldMultiplayerTests
         public List<(ulong ConnectionId, FurnaceStatusSnapshot Status)> FurnaceStatuses { get; } = [];
 
         public void SendFurnaceStatus(ulong connectionId, in FurnaceStatusSnapshot status) => this.FurnaceStatuses.Add((connectionId, status));
+
+        public List<(ulong ConnectionId, ChestStatusSnapshot Status)> ChestStatuses { get; } = [];
+
+        public void SendChestStatus(ulong connectionId, in ChestStatusSnapshot status) => this.ChestStatuses.Add((connectionId, status));
 
         public List<(ulong ConnectionId, PlayerTradeInviteSnapshot Invite)> PlayerTradeInvites { get; } = [];
 

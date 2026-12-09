@@ -57,7 +57,7 @@ internal sealed class FurnaceInteraction(IWorldSession session, HudOverlayRender
         FurnaceView? active = smelting.Active;
         if (active is not null &&
             ((_shown && _hud.State.Furnace is null) || _hud.State.ShowPlayerModal || _hud.State.ShowForgeModal ||
-             _hud.State.Trader is not null || _hud.State.Repair.IsOpen || !this.IsNear(active.TileX, active.TileY)))
+             _hud.State.Trader is not null || _hud.State.Repair.IsOpen || _hud.State.Chest is not null || !this.IsNear(active.TileX, active.TileY)))
         {
             smelting.Close();
             active = null;

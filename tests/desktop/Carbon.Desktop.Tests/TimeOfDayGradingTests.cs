@@ -10,7 +10,7 @@ using Xunit;
 namespace Carbon.Desktop.Tests;
 
 /// <summary>
-/// The time-of-day colour grading curves (ADR-041, docs/art/graphics-quality.md): vivid noon, warm golden hour, cool and
+/// The time-of-day colour grading curves (ADR-041, docs/art/graphics-quality.md): muted noon, warm golden hour, cool and
 /// desaturated night, greyer rain, and no visible jumps as the clock runs.
 /// </summary>
 public sealed class TimeOfDayGradingTests
@@ -21,7 +21,7 @@ public sealed class TimeOfDayGradingTests
         ColorGrade noon = TimeOfDayGrading.Sample(12f, 0f);
         ColorGrade night = TimeOfDayGrading.Sample(23f, 0f);
 
-        noon.Saturation.Should().BeGreaterThan(1f, "midday art reads crisp and slightly vivid");
+        noon.Saturation.Should().BeInRange(0.8f, 0.95f, "dark-fantasy midday stays muted but readable");
         night.Saturation.Should().BeLessThan(0.8f, "the eye loses colour first in the dark");
         night.Vignette.Should().BeGreaterThan(noon.Vignette, "night closes in from the edges");
     }

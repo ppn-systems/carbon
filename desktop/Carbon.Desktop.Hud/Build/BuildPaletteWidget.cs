@@ -496,10 +496,11 @@ internal sealed class BuildPaletteWidget
         if (state.IsOrdersTabSelected)
         {
             BuildToolMode tool = _hoveredOrderTool != BuildToolMode.None ? _hoveredOrderTool : state.ToolMode;
-            string orderText = tool is BuildToolMode.Demolish or BuildToolMode.Repair or BuildToolMode.Uninstall or BuildToolMode.NoRoof
-                ? GameText.Get(OrderKey(tool))
-                : GameText.Get("build.palette.select_hint");
-            NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, font, orderText, new Vector2(strip.X + 8f, textY), strip.Width - 16f, UiPalette.TextPrimary, outline, 0.84f);
+            if (tool is BuildToolMode.Demolish or BuildToolMode.Repair or BuildToolMode.Uninstall or BuildToolMode.NoRoof)
+            {
+                NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, font, GameText.Get(OrderKey(tool)), new Vector2(strip.X + 8f, textY), strip.Width - 16f, UiPalette.TextPrimary, outline, 0.84f);
+            }
+
             return;
         }
 
@@ -510,7 +511,6 @@ internal sealed class BuildPaletteWidget
             construction.StructureDefinitions is not { } catalog ||
             !catalog.TryGet(inspectedType, out StructureDefinition def))
         {
-            NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, font, GameText.Get("build.palette.select_hint"), new Vector2(strip.X + 8f, textY), strip.Width - 16f, UiPalette.TextMuted, outline, 0.84f);
             return;
         }
 

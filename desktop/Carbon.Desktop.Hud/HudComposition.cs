@@ -23,7 +23,6 @@ internal static class HudComposition
         HudElement.OxygenBar,
         HudElement.SkillBar,
         HudElement.InteractPrompt,
-        HudElement.OnboardingHint,
         HudElement.LevelUpBanner,
         HudElement.WorldEventBanner,
         HudElement.Chat,

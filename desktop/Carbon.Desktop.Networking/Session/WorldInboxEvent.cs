@@ -39,6 +39,8 @@ internal readonly struct WorldInboxEvent
 
     public bool IsDamaged { get; init; }
 
+    public int WorldGeneration { get; init; }
+
     public ConstructionMarker Marker { get; init; }
 
     public string? WorldId { get; init; }
@@ -82,13 +84,14 @@ internal readonly struct WorldInboxEvent
             Frequency = frequency,
         };
 
-    public static WorldInboxEvent ForChunkDelta(int chunkX, int chunkY, ChunkDelta delta) =>
+    public static WorldInboxEvent ForChunkDelta(int chunkX, int chunkY, ChunkDelta delta, int worldGeneration = 0) =>
         new()
         {
             Kind = WorldInboxEventKind.ImportChunkDelta,
             TileX = chunkX,
             TileY = chunkY,
             Delta = delta,
+            WorldGeneration = worldGeneration,
         };
 
     public static WorldInboxEvent ForPropChanged(int tileX, int tileY, float durability, bool isDestroyed, TreeGrowthStage growthStage) =>

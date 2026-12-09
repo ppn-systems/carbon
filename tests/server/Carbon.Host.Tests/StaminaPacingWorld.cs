@@ -414,7 +414,7 @@ internal sealed class StaminaPacingWorld
         CharacterProgressionState progression = new();
         progression.SetAttribute(PrimaryAttributeId.Power, build.PowerPoints);
         progression.SetAttribute(PrimaryAttributeId.Agility, build.AgilityPoints);
-        float maxStamina = world.Progression.ComputeStats(build.Level, progression, default).MaxStamina;
+        float maxStamina = world.Progression.ComputeStats(progression, default).MaxStamina;
 
         // Plenty of health: these runs measure stamina pacing, so the monster must not end a fight by killing the hero.
         CharacterRecord hero = new(

@@ -6,25 +6,25 @@ Data-driven character growth, combat mitigation, and experience curve ([ADR-021]
 
 | Attribute | Role | Per Point |
 | :--- | :--- | :--- |
-| **Vitality** (VIT) | Tank | +14 max HP, +0.7 defense, +0.15 HP/s regen |
-| **Wisdom** (WIS) | Caster | +10 max MP, +1.2% spell power, +0.6 magic resist, +0.3 MP/s |
-| **Power** (POW) | Physical | +1.2% attack, +2 stamina |
-| **Agility** (AGI) | Tempo & dodge | +0.25% attack speed, +0.2% move speed, +1 evasion rating, +6 stamina |
-| **Dexterity** (DEX) | Precision | +0.2% crit chance, +0.35% crit damage, +0.3% attack |
+| **Vitality** (VIT) | Tank | +28 max HP, +1.5 defense, +0.35 HP/s regen |
+| **Wisdom** (WIS) | Caster | +18 max MP, +2.8% spell power, +1.2 magic resist, +0.55 MP/s |
+| **Power** (POW) | Physical | +2.8% attack, +4 stamina |
+| **Agility** (AGI) | Tempo & dodge | +0.25% attack speed, +0.2% move speed, +1.2 evasion rating, +8 stamina |
+| **Dexterity** (DEX) | Precision | +0.2% crit chance, +0.35% crit damage, +0.6% attack |
 
 ## 2. Derived Stats
 
-`stat = base + perLevel × (level − 1) + Σ(points × perPoint) + gear` (clamped by caps):
+`stat = base + Σ(points × perPoint) + gear` (clamped by caps; leveling up grants attribute points and skill points with no automatic stat growth):
 
-| Stat | Base (Lv1) | Per Level | Cap | Notes |
-| :--- | ---: | ---: | :--- | :--- |
-| Max HP / MP / Stamina | 100 / 80 / 100 | +18 / +8 / +5 | — | — |
-| Defense / Magic Resist | 2 / 1 | +1 / +0.6 | 75% reduction | Armor adds 50% of its defense to magic resist |
-| Attack / Spell Power | ×1.00 / ×1.00 | +3% / +3% | — | Staves (`MagicFocus`) use spell power |
-| Crit Chance / Damage | 0% (+weapon) / ×1.50 | — | 50% / ×2.50 | §4.1 |
-| Attack / Move Speed | ×1.00 / ×1.00 | — | ×1.50 / ×1.25 | Attack speed divides 0.5s base cooldown |
-| Evasion Rating | 0 | — | 30% dodge | §4.4 |
-| HP / MP Regen | 3/s / 6/s | +0.25/s / +0.1/s | — | HP regen +0.5% max HP/s out of combat (6s) |
+| Stat | Base (Lv1) | Cap | Notes |
+| :--- | ---: | :--- | :--- |
+| Max HP / MP / Stamina | 100 / 80 / 100 | — | Raised only by attribute points and gear |
+| Defense / Magic Resist | 2 / 1 | 75% reduction | Armor adds 50% of its defense to magic resist |
+| Attack / Spell Power | ×1.00 / ×1.00 | — | Staves (`MagicFocus`) use spell power |
+| Crit Chance / Damage | 0% (+weapon) / ×1.50 | 50% / ×2.50 | §4.1 |
+| Attack / Move Speed | ×1.00 / ×1.00 | ×1.50 / ×1.40 | Attack speed divides 0.5s base cooldown |
+| Evasion Rating | 0 | 30% dodge | §4.4 |
+| HP / MP Regen | 3/s / 6/s | — | HP regen +0.5% max HP/s out of combat (6s) |
 
 ## 3. Attribute Points per Level
 

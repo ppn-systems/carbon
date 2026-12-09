@@ -85,7 +85,6 @@ internal sealed class ModsScene : MenuScene
     private RectangleF _availableScrollThumb;
     private RectangleF _selectedScrollTrack;
     private RectangleF _selectedScrollThumb;
-    private Vector2 _priorityHintPos;
 
     private string? _focusedAvailableId;
     private string? _focusedSelectedId;
@@ -153,8 +152,6 @@ internal sealed class ModsScene : MenuScene
 
     protected override string Header => GameText.Get("settings.mods_title");
 
-    protected override string FooterHint => GameText.Get("settings.mods_footer_hint");
-
     /// <inheritdoc/>
     protected override RectangleF Layout(int width, int height)
     {
@@ -180,7 +177,6 @@ internal sealed class ModsScene : MenuScene
 
         _availableListRect = new RectangleF(leftX, listTop, colW, listH);
         _selectedListRect = new RectangleF(rightX, listTop, colW, listH);
-        _priorityHintPos = new Vector2(rightX + 4f, listBottom + 7f);
 
         MenuListScrollbar.ComputeGeometry(
             _availableListRect.Right - 10f,
@@ -423,17 +419,6 @@ internal sealed class ModsScene : MenuScene
 
         this.DrawAvailableTexts(spriteBatch, font, black);
         this.DrawSelectedTexts(spriteBatch, font, black);
-
-        string hint = GameText.Get("settings.mods_priority_hint");
-        NineSliceUiSkin.DrawTruncatedOutlinedString(
-            spriteBatch,
-            font,
-            hint,
-            _priorityHintPos,
-            _selectedListRect.Width - 8f,
-            UiPalette.TextMuted,
-            black,
-            0.84f);
 
         _openFolderButton.DrawText(spriteBatch, font);
         _refreshButton.DrawText(spriteBatch, font);

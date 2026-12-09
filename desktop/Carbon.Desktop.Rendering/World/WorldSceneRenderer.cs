@@ -778,7 +778,10 @@ public sealed partial class WorldSceneRenderer : IDisposable
         float tileSize)
     {
         WaterView water = world.LocalWater;
-        bool suppressed = world.WorldKind == Contracts.Common.WorldKind.TownHub || UnderwaterLook.For(in water).IsSubmerged;
+        float outdoorOpacity = 1f - Math.Clamp(cameraRig.InteriorBlend, 0f, 1f);
+        bool suppressed = world.WorldKind == Contracts.Common.WorldKind.TownHub ||
+            UnderwaterLook.For(in water).IsSubmerged ||
+            outdoorOpacity < 0.02f;
         bool sampleDue = _biomeParticles.Advance(frameDt, WindField.Strength(_animTime, _atmosphere.Rain));
         if (suppressed)
         {
@@ -800,7 +803,10 @@ public sealed partial class WorldSceneRenderer : IDisposable
             new Vector2(maxX, maxY),
             this.Quality,
             _atmosphere.Night,
-            _lights);
+            _lights,
+            outdoorOpacity,
+            chunkWorld.Buildings,
+            tileSize);
     }
 
     // Clouds, rain, splashes and fireflies, and the interior dimming around the room the player stands in.

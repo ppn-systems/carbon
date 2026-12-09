@@ -100,6 +100,9 @@ internal sealed class WorldLoadingScene : MenuScene
     /// <summary>Gets the centered chunk colormap square rectangle (tests).</summary>
     internal RectangleF ChunkGridBounds => _gridRect;
 
+    /// <summary>Gets the active world-launch task so tests can synchronize deterministically.</summary>
+    internal Task LaunchTask => _launchTask ?? Task.CompletedTask;
+
     /// <inheritdoc/>
     protected override bool ShowCardWindow => false;
 

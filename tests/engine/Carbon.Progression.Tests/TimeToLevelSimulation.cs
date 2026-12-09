@@ -61,7 +61,7 @@ internal static class TimeToLevelSimulation
 
     public static readonly SimulatedBuild Balanced = new("balanced", 0.25f, 0f, 0.35f, 0.15f, 0.25f);
     public static readonly SimulatedBuild Tank = new("tank", 0.6f, 0f, 0.3f, 0f, 0.1f);
-    public static readonly SimulatedBuild GlassCannon = new("glass cannon", 0f, 0f, 0.6f, 0f, 0.4f);
+    public static readonly SimulatedBuild GlassCannon = new("glass cannon", 0.12f, 0f, 0.53f, 0f, 0.35f);
     public static readonly SimulatedBuild Skirmisher = new("skirmisher", 0.2f, 0f, 0.3f, 0.4f, 0.1f);
 
     private static readonly Lazy<SimulationData> s_data = new(SimulationData.Load);

@@ -18,6 +18,7 @@ public interface IWorldOutboundSink :
     IPlayerStateSink,
     ICommerceOutboundSink,
     IFurnaceOutboundSink,
+    IChestOutboundSink,
     IPlayerTradeOutboundSink,
     IChatOutboundSink,
     ICommandOutboundSink,
