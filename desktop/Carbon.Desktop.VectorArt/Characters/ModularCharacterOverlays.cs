@@ -4,6 +4,7 @@ using System;
 using System.Numerics;
 using Carbon.Desktop.VectorArt.Animation;
 using Carbon.Desktop.VectorArt.Items;
+using Carbon.Desktop.VectorArt.Rendering;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Items.Catalog;
@@ -740,17 +741,5 @@ internal static class ModularCharacterOverlays
         return origin + RigTilt.Rotate(new Vector2(rx * sx, ry * sy), bone.TiltRadians);
     }
 
-    private static ColorRgba ApplyFlash(ColorRgba src, float flash)
-    {
-        if (flash <= 0.001f)
-        {
-            return src;
-        }
-
-        float f = Math.Clamp(flash, 0f, 1f);
-        byte r = (byte)Math.Clamp(src.R + ((255f - src.R) * f), 0f, 255f);
-        byte g = (byte)Math.Clamp(src.G + ((220f - src.G) * f), 0f, 255f);
-        byte b = (byte)Math.Clamp(src.B + ((220f - src.B) * f), 0f, 255f);
-        return new ColorRgba(r, g, b, src.A);
-    }
+    private static ColorRgba ApplyFlash(ColorRgba src, float flash) => VectorRigRenderer.ApplyHitFlash(src, flash);
 }

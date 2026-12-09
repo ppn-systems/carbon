@@ -827,7 +827,7 @@ public static class VectorRigRenderer
     private static ColorRgba Fade(ColorRgba color, byte alpha) =>
         alpha == 255 ? color : new ColorRgba(color.R, color.G, color.B, (byte)(color.A * alpha / 255));
 
-    private static ColorRgba ApplyHitFlash(ColorRgba src, float flash)
+    internal static ColorRgba ApplyHitFlash(ColorRgba src, float flash)
     {
         if (flash <= 0.001f)
         {
@@ -841,7 +841,7 @@ public static class VectorRigRenderer
         return new ColorRgba(r, g, b, src.A);
     }
 
-    private static Vector2[] BuildUnitCircle(int count)
+    internal static Vector2[] BuildUnitCircle(int count)
     {
         Vector2[] arr = new Vector2[count];
         float step = MathF.Tau / count;

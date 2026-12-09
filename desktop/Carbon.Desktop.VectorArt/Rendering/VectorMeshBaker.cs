@@ -14,7 +14,7 @@ namespace Carbon.Desktop.VectorArt.Rendering;
 internal static class VectorMeshBaker
 {
     private const int EllipseSegments = 10;
-    private static readonly Vector2[] s_unitCircle = BuildUnitCircle(EllipseSegments);
+    private static readonly Vector2[] s_unitCircle = VectorRigRenderer.BuildUnitCircle(EllipseSegments);
 
     public static void StampTileShapes(
         ChunkMeshBuilder builder,
@@ -376,17 +376,4 @@ internal static class VectorMeshBaker
 
     private static Vector2 MapPoint(Vector2 pt, float ox, float oy, float scale, bool mirrorX) =>
         new(ox + ((mirrorX ? 32f - pt.X : pt.X) * scale), oy + (pt.Y * scale));
-
-    private static Vector2[] BuildUnitCircle(int count)
-    {
-        Vector2[] arr = new Vector2[count];
-        float step = MathF.Tau / count;
-        for (int i = 0; i < count; i++)
-        {
-            float a = i * step;
-            arr[i] = new Vector2(MathF.Cos(a), MathF.Sin(a));
-        }
-
-        return arr;
-    }
 }
