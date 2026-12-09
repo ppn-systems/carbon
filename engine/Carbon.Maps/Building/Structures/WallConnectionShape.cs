@@ -4,7 +4,7 @@
 namespace Carbon.Maps.Building.Structures;
 
 /// <summary>
-/// The 16 geometric autotiling shapes for connected walls (RimWorld / Dual-Grid 4-bit standard).
+/// The 16 geometric autotiling shapes for connected walls (Dual-Grid 4-bit standard).
 /// </summary>
 public enum WallConnectionShape : byte
 {

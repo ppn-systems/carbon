@@ -313,7 +313,7 @@ The world is divided into chunks. The server tracks each player's current chunk 
 | ADR-041 | World light map and single post-process pass (colour grading, bloom) |
 | ADR-042 | Data-driven races, body types, character appearance |
 | ADR-043 | Pooled outbound packets (`PacketFactory<T>` → `PacketScope<T>`) |
-| ADR-046 | RimWorld-style construction upgrades |
+| ADR-046 | Phased construction upgrades, roofs, doors, and permissions |
 | ADR-049 | Entity jump and cliff traversal |
 | ADR-050 | Multi-world zones, Skyhaven, portals |
 

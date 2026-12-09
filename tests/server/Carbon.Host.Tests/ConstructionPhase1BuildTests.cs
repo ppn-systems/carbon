@@ -29,7 +29,7 @@ using RecordingOutboundSink = Carbon.Host.Tests.AuthoritativeWorldMultiplayerTes
 namespace Carbon.Host.Tests;
 
 [Collection(PacketRegistryTestGroup.Name)]
-public sealed class RimWorldPhase1BuildTests
+public sealed class ConstructionPhase1BuildTests
 {
     private const float TileSize = 32f;
     private const ulong Conn = 5_100UL;

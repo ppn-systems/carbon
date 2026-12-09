@@ -13,7 +13,7 @@ namespace Carbon.Desktop.Rendering.World.Terrain;
 /// Draws roofs over enclosed rooms of the building grid, for village houses and player builds alike (ADR-025). Rooms are
 /// found from their walls, cached until <see cref="BuildingGrid.Revision"/> changes, and roofed in the style of their
 /// walls: timber shingles, swamp thatch, tundra slate under snow, or a flat desert roof with a parapet. Rooms that share a
-/// wall form one building. RimWorld-style cutaway (ADR-027 revision 3): the whole roof of the building the local player
+/// wall form one building. Dynamic cutaway (ADR-027 revision 3): the whole roof of the building the local player
 /// stands in is lifted off, and the roofs of buildings near the player fade with distance, so interiors show when you are
 /// inside or next to them. Stoves get a chimney; a forge or a row of shelves gets a shop sign. Steady-state frames do not
 /// allocate.

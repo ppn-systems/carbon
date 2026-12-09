@@ -8,7 +8,7 @@ namespace Carbon.Maps.Building.Rooms;
 
 /// <summary>
 /// Stateless domain service for detecting enclosed indoor rooms and roof coverage spans.
-/// Employs bounded flood-fill to identify rooms and Chebyshev roof support radii (RimWorld 6-tile rule).
+/// Employs bounded flood-fill to identify rooms and Chebyshev roof support radii (6-tile rule).
 /// </summary>
 public static class RoomDetector
 {
@@ -123,7 +123,7 @@ public static class RoomDetector
 
     /// <summary>
     /// Evaluates whether an interior tile is within the roof support radius of at least one supporting wall or pillar.
-    /// In RimWorld, roofs can extend up to 6 tiles away from any support pillar or wall.
+    /// By default, roofs can extend up to 6 tiles away from any support pillar or wall.
     /// </summary>
     /// <param name="tileX">Horizontal tile coordinate.</param>
     /// <param name="tileY">Vertical tile coordinate.</param>

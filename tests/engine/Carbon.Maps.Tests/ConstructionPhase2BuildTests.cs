@@ -10,7 +10,7 @@ using Xunit;
 
 namespace Carbon.Maps.Tests;
 
-public sealed class RimWorldPhase2BuildTests
+public sealed class ConstructionPhase2BuildTests
 {
     private const ulong OwnerId = 10UL;
     private const ulong StrangerId = 20UL;
@@ -21,7 +21,7 @@ public sealed class RimWorldPhase2BuildTests
     private readonly BuildPermissionTable _permissions = new();
     private readonly ConstructionEngine _service;
 
-    public RimWorldPhase2BuildTests() =>
+    public ConstructionPhase2BuildTests() =>
         _service = new ConstructionEngine(_grid, _ledger, ConstructionFixtures.Catalog, _environment, _permissions);
 
     private static BuildActor Owner(int x = 0, int y = 0, byte toolTier = 3) => new(OwnerId, x, y, toolTier);

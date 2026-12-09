@@ -6,7 +6,7 @@ using Xunit;
 
 namespace Carbon.Maps.Tests;
 
-public sealed class RimWorldPhase1BuildTests
+public sealed class ConstructionPhase1BuildTests
 {
     [Fact]
     public void StructureCatalog_ParsesInteractionOffsetAndSupportOverlayRadius()

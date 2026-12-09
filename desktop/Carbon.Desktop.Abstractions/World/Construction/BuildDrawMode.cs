@@ -3,7 +3,7 @@
 namespace Carbon.Desktop.Abstractions.World.Construction;
 
 /// <summary>
-/// Geometry mode used by drag-to-build placement (RimWorld DrawStyle concept, ADR-046).
+/// Geometry mode used by drag-to-build placement (draw-style concept, ADR-046).
 /// </summary>
 public enum BuildDrawMode : byte
 {

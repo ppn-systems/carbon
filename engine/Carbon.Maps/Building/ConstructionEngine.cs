@@ -9,7 +9,7 @@ using Carbon.Maps.Streaming;
 namespace Carbon.Maps.Building;
 
 /// <summary>
-/// Server-authoritative RimWorld-style construction lifecycle:
+/// Server-authoritative tile-based construction lifecycle:
 /// <c>PlaceBlueprint → DeliverMaterials → Frame → ApplyConstructionWork → Complete</c>, plus cancel (100% refund),
 /// deconstruction (work + partial refund) and destruction by damage (smaller drop).
 /// Every mutation validates ownership, reach, terrain and footprint rules and returns a <see cref="BuildMutationOutcome"/>.

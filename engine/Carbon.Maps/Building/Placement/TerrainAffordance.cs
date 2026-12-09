@@ -5,7 +5,7 @@ namespace Carbon.Maps.Building.Placement;
 
 /// <summary>
 /// Domain value enum classifying the load-bearing capacity of a terrain tile.
-/// Follows RimWorld architectural specifications to govern what structures can be constructed on a given biome.
+/// Follows architectural load-bearing rules to govern what structures can be constructed on a given biome.
 /// Zero heap allocations.
 /// </summary>
 public enum TerrainAffordance : byte

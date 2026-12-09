@@ -13,7 +13,7 @@ namespace Carbon.Desktop.Abstractions.World.Construction;
 /// </summary>
 public static class BuildDragPlanner
 {
-    /// <summary>Default drag mode for a structure category (RimWorld DrawStyle category mapping).</summary>
+    /// <summary>Default drag mode for a structure category (draw-style category mapping).</summary>
     public static BuildDrawMode DefaultDrawModeFor(StructureCategory category) => category switch
     {
         StructureCategory.Wall => BuildDrawMode.Line,

@@ -3,7 +3,7 @@
 namespace Carbon.Survival.Food;
 
 /// <summary>
-/// Preparation quality of a food, mirroring RimWorld's raw / simple / fine / lavish meals.
+/// Preparation quality of a food, spanning raw, simple, fine, and lavish meals.
 /// </summary>
 public enum FoodQuality : byte
 {

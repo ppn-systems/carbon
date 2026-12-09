@@ -41,7 +41,7 @@ internal enum HudElement : byte
     /// <summary>The oxygen bar above the vitals while diving (ADR-032).</summary>
     OxygenBar,
 
-    /// <summary>RimWorld-style Architect Build Palette bar above the hotbar (<c>[B]</c>, ADR-046).</summary>
+    /// <summary>Architect Build Palette bar above the hotbar (<c>[B]</c>, ADR-046).</summary>
     BuildPalette,
 
     /// <summary>The player target frame at the top left (ADR-059).</summary>

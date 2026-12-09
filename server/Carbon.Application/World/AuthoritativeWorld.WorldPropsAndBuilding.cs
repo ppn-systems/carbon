@@ -768,7 +768,7 @@ public sealed partial class AuthoritativeWorld
 
     // Construction (folded from AuthoritativeWorld.Construction.cs):
     // Server-authoritative construction: every place / cancel / deconstruct / damage request goes through
-    // ConstructionEngine (RimWorld-style lifecycle, see docs/building.md). Builders keep one job that
+    // ConstructionEngine (blueprint/work-in-progress lifecycle, see docs/building.md). Builders keep one job that
     // advances each fixed tick while they stay within reach.
 
     /// <summary>Gets the structure definitions used by the server.</summary>

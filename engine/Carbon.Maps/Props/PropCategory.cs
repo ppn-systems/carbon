@@ -4,7 +4,7 @@ namespace Carbon.Maps.Props;
 
 /// <summary>
 /// Domain category classifying map environmental entities and interactive props.
-/// Supports clean architectural separation (RimWorld 3-tier layer preparation).
+/// Supports clean architectural separation (3-tier layer preparation).
 /// </summary>
 public enum PropCategory : byte
 {

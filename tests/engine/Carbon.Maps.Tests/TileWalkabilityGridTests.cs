@@ -103,7 +103,7 @@ public sealed class TileWalkabilityGridTests
     }
 
     [Fact]
-    public void TileWalkabilityGrid_IntegratesRimWorldBuildingsFloorsAndDoors()
+    public void TileWalkabilityGrid_IntegratesBuildingsFloorsAndDoors()
     {
         ProceduralWorldGenerator generator = new(1337UL);
         ChunkWorld2D world = new(generator, tileSize: 32f);

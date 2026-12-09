@@ -7,7 +7,7 @@ using Nalix.Codec.DataFrames;
 namespace Carbon.Contracts.Maps.C2S;
 
 /// <summary>
-/// Opcode <c>0x110B</c>. Client marks or clears a tile as a RimWorld-style no-roof zone (ADR-046 D1).
+/// Opcode <c>0x110B</c>. Client marks or clears a tile as a no-roof zone (ADR-046 D1).
 /// </summary>
 [Packet]
 [GenerateFormatter]

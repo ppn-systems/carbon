@@ -6,7 +6,7 @@
 
 ## Context
 
-1. After adopting RimWorld-style blueprints and construction sites (ADR-011, ADR-046), structure kits (`wood_wall`, `stone_wall`, `workbench_kit`, etc.) were no longer consumed when placing blueprints — real materials came from `structures.json` via `DeliverMaterials`. Holding 22 non-consumed kit items consumed over half of the 36-slot bag, caused double crafting costs, and left catalog entries (`MetalWall`, `MetalDoor`, `Campfire`, bridge/defense kits) disconnected.
+1. After adopting blueprint and construction-site workflows (ADR-011, ADR-046), structure kits (`wood_wall`, `stone_wall`, `workbench_kit`, etc.) were no longer consumed when placing blueprints — real materials came from `structures.json` via `DeliverMaterials`. Holding 22 non-consumed kit items consumed over half of the 36-slot bag, caused double crafting costs, and left catalog entries (`MetalWall`, `MetalDoor`, `Campfire`, bridge/defense kits) disconnected.
 2. Meanwhile, placed architectural structures rendered identically per tile regardless of neighbors: walls always drew bottom facades and drop shadows vertically, doors only rendered front-facing even inside North–South walls, and floors left gaps or vanished underneath placed doors and furniture (`CoveredFloor`).
 
 ## Decision

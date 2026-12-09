@@ -16,7 +16,7 @@ using Carbon.Maps.Building.Rooms;
 
 namespace Carbon.Maps.Tests;
 
-public sealed class RimWorldPhase3BuildTests
+public sealed class ConstructionPhase3BuildTests
 {
     private const ulong OwnerId = 77UL;
 
