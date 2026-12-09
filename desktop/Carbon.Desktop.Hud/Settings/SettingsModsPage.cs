@@ -679,47 +679,49 @@ internal static class SettingsModsPage
         }
     }
 
-    private static float MeasureCapabilityBadgesWidth(
+    internal static float MeasureCapabilityBadgesWidth(
         BitmapFont font,
         ModPackEmblemKind kind,
         bool hasAssets,
         bool hasConfig,
         bool hasScripts,
-        string? warnBadge)
+        string? warnBadge,
+        float scale = 0.72f,
+        float badgePad = 14f)
     {
         if (kind != ModPackEmblemKind.Local)
         {
             string badge = kind == ModPackEmblemKind.ServerSynced
                 ? GameText.Get("settings.mods_badge_server")
                 : GameText.Get("settings.mods_badge_base");
-            return font.MeasureString(badge, TextLayoutOptions.Default, 0.72f).Width + 14f;
+            return font.MeasureString(badge, TextLayoutOptions.Default, scale).Width + badgePad;
         }
 
         float total = 0f;
         if (hasScripts)
         {
-            total += font.MeasureString(GameText.Get("settings.mods_badge_scripts"), TextLayoutOptions.Default, 0.72f).Width + 14f;
+            total += font.MeasureString(GameText.Get("settings.mods_badge_scripts"), TextLayoutOptions.Default, scale).Width + badgePad;
         }
 
         if (hasConfig)
         {
-            total += font.MeasureString(GameText.Get("settings.mods_badge_config"), TextLayoutOptions.Default, 0.72f).Width + 14f;
+            total += font.MeasureString(GameText.Get("settings.mods_badge_config"), TextLayoutOptions.Default, scale).Width + badgePad;
         }
 
         if (hasAssets)
         {
-            total += font.MeasureString(GameText.Get("settings.mods_badge_assets"), TextLayoutOptions.Default, 0.72f).Width + 14f;
+            total += font.MeasureString(GameText.Get("settings.mods_badge_assets"), TextLayoutOptions.Default, scale).Width + badgePad;
         }
 
         if (!string.IsNullOrEmpty(warnBadge))
         {
-            total += font.MeasureString(warnBadge, TextLayoutOptions.Default, 0.72f).Width + 14f;
+            total += font.MeasureString(warnBadge, TextLayoutOptions.Default, scale).Width + badgePad;
         }
 
         return total;
     }
 
-    private static string? ResolveWarnBadge(LocalModListItem item)
+    internal static string? ResolveWarnBadge(LocalModListItem item)
     {
         if (!item.IsApiCompatible)
         {
@@ -734,7 +736,7 @@ internal static class SettingsModsPage
         return null;
     }
 
-    private static (string Description, bool IsWarning, string? WarnBadge) ResolveDescriptionAndWarn(LocalModListItem item)
+    internal static (string Description, bool IsWarning, string? WarnBadge) ResolveDescriptionAndWarn(LocalModListItem item)
     {
         if (!item.IsApiCompatible)
         {

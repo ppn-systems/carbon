@@ -275,7 +275,7 @@ internal sealed class ClassSkillsModalWidget
             for (int b = 0; b < HudLayout.SkillBarSlotCount; b++)
             {
                 ushort eqId = _equippedSlots[b];
-                if (eqId == 0 || !TryFindSkill(_allSkills, eqId, out SkillDefinition? eqSkill))
+                if (eqId == 0 || !SkillTooltipBuilder.TryFindSkill(_allSkills, eqId, out SkillDefinition? eqSkill))
                 {
                     continue;
                 }
@@ -489,21 +489,6 @@ internal sealed class ClassSkillsModalWidget
         }
 
         return 0;
-    }
-
-    private static bool TryFindSkill(List<SkillDefinition> list, ushort skillId, out SkillDefinition found)
-    {
-        for (int i = 0; i < list.Count; i++)
-        {
-            if (list[i].Id == skillId)
-            {
-                found = list[i];
-                return true;
-            }
-        }
-
-        found = null!;
-        return false;
     }
 
     private static CachedText[] CreateCachedTextArray(int count)

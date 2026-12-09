@@ -110,10 +110,10 @@ public sealed class PropHarvestTable
         }
         else
         {
-            quantity = Integer(entry, "quantity", 1, 99, name);
+            quantity = Integer(entry, "quantity", 1, 99, name + ".quantity");
         }
 
-        uint xp = (uint)Integer(entry, "xp", 1, 10_000, name);
+        uint xp = (uint)Integer(entry, "xp", 1, 10_000, name + ".xp");
         if (!entry.TryGetProperty("bonus", out JsonElement bonus))
         {
             return new PropHarvestRule(item, quantity, xp, null, 0f, 0);
@@ -128,7 +128,7 @@ public sealed class PropHarvestTable
             throw new InvalidDataException($"props.json '{bonusName}.chance' = {chance} is outside (0, 1].");
         }
 
-        return new PropHarvestRule(item, quantity, xp, Code(bonus, "item", bonusName), chance, Integer(bonus, "quantity", 1, 99, bonusName));
+        return new PropHarvestRule(item, quantity, xp, Code(bonus, "item", bonusName), chance, Integer(bonus, "quantity", 1, 99, bonusName + ".quantity"));
     }
 
     private static string Code(JsonElement parent, string key, string name)
@@ -139,19 +139,19 @@ public sealed class PropHarvestTable
             : code;
     }
 
-    private static int Integer(JsonElement parent, string key, int min, int max, string name)
+    internal static int Integer(JsonElement parent, string key, int min, int max, string fullName)
     {
         int value = parent.TryGetProperty(key, out JsonElement element)
             ? element.GetInt32()
-            : throw new InvalidDataException($"props.json is missing '{name}.{key}'.");
+            : throw new InvalidDataException($"props.json is missing '{fullName}'.");
         return value >= min && value <= max
             ? value
-            : throw new InvalidDataException($"props.json '{name}.{key}' = {value} is outside [{min}, {max}].");
+            : throw new InvalidDataException($"props.json '{fullName}' = {value} is outside [{min}, {max}].");
     }
 
-    private static MapPropKind ParseType(string name)
+    internal static MapPropKind ParseType(string name)
     {
-        // Names only, so a renumbered enum cannot change what a key means.
+        // Enum.TryParse also accepts numbers ("17"); names only, so a renumbered enum cannot change what a key means.
         if (name.Length == 0 || !char.IsLetter(name[0]) ||
             !Enum.TryParse(name, ignoreCase: true, out MapPropKind type) || type == MapPropKind.None)
         {

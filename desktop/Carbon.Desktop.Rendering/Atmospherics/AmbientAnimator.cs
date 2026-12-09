@@ -5,6 +5,7 @@ using System.Numerics;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Desktop.Rendering.World.Terrain;
+using Carbon.Desktop.VectorArt.Compilation;
 
 namespace Carbon.Desktop.Rendering.Atmospherics;
 
@@ -227,14 +228,5 @@ internal static class AmbientAnimator
     public static float Frac(float v) => v - MathF.Floor(v);
 
     /// <summary>Stable pseudo-random value in [0, 1] for a seed and an index.</summary>
-    public static float Hash01(uint seed, int i)
-    {
-        uint h = seed ^ (uint)(i * 0x9E3779B9);
-        h ^= h >> 16;
-        h *= 0x7FEB352D;
-        h ^= h >> 15;
-        h *= 0x846CA68B;
-        h ^= h >> 16;
-        return (h & 0xFFFF) / 65535f;
-    }
+    public static float Hash01(uint seed, int i) => VectorArtHash.Hash01(seed, i);
 }

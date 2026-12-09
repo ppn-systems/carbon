@@ -14,6 +14,7 @@ using Carbon.Contracts.Social;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Carbon.Abstractions.World.Commerce;
+using Carbon.Application.Social;
 
 namespace Carbon.Application.Chat;
 
@@ -689,11 +690,7 @@ public sealed class ChatService : IChatService, ISystemNoticeService, IPlayerPre
         return clamped;
     }
 
-    private static string ShortName(string? name)
-    {
-        string trimmed = (name ?? string.Empty).Trim();
-        return trimmed.Length > ChatLimits.MaxNameLength ? trimmed[..ChatLimits.MaxNameLength] : trimmed;
-    }
+    private static string ShortName(string? name) => SocialState.ShortName(name);
 
     private static void LogStoreFailure(ILogger logger, Guid characterId, Exception ex)
     {

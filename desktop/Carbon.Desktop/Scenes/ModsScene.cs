@@ -453,7 +453,7 @@ internal sealed class ModsScene : MenuScene
                 item.HasAssets,
                 item.HasConfig,
                 item.HasScripts,
-                ResolveWarnBadge(item));
+                SettingsModsPage.ResolveWarnBadge(item));
         }
     }
 
@@ -516,7 +516,7 @@ internal sealed class ModsScene : MenuScene
                     entry.LocalItem.HasAssets,
                     entry.LocalItem.HasConfig,
                     entry.LocalItem.HasScripts,
-                    ResolveWarnBadge(entry.LocalItem));
+                    SettingsModsPage.ResolveWarnBadge(entry.LocalItem));
             }
         }
     }
@@ -538,7 +538,7 @@ internal sealed class ModsScene : MenuScene
         {
             LocalModListItem item = _availableView[_modState.AvailableScroll + slot];
             RectangleF rowRect = this.ComputeAvailableRowRect(slot);
-            (string descText, bool descWarn, string? warnBadge) = ResolveDescriptionAndWarn(item);
+            (string descText, bool descWarn, string? warnBadge) = SettingsModsPage.ResolveDescriptionAndWarn(item);
             this.DrawPackRowTexts(
                 spriteBatch,
                 font,
@@ -579,7 +579,7 @@ internal sealed class ModsScene : MenuScene
             string? warnBadge = null;
             if (entry.LocalItem is not null)
             {
-                (descText, descWarn, warnBadge) = ResolveDescriptionAndWarn(entry.LocalItem);
+                (descText, descWarn, warnBadge) = SettingsModsPage.ResolveDescriptionAndWarn(entry.LocalItem);
             }
 
             this.DrawPackRowTexts(
@@ -647,7 +647,7 @@ internal sealed class ModsScene : MenuScene
                 0.82f);
         }
 
-        float badgeSpan = MeasureCapabilityBadgesWidth(font, kind, hasAssets, hasConfig, hasScripts, warnBadge);
+        float badgeSpan = SettingsModsPage.MeasureCapabilityBadgesWidth(font, kind, hasAssets, hasConfig, hasScripts, warnBadge, scale: 0.78f, badgePad: 18f);
         float descMaxW = MathF.Max(60f, rowRect.Right - 14f - badgeSpan - 8f - textX);
         NineSliceUiSkin.DrawTruncatedOutlinedString(
             spriteBatch,
@@ -775,87 +775,6 @@ internal sealed class ModsScene : MenuScene
             RectangleF pill = new(cursorX, pillY, w, 18f);
             NineSliceUiSkin.DrawCenteredText(spriteBatch, font, warnBadge, in pill, s_warnTextColor, black, 0.78f);
         }
-    }
-
-    private static float MeasureCapabilityBadgesWidth(
-        BitmapFont font,
-        ModPackEmblemKind kind,
-        bool hasAssets,
-        bool hasConfig,
-        bool hasScripts,
-        string? warnBadge)
-    {
-        if (kind != ModPackEmblemKind.Local)
-        {
-            string badge = kind == ModPackEmblemKind.ServerSynced
-                ? GameText.Get("settings.mods_badge_server")
-                : GameText.Get("settings.mods_badge_base");
-            return font.MeasureString(badge, scale: 0.78f).Width + 18f;
-        }
-
-        float total = 0f;
-        if (hasScripts)
-        {
-            total += font.MeasureString(GameText.Get("settings.mods_badge_scripts"), scale: 0.78f).Width + 18f;
-        }
-
-        if (hasConfig)
-        {
-            total += font.MeasureString(GameText.Get("settings.mods_badge_config"), scale: 0.78f).Width + 18f;
-        }
-
-        if (hasAssets)
-        {
-            total += font.MeasureString(GameText.Get("settings.mods_badge_assets"), scale: 0.78f).Width + 18f;
-        }
-
-        if (!string.IsNullOrEmpty(warnBadge))
-        {
-            total += font.MeasureString(warnBadge, scale: 0.78f).Width + 18f;
-        }
-
-        return total;
-    }
-
-    private static string? ResolveWarnBadge(LocalModListItem item)
-    {
-        if (!item.IsApiCompatible)
-        {
-            return GameText.Get("settings.mods_badge_warn_api");
-        }
-
-        if (item.MissingDependencies.Count > 0)
-        {
-            return GameText.Get("settings.mods_badge_warn_deps");
-        }
-
-        return null;
-    }
-
-    private static (string Description, bool IsWarning, string? WarnBadge) ResolveDescriptionAndWarn(LocalModListItem item)
-    {
-        if (!item.IsApiCompatible)
-        {
-            return (
-                GameText.Format(
-                    "settings.mods_warn_api",
-                    new TextArg("expected", ModManifest.CurrentCarbonApiVersion),
-                    new TextArg("actual", item.CarbonApiVersion)),
-                true,
-                GameText.Get("settings.mods_badge_warn_api"));
-        }
-
-        if (item.MissingDependencies.Count > 0)
-        {
-            return (
-                GameText.Format(
-                    "settings.mods_warn_deps",
-                    new TextArg("deps", string.Join(", ", item.MissingDependencies))),
-                true,
-                GameText.Get("settings.mods_badge_warn_deps"));
-        }
-
-        return (string.IsNullOrWhiteSpace(item.Description) ? item.Id : item.Description, false, null);
     }
 
     private void DrawCustomIconIfPresent(SpriteBatch spriteBatch, in RectangleF rowRect, string? iconPath)

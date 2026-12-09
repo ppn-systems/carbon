@@ -2,6 +2,7 @@
 
 using System;
 using System.Buffers;
+using System.Numerics;
 using Carbon.Maps.Building.Structures;
 
 namespace Carbon.Maps.Building.Rooms;
@@ -32,7 +33,7 @@ public static class RoomRoleClassifier
         }
 
         int requiredQueue = maxRoomTiles + 2;
-        int tableSize = NextPowerOfTwo(requiredQueue * 8);
+        int tableSize = (int)BitOperations.RoundUpToPowerOf2((uint)Math.Max(64, requiredQueue * 8));
         int tableMask = tableSize - 1;
 
         int[] queueX = ArrayPool<int>.Shared.Rent(requiredQueue);
@@ -197,16 +198,5 @@ public static class RoomRoleClassifier
 
             slot = (slot + 1) & mask;
         }
-    }
-
-    private static int NextPowerOfTwo(int value)
-    {
-        int capacity = 64;
-        while (capacity < value)
-        {
-            capacity <<= 1;
-        }
-
-        return capacity;
     }
 }

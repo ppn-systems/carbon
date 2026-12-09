@@ -321,7 +321,7 @@ internal sealed class SkillTooltipBuilder
         return false;
     }
 
-    private static bool TryFindSkill(List<SkillDefinition> list, ushort skillId, out SkillDefinition found)
+    internal static bool TryFindSkill(List<SkillDefinition> list, ushort skillId, out SkillDefinition found)
     {
         for (int i = 0; i < list.Count; i++)
         {

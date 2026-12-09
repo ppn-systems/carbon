@@ -2,6 +2,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Numerics;
 
 namespace Carbon.Maps.Building.Rooms;
 
@@ -293,7 +294,7 @@ public static class RoomDetector
                 this.QueueY = new int[requiredQueue];
             }
 
-            int requiredTable = NextPowerOfTwo((maxRoomTiles + 2) * 8);
+            int requiredTable = (int)BitOperations.RoundUpToPowerOf2((uint)Math.Max(64, (maxRoomTiles + 2) * 8));
             if (this.TableKeys.Length < requiredTable)
             {
                 this.TableKeys = new long[requiredTable];
@@ -310,17 +311,6 @@ public static class RoomDetector
             {
                 this.Stamp++;
             }
-        }
-
-        private static int NextPowerOfTwo(int value)
-        {
-            int capacity = 64;
-            while (capacity < value)
-            {
-                capacity <<= 1;
-            }
-
-            return capacity;
         }
     }
 }

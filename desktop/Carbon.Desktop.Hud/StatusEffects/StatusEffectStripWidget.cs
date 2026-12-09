@@ -38,6 +38,7 @@ internal sealed class StatusEffectStripWidget
     private static readonly ColorRgba s_debuffFrame = new(220, 80, 70, 255);
     private static readonly ColorRgba s_buffFrame = new(110, 200, 120, 255);
     private static readonly ColorRgba s_ring = new(250, 230, 160, 235);
+    private static readonly Vector2[] s_ringPoints = BuildRingPoints(28);
 
     private readonly DerivedTextCache _names = new("status_effects.", ".name");
     private readonly DerivedTextCache _descriptions = new("status_effects.", ".desc");
@@ -348,19 +349,29 @@ internal sealed class StatusEffectStripWidget
 
     private static void DrawRing(GeometryBatch batch, Vector2 center, float radius, float fraction)
     {
-        const int Segments = 28;
-        int lit = (int)MathF.Ceiling(Segments * Math.Clamp(fraction, 0f, 1f));
+        int segments = s_ringPoints.Length - 1;
+        int lit = (int)MathF.Ceiling(segments * Math.Clamp(fraction, 0f, 1f));
         for (int s = 0; s < lit; s++)
         {
             // Clockwise from 12 o'clock; the lit arc shrinks as the effect runs out.
-            float a0 = (-MathF.PI * 0.5f) + (s * MathF.Tau / Segments);
-            float a1 = (-MathF.PI * 0.5f) + ((s + 1) * MathF.Tau / Segments);
             batch.DrawLine(
-                center + (new Vector2(MathF.Cos(a0), MathF.Sin(a0)) * radius),
-                center + (new Vector2(MathF.Cos(a1), MathF.Sin(a1)) * radius),
+                center + (s_ringPoints[s] * radius),
+                center + (s_ringPoints[s + 1] * radius),
                 s_ring,
                 2f);
         }
+    }
+
+    private static Vector2[] BuildRingPoints(int segments)
+    {
+        Vector2[] pts = new Vector2[segments + 1];
+        for (int s = 0; s <= segments; s++)
+        {
+            float a = (-MathF.PI * 0.5f) + (s * MathF.Tau / segments);
+            pts[s] = new Vector2(MathF.Cos(a), MathF.Sin(a));
+        }
+
+        return pts;
     }
 
     private static CachedText[] CreateTexts(int count)
