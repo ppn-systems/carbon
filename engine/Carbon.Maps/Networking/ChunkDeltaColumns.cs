@@ -341,8 +341,12 @@ public sealed class ChunkDeltaColumns : IPoolable, IPoolStateTracked
     }
 
     /// <inheritdoc/>
+#pragma warning disable NALIX120 // IPoolStateTracked._poolState is owned and reset exclusively by TypedObjectPool<ChunkDeltaColumns>.
     public void ResetForPool()
     {
+        _chunkX = 0;
+        _chunkY = 0;
+        _revision = 0;
         _tileCount = 0;
         if (_tileIndices.Length > MaxRetainedCapacity)
         {
@@ -407,6 +411,7 @@ public sealed class ChunkDeltaColumns : IPoolable, IPoolStateTracked
             _noRoofIndices = [];
         }
     }
+#pragma warning restore NALIX120
 
     private static int ComputeCapacity(int needed) =>
         needed <= MaxRetainedCapacity

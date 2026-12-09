@@ -41,6 +41,7 @@ public sealed class DeltaColumnPoolTests(ITestOutputHelper output)
         pool.Return(columns);
     }
 
+#pragma warning disable NALIX121 // Intentional pool reuse and double-return assertions under test.
     [Fact]
     public void Return_ThenGetForDifferentCountWithinCapacity_ReusesInstanceAndShrinksSlices()
     {
@@ -103,6 +104,7 @@ public sealed class DeltaColumnPoolTests(ITestOutputHelper output)
         pool.Return(a);
         pool.Return(b);
     }
+#pragma warning restore NALIX121
 
     [Fact]
     public void PopulatedPacket_FromPooledColumns_SerializesLikeFreshArrays()

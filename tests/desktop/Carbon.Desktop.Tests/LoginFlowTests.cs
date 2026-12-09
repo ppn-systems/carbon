@@ -119,7 +119,7 @@ public sealed class LoginFlowTests : IDisposable
         Bytes32 parsed = Bytes32.Parse(token.ToString());
 
         (parsed == token).Should().BeTrue("account.ini relies on this text form");
-        parsed.AsSpan().SequenceEqual(token.AsSpan()).Should().BeTrue();
+        System.Security.Cryptography.CryptographicOperations.FixedTimeEquals(parsed.AsSpan(), token.AsSpan()).Should().BeTrue();
     }
 
     [Fact]

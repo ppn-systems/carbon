@@ -113,6 +113,7 @@ internal sealed class StatusEffectColumns : IPoolable, IPoolStateTracked
     }
 
     /// <inheritdoc/>
+#pragma warning disable NALIX120 // IPoolStateTracked._poolState is owned exclusively by TypedObjectPool<StatusEffectColumns>.
     public void ResetForPool()
     {
         _count = 0;
@@ -128,4 +129,5 @@ internal sealed class StatusEffectColumns : IPoolable, IPoolStateTracked
             _levels = [];
         }
     }
+#pragma warning restore NALIX120
 }

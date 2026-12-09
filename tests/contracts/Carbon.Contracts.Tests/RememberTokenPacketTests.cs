@@ -1,6 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using System;
 using System.Security.Cryptography;
 using Carbon.Contracts.Common;
 using Nalix.Abstractions.Primitives;
@@ -25,7 +24,7 @@ public sealed class RememberTokenPacketTests
 
         Assert.Equal(OpStatus.Ok, copy.Status);
         Assert.True(copy.Token == token);
-        Assert.True(copy.Token.AsSpan().SequenceEqual(token.AsSpan()));
+        Assert.True(CryptographicOperations.FixedTimeEquals(copy.Token.AsSpan(), token.AsSpan()));
         Assert.Equal(1_798_000_000L, copy.ExpiresAtUnixSeconds);
     }
 

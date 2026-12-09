@@ -77,6 +77,7 @@ internal sealed class CooldownColumns : IPoolable, IPoolStateTracked
     }
 
     /// <inheritdoc/>
+#pragma warning disable NALIX120 // IPoolStateTracked._poolState is owned exclusively by TypedObjectPool<CooldownColumns>.
     public void ResetForPool()
     {
         _count = 0;
@@ -86,4 +87,5 @@ internal sealed class CooldownColumns : IPoolable, IPoolStateTracked
             _remainingSeconds = [];
         }
     }
+#pragma warning restore NALIX120
 }
