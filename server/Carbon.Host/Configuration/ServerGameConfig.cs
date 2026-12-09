@@ -46,6 +46,7 @@ namespace Carbon.Host.Configuration;
 /// <param name="Harvest">What each breakable prop drops (<c>props.json</c> <c>harvest</c>).</param>
 /// <param name="Skills">Skill definitions and upgrade ranks (<c>skills.json</c>).</param>
 /// <param name="Npcs">Friendly NPC definitions (<c>npcs.json</c>).</param>
+/// <param name="Creatures">Monster definitions and spawn rules (<c>monsters.json</c> and <c>spawning.json</c>).</param>
 internal sealed record ServerGameConfig(
     GameEconomy Economy,
     NeedsConfig Needs,
@@ -58,7 +59,8 @@ internal sealed record ServerGameConfig(
     RaceCatalog Races,
     PropHarvestTable Harvest,
     DefinitionRegistry<ushort, SkillDefinition> Skills,
-    NpcCatalog Npcs)
+    NpcCatalog Npcs,
+    CreatureContent Creatures)
 {
     /// <summary>
     /// Documents a running server cannot swap yet, because the building service and the creature systems are built once
@@ -82,7 +84,8 @@ internal sealed record ServerGameConfig(
             FoodCatalog food = FoodCatalog.LoadFromJson(Read(catalog, "food.json"), needs.FoodMax);
             ProgressionConfig progression = ProgressionConfig.LoadFromJson(Read(catalog, "progression.json"));
             StatusEffectCatalog statusEffects = StatusEffectCatalog.LoadFromJson(Read(catalog, "status_effects.json"));
-            MonsterCatalog monsters = LoadCreatures(catalog).Catalog;
+            CreatureContent creatures = LoadCreatures(catalog);
+            MonsterCatalog monsters = creatures.Catalog;
             RequireKnownProcMonsters(statusEffects, monsters);
             RequireKnownEnchantFamilies(economy.ItemRules.Enchantments, monsters);
             if (!statusEffects.TryGetByKey("bleeding", out _))
@@ -107,7 +110,7 @@ internal sealed record ServerGameConfig(
             NpcCatalog npcs = catalog.TryGet(NpcCatalog.DocumentName, out ConfigCatalogEntry? npcsEntry)
                 ? NpcCatalog.LoadFromJson(Encoding.UTF8.GetString(npcsEntry.Utf8.Span))
                 : NpcCatalog.LoadEmbedded();
-            return new ServerGameConfig(economy, needs, food, progression, statusEffects, stamina, water, props, races, harvest, skills, npcs);
+            return new ServerGameConfig(economy, needs, food, progression, statusEffects, stamina, water, props, races, harvest, skills, npcs, creatures);
         }
         catch (Exception ex) when (ex is JsonException or KeyNotFoundException or ArgumentException or FormatException)
         {

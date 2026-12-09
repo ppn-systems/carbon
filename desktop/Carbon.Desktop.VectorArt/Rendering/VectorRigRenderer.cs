@@ -586,19 +586,20 @@ public static class VectorRigRenderer
         }
         float cosBone = MathF.Cos(bone.RotRad);
         float sinBone = MathF.Sin(bone.RotRad);
+        bool flatFill = tint.Solid.A > 0;
 
         switch (s.Kind)
         {
             case VectorShapeKind.Ellipse:
-                DrawEllipse(batch, in s, bonePivot, in bone, origin, sx, sy, cosBone, sinBone, fill, s.HasOutline, outline);
+                DrawEllipse(batch, in s, bonePivot, in bone, origin, sx, sy, cosBone, sinBone, fill, s.HasOutline, outline, flatFill);
                 break;
 
             case VectorShapeKind.Rect:
-                DrawRect(batch, in s, bonePivot, in bone, origin, sx, sy, cosBone, sinBone, fill, s.HasOutline, outline);
+                DrawRect(batch, in s, bonePivot, in bone, origin, sx, sy, cosBone, sinBone, fill, s.HasOutline, outline, flatFill);
                 break;
 
             case VectorShapeKind.Polygon:
-                DrawPolygon(batch, in s, bonePivot, in bone, origin, sx, sy, cosBone, sinBone, fill, s.HasOutline, outline);
+                DrawPolygon(batch, in s, bonePivot, in bone, origin, sx, sy, cosBone, sinBone, fill, s.HasOutline, outline, flatFill);
                 break;
 
             case VectorShapeKind.Capsule:
@@ -653,7 +654,8 @@ public static class VectorRigRenderer
         float sinB,
         ColorRgba fill,
         bool hasOutline,
-        ColorRgba outline)
+        ColorRgba outline,
+        bool flatFill)
     {
         Span<Vector2> pts = stackalloc Vector2[EllipsePts];
         float cosL = MathF.Cos(s.RotRad);
@@ -667,13 +669,13 @@ public static class VectorRigRenderer
         }
 
         FillEllipseSpan(pts, s.P0, s.P1.X, s.P1.Y, cosL, sinL, invertOrder, bonePivot, in bone, origin, sx, sy, cosB, sinB);
-        FillBodyPolygon(batch, in s, pts, fill);
+        FillBodyPolygon(batch, in s, pts, fill, flatFill);
     }
 
-    /// <summary>Fills a body polygon with cel-shading bands, or flat when the shape opts out (<c>shade: 0</c>).</summary>
-    private static void FillBodyPolygon(GeometryBatch batch, in CompiledVectorShape s, ReadOnlySpan<Vector2> pts, ColorRgba fill)
+    /// <summary>Fills a body polygon with cel-shading bands, or flat when the shape opts out (<c>shade: 0</c>) or renders a solid tint silhouette.</summary>
+    private static void FillBodyPolygon(GeometryBatch batch, in CompiledVectorShape s, ReadOnlySpan<Vector2> pts, ColorRgba fill, bool flatFill)
     {
-        if (s.Shade <= 0f || pts.Length > GeometryBatch.MaxBandedVertices)
+        if (flatFill || s.Shade <= 0f || pts.Length > GeometryBatch.MaxBandedVertices)
         {
             batch.FillConvexPolygon(pts, fill);
             return;
@@ -721,7 +723,8 @@ public static class VectorRigRenderer
         float sinB,
         ColorRgba fill,
         bool hasOutline,
-        ColorRgba outline)
+        ColorRgba outline,
+        bool flatFill)
     {
         Span<Vector2> quad = stackalloc Vector2[4];
         Vector2 c = new(s.P0.X + (s.P1.X * 0.5f), s.P0.Y + (s.P1.Y * 0.5f));
@@ -738,7 +741,7 @@ public static class VectorRigRenderer
         }
 
         FillQuadSpan(quad, c, hw, hh, cosL, sinL, bonePivot, in bone, origin, sx, sy, cosB, sinB);
-        FillBodyPolygon(batch, in s, quad, fill);
+        FillBodyPolygon(batch, in s, quad, fill, flatFill);
     }
 
     private static void FillQuadSpan(
@@ -774,7 +777,8 @@ public static class VectorRigRenderer
         float sinB,
         ColorRgba fill,
         bool hasOutline,
-        ColorRgba outline)
+        ColorRgba outline,
+        bool flatFill)
     {
         Vector2[]? rawPts = s.PolygonPoints;
         if (rawPts is null || rawPts.Length < 3)
@@ -788,7 +792,7 @@ public static class VectorRigRenderer
             pts[i] = Transform(rawPts[i], bonePivot, in bone, origin, sx, sy, cosB, sinB);
         }
 
-        FillBodyPolygon(batch, in s, pts, fill);
+        FillBodyPolygon(batch, in s, pts, fill, flatFill);
         if (hasOutline)
         {
             float stroke = MathF.Max(1f, s.OutlineThickness * MathF.Abs(sx));

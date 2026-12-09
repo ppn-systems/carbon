@@ -44,6 +44,8 @@ internal sealed class WorldEntityOverlayRenderer
         public string RawName;
         public string GuildTag;
         public string Formatted;
+        public BitmapFont? WidthFont;
+        public float MeasuredWidth;
         public int LocaleVersion;
         public ushort Level;
         public MonsterRank Rank;
@@ -193,9 +195,8 @@ internal sealed class WorldEntityOverlayRenderer
 
             if (!string.IsNullOrEmpty(r.Name))
             {
-                string displayName = this.FormatDisplayTitle(in r, distSq, world);
-                TextMeasureOutcome measure = font.MeasureString(displayName, TextLayoutOptions.Default, 1f);
-                float pillW = measure.Width + 12f;
+                float labelWidth = this.GetDisplayTitleLayout(in r, distSq, world, font, out _);
+                float pillW = labelWidth + 12f;
                 float pillX = MathF.Floor(screenPt.X - (pillW * 0.5f));
                 float pillY = showBar ? barTopY - 21f : MathF.Floor(screenPt.Y - 19f);
                 batch.FillRectangle(new RectangleF(pillX, pillY, pillW, 18f), new ColorRgba(10, 13, 20, 185));
@@ -272,9 +273,8 @@ internal sealed class WorldEntityOverlayRenderer
             BitmapFont nameFont = r.Kind == EntityKind.Monster && r.Rank == MonsterRank.Boss
                 ? (fontSet?.Display ?? font)
                 : font;
-            string displayName = this.FormatDisplayTitle(in r, distSq, world);
-            TextMeasureOutcome measure = nameFont.MeasureString(displayName, TextLayoutOptions.Default, 1f);
-            Vector2 labelPos = new(MathF.Floor(screenPt.X - (measure.Width * 0.5f)), nameY);
+            float labelWidth = this.GetDisplayTitleLayout(in r, distSq, world, nameFont, out string displayName);
+            Vector2 labelPos = new(MathF.Floor(screenPt.X - (labelWidth * 0.5f)), nameY);
             spriteBatch.DrawOutlinedString(nameFont, displayName, labelPos, labelColor, outline, 1, 1f);
         }
 
@@ -370,7 +370,7 @@ internal sealed class WorldEntityOverlayRenderer
         batch.FillConvexPolygon(inner, fill);
     }
 
-    private string FormatDisplayTitle(in RemoteEntityView r, float distSq, IWorldReadModel world)
+    private float GetDisplayTitleLayout(in RemoteEntityView r, float distSq, IWorldReadModel world, BitmapFont font, out string displayName)
     {
         bool isNearForge = r.Kind == EntityKind.Npc && distSq <= (StationReach.NpcPx * StationReach.NpcPx) &&
             (world.GetNpcCapabilities(r.ArchetypeId) & NpcCapabilities.ForgeArtisan) != 0;
@@ -392,22 +392,35 @@ internal sealed class WorldEntityOverlayRenderer
             string.Equals(entry.RawName, r.Name, StringComparison.Ordinal) &&
             string.Equals(entry.GuildTag, tag, StringComparison.Ordinal))
         {
-            return entry.Formatted;
+            displayName = entry.Formatted;
+            if (ReferenceEquals(entry.WidthFont, font))
+            {
+                return entry.MeasuredWidth;
+            }
+
+            float measured = font.MeasureString(displayName, TextLayoutOptions.Default, 1f).Width;
+            entry.WidthFont = font;
+            entry.MeasuredWidth = measured;
+            return measured;
         }
 
         string formatted = BuildDisplayTitle(in r, isNearForge, tag);
+        float width = font.MeasureString(formatted, TextLayoutOptions.Default, 1f).Width;
         entry = new CachedTitle
         {
             RawName = r.Name,
             GuildTag = tag,
             Formatted = formatted,
+            WidthFont = font,
+            MeasuredWidth = width,
             LocaleVersion = localeVersion,
             Level = r.Level,
             Rank = r.Rank,
             Kind = r.Kind,
             IsNearForge = isNearForge,
         };
-        return formatted;
+        displayName = formatted;
+        return width;
     }
 
     private static string BuildDisplayTitle(in RemoteEntityView r, bool isNearForge, string tag)

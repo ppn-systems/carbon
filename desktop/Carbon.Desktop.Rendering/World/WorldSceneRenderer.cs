@@ -172,13 +172,13 @@ public sealed partial class WorldSceneRenderer : IDisposable
     /// Hot-reloads vector art, actor rigs, terrain sprites, and VFX sheets from active mod overlays on the render
     /// thread (ADR-071).
     /// </summary>
-    public void ReloadModAssets(ModAssetRoots modAssets)
+    public void ReloadModAssets(ModAssetRoots modAssets, IVectorArtLibrary? artRepository = null)
     {
         ArgumentNullException.ThrowIfNull(modAssets);
         ObjectDisposedException.ThrowIf(_disposed, this);
 
         _modVfxDirectories = [.. modAssets.Vfx];
-        _art = VectorArtLibrary.LoadOrDefault(overlayDirectories: modAssets.Art);
+        _art = artRepository ?? VectorArtLibrary.LoadOrDefault(overlayDirectories: modAssets.Art);
         _actors = new WorldActorRenderer(_art);
 
         if (_gpuReady)
@@ -384,8 +384,8 @@ public sealed partial class WorldSceneRenderer : IDisposable
                 continue;
             }
 
-            AmbientAnimator.DrawRipples(_geometryBatch, _terrainRenderer.GetRipples(chunk.Key), _animTime, tileSize, sky);
-            AmbientAnimator.DrawWaterfalls(_geometryBatch, _terrainRenderer.GetWaterfalls(chunk.Key), _animTime);
+            AmbientAnimator.DrawRipples(_geometryBatch, _terrainRenderer.GetRipples(chunk.Key), _animTime, tileSize, sky, minX, maxX, minY, maxY);
+            AmbientAnimator.DrawWaterfalls(_geometryBatch, _terrainRenderer.GetWaterfalls(chunk.Key), _animTime, minX, maxX, minY, maxY);
         }
 
         _atmosphere.DrawCloudShadows(_geometryBatch, minX, minY, maxX, maxY);
@@ -585,10 +585,15 @@ public sealed partial class WorldSceneRenderer : IDisposable
         {
             // ADR-041: lights into the half-res light map (cleared to the ambient), then one composite to the back buffer.
             _atmosphere.CollectFireflyLights(_lights, playerPos);
-            post.BeginLightMap(_atmosphere.Ambient);
-            _geometryBatch.Begin(viewProj, BlendState.Additive);
-            _atmosphere.DrawLightMapLights(_geometryBatch, _lights);
-            _geometryBatch.End();
+            bool hasLights = _atmosphere.HasLightMapLights(_lights);
+            if (hasLights)
+            {
+                post.BeginLightMap(_atmosphere.Ambient);
+                _geometryBatch.Begin(viewProj, BlendState.Additive);
+                _atmosphere.DrawLightMapLights(_geometryBatch, _lights);
+                _geometryBatch.End();
+            }
+
             post.Composite(
                 in _plan,
                 TimeOfDayGrading.Sample(
@@ -600,7 +605,8 @@ public sealed partial class WorldSceneRenderer : IDisposable
                 _atmosphere.Ambient,
                 viewportWidth,
                 viewportHeight,
-                pixelScale);
+                pixelScale,
+                hasLights);
         }
         else
         {

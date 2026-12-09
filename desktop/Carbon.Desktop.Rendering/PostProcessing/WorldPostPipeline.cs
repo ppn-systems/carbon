@@ -38,13 +38,24 @@ internal sealed class WorldPostPipeline : IDisposable
         uniform vec2 uLightTexel;
         uniform vec3 uLift;
         uniform vec3 uGain;
+        uniform vec3 uAmbient;
         uniform float uContrast;
         uniform float uSaturation;
         uniform float uVignette;
         uniform float uBloom;
         uniform float uAmbientLuma;
         uniform float uPixelSize;
+        uniform int uHasLightMap;
         out vec4 FragColor;
+
+        const vec2 kBloomDirs[6] = vec2[](
+            vec2(1.0, 0.0),
+            vec2(0.5, 0.8660254),
+            vec2(-0.5, 0.8660254),
+            vec2(-1.0, 0.0),
+            vec2(-0.5, -0.8660254),
+            vec2(0.5, -0.8660254)
+        );
 
         vec3 overbright(vec2 uv)
         {
@@ -55,10 +66,10 @@ internal sealed class WorldPostPipeline : IDisposable
         {
             vec2 uv = gl_FragCoord.xy / uViewport;
             vec3 scene = texture(uScene, uv).rgb;
-            vec3 light = texture(uLight, uv).rgb * 2.0;
+            vec3 light = uHasLightMap != 0 ? texture(uLight, uv).rgb * 2.0 : uAmbient;
             vec3 c = scene * light;
             // How much a point light (not the ambient) lights this pixel: lit pools keep their colour at night.
-            float lit = clamp((dot(light, vec3(0.2126, 0.7152, 0.0722)) - uAmbientLuma) * 2.5, 0.0, 1.0);
+            float lit = uHasLightMap != 0 ? clamp((dot(light, vec3(0.2126, 0.7152, 0.0722)) - uAmbientLuma) * 2.5, 0.0, 1.0) : 0.0;
 
             if (uBloom > 0.0)
             {
@@ -66,8 +77,7 @@ internal sealed class WorldPostPipeline : IDisposable
                 vec3 b = vec3(0.0);
                 for (int i = 0; i < 6; i++)
                 {
-                    float a = float(i) * 1.0471976;
-                    vec2 d = vec2(cos(a), sin(a)) * uLightTexel;
+                    vec2 d = kBloomDirs[i] * uLightTexel;
                     b += overbright(uv + (d * 6.0));
                     b += overbright(uv + (vec2(-d.y, d.x) * 14.0)) * 0.6;
                 }
@@ -112,12 +122,14 @@ internal sealed class WorldPostPipeline : IDisposable
     private readonly int _uLightTexel;
     private readonly int _uLift;
     private readonly int _uGain;
+    private readonly int _uAmbient;
     private readonly int _uContrast;
     private readonly int _uSaturation;
     private readonly int _uVignette;
     private readonly int _uBloom;
     private readonly int _uAmbientLuma;
     private readonly int _uPixelSize;
+    private readonly int _uHasLightMap;
     private RenderTarget2D? _scene;
     private RenderTarget2D? _light;
     private bool _disposed;
@@ -136,12 +148,14 @@ internal sealed class WorldPostPipeline : IDisposable
         _uLightTexel = _shader.GetUniformLocation("uLightTexel");
         _uLift = _shader.GetUniformLocation("uLift");
         _uGain = _shader.GetUniformLocation("uGain");
+        _uAmbient = _shader.GetUniformLocation("uAmbient");
         _uContrast = _shader.GetUniformLocation("uContrast");
         _uSaturation = _shader.GetUniformLocation("uSaturation");
         _uVignette = _shader.GetUniformLocation("uVignette");
         _uBloom = _shader.GetUniformLocation("uBloom");
         _uAmbientLuma = _shader.GetUniformLocation("uAmbientLuma");
         _uPixelSize = _shader.GetUniformLocation("uPixelSize");
+        _uHasLightMap = _shader.GetUniformLocation("uHasLightMap");
     }
 
     /// <summary>
@@ -185,7 +199,8 @@ internal sealed class WorldPostPipeline : IDisposable
     /// <param name="viewportWidth">Viewport width in pixels.</param>
     /// <param name="viewportHeight">Viewport height in pixels.</param>
     /// <param name="pixelScale">The down-scale the scene was rendered at (1 = full resolution).</param>
-    public void Composite(in PostPassPlan plan, in ColorGrade grade, Vector3 ambient, int viewportWidth, int viewportHeight, int pixelScale)
+    /// <param name="hasLightMap">Whether active point lights populated the light map this frame.</param>
+    public void Composite(in PostPassPlan plan, in ColorGrade grade, Vector3 ambient, int viewportWidth, int viewportHeight, int pixelScale, bool hasLightMap = true)
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
         GlStateCache cache = _device.StateCache;
@@ -197,20 +212,26 @@ internal sealed class WorldPostPipeline : IDisposable
         _device.SetViewport(0, 0, (uint)viewportWidth, (uint)viewportHeight);
 
         ColorGrade g = plan.ColorGrading ? grade : ColorGrade.Identity;
+        Vector3 a = Vector3.Clamp(ambient, Vector3.Zero, Vector3.One);
         _shader.Bind();
         _shader.SetUniform(_uViewport, new Vector2(viewportWidth, viewportHeight));
         _shader.SetUniform(_uLightTexel, new Vector2(1f / _light!.Width, 1f / _light.Height));
         _shader.SetUniform(_uLift, g.Lift);
         _shader.SetUniform(_uGain, g.Gain);
+        _shader.SetUniform(_uAmbient, a);
         _shader.SetUniform(_uContrast, g.Contrast);
         _shader.SetUniform(_uSaturation, g.Saturation);
         _shader.SetUniform(_uVignette, plan.Vignette ? g.Vignette : 0f);
-        _shader.SetUniform(_uBloom, plan.Bloom ? BloomStrength : 0f);
-        Vector3 a = Vector3.Clamp(ambient, Vector3.Zero, Vector3.One);
+        _shader.SetUniform(_uBloom, plan.Bloom && hasLightMap ? BloomStrength : 0f);
         _shader.SetUniform(_uAmbientLuma, Vector3.Dot(a, new Vector3(0.2126f, 0.7152f, 0.0722f)));
         _shader.SetUniform(_uPixelSize, (float)Math.Max(1, pixelScale));
+        _shader.SetUniform(_uHasLightMap, hasLightMap ? 1 : 0);
         _scene!.Texture.Bind(0);
-        _light.Texture.Bind(1);
+        if (hasLightMap)
+        {
+            _light.Texture.Bind(1);
+        }
+
         cache.SetBlendState(BlendState.Opaque);
         cache.SetDepthStencilState(DepthStencilState.None);
         _emptyVao.Bind();

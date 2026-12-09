@@ -63,6 +63,8 @@ public sealed class GeometryBatch : IDisposable
     private bool _hasBegun;
     private BlendState _blendState;
     private Matrix4x4 _transformMatrix;
+    private Matrix4x4 _lastUploadedViewProj;
+    private bool _hasUploadedViewProj;
     private readonly int _uViewProjLocation;
     private bool _disposed;
 
@@ -252,41 +254,64 @@ public sealed class GeometryBatch : IDisposable
         this.EnsureActive();
         ArgumentOutOfRangeException.ThrowIfLessThan(segments, 3, nameof(segments));
 
-        Vector2 startPoint = center + new Vector2(radius, 0f);
-        Vector2 previousPoint = startPoint;
+        thickness = MathF.Max(thickness, this.MinLineThickness);
+        if (thickness <= 0.00001f)
+        {
+            return;
+        }
+
+        float half = thickness * 0.5f;
+        float outerR = radius + half;
+        float innerR = MathF.Max(0f, radius - half);
+        uint packedColor = color.PackedValue;
+
+        this.EnsureCapacity(segments * 2, segments * 6);
+        uint baseIndex = (uint)_vertexCount;
 
         if ((uint)segments < (uint)s_unitCircleLut.Length)
         {
             Vector2[] unit = s_unitCircleLut[segments];
-            for (int i = 1; i < segments; i++)
+            for (int i = 0; i < segments; i++)
             {
-                Vector2 currentPoint = center + (unit[i] * radius);
-                this.DrawLine(previousPoint, currentPoint, color, thickness, depth);
-                previousPoint = currentPoint;
+                float ux = unit[i].X;
+                float uy = unit[i].Y;
+                _vertices[_vertexCount++] = new VertexColor(center.X + (ux * outerR), center.Y + (uy * outerR), depth, packedColor);
+                _vertices[_vertexCount++] = new VertexColor(center.X + (ux * innerR), center.Y + (uy * innerR), depth, packedColor);
             }
-
-            this.DrawLine(previousPoint, startPoint, color, thickness, depth);
-            return;
         }
-
-        float angleStep = MathF.PI * 2.0f / segments;
-        float cosStep = MathF.Cos(angleStep);
-        float sinStep = MathF.Sin(angleStep);
-        float c = 1f;
-        float s = 0f;
-
-        for (int i = 1; i < segments; i++)
+        else
         {
-            float nextC = (c * cosStep) - (s * sinStep);
-            float nextS = (s * cosStep) + (c * sinStep);
-            c = nextC;
-            s = nextS;
-            Vector2 currentPoint = center + new Vector2(c * radius, s * radius);
-            this.DrawLine(previousPoint, currentPoint, color, thickness, depth);
-            previousPoint = currentPoint;
+            float angleStep = MathF.PI * 2.0f / segments;
+            float cosStep = MathF.Cos(angleStep);
+            float sinStep = MathF.Sin(angleStep);
+            float c = 1f;
+            float s = 0f;
+            for (int i = 0; i < segments; i++)
+            {
+                _vertices[_vertexCount++] = new VertexColor(center.X + (c * outerR), center.Y + (s * outerR), depth, packedColor);
+                _vertices[_vertexCount++] = new VertexColor(center.X + (c * innerR), center.Y + (s * innerR), depth, packedColor);
+                float nextC = (c * cosStep) - (s * sinStep);
+                float nextS = (s * cosStep) + (c * sinStep);
+                c = nextC;
+                s = nextS;
+            }
         }
 
-        this.DrawLine(previousPoint, startPoint, color, thickness, depth);
+        for (uint i = 0; i < (uint)segments; i++)
+        {
+            uint next = (i + 1) % (uint)segments;
+            uint o0 = baseIndex + (i * 2);
+            uint i0 = o0 + 1;
+            uint o1 = baseIndex + (next * 2);
+            uint i1 = o1 + 1;
+
+            _indices[_indexCount++] = o0;
+            _indices[_indexCount++] = o1;
+            _indices[_indexCount++] = i1;
+            _indices[_indexCount++] = i1;
+            _indices[_indexCount++] = i0;
+            _indices[_indexCount++] = o0;
+        }
     }
 
     /// <summary>
@@ -447,9 +472,11 @@ public sealed class GeometryBatch : IDisposable
         }
 
         _colorShader.Bind();
-        if (_uViewProjLocation != -1)
+        if (_uViewProjLocation != -1 && (!_hasUploadedViewProj || _lastUploadedViewProj != _transformMatrix))
         {
             _colorShader.SetUniform(_uViewProjLocation, in _transformMatrix);
+            _lastUploadedViewProj = _transformMatrix;
+            _hasUploadedViewProj = true;
         }
 
         _stateCache.SetBlendState(in _blendState);

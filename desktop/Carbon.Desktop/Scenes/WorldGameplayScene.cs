@@ -129,7 +129,7 @@ public sealed class WorldGameplayScene : GameScene
         _ = _flow.PollModAssetRefresh();
         _cameraRig = new CameraRig2D(_camera, _options.MacroView);
         _cameraRig.Resize(context.WindowWidth, context.WindowHeight);
-        _worldRenderer = new WorldSceneRenderer(context.Device, _options, modAssets: _flow.ModAssets);
+        _worldRenderer = new WorldSceneRenderer(context.Device, _options, _flow.GetOrLoadVectorArt(), _flow.ModAssets);
         _appliedModAssetsVersion = _flow.ModAssetsVersion;
         _hudState = new HudUiState
         {
@@ -237,7 +237,7 @@ public sealed class WorldGameplayScene : GameScene
         if (_appliedModAssetsVersion != _flow.ModAssetsVersion)
         {
             _appliedModAssetsVersion = _flow.ModAssetsVersion;
-            _worldRenderer.ReloadModAssets(_flow.ModAssets);
+            _worldRenderer.ReloadModAssets(_flow.ModAssets, _flow.GetOrLoadVectorArt());
             _hudRenderer.UpdateVectorArt(_worldRenderer.VectorArt);
         }
 
@@ -417,7 +417,7 @@ public sealed class WorldGameplayScene : GameScene
         int pty = (int)MathF.Floor(playerPos.Y / tileSize);
 
         _telemetry.Update(context.Window, _session, _session, _worldRenderer.VectorArt, ptx, pty, (cx, cy) => _worldRenderer?.EvictDistant(cx, cy, 7));
-        _hudRenderer.UpdateExploration(_session, (float)dt);
+        _hudRenderer.UpdateExploration(_session, (float)dt, _options.CaptureFrames > 0 || _options.AutoExit ? int.MaxValue : 4);
 
         bool inside = _worldRenderer.TryGetBuildingAt(playerPos, out RectangleF room);
         float rateDt = _options.CaptureFrames > 0 ? 1f / 15f : (float)dt;

@@ -42,6 +42,8 @@ public sealed class SpriteBatch : IDisposable
     private DepthSortMode _sortMode;
     private BlendState _blendState;
     private Matrix4x4 _transformMatrix;
+    private Matrix4x4 _lastDefaultViewProj;
+    private bool _hasDefaultViewProj;
     private IShader _activeShader;
     private int _uViewProjLocation;
     private int _uTextureLocation;
@@ -59,6 +61,11 @@ public sealed class SpriteBatch : IDisposable
         _defaultShader = BuiltinShaders.CreateSpriteShader(device.Gl, _stateCache);
         _defaultViewProjLocation = _defaultShader.GetUniformLocation("uViewProjection");
         _defaultTextureLocation = _defaultShader.GetUniformLocation("uTexture");
+        if (_defaultTextureLocation != -1)
+        {
+            _defaultShader.SetUniform(_defaultTextureLocation, 0);
+        }
+
         _activeShader = _defaultShader;
 
         // Unbind any active VAO before allocating GPU buffers so GL_ELEMENT_ARRAY_BUFFER state cannot leak.
@@ -289,12 +296,18 @@ public sealed class SpriteBatch : IDisposable
         }
 
         _activeShader.Bind();
-        if (_uViewProjLocation != -1)
+        bool isDefaultShader = ReferenceEquals(_activeShader, _defaultShader);
+        if (_uViewProjLocation != -1 && (!isDefaultShader || !_hasDefaultViewProj || _lastDefaultViewProj != _transformMatrix))
         {
             _activeShader.SetUniform(_uViewProjLocation, in _transformMatrix);
+            if (isDefaultShader)
+            {
+                _lastDefaultViewProj = _transformMatrix;
+                _hasDefaultViewProj = true;
+            }
         }
 
-        if (_uTextureLocation != -1)
+        if (!isDefaultShader && _uTextureLocation != -1)
         {
             _activeShader.SetUniform(_uTextureLocation, 0);
         }
@@ -302,7 +315,6 @@ public sealed class SpriteBatch : IDisposable
         _stateCache.SetBlendState(in _blendState);
         _stateCache.SetDepthStencilState(DepthStencilState.None);
         _vao.Bind();
-        _ebo.Bind();
 
         if (_sortMode == DepthSortMode.Immediate)
         {

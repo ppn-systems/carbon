@@ -144,6 +144,9 @@ internal sealed class WorldMapModalWidget : IDisposable
             state.CenterOnTile(pt.X, pt.Y);
         }
 
+        WorldMapView view = CreateView(state, in layout.MapViewport);
+        _atlasCache.PrepareAtlas(archive, world.ChunkWorld, in view);
+
         geometryBatch.Begin(screenProj);
         geometryBatch.FillRectangle(new RectangleF(0f, 0f, viewportWidth, viewportHeight), new ColorRgba(4, 6, 12, ModalTransition.ScaleAlpha(165, backdropFade)));
         geometryBatch.End();
@@ -179,8 +182,7 @@ internal sealed class WorldMapModalWidget : IDisposable
 
         // Map viewport & explored chunks
         skin.DrawInset(spriteBatch, in layout.MapViewport, s_fogBackground, UiPalette.BorderSubtle);
-        WorldMapView view = CreateView(state, in layout.MapViewport);
-        _atlasCache.DrawExploredTerrain(spriteBatch, archive, world.ChunkWorld, in view);
+        _atlasCache.DrawExploredTerrain(spriteBatch, world.ChunkWorld, in view);
         skin.DrawInset(spriteBatch, in layout.MapStatusStrip, s_statusStripBg, UiPalette.BorderSubtle);
         DrawToolbarButtonSkin(spriteBatch, skin, in layout.LegendButton, mouseCanvas, state.ShowLegend);
         if (state.ShowLegend)

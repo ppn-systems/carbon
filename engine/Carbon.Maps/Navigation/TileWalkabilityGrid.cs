@@ -59,7 +59,7 @@ public sealed class TileWalkabilityGrid : ITileWalkabilityGrid
     /// Queries any explicit ramp registered on the specified tile (procedural cliff stairs are retired per ADR-049).
     /// </summary>
     public RampDirection GetRamp(int worldTileX, int worldTileY) =>
-        _ramps.TryGetValue((worldTileX, worldTileY), out RampDirection direction) ? direction : RampDirection.None;
+        !_ramps.IsEmpty && _ramps.TryGetValue((worldTileX, worldTileY), out RampDirection direction) ? direction : RampDirection.None;
 
     /// <inheritdoc/>
     public byte GetHeightLevel(int worldTileX, int worldTileY) =>

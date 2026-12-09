@@ -861,6 +861,8 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
                 _debugStatusEffects,
                 out bool refunded,
                 out float startHp);
+            playerState.LastStreamedChunkX = Chunk2D.ToChunkCoord((int)MathF.Floor(spawnPos.X / this.TileSize));
+            playerState.LastStreamedChunkY = Chunk2D.ToChunkCoord((int)MathF.Floor(spawnPos.Y / this.TileSize));
 
             _players.Add(playerState);
             _replication.Track(connectionId);

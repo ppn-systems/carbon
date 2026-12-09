@@ -17,15 +17,10 @@ namespace Carbon.Graphics.Batching.Procedural;
 public sealed class ChunkMesh2D : IDisposable
 {
     private readonly IGraphicsDevice _device;
-    private readonly VertexBuffer<Vertex2D> _vbo;
+    private readonly VertexBuffer<VertexColor> _vbo;
     private readonly IndexBuffer _ebo;
     private readonly VertexArray _vao;
     private bool _disposed;
-
-    /// <summary>
-    /// Gets the shared texture atlas used by this chunk mesh.
-    /// </summary>
-    public ITexture TextureAtlas { get; }
 
     /// <summary>
     /// Gets the axis-aligned world bounding box for camera frustum culling.
@@ -46,19 +41,16 @@ public sealed class ChunkMesh2D : IDisposable
     /// Initializes a new instance of the <see cref="ChunkMesh2D"/> class by uploading geometry to static GPU buffers.
     /// </summary>
     /// <param name="device">The graphics device.</param>
-    /// <param name="textureAtlas">The texture atlas providing tile sprites.</param>
     /// <param name="worldBounds">The spatial bounds of the chunk.</param>
     /// <param name="vertices">The static vertex span.</param>
     /// <param name="indices">The static index span.</param>
     public ChunkMesh2D(
         IGraphicsDevice device,
-        ITexture textureAtlas,
         in RectangleF worldBounds,
-        ReadOnlySpan<Vertex2D> vertices,
+        ReadOnlySpan<VertexColor> vertices,
         ReadOnlySpan<uint> indices)
     {
         _device = device ?? throw new ArgumentNullException(nameof(device));
-        this.TextureAtlas = textureAtlas ?? throw new ArgumentNullException(nameof(textureAtlas));
         this.WorldBounds = worldBounds;
         this.IndexCount = (uint)indices.Length;
 
@@ -71,11 +63,11 @@ public sealed class ChunkMesh2D : IDisposable
         uint vertexCapacity = (uint)Math.Max(1, vertices.Length);
         uint indexCapacity = (uint)Math.Max(1, indices.Length);
 
-        _vbo = new VertexBuffer<Vertex2D>(device.Gl, stateCache, vertexCapacity, BufferUsage.StaticDraw);
+        _vbo = new VertexBuffer<VertexColor>(device.Gl, stateCache, vertexCapacity, BufferUsage.StaticDraw);
         _ebo = new IndexBuffer(device.Gl, stateCache, indexCapacity, DrawElementsType.UnsignedInt, BufferUsage.StaticDraw);
         _vao = new VertexArray(device.Gl, stateCache);
 
-        _vao.AttachVertexBuffer(_vbo, Vertex2D.Layout);
+        _vao.AttachVertexBuffer(_vbo, VertexColor.Layout);
         _vao.AttachIndexBuffer(_ebo);
 
         if (!vertices.IsEmpty)
@@ -104,7 +96,6 @@ public sealed class ChunkMesh2D : IDisposable
             return;
         }
 
-        this.TextureAtlas.Bind(0);
         _vao.Bind();
 
         _device.DrawElements(PrimitiveType.Triangles, this.IndexCount, DrawElementsType.UnsignedInt);

@@ -13,28 +13,29 @@ using Carbon.Graphics.OpenGL.Textures;
 namespace Carbon.Desktop.Rendering.Effects;
 
 /// <summary>
-/// Preloaded GPU texture and frame rectangle repository for curated 15 FPS Gigapack VFX spritesheets (ADR-048).
-/// Allocates once at GPU initialization and serves zero-allocation frame lookups on hot render paths.
+/// GPU texture and frame rectangle repository for curated 15 FPS Gigapack VFX spritesheets (ADR-048).
+/// Indexes manifest metadata during initialization and decodes/uploads each sheet on first play so entering
+/// the world allocates zero upfront LOH spritesheet buffers while keeping subsequent frame lookups allocation-free.
 /// </summary>
 internal sealed class SpriteVfxLibrary : IDisposable
 {
+    private readonly IGraphicsDevice _device;
+    private readonly ResolvedVfxClip?[] _specs = new ResolvedVfxClip?[256];
     private readonly LoadedClip?[] _clips = new LoadedClip?[256];
-    private int _loadedCount;
+    private int _specCount;
     private bool _disposed;
 
-    private SpriteVfxLibrary()
-    {
-    }
+    private SpriteVfxLibrary(IGraphicsDevice device) => _device = device;
 
     /// <summary>Gets whether any GPU VFX sheets loaded cleanly.</summary>
-    public bool HasAny => _loadedCount > 0;
+    public bool HasAny => _specCount > 0;
 
-    /// <summary>Loads all merged base and overlay manifest clips into GPU <see cref="Texture2D"/> textures (ADR-069).</summary>
+    /// <summary>Indexes all merged base and overlay manifest clips for on-demand GPU <see cref="Texture2D"/> upload (ADR-069).</summary>
     public static SpriteVfxLibrary Load(IGraphicsDevice device, IReadOnlyList<string>? overlayDirectories = null)
     {
         ArgumentNullException.ThrowIfNull(device);
-        SpriteVfxLibrary lib = new();
-        if (device.Gl is not { } gl)
+        SpriteVfxLibrary lib = new(device);
+        if (device.Gl is null)
         {
             return lib;
         }
@@ -44,35 +45,12 @@ internal sealed class SpriteVfxLibrary : IDisposable
         for (int i = 0; i < clips.Count; i++)
         {
             ResolvedVfxClip spec = clips[i];
-            DecodedImage decoded = ImageDecoder.Decode(File.ReadAllBytes(spec.SheetPath));
-            Texture2D tex = new(
-                gl,
-                device.StateCache,
-                (uint)decoded.Width,
-                (uint)decoded.Height,
-                TextureFormat.Rgba8,
-                TextureFilter.Nearest,
-                TextureWrap.ClampToEdge);
-            tex.SetData(decoded.Pixels);
-
-            if (lib._clips[spec.Id] is null)
+            if (lib._specs[spec.Id] is null)
             {
-                lib._loadedCount++;
-            }
-            else
-            {
-                lib._clips[spec.Id]!.Texture.Dispose();
+                lib._specCount++;
             }
 
-            lib._clips[spec.Id] = new LoadedClip(
-                tex,
-                spec.Frames,
-                spec.Origin,
-                spec.Fps,
-                spec.NaturalDuration,
-                spec.DefaultAdditive,
-                spec.Upright,
-                spec.DefaultScale);
+            lib._specs[spec.Id] = spec;
         }
 
         return lib;
@@ -86,13 +64,50 @@ internal sealed class SpriteVfxLibrary : IDisposable
             return false;
         }
 
-        LoadedClip? found = _clips[(byte)clipId];
-        if (found is null)
+        byte index = (byte)clipId;
+        LoadedClip? found = _clips[index];
+        if (found is not null)
+        {
+            clip = found;
+            return true;
+        }
+
+        ResolvedVfxClip? spec = _specs[index];
+        if (spec is null || _device.Gl is not { } gl)
         {
             clip = null!;
             return false;
         }
 
+        // Clear the pending spec regardless of outcome so a missing/corrupt sheet is not retried every frame.
+        _specs[index] = null;
+
+        DecodedImage decoded;
+        using (FileStream stream = File.OpenRead(spec.SheetPath))
+        {
+            decoded = ImageDecoder.Decode(stream);
+        }
+
+        Texture2D tex = new(
+            gl,
+            _device.StateCache,
+            (uint)decoded.Width,
+            (uint)decoded.Height,
+            TextureFormat.Rgba8,
+            TextureFilter.Nearest,
+            TextureWrap.ClampToEdge);
+        tex.SetData(decoded.Pixels);
+
+        found = new LoadedClip(
+            tex,
+            spec.Frames,
+            spec.Origin,
+            spec.Fps,
+            spec.NaturalDuration,
+            spec.DefaultAdditive,
+            spec.Upright,
+            spec.DefaultScale);
+        _clips[index] = found;
         clip = found;
         return true;
     }
@@ -108,8 +123,10 @@ internal sealed class SpriteVfxLibrary : IDisposable
         {
             _clips[i]?.Texture.Dispose();
             _clips[i] = null;
+            _specs[i] = null;
         }
 
+        _specCount = 0;
         _disposed = true;
     }
 

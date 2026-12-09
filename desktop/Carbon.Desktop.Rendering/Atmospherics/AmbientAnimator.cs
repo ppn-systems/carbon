@@ -32,11 +32,32 @@ internal static class AmbientAnimator
     /// Falling water on every waterfall curtain: droplets sliding down the face, a shimmering foam lip,
     /// and splash rings spreading at the foot.
     /// </summary>
-    public static void DrawWaterfalls(GeometryBatch batch, ReadOnlySpan<ChunkTerrainRenderer.WaterfallEdge> edges, float time)
+    public static void DrawWaterfalls(
+        GeometryBatch batch,
+        ReadOnlySpan<ChunkTerrainRenderer.WaterfallEdge> edges,
+        float time,
+        float minX,
+        float maxX,
+        float minY,
+        float maxY)
     {
+        float cullMinX = minX - 24f;
+        float cullMaxX = maxX + 24f;
+        float cullMinY = minY - 24f;
+        float cullMaxY = maxY + 24f;
+
         for (int e = 0; e < edges.Length; e++)
         {
             ChunkTerrainRenderer.WaterfallEdge edge = edges[e];
+            float edgeMinX = MathF.Min(edge.A.X, edge.B.X);
+            float edgeMaxX = MathF.Max(edge.A.X, edge.B.X);
+            float edgeMinY = MathF.Min(edge.A.Y, edge.B.Y);
+            float edgeMaxY = MathF.Max(edge.A.Y, edge.B.Y);
+            if (edgeMaxX < cullMinX || edgeMinX > cullMaxX || edgeMaxY < cullMinY || edgeMinY > cullMaxY)
+            {
+                continue;
+            }
+
             Vector2 dir = edge.B - edge.A;
             uint seed = (uint)edge.Seed;
 
@@ -80,11 +101,35 @@ internal static class AmbientAnimator
     /// <param name="time">Animation time in seconds.</param>
     /// <param name="tileSize">Tile size in world units.</param>
     /// <param name="sky">The sky colour the open water reflects (<see cref="SkyTint"/>).</param>
-    public static void DrawRipples(GeometryBatch batch, ReadOnlySpan<ChunkTerrainRenderer.RippleSpot> spots, float time, float tileSize, ColorRgba sky)
+    /// <param name="minX">Visible world minimum X bound.</param>
+    /// <param name="maxX">Visible world maximum X bound.</param>
+    /// <param name="minY">Visible world minimum Y bound.</param>
+    /// <param name="maxY">Visible world maximum Y bound.</param>
+    public static void DrawRipples(
+        GeometryBatch batch,
+        ReadOnlySpan<ChunkTerrainRenderer.RippleSpot> spots,
+        float time,
+        float tileSize,
+        ColorRgba sky,
+        float minX,
+        float maxX,
+        float minY,
+        float maxY)
     {
+        float pad = tileSize * 2.5f;
+        float cullMinX = minX - pad;
+        float cullMaxX = maxX + pad;
+        float cullMinY = minY - pad;
+        float cullMaxY = maxY + pad;
+
         for (int i = 0; i < spots.Length; i++)
         {
             ChunkTerrainRenderer.RippleSpot spot = spots[i];
+            if (spot.Centre.X < cullMinX || spot.Centre.X > cullMaxX || spot.Centre.Y < cullMinY || spot.Centre.Y > cullMaxY)
+            {
+                continue;
+            }
+
             uint seed = (uint)spot.Seed;
             if (spot.IsShore)
             {

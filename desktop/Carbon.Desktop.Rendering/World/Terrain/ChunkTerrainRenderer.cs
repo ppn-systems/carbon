@@ -10,7 +10,6 @@ using Carbon.Graphics.Batching.Procedural;
 using Carbon.Graphics.Batching.Shaders;
 using Carbon.Graphics.OpenGL.Abstractions;
 using Carbon.Graphics.OpenGL.States;
-using Carbon.Graphics.OpenGL.Textures;
 using Carbon.Maps.Data;
 using Carbon.Maps.Streaming;
 using GlShader = Carbon.Graphics.OpenGL.Shaders.Shader;
@@ -30,8 +29,8 @@ public sealed partial class ChunkTerrainRenderer : IDisposable
     private readonly GlStateCache _stateCache;
     private readonly GlShader _shader;
     private readonly int _uViewProjLocation;
-    private readonly int _uTextureLocation;
-    private readonly Texture2D _whiteTexture;
+    private Matrix4x4 _lastViewProj;
+    private bool _hasViewProj;
     private readonly ChunkMeshBuilder _builder = new();
     private readonly ChunkGeometryBaker _baker = new();
     private readonly Dictionary<long, ChunkMesh2D> _meshCache = new();
@@ -97,19 +96,13 @@ public sealed partial class ChunkTerrainRenderer : IDisposable
         _art = art;
         _stateCache = device.StateCache;
 
-        _shader = BuiltinShaders.CreateSpriteShader(device.Gl, _stateCache);
+        _shader = BuiltinShaders.CreateColorShader(device.Gl, _stateCache);
         _uViewProjLocation = _shader.GetUniformLocation("uViewProjection");
-        _uTextureLocation = _shader.GetUniformLocation("uTexture");
-
-        // 1x1 white texture for zero-asset colored vertex rendering
-        _whiteTexture = new Texture2D(device.Gl, _stateCache, 1, 1, TextureFormat.Rgba8);
-        ReadOnlySpan<byte> whitePixel = [255, 255, 255, 255];
-        _whiteTexture.SetData(whitePixel);
     }
 
     /// <summary>
     /// Begins the static chunk mesh rendering pass.
-    /// Binds the terrain shader, sets camera view-projection matrix, and binds the texture atlas once.
+    /// Binds the terrain shader and sets the camera view-projection matrix.
     /// </summary>
     /// <param name="viewProjection">Camera view-projection transformation matrix.</param>
     public void Begin(in Matrix4x4 viewProjection)
@@ -120,14 +113,11 @@ public sealed partial class ChunkTerrainRenderer : IDisposable
         }
 
         _shader.Bind();
-        if (_uViewProjLocation != -1)
+        if (_uViewProjLocation != -1 && (!_hasViewProj || _lastViewProj != viewProjection))
         {
             _shader.SetUniform(_uViewProjLocation, in viewProjection);
-        }
-
-        if (_uTextureLocation != -1)
-        {
-            _shader.SetUniform(_uTextureLocation, 0);
+            _lastViewProj = viewProjection;
+            _hasViewProj = true;
         }
 
         _stateCache.SetBlendState(BlendState.NonPremultiplied);
@@ -264,7 +254,7 @@ public sealed partial class ChunkTerrainRenderer : IDisposable
         chunk.GetBounds(world.TileSize, out float cMinX, out float cMinY, out float cMaxX, out float cMaxY);
         RectangleF bounds = new(cMinX, cMinY, cMaxX - cMinX, cMaxY - cMinY);
         _bakeVertices += _builder.VertexCount;
-        return _builder.Build(_device, _whiteTexture, bounds);
+        return _builder.Build(_device, bounds);
     }
 
     /// <inheritdoc/>
@@ -279,7 +269,6 @@ public sealed partial class ChunkTerrainRenderer : IDisposable
             }
 
             _meshCache.Clear();
-            _whiteTexture.Dispose();
             _shader.Dispose();
             _disposed = true;
             GC.SuppressFinalize(this);

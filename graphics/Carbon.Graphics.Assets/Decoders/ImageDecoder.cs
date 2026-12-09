@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Buffers;
 using System.IO;
 using StbImageSharp;
 
@@ -12,6 +13,8 @@ namespace Carbon.Graphics.Assets.Decoders;
 /// </summary>
 public static class ImageDecoder
 {
+    private const int QoiHeaderProbeBytes = 14;
+
     /// <summary>
     /// Decodes an image from raw memory bytes into an uncompressed 32-bit RGBA pixel buffer.
     /// </summary>
@@ -30,11 +33,19 @@ public static class ImageDecoder
             return QoiDecoder.Decode(data);
         }
 
-        // 2. Decode standard PNG / JPEG / BMP / TGA via StbImageSharp
-        byte[] array = data.ToArray();
-        ImageResult result = ImageResult.FromMemory(array, ColorComponents.RedGreenBlueAlpha);
-
-        return new DecodedImage(result.Width, result.Height, result.Data);
+        // 2. Decode standard PNG / JPEG / BMP / TGA via StbImageSharp using a pooled buffer instead of data.ToArray()
+        byte[] rented = ArrayPool<byte>.Shared.Rent(data.Length);
+        try
+        {
+            data.CopyTo(rented);
+            using MemoryStream ms = new(rented, 0, data.Length, writable: false);
+            ImageResult result = ImageResult.FromStream(ms, ColorComponents.RedGreenBlueAlpha);
+            return new DecodedImage(result.Width, result.Height, result.Data);
+        }
+        finally
+        {
+            ArrayPool<byte>.Shared.Return(rented);
+        }
     }
 
     /// <summary>
@@ -50,11 +61,52 @@ public static class ImageDecoder
             throw new ArgumentException("Stream must be readable.", nameof(stream));
         }
 
+        if (stream.CanSeek)
+        {
+            long startPos = stream.Position;
+            long remaining = stream.Length - startPos;
+            if (remaining <= 0)
+            {
+                throw new ArgumentException("Image byte data cannot be empty.", nameof(stream));
+            }
+
+            Span<byte> header = stackalloc byte[QoiHeaderProbeBytes];
+            int headerRead = stream.ReadAtLeast(header, header.Length, throwOnEndOfStream: false);
+            stream.Position = startPos;
+
+            if (QoiDecoder.IsQoi(header[..headerRead]))
+            {
+                int qoiLength = checked((int)remaining);
+                byte[] qoiBuffer = ArrayPool<byte>.Shared.Rent(qoiLength);
+                try
+                {
+                    stream.ReadExactly(qoiBuffer, 0, qoiLength);
+                    return QoiDecoder.Decode(qoiBuffer.AsSpan(0, qoiLength));
+                }
+                finally
+                {
+                    ArrayPool<byte>.Shared.Return(qoiBuffer);
+                }
+            }
+
+            ImageResult seekableResult = ImageResult.FromStream(stream, ColorComponents.RedGreenBlueAlpha);
+            return new DecodedImage(seekableResult.Width, seekableResult.Height, seekableResult.Data);
+        }
+
         using MemoryStream ms = new();
         stream.CopyTo(ms);
-        ReadOnlySpan<byte> bytes = ms.TryGetBuffer(out ArraySegment<byte> segment)
-            ? segment.AsSpan()
-            : ms.ToArray().AsSpan();
-        return Decode(bytes);
+        if (ms.Length == 0)
+        {
+            throw new ArgumentException("Image byte data cannot be empty.", nameof(stream));
+        }
+
+        ms.Position = 0;
+        if (ms.TryGetBuffer(out ArraySegment<byte> segment) && QoiDecoder.IsQoi(segment.AsSpan()))
+        {
+            return QoiDecoder.Decode(segment.AsSpan());
+        }
+
+        ImageResult result = ImageResult.FromStream(ms, ColorComponents.RedGreenBlueAlpha);
+        return new DecodedImage(result.Width, result.Height, result.Data);
     }
 }

@@ -14,8 +14,11 @@ namespace Carbon.Graphics.Batching.Procedural;
 /// </summary>
 public sealed class ChunkMeshBuilder
 {
-    private readonly List<Vertex2D> _vertices = new(1024);
-    private readonly List<uint> _indices = new(1536);
+    private const int InitialVertexCapacity = 16384;
+    private const int InitialIndexCapacity = 24576;
+
+    private readonly List<VertexColor> _vertices = new(InitialVertexCapacity);
+    private readonly List<uint> _indices = new(InitialIndexCapacity);
 
     /// <summary>
     /// Gets the number of vertices currently recorded in this builder.
@@ -37,6 +40,7 @@ public sealed class ChunkMeshBuilder
     /// <param name="depth">Depth Z coordinate.</param>
     public void AddTile(Vector2 position, Vector2 size, in RectangleF uvRect, ColorRgba color, float depth = 0f)
     {
+        _ = uvRect;
         uint baseIndex = (uint)_vertices.Count;
         uint packedColor = color.PackedValue;
 
@@ -45,15 +49,10 @@ public sealed class ChunkMeshBuilder
         float x1 = position.X + size.X;
         float y1 = position.Y + size.Y;
 
-        float u0 = uvRect.Left;
-        float v0 = uvRect.Top;
-        float u1 = uvRect.Right;
-        float v1 = uvRect.Bottom;
-
-        _vertices.Add(new Vertex2D(x0, y0, depth, packedColor, u0, v0));
-        _vertices.Add(new Vertex2D(x1, y0, depth, packedColor, u1, v0));
-        _vertices.Add(new Vertex2D(x1, y1, depth, packedColor, u1, v1));
-        _vertices.Add(new Vertex2D(x0, y1, depth, packedColor, u0, v1));
+        _vertices.Add(new VertexColor(x0, y0, depth, packedColor));
+        _vertices.Add(new VertexColor(x1, y0, depth, packedColor));
+        _vertices.Add(new VertexColor(x1, y1, depth, packedColor));
+        _vertices.Add(new VertexColor(x0, y1, depth, packedColor));
 
         _indices.Add(baseIndex + 0);
         _indices.Add(baseIndex + 1);
@@ -95,9 +94,9 @@ public sealed class ChunkMeshBuilder
         uint baseIndex = (uint)_vertices.Count;
         uint packedColor = color.PackedValue;
 
-        _vertices.Add(new Vertex2D(p0.X, p0.Y, depth, packedColor, 0f, 0f));
-        _vertices.Add(new Vertex2D(p1.X, p1.Y, depth, packedColor, 1f, 0f));
-        _vertices.Add(new Vertex2D(p2.X, p2.Y, depth, packedColor, 0.5f, 1f));
+        _vertices.Add(new VertexColor(p0.X, p0.Y, depth, packedColor));
+        _vertices.Add(new VertexColor(p1.X, p1.Y, depth, packedColor));
+        _vertices.Add(new VertexColor(p2.X, p2.Y, depth, packedColor));
 
         _indices.Add(baseIndex + 0);
         _indices.Add(baseIndex + 1);
@@ -117,9 +116,9 @@ public sealed class ChunkMeshBuilder
     public void AddTriangle(Vector2 p0, Vector2 p1, Vector2 p2, ColorRgba c0, ColorRgba c1, ColorRgba c2, float depth = 0f)
     {
         uint baseIndex = (uint)_vertices.Count;
-        _vertices.Add(new Vertex2D(p0.X, p0.Y, depth, c0.PackedValue, 0f, 0f));
-        _vertices.Add(new Vertex2D(p1.X, p1.Y, depth, c1.PackedValue, 1f, 0f));
-        _vertices.Add(new Vertex2D(p2.X, p2.Y, depth, c2.PackedValue, 0.5f, 1f));
+        _vertices.Add(new VertexColor(p0.X, p0.Y, depth, c0.PackedValue));
+        _vertices.Add(new VertexColor(p1.X, p1.Y, depth, c1.PackedValue));
+        _vertices.Add(new VertexColor(p2.X, p2.Y, depth, c2.PackedValue));
 
         _indices.Add(baseIndex + 0);
         _indices.Add(baseIndex + 1);
@@ -152,11 +151,11 @@ public sealed class ChunkMeshBuilder
         float x1 = rect.Right;
         float y1 = rect.Bottom;
 
-        _vertices.Add(new Vertex2D(x0, y0, depth, topLeft.PackedValue, 0f, 0f));
-        _vertices.Add(new Vertex2D(x1, y0, depth, topRight.PackedValue, 1f, 0f));
-        _vertices.Add(new Vertex2D(x1, y1, depth, bottomRight.PackedValue, 1f, 1f));
-        _vertices.Add(new Vertex2D(x0, y1, depth, bottomLeft.PackedValue, 0f, 1f));
-        _vertices.Add(new Vertex2D((x0 + x1) * 0.5f, (y0 + y1) * 0.5f, depth, centre.PackedValue, 0.5f, 0.5f));
+        _vertices.Add(new VertexColor(x0, y0, depth, topLeft.PackedValue));
+        _vertices.Add(new VertexColor(x1, y0, depth, topRight.PackedValue));
+        _vertices.Add(new VertexColor(x1, y1, depth, bottomRight.PackedValue));
+        _vertices.Add(new VertexColor(x0, y1, depth, bottomLeft.PackedValue));
+        _vertices.Add(new VertexColor((x0 + x1) * 0.5f, (y0 + y1) * 0.5f, depth, centre.PackedValue));
 
         for (uint i = 0; i < 4; i++)
         {
@@ -170,14 +169,12 @@ public sealed class ChunkMeshBuilder
     /// Compiles the accumulated tiles and geometry into an immutable GPU-backed <see cref="ChunkMesh2D"/>.
     /// </summary>
     /// <param name="device">The graphics device.</param>
-    /// <param name="textureAtlas">The shared texture atlas.</param>
     /// <param name="worldBounds">The spatial boundary rectangle of the chunk.</param>
     /// <returns>A new <see cref="ChunkMesh2D"/> instance.</returns>
-    public ChunkMesh2D Build(IGraphicsDevice device, ITexture textureAtlas, in RectangleF worldBounds)
+    public ChunkMesh2D Build(IGraphicsDevice device, in RectangleF worldBounds)
     {
         ChunkMesh2D chunk = new(
             device,
-            textureAtlas,
             worldBounds,
             CollectionsMarshal.AsSpan(_vertices),
             CollectionsMarshal.AsSpan(_indices));

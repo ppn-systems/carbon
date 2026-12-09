@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Buffers;
 using System.Collections.Generic;
 using System.Runtime.InteropServices;
 using Carbon.Graphics.Batching.Common;
@@ -23,7 +24,42 @@ internal static class TrueTypeAtlasPacker
         IReadOnlyList<TrueTypeGlyphBitmap> glyphs,
         in FontMetrics metrics)
     {
-        int atlasWidth = glyphs.Count > WideAtlasGlyphThreshold ? WideAtlasWidth : NarrowAtlasWidth;
+        MeasureLayout(glyphs, out int atlasWidth, out int atlasHeight);
+        int byteCount = atlasWidth * atlasHeight * 4;
+        byte[] atlasPixels = new byte[byteCount];
+        List<RasterizedGlyphInfo> glyphInfos = FillAtlas(glyphs, atlasWidth, atlasPixels.AsSpan());
+        return new TrueTypeRasterizedFont(name, (uint)atlasWidth, (uint)atlasHeight, atlasPixels, in metrics, glyphInfos);
+    }
+
+    public static List<RasterizedGlyphInfo> PackPooled(
+        IReadOnlyList<TrueTypeGlyphBitmap> glyphs,
+        out uint atlasWidth,
+        out uint atlasHeight,
+        out byte[] rentedBuffer,
+        out int byteCount)
+    {
+        MeasureLayout(glyphs, out int width, out int height);
+        atlasWidth = (uint)width;
+        atlasHeight = (uint)height;
+        byteCount = width * height * 4;
+        rentedBuffer = ArrayPool<byte>.Shared.Rent(byteCount);
+        try
+        {
+            return FillAtlas(glyphs, width, rentedBuffer.AsSpan(0, byteCount));
+        }
+        catch
+        {
+            ArrayPool<byte>.Shared.Return(rentedBuffer);
+            throw;
+        }
+    }
+
+    private static void MeasureLayout(
+        IReadOnlyList<TrueTypeGlyphBitmap> glyphs,
+        out int atlasWidth,
+        out int atlasHeight)
+    {
+        atlasWidth = glyphs.Count > WideAtlasGlyphThreshold ? WideAtlasWidth : NarrowAtlasWidth;
 
         // Pack into power-of-two atlas height with 2px cell margins.
         int cursorX = CellPadding;
@@ -52,21 +88,26 @@ internal static class TrueTypeAtlasPacker
         }
 
         int requiredHeight = cursorY + rowHeight + CellPadding;
-        int atlasHeight = 64;
+        atlasHeight = 64;
         while (atlasHeight < requiredHeight)
         {
             atlasHeight *= 2;
         }
+    }
 
-        byte[] atlasPixels = new byte[atlasWidth * atlasHeight * 4];
+    private static List<RasterizedGlyphInfo> FillAtlas(
+        IReadOnlyList<TrueTypeGlyphBitmap> glyphs,
+        int atlasWidth,
+        Span<byte> atlasPixels)
+    {
         // Pre-fill RGB with white (A=0) in 32-bit chunks so Linear filtering never fringes toward black.
-        MemoryMarshal.Cast<byte, uint>(atlasPixels.AsSpan()).Fill(0x00FFFFFFu);
+        MemoryMarshal.Cast<byte, uint>(atlasPixels).Fill(0x00FFFFFFu);
 
         List<RasterizedGlyphInfo> glyphInfos = new(glyphs.Count);
 
-        cursorX = CellPadding;
-        cursorY = CellPadding;
-        rowHeight = 0;
+        int cursorX = CellPadding;
+        int cursorY = CellPadding;
+        int rowHeight = 0;
         for (int i = 0; i < glyphs.Count; i++)
         {
             TrueTypeGlyphBitmap g = glyphs[i];
@@ -108,6 +149,6 @@ internal static class TrueTypeAtlasPacker
             }
         }
 
-        return new TrueTypeRasterizedFont(name, (uint)atlasWidth, (uint)atlasHeight, atlasPixels, in metrics, glyphInfos);
+        return glyphInfos;
     }
 }

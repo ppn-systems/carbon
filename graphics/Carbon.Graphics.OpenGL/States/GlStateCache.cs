@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Numerics;
 using Silk.NET.OpenGL;
 
 namespace Carbon.Graphics.OpenGL.States;
@@ -40,6 +41,8 @@ public sealed class GlStateCache
     private int _scissorY = -1;
     private uint _scissorWidth;
     private uint _scissorHeight;
+    private Vector4 _clearColor;
+    private bool _hasClearColor;
 
     /// <summary>
     /// Gets the currently cached viewport rectangle (X, Y, Width, Height) without querying the GPU.
@@ -373,5 +376,20 @@ public sealed class GlStateCache
         _scissorY = -1;
         _scissorWidth = 0;
         _scissorHeight = 0;
+        _clearColor = default;
+        _hasClearColor = false;
+    }
+
+    /// <summary>
+    /// Sets the clear color only when it differs from the cached value, avoiding redundant glClearColor calls.
+    /// </summary>
+    public void SetClearColor(in Vector4 color)
+    {
+        if (!_hasClearColor || _clearColor != color)
+        {
+            _clearColor = color;
+            _hasClearColor = true;
+            _gl.ClearColor(color.X, color.Y, color.Z, color.W);
+        }
     }
 }

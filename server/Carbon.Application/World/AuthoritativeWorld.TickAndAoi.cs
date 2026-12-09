@@ -26,6 +26,7 @@ using Carbon.Creatures.Scaling;
 using Carbon.Economy.Trading;
 using Carbon.Progression.Characters;
 using Carbon.Maps.Building.Structures;
+using Carbon.Maps.Data;
 using Carbon.Maps.Hydrology;
 using Carbon.Simulation.Clock;
 using Carbon.Simulation.ECS.Components;
@@ -187,8 +188,12 @@ public sealed partial class AuthoritativeWorld
                 }
 
                 Vector2 obsPos = _simulation.Entities.GetTransform(observer.Entity).Position;
-                if ((_currentTick % 10UL) == 0UL)
+                int obsChunkX = Chunk2D.ToChunkCoord((int)MathF.Floor(obsPos.X / this.TileSize));
+                int obsChunkY = Chunk2D.ToChunkCoord((int)MathF.Floor(obsPos.Y / this.TileSize));
+                if (observer.LastStreamedChunkX != obsChunkX || observer.LastStreamedChunkY != obsChunkY)
                 {
+                    observer.LastStreamedChunkX = obsChunkX;
+                    observer.LastStreamedChunkY = obsChunkY;
                     _chunkWorld.UpdateAroundPosition(obsPos, chunkRadius: StreamChunkRadius, evictionRadius: 8, stream: kvp.Key);
                     _settlements.PopulateAround(obsPos, radius: 2);
                 }

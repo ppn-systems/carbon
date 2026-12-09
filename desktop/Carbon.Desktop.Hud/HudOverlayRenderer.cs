@@ -352,8 +352,8 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
         _chat.HandleTypingKeys(session, upPressed, downPressed, tabPressed, shiftHeld);
 
     /// <summary>Updates chunk exploration history, last-death capture, arrival checks, and async disk save.</summary>
-    public void UpdateExploration(IWorldReadModel world, float frameDt) =>
-        _exploration.UpdateExploration(world, _art, _toasts, frameDt);
+    public void UpdateExploration(IWorldReadModel world, float frameDt, int maxChunksToBake = 4) =>
+        _exploration.UpdateExploration(world, _art, _toasts, frameDt, maxChunksToBake);
 
     /// <summary>Queues a brief fading notification toast on the right edge of the HUD.</summary>
     /// <param name="message">The localized line.</param>

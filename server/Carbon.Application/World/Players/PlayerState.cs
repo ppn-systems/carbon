@@ -82,6 +82,8 @@ internal sealed class PlayerState(
     /// <summary>Gets or sets the exhaustion and refusal count last pushed to the client.</summary>
     public (bool Exhausted, uint Refusals) StaminaStatusSent { get; set; }
     public bool IsStatsDirty { get; set; }
+    public int LastStreamedChunkX { get; set; } = int.MinValue;
+    public int LastStreamedChunkY { get; set; } = int.MinValue;
     /// <summary>Gets or sets whether this session is temporarily invulnerable via <c>/god</c> (ephemeral, ADR-065).</summary>
     public bool IsGodMode { get; set; }
     public bool HasLeveledUpPending { get; set; }
