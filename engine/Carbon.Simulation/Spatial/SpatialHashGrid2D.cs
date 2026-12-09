@@ -265,6 +265,33 @@ public sealed class SpatialHashGrid2D
     {
         count = 0;
         int maxCapacity = resultsBuffer.Length;
+        if (maxCapacity <= 0 || _entityBounds.Count == 0 || maxCell.X < minCell.X || maxCell.Y < minCell.Y)
+        {
+            return;
+        }
+
+        long spanX = (long)maxCell.X - minCell.X + 1L;
+        long spanY = (long)maxCell.Y - minCell.Y + 1L;
+        if (spanX > 8 && spanY > 8 && _entityBounds.Count < spanX * spanY)
+        {
+            foreach (KeyValuePair<int, (CellCoord Min, CellCoord Max)> kvp in _entityBounds)
+            {
+                (CellCoord min, CellCoord max) = kvp.Value;
+                if (max.X >= minCell.X && min.X <= maxCell.X && max.Y >= minCell.Y && min.Y <= maxCell.Y)
+                {
+                    if (count < maxCapacity)
+                    {
+                        resultsBuffer[count++] = kvp.Key;
+                    }
+                    else
+                    {
+                        return;
+                    }
+                }
+            }
+
+            return;
+        }
 
         for (int cy = minCell.Y; cy <= maxCell.Y; cy++)
         {

@@ -25,8 +25,13 @@ internal sealed class AiNavigationSteerer
 
     private readonly GridPathfinder _pathfinder = new();
     private readonly float _tileSize;
+    private readonly uint _separationLayerMask;
 
-    public AiNavigationSteerer(float tileSize) => _tileSize = tileSize;
+    public AiNavigationSteerer(float tileSize, uint separationLayerMask = uint.MaxValue)
+    {
+        _tileSize = tileSize;
+        _separationLayerMask = separationLayerMask;
+    }
 
     public bool HasLineOfSight(WorldSimulation world, in AiActorTerrain terrain, Vector2 from, Vector2 to)
     {
@@ -156,7 +161,7 @@ internal sealed class AiNavigationSteerer
             return Vector2.Zero;
         }
 
-        Vector2 separation = ComputeCrowdSeparation(world, aiEntity, pos, neighborScratch);
+        Vector2 separation = ComputeCrowdSeparation(world, aiEntity, pos, neighborScratch, _separationLayerMask);
         Vector2 combined = desiredDir + separation;
         float combinedLenSq = combined.LengthSquared();
         return combinedLenSq > 1e-6f ? combined / MathF.Sqrt(combinedLenSq) : desiredDir;
@@ -280,10 +285,11 @@ internal sealed class AiNavigationSteerer
         WorldSimulation world,
         Entity self,
         Vector2 pos,
-        Span<Entity> scratch)
+        Span<Entity> scratch,
+        uint separationLayerMask)
     {
         const float SeparationRadius = 26f;
-        world.OverlapCircle(pos, SeparationRadius, scratch, out int neighborCount);
+        world.OverlapCircle(pos, SeparationRadius, scratch, out int neighborCount, separationLayerMask);
         Vector2 push = Vector2.Zero;
 
         for (int i = 0; i < neighborCount; i++)

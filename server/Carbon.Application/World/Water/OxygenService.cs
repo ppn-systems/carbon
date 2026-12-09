@@ -29,6 +29,10 @@ internal sealed class OxygenService
     private readonly ChunkWorld2D _chunkWorld;
     private readonly StatusEffectService _statusEffects;
     private readonly OutboundTickBuffer _outbound;
+    private StatusEffectCatalog? _cachedCatalog;
+    private string? _cachedDrowningKey;
+    private StatusEffectDefinition? _cachedDrowningDef;
+    private bool _hasDrowningDef;
 
     /// <summary>Initializes a new instance of the <see cref="OxygenService"/> class.</summary>
     /// <param name="simulation">World simulation (player transforms).</param>
@@ -97,7 +101,7 @@ internal sealed class OxygenService
     /// <summary>Returns whether <paramref name="effectId"/> is the drowning effect (a death by it is a drowning).</summary>
     /// <param name="effectId">Status effect id.</param>
     public bool IsDrowningEffect(ushort effectId) =>
-        _statusEffects.Catalog.TryGetByKey(_chunkWorld.WaterRules.DrowningEffect, out StatusEffectDefinition definition) &&
+        this.TryGetDrowningDefinition(_chunkWorld.WaterRules.DrowningEffect, out StatusEffectDefinition? definition) &&
         definition.Id == effectId;
 
     /// <summary>Sends the owner's swim state and oxygen when the state or tier changes or the oxygen crosses a whole percent.</summary>
@@ -129,8 +133,9 @@ internal sealed class OxygenService
     // list changes twice per drowning, not every tick.
     private void UpdateDrowning(PlayerState state, bool drowning, WaterRules rules)
     {
-        if (!_statusEffects.Catalog.TryGetByKey(rules.DrowningEffect, out StatusEffectDefinition definition) ||
-            !_statusEffects.TryGetBuffer(state.Entity, out StatusEffectBuffer buffer))
+        if (!_statusEffects.TryGetBuffer(state.Entity, out StatusEffectBuffer buffer) ||
+            (!drowning && buffer.Count == 0) ||
+            !this.TryGetDrowningDefinition(rules.DrowningEffect, out StatusEffectDefinition? definition))
         {
             return;
         }
@@ -144,5 +149,19 @@ internal sealed class OxygenService
         {
             _ = buffer.RemoveByEffectId(definition.Id);
         }
+    }
+
+    private bool TryGetDrowningDefinition(string drowningKey, [System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out StatusEffectDefinition? definition)
+    {
+        StatusEffectCatalog catalog = _statusEffects.Catalog;
+        if (!ReferenceEquals(_cachedCatalog, catalog) || !string.Equals(_cachedDrowningKey, drowningKey, StringComparison.Ordinal))
+        {
+            _cachedCatalog = catalog;
+            _cachedDrowningKey = drowningKey;
+            _hasDrowningDef = catalog.TryGetByKey(drowningKey, out _cachedDrowningDef);
+        }
+
+        definition = _cachedDrowningDef;
+        return _hasDrowningDef && definition is not null;
     }
 }

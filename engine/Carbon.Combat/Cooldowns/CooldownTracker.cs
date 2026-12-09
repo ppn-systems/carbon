@@ -78,6 +78,35 @@ public sealed class CooldownTracker : IReusableAttachment
         return 0U;
     }
 
+    /// <summary>Gets the number of tracked cooldown entries.</summary>
+    public int EntryCount => _count;
+
+    /// <summary>
+    /// Copies active (non-ready) cooldown entries at <paramref name="currentTick"/> into <paramref name="destination"/>.
+    /// Returns <see langword="false"/> if <paramref name="destination"/> was smaller than the number of active entries.
+    /// </summary>
+    public bool TryCopyActive(ulong currentTick, Span<(uint AbilityId, uint RemainingTicks)> destination, out int written)
+    {
+        written = 0;
+        for (int i = 0; i < _count; i++)
+        {
+            ulong readyAt = _entries[i].ReadyAtTick;
+            if (readyAt <= currentTick)
+            {
+                continue;
+            }
+
+            if (written >= destination.Length)
+            {
+                return false;
+            }
+
+            destination[written++] = (_entries[i].AbilityId, (uint)(readyAt - currentTick));
+        }
+
+        return true;
+    }
+
     /// <inheritdoc/>
     public void ResetForReuse()
     {

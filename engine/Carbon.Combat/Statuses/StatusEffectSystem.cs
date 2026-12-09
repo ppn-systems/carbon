@@ -44,6 +44,18 @@ public sealed class StatusEffectSystem : ISimulationSystem
                 continue;
             }
 
+            if (buffer.Count == 0)
+            {
+                if (!entities.TryGetComponent(entity, out CombatStateComponent state) ||
+                    state.ControlMask != CrowdControlMask.None ||
+                    state.MoveSpeedScale != 1f)
+                {
+                    entities.SetComponent(entity, new CombatStateComponent(CrowdControlMask.None, 1f));
+                }
+
+                continue;
+            }
+
             ActorVisualEffectMask beforeVisual = buffer.ActiveVisualMask;
             buffer.AdvanceTick(entity, pulses, out int pulseCount);
             if (buffer.ActiveVisualMask != beforeVisual)

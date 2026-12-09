@@ -26,6 +26,7 @@ public sealed class BuildingGrid : IReadOnlyBuildingGrid
     private readonly ConcurrentDictionary<(int X, int Y), byte> _structureCells = new();
     private readonly ConcurrentDictionary<(int X, int Y), byte> _campfires = new();
     private readonly ConcurrentDictionary<(int X, int Y), byte> _campfireCells = new();
+    private readonly ConcurrentDictionary<(int X, int Y), byte> _spikeTraps = new();
     private readonly ConcurrentDictionary<(int X, int Y), bool> _roofCache = new();
     private readonly ConcurrentDictionary<(int X, int Y), byte> _noRoofTiles = new();
     private static readonly Lazy<StructureCatalog> s_embeddedCatalog = new(StructureCatalog.LoadEmbedded);
@@ -36,6 +37,8 @@ public sealed class BuildingGrid : IReadOnlyBuildingGrid
     private readonly Action<int, int, WallConnectivityMask>? _onConnectivityUpdated;
     private readonly Action<int, int, bool>? _onNoRoofChanged;
     private int _revision;
+    private int _structureCount;
+    private int _trapCount;
 
     /// <summary>
     /// Initializes a new standalone instance of the <see cref="BuildingGrid"/> class.
@@ -62,7 +65,10 @@ public sealed class BuildingGrid : IReadOnlyBuildingGrid
     }
 
     /// <inheritdoc/>
-    public int StructureCount => _structures.Count;
+    public int StructureCount => Volatile.Read(ref _structureCount);
+
+    /// <summary>Gets whether at least one intact spike trap is currently placed in the grid.</summary>
+    public bool HasActiveTraps => Volatile.Read(ref _trapCount) > 0;
 
     /// <summary>
     /// Gets a counter bumped by every change to the set or shape of structures (placement, removal, destruction, door
@@ -76,12 +82,22 @@ public sealed class BuildingGrid : IReadOnlyBuildingGrid
     public IEnumerable<KeyValuePair<(int X, int Y), StructureTile>> PlacedStructures => _structures;
 
     /// <inheritdoc/>
-    public bool TryGetStructure(int worldTileX, int worldTileY, out StructureTile structureTile) =>
-        _structures.TryGetValue((worldTileX, worldTileY), out structureTile);
+    public bool TryGetStructure(int worldTileX, int worldTileY, out StructureTile structureTile)
+    {
+        if (Volatile.Read(ref _structureCount) == 0)
+        {
+            structureTile = StructureTile.Empty;
+            return false;
+        }
+
+        return _structures.TryGetValue((worldTileX, worldTileY), out structureTile);
+    }
 
     /// <inheritdoc/>
     public bool IsSolidAt(int worldTileX, int worldTileY) =>
-        _structures.TryGetValue((worldTileX, worldTileY), out StructureTile structure) && structure.IsSolid;
+        Volatile.Read(ref _structureCount) > 0 &&
+        _structures.TryGetValue((worldTileX, worldTileY), out StructureTile structure) &&
+        structure.IsSolid;
 
     /// <summary>Gets whether the tile is marked as an explicit open-sky no-roof zone (ADR-046).</summary>
     public bool IsNoRoofAt(int worldTileX, int worldTileY) => _noRoofTiles.ContainsKey((worldTileX, worldTileY));
@@ -106,7 +122,7 @@ public sealed class BuildingGrid : IReadOnlyBuildingGrid
     /// <inheritdoc/>
     public bool IsRoofedAt(int worldTileX, int worldTileY)
     {
-        if (_structures.IsEmpty ||
+        if (Volatile.Read(ref _structureCount) == 0 ||
             this.IsNoRoofAt(worldTileX, worldTileY) ||
             !this.HasStructureNearRoofSpan(worldTileX, worldTileY))
         {
@@ -193,7 +209,7 @@ public sealed class BuildingGrid : IReadOnlyBuildingGrid
         return false;
     }
 
-    private void TrackCampfire(int worldTileX, int worldTileY, in StructureTile tile)
+    private void TrackSpecialStructures(int worldTileX, int worldTileY, in StructureTile tile)
     {
         if (tile.Type == StructureKind.Campfire && !tile.IsDestroyed)
         {
@@ -203,6 +219,27 @@ public sealed class BuildingGrid : IReadOnlyBuildingGrid
         else
         {
             _ = _campfires.TryRemove((worldTileX, worldTileY), out _);
+        }
+
+        if (tile.Type == StructureKind.SpikeTrap && tile.IsOccupied && !tile.IsDestroyed)
+        {
+            if (_spikeTraps.TryAdd((worldTileX, worldTileY), 1))
+            {
+                _ = Interlocked.Increment(ref _trapCount);
+            }
+        }
+        else if (_spikeTraps.TryRemove((worldTileX, worldTileY), out _))
+        {
+            _ = Interlocked.Decrement(ref _trapCount);
+        }
+    }
+
+    private void UntrackSpecialStructures(int worldTileX, int worldTileY)
+    {
+        _ = _campfires.TryRemove((worldTileX, worldTileY), out _);
+        if (_spikeTraps.TryRemove((worldTileX, worldTileY), out _))
+        {
+            _ = Interlocked.Decrement(ref _trapCount);
         }
     }
 
@@ -292,9 +329,16 @@ public sealed class BuildingGrid : IReadOnlyBuildingGrid
             blueprint = blueprint.WithConnectivity(mask);
         }
 
-        _structures[(worldTileX, worldTileY)] = blueprint;
+        if (_structures.TryAdd((worldTileX, worldTileY), blueprint))
+        {
+            _ = Interlocked.Increment(ref _structureCount);
+        }
+        else
+        {
+            _structures[(worldTileX, worldTileY)] = blueprint;
+        }
         _structureCells[(worldTileX >> StructureCellShift, worldTileY >> StructureCellShift)] = 1;
-        this.TrackCampfire(worldTileX, worldTileY, in blueprint);
+        this.TrackSpecialStructures(worldTileX, worldTileY, in blueprint);
         placedStructure = blueprint;
         _roofCache.Clear();
         _ = Interlocked.Increment(ref _revision);
@@ -317,9 +361,16 @@ public sealed class BuildingGrid : IReadOnlyBuildingGrid
             blueprint = blueprint.WithConnectivity(mask);
         }
 
-        _structures[(worldTileX, worldTileY)] = blueprint;
+        if (_structures.TryAdd((worldTileX, worldTileY), blueprint))
+        {
+            _ = Interlocked.Increment(ref _structureCount);
+        }
+        else
+        {
+            _structures[(worldTileX, worldTileY)] = blueprint;
+        }
         _structureCells[(worldTileX >> StructureCellShift, worldTileY >> StructureCellShift)] = 1;
-        this.TrackCampfire(worldTileX, worldTileY, in blueprint);
+        this.TrackSpecialStructures(worldTileX, worldTileY, in blueprint);
         _roofCache.Clear();
         _ = Interlocked.Increment(ref _revision);
         this.UpdateNeighborConnectivity(worldTileX, worldTileY);
@@ -346,9 +397,16 @@ public sealed class BuildingGrid : IReadOnlyBuildingGrid
             placed = placed.WithConnectivity(WallAutotiler.ComputeConnectivity(worldTileX, worldTileY, _isConnectableDelegate));
         }
 
-        _structures[(worldTileX, worldTileY)] = placed;
+        if (_structures.TryAdd((worldTileX, worldTileY), placed))
+        {
+            _ = Interlocked.Increment(ref _structureCount);
+        }
+        else
+        {
+            _structures[(worldTileX, worldTileY)] = placed;
+        }
         _structureCells[(worldTileX >> StructureCellShift, worldTileY >> StructureCellShift)] = 1;
-        this.TrackCampfire(worldTileX, worldTileY, in placed);
+        this.TrackSpecialStructures(worldTileX, worldTileY, in placed);
         _roofCache.Clear();
         _ = Interlocked.Increment(ref _revision);
         this.UpdateNeighborConnectivity(worldTileX, worldTileY);
@@ -360,7 +418,8 @@ public sealed class BuildingGrid : IReadOnlyBuildingGrid
     {
         if (_structures.TryRemove((worldTileX, worldTileY), out _))
         {
-            _ = _campfires.TryRemove((worldTileX, worldTileY), out _);
+            _ = Interlocked.Decrement(ref _structureCount);
+            this.UntrackSpecialStructures(worldTileX, worldTileY);
             _roofCache.Clear();
             _ = Interlocked.Increment(ref _revision);
             this.UpdateNeighborConnectivity(worldTileX, worldTileY);
@@ -395,7 +454,7 @@ public sealed class BuildingGrid : IReadOnlyBuildingGrid
 
         if (updatedStructure.IsDestroyed)
         {
-            this.TrackCampfire(worldTileX, worldTileY, in updatedStructure);
+            this.TrackSpecialStructures(worldTileX, worldTileY, in updatedStructure);
             // Structure collapsed; invalidate roof enclosures and disconnect adjacent walls
             _roofCache.Clear();
             _ = Interlocked.Increment(ref _revision);
@@ -503,6 +562,11 @@ public sealed class BuildingGrid : IReadOnlyBuildingGrid
     public bool ResolveCollision(ref Vector2 position, float radius, float tileSize, out Vector2 pushNormal)
     {
         pushNormal = Vector2.Zero;
+        if (Volatile.Read(ref _structureCount) == 0)
+        {
+            return false;
+        }
+
         bool collided = false;
 
         int minTx = (int)MathF.Floor((position.X - radius) / tileSize);
@@ -591,6 +655,11 @@ public sealed class BuildingGrid : IReadOnlyBuildingGrid
     public bool ResolveAabbCollision(ref Vector2 position, in Aabb2D localBox, float tileSize, out Vector2 pushNormal)
     {
         pushNormal = Vector2.Zero;
+        if (Volatile.Read(ref _structureCount) == 0)
+        {
+            return false;
+        }
+
         bool collided = false;
 
         Aabb2D worldBox = localBox.Offset(position);
@@ -635,7 +704,10 @@ public sealed class BuildingGrid : IReadOnlyBuildingGrid
         _structureCells.Clear();
         _campfires.Clear();
         _campfireCells.Clear();
+        _spikeTraps.Clear();
         _roofCache.Clear();
+        Volatile.Write(ref _structureCount, 0);
+        Volatile.Write(ref _trapCount, 0);
         _ = Interlocked.Increment(ref _revision);
     }
 
@@ -659,14 +731,24 @@ public sealed class BuildingGrid : IReadOnlyBuildingGrid
                 int localIndex = (ly * Chunk2D.Size) + lx;
                 if (structures.TryGetValue(localIndex, out StructureTile incoming) && incoming.IsOccupied)
                 {
-                    _structures[(wx, wy)] = incoming;
+                    if (_structures.TryAdd((wx, wy), incoming))
+                    {
+                        _ = Interlocked.Increment(ref _structureCount);
+                    }
+                    else
+                    {
+                        _structures[(wx, wy)] = incoming;
+                    }
                     _structureCells[(wx >> StructureCellShift, wy >> StructureCellShift)] = 1;
-                    this.TrackCampfire(wx, wy, in incoming);
+                    this.TrackSpecialStructures(wx, wy, in incoming);
                 }
                 else
                 {
-                    _ = _structures.TryRemove((wx, wy), out _);
-                    _ = _campfires.TryRemove((wx, wy), out _);
+                    if (_structures.TryRemove((wx, wy), out _))
+                    {
+                        _ = Interlocked.Decrement(ref _structureCount);
+                    }
+                    this.UntrackSpecialStructures(wx, wy);
                 }
             }
         }

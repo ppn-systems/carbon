@@ -85,7 +85,7 @@ public static class EntityCollisionSystem
             {
                 int slotA = slots[i];
                 Collider2D colA = colSpan[i];
-                if (colA.Kind == ColliderKind.None || !transforms.Has(slotA))
+                if (colA.Kind == ColliderKind.None || colA.Mask == 0U || (colA.IsTrigger && triggerEvents is null) || !transforms.Has(slotA))
                 {
                     continue;
                 }

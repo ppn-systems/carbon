@@ -17,6 +17,7 @@ using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
 using Carbon.Primitives.Random;
 using Carbon.Simulation.ECS;
+using Carbon.Simulation.ECS.Components;
 using Carbon.Progression.Skills;
 using Carbon.Progression.Actors;
 
@@ -201,6 +202,40 @@ public sealed partial class AuthoritativeWorld
 
     private bool HasNearbyNpcWithCapabilityLocked(Vector2 worldPos, float radiusSq, NpcCapabilities requiredCapabilities)
     {
+        if (radiusSq < 0f)
+        {
+            return false;
+        }
+
+        Span<Entity> nearby = stackalloc Entity[32];
+        _simulation.OverlapCircle(worldPos, MathF.Sqrt(radiusSq), nearby, out int count, NpcLayer);
+        if (count < nearby.Length)
+        {
+            for (int i = 0; i < count; i++)
+            {
+                Entity npcEntity = nearby[i];
+                if (!_simulation.TryGetNetworkIdentity(npcEntity, out NetworkIdentity id) ||
+                    !_actorsByNetworkId.TryGetValue(id.NetworkId, out NpcActorProfile meta) ||
+                    meta.Kind != EntityKind.Npc)
+                {
+                    continue;
+                }
+
+                NpcCapabilities caps = _npcs.GetSpec(meta.ArchetypeId).Capabilities;
+                if ((caps & requiredCapabilities) == 0)
+                {
+                    continue;
+                }
+
+                if (Vector2.DistanceSquared(worldPos, _simulation.Entities.GetTransform(npcEntity).Position) <= radiusSq)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
         foreach (KeyValuePair<ulong, NpcActorProfile> kv in _actorsByNetworkId)
         {
             if (kv.Value.Kind != EntityKind.Npc)

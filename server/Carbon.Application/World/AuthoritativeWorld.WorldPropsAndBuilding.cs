@@ -804,6 +804,24 @@ public sealed partial class AuthoritativeWorld
     private bool IsEntityOnTileLocked(int tileX, int tileY, bool includeHostiles)
     {
         float invTile = 1f / this.TileSize;
+        Vector2 tileCenter = new((tileX + 0.5f) * this.TileSize, (tileY + 0.5f) * this.TileSize);
+        uint layerMask = includeHostiles ? (PlayerLayer | MonsterLayer | NpcLayer) : (PlayerLayer | NpcLayer);
+        Span<Entity> nearby = stackalloc Entity[32];
+        _simulation.OverlapCircle(tileCenter, this.TileSize * 0.75f, nearby, out int count, layerMask);
+        if (count < nearby.Length)
+        {
+            for (int i = 0; i < count; i++)
+            {
+                Vector2 pos = _simulation.Entities.GetTransform(nearby[i]).Position;
+                if ((int)MathF.Floor(pos.X * invTile) == tileX && (int)MathF.Floor(pos.Y * invTile) == tileY)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
         foreach (KeyValuePair<ulong, PlayerState> kvp in _players)
         {
             Entity entity = kvp.Value.Entity;
@@ -845,9 +863,25 @@ public sealed partial class AuthoritativeWorld
 
     private bool IsHostileNearDoorLocked(int tileX, int tileY)
     {
-        float radiusSq = 2.5f * this.TileSize;
-        radiusSq *= radiusSq;
+        float radius = 2.5f * this.TileSize;
+        float radiusSq = radius * radius;
         Vector2 doorCenter = new((tileX + 0.5f) * this.TileSize, (tileY + 0.5f) * this.TileSize);
+        Span<Entity> nearby = stackalloc Entity[32];
+        _simulation.OverlapCircle(doorCenter, radius, nearby, out int count, MonsterLayer);
+        if (count < nearby.Length)
+        {
+            for (int i = 0; i < count; i++)
+            {
+                Vector2 pos = _simulation.Entities.GetTransform(nearby[i]).Position;
+                if (Vector2.DistanceSquared(pos, doorCenter) <= radiusSq)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
         foreach (KeyValuePair<ulong, Actors.NpcActorProfile> kvp in _actorsByNetworkId)
         {
             if (kvp.Value.Kind != EntityKind.Monster)

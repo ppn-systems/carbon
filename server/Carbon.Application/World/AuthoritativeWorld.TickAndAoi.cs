@@ -53,6 +53,18 @@ public sealed partial class AuthoritativeWorld
             _currentTick++;
             float dt = 1f / this.TickRate;
 
+            while (_pendingMoveInputs.TryDequeue(out PendingMoveInput moveInput))
+            {
+                if (_players.TryGetByConnection(moveInput.ConnectionId, out PlayerState? moveState) && !moveState.IsDead)
+                {
+                    moveState.PendingDirection = moveInput.Direction;
+                    moveState.IsPendingSprint = moveInput.Sprint;
+                    moveState.IsPendingJump |= moveInput.Jump;
+                    moveState.LastClientTick = moveInput.ClientTick;
+                    moveState.HasPendingInput = true;
+                }
+            }
+
             // ADR-017: mutating requests submitted since the last tick run first, in arrival order.
             _isTickDraining = true;
             try
@@ -481,8 +493,14 @@ public sealed partial class AuthoritativeWorld
             return;
         }
 
-        _killedByTrapScratch.Clear();
         bool checkSiegeThisTick = (_currentTick % this.TickRate) == 0UL;
+        bool hasTraps = _chunkWorld.Buildings.HasActiveTraps;
+        if (!checkSiegeThisTick && !hasTraps)
+        {
+            return;
+        }
+
+        _killedByTrapScratch.Clear();
         float invTile = 1f / this.TileSize;
 
         foreach (KeyValuePair<ulong, NpcActorProfile> kvp in _actorsByNetworkId)
@@ -504,7 +522,8 @@ public sealed partial class AuthoritativeWorld
             int mtx = (int)MathF.Floor(pos.X * invTile);
             int mty = (int)MathF.Floor(pos.Y * invTile);
 
-            if (_construction.TryGetTrapDamage(mtx, mty, out float trapDamage) &&
+            if (hasTraps &&
+                _construction.TryGetTrapDamage(mtx, mty, out float trapDamage) &&
                 _simulation.Entities.HasHealth(ent))
             {
                 HealthComponent hp = _simulation.Entities.GetHealth(ent);

@@ -50,11 +50,12 @@ public sealed class AiBehaviorSystem : ISimulationSystem
     /// </summary>
     /// <param name="walkabilityGrid">Navigation walkability grid for A* detour pathing.</param>
     /// <param name="tileSize">World dimension of a single navigation tile.</param>
-    public AiBehaviorSystem(ITileWalkabilityGrid? walkabilityGrid, float tileSize = 32f)
+    /// <param name="separationLayerMask">Collider layer bitmask used for crowd separation queries.</param>
+    public AiBehaviorSystem(ITileWalkabilityGrid? walkabilityGrid, float tileSize = 32f, uint separationLayerMask = uint.MaxValue)
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(tileSize);
         _walkabilityGrid = walkabilityGrid;
-        _steerer = new AiNavigationSteerer(tileSize);
+        _steerer = new AiNavigationSteerer(tileSize, separationLayerMask);
         _targetSelector = new AiTargetSelector(_steerer);
         _stateMachine = new AiStateMachine(_targetSelector, _steerer);
     }
