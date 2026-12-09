@@ -201,7 +201,7 @@ internal sealed class BiomeParticleField
         }
         else
         {
-            batch.FillCircle(p, size, color, segments: kind == AmbientParticleKind.Mist ? 12 : 6);
+            batch.FillCircle(p, size, color, segments: 6);
         }
     }
 
