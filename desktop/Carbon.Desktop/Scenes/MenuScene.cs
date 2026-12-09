@@ -88,8 +88,11 @@ internal abstract class MenuScene : GameScene
     /// <summary>Gets whether the panel draws an opaque 9-slice window behind controls.</summary>
     protected virtual bool ShowCardWindow => !this.UseFullWidthBandLayout;
 
-    /// <summary>Gets whether the top display title block (<c>CARBON REALMS</c>) renders behind this screen.</summary>
+    /// <summary>Gets whether the top display title block (<c>CARBON</c>) renders behind this screen.</summary>
     protected virtual bool ShowGlobalTitle => !this.UseFullWidthBandLayout;
+
+    /// <summary>Gets whether the title subtitle uses the per-launch randomized Minecraft-style splash text.</summary>
+    protected virtual bool UseRandomSplashSubtitle => false;
 
     /// <summary>Gets an optional full-canvas veil drawn over the animated backdrop when <see cref="UseFullWidthBandLayout"/> is false.</summary>
     protected virtual ColorRgba BackdropScrim => default;
@@ -290,7 +293,7 @@ internal abstract class MenuScene : GameScene
         if (this.ShowGlobalTitle)
         {
             BitmapFont displayFont = this.Flow.Ui.FontSet?.DisplayTitle ?? this.Flow.Ui.GetFont(GameFontRole.Display) ?? font;
-            DrawTitle(spriteBatch, displayFont, font, canvasWidth, this.GetTitleTop(canvasHeight));
+            this.DrawTitle(spriteBatch, displayFont, font, canvasWidth, this.GetTitleTop(canvasHeight));
         }
 
         this.DrawFooter(spriteBatch, font, canvasWidth, canvasHeight);
@@ -489,7 +492,7 @@ internal abstract class MenuScene : GameScene
     protected static float PanelTop(int height, float panelHeight) =>
         MathF.Max(TitleTop(height) + 92f, MathF.Floor((height - panelHeight) * 0.5f) + 40f);
 
-    private static void DrawTitle(SpriteBatch spriteBatch, BitmapFont displayFont, BitmapFont uiFont, int width, float top)
+    private void DrawTitle(SpriteBatch spriteBatch, BitmapFont displayFont, BitmapFont uiFont, int width, float top)
     {
         ColorRgba black = UiPalette.TextOutline;
         string title = GameText.Get("login.title");
@@ -497,9 +500,17 @@ internal abstract class MenuScene : GameScene
         Vector2 titlePos = new(MathF.Floor((width - titleMeasure.Width) * 0.5f), top);
         spriteBatch.DrawOutlinedString(displayFont, title, titlePos + new Vector2(0f, 3f), new ColorRgba(60, 40, 18, 200), black, 2, 3f);
         spriteBatch.DrawOutlinedString(displayFont, title, titlePos, UiPalette.TextWarm, black, 2, 3f);
-        string subtitle = GameText.Get("login.subtitle");
-        TextMeasureOutcome subMeasure = uiFont.MeasureString(subtitle, TextLayoutOptions.Default, 1f);
-        spriteBatch.DrawOutlinedString(uiFont, subtitle, new Vector2(MathF.Floor((width - subMeasure.Width) * 0.5f), top + 58f), UiPalette.TextMuted, black, 1, 1f);
+
+        bool useSplash = this.UseRandomSplashSubtitle;
+        string subtitle = useSplash ? this.Flow.ResolveTitleSplash() : GameText.Get("login.subtitle");
+        ColorRgba subtitleColor = useSplash ? new ColorRgba(248, 224, 132, 255) : UiPalette.TextMuted;
+        float subtitleScale = useSplash && this.Flow.Options.MenuMotion
+            ? 1.0f + (0.032f * MathF.Sin(this.Elapsed * 3.4f))
+            : 1.0f;
+        TextMeasureOutcome subMeasure = uiFont.MeasureString(subtitle, TextLayoutOptions.Default, subtitleScale);
+        float subX = MathF.Floor((width - subMeasure.Width) * 0.5f);
+        float subY = MathF.Floor(top + 62f - ((subMeasure.Height - uiFont.LineHeight) * 0.5f));
+        spriteBatch.DrawOutlinedString(uiFont, subtitle, new Vector2(subX, subY), subtitleColor, black, 1, subtitleScale);
     }
 
     private void DrawFooter(SpriteBatch spriteBatch, BitmapFont font, int width, int height)

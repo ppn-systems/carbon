@@ -24,7 +24,7 @@ using Carbon.Desktop.Ui.Menu;
 namespace Carbon.Desktop.Scenes;
 
 /// <summary>
-/// Frameless spacious Title Screen (ADR-064): edge-to-edge living world backdrop with centered <c>CARBON REALMS</c>
+/// Frameless spacious Title Screen (ADR-064): edge-to-edge living world backdrop with centered <c>CARBON</c>
 /// logo and floating wide buttons: Singleplayer, Multiplayer, Language globe icon -> <see cref="LanguageScene"/>,
 /// Options... -> <see cref="MenuSettingsScene"/>, and Quit Game.
 /// </summary>
@@ -59,8 +59,14 @@ internal sealed class StartScene : MenuScene
     /// <summary>Gets where <paramref name="action"/>'s button sits, in canvas units (tests click it).</summary>
     internal RectangleF ButtonBounds(StartMenuAction action) => _buttons[(int)action].Bounds;
 
+    /// <summary>Gets the active localized splash subtitle for tests.</summary>
+    internal string ActiveSplashText => this.Flow.ResolveTitleSplash();
+
     /// <inheritdoc/>
     protected override bool ShowCardWindow => false;
+
+    /// <inheritdoc/>
+    protected override bool UseRandomSplashSubtitle => true;
 
     /// <inheritdoc/>
     protected override float GetTitleTop(int canvasHeight) => MathF.Floor(canvasHeight * 0.18f);
@@ -127,12 +133,13 @@ internal sealed class StartScene : MenuScene
         by += primaryH + utilityGapY;
 
         const float gapX = 10f;
-        const float langW = 48f;
-        float halfUtilityW = MathF.Floor((buttonW - langW - (gapX * 2f)) * 0.5f);
-        _buttons[(int)StartMenuAction.Language].Bounds = new RectangleF(bx, by, langW, utilityH);
-        _buttons[(int)StartMenuAction.Options].Bounds = new RectangleF(bx + langW + gapX, by, halfUtilityW, utilityH);
-        float quitX = bx + langW + gapX + halfUtilityW + gapX;
+        const float langSize = utilityH;
+        float halfUtilityW = MathF.Floor((buttonW - gapX) * 0.5f);
+        float quitX = bx + halfUtilityW + gapX;
+        _buttons[(int)StartMenuAction.Options].Bounds = new RectangleF(bx, by, halfUtilityW, utilityH);
         _buttons[(int)StartMenuAction.Quit].Bounds = new RectangleF(quitX, by, bx + buttonW - quitX, utilityH);
+        float langX = MathF.Max(12f, bx - gapX - langSize);
+        _buttons[(int)StartMenuAction.Language].Bounds = new RectangleF(langX, by, langSize, utilityH);
 
         float totalH = by + utilityH - topY + (this.StatusMessage.Length > 0 ? 52f : 0f);
         _card = new RectangleF(bx, topY, buttonW, totalH);
@@ -243,7 +250,7 @@ internal sealed class StartScene : MenuScene
         ColorRgba iconColor = langButton.IsHovered || langButton.IsFocused
             ? UiPalette.TextWarm
             : UiPalette.TextPrimary;
-        MenuIcons.DrawField(geometry, MenuFieldIcon.Globe, globeCenter, iconColor);
+        MenuIcons.DrawLanguageGlobe(geometry, globeCenter, 11.5f, iconColor);
     }
 
     /// <inheritdoc/>

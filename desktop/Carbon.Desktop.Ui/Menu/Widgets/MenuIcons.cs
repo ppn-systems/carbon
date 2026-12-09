@@ -28,9 +28,7 @@ internal static class MenuIcons
                 batch.FillRectangle(new RectangleF(c.X - 6f, c.Y - 1f, 12f, 9f), color);
                 break;
             case MenuFieldIcon.Globe:
-                batch.DrawCircle(c, 7f, color, segments: 16, thickness: 1.5f);
-                batch.DrawLine(c + new Vector2(-7f, 0f), c + new Vector2(7f, 0f), color, 1.5f);
-                batch.DrawLine(c + new Vector2(0f, -7f), c + new Vector2(0f, 7f), color, 1.5f);
+                DrawLanguageGlobe(batch, c, 7.5f, color);
                 break;
             case MenuFieldIcon.Character:
                 batch.DrawLine(c + new Vector2(-6f, 7f), c + new Vector2(6f, -7f), color, 2.5f);
@@ -102,6 +100,49 @@ internal static class MenuIcons
             float alpha = 1f - (age / dots);
             Vector2 p = c + new Vector2(MathF.Cos(angle) * radius, MathF.Sin(angle) * radius);
             batch.FillCircle(p, 1.8f, color.WithAlphaFactor(0.25f + (alpha * 0.75f)), segments: 6);
+        }
+    }
+
+    /// <summary>Draws a clean spherical globe icon for language selection centred on <paramref name="c"/>.</summary>
+    public static void DrawLanguageGlobe(GeometryBatch batch, Vector2 c, float radius, ColorRgba color)
+    {
+        float stroke = MathF.Max(1.6f, radius * 0.155f);
+        float innerStroke = MathF.Max(1.25f, stroke * 0.78f);
+        batch.FillCircle(c, radius, color.WithAlphaFactor(0.14f), segments: 24);
+        batch.DrawCircle(c, radius, color, segments: 28, thickness: stroke);
+
+        // Curved vertical meridian ellipse
+        const int meridianSegments = 20;
+        float rx = radius * 0.48f;
+        for (int i = 0; i < meridianSegments; i++)
+        {
+            float a0 = i * MathF.Tau / meridianSegments;
+            float a1 = (i + 1) * MathF.Tau / meridianSegments;
+            Vector2 p0 = c + new Vector2(MathF.Cos(a0) * rx, MathF.Sin(a0) * radius);
+            Vector2 p1 = c + new Vector2(MathF.Cos(a1) * rx, MathF.Sin(a1) * radius);
+            batch.DrawLine(p0, p1, color, innerStroke);
+        }
+
+        // Equator
+        batch.DrawLine(c + new Vector2(-radius, 0f), c + new Vector2(radius, 0f), color, innerStroke);
+
+        // Upper and lower curved latitude parallels
+        float yLat = radius * 0.48f;
+        float xLat = MathF.Sqrt((radius * radius) - (yLat * yLat));
+        float bulge = radius * 0.12f;
+        const int latSegments = 8;
+        for (int sign = -1; sign <= 1; sign += 2)
+        {
+            float baseY = sign * yLat;
+            float curveDir = -sign * bulge;
+            for (int i = 0; i < latSegments; i++)
+            {
+                float t0 = (i / (float)latSegments * 2f) - 1f;
+                float t1 = ((i + 1) / (float)latSegments * 2f) - 1f;
+                Vector2 p0 = c + new Vector2(t0 * xLat, baseY + ((1f - (t0 * t0)) * curveDir));
+                Vector2 p1 = c + new Vector2(t1 * xLat, baseY + ((1f - (t1 * t1)) * curveDir));
+                batch.DrawLine(p0, p1, color, innerStroke);
+            }
         }
     }
 

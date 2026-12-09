@@ -7,6 +7,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Identity;
+using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Menu;
 using Carbon.Desktop.Ui.Menu.Server;
@@ -178,8 +179,25 @@ public sealed class MenuScreensTests : IDisposable
         multi.Height.Should().Be(single.Height);
         lang.Y.Should().Be(options.Y);
         quit.Y.Should().Be(options.Y);
-        lang.X.Should().Be(single.X);
+        options.X.Should().Be(single.X);
         quit.Right.Should().BeApproximately(single.Right, 0.01f);
+        options.Width.Should().BeApproximately(quit.Width, 1f);
+        lang.Right.Should().BeLessThan(options.X);
+        lang.Width.Should().Be(lang.Height);
+    }
+
+    [Fact]
+    public void StartScene_TitleSplashKeys_AreAllLocalizedAndMatchFlowSelection()
+    {
+        MenuFlow.TitleSplashKeys.Should().HaveCount(16);
+        foreach (string key in MenuFlow.TitleSplashKeys)
+        {
+            GameText.Get(key).Should().NotBeNullOrWhiteSpace();
+            GameText.Get(key).Should().NotBe(key);
+        }
+
+        using StartScene start = new(_flow);
+        start.ActiveSplashText.Should().Be(GameText.Get(MenuFlow.TitleSplashKeys[_flow.TitleSplashIndex]));
     }
 
     [Theory]

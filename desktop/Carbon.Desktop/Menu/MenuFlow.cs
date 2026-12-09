@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Configuration.Modding.Assets;
@@ -27,6 +28,26 @@ namespace Carbon.Desktop.Menu;
 /// </summary>
 internal sealed class MenuFlow : IDisposable
 {
+    private static readonly string[] s_titleSplashKeys =
+    [
+        "login.splash.explore",
+        "login.splash.solo_or_coop",
+        "login.splash.blood_moon",
+        "login.splash.skyhaven",
+        "login.splash.forge_enchant",
+        "login.splash.shelter_dusk",
+        "login.splash.double_chest",
+        "login.splash.attribute_points",
+        "login.splash.mods_welcome",
+        "login.splash.campfire_night",
+        "login.splash.smelt_legends",
+        "login.splash.jump_cliffs",
+        "login.splash.hunger_rest",
+        "login.splash.frontier_bosses",
+        "login.splash.wilds",
+        "login.splash.craft_story",
+    ];
+
     private bool _disposed;
     private ModAssetRoots _localModAssets;
     private SyncedServerModAssets _serverModAssets;
@@ -45,10 +66,14 @@ internal sealed class MenuFlow : IDisposable
         Func<float?>? readUiScaleChoice = null,
         ILocalWorldStore? worlds = null,
         ILocalWorld? localWorld = null,
-        ModAssetRoots? modAssets = null)
+        ModAssetRoots? modAssets = null,
+        int? titleSplashIndex = null)
     {
         this.Probe = probe ?? new TcpServerProbe();
         this.Ui = new UiScaleState(readUiScaleChoice ?? (static () => null));
+        this.TitleSplashIndex = titleSplashIndex is int idx
+            ? ((idx % s_titleSplashKeys.Length) + s_titleSplashKeys.Length) % s_titleSplashKeys.Length
+            : Random.Shared.Next(s_titleSplashKeys.Length);
         this.Session = session ?? throw new ArgumentNullException(nameof(session));
         this.Options = options ?? throw new ArgumentNullException(nameof(options));
         this.Camera = camera ?? throw new ArgumentNullException(nameof(camera));
@@ -65,6 +90,18 @@ internal sealed class MenuFlow : IDisposable
     }
 
     public IWorldSession Session { get; }
+
+    /// <summary>Gets all localized title splash keys rolled randomly per app launch.</summary>
+    public static IReadOnlyList<string> TitleSplashKeys => s_titleSplashKeys;
+
+    /// <summary>Gets the index of the splash line rolled for this app launch.</summary>
+    public int TitleSplashIndex { get; }
+
+    /// <summary>Resolves the active localized splash line for the title screen.</summary>
+    public string ResolveTitleSplash() =>
+        GameText.Current.TryGet(s_titleSplashKeys[this.TitleSplashIndex], out string splash)
+            ? splash
+            : GameText.Get("login.subtitle");
 
     public DesktopOptions Options { get; }
 
