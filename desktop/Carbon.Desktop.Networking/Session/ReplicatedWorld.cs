@@ -19,6 +19,13 @@ namespace Carbon.Desktop.Networking.Session;
 internal sealed class ReplicatedWorld
 {
     private readonly ConcurrentQueue<WorldInboxEvent> _inbox = new();
+    private int _generation;
+
+    /// <summary>Gets the monotonic world-generation counter incremented on every zone transfer, world entry, or disconnect.</summary>
+    public int Generation => Volatile.Read(ref _generation);
+
+    /// <summary>Advances the world-generation counter so stale background chunk deltas are ignored.</summary>
+    public int AdvanceGeneration() => Interlocked.Increment(ref _generation);
 
     /// <summary>Gets the world lock. Every read or write of the members below holds it.</summary>
     public Lock Gate { get; } = new();
@@ -89,6 +96,11 @@ internal sealed class ReplicatedWorld
                         handler.RebuildWorldForRejoin(evt.RejoinPosition, evt.WorldSeed, evt.Frequency);
                         break;
                     case WorldInboxEventKind.ImportChunkDelta:
+                        if (evt.WorldGeneration != 0 && evt.WorldGeneration != this.Generation)
+                        {
+                            break;
+                        }
+
                         if (this.ChunkWorld is not null && evt.Delta is not null)
                         {
                             this.ChunkWorld.ImportDelta(evt.Delta);

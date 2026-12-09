@@ -366,7 +366,31 @@ internal sealed partial class ChunkGeometryBaker
         }
     }
 
-    private static void BakeTileBuildings(
+    private static void BakeTileFloors(
+        ChunkMeshBuilder builder,
+        int wtx,
+        int wty,
+        float x,
+        float y,
+        ChunkWorld2D world,
+        float tileSize)
+    {
+        if (!world.Buildings.TryGetStructure(wtx, wty, out StructureTile structure))
+        {
+            return;
+        }
+
+        if (structure.Category == StructureCategory.Floor)
+        {
+            SmartStructureBaker.BakeFloor(builder, wtx, wty, x, y, structure.Type, world, tileSize);
+        }
+        else if (world.Construction.TryGetRecord(wtx, wty, out StructureRecord record) && record.FloorBeneath != StructureKind.None)
+        {
+            SmartStructureBaker.BakeFloor(builder, wtx, wty, x, y, record.FloorBeneath, world, tileSize);
+        }
+    }
+
+    private static void BakeTileStructures(
         ChunkMeshBuilder builder,
         int wtx,
         int wty,
@@ -383,22 +407,18 @@ internal sealed partial class ChunkGeometryBaker
 
         float s = tileSize;
         bool hasRecord = world.Construction.TryGetRecord(wtx, wty, out StructureRecord record);
-        if (hasRecord && record.FloorBeneath != StructureKind.None && structure.Category != StructureCategory.Floor)
-        {
-            SmartStructureBaker.BakeFloor(builder, wtx, wty, x, y, record.FloorBeneath, world, s);
-        }
 
         if (structure.Type == StructureKind.AirshipBalloon)
         {
             // AirshipBalloon is drawn dynamically on the top foreground layer by AirshipBalloonRenderer;
-            // any floor beneath it is already baked above via record.FloorBeneath.
+            // any floor beneath it is already baked in BakeTileFloors via record.FloorBeneath.
             return;
         }
 
         switch (structure.Category)
         {
             case StructureCategory.Floor:
-                SmartStructureBaker.BakeFloor(builder, wtx, wty, x, y, structure.Type, world, s);
+                // Already baked in BakeTileFloors before walls and furniture.
                 break;
 
             case StructureCategory.Wall:

@@ -27,6 +27,7 @@ using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Combat;
 using Carbon.Desktop.Abstractions.World.Construction;
 using Carbon.Desktop.Networking.Session;
+using Carbon.Desktop.Networking.World;
 using Carbon.Economy;
 using Carbon.Host;
 using Carbon.Host.Networking;
@@ -40,6 +41,7 @@ using Carbon.Maps.Biomes;
 using Carbon.Maps.Building.Placement;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;
+using Carbon.Contracts.Common;
 
 namespace Carbon.Desktop.Tests;
 
@@ -64,6 +66,69 @@ public sealed class MultiplayerSessionTests
                 refName.Should().NotContain("Carbon.Graphics.OpenGL", $"{asm.GetName().Name} must remain GPU independent");
             }
         }
+    }
+
+    [Fact]
+    public async Task ApplyZoneTransfer_ResetsChunkDeltaRequestsAndAdvancesGeneration()
+    {
+        string cacheDir = Path.Combine(Path.GetTempPath(), $"carbon-zone-transfer-{Guid.NewGuid():N}");
+        try
+        {
+            MultiplayerSession session = new(new DesktopOptions { ConfigCacheDirectory = cacheDir });
+            await using (session.ConfigureAwait(true))
+            {
+                session.ApplyConfigCatalog(SyncedStructureCatalogTests.Catalog(1, SyncedStructureCatalogTests.ShippedJson()));
+
+                Span<long> keys = stackalloc long[ChunkDeltaRequests.MaxPerCollect];
+                _ = session.ChunkRequests.Collect(0, 0, keys);
+                long chunk00 = Chunk2D.PackKey(0, 0);
+                long chunk11 = Chunk2D.PackKey(1, 1);
+                session.ChunkRequests.Completed(chunk00, ChunkRequestOutcome.Delta);
+                session.ChunkRequests.Completed(chunk11, ChunkRequestOutcome.Delta);
+
+                _ = session.ChunkRequests.Collect(5, 0, keys);
+                int beforeTransferCount = session.ChunkRequests.Collect(0, 0, keys);
+                ContainsKey(keys, beforeTransferCount, chunk00).Should().BeFalse("Skyhaven chunks completed with Delta are cached as loaded");
+                ContainsKey(keys, beforeTransferCount, chunk11).Should().BeFalse("Skyhaven chunks completed with Delta are cached as loaded");
+
+                int generationBefore = session.ReplicatedWorld.Generation;
+                ((IWorldInboxSink)session).ApplyZoneTransfer(WorldInboxEvent.ForZoneTransfer(
+                    playerNetworkId: 42UL,
+                    worldId: "overworld",
+                    worldKind: WorldKind.Overworld,
+                    generatorKind: "procedural",
+                    worldSeed: 12345UL,
+                    frequency: 0.004f,
+                    position: Vector2.Zero));
+
+                session.ReplicatedWorld.Generation.Should().BeGreaterThan(generationBefore);
+
+                int afterTransferCount = session.ChunkRequests.Collect(0, 0, keys);
+                afterTransferCount.Should().Be(ChunkDeltaRequests.MaxPerCollect);
+                ContainsKey(keys, afterTransferCount, chunk00).Should().BeTrue("Overworld must re-request chunk (0,0) even though Skyhaven already loaded it");
+                ContainsKey(keys, afterTransferCount, chunk11).Should().BeTrue("Overworld must re-request chunk (1,1) even though Skyhaven already loaded it");
+            }
+        }
+        finally
+        {
+            if (Directory.Exists(cacheDir))
+            {
+                Directory.Delete(cacheDir, recursive: true);
+            }
+        }
+    }
+
+    private static bool ContainsKey(ReadOnlySpan<long> keys, int count, long target)
+    {
+        for (int i = 0; i < count; i++)
+        {
+            if (keys[i] == target)
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     [Fact]

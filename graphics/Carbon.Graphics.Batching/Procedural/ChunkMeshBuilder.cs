@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System;
 using System.Collections.Generic;
 using System.Numerics;
 using System.Runtime.InteropServices;
@@ -24,6 +25,11 @@ public sealed class ChunkMeshBuilder
     /// Gets the number of vertices currently recorded in this builder.
     /// </summary>
     public int VertexCount => _vertices.Count;
+
+    /// <summary>
+    /// Gets a read-only span over the vertices currently recorded in this builder, in draw order.
+    /// </summary>
+    public ReadOnlySpan<VertexColor> Vertices => CollectionsMarshal.AsSpan(_vertices);
 
     /// <summary>
     /// Gets the number of indices currently recorded in this builder.

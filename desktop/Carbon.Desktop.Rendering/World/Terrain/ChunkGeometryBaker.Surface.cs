@@ -126,8 +126,8 @@ internal sealed partial class ChunkGeometryBaker
             }
         }
 
-        // Building Structures (Walls, Doors, Floors, Roof Interior Shading) in a second pass so multi-tile
-        // structures (e.g. 2x1 market stalls, beds) are not overwritten by the next ground tile.
+        // Building Structures (Floors first, then Walls, Doors, Furniture & Roof Interior Shading) in two passes
+        // so multi-tile furniture (e.g. 2x1 market stalls, beds) is never overwritten by the next tile's FloorBeneath.
         for (int ly = 0; ly < Chunk2D.Size; ly++)
         {
             float tileWorldY = cMinY + (ly * tileSize);
@@ -136,7 +136,19 @@ internal sealed partial class ChunkGeometryBaker
                 float tileWorldX = cMinX + (lx * tileSize);
                 int wtx = (chunk.ChunkX * Chunk2D.Size) + lx;
                 int wty = (chunk.ChunkY * Chunk2D.Size) + ly;
-                BakeTileBuildings(builder, wtx, wty, tileWorldX, tileWorldY, world, tileSize, art);
+                BakeTileFloors(builder, wtx, wty, tileWorldX, tileWorldY, world, tileSize);
+            }
+        }
+
+        for (int ly = 0; ly < Chunk2D.Size; ly++)
+        {
+            float tileWorldY = cMinY + (ly * tileSize);
+            for (int lx = 0; lx < Chunk2D.Size; lx++)
+            {
+                float tileWorldX = cMinX + (lx * tileSize);
+                int wtx = (chunk.ChunkX * Chunk2D.Size) + lx;
+                int wty = (chunk.ChunkY * Chunk2D.Size) + ly;
+                BakeTileStructures(builder, wtx, wty, tileWorldX, tileWorldY, world, tileSize, art);
             }
         }
     }

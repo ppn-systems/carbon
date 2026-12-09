@@ -101,6 +101,10 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
     private readonly PredictionReconciler _reconciler = new(128);
     private readonly SemaphoreSlim _chunkSyncGate = new(MaxConcurrentChunkSyncs, MaxConcurrentChunkSyncs);
     private readonly CancellationTokenSource _disposeCts = new();
+    internal ChunkDeltaRequests ChunkRequests => _chunkRequests;
+
+    internal ReplicatedWorld ReplicatedWorld => _world;
+
     private readonly SessionTransport _connection;
     private readonly Action _onConnectionLost;
     private readonly Func<Task> _fullReconnect;
@@ -1215,6 +1219,7 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
         lock (_world.Gate)
         {
             _world.DiscardPending();
+            _ = _world.AdvanceGeneration();
 
             _world.ClearEntities();
             _chunkRequests.Reset();
