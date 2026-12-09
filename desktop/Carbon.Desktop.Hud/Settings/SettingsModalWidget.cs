@@ -24,6 +24,7 @@ internal sealed class SettingsModalWidget
 {
     private readonly CachedText _languageButtonText = new();
     private readonly LocalCheatsConfirmDialog _cheatsConfirmDialog = new();
+    private SettingsModsPage.BadgeWidthCache _badgeWidthCache;
     private SettingsPage _page = SettingsPage.Menu;
 
     /// <summary>Gets or sets the audio output devices offered by the Output row (empty = system default only).</summary>
@@ -315,7 +316,7 @@ internal sealed class SettingsModalWidget
         }
         else if (_page == SettingsPage.Mods)
         {
-            SettingsModsPage.DrawText(spriteBatch, font, this.ModState, ox, oy, black);
+            SettingsModsPage.DrawText(spriteBatch, font, this.ModState, ox, oy, black, ref _badgeWidthCache);
         }
         else
         {

@@ -207,7 +207,7 @@ internal static class AmbientAnimator
         float drift = (phase - 0.5f) * tileSize * 0.8f;
         Vector2 c = spot.Centre + new Vector2(drift, (Hash01(seed, 10) - 0.5f) * tileSize);
         byte band = (byte)(life * (spot.IsDeep ? 30f : 40f));
-        batch.FillRadialGradient(c, tileSize * 2.2f, sky.WithAlpha(band), sky.WithAlpha(0), 18, 0.22f);
+        batch.FillRadialGradient(c, tileSize * 2.2f, sky.WithAlpha(band), sky.WithAlpha(0), 12, 0.22f);
 
         float streak = tileSize * (0.6f + (life * 0.7f));
         byte glint = (byte)(life * life * (spot.IsDeep ? 80f : 120f));

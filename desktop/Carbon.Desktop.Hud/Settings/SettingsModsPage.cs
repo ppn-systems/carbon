@@ -250,6 +250,7 @@ internal static class SettingsModsPage
 
         ClampScroll(modState);
 
+        // Group all UiSkin button draws before custom mod icons to minimize SpriteBatch texture swaps.
         int availTotal = CountAvailable(modState);
         int availVisible = Math.Min(VisibleRows, Math.Max(0, availTotal - modState.AvailableScroll));
         for (int slot = 0; slot < availVisible; slot++)
@@ -265,7 +266,6 @@ internal static class SettingsModsPage
                 in rowRect,
                 hovered ? s_selectedRowFill : UiPalette.CardFill,
                 border);
-            DrawCustomIconIfPresent(spriteBatch, in rowRect, item?.IconPath, iconCache, device);
         }
 
         int selTotal = CountSelected(modState);
@@ -285,9 +285,20 @@ internal static class SettingsModsPage
                 in rowRect,
                 locked ? s_lockedRowFill : (hovered ? s_selectedRowFill : UiPalette.CardFill),
                 border);
-            if (!locked)
+        }
+
+        for (int slot = 0; slot < availVisible; slot++)
+        {
+            LocalModListItem? item = GetAvailableAt(modState, modState.AvailableScroll + slot);
+            DrawCustomIconIfPresent(spriteBatch, ComputeAvailableRowRect(ox, oy, slot), item?.IconPath, iconCache, device);
+        }
+
+        for (int slot = 0; slot < selVisible; slot++)
+        {
+            SelectedEntry entry = GetSelectedAt(modState, modState.SelectedScroll + slot);
+            if (entry.Kind == ModPackEmblemKind.Local)
             {
-                DrawCustomIconIfPresent(spriteBatch, in rowRect, entry.LocalItem?.IconPath, iconCache, device);
+                DrawCustomIconIfPresent(spriteBatch, ComputeSelectedRowRect(ox, oy, slot), entry.LocalItem?.IconPath, iconCache, device);
             }
         }
     }
@@ -442,7 +453,8 @@ internal static class SettingsModsPage
         SettingsModState modState,
         float ox,
         float oy,
-        ColorRgba black)
+        ColorRgba black,
+        ref BadgeWidthCache badgeCache)
     {
         ArgumentNullException.ThrowIfNull(modState);
 
@@ -498,6 +510,7 @@ internal static class SettingsModsPage
                     spriteBatch,
                     font,
                     black,
+                    ref badgeCache,
                     in rowRect,
                     item.Name,
                     item.Version,
@@ -528,6 +541,7 @@ internal static class SettingsModsPage
                 spriteBatch,
                 font,
                 black,
+                ref badgeCache,
                 in rowRect,
                 entry.Name,
                 entry.Version,
@@ -555,6 +569,7 @@ internal static class SettingsModsPage
         SpriteBatch spriteBatch,
         BitmapFont font,
         ColorRgba black,
+        ref BadgeWidthCache badgeCache,
         in RectangleF rowRect,
         string name,
         string version,
@@ -599,7 +614,7 @@ internal static class SettingsModsPage
                 0.76f);
         }
 
-        float badgeSpan = MeasureCapabilityBadgesWidth(font, kind, hasAssets, hasConfig, hasScripts, warnBadge);
+        float badgeSpan = MeasureCapabilityBadgesWidth(ref badgeCache, font, kind, hasAssets, hasConfig, hasScripts, warnBadge);
         float descMaxW = MathF.Max(48f, rowRect.Right - 10f - badgeSpan - 6f - textX);
         NineSliceUiSkin.DrawTruncatedOutlinedString(
             spriteBatch,
@@ -745,7 +760,20 @@ internal static class SettingsModsPage
         cursorX -= pillGap;
     }
 
+    internal struct BadgeWidthCache
+    {
+        public BitmapFont? Font;
+        public float Scale;
+        public int Locale;
+        public float ScriptsTextW;
+        public float ConfigTextW;
+        public float AssetsTextW;
+        public float ServerTextW;
+        public float BaseTextW;
+    }
+
     internal static float MeasureCapabilityBadgesWidth(
+        ref BadgeWidthCache cache,
         BitmapFont font,
         ModPackEmblemKind kind,
         bool hasAssets,
@@ -756,37 +784,37 @@ internal static class SettingsModsPage
         float badgePad = 14f)
     {
         int localeVer = GameText.Current.Version;
-        if (!ReferenceEquals(s_badgeWidthFont, font) || s_badgeWidthScale != scale || s_badgeWidthLocale != localeVer)
+        if (!ReferenceEquals(cache.Font, font) || cache.Scale != scale || cache.Locale != localeVer)
         {
-            s_badgeWidthFont = font;
-            s_badgeWidthScale = scale;
-            s_badgeWidthLocale = localeVer;
-            s_scriptsTextW = font.MeasureString(GameText.Get("settings.mods_badge_scripts"), TextLayoutOptions.Default, scale).Width;
-            s_configTextW = font.MeasureString(GameText.Get("settings.mods_badge_config"), TextLayoutOptions.Default, scale).Width;
-            s_assetsTextW = font.MeasureString(GameText.Get("settings.mods_badge_assets"), TextLayoutOptions.Default, scale).Width;
-            s_serverTextW = font.MeasureString(GameText.Get("settings.mods_badge_server"), TextLayoutOptions.Default, scale).Width;
-            s_baseTextW = font.MeasureString(GameText.Get("settings.mods_badge_base"), TextLayoutOptions.Default, scale).Width;
+            cache.Font = font;
+            cache.Scale = scale;
+            cache.Locale = localeVer;
+            cache.ScriptsTextW = font.MeasureString(GameText.Get("settings.mods_badge_scripts"), TextLayoutOptions.Default, scale).Width;
+            cache.ConfigTextW = font.MeasureString(GameText.Get("settings.mods_badge_config"), TextLayoutOptions.Default, scale).Width;
+            cache.AssetsTextW = font.MeasureString(GameText.Get("settings.mods_badge_assets"), TextLayoutOptions.Default, scale).Width;
+            cache.ServerTextW = font.MeasureString(GameText.Get("settings.mods_badge_server"), TextLayoutOptions.Default, scale).Width;
+            cache.BaseTextW = font.MeasureString(GameText.Get("settings.mods_badge_base"), TextLayoutOptions.Default, scale).Width;
         }
 
         if (kind != ModPackEmblemKind.Local)
         {
-            return (kind == ModPackEmblemKind.ServerSynced ? s_serverTextW : s_baseTextW) + badgePad;
+            return (kind == ModPackEmblemKind.ServerSynced ? cache.ServerTextW : cache.BaseTextW) + badgePad;
         }
 
         float total = 0f;
         if (hasScripts)
         {
-            total += s_scriptsTextW + badgePad;
+            total += cache.ScriptsTextW + badgePad;
         }
 
         if (hasConfig)
         {
-            total += s_configTextW + badgePad;
+            total += cache.ConfigTextW + badgePad;
         }
 
         if (hasAssets)
         {
-            total += s_assetsTextW + badgePad;
+            total += cache.AssetsTextW + badgePad;
         }
 
         if (!string.IsNullOrEmpty(warnBadge))
@@ -798,14 +826,6 @@ internal static class SettingsModsPage
     }
 
     private static readonly CachedLabel<(string Version, int LocaleVersion)> s_versionLabel = new();
-    private static BitmapFont? s_badgeWidthFont;
-    private static float s_badgeWidthScale = -1f;
-    private static int s_badgeWidthLocale = -1;
-    private static float s_scriptsTextW;
-    private static float s_configTextW;
-    private static float s_assetsTextW;
-    private static float s_serverTextW;
-    private static float s_baseTextW;
 
     private static string GetVersionText(string version) =>
         s_versionLabel.Get((version, GameText.Current.Version), static k => GameText.Format("settings.mods_version", new TextArg("version", k.Version)));

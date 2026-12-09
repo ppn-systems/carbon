@@ -86,6 +86,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
     private readonly OnboardingTracker _onboarding;
     private ushort _lastSeenLevel;
     private readonly StatusEffectStripWidget _statusStrip = new();
+    private readonly InteractionPromptWidget _interactionPrompt = new();
     private readonly DamageVignetteWidget _vignette = new();
     private readonly ChatPanelWidget _chat;
     private readonly SocialModalWidget _social;
@@ -672,12 +673,11 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
                     f.World.AuthoritativeNightEventPhase);
                 break;
             case HudElement.Minimap:
+                MinimapRadarWidget.DrawNavigationBannerSkin(spriteBatch, _resources.UiSkin, f.ViewportWidth, this.Settings.ShowMinimap, _exploration.Archive);
                 if (this.Settings.ShowMinimap)
                 {
                     _minimap.DrawSkin(spriteBatch, _resources.UiSkin, f.World, _art, f.ViewportWidth);
                 }
-
-                MinimapRadarWidget.DrawNavigationBannerSkin(spriteBatch, _resources.UiSkin, f.ViewportWidth, this.Settings.ShowMinimap, _exploration.Archive);
                 break;
             case HudElement.Hotbar:
                 _hotbar.DrawSkin(spriteBatch, _resources.UiSkin, f.World, f.ViewportWidth, f.ViewportHeight, hideHotbarSlots: this.IsBuildPaletteVisible);
@@ -706,7 +706,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
                 if (!_state.HasActiveModal && _state.InteractPrompt is InteractionPrompt prompt)
                 {
                     InteractionPrompt onCanvas = prompt with { ScreenAnchor = _resources.UiScale.ToCanvas(prompt.ScreenAnchor) };
-                    InteractionPromptWidget.DrawSkin(spriteBatch, _resources.UiSkin, f.Font, in onCanvas);
+                    _interactionPrompt.DrawSkin(spriteBatch, _resources.UiSkin, f.Font, in onCanvas);
                 }
 
                 break;
@@ -888,7 +888,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
                 if (!_state.HasActiveModal && _state.InteractPrompt is InteractionPrompt prompt)
                 {
                     InteractionPrompt onCanvas = prompt with { ScreenAnchor = _resources.UiScale.ToCanvas(prompt.ScreenAnchor) };
-                    InteractionPromptWidget.DrawText(spriteBatch, f.Fonts.Ui, in onCanvas);
+                    _interactionPrompt.DrawText(spriteBatch, f.Fonts.Ui, in onCanvas);
                 }
 
                 break;

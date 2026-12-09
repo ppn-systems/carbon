@@ -169,6 +169,17 @@ public sealed class GlStateCache
     /// <param name="state">The desired blend state.</param>
     public void SetBlendState(in BlendState state)
     {
+        if (state == BlendState.Opaque)
+        {
+            if (_blendEnabled)
+            {
+                _gl.Disable(EnableCap.Blend);
+                _blendEnabled = false;
+            }
+
+            return;
+        }
+
         if (!_blendEnabled)
         {
             _gl.Enable(EnableCap.Blend);

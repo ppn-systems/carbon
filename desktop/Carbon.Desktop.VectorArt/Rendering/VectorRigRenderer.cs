@@ -607,7 +607,8 @@ public static class VectorRigRenderer
                     Vector2 a = Transform(s.P0, bonePivot, in bone, origin, sx, sy, cosBone, sinBone);
                     Vector2 b = Transform(s.P1, bonePivot, in bone, origin, sx, sy, cosBone, sinBone);
                     float w = s.Thickness * MathF.Abs(sx);
-                    if (s.HasOutline)
+                    bool hasOutline = s.HasOutline;
+                    if (hasOutline)
                     {
                         float ow = w + (s.OutlineThickness * MathF.Abs(sx) * 1.4f);
                         batch.DrawLine(a, b, outline, ow);
@@ -615,9 +616,12 @@ public static class VectorRigRenderer
                         batch.FillCircle(b, ow * 0.5f, outline, 10);
                     }
 
-                    batch.DrawLine(a, b, fill, w);
-                    batch.FillCircle(a, w * 0.5f, fill, 10);
-                    batch.FillCircle(b, w * 0.5f, fill, 10);
+                    if (!hasOutline || outline != fill)
+                    {
+                        batch.DrawLine(a, b, fill, w);
+                        batch.FillCircle(a, w * 0.5f, fill, 10);
+                        batch.FillCircle(b, w * 0.5f, fill, 10);
+                    }
                     break;
                 }
 
@@ -668,8 +672,11 @@ public static class VectorRigRenderer
             batch.FillConvexPolygon(pts, outline);
         }
 
-        FillEllipseSpan(pts, s.P0, s.P1.X, s.P1.Y, cosL, sinL, invertOrder, bonePivot, in bone, origin, sx, sy, cosB, sinB);
-        FillBodyPolygon(batch, in s, pts, fill, flatFill);
+        if (!hasOutline || !flatFill || outline != fill)
+        {
+            FillEllipseSpan(pts, s.P0, s.P1.X, s.P1.Y, cosL, sinL, invertOrder, bonePivot, in bone, origin, sx, sy, cosB, sinB);
+            FillBodyPolygon(batch, in s, pts, fill, flatFill);
+        }
     }
 
     /// <summary>Fills a body polygon with cel-shading bands, or flat when the shape opts out (<c>shade: 0</c>) or renders a solid tint silhouette.</summary>
@@ -740,8 +747,11 @@ public static class VectorRigRenderer
             batch.FillConvexPolygon(quad, outline);
         }
 
-        FillQuadSpan(quad, c, hw, hh, cosL, sinL, bonePivot, in bone, origin, sx, sy, cosB, sinB);
-        FillBodyPolygon(batch, in s, quad, fill, flatFill);
+        if (!hasOutline || !flatFill || outline != fill)
+        {
+            FillQuadSpan(quad, c, hw, hh, cosL, sinL, bonePivot, in bone, origin, sx, sy, cosB, sinB);
+            FillBodyPolygon(batch, in s, quad, fill, flatFill);
+        }
     }
 
     private static void FillQuadSpan(

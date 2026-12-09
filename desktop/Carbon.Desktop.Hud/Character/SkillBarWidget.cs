@@ -247,6 +247,7 @@ internal sealed class SkillBarWidget
         float hoveredX = frame.X;
         Span<char> labelBuf = stackalloc char[16];
 
+        // Pass 1 (Numeric): draw slot keybinds and cooldown overlays; Pass 2 (NumericCaption): draw mana costs.
         for (int i = 0; i < visibleCount; i++)
         {
             RectangleF rect = HudLayout.GetSkillBarSlotRect(in frame, i, viewportWidth);
@@ -280,27 +281,36 @@ internal sealed class SkillBarWidget
                 hoveredX = sx;
             }
 
-            byte rank = world.GetSkillRank(skillId);
-            SkillSpec spec = skill.EvaluateRank(rank);
             float cd = world.GetSkillCooldown(skillId);
             if (cd > 0.05f)
             {
                 ReadOnlySpan<char> cdSpan = FormatCooldownSpan(cd, labelBuf);
                 NineSliceUiSkin.DrawCenteredText(spriteBatch, numericFont, cdSpan, in rect, UiPalette.TextPrimary, black, 0.92f);
             }
-            else
+        }
+
+        BitmapFont captionFont = fonts.NumericCaption;
+        for (int i = 0; i < visibleCount; i++)
+        {
+            ushort skillId = _visibleSkillIds[i];
+            if (!skills.TryGet(skillId, out SkillDefinition? skill) || world.GetSkillCooldown(skillId) > 0.05f)
             {
-                ReadOnlySpan<char> mpSpan = FormatManaCostSpan(in spec, labelBuf);
-                float mpW = fonts.NumericCaption.MeasureString(mpSpan, scale: 1f).Width;
-                spriteBatch.DrawOutlinedString(
-                    fonts.NumericCaption,
-                    mpSpan,
-                    new Vector2(sx + SlotSize - mpW - 2.5f, sy + SlotSize - 15f),
-                    UiPalette.ManaText,
-                    black,
-                    1,
-                    1f);
+                continue;
             }
+
+            RectangleF rect = HudLayout.GetSkillBarSlotRect(in frame, i, viewportWidth);
+            byte rank = world.GetSkillRank(skillId);
+            SkillSpec spec = skill.EvaluateRank(rank);
+            ReadOnlySpan<char> mpSpan = FormatManaCostSpan(in spec, labelBuf);
+            float mpW = captionFont.MeasureString(mpSpan, scale: 1f).Width;
+            spriteBatch.DrawOutlinedString(
+                captionFont,
+                mpSpan,
+                new Vector2(rect.X + SlotSize - mpW - 2.5f, rect.Y + SlotSize - 15f),
+                UiPalette.ManaText,
+                black,
+                1,
+                1f);
         }
 
         if (hoveredDef is not null)

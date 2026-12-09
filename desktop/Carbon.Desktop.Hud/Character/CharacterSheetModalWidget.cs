@@ -232,13 +232,11 @@ internal sealed class CharacterSheetModalWidget
             1,
             ts);
 
+        float textPadX = MathF.Round(10f * s);
         for (int i = 0; i < CharacterStatsPreview.Attributes.Length; i++)
         {
             PrimaryAttributeId attr = CharacterStatsPreview.Attributes[i];
             RectangleF rowRect = GetStatRowRect(in layout, i);
-            RectangleF plusRect = GetStatPlusRect(in layout, i);
-            float textPadX = MathF.Round(10f * s);
-            float textW = plusRect.X - rowRect.X - MathF.Round(12f * s);
             bool previewing = _preview.PreviewAttribute == attr;
             spriteBatch.DrawOutlinedString(
                 numericFont,
@@ -250,16 +248,26 @@ internal sealed class CharacterSheetModalWidget
                 black,
                 1,
                 ts);
+        }
+
+        BitmapFont captionFont = fonts.Caption;
+        float captionScale = MathF.Max(1f, ts);
+        for (int i = 0; i < CharacterStatsPreview.Attributes.Length; i++)
+        {
+            PrimaryAttributeId attr = CharacterStatsPreview.Attributes[i];
+            RectangleF rowRect = GetStatRowRect(in layout, i);
+            RectangleF plusRect = GetStatPlusRect(in layout, i);
+            float textW = plusRect.X - rowRect.X - MathF.Round(12f * s);
             TextLayoutOptions descWrap = new(textW, wordWrap: true);
             spriteBatch.DrawOutlinedString(
-                fonts.Caption,
+                captionFont,
                 _preview.DescribePerPoint(attr),
                 new Vector2(rowRect.X + textPadX, rowRect.Y + MathF.Round(32f * s)),
                 in descWrap,
                 UiPalette.TextMuted,
                 black,
                 1,
-                MathF.Max(1f, ts));
+                captionScale);
         }
     }
 
@@ -371,12 +379,14 @@ internal sealed class CharacterSheetModalWidget
 
         float padX = MathF.Round(6f * s);
         float padY = MathF.Round(3f * s);
+        Span<float> valueWidths = stackalloc float[CharacterStatsPreview.DisplayRowCount];
         for (int row = 0; row < CharacterStatsPreview.DisplayRowCount; row++)
         {
             int statIdx = GetGroupedStatIndex(row);
             RectangleF rowRect = GetDerivedStatRowRect(in layout, row);
-            string value = _preview.GetDisplayStat(statIdx, out bool changes);
+            string value = _preview.GetDisplayStat(statIdx, out _);
             float valueW = numericFont.MeasureString(value, scale: ts).Width;
+            valueWidths[row] = valueW;
             float valueRight = rowRect.Right - padX;
             float labelX = rowRect.X + padX;
             float labelW = MathF.Max(0f, valueRight - valueW - labelX - MathF.Round(6f * s));
@@ -391,10 +401,18 @@ internal sealed class CharacterSheetModalWidget
                 UiPalette.TextMuted,
                 black,
                 ts);
+        }
+
+        for (int row = 0; row < CharacterStatsPreview.DisplayRowCount; row++)
+        {
+            int statIdx = GetGroupedStatIndex(row);
+            RectangleF rowRect = GetDerivedStatRowRect(in layout, row);
+            string value = _preview.GetDisplayStat(statIdx, out bool changes);
+            float valueRight = rowRect.Right - padX;
             spriteBatch.DrawOutlinedString(
                 numericFont,
                 value,
-                new Vector2(valueRight - valueW, textY),
+                new Vector2(valueRight - valueWidths[row], rowRect.Y + padY),
                 changes ? s_previewText : UiPalette.TextPrimary,
                 black,
                 1,

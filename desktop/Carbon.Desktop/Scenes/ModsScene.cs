@@ -55,6 +55,7 @@ internal sealed class ModsScene : MenuScene
     private readonly Func<GameScene> _back;
     private readonly SettingsModState _modState = new();
     private readonly ModPackIconCache _iconCache = new();
+    private SettingsModsPage.BadgeWidthCache _badgeWidthCache;
     private IGraphicsDevice? _device;
 
     private readonly List<LocalModListItem> _availableView = [];
@@ -324,6 +325,7 @@ internal sealed class ModsScene : MenuScene
 
         Vector2 mousePos = _lastMousePos;
 
+        // Draw all UiSkin buttons before custom mod icons so SpriteBatch does not alternate atlas textures per row.
         int availVisible = Math.Min(VisibleRows, _availableView.Count - _modState.AvailableScroll);
         for (int slot = 0; slot < availVisible; slot++)
         {
@@ -336,7 +338,6 @@ internal sealed class ModsScene : MenuScene
                 ? UiPalette.BorderActive
                 : (item.HasWarning ? s_warnBorder : (hovered ? MenuPalette.HoverBorder : UiPalette.BorderSubtle));
             skin.DrawButton(spriteBatch, in rowRect, fill, border);
-            this.DrawCustomIconIfPresent(spriteBatch, in rowRect, item.IconPath);
         }
 
         int selVisible = Math.Min(VisibleRows, _selectedView.Count - _modState.SelectedScroll);
@@ -355,15 +356,26 @@ internal sealed class ModsScene : MenuScene
                 ? UiPalette.BorderActive
                 : (hasWarning ? s_warnBorder : (!locked && hovered ? MenuPalette.HoverBorder : UiPalette.BorderSubtle));
             skin.DrawButton(spriteBatch, in rowRect, fill, border);
-            if (!locked && entry.LocalItem is not null)
-            {
-                this.DrawCustomIconIfPresent(spriteBatch, in rowRect, entry.LocalItem.IconPath);
-            }
         }
 
         _openFolderButton.DrawSkin(spriteBatch, skin);
         _refreshButton.DrawSkin(spriteBatch, skin);
         _doneButton.DrawSkin(spriteBatch, skin);
+
+        for (int slot = 0; slot < availVisible; slot++)
+        {
+            LocalModListItem item = _availableView[_modState.AvailableScroll + slot];
+            this.DrawCustomIconIfPresent(spriteBatch, this.ComputeAvailableRowRect(slot), item.IconPath);
+        }
+
+        for (int slot = 0; slot < selVisible; slot++)
+        {
+            SelectedPackEntry entry = _selectedView[_modState.SelectedScroll + slot];
+            if (entry.Kind == ModPackEmblemKind.Local && entry.LocalItem is not null)
+            {
+                this.DrawCustomIconIfPresent(spriteBatch, this.ComputeSelectedRowRect(slot), entry.LocalItem.IconPath);
+            }
+        }
     }
 
     /// <inheritdoc/>
@@ -675,7 +687,7 @@ internal sealed class ModsScene : MenuScene
                 0.82f);
         }
 
-        float badgeSpan = SettingsModsPage.MeasureCapabilityBadgesWidth(font, kind, hasAssets, hasConfig, hasScripts, warnBadge, scale: 0.78f, badgePad: 18f);
+        float badgeSpan = SettingsModsPage.MeasureCapabilityBadgesWidth(ref _badgeWidthCache, font, kind, hasAssets, hasConfig, hasScripts, warnBadge, scale: 0.78f, badgePad: 18f);
         float descMaxW = MathF.Max(60f, rowRect.Right - 14f - badgeSpan - 8f - textX);
         NineSliceUiSkin.DrawTruncatedOutlinedString(
             spriteBatch,

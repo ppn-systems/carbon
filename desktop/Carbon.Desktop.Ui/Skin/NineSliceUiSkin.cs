@@ -75,7 +75,11 @@ public sealed class NineSliceUiSkin : IDisposable
         for (int i = 0; i < specs.Length; i++)
         {
             PanelImage image = perSpec[i];
-            entries[i] = new PanelSkinEntry(image.BodySource, image.FrameSource, image.HasFile ? specs[i].Margins : new NineSliceMargins(4f));
+            entries[i] = new PanelSkinEntry(
+                image.BodySource,
+                image.FrameSource,
+                image.HasFile ? specs[i].Margins : new NineSliceMargins(4f),
+                image.HasSolidBody);
         }
 
         return new NineSliceUiSkin(atlas, entries);
@@ -391,7 +395,31 @@ public sealed class NineSliceUiSkin : IDisposable
         if (bodyColor.A > 0)
         {
             RectangleF bodySource = entry.BodySource;
-            spriteBatch.DrawNineSliceAtScale(_atlas, in bodySource, in clampedMargins, in destination, bodyColor, cornerScale);
+            if (entry.HasSolidBody)
+            {
+                // Entire body mask is solid opaque white; one quad avoids 8 redundant interior/border slices.
+                RectangleF centerTexel = new(
+                    MathF.Floor(bodySource.X + (bodySource.Width * 0.5f)),
+                    MathF.Floor(bodySource.Y + (bodySource.Height * 0.5f)),
+                    1f,
+                    1f);
+                spriteBatch.Draw(
+                    _atlas,
+                    new Vector2(destination.X, destination.Y),
+                    centerTexel,
+                    bodyColor,
+                    0f,
+                    Vector2.Zero,
+                    new Vector2(destination.Width, destination.Height),
+                    SpriteEffects.None,
+                    0f,
+                    destination.Bottom,
+                    0);
+            }
+            else
+            {
+                spriteBatch.DrawNineSliceAtScale(_atlas, in bodySource, in clampedMargins, in destination, bodyColor, cornerScale);
+            }
         }
 
         if (frameColor.A > 0)
@@ -479,7 +507,7 @@ public sealed class NineSliceUiSkin : IDisposable
             {
                 DecodedImage decoded = ImageDecoder.Decode(File.ReadAllBytes(fullPath));
                 DownsampleAndSplit(decoded, out int outW, out int outH, out byte[] bodyRgba, out byte[] frameRgba);
-                return new PanelImage(outW, outH, bodyRgba, frameRgba, HasFile: true);
+                return new PanelImage(outW, outH, bodyRgba, frameRgba, HasFile: true, HasSolidBody: IsFullyOpaque(bodyRgba));
             }
         }
 
@@ -501,7 +529,20 @@ public sealed class NineSliceUiSkin : IDisposable
             }
         }
 
-        return new PanelImage(size, size, fallbackBody, fallbackFrame, HasFile: false);
+        return new PanelImage(size, size, fallbackBody, fallbackFrame, HasFile: false, HasSolidBody: false);
+    }
+
+    private static bool IsFullyOpaque(byte[] rgba)
+    {
+        for (int i = 3; i < rgba.Length; i += 4)
+        {
+            if (rgba[i] != 255)
+            {
+                return false;
+            }
+        }
+
+        return rgba.Length >= 4;
     }
 
     private static void DownsampleAndSplit(
@@ -680,5 +721,5 @@ public sealed class NineSliceUiSkin : IDisposable
 
     private readonly record struct PanelSpec(string FileName, NineSliceMargins Margins);
 
-    private readonly record struct PanelSkinEntry(RectangleF BodySource, RectangleF FrameSource, NineSliceMargins Margins);
+    private readonly record struct PanelSkinEntry(RectangleF BodySource, RectangleF FrameSource, NineSliceMargins Margins, bool HasSolidBody);
 }

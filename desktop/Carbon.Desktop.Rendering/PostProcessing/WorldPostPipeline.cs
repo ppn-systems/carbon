@@ -89,7 +89,8 @@ internal sealed class WorldPostPipeline : IDisposable
             float lum = dot(c, vec3(0.2126, 0.7152, 0.0722));
             if (lum > 0.7)
             {
-                float rolled = 0.7 + (0.3 * (1.0 - exp(-(lum - 0.7) / 0.3)));
+                float d = lum - 0.7;
+                float rolled = 0.7 + ((0.3 * d) / (d + 0.3));
                 c *= rolled / lum;
             }
 
@@ -102,10 +103,9 @@ internal sealed class WorldPostPipeline : IDisposable
             float v = smoothstep(0.42, 1.05, length(q));
             c *= 1.0 - (uVignette * v);
 
-            // Half-LSB triangular-ish dither so dark night gradients do not band in 8-bit. In pixel-art mode the grain is
-            // per low-resolution cell, so it matches the pixels; at scale 1 it is the per-screen-pixel dither.
+            // Half-LSB interleaved gradient dither so dark night gradients do not band in 8-bit without SFU trig.
             vec2 cell = uPixelSize > 1.0 ? floor(gl_FragCoord.xy / uPixelSize) : gl_FragCoord.xy;
-            float n = fract(sin(dot(cell, vec2(12.9898, 78.233))) * 43758.5453);
+            float n = fract(52.9829189 * fract(dot(cell, vec2(0.06711056, 0.00583715))));
             c += (n - 0.5) / 255.0;
             FragColor = vec4(clamp(c, 0.0, 1.0), 1.0);
         }
@@ -131,7 +131,21 @@ internal sealed class WorldPostPipeline : IDisposable
     private readonly int _uPixelSize;
     private readonly int _uHasLightMap;
     private RenderTarget2D? _scene;
+    private RenderTarget2D? _gradedScene;
     private RenderTarget2D? _light;
+    private bool _hasUniformCache;
+    private Vector2 _lastViewport;
+    private Vector2 _lastLightTexel;
+    private Vector3 _lastLift;
+    private Vector3 _lastGain;
+    private Vector3 _lastAmbient;
+    private float _lastContrast;
+    private float _lastSaturation;
+    private float _lastVignette;
+    private float _lastBloom;
+    private float _lastAmbientLuma;
+    private float _lastPixelSize;
+    private int _lastHasLightMap;
     private bool _disposed;
 
     /// <summary>Initializes a new instance of the <see cref="WorldPostPipeline"/> class (compiles the composite shader).</summary>
@@ -172,10 +186,15 @@ internal sealed class WorldPostPipeline : IDisposable
         ObjectDisposedException.ThrowIf(_disposed, this);
         (int sceneWidth, int sceneHeight) = PixelArtPolicy.SceneSize(viewportWidth, viewportHeight, pixelScale);
         int scale = Math.Max(1, pixelScale);
-        TextureFilter filter = scale > 1 ? TextureFilter.Nearest : TextureFilter.Linear;
-        this.Ensure(ref _scene, (uint)sceneWidth, (uint)sceneHeight, filter);
+        TextureFilter sceneFilter = scale > 1 ? TextureFilter.Nearest : TextureFilter.Linear;
+        this.Ensure(ref _scene, (uint)sceneWidth, (uint)sceneHeight, sceneFilter);
+        if (scale > 1)
+        {
+            this.Ensure(ref _gradedScene, (uint)sceneWidth, (uint)sceneHeight, TextureFilter.Nearest);
+        }
+
         (uint lw, uint lh) = plan.LightMapSize(sceneWidth, sceneHeight);
-        this.Ensure(ref _light, lw, lh, filter);
+        this.Ensure(ref _light, lw, lh, TextureFilter.Linear);
         _scene!.Bind();
         _device.SetClearColor(in clear);
         _device.Clear(ClearBufferMask.ColorBufferBit);
@@ -204,28 +223,114 @@ internal sealed class WorldPostPipeline : IDisposable
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
         GlStateCache cache = _device.StateCache;
-        cache.BindFramebuffer(0);
 
         // Never a 0 (or negative, wrapped to a huge uint) viewport, nor a 0 uViewport the shader divides by.
         viewportWidth = Math.Max(1, viewportWidth);
         viewportHeight = Math.Max(1, viewportHeight);
-        _device.SetViewport(0, 0, (uint)viewportWidth, (uint)viewportHeight);
+        int scale = Math.Max(1, pixelScale);
+        bool lowResComposite = scale > 1 && _gradedScene is not null;
+
+        int targetWidth;
+        int targetHeight;
+        if (lowResComposite)
+        {
+            _gradedScene!.Bind();
+            targetWidth = (int)_gradedScene.Width;
+            targetHeight = (int)_gradedScene.Height;
+        }
+        else
+        {
+            cache.BindFramebuffer(0);
+            _device.SetViewport(0, 0, (uint)viewportWidth, (uint)viewportHeight);
+            targetWidth = viewportWidth;
+            targetHeight = viewportHeight;
+        }
 
         ColorGrade g = plan.ColorGrading ? grade : ColorGrade.Identity;
         Vector3 a = Vector3.Clamp(ambient, Vector3.Zero, Vector3.One);
+        Vector2 viewportVec = new(targetWidth, targetHeight);
+        Vector2 lightTexelVec = new(1f / _light!.Width, 1f / _light.Height);
+        float vignetteVal = plan.Vignette ? g.Vignette : 0f;
+        float bloomVal = plan.Bloom && hasLightMap ? BloomStrength : 0f;
+        float ambientLuma = Vector3.Dot(a, new Vector3(0.2126f, 0.7152f, 0.0722f));
+        float effectivePixelSize = lowResComposite ? 1f : scale;
+        int hasLightMapInt = hasLightMap ? 1 : 0;
+
         _shader.Bind();
-        _shader.SetUniform(_uViewport, new Vector2(viewportWidth, viewportHeight));
-        _shader.SetUniform(_uLightTexel, new Vector2(1f / _light!.Width, 1f / _light.Height));
-        _shader.SetUniform(_uLift, g.Lift);
-        _shader.SetUniform(_uGain, g.Gain);
-        _shader.SetUniform(_uAmbient, a);
-        _shader.SetUniform(_uContrast, g.Contrast);
-        _shader.SetUniform(_uSaturation, g.Saturation);
-        _shader.SetUniform(_uVignette, plan.Vignette ? g.Vignette : 0f);
-        _shader.SetUniform(_uBloom, plan.Bloom && hasLightMap ? BloomStrength : 0f);
-        _shader.SetUniform(_uAmbientLuma, Vector3.Dot(a, new Vector3(0.2126f, 0.7152f, 0.0722f)));
-        _shader.SetUniform(_uPixelSize, (float)Math.Max(1, pixelScale));
-        _shader.SetUniform(_uHasLightMap, hasLightMap ? 1 : 0);
+        if (!_hasUniformCache || _lastViewport != viewportVec)
+        {
+            _shader.SetUniform(_uViewport, in viewportVec);
+            _lastViewport = viewportVec;
+        }
+
+        if (!_hasUniformCache || _lastLightTexel != lightTexelVec)
+        {
+            _shader.SetUniform(_uLightTexel, in lightTexelVec);
+            _lastLightTexel = lightTexelVec;
+        }
+
+        if (!_hasUniformCache || _lastLift != g.Lift)
+        {
+            _shader.SetUniform(_uLift, g.Lift);
+            _lastLift = g.Lift;
+        }
+
+        if (!_hasUniformCache || _lastGain != g.Gain)
+        {
+            _shader.SetUniform(_uGain, g.Gain);
+            _lastGain = g.Gain;
+        }
+
+        if (!_hasUniformCache || _lastAmbient != a)
+        {
+            _shader.SetUniform(_uAmbient, in a);
+            _lastAmbient = a;
+        }
+
+        if (!_hasUniformCache || _lastContrast != g.Contrast)
+        {
+            _shader.SetUniform(_uContrast, g.Contrast);
+            _lastContrast = g.Contrast;
+        }
+
+        if (!_hasUniformCache || _lastSaturation != g.Saturation)
+        {
+            _shader.SetUniform(_uSaturation, g.Saturation);
+            _lastSaturation = g.Saturation;
+        }
+
+        if (!_hasUniformCache || _lastVignette != vignetteVal)
+        {
+            _shader.SetUniform(_uVignette, vignetteVal);
+            _lastVignette = vignetteVal;
+        }
+
+        if (!_hasUniformCache || _lastBloom != bloomVal)
+        {
+            _shader.SetUniform(_uBloom, bloomVal);
+            _lastBloom = bloomVal;
+        }
+
+        if (!_hasUniformCache || _lastAmbientLuma != ambientLuma)
+        {
+            _shader.SetUniform(_uAmbientLuma, ambientLuma);
+            _lastAmbientLuma = ambientLuma;
+        }
+
+        if (!_hasUniformCache || _lastPixelSize != effectivePixelSize)
+        {
+            _shader.SetUniform(_uPixelSize, effectivePixelSize);
+            _lastPixelSize = effectivePixelSize;
+        }
+
+        if (!_hasUniformCache || _lastHasLightMap != hasLightMapInt)
+        {
+            _shader.SetUniform(_uHasLightMap, hasLightMapInt);
+            _lastHasLightMap = hasLightMapInt;
+        }
+
+        _hasUniformCache = true;
+
         _scene!.Texture.Bind(0);
         if (hasLightMap)
         {
@@ -236,6 +341,26 @@ internal sealed class WorldPostPipeline : IDisposable
         cache.SetDepthStencilState(DepthStencilState.None);
         _emptyVao.Bind();
         _device.DrawArrays(PrimitiveType.Triangles, 0, 3);
+
+        if (lowResComposite)
+        {
+            GL gl = _device.Gl;
+            gl.BindFramebuffer(FramebufferTarget.ReadFramebuffer, _gradedScene!.Handle);
+            gl.BindFramebuffer(FramebufferTarget.DrawFramebuffer, 0);
+            gl.BlitFramebuffer(
+                0,
+                0,
+                (int)_gradedScene.Width,
+                (int)_gradedScene.Height,
+                0,
+                0,
+                viewportWidth,
+                viewportHeight,
+                ClearBufferMask.ColorBufferBit,
+                BlitFramebufferFilter.Nearest);
+            cache.BindFramebuffer(0);
+            _device.SetViewport(0, 0, (uint)viewportWidth, (uint)viewportHeight);
+        }
     }
 
     /// <inheritdoc/>
@@ -245,6 +370,7 @@ internal sealed class WorldPostPipeline : IDisposable
         {
             _disposed = true;
             _scene?.Dispose();
+            _gradedScene?.Dispose();
             _light?.Dispose();
             _emptyVao.Dispose();
             _shader.Dispose();

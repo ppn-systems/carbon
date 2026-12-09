@@ -29,6 +29,7 @@ using Carbon.Graphics.Batching.Sprites;
 using Carbon.Graphics.Fonts.Rendering;
 using Carbon.Graphics.OpenGL.Abstractions;
 using Carbon.Graphics.OpenGL.States;
+using Carbon.Graphics.OpenGL.Textures;
 using Carbon.Maps.Data;
 using Carbon.Maps.Hydrology;
 using Carbon.Maps.Landmarks;
@@ -58,6 +59,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
     // GPU resources, created on first draw (EnsureGpuResources) so the renderer can be built without a GL context.
     private GeometryBatch _geometryBatch = null!;
     private ChunkTerrainRenderer _terrainRenderer = null!;
+    private Texture2D? _radialGlowTexture;
     private bool _gpuReady;
     private WorldPostPipeline? _post;
     private readonly string? _qualityOverride;
@@ -489,7 +491,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
             _vfxLayer.AppendLights(_lights, _vfxLibrary);
         }
 
-        this.DrawLightingPass(post, in viewProj, playerPos, minX, minY, maxX, maxY, viewportWidth, viewportHeight, pixelScale);
+        this.DrawLightingPass(post, spriteBatch, in viewProj, playerPos, minX, minY, maxX, maxY, viewportWidth, viewportHeight, pixelScale);
 
         if (spriteBatch is not null && _vfxLibrary is not null)
         {
@@ -577,7 +579,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
         }
     }
 
-    private void DrawLightingPass(WorldPostPipeline? post, in Matrix4x4 viewProj, Vector2 playerPos, float minX, float minY, float maxX, float maxY, int viewportWidth, int viewportHeight, int pixelScale)
+    private void DrawLightingPass(WorldPostPipeline? post, SpriteBatch? spriteBatch, in Matrix4x4 viewProj, Vector2 playerPos, float minX, float minY, float maxX, float maxY, int viewportWidth, int viewportHeight, int pixelScale)
     {
         // Pass 5: Day/night lighting, weather overlay & interior dimming.
         _atmosphere.CollectPlayerLantern(_lights, playerPos);
@@ -589,9 +591,18 @@ public sealed partial class WorldSceneRenderer : IDisposable
             if (hasLights)
             {
                 post.BeginLightMap(_atmosphere.Ambient);
-                _geometryBatch.Begin(viewProj, BlendState.Additive);
-                _atmosphere.DrawLightMapLights(_geometryBatch, _lights);
-                _geometryBatch.End();
+                if (spriteBatch is not null && _radialGlowTexture is not null)
+                {
+                    spriteBatch.Begin(DepthSortMode.Immediate, BlendState.Additive, transformMatrix: viewProj);
+                    _atmosphere.DrawLightMapLights(spriteBatch, _radialGlowTexture, _lights);
+                    spriteBatch.End();
+                }
+                else
+                {
+                    _geometryBatch.Begin(viewProj, BlendState.Additive);
+                    _atmosphere.DrawLightMapLights(_geometryBatch, _lights);
+                    _geometryBatch.End();
+                }
             }
 
             post.Composite(
@@ -614,9 +625,18 @@ public sealed partial class WorldSceneRenderer : IDisposable
             _atmosphere.DrawAmbient(_geometryBatch, minX, minY, maxX, maxY);
             _geometryBatch.End();
 
-            _geometryBatch.Begin(viewProj, BlendState.Additive);
-            _atmosphere.DrawLights(_geometryBatch, _lights);
-            _geometryBatch.End();
+            if (spriteBatch is not null && _radialGlowTexture is not null)
+            {
+                spriteBatch.Begin(DepthSortMode.Immediate, BlendState.Additive, transformMatrix: viewProj);
+                _atmosphere.DrawLights(spriteBatch, _radialGlowTexture, _lights);
+                spriteBatch.End();
+            }
+            else
+            {
+                _geometryBatch.Begin(viewProj, BlendState.Additive);
+                _atmosphere.DrawLights(_geometryBatch, _lights);
+                _geometryBatch.End();
+            }
         }
     }
 
@@ -736,6 +756,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
             {
                 _post?.Dispose();
                 _vfxLibrary?.Dispose();
+                _radialGlowTexture?.Dispose();
                 _terrainRenderer.Dispose();
                 _geometryBatch.Dispose();
             }
@@ -808,9 +829,57 @@ public sealed partial class WorldSceneRenderer : IDisposable
         _geometryBatch = new GeometryBatch(_device);
         _terrainRenderer = new ChunkTerrainRenderer(_device, _art);
         _vfxLibrary = SpriteVfxLibrary.Load(_device, _modVfxDirectories);
+        if (_device.Gl is not null)
+        {
+            _radialGlowTexture = CreateRadialGlowTexture(_device);
+        }
+
         _gpuRenderer = _device.Capabilities?.Renderer;
         _gpuReady = true;
         this.RefreshQuality();
+    }
+
+    private static Texture2D CreateRadialGlowTexture(IGraphicsDevice device)
+    {
+        const int size = 64;
+        const float half = size * 0.5f;
+        byte[] rgba = new byte[size * size * 4];
+        for (int y = 0; y < size; y++)
+        {
+            float v = ((y + 0.5f) / half) - 1f;
+            for (int x = 0; x < size; x++)
+            {
+                float u = ((x + 0.5f) / half) - 1f;
+                float dist = MathF.Sqrt((u * u) + (v * v));
+                byte alpha = (byte)MathF.Round(Math.Clamp(1f - dist, 0f, 1f) * 255f);
+                int idx = ((y * size) + x) * 4;
+                rgba[idx] = 255;
+                rgba[idx + 1] = 255;
+                rgba[idx + 2] = 255;
+                rgba[idx + 3] = alpha;
+            }
+        }
+
+        Texture2D? tex = null;
+        try
+        {
+            tex = new Texture2D(
+                device.Gl,
+                device.StateCache,
+                size,
+                size,
+                TextureFormat.Rgba8,
+                TextureFilter.Linear,
+                TextureWrap.ClampToEdge);
+            tex.SetData(rgba);
+            Texture2D owned = tex;
+            tex = null;
+            return owned;
+        }
+        finally
+        {
+            tex?.Dispose();
+        }
     }
 
     // Resolves the preset (override, saved choice, GPU default) and its pass plan; runs only when an input changes.
