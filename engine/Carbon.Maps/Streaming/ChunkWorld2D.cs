@@ -535,6 +535,13 @@ public sealed class ChunkWorld2D : IWorldPhysics2D
     public float GetWaterDepth(Vector2 worldPosition) =>
         _waterQueries.GetWaterDepth(worldPosition);
 
+    /// <summary>
+    /// Samples the visual/walkable height level at <paramref name="worldPosition"/>, treating 45° chamfer cut-away
+    /// triangles as belonging to the lower adjacent terrain height.
+    /// </summary>
+    public byte SampleSurfaceHeightLevel(Vector2 worldPosition) =>
+        _collision.SampleSurfaceHeightLevel(worldPosition);
+
     /// <inheritdoc/>
     public bool ResolveCircleCollision(ref Vector2 position, float radius, out Vector2 pushNormal) =>
         this.ResolveEntityCollision(ref position, radius, out pushNormal);

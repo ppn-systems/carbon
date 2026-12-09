@@ -42,6 +42,12 @@ public static class TopographyRules
     public const float PlateauRelief = 0.56f;
 
     /// <summary>
+    /// Shared 2.5D cliff drop face height in world units used by terrain rendering
+    /// (<c>ChunkGeometryBaker</c>) and grounded cliff-lip collision (<c>WorldCollision</c>, <c>AiNavigationSteerer</c>).
+    /// </summary>
+    public const float CliffFaceHeight = 14f;
+
+    /// <summary>
     /// Resolves the discrete height level from smooth coarse relief and coastal buffer elevation so plateaus,
     /// mountain peaks, and rivers crossing them share continuous height bands free of one-tile pillars or uphill waterfalls.
     /// </summary>
