@@ -92,18 +92,6 @@ public static class GameFontLoader
     }
 
     /// <summary>
-    /// Loads the UI <see cref="BitmapFont"/> re-baked for a UI drawn <paramref name="uiScale"/> times larger: the glyphs are
-    /// rasterized from the TrueType outlines at <c>size·scale</c> pixels while text lays out exactly as at scale 1
-    /// (<see cref="BitmapFont.TexelsPerUnit"/>), so text stays sharp at 1.25× and 1.5× instead of being stretched.
-    /// </summary>
-    /// <param name="device">Active OpenGL graphics device.</param>
-    /// <param name="locale">The locale whose font stack to load (<see langword="null"/> = the active one).</param>
-    /// <param name="uiScale">Screen pixels per layout unit.</param>
-    /// <returns>The ready-to-render UI font.</returns>
-    public static BitmapFont LoadFont(IGraphicsDevice device, LocaleInfo? locale, float uiScale) =>
-        LoadFont(device, locale, GameFontRole.Ui, uiScale);
-
-    /// <summary>
     /// Loads a <see cref="BitmapFont"/> for a specific <see cref="GameFontRole"/> baked at <paramref name="uiScale"/>.
     /// </summary>
     public static BitmapFont LoadFont(IGraphicsDevice device, LocaleInfo? locale, GameFontRole role, float uiScale)
@@ -258,7 +246,7 @@ public static class GameFontLoader
 
     /// <summary>
     /// Loads the game UI <see cref="BitmapFont"/> baked for <paramref name="uiScale"/> (see
-    /// <see cref="LoadFont(IGraphicsDevice, LocaleInfo?, float)"/>) and the shared 1x1 white pixel texture.
+    /// <see cref="LoadFont(IGraphicsDevice, LocaleInfo?, GameFontRole, float)"/>) and the shared 1x1 white pixel texture.
     /// </summary>
     /// <param name="device">Active OpenGL graphics device.</param>
     /// <param name="uiScale">Screen pixels per layout unit.</param>

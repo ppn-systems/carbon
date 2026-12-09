@@ -202,7 +202,7 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
         _death = new DeathSession(this.SendRespawnRequestAsync, id => _entityNames.Resolve(EntityKind.Monster, id, LootCurrency.None, null));
         _repair = new RepairSession(() => this.IsReady ? _connection.Tcp : null, text => { lock (_world.Gate) { _hudNotifications.Add(HudNotice.Info(text)); } });
         _playerTrade = new PlayerTradeSession(() => this.IsReady ? _connection.Tcp : null);
-        _furnace = new FurnaceSession(() => this.IsReady ? _connection.Tcp : null, text => { lock (_world.Gate) { _hudNotifications.Add(HudNotice.Info(text)); } });
+        _furnace = new FurnaceSession(() => this.IsReady ? _connection.Tcp : null);
         _chat = new ChatSession(() => this.IsReady ? _connection.Tcp : null);
         _social = new SocialSession(() => this.IsReady ? _connection.Tcp : null);
         _commands = new GameplayCommandSender(this);

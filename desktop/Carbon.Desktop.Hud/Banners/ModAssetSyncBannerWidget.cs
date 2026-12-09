@@ -129,8 +129,6 @@ internal sealed class ModAssetSyncBannerWidget
         NineSliceUiSkin.DrawCenteredText(spriteBatch, font, this.Text, in textBox, color, UiPalette.TextOutline, 0.92f);
     }
 
-    internal RectangleF ComputeBounds(BitmapFont font, int viewportWidth) => this.Box(font, viewportWidth);
-
     private RectangleF Box(BitmapFont font, int viewportWidth)
     {
         ArgumentNullException.ThrowIfNull(font);

@@ -103,14 +103,6 @@ internal sealed class EnchantingPanel
     /// <summary>Marks a request as sent (the rune circle spins until the result arrives).</summary>
     public void BeginPending() => _pendingTimer = PendingTimeout;
 
-    /// <summary>Shows a result without a server, for screenshot previews.</summary>
-    /// <param name="result">The result to show.</param>
-    public void Preview(EnchantOutcomeView result)
-    {
-        _result = result;
-        _resultTimer = ResultSeconds * 0.55f;
-    }
-
     /// <summary>Picks scroll choice <paramref name="choice"/>.</summary>
     /// <param name="choice">Choice index.</param>
     public void Pick(int choice) => _choice = Math.Clamp(choice, 0, ChoiceCount - 1);

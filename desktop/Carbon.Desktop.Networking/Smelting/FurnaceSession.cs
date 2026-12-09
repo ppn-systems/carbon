@@ -21,15 +21,9 @@ namespace Carbon.Desktop.Networking.Smelting;
 /// against the synced smelting table before sending it and toasts why it cannot go; the server checks it again.
 /// </summary>
 /// <param name="tcp">Gets the TCP session while the world session is ready, else <see langword="null"/>.</param>
-/// <param name="notify">Queues a HUD toast (thread-safe).</param>
-public sealed class FurnaceSession(Func<TcpSession?> tcp, Action<string> notify) : IFurnaceSession
+public sealed class FurnaceSession(Func<TcpSession?> tcp) : IFurnaceSession
 {
     private readonly Func<TcpSession?> _tcp = tcp ?? throw new ArgumentNullException(nameof(tcp));
-    private readonly Action<string> _notify = notify ?? throw new ArgumentNullException(nameof(notify));
-
-    /// <summary>Shows a toast (the window's own refusals, e.g. ore dropped on the fuel slot).</summary>
-    /// <param name="text">Localized text.</param>
-    public void Notify(string text) => _notify(text);
     private FurnaceView? _active;
     private long _requested = long.MinValue;
 

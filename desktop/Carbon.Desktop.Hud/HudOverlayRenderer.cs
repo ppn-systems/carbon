@@ -188,9 +188,6 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
     /// <summary>Gets the server/local community mod list state bound to Settings &gt; Mods (ADR-071).</summary>
     public SettingsModState ModSettings => _settingsModal.ModState;
 
-    /// <summary>Clears cached mod pack <c>pack.png</c> textures so reloaded packs re-read disk icons.</summary>
-    public void ClearModIconCache() => _modIconCache.Clear();
-
     /// <summary>Replaces the shared vector-art repository after a live client mod asset reload (ADR-071).</summary>
     public void UpdateVectorArt(IVectorArtLibrary? art)
     {

@@ -105,9 +105,6 @@ internal sealed class ModsScene : MenuScene
         this.ReloadMods();
     }
 
-    /// <summary>Gets the underlying mod state (for unit testing).</summary>
-    internal SettingsModState ModState => _modState;
-
     /// <summary>Gets current visible item count in Available (for unit testing).</summary>
     internal int AvailableCount => _availableView.Count;
 
@@ -132,10 +129,6 @@ internal sealed class ModsScene : MenuScene
     /// <summary>Computes the emblem rectangle for visible slot <paramref name="slot"/> in Available (for tests).</summary>
     internal RectangleF GetAvailableEmblemRect(int slot) =>
         ComputeEmblemRect(this.ComputeAvailableRowRect(slot));
-
-    /// <summary>Computes the emblem rectangle for visible slot <paramref name="slot"/> in Selected (for tests).</summary>
-    internal RectangleF GetSelectedEmblemRect(int slot) =>
-        ComputeEmblemRect(this.ComputeSelectedRowRect(slot));
 
     protected override bool ShowCardWindow => false;
 

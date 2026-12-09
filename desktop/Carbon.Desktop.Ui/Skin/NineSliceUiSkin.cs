@@ -160,18 +160,6 @@ public sealed class NineSliceUiSkin : IDisposable
     }
 
     /// <summary>
-    /// Zero-allocation O(log N) binary-search truncation of <paramref name="text"/> to fit within <paramref name="maxWidth"/>
-    /// at <paramref name="scale"/>, writing truncated text + <c>".."</c> into <paramref name="scratch"/> only when truncation is required.
-    /// </summary>
-    public static ReadOnlySpan<char> TruncateToWidth(
-        BitmapFont font,
-        ReadOnlySpan<char> text,
-        float maxWidth,
-        Span<char> scratch,
-        float scale = 1f) =>
-        TruncateToWidth(font, text, maxWidth, scratch, out _, scale);
-
-    /// <summary>
     /// Zero-allocation O(log N) binary-search truncation returning the final <paramref name="measured"/> dimensions so callers
     /// avoid re-measuring for right-aligned or centered placement.
     /// </summary>
