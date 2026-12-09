@@ -36,9 +36,6 @@ internal sealed class DayNightClockWidget
     /// <summary>Gets or sets how far the column is pushed down for a notice above the minimap (ADR-059).</summary>
     public float ColumnInset { get; set; }
 
-    public void DrawSkin(SpriteBatch spriteBatch, NineSliceUiSkin skin, int viewportWidth, bool showMinimap, float? hour, bool? isNight) =>
-        this.DrawSkin(spriteBatch, skin, viewportWidth, showMinimap, hour, isNight, NightEventKind.None, NightEventPhase.None);
-
     public void DrawSkin(
         SpriteBatch spriteBatch,
         NineSliceUiSkin skin,
@@ -63,15 +60,11 @@ internal sealed class DayNightClockWidget
         skin.DrawCard(spriteBatch, in rect, border, bodyAlpha: 236);
     }
 
-    public void DrawGeometry(GeometryBatch batch, int viewportWidth, bool showMinimap, float? hour, bool? isNight) =>
-        this.DrawGeometry(batch, viewportWidth, showMinimap, hour, isNight, null, NightEventKind.None, NightEventPhase.None);
-
     public void DrawGeometry(
         GeometryBatch batch,
         int viewportWidth,
         bool showMinimap,
         float? hour,
-        bool? isNight,
         MoonPhase? moonPhase,
         NightEventKind nightEvent,
         NightEventPhase nightEventPhase)
@@ -115,9 +108,6 @@ internal sealed class DayNightClockWidget
             : s_dialRim;
         batch.DrawCircle(c, DialRadius, rimColor, 24, 1.4f);
     }
-
-    public void DrawText(SpriteBatch spriteBatch, BitmapFont font, int viewportWidth, bool showMinimap, float? hour, bool? isNight) =>
-        this.DrawText(spriteBatch, font, viewportWidth, showMinimap, hour, isNight, null, null, NightEventKind.None, NightEventPhase.None);
 
     public void DrawText(
         SpriteBatch spriteBatch,

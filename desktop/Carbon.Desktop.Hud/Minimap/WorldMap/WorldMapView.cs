@@ -50,11 +50,6 @@ internal readonly record struct WorldMapView(float CenterTileX, float CenterTile
             this.MinTileY + ((screenPoint.Y - this.MapRect.Y) / ppt));
     }
 
-    /// <summary>Checks whether <paramref name="screenPoint"/> sits inside <see cref="MapRect"/> with optional inset.</summary>
-    public bool IsInside(Vector2 screenPoint, float inset = 0f) =>
-        screenPoint.X >= this.MapRect.X + inset && screenPoint.X <= this.MapRect.Right - inset &&
-        screenPoint.Y >= this.MapRect.Y + inset && screenPoint.Y <= this.MapRect.Bottom - inset;
-
     /// <summary>Returns the inclusive chunk coordinate range intersecting the visible viewport.</summary>
     public (int MinX, int MinY, int MaxX, int MaxY) VisibleChunks() =>
         (

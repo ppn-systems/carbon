@@ -403,9 +403,6 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
         set => _forgeModal.EnchantMode = value;
     }
 
-    /// <summary>Shows an Enchant tab result without a server (screenshot previews).</summary>
-    public void PreviewEnchantResult(EnchantOutcomeView result) => _forgeModal.Enchanting.Preview(result);
-
     /// <summary>Picks a scroll choice on the Enchant tab (screenshot previews).</summary>
     public void PickEnchantScroll(int choice) => _forgeModal.Enchanting.Pick(choice);
 
@@ -773,7 +770,6 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
                     f.ViewportWidth,
                     this.Settings.ShowMinimap,
                     f.World.AuthoritativeTimeHour,
-                    f.World.AuthoritativeIsNight,
                     f.World.AuthoritativeMoonPhase,
                     f.World.AuthoritativeNightEvent,
                     f.World.AuthoritativeNightEventPhase);

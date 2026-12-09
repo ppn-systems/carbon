@@ -123,18 +123,6 @@ internal sealed class MenuFlow : IDisposable
         this.Audio.Engine.PlayMusic(AudioCueIds.MusicMenu);
     }
 
-    /// <summary>Creates the flow for the real client: local worlds, account file, and server list from <paramref name="options"/>.</summary>
-    public static MenuFlow Create(IWorldSession session, DesktopOptions options, Camera2D camera) =>
-        new(
-            session,
-            options,
-            camera,
-            new FileRememberedAccountStore(options.AccountFile),
-            ServerDirectory.Load(options, new FileUserServerStore(options.UserServersFile)),
-            readUiScaleChoice: static () => UiSettings.LoadOrDefault().UiScaleChoice,
-            worlds: new FileLocalWorldStore(options.WorldsDirectory),
-            localWorld: new LocalWorld(options));
-
     /// <summary>
     /// After a password sign-in with "Remember me": asks the server for a token and keeps it keyed per server.
     /// The password is not a parameter: it can never reach the store.

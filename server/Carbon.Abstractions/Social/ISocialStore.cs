@@ -70,10 +70,4 @@ public interface ISocialStore
     /// <param name="ct">Cancellation token.</param>
     /// <returns>A task that completes when deleted.</returns>
     Task DeleteGuildApplicationsForCharacterAsync(Guid characterId, CancellationToken ct = default);
-
-    /// <summary>Deletes all pending join applications belonging to a disbanded guild (ADR-066).</summary>
-    /// <param name="guildId">Guild id.</param>
-    /// <param name="ct">Cancellation token.</param>
-    /// <returns>A task that completes when deleted.</returns>
-    Task DeleteGuildApplicationsForGuildAsync(Guid guildId, CancellationToken ct = default);
 }

@@ -50,8 +50,6 @@ internal sealed class MinimapRadarWidget : IMinimapTextureSink, IDisposable
     private static readonly ColorRgba s_maskFill = new(UiPalette.CardFill.R, UiPalette.CardFill.G, UiPalette.CardFill.B, 255);
     private static readonly ColorRgba s_playerFill = new(255, 255, 255, 255);
     private static readonly ColorRgba s_arrowOutline = new(15, 23, 42, 255);
-    private static readonly ColorRgba s_otherPlayer = new(56, 189, 248, 255);
-    private static readonly ColorRgba s_monster = new(239, 68, 68, 255);
     private static readonly ColorRgba s_npc = new(250, 204, 21, 255);
     private static readonly ColorRgba s_target = new(250, 204, 21, 255);
     private static readonly ColorRgba s_northBadge = new(15, 23, 42, 240);

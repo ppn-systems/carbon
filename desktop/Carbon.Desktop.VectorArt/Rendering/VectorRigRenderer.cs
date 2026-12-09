@@ -819,13 +819,6 @@ public static class VectorRigRenderer
     private static Vector2 RotateOffset(Vector2 c, float dx, float dy, float cos, float sin) =>
         new(c.X + (dx * cos) - (dy * sin), c.Y + (dx * sin) + (dy * cos));
 
-    private static Vector2 Rotate(Vector2 v, float rad)
-    {
-        float c = MathF.Cos(rad);
-        float s = MathF.Sin(rad);
-        return new Vector2((v.X * c) - (v.Y * s), (v.X * s) + (v.Y * c));
-    }
-
     /// <summary>Converts a 0..1 opacity to an alpha byte; exactly 255 when fully opaque so the default path is unchanged.</summary>
     private static byte OpacityToAlpha(float opacity) =>
         opacity >= 1f ? (byte)255 : opacity <= 0f ? (byte)0 : (byte)MathF.Round(opacity * 255f);

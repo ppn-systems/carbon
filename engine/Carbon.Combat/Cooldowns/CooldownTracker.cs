@@ -78,11 +78,6 @@ public sealed class CooldownTracker : IReusableAttachment
         return 0U;
     }
 
-    /// <summary>
-    /// Clears all tracked cooldowns.
-    /// </summary>
-    public void ResetAll() => _count = 0;
-
     /// <inheritdoc/>
     public void ResetForReuse()
     {

@@ -33,9 +33,6 @@ public interface IConnectionRoleTracker
     /// <summary>Updates the effective role of all live connections owned by <paramref name="accountId"/> and returns affected connection IDs.</summary>
     int UpdateRoleForAccount(Guid accountId, string newRoleId, List<ulong> affectedConnections);
 
-    /// <summary>Collects all currently tracked authenticated connection IDs into <paramref name="destination"/>.</summary>
-    void CollectConnectionIds(List<ulong> destination);
-
     /// <summary>Collects all currently tracked connection IDs owned by <paramref name="accountId"/>.</summary>
     void CollectConnectionsForAccount(Guid accountId, List<ulong> destination);
 

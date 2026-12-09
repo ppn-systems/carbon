@@ -262,15 +262,4 @@ internal sealed class FriendCommands
 
         return new FriendListView(names, online, levels, classIds, lastOnline);
     }
-
-    internal void CollectOnlineFriendsLocked(SocialMember member, List<ulong> output)
-    {
-        foreach (Guid friendId in member.Friends.Keys)
-        {
-            if (_state.ById.TryGetValue(friendId, out SocialMember? friend) && friend.Friends.ContainsKey(member.CharacterId))
-            {
-                output.Add(friend.ConnectionId);
-            }
-        }
-    }
 }

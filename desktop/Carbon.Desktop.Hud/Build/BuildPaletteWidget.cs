@@ -468,13 +468,6 @@ internal sealed class BuildPaletteWidget
         NineSliceUiSkin.DrawCenteredTruncatedText(spriteBatch, font, rotLabel, in rotLabelRect, rotLabelRect.Width - 4f, UiPalette.TextPrimary, outline, 0.82f);
     }
 
-    internal static bool HasRequiredHammer(IWorldInventoryView world, byte structureToolTier)
-    {
-        Span<ItemSlot> slots = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
-        world.CopyInventorySlots(slots);
-        return world.Items.Rules.HasBuildToolForTier(slots, structureToolTier);
-    }
-
     internal static bool HasAllMaterials(IWorldInventoryView inventory, ReadOnlySpan<ItemSlot> bagSlots, IReadOnlyList<MaterialCost> costs)
     {
         for (int i = 0; i < costs.Count; i++)

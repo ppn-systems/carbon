@@ -25,10 +25,6 @@ public sealed class ProceduralWorldGenerator : IWorldGenerator
     /// </summary>
     public const ushort GeneratorVersion = 35;
 
-    /// <summary>Width-scaled distance over which rivers and lakes lower and moisten the land around them.</summary>
-    public const float RiparianReach = WorldConstants.RiparianReach;
-
-
     /// <summary>
     /// Default macro-scale spatial frequency producing expansive continental biomes (wavelength ~1250 tiles).
     /// </summary>

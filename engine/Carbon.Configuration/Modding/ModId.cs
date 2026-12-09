@@ -1,7 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using System.IO;
-
 namespace Carbon.Configuration.Modding;
 
 /// <summary>
@@ -52,12 +50,6 @@ public readonly record struct ModId
         modId = default;
         return false;
     }
-
-    /// <summary>Parses <paramref name="raw"/> or throws <see cref="InvalidDataException"/> when malformed.</summary>
-    public static ModId Parse(string raw) =>
-        TryParse(raw, out ModId id)
-            ? id
-            : throw new InvalidDataException($"Mod id '{raw}' must be {MinLength}..{MaxLength} chars matching [a-z0-9_].");
 
     /// <inheritdoc />
     public override string ToString() => this.Value ?? string.Empty;

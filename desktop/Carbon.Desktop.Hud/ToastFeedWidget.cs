@@ -36,9 +36,6 @@ internal sealed class ToastFeedWidget
     /// <summary>Gets the line toast <paramref name="index"/> shows, with its repeat count.</summary>
     public string DisplayText(int index) => _toasts[index].Display;
 
-    /// <summary>Gets the tone of toast <paramref name="index"/>.</summary>
-    public NoticeTone Tone(int index) => _toasts[index].Tone;
-
     /// <summary>Gets the seconds toast <paramref name="index"/> has left.</summary>
     public float RemainingSeconds(int index) => _toasts[index].RemainingSeconds;
 

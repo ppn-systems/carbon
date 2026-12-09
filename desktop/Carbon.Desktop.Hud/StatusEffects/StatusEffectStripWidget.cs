@@ -38,7 +38,6 @@ internal sealed class StatusEffectStripWidget
     private static readonly ColorRgba s_debuffFrame = new(220, 80, 70, 255);
     private static readonly ColorRgba s_buffFrame = new(110, 200, 120, 255);
     private static readonly ColorRgba s_ring = new(250, 230, 160, 235);
-    private static readonly ColorRgba s_dimText = new(190, 180, 160, 255);
 
     private readonly DerivedTextCache _names = new("status_effects.", ".name");
     private readonly DerivedTextCache _descriptions = new("status_effects.", ".desc");

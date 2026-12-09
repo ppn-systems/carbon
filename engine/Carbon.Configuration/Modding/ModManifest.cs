@@ -93,9 +93,6 @@ public sealed class ModManifest
         }
     }
 
-    /// <summary>Returns <see langword="true"/> when <paramref name="id"/> matches <c>[a-z0-9_]{2,48}</c>.</summary>
-    public static bool IsValidId(string? id) => ModId.IsValid(id);
-
     /// <summary>
     /// Returns <see langword="true"/> when <paramref name="apiVersion"/> targets the supported Carbon modding API
     /// major/minor version (<c>1.0</c>).

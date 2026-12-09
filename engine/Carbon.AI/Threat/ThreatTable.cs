@@ -163,25 +163,6 @@ public sealed class ThreatTable : IReusableAttachment
     }
 
     /// <summary>
-    /// Removes <paramref name="target"/> from the threat table.
-    /// </summary>
-    /// <param name="target">Entity handle to remove.</param>
-    /// <returns><see langword="true"/> if removed; otherwise, <see langword="false"/>.</returns>
-    public bool RemoveTarget(Entity target)
-    {
-        for (int i = 0; i < _count; i++)
-        {
-            if (_entries[i].Target == target)
-            {
-                this.RemoveAt(i);
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    /// <summary>
     /// Selects the alive, non-dead target with the highest accumulated threat while pruning invalid/dead entries.
     /// </summary>
     /// <param name="entities">Entity manager used to validate target life and health.</param>

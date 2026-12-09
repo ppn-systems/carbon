@@ -136,17 +136,6 @@ public sealed class InMemorySocialStore : ISocialStore
         return Task.CompletedTask;
     }
 
-    /// <inheritdoc/>
-    public Task DeleteGuildApplicationsForGuildAsync(Guid guildId, CancellationToken ct = default)
-    {
-        lock (_gate)
-        {
-            this.RemoveAppsWhere(key => key.GuildId == guildId);
-        }
-
-        return Task.CompletedTask;
-    }
-
     private void RemoveAppsWhere(Func<(Guid GuildId, Guid CharacterId), bool> predicate)
     {
         List<(Guid, Guid)> toRemove = [];

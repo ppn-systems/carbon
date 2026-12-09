@@ -92,15 +92,6 @@ public static class GameFontLoader
     }
 
     /// <summary>
-    /// Loads the UI <see cref="BitmapFont"/> for <paramref name="locale"/> (defaults to the active <see cref="GameText"/> locale),
-    /// baking every Latin range English and Vietnamese need.
-    /// </summary>
-    /// <param name="device">Active OpenGL graphics device.</param>
-    /// <param name="locale">The locale whose font stack to load.</param>
-    /// <returns>The ready-to-render UI font.</returns>
-    public static BitmapFont LoadFont(IGraphicsDevice device, LocaleInfo? locale = null) => LoadFont(device, locale, uiScale: 1f);
-
-    /// <summary>
     /// Loads the UI <see cref="BitmapFont"/> re-baked for a UI drawn <paramref name="uiScale"/> times larger: the glyphs are
     /// rasterized from the TrueType outlines at <c>size·scale</c> pixels while text lays out exactly as at scale 1
     /// (<see cref="BitmapFont.TexelsPerUnit"/>), so text stays sharp at 1.25× and 1.5× instead of being stretched.

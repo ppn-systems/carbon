@@ -53,10 +53,7 @@ internal static class ModularCharacterOverlays
         bool isNorth,
         ushort chestId,
         IVectorArtLibrary? art,
-        float hitFlash,
-        byte forgeLevel = 0,
-        byte glow = 0,
-        float fxTime = 0f)
+        float hitFlash)
     {
         if (chestId == 0)
         {

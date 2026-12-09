@@ -75,17 +75,6 @@ internal static class SkyCloudRenderer
     private static readonly ColorRgba s_pillarLanternColor = new(255, 198, 118, 255);
     private static readonly ColorRgba s_transparent = new(0, 0, 0, 0);
 
-    public static void DrawDriftingClouds(
-        GeometryBatch batch,
-        ChunkWorld2D chunkWorld,
-        float tileSize,
-        float minX,
-        float maxX,
-        float minY,
-        float maxY,
-        float animTime) =>
-        DrawSkyAtmosphere(batch, chunkWorld, tileSize, minX, maxX, minY, maxY, Vector2.Zero, animTime, hour: 12f, nightFactor: 0f, rainIntensity: 0f);
-
     /// <summary>
     /// Draws Pass 2 sky atmosphere: time-of-day sky washes, stars, parallax cloud banks, distant sky birds,
     /// hanging floating island underside spires &amp; vines, bobbing crystal shards, and cascading sky waterfalls.

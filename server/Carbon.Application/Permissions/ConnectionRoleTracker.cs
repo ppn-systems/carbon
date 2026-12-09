@@ -125,16 +125,6 @@ public sealed class ConnectionRoleTracker : IConnectionRoleTracker, ISingleplaye
     }
 
     /// <inheritdoc/>
-    public void CollectConnectionIds(List<ulong> destination)
-    {
-        ArgumentNullException.ThrowIfNull(destination);
-        foreach (KeyValuePair<ulong, TrackedSession> pair in _sessions)
-        {
-            destination.Add(pair.Key);
-        }
-    }
-
-    /// <inheritdoc/>
     public void CollectConnectionsForAccount(Guid accountId, List<ulong> destination)
     {
         ArgumentNullException.ThrowIfNull(destination);

@@ -339,10 +339,6 @@ internal sealed class SettingsModalWidget
 
     internal static string UiScaleLabelKey(float? choice) => SettingsOptionLabels.UiScaleLabelKey(choice);
 
-    internal static int SliderValueAt(in RectangleF row, float mouseX) => SettingsAudioPage.SliderValueAt(in row, mouseX);
-
-    internal static string NextAudioDevice(string current, IReadOnlyList<string> devices) => SettingsAudioPage.NextAudioDevice(current, devices);
-
     internal static RectangleF GetMenuBackToGameRectForTesting(int viewportWidth, int viewportHeight)
     {
         (float ox, float oy) = OriginFor(MenuPanelW, MenuPanelH, viewportWidth, viewportHeight);
