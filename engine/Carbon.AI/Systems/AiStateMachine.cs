@@ -260,8 +260,9 @@ internal sealed class AiStateMachine
         Vector2 toTarget = targetPos - pos;
         float distSq = toTarget.LengthSquared();
         bool hasClearance = _steerer.HasNavigationClearance(world, in terrain, pos, targetPos, entityRadius);
+        bool canEngage = hasClearance || (terrain.IsWaterBound && _steerer.HasLineOfSight(world, in terrain, pos, targetPos));
 
-        if (hasClearance && distSq <= brain.AttackRange * brain.AttackRange)
+        if (canEngage && distSq <= brain.AttackRange * brain.AttackRange)
         {
             SetEntityVelocity(world, aiEntity, Vector2.Zero);
             if (pathStore.TryGet(aiEntity, out PathWaypointBuffer? chasePath))

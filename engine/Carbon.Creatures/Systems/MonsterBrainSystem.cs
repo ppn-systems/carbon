@@ -11,6 +11,7 @@ using Carbon.Contracts.Entities;
 using Carbon.Creatures.Components;
 using Carbon.Creatures.Definitions;
 using Carbon.Physics.Obstacles;
+using Carbon.Physics.Shapes;
 using Carbon.Simulation.Clock;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.ECS.Components;
@@ -146,27 +147,34 @@ public sealed class MonsterBrainSystem : ISimulationSystem
             Vector2 dir = dist > 1e-3f ? toTarget / dist : Vector2.Zero;
             MonsterBehaviorDefinition behavior = def.Behavior;
             float side = StrafeSign(entity, tick.TickIndex, behavior.StrafeSwitchTicks);
-            bool canRetreat = AiSteering.TryFindOpenDirection(world, pos, -dir, RetreatProbeDistance, side, out Vector2 retreatDir);
-            Vector2 retreatVelocity = canRetreat ? retreatDir * (speed * RetreatSpeedFactor) : Vector2.Zero;
+            bool retreatProbed = false;
+            bool canRetreat = false;
+            Vector2 retreatVelocity = Vector2.Zero;
 
             // Kiters (ranged / casters) restore their spacing first, sliding along walls; they only use close-range
             // fallbacks when cornered.
-            if (dist < def.RetreatRange && canRetreat)
+            if (dist < def.RetreatRange)
             {
-                SetVelocity(world, entity, retreatVelocity);
-                continue;
+                canRetreat = EnsureRetreatResolved(world, pos, dir, side, speed, ref retreatProbed, ref canRetreat, ref retreatVelocity);
+                if (canRetreat)
+                {
+                    SetVelocity(world, entity, retreatVelocity);
+                    continue;
+                }
             }
 
             // Kiters only shoot from inside their preferred band unless cornered, so each shot does not cost ground.
             bool kiter = behavior.Role != MonsterRole.Melee;
             float bandMin = kiter ? _catalog.GetPreferredRange(monster.MonsterIndex) - behavior.RangeTolerance : 0f;
-            bool holdFire = kiter && canRetreat && dist < bandMin;
+            bool holdFire = kiter && dist < bandMin &&
+                EnsureRetreatResolved(world, pos, dir, side, speed, ref retreatProbed, ref canRetreat, ref retreatVelocity);
 
-            // Crowded melee monsters step to a free surround slot before swinging (no stacking on one tile).
+            // Crowded melee monsters spread around a closer/lower-id ally unless trapped by terrain/walls.
             bool surround = behavior.Role == MonsterRole.Melee && behavior.SurroundRadius > 0f;
-            if (surround && IsCrowded(world, entity, pos, in brain, slotScratch))
+            float distSq = dist * dist;
+            if (surround && IsCrowded(world, entity, pos, in brain, targetPos, distSq, slotScratch))
             {
-                Vector2 slotVelocity = SteerToSlot(world, entity, pos, in brain, targetPos, behavior.SurroundRadius, speed, slotScratch, Vector2.Zero);
+                Vector2 slotVelocity = SteerToSlot(world, physics, terrainMask, entity, pos, in brain, targetPos, behavior.SurroundRadius, speed, slotScratch, Vector2.Zero);
                 if (slotVelocity != Vector2.Zero)
                 {
                     SetVelocity(world, entity, slotVelocity);
@@ -177,6 +185,7 @@ public sealed class MonsterBrainSystem : ISimulationSystem
             _catalog.GetAttackProfileRange(monster.MonsterIndex, out ushort firstProfile, out int profileCount);
             bool needCloser = false;
             bool needFarther = holdFire;
+            bool hasBestProfile = false;
             ushort bestProfileId = 0;
             float bestScore = float.NegativeInfinity;
             if (!holdFire)
@@ -206,13 +215,14 @@ public sealed class MonsterBrainSystem : ISimulationSystem
                         {
                             bestScore = score;
                             bestProfileId = profileId;
+                            hasBestProfile = true;
                         }
                     }
                 }
             }
 
             bool started = false;
-            if (bestProfileId != 0)
+            if (hasBestProfile)
             {
                 ref readonly AttackProfile chosen = ref _attacks.GetProfile(bestProfileId);
                 Vector2 aimPos = ResolvePredictedAimPosition(entities, brain.TargetEntity, targetPos, dist, in chosen, monster.Rank, tick.DeltaTime);
@@ -236,11 +246,12 @@ public sealed class MonsterBrainSystem : ISimulationSystem
             if (needCloser)
             {
                 velocity = surround
-                    ? SteerToSlot(world, entity, pos, in brain, targetPos, behavior.SurroundRadius, speed, slotScratch, dir)
+                    ? SteerToSlot(world, physics, terrainMask, entity, pos, in brain, targetPos, behavior.SurroundRadius, speed, slotScratch, dir)
                     : dir * speed;
             }
             else if (needFarther)
             {
+                _ = EnsureRetreatResolved(world, pos, dir, side, speed, ref retreatProbed, ref canRetreat, ref retreatVelocity);
                 velocity = retreatVelocity;
             }
             else if (kiter)
@@ -250,7 +261,7 @@ public sealed class MonsterBrainSystem : ISimulationSystem
             else if (surround)
             {
                 // Waiting on cooldown: drift to a free slot so the pack spreads instead of stacking on one side.
-                velocity = SteerToSlot(world, entity, pos, in brain, targetPos, behavior.SurroundRadius, speed * SlotHoldSpeedFactor, slotScratch, Vector2.Zero);
+                velocity = SteerToSlot(world, physics, terrainMask, entity, pos, in brain, targetPos, behavior.SurroundRadius, speed * SlotHoldSpeedFactor, slotScratch, Vector2.Zero);
             }
             else
             {
@@ -261,7 +272,14 @@ public sealed class MonsterBrainSystem : ISimulationSystem
         }
     }
 
-    private static bool IsCrowded(WorldSimulation world, Entity entity, Vector2 pos, in AiBrainComponent brain, Span<Entity> scratch)
+    private static bool IsCrowded(
+        WorldSimulation world,
+        Entity entity,
+        Vector2 pos,
+        in AiBrainComponent brain,
+        Vector2 targetPos,
+        float selfDistSq,
+        Span<Entity> scratch)
     {
         EntityRegistry entities = world.Entities;
         float radius = entities.HasCollider(entity) ? entities.GetCollider(entity).Radius : 8f;
@@ -269,15 +287,42 @@ public sealed class MonsterBrainSystem : ISimulationSystem
         for (int i = 0; i < count; i++)
         {
             Entity other = scratch[i];
-            if (other != entity &&
-                entities.TryGetComponent(other, out AiBrainComponent otherBrain) &&
-                otherBrain.TargetEntity == brain.TargetEntity)
+            if (other == entity ||
+                !entities.HasTransform(other) ||
+                !entities.TryGetComponent(other, out AiBrainComponent otherBrain) ||
+                otherBrain.TargetEntity != brain.TargetEntity)
+            {
+                continue;
+            }
+
+            float otherDistSq = Vector2.DistanceSquared(entities.GetTransform(other).Position, targetPos);
+            if (otherDistSq < selfDistSq - 4f || (MathF.Abs(otherDistSq - selfDistSq) <= 4f && other.Id < entity.Id))
             {
                 return true;
             }
         }
 
         return false;
+    }
+
+    private static bool EnsureRetreatResolved(
+        WorldSimulation world,
+        Vector2 pos,
+        Vector2 dir,
+        float side,
+        float speed,
+        ref bool probed,
+        ref bool canRetreat,
+        ref Vector2 retreatVelocity)
+    {
+        if (!probed)
+        {
+            probed = true;
+            canRetreat = AiSteering.TryFindOpenDirection(world, pos, -dir, RetreatProbeDistance, side, out Vector2 retreatDir);
+            retreatVelocity = canRetreat ? retreatDir * (speed * RetreatSpeedFactor) : Vector2.Zero;
+        }
+
+        return canRetreat;
     }
 
     private static float StrafeSign(Entity entity, ulong tick, uint switchTicks) =>
@@ -398,6 +443,8 @@ public sealed class MonsterBrainSystem : ISimulationSystem
 
     private static Vector2 SteerToSlot(
         WorldSimulation world,
+        IWorldPhysics2D? physics,
+        uint terrainMask,
         Entity entity,
         Vector2 pos,
         in AiBrainComponent brain,
@@ -417,9 +464,64 @@ public sealed class MonsterBrainSystem : ISimulationSystem
 
         Vector2 desiredDir = toSlot / MathF.Sqrt(lenSq);
         float side = ((entity.Id & 1) == 0) ? 1f : -1f;
-        return AiSteering.TryFindOpenDirection(world, pos, desiredDir, RetreatProbeDistance, side, out Vector2 openDir)
-            ? openDir * speed
-            : Vector2.Zero;
+        if (TryFindTerrainOpenDirection(world, physics, terrainMask, pos, desiredDir, RetreatProbeDistance, side, out Vector2 openDir))
+        {
+            return openDir * speed;
+        }
+
+        return fallback == Vector2.Zero ? Vector2.Zero : fallback * speed;
+    }
+
+    private static bool TryFindTerrainOpenDirection(
+        WorldSimulation world,
+        IWorldPhysics2D? physics,
+        uint terrainMask,
+        Vector2 pos,
+        Vector2 preferred,
+        float probeDistance,
+        float sideSign,
+        out Vector2 direction)
+    {
+        const float cos45 = 0.70710678f;
+        direction = Vector2.Zero;
+        if (preferred == Vector2.Zero)
+        {
+            return false;
+        }
+
+        float s = sideSign >= 0f ? 1f : -1f;
+        Vector2 perp = new(-preferred.Y * s, preferred.X * s);
+        Vector2 diag = (preferred * cos45) + (perp * cos45);
+        Vector2 diagOther = (preferred * cos45) - (perp * cos45);
+
+        return ProbeTerrainDirection(world, physics, terrainMask, pos, preferred, probeDistance, ref direction) ||
+            ProbeTerrainDirection(world, physics, terrainMask, pos, diag, probeDistance, ref direction) ||
+            ProbeTerrainDirection(world, physics, terrainMask, pos, diagOther, probeDistance, ref direction) ||
+            ProbeTerrainDirection(world, physics, terrainMask, pos, perp, probeDistance, ref direction) ||
+            ProbeTerrainDirection(world, physics, terrainMask, pos, -perp, probeDistance, ref direction);
+    }
+
+    private static bool ProbeTerrainDirection(
+        WorldSimulation world,
+        IWorldPhysics2D? physics,
+        uint terrainMask,
+        Vector2 pos,
+        Vector2 dir,
+        float distance,
+        ref Vector2 result)
+    {
+        if (world.Raycast(new Ray2D(pos, dir, distance), out _))
+        {
+            return false;
+        }
+
+        if (physics is not null && terrainMask != uint.MaxValue && physics.GetMoveSpeedMultiplier(pos + (dir * 12f), terrainMask) <= 0f)
+        {
+            return false;
+        }
+
+        result = dir;
+        return true;
     }
 
     private static bool IsTargetable(EntityRegistry entities, Entity target) =>
