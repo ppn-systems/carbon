@@ -4,6 +4,8 @@ using System;
 using System.Numerics;
 using Carbon.Desktop.Rendering.Atmospherics;
 using Carbon.Maps.Biomes;
+using Carbon.Maps.Building;
+using Carbon.Maps.Building.Structures;
 using FluentAssertions;
 using Xunit;
 using Carbon.Desktop.Abstractions.Configuration;
@@ -181,5 +183,29 @@ public sealed class BiomeParticlesTests
 
         across.Length().Should().BeLessThan(along.Length() * 0.25f, "a sand streak is a thin sliver along the wind");
         Vector2.Dot(Vector2.Normalize(along), Vector2.Normalize(across)).Should().BeApproximately(0f, 1e-4f);
+    }
+
+    [Fact]
+    public void IsParticleHidden_HidesIndoorsAndOverRoofedTiles()
+    {
+        BiomeParticleField.IsParticleHidden(0f, null, Vector2.Zero, 32f).Should().BeTrue();
+        BiomeParticleField.IsParticleHidden(1f, null, new Vector2(16f, 16f), 32f).Should().BeFalse();
+
+        BuildingGrid grid = new();
+        StructureCatalog catalog = StructureCatalog.LoadEmbedded();
+        catalog.TryGet(StructureKind.WoodWall, out StructureDefinition wallDef).Should().BeTrue();
+        StructureTile wall = wallDef.CreateTile();
+
+        // Build a closed 5x5 walled room at tiles (10..14, 10..14) so interior tile (12, 12) is roofed.
+        for (int i = 10; i <= 14; i++)
+        {
+            grid.PlaceStructure(i, 10, in wall);
+            grid.PlaceStructure(i, 14, in wall);
+            grid.PlaceStructure(10, i, in wall);
+            grid.PlaceStructure(14, i, in wall);
+        }
+
+        BiomeParticleField.IsParticleHidden(1f, grid, new Vector2(12.5f * 32f, 12.5f * 32f), 32f).Should().BeTrue("roofed interior tile hides outdoor biome particles");
+        BiomeParticleField.IsParticleHidden(1f, grid, new Vector2(2.5f * 32f, 2.5f * 32f), 32f).Should().BeFalse("unroofed outdoor tile keeps biome particles");
     }
 }

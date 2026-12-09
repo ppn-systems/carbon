@@ -6,6 +6,7 @@ using System.Numerics;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Maps.Biomes;
+using Carbon.Maps.Building;
 using Carbon.Desktop.Abstractions.Configuration;
 
 namespace Carbon.Desktop.Rendering.Atmospherics;
@@ -115,6 +116,9 @@ internal sealed class BiomeParticleField
     /// <param name="quality">The graphics preset (its budget caps the particle count).</param>
     /// <param name="nightFactor">How dark it is: 0 at noon, 1 at midnight.</param>
     /// <param name="lights">The frame's light list; glowing kinds append to it.</param>
+    /// <param name="opacityScale">Outdoor visibility multiplier (<c>1</c> outdoors, fading to <c>0</c> indoors).</param>
+    /// <param name="buildings">Optional building grid used to skip particles over roofed tiles.</param>
+    /// <param name="tileSize">World tile edge in pixels when <paramref name="buildings"/> is provided.</param>
     public void Draw(
         GeometryBatch batch,
         float time,
@@ -122,11 +126,14 @@ internal sealed class BiomeParticleField
         Vector2 viewMax,
         GraphicsQuality quality,
         float nightFactor,
-        List<PointLight> lights)
+        List<PointLight> lights,
+        float opacityScale = 1f,
+        BuildingGrid? buildings = null,
+        float tileSize = 0f)
     {
         ArgumentNullException.ThrowIfNull(batch);
         ArgumentNullException.ThrowIfNull(lights);
-        if (!_hasBiome)
+        if (!_hasBiome || opacityScale < MinLayerWeight)
         {
             return;
         }
@@ -141,11 +148,31 @@ internal sealed class BiomeParticleField
         (int currentCount, int previousCount) = SplitBudget(budget, this._blend, fading);
         bool emitLights = quality == GraphicsQuality.High && nightFactor > 0.5f;
         int lightsAdded = 0;
-        this.DrawLayer(batch, this._current, currentCount, this._blend, time, viewMin, viewMax, emitLights, lights, ref lightsAdded);
+        this.DrawLayer(batch, this._current, currentCount, this._blend * opacityScale, time, viewMin, viewMax, emitLights, lights, ref lightsAdded, buildings, tileSize);
         if (fading)
         {
-            this.DrawLayer(batch, this._previous, previousCount, 1f - this._blend, time, viewMin, viewMax, emitLights, lights, ref lightsAdded);
+            this.DrawLayer(batch, this._previous, previousCount, (1f - this._blend) * opacityScale, time, viewMin, viewMax, emitLights, lights, ref lightsAdded, buildings, tileSize);
         }
+    }
+
+    internal static bool IsParticleHidden(float opacityScale, BuildingGrid? buildings, Vector2 position, float tileSize)
+    {
+        if (opacityScale < MinLayerWeight)
+        {
+            return true;
+        }
+
+        if (buildings is not null && tileSize > 0f)
+        {
+            int tx = (int)MathF.Floor(position.X / tileSize);
+            int ty = (int)MathF.Floor(position.Y / tileSize);
+            if (buildings.IsRoofedAt(tx, ty))
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private void DrawLayer(
@@ -158,7 +185,9 @@ internal sealed class BiomeParticleField
         Vector2 viewMax,
         bool emitLights,
         List<PointLight> lights,
-        ref int lightsAdded)
+        ref int lightsAdded,
+        BuildingGrid? buildings,
+        float tileSize)
     {
         ReadOnlySpan<AmbientParticleKind> kinds = BiomeParticles.KindsFor(biome);
         if (kinds.Length == 0 || weight < MinLayerWeight)
@@ -173,6 +202,11 @@ internal sealed class BiomeParticleField
             AmbientParticleKind kind = kinds[i % kinds.Length];
             int slot = slotBase + i;
             if (!BiomeParticles.TrySample(kind, slot, time, viewMin, viewMax, this._windPhase, out Vector2 position, out float size, out ColorRgba color))
+            {
+                continue;
+            }
+
+            if (IsParticleHidden(weight, buildings, position, tileSize))
             {
                 continue;
             }
