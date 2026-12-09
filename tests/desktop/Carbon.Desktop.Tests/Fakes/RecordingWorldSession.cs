@@ -210,6 +210,7 @@ internal sealed class RecordingWorldSession : IWorldSession
     public void DrainHudNotifications(List<HudNotice> destination) => Unused<bool>();
     public void CopyConstructionMarkers(List<ConstructionMarker> destination) => Unused<bool>();
     public BuildOutcomeCode PreviewPlacement(int tileX, int tileY, StructureKind type, StructureRotation rotation, out int width, out int height) => throw NotUsed();
+    public Task<ProfileStatusOutcome> CheckProfileStatusAsync(string host, ushort tcpPort, string profileName, CancellationToken ct = default) => Unused<Task<ProfileStatusOutcome>>();
     public Task<AuthenticationOutcome> LoginAsync(string host, ushort tcpPort, string username, string password, CancellationToken ct = default) => Unused<Task<AuthenticationOutcome>>();
     public Task<AuthenticationOutcome> RegisterAsync(string host, ushort tcpPort, string username, string password, CancellationToken ct = default) => Unused<Task<AuthenticationOutcome>>();
     public Task<AuthenticationOutcome> LoginWithTokenAsync(string host, ushort tcpPort, Nalix.Abstractions.Primitives.Bytes32 token, CancellationToken ct = default) => Unused<Task<AuthenticationOutcome>>();

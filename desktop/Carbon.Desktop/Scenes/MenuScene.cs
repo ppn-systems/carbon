@@ -34,12 +34,6 @@ namespace Carbon.Desktop.Scenes;
 /// </summary>
 internal abstract class MenuScene : GameScene
 {
-    /// <summary>
-    /// <c>CARBON_UI_PREVIEW</c> value that opens the login or register form with sample input showing inline errors, the
-    /// caps-lock warning and the strength meter (screenshots only; nothing is sent).
-    /// </summary>
-    public const string FormFeedbackPreview = "form-feedback";
-
     private readonly IMenuSceneCapture? _capture;
     private readonly MenuTransition _transition;
     private readonly CachedText _modSyncText = new();
@@ -111,9 +105,6 @@ internal abstract class MenuScene : GameScene
 
     /// <summary>Gets or sets whether this scene is handing over to the world (its <c>Leave</c> frees the backdrop's meshes).</summary>
     protected bool EnteringWorld { get; set; }
-
-    /// <summary>Gets whether the form-feedback screenshot preview is on.</summary>
-    protected bool IsFormFeedbackPreview => string.Equals(this.Flow.Options.UiPreview, FormFeedbackPreview, StringComparison.Ordinal);
 
     /// <summary>Gets the keyboard hint shown in the footer bar, or <see langword="null"/> for none.</summary>
     protected virtual string? FooterHint => null;

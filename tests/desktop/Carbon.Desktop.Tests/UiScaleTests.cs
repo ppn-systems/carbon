@@ -67,6 +67,8 @@ public sealed class UiScaleTests : IDisposable
         _window.Input.Returns(_input);
         this.Resize(1920, 1080);
         _session.ListCharactersAsync(Arg.Any<CancellationToken>()).Returns(Task.FromResult<IReadOnlyList<CharacterRosterEntry>>([]));
+        _session.CheckProfileStatusAsync(Arg.Any<string>(), Arg.Any<ushort>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult(new Carbon.Desktop.Abstractions.Identity.ProfileStatusOutcome(true, Carbon.Contracts.Identity.ProfileAvailability.Available)));
         _session.Races.Returns(TestRaces.Synced());
         _scenes.When(m => m.ChangeScene(Arg.Any<IScene>(), Arg.Any<SceneTransitionPayload?>(), Arg.Any<float>()))
             .Do(call => _changes.Add(call.Arg<IScene>()));
@@ -177,7 +179,7 @@ public sealed class UiScaleTests : IDisposable
     public static TheoryData<string, int, int, float> Screens()
     {
         TheoryData<string, int, int, float> data = [];
-        foreach (string screen in new[] { "start", "singleplayer", "language", "options", "mods", "login", "register", "server", "profile" })
+        foreach (string screen in new[] { "start", "singleplayer", "language", "options", "mods", "server_join", "server", "profile" })
         {
             data.Add(screen, 1280, 720, 1f);
             data.Add(screen, 1920, 1080, 1.5f);
@@ -200,8 +202,7 @@ public sealed class UiScaleTests : IDisposable
             "language" => this.Settle(new LanguageScene(flow), s => (s.UiScale, s.PanelBounds)),
             "options" => this.Settle(new MenuSettingsScene(flow), s => (s.UiScale, s.PanelBounds)),
             "mods" => this.Settle(new ModsScene(flow), s => (s.UiScale, s.PanelBounds)),
-            "login" => this.Settle(new LoginScene(flow), s => (s.UiScale, s.PanelBounds)),
-            "register" => this.Settle(new RegisterScene(flow), s => (s.UiScale, s.PanelBounds)),
+            "server_join" => this.Settle(new ServerJoinScene(flow), s => (s.UiScale, s.PanelBounds)),
             _ => this.Settle(new ServerSelectScene(flow), s => (s.UiScale, s.PanelBounds)),
         };
 
@@ -221,21 +222,21 @@ public sealed class UiScaleTests : IDisposable
     [Fact]
     public void MenuScene_SteadyFrames_NeverRebakeTheFont_AndAResizeRebakesOnce()
     {
-        LoginScene login = this.Own(new LoginScene(this.Flow()));
+        ServerJoinScene join = this.Own(new ServerJoinScene(this.Flow()));
         ScaledFontCache fonts = this.Own(new ScaledFontCache(FakeFont));
-        login.UseFonts(() => fonts, 1920, 1080);
-        login.Enter(_context);
+        join.UseFonts(() => fonts, 1920, 1080);
+        join.Enter(_context);
         for (int frame = 0; frame < 30; frame++)
         {
-            login.Update(_context, 0.016);
+            join.Update(_context, 0.016);
         }
 
         fonts.BakeCount.Should().Be(1, "the font is baked when the screen loads, never per frame");
         fonts.Scale.Should().Be(1.5f);
 
         this.Resize(2560, 1440);
-        login.Update(_context, 0.016);
-        login.Update(_context, 0.016);
+        join.Update(_context, 0.016);
+        join.Update(_context, 0.016);
         fonts.BakeCount.Should().Be(2, "a new scale re-bakes once");
         fonts.Scale.Should().Be(2f);
     }
@@ -265,14 +266,14 @@ public sealed class UiScaleTests : IDisposable
             reads++;
             return 1.25f;
         });
-        LoginScene login = this.Own(new LoginScene(flow));
+        ServerJoinScene join = this.Own(new ServerJoinScene(flow));
         ScaledFontCache cache = this.Own(new ScaledFontCache(FakeFont));
-        login.UseFonts(() => cache, 1920, 1080);
-        login.Enter(_context);
-        login.Update(_context, 0.016);
-        login.Update(_context, 0.016);
+        join.UseFonts(() => cache, 1920, 1080);
+        join.Enter(_context);
+        join.Update(_context, 0.016);
+        join.Update(_context, 0.016);
 
-        login.UiScale.Should().Be(1.25f, "the player's choice beats Auto");
+        join.UiScale.Should().Be(1.25f, "the player's choice beats Auto");
         reads.Should().Be(1, "settings.ini is read when the screen loads, not every frame");
     }
 

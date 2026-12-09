@@ -224,13 +224,23 @@ internal sealed class MenuFlow : IDisposable
     /// </summary>
     public async Task<(bool Succeeded, string Message)> EnterWorldWithProfileAsync(CancellationToken ct = default)
     {
+        WorldEntryOutcome outcome = await this.EnterWorldFromProfileAsync(ct).ConfigureAwait(false);
+        return (outcome.Succeeded, outcome.Message);
+    }
+
+    /// <summary>
+    /// Enters the authoritative world from the saved profile and reports whether creation hit a name conflict (ADR-075).
+    /// </summary>
+    internal async Task<WorldEntryOutcome> EnterWorldFromProfileAsync(CancellationToken ct = default)
+    {
         UiSettings profile = this.LoadProfileSettings();
         RaceCatalog? races = this.Session.Races.Current;
         CharacterLook desiredLook = ResolveValidLook(profile.GetCharacterLook(), races);
         IReadOnlyList<CharacterRosterEntry> roster = await this.Session.ListCharactersAsync(ct).ConfigureAwait(false);
         if (roster.Count > 0)
         {
-            return await this.Session.EnterWorldAsync(roster[0].CharacterId, desiredLook, ct).ConfigureAwait(false);
+            (bool enteredExisting, string enterExistingMsg) = await this.Session.EnterWorldAsync(roster[0].CharacterId, desiredLook, ct).ConfigureAwait(false);
+            return new WorldEntryOutcome(enteredExisting, enterExistingMsg);
         }
 
         string name = CharacterNameRules.IsValid(profile.CharacterName)
@@ -239,16 +249,18 @@ internal sealed class MenuFlow : IDisposable
         (bool created, string createMsg) = await this.Session.CreateCharacterAsync(name, desiredLook, ct).ConfigureAwait(false);
         if (!created)
         {
-            return (false, createMsg);
+            bool nameTaken = string.Equals(createMsg, GameText.Get("auth.name_taken"), StringComparison.Ordinal);
+            return new WorldEntryOutcome(false, createMsg, nameTaken);
         }
 
         IReadOnlyList<CharacterRosterEntry> updated = await this.Session.ListCharactersAsync(ct).ConfigureAwait(false);
         if (updated.Count == 0)
         {
-            return (false, GameText.Get("auth.no_character"));
+            return new WorldEntryOutcome(false, GameText.Get("auth.no_character"));
         }
 
-        return await this.Session.EnterWorldAsync(updated[0].CharacterId, desiredLook, ct).ConfigureAwait(false);
+        (bool entered, string enterMsg) = await this.Session.EnterWorldAsync(updated[0].CharacterId, desiredLook, ct).ConfigureAwait(false);
+        return new WorldEntryOutcome(entered, enterMsg);
     }
 
     private static CharacterLook ResolveValidLook(CharacterLook look, RaceCatalog? races)

@@ -439,7 +439,7 @@ public sealed class SingleplayerAndMultiplayerScenesTests : IDisposable, IAsyncD
         browser.TrySubmitForm(_context, null, "198.51.100.8:58000").Should().BeTrue();
         _flow.SelectedServer.Host.Should().Be("198.51.100.8");
         _flow.SelectedServer.Port.Should().Be(58000);
-        _changes.Should().ContainSingle().Which.Should().BeOfType<LoginScene>();
+        _changes.Should().ContainSingle().Which.Should().BeOfType<ServerJoinScene>();
     }
 
     [Fact]

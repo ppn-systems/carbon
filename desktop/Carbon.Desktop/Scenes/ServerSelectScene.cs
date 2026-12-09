@@ -304,7 +304,7 @@ internal sealed class ServerSelectScene : MenuScene
                 this.Flow.SelectedServer = _servers[i];
                 if (isDoubleClick)
                 {
-                    ChangeTo(context, () => new LoginScene(this.Flow));
+                    ChangeTo(context, () => new ServerJoinScene(this.Flow));
                     return;
                 }
             }
@@ -320,7 +320,7 @@ internal sealed class ServerSelectScene : MenuScene
         if (_joinButton.Update(mousePos, leftDown, leftPressed, dt) && activeServer is not null)
         {
             this.Flow.SelectedServer = activeServer;
-            ChangeTo(context, () => new LoginScene(this.Flow));
+            ChangeTo(context, () => new ServerJoinScene(this.Flow));
             return;
         }
 
@@ -360,7 +360,7 @@ internal sealed class ServerSelectScene : MenuScene
             if (_focus >= 0 && _focus < _servers.Count)
             {
                 this.Flow.SelectedServer = _servers[_focus];
-                ChangeTo(context, () => new LoginScene(this.Flow));
+                ChangeTo(context, () => new ServerJoinScene(this.Flow));
             }
             else
             {
@@ -417,7 +417,7 @@ internal sealed class ServerSelectScene : MenuScene
             this.Flow.SelectedServer = this.Flow.Servers.Find(host, port) ?? new GameServer(ServerDirectory.CustomId, string.Empty, host, port);
             if (context is not null)
             {
-                ChangeTo(context, () => new LoginScene(this.Flow));
+                ChangeTo(context, () => new ServerJoinScene(this.Flow));
             }
 
             return true;

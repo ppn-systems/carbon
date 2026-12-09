@@ -109,6 +109,57 @@ public sealed class AuthService : IAuthService, IDisposable
     }
 
     /// <inheritdoc/>
+    public async Task<ProfileAvailability> CheckProfileStatusAsync(
+        string profileName,
+        ushort protocolVersion,
+        string? clientAddress,
+        Func<Guid, bool> isAccountOnline,
+        CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(isAccountOnline);
+
+        if (_singleplayer.Enabled)
+        {
+            return ProfileAvailability.Locked;
+        }
+
+        if (protocolVersion != WireProtocol.Version)
+        {
+            return ProfileAvailability.ProtocolMismatch;
+        }
+
+        DateTimeOffset now = _time.GetUtcNow();
+        string? address = string.IsNullOrWhiteSpace(clientAddress) ? null : clientAddress;
+        if (_throttle.IsAddressLocked(address, now))
+        {
+            return ProfileAvailability.Locked;
+        }
+
+        string trimmed = profileName?.Trim() ?? string.Empty;
+        if (!CharacterNameRules.IsValid(trimmed))
+        {
+            return ProfileAvailability.InvalidName;
+        }
+
+        AccountRecord? existing = await _accounts.FindByUsernameAsync(trimmed.ToUpperInvariant(), ct).ConfigureAwait(false);
+        if (existing is not null)
+        {
+            if (existing.IsBanned)
+            {
+                return ProfileAvailability.Locked;
+            }
+
+            return isAccountOnline(existing.Id)
+                ? ProfileAvailability.Online
+                : ProfileAvailability.Registered;
+        }
+
+        return await _characters.ExistsByNameAsync(trimmed, ct).ConfigureAwait(false)
+            ? ProfileAvailability.NameTaken
+            : ProfileAvailability.Available;
+    }
+
+    /// <inheritdoc/>
     public async Task<AuthOutcome> RegisterAsync(string username, string password, ushort protocolVersion, CancellationToken ct = default)
     {
         if (_singleplayer.Enabled)
@@ -121,7 +172,7 @@ public sealed class AuthService : IAuthService, IDisposable
             return new AuthOutcome(AuthStatus.ProtocolMismatch, Guid.Empty);
         }
 
-        if (!IsValidIdentifier(username, 3, 24) || string.IsNullOrEmpty(password) || password.Length < 6 || password.Length > MaxPasswordLength)
+        if (!IsValidIdentifier(username, CharacterNameRules.MinLength, 24) || string.IsNullOrEmpty(password) || password.Length < 6 || password.Length > MaxPasswordLength)
         {
             return new AuthOutcome(AuthStatus.InvalidInput, Guid.Empty);
         }

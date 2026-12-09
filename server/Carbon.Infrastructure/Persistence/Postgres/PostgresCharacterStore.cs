@@ -65,6 +65,25 @@ public sealed class PostgresCharacterStore : ICharacterStore
     }
 
     /// <inheritdoc/>
+    public async Task<bool> ExistsByNameAsync(string name, CancellationToken ct = default)
+    {
+        if (string.IsNullOrWhiteSpace(name))
+        {
+            return false;
+        }
+
+        NpgsqlConnection conn = await _dataSource.OpenConnectionAsync(ct).ConfigureAwait(false);
+        await using ConfiguredAsyncDisposable connScope = conn.ConfigureAwait(false);
+
+        NpgsqlCommand cmd = new(CharacterStoreSql.ExistsByNameSql, conn);
+        await using ConfiguredAsyncDisposable cmdScope = cmd.ConfigureAwait(false);
+        _ = cmd.Parameters.Add(new NpgsqlParameter("name", NpgsqlDbType.Varchar) { Value = name });
+
+        object? scalar = await cmd.ExecuteScalarAsync(ct).ConfigureAwait(false);
+        return scalar is not null and not DBNull;
+    }
+
+    /// <inheritdoc/>
     public async Task<bool> TryCreateAsync(CharacterRecord character, CancellationToken ct = default)
     {
         ArgumentNullException.ThrowIfNull(character);

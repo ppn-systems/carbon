@@ -110,11 +110,11 @@ public sealed class MenuScreensTests : IDisposable
     [Fact]
     public void ChangeTo_BetweenMenuScreens_SwapsWithoutAFadeToBlack()
     {
-        using LoginScene login = new(_flow);
-        login.Enter(_context);
+        using ServerJoinScene join = new(_flow);
+        join.Enter(_context);
 
         this.Press(Key.Escape);
-        login.Update(_context, 0.016);
+        join.Update(_context, 0.016);
 
         _changes.Should().ContainSingle();
         _changes[0].Scene.Should().BeOfType<ServerSelectScene>();
@@ -265,7 +265,7 @@ public sealed class MenuScreensTests : IDisposable
         screen.Update(_context, 0.016);
 
         _flow.SelectedServer.Name.Should().Be("Far Shore");
-        _changes.Should().ContainSingle().Which.Scene.Should().BeOfType<LoginScene>();
+        _changes.Should().ContainSingle().Which.Scene.Should().BeOfType<ServerJoinScene>();
     }
 
     private void Press(Key key)

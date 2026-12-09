@@ -16,6 +16,16 @@ namespace Carbon.Abstractions.Identity;
 public interface IAuthService
 {
     /// <summary>
+    /// Probes whether a unified profile name is available, registered, or online without authenticating (ADR-075).
+    /// </summary>
+    Task<ProfileAvailability> CheckProfileStatusAsync(
+        string profileName,
+        ushort protocolVersion,
+        string? clientAddress,
+        Func<Guid, bool> isAccountOnline,
+        CancellationToken ct = default);
+
+    /// <summary>
     /// Registers a new account and hashes its password.
     /// </summary>
     Task<AuthOutcome> RegisterAsync(string username, string password, ushort protocolVersion, CancellationToken ct = default);

@@ -46,6 +46,13 @@ internal static class CharacterStoreSql
         LIMIT 1;
         """;
 
+    internal const string ExistsByNameSql = """
+        SELECT 1
+        FROM characters
+        WHERE LOWER(name) = LOWER(@name)
+        LIMIT 1;
+        """;
+
     internal const string InsertSql = """
         INSERT INTO characters (
             id, account_id, name, level, appearance, position_x, position_y,

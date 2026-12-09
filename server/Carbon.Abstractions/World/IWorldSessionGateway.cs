@@ -17,8 +17,14 @@ public interface IWorldSessionGateway
     /// <summary>Gets the tile size in world units.</summary>
     float TileSize { get; }
 
+    /// <summary>Gets the macro terrain frequency.</summary>
+    float Frequency { get; }
+
     /// <summary>Gets the default safe starter spawn world position.</summary>
     Vector2 DefaultSpawnWorldPosition { get; }
+
+    /// <summary>Returns whether any player belonging to <paramref name="accountId"/> is currently active in the world (ADR-075).</summary>
+    bool IsAccountOnline(Guid accountId);
 
     /// <summary>Spawns the selected character into the authoritative simulation and binds the session to <paramref name="connectionId"/>.</summary>
     EnterWorldOutcome TryEnterWorld(ulong connectionId, CharacterRecord character);

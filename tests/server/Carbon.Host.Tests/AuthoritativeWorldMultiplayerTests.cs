@@ -2055,6 +2055,9 @@ public sealed class AuthoritativeWorldMultiplayerTests
         public Task<CharacterRecord?> FindByIdAsync(Guid characterId, CancellationToken ct = default) =>
             this.Inner.FindByIdAsync(characterId, ct);
 
+        public Task<bool> ExistsByNameAsync(string name, CancellationToken ct = default) =>
+            this.Inner.ExistsByNameAsync(name, ct);
+
         public Task<bool> TryCreateAsync(CharacterRecord character, CancellationToken ct = default) =>
             this.Inner.TryCreateAsync(character, ct);
 

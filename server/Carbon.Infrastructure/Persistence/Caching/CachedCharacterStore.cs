@@ -89,6 +89,10 @@ public sealed class CachedCharacterStore : ICharacterStore
     }
 
     /// <inheritdoc />
+    public Task<bool> ExistsByNameAsync(string name, CancellationToken ct = default) =>
+        _inner.ExistsByNameAsync(name, ct);
+
+    /// <inheritdoc />
     public async Task<bool> TryCreateAsync(CharacterRecord character, CancellationToken ct = default)
     {
         ArgumentNullException.ThrowIfNull(character);

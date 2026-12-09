@@ -956,6 +956,28 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         }
     }
 
+    /// <inheritdoc/>
+    public bool IsAccountOnline(Guid accountId)
+    {
+        if (accountId == Guid.Empty)
+        {
+            return false;
+        }
+
+        lock (_gate)
+        {
+            foreach (KeyValuePair<ulong, PlayerState> kvp in _players)
+            {
+                if (kvp.Value.SourceCharacter.AccountId == accountId)
+                {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
     /// <summary>Resolves the active session bound to a transport connection.</summary>
     public bool TryGetSessionByConnection(ulong connectionId, out ConnectedPlayerSession? session)
     {
