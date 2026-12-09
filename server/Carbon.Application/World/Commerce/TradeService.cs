@@ -339,6 +339,7 @@ internal sealed class TradeService : IWorldTradeService
             WorldCommandKind.DestroyInventoryItem or
             WorldCommandKind.RepairItem or WorldCommandKind.EnchantItem or WorldCommandKind.AllocateCharacterPoint or WorldCommandKind.EquipSkillSlot or
             WorldCommandKind.Respawn or WorldCommandKind.FurnaceOpen or WorldCommandKind.FurnaceTransfer or
+            WorldCommandKind.ChestOpen or WorldCommandKind.ChestTransfer or
             WorldCommandKind.PlayerTradeRequest or WorldCommandKind.PlayerTradeRespond or WorldCommandKind.PlayerTradeOffer or
             WorldCommandKind.PlayerTradeCommand => OpStatus.Invalid,
             _ => OpStatus.Invalid,

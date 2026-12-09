@@ -2097,6 +2097,10 @@ public sealed class AuthoritativeWorldMultiplayerTests
 
         public void SendFurnaceStatus(ulong connectionId, in FurnaceStatusSnapshot status) => this.FurnaceStatuses.Add((connectionId, status));
 
+        public List<(ulong ConnectionId, ChestStatusSnapshot Status)> ChestStatuses { get; } = [];
+
+        public void SendChestStatus(ulong connectionId, in ChestStatusSnapshot status) => this.ChestStatuses.Add((connectionId, status));
+
         public List<(ulong ConnectionId, PlayerTradeInviteSnapshot Invite)> PlayerTradeInvites { get; } = [];
 
         public List<(ulong ConnectionId, PlayerTradeStatusSnapshot Status)> PlayerTradeStatuses { get; } = [];

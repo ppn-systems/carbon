@@ -228,6 +228,8 @@ public sealed class WorldLockSplittingTests(ITestOutputHelper output)
 
         public void SendFurnaceStatus(ulong connectionId, in FurnaceStatusSnapshot status) => this.ProbeWorldLockReleased();
 
+        public void SendChestStatus(ulong connectionId, in ChestStatusSnapshot status) => this.ProbeWorldLockReleased();
+
         public void SendPlayerTradeInvite(ulong connectionId, in PlayerTradeInviteSnapshot invite) => this.ProbeWorldLockReleased();
 
         public void SendPlayerTradeStatus(ulong connectionId, in PlayerTradeStatusSnapshot status) => this.ProbeWorldLockReleased();

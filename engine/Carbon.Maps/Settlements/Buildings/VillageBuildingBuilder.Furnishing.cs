@@ -14,10 +14,16 @@ internal sealed partial class VillageBuildingBuilder
         this.TryPlace(StructureKind.WoodBed, room, StructureRotation.North, againstWall: true, ref rng) ||
         this.TryPlace(StructureKind.WoodBed, room, StructureRotation.East, againstWall: true, ref rng);
 
-    public bool TryPlace(StructureKind type, int room, StructureRotation rotation, bool againstWall, ref DeterministicRandom rng)
+    public bool TryPlaceChest(int room, ref DeterministicRandom rng) =>
+        this.TryPlace(StructureKind.WoodChest, room, StructureRotation.North, againstWall: true, avoidDoors: true, ref rng);
+
+    public bool TryPlace(StructureKind type, int room, StructureRotation rotation, bool againstWall, ref DeterministicRandom rng) =>
+        this.TryPlace(type, room, rotation, againstWall, avoidDoors: false, ref rng);
+
+    public bool TryPlace(StructureKind type, int room, StructureRotation rotation, bool againstWall, bool avoidDoors, ref DeterministicRandom rng)
     {
         (int fw, int fh) = this.FootprintOf(type, rotation);
-        ReadOnlySpan<(int X, int Y)> anchors = this.CollectShuffledAnchors(room, fw, fh, againstWall, ref rng);
+        ReadOnlySpan<(int X, int Y)> anchors = this.CollectShuffledAnchors(room, fw, fh, againstWall, avoidDoors, ref rng);
         foreach ((int ax, int ay) in anchors)
         {
             if (this.TryCommit(type, ax, ay, fw, fh, rotation))
@@ -241,7 +247,10 @@ internal sealed partial class VillageBuildingBuilder
         return true;
     }
 
-    private ReadOnlySpan<(int X, int Y)> CollectShuffledAnchors(int room, int fw, int fh, bool againstWall, ref DeterministicRandom rng)
+    private ReadOnlySpan<(int X, int Y)> CollectShuffledAnchors(int room, int fw, int fh, bool againstWall, ref DeterministicRandom rng) =>
+        this.CollectShuffledAnchors(room, fw, fh, againstWall, avoidDoors: false, ref rng);
+
+    private ReadOnlySpan<(int X, int Y)> CollectShuffledAnchors(int room, int fw, int fh, bool againstWall, bool avoidDoors, ref DeterministicRandom rng)
     {
         _anchorScratch.Clear();
         for (int y = 0; y < this.BodyHeight; y++)
@@ -254,7 +263,7 @@ internal sealed partial class VillageBuildingBuilder
                 {
                     for (int i = 0; i < fw; i++)
                     {
-                        if (!this.IsFreeFloor(x + i, y + j, room))
+                        if (!this.IsFreeFloor(x + i, y + j, room) || (avoidDoors && this.IsNearDoor(x + i, y + j)))
                         {
                             fits = false;
                             break;
@@ -273,6 +282,22 @@ internal sealed partial class VillageBuildingBuilder
 
         Shuffle(_anchorScratch, ref rng);
         return CollectionsMarshal.AsSpan(_anchorScratch);
+    }
+
+    private bool IsNearDoor(int x, int y)
+    {
+        for (int dy = -1; dy <= 1; dy++)
+        {
+            for (int dx = -1; dx <= 1; dx++)
+            {
+                if (this.At(x + dx, y + dy) == VillageBuildingTemplate.DoorCell)
+                {
+                    return true;
+                }
+            }
+        }
+
+        return false;
     }
 
     private bool TouchesWall(int x, int y)

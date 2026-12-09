@@ -29,6 +29,7 @@ using Carbon.Application.World.Props;
 using Carbon.Application.World.Replication;
 using Carbon.Application.World.Replication.Messages;
 using Carbon.Application.World.Smelting;
+using Carbon.Application.World.Storage;
 using Carbon.Application.World.Stamina;
 using Carbon.Application.World.StatusEffects;
 using Carbon.Application.World.Water;
@@ -104,6 +105,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
     private readonly WorldCommandExecutor _commandExecutor;
     private readonly TradeService _trade;
     private readonly FurnaceService _furnaces;
+    private readonly ChestService _chests;
     private readonly PlayerTradeService _playerTrade;
     private readonly IWorldGenerator _generator;
     private readonly ChunkWorld2D _chunkWorld;
@@ -366,6 +368,18 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             this.ReplicateFurnaceLitLocked,
             s => this.MarkCharacterDirtyLocked(s, inventoryChanged: true),
             _playerTrade.IsBagFrozen);
+        _chests = new ChestService(
+            _players,
+            _simulation,
+            _chunkWorld,
+            _construction.Permissions,
+            this.TileSize,
+            () => _itemRules,
+            _outbound,
+            _groundLoot,
+            _flusher.MarkTileDirty,
+            s => this.MarkCharacterDirtyLocked(s, inventoryChanged: true),
+            _playerTrade.IsBagFrozen);
         _replication = new AoiReplicator(_simulation, _outbound, this.TileSize * 24f, DefaultEntityRadius, new SpawnIdentityLookup(_players, _actorsByNetworkId, _groundLoot, _projectiles, () => _itemRules, this.TickRate).Resolve);
     }
 
@@ -609,6 +623,9 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
     public IWorldSmeltingService Smelting => _furnaces;
 
     /// <inheritdoc/>
+    public IWorldStorageService Storage => _chests;
+
+    /// <inheritdoc/>
     public IWorldPlayerTradeService PlayerTrade => _playerTrade;
 
     /// <summary>Gets the status effect definitions the simulation currently runs on (ADR-029; immutable, swapped atomically).</summary>
@@ -694,6 +711,8 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
 
     /// <summary>Test seam: the furnaces (ADR-053).</summary>
     internal FurnaceService Furnaces => _furnaces;
+
+    internal ChestService Chests => _chests;
 
     /// <summary>Test seam: player-to-player trade (ADR-059).</summary>
     internal PlayerTradeService PlayerTrades => _playerTrade;
@@ -784,6 +803,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
 
             // ADR-053: furnaces that were smelting when the world was saved carry on.
             _furnaces.RebuildLocked();
+            _chests.RebuildLocked();
         }
     }
 
@@ -1104,6 +1124,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
 
         _persistence.SnapshotOnLeave(state);
         _furnaces.RemoveViewerLocked(connectionId);
+        _chests.RemoveViewerLocked(connectionId);
         _replication.Untrack(connectionId);
         _chunkWorld.ReleaseStream(connectionId);
         _simulation.DespawnEntity(state.Entity);

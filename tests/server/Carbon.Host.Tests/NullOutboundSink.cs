@@ -85,6 +85,10 @@ internal sealed class NullOutboundSink : IWorldOutboundSink
     {
     }
 
+    public void SendChestStatus(ulong connectionId, in ChestStatusSnapshot status)
+    {
+    }
+
     public void SendPlayerTradeInvite(ulong connectionId, in PlayerTradeInviteSnapshot invite)
     {
     }

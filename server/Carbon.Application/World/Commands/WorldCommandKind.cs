@@ -91,6 +91,15 @@ internal enum WorldCommandKind : byte
     /// </summary>
     FurnaceTransfer = 51,
 
+    /// <summary>Open or close a storage chest window: TileX/TileY the chest, Arg0 1 = open (ADR-072; ChestService queue).</summary>
+    ChestOpen = 52,
+
+    /// <summary>
+    /// Move items between the bag and a chest slot: TileX/TileY the chest, Arg0 chest slot (low byte) + take (bit 8),
+    /// Arg1 bag slot, Arg2 quantity (low 16 bits) + expected item id (high 16 bits) (ADR-072; ChestService queue).
+    /// </summary>
+    ChestTransfer = 53,
+
     /// <summary>Ask a player to trade: TileX/TileY the target's network id (ADR-059; PlayerTradeService queue).</summary>
     PlayerTradeRequest = 60,
 

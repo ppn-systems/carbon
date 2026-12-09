@@ -67,6 +67,7 @@ public sealed partial class MultiplayerSession : IGameplayPacketTransport
         tcpSubs.Add(tcp.On<WalletSync>(this.OnWalletSync));
         tcpSubs.Add(tcp.On<TraderStock>(_trading.OnStock));
         tcpSubs.Add(tcp.On<FurnaceStatus>(_furnace.OnStatus));
+        tcpSubs.Add(tcp.On<ChestStatus>(_chest.OnStatus));
         tcpSubs.Add(tcp.On<PlayerTradeInvite>(_playerTrade.OnInvite));
         tcpSubs.Add(tcp.On<PlayerTradeStatus>(_playerTrade.OnStatus));
         tcpSubs.Add(tcp.On<ChatMessage>(_chat.OnChatMessage));
@@ -391,6 +392,7 @@ public sealed partial class MultiplayerSession : IGameplayPacketTransport
                 evt.RejoinPosition);
         }
 
+        _chest.Close();
         this.RequestMissingChunkDeltasAround(evt.RejoinPosition);
     }
 

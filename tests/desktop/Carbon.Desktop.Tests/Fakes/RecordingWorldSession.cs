@@ -229,6 +229,7 @@ internal sealed class RecordingWorldSession : IWorldSession
     public IRepairSession Repair => Unused<IRepairSession>();
 
     public global::Carbon.Desktop.Abstractions.World.Smelting.IFurnaceSession Smelting => Unused<global::Carbon.Desktop.Abstractions.World.Smelting.IFurnaceSession>();
+    public global::Carbon.Desktop.Abstractions.World.Storage.IChestSession Storage => Unused<global::Carbon.Desktop.Abstractions.World.Storage.IChestSession>();
     public global::Carbon.Desktop.Abstractions.World.PlayerTrade.IPlayerTradeSession PlayerTrade => Unused<global::Carbon.Desktop.Abstractions.World.PlayerTrade.IPlayerTradeSession>();
     public global::Carbon.Desktop.Abstractions.Chat.IChatSession Chat => Unused<global::Carbon.Desktop.Abstractions.Chat.IChatSession>();
     public global::Carbon.Desktop.Abstractions.Social.ISocialSession Social => Unused<global::Carbon.Desktop.Abstractions.Social.ISocialSession>();

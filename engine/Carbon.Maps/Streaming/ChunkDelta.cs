@@ -3,8 +3,10 @@
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using System.Diagnostics.CodeAnalysis;
 using Carbon.Maps.Building.Construction;
 using Carbon.Maps.Building.Furnaces;
+using Carbon.Maps.Building.Storage;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;
 using Carbon.Maps.Generators;
@@ -32,6 +34,7 @@ public sealed class ChunkDelta
     private readonly Dictionary<int, ConstructionSite> _sites = new();
     private readonly Dictionary<int, StructureRecord> _records = new();
     private readonly Dictionary<int, FurnaceState> _furnaces = new();
+    private readonly Dictionary<int, ChestState> _chests = new();
     private readonly ReadOnlyDictionary<int, MapTile> _tilesView;
     private readonly ReadOnlyDictionary<int, PropDestructibility> _propStatesView;
     private readonly ReadOnlyDictionary<int, StructureTile> _structuresView;
@@ -89,7 +92,7 @@ public sealed class ChunkDelta
 
     /// <summary>Gets a value indicating whether the delta holds no changes.</summary>
     public bool IsEmpty => _tiles.Count == 0 && _propStates.Count == 0 && _structures.Count == 0 && _sites.Count == 0 && _records.Count == 0 &&
-        _planted.Count == 0 && _noRoof.Count == 0 && _furnaces.Count == 0;
+        _planted.Count == 0 && _noRoof.Count == 0 && _furnaces.Count == 0 && _chests.Count == 0;
 
     /// <summary>
     /// Gets the contents of the furnaces standing in this chunk (ADR-053), keyed by local tile index. Server-side state:
@@ -119,6 +122,37 @@ public sealed class ChunkDelta
         else
         {
             _furnaces[key] = state;
+        }
+    }
+
+    /// <summary>
+    /// Gets the contents of storage chests standing in this chunk (ADR-072), keyed by local tile index. Server-side
+    /// state: persisted with the delta, never replicated in chunk packets, and changing it does not bump <see cref="Revision"/>.
+    /// </summary>
+    public IReadOnlyDictionary<int, ChestState> Chests => _chests;
+
+    /// <summary>Gets the chest contents on a tile.</summary>
+    /// <param name="localX">Local tile X.</param>
+    /// <param name="localY">Local tile Y.</param>
+    /// <param name="state">The contents, when the tile holds any.</param>
+    /// <returns><see langword="true"/> when the chest on the tile holds any items.</returns>
+    public bool TryGetChest(int localX, int localY, [NotNullWhen(true)] out ChestState? state) =>
+        _chests.TryGetValue(ToLocalIndex(localX, localY), out state);
+
+    /// <summary>Stores the chest contents on a tile; an empty or null chest is dropped. Does not bump <see cref="Revision"/>.</summary>
+    /// <param name="localX">Local tile X.</param>
+    /// <param name="localY">Local tile Y.</param>
+    /// <param name="state">The chest contents.</param>
+    public void SetChest(int localX, int localY, ChestState? state)
+    {
+        int key = ToLocalIndex(localX, localY);
+        if (state is null || state.IsEmpty)
+        {
+            _ = _chests.Remove(key);
+        }
+        else
+        {
+            _chests[key] = state.Clone();
         }
     }
 
@@ -438,6 +472,14 @@ public sealed class ChunkDelta
             }
         }
 
+        foreach (KeyValuePair<int, ChestState> kvp in _chests)
+        {
+            if (migrated._structures.ContainsKey(kvp.Key))
+            {
+                migrated._chests[kvp.Key] = kvp.Value.Clone();
+            }
+        }
+
         migrated.Revision = this.Revision + 1;
         return migrated;
     }
@@ -461,6 +503,8 @@ public sealed class ChunkDelta
     internal Dictionary<int, StructureRecord> RawRecords => _records;
 
     internal Dictionary<int, FurnaceState> RawFurnaces => _furnaces;
+
+    internal Dictionary<int, ChestState> RawChests => _chests;
 
     internal static ChunkDelta CreateDeserialized(int chunkX, int chunkY, ushort generatorVersion) =>
         new(chunkX, chunkY) { GeneratorVersion = generatorVersion };

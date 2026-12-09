@@ -1,0 +1,83 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+
+namespace Carbon.Maps.Building.Storage;
+
+/// <summary>
+/// What one placed storage chest holds (ADR-072): 18 item slots persisted with the chunk the chest stands in
+/// (<see cref="Streaming.ChunkDelta.Chests"/>) and never replicated inside chunk packets.
+/// </summary>
+public sealed class ChestState
+{
+    /// <summary>Fixed number of item slots inside one chest.</summary>
+    public const int SlotCount = 18;
+
+    private readonly StoredItemSlot[] _slots = new StoredItemSlot[SlotCount];
+
+    /// <summary>Gets a read-only view of every slot in index order.</summary>
+    public ReadOnlySpan<StoredItemSlot> Slots => _slots;
+
+    /// <summary>Gets a value indicating whether every slot is empty.</summary>
+    public bool IsEmpty
+    {
+        get
+        {
+            for (int i = 0; i < _slots.Length; i++)
+            {
+                if (!_slots[i].IsEmpty)
+                {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+    }
+
+    /// <summary>Gets the number of non-empty slots.</summary>
+    public int OccupiedCount
+    {
+        get
+        {
+            int count = 0;
+            for (int i = 0; i < _slots.Length; i++)
+            {
+                if (!_slots[i].IsEmpty)
+                {
+                    count++;
+                }
+            }
+
+            return count;
+        }
+    }
+
+    /// <summary>Gets the slot at <paramref name="index"/>.</summary>
+    /// <param name="index">Zero-based slot index (<c>0..17</c>).</param>
+    /// <returns>The stored item stack, or <see cref="StoredItemSlot.Empty"/>.</returns>
+    public StoredItemSlot GetSlot(int index)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegative(index);
+        ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(index, _slots.Length);
+        return _slots[index];
+    }
+
+    /// <summary>Sets the slot at <paramref name="index"/>.</summary>
+    /// <param name="index">Zero-based slot index (<c>0..17</c>).</param>
+    /// <param name="slot">The new item stack.</param>
+    public void SetSlot(int index, in StoredItemSlot slot)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegative(index);
+        ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(index, _slots.Length);
+        _slots[index] = slot.IsEmpty ? StoredItemSlot.Empty : slot;
+    }
+
+    /// <summary>Creates an independent copy of this chest's slots.</summary>
+    public ChestState Clone()
+    {
+        ChestState copy = new();
+        Array.Copy(_slots, copy._slots, _slots.Length);
+        return copy;
+    }
+}

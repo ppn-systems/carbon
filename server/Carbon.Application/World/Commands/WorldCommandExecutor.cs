@@ -87,6 +87,8 @@ internal sealed class WorldCommandExecutor
         WorldCommandKind.TraderOpen or WorldCommandKind.TraderSellBatch or WorldCommandKind.TraderBuyBatch => new WorldMutationOutcome(OpStatus.Invalid, 0),
         // Furnaces run on FurnaceService's own queue (ADR-053).
         WorldCommandKind.FurnaceOpen or WorldCommandKind.FurnaceTransfer => new WorldMutationOutcome(OpStatus.Invalid, 0),
+        // Chests run on ChestService's own queue (ADR-072).
+        WorldCommandKind.ChestOpen or WorldCommandKind.ChestTransfer => new WorldMutationOutcome(OpStatus.Invalid, 0),
         // Player-to-player trade runs on PlayerTradeService's own queue (ADR-059).
         WorldCommandKind.PlayerTradeRequest or WorldCommandKind.PlayerTradeRespond or WorldCommandKind.PlayerTradeOffer or
         WorldCommandKind.PlayerTradeCommand => new WorldMutationOutcome(OpStatus.Invalid, 0),

@@ -9,6 +9,7 @@ using Carbon.Desktop.Abstractions.Social;
 using Carbon.Desktop.Abstractions.World.Interaction;
 using Carbon.Desktop.Abstractions.World.PlayerTrade;
 using Carbon.Desktop.Abstractions.World.Smelting;
+using Carbon.Desktop.Abstractions.World.Storage;
 using Carbon.Desktop.Abstractions.World.Trading;
 using Carbon.Maps.Building.Structures;
 using Carbon.Desktop.Abstractions.World.Repair;
@@ -37,6 +38,9 @@ public interface IGameplayController
 
     /// <summary>Gets furnace smelting (ADR-053).</summary>
     IFurnaceSession Smelting { get; }
+
+    /// <summary>Gets storage chests (ADR-072).</summary>
+    IChestSession Storage { get; }
 
     /// <summary>Gets player-to-player trade (ADR-059).</summary>
     IPlayerTradeSession PlayerTrade { get; }

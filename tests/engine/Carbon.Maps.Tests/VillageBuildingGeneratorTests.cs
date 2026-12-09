@@ -138,13 +138,16 @@ public sealed class VillageBuildingGeneratorTests
         for (ulong seed = 1; seed <= Seeds; seed++)
         {
             VillageBuildingTemplate house = VillageBuildingGenerator.Generate(VillageBuildingRole.House, seed, s_structures);
-            Assert.True(Count(house, StructureKind.WoodBed) >= 1, $"{house.Id} (seed {seed}) has no bed");
+            Assert.True(Count(house, StructureKind.WoodBed) == 1, $"{house.Id} (seed {seed}) must have exactly one bed");
+            Assert.True(Count(house, StructureKind.WoodChest) <= 1, $"{house.Id} (seed {seed}) must have at most one chest");
+            AssertNoChestNearDoors(house, seed);
             Assert.True(Count(house, StructureKind.Stove) == 1, $"{house.Id} (seed {seed}) needs one stove to cook on");
             Assert.True(Count(house, StructureKind.WoodTable) >= 1, $"{house.Id} (seed {seed}) has no table");
             Assert.Equal(0, Count(house, StructureKind.ForgeAnvil));
             Assert.Null(house.NpcSpot);
 
             VillageBuildingTemplate smithy = VillageBuildingGenerator.Generate(VillageBuildingRole.Smithy, seed, s_structures);
+            AssertNoChestNearDoors(smithy, seed);
             Assert.Equal(1, Count(smithy, StructureKind.ForgeAnvil));
             Assert.True(smithy.NpcSpot is (int sx, int sy) && NextTo(smithy, StructureKind.ForgeAnvil, sx, sy), $"{smithy.Id} (seed {seed}): the smith must stand at the anvil");
 
@@ -154,6 +157,7 @@ public sealed class VillageBuildingGeneratorTests
             Assert.True(Count(smithy, StructureKind.Stove) == 1, $"{smithy.Id} (seed {seed}) needs its forge fire");
 
             VillageBuildingTemplate store = VillageBuildingGenerator.Generate(VillageBuildingRole.Store, seed, s_structures);
+            AssertNoChestNearDoors(store, seed);
             Assert.True(Count(store, StructureKind.WoodShelf) >= 2, $"{store.Id} (seed {seed}) has fewer than two shelves");
             Assert.Equal(0, Count(store, StructureKind.ForgeAnvil));
             Assert.True(store.NpcSpot is (int tx, int ty) && NextTo(store, StructureKind.WoodTable, tx, ty), $"{store.Id} (seed {seed}): the trader must stand at the counter");
@@ -270,6 +274,27 @@ public sealed class VillageBuildingGeneratorTests
         }
 
         return n;
+    }
+
+    private static void AssertNoChestNearDoors(VillageBuildingTemplate t, ulong seed)
+    {
+        foreach (VillageFurniture f in t.Furniture)
+        {
+            if (f.Type != StructureKind.WoodChest)
+            {
+                continue;
+            }
+
+            for (int dy = -1; dy <= 1; dy++)
+            {
+                for (int dx = -1; dx <= 1; dx++)
+                {
+                    Assert.True(
+                        t.CellAt(f.X + dx, f.Y + dy) != VillageBuildingTemplate.DoorCell,
+                        $"{t.Id} (seed {seed}): chest at ({f.X},{f.Y}) is adjacent to door at ({f.X + dx},{f.Y + dy})");
+                }
+            }
+        }
     }
 
     private static bool OnApron(VillageBuildingTemplate t, StructureKind type)

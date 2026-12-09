@@ -46,7 +46,8 @@ public static class WireProtocol
     /// 25: relocate account remember-token and entity death/respawn/status/oxygen/stamina packets from <c>Carbon.Contracts.Items</c>
     /// into <c>IdentityOpCode</c> (<c>0x0107–0x0109</c>, <c>0x0112</c>) and <c>EntityOpCode</c> (<c>0x1207</c>, <c>0x1239–0x123C</c>), retiring the old <c>0x40xx</c> ids (ADR-070).
     /// 26: server-to-client mod asset sync (<c>ModAssetRequest</c> <c>0x0202</c>, <c>ModAssetManifest</c> <c>0x0211</c>,
-    /// <c>ModAssetChunk</c> <c>0x0221</c>) (ADR-071).
+    /// <c>ModAssetChunk</c> <c>0x0221</c>) (ADR-071). 27: storage chests (<c>ChestOpen</c> <c>0x40D0</c>,
+    /// <c>ChestTransfer</c> <c>0x40D1</c>, <c>ChestStatus</c> <c>0x40D4</c>) (ADR-072).
     /// </summary>
-    public const ushort Version = 26;
+    public const ushort Version = 27;
 }

@@ -80,6 +80,8 @@ public sealed partial class AuthoritativeWorld
             _trade.DrainLocked();
             _furnaces.DrainLocked();
             _furnaces.TickLocked(_currentTick);
+            _chests.DrainLocked();
+            _chests.TickLocked(_currentTick);
             _playerTrade.DrainLocked();
             _playerTrade.TickLocked();
             this.DrainNearbyLookupsLocked();
