@@ -241,14 +241,6 @@ internal sealed class ScreenshotAids(DesktopOptions options)
             return null;
         }
 
-        if (hud is not null && options.UiPreview is { Length: > 0 } hintPreview && hintPreview.StartsWith("onboarding:", StringComparison.Ordinal) &&
-            int.TryParse(hintPreview.AsSpan("onboarding:".Length), NumberStyles.Integer, CultureInfo.InvariantCulture, out int hintIndex))
-        {
-            // First-session hint review: hint N of resources/ui/onboarding.json, done or not (visual only).
-            hud.Onboarding.Preview(hintIndex);
-            return null;
-        }
-
         if (hud is not null && string.Equals(options.UiPreview, "level-up", StringComparison.Ordinal))
         {
             // Level-up banner review: held on screen for the character's current level (visual only).

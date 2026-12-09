@@ -56,8 +56,9 @@ public sealed class VillageMaterializer
     /// <param name="siteX">Site X.</param>
     /// <param name="siteY">Site Y.</param>
     /// <param name="touchedChunks">Receives the packed keys of chunks that changed (optional).</param>
+    /// <param name="onChestPlaced">Invoked for each newly placed <see cref="StructureKind.WoodChest"/> (<c>tileX</c>, <c>tileY</c>, role).</param>
     /// <returns>Number of structure tiles placed.</returns>
-    public int Materialize(int siteX, int siteY, ISet<long>? touchedChunks = null)
+    public int Materialize(int siteX, int siteY, ISet<long>? touchedChunks = null, Action<int, int, VillageBuildingRole>? onChestPlaced = null)
     {
         if (_world.Generator.Landmarks is not { } landmarks)
         {
@@ -87,6 +88,10 @@ public sealed class VillageMaterializer
                     {
                         placed++;
                         _ = touchedChunks?.Add(Chunk2D.PackKey(Chunk2D.ToChunkCoord(p.X), Chunk2D.ToChunkCoord(p.Y)));
+                        if (p.Type == StructureKind.WoodChest)
+                        {
+                            onChestPlaced?.Invoke(p.X, p.Y, plots[i].Role);
+                        }
                     }
                 }
             }

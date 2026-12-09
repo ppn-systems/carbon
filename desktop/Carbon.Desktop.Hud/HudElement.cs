@@ -59,9 +59,6 @@ internal enum HudElement : byte
     /// <summary>Top-centre banner announcing nocturnal world events such as Blood Moon (ADR-068).</summary>
     WorldEventBanner,
 
-    /// <summary>The first-session coach-mark above the vitals (<c>resources/ui/onboarding.json</c>).</summary>
-    OnboardingHint,
-
     /// <summary>The server link banner at the top centre while reconnecting, offline or signed out.</summary>
     ConnectionBanner,
 

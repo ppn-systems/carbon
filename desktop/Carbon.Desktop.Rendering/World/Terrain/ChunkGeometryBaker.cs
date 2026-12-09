@@ -8,6 +8,7 @@ using Carbon.Desktop.VectorArt.Biomes;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Procedural;
 using Carbon.Maps.Biomes;
+using Carbon.Maps.Building.Storage;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;
 using Carbon.Maps.Streaming;
@@ -434,6 +435,16 @@ internal sealed partial class ChunkGeometryBaker
             case StructureCategory.Furniture:
             case StructureCategory.None:
             default:
+                if (structure.Type == StructureKind.WoodChest && !structure.IsDestroyed)
+                {
+                    ChestPair pair = ChestPairing.Resolve(world.Buildings, wtx, wty);
+                    if (pair.IsDouble)
+                    {
+                        SmartStructureBaker.BakeDoubleChestHalf(builder, x, y, s, pair.RequestedHalf);
+                        break;
+                    }
+                }
+
                 if (art is not null && art.TryGetStructure((byte)structure.Type, out CompiledStructureArt? structArt))
                 {
                     ReadOnlySpan<CompiledVectorShape> shapes = structure.DoorState == DoorState.Open && structArt.OpenShapes.Length > 0

@@ -26,11 +26,10 @@ public sealed class FurnaceWindowTextTests
         FurnaceModalWidget.SecondsLeft(View(isLit: false, progress: 2f, smelt: 5f), s_at).Should().Be(-1);
 
     [Fact]
-    public void Captions_SitBesideTheSlotsAndTheHintInsideTheCard()
+    public void Captions_SitBesideTheSlotsAndCardsFitPanel()
     {
         FurnaceLayout.SideCaptionRect(FurnaceLayout.InputRect(0f, 0f)).Right.Should().BeLessThanOrEqualTo(FurnaceLayout.InputRect(0f, 0f).X);
-        FurnaceLayout.HintRect(0f, 0f).Y.Should().BeGreaterThanOrEqualTo(FurnaceLayout.FuelRect(0f, 0f).Bottom, "the how-to line must not cover the fuel slot");
-        FurnaceLayout.HintRect(0f, 0f).Bottom.Should().BeLessThanOrEqualTo(FurnaceLayout.FurnaceCard(0f, 0f).Bottom);
+        FurnaceLayout.FuelRect(0f, 0f).Bottom.Should().BeLessThanOrEqualTo(FurnaceLayout.FurnaceCard(0f, 0f).Bottom);
         FurnaceLayout.BagCard(0f, 0f).Y.Should().BeGreaterThan(FurnaceLayout.FurnaceCard(0f, 0f).Bottom);
         FurnaceLayout.BagCard(0f, 0f).Bottom.Should().BeLessThanOrEqualTo(FurnaceLayout.PanelH);
     }

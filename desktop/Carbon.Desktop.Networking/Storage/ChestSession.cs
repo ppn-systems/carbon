@@ -24,7 +24,7 @@ namespace Carbon.Desktop.Networking.Storage;
 /// <param name="tcp">Gets the TCP session while the world session is ready, else <see langword="null"/>.</param>
 public sealed class ChestSession(Func<TcpSession?> tcp) : IChestSession
 {
-    private const int DefaultCapacity = 18;
+    private const int DefaultCapacity = 27;
 
     private readonly Func<TcpSession?> _tcp = tcp ?? throw new ArgumentNullException(nameof(tcp));
     private ChestView? _active;

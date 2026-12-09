@@ -46,6 +46,7 @@ internal sealed class SettlementNpcSpawner
     private readonly VillageMaterializer? _villages;
     private readonly ISet<long>? _dirtyChunks;
     private readonly NpcCatalog _npcs;
+    private readonly Func<int, int, VillageBuildingRole, int, int, int, bool>? _onVillageChestPlaced;
     private bool _skyhavenHubSpawned;
 
     /// <summary>Initializes a new instance of the <see cref="SettlementNpcSpawner"/> class.</summary>
@@ -62,11 +63,13 @@ internal sealed class SettlementNpcSpawner
         uint npcLayer,
         VillageMaterializer? villages = null,
         ISet<long>? dirtyChunks = null,
-        NpcCatalog? npcs = null)
+        NpcCatalog? npcs = null,
+        Func<int, int, VillageBuildingRole, int, int, int, bool>? onVillageChestPlaced = null)
     {
         _villages = villages;
         _dirtyChunks = dirtyChunks;
         _npcs = npcs ?? NpcCatalog.Embedded;
+        _onVillageChestPlaced = onVillageChestPlaced;
         _simulation = simulation ?? throw new ArgumentNullException(nameof(simulation));
         _chunkWorld = chunkWorld ?? throw new ArgumentNullException(nameof(chunkWorld));
         _actors = actors ?? throw new ArgumentNullException(nameof(actors));
@@ -102,7 +105,20 @@ internal sealed class SettlementNpcSpawner
         (int sx, int sy) = VillageMaterializer.SiteOfChunk(chunkX, chunkY);
         if (_builtSites.Add(Chunk2D.PackKey(sx, sy)))
         {
-            _ = _villages.Materialize(sx, sy, _dirtyChunks);
+            int seededInSite = 0;
+            _ = _villages.Materialize(
+                sx,
+                sy,
+                _dirtyChunks,
+                _onVillageChestPlaced is null
+                    ? null
+                    : (tx, ty, role) =>
+                    {
+                        if (_onVillageChestPlaced(tx, ty, role, sx, sy, seededInSite))
+                        {
+                            seededInSite++;
+                        }
+                    });
         }
     }
 

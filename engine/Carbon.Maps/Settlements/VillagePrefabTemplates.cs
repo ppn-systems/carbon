@@ -24,7 +24,6 @@ internal static class VillagePrefabTemplates
         VillageFurniture[] furniture =
         [
             new(StructureKind.MarketStall, mirror ? 2 : 1, 1, StructureRotation.North),
-            new(StructureKind.WoodChest, mirror ? 4 : 0, 2, StructureRotation.North),
         ];
         return new VillageBuildingTemplate("stall", VillageBuildingRole.Stall, W, H, cells, furniture, (mirror ? 2 : 1, 0), 0);
     }
@@ -62,7 +61,7 @@ internal static class VillagePrefabTemplates
         [
             new(StructureKind.WoodChest, 1, 1, StructureRotation.North),
             new(StructureKind.WoodTable, 3, 1, StructureRotation.North),
-            new(StructureKind.WoodChest, 5, 1, StructureRotation.North),
+            new(StructureKind.WoodShelf, 5, 1, StructureRotation.North),
             new(StructureKind.MarketStall, 1, 5, StructureRotation.North),
         ];
         return new VillageBuildingTemplate("ore-exchange-7x6", VillageBuildingRole.OreExchange, W, H, cells, furniture, (1, 4), 1);

@@ -145,15 +145,6 @@ internal static partial class LocalizationStore
             }
         }
 
-        // resources/ui/onboarding.json names the text of every first-session hint.
-        using (JsonDocument onboarding = JsonDocument.Parse(File.ReadAllText(Path.Combine(RepositoryLayout.Root, "resources", "ui", "onboarding.json"))))
-        {
-            foreach (JsonElement hint in onboarding.RootElement.GetProperty("hints").EnumerateArray())
-            {
-                keys.Add(hint.GetProperty("text").GetString()!);
-            }
-        }
-
         foreach (Carbon.Maps.Biomes.BiomeKind biome in Enum.GetValues<Carbon.Maps.Biomes.BiomeKind>())
         {
             keys.Add(GameText.BiomeKey(biome));

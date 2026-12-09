@@ -41,6 +41,8 @@ internal sealed class ConstructionService
     private readonly Func<int, int, (int Offset, int Count)> _appendTileRecipients;
     private readonly GroundDropSink _groundDrops;
     private readonly Action<int, int, StructureTile> _onDoorChanged;
+    private Action<int, int>? _onStructureRemoved;
+    private Action<int, int, StructureKind>? _onStructureCompleted;
 
     /// <summary>Initializes a new instance of the <see cref="ConstructionService"/> class.</summary>
     public ConstructionService(
@@ -72,6 +74,13 @@ internal sealed class ConstructionService
 
     /// <summary>Gets the shared build and door permission table.</summary>
     public BuildPermissionTable Permissions => _permissions;
+
+    /// <summary>Registers world callbacks invoked immediately when a constructed structure completes or is removed.</summary>
+    public void SetStructureLifecycleCallbacks(Action<int, int>? onStructureRemoved, Action<int, int, StructureKind>? onStructureCompleted)
+    {
+        _onStructureRemoved = onStructureRemoved;
+        _onStructureCompleted = onStructureCompleted;
+    }
 
     /// <summary>Converts a build result into the command outcome reported to the client.</summary>
     public static WorldMutationOutcome ToOutcome(in BuildMutationOutcome result, uint revision) =>
@@ -184,6 +193,7 @@ internal sealed class ConstructionService
             if (result.IsSuccess && result.Stage == ConstructionStage.Removed)
             {
                 this.QueueFootprintStructureChanges(result);
+                this.NotifyFootprintRemoved(in result);
             }
             else if (result.IsSuccess)
             {
@@ -240,6 +250,7 @@ internal sealed class ConstructionService
         {
             this.MarkFootprintDirty(result);
             this.QueueFootprintStructureChanges(result);
+            this.NotifyFootprintRemoved(in result);
             if (job.Kind != BuildJobKind.None && job.TileX == result.AnchorX && job.TileY == result.AnchorY)
             {
                 job.Kind = BuildJobKind.None;
@@ -298,6 +309,7 @@ internal sealed class ConstructionService
             if (result.Stage == ConstructionStage.Removed)
             {
                 this.QueueConstructionChange(result.AnchorX, result.AnchorY, StructureKind.None, StructureRotation.North, ConstructionStage.Removed, result.Width, result.Height, 0f, isDeconstruction: true);
+                this.NotifyFootprintRemoved(in result);
             }
         }
 
@@ -357,6 +369,7 @@ internal sealed class ConstructionService
             {
                 // Clears a deconstruction bar that may be showing on the destroyed structure.
                 this.QueueConstructionChange(result.AnchorX, result.AnchorY, StructureKind.None, StructureRotation.North, ConstructionStage.Removed, result.Width, result.Height, 0f, isDeconstruction: true);
+                this.NotifyFootprintRemoved(in result);
             }
         }
 
@@ -418,6 +431,11 @@ internal sealed class ConstructionService
             this.MarkFootprintDirty(result);
             this.QueueFootprintStructureChanges(result);
             this.QueueConstructionChange(result.AnchorX, result.AnchorY, StructureKind.None, StructureRotation.North, ConstructionStage.Removed, result.Width, result.Height, 1f, isDeconstruction: false);
+            if (_chunkWorld.Buildings.TryGetStructure(result.AnchorX, result.AnchorY, out StructureTile built))
+            {
+                _onStructureCompleted?.Invoke(result.AnchorX, result.AnchorY, built.Type);
+            }
+
             this.AdvanceToNextQueuedSite(job);
             return true;
         }
@@ -460,6 +478,7 @@ internal sealed class ConstructionService
             this.MarkFootprintDirty(result);
             this.QueueFootprintStructureChanges(result);
             this.QueueConstructionChange(result.AnchorX, result.AnchorY, type, StructureRotation.North, ConstructionStage.Removed, result.Width, result.Height, 1f, isDeconstruction: true);
+            this.NotifyFootprintRemoved(in result);
             job.Kind = BuildJobKind.None;
             return true;
         }
@@ -583,6 +602,24 @@ internal sealed class ConstructionService
             (byte)(Math.Clamp(width, 1, 15) | (Math.Clamp(height, 1, 15) << 4)),
             Math.Clamp(progress, 0f, 1f),
             isDeconstruction));
+    }
+
+    private void NotifyFootprintRemoved(in BuildMutationOutcome result)
+    {
+        if (_onStructureRemoved is not { } callback)
+        {
+            return;
+        }
+
+        int width = Math.Max(1, result.Width);
+        int height = Math.Max(1, result.Height);
+        for (int dy = 0; dy < height; dy++)
+        {
+            for (int dx = 0; dx < width; dx++)
+            {
+                callback(result.AnchorX + dx, result.AnchorY + dy);
+            }
+        }
     }
 
     private void MarkFootprintDirty(in BuildMutationOutcome result)

@@ -5,13 +5,16 @@ using System;
 namespace Carbon.Maps.Building.Storage;
 
 /// <summary>
-/// What one placed storage chest holds (ADR-072): 18 item slots persisted with the chunk the chest stands in
+/// What one placed storage chest holds (ADR-072): 27 item slots persisted with the chunk the chest stands in
 /// (<see cref="Streaming.ChunkDelta.Chests"/>) and never replicated inside chunk packets.
 /// </summary>
 public sealed class ChestState
 {
     /// <summary>Fixed number of item slots inside one chest.</summary>
-    public const int SlotCount = 18;
+    public const int SlotCount = 27;
+
+    /// <summary>Combined number of item slots inside a paired double chest.</summary>
+    public const int DoubleSlotCount = SlotCount * 2;
 
     private readonly StoredItemSlot[] _slots = new StoredItemSlot[SlotCount];
 
@@ -54,7 +57,7 @@ public sealed class ChestState
     }
 
     /// <summary>Gets the slot at <paramref name="index"/>.</summary>
-    /// <param name="index">Zero-based slot index (<c>0..17</c>).</param>
+    /// <param name="index">Zero-based slot index (<c>0..26</c>).</param>
     /// <returns>The stored item stack, or <see cref="StoredItemSlot.Empty"/>.</returns>
     public StoredItemSlot GetSlot(int index)
     {
@@ -64,7 +67,7 @@ public sealed class ChestState
     }
 
     /// <summary>Sets the slot at <paramref name="index"/>.</summary>
-    /// <param name="index">Zero-based slot index (<c>0..17</c>).</param>
+    /// <param name="index">Zero-based slot index (<c>0..26</c>).</param>
     /// <param name="slot">The new item stack.</param>
     public void SetSlot(int index, in StoredItemSlot slot)
     {

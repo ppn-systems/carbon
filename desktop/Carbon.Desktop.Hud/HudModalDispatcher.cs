@@ -86,7 +86,8 @@ internal sealed class HudModalDispatcher(
 
             case HudModalKind.Chest:
                 {
-                    (float ox, float oy) = ChestLayout.Origin(viewportWidth, viewportHeight);
+                    int capacity = (state.DisplayedChest ?? state.Chest)?.Capacity ?? ChestLayout.SingleChestSlots;
+                    (float ox, float oy) = ChestLayout.Origin(viewportWidth, viewportHeight, capacity);
                     return ChestLayout.CloseRect(ox, oy).Contains(mousePos);
                 }
 
@@ -125,7 +126,7 @@ internal sealed class HudModalDispatcher(
             HudModalKind.Trade => TradeModalWidget.ContainsPoint(mousePos, viewportWidth, viewportHeight),
             HudModalKind.Repair => RepairModalWidget.ContainsPoint(mousePos, viewportWidth, viewportHeight),
             HudModalKind.Furnace => FurnaceLayout.Contains(mousePos, viewportWidth, viewportHeight),
-            HudModalKind.Chest => ChestLayout.Contains(mousePos, viewportWidth, viewportHeight),
+            HudModalKind.Chest => ChestLayout.Contains(mousePos, viewportWidth, viewportHeight, (state.DisplayedChest ?? state.Chest)?.Capacity ?? ChestLayout.SingleChestSlots),
             HudModalKind.PlayerTrade => PlayerTradeLayout.Contains(mousePos, viewportWidth, viewportHeight),
             HudModalKind.Social => SocialModalLayout.ContainsPoint(mousePos, viewportWidth, viewportHeight),
             HudModalKind.None or _ => false,

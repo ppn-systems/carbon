@@ -50,9 +50,9 @@ internal sealed partial class WorldOutboundSink
         pkt.Status = status.Status;
         pkt.TileX = status.TileX;
         pkt.TileY = status.TileY;
-        pkt.Capacity = ChestState.SlotCount;
+        pkt.Capacity = status.Capacity > 0 ? status.Capacity : (byte)ChestState.SlotCount;
 
-        int occupied = status.Chest?.OccupiedCount ?? 0;
+        int occupied = (status.Primary?.OccupiedCount ?? 0) + (status.Secondary?.OccupiedCount ?? 0);
         if (occupied == 0)
         {
             ClearChestPacketArrays(pkt);
@@ -68,25 +68,15 @@ internal sealed partial class WorldOutboundSink
         ulong[] enchantLines = new ulong[occupied];
         byte[] enchantCounts = new byte[occupied];
 
-        ReadOnlySpan<StoredItemSlot> slots = status.Chest!.Slots;
         int k = 0;
-        for (int i = 0; i < slots.Length && k < occupied; i++)
+        if (status.Primary is not null)
         {
-            StoredItemSlot s = slots[i];
-            if (s.IsEmpty)
-            {
-                continue;
-            }
+            k = WriteHalfSlots(status.Primary.Slots, slotOffset: 0, k, occupied, slotIndices, itemIds, quantities, durabilities, upgradeLevels, freshnessSeconds, enchantLines, enchantCounts);
+        }
 
-            slotIndices[k] = (byte)i;
-            itemIds[k] = s.ItemId;
-            quantities[k] = s.Quantity;
-            durabilities[k] = s.Durability;
-            upgradeLevels[k] = s.UpgradeLevel;
-            freshnessSeconds[k] = s.FreshnessSeconds;
-            enchantLines[k] = s.EnchantLines;
-            enchantCounts[k] = s.EnchantCount;
-            k++;
+        if (status.Secondary is not null)
+        {
+            _ = WriteHalfSlots(status.Secondary.Slots, slotOffset: ChestState.SlotCount, k, occupied, slotIndices, itemIds, quantities, durabilities, upgradeLevels, freshnessSeconds, enchantLines, enchantCounts);
         }
 
         pkt.SlotIndices = slotIndices;
@@ -97,6 +87,42 @@ internal sealed partial class WorldOutboundSink
         pkt.FreshnessSeconds = freshnessSeconds;
         pkt.EnchantLines = enchantLines;
         pkt.EnchantCounts = enchantCounts;
+    }
+
+    private static int WriteHalfSlots(
+        ReadOnlySpan<StoredItemSlot> slots,
+        int slotOffset,
+        int k,
+        int occupied,
+        byte[] slotIndices,
+        ushort[] itemIds,
+        int[] quantities,
+        float[] durabilities,
+        byte[] upgradeLevels,
+        float[] freshnessSeconds,
+        ulong[] enchantLines,
+        byte[] enchantCounts)
+    {
+        for (int i = 0; i < slots.Length && k < occupied; i++)
+        {
+            StoredItemSlot s = slots[i];
+            if (s.IsEmpty)
+            {
+                continue;
+            }
+
+            slotIndices[k] = (byte)(slotOffset + i);
+            itemIds[k] = s.ItemId;
+            quantities[k] = s.Quantity;
+            durabilities[k] = s.Durability;
+            upgradeLevels[k] = s.UpgradeLevel;
+            freshnessSeconds[k] = s.FreshnessSeconds;
+            enchantLines[k] = s.EnchantLines;
+            enchantCounts[k] = s.EnchantCount;
+            k++;
+        }
+
+        return k;
     }
 
     private static void ClearChestPacketArrays(ChestStatus pkt)

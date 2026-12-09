@@ -25,8 +25,9 @@ using Carbon.Maps.Building.Structures;
 namespace Carbon.Desktop.Hud.Storage;
 
 /// <summary>
-/// Draws the 18-slot storage chest modal (ADR-072) from the server's latest <see cref="ChestView"/> and the local
-/// player's bag, supporting click-to-transfer and drag-between-slots without holding mutable static state.
+/// Draws the 27-slot single or 54-slot double storage chest modal (ADR-072) from the server's latest
+/// <see cref="ChestView"/> and the local player's bag, supporting click-to-transfer and drag-between-slots without
+/// holding mutable static state.
 /// </summary>
 public static class ChestModalWidget
 {
@@ -56,7 +57,8 @@ public static class ChestModalWidget
 
         Span<ItemSlot> bag = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
         inventory.CopyInventorySlots(bag);
-        (float ox, float oy) = ChestLayout.Origin(viewportWidth, viewportHeight);
+        int capacity = chest.Capacity;
+        (float ox, float oy) = ChestLayout.Origin(viewportWidth, viewportHeight, capacity);
 
         geometryBatch.Begin(screenProj);
         geometryBatch.FillRectangle(new RectangleF(0f, 0f, viewportWidth, viewportHeight), new ColorRgba(4, 6, 12, ModalTransition.ScaleAlpha(138, backdropFade)));
@@ -87,18 +89,19 @@ public static class ChestModalWidget
         float oy,
         Vector2? mouse)
     {
-        skin.DrawWindow(spriteBatch, new RectangleF(ox, oy, ChestLayout.PanelW, ChestLayout.PanelH), UiPalette.BorderOuter, bodyAlpha: 246);
-        skin.DrawCard(spriteBatch, ChestLayout.ChestCard(ox, oy), UiPalette.BorderSubtle, bodyAlpha: 236);
-        skin.DrawCard(spriteBatch, ChestLayout.BagCard(ox, oy), UiPalette.BorderSubtle, bodyAlpha: 236);
+        int capacity = chest.Capacity;
+        skin.DrawWindow(spriteBatch, new RectangleF(ox, oy, ChestLayout.PanelW, ChestLayout.PanelHeight(capacity)), UiPalette.BorderOuter, bodyAlpha: 246);
+        skin.DrawCard(spriteBatch, ChestLayout.ChestCard(ox, oy, capacity), UiPalette.BorderSubtle, bodyAlpha: 236);
+        skin.DrawCard(spriteBatch, ChestLayout.BagCard(ox, oy, capacity), UiPalette.BorderSubtle, bodyAlpha: 236);
 
         RectangleF close = ChestLayout.CloseRect(ox, oy);
         bool hoverClose = mouse.HasValue && close.Contains(mouse.Value);
         skin.DrawButton(spriteBatch, in close, hoverClose ? UiPalette.DangerHoverFill : UiPalette.DangerFill, UiPalette.DangerBorder);
 
-        int chestSlots = Math.Min(ChestLayout.ChestSlots, chest.Slots.Length);
+        int chestSlots = Math.Min(ChestLayout.ChestSlots(capacity), chest.Slots.Length);
         for (int i = 0; i < chestSlots; i++)
         {
-            RectangleF rect = ChestLayout.ChestSlotRect(ox, oy, i);
+            RectangleF rect = ChestLayout.ChestSlotRect(ox, oy, i, capacity);
             bool hover = mouse.HasValue && rect.Contains(mouse.Value);
             bool occupied = !chest.Slots[i].IsEmpty;
             ColorRgba fill = i == dragChestSlot ? UiPalette.SlotSelectedFill : (hover && (occupied || dragBagSlot >= 0)) ? UiPalette.SlotHoverFill : UiPalette.SlotFill;
@@ -108,7 +111,7 @@ public static class ChestModalWidget
 
         for (int i = 0; i < PlayerInventoryLayout.BagLimit; i++)
         {
-            RectangleF rect = ChestLayout.BagRect(ox, oy, i);
+            RectangleF rect = ChestLayout.BagRect(ox, oy, i, capacity);
             bool hover = mouse.HasValue && rect.Contains(mouse.Value);
             bool occupied = !bag[i].IsEmpty;
             ColorRgba fill = i == dragBagSlot ? UiPalette.SlotSelectedFill : (hover && (occupied || dragChestSlot >= 0)) ? UiPalette.SlotHoverFill : UiPalette.SlotFill;
@@ -136,12 +139,14 @@ public static class ChestModalWidget
 
         UiGlyphs.DrawClose(batch, ChestLayout.CloseRect(ox, oy), UiPalette.TextPrimary);
 
-        int chestSlots = Math.Min(ChestLayout.ChestSlots, chest.Slots.Length);
+        int capacity = chest.Capacity;
+        float iconSize = chest.IsDouble ? 28f : 32f;
+        int chestSlots = Math.Min(ChestLayout.ChestSlots(capacity), chest.Slots.Length);
         for (int i = 0; i < chestSlots; i++)
         {
             if (i != dragChestSlot && !chest.Slots[i].IsEmpty)
             {
-                DrawSlotItem(batch, art, ChestLayout.ChestSlotRect(ox, oy, i), chest.Slots[i].ItemId, 32f);
+                DrawSlotItem(batch, art, ChestLayout.ChestSlotRect(ox, oy, i, capacity), chest.Slots[i].ItemId, iconSize);
             }
         }
 
@@ -149,7 +154,7 @@ public static class ChestModalWidget
         {
             if (i != dragBagSlot && !bag[i].IsEmpty)
             {
-                DrawSlotItem(batch, art, ChestLayout.BagRect(ox, oy, i), bag[i].ItemId, 32f);
+                DrawSlotItem(batch, art, ChestLayout.BagRect(ox, oy, i, capacity), bag[i].ItemId, iconSize);
             }
         }
 
@@ -199,15 +204,16 @@ public static class ChestModalWidget
     {
         ColorRgba black = UiPalette.TextOutline;
         RectangleF titleRect = ChestLayout.TitleRect(ox, oy);
-        string title = NineSliceUiSkin.TruncateToWidth(font, GameText.Get("structure.wood_chest"), titleRect.Width, 1.0f);
+        string title = NineSliceUiSkin.TruncateToWidth(font, GameText.Get(chest.IsDouble ? "chest.double_title" : "structure.wood_chest"), titleRect.Width, 1.0f);
         spriteBatch.DrawOutlinedString(font, title, new Vector2(titleRect.X, titleRect.Y), UiPalette.TextWarm, black, 1, 1.0f);
 
-        int chestSlots = Math.Min(ChestLayout.ChestSlots, chest.Slots.Length);
+        int capacity = chest.Capacity;
+        int chestSlots = Math.Min(ChestLayout.ChestSlots(capacity), chest.Slots.Length);
         for (int i = 0; i < chestSlots; i++)
         {
             if (i != dragChestSlot && !chest.Slots[i].IsEmpty && chest.Slots[i].Quantity > 1)
             {
-                DrawCount(spriteBatch, font, chest.Slots[i].Quantity, ChestLayout.ChestSlotRect(ox, oy, i), black);
+                DrawCount(spriteBatch, font, chest.Slots[i].Quantity, ChestLayout.ChestSlotRect(ox, oy, i, capacity), black);
             }
         }
 
@@ -215,19 +221,9 @@ public static class ChestModalWidget
         {
             if (i != dragBagSlot && !bag[i].IsEmpty && bag[i].Quantity > 1)
             {
-                DrawCount(spriteBatch, font, bag[i].Quantity, ChestLayout.BagRect(ox, oy, i), black);
+                DrawCount(spriteBatch, font, bag[i].Quantity, ChestLayout.BagRect(ox, oy, i, capacity), black);
             }
         }
-
-        RectangleF hint = ChestLayout.HintRect(ox, oy);
-        NineSliceUiSkin.DrawCenteredText(
-            spriteBatch,
-            font,
-            NineSliceUiSkin.TruncateToWidth(font, GameText.Get("chest.hint"), hint.Width, 0.85f),
-            hint,
-            UiPalette.TextMuted,
-            black,
-            0.85f);
 
         if (TryGetHoveredName(inventory, chest, bag, dragBagSlot, dragChestSlot, ox, oy, mouse, out string? name, out RectangleF card, font))
         {
@@ -275,10 +271,11 @@ public static class ChestModalWidget
         }
 
         Vector2 m = mouse.Value;
-        int chestSlots = Math.Min(ChestLayout.ChestSlots, chest.Slots.Length);
+        int capacity = chest.Capacity;
+        int chestSlots = Math.Min(ChestLayout.ChestSlots(capacity), chest.Slots.Length);
         for (int i = 0; i < chestSlots; i++)
         {
-            RectangleF rect = ChestLayout.ChestSlotRect(ox, oy, i);
+            RectangleF rect = ChestLayout.ChestSlotRect(ox, oy, i, capacity);
             if (!chest.Slots[i].IsEmpty && rect.Contains(m))
             {
                 name = inventory.Items.GetDisplayName(chest.Slots[i].ItemId);
@@ -290,7 +287,7 @@ public static class ChestModalWidget
 
         for (int i = 0; i < PlayerInventoryLayout.BagLimit; i++)
         {
-            RectangleF rect = ChestLayout.BagRect(ox, oy, i);
+            RectangleF rect = ChestLayout.BagRect(ox, oy, i, capacity);
             if (!bag[i].IsEmpty && rect.Contains(m))
             {
                 name = inventory.Items.GetDisplayName(bag[i].ItemId);

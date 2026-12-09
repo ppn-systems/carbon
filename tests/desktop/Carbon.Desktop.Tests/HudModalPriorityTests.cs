@@ -295,7 +295,7 @@ public sealed class HudModalPriorityTests : IDisposable
                 state.Furnace = Furnace();
                 break;
             case HudModalKind.Chest:
-                state.Chest = new ChestView(0, 0, 18, new ItemSlot[18]);
+                state.Chest = new ChestView(0, 0, 27, new ItemSlot[27]);
                 break;
             case HudModalKind.PlayerTrade:
                 state.PlayerTrade = new PlayerTradeView(1u, PlayerTradePhase.Open, 2UL, "Partner", 0u, DateTimeOffset.UnixEpoch, false, false, false, false, 0L, 0L, [], []);
