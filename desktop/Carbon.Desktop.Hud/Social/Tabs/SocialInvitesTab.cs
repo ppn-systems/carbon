@@ -25,7 +25,23 @@ namespace Carbon.Desktop.Hud.Social.Tabs;
 /// </summary>
 internal sealed class SocialInvitesTab
 {
+    private const int CachedRowCapacity = 16;
+
     private readonly List<ChatLine> _offers = new(16);
+    private readonly CachedText[] _offerHeadlines = CreateCachedTexts(CachedRowCapacity);
+    private readonly CachedText[] _offerSubs = CreateCachedTexts(CachedRowCapacity);
+    private readonly CachedLabel<(ushort Level, byte ClassId, long Bucket, int Version)>[] _appSubs = CachedLabel<(ushort Level, byte ClassId, long Bucket, int Version)>.Rows(CachedRowCapacity);
+
+    private static CachedText[] CreateCachedTexts(int count)
+    {
+        CachedText[] array = new CachedText[count];
+        for (int i = 0; i < count; i++)
+        {
+            array[i] = new CachedText();
+        }
+
+        return array;
+    }
 
     public int CollectOpenOffers(ChatLog log, List<ChatLine> output)
     {
@@ -312,12 +328,18 @@ internal sealed class SocialInvitesTab
 
                 string a0 = line.Args.Length > 0 ? line.Args[0] : string.Empty;
                 string a1 = line.Args.Length > 1 ? line.Args[1] : string.Empty;
-                string headline = line.NoticeKind == SystemNoticeKind.FriendInvite
-                    ? GameText.Format("social.invites.friend_from", new TextArg("name", a0))
-                    : GameText.Format("social.invites.guild_from", new TextArg("guild", a1));
+                string headline = r < CachedRowCapacity
+                    ? (line.NoticeKind == SystemNoticeKind.FriendInvite
+                        ? _offerHeadlines[r].Format("social.invites.friend_from", new TextArg("name", a0))
+                        : _offerHeadlines[r].Format("social.invites.guild_from", new TextArg("guild", a1)))
+                    : (line.NoticeKind == SystemNoticeKind.FriendInvite
+                        ? GameText.Format("social.invites.friend_from", new TextArg("name", a0))
+                        : GameText.Format("social.invites.guild_from", new TextArg("guild", a1)));
                 string sub = line.NoticeKind == SystemNoticeKind.FriendInvite
                     ? GameText.Get("social.invites.friend_sub")
-                    : GameText.Format("social.invites.guild_sub", new TextArg("name", a0));
+                    : (r < CachedRowCapacity
+                        ? _offerSubs[r].Format("social.invites.guild_sub", new TextArg("name", a0))
+                        : GameText.Format("social.invites.guild_sub", new TextArg("name", a0)));
 
                 NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, ui, headline.AsSpan(), new Vector2(MathF.Floor(rowRect.X + 8f), MathF.Floor(rowRect.Y + 5f)), maxW, UiPalette.TextPrimary, UiPalette.TextOutline, UiMetrics.BodyScale);
                 NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, cap, sub.AsSpan(), new Vector2(MathF.Floor(rowRect.X + 8f), MathF.Floor(rowRect.Y + 25f)), maxW, UiPalette.TextMuted, UiPalette.TextOutline, 1f);
@@ -360,7 +382,9 @@ internal sealed class SocialInvitesTab
             float maxW = Math.Max(40f, acceptRect.X - rowRect.X - 24f);
 
             NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, ui, app.Name.AsSpan(), new Vector2(MathF.Floor(rowRect.X + 20f), MathF.Floor(rowRect.Y + 5f)), maxW, app.Online ? UiPalette.TextPrimary : UiPalette.TextMuted, UiPalette.TextOutline, UiMetrics.BodyScale);
-            string sub = $"{SocialTimeFormatter.LevelAndClass(app.Level, app.ClassId)} · {SocialTimeFormatter.FormatLastOnline(app.AppliedUnixSeconds, nowUtc)}";
+            string sub = r < CachedRowCapacity
+                ? _appSubs[r].Get((app.Level, app.ClassId, SocialTimeFormatter.LastOnlineBucket(app.AppliedUnixSeconds, nowUtc), GameText.Current.Version), _ => $"{SocialTimeFormatter.LevelAndClass(app.Level, app.ClassId)} · {SocialTimeFormatter.FormatLastOnline(app.AppliedUnixSeconds, nowUtc)}")
+                : $"{SocialTimeFormatter.LevelAndClass(app.Level, app.ClassId)} · {SocialTimeFormatter.FormatLastOnline(app.AppliedUnixSeconds, nowUtc)}";
             NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, cap, sub.AsSpan(), new Vector2(MathF.Floor(rowRect.X + 20f), MathF.Floor(rowRect.Y + 25f)), maxW, UiPalette.TextMuted, UiPalette.TextOutline, 1f);
 
             SocialSkinPrimitives.DrawCenteredText(spriteBatch, cap, GameText.Get("social.invites.accept"), in acceptRect, UiPalette.ConfirmBorder);

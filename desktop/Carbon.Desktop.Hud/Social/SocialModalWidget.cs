@@ -30,6 +30,11 @@ internal sealed class SocialModalWidget(SocialModalState state)
     private readonly SocialGuildBrowserTab _browser = new();
     private readonly SocialInvitesTab _invites = new();
     private readonly SocialBlockedTab _blocked = new();
+    private readonly CachedText _friendsTabText = new();
+    private readonly CachedText _invitesTabText = new();
+    private readonly CachedText _blockedTabText = new();
+    private readonly CachedLabel<string> _guildTabTag = new();
+    private readonly string[] _tabLabelsScratch = new string[4];
 
     private ISocialSession? _social;
     private IChatSession? _chatSession;
@@ -377,20 +382,19 @@ internal sealed class SocialModalWidget(SocialModalState state)
             1f);
 
         int inviteCount = _invites.CountPendingBadges(snap, chat);
-        string friendsTabText = snap.Friends.Count > 0
-            ? GameText.Format("social.tab.friends_count", new TextArg("online", snap.FriendsOnline), new TextArg("total", snap.Friends.Count))
+        _tabLabelsScratch[0] = snap.Friends.Count > 0
+            ? _friendsTabText.Format("social.tab.friends_count", new TextArg("online", snap.FriendsOnline), new TextArg("total", snap.Friends.Count))
             : GameText.Get("social.tab.friends");
-        string guildTabText = snap.InGuild
-            ? $"[{snap.GuildTag}]"
+        _tabLabelsScratch[1] = snap.InGuild
+            ? _guildTabTag.Get(snap.GuildTag, static tag => $"[{tag}]")
             : GameText.Get("social.tab.guild_browser");
-        string invitesTabText = inviteCount > 0
-            ? GameText.Format("social.tab.invites_count", new TextArg("count", inviteCount))
+        _tabLabelsScratch[2] = inviteCount > 0
+            ? _invitesTabText.Format("social.tab.invites_count", new TextArg("count", inviteCount))
             : GameText.Get("social.tab.invites");
-        string blockedTabText = snap.BlockedPlayersOrEmpty.Count > 0
-            ? GameText.Format("social.tab.blocked_count", new TextArg("count", snap.BlockedPlayersOrEmpty.Count))
+        _tabLabelsScratch[3] = snap.BlockedPlayersOrEmpty.Count > 0
+            ? _blockedTabText.Format("social.tab.blocked_count", new TextArg("count", snap.BlockedPlayersOrEmpty.Count))
             : GameText.Get("social.tab.blocked");
 
-        ReadOnlySpan<string> tabLabels = [friendsTabText, guildTabText, invitesTabText, blockedTabText];
         for (int i = 0; i < 4; i++)
         {
             RectangleF tr = SocialModalLayout.TabRect(window, scale, i);
@@ -398,7 +402,7 @@ internal sealed class SocialModalWidget(SocialModalState state)
             SocialSkinPrimitives.DrawCenteredText(
                 spriteBatch,
                 fonts.Ui,
-                tabLabels[i],
+                _tabLabelsScratch[i],
                 in tr,
                 active ? UiPalette.TextWarm : UiPalette.TextMuted,
                 UiMetrics.BodyScale);

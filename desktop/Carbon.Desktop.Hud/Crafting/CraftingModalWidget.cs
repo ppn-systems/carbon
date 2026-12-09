@@ -417,14 +417,12 @@ internal sealed class CraftingModalWidget
             RectangleF tRect = GetFilterTabRect(in layout, t);
             ColorRgba tc = t == _activeTab ? UiPalette.TextWarm : UiPalette.TextPrimary;
             float tabScale = 0.86f * layout.TextScale;
-            string tabText = NineSliceUiSkin.TruncateToWidth(font, GameText.Get(s_tabLabels[t]), tRect.Width - MathF.Round(6f * s), tabScale);
-            NineSliceUiSkin.DrawCenteredText(spriteBatch, font, tabText, in tRect, tc, black, tabScale);
+            NineSliceUiSkin.DrawCenteredTruncatedText(spriteBatch, font, GameText.Get(s_tabLabels[t]), in tRect, tRect.Width - MathF.Round(6f * s), tc, black, tabScale);
         }
 
         RectangleF filterRect = GetCraftableFilterRect(in layout);
         float filterScale = 0.86f * layout.TextScale;
-        string filterLabel = NineSliceUiSkin.TruncateToWidth(font, GameText.Get(_craftableOnly ? "craft.filter.ready" : "craft.filter.all"), filterRect.Width - MathF.Round(6f * s), filterScale);
-        NineSliceUiSkin.DrawCenteredText(spriteBatch, font, filterLabel, in filterRect, _craftableOnly ? UiPalette.ConfirmBorder : UiPalette.TextPrimary, black, filterScale);
+        NineSliceUiSkin.DrawCenteredTruncatedText(spriteBatch, font, GameText.Get(_craftableOnly ? "craft.filter.ready" : "craft.filter.all"), in filterRect, filterRect.Width - MathF.Round(6f * s), _craftableOnly ? UiPalette.ConfirmBorder : UiPalette.TextPrimary, black, filterScale);
 
         NineSliceUiSkin.DrawCenteredText(spriteBatch, font, "^", GetScrollUpRect(in layout), UiPalette.TextPrimary, black, layout.TextScale);
         NineSliceUiSkin.DrawCenteredText(spriteBatch, font, "v", GetScrollDownRect(in layout), UiPalette.TextPrimary, black, layout.TextScale);
@@ -449,11 +447,9 @@ internal sealed class CraftingModalWidget
             bool canCraft = PlayerInventoryLayout.CanCraft(slots, rec);
             float textX = rowRect.X + MathF.Round(52f * s);
             float textMaxW = rowRect.Width - MathF.Round(70f * s);
-            string outName = NineSliceUiSkin.TruncateToWidth(font, _text.RowName(shown, world.Items.GetDisplayName(rec.Output.ItemId), rec.Output.Quantity), textMaxW, layout.TextScale);
-            spriteBatch.DrawOutlinedString(font, outName, new Vector2(textX, rowRect.Y + MathF.Round(7f * s)), canCraft ? UiPalette.TextPrimary : UiPalette.TextMuted, black, 1, layout.TextScale);
+            NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, font, _text.RowName(shown, world.Items.GetDisplayName(rec.Output.ItemId), rec.Output.Quantity), new Vector2(textX, rowRect.Y + MathF.Round(7f * s)), textMaxW, canCraft ? UiPalette.TextPrimary : UiPalette.TextMuted, black, layout.TextScale);
 
-            string summaryTag = NineSliceUiSkin.TruncateToWidth(font, _text.ShortTag(shown, world.Items.Rules, rec.Output.ItemId), textMaxW, layout.TextScale);
-            spriteBatch.DrawOutlinedString(font, summaryTag, new Vector2(textX, rowRect.Y + MathF.Round(29f * s)), UiPalette.TextMuted, black, 1, layout.TextScale);
+            NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, font, _text.ShortTag(shown, world.Items.Rules, rec.Output.ItemId), new Vector2(textX, rowRect.Y + MathF.Round(29f * s)), textMaxW, UiPalette.TextMuted, black, layout.TextScale);
 
             matchIdx++;
             shown++;
@@ -462,11 +458,12 @@ internal sealed class CraftingModalWidget
         if (shown == 0)
         {
             RectangleF leftPane = GetLeftPaneRect(in layout);
-            NineSliceUiSkin.DrawCenteredText(
+            NineSliceUiSkin.DrawCenteredTruncatedText(
                 spriteBatch,
                 font,
-                NineSliceUiSkin.TruncateToWidth(font, GameText.Get("craft.no_recipes"), leftPane.Width - MathF.Round(28f * s), layout.TextScale),
+                GameText.Get("craft.no_recipes"),
                 in leftPane,
+                leftPane.Width - MathF.Round(28f * s),
                 UiPalette.TextMuted,
                 black,
                 layout.TextScale);
@@ -483,14 +480,11 @@ internal sealed class CraftingModalWidget
 
             float headerX = outBox.Right + MathF.Round(10f * s);
             float headerMaxW = showcase.Right - headerX - MathF.Round(10f * s);
-            string title = NineSliceUiSkin.TruncateToWidth(font, _text.Title(world.Items.GetDisplayName(outId), selectedRec.Output.Quantity), headerMaxW, layout.TitleScale);
-            spriteBatch.DrawOutlinedString(font, title, new Vector2(headerX, showcase.Y + MathF.Round(11f * s)), UiPalette.TextWarm, black, 1, layout.TitleScale);
+            NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, font, _text.Title(world.Items.GetDisplayName(outId), selectedRec.Output.Quantity), new Vector2(headerX, showcase.Y + MathF.Round(11f * s)), headerMaxW, UiPalette.TextWarm, black, layout.TitleScale);
 
-            string requirement = NineSliceUiSkin.TruncateToWidth(font, _text.Requirement(owned, selectedRec), headerMaxW, layout.TextScale);
-            spriteBatch.DrawOutlinedString(font, requirement, new Vector2(headerX, showcase.Y + MathF.Round(42f * s)), UiPalette.TextMuted, black, 1, layout.TextScale);
+            NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, font, _text.Requirement(owned, selectedRec), new Vector2(headerX, showcase.Y + MathF.Round(42f * s)), headerMaxW, UiPalette.TextMuted, black, layout.TextScale);
 
-            string detailStats = NineSliceUiSkin.TruncateToWidth(font, _text.DetailedStats(world.Items.Rules, outId), statBar.Width - MathF.Round(16f * s), layout.TextScale);
-            spriteBatch.DrawOutlinedString(font, detailStats, new Vector2(statBar.X + MathF.Round(10f * s), statBar.Y + MathF.Round(5f * s)), UiPalette.TextPrimary, black, 1, layout.TextScale);
+            NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, font, _text.DetailedStats(world.Items.Rules, outId), new Vector2(statBar.X + MathF.Round(10f * s), statBar.Y + MathF.Round(5f * s)), statBar.Width - MathF.Round(16f * s), UiPalette.TextPrimary, black, layout.TextScale);
 
             float detailPad = MathF.Round(12f * s);
             spriteBatch.DrawOutlinedString(font, GameText.Get("craft.ingredients"), new Vector2(rightPane.X + detailPad, statBar.Bottom + MathF.Round(8f * s)), UiPalette.TextWarm, black, 1, layout.TextScale);
@@ -502,13 +496,14 @@ internal sealed class CraftingModalWidget
                 bool ok = have >= ing.Quantity;
                 RectangleF ingCard = GetIngredientRect(in layout, k, selectedRec.Ingredients.Count);
                 float textY = ingCard.Y + MathF.Max(0f, (ingCard.Height * 0.5f) - MathF.Round(9f * s));
-                spriteBatch.DrawOutlinedString(
+                NineSliceUiSkin.DrawTruncatedOutlinedString(
+                    spriteBatch,
                     font,
-                    NineSliceUiSkin.TruncateToWidth(font, world.Items.GetDisplayName(ing.ItemId), ingCard.Width - MathF.Round(96f * s), layout.TextScale),
+                    world.Items.GetDisplayName(ing.ItemId),
                     new Vector2(ingCard.X + MathF.Round(38f * s), textY),
+                    ingCard.Width - MathF.Round(96f * s),
                     UiPalette.TextPrimary,
                     black,
-                    1,
                     layout.TextScale);
                 string countStr = _text.IngredientCount(k, have, ing.Quantity);
                 TextMeasureOutcome cSize = font.MeasureString(countStr, TextLayoutOptions.Default, layout.TextScale);

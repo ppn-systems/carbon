@@ -14,7 +14,6 @@ using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;
 using Carbon.Graphics.Fonts.Layout;
 using Carbon.Graphics.Fonts.Rendering;
-using Carbon.Progression.Characters;
 
 namespace Carbon.Desktop.Hud.Character;
 
@@ -370,29 +369,27 @@ internal sealed class CharacterSheetModalWidget
             return;
         }
 
-        DerivedCharacterStats now = _preview.Current;
-        DerivedCharacterStats next = _preview.Preview;
         float padX = MathF.Round(6f * s);
         float padY = MathF.Round(3f * s);
         for (int row = 0; row < CharacterStatsPreview.DisplayRowCount; row++)
         {
             int statIdx = GetGroupedStatIndex(row);
             RectangleF rowRect = GetDerivedStatRowRect(in layout, row);
-            bool changes = _preview.PreviewChanges(statIdx);
-            string value = changes ? _preview.FormatStat(statIdx, in next) : _preview.FormatStat(statIdx, in now);
+            string value = _preview.GetDisplayStat(statIdx, out bool changes);
             float valueW = numericFont.MeasureString(value, scale: ts).Width;
             float valueRight = rowRect.Right - padX;
             float labelX = rowRect.X + padX;
             float labelW = MathF.Max(0f, valueRight - valueW - labelX - MathF.Round(6f * s));
             float textY = rowRect.Y + padY;
 
-            spriteBatch.DrawOutlinedString(
+            NineSliceUiSkin.DrawTruncatedOutlinedString(
+                spriteBatch,
                 uiFont,
-                NineSliceUiSkin.TruncateToWidth(uiFont, CharacterStatsPreview.StatLabel(statIdx), labelW, ts),
+                CharacterStatsPreview.StatLabel(statIdx),
                 new Vector2(labelX, textY),
+                labelW,
                 UiPalette.TextMuted,
                 black,
-                1,
                 ts);
             spriteBatch.DrawOutlinedString(
                 numericFont,

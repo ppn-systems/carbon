@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World.Interaction;
 using Carbon.Desktop.Ui.Skin;
@@ -57,6 +58,12 @@ internal static class InteractionPromptWidget
         NineSliceUiSkin.DrawCenteredText(spriteBatch, font, label, in labelBounds, UiPalette.TextPrimary, UiPalette.TextOutline);
     }
 
+    private static BitmapFont? s_cachedFont;
+    private static string? s_cachedKey;
+    private static int s_cachedLocaleVersion = -1;
+    private static string s_cachedLabel = string.Empty;
+    private static float s_cachedLabelWidth;
+
     private static bool TryLayout(BitmapFont font, in InteractionPrompt prompt, out RectangleF box, out RectangleF keyCap, out RectangleF labelBounds, out string label)
     {
         string? key = LabelKey(prompt.Kind);
@@ -67,8 +74,18 @@ internal static class InteractionPromptWidget
             return false;
         }
 
-        label = GameText.Get(key);
-        float labelWidth = font.MeasureString(label, TextLayoutOptions.Default, 1f).Width;
+        int version = GameText.Current.Version;
+        if (!ReferenceEquals(s_cachedFont, font) || !string.Equals(s_cachedKey, key, StringComparison.Ordinal) || s_cachedLocaleVersion != version)
+        {
+            s_cachedFont = font;
+            s_cachedKey = key;
+            s_cachedLocaleVersion = version;
+            s_cachedLabel = GameText.Get(key);
+            s_cachedLabelWidth = font.MeasureString(s_cachedLabel, TextLayoutOptions.Default, 1f).Width;
+        }
+
+        label = s_cachedLabel;
+        float labelWidth = s_cachedLabelWidth;
         float width = Padding + KeyCapSize + Gap + labelWidth + Padding;
         float x = prompt.ScreenAnchor.X - (width * 0.5f);
         float y = prompt.ScreenAnchor.Y - Height;

@@ -29,6 +29,9 @@ internal sealed class ToastFeedWidget
     private const float FadeSeconds = 0.8f;
 
     private readonly List<NotificationToast> _toasts = new(MaxToasts + 1);
+    private readonly float[] _cachedBoxWidths = new float[MaxToasts];
+    private readonly string?[] _cachedDisplays = new string?[MaxToasts];
+    private BitmapFont? _cachedFont;
 
     /// <summary>Gets the number of toasts on screen.</summary>
     public int Count => _toasts.Count;
@@ -118,7 +121,7 @@ internal sealed class ToastFeedWidget
         {
             NotificationToast toast = _toasts[i];
             byte alpha = (byte)(Math.Clamp(toast.RemainingSeconds / FadeSeconds, 0f, 1f) * 235f);
-            RectangleF box = Box(font, toast.Display, viewportWidth, topY, i);
+            RectangleF box = this.Box(font, toast.Display, viewportWidth, topY, i);
             skin.DrawInset(spriteBatch, box, WithAlpha(UiPalette.WindowFill, alpha), WithAlpha(BorderFor(toast.Tone), alpha));
         }
     }
@@ -133,16 +136,33 @@ internal sealed class ToastFeedWidget
                 spriteBatch,
                 font,
                 toast.Display,
-                Box(boxFont, toast.Display, viewportWidth, topY, i),
+                this.Box(boxFont, toast.Display, viewportWidth, topY, i),
                 WithAlpha(TextFor(toast.Tone), alpha),
                 WithAlpha(UiPalette.TextOutline, alpha),
                 1f);
         }
     }
 
-    private static RectangleF Box(BitmapFont font, string text, int viewportWidth, float topY, int index)
+    private RectangleF Box(BitmapFont font, string text, int viewportWidth, float topY, int index)
     {
-        float w = font.MeasureString(text, TextLayoutOptions.Default, 1f).Width + 24f;
+        if (!ReferenceEquals(_cachedFont, font))
+        {
+            _cachedFont = font;
+            Array.Clear(_cachedDisplays);
+        }
+
+        float w;
+        if (string.Equals(_cachedDisplays[index], text, StringComparison.Ordinal))
+        {
+            w = _cachedBoxWidths[index];
+        }
+        else
+        {
+            w = font.MeasureString(text, TextLayoutOptions.Default, 1f).Width + 24f;
+            _cachedDisplays[index] = text;
+            _cachedBoxWidths[index] = w;
+        }
+
         return new RectangleF(viewportWidth - w - 14f, topY + (index * 29f), w, 25f);
     }
 

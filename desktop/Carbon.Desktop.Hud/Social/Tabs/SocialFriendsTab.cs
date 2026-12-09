@@ -23,12 +23,36 @@ namespace Carbon.Desktop.Hud.Social.Tabs;
 /// </summary>
 internal sealed class SocialFriendsTab
 {
+    private const int CachedRowCapacity = 24;
+
     private readonly List<FriendEntry> _filtered = new(SocialLimits.MaxFriends);
+    private readonly CachedText _summaryText = new();
+    private readonly CachedLabel<(string Tag, string Name)>[] _rowTitles = CachedLabel<(string Tag, string Name)>.Rows(CachedRowCapacity);
+    private readonly CachedLabel<(ushort Level, byte ClassId, int Version)>[] _rowSubs = CachedLabel<(ushort Level, byte ClassId, int Version)>.Rows(CachedRowCapacity);
+    private readonly CachedLabel<(long Bucket, int Version)>[] _rowSeen = CachedLabel<(long Bucket, int Version)>.Rows(CachedRowCapacity);
+    private readonly CachedLabel<(string Tag, string Name)> _selTitle = new();
+    private readonly CachedLabel<(ushort Level, byte ClassId, int Version)> _selMeta = new();
+    private readonly CachedLabel<(long Bucket, int Version)> _selSeen = new();
+
+    private SocialSnapshot? _lastFilteredSnapshot;
+    private bool _lastOnlineOnly;
+    private string? _lastFilterText;
 
     public IReadOnlyList<FriendEntry> CollectFiltered(SocialSnapshot snapshot, SocialModalState state)
     {
+        string rawText = state.FriendSearchInput.Text;
+        if (ReferenceEquals(_lastFilteredSnapshot, snapshot) &&
+            _lastOnlineOnly == state.FriendsOnlineOnly &&
+            string.Equals(_lastFilterText, rawText, StringComparison.Ordinal))
+        {
+            return _filtered;
+        }
+
+        _lastFilteredSnapshot = snapshot;
+        _lastOnlineOnly = state.FriendsOnlineOnly;
+        _lastFilterText = rawText;
         _filtered.Clear();
-        string query = state.FriendSearchInput.Text.Trim();
+        string query = rawText.Trim();
         for (int i = 0; i < snapshot.Friends.Count; i++)
         {
             FriendEntry entry = snapshot.Friends[i];
@@ -414,7 +438,8 @@ internal sealed class SocialFriendsTab
         SocialSkinPrimitives.DrawCenteredText(spriteBatch, cap, GameText.Get("social.filter.online"), in filterOnline, state.FriendsOnlineOnly ? UiPalette.TextWarm : UiPalette.TextMuted);
 
         SocialSnapshot snapshot = social.Snapshot;
-        string summary = GameText.Format(
+        int localeVer = GameText.Current.Version;
+        string summary = _summaryText.Format(
             "social.friends.count_summary",
             new TextArg("online", snapshot.FriendsOnline),
             new TextArg("total", snapshot.Friends.Count),
@@ -447,15 +472,22 @@ internal sealed class SocialFriendsTab
                 FriendEntry entry = items[offset + r];
                 RectangleF rowRect = new(listRect.X, listRect.Y + (r * rowH), rowW, rowH - 2f);
                 string tag = social.GetGuildTag(entry.Name);
-                string title = tag.Length > 0 ? $"[{tag}] {entry.Name}" : entry.Name;
-                string sub = SocialTimeFormatter.LevelAndClass(entry.Level, entry.ClassId);
+                string title = r < CachedRowCapacity
+                    ? _rowTitles[r].Get((tag, entry.Name), static k => k.Tag.Length > 0 ? $"[{k.Tag}] {k.Name}" : k.Name)
+                    : (tag.Length > 0 ? $"[{tag}] {entry.Name}" : entry.Name);
+                string sub = r < CachedRowCapacity
+                    ? _rowSubs[r].Get((entry.Level, entry.ClassId, localeVer), static k => SocialTimeFormatter.LevelAndClass(k.Level, k.ClassId))
+                    : SocialTimeFormatter.LevelAndClass(entry.Level, entry.ClassId);
                 string statusText = entry.Online
                     ? GameText.Get("social.online")
-                    : SocialTimeFormatter.FormatLastOnline(entry.LastOnlineUnixSeconds, nowUtc);
+                    : (r < CachedRowCapacity
+                        ? _rowSeen[r].Get((SocialTimeFormatter.LastOnlineBucket(entry.LastOnlineUnixSeconds, nowUtc), localeVer), _ => SocialTimeFormatter.FormatLastOnline(entry.LastOnlineUnixSeconds, nowUtc))
+                        : SocialTimeFormatter.FormatLastOnline(entry.LastOnlineUnixSeconds, nowUtc));
                 ColorRgba statusColor = entry.Online ? UiPalette.ConfirmBorder : UiPalette.TextMuted;
 
                 float textLeft = MathF.Floor(rowRect.X + 26f);
-                float statusW = cap.MeasureString(statusText.AsSpan(), default, 1f).Width + 8f;
+                float statusRawW = cap.MeasureString(statusText.AsSpan(), default, 1f).Width;
+                float statusW = statusRawW + 8f;
                 float nameMaxW = MathF.Max(60f, rowRect.Width - 36f - statusW);
 
                 NineSliceUiSkin.DrawTruncatedOutlinedString(
@@ -478,7 +510,7 @@ internal sealed class SocialFriendsTab
                     UiPalette.TextOutline,
                     1f);
 
-                float rightX = MathF.Floor(rowRect.Right - 10f - cap.MeasureString(statusText.AsSpan(), default, 1f).Width);
+                float rightX = MathF.Floor(rowRect.Right - 10f - statusRawW);
                 spriteBatch.DrawOutlinedString(cap, statusText, new Vector2(rightX, MathF.Floor(rowRect.Y + 13f)), statusColor, UiPalette.TextOutline, 1, 1f);
             }
         }
@@ -516,15 +548,15 @@ internal sealed class SocialFriendsTab
             float dx = MathF.Floor(detailCard.X + 12f);
             float dw = detailCard.Width - 24f;
             string tag = social.GetGuildTag(selected.Name);
-            string displayName = tag.Length > 0 ? $"[{tag}] {selected.Name}" : selected.Name;
+            string displayName = _selTitle.Get((tag, selected.Name), static k => k.Tag.Length > 0 ? $"[{k.Tag}] {k.Name}" : k.Name);
             NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, ui, displayName.AsSpan(), new Vector2(dx, MathF.Floor(detailCard.Y + 14f)), dw, UiPalette.TextWarm, UiPalette.TextOutline, 1f);
 
-            string meta = SocialTimeFormatter.LevelAndClass(selected.Level, selected.ClassId);
+            string meta = _selMeta.Get((selected.Level, selected.ClassId, localeVer), static k => SocialTimeFormatter.LevelAndClass(k.Level, k.ClassId));
             NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, ui, meta.AsSpan(), new Vector2(dx, MathF.Floor(detailCard.Y + 40f)), dw, UiPalette.TextPrimary, UiPalette.TextOutline, UiMetrics.BodyScale);
 
             string activity = selected.Online
                 ? GameText.Get("social.online")
-                : GameText.Format("social.last_seen_label", new TextArg("time", SocialTimeFormatter.FormatLastOnline(selected.LastOnlineUnixSeconds, nowUtc)));
+                : _selSeen.Get((SocialTimeFormatter.LastOnlineBucket(selected.LastOnlineUnixSeconds, nowUtc), localeVer), _ => GameText.Format("social.last_seen_label", new TextArg("time", SocialTimeFormatter.FormatLastOnline(selected.LastOnlineUnixSeconds, nowUtc))));
             NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, cap, activity.AsSpan(), new Vector2(dx, MathF.Floor(detailCard.Y + 64f)), dw, selected.Online ? UiPalette.ConfirmBorder : UiPalette.TextMuted, UiPalette.TextOutline, 1f);
 
             bool canInvite = CanInviteToGuild(social, selected.Name);

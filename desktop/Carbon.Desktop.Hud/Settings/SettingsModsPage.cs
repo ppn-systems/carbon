@@ -43,6 +43,56 @@ internal static class SettingsModsPage
 
     private static readonly ColorRgba s_headerStripFill = new(14, 19, 29, 232);
     private static readonly ColorRgba s_selectedRowFill = new(27, 36, 52, 245);
+    private static readonly CachedText s_availHeaderText = new();
+    private static readonly CachedText s_selHeaderText = new();
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<LocalModListItem, ItemTextCache> s_itemTextCache = new();
+
+    private sealed class ItemTextCache
+    {
+        public int LocaleVersion = -1;
+        public string Description = string.Empty;
+        public bool IsWarning;
+        public string? WarnBadge;
+        public string VersionText = string.Empty;
+    }
+
+    private static ItemTextCache GetItemTextCache(LocalModListItem item)
+    {
+        ItemTextCache cache = s_itemTextCache.GetOrCreateValue(item);
+        int localeVer = GameText.Current.Version;
+        if (cache.LocaleVersion != localeVer)
+        {
+            cache.LocaleVersion = localeVer;
+            cache.VersionText = string.IsNullOrWhiteSpace(item.Version)
+                ? string.Empty
+                : GameText.Format("settings.mods_version", new TextArg("version", item.Version));
+            if (!item.IsApiCompatible)
+            {
+                cache.Description = GameText.Format(
+                    "settings.mods_warn_api",
+                    new TextArg("expected", ModManifest.CurrentCarbonApiVersion),
+                    new TextArg("actual", item.CarbonApiVersion));
+                cache.IsWarning = true;
+                cache.WarnBadge = GameText.Get("settings.mods_badge_warn_api");
+            }
+            else if (item.MissingDependencies.Count > 0)
+            {
+                cache.Description = GameText.Format(
+                    "settings.mods_warn_deps",
+                    new TextArg("deps", string.Join(", ", item.MissingDependencies)));
+                cache.IsWarning = true;
+                cache.WarnBadge = GameText.Get("settings.mods_badge_warn_deps");
+            }
+            else
+            {
+                cache.Description = string.IsNullOrWhiteSpace(item.Description) ? item.Id : item.Description;
+                cache.IsWarning = false;
+                cache.WarnBadge = null;
+            }
+        }
+
+        return cache;
+    }
     private static readonly ColorRgba s_lockedRowFill = new(15, 21, 32, 236);
     private static readonly ColorRgba s_artPillFill = new(24, 72, 56, 225);
     private static readonly ColorRgba s_artPillBorder = new(82, 168, 128, 225);
@@ -404,7 +454,7 @@ internal static class SettingsModsPage
         NineSliceUiSkin.DrawCenteredText(
             spriteBatch,
             font,
-            GameText.Format("settings.mods_available_header", new TextArg("count", availTotal)),
+            s_availHeaderText.Format("settings.mods_available_header", new TextArg("count", availTotal)),
             in availHeader,
             UiPalette.TextWarm,
             black,
@@ -412,7 +462,7 @@ internal static class SettingsModsPage
         NineSliceUiSkin.DrawCenteredText(
             spriteBatch,
             font,
-            GameText.Format("settings.mods_selected_header", new TextArg("count", selTotal)),
+            s_selHeaderText.Format("settings.mods_selected_header", new TextArg("count", selTotal)),
             in selHeader,
             UiPalette.TextWarm,
             black,
@@ -520,7 +570,7 @@ internal static class SettingsModsPage
         float rightEdge = rowRect.Right - (kind == ModPackEmblemKind.Local ? 10f : 28f);
         string verText = string.IsNullOrWhiteSpace(version)
             ? string.Empty
-            : GameText.Format("settings.mods_version", new TextArg("version", version));
+            : GetVersionText(version);
         float verWidth = string.IsNullOrEmpty(verText) ? 0f : font.MeasureString(verText, TextLayoutOptions.Default, 0.76f).Width;
 
         float nameMaxW = MathF.Max(48f, rightEdge - textX - (verWidth > 0f ? verWidth + 8f : 0f));
@@ -705,28 +755,38 @@ internal static class SettingsModsPage
         float scale = 0.72f,
         float badgePad = 14f)
     {
+        int localeVer = GameText.Current.Version;
+        if (!ReferenceEquals(s_badgeWidthFont, font) || s_badgeWidthScale != scale || s_badgeWidthLocale != localeVer)
+        {
+            s_badgeWidthFont = font;
+            s_badgeWidthScale = scale;
+            s_badgeWidthLocale = localeVer;
+            s_scriptsTextW = font.MeasureString(GameText.Get("settings.mods_badge_scripts"), TextLayoutOptions.Default, scale).Width;
+            s_configTextW = font.MeasureString(GameText.Get("settings.mods_badge_config"), TextLayoutOptions.Default, scale).Width;
+            s_assetsTextW = font.MeasureString(GameText.Get("settings.mods_badge_assets"), TextLayoutOptions.Default, scale).Width;
+            s_serverTextW = font.MeasureString(GameText.Get("settings.mods_badge_server"), TextLayoutOptions.Default, scale).Width;
+            s_baseTextW = font.MeasureString(GameText.Get("settings.mods_badge_base"), TextLayoutOptions.Default, scale).Width;
+        }
+
         if (kind != ModPackEmblemKind.Local)
         {
-            string badge = kind == ModPackEmblemKind.ServerSynced
-                ? GameText.Get("settings.mods_badge_server")
-                : GameText.Get("settings.mods_badge_base");
-            return font.MeasureString(badge, TextLayoutOptions.Default, scale).Width + badgePad;
+            return (kind == ModPackEmblemKind.ServerSynced ? s_serverTextW : s_baseTextW) + badgePad;
         }
 
         float total = 0f;
         if (hasScripts)
         {
-            total += font.MeasureString(GameText.Get("settings.mods_badge_scripts"), TextLayoutOptions.Default, scale).Width + badgePad;
+            total += s_scriptsTextW + badgePad;
         }
 
         if (hasConfig)
         {
-            total += font.MeasureString(GameText.Get("settings.mods_badge_config"), TextLayoutOptions.Default, scale).Width + badgePad;
+            total += s_configTextW + badgePad;
         }
 
         if (hasAssets)
         {
-            total += font.MeasureString(GameText.Get("settings.mods_badge_assets"), TextLayoutOptions.Default, scale).Width + badgePad;
+            total += s_assetsTextW + badgePad;
         }
 
         if (!string.IsNullOrEmpty(warnBadge))
@@ -736,6 +796,19 @@ internal static class SettingsModsPage
 
         return total;
     }
+
+    private static readonly CachedLabel<(string Version, int LocaleVersion)> s_versionLabel = new();
+    private static BitmapFont? s_badgeWidthFont;
+    private static float s_badgeWidthScale = -1f;
+    private static int s_badgeWidthLocale = -1;
+    private static float s_scriptsTextW;
+    private static float s_configTextW;
+    private static float s_assetsTextW;
+    private static float s_serverTextW;
+    private static float s_baseTextW;
+
+    private static string GetVersionText(string version) =>
+        s_versionLabel.Get((version, GameText.Current.Version), static k => GameText.Format("settings.mods_version", new TextArg("version", k.Version)));
 
     internal static string? ResolveWarnBadge(LocalModListItem item)
     {
@@ -754,28 +827,8 @@ internal static class SettingsModsPage
 
     internal static (string Description, bool IsWarning, string? WarnBadge) ResolveDescriptionAndWarn(LocalModListItem item)
     {
-        if (!item.IsApiCompatible)
-        {
-            return (
-                GameText.Format(
-                    "settings.mods_warn_api",
-                    new TextArg("expected", ModManifest.CurrentCarbonApiVersion),
-                    new TextArg("actual", item.CarbonApiVersion)),
-                true,
-                GameText.Get("settings.mods_badge_warn_api"));
-        }
-
-        if (item.MissingDependencies.Count > 0)
-        {
-            return (
-                GameText.Format(
-                    "settings.mods_warn_deps",
-                    new TextArg("deps", string.Join(", ", item.MissingDependencies))),
-                true,
-                GameText.Get("settings.mods_badge_warn_deps"));
-        }
-
-        return (string.IsNullOrWhiteSpace(item.Description) ? item.Id : item.Description, false, null);
+        ItemTextCache cached = GetItemTextCache(item);
+        return (cached.Description, cached.IsWarning, cached.WarnBadge);
     }
 
     private static void DrawCustomIconIfPresent(

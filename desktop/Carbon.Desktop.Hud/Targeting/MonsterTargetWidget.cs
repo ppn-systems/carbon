@@ -165,16 +165,14 @@ internal sealed class MonsterTargetWidget
 
         const float subScale = 0.82f;
         const float titleScale = 0.92f;
-        string safeSub = NineSliceUiSkin.TruncateToWidth(uiFont, subtitle, 104f, subScale);
-        TextMeasureOutcome subSize = uiFont.MeasureString(safeSub, TextLayoutOptions.Default, subScale);
+        Span<char> subScratch = stackalloc char[128];
+        ReadOnlySpan<char> safeSub = NineSliceUiSkin.TruncateToWidth(uiFont, subtitle, 104f, subScratch, out TextMeasureOutcome subSize, subScale);
         float maxNameWidth = MathF.Max(90f, CardW - 72f - subSize.Width - 20f);
-        string fullTitle = NineSliceUiSkin.TruncateToWidth(
-            titleFont,
-            displayLv > 0 ? _title.Format("hud.target.title_level", new TextArg("level", displayLv), new TextArg("name", _activeTarget.Name)) : _activeTarget.Name,
-            maxNameWidth,
-            titleScale);
+        string titleRaw = displayLv > 0
+            ? _title.Format("hud.target.title_level", new TextArg("level", displayLv), new TextArg("name", _activeTarget.Name))
+            : _activeTarget.Name;
 
-        spriteBatch.DrawOutlinedString(titleFont, fullTitle, new Vector2(x + 70f, y + 13f), nameColor, black, 1, titleScale);
+        NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, titleFont, titleRaw, new Vector2(x + 70f, y + 13f), maxNameWidth, nameColor, black, titleScale);
         spriteBatch.DrawOutlinedString(uiFont, safeSub, new Vector2(x + CardW - subSize.Width - 14f, y + 15f), UiPalette.TextMuted, black, 1, subScale);
 
         int curHp = (int)MathF.Ceiling(_activeTarget.CurrentHealth);

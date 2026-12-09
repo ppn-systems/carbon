@@ -147,13 +147,14 @@ internal sealed class DayNightClockWidget
             : phase == DayPhase.Night
                 ? s_nightBorder
                 : UiPalette.TextWarm;
-        spriteBatch.DrawOutlinedString(
+        NineSliceUiSkin.DrawTruncatedOutlinedString(
+            spriteBatch,
             font,
-            NineSliceUiSkin.TruncateToWidth(font, rightLabel, textW - clockW - 6f, phaseScale),
+            rightLabel,
             new Vector2(textX + clockW + 6f, firstY),
+            textW - clockW - 6f,
             phaseColor,
             outline,
-            1,
             phaseScale);
 
         if (!string.IsNullOrEmpty(secondLineText))
@@ -168,13 +169,14 @@ internal sealed class DayNightClockWidget
                         : phase == DayPhase.Dusk
                             ? UiPalette.TextWarm
                             : UiPalette.TextMuted;
-            spriteBatch.DrawOutlinedString(
+            NineSliceUiSkin.DrawTruncatedOutlinedString(
+                spriteBatch,
                 font,
-                NineSliceUiSkin.TruncateToWidth(font, secondLineText, textW, hintScale),
+                secondLineText,
                 new Vector2(textX, rect.Y + 29f),
+                textW,
                 secondColor,
                 outline,
-                1,
                 hintScale);
         }
     }

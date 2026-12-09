@@ -2,7 +2,6 @@
 
 using System;
 using System.Collections.Generic;
-using System.Globalization;
 using System.Numerics;
 using Carbon.Contracts.Entities;
 using Carbon.Desktop.Abstractions.Localization;
@@ -33,6 +32,7 @@ internal static class PlayerTargetWidget
     private const float CardH = 74f;
     private const float IconSize = 26f;
     private const float RowH = 22f;
+    private static readonly CachedText s_levelText = new();
 
     private static readonly ColorRgba s_gold = new(250, 204, 21, 255);
     private static readonly ColorRgba s_goldLight = new(254, 240, 138, 255);
@@ -149,7 +149,7 @@ internal static class PlayerTargetWidget
         ColorRgba black = UiPalette.TextOutline;
         RemoteEntityView focus = targets[0];
         spriteBatch.DrawOutlinedString(font, focus.Name, new Vector2(X + 10f, Y + 6f), UiPalette.TextWarm, black, 1, 0.9f);
-        string level = GameText.Format("player_trade.level", new TextArg("level", focus.Level.ToString(CultureInfo.InvariantCulture)));
+        string level = s_levelText.Format("player_trade.level", new TextArg("level", focus.Level));
         float lw = font.MeasureString(level, TextLayoutOptions.Default).Width * 0.8f;
         spriteBatch.DrawOutlinedString(font, level, new Vector2(X + CardW - 10f - lw, Y + 8f), UiPalette.TextMuted, black, 1, 0.8f);
         for (int i = 1; i < targets.Length; i++)

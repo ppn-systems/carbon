@@ -71,6 +71,9 @@ internal sealed class WorldMapModalWidget : IDisposable
 
     private readonly WorldMapAtlasCache _atlasCache;
     private readonly WorldMapInputController _input = new();
+    private readonly CachedText _exploredCountText = new();
+    private readonly CachedText _scaleBarText = new();
+    private readonly CachedLabel<(int X, int Y, byte Biome, byte Zone, bool Explored, bool IsProc, int Version)> _cursorReadoutLabel = new();
     private Vector2 _lastMouseCanvas;
     private bool _disposed;
 
@@ -458,7 +461,7 @@ internal sealed class WorldMapModalWidget : IDisposable
 
         spriteBatch.DrawOutlinedString(displayFont, GameText.Get("world_map.title"), new Vector2(layout.TitleRect.X, layout.TitleRect.Y + 2f), UiPalette.TextWarm, outline, 1, 1.05f);
 
-        string exploredText = GameText.Format("world_map.explored_count", new TextArg("count", archive.ExploredChunkCount));
+        string exploredText = _exploredCountText.Format("world_map.explored_count", new TextArg("count", archive.ExploredChunkCount));
         spriteBatch.DrawOutlinedString(numericFont, exploredText, new Vector2(layout.StatsRect.X, layout.StatsRect.Y + 2f), UiPalette.TextMuted, outline, 1, 0.85f);
 
         NineSliceUiSkin.DrawCenteredText(spriteBatch, font, GameText.Get("world_map.tool_browse"), in layout.BrowseModeButton,
@@ -535,21 +538,28 @@ internal sealed class WorldMapModalWidget : IDisposable
             int itx = (int)MathF.Floor(tx);
             int ity = (int)MathF.Floor(ty);
             bool exploredBiome = archive.TryGetExploredBiome(itx, ity, out BiomeKind biome);
-            string biomeText = exploredBiome
-                ? (art?.GetBiomeDisplayName((byte)biome) ?? biome.ToString())
-                : GameText.Get("world_map.unexplored");
-            cursorInfo = world.ChunkWorld.Generator is ProceduralWorldGenerator
-                ? GameText.Format(
-                    "world_map.cursor_readout_zone",
-                    new TextArg("x", itx),
-                    new TextArg("y", ity),
-                    new TextArg("biome", biomeText),
-                    new TextArg("zone", GameText.Get(s_zoneKeys[Math.Min(world.GetZoneTier(itx, ity), (byte)(s_zoneKeys.Length - 1))])))
-                : GameText.Format(
-                    "world_map.cursor_readout",
-                    new TextArg("x", itx),
-                    new TextArg("y", ity),
-                    new TextArg("biome", biomeText));
+            bool isProc = world.ChunkWorld.Generator is ProceduralWorldGenerator;
+            byte zone = isProc ? Math.Min(world.GetZoneTier(itx, ity), (byte)(s_zoneKeys.Length - 1)) : (byte)0;
+            cursorInfo = _cursorReadoutLabel.Get(
+                (itx, ity, (byte)biome, zone, exploredBiome, isProc, GameText.Current.Version),
+                _ =>
+                {
+                    string biomeText = exploredBiome
+                        ? (art?.GetBiomeDisplayName((byte)biome) ?? biome.ToString())
+                        : GameText.Get("world_map.unexplored");
+                    return isProc
+                        ? GameText.Format(
+                            "world_map.cursor_readout_zone",
+                            new TextArg("x", itx),
+                            new TextArg("y", ity),
+                            new TextArg("biome", biomeText),
+                            new TextArg("zone", GameText.Get(s_zoneKeys[zone])))
+                        : GameText.Format(
+                            "world_map.cursor_readout",
+                            new TextArg("x", itx),
+                            new TextArg("y", ity),
+                            new TextArg("biome", biomeText));
+                });
             if (exploredBiome)
             {
                 cursorFont = displayFont;
@@ -562,7 +572,7 @@ internal sealed class WorldMapModalWidget : IDisposable
 
         int scaleTiles = ScaleBarTiles(view.PixelsPerTile);
         RectangleF scaleLabel = ScaleBarRect(in layout, scaleTiles * view.PixelsPerTile);
-        NineSliceUiSkin.DrawCenteredText(spriteBatch, numericFont, GameText.Format("world_map.scale_bar", new TextArg("count", scaleTiles)),
+        NineSliceUiSkin.DrawCenteredText(spriteBatch, numericFont, _scaleBarText.Format("world_map.scale_bar", new TextArg("count", scaleTiles)),
             new RectangleF(scaleLabel.X, scaleLabel.Y - 16f, scaleLabel.Width, 14f), UiPalette.TextPrimary, outline, 0.72f);
 
         WorldMapSidebarRenderer.DrawText(spriteBatch, font, numericFont, archive, state, in layout);

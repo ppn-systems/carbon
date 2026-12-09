@@ -24,6 +24,18 @@ namespace Carbon.Desktop.Hud.Social.Tabs;
 /// </summary>
 internal sealed class SocialGuildBrowserTab
 {
+    private const int CachedRowCapacity = 24;
+
+    private readonly CachedText _pageInfoText = new();
+    private readonly CachedText _detailRankText = new();
+    private readonly CachedLabel<(int Rank, int Version)>[] _rowRankLabels = CachedLabel<(int Rank, int Version)>.Rows(CachedRowCapacity);
+    private readonly CachedLabel<(string Tag, string Name)>[] _rowTitles = CachedLabel<(string Tag, string Name)>.Rows(CachedRowCapacity);
+    private readonly CachedLabel<(string Leader, uint Power, byte Online, int Version)>[] _rowSubs = CachedLabel<(string Leader, uint Power, byte Online, int Version)>.Rows(CachedRowCapacity);
+    private readonly CachedLabel<(int Members, int Max)>[] _rowCounts = CachedLabel<(int Members, int Max)>.Rows(CachedRowCapacity);
+    private readonly CachedLabel<(string Tag, string Name)> _detailTitle = new();
+    private readonly CachedLabel<(byte Members, byte Max, byte Online, uint Power, ushort Avg, long Created, int Version)> _detailStats = new();
+    private readonly CachedLabel<(string Tag, string Name)> _previewTitle = new();
+    private readonly CachedLabel<(uint Fee, long Balance, int Version)> _feeText = new();
     public static void ComputeSubTabRects(
         in RectangleF content,
         float scale,
@@ -544,34 +556,42 @@ internal sealed class SocialGuildBrowserTab
             int offset = Math.Clamp(state.ScrollRows, 0, Math.Max(0, dir.Entries.Count - visible));
             float rowW = dir.Entries.Count > visible ? listRect.Width - MathF.Round(10f * scale) : listRect.Width;
 
+            int localeVer = GameText.Current.Version;
             for (int r = 0; r < visible && (offset + r) < dir.Entries.Count; r++)
             {
                 GuildDirectoryEntry entry = dir.Entries[offset + r];
                 RectangleF rowRect = new(listRect.X, listRect.Y + (r * rowH), rowW, rowH - 2f);
                 RectangleF badge = new(rowRect.X + 8f, rowRect.Y + 10f, 30f, 26f);
-                string rankNum = GameText.Format("social.guild.bxh_rank", new TextArg("rank", entry.Rank));
+                string rankNum = r < CachedRowCapacity
+                    ? _rowRankLabels[r].Get((entry.Rank, localeVer), static k => GameText.Format("social.guild.bxh_rank", new TextArg("rank", k.Rank)))
+                    : GameText.Format("social.guild.bxh_rank", new TextArg("rank", entry.Rank));
                 SocialSkinPrimitives.DrawCenteredText(spriteBatch, numCap, rankNum, in badge, RankTextColor(entry.Rank));
 
                 bool isApplied = social.Snapshot.HasAppliedTo(entry.Tag);
                 string appliedText = isApplied ? GameText.Get("social.directory.applied_badge") : string.Empty;
-                string countText = $"{entry.MemberCount}/{entry.MaxMembers}";
-                float rightW = MathF.Max(numCap.MeasureString(countText.AsSpan(), default, 1f).Width, appliedText.Length > 0 ? cap.MeasureString(appliedText.AsSpan(), default, 1f).Width : 0f) + 12f;
+                string countText = r < CachedRowCapacity
+                    ? _rowCounts[r].Get((entry.MemberCount, entry.MaxMembers), static k => $"{k.Members}/{k.Max}")
+                    : $"{entry.MemberCount}/{entry.MaxMembers}";
+                float countW = numCap.MeasureString(countText.AsSpan(), default, 1f).Width;
+                float appliedW = appliedText.Length > 0 ? cap.MeasureString(appliedText.AsSpan(), default, 1f).Width : 0f;
+                float rightW = MathF.Max(countW, appliedW) + 12f;
                 float textX = MathF.Floor(badge.Right + 8f);
                 float nameMaxW = MathF.Max(60f, rowRect.Right - textX - rightW);
 
-                NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, ui, $"[{entry.Tag}] {entry.Name}".AsSpan(), new Vector2(textX, MathF.Floor(rowRect.Y + 5f)), nameMaxW, UiPalette.TextPrimary, UiPalette.TextOutline, UiMetrics.BodyScale);
-                string sub = GameText.Format(
-                    "social.directory.row_sub",
-                    new TextArg("leader", entry.LeaderName),
-                    new TextArg("power", entry.TotalLevels),
-                    new TextArg("online", entry.OnlineCount));
+                string entryTitle = r < CachedRowCapacity
+                    ? _rowTitles[r].Get((entry.Tag, entry.Name), static k => $"[{k.Tag}] {k.Name}")
+                    : $"[{entry.Tag}] {entry.Name}";
+                NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, ui, entryTitle.AsSpan(), new Vector2(textX, MathF.Floor(rowRect.Y + 5f)), nameMaxW, UiPalette.TextPrimary, UiPalette.TextOutline, UiMetrics.BodyScale);
+                string sub = r < CachedRowCapacity
+                    ? _rowSubs[r].Get((entry.LeaderName, entry.TotalLevels, entry.OnlineCount, localeVer), static k => GameText.Format("social.directory.row_sub", new TextArg("leader", k.Leader), new TextArg("power", k.Power), new TextArg("online", k.Online)))
+                    : GameText.Format("social.directory.row_sub", new TextArg("leader", entry.LeaderName), new TextArg("power", entry.TotalLevels), new TextArg("online", entry.OnlineCount));
                 NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, cap, sub.AsSpan(), new Vector2(textX, MathF.Floor(rowRect.Y + 25f)), nameMaxW, UiPalette.TextMuted, UiPalette.TextOutline, 1f);
 
-                float countX = MathF.Floor(rowRect.Right - 8f - numCap.MeasureString(countText.AsSpan(), default, 1f).Width);
+                float countX = MathF.Floor(rowRect.Right - 8f - countW);
                 spriteBatch.DrawOutlinedString(numCap, countText, new Vector2(countX, MathF.Floor(rowRect.Y + 7f)), UiPalette.TextWarm, UiPalette.TextOutline, 1, 1f);
                 if (appliedText.Length > 0)
                 {
-                    float appX = MathF.Floor(rowRect.Right - 8f - cap.MeasureString(appliedText.AsSpan(), default, 1f).Width);
+                    float appX = MathF.Floor(rowRect.Right - 8f - appliedW);
                     spriteBatch.DrawOutlinedString(cap, appliedText, new Vector2(appX, MathF.Floor(rowRect.Y + 25f)), UiPalette.ConfirmBorder, UiPalette.TextOutline, 1, 1f);
                 }
             }
@@ -581,7 +601,7 @@ internal sealed class SocialGuildBrowserTab
         SocialSkinPrimitives.DrawCenteredText(spriteBatch, cap, "<", in prevPageBtn, dir.Page > 0 ? UiPalette.TextPrimary : UiPalette.TextMuted);
         SocialSkinPrimitives.DrawCenteredText(spriteBatch, cap, ">", in nextPageBtn, dir.Page + 1 < totalPages ? UiPalette.TextPrimary : UiPalette.TextMuted);
         RectangleF pagerCenter = new(prevPageBtn.Right + 4f, prevPageBtn.Y, nextPageBtn.X - prevPageBtn.Right - 8f, prevPageBtn.Height);
-        string pageInfo = GameText.Format("social.directory.page_info", new TextArg("page", dir.Page + 1), new TextArg("pages", totalPages), new TextArg("total", dir.TotalGuilds));
+        string pageInfo = _pageInfoText.Format("social.directory.page_info", new TextArg("page", dir.Page + 1), new TextArg("pages", totalPages), new TextArg("total", dir.TotalGuilds));
         SocialSkinPrimitives.DrawCenteredText(spriteBatch, cap, pageInfo, in pagerCenter, UiPalette.TextMuted);
 
         // Right detail pane
@@ -594,20 +614,23 @@ internal sealed class SocialGuildBrowserTab
         float pad = MathF.Round(12f * scale);
         float headerX = MathF.Floor(rightPane.X + 48f);
         float headerW = MathF.Max(80f, rightPane.Right - headerX - pad);
-        NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, ui, $"[{selected.Tag}] {selected.Name}".AsSpan(), new Vector2(headerX, MathF.Floor(rightPane.Y + 12f)), headerW, UiPalette.TextWarm, UiPalette.TextOutline, 1f);
-        string rankSub = GameText.Format("social.directory.detail_rank", new TextArg("rank", selected.Rank), new TextArg("leader", selected.LeaderName));
+        string selTitle = _detailTitle.Get((selected.Tag, selected.Name), static k => $"[{k.Tag}] {k.Name}");
+        NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, ui, selTitle.AsSpan(), new Vector2(headerX, MathF.Floor(rightPane.Y + 12f)), headerW, UiPalette.TextWarm, UiPalette.TextOutline, 1f);
+        string rankSub = _detailRankText.Format("social.directory.detail_rank", new TextArg("rank", selected.Rank), new TextArg("leader", selected.LeaderName));
         NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, cap, rankSub.AsSpan(), new Vector2(headerX, MathF.Floor(rightPane.Y + 34f)), headerW, UiPalette.TextMuted, UiPalette.TextOutline, 1f);
 
         float dx = MathF.Floor(rightPane.X + pad);
         float dw = rightPane.Width - (pad * 2f);
-        string statsText = GameText.Format(
-            "social.directory.detail_stats",
-            new TextArg("members", selected.MemberCount),
-            new TextArg("max", selected.MaxMembers),
-            new TextArg("online", selected.OnlineCount),
-            new TextArg("power", selected.TotalLevels),
-            new TextArg("avg", selected.AverageLevel),
-            new TextArg("founded", SocialTimeFormatter.FormatFoundedDate(selected.CreatedUnixSeconds)));
+        string statsText = _detailStats.Get(
+            (selected.MemberCount, selected.MaxMembers, selected.OnlineCount, selected.TotalLevels, selected.AverageLevel, selected.CreatedUnixSeconds, GameText.Current.Version),
+            static k => GameText.Format(
+                "social.directory.detail_stats",
+                new TextArg("members", k.Members),
+                new TextArg("max", k.Max),
+                new TextArg("online", k.Online),
+                new TextArg("power", k.Power),
+                new TextArg("avg", k.Avg),
+                new TextArg("founded", SocialTimeFormatter.FormatFoundedDate(k.Created))));
         TextLayoutOptions statsWrap = new(dw, wordWrap: true);
         spriteBatch.DrawOutlinedString(cap, statsText.AsSpan(), new Vector2(dx, MathF.Floor(rightPane.Y + 62f)), in statsWrap, UiPalette.TextPrimary, UiPalette.TextOutline, 1, 1f);
 
@@ -656,11 +679,12 @@ internal sealed class SocialGuildBrowserTab
         float rw = rightPane.Width - (pad * 2f);
         string previewTag = cleanTag.Length > 0 ? cleanTag : GameText.Get("social.create.tag_preview");
         string previewName = cleanName.Length > 0 ? cleanName : GameText.Get("social.create.preview_placeholder");
-        SocialSkinPrimitives.DrawCenteredText(spriteBatch, ui, $"[{previewTag}] {previewName}", new RectangleF(rx, rightPane.Y + 86f, rw, 28f), UiPalette.TextWarm);
+        string previewHeader = _previewTitle.Get((previewTag, previewName), static k => $"[{k.Tag}] {k.Name}");
+        SocialSkinPrimitives.DrawCenteredText(spriteBatch, ui, previewHeader, new RectangleF(rx, rightPane.Y + 86f, rw, 28f), UiPalette.TextWarm);
 
         uint fee = social.Snapshot.CreateCostGold;
         string feeLine = fee > 0U
-            ? GameText.Format("social.create.fee", new TextArg("gold", fee.ToString("N0", CultureInfo.InvariantCulture)), new TextArg("balance", Math.Max(0L, localBalance).ToString("N0", CultureInfo.InvariantCulture)))
+            ? _feeText.Get((fee, Math.Max(0L, localBalance), GameText.Current.Version), static k => GameText.Format("social.create.fee", new TextArg("gold", k.Fee.ToString("N0", CultureInfo.InvariantCulture)), new TextArg("balance", k.Balance.ToString("N0", CultureInfo.InvariantCulture))))
             : GameText.Get("social.create.free");
         bool canAfford = fee == 0U || localBalance >= fee;
         TextLayoutOptions feeWrap = new(rw, wordWrap: true);

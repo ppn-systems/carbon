@@ -120,19 +120,21 @@ internal static class SocialConfirmDialog
         SocialSkinPrimitives.DrawCenteredText(spriteBatch, uiFont, GameText.Get("social.confirm.cancel"), in cancelRect, UiPalette.TextPrimary);
     }
 
+    private static readonly CachedText s_bodyText = new();
+
     private static (string Title, string Body, string ConfirmLabel) Describe(SocialConfirmKind kind, string target) => kind switch
     {
         SocialConfirmKind.RemoveFriend => (
             GameText.Get("social.confirm.remove_friend.title"),
-            GameText.Format("social.confirm.remove_friend.body", new TextArg("name", target)),
+            s_bodyText.Format("social.confirm.remove_friend.body", new TextArg("name", target)),
             GameText.Get("social.action.remove_friend")),
         SocialConfirmKind.KickMember => (
             GameText.Get("social.confirm.kick.title"),
-            GameText.Format("social.confirm.kick.body", new TextArg("name", target)),
+            s_bodyText.Format("social.confirm.kick.body", new TextArg("name", target)),
             GameText.Get("social.action.kick")),
         SocialConfirmKind.TransferLeader => (
             GameText.Get("social.confirm.transfer.title"),
-            GameText.Format("social.confirm.transfer.body", new TextArg("name", target)),
+            s_bodyText.Format("social.confirm.transfer.body", new TextArg("name", target)),
             GameText.Get("social.action.make_leader")),
         SocialConfirmKind.LeaveGuild => (
             GameText.Get("social.confirm.leave.title"),

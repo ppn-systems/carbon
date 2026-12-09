@@ -37,6 +37,11 @@ public sealed class RepairModalWidget
 
     private readonly CachedText[] _rowSlotTags = NewTagCaches(RepairLayout.MaxRows);
     private readonly CachedLabel<(string Tag, long Durability, long Max)>[] _rowDurability = CachedLabel<(string Tag, long Durability, long Max)>.Rows(RepairLayout.MaxRows);
+    private readonly CachedText _listCountText = new();
+    private readonly CachedText _durabilityText = new();
+    private readonly CachedText _restoresText = new();
+    private readonly CachedText _partialBtnText = new();
+    private readonly CachedText[] _reqTexts = NewTagCaches(3);
 
     /// <summary>Gets whether <paramref name="mouse"/> is inside the window.</summary>
     public static bool ContainsPoint(Vector2 mouse, int viewportWidth, int viewportHeight)
@@ -259,16 +264,17 @@ public sealed class RepairModalWidget
         string venue = state.Venue == RepairVenue.Blacksmith
             ? GameText.Get(tier > 0 ? "repair.venue.blacksmith" : "repair.venue.no_blacksmith")
             : GameText.Get(VenueKey(table, tier));
-        spriteBatch.DrawOutlinedString(
+        NineSliceUiSkin.DrawTruncatedOutlinedString(
+            spriteBatch,
             font,
-            NineSliceUiSkin.TruncateToWidth(font, venue, 300f, 1f),
+            venue,
             new Vector2(ox + 170f, oy + 14f),
+            300f,
             tier > 0 ? UiPalette.ConfirmBorder : UiPalette.DangerBorder,
             black,
-            1,
             1f);
 
-        spriteBatch.DrawOutlinedString(font, GameText.Format("repair.list_count", new TextArg("count", state.Damaged.Count)), new Vector2(ox + 26f, oy + 52f), UiPalette.TextMuted, black, 1, 1f);
+        spriteBatch.DrawOutlinedString(font, _listCountText.Format("repair.list_count", new TextArg("count", state.Damaged.Count)), new Vector2(ox + 26f, oy + 52f), UiPalette.TextMuted, black, 1, 1f);
         if (state.Damaged.Count > RepairLayout.MaxRows)
         {
             NineSliceUiSkin.DrawCenteredText(spriteBatch, font, "^", RepairLayout.ScrollUpRect(ox, oy), UiPalette.TextPrimary, black, 1f);
@@ -281,8 +287,7 @@ public sealed class RepairModalWidget
             ItemSlot item = slots[s];
             RectangleF row = RepairLayout.ItemRow(ox, oy, i);
             float max = MaxDurabilityOf(inventory.Items.Rules.Repair, in item);
-            string name = NineSliceUiSkin.TruncateToWidth(font, inventory.Items.GetDisplayName(item.ItemId), 150f, 1f);
-            spriteBatch.DrawOutlinedString(font, name, new Vector2(row.X + 46f, row.Y + 5f), UiPalette.TextPrimary, black, 1, 1f);
+            NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, font, inventory.Items.GetDisplayName(item.ItemId), new Vector2(row.X + 46f, row.Y + 5f), 150f, UiPalette.TextPrimary, black, 1f);
             string tag = s >= PlayerInventoryLayout.BagLimit ? GameText.Get("repair.tag.equipped")
                 : s < PlayerInventoryLayout.HotbarCount ? _rowSlotTags[i].Format("repair.tag.slot", new TextArg("slot", s + 1))
                 : GameText.Get("repair.tag.bag");
@@ -302,17 +307,18 @@ public sealed class RepairModalWidget
         }
 
         RepairQuote quote = plan.Quote;
-        spriteBatch.DrawOutlinedString(
+        NineSliceUiSkin.DrawTruncatedOutlinedString(
+            spriteBatch,
             font,
-            NineSliceUiSkin.TruncateToWidth(font, inventory.Items.GetDisplayName(plan.ItemId), 210f, 1.25f),
+            inventory.Items.GetDisplayName(plan.ItemId),
             new Vector2(ox + RepairLayout.InfoX, oy + 58f),
+            210f,
             UiPalette.TextPrimary,
             black,
-            1,
             1.25f);
         spriteBatch.DrawOutlinedString(
             font,
-            GameText.Format("repair.durability", new TextArg("now", Whole(quote.Durability)), new TextArg("max", Whole(quote.MaxDurability))),
+            _durabilityText.Format("repair.durability", new TextArg("now", Whole(quote.Durability)), new TextArg("max", Whole(quote.MaxDurability))),
             new Vector2(ox + RepairLayout.InfoX, oy + 86f),
             UiPalette.TextMuted,
             black,
@@ -322,7 +328,7 @@ public sealed class RepairModalWidget
             font,
             state.Vfx.IsPlayingSuccess
                 ? GameText.Get("repair.done")
-                : GameText.Format(
+                : _restoresText.Format(
                     "repair.restores",
                     new TextArg("amount", Whole(quote.RestoredDurability)),
                     new TextArg("after", Whole(quote.NewDurability))),
@@ -336,29 +342,31 @@ public sealed class RepairModalWidget
         for (int i = 0; i < rows.Length; i++)
         {
             RepairRequirement row = rows[i];
+            CachedText? reqCache = i < _reqTexts.Length ? _reqTexts[i] : null;
             string text = row.Kind switch
             {
-                RepairRequirementKind.Material => GameText.Format(
+                RepairRequirementKind.Material => FormatReq(reqCache,
                     "repair.material",
                     new TextArg("name", inventory.Items.GetDisplayName(row.ItemId)),
                     new TextArg("have", row.Have),
                     new TextArg("need", row.Need)),
-                RepairRequirementKind.Gold => GameText.Format("repair.fee", new TextArg("gold", row.Need), new TextArg("have", row.Have)),
+                RepairRequirementKind.Gold => FormatReq(reqCache, "repair.fee", new TextArg("gold", row.Need), new TextArg("have", row.Have)),
                 RepairRequirementKind.Station => row.IsMet
-                    ? GameText.Format("repair.station.ok", new TextArg("station", GameText.Get(StationKey(table, (int)row.Need))))
-                    : GameText.Format(
+                    ? FormatReq(reqCache, "repair.station.ok", new TextArg("station", GameText.Get(StationKey(table, (int)row.Need))))
+                    : FormatReq(reqCache,
                         "repair.station.low",
                         new TextArg("station", GameText.Get(StationKey(table, (int)row.Need))),
                         new TextArg("here", GameText.Get(StationKey(table, (int)row.Have)))),
                 _ => string.Empty,
             };
-            spriteBatch.DrawOutlinedString(
+            NineSliceUiSkin.DrawTruncatedOutlinedString(
+                spriteBatch,
                 font,
-                NineSliceUiSkin.TruncateToWidth(font, text, 310f, 1f),
+                text,
                 new Vector2(ox + RepairLayout.RequirementX + 26f, oy + RepairLayout.RequirementY + (i * RepairLayout.RequirementH)),
+                310f,
                 row.IsMet ? UiPalette.ConfirmBorder : UiPalette.DangerBorder,
                 black,
-                1,
                 1f);
         }
 
@@ -366,17 +374,21 @@ public sealed class RepairModalWidget
         bool fullEnabled = state.Vfx.IsWorking || (!state.Vfx.IsActive && plan.HasItem && plan.CanRepair);
         NineSliceUiSkin.DrawCenteredText(spriteBatch, font, fullLabel, RepairLayout.FullButtonRect(ox, oy), fullEnabled ? UiPalette.TextPrimary : UiPalette.TextDisabled, black, 1f);
         string partialLabel = partial.IsPartial
-            ? GameText.Format("repair.button.partial", new TextArg("steps", partial.Quote.Steps), new TextArg("total", partial.Quote.StepsNeeded))
+            ? _partialBtnText.Format("repair.button.partial", new TextArg("steps", partial.Quote.Steps), new TextArg("total", partial.Quote.StepsNeeded))
             : GameText.Get("repair.button.partial_none");
-        NineSliceUiSkin.DrawCenteredText(
+        NineSliceUiSkin.DrawCenteredTruncatedText(
             spriteBatch,
             font,
-            NineSliceUiSkin.TruncateToWidth(font, partialLabel, RepairLayout.ButtonW - 10f, 1f),
+            partialLabel,
             RepairLayout.PartialButtonRect(ox, oy),
+            RepairLayout.ButtonW - 10f,
             partial.IsPartial ? UiPalette.TextPrimary : UiPalette.TextMuted,
             black,
             partial.IsPartial ? 1f : 0.85f);
     }
+
+    private static string FormatReq(CachedText? cache, string key, params ReadOnlySpan<TextArg> args) =>
+        cache is not null ? cache.Format(key, args) : GameText.Format(key, args);
 
     // The name of a station tier: blacksmith, forge anvil or workbench (repair.json → stations).
     private static string StationKey(RepairTable table, int tier) =>

@@ -22,6 +22,7 @@ namespace Carbon.Desktop.Hud.Social.Tabs;
 /// </summary>
 internal sealed class SocialBlockedTab
 {
+    private readonly CachedText _headerText = new();
     public static void ComputeRects(in RectangleF content, float scale, out RectangleF leftPane, out RectangleF listRect, out RectangleF rightPane)
     {
         SocialModalLayout.SplitColumns(content, scale, out leftPane, out rightPane);
@@ -137,7 +138,7 @@ internal sealed class SocialBlockedTab
         float pad = MathF.Round(10f * scale);
 
         IReadOnlyList<string> blocked = social.Snapshot.BlockedPlayersOrEmpty;
-        string header = GameText.Format("social.blocked.header", new TextArg("count", blocked.Count));
+        string header = _headerText.Format("social.blocked.header", new TextArg("count", blocked.Count));
         NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, ui, header.AsSpan(), new Vector2(MathF.Floor(leftPane.X + pad), MathF.Floor(leftPane.Y + pad)), leftPane.Width - (pad * 2f), UiPalette.TextWarm, UiPalette.TextOutline, UiMetrics.BodyScale);
 
         if (blocked.Count == 0)

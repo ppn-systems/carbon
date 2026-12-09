@@ -468,7 +468,13 @@ public static class FurnaceModalWidget
             return;
         }
 
-        string text = count.ToString(CultureInfo.InvariantCulture);
+        Span<char> buf = stackalloc char[16];
+        if (!count.TryFormat(buf, out int len, provider: CultureInfo.InvariantCulture))
+        {
+            return;
+        }
+
+        ReadOnlySpan<char> text = buf[..len];
         TextMeasureOutcome size = font.MeasureString(text, TextLayoutOptions.Default);
         spriteBatch.DrawOutlinedString(font, text, new Vector2(slot.Right - size.Width - 3f, slot.Bottom - size.Height - 1f), UiPalette.TextPrimary, black, 1, 1f);
     }

@@ -284,9 +284,13 @@ internal sealed class PlayerTradeModalWidget
         if (left > 0f)
         {
             RectangleF confirm = PlayerTradeLayout.ButtonRect(ox, oy, PlayerTradeTarget.Confirm);
-            string seconds = ((int)MathF.Ceiling(left)).ToString(CultureInfo.InvariantCulture);
-            TextMeasureOutcome size = font.MeasureString(seconds, TextLayoutOptions.Default);
-            spriteBatch.DrawOutlinedString(font, seconds, new Vector2(MathF.Floor(confirm.X + ((confirm.Width - size.Width) * 0.5f)), MathF.Floor(confirm.Y + ((confirm.Height - size.Height) * 0.5f)) - 2f), UiPalette.TextPrimary, black, 1, 1f);
+            Span<char> secBuf = stackalloc char[16];
+            if (((int)MathF.Ceiling(left)).TryFormat(secBuf, out int secLen, provider: CultureInfo.InvariantCulture))
+            {
+                ReadOnlySpan<char> seconds = secBuf[..secLen];
+                TextMeasureOutcome size = font.MeasureString(seconds, TextLayoutOptions.Default);
+                spriteBatch.DrawOutlinedString(font, seconds, new Vector2(MathF.Floor(confirm.X + ((confirm.Width - size.Width) * 0.5f)), MathF.Floor(confirm.Y + ((confirm.Height - size.Height) * 0.5f)) - 2f), UiPalette.TextPrimary, black, 1, 1f);
+            }
         }
 
         for (int i = 0; i < PlayerInventoryLayout.BagLimit; i++)
@@ -309,23 +313,35 @@ internal sealed class PlayerTradeModalWidget
 
         if (item.UpgradeLevel > 0)
         {
-            string level = "+" + item.UpgradeLevel.ToString(CultureInfo.InvariantCulture);
-            spriteBatch.DrawOutlinedString(font, level, new Vector2(slot.X + 3f, slot.Y + 1f), s_goldLight, black, 1, 1f);
+            Span<char> upgBuf = stackalloc char[8];
+            upgBuf[0] = '+';
+            if (item.UpgradeLevel.TryFormat(upgBuf[1..], out int upgLen, provider: CultureInfo.InvariantCulture))
+            {
+                spriteBatch.DrawOutlinedString(font, upgBuf[..(1 + upgLen)], new Vector2(slot.X + 3f, slot.Y + 1f), s_goldLight, black, 1, 1f);
+            }
         }
     }
 
     private static void DrawGold(SpriteBatch spriteBatch, BitmapFont font, long gold, RectangleF row, ColorRgba black)
     {
-        string text = gold.ToString("N0", CultureInfo.InvariantCulture);
-        TextMeasureOutcome size = font.MeasureString(text, TextLayoutOptions.Default);
-        spriteBatch.DrawOutlinedString(font, text, new Vector2(row.Right - size.Width - 8f, MathF.Floor(row.Y + ((row.Height - size.Height) * 0.5f))), s_goldLight, black, 1, 1f);
+        Span<char> goldBuf = stackalloc char[32];
+        if (gold.TryFormat(goldBuf, out int len, "N0", CultureInfo.InvariantCulture))
+        {
+            ReadOnlySpan<char> text = goldBuf[..len];
+            TextMeasureOutcome size = font.MeasureString(text, TextLayoutOptions.Default);
+            spriteBatch.DrawOutlinedString(font, text, new Vector2(row.Right - size.Width - 8f, MathF.Floor(row.Y + ((row.Height - size.Height) * 0.5f))), s_goldLight, black, 1, 1f);
+        }
     }
 
     private static void DrawCount(SpriteBatch spriteBatch, BitmapFont font, int count, RectangleF slot, ColorRgba black)
     {
-        string text = count.ToString(CultureInfo.InvariantCulture);
-        TextMeasureOutcome size = font.MeasureString(text, TextLayoutOptions.Default);
-        spriteBatch.DrawOutlinedString(font, text, new Vector2(slot.Right - size.Width - 3f, slot.Bottom - size.Height - 1f), UiPalette.TextPrimary, black, 1, 1f);
+        Span<char> cntBuf = stackalloc char[16];
+        if (count.TryFormat(cntBuf, out int len, provider: CultureInfo.InvariantCulture))
+        {
+            ReadOnlySpan<char> text = cntBuf[..len];
+            TextMeasureOutcome size = font.MeasureString(text, TextLayoutOptions.Default);
+            spriteBatch.DrawOutlinedString(font, text, new Vector2(slot.Right - size.Width - 3f, slot.Bottom - size.Height - 1f), UiPalette.TextPrimary, black, 1, 1f);
+        }
     }
 
     private static bool TryGetHoveredItem(PlayerTradeView trade, ReadOnlySpan<ItemSlot> bag, float ox, float oy, Vector2? mouse, out ItemSlot item, out int index)
