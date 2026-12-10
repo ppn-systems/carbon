@@ -133,13 +133,13 @@ public sealed partial class AuthoritativeWorld
                 }
             }
 
-            uint baseExp = _progressionService.Config.ComputeBaseKillExperience(hp.Max, evt.Level, evt.IsElite, evt.IsNight);
+            float rankExpMult = MonsterRankPolicy.GetExperienceMultiplier(_creatures.Spawner.Ranks, evt.Rank);
+            uint scaledExp = _progressionService.Config.ComputeRankedKillExperience(hp.Max, evt.Level, rankExpMult, evt.IsNight);
             if (evt.IsNight && _creatures.Spawner.IsBloodMoon)
             {
                 float nightMult = MathF.Max(1f, _progressionService.Config.Experience.Kill.NightMultiplier);
-                baseExp = (uint)MathF.Round(baseExp * (_creatures.Spawner.BloodMoon.ExperienceMultiplier / nightMult));
+                scaledExp = (uint)MathF.Round(scaledExp * (_creatures.Spawner.BloodMoon.ExperienceMultiplier / nightMult));
             }
-            uint scaledExp = (uint)MathF.Round(baseExp * MonsterRankPolicy.GetExperienceMultiplier(_creatures.Spawner.Ranks, evt.Rank));
 
             _actorsByNetworkId[netId] = new NpcActorProfile(
                 EntityKind.Monster,

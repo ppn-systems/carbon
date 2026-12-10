@@ -168,6 +168,22 @@ public sealed class ProgressionConfig
         return (uint)MathF.Round(xp);
     }
 
+    /// <summary>
+    /// Computes the experience a ranked monster pays, before the level-difference multiplier: the base experience
+    /// times <paramref name="rankExperienceMultiplier"/>. The rank multiplier is the whole rank bonus, so
+    /// <see cref="KillExperienceConfig.EliteMultiplier"/> is not applied on top of it (#283).
+    /// </summary>
+    /// <param name="monsterMaxHealth">Scaled monster max health (rank multipliers included).</param>
+    /// <param name="monsterLevel">Monster level.</param>
+    /// <param name="rankExperienceMultiplier">The rank tier's experience multiplier.</param>
+    /// <param name="isNight">Whether it spawned at night.</param>
+    /// <returns>Ranked kill experience.</returns>
+    public uint ComputeRankedKillExperience(float monsterMaxHealth, int monsterLevel, float rankExperienceMultiplier, bool isNight)
+    {
+        uint baseExperience = this.ComputeBaseKillExperience(monsterMaxHealth, monsterLevel, isElite: false, isNight);
+        return (uint)MathF.Round(baseExperience * rankExperienceMultiplier);
+    }
+
     /// <summary>Scales <paramref name="baseExperience"/> by the level difference between monster and player.</summary>
     /// <param name="baseExperience">Experience from <see cref="ComputeBaseKillExperience"/>.</param>
     /// <param name="monsterLevel">Monster level.</param>
