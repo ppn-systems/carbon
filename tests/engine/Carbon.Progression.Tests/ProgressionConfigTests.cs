@@ -249,6 +249,20 @@ public sealed class ProgressionConfigTests
     }
 
     [Fact]
+    public void ComputeRankedKillExperience_EliteRank_AppliesTheRankMultiplierOnlyOnce()
+    {
+        const float eliteRankMultiplier = 2.2f;
+        uint plain = s_config.ComputeBaseKillExperience(500f, 20, isElite: false, isNight: false);
+
+        uint ranked = s_config.ComputeRankedKillExperience(500f, 20, eliteRankMultiplier, isNight: false);
+
+        ranked.Should().Be((uint)MathF.Round(plain * eliteRankMultiplier), "the rank multiplier is the whole elite bonus (#283)");
+        s_config.ComputeRankedKillExperience(500f, 20, 1f, isNight: false).Should().Be(plain, "a normal rank pays the base experience");
+        s_config.ComputeRankedKillExperience(500f, 20, 1f, isNight: true)
+            .Should().Be(s_config.ComputeBaseKillExperience(500f, 20, isElite: false, isNight: true), "the night bonus still applies");
+    }
+
+    [Fact]
     public void GetLevelDifferenceMultiplier_GreyAndRedMonsters_PenalisedAndRewardedWithinBounds()
     {
         LevelDifferenceConfig diff = s_config.Experience.Kill.LevelDifference;

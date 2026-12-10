@@ -202,8 +202,7 @@ internal sealed class ProgressionSimulator
         _hourKills++;
         _seconds += (ttk + _profile.SecondsBetweenKills) / _profile.CombatShare;
 
-        bool elite = def.IsElite || rank >= MonsterRank.Elite;
-        this.GrantKill(def, in monster, rank, elite, isNight);
+        this.GrantKill(def, in monster, rank, isNight);
         this.WearWeapon(ttk);
     }
 
@@ -279,11 +278,11 @@ internal sealed class ProgressionSimulator
 
     private static float Weight(SpawnTableEntry entry, bool isNight) => isNight ? entry.NightWeight ?? entry.Weight : entry.Weight;
 
-    private void GrantKill(MonsterDefinition def, in ScaledMonsterStats monster, MonsterRank rank, bool elite, bool isNight)
+    private void GrantKill(MonsterDefinition def, in ScaledMonsterStats monster, MonsterRank rank, bool isNight)
     {
         // XP exactly as the server's kill handler: base from health and level, the rank multiplier, then the level gap.
-        uint baseXp = _progression.ComputeBaseKillExperience(monster.MaxHealth, monster.Level, elite, isNight);
-        uint ranked = (uint)MathF.Round(baseXp * MonsterRankPolicy.GetExperienceMultiplier(_content.Creatures.Spawning.Ranks, rank));
+        float rankXp = MonsterRankPolicy.GetExperienceMultiplier(_content.Creatures.Spawning.Ranks, rank);
+        uint ranked = _progression.ComputeRankedKillExperience(monster.MaxHealth, monster.Level, rankXp, isNight);
         _xp += _progression.ScaleKillExperience(ranked, monster.Level, _hero.Level);
 
         if (_economy.Loot.TryGet(def.LootTableId, out LootTable? table))
@@ -486,7 +485,7 @@ internal sealed class ProgressionSimulator
 
             _bossKills++;
             _seconds += ttk + 120d;
-            this.GrantKill(boss, in stats, MonsterRank.Boss, elite: true, isNight: false);
+            this.GrantKill(boss, in stats, MonsterRank.Boss, isNight: false);
             this.WearWeapon(ttk);
         }
     }

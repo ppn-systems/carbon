@@ -49,9 +49,10 @@ Monsters with any `Spell` attack (`ash_wraith`, `orc_shaman`) deal magical damag
 ## 5. Experience Curve & Time-to-Level Targets
 
 ```
-base = clamp(0.45 × monsterMaxHp + 4 × monsterLevel, 25, 4000) × 2 (elite) × 1.35 (night)
-xp   = base × levelDifference(monsterLevel − playerLevel)
+base = clamp(0.45 × monsterMaxHp + 4 × monsterLevel, 25, 4000) × 1.35 (night)
+xp   = base × rankExperienceMultiplier × levelDifference(monsterLevel − playerLevel)
 ```
+`rankExperienceMultiplier` comes from the rank tier in `spawning.json` (Normal `1`, Veteran `1.45`, Elite `2.2`, Champion `3.4`, Mythic `5`, Boss `2`). It is the whole rank bonus: monster kills no longer also apply `experience.kill.eliteMultiplier` (#283).
 `levelDifference`: `1.0` within 5 levels below player, `−10%` per level beyond (floor `10%`), `+5%` per level above (cap `+25%`).
 
 `experience.xpToNext` anchors (geometrically interpolated): L1 `450`, L10 `5,000`, L20 `16,000`, L30 `44,000`, L50 `135k`, L70 `315k`, L90 `700k`, L98 `870k`.
