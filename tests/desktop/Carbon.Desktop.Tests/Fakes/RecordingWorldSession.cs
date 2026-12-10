@@ -210,6 +210,7 @@ internal sealed class RecordingWorldSession : IWorldSession
     public void DrainHudNotifications(List<HudNotice> destination) => Unused<bool>();
     public void CopyConstructionMarkers(List<ConstructionMarker> destination) => Unused<bool>();
     public BuildOutcomeCode PreviewPlacement(int tileX, int tileY, StructureKind type, StructureRotation rotation, out int width, out int height) => throw NotUsed();
+    public Task<ProfileStatusOutcome> CheckProfileStatusAsync(string host, ushort tcpPort, string profileName, CancellationToken ct = default) => Unused<Task<ProfileStatusOutcome>>();
     public Task<AuthenticationOutcome> LoginAsync(string host, ushort tcpPort, string username, string password, CancellationToken ct = default) => Unused<Task<AuthenticationOutcome>>();
     public Task<AuthenticationOutcome> RegisterAsync(string host, ushort tcpPort, string username, string password, CancellationToken ct = default) => Unused<Task<AuthenticationOutcome>>();
     public Task<AuthenticationOutcome> LoginWithTokenAsync(string host, ushort tcpPort, Nalix.Abstractions.Primitives.Bytes32 token, CancellationToken ct = default) => Unused<Task<AuthenticationOutcome>>();
@@ -219,7 +220,7 @@ internal sealed class RecordingWorldSession : IWorldSession
     public Task InitializeAsync(CancellationToken ct = default) => Unused<Task>();
     public Task<IReadOnlyList<CharacterRosterEntry>> ListCharactersAsync(CancellationToken ct = default) => Unused<Task<IReadOnlyList<CharacterRosterEntry>>>();
     public Task<(bool Succeeded, string Message)> CreateCharacterAsync(string characterName, CharacterLook look, CancellationToken ct = default) => Unused<Task<(bool, string)>>();
-    public Task<(bool Succeeded, string Message)> EnterWorldAsync(Guid characterId, CancellationToken ct = default) => Unused<Task<(bool, string)>>();
+    public Task<(bool Succeeded, string Message)> EnterWorldAsync(Guid characterId, CharacterLook? look = null, CancellationToken ct = default) => Unused<Task<(bool, string)>>();
 
     public ProceduralWorldGenerator? TryCreateWorldGenerator(ulong seed) => null;
     public void Update(double dt, Vector2 moveDir, bool sprint, bool jump = false) => Unused<bool>();

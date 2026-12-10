@@ -48,8 +48,9 @@ internal sealed class WorldLoadingScene : MenuScene
     {
         StartingHost = 0,
         Authenticating = 1,
-        Finalizing = 2,
-        Failed = 3,
+        EnteringWorld = 2,
+        Finalizing = 3,
+        Failed = 4,
     }
 
     private readonly LocalWorldEntry _world;
@@ -178,13 +179,19 @@ internal sealed class WorldLoadingScene : MenuScene
 
         if (phase == LoadingPhase.StartingHost)
         {
-            _displayProgress = MathF.Min(0.58f, _displayProgress + ((0.58f - _displayProgress) * MathF.Min(1f, dt * 1.45f)) + (dt * 0.04f));
+            _displayProgress = MathF.Min(0.45f, _displayProgress + ((0.45f - _displayProgress) * MathF.Min(1f, dt * 1.45f)) + (dt * 0.04f));
             return;
         }
 
         if (phase == LoadingPhase.Authenticating)
         {
-            _displayProgress = MathF.Min(0.90f, _displayProgress + ((0.90f - _displayProgress) * MathF.Min(1f, dt * 3.2f)) + (dt * 0.08f));
+            _displayProgress = MathF.Min(0.72f, _displayProgress + ((0.72f - _displayProgress) * MathF.Min(1f, dt * 3.2f)) + (dt * 0.08f));
+            return;
+        }
+
+        if (phase == LoadingPhase.EnteringWorld)
+        {
+            _displayProgress = MathF.Min(0.92f, _displayProgress + ((0.92f - _displayProgress) * MathF.Min(1f, dt * 3.6f)) + (dt * 0.08f));
             return;
         }
 
@@ -196,7 +203,8 @@ internal sealed class WorldLoadingScene : MenuScene
             if (_completeHold >= holdTarget)
             {
                 _transitioned = true;
-                ChangeTo(context, () => new CharacterSelectScene(this.Flow));
+                this.EnteringWorld = true;
+                ChangeTo(context, () => new WorldGameplayScene(this.Flow));
             }
         }
     }
@@ -306,7 +314,11 @@ internal sealed class WorldLoadingScene : MenuScene
         this.ApplyLaunchOutcomeIfCompleted();
 
         LoadingPhase phase = (LoadingPhase)_phaseCode;
-        string phaseKey = phase == LoadingPhase.StartingHost ? "singleplayer.status.starting" : "world_loading.joining";
+        string phaseKey = phase == LoadingPhase.StartingHost
+            ? "singleplayer.status.starting"
+            : phase == LoadingPhase.EnteringWorld
+                ? "world_loading.entering"
+                : "world_loading.joining";
         NineSliceUiSkin.DrawCenteredText(spriteBatch, font, GameText.Get(phaseKey), in _phaseRect, UiPalette.TextMuted, black, 1f);
     }
 
@@ -381,6 +393,14 @@ internal sealed class WorldLoadingScene : MenuScene
             {
                 await this.Flow.LocalWorld.StopAsync().ConfigureAwait(false);
                 return new LaunchOutcome(false, null, default, auth.Message, false);
+            }
+
+            _phaseCode = (int)LoadingPhase.EnteringWorld;
+            (bool entered, string enterMsg) = await this.Flow.EnterWorldWithProfileAsync(ct).ConfigureAwait(false);
+            if (!entered)
+            {
+                await this.Flow.LocalWorld.StopAsync().ConfigureAwait(false);
+                return new LaunchOutcome(false, null, default, enterMsg, false);
             }
 
             return new LaunchOutcome(true, updated, endpoint, string.Empty, false);

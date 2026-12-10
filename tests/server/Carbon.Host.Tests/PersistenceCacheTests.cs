@@ -443,6 +443,19 @@ public sealed class PersistenceCacheTests
             return Task.FromResult(this._records.GetValueOrDefault(characterId));
         }
 
+        public Task<bool> ExistsByNameAsync(string name, CancellationToken ct = default)
+        {
+            foreach (CharacterRecord record in this._records.Values)
+            {
+                if (string.Equals(record.Name, name, StringComparison.OrdinalIgnoreCase))
+                {
+                    return Task.FromResult(true);
+                }
+            }
+
+            return Task.FromResult(false);
+        }
+
         public Task<bool> TryCreateAsync(CharacterRecord character, CancellationToken ct = default)
         {
             bool added = this._records.TryAdd(character.Id, character);
@@ -586,6 +599,9 @@ public sealed class PersistenceCacheTests
 
             return Task.FromResult<CharacterRecord?>(null);
         }
+
+        public Task<bool> ExistsByNameAsync(string name, CancellationToken ct = default) =>
+            Task.FromResult(false);
 
         public Task<bool> TryCreateAsync(CharacterRecord character, CancellationToken ct = default) =>
             Task.FromResult(true);

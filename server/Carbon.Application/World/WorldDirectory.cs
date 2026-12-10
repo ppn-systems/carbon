@@ -186,6 +186,9 @@ public sealed class WorldDirectory : IAuthoritativeWorld, IWorldZoneTransferServ
     public float TileSize => this.DefaultWorld.TileSize;
 
     /// <inheritdoc/>
+    public float Frequency => this.DefaultWorld.Frequency;
+
+    /// <inheritdoc/>
     public Vector2 DefaultSpawnWorldPosition => this.DefaultWorld.DefaultSpawnWorldPosition;
 
     /// <inheritdoc/>
@@ -283,6 +286,25 @@ public sealed class WorldDirectory : IAuthoritativeWorld, IWorldZoneTransferServ
             && _worlds.TryGetValue(worldId, out AuthoritativeWorld? world))
         {
             return world.LeaveWorld(connectionId);
+        }
+
+        return false;
+    }
+
+    /// <inheritdoc/>
+    public bool IsAccountOnline(Guid accountId)
+    {
+        if (accountId == Guid.Empty)
+        {
+            return false;
+        }
+
+        for (int i = 0; i < _worldList.Count; i++)
+        {
+            if (_worldList[i].IsAccountOnline(accountId))
+            {
+                return true;
+            }
         }
 
         return false;

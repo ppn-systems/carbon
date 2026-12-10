@@ -9,32 +9,24 @@ using Carbon.Desktop.Ui.Skin;
 using Carbon.Desktop.VectorArt;
 using Carbon.Desktop.VectorArt.Animation;
 using Carbon.Desktop.VectorArt.Characters;
+using Carbon.Desktop.VectorArt.Rendering;
 using Carbon.Graphics.Animation.Directions;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;
 using Carbon.Graphics.Fonts.Layout;
 using Carbon.Graphics.Fonts.Rendering;
-using Carbon.Items.Catalog;
 using Carbon.Progression.Races;
-using Carbon.Desktop.VectorArt.Rendering;
 
 namespace Carbon.Desktop.Ui.Menu.Forms.Character;
 
 /// <summary>
-/// Center turntable pedestal, turn controls, and live 2.5D hero rig preview shared by
-/// both roster inspection and hero creation on <c>CharacterSelectScene</c>.
+/// Turntable pedestal, turn controls, and live 2.5D hero rig preview rendered on <c>ProfileScene</c>.
 /// </summary>
 internal sealed class CharacterStagePreview(bool enableMotion)
 {
-    private static readonly uint[] s_classWeapons =
-    [
-        StarterGameCatalog.IronSword,
-        StarterGameCatalog.HuntingBow,
-        StarterGameCatalog.ArcaneStaff,
-    ];
-
-    private const float PedestalRadius = 86f;
+    private const float StageCharacterHeight = 220f;
+    private const float PedestalRadius = 82f;
     private const float PedestalDepth = 16f;
     private const float PedestalAspect = 0.3f;
 
@@ -52,6 +44,22 @@ internal sealed class CharacterStagePreview(bool enableMotion)
 
     public int TurnIndex => _turntable.Index;
 
+    public RectangleF TurnLeftBounds => _turnLeftBtn.Bounds;
+
+    public RectangleF TurnRightBounds => _turnRightBtn.Bounds;
+
+    public void AttachSounds(Action<MenuButton> attach)
+    {
+        attach(_turnLeftBtn);
+        attach(_turnRightBtn);
+    }
+
+    public void RefreshLabels()
+    {
+        _turnLeftBtn.Text = GameText.Get("character.turn_left");
+        _turnRightBtn.Text = GameText.Get("character.turn_right");
+    }
+
     public void Advance(float dt) => _turntable.Advance(dt);
 
     public void SetButtonsEnabled(bool enabled)
@@ -60,10 +68,14 @@ internal sealed class CharacterStagePreview(bool enableMotion)
         _turnRightBtn.IsEnabled = enabled;
     }
 
-    public void Layout(Vector2 origin)
+    public void Layout(in RectangleF stageCard)
     {
-        _turnLeftBtn.Bounds = CharacterSelectLayout.GetTurnButtonRect(origin, right: false);
-        _turnRightBtn.Bounds = CharacterSelectLayout.GetTurnButtonRect(origin, right: true);
+        const float gapX = 10f;
+        const float buttonH = 32f;
+        float halfW = MathF.Floor((stageCard.Width - 28f - gapX) * 0.5f);
+        float y = stageCard.Bottom - 86f;
+        _turnLeftBtn.Bounds = new RectangleF(stageCard.X + 14f, y, halfW, buttonH);
+        _turnRightBtn.Bounds = new RectangleF(stageCard.X + 14f + halfW + gapX, y, stageCard.Right - 14f - (stageCard.X + 14f + halfW + gapX), buttonH);
     }
 
     public void Update(Vector2 mousePos, bool leftDown, bool leftPressed, float dt, bool allowKeyboardTurn, bool qPressed, bool ePressed)
@@ -104,16 +116,15 @@ internal sealed class CharacterStagePreview(bool enableMotion)
         IVectorArtLibrary? vectorArt,
         RaceCatalog? races,
         CharacterLook previewLook,
-        HeroArchetypeClass previewClass,
         float elapsed)
     {
         Direction8 previewDir = _turntable.Facing;
-        Vector2 feet = CharacterSelectLayout.GetStageFeet(in stageCard);
+        Vector2 feet = new(stageCard.X + (stageCard.Width * 0.5f), stageCard.Bottom - 134f);
         DrawPedestal(batch, feet);
 
         for (int f = 0; f < CharacterTurntable.FacingCount; f++)
         {
-            Vector2 dot = new(feet.X - 21f + (f * 14f), feet.Y + PedestalDepth + 30f);
+            Vector2 dot = new(feet.X - 21f + (f * 14f), feet.Y + PedestalDepth + 18f);
             bool lit = f == _turntable.Index;
             batch.FillCircle(dot, lit ? 3.5f : 2.5f, lit ? UiPalette.BorderActive : UiPalette.BorderSubtle, segments: 10);
         }
@@ -122,21 +133,6 @@ internal sealed class CharacterStagePreview(bool enableMotion)
             CharacterLookResolver.TryResolve(vectorArt, races, previewLook, out CompiledVectorRig? stageRig, out CharacterPalette stagePalette) &&
             stageRig is not null)
         {
-            CompiledItemVectorArt? weaponArt = null;
-            VisualEquipmentLoadout previewLoadout = default;
-            if ((int)previewClass < s_classWeapons.Length)
-            {
-                uint starterWeaponId = s_classWeapons[(int)previewClass];
-                _ = vectorArt.TryGetItem(starterWeaponId, out weaponArt);
-                previewLoadout = new VisualEquipmentLoadout(
-                    HeadId: (ushort)StarterGameCatalog.LeatherCap,
-                    ChestId: (ushort)StarterGameCatalog.LeatherTunic,
-                    LegsId: 0,
-                    FeetId: (ushort)StarterGameCatalog.LeatherBoots,
-                    WeaponId: (ushort)starterWeaponId,
-                    WeaponUpgradeLevel: 0);
-            }
-
             VectorRigRenderer.DrawEntityRig(
                 batch,
                 stageRig,
@@ -145,13 +141,13 @@ internal sealed class CharacterStagePreview(bool enableMotion)
                 "idle",
                 elapsed,
                 isNormalized: false,
-                targetHeightOverride: CharacterSelectLayout.StageCharacterHeight,
+                targetHeightOverride: StageCharacterHeight,
                 hitFlash: 0f,
-                equippedItem: weaponArt,
+                equippedItem: null,
                 action: default,
                 swingTimer: 0f,
                 palette: stagePalette,
-                equipment: previewLoadout,
+                equipment: default,
                 art: vectorArt);
         }
 
@@ -159,13 +155,9 @@ internal sealed class CharacterStagePreview(bool enableMotion)
         _turnRightBtn.DrawOverlay(batch);
     }
 
-    /// <summary>
-    /// A round stone pedestal seen from above at an angle: a warm light pool on the card, the drum's side, and the top
-    /// disc the hero stands on, with a soft shadow under the feet.
-    /// </summary>
     private static void DrawPedestal(GeometryBatch batch, Vector2 feet)
     {
-        batch.FillRadialGradient(feet + new Vector2(0f, PedestalDepth * 0.5f), PedestalRadius * 1.6f, s_stageGlow, s_stageGlow.WithAlpha(0), 32, PedestalAspect);
+        batch.FillRadialGradient(feet + new Vector2(0f, PedestalDepth * 0.5f), PedestalRadius * 1.55f, s_stageGlow, s_stageGlow.WithAlpha(0), 32, PedestalAspect);
         Vector2 bottom = feet + new Vector2(0f, PedestalDepth);
         batch.FillRadialGradient(bottom, PedestalRadius, s_pedestalSide, s_pedestalSide, 32, PedestalAspect);
         batch.FillRectangle(new RectangleF(feet.X - PedestalRadius, feet.Y, PedestalRadius * 2f, PedestalDepth), s_pedestalSide);

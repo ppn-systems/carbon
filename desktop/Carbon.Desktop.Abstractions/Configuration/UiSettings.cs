@@ -2,6 +2,7 @@
 
 using System;
 using System.Globalization;
+using Carbon.Contracts.Identity;
 using Carbon.Desktop.Abstractions.Configuration.Ini;
 
 namespace Carbon.Desktop.Abstractions.Configuration;
@@ -25,6 +26,21 @@ namespace Carbon.Desktop.Abstractions.Configuration;
 /// </summary>
 public sealed class UiSettings
 {
+    /// <summary>Default hero name used before a player customizes their local profile (ADR-074).</summary>
+    public const string DefaultCharacterName = "adventurer";
+
+    /// <summary>Gets or sets the player's local hero name used for direct world entry (ADR-074).</summary>
+    public string CharacterName { get; set; } = DefaultCharacterName;
+
+    /// <summary>Gets or sets the player's local skin race id (ADR-074).</summary>
+    public ushort CharacterRaceId { get; set; } = 1;
+
+    /// <summary>Gets or sets the player's local skin body type id (ADR-074).</summary>
+    public byte CharacterBodyType { get; set; }
+
+    /// <summary>Gets or sets the player's local skin appearance choices (ADR-074).</summary>
+    public byte[] CharacterAppearanceOptions { get; set; } = [0, 0, 0, 0];
+
     /// <summary>Gets or sets whether the minimap under the HUD clock is visible (on by default; <c>[M]</c> toggles it).</summary>
     public bool ShowMinimap { get; set; } = true;
 
@@ -139,6 +155,20 @@ public sealed class UiSettings
     /// <summary>Toggles pixel-art low-resolution upscaling mode.</summary>
     public void TogglePixelArt() => this.PixelArtMode = !this.PixelArtMode;
 
+    /// <summary>Builds the validated local skin look from saved profile settings (ADR-074).</summary>
+    public CharacterLook GetCharacterLook() =>
+        CharacterLook.TryCreate(this.CharacterRaceId, this.CharacterBodyType, this.CharacterAppearanceOptions, out CharacterLook look)
+            ? look
+            : new CharacterLook(1, 0, [0, 0, 0, 0]);
+
+    /// <summary>Updates the saved local skin look from a configured <see cref="CharacterLook"/> (ADR-074).</summary>
+    public void SetCharacterLook(CharacterLook look)
+    {
+        this.CharacterRaceId = look.RaceId;
+        this.CharacterBodyType = look.BodyType;
+        this.CharacterAppearanceOptions = look.ToOptionArray();
+    }
+
     /// <summary>Returns the next discrete camera zoom preset (<c>0..2</c>).</summary>
     public static int NextCameraZoomPreset(int current) =>
         Math.Clamp(current + 1 >= 3 ? 0 : Math.Max(0, current + 1), 0, 2);
@@ -214,6 +244,12 @@ public sealed class UiSettings
         $"skill_7 = {IniDocument.Escape(this.SkillKeybinds[6])}",
         $"skill_8 = {IniDocument.Escape(this.SkillKeybinds[7])}",
         $"skill_9 = {IniDocument.Escape(this.SkillKeybinds[8])}",
+        string.Empty,
+        "[profile]",
+        $"character_name = {IniDocument.Escape(CharacterNameRules.IsValid(this.CharacterName) ? this.CharacterName : DefaultCharacterName)}",
+        $"race_id = {this.CharacterRaceId.ToString(CultureInfo.InvariantCulture)}",
+        $"body_type = {this.CharacterBodyType.ToString(CultureInfo.InvariantCulture)}",
+        $"appearance_options = {FormatByteCsv(this.CharacterAppearanceOptions)}",
     ];
 
     internal void Apply(IniDocument document)
@@ -245,6 +281,64 @@ public sealed class UiSettings
                 this.SkillKeybinds[i] = keyName.Trim();
             }
         }
+
+        foreach (IniEntry entry in document.InSection("profile"))
+        {
+            if (entry.Key == "character_name")
+            {
+                string trimmed = entry.Value.Trim();
+                this.CharacterName = CharacterNameRules.IsValid(trimmed) ? trimmed : DefaultCharacterName;
+            }
+            else if (entry.Key == "race_id" &&
+                ushort.TryParse(entry.Value, NumberStyles.Integer, CultureInfo.InvariantCulture, out ushort raceId) &&
+                raceId > 0)
+            {
+                this.CharacterRaceId = raceId;
+            }
+            else if (entry.Key == "body_type" &&
+                byte.TryParse(entry.Value, NumberStyles.Integer, CultureInfo.InvariantCulture, out byte bodyType))
+            {
+                this.CharacterBodyType = bodyType;
+            }
+            else if (entry.Key == "appearance_options")
+            {
+                this.CharacterAppearanceOptions = ParseByteCsv(entry.Value);
+            }
+        }
+    }
+
+    private static string FormatByteCsv(byte[] values)
+    {
+        if (values is null || values.Length == 0)
+        {
+            return "0,0,0,0";
+        }
+
+        string[] parts = new string[values.Length];
+        for (int i = 0; i < values.Length; i++)
+        {
+            parts[i] = values[i].ToString(CultureInfo.InvariantCulture);
+        }
+
+        return string.Join(',', parts);
+    }
+
+    private static byte[] ParseByteCsv(string csv)
+    {
+        if (string.IsNullOrWhiteSpace(csv))
+        {
+            return [0, 0, 0, 0];
+        }
+
+        string[] parts = csv.Split(',', StringSplitOptions.TrimEntries);
+        int count = Math.Clamp(parts.Length, 1, CharacterLook.MaxOptions);
+        byte[] result = new byte[count];
+        for (int i = 0; i < count; i++)
+        {
+            result[i] = byte.TryParse(parts[i], NumberStyles.Integer, CultureInfo.InvariantCulture, out byte v) ? v : (byte)0;
+        }
+
+        return result;
     }
 
     private static string Bool(bool value) => value ? "true" : "false";

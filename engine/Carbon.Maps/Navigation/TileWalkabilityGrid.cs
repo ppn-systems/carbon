@@ -2,6 +2,7 @@
 
 using System;
 using System.Collections.Concurrent;
+using System.Numerics;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;
@@ -64,6 +65,10 @@ public sealed class TileWalkabilityGrid : ITileWalkabilityGrid
     /// <inheritdoc/>
     public byte GetHeightLevel(int worldTileX, int worldTileY) =>
         _world.PeekTileAtWorld(worldTileX, worldTileY).HeightLevel;
+
+    /// <inheritdoc/>
+    public byte GetSurfaceHeightLevel(float worldX, float worldY, float tileSize) =>
+        _world.SampleSurfaceHeightLevel(new Vector2(worldX, worldY));
 
     /// <inheritdoc/>
     public TileWalkability GetWalkability(int worldTileX, int worldTileY)
@@ -278,6 +283,9 @@ public sealed class TileWalkabilityGrid : ITileWalkabilityGrid
             grid.IsOpen(worldTileX, worldTileY, terrainMask);
 
         public byte GetHeightLevel(int worldTileX, int worldTileY) => grid.GetHeightLevel(worldTileX, worldTileY);
+
+        public byte GetSurfaceHeightLevel(float worldX, float worldY, float tileSize) =>
+            grid.GetSurfaceHeightLevel(worldX, worldY, tileSize);
 
         public bool CanTraverse(int fromX, int fromY, int toX, int toY) =>
             grid.CanTraverse(fromX, fromY, toX, toY, terrainMask);

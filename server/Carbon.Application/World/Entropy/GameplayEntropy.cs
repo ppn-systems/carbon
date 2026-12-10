@@ -1,11 +1,12 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using System.Security.Cryptography;
 using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
 using Carbon.Primitives.Random;
+using Nalix.Codec.Security.Primitives;
+using Nalix.Environment.Random;
 
 namespace Carbon.Application.World.Entropy;
 
@@ -61,30 +62,25 @@ public sealed class GameplayEntropy : IGameplayEntropy
     /// </summary>
     public GameplayKey TraderStockKey { get; }
 
-    /// <summary>Creates a fresh, random 128-bit secret from the OS CSPRNG.</summary>
+    /// <summary>Creates a fresh, random 128-bit secret from the CSPRNG.</summary>
     /// <returns>The secret.</returns>
     public static GameplayKey GenerateSecret()
     {
         Span<byte> bytes = stackalloc byte[GameplayKey.SizeInBytes];
         do
         {
-            RandomNumberGenerator.Fill(bytes);
+            Csprng.Fill(bytes);
         }
         while (bytes.IndexOfAnyExcept((byte)0) < 0);
 
         GameplayKey key = GameplayKey.FromBytes(bytes);
-        CryptographicOperations.ZeroMemory(bytes);
+        MemorySecurity.ZeroMemory(bytes);
         return key;
     }
 
-    /// <summary>Creates a fresh, random 64-bit boot salt from the OS CSPRNG.</summary>
+    /// <summary>Creates a fresh, random 64-bit boot salt from the CSPRNG.</summary>
     /// <returns>The salt.</returns>
-    public static ulong GenerateBootSalt()
-    {
-        Span<byte> bytes = stackalloc byte[sizeof(ulong)];
-        RandomNumberGenerator.Fill(bytes);
-        return BitConverter.ToUInt64(bytes);
-    }
+    public static ulong GenerateBootSalt() => Csprng.NextUInt64();
 
     /// <summary>Creates an entropy source with a random secret and salt that lives only in this process.</summary>
     /// <param name="tickRate">Simulation tick rate in Hz.</param>
@@ -130,8 +126,8 @@ public sealed class GameplayEntropy : IGameplayEntropy
             }
             finally
             {
-                CryptographicOperations.ZeroMemory(candidate);
-                CryptographicOperations.ZeroMemory(stored);
+                MemorySecurity.ZeroMemory(candidate);
+                MemorySecurity.ZeroMemory(stored);
             }
         }
 

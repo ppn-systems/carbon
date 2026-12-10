@@ -1,0 +1,136 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using System.IO;
+using System.Threading;
+using System.Threading.Tasks;
+using Carbon.Abstractions.Identity;
+using Carbon.Application.Identity;
+using Carbon.Contracts.Common;
+using Carbon.Contracts.Identity;
+using Carbon.Infrastructure.Persistence.Sqlite;
+using Carbon.Infrastructure.Security;
+using Carbon.Progression.Races;
+using FluentAssertions;
+using Microsoft.Data.Sqlite;
+using Xunit;
+
+namespace Carbon.Host.Tests;
+
+/// <summary>
+/// Pre-authentication profile probing and 2+ char unified username rules (ADR-075).
+/// </summary>
+public sealed class ProfileStatusTests : IDisposable
+{
+    private readonly string _dbPath = Path.Combine(Path.GetTempPath(), $"carbon-profile-status-{Guid.NewGuid():N}.db");
+    private readonly SqliteConnectionFactory _factory;
+    private readonly SqliteAccountStore _accounts;
+    private readonly SqliteCharacterStore _characters;
+
+    public ProfileStatusTests()
+    {
+        _factory = new SqliteConnectionFactory($"Data Source={_dbPath}");
+        new SqliteSchemaMigrator(_factory).MigrateAsync().GetAwaiter().GetResult();
+        _accounts = new SqliteAccountStore(_factory);
+        _characters = new SqliteCharacterStore(_factory);
+    }
+
+    public void Dispose()
+    {
+        _factory.Dispose();
+        SqliteConnection.ClearAllPools();
+        if (File.Exists(_dbPath))
+        {
+            File.Delete(_dbPath);
+        }
+    }
+
+    [Fact]
+    public async Task CheckProfileStatusAsync_DistinguishesAvailableRegisteredOnlineAndNameTaken()
+    {
+        using AuthService auth = this.CreateAuth();
+
+        ProfileAvailability fresh = await auth
+            .CheckProfileStatusAsync("kestrel", WireProtocol.Version, "127.0.0.1", _ => false)
+            .ConfigureAwait(true);
+        fresh.Should().Be(ProfileAvailability.Available);
+
+        AuthOutcome registered = await auth
+            .RegisterAsync("kestrel", "secret-pass", WireProtocol.Version)
+            .ConfigureAwait(true);
+        registered.Status.Should().Be(AuthStatus.Ok);
+
+        ProfileAvailability offline = await auth
+            .CheckProfileStatusAsync("kestrel", WireProtocol.Version, "127.0.0.1", _ => false)
+            .ConfigureAwait(true);
+        offline.Should().Be(ProfileAvailability.Registered);
+
+        ProfileAvailability online = await auth
+            .CheckProfileStatusAsync("kestrel", WireProtocol.Version, "127.0.0.1", id => id == registered.AccountId)
+            .ConfigureAwait(true);
+        online.Should().Be(ProfileAvailability.Online);
+
+        AuthOutcome other = await auth
+            .RegisterAsync("altaccount", "secret-pass", WireProtocol.Version)
+            .ConfigureAwait(true);
+        other.Status.Should().Be(AuthStatus.Ok);
+        CharacterCreateOutcome hero = await auth
+            .CreateCharacterAsync(other.AccountId, "solstice", TestLooks.Human, 0f, 0f)
+            .ConfigureAwait(true);
+        hero.Succeeded.Should().BeTrue();
+
+        ProfileAvailability claimed = await auth
+            .CheckProfileStatusAsync("solstice", WireProtocol.Version, "127.0.0.1", _ => false)
+            .ConfigureAwait(true);
+        claimed.Should().Be(ProfileAvailability.NameTaken);
+    }
+
+    [Fact]
+    public async Task CheckProfileStatusAsync_EnforcesValidationProtocolAndBans()
+    {
+        using AuthService auth = this.CreateAuth();
+
+        (await auth.CheckProfileStatusAsync("a", WireProtocol.Version, "127.0.0.1", _ => false).ConfigureAwait(true))
+            .Should().Be(ProfileAvailability.InvalidName);
+        (await auth.CheckProfileStatusAsync("BadName", WireProtocol.Version, "127.0.0.1", _ => false).ConfigureAwait(true))
+            .Should().Be(ProfileAvailability.InvalidName);
+        (await auth.CheckProfileStatusAsync("kestrel", WireProtocol.Version + 1, "127.0.0.1", _ => false).ConfigureAwait(true))
+            .Should().Be(ProfileAvailability.ProtocolMismatch);
+
+        AuthOutcome bannedAcc = await auth.RegisterAsync("banned1", "secret-pass", WireProtocol.Version).ConfigureAwait(true);
+        (await _accounts.SetBannedAsync(bannedAcc.AccountId, true, CancellationToken.None).ConfigureAwait(true)).Should().BeTrue();
+
+        (await auth.CheckProfileStatusAsync("banned1", WireProtocol.Version, "127.0.0.1", _ => false).ConfigureAwait(true))
+            .Should().Be(ProfileAvailability.Locked);
+    }
+
+    [Fact]
+    public async Task RegisterAsync_AcceptsTwoCharacterUnifiedProfileName()
+    {
+        using AuthService auth = this.CreateAuth();
+
+        AuthOutcome outcome = await auth.RegisterAsync("bo", "secret-pass", WireProtocol.Version).ConfigureAwait(true);
+
+        outcome.Status.Should().Be(AuthStatus.Ok);
+    }
+
+    [Fact]
+    public async Task CheckProfileStatusAsync_WhenSingleplayerEnabled_ReturnsLocked()
+    {
+        using AuthService singleplayer = new(
+            _accounts,
+            _characters,
+            new Pbkdf2PasswordHasher(),
+            races: RaceCatalog.LoadShippedDefaults,
+            singleplayer: new SingleplayerAuthOptions(Enabled: true, Secret: "solo", LocalUsername: "solo"));
+
+        ProfileAvailability status = await singleplayer
+            .CheckProfileStatusAsync("kestrel", WireProtocol.Version, "127.0.0.1", _ => false)
+            .ConfigureAwait(true);
+
+        status.Should().Be(ProfileAvailability.Locked);
+    }
+
+    private AuthService CreateAuth() =>
+        new(_accounts, _characters, new Pbkdf2PasswordHasher(), races: RaceCatalog.LoadShippedDefaults);
+}

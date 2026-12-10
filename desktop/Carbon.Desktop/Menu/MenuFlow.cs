@@ -1,9 +1,11 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Configuration.Modding.Assets;
+using Carbon.Contracts.Identity;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Identity;
 using Carbon.Desktop.Abstractions.Localization;
@@ -17,6 +19,7 @@ using Carbon.Desktop.Networking.Singleplayer;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Desktop.VectorArt;
 using Carbon.Graphics.Batching.Camera;
+using Carbon.Progression.Races;
 using Carbon.Desktop.Abstractions.Configuration.Servers;
 
 namespace Carbon.Desktop.Menu;
@@ -27,6 +30,27 @@ namespace Carbon.Desktop.Menu;
 /// </summary>
 internal sealed class MenuFlow : IDisposable
 {
+    private static readonly string[] s_titleSplashKeys =
+    [
+        "login.splash.explore",
+        "login.splash.solo_or_coop",
+        "login.splash.blood_moon",
+        "login.splash.skyhaven",
+        "login.splash.forge_enchant",
+        "login.splash.shelter_dusk",
+        "login.splash.double_chest",
+        "login.splash.attribute_points",
+        "login.splash.mods_welcome",
+        "login.splash.campfire_night",
+        "login.splash.smelt_legends",
+        "login.splash.jump_cliffs",
+        "login.splash.hunger_rest",
+        "login.splash.frontier_bosses",
+        "login.splash.wilds",
+        "login.splash.craft_story",
+    ];
+
+    private readonly Func<UiSettings> _loadProfileSettings;
     private bool _disposed;
     private ModAssetRoots _localModAssets;
     private SyncedServerModAssets _serverModAssets;
@@ -45,10 +69,16 @@ internal sealed class MenuFlow : IDisposable
         Func<float?>? readUiScaleChoice = null,
         ILocalWorldStore? worlds = null,
         ILocalWorld? localWorld = null,
-        ModAssetRoots? modAssets = null)
+        ModAssetRoots? modAssets = null,
+        int? titleSplashIndex = null,
+        Func<UiSettings>? loadProfileSettings = null)
     {
         this.Probe = probe ?? new TcpServerProbe();
         this.Ui = new UiScaleState(readUiScaleChoice ?? (static () => null));
+        _loadProfileSettings = loadProfileSettings ?? (static () => UiSettings.LoadOrDefault());
+        this.TitleSplashIndex = titleSplashIndex is int idx
+            ? ((idx % s_titleSplashKeys.Length) + s_titleSplashKeys.Length) % s_titleSplashKeys.Length
+            : Random.Shared.Next(s_titleSplashKeys.Length);
         this.Session = session ?? throw new ArgumentNullException(nameof(session));
         this.Options = options ?? throw new ArgumentNullException(nameof(options));
         this.Camera = camera ?? throw new ArgumentNullException(nameof(camera));
@@ -65,6 +95,18 @@ internal sealed class MenuFlow : IDisposable
     }
 
     public IWorldSession Session { get; }
+
+    /// <summary>Gets all localized title splash keys rolled randomly per app launch.</summary>
+    public static IReadOnlyList<string> TitleSplashKeys => s_titleSplashKeys;
+
+    /// <summary>Gets the index of the splash line rolled for this app launch.</summary>
+    public int TitleSplashIndex { get; }
+
+    /// <summary>Resolves the active localized splash line for the title screen.</summary>
+    public string ResolveTitleSplash() =>
+        GameText.Current.TryGet(s_titleSplashKeys[this.TitleSplashIndex], out string splash)
+            ? splash
+            : GameText.Get("login.subtitle");
 
     public DesktopOptions Options { get; }
 
@@ -171,6 +213,79 @@ internal sealed class MenuFlow : IDisposable
 
         this.Accounts.Clear(account.ServerHost, account.ServerPort);
         return this.Session.RevokeRememberTokenAsync(account.ServerHost, account.ServerPort, account.Token);
+    }
+
+    /// <summary>Loads the user's saved settings and profile (overridable in tests).</summary>
+    public UiSettings LoadProfileSettings() => _loadProfileSettings();
+
+    /// <summary>
+    /// Enters the authoritative world directly using the player's saved profile name and skin (ADR-074):
+    /// selects the existing character (syncing any updated skin) or auto-creates one when none exists.
+    /// </summary>
+    public async Task<(bool Succeeded, string Message)> EnterWorldWithProfileAsync(CancellationToken ct = default)
+    {
+        WorldEntryOutcome outcome = await this.EnterWorldFromProfileAsync(ct).ConfigureAwait(false);
+        return (outcome.Succeeded, outcome.Message);
+    }
+
+    /// <summary>
+    /// Enters the authoritative world from the saved profile and reports whether creation hit a name conflict (ADR-075).
+    /// </summary>
+    internal async Task<WorldEntryOutcome> EnterWorldFromProfileAsync(CancellationToken ct = default)
+    {
+        UiSettings profile = this.LoadProfileSettings();
+        RaceCatalog? races = this.Session.Races.Current;
+        CharacterLook desiredLook = ResolveValidLook(profile.GetCharacterLook(), races);
+        IReadOnlyList<CharacterRosterEntry> roster = await this.Session.ListCharactersAsync(ct).ConfigureAwait(false);
+        if (roster.Count > 0)
+        {
+            (bool enteredExisting, string enterExistingMsg) = await this.Session.EnterWorldAsync(roster[0].CharacterId, desiredLook, ct).ConfigureAwait(false);
+            return new WorldEntryOutcome(enteredExisting, enterExistingMsg);
+        }
+
+        string name = CharacterNameRules.IsValid(profile.CharacterName)
+            ? profile.CharacterName
+            : UiSettings.DefaultCharacterName;
+        (bool created, string createMsg) = await this.Session.CreateCharacterAsync(name, desiredLook, ct).ConfigureAwait(false);
+        if (!created)
+        {
+            bool nameTaken = string.Equals(createMsg, GameText.Get("auth.name_taken"), StringComparison.Ordinal);
+            return new WorldEntryOutcome(false, createMsg, nameTaken);
+        }
+
+        IReadOnlyList<CharacterRosterEntry> updated = await this.Session.ListCharactersAsync(ct).ConfigureAwait(false);
+        if (updated.Count == 0)
+        {
+            return new WorldEntryOutcome(false, GameText.Get("auth.no_character"));
+        }
+
+        (bool entered, string enterMsg) = await this.Session.EnterWorldAsync(updated[0].CharacterId, desiredLook, ct).ConfigureAwait(false);
+        return new WorldEntryOutcome(entered, enterMsg);
+    }
+
+    private static CharacterLook ResolveValidLook(CharacterLook look, RaceCatalog? races)
+    {
+        if (races is null || races.Races.Count == 0)
+        {
+            return look;
+        }
+
+        if (races.Check(in look) == CharacterLookStatus.Valid)
+        {
+            return look;
+        }
+
+        RaceDefinition race = races.FindRace(look.RaceId) ?? races.Races[0];
+        BodyTypeDefinition body = race.FindBody(look.BodyType) ?? race.Bodies[0];
+        byte[] clamped = new byte[race.Options.Count];
+        for (int i = 0; i < race.Options.Count; i++)
+        {
+            int count = race.Options[i].Choices.Count;
+            byte raw = look.GetOption(i);
+            clamped[i] = count > 0 && raw < count ? raw : (byte)0;
+        }
+
+        return new CharacterLook(race.Id, body.Id, clamped);
     }
 
     /// <summary>Disconnects the active game session cleanly, stopping the local sidecar if running in singleplayer.</summary>

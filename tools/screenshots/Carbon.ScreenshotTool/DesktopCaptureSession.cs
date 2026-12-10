@@ -43,11 +43,11 @@ internal sealed class DesktopCaptureSession(DesktopOptions options) : ICaptureSe
             case "options":
                 nextSceneFactory = () => new MenuSettingsScene(flow);
                 return true;
-            case "login":
-                nextSceneFactory = () => new LoginScene(flow);
+            case "profile":
+                nextSceneFactory = () => new ProfileScene(flow);
                 return true;
-            case "register":
-                nextSceneFactory = () => new RegisterScene(flow);
+            case "server_join":
+                nextSceneFactory = () => new ServerJoinScene(flow);
                 return true;
             case "server":
                 nextSceneFactory = () => new ServerSelectScene(flow);

@@ -105,7 +105,7 @@ internal sealed partial class ChunkGeometryBaker
         };
     }
 
-    private const float CliffFaceHeight = 14f;
+    private const float CliffFaceHeight = TopographyRules.CliffFaceHeight;
 
     private const float CliffFootShade = 9f;
 

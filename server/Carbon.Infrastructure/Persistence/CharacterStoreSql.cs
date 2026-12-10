@@ -46,6 +46,13 @@ internal static class CharacterStoreSql
         LIMIT 1;
         """;
 
+    internal const string ExistsByNameSql = """
+        SELECT 1
+        FROM characters
+        WHERE LOWER(name) = LOWER(@name)
+        LIMIT 1;
+        """;
+
     internal const string InsertSql = """
         INSERT INTO characters (
             id, account_id, name, level, appearance, position_x, position_y,
@@ -62,6 +69,7 @@ internal static class CharacterStoreSql
     internal const string UpdateSql = """
         UPDATE characters
         SET level = @level,
+            appearance = @appearance,
             position_x = @px,
             position_y = @py,
             current_health = @hp,
@@ -153,6 +161,7 @@ internal static class CharacterStoreSql
     internal static void AddPostgresMutableParameters(NpgsqlParameterCollection parameters, CharacterRecord c)
     {
         _ = parameters.Add(new NpgsqlParameter("level", NpgsqlDbType.Integer) { Value = (int)c.Level });
+        _ = parameters.Add(new NpgsqlParameter("appearance", NpgsqlDbType.Bytea) { Value = CharacterLookBinaryCodec.Serialize(c.Look) });
         _ = parameters.Add(new NpgsqlParameter("px", NpgsqlDbType.Real) { Value = c.PositionX });
         _ = parameters.Add(new NpgsqlParameter("py", NpgsqlDbType.Real) { Value = c.PositionY });
         _ = parameters.Add(new NpgsqlParameter("hp", NpgsqlDbType.Real) { Value = c.CurrentHealth });
@@ -194,7 +203,6 @@ internal static class CharacterStoreSql
         _ = parameters.Add("@id", SqliteType.Text).Value = c.Id.ToString("D");
         _ = parameters.Add("@account_id", SqliteType.Text).Value = c.AccountId.ToString("D");
         _ = parameters.Add("@name", SqliteType.Text).Value = c.Name;
-        _ = parameters.Add("@appearance", SqliteType.Blob).Value = CharacterLookBinaryCodec.Serialize(c.Look);
         SqliteMutableParameters mutable = new(parameters);
         mutable.Bind(c);
     }
@@ -202,6 +210,7 @@ internal static class CharacterStoreSql
     internal readonly struct SqliteMutableParameters(SqliteParameterCollection parameters)
     {
         private readonly SqliteParameter _level = parameters.Add("@level", SqliteType.Integer);
+        private readonly SqliteParameter _appearance = parameters.Add("@appearance", SqliteType.Blob);
         private readonly SqliteParameter _px = parameters.Add("@px", SqliteType.Real);
         private readonly SqliteParameter _py = parameters.Add("@py", SqliteType.Real);
         private readonly SqliteParameter _hp = parameters.Add("@hp", SqliteType.Real);
@@ -237,6 +246,7 @@ internal static class CharacterStoreSql
         public void Bind(CharacterRecord c)
         {
             _level.Value = (int)c.Level;
+            _appearance.Value = CharacterLookBinaryCodec.Serialize(c.Look);
             _px.Value = c.PositionX;
             _py.Value = c.PositionY;
             _hp.Value = c.CurrentHealth;

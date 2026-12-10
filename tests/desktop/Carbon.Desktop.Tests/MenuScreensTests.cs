@@ -7,6 +7,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Identity;
+using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Menu;
 using Carbon.Desktop.Ui.Menu.Server;
@@ -109,11 +110,11 @@ public sealed class MenuScreensTests : IDisposable
     [Fact]
     public void ChangeTo_BetweenMenuScreens_SwapsWithoutAFadeToBlack()
     {
-        using LoginScene login = new(_flow);
-        login.Enter(_context);
+        using ServerJoinScene join = new(_flow);
+        join.Enter(_context);
 
         this.Press(Key.Escape);
-        login.Update(_context, 0.016);
+        join.Update(_context, 0.016);
 
         _changes.Should().ContainSingle();
         _changes[0].Scene.Should().BeOfType<ServerSelectScene>();
@@ -125,7 +126,7 @@ public sealed class MenuScreensTests : IDisposable
     {
         StartMenuModel model = new();
         model.Focus.Should().Be(StartMenuAction.Singleplayer, "Singleplayer starts focused");
-        StartMenuAction[] seen = new StartMenuAction[6];
+        StartMenuAction[] seen = new StartMenuAction[7];
         for (int i = 0; i < seen.Length; i++)
         {
             seen[i] = model.Focus;
@@ -138,11 +139,12 @@ public sealed class MenuScreensTests : IDisposable
             StartMenuAction.Language,
             StartMenuAction.Options,
             StartMenuAction.Quit,
+            StartMenuAction.Profile,
             StartMenuAction.Singleplayer);
         model.MoveFocus(reverse: true);
         model.Focus.Should().Be(StartMenuAction.Singleplayer, "Up steps back one button");
         model.MoveFocus(reverse: true);
-        model.Focus.Should().Be(StartMenuAction.Quit, "Up from the first button wraps to Quit");
+        model.Focus.Should().Be(StartMenuAction.Profile, "Up from the first button wraps to Profile");
     }
 
     [Fact]
@@ -173,13 +175,35 @@ public sealed class MenuScreensTests : IDisposable
         RectangleF lang = start.ButtonBounds(StartMenuAction.Language);
         RectangleF options = start.ButtonBounds(StartMenuAction.Options);
         RectangleF quit = start.ButtonBounds(StartMenuAction.Quit);
+        RectangleF profile = start.ButtonBounds(StartMenuAction.Profile);
 
         multi.Width.Should().Be(single.Width);
         multi.Height.Should().Be(single.Height);
         lang.Y.Should().Be(options.Y);
         quit.Y.Should().Be(options.Y);
-        lang.X.Should().Be(single.X);
+        profile.Y.Should().Be(quit.Y);
+        options.X.Should().Be(single.X);
         quit.Right.Should().BeApproximately(single.Right, 0.01f);
+        options.Width.Should().BeApproximately(quit.Width, 1f);
+        lang.Right.Should().BeLessThan(options.X);
+        lang.Width.Should().Be(lang.Height);
+        profile.X.Should().BeGreaterThan(quit.Right);
+        profile.Width.Should().Be(profile.Height);
+        (profile.X - quit.Right).Should().BeApproximately(options.X - lang.Right, 0.01f);
+    }
+
+    [Fact]
+    public void StartScene_TitleSplashKeys_AreAllLocalizedAndMatchFlowSelection()
+    {
+        MenuFlow.TitleSplashKeys.Should().HaveCount(16);
+        foreach (string key in MenuFlow.TitleSplashKeys)
+        {
+            GameText.Get(key).Should().NotBeNullOrWhiteSpace();
+            GameText.Get(key).Should().NotBe(key);
+        }
+
+        using StartScene start = new(_flow);
+        start.ActiveSplashText.Should().Be(GameText.Get(MenuFlow.TitleSplashKeys[_flow.TitleSplashIndex]));
     }
 
     [Theory]
@@ -241,7 +265,7 @@ public sealed class MenuScreensTests : IDisposable
         screen.Update(_context, 0.016);
 
         _flow.SelectedServer.Name.Should().Be("Far Shore");
-        _changes.Should().ContainSingle().Which.Scene.Should().BeOfType<LoginScene>();
+        _changes.Should().ContainSingle().Which.Scene.Should().BeOfType<ServerJoinScene>();
     }
 
     private void Press(Key key)

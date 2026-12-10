@@ -343,6 +343,9 @@ public sealed class ChunkDeltaColumns : IPoolable, IPoolStateTracked
     /// <inheritdoc/>
     public void ResetForPool()
     {
+        _chunkX = 0;
+        _chunkY = 0;
+        _revision = 0;
         _tileCount = 0;
         if (_tileIndices.Length > MaxRetainedCapacity)
         {

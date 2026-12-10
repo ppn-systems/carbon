@@ -80,6 +80,29 @@ internal sealed class CharacterAppearance
         this.ClampChoices();
     }
 
+    /// <summary>Applies a previously saved <see cref="CharacterLook"/> onto the currently bound catalog.</summary>
+    public void ApplyLook(CharacterLook look)
+    {
+        if (_catalog is null || _catalog.Races.Count == 0)
+        {
+            return;
+        }
+
+        int raceIndex = _catalog.Races.FindIndex(r => r.Id == look.RaceId);
+        _raceIndex = raceIndex >= 0 ? raceIndex : 0;
+        RaceDefinition race = _catalog.Races[_raceIndex];
+        int bodyIndex = race.Bodies.FindIndex(b => b.Id == look.BodyType);
+        _bodyIndex = bodyIndex >= 0 ? bodyIndex : 0;
+
+        Array.Clear(_choices);
+        for (int i = 0; i < race.Options.Count && i < _choices.Length; i++)
+        {
+            int count = race.Options[i].Choices.Count;
+            byte raw = look.GetOption(i);
+            _choices[i] = count > 0 && raw < count ? raw : (byte)0;
+        }
+    }
+
     /// <summary>Selects the body type of the current race with code <paramref name="bodyCode"/>, when it has one.</summary>
     /// <param name="bodyCode">Body type code from <c>races.json</c> (e.g. <c>female</c>).</param>
     /// <returns><see langword="true"/> when the race has that body.</returns>

@@ -5,16 +5,16 @@
         <NoWarn>$(NoWarn);NU1507</NoWarn>
     </PropertyGroup>
 
-    <!-- Nalix Realtime Core & Abstractions (Version 14.4.0) -->
+    <!-- Nalix Realtime Core & Abstractions (Version 14.4.2) -->
     <ItemGroup>
-        <PackageVersion Include="Nalix.SDK" Version="14.4.0" />
-        <PackageVersion Include="Nalix.Codec" Version="14.4.0" />
-        <PackageVersion Include="Nalix.Hosting" Version="14.4.0" />
-        <PackageVersion Include="Nalix.Network" Version="14.4.0" />
-        <PackageVersion Include="Nalix.Runtime" Version="14.4.0" />
-        <PackageVersion Include="Nalix.Framework" Version="14.4.0" />
-        <PackageVersion Include="Nalix.Environment" Version="14.4.0" />
-        <PackageVersion Include="Nalix.Abstractions" Version="14.4.0" />
+        <PackageVersion Include="Nalix.SDK" Version="14.4.2" />
+        <PackageVersion Include="Nalix.Codec" Version="14.4.2" />
+        <PackageVersion Include="Nalix.Hosting" Version="14.4.2" />
+        <PackageVersion Include="Nalix.Network" Version="14.4.2" />
+        <PackageVersion Include="Nalix.Runtime" Version="14.4.2" />
+        <PackageVersion Include="Nalix.Framework" Version="14.4.2" />
+        <PackageVersion Include="Nalix.Environment" Version="14.4.2" />
+        <PackageVersion Include="Nalix.Abstractions" Version="14.4.2" />
     </ItemGroup>
 
     <!-- Rendering & Windowing (Silk.NET OpenGL) -->

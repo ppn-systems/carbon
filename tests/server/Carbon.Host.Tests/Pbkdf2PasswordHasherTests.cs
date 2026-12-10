@@ -4,6 +4,7 @@ using System;
 using Carbon.Infrastructure.Security;
 using FluentAssertions;
 using Nalix.Abstractions.Primitives;
+using Nalix.Codec.Security.Hashing;
 using Xunit;
 
 namespace Carbon.Host.Tests;
@@ -20,7 +21,7 @@ public sealed class Pbkdf2PasswordHasherTests
 
         _hasher.Verify("open sesame", hash, salt).Should().BeTrue();
         hash.IsZero.Should().BeFalse("a PBKDF2 key is never all zeroes");
-        salt.Should().HaveCount(16);
+        salt.Should().HaveCount(Pbkdf2.SaltSize);
     }
 
     [Fact]
@@ -61,6 +62,7 @@ public sealed class Pbkdf2PasswordHasherTests
 
         _hasher.Verify("open sesame", Bytes32.Zero, salt).Should().BeFalse("an unreadable stored hash reads as zero");
         _hasher.Verify("open sesame", hash, ReadOnlySpan<byte>.Empty).Should().BeFalse();
+        _hasher.Verify("open sesame", hash, new byte[4]).Should().BeFalse("short salts must be rejected without throwing");
         _hasher.Verify(string.Empty, hash, salt).Should().BeFalse();
     }
 

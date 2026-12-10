@@ -6,8 +6,8 @@ using System.Diagnostics;
 using System.Globalization;
 using System.IO;
 using System.Runtime.Versioning;
-using System.Security.Cryptography;
 using Carbon.Desktop.Abstractions.Singleplayer;
+using Nalix.Environment.Random;
 
 namespace Carbon.Desktop.Networking.Singleplayer;
 
@@ -38,7 +38,7 @@ internal static class LocalHostLaunchOptions
         string? modsDirectory = null)
     {
         (ushort tcpPort, ushort udpPort) = LoopbackPortAllocator.AllocatePortPair();
-        string secret = Convert.ToHexString(RandomNumberGenerator.GetBytes(32));
+        string secret = Convert.ToHexString(Csprng.GetBytes(32));
 
         ProcessStartInfo startInfo = new()
         {

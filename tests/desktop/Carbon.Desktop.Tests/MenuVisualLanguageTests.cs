@@ -80,76 +80,68 @@ public sealed class MenuVisualLanguageTests
     }
 
     [Fact]
-    public void LoginFormEnter_InUsernameWithNoPassword_MovesToPasswordInsteadOfSending()
+    public void ServerJoinFormEnter_WalksPasswordThenConfirmInRegisterMode()
     {
-        LoginForm form = new() { Username = "hero" };
+        ServerJoinForm form = new() { ProfileName = "hero" };
+        form.ResetForMode(ServerJoinMode.Register);
 
-        form.Enter().Should().Be(FormEnterOutcome.MovedFocus);
-        form.Focus.Should().Be(LoginFocus.Password);
-
-        form.Password = "secret1";
-        form.Enter().Should().Be(FormEnterOutcome.Submit, "with both filled in, Enter sends");
-    }
-
-    [Fact]
-    public void RegisterFormEnter_WalksToTheNextEmptyFieldThenSends()
-    {
-        RegisterForm form = new() { Username = "hero" };
-
-        form.Enter().Should().Be(FormEnterOutcome.MovedFocus);
-        form.Focus.Should().Be(RegisterFocus.Password);
+        form.Focus.Should().Be(ServerJoinFocus.Password);
         form.Password = "secret12";
         form.Enter().Should().Be(FormEnterOutcome.MovedFocus);
-        form.Focus.Should().Be(RegisterFocus.Confirm);
+        form.Focus.Should().Be(ServerJoinFocus.Confirm);
         form.Confirm = "secret12";
         form.Enter().Should().Be(FormEnterOutcome.Submit);
     }
 
     [Fact]
-    public void LoginFormErrors_EmptyFieldsShowOnlyAfterASendAttempt()
+    public void ServerJoinFormErrors_EmptyFieldsShowOnlyAfterASendAttempt()
     {
-        LoginForm form = new();
-        form.Tab(reverse: false);
+        ServerJoinForm form = new();
+        form.ResetForMode(ServerJoinMode.Login);
         form.Tab(reverse: false);
 
-        form.VisibleUsernameError().Should().BeNull("an empty field is never flagged before the player tries to send");
-        form.VisiblePasswordError().Should().BeNull();
+        form.VisiblePasswordError().Should().BeNull("an empty field is never flagged before the player tries to send");
 
         form.MarkSubmitAttempted();
-        form.VisibleUsernameError().Should().Be("login.error.username_required");
         form.VisiblePasswordError().Should().Be("login.error.password_required");
 
-        form.Username = "hero";
-        form.VisibleUsernameError().Should().BeNull("a shown error clears as soon as the field is fixed");
+        form.Password = "secret";
+        form.VisiblePasswordError().Should().BeNull("a shown error clears as soon as the field is fixed");
     }
 
     [Fact]
-    public void RegisterFormUsernameError_TooShortShowsOnlyAfterLeavingTheField()
+    public void ServerJoinFormNameError_TooShortShowsOnlyAfterLeavingTheField()
     {
-        RegisterForm form = new() { Username = "ab" };
+        ServerJoinForm form = new() { ProfileName = "a" };
+        form.ResetForMode(ServerJoinMode.ChangeName);
 
-        form.VisibleUsernameError().Should().BeNull("still typing: the player has not left the field");
+        form.VisibleNameError().Should().BeNull("still typing: the player has not left the field");
         form.Tab(reverse: false);
-        form.VisibleUsernameError().Should().Be("login.error.username_length", "punish late: after leaving the field");
+        form.VisibleNameError().Should().Be("character.name.length", "punish late: after leaving the field");
 
-        form.Username = "abc";
-        form.VisibleUsernameError().Should().BeNull("reward early: the fix clears the error on the next keystroke");
+        form.ProfileName = "ab";
+        form.VisibleNameError().Should().BeNull("reward early: the fix clears the error on the next keystroke");
     }
 
     [Fact]
-    public void RegisterFormPasswordError_TooShortShowsAfterLeaving()
+    public void ServerJoinFormPasswordError_TooShortShowsAfterLeaving()
     {
-        RegisterForm form = new() { Focus = RegisterFocus.Password, Password = "abc" };
+        ServerJoinForm form = new();
+        form.ResetForMode(ServerJoinMode.Register);
+        form.Password = "abc";
 
         form.VisiblePasswordError().Should().BeNull();
-        form.Focus = RegisterFocus.Confirm;
+        form.Focus = ServerJoinFocus.Confirm;
         form.VisiblePasswordError().Should().Be("login.error.password_length");
     }
 
     [Fact]
-    public void RegisterFormConfirm_MismatchWaitsWhileItIsStillAPrefixButFlagsADivergence()
+    public void ServerJoinFormConfirm_MismatchWaitsWhileItIsStillAPrefixButFlagsADivergence()
     {
-        RegisterForm form = new() { Password = "secret12", Focus = RegisterFocus.Confirm, Confirm = "secr" };
+        ServerJoinForm form = new() { Password = "secret12" };
+        form.ResetForMode(ServerJoinMode.Register);
+        form.Focus = ServerJoinFocus.Confirm;
+        form.Confirm = "secr";
 
         form.VisibleConfirmError().Should().BeNull("'secr' is still on its way to 'secret12'");
         form.PasswordsMatch.Should().BeFalse();
@@ -163,13 +155,17 @@ public sealed class MenuVisualLanguageTests
     }
 
     [Fact]
-    public void RegisterFormConfirm_PrefixIsAMismatchOnceTheFieldIsLeftOrSent()
+    public void ServerJoinFormConfirm_PrefixIsAMismatchOnceTheFieldIsLeftOrSent()
     {
-        RegisterForm left = new() { Password = "secret12", Focus = RegisterFocus.Confirm, Confirm = "secr" };
-        left.Focus = RegisterFocus.Submit;
+        ServerJoinForm left = new() { Password = "secret12" };
+        left.ResetForMode(ServerJoinMode.Register);
+        left.Focus = ServerJoinFocus.Confirm;
+        left.Confirm = "secr";
+        left.Focus = ServerJoinFocus.Submit;
         left.VisibleConfirmError().Should().Be("login.error.password_mismatch");
 
-        RegisterForm sent = new() { Password = "secret12" };
+        ServerJoinForm sent = new() { Password = "secret12" };
+        sent.ResetForMode(ServerJoinMode.Register);
         sent.MarkSubmitAttempted();
         sent.VisibleConfirmError().Should().Be("login.error.confirm_required", "an empty confirm is flagged on send");
     }

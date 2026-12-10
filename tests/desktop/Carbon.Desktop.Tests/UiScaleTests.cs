@@ -67,6 +67,8 @@ public sealed class UiScaleTests : IDisposable
         _window.Input.Returns(_input);
         this.Resize(1920, 1080);
         _session.ListCharactersAsync(Arg.Any<CancellationToken>()).Returns(Task.FromResult<IReadOnlyList<CharacterRosterEntry>>([]));
+        _session.CheckProfileStatusAsync(Arg.Any<string>(), Arg.Any<ushort>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult(new Carbon.Desktop.Abstractions.Identity.ProfileStatusOutcome(true, Carbon.Contracts.Identity.ProfileAvailability.Available)));
         _session.Races.Returns(TestRaces.Synced());
         _scenes.When(m => m.ChangeScene(Arg.Any<IScene>(), Arg.Any<SceneTransitionPayload?>(), Arg.Any<float>()))
             .Do(call => _changes.Add(call.Arg<IScene>()));
@@ -158,16 +160,17 @@ public sealed class UiScaleTests : IDisposable
     }
 
     [Fact]
-    public void CharacterSelectScene_AtFullHd_MapsAClickToTheTurnButtonAsDrawn()
+    public void ProfileScene_AtFullHd_MapsAClickToTheTurnButtonAsDrawn()
     {
-        // Turn right sits at (684, 568) on the 1280x720 canvas (CharacterSelectSceneTests); at 1.5x it is drawn at 1.5 times that.
-        CharacterSelectScene scene = this.Own(new CharacterSelectScene(this.Flow()));
+        ProfileScene scene = this.Own(new ProfileScene(this.Flow()));
         scene.Enter(_context);
         scene.Update(_context, 0.016);
         scene.UiScale.Should().Be(1.5f);
         int before = scene.TurnIndex;
+        RectangleF turnRight = scene.TurnRightButtonBounds;
+        Vector2 turnCentre = new(turnRight.X + (turnRight.Width * 0.5f), turnRight.Y + (turnRight.Height * 0.5f));
 
-        this.Click(new Vector2(684f, 568f) * 1.5f);
+        this.Click(turnCentre * 1.5f);
         scene.Update(_context, 0.016);
 
         scene.TurnIndex.Should().NotBe(before, "the click lands on the turn button as drawn at 1.5x");
@@ -176,7 +179,7 @@ public sealed class UiScaleTests : IDisposable
     public static TheoryData<string, int, int, float> Screens()
     {
         TheoryData<string, int, int, float> data = [];
-        foreach (string screen in new[] { "start", "singleplayer", "language", "options", "mods", "login", "register", "server", "characters" })
+        foreach (string screen in new[] { "start", "singleplayer", "language", "options", "mods", "server_join", "server", "profile" })
         {
             data.Add(screen, 1280, 720, 1f);
             data.Add(screen, 1920, 1080, 1.5f);
@@ -193,14 +196,13 @@ public sealed class UiScaleTests : IDisposable
         MenuFlow flow = this.Flow();
         (float uiScale, RectangleF panel) = screen switch
         {
-            "characters" => this.Settle(new CharacterSelectScene(flow), s => (s.UiScale, s.PanelBounds)),
+            "profile" => this.Settle(new ProfileScene(flow), s => (s.UiScale, s.PanelBounds)),
             "start" => this.Settle(new StartScene(flow), s => (s.UiScale, s.PanelBounds)),
             "singleplayer" => this.Settle(new SingleplayerWorldScene(flow), s => (s.UiScale, s.PanelBounds)),
             "language" => this.Settle(new LanguageScene(flow), s => (s.UiScale, s.PanelBounds)),
             "options" => this.Settle(new MenuSettingsScene(flow), s => (s.UiScale, s.PanelBounds)),
             "mods" => this.Settle(new ModsScene(flow), s => (s.UiScale, s.PanelBounds)),
-            "login" => this.Settle(new LoginScene(flow), s => (s.UiScale, s.PanelBounds)),
-            "register" => this.Settle(new RegisterScene(flow), s => (s.UiScale, s.PanelBounds)),
+            "server_join" => this.Settle(new ServerJoinScene(flow), s => (s.UiScale, s.PanelBounds)),
             _ => this.Settle(new ServerSelectScene(flow), s => (s.UiScale, s.PanelBounds)),
         };
 
@@ -220,21 +222,21 @@ public sealed class UiScaleTests : IDisposable
     [Fact]
     public void MenuScene_SteadyFrames_NeverRebakeTheFont_AndAResizeRebakesOnce()
     {
-        LoginScene login = this.Own(new LoginScene(this.Flow()));
+        ServerJoinScene join = this.Own(new ServerJoinScene(this.Flow()));
         ScaledFontCache fonts = this.Own(new ScaledFontCache(FakeFont));
-        login.UseFonts(() => fonts, 1920, 1080);
-        login.Enter(_context);
+        join.UseFonts(() => fonts, 1920, 1080);
+        join.Enter(_context);
         for (int frame = 0; frame < 30; frame++)
         {
-            login.Update(_context, 0.016);
+            join.Update(_context, 0.016);
         }
 
         fonts.BakeCount.Should().Be(1, "the font is baked when the screen loads, never per frame");
         fonts.Scale.Should().Be(1.5f);
 
         this.Resize(2560, 1440);
-        login.Update(_context, 0.016);
-        login.Update(_context, 0.016);
+        join.Update(_context, 0.016);
+        join.Update(_context, 0.016);
         fonts.BakeCount.Should().Be(2, "a new scale re-bakes once");
         fonts.Scale.Should().Be(2f);
     }
@@ -264,14 +266,14 @@ public sealed class UiScaleTests : IDisposable
             reads++;
             return 1.25f;
         });
-        LoginScene login = this.Own(new LoginScene(flow));
+        ServerJoinScene join = this.Own(new ServerJoinScene(flow));
         ScaledFontCache cache = this.Own(new ScaledFontCache(FakeFont));
-        login.UseFonts(() => cache, 1920, 1080);
-        login.Enter(_context);
-        login.Update(_context, 0.016);
-        login.Update(_context, 0.016);
+        join.UseFonts(() => cache, 1920, 1080);
+        join.Enter(_context);
+        join.Update(_context, 0.016);
+        join.Update(_context, 0.016);
 
-        login.UiScale.Should().Be(1.25f, "the player's choice beats Auto");
+        join.UiScale.Should().Be(1.25f, "the player's choice beats Auto");
         reads.Should().Be(1, "settings.ini is read when the screen loads, not every frame");
     }
 
@@ -479,7 +481,7 @@ public sealed class UiScaleTests : IDisposable
     }
 
     private MenuFlow Flow(Func<float?>? readChoice = null) =>
-        this.Own(new MenuFlow(_session, new DesktopOptions(), new Camera2D(1280f, 720f), Substitute.For<IRememberedAccountStore>(), ServerDirectory.FromIni(null, "127.0.0.1", 7777), new SilentProbe(), readChoice));
+        this.Own(new MenuFlow(_session, new DesktopOptions(), new Camera2D(1280f, 720f), Substitute.For<IRememberedAccountStore>(), ServerDirectory.FromIni(null, "127.0.0.1", 7777), new SilentProbe(), readChoice, loadProfileSettings: static () => new UiSettings()));
 
     private (float Scale, RectangleF Panel) Settle<TScene>(TScene scene, Func<TScene, (float, RectangleF)> read)
         where TScene : GameScene

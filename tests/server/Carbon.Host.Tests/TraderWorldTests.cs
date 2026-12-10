@@ -656,6 +656,8 @@ public sealed class TraderWorldTests
 
         public Task<CharacterRecord?> FindByIdAsync(Guid characterId, System.Threading.CancellationToken ct = default) => Task.FromResult<CharacterRecord?>(null);
 
+        public Task<bool> ExistsByNameAsync(string name, System.Threading.CancellationToken ct = default) => Task.FromResult(false);
+
         public Task<bool> TryCreateAsync(CharacterRecord character, System.Threading.CancellationToken ct = default) => Task.FromResult(true);
 
         private void FailOnce()

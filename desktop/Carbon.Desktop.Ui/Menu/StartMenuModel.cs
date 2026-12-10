@@ -6,8 +6,8 @@ using Carbon.Desktop.Ui.Menu.Widgets;
 namespace Carbon.Desktop.Ui.Menu;
 
 /// <summary>
-/// Focus and action model for the Minecraft-style Title Screen (ADR-064):
-/// Singleplayer, Multiplayer, then Language / Options / Quit Game.
+/// Focus and action model for the Minecraft-style Title Screen (ADR-064, ADR-074):
+/// Singleplayer, Multiplayer, then Language / Options / Quit Game / Profile (Skin).
 /// </summary>
 internal sealed class StartMenuModel
 {
@@ -18,6 +18,7 @@ internal sealed class StartMenuModel
         StartMenuAction.Language,
         StartMenuAction.Options,
         StartMenuAction.Quit,
+        StartMenuAction.Profile,
     ];
 
     /// <summary>Gets all title screen actions in keyboard focus order.</summary>

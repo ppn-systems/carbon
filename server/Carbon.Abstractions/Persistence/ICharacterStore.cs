@@ -29,6 +29,14 @@ public interface ICharacterStore
     Task<CharacterRecord?> FindByIdAsync(Guid characterId, CancellationToken ct = default);
 
     /// <summary>
+    /// Returns whether any character already claims <paramref name="name"/> (case-insensitive, ADR-075).
+    /// </summary>
+    /// <param name="name">Candidate character name.</param>
+    /// <param name="ct">Cancellation token.</param>
+    /// <returns><see langword="true"/> when a character exists with that name.</returns>
+    Task<bool> ExistsByNameAsync(string name, CancellationToken ct = default);
+
+    /// <summary>
     /// Inserts a new character if the display name is unique.
     /// </summary>
     /// <param name="character">Character record to persist.</param>

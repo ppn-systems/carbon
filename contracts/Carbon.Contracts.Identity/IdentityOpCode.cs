@@ -37,6 +37,9 @@ public static class IdentityOpCode
     /// <summary>Revokes a remember-me token on log out (ADR-037).</summary>
     public const ushort RememberTokenRevoke = 0x0109;
 
+    /// <summary>Checks whether a unified profile name is available, registered, or online (ADR-075).</summary>
+    public const ushort ProfileStatusRequest = 0x010A;
+
     // ── S2C: Server → Client request-response (0x0110–0x011F) ───────────────
 
     /// <summary>Server response to <see cref="Register"/> or <see cref="Login"/>.</summary>
@@ -47,6 +50,9 @@ public static class IdentityOpCode
 
     /// <summary>Server response to <see cref="RememberTokenRequest"/> with the issued token (ADR-037).</summary>
     public const ushort RememberTokenResult = 0x0112;
+
+    /// <summary>Server response to <see cref="ProfileStatusRequest"/> with availability and spawn world metadata (ADR-075).</summary>
+    public const ushort ProfileStatusReply = 0x0113;
 
     // ── S2C: Server → Client stream (0x0120–0x012F) ─────────────────────────
 

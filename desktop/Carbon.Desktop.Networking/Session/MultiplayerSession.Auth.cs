@@ -30,6 +30,56 @@ namespace Carbon.Desktop.Networking.Session;
 public sealed partial class MultiplayerSession
 {
     /// <inheritdoc/>
+    public async Task<ProfileStatusOutcome> CheckProfileStatusAsync(
+        string host,
+        ushort tcpPort,
+        string profileName,
+        CancellationToken ct = default)
+    {
+        if (string.IsNullOrWhiteSpace(host) || tcpPort == 0)
+        {
+            return new ProfileStatusOutcome(false, ProfileAvailability.Locked, GameText.Get("auth.invalid_endpoint"));
+        }
+
+        string trimmedName = profileName?.Trim() ?? string.Empty;
+        try
+        {
+            TcpSession tcp = await _connection.EnsureTcpConnectedAsync(host.Trim(), tcpPort, this.ClearWorldState, ct).ConfigureAwait(false);
+            RequestOptions reqOpts = RequestOptions.Default.WithTimeout(5000).WithEncrypt(tcp.State.EncryptionEnabled);
+
+            using PacketScope<ProfileStatusRequest> lease = PacketFactory<ProfileStatusRequest>.Acquire();
+            lease.Value.ProfileName = trimmedName;
+            lease.Value.ClientProtocolVersion = WireProtocol.Version;
+
+            using ProfileStatusReply reply = await tcp.RequestAsync<ProfileStatusReply>(
+                lease.Value,
+                reqOpts,
+                predicate: null,
+                ct).ConfigureAwait(false);
+
+            return new ProfileStatusOutcome(
+                Reachable: true,
+                Availability: reply.Availability,
+                Message: FormatProfileAvailability(reply.Availability, trimmedName),
+                WorldSeed: reply.WorldSeed,
+                TileSize: reply.TileSize,
+                Frequency: reply.Frequency,
+                SpawnX: reply.SpawnX,
+                SpawnY: reply.SpawnY);
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            await _connection.TearDownTransportsAsync().ConfigureAwait(false);
+            await Console.Error.WriteLineAsync($"[Auth] Profile check failed: {ex.Message}").ConfigureAwait(false);
+            return new ProfileStatusOutcome(false, ProfileAvailability.Locked, GameText.Get("auth.server_unreachable"));
+        }
+    }
+
+    /// <inheritdoc/>
     public async Task<AuthenticationOutcome> LoginAsync(
         string host,
         ushort tcpPort,
@@ -91,7 +141,7 @@ public sealed partial class MultiplayerSession
         }
 
         string trimmedUser = username?.Trim() ?? string.Empty;
-        if (trimmedUser.Length < 3 || trimmedUser.Length > 24)
+        if (trimmedUser.Length < CharacterNameRules.MinLength || trimmedUser.Length > 24)
         {
             return new AuthenticationOutcome(false, GameText.Get("auth.username_length"));
         }
@@ -323,7 +373,7 @@ public sealed partial class MultiplayerSession
     }
 
     /// <inheritdoc/>
-    public async Task<(bool Succeeded, string Message)> EnterWorldAsync(Guid characterId, CancellationToken ct = default)
+    public async Task<(bool Succeeded, string Message)> EnterWorldAsync(Guid characterId, CharacterLook? look = null, CancellationToken ct = default)
     {
         if (characterId == Guid.Empty)
         {
@@ -352,6 +402,20 @@ public sealed partial class MultiplayerSession
 
         using PacketScope<CharacterSelect> selectLease = PacketFactory<CharacterSelect>.Acquire();
         selectLease.Value.CharacterId = characterId;
+        if (look is CharacterLook desiredLook)
+        {
+            selectLease.Value.HasLook = true;
+            selectLease.Value.RaceId = desiredLook.RaceId;
+            selectLease.Value.BodyType = desiredLook.BodyType;
+            selectLease.Value.AppearanceOptions = desiredLook.ToOptionArray();
+        }
+        else
+        {
+            selectLease.Value.HasLook = false;
+            selectLease.Value.RaceId = 0;
+            selectLease.Value.BodyType = 0;
+            selectLease.Value.AppearanceOptions = [];
+        }
 
         using CharacterEnterWorld enter = await tcp.RequestAsync<CharacterEnterWorld>(
             selectLease.Value,
@@ -494,7 +558,7 @@ public sealed partial class MultiplayerSession
             selectedCharacterId = updated[0].CharacterId;
         }
 
-        (bool entered, string enterMsg) = await this.EnterWorldAsync(selectedCharacterId, ct).ConfigureAwait(false);
+        (bool entered, string enterMsg) = await this.EnterWorldAsync(selectedCharacterId, ct: ct).ConfigureAwait(false);
         if (!entered)
         {
             throw new InvalidOperationException(enterMsg);
@@ -578,6 +642,16 @@ public sealed partial class MultiplayerSession
             }
         }
     }
+
+    private static string FormatProfileAvailability(ProfileAvailability availability, string profileName) => availability switch
+    {
+        ProfileAvailability.Online => GameText.Format("server_join.error.online", new TextArg("name", profileName)),
+        ProfileAvailability.NameTaken => GameText.Format("server_join.error.name_taken", new TextArg("name", profileName)),
+        ProfileAvailability.InvalidName => GameText.Get("auth.invalid_name"),
+        ProfileAvailability.ProtocolMismatch => GameText.Get("auth.version_mismatch"),
+        ProfileAvailability.Locked => GameText.Get("auth.banned"),
+        ProfileAvailability.Available or ProfileAvailability.Registered or _ => string.Empty,
+    };
 
     private static string FormatAuthStatus(AuthStatus status) => status switch
     {

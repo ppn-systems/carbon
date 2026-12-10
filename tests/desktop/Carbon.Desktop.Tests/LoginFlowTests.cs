@@ -8,6 +8,8 @@ using System.Net.Sockets;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
+using Nalix.Codec.Security.Primitives;
+using Nalix.Environment.Random;
 using Carbon.Application.Identity;
 using Carbon.Application.World;
 using Carbon.Desktop.Abstractions.Configuration;
@@ -61,7 +63,8 @@ public sealed class LoginFlowTests : IDisposable
             StartMenuAction.Multiplayer,
             StartMenuAction.Language,
             StartMenuAction.Options,
-            StartMenuAction.Quit]);
+            StartMenuAction.Quit,
+            StartMenuAction.Profile]);
     }
 
     [Fact]
@@ -113,12 +116,12 @@ public sealed class LoginFlowTests : IDisposable
     [Fact]
     public void Bytes32_ToStringThenParse_RoundTripsEveryByte()
     {
-        Bytes32 token = new(System.Security.Cryptography.RandomNumberGenerator.GetBytes(Bytes32.Size));
+        Bytes32 token = new(Csprng.GetBytes(Bytes32.Size));
 
         Bytes32 parsed = Bytes32.Parse(token.ToString());
 
         (parsed == token).Should().BeTrue("account.ini relies on this text form");
-        parsed.AsSpan().SequenceEqual(token.AsSpan()).Should().BeTrue();
+        BitwiseOperations.FixedTimeEquals(parsed.AsSpan(), token.AsSpan()).Should().BeTrue();
     }
 
     [Fact]
@@ -131,42 +134,38 @@ public sealed class LoginFlowTests : IDisposable
     }
 
     [Fact]
-    public void LoginFormTab_CyclesUsernamePasswordShowPasswordRememberMeLogin()
+    public void ServerJoinFormTab_CyclesControlsInLoginRegisterAndChangeName()
     {
-        LoginForm form = new();
-        LoginFocus[] seen = new LoginFocus[6];
-
-        for (int i = 0; i < seen.Length; i++)
+        ServerJoinForm form = new();
+        form.ResetForMode(ServerJoinMode.Login);
+        ServerJoinFocus[] loginSeen = new ServerJoinFocus[5];
+        for (int i = 0; i < loginSeen.Length; i++)
         {
-            seen[i] = form.Focus;
+            loginSeen[i] = form.Focus;
             form.Tab(reverse: false);
         }
 
-        seen.Should().Equal([LoginFocus.Username, LoginFocus.Password, LoginFocus.ShowPassword, LoginFocus.RememberMe, LoginFocus.Submit, LoginFocus.Username], "Tab moves username → password → show-password eye → checkbox → Login and wraps");
-        form.Focus = LoginFocus.Username;
+        loginSeen.Should().Equal([ServerJoinFocus.Password, ServerJoinFocus.ShowPassword, ServerJoinFocus.RememberMe, ServerJoinFocus.Submit, ServerJoinFocus.Password]);
+        form.Focus = ServerJoinFocus.Password;
         form.Tab(reverse: true);
-        form.Focus.Should().Be(LoginFocus.Submit, "Shift+Tab walks backwards");
-    }
+        form.Focus.Should().Be(ServerJoinFocus.Submit, "Shift+Tab walks backwards");
 
-    [Fact]
-    public void RegisterFormTab_CyclesUsernamePasswordShowPasswordConfirmRegister()
-    {
-        RegisterForm form = new();
-        RegisterFocus[] seen = new RegisterFocus[5];
-
-        for (int i = 0; i < seen.Length; i++)
+        form.ResetForMode(ServerJoinMode.Register);
+        ServerJoinFocus[] registerSeen = new ServerJoinFocus[6];
+        for (int i = 0; i < registerSeen.Length; i++)
         {
-            seen[i] = form.Focus;
+            registerSeen[i] = form.Focus;
             form.Tab(reverse: false);
         }
 
-        seen.Should().Equal([RegisterFocus.Username, RegisterFocus.Password, RegisterFocus.ShowPassword, RegisterFocus.Confirm, RegisterFocus.Submit]);
+        registerSeen.Should().Equal([ServerJoinFocus.Password, ServerJoinFocus.ShowPassword, ServerJoinFocus.Confirm, ServerJoinFocus.RememberMe, ServerJoinFocus.Submit, ServerJoinFocus.Password]);
     }
 
     [Fact]
-    public void RegisterFormValidate_WhenConfirmDiffers_BlocksSubmission()
+    public void ServerJoinFormValidate_WhenRegisterConfirmDiffers_BlocksSubmission()
     {
-        RegisterForm form = new() { Username = "ranger_7", Password = "secret-pass", Confirm = "secret-pasS" };
+        ServerJoinForm form = new() { Password = "secret-pass", Confirm = "secret-pasS" };
+        form.ResetForMode(ServerJoinMode.Register);
 
         form.Validate().Should().Be("login.error.password_mismatch", "a mistyped confirmation must not reach the server");
         form.Confirm = "secret-pass";
@@ -174,21 +173,22 @@ public sealed class LoginFlowTests : IDisposable
     }
 
     [Theory]
-    [InlineData("ab", "secret-pass", "login.error.username_length")]
-    [InlineData("ranger.7", "secret-pass", "login.error.username_chars")]
-    [InlineData("ranger_7", "short", "login.error.password_length")]
-    public void RegisterFormValidate_MirrorsServerRules(string username, string password, string expectedKey)
+    [InlineData(true, "short", "login.error.password_length")]
+    [InlineData(false, "", "auth.credentials_required")]
+    public void ServerJoinFormValidate_MirrorsServerRules(bool register, string password, string expectedKey)
     {
-        RegisterForm form = new() { Username = username, Password = password, Confirm = password };
+        ServerJoinForm form = new() { ProfileName = "ranger7", Password = password, Confirm = password };
+        form.ResetForMode(register ? ServerJoinMode.Register : ServerJoinMode.Login);
 
         form.Validate().Should().Be(expectedKey);
     }
 
     [Fact]
-    public void LoginFormValidate_WithEmptyPassword_AsksForCredentials()
+    public void ServerJoinFormValidate_WithNonEmptyLoginPassword_DelegatesToServer()
     {
-        new LoginForm { Username = "ranger_7" }.Validate().Should().Be("auth.credentials_required");
-        new LoginForm { Username = "ranger_7", Password = "x" }.Validate().Should().BeNull("the server, not the client, judges a login password");
+        ServerJoinForm form = new() { ProfileName = "ranger7", Password = "x" };
+        form.ResetForMode(ServerJoinMode.Login);
+        form.Validate().Should().BeNull("the server, not the client, judges a login password");
     }
 
     [Fact]
@@ -310,7 +310,7 @@ public sealed class LoginFlowTests : IDisposable
     }
 
     private static RememberedAccount SampleAccount(string username) =>
-        new(username, "127.0.0.1", 57207, new Bytes32(System.Security.Cryptography.RandomNumberGenerator.GetBytes(Bytes32.Size)), new DateTimeOffset(2026, 12, 27, 0, 0, 0, TimeSpan.Zero));
+        new(username, "127.0.0.1", 57207, new Bytes32(Csprng.GetBytes(Bytes32.Size)), new DateTimeOffset(2026, 12, 27, 0, 0, 0, TimeSpan.Zero));
 
     private static string FindRepoRoot()
     {
@@ -339,13 +339,13 @@ public sealed class LoginFlowTests : IDisposable
     }
 
     [Fact]
-    public void IsShownInline_EmptyFieldsAfterSend_SoTheBannerStaysQuiet()
+    public void VisiblePasswordError_EmptyFieldShowsOnlyAfterSend()
     {
-        LoginForm form = new() { Username = "ranger_7" };
-        form.IsShownInline("auth.credentials_required").Should().BeFalse("before a send the fields show nothing");
+        ServerJoinForm form = new() { ProfileName = "ranger7" };
+        form.ResetForMode(ServerJoinMode.Login);
+        form.VisiblePasswordError().Should().BeNull("before a send the field shows nothing");
         form.MarkSubmitAttempted();
-        form.IsShownInline("auth.credentials_required").Should().BeTrue("the empty password field now says so itself");
-        form.IsShownInline("auth.invalid_credentials").Should().BeFalse("a server refusal has no field to show it");
+        form.VisiblePasswordError().Should().Be("login.error.password_required", "the empty password field now says so itself");
     }
 }
 

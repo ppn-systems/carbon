@@ -14,8 +14,10 @@ using Carbon.Host.Configuration;
 using Carbon.Host.Networking;
 using Carbon.Infrastructure.Config;
 using Carbon.Infrastructure.Configuration;
+using Carbon.Infrastructure.Security;
 using Carbon.Maps.Networking;
 using Microsoft.Extensions.Logging;
+using Nalix.Codec.Options;
 using Nalix.Environment.Configuration;
 using Nalix.Environment.Options;
 using Nalix.Framework.Memory.Pools;
@@ -104,46 +106,58 @@ internal static class Startup
     internal static void SeedDefaultNetworkOptions(ConfigurationManager manager)
     {
         ArgumentNullException.ThrowIfNull(manager);
-        if (ContainsSection(manager.ConfigFilePath, "[HostRuntime]"))
+        bool seeded = false;
+
+        if (!ContainsSection(manager.ConfigFilePath, "[HostRuntime]"))
         {
-            return;
+            seeded = true;
+
+            _ = manager.Get<HostRuntimeOptions>();
+
+            _ = manager.Get<ConnectionHubOptions>();
+            manager.UpdateValue<ConnectionHubOptions>(nameof(ConnectionHubOptions.IsEnableLatency), false);
+
+            _ = manager.Get<NetworkSocketOptions>();
+            manager.UpdateValue<NetworkSocketOptions>(nameof(NetworkSocketOptions.Port), (ushort)57207);
+            manager.UpdateValue<NetworkSocketOptions>(nameof(NetworkSocketOptions.NoDelay), true);
+            manager.UpdateValue<NetworkSocketOptions>(nameof(NetworkSocketOptions.KeepAlive), true);
+            manager.UpdateValue<NetworkSocketOptions>(nameof(NetworkSocketOptions.MaxParallel), 4);
+
+            _ = manager.Get<DatagramOptions>();
+            manager.UpdateValue<DatagramOptions>(nameof(DatagramOptions.MaxSessions), 2000);
+            manager.UpdateValue<DatagramOptions>(nameof(DatagramOptions.TicketLifetimeSeconds), 30);
+            manager.UpdateValue<DatagramOptions>(nameof(DatagramOptions.ReceiveWorkers), 2);
+
+            _ = manager.Get<DatagramEngineOptions>();
+            manager.UpdateValue<DatagramEngineOptions>(nameof(DatagramEngineOptions.ChannelCount), 8);
+            manager.UpdateValue<DatagramEngineOptions>(nameof(DatagramEngineOptions.IdleTimeoutMs), 60_000);
+            manager.UpdateValue<DatagramEngineOptions>(nameof(DatagramEngineOptions.UnreliableExpiryMs), 100);
+
+            _ = manager.Get<ConnectionGuardOptions>();
+            manager.UpdateValue<ConnectionGuardOptions>(nameof(ConnectionGuardOptions.MaxConnections), 2000);
+            manager.UpdateValue<ConnectionGuardOptions>(nameof(ConnectionGuardOptions.MaxPacketPerSecond), 240);
+            manager.UpdateValue<ConnectionGuardOptions>(nameof(ConnectionGuardOptions.MaxErrorThreshold), 50);
+            manager.UpdateValue<ConnectionGuardOptions>(nameof(ConnectionGuardOptions.EnableProgressiveBanning), true);
+
+            _ = manager.Get<NetworkWebSocketOptions>();
+            manager.UpdateValue<NetworkWebSocketOptions>(nameof(NetworkWebSocketOptions.Host), "localhost");
+            manager.UpdateValue<NetworkWebSocketOptions>(nameof(NetworkWebSocketOptions.Port), (ushort)57206);
+            manager.UpdateValue<NetworkWebSocketOptions>(nameof(NetworkWebSocketOptions.Path), "/ws/");
+            manager.UpdateValue<NetworkWebSocketOptions>(nameof(NetworkWebSocketOptions.MaxMessageSize), 128 * 1024);
         }
 
-        _ = manager.Get<HostRuntimeOptions>();
+        _ = manager.Get<SecurityOptions>();
+        if (!ContainsSection(manager.ConfigFilePath, "[Security]"))
+        {
+            manager.UpdateValue<SecurityOptions>(nameof(SecurityOptions.Pbkdf2Iterations), Pbkdf2PasswordHasher.DefaultIterations);
+            seeded = true;
+        }
 
-        _ = manager.Get<ConnectionHubOptions>();
-        manager.UpdateValue<ConnectionHubOptions>(nameof(ConnectionHubOptions.IsEnableLatency), false);
-
-        _ = manager.Get<NetworkSocketOptions>();
-        manager.UpdateValue<NetworkSocketOptions>(nameof(NetworkSocketOptions.Port), (ushort)57207);
-        manager.UpdateValue<NetworkSocketOptions>(nameof(NetworkSocketOptions.NoDelay), true);
-        manager.UpdateValue<NetworkSocketOptions>(nameof(NetworkSocketOptions.KeepAlive), true);
-        manager.UpdateValue<NetworkSocketOptions>(nameof(NetworkSocketOptions.MaxParallel), 4);
-
-        _ = manager.Get<DatagramOptions>();
-        manager.UpdateValue<DatagramOptions>(nameof(DatagramOptions.MaxSessions), 2000);
-        manager.UpdateValue<DatagramOptions>(nameof(DatagramOptions.TicketLifetimeSeconds), 30);
-        manager.UpdateValue<DatagramOptions>(nameof(DatagramOptions.ReceiveWorkers), 2);
-
-        _ = manager.Get<DatagramEngineOptions>();
-        manager.UpdateValue<DatagramEngineOptions>(nameof(DatagramEngineOptions.ChannelCount), 8);
-        manager.UpdateValue<DatagramEngineOptions>(nameof(DatagramEngineOptions.IdleTimeoutMs), 60_000);
-        manager.UpdateValue<DatagramEngineOptions>(nameof(DatagramEngineOptions.UnreliableExpiryMs), 100);
-
-        _ = manager.Get<ConnectionGuardOptions>();
-        manager.UpdateValue<ConnectionGuardOptions>(nameof(ConnectionGuardOptions.MaxConnections), 2000);
-        manager.UpdateValue<ConnectionGuardOptions>(nameof(ConnectionGuardOptions.MaxPacketPerSecond), 240);
-        manager.UpdateValue<ConnectionGuardOptions>(nameof(ConnectionGuardOptions.MaxErrorThreshold), 50);
-        manager.UpdateValue<ConnectionGuardOptions>(nameof(ConnectionGuardOptions.EnableProgressiveBanning), true);
-
-        _ = manager.Get<NetworkWebSocketOptions>();
-        manager.UpdateValue<NetworkWebSocketOptions>(nameof(NetworkWebSocketOptions.Host), "localhost");
-        manager.UpdateValue<NetworkWebSocketOptions>(nameof(NetworkWebSocketOptions.Port), (ushort)57206);
-        manager.UpdateValue<NetworkWebSocketOptions>(nameof(NetworkWebSocketOptions.Path), "/ws/");
-        manager.UpdateValue<NetworkWebSocketOptions>(nameof(NetworkWebSocketOptions.MaxMessageSize), 128 * 1024);
-
-        manager.Flush();
-        manager.ReloadAll();
+        if (seeded)
+        {
+            manager.Flush();
+            manager.ReloadAll();
+        }
     }
 
     private static void ConfigureObjectPools()

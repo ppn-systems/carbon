@@ -22,4 +22,20 @@ public sealed partial class CharacterSelect : PacketBase<CharacterSelect>, IPack
     /// <summary>Identifier of the character to spawn.</summary>
     [SerializeOrder(0)]
     public Guid CharacterId { get; set; }
+
+    /// <summary>When <see langword="true"/>, applies the client's profile look before entering the world.</summary>
+    [SerializeOrder(1)]
+    public bool HasLook { get; set; }
+
+    /// <summary>Requested race id (<c>races.json</c>, ADR-042) when <see cref="HasLook"/> is set.</summary>
+    [SerializeOrder(2)]
+    public ushort RaceId { get; set; }
+
+    /// <summary>Requested body type id within the race when <see cref="HasLook"/> is set.</summary>
+    [SerializeOrder(3)]
+    public byte BodyType { get; set; }
+
+    /// <summary>Requested appearance option choices when <see cref="HasLook"/> is set.</summary>
+    [SerializeOrder(4)]
+    public byte[] AppearanceOptions { get; set; } = [];
 }

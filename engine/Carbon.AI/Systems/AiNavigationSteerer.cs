@@ -6,6 +6,7 @@ using Carbon.AI.Components;
 using Carbon.AI.Navigation;
 using Carbon.AI.Tactics;
 using Carbon.Maps.Navigation;
+using Carbon.Maps.Topography;
 using Carbon.Physics.Shapes;
 using Carbon.Primitives.Math;
 using Carbon.Simulation.ECS;
@@ -368,25 +369,32 @@ internal sealed class AiNavigationSteerer
         int curX = (int)MathF.Floor(pos.X / _tileSize);
         int curY = (int)MathF.Floor(pos.Y / _tileSize);
         Vector2 dir = Vector2.Normalize(velocity);
-        Vector2 probe = pos + (dir * (entityRadius + (_tileSize * 0.45f)));
+        float southCliffAllowance = dir.Y > 0f ? dir.Y * TopographyRules.CliffFaceHeight : 0f;
+        Vector2 probe = pos + (dir * (entityRadius + (_tileSize * 0.45f) + southCliffAllowance));
         int aheadX = (int)MathF.Floor(probe.X / _tileSize);
         int aheadY = (int)MathF.Floor(probe.Y / _tileSize);
-        if (curX == aheadX && curY == aheadY)
-        {
-            return;
-        }
-
-        byte curHeight = terrain.BaseGrid.GetHeightLevel(curX, curY);
-        byte aheadHeight = terrain.BaseGrid.GetHeightLevel(aheadX, aheadY);
+        byte curHeight = terrain.BaseGrid.GetSurfaceHeightLevel(pos.X, pos.Y, _tileSize);
+        byte aheadHeight = terrain.BaseGrid.GetSurfaceHeightLevel(probe.X, probe.Y, _tileSize);
         if (curHeight == aheadHeight || Math.Abs(curHeight - aheadHeight) > 1)
         {
             return;
         }
 
-        ITileWalkabilityGrid checkGrid = terrain.EntityGrid ?? terrain.BaseGrid;
-        if (!checkGrid.CanTraverse(curX, curY, aheadX, aheadY))
+        if (curX == aheadX && curY == aheadY)
         {
-            return;
+            // Diagonal chamfer cut-away crossing stays inside the same tile while changing surface height.
+            if (!terrain.BaseGrid.IsWalkable(curX, curY))
+            {
+                return;
+            }
+        }
+        else
+        {
+            ITileWalkabilityGrid checkGrid = terrain.EntityGrid ?? terrain.BaseGrid;
+            if (!checkGrid.CanTraverse(curX, curY, aheadX, aheadY))
+            {
+                return;
+            }
         }
 
         _ = Carbon.Simulation.ECS.Systems.JumpSystem.TryStartJump(world.Entities, aiEntity);

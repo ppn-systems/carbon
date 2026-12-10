@@ -16,6 +16,16 @@ namespace Carbon.Abstractions.Identity;
 public interface IAuthService
 {
     /// <summary>
+    /// Probes whether a unified profile name is available, registered, or online without authenticating (ADR-075).
+    /// </summary>
+    Task<ProfileAvailability> CheckProfileStatusAsync(
+        string profileName,
+        ushort protocolVersion,
+        string? clientAddress,
+        Func<Guid, bool> isAccountOnline,
+        CancellationToken ct = default);
+
+    /// <summary>
     /// Registers a new account and hashes its password.
     /// </summary>
     Task<AuthOutcome> RegisterAsync(string username, string password, ushort protocolVersion, CancellationToken ct = default);
@@ -64,4 +74,10 @@ public interface IAuthService
     /// Loads a character belonging to <paramref name="accountId"/>, or returns <see langword="null"/> when unauthorized.
     /// </summary>
     Task<CharacterRecord?> FindOwnedCharacterAsync(Guid accountId, Guid characterId, CancellationToken ct = default);
+
+    /// <summary>
+    /// Validates <paramref name="look"/> against the active <c>races.json</c> and updates the persisted
+    /// appearance of <paramref name="character"/> if changed (ADR-074).
+    /// </summary>
+    Task<CharacterRecord> ApplyCharacterLookAsync(CharacterRecord character, CharacterLook look, CancellationToken ct = default);
 }

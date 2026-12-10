@@ -1,5 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System;
+
 namespace Carbon.Maps.Navigation;
 
 /// <summary>
@@ -28,6 +30,12 @@ public interface ITileWalkabilityGrid
     /// Resolves the discrete 2.5D height level [0..2] of a world tile.
     /// </summary>
     byte GetHeightLevel(int worldTileX, int worldTileY);
+
+    /// <summary>
+    /// Resolves the visual/walkable height level at a world position, treating chamfered cut-away corners as lower terrain.
+    /// </summary>
+    byte GetSurfaceHeightLevel(float worldX, float worldY, float tileSize) =>
+        this.GetHeightLevel((int)MathF.Floor(worldX / tileSize), (int)MathF.Floor(worldY / tileSize));
 
     /// <summary>
     /// Evaluates whether an entity can step from (fromX, fromY) to adjacent (toX, toY),

@@ -4,6 +4,4 @@ desktop/Carbon.Desktop.Networking/Configuration/SessionConfigSync.cs	Config down
 desktop/Carbon.Desktop.Ui/Fonts/GameFontLoader.cs	CarbonPixelFallback
 desktop/Carbon.Desktop.VectorArt/VectorArtLibrary.cs	ADVENTURER
 desktop/Carbon.Desktop.VectorArt/Dtos/CvgItemBlueprintDto.cs	Item
-desktop/Carbon.Desktop/Scenes/CharacterSelectScene.cs	CharacterSelect
-desktop/Carbon.Desktop/Scenes/LoginScene.cs	Login
 desktop/Carbon.Desktop/Scenes/WorldGameplayScene.cs	WorldGameplay

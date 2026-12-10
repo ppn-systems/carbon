@@ -63,6 +63,25 @@ public sealed class SqliteCharacterStore : ICharacterStore
     }
 
     /// <inheritdoc/>
+    public async Task<bool> ExistsByNameAsync(string name, CancellationToken ct = default)
+    {
+        if (string.IsNullOrWhiteSpace(name))
+        {
+            return false;
+        }
+
+        SqliteConnection conn = await _factory.OpenAsync(ct).ConfigureAwait(false);
+        await using ConfiguredAsyncDisposable connScope = conn.ConfigureAwait(false);
+
+        SqliteCommand cmd = new(CharacterStoreSql.ExistsByNameSql, conn);
+        await using ConfiguredAsyncDisposable cmdScope = cmd.ConfigureAwait(false);
+        _ = cmd.Parameters.AddWithValue("@name", name);
+
+        object? scalar = await cmd.ExecuteScalarAsync(ct).ConfigureAwait(false);
+        return scalar is not null and not DBNull;
+    }
+
+    /// <inheritdoc/>
     public async Task<bool> TryCreateAsync(CharacterRecord character, CancellationToken ct = default)
     {
         ArgumentNullException.ThrowIfNull(character);

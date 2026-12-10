@@ -16,6 +16,9 @@ public interface IAuthenticationGateway : IConnectionStatus
     /// <summary>Gets a value indicating whether the session has authenticated an account.</summary>
     bool IsAuthenticated { get; }
 
+    /// <summary>Connects over encrypted TCP and probes whether <paramref name="profileName"/> is available, registered, or online (ADR-075).</summary>
+    Task<ProfileStatusOutcome> CheckProfileStatusAsync(string host, ushort tcpPort, string profileName, CancellationToken ct = default);
+
     /// <summary>Connects over encrypted TCP (X25519 AEAD handshake) and authenticates an existing account.</summary>
     Task<AuthenticationOutcome> LoginAsync(string host, ushort tcpPort, string username, string password, CancellationToken ct = default);
 

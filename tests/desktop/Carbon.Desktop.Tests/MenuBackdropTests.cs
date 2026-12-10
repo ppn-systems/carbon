@@ -161,7 +161,7 @@ public sealed class MenuBackdropTests
         using ISceneDirector scenes = Substitute.For<ISceneDirector>();
         SceneContext context = new(window, new Camera2D(1280f, 720f), scenes);
         using MenuFlow flow = new(Substitute.For<IWorldSession>(), new DesktopOptions(), new Camera2D(1280f, 720f), Substitute.For<IRememberedAccountStore>(), ServerDirectory.FromIni(null, "127.0.0.1", 7777));
-        using LoginScene scene = new(flow);
+        using ServerJoinScene scene = new(flow);
 
         scene.Enter(context);
         scene.Update(context, 0.5f);

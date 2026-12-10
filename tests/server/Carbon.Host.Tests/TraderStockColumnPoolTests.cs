@@ -42,6 +42,7 @@ public sealed class TraderStockColumnPoolTests(ITestOutputHelper output)
         pool.Return(columns);
     }
 
+#pragma warning disable NALIX121 // Intentional pool reuse assertions under test.
     [Fact]
     public void Return_ThenGetForDifferentCountWithinCapacity_ReusesInstanceAndShrinksSlices()
     {
@@ -89,6 +90,7 @@ public sealed class TraderStockColumnPoolTests(ITestOutputHelper output)
         _ = reused.SellCapacity.Should().Be(0);
         pool.Return(reused);
     }
+#pragma warning restore NALIX121
 
     [Fact]
     public void PopulateAndClear_SteadyState_AllocatesNothing()

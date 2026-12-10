@@ -23,6 +23,9 @@ public interface ICharacterRosterGateway : ICharacterProfile
     /// </summary>
     Task<(bool Succeeded, string Message)> CreateCharacterAsync(string characterName, CharacterLook look, CancellationToken ct = default);
 
-    /// <summary>Selects a character, enters the authoritative world, syncs inventory/chunks, and opens Authenticated UDP.</summary>
-    Task<(bool Succeeded, string Message)> EnterWorldAsync(Guid characterId, CancellationToken ct = default);
+    /// <summary>
+    /// Selects a character, optionally applies the player's updated <paramref name="look"/> skin (ADR-074),
+    /// enters the authoritative world, syncs inventory/chunks, and opens Authenticated UDP.
+    /// </summary>
+    Task<(bool Succeeded, string Message)> EnterWorldAsync(Guid characterId, CharacterLook? look = null, CancellationToken ct = default);
 }

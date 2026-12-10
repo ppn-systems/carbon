@@ -5,7 +5,9 @@ using System.Collections.Generic;
 using System.IO;
 using Carbon.Abstractions.Persistence;
 using Carbon.Infrastructure.Configuration;
+using Carbon.Infrastructure.Security;
 using FluentAssertions;
+using Nalix.Codec.Options;
 using Nalix.Environment.Configuration;
 using Nalix.Environment.Configuration.Binding;
 using Nalix.Environment.IO;
@@ -249,21 +251,34 @@ public sealed class HostRuntimeOptionsTests
                 ws.Port.Should().Be(57206);
                 ws.Path.Should().Be("/ws/");
                 ws.MaxMessageSize.Should().Be(128 * 1024);
+
+                SecurityOptions security = firstRun.Get<SecurityOptions>();
+                security.Pbkdf2Iterations.Should().Be(Pbkdf2PasswordHasher.DefaultIterations);
             }
+
+            string iniText = File.ReadAllText(tempPath);
+            iniText.Should().Contain("[Security]");
+            iniText.Should().Contain($"Pbkdf2Iterations = {Pbkdf2PasswordHasher.DefaultIterations}");
 
             string[] lines = File.ReadAllLines(tempPath);
             int editedLine = -1;
+            int editedSecurityLine = -1;
             for (int i = 0; i < lines.Length; i++)
             {
                 if (lines[i].StartsWith("MaxPacketPerSecond", StringComparison.Ordinal))
                 {
                     lines[i] = "MaxPacketPerSecond = 500";
                     editedLine = i;
-                    break;
+                }
+                else if (lines[i].StartsWith("Pbkdf2Iterations", StringComparison.Ordinal))
+                {
+                    lines[i] = "Pbkdf2Iterations = 25000";
+                    editedSecurityLine = i;
                 }
             }
 
             editedLine.Should().BeGreaterThanOrEqualTo(0);
+            editedSecurityLine.Should().BeGreaterThanOrEqualTo(0);
             File.WriteAllLines(tempPath, lines);
 
             using ConfigurationManager secondRun = new();
@@ -271,6 +286,7 @@ public sealed class HostRuntimeOptionsTests
             Startup.SeedDefaultNetworkOptions(secondRun);
 
             secondRun.Get<ConnectionGuardOptions>().MaxPacketPerSecond.Should().Be(500);
+            secondRun.Get<SecurityOptions>().Pbkdf2Iterations.Should().Be(25000);
         }
         finally
         {

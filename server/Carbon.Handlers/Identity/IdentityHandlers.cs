@@ -248,6 +248,10 @@ public sealed partial class IdentityHandlers
         IPacketSender sender = context.Sender;
         CancellationToken ct = context.CancellationToken;
         Guid characterId = context.Packet.CharacterId;
+        bool hasLook = context.Packet.HasLook;
+        ushort raceId = context.Packet.RaceId;
+        byte bodyType = context.Packet.BodyType;
+        byte[]? lookOptions = hasLook ? [.. context.Packet.AppearanceOptions] : null;
         ulong connectionId = _transports.ResolveLogicalConnectionId(context.Connection);
         if (!context.Connection.TryGetAccountId(out Guid accountId))
         {
@@ -268,6 +272,11 @@ public sealed partial class IdentityHandlers
         if (_world.TryGetPendingCharacterSnapshot(owned.Id, out CharacterRecord? pendingSnapshot) && pendingSnapshot is not null)
         {
             owned = pendingSnapshot;
+        }
+
+        if (hasLook && CharacterLook.TryCreate(raceId, bodyType, lookOptions, out CharacterLook desiredLook))
+        {
+            owned = await _authService.ApplyCharacterLookAsync(owned, desiredLook, ct).ConfigureAwait(false);
         }
 
         EnterWorldOutcome enter = _world.TryEnterWorld(connectionId, owned);
@@ -307,6 +316,35 @@ public sealed partial class IdentityHandlers
         }
 
         await PacketReplies.SendMutationAsync(sender, OpStatus.Ok, IdentityOpCode.Logout, ct).ConfigureAwait(false);
+    }
+
+    /// <summary>Opcode <c>0x010A</c>. Probes whether a unified profile name is available, registered, or online (ADR-075).</summary>
+    [PacketOpcode(IdentityOpCode.ProfileStatusRequest)]
+    [PacketPermission(PermissionLevel.NONE)]
+    [PacketEncryption(true)]
+    [PacketRateLimit(10, 5)]
+    [PacketTimeout(5_000)]
+    public async ValueTask HandleProfileStatusAsync(IPacketContext<ProfileStatusRequest> context)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+
+        // Captured before the first await: the pooled context may be recycled while persistence runs (audit TS-4).
+        IConnection connection = context.Connection;
+        IPacketSender sender = context.Sender;
+        CancellationToken ct = context.CancellationToken;
+        string profileName = context.Packet.ProfileName;
+        ushort protocolVersion = context.Packet.ClientProtocolVersion;
+        if (this.IsBlockedBySingleplayerLoopback(connection))
+        {
+            await this.SendProfileStatusReplyAsync(sender, ProfileAvailability.Locked, ct).ConfigureAwait(false);
+            return;
+        }
+
+        ProfileAvailability availability = await _authService
+            .CheckProfileStatusAsync(profileName, protocolVersion, connection.NetworkEndpoint?.Address, _world.IsAccountOnline, ct)
+            .ConfigureAwait(false);
+
+        await this.SendProfileStatusReplyAsync(sender, availability, ct).ConfigureAwait(false);
     }
 
     private async ValueTask CompleteSignInAsync(
@@ -386,6 +424,28 @@ public sealed partial class IdentityHandlers
         _groupRegistryResolver() is { } groups
             ? new ValueTask(groups.AddToGroupAsync(ConnectionGroupNames.Authenticated, connection, ct))
             : ValueTask.CompletedTask;
+
+    private ValueTask SendProfileStatusReplyAsync(IPacketSender sender, ProfileAvailability availability, CancellationToken ct)
+    {
+        PacketScope<ProfileStatusReply> lease = PacketFactory<ProfileStatusReply>.Acquire();
+        try
+        {
+            ProfileStatusReply reply = lease.Value;
+            Vector2 spawn = _world.DefaultSpawnWorldPosition;
+            reply.Availability = availability;
+            reply.WorldSeed = _world.WorldSeed;
+            reply.TileSize = _world.TileSize;
+            reply.Frequency = _world.Frequency;
+            reply.SpawnX = spawn.X;
+            reply.SpawnY = spawn.Y;
+            return sender.ReplyAsync(reply, ct).DisposeOnCompletionAsync(lease);
+        }
+        catch
+        {
+            lease.Dispose();
+            throw;
+        }
+    }
 
     private static ValueTask SendAuthResultAsync(IPacketSender sender, AuthOutcome outcome, CancellationToken ct)
     {

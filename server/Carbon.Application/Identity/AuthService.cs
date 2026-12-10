@@ -2,7 +2,6 @@
 
 using System;
 using System.Collections.Generic;
-using System.Security.Cryptography;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
@@ -14,6 +13,8 @@ using Carbon.Contracts.Identity;
 using Carbon.Items.Catalog;
 using Carbon.Progression.Races;
 using Nalix.Abstractions.Primitives;
+using Nalix.Codec.Security.Hashing;
+using Nalix.Codec.Security.Primitives;
 using Carbon.Progression.Config;
 
 namespace Carbon.Application.Identity;
@@ -34,6 +35,7 @@ public sealed class AuthService : IAuthService, IDisposable
     private readonly LoginRateLimiter _throttle = new();
     private readonly RememberTokenIssuer _rememberTokens;
     private readonly CharacterCreator _creator;
+    private readonly Func<RaceCatalog> _races;
     private readonly Lazy<(Bytes32 Hash, byte[] Salt)> _dummyCredentials;
     private readonly SingleplayerAuthOptions _singleplayer;
 
@@ -103,7 +105,59 @@ public sealed class AuthService : IAuthService, IDisposable
             races = () => defaults;
         }
 
+        _races = races;
         _creator = new CharacterCreator(_characters, _time, itemRules, progression, races);
+    }
+
+    /// <inheritdoc/>
+    public async Task<ProfileAvailability> CheckProfileStatusAsync(
+        string profileName,
+        ushort protocolVersion,
+        string? clientAddress,
+        Func<Guid, bool> isAccountOnline,
+        CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(isAccountOnline);
+
+        if (_singleplayer.Enabled)
+        {
+            return ProfileAvailability.Locked;
+        }
+
+        if (protocolVersion != WireProtocol.Version)
+        {
+            return ProfileAvailability.ProtocolMismatch;
+        }
+
+        DateTimeOffset now = _time.GetUtcNow();
+        string? address = string.IsNullOrWhiteSpace(clientAddress) ? null : clientAddress;
+        if (_throttle.IsAddressLocked(address, now))
+        {
+            return ProfileAvailability.Locked;
+        }
+
+        string trimmed = profileName?.Trim() ?? string.Empty;
+        if (!CharacterNameRules.IsValid(trimmed))
+        {
+            return ProfileAvailability.InvalidName;
+        }
+
+        AccountRecord? existing = await _accounts.FindByUsernameAsync(trimmed.ToUpperInvariant(), ct).ConfigureAwait(false);
+        if (existing is not null)
+        {
+            if (existing.IsBanned)
+            {
+                return ProfileAvailability.Locked;
+            }
+
+            return isAccountOnline(existing.Id)
+                ? ProfileAvailability.Online
+                : ProfileAvailability.Registered;
+        }
+
+        return await _characters.ExistsByNameAsync(trimmed, ct).ConfigureAwait(false)
+            ? ProfileAvailability.NameTaken
+            : ProfileAvailability.Available;
     }
 
     /// <inheritdoc/>
@@ -119,7 +173,7 @@ public sealed class AuthService : IAuthService, IDisposable
             return new AuthOutcome(AuthStatus.ProtocolMismatch, Guid.Empty);
         }
 
-        if (!IsValidIdentifier(username, 3, 24) || string.IsNullOrEmpty(password) || password.Length < 6 || password.Length > MaxPasswordLength)
+        if (!IsValidIdentifier(username, CharacterNameRules.MinLength, 24) || string.IsNullOrEmpty(password) || password.Length < 6 || password.Length > MaxPasswordLength)
         {
             return new AuthOutcome(AuthStatus.InvalidInput, Guid.Empty);
         }
@@ -264,6 +318,24 @@ public sealed class AuthService : IAuthService, IDisposable
     }
 
     /// <inheritdoc/>
+    public async Task<CharacterRecord> ApplyCharacterLookAsync(CharacterRecord character, CharacterLook look, CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(character);
+        if (_races().Check(in look) != CharacterLookStatus.Valid || character.Look.Equals(look))
+        {
+            return character;
+        }
+
+        CharacterRecord updated = character with
+        {
+            Look = look,
+            UpdatedAtUtc = _time.GetUtcNow(),
+        };
+        await _characters.SaveBatchAsync([updated], ct).ConfigureAwait(false);
+        return updated;
+    }
+
+    /// <inheritdoc/>
     public void Dispose() => _hashGate.Dispose();
 
     private async Task<AuthOutcome> LoginSingleplayerAsync(string username, string password, CancellationToken ct)
@@ -275,9 +347,9 @@ public sealed class AuthService : IAuthService, IDisposable
 
         Span<byte> expectedDigest = stackalloc byte[32];
         Span<byte> actualDigest = stackalloc byte[32];
-        HashUtf8Sha256(_singleplayer.Secret.AsSpan(), expectedDigest);
-        HashUtf8Sha256(password.AsSpan(), actualDigest);
-        bool secretMatches = CryptographicOperations.FixedTimeEquals(expectedDigest, actualDigest);
+        HashUtf8Keccak256(_singleplayer.Secret.AsSpan(), expectedDigest);
+        HashUtf8Keccak256(password.AsSpan(), actualDigest);
+        bool secretMatches = BitwiseOperations.FixedTimeEquals(expectedDigest, actualDigest);
         string localUsername = _singleplayer.LocalUsername.Trim();
         bool usernameMatches = string.Equals(username.Trim(), localUsername, StringComparison.Ordinal);
         if (!secretMatches || !usernameMatches)
@@ -311,12 +383,12 @@ public sealed class AuthService : IAuthService, IDisposable
             : new AuthOutcome(AuthStatus.Ok, account.Id, account.RoleId, account.Username);
     }
 
-    private static void HashUtf8Sha256(ReadOnlySpan<char> value, Span<byte> destination)
+    private static void HashUtf8Keccak256(ReadOnlySpan<char> value, Span<byte> destination)
     {
         int maxBytes = Encoding.UTF8.GetMaxByteCount(value.Length);
         Span<byte> buffer = maxBytes <= 256 ? stackalloc byte[256] : new byte[maxBytes];
         int written = Encoding.UTF8.GetBytes(value, buffer);
-        _ = SHA256.TryHashData(buffer[..written], destination, out _);
+        _ = Keccak256.TryHashData(buffer[..written], destination);
     }
 
     private (Bytes32 Hash, byte[] Salt) CreateDummyCredentials()
