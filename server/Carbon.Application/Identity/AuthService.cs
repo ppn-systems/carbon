@@ -2,7 +2,6 @@
 
 using System;
 using System.Collections.Generic;
-using System.Security.Cryptography;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
@@ -14,6 +13,8 @@ using Carbon.Contracts.Identity;
 using Carbon.Items.Catalog;
 using Carbon.Progression.Races;
 using Nalix.Abstractions.Primitives;
+using Nalix.Codec.Security.Hashing;
+using Nalix.Codec.Security.Primitives;
 using Carbon.Progression.Config;
 
 namespace Carbon.Application.Identity;
@@ -346,9 +347,9 @@ public sealed class AuthService : IAuthService, IDisposable
 
         Span<byte> expectedDigest = stackalloc byte[32];
         Span<byte> actualDigest = stackalloc byte[32];
-        HashUtf8Sha256(_singleplayer.Secret.AsSpan(), expectedDigest);
-        HashUtf8Sha256(password.AsSpan(), actualDigest);
-        bool secretMatches = CryptographicOperations.FixedTimeEquals(expectedDigest, actualDigest);
+        HashUtf8Keccak256(_singleplayer.Secret.AsSpan(), expectedDigest);
+        HashUtf8Keccak256(password.AsSpan(), actualDigest);
+        bool secretMatches = BitwiseOperations.FixedTimeEquals(expectedDigest, actualDigest);
         string localUsername = _singleplayer.LocalUsername.Trim();
         bool usernameMatches = string.Equals(username.Trim(), localUsername, StringComparison.Ordinal);
         if (!secretMatches || !usernameMatches)
@@ -382,12 +383,12 @@ public sealed class AuthService : IAuthService, IDisposable
             : new AuthOutcome(AuthStatus.Ok, account.Id, account.RoleId, account.Username);
     }
 
-    private static void HashUtf8Sha256(ReadOnlySpan<char> value, Span<byte> destination)
+    private static void HashUtf8Keccak256(ReadOnlySpan<char> value, Span<byte> destination)
     {
         int maxBytes = Encoding.UTF8.GetMaxByteCount(value.Length);
         Span<byte> buffer = maxBytes <= 256 ? stackalloc byte[256] : new byte[maxBytes];
         int written = Encoding.UTF8.GetBytes(value, buffer);
-        _ = SHA256.TryHashData(buffer[..written], destination, out _);
+        _ = Keccak256.TryHashData(buffer[..written], destination);
     }
 
     private (Bytes32 Hash, byte[] Salt) CreateDummyCredentials()

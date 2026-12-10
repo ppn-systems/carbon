@@ -4,10 +4,10 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.IO.Compression;
-using System.Security.Cryptography;
 using System.Text.Json;
 using Carbon.Configuration.Modding;
 using Carbon.Contracts.Config;
+using Nalix.Codec.Security.Primitives;
 
 namespace Carbon.ModTool;
 
@@ -264,7 +264,7 @@ public static class ModPackValidator
 
         using Stream stream = openStream();
         stream.ReadExactly(header);
-        if (!CryptographicOperations.FixedTimeEquals(header, s_pngSignature))
+        if (!BitwiseOperations.FixedTimeEquals(header, s_pngSignature))
         {
             errors.Add($"'{relPath}' must be a valid PNG file (64x64 RGBA PNG recommended).");
         }

@@ -11,6 +11,7 @@ using Carbon.Infrastructure.Persistence.Sqlite;
 using Carbon.Infrastructure.Security;
 using FluentAssertions;
 using Microsoft.Data.Sqlite;
+using Nalix.Codec.Security.Hashing;
 using Xunit;
 
 namespace Carbon.Host.Tests;
@@ -67,14 +68,14 @@ public sealed class PasswordHashStorageTests : IDisposable
     }
 
     [Fact]
-    public async Task Register_StoresA32ByteHashAndA16ByteSaltAsBlobs()
+    public async Task Register_StoresA32ByteHashAndA32ByteSaltAsBlobs()
     {
         _ = await this.RegisterAsync("cai").ConfigureAwait(true);
 
         (byte[] hash, byte[] salt) = await this.ReadStoredAsync("cai").ConfigureAwait(true);
 
-        hash.Should().HaveCount(32, "PBKDF2-SHA256 derives a 32-byte key");
-        salt.Should().HaveCount(16);
+        hash.Should().HaveCount(Pbkdf2.KeySize, "Nalix PBKDF2 derives a 32-byte key");
+        salt.Should().HaveCount(Pbkdf2.SaltSize);
     }
 
     [Fact]

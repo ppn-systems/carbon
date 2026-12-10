@@ -2,7 +2,6 @@
 
 using System;
 using System.IO;
-using System.Security.Cryptography;
 using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Identity;
@@ -17,6 +16,8 @@ using Carbon.Infrastructure.Security;
 using FluentAssertions;
 using Microsoft.Data.Sqlite;
 using Nalix.Abstractions.Primitives;
+using Nalix.Codec.Security.Hashing;
+using Nalix.Environment.Random;
 using NSubstitute;
 using Xunit;
 
@@ -41,7 +42,7 @@ public sealed class RememberTokenTests
     }
 
     [Fact]
-    public async Task IssueRememberTokenAsync_StoresOnlyTheSha256OfTheToken()
+    public async Task IssueRememberTokenAsync_StoresOnlyTheKeccak256OfTheToken()
     {
         Harness h = new();
         using AuthService auth = h.CreateService();
@@ -49,7 +50,7 @@ public sealed class RememberTokenTests
         RememberTokenIssue issued = await auth.IssueRememberTokenAsync(h.Account.Id).ConfigureAwait(true);
 
         RememberTokenRecord stored = h.Tokens.Snapshot().Should().ContainSingle().Subject;
-        (stored.TokenHash == new Bytes32(SHA256.HashData(issued.Token.AsSpan()))).Should().BeTrue("the server keeps the hash, never the token");
+        (stored.TokenHash == Keccak256.HashDataToFixed(issued.Token.AsSpan())).Should().BeTrue("the server keeps the hash, never the token");
         (stored.TokenHash == issued.Token).Should().BeFalse();
     }
 
@@ -109,7 +110,7 @@ public sealed class RememberTokenTests
 
         (await auth.LoginWithRememberTokenAsync(new Bytes32(nearMiss), WireProtocol.Version).ConfigureAwait(true))
             .Status.Should().Be(AuthStatus.InvalidCredentials, "one flipped bit is a different token");
-        (await auth.LoginWithRememberTokenAsync(new Bytes32(RandomNumberGenerator.GetBytes(Bytes32.Size)), WireProtocol.Version).ConfigureAwait(true))
+        (await auth.LoginWithRememberTokenAsync(new Bytes32(Csprng.GetBytes(Bytes32.Size)), WireProtocol.Version).ConfigureAwait(true))
             .Status.Should().Be(AuthStatus.InvalidCredentials, "an unknown token signs in nobody");
         (await auth.LoginWithRememberTokenAsync(Bytes32.Zero, WireProtocol.Version).ConfigureAwait(true))
             .Status.Should().Be(AuthStatus.InvalidCredentials, "a missing token signs in nobody");
@@ -168,7 +169,7 @@ public sealed class RememberTokenTests
                 signedIn.AccountId.Should().Be(registered.AccountId);
                 afterRevoke.Status.Should().Be(AuthStatus.InvalidCredentials, "the revoked row is deleted");
                 otherDevice.Status.Should().Be(AuthStatus.Ok, "revoking one device leaves the others signed in");
-                (await tokens.FindAsync(new Bytes32(SHA256.HashData(second.Token.AsSpan()))).ConfigureAwait(true)).Should().NotBeNull();
+                (await tokens.FindAsync(Keccak256.HashDataToFixed(second.Token.AsSpan())).ConfigureAwait(true)).Should().NotBeNull();
                 tokenCopy = second.Token;
             }
 

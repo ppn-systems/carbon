@@ -15,4 +15,8 @@
         <ProjectReference Include="..\..\..\contracts\Carbon.Contracts.Config\Carbon.Contracts.Config.csproj" />
         <ProjectReference Include="..\..\..\engine\Carbon.Configuration\Carbon.Configuration.csproj" />
     </ItemGroup>
+
+    <ItemGroup>
+        <PackageReference Include="Nalix.Codec" />
+    </ItemGroup>
 </Project>

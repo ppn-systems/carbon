@@ -31,6 +31,7 @@
     <ItemGroup>
         <PackageReference Include="Nalix.Abstractions" />
         <PackageReference Include="Nalix.Codec" />
+        <PackageReference Include="Nalix.Environment" />
         <PackageReference Include="Nalix.SDK" />
     </ItemGroup>
 

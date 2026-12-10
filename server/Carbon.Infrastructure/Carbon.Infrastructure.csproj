@@ -16,6 +16,7 @@
         <PackageReference Include="Microsoft.Data.Sqlite" />
         <PackageReference Include="Microsoft.Extensions.Caching.Memory" />
         <PackageReference Include="Nalix.Abstractions" />
+        <PackageReference Include="Nalix.Codec" />
         <PackageReference Include="Nalix.Environment" />
         <PackageReference Include="Npgsql" />
         <PackageReference Include="SQLitePCLRaw.bundle_e_sqlite3" />

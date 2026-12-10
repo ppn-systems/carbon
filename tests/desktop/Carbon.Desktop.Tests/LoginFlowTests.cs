@@ -8,6 +8,8 @@ using System.Net.Sockets;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
+using Nalix.Codec.Security.Primitives;
+using Nalix.Environment.Random;
 using Carbon.Application.Identity;
 using Carbon.Application.World;
 using Carbon.Desktop.Abstractions.Configuration;
@@ -114,12 +116,12 @@ public sealed class LoginFlowTests : IDisposable
     [Fact]
     public void Bytes32_ToStringThenParse_RoundTripsEveryByte()
     {
-        Bytes32 token = new(System.Security.Cryptography.RandomNumberGenerator.GetBytes(Bytes32.Size));
+        Bytes32 token = new(Csprng.GetBytes(Bytes32.Size));
 
         Bytes32 parsed = Bytes32.Parse(token.ToString());
 
         (parsed == token).Should().BeTrue("account.ini relies on this text form");
-        System.Security.Cryptography.CryptographicOperations.FixedTimeEquals(parsed.AsSpan(), token.AsSpan()).Should().BeTrue();
+        BitwiseOperations.FixedTimeEquals(parsed.AsSpan(), token.AsSpan()).Should().BeTrue();
     }
 
     [Fact]
@@ -308,7 +310,7 @@ public sealed class LoginFlowTests : IDisposable
     }
 
     private static RememberedAccount SampleAccount(string username) =>
-        new(username, "127.0.0.1", 57207, new Bytes32(System.Security.Cryptography.RandomNumberGenerator.GetBytes(Bytes32.Size)), new DateTimeOffset(2026, 12, 27, 0, 0, 0, TimeSpan.Zero));
+        new(username, "127.0.0.1", 57207, new Bytes32(Csprng.GetBytes(Bytes32.Size)), new DateTimeOffset(2026, 12, 27, 0, 0, 0, TimeSpan.Zero));
 
     private static string FindRepoRoot()
     {

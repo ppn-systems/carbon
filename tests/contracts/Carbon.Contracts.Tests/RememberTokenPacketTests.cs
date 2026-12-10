@@ -1,8 +1,9 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using System.Security.Cryptography;
 using Carbon.Contracts.Common;
 using Nalix.Abstractions.Primitives;
+using Nalix.Codec.Security.Primitives;
+using Nalix.Environment.Random;
 using Xunit;
 using Carbon.Contracts.Identity.C2S;
 using Carbon.Contracts.Identity.S2C;
@@ -12,7 +13,7 @@ namespace Carbon.Contracts.Tests;
 /// <summary>Remember-me token packets (ADR-037) carry the token as a <see cref="Bytes32"/>, byte for byte.</summary>
 public sealed class RememberTokenPacketTests
 {
-    private static Bytes32 RandomToken() => new(RandomNumberGenerator.GetBytes(Bytes32.Size));
+    private static Bytes32 RandomToken() => new(Csprng.GetBytes(Bytes32.Size));
 
     [Fact]
     public void RememberTokenResult_RoundTrip_KeepsTheTokenAndExpiry()
@@ -24,7 +25,7 @@ public sealed class RememberTokenPacketTests
 
         Assert.Equal(OpStatus.Ok, copy.Status);
         Assert.True(copy.Token == token);
-        Assert.True(CryptographicOperations.FixedTimeEquals(copy.Token.AsSpan(), token.AsSpan()));
+        Assert.True(BitwiseOperations.FixedTimeEquals(copy.Token.AsSpan(), token.AsSpan()));
         Assert.Equal(1_798_000_000L, copy.ExpiresAtUnixSeconds);
     }
 

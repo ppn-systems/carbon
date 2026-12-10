@@ -1,18 +1,20 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using System.Security.Cryptography;
 using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Identity;
 using Carbon.Abstractions.Persistence;
 using Carbon.Contracts.Identity;
 using Nalix.Abstractions.Primitives;
+using Nalix.Codec.Security.Hashing;
+using Nalix.Codec.Security.Primitives;
+using Nalix.Environment.Random;
 
 namespace Carbon.Application.Identity;
 
 /// <summary>
-/// Remember-me tokens (ADR-037): issues a random token per device, keeps only its SHA-256, signs in with it until it
+/// Remember-me tokens (ADR-037): issues a random token per device, keeps only its Keccak-256 digest, signs in with it until it
 /// expires, and revokes it.
 /// </summary>
 internal sealed class RememberTokenIssuer
@@ -42,9 +44,9 @@ internal sealed class RememberTokenIssuer
         }
 
         Span<byte> random = stackalloc byte[Bytes32.Size];
-        RandomNumberGenerator.Fill(random);
+        Csprng.Fill(random);
         Bytes32 token = new(random);
-        CryptographicOperations.ZeroMemory(random);
+        MemorySecurity.ZeroMemory(random);
         DateTimeOffset expires = _time.GetUtcNow() + RememberTokenLifetime;
         await _tokens
             .InsertAsync(new RememberTokenRecord(HashToken(token), accountId, expires), MaxRememberTokensPerAccount, ct)
@@ -94,11 +96,6 @@ internal sealed class RememberTokenIssuer
         _ = await _tokens.DeleteAsync(HashToken(token), ct).ConfigureAwait(false);
     }
 
-    /// <summary>SHA-256 of the token: the only form of a remember-me token the server keeps.</summary>
-    private static Bytes32 HashToken(Bytes32 token)
-    {
-        Span<byte> hash = stackalloc byte[Bytes32.Size];
-        _ = SHA256.HashData(token.AsSpan(), hash);
-        return new Bytes32(hash);
-    }
+    /// <summary>Keccak-256 of the token: the only form of a remember-me token the server keeps.</summary>
+    private static Bytes32 HashToken(Bytes32 token) => Keccak256.HashDataToFixed(token.AsSpan());
 }

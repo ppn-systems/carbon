@@ -6,6 +6,7 @@ using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Identity;
 using FluentAssertions;
 using Nalix.Abstractions.Primitives;
+using Nalix.Environment.Random;
 using Xunit;
 using Carbon.Desktop.Abstractions.Configuration.Servers;
 using Carbon.Desktop.Abstractions.Configuration.Ini;
@@ -141,7 +142,7 @@ public sealed class UserServerStoreTests : IDisposable
     }
 
     private static Bytes32 RandomToken() =>
-        new(System.Security.Cryptography.RandomNumberGenerator.GetBytes(Bytes32.Size));
+        new(Csprng.GetBytes(Bytes32.Size));
 
     private sealed class InMemoryUserServerStore : IUserServerStore
     {

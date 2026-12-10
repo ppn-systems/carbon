@@ -117,7 +117,6 @@ internal sealed class TraderStockColumns : IPoolable, IPoolStateTracked
     }
 
     /// <inheritdoc/>
-#pragma warning disable NALIX120 // IPoolStateTracked._poolState is owned exclusively by TypedObjectPool<TraderStockColumns>.
     public void ResetForPool()
     {
         _offerCount = 0;
@@ -136,7 +135,6 @@ internal sealed class TraderStockColumns : IPoolable, IPoolStateTracked
             _sellPrices = [];
         }
     }
-#pragma warning restore NALIX120
 
     private static int NextCapacity(int needed) =>
         needed <= MaxRetainedCapacity
