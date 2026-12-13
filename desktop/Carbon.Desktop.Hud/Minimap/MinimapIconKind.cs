@@ -31,4 +31,10 @@ internal enum MinimapIconKind : byte
 
     /// <summary>A boss monster inside the area of interest.</summary>
     MonsterBoss,
+
+    /// <summary>An Overworld cave entrance leading down into a subterranean cavern.</summary>
+    CaveEntrance,
+
+    /// <summary>A subterranean cavern exit ladder leading back up to the Overworld.</summary>
+    CaveExit,
 }

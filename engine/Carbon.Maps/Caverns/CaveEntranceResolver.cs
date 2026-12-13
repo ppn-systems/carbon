@@ -105,6 +105,52 @@ public sealed class CaveEntranceResolver
         return false;
     }
 
+    /// <summary>
+    /// Searches cell rings <c>0..maxCellRadius</c> around <paramref name="fromTileX"/>, <paramref name="fromTileY"/>
+    /// for the nearest active <see cref="CaveEntranceSite"/> by Euclidean tile distance.
+    /// </summary>
+    public bool TryFindNearest(int fromTileX, int fromTileY, int maxCellRadius, out CaveEntranceSite nearest)
+    {
+        (int cx0, int cy0) = CellOfTile(fromTileX, fromTileY);
+        int limit = Math.Max(0, maxCellRadius);
+        long bestDistSq = long.MaxValue;
+        CaveEntranceSite best = default;
+        int stopRing = limit;
+
+        for (int ring = 0; ring <= stopRing; ring++)
+        {
+            for (int dy = -ring; dy <= ring; dy++)
+            {
+                for (int dx = -ring; dx <= ring; dx++)
+                {
+                    if (Math.Max(Math.Abs(dx), Math.Abs(dy)) != ring)
+                    {
+                        continue;
+                    }
+
+                    CaveEntranceSite candidate = this.GetCell(cx0 + dx, cy0 + dy);
+                    if (!candidate.Exists)
+                    {
+                        continue;
+                    }
+
+                    long distX = candidate.TileX - (long)fromTileX;
+                    long distY = candidate.TileY - (long)fromTileY;
+                    long distSq = (distX * distX) + (distY * distY);
+                    if (distSq < bestDistSq)
+                    {
+                        bestDistSq = distSq;
+                        best = candidate;
+                        stopRing = Math.Min(limit, Math.Max(stopRing, ring + 1));
+                    }
+                }
+            }
+        }
+
+        nearest = best;
+        return best.Exists;
+    }
+
     private CaveEntranceSite ResolveCell(int cellX, int cellY)
     {
         uint gate = SpatialHash.Hash32(_seed, cellX, cellY, 0xCA7E517EUL) % 100U;

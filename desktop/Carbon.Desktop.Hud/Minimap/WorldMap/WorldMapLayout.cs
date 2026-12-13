@@ -14,7 +14,7 @@ internal readonly struct WorldMapLayout
     public const int PinIconCount = 5;
     public const float PinRowHeight = 32f;
     public const float PinRowGap = 4f;
-    public const int LegendRowCount = 9;
+    public const int LegendRowCount = 11;
     public const float LegendRowHeight = 17f;
 
     public readonly int VisiblePinRows;

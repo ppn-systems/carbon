@@ -13,6 +13,7 @@ using System.Threading.Tasks;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.VectorArt;
 using Carbon.Maps.Biomes;
+using Carbon.Maps.Caverns;
 using Carbon.Maps.Data;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Landmarks;
@@ -221,7 +222,7 @@ public sealed class ExploredMapArchive
                     existing.BakeVersion++;
                 }
 
-                this.RecordChunkPois(chunk);
+                this.RecordChunkPois(chunk, world);
                 capturedAny = true;
                 bakedThisCall++;
             }
@@ -677,8 +678,8 @@ public sealed class ExploredMapArchive
             {
                 int tx = br.ReadInt32();
                 int ty = br.ReadInt32();
-                PointOfInterestKind type = (PointOfInterestKind)br.ReadByte();
-                if (_discoveredPoiKeys.Add(Chunk2D.PackKey(tx, ty)))
+                MapLandmarkKind type = (MapLandmarkKind)br.ReadByte();
+                if (IsPersistentLandmark(type) && _discoveredPoiKeys.Add(Chunk2D.PackKey(tx, ty)))
                 {
                     _pois.Add(new MapLandmark(tx, ty, type));
                 }
@@ -725,7 +726,7 @@ public sealed class ExploredMapArchive
         }
     }
 
-    private void RecordChunkPois(Chunk2D chunk)
+    private void RecordChunkPois(Chunk2D chunk, ChunkWorld2D world)
     {
         for (int i = 0; i < chunk.PointsOfInterest.Count; i++)
         {
@@ -735,7 +736,8 @@ public sealed class ExploredMapArchive
                 continue;
             }
 
-            if (!IsPersistentLandmark(poi.Type))
+            MapLandmarkKind landmarkKind = ToLandmarkKind(poi.Type);
+            if (!IsPersistentLandmark(landmarkKind))
             {
                 continue;
             }
@@ -743,17 +745,56 @@ public sealed class ExploredMapArchive
             long key = Chunk2D.PackKey(poi.TileX, poi.TileY);
             if (_discoveredPoiKeys.Add(key))
             {
-                _pois.Add(new MapLandmark(poi.TileX, poi.TileY, poi.Type));
+                _pois.Add(new MapLandmark(poi.TileX, poi.TileY, landmarkKind));
+            }
+        }
+
+        if (world.Generator is ProceduralWorldGenerator surfaceGen)
+        {
+            (int cellX, int cellY) = CaveEntranceResolver.CellOfChunk(chunk.ChunkX, chunk.ChunkY);
+            CaveEntranceSite site = surfaceGen.Caves.GetCell(cellX, cellY);
+            if (site.Exists && Chunk2D.ToChunkCoord(site.TileX) == chunk.ChunkX && Chunk2D.ToChunkCoord(site.TileY) == chunk.ChunkY)
+            {
+                long key = Chunk2D.PackKey(site.TileX, site.TileY);
+                if (_discoveredPoiKeys.Add(key))
+                {
+                    _pois.Add(new MapLandmark(site.TileX, site.TileY, MapLandmarkKind.CaveEntrance));
+                }
+            }
+        }
+        else if (world.Generator is CavernWorldGenerator cavernGen)
+        {
+            (int cellX, int cellY) = CaveEntranceResolver.CellOfChunk(chunk.ChunkX, chunk.ChunkY);
+            CaveEntranceSite site = cavernGen.Caves.GetCell(cellX, cellY);
+            if (site.Exists && Chunk2D.ToChunkCoord(site.TileX) == chunk.ChunkX && Chunk2D.ToChunkCoord(site.TileY) == chunk.ChunkY)
+            {
+                long key = Chunk2D.PackKey(site.TileX, site.TileY);
+                if (_discoveredPoiKeys.Add(key))
+                {
+                    _pois.Add(new MapLandmark(site.TileX, site.TileY, MapLandmarkKind.CaveExit));
+                }
             }
         }
     }
 
-    private static bool IsPersistentLandmark(PointOfInterestKind type) =>
-        type is PointOfInterestKind.RiverVillage
-            or PointOfInterestKind.DesertVillage
-            or PointOfInterestKind.SnowVillage
-            or PointOfInterestKind.SwampVillage
-            or PointOfInterestKind.MountainShrine;
+    private static MapLandmarkKind ToLandmarkKind(PointOfInterestKind type) => type switch
+    {
+        PointOfInterestKind.RiverVillage => MapLandmarkKind.RiverVillage,
+        PointOfInterestKind.MountainShrine => MapLandmarkKind.MountainShrine,
+        PointOfInterestKind.DesertVillage => MapLandmarkKind.DesertVillage,
+        PointOfInterestKind.SnowVillage => MapLandmarkKind.SnowVillage,
+        PointOfInterestKind.SwampVillage => MapLandmarkKind.SwampVillage,
+        PointOfInterestKind.None or _ => MapLandmarkKind.None,
+    };
+
+    private static bool IsPersistentLandmark(MapLandmarkKind type) =>
+        type is MapLandmarkKind.RiverVillage
+            or MapLandmarkKind.DesertVillage
+            or MapLandmarkKind.SnowVillage
+            or MapLandmarkKind.SwampVillage
+            or MapLandmarkKind.MountainShrine
+            or MapLandmarkKind.CaveEntrance
+            or MapLandmarkKind.CaveExit;
 
     private void MarkPinsChanged()
     {

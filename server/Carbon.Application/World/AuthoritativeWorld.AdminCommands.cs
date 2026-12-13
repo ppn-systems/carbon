@@ -17,6 +17,7 @@ using Carbon.Creatures.Definitions;
 using Carbon.Economy.Currency;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
+using Carbon.Maps.Data;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Streaming;
 using Carbon.Simulation.ECS.Components;
@@ -121,12 +122,19 @@ public sealed partial class AuthoritativeWorld
 
     private void TeleportAdminPlayerLocked(PlayerState target, Vector2 destWorldPos)
     {
+        if (_simulation.Entities.HasTransform(target.Entity))
+        {
+            _simulation.Entities.GetTransform(target.Entity).Position = destWorldPos;
+        }
+
         _simulation.EnqueueCommand(SimulationCommand.Teleport(target.Entity, destWorldPos));
         if (_simulation.Entities.HasVelocity(target.Entity))
         {
             _simulation.Entities.SetVelocity(target.Entity, new Velocity2D(0f, 0f, 5f));
         }
 
+        target.LastStreamedChunkX = Chunk2D.ToChunkCoord((int)MathF.Floor(destWorldPos.X / this.TileSize));
+        target.LastStreamedChunkY = Chunk2D.ToChunkCoord((int)MathF.Floor(destWorldPos.Y / this.TileSize));
         _chunkWorld.UpdateAroundPosition(destWorldPos, chunkRadius: StreamChunkRadius, evictionRadius: 8, stream: target.Session.ConnectionId);
         _settlements.PopulateAround(destWorldPos, radius: 2);
         this.MarkCharacterDirtyLocked(target, inventoryChanged: false);
@@ -194,11 +202,6 @@ public sealed partial class AuthoritativeWorld
 
     private WorldAdminOutcome ExecuteLocatePoiOffLock(WorldAdminRequest req)
     {
-        if (_generator is not ProceduralWorldGenerator procGen)
-        {
-            return WorldAdminOutcome.Failed(OpStatus.Forbidden);
-        }
-
         int fromX;
         int fromY;
         lock (_gate)
@@ -206,18 +209,23 @@ public sealed partial class AuthoritativeWorld
             (fromX, fromY) = this.ResolveLocateOriginLocked(req.ActorConnectionId);
         }
 
-        return WorldLandmarkLocator.LocateTarget(procGen, req.StringArg0, fromX, fromY);
+        return _generator switch
+        {
+            ProceduralWorldGenerator procGen => WorldLandmarkLocator.LocateTarget(procGen, req.StringArg0, fromX, fromY),
+            CavernWorldGenerator cavernGen => WorldLandmarkLocator.LocateCavernTarget(cavernGen, req.StringArg0, fromX, fromY),
+            _ => WorldAdminOutcome.Failed(OpStatus.Forbidden),
+        };
     }
 
     private WorldAdminOutcome ExecuteLocatePoiCore(WorldAdminRequest req)
     {
-        if (_generator is not ProceduralWorldGenerator procGen)
-        {
-            return WorldAdminOutcome.Failed(OpStatus.Forbidden);
-        }
-
         (int fromX, int fromY) = this.ResolveLocateOriginLocked(req.ActorConnectionId);
-        return WorldLandmarkLocator.LocateTarget(procGen, req.StringArg0, fromX, fromY);
+        return _generator switch
+        {
+            ProceduralWorldGenerator procGen => WorldLandmarkLocator.LocateTarget(procGen, req.StringArg0, fromX, fromY),
+            CavernWorldGenerator cavernGen => WorldLandmarkLocator.LocateCavernTarget(cavernGen, req.StringArg0, fromX, fromY),
+            _ => WorldAdminOutcome.Failed(OpStatus.Forbidden),
+        };
     }
 
     private (int X, int Y) ResolveLocateOriginLocked(ulong actorConnId)

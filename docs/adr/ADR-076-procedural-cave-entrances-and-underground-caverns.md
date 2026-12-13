@@ -24,6 +24,7 @@ Surface Overworld mineral veins, field boulders, and scrub stones were overly de
   - Reduce Overworld vein node frequency (`% 5` → `% 9`), field boulder frequency (`% 37` → `% 79`, noise threshold `0.58` → `0.68`), biome `VeinThreshold` (+0.03), and scrub boulder/stone scatter (~55% reduction), bumping `ProceduralWorldGenerator.GeneratorVersion` to `2`.
 - **D5 — Underground Darkness, Slower Dungeon Spawning & Sanctuary Respawn**:
   - Client `Atmosphere` locks `WorldKind.Dungeon` to perpetual deep subterranean ambient (`RGB 0.045, 0.052, 0.082`) and suppresses sky/cloud/rain/sun-shadow passes while lighting `CaveEntrance` lanterns and `CaveExit` daylight shafts.
+  - Minimap (`MinimapIconCollector`, `MinimapRadarWidget`) and expanded World Map (`ExploredMapArchive`, `WorldMapModalWidget`) display `CaveEntrance` icons on the Overworld, `CaveExit` icons + circular rim exit arrows underground, and persist discovered cave landmarks in `.cmap` archives.
   - `SpawningConfig.ForDungeon()` applies `resources/config/spawning.json` `"dungeon"` settings (`baseCellCap = 2`, `spawnIntervalTicks = 1050` / 35s, `respawnDelayTicks = 7200` / 4 min, `packSpawnChance = 0.20`, `exitSafeMarginTiles = 8`, no night/Blood Moon surges).
   - Players who die in `WorldKind.Dungeon` and choose `RespawnMode.Sanctuary` revive at full vitals in `"skyhaven"` (`WorldKind.TownHub`) while preserving `"overworld"` as their `ReturnWorldId`.
 - **D6 — Subterranean Signature Monsters (`archetypeId` `141..144`)**:

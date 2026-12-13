@@ -11,8 +11,8 @@ namespace Carbon.Maps.Caverns;
 
 /// <summary>
 /// Idempotently materializes Overworld <see cref="StructureKind.CaveEntrance"/> and subterranean
-/// <see cref="StructureKind.CaveExit"/> portals on a <c>3 × 3</c> <see cref="StructureKind.StoneFloor"/> pad
-/// owned by <see cref="StructureOwners.Village"/> (ADR-076).
+/// <see cref="StructureKind.CaveExit"/> portals as natural <c>1 × 1</c> formations owned by
+/// <see cref="StructureOwners.Village"/> (ADR-076).
 /// </summary>
 public static class CavePortalMaterializer
 {
@@ -59,22 +59,45 @@ public static class CavePortalMaterializer
         int placed = 0;
         StructureKind portalKind = isUnderground ? StructureKind.CaveExit : StructureKind.CaveEntrance;
 
+        // Remove any legacy village-owned StoneFloor 3x3 pad around the portal so natural terrain shows through.
         for (int dy = -1; dy <= 1; dy++)
         {
             for (int dx = -1; dx <= 1; dx++)
             {
+                if (dx == 0 && dy == 0)
+                {
+                    continue;
+                }
+
                 int tx = site.TileX + dx;
                 int ty = site.TileY + dy;
-                bool isCenter = dx == 0 && dy == 0;
-                StructureKind kind = isCenter ? portalKind : StructureKind.StoneFloor;
-                StructureKind floorBeneath = isCenter ? StructureKind.StoneFloor : StructureKind.None;
-
-                if (TryPlace(world, structures, tx, ty, kind, floorBeneath))
+                if (world.Buildings.TryGetStructure(tx, ty, out StructureTile adj) &&
+                    adj.Type == StructureKind.StoneFloor &&
+                    world.Construction.TryGetRecord(tx, ty, out StructureRecord adjRec) &&
+                    adjRec.OwnerId == StructureOwners.Village)
                 {
-                    placed++;
+                    _ = world.Buildings.TryDemolishStructure(tx, ty);
+                    world.Construction.RemoveRecord(tx, ty);
                     _ = touchedChunks?.Add(Chunk2D.PackKey(Chunk2D.ToChunkCoord(tx), Chunk2D.ToChunkCoord(ty)));
                 }
             }
+        }
+
+        if (world.Buildings.TryGetStructure(site.TileX, site.TileY, out StructureTile centerExisting) &&
+            centerExisting.IsOccupied &&
+            centerExisting.Type == portalKind &&
+            world.Construction.TryGetRecord(site.TileX, site.TileY, out StructureRecord centerRec) &&
+            centerRec.OwnerId == StructureOwners.Village &&
+            centerRec.FloorBeneath != StructureKind.None)
+        {
+            world.Construction.SetRecord(site.TileX, site.TileY, centerRec with { FloorBeneath = StructureKind.None });
+            _ = touchedChunks?.Add(Chunk2D.PackKey(Chunk2D.ToChunkCoord(site.TileX), Chunk2D.ToChunkCoord(site.TileY)));
+        }
+
+        if (TryPlace(world, structures, site.TileX, site.TileY, portalKind, StructureKind.None))
+        {
+            placed++;
+            _ = touchedChunks?.Add(Chunk2D.PackKey(Chunk2D.ToChunkCoord(site.TileX), Chunk2D.ToChunkCoord(site.TileY)));
         }
 
         return placed;

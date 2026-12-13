@@ -30,6 +30,7 @@ public sealed class CavernWorldGenerator : IWorldGenerator
         HeightLevel: 2);
 
     private readonly CaveEntranceResolver _caves;
+    private readonly Lazy<(int X, int Y)> _spawnTile;
     private readonly ConcurrentDictionary<long, CavernPocketPlan> _pockets = new();
     private readonly ConcurrentQueue<long> _pocketOrder = new();
 
@@ -46,6 +47,8 @@ public sealed class CavernWorldGenerator : IWorldGenerator
         this.Settings = settings;
         this.Structures = surface.Structures;
         _caves = surface.Caves;
+        _spawnTile = new Lazy<(int X, int Y)>(() =>
+            _caves.TryFindNearest(0, 0, maxCellRadius: 6, out CaveEntranceSite s) ? (s.TileX, s.TileY + 1) : (0, 0));
     }
 
     /// <inheritdoc/>
@@ -64,7 +67,7 @@ public sealed class CavernWorldGenerator : IWorldGenerator
     public CaveEntranceResolver Caves => _caves;
 
     /// <inheritdoc/>
-    public (int X, int Y) SpawnTile => (0, 0);
+    public (int X, int Y) SpawnTile => _spawnTile.Value;
 
     /// <inheritdoc/>
     public void PrewarmHydrology(int worldTileX, int worldTileY, int radiusTiles, ulong stream = 0)

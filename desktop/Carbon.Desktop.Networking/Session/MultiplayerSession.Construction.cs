@@ -12,6 +12,7 @@ using Carbon.Maps.Building;
 using Carbon.Maps.Building.Construction;
 using Carbon.Maps.Building.Placement;
 using Carbon.Maps.Building.Structures;
+using Carbon.Maps.Data;
 using Carbon.Simulation.ECS.Components;
 using Carbon.Simulation.World;
 using Carbon.Maps.Generators;
@@ -85,7 +86,15 @@ public sealed partial class MultiplayerSession
             return new Carbon.Maps.Generators.CavernWorldGenerator(seed, frequency, tileSize, structures);
         }
 
-        return this.CreateWorldGenerator(seed);
+        if (MathF.Abs(frequency - Carbon.Maps.Generators.ProceduralWorldGenerator.DefaultFrequency) < 1e-7f &&
+            MathF.Abs(tileSize - Carbon.Maps.Generators.WorldGenerationConfig.DefaultTileSize) < 1e-4f)
+        {
+            return this.CreateWorldGenerator(seed);
+        }
+
+        return new Carbon.Maps.Generators.ProceduralWorldGenerator(
+            new Carbon.Maps.Generators.WorldGenerationConfig(seed, frequency, tileSize),
+            structures: structures);
     }
 
     internal void InitializeZoneWorldLocked(
@@ -113,7 +122,8 @@ public sealed partial class MultiplayerSession
         }
 
         _construction.ClearLocked();
-        _world.ChunkWorld.UpdateAroundPosition(initialPos, chunkRadius: 4, evictionRadius: 8);
+        _materializedCaveCells.Clear();
+        this.StreamAndMaterializeAroundLocked(_world.ChunkWorld, initialPos, chunkRadius: 4, evictionRadius: 8);
         _world.Simulation = new WorldSimulation(_tickRate, _tileSize)
         {
             WorldPhysics = _world.ChunkWorld,
@@ -121,6 +131,66 @@ public sealed partial class MultiplayerSession
         _localPlayer = _world.Simulation.SpawnNetworkEntity(_localNetworkId, initialPos, radius: 7f);
         this.MakeLocalPlayerSwimmer();
         _world.Simulation.Entities.SetVelocity(_localPlayer, new Velocity2D(0f, 0f, 5f));
+    }
+
+    internal void StreamAndMaterializeAroundLocked(ChunkWorld2D chunkWorld, Vector2 centerWorldPos, int chunkRadius, int evictionRadius)
+    {
+        chunkWorld.UpdateAroundPosition(centerWorldPos, chunkRadius, evictionRadius);
+
+        int centerChunkX = Chunk2D.ToChunkCoord((int)MathF.Floor(centerWorldPos.X / _tileSize));
+        int centerChunkY = Chunk2D.ToChunkCoord((int)MathF.Floor(centerWorldPos.Y / _tileSize));
+        _lastStreamedChunkWorld = chunkWorld;
+        _lastStreamedChunkX = centerChunkX;
+        _lastStreamedChunkY = centerChunkY;
+
+        (Carbon.Maps.Caverns.CaveEntranceResolver? caves, bool isUnderground) = chunkWorld.Generator switch
+        {
+            ProceduralWorldGenerator surface => (surface.Caves, false),
+            Carbon.Maps.Generators.CavernWorldGenerator cavern => (cavern.Caves, true),
+            _ => (null, false),
+        };
+        if (caves is null)
+        {
+            return;
+        }
+
+        (int minCellX, int minCellY) = Carbon.Maps.Caverns.CaveEntranceResolver.CellOfChunk(centerChunkX - chunkRadius, centerChunkY - chunkRadius);
+        (int maxCellX, int maxCellY) = Carbon.Maps.Caverns.CaveEntranceResolver.CellOfChunk(centerChunkX + chunkRadius, centerChunkY + chunkRadius);
+
+        for (int cellY = minCellY; cellY <= maxCellY; cellY++)
+        {
+            for (int cellX = minCellX; cellX <= maxCellX; cellX++)
+            {
+                if (!_materializedCaveCells.Add(Chunk2D.PackKey(cellX, cellY)))
+                {
+                    continue;
+                }
+
+                Carbon.Maps.Caverns.CaveEntranceSite site = caves.GetCell(cellX, cellY);
+                if (!site.Exists)
+                {
+                    continue;
+                }
+
+                _touchedCaveChunksScratch.Clear();
+                int placed = Carbon.Maps.Caverns.CavePortalMaterializer.MaterializeSite(
+                    chunkWorld,
+                    chunkWorld.Generator.Structures,
+                    in site,
+                    isUnderground,
+                    _touchedCaveChunksScratch);
+                if (placed <= 0)
+                {
+                    continue;
+                }
+
+                foreach (long packedKey in _touchedCaveChunksScratch)
+                {
+                    (int dirtyCx, int dirtyCy) = Chunk2D.UnpackKey(packedKey);
+                    _world.DirtyChunks.Add((dirtyCx, dirtyCy));
+                }
+            }
+        }
     }
 
     /// <inheritdoc/>
