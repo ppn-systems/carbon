@@ -38,10 +38,17 @@ using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Serialization;
 using Carbon.Maps.Biomes;
+using Carbon.Maps.Building;
 using Carbon.Maps.Building.Placement;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;
 using Carbon.Contracts.Common;
+using Carbon.Desktop.Rendering.World.Terrain;
+using Carbon.Desktop.VectorArt;
+using Carbon.Graphics.Batching.Procedural;
+using Carbon.Maps.Caverns;
+using Carbon.Maps.Generators;
+using Carbon.Maps.Streaming;
 
 namespace Carbon.Desktop.Tests;
 
@@ -474,6 +481,175 @@ public sealed class MultiplayerSessionTests
             if (File.Exists(dbPath))
             {
                 File.Delete(dbPath);
+            }
+        }
+    }
+
+    [Fact]
+    public async Task StreamAndMaterialize_OverworldAndCaverns_PopulatesCavePortalsAndBakesNonEmptyGeometry()
+    {
+        string cacheDir = Path.Combine(Path.GetTempPath(), $"carbon-cave-portal-render-{Guid.NewGuid():N}");
+        try
+        {
+            MultiplayerSession session = new(new DesktopOptions { ConfigCacheDirectory = cacheDir });
+            await using (session.ConfigureAwait(true))
+            {
+                session.ApplyConfigCatalog(SyncedStructureCatalogTests.Catalog(1, SyncedStructureCatalogTests.ShippedJson()));
+
+                ProceduralWorldGenerator probeGen = new(1337UL);
+                probeGen.Caves.TryFindNearest(0, 0, maxCellRadius: 8, out CaveEntranceSite site).Should().BeTrue();
+                Vector2 portalWorldPos = new((site.TileX + 0.5f) * 32f, (site.TileY + 1 + 0.5f) * 32f);
+
+                ((IWorldInboxSink)session).ApplyZoneTransfer(WorldInboxEvent.ForZoneTransfer(
+                    playerNetworkId: 7UL,
+                    worldId: "overworld",
+                    worldKind: WorldKind.Overworld,
+                    generatorKind: "procedural",
+                    worldSeed: 1337UL,
+                    frequency: 0.0008f,
+                    position: portalWorldPos));
+
+                ChunkWorld2D overworld = session.ReplicatedWorld.ChunkWorld!;
+                overworld.Buildings.TryGetStructure(site.TileX, site.TileY, out StructureTile entranceTile).Should().BeTrue();
+                entranceTile.Type.Should().Be(StructureKind.CaveEntrance);
+                overworld.Construction.TryGetRecord(site.TileX, site.TileY, out StructureRecord entranceRecord).Should().BeTrue();
+                entranceRecord.FloorBeneath.Should().Be(StructureKind.None);
+                for (int dy = -1; dy <= 1; dy++)
+                {
+                    for (int dx = -1; dx <= 1; dx++)
+                    {
+                        if (dx == 0 && dy == 0)
+                        {
+                            continue;
+                        }
+
+                        overworld.Buildings.TryGetStructure(site.TileX + dx, site.TileY + dy, out _).Should().BeFalse(
+                            "natural cave entrances must not pave surrounding terrain with StoneFloor");
+                    }
+                }
+
+                // Legacy village-owned StoneFloor tiles around the entrance are cleaned up while player-built tiles stay.
+                StructureTile legacyFloor = probeGen.Structures.TryGet(StructureKind.StoneFloor, out StructureDefinition legacyDef)
+                    ? legacyDef.CreateTile()
+                    : BuildingGrid.CreateBlueprint(StructureKind.StoneFloor);
+                int portalCx = Chunk2D.ToChunkCoord(site.TileX);
+                int portalCy = Chunk2D.ToChunkCoord(site.TileY);
+                ChunkDelta legacyDelta = new(Chunk2D.ToChunkCoord(site.TileX + 1), Chunk2D.ToChunkCoord(site.TileY));
+                legacyDelta.SetStructure(Chunk2D.ToLocalCoord(site.TileX + 1), Chunk2D.ToLocalCoord(site.TileY), in legacyFloor);
+                legacyDelta.SetStructureRecord(
+                    Chunk2D.ToLocalCoord(site.TileX + 1),
+                    Chunk2D.ToLocalCoord(site.TileY),
+                    new StructureRecord(StructureOwners.Village, 0, 0, StructureRotation.North, StructureKind.None));
+                overworld.ImportDelta(legacyDelta);
+
+                ChunkDelta playerDelta = new(Chunk2D.ToChunkCoord(site.TileX - 1), Chunk2D.ToChunkCoord(site.TileY));
+                playerDelta.SetStructure(Chunk2D.ToLocalCoord(site.TileX - 1), Chunk2D.ToLocalCoord(site.TileY), in legacyFloor);
+                playerDelta.SetStructureRecord(
+                    Chunk2D.ToLocalCoord(site.TileX - 1),
+                    Chunk2D.ToLocalCoord(site.TileY),
+                    new StructureRecord(12345UL, 0, 0, StructureRotation.North, StructureKind.None));
+                overworld.ImportDelta(playerDelta);
+
+                _ = CavePortalMaterializer.MaterializeSite(overworld, probeGen.Structures, in site, isUnderground: false);
+                overworld.Buildings.TryGetStructure(site.TileX + 1, site.TileY, out _).Should().BeFalse("legacy village StoneFloor pad must be cleared");
+                overworld.Buildings.TryGetStructure(site.TileX - 1, site.TileY, out StructureTile playerFloor).Should().BeTrue("player-owned floor must not be removed");
+                playerFloor.Type.Should().Be(StructureKind.StoneFloor);
+                session.ReplicatedWorld.DirtyChunks.Should().Contain((portalCx, portalCy));
+
+                IVectorArtLibrary? art = VectorArtLibrary.LoadOrDefault();
+                art.Should().NotBeNull();
+                ChunkGeometryBaker baker = new();
+                ChunkMeshBuilder builder = new();
+                baker.Bake(builder, overworld.GetOrCreateChunk(portalCx, portalCy), overworld, art);
+                builder.VertexCount.Should().BeGreaterThan(0);
+
+                // Verify subterranean CaveExit materializes and bakes cleanly in "caverns".
+                ((IWorldInboxSink)session).ApplyZoneTransfer(WorldInboxEvent.ForZoneTransfer(
+                    playerNetworkId: 8UL,
+                    worldId: "caverns",
+                    worldKind: WorldKind.Dungeon,
+                    generatorKind: "cavern",
+                    worldSeed: 1337UL,
+                    frequency: 0.0008f,
+                    position: portalWorldPos));
+
+                ChunkWorld2D caverns = session.ReplicatedWorld.ChunkWorld!;
+                caverns.Buildings.TryGetStructure(site.TileX, site.TileY, out StructureTile exitTile).Should().BeTrue();
+                exitTile.Type.Should().Be(StructureKind.CaveExit);
+                caverns.Construction.TryGetRecord(site.TileX, site.TileY, out StructureRecord exitRecord).Should().BeTrue();
+                exitRecord.FloorBeneath.Should().Be(StructureKind.None);
+
+                ChunkMeshBuilder cavernBuilder = new();
+                baker.Bake(cavernBuilder, caverns.GetOrCreateChunk(portalCx, portalCy), caverns, art);
+                cavernBuilder.VertexCount.Should().BeGreaterThan(0);
+            }
+        }
+        finally
+        {
+            if (Directory.Exists(cacheDir))
+            {
+                Directory.Delete(cacheDir, recursive: true);
+            }
+        }
+    }
+
+    [Fact]
+    public async Task EnterWorldAndZoneTransfer_PreserveInitialEntitySpawnsWhenSpawnArrivesConcurrently()
+    {
+        string cacheDir = Path.Combine(Path.GetTempPath(), $"carbon-spawn-race-{Guid.NewGuid():N}");
+        try
+        {
+            MultiplayerSession session = new(new DesktopOptions { ConfigCacheDirectory = cacheDir });
+            await using (session.ConfigureAwait(true))
+            {
+                session.ApplyConfigCatalog(SyncedStructureCatalogTests.Catalog(1, SyncedStructureCatalogTests.ShippedJson()));
+
+                // Enter an initial world so IsReady is true, then trigger OnWorldZoneTransferForTesting followed
+                // immediately by an EntitySpawn on the network thread before the main thread drains ApplyZoneTransfer.
+                ((IWorldInboxSink)session).ApplyZoneTransfer(WorldInboxEvent.ForZoneTransfer(
+                    playerNetworkId: 9UL,
+                    worldId: "skyhaven",
+                    worldKind: WorldKind.TownHub,
+                    generatorKind: "skyhaven",
+                    worldSeed: 50501UL,
+                    frequency: 0.02f,
+                    position: Vector2.Zero));
+
+                session.OnWorldZoneTransferForTesting(
+                    playerNetworkId: 10UL,
+                    worldId: "overworld",
+                    worldKind: WorldKind.Overworld,
+                    generatorKind: "procedural",
+                    worldSeed: 1337UL,
+                    frequency: 0.0008f,
+                    position: new Vector2(100f, 100f),
+                    serverTick: 50UL);
+
+                using Contracts.Entities.S2C.EntitySpawn spawn = new()
+                {
+                    NetworkId = 9001UL,
+                    Kind = Contracts.Entities.EntityKind.Monster,
+                    ArchetypeId = 101,
+                    Name = "Wild Slime",
+                    PositionX = 132f,
+                    PositionY = 100f,
+                    Radius = 7f,
+                    CurrentHealth = 50f,
+                    MaxHealth = 50f,
+                    Level = 1,
+                };
+                session.OnEntitySpawn(spawn);
+
+                session.Update(1.0 / 30.0, Vector2.Zero, sprint: false);
+
+                session.RemoteEntities.Should().ContainSingle(e => e.NetworkId == 9001UL && e.Kind == Contracts.Entities.EntityKind.Monster);
+            }
+        }
+        finally
+        {
+            if (Directory.Exists(cacheDir))
+            {
+                Directory.Delete(cacheDir, recursive: true);
             }
         }
     }

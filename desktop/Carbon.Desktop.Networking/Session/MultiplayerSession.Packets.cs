@@ -190,6 +190,13 @@ public sealed partial class MultiplayerSession : IGameplayPacketTransport
                     using PacketScope<CharacterSelect> selectLease = PacketFactory<CharacterSelect>.Acquire();
                     selectLease.Value.CharacterId = _activeCharacterId;
 
+                    lock (_world.Gate)
+                    {
+                        _world.ClearEntities();
+                        _cachedRemoteViews = [];
+                        _remoteViewsDirty = true;
+                    }
+
                     using CharacterEnterWorld enter = await tcp.RequestAsync<CharacterEnterWorld>(
                         selectLease.Value,
                         reqOpts,
@@ -256,7 +263,8 @@ public sealed partial class MultiplayerSession : IGameplayPacketTransport
 
     private void ApplyLocalCharacterEntryLocked(CharacterEnterWorld enter, bool resetNeedsAndWallet)
     {
-        _world.ClearEntities();
+        _ = _world.RemoteEntities.TryRemove(enter.PlayerNetworkId, out _);
+        _world.MonsterDeaths.Clear();
         _ = _world.AdvanceGeneration();
         _chunkRequests.Reset();
         _world.DirtyChunks.Clear();
@@ -319,7 +327,7 @@ public sealed partial class MultiplayerSession : IGameplayPacketTransport
                 _world.Simulation.BindNetworkIdentity(_localPlayer, _localNetworkId);
                 _world.Simulation.Entities.GetTransform(_localPlayer).Position = rejoinPos;
                 _world.Simulation.EnqueueCommand(SimulationCommand.Teleport(_localPlayer, rejoinPos));
-                _world.ChunkWorld.UpdateAroundPosition(rejoinPos, chunkRadius: 4, evictionRadius: 8);
+                this.StreamAndMaterializeAroundLocked(_world.ChunkWorld, rejoinPos, chunkRadius: 4, evictionRadius: 8);
             }
             else
             {
@@ -348,8 +356,42 @@ public sealed partial class MultiplayerSession : IGameplayPacketTransport
             pkt.MoonPhaseOverride);
     }
 
+    internal void OnWorldZoneTransferForTesting(
+        ulong playerNetworkId,
+        string worldId,
+        WorldKind worldKind,
+        string generatorKind,
+        ulong worldSeed,
+        float frequency,
+        Vector2 position,
+        ulong serverTick)
+    {
+        using PacketScope<WorldZoneTransfer> lease = PacketFactory<WorldZoneTransfer>.Acquire();
+        WorldZoneTransfer pkt = lease.Value;
+        pkt.PlayerNetworkId = playerNetworkId;
+        pkt.WorldId = worldId;
+        pkt.WorldKind = worldKind;
+        pkt.GeneratorKind = generatorKind;
+        pkt.WorldSeed = worldSeed;
+        pkt.Frequency = frequency;
+        pkt.PositionX = position.X;
+        pkt.PositionY = position.Y;
+        pkt.ServerTick = serverTick;
+        this.OnWorldZoneTransfer(pkt);
+    }
+
     private void OnWorldZoneTransfer(WorldZoneTransfer transfer)
     {
+        int generation;
+        lock (_world.Gate)
+        {
+            _localNetworkId = transfer.PlayerNetworkId;
+            _world.ClearEntities();
+            _cachedRemoteViews = [];
+            _remoteViewsDirty = true;
+            generation = _world.AdvanceGeneration();
+        }
+
         Vector2 pos = new(transfer.PositionX, transfer.PositionY);
         this.PostWorldMutation(WorldInboxEvent.ForZoneTransfer(
             transfer.PlayerNetworkId,
@@ -359,7 +401,8 @@ public sealed partial class MultiplayerSession : IGameplayPacketTransport
             transfer.WorldSeed,
             transfer.Frequency,
             pos,
-            transfer.ServerTick));
+            transfer.ServerTick,
+            generation));
     }
 
     void IWorldInboxSink.ApplyZoneTransfer(in WorldInboxEvent evt)
@@ -367,8 +410,19 @@ public sealed partial class MultiplayerSession : IGameplayPacketTransport
         lock (_world.Gate)
         {
             _localNetworkId = evt.PlayerNetworkId;
-            _world.ClearEntities();
-            _ = _world.AdvanceGeneration();
+            if (evt.WorldGeneration == 0)
+            {
+                _world.ClearEntities();
+                _ = _world.AdvanceGeneration();
+            }
+            else
+            {
+                _ = _world.RemoteEntities.TryRemove(evt.PlayerNetworkId, out _);
+                _world.MonsterDeaths.Clear();
+            }
+
+            _cachedRemoteViews = [];
+            _remoteViewsDirty = true;
             _chunkRequests.Reset();
             _world.DirtyChunks.Clear();
             _pendingServerReconcile = Vector2.Zero;

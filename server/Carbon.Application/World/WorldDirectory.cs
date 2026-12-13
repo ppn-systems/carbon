@@ -311,6 +311,10 @@ public sealed class WorldDirectory : IAuthoritativeWorld, IWorldZoneTransferServ
     }
 
     /// <inheritdoc/>
+    public void RefreshPlayerVisibility(ulong connectionId) =>
+        this.ResolveForConnection(connectionId).RefreshPlayerVisibility(connectionId);
+
+    /// <inheritdoc/>
     public bool TryGetPendingCharacterSnapshot(Guid characterId, out CharacterRecord? character)
     {
         for (int i = 0; i < _worldList.Count; i++)
@@ -532,6 +536,7 @@ public sealed class WorldDirectory : IAuthoritativeWorld, IWorldZoneTransferServ
         {
             target.OutboundSink.SendWorldZoneTransfer(connectionId, in transfer);
             target.OutboundSink.SendWorldEnvironment(connectionId, target.GetEnvironmentSnapshot());
+            target.RefreshPlayerVisibility(connectionId);
         }
 
         return transfer;
@@ -766,6 +771,16 @@ public sealed class WorldDirectory : IAuthoritativeWorld, IWorldZoneTransferServ
         float leaveX,
         float leaveY)
     {
+        if (target.WorldKind == WorldKind.Dungeon)
+        {
+            int fromTileX = (int)MathF.Floor(leaveX / MathF.Max(1f, source.TileSize));
+            int fromTileY = (int)MathF.Floor(leaveY / MathF.Max(1f, source.TileSize));
+            if (target.TryFindNearestCaveSite(fromTileX, fromTileY, out Carbon.Maps.Caverns.CaveEntranceSite nearestSite))
+            {
+                return BuildCaveTransferRecord(source, target, snapshot, in nearestSite);
+            }
+        }
+
         if (target.WorldKind == WorldKind.TownHub && source.WorldKind != WorldKind.TownHub)
         {
             Vector2 hubSpawn = target.DefaultSpawnWorldPosition;

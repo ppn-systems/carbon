@@ -417,6 +417,15 @@ public sealed partial class MultiplayerSession
             selectLease.Value.AppearanceOptions = [];
         }
 
+        // Clear any stale entities before sending CharacterSelect so initial EntitySpawn packets arriving
+        // concurrently with CharacterEnterWorld are not wiped by the post-await continuation.
+        lock (_world.Gate)
+        {
+            _world.ClearEntities();
+            _cachedRemoteViews = [];
+            _remoteViewsDirty = true;
+        }
+
         using CharacterEnterWorld enter = await tcp.RequestAsync<CharacterEnterWorld>(
             selectLease.Value,
             reqOpts,

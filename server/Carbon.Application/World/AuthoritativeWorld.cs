@@ -999,6 +999,18 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
     }
 
     /// <inheritdoc/>
+    public void RefreshPlayerVisibility(ulong connectionId)
+    {
+        lock (_gate)
+        {
+            if (_players.ContainsConnection(connectionId))
+            {
+                _replication.Track(connectionId);
+            }
+        }
+    }
+
+    /// <inheritdoc/>
     public bool TryGetPendingCharacterSnapshot(Guid characterId, out CharacterRecord? character)
     {
         lock (_gate)
@@ -1225,6 +1237,25 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
                 site = candidate;
                 return true;
             }
+        }
+
+        site = default;
+        return false;
+    }
+
+    /// <summary>Finds the nearest cave entrance/exit site in this world within 8 cells of <paramref name="fromTileX"/>, <paramref name="fromTileY"/>.</summary>
+    internal bool TryFindNearestCaveSite(int fromTileX, int fromTileY, out Carbon.Maps.Caverns.CaveEntranceSite site)
+    {
+        Carbon.Maps.Caverns.CaveEntranceResolver? caves = _generator switch
+        {
+            ProceduralWorldGenerator surface => surface.Caves,
+            CavernWorldGenerator cavern => cavern.Caves,
+            _ => null,
+        };
+
+        if (caves is not null)
+        {
+            return caves.TryFindNearest(fromTileX, fromTileY, maxCellRadius: 8, out site);
         }
 
         site = default;
@@ -1482,7 +1513,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             ? new SkyhavenGenerator(this.WorldSeed, this.Frequency, this.TileSize, structures)
             : isCavern
                 ? new CavernWorldGenerator(this.WorldSeed, this.Frequency, this.TileSize, structures)
-                : new ProceduralWorldGenerator(this.WorldSeed, structures: structures);
+                : new ProceduralWorldGenerator(new WorldGenerationConfig(this.WorldSeed, this.Frequency, this.TileSize), structures: structures);
         ChunkWorld2D chunkWorld = new(generator, this.TileSize, this.Frequency);
         if (isHandCraftedHub)
         {

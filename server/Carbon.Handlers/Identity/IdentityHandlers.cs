@@ -281,6 +281,10 @@ public sealed partial class IdentityHandlers
 
         EnterWorldOutcome enter = _world.TryEnterWorld(connectionId, owned);
         await SendEnterWorldAsync(sender, enter, ct).ConfigureAwait(false);
+        if (enter.Status == OpStatus.Ok)
+        {
+            _world.RefreshPlayerVisibility(connectionId);
+        }
         if (enter.Status == OpStatus.Ok &&
             _commandDispatcher is not null &&
             _roleTracker is not null &&

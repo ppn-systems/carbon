@@ -278,6 +278,7 @@ public sealed partial class MapHandlers
         transfer.PositionY = outcome.PositionY;
         transfer.ServerTick = outcome.ServerTick;
         await sender.ReplyAsync(transfer, ct).ConfigureAwait(false);
+        _world.RefreshPlayerVisibility(connectionId);
 
         if (_admin is not null)
         {

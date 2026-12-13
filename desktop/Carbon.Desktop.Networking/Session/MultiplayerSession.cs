@@ -120,6 +120,8 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
     private ChunkWorld2D? _lastStreamedChunkWorld;
     private int _lastStreamedChunkX;
     private int _lastStreamedChunkY;
+    private readonly HashSet<long> _materializedCaveCells = [];
+    private readonly HashSet<long> _touchedCaveChunksScratch = new(4);
 
     private Guid _activeCharacterId;
     private string _activeCharacterName = string.Empty;
@@ -1003,6 +1005,8 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
                     float driftSq = Vector2.DistanceSquared(tr.Position, _pendingServerReconcile);
                     if (driftSq > (_tileSize * _tileSize * 4f))
                     {
+                        tr.Position = _pendingServerReconcile;
+                        _visualOffset = Vector2.Zero;
                         _world.Simulation.EnqueueCommand(SimulationCommand.Teleport(_localPlayer, _pendingServerReconcile));
                     }
                 }
@@ -1094,10 +1098,7 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
             int chunkY = Chunk2D.ToChunkCoord((int)MathF.Floor(pos.Y / _tileSize));
             if (!ReferenceEquals(_lastStreamedChunkWorld, chunkWorld) || _lastStreamedChunkX != chunkX || _lastStreamedChunkY != chunkY)
             {
-                chunkWorld.UpdateAroundPosition(pos, chunkRadius: 4, evictionRadius: 7);
-                _lastStreamedChunkWorld = chunkWorld;
-                _lastStreamedChunkX = chunkX;
-                _lastStreamedChunkY = chunkY;
+                this.StreamAndMaterializeAroundLocked(chunkWorld, pos, chunkRadius: 4, evictionRadius: 7);
             }
 
             this.RequestMissingChunkDeltasAround(pos);
@@ -1235,6 +1236,8 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
             _strikeImpactEvents.Clear();
             _itemBreakEvents.Clear();
             _world.DirtyChunks.Clear();
+            _materializedCaveCells.Clear();
+            _lastStreamedChunkWorld = null;
             _hudNotifications.Clear();
             _inventory.Clear();
             _inventoryLoaded = false;
