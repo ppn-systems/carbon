@@ -7,7 +7,6 @@ using Carbon.Desktop.Abstractions.StatusEffects;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Items.Catalog;
-using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
 
 namespace Carbon.Desktop.Rendering.Atmospherics;
@@ -43,15 +42,12 @@ internal static class PlayerLightResolver
         bool flicker = false;
         bool hasEquippedLight = false;
 
-        Span<ItemSlot> slots = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
-        inventory.CopyInventorySlots(slots);
-
         uint hotbarItemId = inventory.SelectedHotbarSlot < PlayerInventoryLayout.HotbarCount
-            ? slots[inventory.SelectedHotbarSlot].ItemId
+            ? inventory.GetInventorySlot(inventory.SelectedHotbarSlot).ItemId
             : 0u;
         TrySelectStrongerLight(inventory, hotbarItemId, ref radius, ref color, ref intensity, ref flicker, ref hasEquippedLight);
-        TrySelectStrongerLight(inventory, slots[PlayerInventoryLayout.Accessory1Slot].ItemId, ref radius, ref color, ref intensity, ref flicker, ref hasEquippedLight);
-        TrySelectStrongerLight(inventory, slots[PlayerInventoryLayout.Accessory2Slot].ItemId, ref radius, ref color, ref intensity, ref flicker, ref hasEquippedLight);
+        TrySelectStrongerLight(inventory, inventory.GetInventorySlot(PlayerInventoryLayout.Accessory1Slot).ItemId, ref radius, ref color, ref intensity, ref flicker, ref hasEquippedLight);
+        TrySelectStrongerLight(inventory, inventory.GetInventorySlot(PlayerInventoryLayout.Accessory2Slot).ItemId, ref radius, ref color, ref intensity, ref flicker, ref hasEquippedLight);
 
         bool hasNightVision = false;
         IReadOnlyList<LocalStatusEffect> effects = combat.LocalStatusEffects;

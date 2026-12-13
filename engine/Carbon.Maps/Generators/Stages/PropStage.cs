@@ -46,6 +46,23 @@ public sealed class PropStage : IChunkStage
     {
         ArgumentNullException.ThrowIfNull(chunk);
         ReadOnlySpan<TileSample> tiles = context.Tiles;
+        CaveEntranceSite cellSite = default;
+        bool chunkNearCave = false;
+        if (_caves is not null)
+        {
+            (int cellX, int cellY) = CaveEntranceResolver.CellOfChunk(context.ChunkX, context.ChunkY);
+            cellSite = _caves.GetCell(cellX, cellY);
+            if (cellSite.Exists)
+            {
+                int chunkMinX = context.ChunkX * Chunk2D.Size;
+                int chunkMinY = context.ChunkY * Chunk2D.Size;
+                int chunkMaxX = chunkMinX + Chunk2D.Size - 1;
+                int chunkMaxY = chunkMinY + Chunk2D.Size - 1;
+                chunkNearCave = cellSite.TileX >= chunkMinX - 4 && cellSite.TileX <= chunkMaxX + 4 &&
+                                cellSite.TileY >= chunkMinY - 4 && cellSite.TileY <= chunkMaxY + 4;
+            }
+        }
+
         for (int i = 0; i < tiles.Length; i++)
         {
             ref readonly TileSample s = ref tiles[i];
@@ -54,7 +71,9 @@ public sealed class PropStage : IChunkStage
 
             // Settlement footprints and cave mouths stay clear.
             if (_landmarks.TryGetAt(s.WorldX, s.WorldY, out _) ||
-                (_caves is not null && _caves.TryGetNearTile(s.WorldX, s.WorldY, 4, out _)))
+                (chunkNearCave &&
+                 (((long)(s.WorldX - cellSite.TileX) * (s.WorldX - cellSite.TileX)) +
+                  ((long)(s.WorldY - cellSite.TileY) * (s.WorldY - cellSite.TileY)) <= 16L)))
             {
                 continue;
             }

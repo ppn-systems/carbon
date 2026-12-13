@@ -282,7 +282,8 @@ public sealed class MonsterSpawnerSystem : ISimulationSystem
             isLand = true;
             table = _tables[(byte)biome];
         }
-        else if (_surface.TrySampleSpawnWater(position, out WaterDepthTier tier))
+        else if (biome is BiomeKind.DeepOcean or BiomeKind.ShallowWater &&
+                 _surface.TrySampleSpawnWater(position, out WaterDepthTier tier))
         {
             isLand = false;
             table = _waterTables[(int)tier]; // ADR-032 D14: water creatures of that depth tier

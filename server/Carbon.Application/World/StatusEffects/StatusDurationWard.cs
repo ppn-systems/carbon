@@ -36,18 +36,21 @@ internal readonly record struct StatusDurationWard(
         Math.Clamp(profile.Fraction(EnchantEffect.BurnWardPercent), 0f, MaxReduction),
         Math.Clamp(profile.Fraction(EnchantEffect.FrostWardPercent), 0f, MaxReduction));
 
-    /// <summary>Builds the ward of a player including held/accessory light sources and <c>dungeon_ward</c>.</summary>
+    /// <summary>Builds the ward of a player including cached light-source blindness ward and <c>dungeon_ward</c>.</summary>
     /// <param name="player">Target player.</param>
-    /// <param name="items">Item archetype registry used to resolve held/accessory item <see cref="ItemArchetype.BlindnessWard"/>.</param>
     /// <param name="hasDungeonWard">Whether <c>dungeon_ward</c> is active on the player.</param>
     /// <returns>The ward.</returns>
     public static StatusDurationWard Of(
         PlayerState player,
-        DefinitionRegistry<uint, ItemArchetype>? items = null,
         bool hasDungeonWard = false)
     {
         ArgumentNullException.ThrowIfNull(player);
-        return Of(in player.Enchants, player.Inventory, player.Session.SelectedHotbarSlot, items, hasDungeonWard);
+        return new(
+            Math.Clamp(player.Enchants.Fraction(EnchantEffect.PoisonWardPercent), 0f, MaxReduction),
+            Math.Clamp(player.Enchants.Fraction(EnchantEffect.BurnWardPercent), 0f, MaxReduction),
+            Math.Clamp(player.Enchants.Fraction(EnchantEffect.FrostWardPercent), 0f, MaxReduction),
+            player.BlindnessWard,
+            hasDungeonWard);
     }
 
     /// <summary>Builds the ward from an enchant profile, inventory light sources, and <c>dungeon_ward</c> state.</summary>
@@ -89,7 +92,8 @@ internal readonly record struct StatusDurationWard(
         return scale;
     }
 
-    private static float ResolveBlindnessReduction(
+    /// <summary>Resolves the maximum blindness ward reduction from the held hotbar slot and accessory slots.</summary>
+    internal static float ResolveBlindnessReduction(
         InventoryContainer? inventory,
         byte selectedHotbarSlot,
         DefinitionRegistry<uint, ItemArchetype>? items)

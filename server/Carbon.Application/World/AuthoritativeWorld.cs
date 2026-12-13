@@ -229,7 +229,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         _itemRules = dependencies.Economy?.ItemRules ?? ItemRules.LoadShippedDefaults();
 
         StructureCatalog structures = dependencies.StructureCatalog ?? StructureCatalog.LoadEmbedded();
-        (_generator, _chunkWorld) = this.InitializeGeneratorAndWorld(structures);
+        (_generator, _chunkWorld) = this.InitializeGeneratorAndWorld(structures, dependencies.SharedCaveResolver);
         _flusher = new WorldPersistenceFlusher(_chunkWorld, _chunkDeltaStore, dependencies.CharacterStore, dependencies.BuildPermissions, this.WorldId);
 
         _playerMaterials = new PlayerMaterialAdapter(this);
@@ -401,12 +401,13 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         VillageMaterializer villages = new(_chunkWorld, VillageBuildingCatalog.Default, _construction.Catalog);
         _settlements = new SettlementNpcSpawner(_simulation, _chunkWorld, _actorsByNetworkId, () => ++_nextNetworkId, this.TileSize, this.TickRate, DefaultEntityRadius, PlayerLayer, MonsterLayer, NpcLayer, villages, _flusher.DirtyChunks, _npcs, (tx, ty, role, sx, sy, seeded) => _chests.SeedVillageChestLocked(tx, ty, role, sx, sy, seeded));
         _cavePortals = new Carbon.Maps.Caverns.CavePortalStreamer(_chunkWorld, _crypts.SeedCavernChestLocked);
-        AppBounties.BountyService? defaultBounties = dependencies.BountyStore is not null
-            ? new AppBounties.BountyService(
-                _entropy,
-                dependencies.BountyStore,
-                AppBounties.BountyBoardPolicy.FromCatalogs(_creatureCatalog, _itemRules.ItemCatalog))
-            : null;
+        AppBounties.BountyService? defaultBounties = dependencies.SharedBountyService
+            ?? (dependencies.BountyStore is not null
+                ? new AppBounties.BountyService(
+                    _entropy,
+                    dependencies.BountyStore,
+                    AppBounties.BountyBoardPolicy.FromCatalogs(_creatureCatalog, _itemRules.ItemCatalog))
+                : null);
         _worldBounties = new WorldBountyCoordinator(
             _gate,
             _players,
@@ -681,6 +682,8 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
 
     internal void SetBountyService(AppBounties.BountyService bounties) => _worldBounties.SetBountyService(bounties);
 
+    internal Task WaitForBountyHydrationAsync() => _worldBounties.WaitForPendingHydrationsAsync();
+
     /// <summary>Gets the status effect definitions the simulation currently runs on (ADR-029; immutable, swapped atomically).</summary>
     public StatusEffectCatalog StatusEffects => _statusEffects.Catalog;
 
@@ -755,6 +758,9 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
 
     /// <summary>Gets the world generator (tests: villages are planned with the served <c>structures.json</c>).</summary>
     internal IWorldGenerator Generator => _generator;
+
+    /// <summary>Gets the world's cave entrance resolver when present (shared across overworld and matching cavern zones).</summary>
+    internal Carbon.Maps.Caverns.CaveEntranceResolver? CaveResolver => _generator.Caves;
 
     /// <summary>Gets the simulation, for tests that drive entities directly (kill and respawn guards).</summary>
     internal WorldSimulation Simulation => _simulation;
@@ -939,6 +945,9 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
 
             _players.Add(playerState);
             _replication.Track(connectionId);
+            _worldBounties.OnPlayerEntered(
+                character.Id,
+                Math.Max(1, _environment.ComputeDayNumber(_currentTick, this.TickRate)));
             if (refunded || diedBeforeLogout)
             {
                 this.MarkCharacterDirtyLocked(playerState, inventoryChanged: false);
@@ -1210,6 +1219,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         }
 
         _persistence.SnapshotOnLeave(state);
+        _worldBounties.OnPlayerRemovedLocked(state.SourceCharacter.Id);
         _furnaces.RemoveViewerLocked(connectionId);
         _chests.RemoveViewerLocked(connectionId);
         _replication.Untrack(connectionId);
@@ -1262,6 +1272,17 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
                 this.MarkCharacterDirtyLocked(state, inventoryChanged: false);
             }
         }
+    }
+
+    /// <summary>
+    /// Flushes only the transferred character record and any dirty bounty progress for that character (ADR-050, ADR-077),
+    /// avoiding a full-world persistence flush on zone transitions.
+    /// </summary>
+    internal async Task FlushTransferredPlayerAsync(CharacterRecord transferredRecord, CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(transferredRecord);
+        await _flusher.SaveSingleCharacterAsync(transferredRecord, ct).ConfigureAwait(false);
+        await _worldBounties.FlushCharacterDirtyAsync(transferredRecord.Id, ct).ConfigureAwait(false);
     }
 
     /// <summary>Checks whether <paramref name="tileX"/>, <paramref name="tileY"/> is a valid cave portal in this world.</summary>
@@ -1545,9 +1566,17 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         _furnaces.RebuildLocked();
     }
 
-    private (IWorldGenerator Generator, ChunkWorld2D ChunkWorld) InitializeGeneratorAndWorld(StructureCatalog structures)
+    private (IWorldGenerator Generator, ChunkWorld2D ChunkWorld) InitializeGeneratorAndWorld(
+        StructureCatalog structures,
+        Carbon.Maps.Caverns.CaveEntranceResolver? sharedCaves)
     {
-        IWorldGenerator generator = WorldGeneratorFactory.Create(this.GeneratorKind, this.WorldSeed, this.Frequency, this.TileSize, structures);
+        IWorldGenerator generator = WorldGeneratorFactory.Create(
+            this.GeneratorKind,
+            this.WorldSeed,
+            this.Frequency,
+            this.TileSize,
+            structures,
+            sharedCaves);
         ChunkWorld2D chunkWorld = new(generator, this.TileSize, this.Frequency);
         if (string.Equals(this.GeneratorKind, WorldGeneratorFactory.SkyhavenKind, StringComparison.OrdinalIgnoreCase))
         {

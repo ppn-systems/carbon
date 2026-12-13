@@ -33,6 +33,8 @@ internal sealed class BountyTrackerWidget
     private readonly ushort[] _rowRequireds = new ushort[BountyBoardLayout.MaxSlots];
     private readonly bool[] _rowReady = new bool[BountyBoardLayout.MaxSlots];
     private readonly int[] _rowLangVersions = [-1, -1, -1, -1];
+    private readonly int[] _rowItemCounts = [-1, -1, -1, -1];
+    private readonly int[] _rowMonsterCounts = [-1, -1, -1, -1];
     private readonly string[] _rowLines = [string.Empty, string.Empty, string.Empty, string.Empty];
 
     /// <summary>Draws the tracker card background in the skin pass.</summary>
@@ -82,6 +84,8 @@ internal sealed class BountyTrackerWidget
 
         int row = 0;
         int langVersion = GameText.Current.Version;
+        int itemCount = world.Items.Rules.ItemCatalog.Count;
+        int monsterCount = world.MonsterIds.Count;
         for (int i = 0; i < contracts.Count && row < BountyBoardLayout.MaxSlots; i++)
         {
             BountyContractView c = contracts[i];
@@ -91,17 +95,19 @@ internal sealed class BountyTrackerWidget
             }
 
             float ry = topY + HeaderH + (row * RowH);
-            string line = this.GetOrFormatRowLine(row, world, in c, langVersion);
+            string line = this.GetOrFormatRowLine(row, world, in c, langVersion, itemCount, monsterCount);
             ColorRgba color = c.IsReadyToClaim ? UiPalette.ConfirmBorder : UiPalette.TextMuted;
             spriteBatch.DrawOutlinedString(font, line, new Vector2(x + 12f, ry), color, UiPalette.TextOutline, 1, 0.85f);
             row++;
         }
     }
 
-    private string GetOrFormatRowLine(int row, IWorldReadModel world, in BountyContractView c, int langVersion)
+    private string GetOrFormatRowLine(int row, IWorldReadModel world, in BountyContractView c, int langVersion, int itemCount, int monsterCount)
     {
         bool ready = c.IsReadyToClaim;
         if (_rowLangVersions[row] == langVersion &&
+            _rowItemCounts[row] == itemCount &&
+            _rowMonsterCounts[row] == monsterCount &&
             _rowKinds[row] == c.ObjectiveKind &&
             _rowTargets[row] == c.TargetId &&
             _rowCurrents[row] == c.CurrentCount &&
@@ -117,6 +123,8 @@ internal sealed class BountyTrackerWidget
             : string.Create(CultureInfo.InvariantCulture, $"{target}: {c.CurrentCount}/{c.RequiredCount}");
 
         _rowLangVersions[row] = langVersion;
+        _rowItemCounts[row] = itemCount;
+        _rowMonsterCounts[row] = monsterCount;
         _rowKinds[row] = c.ObjectiveKind;
         _rowTargets[row] = c.TargetId;
         _rowCurrents[row] = c.CurrentCount;

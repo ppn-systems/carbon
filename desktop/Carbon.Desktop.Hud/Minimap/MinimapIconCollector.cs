@@ -109,19 +109,37 @@ internal static class MinimapIconCollector
                         }
                     }
 
-                    if (count < destination.Length &&
-                        world.Generator.CavePortalKind == StructureKind.CaveEntrance &&
-                        world.Generator.Caves is { } surfaceCaves)
+                }
+            }
+
+            if (count < destination.Length &&
+                world.Generator.CavePortalKind == StructureKind.CaveEntrance &&
+                world.Generator.Caves is { } surfaceCaves)
+            {
+                (int minCellX, int minCellY) = CaveEntranceResolver.CellOfChunk(minX, minY);
+                (int maxCellX, int maxCellY) = CaveEntranceResolver.CellOfChunk(maxX, maxY);
+                for (int cellY = minCellY; cellY <= maxCellY && count < destination.Length; cellY++)
+                {
+                    for (int cellX = minCellX; cellX <= maxCellX && count < destination.Length; cellX++)
                     {
-                        (int cellX, int cellY) = CaveEntranceResolver.CellOfChunk(cx, cy);
                         CaveEntranceSite site = surfaceCaves.GetCell(cellX, cellY);
-                        if (site.Exists && Chunk2D.ToChunkCoord(site.TileX) == cx && Chunk2D.ToChunkCoord(site.TileY) == cy)
+                        if (!site.Exists)
                         {
-                            Vector2 p = view.Project(site.TileX + 0.5f, site.TileY + 0.5f);
-                            destination[count++] = IsInsideCircle(in view, p, RimHintInset)
-                                ? new MinimapIcon(MinimapIconKind.CaveEntrance, p)
-                                : new MinimapIcon(MinimapIconKind.CaveEntrance, ClampToRim(in view, p), IsRimHint: true);
+                            continue;
                         }
+
+                        int siteCx = Chunk2D.ToChunkCoord(site.TileX);
+                        int siteCy = Chunk2D.ToChunkCoord(site.TileY);
+                        if (siteCx < minX || siteCx > maxX || siteCy < minY || siteCy > maxY ||
+                            !world.TryGetChunk(siteCx, siteCy, out Chunk2D? siteChunk) || siteChunk is null)
+                        {
+                            continue;
+                        }
+
+                        Vector2 p = view.Project(site.TileX + 0.5f, site.TileY + 0.5f);
+                        destination[count++] = IsInsideCircle(in view, p, RimHintInset)
+                            ? new MinimapIcon(MinimapIconKind.CaveEntrance, p)
+                            : new MinimapIcon(MinimapIconKind.CaveEntrance, ClampToRim(in view, p), IsRimHint: true);
                     }
                 }
             }

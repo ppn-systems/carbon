@@ -250,6 +250,17 @@ public sealed class ChunkWorld2D : IWorldPhysics2D
         _props.TryGetPropAt(worldTileX, worldTileY, out prop);
 
     /// <summary>
+    /// Peeks at the active (non-destroyed) natural prop anchored on <paramref name="worldTileX"/>,
+    /// <paramref name="worldTileY"/> if the owning chunk is resident, without generating chunks or allocating.
+    /// </summary>
+    /// <param name="worldTileX">World tile X.</param>
+    /// <param name="worldTileY">World tile Y.</param>
+    /// <param name="prop">Resolved active prop snapshot when found.</param>
+    /// <returns><see langword="true"/> when a resident, non-destroyed prop exists at the coordinate; otherwise <see langword="false"/>.</returns>
+    public bool TryPeekPropAt(int worldTileX, int worldTileY, out Props.MapProp prop) =>
+        _props.TryPeekPropAt(worldTileX, worldTileY, out prop);
+
+    /// <summary>
     /// Synchronizes an authoritative prop durability and destruction state at a world tile on the client,
     /// returning both previous and updated prop snapshots for fracture VFX and loot/combat feedback.
     /// </summary>

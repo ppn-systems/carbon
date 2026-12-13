@@ -47,6 +47,15 @@ internal sealed class PlayerState(
 
     /// <summary>Gets or sets the earliest tick at which a subterranean floor trap may next trigger on this player (ADR-077).</summary>
     public long NextTrapTriggerTick { get; set; }
+
+    /// <summary>Gets or sets the last tile X verified safe from subterranean floor hazards (ADR-077).</summary>
+    public int LastSafeHazardTileX { get; set; } = int.MinValue;
+
+    /// <summary>Gets or sets the last tile Y verified safe from subterranean floor hazards (ADR-077).</summary>
+    public int LastSafeHazardTileY { get; set; } = int.MinValue;
+
+    /// <summary>Gets or sets the cached blindness duration reduction from held/equipped light sources (ADR-052).</summary>
+    public float BlindnessWard { get; set; }
     public ushort Level { get; set; } = 1;
     public uint Experience { get; set; }
     public CharacterProgressionState Progression { get; } = new();

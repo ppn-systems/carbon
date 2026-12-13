@@ -4,8 +4,6 @@ using System;
 using System.Buffers;
 using System.Collections.Generic;
 using System.Numerics;
-using Carbon.Maps.Biomes;
-using Carbon.Maps.Data;
 using Carbon.Maps.Noise;
 using Carbon.Primitives.Hashing;
 using Carbon.Primitives.Math;
@@ -19,35 +17,35 @@ namespace Carbon.Maps.Caverns;
 /// </summary>
 internal static class CavernTopologyCarver
 {
-    public static MapTile[] Carve(
+    public static void Carve(
         ulong seed,
         ulong pocketSeed,
         in CaveEntranceSite site,
         FractalNoise2D floorNoise,
-        out bool[] walkable,
-        out byte[] heightLevels,
-        out byte[] chamberKindAt,
+        bool[] walkable,
+        byte[] heightLevels,
+        byte[] chamberKindAt,
+        byte[] packedState,
+        byte[] variants,
+        float[][] moistureStripes,
+        int moistureStripeLength,
         out bool hasGrandHall,
         out (int TileX, int TileY) grandHallBossTile,
         out (int TileX, int TileY) grandHallChestTile)
     {
-        const int GridSize = CavernPocketPlan.GridSize;
         DeterministicRandom rng = new(pocketSeed);
         FractalNoise2D wallNoise = new(pocketSeed ^ 0x9E3779B97F4A7C15UL);
 
         List<CavernChamber> chambers = BuildChambers(ref rng);
         List<CavernTunnel> tunnels = BuildTunnels(chambers, ref rng);
 
-        walkable = new bool[GridSize * GridSize];
-        chamberKindAt = new byte[GridSize * GridSize];
-
         CarveChambersAndTunnels(chambers, tunnels, wallNoise, walkable, chamberKindAt);
         SmoothWalls(walkable);
         EnsureConnectedFromCenter(walkable);
 
-        heightLevels = BuildHeightLevels(walkable, chamberKindAt, floorNoise);
+        BuildHeightLevels(walkable, chamberKindAt, floorNoise, heightLevels);
         hasGrandHall = TrySelectGrandHallSites(chambers, walkable, in site, out grandHallBossTile, out grandHallChestTile);
-        return BuildTiles(seed, site, walkable, heightLevels, floorNoise);
+        BuildTiles(seed, site, walkable, heightLevels, floorNoise, packedState, variants, moistureStripes, moistureStripeLength);
     }
 
     public static bool HasFloorMargin(bool[] walkable, int x, int y, int margin)
@@ -213,20 +211,105 @@ internal static class CavernTopologyCarver
     {
         const int HalfExtent = CavernPocketPlan.HalfExtent;
         const int GridSize = CavernPocketPlan.GridSize;
+        const int Samples = 14;
+
+        ChamberBounds[] chamberBounds = new ChamberBounds[chambers.Count];
+        for (int c = 0; c < chambers.Count; c++)
+        {
+            CavernChamber ch = chambers[c];
+            float pad = (MathF.Max(ch.RadiusX, ch.RadiusY) * 1.22f) + 0.01f;
+            chamberBounds[c] = new ChamberBounds(
+                ch,
+                ch.LocalX - pad,
+                ch.LocalX + pad,
+                ch.LocalY - pad,
+                ch.LocalY + pad);
+        }
+
+        TunnelSampled[] tunnelBounds = new TunnelSampled[tunnels.Count];
+        for (int t = 0; t < tunnels.Count; t++)
+        {
+            CavernTunnel tun = tunnels[t];
+            Vector2[] pts = new Vector2[Samples + 1];
+            float minX = float.MaxValue;
+            float maxX = float.MinValue;
+            float minY = float.MaxValue;
+            float maxY = float.MinValue;
+            for (int i = 0; i <= Samples; i++)
+            {
+                float u = i / (float)Samples;
+                float inv = 1f - u;
+                float w0 = inv * inv;
+                float w1 = 2f * inv * u;
+                float w2 = u * u;
+                Vector2 q = (w0 * tun.Start) + (w1 * tun.Control) + (w2 * tun.End);
+                pts[i] = q;
+                minX = MathF.Min(minX, q.X);
+                maxX = MathF.Max(maxX, q.X);
+                minY = MathF.Min(minY, q.Y);
+                maxY = MathF.Max(maxY, q.Y);
+            }
+
+            float pad = tun.HalfWidth + 0.76f;
+            tunnelBounds[t] = new TunnelSampled(
+                tun.HalfWidth,
+                minX - pad,
+                maxX + pad,
+                minY - pad,
+                maxY + pad,
+                pts);
+        }
+
         for (int ly = 2; ly < GridSize - 2; ly++)
         {
             float py = ly - HalfExtent;
             for (int lx = 2; lx < GridSize - 2; lx++)
             {
                 float px = lx - HalfExtent;
+
+                bool inAnyBounds = false;
+                for (int c = 0; c < chamberBounds.Length; c++)
+                {
+                    ref readonly ChamberBounds cb = ref chamberBounds[c];
+                    if (px >= cb.MinX && px <= cb.MaxX && py >= cb.MinY && py <= cb.MaxY)
+                    {
+                        inAnyBounds = true;
+                        break;
+                    }
+                }
+
+                if (!inAnyBounds)
+                {
+                    for (int t = 0; t < tunnelBounds.Length; t++)
+                    {
+                        ref readonly TunnelSampled tb = ref tunnelBounds[t];
+                        if (px >= tb.MinX && px <= tb.MaxX && py >= tb.MinY && py <= tb.MaxY)
+                        {
+                            inAnyBounds = true;
+                            break;
+                        }
+                    }
+                }
+
+                if (!inAnyBounds)
+                {
+                    continue;
+                }
+
                 float n = (wallNoise.Evaluate(px * 0.08f, py * 0.08f, octaves: 2) - 0.5f) * 2f;
 
                 bool open = false;
                 byte kind = (byte)CavernChamberKind.MidGrotto;
 
-                for (int c = 0; c < chambers.Count; c++)
+                for (int c = 0; c < chamberBounds.Length; c++)
                 {
-                    CavernChamber ch = chambers[c];
+                    ref readonly ChamberBounds cb = ref chamberBounds[c];
+                    if (px < cb.MinX || px > cb.MaxX || py < cb.MinY || py > cb.MaxY)
+                    {
+                        continue;
+                    }
+
+                    CavernChamber ch = cb.Chamber;
                     float dx = px - ch.LocalX;
                     float dy = py - ch.LocalY;
                     float rx = (dx * ch.CosRot) + (dy * ch.SinRot);
@@ -244,12 +327,28 @@ internal static class CavernTopologyCarver
 
                 if (!open)
                 {
-                    for (int t = 0; t < tunnels.Count; t++)
+                    Vector2 p = new(px, py);
+                    for (int t = 0; t < tunnelBounds.Length; t++)
                     {
-                        CavernTunnel tun = tunnels[t];
-                        float distSq = DistanceSqToQuadraticBezier(new Vector2(px, py), tun.Start, tun.Control, tun.End);
-                        float effectiveRadius = tun.HalfWidth + (n * 0.75f);
-                        if (distSq <= effectiveRadius * effectiveRadius)
+                        ref readonly TunnelSampled tb = ref tunnelBounds[t];
+                        if (px < tb.MinX || px > tb.MaxX || py < tb.MinY || py > tb.MaxY)
+                        {
+                            continue;
+                        }
+
+                        float minSq = float.MaxValue;
+                        Vector2[] pts = tb.Points;
+                        for (int i = 0; i < pts.Length; i++)
+                        {
+                            float dSq = Vector2.DistanceSquared(p, pts[i]);
+                            if (dSq < minSq)
+                            {
+                                minSq = dSq;
+                            }
+                        }
+
+                        float effectiveRadius = tb.HalfWidth + (n * 0.75f);
+                        if (minSq <= effectiveRadius * effectiveRadius)
                         {
                             open = true;
                             break;
@@ -270,12 +369,13 @@ internal static class CavernTopologyCarver
     private static void SmoothWalls(bool[] walkable)
     {
         const int GridSize = CavernPocketPlan.GridSize;
-        bool[] scratch = ArrayPool<bool>.Shared.Rent(walkable.Length);
+        const int TileCount = CavernPocketPlan.TileCount;
+        bool[] scratch = ArrayPool<bool>.Shared.Rent(TileCount);
         try
         {
             for (int pass = 0; pass < 2; pass++)
             {
-                Array.Copy(walkable, scratch, walkable.Length);
+                Array.Copy(walkable, scratch, TileCount);
                 for (int y = 2; y < GridSize - 2; y++)
                 {
                     for (int x = 2; x < GridSize - 2; x++)
@@ -309,11 +409,12 @@ internal static class CavernTopologyCarver
     {
         const int HalfExtent = CavernPocketPlan.HalfExtent;
         const int GridSize = CavernPocketPlan.GridSize;
-        bool[] visited = ArrayPool<bool>.Shared.Rent(walkable.Length);
-        int[] queue = ArrayPool<int>.Shared.Rent(walkable.Length);
+        const int TileCount = CavernPocketPlan.TileCount;
+        bool[] visited = ArrayPool<bool>.Shared.Rent(TileCount);
+        int[] queue = ArrayPool<int>.Shared.Rent(TileCount);
         try
         {
-            Array.Clear(visited, 0, walkable.Length);
+            Array.Clear(visited, 0, TileCount);
             int head = 0;
             int tail = 0;
 
@@ -333,7 +434,7 @@ internal static class CavernTopologyCarver
                 TryVisit(x, y + 1);
             }
 
-            for (int i = 0; i < walkable.Length; i++)
+            for (int i = 0; i < TileCount; i++)
             {
                 if (walkable[i] && !visited[i])
                 {
@@ -363,11 +464,10 @@ internal static class CavernTopologyCarver
         }
     }
 
-    private static byte[] BuildHeightLevels(bool[] walkable, byte[] chamberKindAt, FractalNoise2D floorNoise)
+    private static void BuildHeightLevels(bool[] walkable, byte[] chamberKindAt, FractalNoise2D floorNoise, byte[] levels)
     {
         const int HalfExtent = CavernPocketPlan.HalfExtent;
         const int GridSize = CavernPocketPlan.GridSize;
-        byte[] levels = new byte[GridSize * GridSize];
         for (int y = 0; y < GridSize; y++)
         {
             for (int x = 0; x < GridSize; x++)
@@ -397,20 +497,21 @@ internal static class CavernTopologyCarver
                 levels[idx] = 0;
             }
         }
-
-        return levels;
     }
 
-    private static MapTile[] BuildTiles(
+    private static void BuildTiles(
         ulong seed,
         in CaveEntranceSite site,
         bool[] walkable,
         byte[] heightLevels,
-        FractalNoise2D floorNoise)
+        FractalNoise2D floorNoise,
+        byte[] packedState,
+        byte[] variants,
+        float[][] moistureStripes,
+        int moistureStripeLength)
     {
         const int HalfExtent = CavernPocketPlan.HalfExtent;
         const int GridSize = CavernPocketPlan.GridSize;
-        MapTile[] tiles = new MapTile[GridSize * GridSize];
         for (int y = 0; y < GridSize; y++)
         {
             int wy = site.TileY + (y - HalfExtent);
@@ -422,41 +523,30 @@ internal static class CavernTopologyCarver
                 byte height = heightLevels[idx];
                 float detail = floorNoise.Evaluate(wx * 0.15f, wy * 0.15f, octaves: 2);
                 byte variant = (byte)(SpatialHash.Hash32(seed, wx, wy, 0xCA7E41UL) & 0xFFU);
-                tiles[idx] = new MapTile(
-                    BiomeKind.Cavern,
-                    Elevation: isSolid ? 0.85f : 0.45f + (height * 0.12f),
-                    Temperature: 0.42f,
-                    Moisture: Math.Clamp(detail, 0.25f, 0.75f),
-                    IsSolid: isSolid,
-                    Variant: variant,
-                    HeightLevel: height);
+
+                packedState[idx] = (byte)((isSolid ? 0x80 : 0) | (height & 0x03));
+                variants[idx] = variant;
+                int stripe = idx / moistureStripeLength;
+                int offset = idx - (stripe * moistureStripeLength);
+                moistureStripes[stripe][offset] = Math.Clamp(detail, 0.25f, 0.75f);
             }
         }
-
-        return tiles;
     }
 
-    private static float DistanceSqToQuadraticBezier(Vector2 p, Vector2 a, Vector2 b, Vector2 c)
-    {
-        const int Samples = 14;
-        float minSq = float.MaxValue;
-        for (int i = 0; i <= Samples; i++)
-        {
-            float t = i / (float)Samples;
-            float inv = 1f - t;
-            float w0 = inv * inv;
-            float w1 = 2f * inv * t;
-            float w2 = t * t;
-            Vector2 q = (w0 * a) + (w1 * b) + (w2 * c);
-            float dSq = Vector2.DistanceSquared(p, q);
-            if (dSq < minSq)
-            {
-                minSq = dSq;
-            }
-        }
+    private readonly record struct ChamberBounds(
+        CavernChamber Chamber,
+        float MinX,
+        float MaxX,
+        float MinY,
+        float MaxY);
 
-        return minSq;
-    }
+    private readonly record struct TunnelSampled(
+        float HalfWidth,
+        float MinX,
+        float MaxX,
+        float MinY,
+        float MaxY,
+        Vector2[] Points);
 
     private static bool TrySelectGrandHallSites(
         List<CavernChamber> chambers,

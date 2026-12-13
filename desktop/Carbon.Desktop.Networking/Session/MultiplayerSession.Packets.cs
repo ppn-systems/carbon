@@ -949,6 +949,7 @@ public sealed partial class MultiplayerSession : IGameplayPacketTransport
                 ? _world.Simulation.GetInterpolatedPosition(_localPlayer) + _visualOffset
                 : Vector2.Zero;
             InventorySlotApplier.Apply(pkt, _inventory, _inventoryLoaded, _items, localPos, _combatEvents, _hudNotifications);
+            this.PublishInventorySlotsLocked();
         }
     }
 

@@ -2,6 +2,7 @@
 
 using System;
 using System.Collections.Concurrent;
+using System.Threading;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Caverns;
@@ -30,9 +31,12 @@ public sealed class CavernWorldGenerator : IWorldGenerator, ICavernPocketSites
         HeightLevel: 2);
 
     private readonly CaveEntranceResolver _caves;
+    private readonly ProceduralWorldGenerator? _ownedSurface;
     private readonly Lazy<(int X, int Y)> _spawnTile;
     private readonly ConcurrentDictionary<long, CavernPocketPlan> _pockets = new();
     private readonly ConcurrentQueue<long> _pocketOrder = new();
+    private readonly Lock[] _buildLocks = CreateBuildLocks();
+    private int _pocketCount;
 
     /// <summary>Initializes a new instance of the <see cref="CavernWorldGenerator"/> class.</summary>
     public CavernWorldGenerator(
@@ -53,6 +57,7 @@ public sealed class CavernWorldGenerator : IWorldGenerator, ICavernPocketSites
         else
         {
             ProceduralWorldGenerator surface = new(settings, structures: structures);
+            _ownedSurface = surface;
             this.Structures = surface.Structures;
             _caves = surface.Caves;
         }
@@ -109,14 +114,12 @@ public sealed class CavernWorldGenerator : IWorldGenerator, ICavernPocketSites
     }
 
     /// <inheritdoc/>
-    public void PrewarmHydrology(int worldTileX, int worldTileY, int radiusTiles, ulong stream = 0)
-    {
-    }
+    public void PrewarmHydrology(int worldTileX, int worldTileY, int radiusTiles, ulong stream = 0) =>
+        _ownedSurface?.PrewarmHydrology(worldTileX, worldTileY, radiusTiles, stream);
 
     /// <inheritdoc/>
-    public void ReleaseStream(ulong stream)
-    {
-    }
+    public void ReleaseStream(ulong stream) =>
+        _ownedSurface?.ReleaseStream(stream);
 
     /// <inheritdoc/>
     public MapTile SampleTile(int worldX, int worldY) => this.SampleTile(worldX, worldY, null);
@@ -154,13 +157,29 @@ public sealed class CavernWorldGenerator : IWorldGenerator, ICavernPocketSites
         (int cellX, int cellY) = CaveEntranceResolver.CellOfTile(baseTileX, baseTileY);
         CavernPocketPlan? pocket = this.TryGetPocket(cellX, cellY);
 
+        if (pocket is null || !pocket.OverlapsChunk(baseTileX, baseTileY))
+        {
+            for (int ly = 0; ly < Chunk2D.Size; ly++)
+            {
+                int wy = baseTileY + ly;
+                for (int lx = 0; lx < Chunk2D.Size; lx++)
+                {
+                    int wx = baseTileX + lx;
+                    byte variant = (byte)(SpatialHash.Hash32(this.Seed, wx, wy, 0xCA7E41UL) & 0xFFU);
+                    chunk.SetTile(lx, ly, s_solidBedrock with { Variant = variant });
+                }
+            }
+
+            return;
+        }
+
         for (int ly = 0; ly < Chunk2D.Size; ly++)
         {
             int wy = baseTileY + ly;
             for (int lx = 0; lx < Chunk2D.Size; lx++)
             {
                 int wx = baseTileX + lx;
-                if (pocket is not null && pocket.TrySampleTile(wx, wy, out MapTile tile))
+                if (pocket.TrySampleTile(wx, wy, out MapTile tile))
                 {
                     chunk.SetTile(lx, ly, tile);
                 }
@@ -172,7 +191,7 @@ public sealed class CavernWorldGenerator : IWorldGenerator, ICavernPocketSites
             }
         }
 
-        pocket?.CopyPropsForChunk(chunk, chunkX, chunkY);
+        pocket.CopyPropsForChunk(chunk, chunkX, chunkY);
     }
 
     private CavernPocketPlan? TryGetPocket(int cellX, int cellY)
@@ -189,23 +208,47 @@ public sealed class CavernWorldGenerator : IWorldGenerator, ICavernPocketSites
             return cached;
         }
 
-        TrimQueue(_pockets, _pocketOrder, MaxCachedPockets);
-        CavernPocketPlan built = CavernPocketPlan.Build(this.Seed, in site, this.Settings.TileSize);
-        if (_pockets.TryAdd(key, built))
+        Lock striped = _buildLocks[(int)((uint)HashCode.Combine(cellX, cellY) & 31U)];
+        lock (striped)
         {
-            _pocketOrder.Enqueue(key);
-        }
+            if (_pockets.TryGetValue(key, out cached))
+            {
+                return cached;
+            }
 
-        return _pockets.TryGetValue(key, out CavernPocketPlan? published) ? published : built;
+            this.TrimQueueLocked();
+            CavernPocketPlan built = CavernPocketPlan.Build(this.Seed, in site, this.Settings.TileSize);
+            if (_pockets.TryAdd(key, built))
+            {
+                _ = Interlocked.Increment(ref _pocketCount);
+                _pocketOrder.Enqueue(key);
+            }
+
+            return built;
+        }
     }
 
-    private static void TrimQueue(ConcurrentDictionary<long, CavernPocketPlan> dict, ConcurrentQueue<long> queue, int max)
+    private void TrimQueueLocked()
     {
         int guard = 0;
-        while (dict.Count >= max && guard < 8 && queue.TryDequeue(out long oldest))
+        while (Volatile.Read(ref _pocketCount) >= MaxCachedPockets && guard < 8 && _pocketOrder.TryDequeue(out long oldest))
         {
             guard++;
-            _ = dict.TryRemove(oldest, out _);
+            if (_pockets.TryRemove(oldest, out _))
+            {
+                _ = Interlocked.Decrement(ref _pocketCount);
+            }
         }
+    }
+
+    private static Lock[] CreateBuildLocks()
+    {
+        Lock[] locks = new Lock[32];
+        for (int i = 0; i < locks.Length; i++)
+        {
+            locks[i] = new Lock();
+        }
+
+        return locks;
     }
 }

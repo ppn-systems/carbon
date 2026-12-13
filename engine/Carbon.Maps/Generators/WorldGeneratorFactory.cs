@@ -21,12 +21,20 @@ public static class WorldGeneratorFactory
     public const string CavernKind = "cavern";
 
     /// <summary>Creates an <see cref="IWorldGenerator"/> matching <paramref name="generatorKind"/>.</summary>
+    /// <param name="generatorKind">Configured zone generator kind.</param>
+    /// <param name="seed">Deterministic world seed.</param>
+    /// <param name="frequency">Macro spatial noise frequency.</param>
+    /// <param name="tileSize">World units per tile.</param>
+    /// <param name="structures">Synced structure catalog.</param>
+    /// <param name="caves">Optional shared Overworld <see cref="Caverns.CaveEntranceResolver"/> for cavern worlds.</param>
+    /// <returns>An <see cref="IWorldGenerator"/> instance.</returns>
     public static IWorldGenerator Create(
         string generatorKind,
         ulong seed,
         float frequency,
         float tileSize,
-        StructureCatalog structures)
+        StructureCatalog structures,
+        Caverns.CaveEntranceResolver? caves = null)
     {
         ArgumentNullException.ThrowIfNull(structures);
 
@@ -37,7 +45,7 @@ public static class WorldGeneratorFactory
 
         if (string.Equals(generatorKind, CavernKind, StringComparison.OrdinalIgnoreCase))
         {
-            return new CavernWorldGenerator(seed, frequency, tileSize, structures);
+            return new CavernWorldGenerator(seed, frequency, tileSize, structures, caves);
         }
 
         return new ProceduralWorldGenerator(new WorldGenerationConfig(seed, frequency, tileSize), structures: structures);

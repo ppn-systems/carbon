@@ -29,6 +29,7 @@ internal sealed class ChunkDeltaRequests
     private readonly Dictionary<long, double> _retryAfter = [];
     private readonly Dictionary<long, long> _issuedAtCenter = [];
     private long _center = long.MinValue;
+    private int _retryCount;
 
     /// <summary>
     /// Collects missing or retry-ready chunk keys around (<paramref name="centerChunkX"/>, <paramref name="centerChunkY"/>)
@@ -51,6 +52,11 @@ internal sealed class ChunkDeltaRequests
     {
         int count = 0;
         long center = Chunk2D.PackKey(centerChunkX, centerChunkY);
+        if (center == Volatile.Read(ref _center) && Volatile.Read(ref _retryCount) == 0)
+        {
+            return 0;
+        }
+
         lock (_gate)
         {
             bool centerChanged = center != _center;
@@ -59,7 +65,7 @@ internal sealed class ChunkDeltaRequests
                 return 0;
             }
 
-            _center = center;
+            Volatile.Write(ref _center, center);
             for (int ring = 0; ring <= Radius; ring++)
             {
                 for (int dy = -ring; dy <= ring; dy++)
@@ -92,6 +98,8 @@ internal sealed class ChunkDeltaRequests
                     }
                 }
             }
+
+            Volatile.Write(ref _retryCount, _retryAfter.Count);
         }
 
         return count;
@@ -119,6 +127,7 @@ internal sealed class ChunkDeltaRequests
             if (outcome == ChunkRequestOutcome.Delta)
             {
                 _ = _retryAfter.Remove(key);
+                Volatile.Write(ref _retryCount, _retryAfter.Count);
                 return;
             }
 
@@ -145,6 +154,8 @@ internal sealed class ChunkDeltaRequests
             {
                 _ = _retryAfter.Remove(key);
             }
+
+            Volatile.Write(ref _retryCount, _retryAfter.Count);
         }
     }
 
@@ -156,7 +167,8 @@ internal sealed class ChunkDeltaRequests
             _requested.Clear();
             _retryAfter.Clear();
             _issuedAtCenter.Clear();
-            _center = long.MinValue;
+            Volatile.Write(ref _center, long.MinValue);
+            Volatile.Write(ref _retryCount, 0);
         }
     }
 }

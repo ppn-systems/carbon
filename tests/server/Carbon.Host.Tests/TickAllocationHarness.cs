@@ -64,17 +64,20 @@ internal sealed class TickAllocationHarness : IDisposable
         new SqliteSchemaMigrator(factory).MigrateAsync().GetAwaiter().GetResult();
         SqliteCharacterStore characters = new(factory);
         SqliteAccountStore accounts = new(factory);
-        AuthoritativeWorld world = new(
-            1337UL,
-            32f,
-            0.0008f,
-            30,
-            new SqliteChunkDeltaStore(factory),
-            characters,
-            sink ?? new NullOutboundSink(),
-            economy: economy,
-            entropy: TestGameplayEntropy.Create(1337UL),
-            logger: logger);
+        AuthoritativeWorld world = new(new AuthoritativeWorldDependencies
+        {
+            WorldSeed = 1337UL,
+            TileSize = 32f,
+            Frequency = 0.0008f,
+            TickRate = 30,
+            ChunkDeltaStore = new SqliteChunkDeltaStore(factory),
+            CharacterStore = characters,
+            OutboundSink = sink ?? new NullOutboundSink(),
+            Economy = economy,
+            Entropy = TestGameplayEntropy.Create(1337UL),
+            BountyStore = new SqliteBountyStore(factory),
+            Logger = logger,
+        });
         world.InitializeFromStoreAsync().GetAwaiter().GetResult();
         if (overrides is not null)
         {
@@ -101,6 +104,8 @@ internal sealed class TickAllocationHarness : IDisposable
                 throw new InvalidOperationException($"player {i} could not enter the world: {status}");
             }
         }
+
+        world.WaitForBountyHydrationAsync().GetAwaiter().GetResult();
 
         return harness;
     }

@@ -614,6 +614,7 @@ public sealed partial class MultiplayerSession
         {
             _inventoryLoaded = false;
             _inventory.Clear();
+            this.PublishInventorySlotsLocked();
         }
 
         try
@@ -640,6 +641,7 @@ public sealed partial class MultiplayerSession
                 lock (_world.Gate)
                 {
                     _inventory.SetSlot(item.SlotIndex, in hydrated);
+                    this.PublishInventorySlotsLocked();
                 }
             }
         }

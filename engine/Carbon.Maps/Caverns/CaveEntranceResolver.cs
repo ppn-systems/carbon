@@ -171,6 +171,11 @@ public sealed class CaveEntranceResolver
                 continue;
             }
 
+            if (_landmarks.IsNearAny(tx, ty, VillageClearanceTiles))
+            {
+                continue;
+            }
+
             MapTile center = _tiles.SampleTile(tx, ty);
             if (!IsEligibleSurfaceBiome(center.Biome) || center.IsSolid)
             {
@@ -178,11 +183,6 @@ public sealed class CaveEntranceResolver
             }
 
             if (_rivers.GetDistance(tx, ty) < 7f)
-            {
-                continue;
-            }
-
-            if (_landmarks.IsNearAny(tx, ty, VillageClearanceTiles))
             {
                 continue;
             }
@@ -201,12 +201,33 @@ public sealed class CaveEntranceResolver
 
     private bool IsFlatDryPad(int tx, int ty, byte heightLevel)
     {
-        for (int dy = -4; dy <= 4; dy++)
+        const int Half = 4;
+
+        // Fast-reject corners and cardinal extremes before scanning the interior.
+        if (!this.IsPadTileValid(tx - Half, ty - Half, heightLevel) ||
+            !this.IsPadTileValid(tx + Half, ty - Half, heightLevel) ||
+            !this.IsPadTileValid(tx - Half, ty + Half, heightLevel) ||
+            !this.IsPadTileValid(tx + Half, ty + Half, heightLevel) ||
+            !this.IsPadTileValid(tx - Half, ty, heightLevel) ||
+            !this.IsPadTileValid(tx + Half, ty, heightLevel) ||
+            !this.IsPadTileValid(tx, ty - Half, heightLevel) ||
+            !this.IsPadTileValid(tx, ty + Half, heightLevel))
         {
-            for (int dx = -4; dx <= 4; dx++)
+            return false;
+        }
+
+        for (int dy = -Half; dy <= Half; dy++)
+        {
+            for (int dx = -Half; dx <= Half; dx++)
             {
-                MapTile t = _tiles.SampleTile(tx + dx, ty + dy);
-                if (t.IsSolid || t.HeightLevel != heightLevel || !IsEligibleSurfaceBiome(t.Biome))
+                if ((dx == 0 && dy == 0) ||
+                    (Math.Abs(dx) == Half && (Math.Abs(dy) == Half || dy == 0)) ||
+                    (dx == 0 && Math.Abs(dy) == Half))
+                {
+                    continue;
+                }
+
+                if (!this.IsPadTileValid(tx + dx, ty + dy, heightLevel))
                 {
                     return false;
                 }
@@ -214,6 +235,12 @@ public sealed class CaveEntranceResolver
         }
 
         return true;
+    }
+
+    private bool IsPadTileValid(int x, int y, byte heightLevel)
+    {
+        MapTile t = _tiles.SampleTile(x, y);
+        return !t.IsSolid && t.HeightLevel == heightLevel && IsEligibleSurfaceBiome(t.Biome);
     }
 
     private static bool IsEligibleSurfaceBiome(BiomeKind biome) =>

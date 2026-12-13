@@ -85,39 +85,70 @@ public sealed partial class AuthoritativeWorld : IWaystoneWorldEndpoint
     {
         lock (_gate)
         {
-            if (!_players.TryGetByConnection(connectionId, out PlayerState? state) ||
-                !_simulation.Entities.HasTransform(state.Entity))
+            return _players.TryGetByConnection(connectionId, out PlayerState? state) &&
+                   this.IsNearStructureTileLocked(state, tileX, tileY, expectedKind, maxRadiusTiles);
+        }
+    }
+
+    /// <summary>
+    /// Validates under a single world lock that <paramref name="connectionId"/> is within reach of an intact
+    /// <paramref name="expectedKind"/> at or adjacent to (<paramref name="tileX"/>, <paramref name="tileY"/>) and
+    /// outputs the player's structure <paramref name="ownerId"/>.
+    /// </summary>
+    public bool TryValidateStructureAccess(
+        ulong connectionId,
+        int tileX,
+        int tileY,
+        StructureKind expectedKind,
+        out ulong ownerId,
+        float maxRadiusTiles = 4.5f)
+    {
+        lock (_gate)
+        {
+            if (!_players.TryGetByConnection(connectionId, out PlayerState? state))
             {
+                ownerId = 0UL;
                 return false;
             }
 
-            Vector2 pos = _simulation.Entities.GetTransform(state.Entity).Position;
-            float cx = (tileX + 0.5f) * this.TileSize;
-            float cy = (tileY + 0.5f) * this.TileSize;
-            float maxDist = maxRadiusTiles * this.TileSize;
-            float dx = pos.X - cx;
-            float dy = pos.Y - cy;
-            if ((dx * dx) + (dy * dy) > maxDist * maxDist)
-            {
-                return false;
-            }
+            ownerId = ConstructionService.OwnerIdOf(state.SourceCharacter.Id);
+            return this.IsNearStructureTileLocked(state, tileX, tileY, expectedKind, maxRadiusTiles);
+        }
+    }
 
-            for (int oy = -1; oy <= 1; oy++)
-            {
-                for (int ox = -1; ox <= 1; ox++)
-                {
-                    if (_chunkWorld.Buildings.TryGetStructure(tileX + ox, tileY + oy, out StructureTile st) &&
-                        st.IsOccupied &&
-                        !st.IsDestroyed &&
-                        st.Type == expectedKind)
-                    {
-                        return true;
-                    }
-                }
-            }
-
+    private bool IsNearStructureTileLocked(PlayerState state, int tileX, int tileY, StructureKind expectedKind, float maxRadiusTiles)
+    {
+        if (!_simulation.Entities.HasTransform(state.Entity))
+        {
             return false;
         }
+
+        Vector2 pos = _simulation.Entities.GetTransform(state.Entity).Position;
+        float cx = (tileX + 0.5f) * this.TileSize;
+        float cy = (tileY + 0.5f) * this.TileSize;
+        float maxDist = maxRadiusTiles * this.TileSize;
+        float dx = pos.X - cx;
+        float dy = pos.Y - cy;
+        if ((dx * dx) + (dy * dy) > maxDist * maxDist)
+        {
+            return false;
+        }
+
+        for (int oy = -1; oy <= 1; oy++)
+        {
+            for (int ox = -1; ox <= 1; ox++)
+            {
+                if (_chunkWorld.Buildings.TryGetStructure(tileX + ox, tileY + oy, out StructureTile st) &&
+                    st.IsOccupied &&
+                    !st.IsDestroyed &&
+                    st.Type == expectedKind)
+                {
+                    return true;
+                }
+            }
+        }
+
+        return false;
     }
 
     private bool QueueHomeRecallLocked(PlayerState state)

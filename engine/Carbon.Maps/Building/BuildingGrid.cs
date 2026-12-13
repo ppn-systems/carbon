@@ -24,6 +24,7 @@ public sealed class BuildingGrid : IReadOnlyBuildingGrid
     private const int StructureCellShift = 4;
     private readonly ConcurrentDictionary<(int X, int Y), StructureTile> _structures = new();
     private readonly ConcurrentDictionary<(int X, int Y), byte> _structureCells = new();
+    private readonly ConcurrentDictionary<(int X, int Y), byte> _roofSupportCells = new();
     private readonly ConcurrentDictionary<(int X, int Y), byte> _campfires = new();
     private readonly ConcurrentDictionary<(int X, int Y), byte> _campfireCells = new();
     private readonly ConcurrentDictionary<(int X, int Y), byte> _spikeTraps = new();
@@ -119,6 +120,14 @@ public sealed class BuildingGrid : IReadOnlyBuildingGrid
         return true;
     }
 
+    /// <summary>
+    /// Gets whether any structure has been placed inside the 16x16 building cell (<paramref name="cellX"/>, <paramref name="cellY"/>).
+    /// </summary>
+    /// <param name="cellX">Cell X coordinate (<c>worldTileX &gt;&gt; 4</c>).</param>
+    /// <param name="cellY">Cell Y coordinate (<c>worldTileY &gt;&gt; 4</c>).</param>
+    /// <returns><see langword="true"/> when at least one structure has been recorded in the cell.</returns>
+    public bool HasStructuresInCell(int cellX, int cellY) => _structureCells.ContainsKey((cellX, cellY));
+
     /// <inheritdoc/>
     public bool IsRoofedAt(int worldTileX, int worldTileY)
     {
@@ -135,16 +144,22 @@ public sealed class BuildingGrid : IReadOnlyBuildingGrid
         }
 
         bool roofed = this.ComputeIsRoofedAt(worldTileX, worldTileY);
-        if (roofed)
+        if (_roofCache.Count >= 16_384)
         {
-            _roofCache[(worldTileX, worldTileY)] = true;
+            _roofCache.Clear();
         }
 
+        _roofCache[(worldTileX, worldTileY)] = roofed;
         return roofed;
     }
 
     private bool HasStructureNearRoofSpan(int worldTileX, int worldTileY)
     {
+        if (_roofSupportCells.IsEmpty)
+        {
+            return false;
+        }
+
         int minBx = (worldTileX - RoomDetector.DefaultMaxRoofSpan) >> StructureCellShift;
         int maxBx = (worldTileX + RoomDetector.DefaultMaxRoofSpan) >> StructureCellShift;
         int minBy = (worldTileY - RoomDetector.DefaultMaxRoofSpan) >> StructureCellShift;
@@ -153,7 +168,7 @@ public sealed class BuildingGrid : IReadOnlyBuildingGrid
         {
             for (int bx = minBx; bx <= maxBx; bx++)
             {
-                if (_structureCells.ContainsKey((bx, by)))
+                if (_roofSupportCells.ContainsKey((bx, by)))
                 {
                     return true;
                 }
@@ -339,7 +354,13 @@ public sealed class BuildingGrid : IReadOnlyBuildingGrid
         {
             _structures[(worldTileX, worldTileY)] = blueprint;
         }
-        _structureCells[(worldTileX >> StructureCellShift, worldTileY >> StructureCellShift)] = 1;
+        (int X, int Y) cell = (worldTileX >> StructureCellShift, worldTileY >> StructureCellShift);
+        _structureCells[cell] = 1;
+        if (blueprint.SupportsRoof || blueprint.HasRoof)
+        {
+            _roofSupportCells[cell] = 1;
+        }
+
         this.TrackSpecialStructures(worldTileX, worldTileY, in blueprint);
         placedStructure = blueprint;
         _roofCache.Clear();
@@ -371,7 +392,13 @@ public sealed class BuildingGrid : IReadOnlyBuildingGrid
         {
             _structures[(worldTileX, worldTileY)] = blueprint;
         }
-        _structureCells[(worldTileX >> StructureCellShift, worldTileY >> StructureCellShift)] = 1;
+        (int X, int Y) cell = (worldTileX >> StructureCellShift, worldTileY >> StructureCellShift);
+        _structureCells[cell] = 1;
+        if (blueprint.SupportsRoof || blueprint.HasRoof)
+        {
+            _roofSupportCells[cell] = 1;
+        }
+
         this.TrackSpecialStructures(worldTileX, worldTileY, in blueprint);
         _roofCache.Clear();
         _ = Interlocked.Increment(ref _revision);
@@ -407,7 +434,13 @@ public sealed class BuildingGrid : IReadOnlyBuildingGrid
         {
             _structures[(worldTileX, worldTileY)] = placed;
         }
-        _structureCells[(worldTileX >> StructureCellShift, worldTileY >> StructureCellShift)] = 1;
+        (int X, int Y) cell = (worldTileX >> StructureCellShift, worldTileY >> StructureCellShift);
+        _structureCells[cell] = 1;
+        if (placed.SupportsRoof || placed.HasRoof)
+        {
+            _roofSupportCells[cell] = 1;
+        }
+
         this.TrackSpecialStructures(worldTileX, worldTileY, in placed);
         _roofCache.Clear();
         _ = Interlocked.Increment(ref _revision);
@@ -704,6 +737,7 @@ public sealed class BuildingGrid : IReadOnlyBuildingGrid
     {
         _structures.Clear();
         _structureCells.Clear();
+        _roofSupportCells.Clear();
         _campfires.Clear();
         _campfireCells.Clear();
         _spikeTraps.Clear();
@@ -719,6 +753,19 @@ public sealed class BuildingGrid : IReadOnlyBuildingGrid
     /// </summary>
     internal void ApplyChunkStructures(int chunkX, int chunkY, IReadOnlyDictionary<int, StructureTile> structures)
     {
+        if (structures.Count == 0)
+        {
+            int cellBaseX = chunkX * 2;
+            int cellBaseY = chunkY * 2;
+            if (!_structureCells.ContainsKey((cellBaseX, cellBaseY)) &&
+                !_structureCells.ContainsKey((cellBaseX + 1, cellBaseY)) &&
+                !_structureCells.ContainsKey((cellBaseX, cellBaseY + 1)) &&
+                !_structureCells.ContainsKey((cellBaseX + 1, cellBaseY + 1)))
+            {
+                return;
+            }
+        }
+
         _roofCache.Clear();
         _ = Interlocked.Increment(ref _revision);
         int baseX = chunkX * Chunk2D.Size;
@@ -741,7 +788,14 @@ public sealed class BuildingGrid : IReadOnlyBuildingGrid
                     {
                         _structures[(wx, wy)] = incoming;
                     }
-                    _structureCells[(wx >> StructureCellShift, wy >> StructureCellShift)] = 1;
+
+                    (int X, int Y) cell = (wx >> StructureCellShift, wy >> StructureCellShift);
+                    _structureCells[cell] = 1;
+                    if (incoming.SupportsRoof || incoming.HasRoof)
+                    {
+                        _roofSupportCells[cell] = 1;
+                    }
+
                     this.TrackSpecialStructures(wx, wy, in incoming);
                 }
                 else
@@ -774,6 +828,11 @@ public sealed class BuildingGrid : IReadOnlyBuildingGrid
 
     internal void ApplyChunkNoRoof(int chunkX, int chunkY, IReadOnlyCollection<int> noRoofLocalIndices)
     {
+        if (noRoofLocalIndices.Count == 0 && _noRoofTiles.IsEmpty)
+        {
+            return;
+        }
+
         int baseX = chunkX * Chunk2D.Size;
         int baseY = chunkY * Chunk2D.Size;
         for (int ly = 0; ly < Chunk2D.Size; ly++)

@@ -149,6 +149,7 @@ internal sealed class PlayerEntryService
             Level = startLevel,
             Experience = character.Experience,
             Stats = stats,
+            BlindnessWard = StatusEffects.StatusDurationWard.ResolveBlindnessReduction(inventory, selectedSlot, itemRules.Items),
             CurrentMana = startMana,
             CurrentStamina = startStamina,
             IsStatsDirty = true,

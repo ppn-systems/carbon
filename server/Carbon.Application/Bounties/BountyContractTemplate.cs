@@ -14,7 +14,7 @@ namespace Carbon.Application.Bounties;
 /// <param name="RewardXp">Experience points granted when claimed.</param>
 /// <param name="RewardItemId">Bonus reward item id (0 if none).</param>
 /// <param name="RewardItemCount">Bonus reward item stack count.</param>
-public sealed record BountyContractTemplate(
+public readonly record struct BountyContractTemplate(
     BountyObjectiveKind ObjectiveKind,
     ushort TargetId,
     ushort RequiredCount,

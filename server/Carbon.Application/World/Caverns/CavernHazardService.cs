@@ -36,7 +36,7 @@ internal static class CavernHazardService
 
         int tileX = (int)MathF.Floor(worldPosition.X / world.TileSize);
         int tileY = (int)MathF.Floor(worldPosition.Y / world.TileSize);
-        if (!world.TryGetPropAt(tileX, tileY, out MapProp prop) || prop.Destructibility.IsDestroyed)
+        if (!world.TryPeekPropAt(tileX, tileY, out MapProp prop) || prop.Destructibility.IsDestroyed)
         {
             return CavernHazardKind.None;
         }

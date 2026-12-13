@@ -23,6 +23,7 @@ using Carbon.Desktop.VectorArt.Animation;
 using Carbon.Desktop.Rendering.Water;
 using Carbon.Graphics.Batching;
 using Carbon.Graphics.Batching.Camera;
+using Carbon.Maps.Building.Structures;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;
@@ -81,6 +82,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
     private RoofRenderer? _roofs;
     private readonly List<PointLight> _lights = new(128);
     private readonly BiomeParticleField _biomeParticles = new();
+    private readonly VisibleStructureEffectIndex _structureEffects = new();
     private SunShadow.State _sun;
     private readonly List<GroundSortKey> _groundKeys = new(2048);
     private readonly List<PropRenderPayload> _groundProps = new(2048);
@@ -229,6 +231,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
             _roofs = new RoofRenderer(world.ChunkWorld.TileSize);
             _boundSeed = world.WorldSeed;
             _boundChunkWorld = world.ChunkWorld;
+            _structureEffects.Reset();
             this.InvalidateAll();
         }
     }
@@ -453,6 +456,9 @@ public sealed partial class WorldSceneRenderer : IDisposable
         // Pass 4: Overhead swaying canopies, particles & action swing ribbons
         this.DrawCanopies(playerPos);
 
+        _structureEffects.Refresh(chunkWorld);
+        bool collectLights = _atmosphere.Night > 0.02f;
+
         if (world.WorldKind == Contracts.Common.WorldKind.TownHub)
         {
             SkyCloudRenderer.DrawSkyForegroundAtmosphere(
@@ -466,7 +472,8 @@ public sealed partial class WorldSceneRenderer : IDisposable
                 maxY,
                 _animTime,
                 _atmosphere.Night,
-                _atmosphere.Rain);
+                _atmosphere.Rain,
+                _structureEffects.GetSpan(StructureKind.RoofPillar));
         }
 
         // Ambient particles of the biome under the camera (BiomeParticles): none in town hubs or while submerged.
@@ -474,15 +481,15 @@ public sealed partial class WorldSceneRenderer : IDisposable
 
         _feedback.DrawDebrisParticles(_geometryBatch);
         WorldActorRenderer.DrawActionTrails(_geometryBatch, world, world, playerPos);
-        CampfireRenderer.DrawVisibleCampfires(_geometryBatch, chunkWorld, _lights, tileSize, minX, maxX, minY, maxY, _animTime);
-        FurnaceGlowRenderer.DrawVisibleFurnaces(_geometryBatch, chunkWorld, _lights, tileSize, minX, maxX, minY, maxY, _animTime);
-        TorchFlameRenderer.DrawVisibleTorches(_geometryBatch, chunkWorld, _lights, tileSize, minX, maxX, minY, maxY, _animTime);
-        CookingPotEffectRenderer.DrawVisibleCookingPots(_geometryBatch, chunkWorld, _lights, tileSize, minX, maxX, minY, maxY, _animTime);
-        WaystoneEffectRenderer.DrawVisibleWaystones(_geometryBatch, chunkWorld, _lights, tileSize, minX, maxX, minY, maxY, _animTime);
-        this.CollectCavePortalLights(chunkWorld, tileSize, minX, maxX, minY, maxY);
+        CampfireRenderer.DrawVisibleCampfires(_geometryBatch, _structureEffects.GetSpan(StructureKind.Campfire), _lights, tileSize, minX, maxX, minY, maxY, _animTime, collectLights);
+        FurnaceGlowRenderer.DrawVisibleFurnaces(_geometryBatch, _structureEffects.GetSpan(StructureKind.Furnace), _lights, tileSize, minX, maxX, minY, maxY, _animTime, collectLights);
+        TorchFlameRenderer.DrawVisibleTorches(_geometryBatch, _structureEffects.GetSpan(StructureKind.StandingTorch), _structureEffects.GetSpan(StructureKind.WallTorch), _lights, tileSize, minX, maxX, minY, maxY, _animTime, collectLights);
+        CookingPotEffectRenderer.DrawVisibleCookingPots(_geometryBatch, _structureEffects.GetSpan(StructureKind.CookingPot), _lights, tileSize, minX, maxX, minY, maxY, _animTime, collectLights);
+        WaystoneEffectRenderer.DrawVisibleWaystones(_geometryBatch, _structureEffects.GetSpan(StructureKind.Waystone), _lights, tileSize, minX, maxX, minY, maxY, _animTime, collectLights);
+        this.CollectCavePortalLights(_structureEffects.GetSpan(StructureKind.CaveEntrance), _structureEffects.GetSpan(StructureKind.CaveExit), tileSize, minX, maxX, minY, maxY, collectLights);
         AirshipBalloonRenderer.DrawVisibleBalloons(
             _geometryBatch,
-            chunkWorld,
+            _structureEffects.GetSpan(StructureKind.AirshipBalloon),
             _lights,
             tileSize,
             minX,
@@ -540,6 +547,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
         Span<PropRenderPayload> props = CollectionsMarshal.AsSpan(_groundProps);
         Span<Entity> entities = CollectionsMarshal.AsSpan(_groundEntities);
         Span<RemoteEntityView> remotes = CollectionsMarshal.AsSpan(_groundRemotes);
+        bool isNight = world.AuthoritativeIsNight ?? (_atmosphere.Night > 0.4f);
         for (int i = 0; i < groundKeys.Length; i++)
         {
             ref readonly GroundSortKey key = ref groundKeys[i];
@@ -554,7 +562,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
                     _actors.DrawLocalEntity(_geometryBatch, world, entities[key.Index], in _sun, _impact, this.Feel, this.PreviewDowned, _animTime);
                     break;
                 case GroundItemKind.RemoteEntity:
-                    _actors.DrawRemoteEntity(_geometryBatch, world, in remotes[key.Index], in _sun, _impact, this.Feel, _atmosphere, _lights, _animTime);
+                    _actors.DrawRemoteEntity(_geometryBatch, world, in remotes[key.Index], in _sun, _impact, this.Feel, _lights, _animTime, isNight);
                     break;
                 default:
                     break;
@@ -819,15 +827,27 @@ public sealed partial class WorldSceneRenderer : IDisposable
             _lights,
             outdoorOpacity,
             chunkWorld.Buildings,
-            tileSize);
+            tileSize,
+            _roofs);
     }
 
-    private void CollectCavePortalLights(ChunkWorld2D chunkWorld, float tileSize, float minX, float maxX, float minY, float maxY)
+    private void CollectCavePortalLights(
+        ReadOnlySpan<(int Tx, int Ty)> entrances,
+        ReadOnlySpan<(int Tx, int Ty)> exits,
+        float tileSize,
+        float minX,
+        float maxX,
+        float minY,
+        float maxY,
+        bool collectLights)
     {
-        VisibleStructureEffectIndex index = VisibleStructureEffectIndex.GetSnapshot(chunkWorld.Buildings);
-        float pad = 160f;
-        IReadOnlyList<(int Tx, int Ty)> entrances = index.CaveEntrances;
-        for (int i = 0; i < entrances.Count; i++)
+        if (!collectLights)
+        {
+            return;
+        }
+
+        float pad = 192f;
+        for (int i = 0; i < entrances.Length; i++)
         {
             (int tx, int ty) = entrances[i];
             float wx = (tx + 0.5f) * tileSize;
@@ -838,8 +858,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
             }
         }
 
-        IReadOnlyList<(int Tx, int Ty)> exits = index.CaveExits;
-        for (int i = 0; i < exits.Count; i++)
+        for (int i = 0; i < exits.Length; i++)
         {
             (int tx, int ty) = exits[i];
             float wx = (tx + 0.5f) * tileSize;

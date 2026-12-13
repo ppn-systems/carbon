@@ -93,6 +93,16 @@ internal sealed class WorldPersistenceFlusher
     }
 
     /// <summary>
+    /// Saves a single transferred character record directly to <see cref="ICharacterStore"/> without flushing
+    /// unrelated dirty chunks or other players (ADR-050).
+    /// </summary>
+    public Task SaveSingleCharacterAsync(CharacterRecord character, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(character);
+        return _characterStore.SaveBatchAsync([character], ct);
+    }
+
+    /// <summary>
     /// Saves a collected batch outside the world lock. Each store is saved independently; a failure is recorded on the
     /// batch (with the rows to put back) and never stops the other stores.
     /// </summary>

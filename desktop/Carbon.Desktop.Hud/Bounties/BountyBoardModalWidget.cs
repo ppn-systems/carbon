@@ -23,12 +23,22 @@ internal sealed class BountyBoardModalWidget
 {
     private readonly CachedText _header = new();
     private readonly CachedText[] _objectives = [new(), new(), new(), new()];
+    private readonly ObjectiveKey[] _objectiveKeys = [default, default, default, default];
+    private readonly string[] _objectiveLines = [string.Empty, string.Empty, string.Empty, string.Empty];
     private readonly CachedText[] _progress = [new(), new(), new(), new()];
     private readonly CachedText _acceptLabel = new();
     private readonly CachedText _claimLabel = new();
     private readonly CachedText _deliverLabel = new();
     private readonly CachedText _abandonLabel = new();
     private readonly CachedText _claimedLabel = new();
+
+    private readonly record struct ObjectiveKey(
+        int LangVersion,
+        int ItemCount,
+        int MonsterCount,
+        BountyObjectiveKind ObjectiveKind,
+        ushort TargetId,
+        ushort RequiredCount);
 
     /// <summary>Draws the bounty board modal without drawing its own scrim (handled by <see cref="HudModalDispatcher"/>).</summary>
     public void Render(
@@ -78,13 +88,9 @@ internal sealed class BountyBoardModalWidget
             }
         }
 
-        spriteBatch.End();
-
-        geometryBatch.Begin(screenProj);
-        UiGlyphs.DrawClose(geometryBatch, in close, UiPalette.TextPrimary);
-        geometryBatch.End();
-
-        spriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: screenProj);
+        int langVersion = GameText.Current.Version;
+        int itemCount = world.Items.Rules.ItemCatalog.Count;
+        int monsterCount = world.MonsterIds.Count;
         string header = _header.Format("bounty.title", new TextArg("day", board.DayNumber));
         spriteBatch.DrawOutlinedString(font, header, new Vector2(ox + BountyBoardLayout.Pad, oy + 12f), UiPalette.TextWarm, UiPalette.TextOutline, 1, 1.0f);
 
@@ -92,7 +98,14 @@ internal sealed class BountyBoardModalWidget
         {
             BountyContractView c = contracts[i];
             RectangleF card = BountyBoardLayout.CardRect(ox, oy, i);
-            string kindLabel = BountyTextFormatter.FormatObjective(_objectives[i], world, in c);
+            ObjectiveKey key = new(langVersion, itemCount, monsterCount, c.ObjectiveKind, c.TargetId, c.RequiredCount);
+            if (_objectiveKeys[i] != key)
+            {
+                _objectiveKeys[i] = key;
+                _objectiveLines[i] = BountyTextFormatter.FormatObjective(_objectives[i], world, in c);
+            }
+
+            string kindLabel = _objectiveLines[i];
             string progressLabel = _progress[i].Format(
                 "bounty.progress_reward",
                 new TextArg("cur", c.CurrentCount),
@@ -124,5 +137,9 @@ internal sealed class BountyBoardModalWidget
         }
 
         spriteBatch.End();
+
+        geometryBatch.Begin(screenProj);
+        UiGlyphs.DrawClose(geometryBatch, in close, UiPalette.TextPrimary);
+        geometryBatch.End();
     }
 }

@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System.Runtime.InteropServices;
 using Carbon.Maps.Props;
 
 namespace Carbon.Maps.Building.Structures;
@@ -9,6 +10,7 @@ namespace Carbon.Maps.Building.Structures;
 /// Integrates destructibility, autotiling connectivity, collision, and 3-layer architecture.
 /// Zero heap allocations.
 /// </summary>
+[StructLayout(LayoutKind.Auto)]
 public readonly record struct StructureTile(
     StructureKind Type,
     StructureMaterial Material,

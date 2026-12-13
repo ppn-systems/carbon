@@ -1,7 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using System.Diagnostics.CodeAnalysis;
 using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Contracts.Common;
@@ -9,8 +8,6 @@ using Carbon.Contracts.Items;
 using Carbon.Contracts.Items.C2S;
 using Carbon.Contracts.Items.S2C;
 using Carbon.Desktop.Abstractions.World.Bounties;
-using Nalix.Abstractions.Networking.Packets;
-using Nalix.Codec.DataFrames;
 using Nalix.Codec.Pooling;
 using Nalix.SDK.Transport;
 
@@ -91,26 +88,23 @@ public sealed class BountySession(Func<TcpSession?> tcp) : IBountySession
             return false;
         }
 
-        _ = SendAsync<BountyBoardAction>(session, p =>
-        {
-            p.Action = action;
-            p.SlotIndex = slotIndex;
-            p.TileX = tileX;
-            p.TileY = tileY;
-        });
+        _ = SendActionAsync(session, action, slotIndex, tileX, tileY);
         return true;
     }
 
     private TcpSession? Connected() => _tcp() is { IsConnected: true } session ? session : null;
 
-    private static async Task SendAsync<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.All)] TPacket>(TcpSession session, Action<TPacket> populate)
-        where TPacket : PacketBase<TPacket>, IPacketStaticOpcode, new()
+    private static async Task SendActionAsync(TcpSession session, BountyActionKind action, byte slotIndex, int tileX, int tileY)
     {
         try
         {
-            using PacketScope<TPacket> lease = PacketFactory<TPacket>.Acquire();
-            populate(lease.Value);
-            await session.SendAsync(lease.Value, session.State.EncryptionEnabled, CancellationToken.None).ConfigureAwait(false);
+            using PacketScope<BountyBoardAction> lease = PacketFactory<BountyBoardAction>.Acquire();
+            BountyBoardAction pkt = lease.Value;
+            pkt.Action = action;
+            pkt.SlotIndex = slotIndex;
+            pkt.TileX = tileX;
+            pkt.TileY = tileY;
+            await session.SendAsync(pkt, session.State.EncryptionEnabled, CancellationToken.None).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {

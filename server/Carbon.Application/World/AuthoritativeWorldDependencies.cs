@@ -110,4 +110,10 @@ public sealed record AuthoritativeWorldDependencies
 
     /// <summary>Gets optional domain lifecycle observer invoked outside the world lock (ADR-069).</summary>
     public IWorldLifecycleObserver? LifecycleObserver { get; init; }
+
+    /// <summary>Gets the optional shared cave entrance resolver (shared between overworld and matching cavern worlds).</summary>
+    public Carbon.Maps.Caverns.CaveEntranceResolver? SharedCaveResolver { get; init; }
+
+    /// <summary>Gets the optional shared daily bounty service (ADR-077).</summary>
+    public Carbon.Application.Bounties.BountyService? SharedBountyService { get; init; }
 }

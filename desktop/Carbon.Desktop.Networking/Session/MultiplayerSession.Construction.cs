@@ -124,6 +124,7 @@ public sealed partial class MultiplayerSession
         _localPlayer = _world.Simulation.SpawnNetworkEntity(_localNetworkId, initialPos, radius: 7f);
         this.MakeLocalPlayerSwimmer();
         _world.Simulation.Entities.SetVelocity(_localPlayer, new Velocity2D(0f, 0f, 5f));
+        this.RefreshWorldReadyLocked();
     }
 
     internal void StreamAndMaterializeAroundLocked(ChunkWorld2D chunkWorld, Vector2 centerWorldPos, int chunkRadius, int evictionRadius)

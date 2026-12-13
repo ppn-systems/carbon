@@ -70,14 +70,9 @@ internal sealed class WorldFastTravelRouter
     private async ValueTask<WorldTransferOutcome> ExecuteWaystoneCycleAsync(ulong connectionId, int portalTileX, int portalTileY)
     {
         AuthoritativeWorld source = _resolveForConnection(connectionId);
-        if (!source.IsNearStructureTile(connectionId, portalTileX, portalTileY, StructureKind.Waystone))
+        if (!source.TryValidateStructureAccess(connectionId, portalTileX, portalTileY, StructureKind.Waystone, out ulong ownerId))
         {
-            return WorldTransferOutcome.Failed(OpStatus.OutOfRange);
-        }
-
-        if (!source.TryGetOwnerId(connectionId, out ulong ownerId))
-        {
-            return WorldTransferOutcome.Failed(OpStatus.NotFound);
+            return WorldTransferOutcome.Failed(ownerId == 0UL ? OpStatus.NotFound : OpStatus.OutOfRange);
         }
 
         AuthoritativeWorld hub = _getDefaultWorld();

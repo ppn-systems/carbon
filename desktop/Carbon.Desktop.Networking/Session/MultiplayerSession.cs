@@ -153,7 +153,9 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
     private Vector2 _localFacingDir = new(0f, 1f);
     private float _localHitFlashTimer;
     private float _damageVignetteTimer;
-    private LocalStatusEffect[] _localStatusEffects = [];
+    private volatile LocalStatusEffect[] _localStatusEffects = [];
+    private volatile bool _isWorldReady;
+    private volatile ItemSlot[] _publishedSlots = new ItemSlot[PlayerInventoryLayout.TotalCapacity];
     private volatile StatusEffectCatalog _statusEffectDefinitions = StatusEffectCatalog.Empty;
     private volatile string[] _knownWorldIds = LoadEmbeddedWorldIds();
     private ActionState _currentAction = ActionState.None;
@@ -492,6 +494,27 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
     public uint EnchantResultSerial => _forge.EnchantResultSerial;
 
     /// <inheritdoc/>
+    public ItemSlot GetInventorySlot(int slotIndex)
+    {
+        ItemSlot[] slots = _publishedSlots;
+        return (uint)slotIndex < (uint)slots.Length ? slots[slotIndex] : ItemSlot.Empty;
+    }
+
+    private void PublishInventorySlotsLocked()
+    {
+        ItemSlot[] snapshot = new ItemSlot[_inventory.Capacity];
+        _inventory.Slots.CopyTo(snapshot);
+        _publishedSlots = snapshot;
+    }
+
+    private void RefreshWorldReadyLocked()
+    {
+        _isWorldReady = _world.ChunkWorld is not null &&
+                        _world.Simulation is not null &&
+                        _world.Simulation.Entities.IsAlive(_localPlayer);
+    }
+
+    /// <inheritdoc/>
     public void CopyInventorySlots(Span<ItemSlot> destination)
     {
         lock (_world.Gate)
@@ -723,16 +746,9 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
     public bool IsUdpActive => _connection.IsUdpActive;
 
     /// <inheritdoc/>
-    public bool IsReady
-    {
-        get
-        {
-            lock (_world.Gate)
-            {
-                return _world.ChunkWorld is not null && _world.Simulation is not null && _world.Simulation.Entities.IsAlive(_localPlayer);
-            }
-        }
-    }
+    public bool IsReady =>
+        _isWorldReady ||
+        (_world.ChunkWorld is not null && _world.Simulation is not null && _localPlayer.IsValid);
 
     /// <inheritdoc/>
     public ChunkWorld2D? TryGetChunkWorld()
@@ -899,13 +915,20 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
     /// </summary>
     private void AgePerishableSlotsLocked(float dt)
     {
+        bool changed = false;
         for (int i = 0; i < _inventory.Capacity; i++)
         {
             ItemSlot slot = _inventory.GetSlot(i);
             if (slot.IsPerishable)
             {
                 _inventory.SetSlot(i, slot with { FreshnessSeconds = MathF.Max(MinLocalFreshnessSeconds, slot.FreshnessSeconds - dt) });
+                changed = true;
             }
+        }
+
+        if (changed)
+        {
+            this.PublishInventorySlotsLocked();
         }
     }
 
@@ -1250,12 +1273,14 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
             _lastStreamedChunkWorld = null;
             _hudNotifications.Clear();
             _inventory.Clear();
+            this.PublishInventorySlotsLocked();
             _inventoryLoaded = false;
             _reconciler.Clear();
             _world.ChunkWorld = null;
             _construction.ClearLocked();
             _world.Simulation = null;
             _localPlayer = Entity.Null;
+            _isWorldReady = false;
             _localNetworkId = 0UL;
             _world.Seed = 0UL;
             _hasServerReconcile = false;

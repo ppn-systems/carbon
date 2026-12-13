@@ -334,5 +334,5 @@ public sealed class ConstructionLedger
         record.AnchorOffsetX == 0 &&
         record.AnchorOffsetY == 0 &&
         record.OwnerId != 0UL &&
-        record.OwnerId != StructureOwners.World;
+        !StructureOwners.IsFaction(record.OwnerId);
 }

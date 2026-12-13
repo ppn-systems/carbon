@@ -95,10 +95,10 @@ internal sealed class WorldActorRenderer(IVectorArtLibrary? art)
         CharacterPalette palette = CharacterPalette.Default;
         bool hasRig = art is not null && CharacterLookResolver.TryResolve(art, world.Races.Current, world.LocalPlayerLook, out rig, out palette);
         WadingRenderer.Wade wade = WadingRenderer.Resolve(world.ChunkWorld, entityPos, hasRig ? rig!.WorldHeight : 35f, col.Radius);
-        _slowTrail.Update(footPos, animTime - _slowTrailTime, IsSlowed(world));
+        (bool isSlowed, ActorVisualEffectMask localVfx) = ResolveLocalStatusVisuals(world);
+        _slowTrail.Update(footPos, animTime - _slowTrailTime, isSlowed);
         _slowTrailTime = animTime;
         _slowTrail.Draw(batch, col.Radius * 1.1f);
-        ActorVisualEffectMask localVfx = ResolveLocalVisualEffects(world);
         if ((localVfx & ActorVisualEffectMask.WarHaste) != 0)
         {
             DrawWarHasteFeet(batch, footPos, col.Radius, animTime);
@@ -189,9 +189,9 @@ internal sealed class WorldActorRenderer(IVectorArtLibrary? art)
 
         if (art is not null && hasRig && rig is not null)
         {
-            Span<ItemSlot> slots = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
-            world.CopyInventorySlots(slots);
-            ItemSlot activeItem = world.SelectedHotbarSlot < slots.Length ? slots[world.SelectedHotbarSlot] : ItemSlot.Empty;
+            ItemSlot activeItem = world.SelectedHotbarSlot < PlayerInventoryLayout.HotbarCount
+                ? world.GetInventorySlot(world.SelectedHotbarSlot)
+                : ItemSlot.Empty;
             uint shownId = restClip is not null
                 ? 0U
                 : (action.IsActive && action.EquippedItemId != 0U ? action.EquippedItemId : activeItem.ItemId);
@@ -201,21 +201,21 @@ internal sealed class WorldActorRenderer(IVectorArtLibrary? art)
                 _ = art.TryGetItem(shownId, out equipped);
             }
 
-            ushort headId = PlayerInventoryLayout.HeadSlot < slots.Length ? (ushort)slots[PlayerInventoryLayout.HeadSlot].ItemId : (ushort)0;
-            ushort chestId = PlayerInventoryLayout.ChestSlot < slots.Length ? (ushort)slots[PlayerInventoryLayout.ChestSlot].ItemId : (ushort)0;
-            ushort legsId = PlayerInventoryLayout.LegsSlot < slots.Length ? (ushort)slots[PlayerInventoryLayout.LegsSlot].ItemId : (ushort)0;
-            ushort feetId = PlayerInventoryLayout.FeetSlot < slots.Length ? (ushort)slots[PlayerInventoryLayout.FeetSlot].ItemId : (ushort)0;
+            ItemSlot headSlot = world.GetInventorySlot(PlayerInventoryLayout.HeadSlot);
+            ItemSlot chestSlot = world.GetInventorySlot(PlayerInventoryLayout.ChestSlot);
+            ItemSlot legsSlot = world.GetInventorySlot(PlayerInventoryLayout.LegsSlot);
+            ItemSlot feetSlot = world.GetInventorySlot(PlayerInventoryLayout.FeetSlot);
             EnchantmentCatalog enchants = world.Items.Rules.Enchantments;
             ArmorVfx armorFx = new(
-                ArmorLevel(slots, PlayerInventoryLayout.HeadSlot),
-                ArmorGlow(enchants, slots, PlayerInventoryLayout.HeadSlot),
-                ArmorLevel(slots, PlayerInventoryLayout.ChestSlot),
-                ArmorGlow(enchants, slots, PlayerInventoryLayout.ChestSlot),
-                ArmorLevel(slots, PlayerInventoryLayout.LegsSlot),
-                ArmorGlow(enchants, slots, PlayerInventoryLayout.LegsSlot),
-                ArmorLevel(slots, PlayerInventoryLayout.FeetSlot),
-                ArmorGlow(enchants, slots, PlayerInventoryLayout.FeetSlot));
-            VisualEquipmentLoadout loadout = new(headId, chestId, legsId, feetId, (ushort)shownId, activeItem.UpgradeLevel, enchants.GetGlow(activeItem.Enchantments).Pack(), armorFx);
+                ArmorLevel(in headSlot),
+                ArmorGlow(enchants, in headSlot),
+                ArmorLevel(in chestSlot),
+                ArmorGlow(enchants, in chestSlot),
+                ArmorLevel(in legsSlot),
+                ArmorGlow(enchants, in legsSlot),
+                ArmorLevel(in feetSlot),
+                ArmorGlow(enchants, in feetSlot));
+            VisualEquipmentLoadout loadout = new((ushort)headSlot.ItemId, (ushort)chestSlot.ItemId, (ushort)legsSlot.ItemId, (ushort)feetSlot.ItemId, (ushort)shownId, activeItem.UpgradeLevel, enchants.GetGlow(activeItem.Enchantments).Pack(), armorFx);
 
             VectorRigRenderer.DrawEntityRig(
                 batch,
@@ -280,9 +280,9 @@ internal sealed class WorldActorRenderer(IVectorArtLibrary? art)
         in SunShadow.State sun,
         ImpactPresenter impact,
         ImpactFeelOptions feel,
-        Atmosphere atmosphere,
         List<PointLight> lights,
-        float animTime)
+        float animTime,
+        bool isNight = false)
     {
         if (remote.Kind == EntityKind.Projectile)
         {
@@ -310,16 +310,17 @@ internal sealed class WorldActorRenderer(IVectorArtLibrary? art)
         float sessionFlash = remote.HitFlashRemaining > 0f ? Math.Clamp(remote.HitFlashRemaining / 0.16f, 0f, 0.8f) : 0f;
         float flash = feel.ScaleFlash(MathF.Max(sessionFlash, impact.FlashFor(remote.NetworkId) * 0.9f));
 
-        CompiledVectorRig? wadeRig = null;
-        bool hasWadeRig = art is not null && remote.Kind switch
+        CompiledVectorRig? rig = null;
+        CharacterPalette palette = CharacterPalette.Default;
+        bool hasRig = art is not null && remote.Kind switch
         {
-            EntityKind.Player => CharacterLookResolver.TryResolve(art, world.Races.Current, remote.Look, out wadeRig, out _),
-            EntityKind.Npc => art.TryGetNpc(remote.ArchetypeId, out wadeRig),
-            EntityKind.Monster => art.TryGetMonster(remote.ArchetypeId, out wadeRig),
+            EntityKind.Player => CharacterLookResolver.TryResolve(art, world.Races.Current, remote.Look, out rig, out palette),
+            EntityKind.Npc => art.TryGetNpc(remote.ArchetypeId, out rig),
+            EntityKind.Monster => art.TryGetMonster(remote.ArchetypeId, out rig),
             EntityKind.Projectile or EntityKind.LootDrop or _ => false,
         };
         uint wadeSeed = (uint)remote.NetworkId;
-        WadingRenderer.Wade wade = WadingRenderer.Resolve(world.ChunkWorld, remote.Position, hasWadeRig ? wadeRig!.WorldHeight : 35f, r);
+        WadingRenderer.Wade wade = WadingRenderer.Resolve(world.ChunkWorld, remote.Position, hasRig ? rig!.WorldHeight : 35f, r);
         bool suppressWade = jumpHeight > 2f;
         if (wade.IsWading && !suppressWade)
         {
@@ -327,7 +328,7 @@ internal sealed class WorldActorRenderer(IVectorArtLibrary? art)
         }
         else
         {
-            ActorFeedbackRenderer.DrawActorShadow(batch, in sun, footPos, r, hasWadeRig ? wadeRig!.WorldHeight : 35f, jumpHeight);
+            ActorFeedbackRenderer.DrawActorShadow(batch, in sun, footPos, r, hasRig ? rig!.WorldHeight : 35f, jumpHeight);
         }
 
         if (remote.Kind == EntityKind.Npc)
@@ -372,11 +373,9 @@ internal sealed class WorldActorRenderer(IVectorArtLibrary? art)
             batch.DrawCircle(footPos + new Vector2(0f, 1f), r * 1.45f, new ColorRgba(250, 204, 21, 180), segments: 14, thickness: 1.4f);
         }
 
-        if (art is not null)
+        if (art is not null && hasRig && rig is not null)
         {
-            CompiledVectorRig? rig = null;
             CompiledItemVectorArt? remoteWeapon = null;
-            CharacterPalette palette = CharacterPalette.Default;
             RigOverlay overlays = RigOverlay.None;
             VisualEquipmentLoadout remoteLoadout = default;
             string clip = moving ? WalkClip : "idle";
@@ -385,7 +384,7 @@ internal sealed class WorldActorRenderer(IVectorArtLibrary? art)
             float eval = animTime + (remote.NetworkId % 7 * 0.13f);
             float trembleX = 0f;
 
-            if (remote.Kind == EntityKind.Player && CharacterLookResolver.TryResolve(art, world.Races.Current, remote.Look, out rig, out palette))
+            if (remote.Kind == EntityKind.Player)
             {
                 remoteLoadout = new VisualEquipmentLoadout(
                     remote.EquippedHeadId,
@@ -443,14 +442,14 @@ internal sealed class WorldActorRenderer(IVectorArtLibrary? art)
                     overlays |= RigOverlay.EnrageAura;
                 }
             }
-            else if (remote.Kind == EntityKind.Npc && art.TryGetNpc(remote.ArchetypeId, out rig))
+            else if (remote.Kind == EntityKind.Npc)
             {
                 if (jumpHeight > 1.5f)
                 {
                     clip = "idle";
                 }
             }
-            else if (remote.Kind == EntityKind.Monster && art.TryGetMonster(remote.ArchetypeId, out rig))
+            else if (remote.Kind == EntityKind.Monster)
             {
                 if (remote.EquippedHeadId != 0 || remote.EquippedChestId != 0 || remote.EquippedLegsId != 0 || remote.EquippedFeetId != 0 || remote.EquippedWeaponId != 0)
                 {
@@ -474,7 +473,7 @@ internal sealed class WorldActorRenderer(IVectorArtLibrary? art)
                 }
 
                 // Night empowerment, elite status and boss enrage are painted on the rig (eye-glow, aura, crown, flames), never as lights.
-                overlays = ((world.AuthoritativeIsNight ?? (atmosphere.Night > 0.4f)) ? RigOverlay.NightGlow : RigOverlay.None) |
+                overlays = (isNight ? RigOverlay.NightGlow : RigOverlay.None) |
                            ((rig.IsElite || remote.Rank >= MonsterRank.Elite) ? RigOverlay.EliteCrown : RigOverlay.None) |
                            ((BossEnrage.IsEnraged(remote.Rank, remote.CurrentHealth, remote.MaxHealth) || (vfx & ActorVisualEffectMask.WarHaste) != 0) ? RigOverlay.EnrageAura : RigOverlay.None) |
                            (remote.Kind == EntityKind.Monster ? RigOverlay.HostileEyes : RigOverlay.None) |
@@ -681,34 +680,26 @@ internal sealed class WorldActorRenderer(IVectorArtLibrary? art)
 
     public static Vector2 AttackLean(in ActionState action) => ActorClipResolver.AttackLean(in action);
 
-    /// <summary>Gets whether the local player has an effect that lowers move speed (ADR-029).</summary>
-    private static bool IsSlowed(IWorldCombatView world)
+    /// <summary>Resolves whether the local player is slowed and their active status-effect visual mask in a single pass (ADR-029).</summary>
+    private static (bool IsSlowed, ActorVisualEffectMask VisualEffects) ResolveLocalStatusVisuals(IWorldCombatView world)
     {
-        IReadOnlyList<LocalStatusEffect> effects = world.LocalStatusEffects;
-        for (int i = 0; i < effects.Count; i++)
-        {
-            if (world.StatusEffectDefinitions.TryGet(effects[i].EffectId, out StatusEffectDefinition def) && def.MoveSpeedMultiplier < 1f)
-            {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    private static ActorVisualEffectMask ResolveLocalVisualEffects(IWorldCombatView world)
-    {
+        bool slowed = false;
         ActorVisualEffectMask mask = ActorVisualEffectMask.None;
         IReadOnlyList<LocalStatusEffect> effects = world.LocalStatusEffects;
         for (int i = 0; i < effects.Count; i++)
         {
             if (world.StatusEffectDefinitions.TryGet(effects[i].EffectId, out StatusEffectDefinition def))
             {
+                if (def.MoveSpeedMultiplier < 1f)
+                {
+                    slowed = true;
+                }
+
                 mask |= def.VisualMask;
             }
         }
 
-        return mask;
+        return (slowed, mask);
     }
 
     private static void DrawRareSlimeAura(GeometryBatch batch, Vector2 footPos, float radius, float animTime)
@@ -802,6 +793,12 @@ internal sealed class WorldActorRenderer(IVectorArtLibrary? art)
     internal static ArmorVfx ArmorFxOf(in RemoteEntityView remote) => remote.ArmorFx;
 
     // Prompt #19: the local player's worn armour shows its forge sheen and enchant aura on the rig.
+    private static byte ArmorLevel(in ItemSlot slot) =>
+        slot.IsEmpty ? (byte)0 : slot.UpgradeLevel;
+
+    private static byte ArmorGlow(EnchantmentCatalog enchants, in ItemSlot slot) =>
+        slot.IsEmpty ? (byte)0 : enchants.GetGlow(slot.Enchantments).Pack();
+
     internal static byte ArmorLevel(ReadOnlySpan<ItemSlot> slots, int index) =>
         index < slots.Length ? slots[index].UpgradeLevel : (byte)0;
 

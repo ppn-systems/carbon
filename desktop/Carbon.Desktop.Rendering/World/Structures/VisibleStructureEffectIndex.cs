@@ -1,9 +1,12 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System;
 using System.Collections.Generic;
-using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
 using Carbon.Maps.Building;
 using Carbon.Maps.Building.Structures;
+using Carbon.Maps.Data;
+using Carbon.Maps.Streaming;
 
 namespace Carbon.Desktop.Rendering.World.Structures;
 
@@ -16,8 +19,6 @@ namespace Carbon.Desktop.Rendering.World.Structures;
 /// </summary>
 internal sealed class VisibleStructureEffectIndex
 {
-    private static readonly ConditionalWeakTable<BuildingGrid, VisibleStructureEffectIndex> s_byGrid = new();
-
     private static readonly StructureKind[] s_trackedKinds =
     [
         StructureKind.Campfire,
@@ -35,39 +36,32 @@ internal sealed class VisibleStructureEffectIndex
     private readonly Dictionary<StructureKind, List<(int Tx, int Ty)>> _buckets = CreateBuckets();
     private int _revision = -1;
 
-    public IReadOnlyList<(int Tx, int Ty)> Campfires => this.Get(StructureKind.Campfire);
+    /// <summary>Gets a zero-allocation span of cached coordinates for <paramref name="kind"/>.</summary>
+    public ReadOnlySpan<(int Tx, int Ty)> GetSpan(StructureKind kind) =>
+        _buckets.TryGetValue(kind, out List<(int Tx, int Ty)>? list)
+            ? CollectionsMarshal.AsSpan(list)
+            : ReadOnlySpan<(int Tx, int Ty)>.Empty;
 
-    public IReadOnlyList<(int Tx, int Ty)> OpenFurnaces => this.Get(StructureKind.Furnace);
-
-    public IReadOnlyList<(int Tx, int Ty)> AirshipBalloons => this.Get(StructureKind.AirshipBalloon);
-
-    public IReadOnlyList<(int Tx, int Ty)> RoofPillars => this.Get(StructureKind.RoofPillar);
-
-    public IReadOnlyList<(int Tx, int Ty)> CaveEntrances => this.Get(StructureKind.CaveEntrance);
-
-    public IReadOnlyList<(int Tx, int Ty)> CaveExits => this.Get(StructureKind.CaveExit);
-
-    public IReadOnlyList<(int Tx, int Ty)> StandingTorches => this.Get(StructureKind.StandingTorch);
-
-    public IReadOnlyList<(int Tx, int Ty)> WallTorches => this.Get(StructureKind.WallTorch);
-
-    public IReadOnlyList<(int Tx, int Ty)> CookingPots => this.Get(StructureKind.CookingPot);
-
-    public IReadOnlyList<(int Tx, int Ty)> Waystones => this.Get(StructureKind.Waystone);
-
-    public IReadOnlyList<(int Tx, int Ty)> Get(StructureKind kind) =>
-        _buckets.TryGetValue(kind, out List<(int Tx, int Ty)>? list) ? list : [];
-
-    public static VisibleStructureEffectIndex GetSnapshot(BuildingGrid buildings)
+    /// <summary>Refreshes the index if <see cref="BuildingGrid.Revision"/> changed.</summary>
+    public void Refresh(ChunkWorld2D chunkWorld)
     {
-        VisibleStructureEffectIndex index = s_byGrid.GetOrCreateValue(buildings);
-        int revision = buildings.Revision;
-        if (index._revision != revision)
+        ArgumentNullException.ThrowIfNull(chunkWorld);
+        int revision = chunkWorld.Buildings.Revision;
+        if (_revision != revision)
         {
-            index.Rebuild(buildings, revision);
+            this.Rebuild(chunkWorld, revision);
+        }
+    }
+
+    /// <summary>Clears cached coordinates and resets the tracked revision on world rebind.</summary>
+    public void Reset()
+    {
+        for (int i = 0; i < s_trackedKinds.Length; i++)
+        {
+            _buckets[s_trackedKinds[i]].Clear();
         }
 
-        return index;
+        _revision = -1;
     }
 
     private static Dictionary<StructureKind, List<(int Tx, int Ty)>> CreateBuckets()
@@ -81,31 +75,54 @@ internal sealed class VisibleStructureEffectIndex
         return buckets;
     }
 
-    private void Rebuild(BuildingGrid buildings, int revision)
+    private void Rebuild(ChunkWorld2D chunkWorld, int revision)
     {
         for (int i = 0; i < s_trackedKinds.Length; i++)
         {
             _buckets[s_trackedKinds[i]].Clear();
         }
 
+        BuildingGrid buildings = chunkWorld.Buildings;
         if (buildings.StructureCount > 0)
         {
-            foreach (KeyValuePair<(int X, int Y), StructureTile> kvp in buildings.PlacedStructures)
+            foreach (Chunk2D chunk in chunkWorld.ActiveChunks)
             {
-                StructureTile st = kvp.Value;
-                if (st.IsDestroyed)
+                int baseCellX = chunk.ChunkX << 1;
+                int baseCellY = chunk.ChunkY << 1;
+                for (int cy = 0; cy < 2; cy++)
                 {
-                    continue;
-                }
+                    int by = baseCellY + cy;
+                    int startY = by << 4;
+                    for (int cx = 0; cx < 2; cx++)
+                    {
+                        int bx = baseCellX + cx;
+                        if (!buildings.HasStructuresInCell(bx, by))
+                        {
+                            continue;
+                        }
 
-                if (st.Type == StructureKind.Furnace && st.DoorState != DoorState.Open)
-                {
-                    continue;
-                }
+                        int startX = bx << 4;
+                        for (int wy = startY; wy < startY + 16; wy++)
+                        {
+                            for (int wx = startX; wx < startX + 16; wx++)
+                            {
+                                if (!buildings.TryGetStructure(wx, wy, out StructureTile st) || st.IsDestroyed)
+                                {
+                                    continue;
+                                }
 
-                if (_buckets.TryGetValue(st.Type, out List<(int Tx, int Ty)>? bucket))
-                {
-                    bucket.Add(kvp.Key);
+                                if (st.Type == StructureKind.Furnace && st.DoorState != DoorState.Open)
+                                {
+                                    continue;
+                                }
+
+                                if (_buckets.TryGetValue(st.Type, out List<(int Tx, int Ty)>? bucket))
+                                {
+                                    bucket.Add((wx, wy));
+                                }
+                            }
+                        }
+                    }
                 }
             }
         }

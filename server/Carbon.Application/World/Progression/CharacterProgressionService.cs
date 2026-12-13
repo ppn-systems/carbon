@@ -120,7 +120,12 @@ internal sealed class CharacterProgressionService
             state.Progression,
             state.RaceModifiers);
         state.Stats = stats;
-        state.SetEnchants(EnchantProfile.Sum(_itemRules(), state.Inventory, state.Session.SelectedHotbarSlot, state.Level));
+        ItemRules itemRules = _itemRules();
+        state.SetEnchants(EnchantProfile.Sum(itemRules, state.Inventory, state.Session.SelectedHotbarSlot, state.Level));
+        state.BlindnessWard = StatusEffects.StatusDurationWard.ResolveBlindnessReduction(
+            state.Inventory,
+            state.Session.SelectedHotbarSlot,
+            itemRules.Items);
         byte heldTier = ToolUsagePolicy.GetWieldable(
                 _itemRules(),
                 state.Session.SelectedHotbarSlot < state.Inventory.Capacity

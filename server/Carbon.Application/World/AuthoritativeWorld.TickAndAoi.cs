@@ -366,6 +366,7 @@ public sealed partial class AuthoritativeWorld
     private void StepCavernHazardsLocked(PlayerState state)
     {
         if (this.WorldKind != WorldKind.Dungeon ||
+            (long)_currentTick < state.NextTrapTriggerTick ||
             state.IsDead ||
             state.IsGodMode ||
             !_simulation.Entities.HasTransform(state.Entity) ||
@@ -375,6 +376,13 @@ public sealed partial class AuthoritativeWorld
         }
 
         Vector2 pos = _simulation.Entities.GetTransform(state.Entity).Position;
+        int tileX = (int)MathF.Floor(pos.X / this.TileSize);
+        int tileY = (int)MathF.Floor(pos.Y / this.TileSize);
+        if (tileX == state.LastSafeHazardTileX && tileY == state.LastSafeHazardTileY)
+        {
+            return;
+        }
+
         long nextTrapTick = state.NextTrapTriggerTick;
         Caverns.CavernHazardEffect effect = Caverns.CavernHazardService.TryTriggerEffectAtPlayerPosition(
             _chunkWorld,
@@ -385,8 +393,13 @@ public sealed partial class AuthoritativeWorld
 
         if (!effect.IsTriggered)
         {
+            state.LastSafeHazardTileX = tileX;
+            state.LastSafeHazardTileY = tileY;
             return;
         }
+
+        state.LastSafeHazardTileX = int.MinValue;
+        state.LastSafeHazardTileY = int.MinValue;
 
         HealthComponent hp = _simulation.Entities.GetHealth(state.Entity);
         float nextHp = MathF.Max(0f, hp.Current - effect.Damage);
@@ -396,8 +409,8 @@ public sealed partial class AuthoritativeWorld
         state.IsStatsDirty = true;
         this.InterruptMealOnDamageLocked(state);
 
-        bool hasDungeonWard = _statusEffects.HasActiveKey(state.Entity, StatusEffectKeys.DungeonWard);
-        StatusDurationWard ward = StatusDurationWard.Of(state, _itemRules.Items, hasDungeonWard);
+        bool hasDungeonWard = _statusEffects.HasDungeonWard(state.Entity);
+        StatusDurationWard ward = StatusDurationWard.Of(state, hasDungeonWard);
         float wardedDuration = effect.StatusDurationSeconds * ward.ScaleFor(effect.StatusEffectKey);
         if (wardedDuration > 0f)
         {
@@ -759,7 +772,7 @@ public sealed partial class AuthoritativeWorld
                     attackProcEffectKey,
                     attackProcChance,
                     attackProcLevel,
-                    StatusDurationWard.Of(victim, _itemRules.Items),
+                    StatusDurationWard.Of(victim),
                     rareProcKey,
                     rareProcChance,
                     rareProcLevel);

@@ -21,6 +21,7 @@ internal sealed class ChunkStreamer
     private readonly float _frequency;
     private readonly float _tileSize;
     private readonly ConcurrentDictionary<long, Chunk2D> _active = new();
+    private readonly List<Chunk2D> _residentChunks = new(128);
     private readonly ConcurrentQueue<Chunk2D> _pool = new();
     private readonly List<long> _evictionBuffer = new();
 
@@ -87,7 +88,7 @@ internal sealed class ChunkStreamer
     public void RebuildIfResident(int chunkX, int chunkY)
     {
         long key = Chunk2D.PackKey(chunkX, chunkY);
-        if (!_active.ContainsKey(key))
+        if (!_active.TryGetValue(key, out Chunk2D? previous))
         {
             return;
         }
@@ -95,6 +96,15 @@ internal sealed class ChunkStreamer
         Chunk2D replacement = _pool.TryDequeue(out Chunk2D? recycled) ? recycled : new Chunk2D(chunkX, chunkY);
         this.Build(replacement, chunkX, chunkY);
         _active[key] = replacement;
+        for (int i = 0; i < _residentChunks.Count; i++)
+        {
+            if (ReferenceEquals(_residentChunks[i], previous))
+            {
+                _residentChunks[i] = replacement;
+                break;
+            }
+        }
+
         this.RebuildActiveSnapshotLocked();
     }
 
@@ -160,6 +170,7 @@ internal sealed class ChunkStreamer
             {
                 if (_active.TryRemove(_evictionBuffer[i], out Chunk2D? evicted))
                 {
+                    _ = _residentChunks.Remove(evicted);
                     _pool.Enqueue(evicted);
                     changed = true;
                     this.Evicted?.Invoke(_evictionBuffer[i]);
@@ -212,6 +223,7 @@ internal sealed class ChunkStreamer
 
         // Publish only once fully populated, so readers never see a half-built chunk.
         _active[key] = chunk;
+        _residentChunks.Add(chunk);
         created = true;
         return chunk;
     }
@@ -219,7 +231,7 @@ internal sealed class ChunkStreamer
     private void RebuildActiveSnapshotLocked()
     {
         this.SnapshotBuilds++;
-        int count = _active.Count;
+        int count = _residentChunks.Count;
         if (count == 0)
         {
             Volatile.Write(ref _activeSnapshot, []);
@@ -227,12 +239,7 @@ internal sealed class ChunkStreamer
         }
 
         Chunk2D[] next = new Chunk2D[count];
-        int index = 0;
-        foreach (KeyValuePair<long, Chunk2D> kvp in _active)
-        {
-            next[index++] = kvp.Value;
-        }
-
+        _residentChunks.CopyTo(next);
         Array.Sort(next, static (a, b) => a.ChunkY != b.ChunkY ? a.ChunkY.CompareTo(b.ChunkY) : a.ChunkX.CompareTo(b.ChunkX));
         Volatile.Write(ref _activeSnapshot, next);
     }

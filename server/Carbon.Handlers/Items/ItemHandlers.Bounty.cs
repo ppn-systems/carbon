@@ -10,7 +10,6 @@ using Carbon.Contracts.Items.C2S;
 using Carbon.Contracts.Items.S2C;
 using Nalix.Abstractions.Networking.Packets;
 using Nalix.Abstractions.Security;
-using Nalix.Codec.Extensions;
 using Nalix.Codec.Pooling;
 
 namespace Carbon.Handlers.Items;
@@ -41,31 +40,44 @@ public sealed partial class ItemHandlers
         await SendBountyStatusAsync(sender, outcome.Status, outcome.DayNumber, outcome.Entries, ct).ConfigureAwait(false);
     }
 
-    private static ValueTask SendBountyStatusAsync(
+    private static async ValueTask SendBountyStatusAsync(
         IPacketSender sender,
         OpStatus status,
         int dayNumber,
         BountyContractEntry[] entries,
         CancellationToken ct)
     {
-        PacketScope<BountyStatusSync> lease = PacketFactory<BountyStatusSync>.Acquire();
-        try
-        {
-            BountyStatusSync pkt = lease.Value;
-            pkt.Status = status;
-            pkt.DayNumber = dayNumber;
+        using PacketScope<BountyStatusSync> lease = PacketFactory<BountyStatusSync>.Acquire();
+        BountyStatusSync pkt = lease.Value;
+        pkt.Status = status;
+        pkt.DayNumber = dayNumber;
 
-            int count = entries.Length;
-            byte[] slotIndices = new byte[count];
-            byte[] objectiveKinds = new byte[count];
-            byte[] slotStates = new byte[count];
-            ushort[] targetIds = new ushort[count];
-            ushort[] requiredCounts = new ushort[count];
-            ushort[] currentCounts = new ushort[count];
-            int[] rewardGolds = new int[count];
-            int[] rewardXps = new int[count];
-            ushort[] rewardItemIds = new ushort[count];
-            ushort[] rewardItemCounts = new ushort[count];
+        int count = entries.Length;
+        if (count == 0)
+        {
+            pkt.SlotIndices = [];
+            pkt.ObjectiveKinds = [];
+            pkt.SlotStates = [];
+            pkt.TargetIds = [];
+            pkt.RequiredCounts = [];
+            pkt.CurrentCounts = [];
+            pkt.RewardGolds = [];
+            pkt.RewardXps = [];
+            pkt.RewardItemIds = [];
+            pkt.RewardItemCounts = [];
+        }
+        else
+        {
+            byte[] slotIndices = pkt.SlotIndices.Length == count ? pkt.SlotIndices : (pkt.SlotIndices = new byte[count]);
+            byte[] objectiveKinds = pkt.ObjectiveKinds.Length == count ? pkt.ObjectiveKinds : (pkt.ObjectiveKinds = new byte[count]);
+            byte[] slotStates = pkt.SlotStates.Length == count ? pkt.SlotStates : (pkt.SlotStates = new byte[count]);
+            ushort[] targetIds = pkt.TargetIds.Length == count ? pkt.TargetIds : (pkt.TargetIds = new ushort[count]);
+            ushort[] requiredCounts = pkt.RequiredCounts.Length == count ? pkt.RequiredCounts : (pkt.RequiredCounts = new ushort[count]);
+            ushort[] currentCounts = pkt.CurrentCounts.Length == count ? pkt.CurrentCounts : (pkt.CurrentCounts = new ushort[count]);
+            int[] rewardGolds = pkt.RewardGolds.Length == count ? pkt.RewardGolds : (pkt.RewardGolds = new int[count]);
+            int[] rewardXps = pkt.RewardXps.Length == count ? pkt.RewardXps : (pkt.RewardXps = new int[count]);
+            ushort[] rewardItemIds = pkt.RewardItemIds.Length == count ? pkt.RewardItemIds : (pkt.RewardItemIds = new ushort[count]);
+            ushort[] rewardItemCounts = pkt.RewardItemCounts.Length == count ? pkt.RewardItemCounts : (pkt.RewardItemCounts = new ushort[count]);
 
             for (int i = 0; i < count; i++)
             {
@@ -81,24 +93,8 @@ public sealed partial class ItemHandlers
                 rewardItemIds[i] = e.RewardItemId;
                 rewardItemCounts[i] = e.RewardItemCount;
             }
-
-            pkt.SlotIndices = slotIndices;
-            pkt.ObjectiveKinds = objectiveKinds;
-            pkt.SlotStates = slotStates;
-            pkt.TargetIds = targetIds;
-            pkt.RequiredCounts = requiredCounts;
-            pkt.CurrentCounts = currentCounts;
-            pkt.RewardGolds = rewardGolds;
-            pkt.RewardXps = rewardXps;
-            pkt.RewardItemIds = rewardItemIds;
-            pkt.RewardItemCounts = rewardItemCounts;
-
-            return sender.ReplyAsync(pkt, ct).DisposeOnCompletionAsync(lease);
         }
-        catch
-        {
-            lease.Dispose();
-            throw;
-        }
+
+        await sender.ReplyAsync(pkt, ct).ConfigureAwait(false);
     }
 }

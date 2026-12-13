@@ -16,7 +16,7 @@ namespace Carbon.Maps.Caverns;
 /// </summary>
 internal static class CavernPropPopulator
 {
-    public static CavernPropEntry[] Populate(
+    public static void Populate(
         ulong seed,
         ulong pocketSeed,
         in CaveEntranceSite site,
@@ -25,13 +25,13 @@ internal static class CavernPropPopulator
         byte[] chamberKindAt,
         FractalNoise2D floorNoise,
         float tileSize,
+        List<CavernPropEntry> props,
         bool hasGrandHall = false,
         (int TileX, int TileY) grandHallBossTile = default,
         (int TileX, int TileY) grandHallChestTile = default)
     {
         const int HalfExtent = CavernPocketPlan.HalfExtent;
         const int GridSize = CavernPocketPlan.GridSize;
-        List<CavernPropEntry> props = new(192);
         for (int ly = 2; ly < GridSize - 2; ly++)
         {
             int wy = site.TileY + (ly - HalfExtent);
@@ -116,7 +116,6 @@ internal static class CavernPropPopulator
 
                 // Floor & wall-edge scatter: cobwebs near walls, creepy bone piles, glowing mushrooms, loose stones.
                 float floorRoll = rng.NextFloat(0f, 1f);
-                float moisture = floorNoise.Evaluate(wx * 0.06f, wy * 0.06f, octaves: 2);
                 int scatterCx = Chunk2D.ToChunkCoord(wx);
                 int scatterCy = Chunk2D.ToChunkCoord(wy);
                 int scatterLx = Chunk2D.ToLocalCoord(wx);
@@ -135,7 +134,8 @@ internal static class CavernPropPopulator
                         scatterCy,
                         MapProp.Create(MapPropKind.BonePile, scatterLx, scatterLy, px, py, 13f * scale, isSolid: false, 0xE2E8F0FF, 0x34D399FF, scale)));
                 }
-                else if (floorRoll < (moisture > 0.52f ? 0.095f : 0.078f))
+                else if (floorRoll < 0.078f ||
+                         (floorRoll < 0.095f && floorNoise.Evaluate(wx * 0.06f, wy * 0.06f, octaves: 2) > 0.52f))
                 {
                     props.Add(new CavernPropEntry(
                         scatterCx,
@@ -169,8 +169,6 @@ internal static class CavernPropPopulator
                 }
             }
         }
-
-        return [.. props];
     }
 
     private static MapPropKind PickCavernMineral(ulong seed, in CaveEntranceSite site, int wx, int wy, float r)

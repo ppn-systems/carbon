@@ -21,6 +21,7 @@ using Carbon.Economy;
 using Carbon.Items.Containers;
 using Carbon.Progression.Races;
 using Carbon.Maps.Building.Structures;
+using Carbon.Maps.Generators;
 using Carbon.Maps.Hydrology;
 using Carbon.Maps.Networking;
 using Carbon.Maps.Props;
@@ -53,6 +54,7 @@ public sealed class WorldDirectory : IAuthoritativeWorld, IWorldZoneTransferServ
     private readonly WorldDirectoryBountyRouter _bountyRouter;
     private readonly WorldFastTravelRouter _fastTravelRouter;
     private readonly BountyService? _sharedBounties;
+    private readonly Carbon.Creatures.Definitions.MonsterCatalog? _sharedCreatureCatalog;
     private readonly string _defaultWorldId;
     private readonly IReadOnlyList<string> _worldIds;
     private string? _debugEntryWorldId;
@@ -68,9 +70,11 @@ public sealed class WorldDirectory : IAuthoritativeWorld, IWorldZoneTransferServ
         _worlds = new Dictionary<string, AuthoritativeWorld>(catalog.All.Count, StringComparer.OrdinalIgnoreCase);
         _worldList = new List<AuthoritativeWorld>(catalog.All.Count);
 
+        AuthoritativeWorldDependencies[] allDeps = new AuthoritativeWorldDependencies[catalog.All.Count];
         AuthoritativeWorldDependencies? firstDeps = null;
-        foreach (WorldTemplate template in catalog.All)
+        for (int i = 0; i < catalog.All.Count; i++)
         {
+            WorldTemplate template = catalog.All[i];
             AuthoritativeWorldDependencies deps = dependencyFactory(template) with
             {
                 WorldId = template.WorldId,
@@ -79,23 +83,64 @@ public sealed class WorldDirectory : IAuthoritativeWorld, IWorldZoneTransferServ
                 TileSize = template.TileSize,
                 Frequency = template.Frequency,
             };
+            allDeps[i] = deps;
             firstDeps ??= deps;
-
-            AuthoritativeWorld world = new(deps);
-            _worlds[template.WorldId] = world;
-            _worldList.Add(world);
         }
 
         _defaultWorldId = catalog.StarterDefault.WorldId;
-        if (firstDeps?.BountyStore is { } sharedBountyStore && _worldList.Count > 0)
+        _sharedCreatureCatalog = firstDeps?.Creatures?.Catalog;
+        if (firstDeps?.BountyStore is { } sharedBountyStore && allDeps.Length > 0)
         {
             Entropy.GameplayEntropy entropy = firstDeps.Entropy ?? Entropy.GameplayEntropy.CreateEphemeral(firstDeps.TickRate);
-            BountyBoardPolicy policy = BountyBoardPolicy.FromCatalogs(firstDeps.Creatures?.Catalog, firstDeps.Economy?.Items);
+            BountyBoardPolicy policy = BountyBoardPolicy.FromCatalogs(_sharedCreatureCatalog, firstDeps.Economy?.Items);
             _sharedBounties = new BountyService(entropy, sharedBountyStore, policy);
-            for (int i = 0; i < _worldList.Count; i++)
+        }
+
+        AuthoritativeWorld?[] orderedWorlds = new AuthoritativeWorld?[catalog.All.Count];
+        Dictionary<(ulong Seed, float Frequency, float TileSize), Carbon.Maps.Caverns.CaveEntranceResolver> caveResolvers = new();
+
+        for (int i = 0; i < catalog.All.Count; i++)
+        {
+            if (string.Equals(catalog.All[i].GeneratorKind, WorldGeneratorFactory.CavernKind, StringComparison.OrdinalIgnoreCase))
             {
-                _worldList[i].SetBountyService(_sharedBounties);
+                continue;
             }
+
+            AuthoritativeWorldDependencies deps = _sharedBounties is not null
+                ? allDeps[i] with { SharedBountyService = _sharedBounties }
+                : allDeps[i];
+            AuthoritativeWorld world = new(deps);
+            orderedWorlds[i] = world;
+            if (world.CaveResolver is { } resolver)
+            {
+                _ = caveResolvers.TryAdd((world.WorldSeed, world.Frequency, world.TileSize), resolver);
+            }
+        }
+
+        for (int i = 0; i < catalog.All.Count; i++)
+        {
+            if (orderedWorlds[i] is not null)
+            {
+                continue;
+            }
+
+            AuthoritativeWorldDependencies deps = allDeps[i];
+            _ = caveResolvers.TryGetValue(
+                (deps.WorldSeed, deps.Frequency, deps.TileSize),
+                out Carbon.Maps.Caverns.CaveEntranceResolver? sharedCaves);
+            deps = deps with
+            {
+                SharedBountyService = _sharedBounties,
+                SharedCaveResolver = sharedCaves,
+            };
+            orderedWorlds[i] = new AuthoritativeWorld(deps);
+        }
+
+        for (int i = 0; i < orderedWorlds.Length; i++)
+        {
+            AuthoritativeWorld world = orderedWorlds[i]!;
+            _worlds[world.WorldId] = world;
+            _worldList.Add(world);
         }
 
         _fastTravelRouter = new WorldFastTravelRouter(
@@ -254,6 +299,7 @@ public sealed class WorldDirectory : IAuthoritativeWorld, IWorldZoneTransferServ
     public void ApplyGameData(WorldCatalogSnapshot snapshot)
     {
         ArgumentNullException.ThrowIfNull(snapshot);
+        _sharedBounties?.UpdatePolicy(BountyBoardPolicy.FromCatalogs(_sharedCreatureCatalog, snapshot.Economy?.Items));
         for (int i = 0; i < _worldList.Count; i++)
         {
             _worldList[i].ApplyGameData(snapshot);
@@ -274,6 +320,7 @@ public sealed class WorldDirectory : IAuthoritativeWorld, IWorldZoneTransferServ
         PropHarvestTable? propHarvest = null,
         DefinitionRegistry<ushort, SkillDefinition>? skills = null)
     {
+        _sharedBounties?.UpdatePolicy(BountyBoardPolicy.FromCatalogs(_sharedCreatureCatalog, economy?.Items));
         for (int i = 0; i < _worldList.Count; i++)
         {
             _worldList[i].ApplyGameData(economy, needsConfig, foodCatalog, progression, statusEffects, stamina, water, propRegrowth, races, propHarvest, skills);
@@ -554,8 +601,15 @@ public sealed class WorldDirectory : IAuthoritativeWorld, IWorldZoneTransferServ
 
         _connectionWorld[connectionId] = target.WorldId;
         this.Presence?.OnPlayerEntered(connectionId, nextRecord.Id, nextRecord.Name, entered.PlayerNetworkId, entered.Level, entered.ClassId);
-        target.MarkPlayerDirtyForTransfer(connectionId);
-        await target.FlushDirtyPersistenceAsync(ct).ConfigureAwait(false);
+        try
+        {
+            await source.FlushTransferredPlayerAsync(nextRecord, ct).ConfigureAwait(false);
+        }
+        catch
+        {
+            target.MarkPlayerDirtyForTransfer(connectionId);
+            throw;
+        }
 
         WorldTransferOutcome transfer = new(
             OpStatus.Ok,

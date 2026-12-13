@@ -36,6 +36,8 @@ internal sealed class StatusEffectService
     private readonly Dictionary<ushort, MonsterProcEntry[]> _procsByArchetype = [];
     private ushort _poisonedEffectId;
     private bool _hasPoisonedEffect;
+    private ushort _dungeonWardEffectId;
+    private bool _hasDungeonWardEffect;
 
     /// <summary>Initializes a new instance of the <see cref="StatusEffectService"/> class and registers its system.</summary>
     public StatusEffectService(WorldSimulation simulation, ushort tickRate, StatusEffectCatalog? catalog, MonsterCatalog monsters, IGameplayEntropy entropy)
@@ -114,6 +116,13 @@ internal sealed class StatusEffectService
     /// <summary>Attempts to apply the effect with <paramref name="key"/> at <paramref name="level"/>; returns whether the buffer changed.</summary>
     public bool TryApply(Entity target, string key, StatusSource source, ushort sourceId = 0, float durationSeconds = 0f, byte level = 1) =>
         this.Apply(target, key, source, sourceId, durationSeconds, level);
+
+    /// <summary>Returns <see langword="true"/> when <paramref name="entity"/> currently has an active <c>dungeon_ward</c> status.</summary>
+    public bool HasDungeonWard(Entity entity) =>
+        _hasDungeonWardEffect &&
+        this.TryGetBuffer(entity, out StatusEffectBuffer buffer) &&
+        buffer.Count > 0 &&
+        buffer.TryGet(_dungeonWardEffectId, out _);
 
     /// <summary>Returns <see langword="true"/> when <paramref name="entity"/> currently has an active status matching <paramref name="effectKey"/>.</summary>
     public bool HasActiveKey(Entity entity, string effectKey) =>
@@ -255,47 +264,72 @@ internal sealed class StatusEffectService
             return false;
         }
 
-        bool changed = false;
         StatusEffectCatalog catalog = this.Catalog;
-        if (!ward.HasDungeonWard &&
-            catalog.TryGetByKey(StatusEffectKeys.DungeonWard, out StatusEffectDefinition dungeonWardDef) &&
-            this.TryGetBuffer(victim, out StatusEffectBuffer victimBuffer) &&
-            victimBuffer.TryGet(dungeonWardDef.Id, out _))
+        bool hasHeavy = catalog.HeavyHitEffect is not null && victimMaxHealth > 0f && dealt >= catalog.HeavyHitMinDamageFraction * victimMaxHealth;
+        bool hasAttackProc = !string.IsNullOrEmpty(attackProcEffectKey) && attackProcChance > 0f;
+        bool hasRareProc = !string.IsNullOrEmpty(rareProcEffectKey) && rareProcChance > 0f;
+        bool hasArchetypeProcs = _procsByArchetype.TryGetValue(attackerArchetypeId, out MonsterProcEntry[]? procs) && procs.Length > 0;
+        if (!hasHeavy && !hasAttackProc && !hasRareProc && !hasArchetypeProcs)
         {
-            ward = ward with { HasDungeonWard = true };
+            return false;
         }
-        if (catalog.HeavyHitEffect is { } heavy && victimMaxHealth > 0f && dealt >= catalog.HeavyHitMinDamageFraction * victimMaxHealth)
+
+        bool changed = false;
+        if (hasHeavy && catalog.HeavyHitEffect is { } heavy)
         {
             changed |= this.Apply(victim, heavy, attacker, StatusSource.HeavyHit, attackerArchetypeId);
         }
 
+        if (!hasAttackProc && !hasRareProc && !hasArchetypeProcs)
+        {
+            return changed;
+        }
+
+        bool dungeonWardChecked = ward.HasDungeonWard;
         GameplayKey key = _entropy.KeyAt(tick);
-        if (!string.IsNullOrEmpty(attackProcEffectKey) &&
-            attackProcChance > 0f &&
-            catalog.TryGetByKey(attackProcEffectKey, out StatusEffectDefinition attackProc) &&
+
+        if (hasAttackProc &&
+            catalog.TryGetByKey(attackProcEffectKey!, out StatusEffectDefinition attackProc) &&
             StatusProcRoll.Sample(in key, tick, victimNetworkId, attackerNetworkId, -1) < attackProcChance)
         {
+            if (!dungeonWardChecked)
+            {
+                dungeonWardChecked = true;
+                if (this.HasDungeonWard(victim))
+                {
+                    ward = ward with { HasDungeonWard = true };
+                }
+            }
+
             byte baseLv = attackProcLevel > 0 ? attackProcLevel : (byte)1;
             byte attackLevel = attackProc.ClampLevel((byte)Math.Clamp(baseLv + extraProcLevel, 1, byte.MaxValue));
             changed |= this.Apply(victim, attackProc, attacker, StatusSource.Monster, attackerArchetypeId, WardedDuration(attackProc, 0f, ward), level: attackLevel);
         }
 
-        if (!string.IsNullOrEmpty(rareProcEffectKey) &&
-            rareProcChance > 0f &&
-            catalog.TryGetByKey(rareProcEffectKey, out StatusEffectDefinition rareProc) &&
+        if (hasRareProc &&
+            catalog.TryGetByKey(rareProcEffectKey!, out StatusEffectDefinition rareProc) &&
             StatusProcRoll.Sample(in key, tick, victimNetworkId, attackerNetworkId, -2) < rareProcChance)
         {
+            if (!dungeonWardChecked)
+            {
+                dungeonWardChecked = true;
+                if (this.HasDungeonWard(victim))
+                {
+                    ward = ward with { HasDungeonWard = true };
+                }
+            }
+
             byte baseRareLv = rareProcLevel > 0 ? rareProcLevel : (byte)1;
             byte resolvedRareLevel = rareProc.ClampLevel((byte)Math.Clamp(baseRareLv + extraProcLevel, 1, byte.MaxValue));
             changed |= this.Apply(victim, rareProc, attacker, StatusSource.Monster, attackerArchetypeId, WardedDuration(rareProc, 0f, ward), level: resolvedRareLevel);
         }
 
-        if (!_procsByArchetype.TryGetValue(attackerArchetypeId, out MonsterProcEntry[]? procs))
+        if (!hasArchetypeProcs)
         {
             return changed;
         }
 
-        for (int i = 0; i < procs.Length; i++)
+        for (int i = 0; i < procs!.Length; i++)
         {
             MonsterProcEntry proc = procs[i];
             if (proc.MinDamageFraction > 0f && (victimMaxHealth <= 0f || dealt < proc.MinDamageFraction * victimMaxHealth))
@@ -305,6 +339,15 @@ internal sealed class StatusEffectService
 
             if (StatusProcRoll.Sample(in key, tick, victimNetworkId, attackerNetworkId, i) < proc.Chance)
             {
+                if (!dungeonWardChecked)
+                {
+                    dungeonWardChecked = true;
+                    if (this.HasDungeonWard(victim))
+                    {
+                        ward = ward with { HasDungeonWard = true };
+                    }
+                }
+
                 int rawLevel = catalog.ResolveProcLevel(proc, attackerLevel, isNight) + extraProcLevel;
                 byte level = proc.Effect.ClampLevel((byte)Math.Clamp(rawLevel, 1, byte.MaxValue));
                 changed |= this.Apply(victim, proc.Effect, attacker, StatusSource.Monster, attackerArchetypeId, WardedDuration(proc.Effect, proc.DurationSeconds, ward), level: level);
@@ -522,6 +565,8 @@ internal sealed class StatusEffectService
     {
         _hasPoisonedEffect = this.Catalog.TryGetByKey(StatusEffectKeys.Poisoned, out StatusEffectDefinition poisoned);
         _poisonedEffectId = _hasPoisonedEffect ? poisoned.Id : (ushort)0;
+        _hasDungeonWardEffect = this.Catalog.TryGetByKey(StatusEffectKeys.DungeonWard, out StatusEffectDefinition dungeonWard);
+        _dungeonWardEffectId = _hasDungeonWardEffect ? dungeonWard.Id : (ushort)0;
     }
 
     private void BuildProcTable()

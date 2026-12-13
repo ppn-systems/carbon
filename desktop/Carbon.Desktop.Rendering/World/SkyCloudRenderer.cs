@@ -4,11 +4,9 @@ using System;
 using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Desktop.Rendering.Atmospherics;
-using Carbon.Desktop.Rendering.World.Structures;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Maps.Biomes;
-using Carbon.Maps.Building;
 using Carbon.Maps.Data;
 using Carbon.Maps.Props;
 using Carbon.Maps.Streaming;
@@ -124,7 +122,8 @@ internal static class SkyCloudRenderer
         float maxY,
         float animTime,
         float nightFactor,
-        float rainIntensity)
+        float rainIntensity,
+        ReadOnlySpan<(int Tx, int Ty)> roofPillars = default)
     {
         ArgumentNullException.ThrowIfNull(batch);
         ArgumentNullException.ThrowIfNull(chunkWorld);
@@ -133,7 +132,7 @@ internal static class SkyCloudRenderer
         DrawSakuraPetals(batch, chunkWorld, tileSize, minX, maxX, minY, maxY, animTime, rainIntensity);
         DrawGardenMotesAndFireflies(batch, chunkWorld, lights, tileSize, minX, maxX, minY, maxY, animTime, nightFactor, rainIntensity);
         DrawCrystalAndShrineAtmosphere(batch, chunkWorld, lights, tileSize, minX, maxX, minY, maxY, animTime, nightFactor);
-        DrawSkyBridgeAndHarborLanterns(batch, chunkWorld, lights, tileSize, minX, maxX, minY, maxY, animTime, nightFactor);
+        DrawSkyBridgeAndHarborLanterns(batch, roofPillars, lights, tileSize, minX, maxX, minY, maxY, animTime, nightFactor);
     }
 
     /// <summary>Draws a soft volumetric cloud cluster centered at <paramref name="center"/>.</summary>
@@ -918,7 +917,7 @@ internal static class SkyCloudRenderer
 
     private static void DrawSkyBridgeAndHarborLanterns(
         GeometryBatch batch,
-        ChunkWorld2D chunkWorld,
+        ReadOnlySpan<(int Tx, int Ty)> pillars,
         List<PointLight> lights,
         float tileSize,
         float minX,
@@ -928,7 +927,7 @@ internal static class SkyCloudRenderer
         float animTime,
         float nightFactor)
     {
-        if (nightFactor < 0.08f)
+        if (nightFactor < 0.08f || pillars.IsEmpty)
         {
             return;
         }
@@ -937,14 +936,8 @@ internal static class SkyCloudRenderer
         int maxTx = (int)MathF.Ceiling(maxX / tileSize) + 1;
         int minTy = (int)MathF.Floor(minY / tileSize) - 1;
         int maxTy = (int)MathF.Ceiling(maxY / tileSize) + 1;
-        BuildingGrid buildings = chunkWorld.Buildings;
-        if (buildings.StructureCount == 0)
-        {
-            return;
-        }
 
-        IReadOnlyList<(int Tx, int Ty)> pillars = VisibleStructureEffectIndex.GetSnapshot(buildings).RoofPillars;
-        for (int i = 0; i < pillars.Count; i++)
+        for (int i = 0; i < pillars.Length; i++)
         {
             (int tx, int ty) = pillars[i];
             if (tx < minTx || tx > maxTx || ty < minTy || ty > maxTy)

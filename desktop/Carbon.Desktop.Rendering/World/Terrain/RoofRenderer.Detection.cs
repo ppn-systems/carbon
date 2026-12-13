@@ -1,7 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using System.Collections.Generic;
 using Carbon.Maps.Building;
 using Carbon.Maps.Building.Structures;
 
@@ -29,22 +28,46 @@ internal sealed partial class RoofRenderer
         _roomTiles.Clear();
         _tileToRoom.Clear();
 
-        foreach (KeyValuePair<(int X, int Y), StructureTile> kvp in grid.PlacedStructures)
+        int minCellX = _scanned.MinX >> 4;
+        int maxCellX = _scanned.MaxX >> 4;
+        int minCellY = _scanned.MinY >> 4;
+        int maxCellY = _scanned.MaxY >> 4;
+        for (int by = minCellY; by <= maxCellY; by++)
         {
-            (int wx, int wy) = kvp.Key;
-            if (wx < _scanned.MinX || wx > _scanned.MaxX || wy < _scanned.MinY || wy > _scanned.MaxY ||
-                kvp.Value.IsDestroyed || kvp.Value.Category is not (StructureCategory.Wall or StructureCategory.Door))
+            int cellStartY = by << 4;
+            int wyStart = Math.Max(_scanned.MinY, cellStartY);
+            int wyEnd = Math.Min(_scanned.MaxY, cellStartY + 15);
+            for (int bx = minCellX; bx <= maxCellX; bx++)
             {
-                continue;
-            }
-
-            for (int i = 0; i < s_cardinal.Length; i++)
-            {
-                int nx = wx + s_cardinal[i].X;
-                int ny = wy + s_cardinal[i].Y;
-                if (!_tileToRoom.ContainsKey((nx, ny)) && !grid.IsRoomBoundaryAt(nx, ny))
+                if (!grid.HasStructuresInCell(bx, by))
                 {
-                    this.TryDetectRoom(grid, nx, ny);
+                    continue;
+                }
+
+                int cellStartX = bx << 4;
+                int wxStart = Math.Max(_scanned.MinX, cellStartX);
+                int wxEnd = Math.Min(_scanned.MaxX, cellStartX + 15);
+                for (int wy = wyStart; wy <= wyEnd; wy++)
+                {
+                    for (int wx = wxStart; wx <= wxEnd; wx++)
+                    {
+                        if (!grid.TryGetStructure(wx, wy, out StructureTile st) ||
+                            st.IsDestroyed ||
+                            st.Category is not (StructureCategory.Wall or StructureCategory.Door))
+                        {
+                            continue;
+                        }
+
+                        for (int i = 0; i < s_cardinal.Length; i++)
+                        {
+                            int nx = wx + s_cardinal[i].X;
+                            int ny = wy + s_cardinal[i].Y;
+                            if (!_tileToRoom.ContainsKey((nx, ny)) && !grid.IsRoomBoundaryAt(nx, ny))
+                            {
+                                this.TryDetectRoom(grid, nx, ny);
+                            }
+                        }
+                    }
                 }
             }
         }
