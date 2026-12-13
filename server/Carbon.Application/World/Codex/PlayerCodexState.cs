@@ -1,15 +1,14 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using System.Buffers.Binary;
 using System.Collections.Generic;
-using Carbon.Abstractions.Persistence;
 using Carbon.Contracts.Items;
+using Carbon.Maps.Biomes;
 
 namespace Carbon.Application.World.Codex;
 
 /// <summary>
-/// Per-player runtime Codex &amp; Cosmetic Wardrobe state backed by pre-allocated fixed arrays
+/// Encapsulated per-player Codex &amp; Cosmetic Wardrobe domain aggregate backed by pre-allocated fixed arrays
 /// so kill, tick, and discovery hot paths perform zero heap allocations (ADR-079).
 /// </summary>
 internal sealed class PlayerCodexState
@@ -20,59 +19,62 @@ internal sealed class PlayerCodexState
     /// <summary>Maximum item ID covered by the fixed bitset (<c>0..1023</c>).</summary>
     public const int MaxBitsetItems = 1024;
 
-    /// <summary>Per-archetype monster kill counts.</summary>
-    public readonly uint[] KillsByArchetype = new uint[MaxArchetypes];
-
-    /// <summary>Bitset covering discovered item IDs <c>0..1023</c>.</summary>
-    public readonly ulong[] DiscoveredItemBits = new ulong[MaxBitsetItems / 64];
-
-    /// <summary>Overflow set allocated only if an item ID <c>&gt;= 1024</c> is ever discovered.</summary>
-    public HashSet<ushort>? OverflowDiscoveredItems { get; private set; }
+    private readonly uint[] _killsByArchetype = new uint[MaxArchetypes];
+    private readonly ulong[] _discoveredItemBits = new ulong[MaxBitsetItems / 64];
+    private HashSet<ushort>? _overflowDiscoveredItems;
 
     /// <summary>Bitmask of discovered <c>BiomeKind</c> values (<c>1u &lt;&lt; (byte)biome</c>).</summary>
-    public uint DiscoveredBiomeMask { get; set; }
+    public uint DiscoveredBiomeMask { get; private set; }
 
     /// <summary>Bitmask of unlocked Codex title IDs (<c>1UL &lt;&lt; titleId</c>).</summary>
-    public ulong UnlockedTitleMask { get; set; }
+    public ulong UnlockedTitleMask { get; private set; }
 
     /// <summary>Cosmetic override for Head armor (<c>0</c> = default, <c>0xFFFF</c> = hidden, else item ID).</summary>
-    public ushort CosmeticHeadId { get; set; }
+    public ushort CosmeticHeadId { get; private set; }
 
     /// <summary>Cosmetic override for Chest armor (<c>0</c> = default, <c>0xFFFF</c> = hidden, else item ID).</summary>
-    public ushort CosmeticChestId { get; set; }
+    public ushort CosmeticChestId { get; private set; }
 
     /// <summary>Cosmetic override for Legs armor (<c>0</c> = default, <c>0xFFFF</c> = hidden, else item ID).</summary>
-    public ushort CosmeticLegsId { get; set; }
+    public ushort CosmeticLegsId { get; private set; }
 
     /// <summary>Cosmetic override for Feet armor (<c>0</c> = default, <c>0xFFFF</c> = hidden, else item ID).</summary>
-    public ushort CosmeticFeetId { get; set; }
+    public ushort CosmeticFeetId { get; private set; }
 
     /// <summary>Equipped Codex title ID (<c>0</c> = none, <c>1..12</c> = title ID).</summary>
-    public ushort EquippedTitleId { get; set; }
+    public ushort EquippedTitleId { get; private set; }
 
     /// <summary>Cached count of distinct monster archetypes with <c>&gt;= 1</c> kill.</summary>
-    public int DistinctMonstersKilled { get; set; }
+    public int DistinctMonstersKilled { get; private set; }
 
     /// <summary>Cached total monster kill count across all archetypes.</summary>
-    public ulong TotalMonsterKills { get; set; }
+    public ulong TotalMonsterKills { get; private set; }
 
     /// <summary>Cached total kills across cavern-native monsters.</summary>
-    public ulong CavernMonsterKills { get; set; }
+    public ulong CavernMonsterKills { get; private set; }
 
     /// <summary>Cached bitmask of distinct boss archetypes slain at least once.</summary>
-    public uint BossesKilledMask { get; set; }
+    public uint BossesKilledMask { get; private set; }
 
     /// <summary>Cached count of distinct discovered items.</summary>
-    public int DiscoveredItemCount { get; set; }
+    public int DiscoveredItemCount { get; private set; }
 
     /// <summary>Cached count of distinct discovered consumable/food items.</summary>
-    public int DiscoveredConsumableCount { get; set; }
+    public int DiscoveredConsumableCount { get; private set; }
 
-    /// <summary>Gets or sets whether this state has unpersisted mutations.</summary>
+    /// <summary>Gets or sets whether this aggregate has unpersisted mutations.</summary>
     public bool IsDirty { get; set; }
 
-    /// <summary>Gets or sets whether initial hydration from <see cref="ICodexStore"/> completed.</summary>
+    /// <summary>Gets or sets whether initial hydration completed.</summary>
     public bool IsHydrated { get; set; }
+
+    internal ReadOnlySpan<uint> KillsByArchetypeSpan => _killsByArchetype;
+    internal ReadOnlySpan<ulong> DiscoveredItemBitsSpan => _discoveredItemBits;
+    internal IReadOnlyCollection<ushort>? OverflowDiscoveredItems => _overflowDiscoveredItems;
+
+    /// <summary>Returns the recorded kill count for <paramref name="archetypeId"/>.</summary>
+    public uint GetKillCount(ushort archetypeId) =>
+        archetypeId < MaxArchetypes ? _killsByArchetype[archetypeId] : 0U;
 
     /// <summary>Returns whether <paramref name="itemId"/> has been discovered.</summary>
     public bool HasDiscoveredItem(uint itemId)
@@ -84,14 +86,69 @@ internal sealed class PlayerCodexState
 
         if (itemId < MaxBitsetItems)
         {
-            return (this.DiscoveredItemBits[itemId >> 6] & (1UL << (int)(itemId & 63U))) != 0UL;
+            return (_discoveredItemBits[itemId >> 6] & (1UL << (int)(itemId & 63U))) != 0UL;
         }
 
-        return itemId <= ushort.MaxValue && this.OverflowDiscoveredItems is not null && this.OverflowDiscoveredItems.Contains((ushort)itemId);
+        return itemId <= ushort.MaxValue && _overflowDiscoveredItems is not null && _overflowDiscoveredItems.Contains((ushort)itemId);
     }
 
-    /// <summary>Marks <paramref name="itemId"/> discovered, returning <see langword="true"/> only on first discovery.</summary>
-    public bool TryMarkItemDiscovered(uint itemId, bool isConsumable)
+    /// <summary>Returns whether <paramref name="titleId"/> is unlocked.</summary>
+    public bool HasUnlockedTitle(ushort titleId) =>
+        titleId is >= 1 and <= CodexTitleEvaluator.TitleCount && (this.UnlockedTitleMask & (1UL << titleId)) != 0UL;
+
+    /// <summary>Records a monster kill, updating counters and returning the new kill count (0 B allocation).</summary>
+    public uint RecordMonsterKill(ushort archetypeId, bool isCavern, bool isBoss, byte bossBit)
+    {
+        if (archetypeId == 0 || archetypeId >= MaxArchetypes)
+        {
+            return 0U;
+        }
+
+        uint previous = _killsByArchetype[archetypeId];
+        uint next = previous == uint.MaxValue ? uint.MaxValue : previous + 1U;
+        _killsByArchetype[archetypeId] = next;
+        if (previous == 0U)
+        {
+            this.DistinctMonstersKilled++;
+        }
+
+        this.TotalMonsterKills++;
+        if (isCavern)
+        {
+            this.CavernMonsterKills++;
+        }
+
+        if (isBoss)
+        {
+            this.BossesKilledMask |= 1u << bossBit;
+        }
+
+        this.IsDirty = true;
+        return next;
+    }
+
+    /// <summary>Marks <paramref name="biome"/> discovered; returns <see langword="true"/> only on first discovery (0 B).</summary>
+    public bool TryDiscoverBiome(BiomeKind biome)
+    {
+        byte idx = (byte)biome;
+        if (idx >= 32)
+        {
+            return false;
+        }
+
+        uint bit = 1u << idx;
+        if ((this.DiscoveredBiomeMask & bit) != 0U)
+        {
+            return false;
+        }
+
+        this.DiscoveredBiomeMask |= bit;
+        this.IsDirty = true;
+        return true;
+    }
+
+    /// <summary>Marks <paramref name="itemId"/> discovered; returns <see langword="true"/> only on first discovery (0 B for &lt; 1024).</summary>
+    public bool TryDiscoverItem(uint itemId, bool isConsumable)
     {
         if (itemId == 0U || itemId > ushort.MaxValue)
         {
@@ -102,17 +159,17 @@ internal sealed class PlayerCodexState
         {
             int word = (int)(itemId >> 6);
             ulong bit = 1UL << (int)(itemId & 63U);
-            if ((this.DiscoveredItemBits[word] & bit) != 0UL)
+            if ((_discoveredItemBits[word] & bit) != 0UL)
             {
                 return false;
             }
 
-            this.DiscoveredItemBits[word] |= bit;
+            _discoveredItemBits[word] |= bit;
         }
         else
         {
-            this.OverflowDiscoveredItems ??= [];
-            if (!this.OverflowDiscoveredItems.Add((ushort)itemId))
+            _overflowDiscoveredItems ??= [];
+            if (!_overflowDiscoveredItems.Add((ushort)itemId))
             {
                 return false;
             }
@@ -124,27 +181,40 @@ internal sealed class PlayerCodexState
             this.DiscoveredConsumableCount++;
         }
 
+        this.IsDirty = true;
         return true;
     }
 
-    /// <summary>Returns whether <paramref name="titleId"/> is unlocked.</summary>
-    public bool HasUnlockedTitle(ushort titleId) =>
-        titleId is >= 1 and <= CodexTitleEvaluator.TitleCount && (this.UnlockedTitleMask & (1UL << titleId)) != 0UL;
+    /// <summary>Re-evaluates all 12 title milestones, returning the lowest newly unlocked title ID (or 0).</summary>
+    public ushort EvaluateUnlockedTitles()
+    {
+        ulong before = this.UnlockedTitleMask;
+        ushort newlyUnlocked = CodexTitleEvaluator.Evaluate(this, out ulong updatedMask);
+        if (updatedMask != before)
+        {
+            this.UnlockedTitleMask = updatedMask;
+            this.IsDirty = true;
+        }
 
-    /// <summary>Gets the cosmetic override ID for <paramref name="slotIndex"/> (<c>0..3</c>).</summary>
-    public ushort GetCosmeticSlot(byte slotIndex) =>
-        slotIndex switch
+        return newlyUnlocked;
+    }
+
+    /// <summary>Updates a cosmetic armor override slot, returning <see langword="true"/> if changed.</summary>
+    public bool TrySetCosmeticSlot(byte slotIndex, ushort targetId)
+    {
+        ushort current = slotIndex switch
         {
             CosmeticSlotIds.HeadSlotIndex => this.CosmeticHeadId,
             CosmeticSlotIds.ChestSlotIndex => this.CosmeticChestId,
             CosmeticSlotIds.LegsSlotIndex => this.CosmeticLegsId,
             CosmeticSlotIds.FeetSlotIndex => this.CosmeticFeetId,
-            _ => CosmeticSlotIds.None,
+            _ => targetId,
         };
+        if (current == targetId)
+        {
+            return false;
+        }
 
-    /// <summary>Sets the cosmetic override ID for <paramref name="slotIndex"/> (<c>0..3</c>).</summary>
-    public void SetCosmeticSlot(byte slotIndex, ushort targetId)
-    {
         switch (slotIndex)
         {
             case CosmeticSlotIds.HeadSlotIndex:
@@ -160,139 +230,80 @@ internal sealed class PlayerCodexState
                 this.CosmeticFeetId = targetId;
                 break;
             default:
-                break;
+                return false;
         }
+
+        this.IsDirty = true;
+        return true;
     }
 
-    /// <summary>Serializes the current state into a <see cref="CharacterCodexRecord"/> for persistence.</summary>
-    public CharacterCodexRecord ToRecord(Guid characterId, DateTimeOffset updatedAtUtc)
+    /// <summary>Updates the equipped Codex title, returning <see langword="true"/> if changed.</summary>
+    public bool TrySetEquippedTitle(ushort titleId)
     {
-        int nonZeroKills = 0;
-        for (int i = 0; i < this.KillsByArchetype.Length; i++)
+        if (this.EquippedTitleId == titleId)
         {
-            if (this.KillsByArchetype[i] > 0U)
-            {
-                nonZeroKills++;
-            }
+            return false;
         }
 
-        byte[] killsBlob = nonZeroKills == 0 ? [] : new byte[nonZeroKills * 6];
-        int kOff = 0;
-        for (int i = 0; i < this.KillsByArchetype.Length; i++)
-        {
-            uint count = this.KillsByArchetype[i];
-            if (count == 0U)
-            {
-                continue;
-            }
-
-            BinaryPrimitives.WriteUInt16LittleEndian(killsBlob.AsSpan(kOff, 2), (ushort)i);
-            BinaryPrimitives.WriteUInt32LittleEndian(killsBlob.AsSpan(kOff + 2, 4), count);
-            kOff += 6;
-        }
-
-        List<ushort> itemIds = [];
-        for (int w = 0; w < this.DiscoveredItemBits.Length; w++)
-        {
-            ulong bits = this.DiscoveredItemBits[w];
-            while (bits != 0UL)
-            {
-                int bit = System.Numerics.BitOperations.TrailingZeroCount(bits);
-                itemIds.Add((ushort)((w << 6) + bit));
-                bits &= bits - 1UL;
-            }
-        }
-
-        if (this.OverflowDiscoveredItems is not null)
-        {
-            foreach (ushort id in this.OverflowDiscoveredItems)
-            {
-                itemIds.Add(id);
-            }
-        }
-
-        byte[] itemsBlob = itemIds.Count == 0 ? [] : new byte[itemIds.Count * 2];
-        for (int i = 0; i < itemIds.Count; i++)
-        {
-            BinaryPrimitives.WriteUInt16LittleEndian(itemsBlob.AsSpan(i * 2, 2), itemIds[i]);
-        }
-
-        return new CharacterCodexRecord(
-            characterId,
-            killsBlob,
-            this.DiscoveredBiomeMask,
-            itemsBlob,
-            this.UnlockedTitleMask,
-            this.CosmeticHeadId,
-            this.CosmeticChestId,
-            this.CosmeticLegsId,
-            this.CosmeticFeetId,
-            this.EquippedTitleId,
-            updatedAtUtc);
+        this.EquippedTitleId = titleId;
+        this.IsDirty = true;
+        return true;
     }
 
-    /// <summary>Applies a loaded <see cref="CharacterCodexRecord"/> into this pre-allocated state.</summary>
-    public void ApplyRecord(
-        CharacterCodexRecord record,
-        bool[] isBossByArchetype,
-        bool[] isCavernByArchetype,
-        byte[] bossBitByArchetype,
-        bool[] isConsumableByItem)
+    internal void ResetForHydration(
+        uint discoveredBiomeMask,
+        ulong unlockedTitleMask,
+        ushort cosmeticHeadId,
+        ushort cosmeticChestId,
+        ushort cosmeticLegsId,
+        ushort cosmeticFeetId,
+        ushort equippedTitleId)
     {
-        Array.Clear(this.KillsByArchetype);
-        Array.Clear(this.DiscoveredItemBits);
-        this.OverflowDiscoveredItems?.Clear();
+        Array.Clear(_killsByArchetype);
+        Array.Clear(_discoveredItemBits);
+        _overflowDiscoveredItems?.Clear();
         this.DistinctMonstersKilled = 0;
         this.TotalMonsterKills = 0UL;
         this.CavernMonsterKills = 0UL;
         this.BossesKilledMask = 0U;
         this.DiscoveredItemCount = 0;
         this.DiscoveredConsumableCount = 0;
-
-        ReadOnlySpan<byte> kills = record.KillsBlob;
-        for (int off = 0; off + 6 <= kills.Length; off += 6)
-        {
-            ushort archetypeId = BinaryPrimitives.ReadUInt16LittleEndian(kills.Slice(off, 2));
-            uint count = BinaryPrimitives.ReadUInt32LittleEndian(kills.Slice(off + 2, 4));
-            if (archetypeId >= MaxArchetypes || count == 0U)
-            {
-                continue;
-            }
-
-            if (this.KillsByArchetype[archetypeId] == 0U)
-            {
-                this.DistinctMonstersKilled++;
-            }
-
-            this.KillsByArchetype[archetypeId] += count;
-            this.TotalMonsterKills += count;
-            if (isCavernByArchetype[archetypeId])
-            {
-                this.CavernMonsterKills += count;
-            }
-
-            if (isBossByArchetype[archetypeId])
-            {
-                this.BossesKilledMask |= 1u << bossBitByArchetype[archetypeId];
-            }
-        }
-
-        ReadOnlySpan<byte> items = record.DiscoveredItemsBlob;
-        for (int off = 0; off + 2 <= items.Length; off += 2)
-        {
-            ushort itemId = BinaryPrimitives.ReadUInt16LittleEndian(items.Slice(off, 2));
-            bool isConsumable = itemId < isConsumableByItem.Length && isConsumableByItem[itemId];
-            _ = this.TryMarkItemDiscovered(itemId, isConsumable);
-        }
-
-        this.DiscoveredBiomeMask = record.DiscoveredBiomeMask;
-        this.UnlockedTitleMask = record.UnlockedTitleMask;
-        this.CosmeticHeadId = record.CosmeticHeadId;
-        this.CosmeticChestId = record.CosmeticChestId;
-        this.CosmeticLegsId = record.CosmeticLegsId;
-        this.CosmeticFeetId = record.CosmeticFeetId;
-        this.EquippedTitleId = record.EquippedTitleId;
+        this.DiscoveredBiomeMask = discoveredBiomeMask;
+        this.UnlockedTitleMask = unlockedTitleMask;
+        this.CosmeticHeadId = cosmeticHeadId;
+        this.CosmeticChestId = cosmeticChestId;
+        this.CosmeticLegsId = cosmeticLegsId;
+        this.CosmeticFeetId = cosmeticFeetId;
+        this.EquippedTitleId = equippedTitleId;
         this.IsDirty = false;
         this.IsHydrated = true;
     }
+
+    internal void SeedLoadedKill(ushort archetypeId, uint count, bool isCavern, bool isBoss, byte bossBit)
+    {
+        if (archetypeId == 0 || archetypeId >= MaxArchetypes || count == 0U)
+        {
+            return;
+        }
+
+        if (_killsByArchetype[archetypeId] == 0U)
+        {
+            this.DistinctMonstersKilled++;
+        }
+
+        _killsByArchetype[archetypeId] += count;
+        this.TotalMonsterKills += count;
+        if (isCavern)
+        {
+            this.CavernMonsterKills += count;
+        }
+
+        if (isBoss)
+        {
+            this.BossesKilledMask |= 1u << bossBit;
+        }
+    }
+
+    internal void MergeRuntimeBiomes(uint runtimeBiomeMask) =>
+        this.DiscoveredBiomeMask |= runtimeBiomeMask;
 }

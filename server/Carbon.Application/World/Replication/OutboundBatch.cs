@@ -88,6 +88,9 @@ internal sealed class OutboundBatch
     /// <summary>Gets the world environment syncs produced by time or weather changes (ADR-065).</summary>
     public List<(ulong ConnectionId, Carbon.Abstractions.World.Snapshots.WorldEnvironmentSnapshot Snapshot)> EnvironmentSyncs { get; } = new(8);
 
+    /// <summary>Gets the codex progress deltas produced during the tick (ADR-079).</summary>
+    public List<OutboundCodexProgress> CodexProgresses { get; } = new(16);
+
     public List<ulong> Recipients { get; } = new(256);
 
     public void Clear()
@@ -127,6 +130,7 @@ internal sealed class OutboundBatch
         this.EnhancementAnnouncements.Clear();
         this.SystemNotices.Clear();
         this.EnvironmentSyncs.Clear();
+        this.CodexProgresses.Clear();
         this.Recipients.Clear();
     }
 }

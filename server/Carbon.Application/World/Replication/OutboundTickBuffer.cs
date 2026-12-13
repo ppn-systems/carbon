@@ -300,6 +300,18 @@ internal sealed class OutboundTickBuffer
                 cc.IsDeconstruction);
         }
 
+        for (int i = 0; i < batch.CodexProgresses.Count; i++)
+        {
+            OutboundCodexProgress progress = batch.CodexProgresses[i];
+            sink.SendCodexProgress(
+                progress.ConnectionId,
+                progress.Kind,
+                progress.TargetId,
+                progress.NewCount,
+                progress.UnlockedTitleMask,
+                progress.NewlyUnlockedTitleId);
+        }
+
         batch.Clear();
     }
 }

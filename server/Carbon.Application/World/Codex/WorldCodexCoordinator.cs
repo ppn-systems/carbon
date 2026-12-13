@@ -1,30 +1,30 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using System.Collections.Concurrent;
 using System.Collections.Generic;
+using System.Numerics;
 using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.World.Codex;
 using Carbon.Abstractions.World.Sinks;
 using Carbon.Application.World.Players;
+using Carbon.Application.World.Replication;
+using Carbon.Application.World.Replication.Messages;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Items;
 using Carbon.Creatures.Definitions;
 using Carbon.Economy;
-using Carbon.Economy.Loot;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
-using Carbon.Items.Definitions;
 using Carbon.Maps.Biomes;
 using Microsoft.Extensions.Logging;
 
 namespace Carbon.Application.World.Codex;
 
 /// <summary>
-/// Authoritative coordinator for per-character Codex tracking, title milestone evaluation,
-/// Cosmetic Wardrobe validation, and <see cref="ICodexStore"/> persistence (ADR-079).
+/// Slim application coordinator for per-character Codex tracking, Cosmetic Wardrobe orchestration,
+/// and <see cref="ICodexStore"/> persistence (ADR-079, SRP).
 /// </summary>
 internal sealed class WorldCodexCoordinator : IWorldCodexService
 {
@@ -33,17 +33,13 @@ internal sealed class WorldCodexCoordinator : IWorldCodexService
     private readonly Lock _gate;
     private readonly PlayerRegistry _players;
     private readonly ICodexStore? _store;
-    private readonly IPlayerStateSink _playerSink;
+    private readonly ICodexOutboundSink _codexSink;
+    private readonly OutboundTickBuffer _outbound;
     private readonly Func<ItemRules> _itemRules;
     private readonly Action<ulong> _broadcastLook;
     private readonly ILogger? _logger;
-    private readonly ConcurrentDictionary<Guid, CharacterCodexRecord>? _sharedCache;
-
-    private readonly bool[] _isBossByArchetype = new bool[PlayerCodexState.MaxArchetypes];
-    private readonly bool[] _isCavernByArchetype = new bool[PlayerCodexState.MaxArchetypes];
-    private readonly byte[] _bossBitByArchetype = new byte[PlayerCodexState.MaxArchetypes];
-    private readonly ushort[]?[] _possibleDropsByArchetype = new ushort[PlayerCodexState.MaxArchetypes][];
-    private readonly bool[] _isConsumableByItem = new bool[PlayerCodexState.MaxBitsetItems];
+    private readonly CodexTransferCache? _transferCache;
+    private readonly CodexCatalogMetadata _metadata = new();
 
     private readonly List<Task> _pendingHydrations = [];
     private readonly Dictionary<Guid, CharacterCodexRecord> _pendingLeaveRecords = new();
@@ -53,122 +49,46 @@ internal sealed class WorldCodexCoordinator : IWorldCodexService
         Lock gate,
         PlayerRegistry players,
         ICodexStore? store,
-        IPlayerStateSink playerSink,
+        ICodexOutboundSink codexSink,
+        OutboundTickBuffer outbound,
         Func<ItemRules> itemRules,
         MonsterCatalog? monsters,
         GameEconomy? economy,
         Action<ulong> broadcastLook,
         ILogger? logger,
-        ConcurrentDictionary<Guid, CharacterCodexRecord>? sharedCache = null)
+        CodexTransferCache? transferCache = null)
     {
         _gate = gate ?? throw new ArgumentNullException(nameof(gate));
         _players = players ?? throw new ArgumentNullException(nameof(players));
         _store = store;
-        _playerSink = playerSink ?? throw new ArgumentNullException(nameof(playerSink));
+        _codexSink = codexSink ?? throw new ArgumentNullException(nameof(codexSink));
+        _outbound = outbound ?? throw new ArgumentNullException(nameof(outbound));
         _itemRules = itemRules ?? throw new ArgumentNullException(nameof(itemRules));
         _broadcastLook = broadcastLook ?? throw new ArgumentNullException(nameof(broadcastLook));
         _logger = logger;
-        _sharedCache = sharedCache;
+        _transferCache = transferCache;
 
-        this.RebuildMetadataTables(monsters, economy, _itemRules().ItemCatalog);
+        _metadata.Rebuild(monsters, economy, _itemRules().ItemCatalog);
     }
 
     /// <summary>Rebuilds precomputed monster/item/drop lookup tables after config reload.</summary>
-    public void RebuildMetadataTables(MonsterCatalog? monsters, GameEconomy? economy, ItemCatalog? items)
-    {
-        Array.Clear(_isBossByArchetype);
-        Array.Clear(_isCavernByArchetype);
-        Array.Clear(_bossBitByArchetype);
-        Array.Clear(_possibleDropsByArchetype);
-        Array.Clear(_isConsumableByItem);
+    public void RebuildMetadata(MonsterCatalog? monsters, GameEconomy? economy, ItemCatalog? items) =>
+        _metadata.Rebuild(monsters, economy, items);
 
-        if (items is not null)
-        {
-            ReadOnlySpan<ItemCatalogEntry> allItems = items.All;
-            for (int i = 0; i < allItems.Length; i++)
-            {
-                ItemCatalogEntry entry = allItems[i];
-                if (entry.Id < PlayerCodexState.MaxBitsetItems && entry.Category == ItemCategory.Consumable)
-                {
-                    _isConsumableByItem[entry.Id] = true;
-                }
-            }
-        }
-
-        if (monsters is null)
-        {
-            return;
-        }
-
-        byte nextBossBit = 0;
-        ReadOnlySpan<MonsterDefinition> defs = monsters.Definitions;
-        for (int i = 0; i < defs.Length; i++)
-        {
-            MonsterDefinition def = defs[i];
-            if (def.ArchetypeId == 0 || def.ArchetypeId >= PlayerCodexState.MaxArchetypes)
-            {
-                continue;
-            }
-
-            if (def.IsBoss)
-            {
-                if (!_isBossByArchetype[def.ArchetypeId] && nextBossBit < 31)
-                {
-                    _bossBitByArchetype[def.ArchetypeId] = nextBossBit++;
-                }
-
-                _isBossByArchetype[def.ArchetypeId] = true;
-            }
-
-            for (int b = 0; b < def.PreferredBiomes.Count; b++)
-            {
-                if (def.PreferredBiomes[b] == BiomeKind.Cavern)
-                {
-                    _isCavernByArchetype[def.ArchetypeId] = true;
-                    break;
-                }
-            }
-
-            if (economy is not null && !string.IsNullOrWhiteSpace(def.LootTableId) &&
-                economy.Loot.TryGet(def.LootTableId, out LootTable? table) && table is not null)
-            {
-                HashSet<ushort> distinctDrops = [];
-                ReadOnlySpan<LootEntry> guaranteed = table.Guaranteed;
-                for (int g = 0; g < guaranteed.Length; g++)
-                {
-                    if (guaranteed[g].ItemId is > 0U and <= ushort.MaxValue)
-                    {
-                        _ = distinctDrops.Add((ushort)guaranteed[g].ItemId);
-                    }
-                }
-
-                ReadOnlySpan<LootEntry> weighted = table.Weighted;
-                for (int w = 0; w < weighted.Length; w++)
-                {
-                    if (weighted[w].ItemId is > 0U and <= ushort.MaxValue)
-                    {
-                        _ = distinctDrops.Add((ushort)weighted[w].ItemId);
-                    }
-                }
-
-                if (distinctDrops.Count > 0)
-                {
-                    ushort[] sorted = new ushort[distinctDrops.Count];
-                    distinctDrops.CopyTo(sorted);
-                    Array.Sort(sorted);
-                    _possibleDropsByArchetype[def.ArchetypeId] = sorted;
-                }
-            }
-        }
-    }
-
-    /// <summary>Starts async hydration for <paramref name="player"/> when entering the world.</summary>
-    public void OnPlayerEntered(PlayerState player, BiomeKind spawnBiome)
+    /// <summary>Seeds initial biome/inventory codex state for <paramref name="player"/> under <c>_gate</c>.</summary>
+    public void SeedEntryStateLocked(PlayerState player, BiomeKind spawnBiome)
     {
         ArgumentNullException.ThrowIfNull(player);
 
-        // Seed starting biome and any items currently in inventory/equipment.
-        this.SeedInventoryAndBiomeLocked(player, spawnBiome);
+        _ = player.Codex.TryDiscoverBiome(spawnBiome);
+        this.SeedInventoryItemsLocked(player);
+        _ = player.Codex.EvaluateUnlockedTitles();
+    }
+
+    /// <summary>Starts async hydration for <paramref name="player"/> after <c>TryEnterWorld</c> releases <c>_gate</c>.</summary>
+    public void StartHydration(PlayerState player)
+    {
+        ArgumentNullException.ThrowIfNull(player);
 
         Task hydration = this.HydratePlayerAsync(player);
         lock (_pendingHydrations)
@@ -198,97 +118,60 @@ internal sealed class WorldCodexCoordinator : IWorldCodexService
     /// <summary>Zero-allocation monster kill hook called under <c>_gate</c>.</summary>
     public void RecordMonsterKillLocked(PlayerState killer, ushort archetypeId)
     {
-        if (archetypeId == 0 || archetypeId >= PlayerCodexState.MaxArchetypes)
+        uint next = killer.Codex.RecordMonsterKill(
+            archetypeId,
+            _metadata.IsCavern(archetypeId),
+            _metadata.IsBoss(archetypeId),
+            _metadata.GetBossBit(archetypeId));
+        if (next == 0U)
         {
             return;
         }
 
-        PlayerCodexState codex = killer.Codex;
-        uint previous = codex.KillsByArchetype[archetypeId];
-        uint next = previous == uint.MaxValue ? uint.MaxValue : previous + 1U;
-        codex.KillsByArchetype[archetypeId] = next;
-        if (previous == 0U)
-        {
-            codex.DistinctMonstersKilled++;
-        }
-
-        codex.TotalMonsterKills++;
-        if (_isCavernByArchetype[archetypeId])
-        {
-            codex.CavernMonsterKills++;
-        }
-
-        if (_isBossByArchetype[archetypeId])
-        {
-            codex.BossesKilledMask |= 1u << _bossBitByArchetype[archetypeId];
-        }
-
-        ushort newlyUnlockedTitle = CodexTitleEvaluator.Evaluate(codex);
-        codex.IsDirty = true;
-
-        _playerSink.SendCodexProgress(
+        ushort newlyUnlockedTitle = killer.Codex.EvaluateUnlockedTitles();
+        _outbound.Pending.CodexProgresses.Add(new OutboundCodexProgress(
             killer.Session.ConnectionId,
             CodexProgressKind.MonsterKill,
             archetypeId,
             next,
-            codex.UnlockedTitleMask,
-            newlyUnlockedTitle);
+            killer.Codex.UnlockedTitleMask,
+            newlyUnlockedTitle));
     }
 
     /// <summary>Zero-allocation biome discovery hook called under <c>_gate</c>.</summary>
     public void RecordBiomeLocked(PlayerState player, BiomeKind biome)
     {
-        byte idx = (byte)biome;
-        if (idx >= 32)
+        if (!player.Codex.TryDiscoverBiome(biome))
         {
             return;
         }
 
-        uint bit = 1u << idx;
-        PlayerCodexState codex = player.Codex;
-        if ((codex.DiscoveredBiomeMask & bit) != 0U)
-        {
-            return;
-        }
-
-        codex.DiscoveredBiomeMask |= bit;
-        ushort newlyUnlockedTitle = CodexTitleEvaluator.Evaluate(codex);
-        codex.IsDirty = true;
-
-        _playerSink.SendCodexProgress(
+        ushort newlyUnlockedTitle = player.Codex.EvaluateUnlockedTitles();
+        _outbound.Pending.CodexProgresses.Add(new OutboundCodexProgress(
             player.Session.ConnectionId,
             CodexProgressKind.BiomeDiscovered,
-            idx,
+            (byte)biome,
             1U,
-            codex.UnlockedTitleMask,
-            newlyUnlockedTitle);
+            player.Codex.UnlockedTitleMask,
+            newlyUnlockedTitle));
     }
 
     /// <summary>Zero-allocation item discovery hook called under <c>_gate</c>.</summary>
     public void RecordItemDiscoveredLocked(PlayerState player, uint itemId)
     {
-        if (itemId == 0U || itemId > ushort.MaxValue)
+        if (!player.Codex.TryDiscoverItem(itemId, _metadata.IsConsumable(itemId)))
         {
             return;
         }
 
-        PlayerCodexState codex = player.Codex;
-        bool isConsumable = itemId < _isConsumableByItem.Length && _isConsumableByItem[itemId];
-        if (!codex.TryMarkItemDiscovered(itemId, isConsumable))
-        {
-            return;
-        }
-
-        ushort newlyUnlockedTitle = CodexTitleEvaluator.Evaluate(codex);
-        codex.IsDirty = true;
-
-        _playerSink.SendCodexProgress(
+        ushort newlyUnlockedTitle = player.Codex.EvaluateUnlockedTitles();
+        _outbound.Pending.CodexProgresses.Add(new OutboundCodexProgress(
             player.Session.ConnectionId,
             CodexProgressKind.ItemDiscovered,
             (ushort)itemId,
             1U,
-            codex.UnlockedTitleMask,
-            newlyUnlockedTitle);
+            player.Codex.UnlockedTitleMask,
+            newlyUnlockedTitle));
     }
 
     /// <inheritdoc/>
@@ -302,6 +185,7 @@ internal sealed class WorldCodexCoordinator : IWorldCodexService
         _ = ct;
         WorldCodexOutcome outcome;
         bool broadcastLook = false;
+
         lock (_gate)
         {
             if (!_players.TryGetByConnection(connectionId, out PlayerState? player) || player is null)
@@ -309,7 +193,6 @@ internal sealed class WorldCodexCoordinator : IWorldCodexService
                 return ValueTask.FromResult(WorldCodexOutcome.Failed(OpStatus.NotFound));
             }
 
-            // Ensure any items currently in bag/equipment are recorded as discovered.
             this.SeedInventoryItemsLocked(player);
 
             switch (action)
@@ -319,12 +202,22 @@ internal sealed class WorldCodexCoordinator : IWorldCodexService
                     break;
 
                 case CodexActionKind.EquipCosmetic:
-                    OpStatus equipStatus = this.TryApplyCosmeticSlotLocked(player, slotIndex, targetId, out broadcastLook);
+                    OpStatus equipStatus = CodexWardrobePolicy.ValidateCosmeticEquip(player, slotIndex, targetId, _itemRules().ItemCatalog);
+                    if (equipStatus == OpStatus.Ok)
+                    {
+                        broadcastLook = player.Codex.TrySetCosmeticSlot(slotIndex, targetId);
+                    }
+
                     outcome = this.BuildOutcomeLocked(player, equipStatus);
                     break;
 
                 case CodexActionKind.EquipTitle:
-                    OpStatus titleStatus = this.TryApplyTitleLocked(player, targetId, out broadcastLook);
+                    OpStatus titleStatus = CodexWardrobePolicy.ValidateTitleEquip(player, targetId);
+                    if (titleStatus == OpStatus.Ok)
+                    {
+                        broadcastLook = player.Codex.TrySetEquippedTitle(targetId);
+                    }
+
                     outcome = this.BuildOutcomeLocked(player, titleStatus);
                     break;
 
@@ -342,12 +235,12 @@ internal sealed class WorldCodexCoordinator : IWorldCodexService
         return ValueTask.FromResult(outcome);
     }
 
-    /// <summary>Snapshots a leaving/transferring player's codex into the shared cache and stages persistence if dirty.</summary>
+    /// <summary>Snapshots a leaving/transferring player's codex into the transfer cache and stages persistence if dirty.</summary>
     public void OnPlayerRemovedLocked(PlayerState state)
     {
         ArgumentNullException.ThrowIfNull(state);
-        CharacterCodexRecord snap = state.Codex.ToRecord(state.SourceCharacter.Id, DateTimeOffset.UtcNow);
-        _sharedCache?[state.SourceCharacter.Id] = snap;
+        CharacterCodexRecord snap = CodexBinaryCodec.Serialize(state.SourceCharacter.Id, state.Codex, DateTimeOffset.UtcNow);
+        _transferCache?.Store(snap);
 
         if (state.Codex.IsDirty)
         {
@@ -385,9 +278,8 @@ internal sealed class WorldCodexCoordinator : IWorldCodexService
                 PlayerState player = kvp.Value;
                 if (player.Codex.IsDirty)
                 {
-                    CharacterCodexRecord snap = player.Codex.ToRecord(player.SourceCharacter.Id, now);
-                    _sharedCache?[player.SourceCharacter.Id] = snap;
-
+                    CharacterCodexRecord snap = CodexBinaryCodec.Serialize(player.SourceCharacter.Id, player.Codex, now);
+                    _transferCache?.Store(snap);
                     dirty.Add(snap);
                     states.Add(player.Codex);
                     player.Codex.IsDirty = false;
@@ -443,7 +335,7 @@ internal sealed class WorldCodexCoordinator : IWorldCodexService
                 {
                     if (kvp.Value.SourceCharacter.Id == characterId && kvp.Value.Codex.IsDirty)
                     {
-                        toFlush = kvp.Value.Codex.ToRecord(characterId, DateTimeOffset.UtcNow);
+                        toFlush = CodexBinaryCodec.Serialize(characterId, kvp.Value.Codex, DateTimeOffset.UtcNow);
                         onlineState = kvp.Value.Codex;
                         onlineState.IsDirty = false;
                         break;
@@ -457,8 +349,7 @@ internal sealed class WorldCodexCoordinator : IWorldCodexService
             return;
         }
 
-        _sharedCache?[characterId] = toFlush;
-
+        _transferCache?.Store(toFlush);
         if (_store is null)
         {
             return;
@@ -491,16 +382,16 @@ internal sealed class WorldCodexCoordinator : IWorldCodexService
         try
         {
             CharacterCodexRecord? loaded = null;
-            if (_sharedCache is not null && _sharedCache.TryGetValue(player.SourceCharacter.Id, out CharacterCodexRecord? cached))
+            if (_transferCache is not null && _transferCache.TryGet(player.SourceCharacter.Id, out CharacterCodexRecord? cached))
             {
                 loaded = cached;
             }
             else if (_store is not null)
             {
                 loaded = await _store.LoadAsync(player.SourceCharacter.Id).ConfigureAwait(false);
-                if (loaded is not null && _sharedCache is not null)
+                if (loaded is not null)
                 {
-                    _sharedCache[player.SourceCharacter.Id] = loaded;
+                    _transferCache?.Store(loaded);
                 }
             }
 
@@ -519,10 +410,10 @@ internal sealed class WorldCodexCoordinator : IWorldCodexService
                 {
                     uint runtimeBiomes = player.Codex.DiscoveredBiomeMask;
                     bool hadDirty = player.Codex.IsDirty;
-                    player.Codex.ApplyRecord(loaded, _isBossByArchetype, _isCavernByArchetype, _bossBitByArchetype, _isConsumableByItem);
-                    player.Codex.DiscoveredBiomeMask |= runtimeBiomes;
+                    CodexBinaryCodec.DeserializeInto(loaded, player.Codex, _metadata);
+                    player.Codex.MergeRuntimeBiomes(runtimeBiomes);
                     this.SeedInventoryItemsLocked(player);
-                    _ = CodexTitleEvaluator.Evaluate(player.Codex);
+                    _ = player.Codex.EvaluateUnlockedTitles();
                     player.Codex.IsDirty = hadDirty || player.Codex.DiscoveredBiomeMask != loaded.DiscoveredBiomeMask;
 
                     lookChanged = player.Codex.CosmeticHeadId != 0 ||
@@ -544,24 +435,12 @@ internal sealed class WorldCodexCoordinator : IWorldCodexService
                 _broadcastLook(player.Session.ConnectionId);
             }
 
-            _playerSink.SendCodexStatus(player.Session.ConnectionId, in syncSnapshot);
+            _codexSink.SendCodexStatus(player.Session.ConnectionId, in syncSnapshot);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
             _logger?.LogWarning(ex, "Failed to hydrate codex for character {CharacterId}", player.SourceCharacter.Id);
         }
-    }
-
-    private void SeedInventoryAndBiomeLocked(PlayerState player, BiomeKind spawnBiome)
-    {
-        byte biomeIdx = (byte)spawnBiome;
-        if (biomeIdx < 32)
-        {
-            player.Codex.DiscoveredBiomeMask |= 1u << biomeIdx;
-        }
-
-        this.SeedInventoryItemsLocked(player);
-        _ = CodexTitleEvaluator.Evaluate(player.Codex);
     }
 
     private void SeedInventoryItemsLocked(PlayerState player)
@@ -570,99 +449,24 @@ internal sealed class WorldCodexCoordinator : IWorldCodexService
         for (int i = 0; i < slots.Length; i++)
         {
             uint itemId = slots[i].ItemId;
-            if (itemId == 0U || itemId > ushort.MaxValue)
+            if (itemId is > 0U and <= ushort.MaxValue)
             {
-                continue;
-            }
-
-            bool isConsumable = itemId < _isConsumableByItem.Length && _isConsumableByItem[itemId];
-            if (player.Codex.TryMarkItemDiscovered(itemId, isConsumable))
-            {
-                player.Codex.IsDirty = true;
+                _ = player.Codex.TryDiscoverItem(itemId, _metadata.IsConsumable(itemId));
             }
         }
-    }
-
-    private OpStatus TryApplyCosmeticSlotLocked(PlayerState player, byte slotIndex, ushort targetId, out bool changed)
-    {
-        changed = false;
-        if (slotIndex >= CosmeticSlotIds.SlotCount)
-        {
-            return OpStatus.Invalid;
-        }
-
-        if (targetId != CosmeticSlotIds.None && targetId != CosmeticSlotIds.Hidden)
-        {
-            EquipmentSlotKind expectedSlot = slotIndex switch
-            {
-                CosmeticSlotIds.HeadSlotIndex => EquipmentSlotKind.Head,
-                CosmeticSlotIds.ChestSlotIndex => EquipmentSlotKind.Chest,
-                CosmeticSlotIds.LegsSlotIndex => EquipmentSlotKind.Legs,
-                CosmeticSlotIds.FeetSlotIndex => EquipmentSlotKind.Feet,
-                _ => EquipmentSlotKind.None,
-            };
-
-            if (!_itemRules().ItemCatalog.TryGet(targetId, out ItemCatalogEntry? item) ||
-                item is null ||
-                item.EquipSlot != expectedSlot)
-            {
-                return OpStatus.Invalid;
-            }
-
-            if (!player.IsCreative && !player.Codex.HasDiscoveredItem(targetId))
-            {
-                return OpStatus.Forbidden;
-            }
-        }
-
-        if (player.Codex.GetCosmeticSlot(slotIndex) == targetId)
-        {
-            return OpStatus.Ok;
-        }
-
-        player.Codex.SetCosmeticSlot(slotIndex, targetId);
-        player.Codex.IsDirty = true;
-        changed = true;
-        return OpStatus.Ok;
-    }
-
-    private OpStatus TryApplyTitleLocked(PlayerState player, ushort titleId, out bool changed)
-    {
-        changed = false;
-        if (titleId != 0)
-        {
-            if (titleId > CodexTitleEvaluator.TitleCount)
-            {
-                return OpStatus.Invalid;
-            }
-
-            if (!player.IsCreative && !player.Codex.HasUnlockedTitle(titleId))
-            {
-                return OpStatus.Forbidden;
-            }
-        }
-
-        if (player.Codex.EquippedTitleId == titleId)
-        {
-            return OpStatus.Ok;
-        }
-
-        player.Codex.EquippedTitleId = titleId;
-        player.Codex.IsDirty = true;
-        changed = true;
-        return OpStatus.Ok;
     }
 
     private WorldCodexOutcome BuildOutcomeLocked(PlayerState player, OpStatus status)
     {
         PlayerCodexState codex = player.Codex;
         bool isCreative = player.IsCreative;
+        ReadOnlySpan<uint> killsSpan = codex.KillsByArchetypeSpan;
 
         int killEntries = 0;
         int dropEntries = 0;
-        for (int i = 0; i < codex.KillsByArchetype.Length; i++)
+        for (int i = 0; i < killsSpan.Length; i++)
         {
-            uint kills = codex.KillsByArchetype[i];
+            uint kills = killsSpan[i];
             if (kills > 0U)
             {
                 killEntries++;
@@ -670,8 +474,8 @@ internal sealed class WorldCodexCoordinator : IWorldCodexService
 
             bool tier3Unlocked = isCreative ||
                                  kills >= BestiaryTier3Kills ||
-                                 (_isBossByArchetype[i] && kills >= 1U);
-            if (tier3Unlocked && _possibleDropsByArchetype[i] is { } drops)
+                                 (_metadata.IsBoss((ushort)i) && kills >= 1U);
+            if (tier3Unlocked && _metadata.GetPossibleDrops((ushort)i) is { } drops)
             {
                 dropEntries += drops.Length;
             }
@@ -684,9 +488,9 @@ internal sealed class WorldCodexCoordinator : IWorldCodexService
 
         int kIdx = 0;
         int dIdx = 0;
-        for (int i = 0; i < codex.KillsByArchetype.Length; i++)
+        for (int i = 0; i < killsSpan.Length; i++)
         {
-            uint kills = codex.KillsByArchetype[i];
+            uint kills = killsSpan[i];
             if (kills > 0U)
             {
                 archetypeIds[kIdx] = (ushort)i;
@@ -696,8 +500,8 @@ internal sealed class WorldCodexCoordinator : IWorldCodexService
 
             bool tier3Unlocked = isCreative ||
                                  kills >= BestiaryTier3Kills ||
-                                 (_isBossByArchetype[i] && kills >= 1U);
-            if (tier3Unlocked && _possibleDropsByArchetype[i] is { } drops)
+                                 (_metadata.IsBoss((ushort)i) && kills >= 1U);
+            if (tier3Unlocked && _metadata.GetPossibleDrops((ushort)i) is { } drops)
             {
                 for (int d = 0; d < drops.Length; d++)
                 {
@@ -716,20 +520,21 @@ internal sealed class WorldCodexCoordinator : IWorldCodexService
         else
         {
             List<ushort> itemsList = new(codex.DiscoveredItemCount);
-            for (int w = 0; w < codex.DiscoveredItemBits.Length; w++)
+            ReadOnlySpan<ulong> bitWords = codex.DiscoveredItemBitsSpan;
+            for (int w = 0; w < bitWords.Length; w++)
             {
-                ulong bits = codex.DiscoveredItemBits[w];
+                ulong bits = bitWords[w];
                 while (bits != 0UL)
                 {
-                    int bit = System.Numerics.BitOperations.TrailingZeroCount(bits);
+                    int bit = BitOperations.TrailingZeroCount(bits);
                     itemsList.Add((ushort)((w << 6) + bit));
                     bits &= bits - 1UL;
                 }
             }
 
-            if (codex.OverflowDiscoveredItems is not null)
+            if (codex.OverflowDiscoveredItems is { } overflow)
             {
-                foreach (ushort id in codex.OverflowDiscoveredItems)
+                foreach (ushort id in overflow)
                 {
                     itemsList.Add(id);
                 }

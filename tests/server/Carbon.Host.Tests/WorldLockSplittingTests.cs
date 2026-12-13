@@ -222,6 +222,12 @@ public sealed class WorldLockSplittingTests(ITestOutputHelper output)
 
         public void SendPlayerOxygen(ulong connectionId, in PlayerOxygenSnapshot oxygen) => this.ProbeWorldLockReleased();
 
+        public void SendCodexStatus(ulong connectionId, in Carbon.Abstractions.World.Codex.WorldCodexOutcome snapshot) =>
+            this.ProbeWorldLockReleased();
+
+        public void SendCodexProgress(ulong connectionId, Carbon.Contracts.Items.CodexProgressKind kind, ushort targetId, uint newCount, ulong unlockedTitleMask, ushort newlyUnlockedTitleId) =>
+            this.ProbeWorldLockReleased();
+
         public void SendWalletSync(ulong connectionId, long gold, long diamonds, ulong sequence) => this.ProbeWorldLockReleased();
 
         public void SendTraderStock(ulong connectionId, in TraderStockSnapshot stock) => this.ProbeWorldLockReleased();

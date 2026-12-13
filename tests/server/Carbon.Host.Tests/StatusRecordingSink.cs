@@ -105,6 +105,14 @@ internal sealed class StatusRecordingSink : IWorldOutboundSink
     {
     }
 
+    public void SendCodexStatus(ulong connectionId, in Carbon.Abstractions.World.Codex.WorldCodexOutcome snapshot)
+    {
+    }
+
+    public void SendCodexProgress(ulong connectionId, Carbon.Contracts.Items.CodexProgressKind kind, ushort targetId, uint newCount, ulong unlockedTitleMask, ushort newlyUnlockedTitleId)
+    {
+    }
+
     public void SendTraderStock(ulong connectionId, in TraderStockSnapshot stock)
     {
     }

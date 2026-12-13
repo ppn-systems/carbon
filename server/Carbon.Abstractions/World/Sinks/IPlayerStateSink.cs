@@ -1,10 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using Carbon.Abstractions.World.Codex;
 using Carbon.Abstractions.World.Snapshots;
 using Carbon.Contracts.Common;
-using Carbon.Contracts.Items;
 
 namespace Carbon.Abstractions.World.Sinks;
 
@@ -40,14 +38,4 @@ public interface IPlayerStateSink
     /// Sends the owner's swim state and oxygen (ADR-032 D12), only when they change.
     /// </summary>
     void SendPlayerOxygen(ulong connectionId, in PlayerOxygenSnapshot oxygen);
-
-    /// <summary>
-    /// Sends the owning player's full Codex &amp; Cosmetic Wardrobe snapshot (ADR-079).
-    /// </summary>
-    void SendCodexStatus(ulong connectionId, in WorldCodexOutcome snapshot) { }
-
-    /// <summary>
-    /// Sends a scalar-only live Codex discovery or kill progress update to the owning player (ADR-079).
-    /// </summary>
-    void SendCodexProgress(ulong connectionId, CodexProgressKind kind, ushort targetId, uint newCount, ulong unlockedTitleMask, ushort newlyUnlockedTitleId) { }
 }

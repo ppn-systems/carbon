@@ -2270,6 +2270,14 @@ public sealed class AuthoritativeWorldMultiplayerTests
         {
         }
 
+        public void SendCodexStatus(ulong connectionId, in Carbon.Abstractions.World.Codex.WorldCodexOutcome snapshot)
+        {
+        }
+
+        public void SendCodexProgress(ulong connectionId, Carbon.Contracts.Items.CodexProgressKind kind, ushort targetId, uint newCount, ulong unlockedTitleMask, ushort newlyUnlockedTitleId)
+        {
+        }
+
         public void SendCommandTree(ulong connectionId, string[] entries)
         {
         }

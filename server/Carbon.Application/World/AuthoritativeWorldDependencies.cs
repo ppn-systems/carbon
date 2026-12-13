@@ -1,8 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using System.Collections.Concurrent;
 using Carbon.Abstractions.Persistence;
+using Carbon.Application.World.Codex;
 using Carbon.Abstractions.World;
 using Carbon.Application.World.Entropy;
 using Carbon.Combat.Statuses.Config;
@@ -107,7 +107,7 @@ public sealed record AuthoritativeWorldDependencies
     public ICodexStore? CodexStore { get; init; }
 
     /// <summary>Gets the optional shared cross-world Codex cache so zone transfers preserve state immediately (ADR-079).</summary>
-    public ConcurrentDictionary<Guid, CharacterCodexRecord>? SharedCodexCache { get; init; }
+    public CodexTransferCache? SharedCodexCache { get; init; }
 
     /// <summary>Gets the optional skill registry loaded from <c>skills.json</c> (defaults to embedded).</summary>
     public DefinitionRegistry<ushort, SkillDefinition>? Skills { get; init; }

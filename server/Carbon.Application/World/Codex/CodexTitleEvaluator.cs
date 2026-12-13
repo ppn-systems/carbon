@@ -14,10 +14,10 @@ internal static class CodexTitleEvaluator
     public const ushort TitleCount = 12;
 
     /// <summary>
-    /// Evaluates all 12 title milestone predicates against <paramref name="codex"/> and sets newly unlocked bits.
+    /// Evaluates all 12 title milestone predicates against <paramref name="codex"/>.
     /// </summary>
     /// <returns>The lowest newly unlocked title ID (<c>1..12</c>), or <c>0</c> if none unlocked.</returns>
-    public static ushort Evaluate(PlayerCodexState codex)
+    public static ushort Evaluate(PlayerCodexState codex, out ulong updatedMask)
     {
         int biomeCount = BitOperations.PopCount(codex.DiscoveredBiomeMask);
         bool hasCavernBiome = (codex.DiscoveredBiomeMask & (1u << (byte)BiomeKind.Cavern)) != 0;
@@ -85,7 +85,7 @@ internal static class CodexTitleEvaluator
             next |= 1UL << 12;
         }
 
-        codex.UnlockedTitleMask = next;
+        updatedMask = next;
         ulong added = next & ~before;
         if (added == 0UL)
         {

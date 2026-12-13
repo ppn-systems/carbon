@@ -22,6 +22,7 @@ public interface IWorldOutboundSink :
     IPlayerTradeOutboundSink,
     IChatOutboundSink,
     ICommandOutboundSink,
-    IWorldEnvironmentSink
+    IWorldEnvironmentSink,
+    ICodexOutboundSink
 {
 }

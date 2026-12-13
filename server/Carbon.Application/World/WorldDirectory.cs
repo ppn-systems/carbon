@@ -12,6 +12,7 @@ using Carbon.Abstractions.World;
 using Carbon.Abstractions.World.Codex;
 using Carbon.Abstractions.World.Commerce;
 using Carbon.Application.Bounties;
+using Carbon.Application.World.Codex;
 using Carbon.Application.World.FastTravel;
 using Carbon.Combat.Statuses.Config;
 using Carbon.Contracts.Common;
@@ -56,7 +57,7 @@ public sealed class WorldDirectory : IAuthoritativeWorld, IWorldZoneTransferServ
     private readonly WorldDirectoryCodexRouter _codexRouter;
     private readonly WorldFastTravelRouter _fastTravelRouter;
     private readonly BountyService? _sharedBounties;
-    private readonly ConcurrentDictionary<Guid, CharacterCodexRecord> _sharedCodexCache = new();
+    private readonly CodexTransferCache _sharedCodexCache = new();
     private readonly Carbon.Creatures.Definitions.MonsterCatalog? _sharedCreatureCatalog;
     private readonly string _defaultWorldId;
     private readonly IReadOnlyList<string> _worldIds;

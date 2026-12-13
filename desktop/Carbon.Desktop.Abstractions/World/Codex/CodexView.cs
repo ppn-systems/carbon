@@ -2,6 +2,7 @@
 
 using System;
 using System.Collections.Generic;
+using Carbon.Contracts.Items;
 using Carbon.Maps.Biomes;
 
 namespace Carbon.Desktop.Abstractions.World.Codex;
@@ -102,4 +103,32 @@ public sealed class CodexView
     /// <summary>Gets the server-unlocked Tier-3 possible drop item IDs for <paramref name="archetypeId"/>.</summary>
     public ReadOnlySpan<ushort> GetUnlockedDrops(ushort archetypeId) =>
         _unlockedDropsByArchetype.TryGetValue(archetypeId, out ushort[]? drops) ? drops : ReadOnlySpan<ushort>.Empty;
+
+    /// <summary>Gets whether the Head armor slot has a cosmetic override active.</summary>
+    public bool IsHeadOverridden => this.CosmeticHeadId != CosmeticSlotIds.None;
+
+    /// <summary>Gets whether the Chest armor slot has a cosmetic override active.</summary>
+    public bool IsChestOverridden => this.CosmeticChestId != CosmeticSlotIds.None;
+
+    /// <summary>Gets whether the Legs armor slot has a cosmetic override active.</summary>
+    public bool IsLegsOverridden => this.CosmeticLegsId != CosmeticSlotIds.None;
+
+    /// <summary>Gets whether the Feet armor slot has a cosmetic override active.</summary>
+    public bool IsFeetOverridden => this.CosmeticFeetId != CosmeticSlotIds.None;
+
+    /// <summary>Resolves the visual Head armor item ID from <paramref name="equippedHeadId"/> and this wardrobe override.</summary>
+    public ushort ResolveHeadItemId(ushort equippedHeadId) =>
+        CosmeticSlotIds.ResolveVisualItemId(equippedHeadId, this.CosmeticHeadId);
+
+    /// <summary>Resolves the visual Chest armor item ID from <paramref name="equippedChestId"/> and this wardrobe override.</summary>
+    public ushort ResolveChestItemId(ushort equippedChestId) =>
+        CosmeticSlotIds.ResolveVisualItemId(equippedChestId, this.CosmeticChestId);
+
+    /// <summary>Resolves the visual Legs armor item ID from <paramref name="equippedLegsId"/> and this wardrobe override.</summary>
+    public ushort ResolveLegsItemId(ushort equippedLegsId) =>
+        CosmeticSlotIds.ResolveVisualItemId(equippedLegsId, this.CosmeticLegsId);
+
+    /// <summary>Resolves the visual Feet armor item ID from <paramref name="equippedFeetId"/> and this wardrobe override.</summary>
+    public ushort ResolveFeetItemId(ushort equippedFeetId) =>
+        CosmeticSlotIds.ResolveVisualItemId(equippedFeetId, this.CosmeticFeetId);
 }

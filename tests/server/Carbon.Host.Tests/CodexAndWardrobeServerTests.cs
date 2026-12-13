@@ -196,21 +196,51 @@ public sealed class CodexAndWardrobeServerTests
     public void CodexTitleEvaluator_UnlocksMilestonesDeterministically()
     {
         PlayerCodexState state = new();
-        CodexTitleEvaluator.Evaluate(state).Should().Be(0);
+        state.EvaluateUnlockedTitles().Should().Be(0);
 
         // Explore 4 biomes -> unlocks title 1.
-        state.DiscoveredBiomeMask = (1u << 0)
-            | (1u << 1)
-            | (1u << 2)
-            | (1u << (byte)BiomeKind.Cavern);
-        CodexTitleEvaluator.Evaluate(state).Should().Be(1);
+        _ = state.TryDiscoverBiome(BiomeKind.LushPlains);
+        _ = state.TryDiscoverBiome(BiomeKind.AncientForest);
+        _ = state.TryDiscoverBiome(BiomeKind.DuneDesert);
+        _ = state.TryDiscoverBiome(BiomeKind.Cavern);
+        state.EvaluateUnlockedTitles().Should().Be(1);
 
         // 25 cavern kills -> unlocks title 7 (Cavern Delver).
-        state.CavernMonsterKills = 25;
-        CodexTitleEvaluator.Evaluate(state).Should().Be(7);
+        for (int i = 0; i < 25; i++)
+        {
+            _ = state.RecordMonsterKill(134, isCavern: true, isBoss: false, bossBit: 0);
+        }
+
+        state.EvaluateUnlockedTitles().Should().Be(7);
 
         // 1 boss kill -> unlocks title 9 (Boss Vanquisher).
-        state.BossesKilledMask = 1u;
-        CodexTitleEvaluator.Evaluate(state).Should().Be(9);
+        _ = state.RecordMonsterKill(117, isCavern: false, isBoss: true, bossBit: 0);
+        state.EvaluateUnlockedTitles().Should().Be(9);
+    }
+
+    [Fact]
+    public void CodexBinaryCodec_RoundTripsPlayerCodexState()
+    {
+        PlayerCodexState source = new();
+        _ = source.TryDiscoverBiome(BiomeKind.Cavern);
+        _ = source.RecordMonsterKill(134, isCavern: true, isBoss: false, bossBit: 0);
+        _ = source.RecordMonsterKill(134, isCavern: true, isBoss: false, bossBit: 0);
+        _ = source.TryDiscoverItem(201, isConsumable: false);
+        _ = source.EvaluateUnlockedTitles();
+        _ = source.TrySetCosmeticSlot(CosmeticSlotIds.HeadSlotIndex, CosmeticSlotIds.Hidden);
+        _ = source.TrySetEquippedTitle(1);
+
+        Guid charId = Guid.NewGuid();
+        CharacterCodexRecord record = CodexBinaryCodec.Serialize(charId, source, DateTimeOffset.UtcNow);
+
+        PlayerCodexState restored = new();
+        CodexCatalogMetadata metadata = new();
+        CodexBinaryCodec.DeserializeInto(record, restored, metadata);
+
+        restored.GetKillCount(134).Should().Be(2U);
+        restored.DiscoveredBiomeMask.Should().Be(source.DiscoveredBiomeMask);
+        restored.HasDiscoveredItem(201).Should().BeTrue();
+        restored.CosmeticHeadId.Should().Be(CosmeticSlotIds.Hidden);
+        restored.EquippedTitleId.Should().Be(1);
     }
 }

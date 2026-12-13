@@ -4,7 +4,6 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Numerics;
-using Carbon.Contracts.Items;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Codex;
@@ -234,10 +233,10 @@ internal sealed class InventoryModalWidget(HudUiState state)
                 ushort rawLegs = PlayerInventoryLayout.LegsSlot < slots.Length ? (ushort)slots[PlayerInventoryLayout.LegsSlot].ItemId : (ushort)0;
                 ushort rawFeet = PlayerInventoryLayout.FeetSlot < slots.Length ? (ushort)slots[PlayerInventoryLayout.FeetSlot].ItemId : (ushort)0;
                 VisualEquipmentLoadout loadout = new(
-                    CosmeticSlotIds.ResolveVisualItemId(rawHead, codex.CosmeticHeadId),
-                    CosmeticSlotIds.ResolveVisualItemId(rawChest, codex.CosmeticChestId),
-                    CosmeticSlotIds.ResolveVisualItemId(rawLegs, codex.CosmeticLegsId),
-                    CosmeticSlotIds.ResolveVisualItemId(rawFeet, codex.CosmeticFeetId),
+                    codex.ResolveHeadItemId(rawHead),
+                    codex.ResolveChestItemId(rawChest),
+                    codex.ResolveLegsItemId(rawLegs),
+                    codex.ResolveFeetItemId(rawFeet),
                     (ushort)activeItem.ItemId,
                     ItemEnhancementPolicy.GetUpgradeLevel(in activeItem));
 

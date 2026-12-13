@@ -5,7 +5,6 @@ using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Combat.Statuses.Config;
 using Carbon.Contracts.Entities;
-using Carbon.Contracts.Items;
 using Carbon.Desktop.Abstractions.StatusEffects;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Codex;
@@ -226,19 +225,19 @@ internal sealed class WorldActorRenderer(IVectorArtLibrary? art)
             CodexView codex = world.Codex;
             EnchantmentCatalog enchants = world.Items.Rules.Enchantments;
             ArmorVfx armorFx = new(
-                codex.CosmeticHeadId == CosmeticSlotIds.None ? ArmorLevel(in headSlot) : (byte)0,
-                codex.CosmeticHeadId == CosmeticSlotIds.None ? ArmorGlow(enchants, in headSlot) : (byte)0,
-                codex.CosmeticChestId == CosmeticSlotIds.None ? ArmorLevel(in chestSlot) : (byte)0,
-                codex.CosmeticChestId == CosmeticSlotIds.None ? ArmorGlow(enchants, in chestSlot) : (byte)0,
-                codex.CosmeticLegsId == CosmeticSlotIds.None ? ArmorLevel(in legsSlot) : (byte)0,
-                codex.CosmeticLegsId == CosmeticSlotIds.None ? ArmorGlow(enchants, in legsSlot) : (byte)0,
-                codex.CosmeticFeetId == CosmeticSlotIds.None ? ArmorLevel(in feetSlot) : (byte)0,
-                codex.CosmeticFeetId == CosmeticSlotIds.None ? ArmorGlow(enchants, in feetSlot) : (byte)0);
+                codex.IsHeadOverridden ? (byte)0 : ArmorLevel(in headSlot),
+                codex.IsHeadOverridden ? (byte)0 : ArmorGlow(enchants, in headSlot),
+                codex.IsChestOverridden ? (byte)0 : ArmorLevel(in chestSlot),
+                codex.IsChestOverridden ? (byte)0 : ArmorGlow(enchants, in chestSlot),
+                codex.IsLegsOverridden ? (byte)0 : ArmorLevel(in legsSlot),
+                codex.IsLegsOverridden ? (byte)0 : ArmorGlow(enchants, in legsSlot),
+                codex.IsFeetOverridden ? (byte)0 : ArmorLevel(in feetSlot),
+                codex.IsFeetOverridden ? (byte)0 : ArmorGlow(enchants, in feetSlot));
             VisualEquipmentLoadout loadout = new(
-                CosmeticSlotIds.ResolveVisualItemId((ushort)headSlot.ItemId, codex.CosmeticHeadId),
-                CosmeticSlotIds.ResolveVisualItemId((ushort)chestSlot.ItemId, codex.CosmeticChestId),
-                CosmeticSlotIds.ResolveVisualItemId((ushort)legsSlot.ItemId, codex.CosmeticLegsId),
-                CosmeticSlotIds.ResolveVisualItemId((ushort)feetSlot.ItemId, codex.CosmeticFeetId),
+                codex.ResolveHeadItemId((ushort)headSlot.ItemId),
+                codex.ResolveChestItemId((ushort)chestSlot.ItemId),
+                codex.ResolveLegsItemId((ushort)legsSlot.ItemId),
+                codex.ResolveFeetItemId((ushort)feetSlot.ItemId),
                 (ushort)shownId,
                 activeItem.UpgradeLevel,
                 enchants.GetGlow(activeItem.Enchantments).Pack(),

@@ -294,6 +294,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             _players,
             dependencies.CodexStore,
             _outboundSink,
+            _outbound,
             () => _itemRules,
             _creatureCatalog,
             dependencies.Economy,
@@ -659,6 +660,8 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             {
                 _propHarvest = propHarvest;
             }
+
+            _codex.RebuildMetadata(_creatureCatalog, _economy, _itemRules.ItemCatalog);
         }
     }
 
@@ -905,6 +908,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         ArgumentNullException.ThrowIfNull(character);
 
         EnterWorldOutcome outcome;
+        PlayerState enteredPlayer;
         WorldEnvironmentSnapshot initialEnvironment;
         bool joinedNight;
         bool joinedBloodMoon;
@@ -982,7 +986,8 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             _worldBounties.OnPlayerEntered(
                 character.Id,
                 Math.Max(1, _environment.ComputeDayNumber(_currentTick, this.TickRate)));
-            _codex.OnPlayerEntered(playerState, spawnBiome);
+            _codex.SeedEntryStateLocked(playerState, spawnBiome);
+            enteredPlayer = playerState;
             if (refunded || diedBeforeLogout)
             {
                 this.MarkCharacterDirtyLocked(playerState, inventoryChanged: false);
@@ -1025,6 +1030,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         }
 
         _outboundSink.SendWorldEnvironment(connectionId, in initialEnvironment);
+        _codex.StartHydration(enteredPlayer);
         if (outcome.Status == OpStatus.Ok && this.LifecycleObserver is { } observer)
         {
             WorldLifecycleEvent ev = new(
