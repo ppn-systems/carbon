@@ -384,7 +384,7 @@ public sealed class HudUiState
         this.ShowPlayerModal &&
         this.ActivePlayerTab == PlayerModalTab.Inventory &&
         this.IsCreativeMode &&
-        !this.CreativeCatalog.IsCollapsed &&
+        !this.CreativeCatalog.IsSurvivalTab &&
         this.CreativeCatalog.SearchInput.IsFocused;
 
     /// <summary>Gets whether the Social modal currently captures text input.</summary>

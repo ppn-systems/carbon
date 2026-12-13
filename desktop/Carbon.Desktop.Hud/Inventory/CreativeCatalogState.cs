@@ -10,13 +10,13 @@ using Carbon.Items.Definitions;
 namespace Carbon.Desktop.Hud.Inventory;
 
 /// <summary>
-/// Holds search text, active category tab, scroll row, and Creative cursor pickup state with cached filtered
-/// catalog results rebuilt only when inputs or locale change (zero per-frame heap allocation, ADR-078).
+/// Holds search text, active tab, scroll row, scrollbar drag state, and Creative cursor pickup state with cached
+/// filtered catalog results rebuilt only when inputs or locale change (zero per-frame heap allocation, ADR-078).
 /// </summary>
 internal sealed class CreativeCatalogState
 {
-    internal const int GridColumns = 7;
-    internal const int GridRows = 6;
+    internal const int GridColumns = 9;
+    internal const int GridRows = 5;
     internal const int VisibleSlots = GridColumns * GridRows;
 
     private readonly List<ItemCatalogEntry> _filtered = new(128);
@@ -28,14 +28,17 @@ internal sealed class CreativeCatalogState
     /// <summary>Gets the Vietnamese-capable search input box for filtering items.</summary>
     public SocialTextInput SearchInput { get; } = new(maxLength: 36);
 
-    /// <summary>Gets or sets the active category tab.</summary>
+    /// <summary>Gets or sets the active tab (<see cref="CreativeCatalogCategory.All"/> by default).</summary>
     public CreativeCatalogCategory ActiveCategory { get; set; } = CreativeCatalogCategory.All;
 
     /// <summary>Gets or sets the top visible grid row index.</summary>
     public int ScrollRow { get; set; }
 
-    /// <summary>Gets or sets whether the right-hand Creative Catalog pane is collapsed.</summary>
-    public bool IsCollapsed { get; set; }
+    /// <summary>Gets or sets whether the user is currently dragging the vertical catalog scrollbar thumb.</summary>
+    public bool IsDraggingScrollbar { get; set; }
+
+    /// <summary>Gets whether the active tab is the 42-slot Survival Inventory view.</summary>
+    public bool IsSurvivalTab => this.ActiveCategory == CreativeCatalogCategory.SurvivalInventory;
 
     /// <summary>Gets or sets the catalog item currently held on the cursor (<c>0</c> = none).</summary>
     public ushort CarriedItemId { get; set; }
@@ -80,11 +83,17 @@ internal sealed class CreativeCatalogState
         _cachedLocaleVersion = localeVersion;
         _filtered.Clear();
 
+        if (this.ActiveCategory == CreativeCatalogCategory.SurvivalInventory)
+        {
+            this.ScrollRow = 0;
+            return _filtered;
+        }
+
         ReadOnlySpan<ItemCatalogEntry> all = catalog.All;
         for (int i = 0; i < all.Length; i++)
         {
             ItemCatalogEntry entry = all[i];
-            if (!MatchesCategory(entry.Category, this.ActiveCategory))
+            if (!MatchesCategory(entry, this.ActiveCategory))
             {
                 continue;
             }
@@ -107,15 +116,21 @@ internal sealed class CreativeCatalogState
         return _filtered;
     }
 
-    private static bool MatchesCategory(ItemCategory itemCategory, CreativeCatalogCategory tab) => tab switch
+    internal static bool MatchesCategory(ItemCatalogEntry entry, CreativeCatalogCategory tab) => tab switch
     {
         CreativeCatalogCategory.All => true,
-        CreativeCatalogCategory.WeaponsAndTools => itemCategory is ItemCategory.Weapon or ItemCategory.Tool,
-        CreativeCatalogCategory.ArmorAndAccessories => itemCategory is ItemCategory.Armor or ItemCategory.Accessory,
-        CreativeCatalogCategory.BuildingAndStations => itemCategory == ItemCategory.Placeable,
-        CreativeCatalogCategory.MaterialsAndOres => itemCategory == ItemCategory.Resource,
-        CreativeCatalogCategory.FoodAndAlchemy => itemCategory == ItemCategory.Consumable,
-        CreativeCatalogCategory.TomesAndSpecial => itemCategory is ItemCategory.Quest or ItemCategory.None,
+        CreativeCatalogCategory.WeaponsAndTools => entry.Category is ItemCategory.Weapon or ItemCategory.Tool,
+        CreativeCatalogCategory.ArmorAndAccessories => entry.Category is ItemCategory.Armor or ItemCategory.Accessory,
+        CreativeCatalogCategory.BuildingAndStations => entry.Category == ItemCategory.Placeable,
+        CreativeCatalogCategory.MaterialsAndOres => entry.Category == ItemCategory.Resource,
+        CreativeCatalogCategory.FoodAndAlchemy => entry.Category == ItemCategory.Consumable && !IsScrollOrTome(entry),
+        CreativeCatalogCategory.TomesAndSpecial => entry.Category is ItemCategory.Quest or ItemCategory.None ||
+                                                   (entry.Category == ItemCategory.Consumable && IsScrollOrTome(entry)),
+        CreativeCatalogCategory.SurvivalInventory => false,
         _ => true,
     };
+
+    private static bool IsScrollOrTome(ItemCatalogEntry entry) =>
+        entry.Code.Contains("scroll", StringComparison.OrdinalIgnoreCase) ||
+        entry.Code.Contains("tome", StringComparison.OrdinalIgnoreCase);
 }

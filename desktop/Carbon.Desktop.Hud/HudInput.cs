@@ -578,14 +578,14 @@ public sealed class HudInput
     public bool ScrollCreativeCatalog(int deltaRows, Vector2 mousePos, int viewportWidth, int viewportHeight)
     {
         if (!_state.IsVisible || !_state.ShowPlayerModal || _state.ActivePlayerTab != PlayerModalTab.Inventory ||
-            !_state.IsCreativeMode || _state.CreativeCatalog.IsCollapsed || viewportWidth <= 0 || viewportHeight <= 0)
+            !_state.IsCreativeMode || _state.CreativeCatalog.IsSurvivalTab || viewportWidth <= 0 || viewportHeight <= 0)
         {
             return false;
         }
 
         (mousePos, viewportWidth, viewportHeight) = this.ToCanvas(mousePos, viewportWidth, viewportHeight);
         Character.PlayerModalLayout layout = Character.PlayerModalTabs.ComputeInventoryLayout(viewportWidth, viewportHeight, showCreativeCatalog: true);
-        if (!Inventory.CreativeCatalogLayout.GetPaneRect(in layout).Contains(mousePos))
+        if (!Inventory.CreativeCatalogLayout.GetCatalogAreaRect(in layout).Contains(mousePos))
         {
             return false;
         }
@@ -594,24 +594,47 @@ public sealed class HudInput
         return true;
     }
 
-    /// <summary>Hit-tests the Creative Catalog collapse/expand button in the inventory header (ADR-078).</summary>
-    public bool TryHitTestCreativeCollapseButton(Vector2 mousePos, int viewportWidth, int viewportHeight)
+    /// <summary>Clicks or drags the vertical Creative Catalog scrollbar (ADR-078).</summary>
+    public bool TryScrubCreativeScrollbar(Vector2 mousePos, int viewportWidth, int viewportHeight, bool mousePressed, bool mouseDown)
     {
         if (!_state.IsVisible || !_state.ShowPlayerModal || _state.ActivePlayerTab != PlayerModalTab.Inventory ||
-            !_state.IsCreativeMode || viewportWidth <= 0 || viewportHeight <= 0)
+            !_state.IsCreativeMode || _state.CreativeCatalog.IsSurvivalTab || viewportWidth <= 0 || viewportHeight <= 0 ||
+            _state.CreativeCatalog.MaxScrollRow <= 0)
         {
+            _state.CreativeCatalog.IsDraggingScrollbar = false;
+            return false;
+        }
+
+        if (!mouseDown)
+        {
+            _state.CreativeCatalog.IsDraggingScrollbar = false;
             return false;
         }
 
         (mousePos, viewportWidth, viewportHeight) = this.ToCanvas(mousePos, viewportWidth, viewportHeight);
-        return _bagModal.CreativePanel.TryHitTestCollapseButton(mousePos, viewportWidth, viewportHeight, !_state.CreativeCatalog.IsCollapsed);
+        Character.PlayerModalLayout layout = Character.PlayerModalTabs.ComputeInventoryLayout(viewportWidth, viewportHeight, showCreativeCatalog: true);
+        RectangleF track = Inventory.CreativeCatalogLayout.GetScrollbarTrackRect(in layout);
+
+        if (mousePressed && track.Contains(mousePos))
+        {
+            _state.CreativeCatalog.IsDraggingScrollbar = true;
+        }
+
+        if (!_state.CreativeCatalog.IsDraggingScrollbar)
+        {
+            return false;
+        }
+
+        float t = Math.Clamp((mousePos.Y - track.Y) / MathF.Max(1f, track.Height), 0f, 1f);
+        _state.CreativeCatalog.ScrollRow = (int)MathF.Round(t * _state.CreativeCatalog.MaxScrollRow);
+        return true;
     }
 
-    /// <summary>Hit-tests the Creative Catalog search box and optional clear <c>[x]</c> button (ADR-078).</summary>
+    /// <summary>Hit-tests the Creative Catalog search box and optional clear button (ADR-078).</summary>
     public bool TryHitTestCreativeSearchBox(Vector2 mousePos, int viewportWidth, int viewportHeight, out bool clearClicked)
     {
         clearClicked = false;
-        if (!_state.IsCreativeMode || _state.CreativeCatalog.IsCollapsed || viewportWidth <= 0 || viewportHeight <= 0)
+        if (!_state.IsCreativeMode || _state.CreativeCatalog.IsSurvivalTab || viewportWidth <= 0 || viewportHeight <= 0)
         {
             return false;
         }
@@ -621,10 +644,10 @@ public sealed class HudInput
         return _bagModal.CreativePanel.TryHitTestSearchBox(mousePos, in layout, out clearClicked);
     }
 
-    /// <summary>Hit-tests the Creative Catalog Trash/Clear button (ADR-078).</summary>
+    /// <summary>Hit-tests the Creative Destroy-Item Trash slot across all Creative tabs (ADR-078).</summary>
     public bool TryHitTestCreativeTrashButton(Vector2 mousePos, int viewportWidth, int viewportHeight)
     {
-        if (!_state.IsCreativeMode || _state.CreativeCatalog.IsCollapsed || viewportWidth <= 0 || viewportHeight <= 0)
+        if (!_state.IsCreativeMode || viewportWidth <= 0 || viewportHeight <= 0)
         {
             return false;
         }
@@ -634,11 +657,11 @@ public sealed class HudInput
         return _bagModal.CreativePanel.TryHitTestTrashButton(mousePos, in layout);
     }
 
-    /// <summary>Hit-tests the 7 Creative Catalog category tabs (ADR-078).</summary>
+    /// <summary>Hit-tests the 8 protruding Creative Inventory tabs (ADR-078).</summary>
     public bool TryHitTestCreativeCategoryTab(Vector2 mousePos, int viewportWidth, int viewportHeight, out int tabIndex)
     {
         tabIndex = 0;
-        if (!_state.IsCreativeMode || _state.CreativeCatalog.IsCollapsed || viewportWidth <= 0 || viewportHeight <= 0)
+        if (!_state.IsCreativeMode || viewportWidth <= 0 || viewportHeight <= 0)
         {
             return false;
         }
@@ -667,7 +690,7 @@ public sealed class HudInput
         itemId = 0;
         maxStack = 1;
         if (!_state.IsVisible || !_state.ShowPlayerModal || _state.ActivePlayerTab != PlayerModalTab.Inventory ||
-            !_state.IsCreativeMode || _state.CreativeCatalog.IsCollapsed || viewportWidth <= 0 || viewportHeight <= 0)
+            !_state.IsCreativeMode || _state.CreativeCatalog.IsSurvivalTab || viewportWidth <= 0 || viewportHeight <= 0)
         {
             return false;
         }

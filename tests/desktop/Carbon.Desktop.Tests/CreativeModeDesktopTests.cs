@@ -8,7 +8,9 @@ using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Singleplayer;
 using Carbon.Desktop.Hud.Character;
+using Carbon.Desktop.Hud.Inventory;
 using Carbon.Desktop.Hud.Settings;
+using Carbon.Items.Definitions;
 using Carbon.Prediction.Reconciliation;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.ECS.Components;
@@ -79,22 +81,58 @@ public sealed class CreativeModeDesktopTests : IDisposable
     }
 
     [Fact]
-    public void PlayerModalTabs_ComputesResponsiveDualPaneInventoryLayout()
+    public void PlayerModalTabs_ComputesMinecraftTabbedCreativeInventoryLayout()
     {
-        // Standard 1280x720 desktop viewport: full 994x504 unscaled dual-pane layout.
+        // Standard 1280x720 desktop viewport: centered 644x504 Creative window with 9x5 grid aligned over 1x9 hotbar.
         PlayerModalLayout full = PlayerModalTabs.ComputeInventoryLayout(1280, 720, showCreativeCatalog: true);
         full.Scale.Should().Be(1.0f);
-        full.PanelW.Should().Be(998f);
+        full.PanelW.Should().Be(644f);
         full.PanelH.Should().Be(504f);
 
-        // Narrow 800x600 viewport (< 1026px): auto-scales down cleanly to fit viewport width.
+        // Every column 0..8 of the 9x5 catalog grid must align pixel-for-pixel with Hotbar slots 0..8.
+        for (int col = 0; col < 9; col++)
+        {
+            Carbon.Graphics.Batching.Common.RectangleF catSlot = CreativeCatalogLayout.GetGridSlotRect(in full, col);
+            Carbon.Graphics.Batching.Common.RectangleF hotbarSlot = InventoryModalLayout.GetSlotRect(in full, col);
+            catSlot.X.Should().Be(hotbarSlot.X);
+            catSlot.Width.Should().Be(hotbarSlot.Width);
+        }
+
+        // Protruding top tabs must be included in ContainsCreativeModal hit-testing.
+        Carbon.Graphics.Batching.Common.RectangleF tab0 = CreativeCatalogLayout.GetTabRect(in full, 0, active: false);
+        CreativeCatalogLayout.ContainsCreativeModal(in full, new Vector2(tab0.X + 4f, tab0.Y + 4f), activeTab: 6).Should().BeTrue();
+
+        // Narrow 800x600 viewport scales down cleanly while keeping Survival mode at 580px.
         PlayerModalLayout narrow = PlayerModalTabs.ComputeInventoryLayout(800, 600, showCreativeCatalog: true);
-        narrow.Scale.Should().BeLessThan(1.0f);
+        narrow.Scale.Should().BeLessThanOrEqualTo(1.0f);
         narrow.PanelW.Should().BeLessThanOrEqualTo(800f - 24f);
 
-        // Collapsed creative catalog falls back to the single-pane inventory width.
-        PlayerModalLayout collapsed = PlayerModalTabs.ComputeInventoryLayout(1280, 720, showCreativeCatalog: false);
-        collapsed.PanelW.Should().BeLessThan(full.PanelW);
+        PlayerModalLayout survival = PlayerModalTabs.ComputeInventoryLayout(1280, 720, showCreativeCatalog: false);
+        survival.PanelW.Should().Be(580f);
+    }
+
+    [Fact]
+    public void CreativeCatalogState_RoutesScrollsIntoSpecialTabRatherThanFood()
+    {
+        ItemCatalogEntry scrollEntry = new()
+        {
+            Id = 9001U,
+            Code = "enchant_scroll_greater",
+            Name = "Greater Enchant Scroll",
+            Category = ItemCategory.Consumable,
+        };
+        ItemCatalogEntry foodEntry = new()
+        {
+            Id = 9002U,
+            Code = "roasted_meat",
+            Name = "Roasted Meat",
+            Category = ItemCategory.Consumable,
+        };
+
+        CreativeCatalogState.MatchesCategory(scrollEntry, CreativeCatalogCategory.FoodAndAlchemy).Should().BeFalse();
+        CreativeCatalogState.MatchesCategory(scrollEntry, CreativeCatalogCategory.TomesAndSpecial).Should().BeTrue();
+        CreativeCatalogState.MatchesCategory(foodEntry, CreativeCatalogCategory.FoodAndAlchemy).Should().BeTrue();
+        CreativeCatalogState.MatchesCategory(foodEntry, CreativeCatalogCategory.TomesAndSpecial).Should().BeFalse();
     }
 
     [Fact]

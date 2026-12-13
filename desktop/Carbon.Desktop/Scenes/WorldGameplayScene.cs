@@ -333,7 +333,7 @@ public sealed class WorldGameplayScene : GameScene
             if (_hudState.ShowPlayerModal &&
                 _hudState.ActivePlayerTab == PlayerModalTab.Inventory &&
                 _session.IsLocalPlayerCreative &&
-                !_hudState.CreativeCatalog.IsCollapsed &&
+                !_hudState.CreativeCatalog.IsSurvivalTab &&
                 _hudRenderer is not null &&
                 _hudRenderer.Input.TryHitTestCreativeCatalogItem(_session, input.MouseScreenPosition, context.WindowWidth, context.WindowHeight, out ushort catItemId, out int maxStack))
             {
