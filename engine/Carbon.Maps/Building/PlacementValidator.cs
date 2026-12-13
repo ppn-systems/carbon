@@ -67,6 +67,11 @@ internal sealed class PlacementValidator
             return BuildOutcomeCode.UnknownStructure;
         }
 
+        if (!definition.Buildable)
+        {
+            return BuildOutcomeCode.PermissionDenied;
+        }
+
         if (rotation != StructureRotation.North && !definition.Rotatable)
         {
             return BuildOutcomeCode.RotationNotAllowed;

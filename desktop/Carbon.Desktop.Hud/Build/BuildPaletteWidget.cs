@@ -69,8 +69,8 @@ internal sealed class BuildPaletteWidget
     ];
 
     private readonly List<StructureDefinition> _categoryItems = new(16);
-    private readonly bool[] _cardHasHammer = new bool[32];
-    private readonly bool[] _cardHasMaterials = new bool[32];
+    private readonly bool[] _cardHasHammer = new bool[64];
+    private readonly bool[] _cardHasMaterials = new bool[64];
     private readonly int[] _inspectedHave = new int[4];
     private readonly CachedText[] _costLabels = [new(), new(), new(), new()];
     private readonly CachedText[] _needHammerByTier = [new(), new(), new(), new(), new(), new()];
@@ -627,7 +627,7 @@ internal sealed class BuildPaletteWidget
         IReadOnlyList<StructureDefinition> defs = catalog.Definitions;
         for (int i = 0; i < defs.Count; i++)
         {
-            if (defs[i].Category == category)
+            if (defs[i].Buildable && defs[i].Category == category)
             {
                 output.Add(defs[i]);
             }

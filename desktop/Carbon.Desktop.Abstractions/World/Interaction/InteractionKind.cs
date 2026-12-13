@@ -37,4 +37,10 @@ public enum InteractionKind : byte
 
     /// <summary>Climb out of a subterranean cavern back to the Overworld (ADR-076).</summary>
     ExitCave = 10,
+
+    /// <summary>Attune to a waystone for fast travel (ADR-077).</summary>
+    Waystone = 11,
+
+    /// <summary>Inspect the daily bounty board (ADR-077).</summary>
+    BountyBoard = 12,
 }

@@ -1,0 +1,116 @@
+{
+  "schemaVersion": 1,
+  "itemId": 355,
+  "id": "soul_lantern",
+  "displayName": "Soul Lantern",
+  "tier": 3,
+  "categoryLabel": "Light Source",
+  "accentColor": "#22D3EE",
+  "gripX": 0.0,
+  "gripY": -7.0,
+  "restAngleDeg": 0.0,
+  "worldScale": 0.9,
+  "palette": {},
+  "heldVisible": true,
+  "shapes": [
+    {
+      "kind": "ellipse",
+      "bone": "root",
+      "facing": "any",
+      "x": 0.0,
+      "y": -7.2,
+      "rx": 2.4,
+      "ry": 1.8,
+      "color": "#64748B",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [-4.2, -3.8],
+        [0.0, -6.4],
+        [4.2, -3.8],
+        [5.0, -2.6],
+        [-5.0, -2.6]
+      ],
+      "color": "#1E293B",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [-4.4, -2.6],
+        [4.4, -2.6],
+        [4.4, 5.8],
+        [-4.4, 5.8]
+      ],
+      "color": "#A5F3FC",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [-2.8, -1.6],
+        [2.8, -1.6],
+        [2.8, 4.8],
+        [-2.8, 4.8]
+      ],
+      "color": "#06B6D4"
+    },
+    {
+      "kind": "ellipse",
+      "bone": "root",
+      "facing": "any",
+      "x": 0.0,
+      "y": 1.8,
+      "rx": 1.8,
+      "ry": 2.3,
+      "color": "#ECFEFF"
+    },
+    {
+      "kind": "line",
+      "bone": "root",
+      "facing": "any",
+      "x": -1.6,
+      "y": -2.6,
+      "x2": -1.6,
+      "y2": 5.8,
+      "thickness": 0.9,
+      "color": "#0F172A"
+    },
+    {
+      "kind": "line",
+      "bone": "root",
+      "facing": "any",
+      "x": 1.6,
+      "y": -2.6,
+      "x2": 1.6,
+      "y2": 5.8,
+      "thickness": 0.9,
+      "color": "#0F172A"
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [-5.4, 5.8],
+        [5.4, 5.8],
+        [4.8, 8.4],
+        [-4.8, 8.4]
+      ],
+      "color": "#0F172A",
+      "outlineColor": "#020617",
+      "outlineThickness": 1.0
+    }
+  ]
+}

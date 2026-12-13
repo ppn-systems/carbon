@@ -19,12 +19,27 @@ internal sealed class CavernPocketPlan
     private readonly MapTile[] _tiles;
     private readonly CavernPropEntry[] _props;
 
-    private CavernPocketPlan(CaveEntranceSite site, MapTile[] tiles, CavernPropEntry[] props)
+    private CavernPocketPlan(
+        CaveEntranceSite site,
+        MapTile[] tiles,
+        CavernPropEntry[] props,
+        bool hasGrandHall,
+        (int TileX, int TileY) grandHallBossTile,
+        (int TileX, int TileY) grandHallChestTile)
     {
         _site = site;
         _tiles = tiles;
         _props = props;
+        this.HasGrandHall = hasGrandHall;
+        this.GrandHallBossTile = grandHallBossTile;
+        this.GrandHallChestTile = grandHallChestTile;
     }
+
+    public bool HasGrandHall { get; }
+
+    public (int TileX, int TileY) GrandHallBossTile { get; }
+
+    public (int TileX, int TileY) GrandHallChestTile { get; }
 
     public bool TrySampleTile(int worldTileX, int worldTileY, out MapTile tile)
     {
@@ -64,7 +79,10 @@ internal sealed class CavernPocketPlan
             floorNoise,
             out bool[] walkable,
             out byte[] heightLevels,
-            out byte[] chamberKindAt);
+            out byte[] chamberKindAt,
+            out bool hasGrandHall,
+            out (int TileX, int TileY) grandHallBossTile,
+            out (int TileX, int TileY) grandHallChestTile);
         CavernPropEntry[] props = CavernPropPopulator.Populate(
             seed,
             pocketSeed,
@@ -73,8 +91,11 @@ internal sealed class CavernPocketPlan
             heightLevels,
             chamberKindAt,
             floorNoise,
-            tileSize);
+            tileSize,
+            hasGrandHall,
+            grandHallBossTile,
+            grandHallChestTile);
 
-        return new CavernPocketPlan(site, tiles, props);
+        return new CavernPocketPlan(site, tiles, props, hasGrandHall, grandHallBossTile, grandHallChestTile);
     }
 }

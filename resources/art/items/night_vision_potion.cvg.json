@@ -1,0 +1,83 @@
+{
+  "schemaVersion": 1,
+  "itemId": 356,
+  "id": "night_vision_potion",
+  "displayName": "Night Vision Potion",
+  "tier": 2,
+  "categoryLabel": "Consumable",
+  "accentColor": "#38BDF8",
+  "gripX": 0.0,
+  "gripY": 2.0,
+  "restAngleDeg": 0.0,
+  "worldScale": 0.75,
+  "palette": {},
+  "heldVisible": false,
+  "shapes": [
+    {
+      "kind": "ellipse",
+      "bone": "root",
+      "facing": "any",
+      "x": 0.0,
+      "y": 2.5,
+      "rx": 6.5,
+      "ry": 6.2,
+      "color": "#0284C7",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "ellipse",
+      "bone": "root",
+      "facing": "any",
+      "x": 0.0,
+      "y": 3.4,
+      "rx": 5.2,
+      "ry": 4.4,
+      "color": "#38BDF8"
+    },
+    {
+      "kind": "rect",
+      "bone": "root",
+      "facing": "any",
+      "x": -2.2,
+      "y": -6.0,
+      "w": 4.4,
+      "h": 3.5,
+      "color": "#7DD3FC",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 0.9
+    },
+    {
+      "kind": "rect",
+      "bone": "root",
+      "facing": "any",
+      "x": -2.8,
+      "y": -8.5,
+      "w": 5.6,
+      "h": 2.6,
+      "color": "#B45309",
+      "outlineColor": "#451A03",
+      "outlineThickness": 0.9
+    },
+    {
+      "kind": "ellipse",
+      "bone": "root",
+      "facing": "any",
+      "x": -2.2,
+      "y": 1.0,
+      "rx": 1.6,
+      "ry": 2.4,
+      "color": "#E0F2FE"
+    },
+    {
+      "kind": "ellipse",
+      "bone": "root",
+      "facing": "any",
+      "x": 1.8,
+      "y": 4.5,
+      "rx": 1.1,
+      "ry": 1.1,
+      "color": "#FEF08A"
+    }
+  ]
+}

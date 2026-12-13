@@ -3,6 +3,7 @@
 using Carbon.Configuration.Modding.Assets;
 using Carbon.Desktop.Abstractions.Identity;
 using Carbon.Desktop.Abstractions.Session;
+using Carbon.Desktop.Abstractions.World.Bounties;
 using Carbon.Progression.Actors;
 
 namespace Carbon.Desktop.Abstractions.World;
@@ -26,6 +27,9 @@ public interface IWorldReadModel :
 {
     /// <summary>Gets live server resource-pack download progress when syncing assets.</summary>
     ModAssetSyncProgress ModAssetSyncProgress => ModAssetSyncProgress.Idle;
+
+    /// <summary>Gets the player's daily bounty contracts view (ADR-077).</summary>
+    IWorldBountyView Bounties => EmptyBountyView.Instance;
     /// <inheritdoc/>
     NpcCapabilities INpcCapabilityLookup.GetNpcCapabilities(ushort archetypeId) => NpcCapabilities.None;
 

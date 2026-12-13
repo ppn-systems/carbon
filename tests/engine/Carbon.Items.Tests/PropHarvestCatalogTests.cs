@@ -54,6 +54,8 @@ public sealed class PropHarvestCatalogTests
         [MapPropKind.BonePile] = "bone_shard",
         [MapPropKind.CobwebCluster] = "silk_thread",
         [MapPropKind.StalagmiteSpire] = "stone_chunk",
+        [MapPropKind.FloorSpikeTrap] = "iron_nails",
+        [MapPropKind.ToxicSporeVent] = "wild_mushroom",
     };
 
     // The exact bonus item each prop may drop; props not listed have no bonus.
@@ -66,6 +68,7 @@ public sealed class PropHarvestCatalogTests
         [MapPropKind.DeadTree] = "charcoal",
         [MapPropKind.BonePile] = "bone",
         [MapPropKind.StalagmiteSpire] = "rough_gem",
+        [MapPropKind.ToxicSporeVent] = "glowcap",
     };
 
     [Fact]

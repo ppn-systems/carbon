@@ -56,6 +56,7 @@ internal sealed class ChestService : IWorldStorageService
     private readonly Func<ulong, bool> _isBagFrozen;
     private readonly IGameplayEntropy _entropy;
     private readonly Func<ulong> _currentTick;
+    private readonly Func<int, int, bool> _isChestBossLocked;
     private readonly Func<int, int, ulong> _ownerOf;
     private readonly HashSet<long> _stocked = new(64);
     private readonly Dictionary<ulong, long> _viewers = new(16);
@@ -77,7 +78,8 @@ internal sealed class ChestService : IWorldStorageService
         Action<PlayerState> markInventoryDirty,
         Func<ulong, bool>? isBagFrozen = null,
         IGameplayEntropy? entropy = null,
-        Func<ulong>? currentTick = null)
+        Func<ulong>? currentTick = null,
+        Func<int, int, bool>? isChestBossLocked = null)
     {
         _players = players ?? throw new ArgumentNullException(nameof(players));
         _simulation = simulation ?? throw new ArgumentNullException(nameof(simulation));
@@ -92,6 +94,7 @@ internal sealed class ChestService : IWorldStorageService
         _isBagFrozen = isBagFrozen ?? (static _ => false);
         _entropy = entropy ?? throw new ArgumentNullException(nameof(entropy));
         _currentTick = currentTick ?? (static () => 0UL);
+        _isChestBossLocked = isChestBossLocked ?? (static (_, _) => false);
         _ownerOf = this.OwnerOf;
         _execute = this.Execute;
     }
@@ -166,6 +169,46 @@ internal sealed class ChestService : IWorldStorageService
         _ = _stocked.Add(Pack(tileX, tileY));
         _markChunkDirty(tileX, tileY);
         return true;
+    }
+
+    /// <summary>
+    /// Populates an empty chest at (<paramref name="tileX"/>, <paramref name="tileY"/>) with the provided
+    /// <paramref name="items"/>. Leaves already-stocked chests untouched. Call under the world lock.
+    /// </summary>
+    public void SeedLootIfEmptyLocked(int tileX, int tileY, ReadOnlySpan<StoredItemSlot> items)
+    {
+        if (items.IsEmpty ||
+            !_chunkWorld.TryGetDelta(Chunk2D.ToChunkCoord(tileX), Chunk2D.ToChunkCoord(tileY), out ChunkDelta? delta) ||
+            delta is null)
+        {
+            return;
+        }
+
+        int localX = Chunk2D.ToLocalCoord(tileX);
+        int localY = Chunk2D.ToLocalCoord(tileY);
+        if (delta.TryGetChest(localX, localY, out ChestState? existing) && existing is not null && !existing.IsEmpty)
+        {
+            return;
+        }
+
+        ChestState chest = new();
+        int count = Math.Min(items.Length, ChestState.SlotCount);
+        for (int i = 0; i < count; i++)
+        {
+            if (!items[i].IsEmpty)
+            {
+                chest.SetSlot(i, in items[i]);
+            }
+        }
+
+        if (chest.IsEmpty)
+        {
+            return;
+        }
+
+        delta.SetChest(localX, localY, chest);
+        _ = _stocked.Add(Pack(tileX, tileY));
+        _markChunkDirty(tileX, tileY);
     }
 
     /// <summary>Rebuilds the stocked chest set from loaded chunk deltas (after boot). Call under the world lock.</summary>
@@ -575,10 +618,15 @@ internal sealed class ChestService : IWorldStorageService
         }
 
         if (!_chunkWorld.Buildings.TryGetStructure(tileX, tileY, out StructureTile structure) ||
-            structure.Type != StructureKind.WoodChest ||
+            !IsChestTile(structure.Type) ||
             structure.IsDestroyed)
         {
             return OpStatus.NotFound;
+        }
+
+        if (structure.Type == StructureKind.CryptChest && _isChestBossLocked(tileX, tileY))
+        {
+            return OpStatus.Forbidden;
         }
 
         Vector2 position = _simulation.Entities.GetTransform(state.Entity).Position;
@@ -597,7 +645,9 @@ internal sealed class ChestService : IWorldStorageService
             return OpStatus.Forbidden;
         }
 
-        pair = ChestPairing.Resolve(_chunkWorld.Buildings, tileX, tileY, _ownerOf);
+        pair = structure.Type == StructureKind.WoodChest
+            ? ChestPairing.Resolve(_chunkWorld.Buildings, tileX, tileY, _ownerOf)
+            : new ChestPair(tileX, tileY, tileX, tileY, false, ChestHalfKind.Standalone);
         if (pair.IsDouble &&
             (!_chunkWorld.TryGetDelta(Chunk2D.ToChunkCoord(pair.SecondaryX), Chunk2D.ToChunkCoord(pair.SecondaryY), out secondaryDelta) ||
              secondaryDelta is null))
@@ -640,7 +690,7 @@ internal sealed class ChestService : IWorldStorageService
         foreach (long key in _stocked)
         {
             Unpack(key, out int tileX, out int tileY);
-            if (!_chunkWorld.Buildings.TryGetStructure(tileX, tileY, out StructureTile structure) || structure.Type != StructureKind.WoodChest)
+            if (!_chunkWorld.Buildings.TryGetStructure(tileX, tileY, out StructureTile structure) || !IsChestTile(structure.Type))
             {
                 _sweepScratch.Add(key);
             }
@@ -709,13 +759,15 @@ internal sealed class ChestService : IWorldStorageService
         }
 
         if (!_chunkWorld.Buildings.TryGetStructure(tileX, tileY, out StructureTile structure) ||
-            structure.Type != StructureKind.WoodChest ||
+            !IsChestTile(structure.Type) ||
             structure.IsDestroyed)
         {
             return;
         }
 
-        ChestPair pair = ChestPairing.Resolve(_chunkWorld.Buildings, tileX, tileY, _ownerOf);
+        ChestPair pair = structure.Type == StructureKind.WoodChest
+            ? ChestPairing.Resolve(_chunkWorld.Buildings, tileX, tileY, _ownerOf)
+            : new ChestPair(tileX, tileY, tileX, tileY, false, ChestHalfKind.Standalone);
         ChunkDelta? secondaryDelta = null;
         if (pair.IsDouble &&
             (!_chunkWorld.TryGetDelta(Chunk2D.ToChunkCoord(pair.SecondaryX), Chunk2D.ToChunkCoord(pair.SecondaryY), out secondaryDelta) ||
@@ -825,6 +877,9 @@ internal sealed class ChestService : IWorldStorageService
         new(s.ItemId, s.Quantity, s.InstanceId, s.Durability, s.UpgradeLevel, s.FreshnessSeconds, new ItemEnchantments(s.EnchantLines, s.EnchantCount));
 
     private static ulong Target(int tileX, int tileY) => (uint)tileX | ((ulong)(uint)tileY << 32);
+
+    private static bool IsChestTile(StructureKind kind) =>
+        kind is StructureKind.WoodChest or StructureKind.CryptChest;
 
     private static long Pack(int tileX, int tileY) => ((long)tileX << 32) | (uint)tileY;
 

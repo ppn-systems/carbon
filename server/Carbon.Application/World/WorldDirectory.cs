@@ -9,10 +9,13 @@ using System.Threading.Tasks;
 using Carbon.Abstractions.Configuration;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.World;
+using Carbon.Application.Bounties;
+using Carbon.Application.World.FastTravel;
 using Carbon.Combat.Statuses.Config;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
 using Carbon.Contracts.Items;
+using Carbon.Contracts.Items.C2S;
 using Carbon.Contracts.Maps.S2C;
 using Carbon.Data.Registry;
 using Carbon.Economy;
@@ -63,6 +66,7 @@ public sealed class WorldDirectory : IAuthoritativeWorld, IWorldZoneTransferServ
         _worlds = new Dictionary<string, AuthoritativeWorld>(catalog.All.Count, StringComparer.OrdinalIgnoreCase);
         _worldList = new List<AuthoritativeWorld>(catalog.All.Count);
 
+        AuthoritativeWorldDependencies? firstDeps = null;
         foreach (WorldTemplate template in catalog.All)
         {
             AuthoritativeWorldDependencies deps = dependencyFactory(template) with
@@ -73,6 +77,7 @@ public sealed class WorldDirectory : IAuthoritativeWorld, IWorldZoneTransferServ
                 TileSize = template.TileSize,
                 Frequency = template.Frequency,
             };
+            firstDeps ??= deps;
 
             AuthoritativeWorld world = new(deps);
             _worlds[template.WorldId] = world;
@@ -80,6 +85,19 @@ public sealed class WorldDirectory : IAuthoritativeWorld, IWorldZoneTransferServ
         }
 
         _defaultWorldId = catalog.StarterDefault.WorldId;
+        if (firstDeps?.BountyStore is { } sharedBountyStore && _worldList.Count > 0)
+        {
+            BountyService sharedBounties = new(_worldList[0].Entropy, sharedBountyStore);
+            for (int i = 0; i < _worldList.Count; i++)
+            {
+                _worldList[i].SetBountyService(sharedBounties);
+            }
+        }
+
+        for (int i = 0; i < _worldList.Count; i++)
+        {
+            _worldList[i].SetHomeRecallCallback(connId => _ = this.ExecuteHomeRecallAsync(connId));
+        }
         string[] ids = new string[_worldList.Count];
         for (int i = 0; i < _worldList.Count; i++)
         {
@@ -440,18 +458,101 @@ public sealed class WorldDirectory : IAuthoritativeWorld, IWorldZoneTransferServ
     }
 
     /// <inheritdoc/>
+    public ValueTask<(OpStatus Status, int DayNumber, BountyContractEntry[] Entries)> SubmitBountyActionAsync(
+        ulong connectionId,
+        BountyBoardAction action,
+        CancellationToken ct = default) =>
+        this.ResolveForConnection(connectionId).SubmitBountyActionAsync(connectionId, action, ct);
+
+    /// <inheritdoc/>
     public async ValueTask<WorldTransferOutcome> SubmitPortalInteractAsync(
         ulong connectionId,
         string targetWorldId,
         int portalTileX,
         int portalTileY)
     {
+        if (string.Equals(targetWorldId, "waystone:next", StringComparison.OrdinalIgnoreCase))
+        {
+            AuthoritativeWorld source = this.ResolveForConnection(connectionId);
+            if (!source.IsNearStructureTile(connectionId, portalTileX, portalTileY, StructureKind.Waystone))
+            {
+                return WorldTransferOutcome.Failed(OpStatus.OutOfRange);
+            }
+
+            if (!source.TryGetOwnerId(connectionId, out ulong ownerId))
+            {
+                return WorldTransferOutcome.Failed(OpStatus.NotFound);
+            }
+
+            AuthoritativeWorld hub = this.DefaultWorld;
+            if (!WaystoneTravelService.TryResolveNextWaystoneCycle(
+                _worldList,
+                ownerId,
+                source.WorldId,
+                portalTileX,
+                portalTileY,
+                hub.WorldId,
+                hub.SpawnTile,
+                out WaystoneDestination dest) ||
+                !_worlds.TryGetValue(dest.WorldId, out AuthoritativeWorld? destWorld))
+            {
+                return WorldTransferOutcome.Failed(OpStatus.NotFound);
+            }
+
+            Vector2 destPos = new((dest.TileX + 0.5f) * destWorld.TileSize, (dest.TileY + 0.5f) * destWorld.TileSize);
+            return await this.ExecuteWorldTransferAsync(
+                connectionId,
+                dest.WorldId,
+                requirePortalTile: null,
+                destinationWorldPosition: destPos,
+                notifyOutbound: false,
+                CancellationToken.None).ConfigureAwait(false);
+        }
+
+        if (string.Equals(targetWorldId, "waystone:home", StringComparison.OrdinalIgnoreCase))
+        {
+            return await this.ExecuteHomeRecallCoreAsync(connectionId, notifyOutbound: false).ConfigureAwait(false);
+        }
+
         return await this.ExecuteWorldTransferAsync(
             connectionId,
             targetWorldId,
             requirePortalTile: (portalTileX, portalTileY),
             destinationWorldPosition: null,
             notifyOutbound: false,
+            CancellationToken.None).ConfigureAwait(false);
+    }
+
+    private Task ExecuteHomeRecallAsync(ulong connectionId) =>
+        this.ExecuteHomeRecallCoreAsync(connectionId, notifyOutbound: true).AsTask();
+
+    private async ValueTask<WorldTransferOutcome> ExecuteHomeRecallCoreAsync(ulong connectionId, bool notifyOutbound)
+    {
+        AuthoritativeWorld source = this.ResolveForConnection(connectionId);
+        if (!source.TryGetOwnerId(connectionId, out ulong ownerId))
+        {
+            return WorldTransferOutcome.Failed(OpStatus.NotFound);
+        }
+
+        AuthoritativeWorld hub = this.DefaultWorld;
+        if (!WaystoneTravelService.TryResolveHomeRecall(
+            _worldList,
+            ownerId,
+            hub.WorldId,
+            hub.SpawnTile,
+            out WaystoneDestination dest) ||
+            !_worlds.TryGetValue(dest.WorldId, out AuthoritativeWorld? destWorld))
+        {
+            return WorldTransferOutcome.Failed(OpStatus.NotFound);
+        }
+
+        Vector2 destPos = new((dest.TileX + 0.5f) * destWorld.TileSize, (dest.TileY + 0.5f) * destWorld.TileSize);
+        return await this.ExecuteWorldTransferAsync(
+            connectionId,
+            dest.WorldId,
+            requirePortalTile: null,
+            destinationWorldPosition: destPos,
+            notifyOutbound: notifyOutbound,
             CancellationToken.None).ConfigureAwait(false);
     }
 
@@ -469,7 +570,7 @@ public sealed class WorldDirectory : IAuthoritativeWorld, IWorldZoneTransferServ
         }
 
         AuthoritativeWorld source = this.ResolveForConnection(connectionId);
-        if (ReferenceEquals(source, target))
+        if (ReferenceEquals(source, target) && destinationWorldPosition is null)
         {
             return WorldTransferOutcome.Failed(OpStatus.Invalid);
         }

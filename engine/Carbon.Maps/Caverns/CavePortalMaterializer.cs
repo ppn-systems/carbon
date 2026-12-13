@@ -24,7 +24,8 @@ public static class CavePortalMaterializer
         int chunkX,
         int chunkY,
         StructureKind portalKind,
-        ISet<long>? touchedChunks = null)
+        ISet<long>? touchedChunks = null,
+        Action<int, int>? onCryptChestPlaced = null)
     {
         ArgumentNullException.ThrowIfNull(world);
         ArgumentNullException.ThrowIfNull(caves);
@@ -32,7 +33,7 @@ public static class CavePortalMaterializer
 
         (int cellX, int cellY) = CaveEntranceResolver.CellOfChunk(chunkX, chunkY);
         CaveEntranceSite site = caves.GetCell(cellX, cellY);
-        return !site.Exists ? 0 : MaterializeSite(world, structures, in site, portalKind, touchedChunks);
+        return !site.Exists ? 0 : MaterializeSite(world, structures, in site, portalKind, touchedChunks, onCryptChestPlaced);
     }
 
     /// <summary>Materializes the cave portal for <paramref name="site"/>.</summary>
@@ -41,7 +42,8 @@ public static class CavePortalMaterializer
         StructureCatalog structures,
         in CaveEntranceSite site,
         StructureKind portalKind,
-        ISet<long>? touchedChunks = null)
+        ISet<long>? touchedChunks = null,
+        Action<int, int>? onCryptChestPlaced = null)
     {
         ArgumentNullException.ThrowIfNull(world);
         ArgumentNullException.ThrowIfNull(structures);
@@ -51,13 +53,31 @@ public static class CavePortalMaterializer
             return 0;
         }
 
-        if (!TryPlace(world, structures, site.TileX, site.TileY, portalKind))
+        int placed = 0;
+        if (TryPlace(world, structures, site.TileX, site.TileY, portalKind))
         {
-            return 0;
+            _ = touchedChunks?.Add(Chunk2D.PackKey(Chunk2D.ToChunkCoord(site.TileX), Chunk2D.ToChunkCoord(site.TileY)));
+            placed++;
         }
 
-        _ = touchedChunks?.Add(Chunk2D.PackKey(Chunk2D.ToChunkCoord(site.TileX), Chunk2D.ToChunkCoord(site.TileY)));
-        return 1;
+        if (portalKind == StructureKind.CaveExit &&
+            world.Generator is ICavernPocketSites sites &&
+            sites.TryGetPocketGrandHall(site.CellX, site.CellY, out _, out (int TileX, int TileY) chestTile))
+        {
+            if (world.TryGetPropAt(chestTile.TileX, chestTile.TileY, out Props.MapProp prop) && !prop.Destructibility.IsDestroyed)
+            {
+                _ = world.TryDamagePropAt(chestTile.TileX, chestTile.TileY, 1_000_000f, out _);
+            }
+
+            if (TryPlace(world, structures, chestTile.TileX, chestTile.TileY, StructureKind.CryptChest))
+            {
+                _ = touchedChunks?.Add(Chunk2D.PackKey(Chunk2D.ToChunkCoord(chestTile.TileX), Chunk2D.ToChunkCoord(chestTile.TileY)));
+                onCryptChestPlaced?.Invoke(chestTile.TileX, chestTile.TileY);
+                placed++;
+            }
+        }
+
+        return placed;
     }
 
     private static bool TryPlace(

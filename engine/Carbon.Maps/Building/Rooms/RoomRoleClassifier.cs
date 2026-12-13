@@ -82,11 +82,11 @@ public static class RoomRoleClassifier
                     {
                         bedCount++;
                     }
-                    else if (structure.Type is StructureKind.Workbench or StructureKind.ForgeAnvil or StructureKind.Furnace)
+                    else if (structure.Type is StructureKind.Workbench or StructureKind.ForgeAnvil or StructureKind.Furnace or StructureKind.AlchemyBench)
                     {
                         stationCount++;
                     }
-                    else if (structure.Type == StructureKind.Stove)
+                    else if (structure.Type is StructureKind.Stove or StructureKind.CookingPot)
                     {
                         stoveCount++;
                     }

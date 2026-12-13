@@ -2,10 +2,12 @@
 
 using System.Collections.Generic;
 using Carbon.Maps.Biomes;
+using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Caverns;
 using Carbon.Maps.Data;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Props;
+using Carbon.Maps.Streaming;
 using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
@@ -285,6 +287,45 @@ public sealed class CavernGenerationTests
         cobwebs.Should().BeGreaterThan(0);
         soulBraziers.Should().BeGreaterThan(0);
         stalagmites.Should().BeGreaterThan(0);
+    }
+
+    [Fact]
+    public void CavernWorldGenerator_ExposesGrandHallBossAndChestSitesAndMaterializesCryptChest()
+    {
+        CavernWorldGenerator cavern = new(1337UL);
+        CaveEntranceSite site = FindFirstActiveSite(cavern.Caves);
+        site.Exists.Should().BeTrue();
+
+        CavernWorldGenerator sites = cavern;
+        sites.PocketStride.Should().Be(CaveEntranceResolver.CellSize);
+        sites.TryGetPocketGrandHall(site.CellX, site.CellY, out (int TileX, int TileY) bossTile, out (int TileX, int TileY) chestTile)
+            .Should().BeTrue();
+
+        bossTile.Should().NotBe(chestTile);
+        cavern.SampleTile(bossTile.TileX, bossTile.TileY).IsSolid.Should().BeFalse();
+        cavern.SampleTile(chestTile.TileX, chestTile.TileY).IsSolid.Should().BeFalse();
+
+        int exitDxBoss = bossTile.TileX - site.TileX;
+        int exitDyBoss = bossTile.TileY - site.TileY;
+        ((exitDxBoss * exitDxBoss) + (exitDyBoss * exitDyBoss)).Should().BeGreaterThanOrEqualTo(12 * 12);
+
+        int exitDxChest = chestTile.TileX - site.TileX;
+        int exitDyChest = chestTile.TileY - site.TileY;
+        ((exitDxChest * exitDxChest) + (exitDyChest * exitDyChest)).Should().BeGreaterThanOrEqualTo(12 * 12);
+
+        ChunkWorld2D world = new(cavern);
+        (int TileX, int TileY)? callbackChest = null;
+        int placed = CavePortalMaterializer.MaterializeSite(
+            world,
+            cavern.Structures,
+            in site,
+            cavern.CavePortalKind,
+            onCryptChestPlaced: (tx, ty) => callbackChest = (tx, ty));
+
+        placed.Should().Be(2);
+        callbackChest.Should().Be(chestTile);
+        world.Buildings.TryGetStructure(chestTile.TileX, chestTile.TileY, out StructureTile chest).Should().BeTrue();
+        chest.Type.Should().Be(StructureKind.CryptChest);
     }
 
     private static CaveEntranceSite FindFirstActiveSite(CaveEntranceResolver resolver)

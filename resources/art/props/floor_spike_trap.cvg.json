@@ -1,0 +1,68 @@
+{
+  "schemaVersion": 2,
+  "propType": 33,
+  "id": "floor_spike_trap",
+  "displayName": "Floor Spike Trap",
+  "designRadius": 11,
+  "hasCanopy": false,
+  "allowMirror": false,
+  "isWoody": false,
+  "isIcy": false,
+  "paletteVariants": [
+    {
+      "plate": "#334155",
+      "plateRim": "#1E293B",
+      "spike": "#94A3B8",
+      "spikeTip": "#E2E8F0",
+      "outline": "#0F172A"
+    }
+  ],
+  "groundShapes": [
+    {
+      "kind": "rect",
+      "x": -10,
+      "y": -9,
+      "w": 20,
+      "h": 18,
+      "color": "$plateRim",
+      "outlineColor": "$outline",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "rect",
+      "x": -8,
+      "y": -7,
+      "w": 16,
+      "h": 14,
+      "color": "$plate"
+    },
+    {
+      "kind": "polygon",
+      "points": [[-6, -2], [-2, -2], [-4, -8]],
+      "color": "$spike",
+      "outlineColor": "$outline",
+      "outlineThickness": 0.8
+    },
+    {
+      "kind": "polygon",
+      "points": [[2, -2], [6, -2], [4, -8]],
+      "color": "$spike",
+      "outlineColor": "$outline",
+      "outlineThickness": 0.8
+    },
+    {
+      "kind": "polygon",
+      "points": [[-6, 5], [-2, 5], [-4, -1]],
+      "color": "$spikeTip",
+      "outlineColor": "$outline",
+      "outlineThickness": 0.8
+    },
+    {
+      "kind": "polygon",
+      "points": [[2, 5], [6, 5], [4, -1]],
+      "color": "$spikeTip",
+      "outlineColor": "$outline",
+      "outlineThickness": 0.8
+    }
+  ]
+}

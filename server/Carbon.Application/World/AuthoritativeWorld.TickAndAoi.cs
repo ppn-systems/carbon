@@ -353,6 +353,47 @@ public sealed partial class AuthoritativeWorld
 
         this.PrepareNeedsForTickLocked(state, isSprinting);
 
+        if (this.WorldKind == WorldKind.Dungeon &&
+            !state.IsDead &&
+            !state.IsGodMode &&
+            _simulation.Entities.HasTransform(state.Entity) &&
+            _simulation.Entities.HasHealth(state.Entity))
+        {
+            Vector2 pos = _simulation.Entities.GetTransform(state.Entity).Position;
+            long nextTrapTick = state.NextTrapTriggerTick;
+            Caverns.CavernHazardKind hazard = Caverns.CavernHazardService.TryTriggerAtPlayerPosition(
+                _chunkWorld,
+                pos,
+                (long)_currentTick,
+                ref nextTrapTick);
+            state.NextTrapTriggerTick = nextTrapTick;
+
+            if (hazard != Caverns.CavernHazardKind.None)
+            {
+                float dmg = hazard == Caverns.CavernHazardKind.FloorSpikeTrap ? 18f : 12f;
+                string effectKey = hazard == Caverns.CavernHazardKind.FloorSpikeTrap ? "bleeding" : "poisoned";
+                float duration = hazard == Caverns.CavernHazardKind.FloorSpikeTrap ? 5f : 7f;
+                HealthComponent hp = _simulation.Entities.GetHealth(state.Entity);
+                float nextHp = MathF.Max(0f, hp.Current - dmg);
+                _simulation.Entities.SetHealth(state.Entity, new HealthComponent(nextHp, hp.Max));
+                _simulation.MarkDirty(state.Entity, EntityDirtyMask.Health);
+                state.LastCombatDamageTick = _currentTick;
+                _ = _statusEffects.TryApply(state.Entity, effectKey, Carbon.Combat.Statuses.StatusSource.Monster, 0, duration, 1);
+
+                if (_simulation.TryGetNetworkIdentity(state.Entity, out NetworkIdentity netId))
+                {
+                    this.QueueCombatHitLocked(pos, 0UL, netId.NetworkId, dmg, nextHp, false, nextHp <= 0f);
+                }
+
+                if (nextHp <= 0f)
+                {
+                    ulong victimNetId = _simulation.TryGetNetworkIdentity(state.Entity, out NetworkIdentity vNet) ? vNet.NetworkId : 0UL;
+                    this.KillPlayerLocked(state, 0UL, pos, DeathCause.Monster);
+                    this.QueueCombatHitLocked(pos, 0UL, victimNetId, 0f, 0f, false, true);
+                }
+            }
+        }
+
         if (state.PendingPickupLootId != 0UL)
         {
             _ = _lootPickup.TryPickup(state, state.PendingPickupLootId, 84f * 84f);

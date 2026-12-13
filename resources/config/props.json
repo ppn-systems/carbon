@@ -44,7 +44,9 @@
     "fallenBranch": { "item": "wood_log", "quantity": 1, "xp": 3 },
     "bonePile": { "item": "bone_shard", "quantity": 1, "xp": 6, "bonus": { "item": "bone", "chance": 0.25, "quantity": 1 } },
     "cobwebCluster": { "item": "silk_thread", "quantity": 1, "xp": 8 },
-    "stalagmiteSpire": { "item": "stone_chunk", "quantity": 3, "xp": 16, "bonus": { "item": "rough_gem", "chance": 0.1, "quantity": 1 } }
+    "stalagmiteSpire": { "item": "stone_chunk", "quantity": 3, "xp": 16, "bonus": { "item": "rough_gem", "chance": 0.1, "quantity": 1 } },
+    "floorSpikeTrap": { "item": "iron_nails", "quantity": 2, "xp": 12 },
+    "toxicSporeVent": { "item": "wild_mushroom", "quantity": 1, "xp": 12, "bonus": { "item": "glowcap", "chance": 0.2, "quantity": 1 } }
   },
   "trees": {
     "deferWithinTiles": 6,

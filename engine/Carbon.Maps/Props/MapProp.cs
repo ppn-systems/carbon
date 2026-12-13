@@ -136,6 +136,8 @@ public readonly record struct MapProp(
         new(PropCategory.Flora, false, PropDestructibility.Create(40f, 0), FootprintAnchor.Radius, 0f),              // 30: CobwebCluster
         new(PropCategory.Structure, false, PropDestructibility.Indestructible, FootprintAnchor.ScaledOffset, 18f),   // 31: SoulBrazier
         new(PropCategory.Mineral, false, PropDestructibility.Create(640f, 1), FootprintAnchor.CollisionOrRadius, 0f), // 32: StalagmiteSpire
+        new(PropCategory.Mineral, false, PropDestructibility.Create(95f, 0), FootprintAnchor.Radius, 0f),            // 33: FloorSpikeTrap
+        new(PropCategory.Flora, false, PropDestructibility.Create(85f, 0), FootprintAnchor.Radius, 0f),              // 34: ToxicSporeVent
     ];
 
     private static ref readonly PropSpec SpecFor(MapPropKind type)

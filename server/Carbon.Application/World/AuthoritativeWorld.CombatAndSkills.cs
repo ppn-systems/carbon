@@ -125,6 +125,7 @@ public sealed partial class AuthoritativeWorld
                     MonsterId: monsterId));
             }
 
+            this.NotifyMonsterKilledForBountyLocked(attacker, meta.ArchetypeId);
             this.MarkCharacterDirtyLocked(attacker, inventoryChanged: false);
         }
     }

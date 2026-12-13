@@ -306,6 +306,9 @@ public sealed class HudModalPriorityTests : IDisposable
             case HudModalKind.Social:
                 state.ShowSocialModal = true;
                 break;
+            case HudModalKind.BountyBoard:
+                state.ShowBountyBoardModal = true;
+                break;
             case HudModalKind.WorldMap:
                 state.ShowWorldMapModal = true;
                 break;

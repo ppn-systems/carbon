@@ -299,7 +299,9 @@ public sealed partial class WorldSceneRenderer : IDisposable
         this.EnsureGpuResources();
         this.EnsureWorldBound(world);
         _animTime += frameDt;
+        PlayerLightProfile playerLightProfile = Atmosphere.ResolvePlayerLightProfile(world);
         _atmosphere.SetWorldKind(world.WorldKind);
+        _atmosphere.SetNightVision(playerLightProfile.HasNightVision);
         AdvanceAtmosphere(
             _atmosphere,
             world.AuthoritativeTimeHour,
@@ -474,6 +476,8 @@ public sealed partial class WorldSceneRenderer : IDisposable
         WorldActorRenderer.DrawActionTrails(_geometryBatch, world, world, playerPos);
         CampfireRenderer.DrawVisibleCampfires(_geometryBatch, chunkWorld, _lights, tileSize, minX, maxX, minY, maxY, _animTime);
         FurnaceGlowRenderer.DrawVisibleFurnaces(_geometryBatch, chunkWorld, _lights, tileSize, minX, maxX, minY, maxY, _animTime);
+        TorchAndWaystoneRenderer.DrawVisibleEffects(_geometryBatch, chunkWorld, _lights, tileSize, minX, maxX, minY, maxY, _animTime);
+        this.CollectToxicSporeVentLights();
         this.CollectCavePortalLights(chunkWorld, tileSize, minX, maxX, minY, maxY);
         AirshipBalloonRenderer.DrawVisibleBalloons(
             _geometryBatch,
@@ -499,7 +503,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
             _vfxLayer.AppendLights(_lights, _vfxLibrary);
         }
 
-        this.DrawLightingPass(post, spriteBatch, in viewProj, playerPos, minX, minY, maxX, maxY, viewportWidth, viewportHeight, pixelScale);
+        this.DrawLightingPass(post, spriteBatch, in viewProj, playerPos, in playerLightProfile, minX, minY, maxX, maxY, viewportWidth, viewportHeight, pixelScale);
 
         if (spriteBatch is not null && _vfxLibrary is not null)
         {
@@ -587,10 +591,23 @@ public sealed partial class WorldSceneRenderer : IDisposable
         }
     }
 
-    private void DrawLightingPass(WorldPostPipeline? post, SpriteBatch? spriteBatch, in Matrix4x4 viewProj, Vector2 playerPos, float minX, float minY, float maxX, float maxY, int viewportWidth, int viewportHeight, int pixelScale)
+    private void CollectToxicSporeVentLights()
+    {
+        Span<PropRenderPayload> props = CollectionsMarshal.AsSpan(_groundProps);
+        for (int i = 0; i < props.Length; i++)
+        {
+            ref readonly MapProp prop = ref props[i].Prop;
+            if (prop.Type == MapPropKind.ToxicSporeVent)
+            {
+                _lights.Add(new PointLight(prop.WorldPosition + new Vector2(0f, -6f), 72f, new ColorRgba(110, 231, 150), 0.38f));
+            }
+        }
+    }
+
+    private void DrawLightingPass(WorldPostPipeline? post, SpriteBatch? spriteBatch, in Matrix4x4 viewProj, Vector2 playerPos, in PlayerLightProfile playerLightProfile, float minX, float minY, float maxX, float maxY, int viewportWidth, int viewportHeight, int pixelScale)
     {
         // Pass 5: Day/night lighting, weather overlay & interior dimming.
-        _atmosphere.CollectPlayerLantern(_lights, playerPos);
+        _atmosphere.CollectPlayerLantern(_lights, playerPos, in playerLightProfile);
         if (post is not null)
         {
             // ADR-041: lights into the half-res light map (cleared to the ambient), then one composite to the back buffer.

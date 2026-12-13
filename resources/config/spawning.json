@@ -613,6 +613,17 @@
     "idleDespawnTicks": 3600,
     "combatGraceTicks": 600
   },
+  "cavernBossLairs": {
+    "monster": "crypt_warden",
+    "biomes": [
+      "Cavern"
+    ],
+    "lairChance": 1.0,
+    "activationRadius": 768,
+    "respawnTicks": 27000,
+    "idleDespawnTicks": 3600,
+    "combatGraceTicks": 600
+  },
   "landBossLairs": [
     {
       "monster": "gnoll_warchief",

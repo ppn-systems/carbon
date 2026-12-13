@@ -10,8 +10,10 @@ using Carbon.Application.World.Projectiles;
 using Carbon.Application.World.Props;
 using Carbon.Application.World.Replication;
 using Carbon.Application.World.Stamina;
+using Carbon.Application.World.StatusEffects;
 using Carbon.Combat.Cooldowns;
 using Carbon.Combat.Hitboxes;
+using Carbon.Combat.Statuses;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
 using Carbon.Data.Registry;
@@ -70,6 +72,8 @@ internal sealed class PlayerActionService
     private readonly IGameplayEntropy _entropy;
     private readonly EquipmentWearService _wear;
     private readonly Func<DefinitionRegistry<ushort, SkillDefinition>> _skills;
+    private readonly StatusEffectService? _statusEffects;
+    private readonly Func<PlayerState, ItemArchetype, bool>? _tryInvokeSpecialConsumable;
     private readonly Entity[] _hitScratch = new Entity[32];
     private readonly Entity[] _damagedScratch = new Entity[32];
 
@@ -89,7 +93,9 @@ internal sealed class PlayerActionService
         StaminaService stamina,
         IPlayerActionContext host,
         IGameplayEntropy entropy,
-        Func<DefinitionRegistry<ushort, SkillDefinition>>? skills = null)
+        Func<DefinitionRegistry<ushort, SkillDefinition>>? skills = null,
+        StatusEffectService? statusEffects = null,
+        Func<PlayerState, ItemArchetype, bool>? tryInvokeSpecialConsumable = null)
     {
         _simulation = simulation ?? throw new ArgumentNullException(nameof(simulation));
         _tickRate = tickRate;
@@ -107,6 +113,8 @@ internal sealed class PlayerActionService
         _entropy = entropy ?? throw new ArgumentNullException(nameof(entropy));
         _wear = new EquipmentWearService(_itemRules, _outbound, _host);
         _skills = skills ?? (static () => SkillBookCatalog.Embedded);
+        _statusEffects = statusEffects;
+        _tryInvokeSpecialConsumable = tryInvokeSpecialConsumable;
     }
 
     private ItemRules Rules => _itemRules();
@@ -362,9 +370,42 @@ internal sealed class PlayerActionService
             return true;
         }
 
-        if (!this.ApplyConsumableRestores(state, def))
+        if (string.Equals(def.Code, "home_recall_scroll", StringComparison.Ordinal))
         {
-            return false;
+            if (_tryInvokeSpecialConsumable is null || !_tryInvokeSpecialConsumable(state, def))
+            {
+                return false;
+            }
+        }
+        else
+        {
+            bool restored = this.ApplyConsumableRestores(state, def);
+            bool hasStatusGrant = !string.IsNullOrEmpty(def.GrantsStatusEffect);
+            bool hasCleanses = def.CleansesStatusEffects.Count > 0;
+            if (!restored && !hasStatusGrant && !hasCleanses)
+            {
+                return false;
+            }
+
+            if (_statusEffects is not null)
+            {
+                for (int i = 0; i < def.CleansesStatusEffects.Count; i++)
+                {
+                    _ = _statusEffects.RemoveByKey(state.Entity, def.CleansesStatusEffects[i]);
+                }
+
+                if (hasStatusGrant)
+                {
+                    byte level = (byte)Math.Clamp(def.GrantsStatusLevel, 1, byte.MaxValue);
+                    _ = _statusEffects.TryApply(
+                        state.Entity,
+                        def.GrantsStatusEffect!,
+                        StatusSource.Food,
+                        (ushort)def.Id,
+                        def.GrantsStatusDurationSeconds,
+                        level);
+                }
+            }
         }
 
         this.StartCooldown(state.Entity, ConsumableAbilityId, (uint)Math.Max(15, (int)MathF.Round(_tickRate * 1.5f)));

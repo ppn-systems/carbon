@@ -114,6 +114,18 @@ public sealed record ItemCatalogEntry : IDataDefinition<uint>
     /// <summary>Gets the minimum player level (<c>1..99</c>) needed to equip the item and receive its stats.</summary>
     public int RequiredLevel { get; set; } = 1;
 
+    /// <summary>Gets the optional status effect key granted when consuming this item.</summary>
+    public string? GrantsStatusEffect { get; init; }
+
+    /// <summary>Gets the optional override duration in seconds for <see cref="GrantsStatusEffect"/> (<c>0</c> = catalog default).</summary>
+    public float GrantsStatusDurationSeconds { get; init; }
+
+    /// <summary>Gets the status effect level granted when consuming this item.</summary>
+    public int GrantsStatusLevel { get; init; } = 1;
+
+    /// <summary>Gets the status effect keys cleansed when consuming this item.</summary>
+    public IReadOnlyList<string> CleansesStatusEffects { get; init; } = [];
+
     /// <summary>Gets the theme tags (monster family such as <c>slime</c>, or <c>generic</c>) used by loot validation.</summary>
     public IReadOnlyList<string> Tags { get; set; } = [];
 }

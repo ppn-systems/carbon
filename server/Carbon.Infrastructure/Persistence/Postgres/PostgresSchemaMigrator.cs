@@ -290,6 +290,25 @@ public sealed class PostgresSchemaMigrator : ISchemaMigrator
             """,
             ct).ConfigureAwait(false);
 
+        // ADR-077: Per-character daily bounty board contract progress.
+        await ApplyDdlMigrationAsync(
+            conn,
+            tx,
+            "0032_character_bounties",
+            """
+            CREATE TABLE IF NOT EXISTS character_bounties (
+                character_id   UUID        NOT NULL,
+                day_number     INTEGER     NOT NULL,
+                slot_index     SMALLINT    NOT NULL,
+                state          SMALLINT    NOT NULL,
+                progress       INTEGER     NOT NULL,
+                updated_at_utc TIMESTAMPTZ NOT NULL,
+                PRIMARY KEY (character_id, day_number, slot_index)
+            );
+            CREATE INDEX IF NOT EXISTS ix_character_bounties_char_day ON character_bounties (character_id, day_number);
+            """,
+            ct).ConfigureAwait(false);
+
         await tx.CommitAsync(ct).ConfigureAwait(false);
     }
 

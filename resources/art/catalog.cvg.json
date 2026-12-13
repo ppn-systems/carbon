@@ -412,6 +412,15 @@
       "level": 85,
       "accentColor": "#A855F7",
       "file": "monsters/abyss_gazer.cvg.json"
+    },
+    {
+      "archetypeId": 145,
+      "id": "crypt_warden",
+      "title": "Crypt Warden",
+      "subtitle": "CAVERN BOSS",
+      "level": 20,
+      "accentColor": "#2DD4BF",
+      "file": "monsters/crypt_warden.cvg.json"
     }
   ],
   "npcs": [
@@ -1968,6 +1977,86 @@
       "tier": 0,
       "accentColor": "#A16207",
       "file": "items/coconut.cvg.json"
+    },
+    {
+      "itemId": 353,
+      "id": "hand_torch",
+      "displayName": "Hand Torch",
+      "tier": 1,
+      "accentColor": "#F59E0B",
+      "file": "items/hand_torch.cvg.json"
+    },
+    {
+      "itemId": 354,
+      "id": "iron_lantern",
+      "displayName": "Iron Lantern",
+      "tier": 2,
+      "accentColor": "#FBBF24",
+      "file": "items/iron_lantern.cvg.json"
+    },
+    {
+      "itemId": 355,
+      "id": "soul_lantern",
+      "displayName": "Soul Lantern",
+      "tier": 3,
+      "accentColor": "#38BDF8",
+      "file": "items/soul_lantern.cvg.json"
+    },
+    {
+      "itemId": 356,
+      "id": "night_vision_potion",
+      "displayName": "Night Vision Potion",
+      "tier": 2,
+      "accentColor": "#38BDF8",
+      "file": "items/night_vision_potion.cvg.json"
+    },
+    {
+      "itemId": 357,
+      "id": "antidote_tonic",
+      "displayName": "Antidote Tonic",
+      "tier": 1,
+      "accentColor": "#22C55E",
+      "file": "items/antidote_tonic.cvg.json"
+    },
+    {
+      "itemId": 358,
+      "id": "hemostatic_salve",
+      "displayName": "Hemostatic Salve",
+      "tier": 1,
+      "accentColor": "#EF4444",
+      "file": "items/hemostatic_salve.cvg.json"
+    },
+    {
+      "itemId": 359,
+      "id": "dungeon_ward_elixir",
+      "displayName": "Dungeon Ward Elixir",
+      "tier": 3,
+      "accentColor": "#A855F7",
+      "file": "items/dungeon_ward_elixir.cvg.json"
+    },
+    {
+      "itemId": 360,
+      "id": "cavern_mushroom_stew",
+      "displayName": "Cavern Mushroom Stew",
+      "tier": 2,
+      "accentColor": "#D97706",
+      "file": "items/cavern_mushroom_stew.cvg.json"
+    },
+    {
+      "itemId": 361,
+      "id": "spiced_hunter_roast",
+      "displayName": "Spiced Hunter Roast",
+      "tier": 3,
+      "accentColor": "#EA580C",
+      "file": "items/spiced_hunter_roast.cvg.json"
+    },
+    {
+      "itemId": 362,
+      "id": "home_recall_scroll",
+      "displayName": "Home Recall Scroll",
+      "tier": 2,
+      "accentColor": "#60A5FA",
+      "file": "items/home_recall_scroll.cvg.json"
     }
   ],
   "props": [
@@ -2162,6 +2251,18 @@
       "id": "stalagmite_spire",
       "displayName": "Stalagmite Spire",
       "file": "props/stalagmite_spire.cvg.json"
+    },
+    {
+      "propType": 33,
+      "id": "floor_spike_trap",
+      "displayName": "Floor Spike Trap",
+      "file": "props/floor_spike_trap.cvg.json"
+    },
+    {
+      "propType": 34,
+      "id": "toxic_spore_vent",
+      "displayName": "Toxic Spore Vent",
+      "file": "props/toxic_spore_vent.cvg.json"
     }
   ],
   "biomes": [
@@ -2430,6 +2531,48 @@
       "id": "cave_exit",
       "displayName": "Cave Exit",
       "file": "structures/cave_exit.cvg.json"
+    },
+    {
+      "structureType": 29,
+      "id": "standing_torch",
+      "displayName": "Standing Torch",
+      "file": "structures/standing_torch.cvg.json"
+    },
+    {
+      "structureType": 30,
+      "id": "wall_torch",
+      "displayName": "Wall Torch",
+      "file": "structures/wall_torch.cvg.json"
+    },
+    {
+      "structureType": 31,
+      "id": "waystone",
+      "displayName": "Waystone",
+      "file": "structures/waystone.cvg.json"
+    },
+    {
+      "structureType": 32,
+      "id": "alchemy_bench",
+      "displayName": "Alchemy Bench",
+      "file": "structures/alchemy_bench.cvg.json"
+    },
+    {
+      "structureType": 33,
+      "id": "cooking_pot",
+      "displayName": "Cooking Pot",
+      "file": "structures/cooking_pot.cvg.json"
+    },
+    {
+      "structureType": 34,
+      "id": "bounty_board",
+      "displayName": "Bounty Board",
+      "file": "structures/bounty_board.cvg.json"
+    },
+    {
+      "structureType": 35,
+      "id": "crypt_chest",
+      "displayName": "Crypt Chest",
+      "file": "structures/crypt_chest.cvg.json"
     }
   ],
   "uiIcons": [
@@ -2508,6 +2651,18 @@
     {
       "id": "status_slimed",
       "file": "ui/status_slimed.cvg.json"
+    },
+    {
+      "id": "status_night_vision",
+      "file": "ui/status_night_vision.cvg.json"
+    },
+    {
+      "id": "status_dungeon_ward",
+      "file": "ui/status_dungeon_ward.cvg.json"
+    },
+    {
+      "id": "status_hearty_meal",
+      "file": "ui/status_hearty_meal.cvg.json"
     },
     {
       "id": "repair",

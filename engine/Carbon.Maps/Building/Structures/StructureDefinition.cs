@@ -93,6 +93,9 @@ public sealed class StructureDefinition
     /// <summary>Gets a value indicating whether this structure may be built on shallow water as a bridge.</summary>
     public bool IsBridge { get; init; }
 
+    /// <summary>Gets a value indicating whether players are allowed to place blueprints for this structure.</summary>
+    public bool Buildable { get; init; } = true;
+
     /// <summary>Gets a value indicating whether the completed structure blocks movement.</summary>
     public bool IsSolid =>
         this.Passability == StructurePassability.Impassable &&

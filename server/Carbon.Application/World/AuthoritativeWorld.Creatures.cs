@@ -66,9 +66,13 @@ public sealed partial class AuthoritativeWorld
             entropy,
             effects,
             new AiBehaviorSystem(chunkWorld.NavGrid, tileSize, MonsterLayer),
-            content.Spawning.BossLairs is { } lairs ? new ChunkWorldLairSource(chunkWorld, lairs.LairChance) : null,
+            content.Spawning.BossLairs is { } lairs && chunkWorld.Generator is not Carbon.Maps.Caverns.ICavernPocketSites
+                ? new ChunkWorldLairSource(chunkWorld, lairs.LairChance)
+                : null,
             landLairFactory: lairCfg => new LandBossLairSource(chunkWorld, lairCfg),
-            statusCatalogProvider: statusCatalogProvider);
+            statusCatalogProvider: statusCatalogProvider,
+            generator: chunkWorld.Generator,
+            tileSize: tileSize);
     }
 
     private void BindSpawnedMonstersLocked()

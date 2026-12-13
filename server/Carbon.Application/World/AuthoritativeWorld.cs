@@ -330,6 +330,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             dependencies.FoodCatalog,
             _entropy);
         _stamina = new StaminaService(_simulation, dependencies.Stamina ?? StaminaConfig.LoadShippedDefaults(), _outbound);
+        _statusEffects = new StatusEffectService(_simulation, this.TickRate, dependencies.StatusEffects, _creatureCatalog, _entropy);
         _actions = new PlayerActionService(
             _simulation,
             this.TickRate,
@@ -345,8 +346,9 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             _stamina,
             new PlayerActionHost(this),
             _entropy,
-            () => _skills);
-        _statusEffects = new StatusEffectService(_simulation, this.TickRate, dependencies.StatusEffects, _creatureCatalog, _entropy);
+            () => _skills,
+            _statusEffects,
+            this.TryInvokeSpecialConsumableLocked);
         _oxygen = new OxygenService(_simulation, _chunkWorld, _statusEffects, _outbound);
         _playerEntry = new PlayerEntryService(_simulation, () => _itemRules, () => _economy, () => _races, _progressionService, _needs, _statusEffects, _inventory, _commerce);
         _statsSnapshots = new PlayerStatsSnapshotBuilder(_simulation, _progressionService, _needs, () => _currentTick, this.TickRate, () => _skills);
@@ -380,11 +382,16 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             s => this.MarkCharacterDirtyLocked(s, inventoryChanged: true),
             _playerTrade.IsBagFrozen,
             _entropy,
-            () => _currentTick);
+            () => _currentTick,
+            this.IsCryptChestBossLocked);
         _construction.SetStructureLifecycleCallbacks(_chests.OnStructureRemovedLocked, _chests.OnStructureCompletedLocked);
         VillageMaterializer villages = new(_chunkWorld, VillageBuildingCatalog.Default, _construction.Catalog);
         _settlements = new SettlementNpcSpawner(_simulation, _chunkWorld, _actorsByNetworkId, () => ++_nextNetworkId, this.TileSize, this.TickRate, DefaultEntityRadius, PlayerLayer, MonsterLayer, NpcLayer, villages, _flusher.DirtyChunks, _npcs, (tx, ty, role, sx, sy, seeded) => _chests.SeedVillageChestLocked(tx, ty, role, sx, sy, seeded));
-        _cavePortals = new Carbon.Maps.Caverns.CavePortalStreamer(_chunkWorld);
+        _cavePortals = new Carbon.Maps.Caverns.CavePortalStreamer(_chunkWorld, this.SeedCavernChestLocked);
+        if (dependencies.BountyStore is not null)
+        {
+            _bounties = new Bounties.BountyService(_entropy, dependencies.BountyStore);
+        }
         if (this.WorldKind == WorldKind.TownHub)
         {
             _settlements.SpawnSkyhavenHub();

@@ -12,7 +12,8 @@
         "command.seed",
         "command.list",
         "command.time.query",
-        "command.mods"
+        "command.mods",
+        "command.bounty"
       ]
     },
     "moderator": {

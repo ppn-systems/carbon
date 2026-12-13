@@ -24,7 +24,10 @@ internal static class CavernPropPopulator
         byte[] heightLevels,
         byte[] chamberKindAt,
         FractalNoise2D floorNoise,
-        float tileSize)
+        float tileSize,
+        bool hasGrandHall = false,
+        (int TileX, int TileY) grandHallBossTile = default,
+        (int TileX, int TileY) grandHallChestTile = default)
     {
         const int HalfExtent = CavernPocketPlan.HalfExtent;
         const int GridSize = CavernPocketPlan.GridSize;
@@ -54,6 +57,13 @@ internal static class CavernPropPopulator
                 }
 
                 int wx = site.TileX + (lx - HalfExtent);
+                if (hasGrandHall &&
+                    (DistSq(wx, wy, grandHallBossTile.TileX, grandHallBossTile.TileY) <= 9 ||
+                     DistSq(wx, wy, grandHallChestTile.TileX, grandHallChestTile.TileY) <= 9))
+                {
+                    continue;
+                }
+
                 ulong tileHash = SpatialHash.Hash(pocketSeed, wx, wy);
                 DeterministicRandom rng = new(tileHash);
                 float roll = rng.NextFloat(0f, 1f);
@@ -139,6 +149,24 @@ internal static class CavernPropPopulator
                         scatterCy,
                         MapProp.Create(MapPropKind.LooseStones, scatterLx, scatterLy, px, py, 12f * scale, isSolid: false, 0x64748BFF, 0x334155FF, scale)));
                 }
+                else if ((dxCenter * dxCenter) + (dyCenter * dyCenter) > 25)
+                {
+                    float trapRoll = rng.NextFloat(0f, 1f);
+                    if (trapRoll < 0.008f)
+                    {
+                        props.Add(new CavernPropEntry(
+                            scatterCx,
+                            scatterCy,
+                            MapProp.Create(MapPropKind.FloorSpikeTrap, scatterLx, scatterLy, px, py, 11f, isSolid: false, 0x94A3B8FF, 0x334155FF, 1f)));
+                    }
+                    else if (trapRoll < 0.015f)
+                    {
+                        props.Add(new CavernPropEntry(
+                            scatterCx,
+                            scatterCy,
+                            MapProp.Create(MapPropKind.ToxicSporeVent, scatterLx, scatterLy, px, py, 11f, isSolid: false, 0x84CC16FF, 0x365314FF, 1f)));
+                    }
+                }
             }
         }
 
@@ -210,8 +238,16 @@ internal static class CavernPropPopulator
             or MapPropKind.BirchTree or MapPropKind.WillowTree or MapPropKind.DeadTree or MapPropKind.Bush
             or MapPropKind.MushroomCluster or MapPropKind.Cactus or MapPropKind.Boulder or MapPropKind.AncientShrine
             or MapPropKind.AcaciaTree or MapPropKind.CherryBlossomTree or MapPropKind.DryBush or MapPropKind.DuneGrass
-            or MapPropKind.LooseStones or MapPropKind.FallenBranch or _ => (0x64748BFF, 0x334155FF, 20f),
+            or MapPropKind.LooseStones or MapPropKind.FallenBranch or MapPropKind.FloorSpikeTrap
+            or MapPropKind.ToxicSporeVent or _ => (0x64748BFF, 0x334155FF, 20f),
     };
+
+    private static int DistSq(int ax, int ay, int bx, int by)
+    {
+        int dx = ax - bx;
+        int dy = ay - by;
+        return (dx * dx) + (dy * dy);
+    }
 
     private static bool HasAdjacentHeightTransition(byte[] heightLevels, int x, int y)
     {

@@ -32,7 +32,7 @@ public sealed class HudUiState
     private static readonly HudModalKind[] s_drawPriority =
     [
         HudModalKind.Settings, HudModalKind.Player, HudModalKind.Trade, HudModalKind.Repair,
-        HudModalKind.Furnace, HudModalKind.Chest, HudModalKind.PlayerTrade, HudModalKind.Forge, HudModalKind.Social, HudModalKind.WorldMap,
+        HudModalKind.Furnace, HudModalKind.Chest, HudModalKind.PlayerTrade, HudModalKind.Forge, HudModalKind.Social, HudModalKind.BountyBoard, HudModalKind.WorldMap,
     ];
 
     private readonly List<SkillDefinition> _skillScratch = new(8);
@@ -95,6 +95,16 @@ public sealed class HudUiState
         get => this.IsOpen(HudModalKind.WorldMap);
         set => this.SetOpen(HudModalKind.WorldMap, value);
     }
+
+    /// <summary>Gets or sets whether the Daily Bounty Board modal is open (ADR-077).</summary>
+    public bool ShowBountyBoardModal
+    {
+        get => this.IsOpen(HudModalKind.BountyBoard);
+        set => this.SetOpen(HudModalKind.BountyBoard, value);
+    }
+
+    /// <summary>Gets or sets the tile coordinates of the currently inspected Bounty Board.</summary>
+    public (int TileX, int TileY) BountyBoardTile { get; set; }
 
     /// <summary>Gets or sets whether the centered Social hub modal is open (ADR-066).</summary>
     public bool ShowSocialModal
@@ -288,6 +298,7 @@ public sealed class HudUiState
         or HudModalKind.WorldMap
         or HudModalKind.Furnace
         or HudModalKind.Chest
+        or HudModalKind.BountyBoard
         or HudModalKind.PlayerTrade => (_openModals & Bit(kind)) != 0,
         HudModalKind.None or _ => false,
     };

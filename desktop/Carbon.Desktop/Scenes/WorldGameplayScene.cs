@@ -363,6 +363,10 @@ public sealed class WorldGameplayScene : GameScene
         {
             _chest?.HandleWindowInput(input, context.WindowWidth, context.WindowHeight);
         }
+        else if (_hudState.ShowBountyBoardModal)
+        {
+            this.HandleBountyBoardModalInput(in input, context.WindowWidth, context.WindowHeight);
+        }
         else if (!_hudState.IsSingleplayer && _hudState.PlayerTrade is not null)
         {
             _playerTrade?.HandleWindowInput(in input, context.WindowWidth, context.WindowHeight);
@@ -565,6 +569,52 @@ public sealed class WorldGameplayScene : GameScene
         }
 
         base.Dispose(disposing);
+    }
+
+    private void HandleBountyBoardModalInput(in DesktopInputFrame input, int windowWidth, int windowHeight)
+    {
+        if (!input.LeftClickPressed)
+        {
+            return;
+        }
+
+        Vector2 mouse = input.MouseScreenPosition;
+        if (Carbon.Desktop.Hud.Bounties.BountyBoardModalWidget.TryHitClose(mouse, windowWidth, windowHeight))
+        {
+            _hudState.ShowBountyBoardModal = false;
+            return;
+        }
+
+        System.Collections.Generic.IReadOnlyList<Carbon.Desktop.Abstractions.World.Bounties.BountyContractView> contracts = _session.Bounties.Contracts;
+        if (Carbon.Desktop.Hud.Bounties.BountyBoardModalWidget.TryHitAction(mouse, windowWidth, windowHeight, contracts.Count, out byte slotIndex) &&
+            slotIndex < contracts.Count)
+        {
+            Carbon.Desktop.Abstractions.World.Bounties.BountyContractView c = contracts[slotIndex];
+            (int tx, int ty) = _hudState.BountyBoardTile;
+            switch (c.State)
+            {
+                case Carbon.Contracts.Items.BountySlotState.Available:
+                    _ = _session.Bounties.TryAccept(slotIndex, tx, ty);
+                    break;
+                case Carbon.Contracts.Items.BountySlotState.Completed:
+                    _ = _session.Bounties.TryClaim(slotIndex, tx, ty);
+                    break;
+                case Carbon.Contracts.Items.BountySlotState.Accepted:
+                    if (c.ObjectiveKind == Carbon.Contracts.Items.BountyObjectiveKind.DeliverMaterial)
+                    {
+                        _ = _session.Bounties.TryClaim(slotIndex, tx, ty);
+                    }
+                    else
+                    {
+                        _ = _session.Bounties.TryAbandon(slotIndex, tx, ty);
+                    }
+
+                    break;
+                case Carbon.Contracts.Items.BountySlotState.Claimed:
+                default:
+                    break;
+            }
+        }
     }
 
     private void PollPendingLogout(SceneContext context)

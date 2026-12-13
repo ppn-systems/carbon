@@ -1,0 +1,89 @@
+{
+  "schemaVersion": 1,
+  "itemId": 357,
+  "id": "antidote_tonic",
+  "displayName": "Antidote Tonic",
+  "tier": 1,
+  "categoryLabel": "Consumable",
+  "accentColor": "#22C55E",
+  "gripX": 0.0,
+  "gripY": 2.0,
+  "restAngleDeg": 0.0,
+  "worldScale": 0.75,
+  "palette": {},
+  "heldVisible": false,
+  "shapes": [
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [-5.8, 8.6],
+        [5.8, 8.6],
+        [6.4, 2.2],
+        [3.0, -3.2],
+        [-3.0, -3.2],
+        [-6.4, 2.2]
+      ],
+      "color": "#15803D",
+      "outlineColor": "#052E16",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [-4.6, 7.6],
+        [4.6, 7.6],
+        [5.0, 2.5],
+        [-5.0, 2.5]
+      ],
+      "color": "#4ADE80"
+    },
+    {
+      "kind": "rect",
+      "bone": "root",
+      "facing": "any",
+      "x": -2.2,
+      "y": -6.2,
+      "w": 4.4,
+      "h": 3.2,
+      "color": "#BBF7D0",
+      "outlineColor": "#052E16",
+      "outlineThickness": 0.9
+    },
+    {
+      "kind": "rect",
+      "bone": "root",
+      "facing": "any",
+      "x": -2.7,
+      "y": -8.6,
+      "w": 5.4,
+      "h": 2.5,
+      "color": "#92400E",
+      "outlineColor": "#451A03",
+      "outlineThickness": 0.9
+    },
+    {
+      "kind": "ellipse",
+      "bone": "root",
+      "facing": "any",
+      "x": -2.0,
+      "y": 0.8,
+      "rx": 1.4,
+      "ry": 2.2,
+      "color": "#DCFCE7"
+    },
+    {
+      "kind": "rect",
+      "bone": "root",
+      "facing": "any",
+      "x": -1.4,
+      "y": 3.8,
+      "w": 2.8,
+      "h": 0.9,
+      "color": "#FFFFFF"
+    }
+  ]
+}

@@ -111,6 +111,30 @@ internal sealed class StatusEffectService
         this.Catalog.TryGetByKey(key, out StatusEffectDefinition definition) &&
         this.Apply(target, definition, Entity.Null, source, sourceId, durationSeconds, level: level);
 
+    /// <summary>Attempts to apply the effect with <paramref name="key"/> at <paramref name="level"/>; returns whether the buffer changed.</summary>
+    public bool TryApply(Entity target, string key, StatusSource source, ushort sourceId = 0, float durationSeconds = 0f, byte level = 1) =>
+        this.Apply(target, key, source, sourceId, durationSeconds, level);
+
+    /// <summary>Removes the active status effect matching <paramref name="effectKey"/>; returns whether an effect was removed.</summary>
+    public bool RemoveByKey(Entity entity, string effectKey)
+    {
+        if (string.IsNullOrEmpty(effectKey) ||
+            !this.Catalog.TryGetByKey(effectKey, out StatusEffectDefinition definition) ||
+            !this.TryGetBuffer(entity, out StatusEffectBuffer buffer))
+        {
+            return false;
+        }
+
+        ActorVisualEffectMask beforeVisual = buffer.ActiveVisualMask;
+        bool removed = buffer.RemoveByEffectId(definition.Id);
+        if (removed && buffer.ActiveVisualMask != beforeVisual)
+        {
+            _simulation.MarkDirty(entity, EntityDirtyMask.Custom);
+        }
+
+        return removed;
+    }
+
     /// <summary>Removes every effect (death).</summary>
     public void Clear(Entity entity)
     {
@@ -226,6 +250,13 @@ internal sealed class StatusEffectService
 
         bool changed = false;
         StatusEffectCatalog catalog = this.Catalog;
+        if (!ward.HasDungeonWard &&
+            catalog.TryGetByKey("dungeon_ward", out StatusEffectDefinition dungeonWardDef) &&
+            this.TryGetBuffer(victim, out StatusEffectBuffer victimBuffer) &&
+            victimBuffer.TryGet(dungeonWardDef.Id, out _))
+        {
+            ward = ward with { HasDungeonWard = true };
+        }
         if (catalog.HeavyHitEffect is { } heavy && victimMaxHealth > 0f && dealt >= catalog.HeavyHitMinDamageFraction * victimMaxHealth)
         {
             changed |= this.Apply(victim, heavy, attacker, StatusSource.HeavyHit, attackerArchetypeId);

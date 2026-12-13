@@ -15,20 +15,26 @@ namespace Carbon.Maps.Caverns;
 public sealed class CavePortalStreamer
 {
     private readonly ChunkWorld2D _world;
+    private readonly Action<int, int>? _onCryptChestPlaced;
     private readonly HashSet<long> _materializedCells = [];
 
     /// <summary>Initializes a new instance of the <see cref="CavePortalStreamer"/> class.</summary>
-    public CavePortalStreamer(ChunkWorld2D world)
+    public CavePortalStreamer(ChunkWorld2D world, Action<int, int>? onCryptChestPlaced = null)
     {
         ArgumentNullException.ThrowIfNull(world);
         _world = world;
+        _onCryptChestPlaced = onCryptChestPlaced;
     }
 
     /// <summary>Clears cached cell materialization tracking.</summary>
     public void Reset() => _materializedCells.Clear();
 
     /// <summary>Ensures the cave portal for the cell owning <paramref name="chunkX"/>, <paramref name="chunkY"/> is materialized.</summary>
-    public int EnsureCellForChunk(int chunkX, int chunkY, ISet<long>? touchedChunks = null)
+    public int EnsureCellForChunk(
+        int chunkX,
+        int chunkY,
+        ISet<long>? touchedChunks = null,
+        Action<int, int>? onCryptChestPlaced = null)
     {
         if (_world.Generator.Caves is not { } caves ||
             _world.Generator.CavePortalKind is not (StructureKind.CaveEntrance or StructureKind.CaveExit))
@@ -37,11 +43,16 @@ public sealed class CavePortalStreamer
         }
 
         (int cellX, int cellY) = CaveEntranceResolver.CellOfChunk(chunkX, chunkY);
-        return this.TryMaterializeCell(caves, _world.Generator.CavePortalKind, cellX, cellY, touchedChunks);
+        return this.TryMaterializeCell(caves, _world.Generator.CavePortalKind, cellX, cellY, touchedChunks, onCryptChestPlaced ?? _onCryptChestPlaced);
     }
 
     /// <summary>Ensures cave portals are materialized for all cells intersecting the chunk window around <paramref name="centerChunkX"/>, <paramref name="centerChunkY"/>.</summary>
-    public int EnsureAroundChunkRadius(int centerChunkX, int centerChunkY, int chunkRadius, ISet<long>? touchedChunks = null)
+    public int EnsureAroundChunkRadius(
+        int centerChunkX,
+        int centerChunkY,
+        int chunkRadius,
+        ISet<long>? touchedChunks = null,
+        Action<int, int>? onCryptChestPlaced = null)
     {
         if (_world.Generator.Caves is not { } caves ||
             _world.Generator.CavePortalKind is not (StructureKind.CaveEntrance or StructureKind.CaveExit))
@@ -58,7 +69,7 @@ public sealed class CavePortalStreamer
         {
             for (int cellX = minCellX; cellX <= maxCellX; cellX++)
             {
-                totalPlaced += this.TryMaterializeCell(caves, portalKind, cellX, cellY, touchedChunks);
+                totalPlaced += this.TryMaterializeCell(caves, portalKind, cellX, cellY, touchedChunks, onCryptChestPlaced ?? _onCryptChestPlaced);
             }
         }
 
@@ -70,7 +81,8 @@ public sealed class CavePortalStreamer
         StructureKind portalKind,
         int cellX,
         int cellY,
-        ISet<long>? touchedChunks)
+        ISet<long>? touchedChunks,
+        Action<int, int>? onCryptChestPlaced)
     {
         if (!_materializedCells.Add(Chunk2D.PackKey(cellX, cellY)))
         {
@@ -85,6 +97,7 @@ public sealed class CavePortalStreamer
                 _world.Generator.Structures,
                 in site,
                 portalKind,
-                touchedChunks);
+                touchedChunks,
+                onCryptChestPlaced);
     }
 }

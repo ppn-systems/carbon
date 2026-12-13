@@ -24,6 +24,7 @@ using Carbon.Desktop.Abstractions.World.Combat;
 using Carbon.Desktop.Abstractions.World.PlayerTrade;
 using Carbon.Desktop.Abstractions.World.Smelting;
 using Carbon.Desktop.Abstractions.World.Storage;
+using Carbon.Desktop.Abstractions.World.Bounties;
 using Carbon.Desktop.Abstractions.World.Trading;
 using Carbon.Desktop.Networking.Chat;
 using Carbon.Desktop.Networking.Social;
@@ -93,6 +94,7 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
     private readonly RepairSession _repair;
     private readonly FurnaceSession _furnace;
     private readonly ChestSession _chest;
+    private readonly BountySession _bounties;
     private readonly PlayerTradeSession _playerTrade;
 
     private readonly ChatSession _chat;
@@ -183,6 +185,9 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
     public IChestSession Storage => _chest;
 
     /// <inheritdoc/>
+    public IWorldBountyView Bounties => _bounties;
+
+    /// <inheritdoc/>
     public IPlayerTradeSession PlayerTrade => _playerTrade;
 
     /// <inheritdoc/>
@@ -219,7 +224,17 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
         _repair = new RepairSession(() => this.IsReady ? _connection.Tcp : null, text => { lock (_world.Gate) { _hudNotifications.Add(HudNotice.Info(text)); } });
         _playerTrade = new PlayerTradeSession(() => this.IsReady ? _connection.Tcp : null);
         _furnace = new FurnaceSession(() => this.IsReady ? _connection.Tcp : null);
-        _chest = new ChestSession(() => this.IsReady ? _connection.Tcp : null);
+        _chest = new ChestSession(() => this.IsReady ? _connection.Tcp : null, status =>
+        {
+            if (status == OpStatus.Forbidden)
+            {
+                lock (_world.Gate)
+                {
+                    _hudNotifications.Add(HudNotice.Info(Carbon.Desktop.Abstractions.Localization.GameText.Get("chest.locked_by_boss")));
+                }
+            }
+        });
+        _bounties = new BountySession(() => this.IsReady ? _connection.Tcp : null);
         _chat = new ChatSession(() => this.IsReady ? _connection.Tcp : null);
         _social = new SocialSession(() => this.IsReady ? _connection.Tcp : null);
         _commands = new GameplayCommandSender(this);

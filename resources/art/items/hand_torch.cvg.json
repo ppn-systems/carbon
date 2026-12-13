@@ -1,0 +1,102 @@
+{
+  "schemaVersion": 1,
+  "itemId": 353,
+  "id": "hand_torch",
+  "displayName": "Hand Torch",
+  "tier": 1,
+  "categoryLabel": "Light Source",
+  "accentColor": "#F97316",
+  "gripX": -4.2,
+  "gripY": 4.8,
+  "restAngleDeg": -68.0,
+  "worldScale": 0.95,
+  "palette": {},
+  "heldVisible": true,
+  "shapes": [
+    {
+      "kind": "capsule",
+      "bone": "root",
+      "facing": "any",
+      "x": -7.5,
+      "y": 7.5,
+      "x2": 1.2,
+      "y2": -1.2,
+      "thickness": 2.4,
+      "color": "#78350F",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "line",
+      "bone": "root",
+      "facing": "any",
+      "x": -6.8,
+      "y": 6.4,
+      "x2": 0.4,
+      "y2": -0.8,
+      "thickness": 0.8,
+      "color": "#B45309"
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [0.0, -3.2],
+        [3.2, 0.0],
+        [1.8, 1.8],
+        [-1.8, -1.8]
+      ],
+      "color": "#475569",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [1.0, -3.4],
+        [5.8, -7.8],
+        [7.8, -5.8],
+        [3.4, -1.0]
+      ],
+      "color": "#F97316",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 0.9
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [2.2, -3.8],
+        [8.4, -8.4],
+        [3.8, -2.2]
+      ],
+      "color": "#FBBF24"
+    },
+    {
+      "kind": "ellipse",
+      "bone": "root",
+      "facing": "any",
+      "x": 4.2,
+      "y": -4.2,
+      "rx": 1.4,
+      "ry": 1.4,
+      "color": "#FEF9C3"
+    },
+    {
+      "kind": "ellipse",
+      "bone": "root",
+      "facing": "any",
+      "x": -7.6,
+      "y": 7.6,
+      "rx": 1.1,
+      "ry": 1.1,
+      "color": "#451A03",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 0.8
+    }
+  ]
+}

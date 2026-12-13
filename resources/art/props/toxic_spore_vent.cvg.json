@@ -1,0 +1,64 @@
+{
+  "schemaVersion": 2,
+  "propType": 34,
+  "id": "toxic_spore_vent",
+  "displayName": "Toxic Spore Vent",
+  "designRadius": 11,
+  "hasCanopy": false,
+  "allowMirror": true,
+  "isWoody": false,
+  "isIcy": false,
+  "paletteVariants": [
+    {
+      "rim": "#365314",
+      "core": "#84CC16",
+      "glow": "#D9F99D",
+      "rock": "#1E293B",
+      "outline": "#0F172A"
+    }
+  ],
+  "groundShapes": [
+    {
+      "kind": "ellipse",
+      "x": 0,
+      "y": 2,
+      "rx": 11.0,
+      "ry": 7.5,
+      "color": "$rock",
+      "outlineColor": "$outline",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "ellipse",
+      "x": 0,
+      "y": 0,
+      "rx": 8.0,
+      "ry": 5.2,
+      "color": "$rim",
+      "outlineColor": "$outline",
+      "outlineThickness": 0.9
+    },
+    {
+      "kind": "ellipse",
+      "x": 0,
+      "y": -0.5,
+      "rx": 4.8,
+      "ry": 3.0,
+      "color": "$core"
+    },
+    {
+      "kind": "circle",
+      "x": -1.5,
+      "y": -1.2,
+      "r": 1.4,
+      "color": "$glow"
+    },
+    {
+      "kind": "circle",
+      "x": 2.2,
+      "y": 0.4,
+      "r": 1.1,
+      "color": "$glow"
+    }
+  ]
+}

@@ -75,6 +75,12 @@ public sealed class ConstructionLedger
         _records.TryGetValue((worldTileX, worldTileY), out record);
 
     /// <summary>
+    /// Returns a zero-allocation enumerator over all completed structure ownership records.
+    /// Caller must hold the world lock while enumerating.
+    /// </summary>
+    public Dictionary<(int X, int Y), StructureRecord>.Enumerator GetRecordsEnumerator() => _records.GetEnumerator();
+
+    /// <summary>
     /// Applies a site pushed by the server (client side) without firing persistence callbacks, replacing any site
     /// anchored at the same tile. Delivered quantities are not tracked on clients.
     /// </summary>

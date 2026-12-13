@@ -16,7 +16,7 @@ namespace Carbon.Maps.Generators;
 /// Pairs 1:1 with the Overworld's <see cref="CaveEntranceResolver"/> using the shared <see cref="Seed"/> and
 /// frequency so every surface <c>CaveEntrance</c> opens into an isolated, 100%-connected multi-chamber cavern.
 /// </summary>
-public sealed class CavernWorldGenerator : IWorldGenerator
+public sealed class CavernWorldGenerator : IWorldGenerator, ICavernPocketSites
 {
     private const int MaxCachedPockets = 256;
 
@@ -73,7 +73,30 @@ public sealed class CavernWorldGenerator : IWorldGenerator
     public StructureKind CavePortalKind => StructureKind.CaveExit;
 
     /// <inheritdoc/>
+    public int PocketStride => CaveEntranceResolver.CellSize;
+
+    /// <inheritdoc/>
     public (int X, int Y) SpawnTile => _spawnTile.Value;
+
+    /// <inheritdoc/>
+    public bool TryGetPocketGrandHall(
+        int cellX,
+        int cellY,
+        out (int TileX, int TileY) bossTile,
+        out (int TileX, int TileY) chestTile)
+    {
+        CavernPocketPlan? pocket = this.TryGetPocket(cellX, cellY);
+        if (pocket is not null && pocket.HasGrandHall)
+        {
+            bossTile = pocket.GrandHallBossTile;
+            chestTile = pocket.GrandHallChestTile;
+            return true;
+        }
+
+        bossTile = default;
+        chestTile = default;
+        return false;
+    }
 
     /// <inheritdoc/>
     public void PrewarmHydrology(int worldTileX, int worldTileY, int radiusTiles, ulong stream = 0)

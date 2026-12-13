@@ -44,6 +44,9 @@ internal sealed class PlayerState(
     public ulong PendingPickupLootId { get; set; }
     /// <summary>Gets or sets the last tick this player took or dealt combat damage (gates out-of-combat regeneration).</summary>
     public ulong LastCombatDamageTick { get; set; }
+
+    /// <summary>Gets or sets the earliest tick at which a subterranean floor trap may next trigger on this player (ADR-077).</summary>
+    public long NextTrapTriggerTick { get; set; }
     public ushort Level { get; set; } = 1;
     public uint Experience { get; set; }
     public CharacterProgressionState Progression { get; } = new();

@@ -25,7 +25,10 @@ internal static class CavernTopologyCarver
         FractalNoise2D floorNoise,
         out bool[] walkable,
         out byte[] heightLevels,
-        out byte[] chamberKindAt)
+        out byte[] chamberKindAt,
+        out bool hasGrandHall,
+        out (int TileX, int TileY) grandHallBossTile,
+        out (int TileX, int TileY) grandHallChestTile)
     {
         const int GridSize = CavernPocketPlan.GridSize;
         DeterministicRandom rng = new(pocketSeed);
@@ -42,6 +45,7 @@ internal static class CavernTopologyCarver
         EnsureConnectedFromCenter(walkable);
 
         heightLevels = BuildHeightLevels(walkable, chamberKindAt, floorNoise);
+        hasGrandHall = TrySelectGrandHallSites(chambers, walkable, in site, out grandHallBossTile, out grandHallChestTile);
         return BuildTiles(seed, site, walkable, heightLevels, floorNoise);
     }
 
@@ -435,6 +439,131 @@ internal static class CavernTopologyCarver
         }
 
         return minSq;
+    }
+
+    private static bool TrySelectGrandHallSites(
+        List<CavernChamber> chambers,
+        bool[] walkable,
+        in CaveEntranceSite site,
+        out (int TileX, int TileY) bossTile,
+        out (int TileX, int TileY) chestTile)
+    {
+        const int HalfExtent = CavernPocketPlan.HalfExtent;
+        const int GridSize = CavernPocketPlan.GridSize;
+        const int MinExitDistSq = 12 * 12;
+
+        CavernChamber? primary = null;
+        float bestArea = -1f;
+        for (int i = 0; i < chambers.Count; i++)
+        {
+            CavernChamber ch = chambers[i];
+            if (ch.Kind != CavernChamberKind.GrandHall)
+            {
+                continue;
+            }
+
+            float area = ch.RadiusX * ch.RadiusY;
+            if (area > bestArea)
+            {
+                bestArea = area;
+                primary = ch;
+            }
+        }
+
+        if (primary is null)
+        {
+            bossTile = default;
+            chestTile = default;
+            return false;
+        }
+
+        int centerX = Math.Clamp(HalfExtent + (int)MathF.Round(primary.Value.LocalX), 2, GridSize - 3);
+        int centerY = Math.Clamp(HalfExtent + (int)MathF.Round(primary.Value.LocalY), 2, GridSize - 3);
+
+        if (!TryFindWalkableNear(walkable, centerX, centerY, maxRadius: 14, MinExitDistSq, (-1, -1), preferMargin: true, out (int X, int Y) bossLocal) &&
+            !TryFindWalkableNear(walkable, centerX, centerY, maxRadius: 14, MinExitDistSq, (-1, -1), preferMargin: false, out bossLocal))
+        {
+            bossTile = default;
+            chestTile = default;
+            return false;
+        }
+
+        int targetChestX = Math.Clamp(bossLocal.X + 2, 2, GridSize - 3);
+        int targetChestY = bossLocal.Y;
+        if (!TryFindWalkableNear(walkable, targetChestX, targetChestY, maxRadius: 6, MinExitDistSq, bossLocal, preferMargin: true, out (int X, int Y) chestLocal) &&
+            !TryFindWalkableNear(walkable, bossLocal.X, bossLocal.Y, maxRadius: 8, MinExitDistSq, bossLocal, preferMargin: false, out chestLocal))
+        {
+            bossTile = default;
+            chestTile = default;
+            return false;
+        }
+
+        bossTile = (site.TileX + (bossLocal.X - HalfExtent), site.TileY + (bossLocal.Y - HalfExtent));
+        chestTile = (site.TileX + (chestLocal.X - HalfExtent), site.TileY + (chestLocal.Y - HalfExtent));
+        return true;
+    }
+
+    private static bool TryFindWalkableNear(
+        bool[] walkable,
+        int originX,
+        int originY,
+        int maxRadius,
+        int minExitDistSq,
+        (int X, int Y) forbidden,
+        bool preferMargin,
+        out (int X, int Y) found)
+    {
+        const int HalfExtent = CavernPocketPlan.HalfExtent;
+        const int GridSize = CavernPocketPlan.GridSize;
+
+        for (int r = 0; r <= maxRadius; r++)
+        {
+            for (int dy = -r; dy <= r; dy++)
+            {
+                int y = originY + dy;
+                if ((uint)y >= GridSize)
+                {
+                    continue;
+                }
+
+                for (int dx = -r; dx <= r; dx++)
+                {
+                    if (Math.Max(Math.Abs(dx), Math.Abs(dy)) != r)
+                    {
+                        continue;
+                    }
+
+                    int x = originX + dx;
+                    if ((uint)x >= GridSize || (x == forbidden.X && y == forbidden.Y))
+                    {
+                        continue;
+                    }
+
+                    int exitDx = x - HalfExtent;
+                    int exitDy = y - HalfExtent;
+                    if ((exitDx * exitDx) + (exitDy * exitDy) < minExitDistSq)
+                    {
+                        continue;
+                    }
+
+                    if (!walkable[(y * GridSize) + x])
+                    {
+                        continue;
+                    }
+
+                    if (preferMargin && !HasFloorMargin(walkable, x, y, margin: 1))
+                    {
+                        continue;
+                    }
+
+                    found = (x, y);
+                    return true;
+                }
+            }
+        }
+
+        found = default;
+        return false;
     }
 
     private static int PackEdge(int u, int v) => u < v ? (u << 8) | v : (v << 8) | u;

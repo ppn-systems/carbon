@@ -523,6 +523,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
         {
             // Hide the main HUD overlay whenever a modal is open (or still animating out) so the workspace fills the screen without clutter.
             this.DrawElements(HudComposition.MainHud, spriteBatch, screenProj, in frame);
+            Carbon.Desktop.Hud.Bounties.BountyTrackerWidget.Render(spriteBatch, _resources.UiSkin, hudFont, screenProj, world, world.Bounties, viewportWidth);
             if (_chat.HasOverlay)
             {
                 _chat.DrawMenuOverlay(spriteBatch, _resources.GeometryBatch, _resources.UiSkin, hudFont, in screenProj, viewportWidth, viewportHeight, hudFonts.Caption);

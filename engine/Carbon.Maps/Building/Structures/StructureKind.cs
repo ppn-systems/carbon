@@ -152,5 +152,40 @@ public enum StructureKind : byte
     /// <summary>
     /// Subterranean timber-and-stone ladder shaft climbing back to the Overworld cave entrance (ADR-076).
     /// </summary>
-    CaveExit = 28
+    CaveExit = 28,
+
+    /// <summary>
+    /// Non-solid 1x1 standing brazier torch emitting warm flickering light (ADR-077).
+    /// </summary>
+    StandingTorch = 29,
+
+    /// <summary>
+    /// Non-solid 1x1 wall or post sconce torch emitting warm flickering light (ADR-077).
+    /// </summary>
+    WallTorch = 30,
+
+    /// <summary>
+    /// Carved runic waystone enabling fast travel between owned waystones, home bed, and Skyhaven (ADR-077).
+    /// </summary>
+    Waystone = 31,
+
+    /// <summary>
+    /// Rotatable 2x1 alchemy apparatus workstation enabling potion and elixir brewing (ADR-077).
+    /// </summary>
+    AlchemyBench = 32,
+
+    /// <summary>
+    /// Iron cauldron over embers enabling hot meal cooking without requiring a floor (ADR-077).
+    /// </summary>
+    CookingPot = 33,
+
+    /// <summary>
+    /// Non-buildable 2x1 settlement notice board offering daily rotating bounty contracts (ADR-077).
+    /// </summary>
+    BountyBoard = 34,
+
+    /// <summary>
+    /// Non-buildable ancient stone-and-iron subterranean treasure chest guarded by cavern bosses (ADR-077).
+    /// </summary>
+    CryptChest = 35
 }

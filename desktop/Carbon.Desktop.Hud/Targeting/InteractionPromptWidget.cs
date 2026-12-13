@@ -35,6 +35,8 @@ internal sealed class InteractionPromptWidget
         InteractionKind.Chest => "interact.chest",
         InteractionKind.EnterCave => "interact.enter_cave",
         InteractionKind.ExitCave => "interact.exit_cave",
+        InteractionKind.Waystone => "interact.waystone",
+        InteractionKind.BountyBoard => "interact.bounty_board",
         InteractionKind.None => null,
         _ => null,
     };

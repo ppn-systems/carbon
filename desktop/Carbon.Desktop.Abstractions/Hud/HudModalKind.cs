@@ -37,4 +37,7 @@ public enum HudModalKind
 
     /// <summary>The Social hub modal: friends, guild, directory, invites, blocked (ADR-060, ADR-066).</summary>
     Social,
+
+    /// <summary>The Daily Bounty Board modal (ADR-077).</summary>
+    BountyBoard,
 }

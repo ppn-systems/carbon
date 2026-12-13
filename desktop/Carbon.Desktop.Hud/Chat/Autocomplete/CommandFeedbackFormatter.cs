@@ -104,6 +104,7 @@ internal static class CommandFeedbackFormatter
                 ? GameText.Get("cmd.mods.none")
                 : GameText.Format("cmd.mods.list", new TextArg("count", a0), new TextArg("mods", a1)),
             CommandFeedbackCode.ModScriptMessage => a0,
+            CommandFeedbackCode.BountySummary => GameText.Get("cmd.bounty_summary"),
             CommandFeedbackCode.None => string.Empty,
             _ => string.Empty,
         };

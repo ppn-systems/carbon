@@ -108,4 +108,37 @@ public sealed class CavernSpawningTests
             def.ArchetypeId.Should().BeInRange(141, 144);
         }
     }
+
+    [Fact]
+    public void CryptWardenBossAndCavernBossLairSource_AreConfiguredAndResolveGrandHallAnchor()
+    {
+        MonsterCatalog catalog = CreatureTestData.LoadCatalog();
+        SpawningConfig config = CreatureTestData.LoadSpawning();
+
+        catalog.TryGetIndex("crypt_warden", out ushort bossIndex).Should().BeTrue();
+        MonsterDefinition boss = catalog.GetDefinition(bossIndex);
+        boss.IsBoss.Should().BeTrue();
+        boss.ArchetypeId.Should().Be(145);
+        boss.PreferredBiomes.Should().Contain(BiomeKind.Cavern);
+
+        config.CavernBossLairs.Should().NotBeNull();
+        config.CavernBossLairs!.Monster.Should().Be("crypt_warden");
+
+        CavernWorldGenerator cavern = new(1337UL);
+        CaveEntranceSite site = default;
+        for (int cy = -5; cy <= 5 && !site.Exists; cy++)
+        {
+            for (int cx = -5; cx <= 5 && !site.Exists; cx++)
+            {
+                site = cavern.Caves.GetCell(cx, cy);
+            }
+        }
+
+        site.Exists.Should().BeTrue();
+        CavernBossLairSource lairSource = new(cavern, 32f);
+        lairSource.CellSize.Should().Be(cavern.PocketStride * 32f);
+        lairSource.TryGetLair(site.CellX, site.CellY, out Vector2 anchor).Should().BeTrue();
+        cavern.TryGetPocketGrandHall(site.CellX, site.CellY, out (int TileX, int TileY) bossTile, out _).Should().BeTrue();
+        anchor.Should().Be(new Vector2((bossTile.TileX + 0.5f) * 32f, (bossTile.TileY + 0.5f) * 32f));
+    }
 }

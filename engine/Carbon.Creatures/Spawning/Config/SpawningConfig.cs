@@ -111,6 +111,9 @@ public sealed class SpawningConfig
     /// <summary>Gets optional land-biome boss lair configurations (ADR-048).</summary>
     public IReadOnlyList<BossLairConfig> LandBossLairs { get; set; } = [];
 
+    /// <summary>Gets optional subterranean cavern boss lair configuration (ADR-077).</summary>
+    public BossLairConfig? CavernBossLairs { get; set; }
+
     /// <summary>Gets optional dungeon-specific spawner overrides (ADR-076).</summary>
     public DungeonSpawningConfig? Dungeon { get; set; }
 
@@ -292,6 +295,11 @@ public sealed class SpawningConfig
         for (int b = 0; b < this.LandBossLairs.Count; b++)
         {
             ValidateBossLair(this.LandBossLairs[b], $"landBossLairs[{b}]");
+        }
+
+        if (this.CavernBossLairs is { } cavernLairs)
+        {
+            ValidateBossLair(cavernLairs, "cavernBossLairs");
         }
 
         if (this.Dungeon is { } dungeon &&

@@ -127,6 +127,7 @@ public static class Program
             Stamina = gameData.Stamina,
             Logger = logger,
             BuildPermissions = stores.BuildPermissions,
+            BountyStore = stores.Bounties,
             Skills = gameData.Skills,
             Npcs = gameData.Npcs,
         });

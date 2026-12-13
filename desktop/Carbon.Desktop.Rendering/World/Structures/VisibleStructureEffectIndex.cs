@@ -9,8 +9,10 @@ namespace Carbon.Desktop.Rendering.World.Structures;
 
 /// <summary>
 /// Caches sparse coordinates of light/particle-emitting structures (<see cref="StructureKind.Campfire"/>, lit
-/// <see cref="StructureKind.Furnace"/>, <see cref="StructureKind.AirshipBalloon"/>, and <see cref="StructureKind.RoofPillar"/>)
-/// keyed by <see cref="BuildingGrid.Revision"/> so renderers iterate only active entries instead of scanning the full viewport.
+/// <see cref="StructureKind.Furnace"/>, <see cref="StructureKind.AirshipBalloon"/>, <see cref="StructureKind.RoofPillar"/>,
+/// <see cref="StructureKind.StandingTorch"/>, <see cref="StructureKind.WallTorch"/>, <see cref="StructureKind.CookingPot"/>,
+/// and <see cref="StructureKind.Waystone"/>) keyed by <see cref="BuildingGrid.Revision"/> so renderers iterate only active
+/// entries instead of scanning the full viewport.
 /// </summary>
 internal sealed class VisibleStructureEffectIndex
 {
@@ -22,6 +24,10 @@ internal sealed class VisibleStructureEffectIndex
     private readonly List<(int Tx, int Ty)> _roofPillars = [];
     private readonly List<(int Tx, int Ty)> _caveEntrances = [];
     private readonly List<(int Tx, int Ty)> _caveExits = [];
+    private readonly List<(int Tx, int Ty)> _standingTorches = [];
+    private readonly List<(int Tx, int Ty)> _wallTorches = [];
+    private readonly List<(int Tx, int Ty)> _cookingPots = [];
+    private readonly List<(int Tx, int Ty)> _waystones = [];
     private int _revision = -1;
 
     public IReadOnlyList<(int Tx, int Ty)> Campfires => _campfires;
@@ -35,6 +41,14 @@ internal sealed class VisibleStructureEffectIndex
     public IReadOnlyList<(int Tx, int Ty)> CaveEntrances => _caveEntrances;
 
     public IReadOnlyList<(int Tx, int Ty)> CaveExits => _caveExits;
+
+    public IReadOnlyList<(int Tx, int Ty)> StandingTorches => _standingTorches;
+
+    public IReadOnlyList<(int Tx, int Ty)> WallTorches => _wallTorches;
+
+    public IReadOnlyList<(int Tx, int Ty)> CookingPots => _cookingPots;
+
+    public IReadOnlyList<(int Tx, int Ty)> Waystones => _waystones;
 
     public static VisibleStructureEffectIndex GetSnapshot(BuildingGrid buildings)
     {
@@ -56,6 +70,10 @@ internal sealed class VisibleStructureEffectIndex
         _roofPillars.Clear();
         _caveEntrances.Clear();
         _caveExits.Clear();
+        _standingTorches.Clear();
+        _wallTorches.Clear();
+        _cookingPots.Clear();
+        _waystones.Clear();
 
         if (buildings.StructureCount > 0)
         {
@@ -90,6 +108,22 @@ internal sealed class VisibleStructureEffectIndex
                 else if (st.Type == StructureKind.CaveExit)
                 {
                     _caveExits.Add(kvp.Key);
+                }
+                else if (st.Type == StructureKind.StandingTorch)
+                {
+                    _standingTorches.Add(kvp.Key);
+                }
+                else if (st.Type == StructureKind.WallTorch)
+                {
+                    _wallTorches.Add(kvp.Key);
+                }
+                else if (st.Type == StructureKind.CookingPot)
+                {
+                    _cookingPots.Add(kvp.Key);
+                }
+                else if (st.Type == StructureKind.Waystone)
+                {
+                    _waystones.Add(kvp.Key);
                 }
             }
         }

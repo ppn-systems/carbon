@@ -2155,6 +2155,91 @@
           "procChance": 0.3
         }
       ]
+    },
+    {
+      "id": "crypt_warden",
+      "minLevel": 20,
+      "maxLevel": 100,
+      "archetypeId": 145,
+      "displayName": "Crypt Warden",
+      "visualArchetype": "crypt_warden",
+      "lootTableId": "boss_crypt_warden",
+      "isBoss": true,
+      "enrage": {
+        "speedMultiplier": 1.2,
+        "damageMultiplier": 1.2
+      },
+      "radius": 18,
+      "stats": {
+        "hp": 2400,
+        "damage": 64,
+        "armor": 18,
+        "speed": 82
+      },
+      "aggroRange": 300,
+      "leashRange": 540,
+      "engageRange": 140,
+      "retreatRange": 0,
+      "patrolRadius": 80,
+      "behavior": {
+        "role": "Melee",
+        "giveUpTicks": 600,
+        "threatSwitchMargin": 1.25
+      },
+      "preferredBiomes": [
+        "Cavern"
+      ],
+      "attacks": [
+        {
+          "kind": "Melee",
+          "minRange": 0,
+          "maxRange": 76,
+          "windupTicks": 22,
+          "travelTicks": 4,
+          "activeTicks": 4,
+          "recoveryTicks": 20,
+          "cooldownTicks": 110,
+          "damageMultiplier": 2.1,
+          "areaRadius": 68,
+          "halfAngleDegrees": 180,
+          "shape": "Circle",
+          "visualVfxId": 28,
+          "procEffectKey": "bleeding",
+          "procChance": 0.45
+        },
+        {
+          "kind": "Spell",
+          "minRange": 0,
+          "maxRange": 170,
+          "windupTicks": 24,
+          "travelTicks": 8,
+          "activeTicks": 1,
+          "recoveryTicks": 16,
+          "cooldownTicks": 160,
+          "damageMultiplier": 1.45,
+          "areaRadius": 64,
+          "shape": "Circle",
+          "visualVfxId": 27,
+          "procEffectKey": "weakness",
+          "procChance": 0.65
+        },
+        {
+          "kind": "Melee",
+          "minRange": 0,
+          "maxRange": 64,
+          "windupTicks": 14,
+          "travelTicks": 4,
+          "activeTicks": 4,
+          "recoveryTicks": 14,
+          "cooldownTicks": 50,
+          "damageMultiplier": 1.0,
+          "areaRadius": 58,
+          "shape": "Cone",
+          "halfAngleDegrees": 55,
+          "procEffectKey": "bleeding",
+          "procChance": 0.25
+        }
+      ]
     }
   ]
 }

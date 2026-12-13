@@ -68,6 +68,8 @@ public sealed class CreatureSystems
     /// <param name="lairs">Optional boss lair source; with <c>spawning.json → bossLairs</c> it registers <see cref="BossLairSystem"/>.</param>
     /// <param name="landLairFactory">Optional factory creating <see cref="ILairSource"/> instances for land boss lairs.</param>
     /// <param name="statusCatalogProvider">Optional status effect catalog provider used to apply behavior effects (e.g. flee buff).</param>
+    /// <param name="generator">Optional world generator; when it implements <see cref="Carbon.Maps.Caverns.ICavernPocketSites"/> and <paramref name="lairs"/> is null, registers cavern boss lairs.</param>
+    /// <param name="tileSize">World units per tile used by cavern boss lairs (default 32).</param>
     /// <returns>The registered systems.</returns>
     public static CreatureSystems Register(
         WorldSimulation world,
@@ -80,7 +82,9 @@ public sealed class CreatureSystems
         AiBehaviorSystem? ai = null,
         ILairSource? lairs = null,
         Func<BossLairConfig, ILairSource>? landLairFactory = null,
-        Func<Carbon.Combat.Statuses.Config.StatusEffectCatalog>? statusCatalogProvider = null)
+        Func<Carbon.Combat.Statuses.Config.StatusEffectCatalog>? statusCatalogProvider = null,
+        Carbon.Maps.Generators.IWorldGenerator? generator = null,
+        float tileSize = 32f)
     {
         ArgumentNullException.ThrowIfNull(world);
         ArgumentNullException.ThrowIfNull(catalog);
@@ -146,7 +150,9 @@ public sealed class CreatureSystems
         world.RegisterSystem(spawner);
         BossLairSystem? bossLairs = lairs is not null && config.BossLairs is not null
             ? new BossLairSystem(catalog, config, spawner.Scaling, lairs, worldOrigin)
-            : null;
+            : (lairs is null && generator is Carbon.Maps.Caverns.ICavernPocketSites pocketSites && config.CavernBossLairs is { } cavernLairConfig
+                ? new BossLairSystem(catalog, config, cavernLairConfig, spawner.Scaling, new CavernBossLairSource(pocketSites, tileSize), worldOrigin)
+                : null);
         if (bossLairs is not null)
         {
             world.RegisterSystem(bossLairs);

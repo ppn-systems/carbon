@@ -258,7 +258,13 @@ internal sealed class WorldInteractionInput
 
         if (input.InteractOrPickupPressed)
         {
-            _ = _interaction.TryInteract(_openForge);
+            _ = _interaction.TryInteract(_openForge, (tx, ty) =>
+            {
+                _ = _session.Bounties.TryQuery(tx, ty);
+                _hud.State.BountyBoardTile = (tx, ty);
+                _hud.State.ShowBountyBoardModal = true;
+                return true;
+            });
         }
 
         if (input.HarvestPressed)

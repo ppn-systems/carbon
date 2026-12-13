@@ -32,7 +32,8 @@ public sealed class PersistenceStores : IDisposable
         IGameplaySecretStore gameplaySecrets,
         IRememberTokenStore rememberTokens,
         IChatModerationStore chatModeration,
-        ISocialStore social)
+        ISocialStore social,
+        IBountyStore bounties)
     {
         _cache = cache;
         _postgresSource = postgresSource;
@@ -47,6 +48,7 @@ public sealed class PersistenceStores : IDisposable
         this.RememberTokens = rememberTokens;
         this.ChatModeration = chatModeration;
         this.Social = social;
+        this.Bounties = bounties;
     }
 
     /// <summary>Gets the schema migrator.</summary>
@@ -78,6 +80,9 @@ public sealed class PersistenceStores : IDisposable
 
     /// <summary>Gets the friend list and guild store (ADR-060).</summary>
     public ISocialStore Social { get; }
+
+    /// <summary>Gets the daily bounty progress store (ADR-077).</summary>
+    public IBountyStore Bounties { get; }
 
     /// <inheritdoc/>
     public void Dispose()

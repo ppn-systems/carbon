@@ -99,6 +99,9 @@ public sealed record AuthoritativeWorldDependencies
     /// <summary>Gets the optional build/door permission repository.</summary>
     public IBuildPermissionStore? BuildPermissions { get; init; }
 
+    /// <summary>Gets the optional daily bounty progress store (ADR-077).</summary>
+    public IBountyStore? BountyStore { get; init; }
+
     /// <summary>Gets the optional skill registry loaded from <c>skills.json</c> (defaults to embedded).</summary>
     public DefinitionRegistry<ushort, SkillDefinition>? Skills { get; init; }
 

@@ -49,6 +49,7 @@ public sealed class GeneralCommands
         new DelegateSlashCommand(new CommandDescriptor("say", ["broadcast"], "/say <message>", CommandPermissions.Say), this.ExecuteSayAsync),
         new DelegateSlashCommand(new CommandDescriptor("seed", [], "/seed", CommandPermissions.Seed), this.ExecuteSeedAsync),
         new DelegateSlashCommand(new CommandDescriptor("pos", [], "/pos [player]", CommandPermissions.Pos), this.ExecutePosAsync),
+        new DelegateSlashCommand(new CommandDescriptor("bounty", [], "/bounty", CommandPermissions.Bounty), this.ExecuteBountyAsync),
     ];
 
     private Task<CommandOutcome> ExecuteHelpAsync(CommandInvocation invocation, CancellationToken ct)
@@ -167,4 +168,10 @@ public sealed class GeneralCommands
             },
             ct).ConfigureAwait(false);
     }
+
+    private Task<CommandOutcome> ExecuteBountyAsync(CommandInvocation invocation, CancellationToken ct) =>
+        Task.FromResult(CommandOutcome.Ok(
+            CommandFeedbackCode.BountySummary,
+            "1",
+            "daily_board"));
 }

@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System.Collections.Generic;
 using Carbon.Data.Abstractions;
 
 namespace Carbon.Items.Definitions;
@@ -65,4 +66,17 @@ public sealed record ItemArchetype(
     ItemMaterial Material = ItemMaterial.None,
     float AttackSpeedBonus = 0f,
     ushort UnlocksSkillId = 0,
-    ushort RequiredLevel = 1) : IDataDefinition<uint>;
+    ushort RequiredLevel = 1) : IDataDefinition<uint>
+{
+    /// <summary>Gets the optional status effect key granted when consuming this item.</summary>
+    public string? GrantsStatusEffect { get; init; }
+
+    /// <summary>Gets the optional override duration in seconds for <see cref="GrantsStatusEffect"/> (<c>0</c> = catalog default).</summary>
+    public float GrantsStatusDurationSeconds { get; init; }
+
+    /// <summary>Gets the status effect level granted when consuming this item.</summary>
+    public int GrantsStatusLevel { get; init; } = 1;
+
+    /// <summary>Gets the status effect keys cleansed when consuming this item.</summary>
+    public IReadOnlyList<string> CleansesStatusEffects { get; init; } = [];
+}

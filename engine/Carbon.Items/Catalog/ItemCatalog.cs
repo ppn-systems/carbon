@@ -216,7 +216,13 @@ public sealed class ItemCatalog : IStackSizeProvider
             item.Material,
             item.AttackSpeedBonus,
             item.UnlocksSkillId,
-            (ushort)item.RequiredLevel);
+            (ushort)item.RequiredLevel)
+        {
+            GrantsStatusEffect = item.GrantsStatusEffect,
+            GrantsStatusDurationSeconds = item.GrantsStatusDurationSeconds,
+            GrantsStatusLevel = item.GrantsStatusLevel,
+            CleansesStatusEffects = item.CleansesStatusEffects ?? [],
+        };
     }
 
     /// <inheritdoc/>

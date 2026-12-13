@@ -48,6 +48,8 @@ public static class BuildingFoundation
         StructureKind.WoodBridge => TerrainAffordance.None,
         StructureKind.WoodFence or StructureKind.Barricade or StructureKind.SpikeTrap => TerrainAffordance.Medium,
         StructureKind.AirshipBalloon or StructureKind.CaveEntrance or StructureKind.CaveExit => TerrainAffordance.Light,
+        StructureKind.StandingTorch or StructureKind.WallTorch or StructureKind.CookingPot or StructureKind.CryptChest or StructureKind.BountyBoard => TerrainAffordance.Light,
+        StructureKind.Waystone or StructureKind.AlchemyBench => TerrainAffordance.Medium,
         _ => TerrainAffordance.Heavy
     };
 

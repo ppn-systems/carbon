@@ -22,11 +22,13 @@ namespace Carbon.Desktop.Networking.Storage;
 /// the latest <see cref="ChestStatus"/> of the chest the player opened.
 /// </summary>
 /// <param name="tcp">Gets the TCP session while the world session is ready, else <see langword="null"/>.</param>
-public sealed class ChestSession(Func<TcpSession?> tcp) : IChestSession
+/// <param name="onAccessDenied">Optional callback invoked when chest access is rejected (e.g. <see cref="OpStatus.Forbidden"/>).</param>
+public sealed class ChestSession(Func<TcpSession?> tcp, Action<OpStatus>? onAccessDenied = null) : IChestSession
 {
     private const int DefaultCapacity = 27;
 
     private readonly Func<TcpSession?> _tcp = tcp ?? throw new ArgumentNullException(nameof(tcp));
+    private readonly Action<OpStatus>? _onAccessDenied = onAccessDenied;
     private ChestView? _active;
     private long _requested = long.MinValue;
 
@@ -89,7 +91,13 @@ public sealed class ChestSession(Func<TcpSession?> tcp) : IChestSession
 
         if (pkt.Status != OpStatus.Ok)
         {
-            if (pkt.Status == OpStatus.NotFound)
+            if (pkt.Status == OpStatus.Forbidden)
+            {
+                Volatile.Write(ref _requested, long.MinValue);
+                Volatile.Write(ref _active, null);
+                _onAccessDenied?.Invoke(pkt.Status);
+            }
+            else if (pkt.Status == OpStatus.NotFound)
             {
                 Volatile.Write(ref _requested, long.MinValue);
                 Volatile.Write(ref _active, null);

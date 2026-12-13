@@ -33,7 +33,7 @@ public readonly record struct StructureTile(
     /// Gets a value indicating whether this structure acts as an impassable physical collision obstacle on Layer 2.
     /// </summary>
     public bool IsSolid =>
-        this.Type is not (StructureKind.WoodFence or StructureKind.Barricade or StructureKind.SpikeTrap) &&
+        this.Type is not (StructureKind.WoodFence or StructureKind.Barricade or StructureKind.SpikeTrap or StructureKind.StandingTorch or StructureKind.WallTorch) &&
         this.Category switch
         {
             StructureCategory.Wall => !this.Destructibility.IsDestroyed,
