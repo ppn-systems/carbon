@@ -435,10 +435,11 @@ public sealed class WorldGameplayScene : GameScene
             move = _worldCapture.SteerMovement(move, _session.RemoteEntities, _session.LocalPlayerInterpolatedPosition);
         }
         _sinceLastSpacePress = MathF.Min(999f, _sinceLastSpacePress + (float)dt);
+        bool canJumpInput = !_hudState.IsCapturingText && !_hudState.HasActiveModal;
         bool sprint = !_hudState.IsCapturingText && input.Sprint;
-        bool jump = !_hudState.IsCapturingText &&
-            (input.JumpPressed || string.Equals(_options.UiPreview, "jump", StringComparison.OrdinalIgnoreCase));
-        if (!_hudState.IsCapturingText && input.JumpPressed && _session.IsLocalPlayerCreative)
+        bool jump = (canJumpInput && input.JumpPressed) ||
+            string.Equals(_options.UiPreview, "jump", StringComparison.OrdinalIgnoreCase);
+        if (canJumpInput && input.JumpPressed && _session.IsLocalPlayerCreative)
         {
             if (_sinceLastSpacePress <= 0.32f)
             {
@@ -517,7 +518,7 @@ public sealed class WorldGameplayScene : GameScene
 
         // No prompt while dead: Update stops refreshing the target then (ADR-031 death screen).
         _hudState.InteractPrompt = _session.LocalDeath is null ? _interaction.BuildPrompt(_worldToScreen) : null;
-        Vector2 playerScreen = _worldToScreen(_session.LocalPlayerInterpolatedPosition);
+        Vector2 playerScreen = _worldToScreen(_session.LocalPlayerInterpolatedPosition - new Vector2(0f, _session.LocalPlayerJumpHeight));
         _hudRenderer.Update(_session, context.WindowWidth, context.WindowHeight, frameDt, _mouseScreenPosition, _worldRenderer.FeedbackTracker, _mouseWorldPosition);
         if (_hudRenderer.LinkState == SessionLinkState.SignedOut && !_signedOutMenuOpened)
         {

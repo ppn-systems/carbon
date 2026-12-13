@@ -1048,6 +1048,11 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
                 }
 
                 _hasServerReconcile = false;
+                if (((_local.Traits & CharacterTraits.CreativeMode) != 0) &&
+                    ((_local.Traits & CharacterTraits.CreativeFlying) != 0))
+                {
+                    this.SyncLocalPlayerCreativePhysicsLocked();
+                }
             }
 
             float statusMoveScale = this.GetLocalStatusMoveScale();

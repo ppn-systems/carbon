@@ -213,17 +213,26 @@ public sealed partial class AuthoritativeWorld
             : default;
         if (effectiveFlying)
         {
-            jump.ElapsedSeconds = 0f;
-            jump.PreviousElapsedSeconds = 0f;
-            jump.DurationSeconds = 0f;
-            jump.VisualHeight = CreativeColliders.FlightVisualHeight;
-            jump.PreviousVisualHeight = CreativeColliders.FlightVisualHeight;
-            _simulation.Entities.SetComponent(state.Entity, in jump);
+            if (jump.IsAirborne ||
+                MathF.Abs(jump.VisualHeight - CreativeColliders.FlightVisualHeight) >= 0.01f ||
+                MathF.Abs(jump.PreviousVisualHeight - CreativeColliders.FlightVisualHeight) >= 0.01f)
+            {
+                float currentH = jump.IsAirborne && jump.DurationSeconds > 0f
+                    ? Carbon.Simulation.ECS.Systems.JumpSystem.EvaluateArcHeight(jump.ElapsedSeconds / jump.DurationSeconds, jump.PeakHeight)
+                    : jump.VisualHeight;
+                jump.ElapsedSeconds = 0f;
+                jump.PreviousElapsedSeconds = 0f;
+                jump.DurationSeconds = 0f;
+                jump.CooldownRemaining = 0f;
+                jump.PreviousVisualHeight = MathF.Max(0f, currentH);
+                jump.VisualHeight = CreativeColliders.FlightVisualHeight;
+                _simulation.Entities.SetComponent(state.Entity, in jump);
+            }
         }
-        else if (jump.VisualHeight != 0f || jump.PreviousVisualHeight != 0f)
+        else if (!jump.IsAirborne && (jump.VisualHeight != 0f || jump.PreviousVisualHeight != 0f))
         {
+            jump.PreviousVisualHeight = jump.VisualHeight;
             jump.VisualHeight = 0f;
-            jump.PreviousVisualHeight = 0f;
             _simulation.Entities.SetComponent(state.Entity, in jump);
         }
 

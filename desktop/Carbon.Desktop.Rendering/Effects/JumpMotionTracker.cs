@@ -118,6 +118,9 @@ internal sealed class JumpMotionTracker
         return new JumpVisualState(heightRatio, velocityNorm, landingSquash, suppressArmPose);
     }
 
+    /// <summary>Clears cached jump velocity and landing squash tracking for <paramref name="actorKey"/>.</summary>
+    public void ClearTrack(ulong actorKey) => _ = _tracks.Remove(actorKey);
+
     private void PruneIfDue(float animTime)
     {
         if (animTime < _nextPruneTime || _tracks.Count == 0)

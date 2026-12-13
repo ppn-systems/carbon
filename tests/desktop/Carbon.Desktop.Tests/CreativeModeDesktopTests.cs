@@ -115,4 +115,31 @@ public sealed class CreativeModeDesktopTests : IDisposable
         res.CorrectedPosition.X.Should().BeApproximately(60f + (200f / 30f), 0.05f);
         sim.Entities.GetCollider(player).Mask.Should().Be(0U);
     }
+
+    [Fact]
+    public void CreativeFlightHeight_RemainsSteadyAcrossInterpolationAlphas()
+    {
+        WorldSimulation sim = new(tickRate: 30);
+        Entity player = sim.SpawnEntity(Vector2.Zero, radius: 8f);
+        sim.Entities.SetComponent(player, new JumpComponent
+        {
+            PreviousVisualHeight = CreativeColliders.FlightVisualHeight,
+            VisualHeight = CreativeColliders.FlightVisualHeight,
+        });
+
+        sim.GetInterpolatedJumpHeight(player, 0.0f).Should().BeApproximately(CreativeColliders.FlightVisualHeight, 0.001f);
+        sim.GetInterpolatedJumpHeight(player, 0.25f).Should().BeApproximately(CreativeColliders.FlightVisualHeight, 0.001f);
+        sim.GetInterpolatedJumpHeight(player, 0.5f).Should().BeApproximately(CreativeColliders.FlightVisualHeight, 0.001f);
+        sim.GetInterpolatedJumpHeight(player, 0.75f).Should().BeApproximately(CreativeColliders.FlightVisualHeight, 0.001f);
+        sim.GetInterpolatedJumpHeight(player, 1.0f).Should().BeApproximately(CreativeColliders.FlightVisualHeight, 0.001f);
+
+        // Normal landing settle tick (PreviousVisualHeight -> 0) still interpolates linearly down to 0.
+        sim.Entities.SetComponent(player, new JumpComponent
+        {
+            PreviousVisualHeight = 10f,
+            VisualHeight = 0f,
+        });
+        sim.GetInterpolatedJumpHeight(player, 0.5f).Should().BeApproximately(5f, 0.001f);
+        sim.GetInterpolatedJumpHeight(player, 1.0f).Should().BeApproximately(0f, 0.001f);
+    }
 }

@@ -85,16 +85,19 @@ internal sealed class WorldActorRenderer(IVectorArtLibrary? art)
         }
 
         Vector2 entityPos = world.LocalPlayerInterpolatedPosition;
+        bool isFlying = world.IsLocalPlayerCreativeFlying;
         float jumpHeight = MathF.Max(0f, world.LocalPlayerJumpHeight);
+        float hoverBob = isFlying ? (MathF.Sin(animTime * 3.0f) * 2.0f) : 0f;
+        float effectiveJumpHeight = MathF.Max(0f, jumpHeight + hoverBob);
         ref readonly Collider2D col = ref sim.Entities.GetCollider(entity);
         Vector2 velocity = sim.Entities.HasVelocity(entity) ? sim.Entities.GetVelocity(entity).Linear : Vector2.Zero;
         float tileSize = world.ChunkWorld.TileSize;
         Vector2 footPos = new(entityPos.X, entityPos.Y + col.Radius);
-        Vector2 jumpOffset = new(0f, -jumpHeight);
+        Vector2 jumpOffset = new(0f, -effectiveJumpHeight);
         CompiledVectorRig? rig = null;
         CharacterPalette palette = CharacterPalette.Default;
         bool hasRig = art is not null && CharacterLookResolver.TryResolve(art, world.Races.Current, world.LocalPlayerLook, out rig, out palette);
-        WadingRenderer.Wade wade = WadingRenderer.Resolve(world.ChunkWorld, entityPos, hasRig ? rig!.WorldHeight : 35f, col.Radius);
+        WadingRenderer.Wade wade = isFlying ? default : WadingRenderer.Resolve(world.ChunkWorld, entityPos, hasRig ? rig!.WorldHeight : 35f, col.Radius);
         (bool isSlowed, ActorVisualEffectMask localVfx) = ResolveLocalStatusVisuals(world);
         _slowTrail.Update(footPos, animTime - _slowTrailTime, isSlowed);
         _slowTrailTime = animTime;
@@ -134,20 +137,20 @@ internal sealed class WorldActorRenderer(IVectorArtLibrary? art)
         {
             clip = ActorClipResolver.EatClip;
         }
-        else if (!isNorm && jumpHeight > 1.5f)
+        else if (!isNorm && !isFlying && jumpHeight > 1.5f)
         {
             // Hold steady idle base while airborne so procedural jump tuck replaces foot walk cycling cleanly.
             clip = "idle";
         }
 
-        bool suppressWade = jumpHeight > 2f;
+        bool suppressWade = isFlying || jumpHeight > 2f;
         if (wade.IsWading && !suppressWade)
         {
             WadingRenderer.DrawBehind(batch, footPos, in wade, animTime, 1u);
         }
         else
         {
-            ActorFeedbackRenderer.DrawActorShadow(batch, in sun, footPos, col.Radius, hasRig ? rig!.WorldHeight : 35f, jumpHeight);
+            ActorFeedbackRenderer.DrawActorShadow(batch, in sun, footPos, col.Radius, hasRig ? rig!.WorldHeight : 35f, effectiveJumpHeight);
             ColorRgba footRing = restClip is not null
                 ? ActorFeedbackRenderer.ResolveRestRingColor(restMode, animTime)
                 : new ColorRgba(56, 189, 248, 150);
@@ -165,15 +168,24 @@ internal sealed class WorldActorRenderer(IVectorArtLibrary? art)
         Vector2 lean = action.IsActive ? ActorClipResolver.AttackLean(in action) : Vector2.Zero;
 
         bool suppressArmJump = downed || action.IsActive || world.AttackSwingTimer > 0f || restClip is not null || clip == ActorClipResolver.EatClip;
-        JumpVisualState jumpPose = _jumpMotion.Sample(
-            LocalActorTrackKey,
-            jumpHeight,
-            animTime,
-            footPos,
-            col.Radius,
-            wade.IsWading,
-            suppressArmJump,
-            _jumpDust);
+        JumpVisualState jumpPose;
+        if (isFlying)
+        {
+            _jumpMotion.ClearTrack(LocalActorTrackKey);
+            jumpPose = default;
+        }
+        else
+        {
+            jumpPose = _jumpMotion.Sample(
+                LocalActorTrackKey,
+                jumpHeight,
+                animTime,
+                footPos,
+                col.Radius,
+                wade.IsWading,
+                suppressArmJump,
+                _jumpDust);
+        }
 
         float runLean = 0f;
         if (hasRig && rig is not null && !isNorm && clip == WalkClip)
@@ -181,6 +193,10 @@ internal sealed class WorldActorRenderer(IVectorArtLibrary? art)
             // Stride-synced: the walk advances with distance moved, so slows, wading and sprint change the cadence.
             LocomotionSample stride = _animStates.Locomote(LocalActorTrackKey, rig, velocity, animTime);
             (clip, eval, runLean) = (stride.Clip, stride.Time, stride.RunLean);
+            if (isFlying && moving)
+            {
+                runLean = 0.09f;
+            }
         }
 
         RigPoseLayers secondary = hasRig && rig is not null
