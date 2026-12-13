@@ -36,6 +36,7 @@ internal sealed class WorldInteractionInput
     private readonly TradeInteraction _trade;
     private readonly Camera2D _camera;
     private readonly Func<bool> _openForge;
+    private readonly Func<int, int, bool>? _openBountyBoard;
     private readonly List<(int X, int Y)> _dragTiles = new(32);
     private Vector2 _lastMoveDirection = Vector2.UnitX;
 
@@ -47,7 +48,8 @@ internal sealed class WorldInteractionInput
     /// <param name="trade">Trader clicks.</param>
     /// <param name="camera">World camera (cursor to world).</param>
     /// <param name="openForge">Opens the forge window; returns whether it opened.</param>
-    public WorldInteractionInput(IWorldSession session, HudOverlayRenderer hud, InventoryInputController inventoryInput, InteractionController interaction, TradeInteraction trade, Camera2D camera, Func<bool> openForge)
+    /// <param name="openBountyBoard">Optional callback opening the bounty board modal at <c>(tileX, tileY)</c>.</param>
+    public WorldInteractionInput(IWorldSession session, HudOverlayRenderer hud, InventoryInputController inventoryInput, InteractionController interaction, TradeInteraction trade, Camera2D camera, Func<bool> openForge, Func<int, int, bool>? openBountyBoard = null)
     {
         _session = session ?? throw new ArgumentNullException(nameof(session));
         _hud = hud ?? throw new ArgumentNullException(nameof(hud));
@@ -56,6 +58,7 @@ internal sealed class WorldInteractionInput
         _trade = trade ?? throw new ArgumentNullException(nameof(trade));
         _camera = camera ?? throw new ArgumentNullException(nameof(camera));
         _openForge = openForge ?? throw new ArgumentNullException(nameof(openForge));
+        _openBountyBoard = openBountyBoard;
     }
 
     /// <summary>Remembers the last walking direction, which the space strike aims along.</summary>
@@ -258,13 +261,7 @@ internal sealed class WorldInteractionInput
 
         if (input.InteractOrPickupPressed)
         {
-            _ = _interaction.TryInteract(_openForge, (tx, ty) =>
-            {
-                _ = _session.Bounties.TryQuery(tx, ty);
-                _hud.State.BountyBoardTile = (tx, ty);
-                _hud.State.ShowBountyBoardModal = true;
-                return true;
-            });
+            _ = _interaction.TryInteract(_openForge, _openBountyBoard);
         }
 
         if (input.HarvestPressed)

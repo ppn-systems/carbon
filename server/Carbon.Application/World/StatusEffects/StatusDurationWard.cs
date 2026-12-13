@@ -38,7 +38,7 @@ internal readonly record struct StatusDurationWard(
 
     /// <summary>Builds the ward of a player including held/accessory light sources and <c>dungeon_ward</c>.</summary>
     /// <param name="player">Target player.</param>
-    /// <param name="items">Item archetype registry used to resolve held/accessory item codes.</param>
+    /// <param name="items">Item archetype registry used to resolve held/accessory item <see cref="ItemArchetype.BlindnessWard"/>.</param>
     /// <param name="hasDungeonWard">Whether <c>dungeon_ward</c> is active on the player.</param>
     /// <returns>The ward.</returns>
     public static StatusDurationWard Of(
@@ -75,13 +75,13 @@ internal readonly record struct StatusDurationWard(
         float scale = key switch
         {
             StatusEffectKeys.Poisoned => 1f - this.Poison,
-            "burning" => 1f - this.Burn,
-            "frostbite" or "slowed" => 1f - this.Frost,
-            "blindness" => 1f - this.Blindness,
+            StatusEffectKeys.Burning => 1f - this.Burn,
+            StatusEffectKeys.Frostbite or StatusEffectKeys.Slowed => 1f - this.Frost,
+            StatusEffectKeys.Blindness => 1f - this.Blindness,
             _ => 1f,
         };
 
-        if (this.HasDungeonWard && key is StatusEffectKeys.Poisoned or "bleeding" or "blindness" or "weakness")
+        if (this.HasDungeonWard && key is StatusEffectKeys.Poisoned or StatusEffectKeys.Bleeding or StatusEffectKeys.Blindness or StatusEffectKeys.Weakness)
         {
             scale *= 0.5f;
         }
@@ -129,12 +129,6 @@ internal readonly record struct StatusDurationWard(
             return 0f;
         }
 
-        return def.Code switch
-        {
-            "hand_torch" => 0.25f,   // 0.75f duration multiplier
-            "iron_lantern" => 0.45f, // 0.55f duration multiplier
-            "soul_lantern" => 0.70f, // 0.30f duration multiplier
-            _ => 0f,
-        };
+        return Math.Clamp(def.BlindnessWard, 0f, 1f);
     }
 }

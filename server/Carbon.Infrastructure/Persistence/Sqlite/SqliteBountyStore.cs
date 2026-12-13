@@ -38,11 +38,16 @@ public sealed class SqliteBountyStore : IBountyStore
         """;
 
     private readonly SqliteConnectionFactory _factory;
+    private readonly TimeProvider _time;
 
     /// <summary>Initializes a new instance of the <see cref="SqliteBountyStore"/> class.</summary>
     /// <param name="factory">SQLite connection factory.</param>
-    public SqliteBountyStore(SqliteConnectionFactory factory) =>
+    /// <param name="time">Optional time provider for <c>updated_at_utc</c>.</param>
+    public SqliteBountyStore(SqliteConnectionFactory factory, TimeProvider? time = null)
+    {
         _factory = factory ?? throw new ArgumentNullException(nameof(factory));
+        _time = time ?? TimeProvider.System;
+    }
 
     /// <inheritdoc/>
     public async Task<IReadOnlyList<BountyProgressRecord>> LoadByCharacterDayAsync(
@@ -85,7 +90,7 @@ public sealed class SqliteBountyStore : IBountyStore
         _ = cmd.Parameters.AddWithValue("@slot", (int)record.SlotIndex);
         _ = cmd.Parameters.AddWithValue("@state", (int)record.State);
         _ = cmd.Parameters.AddWithValue("@progress", (int)record.Progress);
-        _ = cmd.Parameters.AddWithValue("@updated", DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
+        _ = cmd.Parameters.AddWithValue("@updated", _time.GetUtcNow().ToUnixTimeMilliseconds());
         _ = await cmd.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
     }
 

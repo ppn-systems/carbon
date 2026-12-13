@@ -407,6 +407,7 @@ public sealed class HudUiState
         this.ShowForgeModal = false;
         this.ShowSettingsModal = false;
         this.ShowWorldMapModal = false;
+        this.ShowBountyBoardModal = false;
         this.WorldMap.OnClosed();
         this.Social.Close();
         this.Trader = null;
@@ -441,6 +442,7 @@ public sealed class HudUiState
         this.ReturnToInventoryOnClose = false;
         this.ShowForgeModal = false;
         this.ShowWorldMapModal = false;
+        this.ShowBountyBoardModal = false;
         this.WorldMap.OnClosed();
         this.Social.Close();
         this.Trader = null;

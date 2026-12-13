@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Buffers;
 using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Maps.Biomes;
@@ -269,31 +270,38 @@ internal static class CavernTopologyCarver
     private static void SmoothWalls(bool[] walkable)
     {
         const int GridSize = CavernPocketPlan.GridSize;
-        bool[] scratch = new bool[walkable.Length];
-        for (int pass = 0; pass < 2; pass++)
+        bool[] scratch = ArrayPool<bool>.Shared.Rent(walkable.Length);
+        try
         {
-            Array.Copy(walkable, scratch, walkable.Length);
-            for (int y = 2; y < GridSize - 2; y++)
+            for (int pass = 0; pass < 2; pass++)
             {
-                for (int x = 2; x < GridSize - 2; x++)
+                Array.Copy(walkable, scratch, walkable.Length);
+                for (int y = 2; y < GridSize - 2; y++)
                 {
-                    int idx = (y * GridSize) + x;
-                    int solidNeighbors =
-                        (scratch[idx - 1] ? 0 : 1) +
-                        (scratch[idx + 1] ? 0 : 1) +
-                        (scratch[idx - GridSize] ? 0 : 1) +
-                        (scratch[idx + GridSize] ? 0 : 1);
+                    for (int x = 2; x < GridSize - 2; x++)
+                    {
+                        int idx = (y * GridSize) + x;
+                        int solidNeighbors =
+                            (scratch[idx - 1] ? 0 : 1) +
+                            (scratch[idx + 1] ? 0 : 1) +
+                            (scratch[idx - GridSize] ? 0 : 1) +
+                            (scratch[idx + GridSize] ? 0 : 1);
 
-                    if (!scratch[idx] && solidNeighbors <= 1)
-                    {
-                        walkable[idx] = true;
-                    }
-                    else if (scratch[idx] && solidNeighbors >= 3)
-                    {
-                        walkable[idx] = false;
+                        if (!scratch[idx] && solidNeighbors <= 1)
+                        {
+                            walkable[idx] = true;
+                        }
+                        else if (scratch[idx] && solidNeighbors >= 3)
+                        {
+                            walkable[idx] = false;
+                        }
                     }
                 }
             }
+        }
+        finally
+        {
+            ArrayPool<bool>.Shared.Return(scratch);
         }
     }
 
@@ -301,48 +309,57 @@ internal static class CavernTopologyCarver
     {
         const int HalfExtent = CavernPocketPlan.HalfExtent;
         const int GridSize = CavernPocketPlan.GridSize;
-        bool[] visited = new bool[walkable.Length];
-        int[] queue = new int[walkable.Length];
-        int head = 0;
-        int tail = 0;
-
-        int startIdx = (HalfExtent * GridSize) + HalfExtent;
-        walkable[startIdx] = true;
-        visited[startIdx] = true;
-        queue[tail++] = startIdx;
-
-        while (head < tail)
+        bool[] visited = ArrayPool<bool>.Shared.Rent(walkable.Length);
+        int[] queue = ArrayPool<int>.Shared.Rent(walkable.Length);
+        try
         {
-            int cur = queue[head++];
-            int x = cur % GridSize;
-            int y = cur / GridSize;
-            TryVisit(x - 1, y);
-            TryVisit(x + 1, y);
-            TryVisit(x, y - 1);
-            TryVisit(x, y + 1);
-        }
+            Array.Clear(visited, 0, walkable.Length);
+            int head = 0;
+            int tail = 0;
 
-        for (int i = 0; i < walkable.Length; i++)
-        {
-            if (walkable[i] && !visited[i])
+            int startIdx = (HalfExtent * GridSize) + HalfExtent;
+            walkable[startIdx] = true;
+            visited[startIdx] = true;
+            queue[tail++] = startIdx;
+
+            while (head < tail)
             {
-                walkable[i] = false;
+                int cur = queue[head++];
+                int x = cur % GridSize;
+                int y = cur / GridSize;
+                TryVisit(x - 1, y);
+                TryVisit(x + 1, y);
+                TryVisit(x, y - 1);
+                TryVisit(x, y + 1);
+            }
+
+            for (int i = 0; i < walkable.Length; i++)
+            {
+                if (walkable[i] && !visited[i])
+                {
+                    walkable[i] = false;
+                }
+            }
+
+            void TryVisit(int nx, int ny)
+            {
+                if ((uint)nx >= GridSize || (uint)ny >= GridSize)
+                {
+                    return;
+                }
+
+                int nextIndex = (ny * GridSize) + nx;
+                if (walkable[nextIndex] && !visited[nextIndex])
+                {
+                    visited[nextIndex] = true;
+                    queue[tail++] = nextIndex;
+                }
             }
         }
-
-        void TryVisit(int nx, int ny)
+        finally
         {
-            if ((uint)nx >= GridSize || (uint)ny >= GridSize)
-            {
-                return;
-            }
-
-            int nextIndex = (ny * GridSize) + nx;
-            if (walkable[nextIndex] && !visited[nextIndex])
-            {
-                visited[nextIndex] = true;
-                queue[tail++] = nextIndex;
-            }
+            ArrayPool<bool>.Shared.Return(visited);
+            ArrayPool<int>.Shared.Return(queue);
         }
     }
 

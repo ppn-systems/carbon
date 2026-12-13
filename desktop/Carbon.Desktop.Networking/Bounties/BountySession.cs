@@ -1,7 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using System.Threading;
 using System.Threading.Tasks;
@@ -15,23 +14,20 @@ using Nalix.Codec.DataFrames;
 using Nalix.Codec.Pooling;
 using Nalix.SDK.Transport;
 
-namespace Carbon.Desktop.Networking.Session;
+namespace Carbon.Desktop.Networking.Bounties;
 
 /// <summary>
 /// Daily bounty board client session (ADR-077): sends <see cref="BountyBoardAction"/> requests and stores the latest
 /// <see cref="BountyStatusSync"/> snapshot.
 /// </summary>
 /// <param name="tcp">Gets the TCP session while the world session is ready, else <see langword="null"/>.</param>
-public sealed class BountySession(Func<TcpSession?> tcp) : IWorldBountyView
+public sealed class BountySession(Func<TcpSession?> tcp) : IBountySession
 {
     private readonly Func<TcpSession?> _tcp = tcp ?? throw new ArgumentNullException(nameof(tcp));
-    private Snapshot _snapshot = new(0, []);
+    private Snapshot _snapshot = new(BountyBoardView.Empty);
 
-    /// <inheritdoc/>
-    public int DayNumber => Volatile.Read(ref _snapshot).DayNumber;
-
-    /// <inheritdoc/>
-    public IReadOnlyList<BountyContractView> Contracts => Volatile.Read(ref _snapshot).Contracts;
+    /// <summary>Gets the latest cached daily bounty board snapshot.</summary>
+    public BountyBoardView CurrentView => Volatile.Read(ref _snapshot).View;
 
     /// <inheritdoc/>
     public bool TryQuery(int tileX = 0, int tileY = 0) =>
@@ -85,7 +81,7 @@ public sealed class BountySession(Func<TcpSession?> tcp) : IWorldBountyView
                 itemCount);
         }
 
-        Volatile.Write(ref _snapshot, new Snapshot(pkt.DayNumber, views));
+        Volatile.Write(ref _snapshot, new Snapshot(new BountyBoardView(pkt.DayNumber, views)));
     }
 
     private bool SendAction(BountyActionKind action, byte slotIndex, int tileX, int tileY)
@@ -121,5 +117,5 @@ public sealed class BountySession(Func<TcpSession?> tcp) : IWorldBountyView
         }
     }
 
-    private sealed record Snapshot(int DayNumber, BountyContractView[] Contracts);
+    private sealed record Snapshot(BountyBoardView View);
 }

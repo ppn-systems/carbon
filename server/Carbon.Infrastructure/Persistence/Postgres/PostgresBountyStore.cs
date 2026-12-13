@@ -39,11 +39,16 @@ public sealed class PostgresBountyStore : IBountyStore
         """;
 
     private readonly NpgsqlDataSource _dataSource;
+    private readonly TimeProvider _time;
 
     /// <summary>Initializes a new instance of the <see cref="PostgresBountyStore"/> class.</summary>
     /// <param name="dataSource">Npgsql data source.</param>
-    public PostgresBountyStore(NpgsqlDataSource dataSource) =>
+    /// <param name="time">Optional time provider for <c>updated_at_utc</c>.</param>
+    public PostgresBountyStore(NpgsqlDataSource dataSource, TimeProvider? time = null)
+    {
         _dataSource = dataSource ?? throw new ArgumentNullException(nameof(dataSource));
+        _time = time ?? TimeProvider.System;
+    }
 
     /// <inheritdoc/>
     public async Task<IReadOnlyList<BountyProgressRecord>> LoadByCharacterDayAsync(
@@ -86,7 +91,7 @@ public sealed class PostgresBountyStore : IBountyStore
         _ = cmd.Parameters.Add(new NpgsqlParameter("slot", NpgsqlDbType.Smallint) { Value = (short)record.SlotIndex });
         _ = cmd.Parameters.Add(new NpgsqlParameter("state", NpgsqlDbType.Smallint) { Value = (short)record.State });
         _ = cmd.Parameters.Add(new NpgsqlParameter("progress", NpgsqlDbType.Integer) { Value = (int)record.Progress });
-        _ = cmd.Parameters.Add(new NpgsqlParameter("updated", NpgsqlDbType.TimestampTz) { Value = DateTimeOffset.UtcNow });
+        _ = cmd.Parameters.Add(new NpgsqlParameter("updated", NpgsqlDbType.TimestampTz) { Value = _time.GetUtcNow() });
         _ = await cmd.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
     }
 

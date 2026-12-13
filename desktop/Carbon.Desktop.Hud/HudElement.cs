@@ -64,4 +64,7 @@ internal enum HudElement : byte
 
     /// <summary>Top-centre banner showing active server resource-pack download progress (ADR-071).</summary>
     ModAssetSyncBanner,
+
+    /// <summary>Compact tracker below the right-hand column showing active daily bounties (ADR-077).</summary>
+    BountyTracker,
 }

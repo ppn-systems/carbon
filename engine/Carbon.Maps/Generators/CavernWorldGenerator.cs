@@ -39,14 +39,24 @@ public sealed class CavernWorldGenerator : IWorldGenerator, ICavernPocketSites
         ulong seed,
         float frequency = ProceduralWorldGenerator.DefaultFrequency,
         float tileSize = 32f,
-        StructureCatalog? structures = null)
+        StructureCatalog? structures = null,
+        CaveEntranceResolver? caves = null)
     {
         WorldGenerationConfig settings = new(seed, frequency, tileSize);
         settings.Validate();
-        ProceduralWorldGenerator surface = new(settings, structures: structures);
         this.Settings = settings;
-        this.Structures = surface.Structures;
-        _caves = surface.Caves;
+        if (caves is not null)
+        {
+            this.Structures = structures ?? StructureCatalog.LoadEmbedded();
+            _caves = caves;
+        }
+        else
+        {
+            ProceduralWorldGenerator surface = new(settings, structures: structures);
+            this.Structures = surface.Structures;
+            _caves = surface.Caves;
+        }
+
         _spawnTile = new Lazy<(int X, int Y)>(() =>
             _caves.TryFindNearest(0, 0, maxCellRadius: 6, out CaveEntranceSite s) ? s.UndergroundSpawnTile : (0, 0));
     }

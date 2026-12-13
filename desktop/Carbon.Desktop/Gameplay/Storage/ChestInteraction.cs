@@ -2,6 +2,7 @@
 
 using System;
 using System.Numerics;
+using Carbon.Contracts.Common;
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Session;
@@ -38,6 +39,11 @@ internal sealed class ChestInteraction(IWorldSession session, HudOverlayRenderer
     public void Sync()
     {
         IChestSession storage = _session.Storage;
+        if (storage.TryTakeOpenFailure() == OpStatus.Forbidden)
+        {
+            _hud.PushNotification(GameText.Get("chest.locked_by_boss"), NoticeTone.Warning);
+        }
+
         ChestView? active = storage.Active;
         if (active is not null &&
             ((_shown && _hud.State.Chest is null) ||

@@ -2,6 +2,7 @@
 
 using System;
 using System.Numerics;
+using Carbon.Application.World.StatusEffects;
 using Carbon.Maps.Props;
 using Carbon.Maps.Streaming;
 
@@ -56,5 +57,24 @@ internal static class CavernHazardService
         }
 
         return hazard;
+    }
+
+    /// <summary>
+    /// Evaluates whether <paramref name="worldPosition"/> triggers a floor hazard and returns its damage and status
+    /// effect payload.
+    /// </summary>
+    public static CavernHazardEffect TryTriggerEffectAtPlayerPosition(
+        ChunkWorld2D world,
+        Vector2 worldPosition,
+        long currentTick,
+        ref long nextTrapTriggerTick)
+    {
+        CavernHazardKind kind = TryTriggerAtPlayerPosition(world, worldPosition, currentTick, ref nextTrapTriggerTick);
+        return kind switch
+        {
+            CavernHazardKind.FloorSpikeTrap => new CavernHazardEffect(kind, 18f, StatusEffectKeys.Bleeding, 5f, 1),
+            CavernHazardKind.ToxicSporeVent => new CavernHazardEffect(kind, 12f, StatusEffectKeys.Poisoned, 7f, 1),
+            CavernHazardKind.None or _ => default,
+        };
     }
 }

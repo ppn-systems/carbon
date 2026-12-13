@@ -6,15 +6,11 @@ using System.Numerics;
 using System.Runtime.InteropServices;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Maps;
-using Carbon.Desktop.Abstractions.StatusEffects;
-using Carbon.Desktop.Abstractions.World;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;
 using Carbon.Graphics.OpenGL.Abstractions;
 using Carbon.Graphics.OpenGL.States;
-using Carbon.Items.Catalog;
-using Carbon.Items.Containers;
 using Silk.NET.OpenGL;
 
 namespace Carbon.Desktop.Rendering.Atmospherics;
@@ -37,17 +33,8 @@ internal sealed class Atmosphere
     private const float LanternRadius = 110f;
     private const float LanternIntensity = 0.40f;
     private const float VisualBlendRate = 1.6f;
-    private const uint HandTorchItemId = 353u;
-    private const uint IronLanternItemId = 354u;
-    private const uint SoulLanternItemId = 355u;
-    private const ushort NightVisionEffectId = 18;
-    private const float NightVisionMinRadius = 310f;
     private static readonly Vector2 s_lanternOffset = new(0f, -14f);
     private static readonly ColorRgba s_lantern = new(255, 206, 150);
-    private static readonly ColorRgba s_handTorchColor = new(255, 182, 92);
-    private static readonly ColorRgba s_ironLanternColor = new(255, 224, 138);
-    private static readonly ColorRgba s_soulLanternColor = new(170, 242, 255);
-    private static readonly ColorRgba s_nightVisionLightColor = new(210, 232, 255);
     private static readonly ColorRgba s_fireflyNormal = new(214, 240, 120);
     private static readonly ColorRgba s_fireflyBlood = new(244, 72, 72);
     private static readonly Vector3 s_newMoonAmbient = new(0.055f, 0.065f, 0.115f);
@@ -517,59 +504,6 @@ internal sealed class Atmosphere
     }
 
     /// <summary>
-    /// Resolves the local player's zero-allocation <see cref="PlayerLightProfile"/> from the active hotbar item,
-    /// accessory slots (<see cref="PlayerInventoryLayout.Accessory1Slot"/> and
-    /// <see cref="PlayerInventoryLayout.Accessory2Slot"/>), and active <c>night_vision</c> (<c>18</c>) status effect.
-    /// </summary>
-    public static PlayerLightProfile ResolvePlayerLightProfile(IWorldReadModel world)
-    {
-        ArgumentNullException.ThrowIfNull(world);
-
-        float radius = LanternRadius;
-        ColorRgba color = s_lantern;
-        float intensity = LanternIntensity;
-        bool flicker = false;
-        bool hasEquippedLight = false;
-
-        Span<ItemSlot> slots = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
-        world.CopyInventorySlots(slots);
-
-        uint hotbarItemId = world.SelectedHotbarSlot < PlayerInventoryLayout.HotbarCount
-            ? slots[world.SelectedHotbarSlot].ItemId
-            : 0u;
-        TrySelectStrongerLight(hotbarItemId, ref radius, ref color, ref intensity, ref flicker, ref hasEquippedLight);
-        TrySelectStrongerLight(slots[PlayerInventoryLayout.Accessory1Slot].ItemId, ref radius, ref color, ref intensity, ref flicker, ref hasEquippedLight);
-        TrySelectStrongerLight(slots[PlayerInventoryLayout.Accessory2Slot].ItemId, ref radius, ref color, ref intensity, ref flicker, ref hasEquippedLight);
-
-        bool hasNightVision = false;
-        IReadOnlyList<LocalStatusEffect> effects = world.LocalStatusEffects;
-        for (int i = 0; i < effects.Count; i++)
-        {
-            if (effects[i].EffectId == NightVisionEffectId)
-            {
-                hasNightVision = true;
-                break;
-            }
-        }
-
-        if (hasNightVision)
-        {
-            if (radius < NightVisionMinRadius)
-            {
-                radius = NightVisionMinRadius;
-                if (!hasEquippedLight)
-                {
-                    color = s_nightVisionLightColor;
-                }
-            }
-
-            intensity = MathF.Max(intensity, 0.82f);
-        }
-
-        return new PlayerLightProfile(radius, color, intensity, flicker, hasNightVision);
-    }
-
-    /// <summary>
     /// Adds the player's lantern at night: a small warm light at <paramref name="player"/> that keeps the hero and the
     /// ground at their feet readable, fading in with <see cref="Night"/>. Cosmetic only.
     /// </summary>
@@ -599,65 +533,6 @@ internal sealed class Atmosphere
             : 1f;
         float strength = profile.Radius > LanternRadius ? profile.Intensity : profile.Intensity * this.Night;
         lights.Add(new PointLight(player + s_lanternOffset, profile.Radius * flicker, profile.Color, strength * flicker));
-    }
-
-    private static void TrySelectStrongerLight(
-        uint itemId,
-        ref float bestRadius,
-        ref ColorRgba bestColor,
-        ref float bestIntensity,
-        ref bool bestFlicker,
-        ref bool hasEquippedLight)
-    {
-        if (!TryGetHandheldLightSpec(itemId, out float radius, out ColorRgba color, out float intensity, out bool flicker))
-        {
-            return;
-        }
-
-        if (radius > bestRadius)
-        {
-            bestRadius = radius;
-            bestColor = color;
-            bestIntensity = intensity;
-            bestFlicker = flicker;
-            hasEquippedLight = true;
-        }
-    }
-
-    internal static bool TryGetHandheldLightSpec(
-        uint itemId,
-        out float radius,
-        out ColorRgba color,
-        out float intensity,
-        out bool flicker)
-    {
-        switch (itemId)
-        {
-            case HandTorchItemId:
-                radius = 210f;
-                color = s_handTorchColor;
-                intensity = 0.86f;
-                flicker = true;
-                return true;
-            case IronLanternItemId:
-                radius = 265f;
-                color = s_ironLanternColor;
-                intensity = 0.92f;
-                flicker = false;
-                return true;
-            case SoulLanternItemId:
-                radius = 315f;
-                color = s_soulLanternColor;
-                intensity = 0.98f;
-                flicker = false;
-                return true;
-            default:
-                radius = 0f;
-                color = default;
-                intensity = 0f;
-                flicker = false;
-                return false;
-        }
     }
 
     private static void DrawGlows(GeometryBatch batch, List<PointLight> lights, float strength, float outerShare, float coreShare)

@@ -47,6 +47,8 @@ public sealed class GameplayEntropyGuardTests
         ["CharacterProgressionService"] = [".ctor"],
         ["StatusProcRoll"] = ["Sample"],
         ["StatusEffectService"] = [".ctor"],
+        ["BountyService"] = [".ctor"],
+        ["CavernChestLootRoller"] = ["Roll"],
     };
 
     /// <summary>Calls whose arguments feed a gameplay roll or the gameplay key itself (source scan).</summary>
@@ -55,12 +57,14 @@ public sealed class GameplayEntropyGuardTests
         "CreateRandom", "RollCriticalHit", "Simulate", "FromBytes",
         "TraderBook", "EatActionSystem", "MonsterSpawnerSystem", "InventoryService", "EconomyService", "NeedsService",
         "TradeService", "PlayerActionService", "CharacterProgressionService", "GameplayEntropy", "StatusEffectService",
+        "BountyService",
     };
 
     /// <summary>Receivers whose <c>Roll</c> / <c>Register</c> are gameplay rolls (other types have unrelated <c>Roll</c> methods).</summary>
     private static readonly HashSet<string> s_rollReceivers = new(StringComparer.Ordinal)
     {
         "ForgeEnhancer", "LootRoller", "TraderStockRoller", "CombatRoll", "FoodPoisoningRoll", "CombatService", "CreatureSystems",
+        "CavernChestLootRoller",
     };
 
     /// <summary>Key and PRF calls (<c>key.Hash</c>, <c>secret.Derive</c>, <c>entropy.KeyAt</c>, <c>FoodPoisoningRoll.Sample</c>), member calls only.</summary>

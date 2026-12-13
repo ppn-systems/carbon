@@ -80,4 +80,7 @@ public interface IWorldInventoryService
 
     /// <summary>Gets player-to-player trade (ADR-059).</summary>
     IWorldPlayerTradeService PlayerTrade { get; }
+
+    /// <summary>Gets daily bounty board contracts (ADR-077).</summary>
+    IWorldBountyService Bounties { get; }
 }

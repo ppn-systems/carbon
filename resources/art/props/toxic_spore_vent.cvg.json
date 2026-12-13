@@ -8,6 +8,14 @@
   "allowMirror": true,
   "isWoody": false,
   "isIcy": false,
+  "light": {
+    "offsetX": 0,
+    "offsetY": -6,
+    "radius": 72,
+    "color": "#6EE796",
+    "intensity": 0.38,
+    "rareOnly": false
+  },
   "paletteVariants": [
     {
       "rim": "#365314",

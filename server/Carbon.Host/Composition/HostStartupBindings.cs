@@ -49,12 +49,7 @@ internal static class HostStartupBindings
             .MapHandlers(() => new ConfigHandlers(configStore))
             .MapHandlers(() => new MapHandlers(world, transportRegistry, world, visibility: world))
             .MapHandlers(() => new EntityHandlers(world, transportRegistry))
-            .MapHandlers(() =>
-            {
-                ItemHandlers items = new(world, transportRegistry);
-                items.BindBountyHandler(world.SubmitBountyActionAsync);
-                return items;
-            })
+            .MapHandlers(() => new ItemHandlers(world, transportRegistry))
             .ConfigureDispatchOptions(o =>
             {
                 _ = o.WithMiddleware(new PermissionMiddleware())

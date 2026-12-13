@@ -266,6 +266,8 @@ public sealed partial class AuthoritativeWorld
         _outbound.Swap();
         (_dispatchLevelChanges, _pendingLevelChanges) = (_pendingLevelChanges, _dispatchLevelChanges);
         _pendingLevelChanges.Clear();
+        (_dispatchHomeRecalls, _pendingHomeRecalls) = (_pendingHomeRecalls, _dispatchHomeRecalls);
+        _pendingHomeRecalls.Clear();
         _lifecycleEvents.SwapBuffers();
     }
 
@@ -352,52 +354,71 @@ public sealed partial class AuthoritativeWorld
         }
 
         this.PrepareNeedsForTickLocked(state, isSprinting);
-
-        if (this.WorldKind == WorldKind.Dungeon &&
-            !state.IsDead &&
-            !state.IsGodMode &&
-            _simulation.Entities.HasTransform(state.Entity) &&
-            _simulation.Entities.HasHealth(state.Entity))
-        {
-            Vector2 pos = _simulation.Entities.GetTransform(state.Entity).Position;
-            long nextTrapTick = state.NextTrapTriggerTick;
-            Caverns.CavernHazardKind hazard = Caverns.CavernHazardService.TryTriggerAtPlayerPosition(
-                _chunkWorld,
-                pos,
-                (long)_currentTick,
-                ref nextTrapTick);
-            state.NextTrapTriggerTick = nextTrapTick;
-
-            if (hazard != Caverns.CavernHazardKind.None)
-            {
-                float dmg = hazard == Caverns.CavernHazardKind.FloorSpikeTrap ? 18f : 12f;
-                string effectKey = hazard == Caverns.CavernHazardKind.FloorSpikeTrap ? "bleeding" : "poisoned";
-                float duration = hazard == Caverns.CavernHazardKind.FloorSpikeTrap ? 5f : 7f;
-                HealthComponent hp = _simulation.Entities.GetHealth(state.Entity);
-                float nextHp = MathF.Max(0f, hp.Current - dmg);
-                _simulation.Entities.SetHealth(state.Entity, new HealthComponent(nextHp, hp.Max));
-                _simulation.MarkDirty(state.Entity, EntityDirtyMask.Health);
-                state.LastCombatDamageTick = _currentTick;
-                _ = _statusEffects.TryApply(state.Entity, effectKey, Carbon.Combat.Statuses.StatusSource.Monster, 0, duration, 1);
-
-                if (_simulation.TryGetNetworkIdentity(state.Entity, out NetworkIdentity netId))
-                {
-                    this.QueueCombatHitLocked(pos, 0UL, netId.NetworkId, dmg, nextHp, false, nextHp <= 0f);
-                }
-
-                if (nextHp <= 0f)
-                {
-                    ulong victimNetId = _simulation.TryGetNetworkIdentity(state.Entity, out NetworkIdentity vNet) ? vNet.NetworkId : 0UL;
-                    this.KillPlayerLocked(state, 0UL, pos, DeathCause.Monster);
-                    this.QueueCombatHitLocked(pos, 0UL, victimNetId, 0f, 0f, false, true);
-                }
-            }
-        }
+        this.StepCavernHazardsLocked(state);
 
         if (state.PendingPickupLootId != 0UL)
         {
             _ = _lootPickup.TryPickup(state, state.PendingPickupLootId, 84f * 84f);
             state.PendingPickupLootId = 0UL;
+        }
+    }
+
+    private void StepCavernHazardsLocked(PlayerState state)
+    {
+        if (this.WorldKind != WorldKind.Dungeon ||
+            state.IsDead ||
+            state.IsGodMode ||
+            !_simulation.Entities.HasTransform(state.Entity) ||
+            !_simulation.Entities.HasHealth(state.Entity))
+        {
+            return;
+        }
+
+        Vector2 pos = _simulation.Entities.GetTransform(state.Entity).Position;
+        long nextTrapTick = state.NextTrapTriggerTick;
+        Caverns.CavernHazardEffect effect = Caverns.CavernHazardService.TryTriggerEffectAtPlayerPosition(
+            _chunkWorld,
+            pos,
+            (long)_currentTick,
+            ref nextTrapTick);
+        state.NextTrapTriggerTick = nextTrapTick;
+
+        if (!effect.IsTriggered)
+        {
+            return;
+        }
+
+        HealthComponent hp = _simulation.Entities.GetHealth(state.Entity);
+        float nextHp = MathF.Max(0f, hp.Current - effect.Damage);
+        _simulation.Entities.SetHealth(state.Entity, new HealthComponent(nextHp, hp.Max));
+        _simulation.MarkDirty(state.Entity, EntityDirtyMask.Health);
+        state.LastCombatDamageTick = _currentTick;
+        state.IsStatsDirty = true;
+        this.InterruptMealOnDamageLocked(state);
+
+        bool hasDungeonWard = _statusEffects.HasActiveKey(state.Entity, StatusEffectKeys.DungeonWard);
+        StatusDurationWard ward = StatusDurationWard.Of(state, _itemRules.Items, hasDungeonWard);
+        float wardedDuration = effect.StatusDurationSeconds * ward.ScaleFor(effect.StatusEffectKey);
+        if (wardedDuration > 0f)
+        {
+            _ = _statusEffects.TryApply(
+                state.Entity,
+                effect.StatusEffectKey,
+                Carbon.Combat.Statuses.StatusSource.Monster,
+                0,
+                wardedDuration,
+                effect.StatusLevel);
+        }
+
+        bool killed = nextHp <= 0f;
+        if (_simulation.TryGetNetworkIdentity(state.Entity, out NetworkIdentity netId))
+        {
+            this.QueueCombatHitLocked(pos, 0UL, netId.NetworkId, effect.Damage, nextHp, false, killed);
+        }
+
+        if (killed)
+        {
+            this.KillPlayerLocked(state, 0UL, pos, DeathCause.Monster);
         }
     }
 
@@ -469,6 +490,15 @@ public sealed partial class AuthoritativeWorld
             (failures ??= []).AddRange(batch.Failures);
         }
 
+        try
+        {
+            await _worldBounties.FlushDirtyAsync(ct).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            (failures ??= []).Add(ex);
+        }
+
         if (failures is null)
         {
             return;
@@ -488,6 +518,7 @@ public sealed partial class AuthoritativeWorld
         _outbound.Dispatch(_outboundSink);
         this.MirrorTradeRequestsInChat();
         this.DispatchLevelChanges();
+        this.DispatchHomeRecalls();
         _lifecycleEvents.DrainAndDispatch(this.LifecycleObserver);
     }
 
@@ -728,7 +759,7 @@ public sealed partial class AuthoritativeWorld
                     attackProcEffectKey,
                     attackProcChance,
                     attackProcLevel,
-                    StatusDurationWard.Of(in victim.Enchants),
+                    StatusDurationWard.Of(victim, _itemRules.Items),
                     rareProcKey,
                     rareProcChance,
                     rareProcLevel);

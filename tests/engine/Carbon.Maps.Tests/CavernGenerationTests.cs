@@ -315,12 +315,10 @@ public sealed class CavernGenerationTests
 
         ChunkWorld2D world = new(cavern);
         (int TileX, int TileY)? callbackChest = null;
-        int placed = CavePortalMaterializer.MaterializeSite(
-            world,
-            cavern.Structures,
-            in site,
-            cavern.CavePortalKind,
-            onCryptChestPlaced: (tx, ty) => callbackChest = (tx, ty));
+        CavePortalStreamer streamer = new(world, (tx, ty) => callbackChest = (tx, ty));
+        int placed = streamer.EnsureCellForChunk(
+            Chunk2D.ToChunkCoord(site.TileX),
+            Chunk2D.ToChunkCoord(site.TileY));
 
         placed.Should().Be(2);
         callbackChest.Should().Be(chestTile);

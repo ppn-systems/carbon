@@ -10,9 +10,13 @@ using System.Threading.Tasks;
 using Carbon.Abstractions.Configuration;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.World;
+using Carbon.Abstractions.World.Commerce;
 using Carbon.Application.World.Actions;
 using Carbon.Application.World.Actors;
+using Carbon.Application.World.Bounties;
+using Carbon.Application.World.Caverns;
 using Carbon.Application.World.Combat;
+using AppBounties = Carbon.Application.Bounties;
 using Carbon.Application.World.Commands;
 using Carbon.Application.World.Commerce;
 using Carbon.Application.World.Construction;
@@ -68,7 +72,6 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Logging;
 using Carbon.Abstractions.World.Snapshots;
 using Carbon.Abstractions.World.Sinks;
-using Carbon.Abstractions.World.Commerce;
 using Carbon.Maps.Settlements.Buildings;
 using Carbon.Maps.Props.Growth;
 using Carbon.Progression.Skills;
@@ -106,6 +109,8 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
     private readonly TradeService _trade;
     private readonly FurnaceService _furnaces;
     private readonly ChestService _chests;
+    private readonly CavernCryptCoordinator _crypts;
+    private readonly WorldBountyCoordinator _worldBounties;
     private readonly PlayerTradeService _playerTrade;
     private readonly IWorldGenerator _generator;
     private readonly ChunkWorld2D _chunkWorld;
@@ -347,8 +352,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             new PlayerActionHost(this),
             _entropy,
             () => _skills,
-            _statusEffects,
-            this.TryInvokeSpecialConsumableLocked);
+            _statusEffects);
         _oxygen = new OxygenService(_simulation, _chunkWorld, _statusEffects, _outbound);
         _playerEntry = new PlayerEntryService(_simulation, () => _itemRules, () => _economy, () => _races, _progressionService, _needs, _statusEffects, _inventory, _commerce);
         _statsSnapshots = new PlayerStatsSnapshotBuilder(_simulation, _progressionService, _needs, () => _currentTick, this.TickRate, () => _skills);
@@ -383,15 +387,43 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             _playerTrade.IsBagFrozen,
             _entropy,
             () => _currentTick,
-            this.IsCryptChestBossLocked);
+            (tx, ty) => _crypts!.IsCryptChestBossLocked(tx, ty));
+        _crypts = new CavernCryptCoordinator(
+            _simulation,
+            _actorsByNetworkId,
+            _chests,
+            _entropy,
+            () => _itemRules.ItemCatalog,
+            () => _currentTick,
+            this.TileSize,
+            MonsterLayer);
         _construction.SetStructureLifecycleCallbacks(_chests.OnStructureRemovedLocked, _chests.OnStructureCompletedLocked);
         VillageMaterializer villages = new(_chunkWorld, VillageBuildingCatalog.Default, _construction.Catalog);
         _settlements = new SettlementNpcSpawner(_simulation, _chunkWorld, _actorsByNetworkId, () => ++_nextNetworkId, this.TileSize, this.TickRate, DefaultEntityRadius, PlayerLayer, MonsterLayer, NpcLayer, villages, _flusher.DirtyChunks, _npcs, (tx, ty, role, sx, sy, seeded) => _chests.SeedVillageChestLocked(tx, ty, role, sx, sy, seeded));
-        _cavePortals = new Carbon.Maps.Caverns.CavePortalStreamer(_chunkWorld, this.SeedCavernChestLocked);
-        if (dependencies.BountyStore is not null)
-        {
-            _bounties = new Bounties.BountyService(_entropy, dependencies.BountyStore);
-        }
+        _cavePortals = new Carbon.Maps.Caverns.CavePortalStreamer(_chunkWorld, _crypts.SeedCavernChestLocked);
+        AppBounties.BountyService? defaultBounties = dependencies.BountyStore is not null
+            ? new AppBounties.BountyService(
+                _entropy,
+                dependencies.BountyStore,
+                AppBounties.BountyBoardPolicy.FromCatalogs(_creatureCatalog, _itemRules.ItemCatalog))
+            : null;
+        _worldBounties = new WorldBountyCoordinator(
+            _gate,
+            _players,
+            _simulation,
+            _chunkWorld,
+            _environment,
+            () => _currentTick,
+            this.TickRate,
+            this.TileSize,
+            () => _itemRules,
+            _playerTrade,
+            _outbound,
+            this.MarkCharacterDirtyLocked,
+            (state, xp) => this.GrantExperienceLocked(state, xp, out _),
+            (pos, drop) => this.SpawnGroundLootLocked(pos, in drop),
+            _logger,
+            defaultBounties);
         if (this.WorldKind == WorldKind.TownHub)
         {
             _settlements.SpawnSkyhavenHub();
@@ -643,6 +675,11 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
 
     /// <inheritdoc/>
     public IWorldPlayerTradeService PlayerTrade => _playerTrade;
+
+    /// <inheritdoc/>
+    public IWorldBountyService Bounties => _worldBounties;
+
+    internal void SetBountyService(AppBounties.BountyService bounties) => _worldBounties.SetBountyService(bounties);
 
     /// <summary>Gets the status effect definitions the simulation currently runs on (ADR-029; immutable, swapped atomically).</summary>
     public StatusEffectCatalog StatusEffects => _statusEffects.Catalog;

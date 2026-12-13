@@ -23,13 +23,12 @@ public interface IWorldReadModel :
     IWorldInventoryView,
     IWorldEconomyView,
     IWorldConstructionView,
-    IWorldDyingMonsterView
+    IWorldDyingMonsterView,
+    IWorldBountyView
 {
     /// <summary>Gets live server resource-pack download progress when syncing assets.</summary>
     ModAssetSyncProgress ModAssetSyncProgress => ModAssetSyncProgress.Idle;
 
-    /// <summary>Gets the player's daily bounty contracts view (ADR-077).</summary>
-    IWorldBountyView Bounties => EmptyBountyView.Instance;
     /// <inheritdoc/>
     NpcCapabilities INpcCapabilityLookup.GetNpcCapabilities(ushort archetypeId) => NpcCapabilities.None;
 

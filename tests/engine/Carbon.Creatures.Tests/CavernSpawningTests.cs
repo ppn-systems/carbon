@@ -10,6 +10,8 @@ using Carbon.Maps.Caverns;
 using Carbon.Maps.Data;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Streaming;
+using Carbon.Simulation.World;
+using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
 
@@ -140,5 +142,19 @@ public sealed class CavernSpawningTests
         lairSource.TryGetLair(site.CellX, site.CellY, out Vector2 anchor).Should().BeTrue();
         cavern.TryGetPocketGrandHall(site.CellX, site.CellY, out (int TileX, int TileY) bossTile, out _).Should().BeTrue();
         anchor.Should().Be(new Vector2((bossTile.TileX + 0.5f) * 32f, (bossTile.TileY + 0.5f) * 32f));
+
+        WorldSimulation sim = new(tickRate: 30);
+        ChunkWorld2D world = new(cavern);
+        CreatureSystems systems = CreatureSystems.Register(
+            sim,
+            catalog,
+            config.ForDungeon(),
+            new ChunkWorldSpawnSurface(world),
+            Vector2.Zero,
+            TestGameplayKeys.Entropy(1337UL),
+            new TestCreatureAttackEffects(),
+            cavernLairs: new CavernBossLairSource(cavern, 32f));
+        systems.BossLairs.Should().BeNull();
+        systems.CavernBossLairs.Should().NotBeNull();
     }
 }

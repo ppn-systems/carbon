@@ -125,7 +125,8 @@ public sealed partial class AuthoritativeWorld
                     MonsterId: monsterId));
             }
 
-            this.NotifyMonsterKilledForBountyLocked(attacker, meta.ArchetypeId);
+            int dayNumber = Math.Max(1, _environment.ComputeDayNumber(_currentTick, this.TickRate));
+            _worldBounties.OnMonsterKilledLocked(attacker, meta.ArchetypeId, dayNumber);
             this.MarkCharacterDirtyLocked(attacker, inventoryChanged: false);
         }
     }
@@ -363,6 +364,8 @@ public sealed partial class AuthoritativeWorld
                 owner.EnqueueEquipmentBroadcastLocked(state, owner._simulation.Entities.GetTransform(state.Entity).Position);
             }
         }
+
+        public bool TryRequestHomeRecall(PlayerState state) => owner.QueueHomeRecallLocked(state);
 
         public void ApplySkillSelfStatus(PlayerState state, SkillDefinition skill, in SkillSpec spec)
         {

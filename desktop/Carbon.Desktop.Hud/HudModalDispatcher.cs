@@ -64,6 +64,7 @@ internal sealed class HudModalDispatcher(
     ];
 
     private readonly PlayerTradeModalWidget _playerTradeWidget = new();
+    private readonly BountyBoardModalWidget _bountyModal = new();
 
     public bool TryHitTestCloseButton(HudUiState state, Vector2 mousePos, int viewportWidth, int viewportHeight)
     {
@@ -103,7 +104,10 @@ internal sealed class HudModalDispatcher(
             case HudModalKind.Social:
                 return SocialModalLayout.TryHitTestClose(mousePos, viewportWidth, viewportHeight);
             case HudModalKind.BountyBoard:
-                return BountyBoardModalWidget.TryHitClose(mousePos, viewportWidth, viewportHeight);
+                {
+                    (float ox, float oy) = BountyBoardLayout.Origin(viewportWidth, viewportHeight);
+                    return BountyBoardLayout.CloseRect(ox, oy).Contains(mousePos);
+                }
             case HudModalKind.None:
             case HudModalKind.Settings:
             case HudModalKind.Player:
@@ -132,7 +136,7 @@ internal sealed class HudModalDispatcher(
             HudModalKind.Chest => ChestLayout.Contains(mousePos, viewportWidth, viewportHeight, (state.DisplayedChest ?? state.Chest)?.Capacity ?? ChestLayout.SingleChestSlots),
             HudModalKind.PlayerTrade => PlayerTradeLayout.Contains(mousePos, viewportWidth, viewportHeight),
             HudModalKind.Social => SocialModalLayout.ContainsPoint(mousePos, viewportWidth, viewportHeight),
-            HudModalKind.BountyBoard => BountyBoardModalWidget.ContainsPoint(mousePos, viewportWidth, viewportHeight),
+            HudModalKind.BountyBoard => BountyBoardLayout.Contains(mousePos, viewportWidth, viewportHeight),
             HudModalKind.None or _ => false,
         };
 
@@ -232,7 +236,8 @@ internal sealed class HudModalDispatcher(
                 break;
 
             case HudModalKind.BountyBoard:
-                BountyBoardModalWidget.Render(spriteBatch, geometryBatch, uiSkin, hudFont, screenProj, world, world.Bounties, viewportWidth, viewportHeight, mouseScreenPos, state.ModalTransition.Alpha);
+                DrawScrim(geometryBatch, in backdropProj, viewportWidth, viewportHeight, Dim(138, state));
+                _bountyModal.Render(spriteBatch, geometryBatch, uiSkin, hudFont, screenProj, world, viewportWidth, viewportHeight, mouseScreenPos);
                 break;
 
             case HudModalKind.PlayerTrade:

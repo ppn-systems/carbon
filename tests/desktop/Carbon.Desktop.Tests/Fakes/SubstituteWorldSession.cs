@@ -229,6 +229,8 @@ internal sealed class SubstituteWorldSession : IWorldSession
 
     global::Carbon.Desktop.Abstractions.World.Smelting.IFurnaceSession global::Carbon.Desktop.Abstractions.World.IGameplayController.Smelting => this.Inner.Smelting;
     global::Carbon.Desktop.Abstractions.World.Storage.IChestSession global::Carbon.Desktop.Abstractions.World.IGameplayController.Storage => this.Inner.Storage;
+    global::Carbon.Desktop.Abstractions.World.Bounties.IBountySession global::Carbon.Desktop.Abstractions.World.IGameplayController.Bounties => this.Inner.Bounties;
+    global::Carbon.Desktop.Abstractions.World.Bounties.BountyBoardView global::Carbon.Desktop.Abstractions.World.Bounties.IWorldBountyView.BountyBoard => this.Inner.BountyBoard;
     global::Carbon.Desktop.Abstractions.World.PlayerTrade.IPlayerTradeSession global::Carbon.Desktop.Abstractions.World.IGameplayController.PlayerTrade => this.Inner.PlayerTrade;
 
     global::Carbon.Desktop.Abstractions.Chat.IChatSession global::Carbon.Desktop.Abstractions.World.IGameplayController.Chat => this.Inner.Chat;

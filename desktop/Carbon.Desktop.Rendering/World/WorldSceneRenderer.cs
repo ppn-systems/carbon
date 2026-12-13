@@ -299,7 +299,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
         this.EnsureGpuResources();
         this.EnsureWorldBound(world);
         _animTime += frameDt;
-        PlayerLightProfile playerLightProfile = Atmosphere.ResolvePlayerLightProfile(world);
+        PlayerLightProfile playerLightProfile = PlayerLightResolver.Resolve(world, world);
         _atmosphere.SetWorldKind(world.WorldKind);
         _atmosphere.SetNightVision(playerLightProfile.HasNightVision);
         AdvanceAtmosphere(
@@ -476,8 +476,9 @@ public sealed partial class WorldSceneRenderer : IDisposable
         WorldActorRenderer.DrawActionTrails(_geometryBatch, world, world, playerPos);
         CampfireRenderer.DrawVisibleCampfires(_geometryBatch, chunkWorld, _lights, tileSize, minX, maxX, minY, maxY, _animTime);
         FurnaceGlowRenderer.DrawVisibleFurnaces(_geometryBatch, chunkWorld, _lights, tileSize, minX, maxX, minY, maxY, _animTime);
-        TorchAndWaystoneRenderer.DrawVisibleEffects(_geometryBatch, chunkWorld, _lights, tileSize, minX, maxX, minY, maxY, _animTime);
-        this.CollectToxicSporeVentLights();
+        TorchFlameRenderer.DrawVisibleTorches(_geometryBatch, chunkWorld, _lights, tileSize, minX, maxX, minY, maxY, _animTime);
+        CookingPotEffectRenderer.DrawVisibleCookingPots(_geometryBatch, chunkWorld, _lights, tileSize, minX, maxX, minY, maxY, _animTime);
+        WaystoneEffectRenderer.DrawVisibleWaystones(_geometryBatch, chunkWorld, _lights, tileSize, minX, maxX, minY, maxY, _animTime);
         this.CollectCavePortalLights(chunkWorld, tileSize, minX, maxX, minY, maxY);
         AirshipBalloonRenderer.DrawVisibleBalloons(
             _geometryBatch,
@@ -587,19 +588,6 @@ public sealed partial class WorldSceneRenderer : IDisposable
                 Vector2 canopy = tree.WorldPosition + new Vector2(sway, tree.CanopyOffsetY);
                 uint seed = ((uint)(int)tree.WorldPositionX * 73856093u) ^ ((uint)(int)tree.WorldPositionY * 19349663u);
                 FallingLeaves.Draw(_geometryBatch, in tree, seed, canopy, (12f * tree.Scale) - tree.CanopyOffsetY, _animTime, _atmosphere.Rain, _frameWindStrength);
-            }
-        }
-    }
-
-    private void CollectToxicSporeVentLights()
-    {
-        Span<PropRenderPayload> props = CollectionsMarshal.AsSpan(_groundProps);
-        for (int i = 0; i < props.Length; i++)
-        {
-            ref readonly MapProp prop = ref props[i].Prop;
-            if (prop.Type == MapPropKind.ToxicSporeVent)
-            {
-                _lights.Add(new PointLight(prop.WorldPosition + new Vector2(0f, -6f), 72f, new ColorRgba(110, 231, 150), 0.38f));
             }
         }
     }

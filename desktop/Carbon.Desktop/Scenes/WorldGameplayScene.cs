@@ -17,6 +17,7 @@ using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.CaptureHooks;
 using Carbon.Desktop.Diagnostics;
+using Carbon.Desktop.Gameplay.Bounties;
 using Carbon.Desktop.Gameplay.Input;
 using Carbon.Desktop.Gameplay.Interaction;
 using Carbon.Desktop.Gameplay.Audio;
@@ -77,6 +78,7 @@ public sealed class WorldGameplayScene : GameScene
     private TradeInteraction? _trade;
     private FurnaceInteraction? _furnace;
     private ChestInteraction? _chest;
+    private BountyBoardInteraction? _bountyBoard;
     private PlayerTradeInteraction? _playerTrade;
     private RepairInteraction? _repair;
     private IWorldSceneCapture? _worldCapture;
@@ -151,6 +153,7 @@ public sealed class WorldGameplayScene : GameScene
         _repair = new RepairInteraction(_session, _hudState, _options, _flow.Ui);
         _furnace = new FurnaceInteraction(_session, _hudRenderer, _options);
         _chest = new ChestInteraction(_session, _hudRenderer);
+        _bountyBoard = new BountyBoardInteraction(_session, _hudRenderer);
         _playerTrade = new PlayerTradeInteraction(_session, _hudRenderer, _options);
         if (_sound is not null)
         {
@@ -159,7 +162,7 @@ public sealed class WorldGameplayScene : GameScene
         _worldCapture = _flow.Capture?.CreateWorldCapture(_session, _hudRenderer, _options);
         _trade = new TradeInteraction(_session, _hudRenderer, _options, this.IsTraderNpc, this.OpenForgeWindow, () => _repair.Open(RepairVenue.Blacksmith));
         _hotkeys = new GameplayHotkeyRouter(_session, _hudRenderer, _hudState, _inventoryInput, _repair, this.ToggleForgeStationModal);
-        _worldInput = new WorldInteractionInput(_session, _hudRenderer, _inventoryInput, _interaction, _trade, _camera, this.OpenForgeWindow);
+        _worldInput = new WorldInteractionInput(_session, _hudRenderer, _inventoryInput, _interaction, _trade, _camera, this.OpenForgeWindow, _bountyBoard.Open);
         _modalRouter = new WorldModalInputRouter(
             _session,
             _hudRenderer,
@@ -282,6 +285,7 @@ public sealed class WorldGameplayScene : GameScene
         _trade?.Sync(_frameCount);
         _furnace?.Sync(_frameCount);
         _chest?.Sync();
+        _bountyBoard?.Sync();
         if (!_hudState.IsSingleplayer)
         {
             _playerTrade?.Sync(_frameCount);
@@ -365,7 +369,7 @@ public sealed class WorldGameplayScene : GameScene
         }
         else if (_hudState.ShowBountyBoardModal)
         {
-            this.HandleBountyBoardModalInput(in input, context.WindowWidth, context.WindowHeight);
+            _bountyBoard?.HandleWindowInput(in input, context.WindowWidth, context.WindowHeight);
         }
         else if (!_hudState.IsSingleplayer && _hudState.PlayerTrade is not null)
         {
@@ -569,52 +573,6 @@ public sealed class WorldGameplayScene : GameScene
         }
 
         base.Dispose(disposing);
-    }
-
-    private void HandleBountyBoardModalInput(in DesktopInputFrame input, int windowWidth, int windowHeight)
-    {
-        if (!input.LeftClickPressed)
-        {
-            return;
-        }
-
-        Vector2 mouse = input.MouseScreenPosition;
-        if (Carbon.Desktop.Hud.Bounties.BountyBoardModalWidget.TryHitClose(mouse, windowWidth, windowHeight))
-        {
-            _hudState.ShowBountyBoardModal = false;
-            return;
-        }
-
-        System.Collections.Generic.IReadOnlyList<Carbon.Desktop.Abstractions.World.Bounties.BountyContractView> contracts = _session.Bounties.Contracts;
-        if (Carbon.Desktop.Hud.Bounties.BountyBoardModalWidget.TryHitAction(mouse, windowWidth, windowHeight, contracts.Count, out byte slotIndex) &&
-            slotIndex < contracts.Count)
-        {
-            Carbon.Desktop.Abstractions.World.Bounties.BountyContractView c = contracts[slotIndex];
-            (int tx, int ty) = _hudState.BountyBoardTile;
-            switch (c.State)
-            {
-                case Carbon.Contracts.Items.BountySlotState.Available:
-                    _ = _session.Bounties.TryAccept(slotIndex, tx, ty);
-                    break;
-                case Carbon.Contracts.Items.BountySlotState.Completed:
-                    _ = _session.Bounties.TryClaim(slotIndex, tx, ty);
-                    break;
-                case Carbon.Contracts.Items.BountySlotState.Accepted:
-                    if (c.ObjectiveKind == Carbon.Contracts.Items.BountyObjectiveKind.DeliverMaterial)
-                    {
-                        _ = _session.Bounties.TryClaim(slotIndex, tx, ty);
-                    }
-                    else
-                    {
-                        _ = _session.Bounties.TryAbandon(slotIndex, tx, ty);
-                    }
-
-                    break;
-                case Carbon.Contracts.Items.BountySlotState.Claimed:
-                default:
-                    break;
-            }
-        }
     }
 
     private void PollPendingLogout(SceneContext context)

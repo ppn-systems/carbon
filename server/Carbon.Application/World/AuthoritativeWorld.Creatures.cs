@@ -71,8 +71,9 @@ public sealed partial class AuthoritativeWorld
                 : null,
             landLairFactory: lairCfg => new LandBossLairSource(chunkWorld, lairCfg),
             statusCatalogProvider: statusCatalogProvider,
-            generator: chunkWorld.Generator,
-            tileSize: tileSize);
+            cavernLairs: chunkWorld.Generator is Carbon.Maps.Caverns.ICavernPocketSites sites
+                ? new CavernBossLairSource(sites, tileSize)
+                : null);
     }
 
     private void BindSpawnedMonstersLocked()

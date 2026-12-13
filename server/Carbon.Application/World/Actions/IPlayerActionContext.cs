@@ -36,4 +36,7 @@ internal interface IPlayerActionContext
 
     /// <summary>Applies skill status procs (bleed, burn, poison, stun, slow) to struck monsters (ADR-048).</summary>
     void ApplySkillProcToMonsters(PlayerState state, SkillDefinition skill, in SkillSpec spec, ReadOnlySpan<Entity> targets);
+
+    /// <summary>Queues a post-tick home recall for <paramref name="state"/> (for example via a recall scroll).</summary>
+    bool TryRequestHomeRecall(PlayerState state);
 }

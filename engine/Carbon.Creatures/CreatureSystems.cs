@@ -26,7 +26,8 @@ public sealed class CreatureSystems
         AttackSystem attacks,
         MonsterSpawnerSystem spawner,
         BossLairSystem? bossLairs,
-        IReadOnlyList<BossLairSystem> landBossLairs)
+        IReadOnlyList<BossLairSystem> landBossLairs,
+        BossLairSystem? cavernBossLairs)
     {
         this.Ai = ai;
         this.Brain = brain;
@@ -34,6 +35,7 @@ public sealed class CreatureSystems
         this.Spawner = spawner;
         this.BossLairs = bossLairs;
         this.LandBossLairs = landBossLairs;
+        this.CavernBossLairs = cavernBossLairs;
     }
 
     /// <summary>Gets the AI behavior system.</summary>
@@ -54,6 +56,9 @@ public sealed class CreatureSystems
     /// <summary>Gets registered land-biome boss lair systems (ADR-048).</summary>
     public IReadOnlyList<BossLairSystem> LandBossLairs { get; }
 
+    /// <summary>Gets the subterranean cavern boss lair system (ADR-077), or <see langword="null"/> when no cavern lair source or <c>cavernBossLairs</c> config was supplied.</summary>
+    public BossLairSystem? CavernBossLairs { get; }
+
     /// <summary>
     /// Creates and registers the creature systems on <paramref name="world"/>.
     /// </summary>
@@ -68,8 +73,7 @@ public sealed class CreatureSystems
     /// <param name="lairs">Optional boss lair source; with <c>spawning.json → bossLairs</c> it registers <see cref="BossLairSystem"/>.</param>
     /// <param name="landLairFactory">Optional factory creating <see cref="ILairSource"/> instances for land boss lairs.</param>
     /// <param name="statusCatalogProvider">Optional status effect catalog provider used to apply behavior effects (e.g. flee buff).</param>
-    /// <param name="generator">Optional world generator; when it implements <see cref="Carbon.Maps.Caverns.ICavernPocketSites"/> and <paramref name="lairs"/> is null, registers cavern boss lairs.</param>
-    /// <param name="tileSize">World units per tile used by cavern boss lairs (default 32).</param>
+    /// <param name="cavernLairs">Optional cavern boss lair source; with <c>spawning.json → cavernBossLairs</c> it registers <see cref="CavernBossLairs"/>.</param>
     /// <returns>The registered systems.</returns>
     public static CreatureSystems Register(
         WorldSimulation world,
@@ -83,8 +87,7 @@ public sealed class CreatureSystems
         ILairSource? lairs = null,
         Func<BossLairConfig, ILairSource>? landLairFactory = null,
         Func<Carbon.Combat.Statuses.Config.StatusEffectCatalog>? statusCatalogProvider = null,
-        Carbon.Maps.Generators.IWorldGenerator? generator = null,
-        float tileSize = 32f)
+        ILairSource? cavernLairs = null)
     {
         ArgumentNullException.ThrowIfNull(world);
         ArgumentNullException.ThrowIfNull(catalog);
@@ -150,12 +153,18 @@ public sealed class CreatureSystems
         world.RegisterSystem(spawner);
         BossLairSystem? bossLairs = lairs is not null && config.BossLairs is not null
             ? new BossLairSystem(catalog, config, spawner.Scaling, lairs, worldOrigin)
-            : (lairs is null && generator is Carbon.Maps.Caverns.ICavernPocketSites pocketSites && config.CavernBossLairs is { } cavernLairConfig
-                ? new BossLairSystem(catalog, config, cavernLairConfig, spawner.Scaling, new CavernBossLairSource(pocketSites, tileSize), worldOrigin)
-                : null);
+            : null;
         if (bossLairs is not null)
         {
             world.RegisterSystem(bossLairs);
+        }
+
+        BossLairSystem? cavernBossLairs = cavernLairs is not null && config.CavernBossLairs is { } cavernLairConfig
+            ? new BossLairSystem(catalog, config, cavernLairConfig, spawner.Scaling, cavernLairs, worldOrigin)
+            : null;
+        if (cavernBossLairs is not null)
+        {
+            world.RegisterSystem(cavernBossLairs);
         }
 
         List<BossLairSystem> landLairs = [];
@@ -171,6 +180,6 @@ public sealed class CreatureSystems
             }
         }
 
-        return new CreatureSystems(aiSystem, brain, attacks, spawner, bossLairs, landLairs);
+        return new CreatureSystems(aiSystem, brain, attacks, spawner, bossLairs, landLairs, cavernBossLairs);
     }
 }

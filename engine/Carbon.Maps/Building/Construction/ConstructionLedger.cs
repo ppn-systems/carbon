@@ -17,6 +17,7 @@ public sealed class ConstructionLedger
     private readonly Dictionary<(int X, int Y), ConstructionSite> _sites = new();
     private readonly Dictionary<(int X, int Y), (int X, int Y)> _reservations = new();
     private readonly Dictionary<(int X, int Y), StructureRecord> _records = new();
+    private readonly Dictionary<ulong, HashSet<(int X, int Y)>> _anchorsByOwner = new();
     private readonly Action<int, int, ConstructionSite?>? _onSiteChanged;
     private readonly Action<int, int, StructureRecord?>? _onRecordChanged;
 
@@ -75,10 +76,63 @@ public sealed class ConstructionLedger
         _records.TryGetValue((worldTileX, worldTileY), out record);
 
     /// <summary>
-    /// Returns a zero-allocation enumerator over all completed structure ownership records.
-    /// Caller must hold the world lock while enumerating.
+    /// Finds the first intact structure anchor owned by <paramref name="ownerId"/> matching <paramref name="kind"/>.
+    /// Caller must hold the world lock.
     /// </summary>
-    public Dictionary<(int X, int Y), StructureRecord>.Enumerator GetRecordsEnumerator() => _records.GetEnumerator();
+    /// <param name="ownerId">Owner player or faction identifier.</param>
+    /// <param name="buildings">Building grid used to verify the structure is still occupied and intact.</param>
+    /// <param name="kind">Target structure kind.</param>
+    /// <param name="tileX">Resolved anchor world tile X.</param>
+    /// <param name="tileY">Resolved anchor world tile Y.</param>
+    /// <returns><see langword="true"/> when a matching intact structure anchor was found.</returns>
+    public bool TryFindFirstOwnedAnchor(ulong ownerId, BuildingGrid buildings, StructureKind kind, out int tileX, out int tileY)
+    {
+        ArgumentNullException.ThrowIfNull(buildings);
+
+        if (_anchorsByOwner.TryGetValue(ownerId, out HashSet<(int X, int Y)>? anchors))
+        {
+            foreach ((int x, int y) in anchors)
+            {
+                if (buildings.TryGetStructure(x, y, out StructureTile st) && st.IsOccupied && !st.IsDestroyed && st.Type == kind)
+                {
+                    tileX = x;
+                    tileY = y;
+                    return true;
+                }
+            }
+        }
+
+        tileX = 0;
+        tileY = 0;
+        return false;
+    }
+
+    /// <summary>
+    /// Appends all intact structure anchors owned by <paramref name="ownerId"/> matching <paramref name="kind"/> to <paramref name="results"/>.
+    /// Caller must hold the world lock.
+    /// </summary>
+    /// <param name="ownerId">Owner player or faction identifier.</param>
+    /// <param name="buildings">Building grid used to verify each structure is still occupied and intact.</param>
+    /// <param name="kind">Target structure kind.</param>
+    /// <param name="results">Destination list receiving matching anchor coordinates.</param>
+    public void CollectOwnedAnchors(ulong ownerId, BuildingGrid buildings, StructureKind kind, List<(int TileX, int TileY)> results)
+    {
+        ArgumentNullException.ThrowIfNull(buildings);
+        ArgumentNullException.ThrowIfNull(results);
+
+        if (!_anchorsByOwner.TryGetValue(ownerId, out HashSet<(int X, int Y)>? anchors))
+        {
+            return;
+        }
+
+        foreach ((int x, int y) in anchors)
+        {
+            if (buildings.TryGetStructure(x, y, out StructureTile st) && st.IsOccupied && !st.IsDestroyed && st.Type == kind)
+            {
+                results.Add((x, y));
+            }
+        }
+    }
 
     /// <summary>
     /// Applies a site pushed by the server (client side) without firing persistence callbacks, replacing any site
@@ -151,13 +205,13 @@ public sealed class ConstructionLedger
 
     internal void SetRecord(int worldTileX, int worldTileY, StructureRecord record)
     {
-        _records[(worldTileX, worldTileY)] = record;
+        this.SetRecordSilently(worldTileX, worldTileY, record);
         _onRecordChanged?.Invoke(worldTileX, worldTileY, record);
     }
 
     internal void RemoveRecord(int worldTileX, int worldTileY)
     {
-        if (_records.Remove((worldTileX, worldTileY)))
+        if (this.RemoveRecordSilently(worldTileX, worldTileY))
         {
             _onRecordChanged?.Invoke(worldTileX, worldTileY, null);
         }
@@ -198,11 +252,11 @@ public sealed class ConstructionLedger
 
                 if (records.TryGetValue(localIndex, out StructureRecord record))
                 {
-                    _records[(wx, wy)] = record;
+                    this.SetRecordSilently(wx, wy, record);
                 }
                 else
                 {
-                    _ = _records.Remove((wx, wy));
+                    _ = this.RemoveRecordSilently(wx, wy);
                 }
             }
         }
@@ -225,4 +279,60 @@ public sealed class ConstructionLedger
 
         return true;
     }
+
+    private void SetRecordSilently(int worldTileX, int worldTileY, StructureRecord record)
+    {
+        (int X, int Y) key = (worldTileX, worldTileY);
+        if (_records.TryGetValue(key, out StructureRecord previous))
+        {
+            this.UntrackAnchor(key, previous);
+        }
+
+        _records[key] = record;
+        if (IsIndexedAnchor(in record))
+        {
+            if (!_anchorsByOwner.TryGetValue(record.OwnerId, out HashSet<(int X, int Y)>? anchors))
+            {
+                anchors = [];
+                _anchorsByOwner[record.OwnerId] = anchors;
+            }
+
+            _ = anchors.Add(key);
+        }
+    }
+
+    private bool RemoveRecordSilently(int worldTileX, int worldTileY)
+    {
+        (int X, int Y) key = (worldTileX, worldTileY);
+        if (!_records.Remove(key, out StructureRecord previous))
+        {
+            return false;
+        }
+
+        this.UntrackAnchor(key, previous);
+        return true;
+    }
+
+    private void UntrackAnchor((int X, int Y) key, in StructureRecord record)
+    {
+        if (!IsIndexedAnchor(in record))
+        {
+            return;
+        }
+
+        if (_anchorsByOwner.TryGetValue(record.OwnerId, out HashSet<(int X, int Y)>? anchors))
+        {
+            _ = anchors.Remove(key);
+            if (anchors.Count == 0)
+            {
+                _ = _anchorsByOwner.Remove(record.OwnerId);
+            }
+        }
+    }
+
+    private static bool IsIndexedAnchor(in StructureRecord record) =>
+        record.AnchorOffsetX == 0 &&
+        record.AnchorOffsetY == 0 &&
+        record.OwnerId != 0UL &&
+        record.OwnerId != StructureOwners.World;
 }

@@ -16,19 +16,19 @@ public static class WaystoneTravelService
     /// Resolves the home recall destination for <paramref name="ownerId"/>, preferring an owned
     /// <c>WoodBed</c>, then an owned <c>Waystone</c>, and finally the Skyhaven plaza.
     /// </summary>
-#pragma warning disable CA1859
-    public static bool TryResolveHomeRecall(
-        IReadOnlyList<IWaystoneWorldEndpoint> worlds,
+    public static bool TryResolveHomeRecall<TEndpoint>(
+        IReadOnlyList<TEndpoint> worlds,
         ulong ownerId,
         string skyhavenWorldId,
         (int TileX, int TileY) skyhavenSpawnTile,
         out WaystoneDestination destination)
+        where TEndpoint : IWaystoneWorldEndpoint
     {
         ArgumentNullException.ThrowIfNull(worlds);
 
         for (int i = 0; i < worlds.Count; i++)
         {
-            IWaystoneWorldEndpoint world = worlds[i];
+            TEndpoint world = worlds[i];
             if (world.TryFindOwnedBed(ownerId, out int bedX, out int bedY))
             {
                 destination = new WaystoneDestination(world.Id, bedX, bedY, WaystoneTargetKind.HomeBed);
@@ -63,9 +63,8 @@ public static class WaystoneTravelService
     /// and advances to the next destination after the entry within 3 tiles of
     /// <c>(currentWorldId, currentTileX, currentTileY)</c>.
     /// </summary>
-#pragma warning disable CA1859
-    public static bool TryResolveNextWaystoneCycle(
-        IReadOnlyList<IWaystoneWorldEndpoint> worlds,
+    public static bool TryResolveNextWaystoneCycle<TEndpoint>(
+        IReadOnlyList<TEndpoint> worlds,
         ulong ownerId,
         string currentWorldId,
         int currentTileX,
@@ -73,6 +72,7 @@ public static class WaystoneTravelService
         string skyhavenWorldId,
         (int TileX, int TileY) skyhavenSpawnTile,
         out WaystoneDestination destination)
+        where TEndpoint : IWaystoneWorldEndpoint
     {
         ArgumentNullException.ThrowIfNull(worlds);
 
@@ -81,7 +81,7 @@ public static class WaystoneTravelService
 
         for (int i = 0; i < worlds.Count; i++)
         {
-            IWaystoneWorldEndpoint world = worlds[i];
+            TEndpoint world = worlds[i];
             if (world.TryFindOwnedBed(ownerId, out int bedX, out int bedY))
             {
                 cycle.Add(new WaystoneDestination(world.Id, bedX, bedY, WaystoneTargetKind.HomeBed));
@@ -122,17 +122,18 @@ public static class WaystoneTravelService
         return true;
     }
 
-    private static void CollectSortedOwnedWaystones(
-        IReadOnlyList<IWaystoneWorldEndpoint> worlds,
+    private static void CollectSortedOwnedWaystones<TEndpoint>(
+        IReadOnlyList<TEndpoint> worlds,
         ulong ownerId,
         List<WaystoneDestination> destinations)
+        where TEndpoint : IWaystoneWorldEndpoint
     {
         List<(int TileX, int TileY)> perWorld = [];
         int startIndex = destinations.Count;
 
         for (int i = 0; i < worlds.Count; i++)
         {
-            IWaystoneWorldEndpoint world = worlds[i];
+            TEndpoint world = worlds[i];
             perWorld.Clear();
             world.CollectWaystones(ownerId, perWorld);
             for (int j = 0; j < perWorld.Count; j++)

@@ -2,6 +2,7 @@
 
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Building.Structures;
+using Carbon.Maps.Data;
 
 namespace Carbon.Maps.Building.Placement;
 
@@ -65,6 +66,21 @@ public static class BuildingFoundation
         TerrainAffordance affordance,
         StructureKind type,
         bool hasSolidNaturalObstacle,
+        bool hasExistingStructure) =>
+        ValidatePlacement(affordance, GetRequiredAffordance(type), hasSolidNaturalObstacle, hasExistingStructure);
+
+    /// <summary>
+    /// Evaluates whether a structure blueprint with <paramref name="requiredAffordance"/> can be placed on a tile.
+    /// </summary>
+    /// <param name="affordance">The terrain affordance of the tile.</param>
+    /// <param name="requiredAffordance">The minimum terrain affordance required by the structure.</param>
+    /// <param name="hasSolidNaturalObstacle">Whether a solid natural prop (trunk, ore) occupies this tile.</param>
+    /// <param name="hasExistingStructure">Whether another constructed structure already occupies this tile.</param>
+    /// <returns>The placement validation status.</returns>
+    public static PlacementValidationOutcome ValidatePlacement(
+        TerrainAffordance affordance,
+        TerrainAffordance requiredAffordance,
+        bool hasSolidNaturalObstacle,
         bool hasExistingStructure)
     {
         if (hasExistingStructure)
@@ -82,12 +98,26 @@ public static class BuildingFoundation
             return PlacementValidationOutcome.BlockedByWater;
         }
 
-        TerrainAffordance required = GetRequiredAffordance(type);
-        if (affordance < required)
+        if (affordance < requiredAffordance)
         {
             return PlacementValidationOutcome.InsufficientAffordance;
         }
 
         return PlacementValidationOutcome.Success;
     }
+
+    /// <summary>
+    /// Evaluates whether a structure blueprint with <paramref name="requiredAffordance"/> can be placed on <paramref name="ground"/>.
+    /// </summary>
+    /// <param name="ground">The terrain tile.</param>
+    /// <param name="requiredAffordance">The minimum terrain affordance required by the structure.</param>
+    /// <param name="hasSolidNaturalObstacle">Whether a solid natural prop (trunk, ore) occupies this tile.</param>
+    /// <param name="hasExistingStructure">Whether another constructed structure already occupies this tile.</param>
+    /// <returns>The placement validation status.</returns>
+    public static PlacementValidationOutcome ValidatePlacement(
+        in MapTile ground,
+        TerrainAffordance requiredAffordance,
+        bool hasSolidNaturalObstacle = false,
+        bool hasExistingStructure = false) =>
+        ValidatePlacement(GetAffordance(ground.Biome), requiredAffordance, hasSolidNaturalObstacle, hasExistingStructure);
 }

@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Contracts.Entities;
+using Carbon.Contracts.Maps;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Interaction;
@@ -98,9 +99,9 @@ internal sealed class InteractionController(IWorldSession session)
             InteractionKind.OpenDoor or InteractionKind.CloseDoor => _session.TryToggleDoor(target.TileX, target.TileY),
             InteractionKind.Forge => openForge(),
             InteractionKind.Portal => this.TriggerPortalInteract(target.TileX, target.TileY),
-            InteractionKind.EnterCave => this.RequestPortalTransfer("caverns", target.TileX, target.TileY),
-            InteractionKind.ExitCave => this.RequestPortalTransfer("overworld", target.TileX, target.TileY),
-            InteractionKind.Waystone => this.RequestPortalTransfer("waystone:next", target.TileX, target.TileY),
+            InteractionKind.EnterCave => this.RequestPortalTransfer(WorldPortalTargets.Caverns, target.TileX, target.TileY),
+            InteractionKind.ExitCave => this.RequestPortalTransfer(WorldPortalTargets.Overworld, target.TileX, target.TileY),
+            InteractionKind.Waystone => this.RequestPortalTransfer(WorldPortalTargets.WaystoneNext, target.TileX, target.TileY),
             InteractionKind.BountyBoard => openBountyBoard is not null && openBountyBoard(target.TileX, target.TileY),
             InteractionKind.Furnace => _session.Smelting.TryOpen(target.TileX, target.TileY),
             InteractionKind.Chest => _session.Storage.TryOpen(target.TileX, target.TileY),
@@ -111,9 +112,9 @@ internal sealed class InteractionController(IWorldSession session)
 
     private bool TriggerPortalInteract(int tileX, int tileY)
     {
-        string targetWorldId = string.Equals(_session.WorldId, "skyhaven", StringComparison.OrdinalIgnoreCase)
-            ? "overworld"
-            : "skyhaven";
+        string targetWorldId = string.Equals(_session.WorldId, WorldPortalTargets.Skyhaven, StringComparison.OrdinalIgnoreCase)
+            ? WorldPortalTargets.Overworld
+            : WorldPortalTargets.Skyhaven;
         return this.RequestPortalTransfer(targetWorldId, tileX, tileY);
     }
 

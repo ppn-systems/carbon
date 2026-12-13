@@ -314,7 +314,9 @@ public sealed class BuildingGrid : IReadOnlyBuildingGrid
         TerrainAffordance affordance = BuildingFoundation.GetAffordance(biome);
         bool hasExistingStructure = _structures.ContainsKey((worldTileX, worldTileY));
 
-        PlacementValidationOutcome result = BuildingFoundation.ValidatePlacement(affordance, structureType, hasNaturalSolidProp, hasExistingStructure);
+        PlacementValidationOutcome result = s_embeddedCatalog.Value.TryGet(structureType, out StructureDefinition definition)
+            ? BuildingFoundation.ValidatePlacement(affordance, definition.Affordance, hasNaturalSolidProp, hasExistingStructure)
+            : BuildingFoundation.ValidatePlacement(affordance, structureType, hasNaturalSolidProp, hasExistingStructure);
         if (result != PlacementValidationOutcome.Success)
         {
             placedStructure = StructureTile.Empty;

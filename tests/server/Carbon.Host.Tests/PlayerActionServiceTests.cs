@@ -692,6 +692,8 @@ public sealed class PlayerActionServiceTests
         {
         }
 
+        public bool TryRequestHomeRecall(PlayerState state) => false;
+
         public void RecomputeDerivedStats(PlayerState state)
         {
             this.StatRecomputes++;

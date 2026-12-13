@@ -6,6 +6,7 @@ using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
 using Carbon.Desktop.Abstractions.Chat;
 using Carbon.Desktop.Abstractions.Social;
+using Carbon.Desktop.Abstractions.World.Bounties;
 using Carbon.Desktop.Abstractions.World.Interaction;
 using Carbon.Desktop.Abstractions.World.PlayerTrade;
 using Carbon.Desktop.Abstractions.World.Smelting;
@@ -41,6 +42,9 @@ public interface IGameplayController
 
     /// <summary>Gets storage chests (ADR-072).</summary>
     IChestSession Storage { get; }
+
+    /// <summary>Gets daily bounty board commands (ADR-077).</summary>
+    IBountySession Bounties { get; }
 
     /// <summary>Gets player-to-player trade (ADR-059).</summary>
     IPlayerTradeSession PlayerTrade { get; }

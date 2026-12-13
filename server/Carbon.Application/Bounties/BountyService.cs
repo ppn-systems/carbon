@@ -23,23 +23,27 @@ public sealed class BountyService
 
     private const ulong BountyDomainTag = 0x59544E4F425F4B47UL; // "GK_BONTY"
 
-    private static readonly ushort[] s_overworldTargets = [101, 102, 103, 104, 105];
-    private static readonly ushort[] s_cavernTargets = [141, 142, 143, 144];
-    private static readonly ushort[] s_materialTargets = [6, 7, 102, 105, 254];
-    private static readonly ushort[] s_bossOrEliteTargets = [108, 109, 114, 115, 116, 145];
-    private static readonly ushort[] s_bonusRewardItems = [160, 161, 356, 357, 358, 359, 362];
-
     private readonly IGameplayEntropy _entropy;
     private readonly IBountyStore _store;
+    private volatile BountyBoardPolicy _policy;
 
     /// <summary>Initializes a new instance of the <see cref="BountyService"/> class.</summary>
     /// <param name="entropy">Server-secret gameplay entropy source (ADR-026).</param>
     /// <param name="store">Persistent per-character bounty progress store.</param>
-    public BountyService(IGameplayEntropy entropy, IBountyStore store)
+    /// <param name="policy">Optional catalog-driven target and reward ID policy.</param>
+    public BountyService(IGameplayEntropy entropy, IBountyStore store, BountyBoardPolicy? policy = null)
     {
         _entropy = entropy ?? throw new ArgumentNullException(nameof(entropy));
         _store = store ?? throw new ArgumentNullException(nameof(store));
+        _policy = policy ?? BountyBoardPolicy.Default;
     }
+
+    /// <summary>Gets the underlying persistence store.</summary>
+    internal IBountyStore Store => _store;
+
+    /// <summary>Replaces the active bounty board policy (for example on config hot-reload).</summary>
+    public void UpdatePolicy(BountyBoardPolicy policy) =>
+        _policy = policy ?? throw new ArgumentNullException(nameof(policy));
 
     /// <summary>
     /// Deterministically generates the 4 daily bounty contracts for <paramref name="dayNumber"/>.
@@ -48,19 +52,20 @@ public sealed class BountyService
     /// <returns>The 4 daily contract templates in slot order (<c>0..3</c>).</returns>
     public IReadOnlyList<BountyContractTemplate> GetDailyContracts(int dayNumber)
     {
+        BountyBoardPolicy policy = _policy;
         ulong dayKey = dayNumber < 0 ? 0UL : (ulong)dayNumber;
         DeterministicRandom rng = _entropy.KeyAt(dayKey).CreateRandom(BountyDomainTag, dayKey);
 
-        ushort overworldTarget = s_overworldTargets[rng.NextInt(0, s_overworldTargets.Length)];
+        ushort overworldTarget = policy.OverworldTargets[rng.NextInt(0, policy.OverworldTargets.Length)];
         ushort overworldCount = (ushort)rng.NextInt(5, 11);
 
-        ushort cavernTarget = s_cavernTargets[rng.NextInt(0, s_cavernTargets.Length)];
+        ushort cavernTarget = policy.CavernTargets[rng.NextInt(0, policy.CavernTargets.Length)];
         ushort cavernCount = (ushort)rng.NextInt(4, 9);
 
-        ushort materialTarget = s_materialTargets[rng.NextInt(0, s_materialTargets.Length)];
+        ushort materialTarget = policy.MaterialTargets[rng.NextInt(0, policy.MaterialTargets.Length)];
         ushort materialCount = (ushort)rng.NextInt(8, 21);
 
-        ushort bossTarget = s_bossOrEliteTargets[rng.NextInt(0, s_bossOrEliteTargets.Length)];
+        ushort bossTarget = policy.BossOrEliteTargets[rng.NextInt(0, policy.BossOrEliteTargets.Length)];
         ushort bossCount = 1;
 
         return
@@ -71,7 +76,7 @@ public sealed class BountyService
                 overworldCount,
                 RewardGold: 120 + (overworldCount * 10),
                 RewardXp: 180 + (overworldCount * 15),
-                RewardItemId: s_bonusRewardItems[rng.NextInt(0, s_bonusRewardItems.Length)],
+                RewardItemId: policy.BonusRewardItems[rng.NextInt(0, policy.BonusRewardItems.Length)],
                 RewardItemCount: 2),
             new BountyContractTemplate(
                 BountyObjectiveKind.KillCavernMonster,
@@ -79,7 +84,7 @@ public sealed class BountyService
                 cavernCount,
                 RewardGold: 180 + (cavernCount * 15),
                 RewardXp: 260 + (cavernCount * 20),
-                RewardItemId: s_bonusRewardItems[rng.NextInt(0, s_bonusRewardItems.Length)],
+                RewardItemId: policy.BonusRewardItems[rng.NextInt(0, policy.BonusRewardItems.Length)],
                 RewardItemCount: 2),
             new BountyContractTemplate(
                 BountyObjectiveKind.DeliverMaterial,
@@ -87,7 +92,7 @@ public sealed class BountyService
                 materialCount,
                 RewardGold: 140 + (materialCount * 6),
                 RewardXp: 150 + (materialCount * 8),
-                RewardItemId: s_bonusRewardItems[rng.NextInt(0, s_bonusRewardItems.Length)],
+                RewardItemId: policy.BonusRewardItems[rng.NextInt(0, policy.BonusRewardItems.Length)],
                 RewardItemCount: 3),
             new BountyContractTemplate(
                 BountyObjectiveKind.KillBossOrElite,
@@ -95,17 +100,32 @@ public sealed class BountyService
                 bossCount,
                 RewardGold: 450,
                 RewardXp: 650,
-                RewardItemId: 362,
+                RewardItemId: policy.BossRewardItemId,
                 RewardItemCount: 1),
         ];
     }
 
+    /// <summary>Projects wire-ready daily bounty entries from persisted or in-memory slot records.</summary>
+    public BountyContractEntry[] ProjectEntries(
+        int dayNumber,
+        IReadOnlyList<BountyProgressRecord?> records,
+        Func<ushort, int>? countAvailableItems = null)
+    {
+        ArgumentNullException.ThrowIfNull(records);
+        IReadOnlyList<BountyContractTemplate> templates = this.GetDailyContracts(dayNumber);
+        return BuildEntries(templates, records, countAvailableItems);
+    }
+
     /// <summary>Loads the character's current daily bounty board entries.</summary>
-    public async Task<BountyContractEntry[]> QueryAsync(Guid characterId, int dayNumber, CancellationToken ct = default)
+    public async Task<BountyContractEntry[]> QueryAsync(
+        Guid characterId,
+        int dayNumber,
+        Func<ushort, int>? countAvailableItems = null,
+        CancellationToken ct = default)
     {
         IReadOnlyList<BountyContractTemplate> templates = this.GetDailyContracts(dayNumber);
         IReadOnlyList<BountyProgressRecord> records = await _store.LoadByCharacterDayAsync(characterId, dayNumber, ct).ConfigureAwait(false);
-        return BuildEntries(templates, records);
+        return BuildEntries(templates, records, countAvailableItems);
     }
 
     /// <summary>Accepts an available daily bounty contract slot.</summary>
@@ -113,25 +133,26 @@ public sealed class BountyService
         Guid characterId,
         int dayNumber,
         byte slotIndex,
+        Func<ushort, int>? countAvailableItems = null,
         CancellationToken ct = default)
     {
         IReadOnlyList<BountyContractTemplate> templates = this.GetDailyContracts(dayNumber);
         IReadOnlyList<BountyProgressRecord> records = await _store.LoadByCharacterDayAsync(characterId, dayNumber, ct).ConfigureAwait(false);
         if (slotIndex >= DailySlotCount)
         {
-            return (OpStatus.Invalid, BuildEntries(templates, records));
+            return (OpStatus.Invalid, BuildEntries(templates, records, countAvailableItems));
         }
 
         BountyProgressRecord? existing = FindSlot(records, slotIndex);
         if (existing is not null && existing.State != BountySlotState.Available)
         {
-            return (OpStatus.Conflict, BuildEntries(templates, records));
+            return (OpStatus.Conflict, BuildEntries(templates, records, countAvailableItems));
         }
 
         BountyProgressRecord updated = new(characterId, dayNumber, slotIndex, BountySlotState.Accepted, 0);
         await _store.UpsertAsync(updated, ct).ConfigureAwait(false);
         IReadOnlyList<BountyProgressRecord> refreshed = await _store.LoadByCharacterDayAsync(characterId, dayNumber, ct).ConfigureAwait(false);
-        return (OpStatus.Ok, BuildEntries(templates, refreshed));
+        return (OpStatus.Ok, BuildEntries(templates, refreshed, countAvailableItems));
     }
 
     /// <summary>Abandons an accepted (unclaimed) daily bounty contract slot, returning it to available.</summary>
@@ -139,25 +160,26 @@ public sealed class BountyService
         Guid characterId,
         int dayNumber,
         byte slotIndex,
+        Func<ushort, int>? countAvailableItems = null,
         CancellationToken ct = default)
     {
         IReadOnlyList<BountyContractTemplate> templates = this.GetDailyContracts(dayNumber);
         IReadOnlyList<BountyProgressRecord> records = await _store.LoadByCharacterDayAsync(characterId, dayNumber, ct).ConfigureAwait(false);
         if (slotIndex >= DailySlotCount)
         {
-            return (OpStatus.Invalid, BuildEntries(templates, records));
+            return (OpStatus.Invalid, BuildEntries(templates, records, countAvailableItems));
         }
 
         BountyProgressRecord? existing = FindSlot(records, slotIndex);
         if (existing is null || existing.State is not (BountySlotState.Accepted or BountySlotState.Completed))
         {
-            return (OpStatus.Conflict, BuildEntries(templates, records));
+            return (OpStatus.Conflict, BuildEntries(templates, records, countAvailableItems));
         }
 
         BountyProgressRecord updated = new(characterId, dayNumber, slotIndex, BountySlotState.Available, 0);
         await _store.UpsertAsync(updated, ct).ConfigureAwait(false);
         IReadOnlyList<BountyProgressRecord> refreshed = await _store.LoadByCharacterDayAsync(characterId, dayNumber, ct).ConfigureAwait(false);
-        return (OpStatus.Ok, BuildEntries(templates, refreshed));
+        return (OpStatus.Ok, BuildEntries(templates, refreshed, countAvailableItems));
     }
 
     /// <summary>
@@ -170,37 +192,38 @@ public sealed class BountyService
         byte slotIndex,
         Func<ushort, ushort, bool>? tryConsumeItems = null,
         Action<int, int, ushort, ushort>? grantRewards = null,
+        Func<ushort, int>? countAvailableItems = null,
         CancellationToken ct = default)
     {
         IReadOnlyList<BountyContractTemplate> templates = this.GetDailyContracts(dayNumber);
         IReadOnlyList<BountyProgressRecord> records = await _store.LoadByCharacterDayAsync(characterId, dayNumber, ct).ConfigureAwait(false);
         if (slotIndex >= DailySlotCount)
         {
-            return (OpStatus.Invalid, BuildEntries(templates, records), null);
+            return (OpStatus.Invalid, BuildEntries(templates, records, countAvailableItems), null);
         }
 
         BountyContractTemplate template = templates[slotIndex];
         BountyProgressRecord? existing = FindSlot(records, slotIndex);
         if (existing is null || existing.State == BountySlotState.Claimed)
         {
-            return (OpStatus.Conflict, BuildEntries(templates, records), null);
+            return (OpStatus.Conflict, BuildEntries(templates, records, countAvailableItems), null);
         }
 
         if (template.ObjectiveKind == BountyObjectiveKind.DeliverMaterial)
         {
             if (existing.State is not (BountySlotState.Accepted or BountySlotState.Completed))
             {
-                return (OpStatus.Conflict, BuildEntries(templates, records), null);
+                return (OpStatus.Conflict, BuildEntries(templates, records, countAvailableItems), null);
             }
 
             if (tryConsumeItems is not null && !tryConsumeItems(template.TargetId, template.RequiredCount))
             {
-                return (OpStatus.Conflict, BuildEntries(templates, records), null);
+                return (OpStatus.Conflict, BuildEntries(templates, records, countAvailableItems), null);
             }
         }
         else if (existing.State != BountySlotState.Completed)
         {
-            return (OpStatus.Conflict, BuildEntries(templates, records), null);
+            return (OpStatus.Conflict, BuildEntries(templates, records, countAvailableItems), null);
         }
 
         BountyProgressRecord claimed = new(characterId, dayNumber, slotIndex, BountySlotState.Claimed, template.RequiredCount);
@@ -208,7 +231,7 @@ public sealed class BountyService
         grantRewards?.Invoke(template.RewardGold, template.RewardXp, template.RewardItemId, template.RewardItemCount);
 
         IReadOnlyList<BountyProgressRecord> refreshed = await _store.LoadByCharacterDayAsync(characterId, dayNumber, ct).ConfigureAwait(false);
-        return (OpStatus.Ok, BuildEntries(templates, refreshed), template);
+        return (OpStatus.Ok, BuildEntries(templates, refreshed, countAvailableItems), template);
     }
 
     /// <summary>
@@ -256,13 +279,179 @@ public sealed class BountyService
         return newlyCompleted;
     }
 
-    private static BountyProgressRecord? FindSlot(IReadOnlyList<BountyProgressRecord> records, byte slotIndex)
+    /// <summary>Synchronously accepts a contract slot in a 4-slot in-memory buffer.</summary>
+    public static OpStatus TryAcceptInMemory(
+        Guid characterId,
+        int dayNumber,
+        byte slotIndex,
+        BountyProgressRecord?[] slots,
+        out BountyProgressRecord? updatedRecord)
+    {
+        ArgumentNullException.ThrowIfNull(slots);
+        if (slotIndex >= DailySlotCount || slotIndex >= slots.Length)
+        {
+            updatedRecord = null;
+            return OpStatus.Invalid;
+        }
+
+        BountyProgressRecord? existing = slots[slotIndex];
+        if (existing is not null && existing.State != BountySlotState.Available)
+        {
+            updatedRecord = null;
+            return OpStatus.Conflict;
+        }
+
+        updatedRecord = new BountyProgressRecord(characterId, dayNumber, slotIndex, BountySlotState.Accepted, 0);
+        slots[slotIndex] = updatedRecord;
+        return OpStatus.Ok;
+    }
+
+    /// <summary>Synchronously abandons a contract slot in a 4-slot in-memory buffer.</summary>
+    public static OpStatus TryAbandonInMemory(
+        Guid characterId,
+        int dayNumber,
+        byte slotIndex,
+        BountyProgressRecord?[] slots,
+        out BountyProgressRecord? updatedRecord)
+    {
+        ArgumentNullException.ThrowIfNull(slots);
+        if (slotIndex >= DailySlotCount || slotIndex >= slots.Length)
+        {
+            updatedRecord = null;
+            return OpStatus.Invalid;
+        }
+
+        BountyProgressRecord? existing = slots[slotIndex];
+        if (existing is null || existing.State is not (BountySlotState.Accepted or BountySlotState.Completed))
+        {
+            updatedRecord = null;
+            return OpStatus.Conflict;
+        }
+
+        updatedRecord = new BountyProgressRecord(characterId, dayNumber, slotIndex, BountySlotState.Available, 0);
+        slots[slotIndex] = updatedRecord;
+        return OpStatus.Ok;
+    }
+
+    /// <summary>Synchronously claims a completed contract slot in a 4-slot in-memory buffer.</summary>
+    public OpStatus TryClaimInMemory(
+        Guid characterId,
+        int dayNumber,
+        byte slotIndex,
+        BountyProgressRecord?[] slots,
+        Func<ushort, ushort, bool>? tryConsumeItems,
+        out BountyProgressRecord? updatedRecord,
+        out BountyContractTemplate? claimedTemplate)
+    {
+        ArgumentNullException.ThrowIfNull(slots);
+        if (slotIndex >= DailySlotCount || slotIndex >= slots.Length)
+        {
+            updatedRecord = null;
+            claimedTemplate = null;
+            return OpStatus.Invalid;
+        }
+
+        IReadOnlyList<BountyContractTemplate> templates = this.GetDailyContracts(dayNumber);
+        BountyContractTemplate template = templates[slotIndex];
+        BountyProgressRecord? existing = slots[slotIndex];
+        if (existing is null || existing.State == BountySlotState.Claimed)
+        {
+            updatedRecord = null;
+            claimedTemplate = null;
+            return OpStatus.Conflict;
+        }
+
+        if (template.ObjectiveKind == BountyObjectiveKind.DeliverMaterial)
+        {
+            if (existing.State is not (BountySlotState.Accepted or BountySlotState.Completed))
+            {
+                updatedRecord = null;
+                claimedTemplate = null;
+                return OpStatus.Conflict;
+            }
+
+            if (tryConsumeItems is not null && !tryConsumeItems(template.TargetId, template.RequiredCount))
+            {
+                updatedRecord = null;
+                claimedTemplate = null;
+                return OpStatus.Conflict;
+            }
+        }
+        else if (existing.State != BountySlotState.Completed)
+        {
+            updatedRecord = null;
+            claimedTemplate = null;
+            return OpStatus.Conflict;
+        }
+
+        updatedRecord = new BountyProgressRecord(characterId, dayNumber, slotIndex, BountySlotState.Claimed, template.RequiredCount);
+        slots[slotIndex] = updatedRecord;
+        claimedTemplate = template;
+        return OpStatus.Ok;
+    }
+
+    /// <summary>
+    /// Synchronously advances accepted kill contracts in <paramref name="slots"/> with zero heap allocations.
+    /// Returns the number of records written to <paramref name="updatedRecords"/>.
+    /// </summary>
+    public int AdvanceMonsterKillInMemory(
+        Guid characterId,
+        int dayNumber,
+        ushort monsterArchetypeId,
+        BountyProgressRecord?[] slots,
+        Span<BountyProgressRecord> updatedRecords,
+        Span<byte> newlyCompletedSlots,
+        out int completedCount)
+    {
+        ArgumentNullException.ThrowIfNull(slots);
+        IReadOnlyList<BountyContractTemplate> templates = this.GetDailyContracts(dayNumber);
+        int updatedCount = 0;
+        completedCount = 0;
+
+        int limit = Math.Min(DailySlotCount, Math.Min(slots.Length, templates.Count));
+        for (byte i = 0; i < limit; i++)
+        {
+            BountyProgressRecord? record = slots[i];
+            if (record is null || record.State != BountySlotState.Accepted)
+            {
+                continue;
+            }
+
+            BountyContractTemplate template = templates[i];
+            if (template.ObjectiveKind == BountyObjectiveKind.DeliverMaterial || template.TargetId != monsterArchetypeId)
+            {
+                continue;
+            }
+
+            ushort nextProgress = (ushort)Math.Min(template.RequiredCount, record.Progress + 1);
+            BountySlotState nextState = nextProgress >= template.RequiredCount
+                ? BountySlotState.Completed
+                : BountySlotState.Accepted;
+
+            BountyProgressRecord updated = new(characterId, dayNumber, i, nextState, nextProgress);
+            slots[i] = updated;
+            if (updatedCount < updatedRecords.Length)
+            {
+                updatedRecords[updatedCount++] = updated;
+            }
+
+            if (nextState == BountySlotState.Completed && completedCount < newlyCompletedSlots.Length)
+            {
+                newlyCompletedSlots[completedCount++] = i;
+            }
+        }
+
+        return updatedCount;
+    }
+
+    private static BountyProgressRecord? FindSlot(IReadOnlyList<BountyProgressRecord?> records, byte slotIndex)
     {
         for (int i = 0; i < records.Count; i++)
         {
-            if (records[i].SlotIndex == slotIndex)
+            BountyProgressRecord? record = records[i];
+            if (record is not null && record.SlotIndex == slotIndex)
             {
-                return records[i];
+                return record;
             }
         }
 
@@ -271,7 +460,8 @@ public sealed class BountyService
 
     private static BountyContractEntry[] BuildEntries(
         IReadOnlyList<BountyContractTemplate> templates,
-        IReadOnlyList<BountyProgressRecord> records)
+        IReadOnlyList<BountyProgressRecord?> records,
+        Func<ushort, int>? countAvailableItems)
     {
         BountyContractEntry[] entries = new BountyContractEntry[templates.Count];
         for (byte i = 0; i < templates.Count; i++)
@@ -280,6 +470,28 @@ public sealed class BountyService
             BountyProgressRecord? r = FindSlot(records, i);
             BountySlotState state = r?.State ?? BountySlotState.Available;
             ushort progress = r is null ? (ushort)0 : Math.Min(r.Progress, t.RequiredCount);
+
+            if (t.ObjectiveKind == BountyObjectiveKind.DeliverMaterial && countAvailableItems is not null)
+            {
+                int bagCount = Math.Max(0, countAvailableItems(t.TargetId));
+                if (state == BountySlotState.Accepted)
+                {
+                    progress = (ushort)Math.Min(bagCount, t.RequiredCount);
+                    if (bagCount >= t.RequiredCount)
+                    {
+                        state = BountySlotState.Completed;
+                    }
+                }
+                else if (state == BountySlotState.Available)
+                {
+                    progress = (ushort)Math.Min(bagCount, t.RequiredCount);
+                }
+                else if (state is BountySlotState.Completed or BountySlotState.Claimed)
+                {
+                    progress = t.RequiredCount;
+                }
+            }
+
             entries[i] = new BountyContractEntry(
                 i,
                 t.ObjectiveKind,

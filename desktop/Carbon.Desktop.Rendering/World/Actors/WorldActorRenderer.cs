@@ -399,7 +399,7 @@ internal sealed class WorldActorRenderer(IVectorArtLibrary? art)
                 if (remote.EquippedWeaponId != 0)
                 {
                     _ = art.TryGetItem(remote.EquippedWeaponId, out remoteWeapon);
-                    if (Atmosphere.TryGetHandheldLightSpec(remote.EquippedWeaponId, out float lightRadius, out ColorRgba lightColor, out float lightIntensity, out bool lightFlicker))
+                    if (PlayerLightResolver.TryGetItemLightSpec(world, remote.EquippedWeaponId, out float lightRadius, out ColorRgba lightColor, out float lightIntensity, out bool lightFlicker))
                     {
                         float flicker = lightFlicker
                             ? 0.94f + (0.06f * MathF.Sin((animTime * 11.5f) + (remote.NetworkId % 17))) + (0.03f * MathF.Cos((animTime * 17.3f) + (remote.NetworkId % 13)))

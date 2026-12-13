@@ -129,8 +129,8 @@ public sealed class SpawningConfig
     }
 
     /// <summary>
-    /// Returns a shallow copy tuned for <c>WorldKind.Dungeon</c>: slower random spawns, slower kill respawns,
-    /// lower cell density, no surface night/Blood Moon surges, and no world boss lairs (ADR-076).
+    /// Returns a shallow copy tuned for subterranean cavern dungeons: slower random spawns, slower kill respawns,
+    /// lower cell density, no surface night/Blood Moon surges, and no surface boss lairs (keeps <see cref="CavernBossLairs"/>; ADR-076).
     /// </summary>
     public SpawningConfig ForDungeon()
     {
@@ -304,9 +304,9 @@ public sealed class SpawningConfig
 
         if (this.Dungeon is { } dungeon &&
             (dungeon.ExitSafeMarginTiles < 0 || dungeon.BaseCellCap < 0 || dungeon.SpawnIntervalTicks == 0 ||
-             !IsProbability(dungeon.PackSpawnChance) || dungeon.MaxPackExtra < 0))
+             dungeon.RespawnDelayTicks == 0 || !IsProbability(dungeon.PackSpawnChance) || dungeon.MaxPackExtra < 0))
         {
-            throw new ArgumentException("Dungeon spawning overrides must be non-negative with positive spawnIntervalTicks and valid packSpawnChance.");
+            throw new ArgumentException("Dungeon spawning overrides must be non-negative with positive spawnIntervalTicks and respawnDelayTicks, and valid packSpawnChance.");
         }
     }
 

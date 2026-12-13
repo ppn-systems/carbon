@@ -3382,6 +3382,11 @@
       "maxDurability": 0,
       "vendorBuyable": true,
       "equipSlot": "Accessory1",
+      "blindnessWard": 0.25,
+      "lightRadius": 210,
+      "lightColorHex": "#FFB86C",
+      "lightIntensity": 0.86,
+      "lightFlicker": true,
       "tags": [
         "accessory",
         "light_source"
@@ -3402,6 +3407,11 @@
       "vendorBuyable": true,
       "equipSlot": "Accessory1",
       "armorDefense": 2.0,
+      "blindnessWard": 0.45,
+      "lightRadius": 265,
+      "lightColorHex": "#FFD996",
+      "lightIntensity": 0.92,
+      "lightFlicker": false,
       "tags": [
         "accessory",
         "light_source"
@@ -3423,6 +3433,11 @@
       "equipSlot": "Accessory1",
       "armorDefense": 3.0,
       "bonusMana": 20.0,
+      "blindnessWard": 0.70,
+      "lightRadius": 315,
+      "lightColorHex": "#7AE8FF",
+      "lightIntensity": 0.98,
+      "lightFlicker": false,
       "tags": [
         "accessory",
         "light_source"
@@ -3560,6 +3575,7 @@
       "basePrice": 75,
       "maxDurability": 0,
       "vendorBuyable": true,
+      "triggersHomeRecall": true,
       "tags": [
         "scroll",
         "recall_scroll"

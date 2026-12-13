@@ -26,6 +26,7 @@ using Carbon.Desktop.Abstractions.World.Smelting;
 using Carbon.Desktop.Abstractions.World.Storage;
 using Carbon.Desktop.Abstractions.World.Bounties;
 using Carbon.Desktop.Abstractions.World.Trading;
+using Carbon.Desktop.Networking.Bounties;
 using Carbon.Desktop.Networking.Chat;
 using Carbon.Desktop.Networking.Social;
 using Carbon.Desktop.Networking.Commerce;
@@ -185,7 +186,10 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
     public IChestSession Storage => _chest;
 
     /// <inheritdoc/>
-    public IWorldBountyView Bounties => _bounties;
+    public BountyBoardView BountyBoard => _bounties.CurrentView;
+
+    /// <inheritdoc/>
+    public IBountySession Bounties => _bounties;
 
     /// <inheritdoc/>
     public IPlayerTradeSession PlayerTrade => _playerTrade;
@@ -224,16 +228,7 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
         _repair = new RepairSession(() => this.IsReady ? _connection.Tcp : null, text => { lock (_world.Gate) { _hudNotifications.Add(HudNotice.Info(text)); } });
         _playerTrade = new PlayerTradeSession(() => this.IsReady ? _connection.Tcp : null);
         _furnace = new FurnaceSession(() => this.IsReady ? _connection.Tcp : null);
-        _chest = new ChestSession(() => this.IsReady ? _connection.Tcp : null, status =>
-        {
-            if (status == OpStatus.Forbidden)
-            {
-                lock (_world.Gate)
-                {
-                    _hudNotifications.Add(HudNotice.Info(Carbon.Desktop.Abstractions.Localization.GameText.Get("chest.locked_by_boss")));
-                }
-            }
-        });
+        _chest = new ChestSession(() => this.IsReady ? _connection.Tcp : null);
         _bounties = new BountySession(() => this.IsReady ? _connection.Tcp : null);
         _chat = new ChatSession(() => this.IsReady ? _connection.Tcp : null);
         _social = new SocialSession(() => this.IsReady ? _connection.Tcp : null);

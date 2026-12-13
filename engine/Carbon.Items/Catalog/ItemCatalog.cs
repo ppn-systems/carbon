@@ -127,6 +127,55 @@ public sealed class ItemCatalog : IStackSizeProvider
             {
                 throw new InvalidDataException($"Item '{item.Code}' wears out (maxDurability > 0) and must have maxStack 1.");
             }
+
+            if (item.GrantsStatusDurationSeconds < 0f || !float.IsFinite(item.GrantsStatusDurationSeconds))
+            {
+                throw new InvalidDataException($"Item '{item.Code}' has an invalid grantsStatusDurationSeconds.");
+            }
+
+            if (!string.IsNullOrEmpty(item.GrantsStatusEffect) && item.GrantsStatusLevel < 1)
+            {
+                throw new InvalidDataException($"Item '{item.Code}' has grantsStatusLevel {item.GrantsStatusLevel}; it must be >= 1.");
+            }
+
+            if (item.GrantsStatusEffect is not null && string.IsNullOrWhiteSpace(item.GrantsStatusEffect))
+            {
+                throw new InvalidDataException($"Item '{item.Code}' has a whitespace-only grantsStatusEffect.");
+            }
+
+            if (item.CleansesStatusEffects is { Count: > 0 } cleanses)
+            {
+                for (int c = 0; c < cleanses.Count; c++)
+                {
+                    if (string.IsNullOrWhiteSpace(cleanses[c]))
+                    {
+                        throw new InvalidDataException($"Item '{item.Code}' has an empty or whitespace cleansesStatusEffects entry at index {c}.");
+                    }
+                }
+            }
+
+            if (item.BlindnessWard is < 0f or > 1f || !float.IsFinite(item.BlindnessWard))
+            {
+                throw new InvalidDataException($"Item '{item.Code}' has blindnessWard {item.BlindnessWard}; it must be in [0, 1].");
+            }
+
+            if (item.LightRadius < 0f || !float.IsFinite(item.LightRadius))
+            {
+                throw new InvalidDataException($"Item '{item.Code}' has an invalid lightRadius.");
+            }
+
+            if (item.LightRadius > 0f)
+            {
+                if (!TryParseHexRgb(item.LightColorHex, out _, out _, out _))
+                {
+                    throw new InvalidDataException($"Item '{item.Code}' emits light (lightRadius > 0) and must specify a valid #RRGGBB lightColorHex.");
+                }
+
+                if (item.LightIntensity is <= 0f or > 2f || !float.IsFinite(item.LightIntensity))
+                {
+                    throw new InvalidDataException($"Item '{item.Code}' emits light and must have lightIntensity in (0, 2].");
+                }
+            }
         }
 
         return new ItemCatalog(new DefinitionRegistry<uint, ItemCatalogEntry>(items), byCode.ToFrozenDictionary(StringComparer.Ordinal));
@@ -187,6 +236,12 @@ public sealed class ItemCatalog : IStackSizeProvider
     public static ItemArchetype ToArchetype(ItemCatalogEntry item)
     {
         ArgumentNullException.ThrowIfNull(item);
+        ItemLightSpec light = item.LightRadius > 0f && TryParseHexRgb(item.LightColorHex, out byte r, out byte g, out byte b)
+            ? new ItemLightSpec(item.LightRadius, r, g, b, item.LightIntensity, item.LightFlicker)
+            : ItemLightSpec.None;
+
+        string[] cleansedEffects = CopyStrings(item.CleansesStatusEffects);
+
         return new ItemArchetype(
             item.Id,
             item.Code,
@@ -221,9 +276,66 @@ public sealed class ItemCatalog : IStackSizeProvider
             GrantsStatusEffect = item.GrantsStatusEffect,
             GrantsStatusDurationSeconds = item.GrantsStatusDurationSeconds,
             GrantsStatusLevel = item.GrantsStatusLevel,
-            CleansesStatusEffects = item.CleansesStatusEffects ?? [],
+            CleansesStatusEffects = cleansedEffects,
+            BlindnessWard = item.BlindnessWard,
+            TriggersHomeRecall = item.TriggersHomeRecall,
+            Light = light,
         };
     }
+
+    private static string[] CopyStrings(IReadOnlyList<string>? source)
+    {
+        if (source is null || source.Count == 0)
+        {
+            return [];
+        }
+
+        string[] copy = new string[source.Count];
+        for (int i = 0; i < source.Count; i++)
+        {
+            copy[i] = source[i];
+        }
+
+        return copy;
+    }
+
+    private static bool TryParseHexRgb(string? hex, out byte r, out byte g, out byte b)
+    {
+        if (hex is { Length: 7 } && hex[0] == '#' &&
+            TryParseHexByte(hex[1], hex[2], out r) &&
+            TryParseHexByte(hex[3], hex[4], out g) &&
+            TryParseHexByte(hex[5], hex[6], out b))
+        {
+            return true;
+        }
+
+        r = 0;
+        g = 0;
+        b = 0;
+        return false;
+    }
+
+    private static bool TryParseHexByte(char hi, char lo, out byte value)
+    {
+        int h = HexDigit(hi);
+        int l = HexDigit(lo);
+        if (h < 0 || l < 0)
+        {
+            value = 0;
+            return false;
+        }
+
+        value = (byte)((h << 4) | l);
+        return true;
+    }
+
+    private static int HexDigit(char c) => c switch
+    {
+        >= '0' and <= '9' => c - '0',
+        >= 'a' and <= 'f' => 10 + (c - 'a'),
+        >= 'A' and <= 'F' => 10 + (c - 'A'),
+        _ => -1,
+    };
 
     /// <inheritdoc/>
     public int GetMaxStack(uint itemId) => _byId.TryGet(itemId, out ItemCatalogEntry? item) ? item.MaxStack : 1;

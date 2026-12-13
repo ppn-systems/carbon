@@ -8,7 +8,7 @@ namespace Carbon.Contracts.Items.C2S;
 
 /// <summary>
 /// Client request to query, accept, claim, or abandon a daily bounty board contract (ADR-077).
-/// Answered with <see cref="S2C.BountyStatusSync"/> or a <see cref="Common.MutationResult"/> on failure.
+/// Always answered with <see cref="S2C.BountyStatusSync"/> carrying <see cref="S2C.BountyStatusSync.Status"/>.
 /// </summary>
 [Packet]
 [GenerateFormatter]

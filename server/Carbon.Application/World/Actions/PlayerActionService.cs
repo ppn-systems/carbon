@@ -73,7 +73,6 @@ internal sealed class PlayerActionService
     private readonly EquipmentWearService _wear;
     private readonly Func<DefinitionRegistry<ushort, SkillDefinition>> _skills;
     private readonly StatusEffectService? _statusEffects;
-    private readonly Func<PlayerState, ItemArchetype, bool>? _tryInvokeSpecialConsumable;
     private readonly Entity[] _hitScratch = new Entity[32];
     private readonly Entity[] _damagedScratch = new Entity[32];
 
@@ -94,8 +93,7 @@ internal sealed class PlayerActionService
         IPlayerActionContext host,
         IGameplayEntropy entropy,
         Func<DefinitionRegistry<ushort, SkillDefinition>>? skills = null,
-        StatusEffectService? statusEffects = null,
-        Func<PlayerState, ItemArchetype, bool>? tryInvokeSpecialConsumable = null)
+        StatusEffectService? statusEffects = null)
     {
         _simulation = simulation ?? throw new ArgumentNullException(nameof(simulation));
         _tickRate = tickRate;
@@ -114,7 +112,6 @@ internal sealed class PlayerActionService
         _wear = new EquipmentWearService(_itemRules, _outbound, _host);
         _skills = skills ?? (static () => SkillBookCatalog.Embedded);
         _statusEffects = statusEffects;
-        _tryInvokeSpecialConsumable = tryInvokeSpecialConsumable;
     }
 
     private ItemRules Rules => _itemRules();
@@ -370,9 +367,9 @@ internal sealed class PlayerActionService
             return true;
         }
 
-        if (string.Equals(def.Code, "home_recall_scroll", StringComparison.Ordinal))
+        if (def.TriggersHomeRecall)
         {
-            if (_tryInvokeSpecialConsumable is null || !_tryInvokeSpecialConsumable(state, def))
+            if (!_host.TryRequestHomeRecall(state))
             {
                 return false;
             }

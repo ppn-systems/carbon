@@ -79,4 +79,13 @@ public sealed record ItemArchetype(
 
     /// <summary>Gets the status effect keys cleansed when consuming this item.</summary>
     public IReadOnlyList<string> CleansesStatusEffects { get; init; } = [];
+
+    /// <summary>Gets the fractional Blindness attenuation granted while held or equipped (<c>0..1</c>).</summary>
+    public float BlindnessWard { get; init; }
+
+    /// <summary>Gets a value indicating whether consuming this item triggers a recall to the player's bound Home Bed or Waystone.</summary>
+    public bool TriggersHomeRecall { get; init; }
+
+    /// <summary>Gets the point light emission specification when held or equipped.</summary>
+    public ItemLightSpec Light { get; init; }
 }

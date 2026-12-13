@@ -115,6 +115,13 @@ internal sealed class StatusEffectService
     public bool TryApply(Entity target, string key, StatusSource source, ushort sourceId = 0, float durationSeconds = 0f, byte level = 1) =>
         this.Apply(target, key, source, sourceId, durationSeconds, level);
 
+    /// <summary>Returns <see langword="true"/> when <paramref name="entity"/> currently has an active status matching <paramref name="effectKey"/>.</summary>
+    public bool HasActiveKey(Entity entity, string effectKey) =>
+        !string.IsNullOrEmpty(effectKey) &&
+        this.Catalog.TryGetByKey(effectKey, out StatusEffectDefinition definition) &&
+        this.TryGetBuffer(entity, out StatusEffectBuffer buffer) &&
+        buffer.TryGet(definition.Id, out _);
+
     /// <summary>Removes the active status effect matching <paramref name="effectKey"/>; returns whether an effect was removed.</summary>
     public bool RemoveByKey(Entity entity, string effectKey)
     {
@@ -251,7 +258,7 @@ internal sealed class StatusEffectService
         bool changed = false;
         StatusEffectCatalog catalog = this.Catalog;
         if (!ward.HasDungeonWard &&
-            catalog.TryGetByKey("dungeon_ward", out StatusEffectDefinition dungeonWardDef) &&
+            catalog.TryGetByKey(StatusEffectKeys.DungeonWard, out StatusEffectDefinition dungeonWardDef) &&
             this.TryGetBuffer(victim, out StatusEffectBuffer victimBuffer) &&
             victimBuffer.TryGet(dungeonWardDef.Id, out _))
         {

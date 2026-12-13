@@ -11,7 +11,9 @@ using Carbon.Contracts.Common;
 using Carbon.Contracts.Social;
 using Carbon.Abstractions.Chat;
 using Carbon.Abstractions.World.Admin;
+using Carbon.Abstractions.World.Snapshots;
 using Carbon.Application.Commands.Resolution;
+using Carbon.Maps.Generators;
 
 namespace Carbon.Application.Commands.BuiltIn;
 
@@ -25,6 +27,7 @@ public sealed class GeneralCommands
     private readonly IOnlinePlayerRoster _roster;
     private readonly IChatModerationService _chatModeration;
     private readonly IWorldAdminService _world;
+    private readonly ushort _tickRate;
 
     /// <summary>Initializes a new instance of the <see cref="GeneralCommands"/> class.</summary>
     public GeneralCommands(
@@ -32,13 +35,15 @@ public sealed class GeneralCommands
         ICommandAuthorization authorization,
         IOnlinePlayerRoster roster,
         IChatModerationService chatModeration,
-        IWorldAdminService world)
+        IWorldAdminService world,
+        ushort tickRate = 30)
     {
         _getCommands = getCommands ?? throw new ArgumentNullException(nameof(getCommands));
         _authorization = authorization ?? throw new ArgumentNullException(nameof(authorization));
         _roster = roster ?? throw new ArgumentNullException(nameof(roster));
         _chatModeration = chatModeration ?? throw new ArgumentNullException(nameof(chatModeration));
         _world = world ?? throw new ArgumentNullException(nameof(world));
+        _tickRate = tickRate == 0 ? (ushort)30 : tickRate;
     }
 
     /// <summary>Creates the general command descriptors and handlers.</summary>
@@ -169,9 +174,13 @@ public sealed class GeneralCommands
             ct).ConfigureAwait(false);
     }
 
-    private Task<CommandOutcome> ExecuteBountyAsync(CommandInvocation invocation, CancellationToken ct) =>
-        Task.FromResult(CommandOutcome.Ok(
+    private Task<CommandOutcome> ExecuteBountyAsync(CommandInvocation invocation, CancellationToken ct)
+    {
+        WorldEnvironmentSnapshot env = _world.GetEnvironmentSnapshot();
+        int day = Math.Max(1, WorldProgression.ComputeDayNumber(env.ServerTick, env.TimeOffsetTicks, _tickRate));
+        return Task.FromResult(CommandOutcome.Ok(
             CommandFeedbackCode.BountySummary,
-            "1",
+            day.ToString(CultureInfo.InvariantCulture),
             "daily_board"));
+    }
 }

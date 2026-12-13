@@ -3,6 +3,7 @@
 using System;
 using System.Threading;
 using System.Threading.Tasks;
+using Carbon.Abstractions.World.Commerce;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Items;
 using Carbon.Contracts.Items.C2S;
@@ -17,14 +18,6 @@ namespace Carbon.Handlers.Items;
 // Daily bounty board (ADR-077). Handles query, accept, claim, and abandon requests and pushes BountyStatusSync.
 public sealed partial class ItemHandlers
 {
-    private Func<ulong, BountyBoardAction, CancellationToken, ValueTask<(OpStatus Status, int DayNumber, BountyContractEntry[] Entries)>>? _bountyHandler;
-
-    /// <summary>Binds the server-side bounty board handler delegate (wired by host/application startup).</summary>
-    /// <param name="handler">Async handler returning status, world day number, and contract entries.</param>
-    public void BindBountyHandler(
-        Func<ulong, BountyBoardAction, CancellationToken, ValueTask<(OpStatus Status, int DayNumber, BountyContractEntry[] Entries)>> handler) =>
-        _bountyHandler = handler ?? throw new ArgumentNullException(nameof(handler));
-
     /// <summary>Opcode <c>0x40E0</c>. Queries, accepts, claims, or abandons a daily bounty contract (ADR-077).</summary>
     [PacketOpcode(ItemOpCode.BountyAction)]
     [PacketPermission(PermissionLevel.USER)]
@@ -36,28 +29,16 @@ public sealed partial class ItemHandlers
         IPacketSender sender = context.Sender;
         CancellationToken ct = context.CancellationToken;
         ulong connectionId = _transports.ResolveLogicalConnectionId(context.Connection);
-        BountyBoardAction req = context.Packet;
+        BountyActionKind action = context.Packet.Action;
+        byte slotIndex = context.Packet.SlotIndex;
+        int tileX = context.Packet.TileX;
+        int tileY = context.Packet.TileY;
 
-        OpStatus status;
-        int dayNumber;
-        BountyContractEntry[] entries;
+        WorldBountyOutcome outcome = await _world.Bounties
+            .SubmitBountyActionAsync(connectionId, action, slotIndex, tileX, tileY, ct)
+            .ConfigureAwait(false);
 
-        if (_bountyHandler is not null)
-        {
-            (status, dayNumber, entries) = await _bountyHandler(connectionId, req, ct).ConfigureAwait(false);
-        }
-        else if (_world is Carbon.Abstractions.World.IAuthoritativeWorld authWorld)
-        {
-            (status, dayNumber, entries) = await authWorld.SubmitBountyActionAsync(connectionId, req, ct).ConfigureAwait(false);
-        }
-        else
-        {
-            status = OpStatus.NotFound;
-            dayNumber = 0;
-            entries = [];
-        }
-
-        await SendBountyStatusAsync(sender, status, dayNumber, entries, ct).ConfigureAwait(false);
+        await SendBountyStatusAsync(sender, outcome.Status, outcome.DayNumber, outcome.Entries, ct).ConfigureAwait(false);
     }
 
     private static ValueTask SendBountyStatusAsync(

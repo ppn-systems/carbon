@@ -22,15 +22,14 @@ namespace Carbon.Desktop.Networking.Storage;
 /// the latest <see cref="ChestStatus"/> of the chest the player opened.
 /// </summary>
 /// <param name="tcp">Gets the TCP session while the world session is ready, else <see langword="null"/>.</param>
-/// <param name="onAccessDenied">Optional callback invoked when chest access is rejected (e.g. <see cref="OpStatus.Forbidden"/>).</param>
-public sealed class ChestSession(Func<TcpSession?> tcp, Action<OpStatus>? onAccessDenied = null) : IChestSession
+public sealed class ChestSession(Func<TcpSession?> tcp) : IChestSession
 {
     private const int DefaultCapacity = 27;
 
     private readonly Func<TcpSession?> _tcp = tcp ?? throw new ArgumentNullException(nameof(tcp));
-    private readonly Action<OpStatus>? _onAccessDenied = onAccessDenied;
     private ChestView? _active;
     private long _requested = long.MinValue;
+    private int _openFailureStatus = (int)OpStatus.Ok;
 
     /// <inheritdoc/>
     public ChestView? Active => Volatile.Read(ref _active);
@@ -44,6 +43,7 @@ public sealed class ChestSession(Func<TcpSession?> tcp, Action<OpStatus>? onAcce
         }
 
         Volatile.Write(ref _requested, Pack(tileX, tileY));
+        Volatile.Write(ref _openFailureStatus, (int)OpStatus.Ok);
         _ = SendAsync<ChestOpenRequest>(session, p =>
         {
             p.TileX = tileX;
@@ -77,6 +77,10 @@ public sealed class ChestSession(Func<TcpSession?> tcp, Action<OpStatus>? onAcce
         }
     }
 
+    /// <inheritdoc/>
+    public OpStatus TryTakeOpenFailure() =>
+        (OpStatus)Interlocked.Exchange(ref _openFailureStatus, (int)OpStatus.Ok);
+
     internal void ExpectTileResponse(int tileX, int tileY) => Volatile.Write(ref _requested, Pack(tileX, tileY));
 
     /// <summary>Takes a pushed chest state (network thread).</summary>
@@ -95,7 +99,7 @@ public sealed class ChestSession(Func<TcpSession?> tcp, Action<OpStatus>? onAcce
             {
                 Volatile.Write(ref _requested, long.MinValue);
                 Volatile.Write(ref _active, null);
-                _onAccessDenied?.Invoke(pkt.Status);
+                Volatile.Write(ref _openFailureStatus, (int)pkt.Status);
             }
             else if (pkt.Status == OpStatus.NotFound)
             {

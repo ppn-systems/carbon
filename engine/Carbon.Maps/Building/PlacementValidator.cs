@@ -198,7 +198,8 @@ internal sealed class PlacementValidator
         bool hasBridgeFloor = _grid.TryGetStructure(x, y, out StructureTile bridgeCandidate) &&
             bridgeCandidate.IsOccupied &&
             !bridgeCandidate.IsDestroyed &&
-            bridgeCandidate.Type == StructureKind.WoodBridge;
+            _catalog.TryGet(bridgeCandidate.Type, out StructureDefinition bridgeDef) &&
+            bridgeDef.IsBridge;
         TerrainAffordance affordance = BuildingFoundation.GetAffordance(terrain.Biome);
         if (affordance == TerrainAffordance.None &&
             !hasBridgeFloor &&
