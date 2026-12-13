@@ -27,6 +27,7 @@ internal sealed class ChunkDeltaRequests
     private readonly Lock _gate = new();
     private readonly HashSet<long> _requested = [];
     private readonly Dictionary<long, double> _retryAfter = [];
+    private readonly Dictionary<long, long> _issuedAtCenter = [];
     private long _center = long.MinValue;
 
     /// <summary>
@@ -76,6 +77,7 @@ internal sealed class ChunkDeltaRequests
                             if (_requested.Add(key))
                             {
                                 _ = _retryAfter.Remove(key);
+                                _issuedAtCenter[key] = center;
                                 output[count++] = key;
                             }
                         }
@@ -84,6 +86,7 @@ internal sealed class ChunkDeltaRequests
                             _requested.Add(key))
                         {
                             _ = _retryAfter.Remove(key);
+                            _issuedAtCenter[key] = center;
                             output[count++] = key;
                         }
                     }
@@ -112,6 +115,7 @@ internal sealed class ChunkDeltaRequests
     {
         lock (_gate)
         {
+            bool hadIssued = _issuedAtCenter.Remove(key, out long issuedCenter);
             if (outcome == ChunkRequestOutcome.Delta)
             {
                 _ = _retryAfter.Remove(key);
@@ -122,6 +126,20 @@ internal sealed class ChunkDeltaRequests
             if (outcome == ChunkRequestOutcome.Failed)
             {
                 _retryAfter[key] = nowSeconds + FailedRetryDelaySeconds;
+            }
+            else if (hadIssued && _center != long.MinValue && issuedCenter != _center)
+            {
+                // Player moved while this request was in flight; re-ask immediately if the chunk is still in range.
+                (int keyCx, int keyCy) = Chunk2D.UnpackKey(key);
+                (int curCx, int curCy) = Chunk2D.UnpackKey(_center);
+                if (Math.Abs(keyCx - curCx) <= Radius && Math.Abs(keyCy - curCy) <= Radius)
+                {
+                    _retryAfter[key] = nowSeconds;
+                }
+                else
+                {
+                    _ = _retryAfter.Remove(key);
+                }
             }
             else
             {
@@ -137,6 +155,7 @@ internal sealed class ChunkDeltaRequests
         {
             _requested.Clear();
             _retryAfter.Clear();
+            _issuedAtCenter.Clear();
             _center = long.MinValue;
         }
     }

@@ -478,6 +478,17 @@ public sealed partial class MultiplayerSession : IGameplayPacketTransport
                 return;
             }
 
+            if (ReferenceEquals(_lastStreamedChunkWorld, _world.ChunkWorld))
+            {
+                int curCx = Volatile.Read(ref _lastStreamedChunkX);
+                int curCy = Volatile.Read(ref _lastStreamedChunkY);
+                if (Math.Abs(cx - curCx) > ChunkDeltaRequests.Radius || Math.Abs(cy - curCy) > ChunkDeltaRequests.Radius)
+                {
+                    _chunkRequests.Completed(key, ChunkRequestOutcome.NoDelta, NowSeconds());
+                    return;
+                }
+            }
+
             TcpSession? tcp = _connection.Tcp;
             if (tcp is null || !tcp.IsConnected)
             {
@@ -490,7 +501,7 @@ public sealed partial class MultiplayerSession : IGameplayPacketTransport
             }
 
             bool receivedDelta = false;
-            RequestOptions reqOpts = RequestOptions.Default.WithTimeout(5000).WithEncrypt(tcp.State.EncryptionEnabled);
+            RequestOptions reqOpts = RequestOptions.Default.WithTimeout(1500).WithEncrypt(tcp.State.EncryptionEnabled);
             using PacketScope<MapChunkRequest> reqLease = PacketFactory<MapChunkRequest>.Acquire();
             reqLease.Value.ChunkX = cx;
             reqLease.Value.ChunkY = cy;
