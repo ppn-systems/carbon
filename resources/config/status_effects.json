@@ -100,6 +100,9 @@
     { "monster": "bone_stalker", "effect": "bleeding", "chance": 0.3 },
     { "monster": "bone_stalker", "effect": "weakness", "chance": 0.25 },
     { "monster": "abyss_gazer", "effect": "blindness", "chance": 0.3 },
-    { "monster": "abyss_gazer", "effect": "weakness", "chance": 0.25 }
+    { "monster": "abyss_gazer", "effect": "weakness", "chance": 0.25 },
+    { "monster": "crypt_warden", "effect": "bleeding", "chance": 0.55, "level": 3 },
+    { "monster": "crypt_warden", "effect": "weakness", "chance": 0.4, "level": 2 },
+    { "monster": "crypt_warden", "effect": "stunned", "chance": 1, "minDamageFraction": 0.15 }
   ]
 }
