@@ -138,6 +138,7 @@ internal static class Program
         BiomeKind.VolcanicAshland => (78, 66, 68),
         BiomeKind.BlossomWoods => (180, 139, 164),
         BiomeKind.SkyAbyss => (59, 130, 246),
+        BiomeKind.Cavern => (54, 48, 58),
         BiomeKind.LushPlains => (95, 160, 78),
         _ => (95, 160, 78),
     };
