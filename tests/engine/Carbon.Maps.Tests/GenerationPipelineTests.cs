@@ -13,7 +13,7 @@ namespace Carbon.Maps.Tests;
 
 public sealed class GenerationPipelineTests
 {
-    // Pins tiles, props and landmarks over 81 scattered chunks plus 90k pure samples (GeneratorVersion = 3: Overworld
+    // Pins tiles, props and landmarks over 81 scattered chunks plus 90k pure samples (Overworld
     // mineral density reduction & 448x448 cave entrance clearings, ADR-076). Every generated field is hashed by value, never a record's GetHashCode.
     // Update it only together with GeneratorVersion.
     private const ulong GoldenWorldFingerprint = 12037577037035524158UL;

@@ -5,9 +5,9 @@ using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Contracts.Entities;
 using Carbon.Desktop.Abstractions.World;
+using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Caverns;
 using Carbon.Maps.Data;
-using Carbon.Maps.Generators;
 using Carbon.Maps.Landmarks;
 using Carbon.Maps.Streaming;
 using Carbon.Progression.Actors;
@@ -109,10 +109,12 @@ internal static class MinimapIconCollector
                         }
                     }
 
-                    if (count < destination.Length && world.Generator is ProceduralWorldGenerator surfaceGen)
+                    if (count < destination.Length &&
+                        world.Generator.CavePortalKind == StructureKind.CaveEntrance &&
+                        world.Generator.Caves is { } surfaceCaves)
                     {
                         (int cellX, int cellY) = CaveEntranceResolver.CellOfChunk(cx, cy);
-                        CaveEntranceSite site = surfaceGen.Caves.GetCell(cellX, cellY);
+                        CaveEntranceSite site = surfaceCaves.GetCell(cellX, cellY);
                         if (site.Exists && Chunk2D.ToChunkCoord(site.TileX) == cx && Chunk2D.ToChunkCoord(site.TileY) == cy)
                         {
                             Vector2 p = view.Project(site.TileX + 0.5f, site.TileY + 0.5f);
@@ -124,10 +126,12 @@ internal static class MinimapIconCollector
                 }
             }
 
-            if (count < destination.Length && world.Generator is CavernWorldGenerator cavernGen)
+            if (count < destination.Length &&
+                world.Generator.CavePortalKind == StructureKind.CaveExit &&
+                world.Generator.Caves is { } cavernCaves)
             {
                 (int cellX, int cellY) = CaveEntranceResolver.CellOfTile((int)MathF.Floor(view.CenterTileX), (int)MathF.Floor(view.CenterTileY));
-                CaveEntranceSite exitSite = cavernGen.Caves.GetCell(cellX, cellY);
+                CaveEntranceSite exitSite = cavernCaves.GetCell(cellX, cellY);
                 if (exitSite.Exists)
                 {
                     Vector2 p = view.Project(exitSite.TileX + 0.5f, exitSite.TileY + 0.5f);

@@ -117,6 +117,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
     private readonly CombatService _combat;
     private readonly PropHarvestService _props;
     private readonly SettlementNpcSpawner _settlements;
+    private readonly Carbon.Maps.Caverns.CavePortalStreamer _cavePortals;
     private readonly PlayerActionService _actions;
     private readonly PlayerMaterialAdapter _playerMaterials;
     private readonly WorldSimulation _simulation;
@@ -383,6 +384,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         _construction.SetStructureLifecycleCallbacks(_chests.OnStructureRemovedLocked, _chests.OnStructureCompletedLocked);
         VillageMaterializer villages = new(_chunkWorld, VillageBuildingCatalog.Default, _construction.Catalog);
         _settlements = new SettlementNpcSpawner(_simulation, _chunkWorld, _actorsByNetworkId, () => ++_nextNetworkId, this.TileSize, this.TickRate, DefaultEntityRadius, PlayerLayer, MonsterLayer, NpcLayer, villages, _flusher.DirtyChunks, _npcs, (tx, ty, role, sx, sy, seeded) => _chests.SeedVillageChestLocked(tx, ty, role, sx, sy, seeded));
+        _cavePortals = new Carbon.Maps.Caverns.CavePortalStreamer(_chunkWorld);
         if (this.WorldKind == WorldKind.TownHub)
         {
             _settlements.SpawnSkyhavenHub();
@@ -806,7 +808,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
 
             Vector2 originSpawn = _chunkWorld.SpawnWorldPosition;
             _chunkWorld.UpdateAroundPosition(originSpawn, chunkRadius: StreamChunkRadius, evictionRadius: 8);
-            _settlements.PopulateAround(originSpawn, radius: 2);
+            this.PopulateWorldContentAroundLocked(originSpawn);
 
             // ADR-053: furnaces that were smelting when the world was saved carry on.
             _furnaces.RebuildLocked();
@@ -864,7 +866,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             Vector2 spawnPos = _debugSpawnPosition
                 ?? (diedBeforeLogout || invalidHubPos ? _chunkWorld.SpawnWorldPosition : new Vector2(character.PositionX, character.PositionY));
             _chunkWorld.UpdateAroundPosition(spawnPos, chunkRadius: StreamChunkRadius, evictionRadius: 8, stream: connectionId);
-            _settlements.PopulateAround(spawnPos, radius: 2);
+            this.PopulateWorldContentAroundLocked(spawnPos);
 
             ulong networkId = ++_nextNetworkId;
             Entity entity = _simulation.SpawnNetworkEntity(networkId, spawnPos, DefaultEntityRadius);
@@ -1221,14 +1223,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
     /// <summary>Checks whether <paramref name="tileX"/>, <paramref name="tileY"/> is a valid cave portal in this world.</summary>
     public bool TryResolveCavePortalAt(int tileX, int tileY, out Carbon.Maps.Caverns.CaveEntranceSite site)
     {
-        Carbon.Maps.Caverns.CaveEntranceResolver? caves = _generator switch
-        {
-            ProceduralWorldGenerator surface => surface.Caves,
-            CavernWorldGenerator cavern => cavern.Caves,
-            _ => null,
-        };
-
-        if (caves is not null)
+        if (_generator.Caves is { } caves)
         {
             (int cx, int cy) = Carbon.Maps.Caverns.CaveEntranceResolver.CellOfTile(tileX, tileY);
             Carbon.Maps.Caverns.CaveEntranceSite candidate = caves.GetCell(cx, cy);
@@ -1246,20 +1241,21 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
     /// <summary>Finds the nearest cave entrance/exit site in this world within 8 cells of <paramref name="fromTileX"/>, <paramref name="fromTileY"/>.</summary>
     internal bool TryFindNearestCaveSite(int fromTileX, int fromTileY, out Carbon.Maps.Caverns.CaveEntranceSite site)
     {
-        Carbon.Maps.Caverns.CaveEntranceResolver? caves = _generator switch
-        {
-            ProceduralWorldGenerator surface => surface.Caves,
-            CavernWorldGenerator cavern => cavern.Caves,
-            _ => null,
-        };
-
-        if (caves is not null)
+        if (_generator.Caves is { } caves)
         {
             return caves.TryFindNearest(fromTileX, fromTileY, maxCellRadius: 8, out site);
         }
 
         site = default;
         return false;
+    }
+
+    private void PopulateWorldContentAroundLocked(Vector2 worldPos)
+    {
+        _settlements.PopulateAround(worldPos, radius: 2);
+        int centerChunkX = Chunk2D.ToChunkCoord((int)MathF.Floor(worldPos.X / this.TileSize));
+        int centerChunkY = Chunk2D.ToChunkCoord((int)MathF.Floor(worldPos.Y / this.TileSize));
+        _ = _cavePortals.EnsureAroundChunkRadius(centerChunkX, centerChunkY, StreamChunkRadius, _flusher.DirtyChunks);
     }
 
     /// <summary>Checks whether the player bound to <paramref name="connectionId"/> stands within interaction reach of <paramref name="tileX"/>, <paramref name="tileY"/>.</summary>
@@ -1507,15 +1503,9 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
 
     private (IWorldGenerator Generator, ChunkWorld2D ChunkWorld) InitializeGeneratorAndWorld(StructureCatalog structures)
     {
-        bool isHandCraftedHub = string.Equals(this.GeneratorKind, "skyhaven", StringComparison.OrdinalIgnoreCase);
-        bool isCavern = string.Equals(this.GeneratorKind, "cavern", StringComparison.OrdinalIgnoreCase);
-        IWorldGenerator generator = isHandCraftedHub
-            ? new SkyhavenGenerator(this.WorldSeed, this.Frequency, this.TileSize, structures)
-            : isCavern
-                ? new CavernWorldGenerator(this.WorldSeed, this.Frequency, this.TileSize, structures)
-                : new ProceduralWorldGenerator(new WorldGenerationConfig(this.WorldSeed, this.Frequency, this.TileSize), structures: structures);
+        IWorldGenerator generator = WorldGeneratorFactory.Create(this.GeneratorKind, this.WorldSeed, this.Frequency, this.TileSize, structures);
         ChunkWorld2D chunkWorld = new(generator, this.TileSize, this.Frequency);
-        if (isHandCraftedHub)
+        if (string.Equals(this.GeneratorKind, WorldGeneratorFactory.SkyhavenKind, StringComparison.OrdinalIgnoreCase))
         {
             SkyhavenLayout.MaterializeSkyhaven(chunkWorld, structures);
         }

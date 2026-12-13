@@ -38,7 +38,6 @@ using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Serialization;
 using Carbon.Maps.Biomes;
-using Carbon.Maps.Building;
 using Carbon.Maps.Building.Placement;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;
@@ -528,32 +527,8 @@ public sealed class MultiplayerSessionTests
                     }
                 }
 
-                // Legacy village-owned StoneFloor tiles around the entrance are cleaned up while player-built tiles stay.
-                StructureTile legacyFloor = probeGen.Structures.TryGet(StructureKind.StoneFloor, out StructureDefinition legacyDef)
-                    ? legacyDef.CreateTile()
-                    : BuildingGrid.CreateBlueprint(StructureKind.StoneFloor);
                 int portalCx = Chunk2D.ToChunkCoord(site.TileX);
                 int portalCy = Chunk2D.ToChunkCoord(site.TileY);
-                ChunkDelta legacyDelta = new(Chunk2D.ToChunkCoord(site.TileX + 1), Chunk2D.ToChunkCoord(site.TileY));
-                legacyDelta.SetStructure(Chunk2D.ToLocalCoord(site.TileX + 1), Chunk2D.ToLocalCoord(site.TileY), in legacyFloor);
-                legacyDelta.SetStructureRecord(
-                    Chunk2D.ToLocalCoord(site.TileX + 1),
-                    Chunk2D.ToLocalCoord(site.TileY),
-                    new StructureRecord(StructureOwners.Village, 0, 0, StructureRotation.North, StructureKind.None));
-                overworld.ImportDelta(legacyDelta);
-
-                ChunkDelta playerDelta = new(Chunk2D.ToChunkCoord(site.TileX - 1), Chunk2D.ToChunkCoord(site.TileY));
-                playerDelta.SetStructure(Chunk2D.ToLocalCoord(site.TileX - 1), Chunk2D.ToLocalCoord(site.TileY), in legacyFloor);
-                playerDelta.SetStructureRecord(
-                    Chunk2D.ToLocalCoord(site.TileX - 1),
-                    Chunk2D.ToLocalCoord(site.TileY),
-                    new StructureRecord(12345UL, 0, 0, StructureRotation.North, StructureKind.None));
-                overworld.ImportDelta(playerDelta);
-
-                _ = CavePortalMaterializer.MaterializeSite(overworld, probeGen.Structures, in site, isUnderground: false);
-                overworld.Buildings.TryGetStructure(site.TileX + 1, site.TileY, out _).Should().BeFalse("legacy village StoneFloor pad must be cleared");
-                overworld.Buildings.TryGetStructure(site.TileX - 1, site.TileY, out StructureTile playerFloor).Should().BeTrue("player-owned floor must not be removed");
-                playerFloor.Type.Should().Be(StructureKind.StoneFloor);
                 session.ReplicatedWorld.DirtyChunks.Should().Contain((portalCx, portalCy));
 
                 IVectorArtLibrary? art = VectorArtLibrary.LoadOrDefault();
@@ -615,15 +590,19 @@ public sealed class MultiplayerSessionTests
                     frequency: 0.02f,
                     position: Vector2.Zero));
 
-                session.OnWorldZoneTransferForTesting(
-                    playerNetworkId: 10UL,
-                    worldId: "overworld",
-                    worldKind: WorldKind.Overworld,
-                    generatorKind: "procedural",
-                    worldSeed: 1337UL,
-                    frequency: 0.0008f,
-                    position: new Vector2(100f, 100f),
-                    serverTick: 50UL);
+                using Contracts.Maps.S2C.WorldZoneTransfer transfer = new()
+                {
+                    PlayerNetworkId = 10UL,
+                    WorldId = "overworld",
+                    WorldKind = WorldKind.Overworld,
+                    GeneratorKind = "procedural",
+                    WorldSeed = 1337UL,
+                    Frequency = 0.0008f,
+                    PositionX = 100f,
+                    PositionY = 100f,
+                    ServerTick = 50UL,
+                };
+                session.OnWorldZoneTransfer(transfer);
 
                 using Contracts.Entities.S2C.EntitySpawn spawn = new()
                 {

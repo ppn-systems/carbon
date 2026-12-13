@@ -45,9 +45,9 @@ internal static class HostStartupBindings
         IOnlinePlayerRoster? commandRoster)
     {
         builder = builder
-            .MapHandlers(() => new IdentityHandlers(authService, world, transportRegistry, configStore, singleplayerLoopbackOnly: options.Singleplayer, roleTracker: roleTracker, commandDispatcher: commandDispatcher))
+            .MapHandlers(() => new IdentityHandlers(authService, world, transportRegistry, configStore, singleplayerLoopbackOnly: options.Singleplayer, roleTracker: roleTracker, commandDispatcher: commandDispatcher, visibility: world))
             .MapHandlers(() => new ConfigHandlers(configStore))
-            .MapHandlers(() => new MapHandlers(world, transportRegistry, world))
+            .MapHandlers(() => new MapHandlers(world, transportRegistry, world, visibility: world))
             .MapHandlers(() => new EntityHandlers(world, transportRegistry))
             .MapHandlers(() => new ItemHandlers(world, transportRegistry))
             .ConfigureDispatchOptions(o =>

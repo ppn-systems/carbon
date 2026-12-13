@@ -32,17 +32,24 @@ public sealed partial class MapHandlers
     private readonly IWorldMapService _world;
     private readonly ISessionTransportRegistry _transports;
     private readonly IWorldAdminService? _admin;
+    private readonly IWorldVisibilityService? _visibility;
     private readonly TypedObjectPool<ChunkDeltaColumns> _chunkColumns;
 
     /// <summary>Initializes a new instance of the <see cref="MapHandlers"/> class.</summary>
     /// <param name="world">World map service.</param>
     /// <param name="transports">Session transport registry.</param>
     /// <param name="admin">Optional world admin service used to push destination environment state on portal transfer.</param>
-    public MapHandlers(IWorldMapService world, ISessionTransportRegistry transports, IWorldAdminService? admin = null)
+    /// <param name="visibility">Optional visibility service used to re-emit nearby entity spawns after zone transfer.</param>
+    public MapHandlers(
+        IWorldMapService world,
+        ISessionTransportRegistry transports,
+        IWorldAdminService? admin = null,
+        IWorldVisibilityService? visibility = null)
     {
         _world = world ?? throw new ArgumentNullException(nameof(world));
         _transports = transports ?? throw new ArgumentNullException(nameof(transports));
         _admin = admin;
+        _visibility = visibility;
         _chunkColumns = ObjectPool.Default.CreateTypedPool<ChunkDeltaColumns>();
     }
 
@@ -278,7 +285,7 @@ public sealed partial class MapHandlers
         transfer.PositionY = outcome.PositionY;
         transfer.ServerTick = outcome.ServerTick;
         await sender.ReplyAsync(transfer, ct).ConfigureAwait(false);
-        _world.RefreshPlayerVisibility(connectionId);
+        _visibility?.RefreshPlayerVisibility(connectionId);
 
         if (_admin is not null)
         {

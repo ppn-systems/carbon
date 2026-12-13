@@ -8,9 +8,7 @@ using Carbon.AI.Threat;
 using Carbon.Application.World.Commerce;
 using Carbon.Contracts.Entities;
 using Carbon.Maps.Biomes;
-using Carbon.Maps.Caverns;
 using Carbon.Maps.Data;
-using Carbon.Maps.Generators;
 using Carbon.Maps.Landmarks;
 using Carbon.Maps.Settlements;
 using Carbon.Maps.Streaming;
@@ -45,7 +43,6 @@ internal sealed class SettlementNpcSpawner
     private readonly HashSet<long> _populatedChunks = new();
     private readonly HashSet<long> _populatedSites = new();
     private readonly HashSet<long> _builtSites = new();
-    private readonly HashSet<long> _builtCaveCells = new();
     private readonly VillageMaterializer? _villages;
     private readonly ISet<long>? _dirtyChunks;
     private readonly NpcCatalog _npcs;
@@ -100,8 +97,6 @@ internal sealed class SettlementNpcSpawner
     /// <param name="chunkY">Chunk Y.</param>
     public void EnsureVillageBuilt(int chunkX, int chunkY)
     {
-        this.EnsureCavePortalBuilt(chunkX, chunkY);
-
         if (_villages is null)
         {
             return;
@@ -124,33 +119,6 @@ internal sealed class SettlementNpcSpawner
                             seededInSite++;
                         }
                     });
-        }
-    }
-
-    private void EnsureCavePortalBuilt(int chunkX, int chunkY)
-    {
-        (CaveEntranceResolver? caves, bool isUnderground) = _chunkWorld.Generator switch
-        {
-            ProceduralWorldGenerator surface => (surface.Caves, false),
-            CavernWorldGenerator cavern => (cavern.Caves, true),
-            _ => (null, false),
-        };
-        if (caves is null)
-        {
-            return;
-        }
-
-        (int cellX, int cellY) = CaveEntranceResolver.CellOfChunk(chunkX, chunkY);
-        if (_builtCaveCells.Add(Chunk2D.PackKey(cellX, cellY)))
-        {
-            _ = CavePortalMaterializer.MaterializeForChunk(
-                _chunkWorld,
-                caves,
-                _chunkWorld.Generator.Structures,
-                chunkX,
-                chunkY,
-                isUnderground,
-                _dirtyChunks);
         }
     }
 

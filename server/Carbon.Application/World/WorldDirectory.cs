@@ -738,10 +738,8 @@ public sealed class WorldDirectory : IAuthoritativeWorld, IWorldZoneTransferServ
     {
         if (target.WorldKind == WorldKind.Dungeon)
         {
-            float surfaceReturnX = (site.TileX + 0.5f) * source.TileSize;
-            float surfaceReturnY = (site.TileY + 1.35f) * source.TileSize;
-            float cavernEntryX = (site.TileX + 0.5f) * target.TileSize;
-            float cavernEntryY = (site.TileY + 1.25f) * target.TileSize;
+            (float surfaceReturnX, float surfaceReturnY) = site.GetSurfaceReturnPosition(source.TileSize);
+            (float cavernEntryX, float cavernEntryY) = site.GetUndergroundLandingPosition(target.TileSize);
             return snapshot with
             {
                 WorldId = target.WorldId,
@@ -754,8 +752,7 @@ public sealed class WorldDirectory : IAuthoritativeWorld, IWorldZoneTransferServ
             };
         }
 
-        float surfaceExitX = (site.TileX + 0.5f) * target.TileSize;
-        float surfaceExitY = (site.TileY + 1.35f) * target.TileSize;
+        (float surfaceExitX, float surfaceExitY) = site.GetSurfaceReturnPosition(target.TileSize);
         return snapshot with
         {
             WorldId = target.WorldId,

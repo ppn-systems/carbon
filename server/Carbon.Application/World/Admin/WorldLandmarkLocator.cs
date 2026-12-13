@@ -2,13 +2,14 @@
 
 using System;
 using System.Globalization;
+using Carbon.Abstractions.World.Admin;
 using Carbon.Contracts.Common;
 using Carbon.Maps.Biomes;
+using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Caverns;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Landmarks;
 using Carbon.Maps.Settlements.Buildings;
-using Carbon.Abstractions.World.Admin;
 
 namespace Carbon.Application.World.Admin;
 
@@ -19,18 +20,27 @@ internal static class WorldLandmarkLocator
 {
     private const int CaveSearchCellRadius = 8;
 
-    public static WorldAdminOutcome LocateTarget(ProceduralWorldGenerator procGen, string rawTarget, int fromX, int fromY)
+    public static WorldAdminOutcome LocateTarget(IWorldGenerator generator, string rawTarget, int fromX, int fromY)
     {
+        ArgumentNullException.ThrowIfNull(generator);
         string target = rawTarget.Trim();
-        if (target.Equals("CaveEntrance", StringComparison.OrdinalIgnoreCase) ||
-            target.Equals("Cavern", StringComparison.OrdinalIgnoreCase))
+
+        if (generator.Caves is { } caves &&
+            generator.CavePortalKind is StructureKind.CaveEntrance or StructureKind.CaveExit &&
+            IsCaveTarget(target))
         {
-            if (procGen.Caves.TryFindNearest(fromX, fromY, CaveSearchCellRadius, out CaveEntranceSite site))
+            if (caves.TryFindNearest(fromX, fromY, CaveSearchCellRadius, out CaveEntranceSite site))
             {
-                return FoundOutcome("CaveEntrance", site.TileX, site.TileY, fromX, fromY);
+                string label = generator.CavePortalKind == StructureKind.CaveExit ? "CaveExit" : "CaveEntrance";
+                return FoundOutcome(label, site.TileX, site.TileY, fromX, fromY);
             }
 
             return WorldAdminOutcome.Failed(OpStatus.NotFound, target);
+        }
+
+        if (generator is not ProceduralWorldGenerator procGen)
+        {
+            return WorldAdminOutcome.Failed(OpStatus.Forbidden, target);
         }
 
         if (Enum.TryParse(target, ignoreCase: true, out PointOfInterestKind poiType) &&
@@ -59,23 +69,10 @@ internal static class WorldLandmarkLocator
         return WorldAdminOutcome.Failed(OpStatus.Invalid, target);
     }
 
-    public static WorldAdminOutcome LocateCavernTarget(CavernWorldGenerator cavernGen, string rawTarget, int fromX, int fromY)
-    {
-        string target = rawTarget.Trim();
-        if (target.Equals("CaveExit", StringComparison.OrdinalIgnoreCase) ||
-            target.Equals("CaveEntrance", StringComparison.OrdinalIgnoreCase) ||
-            target.Equals("Cavern", StringComparison.OrdinalIgnoreCase))
-        {
-            if (cavernGen.Caves.TryFindNearest(fromX, fromY, CaveSearchCellRadius, out CaveEntranceSite site))
-            {
-                return FoundOutcome("CaveExit", site.TileX, site.TileY, fromX, fromY);
-            }
-
-            return WorldAdminOutcome.Failed(OpStatus.NotFound, target);
-        }
-
-        return WorldAdminOutcome.Failed(OpStatus.Forbidden, target);
-    }
+    private static bool IsCaveTarget(string target) =>
+        target.Equals("CaveEntrance", StringComparison.OrdinalIgnoreCase) ||
+        target.Equals("CaveExit", StringComparison.OrdinalIgnoreCase) ||
+        target.Equals("Cavern", StringComparison.OrdinalIgnoreCase);
 
     private static WorldAdminOutcome FoundOutcome(string label, int targetX, int targetY, int fromX, int fromY)
     {

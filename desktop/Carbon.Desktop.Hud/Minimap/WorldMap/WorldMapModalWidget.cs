@@ -640,7 +640,7 @@ internal sealed class WorldMapModalWidget : IDisposable
             active ? UiPalette.BorderActive : UiPalette.BorderSubtle);
 
     internal static string LandmarkNameKey(PointOfInterestKind type) =>
-        LandmarkNameKey((MapLandmarkKind)(byte)type);
+        LandmarkNameKey(MapLandmarkMapper.FromPointOfInterest(type));
 
     internal static string LandmarkNameKey(MapLandmarkKind type) => type switch
     {

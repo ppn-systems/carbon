@@ -197,7 +197,7 @@ public sealed partial class AuthoritativeWorld
                     observer.LastStreamedChunkX = obsChunkX;
                     observer.LastStreamedChunkY = obsChunkY;
                     _chunkWorld.UpdateAroundPosition(obsPos, chunkRadius: StreamChunkRadius, evictionRadius: 8, stream: kvp.Key);
-                    _settlements.PopulateAround(obsPos, radius: 2);
+                    this.PopulateWorldContentAroundLocked(obsPos);
                 }
 
                 EntityDirtyMask selfDirty = _replication.ReplicateTo(

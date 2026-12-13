@@ -736,7 +736,7 @@ public sealed class ExploredMapArchive
                 continue;
             }
 
-            MapLandmarkKind landmarkKind = ToLandmarkKind(poi.Type);
+            MapLandmarkKind landmarkKind = MapLandmarkMapper.FromPointOfInterest(poi.Type);
             if (!IsPersistentLandmark(landmarkKind))
             {
                 continue;
@@ -749,43 +749,21 @@ public sealed class ExploredMapArchive
             }
         }
 
-        if (world.Generator is ProceduralWorldGenerator surfaceGen)
+        MapLandmarkKind caveKind = MapLandmarkMapper.FromCavePortal(world.Generator.CavePortalKind);
+        if (caveKind != MapLandmarkKind.None && world.Generator.Caves is { } caves)
         {
             (int cellX, int cellY) = CaveEntranceResolver.CellOfChunk(chunk.ChunkX, chunk.ChunkY);
-            CaveEntranceSite site = surfaceGen.Caves.GetCell(cellX, cellY);
+            CaveEntranceSite site = caves.GetCell(cellX, cellY);
             if (site.Exists && Chunk2D.ToChunkCoord(site.TileX) == chunk.ChunkX && Chunk2D.ToChunkCoord(site.TileY) == chunk.ChunkY)
             {
                 long key = Chunk2D.PackKey(site.TileX, site.TileY);
                 if (_discoveredPoiKeys.Add(key))
                 {
-                    _pois.Add(new MapLandmark(site.TileX, site.TileY, MapLandmarkKind.CaveEntrance));
-                }
-            }
-        }
-        else if (world.Generator is CavernWorldGenerator cavernGen)
-        {
-            (int cellX, int cellY) = CaveEntranceResolver.CellOfChunk(chunk.ChunkX, chunk.ChunkY);
-            CaveEntranceSite site = cavernGen.Caves.GetCell(cellX, cellY);
-            if (site.Exists && Chunk2D.ToChunkCoord(site.TileX) == chunk.ChunkX && Chunk2D.ToChunkCoord(site.TileY) == chunk.ChunkY)
-            {
-                long key = Chunk2D.PackKey(site.TileX, site.TileY);
-                if (_discoveredPoiKeys.Add(key))
-                {
-                    _pois.Add(new MapLandmark(site.TileX, site.TileY, MapLandmarkKind.CaveExit));
+                    _pois.Add(new MapLandmark(site.TileX, site.TileY, caveKind));
                 }
             }
         }
     }
-
-    private static MapLandmarkKind ToLandmarkKind(PointOfInterestKind type) => type switch
-    {
-        PointOfInterestKind.RiverVillage => MapLandmarkKind.RiverVillage,
-        PointOfInterestKind.MountainShrine => MapLandmarkKind.MountainShrine,
-        PointOfInterestKind.DesertVillage => MapLandmarkKind.DesertVillage,
-        PointOfInterestKind.SnowVillage => MapLandmarkKind.SnowVillage,
-        PointOfInterestKind.SwampVillage => MapLandmarkKind.SwampVillage,
-        PointOfInterestKind.None or _ => MapLandmarkKind.None,
-    };
 
     private static bool IsPersistentLandmark(MapLandmarkKind type) =>
         type is MapLandmarkKind.RiverVillage

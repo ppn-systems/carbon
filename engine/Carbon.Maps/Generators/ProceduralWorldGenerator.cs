@@ -24,7 +24,7 @@ public sealed class ProceduralWorldGenerator : IWorldGenerator
     /// Bump it whenever any change alters generated output (the golden-hash test fails), so a client running
     /// a different generator refuses to play instead of silently desyncing.
     /// </summary>
-    public const ushort GeneratorVersion = 3;
+    public const ushort GeneratorVersion = 1;
 
     /// <summary>
     /// Default macro-scale spatial frequency producing expansive continental biomes (wavelength ~1250 tiles).
@@ -64,6 +64,12 @@ public sealed class ProceduralWorldGenerator : IWorldGenerator
 
     /// <summary>Gets the resolver that places Overworld cave entrances (ADR-076).</summary>
     public CaveEntranceResolver Caves => _caves;
+
+    /// <inheritdoc/>
+    CaveEntranceResolver? IWorldGenerator.Caves => _caves;
+
+    /// <inheritdoc/>
+    public StructureKind CavePortalKind => StructureKind.CaveEntrance;
 
     /// <summary>Gets the world spawn tile: the nearest dry LushPlains tile to the origin.</summary>
     public (int X, int Y) SpawnTile => _spawn.Value;

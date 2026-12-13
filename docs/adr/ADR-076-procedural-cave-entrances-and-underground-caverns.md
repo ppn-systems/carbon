@@ -2,7 +2,7 @@
 
 - **Date**: 2026-12-13
 - **Status**: Accepted
-- **Amends**: [ADR-050](ADR-050-multi-world-zones-skyhaven-and-portals.md) (`WorldKind.Dungeon = 2`), [ADR-062](ADR-062-worldgen-climate-ecotones-and-spaced-landmarks.md) (`GeneratorVersion = 3`)
+- **Amends**: [ADR-050](ADR-050-multi-world-zones-skyhaven-and-portals.md) (`WorldKind.Dungeon = 2`), [ADR-062](ADR-062-worldgen-climate-ecotones-and-spaced-landmarks.md)
 - **Scope**: `engine/Carbon.Maps`, `engine/Carbon.Creatures`, `server/Carbon.Application`, `server/Carbon.Host`, `desktop/`, `resources/`, `tests/`
 
 ## Context
@@ -20,8 +20,8 @@ Surface Overworld mineral veins, field boulders, and scrub stones were overly de
 - **D3 — Bounded Multi-Chamber Cavern Generation (`CavernWorldGenerator`, `CavernPocketPlan`)**:
   - Each active `CaveEntranceSite` carves an isolated `160 × 160`-tile (`HalfExtent = 80`) pocket of 7–10 chambers connected by a Prim's MST + loop Bezier tunnel network, domain-warped walls, morphological smoothing, flood-fill connectivity verification, walkable `HeightLevel = 1` stone terraces in grand halls, and rich tier-scaled mineral veins + bioluminescent `MushroomCluster` scatter.
   - Warm chunk queries read from a bounded `ConcurrentDictionary` cache (`MaxCachedPlans = 256`) with zero heap allocations.
-- **D4 — Overworld Mineral Density Rebalance (`GeneratorVersion = 3`)**:
-  - Reduce Overworld vein node frequency (`% 5` → `% 9`), field boulder frequency (`% 37` → `% 79`, noise threshold `0.58` → `0.68`), biome `VeinThreshold` (+0.03), and scrub boulder/stone scatter (~55% reduction), bumping `ProceduralWorldGenerator.GeneratorVersion` to `3`.
+- **D4 — Overworld Mineral Density Rebalance**:
+  - Reduce Overworld vein node frequency (`% 5` → `% 9`), field boulder frequency (`% 37` → `% 79`, noise threshold `0.58` → `0.68`), biome `VeinThreshold` (+0.03), and scrub boulder/stone scatter (~55% reduction).
 - **D5 — Underground Darkness, Slower Dungeon Spawning & Sanctuary Respawn**:
   - Client `Atmosphere` locks `WorldKind.Dungeon` to perpetual deep subterranean ambient (`RGB 0.045, 0.052, 0.082`) and suppresses sky/cloud/rain/sun-shadow passes while lighting `CaveEntrance` lanterns and `CaveExit` daylight shafts.
   - Minimap (`MinimapIconCollector`, `MinimapRadarWidget`) and expanded World Map (`ExploredMapArchive`, `WorldMapModalWidget`) display `CaveEntrance` icons on the Overworld, `CaveExit` icons + circular rim exit arrows underground, and persist discovered cave landmarks in `.cmap` archives.

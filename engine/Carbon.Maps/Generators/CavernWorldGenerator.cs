@@ -48,7 +48,7 @@ public sealed class CavernWorldGenerator : IWorldGenerator
         this.Structures = surface.Structures;
         _caves = surface.Caves;
         _spawnTile = new Lazy<(int X, int Y)>(() =>
-            _caves.TryFindNearest(0, 0, maxCellRadius: 6, out CaveEntranceSite s) ? (s.TileX, s.TileY + 1) : (0, 0));
+            _caves.TryFindNearest(0, 0, maxCellRadius: 6, out CaveEntranceSite s) ? s.UndergroundSpawnTile : (0, 0));
     }
 
     /// <inheritdoc/>
@@ -65,6 +65,12 @@ public sealed class CavernWorldGenerator : IWorldGenerator
 
     /// <summary>Gets the cave entrance resolver shared with the Overworld.</summary>
     public CaveEntranceResolver Caves => _caves;
+
+    /// <inheritdoc/>
+    CaveEntranceResolver? IWorldGenerator.Caves => _caves;
+
+    /// <inheritdoc/>
+    public StructureKind CavePortalKind => StructureKind.CaveExit;
 
     /// <inheritdoc/>
     public (int X, int Y) SpawnTile => _spawnTile.Value;

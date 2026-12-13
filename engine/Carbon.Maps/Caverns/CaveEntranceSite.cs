@@ -21,4 +21,16 @@ public readonly record struct CaveEntranceSite(
     int TileX,
     int TileY,
     BiomeKind SurfaceBiome,
-    byte ZoneTier);
+    byte ZoneTier)
+{
+    /// <summary>Gets the walkable subterranean spawn tile immediately south of the exit ladder.</summary>
+    public (int X, int Y) UndergroundSpawnTile => (this.TileX, this.TileY + 1);
+
+    /// <summary>Computes the world-space landing position when descending into the cavern.</summary>
+    public (float X, float Y) GetUndergroundLandingPosition(float tileSize) =>
+        ((this.TileX + 0.5f) * tileSize, (this.TileY + 1.25f) * tileSize);
+
+    /// <summary>Computes the world-space return position on the Overworld in front of the cave mouth.</summary>
+    public (float X, float Y) GetSurfaceReturnPosition(float tileSize) =>
+        ((this.TileX + 0.5f) * tileSize, (this.TileY + 1.35f) * tileSize);
+}

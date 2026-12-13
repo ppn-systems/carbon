@@ -584,8 +584,9 @@ public sealed partial class AuthoritativeWorld
 
     private bool TryGetReadyChunkDeltaLocked(int chunkX, int chunkY, uint knownRevision, out ChunkDelta? delta)
     {
-        // A village chunk is never served before its buildings exist (ADR-025).
+        // A village chunk is never served before its buildings and cave portals exist (ADR-025, ADR-076).
         _settlements.EnsureVillageBuilt(chunkX, chunkY);
+        _ = _cavePortals.EnsureCellForChunk(chunkX, chunkY, _flusher.DirtyChunks);
         if (_chunkWorld.TryGetDelta(chunkX, chunkY, out ChunkDelta? found) &&
             found is not null &&
             !found.IsEmpty &&

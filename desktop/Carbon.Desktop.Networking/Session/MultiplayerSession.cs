@@ -120,7 +120,7 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
     private ChunkWorld2D? _lastStreamedChunkWorld;
     private int _lastStreamedChunkX;
     private int _lastStreamedChunkY;
-    private readonly HashSet<long> _materializedCaveCells = [];
+    private Carbon.Maps.Caverns.CavePortalStreamer? _cavePortals;
     private readonly HashSet<long> _touchedCaveChunksScratch = new(4);
 
     private Guid _activeCharacterId;
@@ -1236,7 +1236,7 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
             _strikeImpactEvents.Clear();
             _itemBreakEvents.Clear();
             _world.DirtyChunks.Clear();
-            _materializedCaveCells.Clear();
+            _cavePortals = null;
             _lastStreamedChunkWorld = null;
             _hudNotifications.Clear();
             _inventory.Clear();

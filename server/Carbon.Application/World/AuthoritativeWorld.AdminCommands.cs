@@ -18,7 +18,6 @@ using Carbon.Economy.Currency;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Maps.Data;
-using Carbon.Maps.Generators;
 using Carbon.Maps.Streaming;
 using Carbon.Simulation.ECS.Components;
 using Carbon.Simulation.World;
@@ -136,7 +135,7 @@ public sealed partial class AuthoritativeWorld
         target.LastStreamedChunkX = Chunk2D.ToChunkCoord((int)MathF.Floor(destWorldPos.X / this.TileSize));
         target.LastStreamedChunkY = Chunk2D.ToChunkCoord((int)MathF.Floor(destWorldPos.Y / this.TileSize));
         _chunkWorld.UpdateAroundPosition(destWorldPos, chunkRadius: StreamChunkRadius, evictionRadius: 8, stream: target.Session.ConnectionId);
-        _settlements.PopulateAround(destWorldPos, radius: 2);
+        this.PopulateWorldContentAroundLocked(destWorldPos);
         this.MarkCharacterDirtyLocked(target, inventoryChanged: false);
     }
 
@@ -209,23 +208,13 @@ public sealed partial class AuthoritativeWorld
             (fromX, fromY) = this.ResolveLocateOriginLocked(req.ActorConnectionId);
         }
 
-        return _generator switch
-        {
-            ProceduralWorldGenerator procGen => WorldLandmarkLocator.LocateTarget(procGen, req.StringArg0, fromX, fromY),
-            CavernWorldGenerator cavernGen => WorldLandmarkLocator.LocateCavernTarget(cavernGen, req.StringArg0, fromX, fromY),
-            _ => WorldAdminOutcome.Failed(OpStatus.Forbidden),
-        };
+        return WorldLandmarkLocator.LocateTarget(_generator, req.StringArg0, fromX, fromY);
     }
 
     private WorldAdminOutcome ExecuteLocatePoiCore(WorldAdminRequest req)
     {
         (int fromX, int fromY) = this.ResolveLocateOriginLocked(req.ActorConnectionId);
-        return _generator switch
-        {
-            ProceduralWorldGenerator procGen => WorldLandmarkLocator.LocateTarget(procGen, req.StringArg0, fromX, fromY),
-            CavernWorldGenerator cavernGen => WorldLandmarkLocator.LocateCavernTarget(cavernGen, req.StringArg0, fromX, fromY),
-            _ => WorldAdminOutcome.Failed(OpStatus.Forbidden),
-        };
+        return WorldLandmarkLocator.LocateTarget(_generator, req.StringArg0, fromX, fromY);
     }
 
     private (int X, int Y) ResolveLocateOriginLocked(ulong actorConnId)

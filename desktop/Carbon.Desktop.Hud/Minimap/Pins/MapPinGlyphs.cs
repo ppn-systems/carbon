@@ -160,7 +160,8 @@ internal static class MapPinGlyphs
     }
 
     /// <summary>Gets the roof colour of a village marker by settlement style.</summary>
-    public static ColorRgba GetVillageColor(PointOfInterestKind type) => GetVillageColor((MapLandmarkKind)(byte)type);
+    public static ColorRgba GetVillageColor(PointOfInterestKind type) =>
+        GetVillageColor(MapLandmarkMapper.FromPointOfInterest(type));
 
     /// <summary>Gets the roof colour of a village marker by landmark kind.</summary>
     public static ColorRgba GetVillageColor(MapLandmarkKind type) => type switch

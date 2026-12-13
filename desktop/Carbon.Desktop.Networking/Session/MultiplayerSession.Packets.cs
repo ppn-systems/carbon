@@ -356,31 +356,7 @@ public sealed partial class MultiplayerSession : IGameplayPacketTransport
             pkt.MoonPhaseOverride);
     }
 
-    internal void OnWorldZoneTransferForTesting(
-        ulong playerNetworkId,
-        string worldId,
-        WorldKind worldKind,
-        string generatorKind,
-        ulong worldSeed,
-        float frequency,
-        Vector2 position,
-        ulong serverTick)
-    {
-        using PacketScope<WorldZoneTransfer> lease = PacketFactory<WorldZoneTransfer>.Acquire();
-        WorldZoneTransfer pkt = lease.Value;
-        pkt.PlayerNetworkId = playerNetworkId;
-        pkt.WorldId = worldId;
-        pkt.WorldKind = worldKind;
-        pkt.GeneratorKind = generatorKind;
-        pkt.WorldSeed = worldSeed;
-        pkt.Frequency = frequency;
-        pkt.PositionX = position.X;
-        pkt.PositionY = position.Y;
-        pkt.ServerTick = serverTick;
-        this.OnWorldZoneTransfer(pkt);
-    }
-
-    private void OnWorldZoneTransfer(WorldZoneTransfer transfer)
+    internal void OnWorldZoneTransfer(WorldZoneTransfer transfer)
     {
         int generation;
         lock (_world.Gate)

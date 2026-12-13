@@ -40,10 +40,4 @@ public interface IWorldSessionGateway
     /// (active session or pending dirty cache) to prevent stale DB reads during write-behind flush windows.
     /// </summary>
     bool TryGetPendingCharacterSnapshot(Guid characterId, out CharacterRecord? character);
-
-    /// <summary>
-    /// Resets AoI visibility tracking for <paramref name="connectionId"/> so every entity currently in view
-    /// re-emits <c>EntitySpawn</c> on the next fixed tick.
-    /// </summary>
-    void RefreshPlayerVisibility(ulong connectionId) { }
 }

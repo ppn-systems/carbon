@@ -81,10 +81,4 @@ public interface IWorldMapService
 
     /// <summary>Attempts to board a world portal or Skyhaven balloon dock to transfer to <paramref name="targetWorldId"/> (ADR-050).</summary>
     ValueTask<WorldTransferOutcome> SubmitPortalInteractAsync(ulong connectionId, string targetWorldId, int portalTileX, int portalTileY);
-
-    /// <summary>
-    /// Resets AoI visibility tracking for <paramref name="connectionId"/> so every entity currently in view
-    /// re-emits <c>EntitySpawn</c> on the next fixed tick.
-    /// </summary>
-    void RefreshPlayerVisibility(ulong connectionId) { }
 }

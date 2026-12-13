@@ -76,25 +76,18 @@ public sealed partial class MultiplayerSession
     internal Carbon.Maps.Generators.IWorldGenerator CreateZoneGenerator(string generatorKind, ulong seed, float frequency, float tileSize)
     {
         StructureCatalog structures = _structures.Current ?? throw new InvalidOperationException("structures.json has not been synced from the server yet.");
-        if (string.Equals(generatorKind, "skyhaven", StringComparison.OrdinalIgnoreCase))
-        {
-            return new Carbon.Maps.Generators.SkyhavenGenerator(seed, frequency, tileSize, structures);
-        }
+        bool isProcedural =
+            !string.Equals(generatorKind, Carbon.Maps.Generators.WorldGeneratorFactory.SkyhavenKind, StringComparison.OrdinalIgnoreCase) &&
+            !string.Equals(generatorKind, Carbon.Maps.Generators.WorldGeneratorFactory.CavernKind, StringComparison.OrdinalIgnoreCase);
 
-        if (string.Equals(generatorKind, "cavern", StringComparison.OrdinalIgnoreCase))
-        {
-            return new Carbon.Maps.Generators.CavernWorldGenerator(seed, frequency, tileSize, structures);
-        }
-
-        if (MathF.Abs(frequency - Carbon.Maps.Generators.ProceduralWorldGenerator.DefaultFrequency) < 1e-7f &&
+        if (isProcedural &&
+            MathF.Abs(frequency - Carbon.Maps.Generators.ProceduralWorldGenerator.DefaultFrequency) < 1e-7f &&
             MathF.Abs(tileSize - Carbon.Maps.Generators.WorldGenerationConfig.DefaultTileSize) < 1e-4f)
         {
             return this.CreateWorldGenerator(seed);
         }
 
-        return new Carbon.Maps.Generators.ProceduralWorldGenerator(
-            new Carbon.Maps.Generators.WorldGenerationConfig(seed, frequency, tileSize),
-            structures: structures);
+        return Carbon.Maps.Generators.WorldGeneratorFactory.Create(generatorKind, seed, frequency, tileSize, structures);
     }
 
     internal void InitializeZoneWorldLocked(
@@ -122,7 +115,7 @@ public sealed partial class MultiplayerSession
         }
 
         _construction.ClearLocked();
-        _materializedCaveCells.Clear();
+        _cavePortals = new Carbon.Maps.Caverns.CavePortalStreamer(_world.ChunkWorld);
         this.StreamAndMaterializeAroundLocked(_world.ChunkWorld, initialPos, chunkRadius: 4, evictionRadius: 8);
         _world.Simulation = new WorldSimulation(_tickRate, _tileSize)
         {
@@ -143,53 +136,17 @@ public sealed partial class MultiplayerSession
         _lastStreamedChunkX = centerChunkX;
         _lastStreamedChunkY = centerChunkY;
 
-        (Carbon.Maps.Caverns.CaveEntranceResolver? caves, bool isUnderground) = chunkWorld.Generator switch
-        {
-            ProceduralWorldGenerator surface => (surface.Caves, false),
-            Carbon.Maps.Generators.CavernWorldGenerator cavern => (cavern.Caves, true),
-            _ => (null, false),
-        };
-        if (caves is null)
+        _touchedCaveChunksScratch.Clear();
+        int placed = _cavePortals?.EnsureAroundChunkRadius(centerChunkX, centerChunkY, chunkRadius, _touchedCaveChunksScratch) ?? 0;
+        if (placed <= 0)
         {
             return;
         }
 
-        (int minCellX, int minCellY) = Carbon.Maps.Caverns.CaveEntranceResolver.CellOfChunk(centerChunkX - chunkRadius, centerChunkY - chunkRadius);
-        (int maxCellX, int maxCellY) = Carbon.Maps.Caverns.CaveEntranceResolver.CellOfChunk(centerChunkX + chunkRadius, centerChunkY + chunkRadius);
-
-        for (int cellY = minCellY; cellY <= maxCellY; cellY++)
+        foreach (long packedKey in _touchedCaveChunksScratch)
         {
-            for (int cellX = minCellX; cellX <= maxCellX; cellX++)
-            {
-                if (!_materializedCaveCells.Add(Chunk2D.PackKey(cellX, cellY)))
-                {
-                    continue;
-                }
-
-                Carbon.Maps.Caverns.CaveEntranceSite site = caves.GetCell(cellX, cellY);
-                if (!site.Exists)
-                {
-                    continue;
-                }
-
-                _touchedCaveChunksScratch.Clear();
-                int placed = Carbon.Maps.Caverns.CavePortalMaterializer.MaterializeSite(
-                    chunkWorld,
-                    chunkWorld.Generator.Structures,
-                    in site,
-                    isUnderground,
-                    _touchedCaveChunksScratch);
-                if (placed <= 0)
-                {
-                    continue;
-                }
-
-                foreach (long packedKey in _touchedCaveChunksScratch)
-                {
-                    (int dirtyCx, int dirtyCy) = Chunk2D.UnpackKey(packedKey);
-                    _world.DirtyChunks.Add((dirtyCx, dirtyCy));
-                }
-            }
+            (int dirtyCx, int dirtyCy) = Chunk2D.UnpackKey(packedKey);
+            _world.DirtyChunks.Add((dirtyCx, dirtyCy));
         }
     }
 
