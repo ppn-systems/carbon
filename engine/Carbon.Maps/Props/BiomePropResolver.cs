@@ -156,7 +156,7 @@ public static class BiomePropResolver
         // Anti-clump checkerboard keeps mineral outcrops spaced at >= 2 tiles and sparse inside each vein.
         bool isOreSlot = ((worldTileX & 1) == 0) && ((worldTileY & 1) == 0);
         bool isVeinNode = !isNearWater && isOreSlot && mineralNoise >= veinThreshold &&
-            (SpatialHash.Hash32(seed, worldTileX, worldTileY, 0x5E1AUL) % 5) == 0;
+            (SpatialHash.Hash32(seed, worldTileX, worldTileY, 0x5E1AUL) % 9) == 0;
 
         // 2. Rare ancient shrines in secluded high-density groves (~1 in 200 tiles).
         if (!isNearWater && mineralNoise >= 0.86f && foliageDensity >= 0.76f &&
@@ -190,8 +190,8 @@ public static class BiomePropResolver
         }
 
         // Occasional non-vein field boulders & rock outcrops on plains, woods, and highlands (spaced on 2x2 ore slots).
-        if (!isNearWater && isOreSlot && mineralNoise >= 0.58f &&
-            (SpatialHash.Hash32(seed, worldTileX, worldTileY, 0xB01DUL) % 37) == 0)
+        if (!isNearWater && isOreSlot && mineralNoise >= 0.68f &&
+            (SpatialHash.Hash32(seed, worldTileX, worldTileY, 0xB01DUL) % 79) == 0)
         {
             prop = MapProp.Create(MapPropKind.Boulder, localX, localY, worldX, worldY, radius: 21f * scaleVar, isSolid: true, 0x7A7E84FF, 0x9CA0A6FF, scaleVar);
             return true;

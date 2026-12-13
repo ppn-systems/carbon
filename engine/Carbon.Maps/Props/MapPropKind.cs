@@ -161,4 +161,34 @@ public enum MapPropKind : byte
     /// of any land biome. Needs a tier 5 pickaxe (ADR-053).
     /// </summary>
     StarfallVein = 28,
+
+    /// <summary>
+    /// Scattered skeletal remains, cracked skulls, and rusted weapon shards on subterranean cavern floors.
+    /// </summary>
+    BonePile = 29,
+
+    /// <summary>
+    /// Stretched cavern spiderwebs and hanging silk-wrapped prey cocoons clinging near cave walls.
+    /// </summary>
+    CobwebCluster = 30,
+
+    /// <summary>
+    /// Ancient rusted iron and skull brazier burning with eerie spectral soul-fire in subterranean chambers.
+    /// </summary>
+    SoulBrazier = 31,
+
+    /// <summary>
+    /// Jagged dripping cavern stalagmite cluster with rare bioluminescent blood-quartz veins.
+    /// </summary>
+    StalagmiteSpire = 32,
+
+    /// <summary>
+    /// Concealed pressure-plate iron floor spikes in subterranean caverns that injure and bleed intruders; can be smashed with tools.
+    /// </summary>
+    FloorSpikeTrap = 33,
+
+    /// <summary>
+    /// Subterranean fungal fissure venting poisonous spores onto nearby explorers; can be smashed clear.
+    /// </summary>
+    ToxicSporeVent = 34,
 }

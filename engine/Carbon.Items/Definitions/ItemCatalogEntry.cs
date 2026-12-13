@@ -114,6 +114,36 @@ public sealed record ItemCatalogEntry : IDataDefinition<uint>
     /// <summary>Gets the minimum player level (<c>1..99</c>) needed to equip the item and receive its stats.</summary>
     public int RequiredLevel { get; set; } = 1;
 
+    /// <summary>Gets the optional status effect key granted when consuming this item.</summary>
+    public string? GrantsStatusEffect { get; init; }
+
+    /// <summary>Gets the optional override duration in seconds for <see cref="GrantsStatusEffect"/> (<c>0</c> = catalog default).</summary>
+    public float GrantsStatusDurationSeconds { get; init; }
+
+    /// <summary>Gets the status effect level granted when consuming this item.</summary>
+    public int GrantsStatusLevel { get; init; } = 1;
+
+    /// <summary>Gets the status effect keys cleansed when consuming this item.</summary>
+    public IReadOnlyList<string> CleansesStatusEffects { get; init; } = [];
+
+    /// <summary>Gets the fractional Blindness attenuation granted while held or equipped (<c>0..1</c>).</summary>
+    public float BlindnessWard { get; init; }
+
+    /// <summary>Gets a value indicating whether consuming this item triggers a recall to the player's bound Home Bed or Waystone.</summary>
+    public bool TriggersHomeRecall { get; init; }
+
+    /// <summary>Gets the optional emitted light radius in world units (<c>0</c> = no light).</summary>
+    public float LightRadius { get; init; }
+
+    /// <summary>Gets the optional emitted light color in <c>#RRGGBB</c> hexadecimal format.</summary>
+    public string? LightColorHex { get; init; }
+
+    /// <summary>Gets the optional emitted light intensity (<c>&gt; 0..2</c> when <see cref="LightRadius"/> &gt; 0).</summary>
+    public float LightIntensity { get; init; }
+
+    /// <summary>Gets a value indicating whether the emitted light flickers.</summary>
+    public bool LightFlicker { get; init; }
+
     /// <summary>Gets the theme tags (monster family such as <c>slime</c>, or <c>generic</c>) used by loot validation.</summary>
     public IReadOnlyList<string> Tags { get; set; } = [];
 }

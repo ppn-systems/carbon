@@ -231,6 +231,7 @@ internal sealed class RecordingWorldSession : IWorldSession
 
     public global::Carbon.Desktop.Abstractions.World.Smelting.IFurnaceSession Smelting => Unused<global::Carbon.Desktop.Abstractions.World.Smelting.IFurnaceSession>();
     public global::Carbon.Desktop.Abstractions.World.Storage.IChestSession Storage => Unused<global::Carbon.Desktop.Abstractions.World.Storage.IChestSession>();
+    public global::Carbon.Desktop.Abstractions.World.Bounties.IBountySession Bounties => Unused<global::Carbon.Desktop.Abstractions.World.Bounties.IBountySession>();
     public global::Carbon.Desktop.Abstractions.World.PlayerTrade.IPlayerTradeSession PlayerTrade => Unused<global::Carbon.Desktop.Abstractions.World.PlayerTrade.IPlayerTradeSession>();
     public global::Carbon.Desktop.Abstractions.Chat.IChatSession Chat => Unused<global::Carbon.Desktop.Abstractions.Chat.IChatSession>();
     public global::Carbon.Desktop.Abstractions.Social.ISocialSession Social => Unused<global::Carbon.Desktop.Abstractions.Social.ISocialSession>();
@@ -241,6 +242,11 @@ internal sealed class RecordingWorldSession : IWorldSession
     public void SetLockedTarget(ulong networkId) => Unused<bool>();
     public bool CycleNearestHostileTarget(float maxRange = 340f) => Unused<bool>();
     public bool TryAllocateCharacterPoint(PointAllocationKind kind, ushort targetId, byte amount = 1) => Unused<bool>();
+    public bool IsLocalPlayerCreative => false;
+    public bool IsLocalPlayerCreativeFlying => false;
+    public bool IsCreativeBuildMode => false;
+    public bool TryCreativeSpawnItem(ushort itemId, ushort quantity, ushort targetSlot, Carbon.Contracts.Items.CreativeInventoryOp operation) => Unused<bool>();
+    public bool TrySetCreativeFlight(bool isFlying) => Unused<bool>();
     public bool TryToggleRest() => Unused<bool>();
     public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 

@@ -1,0 +1,71 @@
+{
+  "schemaVersion": 2,
+  "structureType": 35,
+  "id": "crypt_chest",
+  "displayName": "Crypt Chest",
+  "palette": {
+    "stone": "#334155",
+    "stoneDark": "#1E293B",
+    "iron": "#64748B",
+    "soul": "#2DD4BF",
+    "outline": "#090D16"
+  },
+  "shapes": [
+    {
+      "kind": "rect",
+      "x": 3,
+      "y": 8,
+      "w": 26,
+      "h": 20,
+      "color": "$stoneDark",
+      "outlineColor": "$outline",
+      "outlineThickness": 1.2
+    },
+    {
+      "kind": "rect",
+      "x": 4,
+      "y": 8,
+      "w": 24,
+      "h": 7,
+      "color": "$stone",
+      "outlineColor": "$outline",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "line",
+      "x": 3,
+      "y": 15,
+      "x2": 29,
+      "y2": 15,
+      "thickness": 1.6,
+      "color": "$iron"
+    },
+    {
+      "kind": "rect",
+      "x": 7,
+      "y": 8,
+      "w": 3,
+      "h": 20,
+      "color": "$iron"
+    },
+    {
+      "kind": "rect",
+      "x": 22,
+      "y": 8,
+      "w": 3,
+      "h": 20,
+      "color": "$iron"
+    },
+    {
+      "kind": "rect",
+      "x": 14,
+      "y": 13,
+      "w": 4,
+      "h": 5,
+      "color": "$soul",
+      "outlineColor": "$outline",
+      "outlineThickness": 0.8
+    }
+  ],
+  "openShapes": []
+}

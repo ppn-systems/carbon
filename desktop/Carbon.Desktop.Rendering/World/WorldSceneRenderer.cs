@@ -23,6 +23,7 @@ using Carbon.Desktop.VectorArt.Animation;
 using Carbon.Desktop.Rendering.Water;
 using Carbon.Graphics.Batching;
 using Carbon.Graphics.Batching.Camera;
+using Carbon.Maps.Building.Structures;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;
@@ -81,6 +82,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
     private RoofRenderer? _roofs;
     private readonly List<PointLight> _lights = new(128);
     private readonly BiomeParticleField _biomeParticles = new();
+    private readonly VisibleStructureEffectIndex _structureEffects = new();
     private SunShadow.State _sun;
     private readonly List<GroundSortKey> _groundKeys = new(2048);
     private readonly List<PropRenderPayload> _groundProps = new(2048);
@@ -229,6 +231,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
             _roofs = new RoofRenderer(world.ChunkWorld.TileSize);
             _boundSeed = world.WorldSeed;
             _boundChunkWorld = world.ChunkWorld;
+            _structureEffects.Reset();
             this.InvalidateAll();
         }
     }
@@ -299,6 +302,9 @@ public sealed partial class WorldSceneRenderer : IDisposable
         this.EnsureGpuResources();
         this.EnsureWorldBound(world);
         _animTime += frameDt;
+        PlayerLightProfile playerLightProfile = PlayerLightResolver.Resolve(world, world);
+        _atmosphere.SetWorldKind(world.WorldKind);
+        _atmosphere.SetNightVision(playerLightProfile.HasNightVision);
         AdvanceAtmosphere(
             _atmosphere,
             world.AuthoritativeTimeHour,
@@ -390,7 +396,11 @@ public sealed partial class WorldSceneRenderer : IDisposable
             AmbientAnimator.DrawWaterfalls(_geometryBatch, _terrainRenderer.GetWaterfalls(chunk.Key), _animTime, minX, maxX, minY, maxY);
         }
 
-        _atmosphere.DrawCloudShadows(_geometryBatch, minX, minY, maxX, maxY);
+        bool isDungeon = world.WorldKind == Contracts.Common.WorldKind.Dungeon;
+        if (!isDungeon)
+        {
+            _atmosphere.DrawCloudShadows(_geometryBatch, minX, minY, maxX, maxY);
+        }
 
         if (this.ShowDebugOverlay)
         {
@@ -404,7 +414,9 @@ public sealed partial class WorldSceneRenderer : IDisposable
         _construction.BeginFrame(world);
 
         // Sun shadows of the trees, on the ground under everything that stands (docs/art/graphics-quality.md).
-        _sun = SunShadow.At(_atmosphere.Hour, _atmosphere.Rain, _atmosphere.EffectiveMoonIllumination);
+        _sun = isDungeon
+            ? default
+            : SunShadow.At(_atmosphere.Hour, _atmosphere.Rain, _atmosphere.EffectiveMoonIllumination);
         _frameWindStrength = WindField.Strength(_animTime, _atmosphere.Rain);
         Span<CanopyRenderPayload> shadowTrees = CollectionsMarshal.AsSpan(_canopyPayloads);
         for (int i = 0; i < shadowTrees.Length; i++)
@@ -444,6 +456,9 @@ public sealed partial class WorldSceneRenderer : IDisposable
         // Pass 4: Overhead swaying canopies, particles & action swing ribbons
         this.DrawCanopies(playerPos);
 
+        _structureEffects.Refresh(chunkWorld);
+        bool collectLights = _atmosphere.Night > 0.02f;
+
         if (world.WorldKind == Contracts.Common.WorldKind.TownHub)
         {
             SkyCloudRenderer.DrawSkyForegroundAtmosphere(
@@ -457,7 +472,8 @@ public sealed partial class WorldSceneRenderer : IDisposable
                 maxY,
                 _animTime,
                 _atmosphere.Night,
-                _atmosphere.Rain);
+                _atmosphere.Rain,
+                _structureEffects.GetSpan(StructureKind.RoofPillar));
         }
 
         // Ambient particles of the biome under the camera (BiomeParticles): none in town hubs or while submerged.
@@ -465,11 +481,15 @@ public sealed partial class WorldSceneRenderer : IDisposable
 
         _feedback.DrawDebrisParticles(_geometryBatch);
         WorldActorRenderer.DrawActionTrails(_geometryBatch, world, world, playerPos);
-        CampfireRenderer.DrawVisibleCampfires(_geometryBatch, chunkWorld, _lights, tileSize, minX, maxX, minY, maxY, _animTime);
-        FurnaceGlowRenderer.DrawVisibleFurnaces(_geometryBatch, chunkWorld, _lights, tileSize, minX, maxX, minY, maxY, _animTime);
+        CampfireRenderer.DrawVisibleCampfires(_geometryBatch, _structureEffects.GetSpan(StructureKind.Campfire), _lights, tileSize, minX, maxX, minY, maxY, _animTime, collectLights);
+        FurnaceGlowRenderer.DrawVisibleFurnaces(_geometryBatch, _structureEffects.GetSpan(StructureKind.Furnace), _lights, tileSize, minX, maxX, minY, maxY, _animTime, collectLights);
+        TorchFlameRenderer.DrawVisibleTorches(_geometryBatch, _structureEffects.GetSpan(StructureKind.StandingTorch), _structureEffects.GetSpan(StructureKind.WallTorch), _lights, tileSize, minX, maxX, minY, maxY, _animTime, collectLights);
+        CookingPotEffectRenderer.DrawVisibleCookingPots(_geometryBatch, _structureEffects.GetSpan(StructureKind.CookingPot), _lights, tileSize, minX, maxX, minY, maxY, _animTime, collectLights);
+        WaystoneEffectRenderer.DrawVisibleWaystones(_geometryBatch, _structureEffects.GetSpan(StructureKind.Waystone), _lights, tileSize, minX, maxX, minY, maxY, _animTime, collectLights);
+        this.CollectCavePortalLights(_structureEffects.GetSpan(StructureKind.CaveEntrance), _structureEffects.GetSpan(StructureKind.CaveExit), tileSize, minX, maxX, minY, maxY, collectLights);
         AirshipBalloonRenderer.DrawVisibleBalloons(
             _geometryBatch,
-            chunkWorld,
+            _structureEffects.GetSpan(StructureKind.AirshipBalloon),
             _lights,
             tileSize,
             minX,
@@ -481,7 +501,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
             _atmosphere.Rain);
         // The weather joins the scene batch, before the lighting: it is lit like the rest of the world, and it needs no
         // overlay batch (one draw call) of its own.
-        this.DrawWeatherOverlay(cameraRig, minX, minY, maxX, maxY, playerPos);
+        this.DrawWeatherOverlay(cameraRig, minX, minY, maxX, maxY, playerPos, isDungeon);
 
         _geometryBatch.End();
 
@@ -491,7 +511,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
             _vfxLayer.AppendLights(_lights, _vfxLibrary);
         }
 
-        this.DrawLightingPass(post, spriteBatch, in viewProj, playerPos, minX, minY, maxX, maxY, viewportWidth, viewportHeight, pixelScale);
+        this.DrawLightingPass(post, spriteBatch, in viewProj, playerPos, in playerLightProfile, minX, minY, maxX, maxY, viewportWidth, viewportHeight, pixelScale);
 
         if (spriteBatch is not null && _vfxLibrary is not null)
         {
@@ -527,6 +547,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
         Span<PropRenderPayload> props = CollectionsMarshal.AsSpan(_groundProps);
         Span<Entity> entities = CollectionsMarshal.AsSpan(_groundEntities);
         Span<RemoteEntityView> remotes = CollectionsMarshal.AsSpan(_groundRemotes);
+        bool isNight = world.AuthoritativeIsNight ?? (_atmosphere.Night > 0.4f);
         for (int i = 0; i < groundKeys.Length; i++)
         {
             ref readonly GroundSortKey key = ref groundKeys[i];
@@ -541,7 +562,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
                     _actors.DrawLocalEntity(_geometryBatch, world, entities[key.Index], in _sun, _impact, this.Feel, this.PreviewDowned, _animTime);
                     break;
                 case GroundItemKind.RemoteEntity:
-                    _actors.DrawRemoteEntity(_geometryBatch, world, in remotes[key.Index], in _sun, _impact, this.Feel, _atmosphere, _lights, _animTime);
+                    _actors.DrawRemoteEntity(_geometryBatch, world, in remotes[key.Index], in _sun, _impact, this.Feel, _lights, _animTime, isNight);
                     break;
                 default:
                     break;
@@ -579,10 +600,10 @@ public sealed partial class WorldSceneRenderer : IDisposable
         }
     }
 
-    private void DrawLightingPass(WorldPostPipeline? post, SpriteBatch? spriteBatch, in Matrix4x4 viewProj, Vector2 playerPos, float minX, float minY, float maxX, float maxY, int viewportWidth, int viewportHeight, int pixelScale)
+    private void DrawLightingPass(WorldPostPipeline? post, SpriteBatch? spriteBatch, in Matrix4x4 viewProj, Vector2 playerPos, in PlayerLightProfile playerLightProfile, float minX, float minY, float maxX, float maxY, int viewportWidth, int viewportHeight, int pixelScale)
     {
         // Pass 5: Day/night lighting, weather overlay & interior dimming.
-        _atmosphere.CollectPlayerLantern(_lights, playerPos);
+        _atmosphere.CollectPlayerLantern(_lights, playerPos, in playerLightProfile);
         if (post is not null)
         {
             // ADR-041: lights into the half-res light map (cleared to the ambient), then one composite to the back buffer.
@@ -779,7 +800,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
     {
         WaterView water = world.LocalWater;
         float outdoorOpacity = 1f - Math.Clamp(cameraRig.InteriorBlend, 0f, 1f);
-        bool suppressed = world.WorldKind == Contracts.Common.WorldKind.TownHub ||
+        bool suppressed = world.WorldKind is Contracts.Common.WorldKind.TownHub or Contracts.Common.WorldKind.Dungeon ||
             UnderwaterLook.For(in water).IsSubmerged ||
             outdoorOpacity < 0.02f;
         bool sampleDue = _biomeParticles.Advance(frameDt, WindField.Strength(_animTime, _atmosphere.Rain));
@@ -806,13 +827,53 @@ public sealed partial class WorldSceneRenderer : IDisposable
             _lights,
             outdoorOpacity,
             chunkWorld.Buildings,
-            tileSize);
+            tileSize,
+            _roofs);
+    }
+
+    private void CollectCavePortalLights(
+        ReadOnlySpan<(int Tx, int Ty)> entrances,
+        ReadOnlySpan<(int Tx, int Ty)> exits,
+        float tileSize,
+        float minX,
+        float maxX,
+        float minY,
+        float maxY,
+        bool collectLights)
+    {
+        if (!collectLights)
+        {
+            return;
+        }
+
+        float pad = 192f;
+        for (int i = 0; i < entrances.Length; i++)
+        {
+            (int tx, int ty) = entrances[i];
+            float wx = (tx + 0.5f) * tileSize;
+            float wy = (ty + 0.5f) * tileSize;
+            if (wx >= minX - pad && wx <= maxX + pad && wy >= minY - pad && wy <= maxY + pad)
+            {
+                _lights.Add(new Atmospherics.PointLight(new Vector2(wx + 8f, wy), 92f, new ColorRgba(255, 180, 100), 0.72f));
+            }
+        }
+
+        for (int i = 0; i < exits.Length; i++)
+        {
+            (int tx, int ty) = exits[i];
+            float wx = (tx + 0.5f) * tileSize;
+            float wy = (ty + 0.5f) * tileSize;
+            if (wx >= minX - pad && wx <= maxX + pad && wy >= minY - pad && wy <= maxY + pad)
+            {
+                _lights.Add(new Atmospherics.PointLight(new Vector2(wx, wy + 6f), 135f, new ColorRgba(184, 216, 255), 0.85f));
+            }
+        }
     }
 
     // Clouds, rain, splashes and fireflies, and the interior dimming around the room the player stands in.
-    private void DrawWeatherOverlay(CameraRig2D cameraRig, float minX, float minY, float maxX, float maxY, Vector2 playerPos)
+    private void DrawWeatherOverlay(CameraRig2D cameraRig, float minX, float minY, float maxX, float maxY, Vector2 playerPos, bool isDungeon)
     {
-        if (cameraRig.InteriorBlend < 0.5f)
+        if (!isDungeon && cameraRig.InteriorBlend < 0.5f)
         {
             _atmosphere.DrawOverlay(_geometryBatch, minX, minY, maxX, maxY, playerPos);
         }

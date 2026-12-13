@@ -1,0 +1,83 @@
+{
+  "schemaVersion": 1,
+  "itemId": 0,
+  "id": "status_hearty_meal",
+  "displayName": "Hearty Meal",
+  "tier": 1,
+  "categoryLabel": "Status",
+  "accentColor": "#F59E0B",
+  "gripX": 0.0,
+  "gripY": 0.0,
+  "restAngleDeg": 0.0,
+  "worldScale": 0.7,
+  "palette": {},
+  "heldVisible": false,
+  "shapes": [
+    {
+      "kind": "ellipse",
+      "x": 0.0,
+      "y": 2.6,
+      "rx": 7.4,
+      "ry": 4.2,
+      "color": "#92400E",
+      "outlineColor": "#451A03",
+      "outlineThickness": 1.0,
+      "bone": "root",
+      "facing": "any"
+    },
+    {
+      "kind": "ellipse",
+      "x": 0.0,
+      "y": 0.2,
+      "rx": 7.0,
+      "ry": 2.6,
+      "color": "#F59E0B",
+      "outlineColor": "#451A03",
+      "outlineThickness": 0.8,
+      "bone": "root",
+      "facing": "any"
+    },
+    {
+      "kind": "ellipse",
+      "x": -2.0,
+      "y": 0.2,
+      "rx": 1.8,
+      "ry": 1.2,
+      "color": "#EF4444",
+      "bone": "root",
+      "facing": "any"
+    },
+    {
+      "kind": "ellipse",
+      "x": 2.0,
+      "y": 0.4,
+      "rx": 1.6,
+      "ry": 1.1,
+      "color": "#22C55E",
+      "bone": "root",
+      "facing": "any"
+    },
+    {
+      "kind": "capsule",
+      "x": -2.0,
+      "y": -3.2,
+      "x2": -2.0,
+      "y2": -6.8,
+      "thickness": 1.2,
+      "color": "#FEF3C7",
+      "bone": "root",
+      "facing": "any"
+    },
+    {
+      "kind": "capsule",
+      "x": 2.0,
+      "y": -2.8,
+      "x2": 2.0,
+      "y2": -6.4,
+      "thickness": 1.2,
+      "color": "#FEF3C7",
+      "bone": "root",
+      "facing": "any"
+    }
+  ]
+}

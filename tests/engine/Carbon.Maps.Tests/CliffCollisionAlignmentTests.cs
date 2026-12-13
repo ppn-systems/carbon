@@ -4,6 +4,7 @@ using System;
 using System.Numerics;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Building.Structures;
+using Carbon.Maps.Caverns;
 using Carbon.Maps.Data;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Landmarks;
@@ -265,6 +266,8 @@ public sealed class CliffCollisionAlignmentTests
         public WorldGenerationConfig Settings { get; } = new(1UL, 0.0008f, tileSize);
         public StructureCatalog Structures => s_structures.Value;
         public PointOfInterestResolver? Landmarks => null;
+        public CaveEntranceResolver? Caves => null;
+        public StructureKind CavePortalKind => StructureKind.None;
         public (int X, int Y) SpawnTile => (5, 4);
 
         public Chunk2D GenerateChunk(int chunkX, int chunkY, float? frequency = null, float? tileSize = null)

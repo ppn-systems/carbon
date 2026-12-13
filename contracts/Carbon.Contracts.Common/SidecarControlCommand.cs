@@ -12,9 +12,14 @@ public static class SidecarControlCommand
 {
     private const string CheatsOn = "CHEATS 1";
     private const string CheatsOff = "CHEATS 0";
+    private const string GameModeSurvival = "GAMEMODE 0";
+    private const string GameModeCreative = "GAMEMODE 1";
 
     /// <summary>Formats a live Allow Cheats state toggle line for <c>stdin</c>.</summary>
     public static string FormatCheats(bool enabled) => enabled ? CheatsOn : CheatsOff;
+
+    /// <summary>Formats a live singleplayer <see cref="GameMode"/> switch line for <c>stdin</c> (ADR-078).</summary>
+    public static string FormatGameMode(GameMode mode) => mode == GameMode.Creative ? GameModeCreative : GameModeSurvival;
 
     /// <summary>Parses a <c>CHEATS 0|1</c> control line if recognized.</summary>
     public static bool TryParseCheats(string? rawLine, out bool enabled)
@@ -39,6 +44,32 @@ public static class SidecarControlCommand
         }
 
         enabled = false;
+        return false;
+    }
+
+    /// <summary>Parses a <c>GAMEMODE 0|1</c> control line if recognized (ADR-078).</summary>
+    public static bool TryParseGameMode(string? rawLine, out GameMode mode)
+    {
+        if (string.IsNullOrWhiteSpace(rawLine))
+        {
+            mode = GameMode.Survival;
+            return false;
+        }
+
+        string trimmed = rawLine.Trim();
+        if (string.Equals(trimmed, GameModeCreative, StringComparison.OrdinalIgnoreCase))
+        {
+            mode = GameMode.Creative;
+            return true;
+        }
+
+        if (string.Equals(trimmed, GameModeSurvival, StringComparison.OrdinalIgnoreCase))
+        {
+            mode = GameMode.Survival;
+            return true;
+        }
+
+        mode = GameMode.Survival;
         return false;
     }
 }

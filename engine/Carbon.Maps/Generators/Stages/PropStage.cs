@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using Carbon.Maps.Caverns;
 using Carbon.Maps.Data;
 using Carbon.Maps.Landmarks;
 using Carbon.Maps.Noise;
@@ -19,16 +20,23 @@ public sealed class PropStage : IChunkStage
     private readonly FractalNoise2D _minerals;
     private readonly PointOfInterestResolver _landmarks;
     private readonly ElevationStage? _terrain;
+    private readonly CaveEntranceResolver? _caves;
 
     /// <summary>Initializes a new instance of the <see cref="PropStage"/> class.</summary>
     /// <param name="seed">World seed.</param>
     /// <param name="landmarks">Landmark resolver, whose footprints stay clear of props.</param>
     /// <param name="terrain">Optional terrain elevation stage for cross-chunk cliff edge checks.</param>
-    public PropStage(ulong seed, PointOfInterestResolver landmarks, ElevationStage? terrain = null)
+    /// <param name="caves">Optional cave entrance resolver whose mouths stay clear of props.</param>
+    public PropStage(
+        ulong seed,
+        PointOfInterestResolver landmarks,
+        ElevationStage? terrain = null,
+        CaveEntranceResolver? caves = null)
     {
         _seed = seed;
         _landmarks = landmarks ?? throw new ArgumentNullException(nameof(landmarks));
         _terrain = terrain;
+        _caves = caves;
         _foliage = new FractalNoise2D(seed ^ 0xFEEDFACECAFEBEEFUL);
         _minerals = new FractalNoise2D(seed ^ 0xDEADBEEF1337CAFEUL);
     }
@@ -38,14 +46,34 @@ public sealed class PropStage : IChunkStage
     {
         ArgumentNullException.ThrowIfNull(chunk);
         ReadOnlySpan<TileSample> tiles = context.Tiles;
+        CaveEntranceSite cellSite = default;
+        bool chunkNearCave = false;
+        if (_caves is not null)
+        {
+            (int cellX, int cellY) = CaveEntranceResolver.CellOfChunk(context.ChunkX, context.ChunkY);
+            cellSite = _caves.GetCell(cellX, cellY);
+            if (cellSite.Exists)
+            {
+                int chunkMinX = context.ChunkX * Chunk2D.Size;
+                int chunkMinY = context.ChunkY * Chunk2D.Size;
+                int chunkMaxX = chunkMinX + Chunk2D.Size - 1;
+                int chunkMaxY = chunkMinY + Chunk2D.Size - 1;
+                chunkNearCave = cellSite.TileX >= chunkMinX - 4 && cellSite.TileX <= chunkMaxX + 4 &&
+                                cellSite.TileY >= chunkMinY - 4 && cellSite.TileY <= chunkMaxY + 4;
+            }
+        }
+
         for (int i = 0; i < tiles.Length; i++)
         {
             ref readonly TileSample s = ref tiles[i];
             int lx = i % Chunk2D.Size;
             int ly = i / Chunk2D.Size;
 
-            // Settlement footprints stay clear.
-            if (_landmarks.TryGetAt(s.WorldX, s.WorldY, out _))
+            // Settlement footprints and cave mouths stay clear.
+            if (_landmarks.TryGetAt(s.WorldX, s.WorldY, out _) ||
+                (chunkNearCave &&
+                 (((long)(s.WorldX - cellSite.TileX) * (s.WorldX - cellSite.TileX)) +
+                  ((long)(s.WorldY - cellSite.TileY) * (s.WorldY - cellSite.TileY)) <= 16L)))
             {
                 continue;
             }

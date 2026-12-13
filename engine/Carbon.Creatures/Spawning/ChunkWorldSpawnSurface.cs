@@ -3,6 +3,7 @@
 using System;
 using System.Numerics;
 using Carbon.Maps.Biomes;
+using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;
 using Carbon.Maps.Hydrology;
 using Carbon.Maps.Streaming;
@@ -18,6 +19,7 @@ public sealed class ChunkWorldSpawnSurface : ISpawnSurface
     private readonly ChunkWorld2D _world;
     private readonly int _villageSafeMarginTiles;
     private readonly int _campfireSafeMarginTiles;
+    private readonly int _caveExitSafeMarginTiles;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="ChunkWorldSpawnSurface"/> class.
@@ -25,12 +27,18 @@ public sealed class ChunkWorldSpawnSurface : ISpawnSurface
     /// <param name="world">Chunked world map.</param>
     /// <param name="villageSafeMarginTiles">Extra tile margin kept clear around generated villages and shrines.</param>
     /// <param name="campfireSafeMarginTiles">Safe tile radius kept clear around intact campfires.</param>
-    public ChunkWorldSpawnSurface(ChunkWorld2D world, int villageSafeMarginTiles = 20, int campfireSafeMarginTiles = 10)
+    /// <param name="caveExitSafeMarginTiles">Safe tile radius kept clear around underground cave exits.</param>
+    public ChunkWorldSpawnSurface(
+        ChunkWorld2D world,
+        int villageSafeMarginTiles = 20,
+        int campfireSafeMarginTiles = 10,
+        int caveExitSafeMarginTiles = 8)
     {
         ArgumentNullException.ThrowIfNull(world);
         _world = world;
         _villageSafeMarginTiles = Math.Max(0, villageSafeMarginTiles);
         _campfireSafeMarginTiles = Math.Max(0, campfireSafeMarginTiles);
+        _caveExitSafeMarginTiles = Math.Max(0, caveExitSafeMarginTiles);
     }
 
     /// <inheritdoc/>
@@ -59,6 +67,10 @@ public sealed class ChunkWorldSpawnSurface : ISpawnSurface
 
     private bool IsBlockedBySettlementOrBuilding(int tx, int ty) =>
         (_world.Generator.Landmarks is { } landmarks && landmarks.IsNearAny(tx, ty, _villageSafeMarginTiles)) ||
+        (_caveExitSafeMarginTiles > 0 &&
+            _world.Generator.CavePortalKind == StructureKind.CaveExit &&
+            _world.Generator.Caves is { } caves &&
+            caves.TryGetNearTile(tx, ty, _caveExitSafeMarginTiles, out _)) ||
         _world.Buildings.TryGetStructure(tx, ty, out _) ||
         _world.Buildings.IsRoofedAt(tx, ty) ||
         (_campfireSafeMarginTiles > 0 && _world.Buildings.IsNearCampfire(tx, ty, _campfireSafeMarginTiles));

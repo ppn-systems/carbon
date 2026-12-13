@@ -197,7 +197,7 @@ public sealed partial class AuthoritativeWorld
                     observer.LastStreamedChunkX = obsChunkX;
                     observer.LastStreamedChunkY = obsChunkY;
                     _chunkWorld.UpdateAroundPosition(obsPos, chunkRadius: StreamChunkRadius, evictionRadius: 8, stream: kvp.Key);
-                    _settlements.PopulateAround(obsPos, radius: 2);
+                    this.PopulateWorldContentAroundLocked(obsPos);
                 }
 
                 EntityDirtyMask selfDirty = _replication.ReplicateTo(
@@ -266,6 +266,8 @@ public sealed partial class AuthoritativeWorld
         _outbound.Swap();
         (_dispatchLevelChanges, _pendingLevelChanges) = (_pendingLevelChanges, _dispatchLevelChanges);
         _pendingLevelChanges.Clear();
+        (_dispatchHomeRecalls, _pendingHomeRecalls) = (_pendingHomeRecalls, _dispatchHomeRecalls);
+        _pendingHomeRecalls.Clear();
         _lifecycleEvents.SwapBuffers();
     }
 
@@ -301,23 +303,33 @@ public sealed partial class AuthoritativeWorld
             staminaRegenMult *= 1.25f;
         }
 
-        StaminaTickOutcome staminaStep = _stamina.StepTick(
-            state,
-            dt,
-            wantsSprint,
-            isSwimming: state.SwimState >= SwimState.Swimming,
-            isMoving: isMoving,
-            staminaRegenMult);
+        StaminaTickOutcome staminaStep = state.IsCreative
+            ? new StaminaTickOutcome(wantsSprint, IsSwimStroking: false, IsDrained: false)
+            : _stamina.StepTick(
+                state,
+                dt,
+                wantsSprint,
+                isSwimming: state.SwimState >= SwimState.Swimming,
+                isMoving: isMoving,
+                staminaRegenMult);
+        if (state.IsCreative)
+        {
+            state.CurrentStamina = state.Stats.MaxStamina;
+        }
+
         bool isSprinting = staminaStep.IsSprinting;
 
         if (state.HasPendingInput)
         {
             // ADR-033: sprint drains stamina and is off while exhausted.
+            float baseMoveSpeed = state.IsCreativeFlying
+                ? MovementSystem.SprintSpeed * (isSprinting ? CreativeColliders.FlightSprintMultiplier : CreativeColliders.FlightSpeedMultiplier)
+                : (isSprinting ? MovementSystem.SprintSpeed : MovementSystem.BaseWalkSpeed);
             float speed = movementLocked
                 ? 0f
-                : (isSprinting ? MovementSystem.SprintSpeed : MovementSystem.BaseWalkSpeed)
+                : baseMoveSpeed
                     * state.Stats.MoveSpeedMultiplier
-                    * _needs.GetMoveScale(state.Entity)
+                    * (state.IsCreative ? 1f : _needs.GetMoveScale(state.Entity))
                     * statusMoveScale;
             _simulation.EnqueueCommand(SimulationCommand.MoveInput(
                 state.Entity,
@@ -331,7 +343,7 @@ public sealed partial class AuthoritativeWorld
 
         state.RegenerateMana(dt);
         this.MendEnchantedGearLocked(state, dt);
-        if (state.IsGodMode && !state.IsDead)
+        if ((state.IsGodMode || state.IsCreative) && !state.IsDead)
         {
             if (_simulation.Entities.HasHealth(state.Entity))
             {
@@ -352,11 +364,85 @@ public sealed partial class AuthoritativeWorld
         }
 
         this.PrepareNeedsForTickLocked(state, isSprinting);
+        this.StepCavernHazardsLocked(state);
 
         if (state.PendingPickupLootId != 0UL)
         {
             _ = _lootPickup.TryPickup(state, state.PendingPickupLootId, 84f * 84f);
             state.PendingPickupLootId = 0UL;
+        }
+    }
+
+    private void StepCavernHazardsLocked(PlayerState state)
+    {
+        if (this.WorldKind != WorldKind.Dungeon ||
+            (long)_currentTick < state.NextTrapTriggerTick ||
+            state.IsDead ||
+            state.IsGodMode ||
+            state.IsCreative ||
+            !_simulation.Entities.HasTransform(state.Entity) ||
+            !_simulation.Entities.HasHealth(state.Entity))
+        {
+            return;
+        }
+
+        Vector2 pos = _simulation.Entities.GetTransform(state.Entity).Position;
+        int tileX = (int)MathF.Floor(pos.X / this.TileSize);
+        int tileY = (int)MathF.Floor(pos.Y / this.TileSize);
+        if (tileX == state.LastSafeHazardTileX && tileY == state.LastSafeHazardTileY)
+        {
+            return;
+        }
+
+        long nextTrapTick = state.NextTrapTriggerTick;
+        Caverns.CavernHazardEffect effect = Caverns.CavernHazardService.TryTriggerEffectAtPlayerPosition(
+            _chunkWorld,
+            pos,
+            (long)_currentTick,
+            ref nextTrapTick);
+        state.NextTrapTriggerTick = nextTrapTick;
+
+        if (!effect.IsTriggered)
+        {
+            state.LastSafeHazardTileX = tileX;
+            state.LastSafeHazardTileY = tileY;
+            return;
+        }
+
+        state.LastSafeHazardTileX = int.MinValue;
+        state.LastSafeHazardTileY = int.MinValue;
+
+        HealthComponent hp = _simulation.Entities.GetHealth(state.Entity);
+        float nextHp = MathF.Max(0f, hp.Current - effect.Damage);
+        _simulation.Entities.SetHealth(state.Entity, new HealthComponent(nextHp, hp.Max));
+        _simulation.MarkDirty(state.Entity, EntityDirtyMask.Health);
+        state.LastCombatDamageTick = _currentTick;
+        state.IsStatsDirty = true;
+        this.InterruptMealOnDamageLocked(state);
+
+        bool hasDungeonWard = _statusEffects.HasDungeonWard(state.Entity);
+        StatusDurationWard ward = StatusDurationWard.Of(state, hasDungeonWard);
+        float wardedDuration = effect.StatusDurationSeconds * ward.ScaleFor(effect.StatusEffectKey);
+        if (wardedDuration > 0f)
+        {
+            _ = _statusEffects.TryApply(
+                state.Entity,
+                effect.StatusEffectKey,
+                Carbon.Combat.Statuses.StatusSource.Monster,
+                0,
+                wardedDuration,
+                effect.StatusLevel);
+        }
+
+        bool killed = nextHp <= 0f;
+        if (_simulation.TryGetNetworkIdentity(state.Entity, out NetworkIdentity netId))
+        {
+            this.QueueCombatHitLocked(pos, 0UL, netId.NetworkId, effect.Damage, nextHp, false, killed);
+        }
+
+        if (killed)
+        {
+            this.KillPlayerLocked(state, 0UL, pos, DeathCause.Monster);
         }
     }
 
@@ -428,6 +514,15 @@ public sealed partial class AuthoritativeWorld
             (failures ??= []).AddRange(batch.Failures);
         }
 
+        try
+        {
+            await _worldBounties.FlushDirtyAsync(ct).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            (failures ??= []).Add(ex);
+        }
+
         if (failures is null)
         {
             return;
@@ -447,6 +542,7 @@ public sealed partial class AuthoritativeWorld
         _outbound.Dispatch(_outboundSink);
         this.MirrorTradeRequestsInChat();
         this.DispatchLevelChanges();
+        this.DispatchHomeRecalls();
         _lifecycleEvents.DrainAndDispatch(this.LifecycleObserver);
     }
 
@@ -601,7 +697,8 @@ public sealed partial class AuthoritativeWorld
         if (!_simulation.Entities.IsAlive(targetEntity) ||
             !_simulation.Entities.HasHealth(targetEntity) ||
             victim?.IsDead == true ||
-            victim?.IsGodMode == true)
+            victim?.IsGodMode == true ||
+            victim?.IsCreative == true)
         {
             return 0f;
         }
@@ -687,7 +784,7 @@ public sealed partial class AuthoritativeWorld
                     attackProcEffectKey,
                     attackProcChance,
                     attackProcLevel,
-                    StatusDurationWard.Of(in victim.Enchants),
+                    StatusDurationWard.Of(victim),
                     rareProcKey,
                     rareProcChance,
                     rareProcLevel);

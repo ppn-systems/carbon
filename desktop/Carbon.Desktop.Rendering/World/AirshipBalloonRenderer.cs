@@ -4,11 +4,8 @@ using System;
 using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Desktop.Rendering.Atmospherics;
-using Carbon.Desktop.Rendering.World.Structures;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
-using Carbon.Maps.Building;
-using Carbon.Maps.Streaming;
 
 namespace Carbon.Desktop.Rendering.World;
 
@@ -44,7 +41,7 @@ internal static class AirshipBalloonRenderer
 
     internal static void DrawVisibleBalloons(
         GeometryBatch batch,
-        ChunkWorld2D chunkWorld,
+        ReadOnlySpan<(int Tx, int Ty)> balloons,
         List<PointLight> lights,
         float tileSize,
         float minX,
@@ -56,22 +53,19 @@ internal static class AirshipBalloonRenderer
         float rainIntensity = 0f)
     {
         ArgumentNullException.ThrowIfNull(batch);
-        ArgumentNullException.ThrowIfNull(chunkWorld);
         ArgumentNullException.ThrowIfNull(lights);
+
+        if (balloons.IsEmpty)
+        {
+            return;
+        }
 
         int minTx = (int)MathF.Floor(minX / tileSize) - 2;
         int maxTx = (int)MathF.Ceiling(maxX / tileSize) + 2;
         int minTy = (int)MathF.Floor(minY / tileSize) - 2;
         int maxTy = (int)MathF.Ceiling(maxY / tileSize) + 5;
 
-        BuildingGrid buildings = chunkWorld.Buildings;
-        if (buildings.StructureCount == 0)
-        {
-            return;
-        }
-
-        IReadOnlyList<(int Tx, int Ty)> balloons = VisibleStructureEffectIndex.GetSnapshot(buildings).AirshipBalloons;
-        for (int i = 0; i < balloons.Count; i++)
+        for (int i = 0; i < balloons.Length; i++)
         {
             (int tx, int ty) = balloons[i];
             if (tx < minTx || tx > maxTx || ty < minTy || ty > maxTy)

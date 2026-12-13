@@ -1,0 +1,181 @@
+{
+  "schemaVersion": 2,
+  "structureType": 28,
+  "id": "cave_exit",
+  "displayName": "Cave Exit",
+  "palette": {
+    "skylight": "#93C5FD26",
+    "skylightCore": "#DBEAFE42",
+    "rockBase": "#4B5263",
+    "rockDark": "#292D38",
+    "rockHi": "#6B748A",
+    "outline": "#14161C",
+    "rail": "#8C5A30",
+    "railDark": "#5E3A1E",
+    "rung": "#B88456"
+  },
+  "shapes": [
+    {
+      "kind": "polygon",
+      "points": [
+        [5, -16],
+        [27, -16],
+        [33, 27],
+        [-1, 27]
+      ],
+      "color": "$skylight"
+    },
+    {
+      "kind": "ellipse",
+      "x": 16,
+      "y": 25.5,
+      "rx": 16.5,
+      "ry": 5.8,
+      "color": "$skylightCore"
+    },
+    {
+      "kind": "polygon",
+      "points": [
+        [-4.5, 26.5],
+        [-1.5, 22],
+        [4.5, 23.5],
+        [3, 28],
+        [-2.5, 28.5]
+      ],
+      "color": "$rockBase",
+      "outlineColor": "$outline",
+      "outlineThickness": 0.9
+    },
+    {
+      "kind": "polygon",
+      "points": [
+        [27.5, 23.5],
+        [33.5, 22.5],
+        [36.5, 26.5],
+        [32, 29],
+        [27, 27.5]
+      ],
+      "color": "$rockDark",
+      "outlineColor": "$outline",
+      "outlineThickness": 0.9
+    },
+    {
+      "kind": "ellipse",
+      "x": 16,
+      "y": 26,
+      "rx": 11.2,
+      "ry": 4.0,
+      "color": "$rockBase",
+      "outlineColor": "$outline",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "ellipse",
+      "x": 16,
+      "y": 26,
+      "rx": 8.0,
+      "ry": 2.5,
+      "color": "$rockDark"
+    },
+    {
+      "kind": "ellipse",
+      "x": 6.5,
+      "y": 27.2,
+      "rx": 2.2,
+      "ry": 1.2,
+      "color": "$rockHi",
+      "outlineColor": "$outline",
+      "outlineThickness": 0.7
+    },
+    {
+      "kind": "ellipse",
+      "x": 26,
+      "y": 27.5,
+      "rx": 2.0,
+      "ry": 1.1,
+      "color": "$rockHi",
+      "outlineColor": "$outline",
+      "outlineThickness": 0.7
+    },
+    {
+      "kind": "rect",
+      "x": 10.5,
+      "y": -6,
+      "w": 2.4,
+      "h": 32,
+      "color": "$rail",
+      "outlineColor": "$outline",
+      "outlineThickness": 0.8
+    },
+    {
+      "kind": "rect",
+      "x": 19.1,
+      "y": -6,
+      "w": 2.4,
+      "h": 32,
+      "color": "$railDark",
+      "outlineColor": "$outline",
+      "outlineThickness": 0.8
+    },
+    {
+      "kind": "rect",
+      "x": 12.2,
+      "y": -2.5,
+      "w": 7.6,
+      "h": 1.8,
+      "color": "$rung",
+      "outlineColor": "$outline",
+      "outlineThickness": 0.6
+    },
+    {
+      "kind": "rect",
+      "x": 12.2,
+      "y": 3,
+      "w": 7.6,
+      "h": 1.8,
+      "color": "$rung",
+      "outlineColor": "$outline",
+      "outlineThickness": 0.6
+    },
+    {
+      "kind": "rect",
+      "x": 12.2,
+      "y": 8.5,
+      "w": 7.6,
+      "h": 1.8,
+      "color": "$rung",
+      "outlineColor": "$outline",
+      "outlineThickness": 0.6
+    },
+    {
+      "kind": "rect",
+      "x": 12.2,
+      "y": 14,
+      "w": 7.6,
+      "h": 1.8,
+      "color": "$rung",
+      "outlineColor": "$outline",
+      "outlineThickness": 0.6
+    },
+    {
+      "kind": "rect",
+      "x": 12.2,
+      "y": 19.5,
+      "w": 7.6,
+      "h": 1.8,
+      "color": "$rung",
+      "outlineColor": "$outline",
+      "outlineThickness": 0.6
+    },
+    {
+      "kind": "rect",
+      "x": 12.2,
+      "y": 24,
+      "w": 7.6,
+      "h": 1.8,
+      "color": "$rung",
+      "outlineColor": "$outline",
+      "outlineThickness": 0.6
+    }
+  ]
+}

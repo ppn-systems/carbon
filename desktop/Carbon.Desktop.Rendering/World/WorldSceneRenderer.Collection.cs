@@ -280,7 +280,7 @@ public sealed partial class WorldSceneRenderer
             return;
         }
 
-        if (chunkWorld.TryGetPropAt(tileX, tileY, out MapProp aimedProp) &&
+        if (chunkWorld.TryPeekPropAt(tileX, tileY, out MapProp aimedProp) &&
             !aimedProp.Destructibility.IsDestroyed &&
             aimedProp.Destructibility.IsDestructible)
         {

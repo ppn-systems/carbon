@@ -151,4 +151,13 @@ public enum SystemNoticeKind : byte
 
     /// <summary>The join application was withdrawn or no longer exists. Args: none.</summary>
     GuildApplicationNotFound = 47,
+
+    /// <summary>A daily bounty contract was accepted. Args: slot index, target id.</summary>
+    BountyAccepted = 48,
+
+    /// <summary>A daily bounty contract's objective is complete and ready to claim. Args: slot index, target id.</summary>
+    BountyReadyToClaim = 49,
+
+    /// <summary>A daily bounty contract reward was claimed. Args: slot index, gold reward, xp reward.</summary>
+    BountyClaimed = 50,
 }

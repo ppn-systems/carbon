@@ -40,6 +40,7 @@ internal static class VillagePrefabTemplates
         cells[((H - 1) * W) + W - 1] = VillageBuildingTemplate.PillarCell;
         VillageFurniture[] furniture =
         [
+            new(StructureKind.BountyBoard, 1, 0, StructureRotation.North),
             new(StructureKind.Campfire, 2, 1, StructureRotation.North),
             new(StructureKind.WoodTable, 1, 3, StructureRotation.North),
             new(StructureKind.WoodTable, 3, 3, StructureRotation.North),

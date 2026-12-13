@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System.Runtime.InteropServices;
 using Carbon.Maps.Props;
 
 namespace Carbon.Maps.Building.Structures;
@@ -9,6 +10,7 @@ namespace Carbon.Maps.Building.Structures;
 /// Integrates destructibility, autotiling connectivity, collision, and 3-layer architecture.
 /// Zero heap allocations.
 /// </summary>
+[StructLayout(LayoutKind.Auto)]
 public readonly record struct StructureTile(
     StructureKind Type,
     StructureMaterial Material,
@@ -17,7 +19,8 @@ public readonly record struct StructureTile(
     DoorState DoorState,
     WallConnectivityMask Connectivity,
     bool HasRoof,
-    float MoveSpeedMultiplier)
+    float MoveSpeedMultiplier,
+    StructurePassability Passability = StructurePassability.Impassable)
 {
     /// <summary>
     /// Gets an empty structure tile.
@@ -33,7 +36,7 @@ public readonly record struct StructureTile(
     /// Gets a value indicating whether this structure acts as an impassable physical collision obstacle on Layer 2.
     /// </summary>
     public bool IsSolid =>
-        this.Type is not (StructureKind.WoodFence or StructureKind.Barricade or StructureKind.SpikeTrap) &&
+        this.Passability == StructurePassability.Impassable &&
         this.Category switch
         {
             StructureCategory.Wall => !this.Destructibility.IsDestroyed,
@@ -77,25 +80,25 @@ public readonly record struct StructureTile(
     /// <param name="damage">Damage amount inflicted.</param>
     /// <returns>A new <see cref="StructureTile"/> instance with updated health.</returns>
     public StructureTile ApplyDamage(float damage) =>
-        new(this.Type, this.Material, this.Category, this.Destructibility.ApplyDamage(damage), this.DoorState, this.Connectivity, this.HasRoof, this.MoveSpeedMultiplier);
+        new(this.Type, this.Material, this.Category, this.Destructibility.ApplyDamage(damage), this.DoorState, this.Connectivity, this.HasRoof, this.MoveSpeedMultiplier, this.Passability);
 
     /// <summary>
     /// Produces a copy with updated cardinal connectivity flags.
     /// </summary>
     public StructureTile WithConnectivity(WallConnectivityMask connectivity) =>
-        new(this.Type, this.Material, this.Category, this.Destructibility, this.DoorState, connectivity, this.HasRoof, this.MoveSpeedMultiplier);
+        new(this.Type, this.Material, this.Category, this.Destructibility, this.DoorState, connectivity, this.HasRoof, this.MoveSpeedMultiplier, this.Passability);
 
     /// <summary>
     /// Produces a copy with toggled door operational state (Open/Closed).
     /// </summary>
     public StructureTile WithDoorState(DoorState state) =>
-        new(this.Type, this.Material, this.Category, this.Destructibility, state, this.Connectivity, this.HasRoof, this.MoveSpeedMultiplier);
+        new(this.Type, this.Material, this.Category, this.Destructibility, state, this.Connectivity, this.HasRoof, this.MoveSpeedMultiplier, this.Passability);
 
     /// <summary>
     /// Produces a copy with updated overhead roof coverage status.
     /// </summary>
     public StructureTile WithRoof(bool hasRoof) =>
-        new(this.Type, this.Material, this.Category, this.Destructibility, this.DoorState, this.Connectivity, hasRoof, this.MoveSpeedMultiplier);
+        new(this.Type, this.Material, this.Category, this.Destructibility, this.DoorState, this.Connectivity, hasRoof, this.MoveSpeedMultiplier, this.Passability);
 
     /// <summary>
     /// Creates a constructible wall blueprint instance.
@@ -112,8 +115,8 @@ public readonly record struct StructureTile(
     /// <summary>
     /// Creates a constructible floor planking / tiling instance.
     /// </summary>
-    public static StructureTile CreateFloor(StructureKind type, StructureMaterial material, float moveSpeedMultiplier = 1.15f) =>
-        new(type, material, StructureCategory.Floor, PropDestructibility.Create(50f, 0), DoorState.Closed, WallConnectivityMask.None, false, moveSpeedMultiplier);
+    public static StructureTile CreateFloor(StructureKind type, StructureMaterial material, float moveSpeedMultiplier = 1.15f, StructurePassability passability = StructurePassability.Impassable) =>
+        new(type, material, StructureCategory.Floor, PropDestructibility.Create(50f, 0), DoorState.Closed, WallConnectivityMask.None, false, moveSpeedMultiplier, passability);
 
     /// <summary>
     /// Creates a constructible roof pillar support column instance.
@@ -130,6 +133,6 @@ public readonly record struct StructureTile(
     /// <summary>
     /// Creates a furniture or defense tile instance (e.g. chest, bed, barricade, spike trap).
     /// </summary>
-    public static StructureTile CreateFurniture(StructureKind type, StructureMaterial material, float durability = 80f, byte harvestTier = 1, float moveSpeedMultiplier = 0f) =>
-        new(type, material, StructureCategory.Furniture, PropDestructibility.Create(durability, harvestTier), DoorState.Closed, WallConnectivityMask.None, false, moveSpeedMultiplier);
+    public static StructureTile CreateFurniture(StructureKind type, StructureMaterial material, float durability = 80f, byte harvestTier = 1, float moveSpeedMultiplier = 0f, StructurePassability passability = StructurePassability.Impassable) =>
+        new(type, material, StructureCategory.Furniture, PropDestructibility.Create(durability, harvestTier), DoorState.Closed, WallConnectivityMask.None, false, moveSpeedMultiplier, passability);
 }

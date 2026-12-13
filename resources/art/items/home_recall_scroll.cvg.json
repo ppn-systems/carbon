@@ -1,0 +1,106 @@
+{
+  "schemaVersion": 1,
+  "itemId": 362,
+  "id": "home_recall_scroll",
+  "displayName": "Home Recall Scroll",
+  "tier": 2,
+  "categoryLabel": "Fast Travel",
+  "accentColor": "#22D3EE",
+  "gripX": 0.0,
+  "gripY": 0.0,
+  "restAngleDeg": 0.0,
+  "worldScale": 0.72,
+  "palette": {},
+  "heldVisible": false,
+  "shapes": [
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [-6.0, -6.8],
+        [6.0, -6.8],
+        [6.0, 6.8],
+        [-6.0, 6.8]
+      ],
+      "color": "#F1E4C3",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [-5.2, -5.8],
+        [0.8, -5.8],
+        [-5.2, 0.2]
+      ],
+      "color": "#FFFFFF"
+    },
+    {
+      "kind": "capsule",
+      "bone": "root",
+      "facing": "any",
+      "x": -7.4,
+      "y": -7.2,
+      "x2": 7.4,
+      "y2": -7.2,
+      "thickness": 2.6,
+      "color": "#D9BE8A",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "capsule",
+      "bone": "root",
+      "facing": "any",
+      "x": -7.4,
+      "y": 7.2,
+      "x2": 7.4,
+      "y2": 7.2,
+      "thickness": 2.6,
+      "color": "#C9A66A",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [-6.6, -1.0],
+        [6.6, -1.0],
+        [6.6, 1.0],
+        [-6.6, 1.0]
+      ],
+      "color": "#0891B2",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 0.9
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [0.0, -3.2],
+        [2.8, 0.0],
+        [0.0, 3.2],
+        [-2.8, 0.0]
+      ],
+      "color": "#22D3EE",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 0.9
+    },
+    {
+      "kind": "ellipse",
+      "bone": "root",
+      "facing": "any",
+      "x": 0.0,
+      "y": 0.0,
+      "rx": 0.9,
+      "ry": 0.9,
+      "color": "#ECFEFF"
+    }
+  ]
+}

@@ -41,6 +41,7 @@ public sealed class CombatCommands
         new DelegateSlashCommand(new CommandDescriptor("feed", [], "/feed [player]", CommandPermissions.Feed), this.ExecuteFeedAsync),
         new DelegateSlashCommand(new CommandDescriptor("effect", [], "/effect [player] <clear|effect> [seconds] [level]", CommandPermissions.Effect), this.ExecuteEffectAsync),
         new DelegateSlashCommand(new CommandDescriptor("god", [], "/god [player] [on|off]", CommandPermissions.God), this.ExecuteGodAsync),
+        new DelegateSlashCommand(new CommandDescriptor("gamemode", ["gm"], "/gamemode <survival|creative> [player]", CommandPermissions.GameMode), this.ExecuteGameModeAsync),
     ];
 
     private async Task<CommandOutcome> ExecuteSummonAsync(CommandInvocation invocation, CancellationToken ct)
@@ -378,6 +379,61 @@ public sealed class CombatCommands
 
                 return res.Status == OpStatus.Ok
                     ? CommandOutcome.Ok(CommandFeedbackCode.GodModeToggled, res.Arg0, res.Flag ? CommandFeedbackTokens.On : CommandFeedbackTokens.Off)
+                    : WorldFailureMapper.Map(res, target.Name);
+            },
+            ct).ConfigureAwait(false);
+    }
+
+    private async Task<CommandOutcome> ExecuteGameModeAsync(CommandInvocation invocation, CancellationToken ct)
+    {
+        if (invocation.Args.Length < 1)
+        {
+            return CommandOutcome.Fail(CommandFeedbackCode.InvalidSyntax, "/gamemode <survival|creative> [player]");
+        }
+
+        bool creative;
+        string rawMode = invocation.Args[0];
+        if (string.Equals(rawMode, "creative", StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(rawMode, "c", StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(rawMode, "1", StringComparison.Ordinal))
+        {
+            creative = true;
+        }
+        else if (string.Equals(rawMode, "survival", StringComparison.OrdinalIgnoreCase) ||
+                 string.Equals(rawMode, "s", StringComparison.OrdinalIgnoreCase) ||
+                 string.Equals(rawMode, "0", StringComparison.Ordinal))
+        {
+            creative = false;
+        }
+        else
+        {
+            return CommandOutcome.Fail(CommandFeedbackCode.InvalidArgument, rawMode, "survival|creative");
+        }
+
+        string? rawTarget = invocation.Args.Length >= 2 ? invocation.Args[1] : null;
+        CommandTargetResolver.Outcome resolved = await CommandTargetResolver.ResolvePlayersAsync(
+            invocation.Caller,
+            _roster,
+            _world,
+            rawTarget,
+            missingMeansSelf: true,
+            "/gamemode <survival|creative> [player]",
+            ct).ConfigureAwait(false);
+        if (!resolved.Succeeded)
+        {
+            return resolved.Error;
+        }
+
+        return await CommandTargetResolver.ForEachAsync(
+            resolved.Targets,
+            async (target, token) =>
+            {
+                WorldAdminOutcome res = await _world.SubmitAdminActionAsync(
+                    new WorldAdminRequest(WorldAdminActionKind.SetGameMode, invocation.Caller.ConnectionId, TargetConnectionId: target.ConnectionId, IntArg0: creative ? 1L : 0L, BoolArg: creative),
+                    ct: token).ConfigureAwait(false);
+
+                return res.Status == OpStatus.Ok
+                    ? CommandOutcome.Ok(CommandFeedbackCode.GameModeUpdated, res.Arg0, res.Flag ? CommandFeedbackTokens.Creative : CommandFeedbackTokens.Survival)
                     : WorldFailureMapper.Map(res, target.Name);
             },
             ct).ConfigureAwait(false);

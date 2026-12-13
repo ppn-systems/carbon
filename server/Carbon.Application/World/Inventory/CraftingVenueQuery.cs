@@ -38,8 +38,10 @@ internal sealed class CraftingVenueQuery
         CraftingStation.None => true,
         CraftingStation.Forge => this.IsNearForgeStation(worldPos),
         CraftingStation.Workbench => this.IsNearStructure(worldPos, StructureKind.Workbench, StructureKind.Workbench),
-        CraftingStation.Stove => this.IsNearStructure(worldPos, StructureKind.Stove, StructureKind.Campfire),
-        CraftingStation.Alchemy => _hasNearbyNpc(worldPos, StationReach.NpcPx * StationReach.NpcPx, NpcCapabilities.Shrine),
+        CraftingStation.Stove => this.IsNearStructure(worldPos, StructureKind.Stove, StructureKind.Campfire) ||
+                                 this.IsNearStructure(worldPos, StructureKind.CookingPot, StructureKind.CookingPot),
+        CraftingStation.Alchemy => _hasNearbyNpc(worldPos, StationReach.NpcPx * StationReach.NpcPx, NpcCapabilities.Shrine) ||
+                                   this.IsNearStructure(worldPos, StructureKind.AlchemyBench, StructureKind.AlchemyBench),
         CraftingStation.Furnace => false, // furnace recipes are never instant crafts: the furnace smelts them over time (ADR-053)
         _ => false,
     };

@@ -45,7 +45,7 @@ public sealed class VillageStructureCatalogTests
             }
         }
 
-        Fnv(text).Should().Be(13853002640665738019UL, "village buildings generated from the shipped structures.json");
+        Fnv(text).Should().Be(10761568899057912531UL, "village buildings generated from the shipped structures.json");
     }
 
     [Fact]
@@ -54,7 +54,7 @@ public sealed class VillageStructureCatalogTests
         StringBuilder plots = VillagePlotText(new ProceduralWorldGenerator(42UL));
 
         plots.Length.Should().BeGreaterThan(0, "seed 42 has villages within four sites of the origin");
-        Fnv(plots).Should().Be(3671442490145628219UL, "village plots generated from the shipped structures.json");
+        Fnv(plots).Should().Be(10336845725556436551UL, "village plots generated from the shipped structures.json");
     }
 
     [Fact]

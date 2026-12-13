@@ -42,6 +42,9 @@ public static class ItemOpCode
     /// <summary>Client requests destroying items in a slot permanently (ADR-020).</summary>
     public const ushort DestroyInventoryItem = 0x400C;
 
+    /// <summary>Client requests spawning, setting, or clearing inventory items in Creative Mode (ADR-078).</summary>
+    public const ushort CreativeSpawnItem = 0x400D;
+
     // ── S2C: Server → Client stream (0x4020–0x402F) ─────────────────────────
 
     /// <summary>Streamed inventory slot entry answering <see cref="InventoryRequest"/>.</summary>
@@ -152,4 +155,12 @@ public static class ItemOpCode
 
     /// <summary>S2C: a chest's occupied slots and capacity, sent to the players watching it whenever it changes.</summary>
     public const ushort ChestStatus = 0x40D4;
+
+    // ── Bounty board (0x40E0–0x40E7, ADR-077) ──────────────────────────────
+
+    /// <summary>C2S: query, accept, claim, or abandon a daily bounty contract; answered with <see cref="BountyStatus"/>.</summary>
+    public const ushort BountyAction = 0x40E0;
+
+    /// <summary>S2C: the player's daily bounty board contracts and progress.</summary>
+    public const ushort BountyStatus = 0x40E4;
 }

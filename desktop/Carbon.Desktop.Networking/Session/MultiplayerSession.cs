@@ -24,7 +24,9 @@ using Carbon.Desktop.Abstractions.World.Combat;
 using Carbon.Desktop.Abstractions.World.PlayerTrade;
 using Carbon.Desktop.Abstractions.World.Smelting;
 using Carbon.Desktop.Abstractions.World.Storage;
+using Carbon.Desktop.Abstractions.World.Bounties;
 using Carbon.Desktop.Abstractions.World.Trading;
+using Carbon.Desktop.Networking.Bounties;
 using Carbon.Desktop.Networking.Chat;
 using Carbon.Desktop.Networking.Social;
 using Carbon.Desktop.Networking.Commerce;
@@ -93,6 +95,7 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
     private readonly RepairSession _repair;
     private readonly FurnaceSession _furnace;
     private readonly ChestSession _chest;
+    private readonly BountySession _bounties;
     private readonly PlayerTradeSession _playerTrade;
 
     private readonly ChatSession _chat;
@@ -120,6 +123,8 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
     private ChunkWorld2D? _lastStreamedChunkWorld;
     private int _lastStreamedChunkX;
     private int _lastStreamedChunkY;
+    private Carbon.Maps.Caverns.CavePortalStreamer? _cavePortals;
+    private readonly HashSet<long> _touchedCaveChunksScratch = new(4);
 
     private Guid _activeCharacterId;
     private string _activeCharacterName = string.Empty;
@@ -148,7 +153,9 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
     private Vector2 _localFacingDir = new(0f, 1f);
     private float _localHitFlashTimer;
     private float _damageVignetteTimer;
-    private LocalStatusEffect[] _localStatusEffects = [];
+    private volatile LocalStatusEffect[] _localStatusEffects = [];
+    private volatile bool _isWorldReady;
+    private volatile ItemSlot[] _publishedSlots = new ItemSlot[PlayerInventoryLayout.TotalCapacity];
     private volatile StatusEffectCatalog _statusEffectDefinitions = StatusEffectCatalog.Empty;
     private volatile string[] _knownWorldIds = LoadEmbeddedWorldIds();
     private ActionState _currentAction = ActionState.None;
@@ -179,6 +186,12 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
 
     /// <inheritdoc/>
     public IChestSession Storage => _chest;
+
+    /// <inheritdoc/>
+    public BountyBoardView BountyBoard => _bounties.CurrentView;
+
+    /// <inheritdoc/>
+    public IBountySession Bounties => _bounties;
 
     /// <inheritdoc/>
     public IPlayerTradeSession PlayerTrade => _playerTrade;
@@ -218,6 +231,7 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
         _playerTrade = new PlayerTradeSession(() => this.IsReady ? _connection.Tcp : null);
         _furnace = new FurnaceSession(() => this.IsReady ? _connection.Tcp : null);
         _chest = new ChestSession(() => this.IsReady ? _connection.Tcp : null);
+        _bounties = new BountySession(() => this.IsReady ? _connection.Tcp : null);
         _chat = new ChatSession(() => this.IsReady ? _connection.Tcp : null);
         _social = new SocialSession(() => this.IsReady ? _connection.Tcp : null);
         _commands = new GameplayCommandSender(this);
@@ -328,6 +342,9 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
 
     /// <inheritdoc/>
     public CharacterTraits LocalCharacterTraits => _local.Traits;
+
+    /// <inheritdoc/>
+    public bool IsCreativeBuildMode => (_local.Traits & CharacterTraits.CreativeMode) != 0;
 
     /// <inheritdoc/>
     public CharacterSkillMask LocalUnlockedSkillMask
@@ -478,6 +495,27 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
 
     /// <inheritdoc/>
     public uint EnchantResultSerial => _forge.EnchantResultSerial;
+
+    /// <inheritdoc/>
+    public ItemSlot GetInventorySlot(int slotIndex)
+    {
+        ItemSlot[] slots = _publishedSlots;
+        return (uint)slotIndex < (uint)slots.Length ? slots[slotIndex] : ItemSlot.Empty;
+    }
+
+    private void PublishInventorySlotsLocked()
+    {
+        ItemSlot[] snapshot = new ItemSlot[_inventory.Capacity];
+        _inventory.Slots.CopyTo(snapshot);
+        _publishedSlots = snapshot;
+    }
+
+    private void RefreshWorldReadyLocked()
+    {
+        _isWorldReady = _world.ChunkWorld is not null &&
+                        _world.Simulation is not null &&
+                        _world.Simulation.Entities.IsAlive(_localPlayer);
+    }
 
     /// <inheritdoc/>
     public void CopyInventorySlots(Span<ItemSlot> destination)
@@ -711,16 +749,9 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
     public bool IsUdpActive => _connection.IsUdpActive;
 
     /// <inheritdoc/>
-    public bool IsReady
-    {
-        get
-        {
-            lock (_world.Gate)
-            {
-                return _world.ChunkWorld is not null && _world.Simulation is not null && _world.Simulation.Entities.IsAlive(_localPlayer);
-            }
-        }
-    }
+    public bool IsReady =>
+        _isWorldReady ||
+        (_world.ChunkWorld is not null && _world.Simulation is not null && _localPlayer.IsValid);
 
     /// <inheritdoc/>
     public ChunkWorld2D? TryGetChunkWorld()
@@ -887,13 +918,20 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
     /// </summary>
     private void AgePerishableSlotsLocked(float dt)
     {
+        bool changed = false;
         for (int i = 0; i < _inventory.Capacity; i++)
         {
             ItemSlot slot = _inventory.GetSlot(i);
             if (slot.IsPerishable)
             {
                 _inventory.SetSlot(i, slot with { FreshnessSeconds = MathF.Max(MinLocalFreshnessSeconds, slot.FreshnessSeconds - dt) });
+                changed = true;
             }
+        }
+
+        if (changed)
+        {
+            this.PublishInventorySlotsLocked();
         }
     }
 
@@ -1003,11 +1041,18 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
                     float driftSq = Vector2.DistanceSquared(tr.Position, _pendingServerReconcile);
                     if (driftSq > (_tileSize * _tileSize * 4f))
                     {
+                        tr.Position = _pendingServerReconcile;
+                        _visualOffset = Vector2.Zero;
                         _world.Simulation.EnqueueCommand(SimulationCommand.Teleport(_localPlayer, _pendingServerReconcile));
                     }
                 }
 
                 _hasServerReconcile = false;
+                if (((_local.Traits & CharacterTraits.CreativeMode) != 0) &&
+                    ((_local.Traits & CharacterTraits.CreativeFlying) != 0))
+                {
+                    this.SyncLocalPlayerCreativePhysicsLocked();
+                }
             }
 
             float statusMoveScale = this.GetLocalStatusMoveScale();
@@ -1015,9 +1060,14 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
             bool isMoving = !movementLocked && moveDir.LengthSquared() > 0.001f;
             bool canSprint = this.PredictStaminaTick(fdt, sprint && isMoving, isMoving);
             this.ComputePredictedMovementAndMana(out float moveSpeedMultiplier, out float manaRegenPerSecond);
+            bool isCreativeFlying = ((_local.Traits & CharacterTraits.CreativeMode) != 0) &&
+                                    ((_local.Traits & CharacterTraits.CreativeFlying) != 0);
+            float baseMoveSpeed = isCreativeFlying
+                ? MovementSystem.SprintSpeed * (canSprint ? CreativeColliders.FlightSprintMultiplier : CreativeColliders.FlightSpeedMultiplier)
+                : (canSprint ? MovementSystem.SprintSpeed : MovementSystem.BaseWalkSpeed);
             float speed = movementLocked
                 ? 0f
-                : (canSprint ? MovementSystem.SprintSpeed : MovementSystem.BaseWalkSpeed)
+                : baseMoveSpeed
                     * moveSpeedMultiplier
                     * statusMoveScale;
 
@@ -1094,10 +1144,7 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
             int chunkY = Chunk2D.ToChunkCoord((int)MathF.Floor(pos.Y / _tileSize));
             if (!ReferenceEquals(_lastStreamedChunkWorld, chunkWorld) || _lastStreamedChunkX != chunkX || _lastStreamedChunkY != chunkY)
             {
-                chunkWorld.UpdateAroundPosition(pos, chunkRadius: 4, evictionRadius: 7);
-                _lastStreamedChunkWorld = chunkWorld;
-                _lastStreamedChunkX = chunkX;
-                _lastStreamedChunkY = chunkY;
+                this.StreamAndMaterializeAroundLocked(chunkWorld, pos, chunkRadius: 4, evictionRadius: 7);
             }
 
             this.RequestMissingChunkDeltasAround(pos);
@@ -1235,14 +1282,18 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
             _strikeImpactEvents.Clear();
             _itemBreakEvents.Clear();
             _world.DirtyChunks.Clear();
+            _cavePortals = null;
+            _lastStreamedChunkWorld = null;
             _hudNotifications.Clear();
             _inventory.Clear();
+            this.PublishInventorySlotsLocked();
             _inventoryLoaded = false;
             _reconciler.Clear();
             _world.ChunkWorld = null;
             _construction.ClearLocked();
             _world.Simulation = null;
             _localPlayer = Entity.Null;
+            _isWorldReady = false;
             _localNetworkId = 0UL;
             _world.Seed = 0UL;
             _hasServerReconcile = false;

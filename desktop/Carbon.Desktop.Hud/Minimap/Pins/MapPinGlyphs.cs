@@ -33,6 +33,11 @@ internal static class MapPinGlyphs
     private static readonly ColorRgba s_desertVillage = new(234, 128, 40, 255);
     private static readonly ColorRgba s_snowVillage = new(147, 197, 253, 255);
     private static readonly ColorRgba s_swampVillage = new(132, 204, 22, 255);
+    private static readonly ColorRgba s_caveStoneColor = new(148, 163, 184, 255);
+    private static readonly ColorRgba s_caveVoidColor = new(15, 23, 42, 255);
+    private static readonly ColorRgba s_caveLanternColor = new(251, 146, 60, 255);
+    private static readonly ColorRgba s_caveExitColor = new(56, 189, 248, 255);
+    private static readonly ColorRgba s_caveExitCore = new(224, 242, 254, 255);
 
     /// <summary>Gets the primary accent color for <paramref name="icon"/>.</summary>
     public static ColorRgba GetPinColor(MapPinIconKind icon) => icon switch
@@ -123,18 +128,56 @@ internal static class MapPinGlyphs
         batch.FillCircle(center, MathF.Max(1.3f, radius * 0.30f), s_bossRim, 8);
     }
 
-    /// <summary>Gets the roof colour of a village marker by settlement style.</summary>
-    public static ColorRgba GetVillageColor(PointOfInterestKind type) => type switch
+    /// <summary>Draws a Cave Entrance arch landmark with a warm lantern glow inside the dark portal.</summary>
+    public static void DrawCaveEntranceMarker(GeometryBatch batch, Vector2 center, float radius)
     {
-        PointOfInterestKind.DesertVillage => s_desertVillage,
-        PointOfInterestKind.SnowVillage => s_snowVillage,
-        PointOfInterestKind.SwampVillage => s_swampVillage,
-        PointOfInterestKind.None or PointOfInterestKind.RiverVillage or PointOfInterestKind.MountainShrine => s_temperateVillage,
-        _ => s_temperateVillage,
+        float r = radius;
+        RectangleF baseOut = new(center.X - r - 1.2f, center.Y - (r * 0.1f), (r * 2f) + 2.4f, (r * 0.9f) + 1.3f);
+        batch.FillCircle(new Vector2(center.X, center.Y - (r * 0.1f)), r + 1.2f, s_outline, 12);
+        batch.FillRectangle(in baseOut, s_outline);
+
+        RectangleF stoneBase = new(center.X - r, center.Y - (r * 0.1f), r * 2f, r * 0.85f);
+        batch.FillCircle(new Vector2(center.X, center.Y - (r * 0.1f)), r, s_caveStoneColor, 12);
+        batch.FillRectangle(in stoneBase, s_caveStoneColor);
+
+        float innerR = r * 0.62f;
+        RectangleF mouth = new(center.X - innerR, center.Y + (r * 0.05f), innerR * 2f, r * 0.7f);
+        batch.FillCircle(new Vector2(center.X, center.Y + (r * 0.05f)), innerR, s_caveVoidColor, 10);
+        batch.FillRectangle(in mouth, s_caveVoidColor);
+
+        batch.FillCircle(new Vector2(center.X, center.Y + (r * 0.25f)), MathF.Max(1.2f, r * 0.26f), s_caveLanternColor, 8);
+    }
+
+    /// <summary>Draws a Cave Exit daylight beacon landmark with an upward ascent chevron.</summary>
+    public static void DrawCaveExitMarker(GeometryBatch batch, Vector2 center, float radius)
+    {
+        batch.DrawCircle(center, radius + 1.8f, s_caveExitColor with { A = 190 }, 12, 1.2f);
+        DrawDiamond(batch, center, radius, radius * 1.05f, s_caveExitColor, s_outline);
+        Vector2 top = new(center.X, center.Y - (radius * 0.56f));
+        Vector2 left = new(center.X - (radius * 0.45f), center.Y + (radius * 0.25f));
+        Vector2 right = new(center.X + (radius * 0.45f), center.Y + (radius * 0.25f));
+        batch.FillTriangle(top, left, right, s_caveExitCore);
+    }
+
+    /// <summary>Gets the roof colour of a village marker by settlement style.</summary>
+    public static ColorRgba GetVillageColor(PointOfInterestKind type) =>
+        GetVillageColor(MapLandmarkMapper.FromPointOfInterest(type));
+
+    /// <summary>Gets the roof colour of a village marker by landmark kind.</summary>
+    public static ColorRgba GetVillageColor(MapLandmarkKind type) => type switch
+    {
+        MapLandmarkKind.DesertVillage => s_desertVillage,
+        MapLandmarkKind.SnowVillage => s_snowVillage,
+        MapLandmarkKind.SwampVillage => s_swampVillage,
+        MapLandmarkKind.None or MapLandmarkKind.RiverVillage or MapLandmarkKind.MountainShrine or MapLandmarkKind.CaveEntrance or MapLandmarkKind.CaveExit or _ => s_temperateVillage,
     };
 
     /// <summary>Draws a village marker: a small house tinted by settlement style.</summary>
     public static void DrawVillageMarker(GeometryBatch batch, Vector2 center, float radius, PointOfInterestKind type) =>
+        DrawHomePin(batch, center, radius, GetVillageColor(type));
+
+    /// <summary>Draws a village marker: a small house tinted by landmark kind.</summary>
+    public static void DrawVillageMarker(GeometryBatch batch, Vector2 center, float radius, MapLandmarkKind type) =>
         DrawHomePin(batch, center, radius, GetVillageColor(type));
 
     /// <summary>Draws a trader marker: a gold coin.</summary>
@@ -201,6 +244,12 @@ internal static class MapPinGlyphs
                 break;
             case MinimapIconKind.MonsterElite:
                 DrawEliteMarker(batch, position, 3.3f * scale);
+                break;
+            case MinimapIconKind.CaveEntrance:
+                DrawCaveEntranceMarker(batch, position, 4.6f * scale);
+                break;
+            case MinimapIconKind.CaveExit:
+                DrawCaveExitMarker(batch, position, 4.8f * scale);
                 break;
             case MinimapIconKind.Monster:
             default:

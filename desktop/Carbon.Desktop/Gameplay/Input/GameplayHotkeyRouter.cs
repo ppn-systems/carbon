@@ -68,6 +68,10 @@ internal sealed class GameplayHotkeyRouter
             {
                 _hud.InventoryDialog.Close();
             }
+            else if (_state.IsCreativeSearchCapturingText)
+            {
+                _state.CreativeCatalog.SearchInput.IsFocused = false;
+            }
             else if (_hud.Input.CloseStatusEffectDetails())
             {
                 // ADR-029: Esc closes the status effect details first.

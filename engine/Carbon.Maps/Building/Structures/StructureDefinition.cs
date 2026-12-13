@@ -93,6 +93,9 @@ public sealed class StructureDefinition
     /// <summary>Gets a value indicating whether this structure may be built on shallow water as a bridge.</summary>
     public bool IsBridge { get; init; }
 
+    /// <summary>Gets a value indicating whether players are allowed to place blueprints for this structure.</summary>
+    public bool Buildable { get; init; } = true;
+
     /// <summary>Gets a value indicating whether the completed structure blocks movement.</summary>
     public bool IsSolid =>
         this.Passability == StructurePassability.Impassable &&
@@ -134,15 +137,15 @@ public sealed class StructureDefinition
     /// <returns>The structure tile at full hit points.</returns>
     public StructureTile CreateTile() => this.Category switch
     {
-        StructureCategory.Wall => StructureTile.CreateWall(this.Type, this.Material, this.HitPoints, this.ToolTier),
-        StructureCategory.Door => StructureTile.CreateDoor(this.Type, this.Material, this.HitPoints, this.ToolTier),
-        StructureCategory.Floor => StructureTile.CreateFloor(this.Type, this.Material, this.MoveSpeedMultiplier) with
+        StructureCategory.Wall => StructureTile.CreateWall(this.Type, this.Material, this.HitPoints, this.ToolTier) with { Passability = this.Passability },
+        StructureCategory.Door => StructureTile.CreateDoor(this.Type, this.Material, this.HitPoints, this.ToolTier) with { Passability = this.Passability },
+        StructureCategory.Floor => StructureTile.CreateFloor(this.Type, this.Material, this.MoveSpeedMultiplier, this.Passability) with
         {
             Destructibility = Props.PropDestructibility.Create(this.HitPoints, this.ToolTier)
         },
-        StructureCategory.Pillar => StructureTile.CreatePillar(this.Material, this.HitPoints),
-        StructureCategory.Station => StructureTile.CreateStation(this.Type, this.Material, this.HitPoints, this.ToolTier),
-        StructureCategory.Furniture => StructureTile.CreateFurniture(this.Type, this.Material, this.HitPoints, this.ToolTier, this.MoveSpeedMultiplier),
+        StructureCategory.Pillar => StructureTile.CreatePillar(this.Material, this.HitPoints) with { Passability = this.Passability },
+        StructureCategory.Station => StructureTile.CreateStation(this.Type, this.Material, this.HitPoints, this.ToolTier) with { Passability = this.Passability },
+        StructureCategory.Furniture => StructureTile.CreateFurniture(this.Type, this.Material, this.HitPoints, this.ToolTier, this.MoveSpeedMultiplier, this.Passability),
         StructureCategory.None => StructureTile.Empty,
         _ => throw new InvalidOperationException($"Unsupported structure category {this.Category}.")
     };

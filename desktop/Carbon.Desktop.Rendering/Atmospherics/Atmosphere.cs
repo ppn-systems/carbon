@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Numerics;
 using System.Runtime.InteropServices;
+using Carbon.Contracts.Common;
 using Carbon.Contracts.Maps;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
@@ -37,6 +38,9 @@ internal sealed class Atmosphere
     private static readonly ColorRgba s_fireflyNormal = new(214, 240, 120);
     private static readonly ColorRgba s_fireflyBlood = new(244, 72, 72);
     private static readonly Vector3 s_newMoonAmbient = new(0.055f, 0.065f, 0.115f);
+    private static readonly Vector3 s_dungeonAmbient = new(0.045f, 0.052f, 0.082f);
+    private static readonly Vector3 s_nightVisionDungeonAmbient = new(0.58f, 0.62f, 0.70f);
+    private static readonly Vector3 s_nightVisionOverworldFloor = new(0.52f, 0.52f, 0.52f);
     private static readonly Vector3 s_fullMoonAmbient = new(0.26f, 0.31f, 0.48f);
     private static readonly Vector3 s_bloodMoonAmbient = new(0.27f, 0.08f, 0.10f);
     private static readonly Vector3 s_bloodWarningTint = new(1.12f, 0.72f, 0.68f);
@@ -90,6 +94,23 @@ internal sealed class Atmosphere
     private float _targetEffectiveMoon = 1f;
     private float _targetBloodMoon;
     private float _targetBloodWarning;
+    private WorldKind _worldKind = WorldKind.Overworld;
+
+    /// <summary>Gets whether the local player currently has night vision (<c>effectId == 18</c>) active.</summary>
+    public bool NightVisionActive { get; private set; }
+
+    /// <summary>Updates whether night vision (<c>effectId == 18</c>) is active for ambient lifting.</summary>
+    public void SetNightVision(bool active) => this.NightVisionActive = active;
+
+    /// <summary>Sets the active world kind so dungeon zones lock into perpetual subterranean darkness (ADR-076).</summary>
+    public void SetWorldKind(WorldKind kind)
+    {
+        if (_worldKind != kind)
+        {
+            _worldKind = kind;
+            _visualInitialized = false;
+        }
+    }
 
     /// <summary>Gets the current hour of day (0..24).</summary>
     public float Hour { get; private set; }
@@ -184,6 +205,29 @@ internal sealed class Atmosphere
             this.Hour = (this.Hour + (dt * 24f / this.DayLength)) % 24f;
         }
 
+        if (_worldKind == WorldKind.Dungeon)
+        {
+            _lightningFlash = 0f;
+            _targetRain = 0f;
+            _targetNightDepth = 1f;
+            _targetEffectiveMoon = 0f;
+            _targetBloodMoon = 0f;
+            _targetBloodWarning = 0f;
+            _targetAmbient = this.NightVisionActive ? s_nightVisionDungeonAmbient : s_dungeonAmbient;
+
+            if (!_visualInitialized)
+            {
+                this.SnapVisuals();
+                _visualInitialized = true;
+            }
+            else if (dt > 0f)
+            {
+                this.SmoothVisuals(dt);
+            }
+
+            return;
+        }
+
         // Weather: a slow, smooth cycle; showers take about a quarter of the time (skip trig when overridden).
         float rain;
         if (_forcedRain is bool forcedRain)
@@ -237,6 +281,11 @@ internal sealed class Atmosphere
         if (_lightningFlash > 0.01f)
         {
             light = Vector3.Lerp(light, new Vector3(1.1f, 1.15f, 1.25f), Math.Clamp(_lightningFlash * 0.65f, 0f, 1f));
+        }
+
+        if (this.NightVisionActive)
+        {
+            light = Vector3.Max(light, s_nightVisionOverworldFloor);
         }
 
         _targetAmbient = light;
@@ -465,6 +514,25 @@ internal sealed class Atmosphere
         {
             lights.Add(new PointLight(player + s_lanternOffset, LanternRadius, s_lantern, LanternIntensity * this.Night));
         }
+    }
+
+    /// <summary>
+    /// Adds the player's resolved lantern, held torch, accessory lantern, or night-vision light at
+    /// <paramref name="player"/> using <paramref name="profile"/>.
+    /// </summary>
+    public void CollectPlayerLantern(List<PointLight> lights, Vector2 player, in PlayerLightProfile profile)
+    {
+        ArgumentNullException.ThrowIfNull(lights);
+        if (this.Night <= 0.05f && profile.Radius <= LanternRadius)
+        {
+            return;
+        }
+
+        float flicker = profile.Flicker
+            ? 0.94f + (0.06f * MathF.Sin(_anim * 11.5f)) + (0.03f * MathF.Cos(_anim * 17.3f))
+            : 1f;
+        float strength = profile.Radius > LanternRadius ? profile.Intensity : profile.Intensity * this.Night;
+        lights.Add(new PointLight(player + s_lanternOffset, profile.Radius * flicker, profile.Color, strength * flicker));
     }
 
     private static void DrawGlows(GeometryBatch batch, List<PointLight> lights, float strength, float outerShare, float coreShare)

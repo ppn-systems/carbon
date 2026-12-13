@@ -1,0 +1,346 @@
+{
+  "schemaVersion": 2,
+  "structureType": 27,
+  "id": "cave_entrance",
+  "displayName": "Cave Entrance",
+  "palette": {
+    "rockBase": "#575C68",
+    "rockDark": "#353944",
+    "rockDeep": "#252831",
+    "rockHi": "#7D8596",
+    "rockWarm": "#6A5E56",
+    "outline": "#14161D",
+    "fissure": "#1D2028",
+    "void": "#050609",
+    "voidMid": "#0B0D13",
+    "step": "#222630",
+    "stepHi": "#373D4C",
+    "timber": "#6B4423",
+    "timberHi": "#8C5A30",
+    "iron": "#3B4252",
+    "lantern": "#FBBF24",
+    "lanternCore": "#FEF3C7",
+    "lanternGlow": "#F59E0B42"
+  },
+  "shapes": [
+    {
+      "kind": "ellipse",
+      "x": 16,
+      "y": 29.5,
+      "rx": 24.5,
+      "ry": 4.2,
+      "color": "#00000038"
+    },
+    {
+      "kind": "ellipse",
+      "x": 16,
+      "y": 28.5,
+      "rx": 18.0,
+      "ry": 3.0,
+      "color": "#00000046"
+    },
+    {
+      "kind": "polygon",
+      "points": [
+        [-10, 27.5],
+        [-7, 23.5],
+        [-2.5, 25],
+        [-3, 29],
+        [-8.5, 29.5]
+      ],
+      "color": "$rockWarm",
+      "outlineColor": "$outline",
+      "outlineThickness": 0.9
+    },
+    {
+      "kind": "polygon",
+      "points": [
+        [34.5, 26],
+        [40.5, 24.5],
+        [43, 28],
+        [38.5, 30],
+        [34, 28.5]
+      ],
+      "color": "$rockWarm",
+      "outlineColor": "$outline",
+      "outlineThickness": 0.9
+    },
+    {
+      "kind": "ellipse",
+      "x": -9.5,
+      "y": 29.5,
+      "rx": 2.4,
+      "ry": 1.3,
+      "color": "$rockDark",
+      "outlineColor": "$outline",
+      "outlineThickness": 0.7
+    },
+    {
+      "kind": "ellipse",
+      "x": 41.5,
+      "y": 29.8,
+      "rx": 2.1,
+      "ry": 1.2,
+      "color": "$rockBase",
+      "outlineColor": "$outline",
+      "outlineThickness": 0.7
+    },
+    {
+      "kind": "polygon",
+      "points": [
+        [-7.5, 28.5],
+        [-9.5, 16],
+        [-5, 3],
+        [2, -8],
+        [12.5, -14.5],
+        [23, -12],
+        [32, -4],
+        [39.5, 9],
+        [40, 28],
+        [33.5, 30],
+        [-2, 30]
+      ],
+      "color": "$rockDark",
+      "outlineColor": "$outline",
+      "outlineThickness": 1.3
+    },
+    {
+      "kind": "polygon",
+      "points": [
+        [-5.5, 27],
+        [-6.5, 15],
+        [-2.5, 4],
+        [5.5, -5.5],
+        [14, -10.5],
+        [24.5, -8.5],
+        [33, 0],
+        [36.5, 12],
+        [36.5, 26.5],
+        [27.5, 28.5],
+        [5, 28.5]
+      ],
+      "color": "$rockBase"
+    },
+    {
+      "kind": "polygon",
+      "points": [
+        [3.5, -5],
+        [13.5, -12.5],
+        [22.5, -10.5],
+        [29.5, -3.5],
+        [25, 1],
+        [7.5, 0.5]
+      ],
+      "color": "$rockHi"
+    },
+    {
+      "kind": "polygon",
+      "points": [
+        [-9, 27.5],
+        [-10.5, 17],
+        [-5.5, 8.5],
+        [2.5, 7],
+        [5.5, 15],
+        [4.5, 28],
+        [-2.5, 29.5]
+      ],
+      "color": "$rockWarm",
+      "outlineColor": "$outline",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "polygon",
+      "points": [
+        [26.5, 28],
+        [26, 13],
+        [30, 5.5],
+        [37.5, 8],
+        [41.5, 17.5],
+        [39.5, 27.5],
+        [33, 29.5]
+      ],
+      "color": "$rockDeep",
+      "outlineColor": "$outline",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "polygon",
+      "points": [
+        [-7.5, 14.5],
+        [-4, 10],
+        [1.5, 9],
+        [3, 13],
+        [-3.5, 15.5]
+      ],
+      "color": "$rockHi"
+    },
+    {
+      "kind": "polygon",
+      "points": [
+        [29.5, 9.5],
+        [35, 9.5],
+        [38.5, 15.5],
+        [33, 16.5],
+        [28.5, 13]
+      ],
+      "color": "$rockBase"
+    },
+    {
+      "kind": "line",
+      "x": 10.5,
+      "y": -9.5,
+      "x2": 13.5,
+      "y2": -2,
+      "thickness": 1.1,
+      "color": "$fissure"
+    },
+    {
+      "kind": "line",
+      "x": 22.5,
+      "y": -7.5,
+      "x2": 20.5,
+      "y2": 0.5,
+      "thickness": 1.0,
+      "color": "$fissure"
+    },
+    {
+      "kind": "line",
+      "x": -3.5,
+      "y": 17,
+      "x2": 1.5,
+      "y2": 22.5,
+      "thickness": 0.9,
+      "color": "$fissure"
+    },
+    {
+      "kind": "polygon",
+      "points": [
+        [5.5, 28.5],
+        [5, 15],
+        [8.5, 6.5],
+        [16.5, 2.5],
+        [24.5, 6],
+        [27.5, 15],
+        [27, 28.5]
+      ],
+      "color": "$void",
+      "outlineColor": "$outline",
+      "outlineThickness": 1.2
+    },
+    {
+      "kind": "polygon",
+      "points": [
+        [7.5, 7],
+        [16.5, 3],
+        [24.5, 6.5],
+        [22, 10],
+        [10, 10.5]
+      ],
+      "color": "$rockDeep"
+    },
+    {
+      "kind": "polygon",
+      "points": [
+        [7.5, 28.5],
+        [9.5, 24.5],
+        [23, 24.5],
+        [24.5, 28.5]
+      ],
+      "color": "$step",
+      "outlineColor": "$outline",
+      "outlineThickness": 0.8
+    },
+    {
+      "kind": "rect",
+      "x": 9,
+      "y": 24.5,
+      "w": 14,
+      "h": 1.3,
+      "color": "$stepHi"
+    },
+    {
+      "kind": "polygon",
+      "points": [
+        [10, 23],
+        [11.5, 19.5],
+        [21, 19.5],
+        [22.5, 23]
+      ],
+      "color": "$voidMid"
+    },
+    {
+      "kind": "polygon",
+      "points": [
+        [12, 18],
+        [13, 15],
+        [19.5, 15],
+        [20.5, 18]
+      ],
+      "color": "#0F1219"
+    },
+    {
+      "kind": "rect",
+      "x": 5.5,
+      "y": 10.5,
+      "w": 2.6,
+      "h": 18,
+      "color": "$timber",
+      "outlineColor": "$outline",
+      "outlineThickness": 0.9
+    },
+    {
+      "kind": "rect",
+      "x": 24,
+      "y": 10.5,
+      "w": 2.6,
+      "h": 18,
+      "color": "$timber",
+      "outlineColor": "$outline",
+      "outlineThickness": 0.9
+    },
+    {
+      "kind": "rect",
+      "x": 4.8,
+      "y": 9,
+      "w": 22.6,
+      "h": 2.7,
+      "color": "$timberHi",
+      "outlineColor": "$outline",
+      "outlineThickness": 0.9
+    },
+    {
+      "kind": "rect",
+      "x": 25.5,
+      "y": 12.2,
+      "w": 3.0,
+      "h": 1.2,
+      "color": "$iron"
+    },
+    {
+      "kind": "ellipse",
+      "x": 27.8,
+      "y": 15.2,
+      "rx": 5.2,
+      "ry": 5.2,
+      "color": "$lanternGlow"
+    },
+    {
+      "kind": "rect",
+      "x": 26.3,
+      "y": 13.4,
+      "w": 3.0,
+      "h": 3.6,
+      "color": "$lantern",
+      "outlineColor": "$outline",
+      "outlineThickness": 0.7
+    },
+    {
+      "kind": "rect",
+      "x": 27.1,
+      "y": 14.3,
+      "w": 1.4,
+      "h": 1.6,
+      "color": "$lanternCore"
+    }
+  ]
+}

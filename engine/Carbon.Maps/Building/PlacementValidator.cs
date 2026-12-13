@@ -67,6 +67,11 @@ internal sealed class PlacementValidator
             return BuildOutcomeCode.UnknownStructure;
         }
 
+        if (!definition.Buildable)
+        {
+            return BuildOutcomeCode.PermissionDenied;
+        }
+
         if (rotation != StructureRotation.North && !definition.Rotatable)
         {
             return BuildOutcomeCode.RotationNotAllowed;
@@ -193,7 +198,8 @@ internal sealed class PlacementValidator
         bool hasBridgeFloor = _grid.TryGetStructure(x, y, out StructureTile bridgeCandidate) &&
             bridgeCandidate.IsOccupied &&
             !bridgeCandidate.IsDestroyed &&
-            bridgeCandidate.Type == StructureKind.WoodBridge;
+            _catalog.TryGet(bridgeCandidate.Type, out StructureDefinition bridgeDef) &&
+            bridgeDef.IsBridge;
         TerrainAffordance affordance = BuildingFoundation.GetAffordance(terrain.Biome);
         if (affordance == TerrainAffordance.None &&
             !hasBridgeFloor &&

@@ -108,9 +108,9 @@ public static class Program
             WorldId = template.WorldId,
             WorldKind = template.WorldKind,
             GeneratorKind = template.GeneratorKind,
-            WorldSeed = template.WorldId == "overworld" ? options.WorldSeed : template.WorldSeed,
+            WorldSeed = template.WorldKind != Carbon.Contracts.Common.WorldKind.TownHub ? options.WorldSeed : template.WorldSeed,
             TileSize = options.TileSize,
-            Frequency = template.WorldId == "overworld" ? options.Frequency : template.Frequency,
+            Frequency = template.WorldKind != Carbon.Contracts.Common.WorldKind.TownHub ? options.Frequency : template.Frequency,
             TickRate = options.TickRate,
             ChunkDeltaStore = stores.ChunkDeltas,
             CharacterStore = stores.Characters,
@@ -127,6 +127,7 @@ public static class Program
             Stamina = gameData.Stamina,
             Logger = logger,
             BuildPermissions = stores.BuildPermissions,
+            BountyStore = stores.Bounties,
             Skills = gameData.Skills,
             Npcs = gameData.Npcs,
         });
@@ -183,6 +184,7 @@ public static class Program
             singleplayerAllowCheats: options.Singleplayer && options.SingleplayerAllowCheats,
             ownerAccountsCsv: options.OwnerAccounts,
             privilegeSink: new TransportPrivilegeSink(transportRegistry));
+        world.ConfigureAccessPolicy(options.Singleplayer, options.SingleplayerDefaultGameMode, roleTracker, roleTracker);
 
         using AuthService authService = new(
             stores.Accounts,

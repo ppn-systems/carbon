@@ -6,6 +6,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Text;
+using Carbon.Contracts.Common;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Configuration.Ini;
 
@@ -78,7 +79,7 @@ public sealed class FileLocalWorldStore : ILocalWorldStore
     }
 
     /// <inheritdoc/>
-    public LocalWorldEntry Create(string name, ulong seed, bool allowCheats = false)
+    public LocalWorldEntry Create(string name, ulong seed, bool allowCheats = false, GameMode defaultGameMode = GameMode.Survival)
     {
         string trimmedName = NormalizeName(name);
 
@@ -98,7 +99,8 @@ public sealed class FileLocalWorldStore : ILocalWorldStore
             Path.Combine(worldDir, DatabaseFileName),
             CurrentGeneratorVersion,
             allowCheats,
-            CheatsUsed: allowCheats);
+            CheatsUsed: allowCheats,
+            DefaultGameMode: defaultGameMode);
 
         WriteMetadata(Path.Combine(worldDir, MetadataFileName), entry);
         return entry;
@@ -116,7 +118,7 @@ public sealed class FileLocalWorldStore : ILocalWorldStore
     }
 
     /// <inheritdoc/>
-    public LocalWorldEntry Update(string id, string newName, bool allowCheats)
+    public LocalWorldEntry Update(string id, string newName, bool allowCheats, GameMode? defaultGameMode = null)
     {
         string trimmedName = NormalizeName(newName);
         return this.UpdateEntry(
@@ -126,6 +128,7 @@ public sealed class FileLocalWorldStore : ILocalWorldStore
                 Name = trimmedName,
                 AllowCheats = allowCheats,
                 CheatsUsed = existing.CheatsUsed || allowCheats,
+                DefaultGameMode = !allowCheats ? existing.DefaultGameMode : (defaultGameMode ?? existing.DefaultGameMode),
             });
     }
 
@@ -232,6 +235,11 @@ public sealed class FileLocalWorldStore : ILocalWorldStore
             bool cheatsUsed = allowCheats ||
                 (doc.TryGetValue("world.cheats_used", out string usedText) && IsTruthyIniValue(usedText));
 
+            GameMode defaultGameMode = doc.TryGetValue("world.default_game_mode", out string gmText) &&
+                string.Equals(gmText.Trim(), "creative", StringComparison.OrdinalIgnoreCase)
+                ? GameMode.Creative
+                : GameMode.Survival;
+
             entry = new LocalWorldEntry(
                 id,
                 name,
@@ -242,7 +250,8 @@ public sealed class FileLocalWorldStore : ILocalWorldStore
                 Path.Combine(worldDir, DatabaseFileName),
                 genVersion,
                 allowCheats,
-                cheatsUsed);
+                cheatsUsed,
+                defaultGameMode);
             return true;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or IniFormatException or ArgumentOutOfRangeException)
@@ -265,6 +274,7 @@ public sealed class FileLocalWorldStore : ILocalWorldStore
             $"generator_version = {entry.GeneratorVersion.ToString(CultureInfo.InvariantCulture)}",
             $"allow_cheats = {(entry.AllowCheats ? "true" : "false")}",
             $"cheats_used = {(entry.CheatsUsed ? "true" : "false")}",
+            $"default_game_mode = {(entry.DefaultGameMode == GameMode.Creative ? "creative" : "survival")}",
             string.Empty);
 
         string temp = iniPath + ".tmp";

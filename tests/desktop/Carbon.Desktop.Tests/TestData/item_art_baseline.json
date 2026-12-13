@@ -1665,6 +1665,96 @@
       "restAngleDeg": 0.0,
       "worldScale": 0.72,
       "heldVisible": false
+    },
+    {
+      "id": "hand_torch",
+      "itemId": 353,
+      "gripX": -4.2,
+      "gripY": 4.8,
+      "restAngleDeg": -68.0,
+      "worldScale": 0.95,
+      "heldVisible": true
+    },
+    {
+      "id": "iron_lantern",
+      "itemId": 354,
+      "gripX": 0.0,
+      "gripY": -7.0,
+      "restAngleDeg": 0.0,
+      "worldScale": 0.9,
+      "heldVisible": true
+    },
+    {
+      "id": "soul_lantern",
+      "itemId": 355,
+      "gripX": 0.0,
+      "gripY": -7.0,
+      "restAngleDeg": 0.0,
+      "worldScale": 0.9,
+      "heldVisible": true
+    },
+    {
+      "id": "night_vision_potion",
+      "itemId": 356,
+      "gripX": 0.0,
+      "gripY": 2.0,
+      "restAngleDeg": 0.0,
+      "worldScale": 0.75,
+      "heldVisible": false
+    },
+    {
+      "id": "antidote_tonic",
+      "itemId": 357,
+      "gripX": 0.0,
+      "gripY": 2.0,
+      "restAngleDeg": 0.0,
+      "worldScale": 0.75,
+      "heldVisible": false
+    },
+    {
+      "id": "hemostatic_salve",
+      "itemId": 358,
+      "gripX": 0.0,
+      "gripY": 2.0,
+      "restAngleDeg": 0.0,
+      "worldScale": 0.75,
+      "heldVisible": false
+    },
+    {
+      "id": "dungeon_ward_elixir",
+      "itemId": 359,
+      "gripX": 0.0,
+      "gripY": 2.0,
+      "restAngleDeg": 0.0,
+      "worldScale": 0.75,
+      "heldVisible": false
+    },
+    {
+      "id": "cavern_mushroom_stew",
+      "itemId": 360,
+      "gripX": 0.0,
+      "gripY": 2.0,
+      "restAngleDeg": 0.0,
+      "worldScale": 0.75,
+      "heldVisible": false
+    },
+    {
+      "id": "spiced_hunter_roast",
+      "itemId": 361,
+      "gripX": 0.0,
+      "gripY": 2.0,
+      "restAngleDeg": 0.0,
+      "worldScale": 0.75,
+      "heldVisible": false
+    },
+    {
+      "id": "home_recall_scroll",
+      "itemId": 362,
+      "gripX": 0.0,
+      "gripY": 0.0,
+      "restAngleDeg": 0.0,
+      "worldScale": 0.72,
+      "heldVisible": false
     }
   ]
 }

@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System.Collections.Generic;
 using Carbon.Data.Abstractions;
 
 namespace Carbon.Items.Definitions;
@@ -65,4 +66,26 @@ public sealed record ItemArchetype(
     ItemMaterial Material = ItemMaterial.None,
     float AttackSpeedBonus = 0f,
     ushort UnlocksSkillId = 0,
-    ushort RequiredLevel = 1) : IDataDefinition<uint>;
+    ushort RequiredLevel = 1) : IDataDefinition<uint>
+{
+    /// <summary>Gets the optional status effect key granted when consuming this item.</summary>
+    public string? GrantsStatusEffect { get; init; }
+
+    /// <summary>Gets the optional override duration in seconds for <see cref="GrantsStatusEffect"/> (<c>0</c> = catalog default).</summary>
+    public float GrantsStatusDurationSeconds { get; init; }
+
+    /// <summary>Gets the status effect level granted when consuming this item.</summary>
+    public int GrantsStatusLevel { get; init; } = 1;
+
+    /// <summary>Gets the status effect keys cleansed when consuming this item.</summary>
+    public IReadOnlyList<string> CleansesStatusEffects { get; init; } = [];
+
+    /// <summary>Gets the fractional Blindness attenuation granted while held or equipped (<c>0..1</c>).</summary>
+    public float BlindnessWard { get; init; }
+
+    /// <summary>Gets a value indicating whether consuming this item triggers a recall to the player's bound Home Bed or Waystone.</summary>
+    public bool TriggersHomeRecall { get; init; }
+
+    /// <summary>Gets the point light emission specification when held or equipped.</summary>
+    public ItemLightSpec Light { get; init; }
+}

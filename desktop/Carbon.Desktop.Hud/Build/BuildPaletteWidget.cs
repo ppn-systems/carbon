@@ -69,8 +69,8 @@ internal sealed class BuildPaletteWidget
     ];
 
     private readonly List<StructureDefinition> _categoryItems = new(16);
-    private readonly bool[] _cardHasHammer = new bool[32];
-    private readonly bool[] _cardHasMaterials = new bool[32];
+    private readonly bool[] _cardHasHammer = new bool[64];
+    private readonly bool[] _cardHasMaterials = new bool[64];
     private readonly int[] _inspectedHave = new int[4];
     private readonly CachedText[] _costLabels = [new(), new(), new(), new()];
     private readonly CachedText[] _needHammerByTier = [new(), new(), new(), new(), new(), new()];
@@ -527,6 +527,18 @@ internal sealed class BuildPaletteWidget
         float rightEdge = strip.Right - 8f;
         float minLeft = strip.X + 14f + font.MeasureString(title, TextLayoutOptions.Default, 0.84f).Width;
 
+        if (inventory.IsCreativeBuildMode)
+        {
+            string freeLabel = GameText.Get("creative.free_build");
+            float freeW = font.MeasureString(freeLabel, TextLayoutOptions.Default, 0.82f).Width;
+            if (rightEdge - freeW >= minLeft)
+            {
+                spriteBatch.DrawOutlinedString(font, freeLabel, new Vector2(rightEdge - freeW, textY), s_readyText, outline, 1, 0.82f);
+            }
+
+            return;
+        }
+
         int costCount = Math.Min(def.Cost.Count, _costLabels.Length);
         for (int c = costCount - 1; c >= 0; c--)
         {
@@ -580,8 +592,8 @@ internal sealed class BuildPaletteWidget
                 _hoveredStructure = def.Type;
             }
 
-            _cardHasHammer[i] = inventory.Items.Rules.HasBuildToolForTier(slots, def.ToolTier);
-            _cardHasMaterials[i] = HasAllMaterials(inventory, slots, def.Cost);
+            _cardHasHammer[i] = inventory.IsCreativeBuildMode || inventory.Items.Rules.HasBuildToolForTier(slots, def.ToolTier);
+            _cardHasMaterials[i] = inventory.IsCreativeBuildMode || HasAllMaterials(inventory, slots, def.Cost);
         }
 
         StructureKind inspectedType = _hoveredStructure != StructureKind.None
@@ -627,7 +639,7 @@ internal sealed class BuildPaletteWidget
         IReadOnlyList<StructureDefinition> defs = catalog.Definitions;
         for (int i = 0; i < defs.Count; i++)
         {
-            if (defs[i].Category == category)
+            if (defs[i].Buildable && defs[i].Category == category)
             {
                 output.Add(defs[i]);
             }

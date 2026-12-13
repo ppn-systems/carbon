@@ -197,4 +197,10 @@ public enum CommandFeedbackCode : byte
 
     /// <summary>Custom output line emitted by a sandboxed community mod script command (ADR-069). Args: <c>[message]</c>.</summary>
     ModScriptMessage = 81,
+
+    /// <summary>Daily bounty board summary readout. Args: <c>[dayNumber, summaryToken]</c>.</summary>
+    BountySummary = 82,
+
+    /// <summary>Player gameplay mode updated (<c>/gamemode</c>). Args: <c>[player, modeToken]</c>.</summary>
+    GameModeUpdated = 83,
 }

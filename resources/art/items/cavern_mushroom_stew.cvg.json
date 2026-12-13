@@ -1,0 +1,93 @@
+{
+  "schemaVersion": 1,
+  "itemId": 360,
+  "id": "cavern_mushroom_stew",
+  "displayName": "Cavern Mushroom Stew",
+  "tier": 2,
+  "categoryLabel": "Food",
+  "accentColor": "#F59E0B",
+  "gripX": 0.0,
+  "gripY": 2.0,
+  "restAngleDeg": 0.0,
+  "worldScale": 0.75,
+  "palette": {},
+  "heldVisible": false,
+  "shapes": [
+    {
+      "kind": "ellipse",
+      "bone": "root",
+      "facing": "any",
+      "x": 0.0,
+      "y": 3.5,
+      "rx": 8.6,
+      "ry": 5.0,
+      "color": "#78350F",
+      "outlineColor": "#451A03",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "ellipse",
+      "bone": "root",
+      "facing": "any",
+      "x": 0.0,
+      "y": 0.5,
+      "rx": 8.2,
+      "ry": 3.2,
+      "color": "#B45309",
+      "outlineColor": "#451A03",
+      "outlineThickness": 0.9
+    },
+    {
+      "kind": "ellipse",
+      "bone": "root",
+      "facing": "any",
+      "x": 0.0,
+      "y": 0.6,
+      "rx": 6.8,
+      "ry": 2.3,
+      "color": "#D97706"
+    },
+    {
+      "kind": "ellipse",
+      "bone": "root",
+      "facing": "any",
+      "x": -2.4,
+      "y": 0.2,
+      "rx": 2.0,
+      "ry": 1.4,
+      "color": "#60A5FA"
+    },
+    {
+      "kind": "ellipse",
+      "bone": "root",
+      "facing": "any",
+      "x": 2.2,
+      "y": 0.8,
+      "rx": 1.8,
+      "ry": 1.2,
+      "color": "#38BDF8"
+    },
+    {
+      "kind": "capsule",
+      "bone": "root",
+      "facing": "any",
+      "x": -2.2,
+      "y": -4.0,
+      "x2": -2.2,
+      "y2": -7.8,
+      "thickness": 1.2,
+      "color": "#FEF3C7"
+    },
+    {
+      "kind": "capsule",
+      "bone": "root",
+      "facing": "any",
+      "x": 2.0,
+      "y": -3.5,
+      "x2": 2.0,
+      "y2": -7.2,
+      "thickness": 1.2,
+      "color": "#FEF3C7"
+    }
+  ]
+}

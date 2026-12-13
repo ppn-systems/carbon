@@ -58,6 +58,33 @@ internal sealed partial class ChunkGeometryBaker
         chunk.GetBounds(tileSize, out float cMinX, out float cMinY, out _, out _);
         this.FillBakeCaches(chunk, world);
 
+        int baseCellX = chunk.ChunkX << 1;
+        int baseCellY = chunk.ChunkY << 1;
+        bool allSolidCavern =
+            !world.Buildings.HasStructuresInCell(baseCellX, baseCellY) &&
+            !world.Buildings.HasStructuresInCell(baseCellX + 1, baseCellY) &&
+            !world.Buildings.HasStructuresInCell(baseCellX, baseCellY + 1) &&
+            !world.Buildings.HasStructuresInCell(baseCellX + 1, baseCellY + 1);
+        if (allSolidCavern)
+        {
+            for (int i = 0; i < _bakeTiles.Length; i++)
+            {
+                ref readonly MapTile t = ref _bakeTiles[i];
+                if (t.Biome != BiomeKind.Cavern || !t.IsSolid)
+                {
+                    allSolidCavern = false;
+                    break;
+                }
+            }
+        }
+
+        if (allSolidCavern)
+        {
+            float chunkSpan = Chunk2D.Size * tileSize;
+            builder.AddRectangle(new RectangleF(cMinX, cMinY, chunkSpan, chunkSpan), new ColorRgba(8, 10, 15, 255));
+            return;
+        }
+
         for (int ly = 0; ly < Chunk2D.Size; ly++)
         {
             float tileWorldY = cMinY + (ly * tileSize);
@@ -110,11 +137,16 @@ internal sealed partial class ChunkGeometryBaker
                 this.BakeTileDiagonalCorners(builder, lx, ly, tileWorldX, tileWorldY, in tile, tileSize, art);
 
                 // Ground details (blueprint decals), under cliff faces and structures
-                if (art is not null && art.TryGetBiome((byte)tile.Biome, out CompiledBiomeArt? biomeArt))
+                if (!tile.IsSolid && art is not null && art.TryGetBiome((byte)tile.Biome, out CompiledBiomeArt? biomeArt))
                 {
                     bool nearWater = this.IsNearWater(lx, ly, in tile);
                     BakeTileMicroDetails(builder, biomeArt, wtx, wty, tileWorldX, tileWorldY, tileSize);
                     TerrainSurface.BakeDecals(builder, biomeArt, wtx, wty, tileWorldX, tileWorldY, tileSize, nearWater);
+                }
+
+                if (tile.Biome == BiomeKind.Cavern && tile.IsSolid)
+                {
+                    builder.AddRectangle(new RectangleF(tileWorldX, tileWorldY, tileSize, tileSize), new ColorRgba(8, 10, 15, 165));
                 }
 
                 // 2.5D Cliff Drop Faces & Drop Shadows, and the contact shade at the foot of a cliff to the north

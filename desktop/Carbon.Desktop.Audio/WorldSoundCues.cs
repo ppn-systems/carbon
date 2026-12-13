@@ -35,7 +35,7 @@ internal static class WorldSoundCues
         {
             BiomeKind.BeachSand or BiomeKind.DuneDesert or BiomeKind.RedMesa => "step_sand",
             BiomeKind.FrozenTundra => "step_snow",
-            BiomeKind.AlpinePeaks or BiomeKind.VolcanicAshland or BiomeKind.SkyAbyss => "step_stone",
+            BiomeKind.AlpinePeaks or BiomeKind.VolcanicAshland or BiomeKind.SkyAbyss or BiomeKind.Cavern => "step_stone",
             BiomeKind.ShallowWater or BiomeKind.DeepOcean or BiomeKind.MistySwamp => "step_water",
             BiomeKind.LushPlains or BiomeKind.AncientForest or BiomeKind.TropicalJungle or BiomeKind.Savanna or BiomeKind.BlossomWoods or _ => "step_grass",
         };
@@ -83,8 +83,8 @@ internal static class WorldSoundCues
         PropCategory.Structure => AudioCueIds.HarvestChop,
         PropCategory.None or PropCategory.Flora or _ => prop switch
         {
-            MapPropKind.Bush or MapPropKind.MushroomCluster or MapPropKind.DryBush or MapPropKind.DuneGrass or MapPropKind.FallenBranch or MapPropKind.Cactus => AudioCueIds.HarvestPick,
-            MapPropKind.None or MapPropKind.OakTree or MapPropKind.PineTree or MapPropKind.SnowPine or MapPropKind.PalmTree or MapPropKind.BirchTree or MapPropKind.WillowTree or MapPropKind.DeadTree or MapPropKind.CopperVein or MapPropKind.IronVein or MapPropKind.GoldVein or MapPropKind.CoalDeposit or MapPropKind.SilverVein or MapPropKind.CrystalCluster or MapPropKind.Boulder or MapPropKind.BasaltPillar or MapPropKind.AncientShrine or MapPropKind.AcaciaTree or MapPropKind.CherryBlossomTree or MapPropKind.GlacialCrystal or MapPropKind.LooseStones or MapPropKind.EmberiteVein or MapPropKind.StarfallVein or _ => AudioCueIds.HarvestChop,
+            MapPropKind.Bush or MapPropKind.MushroomCluster or MapPropKind.DryBush or MapPropKind.DuneGrass or MapPropKind.FallenBranch or MapPropKind.Cactus or MapPropKind.CobwebCluster => AudioCueIds.HarvestPick,
+            MapPropKind.None or MapPropKind.OakTree or MapPropKind.PineTree or MapPropKind.SnowPine or MapPropKind.PalmTree or MapPropKind.BirchTree or MapPropKind.WillowTree or MapPropKind.DeadTree or MapPropKind.CopperVein or MapPropKind.IronVein or MapPropKind.GoldVein or MapPropKind.CoalDeposit or MapPropKind.SilverVein or MapPropKind.CrystalCluster or MapPropKind.Boulder or MapPropKind.BasaltPillar or MapPropKind.AncientShrine or MapPropKind.AcaciaTree or MapPropKind.CherryBlossomTree or MapPropKind.GlacialCrystal or MapPropKind.LooseStones or MapPropKind.EmberiteVein or MapPropKind.StarfallVein or MapPropKind.BonePile or MapPropKind.SoulBrazier or MapPropKind.StalagmiteSpire or MapPropKind.FloorSpikeTrap or MapPropKind.ToxicSporeVent or _ => AudioCueIds.HarvestChop,
         },
     };
 
@@ -98,7 +98,7 @@ internal static class WorldSoundCues
         BiomeKind.DuneDesert or BiomeKind.RedMesa => "amb_desert",
         BiomeKind.BeachSand or BiomeKind.ShallowWater or BiomeKind.DeepOcean => "amb_beach",
         BiomeKind.FrozenTundra or BiomeKind.AlpinePeaks => "amb_snow",
-        BiomeKind.VolcanicAshland => "amb_volcanic",
+        BiomeKind.VolcanicAshland or BiomeKind.Cavern => "amb_volcanic",
         BiomeKind.SkyAbyss => "amb_sky",
         _ => night ? "amb_plains_night" : "amb_plains_day",
     };
@@ -120,7 +120,7 @@ internal static class WorldSoundCues
         {
             BiomeKind.DuneDesert or BiomeKind.RedMesa or BiomeKind.BeachSand => night ? "music_arid_night" : "music_arid_day",
             BiomeKind.FrozenTundra or BiomeKind.AlpinePeaks => night ? "music_cold_night" : "music_cold_day",
-            BiomeKind.VolcanicAshland or BiomeKind.SkyAbyss => "music_volcanic",
+            BiomeKind.VolcanicAshland or BiomeKind.SkyAbyss or BiomeKind.Cavern => "music_volcanic",
             BiomeKind.DeepOcean or BiomeKind.ShallowWater or BiomeKind.LushPlains or BiomeKind.AncientForest or BiomeKind.MistySwamp or BiomeKind.TropicalJungle or BiomeKind.Savanna or BiomeKind.BlossomWoods or _ => night ? "music_temperate_night" : "music_temperate_day",
         };
     }

@@ -308,6 +308,8 @@ public sealed class CommandUxTests
         List<string> locateTokens = suggestions.ConvertAll(s => s.Token);
         locateTokens.Should().Contain(nameof(PointOfInterestKind.RiverVillage));
         locateTokens.Should().Contain(nameof(BiomeKind.LushPlains));
+        locateTokens.Should().Contain("CaveEntrance");
+        locateTokens.Should().Contain("CaveExit");
         locateTokens.Should().NotContain(nameof(PointOfInterestKind.None));
         locateTokens.Should().NotContain(["poi", "biome"]);
     }

@@ -632,6 +632,267 @@
         1
       ],
       "moveSpeed": 1.0
+    },
+    {
+      "id": "cave_entrance",
+      "type": "CaveEntrance",
+      "category": "Furniture",
+      "material": "Stone",
+      "passability": "Impassable",
+      "buildable": false,
+      "cost": [
+        {
+          "item": "stone_chunk",
+          "qty": 20
+        },
+        {
+          "item": "wood_log",
+          "qty": 10
+        }
+      ],
+      "work": 500,
+      "hitPoints": 10000,
+      "toolTier": 99,
+      "affordance": "Light",
+      "size": [
+        1,
+        1
+      ],
+      "moveSpeed": 1.0
+    },
+    {
+      "id": "cave_exit",
+      "type": "CaveExit",
+      "category": "Furniture",
+      "material": "Wood",
+      "passability": "Impassable",
+      "buildable": false,
+      "cost": [
+        {
+          "item": "wood_log",
+          "qty": 15
+        },
+        {
+          "item": "stone_chunk",
+          "qty": 10
+        }
+      ],
+      "work": 500,
+      "hitPoints": 10000,
+      "toolTier": 99,
+      "affordance": "Light",
+      "size": [
+        1,
+        1
+      ],
+      "moveSpeed": 1.0
+    },
+    {
+      "id": "standing_torch",
+      "type": "StandingTorch",
+      "category": "Furniture",
+      "material": "Wood",
+      "passability": "Standable",
+      "minifiable": true,
+      "cost": [
+        {
+          "item": "wood_log",
+          "qty": 2
+        },
+        {
+          "item": "coal",
+          "qty": 1
+        }
+      ],
+      "work": 35,
+      "hitPoints": 60,
+      "toolTier": 0,
+      "affordance": "Light",
+      "size": [
+        1,
+        1
+      ],
+      "moveSpeed": 1.0
+    },
+    {
+      "id": "wall_torch",
+      "type": "WallTorch",
+      "category": "Furniture",
+      "material": "Metal",
+      "passability": "Standable",
+      "minifiable": true,
+      "cost": [
+        {
+          "item": "wood_log",
+          "qty": 1
+        },
+        {
+          "item": "iron_ore",
+          "qty": 1
+        },
+        {
+          "item": "coal",
+          "qty": 1
+        }
+      ],
+      "work": 40,
+      "hitPoints": 75,
+      "toolTier": 0,
+      "affordance": "Light",
+      "size": [
+        1,
+        1
+      ],
+      "moveSpeed": 1.0
+    },
+    {
+      "id": "waystone",
+      "type": "Waystone",
+      "category": "Station",
+      "material": "Stone",
+      "passability": "Impassable",
+      "minifiable": true,
+      "cost": [
+        {
+          "item": "stone_chunk",
+          "qty": 16
+        },
+        {
+          "item": "mana_crystal",
+          "qty": 3
+        },
+        {
+          "item": "iron_ingot",
+          "qty": 2
+        }
+      ],
+      "work": 160,
+      "hitPoints": 450,
+      "toolTier": 1,
+      "affordance": "Medium",
+      "size": [
+        1,
+        1
+      ],
+      "moveSpeed": 1.0
+    },
+    {
+      "id": "alchemy_bench",
+      "type": "AlchemyBench",
+      "category": "Station",
+      "material": "Wood",
+      "passability": "Impassable",
+      "rotatable": true,
+      "minifiable": true,
+      "cost": [
+        {
+          "item": "wood_plank",
+          "qty": 6
+        },
+        {
+          "item": "iron_ingot",
+          "qty": 2
+        },
+        {
+          "item": "mana_crystal",
+          "qty": 2
+        }
+      ],
+      "work": 120,
+      "hitPoints": 260,
+      "toolTier": 1,
+      "affordance": "Medium",
+      "size": [
+        2,
+        1
+      ],
+      "moveSpeed": 1.0
+    },
+    {
+      "id": "cooking_pot",
+      "type": "CookingPot",
+      "category": "Station",
+      "material": "Metal",
+      "passability": "Impassable",
+      "minifiable": true,
+      "cost": [
+        {
+          "item": "iron_ingot",
+          "qty": 3
+        },
+        {
+          "item": "stone_chunk",
+          "qty": 6
+        },
+        {
+          "item": "wood_log",
+          "qty": 3
+        }
+      ],
+      "work": 95,
+      "hitPoints": 240,
+      "toolTier": 1,
+      "affordance": "Light",
+      "size": [
+        1,
+        1
+      ],
+      "moveSpeed": 1.0
+    },
+    {
+      "id": "bounty_board",
+      "type": "BountyBoard",
+      "category": "Furniture",
+      "material": "Wood",
+      "passability": "Impassable",
+      "rotatable": true,
+      "buildable": false,
+      "cost": [
+        {
+          "item": "wood_plank",
+          "qty": 10
+        },
+        {
+          "item": "iron_ingot",
+          "qty": 2
+        }
+      ],
+      "work": 300,
+      "hitPoints": 10000,
+      "toolTier": 1,
+      "affordance": "Light",
+      "size": [
+        2,
+        1
+      ],
+      "moveSpeed": 1.0
+    },
+    {
+      "id": "crypt_chest",
+      "type": "CryptChest",
+      "category": "Furniture",
+      "material": "Stone",
+      "passability": "Impassable",
+      "buildable": false,
+      "cost": [
+        {
+          "item": "stone_chunk",
+          "qty": 12
+        },
+        {
+          "item": "iron_ingot",
+          "qty": 4
+        }
+      ],
+      "work": 300,
+      "hitPoints": 10000,
+      "toolTier": 99,
+      "affordance": "Light",
+      "size": [
+        1,
+        1
+      ],
+      "moveSpeed": 1.0
     }
   ],
   "builderWorkPerSecond": 60

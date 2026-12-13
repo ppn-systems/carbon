@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.Maps.Building.Structures;
+using Carbon.Maps.Caverns;
 using Carbon.Maps.Data;
 using Carbon.Maps.Landmarks;
 
@@ -22,6 +23,12 @@ public interface IWorldGenerator : ITileSource
 
     /// <summary>Gets the landmark resolver if this generator places procedural POIs, otherwise <see langword="null"/>.</summary>
     PointOfInterestResolver? Landmarks { get; }
+
+    /// <summary>Gets the cave resolver if this generator pairs with procedural cave portals, otherwise <see langword="null"/>.</summary>
+    CaveEntranceResolver? Caves { get; }
+
+    /// <summary>Gets the cave portal structure placed by this generator (<see cref="StructureKind.CaveEntrance"/>, <see cref="StructureKind.CaveExit"/>, or <see cref="StructureKind.None"/>).</summary>
+    StructureKind CavePortalKind { get; }
 
     /// <summary>Gets the default world spawn coordinate in tile units.</summary>
     (int X, int Y) SpawnTile { get; }

@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Contracts.Entities;
+using Carbon.Contracts.Maps;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Interaction;
@@ -85,8 +86,9 @@ internal sealed class InteractionController(IWorldSession session)
 
     /// <summary>Acts on <see cref="Current"/>.</summary>
     /// <param name="openForge">Opens the forge window (the scene owns it).</param>
+    /// <param name="openBountyBoard">Optional callback opening the bounty board modal at <c>(tileX, tileY)</c>.</param>
     /// <returns><see langword="true"/> when a request was sent or a window opened.</returns>
-    public bool TryInteract(Func<bool> openForge)
+    public bool TryInteract(Func<bool> openForge, Func<int, int, bool>? openBountyBoard = null)
     {
         ArgumentNullException.ThrowIfNull(openForge);
         InteractionTarget target = this.Current;
@@ -97,6 +99,10 @@ internal sealed class InteractionController(IWorldSession session)
             InteractionKind.OpenDoor or InteractionKind.CloseDoor => _session.TryToggleDoor(target.TileX, target.TileY),
             InteractionKind.Forge => openForge(),
             InteractionKind.Portal => this.TriggerPortalInteract(target.TileX, target.TileY),
+            InteractionKind.EnterCave => this.RequestPortalTransfer(WorldPortalTargets.Caverns, target.TileX, target.TileY),
+            InteractionKind.ExitCave => this.RequestPortalTransfer(WorldPortalTargets.Overworld, target.TileX, target.TileY),
+            InteractionKind.Waystone => this.RequestPortalTransfer(WorldPortalTargets.WaystoneNext, target.TileX, target.TileY),
+            InteractionKind.BountyBoard => openBountyBoard is not null && openBountyBoard(target.TileX, target.TileY),
             InteractionKind.Furnace => _session.Smelting.TryOpen(target.TileX, target.TileY),
             InteractionKind.Chest => _session.Storage.TryOpen(target.TileX, target.TileY),
             InteractionKind.None => false,
@@ -106,9 +112,14 @@ internal sealed class InteractionController(IWorldSession session)
 
     private bool TriggerPortalInteract(int tileX, int tileY)
     {
-        string targetWorldId = string.Equals(_session.WorldId, "skyhaven", StringComparison.OrdinalIgnoreCase)
-            ? "overworld"
-            : "skyhaven";
+        string targetWorldId = string.Equals(_session.WorldId, WorldPortalTargets.Skyhaven, StringComparison.OrdinalIgnoreCase)
+            ? WorldPortalTargets.Overworld
+            : WorldPortalTargets.Skyhaven;
+        return this.RequestPortalTransfer(targetWorldId, tileX, tileY);
+    }
+
+    private bool RequestPortalTransfer(string targetWorldId, int tileX, int tileY)
+    {
         _ = _session.RequestPortalInteractAsync(targetWorldId, tileX, tileY);
         return true;
     }
@@ -177,13 +188,29 @@ internal sealed class InteractionController(IWorldSession session)
                 {
                     output[count++] = new InteractionCandidate(new InteractionTarget(InteractionKind.Furnace, centre, 0UL, x, y), ForgeRadius);
                 }
-                else if (!doorsOnly && st.Type == StructureKind.WoodChest)
+                else if (!doorsOnly && st.Type is StructureKind.WoodChest or StructureKind.CryptChest)
                 {
                     output[count++] = new InteractionCandidate(new InteractionTarget(InteractionKind.Chest, centre, 0UL, x, y), ForgeRadius);
                 }
                 else if (!doorsOnly && st.Type == StructureKind.AirshipBalloon)
                 {
                     output[count++] = new InteractionCandidate(new InteractionTarget(InteractionKind.Portal, centre, 0UL, x, y), ForgeRadius);
+                }
+                else if (!doorsOnly && st.Type == StructureKind.CaveEntrance)
+                {
+                    output[count++] = new InteractionCandidate(new InteractionTarget(InteractionKind.EnterCave, centre, 0UL, x, y), ForgeRadius);
+                }
+                else if (!doorsOnly && st.Type == StructureKind.CaveExit)
+                {
+                    output[count++] = new InteractionCandidate(new InteractionTarget(InteractionKind.ExitCave, centre, 0UL, x, y), ForgeRadius);
+                }
+                else if (!doorsOnly && st.Type == StructureKind.Waystone)
+                {
+                    output[count++] = new InteractionCandidate(new InteractionTarget(InteractionKind.Waystone, centre, 0UL, x, y), ForgeRadius);
+                }
+                else if (!doorsOnly && st.Type == StructureKind.BountyBoard)
+                {
+                    output[count++] = new InteractionCandidate(new InteractionTarget(InteractionKind.BountyBoard, centre, 0UL, x, y), ForgeRadius);
                 }
             }
         }

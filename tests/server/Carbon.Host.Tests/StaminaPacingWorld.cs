@@ -452,7 +452,12 @@ internal sealed class StaminaPacingWorld
         {
             foreach ((int dx, int dy) in Ring(r))
             {
-                if (mirror.TryGetPropAt(sx + dx, sy + dy, out MapProp prop) && filter(in prop) && !prop.Destructibility.IsDestroyed)
+                if (mirror.TryGetPropAt(sx + dx, sy + dy, out MapProp prop) &&
+                    filter(in prop) &&
+                    !prop.Destructibility.IsDestroyed &&
+                    !mirror.TryGetPropAt(sx + dx + 1, sy + dy, out _) &&
+                    !mirror.TryGetPropAt(sx + dx + 2, sy + dy, out _) &&
+                    !mirror.TryGetPropAt(sx + dx + 3, sy + dy, out _))
                 {
                     oak = (sx + dx, sy + dy);
                     return new Vector2(((oak.X + 0.5f) * TileSize) + 40f, (oak.Y + 0.5f) * TileSize);

@@ -28,6 +28,9 @@ public static class CommandPermissions
     /// <summary>Permission node for <c>/mods</c> (ADR-069).</summary>
     public const string Mods = "command.mods";
 
+    /// <summary>Permission node for <c>/bounty</c> (ADR-077).</summary>
+    public const string Bounty = "command.bounty";
+
     /// <summary>Permission node for <c>/time set</c>.</summary>
     public const string TimeSet = "command.time.set";
 
@@ -126,4 +129,7 @@ public static class CommandPermissions
 
     /// <summary>Permission node for <c>/god</c>.</summary>
     public const string God = "command.god";
+
+    /// <summary>Permission node for <c>/gamemode</c> (<c>/gm</c>, ADR-078).</summary>
+    public const string GameMode = "command.gamemode";
 }

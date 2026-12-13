@@ -17,6 +17,7 @@ using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.CaptureHooks;
 using Carbon.Desktop.Diagnostics;
+using Carbon.Desktop.Gameplay.Bounties;
 using Carbon.Desktop.Gameplay.Input;
 using Carbon.Desktop.Gameplay.Interaction;
 using Carbon.Desktop.Gameplay.Audio;
@@ -77,6 +78,8 @@ public sealed class WorldGameplayScene : GameScene
     private TradeInteraction? _trade;
     private FurnaceInteraction? _furnace;
     private ChestInteraction? _chest;
+    private float _sinceLastSpacePress = 999f;
+    private BountyBoardInteraction? _bountyBoard;
     private PlayerTradeInteraction? _playerTrade;
     private RepairInteraction? _repair;
     private IWorldSceneCapture? _worldCapture;
@@ -151,6 +154,7 @@ public sealed class WorldGameplayScene : GameScene
         _repair = new RepairInteraction(_session, _hudState, _options, _flow.Ui);
         _furnace = new FurnaceInteraction(_session, _hudRenderer, _options);
         _chest = new ChestInteraction(_session, _hudRenderer);
+        _bountyBoard = new BountyBoardInteraction(_session, _hudRenderer);
         _playerTrade = new PlayerTradeInteraction(_session, _hudRenderer, _options);
         if (_sound is not null)
         {
@@ -159,7 +163,7 @@ public sealed class WorldGameplayScene : GameScene
         _worldCapture = _flow.Capture?.CreateWorldCapture(_session, _hudRenderer, _options);
         _trade = new TradeInteraction(_session, _hudRenderer, _options, this.IsTraderNpc, this.OpenForgeWindow, () => _repair.Open(RepairVenue.Blacksmith));
         _hotkeys = new GameplayHotkeyRouter(_session, _hudRenderer, _hudState, _inventoryInput, _repair, this.ToggleForgeStationModal);
-        _worldInput = new WorldInteractionInput(_session, _hudRenderer, _inventoryInput, _interaction, _trade, _camera, this.OpenForgeWindow);
+        _worldInput = new WorldInteractionInput(_session, _hudRenderer, _inventoryInput, _interaction, _trade, _camera, this.OpenForgeWindow, _bountyBoard.Open);
         _modalRouter = new WorldModalInputRouter(
             _session,
             _hudRenderer,
@@ -282,6 +286,7 @@ public sealed class WorldGameplayScene : GameScene
         _trade?.Sync(_frameCount);
         _furnace?.Sync(_frameCount);
         _chest?.Sync();
+        _bountyBoard?.Sync();
         if (!_hudState.IsSingleplayer)
         {
             _playerTrade?.Sync(_frameCount);
@@ -323,25 +328,40 @@ public sealed class WorldGameplayScene : GameScene
         _modalRouter!.HandleScrollWheel(input.ScrollSlotDelta, input.MouseScreenPosition, context.WindowWidth, context.WindowHeight);
 
         if (!_hudState.IsCapturingText &&
-            input.NumberSlotPressed is byte slotIdx &&
-            !_inventoryInput.TryBindHoveredSlotToHotbar(slotIdx, input.MouseScreenPosition, context.WindowWidth, context.WindowHeight))
+            input.NumberSlotPressed is byte slotIdx)
         {
-            if (_hudState.BuildPalette.IsOpen)
+            if (_hudState.ShowPlayerModal &&
+                _hudState.ActivePlayerTab == PlayerModalTab.Inventory &&
+                _session.IsLocalPlayerCreative &&
+                !_hudState.CreativeCatalog.IsSurvivalTab &&
+                _hudRenderer is not null &&
+                _hudRenderer.Input.TryHitTestCreativeCatalogItem(_session, input.MouseScreenPosition, context.WindowWidth, context.WindowHeight, out ushort catItemId, out int maxStack))
             {
-                _hudState.BuildPalette.Close();
+                _ = _session.TryCreativeSpawnItem(
+                    catItemId,
+                    (ushort)Math.Clamp(input.ShiftHeld ? maxStack : 1, 1, ushort.MaxValue),
+                    slotIdx,
+                    Carbon.Contracts.Items.CreativeInventoryOp.SetSlot);
             }
+            else if (!_inventoryInput.TryBindHoveredSlotToHotbar(slotIdx, input.MouseScreenPosition, context.WindowWidth, context.WindowHeight))
+            {
+                if (_hudState.BuildPalette.IsOpen)
+                {
+                    _hudState.BuildPalette.Close();
+                }
 
-            _session.SelectHotbarSlot(slotIdx);
+                _session.SelectHotbarSlot(slotIdx);
+            }
         }
 
         if (!_hudState.ShowPlayerModal || _hudState.ActivePlayerTab != PlayerModalTab.Inventory)
         {
-            _hudRenderer.InventoryDialog.Close();
+            _hudRenderer?.InventoryDialog.Close();
         }
 
         if (_hudState.ShowPlayerModal)
         {
-            _modalRouter.HandlePlayerModalInput(in input, context.WindowWidth, context.WindowHeight);
+            _modalRouter.HandlePlayerModalInput(in input, context.WindowWidth, context.WindowHeight, (float)dt);
         }
         else if (_hudState.ShowForgeModal)
         {
@@ -362,6 +382,10 @@ public sealed class WorldGameplayScene : GameScene
         else if (_hudState.Chest is not null)
         {
             _chest?.HandleWindowInput(input, context.WindowWidth, context.WindowHeight);
+        }
+        else if (_hudState.ShowBountyBoardModal)
+        {
+            _bountyBoard?.HandleWindowInput(in input, context.WindowWidth, context.WindowHeight);
         }
         else if (!_hudState.IsSingleplayer && _hudState.PlayerTrade is not null)
         {
@@ -410,9 +434,34 @@ public sealed class WorldGameplayScene : GameScene
         {
             move = _worldCapture.SteerMovement(move, _session.RemoteEntities, _session.LocalPlayerInterpolatedPosition);
         }
+        _sinceLastSpacePress = MathF.Min(999f, _sinceLastSpacePress + (float)dt);
+        bool canJumpInput = !_hudState.IsCapturingText && !_hudState.HasActiveModal;
         bool sprint = !_hudState.IsCapturingText && input.Sprint;
-        bool jump = !_hudState.IsCapturingText &&
-            (input.JumpPressed || string.Equals(_options.UiPreview, "jump", StringComparison.OrdinalIgnoreCase));
+        bool jump = (canJumpInput && input.JumpPressed) ||
+            string.Equals(_options.UiPreview, "jump", StringComparison.OrdinalIgnoreCase);
+        if (canJumpInput && input.JumpPressed && _session.IsLocalPlayerCreative)
+        {
+            if (_sinceLastSpacePress <= 0.32f)
+            {
+                bool nextFlight = !_session.IsLocalPlayerCreativeFlying;
+                _ = _session.TrySetCreativeFlight(nextFlight);
+                _hudRenderer?.PushNotification(
+                    GameText.Get(nextFlight ? "creative.flight_enabled" : "creative.flight_disabled"),
+                    NoticeTone.Info);
+                _sinceLastSpacePress = 999f;
+                jump = false;
+            }
+            else
+            {
+                _sinceLastSpacePress = 0f;
+            }
+        }
+
+        if (_session.IsLocalPlayerCreativeFlying)
+        {
+            jump = false;
+        }
+
         _session.Update(dt, move, sprint, jump);
 
         this.FlushSessionFeeds();
@@ -423,7 +472,7 @@ public sealed class WorldGameplayScene : GameScene
         int pty = (int)MathF.Floor(playerPos.Y / tileSize);
 
         _telemetry.Update(context.Window, _session, _session, _worldRenderer.VectorArt, ptx, pty, (cx, cy) => _worldRenderer?.EvictDistant(cx, cy, 7));
-        _hudRenderer.UpdateExploration(_session, (float)dt, _options.CaptureFrames > 0 || _options.AutoExit ? int.MaxValue : 4);
+        _hudRenderer?.UpdateExploration(_session, (float)dt, _options.CaptureFrames > 0 || _options.AutoExit ? int.MaxValue : 4);
 
         bool inside = _worldRenderer.TryGetBuildingAt(playerPos, out RectangleF room);
         float rateDt = _options.CaptureFrames > 0 ? 1f / 15f : (float)dt;
@@ -469,7 +518,7 @@ public sealed class WorldGameplayScene : GameScene
 
         // No prompt while dead: Update stops refreshing the target then (ADR-031 death screen).
         _hudState.InteractPrompt = _session.LocalDeath is null ? _interaction.BuildPrompt(_worldToScreen) : null;
-        Vector2 playerScreen = _worldToScreen(_session.LocalPlayerInterpolatedPosition);
+        Vector2 playerScreen = _worldToScreen(_session.LocalPlayerInterpolatedPosition - new Vector2(0f, _session.LocalPlayerJumpHeight));
         _hudRenderer.Update(_session, context.WindowWidth, context.WindowHeight, frameDt, _mouseScreenPosition, _worldRenderer.FeedbackTracker, _mouseWorldPosition);
         if (_hudRenderer.LinkState == SessionLinkState.SignedOut && !_signedOutMenuOpened)
         {
@@ -677,6 +726,10 @@ public sealed class WorldGameplayScene : GameScene
         if (_hudState.IsSocialInputCapturingText)
         {
             _ = _hudRenderer?.Input.AppendSocialChar(ch);
+        }
+        else if (_hudState.IsCreativeSearchCapturingText)
+        {
+            _ = _hudRenderer?.Input.AppendCreativeSearchChar(ch);
         }
         else if (_hudState.IsWorldMapInputCapturingText)
         {

@@ -1,0 +1,82 @@
+{
+  "schemaVersion": 2,
+  "structureType": 30,
+  "id": "wall_torch",
+  "displayName": "Wall Torch",
+  "palette": {
+    "shadow": "#00000040",
+    "iron": "#475569",
+    "ironDark": "#1E293B",
+    "wood": "#78350F",
+    "woodLight": "#A16207",
+    "flame": "#F97316",
+    "core": "#FEF08A"
+  },
+  "shapes": [
+    {
+      "kind": "rect",
+      "x": 12,
+      "y": 15,
+      "w": 8,
+      "h": 8,
+      "color": "$ironDark",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 0.8
+    },
+    {
+      "kind": "rect",
+      "x": 13,
+      "y": 17,
+      "w": 6,
+      "h": 3,
+      "color": "$iron"
+    },
+    {
+      "kind": "rect",
+      "x": 14.3,
+      "y": 10,
+      "w": 3.4,
+      "h": 11,
+      "color": "$wood",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 0.8
+    },
+    {
+      "kind": "rect",
+      "x": 14.8,
+      "y": 10.8,
+      "w": 1.1,
+      "h": 9,
+      "color": "$woodLight"
+    },
+    {
+      "kind": "polygon",
+      "points": [
+        [12.5, 7],
+        [19.5, 7],
+        [18, 11],
+        [14, 11]
+      ],
+      "color": "$iron",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 0.8
+    },
+    {
+      "kind": "ellipse",
+      "x": 16,
+      "y": 6,
+      "rx": 3.1,
+      "ry": 3.8,
+      "color": "$flame"
+    },
+    {
+      "kind": "ellipse",
+      "x": 16,
+      "y": 6.4,
+      "rx": 1.6,
+      "ry": 2.0,
+      "color": "$core"
+    }
+  ],
+  "openShapes": []
+}

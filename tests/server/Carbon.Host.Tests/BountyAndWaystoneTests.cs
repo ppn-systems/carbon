@@ -1,0 +1,357 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Numerics;
+using System.Threading.Tasks;
+using Carbon.Abstractions.Persistence;
+using Carbon.Application.Bounties;
+using Carbon.Application.World;
+using Carbon.Application.World.Entropy;
+using Carbon.Application.World.FastTravel;
+using Carbon.Application.World.StatusEffects;
+using Carbon.Contracts.Common;
+using Carbon.Contracts.Identity;
+using Carbon.Contracts.Items;
+using Carbon.Infrastructure.Persistence.InMemory;
+using Carbon.Infrastructure.Persistence.Sqlite;
+using Carbon.Items.Catalog;
+using Carbon.Items.Containers;
+using Carbon.Items.Definitions;
+using Carbon.Items.Serialization;
+using Carbon.Maps.Worlds;
+using Carbon.Primitives.Random;
+using FluentAssertions;
+using Microsoft.Extensions.Logging.Abstractions;
+using Nalix.Abstractions.Primitives;
+using Xunit;
+
+namespace Carbon.Host.Tests;
+
+public sealed class BountyAndWaystoneTests
+{
+    private sealed class FakeWaystoneWorld(
+        string id,
+        WorldKind kind,
+        (int TileX, int TileY)? bed,
+        IReadOnlyList<(int TileX, int TileY)> waystones) : IWaystoneWorldEndpoint
+    {
+        public string Id => id;
+        public WorldKind Kind => kind;
+
+        public bool TryFindOwnedBed(ulong ownerId, out int tileX, out int tileY)
+        {
+            if (bed is { } b)
+            {
+                tileX = b.TileX;
+                tileY = b.TileY;
+                return true;
+            }
+
+            tileX = 0;
+            tileY = 0;
+            return false;
+        }
+
+        public void CollectWaystones(ulong ownerId, List<(int TileX, int TileY)> results) =>
+            results.AddRange(waystones);
+    }
+
+    [Fact]
+    public async Task BountyService_DeterministicDailyContracts_AcceptKillAndClaim()
+    {
+        GameplayEntropy entropy = new(GameplayKey.FromBytes([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]), bootSalt: 1UL, tickRate: 30);
+        InMemoryBountyStore store = new();
+        BountyService service = new(entropy, store);
+        Guid charId = Guid.NewGuid();
+
+        IReadOnlyList<BountyContractTemplate> day5a = service.GetDailyContracts(5);
+        IReadOnlyList<BountyContractTemplate> day5b = service.GetDailyContracts(5);
+        day5a.Should().HaveCount(4);
+        day5a.Should().BeEquivalentTo(day5b);
+
+        (OpStatus acceptStatus, BountyContractEntry[] accepted) = await service.AcceptAsync(charId, 5, 0);
+        acceptStatus.Should().Be(OpStatus.Ok);
+        accepted[0].State.Should().Be(BountySlotState.Accepted);
+
+        ushort targetId = day5a[0].TargetId;
+        ushort reqCount = day5a[0].RequiredCount;
+        for (int i = 0; i < reqCount - 1; i++)
+        {
+            IReadOnlyList<byte> done = await service.OnMonsterKilledAsync(charId, 5, targetId);
+            done.Should().BeEmpty();
+        }
+
+        IReadOnlyList<byte> completed = await service.OnMonsterKilledAsync(charId, 5, targetId);
+        completed.Should().Equal([0]);
+
+        int awardedGold = 0;
+        int awardedXp = 0;
+        (OpStatus claimStatus, BountyContractEntry[] claimed, _) = await service.ClaimAsync(
+            charId,
+            5,
+            0,
+            grantRewards: (g, xp, _, _) =>
+            {
+                awardedGold = g;
+                awardedXp = xp;
+            });
+
+        claimStatus.Should().Be(OpStatus.Ok);
+        claimed[0].State.Should().Be(BountySlotState.Claimed);
+        awardedGold.Should().BeGreaterThan(0);
+        awardedXp.Should().BeGreaterThan(0);
+    }
+
+    [Fact]
+    public void WaystoneTravelService_HomeRecallAndCycleFollowPriority()
+    {
+        FakeWaystoneWorld skyhaven = new("skyhaven", WorldKind.TownHub, null, []);
+        FakeWaystoneWorld overworld = new("overworld", WorldKind.Overworld, (120, 80), [(50, 50), (200, 150)]);
+        IWaystoneWorldEndpoint[] worlds = [skyhaven, overworld];
+
+        WaystoneTravelService.TryResolveHomeRecall(worlds, 1UL, "skyhaven", (10, 10), out WaystoneDestination home).Should().BeTrue();
+        home.Kind.Should().Be(WaystoneTargetKind.HomeBed);
+        home.WorldId.Should().Be("overworld");
+        (home.TileX, home.TileY).Should().Be((120, 80));
+
+        WaystoneTravelService.TryResolveNextWaystoneCycle(worlds, 1UL, "overworld", 50, 50, "skyhaven", (10, 10), out WaystoneDestination step1).Should().BeTrue();
+        (step1.TileX, step1.TileY).Should().Be((200, 150));
+
+        WaystoneTravelService.TryResolveNextWaystoneCycle(worlds, 1UL, "overworld", 200, 150, "skyhaven", (10, 10), out WaystoneDestination step2).Should().BeTrue();
+        step2.Kind.Should().Be(WaystoneTargetKind.HomeBed);
+    }
+
+    [Fact]
+    public void StatusDurationWard_DungeonWardHalvesDebuffs()
+    {
+        StatusDurationWard ward = new() { HasDungeonWard = true, Blindness = 0.55f };
+        ward.ScaleFor("poisoned").Should().BeApproximately(0.5f, 0.001f);
+        ward.ScaleFor("bleeding").Should().BeApproximately(0.5f, 0.001f);
+        ward.ScaleFor("weakness").Should().BeApproximately(0.5f, 0.001f);
+        ward.ScaleFor("blindness").Should().BeApproximately(0.225f, 0.001f);
+    }
+
+    [Fact]
+    public void ItemCatalog_LoadsAdr077PotionsAndMeals()
+    {
+        ItemCatalog catalog = ItemRules.LoadShippedDefaults().ItemCatalog;
+        catalog.TryGetByCode("night_vision_potion", out ItemCatalogEntry? nv).Should().BeTrue();
+        nv!.GrantsStatusEffect.Should().Be("night_vision");
+
+        catalog.TryGetByCode("antidote_tonic", out ItemCatalogEntry? antidote).Should().BeTrue();
+        antidote!.CleansesStatusEffects.Should().Contain("poisoned");
+
+        catalog.TryGetByCode("home_recall_scroll", out ItemCatalogEntry? recall).Should().BeTrue();
+        recall!.Id.Should().Be(362U);
+    }
+
+    [Fact]
+    public async Task BountyService_DeliverMaterial_ProjectsLiveBagCountAndClaims()
+    {
+        GameplayEntropy entropy = new(GameplayKey.FromBytes([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]), bootSalt: 1UL, tickRate: 30);
+        InMemoryBountyStore store = new();
+        BountyService service = new(entropy, store);
+        Guid charId = Guid.NewGuid();
+
+        BountyContractTemplate deliverTemplate = service.GetDailyContracts(3)[2];
+        deliverTemplate.ObjectiveKind.Should().Be(BountyObjectiveKind.DeliverMaterial);
+
+        int bagCount = deliverTemplate.RequiredCount - 1;
+        (OpStatus acceptStatus, BountyContractEntry[] accepted) = await service.AcceptAsync(
+            charId,
+            3,
+            2,
+            countAvailableItems: id => id == deliverTemplate.TargetId ? bagCount : 0);
+
+        acceptStatus.Should().Be(OpStatus.Ok);
+        accepted[2].State.Should().Be(BountySlotState.Accepted);
+        accepted[2].CurrentCount.Should().Be((ushort)bagCount);
+
+        bagCount = deliverTemplate.RequiredCount + 4;
+        BountyContractEntry[] ready = await service.QueryAsync(
+            charId,
+            3,
+            countAvailableItems: id => id == deliverTemplate.TargetId ? bagCount : 0);
+
+        ready[2].State.Should().Be(BountySlotState.Completed);
+        ready[2].CurrentCount.Should().Be(deliverTemplate.RequiredCount);
+
+        bool consumed = false;
+        (OpStatus claimStatus, BountyContractEntry[] claimed, _) = await service.ClaimAsync(
+            charId,
+            3,
+            2,
+            tryConsumeItems: (id, qty) =>
+            {
+                if (id == deliverTemplate.TargetId && bagCount >= qty)
+                {
+                    bagCount -= qty;
+                    consumed = true;
+                    return true;
+                }
+
+                return false;
+            },
+            countAvailableItems: id => id == deliverTemplate.TargetId ? bagCount : 0);
+
+        claimStatus.Should().Be(OpStatus.Ok);
+        consumed.Should().BeTrue();
+        claimed[2].State.Should().Be(BountySlotState.Claimed);
+        claimed[2].CurrentCount.Should().Be(deliverTemplate.RequiredCount);
+    }
+
+    [Fact]
+    public void BountyService_AdvanceMonsterKillInMemory_PreservesAllConcurrentKills()
+    {
+        GameplayEntropy entropy = new(GameplayKey.FromBytes([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]), bootSalt: 1UL, tickRate: 30);
+        InMemoryBountyStore store = new();
+        BountyService service = new(entropy, store);
+        Guid charId = Guid.NewGuid();
+        const int day = 7;
+
+        BountyContractTemplate template = service.GetDailyContracts(day)[0];
+        BountyProgressRecord?[] slots = new BountyProgressRecord?[BountyService.DailySlotCount];
+        BountyService.TryAcceptInMemory(charId, day, 0, slots, out _).Should().Be(OpStatus.Ok);
+
+        BountyProgressRecord[] updated = new BountyProgressRecord[BountyService.DailySlotCount];
+        Span<byte> completed = stackalloc byte[BountyService.DailySlotCount];
+
+        for (int i = 0; i < template.RequiredCount; i++)
+        {
+            int updatedCount = service.AdvanceMonsterKillInMemory(
+                charId,
+                day,
+                template.TargetId,
+                slots,
+                updated,
+                completed,
+                out int completedCount);
+
+            updatedCount.Should().Be(1);
+            if (i < template.RequiredCount - 1)
+            {
+                completedCount.Should().Be(0);
+                slots[0]!.State.Should().Be(BountySlotState.Accepted);
+                slots[0]!.Progress.Should().Be((ushort)(i + 1));
+            }
+            else
+            {
+                completedCount.Should().Be(1);
+                completed[0].Should().Be(0);
+                slots[0]!.State.Should().Be(BountySlotState.Completed);
+                slots[0]!.Progress.Should().Be(template.RequiredCount);
+            }
+        }
+    }
+
+    [Fact]
+    public void StatusDurationWard_OfPlayer_UsesDataDrivenBlindnessWard()
+    {
+        ItemRules rules = ItemRules.LoadShippedDefaults();
+        rules.ItemCatalog.TryGetByCode("soul_lantern", out ItemCatalogEntry? soulLantern).Should().BeTrue();
+        soulLantern!.BlindnessWard.Should().BeGreaterThan(0f);
+
+        InventoryContainer inv = new(PlayerInventoryLayout.TotalCapacity);
+        inv.SetSlot(0, new ItemSlot((ushort)soulLantern.Id, 1));
+        StatusDurationWard ward = StatusDurationWard.Of(default, inv, 0, rules.Items, hasDungeonWard: false);
+        ward.Blindness.Should().BeApproximately(soulLantern.BlindnessWard, 0.0001f);
+        ward.ScaleFor(StatusEffectKeys.Blindness).Should().BeApproximately(1f - soulLantern.BlindnessWard, 0.0001f);
+    }
+
+    [Fact]
+    public async Task WorldDirectory_HomeRecallScroll_ConsumesScrollAndRecallsPostTickWithoutException()
+    {
+        string dbPath = Path.Combine(Path.GetTempPath(), $"carbon_home_recall_{Guid.NewGuid():N}.db");
+        try
+        {
+            using SqliteConnectionFactory factory = new($"Data Source={dbPath}");
+            await new SqliteSchemaMigrator(factory).MigrateAsync();
+
+            SqliteAccountStore accounts = new(factory);
+            SqliteCharacterStore characters = new(factory);
+            SqliteChunkDeltaStore chunkDeltas = new(factory);
+            InMemoryBountyStore bountyStore = new();
+
+            Guid accountId = Guid.NewGuid();
+            _ = await accounts.TryCreateAsync(new AccountRecord(
+                accountId,
+                "recalluser",
+                "RECALLUSER",
+                Bytes32.Zero,
+                [1, 2, 3, 4],
+                DateTimeOffset.UtcNow,
+                false));
+
+            InventoryContainer inv = new(PlayerInventoryLayout.TotalCapacity);
+            inv.SetSlot(0, new ItemSlot(362, 1));
+            byte[] blob = InventoryBinaryCodec.Serialize(inv);
+
+            Guid charId = Guid.NewGuid();
+            CharacterRecord starter = new(
+                charId,
+                accountId,
+                "RecallHero",
+                1,
+                new CharacterLook(1, 0, []),
+                0f,
+                0f,
+                100f,
+                100f,
+                0,
+                blob,
+                DateTimeOffset.UtcNow,
+                WorldId: "overworld");
+            _ = await characters.TryCreateAsync(starter);
+
+            WorldDirectory directory = new(WorldTemplateCatalog.LoadEmbedded(), template => new AuthoritativeWorldDependencies
+            {
+                WorldId = template.WorldId,
+                WorldKind = template.WorldKind,
+                GeneratorKind = template.GeneratorKind,
+                WorldSeed = template.WorldSeed,
+                TileSize = template.TileSize,
+                Frequency = template.Frequency,
+                TickRate = 30,
+                ChunkDeltaStore = chunkDeltas,
+                CharacterStore = characters,
+                BountyStore = bountyStore,
+                OutboundSink = new NullOutboundSink(),
+                Logger = NullLogger.Instance,
+            });
+
+            await directory.InitializeAllFromStoreAsync();
+
+            const ulong connId = 77UL;
+            directory.TryEnterWorld(connId, starter).Status.Should().Be(OpStatus.Ok);
+            directory.TryGetPlayerContext(connId, out string initialWorld, out _).Should().BeTrue();
+            initialWorld.Should().Be("overworld");
+
+            directory.EnqueueAttackInput(connId, 0UL, Vector2.Zero, 0);
+            Action stepAction = directory.StepFixedTick;
+            stepAction.Should().NotThrow();
+
+            List<(ushort SlotIndex, ItemSlot Slot)> bagAfter = [];
+            directory.TryGetInventorySnapshot(connId, bagAfter).Should().BeTrue();
+            bagAfter.Should().NotContain(s => s.SlotIndex == 0 && s.Slot.ItemId == 362);
+
+            string currentWorld = initialWorld;
+            for (int i = 0; i < 40 && !string.Equals(currentWorld, "skyhaven", StringComparison.Ordinal); i++)
+            {
+                await Task.Delay(25);
+                _ = directory.TryGetPlayerContext(connId, out currentWorld, out _);
+            }
+
+            currentWorld.Should().Be("skyhaven");
+        }
+        finally
+        {
+            Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
+            if (File.Exists(dbPath))
+            {
+                File.Delete(dbPath);
+            }
+        }
+    }
+}

@@ -14,6 +14,7 @@ using Carbon.Desktop.VectorArt;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Building.Structures;
+using Carbon.Maps.Caverns;
 using Carbon.Maps.Data;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Landmarks;
@@ -425,6 +426,70 @@ public sealed class MinimapTests
         }
 
         throw new InvalidOperationException("seed 1337 has a village within 12 sites of the origin");
+    }
+
+    [Fact]
+    public void Collect_OverworldCaveEntrance_EmitsCaveEntranceMarkerAndRimHint()
+    {
+        ProceduralWorldGenerator generator = new(Seed);
+        CaveEntranceSite site = FindCaveSite(generator.Caves);
+        ChunkWorld2D world = new(generator);
+        Vector2 nearPos = new((site.TileX + 5.5f) * TileSize, (site.TileY + 3.5f) * TileSize);
+        world.UpdateAroundPosition(nearPos, chunkRadius: 4, evictionRadius: 400);
+
+        MinimapView nearView = MinimapView.Create(nearPos, TileSize, 1, s_map);
+        Span<MinimapIcon> nearIcons = stackalloc MinimapIcon[32];
+        int nearCount = MinimapIconCollector.Collect(world, [], s_npcs, 0, in nearView, TileSize, nearIcons);
+        nearIcons[..nearCount].ToArray().Should().ContainSingle(i => i.Kind == MinimapIconKind.CaveEntrance && !i.IsRimHint)
+            .Which.Position.Should().Be(nearView.Project(site.TileX + 0.5f, site.TileY + 0.5f));
+
+        Vector2 rimPos = new((site.TileX + 55.5f) * TileSize, (site.TileY + 0.5f) * TileSize);
+        MinimapView rimView = MinimapView.Create(rimPos, TileSize, 1, s_map);
+        Span<MinimapIcon> rimIcons = stackalloc MinimapIcon[32];
+        int rimCount = MinimapIconCollector.Collect(world, [], s_npcs, 0, in rimView, TileSize, rimIcons);
+        MinimapIcon rimIcon = rimIcons[..rimCount].ToArray().Should().ContainSingle(i => i.Kind == MinimapIconKind.CaveEntrance).Subject;
+        rimIcon.IsRimHint.Should().BeTrue();
+        (rimIcon.Position - s_map.Center).Length().Should().BeApproximately((s_map.Width * 0.5f) - MinimapIconCollector.RimHintInset, 0.1f);
+    }
+
+    [Fact]
+    public void Collect_UndergroundCavern_EmitsCaveExitMarkerNearLadderAndRimDirectionDeepInCavern()
+    {
+        CavernWorldGenerator cavern = new(Seed);
+        CaveEntranceSite site = FindCaveSite(cavern.Caves);
+        ChunkWorld2D world = new(cavern);
+
+        Vector2 nearPos = new((site.TileX + 4.5f) * TileSize, (site.TileY + 2.5f) * TileSize);
+        MinimapView nearView = MinimapView.Create(nearPos, TileSize, 1, s_map);
+        Span<MinimapIcon> nearIcons = stackalloc MinimapIcon[8];
+        int nearCount = MinimapIconCollector.Collect(world, [], s_npcs, 0, in nearView, TileSize, nearIcons);
+        nearIcons[..nearCount].ToArray().Should().ContainSingle(i => i.Kind == MinimapIconKind.CaveExit && !i.IsRimHint)
+            .Which.Position.Should().Be(nearView.Project(site.TileX + 0.5f, site.TileY + 0.5f));
+
+        Vector2 deepPos = new((site.TileX + 55.5f) * TileSize, (site.TileY + 45.5f) * TileSize);
+        MinimapView deepView = MinimapView.Create(deepPos, TileSize, 1, s_map);
+        Span<MinimapIcon> deepIcons = stackalloc MinimapIcon[8];
+        int deepCount = MinimapIconCollector.Collect(world, [], s_npcs, 0, in deepView, TileSize, deepIcons);
+        MinimapIcon exitRim = deepIcons[..deepCount].ToArray().Should().ContainSingle(i => i.Kind == MinimapIconKind.CaveExit).Subject;
+        exitRim.IsRimHint.Should().BeTrue();
+        (exitRim.Position - s_map.Center).Length().Should().BeApproximately((s_map.Width * 0.5f) - MinimapIconCollector.RimHintInset, 0.1f);
+    }
+
+    private static CaveEntranceSite FindCaveSite(CaveEntranceResolver resolver)
+    {
+        for (int cy = -5; cy <= 5; cy++)
+        {
+            for (int cx = -5; cx <= 5; cx++)
+            {
+                CaveEntranceSite site = resolver.GetCell(cx, cy);
+                if (site.Exists)
+                {
+                    return site;
+                }
+            }
+        }
+
+        throw new InvalidOperationException("seed 1337 has an active cave entrance within 5 cells of origin");
     }
 
     private sealed class CatalogNpcLookup : INpcCapabilityLookup

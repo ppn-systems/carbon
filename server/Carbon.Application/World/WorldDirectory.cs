@@ -9,6 +9,8 @@ using System.Threading.Tasks;
 using Carbon.Abstractions.Configuration;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.World;
+using Carbon.Application.Bounties;
+using Carbon.Application.World.FastTravel;
 using Carbon.Combat.Statuses.Config;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
@@ -19,6 +21,7 @@ using Carbon.Economy;
 using Carbon.Items.Containers;
 using Carbon.Progression.Races;
 using Carbon.Maps.Building.Structures;
+using Carbon.Maps.Generators;
 using Carbon.Maps.Hydrology;
 using Carbon.Maps.Networking;
 using Carbon.Maps.Props;
@@ -48,6 +51,10 @@ public sealed class WorldDirectory : IAuthoritativeWorld, IWorldZoneTransferServ
     private readonly WorldDirectorySmeltingRouter _smeltingRouter;
     private readonly WorldDirectoryStorageRouter _storageRouter;
     private readonly WorldDirectoryPlayerTradeRouter _playerTradeRouter;
+    private readonly WorldDirectoryBountyRouter _bountyRouter;
+    private readonly WorldFastTravelRouter _fastTravelRouter;
+    private readonly BountyService? _sharedBounties;
+    private readonly Carbon.Creatures.Definitions.MonsterCatalog? _sharedCreatureCatalog;
     private readonly string _defaultWorldId;
     private readonly IReadOnlyList<string> _worldIds;
     private string? _debugEntryWorldId;
@@ -63,8 +70,11 @@ public sealed class WorldDirectory : IAuthoritativeWorld, IWorldZoneTransferServ
         _worlds = new Dictionary<string, AuthoritativeWorld>(catalog.All.Count, StringComparer.OrdinalIgnoreCase);
         _worldList = new List<AuthoritativeWorld>(catalog.All.Count);
 
-        foreach (WorldTemplate template in catalog.All)
+        AuthoritativeWorldDependencies[] allDeps = new AuthoritativeWorldDependencies[catalog.All.Count];
+        AuthoritativeWorldDependencies? firstDeps = null;
+        for (int i = 0; i < catalog.All.Count; i++)
         {
+            WorldTemplate template = catalog.All[i];
             AuthoritativeWorldDependencies deps = dependencyFactory(template) with
             {
                 WorldId = template.WorldId,
@@ -73,13 +83,76 @@ public sealed class WorldDirectory : IAuthoritativeWorld, IWorldZoneTransferServ
                 TileSize = template.TileSize,
                 Frequency = template.Frequency,
             };
-
-            AuthoritativeWorld world = new(deps);
-            _worlds[template.WorldId] = world;
-            _worldList.Add(world);
+            allDeps[i] = deps;
+            firstDeps ??= deps;
         }
 
         _defaultWorldId = catalog.StarterDefault.WorldId;
+        _sharedCreatureCatalog = firstDeps?.Creatures?.Catalog;
+        if (firstDeps?.BountyStore is { } sharedBountyStore && allDeps.Length > 0)
+        {
+            Entropy.GameplayEntropy entropy = firstDeps.Entropy ?? Entropy.GameplayEntropy.CreateEphemeral(firstDeps.TickRate);
+            BountyBoardPolicy policy = BountyBoardPolicy.FromCatalogs(_sharedCreatureCatalog, firstDeps.Economy?.Items);
+            _sharedBounties = new BountyService(entropy, sharedBountyStore, policy);
+        }
+
+        AuthoritativeWorld?[] orderedWorlds = new AuthoritativeWorld?[catalog.All.Count];
+        Dictionary<(ulong Seed, float Frequency, float TileSize), Carbon.Maps.Caverns.CaveEntranceResolver> caveResolvers = new();
+
+        for (int i = 0; i < catalog.All.Count; i++)
+        {
+            if (string.Equals(catalog.All[i].GeneratorKind, WorldGeneratorFactory.CavernKind, StringComparison.OrdinalIgnoreCase))
+            {
+                continue;
+            }
+
+            AuthoritativeWorldDependencies deps = _sharedBounties is not null
+                ? allDeps[i] with { SharedBountyService = _sharedBounties }
+                : allDeps[i];
+            AuthoritativeWorld world = new(deps);
+            orderedWorlds[i] = world;
+            if (world.CaveResolver is { } resolver)
+            {
+                _ = caveResolvers.TryAdd((world.WorldSeed, world.Frequency, world.TileSize), resolver);
+            }
+        }
+
+        for (int i = 0; i < catalog.All.Count; i++)
+        {
+            if (orderedWorlds[i] is not null)
+            {
+                continue;
+            }
+
+            AuthoritativeWorldDependencies deps = allDeps[i];
+            _ = caveResolvers.TryGetValue(
+                (deps.WorldSeed, deps.Frequency, deps.TileSize),
+                out Carbon.Maps.Caverns.CaveEntranceResolver? sharedCaves);
+            deps = deps with
+            {
+                SharedBountyService = _sharedBounties,
+                SharedCaveResolver = sharedCaves,
+            };
+            orderedWorlds[i] = new AuthoritativeWorld(deps);
+        }
+
+        for (int i = 0; i < orderedWorlds.Length; i++)
+        {
+            AuthoritativeWorld world = orderedWorlds[i]!;
+            _worlds[world.WorldId] = world;
+            _worldList.Add(world);
+        }
+
+        _fastTravelRouter = new WorldFastTravelRouter(
+            this.ResolveForConnection,
+            () => this.DefaultWorld,
+            _worldList,
+            _worlds,
+            this.ExecuteWorldTransferAsync);
+        for (int i = 0; i < _worldList.Count; i++)
+        {
+            _worldList[i].SetHomeRecallCallback(_fastTravelRouter.ExecuteHomeRecallAsync);
+        }
         string[] ids = new string[_worldList.Count];
         for (int i = 0; i < _worldList.Count; i++)
         {
@@ -91,6 +164,7 @@ public sealed class WorldDirectory : IAuthoritativeWorld, IWorldZoneTransferServ
         _smeltingRouter = new WorldDirectorySmeltingRouter(this);
         _storageRouter = new WorldDirectoryStorageRouter(this);
         _playerTradeRouter = new WorldDirectoryPlayerTradeRouter(this);
+        _bountyRouter = new WorldDirectoryBountyRouter(this);
     }
 
     /// <summary>
@@ -209,6 +283,9 @@ public sealed class WorldDirectory : IAuthoritativeWorld, IWorldZoneTransferServ
     /// <inheritdoc/>
     public IWorldPlayerTradeService PlayerTrade => _playerTradeRouter;
 
+    /// <inheritdoc/>
+    public IWorldBountyService Bounties => _bountyRouter;
+
     /// <summary>Initializes chunk deltas and build permissions across all worlds.</summary>
     public async Task InitializeAllFromStoreAsync(CancellationToken ct = default)
     {
@@ -222,6 +299,7 @@ public sealed class WorldDirectory : IAuthoritativeWorld, IWorldZoneTransferServ
     public void ApplyGameData(WorldCatalogSnapshot snapshot)
     {
         ArgumentNullException.ThrowIfNull(snapshot);
+        _sharedBounties?.UpdatePolicy(BountyBoardPolicy.FromCatalogs(_sharedCreatureCatalog, snapshot.Economy?.Items));
         for (int i = 0; i < _worldList.Count; i++)
         {
             _worldList[i].ApplyGameData(snapshot);
@@ -242,6 +320,7 @@ public sealed class WorldDirectory : IAuthoritativeWorld, IWorldZoneTransferServ
         PropHarvestTable? propHarvest = null,
         DefinitionRegistry<ushort, SkillDefinition>? skills = null)
     {
+        _sharedBounties?.UpdatePolicy(BountyBoardPolicy.FromCatalogs(_sharedCreatureCatalog, economy?.Items));
         for (int i = 0; i < _worldList.Count; i++)
         {
             _worldList[i].ApplyGameData(economy, needsConfig, foodCatalog, progression, statusEffects, stamina, water, propRegrowth, races, propHarvest, skills);
@@ -311,6 +390,10 @@ public sealed class WorldDirectory : IAuthoritativeWorld, IWorldZoneTransferServ
     }
 
     /// <inheritdoc/>
+    public void RefreshPlayerVisibility(ulong connectionId) =>
+        this.ResolveForConnection(connectionId).RefreshPlayerVisibility(connectionId);
+
+    /// <inheritdoc/>
     public bool TryGetPendingCharacterSnapshot(Guid characterId, out CharacterRecord? character)
     {
         for (int i = 0; i < _worldList.Count; i++)
@@ -376,6 +459,35 @@ public sealed class WorldDirectory : IAuthoritativeWorld, IWorldZoneTransferServ
         return target.SubmitAdminActionAsync(request, worldId: null, ct);
     }
 
+    /// <summary>Configures singleplayer cheat-lock and multiplayer RBAC policy across all hosted worlds (ADR-078).</summary>
+    public void ConfigureAccessPolicy(
+        bool singleplayerMode,
+        GameMode singleplayerDefaultGameMode,
+        Carbon.Abstractions.Permissions.ISingleplayerCheatsOverride? cheatsOverride,
+        Carbon.Abstractions.Permissions.IConnectionRoleTracker? roleTracker)
+    {
+        for (int i = 0; i < _worldList.Count; i++)
+        {
+            _worldList[i].ConfigureAccessPolicy(singleplayerMode, singleplayerDefaultGameMode, cheatsOverride, roleTracker);
+        }
+    }
+
+    /// <inheritdoc/>
+    public OpStatus EnforceSingleplayerGameModePolicy(bool allowCheats, GameMode defaultMode, GameMode? requestedMode = null)
+    {
+        OpStatus overall = OpStatus.Ok;
+        for (int i = 0; i < _worldList.Count; i++)
+        {
+            OpStatus res = _worldList[i].EnforceSingleplayerGameModePolicy(allowCheats, defaultMode, requestedMode);
+            if (res != OpStatus.Ok)
+            {
+                overall = res;
+            }
+        }
+
+        return overall;
+    }
+
     /// <inheritdoc/>
     public ValueTask<WorldTransferOutcome> SubmitAdminWorldTransferAsync(
         ulong connectionId,
@@ -436,19 +548,24 @@ public sealed class WorldDirectory : IAuthoritativeWorld, IWorldZoneTransferServ
     }
 
     /// <inheritdoc/>
-    public async ValueTask<WorldTransferOutcome> SubmitPortalInteractAsync(
+    public ValueTask<WorldTransferOutcome> SubmitPortalInteractAsync(
         ulong connectionId,
         string targetWorldId,
         int portalTileX,
         int portalTileY)
     {
-        return await this.ExecuteWorldTransferAsync(
+        if (_fastTravelRouter.TryHandlePortalTarget(connectionId, targetWorldId, portalTileX, portalTileY, out ValueTask<WorldTransferOutcome> fastTravelOutcome))
+        {
+            return fastTravelOutcome;
+        }
+
+        return this.ExecuteWorldTransferAsync(
             connectionId,
             targetWorldId,
             requirePortalTile: (portalTileX, portalTileY),
             destinationWorldPosition: null,
             notifyOutbound: false,
-            CancellationToken.None).ConfigureAwait(false);
+            CancellationToken.None);
     }
 
     private async ValueTask<WorldTransferOutcome> ExecuteWorldTransferAsync(
@@ -465,7 +582,7 @@ public sealed class WorldDirectory : IAuthoritativeWorld, IWorldZoneTransferServ
         }
 
         AuthoritativeWorld source = this.ResolveForConnection(connectionId);
-        if (ReferenceEquals(source, target))
+        if (ReferenceEquals(source, target) && destinationWorldPosition is null)
         {
             return WorldTransferOutcome.Failed(OpStatus.Invalid);
         }
@@ -475,15 +592,33 @@ public sealed class WorldDirectory : IAuthoritativeWorld, IWorldZoneTransferServ
             return WorldTransferOutcome.Failed(OpStatus.OutOfRange);
         }
 
+        bool isCaveTransition = source.WorldKind == WorldKind.Dungeon || target.WorldKind == WorldKind.Dungeon;
+        Carbon.Maps.Caverns.CaveEntranceSite caveSite = default;
+        if (requirePortalTile is { } portalCoord && isCaveTransition &&
+            !source.TryResolveCavePortalAt(portalCoord.X, portalCoord.Y, out caveSite))
+        {
+            return WorldTransferOutcome.Failed(OpStatus.NotFound);
+        }
+
         if (!source.TrySnapshotAndLeaveForTransfer(connectionId, out CharacterRecord? snapshot, out float leaveX, out float leaveY)
             || snapshot is null)
         {
             return WorldTransferOutcome.Failed(OpStatus.NotFound);
         }
 
-        CharacterRecord nextRecord = destinationWorldPosition is { } explicitPos
-            ? snapshot with { WorldId = target.WorldId, PositionX = explicitPos.X, PositionY = explicitPos.Y }
-            : BuildTransferRecord(source, target, snapshot, leaveX, leaveY);
+        CharacterRecord nextRecord;
+        if (destinationWorldPosition is { } explicitPos)
+        {
+            nextRecord = snapshot with { WorldId = target.WorldId, PositionX = explicitPos.X, PositionY = explicitPos.Y };
+        }
+        else if (isCaveTransition && caveSite.Exists)
+        {
+            nextRecord = BuildCaveTransferRecord(source, target, snapshot, in caveSite);
+        }
+        else
+        {
+            nextRecord = BuildTransferRecord(source, target, snapshot, leaveX, leaveY);
+        }
 
         EnterWorldOutcome entered = target.TryEnterWorld(connectionId, nextRecord);
         if (entered.Status != OpStatus.Ok)
@@ -495,7 +630,15 @@ public sealed class WorldDirectory : IAuthoritativeWorld, IWorldZoneTransferServ
 
         _connectionWorld[connectionId] = target.WorldId;
         this.Presence?.OnPlayerEntered(connectionId, nextRecord.Id, nextRecord.Name, entered.PlayerNetworkId, entered.Level, entered.ClassId);
-        await target.FlushDirtyPersistenceAsync(ct).ConfigureAwait(false);
+        try
+        {
+            await source.FlushTransferredPlayerAsync(nextRecord, ct).ConfigureAwait(false);
+        }
+        catch
+        {
+            target.MarkPlayerDirtyForTransfer(connectionId);
+            throw;
+        }
 
         WorldTransferOutcome transfer = new(
             OpStatus.Ok,
@@ -513,6 +656,7 @@ public sealed class WorldDirectory : IAuthoritativeWorld, IWorldZoneTransferServ
         {
             target.OutboundSink.SendWorldZoneTransfer(connectionId, in transfer);
             target.OutboundSink.SendWorldEnvironment(connectionId, target.GetEnvironmentSnapshot());
+            target.RefreshPlayerVisibility(connectionId);
         }
 
         return transfer;
@@ -555,8 +699,26 @@ public sealed class WorldDirectory : IAuthoritativeWorld, IWorldZoneTransferServ
         this.ResolveForConnection(connectionId).SubmitSetRestingAsync(connectionId, rest);
 
     /// <inheritdoc/>
-    public ValueTask<WorldMutationOutcome> SubmitRespawnAsync(ulong connectionId, RespawnMode mode = RespawnMode.Sanctuary) =>
-        this.ResolveForConnection(connectionId).SubmitRespawnAsync(connectionId, mode);
+    public async ValueTask<WorldMutationOutcome> SubmitRespawnAsync(ulong connectionId, RespawnMode mode = RespawnMode.Sanctuary)
+    {
+        AuthoritativeWorld current = this.ResolveForConnection(connectionId);
+        WorldMutationOutcome outcome = await current.SubmitRespawnAsync(connectionId, mode).ConfigureAwait(false);
+        if (outcome.Status == OpStatus.Ok &&
+            mode == RespawnMode.Sanctuary &&
+            current.WorldKind == WorldKind.Dungeon &&
+            !ReferenceEquals(current, this.DefaultWorld))
+        {
+            _ = await this.ExecuteWorldTransferAsync(
+                connectionId,
+                this.DefaultWorld.WorldId,
+                requirePortalTile: null,
+                destinationWorldPosition: this.DefaultWorld.DefaultSpawnWorldPosition,
+                notifyOutbound: true,
+                CancellationToken.None).ConfigureAwait(false);
+        }
+
+        return outcome;
+    }
 
     /// <inheritdoc/>
     public bool TryGetInventorySnapshot(ulong connectionId, List<(ushort SlotIndex, ItemSlot Slot)> output) =>
@@ -585,6 +747,14 @@ public sealed class WorldDirectory : IAuthoritativeWorld, IWorldZoneTransferServ
     /// <inheritdoc/>
     public ValueTask<WorldMutationOutcome> SubmitDestroyInventoryItemAsync(ulong connectionId, ushort slotIndex, int quantity, ushort expectedItemId) =>
         this.ResolveForConnection(connectionId).SubmitDestroyInventoryItemAsync(connectionId, slotIndex, quantity, expectedItemId);
+
+    /// <inheritdoc/>
+    public ValueTask<WorldMutationOutcome> SubmitCreativeSpawnItemAsync(ulong connectionId, ushort itemId, ushort quantity, ushort targetSlot, CreativeInventoryOp operation) =>
+        this.ResolveForConnection(connectionId).SubmitCreativeSpawnItemAsync(connectionId, itemId, quantity, targetSlot, operation);
+
+    /// <inheritdoc/>
+    public ValueTask<WorldMutationOutcome> SubmitCreativeFlightAsync(ulong connectionId, bool isFlying) =>
+        this.ResolveForConnection(connectionId).SubmitCreativeFlightAsync(connectionId, isFlying);
 
     /// <inheritdoc/>
     public ValueTask<WorldMutationOutcome> SubmitUpgradeInventoryItemAsync(ulong connectionId, ushort slotIndex, ushort protectionItemId = 0) =>
@@ -688,6 +858,37 @@ public sealed class WorldDirectory : IAuthoritativeWorld, IWorldZoneTransferServ
         return allStopped;
     }
 
+    private static CharacterRecord BuildCaveTransferRecord(
+        AuthoritativeWorld source,
+        AuthoritativeWorld target,
+        CharacterRecord snapshot,
+        in Carbon.Maps.Caverns.CaveEntranceSite site)
+    {
+        if (target.WorldKind == WorldKind.Dungeon)
+        {
+            (float surfaceReturnX, float surfaceReturnY) = site.GetSurfaceReturnPosition(source.TileSize);
+            (float cavernEntryX, float cavernEntryY) = site.GetUndergroundLandingPosition(target.TileSize);
+            return snapshot with
+            {
+                WorldId = target.WorldId,
+                PositionX = cavernEntryX,
+                PositionY = cavernEntryY,
+                ReturnWorldId = source.WorldId,
+                ReturnPositionX = surfaceReturnX,
+                ReturnPositionY = surfaceReturnY,
+                HasReturnPosition = true,
+            };
+        }
+
+        (float surfaceExitX, float surfaceExitY) = site.GetSurfaceReturnPosition(target.TileSize);
+        return snapshot with
+        {
+            WorldId = target.WorldId,
+            PositionX = surfaceExitX,
+            PositionY = surfaceExitY,
+        };
+    }
+
     private static CharacterRecord BuildTransferRecord(
         AuthoritativeWorld source,
         AuthoritativeWorld target,
@@ -695,6 +896,16 @@ public sealed class WorldDirectory : IAuthoritativeWorld, IWorldZoneTransferServ
         float leaveX,
         float leaveY)
     {
+        if (target.WorldKind == WorldKind.Dungeon)
+        {
+            int fromTileX = (int)MathF.Floor(leaveX / MathF.Max(1f, source.TileSize));
+            int fromTileY = (int)MathF.Floor(leaveY / MathF.Max(1f, source.TileSize));
+            if (target.TryFindNearestCaveSite(fromTileX, fromTileY, out Carbon.Maps.Caverns.CaveEntranceSite nearestSite))
+            {
+                return BuildCaveTransferRecord(source, target, snapshot, in nearestSite);
+            }
+        }
+
         if (target.WorldKind == WorldKind.TownHub && source.WorldKind != WorldKind.TownHub)
         {
             Vector2 hubSpawn = target.DefaultSpawnWorldPosition;
@@ -792,5 +1003,17 @@ public sealed class WorldDirectory : IAuthoritativeWorld, IWorldZoneTransferServ
 
         public ValueTask<WorldMutationOutcome> SubmitTradeCommandAsync(ulong connectionId, uint sessionId, PlayerTradeAction action, uint revision) =>
             directory.ResolveForConnection(connectionId).PlayerTrade.SubmitTradeCommandAsync(connectionId, sessionId, action, revision);
+    }
+
+    private sealed class WorldDirectoryBountyRouter(WorldDirectory directory) : IWorldBountyService
+    {
+        public ValueTask<WorldBountyOutcome> SubmitBountyActionAsync(
+            ulong connectionId,
+            BountyActionKind action,
+            byte slotIndex,
+            int tileX,
+            int tileY,
+            CancellationToken ct = default) =>
+            directory.ResolveForConnection(connectionId).Bounties.SubmitBountyActionAsync(connectionId, action, slotIndex, tileX, tileY, ct);
     }
 }

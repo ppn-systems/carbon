@@ -62,7 +62,7 @@ internal static class HostCommandComposition
         });
 
         SingleplayerControlChannel? controlChannel = options.Singleplayer
-            ? new SingleplayerControlChannel(roleTracker, commandDispatcher, logger)
+            ? new SingleplayerControlChannel(roleTracker, commandDispatcher, logger, world, options.SingleplayerDefaultGameMode)
             : null;
         ParentProcessWatchdog parentWatchdog = new(
             options.ParentPid,

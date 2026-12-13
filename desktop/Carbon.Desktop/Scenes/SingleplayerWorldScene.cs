@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Numerics;
+using Carbon.Contracts.Common;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Singleplayer;
 using Carbon.Desktop.Menu;
@@ -89,6 +90,7 @@ internal sealed class SingleplayerWorldScene : MenuScene
         string.Empty,
         isPassword: false,
         maxLength: 32);
+    private readonly MenuPicker _gameModePicker = new(2);
     private readonly MenuCheckbox _allowCheatsCheckbox = new(GameText.Get("singleplayer.field.allow_cheats"))
     {
         Note = GameText.Get("singleplayer.hint.allow_cheats"),
@@ -127,6 +129,25 @@ internal sealed class SingleplayerWorldScene : MenuScene
 
     /// <summary>Gets whether the scene is currently showing Edit/Rename mode (tests).</summary>
     internal bool IsEditMode => _mode == WorldScreenMode.Edit;
+
+    /// <summary>Gets whether the Game Mode picker can currently be changed (locked in Edit mode unless Allow Cheats is checked).</summary>
+    internal bool IsGameModePickerEnabled => _gameModePicker.IsEnabled;
+
+    /// <summary>Gets or sets the chosen world <see cref="GameMode"/> (ignored in Edit mode when Allow Cheats is unchecked).</summary>
+    internal GameMode SelectedGameMode
+    {
+        get => _gameModePicker.Index == 1 ? GameMode.Creative : GameMode.Survival;
+        set
+        {
+            if (_mode == WorldScreenMode.Edit && !_allowCheatsCheckbox.IsChecked)
+            {
+                return;
+            }
+
+            _gameModePicker.Index = value == GameMode.Creative ? 1 : 0;
+            this.RefreshGameModePickerText();
+        }
+    }
 
     /// <summary>Gets whether the scene is awaiting delete confirmation (tests).</summary>
     internal bool IsConfirmingDelete => _confirmingDelete;
@@ -223,17 +244,19 @@ internal sealed class SingleplayerWorldScene : MenuScene
             _scrollThumb = default;
             const float formW = 520f;
             float fx = MathF.Floor((width - formW) * 0.5f);
-            float fy = bandTop + 56f;
+            float fy = bandTop + 46f;
             _nameField.Bounds = new RectangleF(fx, fy, formW, 40f);
             if (_mode == WorldScreenMode.Create)
             {
-                _seedField.Bounds = new RectangleF(fx, fy + 94f, formW, 40f);
-                _allowCheatsCheckbox.Bounds = new RectangleF(fx, fy + 150f, formW, 46f);
+                _seedField.Bounds = new RectangleF(fx, fy + 86f, formW, 40f);
+                _gameModePicker.Bounds = new RectangleF(fx, fy + 140f, formW, 38f);
+                _allowCheatsCheckbox.Bounds = new RectangleF(fx, fy + 190f, formW, 46f);
             }
             else
             {
                 _seedField.Bounds = default;
-                _allowCheatsCheckbox.Bounds = new RectangleF(fx, fy + 62f, formW, 46f);
+                _gameModePicker.Bounds = new RectangleF(fx, fy + 58f, formW, 38f);
+                _allowCheatsCheckbox.Bounds = new RectangleF(fx, fy + 108f, formW, 46f);
             }
 
             float halfW = MathF.Floor((formW - 14f) * 0.5f);
@@ -478,6 +501,9 @@ internal sealed class SingleplayerWorldScene : MenuScene
         _seedField.Text = string.Empty;
         _nameField.IsFocused = true;
         _seedField.IsFocused = false;
+        _gameModePicker.IsEnabled = true;
+        _gameModePicker.Index = 0;
+        this.RefreshGameModePickerText();
         _allowCheatsCheckbox.IsChecked = false;
         _allowCheatsCheckbox.IsFocused = false;
         this.SetStatus(string.Empty, isError: false);
@@ -496,6 +522,9 @@ internal sealed class SingleplayerWorldScene : MenuScene
         _seedField.Text = source.Seed.ToString(CultureInfo.InvariantCulture);
         _nameField.IsFocused = true;
         _seedField.IsFocused = false;
+        _gameModePicker.IsEnabled = true;
+        _gameModePicker.Index = source.DefaultGameMode == GameMode.Creative ? 1 : 0;
+        this.RefreshGameModePickerText();
         _allowCheatsCheckbox.IsChecked = source.AllowCheats;
         _allowCheatsCheckbox.IsFocused = false;
         this.SetStatus(string.Empty, isError: false);
@@ -505,7 +534,19 @@ internal sealed class SingleplayerWorldScene : MenuScene
     internal bool AllowCheatsChecked
     {
         get => _allowCheatsCheckbox.IsChecked;
-        set => _allowCheatsCheckbox.IsChecked = value;
+        set
+        {
+            _allowCheatsCheckbox.IsChecked = value;
+            if (_mode == WorldScreenMode.Edit)
+            {
+                _gameModePicker.IsEnabled = value;
+                if (!value && _editingWorld is { } target)
+                {
+                    _gameModePicker.Index = target.DefaultGameMode == GameMode.Creative ? 1 : 0;
+                    this.RefreshGameModePickerText();
+                }
+            }
+        }
     }
 
     /// <summary>Opens Rename World mode for <paramref name="world"/> (tests &amp; UI).</summary>
@@ -520,6 +561,9 @@ internal sealed class SingleplayerWorldScene : MenuScene
         _nameField.Text = world.Name;
         _seedField.Text = string.Empty;
         _nameField.IsFocused = true;
+        _gameModePicker.Index = world.DefaultGameMode == GameMode.Creative ? 1 : 0;
+        _gameModePicker.IsEnabled = world.AllowCheats;
+        this.RefreshGameModePickerText();
         _allowCheatsCheckbox.IsChecked = world.AllowCheats;
         _allowCheatsCheckbox.IsFocused = false;
         this.SetStatus(string.Empty, isError: false);
@@ -534,7 +578,8 @@ internal sealed class SingleplayerWorldScene : MenuScene
         string worldName = rawName.Length > 0 ? rawName : GameText.Get("singleplayer.default_name");
         if (_mode == WorldScreenMode.Edit && _editingWorld is { } target)
         {
-            LocalWorldEntry updated = this.Flow.Worlds.Update(target.Id, worldName, _allowCheatsCheckbox.IsChecked);
+            GameMode nextMode = _allowCheatsCheckbox.IsChecked ? this.SelectedGameMode : target.DefaultGameMode;
+            LocalWorldEntry updated = this.Flow.Worlds.Update(target.Id, worldName, _allowCheatsCheckbox.IsChecked, nextMode);
             _mode = WorldScreenMode.List;
             _editingWorld = null;
             this.ReloadWorlds(selectId: updated.Id);
@@ -543,7 +588,7 @@ internal sealed class SingleplayerWorldScene : MenuScene
         }
 
         ulong seed = ResolveSeed(_seedField.Text);
-        LocalWorldEntry created = this.Flow.Worlds.Create(worldName, seed, _allowCheatsCheckbox.IsChecked);
+        LocalWorldEntry created = this.Flow.Worlds.Create(worldName, seed, _allowCheatsCheckbox.IsChecked, this.SelectedGameMode);
         _mode = WorldScreenMode.List;
         _searchField.Text = string.Empty;
         _lastQuery = string.Empty;
@@ -587,6 +632,27 @@ internal sealed class SingleplayerWorldScene : MenuScene
         }
 
         _ = _allowCheatsCheckbox.Update(mousePos, !busy && leftPressed, dt);
+        if (_mode == WorldScreenMode.Edit)
+        {
+            _gameModePicker.IsEnabled = _allowCheatsCheckbox.IsChecked;
+            if (!_allowCheatsCheckbox.IsChecked && _editingWorld is { } editing)
+            {
+                _gameModePicker.Index = editing.DefaultGameMode == GameMode.Creative ? 1 : 0;
+            }
+        }
+        else
+        {
+            _gameModePicker.IsEnabled = true;
+        }
+
+        if (_gameModePicker.IsEnabled && _gameModePicker.Update(mousePos, leftDown, !busy && leftPressed, dt) != 0)
+        {
+            this.RefreshGameModePickerText();
+        }
+        else
+        {
+            this.RefreshGameModePickerText();
+        }
 
         _formConfirmButton.IsEnabled = !busy;
         _formConfirmButton.IsBusy = busy;
@@ -618,6 +684,7 @@ internal sealed class SingleplayerWorldScene : MenuScene
                 _seedField.DrawSkin(spriteBatch, skin);
             }
 
+            _gameModePicker.DrawSkin(spriteBatch, skin);
             _allowCheatsCheckbox.DrawSkin(spriteBatch, skin);
             _formConfirmButton.DrawSkin(spriteBatch, skin);
             _formCancelButton.DrawSkin(spriteBatch, skin);
@@ -769,6 +836,7 @@ internal sealed class SingleplayerWorldScene : MenuScene
                 _seedField.DrawText(spriteBatch, font);
             }
 
+            _gameModePicker.DrawText(spriteBatch, font);
             _allowCheatsCheckbox.DrawText(spriteBatch, font);
             _formConfirmButton.DrawText(spriteBatch, font);
             _formCancelButton.DrawText(spriteBatch, font);
@@ -931,6 +999,13 @@ internal sealed class SingleplayerWorldScene : MenuScene
         return new RectangleF(b.X, b.Y + MathF.Round(row.PressAmount), b.Width, b.Height);
     }
 
+    private void RefreshGameModePickerText()
+    {
+        string modeLabel = GameText.Get(_gameModePicker.Index == 1 ? "gamemode.creative" : "gamemode.survival");
+        _gameModePicker.Text = $"{GameText.Get("singleplayer.field.game_mode")}: {modeLabel}";
+        _gameModePicker.IndexText = $"{_gameModePicker.Index + 1}/2";
+    }
+
     private ref WorldRowTextCache EnsureRowTextCache(int slot, LocalWorldEntry world)
     {
         int localeVersion = GameText.Current.Version;
@@ -938,14 +1013,16 @@ internal sealed class SingleplayerWorldScene : MenuScene
         if (!string.Equals(cache.WorldId, world.Id, StringComparison.Ordinal) ||
             cache.LastPlayedUtc != world.LastPlayedUtc ||
             cache.Seed != world.Seed ||
+            cache.DefaultGameMode != world.DefaultGameMode ||
             cache.LocaleVersion != localeVersion)
         {
             cache.WorldId = world.Id;
             cache.LastPlayedUtc = world.LastPlayedUtc;
             cache.Seed = world.Seed;
+            cache.DefaultGameMode = world.DefaultGameMode;
             cache.LocaleVersion = localeVersion;
             cache.PlayedText = world.LastPlayedUtc.ToLocalTime().ToString(GameText.Get("singleplayer.date_format"), CultureInfo.InvariantCulture);
-            cache.ModeText = GameText.Get("singleplayer.mode_survival");
+            cache.ModeText = GameText.Get(world.DefaultGameMode == GameMode.Creative ? "singleplayer.mode_creative" : "singleplayer.mode_survival");
             cache.SeedLine = GameText.Format("singleplayer.seed_line", new TextArg("seed", world.Seed.ToString(CultureInfo.InvariantCulture)));
         }
 
@@ -1000,6 +1077,7 @@ internal sealed class SingleplayerWorldScene : MenuScene
         public string? WorldId;
         public DateTimeOffset LastPlayedUtc;
         public ulong Seed;
+        public GameMode DefaultGameMode;
         public int LocaleVersion;
         public string PlayedText;
         public string ModeText;

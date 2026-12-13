@@ -142,5 +142,50 @@ public enum StructureKind : byte
     /// Stone smelting furnace: input, fuel and output slots that smelt ore into ingots over time (ADR-053). Lit while
     /// smelting; the lit state travels in <see cref="StructureTile.DoorState"/> (<see cref="DoorState.Open"/>).
     /// </summary>
-    Furnace = 26
+    Furnace = 26,
+
+    /// <summary>
+    /// Natural stone cave mouth on the Overworld linking down into a subterranean cavern (ADR-076).
+    /// </summary>
+    CaveEntrance = 27,
+
+    /// <summary>
+    /// Subterranean timber-and-stone ladder shaft climbing back to the Overworld cave entrance (ADR-076).
+    /// </summary>
+    CaveExit = 28,
+
+    /// <summary>
+    /// Non-solid 1x1 standing brazier torch emitting warm flickering light (ADR-077).
+    /// </summary>
+    StandingTorch = 29,
+
+    /// <summary>
+    /// Non-solid 1x1 wall or post sconce torch emitting warm flickering light (ADR-077).
+    /// </summary>
+    WallTorch = 30,
+
+    /// <summary>
+    /// Carved runic waystone enabling fast travel between owned waystones, home bed, and Skyhaven (ADR-077).
+    /// </summary>
+    Waystone = 31,
+
+    /// <summary>
+    /// Rotatable 2x1 alchemy apparatus workstation enabling potion and elixir brewing (ADR-077).
+    /// </summary>
+    AlchemyBench = 32,
+
+    /// <summary>
+    /// Iron cauldron over embers enabling hot meal cooking without requiring a floor (ADR-077).
+    /// </summary>
+    CookingPot = 33,
+
+    /// <summary>
+    /// Non-buildable 2x1 settlement notice board offering daily rotating bounty contracts (ADR-077).
+    /// </summary>
+    BountyBoard = 34,
+
+    /// <summary>
+    /// Non-buildable ancient stone-and-iron subterranean treasure chest guarded by cavern bosses (ADR-077).
+    /// </summary>
+    CryptChest = 35
 }

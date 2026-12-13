@@ -92,6 +92,11 @@ internal sealed class StaminaService
             return false;
         }
 
+        if (state.IsCreative)
+        {
+            return true;
+        }
+
         if (state.Stamina.TrySpend(cost, this.Config))
         {
             if (cost > 0f)
@@ -114,7 +119,17 @@ internal sealed class StaminaService
     public bool TrySprint(PlayerState state, float deltaSeconds)
     {
         ArgumentNullException.ThrowIfNull(state);
-        if (state.IsDead || !state.Stamina.TryDrain(this.Config.SprintDrainPerSecond * deltaSeconds, this.Config))
+        if (state.IsDead)
+        {
+            return false;
+        }
+
+        if (state.IsCreative)
+        {
+            return true;
+        }
+
+        if (!state.Stamina.TryDrain(this.Config.SprintDrainPerSecond * deltaSeconds, this.Config))
         {
             return false;
         }
@@ -129,7 +144,7 @@ internal sealed class StaminaService
     public bool CanWork(PlayerState state)
     {
         ArgumentNullException.ThrowIfNull(state);
-        return !state.IsDead && (this.Config.BuildWorkPerSecond <= 0f || state.Stamina.CanSprint);
+        return !state.IsDead && (state.IsCreative || this.Config.BuildWorkPerSecond <= 0f || state.Stamina.CanSprint);
     }
 
     /// <summary>Drains the stamina of one tick of build or demolition work that made progress.</summary>
@@ -138,6 +153,11 @@ internal sealed class StaminaService
     public void DrainWork(PlayerState state, float deltaSeconds)
     {
         ArgumentNullException.ThrowIfNull(state);
+        if (state.IsCreative)
+        {
+            return;
+        }
+
         if (state.Stamina.TryDrain(this.Config.BuildWorkPerSecond * deltaSeconds, this.Config) && this.Config.BuildWorkPerSecond > 0f)
         {
             state.IsStatsDirty = true;

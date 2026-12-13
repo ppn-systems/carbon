@@ -145,7 +145,7 @@ public sealed partial class AuthoritativeWorld
     {
         _simulation.Entities.SetHealth(state.Entity, new HealthComponent(state.Stats.MaxHealth, state.Stats.MaxHealth));
         _simulation.MarkDirty(state.Entity, EntityDirtyMask.Health);
-        if (teleportToSanctuary)
+        if (teleportToSanctuary && this.WorldKind != WorldKind.Dungeon)
         {
             Vector2 sanctuaryPos = _chunkWorld.SpawnWorldPosition;
             _simulation.EnqueueCommand(SimulationCommand.Teleport(state.Entity, sanctuaryPos));

@@ -173,6 +173,14 @@ public sealed partial class ItemHandlers
         PacketReplies.ExecuteMutationAsync(context, _transports, ItemOpCode.DestroyInventoryItem, (connId, req) =>
             _world.SubmitDestroyInventoryItemAsync(connId, req.SlotIndex, req.Quantity, req.ExpectedItemId));
 
+    /// <summary>Opcode <c>0x400D</c>. Spawns, sets, or clears items in Creative Mode (ADR-078).</summary>
+    [PacketOpcode(ItemOpCode.CreativeSpawnItem)]
+    [PacketPermission(PermissionLevel.USER)]
+    [PacketRateLimit(60, 10)]
+    public ValueTask HandleCreativeSpawnItemAsync(IPacketContext<CreativeSpawnItem> context) =>
+        PacketReplies.ExecuteMutationAsync(context, _transports, ItemOpCode.CreativeSpawnItem, (connId, req) =>
+            _world.SubmitCreativeSpawnItemAsync(connId, req.ItemId, req.Quantity, req.TargetSlot, req.Operation));
+
     /// <summary>Opcode <c>0x4050</c>. Queues repairing one item for materials and answers with <see cref="RepairItemResult"/> (ADR-028).</summary>
     [PacketOpcode(ItemOpCode.RepairItemRequest)]
     [PacketPermission(PermissionLevel.USER)]

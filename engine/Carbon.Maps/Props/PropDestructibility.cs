@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Runtime.InteropServices;
 
 namespace Carbon.Maps.Props;
 
@@ -9,6 +10,7 @@ namespace Carbon.Maps.Props;
 /// of an environmental prop or map structure.
 /// Maintains DDD purity: encapsulates prop health and tier without coupling to inventory/crafting systems.
 /// </summary>
+[StructLayout(LayoutKind.Auto)]
 public readonly record struct PropDestructibility(
     bool IsDestructible,
     float MaxDurability,

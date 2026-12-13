@@ -239,6 +239,23 @@ internal sealed class MinimapRadarWidget : IMinimapTextureSink, IDisposable
                 case MinimapIconKind.Blacksmith:
                     DrawArtOrDot(batch, smith, icon.Position, 10f, s_npc);
                     break;
+                case MinimapIconKind.CaveEntrance:
+                    MapPinGlyphs.DrawCaveEntranceMarker(batch, icon.Position, icon.IsRimHint ? 3.8f : 5.0f);
+                    break;
+                case MinimapIconKind.CaveExit:
+                    if (icon.IsRimHint)
+                    {
+                        Vector2 offset = icon.Position - map.Center;
+                        Vector2 dir = offset.LengthSquared() > 1e-4f ? Vector2.Normalize(offset) : new Vector2(0f, -1f);
+                        float pulse = 6.6f + (0.7f * MathF.Sin(animTime * 4.5f));
+                        MapPinGlyphs.DrawDirectionArrow(batch, icon.Position, dir, pulse, new ColorRgba(56, 189, 248, 255));
+                    }
+                    else
+                    {
+                        MapPinGlyphs.DrawCaveExitMarker(batch, icon.Position, 5.2f);
+                    }
+
+                    break;
                 case MinimapIconKind.Shrine:
                 case MinimapIconKind.Npc:
                 case MinimapIconKind.Player:

@@ -117,4 +117,12 @@ public sealed partial class EntityHandlers
     public ValueTask HandleRespawnRequestAsync(IPacketContext<RespawnRequest> context) =>
         PacketReplies.ExecuteMutationAsync(context, _transports, EntityOpCode.RespawnRequest, (connId, req) =>
             _world.SubmitRespawnAsync(connId, req.Mode));
+
+    /// <summary>Opcode <c>0x1208</c>. Toggles Creative Mode flight / no-clip locomotion (ADR-078).</summary>
+    [PacketOpcode(EntityOpCode.CreativeFlightRequest)]
+    [PacketPermission(PermissionLevel.USER)]
+    [PacketRateLimit(20, 5)]
+    public ValueTask HandleCreativeFlightRequestAsync(IPacketContext<CreativeFlightRequest> context) =>
+        PacketReplies.ExecuteMutationAsync(context, _transports, EntityOpCode.CreativeFlightRequest, (connId, req) =>
+            _world.SubmitCreativeFlightAsync(connId, req.IsFlying));
 }

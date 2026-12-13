@@ -50,6 +50,9 @@ internal sealed partial class RoofRenderer
     /// <param name="tileSize">Tile edge in world pixels.</param>
     public RoofRenderer(float tileSize) => _tileSize = tileSize;
 
+    /// <summary>Gets whether the tile (<paramref name="tx"/>, <paramref name="ty"/>) is under a detected roof.</summary>
+    public bool IsRoofedTile(int tx, int ty) => _tileToRoom.ContainsKey((tx, ty));
+
     /// <summary>Gets the room (in world pixels) the position stands in, from the last refresh.</summary>
     public bool TryGetRoomAt(Vector2 worldPos, out RectangleF room)
     {

@@ -2,6 +2,7 @@
 
 using System;
 using Carbon.Maps.Building.Structures;
+using Carbon.Maps.Caverns;
 using Carbon.Maps.Data;
 using Carbon.Maps.Landmarks;
 using Carbon.Maps.Props;
@@ -36,6 +37,12 @@ public sealed class SkyhavenGenerator : IWorldGenerator
 
     /// <inheritdoc/>
     public PointOfInterestResolver? Landmarks => null;
+
+    /// <inheritdoc/>
+    public CaveEntranceResolver? Caves => null;
+
+    /// <inheritdoc/>
+    public StructureKind CavePortalKind => StructureKind.None;
 
     /// <inheritdoc/>
     public (int X, int Y) SpawnTile => _map.SpawnTile;

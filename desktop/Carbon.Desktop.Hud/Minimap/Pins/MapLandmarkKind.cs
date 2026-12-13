@@ -1,0 +1,35 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+namespace Carbon.Desktop.Hud.Minimap.Pins;
+
+/// <summary>
+/// Kinds of permanently discovered landmarks archived in <see cref="ExploredMapArchive"/>.
+/// Numeric values <c>0..7</c> match <see cref="Carbon.Maps.Landmarks.PointOfInterestKind"/> for backward-compatible
+/// <c>.cmap</c> deserialization.
+/// </summary>
+public enum MapLandmarkKind : byte
+{
+    /// <summary>No landmark.</summary>
+    None = 0,
+
+    /// <summary>Farming village beside a river.</summary>
+    RiverVillage = 1,
+
+    /// <summary>Shrine on a mountain summit.</summary>
+    MountainShrine = 3,
+
+    /// <summary>Adobe village at a desert oasis.</summary>
+    DesertVillage = 5,
+
+    /// <summary>Log-cabin village in frozen tundra.</summary>
+    SnowVillage = 6,
+
+    /// <summary>Stilt-house village in a misty swamp.</summary>
+    SwampVillage = 7,
+
+    /// <summary>Overworld cave entrance leading down into a subterranean cavern.</summary>
+    CaveEntrance = 8,
+
+    /// <summary>Subterranean cavern exit ladder leading back to the Overworld.</summary>
+    CaveExit = 9,
+}

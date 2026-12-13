@@ -79,5 +79,7 @@ internal interface IWorldAdminContext
 
     void RespawnLocked(PlayerState target, bool teleportToSanctuary);
 
+    void SetPlayerCreativeModeLocked(PlayerState target, bool creative);
+
     void GrantExperienceLocked(PlayerState target, uint amount);
 }

@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System.Runtime.InteropServices;
 using Carbon.Maps.Biomes;
 
 namespace Carbon.Maps.Data;
@@ -7,6 +8,7 @@ namespace Carbon.Maps.Data;
 /// <summary>
 /// Unmanaged 2D map tile containing biome classification, climate data, and physical properties.
 /// </summary>
+[StructLayout(LayoutKind.Auto)]
 public readonly record struct MapTile(
     BiomeKind Biome,
     float Elevation,

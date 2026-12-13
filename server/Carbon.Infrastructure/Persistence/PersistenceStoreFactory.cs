@@ -43,7 +43,8 @@ public static class PersistenceStoreFactory
                     new PostgresGameplaySecretStore(postgresSource),
                     new CachedRememberTokenStore(new PostgresRememberTokenStore(postgresSource), cache.Cache),
                     new PostgresChatModerationStore(postgresSource),
-                    new PostgresSocialStore(postgresSource));
+                    new PostgresSocialStore(postgresSource),
+                    new PostgresBountyStore(postgresSource));
             }
 
             if (provider == DatabaseProvider.Sqlite)
@@ -62,7 +63,8 @@ public static class PersistenceStoreFactory
                     new SqliteGameplaySecretStore(sqliteFactory),
                     new CachedRememberTokenStore(new SqliteRememberTokenStore(sqliteFactory), cache.Cache),
                     new SqliteChatModerationStore(sqliteFactory),
-                    new SqliteSocialStore(sqliteFactory));
+                    new SqliteSocialStore(sqliteFactory),
+                    new SqliteBountyStore(sqliteFactory));
             }
 
             throw new ArgumentOutOfRangeException(nameof(provider), provider, "Unsupported database provider.");

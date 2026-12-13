@@ -36,6 +36,7 @@ using Carbon.Desktop.Hud.Water;
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Hud.Settings;
 using Carbon.Desktop.Hud.Banners;
+using Carbon.Desktop.Hud.Bounties;
 using Carbon.Desktop.Ui.Menu.Widgets;
 using Carbon.Desktop.Hud.Minimap.WorldMap;
 using Carbon.Desktop.Hud.Build;
@@ -85,6 +86,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
     private readonly DamageVignetteWidget _vignette = new();
     private readonly ChatPanelWidget _chat;
     private readonly SocialModalWidget _social;
+    private readonly BountyTrackerWidget _bountyTracker = new();
 
     private float _animTime;
     private bool _disposed;
@@ -452,6 +454,8 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
         Vector2? mouseScreenPos = mouseWindowPos is { } mouseWindow ? _resources.UiScale.ToCanvas(mouseWindow) : null;
 
         _animTime += frameDt;
+        _state.IsCreativeMode = world.IsLocalPlayerCreative;
+        _state.CreativeCatalog.SearchInput.Step(frameDt);
         _forgeModal.Update(frameDt, world);
         _toasts.Step(frameDt);
         _worldEventBanner.Update(world.AuthoritativeNightEvent, world.AuthoritativeNightEventPhase, frameDt);
@@ -714,6 +718,9 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
             case HudElement.Chat:
                 _chat.DrawSkin(spriteBatch, _resources.UiSkin, f.Fonts.Ui, f.ViewportWidth, f.ViewportHeight);
                 break;
+            case HudElement.BountyTracker:
+                _bountyTracker.DrawSkin(spriteBatch, _resources.UiSkin, f.World, f.ViewportWidth, this.GetBountyTrackerTop(f.ViewportWidth));
+                break;
             case HudElement.DeathVeil:
             case HudElement.UnderwaterVeil:
             case HudElement.OxygenBar:
@@ -802,6 +809,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
             case HudElement.WorldEventBanner:
             case HudElement.DeathScreen:
             case HudElement.InteractPrompt:
+            case HudElement.BountyTracker:
             default:
                 break;
         }
@@ -898,6 +906,9 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
             case HudElement.Chat:
                 _chat.DrawText(spriteBatch, f.Fonts.Ui, f.Fonts.NumericCaption, f.ViewportWidth, f.ViewportHeight, f.World.LocalPlayerDiamonds);
                 break;
+            case HudElement.BountyTracker:
+                _bountyTracker.DrawText(spriteBatch, f.Font, f.World, f.ViewportWidth, this.GetBountyTrackerTop(f.ViewportWidth));
+                break;
             case HudElement.DeathVeil:
             case HudElement.DeathScreen:
             case HudElement.UnderwaterVeil:
@@ -905,6 +916,9 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
                 break;
         }
     }
+
+    private float GetBountyTrackerTop(int viewportWidth) =>
+        HudLayout.GetStackBottom(viewportWidth, this.Settings.ShowMinimap, _statusStrip.Rows, _minimap.ColumnInset) + HudLayout.Gap;
 
     /// <summary>Per-frame inputs shared by every element of a draw list.</summary>
     private readonly record struct HudFrame(

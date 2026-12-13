@@ -2,12 +2,14 @@
 
 using System;
 using System.Globalization;
+using Carbon.Abstractions.World.Admin;
 using Carbon.Contracts.Common;
 using Carbon.Maps.Biomes;
+using Carbon.Maps.Building.Structures;
+using Carbon.Maps.Caverns;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Landmarks;
 using Carbon.Maps.Settlements.Buildings;
-using Carbon.Abstractions.World.Admin;
 
 namespace Carbon.Application.World.Admin;
 
@@ -16,9 +18,31 @@ namespace Carbon.Application.World.Admin;
 /// </summary>
 internal static class WorldLandmarkLocator
 {
-    public static WorldAdminOutcome LocateTarget(ProceduralWorldGenerator procGen, string rawTarget, int fromX, int fromY)
+    private const int CaveSearchCellRadius = 8;
+
+    public static WorldAdminOutcome LocateTarget(IWorldGenerator generator, string rawTarget, int fromX, int fromY)
     {
+        ArgumentNullException.ThrowIfNull(generator);
         string target = rawTarget.Trim();
+
+        if (generator.Caves is { } caves &&
+            generator.CavePortalKind is StructureKind.CaveEntrance or StructureKind.CaveExit &&
+            IsCaveTarget(target))
+        {
+            if (caves.TryFindNearest(fromX, fromY, CaveSearchCellRadius, out CaveEntranceSite site))
+            {
+                string label = generator.CavePortalKind == StructureKind.CaveExit ? "CaveExit" : "CaveEntrance";
+                return FoundOutcome(label, site.TileX, site.TileY, fromX, fromY);
+            }
+
+            return WorldAdminOutcome.Failed(OpStatus.NotFound, target);
+        }
+
+        if (generator is not ProceduralWorldGenerator procGen)
+        {
+            return WorldAdminOutcome.Failed(OpStatus.Forbidden, target);
+        }
+
         if (Enum.TryParse(target, ignoreCase: true, out PointOfInterestKind poiType) &&
             Enum.IsDefined(poiType) &&
             poiType != PointOfInterestKind.None)
@@ -26,15 +50,7 @@ internal static class WorldLandmarkLocator
             (int X, int Y)? found = DebugSpawnResolver.FindNearestPoi(procGen, poiType, VillageBuildingRole.Stall, inside: false, (fromX, fromY));
             if (found is { } coords)
             {
-                int dx = coords.X - fromX;
-                int dy = coords.Y - fromY;
-                int distanceTiles = (int)MathF.Round(MathF.Sqrt((dx * dx) + (dy * dy)));
-                return new WorldAdminOutcome(
-                    OpStatus.Ok,
-                    poiType.ToString(),
-                    coords.X.ToString(CultureInfo.InvariantCulture),
-                    coords.Y.ToString(CultureInfo.InvariantCulture),
-                    distanceTiles.ToString(CultureInfo.InvariantCulture));
+                return FoundOutcome(poiType.ToString(), coords.X, coords.Y, fromX, fromY);
             }
 
             return WorldAdminOutcome.Failed(OpStatus.NotFound, target);
@@ -44,20 +60,30 @@ internal static class WorldLandmarkLocator
         {
             if (BiomeLocator.TryFind(procGen, biome, fromX, fromY, DebugSpawnResolver.BiomeSearchRadius, out int bx, out int by))
             {
-                int dx = bx - fromX;
-                int dy = by - fromY;
-                int distanceTiles = (int)MathF.Round(MathF.Sqrt((dx * dx) + (dy * dy)));
-                return new WorldAdminOutcome(
-                    OpStatus.Ok,
-                    biome.ToString(),
-                    bx.ToString(CultureInfo.InvariantCulture),
-                    by.ToString(CultureInfo.InvariantCulture),
-                    distanceTiles.ToString(CultureInfo.InvariantCulture));
+                return FoundOutcome(biome.ToString(), bx, by, fromX, fromY);
             }
 
             return WorldAdminOutcome.Failed(OpStatus.NotFound, target);
         }
 
         return WorldAdminOutcome.Failed(OpStatus.Invalid, target);
+    }
+
+    private static bool IsCaveTarget(string target) =>
+        target.Equals("CaveEntrance", StringComparison.OrdinalIgnoreCase) ||
+        target.Equals("CaveExit", StringComparison.OrdinalIgnoreCase) ||
+        target.Equals("Cavern", StringComparison.OrdinalIgnoreCase);
+
+    private static WorldAdminOutcome FoundOutcome(string label, int targetX, int targetY, int fromX, int fromY)
+    {
+        int dx = targetX - fromX;
+        int dy = targetY - fromY;
+        int distanceTiles = (int)MathF.Round(MathF.Sqrt((dx * dx) + (dy * dy)));
+        return new WorldAdminOutcome(
+            OpStatus.Ok,
+            label,
+            targetX.ToString(CultureInfo.InvariantCulture),
+            targetY.ToString(CultureInfo.InvariantCulture),
+            distanceTiles.ToString(CultureInfo.InvariantCulture));
     }
 }

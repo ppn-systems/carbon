@@ -1,0 +1,53 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using Carbon.Maps.Building.Structures;
+
+namespace Carbon.Maps.Generators;
+
+/// <summary>
+/// Creates deterministic <see cref="IWorldGenerator"/> instances for a configured zone generator kind and
+/// synced <see cref="StructureCatalog"/> so both server and client construct identical worlds (ADR-050, ADR-076).
+/// </summary>
+public static class WorldGeneratorFactory
+{
+    /// <summary>Generator kind identifier for procedural surface Overworld maps.</summary>
+    public const string ProceduralKind = "procedural";
+
+    /// <summary>Generator kind identifier for the hand-crafted Skyhaven hub.</summary>
+    public const string SkyhavenKind = "skyhaven";
+
+    /// <summary>Generator kind identifier for procedural subterranean cavern maps.</summary>
+    public const string CavernKind = "cavern";
+
+    /// <summary>Creates an <see cref="IWorldGenerator"/> matching <paramref name="generatorKind"/>.</summary>
+    /// <param name="generatorKind">Configured zone generator kind.</param>
+    /// <param name="seed">Deterministic world seed.</param>
+    /// <param name="frequency">Macro spatial noise frequency.</param>
+    /// <param name="tileSize">World units per tile.</param>
+    /// <param name="structures">Synced structure catalog.</param>
+    /// <param name="caves">Optional shared Overworld <see cref="Caverns.CaveEntranceResolver"/> for cavern worlds.</param>
+    /// <returns>An <see cref="IWorldGenerator"/> instance.</returns>
+    public static IWorldGenerator Create(
+        string generatorKind,
+        ulong seed,
+        float frequency,
+        float tileSize,
+        StructureCatalog structures,
+        Caverns.CaveEntranceResolver? caves = null)
+    {
+        ArgumentNullException.ThrowIfNull(structures);
+
+        if (string.Equals(generatorKind, SkyhavenKind, StringComparison.OrdinalIgnoreCase))
+        {
+            return new SkyhavenGenerator(seed, frequency, tileSize, structures);
+        }
+
+        if (string.Equals(generatorKind, CavernKind, StringComparison.OrdinalIgnoreCase))
+        {
+            return new CavernWorldGenerator(seed, frequency, tileSize, structures, caves);
+        }
+
+        return new ProceduralWorldGenerator(new WorldGenerationConfig(seed, frequency, tileSize), structures: structures);
+    }
+}

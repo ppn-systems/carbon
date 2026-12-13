@@ -12,6 +12,7 @@ using Carbon.Maps.Building;
 using Carbon.Maps.Building.Construction;
 using Carbon.Maps.Building.Placement;
 using Carbon.Maps.Building.Structures;
+using Carbon.Maps.Data;
 using Carbon.Simulation.ECS.Components;
 using Carbon.Simulation.World;
 using Carbon.Maps.Generators;
@@ -75,9 +76,18 @@ public sealed partial class MultiplayerSession
     internal Carbon.Maps.Generators.IWorldGenerator CreateZoneGenerator(string generatorKind, ulong seed, float frequency, float tileSize)
     {
         StructureCatalog structures = _structures.Current ?? throw new InvalidOperationException("structures.json has not been synced from the server yet.");
-        return string.Equals(generatorKind, "skyhaven", StringComparison.OrdinalIgnoreCase)
-            ? new Carbon.Maps.Generators.SkyhavenGenerator(seed, frequency, tileSize, structures)
-            : this.CreateWorldGenerator(seed);
+        bool isProcedural =
+            !string.Equals(generatorKind, Carbon.Maps.Generators.WorldGeneratorFactory.SkyhavenKind, StringComparison.OrdinalIgnoreCase) &&
+            !string.Equals(generatorKind, Carbon.Maps.Generators.WorldGeneratorFactory.CavernKind, StringComparison.OrdinalIgnoreCase);
+
+        if (isProcedural &&
+            MathF.Abs(frequency - Carbon.Maps.Generators.ProceduralWorldGenerator.DefaultFrequency) < 1e-7f &&
+            MathF.Abs(tileSize - Carbon.Maps.Generators.WorldGenerationConfig.DefaultTileSize) < 1e-4f)
+        {
+            return this.CreateWorldGenerator(seed);
+        }
+
+        return Carbon.Maps.Generators.WorldGeneratorFactory.Create(generatorKind, seed, frequency, tileSize, structures);
     }
 
     internal void InitializeZoneWorldLocked(
@@ -99,20 +109,46 @@ public sealed partial class MultiplayerSession
         {
             Carbon.Maps.Worlds.SkyhavenLayout.MaterializeSkyhaven(_world.ChunkWorld, generator.Structures);
         }
-        else
+        else if (worldKind == WorldKind.Overworld)
         {
             Carbon.Maps.Worlds.SkyhavenLayout.MaterializeOverworldSpawnBalloon(_world.ChunkWorld, generator.Structures, _world.ChunkWorld.SpawnTile);
         }
 
         _construction.ClearLocked();
-        _world.ChunkWorld.UpdateAroundPosition(initialPos, chunkRadius: 4, evictionRadius: 8);
+        _cavePortals = new Carbon.Maps.Caverns.CavePortalStreamer(_world.ChunkWorld);
+        this.StreamAndMaterializeAroundLocked(_world.ChunkWorld, initialPos, chunkRadius: 4, evictionRadius: 8);
         _world.Simulation = new WorldSimulation(_tickRate, _tileSize)
         {
             WorldPhysics = _world.ChunkWorld,
         };
         _localPlayer = _world.Simulation.SpawnNetworkEntity(_localNetworkId, initialPos, radius: 7f);
-        this.MakeLocalPlayerSwimmer();
+        this.SyncLocalPlayerCreativePhysicsLocked();
         _world.Simulation.Entities.SetVelocity(_localPlayer, new Velocity2D(0f, 0f, 5f));
+        this.RefreshWorldReadyLocked();
+    }
+
+    internal void StreamAndMaterializeAroundLocked(ChunkWorld2D chunkWorld, Vector2 centerWorldPos, int chunkRadius, int evictionRadius)
+    {
+        chunkWorld.UpdateAroundPosition(centerWorldPos, chunkRadius, evictionRadius);
+
+        int centerChunkX = Chunk2D.ToChunkCoord((int)MathF.Floor(centerWorldPos.X / _tileSize));
+        int centerChunkY = Chunk2D.ToChunkCoord((int)MathF.Floor(centerWorldPos.Y / _tileSize));
+        _lastStreamedChunkWorld = chunkWorld;
+        _lastStreamedChunkX = centerChunkX;
+        _lastStreamedChunkY = centerChunkY;
+
+        _touchedCaveChunksScratch.Clear();
+        int placed = _cavePortals?.EnsureAroundChunkRadius(centerChunkX, centerChunkY, chunkRadius, _touchedCaveChunksScratch) ?? 0;
+        if (placed <= 0)
+        {
+            return;
+        }
+
+        foreach (long packedKey in _touchedCaveChunksScratch)
+        {
+            (int dirtyCx, int dirtyCy) = Chunk2D.UnpackKey(packedKey);
+            _world.DirtyChunks.Add((dirtyCx, dirtyCy));
+        }
     }
 
     /// <inheritdoc/>

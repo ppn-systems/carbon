@@ -4,51 +4,79 @@ using System;
 using System.Collections.Generic;
 using Carbon.Abstractions.Commands;
 using Carbon.Abstractions.Permissions;
+using Carbon.Abstractions.World;
 using Carbon.Contracts.Common;
 using Microsoft.Extensions.Logging;
 
 namespace Carbon.Host.Lifecycle;
 
 /// <summary>
-/// Processes line-oriented singleplayer sidecar control commands (such as live Allow Cheats toggles) received over
-/// redirected <c>stdin</c> (ADR-064 / ADR-065).
+/// Processes line-oriented singleplayer sidecar control commands (Allow Cheats and GameMode toggles) received over
+/// redirected <c>stdin</c> (ADR-064 / ADR-065 / ADR-078).
 /// </summary>
 internal sealed class SingleplayerControlChannel
 {
     private readonly ISingleplayerCheatsOverride _cheatsOverride;
     private readonly ICommandTreeSynchronizer _treeSynchronizer;
     private readonly ILogger _logger;
+    private readonly IAuthoritativeWorld? _world;
+    private readonly GameMode _defaultGameMode;
 
     public SingleplayerControlChannel(
         ISingleplayerCheatsOverride cheatsOverride,
         ICommandTreeSynchronizer treeSynchronizer,
-        ILogger logger)
+        ILogger logger,
+        IAuthoritativeWorld? world = null,
+        GameMode defaultGameMode = GameMode.Survival)
     {
         _cheatsOverride = cheatsOverride ?? throw new ArgumentNullException(nameof(cheatsOverride));
         _treeSynchronizer = treeSynchronizer ?? throw new ArgumentNullException(nameof(treeSynchronizer));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
+        _world = world;
+        _defaultGameMode = defaultGameMode;
     }
 
     public void HandleLine(string rawLine)
     {
-        if (!SidecarControlCommand.TryParseCheats(rawLine, out bool enableCheats))
+        if (SidecarControlCommand.TryParseCheats(rawLine, out bool enableCheats))
         {
+            List<ulong> affected = [];
+            _ = _cheatsOverride.SetSingleplayerAllowCheats(enableCheats, affected);
+            for (int i = 0; i < affected.Count; i++)
+            {
+                _treeSynchronizer.SyncCommandTreeToConnection(affected[i], string.Empty);
+            }
+
+            _ = _world?.EnforceSingleplayerGameModePolicy(enableCheats, _defaultGameMode);
+
+            if (_logger.IsEnabled(LogLevel.Information))
+            {
+                _logger.LogInformation(
+                    "Singleplayer Allow Cheats toggled to {Enabled} ({Count} active sessions updated).",
+                    enableCheats,
+                    affected.Count);
+            }
+
             return;
         }
 
-        List<ulong> affected = [];
-        _ = _cheatsOverride.SetSingleplayerAllowCheats(enableCheats, affected);
-        for (int i = 0; i < affected.Count; i++)
+        if (SidecarControlCommand.TryParseGameMode(rawLine, out GameMode requestedMode))
         {
-            _treeSynchronizer.SyncCommandTreeToConnection(affected[i], string.Empty);
-        }
+            if (!_cheatsOverride.IsSingleplayerAllowCheatsEnabled)
+            {
+                if (_logger.IsEnabled(LogLevel.Warning))
+                {
+                    _logger.LogWarning("Rejected singleplayer GAMEMODE change to {Mode}: Allow Cheats is disabled.", requestedMode);
+                }
 
-        if (_logger.IsEnabled(LogLevel.Information))
-        {
-            _logger.LogInformation(
-                "Singleplayer Allow Cheats toggled to {Enabled} ({Count} active sessions updated).",
-                enableCheats,
-                affected.Count);
+                return;
+            }
+
+            _ = _world?.EnforceSingleplayerGameModePolicy(allowCheats: true, _defaultGameMode, requestedMode);
+            if (_logger.IsEnabled(LogLevel.Information))
+            {
+                _logger.LogInformation("Singleplayer GameMode switched to {Mode}.", requestedMode);
+            }
         }
     }
 }

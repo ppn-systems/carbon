@@ -78,6 +78,18 @@ internal sealed class LocalPlayerState
 
     public CharacterTraits Traits { get; private set; } = CharacterTraits.None;
 
+    internal void SetCreativeFlightOptimistic(bool isFlying)
+    {
+        if ((this.Traits & CharacterTraits.CreativeMode) == 0)
+        {
+            return;
+        }
+
+        this.Traits = isFlying
+            ? (this.Traits | CharacterTraits.CreativeFlying)
+            : (this.Traits & ~CharacterTraits.CreativeFlying);
+    }
+
     public ushort UnspentStatPoints { get; private set; }
 
     public ushort UnspentSkillPoints { get; private set; } = 1;

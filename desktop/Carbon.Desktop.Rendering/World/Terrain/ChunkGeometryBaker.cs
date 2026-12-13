@@ -96,7 +96,7 @@ internal sealed partial class ChunkGeometryBaker
                 new ColorRgba(100, 116, 139, 255)
             ),
             BiomeKind.AncientForest or BiomeKind.LushPlains or BiomeKind.MistySwamp or BiomeKind.TropicalJungle or
-            BiomeKind.DeepOcean or BiomeKind.ShallowWater or BiomeKind.BeachSand or _ => (
+            BiomeKind.DeepOcean or BiomeKind.ShallowWater or BiomeKind.BeachSand or BiomeKind.Cavern or _ => (
                 new ColorRgba(70, 76, 82, 255),
                 new ColorRgba(54, 59, 65, 255),
                 new ColorRgba(165, 172, 180, 230),

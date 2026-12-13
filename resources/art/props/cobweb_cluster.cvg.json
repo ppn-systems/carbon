@@ -1,0 +1,154 @@
+{
+  "schemaVersion": 2,
+  "propType": 30,
+  "id": "cobweb_cluster",
+  "displayName": "Cobweb Cluster",
+  "designRadius": 15,
+  "hasCanopy": false,
+  "allowMirror": true,
+  "isWoody": false,
+  "isIcy": false,
+  "rareLastVariantChance": 0.14,
+  "paletteVariants": [
+    {
+      "silk": "#CBD5E1D8",
+      "silkBright": "#F8FAFC",
+      "silkShade": "#64748B",
+      "cocoon": "#94A3B8",
+      "eye": "#EF4444"
+    },
+    {
+      "silk": "#E2E8F0D8",
+      "silkBright": "#FFFFFF",
+      "silkShade": "#475569",
+      "cocoon": "#CBD5E1",
+      "eye": "#22C55E"
+    },
+    {
+      "silk": "#D8B4FED0",
+      "silkBright": "#F3E8FF",
+      "silkShade": "#6B21A8",
+      "cocoon": "#A855F7",
+      "eye": "#A3E635"
+    }
+  ],
+  "groundShapes": [
+    {
+      "kind": "ellipse",
+      "x": 0,
+      "y": 4,
+      "rx": 12.0,
+      "ry": 5.0,
+      "color": "#00000038"
+    },
+    {
+      "kind": "polygon",
+      "points": [
+        [-12, 4],
+        [-2, -9],
+        [10, 3]
+      ],
+      "color": "$silk"
+    },
+    {
+      "kind": "line",
+      "x": -12,
+      "y": 4,
+      "x2": 10,
+      "y2": -7,
+      "thickness": 0.9,
+      "color": "$silkBright"
+    },
+    {
+      "kind": "line",
+      "x": -2,
+      "y": -9,
+      "x2": 0,
+      "y2": 6,
+      "thickness": 0.9,
+      "color": "$silkBright"
+    },
+    {
+      "kind": "line",
+      "x": -10,
+      "y": -3,
+      "x2": 11,
+      "y2": 3,
+      "thickness": 0.9,
+      "color": "$silkBright"
+    },
+    {
+      "kind": "line",
+      "x": -7,
+      "y": -1,
+      "x2": -1,
+      "y2": -5,
+      "thickness": 0.7,
+      "color": "$silkShade"
+    },
+    {
+      "kind": "line",
+      "x": -1,
+      "y": -5,
+      "x2": 5,
+      "y2": -2,
+      "thickness": 0.7,
+      "color": "$silkShade"
+    },
+    {
+      "kind": "line",
+      "x": -9,
+      "y": 2,
+      "x2": 0,
+      "y2": 1,
+      "thickness": 0.7,
+      "color": "$silkShade"
+    },
+    {
+      "kind": "ellipse",
+      "x": 2.5,
+      "y": 1.0,
+      "rx": 4.2,
+      "ry": 6.0,
+      "color": "$cocoon",
+      "outlineColor": "#1E293B",
+      "outlineThickness": 0.9
+    },
+    {
+      "kind": "line",
+      "x": -1.0,
+      "y": -1.5,
+      "x2": 6.0,
+      "y2": 0.5,
+      "thickness": 0.9,
+      "color": "$silkBright"
+    },
+    {
+      "kind": "line",
+      "x": -1.2,
+      "y": 2.0,
+      "x2": 6.2,
+      "y2": 3.5,
+      "thickness": 0.9,
+      "color": "$silkBright"
+    },
+    {
+      "kind": "ellipse",
+      "x": -5.8,
+      "y": 2.8,
+      "rx": 0.8,
+      "ry": 0.8,
+      "color": "$eye"
+    },
+    {
+      "kind": "ellipse",
+      "x": -3.8,
+      "y": 2.8,
+      "rx": 0.8,
+      "ry": 0.8,
+      "color": "$eye"
+    }
+  ],
+  "canopyShapes": [],
+  "remnantShapes": []
+}

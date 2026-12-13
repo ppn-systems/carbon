@@ -57,14 +57,23 @@ public sealed partial class AuthoritativeWorld
             simulation,
             content.Catalog,
             content.Spawning,
-            new ChunkWorldSpawnSurface(chunkWorld, content.Spawning.VillageSafeMarginTiles, content.Spawning.CampfireSafeMarginTiles),
+            new ChunkWorldSpawnSurface(
+                chunkWorld,
+                content.Spawning.VillageSafeMarginTiles,
+                content.Spawning.CampfireSafeMarginTiles,
+                content.Spawning.Dungeon?.ExitSafeMarginTiles ?? 8),
             chunkWorld.SpawnWorldPosition,
             entropy,
             effects,
             new AiBehaviorSystem(chunkWorld.NavGrid, tileSize, MonsterLayer),
-            content.Spawning.BossLairs is { } lairs ? new ChunkWorldLairSource(chunkWorld, lairs.LairChance) : null,
+            content.Spawning.BossLairs is { } lairs && chunkWorld.Generator is not Carbon.Maps.Caverns.ICavernPocketSites
+                ? new ChunkWorldLairSource(chunkWorld, lairs.LairChance)
+                : null,
             landLairFactory: lairCfg => new LandBossLairSource(chunkWorld, lairCfg),
-            statusCatalogProvider: statusCatalogProvider);
+            statusCatalogProvider: statusCatalogProvider,
+            cavernLairs: chunkWorld.Generator is Carbon.Maps.Caverns.ICavernPocketSites sites
+                ? new CavernBossLairSource(sites, tileSize)
+                : null);
     }
 
     private void BindSpawnedMonstersLocked()

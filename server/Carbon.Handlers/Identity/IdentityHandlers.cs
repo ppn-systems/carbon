@@ -44,6 +44,7 @@ public sealed partial class IdentityHandlers
     private readonly bool _singleplayerLoopbackOnly;
     private readonly IConnectionRoleTracker? _roleTracker;
     private readonly ICommandDispatcher? _commandDispatcher;
+    private readonly IWorldVisibilityService? _visibility;
 
     /// <summary>Initializes a new instance of the <see cref="IdentityHandlers"/> class.</summary>
     /// <param name="authService">Authentication and character repository service.</param>
@@ -54,6 +55,7 @@ public sealed partial class IdentityHandlers
     /// <param name="singleplayerLoopbackOnly">When <see langword="true"/>, rejects authentication packets from non-loopback addresses (ADR-064).</param>
     /// <param name="roleTracker">Optional RBAC role tracker updating session permissions on sign-in and logout (ADR-065).</param>
     /// <param name="commandDispatcher">Optional slash command dispatcher used to push <see cref="CommandTreeSync"/> upon world entry (ADR-065).</param>
+    /// <param name="visibility">Optional visibility service used to re-emit nearby entity spawns after world entry.</param>
     public IdentityHandlers(
         IAuthService authService,
         IWorldSessionGateway world,
@@ -62,7 +64,8 @@ public sealed partial class IdentityHandlers
         Func<IConnectionGroupRegistry?>? groupRegistryResolver = null,
         bool singleplayerLoopbackOnly = false,
         IConnectionRoleTracker? roleTracker = null,
-        ICommandDispatcher? commandDispatcher = null)
+        ICommandDispatcher? commandDispatcher = null,
+        IWorldVisibilityService? visibility = null)
     {
         _authService = authService ?? throw new ArgumentNullException(nameof(authService));
         _world = world ?? throw new ArgumentNullException(nameof(world));
@@ -72,6 +75,7 @@ public sealed partial class IdentityHandlers
         _singleplayerLoopbackOnly = singleplayerLoopbackOnly;
         _roleTracker = roleTracker;
         _commandDispatcher = commandDispatcher;
+        _visibility = visibility;
     }
 
     /// <summary>Opcode <c>0x0101</c>. Registers a new account and elevates the session upon success.</summary>
@@ -281,6 +285,10 @@ public sealed partial class IdentityHandlers
 
         EnterWorldOutcome enter = _world.TryEnterWorld(connectionId, owned);
         await SendEnterWorldAsync(sender, enter, ct).ConfigureAwait(false);
+        if (enter.Status == OpStatus.Ok)
+        {
+            _visibility?.RefreshPlayerVisibility(connectionId);
+        }
         if (enter.Status == OpStatus.Ok &&
             _commandDispatcher is not null &&
             _roleTracker is not null &&

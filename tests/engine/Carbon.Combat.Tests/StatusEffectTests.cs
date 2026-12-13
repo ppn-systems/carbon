@@ -318,7 +318,7 @@ public sealed class StatusEffectTests
     [Fact]
     public void LoadShippedDefaults_HasTheAdrEffectsAndRules()
     {
-        s_shipped.Effects.Should().HaveCount(17, "ADR-029, drowning (ADR-032), the four ADR-036 effects, iron_aegis/war_haste (ADR-048), and slimed");
+        s_shipped.Effects.Should().HaveCount(20, "ADR-029, drowning (ADR-032), the four ADR-036 effects, iron_aegis/war_haste (ADR-048), slimed, and ADR-077 buffs");
         s_shipped.TryGetByKey("slimed", out StatusEffectDefinition slimed).Should().BeTrue();
         slimed.Root.Should().BeTrue();
         s_shipped.HeavyHitEffect!.Key.Should().Be("stunned");

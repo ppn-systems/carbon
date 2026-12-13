@@ -158,6 +158,30 @@ internal sealed class MapMutationApplier
     /// <param name="isDamaged">Whether this structure change resulted from monster/player damage rather than placement or repair.</param>
     public void ApplyStructureChanged(ChunkWorld2D world, int tileX, int tileY, byte structureType, byte doorState, bool isDamaged = false)
     {
+        if (isDamaged &&
+            structureType != 0 &&
+            world.Buildings.TryGetStructure(tileX, tileY, out StructureTile existing) &&
+            existing.IsOccupied &&
+            !existing.IsDestroyed &&
+            existing.Type == (StructureKind)structureType &&
+            (byte)existing.DoorState == doorState)
+        {
+            Vector2 impactPos = new((tileX + 0.5f) * world.TileSize, (tileY + 0.5f) * world.TileSize);
+            _propImpactEvents.Add(new PropImpactEvent(
+                tileX,
+                tileY,
+                impactPos,
+                MapPropKind.None,
+                PropCategory.Structure,
+                DamageDealt: 10f,
+                CurrentDurability: 1f,
+                MaxDurability: 100f,
+                HarvestTier: 0,
+                IsDestroyed: false,
+                WasTierBlocked: false));
+            return;
+        }
+
         int cx = Chunk2D.ToChunkCoord(tileX);
         int cy = Chunk2D.ToChunkCoord(tileY);
         int lx = tileX - (cx * Chunk2D.Size);

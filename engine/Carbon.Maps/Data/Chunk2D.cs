@@ -47,6 +47,9 @@ public sealed class Chunk2D
     // One bit per tile: set when any active (non-destroyed) prop occupies the tile, including non-solid forage/flora.
     private readonly ulong[] _activePropMask = new ulong[Size * Size / 64];
 
+    // O(1) lookup from local tile index to the first prop index in _props (-1 when empty).
+    private readonly short[] _propIndexByTile = new short[Size * Size];
+
     /// <summary>
     /// Gets the physical and decorative props positioned within this chunk.
     /// Mutate through <see cref="AddProp"/>, <see cref="SetProp"/> and <see cref="ClearProps"/> so the
@@ -96,6 +99,7 @@ public sealed class Chunk2D
         _propsView = _props.AsReadOnly();
         _solidPropsView = _solidProps.AsReadOnly();
         _pointsOfInterestView = _pointsOfInterest.AsReadOnly();
+        Array.Fill(_propIndexByTile, (short)-1);
     }
 
     /// <summary>Gets the points of interest whose centre lies in this chunk.</summary>
@@ -129,6 +133,7 @@ public sealed class Chunk2D
         _pointsOfInterest.Clear();
         Array.Clear(_solidPropMask);
         Array.Clear(_activePropMask);
+        Array.Fill(_propIndexByTile, (short)-1);
         Array.Clear(_tiles, 0, _tiles.Length);
     }
 
@@ -170,6 +175,15 @@ public sealed class Chunk2D
     public void AddProp(in MapProp prop)
     {
         _props.Add(prop);
+        if ((uint)prop.LocalTileX < Size && (uint)prop.LocalTileY < Size)
+        {
+            int tileIdx = (prop.LocalTileY * Size) + prop.LocalTileX;
+            if (_propIndexByTile[tileIdx] < 0)
+            {
+                _propIndexByTile[tileIdx] = (short)(_props.Count - 1);
+            }
+        }
+
         if (prop.HasCollision)
         {
             _solidProps.Add(prop);
@@ -199,19 +213,10 @@ public sealed class Chunk2D
     /// <param name="localX">Local tile X.</param>
     /// <param name="localY">Local tile Y.</param>
     /// <returns>The prop index, or -1 when the tile has no prop.</returns>
-    public int FindPropIndexAt(int localX, int localY)
-    {
-        for (int i = 0; i < _props.Count; i++)
-        {
-            MapProp p = _props[i];
-            if (p.LocalTileX == localX && p.LocalTileY == localY)
-            {
-                return i;
-            }
-        }
-
-        return -1;
-    }
+    public int FindPropIndexAt(int localX, int localY) =>
+        (uint)localX < Size && (uint)localY < Size
+            ? _propIndexByTile[(localY * Size) + localX]
+            : -1;
 
     /// <summary>
     /// Returns whether a colliding prop occupies the given local tile. O(1), allocation-free.
@@ -270,6 +275,7 @@ public sealed class Chunk2D
         _solidProps.Clear();
         Array.Clear(_solidPropMask);
         Array.Clear(_activePropMask);
+        Array.Fill(_propIndexByTile, (short)-1);
     }
 
     private void MarkSolidProp(int localX, int localY)
@@ -291,11 +297,21 @@ public sealed class Chunk2D
     private void RebuildSolidPropMask()
     {
         _solidProps.Clear();
+        Array.Fill(_propIndexByTile, (short)-1);
         Span<ulong> nextSolidMask = stackalloc ulong[_solidPropMask.Length];
         Span<ulong> nextActiveMask = stackalloc ulong[_activePropMask.Length];
         for (int i = 0; i < _props.Count; i++)
         {
             MapProp p = _props[i];
+            if ((uint)p.LocalTileX < Size && (uint)p.LocalTileY < Size)
+            {
+                int tileIdx = (p.LocalTileY * Size) + p.LocalTileX;
+                if (_propIndexByTile[tileIdx] < 0)
+                {
+                    _propIndexByTile[tileIdx] = (short)i;
+                }
+            }
+
             if (p.Destructibility.IsDestroyed)
             {
                 continue;

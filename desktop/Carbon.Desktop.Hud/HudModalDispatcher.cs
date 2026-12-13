@@ -8,6 +8,7 @@ using Carbon.Desktop.Abstractions.World.Smelting;
 using Carbon.Desktop.Abstractions.World.Storage;
 using Carbon.Desktop.Abstractions.World.Trading;
 using Carbon.Desktop.Ui.Fonts;
+using Carbon.Desktop.Hud.Bounties;
 using Carbon.Desktop.Hud.Character;
 using Carbon.Desktop.Hud.Crafting;
 using Carbon.Desktop.Hud.Inventory;
@@ -52,17 +53,18 @@ internal sealed class HudModalDispatcher(
     // Close-button priority, highest first. Settings and the player window close through their own chrome.
     private static readonly HudModalKind[] s_closePriority =
     [
-        HudModalKind.Forge, HudModalKind.Trade, HudModalKind.Repair, HudModalKind.Furnace, HudModalKind.Chest, HudModalKind.PlayerTrade, HudModalKind.Social, HudModalKind.WorldMap,
+        HudModalKind.Forge, HudModalKind.Trade, HudModalKind.Repair, HudModalKind.Furnace, HudModalKind.Chest, HudModalKind.BountyBoard, HudModalKind.PlayerTrade, HudModalKind.Social, HudModalKind.WorldMap,
     ];
 
     // Contains-point priority, highest first.
     private static readonly HudModalKind[] s_containsPriority =
     [
         HudModalKind.WorldMap, HudModalKind.Settings, HudModalKind.Player, HudModalKind.Forge,
-        HudModalKind.Trade, HudModalKind.Repair, HudModalKind.Furnace, HudModalKind.Chest, HudModalKind.PlayerTrade, HudModalKind.Social,
+        HudModalKind.Trade, HudModalKind.Repair, HudModalKind.Furnace, HudModalKind.Chest, HudModalKind.BountyBoard, HudModalKind.PlayerTrade, HudModalKind.Social,
     ];
 
     private readonly PlayerTradeModalWidget _playerTradeWidget = new();
+    private readonly BountyBoardModalWidget _bountyModal = new();
 
     public bool TryHitTestCloseButton(HudUiState state, Vector2 mousePos, int viewportWidth, int viewportHeight)
     {
@@ -101,6 +103,11 @@ internal sealed class HudModalDispatcher(
                 return WorldMapModalWidget.TryHitTestCloseButton(mousePos, viewportWidth, viewportHeight);
             case HudModalKind.Social:
                 return SocialModalLayout.TryHitTestClose(mousePos, viewportWidth, viewportHeight);
+            case HudModalKind.BountyBoard:
+                {
+                    (float ox, float oy) = BountyBoardLayout.Origin(viewportWidth, viewportHeight);
+                    return BountyBoardLayout.CloseRect(ox, oy).Contains(mousePos);
+                }
             case HudModalKind.None:
             case HudModalKind.Settings:
             case HudModalKind.Player:
@@ -129,6 +136,7 @@ internal sealed class HudModalDispatcher(
             HudModalKind.Chest => ChestLayout.Contains(mousePos, viewportWidth, viewportHeight, (state.DisplayedChest ?? state.Chest)?.Capacity ?? ChestLayout.SingleChestSlots),
             HudModalKind.PlayerTrade => PlayerTradeLayout.Contains(mousePos, viewportWidth, viewportHeight),
             HudModalKind.Social => SocialModalLayout.ContainsPoint(mousePos, viewportWidth, viewportHeight),
+            HudModalKind.BountyBoard => BountyBoardLayout.Contains(mousePos, viewportWidth, viewportHeight),
             HudModalKind.None or _ => false,
         };
 
@@ -182,7 +190,11 @@ internal sealed class HudModalDispatcher(
         {
             case HudModalKind.Settings:
                 DrawScrim(geometryBatch, in backdropProj, viewportWidth, viewportHeight, Dim(160, state));
-                SettingsModalContext modalCtx = new(state.IsSingleplayer, state.LocalCheatsEnabled, state.LocalCheatsUsed);
+                SettingsModalContext modalCtx = new(
+                    state.IsSingleplayer,
+                    state.LocalCheatsEnabled,
+                    state.LocalCheatsUsed,
+                    world.IsLocalPlayerCreative ? Contracts.Common.GameMode.Creative : Contracts.Common.GameMode.Survival);
                 spriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: screenProj);
                 settingsModal.DrawSkin(spriteBatch, uiSkin, settings, viewportWidth, viewportHeight, mouseScreenPos, modalCtx, modIconCache, device);
                 spriteBatch.End();
@@ -225,6 +237,11 @@ internal sealed class HudModalDispatcher(
                     ChestModalWidget.Render(spriteBatch, geometryBatch, uiSkin, hudFont, art, screenProj, world, chest, state.ChestDragBagSlot, state.ChestDragChestSlot, viewportWidth, viewportHeight, mouseScreenPos, state.ModalTransition.Alpha);
                 }
 
+                break;
+
+            case HudModalKind.BountyBoard:
+                DrawScrim(geometryBatch, in backdropProj, viewportWidth, viewportHeight, Dim(138, state));
+                _bountyModal.Render(spriteBatch, geometryBatch, uiSkin, hudFont, screenProj, world, viewportWidth, viewportHeight, mouseScreenPos);
                 break;
 
             case HudModalKind.PlayerTrade:
@@ -336,7 +353,7 @@ internal sealed class HudModalDispatcher(
                 spriteBatch.End();
 
                 geometryBatch.Begin(screenProj);
-                int hoveredModalSlot = bagModal.DrawGeometry(geometryBatch, world, art, viewportWidth, viewportHeight, mouseScreenPos, animTime, quality);
+                int hoveredModalSlot = bagModal.DrawGeometry(geometryBatch, world, art, viewportWidth, viewportHeight, mouseScreenPos, animTime, quality, hudFont);
                 geometryBatch.End();
 
                 spriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: screenProj);

@@ -42,6 +42,18 @@ public interface IWorldInventoryService
     ValueTask<WorldMutationOutcome> SubmitDestroyInventoryItemAsync(ulong connectionId, ushort slotIndex, int quantity, ushort expectedItemId);
 
     /// <summary>
+    /// Queues a Creative Mode catalog spawn, direct slot set, or backpack clear (ADR-078); rejected with
+    /// <see cref="Carbon.Contracts.Common.OpStatus.Forbidden"/> unless the player is in Creative Mode.
+    /// </summary>
+    ValueTask<WorldMutationOutcome> SubmitCreativeSpawnItemAsync(
+        ulong connectionId,
+        ushort itemId,
+        ushort quantity,
+        ushort targetSlot,
+        Carbon.Contracts.Items.CreativeInventoryOp operation) =>
+        ValueTask.FromResult(new WorldMutationOutcome(OpStatus.Forbidden, 0));
+
+    /// <summary>
     /// Queues enhancing the weapon, tool or armor piece in <paramref name="slotIndex"/> (<c>+0..+10</c>); completes after
     /// the next tick (ADR-017), spending the protection scroll <paramref name="protectionItemId"/> when non-zero. On
     /// <see cref="Carbon.Contracts.Common.OpStatus.Ok"/> the revision is a packed <see cref="ForgeEnhancementReceipt"/> (ADR-024).
@@ -80,4 +92,7 @@ public interface IWorldInventoryService
 
     /// <summary>Gets player-to-player trade (ADR-059).</summary>
     IWorldPlayerTradeService PlayerTrade { get; }
+
+    /// <summary>Gets daily bounty board contracts (ADR-077).</summary>
+    IWorldBountyService Bounties { get; }
 }

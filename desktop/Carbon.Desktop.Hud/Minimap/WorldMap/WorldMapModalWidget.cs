@@ -60,6 +60,8 @@ internal sealed class WorldMapModalWidget : IDisposable
     [
         "world_map.legend_village",
         "world_map.legend_shrine",
+        "world_map.legend_cave_entrance",
+        "world_map.legend_cave_exit",
         "world_map.legend_trader",
         "world_map.legend_smith",
         "world_map.legend_player",
@@ -255,9 +257,17 @@ internal sealed class WorldMapModalWidget : IDisposable
                     continue;
                 }
 
-                if (poi.Type == PointOfInterestKind.MountainShrine)
+                if (poi.Type == MapLandmarkKind.MountainShrine)
                 {
                     MapPinGlyphs.DrawShrineMarker(batch, p, 6f);
+                }
+                else if (poi.Type == MapLandmarkKind.CaveEntrance)
+                {
+                    MapPinGlyphs.DrawCaveEntranceMarker(batch, p, 6.2f);
+                }
+                else if (poi.Type == MapLandmarkKind.CaveExit)
+                {
+                    MapPinGlyphs.DrawCaveExitMarker(batch, p, 6.2f);
                 }
                 else
                 {
@@ -432,15 +442,17 @@ internal sealed class WorldMapModalWidget : IDisposable
 
     private static void DrawLegendGlyphs(GeometryBatch batch, in WorldMapLayout layout)
     {
-        MapPinGlyphs.DrawVillageMarker(batch, layout.GetLegendGlyphCenter(0), 5.5f, PointOfInterestKind.RiverVillage);
+        MapPinGlyphs.DrawVillageMarker(batch, layout.GetLegendGlyphCenter(0), 5.5f, MapLandmarkKind.RiverVillage);
         MapPinGlyphs.DrawShrineMarker(batch, layout.GetLegendGlyphCenter(1), 4.6f);
-        MapPinGlyphs.DrawActorMarker(batch, MinimapIconKind.Trader, layout.GetLegendGlyphCenter(2), 1.32f);
-        MapPinGlyphs.DrawActorMarker(batch, MinimapIconKind.Blacksmith, layout.GetLegendGlyphCenter(3), 1.32f);
-        MapPinGlyphs.DrawActorMarker(batch, MinimapIconKind.Player, layout.GetLegendGlyphCenter(4), 1.32f);
-        MapPinGlyphs.DrawActorMarker(batch, MinimapIconKind.Monster, layout.GetLegendGlyphCenter(5), 1.32f);
-        MapPinGlyphs.DrawActorMarker(batch, MinimapIconKind.MonsterElite, layout.GetLegendGlyphCenter(6), 1.32f);
-        MapPinGlyphs.DrawActorMarker(batch, MinimapIconKind.MonsterBoss, layout.GetLegendGlyphCenter(7), 1.0f);
-        MapPinGlyphs.DrawDeathMarker(batch, layout.GetLegendGlyphCenter(8), 4.5f);
+        MapPinGlyphs.DrawCaveEntranceMarker(batch, layout.GetLegendGlyphCenter(2), 4.8f);
+        MapPinGlyphs.DrawCaveExitMarker(batch, layout.GetLegendGlyphCenter(3), 4.8f);
+        MapPinGlyphs.DrawActorMarker(batch, MinimapIconKind.Trader, layout.GetLegendGlyphCenter(4), 1.32f);
+        MapPinGlyphs.DrawActorMarker(batch, MinimapIconKind.Blacksmith, layout.GetLegendGlyphCenter(5), 1.32f);
+        MapPinGlyphs.DrawActorMarker(batch, MinimapIconKind.Player, layout.GetLegendGlyphCenter(6), 1.32f);
+        MapPinGlyphs.DrawActorMarker(batch, MinimapIconKind.Monster, layout.GetLegendGlyphCenter(7), 1.32f);
+        MapPinGlyphs.DrawActorMarker(batch, MinimapIconKind.MonsterElite, layout.GetLegendGlyphCenter(8), 1.32f);
+        MapPinGlyphs.DrawActorMarker(batch, MinimapIconKind.MonsterBoss, layout.GetLegendGlyphCenter(9), 1.0f);
+        MapPinGlyphs.DrawDeathMarker(batch, layout.GetLegendGlyphCenter(10), 4.5f);
     }
 
     /// <summary>Pass 3: modal title, pin names, biome/coordinate cursor readout, inspector editor, and list rows.</summary>
@@ -627,14 +639,18 @@ internal sealed class WorldMapModalWidget : IDisposable
             active ? UiPalette.SlotSelectedFill : (rect.Contains(mouseCanvas) ? UiPalette.SlotHoverFill : UiPalette.SlotFill),
             active ? UiPalette.BorderActive : UiPalette.BorderSubtle);
 
-    internal static string LandmarkNameKey(PointOfInterestKind type) => type switch
+    internal static string LandmarkNameKey(PointOfInterestKind type) =>
+        LandmarkNameKey(MapLandmarkMapper.FromPointOfInterest(type));
+
+    internal static string LandmarkNameKey(MapLandmarkKind type) => type switch
     {
-        PointOfInterestKind.DesertVillage => "world_map.landmark_desert_village",
-        PointOfInterestKind.SnowVillage => "world_map.landmark_snow_village",
-        PointOfInterestKind.SwampVillage => "world_map.landmark_swamp_village",
-        PointOfInterestKind.MountainShrine => "world_map.landmark_shrine",
-        PointOfInterestKind.None or PointOfInterestKind.RiverVillage => "world_map.landmark_river_village",
-        _ => "world_map.landmark_river_village",
+        MapLandmarkKind.DesertVillage => "world_map.landmark_desert_village",
+        MapLandmarkKind.SnowVillage => "world_map.landmark_snow_village",
+        MapLandmarkKind.SwampVillage => "world_map.landmark_swamp_village",
+        MapLandmarkKind.MountainShrine => "world_map.landmark_shrine",
+        MapLandmarkKind.CaveEntrance => "world_map.landmark_cave_entrance",
+        MapLandmarkKind.CaveExit => "world_map.landmark_cave_exit",
+        MapLandmarkKind.None or MapLandmarkKind.RiverVillage or _ => "world_map.landmark_river_village",
     };
 
     internal static void DrawCloseCross(GeometryBatch batch, in RectangleF rect, float half = 5f)

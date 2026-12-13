@@ -35,6 +35,9 @@ public sealed class ConnectionRoleTracker : IConnectionRoleTracker, ISingleplaye
     }
 
     /// <inheritdoc/>
+    public bool IsSingleplayerAllowCheatsEnabled => Volatile.Read(ref _singleplayerAllowCheats) != 0;
+
+    /// <inheritdoc/>
     public CompiledRole RegisterSession(
         ulong connectionId,
         Guid accountId,

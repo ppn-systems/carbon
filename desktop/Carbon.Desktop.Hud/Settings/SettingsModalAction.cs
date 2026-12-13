@@ -25,4 +25,10 @@ public enum SettingsModalAction : byte
 
     /// <summary>Persists <c>mods/mods.json</c> changes and hot-reloads client mod resource overlays (ADR-071).</summary>
     ModsChanged = 6,
+
+    /// <summary>Toggles singleplayer Survival/Creative mode when Allow Cheats is active (ADR-078).</summary>
+    ToggleLocalGameMode = 7,
+
+    /// <summary>Player clicked the locked GameMode toggle in a singleplayer world without Allow Cheats (ADR-078).</summary>
+    LockedGameModeAttempt = 8,
 }

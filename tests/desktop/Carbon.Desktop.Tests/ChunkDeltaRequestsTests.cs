@@ -159,5 +159,35 @@ public sealed class ChunkDeltaRequestsTests
         Contains(keys, backInRange, farChunk).Should().BeTrue();
     }
 
+    [Fact]
+    public void Completed_NoDelta_AfterPlayerMovedCloserWhileInFlight_RetriesImmediatelyInCurrentChunk()
+    {
+        ChunkDeltaRequests requests = new();
+        Span<long> keys = stackalloc long[ChunkDeltaRequests.MaxPerCollect];
+        const double t0 = 10.0;
+
+        // Initial ring at (0, 0) puts (2, 0) and (-2, 0) in flight.
+        _ = requests.Collect(0, 0, t0, keys);
+
+        long targetChunk = Chunk2D.PackKey(2, 0);
+        long leftBehindChunk = Chunk2D.PackKey(-2, 0);
+
+        // Player sprints east into (2, 0) before the in-flight request completes; (2, 0) is not re-emitted while in flight.
+        int step1Count = requests.Collect(1, 0, t0 + 0.1, keys);
+        Contains(keys, step1Count, targetChunk).Should().BeFalse();
+
+        int step2Count = requests.Collect(2, 0, t0 + 0.2, keys);
+        Contains(keys, step2Count, targetChunk).Should().BeFalse();
+
+        // Both earlier requests finish with NoDelta (e.g. server refused (2,0) when player was still at (0,0)).
+        requests.Completed(targetChunk, ChunkRequestOutcome.NoDelta, t0 + 0.3);
+        requests.Completed(leftBehindChunk, ChunkRequestOutcome.NoDelta, t0 + 0.3);
+
+        // Standing still in (2, 0), the in-range targetChunk is retried immediately while out-of-range leftBehindChunk is not.
+        int retryCount = requests.Collect(2, 0, t0 + 0.3, keys);
+        retryCount.Should().Be(1);
+        keys[0].Should().Be(targetChunk);
+    }
+
     private static bool Contains(ReadOnlySpan<long> keys, int count, long key) => keys[..count].Contains(key);
 }

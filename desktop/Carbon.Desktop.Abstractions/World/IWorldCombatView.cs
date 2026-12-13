@@ -102,6 +102,14 @@ public interface IWorldCombatView
     /// <summary>Gets persisted character progression traits bitmask.</summary>
     CharacterTraits LocalCharacterTraits { get; }
 
+    /// <summary>Gets whether the local player is currently in Creative Mode (ADR-078).</summary>
+    bool IsLocalPlayerCreative => (this.LocalCharacterTraits & CharacterTraits.CreativeMode) != 0;
+
+    /// <summary>Gets whether the local player is currently flying with no-clip in Creative Mode (ADR-078).</summary>
+    bool IsLocalPlayerCreativeFlying =>
+        (this.LocalCharacterTraits & (CharacterTraits.CreativeMode | CharacterTraits.CreativeFlying)) ==
+        (CharacterTraits.CreativeMode | CharacterTraits.CreativeFlying);
+
     /// <summary>Gets the unlocked skill bitmask.</summary>
     CharacterSkillMask LocalUnlockedSkillMask { get; }
 

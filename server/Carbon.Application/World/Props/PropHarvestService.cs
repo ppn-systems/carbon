@@ -125,11 +125,35 @@ internal sealed class PropHarvestService
         out ItemSlot? toolWear)
     {
         ArgumentNullException.ThrowIfNull(state);
+        bool isTree = MapProp.IsTree(existing.Type);
+        if (state.IsCreative)
+        {
+            toolWear = null;
+            if (!_chunkWorld.TryDamagePropAt(tileX, tileY, 999999f, byte.MaxValue, respawnAtTick: 0UL, out MapProp creativeUpdated))
+            {
+                return new PropStrikeOutcome(false, existing, this.ChunkRevision(tileX, tileY), new PropStrikeEvaluation(999999f, byte.MaxValue, 0f, ToolStrikeOutcome.Optimal));
+            }
+
+            if (isTree && existing.GrowthStage == TreeGrowthStage.Mature && creativeUpdated.Destructibility.IsDestroyed)
+            {
+                if (_chunkWorld.TrySetTreeStageAt(tileX, tileY, TreeGrowthStage.Stump, creativeUpdated.Destructibility, nextStageTick: 0UL, out MapProp clearedTree))
+                {
+                    creativeUpdated = clearedTree;
+                }
+            }
+
+            _ = _dirtyChunks.Add(Chunk2D.PackKey(Chunk2D.ToChunkCoord(tileX), Chunk2D.ToChunkCoord(tileY)));
+            return new PropStrikeOutcome(
+                true,
+                creativeUpdated,
+                this.ChunkRevision(tileX, tileY),
+                new PropStrikeEvaluation(999999f, byte.MaxValue, 0f, ToolStrikeOutcome.Optimal));
+        }
+
         ItemRules rules = _itemRules();
 
         // Required level: an under-levelled tool strikes as bare hands, whichever path called Strike.
         ItemSlot activeSlot = ToolUsagePolicy.GetWieldable(rules, in heldSlot, state.Level);
-        bool isTree = MapProp.IsTree(existing.Type);
         TreeGrowthRules trees = _treeRules();
         ToolTargetKind targetKind = ToToolTargetKind(existing.Category);
         PropStrikeEvaluation eval = isTree && existing.GrowthStage == TreeGrowthStage.Stump
@@ -304,6 +328,12 @@ internal sealed class PropHarvestService
             _chunkWorld.Buildings.TryGetStructure(aimTx, aimTy, out StructureTile targetStruct) &&
             targetStruct.Type != StructureKind.None)
         {
+            if (state.IsCreative)
+            {
+                _ = _construction.DamageStructure(aimTx, aimTy, 999999f, dropRefund: false);
+                return;
+            }
+
             float dmg = SkillMasteryPolicy.EvaluateStructureDamage(
                 _itemRules(),
                 in activeSlot,

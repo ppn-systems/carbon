@@ -3,6 +3,7 @@
 using Carbon.Configuration.Modding.Assets;
 using Carbon.Desktop.Abstractions.Identity;
 using Carbon.Desktop.Abstractions.Session;
+using Carbon.Desktop.Abstractions.World.Bounties;
 using Carbon.Progression.Actors;
 
 namespace Carbon.Desktop.Abstractions.World;
@@ -22,10 +23,12 @@ public interface IWorldReadModel :
     IWorldInventoryView,
     IWorldEconomyView,
     IWorldConstructionView,
-    IWorldDyingMonsterView
+    IWorldDyingMonsterView,
+    IWorldBountyView
 {
     /// <summary>Gets live server resource-pack download progress when syncing assets.</summary>
     ModAssetSyncProgress ModAssetSyncProgress => ModAssetSyncProgress.Idle;
+
     /// <inheritdoc/>
     NpcCapabilities INpcCapabilityLookup.GetNpcCapabilities(ushort archetypeId) => NpcCapabilities.None;
 

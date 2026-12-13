@@ -516,9 +516,9 @@ public sealed class WorldSimulation
             return JumpSystem.EvaluateArcHeight(interpElapsed / jump.DurationSeconds, jump.PeakHeight);
         }
 
-        // Settle the final tick smoothly down to the ground instead of snapping.
-        return jump.PreviousVisualHeight > 0f
-            ? jump.PreviousVisualHeight * (1f - t)
+        // Settle landing smoothly or hold sustained vertical elevation (Creative flight).
+        return (jump.PreviousVisualHeight > 0f || jump.VisualHeight > 0f)
+            ? MathF.Max(0f, jump.PreviousVisualHeight + ((jump.VisualHeight - jump.PreviousVisualHeight) * t))
             : 0f;
     }
 

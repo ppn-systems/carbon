@@ -72,6 +72,11 @@ public sealed class RigDetailTests
         ["monsters/sun_scarab_pharaoh.cvg.json"] = new("root@0,0 cape@0,-28 legLeft@-5.4,-13.5 legRight@5.4,-13.5 body@0,-22 armBack@-11.5,-29 armFront@11.5,-29 head@0,-34 headgear@0,-39 aura@0,-26", "<crimson_overlord.cvg.json", "48/62", "-"),
         ["monsters/tidecaller_hydra.cvg.json"] = new("root@0,0 cape@0,-30 tail@19,-17.5 legLeft@-15,-9 legRight@15,-9 body@0,-17 armBack@-10,-9 armFront@10,-9 head@0,-25 headgear@0,-31 aura@0,-18", "<mire_matriarch.cvg.json", "44/60", "-"),
         ["monsters/gnoll_warchief.cvg.json"] = new("root@0,0 cape@0,-20 legLeft@-3.2,-9.5 legRight@3.2,-9.5 body@0,-14.8 armBack@-6.2,-18.5 armFront@6.4,-18.5 head@0,-22.8 headgear@0,-28 aura@0,-22.5", "<orc_warlord.cvg.json", "33/62.1", "-"),
+        ["monsters/blood_bat.cvg.json"] = new("root@0,0 tail@0,-12 body@0,-15 armBack@-1.5,-17 armFront@1.5,-17 head@0,-20 headgear@0,-23 aura@0,-15", "<bloom_moth.cvg.json", "31/26", "-"),
+        ["monsters/crypt_spider.cvg.json"] = new("root@0,0 legLeft@0,-4 body@0,-6 armBack@-8,-6 armFront@8,-6 head@0,-11 headgear@0,-18 aura@0,-8", "<shore_crab.cvg.json", "20/25", "-"),
+        ["monsters/bone_stalker.cvg.json"] = new("root@0,0 cape@0,-20 legLeft@-3.2,-9.5 legRight@3.2,-9.5 body@0,-14.8 armBack@-6.2,-18.5 armFront@6.4,-18.5 head@0,-22.8 headgear@0,-28 aura@0,-22.5", "<orc_warlord.cvg.json", "33/39", "-"),
+        ["monsters/abyss_gazer.cvg.json"] = new("root@0,0 cape@0,-20 body@0,-18 armBack@-8,-22 armFront@8,-22 head@0,-29 headgear@0,-33 aura@0,-16", "<ash_wraith.cvg.json", "38/41", "-"),
+        ["monsters/crypt_warden.cvg.json"] = new("root@0,0 cape@0,-20 legLeft@-2.8,-9.8 legRight@2.8,-9.8 body@0,-14.5 armBack@-5.6,-18.5 armFront@5.8,-18.5 head@0,-22 headgear@0,-27 aura@0,-22", "<death_knight.cvg.json", "32/54", "-"),
         ["characters/base_hero.cvg.json"] = new("root@0,0 cape@0,-21 legLeft@-3,-10.4 legRight@3,-10.4 body@0,-15 armBack@-6.2,-19.5 armFront@6.2,-19.5 head@0,-22.5 headgear@0,-28 aura@0,-24", "attack bow_shot cast chop dive downed earth_slam eat flame_burst guard_aegis hook idle jab lightning_strike mine overhead overhead_pick run shadow_dash sit slash slash_back slash_fore sleep spin_slash staff_cast swim thrust volley walk", "34/35", "EE00DDD8A2DDE00B"),
         ["characters/human_female.cvg.json"] = new("root@0,0 cape@0,-21 legLeft@-3,-10.4 legRight@3,-10.4 body@0,-15 armBack@-5.3,-19.5 armFront@5.3,-19.5 head@0,-22.5 headgear@0,-28 aura@0,-24", "<base_hero.cvg.json", "34/35", "-"),
     };
@@ -83,7 +88,7 @@ public sealed class RigDetailTests
     public void AllMonsterRigs_HaveAtLeast30Shapes()
     {
         string[] files = Directory.GetFiles(Path.Combine(s_artRoot.Value, "monsters"), "*.cvg.json");
-        files.Should().HaveCount(40, "every shipped monster rig is part of the detail pass");
+        files.Should().HaveCount(45, "every shipped monster rig is part of the detail pass");
 
         foreach (string file in files)
         {

@@ -296,6 +296,13 @@ internal sealed class CharacterPersistenceService
         return false;
     }
 
+    /// <summary>Discards any queued dirty snapshot for <paramref name="characterId"/> when transferring to another world.</summary>
+    public void DiscardPending(Guid characterId)
+    {
+        _ = _dirty.Remove(characterId);
+        _ = _inFlight.Remove(characterId);
+    }
+
     private void Snapshot(PlayerState state, bool serializeInventory)
     {
         CharacterRecord updated = this.BuildRecord(state, serializeInventory);

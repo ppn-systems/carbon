@@ -1,0 +1,73 @@
+{
+  "schemaVersion": 1,
+  "itemId": 358,
+  "id": "hemostatic_salve",
+  "displayName": "Hemostatic Salve",
+  "tier": 1,
+  "categoryLabel": "Consumable",
+  "accentColor": "#FB7185",
+  "gripX": 0.0,
+  "gripY": 2.0,
+  "restAngleDeg": 0.0,
+  "worldScale": 0.75,
+  "palette": {},
+  "heldVisible": false,
+  "shapes": [
+    {
+      "kind": "ellipse",
+      "bone": "root",
+      "facing": "any",
+      "x": 0.0,
+      "y": 3.5,
+      "rx": 8.4,
+      "ry": 5.2,
+      "color": "#D97706",
+      "outlineColor": "#451A03",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "ellipse",
+      "bone": "root",
+      "facing": "any",
+      "x": 0.0,
+      "y": 0.2,
+      "rx": 7.6,
+      "ry": 3.2,
+      "color": "#FEF3C7",
+      "outlineColor": "#78350F",
+      "outlineThickness": 0.9
+    },
+    {
+      "kind": "ellipse",
+      "bone": "root",
+      "facing": "any",
+      "x": 0.0,
+      "y": 0.2,
+      "rx": 5.8,
+      "ry": 2.1,
+      "color": "#FB7185"
+    },
+    {
+      "kind": "rect",
+      "bone": "root",
+      "facing": "any",
+      "x": -7.2,
+      "y": -8.2,
+      "w": 14.4,
+      "h": 2.8,
+      "color": "#B45309",
+      "outlineColor": "#451A03",
+      "outlineThickness": 0.9
+    },
+    {
+      "kind": "ellipse",
+      "bone": "root",
+      "facing": "any",
+      "x": -2.5,
+      "y": -0.2,
+      "rx": 1.8,
+      "ry": 0.8,
+      "color": "#FFE4E6"
+    }
+  ]
+}

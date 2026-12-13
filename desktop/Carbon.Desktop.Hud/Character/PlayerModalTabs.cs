@@ -92,16 +92,29 @@ internal static class PlayerModalTabs
             contentH);
     }
 
-    public static PlayerModalLayout ComputeCompactLayout(int viewportWidth, int viewportHeight)
+    public static PlayerModalLayout ComputeCompactLayout(int viewportWidth, int viewportHeight) =>
+        ComputeInventoryLayout(viewportWidth, viewportHeight, showCreativeCatalog: false);
+
+    /// <summary>
+    /// Computes the Bag/Armor window layout, expanding cleanly (<c>644x504</c> unscaled) in Creative Mode for the
+    /// right-hand scrollbar and Destroy-Item gutter while keeping <see cref="PlayerModalLayout.ContentW"/> fixed
+    /// for all 9 hotbar/catalog columns and reserving top headroom for protruding Minecraft tabs (ADR-078).
+    /// </summary>
+    public static PlayerModalLayout ComputeInventoryLayout(int viewportWidth, int viewportHeight, bool showCreativeCatalog)
     {
-        const float unscaledContentW = (9f * CompactSlotSize) + (8f * CompactSlotGap); // 544
-        const float unscaledPanelW = unscaledContentW + (CompactSidePad * 2f); // 580
+        const float unscaledLeftContentW = (9f * CompactSlotSize) + (8f * CompactSlotGap); // 544
+        float unscaledPanelW = showCreativeCatalog
+            ? (CompactSidePad * 2f) + unscaledLeftContentW + Inventory.CreativeCatalogLayout.BaseRightGutter // 644
+            : unscaledLeftContentW + (CompactSidePad * 2f); // 580
         const float unscaledBagH = (3f * CompactSlotSize) + (2f * CompactSlotGap); // 178
         const float unscaledContentH = CompactDollStageH + CompactSectionGap + unscaledBagH + CompactHotbarGap + CompactSlotSize; // 450
         const float unscaledPanelH = CompactHeaderBandH + unscaledContentH + CompactBottomPad; // 504
+        float unscaledTotalH = showCreativeCatalog
+            ? unscaledPanelH + Inventory.CreativeCatalogLayout.BaseTabProtrude
+            : unscaledPanelH;
 
-        float fitW = viewportWidth > 0 ? MathF.Max(0.5f, (viewportWidth - 32f) / unscaledPanelW) : 1f;
-        float fitH = viewportHeight > 0 ? MathF.Max(0.5f, (viewportHeight - 32f) / unscaledPanelH) : 1f;
+        float fitW = viewportWidth > 0 ? MathF.Max(0.45f, (viewportWidth - 32f) / unscaledPanelW) : 1f;
+        float fitH = viewportHeight > 0 ? MathF.Max(0.45f, (viewportHeight - 32f) / unscaledTotalH) : 1f;
         float scale = Math.Clamp(MathF.Min(fitW, fitH), UiMetrics.CaptionScale, 1.0f);
         const float textScale = 1.0f;
         const float titleScale = 1.15f;
@@ -110,7 +123,9 @@ internal static class PlayerModalTabs
         float slotGap = MathF.Round(CompactSlotGap * scale);
         float contentW = (9f * slotSize) + (8f * slotGap);
         float sidePad = MathF.Round(CompactSidePad * scale);
-        float panelW = contentW + (sidePad * 2f);
+        float panelW = showCreativeCatalog
+            ? contentW + (sidePad * 2f) + MathF.Round(Inventory.CreativeCatalogLayout.BaseRightGutter * scale)
+            : contentW + (sidePad * 2f);
 
         float headerBandH = MathF.Round(CompactHeaderBandH * scale);
         float dollH = MathF.Round(CompactDollStageH * scale);
@@ -122,7 +137,12 @@ internal static class PlayerModalTabs
         float panelH = headerBandH + contentH + bottomPad;
 
         float ox = MathF.Floor((viewportWidth - panelW) * 0.5f);
-        float oy = MathF.Max(8f, MathF.Floor((viewportHeight - panelH) * 0.5f));
+        float minTop = showCreativeCatalog
+            ? MathF.Round((Inventory.CreativeCatalogLayout.BaseTabProtrude + 8f) * scale)
+            : 8f;
+        float oy = showCreativeCatalog
+            ? MathF.Max(minTop, MathF.Floor((viewportHeight - panelH + minTop) * 0.5f))
+            : MathF.Max(8f, MathF.Floor((viewportHeight - panelH) * 0.5f));
 
         return new PlayerModalLayout(
             scale,

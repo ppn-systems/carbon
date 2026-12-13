@@ -7,6 +7,7 @@ using Carbon.Items.Catalog;
 using Carbon.Items.Definitions;
 using Carbon.Items.Enchanting;
 using Carbon.Maps.Biomes;
+using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Landmarks;
 
 namespace Carbon.Desktop.Hud.Chat.Autocomplete;
@@ -97,6 +98,8 @@ internal static class CommandArgumentCatalog
             names.Add(biomes[i].ToString());
         }
 
+        names.Add(nameof(StructureKind.CaveEntrance));
+        names.Add(nameof(StructureKind.CaveExit));
         names.Sort(StringComparer.OrdinalIgnoreCase);
         return [.. names];
     }

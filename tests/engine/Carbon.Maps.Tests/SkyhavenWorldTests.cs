@@ -28,6 +28,10 @@ public sealed class SkyhavenWorldTests
         catalog.TryGet("overworld", out WorldTemplate? overworld).Should().BeTrue();
         overworld!.WorldKind.Should().Be(WorldKind.Overworld);
         overworld.Portals.Should().ContainSingle(p => p.TargetWorldId == "skyhaven");
+
+        catalog.TryGet("caverns", out WorldTemplate? caverns).Should().BeTrue();
+        caverns!.WorldKind.Should().Be(WorldKind.Dungeon);
+        caverns.GeneratorKind.Should().Be("cavern");
     }
 
     [Fact]

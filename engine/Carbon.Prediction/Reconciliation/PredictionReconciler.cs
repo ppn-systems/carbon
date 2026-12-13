@@ -115,12 +115,13 @@ public sealed class PredictionReconciler
                 }
             }
 
-            if (future.Jump)
+            bool isNoClip = hasCol && col.Mask == 0U;
+            if (future.Jump && !isNoClip)
             {
                 _ = JumpSystem.TryStartJump(ref jumpState, ref col, hasCol);
             }
 
-            _ = MovementSystem.ApplyMoveInput(future.MoveDirection, future.BaseSpeed, pos, drag, physics, ref vel);
+            _ = MovementSystem.ApplyMoveInput(future.MoveDirection, future.BaseSpeed, pos, drag, isNoClip ? null : physics, ref vel);
 
             _ = MovementSystem.StepSingle(
                 ref pos,

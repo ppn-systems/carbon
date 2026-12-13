@@ -17,7 +17,7 @@ using Carbon.Creatures.Definitions;
 using Carbon.Economy.Currency;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
-using Carbon.Maps.Generators;
+using Carbon.Maps.Data;
 using Carbon.Maps.Streaming;
 using Carbon.Simulation.ECS.Components;
 using Carbon.Simulation.World;
@@ -121,14 +121,21 @@ public sealed partial class AuthoritativeWorld
 
     private void TeleportAdminPlayerLocked(PlayerState target, Vector2 destWorldPos)
     {
+        if (_simulation.Entities.HasTransform(target.Entity))
+        {
+            _simulation.Entities.GetTransform(target.Entity).Position = destWorldPos;
+        }
+
         _simulation.EnqueueCommand(SimulationCommand.Teleport(target.Entity, destWorldPos));
         if (_simulation.Entities.HasVelocity(target.Entity))
         {
             _simulation.Entities.SetVelocity(target.Entity, new Velocity2D(0f, 0f, 5f));
         }
 
+        target.LastStreamedChunkX = Chunk2D.ToChunkCoord((int)MathF.Floor(destWorldPos.X / this.TileSize));
+        target.LastStreamedChunkY = Chunk2D.ToChunkCoord((int)MathF.Floor(destWorldPos.Y / this.TileSize));
         _chunkWorld.UpdateAroundPosition(destWorldPos, chunkRadius: StreamChunkRadius, evictionRadius: 8, stream: target.Session.ConnectionId);
-        _settlements.PopulateAround(destWorldPos, radius: 2);
+        this.PopulateWorldContentAroundLocked(destWorldPos);
         this.MarkCharacterDirtyLocked(target, inventoryChanged: false);
     }
 
@@ -179,6 +186,7 @@ public sealed partial class AuthoritativeWorld
             WorldAdminActionKind.ApplyStatusEffect => _adminCombat.ApplyStatusEffectLocked(req),
             WorldAdminActionKind.ClearStatusEffects => _adminCombat.ClearStatusEffectsLocked(req),
             WorldAdminActionKind.ToggleGodMode => _adminCombat.ToggleGodModeLocked(req),
+            WorldAdminActionKind.SetGameMode => _adminCombat.SetGameModeLocked(req),
             WorldAdminActionKind.SetTime => _adminEnvironment.SetTimeLocked(req),
             WorldAdminActionKind.AddTime => _adminEnvironment.AddTimeLocked(req),
             WorldAdminActionKind.FreezeTime => _adminEnvironment.FreezeTimeLocked(req),
@@ -194,11 +202,6 @@ public sealed partial class AuthoritativeWorld
 
     private WorldAdminOutcome ExecuteLocatePoiOffLock(WorldAdminRequest req)
     {
-        if (_generator is not ProceduralWorldGenerator procGen)
-        {
-            return WorldAdminOutcome.Failed(OpStatus.Forbidden);
-        }
-
         int fromX;
         int fromY;
         lock (_gate)
@@ -206,18 +209,13 @@ public sealed partial class AuthoritativeWorld
             (fromX, fromY) = this.ResolveLocateOriginLocked(req.ActorConnectionId);
         }
 
-        return WorldLandmarkLocator.LocateTarget(procGen, req.StringArg0, fromX, fromY);
+        return WorldLandmarkLocator.LocateTarget(_generator, req.StringArg0, fromX, fromY);
     }
 
     private WorldAdminOutcome ExecuteLocatePoiCore(WorldAdminRequest req)
     {
-        if (_generator is not ProceduralWorldGenerator procGen)
-        {
-            return WorldAdminOutcome.Failed(OpStatus.Forbidden);
-        }
-
         (int fromX, int fromY) = this.ResolveLocateOriginLocked(req.ActorConnectionId);
-        return WorldLandmarkLocator.LocateTarget(procGen, req.StringArg0, fromX, fromY);
+        return WorldLandmarkLocator.LocateTarget(_generator, req.StringArg0, fromX, fromY);
     }
 
     private (int X, int Y) ResolveLocateOriginLocked(ulong actorConnId)
@@ -278,6 +276,9 @@ public sealed partial class AuthoritativeWorld
 
         public void RespawnLocked(PlayerState target, bool teleportToSanctuary) =>
             world.RespawnLocked(target, teleportToSanctuary);
+
+        public void SetPlayerCreativeModeLocked(PlayerState target, bool creative) =>
+            world.SetPlayerCreativeModeLocked(target, creative);
 
         public void GrantExperienceLocked(PlayerState target, uint amount) =>
             world.GrantExperienceLocked(target, amount, out _);

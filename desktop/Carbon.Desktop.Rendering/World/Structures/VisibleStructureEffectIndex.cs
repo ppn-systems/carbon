@@ -1,79 +1,128 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System;
 using System.Collections.Generic;
-using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
 using Carbon.Maps.Building;
 using Carbon.Maps.Building.Structures;
+using Carbon.Maps.Data;
+using Carbon.Maps.Streaming;
 
 namespace Carbon.Desktop.Rendering.World.Structures;
 
 /// <summary>
 /// Caches sparse coordinates of light/particle-emitting structures (<see cref="StructureKind.Campfire"/>, lit
-/// <see cref="StructureKind.Furnace"/>, <see cref="StructureKind.AirshipBalloon"/>, and <see cref="StructureKind.RoofPillar"/>)
+/// <see cref="StructureKind.Furnace"/>, <see cref="StructureKind.AirshipBalloon"/>, <see cref="StructureKind.RoofPillar"/>,
+/// <see cref="StructureKind.CaveEntrance"/>, <see cref="StructureKind.CaveExit"/>, <see cref="StructureKind.StandingTorch"/>,
+/// <see cref="StructureKind.WallTorch"/>, <see cref="StructureKind.CookingPot"/>, and <see cref="StructureKind.Waystone"/>)
 /// keyed by <see cref="BuildingGrid.Revision"/> so renderers iterate only active entries instead of scanning the full viewport.
 /// </summary>
 internal sealed class VisibleStructureEffectIndex
 {
-    private static readonly ConditionalWeakTable<BuildingGrid, VisibleStructureEffectIndex> s_byGrid = new();
+    private static readonly StructureKind[] s_trackedKinds =
+    [
+        StructureKind.Campfire,
+        StructureKind.Furnace,
+        StructureKind.AirshipBalloon,
+        StructureKind.RoofPillar,
+        StructureKind.CaveEntrance,
+        StructureKind.CaveExit,
+        StructureKind.StandingTorch,
+        StructureKind.WallTorch,
+        StructureKind.CookingPot,
+        StructureKind.Waystone,
+    ];
 
-    private readonly List<(int Tx, int Ty)> _campfires = [];
-    private readonly List<(int Tx, int Ty)> _openFurnaces = [];
-    private readonly List<(int Tx, int Ty)> _airshipBalloons = [];
-    private readonly List<(int Tx, int Ty)> _roofPillars = [];
+    private readonly Dictionary<StructureKind, List<(int Tx, int Ty)>> _buckets = CreateBuckets();
     private int _revision = -1;
 
-    public IReadOnlyList<(int Tx, int Ty)> Campfires => _campfires;
+    /// <summary>Gets a zero-allocation span of cached coordinates for <paramref name="kind"/>.</summary>
+    public ReadOnlySpan<(int Tx, int Ty)> GetSpan(StructureKind kind) =>
+        _buckets.TryGetValue(kind, out List<(int Tx, int Ty)>? list)
+            ? CollectionsMarshal.AsSpan(list)
+            : ReadOnlySpan<(int Tx, int Ty)>.Empty;
 
-    public IReadOnlyList<(int Tx, int Ty)> OpenFurnaces => _openFurnaces;
-
-    public IReadOnlyList<(int Tx, int Ty)> AirshipBalloons => _airshipBalloons;
-
-    public IReadOnlyList<(int Tx, int Ty)> RoofPillars => _roofPillars;
-
-    public static VisibleStructureEffectIndex GetSnapshot(BuildingGrid buildings)
+    /// <summary>Refreshes the index if <see cref="BuildingGrid.Revision"/> changed.</summary>
+    public void Refresh(ChunkWorld2D chunkWorld)
     {
-        VisibleStructureEffectIndex index = s_byGrid.GetOrCreateValue(buildings);
-        int revision = buildings.Revision;
-        if (index._revision != revision)
+        ArgumentNullException.ThrowIfNull(chunkWorld);
+        int revision = chunkWorld.Buildings.Revision;
+        if (_revision != revision)
         {
-            index.Rebuild(buildings, revision);
+            this.Rebuild(chunkWorld, revision);
         }
-
-        return index;
     }
 
-    private void Rebuild(BuildingGrid buildings, int revision)
+    /// <summary>Clears cached coordinates and resets the tracked revision on world rebind.</summary>
+    public void Reset()
     {
-        _campfires.Clear();
-        _openFurnaces.Clear();
-        _airshipBalloons.Clear();
-        _roofPillars.Clear();
+        for (int i = 0; i < s_trackedKinds.Length; i++)
+        {
+            _buckets[s_trackedKinds[i]].Clear();
+        }
 
+        _revision = -1;
+    }
+
+    private static Dictionary<StructureKind, List<(int Tx, int Ty)>> CreateBuckets()
+    {
+        Dictionary<StructureKind, List<(int Tx, int Ty)>> buckets = new(s_trackedKinds.Length);
+        for (int i = 0; i < s_trackedKinds.Length; i++)
+        {
+            buckets[s_trackedKinds[i]] = [];
+        }
+
+        return buckets;
+    }
+
+    private void Rebuild(ChunkWorld2D chunkWorld, int revision)
+    {
+        for (int i = 0; i < s_trackedKinds.Length; i++)
+        {
+            _buckets[s_trackedKinds[i]].Clear();
+        }
+
+        BuildingGrid buildings = chunkWorld.Buildings;
         if (buildings.StructureCount > 0)
         {
-            foreach (KeyValuePair<(int X, int Y), StructureTile> kvp in buildings.PlacedStructures)
+            foreach (Chunk2D chunk in chunkWorld.ActiveChunks)
             {
-                StructureTile st = kvp.Value;
-                if (st.IsDestroyed)
+                int baseCellX = chunk.ChunkX << 1;
+                int baseCellY = chunk.ChunkY << 1;
+                for (int cy = 0; cy < 2; cy++)
                 {
-                    continue;
-                }
+                    int by = baseCellY + cy;
+                    int startY = by << 4;
+                    for (int cx = 0; cx < 2; cx++)
+                    {
+                        int bx = baseCellX + cx;
+                        if (!buildings.HasStructuresInCell(bx, by))
+                        {
+                            continue;
+                        }
 
-                if (st.Type == StructureKind.Campfire)
-                {
-                    _campfires.Add(kvp.Key);
-                }
-                else if (st.Type == StructureKind.Furnace && st.DoorState == DoorState.Open)
-                {
-                    _openFurnaces.Add(kvp.Key);
-                }
-                else if (st.Type == StructureKind.AirshipBalloon)
-                {
-                    _airshipBalloons.Add(kvp.Key);
-                }
-                else if (st.Type == StructureKind.RoofPillar)
-                {
-                    _roofPillars.Add(kvp.Key);
+                        int startX = bx << 4;
+                        for (int wy = startY; wy < startY + 16; wy++)
+                        {
+                            for (int wx = startX; wx < startX + 16; wx++)
+                            {
+                                if (!buildings.TryGetStructure(wx, wy, out StructureTile st) || st.IsDestroyed)
+                                {
+                                    continue;
+                                }
+
+                                if (st.Type == StructureKind.Furnace && st.DoorState != DoorState.Open)
+                                {
+                                    continue;
+                                }
+
+                                if (_buckets.TryGetValue(st.Type, out List<(int Tx, int Ty)>? bucket))
+                                {
+                                    bucket.Add((wx, wy));
+                                }
+                            }
+                        }
+                    }
                 }
             }
         }

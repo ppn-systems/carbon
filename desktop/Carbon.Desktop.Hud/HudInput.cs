@@ -405,7 +405,11 @@ public sealed class HudInput
                 _settings,
                 viewportWidth,
                 viewportHeight,
-                new SettingsModalContext(_state.IsSingleplayer, _state.LocalCheatsEnabled, _state.LocalCheatsUsed))
+                new SettingsModalContext(
+                    _state.IsSingleplayer,
+                    _state.LocalCheatsEnabled,
+                    _state.LocalCheatsUsed,
+                    _state.IsCreativeMode ? Contracts.Common.GameMode.Creative : Contracts.Common.GameMode.Survival))
             : SettingsModalAction.None;
         _resources.UiScale.Choice = _settings.UiScaleChoice; // a new UI scale applies at once, in the world and back in the menus
         return action;
@@ -534,6 +538,174 @@ public sealed class HudInput
         slotIndex = 0;
         return _state.IsVisible && _state.ShowPlayerModal && _state.ActivePlayerTab == PlayerModalTab.Inventory && viewportWidth > 0 && viewportHeight > 0 &&
             _bagModal.TryHitTestSlot(mousePos, viewportWidth, viewportHeight, out slotIndex);
+    }
+
+    /// <summary>Appends a typed character to the Creative Catalog search box (ADR-078).</summary>
+    public bool AppendCreativeSearchChar(char ch)
+    {
+        if (!_state.IsCreativeSearchCapturingText)
+        {
+            return false;
+        }
+
+        if (_state.CreativeCatalog.SearchInput.AppendChar(ch))
+        {
+            _state.CreativeCatalog.ScrollRow = 0;
+            return true;
+        }
+
+        return false;
+    }
+
+    /// <summary>Deletes the trailing character from the Creative Catalog search box (ADR-078).</summary>
+    public bool BackspaceCreativeSearch()
+    {
+        if (!_state.IsCreativeSearchCapturingText)
+        {
+            return false;
+        }
+
+        if (_state.CreativeCatalog.SearchInput.Backspace())
+        {
+            _state.CreativeCatalog.ScrollRow = 0;
+            return true;
+        }
+
+        return false;
+    }
+
+    /// <summary>Scrolls the Creative Catalog grid when the wheel turns over it (ADR-078).</summary>
+    public bool ScrollCreativeCatalog(int deltaRows, Vector2 mousePos, int viewportWidth, int viewportHeight)
+    {
+        if (!_state.IsVisible || !_state.ShowPlayerModal || _state.ActivePlayerTab != PlayerModalTab.Inventory ||
+            !_state.IsCreativeMode || _state.CreativeCatalog.IsSurvivalTab || viewportWidth <= 0 || viewportHeight <= 0)
+        {
+            return false;
+        }
+
+        (mousePos, viewportWidth, viewportHeight) = this.ToCanvas(mousePos, viewportWidth, viewportHeight);
+        Character.PlayerModalLayout layout = Character.PlayerModalTabs.ComputeInventoryLayout(viewportWidth, viewportHeight, showCreativeCatalog: true);
+        if (!Inventory.CreativeCatalogLayout.GetCatalogAreaRect(in layout).Contains(mousePos))
+        {
+            return false;
+        }
+
+        _state.CreativeCatalog.ScrollBy(deltaRows);
+        return true;
+    }
+
+    /// <summary>Clicks or drags the vertical Creative Catalog scrollbar (ADR-078).</summary>
+    public bool TryScrubCreativeScrollbar(Vector2 mousePos, int viewportWidth, int viewportHeight, bool mousePressed, bool mouseDown)
+    {
+        if (!_state.IsVisible || !_state.ShowPlayerModal || _state.ActivePlayerTab != PlayerModalTab.Inventory ||
+            !_state.IsCreativeMode || _state.CreativeCatalog.IsSurvivalTab || viewportWidth <= 0 || viewportHeight <= 0 ||
+            _state.CreativeCatalog.MaxScrollRow <= 0)
+        {
+            _state.CreativeCatalog.IsDraggingScrollbar = false;
+            return false;
+        }
+
+        if (!mouseDown)
+        {
+            _state.CreativeCatalog.IsDraggingScrollbar = false;
+            return false;
+        }
+
+        (mousePos, viewportWidth, viewportHeight) = this.ToCanvas(mousePos, viewportWidth, viewportHeight);
+        Character.PlayerModalLayout layout = Character.PlayerModalTabs.ComputeInventoryLayout(viewportWidth, viewportHeight, showCreativeCatalog: true);
+        RectangleF track = Inventory.CreativeCatalogLayout.GetScrollbarTrackRect(in layout);
+
+        if (mousePressed && track.Contains(mousePos))
+        {
+            _state.CreativeCatalog.IsDraggingScrollbar = true;
+        }
+
+        if (!_state.CreativeCatalog.IsDraggingScrollbar)
+        {
+            return false;
+        }
+
+        float t = Math.Clamp((mousePos.Y - track.Y) / MathF.Max(1f, track.Height), 0f, 1f);
+        _state.CreativeCatalog.ScrollRow = (int)MathF.Round(t * _state.CreativeCatalog.MaxScrollRow);
+        return true;
+    }
+
+    /// <summary>Hit-tests the Creative Catalog search box and optional clear button (ADR-078).</summary>
+    public bool TryHitTestCreativeSearchBox(Vector2 mousePos, int viewportWidth, int viewportHeight, out bool clearClicked)
+    {
+        clearClicked = false;
+        if (!_state.IsCreativeMode || _state.CreativeCatalog.IsSurvivalTab || viewportWidth <= 0 || viewportHeight <= 0)
+        {
+            return false;
+        }
+
+        (mousePos, viewportWidth, viewportHeight) = this.ToCanvas(mousePos, viewportWidth, viewportHeight);
+        Character.PlayerModalLayout layout = Character.PlayerModalTabs.ComputeInventoryLayout(viewportWidth, viewportHeight, showCreativeCatalog: true);
+        return _bagModal.CreativePanel.TryHitTestSearchBox(mousePos, in layout, out clearClicked);
+    }
+
+    /// <summary>Hit-tests the Creative Destroy-Item Trash slot across all Creative tabs (ADR-078).</summary>
+    public bool TryHitTestCreativeTrashButton(Vector2 mousePos, int viewportWidth, int viewportHeight)
+    {
+        if (!_state.IsCreativeMode || viewportWidth <= 0 || viewportHeight <= 0)
+        {
+            return false;
+        }
+
+        (mousePos, viewportWidth, viewportHeight) = this.ToCanvas(mousePos, viewportWidth, viewportHeight);
+        Character.PlayerModalLayout layout = Character.PlayerModalTabs.ComputeInventoryLayout(viewportWidth, viewportHeight, showCreativeCatalog: true);
+        return _bagModal.CreativePanel.TryHitTestTrashButton(mousePos, in layout);
+    }
+
+    /// <summary>Hit-tests the 8 protruding Creative Inventory tabs (ADR-078).</summary>
+    public bool TryHitTestCreativeCategoryTab(Vector2 mousePos, int viewportWidth, int viewportHeight, out int tabIndex)
+    {
+        tabIndex = 0;
+        if (!_state.IsCreativeMode || viewportWidth <= 0 || viewportHeight <= 0)
+        {
+            return false;
+        }
+
+        (mousePos, viewportWidth, viewportHeight) = this.ToCanvas(mousePos, viewportWidth, viewportHeight);
+        Character.PlayerModalLayout layout = Character.PlayerModalTabs.ComputeInventoryLayout(viewportWidth, viewportHeight, showCreativeCatalog: true);
+        if (_bagModal.CreativePanel.TryHitTestCategoryTab(mousePos, in layout, out Inventory.CreativeCatalogCategory cat))
+        {
+            tabIndex = (int)cat;
+            return true;
+        }
+
+        return false;
+    }
+
+    /// <summary>Hit-tests a catalog item in the Creative Catalog grid (ADR-078).</summary>
+    public bool TryHitTestCreativeCatalogItem(
+        IWorldReadModel world,
+        Vector2 mousePos,
+        int viewportWidth,
+        int viewportHeight,
+        out ushort itemId,
+        out int maxStack)
+    {
+        ArgumentNullException.ThrowIfNull(world);
+        itemId = 0;
+        maxStack = 1;
+        if (!_state.IsVisible || !_state.ShowPlayerModal || _state.ActivePlayerTab != PlayerModalTab.Inventory ||
+            !_state.IsCreativeMode || _state.CreativeCatalog.IsSurvivalTab || viewportWidth <= 0 || viewportHeight <= 0)
+        {
+            return false;
+        }
+
+        (mousePos, viewportWidth, viewportHeight) = this.ToCanvas(mousePos, viewportWidth, viewportHeight);
+        Character.PlayerModalLayout layout = Character.PlayerModalTabs.ComputeInventoryLayout(viewportWidth, viewportHeight, showCreativeCatalog: true);
+        if (_bagModal.CreativePanel.TryHitTestCatalogItem(mousePos, in layout, world.Items.Rules.ItemCatalog, out Items.Definitions.ItemCatalogEntry? entry) &&
+            entry is not null)
+        {
+            itemId = (ushort)entry.Id;
+            maxStack = Math.Max(1, entry.MaxStack);
+            return true;
+        }
+
+        return false;
     }
 
     /// <summary>Hit-tests gear row selection inside the Blacksmith Forge Anvil modal.</summary>

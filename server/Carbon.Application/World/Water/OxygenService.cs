@@ -82,13 +82,13 @@ internal sealed class OxygenService
             }
 
             Vector2 position = _simulation.Entities.GetTransform(state.Entity).Position;
-            WaterDepthTier tier = _chunkWorld.GetWaterTierAt(position);
+            WaterDepthTier tier = state.IsCreativeFlying ? WaterDepthTier.Dry : _chunkWorld.GetWaterTierAt(position);
             state.WaterTier = tier;
-            state.SwimState = WaterRules.SwimStateOf(tier);
+            state.SwimState = state.IsCreativeFlying ? SwimState.Walking : WaterRules.SwimStateOf(tier);
             _ = _statusEffects.ExtinguishInWater(state.Entity, tier); // ADR-036 D9: water puts out burning.
 
             float oxygen = float.IsNaN(state.OxygenSeconds) ? rules.MaxOxygenSeconds : state.OxygenSeconds;
-            float drain = state.IsDead || state.IsGodMode ? 0f : rules.DrainPerSecond(tier);
+            float drain = state.IsDead || state.IsGodMode || state.IsCreative ? 0f : rules.DrainPerSecond(tier);
             oxygen = drain > 0f
                 ? MathF.Max(0f, oxygen - (drain * dt))
                 : MathF.Min(rules.MaxOxygenSeconds, oxygen + (rules.RefillPerSecond * dt));

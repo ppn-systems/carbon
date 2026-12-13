@@ -254,6 +254,7 @@ public sealed class StructureCatalog
             CoverFraction = coverFraction,
             TrapDamage = trapDamage,
             IsBridge = ReadBool(element, "isBridge"),
+            Buildable = ReadBoolOrDefault(element, "buildable", true),
         };
     }
 
@@ -288,6 +289,9 @@ public sealed class StructureCatalog
 
     private static bool ReadBool(JsonElement element, string name) =>
         element.TryGetProperty(name, out JsonElement value) && value.GetBoolean();
+
+    private static bool ReadBoolOrDefault(JsonElement element, string name, bool fallback) =>
+        element.TryGetProperty(name, out JsonElement value) ? value.GetBoolean() : fallback;
 
     private static float ReadFraction(JsonElement element, string name, float fallback)
     {

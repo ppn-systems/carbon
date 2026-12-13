@@ -3368,6 +3368,219 @@
       ],
       "healHealth": 8.0,
       "actionHint": "Food | Use: +8 HP"
+    },
+    {
+      "id": 353,
+      "code": "hand_torch",
+      "name": "Hand Torch",
+      "category": "accessory",
+      "rarity": "common",
+      "tier": 1,
+      "requiredLevel": 1,
+      "maxStack": 1,
+      "basePrice": 12,
+      "maxDurability": 0,
+      "vendorBuyable": true,
+      "equipSlot": "Accessory1",
+      "blindnessWard": 0.25,
+      "lightRadius": 210,
+      "lightColorHex": "#FFB86C",
+      "lightIntensity": 0.86,
+      "lightFlicker": true,
+      "tags": [
+        "accessory",
+        "light_source"
+      ],
+      "actionHint": "Torch | Hold or equip for warm light & -25% Blindness"
+    },
+    {
+      "id": 354,
+      "code": "iron_lantern",
+      "name": "Iron Lantern",
+      "category": "accessory",
+      "rarity": "uncommon",
+      "tier": 2,
+      "requiredLevel": 8,
+      "maxStack": 1,
+      "basePrice": 85,
+      "maxDurability": 0,
+      "vendorBuyable": true,
+      "equipSlot": "Accessory1",
+      "armorDefense": 2.0,
+      "blindnessWard": 0.45,
+      "lightRadius": 265,
+      "lightColorHex": "#FFD996",
+      "lightIntensity": 0.92,
+      "lightFlicker": false,
+      "tags": [
+        "accessory",
+        "light_source"
+      ],
+      "actionHint": "Lantern | Hold or equip for bright light & -45% Blindness"
+    },
+    {
+      "id": 355,
+      "code": "soul_lantern",
+      "name": "Soul Lantern",
+      "category": "accessory",
+      "rarity": "rare",
+      "tier": 3,
+      "requiredLevel": 20,
+      "maxStack": 1,
+      "basePrice": 240,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "equipSlot": "Accessory1",
+      "armorDefense": 3.0,
+      "bonusMana": 20.0,
+      "blindnessWard": 0.70,
+      "lightRadius": 315,
+      "lightColorHex": "#7AE8FF",
+      "lightIntensity": 0.98,
+      "lightFlicker": false,
+      "tags": [
+        "accessory",
+        "light_source"
+      ],
+      "actionHint": "Soul Lantern | Hold or equip for wide spectral light & -70% Blindness"
+    },
+    {
+      "id": 356,
+      "code": "night_vision_potion",
+      "name": "Night Vision Potion",
+      "category": "consumable",
+      "rarity": "uncommon",
+      "tier": 2,
+      "maxStack": 20,
+      "basePrice": 75,
+      "maxDurability": 0,
+      "vendorBuyable": true,
+      "tags": [
+        "potion"
+      ],
+      "grantsStatusEffect": "night_vision",
+      "grantsStatusDurationSeconds": 180.0,
+      "grantsStatusLevel": 1,
+      "actionHint": "Potion | See clearly in caverns & night for 3 min"
+    },
+    {
+      "id": 357,
+      "code": "antidote_tonic",
+      "name": "Antidote Tonic",
+      "category": "consumable",
+      "rarity": "common",
+      "tier": 1,
+      "maxStack": 20,
+      "basePrice": 28,
+      "maxDurability": 0,
+      "vendorBuyable": true,
+      "tags": [
+        "potion"
+      ],
+      "healHealth": 25.0,
+      "cleansesStatusEffects": [
+        "poisoned"
+      ],
+      "actionHint": "Tonic | Restores +25 HP & cures Poisoned"
+    },
+    {
+      "id": 358,
+      "code": "hemostatic_salve",
+      "name": "Hemostatic Salve",
+      "category": "consumable",
+      "rarity": "common",
+      "tier": 1,
+      "maxStack": 20,
+      "basePrice": 28,
+      "maxDurability": 0,
+      "vendorBuyable": true,
+      "tags": [
+        "potion"
+      ],
+      "healHealth": 40.0,
+      "cleansesStatusEffects": [
+        "bleeding"
+      ],
+      "actionHint": "Salve | Restores +40 HP & stops Bleeding"
+    },
+    {
+      "id": 359,
+      "code": "dungeon_ward_elixir",
+      "name": "Dungeon Ward Elixir",
+      "category": "consumable",
+      "rarity": "rare",
+      "tier": 3,
+      "maxStack": 15,
+      "basePrice": 90,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "potion"
+      ],
+      "grantsStatusEffect": "dungeon_ward",
+      "grantsStatusDurationSeconds": 180.0,
+      "grantsStatusLevel": 1,
+      "actionHint": "Elixir | Halves Poison/Bleed/Blindness/Weakness for 3 min"
+    },
+    {
+      "id": 360,
+      "code": "cavern_mushroom_stew",
+      "name": "Cavern Mushroom Stew",
+      "category": "consumable",
+      "rarity": "uncommon",
+      "tier": 2,
+      "maxStack": 20,
+      "basePrice": 36,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "food"
+      ],
+      "healHealth": 35.0,
+      "restoreStamina": 30.0,
+      "grantsStatusEffect": "hearty_meal",
+      "grantsStatusDurationSeconds": 240.0,
+      "grantsStatusLevel": 1,
+      "actionHint": "Meal | +35 HP, +30 Stamina & Hearty Meal buff"
+    },
+    {
+      "id": 361,
+      "code": "spiced_hunter_roast",
+      "name": "Spiced Hunter Roast",
+      "category": "consumable",
+      "rarity": "rare",
+      "tier": 3,
+      "maxStack": 20,
+      "basePrice": 62,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "food"
+      ],
+      "healHealth": 65.0,
+      "restoreStamina": 45.0,
+      "grantsStatusEffect": "hearty_meal",
+      "grantsStatusDurationSeconds": 360.0,
+      "grantsStatusLevel": 2,
+      "actionHint": "Meal | +65 HP, +45 Stamina & Strong Hearty Meal"
+    },
+    {
+      "id": 362,
+      "code": "home_recall_scroll",
+      "name": "Home Recall Scroll",
+      "category": "consumable",
+      "rarity": "uncommon",
+      "tier": 2,
+      "maxStack": 10,
+      "basePrice": 75,
+      "maxDurability": 0,
+      "vendorBuyable": true,
+      "triggersHomeRecall": true,
+      "tags": [
+        "scroll",
+        "recall_scroll"
+      ],
+      "actionHint": "Scroll | Use: Teleport to your Home Bed, Waystone, or Skyhaven"
     }
   ]
 }

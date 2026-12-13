@@ -1,0 +1,87 @@
+{
+  "schemaVersion": 2,
+  "structureType": 31,
+  "id": "waystone",
+  "displayName": "Waystone",
+  "palette": {
+    "shadow": "#00000040",
+    "stoneDark": "#334155",
+    "stone": "#64748B",
+    "stoneLight": "#94A3B8",
+    "runeCyan": "#22D3EE",
+    "runeViolet": "#A855F7",
+    "core": "#E0F2FE"
+  },
+  "shapes": [
+    {
+      "kind": "ellipse",
+      "x": 16,
+      "y": 28.5,
+      "rx": 11,
+      "ry": 3.5,
+      "color": "$shadow"
+    },
+    {
+      "kind": "rect",
+      "x": 7,
+      "y": 24,
+      "w": 18,
+      "h": 5,
+      "color": "$stoneDark",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 0.9
+    },
+    {
+      "kind": "polygon",
+      "points": [
+        [11, 7],
+        [16, 3],
+        [21, 7],
+        [22, 24],
+        [10, 24]
+      ],
+      "color": "$stone",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "polygon",
+      "points": [
+        [11.5, 7.5],
+        [16, 4],
+        [16, 23],
+        [10.8, 23]
+      ],
+      "color": "$stoneLight"
+    },
+    {
+      "kind": "polygon",
+      "points": [
+        [16, 9],
+        [19.2, 14.5],
+        [16, 20],
+        [12.8, 14.5]
+      ],
+      "color": "$runeViolet",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 0.7
+    },
+    {
+      "kind": "ellipse",
+      "x": 16,
+      "y": 14.5,
+      "rx": 2.2,
+      "ry": 3.2,
+      "color": "$runeCyan"
+    },
+    {
+      "kind": "ellipse",
+      "x": 16,
+      "y": 14.5,
+      "rx": 1.0,
+      "ry": 1.6,
+      "color": "$core"
+    }
+  ],
+  "openShapes": []
+}

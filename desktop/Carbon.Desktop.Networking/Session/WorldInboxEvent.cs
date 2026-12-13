@@ -61,7 +61,8 @@ internal readonly struct WorldInboxEvent
         ulong worldSeed,
         float frequency,
         Vector2 position,
-        ulong serverTick = 0UL) =>
+        ulong serverTick = 0UL,
+        int worldGeneration = 0) =>
         new()
         {
             Kind = WorldInboxEventKind.ZoneTransfer,
@@ -73,6 +74,7 @@ internal readonly struct WorldInboxEvent
             Frequency = frequency,
             RejoinPosition = position,
             ServerTick = serverTick,
+            WorldGeneration = worldGeneration,
         };
 
     public static WorldInboxEvent ForRejoin(Vector2 rejoinPosition, ulong worldSeed, float frequency) =>

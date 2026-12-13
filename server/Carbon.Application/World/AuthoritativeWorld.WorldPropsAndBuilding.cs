@@ -123,8 +123,9 @@ public sealed partial class AuthoritativeWorld
 
                 // Shares the attack cooldown with the tick-path tool swing, so the packet path cannot strike faster
                 // than a normal swing (previously only the global per-connection packet limit applied).
-                if (!this.IsCooldownReadyLocked(state.Entity, AttackAbilityId) ||
-                    !this.IsCooldownReadyLocked(state.Entity, PlayerActionService.ActionLockAbilityId))
+                if (!state.IsCreative &&
+                    (!this.IsCooldownReadyLocked(state.Entity, AttackAbilityId) ||
+                     !this.IsCooldownReadyLocked(state.Entity, PlayerActionService.ActionLockAbilityId)))
                 {
                     return new WorldMutationOutcome(OpStatus.RateLimited, 0);
                 }
@@ -146,10 +147,10 @@ public sealed partial class AuthoritativeWorld
                     state.Session.SelectedHotbarSlot < state.Inventory.Capacity
                         ? state.Inventory.GetSlot(state.Session.SelectedHotbarSlot)
                         : ItemSlot.Empty,
-                    state.Level);
+                    state.IsCreative ? ushort.MaxValue : state.Level);
 
                 // ADR-033: the harvest key swings the held tool, so it pays the same stamina as a tick-path swing.
-                if (!_stamina.TrySpend(state, _stamina.GetSwingCost(state, _itemRules, in activeSlot)))
+                if (!state.IsCreative && !_stamina.TrySpend(state, _stamina.GetSwingCost(state, _itemRules, in activeSlot)))
                 {
                     return new WorldMutationOutcome(OpStatus.RateLimited, 0);
                 }
@@ -340,8 +341,9 @@ public sealed partial class AuthoritativeWorld
     }
 
     private bool HasBuildToolForLocked(PlayerState state, StructureKind structureType) =>
-        _construction.Catalog.TryGet(structureType, out StructureDefinition def) &&
-        _itemRules.HasBuildToolForTier(state.Inventory.Slots, def.ToolTier);
+        state.IsCreative ||
+        (_construction.Catalog.TryGet(structureType, out StructureDefinition def) &&
+         _itemRules.HasBuildToolForTier(state.Inventory.Slots, def.ToolTier));
 
     /// <summary>Synchronous form used by the tick and tests; handlers use the matching <c>Submit*Async</c> (ADR-017).</summary>
     public WorldMutationOutcome TryDemolishStructure(ulong connectionId, int tileX, int tileY)
@@ -351,6 +353,12 @@ public sealed partial class AuthoritativeWorld
             if (!this.TryResolveBuildActorInRangeLocked(connectionId, tileX, tileY, out PlayerState? state, out BuildActor actor, out WorldMutationOutcome failure))
             {
                 return failure;
+            }
+
+            if (state.IsCreative)
+            {
+                BuildMutationOutcome creativeDemolish = _construction.DemolishCreativeInstant(actor, state.Build, tileX, tileY);
+                return ConstructionService.ToOutcome(creativeDemolish, _construction.ChunkRevision(tileX, tileY));
             }
 
             _playerMaterials.Bind(state);
@@ -584,8 +592,9 @@ public sealed partial class AuthoritativeWorld
 
     private bool TryGetReadyChunkDeltaLocked(int chunkX, int chunkY, uint knownRevision, out ChunkDelta? delta)
     {
-        // A village chunk is never served before its buildings exist (ADR-025).
+        // A village chunk is never served before its buildings and cave portals exist (ADR-025, ADR-076).
         _settlements.EnsureVillageBuilt(chunkX, chunkY);
+        _ = _cavePortals.EnsureCellForChunk(chunkX, chunkY, _flusher.DirtyChunks);
         if (_chunkWorld.TryGetDelta(chunkX, chunkY, out ChunkDelta? found) &&
             found is not null &&
             !found.IsEmpty &&
@@ -794,7 +803,7 @@ public sealed partial class AuthoritativeWorld
     }
 
     private bool TryGetBuildActorLocked(PlayerState state, out BuildActor actor) =>
-        _construction.TryCreateActor(state.Entity, state.SourceCharacter.Id, state.Inventory.Slots, out actor);
+        _construction.TryCreateActor(state.Entity, state.SourceCharacter.Id, state.Inventory.Slots, out actor, state.IsCreative);
 
     private bool IsLivingEntityOnTileLocked(int tileX, int tileY) =>
         this.IsEntityOnTileLocked(tileX, tileY, includeHostiles: true);
@@ -915,6 +924,11 @@ public sealed partial class AuthoritativeWorld
         if (!this.TryGetBuildActorLocked(state, out BuildActor actor))
         {
             return BuildMutationOutcome.Fail(BuildOutcomeCode.PermissionDenied);
+        }
+
+        if (state.IsCreative)
+        {
+            return _construction.PlaceCreativeInstant(actor, tileX, tileY, type, rotation);
         }
 
         _playerMaterials.Bind(state);

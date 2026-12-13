@@ -99,6 +99,9 @@ public sealed record AuthoritativeWorldDependencies
     /// <summary>Gets the optional build/door permission repository.</summary>
     public IBuildPermissionStore? BuildPermissions { get; init; }
 
+    /// <summary>Gets the optional daily bounty progress store (ADR-077).</summary>
+    public IBountyStore? BountyStore { get; init; }
+
     /// <summary>Gets the optional skill registry loaded from <c>skills.json</c> (defaults to embedded).</summary>
     public DefinitionRegistry<ushort, SkillDefinition>? Skills { get; init; }
 
@@ -107,4 +110,22 @@ public sealed record AuthoritativeWorldDependencies
 
     /// <summary>Gets optional domain lifecycle observer invoked outside the world lock (ADR-069).</summary>
     public IWorldLifecycleObserver? LifecycleObserver { get; init; }
+
+    /// <summary>Gets the optional shared cave entrance resolver (shared between overworld and matching cavern worlds).</summary>
+    public Carbon.Maps.Caverns.CaveEntranceResolver? SharedCaveResolver { get; init; }
+
+    /// <summary>Gets the optional shared daily bounty service (ADR-077).</summary>
+    public Carbon.Application.Bounties.BountyService? SharedBountyService { get; init; }
+
+    /// <summary>Gets whether this host runs in singleplayer mode (ADR-078).</summary>
+    public bool SingleplayerMode { get; init; }
+
+    /// <summary>Gets the default game mode configured for singleplayer worlds (ADR-078).</summary>
+    public GameMode SingleplayerDefaultGameMode { get; init; } = GameMode.Survival;
+
+    /// <summary>Gets the optional singleplayer cheats override used to enforce cheat-lock on entry (ADR-078).</summary>
+    public Carbon.Abstractions.Permissions.ISingleplayerCheatsOverride? SingleplayerCheatsOverride { get; init; }
+
+    /// <summary>Gets the optional RBAC connection role tracker used to strip unauthorized Creative traits (ADR-078).</summary>
+    public Carbon.Abstractions.Permissions.IConnectionRoleTracker? RoleTracker { get; init; }
 }

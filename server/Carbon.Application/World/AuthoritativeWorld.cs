@@ -10,9 +10,13 @@ using System.Threading.Tasks;
 using Carbon.Abstractions.Configuration;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.World;
+using Carbon.Abstractions.World.Commerce;
 using Carbon.Application.World.Actions;
 using Carbon.Application.World.Actors;
+using Carbon.Application.World.Bounties;
+using Carbon.Application.World.Caverns;
 using Carbon.Application.World.Combat;
+using AppBounties = Carbon.Application.Bounties;
 using Carbon.Application.World.Commands;
 using Carbon.Application.World.Commerce;
 using Carbon.Application.World.Construction;
@@ -68,7 +72,6 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Logging;
 using Carbon.Abstractions.World.Snapshots;
 using Carbon.Abstractions.World.Sinks;
-using Carbon.Abstractions.World.Commerce;
 using Carbon.Maps.Settlements.Buildings;
 using Carbon.Maps.Props.Growth;
 using Carbon.Progression.Skills;
@@ -106,6 +109,8 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
     private readonly TradeService _trade;
     private readonly FurnaceService _furnaces;
     private readonly ChestService _chests;
+    private readonly CavernCryptCoordinator _crypts;
+    private readonly WorldBountyCoordinator _worldBounties;
     private readonly PlayerTradeService _playerTrade;
     private readonly IWorldGenerator _generator;
     private readonly ChunkWorld2D _chunkWorld;
@@ -117,6 +122,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
     private readonly CombatService _combat;
     private readonly PropHarvestService _props;
     private readonly SettlementNpcSpawner _settlements;
+    private readonly Carbon.Maps.Caverns.CavePortalStreamer _cavePortals;
     private readonly PlayerActionService _actions;
     private readonly PlayerMaterialAdapter _playerMaterials;
     private readonly WorldSimulation _simulation;
@@ -223,7 +229,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         _itemRules = dependencies.Economy?.ItemRules ?? ItemRules.LoadShippedDefaults();
 
         StructureCatalog structures = dependencies.StructureCatalog ?? StructureCatalog.LoadEmbedded();
-        (_generator, _chunkWorld) = this.InitializeGeneratorAndWorld(structures);
+        (_generator, _chunkWorld) = this.InitializeGeneratorAndWorld(structures, dependencies.SharedCaveResolver);
         _flusher = new WorldPersistenceFlusher(_chunkWorld, _chunkDeltaStore, dependencies.CharacterStore, dependencies.BuildPermissions, this.WorldId);
 
         _playerMaterials = new PlayerMaterialAdapter(this);
@@ -236,6 +242,10 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         {
             // Never mutate shared dependencies.Creatures.Spawning — clone with an unbounded safe zone for TownHub.
             creatureContent = creatureContent with { Spawning = creatureContent.Spawning.WithSafeZoneRadius(1_000_000f) };
+        }
+        else if (this.WorldKind == WorldKind.Dungeon)
+        {
+            creatureContent = creatureContent with { Spawning = creatureContent.Spawning.ForDungeon() };
         }
         _creatureCatalog = creatureContent.Catalog;
         _monsterIdByArchetype = BuildMonsterIdByArchetype(_creatureCatalog);
@@ -325,6 +335,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             dependencies.FoodCatalog,
             _entropy);
         _stamina = new StaminaService(_simulation, dependencies.Stamina ?? StaminaConfig.LoadShippedDefaults(), _outbound);
+        _statusEffects = new StatusEffectService(_simulation, this.TickRate, dependencies.StatusEffects, _creatureCatalog, _entropy);
         _actions = new PlayerActionService(
             _simulation,
             this.TickRate,
@@ -340,10 +351,15 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             _stamina,
             new PlayerActionHost(this),
             _entropy,
-            () => _skills);
-        _statusEffects = new StatusEffectService(_simulation, this.TickRate, dependencies.StatusEffects, _creatureCatalog, _entropy);
+            () => _skills,
+            _statusEffects);
         _oxygen = new OxygenService(_simulation, _chunkWorld, _statusEffects, _outbound);
         _playerEntry = new PlayerEntryService(_simulation, () => _itemRules, () => _economy, () => _races, _progressionService, _needs, _statusEffects, _inventory, _commerce);
+        this.ConfigureAccessPolicy(
+            dependencies.SingleplayerMode,
+            dependencies.SingleplayerDefaultGameMode,
+            dependencies.SingleplayerCheatsOverride,
+            dependencies.RoleTracker);
         _statsSnapshots = new PlayerStatsSnapshotBuilder(_simulation, _progressionService, _needs, () => _currentTick, this.TickRate, () => _skills);
         _persistence = new CharacterPersistenceService(_simulation, _needs, _statusEffects, _time);
         _commandExecutor = new WorldCommandExecutor(this);
@@ -375,10 +391,45 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             s => this.MarkCharacterDirtyLocked(s, inventoryChanged: true),
             _playerTrade.IsBagFrozen,
             _entropy,
-            () => _currentTick);
+            () => _currentTick,
+            (tx, ty) => _crypts!.IsCryptChestBossLocked(tx, ty));
+        _crypts = new CavernCryptCoordinator(
+            _simulation,
+            _actorsByNetworkId,
+            _chests,
+            _entropy,
+            () => _itemRules.ItemCatalog,
+            () => _currentTick,
+            this.TileSize,
+            MonsterLayer);
         _construction.SetStructureLifecycleCallbacks(_chests.OnStructureRemovedLocked, _chests.OnStructureCompletedLocked);
         VillageMaterializer villages = new(_chunkWorld, VillageBuildingCatalog.Default, _construction.Catalog);
         _settlements = new SettlementNpcSpawner(_simulation, _chunkWorld, _actorsByNetworkId, () => ++_nextNetworkId, this.TileSize, this.TickRate, DefaultEntityRadius, PlayerLayer, MonsterLayer, NpcLayer, villages, _flusher.DirtyChunks, _npcs, (tx, ty, role, sx, sy, seeded) => _chests.SeedVillageChestLocked(tx, ty, role, sx, sy, seeded));
+        _cavePortals = new Carbon.Maps.Caverns.CavePortalStreamer(_chunkWorld, _crypts.SeedCavernChestLocked);
+        AppBounties.BountyService? defaultBounties = dependencies.SharedBountyService
+            ?? (dependencies.BountyStore is not null
+                ? new AppBounties.BountyService(
+                    _entropy,
+                    dependencies.BountyStore,
+                    AppBounties.BountyBoardPolicy.FromCatalogs(_creatureCatalog, _itemRules.ItemCatalog))
+                : null);
+        _worldBounties = new WorldBountyCoordinator(
+            _gate,
+            _players,
+            _simulation,
+            _chunkWorld,
+            _environment,
+            () => _currentTick,
+            this.TickRate,
+            this.TileSize,
+            () => _itemRules,
+            _playerTrade,
+            _outbound,
+            this.MarkCharacterDirtyLocked,
+            (state, xp) => this.GrantExperienceLocked(state, xp, out _),
+            (pos, drop) => this.SpawnGroundLootLocked(pos, in drop),
+            _logger,
+            defaultBounties);
         if (this.WorldKind == WorldKind.TownHub)
         {
             _settlements.SpawnSkyhavenHub();
@@ -631,6 +682,13 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
     /// <inheritdoc/>
     public IWorldPlayerTradeService PlayerTrade => _playerTrade;
 
+    /// <inheritdoc/>
+    public IWorldBountyService Bounties => _worldBounties;
+
+    internal void SetBountyService(AppBounties.BountyService bounties) => _worldBounties.SetBountyService(bounties);
+
+    internal Task WaitForBountyHydrationAsync() => _worldBounties.WaitForPendingHydrationsAsync();
+
     /// <summary>Gets the status effect definitions the simulation currently runs on (ADR-029; immutable, swapped atomically).</summary>
     public StatusEffectCatalog StatusEffects => _statusEffects.Catalog;
 
@@ -705,6 +763,9 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
 
     /// <summary>Gets the world generator (tests: villages are planned with the served <c>structures.json</c>).</summary>
     internal IWorldGenerator Generator => _generator;
+
+    /// <summary>Gets the world's cave entrance resolver when present (shared across overworld and matching cavern zones).</summary>
+    internal Carbon.Maps.Caverns.CaveEntranceResolver? CaveResolver => _generator.Caves;
 
     /// <summary>Gets the simulation, for tests that drive entities directly (kill and respawn guards).</summary>
     internal WorldSimulation Simulation => _simulation;
@@ -802,7 +863,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
 
             Vector2 originSpawn = _chunkWorld.SpawnWorldPosition;
             _chunkWorld.UpdateAroundPosition(originSpawn, chunkRadius: StreamChunkRadius, evictionRadius: 8);
-            _settlements.PopulateAround(originSpawn, radius: 2);
+            this.PopulateWorldContentAroundLocked(originSpawn);
 
             // ADR-053: furnaces that were smelting when the world was saved carry on.
             _furnaces.RebuildLocked();
@@ -860,7 +921,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             Vector2 spawnPos = _debugSpawnPosition
                 ?? (diedBeforeLogout || invalidHubPos ? _chunkWorld.SpawnWorldPosition : new Vector2(character.PositionX, character.PositionY));
             _chunkWorld.UpdateAroundPosition(spawnPos, chunkRadius: StreamChunkRadius, evictionRadius: 8, stream: connectionId);
-            _settlements.PopulateAround(spawnPos, radius: 2);
+            this.PopulateWorldContentAroundLocked(spawnPos);
 
             ulong networkId = ++_nextNetworkId;
             Entity entity = _simulation.SpawnNetworkEntity(networkId, spawnPos, DefaultEntityRadius);
@@ -883,12 +944,18 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
                 _debugStartLevel,
                 _debugStatusEffects,
                 out bool refunded,
-                out float startHp);
+                out _);
+            this.EnforceEntryGameModeLocked(connectionId, playerState);
+            character = playerState.SourceCharacter;
+            float startHp = _simulation.Entities.GetHealth(entity).Current;
             playerState.LastStreamedChunkX = Chunk2D.ToChunkCoord((int)MathF.Floor(spawnPos.X / this.TileSize));
             playerState.LastStreamedChunkY = Chunk2D.ToChunkCoord((int)MathF.Floor(spawnPos.Y / this.TileSize));
 
             _players.Add(playerState);
             _replication.Track(connectionId);
+            _worldBounties.OnPlayerEntered(
+                character.Id,
+                Math.Max(1, _environment.ComputeDayNumber(_currentTick, this.TickRate)));
             if (refunded || diedBeforeLogout)
             {
                 this.MarkCharacterDirtyLocked(playerState, inventoryChanged: false);
@@ -991,6 +1058,18 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
 
             session = null;
             return false;
+        }
+    }
+
+    /// <inheritdoc/>
+    public void RefreshPlayerVisibility(ulong connectionId)
+    {
+        lock (_gate)
+        {
+            if (_players.ContainsConnection(connectionId))
+            {
+                _replication.Track(connectionId);
+            }
         }
     }
 
@@ -1148,6 +1227,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         }
 
         _persistence.SnapshotOnLeave(state);
+        _worldBounties.OnPlayerRemovedLocked(state.SourceCharacter.Id);
         _furnaces.RemoveViewerLocked(connectionId);
         _chests.RemoveViewerLocked(connectionId);
         _replication.Untrack(connectionId);
@@ -1185,8 +1265,70 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             }
 
             _ = _persistence.TryGetPending(_players.Values, charId, out snapshot);
+            _persistence.DiscardPending(charId);
             return snapshot is not null;
         }
+    }
+
+    /// <summary>Flags the player bound to <paramref name="connectionId"/> dirty so an immediate cross-world transfer flush persists their new zone (ADR-050, ADR-076).</summary>
+    public void MarkPlayerDirtyForTransfer(ulong connectionId)
+    {
+        lock (_gate)
+        {
+            if (_players.TryGetByConnection(connectionId, out PlayerState? state))
+            {
+                this.MarkCharacterDirtyLocked(state, inventoryChanged: false);
+            }
+        }
+    }
+
+    /// <summary>
+    /// Flushes only the transferred character record and any dirty bounty progress for that character (ADR-050, ADR-077),
+    /// avoiding a full-world persistence flush on zone transitions.
+    /// </summary>
+    internal async Task FlushTransferredPlayerAsync(CharacterRecord transferredRecord, CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(transferredRecord);
+        await _flusher.SaveSingleCharacterAsync(transferredRecord, ct).ConfigureAwait(false);
+        await _worldBounties.FlushCharacterDirtyAsync(transferredRecord.Id, ct).ConfigureAwait(false);
+    }
+
+    /// <summary>Checks whether <paramref name="tileX"/>, <paramref name="tileY"/> is a valid cave portal in this world.</summary>
+    public bool TryResolveCavePortalAt(int tileX, int tileY, out Carbon.Maps.Caverns.CaveEntranceSite site)
+    {
+        if (_generator.Caves is { } caves)
+        {
+            (int cx, int cy) = Carbon.Maps.Caverns.CaveEntranceResolver.CellOfTile(tileX, tileY);
+            Carbon.Maps.Caverns.CaveEntranceSite candidate = caves.GetCell(cx, cy);
+            if (candidate.Exists && candidate.TileX == tileX && candidate.TileY == tileY)
+            {
+                site = candidate;
+                return true;
+            }
+        }
+
+        site = default;
+        return false;
+    }
+
+    /// <summary>Finds the nearest cave entrance/exit site in this world within 8 cells of <paramref name="fromTileX"/>, <paramref name="fromTileY"/>.</summary>
+    internal bool TryFindNearestCaveSite(int fromTileX, int fromTileY, out Carbon.Maps.Caverns.CaveEntranceSite site)
+    {
+        if (_generator.Caves is { } caves)
+        {
+            return caves.TryFindNearest(fromTileX, fromTileY, maxCellRadius: 8, out site);
+        }
+
+        site = default;
+        return false;
+    }
+
+    private void PopulateWorldContentAroundLocked(Vector2 worldPos)
+    {
+        _settlements.PopulateAround(worldPos, radius: 2);
+        int centerChunkX = Chunk2D.ToChunkCoord((int)MathF.Floor(worldPos.X / this.TileSize));
+        int centerChunkY = Chunk2D.ToChunkCoord((int)MathF.Floor(worldPos.Y / this.TileSize));
+        _ = _cavePortals.EnsureAroundChunkRadius(centerChunkX, centerChunkY, StreamChunkRadius, _flusher.DirtyChunks);
     }
 
     /// <summary>Checks whether the player bound to <paramref name="connectionId"/> stands within interaction reach of <paramref name="tileX"/>, <paramref name="tileY"/>.</summary>
@@ -1432,18 +1574,23 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         _furnaces.RebuildLocked();
     }
 
-    private (IWorldGenerator Generator, ChunkWorld2D ChunkWorld) InitializeGeneratorAndWorld(StructureCatalog structures)
+    private (IWorldGenerator Generator, ChunkWorld2D ChunkWorld) InitializeGeneratorAndWorld(
+        StructureCatalog structures,
+        Carbon.Maps.Caverns.CaveEntranceResolver? sharedCaves)
     {
-        bool isHandCraftedHub = string.Equals(this.GeneratorKind, "skyhaven", StringComparison.OrdinalIgnoreCase);
-        IWorldGenerator generator = isHandCraftedHub
-            ? new SkyhavenGenerator(this.WorldSeed, this.Frequency, this.TileSize, structures)
-            : new ProceduralWorldGenerator(this.WorldSeed, structures: structures);
+        IWorldGenerator generator = WorldGeneratorFactory.Create(
+            this.GeneratorKind,
+            this.WorldSeed,
+            this.Frequency,
+            this.TileSize,
+            structures,
+            sharedCaves);
         ChunkWorld2D chunkWorld = new(generator, this.TileSize, this.Frequency);
-        if (isHandCraftedHub)
+        if (string.Equals(this.GeneratorKind, WorldGeneratorFactory.SkyhavenKind, StringComparison.OrdinalIgnoreCase))
         {
             SkyhavenLayout.MaterializeSkyhaven(chunkWorld, structures);
         }
-        else
+        else if (this.WorldKind == WorldKind.Overworld)
         {
             SkyhavenLayout.MaterializeOverworldSpawnBalloon(chunkWorld, structures, chunkWorld.SpawnTile);
         }

@@ -12,7 +12,8 @@
         "command.seed",
         "command.list",
         "command.time.query",
-        "command.mods"
+        "command.mods",
+        "command.bounty"
       ]
     },
     "moderator": {
@@ -55,7 +56,8 @@
         "command.effect",
         "command.xp",
         "command.level",
-        "command.god"
+        "command.god",
+        "command.gamemode"
       ]
     },
     "admin": {

@@ -51,9 +51,9 @@ public readonly record struct PlacementPreview(bool HasTile, int TileX, int Tile
         }
         else
         {
-            Span<ItemSlot> hSlots = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
-            world.CopyInventorySlots(hSlots);
-            ItemSlot held = world.SelectedHotbarSlot < hSlots.Length ? hSlots[world.SelectedHotbarSlot] : ItemSlot.Empty;
+            ItemSlot held = world.SelectedHotbarSlot < PlayerInventoryLayout.HotbarCount
+                ? world.GetInventorySlot(world.SelectedHotbarSlot)
+                : ItemSlot.Empty;
             if (held.IsEmpty || !world.Items.Rules.Items.TryGet(held.ItemId, out ItemArchetype? heldArchetype) ||
                 heldArchetype.Category is not (ItemCategory.Placeable or ItemCategory.Tool))
             {

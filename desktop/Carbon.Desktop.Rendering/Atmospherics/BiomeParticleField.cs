@@ -3,6 +3,7 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
+using Carbon.Desktop.Rendering.World.Terrain;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Maps.Biomes;
@@ -119,6 +120,7 @@ internal sealed class BiomeParticleField
     /// <param name="opacityScale">Outdoor visibility multiplier (<c>1</c> outdoors, fading to <c>0</c> indoors).</param>
     /// <param name="buildings">Optional building grid used to skip particles over roofed tiles.</param>
     /// <param name="tileSize">World tile edge in pixels when <paramref name="buildings"/> is provided.</param>
+    /// <param name="roofs">Optional roof renderer for O(1) lock-free roofed tile checks.</param>
     public void Draw(
         GeometryBatch batch,
         float time,
@@ -129,7 +131,8 @@ internal sealed class BiomeParticleField
         List<PointLight> lights,
         float opacityScale = 1f,
         BuildingGrid? buildings = null,
-        float tileSize = 0f)
+        float tileSize = 0f,
+        RoofRenderer? roofs = null)
     {
         ArgumentNullException.ThrowIfNull(batch);
         ArgumentNullException.ThrowIfNull(lights);
@@ -148,25 +151,35 @@ internal sealed class BiomeParticleField
         (int currentCount, int previousCount) = SplitBudget(budget, this._blend, fading);
         bool emitLights = quality == GraphicsQuality.High && nightFactor > 0.5f;
         int lightsAdded = 0;
-        this.DrawLayer(batch, this._current, currentCount, this._blend * opacityScale, time, viewMin, viewMax, emitLights, lights, ref lightsAdded, buildings, tileSize);
+        this.DrawLayer(batch, this._current, currentCount, this._blend * opacityScale, time, viewMin, viewMax, emitLights, lights, ref lightsAdded, buildings, tileSize, roofs);
         if (fading)
         {
-            this.DrawLayer(batch, this._previous, previousCount, (1f - this._blend) * opacityScale, time, viewMin, viewMax, emitLights, lights, ref lightsAdded, buildings, tileSize);
+            this.DrawLayer(batch, this._previous, previousCount, (1f - this._blend) * opacityScale, time, viewMin, viewMax, emitLights, lights, ref lightsAdded, buildings, tileSize, roofs);
         }
     }
 
-    internal static bool IsParticleHidden(float opacityScale, BuildingGrid? buildings, Vector2 position, float tileSize)
+    internal static bool IsParticleHidden(float opacityScale, BuildingGrid? buildings, Vector2 position, float tileSize) =>
+        IsParticleHidden(opacityScale, buildings, position, tileSize, roofs: null);
+
+    internal static bool IsParticleHidden(float opacityScale, BuildingGrid? buildings, Vector2 position, float tileSize, RoofRenderer? roofs)
     {
         if (opacityScale < MinLayerWeight)
         {
             return true;
         }
 
-        if (buildings is not null && tileSize > 0f)
+        if (tileSize > 0f)
         {
             int tx = (int)MathF.Floor(position.X / tileSize);
             int ty = (int)MathF.Floor(position.Y / tileSize);
-            if (buildings.IsRoofedAt(tx, ty))
+            if (roofs is not null)
+            {
+                if (roofs.IsRoofedTile(tx, ty))
+                {
+                    return true;
+                }
+            }
+            else if (buildings is not null && buildings.IsRoofedAt(tx, ty))
             {
                 return true;
             }
@@ -187,7 +200,8 @@ internal sealed class BiomeParticleField
         List<PointLight> lights,
         ref int lightsAdded,
         BuildingGrid? buildings,
-        float tileSize)
+        float tileSize,
+        RoofRenderer? roofs)
     {
         ReadOnlySpan<AmbientParticleKind> kinds = BiomeParticles.KindsFor(biome);
         if (kinds.Length == 0 || weight < MinLayerWeight)
@@ -206,7 +220,7 @@ internal sealed class BiomeParticleField
                 continue;
             }
 
-            if (IsParticleHidden(weight, buildings, position, tileSize))
+            if (IsParticleHidden(weight, buildings, position, tileSize, roofs))
             {
                 continue;
             }

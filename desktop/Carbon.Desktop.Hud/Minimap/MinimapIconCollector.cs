@@ -5,6 +5,8 @@ using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Contracts.Entities;
 using Carbon.Desktop.Abstractions.World;
+using Carbon.Maps.Building.Structures;
+using Carbon.Maps.Caverns;
 using Carbon.Maps.Data;
 using Carbon.Maps.Landmarks;
 using Carbon.Maps.Streaming;
@@ -36,6 +38,14 @@ internal static class MinimapIconCollector
         float length = offset.Length();
         float rim = (view.MapRect.Width * 0.5f) - RimHintInset;
         return length <= rim || length < 0.001f ? point : centre + (offset * (rim / length));
+    }
+
+    /// <summary>Returns whether <paramref name="point"/> falls inside the circular minimap bounds shrunk by <paramref name="inset"/>.</summary>
+    internal static bool IsInsideCircle(in MinimapView view, Vector2 point, float inset)
+    {
+        Vector2 centre = new(view.MapRect.X + (view.MapRect.Width * 0.5f), view.MapRect.Y + (view.MapRect.Height * 0.5f));
+        float rim = MathF.Max(0f, (view.MapRect.Width * 0.5f) - inset);
+        return Vector2.DistanceSquared(point, centre) <= rim * rim;
     }
 
     /// <summary>Fills <paramref name="destination"/> with markers inside <paramref name="view"/>; landmarks first (drawn under actors).</summary>
@@ -98,6 +108,54 @@ internal static class MinimapIconCollector
                             destination[count++] = new MinimapIcon(kind.Value, ClampToRim(in view, p), IsRimHint: true);
                         }
                     }
+
+                }
+            }
+
+            if (count < destination.Length &&
+                world.Generator.CavePortalKind == StructureKind.CaveEntrance &&
+                world.Generator.Caves is { } surfaceCaves)
+            {
+                (int minCellX, int minCellY) = CaveEntranceResolver.CellOfChunk(minX, minY);
+                (int maxCellX, int maxCellY) = CaveEntranceResolver.CellOfChunk(maxX, maxY);
+                for (int cellY = minCellY; cellY <= maxCellY && count < destination.Length; cellY++)
+                {
+                    for (int cellX = minCellX; cellX <= maxCellX && count < destination.Length; cellX++)
+                    {
+                        CaveEntranceSite site = surfaceCaves.GetCell(cellX, cellY);
+                        if (!site.Exists)
+                        {
+                            continue;
+                        }
+
+                        int siteCx = Chunk2D.ToChunkCoord(site.TileX);
+                        int siteCy = Chunk2D.ToChunkCoord(site.TileY);
+                        if (siteCx < minX || siteCx > maxX || siteCy < minY || siteCy > maxY ||
+                            !world.TryGetChunk(siteCx, siteCy, out Chunk2D? siteChunk) || siteChunk is null)
+                        {
+                            continue;
+                        }
+
+                        Vector2 p = view.Project(site.TileX + 0.5f, site.TileY + 0.5f);
+                        destination[count++] = IsInsideCircle(in view, p, RimHintInset)
+                            ? new MinimapIcon(MinimapIconKind.CaveEntrance, p)
+                            : new MinimapIcon(MinimapIconKind.CaveEntrance, ClampToRim(in view, p), IsRimHint: true);
+                    }
+                }
+            }
+
+            if (count < destination.Length &&
+                world.Generator.CavePortalKind == StructureKind.CaveExit &&
+                world.Generator.Caves is { } cavernCaves)
+            {
+                (int cellX, int cellY) = CaveEntranceResolver.CellOfTile((int)MathF.Floor(view.CenterTileX), (int)MathF.Floor(view.CenterTileY));
+                CaveEntranceSite exitSite = cavernCaves.GetCell(cellX, cellY);
+                if (exitSite.Exists)
+                {
+                    Vector2 p = view.Project(exitSite.TileX + 0.5f, exitSite.TileY + 0.5f);
+                    destination[count++] = IsInsideCircle(in view, p, RimHintInset)
+                        ? new MinimapIcon(MinimapIconKind.CaveExit, p)
+                        : new MinimapIcon(MinimapIconKind.CaveExit, ClampToRim(in view, p), IsRimHint: true);
                 }
             }
         }

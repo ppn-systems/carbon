@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Desktop.Abstractions.Configuration.Synced;
 
@@ -23,6 +24,22 @@ public interface IWorldInventoryView
     /// <summary>Gets the local player's active inventory container.</summary>
     InventoryContainer Inventory { get; }
 
+    /// <summary>Gets whether the local player is in Creative Mode with free instant building (ADR-078).</summary>
+    bool IsCreativeBuildMode => false;
+
     /// <summary>Copies the player's inventory slots into <paramref name="destination"/> under session synchronization.</summary>
     void CopyInventorySlots(Span<ItemSlot> destination);
+
+    /// <summary>Gets a single inventory slot by index without copying the entire container.</summary>
+    ItemSlot GetInventorySlot(int slotIndex)
+    {
+        if ((uint)slotIndex >= PlayerInventoryLayout.TotalCapacity)
+        {
+            return ItemSlot.Empty;
+        }
+
+        Span<ItemSlot> temp = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
+        this.CopyInventorySlots(temp);
+        return temp[slotIndex];
+    }
 }

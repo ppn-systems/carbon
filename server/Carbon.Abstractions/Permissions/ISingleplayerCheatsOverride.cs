@@ -9,6 +9,9 @@ namespace Carbon.Abstractions.Permissions;
 /// </summary>
 public interface ISingleplayerCheatsOverride
 {
+    /// <summary>Gets whether Allow Cheats is currently enabled for singleplayer sessions.</summary>
+    bool IsSingleplayerAllowCheatsEnabled => false;
+
     /// <summary>Updates the live singleplayer Allow Cheats override and appends affected connection IDs.</summary>
     int SetSingleplayerAllowCheats(bool allowCheats, List<ulong> affectedConnections);
 }

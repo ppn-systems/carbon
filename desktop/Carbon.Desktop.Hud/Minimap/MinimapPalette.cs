@@ -43,6 +43,7 @@ internal static class MinimapPalette
             BiomeKind.VolcanicAshland => new ColorRgba(78, 66, 68, 255),
             BiomeKind.BlossomWoods => new ColorRgba(180, 139, 164, 255),
             BiomeKind.SkyAbyss => new ColorRgba(59, 130, 246, 255),
+            BiomeKind.Cavern => new ColorRgba(74, 82, 100, 255),
             BiomeKind.LushPlains => new ColorRgba(95, 160, 78, 255),
             _ => new ColorRgba(95, 160, 78, 255),
         };
@@ -55,7 +56,9 @@ internal static class MinimapPalette
     /// <param name="westHeightLevel">Optional height level of the tile to the west for east-west contour shading.</param>
     internal static ColorRgba GetTileColor(in MapTile tile, byte northHeightLevel, IVectorArtLibrary? art, byte? westHeightLevel = null)
     {
-        ColorRgba baseColor = GetBiomeColor(tile.Biome, art);
+        ColorRgba baseColor = tile.Biome == BiomeKind.Cavern && tile.IsSolid
+            ? new ColorRgba(20, 22, 28, 255)
+            : GetBiomeColor(tile.Biome, art);
         float shade = 0.92f + (0.05f * Math.Min((int)tile.HeightLevel, 3));
         if (northHeightLevel < tile.HeightLevel)
         {

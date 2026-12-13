@@ -1,6 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-
 using Carbon.Abstractions.World.Admin;
 
 namespace Carbon.Abstractions.World;
@@ -14,5 +13,15 @@ public interface IAuthoritativeWorld :
     IWorldEntityCommandService,
     IWorldInventoryService,
     IWorldMapService,
+    IWorldVisibilityService,
     IWorldAdminService,
-    IWorldSimulationLoop;
+    IWorldSimulationLoop
+{
+    /// <summary>
+    /// Enforces singleplayer game-mode policy when Allow Cheats or the active singleplayer mode changes live (ADR-078).
+    /// </summary>
+    Carbon.Contracts.Common.OpStatus EnforceSingleplayerGameModePolicy(
+        bool allowCheats,
+        Carbon.Contracts.Common.GameMode defaultMode,
+        Carbon.Contracts.Common.GameMode? requestedMode = null) => Carbon.Contracts.Common.OpStatus.Ok;
+}

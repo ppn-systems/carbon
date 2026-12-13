@@ -684,6 +684,50 @@ public sealed partial class MultiplayerSession
     }
 
     /// <inheritdoc/>
+    public bool TryCreativeSpawnItem(
+        ushort itemId,
+        ushort quantity,
+        ushort targetSlot,
+        Carbon.Contracts.Items.CreativeInventoryOp operation)
+    {
+        if (!this.IsReady || _connection.Tcp is not { IsConnected: true })
+        {
+            return false;
+        }
+
+        if ((_local.Traits & Carbon.Contracts.Common.CharacterTraits.CreativeMode) == 0)
+        {
+            return false;
+        }
+
+        _ = _commands.SendCreativeSpawnItemAsync(itemId, quantity, targetSlot, operation);
+        return true;
+    }
+
+    /// <inheritdoc/>
+    public bool TrySetCreativeFlight(bool isFlying)
+    {
+        if (!this.IsReady || _connection.Tcp is not { IsConnected: true })
+        {
+            return false;
+        }
+
+        lock (_world.Gate)
+        {
+            if ((_local.Traits & Carbon.Contracts.Common.CharacterTraits.CreativeMode) == 0)
+            {
+                return false;
+            }
+
+            _local.SetCreativeFlightOptimistic(isFlying);
+            this.SyncLocalPlayerCreativePhysicsLocked();
+        }
+
+        _ = _commands.SendCreativeFlightRequestAsync(isFlying);
+        return true;
+    }
+
+    /// <inheritdoc/>
     public void SetLockedTarget(ulong networkId)
     {
         lock (_world.Gate)

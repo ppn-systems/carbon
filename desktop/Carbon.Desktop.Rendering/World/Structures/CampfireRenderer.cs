@@ -6,9 +6,7 @@ using System.Numerics;
 using Carbon.Desktop.Rendering.Atmospherics;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
-using Carbon.Maps.Building;
 using Carbon.Maps.Building.Structures;
-using Carbon.Maps.Streaming;
 
 namespace Carbon.Desktop.Rendering.World.Structures;
 
@@ -27,43 +25,48 @@ internal static class CampfireRenderer
     private static readonly ColorRgba s_smokeColor = new(215, 220, 230, 58);
     private static readonly ColorRgba s_lightColor = new(255, 174, 82, 255);
 
+    /// <summary>Draws visible campfire flames, smoke, embers and appends their point lights.</summary>
     public static void DrawVisibleCampfires(
         GeometryBatch batch,
-        ChunkWorld2D chunkWorld,
+        ReadOnlySpan<(int Tx, int Ty)> campfires,
         List<PointLight> lights,
         float tileSize,
         float minX,
         float maxX,
         float minY,
         float maxY,
-        float animTime)
+        float animTime,
+        bool collectLights)
     {
         ArgumentNullException.ThrowIfNull(batch);
-        ArgumentNullException.ThrowIfNull(chunkWorld);
         ArgumentNullException.ThrowIfNull(lights);
+
+        if (campfires.IsEmpty)
+        {
+            return;
+        }
 
         int minTx = (int)MathF.Floor(minX / tileSize) - 1;
         int maxTx = (int)MathF.Ceiling(maxX / tileSize) + 1;
         int minTy = (int)MathF.Floor(minY / tileSize) - 1;
         int maxTy = (int)MathF.Ceiling(maxY / tileSize) + 2;
+        int lightMinTx = minTx - 5;
+        int lightMaxTx = maxTx + 5;
+        int lightMinTy = minTy - 5;
+        int lightMaxTy = maxTy + 4;
 
-        BuildingGrid buildings = chunkWorld.Buildings;
-        if (buildings.StructureCount == 0)
-        {
-            return;
-        }
-
-        IReadOnlyList<(int Tx, int Ty)> campfires = VisibleStructureEffectIndex.GetSnapshot(buildings).Campfires;
-        for (int i = 0; i < campfires.Count; i++)
+        for (int i = 0; i < campfires.Length; i++)
         {
             (int tx, int ty) = campfires[i];
-            if (tx < minTx || tx > maxTx || ty < minTy || ty > maxTy)
+            bool inGeom = tx >= minTx && tx <= maxTx && ty >= minTy && ty <= maxTy;
+            bool inLight = collectLights && tx >= lightMinTx && tx <= lightMaxTx && ty >= lightMinTy && ty <= lightMaxTy;
+            if (!inGeom && !inLight)
             {
                 continue;
             }
 
             Vector2 center = new((tx + 0.5f) * tileSize, (ty + 0.5f) * tileSize);
-            DrawCampfire(batch, lights, center, tx, ty, animTime);
+            DrawCampfire(batch, lights, center, tx, ty, animTime, inGeom, inLight);
         }
     }
 
@@ -73,22 +76,32 @@ internal static class CampfireRenderer
         Vector2 center,
         int tx,
         int ty,
-        float animTime)
+        float animTime,
+        bool inGeom,
+        bool inLight)
     {
         float phase = (tx * 0.73f) + (ty * 1.19f);
         float flicker = 0.88f + (0.12f * MathF.Sin((animTime * 11.5f) + phase)) + (0.06f * MathF.Cos((animTime * 18.7f) + phase));
-        float sway = MathF.Sin((animTime * 6.4f) + phase) * 2.2f;
 
-        batch.FillRadialGradient(center + new Vector2(0f, -2f), 28f * flicker, s_glowInner, s_glowOuter, segments: 18);
-        DrawSmokeWisps(batch, center, animTime, phase);
+        if (inGeom)
+        {
+            float sway = MathF.Sin((animTime * 6.4f) + phase) * 2.2f;
 
-        Vector2 basePos = center + new Vector2(0f, 1f);
-        DrawFlameTongue(batch, basePos, 6.2f * flicker, sway, -16f * flicker, s_flameOuter, segments: 12);
-        DrawFlameTongue(batch, basePos, 4.0f * flicker, sway * 0.7f, -12.5f * flicker, s_flameMid, segments: 10);
-        batch.FillCircle(basePos + new Vector2(0f, -2.5f), 2.3f * flicker, s_flameCore, segments: 8);
+            batch.FillRadialGradient(center + new Vector2(0f, -2f), 28f * flicker, s_glowInner, s_glowOuter, segments: 18);
+            DrawSmokeWisps(batch, center, animTime, phase);
 
-        DrawRisingEmbers(batch, center, animTime, phase);
-        lights.Add(new PointLight(center + new Vector2(0f, -4f), 155f * flicker, s_lightColor, 0.88f * flicker));
+            Vector2 basePos = center + new Vector2(0f, 1f);
+            DrawFlameTongue(batch, basePos, 6.2f * flicker, sway, -16f * flicker, s_flameOuter, segments: 12);
+            DrawFlameTongue(batch, basePos, 4.0f * flicker, sway * 0.7f, -12.5f * flicker, s_flameMid, segments: 10);
+            batch.FillCircle(basePos + new Vector2(0f, -2.5f), 2.3f * flicker, s_flameCore, segments: 8);
+
+            DrawRisingEmbers(batch, center, animTime, phase);
+        }
+
+        if (inLight)
+        {
+            lights.Add(new PointLight(center + new Vector2(0f, -4f), 155f * flicker, s_lightColor, 0.88f * flicker));
+        }
     }
 
     private static void DrawSmokeWisps(GeometryBatch batch, Vector2 center, float animTime, float phase)
@@ -128,7 +141,8 @@ internal static class CampfireRenderer
             float ex = MathF.Sin((et * 9f) + e + phase) * 4.5f;
             float ey = -5f - (et * 18f);
             byte ea = (byte)(s_emberColor.A * (1f - et));
-            batch.FillCircle(center + new Vector2(ex, ey), 1.4f - (et * 0.6f), s_emberColor with { A = ea }, segments: 6);
+            float r = 1.4f - (et * 0.6f);
+            batch.FillRectangle(new RectangleF(center.X + ex - r, center.Y + ey - r, r * 2f, r * 2f), s_emberColor with { A = ea });
         }
     }
 }

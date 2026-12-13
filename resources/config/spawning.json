@@ -21,6 +21,14 @@
   "monsterLayer": 2,
   "targetLayerMask": 1,
   "dayEliteChance": 0.02,
+  "dungeon": {
+    "exitSafeMarginTiles": 8,
+    "baseCellCap": 2,
+    "spawnIntervalTicks": 1050,
+    "respawnDelayTicks": 7200,
+    "packSpawnChance": 0.20,
+    "maxPackExtra": 1
+  },
   "level": {
     "bands": [
       {
@@ -499,6 +507,22 @@
           "nightWeight": 25
         }
       ]
+    },
+    {
+      "biome": "Cavern",
+      "entries": [
+        { "monster": "blood_bat", "weight": 75 },
+        { "monster": "crypt_spider", "weight": 70 },
+        { "monster": "bone_stalker", "weight": 60 },
+        { "monster": "abyss_gazer", "weight": 50 },
+        { "monster": "wild_slime", "weight": 45 },
+        { "monster": "rock_golem", "weight": 40 },
+        { "monster": "skeleton_archer", "weight": 35 },
+        { "monster": "ash_wraith", "weight": 30 },
+        { "monster": "dune_scorpion", "weight": 25 },
+        { "monster": "cinder_salamander", "weight": 25 },
+        { "monster": "crimson_demon", "weight": 25 }
+      ]
     }
   ],
   "waterSpawnTables": [
@@ -586,6 +610,17 @@
     "lairChance": 0.35,
     "activationRadius": 1280,
     "respawnTicks": 54000,
+    "idleDespawnTicks": 3600,
+    "combatGraceTicks": 600
+  },
+  "cavernBossLairs": {
+    "monster": "crypt_warden",
+    "biomes": [
+      "Cavern"
+    ],
+    "lairChance": 1.0,
+    "activationRadius": 768,
+    "respawnTicks": 27000,
     "idleDespawnTicks": 3600,
     "combatGraceTicks": 600
   },

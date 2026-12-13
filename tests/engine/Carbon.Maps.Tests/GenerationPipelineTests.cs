@@ -13,10 +13,10 @@ namespace Carbon.Maps.Tests;
 
 public sealed class GenerationPipelineTests
 {
-    // Pins tiles, props and landmarks over 81 scattered chunks plus 90k pure samples (generator version 30: emberite veins
-    // in Red Mesa and Volcanic Ashland, starfall veins in the endgame band, tier 3 silverthorn veins, ADR-053). Every generated field is hashed by value, never a record's GetHashCode.
+    // Pins tiles, props and landmarks over 81 scattered chunks plus 90k pure samples (Overworld
+    // mineral density reduction & 448x448 cave entrance clearings, ADR-076). Every generated field is hashed by value, never a record's GetHashCode.
     // Update it only together with GeneratorVersion.
-    private const ulong GoldenWorldFingerprint = 7902906321476631233UL;
+    private const ulong GoldenWorldFingerprint = 12037577037035524158UL;
 
     [Fact]
     public void Generate_WorldFingerprint_IsStable() =>
@@ -165,7 +165,7 @@ public sealed class GenerationPipelineTests
         foreach (BiomeKind biome in Enum.GetValues<BiomeKind>())
         {
             BiomePropTable table = BiomePropTables.Get(biome);
-            if (biome is BiomeKind.DeepOcean or BiomeKind.ShallowWater or BiomeKind.SkyAbyss)
+            if (biome is BiomeKind.DeepOcean or BiomeKind.ShallowWater or BiomeKind.SkyAbyss or BiomeKind.Cavern)
             {
                 Assert.Same(BiomePropTable.Empty, table);
                 continue;

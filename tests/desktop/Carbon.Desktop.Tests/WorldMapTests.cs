@@ -9,6 +9,7 @@ using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Hud;
 using Carbon.Desktop.Hud.Minimap;
 using Carbon.Graphics.Batching.Common;
+using Carbon.Maps.Caverns;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Landmarks;
 using Carbon.Maps.Streaming;
@@ -189,6 +190,14 @@ public sealed class WorldMapTests
         ];
 
         kinds.Select(WorldMapModalWidget.LandmarkNameKey).Should().OnlyHaveUniqueItems();
+
+        MapLandmarkKind[] landmarkKinds =
+        [
+            MapLandmarkKind.RiverVillage, MapLandmarkKind.DesertVillage, MapLandmarkKind.SnowVillage,
+            MapLandmarkKind.SwampVillage, MapLandmarkKind.MountainShrine, MapLandmarkKind.CaveEntrance, MapLandmarkKind.CaveExit,
+        ];
+
+        landmarkKinds.Select(WorldMapModalWidget.LandmarkNameKey).Should().OnlyHaveUniqueItems();
     }
 
     [Fact]
@@ -256,6 +265,53 @@ public sealed class WorldMapTests
         Span<char> buf = stackalloc char[16];
         ReadOnlySpan<char> text = MinimapRadarWidget.FormatDistance(142, "tiles", buf);
         text.ToString().Should().Be("142 tiles");
+    }
+
+    [Fact]
+    public void Archive_DiscoversAndPersistsCaveEntranceAndCaveExitLandmarks()
+    {
+        string tempDir = Path.Combine(Path.GetTempPath(), "carbon-cavemap-tests-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            ProceduralWorldGenerator overworldGen = new(1337UL);
+            CaveEntranceSite site = default;
+            for (int cy = -5; cy <= 5 && !site.Exists; cy++)
+            {
+                for (int cx = -5; cx <= 5 && !site.Exists; cx++)
+                {
+                    site = overworldGen.Caves.GetCell(cx, cy);
+                }
+            }
+
+            site.Exists.Should().BeTrue();
+            Vector2 sitePos = new((site.TileX + 0.5f) * TileSize, (site.TileY + 0.5f) * TileSize);
+
+            ChunkWorld2D overworld = new(overworldGen, TileSize);
+            overworld.UpdateAroundPosition(sitePos, chunkRadius: 2, evictionRadius: 4);
+            ExploredMapArchive overworldArchive = new(tempDir);
+            overworldArchive.BindWorld(1337UL, "Aria", "overworld");
+            overworldArchive.RecordAroundPlayer(overworld, null, sitePos, 0f, exploreRadiusChunks: 1);
+            overworldArchive.DiscoveredPois.Should().ContainSingle(p => p.Type == MapLandmarkKind.CaveEntrance && p.TileX == site.TileX && p.TileY == site.TileY);
+            overworldArchive.TrySave(force: true);
+
+            ExploredMapArchive overworldReloaded = new(tempDir);
+            overworldReloaded.BindWorld(1337UL, "Aria", "overworld");
+            overworldReloaded.DiscoveredPois.Should().ContainSingle(p => p.Type == MapLandmarkKind.CaveEntrance && p.TileX == site.TileX && p.TileY == site.TileY);
+
+            ChunkWorld2D caverns = new(new CavernWorldGenerator(1337UL), TileSize);
+            caverns.UpdateAroundPosition(sitePos, chunkRadius: 2, evictionRadius: 4);
+            ExploredMapArchive cavernArchive = new(tempDir);
+            cavernArchive.BindWorld(1337UL, "Aria", "caverns");
+            cavernArchive.RecordAroundPlayer(caverns, null, sitePos, 0f, exploreRadiusChunks: 1);
+            cavernArchive.DiscoveredPois.Should().ContainSingle(p => p.Type == MapLandmarkKind.CaveExit && p.TileX == site.TileX && p.TileY == site.TileY);
+        }
+        finally
+        {
+            if (Directory.Exists(tempDir))
+            {
+                Directory.Delete(tempDir, recursive: true);
+            }
+        }
     }
 
     private sealed class EmptyNpcLookup : INpcCapabilityLookup

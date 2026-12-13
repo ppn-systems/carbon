@@ -1,5 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Contracts.Common;
+
 namespace Carbon.Desktop.Abstractions.World.Storage;
 
 /// <summary>
@@ -22,4 +24,7 @@ public interface IChestSession
 
     /// <summary>Closes the chest window and tells the server to stop pushing updates.</summary>
     void Close();
+
+    /// <summary>Takes and clears any pending chest-open failure status (e.g. <see cref="OpStatus.Forbidden"/>).</summary>
+    OpStatus TryTakeOpenFailure() => OpStatus.Ok;
 }

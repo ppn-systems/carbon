@@ -225,6 +225,12 @@ public sealed class WorldCommandExecutorTests
         public OpStatus TryEquipSkillSlot(ulong connectionId, byte barSlotIndex, ushort skillId) =>
             this.Slot($"EquipSkillSlot {connectionId} {barSlotIndex} {skillId}");
 
+        public OpStatus TryCreativeSpawnItem(ulong connectionId, ushort itemId, ushort quantity, ushort targetSlot, Carbon.Contracts.Items.CreativeInventoryOp operation) =>
+            this.Slot($"CreativeSpawnItem {connectionId} {itemId} {quantity} {targetSlot} {operation}");
+
+        public OpStatus TrySetCreativeFlight(ulong connectionId, bool isFlying) =>
+            this.Slot($"SetCreativeFlight {connectionId} {isFlying}");
+
         private WorldMutationOutcome Tile(string call)
         {
             this.Calls.Add(call);

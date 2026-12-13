@@ -15,7 +15,6 @@ using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;
 using Carbon.Graphics.Fonts.Layout;
 using Carbon.Graphics.Fonts.Rendering;
-using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
 using Carbon.Items.Enchanting;
@@ -83,14 +82,12 @@ internal sealed class HotbarWidget
             UiPalette.BorderOuter,
             bodyAlpha: 238);
 
-        Span<ItemSlot> slots = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
-        world.CopyInventorySlots(slots);
         for (int i = 0; i < SlotCount; i++)
         {
             float sx = startX + (i * (SlotSize + Gap));
             bool active = i == world.SelectedHotbarSlot;
             float sy = active ? hotbarY - 3f : hotbarY;
-            ItemSlot item = slots[i];
+            ItemSlot item = world.GetInventorySlot(i);
             bool aboutToBreak = !item.IsEmpty &&
                 world.Items.Rules.Items.TryGet(item.ItemId, out ItemArchetype? borderDef) &&
                 borderDef.MaxDurability > 0f &&
@@ -169,8 +166,6 @@ internal sealed class HotbarWidget
             return -1;
         }
 
-        Span<ItemSlot> slots = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
-        inventory.CopyInventorySlots(slots);
         int hoveredSlot = -1;
 
         for (int i = 0; i < SlotCount; i++)
@@ -185,7 +180,7 @@ internal sealed class HotbarWidget
                 hoveredSlot = i;
             }
 
-            ItemSlot item = slots[i];
+            ItemSlot item = inventory.GetInventorySlot(i);
             DrawSlotState(batch, sx, sy, active, item.IsEmpty);
             if (active)
             {
@@ -225,7 +220,7 @@ internal sealed class HotbarWidget
 
         if (hoveredSlot >= 0)
         {
-            ItemSlot hItem = slots[hoveredSlot];
+            ItemSlot hItem = inventory.GetInventorySlot(hoveredSlot);
             if (!hItem.IsEmpty)
             {
                 float slotX = startX + (hoveredSlot * (SlotSize + Gap));
@@ -311,9 +306,6 @@ internal sealed class HotbarWidget
             return;
         }
 
-        Span<ItemSlot> slots = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
-        inventory.CopyInventorySlots(slots);
-
         // Group draws by font role so SpriteBatch flushes NumericCaption once and Numeric once across all slots.
         for (int i = 0; i < SlotCount; i++)
         {
@@ -332,7 +324,7 @@ internal sealed class HotbarWidget
             bool active = i == inventory.SelectedHotbarSlot;
             float sy = active ? hotbarY - 3f : hotbarY;
 
-            ItemSlot item = slots[i];
+            ItemSlot item = inventory.GetInventorySlot(i);
             RectangleF slotRect = new(sx, sy, SlotSize, SlotSize);
             EnhancementSlotOverlay.DrawBadgeText(spriteBatch, numericFont, in slotRect, ItemEnhancementPolicy.GetUpgradeLevel(in item), 1f, 0.8f);
 
@@ -347,7 +339,7 @@ internal sealed class HotbarWidget
 
         if (hoveredSlot >= 0)
         {
-            ItemSlot hItem = slots[hoveredSlot];
+            ItemSlot hItem = inventory.GetInventorySlot(hoveredSlot);
             if (!hItem.IsEmpty)
             {
                 float slotX = startX + (hoveredSlot * (SlotSize + Gap));

@@ -4070,6 +4070,254 @@
           "qty": 3
         }
       ]
+    },
+    {
+      "id": 159,
+      "code": "craft_hand_torch",
+      "station": "none",
+      "unlockLevel": 1,
+      "skill": "carpentry",
+      "skillLevel": 0,
+      "ingredients": [
+        {
+          "item": "wood_log",
+          "qty": 1
+        },
+        {
+          "item": "coal",
+          "qty": 1
+        }
+      ],
+      "outputs": [
+        {
+          "item": "hand_torch",
+          "qty": 1
+        }
+      ]
+    },
+    {
+      "id": 160,
+      "code": "craft_iron_lantern",
+      "station": "workbench",
+      "unlockLevel": 5,
+      "skill": "smithing",
+      "skillLevel": 2,
+      "ingredients": [
+        {
+          "item": "iron_ingot",
+          "qty": 3
+        },
+        {
+          "item": "coal",
+          "qty": 2
+        }
+      ],
+      "outputs": [
+        {
+          "item": "iron_lantern",
+          "qty": 1
+        }
+      ]
+    },
+    {
+      "id": 161,
+      "code": "craft_soul_lantern",
+      "station": "alchemy",
+      "unlockLevel": 15,
+      "skill": "alchemy",
+      "skillLevel": 4,
+      "ingredients": [
+        {
+          "item": "iron_lantern",
+          "qty": 1
+        },
+        {
+          "item": "ectoplasm",
+          "qty": 2
+        },
+        {
+          "item": "mana_crystal",
+          "qty": 2
+        }
+      ],
+      "outputs": [
+        {
+          "item": "soul_lantern",
+          "qty": 1
+        }
+      ]
+    },
+    {
+      "id": 162,
+      "code": "brew_night_vision_potion",
+      "station": "alchemy",
+      "unlockLevel": 4,
+      "skill": "alchemy",
+      "skillLevel": 1,
+      "ingredients": [
+        {
+          "item": "glowcap",
+          "qty": 2
+        },
+        {
+          "item": "mana_crystal",
+          "qty": 1
+        }
+      ],
+      "outputs": [
+        {
+          "item": "night_vision_potion",
+          "qty": 1
+        }
+      ]
+    },
+    {
+      "id": 163,
+      "code": "brew_antidote_tonic",
+      "station": "alchemy",
+      "unlockLevel": 2,
+      "skill": "alchemy",
+      "skillLevel": 0,
+      "ingredients": [
+        {
+          "item": "wild_mushroom",
+          "qty": 2
+        },
+        {
+          "item": "coal",
+          "qty": 1
+        }
+      ],
+      "outputs": [
+        {
+          "item": "antidote_tonic",
+          "qty": 1
+        }
+      ]
+    },
+    {
+      "id": 164,
+      "code": "brew_hemostatic_salve",
+      "station": "alchemy",
+      "unlockLevel": 2,
+      "skill": "alchemy",
+      "skillLevel": 0,
+      "ingredients": [
+        {
+          "item": "slime_gel",
+          "qty": 2
+        },
+        {
+          "item": "wild_mushroom",
+          "qty": 1
+        }
+      ],
+      "outputs": [
+        {
+          "item": "hemostatic_salve",
+          "qty": 1
+        }
+      ]
+    },
+    {
+      "id": 165,
+      "code": "brew_dungeon_ward_elixir",
+      "station": "alchemy",
+      "unlockLevel": 12,
+      "skill": "alchemy",
+      "skillLevel": 3,
+      "ingredients": [
+        {
+          "item": "glowcap",
+          "qty": 2
+        },
+        {
+          "item": "bone_shard",
+          "qty": 2
+        },
+        {
+          "item": "mana_crystal",
+          "qty": 1
+        }
+      ],
+      "outputs": [
+        {
+          "item": "dungeon_ward_elixir",
+          "qty": 1
+        }
+      ]
+    },
+    {
+      "id": 166,
+      "code": "cook_cavern_mushroom_stew",
+      "station": "stove",
+      "unlockLevel": 4,
+      "skill": "cooking",
+      "skillLevel": 1,
+      "ingredients": [
+        {
+          "item": "wild_mushroom",
+          "qty": 2
+        },
+        {
+          "item": "glowcap",
+          "qty": 1
+        }
+      ],
+      "outputs": [
+        {
+          "item": "cavern_mushroom_stew",
+          "qty": 1
+        }
+      ]
+    },
+    {
+      "id": 167,
+      "code": "cook_spiced_hunter_roast",
+      "station": "stove",
+      "unlockLevel": 8,
+      "skill": "cooking",
+      "skillLevel": 3,
+      "ingredients": [
+        {
+          "item": "raw_meat",
+          "qty": 2
+        },
+        {
+          "item": "wild_mushroom",
+          "qty": 1
+        }
+      ],
+      "outputs": [
+        {
+          "item": "spiced_hunter_roast",
+          "qty": 1
+        }
+      ]
+    },
+    {
+      "id": 168,
+      "code": "scribe_home_recall_scroll",
+      "station": "alchemy",
+      "unlockLevel": 6,
+      "skill": "alchemy",
+      "skillLevel": 2,
+      "ingredients": [
+        {
+          "item": "mana_crystal",
+          "qty": 1
+        },
+        {
+          "item": "arcane_dust",
+          "qty": 2
+        }
+      ],
+      "outputs": [
+        {
+          "item": "home_recall_scroll",
+          "qty": 1
+        }
+      ]
     }
   ],
   "fuels": [
