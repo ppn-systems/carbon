@@ -33,6 +33,8 @@ internal sealed class InteractionPromptWidget
         InteractionKind.Portal => "interact.board_airship",
         InteractionKind.Furnace => "interact.furnace",
         InteractionKind.Chest => "interact.chest",
+        InteractionKind.EnterCave => "interact.enter_cave",
+        InteractionKind.ExitCave => "interact.exit_cave",
         InteractionKind.None => null,
         _ => null,
     };

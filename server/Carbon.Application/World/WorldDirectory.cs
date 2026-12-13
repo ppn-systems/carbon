@@ -475,15 +475,33 @@ public sealed class WorldDirectory : IAuthoritativeWorld, IWorldZoneTransferServ
             return WorldTransferOutcome.Failed(OpStatus.OutOfRange);
         }
 
+        bool isCaveTransition = source.WorldKind == WorldKind.Dungeon || target.WorldKind == WorldKind.Dungeon;
+        Carbon.Maps.Caverns.CaveEntranceSite caveSite = default;
+        if (requirePortalTile is { } portalCoord && isCaveTransition &&
+            !source.TryResolveCavePortalAt(portalCoord.X, portalCoord.Y, out caveSite))
+        {
+            return WorldTransferOutcome.Failed(OpStatus.NotFound);
+        }
+
         if (!source.TrySnapshotAndLeaveForTransfer(connectionId, out CharacterRecord? snapshot, out float leaveX, out float leaveY)
             || snapshot is null)
         {
             return WorldTransferOutcome.Failed(OpStatus.NotFound);
         }
 
-        CharacterRecord nextRecord = destinationWorldPosition is { } explicitPos
-            ? snapshot with { WorldId = target.WorldId, PositionX = explicitPos.X, PositionY = explicitPos.Y }
-            : BuildTransferRecord(source, target, snapshot, leaveX, leaveY);
+        CharacterRecord nextRecord;
+        if (destinationWorldPosition is { } explicitPos)
+        {
+            nextRecord = snapshot with { WorldId = target.WorldId, PositionX = explicitPos.X, PositionY = explicitPos.Y };
+        }
+        else if (isCaveTransition && caveSite.Exists)
+        {
+            nextRecord = BuildCaveTransferRecord(source, target, snapshot, in caveSite);
+        }
+        else
+        {
+            nextRecord = BuildTransferRecord(source, target, snapshot, leaveX, leaveY);
+        }
 
         EnterWorldOutcome entered = target.TryEnterWorld(connectionId, nextRecord);
         if (entered.Status != OpStatus.Ok)
@@ -495,6 +513,7 @@ public sealed class WorldDirectory : IAuthoritativeWorld, IWorldZoneTransferServ
 
         _connectionWorld[connectionId] = target.WorldId;
         this.Presence?.OnPlayerEntered(connectionId, nextRecord.Id, nextRecord.Name, entered.PlayerNetworkId, entered.Level, entered.ClassId);
+        target.MarkPlayerDirtyForTransfer(connectionId);
         await target.FlushDirtyPersistenceAsync(ct).ConfigureAwait(false);
 
         WorldTransferOutcome transfer = new(
@@ -555,8 +574,26 @@ public sealed class WorldDirectory : IAuthoritativeWorld, IWorldZoneTransferServ
         this.ResolveForConnection(connectionId).SubmitSetRestingAsync(connectionId, rest);
 
     /// <inheritdoc/>
-    public ValueTask<WorldMutationOutcome> SubmitRespawnAsync(ulong connectionId, RespawnMode mode = RespawnMode.Sanctuary) =>
-        this.ResolveForConnection(connectionId).SubmitRespawnAsync(connectionId, mode);
+    public async ValueTask<WorldMutationOutcome> SubmitRespawnAsync(ulong connectionId, RespawnMode mode = RespawnMode.Sanctuary)
+    {
+        AuthoritativeWorld current = this.ResolveForConnection(connectionId);
+        WorldMutationOutcome outcome = await current.SubmitRespawnAsync(connectionId, mode).ConfigureAwait(false);
+        if (outcome.Status == OpStatus.Ok &&
+            mode == RespawnMode.Sanctuary &&
+            current.WorldKind == WorldKind.Dungeon &&
+            !ReferenceEquals(current, this.DefaultWorld))
+        {
+            _ = await this.ExecuteWorldTransferAsync(
+                connectionId,
+                this.DefaultWorld.WorldId,
+                requirePortalTile: null,
+                destinationWorldPosition: this.DefaultWorld.DefaultSpawnWorldPosition,
+                notifyOutbound: true,
+                CancellationToken.None).ConfigureAwait(false);
+        }
+
+        return outcome;
+    }
 
     /// <inheritdoc/>
     public bool TryGetInventorySnapshot(ulong connectionId, List<(ushort SlotIndex, ItemSlot Slot)> output) =>
@@ -686,6 +723,40 @@ public sealed class WorldDirectory : IAuthoritativeWorld, IWorldZoneTransferServ
         }
 
         return allStopped;
+    }
+
+    private static CharacterRecord BuildCaveTransferRecord(
+        AuthoritativeWorld source,
+        AuthoritativeWorld target,
+        CharacterRecord snapshot,
+        in Carbon.Maps.Caverns.CaveEntranceSite site)
+    {
+        if (target.WorldKind == WorldKind.Dungeon)
+        {
+            float surfaceReturnX = (site.TileX + 0.5f) * source.TileSize;
+            float surfaceReturnY = (site.TileY + 1.35f) * source.TileSize;
+            float cavernEntryX = (site.TileX + 0.5f) * target.TileSize;
+            float cavernEntryY = (site.TileY + 1.25f) * target.TileSize;
+            return snapshot with
+            {
+                WorldId = target.WorldId,
+                PositionX = cavernEntryX,
+                PositionY = cavernEntryY,
+                ReturnWorldId = source.WorldId,
+                ReturnPositionX = surfaceReturnX,
+                ReturnPositionY = surfaceReturnY,
+                HasReturnPosition = true,
+            };
+        }
+
+        float surfaceExitX = (site.TileX + 0.5f) * target.TileSize;
+        float surfaceExitY = (site.TileY + 1.35f) * target.TileSize;
+        return snapshot with
+        {
+            WorldId = target.WorldId,
+            PositionX = surfaceExitX,
+            PositionY = surfaceExitY,
+        };
     }
 
     private static CharacterRecord BuildTransferRecord(

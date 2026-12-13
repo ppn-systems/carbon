@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Numerics;
 using System.Runtime.InteropServices;
+using Carbon.Contracts.Common;
 using Carbon.Contracts.Maps;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
@@ -37,6 +38,7 @@ internal sealed class Atmosphere
     private static readonly ColorRgba s_fireflyNormal = new(214, 240, 120);
     private static readonly ColorRgba s_fireflyBlood = new(244, 72, 72);
     private static readonly Vector3 s_newMoonAmbient = new(0.055f, 0.065f, 0.115f);
+    private static readonly Vector3 s_dungeonAmbient = new(0.045f, 0.052f, 0.082f);
     private static readonly Vector3 s_fullMoonAmbient = new(0.26f, 0.31f, 0.48f);
     private static readonly Vector3 s_bloodMoonAmbient = new(0.27f, 0.08f, 0.10f);
     private static readonly Vector3 s_bloodWarningTint = new(1.12f, 0.72f, 0.68f);
@@ -90,6 +92,17 @@ internal sealed class Atmosphere
     private float _targetEffectiveMoon = 1f;
     private float _targetBloodMoon;
     private float _targetBloodWarning;
+    private WorldKind _worldKind = WorldKind.Overworld;
+
+    /// <summary>Sets the active world kind so dungeon zones lock into perpetual subterranean darkness (ADR-076).</summary>
+    public void SetWorldKind(WorldKind kind)
+    {
+        if (_worldKind != kind)
+        {
+            _worldKind = kind;
+            _visualInitialized = false;
+        }
+    }
 
     /// <summary>Gets the current hour of day (0..24).</summary>
     public float Hour { get; private set; }
@@ -182,6 +195,29 @@ internal sealed class Atmosphere
         if (dt > 0f && this.DayLength > 0f)
         {
             this.Hour = (this.Hour + (dt * 24f / this.DayLength)) % 24f;
+        }
+
+        if (_worldKind == WorldKind.Dungeon)
+        {
+            _lightningFlash = 0f;
+            _targetRain = 0f;
+            _targetNightDepth = 1f;
+            _targetEffectiveMoon = 0f;
+            _targetBloodMoon = 0f;
+            _targetBloodWarning = 0f;
+            _targetAmbient = s_dungeonAmbient;
+
+            if (!_visualInitialized)
+            {
+                this.SnapVisuals();
+                _visualInitialized = true;
+            }
+            else if (dt > 0f)
+            {
+                this.SmoothVisuals(dt);
+            }
+
+            return;
         }
 
         // Weather: a slow, smooth cycle; showers take about a quarter of the time (skip trig when overridden).

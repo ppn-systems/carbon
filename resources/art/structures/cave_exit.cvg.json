@@ -1,0 +1,122 @@
+{
+  "schemaVersion": 2,
+  "structureType": 28,
+  "id": "cave_exit",
+  "displayName": "Cave Exit",
+  "palette": {
+    "skylight": "#93C5FD42",
+    "skylightCore": "#DBEAFE55",
+    "stone": "#4B5263",
+    "stoneDark": "#2A2E38",
+    "outline": "#14161C",
+    "rail": "#8C5A30",
+    "railDark": "#5E3A1E",
+    "rung": "#B88456"
+  },
+  "shapes": [
+    {
+      "kind": "ellipse",
+      "x": 16,
+      "y": 24.5,
+      "rx": 13.5,
+      "ry": 6.0,
+      "color": "$skylight"
+    },
+    {
+      "kind": "ellipse",
+      "x": 16,
+      "y": 24.5,
+      "rx": 8.0,
+      "ry": 3.5,
+      "color": "$skylightCore"
+    },
+    {
+      "kind": "ellipse",
+      "x": 16,
+      "y": 26,
+      "rx": 10.5,
+      "ry": 3.8,
+      "color": "$stone",
+      "outlineColor": "$outline",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "ellipse",
+      "x": 16,
+      "y": 26,
+      "rx": 7.5,
+      "ry": 2.4,
+      "color": "$stoneDark"
+    },
+    {
+      "kind": "rect",
+      "x": 10.5,
+      "y": -2,
+      "w": 2.4,
+      "h": 28,
+      "color": "$rail",
+      "outlineColor": "$outline",
+      "outlineThickness": 0.8
+    },
+    {
+      "kind": "rect",
+      "x": 19.1,
+      "y": -2,
+      "w": 2.4,
+      "h": 28,
+      "color": "$railDark",
+      "outlineColor": "$outline",
+      "outlineThickness": 0.8
+    },
+    {
+      "kind": "rect",
+      "x": 12.2,
+      "y": 2,
+      "w": 7.6,
+      "h": 1.8,
+      "color": "$rung",
+      "outlineColor": "$outline",
+      "outlineThickness": 0.6
+    },
+    {
+      "kind": "rect",
+      "x": 12.2,
+      "y": 7.5,
+      "w": 7.6,
+      "h": 1.8,
+      "color": "$rung",
+      "outlineColor": "$outline",
+      "outlineThickness": 0.6
+    },
+    {
+      "kind": "rect",
+      "x": 12.2,
+      "y": 13,
+      "w": 7.6,
+      "h": 1.8,
+      "color": "$rung",
+      "outlineColor": "$outline",
+      "outlineThickness": 0.6
+    },
+    {
+      "kind": "rect",
+      "x": 12.2,
+      "y": 18.5,
+      "w": 7.6,
+      "h": 1.8,
+      "color": "$rung",
+      "outlineColor": "$outline",
+      "outlineThickness": 0.6
+    },
+    {
+      "kind": "rect",
+      "x": 12.2,
+      "y": 23.5,
+      "w": 7.6,
+      "h": 1.8,
+      "color": "$rung",
+      "outlineColor": "$outline",
+      "outlineThickness": 0.6
+    }
+  ]
+}

@@ -31,4 +31,10 @@ public enum InteractionKind : byte
 
     /// <summary>Open a storage chest window (ADR-072).</summary>
     Chest = 8,
+
+    /// <summary>Descend into a subterranean cavern via a cave entrance (ADR-076).</summary>
+    EnterCave = 9,
+
+    /// <summary>Climb out of a subterranean cavern back to the Overworld (ADR-076).</summary>
+    ExitCave = 10,
 }

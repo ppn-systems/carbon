@@ -22,7 +22,9 @@ public sealed class PropHarvestTableTests
         "basaltPillar": { "item": "stone_chunk", "quantity": 5, "xp": 30 }, "glacialCrystal": { "item": "mana_crystal", "quantity": 2, "xp": 28 },
         "dryBush": { "item": "plant_fiber", "quantity": 2, "xp": 6 }, "duneGrass": { "item": "plant_fiber", "quantity": 1, "xp": 4 },
         "looseStones": { "item": "stone_chunk", "quantity": 1, "xp": 3 }, "fallenBranch": { "item": "wood_log", "quantity": 1, "xp": 3 },
-        "emberiteVein": { "item": "emberite_ore", "quantity": 2, "xp": 48 }, "starfallVein": { "item": "starfall_ore", "quantity": 2, "xp": 70 }
+        "emberiteVein": { "item": "emberite_ore", "quantity": 2, "xp": 48 }, "starfallVein": { "item": "starfall_ore", "quantity": 2, "xp": 70 },
+        "bonePile": { "item": "bone_shard", "quantity": 1, "xp": 6 }, "cobwebCluster": { "item": "silk_thread", "quantity": 1, "xp": 8 },
+        "stalagmiteSpire": { "item": "stone_chunk", "quantity": 3, "xp": 16 }
         """;
 
     private static string Document(string extra) => "{ \"harvest\": { " + Breakable + extra + " } }";

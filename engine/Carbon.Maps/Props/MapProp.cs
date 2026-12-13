@@ -132,6 +132,10 @@ public readonly record struct MapProp(
         new(PropCategory.Flora, false, PropDestructibility.Create(10f, 0), FootprintAnchor.Radius, 0f),             // 26: FallenBranch
         new(PropCategory.Mineral, false, PropDestructibility.Create(2300f, 4), FootprintAnchor.CollisionOrRadius, 0f), // 27: EmberiteVein
         new(PropCategory.Mineral, false, PropDestructibility.Create(2800f, 5), FootprintAnchor.CollisionOrRadius, 0f), // 28: StarfallVein
+        new(PropCategory.Mineral, false, PropDestructibility.Create(35f, 0), FootprintAnchor.Radius, 0f),            // 29: BonePile
+        new(PropCategory.Flora, false, PropDestructibility.Create(40f, 0), FootprintAnchor.Radius, 0f),              // 30: CobwebCluster
+        new(PropCategory.Structure, false, PropDestructibility.Indestructible, FootprintAnchor.ScaledOffset, 18f),   // 31: SoulBrazier
+        new(PropCategory.Mineral, false, PropDestructibility.Create(640f, 1), FootprintAnchor.CollisionOrRadius, 0f), // 32: StalagmiteSpire
     ];
 
     private static ref readonly PropSpec SpecFor(MapPropKind type)

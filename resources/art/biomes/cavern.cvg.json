@@ -1,0 +1,231 @@
+{
+  "schemaVersion": 2,
+  "biomeId": 15,
+  "id": "cavern",
+  "displayName": "Subterranean Cavern",
+  "groundColor": "#252830",
+  "minimapColor": "#4A5264",
+  "cliffBase": "#383D4A",
+  "cliffStrata": "#262A34",
+  "cliffHighlight": "#6B7488E6",
+  "cliffShadow": "#14161C",
+  "detailChancePercent": 17,
+  "palette": {
+    "slate": "#1B1E26",
+    "pebble": "#4B5263",
+    "damp": "#33415580",
+    "calcite": "#94A3B890",
+    "bone": "#CBD5E1B0"
+  },
+  "detailVariants": [
+    {
+      "shapes": [
+        {
+          "kind": "polygon",
+          "points": [
+            [11, 20],
+            [13, 14],
+            [17, 13],
+            [20, 19]
+          ],
+          "color": "$pebble",
+          "outlineColor": "$slate",
+          "outlineThickness": 0.9
+        },
+        {
+          "kind": "ellipse",
+          "x": 14.5,
+          "y": 15.5,
+          "rx": 1.2,
+          "ry": 1.4,
+          "color": "$calcite"
+        }
+      ]
+    },
+    {
+      "shapes": [
+        {
+          "kind": "line",
+          "x": 9,
+          "y": 18,
+          "x2": 15,
+          "y2": 15,
+          "thickness": 1.5,
+          "color": "$slate"
+        },
+        {
+          "kind": "line",
+          "x": 15,
+          "y": 15,
+          "x2": 23,
+          "y2": 17,
+          "thickness": 1.3,
+          "color": "$slate"
+        },
+        {
+          "kind": "ellipse",
+          "x": 16,
+          "y": 17,
+          "rx": 3.5,
+          "ry": 2.1,
+          "color": "$damp"
+        }
+      ]
+    },
+    {
+      "shapes": [
+        {
+          "kind": "polygon",
+          "points": [
+            [10, 19],
+            [11.5, 15],
+            [14.5, 16],
+            [13.5, 19.5]
+          ],
+          "color": "$pebble",
+          "outlineColor": "$slate",
+          "outlineThickness": 0.7
+        },
+        {
+          "kind": "polygon",
+          "points": [
+            [17, 17],
+            [19, 13.5],
+            [21.5, 15.5],
+            [20, 18.5]
+          ],
+          "color": "$calcite",
+          "outlineColor": "$slate",
+          "outlineThickness": 0.7
+        }
+      ]
+    },
+    {
+      "shapes": [
+        {
+          "kind": "capsule",
+          "x1": 10.5,
+          "y1": 18.0,
+          "x2": 18.5,
+          "y2": 15.0,
+          "radius": 1.0,
+          "color": "$bone"
+        },
+        {
+          "kind": "ellipse",
+          "x": 14.5,
+          "y": 17.5,
+          "rx": 2.4,
+          "ry": 1.4,
+          "color": "$damp"
+        }
+      ]
+    }
+  ],
+  "surface": {
+    "pattern": "patches",
+    "colors": [
+      "#1F222A",
+      "#272B35",
+      "#303542"
+    ],
+    "scale": 1.0,
+    "variation": 0.06,
+    "grain": 0.05
+  },
+  "decals": [
+    {
+      "id": "pebbles",
+      "chance": 0.25,
+      "maxCount": 1,
+      "placement": "any",
+      "jitter": true,
+      "variants": [
+        {
+          "shapes": [
+            { "kind": "ellipse", "x": 12.5, "y": 15.0, "rx": 1.2, "ry": 0.9, "color": "#475569B0" },
+            { "kind": "ellipse", "x": 18.0, "y": 18.5, "rx": 0.9, "ry": 0.8, "color": "#64748BA0" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "crack",
+      "chance": 0.14,
+      "maxCount": 1,
+      "placement": "any",
+      "jitter": true,
+      "variants": [
+        {
+          "shapes": [
+            { "kind": "line", "x": 9, "y": 16, "x2": 14, "y2": 14.5, "thickness": 1.0, "color": "#14161CE0" },
+            { "kind": "line", "x": 14, "y": 14.5, "x2": 19, "y2": 16.5, "thickness": 1.0, "color": "#14161CE0" },
+            { "kind": "line", "x": 19, "y": 16.5, "x2": 22.5, "y2": 15, "thickness": 0.9, "color": "#14161CE0" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "bone_scraps",
+      "chance": 0.10,
+      "maxCount": 1,
+      "placement": "any",
+      "jitter": true,
+      "variants": [
+        {
+          "shapes": [
+            { "kind": "capsule", "x1": 11.5, "y1": 17.5, "x2": 16.5, "y2": 15.5, "radius": 0.85, "color": "#CBD5E198" },
+            { "kind": "ellipse", "x": 19.5, "y": 18.0, "rx": 1.0, "ry": 0.7, "color": "#94A3B890" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "dark_ichor",
+      "chance": 0.08,
+      "maxCount": 1,
+      "placement": "any",
+      "jitter": true,
+      "variants": [
+        {
+          "shapes": [
+            { "kind": "ellipse", "x": 15.5, "y": 16.5, "rx": 3.4, "ry": 2.0, "color": "#3B0D14A8" },
+            { "kind": "ellipse", "x": 18.0, "y": 17.5, "rx": 1.6, "ry": 1.1, "color": "#1E0910B8" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "glow_fissure",
+      "chance": 0.07,
+      "maxCount": 1,
+      "placement": "any",
+      "jitter": true,
+      "variants": [
+        {
+          "shapes": [
+            { "kind": "line", "x": 10.5, "y": 16.5, "x2": 16.0, "y2": 14.5, "thickness": 1.4, "color": "#0F172AE0" },
+            { "kind": "line", "x": 16.0, "y": 14.5, "x2": 21.5, "y2": 16.5, "thickness": 1.4, "color": "#0F172AE0" },
+            { "kind": "line", "x": 11.5, "y": 16.2, "x2": 16.0, "y2": 14.6, "thickness": 0.7, "color": "#2DD4BF78" },
+            { "kind": "line", "x": 16.0, "y": 14.6, "x2": 20.5, "y2": 16.2, "thickness": 0.7, "color": "#2DD4BF78" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "web_strand",
+      "chance": 0.09,
+      "maxCount": 1,
+      "placement": "any",
+      "jitter": true,
+      "variants": [
+        {
+          "shapes": [
+            { "kind": "line", "x": 9.0, "y": 12.0, "x2": 21.0, "y2": 18.0, "thickness": 0.6, "color": "#CBD5E148" },
+            { "kind": "line", "x": 13.0, "y": 18.5, "x2": 20.0, "y2": 12.5, "thickness": 0.6, "color": "#CBD5E148" }
+          ]
+        }
+      ]
+    }
+  ]
+}

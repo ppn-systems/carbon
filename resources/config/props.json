@@ -11,7 +11,8 @@
     "mushroomCluster": 600,
     "dryBush": 600,
     "duneGrass": 600,
-    "fallenBranch": 600
+    "fallenBranch": 600,
+    "cobwebCluster": 900
   },
   "harvest": {
     "oakTree": { "item": "wood_log", "xp": 15 },
@@ -40,7 +41,10 @@
     "dryBush": { "item": "plant_fiber", "quantity": 2, "xp": 6 },
     "duneGrass": { "item": "plant_fiber", "quantity": 1, "xp": 4 },
     "looseStones": { "item": "stone_chunk", "quantity": 1, "xp": 3 },
-    "fallenBranch": { "item": "wood_log", "quantity": 1, "xp": 3 }
+    "fallenBranch": { "item": "wood_log", "quantity": 1, "xp": 3 },
+    "bonePile": { "item": "bone_shard", "quantity": 1, "xp": 6, "bonus": { "item": "bone", "chance": 0.25, "quantity": 1 } },
+    "cobwebCluster": { "item": "silk_thread", "quantity": 1, "xp": 8 },
+    "stalagmiteSpire": { "item": "stone_chunk", "quantity": 3, "xp": 16, "bonus": { "item": "rough_gem", "chance": 0.1, "quantity": 1 } }
   },
   "trees": {
     "deferWithinTiles": 6,

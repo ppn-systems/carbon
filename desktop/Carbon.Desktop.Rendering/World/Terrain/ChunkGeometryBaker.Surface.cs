@@ -121,6 +121,11 @@ internal sealed partial class ChunkGeometryBaker
                 this.BakeTileCliffFoot(builder, lx, ly, tileWorldX, tileWorldY, in tile, tileSize);
                 this.BakeTileCliffFaces(builder, lx, ly, wtx, wty, tileWorldX, tileWorldY, in tile, tileSize, art);
 
+                if (tile.Biome == BiomeKind.Cavern && tile.IsSolid)
+                {
+                    builder.AddRectangle(new RectangleF(tileWorldX, tileWorldY, tileSize, tileSize), new ColorRgba(8, 10, 15, 165));
+                }
+
                 // Foam and spray at the foot of waterfalls
                 this.BakeTileWaterfallSplash(builder, lx, ly, wtx, wty, tileWorldX, tileWorldY, in tile, tileSize);
             }

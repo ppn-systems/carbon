@@ -376,6 +376,42 @@
       "level": 60,
       "accentColor": "#EA580C",
       "file": "monsters/gnoll_warchief.cvg.json"
+    },
+    {
+      "archetypeId": 141,
+      "id": "blood_bat",
+      "title": "Bloodfang Bat",
+      "subtitle": "CAVERN BLOODSUCKER",
+      "level": 24,
+      "accentColor": "#EF4444",
+      "file": "monsters/blood_bat.cvg.json"
+    },
+    {
+      "archetypeId": 142,
+      "id": "crypt_spider",
+      "title": "Cryptweaver Spider",
+      "subtitle": "VENOMOUS ARACHNID",
+      "level": 42,
+      "accentColor": "#A3E635",
+      "file": "monsters/crypt_spider.cvg.json"
+    },
+    {
+      "archetypeId": 143,
+      "id": "bone_stalker",
+      "title": "Bone Stalker",
+      "subtitle": "OSSUARY PREDATOR",
+      "level": 58,
+      "accentColor": "#34D399",
+      "file": "monsters/bone_stalker.cvg.json"
+    },
+    {
+      "archetypeId": 144,
+      "id": "abyss_gazer",
+      "title": "Abyss Gazer",
+      "subtitle": "VOID OCULUS",
+      "level": 85,
+      "accentColor": "#A855F7",
+      "file": "monsters/abyss_gazer.cvg.json"
     }
   ],
   "npcs": [
@@ -2102,6 +2138,30 @@
       "id": "starfall_vein",
       "displayName": "Starfall Vein",
       "file": "props/starfall_vein.cvg.json"
+    },
+    {
+      "propType": 29,
+      "id": "bone_pile",
+      "displayName": "Bone Pile",
+      "file": "props/bone_pile.cvg.json"
+    },
+    {
+      "propType": 30,
+      "id": "cobweb_cluster",
+      "displayName": "Cobweb Cluster",
+      "file": "props/cobweb_cluster.cvg.json"
+    },
+    {
+      "propType": 31,
+      "id": "soul_brazier",
+      "displayName": "Soul Brazier",
+      "file": "props/soul_brazier.cvg.json"
+    },
+    {
+      "propType": 32,
+      "id": "stalagmite_spire",
+      "displayName": "Stalagmite Spire",
+      "file": "props/stalagmite_spire.cvg.json"
     }
   ],
   "biomes": [
@@ -2194,6 +2254,12 @@
       "id": "sky_abyss",
       "displayName": "Sky Abyss",
       "file": "biomes/sky_abyss.cvg.json"
+    },
+    {
+      "biomeId": 15,
+      "id": "cavern",
+      "displayName": "Subterranean Cavern",
+      "file": "biomes/cavern.cvg.json"
     }
   ],
   "structures": [
@@ -2352,6 +2418,18 @@
       "id": "furnace",
       "displayName": "Furnace",
       "file": "structures/furnace.cvg.json"
+    },
+    {
+      "structureType": 27,
+      "id": "cave_entrance",
+      "displayName": "Cave Entrance",
+      "file": "structures/cave_entrance.cvg.json"
+    },
+    {
+      "structureType": 28,
+      "id": "cave_exit",
+      "displayName": "Cave Exit",
+      "file": "structures/cave_exit.cvg.json"
     }
   ],
   "uiIcons": [

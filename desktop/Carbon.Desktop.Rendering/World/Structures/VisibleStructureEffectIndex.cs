@@ -20,6 +20,8 @@ internal sealed class VisibleStructureEffectIndex
     private readonly List<(int Tx, int Ty)> _openFurnaces = [];
     private readonly List<(int Tx, int Ty)> _airshipBalloons = [];
     private readonly List<(int Tx, int Ty)> _roofPillars = [];
+    private readonly List<(int Tx, int Ty)> _caveEntrances = [];
+    private readonly List<(int Tx, int Ty)> _caveExits = [];
     private int _revision = -1;
 
     public IReadOnlyList<(int Tx, int Ty)> Campfires => _campfires;
@@ -29,6 +31,10 @@ internal sealed class VisibleStructureEffectIndex
     public IReadOnlyList<(int Tx, int Ty)> AirshipBalloons => _airshipBalloons;
 
     public IReadOnlyList<(int Tx, int Ty)> RoofPillars => _roofPillars;
+
+    public IReadOnlyList<(int Tx, int Ty)> CaveEntrances => _caveEntrances;
+
+    public IReadOnlyList<(int Tx, int Ty)> CaveExits => _caveExits;
 
     public static VisibleStructureEffectIndex GetSnapshot(BuildingGrid buildings)
     {
@@ -48,6 +54,8 @@ internal sealed class VisibleStructureEffectIndex
         _openFurnaces.Clear();
         _airshipBalloons.Clear();
         _roofPillars.Clear();
+        _caveEntrances.Clear();
+        _caveExits.Clear();
 
         if (buildings.StructureCount > 0)
         {
@@ -74,6 +82,14 @@ internal sealed class VisibleStructureEffectIndex
                 else if (st.Type == StructureKind.RoofPillar)
                 {
                     _roofPillars.Add(kvp.Key);
+                }
+                else if (st.Type == StructureKind.CaveEntrance)
+                {
+                    _caveEntrances.Add(kvp.Key);
+                }
+                else if (st.Type == StructureKind.CaveExit)
+                {
+                    _caveExits.Add(kvp.Key);
                 }
             }
         }

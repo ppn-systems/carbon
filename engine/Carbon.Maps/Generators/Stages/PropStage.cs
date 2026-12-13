@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using Carbon.Maps.Caverns;
 using Carbon.Maps.Data;
 using Carbon.Maps.Landmarks;
 using Carbon.Maps.Noise;
@@ -19,16 +20,23 @@ public sealed class PropStage : IChunkStage
     private readonly FractalNoise2D _minerals;
     private readonly PointOfInterestResolver _landmarks;
     private readonly ElevationStage? _terrain;
+    private readonly CaveEntranceResolver? _caves;
 
     /// <summary>Initializes a new instance of the <see cref="PropStage"/> class.</summary>
     /// <param name="seed">World seed.</param>
     /// <param name="landmarks">Landmark resolver, whose footprints stay clear of props.</param>
     /// <param name="terrain">Optional terrain elevation stage for cross-chunk cliff edge checks.</param>
-    public PropStage(ulong seed, PointOfInterestResolver landmarks, ElevationStage? terrain = null)
+    /// <param name="caves">Optional cave entrance resolver whose mouths stay clear of props.</param>
+    public PropStage(
+        ulong seed,
+        PointOfInterestResolver landmarks,
+        ElevationStage? terrain = null,
+        CaveEntranceResolver? caves = null)
     {
         _seed = seed;
         _landmarks = landmarks ?? throw new ArgumentNullException(nameof(landmarks));
         _terrain = terrain;
+        _caves = caves;
         _foliage = new FractalNoise2D(seed ^ 0xFEEDFACECAFEBEEFUL);
         _minerals = new FractalNoise2D(seed ^ 0xDEADBEEF1337CAFEUL);
     }
@@ -44,8 +52,9 @@ public sealed class PropStage : IChunkStage
             int lx = i % Chunk2D.Size;
             int ly = i / Chunk2D.Size;
 
-            // Settlement footprints stay clear.
-            if (_landmarks.TryGetAt(s.WorldX, s.WorldY, out _))
+            // Settlement footprints and cave mouths stay clear.
+            if (_landmarks.TryGetAt(s.WorldX, s.WorldY, out _) ||
+                (_caves is not null && _caves.TryGetNearTile(s.WorldX, s.WorldY, 4, out _)))
             {
                 continue;
             }

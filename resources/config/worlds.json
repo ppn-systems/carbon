@@ -41,6 +41,18 @@
           "labelKey": "portal.ascend_skyhaven"
         }
       ]
+    },
+    {
+      "worldId": "caverns",
+      "worldKind": "Dungeon",
+      "generatorKind": "cavern",
+      "worldSeed": 1337,
+      "tileSize": 32,
+      "frequency": 0.0008,
+      "isStarterDefault": false,
+      "spawnX": 0,
+      "spawnY": 0,
+      "portals": []
     }
   ]
 }

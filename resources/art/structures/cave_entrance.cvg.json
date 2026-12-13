@@ -1,0 +1,143 @@
+{
+  "schemaVersion": 2,
+  "structureType": 27,
+  "id": "cave_entrance",
+  "displayName": "Cave Entrance",
+  "palette": {
+    "stone": "#525866",
+    "stoneDark": "#333742",
+    "stoneHi": "#788296",
+    "outline": "#14161C",
+    "timber": "#6B4423",
+    "timberHi": "#8C5A30",
+    "void": "#07080C",
+    "step": "#222630",
+    "lantern": "#FBBF24",
+    "lanternGlow": "#F59E0B55"
+  },
+  "shapes": [
+    {
+      "kind": "ellipse",
+      "x": 16,
+      "y": 29.5,
+      "rx": 14.5,
+      "ry": 2.5,
+      "color": "#00000048"
+    },
+    {
+      "kind": "polygon",
+      "points": [
+        [2, 29],
+        [2, 12],
+        [6, 4],
+        [16, -2],
+        [26, 4],
+        [30, 12],
+        [30, 29]
+      ],
+      "color": "$stone",
+      "outlineColor": "$outline",
+      "outlineThickness": 1.2
+    },
+    {
+      "kind": "polygon",
+      "points": [
+        [5, 8],
+        [8, 4.5],
+        [16, 0],
+        [24, 4.5],
+        [27, 8],
+        [24, 9.5],
+        [8, 9.5]
+      ],
+      "color": "$stoneHi"
+    },
+    {
+      "kind": "polygon",
+      "points": [
+        [7, 29],
+        [7, 14],
+        [10, 8],
+        [16, 5],
+        [22, 8],
+        [25, 14],
+        [25, 29]
+      ],
+      "color": "$void",
+      "outlineColor": "$outline",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "rect",
+      "x": 9,
+      "y": 25.5,
+      "w": 14,
+      "h": 3.5,
+      "color": "$step"
+    },
+    {
+      "kind": "rect",
+      "x": 10.5,
+      "y": 21.5,
+      "w": 11,
+      "h": 3,
+      "color": "#191C24"
+    },
+    {
+      "kind": "rect",
+      "x": 12,
+      "y": 17.5,
+      "w": 8,
+      "h": 2.8,
+      "color": "#111319"
+    },
+    {
+      "kind": "rect",
+      "x": 5.5,
+      "y": 11,
+      "w": 2.6,
+      "h": 18,
+      "color": "$timber",
+      "outlineColor": "$outline",
+      "outlineThickness": 0.9
+    },
+    {
+      "kind": "rect",
+      "x": 23.9,
+      "y": 11,
+      "w": 2.6,
+      "h": 18,
+      "color": "$timber",
+      "outlineColor": "$outline",
+      "outlineThickness": 0.9
+    },
+    {
+      "kind": "rect",
+      "x": 5,
+      "y": 9.5,
+      "w": 22,
+      "h": 2.8,
+      "color": "$timberHi",
+      "outlineColor": "$outline",
+      "outlineThickness": 0.9
+    },
+    {
+      "kind": "ellipse",
+      "x": 25.2,
+      "y": 16.5,
+      "rx": 4.2,
+      "ry": 4.2,
+      "color": "$lanternGlow"
+    },
+    {
+      "kind": "rect",
+      "x": 24.0,
+      "y": 14.5,
+      "w": 2.4,
+      "h": 3.2,
+      "color": "$lantern",
+      "outlineColor": "$outline",
+      "outlineThickness": 0.7
+    }
+  ]
+}

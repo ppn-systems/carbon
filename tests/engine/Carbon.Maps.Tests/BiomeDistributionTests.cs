@@ -33,7 +33,7 @@ public sealed class BiomeDistributionTests
         Assert.True(shares[(int)BiomeKind.DuneDesert] >= 0.015f, $"deserts must be common enough to find: {table}");
         foreach (BiomeKind biome in Enum.GetValues<BiomeKind>())
         {
-            if (biome is BiomeKind.DeepOcean or BiomeKind.ShallowWater or BiomeKind.SkyAbyss)
+            if (biome is BiomeKind.DeepOcean or BiomeKind.ShallowWater or BiomeKind.SkyAbyss or BiomeKind.Cavern)
             {
                 continue;
             }

@@ -89,6 +89,14 @@
     { "monster": "tidecaller_hydra", "effect": "bleeding", "chance": 0.4, "level": 2 },
     { "monster": "tidecaller_hydra", "effect": "stunned", "chance": 1, "minDamageFraction": 0.15 },
     { "monster": "gnoll_warchief", "effect": "bleeding", "chance": 0.55, "level": 3 },
-    { "monster": "gnoll_warchief", "effect": "stunned", "chance": 1, "minDamageFraction": 0.15 }
+    { "monster": "gnoll_warchief", "effect": "stunned", "chance": 1, "minDamageFraction": 0.15 },
+    { "monster": "blood_bat", "effect": "bleeding", "chance": 0.25 },
+    { "monster": "blood_bat", "effect": "blindness", "chance": 0.14 },
+    { "monster": "crypt_spider", "effect": "poisoned", "chance": 0.35 },
+    { "monster": "crypt_spider", "effect": "slowed", "chance": 0.25 },
+    { "monster": "bone_stalker", "effect": "bleeding", "chance": 0.3 },
+    { "monster": "bone_stalker", "effect": "weakness", "chance": 0.25 },
+    { "monster": "abyss_gazer", "effect": "blindness", "chance": 0.3 },
+    { "monster": "abyss_gazer", "effect": "weakness", "chance": 0.25 }
   ]
 }

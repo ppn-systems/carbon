@@ -2312,6 +2312,91 @@
           "minLevel": 1
         }
       ]
+    },
+    {
+      "id": "blood_bat",
+      "theme": "panther",
+      "kind": "monster",
+      "minLevel": 2,
+      "maxLevel": 24,
+      "goldBase": 2,
+      "diamondBasePpm": 8,
+      "rolls": 1,
+      "nothingWeight": 28,
+      "guaranteed": [
+        { "item": "blood_vial", "min": 1, "max": 1, "minLevel": 1 }
+      ],
+      "entries": [
+        { "item": "blood_vial", "weight": 30, "min": 1, "max": 2, "minLevel": 1 },
+        { "item": "shade_pelt", "weight": 26, "min": 1, "max": 2, "minLevel": 4 },
+        { "item": "panther_claw", "weight": 10, "min": 1, "max": 1, "minLevel": 14 },
+        { "item": "small_health_potion", "weight": 8, "min": 1, "max": 1, "minLevel": 1 },
+        { "item": "arcane_dust", "weight": 8, "min": 1, "max": 2, "minLevel": 1 },
+        { "item": "rough_gem", "weight": 2, "min": 1, "max": 1, "minLevel": 15 }
+      ]
+    },
+    {
+      "id": "crypt_spider",
+      "theme": "moth",
+      "kind": "monster",
+      "minLevel": 8,
+      "maxLevel": 42,
+      "goldBase": 2,
+      "diamondBasePpm": 10,
+      "rolls": 1,
+      "nothingWeight": 26,
+      "guaranteed": [
+        { "item": "silk_thread", "min": 1, "max": 2, "minLevel": 1 }
+      ],
+      "entries": [
+        { "item": "silk_thread", "weight": 36, "min": 1, "max": 3, "minLevel": 1 },
+        { "item": "moth_dust", "weight": 22, "min": 1, "max": 2, "minLevel": 1 },
+        { "item": "arcane_dust", "weight": 14, "min": 1, "max": 2, "minLevel": 1 },
+        { "item": "small_health_potion", "weight": 6, "min": 1, "max": 1, "minLevel": 1 },
+        { "item": "rough_gem", "weight": 3, "min": 1, "max": 1, "minLevel": 20 }
+      ]
+    },
+    {
+      "id": "bone_stalker",
+      "theme": "skeleton",
+      "kind": "monster",
+      "minLevel": 16,
+      "maxLevel": 58,
+      "goldBase": 3,
+      "diamondBasePpm": 12,
+      "rolls": 1,
+      "nothingWeight": 26,
+      "guaranteed": [
+        { "item": "bone_shard", "min": 1, "max": 2, "minLevel": 1 }
+      ],
+      "entries": [
+        { "item": "bone", "weight": 32, "min": 1, "max": 3, "minLevel": 1 },
+        { "item": "bone_shard", "weight": 28, "min": 1, "max": 2, "minLevel": 1 },
+        { "item": "bone_dust", "weight": 22, "min": 1, "max": 4, "minLevel": 1 },
+        { "item": "small_health_potion", "weight": 8, "min": 1, "max": 1, "minLevel": 1 },
+        { "item": "rough_gem", "weight": 3, "min": 1, "max": 1, "minLevel": 25 }
+      ]
+    },
+    {
+      "id": "abyss_gazer",
+      "theme": "wraith",
+      "kind": "monster",
+      "minLevel": 26,
+      "maxLevel": 85,
+      "goldBase": 3,
+      "diamondBasePpm": 16,
+      "rolls": 2,
+      "nothingWeight": 28,
+      "guaranteed": [
+        { "item": "ectoplasm", "min": 1, "max": 2, "minLevel": 1 }
+      ],
+      "entries": [
+        { "item": "ectoplasm", "weight": 34, "min": 1, "max": 3, "minLevel": 1 },
+        { "item": "mana_crystal", "weight": 22, "min": 1, "max": 2, "minLevel": 1 },
+        { "item": "arcane_dust", "weight": 14, "min": 1, "max": 3, "minLevel": 1 },
+        { "item": "small_health_potion", "weight": 8, "min": 1, "max": 1, "minLevel": 1 },
+        { "item": "rough_gem", "weight": 4, "min": 1, "max": 1, "minLevel": 35 }
+      ]
     }
   ]
 }

@@ -1,0 +1,127 @@
+{
+  "schemaVersion": 2,
+  "propType": 32,
+  "id": "stalagmite_spire",
+  "displayName": "Stalagmite Spire",
+  "designRadius": 18,
+  "hasCanopy": false,
+  "allowMirror": true,
+  "isWoody": false,
+  "isIcy": false,
+  "rareLastVariantChance": 0.16,
+  "light": {
+    "offsetX": 0,
+    "offsetY": -10,
+    "radius": 68,
+    "color": "#F43F5E",
+    "intensity": 0.62,
+    "rareOnly": true
+  },
+  "paletteVariants": [
+    {
+      "rock": "#475569",
+      "rockShade": "#1E293B",
+      "rockHi": "#94A3B8",
+      "vein": "#64748B"
+    },
+    {
+      "rock": "#3F4A59",
+      "rockShade": "#18202B",
+      "rockHi": "#CBD5E1",
+      "vein": "#2DD4BF"
+    },
+    {
+      "rock": "#3B2F3D",
+      "rockShade": "#1A121C",
+      "rockHi": "#9F87A8",
+      "vein": "#F43F5E"
+    }
+  ],
+  "groundShapes": [
+    {
+      "kind": "ellipse",
+      "x": 1,
+      "y": 7,
+      "rx": 15.0,
+      "ry": 6.5,
+      "color": "#00000048"
+    },
+    {
+      "kind": "polygon",
+      "points": [
+        [-13, 5],
+        [-5, 6],
+        [-8, -14],
+        [-11, -13]
+      ],
+      "color": "$rock",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "polygon",
+      "points": [
+        [5, 6],
+        [13, 4],
+        [10, -11],
+        [7, -10]
+      ],
+      "color": "$rockShade",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "polygon",
+      "points": [
+        [-7, 6],
+        [7, 6],
+        [4, -22],
+        [0, -28],
+        [-4, -22]
+      ],
+      "color": "$rock",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.2
+    },
+    {
+      "kind": "polygon",
+      "points": [
+        [0, -28],
+        [4, -22],
+        [7, 6],
+        [0, 6]
+      ],
+      "color": "$rockShade"
+    },
+    {
+      "kind": "polygon",
+      "points": [
+        [-5, 5],
+        [-2, 5],
+        [-2.5, -18],
+        [-4, -17]
+      ],
+      "color": "$rockHi"
+    },
+    {
+      "kind": "line",
+      "x": -1,
+      "y": -20,
+      "x2": 1.5,
+      "y2": -6,
+      "thickness": 1.4,
+      "color": "$vein"
+    },
+    {
+      "kind": "line",
+      "x": 1.5,
+      "y": -6,
+      "x2": -0.5,
+      "y2": 3,
+      "thickness": 1.2,
+      "color": "$vein"
+    }
+  ],
+  "canopyShapes": [],
+  "remnantShapes": []
+}

@@ -1,0 +1,139 @@
+{
+  "schemaVersion": 2,
+  "propType": 31,
+  "id": "soul_brazier",
+  "displayName": "Soul Brazier",
+  "designRadius": 18,
+  "hasCanopy": false,
+  "allowMirror": false,
+  "isWoody": false,
+  "isIcy": false,
+  "rareLastVariantChance": 0.25,
+  "light": {
+    "offsetX": 0,
+    "offsetY": -16,
+    "radius": 96,
+    "color": "#2DD4BF",
+    "intensity": 0.84,
+    "rareOnly": false
+  },
+  "paletteVariants": [
+    {
+      "iron": "#334155",
+      "ironDark": "#0F172A",
+      "stone": "#475569",
+      "flameOuter": "#0D9488",
+      "flameMid": "#2DD4BF",
+      "flameCore": "#CCFBF1"
+    },
+    {
+      "iron": "#3B3355",
+      "ironDark": "#140F2A",
+      "stone": "#4C4469",
+      "flameOuter": "#7E22CE",
+      "flameMid": "#C084FC",
+      "flameCore": "#F3E8FF"
+    }
+  ],
+  "groundShapes": [
+    {
+      "kind": "ellipse",
+      "x": 1,
+      "y": 11,
+      "rx": 14.5,
+      "ry": 6.0,
+      "color": "#00000050"
+    },
+    {
+      "kind": "rect",
+      "x": -10,
+      "y": 5,
+      "w": 20,
+      "h": 7,
+      "color": "$ironDark",
+      "outlineColor": "#020617",
+      "outlineThickness": 1.1
+    },
+    {
+      "kind": "rect",
+      "x": -7,
+      "y": -4,
+      "w": 14,
+      "h": 10,
+      "color": "$stone",
+      "outlineColor": "#020617",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "polygon",
+      "points": [
+        [-11, -9],
+        [11, -9],
+        [8, -3],
+        [-8, -3]
+      ],
+      "color": "$iron",
+      "outlineColor": "#020617",
+      "outlineThickness": 1.1
+    },
+    {
+      "kind": "ellipse",
+      "x": 0,
+      "y": -9,
+      "rx": 10.5,
+      "ry": 3.0,
+      "color": "$ironDark",
+      "outlineColor": "#020617",
+      "outlineThickness": 0.9
+    },
+    {
+      "kind": "ellipse",
+      "x": 0,
+      "y": 0.5,
+      "rx": 2.5,
+      "ry": 2.2,
+      "color": "#CBD5E1"
+    },
+    {
+      "kind": "polygon",
+      "points": [
+        [-7, -9],
+        [7, -9],
+        [4, -20],
+        [0, -27],
+        [-4, -20]
+      ],
+      "color": "$flameOuter"
+    },
+    {
+      "kind": "polygon",
+      "points": [
+        [-4.5, -9],
+        [4.5, -9],
+        [2.5, -18],
+        [0, -23],
+        [-2.5, -18]
+      ],
+      "color": "$flameMid"
+    },
+    {
+      "kind": "ellipse",
+      "x": 0,
+      "y": -13.5,
+      "rx": 2.4,
+      "ry": 4.2,
+      "color": "$flameCore"
+    },
+    {
+      "kind": "ring",
+      "x": 0,
+      "y": -16,
+      "rx": 11.0,
+      "ry": 11.0,
+      "thickness": 1.0,
+      "color": "#2DD4BF3A"
+    }
+  ],
+  "canopyShapes": [],
+  "remnantShapes": []
+}

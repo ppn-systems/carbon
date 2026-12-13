@@ -75,9 +75,17 @@ public sealed partial class MultiplayerSession
     internal Carbon.Maps.Generators.IWorldGenerator CreateZoneGenerator(string generatorKind, ulong seed, float frequency, float tileSize)
     {
         StructureCatalog structures = _structures.Current ?? throw new InvalidOperationException("structures.json has not been synced from the server yet.");
-        return string.Equals(generatorKind, "skyhaven", StringComparison.OrdinalIgnoreCase)
-            ? new Carbon.Maps.Generators.SkyhavenGenerator(seed, frequency, tileSize, structures)
-            : this.CreateWorldGenerator(seed);
+        if (string.Equals(generatorKind, "skyhaven", StringComparison.OrdinalIgnoreCase))
+        {
+            return new Carbon.Maps.Generators.SkyhavenGenerator(seed, frequency, tileSize, structures);
+        }
+
+        if (string.Equals(generatorKind, "cavern", StringComparison.OrdinalIgnoreCase))
+        {
+            return new Carbon.Maps.Generators.CavernWorldGenerator(seed, frequency, tileSize, structures);
+        }
+
+        return this.CreateWorldGenerator(seed);
     }
 
     internal void InitializeZoneWorldLocked(
@@ -99,7 +107,7 @@ public sealed partial class MultiplayerSession
         {
             Carbon.Maps.Worlds.SkyhavenLayout.MaterializeSkyhaven(_world.ChunkWorld, generator.Structures);
         }
-        else
+        else if (worldKind == WorldKind.Overworld)
         {
             Carbon.Maps.Worlds.SkyhavenLayout.MaterializeOverworldSpawnBalloon(_world.ChunkWorld, generator.Structures, _world.ChunkWorld.SpawnTile);
         }

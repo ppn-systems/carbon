@@ -23,7 +23,8 @@ public static class BuildingFoundation
         BiomeKind.DuneDesert or BiomeKind.MistySwamp or BiomeKind.BeachSand => TerrainAffordance.Medium,
         BiomeKind.LushPlains or BiomeKind.AncientForest or BiomeKind.RedMesa or
         BiomeKind.TropicalJungle or BiomeKind.FrozenTundra or BiomeKind.VolcanicAshland or
-        BiomeKind.AlpinePeaks or BiomeKind.Savanna or BiomeKind.BlossomWoods => TerrainAffordance.Heavy,
+        BiomeKind.AlpinePeaks or BiomeKind.Savanna or BiomeKind.BlossomWoods or
+        BiomeKind.Cavern => TerrainAffordance.Heavy,
         _ => TerrainAffordance.Heavy
     };
 
@@ -46,7 +47,7 @@ public static class BuildingFoundation
         StructureKind.SandstoneWall => TerrainAffordance.Medium,
         StructureKind.WoodBridge => TerrainAffordance.None,
         StructureKind.WoodFence or StructureKind.Barricade or StructureKind.SpikeTrap => TerrainAffordance.Medium,
-        StructureKind.AirshipBalloon => TerrainAffordance.Light,
+        StructureKind.AirshipBalloon or StructureKind.CaveEntrance or StructureKind.CaveExit => TerrainAffordance.Light,
         _ => TerrainAffordance.Heavy
     };
 

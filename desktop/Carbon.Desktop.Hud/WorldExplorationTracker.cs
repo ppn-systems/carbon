@@ -17,6 +17,7 @@ namespace Carbon.Desktop.Hud;
 internal sealed class WorldExplorationTracker
 {
     private string? _lastObservedWorldId;
+    private WorldKind _lastObservedWorldKind;
 
     public ExploredMapArchive Archive { get; } = new();
 
@@ -54,13 +55,16 @@ internal sealed class WorldExplorationTracker
     public void TrackWorldTransition(IWorldReadModel world)
     {
         this.Archive.BindWorld(world.WorldSeed, world.ActiveCharacterName, world.WorldId);
-        if (_lastObservedWorldId is not null && !string.Equals(_lastObservedWorldId, world.WorldId, StringComparison.Ordinal))
+        if (_lastObservedWorldId is not null &&
+            !string.Equals(_lastObservedWorldId, world.WorldId, StringComparison.Ordinal) &&
+            (_lastObservedWorldKind == WorldKind.TownHub || world.WorldKind == WorldKind.TownHub))
         {
             this.AirshipFlightRemaining = AirshipFlightCutscene.DurationSeconds;
             this.AirshipFlightAscending = world.WorldKind == WorldKind.TownHub;
         }
 
         _lastObservedWorldId = world.WorldId;
+        _lastObservedWorldKind = world.WorldKind;
     }
 
     public void StepCutscene(float frameDt) =>

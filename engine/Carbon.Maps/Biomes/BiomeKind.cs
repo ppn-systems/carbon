@@ -50,5 +50,8 @@ public enum BiomeKind : byte
     BlossomWoods = 13,
 
     /// <summary>Open sky-cloud abyss surrounding floating islands such as Skyhaven (ADR-050).</summary>
-    SkyAbyss = 14
+    SkyAbyss = 14,
+
+    /// <summary>Subterranean stone caverns and underground ore-rich chambers (ADR-076).</summary>
+    Cavern = 15
 }

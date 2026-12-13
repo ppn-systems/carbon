@@ -97,6 +97,8 @@ internal sealed class InteractionController(IWorldSession session)
             InteractionKind.OpenDoor or InteractionKind.CloseDoor => _session.TryToggleDoor(target.TileX, target.TileY),
             InteractionKind.Forge => openForge(),
             InteractionKind.Portal => this.TriggerPortalInteract(target.TileX, target.TileY),
+            InteractionKind.EnterCave => this.RequestPortalTransfer("caverns", target.TileX, target.TileY),
+            InteractionKind.ExitCave => this.RequestPortalTransfer("overworld", target.TileX, target.TileY),
             InteractionKind.Furnace => _session.Smelting.TryOpen(target.TileX, target.TileY),
             InteractionKind.Chest => _session.Storage.TryOpen(target.TileX, target.TileY),
             InteractionKind.None => false,
@@ -109,6 +111,11 @@ internal sealed class InteractionController(IWorldSession session)
         string targetWorldId = string.Equals(_session.WorldId, "skyhaven", StringComparison.OrdinalIgnoreCase)
             ? "overworld"
             : "skyhaven";
+        return this.RequestPortalTransfer(targetWorldId, tileX, tileY);
+    }
+
+    private bool RequestPortalTransfer(string targetWorldId, int tileX, int tileY)
+    {
         _ = _session.RequestPortalInteractAsync(targetWorldId, tileX, tileY);
         return true;
     }
@@ -184,6 +191,14 @@ internal sealed class InteractionController(IWorldSession session)
                 else if (!doorsOnly && st.Type == StructureKind.AirshipBalloon)
                 {
                     output[count++] = new InteractionCandidate(new InteractionTarget(InteractionKind.Portal, centre, 0UL, x, y), ForgeRadius);
+                }
+                else if (!doorsOnly && st.Type == StructureKind.CaveEntrance)
+                {
+                    output[count++] = new InteractionCandidate(new InteractionTarget(InteractionKind.EnterCave, centre, 0UL, x, y), ForgeRadius);
+                }
+                else if (!doorsOnly && st.Type == StructureKind.CaveExit)
+                {
+                    output[count++] = new InteractionCandidate(new InteractionTarget(InteractionKind.ExitCave, centre, 0UL, x, y), ForgeRadius);
                 }
             }
         }

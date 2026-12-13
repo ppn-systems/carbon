@@ -1,0 +1,169 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using System.Collections.Concurrent;
+using Carbon.Maps.Biomes;
+using Carbon.Maps.Building.Structures;
+using Carbon.Maps.Caverns;
+using Carbon.Maps.Data;
+using Carbon.Maps.Landmarks;
+using Carbon.Primitives.Hashing;
+
+namespace Carbon.Maps.Generators;
+
+/// <summary>
+/// Deterministic subterranean cavern world generator (<c>generatorKind = "cavern"</c>, ADR-076).
+/// Pairs 1:1 with the Overworld's <see cref="CaveEntranceResolver"/> using the shared <see cref="Seed"/> and
+/// frequency so every surface <c>CaveEntrance</c> opens into an isolated, 100%-connected multi-chamber cavern.
+/// </summary>
+public sealed class CavernWorldGenerator : IWorldGenerator
+{
+    private const int MaxCachedPockets = 256;
+
+    private static readonly MapTile s_solidBedrock = new(
+        BiomeKind.Cavern,
+        Elevation: 0.85f,
+        Temperature: 0.42f,
+        Moisture: 0.50f,
+        IsSolid: true,
+        Variant: 0,
+        HeightLevel: 2);
+
+    private readonly CaveEntranceResolver _caves;
+    private readonly ConcurrentDictionary<long, CavernPocketPlan> _pockets = new();
+    private readonly ConcurrentQueue<long> _pocketOrder = new();
+
+    /// <summary>Initializes a new instance of the <see cref="CavernWorldGenerator"/> class.</summary>
+    public CavernWorldGenerator(
+        ulong seed,
+        float frequency = ProceduralWorldGenerator.DefaultFrequency,
+        float tileSize = 32f,
+        StructureCatalog? structures = null)
+    {
+        WorldGenerationConfig settings = new(seed, frequency, tileSize);
+        settings.Validate();
+        ProceduralWorldGenerator surface = new(settings, structures: structures);
+        this.Settings = settings;
+        this.Structures = surface.Structures;
+        _caves = surface.Caves;
+    }
+
+    /// <inheritdoc/>
+    public ulong Seed => this.Settings.Seed;
+
+    /// <inheritdoc/>
+    public WorldGenerationConfig Settings { get; }
+
+    /// <inheritdoc/>
+    public StructureCatalog Structures { get; }
+
+    /// <inheritdoc/>
+    public PointOfInterestResolver? Landmarks => null;
+
+    /// <summary>Gets the cave entrance resolver shared with the Overworld.</summary>
+    public CaveEntranceResolver Caves => _caves;
+
+    /// <inheritdoc/>
+    public (int X, int Y) SpawnTile => (0, 0);
+
+    /// <inheritdoc/>
+    public void PrewarmHydrology(int worldTileX, int worldTileY, int radiusTiles, ulong stream = 0)
+    {
+    }
+
+    /// <inheritdoc/>
+    public void ReleaseStream(ulong stream)
+    {
+    }
+
+    /// <inheritdoc/>
+    public MapTile SampleTile(int worldX, int worldY) => this.SampleTile(worldX, worldY, null);
+
+    /// <inheritdoc/>
+    public MapTile SampleTile(int worldX, int worldY, float? frequency = null)
+    {
+        (int cellX, int cellY) = CaveEntranceResolver.CellOfTile(worldX, worldY);
+        CavernPocketPlan? pocket = this.TryGetPocket(cellX, cellY);
+        if (pocket is not null && pocket.TrySampleTile(worldX, worldY, out MapTile tile))
+        {
+            return tile;
+        }
+
+        byte variant = (byte)(SpatialHash.Hash32(this.Seed, worldX, worldY, 0xCA7E41UL) & 0xFFU);
+        return s_solidBedrock with { Variant = variant };
+    }
+
+    /// <inheritdoc/>
+    public Chunk2D GenerateChunk(int chunkX, int chunkY, float? frequency = null, float? tileSize = null)
+    {
+        Chunk2D chunk = new(chunkX, chunkY);
+        this.PopulateChunk(chunk, chunkX, chunkY, frequency ?? this.Settings.Frequency, tileSize ?? this.Settings.TileSize);
+        return chunk;
+    }
+
+    /// <inheritdoc/>
+    public void PopulateChunk(Chunk2D chunk, int chunkX, int chunkY, float? frequency = null, float? tileSize = null)
+    {
+        ArgumentNullException.ThrowIfNull(chunk);
+        chunk.Reset(chunkX, chunkY);
+
+        int baseTileX = chunkX * Chunk2D.Size;
+        int baseTileY = chunkY * Chunk2D.Size;
+        (int cellX, int cellY) = CaveEntranceResolver.CellOfTile(baseTileX, baseTileY);
+        CavernPocketPlan? pocket = this.TryGetPocket(cellX, cellY);
+
+        for (int ly = 0; ly < Chunk2D.Size; ly++)
+        {
+            int wy = baseTileY + ly;
+            for (int lx = 0; lx < Chunk2D.Size; lx++)
+            {
+                int wx = baseTileX + lx;
+                if (pocket is not null && pocket.TrySampleTile(wx, wy, out MapTile tile))
+                {
+                    chunk.SetTile(lx, ly, tile);
+                }
+                else
+                {
+                    byte variant = (byte)(SpatialHash.Hash32(this.Seed, wx, wy, 0xCA7E41UL) & 0xFFU);
+                    chunk.SetTile(lx, ly, s_solidBedrock with { Variant = variant });
+                }
+            }
+        }
+
+        pocket?.CopyPropsForChunk(chunk, chunkX, chunkY);
+    }
+
+    private CavernPocketPlan? TryGetPocket(int cellX, int cellY)
+    {
+        CaveEntranceSite site = _caves.GetCell(cellX, cellY);
+        if (!site.Exists)
+        {
+            return null;
+        }
+
+        long key = ((long)cellX << 32) | (uint)cellY;
+        if (_pockets.TryGetValue(key, out CavernPocketPlan? cached))
+        {
+            return cached;
+        }
+
+        TrimQueue(_pockets, _pocketOrder, MaxCachedPockets);
+        CavernPocketPlan built = CavernPocketPlan.Build(this.Seed, in site, this.Settings.TileSize);
+        if (_pockets.TryAdd(key, built))
+        {
+            _pocketOrder.Enqueue(key);
+        }
+
+        return _pockets.TryGetValue(key, out CavernPocketPlan? published) ? published : built;
+    }
+
+    private static void TrimQueue(ConcurrentDictionary<long, CavernPocketPlan> dict, ConcurrentQueue<long> queue, int max)
+    {
+        int guard = 0;
+        while (dict.Count >= max && guard < 8 && queue.TryDequeue(out long oldest))
+        {
+            guard++;
+            _ = dict.TryRemove(oldest, out _);
+        }
+    }
+}

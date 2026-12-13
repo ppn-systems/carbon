@@ -142,5 +142,15 @@ public enum StructureKind : byte
     /// Stone smelting furnace: input, fuel and output slots that smelt ore into ingots over time (ADR-053). Lit while
     /// smelting; the lit state travels in <see cref="StructureTile.DoorState"/> (<see cref="DoorState.Open"/>).
     /// </summary>
-    Furnace = 26
+    Furnace = 26,
+
+    /// <summary>
+    /// Natural stone cave mouth on the Overworld linking down into a subterranean cavern (ADR-076).
+    /// </summary>
+    CaveEntrance = 27,
+
+    /// <summary>
+    /// Subterranean timber-and-stone ladder shaft climbing back to the Overworld cave entrance (ADR-076).
+    /// </summary>
+    CaveExit = 28
 }

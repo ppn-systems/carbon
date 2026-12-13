@@ -237,6 +237,10 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             // Never mutate shared dependencies.Creatures.Spawning — clone with an unbounded safe zone for TownHub.
             creatureContent = creatureContent with { Spawning = creatureContent.Spawning.WithSafeZoneRadius(1_000_000f) };
         }
+        else if (this.WorldKind == WorldKind.Dungeon)
+        {
+            creatureContent = creatureContent with { Spawning = creatureContent.Spawning.ForDungeon() };
+        }
         _creatureCatalog = creatureContent.Catalog;
         _monsterIdByArchetype = BuildMonsterIdByArchetype(_creatureCatalog);
         _creatures = RegisterCreatureSystems(_simulation, creatureContent, _chunkWorld, _entropy, this.TileSize, new ServerAttackEffects(this), () => _statusEffects!.Catalog);
@@ -1185,8 +1189,46 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             }
 
             _ = _persistence.TryGetPending(_players.Values, charId, out snapshot);
+            _persistence.DiscardPending(charId);
             return snapshot is not null;
         }
+    }
+
+    /// <summary>Flags the player bound to <paramref name="connectionId"/> dirty so an immediate cross-world transfer flush persists their new zone (ADR-050, ADR-076).</summary>
+    public void MarkPlayerDirtyForTransfer(ulong connectionId)
+    {
+        lock (_gate)
+        {
+            if (_players.TryGetByConnection(connectionId, out PlayerState? state))
+            {
+                this.MarkCharacterDirtyLocked(state, inventoryChanged: false);
+            }
+        }
+    }
+
+    /// <summary>Checks whether <paramref name="tileX"/>, <paramref name="tileY"/> is a valid cave portal in this world.</summary>
+    public bool TryResolveCavePortalAt(int tileX, int tileY, out Carbon.Maps.Caverns.CaveEntranceSite site)
+    {
+        Carbon.Maps.Caverns.CaveEntranceResolver? caves = _generator switch
+        {
+            ProceduralWorldGenerator surface => surface.Caves,
+            CavernWorldGenerator cavern => cavern.Caves,
+            _ => null,
+        };
+
+        if (caves is not null)
+        {
+            (int cx, int cy) = Carbon.Maps.Caverns.CaveEntranceResolver.CellOfTile(tileX, tileY);
+            Carbon.Maps.Caverns.CaveEntranceSite candidate = caves.GetCell(cx, cy);
+            if (candidate.Exists && candidate.TileX == tileX && candidate.TileY == tileY)
+            {
+                site = candidate;
+                return true;
+            }
+        }
+
+        site = default;
+        return false;
     }
 
     /// <summary>Checks whether the player bound to <paramref name="connectionId"/> stands within interaction reach of <paramref name="tileX"/>, <paramref name="tileY"/>.</summary>
@@ -1435,15 +1477,18 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
     private (IWorldGenerator Generator, ChunkWorld2D ChunkWorld) InitializeGeneratorAndWorld(StructureCatalog structures)
     {
         bool isHandCraftedHub = string.Equals(this.GeneratorKind, "skyhaven", StringComparison.OrdinalIgnoreCase);
+        bool isCavern = string.Equals(this.GeneratorKind, "cavern", StringComparison.OrdinalIgnoreCase);
         IWorldGenerator generator = isHandCraftedHub
             ? new SkyhavenGenerator(this.WorldSeed, this.Frequency, this.TileSize, structures)
-            : new ProceduralWorldGenerator(this.WorldSeed, structures: structures);
+            : isCavern
+                ? new CavernWorldGenerator(this.WorldSeed, this.Frequency, this.TileSize, structures)
+                : new ProceduralWorldGenerator(this.WorldSeed, structures: structures);
         ChunkWorld2D chunkWorld = new(generator, this.TileSize, this.Frequency);
         if (isHandCraftedHub)
         {
             SkyhavenLayout.MaterializeSkyhaven(chunkWorld, structures);
         }
-        else
+        else if (this.WorldKind == WorldKind.Overworld)
         {
             SkyhavenLayout.MaterializeOverworldSpawnBalloon(chunkWorld, structures, chunkWorld.SpawnTile);
         }

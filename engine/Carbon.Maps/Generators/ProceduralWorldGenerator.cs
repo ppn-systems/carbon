@@ -3,6 +3,7 @@
 using System;
 using System.Collections.Generic;
 using Carbon.Maps.Building.Structures;
+using Carbon.Maps.Caverns;
 using Carbon.Maps.Data;
 using Carbon.Maps.Generators.Stages;
 using Carbon.Maps.Landmarks;
@@ -23,7 +24,7 @@ public sealed class ProceduralWorldGenerator : IWorldGenerator
     /// Bump it whenever any change alters generated output (the golden-hash test fails), so a client running
     /// a different generator refuses to play instead of silently desyncing.
     /// </summary>
-    public const ushort GeneratorVersion = 1;
+    public const ushort GeneratorVersion = 2;
 
     /// <summary>
     /// Default macro-scale spatial frequency producing expansive continental biomes (wavelength ~1250 tiles).
@@ -39,6 +40,7 @@ public sealed class ProceduralWorldGenerator : IWorldGenerator
     private readonly ulong _seed;
     private readonly RiverNetwork _rivers;
     private readonly PointOfInterestResolver _landmarks;
+    private readonly CaveEntranceResolver _caves;
     private readonly Lazy<(int X, int Y)> _spawn;
     private readonly ITileStage[] _tileStages;
     private readonly IChunkStage[] _chunkStages;
@@ -59,6 +61,9 @@ public sealed class ProceduralWorldGenerator : IWorldGenerator
 
     /// <summary>Gets the resolver that places villages and shrines.</summary>
     public PointOfInterestResolver Landmarks => _landmarks;
+
+    /// <summary>Gets the resolver that places Overworld cave entrances (ADR-076).</summary>
+    public CaveEntranceResolver Caves => _caves;
 
     /// <summary>Gets the world spawn tile: the nearest dry LushPlains tile to the origin.</summary>
     public (int X, int Y) SpawnTile => _spawn.Value;
@@ -105,6 +110,7 @@ public sealed class ProceduralWorldGenerator : IWorldGenerator
         ElevationStage elevation = new(seed, settings.Frequency);
         _rivers = new RiverNetwork(seed, elevation);
         _landmarks = new PointOfInterestResolver(seed, this, _rivers, this.Structures);
+        _caves = new CaveEntranceResolver(seed, this, _rivers, _landmarks);
         _spawn = new Lazy<(int X, int Y)>(() => SpawnLocator.Locate(this, settings.Frequency));
 
         List<ITileStage> tileStages = [elevation, new ClimateStage(seed), new HydrologyStage(seed, _rivers), new BiomeStage(seed)];
@@ -116,7 +122,7 @@ public sealed class ProceduralWorldGenerator : IWorldGenerator
         List<IChunkStage> chunkStages =
         [
             new LandmarkStage(_landmarks),
-            new PropStage(seed, _landmarks, elevation),
+            new PropStage(seed, _landmarks, elevation, _caves),
             new SpawnClearingStage(_spawn),
         ];
         if (extraChunkStages != null)

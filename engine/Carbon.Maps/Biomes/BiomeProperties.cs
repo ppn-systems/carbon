@@ -58,7 +58,10 @@ public readonly record struct BiomeProperties(
         new(BiomeKind.BlossomWoods, IsSolid: false, MoveSpeedMultiplier: 1.0f, ColorRgba: 0x488C64FF),
 
         // SkyAbyss: Deep azure sky-void surrounding floating sky citadels (0x2563EBFF)
-        new(BiomeKind.SkyAbyss, IsSolid: true, MoveSpeedMultiplier: 0.0f, ColorRgba: 0x2563EBFF)
+        new(BiomeKind.SkyAbyss, IsSolid: true, MoveSpeedMultiplier: 0.0f, ColorRgba: 0x2563EBFF),
+
+        // Cavern: Subterranean slate stone floor; solid rock walls are marked per tile (ADR-076)
+        new(BiomeKind.Cavern, IsSolid: false, MoveSpeedMultiplier: 1.0f, ColorRgba: 0x2A2E38FF)
     ];
 
     /// <summary>

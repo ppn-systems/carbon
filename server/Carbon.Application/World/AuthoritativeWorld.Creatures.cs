@@ -57,7 +57,11 @@ public sealed partial class AuthoritativeWorld
             simulation,
             content.Catalog,
             content.Spawning,
-            new ChunkWorldSpawnSurface(chunkWorld, content.Spawning.VillageSafeMarginTiles, content.Spawning.CampfireSafeMarginTiles),
+            new ChunkWorldSpawnSurface(
+                chunkWorld,
+                content.Spawning.VillageSafeMarginTiles,
+                content.Spawning.CampfireSafeMarginTiles,
+                content.Spawning.Dungeon?.ExitSafeMarginTiles ?? 8),
             chunkWorld.SpawnWorldPosition,
             entropy,
             effects,
