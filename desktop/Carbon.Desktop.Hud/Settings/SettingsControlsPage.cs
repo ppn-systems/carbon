@@ -35,9 +35,11 @@ internal static class SettingsControlsPage
 
     private static void DrawKeycapColumn(SpriteBatch spriteBatch, NineSliceUiSkin skin, float colX, float oy, float keyW, int rowCount)
     {
+        float step = rowCount > 12 ? 28f : ControlsRowStep;
+        float capH = rowCount > 12 ? 22f : 24f;
         for (int i = 0; i < rowCount; i++)
         {
-            RectangleF cap = new(colX, oy + ControlsFirstRowY + (i * ControlsRowStep), keyW, 24f);
+            RectangleF cap = new(colX, oy + ControlsFirstRowY + (i * step), keyW, capH);
             skin.DrawInset(spriteBatch, in cap, UiPalette.SlotFill, UiPalette.BorderSubtle);
         }
     }
@@ -53,11 +55,13 @@ internal static class SettingsControlsPage
         ReadOnlySpan<ControlBinding> rows)
     {
         float actionX = colX + keyW + 10f;
+        float step = rows.Length > 12 ? 28f : ControlsRowStep;
+        float capH = rows.Length > 12 ? 22f : 24f;
         Span<char> scratch = stackalloc char[256];
         for (int i = 0; i < rows.Length; i++)
         {
-            float y = oy + ControlsFirstRowY + (i * ControlsRowStep);
-            RectangleF cap = new(colX, y, keyW, 24f);
+            float y = oy + ControlsFirstRowY + (i * step);
+            RectangleF cap = new(colX, y, keyW, capH);
             NineSliceUiSkin.DrawCenteredTruncatedText(
                 spriteBatch,
                 font,

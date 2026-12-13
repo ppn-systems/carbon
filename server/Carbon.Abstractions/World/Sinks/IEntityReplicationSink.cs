@@ -38,5 +38,6 @@ public interface IEntityReplicationSink
         ushort level,
         float maxHealth = 0f,
         byte weaponEnchantLines = 0,
-        ArmorVfxSnapshot armorFx = default);
+        ArmorVfxSnapshot armorFx = default,
+        ushort equippedTitleId = 0);
 }

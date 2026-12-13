@@ -2230,7 +2230,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
             this.SlotFreshness.Add((connectionId, slotIndex, itemId, freshnessSeconds));
         }
 
-        public void SendEntityEquipmentChanged(ReadOnlySpan<ulong> recipientConnectionIds, ulong entityNetworkId, ushort headId, ushort chestId, ushort legsId, ushort feetId, ushort weaponId, byte weaponUpgrade, ushort level, float maxHealth = 0f, byte weaponEnchantLines = 0, ArmorVfxSnapshot armorFx = default)
+        public void SendEntityEquipmentChanged(ReadOnlySpan<ulong> recipientConnectionIds, ulong entityNetworkId, ushort headId, ushort chestId, ushort legsId, ushort feetId, ushort weaponId, byte weaponUpgrade, ushort level, float maxHealth = 0f, byte weaponEnchantLines = 0, ArmorVfxSnapshot armorFx = default, ushort equippedTitleId = 0)
         {
             this.EquipmentChanges.Add((entityNetworkId, chestId, weaponId, level));
             this.ArmorFxChanges.Add((entityNetworkId, armorFx));

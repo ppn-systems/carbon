@@ -9,6 +9,8 @@ using System.Threading.Tasks;
 using Carbon.Abstractions.Configuration;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.World;
+using Carbon.Abstractions.World.Codex;
+using Carbon.Abstractions.World.Commerce;
 using Carbon.Application.Bounties;
 using Carbon.Application.World.FastTravel;
 using Carbon.Combat.Statuses.Config;
@@ -30,7 +32,6 @@ using Carbon.Survival.Config;
 using Carbon.Survival.Food;
 using Carbon.Survival.Stamina;
 using Carbon.Abstractions.World.Snapshots;
-using Carbon.Abstractions.World.Commerce;
 using Carbon.Maps.Props.Growth;
 using Carbon.Abstractions.World.Admin;
 using Carbon.Progression.Skills;
@@ -52,8 +53,10 @@ public sealed class WorldDirectory : IAuthoritativeWorld, IWorldZoneTransferServ
     private readonly WorldDirectoryStorageRouter _storageRouter;
     private readonly WorldDirectoryPlayerTradeRouter _playerTradeRouter;
     private readonly WorldDirectoryBountyRouter _bountyRouter;
+    private readonly WorldDirectoryCodexRouter _codexRouter;
     private readonly WorldFastTravelRouter _fastTravelRouter;
     private readonly BountyService? _sharedBounties;
+    private readonly ConcurrentDictionary<Guid, CharacterCodexRecord> _sharedCodexCache = new();
     private readonly Carbon.Creatures.Definitions.MonsterCatalog? _sharedCreatureCatalog;
     private readonly string _defaultWorldId;
     private readonly IReadOnlyList<string> _worldIds;
@@ -106,9 +109,12 @@ public sealed class WorldDirectory : IAuthoritativeWorld, IWorldZoneTransferServ
                 continue;
             }
 
-            AuthoritativeWorldDependencies deps = _sharedBounties is not null
-                ? allDeps[i] with { SharedBountyService = _sharedBounties }
-                : allDeps[i];
+            AuthoritativeWorldDependencies deps = allDeps[i] with { SharedCodexCache = _sharedCodexCache };
+            if (_sharedBounties is not null)
+            {
+                deps = deps with { SharedBountyService = _sharedBounties };
+            }
+
             AuthoritativeWorld world = new(deps);
             orderedWorlds[i] = world;
             if (world.CaveResolver is { } resolver)
@@ -132,6 +138,7 @@ public sealed class WorldDirectory : IAuthoritativeWorld, IWorldZoneTransferServ
             {
                 SharedBountyService = _sharedBounties,
                 SharedCaveResolver = sharedCaves,
+                SharedCodexCache = _sharedCodexCache,
             };
             orderedWorlds[i] = new AuthoritativeWorld(deps);
         }
@@ -165,6 +172,7 @@ public sealed class WorldDirectory : IAuthoritativeWorld, IWorldZoneTransferServ
         _storageRouter = new WorldDirectoryStorageRouter(this);
         _playerTradeRouter = new WorldDirectoryPlayerTradeRouter(this);
         _bountyRouter = new WorldDirectoryBountyRouter(this);
+        _codexRouter = new WorldDirectoryCodexRouter(this);
     }
 
     /// <summary>
@@ -285,6 +293,9 @@ public sealed class WorldDirectory : IAuthoritativeWorld, IWorldZoneTransferServ
 
     /// <inheritdoc/>
     public IWorldBountyService Bounties => _bountyRouter;
+
+    /// <inheritdoc/>
+    public IWorldCodexService Codex => _codexRouter;
 
     /// <summary>Initializes chunk deltas and build permissions across all worlds.</summary>
     public async Task InitializeAllFromStoreAsync(CancellationToken ct = default)
@@ -1015,5 +1026,16 @@ public sealed class WorldDirectory : IAuthoritativeWorld, IWorldZoneTransferServ
             int tileY,
             CancellationToken ct = default) =>
             directory.ResolveForConnection(connectionId).Bounties.SubmitBountyActionAsync(connectionId, action, slotIndex, tileX, tileY, ct);
+    }
+
+    private sealed class WorldDirectoryCodexRouter(WorldDirectory directory) : IWorldCodexService
+    {
+        public ValueTask<WorldCodexOutcome> SubmitCodexActionAsync(
+            ulong connectionId,
+            CodexActionKind action,
+            byte slotIndex,
+            ushort targetId,
+            CancellationToken ct = default) =>
+            directory.ResolveForConnection(connectionId).Codex.SubmitCodexActionAsync(connectionId, action, slotIndex, targetId, ct);
     }
 }

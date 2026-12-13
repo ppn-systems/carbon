@@ -6,6 +6,7 @@ using Carbon.Contracts.Entities;
 using Carbon.Desktop.Abstractions.Chat;
 using Carbon.Desktop.Abstractions.Social;
 using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Abstractions.World.Codex;
 using Carbon.Desktop.Abstractions.World.PlayerTrade;
 using Carbon.Desktop.Hud.Character;
 using Carbon.Desktop.Hud.Chat;
@@ -240,6 +241,49 @@ public sealed class HudInput
         }
 
         _state.ShowWorldMapModal = true;
+    }
+
+    /// <summary>Opens the Codex &amp; Cosmetic Wardrobe modal and requests a fresh server snapshot (ADR-079).</summary>
+    public void OpenCodexModal(ICodexSession actions)
+    {
+        ArgumentNullException.ThrowIfNull(actions);
+        _state.CloseAllModals();
+        _state.Codex.ResetScrolls();
+        _state.ShowCodexModal = true;
+        _ = actions.TryQuery();
+    }
+
+    /// <summary>Processes mouse clicks inside the Codex &amp; Cosmetic Wardrobe modal.</summary>
+    public bool HandleCodexClick(IWorldReadModel world, ICodexSession actions, Vector2 mousePos, bool leftClickPressed, int viewportWidth, int viewportHeight)
+    {
+        ArgumentNullException.ThrowIfNull(world);
+        ArgumentNullException.ThrowIfNull(actions);
+        if (!_state.IsVisible || !_state.ShowCodexModal || !leftClickPressed || viewportWidth <= 0 || viewportHeight <= 0)
+        {
+            return false;
+        }
+
+        (mousePos, viewportWidth, viewportHeight) = this.ToCanvas(mousePos, viewportWidth, viewportHeight);
+        if (!_modalDispatch.CodexModal.HandleClick(mousePos, _state.Codex, world, actions, viewportWidth, viewportHeight))
+        {
+            _state.ShowCodexModal = false;
+            return false;
+        }
+
+        return true;
+    }
+
+    /// <summary>Handles mouse-wheel scrolling inside the Codex &amp; Cosmetic Wardrobe modal.</summary>
+    public bool HandleCodexScroll(IWorldReadModel world, int delta, Vector2 mousePos, int viewportWidth, int viewportHeight)
+    {
+        ArgumentNullException.ThrowIfNull(world);
+        if (!_state.IsVisible || !_state.ShowCodexModal || viewportWidth <= 0 || viewportHeight <= 0)
+        {
+            return false;
+        }
+
+        (mousePos, viewportWidth, viewportHeight) = this.ToCanvas(mousePos, viewportWidth, viewportHeight);
+        return _modalDispatch.CodexModal.HandleScroll(delta, mousePos, _state.Codex, world, viewportWidth, viewportHeight);
     }
 
     /// <summary>Processes mouse clicks and drag-panning inside the World Map modal.</summary>

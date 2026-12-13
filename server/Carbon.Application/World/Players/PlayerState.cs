@@ -4,6 +4,7 @@ using System;
 using System.Numerics;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.World;
+using Carbon.Application.World.Codex;
 using Carbon.Application.World.Construction;
 using Carbon.Contracts.Entities;
 using Carbon.Economy.Currency;
@@ -96,6 +97,11 @@ internal sealed class PlayerState(
     public bool IsStatsDirty { get; set; }
     public int LastStreamedChunkX { get; set; } = int.MinValue;
     public int LastStreamedChunkY { get; set; } = int.MinValue;
+    public int LastCodexTileX { get; set; } = int.MinValue;
+    public int LastCodexTileY { get; set; } = int.MinValue;
+
+    /// <summary>Gets the player's Bestiary, World Atlas, Item Compendium, and Cosmetic Wardrobe state (ADR-079).</summary>
+    public PlayerCodexState Codex { get; } = new();
     /// <summary>Gets or sets whether this session is temporarily invulnerable via <c>/god</c> (ephemeral, ADR-065).</summary>
     public bool IsGodMode { get; set; }
 

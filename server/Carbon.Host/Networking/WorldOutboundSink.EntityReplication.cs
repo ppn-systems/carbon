@@ -97,11 +97,12 @@ internal sealed partial class WorldOutboundSink
         ushort level,
         float maxHealth = 0f,
         byte weaponEnchantLines = 0,
-        ArmorVfxSnapshot armorFx = default)
+        ArmorVfxSnapshot armorFx = default,
+        ushort equippedTitleId = 0)
     {
         if (this.TryCollectStreamTargets(recipientConnectionIds, out List<IConnection>? targets))
         {
-            _ = DispatchEquipmentChangedAsync(targets!, entityNetworkId, headId, chestId, legsId, feetId, weaponId, weaponUpgrade, level, maxHealth, weaponEnchantLines, armorFx, _logger);
+            _ = DispatchEquipmentChangedAsync(targets!, entityNetworkId, headId, chestId, legsId, feetId, weaponId, weaponUpgrade, level, maxHealth, weaponEnchantLines, armorFx, equippedTitleId, _logger);
         }
     }
 
@@ -144,6 +145,7 @@ internal sealed partial class WorldOutboundSink
         float maxHealth,
         byte weaponEnchantLines,
         ArmorVfxSnapshot armorFx,
+        ushort equippedTitleId,
         ILogger logger)
     {
         try
@@ -161,6 +163,7 @@ internal sealed partial class WorldOutboundSink
             pkt.MaxHealth = maxHealth;
             pkt.WeaponEnchantLines = weaponEnchantLines;
             FillArmorFx(pkt, in armorFx);
+            pkt.EquippedTitleId = equippedTitleId;
             await BroadcastToTargetsAsync(targets, pkt, nameof(EntityEquipmentChanged), logger).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
@@ -212,6 +215,7 @@ internal sealed partial class WorldOutboundSink
             ArmorVfxSnapshot spawnFx = spawn.ArmorFx;
             FillArmorFx(pkt, in spawnFx);
             pkt.VisualEffects = spawn.VisualEffects;
+            pkt.EquippedTitleId = spawn.EquippedTitleId;
 
             await SendStreamAsync(connection, pkt).ConfigureAwait(false);
         }

@@ -69,6 +69,8 @@ public sealed partial class MultiplayerSession : IGameplayPacketTransport
         tcpSubs.Add(tcp.On<FurnaceStatus>(_furnace.OnStatus));
         tcpSubs.Add(tcp.On<ChestStatus>(_chest.OnStatus));
         tcpSubs.Add(tcp.On<BountyStatusSync>(_bounties.OnStatus));
+        tcpSubs.Add(tcp.On<CodexStatusSync>(_codex.OnStatus));
+        tcpSubs.Add(tcp.On<CodexProgressSync>(_codex.OnProgress));
         tcpSubs.Add(tcp.On<PlayerTradeInvite>(_playerTrade.OnInvite));
         tcpSubs.Add(tcp.On<PlayerTradeStatus>(_playerTrade.OnStatus));
         tcpSubs.Add(tcp.On<ChatMessage>(_chat.OnChatMessage));

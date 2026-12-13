@@ -129,6 +129,7 @@ public sealed class DesktopInputControllerTests
             (ControlBindings.Demolish, f => f.DemolishStructurePressed),
             (ControlBindings.Social, f => f.ToggleSocialPressed),
             (ControlBindings.Map, f => f.ToggleMinimapPressed),
+            (ControlBindings.Codex, f => f.ToggleCodexPressed),
             (ControlBindings.HideHud, f => f.ToggleHudPressed),
             (ControlBindings.Screenshot, f => f.ScreenshotPressed),
             (ControlBindings.Menu, f => f.EscapePressed),

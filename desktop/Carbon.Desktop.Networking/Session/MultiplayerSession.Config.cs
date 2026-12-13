@@ -64,6 +64,9 @@ public sealed partial class MultiplayerSession
     /// <inheritdoc/>
     public SyncedSkillCatalog Skills => _skills;
 
+    /// <inheritdoc/>
+    public SyncedMonsterCatalog Monsters => _monsters;
+
     /// <summary>Waits until the config of the current server connection is verified.</summary>
     public Task<ConfigCatalog> WaitForGameConfigAsync(CancellationToken ct = default) => _config.WaitForGameConfigAsync(ct);
 
@@ -88,6 +91,7 @@ public sealed partial class MultiplayerSession
         }
         _ = _stamina.Config.Apply(catalog);
         _ = _races.Apply(catalog);
+        _ = _monsters.Apply(catalog);
         _ = _skills.Apply(catalog);
         _ = _npcs.Apply(catalog);
         _ = _structures.Apply(catalog);

@@ -25,9 +25,11 @@ using Carbon.Desktop.Abstractions.World.PlayerTrade;
 using Carbon.Desktop.Abstractions.World.Smelting;
 using Carbon.Desktop.Abstractions.World.Storage;
 using Carbon.Desktop.Abstractions.World.Bounties;
+using Carbon.Desktop.Abstractions.World.Codex;
 using Carbon.Desktop.Abstractions.World.Trading;
 using Carbon.Desktop.Networking.Bounties;
 using Carbon.Desktop.Networking.Chat;
+using Carbon.Desktop.Networking.Codex;
 using Carbon.Desktop.Networking.Social;
 using Carbon.Desktop.Networking.Commerce;
 using Carbon.Desktop.Networking.Crafting;
@@ -76,6 +78,7 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
     private readonly SyncedProgressionConfig _progression = new();
     private readonly SyncedRaceCatalog _races = new();
     private readonly SyncedSkillCatalog _skills = new();
+    private readonly SyncedMonsterCatalog _monsters = new();
     private readonly SyncedNpcCatalog _npcs = new();
     private readonly EntityNameKeys _entityNames;
     private readonly ChunkDeltaRequests _chunkRequests = new();
@@ -96,6 +99,7 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
     private readonly FurnaceSession _furnace;
     private readonly ChestSession _chest;
     private readonly BountySession _bounties;
+    private readonly CodexSession _codex;
     private readonly PlayerTradeSession _playerTrade;
 
     private readonly ChatSession _chat;
@@ -194,6 +198,12 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
     public IBountySession Bounties => _bounties;
 
     /// <inheritdoc/>
+    public CodexView Codex => _codex.CurrentView;
+
+    /// <inheritdoc/>
+    public ICodexSession CodexActions => _codex;
+
+    /// <inheritdoc/>
     public IPlayerTradeSession PlayerTrade => _playerTrade;
 
     /// <inheritdoc/>
@@ -232,6 +242,7 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
         _furnace = new FurnaceSession(() => this.IsReady ? _connection.Tcp : null);
         _chest = new ChestSession(() => this.IsReady ? _connection.Tcp : null);
         _bounties = new BountySession(() => this.IsReady ? _connection.Tcp : null);
+        _codex = new CodexSession(() => this.IsReady ? _connection.Tcp : null, _monsters, this.OnCodexTitleUnlocked);
         _chat = new ChatSession(() => this.IsReady ? _connection.Tcp : null);
         _social = new SocialSession(() => this.IsReady ? _connection.Tcp : null);
         _commands = new GameplayCommandSender(this);
@@ -736,7 +747,23 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
             s.SpawnAgeSeconds,
             s.WeaponEnchantLines,
             s.ArmorFx,
-            s.VisualEffects);
+            s.VisualEffects,
+            s.EquippedTitleId);
+    }
+
+    private void OnCodexTitleUnlocked(ushort titleId)
+    {
+        string key = CodexTitleKeys.GetNameKey(titleId);
+        if (string.IsNullOrEmpty(key))
+        {
+            return;
+        }
+
+        string titleName = GameText.Get(key);
+        lock (_world.Gate)
+        {
+            _hudNotifications.Add(HudNotice.Info(GameText.Format("codex.title_unlocked_toast", new TextArg("title", titleName))));
+        }
     }
 
     /// <inheritdoc/>

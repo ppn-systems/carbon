@@ -43,6 +43,7 @@ namespace Carbon.Desktop.Abstractions.World;
 /// <param name="ArmorFx">Forge level and packed enchant glow of each worn armour piece of a player (ADR-055).</param>
 /// <param name="WeaponEnchantLines">Packed <c>EnchantGlow</c> (line count and dominant category) of the equipped weapon or loot drop, for its enchant aura.</param>
 /// <param name="VisualEffects">Replicated status effects and rare spawn traits (ADR-067).</param>
+/// <param name="EquippedTitleId">Equipped Codex title ID (<c>0</c> = none, <c>1..12</c> = title ID, ADR-079).</param>
 public readonly record struct RemoteEntityView(
     ulong NetworkId,
     EntityKind Kind,
@@ -76,4 +77,5 @@ public readonly record struct RemoteEntityView(
     float SpawnAgeSeconds = float.PositiveInfinity,
     byte WeaponEnchantLines = 0,
     ArmorVfx ArmorFx = default,
-    ActorVisualEffectMask VisualEffects = ActorVisualEffectMask.None);
+    ActorVisualEffectMask VisualEffects = ActorVisualEffectMask.None,
+    ushort EquippedTitleId = 0);

@@ -56,6 +56,9 @@ internal sealed class RemoteEntityState
 
     /// <summary>Gets or sets the replicated status effects and rare spawn traits (ADR-067).</summary>
     public ActorVisualEffectMask VisualEffects { get; set; }
+
+    /// <summary>Gets or sets the replicated Codex title ID (<c>0</c> = none, <c>1..12</c> = title ID, ADR-079).</summary>
+    public ushort EquippedTitleId { get; set; }
     public LootCurrency LootCurrency { get; init; }
     public ulong LootOwnerNetworkId { get; init; }
     public float LootProtectionRemaining { get; set; }
@@ -116,6 +119,7 @@ internal sealed class RemoteEntityState
         WeaponEnchantLines = pkt.WeaponEnchantLines,
         ArmorFx = ArmorFxOf(pkt.HeadUpgradeLevel, pkt.HeadEnchantGlow, pkt.ChestUpgradeLevel, pkt.ChestEnchantGlow, pkt.LegsUpgradeLevel, pkt.LegsEnchantGlow, pkt.FeetUpgradeLevel, pkt.FeetEnchantGlow),
         VisualEffects = (ActorVisualEffectMask)pkt.VisualEffects,
+        EquippedTitleId = pkt.EquippedTitleId,
         LootCurrency = pkt.LootCurrency,
         LootOwnerNetworkId = pkt.LootOwnerNetworkId,
         LootProtectionRemaining = pkt.LootProtectionMs / 1000f,
@@ -133,6 +137,7 @@ internal sealed class RemoteEntityState
         this.WeaponUpgradeLevel = pkt.WeaponUpgradeLevel;
         this.WeaponEnchantLines = pkt.WeaponEnchantLines;
         this.ArmorFx = ArmorFxOf(pkt.HeadUpgradeLevel, pkt.HeadEnchantGlow, pkt.ChestUpgradeLevel, pkt.ChestEnchantGlow, pkt.LegsUpgradeLevel, pkt.LegsEnchantGlow, pkt.FeetUpgradeLevel, pkt.FeetEnchantGlow);
+        this.EquippedTitleId = pkt.EquippedTitleId;
         this.Level = Math.Max((ushort)1, pkt.Level);
         if (pkt.MaxHealth > 0f)
         {

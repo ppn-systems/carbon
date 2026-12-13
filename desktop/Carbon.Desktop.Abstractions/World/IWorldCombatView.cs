@@ -24,6 +24,11 @@ public interface IWorldCombatView
     /// <summary>Gets the session's server-synced skill book registry (<c>skills.json</c>, ADR-069).</summary>
     SyncedSkillCatalog Skills { get; }
 
+    /// <summary>Gets the session's server-synced monster definitions (<c>monsters.json</c>, ADR-079).</summary>
+    SyncedMonsterCatalog Monsters => s_emptyMonsters;
+
+    private static readonly SyncedMonsterCatalog s_emptyMonsters = new();
+
     /// <summary>Gets the local player's ECS entity handle.</summary>
     Entity LocalPlayer { get; }
 

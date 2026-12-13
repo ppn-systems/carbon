@@ -309,6 +309,28 @@ public sealed class PostgresSchemaMigrator : ISchemaMigrator
             """,
             ct).ConfigureAwait(false);
 
+        // ADR-079: Per-character Codex, Bestiary kills, discovered biomes/items, and Cosmetic Wardrobe.
+        await ApplyDdlMigrationAsync(
+            conn,
+            tx,
+            "0033_character_codex",
+            """
+            CREATE TABLE IF NOT EXISTS character_codex (
+                character_id          UUID        NOT NULL PRIMARY KEY,
+                kills_blob            BYTEA       NOT NULL,
+                discovered_biome_mask BIGINT      NOT NULL DEFAULT 0,
+                discovered_items_blob BYTEA       NOT NULL,
+                unlocked_title_mask   BIGINT      NOT NULL DEFAULT 0,
+                cosmetic_head_id      INTEGER     NOT NULL DEFAULT 0,
+                cosmetic_chest_id     INTEGER     NOT NULL DEFAULT 0,
+                cosmetic_legs_id      INTEGER     NOT NULL DEFAULT 0,
+                cosmetic_feet_id      INTEGER     NOT NULL DEFAULT 0,
+                equipped_title_id     INTEGER     NOT NULL DEFAULT 0,
+                updated_at_utc        TIMESTAMPTZ NOT NULL
+            );
+            """,
+            ct).ConfigureAwait(false);
+
         await tx.CommitAsync(ct).ConfigureAwait(false);
     }
 

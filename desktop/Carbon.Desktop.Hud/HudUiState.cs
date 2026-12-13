@@ -12,6 +12,7 @@ using Carbon.Desktop.Abstractions.World.Storage;
 using Carbon.Desktop.Abstractions.World.Trading;
 using Carbon.Desktop.Hud.Character;
 using Carbon.Desktop.Hud.Chat;
+using Carbon.Desktop.Hud.Codex;
 using Carbon.Desktop.Hud.Social;
 using Carbon.Desktop.Hud.Repair;
 using Carbon.Desktop.Abstractions.Hud;
@@ -32,7 +33,7 @@ public sealed class HudUiState
     private static readonly HudModalKind[] s_drawPriority =
     [
         HudModalKind.Settings, HudModalKind.Player, HudModalKind.Trade, HudModalKind.Repair,
-        HudModalKind.Furnace, HudModalKind.Chest, HudModalKind.PlayerTrade, HudModalKind.Forge, HudModalKind.Social, HudModalKind.BountyBoard, HudModalKind.WorldMap,
+        HudModalKind.Furnace, HudModalKind.Chest, HudModalKind.PlayerTrade, HudModalKind.Forge, HudModalKind.Social, HudModalKind.BountyBoard, HudModalKind.Codex, HudModalKind.WorldMap,
     ];
 
     private readonly List<SkillDefinition> _skillScratch = new(8);
@@ -102,6 +103,16 @@ public sealed class HudUiState
         get => this.IsOpen(HudModalKind.BountyBoard);
         set => this.SetOpen(HudModalKind.BountyBoard, value);
     }
+
+    /// <summary>Gets or sets whether the Codex &amp; Cosmetic Wardrobe modal is open (ADR-079).</summary>
+    public bool ShowCodexModal
+    {
+        get => this.IsOpen(HudModalKind.Codex);
+        set => this.SetOpen(HudModalKind.Codex, value);
+    }
+
+    /// <summary>Gets the Codex &amp; Cosmetic Wardrobe UI state (ADR-079).</summary>
+    public CodexModalState Codex { get; } = new();
 
     /// <summary>Gets or sets the tile coordinates of the currently inspected Bounty Board.</summary>
     public (int TileX, int TileY) BountyBoardTile { get; set; }
@@ -299,6 +310,7 @@ public sealed class HudUiState
         or HudModalKind.Furnace
         or HudModalKind.Chest
         or HudModalKind.BountyBoard
+        or HudModalKind.Codex
         or HudModalKind.PlayerTrade => (_openModals & Bit(kind)) != 0,
         HudModalKind.None or _ => false,
     };
@@ -428,6 +440,7 @@ public sealed class HudUiState
         this.ShowSettingsModal = false;
         this.ShowWorldMapModal = false;
         this.ShowBountyBoardModal = false;
+        this.ShowCodexModal = false;
         this.WorldMap.OnClosed();
         this.Social.Close();
         this.Trader = null;
@@ -463,6 +476,7 @@ public sealed class HudUiState
         this.ShowForgeModal = false;
         this.ShowWorldMapModal = false;
         this.ShowBountyBoardModal = false;
+        this.ShowCodexModal = false;
         this.WorldMap.OnClosed();
         this.Social.Close();
         this.Trader = null;

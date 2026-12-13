@@ -127,6 +127,7 @@ public sealed partial class AuthoritativeWorld
 
             int dayNumber = Math.Max(1, _environment.ComputeDayNumber(_currentTick, this.TickRate));
             _worldBounties.OnMonsterKilledLocked(attacker, meta.ArchetypeId, dayNumber);
+            _codex.RecordMonsterKillLocked(attacker, meta.ArchetypeId);
             this.MarkCharacterDirtyLocked(attacker, inventoryChanged: false);
         }
     }
@@ -366,6 +367,8 @@ public sealed partial class AuthoritativeWorld
         }
 
         public bool TryRequestHomeRecall(PlayerState state) => owner.QueueHomeRecallLocked(state);
+
+        public void RecordItemDiscovered(PlayerState state, uint itemId) => owner._codex.RecordItemDiscoveredLocked(state, itemId);
 
         public void ApplySkillSelfStatus(PlayerState state, SkillDefinition skill, in SkillSpec spec)
         {

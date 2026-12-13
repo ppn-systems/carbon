@@ -410,6 +410,7 @@ internal sealed class PlayerActionService
 
         _ = state.Inventory.TryConsumeOne(state.Session.SelectedHotbarSlot, out ItemSlot updatedSlot);
         _outbound.Pending.SlotChanges.Add(new OutboundSlotChange(state.Session.ConnectionId, state.Session.SelectedHotbarSlot, updatedSlot));
+        _host.RecordItemDiscovered(state, def.Id);
         _host.MarkCharacterDirty(state, inventoryChanged: true);
         return true;
     }
@@ -499,6 +500,7 @@ internal sealed class PlayerActionService
 
         this.StartCooldown(state.Entity, ConsumableAbilityId, (uint)Math.Max(15, (int)MathF.Round(_tickRate * 0.75f)));
         _outbound.Pending.SlotChanges.Add(new OutboundSlotChange(state.Session.ConnectionId, state.Session.SelectedHotbarSlot, updatedSlot));
+        _host.RecordItemDiscovered(state, def.Id);
         _host.MarkCharacterDirty(state, inventoryChanged: true);
 
         if (_simulation.Entities.HasTransform(state.Entity))

@@ -10,6 +10,7 @@ using Carbon.Desktop.Abstractions.World.Trading;
 using Carbon.Desktop.Ui.Fonts;
 using Carbon.Desktop.Hud.Bounties;
 using Carbon.Desktop.Hud.Character;
+using Carbon.Desktop.Hud.Codex;
 using Carbon.Desktop.Hud.Crafting;
 using Carbon.Desktop.Hud.Inventory;
 using Carbon.Desktop.Hud.Minimap;
@@ -53,18 +54,21 @@ internal sealed class HudModalDispatcher(
     // Close-button priority, highest first. Settings and the player window close through their own chrome.
     private static readonly HudModalKind[] s_closePriority =
     [
-        HudModalKind.Forge, HudModalKind.Trade, HudModalKind.Repair, HudModalKind.Furnace, HudModalKind.Chest, HudModalKind.BountyBoard, HudModalKind.PlayerTrade, HudModalKind.Social, HudModalKind.WorldMap,
+        HudModalKind.Forge, HudModalKind.Trade, HudModalKind.Repair, HudModalKind.Furnace, HudModalKind.Chest, HudModalKind.BountyBoard, HudModalKind.Codex, HudModalKind.PlayerTrade, HudModalKind.Social, HudModalKind.WorldMap,
     ];
 
     // Contains-point priority, highest first.
     private static readonly HudModalKind[] s_containsPriority =
     [
         HudModalKind.WorldMap, HudModalKind.Settings, HudModalKind.Player, HudModalKind.Forge,
-        HudModalKind.Trade, HudModalKind.Repair, HudModalKind.Furnace, HudModalKind.Chest, HudModalKind.BountyBoard, HudModalKind.PlayerTrade, HudModalKind.Social,
+        HudModalKind.Trade, HudModalKind.Repair, HudModalKind.Furnace, HudModalKind.Chest, HudModalKind.BountyBoard, HudModalKind.Codex, HudModalKind.PlayerTrade, HudModalKind.Social,
     ];
 
     private readonly PlayerTradeModalWidget _playerTradeWidget = new();
     private readonly BountyBoardModalWidget _bountyModal = new();
+    private readonly CodexModalWidget _codexModal = new();
+
+    internal CodexModalWidget CodexModal => _codexModal;
 
     public bool TryHitTestCloseButton(HudUiState state, Vector2 mousePos, int viewportWidth, int viewportHeight)
     {
@@ -108,6 +112,8 @@ internal sealed class HudModalDispatcher(
                     (float ox, float oy) = BountyBoardLayout.Origin(viewportWidth, viewportHeight);
                     return BountyBoardLayout.CloseRect(ox, oy).Contains(mousePos);
                 }
+            case HudModalKind.Codex:
+                return CodexModalLayout.HitClose(mousePos, viewportWidth, viewportHeight);
             case HudModalKind.None:
             case HudModalKind.Settings:
             case HudModalKind.Player:
@@ -137,6 +143,7 @@ internal sealed class HudModalDispatcher(
             HudModalKind.PlayerTrade => PlayerTradeLayout.Contains(mousePos, viewportWidth, viewportHeight),
             HudModalKind.Social => SocialModalLayout.ContainsPoint(mousePos, viewportWidth, viewportHeight),
             HudModalKind.BountyBoard => BountyBoardLayout.Contains(mousePos, viewportWidth, viewportHeight),
+            HudModalKind.Codex => CodexModalLayout.Contains(mousePos, viewportWidth, viewportHeight),
             HudModalKind.None or _ => false,
         };
 
@@ -242,6 +249,11 @@ internal sealed class HudModalDispatcher(
             case HudModalKind.BountyBoard:
                 DrawScrim(geometryBatch, in backdropProj, viewportWidth, viewportHeight, Dim(138, state));
                 _bountyModal.Render(spriteBatch, geometryBatch, uiSkin, hudFont, screenProj, world, viewportWidth, viewportHeight, mouseScreenPos);
+                break;
+
+            case HudModalKind.Codex:
+                DrawScrim(geometryBatch, in backdropProj, viewportWidth, viewportHeight, Dim(138, state));
+                _codexModal.Render(spriteBatch, geometryBatch, uiSkin, hudFont, screenProj, world, art, state.Codex, viewportWidth, viewportHeight, mouseScreenPos, animTime);
                 break;
 
             case HudModalKind.PlayerTrade:

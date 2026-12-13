@@ -254,6 +254,10 @@ internal sealed class WorldModalInputRouter(
         {
             _ = hud.Input.HandleWorldMapScroll(-scrollSlotDelta, mouseScreenPosition, windowWidth, windowHeight);
         }
+        else if (hudState.ShowCodexModal)
+        {
+            _ = hud.Input.HandleCodexScroll(session, scrollSlotDelta, mouseScreenPosition, windowWidth, windowHeight);
+        }
         else if (hudState.ShowSocialModal)
         {
             _ = hud.Input.HandleSocialScroll(scrollSlotDelta, mouseScreenPosition, windowWidth, windowHeight);

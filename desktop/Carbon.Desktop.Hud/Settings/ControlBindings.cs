@@ -77,6 +77,9 @@ public static class ControlBindings
     /// <summary>The map binding.</summary>
     public static readonly ControlBinding Map = new(Key.M, "settings.key.map", "settings.action.map");
 
+    /// <summary>The codex &amp; wardrobe binding (ADR-079).</summary>
+    public static readonly ControlBinding Codex = new(Key.J, "settings.key.codex", "settings.action.codex");
+
     /// <summary>The hide hud binding.</summary>
     public static readonly ControlBinding HideHud = new(Key.F1, "settings.key.hide_hud", "settings.action.hide_hud");
 
@@ -90,7 +93,7 @@ public static class ControlBindings
         [Move, Sprint, Jump, Attack, SelectSlot, LockTarget, Interact, Harvest, Door, Drop, Rest, Chat];
 
     private static readonly ControlBinding[] s_menus =
-        [Inventory, Craft, Forge, Repair, Build, Rotate, Demolish, Social, Map, HideHud, Screenshot, Menu];
+        [Inventory, Craft, Forge, Repair, Build, Rotate, Demolish, Social, Map, Codex, HideHud, Screenshot, Menu];
 
     /// <summary>Gets the left column of the Controls page: moving, fighting and acting in the world.</summary>
     public static ReadOnlySpan<ControlBinding> Gameplay => s_gameplay;

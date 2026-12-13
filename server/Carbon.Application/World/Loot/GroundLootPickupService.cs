@@ -26,6 +26,7 @@ internal sealed class GroundLootPickupService
     private readonly Func<ulong> _currentTick;
     private readonly OutboundTickBuffer _outbound;
     private readonly Action<PlayerState> _markInventoryDirty;
+    private readonly Action<PlayerState, uint>? _onItemPickedUp;
     private readonly List<ulong> _pickupScratch = new(32);
 
     public GroundLootPickupService(
@@ -34,7 +35,8 @@ internal sealed class GroundLootPickupService
         Func<ItemRules> itemRules,
         Func<ulong> currentTick,
         OutboundTickBuffer outbound,
-        Action<PlayerState> markInventoryDirty)
+        Action<PlayerState> markInventoryDirty,
+        Action<PlayerState, uint>? onItemPickedUp = null)
     {
         _simulation = simulation ?? throw new ArgumentNullException(nameof(simulation));
         _groundLoot = groundLoot ?? throw new ArgumentNullException(nameof(groundLoot));
@@ -42,6 +44,7 @@ internal sealed class GroundLootPickupService
         _currentTick = currentTick ?? throw new ArgumentNullException(nameof(currentTick));
         _outbound = outbound ?? throw new ArgumentNullException(nameof(outbound));
         _markInventoryDirty = markInventoryDirty ?? throw new ArgumentNullException(nameof(markInventoryDirty));
+        _onItemPickedUp = onItemPickedUp;
     }
 
     /// <summary>Picks up every ground-loot stack within auto-pickup range of <paramref name="playerPos"/> that fits.</summary>
@@ -111,6 +114,7 @@ internal sealed class GroundLootPickupService
         }
 
         _markInventoryDirty(state);
+        _onItemPickedUp?.Invoke(state, metaItem.ItemId);
         _groundLoot.ApplyPickup(lootNetId, lootEnt, lootPos, in meta, remainder);
         return true;
     }

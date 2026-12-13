@@ -8,6 +8,7 @@ using System.Runtime.InteropServices;
 using Carbon.Contracts.Entities;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Abstractions.World.Codex;
 using Carbon.Desktop.Rendering.Atmospherics;
 using Carbon.Desktop.Rendering.Camera;
 using Carbon.Desktop.Rendering.Feedback;
@@ -51,6 +52,7 @@ internal sealed class WorldEntityOverlayRenderer
         public MonsterRank Rank;
         public EntityKind Kind;
         public bool IsNearForge;
+        public ushort EquippedTitleId;
     }
 
     public void DrawGeometry(
@@ -200,7 +202,24 @@ internal sealed class WorldEntityOverlayRenderer
                 float pillX = MathF.Floor(screenPt.X - (pillW * 0.5f));
                 float pillY = showBar ? barTopY - 21f : MathF.Floor(screenPt.Y - 19f);
                 batch.FillRectangle(new RectangleF(pillX, pillY, pillW, 18f), new ColorRgba(10, 13, 20, 185));
+
+                if (r.Kind == EntityKind.Player && TryGetTitleLabel(r.EquippedTitleId, out string titleBadge))
+                {
+                    float tw = font.MeasureString(titleBadge, TextLayoutOptions.Default, 1f).Width + 10f;
+                    float tx = MathF.Floor(screenPt.X - (tw * 0.5f));
+                    batch.FillRectangle(new RectangleF(tx, pillY - 17f, tw, 16f), new ColorRgba(14, 16, 26, 175));
+                }
             }
+        }
+
+        if (TryGetTitleLabel(world.Codex.EquippedTitleId, out string localTitleBadge))
+        {
+            Vector2 localCrown = playerPos - new Vector2(0f, 34f);
+            Vector2 localScreen = cameraRig.Camera.WorldToScreen(in localCrown);
+            float tw = font.MeasureString(localTitleBadge, TextLayoutOptions.Default, 1f).Width + 10f;
+            batch.FillRectangle(
+                new RectangleF(MathF.Floor(localScreen.X - (tw * 0.5f)), MathF.Floor(localScreen.Y - 16f), tw, 16f),
+                new ColorRgba(14, 16, 26, 175));
         }
     }
 
@@ -276,6 +295,22 @@ internal sealed class WorldEntityOverlayRenderer
             float labelWidth = this.GetDisplayTitleLayout(in r, distSq, world, nameFont, out string displayName);
             Vector2 labelPos = new(MathF.Floor(screenPt.X - (labelWidth * 0.5f)), nameY);
             spriteBatch.DrawOutlinedString(nameFont, displayName, labelPos, labelColor, outline, 1, 1f);
+
+            if (r.Kind == EntityKind.Player && TryGetTitleLabel(r.EquippedTitleId, out string titleBadge))
+            {
+                float tw = font.MeasureString(titleBadge, TextLayoutOptions.Default, 1f).Width;
+                Vector2 tPos = new(MathF.Floor(screenPt.X - (tw * 0.5f)), nameY - 17f);
+                spriteBatch.DrawOutlinedString(font, titleBadge, tPos, new ColorRgba(251, 191, 36, 255), outline, 1, 1f);
+            }
+        }
+
+        if (TryGetTitleLabel(world.Codex.EquippedTitleId, out string localTitleBadge))
+        {
+            Vector2 localCrown = playerPos - new Vector2(0f, 34f);
+            Vector2 localScreen = cameraRig.Camera.WorldToScreen(in localCrown);
+            float tw = font.MeasureString(localTitleBadge, TextLayoutOptions.Default, 1f).Width;
+            Vector2 tPos = new(MathF.Floor(localScreen.X - (tw * 0.5f)), MathF.Floor(localScreen.Y - 15f));
+            spriteBatch.DrawOutlinedString(font, localTitleBadge, tPos, new ColorRgba(251, 191, 36, 255), outline, 1, 1f);
         }
 
         if (!showCombatNumbers)
@@ -389,6 +424,7 @@ internal sealed class WorldEntityOverlayRenderer
             entry.Level == r.Level &&
             entry.Rank == r.Rank &&
             entry.IsNearForge == isNearForge &&
+            entry.EquippedTitleId == r.EquippedTitleId &&
             string.Equals(entry.RawName, r.Name, StringComparison.Ordinal) &&
             string.Equals(entry.GuildTag, tag, StringComparison.Ordinal))
         {
@@ -418,6 +454,7 @@ internal sealed class WorldEntityOverlayRenderer
             Rank = r.Rank,
             Kind = r.Kind,
             IsNearForge = isNearForge,
+            EquippedTitleId = r.EquippedTitleId,
         };
         displayName = formatted;
         return width;
@@ -449,6 +486,25 @@ internal sealed class WorldEntityOverlayRenderer
 
         // ADR-060: a guild member's tag goes before the name.
         return tag.Length > 0 ? $"[{tag}] {title}" : title;
+    }
+
+    private static bool TryGetTitleLabel(ushort titleId, out string label)
+    {
+        if (titleId == 0)
+        {
+            label = string.Empty;
+            return false;
+        }
+
+        string key = CodexTitleKeys.GetNameKey(titleId);
+        if (!string.IsNullOrEmpty(key) && GameText.Current.TryGet(key, out string localized))
+        {
+            label = $"<{localized}>";
+            return true;
+        }
+
+        label = string.Empty;
+        return false;
     }
 
     /// <summary>

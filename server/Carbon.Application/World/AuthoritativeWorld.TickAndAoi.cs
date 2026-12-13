@@ -190,8 +190,17 @@ public sealed partial class AuthoritativeWorld
                 }
 
                 Vector2 obsPos = _simulation.Entities.GetTransform(observer.Entity).Position;
-                int obsChunkX = Chunk2D.ToChunkCoord((int)MathF.Floor(obsPos.X / this.TileSize));
-                int obsChunkY = Chunk2D.ToChunkCoord((int)MathF.Floor(obsPos.Y / this.TileSize));
+                int obsTileX = (int)MathF.Floor(obsPos.X / this.TileSize);
+                int obsTileY = (int)MathF.Floor(obsPos.Y / this.TileSize);
+                if (observer.LastCodexTileX != obsTileX || observer.LastCodexTileY != obsTileY)
+                {
+                    observer.LastCodexTileX = obsTileX;
+                    observer.LastCodexTileY = obsTileY;
+                    _codex.RecordBiomeLocked(observer, _chunkWorld.GetTileAtWorld(obsTileX, obsTileY).Biome);
+                }
+
+                int obsChunkX = Chunk2D.ToChunkCoord(obsTileX);
+                int obsChunkY = Chunk2D.ToChunkCoord(obsTileY);
                 if (observer.LastStreamedChunkX != obsChunkX || observer.LastStreamedChunkY != obsChunkY)
                 {
                     observer.LastStreamedChunkX = obsChunkX;
@@ -517,6 +526,15 @@ public sealed partial class AuthoritativeWorld
         try
         {
             await _worldBounties.FlushDirtyAsync(ct).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            (failures ??= []).Add(ex);
+        }
+
+        try
+        {
+            await _codex.FlushDirtyAsync(ct).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {

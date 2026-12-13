@@ -7,6 +7,7 @@ using Carbon.Contracts.Entities;
 using Carbon.Desktop.Abstractions.Chat;
 using Carbon.Desktop.Abstractions.Social;
 using Carbon.Desktop.Abstractions.World.Bounties;
+using Carbon.Desktop.Abstractions.World.Codex;
 using Carbon.Desktop.Abstractions.World.Interaction;
 using Carbon.Desktop.Abstractions.World.PlayerTrade;
 using Carbon.Desktop.Abstractions.World.Smelting;
@@ -45,6 +46,9 @@ public interface IGameplayController
 
     /// <summary>Gets daily bounty board commands (ADR-077).</summary>
     IBountySession Bounties { get; }
+
+    /// <summary>Gets Codex &amp; Cosmetic Wardrobe commands (ADR-079).</summary>
+    ICodexSession CodexActions { get; }
 
     /// <summary>Gets player-to-player trade (ADR-059).</summary>
     IPlayerTradeSession PlayerTrade { get; }

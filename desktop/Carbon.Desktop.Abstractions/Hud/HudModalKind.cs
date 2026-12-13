@@ -40,4 +40,7 @@ public enum HudModalKind
 
     /// <summary>The Daily Bounty Board modal (ADR-077).</summary>
     BountyBoard,
+
+    /// <summary>The Codex &amp; Cosmetic Wardrobe modal (ADR-079).</summary>
+    Codex,
 }

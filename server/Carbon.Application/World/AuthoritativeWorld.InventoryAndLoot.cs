@@ -203,6 +203,7 @@ public sealed partial class AuthoritativeWorld
                 int craftTy = (int)MathF.Floor(playerPos.Y / this.TileSize);
                 float xpScale = RoomRoleClassifier.Classify(_chunkWorld.Buildings, craftTx, craftTy).Role == RoomRole.Workshop ? 1.25f : 1f;
                 this.GrantExperienceLocked(state, (uint)MathF.Round(15 * crafted * xpScale), out _);
+                _codex.RecordItemDiscoveredLocked(state, recipe.Output.ItemId);
                 this.MarkCharacterDirtyLocked(state, inventoryChanged: true);
                 walletChanged = state.Wallet.Sequence != sequenceBefore;
                 gold = state.Wallet.Gold;

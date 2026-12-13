@@ -88,4 +88,8 @@ public sealed partial class EntityEquipmentChanged : PacketBase<EntityEquipmentC
     /// <summary>Packed <c>EnchantGlow</c> of the worn feet armour piece, for its enchant aura on other players (ADR-055).</summary>
     [SerializeOrder(17)]
     public byte FeetEnchantGlow { get; set; }
+
+    /// <summary>Equipped Codex title ID (<c>0</c> = none, <c>1..12</c> = title ID, ADR-079).</summary>
+    [SerializeOrder(18)]
+    public ushort EquippedTitleId { get; set; }
 }

@@ -163,4 +163,15 @@ public static class ItemOpCode
 
     /// <summary>S2C: the player's daily bounty board contracts and progress.</summary>
     public const ushort BountyStatus = 0x40E4;
+
+    // ── Codex & cosmetic wardrobe (0x40E8–0x40EF, ADR-079) ─────────────────
+
+    /// <summary>C2S: query codex state, equip/hide a cosmetic armor slot, or equip an unlocked title.</summary>
+    public const ushort CodexAction = 0x40E8;
+
+    /// <summary>S2C: full character codex, unlocked Tier-3 drops, and wardrobe snapshot.</summary>
+    public const ushort CodexStatus = 0x40EC;
+
+    /// <summary>S2C: scalar-only live progress delta (kill, biome, or item discovery) and optional newly unlocked title.</summary>
+    public const ushort CodexProgress = 0x40ED;
 }

@@ -212,5 +212,18 @@ internal sealed class GameplayHotkeyRouter
                 _state.ShowSocialModal = true;
             }
         }
+
+        if (input.ToggleCodexPressed)
+        {
+            if (_state.ShowCodexModal)
+            {
+                _state.ShowCodexModal = false;
+            }
+            else
+            {
+                _inventoryInput.ResetDragState();
+                _hud.Input.OpenCodexModal(_session.CodexActions);
+            }
+        }
     }
 }
