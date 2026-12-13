@@ -293,7 +293,17 @@ internal sealed class SubstituteWorldSession : IWorldSession
 
     global::System.Boolean global::Carbon.Desktop.Abstractions.World.IGameplayController.TryToggleRest() => this.Inner.TryToggleRest();
 
+    global::System.Boolean global::Carbon.Desktop.Abstractions.World.IWorldCombatView.IsLocalPlayerCreative => this.Inner.IsLocalPlayerCreative;
+
+    global::System.Boolean global::Carbon.Desktop.Abstractions.World.IWorldCombatView.IsLocalPlayerCreativeFlying => this.Inner.IsLocalPlayerCreativeFlying;
+
+    global::System.Boolean global::Carbon.Desktop.Abstractions.World.IWorldInventoryView.IsCreativeBuildMode => this.Inner.IsCreativeBuildMode;
+
     global::System.Boolean global::Carbon.Desktop.Abstractions.World.IGameplayController.TryRequestRespawn(global::Carbon.Contracts.Entities.RespawnMode mode) => this.Inner.TryRequestRespawn(mode);
+
+    global::System.Boolean global::Carbon.Desktop.Abstractions.World.IGameplayController.TryCreativeSpawnItem(global::System.UInt16 itemId, global::System.UInt16 quantity, global::System.UInt16 targetSlot, global::Carbon.Contracts.Items.CreativeInventoryOp operation) => this.Inner.TryCreativeSpawnItem(itemId, quantity, targetSlot, operation);
+
+    global::System.Boolean global::Carbon.Desktop.Abstractions.World.IGameplayController.TrySetCreativeFlight(global::System.Boolean isFlying) => this.Inner.TrySetCreativeFlight(isFlying);
 
     global::Carbon.Configuration.Catalog.ConfigCatalog? global::Carbon.Desktop.Abstractions.Configuration.IGameConfigSource.GameConfig => this.Inner.GameConfig;
 

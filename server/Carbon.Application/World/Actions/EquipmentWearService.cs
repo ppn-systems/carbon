@@ -35,6 +35,12 @@ internal sealed class EquipmentWearService(
         float loss,
         out ItemSlot updatedSlot)
     {
+        if (state.IsCreative)
+        {
+            updatedSlot = activeSlot;
+            return false;
+        }
+
         DurabilityWearOutcome wear = DurabilityWear.Apply(_itemRules(), in activeSlot, loss);
         updatedSlot = wear.Slot;
         if (!wear.Changed)
@@ -61,6 +67,11 @@ internal sealed class EquipmentWearService(
     /// </summary>
     public void WearArmor(PlayerState victim, float loss)
     {
+        if (victim.IsCreative)
+        {
+            return;
+        }
+
         bool anyBroke = false;
         bool anyChanged = false;
         ItemRules rules = _itemRules();

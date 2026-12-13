@@ -366,8 +366,26 @@ public sealed class HudUiState
     /// <summary>Gets the Social panel's state (ADR-060).</summary>
     public SocialModalState Social { get; } = new();
 
-    /// <summary>Gets whether the keyboard types text (Social input, map pin name, or chat line): movement and hotkeys are off.</summary>
-    public bool IsCapturingText => this.IsSocialInputCapturingText || this.IsWorldMapInputCapturingText || this.Chat.IsTyping;
+    /// <summary>Gets the Creative Mode item catalog state (ADR-078).</summary>
+    internal Inventory.CreativeCatalogState CreativeCatalog { get; } = new();
+
+    /// <summary>Gets or sets whether the local player is currently in Creative Mode (ADR-078).</summary>
+    public bool IsCreativeMode { get; set; }
+
+    /// <summary>Gets whether the keyboard types text (Social input, map pin name, Creative search, or chat line): movement and hotkeys are off.</summary>
+    public bool IsCapturingText =>
+        this.IsSocialInputCapturingText ||
+        this.IsWorldMapInputCapturingText ||
+        this.IsCreativeSearchCapturingText ||
+        this.Chat.IsTyping;
+
+    /// <summary>Gets whether the Creative Mode catalog search input currently captures keyboard text.</summary>
+    public bool IsCreativeSearchCapturingText =>
+        this.ShowPlayerModal &&
+        this.ActivePlayerTab == PlayerModalTab.Inventory &&
+        this.IsCreativeMode &&
+        !this.CreativeCatalog.IsCollapsed &&
+        this.CreativeCatalog.SearchInput.IsFocused;
 
     /// <summary>Gets whether the Social modal currently captures text input.</summary>
     public bool IsSocialInputCapturingText => !this.IsSingleplayer && this.Social.IsCapturingText;
@@ -400,6 +418,8 @@ public sealed class HudUiState
             this.ReturnToInventoryOnClose = false;
             this.Trader = null;
             this.CarriedInventorySlot = -1;
+            this.CreativeCatalog.SearchInput.IsFocused = false;
+            this.CreativeCatalog.ClearCarried();
             return true;
         }
 

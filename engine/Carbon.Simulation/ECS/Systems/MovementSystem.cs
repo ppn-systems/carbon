@@ -158,7 +158,7 @@ public static class MovementSystem
             linearVelocity *= factor;
         }
 
-        if (worldPhysics is not null && hasCollider && !collider.IsTrigger && collider.Kind != ColliderKind.None)
+        if (worldPhysics is not null && hasCollider && !collider.IsTrigger && collider.Kind != ColliderKind.None && collider.Mask != 0U)
         {
             float extent = collider.Kind == ColliderKind.Circle
                 ? collider.Radius

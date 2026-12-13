@@ -454,6 +454,8 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
         Vector2? mouseScreenPos = mouseWindowPos is { } mouseWindow ? _resources.UiScale.ToCanvas(mouseWindow) : null;
 
         _animTime += frameDt;
+        _state.IsCreativeMode = world.IsLocalPlayerCreative;
+        _state.CreativeCatalog.SearchInput.Step(frameDt);
         _forgeModal.Update(frameDt, world);
         _toasts.Step(frameDt);
         _worldEventBanner.Update(world.AuthoritativeNightEvent, world.AuthoritativeNightEventPhase, frameDt);

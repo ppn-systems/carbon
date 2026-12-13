@@ -527,6 +527,18 @@ internal sealed class BuildPaletteWidget
         float rightEdge = strip.Right - 8f;
         float minLeft = strip.X + 14f + font.MeasureString(title, TextLayoutOptions.Default, 0.84f).Width;
 
+        if (inventory.IsCreativeBuildMode)
+        {
+            string freeLabel = GameText.Get("creative.free_build");
+            float freeW = font.MeasureString(freeLabel, TextLayoutOptions.Default, 0.82f).Width;
+            if (rightEdge - freeW >= minLeft)
+            {
+                spriteBatch.DrawOutlinedString(font, freeLabel, new Vector2(rightEdge - freeW, textY), s_readyText, outline, 1, 0.82f);
+            }
+
+            return;
+        }
+
         int costCount = Math.Min(def.Cost.Count, _costLabels.Length);
         for (int c = costCount - 1; c >= 0; c--)
         {
@@ -580,8 +592,8 @@ internal sealed class BuildPaletteWidget
                 _hoveredStructure = def.Type;
             }
 
-            _cardHasHammer[i] = inventory.Items.Rules.HasBuildToolForTier(slots, def.ToolTier);
-            _cardHasMaterials[i] = HasAllMaterials(inventory, slots, def.Cost);
+            _cardHasHammer[i] = inventory.IsCreativeBuildMode || inventory.Items.Rules.HasBuildToolForTier(slots, def.ToolTier);
+            _cardHasMaterials[i] = inventory.IsCreativeBuildMode || HasAllMaterials(inventory, slots, def.Cost);
         }
 
         StructureKind inspectedType = _hoveredStructure != StructureKind.None

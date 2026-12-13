@@ -61,4 +61,10 @@ public static class CommandFeedbackTokens
 
     /// <summary>None/cleared token for inactive night events.</summary>
     public const string None = "none";
+
+    /// <summary>Survival game mode token (ADR-078).</summary>
+    public const string Survival = "survival";
+
+    /// <summary>Creative game mode token (ADR-078).</summary>
+    public const string Creative = "creative";
 }

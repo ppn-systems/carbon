@@ -105,7 +105,7 @@ internal sealed class ConstructionService
     /// Builds the <see cref="BuildActor"/> for a player: its owner id (from <paramref name="characterId"/>), its tile and
     /// the best tool tier it carries. Fails when the player entity is gone.
     /// </summary>
-    public bool TryCreateActor(Entity entity, Guid characterId, ReadOnlySpan<ItemSlot> inventory, out BuildActor actor)
+    public bool TryCreateActor(Entity entity, Guid characterId, ReadOnlySpan<ItemSlot> inventory, out BuildActor actor, bool isCreative = false)
     {
         if (!_simulation.Entities.IsAlive(entity) || !_simulation.Entities.HasTransform(entity))
         {
@@ -114,7 +114,7 @@ internal sealed class ConstructionService
         }
 
         Vector2 pos = _simulation.Entities.GetTransform(entity).Position;
-        byte toolTier = _itemRules().GetBestBuildToolTier(inventory);
+        byte toolTier = isCreative ? byte.MaxValue : _itemRules().GetBestBuildToolTier(inventory);
 
         actor = new BuildActor(
             OwnerIdOf(characterId),
@@ -122,6 +122,77 @@ internal sealed class ConstructionService
             (int)MathF.Floor(pos.Y / _tileSize),
             toolTier);
         return true;
+    }
+
+    /// <summary>Places and completes a structure instantaneously without consuming materials (Creative Mode, ADR-078).</summary>
+    public BuildMutationOutcome PlaceCreativeInstant(
+        in BuildActor actor,
+        int tileX,
+        int tileY,
+        StructureKind type,
+        StructureRotation rotation)
+    {
+        BuildMutationOutcome placed = _building.PlaceBlueprint(actor, tileX, tileY, type, rotation);
+        if (!placed.IsSuccess)
+        {
+            return placed;
+        }
+
+        _ = _building.DeliverMaterials(actor, CreativeMaterialSource.Instance, placed.AnchorX, placed.AnchorY);
+        BuildMutationOutcome completed = _building.ApplyConstructionWork(actor, placed.AnchorX, placed.AnchorY, 999999f);
+        BuildMutationOutcome finalResult = completed.IsSuccess ? completed : placed;
+        this.MarkFootprintDirty(finalResult);
+        this.QueueFootprintStructureChanges(finalResult);
+        if (completed.Stage == ConstructionStage.Complete)
+        {
+            this.QueueConstructionChange(finalResult.AnchorX, finalResult.AnchorY, type, rotation, ConstructionStage.Removed, finalResult.Width, finalResult.Height, 1f, isDeconstruction: false);
+            _onStructureCompleted?.Invoke(finalResult.AnchorX, finalResult.AnchorY, type);
+        }
+
+        return finalResult;
+    }
+
+    /// <summary>Immediately cancels a blueprint or removes a completed structure with zero ground drops (Creative Mode, ADR-078).</summary>
+    public BuildMutationOutcome DemolishCreativeInstant(in BuildActor actor, BuildJob job, int tileX, int tileY)
+    {
+        BuildMutationOutcome result;
+        if (_building.Ledger.TryGetSiteAt(tileX, tileY, out int anchorX, out int anchorY, out ConstructionSite site))
+        {
+            StructureKind siteType = site.Type;
+            result = _building.CancelBlueprint(actor, tileX, tileY, CreativeMaterialSource.Instance);
+            if (result.IsSuccess)
+            {
+                this.QueueConstructionChange(anchorX, anchorY, siteType, StructureRotation.North, ConstructionStage.Removed, result.Width, result.Height, 0f, isDeconstruction: false);
+                if (job.IsConstructing(anchorX, anchorY))
+                {
+                    job.Kind = BuildJobKind.None;
+                }
+            }
+        }
+        else
+        {
+            result = _building.ApplyDeconstructionWork(actor, tileX, tileY, 999999f, CreativeMaterialSource.Instance);
+            if (result.IsSuccess)
+            {
+                this.QueueFootprintStructureChanges(result);
+                if (result.Stage == ConstructionStage.Removed)
+                {
+                    this.NotifyFootprintRemoved(in result);
+                }
+
+                if (job.Kind != BuildJobKind.None && job.TileX == result.AnchorX && job.TileY == result.AnchorY)
+                {
+                    job.Kind = BuildJobKind.None;
+                }
+            }
+        }
+
+        if (result.IsSuccess)
+        {
+            this.MarkFootprintDirty(result);
+        }
+
+        return result;
     }
 
     /// <summary>Places a blueprint, makes it the builder's job (or queues it behind an active build job) and delivers carried materials.</summary>
@@ -357,10 +428,11 @@ internal sealed class ConstructionService
     /// Damages a structure by a player's tool strike and drops a fraction of its materials when it is destroyed.
     /// Village (faction-owned) structures are refused (<see cref="BuildOutcomeCode.ProtectedSettlement"/>).
     /// </summary>
-    public BuildOutcomeCode DamageStructure(int tileX, int tileY, float damage)
+    public BuildOutcomeCode DamageStructure(int tileX, int tileY, float damage, bool dropRefund = true)
     {
         _groundDrops.Position = new Vector2((tileX + 0.5f) * _tileSize, (tileY + 0.5f) * _tileSize);
-        BuildMutationOutcome result = _building.ApplyPlayerDamage(attackerId: 0UL, tileX, tileY, damage, _groundDrops);
+        IMaterialSink sink = dropRefund ? _groundDrops : NoOpMaterialSink.Instance;
+        BuildMutationOutcome result = _building.ApplyPlayerDamage(attackerId: 0UL, tileX, tileY, damage, sink);
         if (result.IsSuccess)
         {
             this.MarkFootprintDirty(result);
@@ -670,6 +742,28 @@ internal sealed class ConstructionService
             {
                 spawnGroundLoot(this.Position, new ItemSlot(id, quantity));
             }
+        }
+    }
+
+    private sealed class NoOpMaterialSink : IMaterialSink
+    {
+        public static readonly NoOpMaterialSink Instance = new();
+
+        public void Add(string itemId, int quantity)
+        {
+        }
+    }
+
+    private sealed class CreativeMaterialSource : IMaterialSource
+    {
+        public static readonly CreativeMaterialSource Instance = new();
+
+        public int CountOf(string itemId) => int.MaxValue;
+
+        public int Take(string itemId, int quantity) => quantity;
+
+        public void Add(string itemId, int quantity)
+        {
         }
     }
 }

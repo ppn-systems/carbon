@@ -111,17 +111,18 @@ internal sealed class CharacterProgressionService
     public void RecomputeDerivedStats(PlayerState state)
     {
         ArgumentNullException.ThrowIfNull(state);
+        ushort effectiveLevel = state.IsCreative ? ushort.MaxValue : state.Level;
         DerivedCharacterStats stats = CharacterStatCalculator.Compute(
             _itemRules(),
             this.Config,
-            state.Level,
+            effectiveLevel,
             state.Inventory,
             state.Session.SelectedHotbarSlot,
             state.Progression,
             state.RaceModifiers);
         state.Stats = stats;
         ItemRules itemRules = _itemRules();
-        state.SetEnchants(EnchantProfile.Sum(itemRules, state.Inventory, state.Session.SelectedHotbarSlot, state.Level));
+        state.SetEnchants(EnchantProfile.Sum(itemRules, state.Inventory, state.Session.SelectedHotbarSlot, effectiveLevel));
         state.BlindnessWard = StatusEffects.StatusDurationWard.ResolveBlindnessReduction(
             state.Inventory,
             state.Session.SelectedHotbarSlot,
@@ -131,7 +132,7 @@ internal sealed class CharacterProgressionService
                 state.Session.SelectedHotbarSlot < state.Inventory.Capacity
                     ? state.Inventory.GetSlot(state.Session.SelectedHotbarSlot)
                     : ItemSlot.Empty,
-                state.Level) is { IsEmpty: false } held && _itemRules().Items.TryGet(held.ItemId, out ItemArchetype? heldDef)
+                effectiveLevel) is { IsEmpty: false } held && _itemRules().Items.TryGet(held.ItemId, out ItemArchetype? heldDef)
             ? heldDef.HarvestTier
             : (byte)0;
         if (state.Session.SelectedHarvestTier != heldTier)

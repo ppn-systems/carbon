@@ -128,6 +128,12 @@ public sealed partial class HostRuntimeOptions : ConfigurationLoader
     public bool Singleplayer { get; set; }
 
     /// <summary>
+    /// Gets or sets the default game mode configured for the active singleplayer world (<c>CARBON_SINGLEPLAYER_DEFAULT_GAMEMODE</c>, ADR-078).
+    /// </summary>
+    [ConfiguredIgnore("Owned by singleplayer world.ini and CARBON_SINGLEPLAYER_DEFAULT_GAMEMODE.")]
+    public Carbon.Contracts.Common.GameMode SingleplayerDefaultGameMode { get; set; } = Carbon.Contracts.Common.GameMode.Survival;
+
+    /// <summary>
     /// Gets or sets the per-launch secret (<c>CARBON_SINGLEPLAYER_SECRET</c>) authenticating the local singleplayer client (ADR-064).
     /// Never persisted on disk.
     /// </summary>
@@ -334,6 +340,18 @@ public sealed partial class HostRuntimeOptions : ConfigurationLoader
             copy.SingleplayerAllowCheats = false;
         }
 
+        string? rawDefaultGameMode = readEnv("CARBON_SINGLEPLAYER_DEFAULT_GAMEMODE")?.Trim();
+        if (string.Equals(rawDefaultGameMode, "creative", StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(rawDefaultGameMode, "1", StringComparison.Ordinal))
+        {
+            copy.SingleplayerDefaultGameMode = Carbon.Contracts.Common.GameMode.Creative;
+        }
+        else if (string.Equals(rawDefaultGameMode, "survival", StringComparison.OrdinalIgnoreCase) ||
+                 string.Equals(rawDefaultGameMode, "0", StringComparison.Ordinal))
+        {
+            copy.SingleplayerDefaultGameMode = Carbon.Contracts.Common.GameMode.Survival;
+        }
+
         if (copy.Singleplayer)
         {
             ApplySingleplayerConstraints(copy);
@@ -341,6 +359,7 @@ public sealed partial class HostRuntimeOptions : ConfigurationLoader
         else
         {
             copy.SingleplayerAllowCheats = false;
+            copy.SingleplayerDefaultGameMode = Carbon.Contracts.Common.GameMode.Survival;
         }
 
         ValidateAndNormalize(copy);
@@ -362,6 +381,7 @@ public sealed partial class HostRuntimeOptions : ConfigurationLoader
         else
         {
             this.SingleplayerAllowCheats = false;
+            this.SingleplayerDefaultGameMode = Carbon.Contracts.Common.GameMode.Survival;
         }
 
         ValidateAndNormalize(this);

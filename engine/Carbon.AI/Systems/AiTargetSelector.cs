@@ -5,6 +5,7 @@ using System.Numerics;
 using Carbon.AI.Components;
 using Carbon.AI.Threat;
 using Carbon.Simulation.ECS;
+using Carbon.Simulation.ECS.Components;
 using Carbon.Simulation.World;
 
 namespace Carbon.AI.Systems;
@@ -60,6 +61,7 @@ internal sealed class AiTargetSelector
         target.IsValid &&
         entities.IsAlive(target) &&
         entities.HasTransform(target) &&
+        !entities.HasComponent<CreativeModeComponent>(target) &&
         (!entities.HasCollider(target) || !entities.GetCollider(target).IsTrigger) &&
         (!entities.HasHealth(target) || !entities.GetHealth(target).IsDead);
 

@@ -670,6 +670,7 @@ public sealed partial class MultiplayerSession : IGameplayPacketTransport
         {
             uint xpGain = _local.ApplyStatsSync(pkt);
             _stamina.SyncCurrent(pkt.CurrentStamina);
+            this.SyncLocalPlayerCreativePhysicsLocked();
 
             Vector2 localPos = _world.Simulation is not null && _world.Simulation.Entities.IsAlive(_localPlayer)
                 ? _world.Simulation.GetInterpolatedPosition(_localPlayer) + _visualOffset

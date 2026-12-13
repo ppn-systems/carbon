@@ -46,9 +46,13 @@ internal static class SettingsModalLayout
     internal static RectangleF GetOptionButtonRect(float ox, float oy, int row, int col) =>
         new(ox + 10f + (col * 328f), oy + 56f + (row * 54f), 312f, 44f);
 
-    /// <summary>Gets the singleplayer-only Allow Cheats toggle row across the bottom of the Options grid.</summary>
+    /// <summary>Gets the singleplayer-only Allow Cheats toggle tile on the bottom-left of the Options grid.</summary>
     internal static RectangleF GetLocalCheatsButtonRect(float ox, float oy) =>
-        new(ox + 10f, oy + 56f + (5 * 54f), 640f, 44f);
+        GetOptionButtonRect(ox, oy, 5, 0);
+
+    /// <summary>Gets the singleplayer-only Game Mode toggle tile on the bottom-right of the Options grid (ADR-078).</summary>
+    internal static RectangleF GetLocalGameModeButtonRect(float ox, float oy) =>
+        GetOptionButtonRect(ox, oy, 5, 1);
 
     internal static (float Ox, float Oy) OriginFor(float w, float h, int viewportWidth, int viewportHeight) =>
         (MathF.Floor((viewportWidth - w) * 0.5f), MathF.Floor((viewportHeight - h) * 0.5f));

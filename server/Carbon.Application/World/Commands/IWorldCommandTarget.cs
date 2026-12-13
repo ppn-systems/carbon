@@ -57,6 +57,12 @@ internal interface IWorldCommandTarget
 
     OpStatus TryRespawn(ulong connectionId, Carbon.Contracts.Entities.RespawnMode mode = Carbon.Contracts.Entities.RespawnMode.Sanctuary);
 
+    /// <summary>Spawns, sets, or clears inventory slots for a Creative Mode player (ADR-078).</summary>
+    OpStatus TryCreativeSpawnItem(ulong connectionId, ushort itemId, ushort quantity, ushort targetSlot, Carbon.Contracts.Items.CreativeInventoryOp operation);
+
+    /// <summary>Toggles flight / no-clip locomotion for a Creative Mode player (ADR-078).</summary>
+    OpStatus TrySetCreativeFlight(ulong connectionId, bool isFlying);
+
     /// <summary>Gets whether the connection's player is dead and waiting to respawn (ADR-031).</summary>
     bool IsPlayerDead(ulong connectionId);
 

@@ -459,6 +459,35 @@ public sealed class WorldDirectory : IAuthoritativeWorld, IWorldZoneTransferServ
         return target.SubmitAdminActionAsync(request, worldId: null, ct);
     }
 
+    /// <summary>Configures singleplayer cheat-lock and multiplayer RBAC policy across all hosted worlds (ADR-078).</summary>
+    public void ConfigureAccessPolicy(
+        bool singleplayerMode,
+        GameMode singleplayerDefaultGameMode,
+        Carbon.Abstractions.Permissions.ISingleplayerCheatsOverride? cheatsOverride,
+        Carbon.Abstractions.Permissions.IConnectionRoleTracker? roleTracker)
+    {
+        for (int i = 0; i < _worldList.Count; i++)
+        {
+            _worldList[i].ConfigureAccessPolicy(singleplayerMode, singleplayerDefaultGameMode, cheatsOverride, roleTracker);
+        }
+    }
+
+    /// <inheritdoc/>
+    public OpStatus EnforceSingleplayerGameModePolicy(bool allowCheats, GameMode defaultMode, GameMode? requestedMode = null)
+    {
+        OpStatus overall = OpStatus.Ok;
+        for (int i = 0; i < _worldList.Count; i++)
+        {
+            OpStatus res = _worldList[i].EnforceSingleplayerGameModePolicy(allowCheats, defaultMode, requestedMode);
+            if (res != OpStatus.Ok)
+            {
+                overall = res;
+            }
+        }
+
+        return overall;
+    }
+
     /// <inheritdoc/>
     public ValueTask<WorldTransferOutcome> SubmitAdminWorldTransferAsync(
         ulong connectionId,
@@ -718,6 +747,14 @@ public sealed class WorldDirectory : IAuthoritativeWorld, IWorldZoneTransferServ
     /// <inheritdoc/>
     public ValueTask<WorldMutationOutcome> SubmitDestroyInventoryItemAsync(ulong connectionId, ushort slotIndex, int quantity, ushort expectedItemId) =>
         this.ResolveForConnection(connectionId).SubmitDestroyInventoryItemAsync(connectionId, slotIndex, quantity, expectedItemId);
+
+    /// <inheritdoc/>
+    public ValueTask<WorldMutationOutcome> SubmitCreativeSpawnItemAsync(ulong connectionId, ushort itemId, ushort quantity, ushort targetSlot, CreativeInventoryOp operation) =>
+        this.ResolveForConnection(connectionId).SubmitCreativeSpawnItemAsync(connectionId, itemId, quantity, targetSlot, operation);
+
+    /// <inheritdoc/>
+    public ValueTask<WorldMutationOutcome> SubmitCreativeFlightAsync(ulong connectionId, bool isFlying) =>
+        this.ResolveForConnection(connectionId).SubmitCreativeFlightAsync(connectionId, isFlying);
 
     /// <inheritdoc/>
     public ValueTask<WorldMutationOutcome> SubmitUpgradeInventoryItemAsync(ulong connectionId, ushort slotIndex, ushort protectionItemId = 0) =>

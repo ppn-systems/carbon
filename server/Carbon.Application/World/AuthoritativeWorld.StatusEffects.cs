@@ -32,7 +32,7 @@ public sealed partial class AuthoritativeWorld
 
             if (_players.TryGetByEntity(_simulation, pulse.Target, out PlayerState? state))
             {
-                if (state.IsGodMode && !state.IsDead)
+                if ((state.IsGodMode || state.IsCreative) && !state.IsDead)
                 {
                     HealthComponent currentHp = _simulation.Entities.GetHealth(state.Entity);
                     _simulation.Entities.SetHealth(state.Entity, new HealthComponent(currentHp.Max, currentHp.Max));

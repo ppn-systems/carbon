@@ -122,7 +122,7 @@ public sealed partial class MultiplayerSession
             WorldPhysics = _world.ChunkWorld,
         };
         _localPlayer = _world.Simulation.SpawnNetworkEntity(_localNetworkId, initialPos, radius: 7f);
-        this.MakeLocalPlayerSwimmer();
+        this.SyncLocalPlayerCreativePhysicsLocked();
         _world.Simulation.Entities.SetVelocity(_localPlayer, new Velocity2D(0f, 0f, 5f));
         this.RefreshWorldReadyLocked();
     }

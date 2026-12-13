@@ -262,6 +262,19 @@ internal sealed class WorldAdminCombatService
         return new WorldAdminOutcome(OpStatus.Ok, target.SourceCharacter.Name, Flag: target.IsGodMode);
     }
 
+    public WorldAdminOutcome SetGameModeLocked(WorldAdminRequest req)
+    {
+        PlayerState? target = _world.ResolveTargetPlayerLocked(req.TargetConnectionId, req.ActorConnectionId);
+        if (target is null)
+        {
+            return WorldAdminOutcome.Failed(OpStatus.NotFound);
+        }
+
+        bool creative = req.IntArg0 != 0L || req.BoolArg;
+        _world.SetPlayerCreativeModeLocked(target, creative);
+        return new WorldAdminOutcome(OpStatus.Ok, target.SourceCharacter.Name, Flag: creative);
+    }
+
     private WorldAdminOutcome KillSelectorLocked(WorldAdminRequest req)
     {
         if (!TargetSelector.TryParse(req.StringArg0, out TargetSelector? selector, out string? error) || selector is null)

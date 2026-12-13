@@ -181,12 +181,35 @@ internal sealed class WorldModalInputRouter(
             hud.ModSettings.MarkSaved();
             flow.ReloadLocalModAssets();
         }
+        else if (act == SettingsModalAction.LockedGameModeAttempt)
+        {
+            hud.PushNotification(GameText.Get("settings.gamemode_requires_cheats"), NoticeTone.Warning);
+        }
+        else if (act == SettingsModalAction.ToggleLocalGameMode && flow.IsSingleplayer && hudState.LocalCheatsEnabled)
+        {
+            Carbon.Contracts.Common.GameMode nextMode = session.IsLocalPlayerCreative
+                ? Carbon.Contracts.Common.GameMode.Survival
+                : Carbon.Contracts.Common.GameMode.Creative;
+            if (flow.LocalWorld.TrySetGameMode(nextMode))
+            {
+                hud.PushNotification(
+                    GameText.Get(nextMode == Carbon.Contracts.Common.GameMode.Creative
+                        ? "settings.gamemode_switched_creative"
+                        : "settings.gamemode_switched_survival"),
+                    NoticeTone.Info);
+            }
+        }
         else if (act == SettingsModalAction.ToggleLocalCheats && flow.IsSingleplayer && flow.ActiveLocalWorld is { } activeWorld)
         {
             bool nextCheats = !hudState.LocalCheatsEnabled;
             if (!flow.LocalWorld.TrySetCheatsEnabled(nextCheats))
             {
                 return;
+            }
+
+            if (!nextCheats && activeWorld.DefaultGameMode == Carbon.Contracts.Common.GameMode.Survival)
+            {
+                _ = flow.LocalWorld.TrySetGameMode(Carbon.Contracts.Common.GameMode.Survival);
             }
 
             LocalWorldEntry updated = flow.Worlds.Update(activeWorld.Id, activeWorld.Name, nextCheats);
@@ -213,6 +236,11 @@ internal sealed class WorldModalInputRouter(
         else if (hudState.ShowPlayerModal && hudState.ActivePlayerTab == PlayerModalTab.Crafting)
         {
             hud.Input.ScrollCrafting(scrollSlotDelta);
+        }
+        else if (hudState.ShowPlayerModal && hudState.ActivePlayerTab == PlayerModalTab.Inventory &&
+                 hud.Input.ScrollCreativeCatalog(scrollSlotDelta, mouseScreenPosition, windowWidth, windowHeight))
+        {
+            // Creative catalog pane consumed wheel scroll.
         }
         else if (hudState.ShowForgeModal)
         {
@@ -245,7 +273,7 @@ internal sealed class WorldModalInputRouter(
         }
     }
 
-    public void HandlePlayerModalInput(in DesktopInputFrame input, int windowWidth, int windowHeight)
+    public void HandlePlayerModalInput(in DesktopInputFrame input, int windowWidth, int windowHeight, float dt = 1f / 60f)
     {
         if (hud.InventoryDialog.IsOpen && hudState.ActivePlayerTab == PlayerModalTab.Inventory)
         {
@@ -257,6 +285,39 @@ internal sealed class WorldModalInputRouter(
         Vector2 mouseScreen = input.MouseScreenPosition;
         if (hudState.ActivePlayerTab == PlayerModalTab.Inventory)
         {
+            if (hudState.IsCreativeSearchCapturingText)
+            {
+                if (input.BackspacePressed)
+                {
+                    _backspaceHoldTime = 0f;
+                    _backspaceRepeatTime = 0f;
+                    _ = hud.Input.BackspaceCreativeSearch();
+                }
+                else if (input.BackspaceDown)
+                {
+                    _backspaceHoldTime += dt;
+                    if (_backspaceHoldTime >= 0.36f)
+                    {
+                        _backspaceRepeatTime += dt;
+                        if (_backspaceRepeatTime >= 0.055f)
+                        {
+                            _backspaceRepeatTime = 0f;
+                            _ = hud.Input.BackspaceCreativeSearch();
+                        }
+                    }
+                }
+                else
+                {
+                    _backspaceHoldTime = 0f;
+                    _backspaceRepeatTime = 0f;
+                }
+            }
+
+            if (session.IsLocalPlayerCreative && this.TryHandleCreativeInventoryInput(in input, mouseScreen, windowWidth, windowHeight))
+            {
+                return;
+            }
+
             if (input.LeftClickPressed &&
                 hud.Input.TryHitTestInventoryCharacterDetailsButton(mouseScreen, windowWidth, windowHeight))
             {
@@ -414,5 +475,166 @@ internal sealed class WorldModalInputRouter(
         {
             hudState.ShowPlayerModal = false;
         }
+    }
+
+    private bool TryHandleCreativeInventoryInput(
+        in DesktopInputFrame input,
+        Vector2 mouseScreen,
+        int windowWidth,
+        int windowHeight)
+    {
+        if (input.LeftClickPressed &&
+            hud.Input.TryHitTestCreativeCollapseButton(mouseScreen, windowWidth, windowHeight))
+        {
+            hudState.CreativeCatalog.IsCollapsed = !hudState.CreativeCatalog.IsCollapsed;
+            hudState.CreativeCatalog.SearchInput.IsFocused = false;
+            hudState.CreativeCatalog.ClearCarried();
+            return true;
+        }
+
+        if (hudState.CreativeCatalog.IsCollapsed)
+        {
+            return false;
+        }
+
+        if (input.LeftClickPressed &&
+            hud.Input.TryHitTestCreativeSearchBox(mouseScreen, windowWidth, windowHeight, out bool clearClicked))
+        {
+            hudState.CreativeCatalog.SearchInput.IsFocused = true;
+            if (clearClicked)
+            {
+                hudState.CreativeCatalog.SearchInput.Clear();
+                hudState.CreativeCatalog.ScrollRow = 0;
+            }
+
+            return true;
+        }
+
+        if (input.LeftClickPressed)
+        {
+            hudState.CreativeCatalog.SearchInput.IsFocused = false;
+        }
+
+        if (input.LeftClickPressed &&
+            hud.Input.TryHitTestCreativeCategoryTab(mouseScreen, windowWidth, windowHeight, out int tabIndex))
+        {
+            hudState.CreativeCatalog.ActiveCategory = (Carbon.Desktop.Hud.Inventory.CreativeCatalogCategory)tabIndex;
+            hudState.CreativeCatalog.ScrollRow = 0;
+            hudState.CreativeCatalog.SearchInput.IsFocused = false;
+            return true;
+        }
+
+        if (input.LeftClickPressed &&
+            hud.Input.TryHitTestCreativeTrashButton(mouseScreen, windowWidth, windowHeight))
+        {
+            if (inventoryInput.CarriedSlot >= 0)
+            {
+                ushort slot = (ushort)inventoryInput.CarriedSlot;
+                inventoryInput.ResetDragState();
+                _ = session.TryDestroyInventoryItem(slot, 0);
+            }
+            else if (hudState.CreativeCatalog.CarriedItemId != 0)
+            {
+                hudState.CreativeCatalog.ClearCarried();
+            }
+            else if (input.ShiftHeld)
+            {
+                _ = session.TryCreativeSpawnItem(0, 0, 0, Carbon.Contracts.Items.CreativeInventoryOp.ClearBackpack);
+                hud.PushNotification(GameText.Get("creative.bag_cleared"), NoticeTone.Info);
+            }
+
+            return true;
+        }
+
+        if ((input.LeftClickPressed || input.RightClickPressed) &&
+            hud.Input.TryHitTestCreativeCatalogItem(session, mouseScreen, windowWidth, windowHeight, out ushort catItemId, out int maxStack))
+        {
+            if (input.LeftClickPressed)
+            {
+                if (input.ShiftHeld)
+                {
+                    _ = session.TryCreativeSpawnItem(catItemId, (ushort)Math.Clamp(maxStack, 1, ushort.MaxValue), 0, Carbon.Contracts.Items.CreativeInventoryOp.AddToBag);
+                    hudState.CreativeCatalog.ClearCarried();
+                }
+                else if (hudState.CreativeCatalog.CarriedItemId != 0)
+                {
+                    if (hudState.CreativeCatalog.CarriedItemId == catItemId)
+                    {
+                        hudState.CreativeCatalog.CarriedQuantity = (ushort)Math.Min(Math.Max(1, maxStack), hudState.CreativeCatalog.CarriedQuantity + 1);
+                    }
+                    else
+                    {
+                        hudState.CreativeCatalog.ClearCarried();
+                    }
+                }
+                else
+                {
+                    inventoryInput.ResetDragState();
+                    hudState.CreativeCatalog.CarriedItemId = catItemId;
+                    hudState.CreativeCatalog.CarriedQuantity = 1;
+                }
+            }
+            else
+            {
+                if (hudState.CreativeCatalog.CarriedItemId != 0)
+                {
+                    hudState.CreativeCatalog.ClearCarried();
+                }
+                else
+                {
+                    _ = session.TryCreativeSpawnItem(catItemId, 1, 0, Carbon.Contracts.Items.CreativeInventoryOp.AddToBag);
+                }
+            }
+
+            return true;
+        }
+
+        if (hudState.CreativeCatalog.CarriedItemId != 0)
+        {
+            if (input.LeftClickPressed)
+            {
+                if (hud.Input.TryHitTestInventorySlot(mouseScreen, windowWidth, windowHeight, out ushort targetSlot))
+                {
+                    _ = session.TryCreativeSpawnItem(
+                        hudState.CreativeCatalog.CarriedItemId,
+                        hudState.CreativeCatalog.CarriedQuantity,
+                        targetSlot,
+                        Carbon.Contracts.Items.CreativeInventoryOp.SetSlot);
+                    if (!input.ShiftHeld)
+                    {
+                        hudState.CreativeCatalog.ClearCarried();
+                    }
+
+                    return true;
+                }
+
+                if (!hud.Input.IsPointInActiveModal(mouseScreen, windowWidth, windowHeight))
+                {
+                    hudState.CreativeCatalog.ClearCarried();
+                    hudState.ShowPlayerModal = false;
+                    return true;
+                }
+
+                return true;
+            }
+
+            if (input.RightClickPressed)
+            {
+                if (hud.Input.TryHitTestInventorySlot(mouseScreen, windowWidth, windowHeight, out ushort targetSlot))
+                {
+                    _ = session.TryCreativeSpawnItem(
+                        hudState.CreativeCatalog.CarriedItemId,
+                        1,
+                        targetSlot,
+                        Carbon.Contracts.Items.CreativeInventoryOp.SetSlot);
+                    return true;
+                }
+
+                hudState.CreativeCatalog.ClearCarried();
+                return true;
+            }
+        }
+
+        return false;
     }
 }

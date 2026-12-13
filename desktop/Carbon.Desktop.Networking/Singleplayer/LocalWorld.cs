@@ -123,7 +123,14 @@ public sealed class LocalWorld : ILocalWorld, IDisposable
     }
 
     /// <inheritdoc/>
-    public bool TrySetCheatsEnabled(bool enabled)
+    public bool TrySetCheatsEnabled(bool enabled) =>
+        this.TrySendControlLine(Carbon.Contracts.Common.SidecarControlCommand.FormatCheats(enabled));
+
+    /// <inheritdoc/>
+    public bool TrySetGameMode(Carbon.Contracts.Common.GameMode mode) =>
+        this.TrySendControlLine(Carbon.Contracts.Common.SidecarControlCommand.FormatGameMode(mode));
+
+    private bool TrySendControlLine(string line)
     {
         Process? process = Volatile.Read(ref _process);
         if (process is null || Volatile.Read(ref _disposed) != 0)
@@ -140,7 +147,7 @@ public sealed class LocalWorld : ILocalWorld, IDisposable
                     return false;
                 }
 
-                process.StandardInput.WriteLine(Carbon.Contracts.Common.SidecarControlCommand.FormatCheats(enabled));
+                process.StandardInput.WriteLine(line);
                 process.StandardInput.Flush();
                 return true;
             }

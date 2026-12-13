@@ -69,7 +69,8 @@ internal sealed class SimulationCommandQueue
             return;
         }
 
-        if (cmd.Jump)
+        bool isNoClip = _entities.HasCollider(cmd.Entity) && _entities.GetCollider(cmd.Entity).Mask == 0U;
+        if (cmd.Jump && !isNoClip)
         {
             _ = JumpSystem.TryStartJump(_entities, cmd.Entity);
         }
@@ -77,7 +78,7 @@ internal sealed class SimulationCommandQueue
         ref Velocity2D vel = ref _entities.GetVelocity(cmd.Entity);
         bool hasTransform = _entities.HasTransform(cmd.Entity);
         Vector2 position = hasTransform ? _entities.GetTransform(cmd.Entity).Position : default;
-        IWorldPhysics2D? movePhysics = hasTransform ? physics : null;
+        IWorldPhysics2D? movePhysics = hasTransform && !isNoClip ? physics : null;
         Vector2 linear = vel.Linear;
         if (MovementSystem.ApplyMoveInput(cmd.Vector, cmd.BaseSpeed, position, vel.Drag, movePhysics, ref linear))
         {

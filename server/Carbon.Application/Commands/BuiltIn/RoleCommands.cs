@@ -110,6 +110,12 @@ public sealed class RoleCommands
             ulong connId = updatedConnections[i];
             string charName = _roster.TryGetCharacterName(connId, out string foundName) ? foundName : account.Username;
             _treeSynchronizer?.SyncCommandTreeToConnection(connId, charName);
+            if (!newRole.HasPermission(CommandPermissions.GameMode))
+            {
+                _ = await _world.SubmitAdminActionAsync(
+                    new WorldAdminRequest(WorldAdminActionKind.SetGameMode, caller.ConnectionId, TargetConnectionId: connId, IntArg0: 0L, BoolArg: false),
+                    ct: ct).ConfigureAwait(false);
+            }
         }
 
         return CommandOutcome.Ok(CommandFeedbackCode.RoleUpdated, account.Username, newRole.Id);

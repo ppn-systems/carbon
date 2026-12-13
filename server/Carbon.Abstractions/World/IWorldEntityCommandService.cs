@@ -49,4 +49,11 @@ public interface IWorldEntityCommandService
     /// Queues a dead player's respawn request (ADR-031) at either the sanctuary or in-place with a diamond.
     /// </summary>
     ValueTask<WorldMutationOutcome> SubmitRespawnAsync(ulong connectionId, Carbon.Contracts.Entities.RespawnMode mode = Carbon.Contracts.Entities.RespawnMode.Sanctuary);
+
+    /// <summary>
+    /// Queues toggling Creative Mode flight and no-clip locomotion (ADR-078); rejected with
+    /// <see cref="OpStatus.Forbidden"/> unless the player is in Creative Mode.
+    /// </summary>
+    ValueTask<WorldMutationOutcome> SubmitCreativeFlightAsync(ulong connectionId, bool isFlying) =>
+        ValueTask.FromResult(new WorldMutationOutcome(OpStatus.Forbidden, 0));
 }

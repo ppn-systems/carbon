@@ -105,10 +105,18 @@ internal static class CommandFeedbackFormatter
                 : GameText.Format("cmd.mods.list", new TextArg("count", a0), new TextArg("mods", a1)),
             CommandFeedbackCode.ModScriptMessage => a0,
             CommandFeedbackCode.BountySummary => GameText.Get("cmd.bounty_summary"),
+            CommandFeedbackCode.GameModeUpdated => GameText.Format("cmd.gamemode_updated", new TextArg("player", a0), new TextArg("mode", LocalizeGameMode(a1))),
             CommandFeedbackCode.None => string.Empty,
             _ => string.Empty,
         };
     }
+
+    private static string LocalizeGameMode(string raw) => raw switch
+    {
+        CommandFeedbackTokens.Creative => GameText.Get("gamemode.creative"),
+        CommandFeedbackTokens.Survival => GameText.Get("gamemode.survival"),
+        _ => raw,
+    };
 
     private static string LocalizeMoon(string raw) => raw switch
     {

@@ -242,6 +242,11 @@ internal sealed class RecordingWorldSession : IWorldSession
     public void SetLockedTarget(ulong networkId) => Unused<bool>();
     public bool CycleNearestHostileTarget(float maxRange = 340f) => Unused<bool>();
     public bool TryAllocateCharacterPoint(PointAllocationKind kind, ushort targetId, byte amount = 1) => Unused<bool>();
+    public bool IsLocalPlayerCreative => false;
+    public bool IsLocalPlayerCreativeFlying => false;
+    public bool IsCreativeBuildMode => false;
+    public bool TryCreativeSpawnItem(ushort itemId, ushort quantity, ushort targetSlot, Carbon.Contracts.Items.CreativeInventoryOp operation) => Unused<bool>();
+    public bool TrySetCreativeFlight(bool isFlying) => Unused<bool>();
     public bool TryToggleRest() => Unused<bool>();
     public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 

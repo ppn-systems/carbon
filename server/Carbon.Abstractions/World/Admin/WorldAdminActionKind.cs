@@ -93,4 +93,7 @@ public enum WorldAdminActionKind : byte
 
     /// <summary>Triggers or clears a special nocturnal world event (ADR-068).</summary>
     SetNightEvent = 28,
+
+    /// <summary>Switches a player between Survival and Creative game modes (ADR-078).</summary>
+    SetGameMode = 29,
 }

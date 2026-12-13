@@ -31,6 +31,9 @@ public static class EntityOpCode
     /// <summary>Client request from a dead player to respawn (ADR-031).</summary>
     public const ushort RespawnRequest = 0x1207;
 
+    /// <summary>Client request to toggle Creative Mode flight / no-clip locomotion (ADR-078).</summary>
+    public const ushort CreativeFlightRequest = 0x1208;
+
     // ── S2C: Server → Client push (0x1230–0x12FF) ───────────────────────────
 
     /// <summary>Notifies a client that an entity entered its Area of Interest.</summary>

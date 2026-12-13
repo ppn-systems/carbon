@@ -64,7 +64,7 @@ public sealed class RoleCatalog : IRoleCatalog
             "gm": {
               "priority": 30,
               "inherits": ["moderator", "event_host"],
-              "permissions": ["command.tp", "command.spawn", "command.zone", "command.give", "command.clear", "command.gold", "command.diamond", "command.repair", "command.enchant", "command.kill", "command.heal", "command.feed", "command.effect", "command.xp", "command.level", "command.god"]
+              "permissions": ["command.tp", "command.spawn", "command.zone", "command.give", "command.clear", "command.gold", "command.diamond", "command.repair", "command.enchant", "command.kill", "command.heal", "command.feed", "command.effect", "command.xp", "command.level", "command.god", "command.gamemode"]
             },
             "admin": {
               "priority": 80,

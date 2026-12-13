@@ -186,6 +186,7 @@ public sealed partial class AuthoritativeWorld
             WorldAdminActionKind.ApplyStatusEffect => _adminCombat.ApplyStatusEffectLocked(req),
             WorldAdminActionKind.ClearStatusEffects => _adminCombat.ClearStatusEffectsLocked(req),
             WorldAdminActionKind.ToggleGodMode => _adminCombat.ToggleGodModeLocked(req),
+            WorldAdminActionKind.SetGameMode => _adminCombat.SetGameModeLocked(req),
             WorldAdminActionKind.SetTime => _adminEnvironment.SetTimeLocked(req),
             WorldAdminActionKind.AddTime => _adminEnvironment.AddTimeLocked(req),
             WorldAdminActionKind.FreezeTime => _adminEnvironment.FreezeTimeLocked(req),
@@ -275,6 +276,9 @@ public sealed partial class AuthoritativeWorld
 
         public void RespawnLocked(PlayerState target, bool teleportToSanctuary) =>
             world.RespawnLocked(target, teleportToSanctuary);
+
+        public void SetPlayerCreativeModeLocked(PlayerState target, bool creative) =>
+            world.SetPlayerCreativeModeLocked(target, creative);
 
         public void GrantExperienceLocked(PlayerState target, uint amount) =>
             world.GrantExperienceLocked(target, amount, out _);

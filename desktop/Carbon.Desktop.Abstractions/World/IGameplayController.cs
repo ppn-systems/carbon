@@ -129,6 +129,12 @@ public interface IGameplayController
     /// <summary>Requests destroying <paramref name="quantity"/> units (<c>&lt;= 0</c> = all) of <paramref name="slotIndex"/> permanently (ADR-020).</summary>
     bool TryDestroyInventoryItem(ushort slotIndex, int quantity);
 
+    /// <summary>Requests spawning, assigning, or clearing inventory slots in Creative Mode (ADR-078).</summary>
+    bool TryCreativeSpawnItem(ushort itemId, ushort quantity, ushort targetSlot, Carbon.Contracts.Items.CreativeInventoryOp operation) => false;
+
+    /// <summary>Requests toggling Creative Mode flight and terrain/entity no-clip (ADR-078).</summary>
+    bool TrySetCreativeFlight(bool isFlying) => false;
+
     /// <summary>
     /// Asks the server to pick up a ground loot drop. The caller picks the drop
     /// (<see cref="InteractionTargeting.SelectNearest"/>); the server checks the range and the loot lock.

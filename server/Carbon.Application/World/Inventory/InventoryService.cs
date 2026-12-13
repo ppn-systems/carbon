@@ -213,7 +213,7 @@ internal sealed class InventoryService
 
         return command.Kind switch
         {
-            InventorySlotCommandKind.Move => InventorySlotRules.Move(_itemRules(), state.Inventory, command.SlotA, command.SlotB, state.Level, modified),
+            InventorySlotCommandKind.Move => InventorySlotRules.Move(_itemRules(), state.Inventory, command.SlotA, command.SlotB, state.IsCreative ? ushort.MaxValue : state.Level, modified),
             InventorySlotCommandKind.Drop => this.Drop(state, command.SlotA, command.Quantity, playerPos, modified),
             InventorySlotCommandKind.Split => InventorySlotRules.Split(_itemRules(), state.Inventory, command.SlotA, command.SlotB, command.Quantity, modified),
             InventorySlotCommandKind.Destroy => InventorySlotRules.Destroy(state.Inventory, command.SlotA, command.Quantity, modified),

@@ -104,6 +104,24 @@ internal sealed class GameplayCommandSender(IGameplayPacketTransport transport)
         await _transport.SendTcpAsync(p).ConfigureAwait(false);
     }
 
+    public async Task SendCreativeSpawnItemAsync(ushort itemId, ushort quantity, ushort targetSlot, Carbon.Contracts.Items.CreativeInventoryOp operation)
+    {
+        using PacketScope<CreativeSpawnItem> lease = PacketFactory<CreativeSpawnItem>.Acquire();
+        CreativeSpawnItem p = lease.Value;
+        p.ItemId = itemId;
+        p.Quantity = quantity;
+        p.TargetSlot = targetSlot;
+        p.Operation = operation;
+        await _transport.SendTcpAsync(p).ConfigureAwait(false);
+    }
+
+    public async Task SendCreativeFlightRequestAsync(bool isFlying)
+    {
+        using PacketScope<CreativeFlightRequest> lease = PacketFactory<CreativeFlightRequest>.Acquire();
+        lease.Value.IsFlying = isFlying;
+        await _transport.SendTcpAsync(lease.Value).ConfigureAwait(false);
+    }
+
     public async Task SendStructureDemolishAsync(int tileX, int tileY)
     {
         using PacketScope<MapStructureDemolish> lease = PacketFactory<MapStructureDemolish>.Acquire();

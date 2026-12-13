@@ -24,6 +24,9 @@ public interface IWorldInventoryView
     /// <summary>Gets the local player's active inventory container.</summary>
     InventoryContainer Inventory { get; }
 
+    /// <summary>Gets whether the local player is in Creative Mode with free instant building (ADR-078).</summary>
+    bool IsCreativeBuildMode => false;
+
     /// <summary>Copies the player's inventory slots into <paramref name="destination"/> under session synchronization.</summary>
     void CopyInventorySlots(Span<ItemSlot> destination);
 

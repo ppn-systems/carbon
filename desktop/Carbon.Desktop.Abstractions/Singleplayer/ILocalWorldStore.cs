@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Collections.Generic;
+using Carbon.Contracts.Common;
 
 namespace Carbon.Desktop.Abstractions.Singleplayer;
 
@@ -13,7 +14,7 @@ public interface ILocalWorldStore
     IReadOnlyList<LocalWorldEntry> List();
 
     /// <summary>Creates and persists a new local world directory and metadata file.</summary>
-    LocalWorldEntry Create(string name, ulong seed, bool allowCheats = false);
+    LocalWorldEntry Create(string name, ulong seed, bool allowCheats = false, GameMode defaultGameMode = GameMode.Survival);
 
     /// <summary>Updates <see cref="LocalWorldEntry.LastPlayedUtc"/> to now and returns the updated entry.</summary>
     LocalWorldEntry TouchLastPlayed(string id);
@@ -21,8 +22,8 @@ public interface ILocalWorldStore
     /// <summary>Renames the display name of the local world identified by <paramref name="id"/>.</summary>
     LocalWorldEntry Rename(string id, string newName);
 
-    /// <summary>Updates editable metadata (name and cheat allowance) for the local world identified by <paramref name="id"/>.</summary>
-    LocalWorldEntry Update(string id, string newName, bool allowCheats);
+    /// <summary>Updates editable metadata (name, cheat allowance, and optionally default game mode) for the local world identified by <paramref name="id"/>.</summary>
+    LocalWorldEntry Update(string id, string newName, bool allowCheats, GameMode? defaultGameMode = null);
 
     /// <summary>Deletes the local world folder identified by <paramref name="id"/> if it exists.</summary>
     bool Delete(string id);

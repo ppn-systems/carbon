@@ -2,6 +2,7 @@
 
 using System;
 using Carbon.Simulation.ECS;
+using Carbon.Simulation.ECS.Components;
 
 namespace Carbon.AI.Threat;
 
@@ -177,7 +178,9 @@ public sealed class ThreatTable : IReusableAttachment
         for (int i = _count - 1; i >= 0; i--)
         {
             Entity candidate = _entries[i].Target;
-            if (!entities.IsAlive(candidate) || (entities.HasHealth(candidate) && entities.GetHealth(candidate).IsDead))
+            if (!entities.IsAlive(candidate) ||
+                entities.HasComponent<CreativeModeComponent>(candidate) ||
+                (entities.HasHealth(candidate) && entities.GetHealth(candidate).IsDead))
             {
                 this.RemoveAt(i);
                 continue;

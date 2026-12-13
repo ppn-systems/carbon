@@ -303,23 +303,33 @@ public sealed partial class AuthoritativeWorld
             staminaRegenMult *= 1.25f;
         }
 
-        StaminaTickOutcome staminaStep = _stamina.StepTick(
-            state,
-            dt,
-            wantsSprint,
-            isSwimming: state.SwimState >= SwimState.Swimming,
-            isMoving: isMoving,
-            staminaRegenMult);
+        StaminaTickOutcome staminaStep = state.IsCreative
+            ? new StaminaTickOutcome(wantsSprint, IsSwimStroking: false, IsDrained: false)
+            : _stamina.StepTick(
+                state,
+                dt,
+                wantsSprint,
+                isSwimming: state.SwimState >= SwimState.Swimming,
+                isMoving: isMoving,
+                staminaRegenMult);
+        if (state.IsCreative)
+        {
+            state.CurrentStamina = state.Stats.MaxStamina;
+        }
+
         bool isSprinting = staminaStep.IsSprinting;
 
         if (state.HasPendingInput)
         {
             // ADR-033: sprint drains stamina and is off while exhausted.
+            float baseMoveSpeed = state.IsCreativeFlying
+                ? MovementSystem.SprintSpeed * (isSprinting ? CreativeColliders.FlightSprintMultiplier : CreativeColliders.FlightSpeedMultiplier)
+                : (isSprinting ? MovementSystem.SprintSpeed : MovementSystem.BaseWalkSpeed);
             float speed = movementLocked
                 ? 0f
-                : (isSprinting ? MovementSystem.SprintSpeed : MovementSystem.BaseWalkSpeed)
+                : baseMoveSpeed
                     * state.Stats.MoveSpeedMultiplier
-                    * _needs.GetMoveScale(state.Entity)
+                    * (state.IsCreative ? 1f : _needs.GetMoveScale(state.Entity))
                     * statusMoveScale;
             _simulation.EnqueueCommand(SimulationCommand.MoveInput(
                 state.Entity,
@@ -333,7 +343,7 @@ public sealed partial class AuthoritativeWorld
 
         state.RegenerateMana(dt);
         this.MendEnchantedGearLocked(state, dt);
-        if (state.IsGodMode && !state.IsDead)
+        if ((state.IsGodMode || state.IsCreative) && !state.IsDead)
         {
             if (_simulation.Entities.HasHealth(state.Entity))
             {
@@ -369,6 +379,7 @@ public sealed partial class AuthoritativeWorld
             (long)_currentTick < state.NextTrapTriggerTick ||
             state.IsDead ||
             state.IsGodMode ||
+            state.IsCreative ||
             !_simulation.Entities.HasTransform(state.Entity) ||
             !_simulation.Entities.HasHealth(state.Entity))
         {
@@ -686,7 +697,8 @@ public sealed partial class AuthoritativeWorld
         if (!_simulation.Entities.IsAlive(targetEntity) ||
             !_simulation.Entities.HasHealth(targetEntity) ||
             victim?.IsDead == true ||
-            victim?.IsGodMode == true)
+            victim?.IsGodMode == true ||
+            victim?.IsCreative == true)
         {
             return 0f;
         }

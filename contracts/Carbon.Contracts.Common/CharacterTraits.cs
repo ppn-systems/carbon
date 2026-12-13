@@ -27,4 +27,10 @@ public enum CharacterTraits : ulong
 
     /// <summary>Indicates the character has completed class/job advancement and unlocked class skills.</summary>
     ClassAdvanced = 1UL << 4,
+
+    /// <summary>Indicates Creative Mode privileges: unlimited item catalog, invulnerability, free instant building, and flight eligibility (ADR-078).</summary>
+    CreativeMode = 1UL << 5,
+
+    /// <summary>Indicates Creative Flight and terrain/entity no-clip locomotion is currently active (ADR-078).</summary>
+    CreativeFlying = 1UL << 6,
 }

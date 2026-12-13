@@ -190,7 +190,11 @@ internal sealed class HudModalDispatcher(
         {
             case HudModalKind.Settings:
                 DrawScrim(geometryBatch, in backdropProj, viewportWidth, viewportHeight, Dim(160, state));
-                SettingsModalContext modalCtx = new(state.IsSingleplayer, state.LocalCheatsEnabled, state.LocalCheatsUsed);
+                SettingsModalContext modalCtx = new(
+                    state.IsSingleplayer,
+                    state.LocalCheatsEnabled,
+                    state.LocalCheatsUsed,
+                    world.IsLocalPlayerCreative ? Contracts.Common.GameMode.Creative : Contracts.Common.GameMode.Survival);
                 spriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: screenProj);
                 settingsModal.DrawSkin(spriteBatch, uiSkin, settings, viewportWidth, viewportHeight, mouseScreenPos, modalCtx, modIconCache, device);
                 spriteBatch.End();
@@ -349,7 +353,7 @@ internal sealed class HudModalDispatcher(
                 spriteBatch.End();
 
                 geometryBatch.Begin(screenProj);
-                int hoveredModalSlot = bagModal.DrawGeometry(geometryBatch, world, art, viewportWidth, viewportHeight, mouseScreenPos, animTime, quality);
+                int hoveredModalSlot = bagModal.DrawGeometry(geometryBatch, world, art, viewportWidth, viewportHeight, mouseScreenPos, animTime, quality, hudFont);
                 geometryBatch.End();
 
                 spriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: screenProj);

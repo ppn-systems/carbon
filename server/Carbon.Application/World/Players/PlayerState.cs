@@ -98,6 +98,14 @@ internal sealed class PlayerState(
     public int LastStreamedChunkY { get; set; } = int.MinValue;
     /// <summary>Gets or sets whether this session is temporarily invulnerable via <c>/god</c> (ephemeral, ADR-065).</summary>
     public bool IsGodMode { get; set; }
+
+    /// <summary>Gets whether this player is currently in Creative Mode (ADR-078).</summary>
+    public bool IsCreative => (this.SourceCharacter.Flags & Carbon.Contracts.Common.CharacterTraits.CreativeMode) != 0;
+
+    /// <summary>Gets whether this player is currently flying with no-clip in Creative Mode (ADR-078).</summary>
+    public bool IsCreativeFlying =>
+        (this.SourceCharacter.Flags & (Carbon.Contracts.Common.CharacterTraits.CreativeMode | Carbon.Contracts.Common.CharacterTraits.CreativeFlying)) ==
+        (Carbon.Contracts.Common.CharacterTraits.CreativeMode | Carbon.Contracts.Common.CharacterTraits.CreativeFlying);
     public bool HasLeveledUpPending { get; set; }
     public bool IsPersistenceDirty { get; set; }
 
@@ -155,6 +163,12 @@ internal sealed class PlayerState(
     /// <returns><see langword="true"/> if the player had enough mana (or cost was non-positive); otherwise <see langword="false"/>.</returns>
     public bool TrySpendMana(float cost)
     {
+        if (this.IsCreative)
+        {
+            this.CurrentMana = this.Stats.MaxMana;
+            return true;
+        }
+
         if (cost <= 0f)
         {
             return true;

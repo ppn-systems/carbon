@@ -28,4 +28,42 @@ public sealed partial class MultiplayerSession
             _world.Simulation.Entities.SetCollider(_localPlayer, SwimmingColliders.AsSwimmer(collider));
         }
     }
+
+    private void SyncLocalPlayerCreativePhysicsLocked()
+    {
+        if (_world.Simulation is null || !_world.Simulation.Entities.IsAlive(_localPlayer))
+        {
+            return;
+        }
+
+        bool flying = ((_local.Traits & Carbon.Contracts.Common.CharacterTraits.CreativeMode) != 0) &&
+                      ((_local.Traits & Carbon.Contracts.Common.CharacterTraits.CreativeFlying) != 0);
+
+        if (_world.Simulation.Entities.HasCollider(_localPlayer))
+        {
+            Collider2D baseCol = _world.Simulation.Entities.GetCollider(_localPlayer) with { Mask = uint.MaxValue };
+            _world.Simulation.Entities.SetCollider(
+                _localPlayer,
+                flying ? CreativeColliders.AsNoClip(baseCol) : SwimmingColliders.AsSwimmer(baseCol));
+        }
+
+        JumpComponent jump = _world.Simulation.Entities.TryGetComponent(_localPlayer, out JumpComponent existingJump)
+            ? existingJump
+            : default;
+        if (flying)
+        {
+            jump.ElapsedSeconds = 0f;
+            jump.PreviousElapsedSeconds = 0f;
+            jump.DurationSeconds = 0f;
+            jump.VisualHeight = CreativeColliders.FlightVisualHeight;
+            jump.PreviousVisualHeight = CreativeColliders.FlightVisualHeight;
+            _world.Simulation.Entities.SetComponent(_localPlayer, in jump);
+        }
+        else if (jump.VisualHeight != 0f || jump.PreviousVisualHeight != 0f)
+        {
+            jump.VisualHeight = 0f;
+            jump.PreviousVisualHeight = 0f;
+            _world.Simulation.Entities.SetComponent(_localPlayer, in jump);
+        }
+    }
 }

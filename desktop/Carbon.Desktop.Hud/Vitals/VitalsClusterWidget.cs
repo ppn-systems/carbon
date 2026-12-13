@@ -69,29 +69,39 @@ internal sealed class VitalsClusterWidget
         DrawMeterGeometry(batch, in r.Stamina, staRatio, staGhost, world.LocalPlayerStaminaExhausted ? UiPalette.StaminaExhaustedFill : UiPalette.StaminaFill);
         DrawStaminaCues(batch, in r.Stamina, world.LocalPlayerStaminaExhausted, world.LocalPlayerStaminaFlash);
 
-        // Hunger (food) gauge with a thin meal-progress strip while eating
-        float foodRatio = display?.Food ?? raw.Food;
-        HungerState hungerState = (HungerState)world.LocalPlayerHungerState;
-        ColorRgba foodFill = world.LocalPlayerFoodPoisoned ? UiPalette.PoisonFill
-            : hungerState >= HungerState.Starving ? UiPalette.HpFill
-            : hungerState >= HungerState.Hungry ? UiPalette.HungerWarnFill
-            : UiPalette.HungerFill;
-        DrawMeterGeometry(batch, in r.Food, foodRatio, foodRatio, foodFill);
-        float eatProgress = world.LocalPlayerEatProgress;
-        if (eatProgress >= 0f)
+        if (world.IsLocalPlayerCreative)
         {
-            batch.FillRectangle(
-                new RectangleF(r.Food.X, r.Food.Bottom - 3f, r.Food.Width * Math.Clamp(eatProgress, 0f, 1f), 3f),
-                UiPalette.ProgressOverlay);
+            RectangleF creativeBadge = new(r.Food.X, r.Food.Y, r.Rest.Right - r.Food.X, r.Food.Height);
+            batch.FillRectangle(new RectangleF(creativeBadge.X - 1f, creativeBadge.Y - 1f, creativeBadge.Width + 2f, creativeBadge.Height + 2f), UiPalette.BarRim);
+            batch.FillRectangle(in creativeBadge, new ColorRgba(44, 34, 14, 235));
+            batch.DrawRectangle(in creativeBadge, UiPalette.BorderActive, 1f);
         }
-
-        // Rest gauge (ADR-018); a soft top highlight while sleeping or sitting
-        float restRatio = display?.Rest ?? raw.Rest;
-        ColorRgba restFill = (RestState)world.LocalPlayerRestState >= RestState.VeryTired ? UiPalette.RestWarnFill : UiPalette.RestFill;
-        DrawMeterGeometry(batch, in r.Rest, restRatio, restRatio, restFill);
-        if (world.LocalPlayerRestMode != RestMode.None)
+        else
         {
-            batch.FillRectangle(new RectangleF(r.Rest.X, r.Rest.Y, r.Rest.Width, 3f), UiPalette.RestModeGlow);
+            // Hunger (food) gauge with a thin meal-progress strip while eating
+            float foodRatio = display?.Food ?? raw.Food;
+            HungerState hungerState = (HungerState)world.LocalPlayerHungerState;
+            ColorRgba foodFill = world.LocalPlayerFoodPoisoned ? UiPalette.PoisonFill
+                : hungerState >= HungerState.Starving ? UiPalette.HpFill
+                : hungerState >= HungerState.Hungry ? UiPalette.HungerWarnFill
+                : UiPalette.HungerFill;
+            DrawMeterGeometry(batch, in r.Food, foodRatio, foodRatio, foodFill);
+            float eatProgress = world.LocalPlayerEatProgress;
+            if (eatProgress >= 0f)
+            {
+                batch.FillRectangle(
+                    new RectangleF(r.Food.X, r.Food.Bottom - 3f, r.Food.Width * Math.Clamp(eatProgress, 0f, 1f), 3f),
+                    UiPalette.ProgressOverlay);
+            }
+
+            // Rest gauge (ADR-018); a soft top highlight while sleeping or sitting
+            float restRatio = display?.Rest ?? raw.Rest;
+            ColorRgba restFill = (RestState)world.LocalPlayerRestState >= RestState.VeryTired ? UiPalette.RestWarnFill : UiPalette.RestFill;
+            DrawMeterGeometry(batch, in r.Rest, restRatio, restRatio, restFill);
+            if (world.LocalPlayerRestMode != RestMode.None)
+            {
+                batch.FillRectangle(new RectangleF(r.Rest.X, r.Rest.Y, r.Rest.Width, 3f), UiPalette.RestModeGlow);
+            }
         }
 
         DrawXpBar(batch, startX, totalWidth, xpY, world.LocalPlayerExperience / MathF.Max(1f, world.LocalPlayerXpToNext));
@@ -128,8 +138,17 @@ internal sealed class VitalsClusterWidget
             NineSliceUiSkin.DrawCenteredText(spriteBatch, captionFont, GameText.Get("stamina.exhausted"), r.Stamina, UiPalette.TextPrimary, black, 1f);
         }
 
-        NineSliceUiSkin.DrawCenteredText(spriteBatch, captionFont, this.BuildHungerLabel(world), r.Food, UiPalette.TextPrimary, black, 1f);
-        NineSliceUiSkin.DrawCenteredText(spriteBatch, captionFont, this.BuildRestLabel(world), r.Rest, UiPalette.TextPrimary, black, 1f);
+        if (world.IsLocalPlayerCreative)
+        {
+            RectangleF creativeBadge = new(r.Food.X, r.Food.Y, r.Rest.Right - r.Food.X, r.Food.Height);
+            string badgeText = GameText.Get(world.IsLocalPlayerCreativeFlying ? "hud.creative_flying_badge" : "hud.creative_badge");
+            NineSliceUiSkin.DrawCenteredText(spriteBatch, captionFont, badgeText, creativeBadge, UiPalette.TextWarm, black, 1f);
+        }
+        else
+        {
+            NineSliceUiSkin.DrawCenteredText(spriteBatch, captionFont, this.BuildHungerLabel(world), r.Food, UiPalette.TextPrimary, black, 1f);
+            NineSliceUiSkin.DrawCenteredText(spriteBatch, captionFont, this.BuildRestLabel(world), r.Rest, UiPalette.TextPrimary, black, 1f);
+        }
     }
 
     internal static ReadOnlySpan<char> FormatCompactRatio(Span<char> buffer, int current, int max)

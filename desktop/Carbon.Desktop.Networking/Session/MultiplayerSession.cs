@@ -344,6 +344,9 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
     public CharacterTraits LocalCharacterTraits => _local.Traits;
 
     /// <inheritdoc/>
+    public bool IsCreativeBuildMode => (_local.Traits & CharacterTraits.CreativeMode) != 0;
+
+    /// <inheritdoc/>
     public CharacterSkillMask LocalUnlockedSkillMask
     {
         get
@@ -1052,9 +1055,14 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
             bool isMoving = !movementLocked && moveDir.LengthSquared() > 0.001f;
             bool canSprint = this.PredictStaminaTick(fdt, sprint && isMoving, isMoving);
             this.ComputePredictedMovementAndMana(out float moveSpeedMultiplier, out float manaRegenPerSecond);
+            bool isCreativeFlying = ((_local.Traits & CharacterTraits.CreativeMode) != 0) &&
+                                    ((_local.Traits & CharacterTraits.CreativeFlying) != 0);
+            float baseMoveSpeed = isCreativeFlying
+                ? MovementSystem.SprintSpeed * (canSprint ? CreativeColliders.FlightSprintMultiplier : CreativeColliders.FlightSpeedMultiplier)
+                : (canSprint ? MovementSystem.SprintSpeed : MovementSystem.BaseWalkSpeed);
             float speed = movementLocked
                 ? 0f
-                : (canSprint ? MovementSystem.SprintSpeed : MovementSystem.BaseWalkSpeed)
+                : baseMoveSpeed
                     * moveSpeedMultiplier
                     * statusMoveScale;
 

@@ -78,6 +78,7 @@ public sealed class WorldGameplayScene : GameScene
     private TradeInteraction? _trade;
     private FurnaceInteraction? _furnace;
     private ChestInteraction? _chest;
+    private float _sinceLastSpacePress = 999f;
     private BountyBoardInteraction? _bountyBoard;
     private PlayerTradeInteraction? _playerTrade;
     private RepairInteraction? _repair;
@@ -327,25 +328,40 @@ public sealed class WorldGameplayScene : GameScene
         _modalRouter!.HandleScrollWheel(input.ScrollSlotDelta, input.MouseScreenPosition, context.WindowWidth, context.WindowHeight);
 
         if (!_hudState.IsCapturingText &&
-            input.NumberSlotPressed is byte slotIdx &&
-            !_inventoryInput.TryBindHoveredSlotToHotbar(slotIdx, input.MouseScreenPosition, context.WindowWidth, context.WindowHeight))
+            input.NumberSlotPressed is byte slotIdx)
         {
-            if (_hudState.BuildPalette.IsOpen)
+            if (_hudState.ShowPlayerModal &&
+                _hudState.ActivePlayerTab == PlayerModalTab.Inventory &&
+                _session.IsLocalPlayerCreative &&
+                !_hudState.CreativeCatalog.IsCollapsed &&
+                _hudRenderer is not null &&
+                _hudRenderer.Input.TryHitTestCreativeCatalogItem(_session, input.MouseScreenPosition, context.WindowWidth, context.WindowHeight, out ushort catItemId, out int maxStack))
             {
-                _hudState.BuildPalette.Close();
+                _ = _session.TryCreativeSpawnItem(
+                    catItemId,
+                    (ushort)Math.Clamp(input.ShiftHeld ? maxStack : 1, 1, ushort.MaxValue),
+                    slotIdx,
+                    Carbon.Contracts.Items.CreativeInventoryOp.SetSlot);
             }
+            else if (!_inventoryInput.TryBindHoveredSlotToHotbar(slotIdx, input.MouseScreenPosition, context.WindowWidth, context.WindowHeight))
+            {
+                if (_hudState.BuildPalette.IsOpen)
+                {
+                    _hudState.BuildPalette.Close();
+                }
 
-            _session.SelectHotbarSlot(slotIdx);
+                _session.SelectHotbarSlot(slotIdx);
+            }
         }
 
         if (!_hudState.ShowPlayerModal || _hudState.ActivePlayerTab != PlayerModalTab.Inventory)
         {
-            _hudRenderer.InventoryDialog.Close();
+            _hudRenderer?.InventoryDialog.Close();
         }
 
         if (_hudState.ShowPlayerModal)
         {
-            _modalRouter.HandlePlayerModalInput(in input, context.WindowWidth, context.WindowHeight);
+            _modalRouter.HandlePlayerModalInput(in input, context.WindowWidth, context.WindowHeight, (float)dt);
         }
         else if (_hudState.ShowForgeModal)
         {
@@ -418,9 +434,33 @@ public sealed class WorldGameplayScene : GameScene
         {
             move = _worldCapture.SteerMovement(move, _session.RemoteEntities, _session.LocalPlayerInterpolatedPosition);
         }
+        _sinceLastSpacePress = MathF.Min(999f, _sinceLastSpacePress + (float)dt);
         bool sprint = !_hudState.IsCapturingText && input.Sprint;
         bool jump = !_hudState.IsCapturingText &&
             (input.JumpPressed || string.Equals(_options.UiPreview, "jump", StringComparison.OrdinalIgnoreCase));
+        if (!_hudState.IsCapturingText && input.JumpPressed && _session.IsLocalPlayerCreative)
+        {
+            if (_sinceLastSpacePress <= 0.32f)
+            {
+                bool nextFlight = !_session.IsLocalPlayerCreativeFlying;
+                _ = _session.TrySetCreativeFlight(nextFlight);
+                _hudRenderer?.PushNotification(
+                    GameText.Get(nextFlight ? "creative.flight_enabled" : "creative.flight_disabled"),
+                    NoticeTone.Info);
+                _sinceLastSpacePress = 999f;
+                jump = false;
+            }
+            else
+            {
+                _sinceLastSpacePress = 0f;
+            }
+        }
+
+        if (_session.IsLocalPlayerCreativeFlying)
+        {
+            jump = false;
+        }
+
         _session.Update(dt, move, sprint, jump);
 
         this.FlushSessionFeeds();
@@ -431,7 +471,7 @@ public sealed class WorldGameplayScene : GameScene
         int pty = (int)MathF.Floor(playerPos.Y / tileSize);
 
         _telemetry.Update(context.Window, _session, _session, _worldRenderer.VectorArt, ptx, pty, (cx, cy) => _worldRenderer?.EvictDistant(cx, cy, 7));
-        _hudRenderer.UpdateExploration(_session, (float)dt, _options.CaptureFrames > 0 || _options.AutoExit ? int.MaxValue : 4);
+        _hudRenderer?.UpdateExploration(_session, (float)dt, _options.CaptureFrames > 0 || _options.AutoExit ? int.MaxValue : 4);
 
         bool inside = _worldRenderer.TryGetBuildingAt(playerPos, out RectangleF room);
         float rateDt = _options.CaptureFrames > 0 ? 1f / 15f : (float)dt;
@@ -685,6 +725,10 @@ public sealed class WorldGameplayScene : GameScene
         if (_hudState.IsSocialInputCapturingText)
         {
             _ = _hudRenderer?.Input.AppendSocialChar(ch);
+        }
+        else if (_hudState.IsCreativeSearchCapturingText)
+        {
+            _ = _hudRenderer?.Input.AppendCreativeSearchChar(ch);
         }
         else if (_hudState.IsWorldMapInputCapturingText)
         {

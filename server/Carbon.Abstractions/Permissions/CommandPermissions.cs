@@ -129,4 +129,7 @@ public static class CommandPermissions
 
     /// <summary>Permission node for <c>/god</c>.</summary>
     public const string God = "command.god";
+
+    /// <summary>Permission node for <c>/gamemode</c> (<c>/gm</c>, ADR-078).</summary>
+    public const string GameMode = "command.gamemode";
 }

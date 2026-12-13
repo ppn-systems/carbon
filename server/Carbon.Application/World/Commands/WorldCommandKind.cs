@@ -120,4 +120,10 @@ internal enum WorldCommandKind : byte
 
     /// <summary>Equip or clear a skill on the 5-slot active bar (<c>Arg0</c>=slotIndex, <c>Arg1</c>=skillId) (ADR-048).</summary>
     EquipSkillSlot = 32,
+
+    /// <summary>Creative Mode item spawn, direct slot assignment, or backpack clear (ADR-078).</summary>
+    CreativeSpawnItem = 33,
+
+    /// <summary>Toggle Creative Mode flight and no-clip locomotion (ADR-078).</summary>
+    CreativeFlight = 34,
 }

@@ -17,6 +17,7 @@ using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
 using Carbon.Maps.Building.Structures;
+using Carbon.Maps.Props;
 using Carbon.Progression.Actors;
 
 namespace Carbon.Desktop.Gameplay.Input;
@@ -291,7 +292,76 @@ internal sealed class WorldInteractionInput
                 _ = _session.TryDemolishStructure(mouseWorld, out _);
             }
         }
+
+        if (input.MiddleClickPressed && _session.IsLocalPlayerCreative)
+        {
+            this.TryPickCreativeBlock(mouseWorld, palette);
+        }
     }
+
+    private void TryPickCreativeBlock(Vector2 mouseWorld, BuildPaletteState palette)
+    {
+        float tileSize = MathF.Max(1f, _session.ChunkWorld.TileSize);
+        int aimTileX = (int)MathF.Floor(mouseWorld.X / tileSize);
+        int aimTileY = (int)MathF.Floor(mouseWorld.Y / tileSize);
+
+        if (_session.ChunkWorld.Buildings.TryGetStructure(aimTileX, aimTileY, out StructureTile pickedStruct) &&
+            !pickedStruct.IsDestroyed &&
+            pickedStruct.Type != StructureKind.None)
+        {
+            ReadOnlySpan<ItemCatalogEntry> items = _session.Items.Rules.ItemCatalog.All;
+            for (int i = 0; i < items.Length; i++)
+            {
+                ItemCatalogEntry item = items[i];
+                if (item.Category == ItemCategory.Placeable && item.PlaceableStructureType == (byte)pickedStruct.Type)
+                {
+                    ushort targetSlot = (ushort)Math.Clamp((int)_session.SelectedHotbarSlot, 0, PlayerInventoryLayout.HotbarCount - 1);
+                    _ = _session.TryCreativeSpawnItem((ushort)item.Id, 1, targetSlot, Carbon.Contracts.Items.CreativeInventoryOp.SetSlot);
+                    return;
+                }
+            }
+
+            palette.IsOpen = true;
+            palette.ToolMode = BuildToolMode.Place;
+            palette.SelectedStructure = pickedStruct.Type;
+            return;
+        }
+
+        if (_session.ChunkWorld.TryPeekPropAt(aimTileX, aimTileY, out MapProp pickedProp) &&
+            !pickedProp.Destructibility.IsDestroyed)
+        {
+            string? propItemCode = ResolveCreativePickCode(pickedProp.Type);
+            if (propItemCode is not null &&
+                _session.Items.Rules.ItemCatalog.TryGetByCode(propItemCode, out ItemCatalogEntry? propItem) &&
+                propItem is not null)
+            {
+                ushort targetSlot = (ushort)Math.Clamp((int)_session.SelectedHotbarSlot, 0, PlayerInventoryLayout.HotbarCount - 1);
+                _ = _session.TryCreativeSpawnItem((ushort)propItem.Id, 1, targetSlot, Carbon.Contracts.Items.CreativeInventoryOp.SetSlot);
+            }
+        }
+    }
+
+    private static string? ResolveCreativePickCode(MapPropKind kind) => kind switch
+    {
+        MapPropKind.OakTree or MapPropKind.PineTree or MapPropKind.SnowPine or MapPropKind.PalmTree
+            or MapPropKind.BirchTree or MapPropKind.WillowTree or MapPropKind.DeadTree
+            or MapPropKind.AcaciaTree or MapPropKind.CherryBlossomTree or MapPropKind.FallenBranch => "oak_log",
+        MapPropKind.Boulder or MapPropKind.BasaltPillar or MapPropKind.LooseStones or MapPropKind.StalagmiteSpire => "stone",
+        MapPropKind.CopperVein => "copper_ore",
+        MapPropKind.IronVein => "iron_ore",
+        MapPropKind.GoldVein => "gold_ore",
+        MapPropKind.CoalDeposit => "coal",
+        MapPropKind.SilverVein => "silverthorn_ore",
+        MapPropKind.EmberiteVein => "emberite_ore",
+        MapPropKind.StarfallVein => "starfall_ore",
+        MapPropKind.CrystalCluster or MapPropKind.GlacialCrystal => "mana_crystal",
+        MapPropKind.MushroomCluster => "glow_mushroom",
+        MapPropKind.Cactus or MapPropKind.Bush or MapPropKind.DryBush or MapPropKind.DuneGrass
+            or MapPropKind.AncientShrine or MapPropKind.BonePile or MapPropKind.CobwebCluster
+            or MapPropKind.SoulBrazier or MapPropKind.FloorSpikeTrap or MapPropKind.ToxicSporeVent
+            or MapPropKind.None => null,
+        _ => null,
+    };
 
     private Vector2 ResolveSmartSkillAim()
     {

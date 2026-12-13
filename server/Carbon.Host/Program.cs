@@ -184,6 +184,7 @@ public static class Program
             singleplayerAllowCheats: options.Singleplayer && options.SingleplayerAllowCheats,
             ownerAccountsCsv: options.OwnerAccounts,
             privilegeSink: new TransportPrivilegeSink(transportRegistry));
+        world.ConfigureAccessPolicy(options.Singleplayer, options.SingleplayerDefaultGameMode, roleTracker, roleTracker);
 
         using AuthService authService = new(
             stores.Accounts,

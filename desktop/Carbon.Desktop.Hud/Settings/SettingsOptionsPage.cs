@@ -39,6 +39,13 @@ internal static class SettingsOptionsPage
             return SettingsModalAction.ToggleLocalCheats;
         }
 
+        if (context.IsSingleplayer && GetLocalGameModeButtonRect(ox, oy).Contains(mousePos))
+        {
+            return context.LocalCheatsEnabled
+                ? SettingsModalAction.ToggleLocalGameMode
+                : SettingsModalAction.LockedGameModeAttempt;
+        }
+
         for (int idx = 0; idx < OptionCount; idx++)
         {
             if (!GetOptionButtonRect(ox, oy, idx / 2, idx % 2).Contains(mousePos))
@@ -121,6 +128,18 @@ internal static class SettingsOptionsPage
             RectangleF cheatsRect = GetLocalCheatsButtonRect(ox, oy);
             bool cheatsHover = mouseScreenPos.HasValue && cheatsRect.Contains(mouseScreenPos.Value);
             SettingsOptionLabels.DrawToggleButton(spriteBatch, skin, in cheatsRect, context.LocalCheatsEnabled, cheatsHover);
+
+            RectangleF gmRect = GetLocalGameModeButtonRect(ox, oy);
+            bool gmHover = context.LocalCheatsEnabled && mouseScreenPos.HasValue && gmRect.Contains(mouseScreenPos.Value);
+            bool isCreative = context.ActiveGameMode == Carbon.Contracts.Common.GameMode.Creative;
+            if (context.LocalCheatsEnabled)
+            {
+                SettingsOptionLabels.DrawToggleButton(spriteBatch, skin, in gmRect, isCreative, gmHover);
+            }
+            else
+            {
+                skin.DrawButton(spriteBatch, in gmRect, UiPalette.SlotFill, UiPalette.BorderSubtle);
+            }
         }
     }
 
@@ -149,6 +168,12 @@ internal static class SettingsOptionsPage
             string labelText = GameText.Get("singleplayer.field.allow_cheats");
             string valueText = SettingsOptionLabels.ToggleOnOffText(context.LocalCheatsEnabled);
             SettingsOptionLabels.DrawOptionTileText(spriteBatch, font, in cheatsRect, labelText, valueText, isToggle: true, context.LocalCheatsEnabled, outline);
+
+            RectangleF gmRect = GetLocalGameModeButtonRect(ox, oy);
+            bool isCreative = context.ActiveGameMode == Carbon.Contracts.Common.GameMode.Creative;
+            string gmLabel = GameText.Get("settings.game_mode");
+            string gmValue = GameText.Get(isCreative ? "gamemode.creative" : "gamemode.survival");
+            SettingsOptionLabels.DrawOptionTileText(spriteBatch, font, in gmRect, gmLabel, gmValue, isToggle: context.LocalCheatsEnabled, isCreative, outline);
         }
     }
 

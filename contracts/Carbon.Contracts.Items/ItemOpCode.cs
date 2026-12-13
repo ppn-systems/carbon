@@ -42,6 +42,9 @@ public static class ItemOpCode
     /// <summary>Client requests destroying items in a slot permanently (ADR-020).</summary>
     public const ushort DestroyInventoryItem = 0x400C;
 
+    /// <summary>Client requests spawning, setting, or clearing inventory items in Creative Mode (ADR-078).</summary>
+    public const ushort CreativeSpawnItem = 0x400D;
+
     // ── S2C: Server → Client stream (0x4020–0x402F) ─────────────────────────
 
     /// <summary>Streamed inventory slot entry answering <see cref="InventoryRequest"/>.</summary>
