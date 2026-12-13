@@ -18,8 +18,8 @@ namespace Carbon.Maps.Caverns;
 /// </summary>
 public sealed class CaveEntranceResolver
 {
-    /// <summary>Edge of a cave cell in tiles (16 × 16 chunks).</summary>
-    public const int CellSize = 512;
+    /// <summary>Edge of a cave cell in tiles (14 × 14 chunks).</summary>
+    public const int CellSize = 448;
 
     /// <summary>Minimum distance in tiles from any cell border, keeping bounded cavern pockets inside their cell.</summary>
     public const int CellMargin = 96;
@@ -31,7 +31,7 @@ public sealed class CaveEntranceResolver
     public const int VillageClearanceTiles = 48;
 
     private const int Candidates = 24;
-    private const uint SpawnChancePercent = 48;
+    private const uint SpawnChancePercent = 58;
     private const int MaxCachedCells = 2048;
 
     private readonly ulong _seed;

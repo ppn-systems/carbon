@@ -487,11 +487,11 @@ internal sealed class CavernPocketPlan
 
                 if (isOreSlot)
                 {
-                    float oreChance = isAlcove ? 0.30f : (nearWall ? 0.22f : 0.10f);
+                    float oreChance = isAlcove ? 0.23f : (nearWall ? 0.17f : 0.075f);
                     if (roll < oreChance)
                     {
                         float mineralRoll = rng.NextFloat(0f, 1f);
-                        MapPropKind oreKind = (nearWall && !isAlcove && mineralRoll < 0.18f)
+                        MapPropKind oreKind = (nearWall && !isAlcove && mineralRoll < 0.22f)
                             ? MapPropKind.StalagmiteSpire
                             : PickCavernMineral(seed, in site, wx, wy, mineralRoll);
                         (uint c1, uint c2, float radius) = GetMineralStyle(oreKind);

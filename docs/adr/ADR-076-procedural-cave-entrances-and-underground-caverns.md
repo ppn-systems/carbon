@@ -2,7 +2,7 @@
 
 - **Date**: 2026-12-13
 - **Status**: Accepted
-- **Amends**: [ADR-050](ADR-050-multi-world-zones-skyhaven-and-portals.md) (`WorldKind.Dungeon = 2`), [ADR-062](ADR-062-worldgen-climate-ecotones-and-spaced-landmarks.md) (`GeneratorVersion = 2`)
+- **Amends**: [ADR-050](ADR-050-multi-world-zones-skyhaven-and-portals.md) (`WorldKind.Dungeon = 2`), [ADR-062](ADR-062-worldgen-climate-ecotones-and-spaced-landmarks.md) (`GeneratorVersion = 3`)
 - **Scope**: `engine/Carbon.Maps`, `engine/Carbon.Creatures`, `server/Carbon.Application`, `server/Carbon.Host`, `desktop/`, `resources/`, `tests/`
 
 ## Context
@@ -15,13 +15,13 @@ Surface Overworld mineral veins, field boulders, and scrub stones were overly de
   - Register `"caverns"` with `worldKind: "Dungeon"`, `generatorKind: "cavern"`, sharing `WorldSeed` and `Frequency` with `"overworld"` in `Carbon.Host`.
   - Reuse existing `PortalInteract` (`0x110C`), `WorldZoneTransfer` (`0x1134`), `WorldDirectory`, and `ChunkDelta` persistence keyed by `(WorldId, ChunkX, ChunkY)` with zero wire or schema changes.
 - **D2 — Sparse Deterministic Cave Entrances (`CaveEntranceResolver`)**:
-  - Partition the world into `512 × 512`-tile cells (`CellMargin = 96`), gating ~48% of cells to place a single `StructureKind.CaveEntrance` (`27`) on dry, flat land at least `110` tiles from `(0, 0)` and `48` tiles clear of Overworld `PointOfInterestResolver` villages/shrines.
+  - Partition the world into `448 × 448`-tile cells (`CellMargin = 96`), gating ~58% of cells to place a single `StructureKind.CaveEntrance` (`27`) on dry, flat land at least `110` tiles from `(0, 0)` and `48` tiles clear of Overworld `PointOfInterestResolver` villages/shrines.
   - Pair each Overworld `CaveEntrance` 1:1 at the same `(TileX, TileY)` with an underground `StructureKind.CaveExit` (`28`) inside `"caverns"`.
 - **D3 — Bounded Multi-Chamber Cavern Generation (`CavernWorldGenerator`, `CavernPocketPlan`)**:
   - Each active `CaveEntranceSite` carves an isolated `160 × 160`-tile (`HalfExtent = 80`) pocket of 7–10 chambers connected by a Prim's MST + loop Bezier tunnel network, domain-warped walls, morphological smoothing, flood-fill connectivity verification, walkable `HeightLevel = 1` stone terraces in grand halls, and rich tier-scaled mineral veins + bioluminescent `MushroomCluster` scatter.
   - Warm chunk queries read from a bounded `ConcurrentDictionary` cache (`MaxCachedPlans = 256`) with zero heap allocations.
-- **D4 — Overworld Mineral Density Rebalance (`GeneratorVersion = 2`)**:
-  - Reduce Overworld vein node frequency (`% 5` → `% 9`), field boulder frequency (`% 37` → `% 79`, noise threshold `0.58` → `0.68`), biome `VeinThreshold` (+0.03), and scrub boulder/stone scatter (~55% reduction), bumping `ProceduralWorldGenerator.GeneratorVersion` to `2`.
+- **D4 — Overworld Mineral Density Rebalance (`GeneratorVersion = 3`)**:
+  - Reduce Overworld vein node frequency (`% 5` → `% 9`), field boulder frequency (`% 37` → `% 79`, noise threshold `0.58` → `0.68`), biome `VeinThreshold` (+0.03), and scrub boulder/stone scatter (~55% reduction), bumping `ProceduralWorldGenerator.GeneratorVersion` to `3`.
 - **D5 — Underground Darkness, Slower Dungeon Spawning & Sanctuary Respawn**:
   - Client `Atmosphere` locks `WorldKind.Dungeon` to perpetual deep subterranean ambient (`RGB 0.045, 0.052, 0.082`) and suppresses sky/cloud/rain/sun-shadow passes while lighting `CaveEntrance` lanterns and `CaveExit` daylight shafts.
   - Minimap (`MinimapIconCollector`, `MinimapRadarWidget`) and expanded World Map (`ExploredMapArchive`, `WorldMapModalWidget`) display `CaveEntrance` icons on the Overworld, `CaveExit` icons + circular rim exit arrows underground, and persist discovered cave landmarks in `.cmap` archives.
