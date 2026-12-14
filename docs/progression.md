@@ -1,80 +1,109 @@
-# Character Progression: Attributes, Derived Stats & XP Curve
+# Character Progression: Power (SM), Potential (TN), Realms & Timed Skill Mastery
 
-Data-driven character growth, combat mitigation, and experience curve ([ADR-021](adr/ADR-021-data-driven-character-progression.md)). All tuning lives in [`resources/config/progression.json`](../resources/config/progression.json) (synced per ADR-014); code lives in `engine/Carbon.Items/Progression`.
+Data-driven, uncapped character growth, direct attribute allocation, Dark Fantasy Power Realms, 7-rank timed skill mastery, and combat mitigation ([ADR-080](adr/ADR-080-power-potential-progression-and-timed-skill-mastery.md), superseding [ADR-021](adr/ADR-021-data-driven-character-progression.md) and [ADR-056](adr/ADR-056-leveling-vs-gear-grind-targets.md)). All tuning lives in [`resources/config/progression.json`](../resources/config/progression.json) (synced per ADR-014); engine rules live in `engine/Carbon.Progression`, and server orchestration lives in `server/Carbon.Application/World/Progression`.
 
-## 1. Attributes
+---
 
-| Attribute | Role | Per Point |
-| :--- | :--- | :--- |
-| **Vitality** (VIT) | Tank | +28 max HP, +1.5 defense, +0.35 HP/s regen |
-| **Wisdom** (WIS) | Caster | +18 max MP, +2.8% spell power, +1.2 magic resist, +0.55 MP/s |
-| **Power** (POW) | Physical | +2.8% attack, +4 stamina |
-| **Agility** (AGI) | Tempo & dodge | +0.25% attack speed, +0.2% move speed, +1.2 evasion rating, +8 stamina |
-| **Dexterity** (DEX) | Precision | +0.2% crit chance, +0.35% crit damage, +0.6% attack |
+## 1. Uncapped Power (`SM`) & Potential (`TN`)
 
-## 2. Derived Stats
+Players do not have a fixed `1..99` character level or equip/craft `requiredLevel` locks:
 
-`stat = base + Σ(points × perPoint) + gear` (clamped by caps; leveling up grants attribute points and skill points with no automatic stat growth):
+- **Power (`SM`)**: Cumulative 64-bit (`ulong`, starting at `100`) combat mastery score. Determines the character's **Dark Fantasy Power Realm** (`1..12`), unlocks higher attribute step caps and skill ranks, and maps to an equivalent monster stage (`ProgressionConfig.GetEquivalentStage(power)`, `1..65,535`) for anti-farm gray-mob checks, loot keep penalties, and death gold floors.
+- **Potential (`TN`)**: Spendable 64-bit (`ulong`, starting at `0`) growth currency earned alongside `SM` on every damaging hit and killing blow, and awarded by daily bounty contracts (`BountyService`). Spent on **9 direct attributes** (`EntityAllocatePoint`) and **7-rank timed skill training** (`SkillTrainingRequest`).
+- **Open-Ended Equipment & Crafting**: Equippable gear and crafting stations impose **no player level gate** (`effectiveLevel = ushort.MaxValue`); progression is driven by biome exploration, material gathering, forging (`+0..+10`), and enchanting.
 
-| Stat | Base (Lv1) | Cap | Notes |
+### Per-Hit & Kill Reward Formula
+
+Each spawned monster holds a finite `ExperiencePoolState` sized from its scaled max health, monster level, rank multiplier (`spawning.json`), and day/night state:
+
+```
+basePool   = max(25, 0.45 × monsterMaxHp + 4 × monsterLevel) × 1.35 (night)
+rankedPool = basePool × rankExperienceMultiplier
+reward     = rankedPool × stageDifference(monsterLevel − playerEquivalentStage)
+```
+
+- Damaging hits drain a proportional slice of `rankedPool` (`ComputeHitReward`), and the killing blow drains the remaining pool, granting identical `SM` and `TN` without over-farming regenerating targets.
+- `rankExperienceMultiplier`: Normal `1.0`, Veteran `1.45`, Elite `2.2`, Champion `3.4`, Mythic `5.0`, Boss `2.0`.
+- `stageDifference`: `1.0` within `5` stages below the player, `−12%` per stage beyond (floor `0%` on non-lethal pokes, `+1` minimum on kill), `+5%` per stage above (cap `+25%`).
+
+---
+
+## 2. Dark Fantasy Power Realms (12 Tiers)
+
+Crossing a realm threshold (`PowerRealms.CrossedRealm`) triggers breakthrough banners, audio cues, overhead `[Realm Title] Name` nameplates (toggleable via `UiSettings.ShowRealmTitles`), and raises per-attribute step caps:
+
+| Tier | Realm Code | Min Power (`SM`) | Equiv. Stage | Core Step Cap | Special Step Cap |
+| ---: | :--- | ---: | ---: | ---: | ---: |
+| 1 | `forsaken_stray` | 0 | 1 | 25 | 2 |
+| 2 | `ash_initiate` | 10,000 | 6 | 50 | 4 |
+| 3 | `ironblood_wanderer` | 50,000 | 14 | 80 | 6 |
+| 4 | `blackbrand_warden` | 250,000 | 25 | 120 | 8 |
+| 5 | `bloodsworn_knight` | 1,500,000 | 45 | 180 | 10 |
+| 6 | `abysswalker` | 10,000,000 | 79 | 260 | 12 |
+| 7 | `runebound_inquisitor` | 50,000,000 | 116 | 360 | 14 |
+| 8 | `dreadlord_of_dusk` | 250,000,000 | 153 | 500 | 16 |
+| 9 | `voidcrown_sovereign` | 1,500,000,000 | 194 | 700 | 18 |
+| 10 | `eclipsed_demigod` | 10,000,000,000 | 238 | 1,000 | 19 |
+| 11 | `harbinger_of_ruin` | 50,000,000,000 | 275 | 1,500 | 20 |
+| 12 | `abyssal_elder_god` | 200,000,000,000 | 306 | Unlimited (`∞`) | 20 |
+
+---
+
+## 3. Nine Direct Attributes & `TN` Cost Curves
+
+Every attribute maps 1-to-1 to combat or mobility stats (`PrimaryAttributeId` `0..8`). Step `n` (`0`-indexed) costs `baseCost + linearCost × n + quadraticCost × n²` `TN` (evaluated with overflow-safe `UInt128` arithmetic for `+1` / `+10` / `+100` batch allocations):
+
+| ID | Attribute | Category | Gain per Step | `TN` Cost Curve (`base / linear / quad`) | Hard Cap |
+| ---: | :--- | :--- | :--- | :--- | :--- |
+| 0 | **MaxHealth** | Core | `+24` Max HP | `100 / 35 / 2` | Realm Core Cap (`∞` at T12) |
+| 1 | **MaxMana** | Core | `+20` Max MP | `100 / 35 / 2` | Realm Core Cap (`∞` at T12) |
+| 2 | **Attack** | Core | `+3%` Physical Attack | `600 / 220 / 16` | Realm Core Cap (`∞` at T12) |
+| 3 | **SpellPower** | Core | `+3%` Spell Power | `600 / 220 / 16` | Realm Core Cap (`∞` at T12) |
+| 4 | **Defense** | Core | `+2.0` Defense | `250 / 90 / 6` | Realm Core Cap (`∞` at T12) |
+| 5 | **MagicResist** | Core | `+2.0` Magic Resist | `250 / 90 / 6` | Realm Core Cap (`∞` at T12) |
+| 6 | **MaxStamina** | Special | `+10` Max Stamina | `1,500 / 2,500 / 800` | `20` steps (`+200` Stamina) |
+| 7 | **Critical** | Special | `+1%` Crit Chance, `+3%` Crit Damage | `8,000 / 15,000 / 5,000` | `20` steps (`+20%` Crit, `+60%` Crit Dmg) |
+| 8 | **Agility** | Special | `+1%` Atk Speed, `+0.75%` Move Speed, `+2.0` Evasion | `5,000 / 10,000 / 3,500` | `20` steps |
+
+---
+
+## 4. Base Stats, Derived Stats & Combat Math
+
+`stat = base + raceModifiers + Σ(steps × perStep) + gear` (clamped by `caps` in `progression.json`):
+
+| Stat | Base | Cap | Notes |
 | :--- | ---: | :--- | :--- |
-| Max HP / MP / Stamina | 100 / 80 / 100 | — | Raised only by attribute points and gear |
-| Defense / Magic Resist | 2 / 1 | 75% reduction | Armor adds 50% of its defense to magic resist |
-| Attack / Spell Power | ×1.00 / ×1.00 | — | Staves (`MagicFocus`) use spell power |
-| Crit Chance / Damage | 0% (+weapon) / ×1.50 | 50% / ×2.50 | §4.1 |
-| Attack / Move Speed | ×1.00 / ×1.00 | ×1.50 / ×1.40 | Attack speed divides 0.5s base cooldown |
-| Evasion Rating | 0 | 30% dodge | §4.4 |
-| HP / MP Regen | 3/s / 6/s | — | HP regen +0.5% max HP/s out of combat (6s) |
+| Max HP / MP / Stamina | 100 / 80 / 100 | — | Raised by direct attribute steps, race modifiers, and gear |
+| Defense / Magic Resist | 2 / 1 | 75% reduction | Equipped armor adds 50% of its Defense to Magic Resist |
+| Attack / Spell Power | ×1.00 / ×1.00 | — | Staves (`MagicFocus`) scale with Spell Power |
+| Crit Chance / Crit Damage | 0% (+weapon) / ×1.50 | 50% / ×2.50 | Melee crits require an optimal swing |
+| Attack / Move Speed | ×1.00 / ×1.00 | ×1.50 / ×1.40 | Attack speed divides the `0.5s` base swing interval |
+| Evasion Rating | 0 | 30% dodge | `dodge = min(30%, evasion / (evasion + 100 + 2 × attackerLevel))` |
+| HP / MP Regen | 3/s / 6/s | — | Out-of-combat HP regen adds `+1.75%` Max HP/s |
 
-## 3. Attribute Points per Level
+- **Physical & Magical Mitigation**: `reduction = min(75%, rating / (rating + 50 + 5 × attackerLevel))`; `damage = max(1, raw × (1 − reduction))`. Monsters with `Spell` attacks deal magical damage on `Spell` and `Projectile` hits.
 
-- **L2–20**: 4/level · **L21–50**: 5/level · **L51–80**: 6/level · **L81–99**: 7/level · **Milestones**: +5 bonus every 10th level (10..90). Total: 584 points at L99.
+---
 
-## 4. Combat Math
+## 5. Seven-Rank Timed Skill Mastery & Diamond Tome Shop
 
-All damage resolves through `CombatDamage.TryResolve` (`ArmorDamageMitigation` for creatures, `ProgressionDamageMitigation` for players) using deterministic `CombatRoll.Roll(chance, nonce, salt)`:
+All 15 skills (9 active + 6 passive) advance from **Rank 1 to Rank 7 (`Cấp 1..7`)**. Direct skill point allocation inside `[E]` is disabled (`OpStatus.Forbidden`); skills are learned and upgraded through two server-authoritative paths:
 
-### 4.1 Critical Hits
-`critChance = min(50%, weaponCrit + DEX)`, `critMult = min(×2.5, 1.5 + DEX)`. Melee crits require an optimal swing.
+1. **Timed NPC Training (`SkillTrainingService`)**: At any `SkillMaster` NPC (`scroll_merchant`, ID `209` in Skyhaven and Overworld villages), a character may train one skill rank at a time by meeting `RequiredPower` and spending `PotentialCost` (scaled by the skill's `tierMultipliers`: `1.0×`, `2.5×`, or `5.0×`). Wall-clock `TrainingFinishUtcMs` continues advancing offline and can be completed early with Diamonds (`SkillTrainingOp.SkipWithDiamonds`).
+2. **Instant Multi-Scroll Mastery (`Diamond Tome Shop`)**: `scroll_merchant` operates a Diamond-only (`CurrencyKind.Diamond`) Tome Shop stocking all 15 skill scrolls (`maxStack: 999`). Consuming `1 / 3 / 7 / 15 / 30 / 60 / 100` matching scrolls while meeting `RequiredPower` upgrades the skill by `+1` rank immediately.
 
-### 4.2 Defense & Magic Resist
-`reduction = min(75%, rating / (rating + 50 + 5 × attackerLevel))`; `damage = max(1, raw × (1 − reduction))`.
+| Target Rank | Base Required `SM` | Base `TN` Cost | Base Duration | Max Skip Diamonds | Scroll Count |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| Cấp 1 | 2,000 | 10,000 | 30m (`1,800s`) | 2 | 1 |
+| Cấp 2 | 50,000 | 100,000 | 3h (`10,800s`) | 6 | 3 |
+| Cấp 3 | 500,000 | 800,000 | 12h (`43,200s`) | 18 | 7 |
+| Cấp 4 | 5,000,000 | 5,000,000 | 36h (`129,600s`) | 45 | 15 |
+| Cấp 5 | 30,000,000 | 30,000,000 | 3d (`259,200s`) | 90 | 30 |
+| Cấp 6 | 150,000,000 | 150,000,000 | 5d (`432,000s`) | 160 | 60 |
+| Cấp 7 | 800,000,000 | 600,000,000 | 7d (`604,800s`) | 250 | 100 |
 
-### 4.3 Physical vs Magical Damage
-Monsters with any `Spell` attack (`ash_wraith`, `orc_shaman`) deal magical damage on `Spell` and `Projectile` hits (mitigated by magic resist); all other hits are physical.
+---
 
-### 4.4 Evasion
-`dodge = min(30%, evasion / (evasion + 100 + 2 × attackerLevel))`. Dodged hits deal 0 damage ("Miss").
+## 6. Unlimited Monster Scaling
 
-## 5. Experience Curve & Time-to-Level Targets
-
-```
-base = clamp(0.45 × monsterMaxHp + 4 × monsterLevel, 25, 4000) × 1.35 (night)
-xp   = base × rankExperienceMultiplier × levelDifference(monsterLevel − playerLevel)
-```
-`rankExperienceMultiplier` comes from the rank tier in `spawning.json` (Normal `1`, Veteran `1.45`, Elite `2.2`, Champion `3.4`, Mythic `5`, Boss `2`). It is the whole rank bonus: monster kills no longer also apply `experience.kill.eliteMultiplier` (#283).
-`levelDifference`: `1.0` within 5 levels below player, `−10%` per level beyond (floor `10%`), `+5%` per level above (cap `+25%`).
-
-`experience.xpToNext` anchors (geometrically interpolated): L1 `450`, L10 `5,000`, L20 `16,000`, L30 `44,000`, L50 `135k`, L70 `315k`, L90 `700k`, L98 `870k`.
-
-`TimeToLevelSimulationTests` enforces ~150h total (120–180h band, ~150h simulated) for L1→99: L1→10 (~1.2h), L10→20 (~3.2h), L20→30 (~5.8h), L30→50 (~20h), L50→80 (~59h), L80→99 (~61h). Round 4 raised these from ~100h because the owner accepted slower levelling for higher difficulty, with all builds within 0.6–1.7× of balanced.
-
-## 6. Respec & Wiring
-
-- **Respec**: Retired from UI/wire ([ADR-034](adr/ADR-034-retire-gold-attribute-reset.md)) pending respec-scroll item; `CharacterProgressionService.TryResetAttributes` retains the `50 + 20 × level` gold logic (free ≤ L10). Over-budget saves refund on load.
-- **Wiring**: `progression.json` hot-reloads on server (`CharacterProgressionService`, ADR-017 tick queue) and syncs to desktop `CharacterSheetModalWidget` (`[Y]`) + `CharacterStatsPreview` (`CharacterStatCalculator`).
-
-## 7. Equipment level requirements
-
-Every equippable item (any `equipSlot` other than `None`: weapons, armour, tools, accessories) has a `requiredLevel` (`1..99`, default `1`) in `items.json`. The data follows one tier→level table; the loader fails fast outside `1..99`.
-
-| Tier | 1 | 2 | 3 | 4 | 5 | 6 |
-| :--- | :-: | :-: | :-: | :-: | :-: | :-: |
-| `requiredLevel` | 1 | 8 | 20 | 35 | 55 | 75 |
-
-One-offs: `iron_sword` and `arcane_staff` are tier 2 but stay level 1 because the starter loadout grants them.
-
-- **Equip**: moving or quick-equipping into an equipment slot (`36..41`) is rejected (`OpStatus.Invalid`) when `player.Level < requiredLevel`. `PlayerInventoryLayout.TryMoveOrEquipSlot` takes the level, so the engine rule stays pure; the client runs the same check before sending, so it never flickers.
-- **Already equipped**: gear above the player's level is not unequipped, but `CharacterStatCalculator.SumGear` gives it **no stats** (armour, accessories and the held weapon) until the level is met.
-- **Hotbar tools/weapons** are held, not equipped, so the held slot is the hand-slot equip point: an under-levelled weapon or tool is treated as bare hands (`ToolUsagePolicy.GetWieldable`). It deals no weapon damage, gives no harvest tier and no stat bonuses until the level is met. Equipped armour keeps wearing down while under-levelled (wear is intentionally unchanged).
-- **Client**: tooltip line "Requires Level N" (red when unmet) and a red slot tint.
+`resources/config/spawning.json` scales monster levels up to `65,535` (`ushort.MaxValue`) as players venture deeper from `(0, 0)`, with `hp`, `damage`, and `armor` multipliers uncapped up to `1,000,000,000×` (`speed` capped at `1.3×`). Any monster or loot entry configured with `maxLevel >= 100` is treated as open-ended (`100..65,535`).

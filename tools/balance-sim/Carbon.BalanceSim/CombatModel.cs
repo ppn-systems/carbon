@@ -17,6 +17,7 @@ using Carbon.Simulation.ECS;
 using Carbon.Simulation.World;
 using Carbon.Items.Catalog.Tools;
 using Carbon.Progression.Config;
+using Carbon.Progression.Skills;
 
 namespace Carbon.BalanceSim;
 
@@ -38,7 +39,7 @@ internal sealed class CombatModel
     ];
     private readonly BalanceContent _content;
     private readonly BalanceProfile _profile;
-    private readonly float[] _distanceByLevel;
+    private readonly System.Collections.Generic.Dictionary<int, float> _distanceByLevel = [];
     private readonly WorldSimulation _probeWorld = new();
     private readonly Entity _probe;
     private readonly StatSheet _probeSheet;
@@ -47,12 +48,6 @@ internal sealed class CombatModel
     {
         _content = content;
         _profile = profile;
-        _distanceByLevel = new float[content.Creatures.Spawning.Level.MaxLevel + 2];
-        for (int level = 1; level < _distanceByLevel.Length; level++)
-        {
-            _distanceByLevel[level] = this.SolveDistance(level);
-        }
-
         _probe = _probeWorld.SpawnEntity(Vector2.Zero, 8f);
         _probeSheet = _probeWorld.Entities.GetAttachmentStore<StatSheet>().GetOrAdd(_probe, static () => new StatSheet());
     }
@@ -60,7 +55,17 @@ internal sealed class CombatModel
     /// <summary>Gets the distance from the origin where monsters are <paramref name="level"/> (the player's farming ring).</summary>
     /// <param name="level">Monster level.</param>
     /// <returns>World distance.</returns>
-    public float DistanceFor(int level) => _distanceByLevel[Math.Clamp(level, 1, _distanceByLevel.Length - 1)];
+    public float DistanceFor(int level)
+    {
+        int clamped = Math.Clamp(level, 1, _content.Creatures.Spawning.Level.MaxLevel);
+        if (!_distanceByLevel.TryGetValue(clamped, out float distance))
+        {
+            distance = this.SolveDistance(clamped);
+            _distanceByLevel[clamped] = distance;
+        }
+
+        return distance;
+    }
 
     /// <summary>Scales <paramref name="def"/> at <paramref name="level"/> exactly as the spawner does.</summary>
     /// <param name="def">Monster.</param>
@@ -74,11 +79,11 @@ internal sealed class CombatModel
         return MonsterRankPolicy.ApplyRank(_content.Creatures.Spawning.Ranks, in scaled, rank);
     }
 
-    /// <summary>Gets the character's derived stats.</summary>
+    /// <summary>Gets the character's derived stats (ADR-080: no player equip level locks).</summary>
     /// <param name="loadout">Character.</param>
     /// <returns>Stats.</returns>
     public DerivedCharacterStats Stats(CharacterLoadout loadout) =>
-        CharacterStatCalculator.Compute(_content.Economy.ItemRules, _content.Progression, (ushort)loadout.Level, loadout.Equipment, 0, loadout.Progression);
+        CharacterStatCalculator.Compute(_content.Economy.ItemRules, _content.Progression, ushort.MaxValue, loadout.Equipment, 0, loadout.Progression);
 
     /// <summary>Gets the expected damage per second against a target of <paramref name="armor"/>.</summary>
     /// <param name="loadout">Character.</param>
@@ -88,13 +93,30 @@ internal sealed class CombatModel
     public double DamagePerSecond(CharacterLoadout loadout, in DerivedCharacterStats stats, float armor)
     {
         ItemRules rules = _content.Economy.ItemRules;
-        ItemSlot weapon = ToolUsagePolicy.GetWieldable(rules, loadout.Weapon, (ushort)loadout.Level);
+        ItemSlot weapon = ToolUsagePolicy.GetWieldable(rules, loadout.Weapon, ushort.MaxValue);
         float strike = ToolUsagePolicy.EvaluateCombatStrike(rules, in weapon).Damage;
-        bool magic = !weapon.IsEmpty && rules.Items.TryGet(weapon.ItemId, out ItemArchetype? def) && (def.Capabilities & ToolCapabilities.MagicFocus) != 0;
+        bool hasDef = !weapon.IsEmpty && rules.Items.TryGet(weapon.ItemId, out ItemArchetype? foundDef) && foundDef is not null;
+        ItemArchetype? def = hasDef ? rules.Items.TryGet(weapon.ItemId, out ItemArchetype? resolved) ? resolved : null : null;
+        bool magic = def is not null && (def.Capabilities & ToolCapabilities.MagicFocus) != 0;
+        bool ranged = def is not null && (def.Capabilities & (ToolCapabilities.RangedBow | ToolCapabilities.MagicFocus)) != 0;
+        float masteryDamage;
+        float masteryCrit = 0f;
+        if (ranged && def is not null)
+        {
+            masteryDamage = SkillMasteryPolicy.EvaluateRanged(def, loadout.Progression).DamageMultiplier;
+        }
+        else
+        {
+            MeleeMasteryBonus melee = SkillMasteryPolicy.EvaluateMelee(rules, in weapon, loadout.Progression);
+            masteryDamage = melee.DamageMultiplier;
+            masteryCrit = melee.BonusCritChance;
+        }
+
         float multiplier = magic ? stats.SpellPowerMultiplier : stats.AttackMultiplier;
-        double crit = 1d + (stats.CritChance * (stats.CritDamage - 1d));
+        double critChance = Math.Clamp(stats.CritChance + masteryCrit, 0d, 1d);
+        double crit = 1d + (critChance * (stats.CritDamage - 1d));
         _probeSheet.SetBase(StatKind.Defense, armor);
-        float landed = new ArmorDamageMitigation().Mitigate(_probeWorld, _probe, strike * multiplier);
+        float landed = new ArmorDamageMitigation().Mitigate(_probeWorld, _probe, strike * masteryDamage * multiplier);
         double swing = _profile.BaseSwingSeconds / Math.Max(1d, stats.AttackSpeedMultiplier);
         return landed * crit / swing;
     }

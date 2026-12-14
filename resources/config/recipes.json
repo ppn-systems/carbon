@@ -4318,6 +4318,714 @@
           "qty": 1
         }
       ]
+    },
+    {
+      "id": 169,
+      "code": "distill_salamander_ember_tonic",
+      "station": "alchemy",
+      "unlockLevel": 35,
+      "skill": "alchemy",
+      "skillLevel": 4,
+      "ingredients": [
+        {
+          "item": "salamander_scale",
+          "qty": 2
+        },
+        {
+          "item": "storm_feather",
+          "qty": 2
+        },
+        {
+          "item": "ember_shard",
+          "qty": 2
+        },
+        {
+          "item": "shade_pelt",
+          "qty": 2
+        },
+        {
+          "item": "panther_claw",
+          "qty": 1
+        }
+      ],
+      "outputs": [
+        {
+          "item": "ember_tonic",
+          "qty": 1
+        }
+      ]
+    },
+    {
+      "id": 170,
+      "code": "brew_chitin_ward_elixir",
+      "station": "alchemy",
+      "unlockLevel": 18,
+      "skill": "alchemy",
+      "skillLevel": 3,
+      "ingredients": [
+        {
+          "item": "chitin_plate",
+          "qty": 4
+        },
+        {
+          "item": "ectoplasm",
+          "qty": 2
+        }
+      ],
+      "outputs": [
+        {
+          "item": "dungeon_ward_elixir",
+          "qty": 1
+        }
+      ]
+    },
+    {
+      "id": 171,
+      "code": "scribe_storm_ancient_scroll",
+      "station": "alchemy",
+      "unlockLevel": 45,
+      "skill": "alchemy",
+      "skillLevel": 6,
+      "ingredients": [
+        {
+          "item": "storm_feather",
+          "qty": 15
+        },
+        {
+          "item": "ember_shard",
+          "qty": 20
+        },
+        {
+          "item": "gold_ingot",
+          "qty": 10
+        },
+        {
+          "item": "arcane_dust",
+          "qty": 20
+        }
+      ],
+      "outputs": [
+        {
+          "item": "enchant_scroll_ancient",
+          "qty": 1
+        }
+      ]
+    },
+    {
+      "id": 172,
+      "code": "condense_slime_core",
+      "station": "alchemy",
+      "unlockLevel": 35,
+      "skill": "alchemy",
+      "skillLevel": 2,
+      "ingredients": [
+        {
+          "item": "wyrm_scale",
+          "qty": 1
+        },
+        {
+          "item": "slime_gel",
+          "qty": 5
+        }
+      ],
+      "outputs": [
+        {
+          "item": "slime_core",
+          "qty": 1
+        }
+      ]
+    },
+    {
+      "id": 173,
+      "code": "split_wyrm_scale_to_boar_hide",
+      "station": "workbench",
+      "unlockLevel": 35,
+      "skill": "tailoring",
+      "skillLevel": 2,
+      "ingredients": [
+        {
+          "item": "wyrm_scale",
+          "qty": 1
+        }
+      ],
+      "outputs": [
+        {
+          "item": "boar_hide",
+          "qty": 6
+        }
+      ]
+    },
+    {
+      "id": 174,
+      "code": "carve_wolf_fangs_from_wyrm_scale",
+      "station": "workbench",
+      "unlockLevel": 35,
+      "skill": "smithing",
+      "skillLevel": 1,
+      "ingredients": [
+        {
+          "item": "wyrm_scale",
+          "qty": 1
+        }
+      ],
+      "outputs": [
+        {
+          "item": "wolf_fang",
+          "qty": 4
+        }
+      ]
+    },
+    {
+      "id": 175,
+      "code": "carve_boar_tusks_from_wyrm_scale",
+      "station": "workbench",
+      "unlockLevel": 35,
+      "skill": "tailoring",
+      "skillLevel": 2,
+      "ingredients": [
+        {
+          "item": "wyrm_scale",
+          "qty": 1
+        }
+      ],
+      "outputs": [
+        {
+          "item": "boar_tusk",
+          "qty": 5
+        }
+      ]
+    },
+    {
+      "id": 176,
+      "code": "fuse_ember_stone_core",
+      "station": "alchemy",
+      "unlockLevel": 45,
+      "skill": "alchemy",
+      "skillLevel": 4,
+      "ingredients": [
+        {
+          "item": "storm_feather",
+          "qty": 2
+        },
+        {
+          "item": "salamander_scale",
+          "qty": 2
+        },
+        {
+          "item": "ember_shard",
+          "qty": 3
+        },
+        {
+          "item": "ectoplasm",
+          "qty": 11
+        }
+      ],
+      "outputs": [
+        {
+          "item": "stone_core",
+          "qty": 1
+        },
+        {
+          "item": "ember_tonic",
+          "qty": 1
+        }
+      ]
+    },
+    {
+      "id": 177,
+      "code": "distill_salamander_ash_essence",
+      "station": "alchemy",
+      "unlockLevel": 45,
+      "skill": "alchemy",
+      "skillLevel": 4,
+      "ingredients": [
+        {
+          "item": "salamander_scale",
+          "qty": 5
+        },
+        {
+          "item": "storm_feather",
+          "qty": 5
+        },
+        {
+          "item": "ember_shard",
+          "qty": 4
+        },
+        {
+          "item": "ectoplasm",
+          "qty": 12
+        }
+      ],
+      "outputs": [
+        {
+          "item": "ash_essence",
+          "qty": 1
+        },
+        {
+          "item": "ember_tonic",
+          "qty": 2
+        }
+      ]
+    },
+    {
+      "id": 178,
+      "code": "spin_storm_feather_silk",
+      "station": "workbench",
+      "unlockLevel": 38,
+      "skill": "tailoring",
+      "skillLevel": 3,
+      "ingredients": [
+        {
+          "item": "storm_feather",
+          "qty": 2
+        },
+        {
+          "item": "salamander_scale",
+          "qty": 1
+        },
+        {
+          "item": "ectoplasm",
+          "qty": 2
+        }
+      ],
+      "outputs": [
+        {
+          "item": "silk_thread",
+          "qty": 1
+        },
+        {
+          "item": "greater_health_potion",
+          "qty": 1
+        }
+      ]
+    },
+    {
+      "id": 179,
+      "code": "grind_storm_moth_dust",
+      "station": "alchemy",
+      "unlockLevel": 38,
+      "skill": "alchemy",
+      "skillLevel": 3,
+      "ingredients": [
+        {
+          "item": "storm_feather",
+          "qty": 2
+        },
+        {
+          "item": "salamander_scale",
+          "qty": 1
+        },
+        {
+          "item": "bone_dust",
+          "qty": 3
+        }
+      ],
+      "outputs": [
+        {
+          "item": "moth_dust",
+          "qty": 1
+        },
+        {
+          "item": "greater_health_potion",
+          "qty": 1
+        }
+      ]
+    },
+    {
+      "id": 180,
+      "code": "cure_shade_lurker_hide",
+      "station": "workbench",
+      "unlockLevel": 45,
+      "skill": "tailoring",
+      "skillLevel": 4,
+      "ingredients": [
+        {
+          "item": "salamander_scale",
+          "qty": 3
+        },
+        {
+          "item": "storm_feather",
+          "qty": 2
+        },
+        {
+          "item": "shade_pelt",
+          "qty": 2
+        },
+        {
+          "item": "blood_vial",
+          "qty": 2
+        },
+        {
+          "item": "reaver_shell",
+          "qty": 1
+        }
+      ],
+      "outputs": [
+        {
+          "item": "lurker_hide",
+          "qty": 1
+        },
+        {
+          "item": "ember_tonic",
+          "qty": 1
+        }
+      ]
+    },
+    {
+      "id": 181,
+      "code": "trim_shade_beast_pelt",
+      "station": "workbench",
+      "unlockLevel": 38,
+      "skill": "tailoring",
+      "skillLevel": 3,
+      "ingredients": [
+        {
+          "item": "storm_feather",
+          "qty": 1
+        },
+        {
+          "item": "salamander_scale",
+          "qty": 1
+        },
+        {
+          "item": "shade_pelt",
+          "qty": 2
+        }
+      ],
+      "outputs": [
+        {
+          "item": "beast_pelt",
+          "qty": 1
+        },
+        {
+          "item": "greater_health_potion",
+          "qty": 1
+        }
+      ]
+    },
+    {
+      "id": 182,
+      "code": "brew_crimson_swamp_toxin",
+      "station": "alchemy",
+      "unlockLevel": 45,
+      "skill": "alchemy",
+      "skillLevel": 4,
+      "ingredients": [
+        {
+          "item": "salamander_scale",
+          "qty": 1
+        },
+        {
+          "item": "storm_feather",
+          "qty": 1
+        },
+        {
+          "item": "panther_claw",
+          "qty": 1
+        },
+        {
+          "item": "blood_vial",
+          "qty": 1
+        },
+        {
+          "item": "bone_dust",
+          "qty": 2
+        }
+      ],
+      "outputs": [
+        {
+          "item": "swamp_toxin",
+          "qty": 1
+        },
+        {
+          "item": "greater_health_potion",
+          "qty": 1
+        }
+      ]
+    },
+    {
+      "id": 183,
+      "code": "extract_djinn_scorpion_venom",
+      "station": "alchemy",
+      "unlockLevel": 48,
+      "skill": "alchemy",
+      "skillLevel": 4,
+      "ingredients": [
+        {
+          "item": "salamander_scale",
+          "qty": 1
+        },
+        {
+          "item": "storm_feather",
+          "qty": 1
+        },
+        {
+          "item": "djinn_ember",
+          "qty": 1
+        },
+        {
+          "item": "blood_vial",
+          "qty": 1
+        },
+        {
+          "item": "ectoplasm",
+          "qty": 2
+        }
+      ],
+      "outputs": [
+        {
+          "item": "scorpion_venom",
+          "qty": 1
+        },
+        {
+          "item": "greater_health_potion",
+          "qty": 1
+        }
+      ]
+    },
+    {
+      "id": 184,
+      "code": "petrify_salamander_heartwood",
+      "station": "alchemy",
+      "unlockLevel": 48,
+      "skill": "alchemy",
+      "skillLevel": 4,
+      "ingredients": [
+        {
+          "item": "salamander_scale",
+          "qty": 1
+        },
+        {
+          "item": "storm_feather",
+          "qty": 1
+        },
+        {
+          "item": "ember_shard",
+          "qty": 1
+        },
+        {
+          "item": "arcane_dust",
+          "qty": 3
+        }
+      ],
+      "outputs": [
+        {
+          "item": "heartwood",
+          "qty": 1
+        },
+        {
+          "item": "greater_health_potion",
+          "qty": 1
+        }
+      ]
+    },
+    {
+      "id": 185,
+      "code": "condense_djinn_amber_sap",
+      "station": "alchemy",
+      "unlockLevel": 48,
+      "skill": "alchemy",
+      "skillLevel": 4,
+      "ingredients": [
+        {
+          "item": "salamander_scale",
+          "qty": 1
+        },
+        {
+          "item": "storm_feather",
+          "qty": 1
+        },
+        {
+          "item": "djinn_ember",
+          "qty": 2
+        },
+        {
+          "item": "arcane_dust",
+          "qty": 2
+        }
+      ],
+      "outputs": [
+        {
+          "item": "amber_sap",
+          "qty": 1
+        },
+        {
+          "item": "greater_health_potion",
+          "qty": 1
+        }
+      ]
+    },
+    {
+      "id": 186,
+      "code": "brew_vital_blood_draught",
+      "station": "alchemy",
+      "unlockLevel": 30,
+      "skill": "alchemy",
+      "skillLevel": 3,
+      "ingredients": [
+        {
+          "item": "blood_vial",
+          "qty": 2
+        },
+        {
+          "item": "bone_shard",
+          "qty": 10
+        },
+        {
+          "item": "ectoplasm",
+          "qty": 4
+        }
+      ],
+      "outputs": [
+        {
+          "item": "greater_health_potion",
+          "qty": 1
+        }
+      ]
+    },
+    {
+      "id": 187,
+      "code": "bind_wraith_soul_lantern",
+      "station": "alchemy",
+      "unlockLevel": 35,
+      "skill": "alchemy",
+      "skillLevel": 4,
+      "ingredients": [
+        {
+          "item": "ectoplasm",
+          "qty": 12
+        },
+        {
+          "item": "arcane_dust",
+          "qty": 5
+        },
+        {
+          "item": "gold_ingot",
+          "qty": 1
+        }
+      ],
+      "outputs": [
+        {
+          "item": "soul_lantern",
+          "qty": 1
+        }
+      ]
+    },
+    {
+      "id": 188,
+      "code": "brew_gale_ember_tonic",
+      "station": "alchemy",
+      "unlockLevel": 38,
+      "skill": "alchemy",
+      "skillLevel": 4,
+      "ingredients": [
+        {
+          "item": "storm_feather",
+          "qty": 3
+        },
+        {
+          "item": "salamander_scale",
+          "qty": 2
+        },
+        {
+          "item": "ember_shard",
+          "qty": 2
+        },
+        {
+          "item": "shade_pelt",
+          "qty": 2
+        }
+      ],
+      "outputs": [
+        {
+          "item": "ember_tonic",
+          "qty": 1
+        }
+      ]
+    },
+    {
+      "id": 189,
+      "code": "inscribe_ectoplasm_greater_scroll",
+      "station": "alchemy",
+      "unlockLevel": 35,
+      "skill": "alchemy",
+      "skillLevel": 5,
+      "ingredients": [
+        {
+          "item": "ectoplasm",
+          "qty": 25
+        },
+        {
+          "item": "arcane_dust",
+          "qty": 15
+        },
+        {
+          "item": "rough_gem",
+          "qty": 1
+        },
+        {
+          "item": "gold_ingot",
+          "qty": 2
+        }
+      ],
+      "outputs": [
+        {
+          "item": "enchant_scroll_greater",
+          "qty": 1
+        }
+      ]
+    },
+    {
+      "id": 190,
+      "code": "sanctify_djinn_forge_scroll",
+      "station": "alchemy",
+      "unlockLevel": 35,
+      "skill": "alchemy",
+      "skillLevel": 4,
+      "ingredients": [
+        {
+          "item": "forge_ward_scroll",
+          "qty": 1
+        },
+        {
+          "item": "djinn_ember",
+          "qty": 1
+        },
+        {
+          "item": "ectoplasm",
+          "qty": 6
+        }
+      ],
+      "outputs": [
+        {
+          "item": "blessed_forge_scroll",
+          "qty": 1
+        }
+      ]
+    },
+    {
+      "id": 191,
+      "code": "brew_abyssal_ember_tonic",
+      "station": "alchemy",
+      "unlockLevel": 48,
+      "skill": "alchemy",
+      "skillLevel": 5,
+      "ingredients": [
+        {
+          "item": "demon_ember",
+          "qty": 3
+        },
+        {
+          "item": "djinn_ember",
+          "qty": 5
+        }
+      ],
+      "outputs": [
+        {
+          "item": "ember_tonic",
+          "qty": 1
+        }
+      ]
     }
   ],
   "fuels": [

@@ -22,8 +22,8 @@ internal sealed record BalanceProfile
     /// <summary>Gets the run key label: the same label always rolls the same game (the simulator's seed).</summary>
     public ulong RunKey { get; init; } = 22UL;
 
-    /// <summary>Gets the level the run stops at.</summary>
-    public int TargetLevel { get; init; } = 99;
+    /// <summary>Gets the equivalent monster stage the kill-by-kill run stops at (155 crosses Power Realm 8, 250M+ SM).</summary>
+    public int TargetLevel { get; init; } = 155;
 
     /// <summary>Gets the seconds between fights: finding the next target, looting and resting.</summary>
     public double SecondsBetweenKills { get; init; } = 18d;
@@ -59,12 +59,17 @@ internal sealed record BalanceProfile
     /// </summary>
     public double BaseSwingSeconds { get; init; } = 0.5d;
 
-    /// <summary>Gets the attribute split of each stage's points (maxHealth, maxMana, attack, spellPower, defense, magicResist).</summary>
-    public IReadOnlyList<double> AttributeSplit { get; init; } = [0.35d, 0.05d, 0.45d, 0.0d, 0.15d, 0.0d];
+    /// <summary>
+    /// Gets the target Potential (TN) share across the 9 direct attributes (ADR-080):
+    /// maxHealth, maxMana, attack, spellPower, defense, magicResist, maxStamina, critical, agility.
+    /// </summary>
+    public IReadOnlyList<double> AttributeSplit { get; init; } = [0.24d, 0.03d, 0.36d, 0.0d, 0.14d, 0.03d, 0.04d, 0.08d, 0.08d];
 
-    /// <summary>Gets the vein ores mined per gathering hour (2 ore per vein) and the level a player can reach them.</summary>
+    /// <summary>Gets the world harvestables &amp; vein ores gathered per gathering hour and the stage a player can reach them.</summary>
     public IReadOnlyList<VeinRate> Veins { get; init; } =
     [
+        new("plant_fiber", 1, 90d),
+        new("wood_log", 1, 60d),
         new("copper_ore", 1, 60d),
         new("iron_ore", 8, 48d),
         new("gold_ore", 20, 24d),

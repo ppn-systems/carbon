@@ -9,42 +9,34 @@ using Carbon.Creatures.Definitions;
 using Carbon.Creatures.Scaling;
 using Carbon.Creatures.Spawning.Config;
 using Carbon.Economy.Config;
+using Carbon.Economy.Config.Modeling;
 using Carbon.Items.Definitions;
 using Carbon.Items.Enhancement;
 using Carbon.Progression.Characters;
-using Carbon.Economy.Config.Modeling;
+using Carbon.Progression.Config;
 
 namespace Carbon.BalanceSim;
 
 /// <summary>
-/// Runs the simulation and every table and check of the report: upgrade costs, legal builds, per-biome time-to-kill
-/// outliers, unused materials and the violation list (prompt #22 task 3).
+/// Runs the ADR-080 simulation and every table and check of the report: 12 Dark Fantasy Power Realms, sequential gear
+/// ladder, upgrade costs, legal builds, per-biome time-to-kill outliers, unused materials and the violation list.
 /// </summary>
 internal static class BalanceAnalysis
 {
-    /// <summary>Gear tier timing tolerance: a tier may be complete up to 30 % of its band late (or affordable that early).</summary>
-    public const double TierTimingTolerance = 0.30d;
-
     /// <summary>
     /// Critical rules whose fix needs an owner decision because two owner targets contradict each other, with the record
-    /// that holds the decision. They stay critical in the report; CI fails only on critical violations outside this list.
+    /// that holds the decision. ADR-056 was superseded by ADR-080, so <c>gear-missed</c> and <c>tier-skip</c> are live CI guards.
     /// </summary>
     public static readonly IReadOnlyDictionary<string, string> PendingOwnerDecision = new Dictionary<string, string>(StringComparer.Ordinal)
     {
-        ["gear-missed"] = "ADR-056",
-        ["gear-late"] = "ADR-056",
-        ["tier-skip"] = "ADR-056",
         ["forge-grind"] = "#285",
         ["enchant-grind"] = "#285",
     };
 
-    /// <summary>Smallest timing tolerance in levels, so a narrow band (tier 1: 7 levels) does not reduce it below 2 levels.</summary>
-    public const double MinTimingLevels = 2d;
-
-    /// <summary>A legal build killing a same-level boss faster than this is overpowered.</summary>
+    /// <summary>A legal build killing a same-stage boss faster than this is overpowered.</summary>
     public const double MinBossKillSeconds = 60d;
 
-    /// <summary>TTK above this multiple of the level's median is an outlier (and below its inverse).</summary>
+    /// <summary>TTK above this multiple of the stage's median is an outlier (and below its inverse).</summary>
     public const double OutlierRatio = 2.5d;
 
     /// <summary>Runs everything.</summary>
@@ -58,15 +50,17 @@ internal static class BalanceAnalysis
         ProgressionSimulator simulator = new(content, profile);
         SimulationResult run = simulator.Run();
         GearLadder ladder = simulator.Ladder;
-        IReadOnlyList<UpgradeCostRow> upgrades = new UpgradeCostModel(content, profile).Measure(ladder, run);
         BuildSearch search = new(content, profile, simulator.Combat, ladder);
+        IReadOnlyList<PowerRealmRow> realms = MeasurePowerRealms(content, profile, simulator.Combat, ladder, search, run);
+        IReadOnlyList<UpgradeCostRow> upgrades = new UpgradeCostModel(content, profile).Measure(ladder, run);
         IReadOnlyList<BuildRow> builds = search.Measure();
         IReadOnlyList<LadderRow> ladderRows = TierLadder(search, ladder);
         IReadOnlyList<CombatRow> combat = CombatBands(content, simulator.Combat, run, ladder, search);
         IReadOnlyList<OutlierRow> outliers = Outliers(content, simulator.Combat, run, ladder);
         IReadOnlyList<MaterialRow> materials = Materials(content, run);
         List<Violation> violations = [];
-        CheckGearTiming(run, ladder, violations);
+        CheckGearTiming(run, violations);
+        CheckRealms(realms, violations);
         CheckInflation(content.Economy.Config, run, violations);
         CheckBuilds(builds, ladderRows, MinLairLevel(content), violations);
         CheckOutliers(outliers, violations);
@@ -74,12 +68,141 @@ internal static class BalanceAnalysis
         CheckMaterials(materials, violations);
         CheckUpgrades(upgrades, violations);
         violations.Sort(static (a, b) => a.Severity != b.Severity ? b.Severity.CompareTo(a.Severity) : string.CompareOrdinal(a.Kind, b.Kind));
-        return new BalanceReportData(run, upgrades, builds, ladderRows, combat, outliers, materials, violations);
+        return new BalanceReportData(run, realms, upgrades, builds, ladderRows, combat, outliers, materials, violations);
+    }
+
+    private static IReadOnlyList<PowerRealmRow> MeasurePowerRealms(
+        BalanceContent content,
+        BalanceProfile profile,
+        CombatModel combat,
+        GearLadder ladder,
+        BuildSearch search,
+        SimulationResult run)
+    {
+        ProgressionConfig progression = content.Progression;
+        IReadOnlyList<PowerRealmTierConfig> tiers = progression.PowerRealms.Tiers;
+        List<PowerRealmRow> rows = new(tiers.Count);
+        double projectedHours = run.TotalHours;
+        ulong projectedPower = run.FinalPower;
+
+        for (int i = 0; i < tiers.Count; i++)
+        {
+            PowerRealmTierConfig realm = tiers[i];
+            ulong targetPower = Math.Max(100UL, realm.MinPower);
+            int stage = progression.GetEquivalentStage(targetPower);
+            bool isSimulated = realm.Tier <= run.FinalRealmTier && realm.Tier < run.RealmSnapshots.Count && run.RealmSnapshots[realm.Tier] is not null;
+
+            CharacterLoadout hero;
+            double hours;
+            int skillRank;
+            if (isSimulated)
+            {
+                hero = run.RealmSnapshots[realm.Tier]!;
+                hours = run.RealmReachHours[realm.Tier];
+                skillRank = run.RealmSkillRanks[realm.Tier];
+            }
+            else
+            {
+                if (targetPower > projectedPower)
+                {
+                    projectedHours += EstimateEndgameHours(content, profile, combat, search, ladder.TierCount, projectedPower, targetPower);
+                    projectedPower = targetPower;
+                }
+
+                hero = search.Dress(ladder.TierCount, stage, ItemEnhancementPolicy.MaxUpgradeLevel, enchant: true, explicitPower: targetPower);
+                hours = projectedHours;
+                skillRank = ResolveSkillRankAtPower(progression, targetPower);
+            }
+
+            DerivedCharacterStats stats = combat.Stats(hero);
+            Power strength = search.Assess(hero);
+            rows.Add(new PowerRealmRow(
+                realm.Tier,
+                realm.Code,
+                realm.MinPower,
+                stage,
+                realm.MaxCoreSteps,
+                realm.MaxSpecialSteps,
+                hours,
+                isSimulated,
+                hero.TotalCoreSteps,
+                hero.TotalSpecialSteps,
+                skillRank,
+                stats.MaxHealth,
+                combat.DamagePerSecond(hero, in stats, 0f),
+                strength.NormalTimeToKill,
+                strength.NormalTimeToDie));
+        }
+
+        return rows;
+    }
+
+    private static double EstimateEndgameHours(
+        BalanceContent content,
+        BalanceProfile profile,
+        CombatModel combat,
+        BuildSearch search,
+        int topGearTier,
+        ulong fromPower,
+        ulong toPower)
+    {
+        ProgressionConfig progression = content.Progression;
+        int startStage = Math.Max(1, progression.GetEquivalentStage(fromPower));
+        int endStage = Math.Max(startStage, progression.GetEquivalentStage(toPower));
+        int sampleStage = (startStage + endStage) / 2;
+        ulong samplePower = fromPower + ((toPower - fromPower) / 2UL);
+
+        CharacterLoadout hero = search.Dress(topGearTier, sampleStage, ItemEnhancementPolicy.MaxUpgradeLevel, enchant: true, explicitPower: samplePower);
+        DerivedCharacterStats stats = combat.Stats(hero);
+        MonsterCatalog catalog = content.Creatures.Catalog;
+
+        double rewardPerSecondSum = 0d;
+        int count = 0;
+        foreach (SpawnTable table in content.Creatures.Spawning.SpawnTables)
+        {
+            foreach (SpawnTableEntry entry in table.Entries)
+            {
+                MonsterDefinition def = catalog.GetDefinition(catalog.GetIndex(entry.Monster));
+                if (!def.IsSpawnableAt(sampleStage))
+                {
+                    continue;
+                }
+
+                ScaledMonsterStats dayMonster = combat.Monster(def, sampleStage, isNight: false, MonsterRank.Normal);
+                ScaledMonsterStats nightMonster = combat.Monster(def, sampleStage, isNight: true, MonsterRank.Elite);
+                double dayTtk = combat.TimeToKill(hero, in stats, def, in dayMonster);
+                double nightTtk = combat.TimeToKill(hero, in stats, def, in nightMonster);
+                double dayCycle = (dayTtk + profile.SecondsBetweenKills) / profile.CombatShare;
+                double nightCycle = (nightTtk + profile.SecondsBetweenKills) / profile.CombatShare;
+                ulong dayReward = progression.ComputeRankedKillReward(dayMonster.MaxHealth, sampleStage, 1.35f, isNight: false);
+                ulong nightReward = progression.ComputeRankedKillReward(nightMonster.MaxHealth, sampleStage, 1.85f, isNight: true);
+                double rate = ((1d - profile.NightShare) * dayReward / dayCycle) + (profile.NightShare * nightReward / nightCycle);
+                rewardPerSecondSum += rate;
+                count++;
+            }
+        }
+
+        double meanPowerPerHour = count == 0 ? 1d : Math.Max(1d, rewardPerSecondSum / count * 3600d);
+        return (toPower - fromPower) / meanPowerPerHour;
+    }
+
+    private static int ResolveSkillRankAtPower(ProgressionConfig progression, ulong power)
+    {
+        int best = 0;
+        foreach (SkillTrainingRankConfig rank in progression.SkillTraining.Ranks)
+        {
+            if (power >= rank.RequiredPower && rank.TargetRank > best)
+            {
+                best = rank.TargetRank;
+            }
+        }
+
+        return best;
     }
 
     private static IReadOnlyList<LadderRow> TierLadder(BuildSearch search, GearLadder ladder)
     {
-        // At the level a tier N+2 kit is first worn: tier N maxed (+10, best enchants) against tier N+1 and N+2 at +0.
+        // At the reference stage of tier N+2: tier N maxed (+10, best enchants) against tier N+1 and N+2 at +0.
         List<LadderRow> rows = [];
         for (int tier = 1; tier + 2 <= ladder.TierCount; tier++)
         {
@@ -99,7 +222,7 @@ internal static class BalanceAnalysis
         List<CombatRow> rows = [];
         for (int level = 5; level <= run.Profile.TargetLevel; level += 5)
         {
-            if (run.Snapshots[level] is not { } hero)
+            if (level >= run.Snapshots.Count || run.Snapshots[level] is not { } hero)
             {
                 continue;
             }
@@ -126,8 +249,8 @@ internal static class BalanceAnalysis
         MonsterCatalog catalog = content.Creatures.Catalog;
         for (int tier = 1; tier <= ladder.TierCount; tier++)
         {
-            int level = Math.Min(run.Profile.TargetLevel, (ladder.RequiredLevel[tier] + ladder.BandEnd(tier)) / 2);
-            if (run.Snapshots[level] is not { } hero)
+            int level = Math.Min(run.Profile.TargetLevel, (ladder.RequiredLevel[tier] + Math.Min(99, ladder.BandEnd(tier))) / 2);
+            if (level >= run.Snapshots.Count || run.Snapshots[level] is not { } hero)
             {
                 continue;
             }
@@ -179,46 +302,52 @@ internal static class BalanceAnalysis
         return rows;
     }
 
-    private static void CheckGearTiming(SimulationResult run, GearLadder ladder, List<Violation> violations)
+    private static void CheckGearTiming(SimulationResult run, List<Violation> violations)
     {
+        double previousHours = 0d;
         foreach (GearTierRow tier in run.GearTiers)
         {
-            int width = ladder.RequiredLevel[tier.Tier + 1] - tier.RequiredLevel;
-            double lateBy = tier.RequiredLevel + Math.Max(MinTimingLevels, TierTimingTolerance * width);
-            string band = Invariant($"levels {tier.RequiredLevel}–{tier.BandEndLevel}");
-            // A kit finished only after its band is a tier the player skipped; one finished more than 30 % into its band
-            // (at least 2 levels) is late. Both break the prompt's timing rule.
-            if (tier.CompleteLevel == 0 || tier.CompleteLevel > tier.BandEndLevel)
-            {
-                string when = tier.CompleteLevel == 0 ? "never completed" : Invariant($"completed only at level {tier.CompleteLevel}");
-                violations.Add(new Violation(Severity.Critical, "gear-missed", Invariant($"tier {tier.Tier}"), $"kit {when}, after its band ({band}): the tier is skipped"));
-            }
-            else if (tier.CompleteLevel > lateBy)
-            {
-                violations.Add(new Violation(Severity.Critical, "gear-late", Invariant($"tier {tier.Tier}"), Invariant($"kit complete at level {tier.CompleteLevel}, more than 30 % (min 2 levels) into {band} (limit {lateBy:0.#})")));
-            }
-
-            if (tier.Tier < 2)
+            if (tier.RequiredLevel > run.Profile.TargetLevel)
             {
                 continue;
             }
 
-            int previousWidth = tier.RequiredLevel - ladder.RequiredLevel[tier.Tier - 1];
-            double earlyBy = tier.RequiredLevel - Math.Max(MinTimingLevels, TierTimingTolerance * previousWidth);
-            if (tier.FirstPieceLevel != 0 && tier.FirstPieceLevel < earlyBy)
+            if (tier.CompleteLevel == 0)
             {
-                violations.Add(new Violation(Severity.Critical, "gear-early", Invariant($"tier {tier.Tier}"), Invariant($"first piece worn at level {tier.FirstPieceLevel}, more than 30 % before {band} (limit {earlyBy:0.#}): a piece's requiredLevel is below its tier")));
-            }
-
-            if (tier.AffordableLevel != 0 && tier.AffordableLevel < earlyBy)
-            {
-                violations.Add(new Violation(Severity.Warning, "gear-early", Invariant($"tier {tier.Tier}"), Invariant($"whole kit affordable at level {tier.AffordableLevel}, more than 30 % before {band} (only the level gate holds it back)")));
+                violations.Add(new Violation(Severity.Critical, "gear-missed", Invariant($"tier {tier.Tier}"), Invariant($"kit never completed before target stage {run.Profile.TargetLevel}")));
+                continue;
             }
 
             if (tier.SkippedSlots > 0)
             {
                 violations.Add(new Violation(Severity.Critical, "tier-skip", Invariant($"tier {tier.Tier}"), Invariant($"{tier.SkippedSlots} slot(s) went from a lower tier straight past tier {tier.Tier}")));
             }
+
+            if (tier.Tier >= 2 && tier.CompleteHours < previousHours)
+            {
+                violations.Add(new Violation(Severity.Critical, "gear-order", Invariant($"tier {tier.Tier}"), Invariant($"completed at {tier.CompleteHours:0.0} h before tier {tier.Tier - 1} ({previousHours:0.0} h)")));
+            }
+
+            previousHours = tier.CompleteHours;
+        }
+    }
+
+    private static void CheckRealms(IReadOnlyList<PowerRealmRow> realms, List<Violation> violations)
+    {
+        double previousHours = -1d;
+        foreach (PowerRealmRow realm in realms)
+        {
+            if (realm.HoursAtReach < previousHours)
+            {
+                violations.Add(new Violation(Severity.Critical, "realm-order", realm.Code, Invariant($"reached at {realm.HoursAtReach:0.0} h before tier {realm.Tier - 1} ({previousHours:0.0} h)")));
+            }
+
+            if (realm.NormalTimeToDie <= realm.NormalTimeToKill)
+            {
+                violations.Add(new Violation(Severity.Warning, "realm-survival", realm.Code, Invariant($"normal TTK {realm.NormalTimeToKill:0.0} s >= TTD {realm.NormalTimeToDie:0.0} s at stage {realm.EquivalentStage}")));
+            }
+
+            previousHours = realm.HoursAtReach;
         }
     }
 
@@ -227,10 +356,11 @@ internal static class BalanceAnalysis
         IReadOnlyList<GoldBandRow> bands = run.GoldBands;
         foreach (GoldBandRow band in bands)
         {
-            LevelRange? target = economy.DesignTargets.SinkShare.FirstOrDefault(r => r.MinLevel <= band.MaxLevel && band.MaxLevel <= r.MaxLevel);
+            int lookupLevel = Math.Min(band.MaxLevel, economy.MaxLevel);
+            LevelRange? target = economy.DesignTargets.SinkShare.FirstOrDefault(r => r.MinLevel <= lookupLevel && lookupLevel <= r.MaxLevel);
             if (target is not null && band.SinkShare < target.Min)
             {
-                violations.Add(new Violation(Severity.Warning, "gold-sinks", Invariant($"levels {band.MinLevel}–{band.MaxLevel}"), Invariant($"sinks remove {band.SinkShare:P0} of income (design minimum {target.Min:P0})")));
+                violations.Add(new Violation(Severity.Warning, "gold-sinks", Invariant($"stages {band.MinLevel}–{band.MaxLevel}"), Invariant($"sinks remove {band.SinkShare:P0} of income (design minimum {target.Min:P0})")));
             }
         }
 
@@ -239,10 +369,11 @@ internal static class BalanceAnalysis
         {
             GoldBandRow last = bands[^1];
             bool rising = bands[^1].GoldAtEnd > bands[^2].GoldAtEnd && bands[^2].GoldAtEnd > bands[^3].GoldAtEnd;
-            LevelRange? target = economy.DesignTargets.SinkShare.FirstOrDefault(r => r.MinLevel <= last.MaxLevel && last.MaxLevel <= r.MaxLevel);
+            int lookupLevel = Math.Min(last.MaxLevel, economy.MaxLevel);
+            LevelRange? target = economy.DesignTargets.SinkShare.FirstOrDefault(r => r.MinLevel <= lookupLevel && lookupLevel <= r.MaxLevel);
             if (rising && target is not null && last.SinkShare < target.Min)
             {
-                violations.Add(new Violation(Severity.Critical, "gold-inflation", "endgame", Invariant($"wallet {bands[^3].GoldAtEnd:N0} → {bands[^2].GoldAtEnd:N0} → {last.GoldAtEnd:N0} with only {last.SinkShare:P0} of income sunk at levels {last.MinLevel}–{last.MaxLevel}")));
+                violations.Add(new Violation(Severity.Critical, "gold-inflation", "endgame", Invariant($"wallet {bands[^3].GoldAtEnd:N0} → {bands[^2].GoldAtEnd:N0} → {last.GoldAtEnd:N0} with only {last.SinkShare:P0} of income sunk at stages {last.MinLevel}–{last.MaxLevel}")));
             }
         }
     }
@@ -262,14 +393,12 @@ internal static class BalanceAnalysis
 
     private static void CheckBuilds(IReadOnlyList<BuildRow> builds, IReadOnlyList<LadderRow> ladder, int minLairLevel, List<Violation> violations)
     {
-        // Any legal build that kills a same-level land boss in under a minute, whether or not it survives the fight
-        // solo (a party member can hold the boss), at every level a lair can exist.
         foreach (BuildRow build in builds)
         {
             if (build.Level >= minLairLevel && build.Power.BossTimeToKill < MinBossKillSeconds)
             {
                 string survives = build.Power.BossTimeToDie > build.Power.BossTimeToKill ? "survives" : Invariant($"would die solo in {build.Power.BossTimeToDie:0} s");
-                violations.Add(new Violation(Severity.Critical, "op-boss", build.Name, Invariant($"kills a level {build.Level} {build.Power.Boss} in {build.Power.BossTimeToKill:0} s (floor {MinBossKillSeconds:0} s; {survives})")));
+                violations.Add(new Violation(Severity.Critical, "op-boss", build.Name, Invariant($"kills a stage {build.Level} {build.Power.Boss} in {build.Power.BossTimeToKill:0} s (floor {MinBossKillSeconds:0} s; {survives})")));
             }
         }
 
@@ -277,7 +406,7 @@ internal static class BalanceAnalysis
         {
             if (row.Maxed.Index >= row.TwoUp.Index)
             {
-                violations.Add(new Violation(Severity.Critical, "op-ladder", Invariant($"tier {row.Tier} +10 enchanted"), Invariant($"power {row.Maxed.Index:0.000} ≥ a +0 tier {row.Tier + 2} player ({row.TwoUp.Index:0.000}) at level {row.Level}")));
+                violations.Add(new Violation(Severity.Critical, "op-ladder", Invariant($"tier {row.Tier} +10 enchanted"), Invariant($"power {row.Maxed.Index:0.000} ≥ a +0 tier {row.Tier + 2} player ({row.TwoUp.Index:0.000}) at stage {row.Level}")));
             }
         }
     }
@@ -288,22 +417,20 @@ internal static class BalanceAnalysis
         {
             if (row.Ratio > OutlierRatio || row.Ratio < 1d / OutlierRatio)
             {
-                violations.Add(new Violation(Severity.Warning, "ttk-outlier", Invariant($"{row.Monster} @ L{row.Level}"), Invariant($"TTK {row.TimeToKill:0.0} s = {row.Ratio:0.00}× the level median ({row.Biomes})")));
+                violations.Add(new Violation(Severity.Warning, "ttk-outlier", Invariant($"{row.Monster} @ S{row.Level}"), Invariant($"TTK {row.TimeToKill:0.0} s = {row.Ratio:0.00}× the stage median ({row.Biomes})")));
             }
         }
     }
 
     private static void CheckPacing(SimulationResult run, List<Violation> violations)
     {
-        // A level that takes three times the previous one, or under a third of it, is a cliff in the XP curve or the gear.
-        // The last row is the target level, where the run stops: it has no hours of its own.
         for (int i = 2; i < run.Levels.Count - 1; i++)
         {
             LevelRow previous = run.Levels[i - 1];
             LevelRow current = run.Levels[i];
-            if (previous.HoursInLevel > 0.05d && (current.HoursInLevel > 3d * previous.HoursInLevel || current.HoursInLevel < previous.HoursInLevel / 3d))
+            if (previous.HoursInLevel > 0.10d && (current.HoursInLevel > 3d * previous.HoursInLevel || current.HoursInLevel < previous.HoursInLevel / 3d))
             {
-                violations.Add(new Violation(Severity.Warning, "pacing", Invariant($"level {current.Level}"), Invariant($"{current.HoursInLevel:0.00} h after {previous.HoursInLevel:0.00} h at level {previous.Level}")));
+                violations.Add(new Violation(Severity.Warning, "pacing", Invariant($"stage {current.Level}"), Invariant($"{current.HoursInLevel:0.00} h after {previous.HoursInLevel:0.00} h at stage {previous.Level}")));
             }
         }
     }
@@ -314,13 +441,11 @@ internal static class BalanceAnalysis
         {
             if (row.Obtained >= 100 && row.UsedShare < 0.05d)
             {
-                violations.Add(new Violation(Severity.Warning, "dead-material", row.Code, Invariant($"{row.Obtained:N0} obtained, {row.UsedShare:P1} used by the simulated gear path (gear, forge, enchant, repair); its other uses are recipes the simulated player does not make")));
+                violations.Add(new Violation(Severity.Warning, "dead-material", row.Code, Invariant($"{row.Obtained:N0} obtained, {row.UsedShare:P1} used by crafts, upgrades, repairs and consumables")));
             }
         }
     }
 
-    // The owner's forge (prompt #19) and enchant (prompt #16) grind targets, priced like their unit tests: the expected
-    // gold against the kill gold per hour, here the kill gold the simulated character actually earned in the band.
     private static void CheckUpgrades(IReadOnlyList<UpgradeCostRow> upgrades, List<Violation> violations)
     {
         foreach (UpgradeCostRow row in upgrades)
@@ -349,15 +474,17 @@ internal static class BalanceAnalysis
 
 /// <summary>Everything the report prints.</summary>
 /// <param name="Run">The simulated run.</param>
+/// <param name="Realms">Progression across all 12 Dark Fantasy Power Realms.</param>
 /// <param name="Upgrades">Forge and enchant costs per tier.</param>
 /// <param name="Builds">Legal builds, strongest first.</param>
 /// <param name="Ladder">Tier N maxed vs tier N+1 and N+2.</param>
-/// <param name="Combat">Damage and survival per level band.</param>
+/// <param name="Combat">Damage and survival per stage band.</param>
 /// <param name="Outliers">Per-monster time-to-kill per band.</param>
 /// <param name="Materials">Material use.</param>
 /// <param name="Violations">Flagged problems, critical first.</param>
 internal sealed record BalanceReportData(
     SimulationResult Run,
+    IReadOnlyList<PowerRealmRow> Realms,
     IReadOnlyList<UpgradeCostRow> Upgrades,
     IReadOnlyList<BuildRow> Builds,
     IReadOnlyList<LadderRow> Ladder,
@@ -375,29 +502,29 @@ internal sealed record BalanceReportData(
 
 /// <summary>Tier N at +10 with its best enchants against tiers N+1 and N+2 at +0.</summary>
 /// <param name="Tier">Tier N.</param>
-/// <param name="Level">Level compared at (tier N+2's required level).</param>
+/// <param name="Level">Stage compared at (tier N+2's reference stage).</param>
 /// <param name="Maxed">Tier N maxed.</param>
 /// <param name="Next">Tier N+1 at +0.</param>
 /// <param name="TwoUp">Tier N+2 at +0.</param>
 internal sealed record LadderRow(int Tier, int Level, Power Maxed, Power Next, Power TwoUp);
 
-/// <summary>The simulated character's fight figures at a level.</summary>
-/// <param name="Level">Level.</param>
+/// <summary>The simulated character's fight figures at an equivalent stage.</summary>
+/// <param name="Level">Equivalent monster stage.</param>
 /// <param name="Band">Gear tier band.</param>
 /// <param name="Gear">Equipped tiers.</param>
 /// <param name="MaxHealth">Max health.</param>
-/// <param name="EffectiveHealth">Max health over physical damage taken from a same-level attacker.</param>
+/// <param name="EffectiveHealth">Max health over physical damage taken from a same-stage attacker.</param>
 /// <param name="RawDps">Damage per second against no armor.</param>
-/// <param name="Power">Against same-level content.</param>
+/// <param name="Power">Against same-stage content.</param>
 internal sealed record CombatRow(int Level, int Band, string Gear, double MaxHealth, double EffectiveHealth, double RawDps, Power Power);
 
 /// <summary>One monster's fight against the simulated character mid-band.</summary>
-/// <param name="Level">Level.</param>
+/// <param name="Level">Equivalent monster stage.</param>
 /// <param name="Monster">Monster id.</param>
 /// <param name="Biomes">Biomes it spawns in.</param>
 /// <param name="TimeToKill">Seconds to kill.</param>
 /// <param name="TimeToDie">Seconds to die.</param>
-/// <param name="Ratio">TTK over the level median.</param>
+/// <param name="Ratio">TTK over the stage median.</param>
 internal sealed record OutlierRow(int Level, string Monster, string Biomes, double TimeToKill, double TimeToDie, double Ratio);
 
 /// <summary>Material use over the run.</summary>

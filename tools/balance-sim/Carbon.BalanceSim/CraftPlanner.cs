@@ -58,17 +58,25 @@ internal sealed class CraftPlanner
     /// <summary>Plans getting <paramref name="wants"/>.</summary>
     /// <param name="stock">Held materials.</param>
     /// <param name="wants">Items and quantities.</param>
-    /// <param name="level">Character level (recipe unlock levels and consumable vendor bands).</param>
+    /// <param name="level">Character stage (consumable vendor bands).</param>
     /// <param name="plan">The plan when every item has a route.</param>
+    /// <param name="allowVendorBuy">Whether missing materials may be bought from traders for gold.</param>
+    /// <param name="scoreSource">Optional reachability scorer for choosing which missing ingredient to farm.</param>
     /// <returns><see langword="true"/> when every item can be had (gold aside).</returns>
-    public bool TryPlan(Stockpile stock, IReadOnlyList<(uint ItemId, long Quantity)> wants, int level, out CraftPlan plan)
+    public bool TryPlan(
+        Stockpile stock,
+        IReadOnlyList<(uint ItemId, long Quantity)> wants,
+        int level,
+        out CraftPlan plan,
+        bool allowVendorBuy = true,
+        Func<uint, int>? scoreSource = null)
     {
         ArgumentNullException.ThrowIfNull(stock);
         ArgumentNullException.ThrowIfNull(wants);
         plan = new CraftPlan(stock);
         foreach ((uint itemId, long quantity) in wants)
         {
-            if (!this.Acquire(plan, itemId, quantity, level, 0, []))
+            if (!this.Acquire(plan, itemId, quantity, level, 0, [], allowVendorBuy, scoreSource))
             {
                 return false;
             }
@@ -77,7 +85,66 @@ internal sealed class CraftPlanner
         return true;
     }
 
-    private bool Acquire(CraftPlan plan, uint itemId, long quantity, int level, int depth, HashSet<uint> visiting)
+    /// <summary>
+    /// Plans crafting <paramref name="additionalQuantity"/> new units of <paramref name="outputItemId"/> from its
+    /// recipe ingredients without consuming already-held units of <paramref name="outputItemId"/> itself.
+    /// </summary>
+    public bool TryPlanCraft(
+        Stockpile stock,
+        uint outputItemId,
+        long additionalQuantity,
+        int level,
+        out CraftPlan plan,
+        bool allowVendorBuy = false,
+        Func<uint, int>? scoreSource = null)
+    {
+        ArgumentNullException.ThrowIfNull(stock);
+        plan = new CraftPlan(stock);
+        if (!_recipesByOutput.TryGetValue(outputItemId, out List<CraftingRecipe>? recipes))
+        {
+            plan.Missing = outputItemId;
+            return false;
+        }
+
+        uint bestMissing = 0U;
+        int bestScore = int.MinValue;
+        HashSet<uint> visiting = [outputItemId];
+        IEnumerable<CraftingRecipe> ordered = recipes.Count > 1 ? SortByAvailableCover(plan, recipes) : recipes;
+        foreach (CraftingRecipe recipe in ordered)
+        {
+            CraftPlan.Mark mark = plan.Save();
+            if (this.TryCraft(plan, recipe, additionalQuantity, level, 0, visiting, allowVendorBuy, scoreSource))
+            {
+                plan.Produce(outputItemId, additionalQuantity);
+                return true;
+            }
+
+            uint subMissing = plan.Missing;
+            plan.Restore(mark);
+            if (subMissing != 0U)
+            {
+                int score = scoreSource?.Invoke(subMissing) ?? 0;
+                if (bestMissing == 0U || score > bestScore)
+                {
+                    bestMissing = subMissing;
+                    bestScore = score;
+                }
+            }
+        }
+
+        plan.Missing = bestMissing != 0U ? bestMissing : outputItemId;
+        return false;
+    }
+
+    private bool Acquire(
+        CraftPlan plan,
+        uint itemId,
+        long quantity,
+        int level,
+        int depth,
+        HashSet<uint> visiting,
+        bool allowVendorBuy,
+        Func<uint, int>? scoreSource)
     {
         long take = Math.Min(plan.Available(itemId), quantity);
         if (take > 0)
@@ -91,49 +158,76 @@ internal sealed class CraftPlanner
             return true;
         }
 
+        uint bestRecipeMissing = 0U;
+        int bestRecipeScore = int.MinValue;
         if (depth < MaxDepth && _recipesByOutput.TryGetValue(itemId, out List<CraftingRecipe>? recipes) && visiting.Add(itemId))
         {
-            foreach (CraftingRecipe recipe in recipes)
+            IEnumerable<CraftingRecipe> ordered = recipes.Count > 1
+                ? SortByAvailableCover(plan, recipes)
+                : recipes;
+            foreach (CraftingRecipe recipe in ordered)
             {
-                if (recipe.UnlockLevel > level)
-                {
-                    continue;
-                }
-
                 CraftPlan.Mark mark = plan.Save();
-                if (this.TryCraft(plan, recipe, quantity, level, depth, visiting))
+                if (this.TryCraft(plan, recipe, quantity, level, depth, visiting, allowVendorBuy, scoreSource))
                 {
                     _ = visiting.Remove(itemId);
                     return true;
                 }
 
+                uint subMissing = plan.Missing;
                 plan.Restore(mark);
+                if (subMissing != 0U)
+                {
+                    int score = scoreSource?.Invoke(subMissing) ?? (recipe.UnlockLevel <= level ? 1 : 0);
+                    if (bestRecipeMissing == 0U || score > bestRecipeScore)
+                    {
+                        bestRecipeMissing = subMissing;
+                        bestRecipeScore = score;
+                    }
+                }
             }
 
             _ = visiting.Remove(itemId);
         }
 
-        long price = _economy.Prices.GetBuyPrice(itemId, level);
-        if (price > 0)
+        if (allowVendorBuy || itemId == _fuelItemId)
         {
-            plan.Buy(itemId, quantity, price * quantity);
-            return true;
+            int priceStage = Math.Clamp(level, 1, _economy.Config.MaxLevel);
+            long price = _economy.Prices.GetBuyPrice(itemId, priceStage);
+            if (price > 0)
+            {
+                plan.Buy(itemId, quantity, price * quantity);
+                return true;
+            }
         }
 
         if (plan.Missing == 0U)
         {
-            plan.Missing = itemId;
+            int directScore = scoreSource?.Invoke(itemId) ?? 0;
+            plan.Missing = bestRecipeMissing != 0U && bestRecipeScore > directScore
+                ? bestRecipeMissing
+                : directScore >= 0 || bestRecipeMissing == 0U
+                    ? itemId
+                    : bestRecipeMissing;
         }
 
         return false;
     }
 
-    private bool TryCraft(CraftPlan plan, CraftingRecipe recipe, long quantity, int level, int depth, HashSet<uint> visiting)
+    private bool TryCraft(
+        CraftPlan plan,
+        CraftingRecipe recipe,
+        long quantity,
+        int level,
+        int depth,
+        HashSet<uint> visiting,
+        bool allowVendorBuy,
+        Func<uint, int>? scoreSource)
     {
         long crafts = (quantity + recipe.Output.Quantity - 1) / recipe.Output.Quantity;
         foreach (RecipeIngredient ingredient in recipe.Ingredients)
         {
-            if (!this.Acquire(plan, ingredient.ItemId, ingredient.Quantity * crafts, level, depth + 1, visiting))
+            if (!this.Acquire(plan, ingredient.ItemId, ingredient.Quantity * crafts, level, depth + 1, visiting, allowVendorBuy, scoreSource))
             {
                 return false;
             }
@@ -148,7 +242,7 @@ internal sealed class CraftPlanner
 
             plan.FurnaceSeconds += smelt.SmeltSeconds * crafts;
             long fuelUnits = _fuelSmeltsPerUnit <= 0 ? 0 : ((smelt.FuelSmelts * crafts) + _fuelSmeltsPerUnit - 1) / _fuelSmeltsPerUnit;
-            if (fuelUnits > 0 && !this.Acquire(plan, _fuelItemId, fuelUnits, level, depth + 1, visiting))
+            if (fuelUnits > 0 && !this.Acquire(plan, _fuelItemId, fuelUnits, level, depth + 1, visiting, allowVendorBuy, scoreSource))
             {
                 return false;
             }
@@ -169,6 +263,28 @@ internal sealed class CraftPlanner
 
         plan.Crafts += crafts;
         return true;
+    }
+
+    private static List<CraftingRecipe> SortByAvailableCover(CraftPlan plan, List<CraftingRecipe> recipes)
+    {
+        List<CraftingRecipe> copy = [.. recipes];
+        copy.Sort((a, b) => MinIngredientCover(plan, b).CompareTo(MinIngredientCover(plan, a)));
+        return copy;
+    }
+
+    private static long MinIngredientCover(CraftPlan plan, CraftingRecipe recipe)
+    {
+        long min = long.MaxValue;
+        foreach (RecipeIngredient ing in recipe.Ingredients)
+        {
+            long cover = ing.Quantity > 0 ? plan.Available(ing.ItemId) / ing.Quantity : long.MaxValue;
+            if (cover < min)
+            {
+                min = cover;
+            }
+        }
+
+        return min == long.MaxValue ? 0L : min;
     }
 }
 
@@ -231,6 +347,26 @@ internal sealed class CraftPlan
         this.VendorGold += gold;
     }
 
+    /// <summary>Gets whether committing this plan leaves at least <paramref name="floor"/> units of every consumed resource in the stockpile.</summary>
+    public bool KeepsResourceFloor(Carbon.Items.Catalog.ItemCatalog items, long floor)
+    {
+        foreach ((uint id, long taken) in _taken)
+        {
+            if (taken <= 0 || !items.TryGet(id, out Carbon.Items.Definitions.ItemCatalogEntry? item) || item.Category != Carbon.Items.Definitions.ItemCategory.Resource)
+            {
+                continue;
+            }
+
+            long remaining = _stock.Count(id) - taken + _produced.GetValueOrDefault(id);
+            if (remaining < floor)
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
     /// <summary>Applies the plan to the stockpile (the caller has charged <see cref="Gold"/>).</summary>
     public void Commit()
     {
@@ -255,7 +391,7 @@ internal sealed class CraftPlan
 
     /// <summary>Saves the plan state before trying a recipe.</summary>
     /// <returns>The saved state.</returns>
-    public Mark Save() => new(new(_taken), new(_produced), new(_bought), this.FeeGold, this.VendorGold, this.FurnaceSeconds, this.Crafts);
+    public Mark Save() => new(new(_taken), new(_produced), new(_bought), this.FeeGold, this.VendorGold, this.FurnaceSeconds, this.Crafts, this.Missing);
 
     /// <summary>Restores a saved state.</summary>
     /// <param name="mark">State from <see cref="Save"/>.</param>
@@ -269,6 +405,7 @@ internal sealed class CraftPlan
         this.VendorGold = mark.VendorGold;
         this.FurnaceSeconds = mark.FurnaceSeconds;
         this.Crafts = mark.Crafts;
+        this.Missing = mark.Missing;
     }
 
     /// <summary>Saved plan state.</summary>
@@ -279,6 +416,7 @@ internal sealed class CraftPlan
     /// <param name="VendorGold">Vendor gold.</param>
     /// <param name="FurnaceSeconds">Furnace seconds.</param>
     /// <param name="Crafts">Crafts.</param>
+    /// <param name="Missing">First missing material id.</param>
     internal sealed record Mark(
         Dictionary<uint, long> Taken,
         Dictionary<uint, long> Produced,
@@ -286,5 +424,6 @@ internal sealed class CraftPlan
         long FeeGold,
         long VendorGold,
         double FurnaceSeconds,
-        long Crafts);
+        long Crafts,
+        uint Missing);
 }
