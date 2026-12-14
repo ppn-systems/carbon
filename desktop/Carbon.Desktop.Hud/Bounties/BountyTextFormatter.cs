@@ -36,10 +36,14 @@ internal static class BountyTextFormatter
 
     public static string GetTierName(BountyTier tier) => tier switch
     {
+        BountyTier.Wood => GameText.Get("bounty.tier.wood"),
         BountyTier.Bronze => GameText.Get("bounty.tier.bronze"),
         BountyTier.Iron => GameText.Get("bounty.tier.iron"),
         BountyTier.Silver => GameText.Get("bounty.tier.silver"),
-        BountyTier.Gold or _ => GameText.Get("bounty.tier.gold"),
+        BountyTier.Gold => GameText.Get("bounty.tier.gold"),
+        BountyTier.Platinum => GameText.Get("bounty.tier.platinum"),
+        BountyTier.Mythril => GameText.Get("bounty.tier.mythril"),
+        BountyTier.Mythic or _ => GameText.Get("bounty.tier.mythic"),
     };
 
     public static string FormatObjective(CachedText cache, IWorldReadModel world, in BountyContractView contract)

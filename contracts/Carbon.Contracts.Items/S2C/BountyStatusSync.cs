@@ -70,4 +70,12 @@ public sealed partial class BountyStatusSync : PacketBase<BountyStatusSync>, IPa
     /// <summary>Diamond reward per slot (ADR-080).</summary>
     [SerializeOrder(12)]
     public int[] RewardDiamonds { get; set; } = [];
+
+    /// <summary>Number of daily bounty turns already consumed today.</summary>
+    [SerializeOrder(13)]
+    public byte DailyTurnsUsed { get; set; }
+
+    /// <summary>Maximum number of daily bounty turns allowed per day.</summary>
+    [SerializeOrder(14)]
+    public byte MaxDailyTurns { get; set; }
 }

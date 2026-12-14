@@ -33,11 +33,11 @@ internal sealed class BountyTrackerWidget
     private readonly ushort[] _rowCurrents = new ushort[BountyBoardLayout.MaxSlots];
     private readonly ushort[] _rowRequireds = new ushort[BountyBoardLayout.MaxSlots];
     private readonly bool[] _rowReady = new bool[BountyBoardLayout.MaxSlots];
-    private readonly int[] _rowLangVersions = [-1, -1, -1, -1];
-    private readonly int[] _rowItemCounts = [-1, -1, -1, -1];
-    private readonly int[] _rowMonsterCounts = [-1, -1, -1, -1];
-    private readonly string[] _rowTargetsText = [string.Empty, string.Empty, string.Empty, string.Empty];
-    private readonly string[] _rowCountsText = [string.Empty, string.Empty, string.Empty, string.Empty];
+    private readonly int[] _rowLangVersions = [-1, -1, -1, -1, -1, -1, -1, -1];
+    private readonly int[] _rowItemCounts = [-1, -1, -1, -1, -1, -1, -1, -1];
+    private readonly int[] _rowMonsterCounts = [-1, -1, -1, -1, -1, -1, -1, -1];
+    private readonly string[] _rowTargetsText = [string.Empty, string.Empty, string.Empty, string.Empty, string.Empty, string.Empty, string.Empty, string.Empty];
+    private readonly string[] _rowCountsText = [string.Empty, string.Empty, string.Empty, string.Empty, string.Empty, string.Empty, string.Empty, string.Empty];
 
     /// <summary>Draws the tracker card background in the skin pass.</summary>
     public void DrawSkin(

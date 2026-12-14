@@ -1809,6 +1809,15 @@
       "restAngleDeg": 0.0,
       "worldScale": 0.72,
       "heldVisible": false
+    },
+    {
+      "id": "lucky_spin_ticket",
+      "itemId": 369,
+      "gripX": 0.0,
+      "gripY": 0.0,
+      "restAngleDeg": 0.0,
+      "worldScale": 0.72,
+      "heldVisible": false
     }
   ]
 }

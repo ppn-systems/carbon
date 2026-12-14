@@ -80,7 +80,8 @@ public sealed class BountySession(Func<TcpSession?> tcp) : IBountySession
                 diamonds);
         }
 
-        Volatile.Write(ref _snapshot, new Snapshot(new BountyBoardView(pkt.DayNumber, views)));
+        byte maxTurns = pkt.MaxDailyTurns > 0 ? pkt.MaxDailyTurns : BountyTierCatalog.MaxDailyTurns;
+        Volatile.Write(ref _snapshot, new Snapshot(new BountyBoardView(pkt.DayNumber, views, pkt.DailyTurnsUsed, maxTurns)));
     }
 
     private bool SendAction(BountyActionKind action, byte slotIndex, int tileX, int tileY)

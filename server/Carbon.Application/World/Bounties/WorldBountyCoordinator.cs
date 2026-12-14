@@ -48,8 +48,10 @@ internal sealed class WorldBountyCoordinator : IWorldBountyService
         public int HydratedDay;
         public readonly SlotState[] Slots = new SlotState[BountyService.DailySlotCount];
         public readonly BountyContractTemplate[] Templates = new BountyContractTemplate[BountyService.DailySlotCount];
+        public byte DailyTurnsUsed;
         public byte AcceptedSlotMask;
         public byte DirtySlotMask;
+        public bool MetaDirty;
         public bool IsHydrating;
     }
 
@@ -164,7 +166,7 @@ internal sealed class WorldBountyCoordinator : IWorldBountyService
             return;
         }
 
-        if (charState.IsHydrating || charState.DirtySlotMask != 0)
+        if (charState.IsHydrating || charState.DirtySlotMask != 0 || charState.MetaDirty)
         {
             return;
         }
@@ -232,12 +234,17 @@ internal sealed class WorldBountyCoordinator : IWorldBountyService
                     {
                         status = OpStatus.Invalid;
                     }
-                    else if (HasActiveSlot(charState) || charState.Slots[slotIndex].State != BountySlotState.Available)
+                    else if (HasActiveSlot(charState) ||
+                             charState.DailyTurnsUsed >= BountyService.MaxDailyTurns ||
+                             charState.Slots[slotIndex].State != BountySlotState.Available)
                     {
                         status = OpStatus.Conflict;
                     }
                     else
                     {
+                        charState.DailyTurnsUsed++;
+                        charState.MetaDirty = true;
+                        service.FillCharacterContracts(characterId, dayNumber, charState.DailyTurnsUsed, charState.Templates);
                         charState.Slots[slotIndex] = new SlotState { State = BountySlotState.Accepted, Progress = 0 };
                         charState.AcceptedSlotMask |= (byte)(1 << slotIndex);
                         charState.DirtySlotMask |= (byte)(1 << slotIndex);
@@ -306,7 +313,7 @@ internal sealed class WorldBountyCoordinator : IWorldBountyService
                         break;
                     }
 
-                    charState.Slots[slotIndex] = new SlotState { State = BountySlotState.Claimed, Progress = template.RequiredCount };
+                    charState.Slots[slotIndex] = new SlotState { State = BountySlotState.Available, Progress = 0 };
                     charState.AcceptedSlotMask &= (byte)~(1 << slotIndex);
                     charState.DirtySlotMask |= (byte)(1 << slotIndex);
                     _hasDirtySlots = true;
@@ -342,7 +349,13 @@ internal sealed class WorldBountyCoordinator : IWorldBountyService
             }
         }
 
-        return new WorldBountyOutcome(status, dayNumber, entries);
+        byte turnsUsed;
+        lock (_gate)
+        {
+            turnsUsed = _states.TryGetValue(characterId, out CharacterBountyState? cs) ? cs.DailyTurnsUsed : (byte)0;
+        }
+
+        return new WorldBountyOutcome(status, dayNumber, entries, turnsUsed, BountyService.MaxDailyTurns);
     }
 
     /// <summary>
@@ -366,12 +379,13 @@ internal sealed class WorldBountyCoordinator : IWorldBountyService
 
         if (charState.HydratedDay != dayNumber)
         {
-            if (charState.HydratedDay > 0 && dayNumber > charState.HydratedDay && charState.DirtySlotMask == 0)
+            if (charState.HydratedDay > 0 && dayNumber > charState.HydratedDay && charState.DirtySlotMask == 0 && !charState.MetaDirty)
             {
                 Array.Clear(charState.Slots);
+                charState.DailyTurnsUsed = 0;
                 charState.AcceptedSlotMask = 0;
                 charState.HydratedDay = dayNumber;
-                service.FillCharacterContracts(characterId, dayNumber, charState.Templates);
+                service.FillCharacterContracts(characterId, dayNumber, 1, charState.Templates);
             }
 
             return;
@@ -481,9 +495,9 @@ internal sealed class WorldBountyCoordinator : IWorldBountyService
                 return;
             }
 
-            if (_states.TryGetValue(characterId, out CharacterBountyState? charState) && charState.DirtySlotMask != 0)
+            if (_states.TryGetValue(characterId, out CharacterBountyState? charState) && (charState.DirtySlotMask != 0 || charState.MetaDirty))
             {
-                batch ??= new List<BountyProgressRecord>(BountyService.DailySlotCount);
+                batch ??= new List<BountyProgressRecord>(BountyService.DailySlotCount + 1);
                 for (byte i = 0; i < BountyService.DailySlotCount; i++)
                 {
                     if ((charState.DirtySlotMask & (1 << i)) != 0)
@@ -495,6 +509,17 @@ internal sealed class WorldBountyCoordinator : IWorldBountyService
                             charState.Slots[i].State,
                             charState.Slots[i].Progress));
                     }
+                }
+
+                if (charState.MetaDirty)
+                {
+                    batch.Add(new BountyProgressRecord(
+                        characterId,
+                        charState.HydratedDay,
+                        BountyService.DailyTurnsMetaSlot,
+                        BountySlotState.Available,
+                        charState.DailyTurnsUsed));
+                    charState.MetaDirty = false;
                 }
 
                 charState.DirtySlotMask = 0;
@@ -594,7 +619,7 @@ internal sealed class WorldBountyCoordinator : IWorldBountyService
 
                 if (fast.HydratedDay > 0 && dayNumber > fast.HydratedDay)
                 {
-                    if (fast.DirtySlotMask != 0)
+                    if (fast.DirtySlotMask != 0 || fast.MetaDirty)
                     {
                         for (byte i = 0; i < BountyService.DailySlotCount; i++)
                         {
@@ -609,13 +634,25 @@ internal sealed class WorldBountyCoordinator : IWorldBountyService
                             }
                         }
 
+                        if (fast.MetaDirty)
+                        {
+                            this.StageDirtyLocked(new BountyProgressRecord(
+                                characterId,
+                                fast.HydratedDay,
+                                BountyService.DailyTurnsMetaSlot,
+                                BountySlotState.Available,
+                                fast.DailyTurnsUsed));
+                            fast.MetaDirty = false;
+                        }
+
                         fast.DirtySlotMask = 0;
                     }
 
                     Array.Clear(fast.Slots);
+                    fast.DailyTurnsUsed = 0;
                     fast.AcceptedSlotMask = 0;
                     fast.HydratedDay = dayNumber;
-                    service.FillCharacterContracts(characterId, dayNumber, fast.Templates);
+                    service.FillCharacterContracts(characterId, dayNumber, 1, fast.Templates);
                     return;
                 }
             }
@@ -647,7 +684,7 @@ internal sealed class WorldBountyCoordinator : IWorldBountyService
                 CharacterBountyState charState = this.GetOrCreateStateLocked(characterId);
                 if (charState.HydratedDay != dayNumber)
                 {
-                    if (charState.DirtySlotMask != 0 && charState.HydratedDay > 0)
+                    if ((charState.DirtySlotMask != 0 || charState.MetaDirty) && charState.HydratedDay > 0)
                     {
                         for (byte i = 0; i < BountyService.DailySlotCount; i++)
                         {
@@ -662,30 +699,58 @@ internal sealed class WorldBountyCoordinator : IWorldBountyService
                             }
                         }
 
+                        if (charState.MetaDirty)
+                        {
+                            this.StageDirtyLocked(new BountyProgressRecord(
+                                characterId,
+                                charState.HydratedDay,
+                                BountyService.DailyTurnsMetaSlot,
+                                BountySlotState.Available,
+                                charState.DailyTurnsUsed));
+                            charState.MetaDirty = false;
+                        }
+
                         charState.DirtySlotMask = 0;
                     }
 
                     Array.Clear(charState.Slots);
+                    charState.DailyTurnsUsed = 0;
                     charState.AcceptedSlotMask = 0;
                     charState.HydratedDay = dayNumber;
                 }
 
-                service.FillCharacterContracts(characterId, dayNumber, charState.Templates);
-
+                byte legacyTurns = 0;
+                bool hasMetaRow = false;
                 for (int i = 0; i < loaded.Count; i++)
                 {
                     BountyProgressRecord rec = loaded[i];
+                    if (rec.SlotIndex == BountyService.DailyTurnsMetaSlot)
+                    {
+                        BountyProgressRecord resolvedMeta = _dirty.TryGetValue((characterId, dayNumber, BountyService.DailyTurnsMetaSlot), out BountyProgressRecord? dirtyMeta)
+                            ? dirtyMeta
+                            : rec;
+                        charState.DailyTurnsUsed = (byte)Math.Min(byte.MaxValue, (int)resolvedMeta.Progress);
+                        hasMetaRow = true;
+                        continue;
+                    }
+
                     if (rec.SlotIndex < BountyService.DailySlotCount)
                     {
                         BountyProgressRecord resolved = _dirty.TryGetValue((characterId, dayNumber, rec.SlotIndex), out BountyProgressRecord? dirtyRec)
                             ? dirtyRec
                             : rec;
+                        BountySlotState slotState = resolved.State == BountySlotState.Claimed ? BountySlotState.Available : resolved.State;
+                        if (resolved.State != BountySlotState.Available)
+                        {
+                            legacyTurns++;
+                        }
+
                         charState.Slots[rec.SlotIndex] = new SlotState
                         {
-                            State = resolved.State,
-                            Progress = resolved.Progress,
+                            State = slotState,
+                            Progress = slotState == BountySlotState.Available ? (ushort)0 : resolved.Progress,
                         };
-                        if (resolved.State == BountySlotState.Accepted)
+                        if (slotState == BountySlotState.Accepted)
                         {
                             charState.AcceptedSlotMask |= (byte)(1 << rec.SlotIndex);
                         }
@@ -696,6 +761,12 @@ internal sealed class WorldBountyCoordinator : IWorldBountyService
                     }
                 }
 
+                if (!hasMetaRow && legacyTurns > charState.DailyTurnsUsed)
+                {
+                    charState.DailyTurnsUsed = legacyTurns;
+                }
+
+                service.FillCharacterContracts(characterId, dayNumber, Math.Max(1, (int)charState.DailyTurnsUsed), charState.Templates);
                 charState.IsHydrating = false;
             }
         }
@@ -739,7 +810,7 @@ internal sealed class WorldBountyCoordinator : IWorldBountyService
         foreach (KeyValuePair<Guid, CharacterBountyState> kvp in _states)
         {
             CharacterBountyState charState = kvp.Value;
-            if (charState.DirtySlotMask == 0)
+            if (charState.DirtySlotMask == 0 && !charState.MetaDirty)
             {
                 continue;
             }
@@ -755,6 +826,17 @@ internal sealed class WorldBountyCoordinator : IWorldBountyService
                         charState.Slots[i].State,
                         charState.Slots[i].Progress));
                 }
+            }
+
+            if (charState.MetaDirty)
+            {
+                _flushBatch.Add(new BountyProgressRecord(
+                    kvp.Key,
+                    charState.HydratedDay,
+                    BountyService.DailyTurnsMetaSlot,
+                    BountySlotState.Available,
+                    charState.DailyTurnsUsed));
+                charState.MetaDirty = false;
             }
 
             charState.DirtySlotMask = 0;
@@ -790,7 +872,7 @@ internal sealed class WorldBountyCoordinator : IWorldBountyService
     {
         if (charState.HydratedDay != dayNumber)
         {
-            service.FillCharacterContracts(state.SourceCharacter.Id, dayNumber, charState.Templates);
+            service.FillCharacterContracts(state.SourceCharacter.Id, dayNumber, 1, charState.Templates);
         }
 
         ReadOnlySpan<BountyContractTemplate> templates = charState.Templates;
@@ -825,10 +907,14 @@ internal sealed class WorldBountyCoordinator : IWorldBountyService
                 }
             }
 
+            BountyTierSpec spec = BountyTierCatalog.ForSlot(i);
             ushort wireTarget = slotState == BountySlotState.Available ? (ushort)0 : t.TargetId;
             ushort wireRequired = slotState == BountySlotState.Available ? (ushort)0 : t.RequiredCount;
             ushort wireProgress = slotState == BountySlotState.Available ? (ushort)0 : progress;
-            int wireGold = slotState == BountySlotState.Claimed ? t.RewardGold : BountyTierCatalog.ForSlot(i).MinGold;
+            int wireGold = slotState == BountySlotState.Claimed ? t.RewardGold : spec.MinGold;
+            int wireDiamonds = slotState == BountySlotState.Claimed ? t.RewardDiamonds : spec.MaxDiamonds;
+            ushort wireItemId = slotState == BountySlotState.Claimed ? t.RewardItemId : (ushort)0;
+            ushort wireItemCount = slotState == BountySlotState.Claimed ? t.RewardItemCount : (ushort)0;
 
             entries[i] = new BountyContractEntry(
                 i,
@@ -839,9 +925,9 @@ internal sealed class WorldBountyCoordinator : IWorldBountyService
                 wireProgress,
                 wireGold,
                 t.RewardPotential,
-                t.RewardItemId,
-                t.RewardItemCount,
-                t.RewardDiamonds);
+                wireItemId,
+                wireItemCount,
+                wireDiamonds);
         }
 
         return entries;
@@ -987,10 +1073,16 @@ internal sealed class WorldBountyCoordinator : IWorldBountyService
             }
         }
 
+        string[] noticeArgs = rewardItemId != 0 && rewardItemCount > 0
+            ? ["ticket", rewardItemCount.ToString(CultureInfo.InvariantCulture)]
+            : diamonds > 0
+                ? ["diamond", diamonds.ToString(CultureInfo.InvariantCulture)]
+                : ["gold", gold.ToString(CultureInfo.InvariantCulture)];
+
         this.QueueSimpleNoticeLocked(
             connectionId,
             SystemNoticeKind.BountyClaimed,
-            [gold.ToString(CultureInfo.InvariantCulture), potential.ToString(CultureInfo.InvariantCulture)]);
+            noticeArgs);
         _markCharacterDirtyLocked(state, true);
     }
 

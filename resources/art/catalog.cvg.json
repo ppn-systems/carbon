@@ -2105,6 +2105,14 @@
       "tier": 1,
       "accentColor": "#64748B",
       "file": "items/scroll_pickaxe_mastery.cvg.json"
+    },
+    {
+      "itemId": 369,
+      "id": "lucky_spin_ticket",
+      "displayName": "Lucky Spin Ticket",
+      "tier": 4,
+      "accentColor": "#F59E0B",
+      "file": "items/lucky_spin_ticket.cvg.json"
     }
   ],
   "props": [

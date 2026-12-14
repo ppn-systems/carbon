@@ -18,6 +18,7 @@ namespace Carbon.Application.Bounties;
 public sealed class BountyBoardPolicy
 {
     private const ushort DefaultBossRewardItemId = 362;
+    private const ushort DefaultLuckyTicketItemId = 369;
 
     /// <summary>Default fallback policy used when catalogs are omitted in unit tests.</summary>
     public static BountyBoardPolicy Default { get; } = new(
@@ -36,20 +37,47 @@ public sealed class BountyBoardPolicy
         ImmutableArray<ushort> bossOrEliteTargets,
         ImmutableArray<ushort> bonusRewardItems,
         ushort bossRewardItemId)
-        : this(overworldTargets, overworldTargets, overworldTargets, cavernTargets, materialTargets, bossOrEliteTargets, bonusRewardItems, bossRewardItemId)
+        : this(
+            overworldTargets,
+            overworldTargets,
+            overworldTargets,
+            overworldTargets,
+            cavernTargets,
+            cavernTargets,
+            bossOrEliteTargets,
+            bossOrEliteTargets,
+            overworldTargets,
+            cavernTargets,
+            materialTargets,
+            bossOrEliteTargets,
+            bonusRewardItems,
+            bossRewardItemId,
+            DefaultLuckyTicketItemId)
     {
     }
 
     private BountyBoardPolicy(
+        ImmutableArray<ushort> woodTargets,
         ImmutableArray<ushort> bronzeTargets,
         ImmutableArray<ushort> ironTargets,
+        ImmutableArray<ushort> silverTargets,
+        ImmutableArray<ushort> goldTargets,
+        ImmutableArray<ushort> platinumTargets,
+        ImmutableArray<ushort> mythrilTargets,
+        ImmutableArray<ushort> mythicTargets,
         ImmutableArray<ushort> overworldTargets,
         ImmutableArray<ushort> cavernTargets,
         ImmutableArray<ushort> materialTargets,
         ImmutableArray<ushort> bossOrEliteTargets,
         ImmutableArray<ushort> bonusRewardItems,
-        ushort bossRewardItemId)
+        ushort bossRewardItemId,
+        ushort luckyTicketItemId)
     {
+        if (woodTargets.IsDefaultOrEmpty)
+        {
+            throw new ArgumentException("Wood targets must not be empty.", nameof(woodTargets));
+        }
+
         if (bronzeTargets.IsDefaultOrEmpty)
         {
             throw new ArgumentException("Bronze targets must not be empty.", nameof(bronzeTargets));
@@ -58,6 +86,31 @@ public sealed class BountyBoardPolicy
         if (ironTargets.IsDefaultOrEmpty)
         {
             throw new ArgumentException("Iron targets must not be empty.", nameof(ironTargets));
+        }
+
+        if (silverTargets.IsDefaultOrEmpty)
+        {
+            throw new ArgumentException("Silver targets must not be empty.", nameof(silverTargets));
+        }
+
+        if (goldTargets.IsDefaultOrEmpty)
+        {
+            throw new ArgumentException("Gold targets must not be empty.", nameof(goldTargets));
+        }
+
+        if (platinumTargets.IsDefaultOrEmpty)
+        {
+            throw new ArgumentException("Platinum targets must not be empty.", nameof(platinumTargets));
+        }
+
+        if (mythrilTargets.IsDefaultOrEmpty)
+        {
+            throw new ArgumentException("Mythril targets must not be empty.", nameof(mythrilTargets));
+        }
+
+        if (mythicTargets.IsDefaultOrEmpty)
+        {
+            throw new ArgumentException("Mythic targets must not be empty.", nameof(mythicTargets));
         }
 
         if (overworldTargets.IsDefaultOrEmpty)
@@ -85,21 +138,46 @@ public sealed class BountyBoardPolicy
             throw new ArgumentException("Bonus reward items must not be empty.", nameof(bonusRewardItems));
         }
 
+        this.WoodTargets = woodTargets;
         this.BronzeTargets = bronzeTargets;
         this.IronTargets = ironTargets;
+        this.SilverTargets = silverTargets;
+        this.GoldTargets = goldTargets;
+        this.PlatinumTargets = platinumTargets;
+        this.MythrilTargets = mythrilTargets;
+        this.MythicTargets = mythicTargets;
         this.OverworldTargets = overworldTargets;
         this.CavernTargets = cavernTargets;
         this.MaterialTargets = materialTargets;
         this.BossOrEliteTargets = bossOrEliteTargets;
         this.BonusRewardItems = bonusRewardItems;
         this.BossRewardItemId = bossRewardItemId != 0 ? bossRewardItemId : DefaultBossRewardItemId;
+        this.LuckyTicketItemId = luckyTicketItemId != 0 ? luckyTicketItemId : DefaultLuckyTicketItemId;
     }
+
+    /// <summary>Gets the Wood-rank monster archetype IDs.</summary>
+    public ImmutableArray<ushort> WoodTargets { get; }
 
     /// <summary>Gets the Bronze-rank monster archetype IDs.</summary>
     public ImmutableArray<ushort> BronzeTargets { get; }
 
     /// <summary>Gets the Iron-rank monster archetype IDs.</summary>
     public ImmutableArray<ushort> IronTargets { get; }
+
+    /// <summary>Gets the Silver-rank monster archetype IDs.</summary>
+    public ImmutableArray<ushort> SilverTargets { get; }
+
+    /// <summary>Gets the Gold-rank monster archetype IDs.</summary>
+    public ImmutableArray<ushort> GoldTargets { get; }
+
+    /// <summary>Gets the Platinum-rank monster archetype IDs.</summary>
+    public ImmutableArray<ushort> PlatinumTargets { get; }
+
+    /// <summary>Gets the Mythril-rank monster archetype IDs.</summary>
+    public ImmutableArray<ushort> MythrilTargets { get; }
+
+    /// <summary>Gets the Mythic-rank monster archetype IDs.</summary>
+    public ImmutableArray<ushort> MythicTargets { get; }
 
     /// <summary>Gets the overworld monster archetype IDs.</summary>
     public ImmutableArray<ushort> OverworldTargets { get; }
@@ -119,13 +197,20 @@ public sealed class BountyBoardPolicy
     /// <summary>Gets the fixed bonus reward item ID for boss/elite contracts.</summary>
     public ushort BossRewardItemId { get; }
 
+    /// <summary>Gets the Lucky Spin Ticket item ID rolled by mystery bounty payouts.</summary>
+    public ushort LuckyTicketItemId { get; }
+
     /// <summary>Returns the monster archetype target pool for <paramref name="tier"/>.</summary>
     public ImmutableArray<ushort> GetTargetsForTier(BountyTier tier) => tier switch
     {
+        BountyTier.Wood => this.WoodTargets,
         BountyTier.Bronze => this.BronzeTargets,
         BountyTier.Iron => this.IronTargets,
-        BountyTier.Silver => this.CavernTargets,
-        BountyTier.Gold or _ => this.BossOrEliteTargets,
+        BountyTier.Silver => this.SilverTargets,
+        BountyTier.Gold => this.GoldTargets,
+        BountyTier.Platinum => this.PlatinumTargets,
+        BountyTier.Mythril => this.MythrilTargets,
+        BountyTier.Mythic or _ => this.MythicTargets,
     };
 
     /// <summary>
@@ -134,16 +219,28 @@ public sealed class BountyBoardPolicy
     /// </summary>
     public static BountyBoardPolicy FromCatalogs(MonsterCatalog? monsters, ItemCatalog? items)
     {
+        ImmutableArray<ushort> wood = Default.OverworldTargets;
         ImmutableArray<ushort> bronze = Default.OverworldTargets;
         ImmutableArray<ushort> iron = Default.OverworldTargets;
+        ImmutableArray<ushort> silver = Default.OverworldTargets;
+        ImmutableArray<ushort> gold = Default.CavernTargets;
+        ImmutableArray<ushort> platinum = Default.CavernTargets;
+        ImmutableArray<ushort> mythril = Default.BossOrEliteTargets;
+        ImmutableArray<ushort> mythic = Default.BossOrEliteTargets;
         ImmutableArray<ushort> overworld = Default.OverworldTargets;
         ImmutableArray<ushort> cavern = Default.CavernTargets;
         ImmutableArray<ushort> bosses = Default.BossOrEliteTargets;
 
         if (monsters is not null)
         {
+            HashSet<ushort> woodSet = [];
             HashSet<ushort> bronzeSet = [];
             HashSet<ushort> ironSet = [];
+            HashSet<ushort> silverSet = [];
+            HashSet<ushort> goldSet = [];
+            HashSet<ushort> platinumSet = [];
+            HashSet<ushort> mythrilSet = [];
+            HashSet<ushort> mythicSet = [];
             HashSet<ushort> overworldSet = [];
             HashSet<ushort> cavernSet = [];
             HashSet<ushort> bossSet = [];
@@ -160,6 +257,16 @@ public sealed class BountyBoardPolicy
                 if (def.IsBoss || def.IsElite)
                 {
                     _ = bossSet.Add(def.ArchetypeId);
+                    if (def.IsBoss)
+                    {
+                        _ = mythicSet.Add(def.ArchetypeId);
+                    }
+
+                    if (def.IsElite)
+                    {
+                        _ = mythrilSet.Add(def.ArchetypeId);
+                    }
+
                     continue;
                 }
 
@@ -167,20 +274,41 @@ public sealed class BountyBoardPolicy
                 if (isCavern || def.MinLevel >= 18)
                 {
                     _ = cavernSet.Add(def.ArchetypeId);
+                    _ = goldSet.Add(def.ArchetypeId);
+                }
+
+                if (isCavern || def.MinLevel >= 24)
+                {
+                    _ = platinumSet.Add(def.ArchetypeId);
+                }
+
+                if (!isCavern && def.MinLevel >= 35)
+                {
+                    _ = mythrilSet.Add(def.ArchetypeId);
                 }
 
                 if (!isCavern)
                 {
                     _ = overworldSet.Add(def.ArchetypeId);
+                    if (def.MinLevel <= 6)
+                    {
+                        _ = woodSet.Add(def.ArchetypeId);
+                    }
+
                     if (def.MinLevel <= 12)
                     {
                         _ = bronzeSet.Add(def.ArchetypeId);
                     }
                 }
 
-                if (def.MinLevel is >= 6 and <= 28)
+                if (def.MinLevel is >= 6 and <= 20)
                 {
                     _ = ironSet.Add(def.ArchetypeId);
+                }
+
+                if (def.MinLevel is >= 12 and <= 30)
+                {
+                    _ = silverSet.Add(def.ArchetypeId);
                 }
             }
 
@@ -188,9 +316,6 @@ public sealed class BountyBoardPolicy
             {
                 overworld = ToSortedImmutableArray(overworldSet);
             }
-
-            bronze = bronzeSet.Count > 0 ? ToSortedImmutableArray(bronzeSet) : overworld;
-            iron = ironSet.Count > 0 ? ToSortedImmutableArray(ironSet) : overworld;
 
             if (cavernSet.Count > 0)
             {
@@ -201,11 +326,21 @@ public sealed class BountyBoardPolicy
             {
                 bosses = ToSortedImmutableArray(bossSet);
             }
+
+            wood = woodSet.Count > 0 ? ToSortedImmutableArray(woodSet) : overworld;
+            bronze = bronzeSet.Count > 0 ? ToSortedImmutableArray(bronzeSet) : overworld;
+            iron = ironSet.Count > 0 ? ToSortedImmutableArray(ironSet) : overworld;
+            silver = silverSet.Count > 0 ? ToSortedImmutableArray(silverSet) : overworld;
+            gold = goldSet.Count > 0 ? ToSortedImmutableArray(goldSet) : cavern;
+            platinum = platinumSet.Count > 0 ? ToSortedImmutableArray(platinumSet) : cavern;
+            mythril = mythrilSet.Count > 0 ? ToSortedImmutableArray(mythrilSet) : bosses;
+            mythic = mythicSet.Count > 0 ? ToSortedImmutableArray(mythicSet) : bosses;
         }
 
         ImmutableArray<ushort> materials = Default.MaterialTargets;
         ImmutableArray<ushort> rewards = Default.BonusRewardItems;
         ushort bossRewardId = Default.BossRewardItemId;
+        ushort luckyTicketId = DefaultLuckyTicketItemId;
 
         if (items is not null)
         {
@@ -237,6 +372,11 @@ public sealed class BountyBoardPolicy
                 {
                     foundBossReward = id;
                 }
+
+                if (string.Equals(entry.Code, "lucky_spin_ticket", StringComparison.Ordinal))
+                {
+                    luckyTicketId = id;
+                }
             }
 
             if (materialSet.Count > 0)
@@ -259,7 +399,22 @@ public sealed class BountyBoardPolicy
             }
         }
 
-        return new BountyBoardPolicy(bronze, iron, overworld, cavern, materials, bosses, rewards, bossRewardId);
+        return new BountyBoardPolicy(
+            wood,
+            bronze,
+            iron,
+            silver,
+            gold,
+            platinum,
+            mythril,
+            mythic,
+            overworld,
+            cavern,
+            materials,
+            bosses,
+            rewards,
+            bossRewardId,
+            luckyTicketId);
     }
 
     private static bool PrefersBiome(IReadOnlyList<BiomeKind> biomes, BiomeKind target)

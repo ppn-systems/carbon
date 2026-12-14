@@ -3,19 +3,26 @@
 namespace Carbon.Contracts.Items;
 
 /// <summary>
-/// Authoritative catalog mapping each daily bounty slot (<c>0..3</c>) to its rank specification (ADR-077).
+/// Authoritative catalog mapping each daily bounty slot (<c>0..7</c>) to its rank specification and daily turn limit (ADR-077).
 /// </summary>
 public static class BountyTierCatalog
 {
     /// <summary>Total number of bounty ranks/slots on the board.</summary>
-    public const int TierCount = 4;
+    public const int TierCount = 8;
+
+    /// <summary>Maximum number of bounty contracts a character may accept per world day.</summary>
+    public const byte MaxDailyTurns = 10;
 
     private static readonly BountyTierSpec[] s_specs =
     [
-        new(BountyTier.Bronze, BountyObjectiveKind.KillOverworldMonster, MinCount: 6, MaxCount: 12, MinGold: 80, MaxGold: 160, RewardPotential: 1_800UL, RewardDiamonds: 2),
-        new(BountyTier.Iron, BountyObjectiveKind.KillOverworldMonster, MinCount: 10, MaxCount: 18, MinGold: 180, MaxGold: 320, RewardPotential: 4_200UL, RewardDiamonds: 4),
-        new(BountyTier.Silver, BountyObjectiveKind.KillCavernMonster, MinCount: 14, MaxCount: 24, MinGold: 380, MaxGold: 650, RewardPotential: 9_500UL, RewardDiamonds: 7),
-        new(BountyTier.Gold, BountyObjectiveKind.KillBossOrElite, MinCount: 1, MaxCount: 3, MinGold: 750, MaxGold: 1_250, RewardPotential: 22_000UL, RewardDiamonds: 15),
+        new(BountyTier.Wood, BountyObjectiveKind.KillOverworldMonster, MinCount: 5, MaxCount: 9, MinGold: 40, MaxGold: 90, MinDiamonds: 1, MaxDiamonds: 2, MinTickets: 1, MaxTickets: 1, DiamondChancePercent: 14, TicketChancePercent: 4),
+        new(BountyTier.Bronze, BountyObjectiveKind.KillOverworldMonster, MinCount: 7, MaxCount: 12, MinGold: 90, MaxGold: 170, MinDiamonds: 1, MaxDiamonds: 3, MinTickets: 1, MaxTickets: 1, DiamondChancePercent: 16, TicketChancePercent: 6),
+        new(BountyTier.Iron, BountyObjectiveKind.KillOverworldMonster, MinCount: 10, MaxCount: 16, MinGold: 170, MaxGold: 300, MinDiamonds: 2, MaxDiamonds: 4, MinTickets: 1, MaxTickets: 1, DiamondChancePercent: 18, TicketChancePercent: 8),
+        new(BountyTier.Silver, BountyObjectiveKind.KillOverworldMonster, MinCount: 12, MaxCount: 20, MinGold: 300, MaxGold: 520, MinDiamonds: 3, MaxDiamonds: 6, MinTickets: 1, MaxTickets: 1, DiamondChancePercent: 20, TicketChancePercent: 10),
+        new(BountyTier.Gold, BountyObjectiveKind.KillCavernMonster, MinCount: 15, MaxCount: 24, MinGold: 520, MaxGold: 880, MinDiamonds: 5, MaxDiamonds: 9, MinTickets: 1, MaxTickets: 2, DiamondChancePercent: 22, TicketChancePercent: 13),
+        new(BountyTier.Platinum, BountyObjectiveKind.KillCavernMonster, MinCount: 18, MaxCount: 28, MinGold: 880, MaxGold: 1_450, MinDiamonds: 8, MaxDiamonds: 14, MinTickets: 1, MaxTickets: 2, DiamondChancePercent: 24, TicketChancePercent: 16),
+        new(BountyTier.Mythril, BountyObjectiveKind.KillBossOrElite, MinCount: 1, MaxCount: 3, MinGold: 1_400, MaxGold: 2_300, MinDiamonds: 12, MaxDiamonds: 22, MinTickets: 1, MaxTickets: 2, DiamondChancePercent: 25, TicketChancePercent: 20),
+        new(BountyTier.Mythic, BountyObjectiveKind.KillBossOrElite, MinCount: 1, MaxCount: 2, MinGold: 2_300, MaxGold: 3_800, MinDiamonds: 20, MaxDiamonds: 35, MinTickets: 2, MaxTickets: 3, DiamondChancePercent: 27, TicketChancePercent: 25),
     ];
 
     /// <summary>Gets the tier specification for board slot <paramref name="slotIndex"/>.</summary>

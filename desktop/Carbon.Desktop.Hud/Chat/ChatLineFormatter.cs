@@ -146,7 +146,13 @@ internal static class ChatLineFormatter
             SystemNoticeKind.GuildApplicationNotFound => GameText.Get("chat.notice.guild_application_not_found"),
             SystemNoticeKind.BountyAccepted => GameText.Get("chat.notice.bounty_accepted"),
             SystemNoticeKind.BountyReadyToClaim => GameText.Get("chat.notice.bounty_ready"),
-            SystemNoticeKind.BountyClaimed => GameText.Format("chat.notice.bounty_claimed", new TextArg("gold", a0), new TextArg("xp", a1)),
+            SystemNoticeKind.BountyClaimed => a0 switch
+            {
+                "diamond" => GameText.Format("chat.notice.bounty_claimed_diamond", new TextArg("amount", a1)),
+                "ticket" => GameText.Format("chat.notice.bounty_claimed_ticket", new TextArg("amount", a1)),
+                "gold" => GameText.Format("chat.notice.bounty_claimed", new TextArg("amount", a1)),
+                _ => GameText.Format("chat.notice.bounty_claimed", new TextArg("amount", a0)),
+            },
             SystemNoticeKind.None => string.Empty,
             _ => ((byte)line.NoticeKind).ToString(CultureInfo.InvariantCulture),
         };

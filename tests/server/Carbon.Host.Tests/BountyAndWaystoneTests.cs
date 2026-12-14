@@ -59,16 +59,17 @@ public sealed class BountyAndWaystoneTests
     }
 
     [Fact]
-    public async Task BountyService_TieredMysteryContracts_MasksBeforeAccept_EnforcesSingleActive_AndClaimsGoldRange()
+    public async Task BountyService_EightTierRepeatableContracts_EnforcesTenTurnLimit_AndExclusiveMysteryRewards()
     {
         GameplayEntropy entropy = new(GameplayKey.FromBytes([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]), bootSalt: 1UL, tickRate: 30);
         InMemoryBountyStore store = new();
         BountyService service = new(entropy, store);
         Guid charId = Guid.NewGuid();
 
-        // Query while Available: all 4 tiers must mask TargetId and RequiredCount to 0.
-        BountyContractEntry[] initial = await service.QueryAsync(charId, 5);
-        initial.Should().HaveCount(4);
+        // Query while Available: all 8 tiers must mask TargetId and RequiredCount to 0.
+        (BountyContractEntry[] initial, byte initialTurns) = await service.QueryWithTurnsAsync(charId, 5);
+        initialTurns.Should().Be(0);
+        initial.Should().HaveCount(8);
         foreach (BountyContractEntry entry in initial)
         {
             entry.State.Should().Be(BountySlotState.Available);
@@ -76,15 +77,15 @@ public sealed class BountyAndWaystoneTests
             entry.RequiredCount.Should().Be(0);
         }
 
-        // Accepting slot 0 (Bronze) unseals its randomized monster and count within Bronze range.
+        // Accepting slot 0 (Wood) unseals its randomized monster and count within Wood range, consuming turn 1.
         (OpStatus acceptStatus, BountyContractEntry[] accepted) = await service.AcceptAsync(charId, 5, 0);
         acceptStatus.Should().Be(OpStatus.Ok);
         accepted[0].State.Should().Be(BountySlotState.Accepted);
         accepted[0].TargetId.Should().NotBe(0);
-        BountyTierSpec bronzeSpec = BountyTierCatalog.ForSlot(0);
-        accepted[0].RequiredCount.Should().BeInRange(bronzeSpec.MinCount, bronzeSpec.MaxCount);
+        BountyTierSpec woodSpec = BountyTierCatalog.ForSlot(0);
+        accepted[0].RequiredCount.Should().BeInRange(woodSpec.MinCount, woodSpec.MaxCount);
 
-        // Attempting to accept a second contract (Iron, slot 1) while slot 0 is active is refused.
+        // Attempting to accept a second contract (slot 1) while slot 0 is active is refused.
         (OpStatus secondAcceptStatus, _) = await service.AcceptAsync(charId, 5, 1);
         secondAcceptStatus.Should().Be(OpStatus.Conflict);
 
@@ -103,29 +104,54 @@ public sealed class BountyAndWaystoneTests
         (OpStatus whileCompletedStatus, _) = await service.AcceptAsync(charId, 5, 1);
         whileCompletedStatus.Should().Be(OpStatus.Conflict);
 
-        int awardedGold = 0;
-        int awardedXp = 0;
-        (OpStatus claimStatus, BountyContractEntry[] claimed, _) = await service.ClaimAsync(
-            charId,
-            5,
-            0,
-            grantRewards: (g, xp, _, _) =>
-            {
-                awardedGold = g;
-                awardedXp = xp;
-            });
-
+        (OpStatus claimStatus, BountyContractEntry[] claimed, BountyContractTemplate? claimedTemplate) = await service.ClaimAsync(charId, 5, 0);
         claimStatus.Should().Be(OpStatus.Ok);
-        claimed[0].State.Should().Be(BountySlotState.Claimed);
-        awardedGold.Should().BeInRange(bronzeSpec.MinGold, bronzeSpec.MaxGold);
-        claimed[0].RewardGold.Should().Be(awardedGold);
-        awardedXp.Should().Be((int)bronzeSpec.RewardPotential);
+        claimed[0].State.Should().Be(BountySlotState.Available, "claimed slot resets to Available so any rank can be repeated");
+        claimedTemplate.Should().NotBeNull();
+        AssertExclusiveMysteryReward(woodSpec, claimedTemplate!.Value);
 
-        // After claiming, accepting another tier succeeds.
-        (OpStatus nextAcceptStatus, BountyContractEntry[] nextAccepted) = await service.AcceptAsync(charId, 5, 1);
-        nextAcceptStatus.Should().Be(OpStatus.Ok);
-        nextAccepted[1].State.Should().Be(BountySlotState.Accepted);
-        nextAccepted[1].TargetId.Should().NotBe(0);
+        // Slot 0 can be accepted again (turn 2), and abandoning consumes the turn without refunding it.
+        (OpStatus repeatAccept, _) = await service.AcceptAsync(charId, 5, 0);
+        repeatAccept.Should().Be(OpStatus.Ok);
+        (OpStatus abandonStatus, _) = await service.AbandonAsync(charId, 5, 0);
+        abandonStatus.Should().Be(OpStatus.Ok);
+
+        // Consume remaining turns (turns 3..10) via accept + abandon; 11th accept must be rejected.
+        for (int turn = 3; turn <= BountyService.MaxDailyTurns; turn++)
+        {
+            (OpStatus sAccept, _) = await service.AcceptAsync(charId, 5, (byte)(turn % BountyService.DailySlotCount));
+            sAccept.Should().Be(OpStatus.Ok);
+            (OpStatus sAbandon, _) = await service.AbandonAsync(charId, 5, (byte)(turn % BountyService.DailySlotCount));
+            sAbandon.Should().Be(OpStatus.Ok);
+        }
+
+        (_, byte turnsAfterTen) = await service.QueryWithTurnsAsync(charId, 5);
+        turnsAfterTen.Should().Be(BountyService.MaxDailyTurns);
+
+        (OpStatus eleventhStatus, _) = await service.AcceptAsync(charId, 5, 0);
+        eleventhStatus.Should().Be(OpStatus.Conflict);
+    }
+
+    private static void AssertExclusiveMysteryReward(in BountyTierSpec spec, in BountyContractTemplate template)
+    {
+        int rewardKinds =
+            (template.RewardGold > 0 ? 1 : 0) +
+            (template.RewardDiamonds > 0 ? 1 : 0) +
+            (template.RewardItemId != 0 ? 1 : 0);
+        rewardKinds.Should().Be(1, "each completed bounty rolls exclusively Gold, Diamonds, or Lucky Spin Tickets");
+        if (template.RewardGold > 0)
+        {
+            template.RewardGold.Should().BeInRange(spec.MinGold, spec.MaxGold);
+        }
+        else if (template.RewardDiamonds > 0)
+        {
+            template.RewardDiamonds.Should().BeInRange(spec.MinDiamonds, spec.MaxDiamonds);
+        }
+        else
+        {
+            template.RewardItemId.Should().Be(369);
+            template.RewardItemCount.Should().BeInRange(spec.MinTickets, spec.MaxTickets);
+        }
     }
 
     [Fact]
@@ -169,6 +195,9 @@ public sealed class BountyAndWaystoneTests
 
         catalog.TryGetByCode("home_recall_scroll", out ItemCatalogEntry? recall).Should().BeTrue();
         recall!.Id.Should().Be(362U);
+
+        catalog.TryGetByCode("lucky_spin_ticket", out ItemCatalogEntry? ticket).Should().BeTrue();
+        ticket!.Id.Should().Be(369U);
     }
 
     [Fact]
@@ -182,14 +211,14 @@ public sealed class BountyAndWaystoneTests
 
         BountyContractTemplate[] templatesA = service.GetCharacterContracts(charA, 3);
         BountyContractTemplate[] templatesB = service.GetCharacterContracts(charB, 3);
-        templatesA.Should().HaveCount(4);
-        templatesB.Should().HaveCount(4);
+        templatesA.Should().HaveCount(8);
+        templatesB.Should().HaveCount(8);
 
-        for (int i = 0; i < 4; i++)
+        for (int i = 0; i < 8; i++)
         {
             BountyTierSpec spec = BountyTierCatalog.ForSlot(i);
             templatesA[i].RequiredCount.Should().BeInRange(spec.MinCount, spec.MaxCount);
-            templatesA[i].RewardGold.Should().BeInRange(spec.MinGold, spec.MaxGold);
+            AssertExclusiveMysteryReward(spec, templatesA[i]);
         }
 
         (OpStatus acceptStatus, _) = await service.AcceptAsync(charA, 3, 2);

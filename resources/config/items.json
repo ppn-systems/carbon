@@ -3689,6 +3689,23 @@
       ],
       "unlocksSkillId": 15,
       "actionHint": "Unlocks or upgrades Mining Mastery"
+    },
+    {
+      "id": 369,
+      "code": "lucky_spin_ticket",
+      "name": "Lucky Spin Ticket",
+      "category": "resource",
+      "rarity": "epic",
+      "tier": 4,
+      "maxStack": 999,
+      "basePrice": 150,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "generic",
+        "ticket"
+      ],
+      "actionHint": "Special Ticket | Used for the Lucky Wheel"
     }
   ]
 }

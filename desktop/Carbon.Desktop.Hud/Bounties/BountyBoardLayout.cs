@@ -7,18 +7,21 @@ using Carbon.Graphics.Batching.Common;
 namespace Carbon.Desktop.Hud.Bounties;
 
 /// <summary>
-/// Layout geometry and hit-testing for the daily bounty board modal (ADR-077).
+/// 2-column × 4-row layout geometry and hit-testing for the 8-tier daily bounty board modal (ADR-077).
 /// </summary>
 public static class BountyBoardLayout
 {
-    /// <summary>Maximum number of daily contract cards displayed.</summary>
-    public const int MaxSlots = 4;
+    /// <summary>Maximum number of daily contract rank cards displayed.</summary>
+    public const int MaxSlots = 8;
+
+    /// <summary>Number of contract cards stacked per column.</summary>
+    public const int RowsPerColumn = 4;
 
     /// <summary>Modal panel width in canvas units.</summary>
-    public const float PanelW = 640f;
+    public const float PanelW = 864f;
 
     /// <summary>Modal panel height in canvas units.</summary>
-    public const float PanelH = 486f;
+    public const float PanelH = 496f;
 
     /// <summary>Outer padding inside the modal panel.</summary>
     public const float Pad = 18f;
@@ -29,17 +32,23 @@ public static class BountyBoardLayout
     /// <summary>Rule banner height in canvas units.</summary>
     public const float BannerH = 26f;
 
+    /// <summary>Horizontal gap between the two columns.</summary>
+    public const float ColGap = 12f;
+
+    /// <summary>Width of each contract card.</summary>
+    public const float CardW = 408f;
+
     /// <summary>Height of each contract card.</summary>
-    public const float CardH = 88f;
+    public const float CardH = 90f;
 
     /// <summary>Vertical gap between contract cards.</summary>
     public const float CardGap = 10f;
 
     /// <summary>Action button width.</summary>
-    public const float ButtonW = 118f;
+    public const float ButtonW = 102f;
 
     /// <summary>Action button height.</summary>
-    public const float ButtonH = 34f;
+    public const float ButtonH = 32f;
 
     /// <summary>Computes the top-left origin of the centered bounty board panel.</summary>
     public static (float Ox, float Oy) Origin(int viewportWidth, int viewportHeight) =>
@@ -51,31 +60,42 @@ public static class BountyBoardLayout
     /// <summary>Computes the close button rectangle.</summary>
     public static RectangleF CloseRect(float ox, float oy) => new(ox + PanelW - 38f, oy + 9f, 28f, 24f);
 
+    /// <summary>Computes the daily remaining turns counter badge rectangle in the header.</summary>
+    public static RectangleF TurnsBadgeRect(float ox, float oy) => new(ox + PanelW - 302f, oy + 9f, 122f, 24f);
+
     /// <summary>Computes the active quest counter badge rectangle in the header.</summary>
-    public static RectangleF ActiveBadgeRect(float ox, float oy) => new(ox + PanelW - 174f, oy + 9f, 128f, 24f);
+    public static RectangleF ActiveBadgeRect(float ox, float oy) => new(ox + PanelW - 172f, oy + 9f, 124f, 24f);
 
     /// <summary>Computes the rule banner rectangle below the header.</summary>
     public static RectangleF BannerRect(float ox, float oy) => new(ox + Pad, oy + HeaderH + 2f, PanelW - (Pad * 2f), BannerH);
 
-    /// <summary>Computes the contract card rectangle at <paramref name="index"/>.</summary>
-    public static RectangleF CardRect(float ox, float oy, int index) =>
-        new(ox + Pad, oy + HeaderH + BannerH + 12f + (index * (CardH + CardGap)), PanelW - (Pad * 2f), CardH);
+    /// <summary>Computes the contract card rectangle at <paramref name="index"/> (<c>0..7</c>).</summary>
+    public static RectangleF CardRect(float ox, float oy, int index)
+    {
+        int col = index / RowsPerColumn;
+        int row = index % RowsPerColumn;
+        return new RectangleF(
+            ox + Pad + (col * (CardW + ColGap)),
+            oy + HeaderH + BannerH + 12f + (row * (CardH + CardGap)),
+            CardW,
+            CardH);
+    }
 
     /// <summary>Computes the tier crest emblem rectangle inside <paramref name="card"/>.</summary>
     public static RectangleF CrestRect(RectangleF card) =>
-        new(card.X + 14f, card.Y + ((card.Height - 54f) * 0.5f), 54f, 54f);
+        new(card.X + 10f, card.Y + ((card.Height - 46f) * 0.5f), 46f, 46f);
 
     /// <summary>Computes the recessed progress bar rectangle inside an accepted/completed card.</summary>
     public static RectangleF ProgressBarRect(RectangleF card) =>
-        new(card.X + 80f, card.Y + 48f, 210f, 5f);
+        new(card.X + 66f, card.Y + 48f, 218f, 5f);
 
-    /// <summary>Computes the framed gold range box rectangle inside <paramref name="card"/>.</summary>
+    /// <summary>Computes the framed mystery reward pool box inside <paramref name="card"/>.</summary>
     public static RectangleF GoldFrameRect(RectangleF card) =>
-        new(card.X + 80f, card.Y + 57f, 152f, 22f);
+        new(card.X + 66f, card.Y + 58f, 218f, 22f);
 
     /// <summary>Computes the action button rectangle inside <paramref name="card"/>.</summary>
     public static RectangleF ActionRect(RectangleF card) =>
-        new(card.X + card.Width - ButtonW - 14f, card.Y + ((card.Height - ButtonH) * 0.5f), ButtonW, ButtonH);
+        new(card.X + card.Width - ButtonW - 10f, card.Y + ((card.Height - ButtonH) * 0.5f), ButtonW, ButtonH);
 
     /// <summary>Returns <see langword="true"/> if <paramref name="mouse"/> is inside the modal panel.</summary>
     public static bool Contains(Vector2 mouse, int viewportWidth, int viewportHeight)

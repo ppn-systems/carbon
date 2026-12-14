@@ -28,7 +28,7 @@ To support open-ended, unlimited progression with direct 1-to-1 stat control, lo
   - `Carbon.Contracts.Social` packets (`FriendList`, `FriendPresence`, `GuildInfo`, `GuildDirectorySync`, `GuildApplicationsSync`) carry `ulong` `Power` / `TotalPower` / `AveragePower` fields.
 - **Economy & Bounties**:
   - `TraderStock` (`0x4043`) adds `byte Currency` (`CurrencyKind`).
-  - `BountyContractEntry` and `BountyStatusSync` (`0x4061`) replace `RewardXp`/`RewardXps` with `RewardPotential`/`RewardPotentials` and add `RewardDiamonds`/`RewardDiamondCounts`.
+  - `BountyContractEntry` and `BountyStatusSync` (`0x4061`) replace `RewardXp`/`RewardXps` with `RewardPotential`/`RewardPotentials`, add `RewardDiamonds`/`RewardDiamondCounts`, and add `DailyTurnsUsed`/`MaxDailyTurns` for the 8-tier repeatable daily bounty board.
   - `CurrencyReason` adds `SkillTrainingSkip = 18`.
 
 ### 2. Persistence & Progression Math

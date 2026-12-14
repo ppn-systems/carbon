@@ -37,7 +37,7 @@ public sealed partial class ItemHandlers
             .SubmitBountyActionAsync(connectionId, action, slotIndex, tileX, tileY, ct)
             .ConfigureAwait(false);
 
-        await SendBountyStatusAsync(sender, outcome.Status, outcome.DayNumber, outcome.Entries, ct).ConfigureAwait(false);
+        await SendBountyStatusAsync(sender, outcome.Status, outcome.DayNumber, outcome.Entries, outcome.DailyTurnsUsed, outcome.MaxDailyTurns, ct).ConfigureAwait(false);
     }
 
     private static async ValueTask SendBountyStatusAsync(
@@ -45,12 +45,16 @@ public sealed partial class ItemHandlers
         OpStatus status,
         int dayNumber,
         BountyContractEntry[] entries,
+        byte dailyTurnsUsed,
+        byte maxDailyTurns,
         CancellationToken ct)
     {
         using PacketScope<BountyStatusSync> lease = PacketFactory<BountyStatusSync>.Acquire();
         BountyStatusSync pkt = lease.Value;
         pkt.Status = status;
         pkt.DayNumber = dayNumber;
+        pkt.DailyTurnsUsed = dailyTurnsUsed;
+        pkt.MaxDailyTurns = maxDailyTurns;
 
         int count = entries.Length;
         if (count == 0)
