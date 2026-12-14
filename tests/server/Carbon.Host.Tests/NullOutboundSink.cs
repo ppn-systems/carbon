@@ -45,7 +45,7 @@ internal sealed class NullOutboundSink : IWorldOutboundSink
     {
     }
 
-    public void SendEntityEquipmentChanged(ReadOnlySpan<ulong> recipientConnectionIds, ulong entityNetworkId, ushort headId, ushort chestId, ushort legsId, ushort feetId, ushort weaponId, byte weaponUpgrade, ushort level, float maxHealth = 0f, byte weaponEnchantLines = 0, ArmorVfxSnapshot armorFx = default)
+    public void SendEntityEquipmentChanged(ReadOnlySpan<ulong> recipientConnectionIds, ulong entityNetworkId, ushort headId, ushort chestId, ushort legsId, ushort feetId, ushort weaponId, byte weaponUpgrade, ulong power, float maxHealth = 0f, byte weaponEnchantLines = 0, ArmorVfxSnapshot armorFx = default)
     {
     }
 
@@ -118,6 +118,14 @@ internal sealed class NullOutboundSink : IWorldOutboundSink
     }
 
     public void SendPlayerOxygen(ulong connectionId, in PlayerOxygenSnapshot oxygen)
+    {
+    }
+
+    public void SendCodexStatus(ulong connectionId, in Carbon.Abstractions.World.Codex.WorldCodexOutcome snapshot)
+    {
+    }
+
+    public void SendCodexProgress(ulong connectionId, Carbon.Contracts.Items.CodexProgressKind kind, ushort targetId, uint newCount, ushort[] unlockedDropItemIds)
     {
     }
 

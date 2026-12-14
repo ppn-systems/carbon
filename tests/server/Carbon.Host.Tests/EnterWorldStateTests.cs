@@ -41,7 +41,7 @@ public sealed class EnterWorldStateTests
         outcome.CurrentMana.Should().Be(outcome.MaxMana, "saved mana is clamped to the maximum");
         outcome.CurrentStamina.Should().Be(0f, "saved stamina is clamped at zero");
         outcome.SelectedHotbarSlot.Should().Be(0, "an out-of-range hotbar slot falls back to the first slot");
-        outcome.Level.Should().Be(hero.Level);
+        outcome.Power.Should().Be(hero.Power);
     }
 
     [Fact]
@@ -98,7 +98,7 @@ public sealed class EnterWorldStateTests
             Guid.NewGuid(),
             Guid.NewGuid(),
             "Entrant",
-            Level: 4,
+            Power: 4_000UL,
             Look: TestLooks.Human,
             PositionX: world.DefaultSpawnWorldPosition.X,
             PositionY: world.DefaultSpawnWorldPosition.Y,

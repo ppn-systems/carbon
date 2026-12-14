@@ -47,6 +47,9 @@ public sealed class UiSettings
     /// <summary>Gets or sets whether floating combat damage/heal/XP numbers render over actors.</summary>
     public bool ShowCombatNumbers { get; set; } = true;
 
+    /// <summary>Gets or sets whether Dark Fantasy realm titles render over player nameplates.</summary>
+    public bool ShowRealmTitles { get; set; } = true;
+
     /// <summary>Gets or sets whether hits shake the camera (on by default; off means no camera offset at all).</summary>
     public bool ScreenShake { get; set; } = true;
 
@@ -214,6 +217,7 @@ public sealed class UiSettings
         "[display]",
         $"show_minimap = {Bool(this.ShowMinimap)}",
         $"show_combat_numbers = {Bool(this.ShowCombatNumbers)}",
+        $"show_realm_titles = {Bool(this.ShowRealmTitles)}",
         $"screen_shake = {Bool(this.ScreenShake)}",
         $"reduce_flashes = {Bool(this.ReduceFlashes)}",
         $"camera_zoom = {this.CameraZoomPreset.ToString(CultureInfo.InvariantCulture)}",
@@ -396,6 +400,9 @@ public sealed class UiSettings
                 break;
             case "show_combat_numbers" when isBool:
                 this.ShowCombatNumbers = flag;
+                break;
+            case "show_realm_titles" when isBool:
+                this.ShowRealmTitles = flag;
                 break;
             case "screen_shake" when isBool:
                 this.ScreenShake = flag;

@@ -272,7 +272,7 @@ public sealed class MultiplayerSessionTests
                 clientA.ConnectionLabel.Should().Be("ONLINE");
                 clientA.ActiveCharacterName.Should().Be("heroa");
                 clientA.LocalPlayerLook.Should().Be(lookA, "CharacterEnterWorld carries the look");
-                clientA.LocalPlayerLevel.Should().BeGreaterThanOrEqualTo(1);
+                clientA.LocalPlayerPower.Should().BeGreaterThanOrEqualTo(100UL);
                 clientA.LocalPlayerMaxMana.Should().BeGreaterThan(0f);
                 clientA.LocalPlayerMaxStamina.Should().BeGreaterThan(0f);
 

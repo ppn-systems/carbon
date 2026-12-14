@@ -87,11 +87,9 @@ internal sealed class SubstituteWorldSession : IWorldSession
 
     global::System.Single global::Carbon.Desktop.Abstractions.World.IWorldCombatView.LocalPlayerMaxHealth => this.Inner.LocalPlayerMaxHealth;
 
-    global::System.UInt16 global::Carbon.Desktop.Abstractions.World.IWorldCombatView.LocalPlayerLevel => this.Inner.LocalPlayerLevel;
+    global::System.UInt64 global::Carbon.Desktop.Abstractions.World.IWorldCombatView.LocalPlayerPower => this.Inner.LocalPlayerPower;
 
-    global::System.UInt32 global::Carbon.Desktop.Abstractions.World.IWorldCombatView.LocalPlayerExperience => this.Inner.LocalPlayerExperience;
-
-    global::System.UInt32 global::Carbon.Desktop.Abstractions.World.IWorldCombatView.LocalPlayerXpToNext => this.Inner.LocalPlayerXpToNext;
+    global::System.UInt64 global::Carbon.Desktop.Abstractions.World.IWorldCombatView.LocalPlayerPotential => this.Inner.LocalPlayerPotential;
 
     global::System.Single global::Carbon.Desktop.Abstractions.World.IWorldCombatView.LocalPlayerMana => this.Inner.LocalPlayerMana;
 
@@ -132,10 +130,6 @@ internal sealed class SubstituteWorldSession : IWorldSession
     global::Carbon.Contracts.Common.CharacterTraits global::Carbon.Desktop.Abstractions.World.IWorldCombatView.LocalCharacterTraits => this.Inner.LocalCharacterTraits;
 
     global::Carbon.Contracts.Entities.CharacterSkillMask global::Carbon.Desktop.Abstractions.World.IWorldCombatView.LocalUnlockedSkillMask => this.Inner.LocalUnlockedSkillMask;
-
-    global::System.UInt16 global::Carbon.Desktop.Abstractions.World.IWorldCombatView.LocalUnspentStatPoints => this.Inner.LocalUnspentStatPoints;
-
-    global::System.UInt16 global::Carbon.Desktop.Abstractions.World.IWorldCombatView.LocalUnspentSkillPoints => this.Inner.LocalUnspentSkillPoints;
 
     global::System.Byte global::Carbon.Desktop.Abstractions.World.IWorldInventoryView.SelectedHotbarSlot => this.Inner.SelectedHotbarSlot;
 
@@ -187,7 +181,7 @@ internal sealed class SubstituteWorldSession : IWorldSession
 
     global::System.Single global::Carbon.Desktop.Abstractions.World.IWorldCombatView.GetSkillCooldown(global::System.UInt16 skillId) => this.Inner.GetSkillCooldown(skillId);
 
-    global::System.UInt16 global::Carbon.Desktop.Abstractions.World.IWorldCombatView.GetAttributePoints(global::Carbon.Contracts.Entities.PrimaryAttributeId attribute) => this.Inner.GetAttributePoints(attribute);
+    global::System.UInt32 global::Carbon.Desktop.Abstractions.World.IWorldCombatView.GetAttributePoints(global::Carbon.Contracts.Entities.PrimaryAttributeId attribute) => this.Inner.GetAttributePoints(attribute);
 
     global::System.Byte global::Carbon.Desktop.Abstractions.World.IWorldCombatView.GetSkillRank(global::System.UInt16 skillId) => this.Inner.GetSkillRank(skillId);
 
@@ -231,6 +225,8 @@ internal sealed class SubstituteWorldSession : IWorldSession
     global::Carbon.Desktop.Abstractions.World.Storage.IChestSession global::Carbon.Desktop.Abstractions.World.IGameplayController.Storage => this.Inner.Storage;
     global::Carbon.Desktop.Abstractions.World.Bounties.IBountySession global::Carbon.Desktop.Abstractions.World.IGameplayController.Bounties => this.Inner.Bounties;
     global::Carbon.Desktop.Abstractions.World.Bounties.BountyBoardView global::Carbon.Desktop.Abstractions.World.Bounties.IWorldBountyView.BountyBoard => this.Inner.BountyBoard;
+    global::Carbon.Desktop.Abstractions.World.Codex.CodexView global::Carbon.Desktop.Abstractions.World.Codex.IWorldCodexView.Codex => this.Inner.Codex;
+    global::Carbon.Desktop.Abstractions.Configuration.Synced.SyncedMonsterCatalog global::Carbon.Desktop.Abstractions.World.IWorldCombatView.Monsters => this.Inner.Monsters;
     global::Carbon.Desktop.Abstractions.World.PlayerTrade.IPlayerTradeSession global::Carbon.Desktop.Abstractions.World.IGameplayController.PlayerTrade => this.Inner.PlayerTrade;
 
     global::Carbon.Desktop.Abstractions.Chat.IChatSession global::Carbon.Desktop.Abstractions.World.IGameplayController.Chat => this.Inner.Chat;
@@ -289,7 +285,7 @@ internal sealed class SubstituteWorldSession : IWorldSession
 
     global::System.Boolean global::Carbon.Desktop.Abstractions.World.IGameplayController.CycleNearestHostileTarget(global::System.Single maxRange) => this.Inner.CycleNearestHostileTarget(maxRange);
 
-    global::System.Boolean global::Carbon.Desktop.Abstractions.World.IGameplayController.TryAllocateCharacterPoint(global::Carbon.Contracts.Entities.PointAllocationKind kind, global::System.UInt16 targetId, global::System.Byte amount) => this.Inner.TryAllocateCharacterPoint(kind, targetId, amount);
+    global::System.Boolean global::Carbon.Desktop.Abstractions.World.IGameplayController.TryAllocateCharacterPoint(global::Carbon.Contracts.Entities.PointAllocationKind kind, global::System.UInt16 targetId, global::System.UInt16 amount) => this.Inner.TryAllocateCharacterPoint(kind, targetId, amount);
 
     global::System.Boolean global::Carbon.Desktop.Abstractions.World.IGameplayController.TryToggleRest() => this.Inner.TryToggleRest();
 

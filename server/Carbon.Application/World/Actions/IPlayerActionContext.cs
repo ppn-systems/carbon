@@ -39,4 +39,7 @@ internal interface IPlayerActionContext
 
     /// <summary>Queues a post-tick home recall for <paramref name="state"/> (for example via a recall scroll).</summary>
     bool TryRequestHomeRecall(PlayerState state);
+
+    /// <summary>Records an item discovery in the player's Codex (ADR-079).</summary>
+    void RecordItemDiscovered(PlayerState state, uint itemId) { }
 }

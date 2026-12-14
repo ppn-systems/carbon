@@ -214,6 +214,7 @@ public sealed partial class AuthoritativeWorld
 
         if (_itemRules.Items.TryGet(slot.ItemId, out ItemArchetype? def))
         {
+            _codex.RecordItemDiscoveredLocked(state, slot.ItemId);
             float restoreScale = 1f;
             if (_simulation.Entities.HasTransform(state.Entity))
             {

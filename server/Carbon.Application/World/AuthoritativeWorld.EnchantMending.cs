@@ -61,8 +61,7 @@ public sealed partial class AuthoritativeWorld
         float perMinute = _itemRules.Enchantments.SumEffect(in slot, EnchantEffect.SelfRepairPerMinute);
         if (perMinute <= 0f ||
             !_itemRules.Items.TryGet(slot.ItemId, out ItemArchetype? def) ||
-            def.MaxDurability <= 0f ||
-            state.Level < def.RequiredLevel)
+            def.MaxDurability <= 0f)
         {
             return;
         }

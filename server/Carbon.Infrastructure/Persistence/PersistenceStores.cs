@@ -33,7 +33,8 @@ public sealed class PersistenceStores : IDisposable
         IRememberTokenStore rememberTokens,
         IChatModerationStore chatModeration,
         ISocialStore social,
-        IBountyStore bounties)
+        IBountyStore bounties,
+        ICodexStore codex)
     {
         _cache = cache;
         _postgresSource = postgresSource;
@@ -49,6 +50,7 @@ public sealed class PersistenceStores : IDisposable
         this.ChatModeration = chatModeration;
         this.Social = social;
         this.Bounties = bounties;
+        this.Codex = codex;
     }
 
     /// <summary>Gets the schema migrator.</summary>
@@ -83,6 +85,9 @@ public sealed class PersistenceStores : IDisposable
 
     /// <summary>Gets the daily bounty progress store (ADR-077).</summary>
     public IBountyStore Bounties { get; }
+
+    /// <summary>Gets the Codex &amp; Cosmetic Wardrobe store (ADR-079).</summary>
+    public ICodexStore Codex { get; }
 
     /// <inheritdoc/>
     public void Dispose()

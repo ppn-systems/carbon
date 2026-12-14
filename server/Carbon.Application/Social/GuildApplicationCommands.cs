@@ -121,7 +121,7 @@ internal sealed class GuildApplicationCommands
                 return;
             }
 
-            GuildApplicationRecord record = new(guild.Id, me.CharacterId, me.Name, _time.GetUtcNow(), me.Level, me.ClassId);
+            GuildApplicationRecord record = new(guild.Id, me.CharacterId, me.Name, _time.GetUtcNow(), me.Power, me.ClassId);
             _state.AddApplicationLocked(record);
             _state.Saves.Enqueue(store => store.UpsertGuildApplicationAsync(record));
 
@@ -322,18 +322,18 @@ internal sealed class GuildApplicationCommands
             }
             else
             {
-                ushort appLevel = app.Level;
+                ulong appPower = app.Power;
                 byte appClassId = app.ClassId;
                 string resolvedName = app.CharacterName;
                 if (_state.ById.TryGetValue(app.CharacterId, out SocialMember? onlineApplicant))
                 {
                     applicantConnection = onlineApplicant.ConnectionId;
-                    appLevel = onlineApplicant.Level;
+                    appPower = onlineApplicant.Power;
                     appClassId = onlineApplicant.ClassId;
                     resolvedName = onlineApplicant.Name;
                 }
 
-                guild.Members.Add(new GuildMemberRecord(app.CharacterId, resolvedName, GuildRank.Member, appLevel, appClassId, 0L));
+                guild.Members.Add(new GuildMemberRecord(app.CharacterId, resolvedName, GuildRank.Member, appPower, appClassId, 0L));
                 _state.GuildOf[app.CharacterId] = guild;
                 HashSet<Guid> touchedGuildIds = [];
                 _state.ClearApplicationsForCharacterLocked(app.CharacterId, touchedGuildIds);
@@ -399,7 +399,7 @@ internal sealed class GuildApplicationCommands
 
         int n = sorted.Count;
         string[] names = new string[n];
-        ushort[] levels = new ushort[n];
+        ulong[] powers = new ulong[n];
         byte[] classes = new byte[n];
         byte[] online = new byte[n];
         long[] appliedAt = new long[n];
@@ -411,18 +411,18 @@ internal sealed class GuildApplicationCommands
             if (_state.ById.TryGetValue(app.CharacterId, out SocialMember? onlineMember))
             {
                 online[i] = 1;
-                levels[i] = onlineMember.Level;
+                powers[i] = onlineMember.Power;
                 classes[i] = onlineMember.ClassId;
             }
             else
             {
                 online[i] = 0;
-                levels[i] = app.Level;
+                powers[i] = app.Power;
                 classes[i] = app.ClassId;
             }
         }
 
-        return new GuildApplicationsView(names, levels, classes, online, appliedAt);
+        return new GuildApplicationsView(names, powers, classes, online, appliedAt);
     }
 
     public void CollectOnlineOfficersLocked(Guild guild, List<ulong> output)

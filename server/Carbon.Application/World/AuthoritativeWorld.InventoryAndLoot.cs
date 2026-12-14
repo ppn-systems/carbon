@@ -105,7 +105,7 @@ public sealed partial class AuthoritativeWorld
                     return OpStatus.Forbidden;
                 }
 
-                byte tier = _inventory.ResolveHarvestTier(state.Inventory, slotIndex, state.Level);
+                byte tier = _inventory.ResolveHarvestTier(state.Inventory, slotIndex, ushort.MaxValue);
                 if (state.Session.SelectedHotbarSlot != slotIndex || state.Session.SelectedHarvestTier != tier)
                 {
                     state.Session = state.Session with { SelectedHotbarSlot = slotIndex, SelectedHarvestTier = tier };
@@ -194,7 +194,7 @@ public sealed partial class AuthoritativeWorld
                     return status;
                 }
 
-                byte newTier = _inventory.ResolveHarvestTier(state.Inventory, state.Session.SelectedHotbarSlot, state.Level);
+                byte newTier = _inventory.ResolveHarvestTier(state.Inventory, state.Session.SelectedHotbarSlot, ushort.MaxValue);
                 if (state.Session.SelectedHarvestTier != newTier)
                 {
                     state.Session = state.Session with { SelectedHarvestTier = newTier };
@@ -202,7 +202,8 @@ public sealed partial class AuthoritativeWorld
                 int craftTx = (int)MathF.Floor(playerPos.X / this.TileSize);
                 int craftTy = (int)MathF.Floor(playerPos.Y / this.TileSize);
                 float xpScale = RoomRoleClassifier.Classify(_chunkWorld.Buildings, craftTx, craftTy).Role == RoomRole.Workshop ? 1.25f : 1f;
-                this.GrantExperienceLocked(state, (uint)MathF.Round(15 * crafted * xpScale), out _);
+                this.GrantPowerAndPotentialLocked(state, (ulong)Math.Round(15 * crafted * xpScale));
+                _codex.RecordItemDiscoveredLocked(state, recipe.Output.ItemId);
                 this.MarkCharacterDirtyLocked(state, inventoryChanged: true);
                 walletChanged = state.Wallet.Sequence != sequenceBefore;
                 gold = state.Wallet.Gold;
@@ -311,7 +312,7 @@ public sealed partial class AuthoritativeWorld
 
                 if (experience > 0U)
                 {
-                    this.GrantExperienceLocked(state, experience, out _);
+                    this.GrantPowerAndPotentialLocked(state, experience);
                 }
 
                 this.RecomputeDerivedStatsLocked(state);
@@ -455,7 +456,7 @@ public sealed partial class AuthoritativeWorld
                 }
 
                 byte selected = state.Session.SelectedHotbarSlot;
-                byte newTier = _inventory.ResolveHarvestTier(state.Inventory, selected, state.Level);
+                byte newTier = _inventory.ResolveHarvestTier(state.Inventory, selected, ushort.MaxValue);
                 if (state.Session.SelectedHarvestTier != newTier)
                 {
                     state.Session = state.Session with { SelectedHarvestTier = newTier };

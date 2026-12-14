@@ -81,7 +81,7 @@ public sealed class PlayerActionServiceTests
     public void Attack_SkillScroll_UnlocksOnceAutoEquipsAndRefusesDuplicateReuse()
     {
         Harness h = new();
-        h.Player.Level = 3;
+        h.Player.Power = 10_000UL;
         uint scrollId = h.Rules.ItemCatalog.ResolveId("scroll_whirlwind");
         h.Hold(new ItemSlot(scrollId, 2));
         h.Player.PendingAttackAbility = 0;
@@ -109,7 +109,6 @@ public sealed class PlayerActionServiceTests
     public void UseSkill_PercentageCostAndStaminaRestore_ScaleWithMaxPools()
     {
         Harness h = new();
-        h.Player.Level = 5;
         h.Player.Progression.SetSkillRank(SkillCatalog.VitalSurgeId, 1);
         _ = h.Player.Progression.TryAutoAssignSkill(SkillCatalog.VitalSurgeId);
         h.Host.RecomputeDerivedStats(h.Player);
@@ -132,7 +131,6 @@ public sealed class PlayerActionServiceTests
     public void UseSkill_StartsPerSkillCastLock_BlockingSkillChainingAndNormalAttacks()
     {
         Harness h = new();
-        h.Player.Level = 15;
         h.Player.Progression.SetSkillRank(SkillCatalog.ShadowDashId, 1);
         h.Player.Progression.SetSkillRank(SkillCatalog.ThunderstrikeId, 1);
         _ = h.Player.Progression.TryAutoAssignSkill(SkillCatalog.ShadowDashId);
@@ -261,7 +259,6 @@ public sealed class PlayerActionServiceTests
     public void WearArmor_ChestplateAtOneDurabilityTakesAHit_IsDestroyedAndStatsLoseItsDefense()
     {
         Harness h = new();
-        h.Player.Level = 8;
         uint chest = h.Rules.ItemCatalog.ResolveId("iron_chestplate");
         h.Player.Inventory.SetSlot(PlayerInventoryLayout.ChestSlot, new ItemSlot(chest, 1, InstanceId: 5, Durability: 0.4f));
         h.Host.RecomputeDerivedStats(h.Player);
@@ -694,10 +691,12 @@ public sealed class PlayerActionServiceTests
 
         public bool TryRequestHomeRecall(PlayerState state) => false;
 
+        public ushort EffectiveLevel { get; set; } = ushort.MaxValue;
+
         public void RecomputeDerivedStats(PlayerState state)
         {
             this.StatRecomputes++;
-            state.Stats = CharacterStatCalculator.Compute(s_rules, s_progression, state.Level, state.Inventory, state.Session.SelectedHotbarSlot, state.Progression);
+            state.Stats = CharacterStatCalculator.Compute(s_rules, s_progression, this.EffectiveLevel, state.Inventory, state.Session.SelectedHotbarSlot, state.Progression);
         }
 
         public void BroadcastEquipment(PlayerState state) => this.EquipmentBroadcasts++;
@@ -730,7 +729,6 @@ public sealed class PlayerActionServiceTests
     public void UseSkill_LearnedButNotEquippedOnBar_IsRejected()
     {
         Harness h = new();
-        h.Player.Level = 15;
         h.Player.Progression.SetSkillRank(SkillCatalog.WhirlwindId, 1);
         h.Host.RecomputeDerivedStats(h.Player);
         h.Player.RestoreMana(999f);
@@ -748,7 +746,6 @@ public sealed class PlayerActionServiceTests
     public void UseSkill_InvulnerableTarget_DoesNotApplySkillProcs()
     {
         Harness h = new();
-        h.Player.Level = 15;
         h.Player.Progression.SetSkillRank(SkillCatalog.WhirlwindId, 1);
         _ = h.Player.Progression.TryAutoAssignSkill(SkillCatalog.WhirlwindId);
         h.Host.RecomputeDerivedStats(h.Player);
@@ -767,25 +764,24 @@ public sealed class PlayerActionServiceTests
     }
 
     [Fact]
-    public void Attack_UnderLevelWeapon_DealsBareHandDamageUntilTheLevelIsMet()
+    public void Attack_WeaponRegardlessOfRequiredLevel_DealsFullWeaponDamage()
     {
         float bare = AttackDamage(level: 1, held: ItemSlot.Empty);
-        float underLevel = AttackDamage(level: 1, held: CleaverSlot());
-        float atLevel = AttackDamage(level: 35, held: CleaverSlot());
-        float bareAtLevel = AttackDamage(level: 35, held: ItemSlot.Empty);
+        float withCleaverAt1 = AttackDamage(level: 1, held: CleaverSlot());
+        float withCleaverAt35 = AttackDamage(level: 35, held: CleaverSlot());
 
-        underLevel.Should().Be(bare, "a level-35 cleaver is bare hands for a level-1 player");
-        atLevel.Should().BeGreaterThan(bareAtLevel, "the same cleaver works once the level is met");
+        withCleaverAt1.Should().BeGreaterThan(bare, "ADR-080 removed item level gates");
+        withCleaverAt35.Should().Be(withCleaverAt1);
     }
 
     [Fact]
-    public void UseSkill_UnderLevelWeapon_ScalesFromBareHandsNotTheWeapon()
+    public void UseSkill_WeaponRegardlessOfRequiredLevel_ScalesFromWeapon()
     {
         float bare = SkillDamage(level: 15, held: ItemSlot.Empty);
-        float underLevel = SkillDamage(level: 15, held: CleaverSlot());
+        float withCleaver = SkillDamage(level: 15, held: CleaverSlot());
 
-        underLevel.Should().Be(bare, "skill base damage ignores a weapon above the player's level");
-        SkillDamage(level: 35, held: CleaverSlot()).Should().BeGreaterThan(SkillDamage(level: 35, held: ItemSlot.Empty));
+        withCleaver.Should().BeGreaterThan(bare, "ADR-080 removed item level gates");
+        SkillDamage(level: 35, held: CleaverSlot()).Should().Be(withCleaver);
     }
 
     private static ItemSlot CleaverSlot()
@@ -799,7 +795,7 @@ public sealed class PlayerActionServiceTests
     private static float AttackDamage(ushort level, ItemSlot held)
     {
         Harness h = new();
-        h.Player.Level = level;
+        h.Host.EffectiveLevel = level;
         h.Hold(held);
         h.Host.RecomputeDerivedStats(h.Player);
         Entity mob = h.SpawnMonster(100000f);
@@ -810,7 +806,7 @@ public sealed class PlayerActionServiceTests
     private static float SkillDamage(ushort level, ItemSlot held)
     {
         Harness h = new();
-        h.Player.Level = level;
+        h.Host.EffectiveLevel = level;
         h.Player.Progression.SetSkillRank(SkillCatalog.WhirlwindId, 1);
         _ = h.Player.Progression.TryAutoAssignSkill(SkillCatalog.WhirlwindId);
         h.Hold(held);

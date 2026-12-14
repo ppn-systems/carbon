@@ -190,8 +190,17 @@ public sealed partial class AuthoritativeWorld
                 }
 
                 Vector2 obsPos = _simulation.Entities.GetTransform(observer.Entity).Position;
-                int obsChunkX = Chunk2D.ToChunkCoord((int)MathF.Floor(obsPos.X / this.TileSize));
-                int obsChunkY = Chunk2D.ToChunkCoord((int)MathF.Floor(obsPos.Y / this.TileSize));
+                int obsTileX = (int)MathF.Floor(obsPos.X / this.TileSize);
+                int obsTileY = (int)MathF.Floor(obsPos.Y / this.TileSize);
+                if (observer.LastCodexTileX != obsTileX || observer.LastCodexTileY != obsTileY)
+                {
+                    observer.LastCodexTileX = obsTileX;
+                    observer.LastCodexTileY = obsTileY;
+                    _codex.RecordBiomeLocked(observer, _chunkWorld.GetTileAtWorld(obsTileX, obsTileY).Biome);
+                }
+
+                int obsChunkX = Chunk2D.ToChunkCoord(obsTileX);
+                int obsChunkY = Chunk2D.ToChunkCoord(obsTileY);
                 if (observer.LastStreamedChunkX != obsChunkX || observer.LastStreamedChunkY != obsChunkY)
                 {
                     observer.LastStreamedChunkX = obsChunkX;
@@ -243,6 +252,11 @@ public sealed partial class AuthoritativeWorld
 
                 this.QueueStatusEffectSyncLocked(observer);
                 _oxygen.QueueSync(observer);
+
+                if ((_currentTick % this.TickRate) == 0UL && observer.Progression.IsTrainingSkill)
+                {
+                    _ = _progressionService.TickSkillTraining(observer, _time.GetUtcNow().ToUnixTimeMilliseconds());
+                }
 
                 if (observer.IsStatsDirty || (_currentTick % 10UL) == 0UL)
                 {
@@ -523,6 +537,15 @@ public sealed partial class AuthoritativeWorld
             (failures ??= []).Add(ex);
         }
 
+        try
+        {
+            await _codex.FlushDirtyAsync(ct).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            (failures ??= []).Add(ex);
+        }
+
         if (failures is null)
         {
             return;
@@ -557,8 +580,8 @@ public sealed partial class AuthoritativeWorld
 
         for (int i = 0; i < _dispatchLevelChanges.Count; i++)
         {
-            (ulong connectionId, Guid characterId, ushort level) = _dispatchLevelChanges[i];
-            presence.OnPlayerLevelChanged(connectionId, characterId, level);
+            (ulong connectionId, Guid characterId, ulong power) = _dispatchLevelChanges[i];
+            presence.OnPlayerLevelChanged(connectionId, characterId, power);
         }
 
         _dispatchLevelChanges.Clear();
@@ -707,7 +730,9 @@ public sealed partial class AuthoritativeWorld
         float monsterDamage = rawDamage;
         if (victim is not null)
         {
-            int attackerLevel = _actorsByNetworkId.TryGetValue(attackerNetId, out NpcActorProfile attackerMeta) ? attackerMeta.Level : victim.Level;
+            int attackerLevel = _actorsByNetworkId.TryGetValue(attackerNetId, out NpcActorProfile attackerMeta)
+                ? attackerMeta.Level
+                : _progressionService.Config.GetEquivalentStage(victim.Power);
             monsterDamage = _progressionService.ResolveIncomingDamage(victim, rawDamage, kind, attackerLevel, out bool avoided);
             if (avoided)
             {

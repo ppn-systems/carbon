@@ -9,7 +9,7 @@ using Carbon.Desktop.Hud.Settings;
 
 namespace Carbon.Desktop.Tests;
 
-/// <summary>The level-up moment: a timed banner with the new level and the points waiting to be spent.</summary>
+/// <summary>The realm breakthrough moment: a timed banner with the Dark Fantasy realm title.</summary>
 public sealed class LevelUpBannerTests
 {
     [Fact]
@@ -18,27 +18,24 @@ public sealed class LevelUpBannerTests
         LevelUpBannerWidget banner = new();
         banner.IsVisible.Should().BeFalse();
 
-        banner.Show(12);
+        banner.Show(8, "dreadlord_of_dusk");
         banner.Step(LevelUpBannerWidget.ShowSeconds - 0.1f);
         banner.IsVisible.Should().BeTrue();
-        banner.Title.Should().Contain("12");
+        banner.Title.Should().Contain(GameText.PowerRealmName("dreadlord_of_dusk"));
 
         banner.Step(0.2f);
         banner.IsVisible.Should().BeFalse();
     }
 
     [Fact]
-    public void PointsLine_WithPoints_NamesBothCountsAndTheKey()
+    public void PointsLine_NamesTheInventoryKey()
     {
         LevelUpBannerWidget banner = new();
-        string line = banner.PointsLine(3, 1);
+        banner.Show(2, "ash_initiate");
+        string line = banner.PointsLine(0, 0);
         string expectedKey = GameText.Get(ControlBindings.Inventory.KeyLabel);
-        line.Should().Contain("+3").And.Contain("+1").And.Contain(expectedKey, "the inventory key opens the Character tab");
+        line.Should().Contain(expectedKey, "the inventory key opens the Character tab");
     }
-
-    [Fact]
-    public void PointsLine_NothingToSpend_IsEmpty() =>
-        new LevelUpBannerWidget().PointsLine(0, 0).Should().BeEmpty("the banner then shows only the level");
 
     [Fact]
     public void MainHud_DrawList_IncludesTheLevelUpBanner() =>

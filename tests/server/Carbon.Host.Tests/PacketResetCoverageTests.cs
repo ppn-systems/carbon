@@ -68,11 +68,8 @@ public sealed partial class PacketResetCoverageTests
     /// </summary>
     private static readonly string[] s_knownResetDeviations =
     [
-        "EntityEquipmentChanged.Level",
         "EntitySpawn.Level",
         "PlayerStatsSync.EatProgress",
-        "PlayerStatsSync.Level",
-        "PlayerStatsSync.XpToNextLevel",
         "SkillCastBroadcast.SkillRank",
     ];
 

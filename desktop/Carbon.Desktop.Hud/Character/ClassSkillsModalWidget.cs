@@ -66,46 +66,22 @@ internal sealed class ClassSkillsModalWidget
     internal static RectangleF GetBackToInventoryButtonRectForTesting(in PlayerModalLayout layout) =>
         PlayerModalTabs.GetBackToInventoryButtonRect(in layout);
 
-    public bool TryHitTestUpgradeButton(IWorldCombatView world, Vector2 mousePos, int viewportWidth, int viewportHeight, out ushort skillId)
+    /// <summary>Switches between the Active and Passive skill tabs when one of the two tab headers is clicked.</summary>
+    public bool TrySwitchTab(Vector2 mousePos, int viewportWidth, int viewportHeight)
     {
         PlayerModalLayout layout = PlayerModalTabs.ComputeSkillsLayout(viewportWidth, viewportHeight);
         if (ClassSkillsLayout.GetTabRect(in layout, 0).Contains(mousePos))
         {
             _showPassives = false;
-            skillId = 0;
-            return false;
+            return true;
         }
 
         if (ClassSkillsLayout.GetTabRect(in layout, 1).Contains(mousePos))
         {
             _showPassives = true;
-            skillId = 0;
-            return false;
+            return true;
         }
 
-        this.PopulateTabSkills(world);
-        for (int i = 0; i < _skills.Count && i < ClassSkillsLayout.MaxRenderedCards; i++)
-        {
-            if (ClassSkillsLayout.GetUpgradeButtonRect(in layout, i).Contains(mousePos))
-            {
-                SkillDefinition skill = _skills[i];
-                byte rank = world.GetSkillRank(skill.Id);
-                if (rank == 0 && (!skill.IsPassive || world.LocalPlayerLevel < skill.MinLevel))
-                {
-                    break;
-                }
-
-                skillId = skill.Id;
-                if (!skill.IsPassive)
-                {
-                    _selectedSkillForBar = skillId;
-                }
-
-                return true;
-            }
-        }
-
-        skillId = 0;
         return false;
     }
 
@@ -208,33 +184,31 @@ internal sealed class ClassSkillsModalWidget
                 activeTab ? UiPalette.BorderActive : UiPalette.BorderSubtle);
         }
 
-        ushort unspent = world.LocalUnspentSkillPoints;
         float iconSize = MathF.Round(38f * s);
         for (int i = 0; i < _skills.Count && i < ClassSkillsLayout.MaxRenderedCards; i++)
         {
             SkillDefinition skill = _skills[i];
             byte rank = world.GetSkillRank(skill.Id);
             bool isSelected = rank > 0 && skill.Id == selected;
+            bool isTraining = world.LocalTrainingSkillId == skill.Id;
             RectangleF cardRect = ClassSkillsLayout.GetCardRect(in layout, i);
 
-            ColorRgba border = isSelected
-                ? new ColorRgba(56, 189, 248, 255)
-                : (rank > 0 ? UiPalette.BorderActive : UiPalette.BorderSubtle);
+            ColorRgba border = isTraining
+                ? UiPalette.ConfirmBorder
+                : isSelected
+                    ? new ColorRgba(56, 189, 248, 255)
+                    : (rank > 0 ? UiPalette.BorderActive : UiPalette.BorderSubtle);
             skin.DrawInset(spriteBatch, in cardRect, UiPalette.SlotFill, border);
 
             RectangleF iconSocket = new(cardRect.X + MathF.Round(8f * s), cardRect.Y + MathF.Round(12f * s), iconSize, iconSize);
             skin.DrawSlot(spriteBatch, in iconSocket, UiPalette.WindowFill, UiPalette.BorderOuter);
 
             RectangleF btnRect = ClassSkillsLayout.GetUpgradeButtonRect(in layout, i);
-            bool canUnlockPassive = rank == 0 && skill.IsPassive && world.LocalPlayerLevel >= skill.MinLevel;
-            int upgradeCost = rank < skill.MaxRank && (rank > 0 || canUnlockPassive) ? world.GetSkillUpgradeCost(rank, skill.IsPassive) : 0;
-            bool canAct = upgradeCost > 0 && unspent >= upgradeCost;
-            bool hover = mouseScreenPos.HasValue && btnRect.Contains(mouseScreenPos.Value);
             skin.DrawButton(
                 spriteBatch,
                 in btnRect,
-                canAct ? (hover ? UiPalette.ConfirmHoverFill : UiPalette.ConfirmFill) : UiPalette.SlotFill,
-                canAct ? UiPalette.ConfirmBorder : UiPalette.BorderSubtle);
+                isTraining ? UiPalette.ConfirmFill : UiPalette.SlotFill,
+                isTraining ? UiPalette.ConfirmBorder : UiPalette.BorderSubtle);
         }
 
         // Bottom 9-slot Active Bar strip (or passive mastery info banner)
@@ -313,15 +287,26 @@ internal sealed class ClassSkillsModalWidget
             NineSliceUiSkin.DrawCenteredText(spriteBatch, uiFont, tabTxt, in tabRect, activeTab ? UiPalette.TextPrimary : UiPalette.TextMuted, UiPalette.TextOutline, 0.80f * layout.TextScale);
         }
 
-        ushort sp = world.LocalUnspentSkillPoints;
+        string statusRight = GameText.Get("hud.skills.master_hint");
+        bool trainingActive = world.LocalTrainingSkillId != 0;
+        if (trainingActive && world.Skills.Current.TryGet(world.LocalTrainingSkillId, out SkillDefinition? trDef))
+        {
+            int remSec = (int)Math.Max(0L, (world.LocalTrainingFinishUtcMs - DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() + 999L) / 1000L);
+            statusRight = _points.Format(
+                "hud.skills.training_header",
+                new TextArg("name", _skillNames.Text(trDef.Code, trDef.DisplayName)),
+                new TextArg("rank", world.LocalTrainingTargetRank),
+                new TextArg("time", Carbon.Desktop.Abstractions.Formatting.PowerNumberFormatter.FormatDuration(remSec)));
+        }
+
         RectangleF backBtn = PlayerModalTabs.GetBackToInventoryButtonRect(in layout);
         PlayerModalTabs.DrawWindowChromeText(
             spriteBatch,
             uiFont,
             in layout,
             GameText.Get("hud.skills.title"),
-            _points.Format("hud.skills.points", new TextArg("points", sp)),
-            sp > 0,
+            statusRight,
+            trainingActive,
             rightReservedWidth: backBtn.Width + MathF.Round(12f * s));
         PlayerModalTabs.DrawBackToInventoryText(spriteBatch, uiFont, in layout);
 
@@ -356,13 +341,20 @@ internal sealed class ClassSkillsModalWidget
                 titleScale);
 
             int mpPct = (int)MathF.Round(curSpec.ManaCostPercent * 100f);
-            bool isLockedLevel = world.LocalPlayerLevel < skill.MinLevel && rank == 0;
+            Carbon.Progression.Config.ProgressionConfig? progCfg = world.Progression?.Current;
+            ulong reqPower = 0UL;
+            if (rank < skill.MaxRank && progCfg is not null)
+            {
+                _ = progCfg.SkillTraining.TryGetScaled((byte)(rank + 1), skill.TrainingTier, out reqPower, out _, out _, out _, out _);
+            }
+
+            bool isLockedPower = rank == 0 && reqPower > 0UL && world.LocalPlayerPower < reqPower;
             string detail;
-            if (isLockedLevel)
+            if (isLockedPower)
             {
                 detail = _details[i].Format(
-                    "hud.skills.locked_detail",
-                    new TextArg("level", skill.MinLevel),
+                    "hud.skills.locked_power_detail",
+                    new TextArg("power", Carbon.Desktop.Abstractions.Formatting.PowerNumberFormatter.FormatCompact(reqPower)),
                     new TextArg("summary", _skillSummaries.Text(skill.Code, skill.Summary)));
             }
             else if (skill.IsPassive)
@@ -396,7 +388,7 @@ internal sealed class ClassSkillsModalWidget
 
             float detailMaxW = MathF.Max(60f, btnRect.X - textX - MathF.Round(6f * s));
             float detailScale = UiMetrics.Readable(0.71f * layout.TextScale);
-            BitmapFont detailFont = isLockedLevel ? uiFont : numericFont;
+            BitmapFont detailFont = isLockedPower ? uiFont : numericFont;
             TextLayoutOptions wrap = new(detailMaxW, wordWrap: true);
             _ = SkillTooltipBuilder.DrawWrappedLine(
                 spriteBatch,
@@ -505,26 +497,11 @@ internal sealed class ClassSkillsModalWidget
 
     private static void ResolveCardActionButton(IWorldCombatView world, SkillDefinition skill, byte rank, CachedText cache, out string text, out bool actionable)
     {
-        bool levelOk = world.LocalPlayerLevel >= skill.MinLevel || rank > 0;
-        bool canAffordNext = world.CanUpgradeSkill(skill, rank, out int upgradeCost);
-        if (rank == 0)
+        if (world.LocalTrainingSkillId == skill.Id)
         {
-            if (!levelOk)
-            {
-                text = cache.Format("hud.skills.req_level", new TextArg("level", skill.MinLevel));
-                actionable = false;
-                return;
-            }
-
-            if (skill.IsPassive)
-            {
-                text = cache.Format("hud.skills.unlock_cost", new TextArg("cost", upgradeCost));
-                actionable = canAffordNext;
-                return;
-            }
-
-            text = GameText.Get("hud.skills.need_scroll");
-            actionable = false;
+            int remSec = (int)Math.Max(0L, (world.LocalTrainingFinishUtcMs - DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() + 999L) / 1000L);
+            text = Carbon.Desktop.Abstractions.Formatting.PowerNumberFormatter.FormatDuration(remSec);
+            actionable = true;
             return;
         }
 
@@ -535,7 +512,24 @@ internal sealed class ClassSkillsModalWidget
             return;
         }
 
-        text = cache.Format("hud.skills.upgrade_cost", new TextArg("cost", upgradeCost));
-        actionable = canAffordNext;
+        ulong reqPower = 0UL;
+        if (world.Progression?.Current is { } progCfg)
+        {
+            _ = progCfg.SkillTraining.TryGetScaled((byte)(rank + 1), skill.TrainingTier, out reqPower, out _, out _, out _, out _);
+        }
+
+        if (rank == 0)
+        {
+            text = reqPower > 0UL && world.LocalPlayerPower < reqPower
+                ? cache.Format("hud.skills.req_power", new TextArg("power", Carbon.Desktop.Abstractions.Formatting.PowerNumberFormatter.FormatCompact(reqPower)))
+                : GameText.Get("hud.skills.need_master");
+            actionable = false;
+            return;
+        }
+
+        text = reqPower > 0UL && world.LocalPlayerPower < reqPower
+            ? cache.Format("hud.skills.req_power", new TextArg("power", Carbon.Desktop.Abstractions.Formatting.PowerNumberFormatter.FormatCompact(reqPower)))
+            : cache.Format("hud.skills.rank_short", new TextArg("rank", rank), new TextArg("max", skill.MaxRank));
+        actionable = false;
     }
 }

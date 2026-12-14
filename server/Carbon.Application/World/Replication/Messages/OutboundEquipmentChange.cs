@@ -14,7 +14,7 @@ internal readonly record struct OutboundEquipmentChange(
     ushort FeetId,
     ushort WeaponId,
     byte WeaponUpgrade,
-    ushort Level,
+    ulong Power,
     float MaxHealth,
     byte WeaponEnchantLines = 0,
     ArmorVfxSnapshot ArmorFx = default);

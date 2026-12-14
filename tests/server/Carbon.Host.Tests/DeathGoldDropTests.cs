@@ -37,10 +37,9 @@ public sealed class DeathGoldDropTests
     public void DropDeathGold_Level20With5000Gold_DebitsExactlyTheGoldLyingOnTheGround()
     {
         Harness h = new();
-        h.Victim.Level = 20;
         h.Victim.Wallet.Restore(5_000L, 7L, 0UL);
 
-        long dropped = h.Commerce.DropDeathGold(h.Victim, Vector2.Zero);
+        long dropped = h.Commerce.DropDeathGold(h.Victim, Vector2.Zero, victimStage: 20);
 
         dropped.Should().Be(500L, "10% of 5,000 lies between the floor (40) and the cap (600) at level 20");
         h.Victim.Wallet.Gold.Should().Be(4_500L);
@@ -56,10 +55,9 @@ public sealed class DeathGoldDropTests
     public void DropDeathGold_Level1_DropsCappedShare()
     {
         Harness h = new();
-        h.Victim.Level = 1;
         h.Victim.Wallet.Restore(5_000L, 0L, 0UL);
 
-        h.Commerce.DropDeathGold(h.Victim, Vector2.Zero).Should().Be(30L, "deathPenalty.minLevel is 1, so a level-1 death drops 10% capped at 30 gold per level");
+        h.Commerce.DropDeathGold(h.Victim, Vector2.Zero, victimStage: 1).Should().Be(30L, "deathPenalty.minLevel is 1, so a level-1 death drops 10% capped at 30 gold per level");
 
         h.Victim.Wallet.Gold.Should().Be(4_970L);
         h.GoldPiles().Should().ContainSingle();
@@ -69,9 +67,8 @@ public sealed class DeathGoldDropTests
     public void DeathGoldPile_Bystander_CanOnlyTakeItAfterTheOwnerWindow()
     {
         Harness h = new();
-        h.Victim.Level = 20;
         h.Victim.Wallet.Restore(1_000L, 0L, 0UL);
-        long dropped = h.Commerce.DropDeathGold(h.Victim, Vector2.Zero);
+        long dropped = h.Commerce.DropDeathGold(h.Victim, Vector2.Zero, victimStage: 20);
         dropped.Should().Be(100L);
         ulong[] ids = h.GoldPileIds();
 
@@ -89,9 +86,8 @@ public sealed class DeathGoldDropTests
     public void DeathGoldPile_Owner_CanTakeItBackDuringTheWindow()
     {
         Harness h = new();
-        h.Victim.Level = 20;
         h.Victim.Wallet.Restore(1_000L, 0L, 0UL);
-        _ = h.Commerce.DropDeathGold(h.Victim, Vector2.Zero);
+        _ = h.Commerce.DropDeathGold(h.Victim, Vector2.Zero, victimStage: 20);
 
         h.Tick = DeathTick + 30UL;
         h.GoldPileIds().Should().OnlyContain(id => h.Pickup.TryPickup(h.Victim, id, PickupRangeSq));

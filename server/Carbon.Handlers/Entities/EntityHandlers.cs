@@ -110,6 +110,14 @@ public sealed partial class EntityHandlers
         PacketReplies.ExecuteMutationAsync(context, _transports, EntityOpCode.EquipSkill, (connId, req) =>
             _world.SubmitEquipSkillAsync(connId, req.SlotIndex, req.SkillId));
 
+    /// <summary>Opcode <c>0x1209</c>. Starts, skips with Diamonds, or cancels timed skill training at a Skill Master NPC (ADR-080).</summary>
+    [PacketOpcode(EntityOpCode.SkillTrainingRequest)]
+    [PacketPermission(PermissionLevel.USER)]
+    [PacketRateLimit(20, 5)]
+    public ValueTask HandleSkillTrainingAsync(IPacketContext<SkillTrainingRequest> context) =>
+        PacketReplies.ExecuteMutationAsync(context, _transports, EntityOpCode.SkillTrainingRequest, (connId, req) =>
+            _world.SubmitSkillTrainingAsync(connId, req.NpcNetworkId, req.SkillId, req.Operation));
+
     /// <summary>Opcode <c>0x1207</c>. A dead player asks to respawn at the sanctuary (ADR-031).</summary>
     [PacketOpcode(EntityOpCode.RespawnRequest)]
     [PacketPermission(PermissionLevel.USER)]

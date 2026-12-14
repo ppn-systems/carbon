@@ -105,13 +105,18 @@ internal sealed class PlayerEntryService
         ItemRules itemRules = _itemRules();
         _ = CharacterPersistenceService.ClampDurability(itemRules, inventory);
 
-        ushort startLevel = (ushort)Math.Min(Math.Max(Math.Max((ushort)1, character.Level), debugStartLevel), _progression.Config.MaxLevel);
+        ulong startPower = Math.Max(100UL, character.Power);
+        if (debugStartLevel > 1)
+        {
+            startPower = Math.Max(startPower, _progression.Config.GetStagePowerThreshold(debugStartLevel));
+        }
+
         byte selectedSlot = character.SelectedHotbarSlot < PlayerInventoryLayout.HotbarCount ? character.SelectedHotbarSlot : (byte)0;
         CharacterProgressionState startProg = CharacterPersistenceService.LoadProgression(character);
-        refunded = _progression.RefundIfOverBudget(startLevel, startProg);
+        refunded = false;
 
         StatBlock? raceModifiers = _races().GetStatModifiers(character.Look);
-        DerivedCharacterStats stats = CharacterStatCalculator.Compute(itemRules, _progression.Config, startLevel, inventory, selectedSlot, startProg, raceModifiers);
+        DerivedCharacterStats stats = CharacterStatCalculator.Compute(itemRules, _progression.Config, 1, inventory, selectedSlot, startProg, raceModifiers);
         startHp = diedBeforeLogout ? stats.MaxHealth : MathF.Min(stats.MaxHealth, MathF.Max(1f, character.CurrentHealth));
         _simulation.Entities.SetHealth(entity, new HealthComponent(startHp, stats.MaxHealth));
         _simulation.Entities.SetComponent(entity, _needs.Restore(character));
@@ -128,7 +133,7 @@ internal sealed class PlayerEntryService
             _needs.ResetAfterDeath(entity);
         }
 
-        byte harvestTier = _inventory.ResolveHarvestTier(inventory, selectedSlot, startLevel);
+        byte harvestTier = _inventory.ResolveHarvestTier(inventory, selectedSlot, 1);
 
         ConnectedPlayerSession session = new(
             connectionId,
@@ -146,8 +151,8 @@ internal sealed class PlayerEntryService
         PlayerState playerState = new(session, entity, character, inventory)
         {
             RaceModifiers = raceModifiers,
-            Level = startLevel,
-            Experience = character.Experience,
+            Power = startPower,
+            Potential = character.Potential,
             Stats = stats,
             BlindnessWard = StatusEffects.StatusDurationWard.ResolveBlindnessReduction(inventory, selectedSlot, itemRules.Items),
             CurrentMana = startMana,

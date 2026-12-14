@@ -125,7 +125,8 @@ internal static class SkillDefinitionMapper
             CastLockSeconds: dto.CastLockSeconds,
             Tier2CleanseEffects: cleanseEffectsCopy,
             Tier3BonusEffectKey: dto.Tier3BonusEffectKey,
-            Tier3BonusEffectLevel: Math.Max((byte)1, dto.Tier3BonusEffectLevel));
+            Tier3BonusEffectLevel: Math.Max((byte)1, dto.Tier3BonusEffectLevel),
+            TrainingTier: Math.Clamp(dto.TrainingTier, (byte)1, (byte)3));
     }
 
     private static void RequireNonNegative(float value, string skillCode, string propertyName)

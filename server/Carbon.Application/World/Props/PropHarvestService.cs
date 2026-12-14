@@ -153,7 +153,7 @@ internal sealed class PropHarvestService
         ItemRules rules = _itemRules();
 
         // Required level: an under-levelled tool strikes as bare hands, whichever path called Strike.
-        ItemSlot activeSlot = ToolUsagePolicy.GetWieldable(rules, in heldSlot, state.Level);
+        ItemSlot activeSlot = ToolUsagePolicy.GetWieldable(rules, in heldSlot, ushort.MaxValue);
         TreeGrowthRules trees = _treeRules();
         ToolTargetKind targetKind = ToToolTargetKind(existing.Category);
         PropStrikeEvaluation eval = isTree && existing.GrowthStage == TreeGrowthStage.Stump

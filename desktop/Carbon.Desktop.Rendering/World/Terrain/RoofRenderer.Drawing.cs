@@ -15,7 +15,11 @@ internal sealed partial class RoofRenderer
     {
         ArgumentNullException.ThrowIfNull(batch);
         ArgumentNullException.ThrowIfNull(grid);
-        int playerBuilding = this.PlayerBuilding(playerWorld);
+        int playerBuilding = this.PlayerBuilding(grid, playerWorld);
+        if (playerBuilding >= 0)
+        {
+            _lastActiveBuilding = playerBuilding;
+        }
         for (int i = 0; i < _rooms.Count; i++)
         {
             RoofRoom room = _rooms[i];
@@ -41,6 +45,73 @@ internal sealed partial class RoofRenderer
             else
             {
                 this.DrawTileRoof(batch, grid, in room, alpha);
+            }
+        }
+    }
+
+    /// <summary>Darkens everything outside the active building when the player is indoors (smoothly blended with <paramref name="interiorBlend"/>).</summary>
+    public void DrawExteriorMask(GeometryBatch batch, BuildingGrid grid, Vector2 playerWorld, float interiorBlend, float minX, float minY, float maxX, float maxY)
+    {
+        ArgumentNullException.ThrowIfNull(batch);
+        ArgumentNullException.ThrowIfNull(grid);
+
+        int building = this.ActiveOrFadingBuilding(grid, playerWorld, interiorBlend);
+        if (building < 0 || interiorBlend <= 0.005f)
+        {
+            return;
+        }
+
+        float t = Math.Clamp(interiorBlend, 0f, 1f);
+        float smooth = t * t * (3f - (2f * t));
+        byte alpha = (byte)MathF.Round(255f * smooth);
+        if (alpha == 0)
+        {
+            return;
+        }
+
+        ColorRgba maskColor = new(3, 4, 8, alpha);
+        (int bMinX, int bMinY, int bMaxX, int bMaxY) = _buildings[building];
+        float bx0 = bMinX * _tileSize;
+        float by0 = bMinY * _tileSize;
+        float bx1 = (bMaxX + 1) * _tileSize;
+        float by1 = (bMaxY + 1) * _tileSize;
+
+        float mMinX = MathF.Min(minX - 64f, bx0);
+        float mMaxX = MathF.Max(maxX + 64f, bx1);
+        float mMinY = MathF.Min(minY - 64f, by0);
+        float mMaxY = MathF.Max(maxY + 64f, by1);
+
+        if (by0 > mMinY)
+        {
+            batch.FillRectangle(new RectangleF(mMinX, mMinY, mMaxX - mMinX, by0 - mMinY), maskColor);
+        }
+
+        if (mMaxY > by1)
+        {
+            batch.FillRectangle(new RectangleF(mMinX, by1, mMaxX - mMinX, mMaxY - by1), maskColor);
+        }
+
+        if (bx0 > mMinX)
+        {
+            batch.FillRectangle(new RectangleF(mMinX, by0, bx0 - mMinX, by1 - by0), maskColor);
+        }
+
+        if (mMaxX > bx1)
+        {
+            batch.FillRectangle(new RectangleF(bx1, by0, mMaxX - bx1, by1 - by0), maskColor);
+        }
+
+        if (!_buildingIsSingleRect[building])
+        {
+            for (int ty = bMinY; ty <= bMaxY; ty++)
+            {
+                for (int tx = bMinX; tx <= bMaxX; tx++)
+                {
+                    if (!this.IsTileInBuilding(grid, tx, ty, building))
+                    {
+                        batch.FillRectangle(new RectangleF(tx * _tileSize, ty * _tileSize, _tileSize, _tileSize), maskColor);
+                    }
+                }
             }
         }
     }

@@ -142,7 +142,6 @@ public sealed class InventorySlotCommandTests
     public void Execute_RingIntoEitherAccessorySlot_IsAcceptedAndSwapOutRequiresAFittingItem()
     {
         InventoryServiceTests.Harness h = new();
-        h.Player.Level = 8; // slime_ring is tier 2 (requires level 8)
         ushort ring = (ushort)h.Rules.ItemCatalog.ResolveId("slime_ring");
         h.Player.Inventory.SetSlot(9, new ItemSlot(ring, 1));
         h.Player.Inventory.SetSlot(10, new ItemSlot(Logs, 3));
@@ -158,20 +157,15 @@ public sealed class InventorySlotCommandTests
     }
 
     [Fact]
-    public void Execute_EquipBelowRequiredLevel_IsInvalidAndLeavesTheItemInTheBag()
+    public void Execute_EquipItemRegardlessOfRequiredLevel_IsOk()
     {
         InventoryServiceTests.Harness h = new();
-        h.Player.Level = 7;
         ushort helmet = (ushort)h.Rules.ItemCatalog.ResolveId("iron_helmet");
         h.Player.Inventory.SetSlot(9, new ItemSlot(helmet, 1));
 
-        h.Inventory.Execute(h.Player, new InventorySlotCommand(InventorySlotCommandKind.Move, 9, PlayerInventoryLayout.HeadSlot), Vector2.Zero, [])
-            .Should().Be(OpStatus.Invalid);
-        h.Player.Inventory.GetSlot(9).ItemId.Should().Be(helmet);
-
-        h.Player.Level = 8;
-        h.Inventory.Execute(h.Player, new InventorySlotCommand(InventorySlotCommandKind.Move, 9, PlayerInventoryLayout.HeadSlot), Vector2.Zero, [])
-            .Should().Be(OpStatus.Ok);
+        InventorySlotRules.Move(h.Rules, h.Player.Inventory, 9, PlayerInventoryLayout.HeadSlot, playerLevel: 7, [])
+            .Should().Be(OpStatus.Ok, "ADR-080 removed item level gates");
+        h.Player.Inventory.GetSlot(PlayerInventoryLayout.HeadSlot).ItemId.Should().Be(helmet);
     }
 
     [Theory]

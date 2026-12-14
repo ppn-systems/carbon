@@ -327,23 +327,20 @@ public sealed class EnchanterTests
         InventoryContainer enchanted = new(PlayerInventoryLayout.TotalCapacity);
         enchanted.SetSlot(PlayerInventoryLayout.HeadSlot, new ItemSlot(helmet, 1, 1UL, 100f, Enchantments: lines));
 
-        CharacterStatCalculator.SumGear(Rules, enchanted, byte.MaxValue, level: 1)
-            .Should().Be(CharacterStatCalculator.SumGear(Rules, plain, byte.MaxValue, level: 1), "an under-levelled item gives nothing, enchants included");
-        EnchantProfile.Sum(Rules, enchanted, byte.MaxValue, level: 1).IsEmpty.Should().BeTrue();
+        GearStatBonus low = CharacterStatCalculator.SumGear(Rules, enchanted, byte.MaxValue, level: 1);
+        GearStatBonus lowPlain = CharacterStatCalculator.SumGear(Rules, plain, byte.MaxValue, level: 1);
+        low.MaxHealth.Should().BeGreaterThan(lowPlain.MaxHealth, "equip level gates are retired (ADR-080)");
+        low.Defense.Should().BeGreaterThan(lowPlain.Defense);
+        EnchantProfile.Sum(Rules, enchanted, byte.MaxValue, level: 1).IsEmpty.Should().BeFalse();
 
-        GearStatBonus met = CharacterStatCalculator.SumGear(Rules, enchanted, byte.MaxValue, level: 8);
-        GearStatBonus metPlain = CharacterStatCalculator.SumGear(Rules, plain, byte.MaxValue, level: 8);
-        met.MaxHealth.Should().BeGreaterThan(metPlain.MaxHealth, "at the required level the health line counts");
-        met.Defense.Should().BeGreaterThan(metPlain.Defense, "at the required level the armor line counts");
-
-        // A held under-levelled weapon is wielded as bare hands: no enchant damage either.
+        // A held weapon is wieldable at any level.
         uint cleaver = s_economy.Items.ResolveId("demon_cleaver");
         _ = new ItemEnchantments(0UL, 0).TryAppend(new EnchantLine(1, 5), out ItemEnchantments keen);
         ItemSlot weapon = new(cleaver, 1, 2UL, 100f, Enchantments: keen);
-        ToolUsagePolicy.GetWieldable(Rules, in weapon, playerLevel: 1).IsEmpty.Should().BeTrue();
+        ToolUsagePolicy.GetWieldable(Rules, in weapon, playerLevel: 1).IsEmpty.Should().BeFalse();
         InventoryContainer held = new(PlayerInventoryLayout.TotalCapacity);
         held.SetSlot(0, weapon);
-        EnchantProfile.Sum(Rules, held, 0, level: 1).IsEmpty.Should().BeTrue();
+        EnchantProfile.Sum(Rules, held, 0, level: 1).IsEmpty.Should().BeFalse();
         EnchantProfile.Sum(Rules, held, 0, level: 35)[EnchantEffect.WeaponDamagePercent].Should().BeGreaterThan(0f);
     }
 

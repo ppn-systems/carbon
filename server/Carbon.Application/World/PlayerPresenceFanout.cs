@@ -12,20 +12,20 @@ public sealed class PlayerPresenceFanout(params IPlayerPresenceObserver[] observ
     private readonly IPlayerPresenceObserver[] _observers = observers ?? throw new ArgumentNullException(nameof(observers));
 
     /// <inheritdoc/>
-    public void OnPlayerEntered(ulong connectionId, Guid characterId, string characterName, ulong networkId, ushort level = 1, byte classId = 255)
+    public void OnPlayerEntered(ulong connectionId, Guid characterId, string characterName, ulong networkId, ulong power = 100UL, byte classId = 255)
     {
         for (int i = 0; i < _observers.Length; i++)
         {
-            _observers[i].OnPlayerEntered(connectionId, characterId, characterName, networkId, level, classId);
+            _observers[i].OnPlayerEntered(connectionId, characterId, characterName, networkId, power, classId);
         }
     }
 
     /// <inheritdoc/>
-    public void OnPlayerLevelChanged(ulong connectionId, Guid characterId, ushort level)
+    public void OnPlayerLevelChanged(ulong connectionId, Guid characterId, ulong power)
     {
         for (int i = 0; i < _observers.Length; i++)
         {
-            _observers[i].OnPlayerLevelChanged(connectionId, characterId, level);
+            _observers[i].OnPlayerLevelChanged(connectionId, characterId, power);
         }
     }
 

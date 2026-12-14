@@ -24,6 +24,11 @@ public interface IWorldCombatView
     /// <summary>Gets the session's server-synced skill book registry (<c>skills.json</c>, ADR-069).</summary>
     SyncedSkillCatalog Skills { get; }
 
+    /// <summary>Gets the session's server-synced monster definitions (<c>monsters.json</c>, ADR-079).</summary>
+    SyncedMonsterCatalog Monsters => s_emptyMonsters;
+
+    private static readonly SyncedMonsterCatalog s_emptyMonsters = new();
+
     /// <summary>Gets the local player's ECS entity handle.</summary>
     Entity LocalPlayer { get; }
 
@@ -33,14 +38,11 @@ public interface IWorldCombatView
     /// <summary>Gets the local player's maximum health.</summary>
     float LocalPlayerMaxHealth { get; }
 
-    /// <summary>Gets the local player's progression level (<c>1..99</c>).</summary>
-    ushort LocalPlayerLevel { get; }
+    /// <summary>Gets the local player's uncapped Power (SM, ADR-080).</summary>
+    ulong LocalPlayerPower { get; }
 
-    /// <summary>Gets accumulated experience points toward the next level.</summary>
-    uint LocalPlayerExperience { get; }
-
-    /// <summary>Gets XP threshold required to reach the next level.</summary>
-    uint LocalPlayerXpToNext { get; }
+    /// <summary>Gets the local player's spendable Potential (TN, ADR-080).</summary>
+    ulong LocalPlayerPotential { get; }
 
     /// <summary>Gets current mana points.</summary>
     float LocalPlayerMana { get; }
@@ -113,14 +115,17 @@ public interface IWorldCombatView
     /// <summary>Gets the unlocked skill bitmask.</summary>
     CharacterSkillMask LocalUnlockedSkillMask { get; }
 
-    /// <summary>Gets unspent character attribute points earned from leveling.</summary>
-    ushort LocalUnspentStatPoints { get; }
+    /// <summary>Gets the skill ID currently undergoing timed training at a Skill Master NPC, or <c>0</c>.</summary>
+    ushort LocalTrainingSkillId => 0;
 
-    /// <summary>Gets unspent skill mastery points earned from leveling.</summary>
-    ushort LocalUnspentSkillPoints { get; }
+    /// <summary>Gets the target rank of the active timed skill training, or <c>0</c>.</summary>
+    byte LocalTrainingTargetRank => 0;
 
-    /// <summary>Gets allocated attribute points for <paramref name="attribute"/>.</summary>
-    ushort GetAttributePoints(PrimaryAttributeId attribute);
+    /// <summary>Gets the UTC finish timestamp in milliseconds of the active timed skill training, or <c>0</c>.</summary>
+    long LocalTrainingFinishUtcMs => 0L;
+
+    /// <summary>Gets allocated upgrade steps for <paramref name="attribute"/>.</summary>
+    uint GetAttributePoints(PrimaryAttributeId attribute);
 
     /// <summary>Gets learned mastery rank (<c>0</c>=locked, <c>1..MaxRank</c>=learned) for <paramref name="skillId"/>.</summary>
     byte GetSkillRank(ushort skillId);

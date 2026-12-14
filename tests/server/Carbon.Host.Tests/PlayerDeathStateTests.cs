@@ -151,7 +151,7 @@ public sealed class PlayerDeathStateTests
     [Fact]
     public void MonsterKill_Level20With5000Gold_DropsTheDebitAsGroundPilesAndReportsIt()
     {
-        DeathFixture f = DeathFixture.KillVictim(KillLootPickupTests.AlwaysGoldEconomy, level: 20, gold: 5_000L);
+        DeathFixture f = DeathFixture.KillVictim(KillLootPickupTests.AlwaysGoldEconomy, power: Carbon.Progression.Config.ProgressionConfig.LoadShippedDefaults().GetStagePowerThreshold(20), gold: 5_000L);
         f.World.StepFixedTick(); // the piles reach the victim's AoI on the next replication pass
 
         f.World.TryGetWalletBalances(VictimConn, out long gold, out _).Should().BeTrue();
@@ -229,14 +229,14 @@ public sealed class PlayerDeathStateTests
             new(Guid.NewGuid(), Guid.NewGuid(), name, 1, default, 0f, 0f, 100f, 100f, 0, [], DateTimeOffset.UnixEpoch);
 
         /// <summary>Puts a 1 HP player next to a wild monster and steps until the monster kills them.</summary>
-        public static DeathFixture KillVictim(GameEconomy? economy = null, ushort level = 1, long gold = 0L, long diamonds = 0L)
+        public static DeathFixture KillVictim(GameEconomy? economy = null, ulong power = 100UL, long gold = 0L, long diamonds = 0L)
         {
             RecordingOutboundSink sink = new();
             AuthoritativeWorld world = CreateWorld(sink, economy);
             EntitySpawnSnapshot mob = FindMonster(world, sink);
             CharacterRecord victim = Character("Victim") with
             {
-                Level = level,
+                Power = power,
                 Gold = gold,
                 Diamonds = diamonds,
                 PositionX = mob.PositionX + 12f,

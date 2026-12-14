@@ -76,7 +76,7 @@ public sealed class ChampionAffixWorldTests
 
         CharacterRecord victim = Character("Victim") with
         {
-            Level = 40,
+            Power = 40_000UL,
             CurrentHealth = 5_000f,
             MaxHealth = 5_000f,
             PositionX = mob.PositionX + 12f,

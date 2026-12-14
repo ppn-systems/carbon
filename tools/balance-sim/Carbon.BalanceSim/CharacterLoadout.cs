@@ -65,11 +65,11 @@ internal sealed class CharacterLoadout
         int total = config.GetTotalStatPoints(this.Level);
         double cumulative = 0d;
         int given = 0;
-        for (int i = 0; i < split.Count; i++)
+        for (int i = 0; i < split.Count && i < 6; i++)
         {
             cumulative += split[i];
             int upTo = (int)Math.Floor(total * cumulative);
-            this.Progression.SetAttribute((PrimaryAttributeId)i, (ushort)Math.Max(0, upTo - given));
+            this.Progression.SetAttribute((PrimaryAttributeId)i, (uint)Math.Max(0, upTo - given));
             given = Math.Max(given, upTo);
         }
     }

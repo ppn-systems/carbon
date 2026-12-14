@@ -21,9 +21,9 @@ namespace Carbon.Infrastructure.Persistence;
 internal static class CharacterStoreSql
 {
     internal const string ListSql = """
-        SELECT id, account_id, name, level, appearance, position_x, position_y,
+        SELECT id, account_id, name, power, appearance, position_x, position_y,
                current_health, max_health, selected_hotbar_slot, inventory_blob, updated_at_utc,
-               experience, current_mana, max_mana, current_stamina, max_stamina,
+               potential, current_mana, max_mana, current_stamina, max_stamina,
                class_id, character_flags, skill_flags, progression_blob,
                gold, diamonds, wallet_sequence, diamond_pity,
                needs_food, needs_malnutrition, needs_poison_seconds, needs_rest, status_effects,
@@ -34,9 +34,9 @@ internal static class CharacterStoreSql
         """;
 
     internal const string FindSql = """
-        SELECT id, account_id, name, level, appearance, position_x, position_y,
+        SELECT id, account_id, name, power, appearance, position_x, position_y,
                current_health, max_health, selected_hotbar_slot, inventory_blob, updated_at_utc,
-               experience, current_mana, max_mana, current_stamina, max_stamina,
+               potential, current_mana, max_mana, current_stamina, max_stamina,
                class_id, character_flags, skill_flags, progression_blob,
                gold, diamonds, wallet_sequence, diamond_pity,
                needs_food, needs_malnutrition, needs_poison_seconds, needs_rest, status_effects,
@@ -55,20 +55,20 @@ internal static class CharacterStoreSql
 
     internal const string InsertSql = """
         INSERT INTO characters (
-            id, account_id, name, level, appearance, position_x, position_y,
+            id, account_id, name, power, appearance, position_x, position_y,
             current_health, max_health, selected_hotbar_slot, inventory_blob, updated_at_utc,
-            experience, current_mana, max_mana, current_stamina, max_stamina,
+            potential, current_mana, max_mana, current_stamina, max_stamina,
             class_id, character_flags, skill_flags, progression_blob,
             gold, diamonds, wallet_sequence, diamond_pity,
             needs_food, needs_malnutrition, needs_poison_seconds, needs_rest, status_effects,
             world_id, return_world_id, return_position_x, return_position_y, has_return_position, last_online_utc)
-        VALUES (@id, @account_id, @name, @level, @appearance, @px, @py, @hp, @max_hp, @slot, @inv, @updated, @xp, @mp, @max_mp, @stam, @max_stam, @class_id, @cflags, @sflags, @pblob, @gold, @diamonds, @wseq, @pity, @nfood, @nmal, @npoison, @nrest, @nstatus, @world_id, @rworld_id, @rpx, @rpy, @has_ret, @last_online_utc)
+        VALUES (@id, @account_id, @name, @power, @appearance, @px, @py, @hp, @max_hp, @slot, @inv, @updated, @potential, @mp, @max_mp, @stam, @max_stam, @class_id, @cflags, @sflags, @pblob, @gold, @diamonds, @wseq, @pity, @nfood, @nmal, @npoison, @nrest, @nstatus, @world_id, @rworld_id, @rpx, @rpy, @has_ret, @last_online_utc)
         ON CONFLICT DO NOTHING;
         """;
 
     internal const string UpdateSql = """
         UPDATE characters
-        SET level = @level,
+        SET power = @power,
             appearance = @appearance,
             position_x = @px,
             position_y = @py,
@@ -77,7 +77,7 @@ internal static class CharacterStoreSql
             selected_hotbar_slot = @slot,
             inventory_blob = @inv,
             updated_at_utc = @updated,
-            experience = @xp,
+            potential = @potential,
             current_mana = @mp,
             max_mana = @max_mp,
             current_stamina = @stam,
@@ -123,7 +123,7 @@ internal static class CharacterStoreSql
             id,
             accountId,
             reader.GetString(2),
-            (ushort)reader.GetInt32(3),
+            unchecked((ulong)Math.Max(0L, reader.GetInt64(3))),
             CharacterLookBinaryCodec.Deserialize(appearance),
             reader.GetFloat(5),
             reader.GetFloat(6),
@@ -132,7 +132,7 @@ internal static class CharacterStoreSql
             selectedSlot,
             inv,
             updated,
-            (uint)Math.Max(0L, reader.GetInt64(12)),
+            unchecked((ulong)Math.Max(0L, reader.GetInt64(12))),
             reader.GetFloat(13),
             reader.GetFloat(14),
             reader.GetFloat(15),
@@ -160,7 +160,7 @@ internal static class CharacterStoreSql
 
     internal static void AddPostgresMutableParameters(NpgsqlParameterCollection parameters, CharacterRecord c)
     {
-        _ = parameters.Add(new NpgsqlParameter("level", NpgsqlDbType.Integer) { Value = (int)c.Level });
+        _ = parameters.Add(new NpgsqlParameter("power", NpgsqlDbType.Bigint) { Value = unchecked((long)c.Power) });
         _ = parameters.Add(new NpgsqlParameter("appearance", NpgsqlDbType.Bytea) { Value = CharacterLookBinaryCodec.Serialize(c.Look) });
         _ = parameters.Add(new NpgsqlParameter("px", NpgsqlDbType.Real) { Value = c.PositionX });
         _ = parameters.Add(new NpgsqlParameter("py", NpgsqlDbType.Real) { Value = c.PositionY });
@@ -169,7 +169,7 @@ internal static class CharacterStoreSql
         _ = parameters.Add(new NpgsqlParameter("slot", NpgsqlDbType.Smallint) { Value = (short)c.SelectedHotbarSlot });
         _ = parameters.Add(new NpgsqlParameter("inv", NpgsqlDbType.Bytea) { Value = c.InventoryBlob });
         _ = parameters.Add(new NpgsqlParameter("updated", NpgsqlDbType.TimestampTz) { Value = c.UpdatedAtUtc });
-        _ = parameters.Add(new NpgsqlParameter("xp", NpgsqlDbType.Bigint) { Value = (long)c.Experience });
+        _ = parameters.Add(new NpgsqlParameter("potential", NpgsqlDbType.Bigint) { Value = unchecked((long)c.Potential) });
         _ = parameters.Add(new NpgsqlParameter("mp", NpgsqlDbType.Real) { Value = c.CurrentMana });
         _ = parameters.Add(new NpgsqlParameter("max_mp", NpgsqlDbType.Real) { Value = c.MaxMana });
         _ = parameters.Add(new NpgsqlParameter("stam", NpgsqlDbType.Real) { Value = c.CurrentStamina });
@@ -209,7 +209,7 @@ internal static class CharacterStoreSql
 
     internal readonly struct SqliteMutableParameters(SqliteParameterCollection parameters)
     {
-        private readonly SqliteParameter _level = parameters.Add("@level", SqliteType.Integer);
+        private readonly SqliteParameter _power = parameters.Add("@power", SqliteType.Integer);
         private readonly SqliteParameter _appearance = parameters.Add("@appearance", SqliteType.Blob);
         private readonly SqliteParameter _px = parameters.Add("@px", SqliteType.Real);
         private readonly SqliteParameter _py = parameters.Add("@py", SqliteType.Real);
@@ -218,7 +218,7 @@ internal static class CharacterStoreSql
         private readonly SqliteParameter _slot = parameters.Add("@slot", SqliteType.Integer);
         private readonly SqliteParameter _inv = parameters.Add("@inv", SqliteType.Blob);
         private readonly SqliteParameter _updated = parameters.Add("@updated", SqliteType.Integer);
-        private readonly SqliteParameter _xp = parameters.Add("@xp", SqliteType.Integer);
+        private readonly SqliteParameter _potential = parameters.Add("@potential", SqliteType.Integer);
         private readonly SqliteParameter _mp = parameters.Add("@mp", SqliteType.Real);
         private readonly SqliteParameter _maxMp = parameters.Add("@max_mp", SqliteType.Real);
         private readonly SqliteParameter _stam = parameters.Add("@stam", SqliteType.Real);
@@ -245,7 +245,7 @@ internal static class CharacterStoreSql
 
         public void Bind(CharacterRecord c)
         {
-            _level.Value = (int)c.Level;
+            _power.Value = unchecked((long)c.Power);
             _appearance.Value = CharacterLookBinaryCodec.Serialize(c.Look);
             _px.Value = c.PositionX;
             _py.Value = c.PositionY;
@@ -254,7 +254,7 @@ internal static class CharacterStoreSql
             _slot.Value = (int)c.SelectedHotbarSlot;
             _inv.Value = c.InventoryBlob;
             _updated.Value = c.UpdatedAtUtc.ToUnixTimeMilliseconds();
-            _xp.Value = (long)c.Experience;
+            _potential.Value = unchecked((long)c.Potential);
             _mp.Value = c.CurrentMana;
             _maxMp.Value = c.MaxMana;
             _stam.Value = c.CurrentStamina;

@@ -167,7 +167,7 @@ public sealed partial class IdentityHandlers
                 item.IsTerminator = false;
                 item.CharacterId = c.Id;
                 item.Name = c.Name;
-                item.Level = c.Level;
+                item.Power = c.Power;
                 item.ZoneTier = _world.GetZoneTier(c.PositionX, c.PositionY);
                 item.PositionX = c.PositionX;
                 item.PositionY = c.PositionY;
@@ -491,9 +491,8 @@ public sealed partial class IdentityHandlers
             reply.BodyType = result.Look.BodyType;
             reply.AppearanceOptions = result.Look.ToOptionArray(reply.AppearanceOptions);
             reply.SelectedHotbarSlot = result.SelectedHotbarSlot;
-            reply.Level = result.Level;
-            reply.Experience = result.Experience;
-            reply.XpToNextLevel = result.XpToNextLevel;
+            reply.Power = result.Power;
+            reply.Potential = result.Potential;
             reply.CurrentHealth = result.CurrentHealth;
             reply.MaxHealth = result.MaxHealth;
             reply.CurrentMana = result.CurrentMana;

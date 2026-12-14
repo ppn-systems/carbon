@@ -34,15 +34,43 @@ internal static class BountyTextFormatter
         return string.Create(CultureInfo.InvariantCulture, $"#{targetId}");
     }
 
+    public static string GetTierName(BountyTier tier) => tier switch
+    {
+        BountyTier.Wood => GameText.Get("bounty.tier.wood"),
+        BountyTier.Bronze => GameText.Get("bounty.tier.bronze"),
+        BountyTier.Iron => GameText.Get("bounty.tier.iron"),
+        BountyTier.Silver => GameText.Get("bounty.tier.silver"),
+        BountyTier.Gold => GameText.Get("bounty.tier.gold"),
+        BountyTier.Platinum => GameText.Get("bounty.tier.platinum"),
+        BountyTier.Mythril => GameText.Get("bounty.tier.mythril"),
+        BountyTier.Mythic or _ => GameText.Get("bounty.tier.mythic"),
+    };
+
     public static string FormatObjective(CachedText cache, IWorldReadModel world, in BountyContractView contract)
     {
         string target = ResolveTargetName(world, contract.ObjectiveKind, contract.TargetId);
         return contract.ObjectiveKind switch
         {
-            BountyObjectiveKind.KillOverworldMonster => cache.Format("bounty.obj.overworld", new TextArg("target", target), new TextArg("count", contract.RequiredCount)),
-            BountyObjectiveKind.KillCavernMonster => cache.Format("bounty.obj.cavern", new TextArg("target", target), new TextArg("count", contract.RequiredCount)),
-            BountyObjectiveKind.DeliverMaterial => cache.Format("bounty.obj.deliver", new TextArg("target", target), new TextArg("count", contract.RequiredCount)),
-            BountyObjectiveKind.KillBossOrElite => cache.Format("bounty.obj.boss", new TextArg("target", target), new TextArg("count", contract.RequiredCount)),
+            BountyObjectiveKind.KillOverworldMonster => cache.Format(
+                "bounty.obj.overworld",
+                new TextArg("target", target),
+                new TextArg("cur", contract.CurrentCount),
+                new TextArg("req", contract.RequiredCount)),
+            BountyObjectiveKind.KillCavernMonster => cache.Format(
+                "bounty.obj.cavern",
+                new TextArg("target", target),
+                new TextArg("cur", contract.CurrentCount),
+                new TextArg("req", contract.RequiredCount)),
+            BountyObjectiveKind.DeliverMaterial => cache.Format(
+                "bounty.obj.deliver",
+                new TextArg("target", target),
+                new TextArg("cur", contract.CurrentCount),
+                new TextArg("req", contract.RequiredCount)),
+            BountyObjectiveKind.KillBossOrElite => cache.Format(
+                "bounty.obj.boss",
+                new TextArg("target", target),
+                new TextArg("cur", contract.CurrentCount),
+                new TextArg("req", contract.RequiredCount)),
             BountyObjectiveKind.None or _ => target,
         };
     }

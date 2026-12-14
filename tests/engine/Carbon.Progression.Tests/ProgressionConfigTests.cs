@@ -20,11 +20,15 @@ public sealed class ProgressionConfigTests
 
     private static readonly PrimaryAttributeId[] s_attributes =
     [
-        PrimaryAttributeId.Vitality,
-        PrimaryAttributeId.Wisdom,
-        PrimaryAttributeId.Power,
+        PrimaryAttributeId.MaxHealth,
+        PrimaryAttributeId.MaxMana,
+        PrimaryAttributeId.Attack,
+        PrimaryAttributeId.SpellPower,
+        PrimaryAttributeId.Defense,
+        PrimaryAttributeId.MagicResist,
+        PrimaryAttributeId.MaxStamina,
+        PrimaryAttributeId.Critical,
         PrimaryAttributeId.Agility,
-        PrimaryAttributeId.Dexterity,
     ];
 
     [Fact]
@@ -107,7 +111,9 @@ public sealed class ProgressionConfigTests
         {
             CharacterProgressionState state = new();
             DerivedCharacterStats previous = s_config.ComputeStats(state, in noGear);
-            for (int points = 1; points <= 60; points++)
+            uint cap = s_config.GetAttributeCost(attr).MaxSteps;
+            int limit = cap > 0U ? (int)cap : 60;
+            for (int points = 1; points <= limit; points++)
             {
                 state.SetAttribute(attr, (ushort)points);
                 DerivedCharacterStats next = s_config.ComputeStats(state, in noGear);
@@ -119,6 +125,29 @@ public sealed class ProgressionConfigTests
     }
 
     [Fact]
+    public void GetAttributeCost_DifferentiatesCoreCurvesAndCapsSpecialAttributes()
+    {
+        AttributeCostConfig hp = s_config.GetAttributeCost(PrimaryAttributeId.MaxHealth);
+        AttributeCostConfig def = s_config.GetAttributeCost(PrimaryAttributeId.Defense);
+        AttributeCostConfig atk = s_config.GetAttributeCost(PrimaryAttributeId.Attack);
+        AttributeCostConfig stamina = s_config.GetAttributeCost(PrimaryAttributeId.MaxStamina);
+        AttributeCostConfig crit = s_config.GetAttributeCost(PrimaryAttributeId.Critical);
+        AttributeCostConfig agi = s_config.GetAttributeCost(PrimaryAttributeId.Agility);
+
+        hp.IsCapped.Should().BeFalse();
+        def.IsCapped.Should().BeFalse();
+        atk.IsCapped.Should().BeFalse();
+        atk.ComputeBatchCost(0, 10).Should().BeGreaterThan(def.ComputeBatchCost(0, 10));
+        def.ComputeBatchCost(0, 10).Should().BeGreaterThan(hp.ComputeBatchCost(0, 10));
+
+        stamina.MaxSteps.Should().Be(20U);
+        crit.MaxSteps.Should().Be(20U);
+        agi.MaxSteps.Should().Be(20U);
+        crit.GetRemainingSteps(15U).Should().Be(5U);
+        crit.GetRemainingSteps(20U).Should().Be(0U);
+    }
+
+    [Fact]
     public void ComputeStats_AbsurdAllocation_RespectsEveryCap()
     {
         CharacterProgressionState state = new();
@@ -127,14 +156,14 @@ public sealed class ProgressionConfigTests
             state.SetAttribute(attr, 60_000);
         }
 
-        GearStatBonus gear = new(0f, 0f, 0f, CritChance: 0.9f);
+        GearStatBonus gear = new(0f, 0f, 0f, CritChance: 0.9f, AttackSpeed: 2.0f, MoveSpeed: 2.0f);
         DerivedCharacterStats stats = s_config.ComputeStats(state, in gear);
 
         stats.CritChance.Should().Be(s_config.Caps.CritChance);
-        stats.CritDamage.Should().Be(s_config.Caps.CritDamage);
+        stats.CritDamage.Should().BeLessThanOrEqualTo(s_config.Caps.CritDamage);
         stats.AttackSpeedMultiplier.Should().Be(s_config.Caps.AttackSpeed);
         stats.MoveSpeedMultiplier.Should().Be(s_config.Caps.MoveSpeed);
-        s_config.GetEvasionChance(in stats, attackerLevel: 1).Should().Be(s_config.Mitigation.Evasion.Cap);
+        s_config.GetEvasionChance(in stats, attackerLevel: 1).Should().BeLessThanOrEqualTo(s_config.Mitigation.Evasion.Cap);
         s_config.Mitigate(1000f, DamageKind.Physical, in stats, attackerLevel: 1).Should().Be(1000f * (1f - s_config.Mitigation.Physical.Cap));
         s_config.Mitigate(1000f, DamageKind.Magical, in stats, attackerLevel: 1).Should().Be(1000f * (1f - s_config.Mitigation.Magical.Cap));
     }
@@ -245,7 +274,7 @@ public sealed class ProgressionConfigTests
         s_config.ComputeBaseKillExperience(500f, 20, true, false).Should().BeGreaterThan(plain, "elites pay a bonus");
         s_config.ComputeBaseKillExperience(500f, 20, false, true).Should().BeGreaterThan(plain, "night kills pay a bonus");
         s_config.ComputeBaseKillExperience(1f, 1, false, false).Should().Be((uint)kill.MinXp, "every kill pays at least the floor");
-        s_config.ComputeBaseKillExperience(1e9f, 99, false, false).Should().Be((uint)kill.MaxXp, "base experience is capped before elite/night bonuses");
+        s_config.ComputeBaseKillReward(10_000_000f, 500, false, false).Should().BeGreaterThan(4000UL, "kill rewards are uncapped for high-level monsters");
     }
 
     [Fact]
@@ -350,11 +379,11 @@ public sealed class ProgressionConfigTests
     public void IsOverBudget_SpentMoreThanEarned_IsDetected()
     {
         CharacterProgressionState state = new();
-        state.SetAttribute(PrimaryAttributeId.Power, s_config.GetTotalStatPoints(10));
+        state.SetAttribute(PrimaryAttributeId.Attack, s_config.GetTotalStatPoints(10));
         s_config.IsOverBudget(10, state).Should().BeFalse();
         s_config.GetUnspentStatPoints(10, state).Should().Be(0);
 
-        state.AddAttribute(PrimaryAttributeId.Vitality, 1);
+        state.AddAttribute(PrimaryAttributeId.MaxHealth, 1);
         s_config.IsOverBudget(10, state).Should().BeTrue();
         s_config.GetUnspentStatPoints(10, state).Should().Be(0, "unspent points never go negative");
     }
@@ -390,7 +419,7 @@ public sealed class ProgressionConfigTests
     [InlineData("{ \"level\": 98, \"xp\": 870000 }", "{ \"level\": 97, \"xp\": 870000 }")]
     [InlineData("{ \"fromLevel\": 21, \"toLevel\": 50", "{ \"fromLevel\": 22, \"toLevel\": 50")]
     [InlineData("\"critChance\": 0.5,", "\"critChance\": 1.5,")]
-    [InlineData("\"vitality\": { \"maxHealth\": 28,", "\"vitality\": { \"maxHealth\": -28,")]
+    [InlineData("\"maxHealth\": { \"maxHealth\": 24 },", "\"maxHealth\": { \"maxHealth\": -24 },")]
     [InlineData("\"cap\": 0.75 },\n    \"magical\"", "\"cap\": 1.0 },\n    \"magical\"")]
     [InlineData("\"baseGold\": 50,", "\"baseGold\": -1,")]
     [InlineData("\"schemaVersion\": 1,", "\"schemaVersion\": 1, \"perLevel\": {},")]

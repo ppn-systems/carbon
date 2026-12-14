@@ -15,6 +15,7 @@ using Carbon.Application.World.Actions;
 using Carbon.Application.World.Actors;
 using Carbon.Application.World.Bounties;
 using Carbon.Application.World.Caverns;
+using Carbon.Application.World.Codex;
 using Carbon.Application.World.Combat;
 using AppBounties = Carbon.Application.Bounties;
 using Carbon.Application.World.Commands;
@@ -55,6 +56,7 @@ using Carbon.Progression.Races;
 using Carbon.Items.Systems;
 using Carbon.Maps.Building.Furnaces;
 using Carbon.Maps.Building.Structures;
+using Carbon.Maps.Biomes;
 using Carbon.Maps.Data;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Hydrology;
@@ -111,6 +113,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
     private readonly ChestService _chests;
     private readonly CavernCryptCoordinator _crypts;
     private readonly WorldBountyCoordinator _worldBounties;
+    private readonly WorldCodexCoordinator _codex;
     private readonly PlayerTradeService _playerTrade;
     private readonly IWorldGenerator _generator;
     private readonly ChunkWorld2D _chunkWorld;
@@ -172,8 +175,8 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
     private RaceCatalog _races = RaceCatalog.LoadShippedDefaults();
     private readonly WorldEnvironmentState _environment = new();
     private readonly Entity[] _combatHitScratch = new Entity[32];
-    private List<(ulong ConnectionId, Guid CharacterId, ushort Level)> _pendingLevelChanges = new(4);
-    private List<(ulong ConnectionId, Guid CharacterId, ushort Level)> _dispatchLevelChanges = new(4);
+    private List<(ulong ConnectionId, Guid CharacterId, ulong Power)> _pendingLevelChanges = new(4);
+    private List<(ulong ConnectionId, Guid CharacterId, ulong Power)> _dispatchLevelChanges = new(4);
     private readonly WorldLifecycleEventBuffer _lifecycleEvents = new();
     private readonly System.Collections.Concurrent.ConcurrentQueue<PendingMoveInput> _pendingMoveInputs = new();
 
@@ -285,13 +288,24 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             _outbound,
             state => this.MarkCharacterDirtyLocked(state, inventoryChanged: true),
             this.TickRate);
+        _codex = new WorldCodexCoordinator(
+            _gate,
+            _players,
+            dependencies.CodexStore,
+            _outboundSink,
+            _outbound,
+            _creatureCatalog,
+            dependencies.Economy,
+            _logger,
+            dependencies.SharedCodexCache);
         _lootPickup = new GroundLootPickupService(
             _simulation,
             _groundLoot,
             () => _itemRules,
             () => _currentTick,
             _outbound,
-            state => this.MarkCharacterDirtyLocked(state, inventoryChanged: true));
+            state => this.MarkCharacterDirtyLocked(state, inventoryChanged: true),
+            _codex.RecordItemDiscoveredLocked);
         _commerce = new EconomyService(_entropy, this.TickRate, () => _economy, () => _currentTick, _groundLoot, _outbound);
         _progressionService = new CharacterProgressionService(_simulation, dependencies.Progression ?? ProgressionConfig.LoadShippedDefaults(), _creatureCatalog, () => _itemRules,
             () => _currentTick, state => this.MarkCharacterDirtyLocked(state, inventoryChanged: false), _commerce.QueueWalletSync, _entropy, () => _skills);
@@ -320,7 +334,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             this.DegradeActiveSlotDurabilityLocked,
             (state, xp) =>
             {
-                this.GrantExperienceLocked(state, xp, out _);
+                this.GrantPowerAndPotentialLocked(state, xp);
                 this.MarkCharacterDirtyLocked(state, inventoryChanged: false);
             });
         _projectiles = new ProjectileService(_simulation, _chunkWorld, MonsterLayer, () => ++_nextNetworkId, new ProjectileHits(this));
@@ -352,7 +366,8 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             new PlayerActionHost(this),
             _entropy,
             () => _skills,
-            _statusEffects);
+            _statusEffects,
+            () => _progressionService.Config);
         _oxygen = new OxygenService(_simulation, _chunkWorld, _statusEffects, _outbound);
         _playerEntry = new PlayerEntryService(_simulation, () => _itemRules, () => _economy, () => _races, _progressionService, _needs, _statusEffects, _inventory, _commerce);
         this.ConfigureAccessPolicy(
@@ -426,7 +441,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             _playerTrade,
             _outbound,
             this.MarkCharacterDirtyLocked,
-            (state, xp) => this.GrantExperienceLocked(state, xp, out _),
+            this.GrantPowerAndPotentialLocked,
             (pos, drop) => this.SpawnGroundLootLocked(pos, in drop),
             _logger,
             defaultBounties);
@@ -605,14 +620,6 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
 
             if (progression is not null)
             {
-                foreach (PlayerState player in _players.Values)
-                {
-                    if (player.Level > progression.MaxLevel)
-                    {
-                        _pendingLevelChanges.Add((player.Session.ConnectionId, player.SourceCharacter.Id, (ushort)progression.MaxLevel));
-                    }
-                }
-
                 _progressionService.Reconfigure(progression, _players.Values);
             }
             else
@@ -643,6 +650,8 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             {
                 _propHarvest = propHarvest;
             }
+
+            _codex.RebuildMetadata(_creatureCatalog, _economy);
         }
     }
 
@@ -688,6 +697,8 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
     internal void SetBountyService(AppBounties.BountyService bounties) => _worldBounties.SetBountyService(bounties);
 
     internal Task WaitForBountyHydrationAsync() => _worldBounties.WaitForPendingHydrationsAsync();
+
+    internal Task WaitForCodexHydrationAsync() => _codex.WaitForPendingHydrationsAsync();
 
     /// <summary>Gets the status effect definitions the simulation currently runs on (ADR-029; immutable, swapped atomically).</summary>
     public StatusEffectCatalog StatusEffects => _statusEffects.Catalog;
@@ -884,6 +895,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         ArgumentNullException.ThrowIfNull(character);
 
         EnterWorldOutcome outcome;
+        PlayerState enteredPlayer;
         WorldEnvironmentSnapshot initialEnvironment;
         bool joinedNight;
         bool joinedBloodMoon;
@@ -945,18 +957,26 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
                 _debugStatusEffects,
                 out bool refunded,
                 out _);
+            bool completedTraining = _progressionService.TickSkillTraining(playerState, _time.GetUtcNow().ToUnixTimeMilliseconds());
             this.EnforceEntryGameModeLocked(connectionId, playerState);
             character = playerState.SourceCharacter;
             float startHp = _simulation.Entities.GetHealth(entity).Current;
-            playerState.LastStreamedChunkX = Chunk2D.ToChunkCoord((int)MathF.Floor(spawnPos.X / this.TileSize));
-            playerState.LastStreamedChunkY = Chunk2D.ToChunkCoord((int)MathF.Floor(spawnPos.Y / this.TileSize));
+            int spawnTileX = (int)MathF.Floor(spawnPos.X / this.TileSize);
+            int spawnTileY = (int)MathF.Floor(spawnPos.Y / this.TileSize);
+            playerState.LastStreamedChunkX = Chunk2D.ToChunkCoord(spawnTileX);
+            playerState.LastStreamedChunkY = Chunk2D.ToChunkCoord(spawnTileY);
+            playerState.LastCodexTileX = spawnTileX;
+            playerState.LastCodexTileY = spawnTileY;
+            BiomeKind spawnBiome = _chunkWorld.GetTileAtWorld(spawnTileX, spawnTileY).Biome;
 
             _players.Add(playerState);
             _replication.Track(connectionId);
             _worldBounties.OnPlayerEntered(
                 character.Id,
                 Math.Max(1, _environment.ComputeDayNumber(_currentTick, this.TickRate)));
-            if (refunded || diedBeforeLogout)
+            _codex.SeedEntryStateLocked(playerState, spawnBiome);
+            enteredPlayer = playerState;
+            if (refunded || diedBeforeLogout || completedTraining)
             {
                 this.MarkCharacterDirtyLocked(playerState, inventoryChanged: false);
             }
@@ -978,9 +998,8 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
                 this.TickRate,
                 character.Look,
                 playerState.Session.SelectedHotbarSlot,
-                playerState.Level,
-                character.Experience,
-                _progressionService.Config.GetXpToNextLevel(playerState.Level),
+                playerState.Power,
+                playerState.Potential,
                 startHp,
                 playerState.Stats.MaxHealth,
                 playerState.CurrentMana,
@@ -998,6 +1017,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         }
 
         _outboundSink.SendWorldEnvironment(connectionId, in initialEnvironment);
+        _codex.StartHydration(enteredPlayer);
         if (outcome.Status == OpStatus.Ok && this.LifecycleObserver is { } observer)
         {
             WorldLifecycleEvent ev = new(
@@ -1007,7 +1027,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
                 IsBloodMoon: joinedBloodMoon,
                 PlayerConnectionId: connectionId,
                 PlayerName: character.Name,
-                PlayerLevel: outcome.Level);
+                PlayerLevel: (ushort)_progressionService.Config.GetEquivalentStage(outcome.Power));
             observer.OnWorldEvent(in ev);
         }
 
@@ -1122,20 +1142,24 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
     }
 
     /// <inheritdoc/>
-    public ValueTask<WorldMutationOutcome> SubmitAllocateCharacterPointAsync(ulong connectionId, PointAllocationKind kind, ushort targetId, byte amount = 1) =>
+    public ValueTask<WorldMutationOutcome> SubmitAllocateCharacterPointAsync(ulong connectionId, PointAllocationKind kind, ushort targetId, ushort amount = 1) =>
         _commands.SubmitAsync(WorldCommandKind.AllocateCharacterPoint, connectionId, (ushort)kind, targetId, amount);
+
+    /// <inheritdoc/>
+    public ValueTask<WorldMutationOutcome> SubmitSkillTrainingAsync(ulong connectionId, ulong npcNetworkId, ushort skillId, Carbon.Contracts.Entities.SkillTrainingOp operation) =>
+        _commands.SubmitEntityCommandAsync(WorldCommandKind.SkillTraining, connectionId, npcNetworkId, skillId, (ushort)operation);
 
     /// <inheritdoc/>
     public ValueTask<WorldMutationOutcome> SubmitEquipSkillAsync(ulong connectionId, byte slotIndex, ushort skillId) =>
         _commands.SubmitAsync(WorldCommandKind.EquipSkillSlot, connectionId, slotIndex, skillId, 0);
 
     /// <summary>
-    /// Allocates unspent attribute or skill mastery points. Synchronous form used by the tick and tests; handlers use
+    /// Allocates potential points to an attribute. Synchronous form used by the tick and tests; handlers use
     /// <see cref="SubmitAllocateCharacterPointAsync"/> (ADR-017).
     /// </summary>
-    public OpStatus TryAllocateCharacterPoint(ulong connectionId, PointAllocationKind kind, ushort targetId, byte amount = 1)
+    public OpStatus TryAllocateCharacterPoint(ulong connectionId, PointAllocationKind kind, ushort targetId, ushort amount = 1)
     {
-        int requested = Math.Clamp((int)amount, 1, 10);
+        int requested = Math.Clamp((int)amount, 1, 1000);
         PlayerStatsSnapshot immediateSync = default;
         PostLockBuffer<CooldownEntry> cooldownBuffer = new(stackalloc CooldownEntry[StackCooldownCap]);
         bool dispatchImmediate = false;
@@ -1153,13 +1177,78 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
 
                 OpStatus allocStatus = kind switch
                 {
-                    PointAllocationKind.Attribute => _progressionService.TryAllocateAttribute(state, (PrimaryAttributeId)targetId, requested),
+                    PointAllocationKind.Attribute => _progressionService.TryAllocateAttribute(state, (PrimaryAttributeId)targetId, (ushort)requested),
                     PointAllocationKind.Skill => _progressionService.TryAllocateSkill(state, targetId, requested),
                     _ => OpStatus.Invalid,
                 };
                 if (allocStatus != OpStatus.Ok)
                 {
                     return allocStatus;
+                }
+
+                this.QueueStatsSyncLocked(state, ref immediateSync, ref cooldownBuffer, ref dispatchImmediate);
+            }
+
+            this.DispatchImmediateStatsSync(connectionId, dispatchImmediate, in immediateSync, cooldownBuffer.Items);
+            return OpStatus.Ok;
+        }
+        finally
+        {
+            cooldownBuffer.Dispose();
+        }
+    }
+
+    /// <summary>
+    /// Starts, skips with Diamonds, or cancels timed skill training at a Skill Master NPC (ADR-080).
+    /// </summary>
+    public OpStatus TrySkillTraining(ulong connectionId, ulong npcNetworkId, ushort skillId, Carbon.Contracts.Entities.SkillTrainingOp operation)
+    {
+        PlayerStatsSnapshot immediateSync = default;
+        PostLockBuffer<CooldownEntry> cooldownBuffer = new(stackalloc CooldownEntry[StackCooldownCap]);
+        bool dispatchImmediate = false;
+
+        try
+        {
+            lock (_gate)
+            {
+                if (!_players.TryGetByConnection(connectionId, out PlayerState? state) ||
+                    state.IsDead ||
+                    !_simulation.Entities.IsAlive(state.Entity))
+                {
+                    return OpStatus.Forbidden;
+                }
+
+                if (operation == Carbon.Contracts.Entities.SkillTrainingOp.Start || npcNetworkId != 0UL)
+                {
+                    if (!_actorsByNetworkId.TryGetValue(npcNetworkId, out NpcActorProfile npcMeta) ||
+                        npcMeta.Kind != EntityKind.Npc ||
+                        (_npcs.GetSpec(npcMeta.ArchetypeId).Capabilities & NpcCapabilities.SkillMaster) == 0)
+                    {
+                        return OpStatus.Invalid;
+                    }
+
+                    if (!_simulation.TryGetEntityByNetworkId(npcNetworkId, out Entity npcEntity) ||
+                        !_simulation.Entities.HasTransform(state.Entity) ||
+                        !_simulation.Entities.HasTransform(npcEntity) ||
+                        Vector2.DistanceSquared(
+                            _simulation.Entities.GetTransform(state.Entity).Position,
+                            _simulation.Entities.GetTransform(npcEntity).Position) > EconomyService.VendorRangeSq)
+                    {
+                        return OpStatus.Forbidden;
+                    }
+                }
+
+                long utcNowMs = _time.GetUtcNow().ToUnixTimeMilliseconds();
+                OpStatus opStatus = operation switch
+                {
+                    Carbon.Contracts.Entities.SkillTrainingOp.Start => _progressionService.TryStartSkillTraining(state, skillId, utcNowMs),
+                    Carbon.Contracts.Entities.SkillTrainingOp.SkipWithDiamonds => _progressionService.TrySkipSkillTraining(state, utcNowMs),
+                    Carbon.Contracts.Entities.SkillTrainingOp.Cancel => _progressionService.TryCancelSkillTraining(state),
+                    _ => OpStatus.Invalid,
+                };
+                if (opStatus != OpStatus.Ok)
+                {
+                    return opStatus;
                 }
 
                 this.QueueStatsSyncLocked(state, ref immediateSync, ref cooldownBuffer, ref dispatchImmediate);
@@ -1228,6 +1317,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
 
         _persistence.SnapshotOnLeave(state);
         _worldBounties.OnPlayerRemovedLocked(state.SourceCharacter.Id);
+        _codex.OnPlayerRemovedLocked(state);
         _furnaces.RemoveViewerLocked(connectionId);
         _chests.RemoveViewerLocked(connectionId);
         _replication.Untrack(connectionId);
@@ -1291,6 +1381,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         ArgumentNullException.ThrowIfNull(transferredRecord);
         await _flusher.SaveSingleCharacterAsync(transferredRecord, ct).ConfigureAwait(false);
         await _worldBounties.FlushCharacterDirtyAsync(transferredRecord.Id, ct).ConfigureAwait(false);
+        await _codex.FlushCharacterDirtyAsync(transferredRecord.Id, ct).ConfigureAwait(false);
     }
 
     /// <summary>Checks whether <paramref name="tileX"/>, <paramref name="tileY"/> is a valid cave portal in this world.</summary>
@@ -1363,8 +1454,14 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
     public bool StopBackgroundBuilds(TimeSpan timeout) =>
         (_generator as ProceduralWorldGenerator)?.StopBackgroundBuilds(timeout) ?? true;
 
-    private void MarkCharacterDirtyLocked(PlayerState state, bool inventoryChanged = true) =>
+    private void MarkCharacterDirtyLocked(PlayerState state, bool inventoryChanged = true)
+    {
         _persistence.MarkDirty(state, inventoryChanged);
+        if (inventoryChanged)
+        {
+            _codex.RecordInventoryItemsLocked(state);
+        }
+    }
 
     private void RecomputeDerivedStatsLocked(PlayerState state) => _progressionService.RecomputeDerivedStats(state);
 
@@ -1423,7 +1520,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             look.FeetId,
             look.WeaponId,
             look.WeaponUpgrade,
-            look.Level,
+            look.Power,
             look.MaxHealth,
             look.WeaponEnchantLines,
             look.ArmorFx));
@@ -1441,7 +1538,6 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         PlayerStatsSnapshot snap = _statsSnapshots.Build(state, clearLevelUpPending: leveledUp);
         if (leveledUp)
         {
-            snap = snap with { LeveledUp = true };
             this.QueueLevelUpNoticeLocked(state);
         }
 
@@ -1452,7 +1548,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
     }
 
     internal void StageLevelChangeLocked(PlayerState state) =>
-        _pendingLevelChanges.Add((state.Session.ConnectionId, state.SourceCharacter.Id, state.Level));
+        _pendingLevelChanges.Add((state.Session.ConnectionId, state.SourceCharacter.Id, state.Power));
 
     private bool IsCooldownReadyLocked(Entity entity, uint abilityId) =>
         !_simulation.Entities.GetAttachmentStore<CooldownTracker>().TryGet(entity, out CooldownTracker? tracker) ||

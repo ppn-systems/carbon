@@ -66,12 +66,13 @@ public sealed class WorldLockSplittingTests(ITestOutputHelper output)
                 100f,
                 0,
                 InventoryBinaryCodec.Serialize(bag),
-                DateTimeOffset.UtcNow);
+                DateTimeOffset.UtcNow,
+                Potential: 100UL);
             world.TryEnterWorld(701UL, hero).Status.Should().Be(OpStatus.Ok);
 
             Task<WorldMutationOutcome> hotbar = world.SubmitSelectHotbarSlotAsync(701UL, 2).AsTask();
             Task<WorldMutationOutcome> move = world.SubmitMoveInventorySlotAsync(701UL, 0, 20, (ushort)StarterGameCatalog.WoodAxe).AsTask();
-            Task<WorldMutationOutcome> point = world.SubmitAllocateCharacterPointAsync(701UL, PointAllocationKind.Attribute, (ushort)PrimaryAttributeId.Vitality, 1).AsTask();
+            Task<WorldMutationOutcome> point = world.SubmitAllocateCharacterPointAsync(701UL, PointAllocationKind.Attribute, (ushort)PrimaryAttributeId.MaxHealth, 1).AsTask();
 
             world.StepFixedTick();
 
@@ -184,7 +185,7 @@ public sealed class WorldLockSplittingTests(ITestOutputHelper output)
         public void SendEntityDeltaBatch(ulong connectionId, ulong serverTick, uint lastProcessedClientTick, float selfX, float selfY, ReadOnlySpan<EntityDeltaEntry> entries) =>
             this.ProbeWorldLockReleased();
 
-        public void SendEntityEquipmentChanged(ReadOnlySpan<ulong> recipientConnectionIds, ulong entityNetworkId, ushort headId, ushort chestId, ushort legsId, ushort feetId, ushort weaponId, byte weaponUpgrade, ushort level, float maxHealth = 0f, byte weaponEnchantLines = 0, ArmorVfxSnapshot armorFx = default) =>
+        public void SendEntityEquipmentChanged(ReadOnlySpan<ulong> recipientConnectionIds, ulong entityNetworkId, ushort headId, ushort chestId, ushort legsId, ushort feetId, ushort weaponId, byte weaponUpgrade, ulong power, float maxHealth = 0f, byte weaponEnchantLines = 0, ArmorVfxSnapshot armorFx = default) =>
             this.ProbeWorldLockReleased();
 
         public void SendPropChanged(ReadOnlySpan<ulong> recipientConnectionIds, int tileX, int tileY, float durability, bool isDestroyed, byte growthStage) =>
@@ -221,6 +222,12 @@ public sealed class WorldLockSplittingTests(ITestOutputHelper output)
         public void SendPlayerDeath(ulong connectionId, in PlayerDeathSnapshot death) => this.ProbeWorldLockReleased();
 
         public void SendPlayerOxygen(ulong connectionId, in PlayerOxygenSnapshot oxygen) => this.ProbeWorldLockReleased();
+
+        public void SendCodexStatus(ulong connectionId, in Carbon.Abstractions.World.Codex.WorldCodexOutcome snapshot) =>
+            this.ProbeWorldLockReleased();
+
+        public void SendCodexProgress(ulong connectionId, Carbon.Contracts.Items.CodexProgressKind kind, ushort targetId, uint newCount, ushort[] unlockedDropItemIds) =>
+            this.ProbeWorldLockReleased();
 
         public void SendWalletSync(ulong connectionId, long gold, long diamonds, ulong sequence) => this.ProbeWorldLockReleased();
 

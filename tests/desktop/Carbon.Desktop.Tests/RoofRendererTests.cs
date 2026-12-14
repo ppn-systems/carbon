@@ -120,7 +120,51 @@ public sealed class RoofRendererTests
             "a smithy's stove is a wide, orange forge fire");
     }
 
+    [Fact]
+    public void TryGetRoomAt_SteppingIntoDoorwayOrOpenThreshold_TriggersImmediately_WhileClosedDoorwayOutsideDoesNot()
+    {
+        (RoofRenderer roofs, BuildingGrid grid, float tile) = NewVillageWithGrid();
+
+        // Standing directly on the doorway tile (12, 14) triggers the interior immediately.
+        roofs.TryGetRoomAt(grid, Centre(12, 14, tile), out _).Should().BeTrue();
+        roofs.RoofAlphaAt(12, 12, Centre(12, 14, tile)).Should().Be(0f);
+
+        // 4 px outside a closed door stays outside; once opened, stepping up to the threshold triggers immediately.
+        Vector2 nearThreshold = new(12.5f * tile, (15f * tile) + 4f);
+        roofs.TryGetRoomAt(grid, nearThreshold, out _).Should().BeFalse();
+
+        grid.SetDoorState(12, 14, DoorState.Open, out _).Should().BeTrue();
+        roofs.TryGetRoomAt(grid, nearThreshold, out _).Should().BeTrue();
+
+        // Further out on the porch stays outside.
+        Vector2 porch = new(12.5f * tile, (15f * tile) + 16f);
+        roofs.TryGetRoomAt(grid, porch, out _).Should().BeFalse();
+    }
+
+    [Fact]
+    public void IsTileInBuilding_IncludesWallsDoorsAndAllRooms_ExcludesExteriorTiles()
+    {
+        (RoofRenderer roofs, BuildingGrid grid, float tile) = NewVillageWithGrid();
+        int building = roofs.ActiveOrFadingBuilding(grid, Centre(12, 12, tile), 1f);
+        building.Should().BeGreaterThanOrEqualTo(0);
+
+        roofs.IsTileInBuilding(grid, 10, 10, building).Should().BeTrue("corner wall belongs to building");
+        roofs.IsTileInBuilding(grid, 12, 14, building).Should().BeTrue("front door belongs to building");
+        roofs.IsTileInBuilding(grid, 14, 12, building).Should().BeTrue("interior door belongs to building");
+        roofs.IsTileInBuilding(grid, 12, 12, building).Should().BeTrue("west room belongs to building");
+        roofs.IsTileInBuilding(grid, 16, 12, building).Should().BeTrue("east room belongs to building");
+
+        roofs.IsTileInBuilding(grid, 12, 15, building).Should().BeFalse("porch outside front door is exterior");
+        roofs.IsTileInBuilding(grid, 9, 12, building).Should().BeFalse("yard outside west wall is exterior");
+    }
+
     private static (RoofRenderer Roofs, float TileSize) NewVillage(bool smithy = false)
+    {
+        (RoofRenderer roofs, _, float tile) = NewVillageWithGrid(smithy);
+        return (roofs, tile);
+    }
+
+    private static (RoofRenderer Roofs, BuildingGrid Grid, float TileSize) NewVillageWithGrid(bool smithy = false)
     {
         ChunkWorld2D world = new(new ProceduralWorldGenerator(1337UL));
         BuildingGrid grid = world.Buildings;
@@ -142,7 +186,7 @@ public sealed class RoofRendererTests
         float tile = world.TileSize;
         RoofRenderer roofs = new(tile);
         roofs.Refresh(grid, 0f, 0f, 40f * tile, 30f * tile);
-        return (roofs, tile);
+        return (roofs, grid, tile);
     }
 
     private static void Box(BuildingGrid grid, int x0, int y0, int x1, int y1)

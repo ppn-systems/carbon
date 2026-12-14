@@ -16,14 +16,14 @@ public interface ISocialOutboundSink
     /// <param name="recipientConnectionIds">Recipients (the friend's online friends).</param>
     /// <param name="name">The friend whose presence changed.</param>
     /// <param name="online">Whether they are online now.</param>
-    /// <param name="level">Current character level.</param>
+    /// <param name="power">Current character power.</param>
     /// <param name="classId">Character class id byte.</param>
     /// <param name="lastOnlineUnixSeconds">Last online timestamp in Unix seconds when going offline, else <c>0</c>.</param>
     void SendFriendPresence(
         ReadOnlySpan<ulong> recipientConnectionIds,
         string name,
         bool online,
-        ushort level,
+        ulong power,
         byte classId,
         long lastOnlineUnixSeconds);
 

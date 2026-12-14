@@ -59,8 +59,8 @@ internal sealed record BalanceProfile
     /// </summary>
     public double BaseSwingSeconds { get; init; } = 0.5d;
 
-    /// <summary>Gets the attribute split of each level's points (vitality, wisdom, power, agility, dexterity).</summary>
-    public IReadOnlyList<double> AttributeSplit { get; init; } = [0.35d, 0.05d, 0.40d, 0.10d, 0.10d];
+    /// <summary>Gets the attribute split of each stage's points (maxHealth, maxMana, attack, spellPower, defense, magicResist).</summary>
+    public IReadOnlyList<double> AttributeSplit { get; init; } = [0.35d, 0.05d, 0.45d, 0.0d, 0.15d, 0.0d];
 
     /// <summary>Gets the vein ores mined per gathering hour (2 ore per vein) and the level a player can reach them.</summary>
     public IReadOnlyList<VeinRate> Veins { get; init; } =

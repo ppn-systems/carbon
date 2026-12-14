@@ -141,7 +141,7 @@ internal sealed class OutboundTickBuffer
                 eq.FeetId,
                 eq.WeaponId,
                 eq.WeaponUpgrade,
-                eq.Level,
+                eq.Power,
                 eq.MaxHealth,
                 eq.WeaponEnchantLines,
                 eq.ArmorFx);
@@ -232,7 +232,8 @@ internal sealed class OutboundTickBuffer
                 batch.TraderRemaining.Slice(trader.OfferOffset, trader.OfferCount),
                 batch.TraderSellItemIds.Slice(trader.SellOffset, trader.SellCount),
                 batch.TraderSellPrices.Slice(trader.SellOffset, trader.SellCount),
-                trader.CanRepair);
+                trader.CanRepair,
+                trader.Currency);
             sink.SendTraderStock(trader.ConnectionId, in snapshot);
         }
 
@@ -297,6 +298,23 @@ internal sealed class OutboundTickBuffer
                 cc.Size,
                 cc.Progress,
                 cc.IsDeconstruction);
+        }
+
+        for (int i = 0; i < batch.CodexProgresses.Count; i++)
+        {
+            OutboundCodexProgress progress = batch.CodexProgresses[i];
+            sink.SendCodexProgress(
+                progress.ConnectionId,
+                progress.Kind,
+                progress.TargetId,
+                progress.NewCount,
+                progress.UnlockedDropItemIds);
+        }
+
+        for (int i = 0; i < batch.CodexStatuses.Count; i++)
+        {
+            (ulong connId, Carbon.Abstractions.World.Codex.WorldCodexOutcome codexSnapshot) = batch.CodexStatuses[i];
+            sink.SendCodexStatus(connId, in codexSnapshot);
         }
 
         batch.Clear();

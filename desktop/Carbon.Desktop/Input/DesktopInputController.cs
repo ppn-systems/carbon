@@ -99,7 +99,8 @@ internal static class DesktopInputController
             ChatUpPressed: keyboard.IsKeyPressed(Key.Up),
             ChatDownPressed: keyboard.IsKeyPressed(Key.Down),
             ChatTabPressed: keyboard.IsKeyPressed(Key.Tab),
-            MiddleClickPressed: mouse.IsButtonPressed(MouseButton.Middle));
+            MiddleClickPressed: mouse.IsButtonPressed(MouseButton.Middle),
+            ToggleCodexPressed: keyboard.IsKeyPressed(ControlBindings.Codex.Key));
     }
 
     private static byte? PollNumberKey(in KeyboardSnapshot keyboard)

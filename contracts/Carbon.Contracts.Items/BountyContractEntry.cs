@@ -12,9 +12,10 @@ namespace Carbon.Contracts.Items;
 /// <param name="RequiredCount">Required kills or delivered item count.</param>
 /// <param name="CurrentCount">Current kill or delivery progress.</param>
 /// <param name="RewardGold">Gold coins granted on claim.</param>
-/// <param name="RewardXp">Experience points granted on claim.</param>
+/// <param name="RewardPotential">Power and Potential points granted on claim (ADR-080).</param>
 /// <param name="RewardItemId">Bonus reward item id (0 if none).</param>
 /// <param name="RewardItemCount">Bonus reward item stack count.</param>
+/// <param name="RewardDiamonds">Diamonds granted on claim (ADR-080).</param>
 public readonly record struct BountyContractEntry(
     byte SlotIndex,
     BountyObjectiveKind ObjectiveKind,
@@ -23,6 +24,7 @@ public readonly record struct BountyContractEntry(
     ushort RequiredCount,
     ushort CurrentCount,
     int RewardGold,
-    int RewardXp,
+    ulong RewardPotential,
     ushort RewardItemId,
-    ushort RewardItemCount);
+    ushort RewardItemCount,
+    int RewardDiamonds = 0);

@@ -12,9 +12,8 @@ namespace Carbon.Abstractions.World.Snapshots;
 /// dispatched via <see cref="IWorldOutboundSink"/> alongside active cooldowns.
 /// </summary>
 public readonly record struct PlayerStatsSnapshot(
-    ushort Level,
-    uint Experience,
-    uint XpToNextLevel,
+    ulong Power,
+    ulong Potential,
     float CurrentHealth,
     float MaxHealth,
     float CurrentMana,
@@ -22,11 +21,11 @@ public readonly record struct PlayerStatsSnapshot(
     float CurrentStamina,
     float MaxStamina,
     float Defense,
-    bool LeveledUp,
     CharacterTraits Traits,
     CharacterSkillMask UnlockedSkillMask,
-    ushort UnspentStatPoints,
-    ushort UnspentSkillPoints,
     ReadOnlyMemory<byte> ProgressionBlob,
     PlayerNeedsSnapshot Needs = default,
-    ReadOnlyMemory<ushort> EquippedSkillIds = default);
+    ReadOnlyMemory<ushort> EquippedSkillIds = default,
+    ushort TrainingSkillId = 0,
+    byte TrainingTargetRank = 0,
+    long TrainingFinishUtcMs = 0L);

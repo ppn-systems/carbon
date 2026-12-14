@@ -67,7 +67,7 @@ public static class CharacterStatCalculator
         for (int slotIdx = PlayerInventoryLayout.HeadSlot; slotIdx <= PlayerInventoryLayout.Accessory2Slot && slotIdx < inventory.Capacity; slotIdx++)
         {
             ItemSlot armor = inventory.GetSlot(slotIdx);
-            if (armor.IsEmpty || !MeetsRequiredLevel(rules, in armor, level))
+            if (armor.IsEmpty)
             {
                 continue;
             }
@@ -84,8 +84,7 @@ public static class CharacterStatCalculator
             ItemSlot held = inventory.GetSlot(selectedHotbarSlot);
             if (!held.IsEmpty &&
                 rules.Items.TryGet(held.ItemId, out ItemArchetype? heldDef) &&
-                heldDef.Category == ItemCategory.Weapon &&
-                level >= heldDef.RequiredLevel)
+                heldDef.Category == ItemCategory.Weapon)
             {
                 float upgMult = ItemEnhancementPolicy.GetStatMultiplier(rules, ItemEnhancementPolicy.GetUpgradeLevel(in held));
                 hp += MathF.Max(0f, heldDef.BonusHealth) * upgMult;
@@ -97,6 +96,7 @@ public static class CharacterStatCalculator
             }
         }
 
+        _ = level;
         return new GearStatBonus(hp, mp, def, crit, attackSpeed, moveSpeed);
     }
 
@@ -119,7 +119,4 @@ public static class CharacterStatCalculator
         attackSpeed += enchants.SumEffect(in slot, EnchantEffect.AttackSpeedPercent) * 0.01f;
         moveSpeed += enchants.SumEffect(in slot, EnchantEffect.MoveSpeedPercent) * 0.01f;
     }
-
-    private static bool MeetsRequiredLevel(ItemRules rules, in ItemSlot slot, ushort level) =>
-        !rules.Items.TryGet(slot.ItemId, out ItemArchetype? def) || level >= def.RequiredLevel;
 }

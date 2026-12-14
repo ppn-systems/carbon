@@ -180,6 +180,15 @@ public static class GameText
     /// <returns>The key.</returns>
     public static string BiomeKey(BiomeKind biome) => "biome." + ToSnakeCase(biome.ToString());
 
+    /// <summary>Returns the localization key of a Dark Fantasy power realm (<c>power_realm.dreadlord_of_dusk.name</c>).</summary>
+    public static string PowerRealmKey(string code) => $"power_realm.{code}.name";
+
+    /// <summary>Resolves the localized Dark Fantasy power realm display name for <paramref name="code"/>.</summary>
+    public static string PowerRealmName(string code) =>
+        !string.IsNullOrEmpty(code) && Current.TryGet(PowerRealmKey(code), out string localized)
+            ? localized
+            : code;
+
     /// <summary>Converts a PascalCase identifier to <c>snake_case</c>.</summary>
     /// <param name="pascal">PascalCase text such as <c>LushPlains</c>.</param>
     /// <returns><c>lush_plains</c>.</returns>

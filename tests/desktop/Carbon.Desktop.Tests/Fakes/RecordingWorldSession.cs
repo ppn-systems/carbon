@@ -160,9 +160,8 @@ internal sealed class RecordingWorldSession : IWorldSession
     public Entity LocalPlayer => Unused<Entity>();
     public float LocalPlayerHealth => Unused<float>();
     public float LocalPlayerMaxHealth => Unused<float>();
-    public ushort LocalPlayerLevel => Unused<ushort>();
-    public uint LocalPlayerExperience => Unused<uint>();
-    public uint LocalPlayerXpToNext => Unused<uint>();
+    public ulong LocalPlayerPower => Unused<ulong>();
+    public ulong LocalPlayerPotential => Unused<ulong>();
     public float LocalPlayerMana => Unused<float>();
     public float LocalPlayerMaxMana => Unused<float>();
     public float LocalPlayerStamina => Unused<float>();
@@ -185,8 +184,6 @@ internal sealed class RecordingWorldSession : IWorldSession
     public HeroArchetypeClass LocalPlayerClass => Unused<HeroArchetypeClass>();
     public CharacterTraits LocalCharacterTraits => Unused<CharacterTraits>();
     public CharacterSkillMask LocalUnlockedSkillMask => Unused<CharacterSkillMask>();
-    public ushort LocalUnspentStatPoints => Unused<ushort>();
-    public ushort LocalUnspentSkillPoints => Unused<ushort>();
     public byte SelectedHotbarSlot => Unused<byte>();
     public InventoryContainer Inventory => Unused<InventoryContainer>();
     public Vector2 LastAttackDirection => Unused<Vector2>();
@@ -201,7 +198,7 @@ internal sealed class RecordingWorldSession : IWorldSession
     public ConfigCatalog? GameConfig => Unused<ConfigCatalog?>();
 
     public float GetSkillCooldown(ushort skillId) => Unused<float>();
-    public ushort GetAttributePoints(PrimaryAttributeId attribute) => Unused<ushort>();
+    public uint GetAttributePoints(PrimaryAttributeId attribute) => Unused<uint>();
     public byte GetSkillRank(ushort skillId) => Unused<byte>();
     public bool IsNearForgeStation(float maxDistance = StationReach.NpcPx) => Unused<bool>();
     public void DrainCombatEvents(List<CombatFeedbackEvent> destination) => Unused<bool>();
@@ -241,7 +238,7 @@ internal sealed class RecordingWorldSession : IWorldSession
     public bool TryCastSkill(ushort skillId, Vector2 aimWorldPosition) => Unused<bool>();
     public void SetLockedTarget(ulong networkId) => Unused<bool>();
     public bool CycleNearestHostileTarget(float maxRange = 340f) => Unused<bool>();
-    public bool TryAllocateCharacterPoint(PointAllocationKind kind, ushort targetId, byte amount = 1) => Unused<bool>();
+    public bool TryAllocateCharacterPoint(PointAllocationKind kind, ushort targetId, ushort amount = 1) => Unused<bool>();
     public bool IsLocalPlayerCreative => false;
     public bool IsLocalPlayerCreativeFlying => false;
     public bool IsCreativeBuildMode => false;

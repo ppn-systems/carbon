@@ -15,11 +15,11 @@ public sealed class KillExperienceConfig
     /// <summary>Gets the experience per monster level.</summary>
     public float LevelFactor { get; init; } = 4f;
 
-    /// <summary>Gets the lower clamp of the base experience.</summary>
+    /// <summary>Gets the lower clamp of the base reward.</summary>
     public float MinXp { get; init; } = 25f;
 
-    /// <summary>Gets the upper clamp of the base experience.</summary>
-    public float MaxXp { get; init; } = 4000f;
+    /// <summary>Gets the upper clamp of the base reward (0 = uncapped, ADR-080).</summary>
+    public float MaxXp { get; init; }
 
     /// <summary>Gets the elite multiplier.</summary>
     public float EliteMultiplier { get; init; } = 2f;

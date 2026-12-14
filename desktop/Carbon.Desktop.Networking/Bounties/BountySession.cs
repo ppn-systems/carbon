@@ -61,9 +61,10 @@ public sealed class BountySession(Func<TcpSession?> tcp) : IBountySession
             ushort required = i < pkt.RequiredCounts.Length ? pkt.RequiredCounts[i] : (ushort)0;
             ushort current = i < pkt.CurrentCounts.Length ? pkt.CurrentCounts[i] : (ushort)0;
             int gold = i < pkt.RewardGolds.Length ? pkt.RewardGolds[i] : 0;
-            int xp = i < pkt.RewardXps.Length ? pkt.RewardXps[i] : 0;
+            ulong potential = i < pkt.RewardPotentials.Length ? pkt.RewardPotentials[i] : 0UL;
             ushort itemId = i < pkt.RewardItemIds.Length ? pkt.RewardItemIds[i] : (ushort)0;
             ushort itemCount = i < pkt.RewardItemCounts.Length ? pkt.RewardItemCounts[i] : (ushort)0;
+            int diamonds = i < pkt.RewardDiamonds.Length ? pkt.RewardDiamonds[i] : 0;
 
             views[i] = new BountyContractView(
                 pkt.SlotIndices[i],
@@ -73,12 +74,14 @@ public sealed class BountySession(Func<TcpSession?> tcp) : IBountySession
                 required,
                 current,
                 gold,
-                xp,
+                potential,
                 itemId,
-                itemCount);
+                itemCount,
+                diamonds);
         }
 
-        Volatile.Write(ref _snapshot, new Snapshot(new BountyBoardView(pkt.DayNumber, views)));
+        byte maxTurns = pkt.MaxDailyTurns > 0 ? pkt.MaxDailyTurns : BountyTierCatalog.MaxDailyTurns;
+        Volatile.Write(ref _snapshot, new Snapshot(new BountyBoardView(pkt.DayNumber, views, pkt.DailyTurnsUsed, maxTurns)));
     }
 
     private bool SendAction(BountyActionKind action, byte slotIndex, int tileX, int tileY)

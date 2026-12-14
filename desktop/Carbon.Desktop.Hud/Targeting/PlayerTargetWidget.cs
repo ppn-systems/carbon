@@ -32,7 +32,6 @@ internal static class PlayerTargetWidget
     private const float CardH = 74f;
     private const float IconSize = 26f;
     private const float RowH = 22f;
-    private static readonly CachedText s_levelText = new();
 
     private static readonly ColorRgba s_gold = new(250, 204, 21, 255);
     private static readonly ColorRgba s_goldLight = new(254, 240, 138, 255);
@@ -138,8 +137,16 @@ internal static class PlayerTargetWidget
         }
     }
 
-    /// <summary>Draws the names and levels, and the hovered icon's label.</summary>
-    public static void DrawText(SpriteBatch spriteBatch, NineSliceUiSkin skin, BitmapFont font, ReadOnlySpan<RemoteEntityView> targets, Vector2? mouse, int enabledMask = TradeOnly)
+    /// <summary>Draws the names and realm titles, and the hovered icon's label.</summary>
+    public static void DrawText(
+        SpriteBatch spriteBatch,
+        NineSliceUiSkin skin,
+        BitmapFont font,
+        ReadOnlySpan<RemoteEntityView> targets,
+        Vector2? mouse,
+        int enabledMask = TradeOnly,
+        Carbon.Progression.Config.ProgressionConfig? progression = null,
+        bool showRealmTitles = true)
     {
         if (targets.IsEmpty)
         {
@@ -149,9 +156,14 @@ internal static class PlayerTargetWidget
         ColorRgba black = UiPalette.TextOutline;
         RemoteEntityView focus = targets[0];
         spriteBatch.DrawOutlinedString(font, focus.Name, new Vector2(X + 10f, Y + 6f), UiPalette.TextWarm, black, 1, 0.9f);
-        string level = s_levelText.Format("player_trade.level", new TextArg("level", focus.Level));
-        float lw = font.MeasureString(level, TextLayoutOptions.Default).Width * 0.8f;
-        spriteBatch.DrawOutlinedString(font, level, new Vector2(X + CardW - 10f - lw, Y + 8f), UiPalette.TextMuted, black, 1, 0.8f);
+        if (showRealmTitles)
+        {
+            Carbon.Progression.Config.PowerRealmTierConfig? realm = progression?.PowerRealms.Resolve(focus.Power);
+            byte tier = realm?.Tier ?? 1;
+            string realmName = GameText.PowerRealmName(realm?.Code ?? "forsaken_stray");
+            float lw = font.MeasureString(realmName, TextLayoutOptions.Default).Width * 0.78f;
+            spriteBatch.DrawOutlinedString(font, realmName, new Vector2(X + CardW - 10f - lw, Y + 8f), PowerRealmPalette.Accent(tier), black, 1, 0.78f);
+        }
         for (int i = 1; i < targets.Length; i++)
         {
             RectangleF row = RowRect(i - 1);

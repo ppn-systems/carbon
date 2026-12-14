@@ -26,9 +26,9 @@ public sealed partial class FriendList : PacketBase<FriendList>, IPacketStaticOp
     [SerializeOrder(1)]
     public byte[] Online { get; set; } = [];
 
-    /// <summary>Each friend's character level (ADR-066).</summary>
+    /// <summary>Each friend's combat Power (SM, ADR-080).</summary>
     [SerializeOrder(2)]
-    public ushort[] Levels { get; set; } = [];
+    public ulong[] Powers { get; set; } = [];
 
     /// <summary>Each friend's class identifier byte (ADR-066).</summary>
     [SerializeOrder(3)]

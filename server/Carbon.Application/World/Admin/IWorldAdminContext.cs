@@ -81,5 +81,5 @@ internal interface IWorldAdminContext
 
     void SetPlayerCreativeModeLocked(PlayerState target, bool creative);
 
-    void GrantExperienceLocked(PlayerState target, uint amount);
+    void GrantPowerAndPotentialLocked(PlayerState target, ulong amount);
 }

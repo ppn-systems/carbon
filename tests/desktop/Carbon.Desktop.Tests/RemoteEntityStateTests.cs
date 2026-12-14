@@ -77,7 +77,7 @@ public sealed class RemoteEntityStateTests
             EquippedFeetId = 4,
             EquippedWeaponId = 5,
             WeaponUpgradeLevel = 6,
-            Level = 0,
+            Power = 0UL,
             MaxHealth = 0.25f,
         };
 
@@ -86,7 +86,7 @@ public sealed class RemoteEntityStateTests
         (state.EquippedHeadId, state.EquippedChestId, state.EquippedLegsId, state.EquippedFeetId, state.EquippedWeaponId)
             .Should().Be((1, 2, 3, 4, 5));
         state.WeaponUpgradeLevel.Should().Be(6);
-        state.Level.Should().Be(1);
+        state.Power.Should().Be(100UL);
         state.MaxHealth.Should().Be(1f, "a positive max health is floored at 1");
     }
 
@@ -94,12 +94,12 @@ public sealed class RemoteEntityStateTests
     public void ApplyEquipment_ZeroMaxHealth_KeepsTheKnownMaxHealth()
     {
         RemoteEntityState state = Spawned(maxHealth: 50f);
-        using EntityEquipmentChanged pkt = new() { Level = 9, MaxHealth = 0f };
+        using EntityEquipmentChanged pkt = new() { Power = 9_000UL, MaxHealth = 0f };
 
         state.ApplyEquipment(pkt);
 
         state.MaxHealth.Should().Be(50f);
-        state.Level.Should().Be(9);
+        state.Power.Should().Be(9_000UL);
     }
 
     [Fact]

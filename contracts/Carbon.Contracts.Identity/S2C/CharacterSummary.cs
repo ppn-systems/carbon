@@ -35,9 +35,9 @@ public sealed partial class CharacterSummary : PacketBase<CharacterSummary>, IPa
     [SerializeOrder(3)]
     public string Name { get; set; } = string.Empty;
 
-    /// <summary>Character progression level.</summary>
+    /// <summary>Permanent combat Power (SM, ADR-080).</summary>
     [SerializeOrder(4)]
-    public ushort Level { get; set; }
+    public ulong Power { get; set; }
 
     /// <summary>Current world zone progression tier.</summary>
     [SerializeOrder(5)]

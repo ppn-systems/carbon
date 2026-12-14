@@ -300,7 +300,9 @@
         "wraith",
         "demon",
         "blood_monster",
-        "water"
+        "water",
+        "scroll",
+        "enchanting"
       ],
       "excludeTags": [
         "ore",
@@ -472,15 +474,12 @@
     },
     {
       "id": "scroll_merchant",
-      "slots": 9,
-      "buyRatioPercent": 35,
-      "priceVariancePercent": 15,
+      "slots": 15,
+      "buyRatioPercent": 0,
+      "priceVariancePercent": 0,
       "restockMinutes": 30,
       "restockJitterMinutes": 10,
-      "acceptTags": [
-        "scroll",
-        "enchanting"
-      ],
+      "acceptTags": [],
       "excludeTags": [
         "ore",
         "stone",
@@ -494,71 +493,97 @@
       "entries": [
         {
           "item": "scroll_whirlwind",
-          "weight": 4,
-          "min": 1,
-          "max": 2
-        },
-        {
-          "item": "scroll_vital_surge",
-          "weight": 4,
-          "min": 1,
-          "max": 2
+          "weight": 5,
+          "min": 5,
+          "max": 25
         },
         {
           "item": "scroll_arcane_nova",
-          "weight": 4,
-          "min": 1,
-          "max": 2
+          "weight": 5,
+          "min": 5,
+          "max": 25
+        },
+        {
+          "item": "scroll_vital_surge",
+          "weight": 5,
+          "min": 5,
+          "max": 25
         },
         {
           "item": "scroll_venom_volley",
-          "weight": 3,
-          "min": 1,
-          "max": 1
+          "weight": 5,
+          "min": 5,
+          "max": 25
         },
         {
           "item": "scroll_iron_aegis",
-          "weight": 3,
-          "min": 1,
-          "max": 1
+          "weight": 5,
+          "min": 5,
+          "max": 25
         },
         {
           "item": "scroll_shadow_dash",
-          "weight": 2,
-          "min": 1,
-          "max": 1
+          "weight": 5,
+          "min": 5,
+          "max": 25
         },
         {
           "item": "scroll_earthshatter",
-          "weight": 2,
-          "min": 1,
-          "max": 1
+          "weight": 5,
+          "min": 5,
+          "max": 25
         },
         {
           "item": "scroll_flame_burst",
-          "weight": 2,
-          "min": 1,
-          "max": 1
+          "weight": 5,
+          "min": 5,
+          "max": 25
         },
         {
           "item": "scroll_thunderstrike",
-          "weight": 2,
-          "min": 1,
-          "max": 1
+          "weight": 5,
+          "min": 5,
+          "max": 25
         },
         {
-          "item": "enchant_scroll_minor",
-          "weight": 1,
-          "min": 1,
-          "max": 1
+          "item": "scroll_unarmed_mastery",
+          "weight": 5,
+          "min": 5,
+          "max": 25
         },
         {
-          "item": "cleansing_scroll",
-          "weight": 1,
-          "min": 1,
-          "max": 1
+          "item": "scroll_blade_mastery",
+          "weight": 5,
+          "min": 5,
+          "max": 25
+        },
+        {
+          "item": "scroll_arcane_focus",
+          "weight": 5,
+          "min": 5,
+          "max": 25
+        },
+        {
+          "item": "scroll_bow_mastery",
+          "weight": 5,
+          "min": 5,
+          "max": 25
+        },
+        {
+          "item": "scroll_axe_mastery",
+          "weight": 5,
+          "min": 5,
+          "max": 25
+        },
+        {
+          "item": "scroll_pickaxe_mastery",
+          "weight": 5,
+          "min": 5,
+          "max": 25
         }
-      ]
+      ],
+      "currency": "diamond",
+      "acceptCategories": []
     },
     {
       "id": "general",

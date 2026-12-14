@@ -73,6 +73,7 @@ internal sealed class PlayerActionService
     private readonly EquipmentWearService _wear;
     private readonly Func<DefinitionRegistry<ushort, SkillDefinition>> _skills;
     private readonly StatusEffectService? _statusEffects;
+    private readonly Func<Carbon.Progression.Config.ProgressionConfig> _progression;
     private readonly Entity[] _hitScratch = new Entity[32];
     private readonly Entity[] _damagedScratch = new Entity[32];
 
@@ -93,7 +94,8 @@ internal sealed class PlayerActionService
         IPlayerActionContext host,
         IGameplayEntropy entropy,
         Func<DefinitionRegistry<ushort, SkillDefinition>>? skills = null,
-        StatusEffectService? statusEffects = null)
+        StatusEffectService? statusEffects = null,
+        Func<Carbon.Progression.Config.ProgressionConfig>? progression = null)
     {
         _simulation = simulation ?? throw new ArgumentNullException(nameof(simulation));
         _tickRate = tickRate;
@@ -112,6 +114,7 @@ internal sealed class PlayerActionService
         _wear = new EquipmentWearService(_itemRules, _outbound, _host);
         _skills = skills ?? (static () => SkillBookCatalog.Embedded);
         _statusEffects = statusEffects;
+        _progression = progression ?? (static () => Carbon.Progression.Config.ProgressionConfig.LoadShippedDefaults());
     }
 
     private ItemRules Rules => _itemRules();
@@ -155,7 +158,7 @@ internal sealed class PlayerActionService
 
         if (state.PendingAttackAbility < 9 && state.PendingAttackAbility != state.Session.SelectedHotbarSlot)
         {
-            byte tier = _inventory.ResolveHarvestTier(state.Inventory, state.PendingAttackAbility, state.Level);
+            byte tier = _inventory.ResolveHarvestTier(state.Inventory, state.PendingAttackAbility, ushort.MaxValue);
             state.Session = state.Session with { SelectedHotbarSlot = state.PendingAttackAbility, SelectedHarvestTier = tier };
             _host.RecomputeDerivedStats(state);
             _host.BroadcastEquipment(state);
@@ -168,7 +171,7 @@ internal sealed class PlayerActionService
             state.Session.SelectedHotbarSlot < state.Inventory.Capacity
                 ? state.Inventory.GetSlot(state.Session.SelectedHotbarSlot)
                 : ItemSlot.Empty,
-            state.Level);
+            ushort.MaxValue);
 
         if (this.TryUseConsumable(state, in activeSlot))
         {
@@ -410,6 +413,7 @@ internal sealed class PlayerActionService
 
         _ = state.Inventory.TryConsumeOne(state.Session.SelectedHotbarSlot, out ItemSlot updatedSlot);
         _outbound.Pending.SlotChanges.Add(new OutboundSlotChange(state.Session.ConnectionId, state.Session.SelectedHotbarSlot, updatedSlot));
+        _host.RecordItemDiscovered(state, def.Id);
         _host.MarkCharacterDirty(state, inventoryChanged: true);
         return true;
     }
@@ -471,43 +475,106 @@ internal sealed class PlayerActionService
     {
         ushort skillId = def.UnlocksSkillId;
         if (skillId == 0 ||
-            state.Progression.IsSkillUnlocked(skillId) ||
-            state.Progression.GetSkillRank(skillId) > 0)
+            (state.Progression.IsTrainingSkill && state.Progression.TrainingSkillId == skillId))
         {
             return false;
         }
 
         if (!_skills().TryGet(skillId, out SkillDefinition? skillDef) ||
-            !skillDef.IsAllowedForRace(state.SourceCharacter.Look.RaceId) ||
-            state.Level < skillDef.MinLevel)
+            !skillDef.IsAllowedForRace(state.SourceCharacter.Look.RaceId))
         {
             return false;
         }
 
-        if (!state.Inventory.TryConsumeOne(state.Session.SelectedHotbarSlot, out ItemSlot updatedSlot))
+        byte curRank = state.Progression.GetSkillRank(skillId);
+        if (curRank >= skillDef.MaxRank)
         {
             return false;
         }
 
-        state.Progression.SetSkillRank(skillId, 1);
-        if (!skillDef.IsPassive)
+        byte targetRank = (byte)(curRank + 1);
+        if (!_progression().SkillTraining.TryGetScaled(targetRank, skillDef.TrainingTier, out ulong reqPower, out _, out _, out _, out int scrollCost))
+        {
+            return false;
+        }
+
+        if (!state.IsCreative && state.Power < reqPower)
+        {
+            return false;
+        }
+
+        int bagLimit = Math.Min(PlayerInventoryLayout.BagLimit, state.Inventory.Capacity);
+        if (!state.IsCreative)
+        {
+            int available = 0;
+            for (int i = 0; i < bagLimit; i++)
+            {
+                ItemSlot slot = state.Inventory.GetSlot(i);
+                if (!slot.IsEmpty && slot.ItemId == def.Id)
+                {
+                    available += slot.Quantity;
+                }
+            }
+
+            if (available < scrollCost)
+            {
+                return false;
+            }
+
+            int remaining = scrollCost;
+            ushort heldIdx = state.Session.SelectedHotbarSlot;
+            if (heldIdx < bagLimit)
+            {
+                remaining -= this.ConsumeScrollsFromSlot(state, heldIdx, def.Id, remaining);
+            }
+
+            for (ushort i = 0; i < bagLimit && remaining > 0; i++)
+            {
+                if (i == heldIdx)
+                {
+                    continue;
+                }
+
+                remaining -= this.ConsumeScrollsFromSlot(state, i, def.Id, remaining);
+            }
+        }
+
+        state.Progression.SetSkillRank(skillId, targetRank);
+        if (curRank == 0 && !skillDef.IsPassive)
         {
             _ = state.Progression.TryAutoAssignSkill(skillId);
         }
 
+        _host.RecomputeDerivedStats(state);
         state.IsStatsDirty = true;
 
         this.StartCooldown(state.Entity, ConsumableAbilityId, (uint)Math.Max(15, (int)MathF.Round(_tickRate * 0.75f)));
-        _outbound.Pending.SlotChanges.Add(new OutboundSlotChange(state.Session.ConnectionId, state.Session.SelectedHotbarSlot, updatedSlot));
-        _host.MarkCharacterDirty(state, inventoryChanged: true);
+        _host.RecordItemDiscovered(state, def.Id);
+        _host.MarkCharacterDirty(state, inventoryChanged: !state.IsCreative);
 
         if (_simulation.Entities.HasTransform(state.Entity))
         {
             Vector2 pos = _simulation.Entities.GetTransform(state.Entity).Position;
-            _combat.QueueSkillCast(pos, Vector2.UnitX, state.Session.PlayerNetworkId, (byte)skillId, skillRank: 1);
+            _combat.QueueSkillCast(pos, Vector2.UnitX, state.Session.PlayerNetworkId, (byte)skillId, skillRank: targetRank);
         }
 
         return true;
+    }
+
+    private int ConsumeScrollsFromSlot(PlayerState state, ushort slotIndex, uint itemId, int needed)
+    {
+        ItemSlot slot = state.Inventory.GetSlot(slotIndex);
+        if (slot.IsEmpty || slot.ItemId != itemId || needed <= 0)
+        {
+            return 0;
+        }
+
+        int take = Math.Min(needed, slot.Quantity);
+        int left = slot.Quantity - take;
+        ItemSlot updated = left > 0 ? slot with { Quantity = left } : ItemSlot.Empty;
+        state.Inventory.SetSlot(slotIndex, in updated);
+        _outbound.Pending.SlotChanges.Add(new OutboundSlotChange(state.Session.ConnectionId, slotIndex, updated));
+        return take;
     }
 
     private void UseSkill(PlayerState state, ushort skillId)
@@ -599,7 +666,7 @@ internal sealed class PlayerActionService
             state.Session.SelectedHotbarSlot < state.Inventory.Capacity
                 ? state.Inventory.GetSlot(state.Session.SelectedHotbarSlot)
                 : ItemSlot.Empty,
-            state.Level);
+            ushort.MaxValue);
         float weaponBase = ToolUsagePolicy.EvaluateCombatStrike(this.Rules, in activeSlot).Damage;
         float basePower = skillDef.ScalingMode == SkillScalingMode.ArcaneSpell
             ? MathF.Max(weaponBase, 20f + (state.Stats.MaxMana * 0.22f)) * state.Stats.SpellPowerMultiplier

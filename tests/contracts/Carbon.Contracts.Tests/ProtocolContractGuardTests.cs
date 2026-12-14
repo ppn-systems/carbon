@@ -161,7 +161,7 @@ public sealed class ProtocolContractGuardTests
         {
             CharacterId = cid,
             Name = "Aria",
-            Level = 7,
+            Power = 75_000UL,
             ZoneTier = 2,
             PositionX = 123.5f,
             PositionY = -45.25f,
@@ -174,7 +174,7 @@ public sealed class ProtocolContractGuardTests
         using CharacterSummary summaryCopy = CharacterSummary.Deserialize(summary.Serialize());
         Assert.Equal(cid, summaryCopy.CharacterId);
         Assert.Equal("Aria", summaryCopy.Name);
-        Assert.Equal((ushort)7, summaryCopy.Level);
+        Assert.Equal(75_000UL, summaryCopy.Power);
         Assert.Equal((byte)2, summaryCopy.ZoneTier);
         Assert.Equal((ushort)1, summaryCopy.RaceId);
         Assert.Equal((byte)1, summaryCopy.BodyType);
@@ -254,9 +254,8 @@ public sealed class ProtocolContractGuardTests
 
         using PlayerStatsSync stats = new()
         {
-            Level = 4,
-            Experience = 210,
-            XpToNextLevel = 325,
+            Power = 4_500UL,
+            Potential = 210UL,
             CurrentHealth = 125f,
             MaxHealth = 150f,
             CurrentMana = 92f,
@@ -264,7 +263,6 @@ public sealed class ProtocolContractGuardTests
             CurrentStamina = 85f,
             MaxStamina = 115f,
             Defense = 18f,
-            LeveledUp = true,
             Traits = CharacterTraits.StarterLoadoutGranted,
             UnlockedSkillMask = CharacterSkillMask.Whirlwind | CharacterSkillMask.VitalSurge,
             CooldownSkillIds = new ushort[] { 1, 3 },
@@ -280,6 +278,9 @@ public sealed class ProtocolContractGuardTests
             MaxRest = 100f,
             RestState = 1,
             RestMode = RestMode.SleepingComfortable,
+            TrainingSkillId = 2,
+            TrainingTargetRank = 4,
+            TrainingFinishUtcMs = 1_765_000_000_000L,
         };
         using PlayerStatsSync statsCopy = PlayerStatsSync.Deserialize(stats.Serialize());
         Assert.Equal(42.5f, statsCopy.Food);
@@ -298,10 +299,12 @@ public sealed class ProtocolContractGuardTests
         using EntityRestRequest restCopy = EntityRestRequest.Deserialize(restRequest.Serialize());
         Assert.True(restCopy.Rest);
         Assert.Equal(EntityOpCode.RestRequest, EntityRestRequest.StaticOpCode);
-        Assert.Equal((ushort)4, statsCopy.Level);
-        Assert.Equal(210U, statsCopy.Experience);
+        Assert.Equal(4_500UL, statsCopy.Power);
+        Assert.Equal(210UL, statsCopy.Potential);
         Assert.Equal(18f, statsCopy.Defense);
-        Assert.True(statsCopy.LeveledUp);
+        Assert.Equal((ushort)2, statsCopy.TrainingSkillId);
+        Assert.Equal((byte)4, statsCopy.TrainingTargetRank);
+        Assert.Equal(1_765_000_000_000L, statsCopy.TrainingFinishUtcMs);
         Assert.Equal(CharacterTraits.StarterLoadoutGranted, statsCopy.Traits);
         Assert.Equal(CharacterSkillMask.Whirlwind | CharacterSkillMask.VitalSurge, statsCopy.UnlockedSkillMask);
         Assert.Equal([1, 3], statsCopy.CooldownSkillIds.ToArray());
@@ -316,13 +319,14 @@ public sealed class ProtocolContractGuardTests
             EquippedFeetId = 20,
             EquippedWeaponId = 3,
             WeaponUpgradeLevel = 6,
-            Level = 5,
+            Power = 5_200UL,
             MaxHealth = 215f,
         };
         using EntityEquipmentChanged eqCopy = EntityEquipmentChanged.Deserialize(eq.Serialize());
         Assert.Equal(77UL, eqCopy.NetworkId);
         Assert.Equal((ushort)18, eqCopy.EquippedChestId);
         Assert.Equal((byte)6, eqCopy.WeaponUpgradeLevel);
+        Assert.Equal(5_200UL, eqCopy.Power);
         Assert.Equal(215f, eqCopy.MaxHealth);
 
         using CharacterEnterWorld enterFull = new()
@@ -331,9 +335,8 @@ public sealed class ProtocolContractGuardTests
             PlayerNetworkId = 11UL,
             WorldSeed = 1337UL,
             SelectedHotbarSlot = 2,
-            Level = 7,
-            Experience = 340U,
-            XpToNextLevel = 550U,
+            Power = 7_500UL,
+            Potential = 340UL,
             CurrentHealth = 185f,
             MaxHealth = 210f,
             CurrentMana = 95f,
@@ -344,7 +347,8 @@ public sealed class ProtocolContractGuardTests
         };
         using CharacterEnterWorld enterFullCopy = CharacterEnterWorld.Deserialize(enterFull.Serialize());
         Assert.Equal((byte)2, enterFullCopy.SelectedHotbarSlot);
-        Assert.Equal((ushort)7, enterFullCopy.Level);
+        Assert.Equal(7_500UL, enterFullCopy.Power);
+        Assert.Equal(340UL, enterFullCopy.Potential);
         Assert.Equal(24f, enterFullCopy.Defense);
 
         Assert.Equal((byte)102, AbilityInputEncoding.EncodeSkill(2));
@@ -429,30 +433,42 @@ public sealed class ProtocolContractGuardTests
         using EntityAllocatePoint alloc = new()
         {
             Kind = PointAllocationKind.Attribute,
-            TargetId = (ushort)PrimaryAttributeId.Vitality,
-            Amount = 2,
+            TargetId = (ushort)PrimaryAttributeId.MaxHealth,
+            Amount = 100,
             SequenceId = 11,
         };
         using EntityAllocatePoint allocCopy = EntityAllocatePoint.Deserialize(alloc.Serialize());
         Assert.Equal(PointAllocationKind.Attribute, allocCopy.Kind);
-        Assert.Equal((ushort)PrimaryAttributeId.Vitality, allocCopy.TargetId);
-        Assert.Equal((byte)2, allocCopy.Amount);
+        Assert.Equal((ushort)PrimaryAttributeId.MaxHealth, allocCopy.TargetId);
+        Assert.Equal((ushort)100, allocCopy.Amount);
         Assert.Equal(11U, allocCopy.SequenceId);
+
+        using SkillTrainingRequest trainReq = new()
+        {
+            NpcNetworkId = 88UL,
+            SkillId = 3,
+            Operation = SkillTrainingOp.SkipWithDiamonds,
+            SequenceId = 12,
+        };
+        using SkillTrainingRequest trainCopy = SkillTrainingRequest.Deserialize(trainReq.Serialize());
+        Assert.Equal(88UL, trainCopy.NpcNetworkId);
+        Assert.Equal((ushort)3, trainCopy.SkillId);
+        Assert.Equal(SkillTrainingOp.SkipWithDiamonds, trainCopy.Operation);
+        Assert.Equal(12U, trainCopy.SequenceId);
 
         using PlayerStatsSync advStats = new()
         {
-            Level = 5,
+            Power = 5_000UL,
+            Potential = 16_000UL,
             Traits = CharacterTraits.StarterLoadoutGranted,
             UnlockedSkillMask = CharacterSkillMask.Whirlwind | CharacterSkillMask.ArcaneNova,
-            UnspentStatPoints = 16,
-            UnspentSkillPoints = 3,
-            ProgressionBlob = new byte[] { 1, 3, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 2, 0, 1, 0, 2 },
+            ProgressionBlob = new byte[] { 2, 3, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 2, 0, 1, 0, 2 },
             CooldownSkillIds = new ushort[] { 1 },
             CooldownRemainingSeconds = new float[] { 2.5f },
         };
         using PlayerStatsSync advStatsCopy = PlayerStatsSync.Deserialize(advStats.Serialize());
-        Assert.Equal((ushort)16, advStatsCopy.UnspentStatPoints);
-        Assert.Equal((ushort)3, advStatsCopy.UnspentSkillPoints);
+        Assert.Equal(5_000UL, advStatsCopy.Power);
+        Assert.Equal(16_000UL, advStatsCopy.Potential);
         Assert.Equal(CharacterSkillMask.Whirlwind | CharacterSkillMask.ArcaneNova, advStatsCopy.UnlockedSkillMask);
         Assert.Equal(advStats.ProgressionBlob.ToArray(), advStatsCopy.ProgressionBlob.ToArray());
     }

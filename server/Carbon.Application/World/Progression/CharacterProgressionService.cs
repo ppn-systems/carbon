@@ -9,7 +9,6 @@ using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
 using Carbon.Creatures.Definitions;
 using Carbon.Data.Registry;
-using Carbon.Economy.Currency;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
@@ -40,6 +39,7 @@ internal sealed class CharacterProgressionService
     private readonly Action<PlayerState> _queueWalletSync;
     private readonly HashSet<ushort> _casterArchetypes;
     private readonly Func<DefinitionRegistry<ushort, SkillDefinition>> _skills;
+    private readonly SkillTrainingService _skillTraining;
     private ProgressionConfig _config;
 
     /// <summary>Initializes a new instance of the <see cref="CharacterProgressionService"/> class.</summary>
@@ -73,6 +73,13 @@ internal sealed class CharacterProgressionService
         _entropy = entropy ?? throw new ArgumentNullException(nameof(entropy));
         _casterArchetypes = BuildCasterArchetypes(monsters);
         _skills = skills ?? (static () => SkillBookCatalog.Embedded);
+        _skillTraining = new SkillTrainingService(
+            () => this.Config,
+            _skills,
+            _currentTick,
+            _markCharacterDirty,
+            _queueWalletSync,
+            this.ApplyAllocationChange);
     }
 
     /// <summary>Gets the progression tuning currently in use.</summary>
@@ -99,8 +106,6 @@ internal sealed class CharacterProgressionService
         this.Config = config;
         foreach (PlayerState state in players)
         {
-            state.Level = (ushort)Math.Min(state.Level, config.MaxLevel);
-            _ = this.RefundIfOverBudget(state);
             this.RecomputeDerivedStats(state);
             state.IsStatsDirty = true;
         }
@@ -111,7 +116,7 @@ internal sealed class CharacterProgressionService
     public void RecomputeDerivedStats(PlayerState state)
     {
         ArgumentNullException.ThrowIfNull(state);
-        ushort effectiveLevel = state.IsCreative ? ushort.MaxValue : state.Level;
+        const ushort effectiveLevel = ushort.MaxValue;
         DerivedCharacterStats stats = CharacterStatCalculator.Compute(
             _itemRules(),
             this.Config,
@@ -153,14 +158,9 @@ internal sealed class CharacterProgressionService
     }
 
     /// <summary>
-    /// Spends up to <paramref name="requested"/> unspent points on <paramref name="attribute"/>.
-    /// <see cref="OpStatus.Invalid"/> for an attribute without effects, <see cref="OpStatus.Conflict"/> with no point left.
+    /// Purchases <paramref name="requested"/> upgrade steps on <paramref name="attribute"/> by spending Potential (TN, ADR-080).
     /// </summary>
-    /// <param name="state">Player.</param>
-    /// <param name="attribute">Attribute to raise.</param>
-    /// <param name="requested">Points requested (already clamped by the caller).</param>
-    /// <returns>The outcome.</returns>
-    public OpStatus TryAllocateAttribute(PlayerState state, PrimaryAttributeId attribute, int requested)
+    public OpStatus TryAllocateAttribute(PlayerState state, PrimaryAttributeId attribute, ushort requested)
     {
         ArgumentNullException.ThrowIfNull(state);
         if (this.Config.Attributes.Get(attribute) is null)
@@ -168,84 +168,57 @@ internal sealed class CharacterProgressionService
             return OpStatus.Invalid;
         }
 
-        ushort unspent = this.Config.GetUnspentStatPoints(state.Level, state.Progression);
-        if (unspent == 0 || requested <= 0)
+        if (requested is 0 or > 1000)
+        {
+            return OpStatus.Invalid;
+        }
+
+        AttributeCostConfig costCurve = this.Config.GetAttributeCost(attribute);
+        uint currentSteps = state.Progression.GetAttribute(attribute);
+        uint remaining = this.Config.GetRemainingSteps(attribute, currentSteps, state.Power);
+        if (remaining == 0U || requested > remaining)
         {
             return OpStatus.Conflict;
         }
 
-        state.Progression.AddAttribute(attribute, (ushort)Math.Min(requested, unspent));
+        ulong cost = costCurve.ComputeBatchCost(currentSteps, requested);
+        if (state.Potential < cost)
+        {
+            return OpStatus.Conflict;
+        }
+
+        state.Potential -= cost;
+        state.Progression.AddAttribute(attribute, requested);
         this.ApplyAllocationChange(state);
         return OpStatus.Ok;
     }
 
     /// <summary>
-    /// Spends skill points on up to <paramref name="requested"/> ranks of a skill (ADR-048): an active skill must first be
-    /// unlocked by its scroll, a passive mastery unlocks with points once the player reaches its level.
+    /// Direct skill allocation in [E] is retired (ADR-080): skills are trained at a Skill Master NPC or via Skill Scrolls.
     /// </summary>
-    /// <param name="state">Player.</param>
-    /// <param name="skillId">Skill to raise.</param>
-    /// <param name="requested">Ranks wanted; raising stops at the first rank the player cannot afford.</param>
-    /// <returns>The outcome.</returns>
     public OpStatus TryAllocateSkill(PlayerState state, ushort skillId, int requested)
     {
         ArgumentNullException.ThrowIfNull(state);
-        CharacterProgressionState prog = state.Progression;
-        if (!_skills().TryGet(skillId, out SkillDefinition? skillDef))
-        {
-            return OpStatus.Invalid;
-        }
-
-        if (!SkillCatalog.CanRaceAccessSkill(
-            skillDef,
-            state.SourceCharacter.Look.RaceId,
-            state.Level,
-            state.SourceCharacter.Class,
-            state.SourceCharacter.Flags,
-            prog.UnlockedSkillMask))
-        {
-            return OpStatus.Forbidden;
-        }
-
-        ushort unspentSkills = CharacterProgressionPolicy.GetUnspentSkillPoints(state.Level, prog);
-        byte curRank = prog.GetSkillRank(skillId);
-        if (curRank == 0)
-        {
-            if (!skillDef.IsPassive || state.Level < skillDef.MinLevel)
-            {
-                // ADR-048: active skills require a Skill Scroll at Rank 0->1; passive masteries unlock with SP once level-eligible.
-                return OpStatus.Forbidden;
-            }
-        }
-
-        if (curRank >= skillDef.MaxRank)
-        {
-            return OpStatus.Conflict;
-        }
-
-        ushort remainingSp = unspentSkills;
-        byte nextRank = curRank;
-        for (int step = 0; step < requested && nextRank < skillDef.MaxRank; step++)
-        {
-            if (!CharacterProgressionPolicy.CanUpgradeSkill(skillDef, nextRank, state.Level, remainingSp, out int stepCost))
-            {
-                break;
-            }
-
-            remainingSp = (ushort)(remainingSp - stepCost);
-            nextRank++;
-        }
-
-        if (nextRank == curRank)
-        {
-            return OpStatus.Conflict;
-        }
-
-        prog.SetSkillRank(skillId, nextRank);
-        state.IsStatsDirty = true;
-        _markCharacterDirty(state);
-        return OpStatus.Ok;
+        _ = skillId;
+        _ = requested;
+        return OpStatus.Forbidden;
     }
+
+    /// <summary>Begins timed training of the next rank of <paramref name="skillId"/> by spending Potential (ADR-080).</summary>
+    public OpStatus TryStartSkillTraining(PlayerState state, ushort skillId, long utcNowMs) =>
+        _skillTraining.TryStartSkillTraining(state, skillId, utcNowMs);
+
+    /// <summary>Completes the currently active timed skill training immediately by spending Diamonds (ADR-080).</summary>
+    public OpStatus TrySkipSkillTraining(PlayerState state, long utcNowMs) =>
+        _skillTraining.TrySkipSkillTraining(state, utcNowMs);
+
+    /// <summary>Cancels the currently active timed skill training (ADR-080).</summary>
+    public OpStatus TryCancelSkillTraining(PlayerState state) =>
+        _skillTraining.TryCancelSkillTraining(state);
+
+    /// <summary>Zero-allocation check completing expired timed skill training on login or server tick (ADR-080).</summary>
+    public bool TickSkillTraining(PlayerState state, long utcNowMs) =>
+        _skillTraining.TickSkillTraining(state, utcNowMs);
 
     /// <summary>Assigns a learned active skill to a skill bar slot, or clears the slot with skill id 0 (ADR-048).</summary>
     /// <param name="state">Player.</param>
@@ -274,66 +247,26 @@ internal sealed class CharacterProgressionService
         return OpStatus.Ok;
     }
 
-    /// <summary>
-    /// Refunds every attribute point (ADR-021 D6). Free through <c>respec.freeThroughLevel</c>, otherwise the gold price
-    /// is debited first; a player who cannot pay, or has nothing allocated, gets <see cref="OpStatus.Conflict"/> and no change.
-    /// </summary>
-    /// <param name="state">Player.</param>
-    /// <returns>The outcome.</returns>
+    /// <summary>Attribute allocation is permanent under ADR-080 (respec retired).</summary>
     public OpStatus TryResetAttributes(PlayerState state)
     {
         ArgumentNullException.ThrowIfNull(state);
-        if (state.Progression.GetTotalSpentAttributePoints() == 0)
-        {
-            return OpStatus.Conflict;
-        }
-
-        long cost = this.Config.GetRespecCost(state.Level);
-        if (cost > 0L)
-        {
-            if (!state.Wallet.TrySpend(CurrencyKind.Gold, cost, CurrencyReason.AttributeReset, _currentTick()).IsOk)
-            {
-                return OpStatus.Conflict;
-            }
-
-            _queueWalletSync(state);
-        }
-
-        ClearAttributes(state.Progression);
-        this.ApplyAllocationChange(state);
-        return OpStatus.Ok;
+        return OpStatus.Invalid;
     }
 
-    /// <summary>Refunds the allocation (for free) when the current budget no longer covers it (ADR-021 D7).</summary>
-    /// <param name="state">Player.</param>
-    /// <returns>Whether a refund happened.</returns>
+    /// <summary>Over-budget refunds are retired under Potential-based allocation (ADR-080).</summary>
     public bool RefundIfOverBudget(PlayerState state)
     {
         ArgumentNullException.ThrowIfNull(state);
-        if (!this.Config.IsOverBudget(state.Level, state.Progression))
-        {
-            return false;
-        }
-
-        ClearAttributes(state.Progression);
-        _markCharacterDirty(state);
-        return true;
+        return false;
     }
 
-    /// <summary>Refunds a freshly loaded allocation (for free) when <paramref name="level"/>'s budget does not cover it.</summary>
-    /// <param name="level">Character level.</param>
-    /// <param name="progression">Loaded allocations.</param>
-    /// <returns>Whether a refund happened (the caller persists it).</returns>
+    /// <summary>Over-budget refunds are retired under Potential-based allocation (ADR-080).</summary>
     public bool RefundIfOverBudget(int level, CharacterProgressionState progression)
     {
         ArgumentNullException.ThrowIfNull(progression);
-        if (!this.Config.IsOverBudget(level, progression))
-        {
-            return false;
-        }
-
-        ClearAttributes(progression);
-        return true;
+        _ = level;
+        return false;
     }
 
     /// <summary>

@@ -194,7 +194,8 @@ internal sealed class AoiReplicator
             (byte)id.MonsterRank,
             id.WeaponEnchantLines,
             id.ArmorFx,
-            this.ComputeVisualEffects(entity));
+            this.ComputeVisualEffects(entity),
+            id.Power);
         return true;
     }
 

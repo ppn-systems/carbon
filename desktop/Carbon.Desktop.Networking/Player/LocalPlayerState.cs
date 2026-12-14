@@ -30,11 +30,9 @@ internal sealed class LocalPlayerState
 
     public float MaxHealth { get; set; } = 100f;
 
-    public ushort Level { get; set; } = 1;
+    public ulong Power { get; set; } = 100UL;
 
-    public uint Experience { get; set; }
-
-    public uint XpToNext { get; set; } = 100U;
+    public ulong Potential { get; set; }
 
     public float Mana { get; set; } = 80f;
 
@@ -90,9 +88,11 @@ internal sealed class LocalPlayerState
             : (this.Traits & ~CharacterTraits.CreativeFlying);
     }
 
-    public ushort UnspentStatPoints { get; private set; }
+    public ushort TrainingSkillId { get; private set; }
 
-    public ushort UnspentSkillPoints { get; private set; } = 1;
+    public byte TrainingTargetRank { get; private set; }
+
+    public long TrainingFinishUtcMs { get; private set; }
 
     public CharacterLook Look
     {
@@ -115,9 +115,8 @@ internal sealed class LocalPlayerState
     {
         this.Health = 100f;
         this.MaxHealth = 100f;
-        this.Level = 1;
-        this.Experience = 0U;
-        this.XpToNext = 100U;
+        this.Power = 100UL;
+        this.Potential = 0UL;
         this.Mana = 80f;
         this.MaxMana = 80f;
         this.MaxStamina = 100f;
@@ -125,8 +124,9 @@ internal sealed class LocalPlayerState
         this.ResetWalletAndNeeds();
         this.Class = HeroArchetypeClass.Vanguard;
         this.Traits = CharacterTraits.None;
-        this.UnspentStatPoints = 0;
-        this.UnspentSkillPoints = 1;
+        this.TrainingSkillId = 0;
+        this.TrainingTargetRank = 0;
+        this.TrainingFinishUtcMs = 0L;
         _look = default;
         this.Progression.Clear();
         this.SkillCooldowns.Clear();
@@ -137,20 +137,17 @@ internal sealed class LocalPlayerState
     /// <summary>Populates local character state from a <see cref="CharacterEnterWorld"/> response.</summary>
     public void ApplyEnterWorld(
         CharacterEnterWorld enter,
-        Func<ushort, CharacterProgressionState, (ushort StatPoints, ushort SkillPoints)> resolveUnspentPoints,
         bool resetNeedsAndWallet)
     {
         ArgumentNullException.ThrowIfNull(enter);
-        ArgumentNullException.ThrowIfNull(resolveUnspentPoints);
 
         if (resetNeedsAndWallet)
         {
             this.ResetWalletAndNeeds();
         }
 
-        this.Level = Math.Max((ushort)1, enter.Level);
-        this.Experience = enter.Experience;
-        this.XpToNext = Math.Max(1U, enter.XpToNextLevel);
+        this.Power = Math.Max(100UL, enter.Power);
+        this.Potential = enter.Potential;
         this.Health = enter.CurrentHealth;
         this.MaxHealth = MathF.Max(1f, enter.MaxHealth);
         this.Mana = enter.CurrentMana;
@@ -163,23 +160,25 @@ internal sealed class LocalPlayerState
         this.SkillActionLockRemaining = 0f;
         this.SkillActionLockDuration = 0f;
         _ = CharacterProgressionBinaryCodec.TryDeserializeInto(enter.ProgressionBlob.Span, this.Progression);
+        this.TrainingSkillId = this.Progression.TrainingSkillId;
+        this.TrainingTargetRank = this.Progression.TrainingTargetRank;
+        this.TrainingFinishUtcMs = this.Progression.TrainingFinishUtcMs;
         if (enter.UnlockedSkillMask != 0UL)
         {
             this.Progression.SetUnlockedSkillMask(this.Progression.UnlockedSkillMask | (CharacterSkillMask)enter.UnlockedSkillMask);
         }
 
-        (this.UnspentStatPoints, this.UnspentSkillPoints) = resolveUnspentPoints(this.Level, this.Progression);
         _ = CharacterLook.TryCreate(enter.RaceId, enter.BodyType, enter.AppearanceOptions, out _look);
     }
 
-    /// <summary>Updates look and baseline health/level from a local <see cref="EntitySpawn"/> packet.</summary>
+    /// <summary>Updates look and baseline health/power from a local <see cref="EntitySpawn"/> packet.</summary>
     public void ApplyLocalSpawn(EntitySpawn pkt)
     {
         ArgumentNullException.ThrowIfNull(pkt);
         this.Health = pkt.CurrentHealth;
         this.MaxHealth = pkt.MaxHealth > 0f ? pkt.MaxHealth : 100f;
         _ = CharacterLook.TryCreate(pkt.RaceId, pkt.BodyType, pkt.AppearanceOptions, out _look);
-        this.Level = Math.Max((ushort)1, pkt.Level);
+        this.Power = Math.Max(100UL, pkt.Power);
     }
 
     /// <summary>Applies an authoritative wallet update if its sequence is current, returning whether it was applied.</summary>
@@ -198,30 +197,20 @@ internal sealed class LocalPlayerState
         return true;
     }
 
-    /// <summary>Applies an authoritative <see cref="PlayerStatsSync"/> update and returns XP gained since the previous snapshot.</summary>
-    public uint ApplyStatsSync(PlayerStatsSync pkt)
+    /// <summary>Applies an authoritative <see cref="PlayerStatsSync"/> update and returns Power gained since the previous snapshot.</summary>
+    public ulong ApplyStatsSync(PlayerStatsSync pkt)
     {
         ArgumentNullException.ThrowIfNull(pkt);
 
-        ushort prevLevel = this.Level;
-        uint prevXp = this.Experience;
-        uint xpGain = 0U;
-        if (pkt.Level == prevLevel && pkt.Experience > prevXp)
-        {
-            xpGain = pkt.Experience - prevXp;
-        }
-        else if (pkt.Level > prevLevel)
-        {
-            uint prevThresh = this.XpToNext;
-            xpGain = prevThresh - Math.Min(prevXp, prevThresh) + pkt.Experience;
-        }
+        ulong prevPower = this.Power;
+        ulong nextPower = Math.Max(100UL, pkt.Power);
+        ulong powerGain = nextPower > prevPower ? nextPower - prevPower : 0UL;
 
         bool inPredictionGrace = _predictionGraceSeconds > 0f;
         float prevMana = this.Mana;
 
-        this.Level = Math.Max((ushort)1, pkt.Level);
-        this.Experience = pkt.Experience;
-        this.XpToNext = Math.Max(1U, pkt.XpToNextLevel);
+        this.Power = nextPower;
+        this.Potential = pkt.Potential;
         this.Health = pkt.CurrentHealth;
         this.MaxHealth = MathF.Max(1f, pkt.MaxHealth);
         this.Mana = inPredictionGrace ? MathF.Min(prevMana, pkt.CurrentMana) : pkt.CurrentMana;
@@ -248,9 +237,11 @@ internal sealed class LocalPlayerState
         }
 
         this.Traits = pkt.Traits;
-        this.UnspentStatPoints = pkt.UnspentStatPoints;
-        this.UnspentSkillPoints = pkt.UnspentSkillPoints;
+        this.TrainingSkillId = pkt.TrainingSkillId;
+        this.TrainingTargetRank = pkt.TrainingTargetRank;
+        this.TrainingFinishUtcMs = pkt.TrainingFinishUtcMs;
         _ = CharacterProgressionBinaryCodec.TryDeserializeInto(pkt.ProgressionBlob.Span, this.Progression);
+        this.Progression.SetTraining(pkt.TrainingSkillId, pkt.TrainingTargetRank, pkt.TrainingFinishUtcMs);
         this.Progression.SetUnlockedSkillMask(this.Progression.UnlockedSkillMask | pkt.UnlockedSkillMask);
         if (pkt.EquippedSkillIds.Length > 0)
         {
@@ -324,7 +315,7 @@ internal sealed class LocalPlayerState
             this.SkillActionLockDuration = 0f;
         }
 
-        return xpGain;
+        return powerGain;
     }
 
     /// <summary>Locally predicts mana regeneration toward <see cref="MaxMana"/>.</summary>

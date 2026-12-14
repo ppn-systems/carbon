@@ -69,6 +69,8 @@ public sealed partial class MultiplayerSession : IGameplayPacketTransport
         tcpSubs.Add(tcp.On<FurnaceStatus>(_furnace.OnStatus));
         tcpSubs.Add(tcp.On<ChestStatus>(_chest.OnStatus));
         tcpSubs.Add(tcp.On<BountyStatusSync>(_bounties.OnStatus));
+        tcpSubs.Add(tcp.On<CodexStatusSync>(_codex.OnStatus));
+        tcpSubs.Add(tcp.On<CodexProgressSync>(_codex.OnProgress));
         tcpSubs.Add(tcp.On<PlayerTradeInvite>(_playerTrade.OnInvite));
         tcpSubs.Add(tcp.On<PlayerTradeStatus>(_playerTrade.OnStatus));
         tcpSubs.Add(tcp.On<ChatMessage>(_chat.OnChatMessage));
@@ -225,6 +227,7 @@ public sealed partial class MultiplayerSession : IGameplayPacketTransport
                     }
 
                     this.RequestMissingChunkDeltasAround(rejoinPos);
+                    _ = _bounties.TryQuery();
                     _connection.ScheduleUdpReconnect(1.5f);
                 }
                 finally
@@ -276,13 +279,7 @@ public sealed partial class MultiplayerSession : IGameplayPacketTransport
         _visualOffset = Vector2.Zero;
         _selectedSlot = enter.SelectedHotbarSlot < 9 ? enter.SelectedHotbarSlot : (byte)0;
         this.ResetStaminaPrediction(enter.CurrentStamina);
-        Carbon.Progression.Config.ProgressionConfig? progression = _progression.Current;
-        _local.ApplyEnterWorld(
-            enter,
-            (level, prog) => (
-                progression?.GetUnspentStatPoints(level, prog) ?? 0,
-                CharacterProgressionPolicy.GetUnspentSkillPoints(level, prog)),
-            resetNeedsAndWallet);
+        _local.ApplyEnterWorld(enter, resetNeedsAndWallet);
         _remoteViewsDirty = true;
         _cachedRemoteViews = [];
         _lockedTargetNetworkId = 0UL;
@@ -297,8 +294,11 @@ public sealed partial class MultiplayerSession : IGameplayPacketTransport
     public int GetSkillUpgradeCost(byte currentRank, bool isPassive = false) => CharacterProgressionPolicy.GetUpgradeCost(currentRank, isPassive);
 
     /// <inheritdoc/>
-    public bool CanUpgradeSkill(SkillDefinition skill, byte currentRank, out int cost) =>
-        CharacterProgressionPolicy.CanUpgradeSkill(skill, currentRank, this.LocalPlayerLevel, this.LocalUnspentSkillPoints, out cost);
+    public bool CanUpgradeSkill(SkillDefinition skill, byte currentRank, out int cost)
+    {
+        cost = 0;
+        return false;
+    }
 
     private void ApplyReconnectedWorldState(CharacterEnterWorld enter)
     {
@@ -620,7 +620,7 @@ public sealed partial class MultiplayerSession : IGameplayPacketTransport
         {
             if (pkt.NetworkId == _localNetworkId)
             {
-                _local.Level = Math.Max((ushort)1, pkt.Level);
+                _local.Power = Math.Max(100UL, pkt.Power);
                 if (pkt.MaxHealth > 0f)
                 {
                     _local.MaxHealth = MathF.Max(1f, pkt.MaxHealth);
@@ -668,7 +668,7 @@ public sealed partial class MultiplayerSession : IGameplayPacketTransport
     {
         lock (_world.Gate)
         {
-            uint xpGain = _local.ApplyStatsSync(pkt);
+            ulong powerGain = _local.ApplyStatsSync(pkt);
             _stamina.SyncCurrent(pkt.CurrentStamina);
             this.SyncLocalPlayerCreativePhysicsLocked();
 
@@ -676,18 +676,16 @@ public sealed partial class MultiplayerSession : IGameplayPacketTransport
                 ? _world.Simulation.GetInterpolatedPosition(_localPlayer) + _visualOffset
                 : Vector2.Zero;
 
-            if (xpGain > 0U && _inventoryLoaded)
+            if (powerGain > 0UL && _inventoryLoaded)
             {
                 _combatEvents.Add(new CombatFeedbackEvent(
                     localPos + new Vector2(0f, -24f),
-                    xpGain,
+                    powerGain,
                     IsCritical: false,
                     IsHeal: true,
-                    Label: GameText.Format("hud.xp_gain", new TextArg("amount", xpGain)),
+                    Label: GameText.Format("hud.xp_gain", new TextArg("amount", Carbon.Desktop.Abstractions.Formatting.PowerNumberFormatter.FormatCompact(powerGain))),
                     IsExperience: true));
             }
-
-            // A level-up shows as the HUD's level banner (it watches LocalPlayerLevel), not as a combat number or a toast.
         }
     }
 
@@ -929,6 +927,11 @@ public sealed partial class MultiplayerSession : IGameplayPacketTransport
                 pkt.StatusEffectId,
                 pkt.DefenderNetworkId == _localNetworkId,
                 pkt.StatusEffectLevel));
+        }
+
+        if (pkt.IsKilled && pkt.AttackerNetworkId == _localNetworkId && _bounties.CurrentView.HasActiveContract)
+        {
+            _ = _bounties.TryQuery();
         }
     }
 

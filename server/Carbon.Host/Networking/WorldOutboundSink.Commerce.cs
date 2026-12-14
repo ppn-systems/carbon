@@ -54,6 +54,7 @@ internal sealed partial class WorldOutboundSink
             stock.Epoch,
             stock.SecondsUntilRestock,
             stock.CanRepair,
+            stock.Currency,
             columns,
             _traderStockColumns,
             _logger);
@@ -98,6 +99,7 @@ internal sealed partial class WorldOutboundSink
         long epoch,
         int secondsUntilRestock,
         bool canRepair,
+        byte currency,
         TraderStockColumns columns,
         TypedObjectPool<TraderStockColumns> pool,
         ILogger logger)
@@ -105,7 +107,7 @@ internal sealed partial class WorldOutboundSink
         try
         {
             using PacketScope<TraderStock> lease = PacketFactory<TraderStock>.Acquire();
-            PopulateTraderStock(lease.Value, traderNetworkId, kind, epoch, secondsUntilRestock, canRepair, columns);
+            PopulateTraderStock(lease.Value, traderNetworkId, kind, epoch, secondsUntilRestock, canRepair, currency, columns);
             try
             {
                 await SendStreamAsync(connection, lease.Value).ConfigureAwait(false);
@@ -135,6 +137,7 @@ internal sealed partial class WorldOutboundSink
         long epoch,
         int secondsUntilRestock,
         bool canRepair,
+        byte currency,
         TraderStockColumns columns)
     {
         pkt.TraderNetworkId = traderNetworkId;
@@ -148,6 +151,7 @@ internal sealed partial class WorldOutboundSink
         pkt.SellItemIds = columns.SellItemIds;
         pkt.SellPrices = columns.SellPrices;
         pkt.CanRepair = canRepair;
+        pkt.Currency = currency;
     }
 
     internal static void ClearTraderStockColumns(TraderStock pkt)

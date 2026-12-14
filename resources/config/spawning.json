@@ -61,23 +61,23 @@
       }
     ],
     "levelsPerUnitBeyond": 0.0005,
-    "maxLevel": 100
+    "maxLevel": 65535
   },
   "statCurves": {
     "hp": {
       "perLevel": 0.14,
       "exponent": 1.15,
-      "maxMultiplier": 40
+      "maxMultiplier": 1000000000
     },
     "damage": {
       "perLevel": 0.1,
       "exponent": 1.05,
-      "maxMultiplier": 25
+      "maxMultiplier": 1000000000
     },
     "armor": {
       "perLevel": 0.08,
       "exponent": 1.0,
-      "maxMultiplier": 10
+      "maxMultiplier": 1000000000
     },
     "speed": {
       "perLevel": 0.005,

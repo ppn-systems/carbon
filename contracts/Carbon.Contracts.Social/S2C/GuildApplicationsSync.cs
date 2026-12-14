@@ -21,9 +21,9 @@ public sealed partial class GuildApplicationsSync : PacketBase<GuildApplications
     [SerializeOrder(0)]
     public string[] ApplicantNames { get; set; } = [];
 
-    /// <summary>Applicant character levels.</summary>
+    /// <summary>Applicant combat Power (SM, ADR-080).</summary>
     [SerializeOrder(1)]
-    public ushort[] ApplicantLevels { get; set; } = [];
+    public ulong[] ApplicantPowers { get; set; } = [];
 
     /// <summary>Applicant class identifier bytes.</summary>
     [SerializeOrder(2)]

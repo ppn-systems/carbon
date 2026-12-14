@@ -203,7 +203,9 @@ internal sealed class FurnaceInteraction(IWorldSession session, HudOverlayRender
         float tile = _session.ChunkWorld.TileSize;
         Vector2 me = _session.LocalPlayerInterpolatedPosition;
         float reach = StationReach.StructureTiles + CloseSlackTiles;
-        return MathF.Abs((me.X / tile) - (tileX + 0.5f)) <= reach && MathF.Abs((me.Y / tile) - (tileY + 0.5f)) <= reach;
+        return MathF.Abs((me.X / tile) - (tileX + 0.5f)) <= reach &&
+               MathF.Abs((me.Y / tile) - (tileY + 0.5f)) <= reach &&
+               StationReach.CanReachTile(_session.ChunkWorld.Buildings, me, tile, tileX, tileY, (int)MathF.Ceiling(reach));
     }
 
     private bool TryFindNearestFurnace(out int x, out int y)
@@ -220,12 +222,18 @@ internal sealed class FurnaceInteraction(IWorldSession session, HudOverlayRender
         {
             for (int dx = -StationReach.StructureTiles; dx <= StationReach.StructureTiles; dx++)
             {
+                int wx = ptx + dx;
+                int wy = pty + dy;
                 int d = (dx * dx) + (dy * dy);
-                if (d < best && buildings.TryGetStructure(ptx + dx, pty + dy, out StructureTile st) && st.Type == StructureKind.Furnace && !st.IsDestroyed)
+                if (d < best &&
+                    buildings.TryGetStructure(wx, wy, out StructureTile st) &&
+                    st.Type == StructureKind.Furnace &&
+                    !st.IsDestroyed &&
+                    StationReach.CanReachTile(buildings, me, tile, wx, wy, StationReach.StructureTiles))
                 {
                     best = d;
-                    x = ptx + dx;
-                    y = pty + dy;
+                    x = wx;
+                    y = wy;
                 }
             }
         }

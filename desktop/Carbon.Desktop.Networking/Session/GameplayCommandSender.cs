@@ -131,13 +131,23 @@ internal sealed class GameplayCommandSender(IGameplayPacketTransport transport)
         await _transport.SendTcpAsync(p).ConfigureAwait(false);
     }
 
-    public async Task SendAllocatePointAsync(PointAllocationKind kind, ushort targetId, byte amount)
+    public async Task SendAllocatePointAsync(PointAllocationKind kind, ushort targetId, ushort amount)
     {
         using PacketScope<EntityAllocatePoint> lease = PacketFactory<EntityAllocatePoint>.Acquire();
         EntityAllocatePoint p = lease.Value;
         p.Kind = kind;
         p.TargetId = targetId;
         p.Amount = amount;
+        await _transport.SendTcpAsync(p).ConfigureAwait(false);
+    }
+
+    public async Task SendSkillTrainingAsync(ulong npcNetworkId, ushort skillId, SkillTrainingOp operation)
+    {
+        using PacketScope<SkillTrainingRequest> lease = PacketFactory<SkillTrainingRequest>.Acquire();
+        SkillTrainingRequest p = lease.Value;
+        p.NpcNetworkId = npcNetworkId;
+        p.SkillId = skillId;
+        p.Operation = operation;
         await _transport.SendTcpAsync(p).ConfigureAwait(false);
     }
 

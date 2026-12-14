@@ -63,7 +63,8 @@ public sealed record SkillDefinition(
     float CastLockSeconds = 0.50f,
     string[]? Tier2CleanseEffects = null,
     string? Tier3BonusEffectKey = null,
-    byte Tier3BonusEffectLevel = 1) : IDataDefinition<ushort>
+    byte Tier3BonusEffectLevel = 1,
+    byte TrainingTier = 1) : IDataDefinition<ushort>
 {
     /// <summary>Gets whether this skill is an always-on passive mastery (never assigned to the active hotbar).</summary>
     public bool IsPassive => this.EffectKind == SkillEffectKind.PassiveMastery;
@@ -88,9 +89,9 @@ public sealed record SkillDefinition(
         return false;
     }
 
-    /// <summary>Maps learned rank (<c>1..5</c>) to visual/mechanical evolution tier (<c>1</c>: Lv 1–2, <c>2</c>: Lv 3–4, <c>3</c>: Lv 5).</summary>
+    /// <summary>Maps learned rank (<c>1..7</c>) to visual/mechanical evolution tier (<c>1</c>: Lv 1–2, <c>2</c>: Lv 3–5, <c>3</c>: Lv 6–7).</summary>
     public static byte ResolveTier(byte rank) =>
-        rank >= 5 ? (byte)3 : (rank >= 3 ? (byte)2 : (byte)1);
+        rank >= 6 ? (byte)3 : (rank >= 3 ? (byte)2 : (byte)1);
 
     /// <summary>Evaluates rank-scaled combat, resource, projectile, and visual tier specs for <paramref name="rank"/>.</summary>
     public SkillSpec EvaluateRank(byte rank)

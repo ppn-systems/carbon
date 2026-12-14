@@ -29,18 +29,18 @@ internal sealed class LevelUpBannerWidget
     private readonly CachedText _title = new();
     private readonly CachedText _points = new();
     private float _remaining;
-    private ushort _level;
+    private byte _realmTier = 1;
+    private string _realmCode = "forsaken_stray";
     private bool _held;
 
     /// <summary>Gets whether the banner shows.</summary>
     public bool IsVisible => _remaining > 0f || _held;
 
-    /// <summary>Shows the banner for <paramref name="level"/>.</summary>
-    /// <param name="level">The new level.</param>
-    /// <param name="hold">Keep it on screen (screenshot previews).</param>
-    public void Show(ushort level, bool hold = false)
+    /// <summary>Shows the breakthrough banner for <paramref name="realmTier"/> and <paramref name="realmCode"/>.</summary>
+    public void Show(byte realmTier, string realmCode, bool hold = false)
     {
-        _level = level;
+        _realmTier = realmTier;
+        _realmCode = string.IsNullOrEmpty(realmCode) ? "forsaken_stray" : realmCode;
         _remaining = ShowSeconds;
         _held = hold;
     }
@@ -49,17 +49,15 @@ internal sealed class LevelUpBannerWidget
     public void Step(float frameDt) => _remaining = MathF.Max(0f, _remaining - MathF.Max(0f, frameDt));
 
     /// <summary>Gets the title line.</summary>
-    public string Title => _title.Format("hud.level_up", new TextArg("level", _level));
+    public string Title => _title.Format("hud.realm_breakthrough", new TextArg("realm", GameText.PowerRealmName(_realmCode)));
 
-    /// <summary>Gets the points line, or an empty string when nothing is left to spend.</summary>
-    public string PointsLine(ushort statPoints, ushort skillPoints) =>
-        statPoints == 0 && skillPoints == 0
-            ? string.Empty
-            : _points.Format(
-                "hud.level_up_points",
-                new TextArg("stats", statPoints),
-                new TextArg("skills", skillPoints),
-                new TextArg("key", GameText.Get(ControlBindings.Inventory.KeyLabel)));
+    /// <summary>Gets the subtitle hint line.</summary>
+    public string PointsLine(ushort statPoints, ushort skillPoints)
+    {
+        _ = statPoints;
+        _ = skillPoints;
+        return _points.Format("hud.realm_breakthrough_sub", new TextArg("key", GameText.Get(ControlBindings.Inventory.KeyLabel)));
+    }
 
     public void DrawSkin(SpriteBatch spriteBatch, NineSliceUiSkin skin, BitmapFont font, int viewportWidth, ushort statPoints, ushort skillPoints)
     {
@@ -86,7 +84,8 @@ internal sealed class LevelUpBannerWidget
         ColorRgba outline = WithAlpha(UiPalette.TextOutline, alpha);
         string points = this.PointsLine(statPoints, skillPoints);
         float titleH = points.Length == 0 ? box.Height : 38f;
-        NineSliceUiSkin.DrawCenteredText(spriteBatch, font, this.Title, new RectangleF(box.X, box.Y + 2f, box.Width, titleH), WithAlpha(UiPalette.TextWarm, alpha), outline, TitleScale);
+        ColorRgba accent = PowerRealmPalette.Accent(_realmTier);
+        NineSliceUiSkin.DrawCenteredText(spriteBatch, font, this.Title, new RectangleF(box.X, box.Y + 2f, box.Width, titleH), WithAlpha(accent, alpha), outline, TitleScale);
         if (points.Length > 0)
         {
             NineSliceUiSkin.DrawCenteredText(spriteBatch, font, points, new RectangleF(box.X, box.Y + 38f, box.Width, 22f), WithAlpha(UiPalette.TextPrimary, alpha), outline, 0.95f);
@@ -103,7 +102,7 @@ internal sealed class LevelUpBannerWidget
         float titleW = font.MeasureString(this.Title, TextLayoutOptions.Default, TitleScale).Width;
         float pointsW = font.MeasureString(this.PointsLine(statPoints, skillPoints), TextLayoutOptions.Default, 0.95f).Width;
         float width = MathF.Min(MathF.Max(titleW, pointsW) + (PadX * 2f), viewportWidth - 24f);
-        float height = statPoints == 0 && skillPoints == 0 ? 44f : Height;
+        float height = Height;
         return new RectangleF(MathF.Floor((viewportWidth - width) * 0.5f), Top, width, height);
     }
 }

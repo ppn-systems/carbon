@@ -14,9 +14,10 @@ namespace Carbon.Desktop.Abstractions.World.Bounties;
 /// <param name="RequiredCount">Required kills or delivered item count.</param>
 /// <param name="CurrentCount">Current kill or delivery progress.</param>
 /// <param name="RewardGold">Gold reward granted on claim.</param>
-/// <param name="RewardXp">Experience reward granted on claim.</param>
+/// <param name="RewardPotential">Power and Potential reward granted on claim (ADR-080).</param>
 /// <param name="RewardItemId">Bonus reward item id (0 if none).</param>
 /// <param name="RewardItemCount">Bonus reward item stack count.</param>
+/// <param name="RewardDiamonds">Diamond reward granted on claim (ADR-080).</param>
 public sealed record BountyContractView(
     byte SlotIndex,
     BountyObjectiveKind ObjectiveKind,
@@ -25,10 +26,17 @@ public sealed record BountyContractView(
     ushort RequiredCount,
     ushort CurrentCount,
     int RewardGold,
-    int RewardXp,
+    ulong RewardPotential,
     ushort RewardItemId,
-    ushort RewardItemCount)
+    ushort RewardItemCount,
+    int RewardDiamonds = 0)
 {
     /// <summary>Gets a value indicating whether the contract is ready to claim.</summary>
     public bool IsReadyToClaim => this.State == BountySlotState.Completed;
+
+    /// <summary>Gets the contract's rank tier.</summary>
+    public BountyTier Tier => BountyTierCatalog.ForSlot(this.SlotIndex).Tier;
+
+    /// <summary>Gets the contract's tier specification (count range, gold range, bonus rewards).</summary>
+    public BountyTierSpec TierSpec => BountyTierCatalog.ForSlot(this.SlotIndex);
 }

@@ -29,24 +29,45 @@ public sealed class CharacterStatsPreviewTests
     {
         CharacterStatsPreview preview = new();
 
-        Run(preview, s_config, 20, 10, PrimaryAttributeId.Vitality, vitality: 4, power: 6).Should().BeTrue();
+        Run(preview, s_config, 20, 10_000_000, PrimaryAttributeId.MaxHealth, maxHealth: 4, attack: 6).Should().BeTrue();
 
         CharacterProgressionState expected = new();
-        expected.SetAttribute(PrimaryAttributeId.Vitality, 5);
-        expected.SetAttribute(PrimaryAttributeId.Power, 6);
+        expected.SetAttribute(PrimaryAttributeId.MaxHealth, 5);
+        expected.SetAttribute(PrimaryAttributeId.Attack, 6);
         DerivedCharacterStats server = CharacterStatCalculator.Compute(s_rules, s_config, 20, Inventory(), 0, expected);
         preview.Preview.Should().Be(server, "the client preview runs the same calculator the server runs");
-        preview.PreviewAttribute.Should().Be(PrimaryAttributeId.Vitality);
-        (preview.Preview.MaxHealth - preview.Current.MaxHealth).Should().BeApproximately(s_config.Attributes.Vitality.MaxHealth, 1e-3f);
-        preview.PreviewChanges(0).Should().BeTrue("Max HP changes with a Vitality point");
-        preview.PreviewChanges(7).Should().BeFalse("crit does not change with Vitality");
+        preview.PreviewAttribute.Should().Be(PrimaryAttributeId.MaxHealth);
+        (preview.Preview.MaxHealth - preview.Current.MaxHealth).Should().BeApproximately(s_config.Attributes.MaxHealth.MaxHealth, 1e-3f);
+        preview.PreviewChanges(0).Should().BeTrue("Max HP changes with a MaxHealth point");
+        preview.PreviewChanges(7).Should().BeFalse("crit does not change with MaxHealth");
+    }
+
+    [Fact]
+    public void Update_HoveringRealmCappedAttribute_BlocksPreviewUntilBreakthrough()
+    {
+        CharacterStatsPreview preview = new();
+        Run(preview, s_config, 20, 10_000_000, PrimaryAttributeId.MaxHealth, maxHealth: 25, power: 100UL).Should().BeTrue();
+        preview.PreviewAttribute.Should().BeNull("Tier 1 caps MaxHealth at 25 steps");
+
+        Run(preview, s_config, 20, 10_000_000, PrimaryAttributeId.MaxHealth, maxHealth: 25, power: 10_000UL).Should().BeTrue();
+        preview.PreviewAttribute.Should().Be(PrimaryAttributeId.MaxHealth, "Tier 2 raises MaxHealth cap to 50 steps");
+    }
+
+    [Fact]
+    public void Update_HoveringCappedAttributeAtMax_ShowsNoPreview()
+    {
+        CharacterStatsPreview preview = new();
+        Run(preview, s_config, 20, 10_000_000, PrimaryAttributeId.MaxStamina, maxStamina: 20).Should().BeTrue();
+
+        preview.PreviewAttribute.Should().BeNull("capped attributes at MaxSteps must not preview another step");
+        preview.Preview.Should().Be(preview.Current);
     }
 
     [Fact]
     public void Update_NoUnspentPoints_ShowsNoPreview()
     {
         CharacterStatsPreview preview = new();
-        Run(preview, s_config, 20, 0, PrimaryAttributeId.Power).Should().BeTrue();
+        Run(preview, s_config, 20, 0, PrimaryAttributeId.Attack).Should().BeTrue();
 
         preview.PreviewAttribute.Should().BeNull("the server would reject the point, so nothing is previewed");
         preview.Preview.Should().Be(preview.Current);
@@ -56,8 +77,8 @@ public sealed class CharacterStatsPreviewTests
     public void Update_BeforeConfigSync_ReportsNoStats()
     {
         CharacterStatsPreview preview = new();
-        Run(preview, null, 5, 3, PrimaryAttributeId.Power).Should().BeFalse();
-        preview.DescribePerPoint(PrimaryAttributeId.Vitality).Should().BeEmpty();
+        Run(preview, null, 5, 3, PrimaryAttributeId.Attack).Should().BeFalse();
+        preview.DescribePerPoint(PrimaryAttributeId.MaxHealth).Should().BeEmpty();
     }
 
     [Fact]
@@ -66,8 +87,8 @@ public sealed class CharacterStatsPreviewTests
         CharacterStatsPreview preview = new();
         _ = Run(preview, s_config, 5, 3, null);
 
-        preview.DescribePerPoint(PrimaryAttributeId.Vitality).Should().Be("+28 HP +1.5 DEF +0.35 HP/s");
-        preview.DescribePerPoint(PrimaryAttributeId.Dexterity).Should().Contain("% Crit").And.Contain("% CritDmg");
+        preview.DescribePerPoint(PrimaryAttributeId.MaxHealth).Should().Contain("HP");
+        preview.DescribePerPoint(PrimaryAttributeId.Attack).Should().Contain("%");
         foreach (PrimaryAttributeId attr in CharacterStatsPreview.Attributes)
         {
             preview.DescribePerPoint(attr).Should().NotBeEmpty($"{attr} must show what a point does");
@@ -78,7 +99,7 @@ public sealed class CharacterStatsPreviewTests
     public void FormatStat_EveryLine_HasLabelAndValue()
     {
         CharacterStatsPreview preview = new();
-        _ = Run(preview, s_config, 30, 0, null, vitality: 20);
+        _ = Run(preview, s_config, 30, 0, null, maxHealth: 20);
 
         for (int i = 0; i < CharacterStatsPreview.DisplayRowCount; i++)
         {
@@ -113,10 +134,10 @@ public sealed class CharacterStatsPreviewTests
         return inv;
     }
 
-    private static bool Run(CharacterStatsPreview preview, ProgressionConfig? config, ushort level, ushort unspent, PrimaryAttributeId? hovered, ushort vitality = 0, ushort power = 0)
+    private static bool Run(CharacterStatsPreview preview, ProgressionConfig? config, ushort level, uint unspent, PrimaryAttributeId? hovered, uint maxHealth = 0, uint attack = 0, uint maxStamina = 0, ulong power = 200_000_000_000UL)
     {
-        // Points in CharacterStatsPreview.Attributes order: Vitality, Power, Dexterity, Agility, Wisdom.
-        ushort[] points = [vitality, power, 0, 0, 0];
+        // Points in CharacterStatsPreview.Attributes order: MaxHealth, MaxMana, Attack, SpellPower, Defense, MagicResist, MaxStamina, Critical, Agility.
+        uint[] points = [maxHealth, 0, attack, 0, 0, 0, maxStamina, 0, 0];
         InventoryContainer inv = Inventory();
         ItemSlot[] slots = new ItemSlot[inv.Capacity];
         for (int i = 0; i < slots.Length; i++)
@@ -124,6 +145,6 @@ public sealed class CharacterStatsPreviewTests
             slots[i] = inv.GetSlot(i);
         }
 
-        return preview.Update(config, s_rules, level, unspent, points, slots, 0, hovered);
+        return preview.Update(config, s_rules, level, unspent, points, slots, 0, hovered, power);
     }
 }

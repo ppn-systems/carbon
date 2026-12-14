@@ -20,9 +20,8 @@ namespace Carbon.Abstractions.World;
 /// <param name="TickRate">Configured simulation tick rate.</param>
 /// <param name="Look">Saved character look (ADR-042).</param>
 /// <param name="SelectedHotbarSlot">Persisted active hotbar slot index.</param>
-/// <param name="Level">Current character progression level.</param>
-/// <param name="Experience">Accumulated XP within the current level.</param>
-/// <param name="XpToNextLevel">XP required for the next level.</param>
+/// <param name="Power">Current character Power (SM, ADR-080).</param>
+/// <param name="Potential">Current spendable Potential (TN, ADR-080).</param>
 /// <param name="CurrentHealth">Authoritative health points.</param>
 /// <param name="MaxHealth">Derived maximum health points.</param>
 /// <param name="CurrentMana">Authoritative mana points.</param>
@@ -50,9 +49,8 @@ public readonly record struct EnterWorldOutcome(
     ushort TickRate,
     CharacterLook Look = default,
     byte SelectedHotbarSlot = 0,
-    ushort Level = 1,
-    uint Experience = 0U,
-    uint XpToNextLevel = 100U,
+    ulong Power = 100UL,
+    ulong Potential = 0UL,
     float CurrentHealth = 100f,
     float MaxHealth = 100f,
     float CurrentMana = 80f,

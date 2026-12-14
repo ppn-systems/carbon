@@ -16,8 +16,8 @@ namespace Carbon.Abstractions.Social;
 /// <param name="MemberCounts">Member count per guild.</param>
 /// <param name="OnlineCounts">Online count per guild.</param>
 /// <param name="MaxMembers">Max capacity per guild.</param>
-/// <param name="TotalLevels">Sum of member levels (power).</param>
-/// <param name="AverageLevels">Average member level.</param>
+/// <param name="TotalPowers">Sum of member powers.</param>
+/// <param name="AveragePowers">Average member power.</param>
 /// <param name="CreatedUnixSeconds">Founded Unix timestamp in seconds per guild.</param>
 /// <param name="Notices">Notice / MOTD per guild.</param>
 /// <param name="AppliedGuildTags">Tags of guilds the requester currently has a pending application for.</param>
@@ -33,8 +33,8 @@ public sealed record GuildDirectoryView(
     byte[] MemberCounts,
     byte[] OnlineCounts,
     byte[] MaxMembers,
-    uint[] TotalLevels,
-    ushort[] AverageLevels,
+    ulong[] TotalPowers,
+    ulong[] AveragePowers,
     long[] CreatedUnixSeconds,
     string[] Notices,
     string[] AppliedGuildTags);

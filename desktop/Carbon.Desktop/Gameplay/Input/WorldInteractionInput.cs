@@ -262,7 +262,12 @@ internal sealed class WorldInteractionInput
 
         if (input.InteractOrPickupPressed)
         {
-            _ = _interaction.TryInteract(_openForge, _openBountyBoard);
+            _ = _interaction.TryInteract(_openForge, _openBountyBoard, npcId =>
+            {
+                _hud.State.SkillMasterNpcNetworkId = npcId;
+                _hud.State.ShowSkillMasterModal = true;
+                return true;
+            });
         }
 
         if (input.HarvestPressed)

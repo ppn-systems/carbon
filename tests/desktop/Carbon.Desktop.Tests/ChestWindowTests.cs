@@ -12,6 +12,7 @@ using Carbon.Desktop.Tests.Fakes;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Items.Catalog;
 using Carbon.Items.Enchanting;
+using Carbon.Maps.Building;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Streaming;
@@ -133,6 +134,69 @@ public sealed class ChestWindowTests
             target.Kind.Should().Be(InteractionKind.Chest);
             target.TileX.Should().Be(12);
             target.TileY.Should().Be(8);
+        }
+        finally
+        {
+            await session.DisposeAsync().ConfigureAwait(true);
+        }
+    }
+
+    [Fact]
+    public async Task InteractionController_Refresh_BlocksIndoorChestFromOutsideHouse_AndAllowsInDoorwayOrInside()
+    {
+        RecordingWorldSession session = new() { World = new ChunkWorld2D(new ProceduralWorldGenerator(1337UL)) };
+        try
+        {
+            float tile = session.ChunkWorld.TileSize;
+            BuildingGrid buildings = session.ChunkWorld.Buildings;
+            s_structures.TryGet(StructureKind.WoodWall, out StructureDefinition wallDef).Should().BeTrue();
+            s_structures.TryGet(StructureKind.WoodDoor, out StructureDefinition doorDef).Should().BeTrue();
+            s_structures.TryGet(StructureKind.WoodChest, out StructureDefinition chestDef).Should().BeTrue();
+            StructureTile wall = wallDef.CreateTile();
+            StructureTile door = doorDef.CreateTile();
+            StructureTile chest = chestDef.CreateTile();
+
+            for (int x = 10; x <= 14; x++)
+            {
+                buildings.PlaceStructure(x, 10, in wall);
+                buildings.PlaceStructure(x, 14, in wall);
+            }
+
+            for (int y = 11; y <= 13; y++)
+            {
+                buildings.PlaceStructure(10, y, in wall);
+                buildings.PlaceStructure(14, y, in wall);
+            }
+
+            buildings.PlaceStructure(12, 14, in door);
+            buildings.PlaceStructure(12, 12, in chest);
+
+            InteractionController interaction = new(session);
+
+            // Behind west wall outside the house: chest is unreachable.
+            session.PlayerPosition = new Vector2(9.5f * tile, 12.5f * tile);
+            interaction.Refresh().Exists.Should().BeFalse();
+
+            // Outside front door (closed): door can be toggled, chest cannot be targeted.
+            session.PlayerPosition = new Vector2(12.5f * tile, 15.5f * tile);
+            InteractionTarget closedDoorOutside = interaction.Refresh();
+            closedDoorOutside.Kind.Should().Be(InteractionKind.OpenDoor);
+
+            // Even when the front door is open, standing outside the house still blocks targeting the chest inside.
+            buildings.SetDoorState(12, 14, DoorState.Open, out _).Should().BeTrue();
+            InteractionTarget openDoorOutside = interaction.Refresh();
+            openDoorOutside.Kind.Should().Be(InteractionKind.CloseDoor);
+
+            // Outside beside the south wall (beyond door prompt? No, chest is 3.5 tiles away -> still blocked).
+            session.PlayerPosition = new Vector2(11.5f * tile, 15.5f * tile);
+            interaction.Refresh().Kind.Should().NotBe(InteractionKind.Chest);
+
+            // Inside the room: chest is targeted.
+            session.PlayerPosition = new Vector2(12.5f * tile, 13.0f * tile);
+            InteractionTarget inside = interaction.Refresh();
+            inside.Kind.Should().Be(InteractionKind.Chest);
+            inside.TileX.Should().Be(12);
+            inside.TileY.Should().Be(12);
         }
         finally
         {

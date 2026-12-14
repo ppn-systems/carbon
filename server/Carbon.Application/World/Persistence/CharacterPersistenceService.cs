@@ -176,8 +176,8 @@ internal sealed class CharacterPersistenceService
         DateTimeOffset now = _time.GetUtcNow();
         return state.SourceCharacter with
         {
-            Level = state.Level,
-            Experience = state.Experience,
+            Power = state.Power,
+            Potential = state.Potential,
             PositionX = pos.X,
             PositionY = pos.Y,
             CurrentHealth = health.Current,

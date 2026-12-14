@@ -26,9 +26,9 @@ public sealed partial class FriendPresence : PacketBase<FriendPresence>, IPacket
     [SerializeOrder(1)]
     public bool Online { get; set; }
 
-    /// <summary>The friend's current character level (ADR-066).</summary>
+    /// <summary>The friend's current combat Power (SM, ADR-080).</summary>
     [SerializeOrder(2)]
-    public ushort Level { get; set; }
+    public ulong Power { get; set; }
 
     /// <summary>The friend's class identifier byte (ADR-066).</summary>
     [SerializeOrder(3)]

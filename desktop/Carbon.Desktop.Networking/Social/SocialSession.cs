@@ -105,7 +105,7 @@ public sealed class SocialSession(Func<TcpSession?> tcp) : ISocialSession
         ArgumentNullException.ThrowIfNull(pkt);
         string[] names = pkt.Names ?? [];
         byte[] online = pkt.Online ?? [];
-        ushort[] levels = pkt.Levels ?? [];
+        ulong[] powers = pkt.Powers ?? [];
         byte[] classIds = pkt.ClassIds ?? [];
         long[] lastOnline = pkt.LastOnlineUnixSeconds ?? [];
         FriendEntry[] friends = new FriendEntry[names.Length];
@@ -114,7 +114,7 @@ public sealed class SocialSession(Func<TcpSession?> tcp) : ISocialSession
             friends[i] = new FriendEntry(
                 names[i] ?? string.Empty,
                 i < online.Length && online[i] != 0,
-                i < levels.Length ? Math.Max((ushort)1, levels[i]) : (ushort)1,
+                i < powers.Length ? Math.Max(100UL, powers[i]) : 100UL,
                 i < classIds.Length ? classIds[i] : (byte)255,
                 i < lastOnline.Length ? lastOnline[i] : 0L);
         }
@@ -143,7 +143,7 @@ public sealed class SocialSession(Func<TcpSession?> tcp) : ISocialSession
                     f = f with
                     {
                         Online = pkt.Online,
-                        Level = pkt.Level > 0 ? pkt.Level : f.Level,
+                        Power = pkt.Power > 0UL ? pkt.Power : f.Power,
                         ClassId = pkt.ClassId,
                         LastOnlineUnixSeconds = pkt.Online ? 0L : pkt.LastOnlineUnixSeconds,
                     };
@@ -168,7 +168,7 @@ public sealed class SocialSession(Func<TcpSession?> tcp) : ISocialSession
         string[] names = pkt.MemberNames ?? [];
         byte[] ranks = pkt.MemberRanks ?? [];
         byte[] online = pkt.MemberOnline ?? [];
-        ushort[] levels = pkt.MemberLevels ?? [];
+        ulong[] powers = pkt.MemberPowers ?? [];
         byte[] classIds = pkt.MemberClassIds ?? [];
         long[] lastOnline = pkt.MemberLastOnlineUnixSeconds ?? [];
         GuildMemberEntry[] members = new GuildMemberEntry[names.Length];
@@ -179,7 +179,7 @@ public sealed class SocialSession(Func<TcpSession?> tcp) : ISocialSession
                 names[i] ?? string.Empty,
                 rank,
                 i < online.Length && online[i] != 0,
-                i < levels.Length ? Math.Max((ushort)1, levels[i]) : (ushort)1,
+                i < powers.Length ? Math.Max(100UL, powers[i]) : 100UL,
                 i < classIds.Length ? classIds[i] : (byte)255,
                 i < lastOnline.Length ? lastOnline[i] : 0L);
         }
@@ -239,8 +239,8 @@ public sealed class SocialSession(Func<TcpSession?> tcp) : ISocialSession
         byte[] members = pkt.MemberCounts ?? [];
         byte[] online = pkt.OnlineCounts ?? [];
         byte[] maxMembers = pkt.MaxMembers ?? [];
-        uint[] totalLevels = pkt.TotalLevels ?? [];
-        ushort[] avgLevels = pkt.AverageLevels ?? [];
+        ulong[] totalPowers = pkt.TotalPowers ?? [];
+        ulong[] avgPowers = pkt.AveragePowers ?? [];
         long[] created = pkt.CreatedUnixSeconds ?? [];
         string[] notices = pkt.Notices ?? [];
         string[] appliedRaw = pkt.AppliedGuildTags ?? [];
@@ -256,8 +256,8 @@ public sealed class SocialSession(Func<TcpSession?> tcp) : ISocialSession
                 i < members.Length ? members[i] : (byte)0,
                 i < online.Length ? online[i] : (byte)0,
                 i < maxMembers.Length ? maxMembers[i] : (byte)SocialLimits.MaxGuildMembers,
-                i < totalLevels.Length ? totalLevels[i] : 0U,
-                i < avgLevels.Length ? avgLevels[i] : (ushort)0,
+                i < totalPowers.Length ? totalPowers[i] : 0UL,
+                i < avgPowers.Length ? avgPowers[i] : 0UL,
                 i < created.Length ? created[i] : 0L,
                 i < notices.Length ? notices[i] ?? string.Empty : string.Empty);
         }
@@ -288,7 +288,7 @@ public sealed class SocialSession(Func<TcpSession?> tcp) : ISocialSession
     {
         ArgumentNullException.ThrowIfNull(pkt);
         string[] names = pkt.ApplicantNames ?? [];
-        ushort[] levels = pkt.ApplicantLevels ?? [];
+        ulong[] powers = pkt.ApplicantPowers ?? [];
         byte[] classIds = pkt.ApplicantClassIds ?? [];
         byte[] online = pkt.ApplicantOnline ?? [];
         long[] appliedAt = pkt.AppliedUnixSeconds ?? [];
@@ -297,7 +297,7 @@ public sealed class SocialSession(Func<TcpSession?> tcp) : ISocialSession
         {
             entries[i] = new GuildApplicationEntry(
                 names[i] ?? string.Empty,
-                i < levels.Length ? Math.Max((ushort)1, levels[i]) : (ushort)1,
+                i < powers.Length ? Math.Max(100UL, powers[i]) : 100UL,
                 i < classIds.Length ? classIds[i] : (byte)255,
                 i < online.Length && online[i] != 0,
                 i < appliedAt.Length ? appliedAt[i] : 0L);

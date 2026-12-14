@@ -20,7 +20,7 @@ namespace Carbon.Desktop.Abstractions.Social;
 /// <param name="GuildCreatedUnixSeconds">Unix timestamp in seconds when the guild was founded.</param>
 /// <param name="GuildNotice">Guild notice / MOTD text.</param>
 /// <param name="GuildLeaderboardRank">1-based global BXH rank, or <c>0</c>.</param>
-/// <param name="GuildTotalPower">Sum of member levels.</param>
+/// <param name="GuildTotalPower">Sum of member powers.</param>
 /// <param name="GuildApplications">Pending join applications (officers and leader).</param>
 /// <param name="BlockedPlayers">Server-synced blocked player names.</param>
 /// <param name="Directory">Latest guild directory / leaderboard page.</param>
@@ -35,7 +35,7 @@ public sealed record SocialSnapshot(
     long GuildCreatedUnixSeconds = 0L,
     string GuildNotice = "",
     ushort GuildLeaderboardRank = 0,
-    uint GuildTotalPower = 0U,
+    ulong GuildTotalPower = 0UL,
     IReadOnlyList<GuildApplicationEntry>? GuildApplications = null,
     IReadOnlyList<string>? BlockedPlayers = null,
     GuildDirectorySnapshot? Directory = null)
@@ -52,7 +52,7 @@ public sealed record SocialSnapshot(
         0L,
         string.Empty,
         0,
-        0U,
+        0UL,
         [],
         [],
         GuildDirectorySnapshot.Empty);

@@ -128,6 +128,7 @@ public static class Program
             Logger = logger,
             BuildPermissions = stores.BuildPermissions,
             BountyStore = stores.Bounties,
+            CodexStore = stores.Codex,
             Skills = gameData.Skills,
             Npcs = gameData.Npcs,
         });

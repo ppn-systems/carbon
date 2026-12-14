@@ -1,0 +1,20 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+
+namespace Carbon.Abstractions.Persistence;
+
+/// <summary>
+/// Persisted per-character Codex, Bestiary kills, and discovered biomes/items state (ADR-079).
+/// </summary>
+/// <param name="CharacterId">Character identifier.</param>
+/// <param name="KillsBlob">Compact little-endian pairs of <c>(ushort archetypeId, uint killCount)</c>.</param>
+/// <param name="DiscoveredBiomeMask">Bitmask of discovered <c>BiomeKind</c> values (<c>1u &lt;&lt; (byte)biome</c>).</param>
+/// <param name="DiscoveredItemsBlob">Compact little-endian <c>ushort</c> array of discovered item IDs.</param>
+/// <param name="UpdatedAtUtc">Last update timestamp in UTC.</param>
+public sealed record CharacterCodexRecord(
+    Guid CharacterId,
+    byte[] KillsBlob,
+    uint DiscoveredBiomeMask,
+    byte[] DiscoveredItemsBlob,
+    DateTimeOffset UpdatedAtUtc);

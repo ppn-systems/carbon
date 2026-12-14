@@ -97,7 +97,7 @@ internal static class ChatLineFormatter
         string a1 = line.Args.Length > 1 ? line.Args[1] : string.Empty;
         return line.NoticeKind switch
         {
-            SystemNoticeKind.LevelUp => GameText.Format("chat.notice.level_up", new TextArg("level", a0)),
+            SystemNoticeKind.LevelUp => GameText.Format("chat.notice.realm_breakthrough", new TextArg("realm", GameText.PowerRealmName(a0))),
             SystemNoticeKind.BossSpawned => GameText.Format("chat.notice.boss_spawned", new TextArg("monster", GameText.MonsterName(a0, a0))),
             SystemNoticeKind.Announcement => GameText.Format("chat.notice.announcement", new TextArg("text", a0)),
             SystemNoticeKind.PlayerNotFound => GameText.Format("chat.notice.player_not_found", new TextArg("name", a0)),
@@ -146,7 +146,13 @@ internal static class ChatLineFormatter
             SystemNoticeKind.GuildApplicationNotFound => GameText.Get("chat.notice.guild_application_not_found"),
             SystemNoticeKind.BountyAccepted => GameText.Get("chat.notice.bounty_accepted"),
             SystemNoticeKind.BountyReadyToClaim => GameText.Get("chat.notice.bounty_ready"),
-            SystemNoticeKind.BountyClaimed => GameText.Format("chat.notice.bounty_claimed", new TextArg("gold", a0), new TextArg("xp", a1)),
+            SystemNoticeKind.BountyClaimed => a0 switch
+            {
+                "diamond" => GameText.Format("chat.notice.bounty_claimed_diamond", new TextArg("amount", a1)),
+                "ticket" => GameText.Format("chat.notice.bounty_claimed_ticket", new TextArg("amount", a1)),
+                "gold" => GameText.Format("chat.notice.bounty_claimed", new TextArg("amount", a1)),
+                _ => GameText.Format("chat.notice.bounty_claimed", new TextArg("amount", a0)),
+            },
             SystemNoticeKind.None => string.Empty,
             _ => ((byte)line.NoticeKind).ToString(CultureInfo.InvariantCulture),
         };

@@ -2419,7 +2419,8 @@
         { "item": "bone_dust", "weight": 22, "min": 2, "max": 5, "minLevel": 1 },
         { "item": "small_health_potion", "weight": 16, "min": 2, "max": 4, "minLevel": 1 },
         { "item": "forge_ward_scroll", "weight": 14, "min": 1, "max": 2, "minLevel": 1 },
-        { "item": "rough_gem", "weight": 18, "min": 1, "max": 3, "minLevel": 1 }
+        { "item": "rough_gem", "weight": 18, "min": 1, "max": 3, "minLevel": 1 },
+        { "item": "lucky_spin_ticket", "weight": 8, "min": 1, "max": 1, "minLevel": 1 }
       ]
     }
   ]

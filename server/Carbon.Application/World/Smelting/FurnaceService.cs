@@ -473,9 +473,7 @@ internal sealed class FurnaceService : IWorldSmeltingService
         }
 
         Vector2 position = _simulation.Entities.GetTransform(state.Entity).Position;
-        int playerTileX = (int)MathF.Floor(position.X / _tileSize);
-        int playerTileY = (int)MathF.Floor(position.Y / _tileSize);
-        if (Math.Abs(playerTileX - tileX) > StationReach.StructureTiles || Math.Abs(playerTileY - tileY) > StationReach.StructureTiles)
+        if (!StationReach.CanReachTile(_chunkWorld.Buildings, position, _tileSize, tileX, tileY, StationReach.StructureTiles))
         {
             return OpStatus.OutOfRange;
         }

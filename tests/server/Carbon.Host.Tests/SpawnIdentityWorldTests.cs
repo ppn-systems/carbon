@@ -32,8 +32,8 @@ public sealed class SpawnIdentityWorldTests
             Substitute.For<ICharacterStore>(),
             sink,
             entropy: TestGameplayEntropy.Create(1337UL));
-        CharacterRecord first = CreateHero(world, "Ayla", level: 7);
-        CharacterRecord second = CreateHero(world, "Brann", level: 3) with { PositionX = first.PositionX + 40f };
+        CharacterRecord first = CreateHero(world, "Ayla", power: 7_000UL);
+        CharacterRecord second = CreateHero(world, "Brann", power: 3_000UL) with { PositionX = first.PositionX + 40f };
 
         EnterWorldOutcome firstEnter = world.TryEnterWorld(1UL, first);
         EnterWorldOutcome secondEnter = world.TryEnterWorld(2UL, second);
@@ -42,15 +42,15 @@ public sealed class SpawnIdentityWorldTests
         EntitySpawnSnapshot seenByFirst = sink.Spawns.Single(s => s.ConnectionId == 1UL && s.Snapshot.NetworkId == secondEnter.PlayerNetworkId).Snapshot;
         seenByFirst.Kind.Should().Be(EntityKind.Player);
         seenByFirst.Name.Should().Be("Brann");
-        seenByFirst.Level.Should().Be(3);
+        seenByFirst.Power.Should().Be(3_000UL);
         seenByFirst.Look.Should().Be(second.Look);
         seenByFirst.EquippedWeaponId.Should().Be((ushort)StarterGameCatalog.WoodAxe, "the starter loadout holds the axe in the first hotbar slot");
         EntitySpawnSnapshot seenBySecond = sink.Spawns.Single(s => s.ConnectionId == 2UL && s.Snapshot.NetworkId == firstEnter.PlayerNetworkId).Snapshot;
         seenBySecond.Name.Should().Be("Ayla");
-        seenBySecond.Level.Should().Be(7);
+        seenBySecond.Power.Should().Be(7_000UL);
     }
 
-    private static CharacterRecord CreateHero(AuthoritativeWorld world, string name, ushort level)
+    private static CharacterRecord CreateHero(AuthoritativeWorld world, string name, ulong power)
     {
         InventoryContainer inv = new(PlayerInventoryLayout.TotalCapacity);
         StarterGameCatalog.GrantStarterLoadout(inv);
@@ -58,7 +58,7 @@ public sealed class SpawnIdentityWorldTests
             Guid.NewGuid(),
             Guid.NewGuid(),
             name,
-            Level: level,
+            Power: power,
             Look: TestLooks.Human,
             PositionX: world.DefaultSpawnWorldPosition.X,
             PositionY: world.DefaultSpawnWorldPosition.Y,

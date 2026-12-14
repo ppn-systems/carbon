@@ -199,12 +199,12 @@ public sealed class CreativeModeServerTests
 
         // Demolish in 1 click with zero drops added to inventory; second demolish fails because tile is now empty.
         int bagCountBefore = CountAllItems(player!.Inventory);
-        uint xpBefore = player.Experience;
+        ulong potentialBefore = player.Potential;
         WorldMutationOutcome demolishRes = world.TryDemolishStructure(connId, buildX, buildY);
         demolishRes.Status.Should().Be(OpStatus.Ok);
         world.TryDemolishStructure(connId, buildX, buildY).Status.Should().NotBe(OpStatus.Ok);
         CountAllItems(player.Inventory).Should().Be(bagCountBefore);
-        player.Experience.Should().Be(xpBefore);
+        player.Potential.Should().Be(potentialBefore);
     }
 
     [Fact]

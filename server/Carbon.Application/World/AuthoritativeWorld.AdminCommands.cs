@@ -70,7 +70,7 @@ public sealed partial class AuthoritativeWorld
         {
             if (_players.TryGetByConnection(connectionId, out PlayerState? player))
             {
-                playerLevel = player.Level;
+                playerLevel = (ushort)_progressionService.Config.GetEquivalentStage(player.Power);
                 return true;
             }
         }
@@ -280,8 +280,8 @@ public sealed partial class AuthoritativeWorld
         public void SetPlayerCreativeModeLocked(PlayerState target, bool creative) =>
             world.SetPlayerCreativeModeLocked(target, creative);
 
-        public void GrantExperienceLocked(PlayerState target, uint amount) =>
-            world.GrantExperienceLocked(target, amount, out _);
+        public void GrantPowerAndPotentialLocked(PlayerState target, ulong amount) =>
+            world.GrantPowerAndPotentialLocked(target, amount);
 
         public void StageLevelChangeLocked(PlayerState state) =>
             world.StageLevelChangeLocked(state);

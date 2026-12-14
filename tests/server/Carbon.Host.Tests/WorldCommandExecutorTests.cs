@@ -219,8 +219,11 @@ public sealed class WorldCommandExecutorTests
 
         public bool Frozen { get; set; }
 
-        public OpStatus TryAllocateCharacterPoint(ulong connectionId, PointAllocationKind kind, ushort targetId, byte amount) =>
+        public OpStatus TryAllocateCharacterPoint(ulong connectionId, PointAllocationKind kind, ushort targetId, ushort amount) =>
             this.Slot($"AllocateCharacterPoint {connectionId} {kind} {targetId} {amount}");
+
+        public OpStatus TrySkillTraining(ulong connectionId, ulong npcNetworkId, ushort skillId, SkillTrainingOp operation) =>
+            this.Slot($"SkillTraining {connectionId} {npcNetworkId} {skillId} {operation}");
 
         public OpStatus TryEquipSkillSlot(ulong connectionId, byte barSlotIndex, ushort skillId) =>
             this.Slot($"EquipSkillSlot {connectionId} {barSlotIndex} {skillId}");

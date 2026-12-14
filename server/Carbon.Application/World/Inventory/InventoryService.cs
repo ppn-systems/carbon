@@ -161,7 +161,7 @@ internal sealed class InventoryService
 
         ItemRules rules = _itemRules();
         GameEconomy? economy = _economy();
-        CraftContext context = new(recipe.Station, state.Level, state.Level);
+        CraftContext context = new(recipe.Station, ushort.MaxValue, ushort.MaxValue);
         int bagLimit = Math.Min(PlayerInventoryLayout.BagLimit, state.Inventory.Capacity);
         modified.Clear();
         ReadOnlySpan<ItemSlot> beforeSlots = state.Inventory.Slots;
@@ -213,7 +213,7 @@ internal sealed class InventoryService
 
         return command.Kind switch
         {
-            InventorySlotCommandKind.Move => InventorySlotRules.Move(_itemRules(), state.Inventory, command.SlotA, command.SlotB, state.IsCreative ? ushort.MaxValue : state.Level, modified),
+            InventorySlotCommandKind.Move => InventorySlotRules.Move(_itemRules(), state.Inventory, command.SlotA, command.SlotB, ushort.MaxValue, modified),
             InventorySlotCommandKind.Drop => this.Drop(state, command.SlotA, command.Quantity, playerPos, modified),
             InventorySlotCommandKind.Split => InventorySlotRules.Split(_itemRules(), state.Inventory, command.SlotA, command.SlotB, command.Quantity, modified),
             InventorySlotCommandKind.Destroy => InventorySlotRules.Destroy(state.Inventory, command.SlotA, command.Quantity, modified),

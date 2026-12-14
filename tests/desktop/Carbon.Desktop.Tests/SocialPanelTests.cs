@@ -29,13 +29,13 @@ public sealed class SocialPanelTests
         session.Snapshot.Friends.Should().Equal(new FriendEntry("Bob", true), new FriendEntry("Ann", false), new FriendEntry("Zed", false));
         int revision = session.Snapshot.Revision;
 
-        using FriendPresence presence = new() { Name = "zed", Online = true, Level = 14, ClassId = 255 };
+        using FriendPresence presence = new() { Name = "zed", Online = true, Power = 14_000UL, ClassId = 255 };
         session.OnFriendPresence(presence);
 
         session.Snapshot.Revision.Should().BeGreaterThan(revision);
         session.Snapshot.FriendsOnline.Should().Be(2);
         session.Snapshot.Friends[0].Should().Be(new FriendEntry("Bob", true));
-        session.Snapshot.Friends[1].Should().Be(new FriendEntry("Zed", true, 14, 255, 0L));
+        session.Snapshot.Friends[1].Should().Be(new FriendEntry("Zed", true, 14_000UL, 255, 0L));
     }
 
     [Fact]
@@ -59,8 +59,8 @@ public sealed class SocialPanelTests
             MemberCounts = [12],
             OnlineCounts = [5],
             MaxMembers = [50],
-            TotalLevels = [420U],
-            AverageLevels = [35],
+            TotalPowers = [420_000UL],
+            AveragePowers = [35_000UL],
             CreatedUnixSeconds = [1_764_000_000L],
             Notices = ["Welcome"],
             AppliedGuildTags = ["RL"],
@@ -73,7 +73,7 @@ public sealed class SocialPanelTests
         using GuildApplicationsSync apps = new()
         {
             ApplicantNames = ["Cid"],
-            ApplicantLevels = [22],
+            ApplicantPowers = [22_000UL],
             ApplicantClassIds = [1],
             ApplicantOnline = [1],
             AppliedUnixSeconds = [1_765_000_500L],

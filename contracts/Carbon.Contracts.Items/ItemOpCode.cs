@@ -163,4 +163,12 @@ public static class ItemOpCode
 
     /// <summary>S2C: the player's daily bounty board contracts and progress.</summary>
     public const ushort BountyStatus = 0x40E4;
+
+    // ── Codex (0x40EC–0x40ED, ADR-079) ─────────────────────────────────────
+
+    /// <summary>S2C: full character codex and unlocked Tier-3 drops snapshot.</summary>
+    public const ushort CodexStatus = 0x40EC;
+
+    /// <summary>S2C: live progress delta (kill, biome, or item discovery) and Tier-3 drops when unlocked.</summary>
+    public const ushort CodexProgress = 0x40ED;
 }

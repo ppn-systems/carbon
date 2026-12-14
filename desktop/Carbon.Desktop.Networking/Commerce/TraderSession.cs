@@ -141,7 +141,8 @@ public sealed class TraderSession(Func<TcpSession?> tcp, Action<string> notify) 
             [.. pkt.Remaining.Span],
             [.. pkt.SellItemIds.Span],
             [.. pkt.SellPrices.Span],
-            pkt.CanRepair);
+            pkt.CanRepair,
+            pkt.Currency == 2);
         Volatile.Write(ref _activeTrader, view);
     }
 

@@ -45,6 +45,7 @@ internal sealed class RemoteEntityState
     public ushort EquippedFeetId { get; set; }
     public ushort EquippedWeaponId { get; set; }
     public ushort Level { get; set; } = 1;
+    public ulong Power { get; set; } = 100UL;
     public int LootCount { get; init; }
     public byte WeaponUpgradeLevel { get; set; }
 
@@ -111,6 +112,7 @@ internal sealed class RemoteEntityState
         EquippedFeetId = pkt.EquippedFeetId,
         EquippedWeaponId = pkt.EquippedWeaponId,
         Level = Math.Max((ushort)1, pkt.Level),
+        Power = Math.Max(100UL, pkt.Power),
         LootCount = pkt.LootCount,
         WeaponUpgradeLevel = pkt.WeaponUpgradeLevel,
         WeaponEnchantLines = pkt.WeaponEnchantLines,
@@ -133,7 +135,7 @@ internal sealed class RemoteEntityState
         this.WeaponUpgradeLevel = pkt.WeaponUpgradeLevel;
         this.WeaponEnchantLines = pkt.WeaponEnchantLines;
         this.ArmorFx = ArmorFxOf(pkt.HeadUpgradeLevel, pkt.HeadEnchantGlow, pkt.ChestUpgradeLevel, pkt.ChestEnchantGlow, pkt.LegsUpgradeLevel, pkt.LegsEnchantGlow, pkt.FeetUpgradeLevel, pkt.FeetEnchantGlow);
-        this.Level = Math.Max((ushort)1, pkt.Level);
+        this.Power = Math.Max(100UL, pkt.Power);
         if (pkt.MaxHealth > 0f)
         {
             this.MaxHealth = MathF.Max(1f, pkt.MaxHealth);

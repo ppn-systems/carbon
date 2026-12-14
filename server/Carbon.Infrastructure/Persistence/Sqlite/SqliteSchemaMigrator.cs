@@ -38,7 +38,7 @@ public sealed class SqliteSchemaMigrator : ISchemaMigrator
             id                   TEXT    PRIMARY KEY,
             account_id           TEXT    NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
             name                 TEXT    NOT NULL UNIQUE,
-            level                INTEGER NOT NULL DEFAULT 1,
+            power                INTEGER NOT NULL DEFAULT 100,
             appearance           BLOB    NOT NULL DEFAULT X'',
             position_x           REAL    NOT NULL,
             position_y           REAL    NOT NULL,
@@ -47,7 +47,7 @@ public sealed class SqliteSchemaMigrator : ISchemaMigrator
             selected_hotbar_slot INTEGER NOT NULL DEFAULT 0,
             inventory_blob       BLOB    NOT NULL,
             updated_at_utc       INTEGER NOT NULL,
-            experience           INTEGER NOT NULL DEFAULT 0,
+            potential            INTEGER NOT NULL DEFAULT 0,
             current_mana         REAL    NOT NULL DEFAULT 80.0,
             max_mana             REAL    NOT NULL DEFAULT 80.0,
             current_stamina      REAL    NOT NULL DEFAULT 100.0,
@@ -302,6 +302,22 @@ public sealed class SqliteSchemaMigrator : ISchemaMigrator
                 PRIMARY KEY (character_id, day_number, slot_index)
             );
             CREATE INDEX IF NOT EXISTS ix_character_bounties_char_day ON character_bounties (character_id, day_number);
+            """,
+            ct).ConfigureAwait(false);
+
+        // ADR-079: Per-character Codex, Bestiary kills, discovered biomes/items, and Cosmetic Wardrobe.
+        await ApplyDdlMigrationAsync(
+            conn,
+            tx,
+            "0033_character_codex",
+            """
+            CREATE TABLE IF NOT EXISTS character_codex (
+                character_id          TEXT    NOT NULL PRIMARY KEY,
+                kills_blob            BLOB    NOT NULL,
+                discovered_biome_mask INTEGER NOT NULL DEFAULT 0,
+                discovered_items_blob BLOB    NOT NULL,
+                updated_at_utc        INTEGER NOT NULL
+            );
             """,
             ct).ConfigureAwait(false);
 

@@ -80,7 +80,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
     private readonly ModPackIconCache _modIconCache = new();
     private readonly LevelUpBannerWidget _levelUp = new();
     private readonly WorldEventBannerWidget _worldEventBanner = new();
-    private ushort _lastSeenLevel;
+    private byte _lastSeenRealmTier;
     private readonly StatusEffectStripWidget _statusStrip = new();
     private readonly InteractionPromptWidget _interactionPrompt = new();
     private readonly DamageVignetteWidget _vignette = new();
@@ -355,11 +355,12 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
     /// <param name="tone">How the toast reads (its colours and how long it stays).</param>
     public void PushNotification(string message, NoticeTone tone = NoticeTone.Info) => _toasts.Push(message, tone);
 
-    /// <summary>Holds the level-up banner on screen for the current level (screenshot previews).</summary>
+    /// <summary>Holds the realm breakthrough banner on screen for the current realm (screenshot previews).</summary>
     public void PreviewLevelUp(IWorldReadModel world)
     {
         ArgumentNullException.ThrowIfNull(world);
-        _levelUp.Show(world.LocalPlayerLevel, hold: true);
+        Carbon.Progression.Config.PowerRealmTierConfig? realm = world.Progression?.Current?.PowerRealms.Resolve(world.LocalPlayerPower);
+        _levelUp.Show(realm?.Tier ?? 1, realm?.Code ?? "forsaken_stray", hold: true);
     }
 
     /// <summary>Gets the server link state the banner shows (the preview's, else the session's as of the last <see cref="Update"/>).</summary>
@@ -704,7 +705,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
 
                 break;
             case HudElement.LevelUpBanner:
-                _levelUp.DrawSkin(spriteBatch, _resources.UiSkin, f.Font, f.ViewportWidth, f.World.LocalUnspentStatPoints, f.World.LocalUnspentSkillPoints);
+                _levelUp.DrawSkin(spriteBatch, _resources.UiSkin, f.Font, f.ViewportWidth, 0, 0);
                 break;
             case HudElement.WorldEventBanner:
                 _worldEventBanner.DrawSkin(spriteBatch, _resources.UiSkin, f.Font, f.ViewportWidth);
@@ -806,10 +807,12 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
                 _modSyncBanner.DrawGeometry(_resources.GeometryBatch, f.Font, f.ViewportWidth);
                 break;
             case HudElement.LevelUpBanner:
+            case HudElement.BountyTracker:
+                _bountyTracker.DrawGeometry(_resources.GeometryBatch, f.World, f.ViewportWidth, this.GetBountyTrackerTop(f.ViewportWidth));
+                break;
             case HudElement.WorldEventBanner:
             case HudElement.DeathScreen:
             case HudElement.InteractPrompt:
-            case HudElement.BountyTracker:
             default:
                 break;
         }
@@ -825,7 +828,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
             case HudElement.PlayerTargetFrame:
                 if (!_state.IsSingleplayer)
                 {
-                    PlayerTargetWidget.DrawText(spriteBatch, _resources.UiSkin, f.Fonts.Ui, _playerTargets.AsSpan(0, _playerTargetCount), f.BackgroundMouse, _state.PlayerTargetActions);
+                    PlayerTargetWidget.DrawText(spriteBatch, _resources.UiSkin, f.Fonts.Ui, _playerTargets.AsSpan(0, _playerTargetCount), f.BackgroundMouse, _state.PlayerTargetActions, f.World.Progression?.Current, this.Settings.ShowRealmTitles);
                 }
 
                 break;
@@ -892,7 +895,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
                 _oxygenBar.DrawText(spriteBatch, f.Fonts.Ui, in breath, f.ViewportWidth, f.ViewportHeight);
                 break;
             case HudElement.LevelUpBanner:
-                _levelUp.DrawText(spriteBatch, f.Font, f.ViewportWidth, f.World.LocalUnspentStatPoints, f.World.LocalUnspentSkillPoints);
+                _levelUp.DrawText(spriteBatch, f.Font, f.ViewportWidth, 0, 0);
                 break;
             case HudElement.WorldEventBanner:
                 _worldEventBanner.DrawText(spriteBatch, f.Font, f.ViewportWidth);
@@ -945,14 +948,17 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
 
     private void StepLevelUpBanner(IWorldReadModel world, float frameDt)
     {
-        ushort level = world.LocalPlayerLevel;
-        if (_lastSeenLevel != 0 && level > _lastSeenLevel)
+        if (world.Progression?.Current?.PowerRealms.Resolve(world.LocalPlayerPower) is { } realm)
         {
-            _levelUp.Show(level);
+            if (_lastSeenRealmTier != 0 && realm.Tier > _lastSeenRealmTier)
+            {
+                _levelUp.Show(realm.Tier, realm.Code);
+            }
+
+            _lastSeenRealmTier = realm.Tier;
         }
 
         _levelUp.Step(frameDt);
-        _lastSeenLevel = level;
     }
 
     /// <summary>Keeps the skill bar under the minimap/clock column and the status strip (<see cref="HudLayout"/>); always returns <see langword="true"/>.</summary>

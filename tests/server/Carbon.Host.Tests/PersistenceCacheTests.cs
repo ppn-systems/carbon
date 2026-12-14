@@ -121,7 +121,7 @@ public sealed class PersistenceCacheTests
         Guid accountId = Guid.NewGuid();
         Guid charId = Guid.NewGuid();
         CharacterRecord initial = new(charId, accountId, "Mage", 1, default, 0, 0, 80f, 80f, 0, [], s_fixedUtc);
-        CharacterRecord updated = initial with { Level = 2 };
+        CharacterRecord updated = initial with { Power = 2_000UL };
 
         RecordingCharacterStore inner = new([]);
         using PersistenceMemoryCache cache = new();
@@ -148,7 +148,7 @@ public sealed class PersistenceCacheTests
         _ = inner.FindByIdCalls.Should().Be(0);
 
         IReadOnlyList<CharacterRecord> rosterAfterSave = await store.ListByAccountAsync(accountId);
-        _ = rosterAfterSave.Should().ContainSingle().Which.Level.Should().Be(2);
+        _ = rosterAfterSave.Should().ContainSingle().Which.Power.Should().Be(2_000UL);
         _ = inner.ListByAccountCalls.Should().Be(3);
     }
 
@@ -324,7 +324,7 @@ public sealed class PersistenceCacheTests
         Guid accountId = Guid.NewGuid();
         Guid charId = Guid.NewGuid();
         CharacterRecord stale = new(charId, accountId, "Knight", 1, default, 0f, 0f, 100f, 100f, 0, [], s_fixedUtc);
-        CharacterRecord updated = stale with { Level = 9 };
+        CharacterRecord updated = stale with { Power = 9_000UL };
         TaskCompletionSource<CharacterRecord?> findGate = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
         GatedCharacterStore inner = new(findGate.Task);

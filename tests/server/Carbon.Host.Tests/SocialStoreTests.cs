@@ -84,7 +84,7 @@ public sealed class SocialStoreTests
             await using SqliteCommand insertChar = rawConn.CreateCommand();
             insertChar.CommandText = """
                 INSERT INTO characters (
-                    id, account_id, name, level, appearance, position_x, position_y,
+                    id, account_id, name, power, appearance, position_x, position_y,
                     current_health, max_health, selected_hotbar_slot, inventory_blob, updated_at_utc,
                     class_id, last_online_utc)
                 VALUES (@id, @acc, @name, @lv, X'0102', 0, 0, 100, 100, 0, X'', 0, @cls, @last);
@@ -92,14 +92,14 @@ public sealed class SocialStoreTests
             _ = insertChar.Parameters.AddWithValue("@id", dave.ToString("D"));
             _ = insertChar.Parameters.AddWithValue("@acc", acc.ToString("D"));
             _ = insertChar.Parameters.AddWithValue("@name", "Dave");
-            _ = insertChar.Parameters.AddWithValue("@lv", 37);
+            _ = insertChar.Parameters.AddWithValue("@lv", 3_700);
             _ = insertChar.Parameters.AddWithValue("@cls", 2);
             _ = insertChar.Parameters.AddWithValue("@last", 1_765_000_000_000L);
             _ = await insertChar.ExecuteNonQueryAsync().ConfigureAwait(true);
 
             await store.AddFriendshipAsync(new FriendRecord(cid, "Cid"), new FriendRecord(dave, "Dave")).ConfigureAwait(true);
             FriendRecord joinedFriend = (await store.LoadFriendsAsync(cid).ConfigureAwait(true)).Should().ContainSingle(f => f.FriendName == "Dave").Subject;
-            joinedFriend.Level.Should().Be(37);
+            joinedFriend.Power.Should().Be(3_700UL);
             joinedFriend.ClassId.Should().Be(2);
             joinedFriend.LastOnlineUnixSeconds.Should().Be(1_765_000_000L);
         }

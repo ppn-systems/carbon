@@ -222,7 +222,7 @@ public sealed class PlayerTradeClientTests
             keys.Should().Contain(PlayerTradeInteraction.ResultKey(result));
         }
 
-        keys.Should().Contain(["player_trade.icon.trade", "player_trade.icon.whisper", "player_trade.icon.friend", "player_trade.icon.guild", "player_trade.level", "player_trade.request_sent"]);
+        keys.Should().Contain(["player_trade.icon.trade", "player_trade.icon.whisper", "player_trade.icon.friend", "player_trade.icon.guild", "player_trade.request_sent"]);
     }
 
     private static bool Overlaps(RectangleF a, RectangleF b) =>

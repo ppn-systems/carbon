@@ -5,45 +5,46 @@ using Carbon.Progression.Config;
 namespace Carbon.Application.World.Actors;
 
 /// <summary>
-/// Immutable per-monster base XP conservation state guaranteeing that proportional per-hit XP plus any final
-/// killing blow never exceeds <see cref="TotalReward"/> in base points (DDD / zero-allocation value object).
+/// Immutable per-monster base SM/TN reward conservation state guaranteeing that proportional per-hit rewards plus any
+/// final killing blow never exceed <see cref="TotalReward"/> in base points (DDD / zero-allocation value object, ADR-080).
 /// </summary>
 internal readonly record struct ExperiencePoolState(
-    uint TotalReward,
-    uint GrantedBase,
+    ulong TotalReward,
+    ulong GrantedBase,
     float PendingFraction)
 {
-    /// <summary>Gets whether any ungranted base experience remains in the monster pool.</summary>
+    /// <summary>Gets whether any ungranted base reward remains in the monster pool.</summary>
     internal bool HasRemaining => this.TotalReward > this.GrantedBase;
 
-    /// <summary>Gets the ungranted base experience remaining in the pool.</summary>
-    internal uint RemainingBase => this.TotalReward > this.GrantedBase ? this.TotalReward - this.GrantedBase : 0U;
+    /// <summary>Gets the ungranted base reward remaining in the pool.</summary>
+    internal ulong RemainingBase => this.TotalReward > this.GrantedBase ? this.TotalReward - this.GrantedBase : 0UL;
 
     /// <summary>
-    /// Allocates proportional experience for one damaging hit (or lethal blow) and returns the updated pool state.
+    /// Allocates proportional SM/TN reward for one damaging hit (or lethal blow) and returns the updated pool state.
     /// </summary>
     internal ExperiencePoolState GrantHit(
         ProgressionConfig config,
         float monsterMaxHealth,
         ushort monsterLevel,
-        ushort attackerLevel,
+        ulong attackerPower,
         float effectiveDamage,
         bool isKilled,
-        out uint scaledXp)
+        out ulong scaledReward)
     {
         if (!this.HasRemaining)
         {
-            scaledXp = 0U;
+            scaledReward = 0UL;
             return this;
         }
 
-        uint granted = this.GrantedBase;
+        ulong granted = this.GrantedBase;
         float pending = this.PendingFraction;
-        scaledXp = config.ComputeHitExperience(
+        int attackerStage = config.GetEquivalentStage(attackerPower);
+        scaledReward = config.ComputeHitReward(
             this.TotalReward,
             monsterMaxHealth,
             monsterLevel,
-            attackerLevel,
+            attackerStage,
             effectiveDamage,
             isKilled,
             ref granted,
@@ -57,17 +58,18 @@ internal readonly record struct ExperiencePoolState(
     internal ExperiencePoolState DrainRemaining(
         ProgressionConfig config,
         ushort monsterLevel,
-        ushort attackerLevel,
-        out uint scaledXp)
+        ulong attackerPower,
+        out ulong scaledReward)
     {
-        uint remaining = this.RemainingBase;
-        if (remaining == 0U)
+        ulong remaining = this.RemainingBase;
+        if (remaining == 0UL)
         {
-            scaledXp = 0U;
+            scaledReward = 0UL;
             return this;
         }
 
-        scaledXp = config.ScaleKillExperience(remaining, monsterLevel, attackerLevel);
+        int attackerStage = config.GetEquivalentStage(attackerPower);
+        scaledReward = config.ScaleKillReward(remaining, monsterLevel, attackerStage);
         return new ExperiencePoolState(this.TotalReward, this.TotalReward, 0f);
     }
 }

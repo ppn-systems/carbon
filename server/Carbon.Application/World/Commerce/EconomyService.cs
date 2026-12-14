@@ -80,7 +80,7 @@ internal sealed class EconomyService
     /// </summary>
     /// <remarks><paramref name="tableId"/> is the monster definition's <c>lootTableId</c> (falls back to <see cref="ResolveLootTableId"/>).</remarks>
     /// <returns><see langword="false"/> when no economy or table applies (caller falls back to legacy drops).</returns>
-    public bool TryRollLoot(PlayerState killer, string? tableId, ushort monsterLevel, ulong victimNetworkId, Vector2 position)
+    public bool TryRollLoot(PlayerState killer, string? tableId, ushort monsterLevel, ulong victimNetworkId, Vector2 position, int killerStage = 1)
     {
         ArgumentNullException.ThrowIfNull(killer);
         GameEconomy? economy = _economy();
@@ -92,7 +92,7 @@ internal sealed class EconomyService
         }
 
         ulong tick = _currentTick();
-        LootContext context = new(monsterLevel, killer.Level, IsElite: table.IsElite, IsBoss: table.IsBoss);
+        LootContext context = new(monsterLevel, killerStage, IsElite: table.IsElite, IsBoss: table.IsBoss);
         DeterministicRandom random = LootRoller.CreateRandom(_entropy.KeyAt(tick), tick, victimNetworkId);
         LootPityState pity = killer.LootPity;
         Span<LootDrop> drops = stackalloc LootDrop[MaxLootStacksPerKill];
@@ -136,7 +136,7 @@ internal sealed class EconomyService
     /// scatter come from the secret gameplay entropy (ADR-026). Diamonds are never taken.
     /// </summary>
     /// <returns>The gold dropped (0 without an economy, below the minimum level, or with an empty purse).</returns>
-    public long DropDeathGold(PlayerState victim, Vector2 position)
+    public long DropDeathGold(PlayerState victim, Vector2 position, int victimStage = 1)
     {
         ArgumentNullException.ThrowIfNull(victim);
         GameEconomy? economy = _economy();
@@ -146,7 +146,7 @@ internal sealed class EconomyService
         }
 
         DeathPenaltyConfig rules = economy.Config.DeathPenalty;
-        long loss = DeathGoldPenalty.ComputeLoss(rules, victim.Wallet.Gold, victim.Level);
+        long loss = DeathGoldPenalty.ComputeLoss(rules, victim.Wallet.Gold, victimStage);
         if (loss <= 0L)
         {
             return 0L;

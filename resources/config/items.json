@@ -1633,8 +1633,8 @@
       "category": "consumable",
       "rarity": "common",
       "tier": 1,
-      "maxStack": 10,
-      "basePrice": 150,
+      "maxStack": 999,
+      "basePrice": 3,
       "maxDurability": 0,
       "vendorBuyable": true,
       "tags": [
@@ -1651,8 +1651,8 @@
       "category": "consumable",
       "rarity": "common",
       "tier": 1,
-      "maxStack": 10,
-      "basePrice": 160,
+      "maxStack": 999,
+      "basePrice": 3,
       "maxDurability": 0,
       "vendorBuyable": true,
       "tags": [
@@ -1669,8 +1669,8 @@
       "category": "consumable",
       "rarity": "common",
       "tier": 1,
-      "maxStack": 10,
-      "basePrice": 160,
+      "maxStack": 999,
+      "basePrice": 3,
       "maxDurability": 0,
       "vendorBuyable": true,
       "tags": [
@@ -1687,8 +1687,8 @@
       "category": "consumable",
       "rarity": "uncommon",
       "tier": 2,
-      "maxStack": 10,
-      "basePrice": 280,
+      "maxStack": 999,
+      "basePrice": 10,
       "maxDurability": 0,
       "vendorBuyable": true,
       "tags": [
@@ -1705,8 +1705,8 @@
       "category": "consumable",
       "rarity": "uncommon",
       "tier": 2,
-      "maxStack": 10,
-      "basePrice": 340,
+      "maxStack": 999,
+      "basePrice": 6,
       "maxDurability": 0,
       "vendorBuyable": true,
       "tags": [
@@ -1723,8 +1723,8 @@
       "category": "consumable",
       "rarity": "uncommon",
       "tier": 2,
-      "maxStack": 10,
-      "basePrice": 240,
+      "maxStack": 999,
+      "basePrice": 6,
       "maxDurability": 0,
       "vendorBuyable": true,
       "tags": [
@@ -1741,8 +1741,8 @@
       "category": "consumable",
       "rarity": "rare",
       "tier": 3,
-      "maxStack": 10,
-      "basePrice": 480,
+      "maxStack": 999,
+      "basePrice": 10,
       "maxDurability": 0,
       "vendorBuyable": true,
       "tags": [
@@ -1759,8 +1759,8 @@
       "category": "consumable",
       "rarity": "rare",
       "tier": 3,
-      "maxStack": 10,
-      "basePrice": 560,
+      "maxStack": 999,
+      "basePrice": 10,
       "maxDurability": 0,
       "vendorBuyable": true,
       "tags": [
@@ -1777,8 +1777,8 @@
       "category": "consumable",
       "rarity": "uncommon",
       "tier": 2,
-      "maxStack": 10,
-      "basePrice": 300,
+      "maxStack": 999,
+      "basePrice": 6,
       "maxDurability": 0,
       "vendorBuyable": true,
       "tags": [
@@ -3433,7 +3433,7 @@
       "equipSlot": "Accessory1",
       "armorDefense": 3.0,
       "bonusMana": 20.0,
-      "blindnessWard": 0.70,
+      "blindnessWard": 0.7,
       "lightRadius": 315,
       "lightColorHex": "#7AE8FF",
       "lightIntensity": 0.98,
@@ -3581,6 +3581,131 @@
         "recall_scroll"
       ],
       "actionHint": "Scroll | Use: Teleport to your Home Bed, Waystone, or Skyhaven"
+    },
+    {
+      "id": 363,
+      "code": "scroll_unarmed_mastery",
+      "name": "Skill Scroll: Unarmed Mastery",
+      "category": "consumable",
+      "rarity": "uncommon",
+      "tier": 1,
+      "maxStack": 999,
+      "basePrice": 3,
+      "maxDurability": 0,
+      "vendorBuyable": true,
+      "tags": [
+        "generic",
+        "scroll"
+      ],
+      "unlocksSkillId": 10,
+      "actionHint": "Unlocks or upgrades Unarmed Mastery"
+    },
+    {
+      "id": 364,
+      "code": "scroll_blade_mastery",
+      "name": "Skill Scroll: Blade Mastery",
+      "category": "consumable",
+      "rarity": "uncommon",
+      "tier": 1,
+      "maxStack": 999,
+      "basePrice": 4,
+      "maxDurability": 0,
+      "vendorBuyable": true,
+      "tags": [
+        "generic",
+        "scroll"
+      ],
+      "unlocksSkillId": 11,
+      "actionHint": "Unlocks or upgrades Blade Mastery"
+    },
+    {
+      "id": 365,
+      "code": "scroll_arcane_focus",
+      "name": "Skill Scroll: Arcane Focus",
+      "category": "consumable",
+      "rarity": "uncommon",
+      "tier": 1,
+      "maxStack": 999,
+      "basePrice": 4,
+      "maxDurability": 0,
+      "vendorBuyable": true,
+      "tags": [
+        "generic",
+        "scroll"
+      ],
+      "unlocksSkillId": 12,
+      "actionHint": "Unlocks or upgrades Arcane Focus"
+    },
+    {
+      "id": 366,
+      "code": "scroll_bow_mastery",
+      "name": "Skill Scroll: Bow Mastery",
+      "category": "consumable",
+      "rarity": "uncommon",
+      "tier": 1,
+      "maxStack": 999,
+      "basePrice": 4,
+      "maxDurability": 0,
+      "vendorBuyable": true,
+      "tags": [
+        "generic",
+        "scroll"
+      ],
+      "unlocksSkillId": 13,
+      "actionHint": "Unlocks or upgrades Bow Mastery"
+    },
+    {
+      "id": 367,
+      "code": "scroll_axe_mastery",
+      "name": "Skill Scroll: Lumberjack Mastery",
+      "category": "consumable",
+      "rarity": "uncommon",
+      "tier": 1,
+      "maxStack": 999,
+      "basePrice": 3,
+      "maxDurability": 0,
+      "vendorBuyable": true,
+      "tags": [
+        "generic",
+        "scroll"
+      ],
+      "unlocksSkillId": 14,
+      "actionHint": "Unlocks or upgrades Lumberjack Mastery"
+    },
+    {
+      "id": 368,
+      "code": "scroll_pickaxe_mastery",
+      "name": "Skill Scroll: Mining Mastery",
+      "category": "consumable",
+      "rarity": "uncommon",
+      "tier": 1,
+      "maxStack": 999,
+      "basePrice": 3,
+      "maxDurability": 0,
+      "vendorBuyable": true,
+      "tags": [
+        "generic",
+        "scroll"
+      ],
+      "unlocksSkillId": 15,
+      "actionHint": "Unlocks or upgrades Mining Mastery"
+    },
+    {
+      "id": 369,
+      "code": "lucky_spin_ticket",
+      "name": "Lucky Spin Ticket",
+      "category": "consumable",
+      "rarity": "epic",
+      "tier": 4,
+      "maxStack": 999,
+      "basePrice": 0,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "generic",
+        "ticket"
+      ],
+      "actionHint": "Special Ticket | Used for the Lucky Wheel"
     }
   ]
 }

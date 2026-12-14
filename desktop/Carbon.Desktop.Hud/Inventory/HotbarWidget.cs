@@ -160,7 +160,7 @@ internal sealed class HotbarWidget
             : hotbarY - 15f;
         float barsY = xpY - VitalsClusterWidget.RowHeight;
 
-        VitalsClusterWidget.DrawGeometry(batch, combat, feedback, startX, TotalWidth, barsY, xpY);
+        VitalsClusterWidget.DrawGeometry(batch, combat, feedback, startX, TotalWidth, barsY);
         if (hideHotbarSlots)
         {
             return -1;

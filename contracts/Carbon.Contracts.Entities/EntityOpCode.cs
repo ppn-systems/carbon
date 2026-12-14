@@ -34,6 +34,9 @@ public static class EntityOpCode
     /// <summary>Client request to toggle Creative Mode flight / no-clip locomotion (ADR-078).</summary>
     public const ushort CreativeFlightRequest = 0x1208;
 
+    /// <summary>Client request to start, skip with diamonds, or cancel timed skill training at a Skill Master NPC (ADR-080).</summary>
+    public const ushort SkillTrainingRequest = 0x1209;
+
     // ── S2C: Server → Client push (0x1230–0x12FF) ───────────────────────────
 
     /// <summary>Notifies a client that an entity entered its Area of Interest.</summary>

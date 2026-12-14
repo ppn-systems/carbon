@@ -28,7 +28,17 @@ public interface IWorldEntityCommandService
         ulong connectionId,
         Contracts.Entities.PointAllocationKind kind,
         ushort targetId,
-        byte amount = 1);
+        ushort amount = 1);
+
+    /// <summary>
+    /// Queues starting, skipping with Diamonds, or cancelling timed skill training at a Skill Master NPC (ADR-080).
+    /// </summary>
+    ValueTask<WorldMutationOutcome> SubmitSkillTrainingAsync(
+        ulong connectionId,
+        ulong npcNetworkId,
+        ushort skillId,
+        Contracts.Entities.SkillTrainingOp operation) =>
+        ValueTask.FromResult(new WorldMutationOutcome(OpStatus.Invalid, 0));
 
     /// <summary>
     /// Queues assigning or clearing one of the 9 active HUD skill bar slots (ADR-048).

@@ -387,6 +387,17 @@ public sealed class WorldGameplayScene : GameScene
         {
             _bountyBoard?.HandleWindowInput(in input, context.WindowWidth, context.WindowHeight);
         }
+        else if (_hudState.ShowSkillMasterModal)
+        {
+            if (input.LeftClickPressed)
+            {
+                _ = _hudRenderer?.Input.HandleSkillMasterClick(_session, _session, _session.Trading, input.MouseScreenPosition, context.WindowWidth, context.WindowHeight);
+            }
+        }
+        else if (_hudState.ShowCodexModal)
+        {
+            _ = _hudRenderer?.Input.HandleCodexClick(_session, input.MouseScreenPosition, input.LeftClickPressed, context.WindowWidth, context.WindowHeight);
+        }
         else if (!_hudState.IsSingleplayer && _hudState.PlayerTrade is not null)
         {
             _playerTrade?.HandleWindowInput(in input, context.WindowWidth, context.WindowHeight);
@@ -513,7 +524,8 @@ public sealed class WorldGameplayScene : GameScene
             _mouseWorldPosition,
             _hudRenderer.Settings.ShowCombatNumbers,
             _hudState.BuildPalette,
-            _hudRenderer.WorldFontSet);
+            _hudRenderer.WorldFontSet,
+            _hudRenderer.Settings.ShowRealmTitles);
         _hudRenderer.Settings.EffectiveGraphicsQuality = _worldRenderer.Quality;
 
         // No prompt while dead: Update stops refreshing the target then (ADR-031 death screen).

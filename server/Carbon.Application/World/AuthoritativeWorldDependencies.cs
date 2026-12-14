@@ -2,6 +2,7 @@
 
 using System;
 using Carbon.Abstractions.Persistence;
+using Carbon.Application.World.Codex;
 using Carbon.Abstractions.World;
 using Carbon.Application.World.Entropy;
 using Carbon.Combat.Statuses.Config;
@@ -101,6 +102,12 @@ public sealed record AuthoritativeWorldDependencies
 
     /// <summary>Gets the optional daily bounty progress store (ADR-077).</summary>
     public IBountyStore? BountyStore { get; init; }
+
+    /// <summary>Gets the optional Codex &amp; Cosmetic Wardrobe store (ADR-079).</summary>
+    public ICodexStore? CodexStore { get; init; }
+
+    /// <summary>Gets the optional shared cross-world Codex cache so zone transfers preserve state immediately (ADR-079).</summary>
+    public CodexTransferCache? SharedCodexCache { get; init; }
 
     /// <summary>Gets the optional skill registry loaded from <c>skills.json</c> (defaults to embedded).</summary>
     public DefinitionRegistry<ushort, SkillDefinition>? Skills { get; init; }

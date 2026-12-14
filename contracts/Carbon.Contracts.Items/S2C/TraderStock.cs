@@ -63,4 +63,8 @@ public sealed partial class TraderStock : PacketBase<TraderStock>, IPacketStatic
     /// <summary>Whether this trader also repairs gear at its forge (blacksmith).</summary>
     [SerializeOrder(10)]
     public bool CanRepair { get; set; }
+
+    /// <summary>Currency kind (<c>1</c>=Gold, <c>2</c>=Diamond) used for this trader's purchases (ADR-080).</summary>
+    [SerializeOrder(11)]
+    public byte Currency { get; set; }
 }

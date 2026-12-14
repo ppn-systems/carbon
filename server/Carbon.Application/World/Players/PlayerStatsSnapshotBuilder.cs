@@ -8,7 +8,6 @@ using Carbon.Application.World.Progression;
 using Carbon.Combat.Cooldowns;
 using Carbon.Contracts.Entities;
 using Carbon.Data.Registry;
-using Carbon.Progression.Characters;
 using Carbon.Simulation.ECS.Components;
 using Carbon.Simulation.World;
 using Carbon.Abstractions.World.Snapshots;
@@ -59,24 +58,15 @@ internal sealed class PlayerStatsSnapshotBuilder
     /// <returns>The snapshot.</returns>
     public PlayerStatsSnapshot Build(PlayerState state, bool clearLevelUpPending)
     {
+        _ = clearLevelUpPending;
         HealthComponent hp = _simulation.Entities.HasHealth(state.Entity)
             ? _simulation.Entities.GetHealth(state.Entity)
             : new HealthComponent(100f, state.Stats.MaxHealth);
-        uint xpNext = _progression.Config.GetXpToNextLevel(state.Level);
-        bool leveledUp = state.HasLeveledUpPending;
-        if (clearLevelUpPending)
-        {
-            state.HasLeveledUpPending = false;
-        }
-
-        ushort unspentStats = _progression.Config.GetUnspentStatPoints(state.Level, state.Progression);
-        ushort unspentSkills = CharacterProgressionPolicy.GetUnspentSkillPoints(state.Level, state.Progression);
         byte[] progBlob = CharacterProgressionBinaryCodec.GetOrSerializeShared(state.Progression);
 
         return new PlayerStatsSnapshot(
-            state.Level,
-            state.Experience,
-            xpNext,
+            state.Power,
+            state.Potential,
             hp.Current,
             hp.Max,
             state.CurrentMana,
@@ -84,14 +74,14 @@ internal sealed class PlayerStatsSnapshotBuilder
             state.CurrentStamina,
             state.Stats.MaxStamina,
             state.Stats.Defense,
-            leveledUp,
             state.SourceCharacter.Flags,
             state.Progression.UnlockedSkillMask,
-            unspentStats,
-            unspentSkills,
             progBlob,
             _needs.BuildSnapshot(state.Entity, state.RestMode),
-            state.Progression.GetOrSerializeEquippedSkillsShared());
+            state.Progression.GetOrSerializeEquippedSkillsShared(),
+            state.Progression.TrainingSkillId,
+            state.Progression.TrainingTargetRank,
+            state.Progression.TrainingFinishUtcMs);
     }
 
     /// <summary>Appends the action lock and every skill cooldown still running on <paramref name="state"/> to <paramref name="sink"/>.</summary>

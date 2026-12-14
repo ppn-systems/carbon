@@ -32,115 +32,109 @@ public sealed class CharacterProgressionServiceTests
     private static readonly ItemRules s_rules = ItemRules.LoadShippedDefaults();
 
     [Fact]
-    public void TryAllocateAttribute_LevelOneWithoutPoints_IsRejected()
+    public void TryAllocateAttribute_WithoutPotential_IsRejected()
     {
-        Fixture f = new(level: 1);
+        Fixture f = new(potential: 0UL);
 
-        f.Service.TryAllocateAttribute(f.Player, PrimaryAttributeId.Power, 1).Should().Be(OpStatus.Conflict, "level 1 has no attribute points");
+        f.Service.TryAllocateAttribute(f.Player, PrimaryAttributeId.Attack, 1).Should().Be(OpStatus.Conflict, "0 Potential cannot buy step 0");
         f.Player.Progression.GetTotalSpentAttributePoints().Should().Be(0);
         f.Dirty.Should().BeEmpty();
     }
 
     [Fact]
-    public void TryAllocateAttribute_RequestAboveBudget_SpendsOnlyWhatIsUnspentThenRejects()
+    public void TryAllocateAttribute_InsufficientPotentialForBatch_IsRejectedAfterSpendingAvailable()
     {
-        Fixture f = new(level: 5);
-        int budget = s_config.GetTotalStatPoints(5);
+        // Attack step 0 = 600, step 1 = 600 + 220 + 16 = 836 -> 1,436 total, leaving 14 Potential.
+        Fixture f = new(potential: 1_450UL);
 
-        f.Service.TryAllocateAttribute(f.Player, PrimaryAttributeId.Dexterity, budget + 50).Should().Be(OpStatus.Ok);
-        f.Player.Progression.GetAttribute(PrimaryAttributeId.Dexterity).Should().Be((ushort)budget, "a request never spends more than the budget");
-        f.Service.TryAllocateAttribute(f.Player, PrimaryAttributeId.Vitality, 1).Should().Be(OpStatus.Conflict, "the budget is spent");
-        f.Player.Stats.CritChance.Should().BeGreaterThan(0f, "Dexterity raises crit chance");
+        f.Service.TryAllocateAttribute(f.Player, PrimaryAttributeId.Attack, 2).Should().Be(OpStatus.Ok);
+        f.Player.Progression.GetAttribute(PrimaryAttributeId.Attack).Should().Be(2);
+        f.Player.Potential.Should().Be(14UL);
+        f.Service.TryAllocateAttribute(f.Player, PrimaryAttributeId.MaxHealth, 1).Should().Be(OpStatus.Conflict, "14 Potential is below MaxHealth step 0 cost (100)");
+        f.Player.Stats.AttackMultiplier.Should().BeGreaterThan(1f, "Attack steps raise attack multiplier");
     }
 
     [Fact]
     public void TryAllocateAttribute_UnknownAttribute_IsInvalid()
     {
-        Fixture f = new(level: 5);
+        Fixture f = new(potential: 500UL);
         f.Service.TryAllocateAttribute(f.Player, (PrimaryAttributeId)9, 1).Should().Be(OpStatus.Invalid);
     }
 
     [Fact]
-    public void TryAllocateAttribute_Vitality_RaisesMaxHealthAndHealsTheDifference()
+    public void TryAllocateAttribute_MaxHealth_RaisesMaxHealthAndHealsTheDifference()
     {
-        Fixture f = new(level: 5);
+        Fixture f = new(potential: 500UL);
         float before = f.Player.Stats.MaxHealth;
         HealthComponent hpBefore = f.Simulation.Entities.GetHealth(f.Player.Entity);
 
-        f.Service.TryAllocateAttribute(f.Player, PrimaryAttributeId.Vitality, 2).Should().Be(OpStatus.Ok);
+        f.Service.TryAllocateAttribute(f.Player, PrimaryAttributeId.MaxHealth, 2).Should().Be(OpStatus.Ok);
 
         float gained = f.Player.Stats.MaxHealth - before;
-        gained.Should().BeApproximately(2f * s_config.Attributes.Vitality.MaxHealth, 1e-3f);
+        gained.Should().BeApproximately(2f * s_config.Attributes.MaxHealth.MaxHealth, 1e-3f);
         f.Simulation.Entities.GetHealth(f.Player.Entity).Current.Should().BeApproximately(hpBefore.Current + gained, 1e-3f);
         f.Dirty.Should().Contain(f.Player, "allocations persist through the progression blob");
     }
 
     [Fact]
-    public void TryResetAttributes_AtFreeLevel_RefundsEverythingWithoutGold()
+    public void TryAllocateAttribute_MaxStamina_RaisesStaminaAndRespectsStepCap()
     {
-        Fixture f = new(level: (ushort)s_config.Respec.FreeThroughLevel);
-        f.Service.TryAllocateAttribute(f.Player, PrimaryAttributeId.Power, 5).Should().Be(OpStatus.Ok);
+        Fixture f = new(power: 200_000_000_000UL, potential: 100_000_000UL);
+        float before = f.Player.Stats.MaxStamina;
 
-        f.Service.TryResetAttributes(f.Player).Should().Be(OpStatus.Ok);
+        f.Service.TryAllocateAttribute(f.Player, PrimaryAttributeId.MaxStamina, 20).Should().Be(OpStatus.Ok);
+        f.Player.Stats.MaxStamina.Should().BeApproximately(before + (20f * s_config.Attributes.MaxStamina.MaxStamina), 1e-3f);
+        f.Player.Progression.GetAttribute(PrimaryAttributeId.MaxStamina).Should().Be(20U);
 
-        f.Player.Progression.GetTotalSpentAttributePoints().Should().Be(0);
-        s_config.GetUnspentStatPoints(f.Player.Level, f.Player.Progression).Should().Be(s_config.GetTotalStatPoints(f.Player.Level));
-        f.WalletSyncs.Should().BeEmpty("a free reset moves no gold");
+        f.Service.TryAllocateAttribute(f.Player, PrimaryAttributeId.MaxStamina, 1)
+            .Should().Be(OpStatus.Conflict, "special attributes cannot exceed MaxSteps");
     }
 
     [Fact]
-    public void TryResetAttributes_PaidLevelWithGold_DebitsPriceAndSyncsWallet()
+    public void TryAllocateAttribute_PowerRealmCap_BlocksUntilBreakthrough()
     {
-        Fixture f = new(level: 30, gold: 5_000);
-        f.Service.TryAllocateAttribute(f.Player, PrimaryAttributeId.Agility, 20).Should().Be(OpStatus.Ok);
-        long price = s_config.GetRespecCost(30);
-        price.Should().BePositive();
+        Fixture f = new(power: 100UL, potential: 10_000_000UL);
 
-        f.Service.TryResetAttributes(f.Player).Should().Be(OpStatus.Ok);
+        f.Service.TryAllocateAttribute(f.Player, PrimaryAttributeId.MaxStamina, 2).Should().Be(OpStatus.Ok);
+        f.Service.TryAllocateAttribute(f.Player, PrimaryAttributeId.MaxStamina, 1)
+            .Should().Be(OpStatus.Conflict, "Tier 1 caps special attributes at 2 steps");
 
-        f.Player.Wallet.Gold.Should().Be(5_000 - price);
-        f.Player.Progression.GetTotalSpentAttributePoints().Should().Be(0);
-        f.WalletSyncs.Should().ContainSingle();
+        f.Service.TryAllocateAttribute(f.Player, PrimaryAttributeId.MaxHealth, 25).Should().Be(OpStatus.Ok);
+        f.Service.TryAllocateAttribute(f.Player, PrimaryAttributeId.MaxHealth, 1)
+            .Should().Be(OpStatus.Conflict, "Tier 1 caps core attributes at 25 steps");
+
+        f.Player.Power = 10_000UL;
+        f.Service.TryAllocateAttribute(f.Player, PrimaryAttributeId.MaxStamina, 2).Should().Be(OpStatus.Ok);
+        f.Service.TryAllocateAttribute(f.Player, PrimaryAttributeId.MaxHealth, 5).Should().Be(OpStatus.Ok);
     }
 
     [Fact]
-    public void TryResetAttributes_NotEnoughGold_IsRejectedWithoutChange()
+    public void TryResetAttributes_IsRetiredUnderAdr080_ReturnsInvalidWithoutRefunding()
     {
-        Fixture f = new(level: 30, gold: 10);
-        f.Service.TryAllocateAttribute(f.Player, PrimaryAttributeId.Agility, 20).Should().Be(OpStatus.Ok);
+        Fixture f = new(potential: 10_000UL);
+        f.Service.TryAllocateAttribute(f.Player, PrimaryAttributeId.Attack, 5).Should().Be(OpStatus.Ok);
 
-        f.Service.TryResetAttributes(f.Player).Should().Be(OpStatus.Conflict);
+        f.Service.TryResetAttributes(f.Player).Should().Be(OpStatus.Invalid);
 
-        f.Player.Wallet.Gold.Should().Be(10);
-        f.Player.Progression.GetAttribute(PrimaryAttributeId.Agility).Should().Be(20);
+        f.Player.Progression.GetTotalSpentAttributePoints().Should().Be(5);
+        f.WalletSyncs.Should().BeEmpty();
     }
 
     [Fact]
-    public void TryResetAttributes_NothingAllocated_IsRejected()
-    {
-        Fixture f = new(level: 30, gold: 5_000);
-        f.Service.TryResetAttributes(f.Player).Should().Be(OpStatus.Conflict);
-        f.Player.Wallet.Gold.Should().Be(5_000, "no gold is charged for an empty reset");
-    }
-
-    [Fact]
-    public void RefundIfOverBudget_AllocationAboveBudget_ClearsIt()
+    public void RefundIfOverBudget_IsRetiredUnderAdr080_ReturnsFalseAndKeepsAllocations()
     {
         CharacterProgressionState prog = new();
-        prog.SetAttribute(PrimaryAttributeId.Vitality, 500);
-        Fixture f = new(level: 2);
+        prog.SetAttribute(PrimaryAttributeId.MaxHealth, 500);
+        Fixture f = new();
 
-        f.Service.RefundIfOverBudget(2, prog).Should().BeTrue();
-        prog.GetTotalSpentAttributePoints().Should().Be(0);
-
-        prog.SetAttribute(PrimaryAttributeId.Vitality, 1);
-        f.Service.RefundIfOverBudget(2, prog).Should().BeFalse("an allocation within budget is kept");
+        f.Service.RefundIfOverBudget(2, prog).Should().BeFalse();
+        prog.GetTotalSpentAttributePoints().Should().Be(500);
     }
 
     [Fact]
     public void ResolveMonsterDamageKind_CasterSpellAndBolt_AreMagicalOthersPhysical()
     {
-        Fixture f = new(level: 1);
+        Fixture f = new();
         ushort shaman = Archetype("orc_shaman");
         ushort slime = Archetype("wild_slime");
 
@@ -154,8 +148,9 @@ public sealed class CharacterProgressionServiceTests
     [Fact]
     public void ResolveIncomingDamage_ManyHits_DodgesAtTheEvasionRateAndMitigatesTheRest()
     {
-        Fixture f = new(level: 60);
-        f.Service.TryAllocateAttribute(f.Player, PrimaryAttributeId.Agility, 200).Should().Be(OpStatus.Ok);
+        Fixture f = new(potential: 100_000UL);
+        f.Service.TryAllocateAttribute(f.Player, PrimaryAttributeId.Defense, 20).Should().Be(OpStatus.Ok);
+        f.Player.Stats = f.Player.Stats with { Evasion = 100f };
         DerivedCharacterStats stats = f.Player.Stats;
         float chance = s_config.GetEvasionChance(in stats, 60);
         float expectedHit = s_config.Mitigate(500f, DamageKind.Physical, in stats, 60);
@@ -184,7 +179,7 @@ public sealed class CharacterProgressionServiceTests
     [Fact]
     public void ResolveIncomingDamage_InvulnerablePlayer_AvoidsTheHit()
     {
-        Fixture f = new(level: 10);
+        Fixture f = new();
         f.Simulation.Entities.SetComponent(f.Player.Entity, new CombatStateComponent(CrowdControlMask.Invulnerable));
 
         float dealt = f.Service.ResolveIncomingDamage(f.Player, 80f, DamageKind.Physical, 10, out bool avoided);
@@ -196,10 +191,10 @@ public sealed class CharacterProgressionServiceTests
     [Fact]
     public void ResolveIncomingDamage_SameNonce_IsDeterministic()
     {
-        Fixture a = new(level: 40);
-        Fixture b = new(level: 40);
-        a.Service.TryAllocateAttribute(a.Player, PrimaryAttributeId.Agility, 100).Should().Be(OpStatus.Ok);
-        b.Service.TryAllocateAttribute(b.Player, PrimaryAttributeId.Agility, 100).Should().Be(OpStatus.Ok);
+        Fixture a = new();
+        Fixture b = new();
+        a.Player.Stats = a.Player.Stats with { Evasion = 0.25f };
+        b.Player.Stats = b.Player.Stats with { Evasion = 0.25f };
 
         for (int i = 0; i < 200; i++)
         {
@@ -214,11 +209,11 @@ public sealed class CharacterProgressionServiceTests
     public void RecomputeDerivedStats_DeadPlayerLevelsUp_StaysAtZeroHealth()
     {
         // A dead player's arrow still in flight can kill a monster and level them up (ADR-031): that must not revive them.
-        Fixture f = new(level: 5);
+        Fixture f = new(potential: 500UL);
         f.Player.IsDead = true;
         f.Simulation.Entities.SetHealth(f.Player.Entity, new HealthComponent(0f, f.Player.Stats.MaxHealth));
         (float Health, float Mana, float Stamina) previous = VitalPools.Capture(f.Player);
-        f.Player.Level = 6;
+        f.Player.Progression.AddAttribute(PrimaryAttributeId.MaxHealth, 1);
 
         f.Service.RecomputeDerivedStats(f.Player);
         VitalPools.AddGrowth(f.Simulation, f.Player, previous);
@@ -231,14 +226,15 @@ public sealed class CharacterProgressionServiceTests
 
     private sealed class Fixture
     {
-        public Fixture(ushort level, long gold = 0)
+        public Fixture(ulong power = 100UL, ulong potential = 0UL, long gold = 0)
         {
             ConnectedPlayerSession session = new(9UL, Guid.NewGuid(), Guid.NewGuid(), "Tester", 900UL, 0, 0);
             CharacterRecord character = new(
-                session.CharacterId, session.AccountId, "Tester", level, default, 0f, 0f, 100f, 100f, 0, [], DateTimeOffset.UnixEpoch);
+                session.CharacterId, session.AccountId, "Tester", power, default, 0f, 0f, 100f, 100f, 0, [], DateTimeOffset.UnixEpoch, Potential: potential);
             this.Player = new PlayerState(session, this.Simulation.SpawnNetworkEntity(900UL, Vector2.Zero, 7f), character, new InventoryContainer(PlayerInventoryLayout.TotalCapacity))
             {
-                Level = level,
+                Power = power,
+                Potential = potential,
                 Wallet = new Wallet(900UL),
             };
             this.Player.Wallet.Restore(gold, 0L, 0UL);

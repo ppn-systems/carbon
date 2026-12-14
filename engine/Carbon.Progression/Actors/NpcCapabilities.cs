@@ -22,4 +22,7 @@ public enum NpcCapabilities : byte
 
     /// <summary>Trades from a stock that the server restocks (ADR-025).</summary>
     Trader = 1 << 4,
+
+    /// <summary>Skill Master teaching and training 7-rank timed skills (ADR-080).</summary>
+    SkillMaster = 1 << 5,
 }

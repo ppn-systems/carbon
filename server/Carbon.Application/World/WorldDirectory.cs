@@ -9,7 +9,9 @@ using System.Threading.Tasks;
 using Carbon.Abstractions.Configuration;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.World;
+using Carbon.Abstractions.World.Commerce;
 using Carbon.Application.Bounties;
+using Carbon.Application.World.Codex;
 using Carbon.Application.World.FastTravel;
 using Carbon.Combat.Statuses.Config;
 using Carbon.Contracts.Common;
@@ -30,7 +32,6 @@ using Carbon.Survival.Config;
 using Carbon.Survival.Food;
 using Carbon.Survival.Stamina;
 using Carbon.Abstractions.World.Snapshots;
-using Carbon.Abstractions.World.Commerce;
 using Carbon.Maps.Props.Growth;
 using Carbon.Abstractions.World.Admin;
 using Carbon.Progression.Skills;
@@ -54,6 +55,7 @@ public sealed class WorldDirectory : IAuthoritativeWorld, IWorldZoneTransferServ
     private readonly WorldDirectoryBountyRouter _bountyRouter;
     private readonly WorldFastTravelRouter _fastTravelRouter;
     private readonly BountyService? _sharedBounties;
+    private readonly CodexTransferCache _sharedCodexCache = new();
     private readonly Carbon.Creatures.Definitions.MonsterCatalog? _sharedCreatureCatalog;
     private readonly string _defaultWorldId;
     private readonly IReadOnlyList<string> _worldIds;
@@ -106,9 +108,12 @@ public sealed class WorldDirectory : IAuthoritativeWorld, IWorldZoneTransferServ
                 continue;
             }
 
-            AuthoritativeWorldDependencies deps = _sharedBounties is not null
-                ? allDeps[i] with { SharedBountyService = _sharedBounties }
-                : allDeps[i];
+            AuthoritativeWorldDependencies deps = allDeps[i] with { SharedCodexCache = _sharedCodexCache };
+            if (_sharedBounties is not null)
+            {
+                deps = deps with { SharedBountyService = _sharedBounties };
+            }
+
             AuthoritativeWorld world = new(deps);
             orderedWorlds[i] = world;
             if (world.CaveResolver is { } resolver)
@@ -132,6 +137,7 @@ public sealed class WorldDirectory : IAuthoritativeWorld, IWorldZoneTransferServ
             {
                 SharedBountyService = _sharedBounties,
                 SharedCaveResolver = sharedCaves,
+                SharedCodexCache = _sharedCodexCache,
             };
             orderedWorlds[i] = new AuthoritativeWorld(deps);
         }
@@ -348,7 +354,7 @@ public sealed class WorldDirectory : IAuthoritativeWorld, IWorldZoneTransferServ
         if (outcome.Status == OpStatus.Ok)
         {
             _connectionWorld[connectionId] = target.WorldId;
-            this.Presence?.OnPlayerEntered(connectionId, character.Id, character.Name, outcome.PlayerNetworkId, outcome.Level, outcome.ClassId);
+            this.Presence?.OnPlayerEntered(connectionId, character.Id, character.Name, outcome.PlayerNetworkId, outcome.Power, outcome.ClassId);
         }
 
         return outcome;
@@ -629,7 +635,7 @@ public sealed class WorldDirectory : IAuthoritativeWorld, IWorldZoneTransferServ
         }
 
         _connectionWorld[connectionId] = target.WorldId;
-        this.Presence?.OnPlayerEntered(connectionId, nextRecord.Id, nextRecord.Name, entered.PlayerNetworkId, entered.Level, entered.ClassId);
+        this.Presence?.OnPlayerEntered(connectionId, nextRecord.Id, nextRecord.Name, entered.PlayerNetworkId, entered.Power, entered.ClassId);
         try
         {
             await source.FlushTransferredPlayerAsync(nextRecord, ct).ConfigureAwait(false);
@@ -687,8 +693,12 @@ public sealed class WorldDirectory : IAuthoritativeWorld, IWorldZoneTransferServ
         this.ResolveForConnection(connectionId).EnqueuePickupLoot(connectionId, lootNetworkId);
 
     /// <inheritdoc/>
-    public ValueTask<WorldMutationOutcome> SubmitAllocateCharacterPointAsync(ulong connectionId, PointAllocationKind kind, ushort targetId, byte amount = 1) =>
+    public ValueTask<WorldMutationOutcome> SubmitAllocateCharacterPointAsync(ulong connectionId, PointAllocationKind kind, ushort targetId, ushort amount = 1) =>
         this.ResolveForConnection(connectionId).SubmitAllocateCharacterPointAsync(connectionId, kind, targetId, amount);
+
+    /// <inheritdoc/>
+    public ValueTask<WorldMutationOutcome> SubmitSkillTrainingAsync(ulong connectionId, ulong npcNetworkId, ushort skillId, Carbon.Contracts.Entities.SkillTrainingOp operation) =>
+        this.ResolveForConnection(connectionId).SubmitSkillTrainingAsync(connectionId, npcNetworkId, skillId, operation);
 
     /// <inheritdoc/>
     public ValueTask<WorldMutationOutcome> SubmitEquipSkillAsync(ulong connectionId, byte slotIndex, ushort skillId) =>

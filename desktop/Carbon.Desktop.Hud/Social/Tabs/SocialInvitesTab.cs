@@ -30,7 +30,7 @@ internal sealed class SocialInvitesTab
     private readonly List<ChatLine> _offers = new(16);
     private readonly CachedText[] _offerHeadlines = CreateCachedTexts(CachedRowCapacity);
     private readonly CachedText[] _offerSubs = CreateCachedTexts(CachedRowCapacity);
-    private readonly CachedLabel<(ushort Level, byte ClassId, long Bucket, int Version)>[] _appSubs = CachedLabel<(ushort Level, byte ClassId, long Bucket, int Version)>.Rows(CachedRowCapacity);
+    private readonly CachedLabel<(ulong Power, byte ClassId, long Bucket, int Version)>[] _appSubs = CachedLabel<(ulong Power, byte ClassId, long Bucket, int Version)>.Rows(CachedRowCapacity);
 
     private static CachedText[] CreateCachedTexts(int count)
     {
@@ -383,8 +383,8 @@ internal sealed class SocialInvitesTab
 
             NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, ui, app.Name.AsSpan(), new Vector2(MathF.Floor(rowRect.X + 20f), MathF.Floor(rowRect.Y + 5f)), maxW, app.Online ? UiPalette.TextPrimary : UiPalette.TextMuted, UiPalette.TextOutline, UiMetrics.BodyScale);
             string sub = r < CachedRowCapacity
-                ? _appSubs[r].Get((app.Level, app.ClassId, SocialTimeFormatter.LastOnlineBucket(app.AppliedUnixSeconds, nowUtc), GameText.Current.Version), _ => $"{SocialTimeFormatter.LevelAndClass(app.Level, app.ClassId)} · {SocialTimeFormatter.FormatLastOnline(app.AppliedUnixSeconds, nowUtc)}")
-                : $"{SocialTimeFormatter.LevelAndClass(app.Level, app.ClassId)} · {SocialTimeFormatter.FormatLastOnline(app.AppliedUnixSeconds, nowUtc)}";
+                ? _appSubs[r].Get((app.Power, app.ClassId, SocialTimeFormatter.LastOnlineBucket(app.AppliedUnixSeconds, nowUtc), GameText.Current.Version), _ => $"{SocialTimeFormatter.LevelAndClass(app.Power, app.ClassId)} · {SocialTimeFormatter.FormatLastOnline(app.AppliedUnixSeconds, nowUtc)}")
+                : $"{SocialTimeFormatter.LevelAndClass(app.Power, app.ClassId)} · {SocialTimeFormatter.FormatLastOnline(app.AppliedUnixSeconds, nowUtc)}";
             NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, cap, sub.AsSpan(), new Vector2(MathF.Floor(rowRect.X + 20f), MathF.Floor(rowRect.Y + 25f)), maxW, UiPalette.TextMuted, UiPalette.TextOutline, 1f);
 
             SocialSkinPrimitives.DrawCenteredText(spriteBatch, cap, GameText.Get("social.invites.accept"), in acceptRect, UiPalette.ConfirmBorder);

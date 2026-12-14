@@ -12,7 +12,7 @@
       "effectKind": "ArcStrike",
       "scalingMode": "PhysicalWeapon",
       "animArchetype": "SpinSlash",
-      "maxRank": 5,
+      "maxRank": 7,
       "baseManaCost": 12,
       "manaPerRank": 1,
       "baseStaminaCost": 14,
@@ -31,7 +31,9 @@
       "knockbackSpeed": 120,
       "school": "Melee",
       "minLevel": 3,
-      "allowedRaceIds": [1],
+      "allowedRaceIds": [
+        1
+      ],
       "radiusPerTier": 16,
       "procEffectKey": "bleeding",
       "procChance": 0.45,
@@ -43,7 +45,8 @@
       "manaCostPercent": 0.08,
       "staminaCostPercent": 0.12,
       "unlockScrollCode": "scroll_whirlwind",
-      "castLockSeconds": 0.6
+      "castLockSeconds": 0.6,
+      "trainingTier": 1
     },
     {
       "id": 2,
@@ -56,7 +59,7 @@
       "effectKind": "ArcStrike",
       "scalingMode": "ArcaneSpell",
       "animArchetype": "ArcaneWave",
-      "maxRank": 5,
+      "maxRank": 7,
       "baseManaCost": 18,
       "manaPerRank": 2,
       "baseStaminaCost": 6,
@@ -75,7 +78,9 @@
       "knockbackSpeed": 105,
       "school": "Magic",
       "minLevel": 5,
-      "allowedRaceIds": [1],
+      "allowedRaceIds": [
+        1
+      ],
       "radiusPerTier": 22,
       "procEffectKey": "slowed",
       "procChance": 0.55,
@@ -87,7 +92,8 @@
       "manaCostPercent": 0.12,
       "staminaCostPercent": 0.04,
       "unlockScrollCode": "scroll_arcane_nova",
-      "castLockSeconds": 0.65
+      "castLockSeconds": 0.65,
+      "trainingTier": 1
     },
     {
       "id": 3,
@@ -100,7 +106,7 @@
       "effectKind": "SelfRestore",
       "scalingMode": "VitalMaxHealth",
       "animArchetype": "SelfAura",
-      "maxRank": 5,
+      "maxRank": 7,
       "baseManaCost": 20,
       "manaPerRank": 2,
       "baseStaminaCost": 0,
@@ -119,7 +125,9 @@
       "knockbackSpeed": 0,
       "school": "Survival",
       "minLevel": 4,
-      "allowedRaceIds": [1],
+      "allowedRaceIds": [
+        1
+      ],
       "tier1Vfx": "SpellHealSmall",
       "tier2Vfx": "SpellHealLarge",
       "tier3Vfx": "SpellHealLarge",
@@ -129,9 +137,13 @@
       "staminaRestoreRatioPerRank": 0.075,
       "unlockScrollCode": "scroll_vital_surge",
       "castLockSeconds": 0.5,
-      "tier2CleanseEffects": ["poisoned", "bleeding"],
+      "tier2CleanseEffects": [
+        "poisoned",
+        "bleeding"
+      ],
       "tier3BonusEffectKey": "war_haste",
-      "tier3BonusEffectLevel": 1
+      "tier3BonusEffectLevel": 1,
+      "trainingTier": 1
     },
     {
       "id": 4,
@@ -144,7 +156,7 @@
       "effectKind": "DashStrike",
       "scalingMode": "PhysicalWeapon",
       "animArchetype": "EarthSlam",
-      "maxRank": 5,
+      "maxRank": 7,
       "baseManaCost": 16,
       "manaPerRank": 2,
       "baseStaminaCost": 18,
@@ -163,7 +175,9 @@
       "knockbackSpeed": 145,
       "school": "Melee",
       "minLevel": 20,
-      "allowedRaceIds": [1],
+      "allowedRaceIds": [
+        1
+      ],
       "castRange": 56,
       "radiusPerTier": 18,
       "procEffectKey": "stunned",
@@ -176,7 +190,8 @@
       "manaCostPercent": 0.11,
       "staminaCostPercent": 0.15,
       "unlockScrollCode": "scroll_earthshatter",
-      "castLockSeconds": 0.95
+      "castLockSeconds": 0.95,
+      "trainingTier": 3
     },
     {
       "id": 5,
@@ -189,7 +204,7 @@
       "effectKind": "DashStrike",
       "scalingMode": "PhysicalWeapon",
       "animArchetype": "ShadowDash",
-      "maxRank": 5,
+      "maxRank": 7,
       "baseManaCost": 12,
       "manaPerRank": 1,
       "baseStaminaCost": 14,
@@ -208,7 +223,9 @@
       "knockbackSpeed": 80,
       "school": "Melee",
       "minLevel": 16,
-      "allowedRaceIds": [1],
+      "allowedRaceIds": [
+        1
+      ],
       "castRange": 108,
       "radiusPerTier": 12,
       "procEffectKey": "bleeding",
@@ -221,7 +238,8 @@
       "manaCostPercent": 0.08,
       "staminaCostPercent": 0.12,
       "unlockScrollCode": "scroll_shadow_dash",
-      "castLockSeconds": 0.45
+      "castLockSeconds": 0.45,
+      "trainingTier": 2
     },
     {
       "id": 6,
@@ -234,7 +252,7 @@
       "effectKind": "ProjectileVolley",
       "scalingMode": "PhysicalWeapon",
       "animArchetype": "VolleyShot",
-      "maxRank": 5,
+      "maxRank": 7,
       "baseManaCost": 14,
       "manaPerRank": 1,
       "baseStaminaCost": 12,
@@ -253,7 +271,9 @@
       "knockbackSpeed": 65,
       "school": "Ranged",
       "minLevel": 8,
-      "allowedRaceIds": [1],
+      "allowedRaceIds": [
+        1
+      ],
       "castRange": 250,
       "baseProjectileCount": 3,
       "projectilesPerTier": 2,
@@ -269,7 +289,8 @@
       "manaCostPercent": 0.09,
       "staminaCostPercent": 0.1,
       "unlockScrollCode": "scroll_venom_volley",
-      "castLockSeconds": 0.55
+      "castLockSeconds": 0.55,
+      "trainingTier": 2
     },
     {
       "id": 7,
@@ -282,7 +303,7 @@
       "effectKind": "GroundNova",
       "scalingMode": "ArcaneSpell",
       "animArchetype": "FlameBurst",
-      "maxRank": 5,
+      "maxRank": 7,
       "baseManaCost": 24,
       "manaPerRank": 2,
       "baseStaminaCost": 0,
@@ -301,7 +322,9 @@
       "knockbackSpeed": 110,
       "school": "Magic",
       "minLevel": 25,
-      "allowedRaceIds": [1],
+      "allowedRaceIds": [
+        1
+      ],
       "castRange": 205,
       "radiusPerTier": 20,
       "procEffectKey": "burning",
@@ -313,7 +336,8 @@
       "accentVfx": "FireInfernoLarge",
       "manaCostPercent": 0.16,
       "unlockScrollCode": "scroll_flame_burst",
-      "castLockSeconds": 0.85
+      "castLockSeconds": 0.85,
+      "trainingTier": 3
     },
     {
       "id": 8,
@@ -326,7 +350,7 @@
       "effectKind": "GroundNova",
       "scalingMode": "ArcaneSpell",
       "animArchetype": "LightningStrike",
-      "maxRank": 5,
+      "maxRank": 7,
       "baseManaCost": 26,
       "manaPerRank": 2,
       "baseStaminaCost": 0,
@@ -345,7 +369,9 @@
       "knockbackSpeed": 90,
       "school": "Magic",
       "minLevel": 30,
-      "allowedRaceIds": [1],
+      "allowedRaceIds": [
+        1
+      ],
       "castRange": 225,
       "radiusPerTier": 22,
       "procEffectKey": "stunned",
@@ -357,7 +383,8 @@
       "accentVfx": "LightningAuraLarge",
       "manaCostPercent": 0.18,
       "unlockScrollCode": "scroll_thunderstrike",
-      "castLockSeconds": 1.0
+      "castLockSeconds": 1.0,
+      "trainingTier": 3
     },
     {
       "id": 9,
@@ -370,7 +397,7 @@
       "effectKind": "SelfBuff",
       "scalingMode": "VitalMaxHealth",
       "animArchetype": "GuardAegis",
-      "maxRank": 5,
+      "maxRank": 7,
       "baseManaCost": 20,
       "manaPerRank": 2,
       "baseStaminaCost": 0,
@@ -389,7 +416,9 @@
       "knockbackSpeed": 0,
       "school": "Survival",
       "minLevel": 12,
-      "allowedRaceIds": [1],
+      "allowedRaceIds": [
+        1
+      ],
       "procEffectKey": "iron_aegis",
       "procChance": 1,
       "procBaseLevel": 1,
@@ -403,7 +432,8 @@
       "unlockScrollCode": "scroll_iron_aegis",
       "castLockSeconds": 0.5,
       "tier3BonusEffectKey": "war_haste",
-      "tier3BonusEffectLevel": 2
+      "tier3BonusEffectLevel": 2,
+      "trainingTier": 2
     },
     {
       "id": 10,
@@ -416,7 +446,7 @@
       "effectKind": "PassiveMastery",
       "scalingMode": "PhysicalWeapon",
       "animArchetype": "UnarmedFist",
-      "maxRank": 5,
+      "maxRank": 7,
       "baseManaCost": 0,
       "manaPerRank": 0,
       "baseStaminaCost": 0,
@@ -435,9 +465,12 @@
       "knockbackSpeed": 0,
       "school": "Melee",
       "minLevel": 1,
-      "allowedRaceIds": [1],
-      "unlockScrollCode": "",
-      "castLockSeconds": 0
+      "allowedRaceIds": [
+        1
+      ],
+      "unlockScrollCode": "scroll_unarmed_mastery",
+      "castLockSeconds": 0,
+      "trainingTier": 1
     },
     {
       "id": 14,
@@ -450,7 +483,7 @@
       "effectKind": "PassiveMastery",
       "scalingMode": "PhysicalWeapon",
       "animArchetype": "AxeCleaver",
-      "maxRank": 5,
+      "maxRank": 7,
       "baseManaCost": 0,
       "manaPerRank": 0,
       "baseStaminaCost": 0,
@@ -469,9 +502,12 @@
       "knockbackSpeed": 0,
       "school": "Survival",
       "minLevel": 1,
-      "allowedRaceIds": [1],
-      "unlockScrollCode": "",
-      "castLockSeconds": 0
+      "allowedRaceIds": [
+        1
+      ],
+      "unlockScrollCode": "scroll_axe_mastery",
+      "castLockSeconds": 0,
+      "trainingTier": 1
     },
     {
       "id": 11,
@@ -484,7 +520,7 @@
       "effectKind": "PassiveMastery",
       "scalingMode": "PhysicalWeapon",
       "animArchetype": "BladeEdge",
-      "maxRank": 5,
+      "maxRank": 7,
       "baseManaCost": 0,
       "manaPerRank": 0,
       "baseStaminaCost": 0,
@@ -503,9 +539,12 @@
       "knockbackSpeed": 0,
       "school": "Melee",
       "minLevel": 2,
-      "allowedRaceIds": [1],
-      "unlockScrollCode": "",
-      "castLockSeconds": 0
+      "allowedRaceIds": [
+        1
+      ],
+      "unlockScrollCode": "scroll_blade_mastery",
+      "castLockSeconds": 0,
+      "trainingTier": 1
     },
     {
       "id": 15,
@@ -518,7 +557,7 @@
       "effectKind": "PassiveMastery",
       "scalingMode": "PhysicalWeapon",
       "animArchetype": "PickaxeStrike",
-      "maxRank": 5,
+      "maxRank": 7,
       "baseManaCost": 0,
       "manaPerRank": 0,
       "baseStaminaCost": 0,
@@ -537,9 +576,12 @@
       "knockbackSpeed": 0,
       "school": "Survival",
       "minLevel": 2,
-      "allowedRaceIds": [1],
-      "unlockScrollCode": "",
-      "castLockSeconds": 0
+      "allowedRaceIds": [
+        1
+      ],
+      "unlockScrollCode": "scroll_pickaxe_mastery",
+      "castLockSeconds": 0,
+      "trainingTier": 1
     },
     {
       "id": 12,
@@ -552,7 +594,7 @@
       "effectKind": "PassiveMastery",
       "scalingMode": "ArcaneSpell",
       "animArchetype": "StaffFocus",
-      "maxRank": 5,
+      "maxRank": 7,
       "baseManaCost": 0,
       "manaPerRank": 0,
       "baseStaminaCost": 0,
@@ -571,9 +613,12 @@
       "knockbackSpeed": 0,
       "school": "Magic",
       "minLevel": 4,
-      "allowedRaceIds": [1],
-      "unlockScrollCode": "",
-      "castLockSeconds": 0
+      "allowedRaceIds": [
+        1
+      ],
+      "unlockScrollCode": "scroll_arcane_focus",
+      "castLockSeconds": 0,
+      "trainingTier": 1
     },
     {
       "id": 13,
@@ -586,7 +631,7 @@
       "effectKind": "PassiveMastery",
       "scalingMode": "PhysicalWeapon",
       "animArchetype": "BowString",
-      "maxRank": 5,
+      "maxRank": 7,
       "baseManaCost": 0,
       "manaPerRank": 0,
       "baseStaminaCost": 0,
@@ -605,9 +650,12 @@
       "knockbackSpeed": 0,
       "school": "Ranged",
       "minLevel": 4,
-      "allowedRaceIds": [1],
-      "unlockScrollCode": "",
-      "castLockSeconds": 0
+      "allowedRaceIds": [
+        1
+      ],
+      "unlockScrollCode": "scroll_bow_mastery",
+      "castLockSeconds": 0,
+      "trainingTier": 1
     }
   ]
 }

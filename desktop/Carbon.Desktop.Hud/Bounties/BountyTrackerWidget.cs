@@ -10,32 +10,34 @@ using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Bounties;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Common;
+using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;
 using Carbon.Graphics.Fonts.Rendering;
 
 namespace Carbon.Desktop.Hud.Bounties;
 
 /// <summary>
-/// Compact HUD tracker displaying active or ready-to-claim daily bounty contracts (ADR-077).
+/// Compact HUD tracker displaying the player's active daily bounty contract with tier accent and progress bar (ADR-077).
 /// </summary>
 internal sealed class BountyTrackerWidget
 {
-    private const float Width = 248f;
-    private const float RowH = 22f;
-    private const float HeaderH = 24f;
+    private const float Width = 252f;
+    private const float CardH = 56f;
+    private const float CardGap = 6f;
     private const float MarginRight = 14f;
 
-    private readonly CachedText _title = new();
+    private readonly CachedText _header = new();
     private readonly CachedText _readyLabel = new();
     private readonly BountyObjectiveKind[] _rowKinds = new BountyObjectiveKind[BountyBoardLayout.MaxSlots];
     private readonly ushort[] _rowTargets = new ushort[BountyBoardLayout.MaxSlots];
     private readonly ushort[] _rowCurrents = new ushort[BountyBoardLayout.MaxSlots];
     private readonly ushort[] _rowRequireds = new ushort[BountyBoardLayout.MaxSlots];
     private readonly bool[] _rowReady = new bool[BountyBoardLayout.MaxSlots];
-    private readonly int[] _rowLangVersions = [-1, -1, -1, -1];
-    private readonly int[] _rowItemCounts = [-1, -1, -1, -1];
-    private readonly int[] _rowMonsterCounts = [-1, -1, -1, -1];
-    private readonly string[] _rowLines = [string.Empty, string.Empty, string.Empty, string.Empty];
+    private readonly int[] _rowLangVersions = [-1, -1, -1, -1, -1, -1, -1, -1];
+    private readonly int[] _rowItemCounts = [-1, -1, -1, -1, -1, -1, -1, -1];
+    private readonly int[] _rowMonsterCounts = [-1, -1, -1, -1, -1, -1, -1, -1];
+    private readonly string[] _rowTargetsText = [string.Empty, string.Empty, string.Empty, string.Empty, string.Empty, string.Empty, string.Empty, string.Empty];
+    private readonly string[] _rowCountsText = [string.Empty, string.Empty, string.Empty, string.Empty, string.Empty, string.Empty, string.Empty, string.Empty];
 
     /// <summary>Draws the tracker card background in the skin pass.</summary>
     public void DrawSkin(
@@ -49,18 +51,60 @@ internal sealed class BountyTrackerWidget
         ArgumentNullException.ThrowIfNull(skin);
         ArgumentNullException.ThrowIfNull(world);
 
-        int activeCount = CountActive(world.BountyBoard.Contracts);
-        if (activeCount == 0)
-        {
-            return;
-        }
-
-        float height = HeaderH + (activeCount * RowH) + 8f;
+        IReadOnlyList<BountyContractView> contracts = world.BountyBoard.Contracts;
         float x = viewportWidth - Width - MarginRight;
-        skin.DrawCard(spriteBatch, new RectangleF(x, topY, Width, height), UiPalette.BorderSubtle, bodyAlpha: 205);
+        int row = 0;
+        for (int i = 0; i < contracts.Count && row < BountyBoardLayout.MaxSlots; i++)
+        {
+            BountyContractView c = contracts[i];
+            if (c.State is not (BountySlotState.Accepted or BountySlotState.Completed))
+            {
+                continue;
+            }
+
+            float ry = topY + (row * (CardH + CardGap));
+            ColorRgba border = c.IsReadyToClaim ? UiPalette.ConfirmBorder : BountyTierPalette.For(c.Tier).Rim;
+            skin.DrawCard(spriteBatch, new RectangleF(x, ry, Width, CardH), border, bodyAlpha: 218);
+            row++;
+        }
     }
 
-    /// <summary>Draws the tracker title and active contract rows in the text pass.</summary>
+    /// <summary>Draws the left tier stripe, diamond pip, and progress bar in the geometry pass.</summary>
+    public void DrawGeometry(
+        GeometryBatch geometryBatch,
+        IWorldReadModel world,
+        int viewportWidth,
+        float topY)
+    {
+        ArgumentNullException.ThrowIfNull(geometryBatch);
+        ArgumentNullException.ThrowIfNull(world);
+
+        IReadOnlyList<BountyContractView> contracts = world.BountyBoard.Contracts;
+        float x = viewportWidth - Width - MarginRight;
+        int row = 0;
+        for (int i = 0; i < contracts.Count && row < BountyBoardLayout.MaxSlots; i++)
+        {
+            BountyContractView c = contracts[i];
+            if (c.State is not (BountySlotState.Accepted or BountySlotState.Completed))
+            {
+                continue;
+            }
+
+            BountyTierStyle style = BountyTierPalette.For(c.Tier);
+            ColorRgba accent = c.IsReadyToClaim ? UiPalette.ConfirmBorder : style.Accent;
+            float ry = topY + (row * (CardH + CardGap));
+
+            geometryBatch.FillRectangle(new RectangleF(x + 3f, ry + 6f, 3f, CardH - 12f), accent);
+            BountyTierPalette.DrawDiamondPip(geometryBatch, new Vector2(x + 15f, ry + 14f), 3.5f, accent);
+
+            RectangleF bar = new(x + 12f, ry + CardH - 10f, Width - 24f, 4f);
+            float ratio = c.RequiredCount > 0 ? Math.Clamp((float)c.CurrentCount / c.RequiredCount, 0f, 1f) : 0f;
+            BountyTierPalette.DrawProgressBar(geometryBatch, in bar, ratio, accent);
+            row++;
+        }
+    }
+
+    /// <summary>Draws the tracker title and active contract progress in the text pass.</summary>
     public void DrawText(
         SpriteBatch spriteBatch,
         BitmapFont font,
@@ -73,19 +117,12 @@ internal sealed class BountyTrackerWidget
         ArgumentNullException.ThrowIfNull(world);
 
         IReadOnlyList<BountyContractView> contracts = world.BountyBoard.Contracts;
-        int activeCount = CountActive(contracts);
-        if (activeCount == 0)
-        {
-            return;
-        }
-
         float x = viewportWidth - Width - MarginRight;
-        spriteBatch.DrawOutlinedString(font, _title.Format("bounty.tracker_title"), new Vector2(x + 10f, topY + 6f), UiPalette.TextWarm, UiPalette.TextOutline, 1, 0.9f);
-
         int row = 0;
         int langVersion = GameText.Current.Version;
         int itemCount = world.Items.Rules.ItemCatalog.Count;
         int monsterCount = world.MonsterIds.Count;
+
         for (int i = 0; i < contracts.Count && row < BountyBoardLayout.MaxSlots; i++)
         {
             BountyContractView c = contracts[i];
@@ -94,15 +131,28 @@ internal sealed class BountyTrackerWidget
                 continue;
             }
 
-            float ry = topY + HeaderH + (row * RowH);
-            string line = this.GetOrFormatRowLine(row, world, in c, langVersion, itemCount, monsterCount);
-            ColorRgba color = c.IsReadyToClaim ? UiPalette.ConfirmBorder : UiPalette.TextMuted;
-            spriteBatch.DrawOutlinedString(font, line, new Vector2(x + 12f, ry), color, UiPalette.TextOutline, 1, 0.85f);
+            BountyTierStyle style = BountyTierPalette.For(c.Tier);
+            float ry = topY + (row * (CardH + CardGap));
+            string header = _header.Format("bounty.tracker_header", new TextArg("tier", BountyTextFormatter.GetTierName(c.Tier)));
+            spriteBatch.DrawOutlinedString(font, header, new Vector2(x + 24f, ry + 6f), style.Accent, UiPalette.TextOutline, 1, 0.82f);
+
+            (string targetText, string countText) = this.GetOrFormatRow(row, world, in c, langVersion, itemCount, monsterCount);
+            spriteBatch.DrawOutlinedString(font, targetText, new Vector2(x + 12f, ry + 24f), UiPalette.TextPrimary, UiPalette.TextOutline, 1, 0.85f);
+
+            float countWidth = font.MeasureString(countText, Carbon.Graphics.Fonts.Layout.TextLayoutOptions.Default, 0.85f).Width;
+            ColorRgba countCol = c.IsReadyToClaim ? UiPalette.ConfirmBorder : UiPalette.TextWarm;
+            spriteBatch.DrawOutlinedString(font, countText, new Vector2(x + Width - 12f - countWidth, ry + 24f), countCol, UiPalette.TextOutline, 1, 0.85f);
             row++;
         }
     }
 
-    private string GetOrFormatRowLine(int row, IWorldReadModel world, in BountyContractView c, int langVersion, int itemCount, int monsterCount)
+    private (string Target, string Count) GetOrFormatRow(
+        int row,
+        IWorldReadModel world,
+        in BountyContractView c,
+        int langVersion,
+        int itemCount,
+        int monsterCount)
     {
         bool ready = c.IsReadyToClaim;
         if (_rowLangVersions[row] == langVersion &&
@@ -114,13 +164,13 @@ internal sealed class BountyTrackerWidget
             _rowRequireds[row] == c.RequiredCount &&
             _rowReady[row] == ready)
         {
-            return _rowLines[row];
+            return (_rowTargetsText[row], _rowCountsText[row]);
         }
 
         string target = BountyTextFormatter.ResolveTargetName(world, c.ObjectiveKind, c.TargetId);
-        string line = ready
-            ? string.Create(CultureInfo.InvariantCulture, $"{target}: {_readyLabel.Format("bounty.ready")}")
-            : string.Create(CultureInfo.InvariantCulture, $"{target}: {c.CurrentCount}/{c.RequiredCount}");
+        string count = ready
+            ? _readyLabel.Format("bounty.ready")
+            : string.Create(CultureInfo.InvariantCulture, $"{c.CurrentCount}/{c.RequiredCount}");
 
         _rowLangVersions[row] = langVersion;
         _rowItemCounts[row] = itemCount;
@@ -130,21 +180,8 @@ internal sealed class BountyTrackerWidget
         _rowCurrents[row] = c.CurrentCount;
         _rowRequireds[row] = c.RequiredCount;
         _rowReady[row] = ready;
-        _rowLines[row] = line;
-        return line;
-    }
-
-    private static int CountActive(IReadOnlyList<BountyContractView> contracts)
-    {
-        int activeCount = 0;
-        for (int i = 0; i < contracts.Count; i++)
-        {
-            if (contracts[i].State is BountySlotState.Accepted or BountySlotState.Completed)
-            {
-                activeCount++;
-            }
-        }
-
-        return activeCount;
+        _rowTargetsText[row] = target;
+        _rowCountsText[row] = count;
+        return (target, count);
     }
 }

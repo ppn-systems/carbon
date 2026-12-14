@@ -213,7 +213,7 @@ public sealed class StaminaWorldTests
                 Guid.NewGuid(),
                 Guid.NewGuid(),
                 "Stamina",
-                Level: 1,
+                Power: 100UL,
                 Look: default,
                 PositionX: ((tx + 0.5f) * 32f) + 40f,
                 PositionY: (ty + 0.5f) * 32f,

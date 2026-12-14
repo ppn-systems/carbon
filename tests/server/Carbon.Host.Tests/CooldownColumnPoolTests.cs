@@ -102,9 +102,8 @@ public sealed class CooldownColumnPoolTests(ITestOutputHelper output)
         TypedObjectPool<CooldownColumns> pool = manager.GetTypedPool<CooldownColumns>();
         using PlayerStatsSync packet = new();
         PlayerStatsSnapshot snapshot = new(
-            Level: 4,
-            Experience: 210,
-            XpToNextLevel: 325,
+            Power: 4_000UL,
+            Potential: 210UL,
             CurrentHealth: 100f,
             MaxHealth: 150f,
             CurrentMana: 80f,
@@ -112,11 +111,8 @@ public sealed class CooldownColumnPoolTests(ITestOutputHelper output)
             CurrentStamina: 90f,
             MaxStamina: 100f,
             Defense: 12f,
-            LeveledUp: false,
             Traits: default,
             UnlockedSkillMask: default,
-            UnspentStatPoints: 0,
-            UnspentSkillPoints: 0,
             ProgressionBlob: ReadOnlyMemory<byte>.Empty);
         CooldownEntry[][] sets = [Entries(2), Entries(4), Entries(1), Entries(6)];
 

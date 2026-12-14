@@ -25,9 +25,11 @@ using Carbon.Desktop.Abstractions.World.PlayerTrade;
 using Carbon.Desktop.Abstractions.World.Smelting;
 using Carbon.Desktop.Abstractions.World.Storage;
 using Carbon.Desktop.Abstractions.World.Bounties;
+using Carbon.Desktop.Abstractions.World.Codex;
 using Carbon.Desktop.Abstractions.World.Trading;
 using Carbon.Desktop.Networking.Bounties;
 using Carbon.Desktop.Networking.Chat;
+using Carbon.Desktop.Networking.Codex;
 using Carbon.Desktop.Networking.Social;
 using Carbon.Desktop.Networking.Commerce;
 using Carbon.Desktop.Networking.Crafting;
@@ -76,6 +78,7 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
     private readonly SyncedProgressionConfig _progression = new();
     private readonly SyncedRaceCatalog _races = new();
     private readonly SyncedSkillCatalog _skills = new();
+    private readonly SyncedMonsterCatalog _monsters = new();
     private readonly SyncedNpcCatalog _npcs = new();
     private readonly EntityNameKeys _entityNames;
     private readonly ChunkDeltaRequests _chunkRequests = new();
@@ -96,6 +99,7 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
     private readonly FurnaceSession _furnace;
     private readonly ChestSession _chest;
     private readonly BountySession _bounties;
+    private readonly CodexSession _codex = new();
     private readonly PlayerTradeSession _playerTrade;
 
     private readonly ChatSession _chat;
@@ -194,6 +198,9 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
     public IBountySession Bounties => _bounties;
 
     /// <inheritdoc/>
+    public CodexView Codex => _codex.CurrentView;
+
+    /// <inheritdoc/>
     public IPlayerTradeSession PlayerTrade => _playerTrade;
 
     /// <inheritdoc/>
@@ -284,13 +291,10 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
     public float LocalPlayerMaxHealth => _local.MaxHealth;
 
     /// <inheritdoc/>
-    public ushort LocalPlayerLevel => _local.Level;
+    public ulong LocalPlayerPower => _local.Power;
 
     /// <inheritdoc/>
-    public uint LocalPlayerExperience => _local.Experience;
-
-    /// <inheritdoc/>
-    public uint LocalPlayerXpToNext => _local.XpToNext;
+    public ulong LocalPlayerPotential => _local.Potential;
 
     /// <inheritdoc/>
     public float LocalPlayerMana => _local.Mana;
@@ -392,13 +396,16 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
     }
 
     /// <inheritdoc/>
-    public ushort LocalUnspentStatPoints => _local.UnspentStatPoints;
+    public ushort LocalTrainingSkillId => _local.TrainingSkillId;
 
     /// <inheritdoc/>
-    public ushort LocalUnspentSkillPoints => _local.UnspentSkillPoints;
+    public byte LocalTrainingTargetRank => _local.TrainingTargetRank;
 
     /// <inheritdoc/>
-    public ushort GetAttributePoints(PrimaryAttributeId attribute)
+    public long LocalTrainingFinishUtcMs => _local.TrainingFinishUtcMs;
+
+    /// <inheritdoc/>
+    public uint GetAttributePoints(PrimaryAttributeId attribute)
     {
         lock (_world.Gate)
         {
@@ -736,7 +743,8 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
             s.SpawnAgeSeconds,
             s.WeaponEnchantLines,
             s.ArmorFx,
-            s.VisualEffects);
+            s.VisualEffects,
+            s.Power);
     }
 
     /// <inheritdoc/>
@@ -1159,7 +1167,7 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
             DerivedCharacterStats stats = CharacterStatCalculator.Compute(
                 _items.Rules,
                 progression,
-                _local.Level,
+                ushort.MaxValue,
                 _inventory,
                 _selectedSlot,
                 _local.Progression,

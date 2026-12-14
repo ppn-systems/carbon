@@ -135,7 +135,17 @@ internal sealed class TradeInteraction(IWorldSession session, HudOverlayRenderer
 
         if (input.LeftClickPressed && hit.Target == TradeWindowTarget.Repair)
         {
-            _openRepair();
+            if (trader.Kind == Contracts.Items.TraderKind.ScrollMerchant)
+            {
+                _hud.State.SkillMasterNpcNetworkId = trader.TraderNetworkId;
+                _hud.State.Trader = null;
+                _hud.State.ShowSkillMasterModal = true;
+            }
+            else
+            {
+                _openRepair();
+            }
+
             return;
         }
 
@@ -147,7 +157,8 @@ internal sealed class TradeInteraction(IWorldSession session, HudOverlayRenderer
 
         Span<ItemSlot> bag = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
         _session.CopyInventorySlots(bag);
-        string? toast = _window.Handle(hit, input.LeftClickPressed, input.LeftMouseDown, input.ShiftHeld, mouse, bag, trader, _session.LocalPlayerGold, _session.Trading);
+        long balance = trader.UsesDiamonds ? _session.LocalPlayerDiamonds : _session.LocalPlayerGold;
+        string? toast = _window.Handle(hit, input.LeftClickPressed, input.LeftMouseDown, input.ShiftHeld, mouse, bag, trader, balance, _session.Trading);
         _hud.State.TradeDragSlot = _window.DraggedSlot;
         if (toast is not null)
         {

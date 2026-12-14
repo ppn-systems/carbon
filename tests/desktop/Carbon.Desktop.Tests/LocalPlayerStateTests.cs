@@ -17,9 +17,8 @@ public sealed class LocalPlayerStateTests
         LocalPlayerState local = new();
         using PlayerStatsSync sync = new()
         {
-            Level = 7,
-            Experience = 420,
-            XpToNextLevel = 1000,
+            Power = 7_500UL,
+            Potential = 420UL,
             CurrentHealth = 55f,
             MaxHealth = 200f,
             CurrentMana = 30f,
@@ -33,8 +32,6 @@ public sealed class LocalPlayerStateTests
             MaxRest = 100f,
             RestState = 1,
             RestMode = RestMode.Sitting,
-            UnspentStatPoints = 3,
-            UnspentSkillPoints = 2,
             CooldownSkillIds = new ushort[] { 1 },
             CooldownRemainingSeconds = new float[] { 4.5f },
         };
@@ -45,7 +42,8 @@ public sealed class LocalPlayerStateTests
 
         local.Reset();
 
-        local.Level.Should().Be(1);
+        local.Power.Should().Be(100UL);
+        local.Potential.Should().Be(0UL);
         local.Health.Should().Be(100f);
         local.MaxHealth.Should().Be(100f);
         local.Mana.Should().Be(80f);
@@ -91,8 +89,8 @@ public sealed class LocalPlayerStateTests
         LocalPlayerState local = new();
         using PlayerStatsSync sync = new()
         {
-            Level = 5,
-            XpToNextLevel = 500,
+            Power = 5_000UL,
+            Potential = 500UL,
             MaxHealth = 150f,
             MaxMana = 120f,
             MaxStamina = 110f,

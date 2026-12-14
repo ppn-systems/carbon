@@ -1,8 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using Carbon.Contracts.Common;
 using Carbon.Abstractions.World.Snapshots;
+using Carbon.Contracts.Common;
 
 namespace Carbon.Abstractions.World.Sinks;
 

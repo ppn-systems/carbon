@@ -188,14 +188,14 @@ public sealed class InventoryUiModelTests
     }
 
     [Fact]
-    public void ItemTooltipBuilder_UnderLevelGear_ShowsRequiresLevelInDanger()
+    public void ItemTooltipBuilder_Gear_DoesNotShowRequiresLevel()
     {
         List<ItemTooltipLine> lines = [];
         ItemSlot helmet = new(s_items.Rules.ItemCatalog.ResolveId("iron_helmet"), 1, 0UL, 220f);
 
         ItemTooltipBuilder.Build(s_items, in helmet, 9, 1, lines);
 
-        lines.Should().Contain(l => l.Text == "Requires Level 8" && l.Color == UiPalette.DangerBorder);
+        lines.Should().NotContain(l => l.Text.Contains("Requires Level", System.StringComparison.Ordinal));
     }
 
     [Fact]
