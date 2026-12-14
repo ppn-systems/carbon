@@ -3,7 +3,7 @@
 - **Date**: 2026-11-30
 - **Status**: Accepted
 - **Amends**:
-  - [ADR-032](ADR-032-water-wading-swimming-and-sea-creatures.md) (adds `TerrainMask.Grounded` alongside terrain & water collider masks)
+  - [ADR-032](ADR-032-water-depth-tiers-swimming-diving-and-underwater-life.md) (adds `TerrainMask.Grounded` alongside terrain & water collider masks)
   - [ADR-039](ADR-039-no-save-compatibility-before-release.md) (bumps `WireProtocol.Version` to 10)
 - **Scope**: `contracts/`, `engine/Carbon.Physics`, `engine/Carbon.Maps`, `engine/Carbon.Simulation`, `engine/Carbon.Prediction`, `engine/Carbon.AI`, `server/`, `desktop/`, `resources/localization/`, `tests/`
 

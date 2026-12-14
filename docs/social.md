@@ -1,17 +1,14 @@
 # Friends and Guilds
 
-Your friend list and your guild ("Bang hội") ([ADR-060](adr/ADR-060-friends-guilds.md)). Requests, invites and results
-arrive as chat system lines ([chat](chat.md)).
+Your friend list, guild ("Bang hội"), and server guild directory ([ADR-060](adr/ADR-060-friends-guilds.md), [ADR-066](adr/ADR-066-social-hub-guild-directory-and-presence-metadata.md)). Requests, invites and results arrive in the Social Hub and as chat system lines ([chat](chat.md)).
 
-## The Social panel
+## The Social & Guild Hub (`[O]`)
 
-Press **O** (Esc closes). Two tabs:
+Press **O** (Esc closes):
 
-- **Friends** — a green dot is online, grey offline. You see only whether a friend is online, never where they are.
-  Click a friend: Whisper, Invite to guild (officers and the leader), Remove.
-- **Guild** — `[TAG] Name` and the member count, then the members: crown = leader, chevron = officer. Click a member
-  for what your rank allows: Whisper, Promote, Demote, Make leader, Kick. **Leave** (and **Disband** for the leader)
-  need a second click within 3 seconds. Outside a guild the tab shows **Create** with its gold cost.
+- **Friends** — online status, current world/zone presence metadata, and quick actions (Whisper, Invite to guild, Remove).
+- **Guild** — `[TAG] Name`, guild notice/announcement, member roster & ranks (crown = leader, chevron = officer), and rank-gated actions (Whisper, Promote, Demote, Make leader, Kick; **Leave** / **Disband** require a second confirmation click within 3 s).
+- **Guild Directory & Creation** — outside a guild, browse recruiting guilds on the server (`GuildDirectoryRequest` / `GuildDirectorySync`, `0x5000–0x50FF` Social band) or **Create** a new guild (`10,000` gold).
 
 | Friends | Guild (leader, member menu open) | No guild |
 | :---: | :---: | :---: |

@@ -1,7 +1,7 @@
 # ADR-037: Login Flow and Remember-Me Tokens
 
 - **Date**: 2026-11-27
-- **Status**: Accepted
+- **Status**: Accepted (D1–D4 remember-me token protocol active; D5 external `LoginScene` / `RegisterScene` screens superseded by [ADR-074](ADR-074-profile-first-skin-and-direct-world-entry.md) and [ADR-075](ADR-075-direct-server-entry-and-in-world-profile-auth.md))
 - **Scope**: `contracts/Carbon.Contracts.Items`, `server/`, `desktop/`, `resources/client/servers.ini`, `resources/localization/`, `tests/`
 
 ## Context

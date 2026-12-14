@@ -9,7 +9,7 @@ How sound works in the desktop client (ADR-057). Audio is client-only. The serve
 | `AudioEngine` | `graphics/Carbon.Graphics.Audio` | Buses, voice pool, cooldowns, 2D pan, crossfaded streams. No game types. |
 | `OpenAlAudioBackend` / `NullAudioBackend` | same | OpenAL Soft output, or silence when there is no device. |
 | `OggAssetSource` | same | Decodes and streams `.ogg` with NVorbis. |
-| `GameAudio` | `desktop/Carbon.Desktop.Rendering/Audio` | One per process: settings, window focus, output device, UI hover/click. |
+| `GameAudio` | `desktop/Carbon.Desktop.Audio` | One per process: settings, window focus, output device, UI hover/click. |
 | `WorldSoundDirector` | same | Turns world state and events into cues, and picks music and ambience. |
 | `WorldSoundProbe` | `desktop/Carbon.Desktop/Gameplay/Audio` | Reads the per-frame `WorldSoundFrame` from the session. |
 
