@@ -71,10 +71,21 @@ public sealed class PowerRealmHudTests
     {
         Carbon.Progression.Config.ProgressionConfig cfg = Carbon.Progression.Config.ProgressionConfig.LoadShippedDefaults();
         System.Span<ushort> choices = stackalloc ushort[3];
-        int count = AttributeUpgradePopupWidget.ResolveChoices(cfg.GetAttributeCost(PrimaryAttributeId.MaxStamina), 15U, choices);
+        int count = AttributeUpgradePopupWidget.ResolveChoices(cfg, PrimaryAttributeId.MaxStamina, 15U, 200_000_000_000UL, choices);
         count.Should().Be(2);
         choices[0].Should().Be(1);
         choices[1].Should().Be(5);
+
+        int coreTier1Count = AttributeUpgradePopupWidget.ResolveChoices(cfg, PrimaryAttributeId.MaxHealth, 0U, 100UL, choices);
+        coreTier1Count.Should().Be(3);
+        choices[0].Should().Be(1);
+        choices[1].Should().Be(10);
+        choices[2].Should().Be(25);
+
+        int specialTier1Count = AttributeUpgradePopupWidget.ResolveChoices(cfg, PrimaryAttributeId.MaxStamina, 0U, 100UL, choices);
+        specialTier1Count.Should().Be(2);
+        choices[0].Should().Be(1);
+        choices[1].Should().Be(2);
 
         CharacterSheetModalWidget sheet = new();
         sheet.Scroll(3);

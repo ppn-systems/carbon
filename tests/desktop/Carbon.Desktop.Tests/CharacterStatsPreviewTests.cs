@@ -43,6 +43,17 @@ public sealed class CharacterStatsPreviewTests
     }
 
     [Fact]
+    public void Update_HoveringRealmCappedAttribute_BlocksPreviewUntilBreakthrough()
+    {
+        CharacterStatsPreview preview = new();
+        Run(preview, s_config, 20, 10_000_000, PrimaryAttributeId.MaxHealth, maxHealth: 25, power: 100UL).Should().BeTrue();
+        preview.PreviewAttribute.Should().BeNull("Tier 1 caps MaxHealth at 25 steps");
+
+        Run(preview, s_config, 20, 10_000_000, PrimaryAttributeId.MaxHealth, maxHealth: 25, power: 10_000UL).Should().BeTrue();
+        preview.PreviewAttribute.Should().Be(PrimaryAttributeId.MaxHealth, "Tier 2 raises MaxHealth cap to 50 steps");
+    }
+
+    [Fact]
     public void Update_HoveringCappedAttributeAtMax_ShowsNoPreview()
     {
         CharacterStatsPreview preview = new();
@@ -123,7 +134,7 @@ public sealed class CharacterStatsPreviewTests
         return inv;
     }
 
-    private static bool Run(CharacterStatsPreview preview, ProgressionConfig? config, ushort level, uint unspent, PrimaryAttributeId? hovered, uint maxHealth = 0, uint attack = 0, uint maxStamina = 0)
+    private static bool Run(CharacterStatsPreview preview, ProgressionConfig? config, ushort level, uint unspent, PrimaryAttributeId? hovered, uint maxHealth = 0, uint attack = 0, uint maxStamina = 0, ulong power = 200_000_000_000UL)
     {
         // Points in CharacterStatsPreview.Attributes order: MaxHealth, MaxMana, Attack, SpellPower, Defense, MagicResist, MaxStamina, Critical, Agility.
         uint[] points = [maxHealth, 0, attack, 0, 0, 0, maxStamina, 0, 0];
@@ -134,6 +145,6 @@ public sealed class CharacterStatsPreviewTests
             slots[i] = inv.GetSlot(i);
         }
 
-        return preview.Update(config, s_rules, level, unspent, points, slots, 0, hovered);
+        return preview.Update(config, s_rules, level, unspent, points, slots, 0, hovered, power);
     }
 }

@@ -36,56 +36,38 @@ internal sealed class AttributeUpgradePopupWidget
     public void Close() => this.ActiveAttribute = null;
 
     /// <summary>
-    /// Resolves up to 3 batch-upgrade choices for <paramref name="costCurve"/> at <paramref name="currentSteps"/>:
-    /// <c>[1, 10, 100]</c> for uncapped stats, or cap-clamped <c>[1, 5, remaining]</c> for capped special stats.
+    /// Resolves up to 3 batch-upgrade choices for <paramref name="attribute"/> at <paramref name="currentSteps"/>
+    /// and <paramref name="playerPower"/>, clamped to remaining steps before the effective realm/attribute cap.
     /// </summary>
-    internal static int ResolveChoices(AttributeCostConfig costCurve, uint currentSteps, Span<ushort> destination)
+    internal static int ResolveChoices(
+        ProgressionConfig config,
+        PrimaryAttributeId attribute,
+        uint currentSteps,
+        ulong playerPower,
+        Span<ushort> destination)
     {
-        uint remaining = costCurve.GetRemainingSteps(currentSteps);
+        uint remaining = config.GetRemainingSteps(attribute, currentSteps, playerPower);
         if (remaining == 0U || destination.IsEmpty)
         {
             return 0;
         }
 
-        if (!costCurve.IsCapped)
-        {
-            int n = Math.Min(3, destination.Length);
-            if (n >= 1)
-            {
-                destination[0] = 1;
-            }
-
-            if (n >= 2)
-            {
-                destination[1] = 10;
-            }
-
-            if (n >= 3)
-            {
-                destination[2] = 100;
-            }
-
-            return n;
-        }
+        AttributeCostConfig costCurve = config.GetAttributeCost(attribute);
+        uint maxChoice = Math.Min(remaining, 1000U);
+        ushort c1 = (ushort)Math.Min(1U, maxChoice);
+        ushort c2 = (ushort)Math.Min(costCurve.IsCapped ? 5U : 10U, maxChoice);
+        ushort c3 = (ushort)Math.Min(costCurve.IsCapped ? remaining : 100U, maxChoice);
 
         int count = 0;
-        destination[count++] = 1;
-        if (count < destination.Length)
+        destination[count++] = c1;
+        if (count < destination.Length && c2 > destination[count - 1])
         {
-            ushort c2 = (ushort)Math.Min(5U, remaining);
-            if (c2 > destination[count - 1])
-            {
-                destination[count++] = c2;
-            }
+            destination[count++] = c2;
         }
 
-        if (count < destination.Length)
+        if (count < destination.Length && c3 > destination[count - 1])
         {
-            ushort c3 = (ushort)Math.Min(remaining, 1000U);
-            if (c3 > destination[count - 1])
-            {
-                destination[count++] = c3;
-            }
+            destination[count++] = c3;
         }
 
         return count;
@@ -109,7 +91,7 @@ internal sealed class AttributeUpgradePopupWidget
         ProgressionConfig? cfg = world.Progression?.Current;
         uint curSteps = world.GetAttributePoints(attr);
         Span<ushort> choices = stackalloc ushort[MaxChoices];
-        int choiceCount = cfg is not null ? ResolveChoices(cfg.GetAttributeCost(attr), curSteps, choices) : 0;
+        int choiceCount = cfg is not null ? ResolveChoices(cfg, attr, curSteps, world.LocalPlayerPower, choices) : 0;
         if (choiceCount == 0)
         {
             this.ActiveAttribute = null;
@@ -163,7 +145,7 @@ internal sealed class AttributeUpgradePopupWidget
         AttributeCostConfig costCurve = cfg.GetAttributeCost(popupAttr);
         uint curSteps = world.GetAttributePoints(popupAttr);
         Span<ushort> choices = stackalloc ushort[MaxChoices];
-        int choiceCount = ResolveChoices(costCurve, curSteps, choices);
+        int choiceCount = ResolveChoices(cfg, popupAttr, curSteps, world.LocalPlayerPower, choices);
         if (choiceCount == 0)
         {
             this.ActiveAttribute = null;

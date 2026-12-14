@@ -175,7 +175,7 @@ internal sealed class CharacterProgressionService
 
         AttributeCostConfig costCurve = this.Config.GetAttributeCost(attribute);
         uint currentSteps = state.Progression.GetAttribute(attribute);
-        uint remaining = costCurve.GetRemainingSteps(currentSteps);
+        uint remaining = this.Config.GetRemainingSteps(attribute, currentSteps, state.Power);
         if (remaining == 0U || requested > remaining)
         {
             return OpStatus.Conflict;

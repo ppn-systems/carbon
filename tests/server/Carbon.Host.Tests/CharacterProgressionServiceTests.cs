@@ -79,7 +79,7 @@ public sealed class CharacterProgressionServiceTests
     [Fact]
     public void TryAllocateAttribute_MaxStamina_RaisesStaminaAndRespectsStepCap()
     {
-        Fixture f = new(potential: 100_000_000UL);
+        Fixture f = new(power: 200_000_000_000UL, potential: 100_000_000UL);
         float before = f.Player.Stats.MaxStamina;
 
         f.Service.TryAllocateAttribute(f.Player, PrimaryAttributeId.MaxStamina, 20).Should().Be(OpStatus.Ok);
@@ -88,6 +88,24 @@ public sealed class CharacterProgressionServiceTests
 
         f.Service.TryAllocateAttribute(f.Player, PrimaryAttributeId.MaxStamina, 1)
             .Should().Be(OpStatus.Conflict, "special attributes cannot exceed MaxSteps");
+    }
+
+    [Fact]
+    public void TryAllocateAttribute_PowerRealmCap_BlocksUntilBreakthrough()
+    {
+        Fixture f = new(power: 100UL, potential: 10_000_000UL);
+
+        f.Service.TryAllocateAttribute(f.Player, PrimaryAttributeId.MaxStamina, 2).Should().Be(OpStatus.Ok);
+        f.Service.TryAllocateAttribute(f.Player, PrimaryAttributeId.MaxStamina, 1)
+            .Should().Be(OpStatus.Conflict, "Tier 1 caps special attributes at 2 steps");
+
+        f.Service.TryAllocateAttribute(f.Player, PrimaryAttributeId.MaxHealth, 25).Should().Be(OpStatus.Ok);
+        f.Service.TryAllocateAttribute(f.Player, PrimaryAttributeId.MaxHealth, 1)
+            .Should().Be(OpStatus.Conflict, "Tier 1 caps core attributes at 25 steps");
+
+        f.Player.Power = 10_000UL;
+        f.Service.TryAllocateAttribute(f.Player, PrimaryAttributeId.MaxStamina, 2).Should().Be(OpStatus.Ok);
+        f.Service.TryAllocateAttribute(f.Player, PrimaryAttributeId.MaxHealth, 5).Should().Be(OpStatus.Ok);
     }
 
     [Fact]

@@ -56,6 +56,69 @@ public sealed class ProgressionConfig
     public AttributeCostConfig GetAttributeCost(PrimaryAttributeId attribute) =>
         this.AttributeCosts?.Get(attribute) ?? this.AttributeCost;
 
+    /// <summary>
+    /// Returns the effective step cap for <paramref name="attribute"/> at <paramref name="playerPower"/>, combining
+    /// the attribute's absolute cap (<see cref="AttributeCostConfig.MaxSteps"/>) and the current Dark Fantasy power
+    /// realm's cap (<see cref="PowerRealmTierConfig.MaxCoreSteps"/> / <see cref="PowerRealmTierConfig.MaxSpecialSteps"/>).
+    /// Returns <c>0</c> when uncapped.
+    /// </summary>
+    public uint GetEffectiveMaxSteps(PrimaryAttributeId attribute, ulong playerPower)
+    {
+        AttributeCostConfig costCurve = this.GetAttributeCost(attribute);
+        PowerRealmTierConfig realm = this.PowerRealms.Resolve(playerPower);
+        uint realmCap = costCurve.IsCapped ? realm.MaxSpecialSteps : realm.MaxCoreSteps;
+        if (costCurve.MaxSteps == 0U)
+        {
+            return realmCap;
+        }
+
+        return realmCap == 0U ? costCurve.MaxSteps : Math.Min(costCurve.MaxSteps, realmCap);
+    }
+
+    /// <summary>Returns the remaining allocatable steps for <paramref name="attribute"/> at <paramref name="playerPower"/>.</summary>
+    public uint GetRemainingSteps(PrimaryAttributeId attribute, uint currentSteps, ulong playerPower)
+    {
+        uint effectiveMax = this.GetEffectiveMaxSteps(attribute, playerPower);
+        return effectiveMax == 0U ? uint.MaxValue : (currentSteps >= effectiveMax ? 0U : effectiveMax - currentSteps);
+    }
+
+    /// <summary>
+    /// Returns the lowest higher power realm tier that unlocks additional steps for <paramref name="attribute"/>,
+    /// or <see langword="null"/> if not currently realm-locked or already at the permanent attribute cap.
+    /// </summary>
+    public PowerRealmTierConfig? ResolveRequiredRealmForMoreSteps(PrimaryAttributeId attribute, uint currentSteps, ulong playerPower)
+    {
+        if (this.GetRemainingSteps(attribute, currentSteps, playerPower) > 0U)
+        {
+            return null;
+        }
+
+        AttributeCostConfig costCurve = this.GetAttributeCost(attribute);
+        if (costCurve.MaxSteps > 0U && currentSteps >= costCurve.MaxSteps)
+        {
+            return null;
+        }
+
+        PowerRealmTierConfig currentRealm = this.PowerRealms.Resolve(playerPower);
+        IReadOnlyList<PowerRealmTierConfig> tiers = this.PowerRealms.Tiers;
+        for (int i = 0; i < tiers.Count; i++)
+        {
+            PowerRealmTierConfig candidate = tiers[i];
+            if (candidate.Tier <= currentRealm.Tier)
+            {
+                continue;
+            }
+
+            uint nextMax = this.GetEffectiveMaxSteps(attribute, candidate.MinPower);
+            if (nextMax == 0U || nextMax > currentSteps)
+            {
+                return candidate;
+            }
+        }
+
+        return null;
+    }
+
     /// <summary>Gets the 7-rank timed skill training &amp; multi-scroll configuration (ADR-080).</summary>
     public SkillTrainingConfig SkillTraining { get; init; } = new();
 

@@ -385,7 +385,7 @@ internal sealed class WorldModalInputRouter(
                     Carbon.Progression.Config.AttributeCostConfig costCurve = progCfg.GetAttributeCost(statTarget);
                     uint steps = session.GetAttributePoints(statTarget);
                     Span<ushort> choices = stackalloc ushort[3];
-                    int choiceCount = AttributeUpgradePopupWidget.ResolveChoices(costCurve, steps, choices);
+                    int choiceCount = AttributeUpgradePopupWidget.ResolveChoices(progCfg, statTarget, steps, session.LocalPlayerPower, choices);
                     if (choiceCount > 0)
                     {
                         ulong cost1 = costCurve.ComputeStepCost(steps);

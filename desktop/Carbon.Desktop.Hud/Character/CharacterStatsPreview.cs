@@ -104,7 +104,7 @@ internal sealed class CharacterStatsPreview
         Span<ItemSlot> slots = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
         inventory.CopyInventorySlots(slots);
         int stage = config?.GetEquivalentStage(combat.LocalPlayerPower) ?? 1;
-        return this.Update(config, inventory.Items.Rules, stage, combat.LocalPlayerPotential, points, slots, inventory.SelectedHotbarSlot, hovered);
+        return this.Update(config, inventory.Items.Rules, stage, combat.LocalPlayerPotential, points, slots, inventory.SelectedHotbarSlot, hovered, combat.LocalPlayerPower);
     }
 
     /// <summary>Recomputes from explicit inputs (see the read-model overload).</summary>
@@ -116,7 +116,8 @@ internal sealed class CharacterStatsPreview
         ReadOnlySpan<uint> attributePoints,
         ReadOnlySpan<ItemSlot> slots,
         byte selectedHotbarSlot,
-        PrimaryAttributeId? hovered)
+        PrimaryAttributeId? hovered,
+        ulong power = ulong.MaxValue)
     {
         ArgumentNullException.ThrowIfNull(rules);
         this.Config = config;
@@ -140,7 +141,7 @@ internal sealed class CharacterStatsPreview
         {
             AttributeCostConfig costCurve = config.GetAttributeCost(attr);
             uint curSteps = _current.GetAttribute(attr);
-            if (costCurve.GetRemainingSteps(curSteps) > 0U &&
+            if (config.GetRemainingSteps(attr, curSteps, power) > 0U &&
                 potential >= costCurve.ComputeBatchCost(curSteps, 1))
             {
                 _current.CopyTo(_preview);

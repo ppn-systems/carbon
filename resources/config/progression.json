@@ -103,18 +103,18 @@
   },
   "powerRealms": {
     "tiers": [
-      { "tier": 1, "code": "forsaken_stray", "minPower": 0 },
-      { "tier": 2, "code": "ash_initiate", "minPower": 10000 },
-      { "tier": 3, "code": "ironblood_wanderer", "minPower": 50000 },
-      { "tier": 4, "code": "blackbrand_warden", "minPower": 250000 },
-      { "tier": 5, "code": "bloodsworn_knight", "minPower": 1500000 },
-      { "tier": 6, "code": "abysswalker", "minPower": 10000000 },
-      { "tier": 7, "code": "runebound_inquisitor", "minPower": 50000000 },
-      { "tier": 8, "code": "dreadlord_of_dusk", "minPower": 250000000 },
-      { "tier": 9, "code": "voidcrown_sovereign", "minPower": 1500000000 },
-      { "tier": 10, "code": "eclipsed_demigod", "minPower": 10000000000 },
-      { "tier": 11, "code": "harbinger_of_ruin", "minPower": 50000000000 },
-      { "tier": 12, "code": "abyssal_elder_god", "minPower": 200000000000 }
+      { "tier": 1, "code": "forsaken_stray", "minPower": 0, "maxCoreSteps": 25, "maxSpecialSteps": 2 },
+      { "tier": 2, "code": "ash_initiate", "minPower": 10000, "maxCoreSteps": 50, "maxSpecialSteps": 4 },
+      { "tier": 3, "code": "ironblood_wanderer", "minPower": 50000, "maxCoreSteps": 80, "maxSpecialSteps": 6 },
+      { "tier": 4, "code": "blackbrand_warden", "minPower": 250000, "maxCoreSteps": 120, "maxSpecialSteps": 8 },
+      { "tier": 5, "code": "bloodsworn_knight", "minPower": 1500000, "maxCoreSteps": 180, "maxSpecialSteps": 10 },
+      { "tier": 6, "code": "abysswalker", "minPower": 10000000, "maxCoreSteps": 260, "maxSpecialSteps": 12 },
+      { "tier": 7, "code": "runebound_inquisitor", "minPower": 50000000, "maxCoreSteps": 360, "maxSpecialSteps": 14 },
+      { "tier": 8, "code": "dreadlord_of_dusk", "minPower": 250000000, "maxCoreSteps": 500, "maxSpecialSteps": 16 },
+      { "tier": 9, "code": "voidcrown_sovereign", "minPower": 1500000000, "maxCoreSteps": 700, "maxSpecialSteps": 18 },
+      { "tier": 10, "code": "eclipsed_demigod", "minPower": 10000000000, "maxCoreSteps": 1000, "maxSpecialSteps": 19 },
+      { "tier": 11, "code": "harbinger_of_ruin", "minPower": 50000000000, "maxCoreSteps": 1500, "maxSpecialSteps": 20 },
+      { "tier": 12, "code": "abyssal_elder_god", "minPower": 200000000000, "maxCoreSteps": 0, "maxSpecialSteps": 20 }
     ]
   },
   "caps": {

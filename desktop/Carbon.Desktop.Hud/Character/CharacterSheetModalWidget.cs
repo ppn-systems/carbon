@@ -36,6 +36,7 @@ internal sealed class CharacterSheetModalWidget
     private readonly CachedText _pointsBadge = new();
     private readonly CachedLabel<(string Name, uint Points, uint MaxSteps, bool Previewing)>[] _attributeRows = CachedLabel<(string Name, uint Points, uint MaxSteps, bool Previewing)>.Rows(VisibleAttributeRows);
     private readonly CachedLabel<(string Cost, int Version)>[] _costLabels = CachedLabel<(string Cost, int Version)>.Rows(VisibleAttributeRows);
+    private readonly CachedLabel<(string RealmCode, ulong MinPower, int Version)>[] _realmLockLabels = CachedLabel<(string RealmCode, ulong MinPower, int Version)>.Rows(VisibleAttributeRows);
     private int _scrollOffset;
 
     public PrimaryAttributeId? UpgradePopupAttribute => _popup.ActiveAttribute;
@@ -143,6 +144,7 @@ internal sealed class CharacterSheetModalWidget
         skin.DrawInset(spriteBatch, in statsBox, UiPalette.SlotFill, UiPalette.BorderSubtle);
 
         ProgressionConfig? cfg = world.Progression?.Current;
+        ulong playerPower = world.LocalPlayerPower;
         PrimaryAttributeId? hovered = null;
         for (int row = 0; row < VisibleAttributeRows; row++)
         {
@@ -155,7 +157,7 @@ internal sealed class CharacterSheetModalWidget
             PrimaryAttributeId attr = CharacterStatsPreview.Attributes[attrIdx];
             AttributeCostConfig? costCurve = cfg?.GetAttributeCost(attr);
             uint curSteps = world.GetAttributePoints(attr);
-            bool isMaxed = costCurve is not null && costCurve.GetRemainingSteps(curSteps) == 0U;
+            bool isMaxed = cfg is not null && cfg.GetRemainingSteps(attr, curSteps, playerPower) == 0U;
             ulong cost1 = !isMaxed && costCurve is not null ? costCurve.ComputeBatchCost(curSteps, 1) : ulong.MaxValue;
             bool canAfford = !isMaxed && costCurve is not null && world.LocalPlayerPotential >= cost1;
             RectangleF rowBox = GetStatRowRect(in layout, row);
@@ -204,6 +206,7 @@ internal sealed class CharacterSheetModalWidget
         float s = layout.Scale;
         PlayerModalTabs.DrawBackToInventoryGeometry(batch, in layout);
         ProgressionConfig? cfg = world.Progression?.Current;
+        ulong playerPower = world.LocalPlayerPower;
         for (int row = 0; row < VisibleAttributeRows; row++)
         {
             int attrIdx = _scrollOffset + row;
@@ -215,7 +218,7 @@ internal sealed class CharacterSheetModalWidget
             PrimaryAttributeId attr = CharacterStatsPreview.Attributes[attrIdx];
             AttributeCostConfig? costCurve = cfg?.GetAttributeCost(attr);
             uint curSteps = world.GetAttributePoints(attr);
-            bool isMaxed = costCurve is not null && costCurve.GetRemainingSteps(curSteps) == 0U;
+            bool isMaxed = cfg is not null && cfg.GetRemainingSteps(attr, curSteps, playerPower) == 0U;
             ulong cost1 = !isMaxed && costCurve is not null ? costCurve.ComputeBatchCost(curSteps, 1) : ulong.MaxValue;
             ColorRgba plusColor = !isMaxed && costCurve is not null && world.LocalPlayerPotential >= cost1
                 ? UiPalette.TextPrimary
@@ -359,6 +362,7 @@ internal sealed class CharacterSheetModalWidget
             ts);
 
         ProgressionConfig? cfg = world.Progression?.Current;
+        ulong playerPower = world.LocalPlayerPower;
         float textPadX = MathF.Round(10f * s);
         for (int row = 0; row < VisibleAttributeRows; row++)
         {
@@ -369,10 +373,9 @@ internal sealed class CharacterSheetModalWidget
             }
 
             PrimaryAttributeId attr = CharacterStatsPreview.Attributes[attrIdx];
-            AttributeCostConfig? costCurve = cfg?.GetAttributeCost(attr);
             uint curSteps = world.GetAttributePoints(attr);
-            uint maxSteps = costCurve?.MaxSteps ?? 0U;
-            bool isMaxed = maxSteps > 0U && curSteps >= maxSteps;
+            uint maxSteps = cfg?.GetEffectiveMaxSteps(attr, playerPower) ?? 0U;
+            bool isMaxed = cfg is not null && cfg.GetRemainingSteps(attr, curSteps, playerPower) == 0U;
             RectangleF rowRect = GetStatRowRect(in layout, row);
             bool previewing = !isMaxed && _preview.PreviewAttribute == attr;
             ColorRgba titleColor = isMaxed ? UiPalette.TextWarm : (previewing ? s_previewText : UiPalette.TextPrimary);
@@ -403,11 +406,27 @@ internal sealed class CharacterSheetModalWidget
             RectangleF rowRect = GetStatRowRect(in layout, row);
             RectangleF plusRect = GetStatPlusRect(in layout, row);
             uint curSteps = world.GetAttributePoints(attr);
-            bool isMaxed = costCurve is not null && costCurve.GetRemainingSteps(curSteps) == 0U;
+            bool isMaxed = cfg is not null && cfg.GetRemainingSteps(attr, curSteps, playerPower) == 0U;
             string suffixStr;
+            ColorRgba subtitleColor = UiPalette.TextMuted;
             if (isMaxed)
             {
-                suffixStr = GameText.Get("character.attr_maxed");
+                Carbon.Progression.Config.PowerRealmTierConfig? reqRealm = cfg!.ResolveRequiredRealmForMoreSteps(attr, curSteps, playerPower);
+                if (reqRealm is not null)
+                {
+                    suffixStr = _realmLockLabels[row].Get(
+                        (reqRealm.Code, reqRealm.MinPower, GameText.Current.Version),
+                        static k => GameText.Format(
+                            "character.attr_need_realm",
+                            new TextArg("realm", GameText.PowerRealmName(k.RealmCode)),
+                            new TextArg("sm", Carbon.Desktop.Abstractions.Formatting.PowerNumberFormatter.FormatCompact(k.MinPower))));
+                    subtitleColor = PowerRealmPalette.Accent(reqRealm.Tier);
+                }
+                else
+                {
+                    suffixStr = GameText.Get("character.attr_maxed");
+                    subtitleColor = UiPalette.TextWarm;
+                }
             }
             else
             {
@@ -425,7 +444,7 @@ internal sealed class CharacterSheetModalWidget
                 descLine.AsSpan(),
                 new Vector2(rowRect.X + textPadX, rowRect.Y + MathF.Round(29f * s)),
                 textW,
-                isMaxed ? UiPalette.TextWarm : UiPalette.TextMuted,
+                subtitleColor,
                 black,
                 captionScale);
         }
