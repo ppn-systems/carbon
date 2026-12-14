@@ -506,6 +506,17 @@ public sealed class HudInput
             _characterModal.TryHitTestStatPlusButton(mousePos, viewportWidth, viewportHeight, out attribute);
     }
 
+    /// <summary>Scrolls the Character Info attribute list up or down.</summary>
+    public void ScrollCharacterAttributes(int delta) => _characterModal.Scroll(delta);
+
+    /// <summary>Handles clicks on the Character Info attribute scrollbar track.</summary>
+    public bool TryHandleCharacterScrollbarClick(Vector2 mousePos, int viewportWidth, int viewportHeight)
+    {
+        (mousePos, viewportWidth, viewportHeight) = this.ToCanvas(mousePos, viewportWidth, viewportHeight);
+        return _state.IsVisible && _state.ShowPlayerModal && _state.ActivePlayerTab == PlayerModalTab.Character && viewportWidth > 0 && viewportHeight > 0 &&
+            _characterModal.TryHandleScrollbarClick(mousePos, viewportWidth, viewportHeight);
+    }
+
     /// <summary>Opens the NRO 3-choice attribute upgrade popup for <paramref name="attribute"/>.</summary>
     public void OpenCharacterUpgradePopup(PrimaryAttributeId attribute) => _characterModal.OpenUpgradePopup(attribute);
 

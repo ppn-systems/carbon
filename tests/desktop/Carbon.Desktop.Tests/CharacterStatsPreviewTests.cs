@@ -43,6 +43,16 @@ public sealed class CharacterStatsPreviewTests
     }
 
     [Fact]
+    public void Update_HoveringCappedAttributeAtMax_ShowsNoPreview()
+    {
+        CharacterStatsPreview preview = new();
+        Run(preview, s_config, 20, 10_000_000, PrimaryAttributeId.MaxStamina, maxStamina: 20).Should().BeTrue();
+
+        preview.PreviewAttribute.Should().BeNull("capped attributes at MaxSteps must not preview another step");
+        preview.Preview.Should().Be(preview.Current);
+    }
+
+    [Fact]
     public void Update_NoUnspentPoints_ShowsNoPreview()
     {
         CharacterStatsPreview preview = new();
@@ -113,10 +123,10 @@ public sealed class CharacterStatsPreviewTests
         return inv;
     }
 
-    private static bool Run(CharacterStatsPreview preview, ProgressionConfig? config, ushort level, uint unspent, PrimaryAttributeId? hovered, uint maxHealth = 0, uint attack = 0)
+    private static bool Run(CharacterStatsPreview preview, ProgressionConfig? config, ushort level, uint unspent, PrimaryAttributeId? hovered, uint maxHealth = 0, uint attack = 0, uint maxStamina = 0)
     {
-        // Points in CharacterStatsPreview.Attributes order: MaxHealth, MaxMana, Attack, SpellPower, Defense, MagicResist.
-        uint[] points = [maxHealth, 0, attack, 0, 0, 0];
+        // Points in CharacterStatsPreview.Attributes order: MaxHealth, MaxMana, Attack, SpellPower, Defense, MagicResist, MaxStamina, Critical, Agility.
+        uint[] points = [maxHealth, 0, attack, 0, 0, 0, maxStamina, 0, 0];
         InventoryContainer inv = Inventory();
         ItemSlot[] slots = new ItemSlot[inv.Capacity];
         for (int i = 0; i < slots.Length; i++)

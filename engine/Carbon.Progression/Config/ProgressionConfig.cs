@@ -46,8 +46,15 @@ public sealed class ProgressionConfig
     /// <summary>Gets the stats gained per step in each direct attribute.</summary>
     public AttributeEffectsConfig Attributes { get; init; } = new();
 
-    /// <summary>Gets the escalating Potential (TN) cost curve per attribute step (ADR-080).</summary>
+    /// <summary>Gets the default escalating Potential (TN) cost curve per attribute step (ADR-080).</summary>
     public AttributeCostConfig AttributeCost { get; init; } = new();
+
+    /// <summary>Gets optional per-attribute Potential (TN) cost curves and step caps (ADR-080).</summary>
+    public AttributeCostsConfig? AttributeCosts { get; init; }
+
+    /// <summary>Returns the TN cost curve and step cap for <paramref name="attribute"/>, falling back to <see cref="AttributeCost"/>.</summary>
+    public AttributeCostConfig GetAttributeCost(PrimaryAttributeId attribute) =>
+        this.AttributeCosts?.Get(attribute) ?? this.AttributeCost;
 
     /// <summary>Gets the 7-rank timed skill training &amp; multi-scroll configuration (ADR-080).</summary>
     public SkillTrainingConfig SkillTraining { get; init; } = new();
@@ -663,6 +670,11 @@ public sealed class ProgressionConfig
         this.Attributes.SpellPower.ValidateGrowth("attributes.spellPower");
         this.Attributes.Defense.ValidateGrowth("attributes.defense");
         this.Attributes.MagicResist.ValidateGrowth("attributes.magicResist");
+        this.Attributes.MaxStamina.ValidateGrowth("attributes.maxStamina");
+        this.Attributes.Critical.ValidateGrowth("attributes.critical");
+        this.Attributes.Agility.ValidateGrowth("attributes.agility");
+        this.AttributeCost.Validate("attributeCost");
+        this.AttributeCosts?.Validate();
 
         StatCapsConfig c = this.Caps;
         if (!(c.CritChance > 0f && c.CritChance <= 1f) ||

@@ -66,12 +66,26 @@
     "attack": { "attack": 0.03 },
     "spellPower": { "spellPower": 0.03 },
     "defense": { "defense": 2.0 },
-    "magicResist": { "magicResist": 2.0 }
+    "magicResist": { "magicResist": 2.0 },
+    "maxStamina": { "maxStamina": 10 },
+    "critical": { "critChance": 0.01, "critDamage": 0.03 },
+    "agility": { "attackSpeed": 0.01, "moveSpeed": 0.0075, "evasion": 2.0 }
   },
   "attributeCost": {
     "baseCost": 100,
     "linearCost": 35,
     "quadraticCost": 2
+  },
+  "attributeCosts": {
+    "maxHealth": { "baseCost": 100, "linearCost": 35, "quadraticCost": 2, "maxSteps": 0 },
+    "maxMana": { "baseCost": 100, "linearCost": 35, "quadraticCost": 2, "maxSteps": 0 },
+    "attack": { "baseCost": 600, "linearCost": 220, "quadraticCost": 16, "maxSteps": 0 },
+    "spellPower": { "baseCost": 600, "linearCost": 220, "quadraticCost": 16, "maxSteps": 0 },
+    "defense": { "baseCost": 250, "linearCost": 90, "quadraticCost": 6, "maxSteps": 0 },
+    "magicResist": { "baseCost": 250, "linearCost": 90, "quadraticCost": 6, "maxSteps": 0 },
+    "maxStamina": { "baseCost": 1500, "linearCost": 2500, "quadraticCost": 800, "maxSteps": 20 },
+    "critical": { "baseCost": 8000, "linearCost": 15000, "quadraticCost": 5000, "maxSteps": 20 },
+    "agility": { "baseCost": 5000, "linearCost": 10000, "quadraticCost": 3500, "maxSteps": 20 }
   },
   "skillTraining": {
     "tierMultipliers": [1.0, 2.5, 5.0],

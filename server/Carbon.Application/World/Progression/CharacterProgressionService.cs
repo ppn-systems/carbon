@@ -173,8 +173,15 @@ internal sealed class CharacterProgressionService
             return OpStatus.Invalid;
         }
 
+        AttributeCostConfig costCurve = this.Config.GetAttributeCost(attribute);
         uint currentSteps = state.Progression.GetAttribute(attribute);
-        ulong cost = this.Config.AttributeCost.ComputeBatchCost(currentSteps, requested);
+        uint remaining = costCurve.GetRemainingSteps(currentSteps);
+        if (remaining == 0U || requested > remaining)
+        {
+            return OpStatus.Conflict;
+        }
+
+        ulong cost = costCurve.ComputeBatchCost(currentSteps, requested);
         if (state.Potential < cost)
         {
             return OpStatus.Conflict;

@@ -237,6 +237,10 @@ internal sealed class WorldModalInputRouter(
         {
             hud.Input.ScrollCrafting(scrollSlotDelta);
         }
+        else if (hudState.ShowPlayerModal && hudState.ActivePlayerTab == PlayerModalTab.Character)
+        {
+            hud.Input.ScrollCharacterAttributes(scrollSlotDelta);
+        }
         else if (hudState.ShowPlayerModal && hudState.ActivePlayerTab == PlayerModalTab.Inventory &&
                  hud.Input.ScrollCreativeCatalog(scrollSlotDelta, mouseScreenPosition, windowWidth, windowHeight))
         {
@@ -371,19 +375,28 @@ internal sealed class WorldModalInputRouter(
                     hudState.ReturnToInventoryOnClose = false;
                     hudState.ActivePlayerTab = PlayerModalTab.Inventory;
                 }
+                else if (hud.Input.TryHandleCharacterScrollbarClick(mouseScreen, windowWidth, windowHeight))
+                {
+                    // Jumped attribute scroll offset along the track.
+                }
                 else if (hud.Input.TryHitTestCharacterStatPlus(mouseScreen, windowWidth, windowHeight, out PrimaryAttributeId statTarget) &&
                          session.Progression.Current is { } progCfg)
                 {
+                    Carbon.Progression.Config.AttributeCostConfig costCurve = progCfg.GetAttributeCost(statTarget);
                     uint steps = session.GetAttributePoints(statTarget);
-                    ulong cost1 = progCfg.AttributeCost.ComputeStepCost(steps);
-                    ulong cost10 = progCfg.AttributeCost.ComputeBatchCost(steps, 10);
-                    if (session.LocalPlayerPotential >= cost10)
+                    Span<ushort> choices = stackalloc ushort[3];
+                    int choiceCount = AttributeUpgradePopupWidget.ResolveChoices(costCurve, steps, choices);
+                    if (choiceCount > 0)
                     {
-                        hud.Input.OpenCharacterUpgradePopup(statTarget);
-                    }
-                    else if (session.LocalPlayerPotential >= cost1)
-                    {
-                        _ = session.TryAllocateCharacterPoint(PointAllocationKind.Attribute, (ushort)statTarget, 1);
+                        ulong cost1 = costCurve.ComputeStepCost(steps);
+                        if (choiceCount >= 2 && session.LocalPlayerPotential >= costCurve.ComputeBatchCost(steps, choices[1]))
+                        {
+                            hud.Input.OpenCharacterUpgradePopup(statTarget);
+                        }
+                        else if (session.LocalPlayerPotential >= cost1)
+                        {
+                            _ = session.TryAllocateCharacterPoint(PointAllocationKind.Attribute, (ushort)statTarget, 1);
+                        }
                     }
                 }
             }

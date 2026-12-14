@@ -12,16 +12,19 @@ using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;
 using Carbon.Graphics.Fonts.Rendering;
+using Carbon.Progression.Config;
 
 namespace Carbon.Desktop.Hud.Character;
 
 /// <summary>
 /// Standalone Character Info modal (opened from Inventory <c>[I]</c> Details button) using the compact frame (ADR-021): header with
-/// back-to-inventory button, left card with compact hero identity, XP bar, and cleanly grouped single-column derived
-/// stats, and right card with attribute allocation and a single unspent-point readout.
+/// back-to-inventory button, left card with compact hero identity, exact SM/TN readout, and cleanly grouped single-column derived
+/// stats, and right card with scrollable attribute allocation (core uncapped + special capped).
 /// </summary>
 internal sealed class CharacterSheetModalWidget
 {
+    internal const int VisibleAttributeRows = 6;
+    private static readonly int s_maxScrollOffset = Math.Max(0, CharacterStatsPreview.Attributes.Length - VisibleAttributeRows);
     private static readonly ColorRgba s_previewText = new(120, 226, 150, 255);
     private static readonly ColorRgba s_stripeFill = new(255, 255, 255, 10);
 
@@ -31,14 +34,46 @@ internal sealed class CharacterSheetModalWidget
     private readonly CachedLabel<(ulong Power, int Version)> _smText = new();
     private readonly CachedLabel<(ulong Potential, int Version)> _tnText = new();
     private readonly CachedText _pointsBadge = new();
-    private readonly CachedLabel<(string Name, uint Points, bool Previewing)>[] _attributeRows = CachedLabel<(string Name, uint Points, bool Previewing)>.Rows(CharacterStatsPreview.Attributes.Length);
-    private readonly CachedLabel<(string Cost, int Version)>[] _costLabels = CachedLabel<(string Cost, int Version)>.Rows(CharacterStatsPreview.Attributes.Length);
+    private readonly CachedLabel<(string Name, uint Points, uint MaxSteps, bool Previewing)>[] _attributeRows = CachedLabel<(string Name, uint Points, uint MaxSteps, bool Previewing)>.Rows(VisibleAttributeRows);
+    private readonly CachedLabel<(string Cost, int Version)>[] _costLabels = CachedLabel<(string Cost, int Version)>.Rows(VisibleAttributeRows);
+    private int _scrollOffset;
 
     public PrimaryAttributeId? UpgradePopupAttribute => _popup.ActiveAttribute;
+
+    public int ScrollOffset => _scrollOffset;
 
     public void OpenUpgradePopup(PrimaryAttributeId attribute) => _popup.Open(attribute);
 
     public void CloseUpgradePopup() => _popup.Close();
+
+    public void Scroll(int delta)
+    {
+        if (this.UpgradePopupAttribute is not null || s_maxScrollOffset == 0)
+        {
+            return;
+        }
+
+        _scrollOffset = Math.Clamp(_scrollOffset + delta, 0, s_maxScrollOffset);
+    }
+
+    public bool TryHandleScrollbarClick(Vector2 mousePos, int viewportWidth, int viewportHeight)
+    {
+        if (this.UpgradePopupAttribute is not null || s_maxScrollOffset == 0)
+        {
+            return false;
+        }
+
+        PlayerModalLayout layout = PlayerModalTabs.ComputeCompactLayout(viewportWidth, viewportHeight);
+        RectangleF track = GetScrollbarTrackRect(in layout);
+        if (!track.Contains(mousePos))
+        {
+            return false;
+        }
+
+        float ratio = Math.Clamp((mousePos.Y - track.Y) / MathF.Max(1f, track.Height), 0f, 1f);
+        _scrollOffset = Math.Clamp((int)MathF.Round(ratio * s_maxScrollOffset), 0, s_maxScrollOffset);
+        return true;
+    }
 
     public bool ContainsPoint(Vector2 mousePos, int viewportWidth, int viewportHeight)
     {
@@ -55,11 +90,17 @@ internal sealed class CharacterSheetModalWidget
     public bool TryHitTestStatPlusButton(Vector2 mousePos, int viewportWidth, int viewportHeight, out PrimaryAttributeId attribute)
     {
         PlayerModalLayout layout = PlayerModalTabs.ComputeCompactLayout(viewportWidth, viewportHeight);
-        for (int i = 0; i < CharacterStatsPreview.Attributes.Length; i++)
+        for (int row = 0; row < VisibleAttributeRows; row++)
         {
-            if (GetStatPlusRect(in layout, i).Contains(mousePos))
+            int attrIdx = _scrollOffset + row;
+            if (attrIdx >= CharacterStatsPreview.Attributes.Length)
             {
-                attribute = CharacterStatsPreview.Attributes[i];
+                break;
+            }
+
+            if (GetStatPlusRect(in layout, row).Contains(mousePos))
+            {
+                attribute = CharacterStatsPreview.Attributes[attrIdx];
                 return true;
             }
         }
@@ -101,17 +142,26 @@ internal sealed class CharacterSheetModalWidget
         RectangleF statsBox = GetStatsRect(in layout);
         skin.DrawInset(spriteBatch, in statsBox, UiPalette.SlotFill, UiPalette.BorderSubtle);
 
-        Carbon.Progression.Config.ProgressionConfig? cfg = world.Progression?.Current;
+        ProgressionConfig? cfg = world.Progression?.Current;
         PrimaryAttributeId? hovered = null;
-        for (int i = 0; i < CharacterStatsPreview.Attributes.Length; i++)
+        for (int row = 0; row < VisibleAttributeRows; row++)
         {
-            PrimaryAttributeId attr = CharacterStatsPreview.Attributes[i];
-            ulong cost1 = cfg?.AttributeCost.ComputeBatchCost(world.GetAttributePoints(attr), 1) ?? ulong.MaxValue;
-            bool canAfford = cfg is not null && world.LocalPlayerPotential >= cost1;
-            RectangleF rowBox = GetStatRowRect(in layout, i);
-            RectangleF plusRect = GetStatPlusRect(in layout, i);
+            int attrIdx = _scrollOffset + row;
+            if (attrIdx >= CharacterStatsPreview.Attributes.Length)
+            {
+                break;
+            }
+
+            PrimaryAttributeId attr = CharacterStatsPreview.Attributes[attrIdx];
+            AttributeCostConfig? costCurve = cfg?.GetAttributeCost(attr);
+            uint curSteps = world.GetAttributePoints(attr);
+            bool isMaxed = costCurve is not null && costCurve.GetRemainingSteps(curSteps) == 0U;
+            ulong cost1 = !isMaxed && costCurve is not null ? costCurve.ComputeBatchCost(curSteps, 1) : ulong.MaxValue;
+            bool canAfford = !isMaxed && costCurve is not null && world.LocalPlayerPotential >= cost1;
+            RectangleF rowBox = GetStatRowRect(in layout, row);
+            RectangleF plusRect = GetStatPlusRect(in layout, row);
             bool hoverPlus = this.UpgradePopupAttribute is null && mouseScreenPos.HasValue && plusRect.Contains(mouseScreenPos.Value);
-            if (hoverPlus)
+            if (hoverPlus && !isMaxed)
             {
                 hovered = attr;
             }
@@ -153,13 +203,30 @@ internal sealed class CharacterSheetModalWidget
         PlayerModalLayout layout = PlayerModalTabs.ComputeCompactLayout(viewportWidth, viewportHeight);
         float s = layout.Scale;
         PlayerModalTabs.DrawBackToInventoryGeometry(batch, in layout);
-        Carbon.Progression.Config.ProgressionConfig? cfg = world.Progression?.Current;
-        for (int i = 0; i < CharacterStatsPreview.Attributes.Length; i++)
+        ProgressionConfig? cfg = world.Progression?.Current;
+        for (int row = 0; row < VisibleAttributeRows; row++)
         {
-            PrimaryAttributeId attr = CharacterStatsPreview.Attributes[i];
-            ulong cost1 = cfg?.AttributeCost.ComputeBatchCost(world.GetAttributePoints(attr), 1) ?? ulong.MaxValue;
-            ColorRgba plusColor = cfg is not null && world.LocalPlayerPotential >= cost1 ? UiPalette.TextPrimary : UiPalette.TextDisabled;
-            UiGlyphs.DrawPlus(batch, GetStatPlusRect(in layout, i), plusColor);
+            int attrIdx = _scrollOffset + row;
+            if (attrIdx >= CharacterStatsPreview.Attributes.Length)
+            {
+                break;
+            }
+
+            PrimaryAttributeId attr = CharacterStatsPreview.Attributes[attrIdx];
+            AttributeCostConfig? costCurve = cfg?.GetAttributeCost(attr);
+            uint curSteps = world.GetAttributePoints(attr);
+            bool isMaxed = costCurve is not null && costCurve.GetRemainingSteps(curSteps) == 0U;
+            ulong cost1 = !isMaxed && costCurve is not null ? costCurve.ComputeBatchCost(curSteps, 1) : ulong.MaxValue;
+            ColorRgba plusColor = !isMaxed && costCurve is not null && world.LocalPlayerPotential >= cost1
+                ? UiPalette.TextPrimary
+                : UiPalette.TextDisabled;
+            UiGlyphs.DrawPlus(batch, GetStatPlusRect(in layout, row), plusColor);
+        }
+
+        if (s_maxScrollOffset > 0)
+        {
+            batch.FillRectangle(GetScrollbarTrackRect(in layout), UiPalette.SlotFill);
+            batch.FillRectangle(GetScrollbarThumbRect(in layout, _scrollOffset), UiPalette.BorderActive);
         }
 
         // Alternating row stripes and subtle group dividers inside the derived-stats table
@@ -291,20 +358,31 @@ internal sealed class CharacterSheetModalWidget
             1,
             ts);
 
-        Carbon.Progression.Config.ProgressionConfig? cfg = world.Progression?.Current;
+        ProgressionConfig? cfg = world.Progression?.Current;
         float textPadX = MathF.Round(10f * s);
-        for (int i = 0; i < CharacterStatsPreview.Attributes.Length; i++)
+        for (int row = 0; row < VisibleAttributeRows; row++)
         {
-            PrimaryAttributeId attr = CharacterStatsPreview.Attributes[i];
-            RectangleF rowRect = GetStatRowRect(in layout, i);
-            bool previewing = _preview.PreviewAttribute == attr;
+            int attrIdx = _scrollOffset + row;
+            if (attrIdx >= CharacterStatsPreview.Attributes.Length)
+            {
+                break;
+            }
+
+            PrimaryAttributeId attr = CharacterStatsPreview.Attributes[attrIdx];
+            AttributeCostConfig? costCurve = cfg?.GetAttributeCost(attr);
+            uint curSteps = world.GetAttributePoints(attr);
+            uint maxSteps = costCurve?.MaxSteps ?? 0U;
+            bool isMaxed = maxSteps > 0U && curSteps >= maxSteps;
+            RectangleF rowRect = GetStatRowRect(in layout, row);
+            bool previewing = !isMaxed && _preview.PreviewAttribute == attr;
+            ColorRgba titleColor = isMaxed ? UiPalette.TextWarm : (previewing ? s_previewText : UiPalette.TextPrimary);
             spriteBatch.DrawOutlinedString(
                 numericFont,
-                _attributeRows[i].Get(
-                    (CharacterStatsPreview.NameOf(attr), world.GetAttributePoints(attr), previewing),
-                    static k => $"{k.Name}  {k.Points}{(k.Previewing ? " > " + (k.Points + 1).ToString(CultureInfo.InvariantCulture) : string.Empty)}"),
+                _attributeRows[row].Get(
+                    (CharacterStatsPreview.NameOf(attr), curSteps, maxSteps, previewing),
+                    static k => FormatAttributeHeader(k.Name, k.Points, k.MaxSteps, k.Previewing)),
                 new Vector2(rowRect.X + textPadX, rowRect.Y + MathF.Round(7f * s)),
-                previewing ? s_previewText : UiPalette.TextPrimary,
+                titleColor,
                 black,
                 1,
                 ts);
@@ -312,25 +390,42 @@ internal sealed class CharacterSheetModalWidget
 
         BitmapFont captionFont = fonts.Caption;
         float captionScale = MathF.Max(1f, ts);
-        for (int i = 0; i < CharacterStatsPreview.Attributes.Length; i++)
+        for (int row = 0; row < VisibleAttributeRows; row++)
         {
-            PrimaryAttributeId attr = CharacterStatsPreview.Attributes[i];
-            RectangleF rowRect = GetStatRowRect(in layout, i);
-            RectangleF plusRect = GetStatPlusRect(in layout, i);
+            int attrIdx = _scrollOffset + row;
+            if (attrIdx >= CharacterStatsPreview.Attributes.Length)
+            {
+                break;
+            }
+
+            PrimaryAttributeId attr = CharacterStatsPreview.Attributes[attrIdx];
+            AttributeCostConfig? costCurve = cfg?.GetAttributeCost(attr);
+            RectangleF rowRect = GetStatRowRect(in layout, row);
+            RectangleF plusRect = GetStatPlusRect(in layout, row);
             uint curSteps = world.GetAttributePoints(attr);
-            ulong cost1 = cfg?.AttributeCost.ComputeBatchCost(curSteps, 1) ?? 0UL;
-            string costStr = _costLabels[i].Get(
-                (Carbon.Desktop.Abstractions.Formatting.PowerNumberFormatter.FormatExact(cost1), GameText.Current.Version),
-                static k => GameText.Format("character.tn_cost", new TextArg("tn", k.Cost)));
+            bool isMaxed = costCurve is not null && costCurve.GetRemainingSteps(curSteps) == 0U;
+            string suffixStr;
+            if (isMaxed)
+            {
+                suffixStr = GameText.Get("character.attr_maxed");
+            }
+            else
+            {
+                ulong cost1 = costCurve?.ComputeBatchCost(curSteps, 1) ?? 0UL;
+                suffixStr = _costLabels[row].Get(
+                    (Carbon.Desktop.Abstractions.Formatting.PowerNumberFormatter.FormatExact(cost1), GameText.Current.Version),
+                    static k => GameText.Format("character.tn_cost", new TextArg("tn", k.Cost)));
+            }
+
             float textW = plusRect.X - rowRect.X - MathF.Round(12f * s);
-            string descLine = $"{_preview.DescribePerPoint(attr)} · {costStr}";
+            string descLine = $"{_preview.DescribePerPoint(attr)} · {suffixStr}";
             NineSliceUiSkin.DrawTruncatedOutlinedString(
                 spriteBatch,
                 captionFont,
                 descLine.AsSpan(),
                 new Vector2(rowRect.X + textPadX, rowRect.Y + MathF.Round(29f * s)),
                 textW,
-                UiPalette.TextMuted,
+                isMaxed ? UiPalette.TextWarm : UiPalette.TextMuted,
                 black,
                 captionScale);
         }
@@ -375,16 +470,51 @@ internal sealed class CharacterSheetModalWidget
         return new RectangleF(statsBox.X + padX, y, statsBox.Width - (padX * 2f), rowH);
     }
 
+    internal static RectangleF GetStatPlusRectForTesting(in PlayerModalLayout layout, int visibleRow) =>
+        GetStatPlusRect(in layout, visibleRow);
+
+    private static string FormatAttributeHeader(string name, uint points, uint maxSteps, bool previewing)
+    {
+        if (maxSteps == 0U)
+        {
+            return $"{name}  {points}{(previewing ? " > " + (points + 1U).ToString(CultureInfo.InvariantCulture) : string.Empty)}";
+        }
+
+        return previewing
+            ? $"{name}  {points}/{maxSteps} > {points + 1U}/{maxSteps}"
+            : $"{name}  {points}/{maxSteps}";
+    }
+
     private static RectangleF GetStatRowRect(in PlayerModalLayout layout, int rowIndex)
     {
         float s = layout.Scale;
         RectangleF rightCard = GetRightCardRect(in layout);
         float pad = MathF.Round(12f * s);
+        float scrollReserve = s_maxScrollOffset > 0 ? MathF.Round(10f * s) : 0f;
         return new RectangleF(
             rightCard.X + pad,
             rightCard.Y + MathF.Round(44f * s) + (rowIndex * MathF.Round(63f * s)),
-            rightCard.Width - (pad * 2f),
+            rightCard.Width - (pad * 2f) - scrollReserve,
             MathF.Round(57f * s));
+    }
+
+    private static RectangleF GetScrollbarTrackRect(in PlayerModalLayout layout)
+    {
+        float s = layout.Scale;
+        RectangleF rightCard = GetRightCardRect(in layout);
+        float trackW = MathF.Round(5f * s);
+        float top = rightCard.Y + MathF.Round(44f * s);
+        float bottom = top + ((VisibleAttributeRows - 1) * MathF.Round(63f * s)) + MathF.Round(57f * s);
+        return new RectangleF(rightCard.Right - MathF.Round(10f * s) - trackW, top, trackW, bottom - top);
+    }
+
+    private static RectangleF GetScrollbarThumbRect(in PlayerModalLayout layout, int scrollOffset)
+    {
+        RectangleF track = GetScrollbarTrackRect(in layout);
+        float thumbH = MathF.Max(MathF.Round(24f * layout.Scale), track.Height * (VisibleAttributeRows / (float)CharacterStatsPreview.Attributes.Length));
+        float travel = MathF.Max(0f, track.Height - thumbH);
+        float ratio = s_maxScrollOffset > 0 ? scrollOffset / (float)s_maxScrollOffset : 0f;
+        return new RectangleF(track.X, track.Y + (travel * ratio), track.Width, thumbH);
     }
 
     private static RectangleF GetStatPlusRect(in PlayerModalLayout layout, int rowIndex)

@@ -10,7 +10,7 @@ Carbon previously used a fixed 1..99 player level + EXP curve, 5 composite prima
 
 To support open-ended, unlimited progression with direct 1-to-1 stat control, long-term timed skill mastery, a Diamond-only fast-learn Tome Shop, and unbounded monster scaling into deep world coordinates:
 1. Replace player `Level` and `Experience` with uncapped 64-bit **`Power` (`SM`)** and **`Potential` (`TN`)** earned proportionally on every damaging hit and kill.
-2. Replace the 5 composite attributes with **6 direct 1-to-1 unlimited attributes** (`MaxHealth`, `MaxMana`, `Attack`, `SpellPower`, `Defense`, `MagicResist`) with escalating `TN` costs (`UInt128` overflow-safe) and a 3-choice batch allocation UX (`+1` / `+10` / `+100` or `+20` / `+200` / `+2,000` for HP/MP).
+2. Replace the 5 composite attributes with **9 direct attributes** (6 unlimited core stats: `MaxHealth`, `MaxMana`, `Attack`, `SpellPower`, `Defense`, `MagicResist` + 3 capped special stats: `MaxStamina`, `Critical`, `Agility` with `MaxSteps = 20`) with per-attribute escalating `TN` cost curves (`AttributeCostsConfig`, `UInt128` overflow-safe) and cap-aware batch allocation UX (`+1` / `+10` / `+100` for core stats, `+1` / `+5` / `remaining` for capped special stats).
 3. Remove player equip/craft level locks so gear progression is driven by materials, stats, and exploration rather than arbitrary level gates.
 4. Expand all 15 skills (9 active + 6 passive) to **7 ranks (`Cấp 1..7`)**, disable direct skill upgrading in `[E]`, introduce timed NPC skill training at `NpcCapabilities.SkillMaster` (`scroll_merchant`) with Diamond speed-up, and convert `scroll_merchant` into a **Diamond-only** (`CurrencyKind.Diamond`) Tome Shop selling all 15 skill scrolls (stackable to `999`) for instant multi-scroll rank-ups (`1, 3, 7, 15, 30, 60, 100` scrolls).
 5. Uncap monster scaling up to `ushort.MaxValue` (`65,535`) with `1e9` HP/damage/armor curves and proportional uncapped `SM + TN` rewards.
@@ -19,7 +19,7 @@ To support open-ended, unlimited progression with direct 1-to-1 stat control, lo
 ## Decision
 
 ### 1. Wire Protocol & Contracts
-- **`PrimaryAttributeId`** (`Carbon.Contracts.Entities`): Redefined to 6 direct 1-to-1 attributes: `MaxHealth = 0`, `MaxMana = 1`, `Attack = 2`, `SpellPower = 3`, `Defense = 4`, `MagicResist = 5`.
+- **`PrimaryAttributeId`** (`Carbon.Contracts.Entities`): Redefined to 9 direct attributes: `MaxHealth = 0`, `MaxMana = 1`, `Attack = 2`, `SpellPower = 3`, `Defense = 4`, `MagicResist = 5`, plus capped special attributes `MaxStamina = 6`, `Critical = 7`, `Agility = 8`.
 - **`EntityAllocatePoint`** (`0x1204`): Widens `Amount` from `byte` to `ushort` to support `+10` / `+100` / `+1000` batch allocations in one packet. Server rejects `PointAllocationKind.Skill` with `OpStatus.Forbidden`.
 - **`SkillTrainingRequest`** (`EntityOpCode.SkillTrainingRequest = 0x1209`): New C2S packet carrying `(ulong NpcNetworkId, ushort SkillId, SkillTrainingOp Operation)` where `SkillTrainingOp : byte { Start = 0, SkipWithDiamonds = 1, Cancel = 2 }`.
 - **Player Progression Sync**:

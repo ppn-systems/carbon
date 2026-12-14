@@ -26,6 +26,15 @@ public sealed class AttributeEffectsConfig
     /// <summary>Gets the effect of one MagicResist step (+2 MagicResist).</summary>
     public StatBlock MagicResist { get; init; } = new();
 
+    /// <summary>Gets the effect of one MaxStamina step (+10 Stamina).</summary>
+    public StatBlock MaxStamina { get; init; } = new();
+
+    /// <summary>Gets the effect of one Critical step (+1% CritChance, +3% CritDamage).</summary>
+    public StatBlock Critical { get; init; } = new();
+
+    /// <summary>Gets the effect of one Agility step (+1% AttackSpeed, +0.75% MoveSpeed, +2 Evasion).</summary>
+    public StatBlock Agility { get; init; } = new();
+
     /// <summary>Gets the effect block of <paramref name="attribute"/>, or <see langword="null"/> when it has none.</summary>
     public StatBlock? Get(PrimaryAttributeId attribute) => attribute switch
     {
@@ -35,6 +44,9 @@ public sealed class AttributeEffectsConfig
         PrimaryAttributeId.SpellPower => this.SpellPower,
         PrimaryAttributeId.Defense => this.Defense,
         PrimaryAttributeId.MagicResist => this.MagicResist,
+        PrimaryAttributeId.MaxStamina => this.MaxStamina,
+        PrimaryAttributeId.Critical => this.Critical,
+        PrimaryAttributeId.Agility => this.Agility,
         _ => null,
     };
 }

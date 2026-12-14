@@ -67,6 +67,26 @@ public sealed class PowerRealmHudTests
     }
 
     [Fact]
+    public void CharacterSheetModalWidget_ScrollsToSpecialAttributesAndClampsPopupChoices()
+    {
+        Carbon.Progression.Config.ProgressionConfig cfg = Carbon.Progression.Config.ProgressionConfig.LoadShippedDefaults();
+        System.Span<ushort> choices = stackalloc ushort[3];
+        int count = AttributeUpgradePopupWidget.ResolveChoices(cfg.GetAttributeCost(PrimaryAttributeId.MaxStamina), 15U, choices);
+        count.Should().Be(2);
+        choices[0].Should().Be(1);
+        choices[1].Should().Be(5);
+
+        CharacterSheetModalWidget sheet = new();
+        sheet.Scroll(3);
+        sheet.ScrollOffset.Should().Be(3);
+
+        PlayerModalLayout layout = PlayerModalTabs.ComputeCompactLayout(1280, 720);
+        RectangleF lastRowPlus = CharacterSheetModalWidget.GetStatPlusRectForTesting(in layout, CharacterSheetModalWidget.VisibleAttributeRows - 1);
+        sheet.TryHitTestStatPlusButton(CenterOf(lastRowPlus), 1280, 720, out PrimaryAttributeId hitAttr).Should().BeTrue();
+        hitAttr.Should().Be(PrimaryAttributeId.Agility);
+    }
+
+    [Fact]
     public void UiSettings_ShowRealmTitles_RoundTripsThroughStore()
     {
         string tempPath = Path.Combine(Path.GetTempPath(), $"carbon-realm-settings-{System.Guid.NewGuid():N}.ini");

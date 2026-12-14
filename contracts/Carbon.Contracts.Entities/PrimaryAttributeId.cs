@@ -26,4 +26,13 @@ public enum PrimaryAttributeId : ushort
 
     /// <summary>MagicResist: +2.0 magic resist rating per step.</summary>
     MagicResist = 5,
+
+    /// <summary>MaxStamina: +10 max stamina per step (capped, ADR-080).</summary>
+    MaxStamina = 6,
+
+    /// <summary>Critical: +1% crit chance and +3% crit damage per step (capped, ADR-080).</summary>
+    Critical = 7,
+
+    /// <summary>Agility: +1% attack speed, +0.75% move speed, and +2 evasion per step (capped, ADR-080).</summary>
+    Agility = 8,
 }

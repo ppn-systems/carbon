@@ -26,6 +26,9 @@ public sealed class ProgressionConfigTests
         PrimaryAttributeId.SpellPower,
         PrimaryAttributeId.Defense,
         PrimaryAttributeId.MagicResist,
+        PrimaryAttributeId.MaxStamina,
+        PrimaryAttributeId.Critical,
+        PrimaryAttributeId.Agility,
     ];
 
     [Fact]
@@ -108,7 +111,9 @@ public sealed class ProgressionConfigTests
         {
             CharacterProgressionState state = new();
             DerivedCharacterStats previous = s_config.ComputeStats(state, in noGear);
-            for (int points = 1; points <= 60; points++)
+            uint cap = s_config.GetAttributeCost(attr).MaxSteps;
+            int limit = cap > 0U ? (int)cap : 60;
+            for (int points = 1; points <= limit; points++)
             {
                 state.SetAttribute(attr, (ushort)points);
                 DerivedCharacterStats next = s_config.ComputeStats(state, in noGear);
@@ -117,6 +122,29 @@ public sealed class ProgressionConfigTests
                 previous = next;
             }
         }
+    }
+
+    [Fact]
+    public void GetAttributeCost_DifferentiatesCoreCurvesAndCapsSpecialAttributes()
+    {
+        AttributeCostConfig hp = s_config.GetAttributeCost(PrimaryAttributeId.MaxHealth);
+        AttributeCostConfig def = s_config.GetAttributeCost(PrimaryAttributeId.Defense);
+        AttributeCostConfig atk = s_config.GetAttributeCost(PrimaryAttributeId.Attack);
+        AttributeCostConfig stamina = s_config.GetAttributeCost(PrimaryAttributeId.MaxStamina);
+        AttributeCostConfig crit = s_config.GetAttributeCost(PrimaryAttributeId.Critical);
+        AttributeCostConfig agi = s_config.GetAttributeCost(PrimaryAttributeId.Agility);
+
+        hp.IsCapped.Should().BeFalse();
+        def.IsCapped.Should().BeFalse();
+        atk.IsCapped.Should().BeFalse();
+        atk.ComputeBatchCost(0, 10).Should().BeGreaterThan(def.ComputeBatchCost(0, 10));
+        def.ComputeBatchCost(0, 10).Should().BeGreaterThan(hp.ComputeBatchCost(0, 10));
+
+        stamina.MaxSteps.Should().Be(20U);
+        crit.MaxSteps.Should().Be(20U);
+        agi.MaxSteps.Should().Be(20U);
+        crit.GetRemainingSteps(15U).Should().Be(5U);
+        crit.GetRemainingSteps(20U).Should().Be(0U);
     }
 
     [Fact]

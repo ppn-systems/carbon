@@ -169,7 +169,7 @@ public sealed class TickQueuedWorldCommandTests
         // The gold attribute reset (kind 2, ADR-021 D6) is retired by ADR-034: a respec scroll will replace it, so a
         // client must not be able to reset points over the wire any more.
         const PointAllocationKind retiredReset = (PointAllocationKind)2;
-        using WorldFixture f = await WorldFixture.CreateAsync(potential: 1_000UL).ConfigureAwait(true);
+        using WorldFixture f = await WorldFixture.CreateAsync(potential: 2_000UL).ConfigureAwait(true);
         f.World.TryAllocateCharacterPoint(ConnectionId, PointAllocationKind.Attribute, (ushort)PrimaryAttributeId.Defense, 4).Should().Be(OpStatus.Ok);
 
         Task<WorldMutationOutcome> pending = f.World.SubmitAllocateCharacterPointAsync(ConnectionId, retiredReset, 0).AsTask();

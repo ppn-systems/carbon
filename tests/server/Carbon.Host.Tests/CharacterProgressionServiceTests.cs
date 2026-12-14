@@ -44,13 +44,13 @@ public sealed class CharacterProgressionServiceTests
     [Fact]
     public void TryAllocateAttribute_InsufficientPotentialForBatch_IsRejectedAfterSpendingAvailable()
     {
-        // Step 0 = 100, Step 1 = 100 + 35 + 2 = 137 -> 237 total, leaving 13 Potential.
-        Fixture f = new(potential: 250UL);
+        // Attack step 0 = 600, step 1 = 600 + 220 + 16 = 836 -> 1,436 total, leaving 14 Potential.
+        Fixture f = new(potential: 1_450UL);
 
         f.Service.TryAllocateAttribute(f.Player, PrimaryAttributeId.Attack, 2).Should().Be(OpStatus.Ok);
         f.Player.Progression.GetAttribute(PrimaryAttributeId.Attack).Should().Be(2);
-        f.Player.Potential.Should().Be(13UL);
-        f.Service.TryAllocateAttribute(f.Player, PrimaryAttributeId.MaxHealth, 1).Should().Be(OpStatus.Conflict, "13 Potential is below step 0 cost (100)");
+        f.Player.Potential.Should().Be(14UL);
+        f.Service.TryAllocateAttribute(f.Player, PrimaryAttributeId.MaxHealth, 1).Should().Be(OpStatus.Conflict, "14 Potential is below MaxHealth step 0 cost (100)");
         f.Player.Stats.AttackMultiplier.Should().BeGreaterThan(1f, "Attack steps raise attack multiplier");
     }
 
@@ -77,9 +77,23 @@ public sealed class CharacterProgressionServiceTests
     }
 
     [Fact]
+    public void TryAllocateAttribute_MaxStamina_RaisesStaminaAndRespectsStepCap()
+    {
+        Fixture f = new(potential: 100_000_000UL);
+        float before = f.Player.Stats.MaxStamina;
+
+        f.Service.TryAllocateAttribute(f.Player, PrimaryAttributeId.MaxStamina, 20).Should().Be(OpStatus.Ok);
+        f.Player.Stats.MaxStamina.Should().BeApproximately(before + (20f * s_config.Attributes.MaxStamina.MaxStamina), 1e-3f);
+        f.Player.Progression.GetAttribute(PrimaryAttributeId.MaxStamina).Should().Be(20U);
+
+        f.Service.TryAllocateAttribute(f.Player, PrimaryAttributeId.MaxStamina, 1)
+            .Should().Be(OpStatus.Conflict, "special attributes cannot exceed MaxSteps");
+    }
+
+    [Fact]
     public void TryResetAttributes_IsRetiredUnderAdr080_ReturnsInvalidWithoutRefunding()
     {
-        Fixture f = new(potential: 2_000UL);
+        Fixture f = new(potential: 10_000UL);
         f.Service.TryAllocateAttribute(f.Player, PrimaryAttributeId.Attack, 5).Should().Be(OpStatus.Ok);
 
         f.Service.TryResetAttributes(f.Player).Should().Be(OpStatus.Invalid);
