@@ -66,25 +66,22 @@ internal sealed class ClassSkillsModalWidget
     internal static RectangleF GetBackToInventoryButtonRectForTesting(in PlayerModalLayout layout) =>
         PlayerModalTabs.GetBackToInventoryButtonRect(in layout);
 
-    public bool TryHitTestUpgradeButton(IWorldCombatView world, Vector2 mousePos, int viewportWidth, int viewportHeight, out ushort skillId)
+    /// <summary>Switches between the Active and Passive skill tabs when one of the two tab headers is clicked.</summary>
+    public bool TrySwitchTab(Vector2 mousePos, int viewportWidth, int viewportHeight)
     {
         PlayerModalLayout layout = PlayerModalTabs.ComputeSkillsLayout(viewportWidth, viewportHeight);
         if (ClassSkillsLayout.GetTabRect(in layout, 0).Contains(mousePos))
         {
             _showPassives = false;
-            skillId = 0;
-            return false;
+            return true;
         }
 
         if (ClassSkillsLayout.GetTabRect(in layout, 1).Contains(mousePos))
         {
             _showPassives = true;
-            skillId = 0;
-            return false;
+            return true;
         }
 
-        _ = world;
-        skillId = 0;
         return false;
     }
 

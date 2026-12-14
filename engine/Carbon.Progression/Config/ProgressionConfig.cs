@@ -52,6 +52,9 @@ public sealed class ProgressionConfig
     /// <summary>Gets the 7-rank timed skill training &amp; multi-scroll configuration (ADR-080).</summary>
     public SkillTrainingConfig SkillTraining { get; init; } = new();
 
+    /// <summary>Gets the 12 Dark Fantasy power realm thresholds (ADR-080).</summary>
+    public PowerRealmConfig PowerRealms { get; init; } = new();
+
     /// <summary>Gets the stat caps.</summary>
     public StatCapsConfig Caps { get; init; } = new();
 
@@ -557,6 +560,12 @@ public sealed class ProgressionConfig
         this.Mitigation.Physical.Validate("physical");
         this.Mitigation.Magical.Validate("magical");
         this.Mitigation.Evasion.Validate("evasion");
+        if (this.PowerRealms is null)
+        {
+            throw new InvalidDataException("progression.json is missing powerRealms.");
+        }
+
+        this.PowerRealms.Validate();
 
         if (this.Respec.FreeThroughLevel < 0 || this.Respec.BaseGold < 0 || this.Respec.GoldPerLevel < 0 ||
             this.Respec.BaseGold > 1_000_000_000L || this.Respec.GoldPerLevel > 10_000_000L)

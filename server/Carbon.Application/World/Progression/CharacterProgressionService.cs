@@ -9,7 +9,6 @@ using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
 using Carbon.Creatures.Definitions;
 using Carbon.Data.Registry;
-using Carbon.Economy.Currency;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
@@ -40,6 +39,7 @@ internal sealed class CharacterProgressionService
     private readonly Action<PlayerState> _queueWalletSync;
     private readonly HashSet<ushort> _casterArchetypes;
     private readonly Func<DefinitionRegistry<ushort, SkillDefinition>> _skills;
+    private readonly SkillTrainingService _skillTraining;
     private ProgressionConfig _config;
 
     /// <summary>Initializes a new instance of the <see cref="CharacterProgressionService"/> class.</summary>
@@ -73,6 +73,13 @@ internal sealed class CharacterProgressionService
         _entropy = entropy ?? throw new ArgumentNullException(nameof(entropy));
         _casterArchetypes = BuildCasterArchetypes(monsters);
         _skills = skills ?? (static () => SkillBookCatalog.Embedded);
+        _skillTraining = new SkillTrainingService(
+            () => this.Config,
+            _skills,
+            _currentTick,
+            _markCharacterDirty,
+            _queueWalletSync,
+            this.ApplyAllocationChange);
     }
 
     /// <summary>Gets the progression tuning currently in use.</summary>
@@ -191,151 +198,20 @@ internal sealed class CharacterProgressionService
     }
 
     /// <summary>Begins timed training of the next rank of <paramref name="skillId"/> by spending Potential (ADR-080).</summary>
-    public OpStatus TryStartSkillTraining(PlayerState state, ushort skillId, long utcNowMs)
-    {
-        ArgumentNullException.ThrowIfNull(state);
-        CharacterProgressionState prog = state.Progression;
-        if (prog.IsTrainingSkill)
-        {
-            return OpStatus.Conflict;
-        }
-
-        if (!_skills().TryGet(skillId, out SkillDefinition? skillDef))
-        {
-            return OpStatus.Invalid;
-        }
-
-        if (!SkillCatalog.CanRaceAccessSkill(
-            skillDef,
-            state.SourceCharacter.Look.RaceId,
-            1,
-            state.SourceCharacter.Class,
-            state.SourceCharacter.Flags,
-            prog.UnlockedSkillMask))
-        {
-            return OpStatus.Forbidden;
-        }
-
-        byte curRank = prog.GetSkillRank(skillId);
-        if (curRank >= skillDef.MaxRank)
-        {
-            return OpStatus.Conflict;
-        }
-
-        byte targetRank = (byte)(curRank + 1);
-        if (!this.Config.SkillTraining.TryGetScaled(targetRank, skillDef.TrainingTier, out ulong reqPower, out ulong tnCost, out int durationSec, out _, out _))
-        {
-            return OpStatus.Invalid;
-        }
-
-        if (!state.IsCreative && state.Power < reqPower)
-        {
-            return OpStatus.Forbidden;
-        }
-
-        if (!state.IsCreative && state.Potential < tnCost)
-        {
-            return OpStatus.Conflict;
-        }
-
-        if (!state.IsCreative)
-        {
-            state.Potential -= tnCost;
-        }
-
-        prog.SetTraining(skillId, targetRank, utcNowMs + (durationSec * 1000L));
-        state.IsStatsDirty = true;
-        _markCharacterDirty(state);
-        return OpStatus.Ok;
-    }
+    public OpStatus TryStartSkillTraining(PlayerState state, ushort skillId, long utcNowMs) =>
+        _skillTraining.TryStartSkillTraining(state, skillId, utcNowMs);
 
     /// <summary>Completes the currently active timed skill training immediately by spending Diamonds (ADR-080).</summary>
-    public OpStatus TrySkipSkillTraining(PlayerState state, long utcNowMs)
-    {
-        ArgumentNullException.ThrowIfNull(state);
-        CharacterProgressionState prog = state.Progression;
-        if (!prog.IsTrainingSkill)
-        {
-            return OpStatus.Conflict;
-        }
-
-        if (utcNowMs < prog.TrainingFinishUtcMs && !state.IsCreative)
-        {
-            byte tier = _skills().TryGet(prog.TrainingSkillId, out SkillDefinition? skillDef) ? skillDef.TrainingTier : (byte)1;
-            int diamonds = this.Config.SkillTraining.ComputeRemainingSkipDiamonds(
-                prog.TrainingTargetRank,
-                tier,
-                prog.TrainingFinishUtcMs - utcNowMs);
-            if (diamonds > 0)
-            {
-                if (!state.Wallet.TrySpend(CurrencyKind.Diamond, diamonds, CurrencyReason.SkillTrainingSkip, _currentTick()).IsOk)
-                {
-                    return OpStatus.Conflict;
-                }
-
-                _queueWalletSync(state);
-            }
-        }
-
-        _ = this.CompleteTraining(state);
-        return OpStatus.Ok;
-    }
+    public OpStatus TrySkipSkillTraining(PlayerState state, long utcNowMs) =>
+        _skillTraining.TrySkipSkillTraining(state, utcNowMs);
 
     /// <summary>Cancels the currently active timed skill training (ADR-080).</summary>
-    public OpStatus TryCancelSkillTraining(PlayerState state)
-    {
-        ArgumentNullException.ThrowIfNull(state);
-        if (!state.Progression.IsTrainingSkill)
-        {
-            return OpStatus.Conflict;
-        }
-
-        state.Progression.ClearTraining();
-        state.IsStatsDirty = true;
-        _markCharacterDirty(state);
-        return OpStatus.Ok;
-    }
+    public OpStatus TryCancelSkillTraining(PlayerState state) =>
+        _skillTraining.TryCancelSkillTraining(state);
 
     /// <summary>Zero-allocation check completing expired timed skill training on login or server tick (ADR-080).</summary>
-    public bool TickSkillTraining(PlayerState state, long utcNowMs)
-    {
-        ArgumentNullException.ThrowIfNull(state);
-        return state.Progression.IsTrainingSkill &&
-               utcNowMs >= state.Progression.TrainingFinishUtcMs &&
-               this.CompleteTraining(state);
-    }
-
-    private bool CompleteTraining(PlayerState state)
-    {
-        CharacterProgressionState prog = state.Progression;
-        ushort skillId = prog.TrainingSkillId;
-        byte targetRank = prog.TrainingTargetRank;
-        prog.ClearTraining();
-
-        if (skillId == 0 || targetRank == 0 || !_skills().TryGet(skillId, out SkillDefinition? skillDef))
-        {
-            state.IsStatsDirty = true;
-            _markCharacterDirty(state);
-            return false;
-        }
-
-        byte nextRank = Math.Clamp(targetRank, (byte)1, skillDef.MaxRank);
-        if (prog.GetSkillRank(skillId) < nextRank)
-        {
-            prog.SetSkillRank(skillId, nextRank);
-            if (nextRank == 1 && !skillDef.IsPassive)
-            {
-                _ = prog.TryAutoAssignSkill(skillId);
-            }
-
-            this.ApplyAllocationChange(state);
-            return true;
-        }
-
-        state.IsStatsDirty = true;
-        _markCharacterDirty(state);
-        return true;
-    }
+    public bool TickSkillTraining(PlayerState state, long utcNowMs) =>
+        _skillTraining.TickSkillTraining(state, utcNowMs);
 
     /// <summary>Assigns a learned active skill to a skill bar slot, or clears the slot with skill id 0 (ADR-048).</summary>
     /// <param name="state">Player.</param>

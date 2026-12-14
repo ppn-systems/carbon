@@ -156,6 +156,18 @@ internal static partial class LocalizationStore
             keys.Add($"skill.{skill.Code}.summary");
         }
 
+        using (JsonDocument progression = JsonDocument.Parse(File.ReadAllText(Path.Combine(config, "progression.json"))))
+        {
+            if (progression.RootElement.TryGetProperty("powerRealms", out JsonElement realms) &&
+                realms.TryGetProperty("tiers", out JsonElement tiers))
+            {
+                foreach (JsonElement tier in tiers.EnumerateArray())
+                {
+                    keys.Add($"power_realm.{tier.GetProperty("code").GetString()}.name");
+                }
+            }
+        }
+
         // Every NPC archetype the client can be sent (GetNpcSpec falls back to the first one for unknown ids).
         for (int id = 0; id <= ushort.MaxValue; id++)
         {

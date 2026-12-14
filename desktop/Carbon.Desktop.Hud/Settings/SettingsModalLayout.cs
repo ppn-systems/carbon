@@ -15,8 +15,8 @@ internal static class SettingsModalLayout
     internal const float MenuPanelW = 460f;
     internal const float MenuPanelH = 336f;
     internal const float OptionsPanelW = 660f;
-    internal const float OptionsPanelH = 420f;
-    internal const float OptionsSingleplayerPanelH = 474f;
+    internal const float OptionsPanelH = 474f;
+    internal const float OptionsSingleplayerPanelH = 528f;
     internal const float ControlsPanelW = 660f;
     internal const float ControlsPanelH = 528f;
     internal const float ModsPanelW = 880f;
@@ -48,11 +48,11 @@ internal static class SettingsModalLayout
 
     /// <summary>Gets the singleplayer-only Allow Cheats toggle tile on the bottom-left of the Options grid.</summary>
     internal static RectangleF GetLocalCheatsButtonRect(float ox, float oy) =>
-        GetOptionButtonRect(ox, oy, 5, 0);
+        GetOptionButtonRect(ox, oy, 6, 0);
 
     /// <summary>Gets the singleplayer-only Game Mode toggle tile on the bottom-right of the Options grid (ADR-078).</summary>
     internal static RectangleF GetLocalGameModeButtonRect(float ox, float oy) =>
-        GetOptionButtonRect(ox, oy, 5, 1);
+        GetOptionButtonRect(ox, oy, 6, 1);
 
     internal static (float Ox, float Oy) OriginFor(float w, float h, int viewportWidth, int viewportHeight) =>
         (MathF.Floor((viewportWidth - w) * 0.5f), MathF.Floor((viewportHeight - h) * 0.5f));
@@ -77,8 +77,9 @@ internal static class SettingsModalLayout
         {
             SettingsPage.Controls => oy + 476f,
             SettingsPage.Mods => oy + 456f,
-            SettingsPage.Options when isSingleplayer => oy + 410f,
-            SettingsPage.Menu or SettingsPage.Audio or SettingsPage.Options or _ => oy + 356f,
+            SettingsPage.Options when isSingleplayer => oy + 464f,
+            SettingsPage.Options => oy + 410f,
+            SettingsPage.Menu or SettingsPage.Audio or _ => oy + 356f,
         };
         return new(ox + MathF.Floor((panelW - 260f) * 0.5f), y, 260f, 40f);
     }

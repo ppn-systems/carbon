@@ -50,3 +50,9 @@ To support open-ended, unlimited progression with direct 1-to-1 stat control, lo
 - Zero hot-path heap allocations (`ExperiencePoolState`, `ProgressionConfig`, and `TickSkillTraining` remain allocation-free).
 - Full server authority over `SM`, `TN`, skill training timers, Diamond skip costs, and multi-scroll consumption.
 - Clean 1-to-1 localization parity across `en.ini` and `vi.ini` and updated `Carbon.BalanceSim` coverage.
+
+## Dark Fantasy Power Realms & HUD Refinements
+- Added 12 Dark Fantasy Power Realms (`powerRealms` in `resources/config/progression.json`, modeled by `PowerRealmConfig` and `PowerRealmTierConfig`) from `Forsaken Stray` (`0` SM) to `Abyssal Elder God` (`200,000,000,000+` SM), paired with `PowerRealmPalette`.
+- Overhead player nameplates and target cards display `[Realm Title] Name` (toggleable via `UiSettings.ShowRealmTitles` / Settings -> `Realm Titles`), while hiding SM/XP clutter from the outer hotbar vitals cluster and displaying exact comma-formatted SM/TN numbers inside `[E]`.
+- Level-up banners, sound cues, and chat notices fire strictly on `PowerRealms.CrossedRealm` breakthroughs.
+- Extracted `SkillTrainingService` (server) and `AttributeUpgradePopupWidget` (desktop top-overlay pass) for strict SRP.

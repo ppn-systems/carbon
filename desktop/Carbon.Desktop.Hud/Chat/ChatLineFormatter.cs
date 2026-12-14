@@ -97,7 +97,7 @@ internal static class ChatLineFormatter
         string a1 = line.Args.Length > 1 ? line.Args[1] : string.Empty;
         return line.NoticeKind switch
         {
-            SystemNoticeKind.LevelUp => GameText.Format("chat.notice.level_up", new TextArg("level", a0)),
+            SystemNoticeKind.LevelUp => GameText.Format("chat.notice.realm_breakthrough", new TextArg("realm", GameText.PowerRealmName(a0))),
             SystemNoticeKind.BossSpawned => GameText.Format("chat.notice.boss_spawned", new TextArg("monster", GameText.MonsterName(a0, a0))),
             SystemNoticeKind.Announcement => GameText.Format("chat.notice.announcement", new TextArg("text", a0)),
             SystemNoticeKind.PlayerNotFound => GameText.Format("chat.notice.player_not_found", new TextArg("name", a0)),

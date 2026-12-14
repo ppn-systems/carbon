@@ -455,19 +455,12 @@ public sealed class HudInput
         return action;
     }
 
-    /// <summary>Hit-tests unlock/rank-up buttons inside the Class Skills tab.</summary>
-    public bool TryHitTestSkillUpgrade(
-        IWorldReadModel world,
-        Vector2 mousePos,
-        int viewportWidth,
-        int viewportHeight,
-        out ushort skillId)
+    /// <summary>Switches between Active and Passive tabs inside the Class Skills modal.</summary>
+    public bool TrySwitchSkillsModalTab(Vector2 mousePos, int viewportWidth, int viewportHeight)
     {
-        ArgumentNullException.ThrowIfNull(world);
         (mousePos, viewportWidth, viewportHeight) = this.ToCanvas(mousePos, viewportWidth, viewportHeight);
-        skillId = 0;
         return _state.IsVisible && _state.ShowPlayerModal && _state.ActivePlayerTab == PlayerModalTab.Skills && viewportWidth > 0 && viewportHeight > 0 &&
-            _skillsModal.TryHitTestUpgradeButton(world, mousePos, viewportWidth, viewportHeight, out skillId);
+            _skillsModal.TrySwitchTab(mousePos, viewportWidth, viewportHeight);
     }
 
     /// <summary>Handles skill selection or active bar slot assignment inside the Skills modal (ADR-048).</summary>

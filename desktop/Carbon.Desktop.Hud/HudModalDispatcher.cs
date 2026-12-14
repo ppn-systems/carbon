@@ -404,6 +404,8 @@ internal sealed class HudModalDispatcher(
                 spriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: screenProj);
                 characterModal.DrawText(spriteBatch, hudFonts, world, viewportWidth, viewportHeight);
                 spriteBatch.End();
+
+                characterModal.DrawTopOverlay(spriteBatch, geometryBatch, uiSkin, hudFonts, in screenProj, world, viewportWidth, viewportHeight, mouseScreenPos);
                 break;
 
             case PlayerModalTab.Crafting:

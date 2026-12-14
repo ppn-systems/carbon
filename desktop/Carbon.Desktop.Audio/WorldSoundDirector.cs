@@ -266,7 +266,7 @@ public sealed class WorldSoundDirector : IWorldSoundSink
             this.DesiredMusic = null;
         }
 
-        if (frame.Level > _previous.Level)
+        if (_previous.Level > 0 && frame.Level > _previous.Level)
         {
             _audio.Play(AudioCueIds.LevelUp);
         }

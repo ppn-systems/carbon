@@ -87,6 +87,22 @@
       { "targetRank": 7, "requiredPower": 800000000, "potentialCost": 600000000, "durationSeconds": 604800, "maxSkipDiamonds": 250, "scrollCount": 100 }
     ]
   },
+  "powerRealms": {
+    "tiers": [
+      { "tier": 1, "code": "forsaken_stray", "minPower": 0 },
+      { "tier": 2, "code": "ash_initiate", "minPower": 10000 },
+      { "tier": 3, "code": "ironblood_wanderer", "minPower": 50000 },
+      { "tier": 4, "code": "blackbrand_warden", "minPower": 250000 },
+      { "tier": 5, "code": "bloodsworn_knight", "minPower": 1500000 },
+      { "tier": 6, "code": "abysswalker", "minPower": 10000000 },
+      { "tier": 7, "code": "runebound_inquisitor", "minPower": 50000000 },
+      { "tier": 8, "code": "dreadlord_of_dusk", "minPower": 250000000 },
+      { "tier": 9, "code": "voidcrown_sovereign", "minPower": 1500000000 },
+      { "tier": 10, "code": "eclipsed_demigod", "minPower": 10000000000 },
+      { "tier": 11, "code": "harbinger_of_ruin", "minPower": 50000000000 },
+      { "tier": 12, "code": "abyssal_elder_god", "minPower": 200000000000 }
+    ]
+  },
   "caps": {
     "critChance": 0.5,
     "critDamage": 2.5,

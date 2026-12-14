@@ -2,7 +2,6 @@
 
 using System;
 using System.Diagnostics;
-using System.Numerics;
 using Carbon.Contracts.Entities;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
@@ -22,17 +21,12 @@ namespace Carbon.Desktop.Hud.Vitals;
 /// </summary>
 internal sealed class VitalsClusterWidget
 {
-    private readonly CachedText _levelLabel = new();
     private readonly CachedText _restLabel = new();
     private readonly CachedText _hungerLabel = new();
 
-    /// <summary>Height of the vitals row (badge, HP/MP over stamina, food, rest) above the XP strip.</summary>
+    /// <summary>Height of the vitals row (HP/MP over stamina, food, rest).</summary>
     internal const float RowHeight = 30f;
 
-    /// <summary>Height of the XP strip.</summary>
-    internal const float ProgressStripHeight = 6f;
-
-    private const float BadgeWidth = 50f;
     private const float MainBarHeight = 17f;
     private const float ThinBarHeight = 7f;
     private const float ThinBarGap = 3f;
@@ -44,16 +38,13 @@ internal sealed class VitalsClusterWidget
         CombatFeedbackTracker? feedback,
         float startX,
         float totalWidth,
-        float barsY,
-        float xpY)
+        float barsY)
     {
         VitalsRects r = VitalsRects.Compute(startX, totalWidth, barsY);
 
         // Displayed (eased) fills and ghost trails when the tracker is present; otherwise the true ratios.
         VitalsRatios raw = VitalsRatios.From(world);
         VitalsDisplayState? display = feedback?.Vitals;
-
-        DrawLevelBadge(batch, in r.Badge, world.LocalPlayerPotential >= 100UL);
 
         float hpRatio = display?.Hp ?? raw.Hp;
         float ghostRatio = display is not null ? Math.Clamp(display.HpGhost, hpRatio, 1f) : hpRatio;
@@ -103,8 +94,6 @@ internal sealed class VitalsClusterWidget
                 batch.FillRectangle(new RectangleF(r.Rest.X, r.Rest.Y, r.Rest.Width, 3f), UiPalette.RestModeGlow);
             }
         }
-
-        DrawXpBar(batch, startX, totalWidth, xpY, world.LocalPlayerPotential > 0UL ? 1f : 0f);
     }
 
     public void DrawText(
@@ -119,12 +108,6 @@ internal sealed class VitalsClusterWidget
         VitalsRects r = VitalsRects.Compute(startX, totalWidth, barsY);
         const float valueScale = UiMetrics.BodyScale;
         ColorRgba black = UiPalette.TextOutline;
-
-        bool hasTn = world.LocalPlayerPotential >= 100UL;
-        string smText = _levelLabel.Format(
-            hasTn ? "hud.power_badge_ready" : "hud.power_badge",
-            new TextArg("power", Carbon.Desktop.Abstractions.Formatting.PowerNumberFormatter.FormatCompact(world.LocalPlayerPower)));
-        NineSliceUiSkin.DrawCenteredText(spriteBatch, captionFont, smText, r.Badge, hasTn ? UiPalette.TextWarm : UiPalette.TextPrimary, black, 1f);
 
         Span<char> hpBuffer = stackalloc char[24];
         ReadOnlySpan<char> hpText = FormatCompactRatio(hpBuffer, (int)MathF.Ceiling(world.LocalPlayerHealth), (int)MathF.Ceiling(world.LocalPlayerMaxHealth));
@@ -242,43 +225,6 @@ internal sealed class VitalsClusterWidget
         batch.DrawRectangle(rect, UiPalette.BorderSubtle, 1f);
     }
 
-    /// <summary>The level as a rounded badge: brass ring while stat points wait to be spent.</summary>
-    private static void DrawLevelBadge(GeometryBatch batch, in RectangleF badge, bool unspent)
-    {
-        float radius = badge.Height * 0.5f;
-        ColorRgba ring = unspent ? UiPalette.BorderActive : UiPalette.BorderOuter;
-        Vector2 left = new(badge.X + radius, badge.Y + radius);
-        Vector2 right = new(badge.Right - radius, badge.Y + radius);
-        batch.FillCircle(left, radius + 1.5f, ring, 20);
-        batch.FillCircle(right, radius + 1.5f, ring, 20);
-        batch.FillRectangle(new RectangleF(left.X, badge.Y - 1.5f, right.X - left.X, badge.Height + 3f), ring);
-        batch.FillCircle(left, radius, UiPalette.WindowFill, 20);
-        batch.FillCircle(right, radius, UiPalette.WindowFill, 20);
-        batch.FillRectangle(new RectangleF(left.X, badge.Y, right.X - left.X, badge.Height), UiPalette.WindowFill);
-    }
-
-    /// <summary>The XP strip across the cluster width, framed and ticked in tenths so it reads even at 0%.</summary>
-    private static void DrawXpBar(GeometryBatch batch, float startX, float totalWidth, float xpY, float ratio)
-    {
-        float xpRatio = Math.Clamp(ratio, 0f, 1f);
-        RectangleF track = new(startX, xpY, totalWidth, ProgressStripHeight);
-        batch.FillRectangle(new RectangleF(track.X - 1f, track.Y - 1f, track.Width + 2f, track.Height + 2f), UiPalette.BarRim);
-        batch.FillRectangle(track, UiPalette.BarTrack);
-        if (xpRatio > 0.004f)
-        {
-            batch.FillRectangle(new RectangleF(startX, xpY, totalWidth * xpRatio, ProgressStripHeight), UiPalette.XpFill);
-            batch.FillRectangle(new RectangleF(startX, xpY, totalWidth * xpRatio, 2f), UiPalette.BarHighlight);
-        }
-
-        for (int i = 1; i < 10; i++)
-        {
-            float x = MathF.Floor(startX + (totalWidth * i * 0.1f));
-            batch.FillRectangle(new RectangleF(x, xpY + 1f, 1f, ProgressStripHeight - 2f), UiPalette.XpTick);
-        }
-
-        batch.DrawRectangle(track, UiPalette.BorderSubtle, 1f);
-    }
-
     private string BuildRestLabel(IWorldCombatView world)
     {
         int pct = (int)MathF.Round(100f * Math.Clamp(world.LocalPlayerRest / MathF.Max(1f, world.LocalPlayerMaxRest), 0f, 1f));
@@ -322,16 +268,14 @@ internal sealed class VitalsClusterWidget
     /// <summary>Rectangles of the vitals row; one computation shared by the geometry and text passes.</summary>
     private readonly struct VitalsRects
     {
-        public readonly RectangleF Badge;
         public readonly RectangleF Hp;
         public readonly RectangleF Mp;
         public readonly RectangleF Stamina;
         public readonly RectangleF Food;
         public readonly RectangleF Rest;
 
-        private VitalsRects(RectangleF badge, RectangleF hp, RectangleF mp, RectangleF stamina, RectangleF food, RectangleF rest)
+        private VitalsRects(RectangleF hp, RectangleF mp, RectangleF stamina, RectangleF food, RectangleF rest)
         {
-            this.Badge = badge;
             this.Hp = hp;
             this.Mp = mp;
             this.Stamina = stamina;
@@ -339,22 +283,21 @@ internal sealed class VitalsClusterWidget
             this.Rest = rest;
         }
 
-        // [badge] [HP ........][MP ......] [food] [rest]
-        //         [stamina ..............]
+        // [HP ........][MP ......] [food] [rest]
+        // [stamina ..............]
         public static VitalsRects Compute(float startX, float totalWidth, float barsY)
         {
             const float gap = UiMetrics.Space2;
-            float barsX = startX + BadgeWidth + gap;
-            float available = totalWidth - BadgeWidth - (gap * 4f);
+            float barsX = startX;
+            float available = totalWidth - (gap * 3f);
             float hpW = MathF.Floor(available * 0.36f);
             float mpW = MathF.Floor(available * 0.30f);
-            float sideW = MathF.Floor((totalWidth - BadgeWidth - hpW - mpW - (gap * 4f)) * 0.5f);
+            float sideW = MathF.Floor((totalWidth - hpW - mpW - (gap * 3f)) * 0.5f);
             float mpX = barsX + hpW + gap;
             float foodX = mpX + mpW + gap;
             float restX = startX + totalWidth - sideW;
             float sideY = barsY + MathF.Floor((MainBarHeight + ThinBarGap + ThinBarHeight - SideBarHeight) * 0.5f);
             return new VitalsRects(
-                new RectangleF(startX, barsY + 2f, BadgeWidth, RowHeight - 6f),
                 new RectangleF(barsX, barsY, hpW, MainBarHeight),
                 new RectangleF(mpX, barsY, mpW, MainBarHeight),
                 new RectangleF(barsX, barsY + MainBarHeight + ThinBarGap, hpW + gap + mpW, ThinBarHeight),

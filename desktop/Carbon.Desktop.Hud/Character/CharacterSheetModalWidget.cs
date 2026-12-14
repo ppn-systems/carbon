@@ -4,7 +4,6 @@ using System;
 using System.Globalization;
 using System.Numerics;
 using Carbon.Contracts.Entities;
-using Carbon.Contracts.Identity;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Ui.Fonts;
@@ -27,18 +26,19 @@ internal sealed class CharacterSheetModalWidget
     private static readonly ColorRgba s_stripeFill = new(255, 255, 255, 10);
 
     private readonly CharacterStatsPreview _preview = new();
-    private readonly CachedLabel<(string Hero, string Power, HeroArchetypeClass Class, int Version)> _identity = new();
+    private readonly AttributeUpgradePopupWidget _popup = new();
+    private readonly CachedLabel<(string Hero, string RealmCode, int Version)> _identity = new();
+    private readonly CachedLabel<(ulong Power, int Version)> _smText = new();
     private readonly CachedLabel<(ulong Potential, int Version)> _tnText = new();
     private readonly CachedText _pointsBadge = new();
     private readonly CachedLabel<(string Name, uint Points, bool Previewing)>[] _attributeRows = CachedLabel<(string Name, uint Points, bool Previewing)>.Rows(CharacterStatsPreview.Attributes.Length);
     private readonly CachedLabel<(string Cost, int Version)>[] _costLabels = CachedLabel<(string Cost, int Version)>.Rows(CharacterStatsPreview.Attributes.Length);
-    private readonly CachedLabel<(PrimaryAttributeId Attr, uint Steps, ulong Cost, bool Affordable, int Version)>[] _popupLabels = CachedLabel<(PrimaryAttributeId Attr, uint Steps, ulong Cost, bool Affordable, int Version)>.Rows(3);
 
-    public PrimaryAttributeId? UpgradePopupAttribute { get; private set; }
+    public PrimaryAttributeId? UpgradePopupAttribute => _popup.ActiveAttribute;
 
-    public void OpenUpgradePopup(PrimaryAttributeId attribute) => this.UpgradePopupAttribute = attribute;
+    public void OpenUpgradePopup(PrimaryAttributeId attribute) => _popup.Open(attribute);
 
-    public void CloseUpgradePopup() => this.UpgradePopupAttribute = null;
+    public void CloseUpgradePopup() => _popup.Close();
 
     public bool ContainsPoint(Vector2 mousePos, int viewportWidth, int viewportHeight)
     {
@@ -76,42 +76,9 @@ internal sealed class CharacterSheetModalWidget
         out PrimaryAttributeId attribute,
         out ushort amount)
     {
-        attribute = PrimaryAttributeId.MaxHealth;
-        amount = 0;
-        if (this.UpgradePopupAttribute is not PrimaryAttributeId attr)
-        {
-            return false;
-        }
-
         PlayerModalLayout layout = PlayerModalTabs.ComputeCompactLayout(viewportWidth, viewportHeight);
-        RectangleF popupRect = GetUpgradePopupRect(in layout);
-        if (!popupRect.Contains(mousePos))
-        {
-            this.UpgradePopupAttribute = null;
-            return true;
-        }
-
-        Carbon.Progression.Config.ProgressionConfig? cfg = world.Progression?.Current;
-        uint curSteps = world.GetAttributePoints(attr);
-        ReadOnlySpan<ushort> choices = [1, 10, 100];
-        for (int i = 0; i < choices.Length; i++)
-        {
-            if (GetUpgradePopupChoiceRect(in popupRect, i, layout.Scale).Contains(mousePos))
-            {
-                ushort steps = choices[i];
-                ulong cost = cfg?.AttributeCost.ComputeBatchCost(curSteps, steps) ?? 0UL;
-                if (cfg is not null && world.LocalPlayerPotential >= cost)
-                {
-                    attribute = attr;
-                    amount = steps;
-                    this.UpgradePopupAttribute = null;
-                }
-
-                return true;
-            }
-        }
-
-        return true;
+        RectangleF rightCard = GetRightCardRect(in layout);
+        return _popup.TryHitTestChoice(mousePos, world, in layout, in rightCard, out attribute, out amount);
     }
 
     public void DrawSkin(
@@ -157,28 +124,24 @@ internal sealed class CharacterSheetModalWidget
                 canAfford ? UiPalette.ConfirmBorder : UiPalette.BorderSubtle);
         }
 
-        if (this.UpgradePopupAttribute is PrimaryAttributeId popupAttr && cfg is not null)
-        {
-            RectangleF popupRect = GetUpgradePopupRect(in layout);
-            skin.DrawCard(spriteBatch, in popupRect, UiPalette.BorderActive, bodyAlpha: 250);
-            uint curSteps = world.GetAttributePoints(popupAttr);
-            ReadOnlySpan<ushort> choices = [1, 10, 100];
-            for (int i = 0; i < choices.Length; i++)
-            {
-                RectangleF btn = GetUpgradePopupChoiceRect(in popupRect, i, layout.Scale);
-                ulong cost = cfg.AttributeCost.ComputeBatchCost(curSteps, choices[i]);
-                bool ok = world.LocalPlayerPotential >= cost;
-                bool hov = ok && mouseScreenPos.HasValue && btn.Contains(mouseScreenPos.Value);
-                skin.DrawButton(
-                    spriteBatch,
-                    in btn,
-                    ok ? (hov ? UiPalette.ConfirmHoverFill : UiPalette.ConfirmFill) : UiPalette.SlotFill,
-                    ok ? UiPalette.ConfirmBorder : UiPalette.BorderSubtle);
-            }
-        }
-
         // Refresh preview once per frame here so the subsequent text pass sees matching numbers.
         _ = _preview.Update(world, world, cfg, hovered);
+    }
+
+    public void DrawTopOverlay(
+        SpriteBatch spriteBatch,
+        GeometryBatch geometryBatch,
+        NineSliceUiSkin skin,
+        GameFontSet fonts,
+        in Matrix4x4 screenProj,
+        IWorldReadModel world,
+        int viewportWidth,
+        int viewportHeight,
+        Vector2? mouseScreenPos)
+    {
+        PlayerModalLayout layout = PlayerModalTabs.ComputeCompactLayout(viewportWidth, viewportHeight);
+        RectangleF rightCard = GetRightCardRect(in layout);
+        _popup.DrawOverlay(spriteBatch, geometryBatch, skin, fonts, in screenProj, in layout, in rightCard, world, mouseScreenPos);
     }
 
     public void DrawGeometry(
@@ -237,22 +200,53 @@ internal sealed class CharacterSheetModalWidget
         PlayerModalTabs.DrawWindowChromeText(spriteBatch, uiFont, in layout, GameText.Get("character.title"));
         PlayerModalTabs.DrawBackToInventoryText(spriteBatch, uiFont, in layout);
 
-        // Left card: compact identity + SM/TN readout + single-column derived stats
+        // Left card: Hero + Realm title (line 1), Exact SM (line 2), Exact TN (line 3), then derived stats
         RectangleF leftCard = GetLeftCardRect(in layout);
         float idPad = MathF.Round(10f * s);
         float idW = leftCard.Width - (idPad * 2f);
         string heroName = string.IsNullOrWhiteSpace(world.ActiveCharacterName) ? GameText.Get("character.hero") : world.ActiveCharacterName;
-        string smText = GameText.Format("hud.power_short", new TextArg("power", Carbon.Desktop.Abstractions.Formatting.PowerNumberFormatter.FormatExact(world.LocalPlayerPower)));
-        string identity = _identity.Get(
-            (heroName, smText, world.LocalPlayerClass, GameText.Current.Version),
-            static k => k.Class == HeroArchetypeClass.None
-                ? $"{k.Hero} · {k.Power}"
-                : $"{k.Hero} · {GameText.ClassName(k.Class)} · {k.Power}");
+        Carbon.Progression.Config.PowerRealmTierConfig? realm = world.Progression?.Current?.PowerRealms.Resolve(world.LocalPlayerPower);
+        byte realmTier = realm?.Tier ?? 1;
+        string realmCode = realm?.Code ?? "forsaken_stray";
+        string realmName = _identity.Get((heroName, realmCode, GameText.Current.Version), static k => GameText.PowerRealmName(k.RealmCode));
+        float heroW = uiFont.MeasureString(heroName, scale: ts).Width;
+        float sepW = uiFont.MeasureString(" · ", scale: ts).Width;
         spriteBatch.DrawOutlinedString(
             uiFont,
-            NineSliceUiSkin.TruncateToWidth(uiFont, identity, idW, ts),
-            new Vector2(leftCard.X + idPad, leftCard.Y + MathF.Round(10f * s)),
+            NineSliceUiSkin.TruncateToWidth(uiFont, heroName, MathF.Min(heroW, idW * 0.45f), ts),
+            new Vector2(leftCard.X + idPad, leftCard.Y + MathF.Round(8f * s)),
             UiPalette.TextWarm,
+            black,
+            1,
+            ts);
+        float realmX = leftCard.X + idPad + MathF.Min(heroW, idW * 0.45f);
+        spriteBatch.DrawOutlinedString(
+            uiFont,
+            " · ",
+            new Vector2(realmX, leftCard.Y + MathF.Round(8f * s)),
+            UiPalette.TextMuted,
+            black,
+            1,
+            ts);
+        spriteBatch.DrawOutlinedString(
+            uiFont,
+            NineSliceUiSkin.TruncateToWidth(uiFont, realmName, MathF.Max(20f, leftCard.Right - idPad - realmX - sepW), ts),
+            new Vector2(realmX + sepW, leftCard.Y + MathF.Round(8f * s)),
+            PowerRealmPalette.Accent(realmTier),
+            black,
+            1,
+            ts);
+
+        string smLine = _smText.Get(
+            (world.LocalPlayerPower, GameText.Current.Version),
+            static k => GameText.Format(
+                "character.power_exact",
+                new TextArg("power", Carbon.Desktop.Abstractions.Formatting.PowerNumberFormatter.FormatExact(k.Power))));
+        spriteBatch.DrawOutlinedString(
+            numericFont,
+            NineSliceUiSkin.TruncateToWidth(numericFont, smLine, idW, ts),
+            new Vector2(leftCard.X + idPad, leftCard.Y + MathF.Round(30f * s)),
+            UiPalette.TextPrimary,
             black,
             1,
             ts);
@@ -265,7 +259,7 @@ internal sealed class CharacterSheetModalWidget
         spriteBatch.DrawOutlinedString(
             numericFont,
             NineSliceUiSkin.TruncateToWidth(numericFont, tnText, idW, ts),
-            new Vector2(leftCard.X + idPad, leftCard.Y + MathF.Round(34f * s)),
+            new Vector2(leftCard.X + idPad, leftCard.Y + MathF.Round(50f * s)),
             s_previewText,
             black,
             1,
@@ -286,7 +280,7 @@ internal sealed class CharacterSheetModalWidget
             1,
             layout.TitleScale);
 
-        string pointsText = _pointsBadge.Format("character.tn_badge", new TextArg("tn", Carbon.Desktop.Abstractions.Formatting.PowerNumberFormatter.FormatCompact(tn)));
+        string pointsText = _pointsBadge.Format("character.tn_badge", new TextArg("tn", Carbon.Desktop.Abstractions.Formatting.PowerNumberFormatter.FormatExact(tn)));
         float pointsW = numericFont.MeasureString(pointsText, scale: ts).Width;
         spriteBatch.DrawOutlinedString(
             numericFont,
@@ -326,7 +320,7 @@ internal sealed class CharacterSheetModalWidget
             uint curSteps = world.GetAttributePoints(attr);
             ulong cost1 = cfg?.AttributeCost.ComputeBatchCost(curSteps, 1) ?? 0UL;
             string costStr = _costLabels[i].Get(
-                (Carbon.Desktop.Abstractions.Formatting.PowerNumberFormatter.FormatCompact(cost1), GameText.Current.Version),
+                (Carbon.Desktop.Abstractions.Formatting.PowerNumberFormatter.FormatExact(cost1), GameText.Current.Version),
                 static k => GameText.Format("character.tn_cost", new TextArg("tn", k.Cost)));
             float textW = plusRect.X - rowRect.X - MathF.Round(12f * s);
             string descLine = $"{_preview.DescribePerPoint(attr)} · {costStr}";
@@ -340,65 +334,10 @@ internal sealed class CharacterSheetModalWidget
                 black,
                 captionScale);
         }
-
-        if (this.UpgradePopupAttribute is PrimaryAttributeId popupAttr && cfg is not null)
-        {
-            RectangleF popupRect = GetUpgradePopupRect(in layout);
-            spriteBatch.DrawOutlinedString(
-                uiFont,
-                CharacterStatsPreview.NameOf(popupAttr),
-                new Vector2(popupRect.X + MathF.Round(14f * s), popupRect.Y + MathF.Round(12f * s)),
-                UiPalette.TextWarm,
-                black,
-                1,
-                layout.TitleScale);
-
-            uint curSteps = world.GetAttributePoints(popupAttr);
-            ReadOnlySpan<ushort> choices = [1, 10, 100];
-            for (int i = 0; i < choices.Length; i++)
-            {
-                ushort steps = choices[i];
-                ulong cost = cfg.AttributeCost.ComputeBatchCost(curSteps, steps);
-                bool ok = tn >= cost;
-                RectangleF btn = GetUpgradePopupChoiceRect(in popupRect, i, s);
-                string gainStr = FormatStepGain(popupAttr, cfg, steps);
-                string choiceText = _popupLabels[i].Get(
-                    (popupAttr, steps, cost, ok, GameText.Current.Version),
-                    _ => GameText.Format("character.tn_cost_choice", new TextArg("gain", gainStr), new TextArg("tn", Carbon.Desktop.Abstractions.Formatting.PowerNumberFormatter.FormatCompact(cost))));
-                NineSliceUiSkin.DrawCenteredText(
-                    spriteBatch,
-                    uiFont,
-                    choiceText,
-                    in btn,
-                    ok ? UiPalette.TextPrimary : UiPalette.TextDisabled,
-                    black,
-                    ts);
-            }
-        }
     }
 
     internal static RectangleF GetBackToInventoryButtonRectForTesting(in PlayerModalLayout layout) =>
         PlayerModalTabs.GetBackToInventoryButtonRect(in layout);
-
-    private static string FormatStepGain(PrimaryAttributeId attr, Carbon.Progression.Config.ProgressionConfig cfg, ushort steps)
-    {
-        Carbon.Progression.Characters.StatBlock? eff = cfg.Attributes.Get(attr);
-        if (eff is null)
-        {
-            return $"+{steps}";
-        }
-
-        return attr switch
-        {
-            PrimaryAttributeId.MaxHealth => $"+{Carbon.Desktop.Abstractions.Formatting.PowerNumberFormatter.FormatExact((ulong)MathF.Round(eff.MaxHealth * steps))} {GameText.Get("stat.unit_hp")}",
-            PrimaryAttributeId.MaxMana => $"+{Carbon.Desktop.Abstractions.Formatting.PowerNumberFormatter.FormatExact((ulong)MathF.Round(eff.MaxMana * steps))} {GameText.Get("stat.unit_mp")}",
-            PrimaryAttributeId.Attack => $"+{MathF.Round(eff.Attack * 100f * steps):0.#}%",
-            PrimaryAttributeId.SpellPower => $"+{MathF.Round(eff.SpellPower * 100f * steps):0.#}%",
-            PrimaryAttributeId.Defense => $"+{MathF.Round(eff.Defense * steps):0.#}",
-            PrimaryAttributeId.MagicResist => $"+{MathF.Round(eff.MagicResist * steps):0.#}",
-            _ => $"+{steps}",
-        };
-    }
 
     private static RectangleF GetLeftCardRect(in PlayerModalLayout layout)
     {
@@ -418,7 +357,7 @@ internal sealed class CharacterSheetModalWidget
         float s = layout.Scale;
         RectangleF left = GetLeftCardRect(in layout);
         float pad = MathF.Round(8f * s);
-        float top = left.Y + MathF.Round(56f * s);
+        float top = left.Y + MathF.Round(74f * s);
         return new RectangleF(left.X + pad, top, left.Width - (pad * 2f), left.Bottom - top - MathF.Round(8f * s));
     }
 
@@ -454,31 +393,6 @@ internal sealed class CharacterSheetModalWidget
         RectangleF row = GetStatRowRect(in layout, rowIndex);
         float btn = MathF.Round(34f * s);
         return new RectangleF(row.Right - btn - MathF.Round(10f * s), row.Y + MathF.Floor((row.Height - btn) * 0.5f), btn, btn);
-    }
-
-    private static RectangleF GetUpgradePopupRect(in PlayerModalLayout layout)
-    {
-        float s = layout.Scale;
-        RectangleF rightCard = GetRightCardRect(in layout);
-        float w = MathF.Round(240f * s);
-        float h = MathF.Round(176f * s);
-        return new RectangleF(
-            rightCard.X + MathF.Floor((rightCard.Width - w) * 0.5f),
-            rightCard.Y + MathF.Floor((rightCard.Height - h) * 0.5f),
-            w,
-            h);
-    }
-
-    private static RectangleF GetUpgradePopupChoiceRect(in RectangleF popupRect, int index, float s)
-    {
-        float pad = MathF.Round(14f * s);
-        float btnH = MathF.Round(36f * s);
-        float gap = MathF.Round(6f * s);
-        return new RectangleF(
-            popupRect.X + pad,
-            popupRect.Y + MathF.Round(44f * s) + (index * (btnH + gap)),
-            popupRect.Width - (pad * 2f),
-            btnH);
     }
 
     // Maps display row [0..13] into CharacterStatsPreview stat index: Survival, Offense, Defense & Mobility.

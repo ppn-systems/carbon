@@ -524,7 +524,8 @@ public sealed class WorldGameplayScene : GameScene
             _mouseWorldPosition,
             _hudRenderer.Settings.ShowCombatNumbers,
             _hudState.BuildPalette,
-            _hudRenderer.WorldFontSet);
+            _hudRenderer.WorldFontSet,
+            _hudRenderer.Settings.ShowRealmTitles);
         _hudRenderer.Settings.EffectiveGraphicsQuality = _worldRenderer.Quality;
 
         // No prompt while dead: Update stops refreshing the target then (ADR-031 death screen).

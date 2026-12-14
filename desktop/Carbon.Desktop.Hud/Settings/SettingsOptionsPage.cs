@@ -18,7 +18,7 @@ namespace Carbon.Desktop.Hud.Settings;
 /// </summary>
 internal static class SettingsOptionsPage
 {
-    internal const int OptionCount = 10;
+    internal const int OptionCount = 11;
 
     internal static SettingsModalAction HandleClick(
         Vector2 mousePos,
@@ -82,6 +82,9 @@ internal static class SettingsOptionsPage
                     break;
                 case SettingsOptionId.PixelScale:
                     settings.CyclePixelScale();
+                    break;
+                case SettingsOptionId.RealmTitles:
+                    settings.ShowRealmTitles = !settings.ShowRealmTitles;
                     break;
                 case SettingsOptionId.Language:
                 default:
@@ -205,6 +208,9 @@ internal static class SettingsOptionsPage
             case SettingsOptionId.PixelArt:
                 on = settings.PixelArtMode;
                 return true;
+            case SettingsOptionId.RealmTitles:
+                on = settings.ShowRealmTitles;
+                return true;
             case SettingsOptionId.CameraZoom:
             case SettingsOptionId.GraphicsQuality:
             case SettingsOptionId.UiScale:
@@ -227,6 +233,7 @@ internal static class SettingsOptionsPage
         SettingsOptionId.UiScale => ("settings.ui_scale", GameText.Get(SettingsOptionLabels.UiScaleLabelKey(settings.UiScaleChoice))),
         SettingsOptionId.PixelArt => ("settings.pixel_art", SettingsOptionLabels.ToggleOnOffText(settings.PixelArtMode)),
         SettingsOptionId.PixelScale => ("settings.pixel_scale", SettingsOptionLabels.PixelScaleText(settings.PixelScaleChoice)),
+        SettingsOptionId.RealmTitles => ("settings.show_realm_titles", SettingsOptionLabels.ToggleOnOffText(settings.ShowRealmTitles)),
         SettingsOptionId.Language or _ => ("settings.language", GameText.Current.Locale.NativeName),
     };
 

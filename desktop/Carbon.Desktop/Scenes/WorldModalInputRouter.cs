@@ -401,6 +401,10 @@ internal sealed class WorldModalInputRouter(
                     hudState.ReturnToInventoryOnClose = false;
                     hudState.ActivePlayerTab = PlayerModalTab.Inventory;
                 }
+                else if (hud.Input.TrySwitchSkillsModalTab(mouseScreen, windowWidth, windowHeight))
+                {
+                    // Switched between Active and Passive tabs.
+                }
                 else if (hud.Input.TryHandleSkillBarAssignment(session, mouseScreen, windowWidth, windowHeight, isRightClick: false, out byte slotIndex, out ushort assignId))
                 {
                     _ = session.TryEquipSkillSlot(slotIndex, assignId);

@@ -164,12 +164,19 @@ public sealed partial class AuthoritativeWorld
             return;
         }
 
-        int oldStage = _progressionService.Config.GetEquivalentStage(state.Power);
+        ulong oldPower = state.Power;
+        int oldStage = _progressionService.Config.GetEquivalentStage(oldPower);
         state.Power = state.Power <= ulong.MaxValue - amount ? state.Power + amount : ulong.MaxValue;
         state.Potential = state.Potential <= ulong.MaxValue - amount ? state.Potential + amount : ulong.MaxValue;
 
+        bool brokeThrough = _progressionService.Config.PowerRealms.CrossedRealm(oldPower, state.Power, out _);
+        if (brokeThrough)
+        {
+            state.HasLeveledUpPending = true;
+        }
+
         int newStage = _progressionService.Config.GetEquivalentStage(state.Power);
-        if (newStage > oldStage)
+        if (brokeThrough || newStage > oldStage)
         {
             this.StageLevelChangeLocked(state);
             if (_simulation.Entities.HasTransform(state.Entity))

@@ -17,4 +17,5 @@ internal enum SettingsOptionId
     Language = 7,
     PixelArt = 8,
     PixelScale = 9,
+    RealmTitles = 10,
 }

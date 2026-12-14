@@ -289,7 +289,8 @@ public sealed partial class WorldSceneRenderer : IDisposable
         Vector2? aimedWorldPosition = null,
         bool showCombatNumbers = true,
         BuildPaletteState? buildPalette = null,
-        GameFontSet? fontSet = null)
+        GameFontSet? fontSet = null,
+        bool showRealmTitles = true)
     {
         ArgumentNullException.ThrowIfNull(world);
         ArgumentNullException.ThrowIfNull(cameraRig);
@@ -518,7 +519,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
             _vfxLayer.Draw(spriteBatch, _vfxLibrary, in viewProj, additivePass: true);
         }
 
-        this.DrawScreenOverlays(world, cameraRig, viewportWidth, viewportHeight, spriteBatch, font, fontSet, showCombatNumbers, playerPos, tileSize);
+        this.DrawScreenOverlays(world, cameraRig, viewportWidth, viewportHeight, spriteBatch, font, fontSet, showCombatNumbers, showRealmTitles, playerPos, tileSize);
     }
 
     private void DrawTerrainPass(ChunkWorld2D chunkWorld, in Matrix4x4 viewProj, float tileSize, float minX, float maxX, float minY, float maxY)
@@ -670,6 +671,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
         BitmapFont? font,
         GameFontSet? fontSet,
         bool showCombatNumbers,
+        bool showRealmTitles,
         Vector2 playerPos,
         float tileSize)
     {
@@ -694,11 +696,12 @@ public sealed partial class WorldSceneRenderer : IDisposable
                 viewportHeight,
                 _animTime,
                 _atmosphere.DarknessFactor,
-                lightSpan);
+                lightSpan,
+                showRealmTitles);
             _geometryBatch.End();
 
             spriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: screenProj);
-            _overlays.DrawText(spriteBatch, overlayFont, world, _art, _feedback, cameraRig, viewportWidth, viewportHeight, showCombatNumbers, fontSet, _atmosphere.DarknessFactor, lightSpan);
+            _overlays.DrawText(spriteBatch, overlayFont, world, _art, _feedback, cameraRig, viewportWidth, viewportHeight, showCombatNumbers, fontSet, _atmosphere.DarknessFactor, lightSpan, showRealmTitles);
             _construction.DrawText(spriteBatch, overlayFont, cameraRig, playerPos, tileSize);
             spriteBatch.End();
         }

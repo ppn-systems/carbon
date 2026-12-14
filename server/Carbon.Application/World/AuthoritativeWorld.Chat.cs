@@ -2,7 +2,6 @@
 
 using System.Collections.Concurrent;
 using System.Collections.Generic;
-using System.Globalization;
 using System.Numerics;
 using System.Threading.Tasks;
 using Carbon.Abstractions.World;
@@ -20,12 +19,6 @@ public sealed partial class AuthoritativeWorld : INearbyPlayerQuery, IDiamondFee
 {
     /// <summary>Radius (world units) around a spawned boss whose players get a <see cref="SystemNoticeKind.BossSpawned"/> line.</summary>
     public const float BossNoticeRadius = 1600f;
-
-    /// <summary>Highest level whose notice argument is prebuilt.</summary>
-    private const int CachedLevelArgs = 256;
-
-    // Notice arguments built once, so a level up or a boss spawn stages its line without allocating on the tick.
-    private static readonly string[][] s_levelArgs = BuildLevelArgs();
 
     private readonly ConcurrentQueue<NearbyLookup> _nearbyLookups = new();
     private readonly ConcurrentQueue<FeeCharge> _feeCharges = new();
@@ -123,13 +116,12 @@ public sealed partial class AuthoritativeWorld : INearbyPlayerQuery, IDiamondFee
         }
     }
 
-    /// <summary>Stages a <see cref="SystemNoticeKind.LevelUp"/> line for a player. Under the world lock.</summary>
+    /// <summary>Stages a Dark Fantasy realm breakthrough notice for a player. Under the world lock.</summary>
     private void QueueLevelUpNoticeLocked(PlayerState state)
     {
         int offset = _outbound.Pending.Recipients.Count;
         _outbound.Pending.Recipients.Add(state.Session.ConnectionId);
-        int stage = _progressionService.Config.GetEquivalentStage(state.Power);
-        string[] args = stage < CachedLevelArgs ? s_levelArgs[stage] : [stage.ToString(CultureInfo.InvariantCulture)];
+        string[] args = _progressionService.Config.PowerRealms.Resolve(state.Power).NoticeArgs;
         _outbound.Pending.SystemNotices.Add(new OutboundSystemNotice(offset, 1, SystemNoticeKind.LevelUp, args, _currentTick));
     }
 
@@ -150,17 +142,6 @@ public sealed partial class AuthoritativeWorld : INearbyPlayerQuery, IDiamondFee
 
             _outbound.Pending.SystemNotices.Add(new OutboundSystemNotice(offset, count, SystemNoticeKind.BossSpawned, args, _currentTick));
         }
-    }
-
-    private static string[][] BuildLevelArgs()
-    {
-        string[][] args = new string[CachedLevelArgs][];
-        for (int i = 0; i < args.Length; i++)
-        {
-            args[i] = [i.ToString(CultureInfo.InvariantCulture)];
-        }
-
-        return args;
     }
 
     private sealed class FeeCharge(ulong connectionId, CurrencyKind kind, long amount, CurrencyReason reason)

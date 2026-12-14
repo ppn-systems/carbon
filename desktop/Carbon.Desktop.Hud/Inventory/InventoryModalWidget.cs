@@ -53,8 +53,6 @@ internal sealed class InventoryModalWidget(HudUiState state)
     private readonly CachedLabel<(string Hero, ulong Power, int Version)> _summaryHeader = new();
     private readonly CachedText _vitals = new();
     private readonly CachedLabel<(int Attack, int Defense, float Crit, int Version)> _summaryStats = new();
-    private readonly CachedText _potentialsBtn = new();
-    private readonly CachedText _skillsBtn = new();
 
     /// <summary>Gets the split/confirm dialog state shown on top of the bag.</summary>
     public InventoryDialogState Dialog => _dialog.State;
@@ -401,14 +399,24 @@ internal sealed class InventoryModalWidget(HudUiState state)
         float textX = card.X + pad;
         float maxBodyW = card.Width - (pad * 2f);
 
-        // Row 1: Hero + SM
+        // Row 1: Hero (left) + Exact SM (right)
         string hero = string.IsNullOrWhiteSpace(world.ActiveCharacterName) ? GameText.Get("character.hero") : world.ActiveCharacterName;
-        string header = _summaryHeader.Get((hero, world.LocalPlayerPower, GameText.Current.Version), static k => $"{k.Hero}  ·  {GameText.Format("hud.power_short", new TextArg("power", Carbon.Desktop.Abstractions.Formatting.PowerNumberFormatter.FormatCompact(k.Power)))}");
+        string smText = _summaryHeader.Get((string.Empty, world.LocalPlayerPower, GameText.Current.Version), static k => GameText.Format("hud.power_short", new TextArg("power", Carbon.Desktop.Abstractions.Formatting.PowerNumberFormatter.FormatExact(k.Power))));
+        float smW = numericFont.MeasureString(smText, scale: ts).Width;
+        float heroMaxW = MathF.Max(40f, maxBodyW - smW - MathF.Round(8f * s));
         spriteBatch.DrawOutlinedString(
             uiFont,
-            NineSliceUiSkin.TruncateToWidth(uiFont, header, maxBodyW, ts),
+            NineSliceUiSkin.TruncateToWidth(uiFont, hero, heroMaxW, ts),
             new Vector2(textX, card.Y + MathF.Round(10f * s)),
             UiPalette.TextWarm,
+            black,
+            1,
+            ts);
+        spriteBatch.DrawOutlinedString(
+            numericFont,
+            smText,
+            new Vector2(card.Right - pad - smW, card.Y + MathF.Round(10f * s)),
+            UiPalette.TextPrimary,
             black,
             1,
             ts);
@@ -458,11 +466,7 @@ internal sealed class InventoryModalWidget(HudUiState state)
 
         // Potentials (left) & Skills (right) popup buttons
         RectangleF potentialsBtn = InventoryModalLayout.GetCharacterDetailsButtonRect(in layout);
-        ulong tn = world.LocalPlayerPotential;
-        string potentialsText = tn > 0UL
-            ? _potentialsBtn.Format("inventory.potentials_btn_tn", new TextArg("tn", Carbon.Desktop.Abstractions.Formatting.PowerNumberFormatter.FormatCompact(tn)))
-            : GameText.Get("inventory.potentials_btn");
-        DrawSummaryActionText(spriteBatch, uiFont, in potentialsBtn, potentialsText, enabled: true, s, ts);
+        DrawSummaryActionText(spriteBatch, uiFont, in potentialsBtn, GameText.Get("inventory.potentials_btn"), enabled: true, s, ts);
 
         RectangleF skillsBtn = InventoryModalLayout.GetSkillsButtonRect(in layout);
         bool hasClassSkills = PlayerModalTabs.HasClassSkills(world, _skillScratch);

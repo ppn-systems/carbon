@@ -38,6 +38,12 @@ internal sealed class WorldEntityOverlayRenderer
     private const int MaxCachedTitles = 512;
 
     private readonly Dictionary<ulong, CachedTitle> _titleCache = new();
+    private string _localRawName = string.Empty;
+    private byte _localRealmTier;
+    private int _localLocaleVersion = -1;
+    private string _localFormatted = string.Empty;
+    private BitmapFont? _localWidthFont;
+    private float _localMeasuredWidth;
 
     private struct CachedTitle
     {
@@ -48,7 +54,8 @@ internal sealed class WorldEntityOverlayRenderer
         public float MeasuredWidth;
         public int LocaleVersion;
         public ushort Level;
-        public ulong Power;
+        public byte RealmTier;
+        public bool ShowRealmTitle;
         public MonsterRank Rank;
         public EntityKind Kind;
         public bool IsNearForge;
@@ -66,7 +73,8 @@ internal sealed class WorldEntityOverlayRenderer
         int viewportHeight,
         float animTime,
         float nightDarkness = 0f,
-        ReadOnlySpan<PointLight> lights = default)
+        ReadOnlySpan<PointLight> lights = default,
+        bool showRealmTitles = true)
     {
         Vector2 playerPos = world.LocalPlayerInterpolatedPosition;
 
@@ -196,10 +204,29 @@ internal sealed class WorldEntityOverlayRenderer
 
             if (!string.IsNullOrEmpty(r.Name))
             {
-                float labelWidth = this.GetDisplayTitleLayout(in r, distSq, world, font, out _);
+                (byte realmTier, string realmCode) = ResolvePlayerRealm(world, in r);
+                float labelWidth = this.GetDisplayTitleLayout(in r, distSq, world, font, realmTier, realmCode, showRealmTitles, out _);
                 float pillW = labelWidth + 12f;
                 float pillX = MathF.Floor(screenPt.X - (pillW * 0.5f));
                 float pillY = showBar ? barTopY - 21f : MathF.Floor(screenPt.Y - 19f);
+                batch.FillRectangle(new RectangleF(pillX, pillY, pillW, 18f), new ColorRgba(10, 13, 20, 185));
+            }
+        }
+
+        if (showRealmTitles && world.LocalPlayerHealth > 0f && !string.IsNullOrWhiteSpace(world.ActiveCharacterName))
+        {
+            Carbon.Progression.Config.PowerRealmTierConfig? localRealm = world.Progression?.Current?.PowerRealms.Resolve(world.LocalPlayerPower);
+            byte localTier = localRealm?.Tier ?? 1;
+            string localCode = localRealm?.Code ?? "forsaken_stray";
+            float localHeight = ResolveLocalPlayerWorldHeight(art, world.Races.Current, world.LocalPlayerLook);
+            Vector2 localCrown = new(playerPos.X, playerPos.Y + 7f - localHeight - 4f);
+            Vector2 localScreen = cameraRig.Camera.WorldToScreen(in localCrown);
+            if (localScreen.X >= -90f && localScreen.X <= viewportWidth + 90f && localScreen.Y >= -70f && localScreen.Y <= viewportHeight + 70f)
+            {
+                float localW = this.GetLocalTitleLayout(world.ActiveCharacterName, localTier, localCode, font, out _);
+                float pillW = localW + 12f;
+                float pillX = MathF.Floor(localScreen.X - (pillW * 0.5f));
+                float pillY = MathF.Floor(localScreen.Y - 19f);
                 batch.FillRectangle(new RectangleF(pillX, pillY, pillW, 18f), new ColorRgba(10, 13, 20, 185));
             }
         }
@@ -217,7 +244,8 @@ internal sealed class WorldEntityOverlayRenderer
         bool showCombatNumbers = true,
         GameFontSet? fontSet = null,
         float nightDarkness = 0f,
-        ReadOnlySpan<PointLight> lights = default)
+        ReadOnlySpan<PointLight> lights = default,
+        bool showRealmTitles = true)
     {
         ColorRgba outline = new(10, 12, 18, 255);
         Vector2 playerPos = world.LocalPlayerInterpolatedPosition;
@@ -266,17 +294,43 @@ internal sealed class WorldEntityOverlayRenderer
                 ? MathF.Floor(screenPt.Y - 30f)
                 : MathF.Floor(screenPt.Y - 18f);
 
+            byte realmTier = 1;
+            string realmCode = "forsaken_stray";
+            if (r.Kind == EntityKind.Player && world.Progression?.Current?.PowerRealms.Resolve(r.Power) is { } realm)
+            {
+                realmTier = realm.Tier;
+                realmCode = realm.Code;
+            }
+
             ColorRgba labelColor = r.Kind == EntityKind.Monster
                 ? (r.Rank != MonsterRank.Normal ? UiPalette.ResolveMonsterRankAppearance(r.Rank).Accent : new ColorRgba(254, 215, 215, 255))
                 : r.Kind == EntityKind.Npc
                     ? new ColorRgba(253, 224, 71, 255)
-                    : new ColorRgba(110, 231, 183, 255);
+                    : showRealmTitles
+                        ? PowerRealmPalette.Accent(realmTier)
+                        : new ColorRgba(110, 231, 183, 255);
             BitmapFont nameFont = r.Kind == EntityKind.Monster && r.Rank == MonsterRank.Boss
                 ? (fontSet?.Display ?? font)
                 : font;
-            float labelWidth = this.GetDisplayTitleLayout(in r, distSq, world, nameFont, out string displayName);
+            float labelWidth = this.GetDisplayTitleLayout(in r, distSq, world, nameFont, realmTier, realmCode, showRealmTitles, out string displayName);
             Vector2 labelPos = new(MathF.Floor(screenPt.X - (labelWidth * 0.5f)), nameY);
             spriteBatch.DrawOutlinedString(nameFont, displayName, labelPos, labelColor, outline, 1, 1f);
+        }
+
+        if (showRealmTitles && world.LocalPlayerHealth > 0f && !string.IsNullOrWhiteSpace(world.ActiveCharacterName))
+        {
+            Carbon.Progression.Config.PowerRealmTierConfig? localRealm = world.Progression?.Current?.PowerRealms.Resolve(world.LocalPlayerPower);
+            byte localTier = localRealm?.Tier ?? 1;
+            string localCode = localRealm?.Code ?? "forsaken_stray";
+            float localHeight = ResolveLocalPlayerWorldHeight(art, world.Races.Current, world.LocalPlayerLook);
+            Vector2 localCrown = new(playerPos.X, playerPos.Y + 7f - localHeight - 4f);
+            Vector2 localScreen = cameraRig.Camera.WorldToScreen(in localCrown);
+            if (localScreen.X >= -90f && localScreen.X <= viewportWidth + 90f && localScreen.Y >= -70f && localScreen.Y <= viewportHeight + 70f)
+            {
+                float localW = this.GetLocalTitleLayout(world.ActiveCharacterName, localTier, localCode, font, out string localTitle);
+                Vector2 localLabelPos = new(MathF.Floor(localScreen.X - (localW * 0.5f)), MathF.Floor(localScreen.Y - 18f));
+                spriteBatch.DrawOutlinedString(font, localTitle, localLabelPos, PowerRealmPalette.Accent(localTier), outline, 1, 1f);
+            }
         }
 
         if (!showCombatNumbers)
@@ -371,7 +425,51 @@ internal sealed class WorldEntityOverlayRenderer
         batch.FillConvexPolygon(inner, fill);
     }
 
-    private float GetDisplayTitleLayout(in RemoteEntityView r, float distSq, IWorldReadModel world, BitmapFont font, out string displayName)
+    private static (byte Tier, string Code) ResolvePlayerRealm(IWorldReadModel world, in RemoteEntityView r)
+    {
+        if (r.Kind == EntityKind.Player && world.Progression?.Current?.PowerRealms.Resolve(r.Power) is { } realm)
+        {
+            return (realm.Tier, realm.Code);
+        }
+
+        return (1, "forsaken_stray");
+    }
+
+    private static float ResolveLocalPlayerWorldHeight(IVectorArtLibrary? art, RaceCatalog? races, Carbon.Contracts.Identity.CharacterLook look) =>
+        art is not null && CharacterLookResolver.TryResolve(art, races, look, out CompiledVectorRig? lrig, out _) && lrig is not null
+            ? lrig.WorldHeight
+            : 36f;
+
+    private float GetLocalTitleLayout(string rawName, byte realmTier, string realmCode, BitmapFont font, out string displayName)
+    {
+        int localeVersion = GameText.Current.Version;
+        if (_localLocaleVersion == localeVersion &&
+            _localRealmTier == realmTier &&
+            string.Equals(_localRawName, rawName, StringComparison.Ordinal))
+        {
+            displayName = _localFormatted;
+            if (ReferenceEquals(_localWidthFont, font))
+            {
+                return _localMeasuredWidth;
+            }
+
+            _localMeasuredWidth = font.MeasureString(displayName, TextLayoutOptions.Default, 1f).Width;
+            _localWidthFont = font;
+            return _localMeasuredWidth;
+        }
+
+        string realmName = GameText.PowerRealmName(realmCode);
+        _localFormatted = GameText.Format("hud.nameplate.realm", new TextArg("realm", realmName), new TextArg("name", rawName));
+        _localRawName = rawName;
+        _localRealmTier = realmTier;
+        _localLocaleVersion = localeVersion;
+        _localWidthFont = font;
+        _localMeasuredWidth = font.MeasureString(_localFormatted, TextLayoutOptions.Default, 1f).Width;
+        displayName = _localFormatted;
+        return _localMeasuredWidth;
+    }
+
+    private float GetDisplayTitleLayout(in RemoteEntityView r, float distSq, IWorldReadModel world, BitmapFont font, byte realmTier, string realmCode, bool showRealmTitles, out string displayName)
     {
         bool isNearForge = r.Kind == EntityKind.Npc && distSq <= (StationReach.NpcPx * StationReach.NpcPx) &&
             (world.GetNpcCapabilities(r.ArchetypeId) & NpcCapabilities.ForgeArtisan) != 0;
@@ -388,7 +486,8 @@ internal sealed class WorldEntityOverlayRenderer
             entry.LocaleVersion == localeVersion &&
             entry.Kind == r.Kind &&
             entry.Level == r.Level &&
-            entry.Power == r.Power &&
+            entry.RealmTier == realmTier &&
+            entry.ShowRealmTitle == showRealmTitles &&
             entry.Rank == r.Rank &&
             entry.IsNearForge == isNearForge &&
             string.Equals(entry.RawName, r.Name, StringComparison.Ordinal) &&
@@ -406,7 +505,7 @@ internal sealed class WorldEntityOverlayRenderer
             return measured;
         }
 
-        string formatted = BuildDisplayTitle(in r, isNearForge, tag);
+        string formatted = BuildDisplayTitle(in r, isNearForge, tag, realmCode, showRealmTitles);
         float width = font.MeasureString(formatted, TextLayoutOptions.Default, 1f).Width;
         entry = new CachedTitle
         {
@@ -417,7 +516,8 @@ internal sealed class WorldEntityOverlayRenderer
             MeasuredWidth = width,
             LocaleVersion = localeVersion,
             Level = r.Level,
-            Power = r.Power,
+            RealmTier = realmTier,
+            ShowRealmTitle = showRealmTitles,
             Rank = r.Rank,
             Kind = r.Kind,
             IsNearForge = isNearForge,
@@ -426,7 +526,7 @@ internal sealed class WorldEntityOverlayRenderer
         return width;
     }
 
-    private static string BuildDisplayTitle(in RemoteEntityView r, bool isNearForge, string tag)
+    private static string BuildDisplayTitle(in RemoteEntityView r, bool isNearForge, string tag, string realmCode, bool showRealmTitles)
     {
         // Near a forge artisan (the village blacksmith too), U opens the forge (ADR-024). What E does is shown by the
         // interact prompt over its one target, not on name tags (InteractionController).
@@ -446,8 +546,8 @@ internal sealed class WorldEntityOverlayRenderer
                 : baseTitle;
         }
 
-        string title = r.Kind == EntityKind.Player && r.Power > 0UL
-            ? GameText.Format("hud.nameplate.power", new TextArg("power", Carbon.Desktop.Abstractions.Formatting.PowerNumberFormatter.FormatCompact(r.Power)), new TextArg("name", r.Name))
+        string title = r.Kind == EntityKind.Player && showRealmTitles
+            ? GameText.Format("hud.nameplate.realm", new TextArg("realm", GameText.PowerRealmName(realmCode)), new TextArg("name", r.Name))
             : r.Name;
 
         // ADR-060: a guild member's tag goes before the name.
