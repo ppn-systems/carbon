@@ -473,6 +473,7 @@ public sealed partial class MultiplayerSession
 
         await this.FetchInventorySnapshotAsync(tcp, reqOpts, ct).ConfigureAwait(false);
         this.RequestMissingChunkDeltasAround(new Vector2(enter.PositionX, enter.PositionY));
+        _ = _bounties.TryQuery();
         _connection.ScheduleUdpReconnect(1.5f);
         await _connection.TryOpenAuthenticatedUdpAsync(tcp, ct).ConfigureAwait(false);
 

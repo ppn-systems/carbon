@@ -227,6 +227,7 @@ public sealed partial class MultiplayerSession : IGameplayPacketTransport
                     }
 
                     this.RequestMissingChunkDeltasAround(rejoinPos);
+                    _ = _bounties.TryQuery();
                     _connection.ScheduleUdpReconnect(1.5f);
                 }
                 finally
@@ -926,6 +927,11 @@ public sealed partial class MultiplayerSession : IGameplayPacketTransport
                 pkt.StatusEffectId,
                 pkt.DefenderNetworkId == _localNetworkId,
                 pkt.StatusEffectLevel));
+        }
+
+        if (pkt.IsKilled && pkt.AttackerNetworkId == _localNetworkId && _bounties.CurrentView.HasActiveContract)
+        {
+            _ = _bounties.TryQuery();
         }
     }
 

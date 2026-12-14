@@ -33,4 +33,10 @@ public sealed record BountyContractView(
 {
     /// <summary>Gets a value indicating whether the contract is ready to claim.</summary>
     public bool IsReadyToClaim => this.State == BountySlotState.Completed;
+
+    /// <summary>Gets the contract's rank tier.</summary>
+    public BountyTier Tier => BountyTierCatalog.ForSlot(this.SlotIndex).Tier;
+
+    /// <summary>Gets the contract's tier specification (count range, gold range, bonus rewards).</summary>
+    public BountyTierSpec TierSpec => BountyTierCatalog.ForSlot(this.SlotIndex);
 }

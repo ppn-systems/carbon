@@ -86,7 +86,11 @@ internal sealed class BountyBoardInteraction(IWorldSession session, HudOverlayRe
             switch (c.State)
             {
                 case BountySlotState.Available:
-                    _ = _session.Bounties.TryAccept(slotIndex, tx, ty);
+                    if (!_session.BountyBoard.HasActiveContract)
+                    {
+                        _ = _session.Bounties.TryAccept(slotIndex, tx, ty);
+                    }
+
                     break;
                 case BountySlotState.Completed:
                     _ = _session.Bounties.TryClaim(slotIndex, tx, ty);

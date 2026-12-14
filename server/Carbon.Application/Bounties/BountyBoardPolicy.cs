@@ -3,6 +3,7 @@
 using System;
 using System.Collections.Generic;
 using System.Collections.Immutable;
+using Carbon.Contracts.Items;
 using Carbon.Creatures.Definitions;
 using Carbon.Items.Catalog;
 using Carbon.Items.Definitions;
@@ -35,7 +36,30 @@ public sealed class BountyBoardPolicy
         ImmutableArray<ushort> bossOrEliteTargets,
         ImmutableArray<ushort> bonusRewardItems,
         ushort bossRewardItemId)
+        : this(overworldTargets, overworldTargets, overworldTargets, cavernTargets, materialTargets, bossOrEliteTargets, bonusRewardItems, bossRewardItemId)
     {
+    }
+
+    private BountyBoardPolicy(
+        ImmutableArray<ushort> bronzeTargets,
+        ImmutableArray<ushort> ironTargets,
+        ImmutableArray<ushort> overworldTargets,
+        ImmutableArray<ushort> cavernTargets,
+        ImmutableArray<ushort> materialTargets,
+        ImmutableArray<ushort> bossOrEliteTargets,
+        ImmutableArray<ushort> bonusRewardItems,
+        ushort bossRewardItemId)
+    {
+        if (bronzeTargets.IsDefaultOrEmpty)
+        {
+            throw new ArgumentException("Bronze targets must not be empty.", nameof(bronzeTargets));
+        }
+
+        if (ironTargets.IsDefaultOrEmpty)
+        {
+            throw new ArgumentException("Iron targets must not be empty.", nameof(ironTargets));
+        }
+
         if (overworldTargets.IsDefaultOrEmpty)
         {
             throw new ArgumentException("Overworld targets must not be empty.", nameof(overworldTargets));
@@ -61,6 +85,8 @@ public sealed class BountyBoardPolicy
             throw new ArgumentException("Bonus reward items must not be empty.", nameof(bonusRewardItems));
         }
 
+        this.BronzeTargets = bronzeTargets;
+        this.IronTargets = ironTargets;
         this.OverworldTargets = overworldTargets;
         this.CavernTargets = cavernTargets;
         this.MaterialTargets = materialTargets;
@@ -68,6 +94,12 @@ public sealed class BountyBoardPolicy
         this.BonusRewardItems = bonusRewardItems;
         this.BossRewardItemId = bossRewardItemId != 0 ? bossRewardItemId : DefaultBossRewardItemId;
     }
+
+    /// <summary>Gets the Bronze-rank monster archetype IDs.</summary>
+    public ImmutableArray<ushort> BronzeTargets { get; }
+
+    /// <summary>Gets the Iron-rank monster archetype IDs.</summary>
+    public ImmutableArray<ushort> IronTargets { get; }
 
     /// <summary>Gets the overworld monster archetype IDs.</summary>
     public ImmutableArray<ushort> OverworldTargets { get; }
@@ -87,18 +119,31 @@ public sealed class BountyBoardPolicy
     /// <summary>Gets the fixed bonus reward item ID for boss/elite contracts.</summary>
     public ushort BossRewardItemId { get; }
 
+    /// <summary>Returns the monster archetype target pool for <paramref name="tier"/>.</summary>
+    public ImmutableArray<ushort> GetTargetsForTier(BountyTier tier) => tier switch
+    {
+        BountyTier.Bronze => this.BronzeTargets,
+        BountyTier.Iron => this.IronTargets,
+        BountyTier.Silver => this.CavernTargets,
+        BountyTier.Gold or _ => this.BossOrEliteTargets,
+    };
+
     /// <summary>
     /// Builds a validated <see cref="BountyBoardPolicy"/> from live <see cref="MonsterCatalog"/> and
     /// <see cref="ItemCatalog"/> definitions, falling back to <see cref="Default"/> for any empty bucket.
     /// </summary>
     public static BountyBoardPolicy FromCatalogs(MonsterCatalog? monsters, ItemCatalog? items)
     {
+        ImmutableArray<ushort> bronze = Default.OverworldTargets;
+        ImmutableArray<ushort> iron = Default.OverworldTargets;
         ImmutableArray<ushort> overworld = Default.OverworldTargets;
         ImmutableArray<ushort> cavern = Default.CavernTargets;
         ImmutableArray<ushort> bosses = Default.BossOrEliteTargets;
 
         if (monsters is not null)
         {
+            HashSet<ushort> bronzeSet = [];
+            HashSet<ushort> ironSet = [];
             HashSet<ushort> overworldSet = [];
             HashSet<ushort> cavernSet = [];
             HashSet<ushort> bossSet = [];
@@ -118,13 +163,24 @@ public sealed class BountyBoardPolicy
                     continue;
                 }
 
-                if (PrefersBiome(def.PreferredBiomes, BiomeKind.Cavern))
+                bool isCavern = PrefersBiome(def.PreferredBiomes, BiomeKind.Cavern);
+                if (isCavern || def.MinLevel >= 18)
                 {
                     _ = cavernSet.Add(def.ArchetypeId);
                 }
-                else
+
+                if (!isCavern)
                 {
                     _ = overworldSet.Add(def.ArchetypeId);
+                    if (def.MinLevel <= 12)
+                    {
+                        _ = bronzeSet.Add(def.ArchetypeId);
+                    }
+                }
+
+                if (def.MinLevel is >= 6 and <= 28)
+                {
+                    _ = ironSet.Add(def.ArchetypeId);
                 }
             }
 
@@ -132,6 +188,9 @@ public sealed class BountyBoardPolicy
             {
                 overworld = ToSortedImmutableArray(overworldSet);
             }
+
+            bronze = bronzeSet.Count > 0 ? ToSortedImmutableArray(bronzeSet) : overworld;
+            iron = ironSet.Count > 0 ? ToSortedImmutableArray(ironSet) : overworld;
 
             if (cavernSet.Count > 0)
             {
@@ -200,7 +259,7 @@ public sealed class BountyBoardPolicy
             }
         }
 
-        return new BountyBoardPolicy(overworld, cavern, materials, bosses, rewards, bossRewardId);
+        return new BountyBoardPolicy(bronze, iron, overworld, cavern, materials, bosses, rewards, bossRewardId);
     }
 
     private static bool PrefersBiome(IReadOnlyList<BiomeKind> biomes, BiomeKind target)

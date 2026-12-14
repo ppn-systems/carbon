@@ -47,6 +47,7 @@ internal sealed class WorldBountyCoordinator : IWorldBountyService
     {
         public int HydratedDay;
         public readonly SlotState[] Slots = new SlotState[BountyService.DailySlotCount];
+        public readonly BountyContractTemplate[] Templates = new BountyContractTemplate[BountyService.DailySlotCount];
         public byte AcceptedSlotMask;
         public byte DirtySlotMask;
         public bool IsHydrating;
@@ -231,7 +232,7 @@ internal sealed class WorldBountyCoordinator : IWorldBountyService
                     {
                         status = OpStatus.Invalid;
                     }
-                    else if (charState.Slots[slotIndex].State != BountySlotState.Available)
+                    else if (HasActiveSlot(charState) || charState.Slots[slotIndex].State != BountySlotState.Available)
                     {
                         status = OpStatus.Conflict;
                     }
@@ -274,7 +275,7 @@ internal sealed class WorldBountyCoordinator : IWorldBountyService
                         break;
                     }
 
-                    ReadOnlySpan<BountyContractTemplate> templates = service.GetDailyContractsSpan(dayNumber);
+                    ReadOnlySpan<BountyContractTemplate> templates = charState.Templates;
                     BountyContractTemplate template = templates[slotIndex];
                     BountySlotState currentState = charState.Slots[slotIndex].State;
 
@@ -370,6 +371,7 @@ internal sealed class WorldBountyCoordinator : IWorldBountyService
                 Array.Clear(charState.Slots);
                 charState.AcceptedSlotMask = 0;
                 charState.HydratedDay = dayNumber;
+                service.FillCharacterContracts(characterId, dayNumber, charState.Templates);
             }
 
             return;
@@ -380,7 +382,7 @@ internal sealed class WorldBountyCoordinator : IWorldBountyService
             return;
         }
 
-        ReadOnlySpan<BountyContractTemplate> templates = service.GetDailyContractsSpan(dayNumber);
+        ReadOnlySpan<BountyContractTemplate> templates = charState.Templates;
         int limit = Math.Min(BountyService.DailySlotCount, templates.Length);
         int completedCount = 0;
 
@@ -613,6 +615,7 @@ internal sealed class WorldBountyCoordinator : IWorldBountyService
                     Array.Clear(fast.Slots);
                     fast.AcceptedSlotMask = 0;
                     fast.HydratedDay = dayNumber;
+                    service.FillCharacterContracts(characterId, dayNumber, fast.Templates);
                     return;
                 }
             }
@@ -666,6 +669,8 @@ internal sealed class WorldBountyCoordinator : IWorldBountyService
                     charState.AcceptedSlotMask = 0;
                     charState.HydratedDay = dayNumber;
                 }
+
+                service.FillCharacterContracts(characterId, dayNumber, charState.Templates);
 
                 for (int i = 0; i < loaded.Count; i++)
                 {
@@ -764,13 +769,31 @@ internal sealed class WorldBountyCoordinator : IWorldBountyService
         _hasDirtySlots = true;
     }
 
+    private static bool HasActiveSlot(CharacterBountyState charState)
+    {
+        for (int i = 0; i < charState.Slots.Length; i++)
+        {
+            if (charState.Slots[i].State is BountySlotState.Accepted or BountySlotState.Completed)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     private BountyContractEntry[] ProjectEntriesLocked(
         BountyService service,
         int dayNumber,
         PlayerState state,
         CharacterBountyState charState)
     {
-        ReadOnlySpan<BountyContractTemplate> templates = service.GetDailyContractsSpan(dayNumber);
+        if (charState.HydratedDay != dayNumber)
+        {
+            service.FillCharacterContracts(state.SourceCharacter.Id, dayNumber, charState.Templates);
+        }
+
+        ReadOnlySpan<BountyContractTemplate> templates = charState.Templates;
         BountyContractEntry[] entries = new BountyContractEntry[templates.Length];
         InventoryContainer inv = state.Inventory;
 
@@ -802,14 +825,19 @@ internal sealed class WorldBountyCoordinator : IWorldBountyService
                 }
             }
 
+            ushort wireTarget = slotState == BountySlotState.Available ? (ushort)0 : t.TargetId;
+            ushort wireRequired = slotState == BountySlotState.Available ? (ushort)0 : t.RequiredCount;
+            ushort wireProgress = slotState == BountySlotState.Available ? (ushort)0 : progress;
+            int wireGold = slotState == BountySlotState.Claimed ? t.RewardGold : BountyTierCatalog.ForSlot(i).MinGold;
+
             entries[i] = new BountyContractEntry(
                 i,
                 t.ObjectiveKind,
                 slotState,
-                t.TargetId,
-                t.RequiredCount,
-                progress,
-                t.RewardGold,
+                wireTarget,
+                wireRequired,
+                wireProgress,
+                wireGold,
                 t.RewardPotential,
                 t.RewardItemId,
                 t.RewardItemCount,

@@ -807,10 +807,12 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
                 _modSyncBanner.DrawGeometry(_resources.GeometryBatch, f.Font, f.ViewportWidth);
                 break;
             case HudElement.LevelUpBanner:
+            case HudElement.BountyTracker:
+                _bountyTracker.DrawGeometry(_resources.GeometryBatch, f.World, f.ViewportWidth, this.GetBountyTrackerTop(f.ViewportWidth));
+                break;
             case HudElement.WorldEventBanner:
             case HudElement.DeathScreen:
             case HudElement.InteractPrompt:
-            case HudElement.BountyTracker:
             default:
                 break;
         }
