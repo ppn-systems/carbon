@@ -27,13 +27,11 @@ internal sealed partial class WorldOutboundSink
         ulong connectionId,
         CodexProgressKind kind,
         ushort targetId,
-        uint newCount,
-        ulong unlockedTitleMask,
-        ushort newlyUnlockedTitleId)
+        uint newCount)
     {
         if (this.TryResolveConnection(connectionId, out IConnection? conn) && conn is not null)
         {
-            _ = DispatchCodexProgressAsync(conn, kind, targetId, newCount, unlockedTitleMask, newlyUnlockedTitleId, _logger);
+            _ = DispatchCodexProgressAsync(conn, kind, targetId, newCount, _logger);
         }
     }
 
@@ -45,12 +43,6 @@ internal sealed partial class WorldOutboundSink
             CodexStatusSync pkt = lease.Value;
             pkt.Status = snapshot.Status;
             pkt.DiscoveredBiomeMask = snapshot.DiscoveredBiomeMask;
-            pkt.UnlockedTitleMask = snapshot.UnlockedTitleMask;
-            pkt.CosmeticHeadId = snapshot.CosmeticHeadId;
-            pkt.CosmeticChestId = snapshot.CosmeticChestId;
-            pkt.CosmeticLegsId = snapshot.CosmeticLegsId;
-            pkt.CosmeticFeetId = snapshot.CosmeticFeetId;
-            pkt.EquippedTitleId = snapshot.EquippedTitleId;
             pkt.MonsterArchetypeIds = snapshot.MonsterArchetypeIds;
             pkt.MonsterKillCounts = snapshot.MonsterKillCounts;
             pkt.DiscoveredItemIds = snapshot.DiscoveredItemIds;
@@ -81,8 +73,6 @@ internal sealed partial class WorldOutboundSink
         CodexProgressKind kind,
         ushort targetId,
         uint newCount,
-        ulong unlockedTitleMask,
-        ushort newlyUnlockedTitleId,
         ILogger logger)
     {
         try
@@ -92,8 +82,6 @@ internal sealed partial class WorldOutboundSink
             pkt.Kind = kind;
             pkt.TargetId = targetId;
             pkt.NewCount = newCount;
-            pkt.UnlockedTitleMask = unlockedTitleMask;
-            pkt.NewlyUnlockedTitleId = newlyUnlockedTitleId;
 
             await SendStreamAsync(connection, pkt).ConfigureAwait(false);
         }

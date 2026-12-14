@@ -316,12 +316,6 @@ public sealed class SqliteSchemaMigrator : ISchemaMigrator
                 kills_blob            BLOB    NOT NULL,
                 discovered_biome_mask INTEGER NOT NULL DEFAULT 0,
                 discovered_items_blob BLOB    NOT NULL,
-                unlocked_title_mask   INTEGER NOT NULL DEFAULT 0,
-                cosmetic_head_id      INTEGER NOT NULL DEFAULT 0,
-                cosmetic_chest_id     INTEGER NOT NULL DEFAULT 0,
-                cosmetic_legs_id      INTEGER NOT NULL DEFAULT 0,
-                cosmetic_feet_id      INTEGER NOT NULL DEFAULT 0,
-                equipped_title_id     INTEGER NOT NULL DEFAULT 0,
                 updated_at_utc        INTEGER NOT NULL
             );
             """,

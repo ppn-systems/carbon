@@ -144,8 +144,7 @@ internal sealed class OutboundTickBuffer
                 eq.Level,
                 eq.MaxHealth,
                 eq.WeaponEnchantLines,
-                eq.ArmorFx,
-                eq.EquippedTitleId);
+                eq.ArmorFx);
         }
 
         Span<CooldownEntry> cooldownSpan = CollectionsMarshal.AsSpan(batch.CooldownEntries);
@@ -307,9 +306,7 @@ internal sealed class OutboundTickBuffer
                 progress.ConnectionId,
                 progress.Kind,
                 progress.TargetId,
-                progress.NewCount,
-                progress.UnlockedTitleMask,
-                progress.NewlyUnlockedTitleId);
+                progress.NewCount);
         }
 
         batch.Clear();

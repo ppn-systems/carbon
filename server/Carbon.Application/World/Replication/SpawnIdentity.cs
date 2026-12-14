@@ -25,8 +25,7 @@ internal readonly record struct SpawnIdentity(
     CharacterLook Look = default,
     MonsterRank MonsterRank = MonsterRank.Normal,
     byte WeaponEnchantLines = 0,
-    ArmorVfxSnapshot ArmorFx = default,
-    ushort EquippedTitleId = 0)
+    ArmorVfxSnapshot ArmorFx = default)
 {
     /// <summary>Gets the identity used for an entity the world knows nothing more about.</summary>
     public static SpawnIdentity Unknown { get; } = new(EntityKind.Player, "Adventurer", 0, 0, 0, 0, 0, 0, 1, 0, 0);

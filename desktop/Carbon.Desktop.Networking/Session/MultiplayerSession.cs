@@ -242,7 +242,7 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
         _furnace = new FurnaceSession(() => this.IsReady ? _connection.Tcp : null);
         _chest = new ChestSession(() => this.IsReady ? _connection.Tcp : null);
         _bounties = new BountySession(() => this.IsReady ? _connection.Tcp : null);
-        _codex = new CodexSession(() => this.IsReady ? _connection.Tcp : null, _monsters, this.OnCodexTitleUnlocked);
+        _codex = new CodexSession(() => this.IsReady ? _connection.Tcp : null, _monsters);
         _chat = new ChatSession(() => this.IsReady ? _connection.Tcp : null);
         _social = new SocialSession(() => this.IsReady ? _connection.Tcp : null);
         _commands = new GameplayCommandSender(this);
@@ -747,23 +747,7 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
             s.SpawnAgeSeconds,
             s.WeaponEnchantLines,
             s.ArmorFx,
-            s.VisualEffects,
-            s.EquippedTitleId);
-    }
-
-    private void OnCodexTitleUnlocked(ushort titleId)
-    {
-        string key = CodexTitleKeys.GetNameKey(titleId);
-        if (string.IsNullOrEmpty(key))
-        {
-            return;
-        }
-
-        string titleName = GameText.Get(key);
-        lock (_world.Gate)
-        {
-            _hudNotifications.Add(HudNotice.Info(GameText.Format("codex.title_unlocked_toast", new TextArg("title", titleName))));
-        }
+            s.VisualEffects);
     }
 
     /// <inheritdoc/>

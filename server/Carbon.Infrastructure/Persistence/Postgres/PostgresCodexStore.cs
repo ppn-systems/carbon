@@ -15,33 +15,21 @@ namespace Carbon.Infrastructure.Persistence.Postgres;
 public sealed class PostgresCodexStore : ICodexStore
 {
     private const string LoadSql = """
-        SELECT kills_blob, discovered_biome_mask, discovered_items_blob, unlocked_title_mask,
-               cosmetic_head_id, cosmetic_chest_id, cosmetic_legs_id, cosmetic_feet_id,
-               equipped_title_id, updated_at_utc
+        SELECT kills_blob, discovered_biome_mask, discovered_items_blob, updated_at_utc
         FROM character_codex
         WHERE character_id = @charId;
         """;
 
     private const string UpsertSql = """
         INSERT INTO character_codex (
-            character_id, kills_blob, discovered_biome_mask, discovered_items_blob,
-            unlocked_title_mask, cosmetic_head_id, cosmetic_chest_id, cosmetic_legs_id,
-            cosmetic_feet_id, equipped_title_id, updated_at_utc)
+            character_id, kills_blob, discovered_biome_mask, discovered_items_blob, updated_at_utc)
         VALUES (
-            @charId, @killsBlob, @biomeMask, @itemsBlob,
-            @titleMask, @headId, @chestId, @legsId,
-            @feetId, @titleId, @updated)
+            @charId, @killsBlob, @biomeMask, @itemsBlob, @updated)
         ON CONFLICT (character_id)
         DO UPDATE SET
             kills_blob = EXCLUDED.kills_blob,
             discovered_biome_mask = EXCLUDED.discovered_biome_mask,
             discovered_items_blob = EXCLUDED.discovered_items_blob,
-            unlocked_title_mask = EXCLUDED.unlocked_title_mask,
-            cosmetic_head_id = EXCLUDED.cosmetic_head_id,
-            cosmetic_chest_id = EXCLUDED.cosmetic_chest_id,
-            cosmetic_legs_id = EXCLUDED.cosmetic_legs_id,
-            cosmetic_feet_id = EXCLUDED.cosmetic_feet_id,
-            equipped_title_id = EXCLUDED.equipped_title_id,
             updated_at_utc = EXCLUDED.updated_at_utc;
         """;
 
@@ -76,25 +64,13 @@ public sealed class PostgresCodexStore : ICodexStore
         byte[] killsBlob = await reader.IsDBNullAsync(0, ct).ConfigureAwait(false) ? [] : (byte[])reader.GetValue(0);
         uint biomeMask = unchecked((uint)reader.GetInt64(1));
         byte[] itemsBlob = await reader.IsDBNullAsync(2, ct).ConfigureAwait(false) ? [] : (byte[])reader.GetValue(2);
-        ulong titleMask = unchecked((ulong)reader.GetInt64(3));
-        ushort headId = (ushort)Math.Clamp(reader.GetInt32(4), 0, ushort.MaxValue);
-        ushort chestId = (ushort)Math.Clamp(reader.GetInt32(5), 0, ushort.MaxValue);
-        ushort legsId = (ushort)Math.Clamp(reader.GetInt32(6), 0, ushort.MaxValue);
-        ushort feetId = (ushort)Math.Clamp(reader.GetInt32(7), 0, ushort.MaxValue);
-        ushort equippedTitleId = (ushort)Math.Clamp(reader.GetInt32(8), 0, ushort.MaxValue);
-        DateTimeOffset updatedAt = await reader.GetFieldValueAsync<DateTimeOffset>(9, ct).ConfigureAwait(false);
+        DateTimeOffset updatedAt = await reader.GetFieldValueAsync<DateTimeOffset>(3, ct).ConfigureAwait(false);
 
         return new CharacterCodexRecord(
             characterId,
             killsBlob,
             biomeMask,
             itemsBlob,
-            titleMask,
-            headId,
-            chestId,
-            legsId,
-            feetId,
-            equippedTitleId,
             updatedAt);
     }
 
@@ -111,12 +87,6 @@ public sealed class PostgresCodexStore : ICodexStore
         _ = cmd.Parameters.Add(new NpgsqlParameter("killsBlob", NpgsqlDbType.Bytea) { Value = record.KillsBlob });
         _ = cmd.Parameters.Add(new NpgsqlParameter("biomeMask", NpgsqlDbType.Bigint) { Value = unchecked((long)record.DiscoveredBiomeMask) });
         _ = cmd.Parameters.Add(new NpgsqlParameter("itemsBlob", NpgsqlDbType.Bytea) { Value = record.DiscoveredItemsBlob });
-        _ = cmd.Parameters.Add(new NpgsqlParameter("titleMask", NpgsqlDbType.Bigint) { Value = unchecked((long)record.UnlockedTitleMask) });
-        _ = cmd.Parameters.Add(new NpgsqlParameter("headId", NpgsqlDbType.Integer) { Value = (int)record.CosmeticHeadId });
-        _ = cmd.Parameters.Add(new NpgsqlParameter("chestId", NpgsqlDbType.Integer) { Value = (int)record.CosmeticChestId });
-        _ = cmd.Parameters.Add(new NpgsqlParameter("legsId", NpgsqlDbType.Integer) { Value = (int)record.CosmeticLegsId });
-        _ = cmd.Parameters.Add(new NpgsqlParameter("feetId", NpgsqlDbType.Integer) { Value = (int)record.CosmeticFeetId });
-        _ = cmd.Parameters.Add(new NpgsqlParameter("titleId", NpgsqlDbType.Integer) { Value = (int)record.EquippedTitleId });
         _ = cmd.Parameters.Add(new NpgsqlParameter("updated", NpgsqlDbType.TimestampTz) { Value = _time.GetUtcNow() });
         _ = await cmd.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
     }

@@ -17,10 +17,6 @@ internal readonly struct CodexModalLayout
     public const int BiomeColumns = 4;
     public const int CompendiumColumns = 8;
     public const int CompendiumVisibleRows = 7;
-    public const int VanitySlotCount = 4;
-    public const int WardrobePickerColumns = 5;
-    public const int WardrobePickerVisibleRows = 4;
-    public const int WardrobeTitleVisibleRows = 8;
 
     private CodexModalLayout(float ox, float oy, float scale)
     {
@@ -35,11 +31,10 @@ internal readonly struct CodexModalLayout
         float tabY = oy + hdrH + MathF.Round(6f * scale);
         float tabAreaW = this.Window.Width - (pad * 2f);
         float tabGap = MathF.Round(8f * scale);
-        float singleTabW = MathF.Floor((tabAreaW - (tabGap * 3f)) / 4f);
+        float singleTabW = MathF.Floor((tabAreaW - (tabGap * 2f)) / 3f);
         this.TabBestiary = new RectangleF(ox + pad, tabY, singleTabW, tabH);
         this.TabBiomes = new RectangleF(this.TabBestiary.Right + tabGap, tabY, singleTabW, tabH);
         this.TabCompendium = new RectangleF(this.TabBiomes.Right + tabGap, tabY, singleTabW, tabH);
-        this.TabWardrobe = new RectangleF(this.TabCompendium.Right + tabGap, tabY, singleTabW, tabH);
 
         float bodyY = tabY + tabH + MathF.Round(12f * scale);
         float bodyH = this.Window.Bottom - pad - bodyY;
@@ -55,7 +50,6 @@ internal readonly struct CodexModalLayout
     public RectangleF TabBestiary { get; }
     public RectangleF TabBiomes { get; }
     public RectangleF TabCompendium { get; }
-    public RectangleF TabWardrobe { get; }
     public RectangleF LeftPane { get; }
     public RectangleF RightPane { get; }
 
@@ -83,7 +77,6 @@ internal readonly struct CodexModalLayout
             CodexModalTab.Bestiary => this.TabBestiary,
             CodexModalTab.Biomes => this.TabBiomes,
             CodexModalTab.Compendium => this.TabCompendium,
-            CodexModalTab.Wardrobe => this.TabWardrobe,
             _ => this.TabBestiary,
         };
 
@@ -129,37 +122,5 @@ internal readonly struct CodexModalLayout
         int col = visibleIndex % CompendiumColumns;
         int row = visibleIndex / CompendiumColumns;
         return new RectangleF(this.LeftPane.X + pad + (col * (cell + gap)), startY + (row * (cell + gap)), cell, cell);
-    }
-
-    public RectangleF GetWardrobeSlotRect(int slotIndex)
-    {
-        float s = this.Scale;
-        float pad = MathF.Round(10f * s);
-        float startY = this.LeftPane.Y + MathF.Round(208f * s);
-        float gap = MathF.Round(8f * s);
-        float w = MathF.Floor((this.LeftPane.Width - (pad * 2f) - (gap * 3f)) / VanitySlotCount);
-        return new RectangleF(this.LeftPane.X + pad + (slotIndex * (w + gap)), startY, w, MathF.Round(50f * s));
-    }
-
-    public RectangleF GetWardrobePickerCellRect(int visibleIndex)
-    {
-        float s = this.Scale;
-        float pad = MathF.Round(10f * s);
-        float startY = this.LeftPane.Y + MathF.Round(270f * s);
-        float cell = MathF.Round(40f * s);
-        float gap = MathF.Round(6f * s);
-        int col = visibleIndex % WardrobePickerColumns;
-        int row = visibleIndex / WardrobePickerColumns;
-        return new RectangleF(this.LeftPane.X + pad + (col * (cell + gap)), startY + (row * (cell + gap)), cell, cell);
-    }
-
-    public RectangleF GetWardrobeTitleRowRect(int visibleIndex)
-    {
-        float s = this.Scale;
-        float pad = MathF.Round(12f * s);
-        float startY = this.RightPane.Y + MathF.Round(38f * s);
-        float rowH = MathF.Round(48f * s);
-        float gap = MathF.Round(5f * s);
-        return new RectangleF(this.RightPane.X + pad, startY + (visibleIndex * (rowH + gap)), this.RightPane.Width - (pad * 2f), rowH);
     }
 }

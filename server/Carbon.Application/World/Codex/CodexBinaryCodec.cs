@@ -75,54 +75,30 @@ internal static class CodexBinaryCodec
             killsBlob,
             state.DiscoveredBiomeMask,
             itemsBlob,
-            state.UnlockedTitleMask,
-            state.CosmeticHeadId,
-            state.CosmeticChestId,
-            state.CosmeticLegsId,
-            state.CosmeticFeetId,
-            state.EquippedTitleId,
             updatedAtUtc);
     }
 
     /// <summary>Hydrates <paramref name="destination"/> from a persisted <paramref name="record"/>.</summary>
-    public static void DeserializeInto(
-        CharacterCodexRecord record,
-        PlayerCodexState destination,
-        CodexCatalogMetadata metadata)
+    public static void DeserializeInto(CharacterCodexRecord record, PlayerCodexState destination)
     {
         ArgumentNullException.ThrowIfNull(record);
         ArgumentNullException.ThrowIfNull(destination);
-        ArgumentNullException.ThrowIfNull(metadata);
 
-        destination.ResetForHydration(
-            record.DiscoveredBiomeMask,
-            record.UnlockedTitleMask,
-            record.CosmeticHeadId,
-            record.CosmeticChestId,
-            record.CosmeticLegsId,
-            record.CosmeticFeetId,
-            record.EquippedTitleId);
+        destination.ResetForHydration(record.DiscoveredBiomeMask);
 
         ReadOnlySpan<byte> kills = record.KillsBlob;
         for (int off = 0; off + 6 <= kills.Length; off += 6)
         {
             ushort archetypeId = BinaryPrimitives.ReadUInt16LittleEndian(kills.Slice(off, 2));
             uint count = BinaryPrimitives.ReadUInt32LittleEndian(kills.Slice(off + 2, 4));
-            destination.SeedLoadedKill(
-                archetypeId,
-                count,
-                metadata.IsCavern(archetypeId),
-                metadata.IsBoss(archetypeId),
-                metadata.GetBossBit(archetypeId));
+            destination.SeedLoadedKill(archetypeId, count);
         }
 
         ReadOnlySpan<byte> items = record.DiscoveredItemsBlob;
         for (int off = 0; off + 2 <= items.Length; off += 2)
         {
             ushort itemId = BinaryPrimitives.ReadUInt16LittleEndian(items.Slice(off, 2));
-            _ = destination.TryDiscoverItem(itemId, metadata.IsConsumable(itemId));
+            _ = destination.TryDiscoverItem(itemId);
         }
-
-        destination.IsDirty = false;
     }
 }

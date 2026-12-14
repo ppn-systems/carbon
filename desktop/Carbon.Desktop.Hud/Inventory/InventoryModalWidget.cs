@@ -6,7 +6,6 @@ using System.Globalization;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
-using Carbon.Desktop.Abstractions.World.Codex;
 using Carbon.Desktop.Ui.Fonts;
 using Carbon.Desktop.Hud.Character;
 using Carbon.Desktop.Hud.Crafting;
@@ -227,16 +226,11 @@ internal sealed class InventoryModalWidget(HudUiState state)
                     _ = art.TryGetItem(activeItem.ItemId, out weaponArt);
                 }
 
-                CodexView codex = world.Codex;
-                ushort rawHead = PlayerInventoryLayout.HeadSlot < slots.Length ? (ushort)slots[PlayerInventoryLayout.HeadSlot].ItemId : (ushort)0;
-                ushort rawChest = PlayerInventoryLayout.ChestSlot < slots.Length ? (ushort)slots[PlayerInventoryLayout.ChestSlot].ItemId : (ushort)0;
-                ushort rawLegs = PlayerInventoryLayout.LegsSlot < slots.Length ? (ushort)slots[PlayerInventoryLayout.LegsSlot].ItemId : (ushort)0;
-                ushort rawFeet = PlayerInventoryLayout.FeetSlot < slots.Length ? (ushort)slots[PlayerInventoryLayout.FeetSlot].ItemId : (ushort)0;
                 VisualEquipmentLoadout loadout = new(
-                    codex.ResolveHeadItemId(rawHead),
-                    codex.ResolveChestItemId(rawChest),
-                    codex.ResolveLegsItemId(rawLegs),
-                    codex.ResolveFeetItemId(rawFeet),
+                    PlayerInventoryLayout.HeadSlot < slots.Length ? (ushort)slots[PlayerInventoryLayout.HeadSlot].ItemId : (ushort)0,
+                    PlayerInventoryLayout.ChestSlot < slots.Length ? (ushort)slots[PlayerInventoryLayout.ChestSlot].ItemId : (ushort)0,
+                    PlayerInventoryLayout.LegsSlot < slots.Length ? (ushort)slots[PlayerInventoryLayout.LegsSlot].ItemId : (ushort)0,
+                    PlayerInventoryLayout.FeetSlot < slots.Length ? (ushort)slots[PlayerInventoryLayout.FeetSlot].ItemId : (ushort)0,
                     (ushort)activeItem.ItemId,
                     ItemEnhancementPolicy.GetUpgradeLevel(in activeItem));
 

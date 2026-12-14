@@ -163,8 +163,4 @@ public sealed partial class EntitySpawn : PacketBase<EntitySpawn>, IPacketStatic
     /// <summary>Packed <see cref="ActorVisualEffectMask"/> active status effects and rare spawn traits (ADR-067).</summary>
     [SerializeOrder(35)]
     public ushort VisualEffects { get; set; }
-
-    /// <summary>Equipped Codex title ID (<c>0</c> = none, <c>1..12</c> = title ID, ADR-079).</summary>
-    [SerializeOrder(36)]
-    public ushort EquippedTitleId { get; set; }
 }

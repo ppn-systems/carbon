@@ -295,10 +295,8 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             dependencies.CodexStore,
             _outboundSink,
             _outbound,
-            () => _itemRules,
             _creatureCatalog,
             dependencies.Economy,
-            this.BroadcastPlayerLook,
             _logger,
             dependencies.SharedCodexCache);
         _lootPickup = new GroundLootPickupService(
@@ -661,7 +659,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
                 _propHarvest = propHarvest;
             }
 
-            _codex.RebuildMetadata(_creatureCatalog, _economy, _itemRules.ItemCatalog);
+            _codex.RebuildMetadata(_creatureCatalog, _economy);
         }
     }
 
@@ -1461,48 +1459,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             look.Level,
             look.MaxHealth,
             look.WeaponEnchantLines,
-            look.ArmorFx,
-            look.EquippedTitleId));
-    }
-
-    private void BroadcastPlayerLook(ulong connectionId)
-    {
-        PostLockBuffer<ulong> recipientBuffer = new(stackalloc ulong[StackRecipientCap]);
-        EquipmentLook look = default;
-        bool dispatchImmediate = false;
-
-        try
-        {
-            lock (_gate)
-            {
-                if (!_players.TryGetByConnection(connectionId, out PlayerState? state) ||
-                    state is null ||
-                    !_simulation.Entities.HasTransform(state.Entity))
-                {
-                    return;
-                }
-
-                if (_isTickDraining)
-                {
-                    this.EnqueueEquipmentBroadcastLocked(state, _simulation.Entities.GetTransform(state.Entity).Position);
-                }
-                else
-                {
-                    look = EquipmentLook.Of(state, _itemRules.Enchantments);
-                    this.SnapshotNearbyRecipientsLocked(state, ref recipientBuffer);
-                    dispatchImmediate = recipientBuffer.Count > 0;
-                }
-            }
-
-            if (dispatchImmediate)
-            {
-                look.SendTo(_outboundSink, recipientBuffer.Items);
-            }
-        }
-        finally
-        {
-            recipientBuffer.Dispose();
-        }
+            look.ArmorFx));
     }
 
     private void SnapshotCooldownsLocked(PlayerState state, ref PostLockBuffer<CooldownEntry> buffer)

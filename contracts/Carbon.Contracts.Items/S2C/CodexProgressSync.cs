@@ -29,12 +29,4 @@ public sealed partial class CodexProgressSync : PacketBase<CodexProgressSync>, I
     /// <summary>Updated kill count for <see cref="CodexProgressKind.MonsterKill"/>, or <c>1</c> for biome/item discovery.</summary>
     [SerializeOrder(2)]
     public uint NewCount { get; set; }
-
-    /// <summary>Updated bitmask of unlocked Codex titles.</summary>
-    [SerializeOrder(3)]
-    public ulong UnlockedTitleMask { get; set; }
-
-    /// <summary>Newly unlocked title ID (<c>0</c> if none, else <c>1..12</c>).</summary>
-    [SerializeOrder(4)]
-    public ushort NewlyUnlockedTitleId { get; set; }
 }

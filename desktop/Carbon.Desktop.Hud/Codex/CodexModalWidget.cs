@@ -17,17 +17,16 @@ using Carbon.Graphics.Fonts.Rendering;
 namespace Carbon.Desktop.Hud.Codex;
 
 /// <summary>
-/// 4-tab <c>[J]</c> Codex &amp; Cosmetic Wardrobe shell coordinating <see cref="CodexBestiaryPage"/>,
-/// <see cref="CodexAtlasPage"/>, <see cref="CodexCompendiumPage"/>, and <see cref="CodexWardrobePage"/> (ADR-079, SRP).
+/// 3-tab <c>[J]</c> Codex shell coordinating <see cref="CodexBestiaryPage"/>,
+/// <see cref="CodexAtlasPage"/>, and <see cref="CodexCompendiumPage"/> (ADR-079, SRP).
 /// </summary>
 internal sealed class CodexModalWidget
 {
     private readonly CodexBestiaryPage _bestiaryPage = new();
     private readonly CodexCompendiumPage _compendiumPage = new();
-    private readonly CodexWardrobePage _wardrobePage = new();
     private readonly CodexAtlasPage _atlasPage = new();
 
-    /// <summary>Renders the full Codex &amp; Cosmetic Wardrobe modal.</summary>
+    /// <summary>Renders the full Codex modal.</summary>
     public void Render(
         SpriteBatch spriteBatch,
         GeometryBatch geometryBatch,
@@ -61,9 +60,6 @@ internal sealed class CodexModalWidget
             case CodexModalTab.Compendium:
                 _compendiumPage.Prepare(world);
                 break;
-            case CodexModalTab.Wardrobe:
-                _wardrobePage.Prepare(world, state);
-                break;
             case CodexModalTab.Biomes:
             default:
                 break;
@@ -76,7 +72,7 @@ internal sealed class CodexModalWidget
         bool hoverClose = mouse.HasValue && layout.CloseButton.Contains(mouse.Value);
         skin.DrawButton(spriteBatch, layout.CloseButton, hoverClose ? UiPalette.DangerHoverFill : UiPalette.DangerFill, UiPalette.DangerBorder);
 
-        for (int t = 0; t < 4; t++)
+        for (int t = 0; t < 3; t++)
         {
             CodexModalTab tab = (CodexModalTab)t;
             RectangleF tabRect = layout.GetTabRect(tab);
@@ -101,9 +97,6 @@ internal sealed class CodexModalWidget
             case CodexModalTab.Compendium:
                 _compendiumPage.DrawSkin(spriteBatch, skin, in layout, state, mouse);
                 break;
-            case CodexModalTab.Wardrobe:
-                _wardrobePage.DrawSkin(spriteBatch, skin, in layout, state, codex, isCreative, mouse);
-                break;
             default:
                 break;
         }
@@ -123,9 +116,6 @@ internal sealed class CodexModalWidget
                 break;
             case CodexModalTab.Compendium:
                 _compendiumPage.DrawGeometry(geometryBatch, in layout, state, codex, art, isCreative);
-                break;
-            case CodexModalTab.Wardrobe:
-                _wardrobePage.DrawGeometry(geometryBatch, in layout, state, world, codex, art, isCreative, animTime);
                 break;
             default:
                 break;
@@ -147,9 +137,6 @@ internal sealed class CodexModalWidget
             case CodexModalTab.Compendium:
                 _compendiumPage.DrawText(spriteBatch, font, in layout, state, codex, isCreative);
                 break;
-            case CodexModalTab.Wardrobe:
-                _wardrobePage.DrawText(spriteBatch, font, in layout, state, codex, isCreative);
-                break;
             default:
                 break;
         }
@@ -162,13 +149,11 @@ internal sealed class CodexModalWidget
         Vector2 mousePos,
         CodexModalState state,
         IWorldReadModel world,
-        ICodexSession actions,
         int viewportWidth,
         int viewportHeight)
     {
         ArgumentNullException.ThrowIfNull(state);
         ArgumentNullException.ThrowIfNull(world);
-        ArgumentNullException.ThrowIfNull(actions);
 
         CodexModalLayout layout = CodexModalLayout.Compute(viewportWidth, viewportHeight);
         if (layout.CloseButton.Contains(mousePos) || !layout.Window.Contains(mousePos))
@@ -176,7 +161,7 @@ internal sealed class CodexModalWidget
             return false;
         }
 
-        for (int t = 0; t < 4; t++)
+        for (int t = 0; t < 3; t++)
         {
             CodexModalTab tab = (CodexModalTab)t;
             if (layout.GetTabRect(tab).Contains(mousePos))
@@ -196,9 +181,6 @@ internal sealed class CodexModalWidget
                 break;
             case CodexModalTab.Compendium:
                 _compendiumPage.HandleClick(mousePos, in layout, state, world);
-                break;
-            case CodexModalTab.Wardrobe:
-                _wardrobePage.HandleClick(mousePos, in layout, state, world, actions);
                 break;
             default:
                 break;
@@ -226,7 +208,6 @@ internal sealed class CodexModalWidget
         {
             CodexModalTab.Bestiary => _bestiaryPage.HandleScroll(step, state, world),
             CodexModalTab.Compendium => _compendiumPage.HandleScroll(step, state, world),
-            CodexModalTab.Wardrobe => _wardrobePage.HandleScroll(step, mousePos, in layout, state, world),
             CodexModalTab.Biomes or _ => false,
         };
     }
@@ -251,7 +232,7 @@ internal sealed class CodexModalWidget
         float sumW = font.MeasureString(summary, TextLayoutOptions.Default, 0.90f).Width;
         spriteBatch.DrawOutlinedString(font, summary, new Vector2(layout.CloseButton.X - sumW - MathF.Round(14f * s), layout.Window.Y + MathF.Round(15f * s)), UiPalette.TextMuted, outline, 1, 0.90f);
 
-        for (int t = 0; t < 4; t++)
+        for (int t = 0; t < 3; t++)
         {
             CodexModalTab tab = (CodexModalTab)t;
             string tabKey = tab switch
@@ -259,7 +240,6 @@ internal sealed class CodexModalWidget
                 CodexModalTab.Bestiary => "codex.tab.bestiary",
                 CodexModalTab.Biomes => "codex.tab.biomes",
                 CodexModalTab.Compendium => "codex.tab.compendium",
-                CodexModalTab.Wardrobe => "codex.tab.wardrobe",
                 _ => "codex.tab.bestiary",
             };
             RectangleF rect = layout.GetTabRect(tab);

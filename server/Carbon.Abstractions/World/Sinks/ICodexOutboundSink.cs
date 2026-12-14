@@ -10,7 +10,7 @@ namespace Carbon.Abstractions.World.Sinks;
 /// </summary>
 public interface ICodexOutboundSink
 {
-    /// <summary>Sends the owning player's full Codex &amp; Cosmetic Wardrobe snapshot.</summary>
+    /// <summary>Sends the owning player's full Codex snapshot.</summary>
     void SendCodexStatus(ulong connectionId, in WorldCodexOutcome snapshot);
 
     /// <summary>Sends a scalar-only live Codex discovery or kill progress update to the owning player.</summary>
@@ -18,7 +18,5 @@ public interface ICodexOutboundSink
         ulong connectionId,
         CodexProgressKind kind,
         ushort targetId,
-        uint newCount,
-        ulong unlockedTitleMask,
-        ushort newlyUnlockedTitleId);
+        uint newCount);
 }

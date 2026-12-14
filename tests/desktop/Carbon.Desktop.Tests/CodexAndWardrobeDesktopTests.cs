@@ -1,14 +1,15 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Numerics;
 using Carbon.Configuration.Catalog;
-using Carbon.Contracts.Items;
 using Carbon.Desktop.Abstractions.Configuration.Synced;
 using Carbon.Desktop.Abstractions.World.Codex;
 using Carbon.Desktop.Hud.Codex;
 using Carbon.Desktop.Hud.Settings;
+using Carbon.Maps.Biomes;
 using FluentAssertions;
 using Silk.NET.Input;
 using Xunit;
@@ -25,25 +26,17 @@ public sealed class CodexAndWardrobeDesktopTests
     }
 
     [Fact]
-    public void CosmeticSlotIds_ResolveVisualItemId_HandlesNoneHiddenAndVanity()
+    public void CodexView_TracksKillsBiomesAndItems()
     {
-        CosmeticSlotIds.ResolveVisualItemId(105, CosmeticSlotIds.None).Should().Be(105);
-        CosmeticSlotIds.ResolveVisualItemId(105, CosmeticSlotIds.Hidden).Should().Be(0);
-        CosmeticSlotIds.ResolveVisualItemId(105, 220).Should().Be(220);
-        CosmeticSlotIds.ResolveVisualItemId(0, 220).Should().Be(220);
-    }
+        CodexView view = new(
+            1u << (byte)BiomeKind.Cavern,
+            new Dictionary<ushort, uint> { [134] = 5U },
+            [201],
+            new Dictionary<ushort, ushort[]>());
 
-    [Fact]
-    public void CodexTitleKeys_AllTwelveTitlesMapToNonEmptyKeys()
-    {
-        for (ushort id = 1; id <= CodexTitleKeys.MaxTitleId; id++)
-        {
-            CodexTitleKeys.GetNameKey(id).Should().NotBeNullOrEmpty();
-            CodexTitleKeys.GetRequirementKey(id).Should().NotBeNullOrEmpty();
-        }
-
-        CodexTitleKeys.GetNameKey(0).Should().BeEmpty();
-        CodexTitleKeys.GetNameKey(99).Should().BeEmpty();
+        view.IsBiomeDiscovered(BiomeKind.Cavern).Should().BeTrue();
+        view.GetKillCount(134).Should().Be(5U);
+        view.IsItemDiscovered(201).Should().BeTrue();
     }
 
     [Fact]

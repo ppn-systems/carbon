@@ -13,10 +13,10 @@ using Nalix.Codec.Pooling;
 
 namespace Carbon.Handlers.Items;
 
-// Bestiary / Codex & Cosmetic Wardrobe (ADR-079).
+// Bestiary / Codex (ADR-079).
 public sealed partial class ItemHandlers
 {
-    /// <summary>Opcode <c>0x40E8</c>. Queries Codex state or equips/hides a cosmetic armor slot or title (ADR-079).</summary>
+    /// <summary>Opcode <c>0x40E8</c>. Queries Codex state (ADR-079).</summary>
     [PacketOpcode(ItemOpCode.CodexAction)]
     [PacketPermission(PermissionLevel.USER)]
     [PacketRateLimit(20, 10)]
@@ -27,12 +27,9 @@ public sealed partial class ItemHandlers
         IPacketSender sender = context.Sender;
         CancellationToken ct = context.CancellationToken;
         ulong connectionId = _transports.ResolveLogicalConnectionId(context.Connection);
-        CodexActionKind action = context.Packet.Action;
-        byte slotIndex = context.Packet.SlotIndex;
-        ushort targetId = context.Packet.TargetId;
 
         WorldCodexOutcome outcome = await _world.Codex
-            .SubmitCodexActionAsync(connectionId, action, slotIndex, targetId, ct)
+            .QueryCodexAsync(connectionId, ct)
             .ConfigureAwait(false);
 
         await SendCodexStatusAsync(sender, outcome, ct).ConfigureAwait(false);
@@ -47,12 +44,6 @@ public sealed partial class ItemHandlers
         CodexStatusSync pkt = lease.Value;
         pkt.Status = outcome.Status;
         pkt.DiscoveredBiomeMask = outcome.DiscoveredBiomeMask;
-        pkt.UnlockedTitleMask = outcome.UnlockedTitleMask;
-        pkt.CosmeticHeadId = outcome.CosmeticHeadId;
-        pkt.CosmeticChestId = outcome.CosmeticChestId;
-        pkt.CosmeticLegsId = outcome.CosmeticLegsId;
-        pkt.CosmeticFeetId = outcome.CosmeticFeetId;
-        pkt.EquippedTitleId = outcome.EquippedTitleId;
         pkt.MonsterArchetypeIds = outcome.MonsterArchetypeIds;
         pkt.MonsterKillCounts = outcome.MonsterKillCounts;
         pkt.DiscoveredItemIds = outcome.DiscoveredItemIds;

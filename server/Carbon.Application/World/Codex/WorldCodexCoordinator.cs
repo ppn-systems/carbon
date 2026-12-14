@@ -15,7 +15,6 @@ using Carbon.Contracts.Common;
 using Carbon.Contracts.Items;
 using Carbon.Creatures.Definitions;
 using Carbon.Economy;
-using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Maps.Biomes;
 using Microsoft.Extensions.Logging;
@@ -23,8 +22,7 @@ using Microsoft.Extensions.Logging;
 namespace Carbon.Application.World.Codex;
 
 /// <summary>
-/// Slim application coordinator for per-character Codex tracking, Cosmetic Wardrobe orchestration,
-/// and <see cref="ICodexStore"/> persistence (ADR-079, SRP).
+/// Slim application coordinator for per-character Codex tracking and <see cref="ICodexStore"/> persistence (ADR-079, SRP).
 /// </summary>
 internal sealed class WorldCodexCoordinator : IWorldCodexService
 {
@@ -35,8 +33,6 @@ internal sealed class WorldCodexCoordinator : IWorldCodexService
     private readonly ICodexStore? _store;
     private readonly ICodexOutboundSink _codexSink;
     private readonly OutboundTickBuffer _outbound;
-    private readonly Func<ItemRules> _itemRules;
-    private readonly Action<ulong> _broadcastLook;
     private readonly ILogger? _logger;
     private readonly CodexTransferCache? _transferCache;
     private readonly CodexCatalogMetadata _metadata = new();
@@ -51,10 +47,8 @@ internal sealed class WorldCodexCoordinator : IWorldCodexService
         ICodexStore? store,
         ICodexOutboundSink codexSink,
         OutboundTickBuffer outbound,
-        Func<ItemRules> itemRules,
         MonsterCatalog? monsters,
         GameEconomy? economy,
-        Action<ulong> broadcastLook,
         ILogger? logger,
         CodexTransferCache? transferCache = null)
     {
@@ -63,17 +57,15 @@ internal sealed class WorldCodexCoordinator : IWorldCodexService
         _store = store;
         _codexSink = codexSink ?? throw new ArgumentNullException(nameof(codexSink));
         _outbound = outbound ?? throw new ArgumentNullException(nameof(outbound));
-        _itemRules = itemRules ?? throw new ArgumentNullException(nameof(itemRules));
-        _broadcastLook = broadcastLook ?? throw new ArgumentNullException(nameof(broadcastLook));
         _logger = logger;
         _transferCache = transferCache;
 
-        _metadata.Rebuild(monsters, economy, _itemRules().ItemCatalog);
+        _metadata.Rebuild(monsters, economy);
     }
 
-    /// <summary>Rebuilds precomputed monster/item/drop lookup tables after config reload.</summary>
-    public void RebuildMetadata(MonsterCatalog? monsters, GameEconomy? economy, ItemCatalog? items) =>
-        _metadata.Rebuild(monsters, economy, items);
+    /// <summary>Rebuilds precomputed monster/drop lookup tables after config reload.</summary>
+    public void RebuildMetadata(MonsterCatalog? monsters, GameEconomy? economy) =>
+        _metadata.Rebuild(monsters, economy);
 
     /// <summary>Seeds initial biome/inventory codex state for <paramref name="player"/> under <c>_gate</c>.</summary>
     public void SeedEntryStateLocked(PlayerState player, BiomeKind spawnBiome)
@@ -82,7 +74,6 @@ internal sealed class WorldCodexCoordinator : IWorldCodexService
 
         _ = player.Codex.TryDiscoverBiome(spawnBiome);
         this.SeedInventoryItemsLocked(player);
-        _ = player.Codex.EvaluateUnlockedTitles();
     }
 
     /// <summary>Starts async hydration for <paramref name="player"/> after <c>TryEnterWorld</c> releases <c>_gate</c>.</summary>
@@ -118,24 +109,17 @@ internal sealed class WorldCodexCoordinator : IWorldCodexService
     /// <summary>Zero-allocation monster kill hook called under <c>_gate</c>.</summary>
     public void RecordMonsterKillLocked(PlayerState killer, ushort archetypeId)
     {
-        uint next = killer.Codex.RecordMonsterKill(
-            archetypeId,
-            _metadata.IsCavern(archetypeId),
-            _metadata.IsBoss(archetypeId),
-            _metadata.GetBossBit(archetypeId));
+        uint next = killer.Codex.RecordMonsterKill(archetypeId);
         if (next == 0U)
         {
             return;
         }
 
-        ushort newlyUnlockedTitle = killer.Codex.EvaluateUnlockedTitles();
         _outbound.Pending.CodexProgresses.Add(new OutboundCodexProgress(
             killer.Session.ConnectionId,
             CodexProgressKind.MonsterKill,
             archetypeId,
-            next,
-            killer.Codex.UnlockedTitleMask,
-            newlyUnlockedTitle));
+            next));
     }
 
     /// <summary>Zero-allocation biome discovery hook called under <c>_gate</c>.</summary>
@@ -146,46 +130,32 @@ internal sealed class WorldCodexCoordinator : IWorldCodexService
             return;
         }
 
-        ushort newlyUnlockedTitle = player.Codex.EvaluateUnlockedTitles();
         _outbound.Pending.CodexProgresses.Add(new OutboundCodexProgress(
             player.Session.ConnectionId,
             CodexProgressKind.BiomeDiscovered,
             (byte)biome,
-            1U,
-            player.Codex.UnlockedTitleMask,
-            newlyUnlockedTitle));
+            1U));
     }
 
     /// <summary>Zero-allocation item discovery hook called under <c>_gate</c>.</summary>
     public void RecordItemDiscoveredLocked(PlayerState player, uint itemId)
     {
-        if (!player.Codex.TryDiscoverItem(itemId, _metadata.IsConsumable(itemId)))
+        if (!player.Codex.TryDiscoverItem(itemId))
         {
             return;
         }
 
-        ushort newlyUnlockedTitle = player.Codex.EvaluateUnlockedTitles();
         _outbound.Pending.CodexProgresses.Add(new OutboundCodexProgress(
             player.Session.ConnectionId,
             CodexProgressKind.ItemDiscovered,
             (ushort)itemId,
-            1U,
-            player.Codex.UnlockedTitleMask,
-            newlyUnlockedTitle));
+            1U));
     }
 
     /// <inheritdoc/>
-    public ValueTask<WorldCodexOutcome> SubmitCodexActionAsync(
-        ulong connectionId,
-        CodexActionKind action,
-        byte slotIndex,
-        ushort targetId,
-        CancellationToken ct = default)
+    public ValueTask<WorldCodexOutcome> QueryCodexAsync(ulong connectionId, CancellationToken ct = default)
     {
         _ = ct;
-        WorldCodexOutcome outcome;
-        bool broadcastLook = false;
-
         lock (_gate)
         {
             if (!_players.TryGetByConnection(connectionId, out PlayerState? player) || player is null)
@@ -194,45 +164,8 @@ internal sealed class WorldCodexCoordinator : IWorldCodexService
             }
 
             this.SeedInventoryItemsLocked(player);
-
-            switch (action)
-            {
-                case CodexActionKind.Query:
-                    outcome = this.BuildOutcomeLocked(player, OpStatus.Ok);
-                    break;
-
-                case CodexActionKind.EquipCosmetic:
-                    OpStatus equipStatus = CodexWardrobePolicy.ValidateCosmeticEquip(player, slotIndex, targetId, _itemRules().ItemCatalog);
-                    if (equipStatus == OpStatus.Ok)
-                    {
-                        broadcastLook = player.Codex.TrySetCosmeticSlot(slotIndex, targetId);
-                    }
-
-                    outcome = this.BuildOutcomeLocked(player, equipStatus);
-                    break;
-
-                case CodexActionKind.EquipTitle:
-                    OpStatus titleStatus = CodexWardrobePolicy.ValidateTitleEquip(player, targetId);
-                    if (titleStatus == OpStatus.Ok)
-                    {
-                        broadcastLook = player.Codex.TrySetEquippedTitle(targetId);
-                    }
-
-                    outcome = this.BuildOutcomeLocked(player, titleStatus);
-                    break;
-
-                default:
-                    outcome = WorldCodexOutcome.Failed(OpStatus.Invalid);
-                    break;
-            }
+            return ValueTask.FromResult(this.BuildOutcomeLocked(player, OpStatus.Ok));
         }
-
-        if (broadcastLook)
-        {
-            _broadcastLook(connectionId);
-        }
-
-        return ValueTask.FromResult(outcome);
     }
 
     /// <summary>Snapshots a leaving/transferring player's codex into the transfer cache and stages persistence if dirty.</summary>
@@ -396,7 +329,6 @@ internal sealed class WorldCodexCoordinator : IWorldCodexService
             }
 
             WorldCodexOutcome syncSnapshot;
-            bool lookChanged = false;
 
             lock (_gate)
             {
@@ -410,17 +342,10 @@ internal sealed class WorldCodexCoordinator : IWorldCodexService
                 {
                     uint runtimeBiomes = player.Codex.DiscoveredBiomeMask;
                     bool hadDirty = player.Codex.IsDirty;
-                    CodexBinaryCodec.DeserializeInto(loaded, player.Codex, _metadata);
+                    CodexBinaryCodec.DeserializeInto(loaded, player.Codex);
                     player.Codex.MergeRuntimeBiomes(runtimeBiomes);
                     this.SeedInventoryItemsLocked(player);
-                    _ = player.Codex.EvaluateUnlockedTitles();
                     player.Codex.IsDirty = hadDirty || player.Codex.DiscoveredBiomeMask != loaded.DiscoveredBiomeMask;
-
-                    lookChanged = player.Codex.CosmeticHeadId != 0 ||
-                                  player.Codex.CosmeticChestId != 0 ||
-                                  player.Codex.CosmeticLegsId != 0 ||
-                                  player.Codex.CosmeticFeetId != 0 ||
-                                  player.Codex.EquippedTitleId != 0;
                 }
                 else
                 {
@@ -428,11 +353,6 @@ internal sealed class WorldCodexCoordinator : IWorldCodexService
                 }
 
                 syncSnapshot = this.BuildOutcomeLocked(player, OpStatus.Ok);
-            }
-
-            if (lookChanged)
-            {
-                _broadcastLook(player.Session.ConnectionId);
             }
 
             _codexSink.SendCodexStatus(player.Session.ConnectionId, in syncSnapshot);
@@ -451,7 +371,7 @@ internal sealed class WorldCodexCoordinator : IWorldCodexService
             uint itemId = slots[i].ItemId;
             if (itemId is > 0U and <= ushort.MaxValue)
             {
-                _ = player.Codex.TryDiscoverItem(itemId, _metadata.IsConsumable(itemId));
+                _ = player.Codex.TryDiscoverItem(itemId);
             }
         }
     }
@@ -546,12 +466,6 @@ internal sealed class WorldCodexCoordinator : IWorldCodexService
         return new WorldCodexOutcome(
             status,
             codex.DiscoveredBiomeMask,
-            codex.UnlockedTitleMask,
-            codex.CosmeticHeadId,
-            codex.CosmeticChestId,
-            codex.CosmeticLegsId,
-            codex.CosmeticFeetId,
-            codex.EquippedTitleId,
             archetypeIds,
             killCounts,
             discoveredItems,

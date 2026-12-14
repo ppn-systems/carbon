@@ -389,7 +389,7 @@ public sealed class WorldGameplayScene : GameScene
         }
         else if (_hudState.ShowCodexModal)
         {
-            _ = _hudRenderer?.Input.HandleCodexClick(_session, _session.CodexActions, input.MouseScreenPosition, input.LeftClickPressed, context.WindowWidth, context.WindowHeight);
+            _ = _hudRenderer?.Input.HandleCodexClick(_session, input.MouseScreenPosition, input.LeftClickPressed, context.WindowWidth, context.WindowHeight);
         }
         else if (!_hudState.IsSingleplayer && _hudState.PlayerTrade is not null)
         {

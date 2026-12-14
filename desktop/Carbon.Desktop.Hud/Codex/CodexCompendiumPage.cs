@@ -131,10 +131,6 @@ internal sealed class CodexCompendiumPage
         float ix = layout.RightPane.X + MathF.Round(102f * s);
         float iy = layout.RightPane.Y + MathF.Round(22f * s);
         spriteBatch.DrawOutlinedString(font, disc ? selItem.Name : GameText.Get("codex.unknown_entry"), new Vector2(ix, iy), UiPalette.TextWarm, outline, 1, 1.0f);
-        if (disc && selItem.EquipSlot is EquipmentSlotKind.Head or EquipmentSlotKind.Chest or EquipmentSlotKind.Legs or EquipmentSlotKind.Feet)
-        {
-            spriteBatch.DrawOutlinedString(font, GameText.Get("codex.wardrobe_appearance_unlocked"), new Vector2(layout.RightPane.X + MathF.Round(16f * s), layout.RightPane.Y + MathF.Round(108f * s)), new ColorRgba(110, 231, 183, 255), outline, 1, 0.90f);
-        }
     }
 
     public void HandleClick(Vector2 mousePos, in CodexModalLayout layout, CodexModalState state, IWorldReadModel world)

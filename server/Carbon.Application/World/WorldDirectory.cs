@@ -1031,12 +1031,7 @@ public sealed class WorldDirectory : IAuthoritativeWorld, IWorldZoneTransferServ
 
     private sealed class WorldDirectoryCodexRouter(WorldDirectory directory) : IWorldCodexService
     {
-        public ValueTask<WorldCodexOutcome> SubmitCodexActionAsync(
-            ulong connectionId,
-            CodexActionKind action,
-            byte slotIndex,
-            ushort targetId,
-            CancellationToken ct = default) =>
-            directory.ResolveForConnection(connectionId).Codex.SubmitCodexActionAsync(connectionId, action, slotIndex, targetId, ct);
+        public ValueTask<WorldCodexOutcome> QueryCodexAsync(ulong connectionId, CancellationToken ct = default) =>
+            directory.ResolveForConnection(connectionId).Codex.QueryCodexAsync(connectionId, ct);
     }
 }

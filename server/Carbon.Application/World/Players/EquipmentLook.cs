@@ -1,7 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using Carbon.Contracts.Items;
 using Carbon.Items.Containers;
 using Carbon.Items.Catalog;
 using Carbon.Items.Enchanting;
@@ -23,12 +22,11 @@ internal readonly record struct EquipmentLook(
     ushort Level,
     float MaxHealth,
     byte WeaponEnchantLines = 0,
-    ArmorVfxSnapshot ArmorFx = default,
-    ushort EquippedTitleId = 0)
+    ArmorVfxSnapshot ArmorFx = default)
 {
     /// <summary>
-    /// Captures the current look of <paramref name="state"/>: armor slots (with Cosmetic Wardrobe overrides),
-    /// held hotbar item, level, max health, equipped title, and the held item's enchant aura.
+    /// Captures the current look of <paramref name="state"/>: armor slots, held hotbar item, level, max health, and the
+    /// held item's enchant aura packed as an <see cref="EnchantGlow"/> (line count and dominant category).
     /// </summary>
     public static EquipmentLook Of(PlayerState state, EnchantmentCatalog enchantments)
     {
@@ -41,33 +39,26 @@ internal readonly record struct EquipmentLook(
         ItemSlot chest = inventory.GetSlot(PlayerInventoryLayout.ChestSlot);
         ItemSlot legs = inventory.GetSlot(PlayerInventoryLayout.LegsSlot);
         ItemSlot feet = inventory.GetSlot(PlayerInventoryLayout.FeetSlot);
-
-        ushort cosHead = state.Codex.CosmeticHeadId;
-        ushort cosChest = state.Codex.CosmeticChestId;
-        ushort cosLegs = state.Codex.CosmeticLegsId;
-        ushort cosFeet = state.Codex.CosmeticFeetId;
-
         return new EquipmentLook(
             state.Session.PlayerNetworkId,
-            CosmeticSlotIds.ResolveVisualItemId((ushort)head.ItemId, cosHead),
-            CosmeticSlotIds.ResolveVisualItemId((ushort)chest.ItemId, cosChest),
-            CosmeticSlotIds.ResolveVisualItemId((ushort)legs.ItemId, cosLegs),
-            CosmeticSlotIds.ResolveVisualItemId((ushort)feet.ItemId, cosFeet),
+            (ushort)head.ItemId,
+            (ushort)chest.ItemId,
+            (ushort)legs.ItemId,
+            (ushort)feet.ItemId,
             (ushort)held.ItemId,
             ItemEnhancementPolicy.GetUpgradeLevel(in held),
             state.Level,
             state.Stats.MaxHealth,
             enchantments.GetGlow(held.Enchantments).Pack(),
             new ArmorVfxSnapshot(
-                HeadLevel: cosHead == CosmeticSlotIds.None ? head.UpgradeLevel : (byte)0,
-                HeadGlow: cosHead == CosmeticSlotIds.None ? enchantments.GetGlow(head.Enchantments).Pack() : (byte)0,
-                ChestLevel: cosChest == CosmeticSlotIds.None ? chest.UpgradeLevel : (byte)0,
-                ChestGlow: cosChest == CosmeticSlotIds.None ? enchantments.GetGlow(chest.Enchantments).Pack() : (byte)0,
-                LegsLevel: cosLegs == CosmeticSlotIds.None ? legs.UpgradeLevel : (byte)0,
-                LegsGlow: cosLegs == CosmeticSlotIds.None ? enchantments.GetGlow(legs.Enchantments).Pack() : (byte)0,
-                FeetLevel: cosFeet == CosmeticSlotIds.None ? feet.UpgradeLevel : (byte)0,
-                FeetGlow: cosFeet == CosmeticSlotIds.None ? enchantments.GetGlow(feet.Enchantments).Pack() : (byte)0),
-            state.Codex.EquippedTitleId);
+                HeadLevel: head.UpgradeLevel,
+                HeadGlow: enchantments.GetGlow(head.Enchantments).Pack(),
+                ChestLevel: chest.UpgradeLevel,
+                ChestGlow: enchantments.GetGlow(chest.Enchantments).Pack(),
+                LegsLevel: legs.UpgradeLevel,
+                LegsGlow: enchantments.GetGlow(legs.Enchantments).Pack(),
+                FeetLevel: feet.UpgradeLevel,
+                FeetGlow: enchantments.GetGlow(feet.Enchantments).Pack()));
     }
 
     /// <summary>Sends this look to <paramref name="recipients"/>.</summary>
@@ -84,6 +75,5 @@ internal readonly record struct EquipmentLook(
             this.Level,
             this.MaxHealth,
             this.WeaponEnchantLines,
-            this.ArmorFx,
-            this.EquippedTitleId);
+            this.ArmorFx);
 }

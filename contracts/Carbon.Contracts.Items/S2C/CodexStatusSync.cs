@@ -8,7 +8,7 @@ using Nalix.Codec.DataFrames;
 namespace Carbon.Contracts.Items.S2C;
 
 /// <summary>
-/// Language-neutral full character Codex, unlocked Tier-3 drops, and Cosmetic Wardrobe state (ADR-079).
+/// Language-neutral full character Codex and unlocked Tier-3 drops state (ADR-079).
 /// </summary>
 [Packet]
 [GenerateFormatter]
@@ -26,47 +26,23 @@ public sealed partial class CodexStatusSync : PacketBase<CodexStatusSync>, IPack
     [SerializeOrder(1)]
     public uint DiscoveredBiomeMask { get; set; }
 
-    /// <summary>Bitmask of unlocked Codex title IDs (bit <c>titleId</c> set for <c>1..12</c>).</summary>
-    [SerializeOrder(2)]
-    public ulong UnlockedTitleMask { get; set; }
-
-    /// <summary>Cosmetic override for Head armor (<c>0</c> = default, <c>0xFFFF</c> = hidden, else armor item ID).</summary>
-    [SerializeOrder(3)]
-    public ushort CosmeticHeadId { get; set; }
-
-    /// <summary>Cosmetic override for Chest armor (<c>0</c> = default, <c>0xFFFF</c> = hidden, else armor item ID).</summary>
-    [SerializeOrder(4)]
-    public ushort CosmeticChestId { get; set; }
-
-    /// <summary>Cosmetic override for Legs armor (<c>0</c> = default, <c>0xFFFF</c> = hidden, else armor item ID).</summary>
-    [SerializeOrder(5)]
-    public ushort CosmeticLegsId { get; set; }
-
-    /// <summary>Cosmetic override for Feet armor (<c>0</c> = default, <c>0xFFFF</c> = hidden, else armor item ID).</summary>
-    [SerializeOrder(6)]
-    public ushort CosmeticFeetId { get; set; }
-
-    /// <summary>Currently equipped Codex title ID (<c>0</c> = none, <c>1..12</c> = title ID).</summary>
-    [SerializeOrder(7)]
-    public ushort EquippedTitleId { get; set; }
-
     /// <summary>Monster archetype IDs with at least 1 recorded kill.</summary>
-    [SerializeOrder(8)]
+    [SerializeOrder(2)]
     public ushort[] MonsterArchetypeIds { get; set; } = [];
 
     /// <summary>Kill counts parallel to <see cref="MonsterArchetypeIds"/>.</summary>
-    [SerializeOrder(9)]
+    [SerializeOrder(3)]
     public uint[] MonsterKillCounts { get; set; } = [];
 
     /// <summary>Discovered item, food, consumable, weapon, and armor IDs.</summary>
-    [SerializeOrder(10)]
+    [SerializeOrder(4)]
     public ushort[] DiscoveredItemIds { get; set; } = [];
 
     /// <summary>Monster archetype ID owning each Tier-3 unlocked drop entry in <see cref="DropItemIds"/>.</summary>
-    [SerializeOrder(11)]
+    [SerializeOrder(5)]
     public ushort[] DropOwnerArchetypeIds { get; set; } = [];
 
     /// <summary>Distinct possible drop item IDs parallel to <see cref="DropOwnerArchetypeIds"/> (no drop weights exposed).</summary>
-    [SerializeOrder(12)]
+    [SerializeOrder(6)]
     public ushort[] DropItemIds { get; set; } = [];
 }

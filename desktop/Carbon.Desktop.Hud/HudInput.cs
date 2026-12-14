@@ -243,7 +243,7 @@ public sealed class HudInput
         _state.ShowWorldMapModal = true;
     }
 
-    /// <summary>Opens the Codex &amp; Cosmetic Wardrobe modal and requests a fresh server snapshot (ADR-079).</summary>
+    /// <summary>Opens the Codex modal and requests a fresh server snapshot (ADR-079).</summary>
     public void OpenCodexModal(ICodexSession actions)
     {
         ArgumentNullException.ThrowIfNull(actions);
@@ -253,18 +253,17 @@ public sealed class HudInput
         _ = actions.TryQuery();
     }
 
-    /// <summary>Processes mouse clicks inside the Codex &amp; Cosmetic Wardrobe modal.</summary>
-    public bool HandleCodexClick(IWorldReadModel world, ICodexSession actions, Vector2 mousePos, bool leftClickPressed, int viewportWidth, int viewportHeight)
+    /// <summary>Processes mouse clicks inside the Codex modal.</summary>
+    public bool HandleCodexClick(IWorldReadModel world, Vector2 mousePos, bool leftClickPressed, int viewportWidth, int viewportHeight)
     {
         ArgumentNullException.ThrowIfNull(world);
-        ArgumentNullException.ThrowIfNull(actions);
         if (!_state.IsVisible || !_state.ShowCodexModal || !leftClickPressed || viewportWidth <= 0 || viewportHeight <= 0)
         {
             return false;
         }
 
         (mousePos, viewportWidth, viewportHeight) = this.ToCanvas(mousePos, viewportWidth, viewportHeight);
-        if (!_modalDispatch.CodexModal.HandleClick(mousePos, _state.Codex, world, actions, viewportWidth, viewportHeight))
+        if (!_modalDispatch.CodexModal.HandleClick(mousePos, _state.Codex, world, viewportWidth, viewportHeight))
         {
             _state.ShowCodexModal = false;
             return false;

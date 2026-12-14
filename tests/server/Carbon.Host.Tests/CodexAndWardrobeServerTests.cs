@@ -9,7 +9,6 @@ using Carbon.Application.World;
 using Carbon.Application.World.Codex;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Identity;
-using Carbon.Contracts.Items;
 using Carbon.Infrastructure.Persistence.InMemory;
 using Carbon.Infrastructure.Persistence.Sqlite;
 using Carbon.Items.Catalog;
@@ -42,12 +41,6 @@ public sealed class CodexAndWardrobeServerTests
                 KillsBlob: [101, 0, 10, 0, 0, 0],
                 DiscoveredBiomeMask: 0x0003u,
                 DiscoveredItemsBlob: [201, 0, 202, 0],
-                UnlockedTitleMask: 1UL << 4,
-                CosmeticHeadId: CosmeticSlotIds.Hidden,
-                CosmeticChestId: 201,
-                CosmeticLegsId: 0,
-                CosmeticFeetId: 0,
-                EquippedTitleId: 4,
                 DateTimeOffset.UtcNow);
 
             await store.UpsertAsync(expected);
@@ -57,10 +50,6 @@ public sealed class CodexAndWardrobeServerTests
             loaded!.KillsBlob.Should().Equal(expected.KillsBlob);
             loaded.DiscoveredBiomeMask.Should().Be(0x0003u);
             loaded.DiscoveredItemsBlob.Should().Equal(expected.DiscoveredItemsBlob);
-            loaded.UnlockedTitleMask.Should().Be(expected.UnlockedTitleMask);
-            loaded.CosmeticHeadId.Should().Be(CosmeticSlotIds.Hidden);
-            loaded.CosmeticChestId.Should().Be(201);
-            loaded.EquippedTitleId.Should().Be(4);
         }
         finally
         {
@@ -154,33 +143,16 @@ public sealed class CodexAndWardrobeServerTests
             world.TryEnterWorld(connId, starter).Status.Should().Be(OpStatus.Ok);
             await world.WaitForCodexHydrationAsync();
 
-            // 1. Discovered equipped head can be equipped or hidden; undiscovered chest is forbidden in Survival.
-            WorldCodexOutcome hideHead = await world.Codex.SubmitCodexActionAsync(
-                connId,
-                CodexActionKind.EquipCosmetic,
-                CosmeticSlotIds.HeadSlotIndex,
-                CosmeticSlotIds.Hidden);
-            hideHead.Status.Should().Be(OpStatus.Ok);
-            hideHead.CosmeticHeadId.Should().Be(CosmeticSlotIds.Hidden);
+            // QueryCodexAsync returns spawn biome + starter inventory items, and FlushDirtyAsync persists to ICodexStore.
+            WorldCodexOutcome snapshot = await world.Codex.QueryCodexAsync(connId);
+            snapshot.Status.Should().Be(OpStatus.Ok);
+            snapshot.DiscoveredBiomeMask.Should().NotBe(0u);
+            snapshot.DiscoveredItemIds.Should().Contain(discoveredHeadId);
 
-            WorldCodexOutcome forbiddenChest = await world.Codex.SubmitCodexActionAsync(
-                connId,
-                CodexActionKind.EquipCosmetic,
-                CosmeticSlotIds.ChestSlotIndex,
-                undiscoveredChestId);
-            forbiddenChest.Status.Should().Be(OpStatus.Forbidden);
-
-            // 2. Equipping a locked title is forbidden until unlocked.
-            WorldCodexOutcome forbiddenTitle = await world.Codex.SubmitCodexActionAsync(
-                connId,
-                CodexActionKind.EquipTitle,
-                0,
-                1);
-            forbiddenTitle.Status.Should().Be(OpStatus.Forbidden);
-
-            // 3. CosmeticSlotIds.ResolveVisualItemId keeps underlying combat armor while hiding/overriding visual look.
-            CosmeticSlotIds.ResolveVisualItemId(discoveredHeadId, CosmeticSlotIds.Hidden).Should().Be(0);
-            CosmeticSlotIds.ResolveVisualItemId(discoveredHeadId, CosmeticSlotIds.None).Should().Be(discoveredHeadId);
+            await world.FlushTransferredPlayerAsync(starter);
+            CharacterCodexRecord? persisted = await codexStore.LoadAsync(charId);
+            persisted.Should().NotBeNull();
+            persisted!.DiscoveredBiomeMask.Should().Be(snapshot.DiscoveredBiomeMask);
         }
         finally
         {
@@ -193,54 +165,22 @@ public sealed class CodexAndWardrobeServerTests
     }
 
     [Fact]
-    public void CodexTitleEvaluator_UnlocksMilestonesDeterministically()
-    {
-        PlayerCodexState state = new();
-        state.EvaluateUnlockedTitles().Should().Be(0);
-
-        // Explore 4 biomes -> unlocks title 1.
-        _ = state.TryDiscoverBiome(BiomeKind.LushPlains);
-        _ = state.TryDiscoverBiome(BiomeKind.AncientForest);
-        _ = state.TryDiscoverBiome(BiomeKind.DuneDesert);
-        _ = state.TryDiscoverBiome(BiomeKind.Cavern);
-        state.EvaluateUnlockedTitles().Should().Be(1);
-
-        // 25 cavern kills -> unlocks title 7 (Cavern Delver).
-        for (int i = 0; i < 25; i++)
-        {
-            _ = state.RecordMonsterKill(134, isCavern: true, isBoss: false, bossBit: 0);
-        }
-
-        state.EvaluateUnlockedTitles().Should().Be(7);
-
-        // 1 boss kill -> unlocks title 9 (Boss Vanquisher).
-        _ = state.RecordMonsterKill(117, isCavern: false, isBoss: true, bossBit: 0);
-        state.EvaluateUnlockedTitles().Should().Be(9);
-    }
-
-    [Fact]
     public void CodexBinaryCodec_RoundTripsPlayerCodexState()
     {
         PlayerCodexState source = new();
         _ = source.TryDiscoverBiome(BiomeKind.Cavern);
-        _ = source.RecordMonsterKill(134, isCavern: true, isBoss: false, bossBit: 0);
-        _ = source.RecordMonsterKill(134, isCavern: true, isBoss: false, bossBit: 0);
-        _ = source.TryDiscoverItem(201, isConsumable: false);
-        _ = source.EvaluateUnlockedTitles();
-        _ = source.TrySetCosmeticSlot(CosmeticSlotIds.HeadSlotIndex, CosmeticSlotIds.Hidden);
-        _ = source.TrySetEquippedTitle(1);
+        _ = source.RecordMonsterKill(134);
+        _ = source.RecordMonsterKill(134);
+        _ = source.TryDiscoverItem(201);
 
         Guid charId = Guid.NewGuid();
         CharacterCodexRecord record = CodexBinaryCodec.Serialize(charId, source, DateTimeOffset.UtcNow);
 
         PlayerCodexState restored = new();
-        CodexCatalogMetadata metadata = new();
-        CodexBinaryCodec.DeserializeInto(record, restored, metadata);
+        CodexBinaryCodec.DeserializeInto(record, restored);
 
         restored.GetKillCount(134).Should().Be(2U);
         restored.DiscoveredBiomeMask.Should().Be(source.DiscoveredBiomeMask);
         restored.HasDiscoveredItem(201).Should().BeTrue();
-        restored.CosmeticHeadId.Should().Be(CosmeticSlotIds.Hidden);
-        restored.EquippedTitleId.Should().Be(1);
     }
 }

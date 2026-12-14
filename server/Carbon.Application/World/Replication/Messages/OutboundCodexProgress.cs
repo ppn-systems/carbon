@@ -8,6 +8,4 @@ internal readonly record struct OutboundCodexProgress(
     ulong ConnectionId,
     CodexProgressKind Kind,
     ushort TargetId,
-    uint NewCount,
-    ulong UnlockedTitleMask,
-    ushort NewlyUnlockedTitleId);
+    uint NewCount);

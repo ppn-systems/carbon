@@ -7,7 +7,6 @@ using Carbon.Combat.Statuses.Config;
 using Carbon.Contracts.Entities;
 using Carbon.Desktop.Abstractions.StatusEffects;
 using Carbon.Desktop.Abstractions.World;
-using Carbon.Desktop.Abstractions.World.Codex;
 using Carbon.Desktop.Abstractions.World.Combat;
 using Carbon.Desktop.Rendering.Atmospherics;
 using Carbon.Desktop.Rendering.Effects;
@@ -222,26 +221,17 @@ internal sealed class WorldActorRenderer(IVectorArtLibrary? art)
             ItemSlot chestSlot = world.GetInventorySlot(PlayerInventoryLayout.ChestSlot);
             ItemSlot legsSlot = world.GetInventorySlot(PlayerInventoryLayout.LegsSlot);
             ItemSlot feetSlot = world.GetInventorySlot(PlayerInventoryLayout.FeetSlot);
-            CodexView codex = world.Codex;
             EnchantmentCatalog enchants = world.Items.Rules.Enchantments;
             ArmorVfx armorFx = new(
-                codex.IsHeadOverridden ? (byte)0 : ArmorLevel(in headSlot),
-                codex.IsHeadOverridden ? (byte)0 : ArmorGlow(enchants, in headSlot),
-                codex.IsChestOverridden ? (byte)0 : ArmorLevel(in chestSlot),
-                codex.IsChestOverridden ? (byte)0 : ArmorGlow(enchants, in chestSlot),
-                codex.IsLegsOverridden ? (byte)0 : ArmorLevel(in legsSlot),
-                codex.IsLegsOverridden ? (byte)0 : ArmorGlow(enchants, in legsSlot),
-                codex.IsFeetOverridden ? (byte)0 : ArmorLevel(in feetSlot),
-                codex.IsFeetOverridden ? (byte)0 : ArmorGlow(enchants, in feetSlot));
-            VisualEquipmentLoadout loadout = new(
-                codex.ResolveHeadItemId((ushort)headSlot.ItemId),
-                codex.ResolveChestItemId((ushort)chestSlot.ItemId),
-                codex.ResolveLegsItemId((ushort)legsSlot.ItemId),
-                codex.ResolveFeetItemId((ushort)feetSlot.ItemId),
-                (ushort)shownId,
-                activeItem.UpgradeLevel,
-                enchants.GetGlow(activeItem.Enchantments).Pack(),
-                armorFx);
+                ArmorLevel(in headSlot),
+                ArmorGlow(enchants, in headSlot),
+                ArmorLevel(in chestSlot),
+                ArmorGlow(enchants, in chestSlot),
+                ArmorLevel(in legsSlot),
+                ArmorGlow(enchants, in legsSlot),
+                ArmorLevel(in feetSlot),
+                ArmorGlow(enchants, in feetSlot));
+            VisualEquipmentLoadout loadout = new((ushort)headSlot.ItemId, (ushort)chestSlot.ItemId, (ushort)legsSlot.ItemId, (ushort)feetSlot.ItemId, (ushort)shownId, activeItem.UpgradeLevel, enchants.GetGlow(activeItem.Enchantments).Pack(), armorFx);
 
             VectorRigRenderer.DrawEntityRig(
                 batch,
