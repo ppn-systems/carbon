@@ -1392,8 +1392,14 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
     public bool StopBackgroundBuilds(TimeSpan timeout) =>
         (_generator as ProceduralWorldGenerator)?.StopBackgroundBuilds(timeout) ?? true;
 
-    private void MarkCharacterDirtyLocked(PlayerState state, bool inventoryChanged = true) =>
+    private void MarkCharacterDirtyLocked(PlayerState state, bool inventoryChanged = true)
+    {
         _persistence.MarkDirty(state, inventoryChanged);
+        if (inventoryChanged)
+        {
+            _codex.RecordInventoryItemsLocked(state);
+        }
+    }
 
     private void RecomputeDerivedStatsLocked(PlayerState state) => _progressionService.RecomputeDerivedStats(state);
 

@@ -156,6 +156,20 @@ internal sealed class WorldCodexCoordinator
             []));
     }
 
+    /// <summary>Zero-allocation scan of the player's inventory slots called under <c>_gate</c> whenever inventory mutates.</summary>
+    public void RecordInventoryItemsLocked(PlayerState player)
+    {
+        ReadOnlySpan<ItemSlot> slots = player.Inventory.Slots;
+        for (int i = 0; i < slots.Length; i++)
+        {
+            uint itemId = slots[i].ItemId;
+            if (itemId is > 0U and <= ushort.MaxValue)
+            {
+                this.RecordItemDiscoveredLocked(player, itemId);
+            }
+        }
+    }
+
     /// <summary>Stages a full Codex status refresh for dispatch after <c>_gate</c> is released (e.g. on Creative Mode toggle).</summary>
     public void QueueStatusSyncLocked(PlayerState player)
     {

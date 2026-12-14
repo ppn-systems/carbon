@@ -70,13 +70,21 @@ internal sealed class CodexBestiaryPage
         bool isCreative,
         float animTime)
     {
+        float s = layout.Scale;
+        if (_filteredMonsters.Count > CodexModalLayout.BestiaryVisibleRows)
+        {
+            RectangleF track = layout.GetBestiaryScrollbarTrack();
+            RectangleF thumb = CodexModalLayout.ComputeScrollbarThumb(in track, state.BestiaryScrollRow, CodexModalLayout.BestiaryVisibleRows, _filteredMonsters.Count);
+            batch.FillRectangle(in track, new ColorRgba(12, 16, 24, 210));
+            batch.FillRectangle(in thumb, new ColorRgba(148, 163, 184, 220));
+        }
+
         MonsterDefinition? mon = this.ResolveSelectedMonster(state);
         if (mon is null || art is null || !art.TryGetMonster(mon.ArchetypeId, out CompiledVectorRig? monRig) || monRig is null)
         {
             return;
         }
 
-        float s = layout.Scale;
         uint kills = codex.GetKillCount(mon.ArchetypeId);
         bool discovered = isCreative || kills > 0U;
         RectangleF box = new(layout.RightPane.X + MathF.Round(16f * s), layout.RightPane.Y + MathF.Round(16f * s), MathF.Round(110f * s), MathF.Round(110f * s));
@@ -145,8 +153,9 @@ internal sealed class CodexBestiaryPage
             MonsterDefinition def = _filteredMonsters[state.BestiaryScrollRow + i];
             uint kills = codex.GetKillCount(def.ArchetypeId);
             bool discovered = isCreative || kills > 0U;
+            string monName = GameText.MonsterName(def.Id, def.DisplayName);
             string label = discovered
-                ? $"{def.DisplayName} ({kills})"
+                ? $"{monName} ({kills})"
                 : GameText.Get("codex.unknown_entry");
             RectangleF row = layout.GetBestiaryRowRect(i);
             ColorRgba col = discovered ? (def.IsBoss ? new ColorRgba(251, 191, 36, 255) : UiPalette.TextPrimary) : UiPalette.TextMuted;
@@ -166,7 +175,7 @@ internal sealed class CodexBestiaryPage
 
         float tx = layout.RightPane.X + MathF.Round(140f * s);
         float ty = layout.RightPane.Y + MathF.Round(20f * s);
-        spriteBatch.DrawOutlinedString(font, tier1 ? mon.DisplayName : GameText.Get("codex.unknown_entry"), new Vector2(tx, ty), UiPalette.TextWarm, outline, 1, 1.05f);
+        spriteBatch.DrawOutlinedString(font, tier1 ? GameText.MonsterName(mon.Id, mon.DisplayName) : GameText.Get("codex.unknown_entry"), new Vector2(tx, ty), UiPalette.TextWarm, outline, 1, 1.05f);
         spriteBatch.DrawOutlinedString(font, GameText.Format("codex.kills_label", new TextArg("count", monKills)), new Vector2(tx, ty + MathF.Round(26f * s)), UiPalette.TextMuted, outline, 1, 0.90f);
 
         if (tier1)
@@ -224,6 +233,18 @@ internal sealed class CodexBestiaryPage
         }
 
         this.RebuildFilteredMonsters(world, state.BestiaryFilter);
+        if (_filteredMonsters.Count > CodexModalLayout.BestiaryVisibleRows)
+        {
+            RectangleF track = layout.GetBestiaryScrollbarTrack();
+            if (track.Contains(mousePos))
+            {
+                int maxScroll = _filteredMonsters.Count - CodexModalLayout.BestiaryVisibleRows;
+                float t = Math.Clamp((mousePos.Y - track.Y) / MathF.Max(1f, track.Height), 0f, 1f);
+                state.BestiaryScrollRow = (int)MathF.Round(t * maxScroll);
+                return;
+            }
+        }
+
         int start = state.BestiaryScrollRow;
         for (int i = 0; i < CodexModalLayout.BestiaryVisibleRows && start + i < _filteredMonsters.Count; i++)
         {
@@ -231,6 +252,32 @@ internal sealed class CodexBestiaryPage
             {
                 state.SelectedMonsterArchetypeId = _filteredMonsters[start + i].ArchetypeId;
                 return;
+            }
+        }
+
+        MonsterDefinition? mon = this.ResolveSelectedMonster(state);
+        if (mon is not null)
+        {
+            CodexView codex = world.Codex;
+            uint kills = codex.GetKillCount(mon.ArchetypeId);
+            bool tier3 = world.IsLocalPlayerCreative || kills >= TierThreeKillsThreshold || (mon.IsBoss && kills >= 1U);
+            if (tier3)
+            {
+                float s = layout.Scale;
+                ReadOnlySpan<ushort> drops = codex.GetUnlockedDrops(mon.ArchetypeId);
+                float dropY = layout.RightPane.Y + MathF.Round(346f * s);
+                float dropX = layout.RightPane.X + MathF.Round(16f * s);
+                for (int d = 0; d < drops.Length && d < 8; d++)
+                {
+                    RectangleF dCell = new(dropX + (d * MathF.Round(42f * s)), dropY, MathF.Round(36f * s), MathF.Round(36f * s));
+                    if (dCell.Contains(mousePos))
+                    {
+                        state.ActiveTab = CodexModalTab.Compendium;
+                        state.CompendiumFilter = CodexCompendiumFilter.All;
+                        state.SelectedCompendiumItemId = drops[d];
+                        return;
+                    }
+                }
             }
         }
     }

@@ -106,7 +106,7 @@ internal sealed class CodexAtlasPage
         {
             MonsterDefinition nat = _biomeNativeMonsters[m];
             bool mDisc = isCreative || codex.GetKillCount(nat.ArchetypeId) > 0U;
-            spriteBatch.DrawOutlinedString(font, mDisc ? nat.DisplayName : GameText.Get("codex.unknown_entry"), new Vector2(rx, ry + MathF.Round((96f + (m * 24f)) * s)), mDisc ? UiPalette.TextPrimary : UiPalette.TextMuted, outline, 1, 0.88f);
+            spriteBatch.DrawOutlinedString(font, mDisc ? GameText.MonsterName(nat.Id, nat.DisplayName) : GameText.Get("codex.unknown_entry"), new Vector2(rx, ry + MathF.Round((96f + (m * 24f)) * s)), mDisc ? UiPalette.TextPrimary : UiPalette.TextMuted, outline, 1, 0.88f);
         }
     }
 

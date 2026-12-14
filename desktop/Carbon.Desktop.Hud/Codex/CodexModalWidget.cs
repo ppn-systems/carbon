@@ -58,7 +58,7 @@ internal sealed class CodexModalWidget
                 _bestiaryPage.Prepare(world, state);
                 break;
             case CodexModalTab.Compendium:
-                _compendiumPage.Prepare(world);
+                _compendiumPage.Prepare(world, state);
                 break;
             case CodexModalTab.Biomes:
             default:
@@ -115,7 +115,7 @@ internal sealed class CodexModalWidget
                 CodexAtlasPage.DrawGeometry(geometryBatch, in layout, codex, art, isCreative);
                 break;
             case CodexModalTab.Compendium:
-                _compendiumPage.DrawGeometry(geometryBatch, in layout, state, codex, art, isCreative);
+                _compendiumPage.DrawGeometry(geometryBatch, in layout, state, world, codex, art, isCreative);
                 break;
             default:
                 break;
@@ -135,7 +135,7 @@ internal sealed class CodexModalWidget
                 _atlasPage.DrawText(spriteBatch, font, in layout, state, world, codex, isCreative);
                 break;
             case CodexModalTab.Compendium:
-                _compendiumPage.DrawText(spriteBatch, font, in layout, state, codex, isCreative);
+                _compendiumPage.DrawText(spriteBatch, font, in layout, state, world, codex, isCreative);
                 break;
             default:
                 break;

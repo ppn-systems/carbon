@@ -16,7 +16,7 @@ internal readonly struct CodexModalLayout
     public const int BestiaryVisibleRows = 12;
     public const int BiomeColumns = 4;
     public const int CompendiumColumns = 8;
-    public const int CompendiumVisibleRows = 7;
+    public const int CompendiumVisibleRows = 9;
 
     private CodexModalLayout(float ox, float oy, float scale)
     {
@@ -96,7 +96,7 @@ internal readonly struct CodexModalLayout
         float startY = this.LeftPane.Y + MathF.Round(40f * s);
         float rowH = MathF.Round(34f * s);
         float gap = MathF.Round(3f * s);
-        return new RectangleF(this.LeftPane.X + pad, startY + (visibleIndex * (rowH + gap)), this.LeftPane.Width - (pad * 2f), rowH);
+        return new RectangleF(this.LeftPane.X + pad, startY + (visibleIndex * (rowH + gap)), this.LeftPane.Width - (pad * 2f) - MathF.Round(10f * s), rowH);
     }
 
     public RectangleF GetBiomeCellRect(int index)
@@ -115,12 +115,42 @@ internal readonly struct CodexModalLayout
     public RectangleF GetCompendiumCellRect(int visibleIndex)
     {
         float s = this.Scale;
-        float pad = MathF.Round(10f * s);
-        float startY = this.LeftPane.Y + MathF.Round(34f * s);
+        float pad = MathF.Round(8f * s);
+        float startY = this.LeftPane.Y + MathF.Round(64f * s);
         float cell = MathF.Round(38f * s);
-        float gap = MathF.Round(5f * s);
+        float gap = MathF.Round(4f * s);
         int col = visibleIndex % CompendiumColumns;
         int row = visibleIndex / CompendiumColumns;
         return new RectangleF(this.LeftPane.X + pad + (col * (cell + gap)), startY + (row * (cell + gap)), cell, cell);
+    }
+
+    public RectangleF GetBestiaryScrollbarTrack()
+    {
+        float s = this.Scale;
+        float top = this.LeftPane.Y + MathF.Round(40f * s);
+        float bottom = this.GetBestiaryRowRect(BestiaryVisibleRows - 1).Bottom;
+        return new RectangleF(this.LeftPane.Right - MathF.Round(11f * s), top, MathF.Round(5f * s), MathF.Max(24f, bottom - top));
+    }
+
+    public RectangleF GetCompendiumScrollbarTrack()
+    {
+        float s = this.Scale;
+        float top = this.LeftPane.Y + MathF.Round(64f * s);
+        float bottom = this.GetCompendiumCellRect((CompendiumColumns * CompendiumVisibleRows) - 1).Bottom;
+        return new RectangleF(this.LeftPane.Right - MathF.Round(11f * s), top, MathF.Round(5f * s), MathF.Max(24f, bottom - top));
+    }
+
+    public static RectangleF ComputeScrollbarThumb(in RectangleF track, int scrollRow, int visibleRows, int totalRows)
+    {
+        if (totalRows <= visibleRows)
+        {
+            return track;
+        }
+
+        float thumbH = MathF.Max(18f, MathF.Round(track.Height * ((float)visibleRows / totalRows)));
+        int maxScroll = totalRows - visibleRows;
+        float t = Math.Clamp((float)scrollRow / maxScroll, 0f, 1f);
+        float thumbY = track.Y + MathF.Round((track.Height - thumbH) * t);
+        return new RectangleF(track.X, thumbY, track.Width, thumbH);
     }
 }

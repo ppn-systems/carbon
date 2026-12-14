@@ -9,6 +9,7 @@ using Carbon.Desktop.Abstractions.Configuration.Synced;
 using Carbon.Desktop.Abstractions.World.Codex;
 using Carbon.Desktop.Hud.Codex;
 using Carbon.Desktop.Hud.Settings;
+using Carbon.Items.Catalog;
 using Carbon.Maps.Biomes;
 using FluentAssertions;
 using Silk.NET.Input;
@@ -37,6 +38,23 @@ public sealed class CodexAndWardrobeDesktopTests
         view.IsBiomeDiscovered(BiomeKind.Cavern).Should().BeTrue();
         view.GetKillCount(134).Should().Be(5U);
         view.IsItemDiscovered(201).Should().BeTrue();
+    }
+
+    [Fact]
+    public void CodexCompendiumFilter_All_IncludesAllNonNoneItemCategories()
+    {
+        ItemRules rules = ItemRules.LoadShippedDefaults();
+        int count = 0;
+        foreach (Carbon.Items.Definitions.ItemCatalogEntry entry in rules.ItemCatalog.All)
+        {
+            if (entry.Id is > 0U and <= ushort.MaxValue &&
+                CodexCompendiumPage.MatchesFilter(entry.Category, CodexCompendiumFilter.All))
+            {
+                count++;
+            }
+        }
+
+        count.Should().BeGreaterThan(81);
     }
 
     [Fact]

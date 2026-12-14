@@ -11,6 +11,9 @@ public sealed class CodexModalState
     /// <summary>Gets or sets the active Bestiary filter chip.</summary>
     public CodexBestiaryFilter BestiaryFilter { get; set; } = CodexBestiaryFilter.All;
 
+    /// <summary>Gets or sets the active Compendium category filter chip.</summary>
+    public CodexCompendiumFilter CompendiumFilter { get; set; } = CodexCompendiumFilter.All;
+
     /// <summary>Gets or sets the selected Bestiary archetype ID (0 = auto-select first visible).</summary>
     public ushort SelectedMonsterArchetypeId { get; set; }
 
