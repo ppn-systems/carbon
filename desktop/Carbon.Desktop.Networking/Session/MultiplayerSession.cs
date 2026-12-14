@@ -99,7 +99,7 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
     private readonly FurnaceSession _furnace;
     private readonly ChestSession _chest;
     private readonly BountySession _bounties;
-    private readonly CodexSession _codex;
+    private readonly CodexSession _codex = new();
     private readonly PlayerTradeSession _playerTrade;
 
     private readonly ChatSession _chat;
@@ -201,9 +201,6 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
     public CodexView Codex => _codex.CurrentView;
 
     /// <inheritdoc/>
-    public ICodexSession CodexActions => _codex;
-
-    /// <inheritdoc/>
     public IPlayerTradeSession PlayerTrade => _playerTrade;
 
     /// <inheritdoc/>
@@ -242,7 +239,6 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
         _furnace = new FurnaceSession(() => this.IsReady ? _connection.Tcp : null);
         _chest = new ChestSession(() => this.IsReady ? _connection.Tcp : null);
         _bounties = new BountySession(() => this.IsReady ? _connection.Tcp : null);
-        _codex = new CodexSession(() => this.IsReady ? _connection.Tcp : null, _monsters);
         _chat = new ChatSession(() => this.IsReady ? _connection.Tcp : null);
         _social = new SocialSession(() => this.IsReady ? _connection.Tcp : null);
         _commands = new GameplayCommandSender(this);

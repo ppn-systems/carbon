@@ -225,7 +225,7 @@ public sealed class WorldLockSplittingTests(ITestOutputHelper output)
         public void SendCodexStatus(ulong connectionId, in Carbon.Abstractions.World.Codex.WorldCodexOutcome snapshot) =>
             this.ProbeWorldLockReleased();
 
-        public void SendCodexProgress(ulong connectionId, Carbon.Contracts.Items.CodexProgressKind kind, ushort targetId, uint newCount) =>
+        public void SendCodexProgress(ulong connectionId, Carbon.Contracts.Items.CodexProgressKind kind, ushort targetId, uint newCount, ushort[] unlockedDropItemIds) =>
             this.ProbeWorldLockReleased();
 
         public void SendWalletSync(ulong connectionId, long gold, long diamonds, ulong sequence) => this.ProbeWorldLockReleased();

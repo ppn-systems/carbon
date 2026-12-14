@@ -124,6 +124,7 @@ public sealed class CodexAndWardrobeServerTests
                 WorldId: "skyhaven");
             _ = await characters.TryCreateAsync(starter);
 
+            StatusRecordingSink sink = new();
             AuthoritativeWorld world = new(new AuthoritativeWorldDependencies
             {
                 WorldId = "skyhaven",
@@ -134,7 +135,7 @@ public sealed class CodexAndWardrobeServerTests
                 ChunkDeltaStore = chunkDeltas,
                 CharacterStore = characters,
                 CodexStore = codexStore,
-                OutboundSink = new NullOutboundSink(),
+                OutboundSink = sink,
                 Logger = NullLogger.Instance,
             });
 
@@ -143,9 +144,9 @@ public sealed class CodexAndWardrobeServerTests
             world.TryEnterWorld(connId, starter).Status.Should().Be(OpStatus.Ok);
             await world.WaitForCodexHydrationAsync();
 
-            // QueryCodexAsync returns spawn biome + starter inventory items, and FlushDirtyAsync persists to ICodexStore.
-            WorldCodexOutcome snapshot = await world.Codex.QueryCodexAsync(connId);
-            snapshot.Status.Should().Be(OpStatus.Ok);
+            // Server pushes CodexStatusSync automatically on entry with spawn biome + starter inventory items.
+            sink.LastCodexStatus.Should().NotBeNull();
+            WorldCodexOutcome snapshot = sink.LastCodexStatus!.Value;
             snapshot.DiscoveredBiomeMask.Should().NotBe(0u);
             snapshot.DiscoveredItemIds.Should().Contain(discoveredHeadId);
 

@@ -6,7 +6,6 @@ using Carbon.Contracts.Entities;
 using Carbon.Desktop.Abstractions.Chat;
 using Carbon.Desktop.Abstractions.Social;
 using Carbon.Desktop.Abstractions.World;
-using Carbon.Desktop.Abstractions.World.Codex;
 using Carbon.Desktop.Abstractions.World.PlayerTrade;
 using Carbon.Desktop.Hud.Character;
 using Carbon.Desktop.Hud.Chat;
@@ -243,14 +242,12 @@ public sealed class HudInput
         _state.ShowWorldMapModal = true;
     }
 
-    /// <summary>Opens the Codex modal and requests a fresh server snapshot (ADR-079).</summary>
-    public void OpenCodexModal(ICodexSession actions)
+    /// <summary>Opens the Codex modal locally (ADR-079).</summary>
+    public void OpenCodexModal()
     {
-        ArgumentNullException.ThrowIfNull(actions);
         _state.CloseAllModals();
         _state.Codex.ResetScrolls();
         _state.ShowCodexModal = true;
-        _ = actions.TryQuery();
     }
 
     /// <summary>Processes mouse clicks inside the Codex modal.</summary>

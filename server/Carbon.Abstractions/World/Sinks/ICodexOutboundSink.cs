@@ -13,10 +13,11 @@ public interface ICodexOutboundSink
     /// <summary>Sends the owning player's full Codex snapshot.</summary>
     void SendCodexStatus(ulong connectionId, in WorldCodexOutcome snapshot);
 
-    /// <summary>Sends a scalar-only live Codex discovery or kill progress update to the owning player.</summary>
+    /// <summary>Sends a live Codex discovery or kill progress update (with precomputed Tier-3 drop IDs when unlocked).</summary>
     void SendCodexProgress(
         ulong connectionId,
         CodexProgressKind kind,
         ushort targetId,
-        uint newCount);
+        uint newCount,
+        ushort[] unlockedDropItemIds);
 }

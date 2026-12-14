@@ -91,6 +91,9 @@ internal sealed class OutboundBatch
     /// <summary>Gets the codex progress deltas produced during the tick (ADR-079).</summary>
     public List<OutboundCodexProgress> CodexProgresses { get; } = new(16);
 
+    /// <summary>Gets full codex status refreshes queued during the tick (ADR-079).</summary>
+    public List<(ulong ConnectionId, Carbon.Abstractions.World.Codex.WorldCodexOutcome Snapshot)> CodexStatuses { get; } = new(4);
+
     public List<ulong> Recipients { get; } = new(256);
 
     public void Clear()
@@ -131,6 +134,7 @@ internal sealed class OutboundBatch
         this.SystemNotices.Clear();
         this.EnvironmentSyncs.Clear();
         this.CodexProgresses.Clear();
+        this.CodexStatuses.Clear();
         this.Recipients.Clear();
     }
 }

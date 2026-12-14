@@ -9,7 +9,6 @@ using System.Threading.Tasks;
 using Carbon.Abstractions.Configuration;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.World;
-using Carbon.Abstractions.World.Codex;
 using Carbon.Abstractions.World.Commerce;
 using Carbon.Application.Bounties;
 using Carbon.Application.World.Codex;
@@ -54,7 +53,6 @@ public sealed class WorldDirectory : IAuthoritativeWorld, IWorldZoneTransferServ
     private readonly WorldDirectoryStorageRouter _storageRouter;
     private readonly WorldDirectoryPlayerTradeRouter _playerTradeRouter;
     private readonly WorldDirectoryBountyRouter _bountyRouter;
-    private readonly WorldDirectoryCodexRouter _codexRouter;
     private readonly WorldFastTravelRouter _fastTravelRouter;
     private readonly BountyService? _sharedBounties;
     private readonly CodexTransferCache _sharedCodexCache = new();
@@ -173,7 +171,6 @@ public sealed class WorldDirectory : IAuthoritativeWorld, IWorldZoneTransferServ
         _storageRouter = new WorldDirectoryStorageRouter(this);
         _playerTradeRouter = new WorldDirectoryPlayerTradeRouter(this);
         _bountyRouter = new WorldDirectoryBountyRouter(this);
-        _codexRouter = new WorldDirectoryCodexRouter(this);
     }
 
     /// <summary>
@@ -294,9 +291,6 @@ public sealed class WorldDirectory : IAuthoritativeWorld, IWorldZoneTransferServ
 
     /// <inheritdoc/>
     public IWorldBountyService Bounties => _bountyRouter;
-
-    /// <inheritdoc/>
-    public IWorldCodexService Codex => _codexRouter;
 
     /// <summary>Initializes chunk deltas and build permissions across all worlds.</summary>
     public async Task InitializeAllFromStoreAsync(CancellationToken ct = default)
@@ -1027,11 +1021,5 @@ public sealed class WorldDirectory : IAuthoritativeWorld, IWorldZoneTransferServ
             int tileY,
             CancellationToken ct = default) =>
             directory.ResolveForConnection(connectionId).Bounties.SubmitBountyActionAsync(connectionId, action, slotIndex, tileX, tileY, ct);
-    }
-
-    private sealed class WorldDirectoryCodexRouter(WorldDirectory directory) : IWorldCodexService
-    {
-        public ValueTask<WorldCodexOutcome> QueryCodexAsync(ulong connectionId, CancellationToken ct = default) =>
-            directory.ResolveForConnection(connectionId).Codex.QueryCodexAsync(connectionId, ct);
     }
 }

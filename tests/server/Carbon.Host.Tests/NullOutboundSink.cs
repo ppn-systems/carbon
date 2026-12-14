@@ -125,7 +125,7 @@ internal sealed class NullOutboundSink : IWorldOutboundSink
     {
     }
 
-    public void SendCodexProgress(ulong connectionId, Carbon.Contracts.Items.CodexProgressKind kind, ushort targetId, uint newCount)
+    public void SendCodexProgress(ulong connectionId, Carbon.Contracts.Items.CodexProgressKind kind, ushort targetId, uint newCount, ushort[] unlockedDropItemIds)
     {
     }
 

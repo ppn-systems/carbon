@@ -231,7 +231,6 @@ internal sealed class SubstituteWorldSession : IWorldSession
     global::Carbon.Desktop.Abstractions.World.Storage.IChestSession global::Carbon.Desktop.Abstractions.World.IGameplayController.Storage => this.Inner.Storage;
     global::Carbon.Desktop.Abstractions.World.Bounties.IBountySession global::Carbon.Desktop.Abstractions.World.IGameplayController.Bounties => this.Inner.Bounties;
     global::Carbon.Desktop.Abstractions.World.Bounties.BountyBoardView global::Carbon.Desktop.Abstractions.World.Bounties.IWorldBountyView.BountyBoard => this.Inner.BountyBoard;
-    global::Carbon.Desktop.Abstractions.World.Codex.ICodexSession global::Carbon.Desktop.Abstractions.World.IGameplayController.CodexActions => this.Inner.CodexActions;
     global::Carbon.Desktop.Abstractions.World.Codex.CodexView global::Carbon.Desktop.Abstractions.World.Codex.IWorldCodexView.Codex => this.Inner.Codex;
     global::Carbon.Desktop.Abstractions.Configuration.Synced.SyncedMonsterCatalog global::Carbon.Desktop.Abstractions.World.IWorldCombatView.Monsters => this.Inner.Monsters;
     global::Carbon.Desktop.Abstractions.World.PlayerTrade.IPlayerTradeSession global::Carbon.Desktop.Abstractions.World.IGameplayController.PlayerTrade => this.Inner.PlayerTrade;

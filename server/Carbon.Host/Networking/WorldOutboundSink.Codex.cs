@@ -27,11 +27,12 @@ internal sealed partial class WorldOutboundSink
         ulong connectionId,
         CodexProgressKind kind,
         ushort targetId,
-        uint newCount)
+        uint newCount,
+        ushort[] unlockedDropItemIds)
     {
         if (this.TryResolveConnection(connectionId, out IConnection? conn) && conn is not null)
         {
-            _ = DispatchCodexProgressAsync(conn, kind, targetId, newCount, _logger);
+            _ = DispatchCodexProgressAsync(conn, kind, targetId, newCount, unlockedDropItemIds, _logger);
         }
     }
 
@@ -41,7 +42,6 @@ internal sealed partial class WorldOutboundSink
         {
             using PacketScope<CodexStatusSync> lease = PacketFactory<CodexStatusSync>.Acquire();
             CodexStatusSync pkt = lease.Value;
-            pkt.Status = snapshot.Status;
             pkt.DiscoveredBiomeMask = snapshot.DiscoveredBiomeMask;
             pkt.MonsterArchetypeIds = snapshot.MonsterArchetypeIds;
             pkt.MonsterKillCounts = snapshot.MonsterKillCounts;
@@ -73,6 +73,7 @@ internal sealed partial class WorldOutboundSink
         CodexProgressKind kind,
         ushort targetId,
         uint newCount,
+        ushort[] unlockedDropItemIds,
         ILogger logger)
     {
         try
@@ -82,8 +83,16 @@ internal sealed partial class WorldOutboundSink
             pkt.Kind = kind;
             pkt.TargetId = targetId;
             pkt.NewCount = newCount;
+            pkt.UnlockedDropItemIds = unlockedDropItemIds ?? [];
 
-            await SendStreamAsync(connection, pkt).ConfigureAwait(false);
+            try
+            {
+                await SendStreamAsync(connection, pkt).ConfigureAwait(false);
+            }
+            finally
+            {
+                pkt.UnlockedDropItemIds = [];
+            }
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {

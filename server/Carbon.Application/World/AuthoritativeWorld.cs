@@ -10,7 +10,6 @@ using System.Threading.Tasks;
 using Carbon.Abstractions.Configuration;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.World;
-using Carbon.Abstractions.World.Codex;
 using Carbon.Abstractions.World.Commerce;
 using Carbon.Application.World.Actions;
 using Carbon.Application.World.Actors;
@@ -701,9 +700,6 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
 
     /// <inheritdoc/>
     public IWorldBountyService Bounties => _worldBounties;
-
-    /// <inheritdoc/>
-    public IWorldCodexService Codex => _codex;
 
     internal void SetBountyService(AppBounties.BountyService bounties) => _worldBounties.SetBountyService(bounties);
 

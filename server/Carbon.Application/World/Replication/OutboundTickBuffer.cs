@@ -306,7 +306,14 @@ internal sealed class OutboundTickBuffer
                 progress.ConnectionId,
                 progress.Kind,
                 progress.TargetId,
-                progress.NewCount);
+                progress.NewCount,
+                progress.UnlockedDropItemIds);
+        }
+
+        for (int i = 0; i < batch.CodexStatuses.Count; i++)
+        {
+            (ulong connId, Carbon.Abstractions.World.Codex.WorldCodexOutcome codexSnapshot) = batch.CodexStatuses[i];
+            sink.SendCodexStatus(connId, in codexSnapshot);
         }
 
         batch.Clear();

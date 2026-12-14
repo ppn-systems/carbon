@@ -16,9 +16,9 @@ Carbon already features 45 monster archetypes across 16 biomes (including the pr
      - Tier 3 (`>= 10` kills or Boss `>= 1`): Possible drop item IDs served by the server (never exposing `loot.json` weights to the client).
    - **World Atlas**: Tracks all 16 `BiomeKind` values (`0..15`) via a 32-bit `DiscoveredBiomeMask`.
    - **Compendium**: Tracks discovered foods, consumables, weapons, and armor (`DiscoveredItemIds`).
-2. **Wire Protocol & Zero-Allocation Hot Paths**:
-   - Opcodes in `ItemOpCode`: `CodexAction = 0x40E8` (C2S query), `CodexStatus = 0x40EC` (S2C snapshot), `CodexProgress = 0x40ED` (S2C scalar-only live update).
+2. **Wire Protocol (100% Server-Push) & Zero-Allocation Hot Paths**:
+   - Opcodes in `ItemOpCode`: `CodexStatus = 0x40EC` (S2C snapshot pushed on world entry and Creative Mode toggle), `CodexProgress = 0x40ED` (S2C live update pushed on kill/biome/item discovery, attaching the precomputed `ushort[]` Tier-3 drop list on the kill that reaches Tier 3); zero C2S packets (`[J]` opens locally).
    - `WireProtocol.Version` and `GeneratorVersion` remain unchanged (`1`).
-   - `PlayerCodexState` uses fixed pre-allocated arrays (`uint[256]`, `uint`, `ulong[16]`) so monster kills (`KillRewardAllocationTests` = 0 B) and fixed ticks (`ServerTickAllocationTests` <= 32 B/tick) remain allocation-free; `CodexProgressSync` is strictly scalar-only.
+   - `PlayerCodexState` uses fixed pre-allocated arrays (`uint[256]`, `uint`, `ulong[16]`) so monster kills (`KillRewardAllocationTests` = 0 B) and fixed ticks (`ServerTickAllocationTests` <= 32 B/tick) remain allocation-free.
 3. **Persistence (`0033_character_codex`)**:
    - `ICodexStore` backed by `InMemoryCodexStore`, `SqliteCodexStore`, and `PostgresCodexStore` (`character_codex` table).

@@ -29,4 +29,8 @@ public sealed partial class CodexProgressSync : PacketBase<CodexProgressSync>, I
     /// <summary>Updated kill count for <see cref="CodexProgressKind.MonsterKill"/>, or <c>1</c> for biome/item discovery.</summary>
     [SerializeOrder(2)]
     public uint NewCount { get; set; }
+
+    /// <summary>Possible drop item IDs populated only on the monster kill that unlocks Bestiary Tier 3 (empty otherwise).</summary>
+    [SerializeOrder(3)]
+    public ushort[] UnlockedDropItemIds { get; set; } = [];
 }

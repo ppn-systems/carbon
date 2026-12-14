@@ -3,27 +3,18 @@
 using System;
 using System.Collections.Generic;
 using System.Threading;
-using System.Threading.Tasks;
-using Carbon.Contracts.Common;
 using Carbon.Contracts.Items;
-using Carbon.Contracts.Items.C2S;
 using Carbon.Contracts.Items.S2C;
-using Carbon.Creatures.Definitions;
-using Carbon.Desktop.Abstractions.Configuration.Synced;
 using Carbon.Desktop.Abstractions.World.Codex;
-using Nalix.Codec.Pooling;
-using Nalix.SDK.Transport;
 
 namespace Carbon.Desktop.Networking.Codex;
 
 /// <summary>
-/// Client-side Codex session (ADR-079): sends <see cref="CodexAction"/> query requests
-/// and merges incoming <see cref="CodexStatusSync"/> and <see cref="CodexProgressSync"/> updates.
+/// Client-side S2C Codex state receiver (ADR-079): merges incoming server-pushed
+/// <see cref="CodexStatusSync"/> and <see cref="CodexProgressSync"/> updates.
 /// </summary>
-public sealed class CodexSession : ICodexSession
+public sealed class CodexSession
 {
-    private readonly Func<TcpSession?> _tcp;
-    private readonly SyncedMonsterCatalog _monsters;
     private readonly Lock _gate = new();
 
     private uint _biomeMask;
@@ -32,36 +23,13 @@ public sealed class CodexSession : ICodexSession
     private readonly Dictionary<ushort, ushort[]> _dropsByArchetype = new();
     private CodexView _currentView = CodexView.Empty;
 
-    /// <summary>Initializes a new instance of the <see cref="CodexSession"/> class.</summary>
-    public CodexSession(Func<TcpSession?> tcp, SyncedMonsterCatalog monsters)
-    {
-        _tcp = tcp ?? throw new ArgumentNullException(nameof(tcp));
-        _monsters = monsters ?? throw new ArgumentNullException(nameof(monsters));
-    }
-
     /// <summary>Gets the latest immutable Codex snapshot.</summary>
     public CodexView CurrentView => Volatile.Read(ref _currentView);
-
-    /// <inheritdoc/>
-    public bool TryQuery()
-    {
-        if (_tcp() is not { IsConnected: true } session)
-        {
-            return false;
-        }
-
-        _ = SendQueryAsync(session);
-        return true;
-    }
 
     /// <summary>Applies an incoming <see cref="CodexStatusSync"/> packet (network thread).</summary>
     public void OnStatus(CodexStatusSync pkt)
     {
         ArgumentNullException.ThrowIfNull(pkt);
-        if (pkt.Status != OpStatus.Ok && pkt.MonsterArchetypeIds.Length == 0 && pkt.DiscoveredBiomeMask == 0U)
-        {
-            return;
-        }
 
         lock (_gate)
         {
@@ -119,11 +87,10 @@ public sealed class CodexSession : ICodexSession
         }
     }
 
-    /// <summary>Applies a scalar-only <see cref="CodexProgressSync"/> live update (network thread).</summary>
+    /// <summary>Applies a live <see cref="CodexProgressSync"/> update (network thread).</summary>
     public void OnProgress(CodexProgressSync pkt)
     {
         ArgumentNullException.ThrowIfNull(pkt);
-        bool queryDrops = false;
 
         lock (_gate)
         {
@@ -133,9 +100,9 @@ public sealed class CodexSession : ICodexSession
                     if (pkt.TargetId != 0)
                     {
                         _killsByArchetype[pkt.TargetId] = pkt.NewCount;
-                        if (pkt.NewCount == 10U || (pkt.NewCount == 1U && this.IsBossArchetype(pkt.TargetId)))
+                        if (pkt.UnlockedDropItemIds is { Length: > 0 } drops)
                         {
-                            queryDrops = true;
+                            _dropsByArchetype[pkt.TargetId] = [.. drops];
                         }
                     }
 
@@ -164,25 +131,6 @@ public sealed class CodexSession : ICodexSession
 
             this.PublishViewLocked();
         }
-
-        if (queryDrops)
-        {
-            _ = this.TryQuery();
-        }
-    }
-
-    private bool IsBossArchetype(ushort archetypeId)
-    {
-        ReadOnlySpan<MonsterDefinition> defs = _monsters.Current.Definitions;
-        for (int i = 0; i < defs.Length; i++)
-        {
-            if (defs[i].ArchetypeId == archetypeId && defs[i].IsBoss)
-            {
-                return true;
-            }
-        }
-
-        return false;
     }
 
     private void PublishViewLocked()
@@ -206,18 +154,5 @@ public sealed class CodexSession : ICodexSession
             itemsCopy,
             dropsCopy);
         Volatile.Write(ref _currentView, next);
-    }
-
-    private static async Task SendQueryAsync(TcpSession session)
-    {
-        try
-        {
-            using PacketScope<CodexAction> lease = PacketFactory<CodexAction>.Acquire();
-            await session.SendAsync(lease.Value, CancellationToken.None).ConfigureAwait(false);
-        }
-        catch (Exception ex) when (ex is not OutOfMemoryException)
-        {
-            _ = ex;
-        }
     }
 }

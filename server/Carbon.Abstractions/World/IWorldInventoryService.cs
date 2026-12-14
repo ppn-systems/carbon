@@ -4,7 +4,6 @@ using System.Collections.Generic;
 using System.Threading.Tasks;
 using Carbon.Contracts.Common;
 using Carbon.Items.Containers;
-using Carbon.Abstractions.World.Codex;
 using Carbon.Abstractions.World.Commerce;
 
 namespace Carbon.Abstractions.World;
@@ -96,7 +95,4 @@ public interface IWorldInventoryService
 
     /// <summary>Gets daily bounty board contracts (ADR-077).</summary>
     IWorldBountyService Bounties { get; }
-
-    /// <summary>Gets Codex &amp; Cosmetic Wardrobe queries and equipment updates (ADR-079).</summary>
-    IWorldCodexService Codex { get; }
 }

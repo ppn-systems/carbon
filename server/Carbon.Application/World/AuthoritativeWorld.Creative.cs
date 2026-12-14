@@ -156,6 +156,7 @@ public sealed partial class AuthoritativeWorld
 
     private void ApplyCreativeStateLocked(PlayerState state, bool creative, bool flying)
     {
+        bool wasCreative = state.IsCreative;
         bool effectiveFlying = creative && flying;
         CharacterTraits nextFlags = state.SourceCharacter.Flags;
         nextFlags = creative ? (nextFlags | CharacterTraits.CreativeMode) : (nextFlags & ~CharacterTraits.CreativeMode);
@@ -238,6 +239,11 @@ public sealed partial class AuthoritativeWorld
 
         this.RecomputeDerivedStatsLocked(state);
         state.IsStatsDirty = true;
+
+        if (wasCreative != creative && state.Codex.IsHydrated)
+        {
+            _codex.QueueStatusSyncLocked(state);
+        }
     }
 
     /// <summary>

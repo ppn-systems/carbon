@@ -222,7 +222,7 @@ internal sealed class GameplayHotkeyRouter
             else
             {
                 _inventoryInput.ResetDragState();
-                _hud.Input.OpenCodexModal(_session.CodexActions);
+                _hud.Input.OpenCodexModal();
             }
         }
     }

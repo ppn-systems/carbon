@@ -11,7 +11,6 @@ using Carbon.Abstractions.World.Sinks;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Replication;
 using Carbon.Application.World.Replication.Messages;
-using Carbon.Contracts.Common;
 using Carbon.Contracts.Items;
 using Carbon.Creatures.Definitions;
 using Carbon.Economy;
@@ -24,7 +23,7 @@ namespace Carbon.Application.World.Codex;
 /// <summary>
 /// Slim application coordinator for per-character Codex tracking and <see cref="ICodexStore"/> persistence (ADR-079, SRP).
 /// </summary>
-internal sealed class WorldCodexCoordinator : IWorldCodexService
+internal sealed class WorldCodexCoordinator
 {
     private const int BestiaryTier3Kills = 10;
 
@@ -115,11 +114,14 @@ internal sealed class WorldCodexCoordinator : IWorldCodexService
             return;
         }
 
+        bool justUnlockedTier3 = next == BestiaryTier3Kills || (_metadata.IsBoss(archetypeId) && next == 1U);
+        ushort[] unlockedDrops = justUnlockedTier3 ? (_metadata.GetPossibleDrops(archetypeId) ?? []) : [];
         _outbound.Pending.CodexProgresses.Add(new OutboundCodexProgress(
             killer.Session.ConnectionId,
             CodexProgressKind.MonsterKill,
             archetypeId,
-            next));
+            next,
+            unlockedDrops));
     }
 
     /// <summary>Zero-allocation biome discovery hook called under <c>_gate</c>.</summary>
@@ -134,7 +136,8 @@ internal sealed class WorldCodexCoordinator : IWorldCodexService
             player.Session.ConnectionId,
             CodexProgressKind.BiomeDiscovered,
             (byte)biome,
-            1U));
+            1U,
+            []));
     }
 
     /// <summary>Zero-allocation item discovery hook called under <c>_gate</c>.</summary>
@@ -149,23 +152,15 @@ internal sealed class WorldCodexCoordinator : IWorldCodexService
             player.Session.ConnectionId,
             CodexProgressKind.ItemDiscovered,
             (ushort)itemId,
-            1U));
+            1U,
+            []));
     }
 
-    /// <inheritdoc/>
-    public ValueTask<WorldCodexOutcome> QueryCodexAsync(ulong connectionId, CancellationToken ct = default)
+    /// <summary>Stages a full Codex status refresh for dispatch after <c>_gate</c> is released (e.g. on Creative Mode toggle).</summary>
+    public void QueueStatusSyncLocked(PlayerState player)
     {
-        _ = ct;
-        lock (_gate)
-        {
-            if (!_players.TryGetByConnection(connectionId, out PlayerState? player) || player is null)
-            {
-                return ValueTask.FromResult(WorldCodexOutcome.Failed(OpStatus.NotFound));
-            }
-
-            this.SeedInventoryItemsLocked(player);
-            return ValueTask.FromResult(this.BuildOutcomeLocked(player, OpStatus.Ok));
-        }
+        ArgumentNullException.ThrowIfNull(player);
+        _outbound.Pending.CodexStatuses.Add((player.Session.ConnectionId, this.BuildSnapshotLocked(player)));
     }
 
     /// <summary>Snapshots a leaving/transferring player's codex into the transfer cache and stages persistence if dirty.</summary>
@@ -352,7 +347,7 @@ internal sealed class WorldCodexCoordinator : IWorldCodexService
                     player.Codex.IsHydrated = true;
                 }
 
-                syncSnapshot = this.BuildOutcomeLocked(player, OpStatus.Ok);
+                syncSnapshot = this.BuildSnapshotLocked(player);
             }
 
             _codexSink.SendCodexStatus(player.Session.ConnectionId, in syncSnapshot);
@@ -376,7 +371,7 @@ internal sealed class WorldCodexCoordinator : IWorldCodexService
         }
     }
 
-    private WorldCodexOutcome BuildOutcomeLocked(PlayerState player, OpStatus status)
+    private WorldCodexOutcome BuildSnapshotLocked(PlayerState player)
     {
         PlayerCodexState codex = player.Codex;
         bool isCreative = player.IsCreative;
@@ -464,7 +459,6 @@ internal sealed class WorldCodexCoordinator : IWorldCodexService
         }
 
         return new WorldCodexOutcome(
-            status,
             codex.DiscoveredBiomeMask,
             archetypeIds,
             killCounts,
