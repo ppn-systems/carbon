@@ -3694,11 +3694,11 @@
       "id": 369,
       "code": "lucky_spin_ticket",
       "name": "Lucky Spin Ticket",
-      "category": "resource",
+      "category": "consumable",
       "rarity": "epic",
       "tier": 4,
       "maxStack": 999,
-      "basePrice": 150,
+      "basePrice": 0,
       "maxDurability": 0,
       "vendorBuyable": false,
       "tags": [
