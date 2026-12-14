@@ -133,6 +133,40 @@ public sealed class ChestServiceTests
     }
 
     [Fact]
+    public async Task Chest_Open_BlocksThroughWallAndFromOutsideHouse_AllowsInSameRoom()
+    {
+        using Fixture f = await Fixture.CreateAsync(placeChest: false).ConfigureAwait(true);
+        await f.EnterPlayerAsync(OwnerConn, f.OwnerCharId, "DoorGuard", _ => { }).ConfigureAwait(true);
+
+        int sx = f.SpawnX;
+        int sy = f.SpawnY;
+        int houseChestX = sx;
+        int houseChestY = sy - 3;
+
+        for (int x = sx - 1; x <= sx + 1; x++)
+        {
+            f.World.Chunks.Buildings.ForcePlaceStructure(x, sy - 4, StructureKind.WoodWall);
+            f.World.Chunks.Buildings.ForcePlaceStructure(x, sy - 2, StructureKind.WoodWall);
+        }
+
+        f.World.Chunks.Buildings.ForcePlaceStructure(sx - 1, sy - 3, StructureKind.WoodWall);
+        f.World.Chunks.Buildings.ForcePlaceStructure(sx + 1, sy - 3, StructureKind.WoodWall);
+        f.World.Chunks.Buildings.ForcePlaceStructure(sx, sy - 2, StructureKind.WoodDoor);
+        f.PlaceVillageChest(houseChestX, houseChestY);
+
+        // Player stands outside the house (3 tiles south of chest): blocked when door is closed AND when door is open.
+        (await f.OpenAsync(OwnerConn, houseChestX, houseChestY, open: true).ConfigureAwait(true)).Should().Be(OpStatus.OutOfRange);
+        f.World.Chunks.Buildings.SetDoorState(sx, sy - 2, DoorState.Open, out _).Should().BeTrue();
+        (await f.OpenAsync(OwnerConn, houseChestX, houseChestY, open: true).ConfigureAwait(true)).Should().Be(OpStatus.OutOfRange);
+
+        // Unobstructed chest in the player's own area opens normally.
+        int openChestX = sx + 1;
+        int openChestY = sy;
+        f.PlaceVillageChest(openChestX, openChestY);
+        (await f.OpenAsync(OwnerConn, openChestX, openChestY, open: true).ConfigureAwait(true)).Should().Be(OpStatus.Ok);
+    }
+
+    [Fact]
     public async Task Chest_Permissions_EnforceOwnerAndBuildGrant_WhileVillageChestsArePublic()
     {
         using Fixture f = await Fixture.CreateAsync().ConfigureAwait(true);

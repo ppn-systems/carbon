@@ -36,6 +36,9 @@ internal sealed class InteractionController(IWorldSession session)
     /// <summary>UI: distance in world pixels within which a forge (anvil or forge artisan) can be used.</summary>
     private const float ForgeRadius = StationReach.NpcPx;
 
+    /// <summary>UI: distance in world pixels within which a storage chest or furnace prompt appears.</summary>
+    private const float ContainerRadius = 112f;
+
     /// <summary>UI: distance in tiles from the player to a door's centre within which it can be opened or closed.</summary>
     private const float DoorRadiusTiles = 2.5f;
 
@@ -145,6 +148,8 @@ internal sealed class InteractionController(IWorldSession session)
     {
         int count = 0;
         Vector2 player = _session.LocalPlayerInterpolatedPosition;
+        float tile = _session.ChunkWorld.TileSize;
+        BuildingGrid buildings = _session.ChunkWorld.Buildings;
         if (!doorsOnly)
         {
             IReadOnlyList<RemoteEntityView> remotes = _session.RemoteEntities;
@@ -152,19 +157,18 @@ internal sealed class InteractionController(IWorldSession session)
             {
                 RemoteEntityView e = remotes[i];
                 (InteractionKind kind, float radius) = this.Classify(in e);
-                if (kind != InteractionKind.None && Vector2.DistanceSquared(player, e.Position) <= radius * radius)
+                if (kind != InteractionKind.None && StationReach.CanReachPosition(buildings, player, e.Position, tile, radius))
                 {
                     output[count++] = new InteractionCandidate(new InteractionTarget(kind, e.Position, e.NetworkId, 0, 0), radius);
                 }
             }
         }
 
-        float tile = _session.ChunkWorld.TileSize;
         float doorRadius = DoorRadiusTiles * tile;
+        int doorReachTiles = (int)MathF.Ceiling(DoorRadiusTiles) + 1;
         int span = (int)MathF.Ceiling((doorsOnly ? doorRadius : MathF.Max(doorRadius, ForgeRadius)) / tile);
         int ptx = (int)MathF.Floor(player.X / tile);
         int pty = (int)MathF.Floor(player.Y / tile);
-        BuildingGrid buildings = _session.ChunkWorld.Buildings;
         for (int dy = -span; dy <= span; dy++)
         {
             for (int dx = -span; dx <= span && count < output.Length; dx++)
@@ -179,40 +183,53 @@ internal sealed class InteractionController(IWorldSession session)
                 Vector2 centre = new((x + 0.5f) * tile, (y + 0.5f) * tile);
                 if (st.Category == StructureCategory.Door)
                 {
+                    if (!StationReach.CanReachTile(buildings, player, tile, x, y, doorReachTiles, allowTargetBarrier: true))
+                    {
+                        continue;
+                    }
+
                     InteractionKind kind = st.DoorState == DoorState.Closed ? InteractionKind.OpenDoor : InteractionKind.CloseDoor;
                     output[count++] = new InteractionCandidate(new InteractionTarget(kind, centre, 0UL, x, y), doorRadius);
                 }
-                else if (!doorsOnly && st.Type == StructureKind.ForgeAnvil)
+                else if (!doorsOnly)
                 {
-                    output[count++] = new InteractionCandidate(new InteractionTarget(InteractionKind.Forge, centre, 0UL, x, y), ForgeRadius);
-                }
-                else if (!doorsOnly && st.Type == StructureKind.Furnace)
-                {
-                    output[count++] = new InteractionCandidate(new InteractionTarget(InteractionKind.Furnace, centre, 0UL, x, y), ForgeRadius);
-                }
-                else if (!doorsOnly && st.Type is StructureKind.WoodChest or StructureKind.CryptChest)
-                {
-                    output[count++] = new InteractionCandidate(new InteractionTarget(InteractionKind.Chest, centre, 0UL, x, y), ForgeRadius);
-                }
-                else if (!doorsOnly && st.Type == StructureKind.AirshipBalloon)
-                {
-                    output[count++] = new InteractionCandidate(new InteractionTarget(InteractionKind.Portal, centre, 0UL, x, y), ForgeRadius);
-                }
-                else if (!doorsOnly && st.Type == StructureKind.CaveEntrance)
-                {
-                    output[count++] = new InteractionCandidate(new InteractionTarget(InteractionKind.EnterCave, centre, 0UL, x, y), ForgeRadius);
-                }
-                else if (!doorsOnly && st.Type == StructureKind.CaveExit)
-                {
-                    output[count++] = new InteractionCandidate(new InteractionTarget(InteractionKind.ExitCave, centre, 0UL, x, y), ForgeRadius);
-                }
-                else if (!doorsOnly && st.Type == StructureKind.Waystone)
-                {
-                    output[count++] = new InteractionCandidate(new InteractionTarget(InteractionKind.Waystone, centre, 0UL, x, y), ForgeRadius);
-                }
-                else if (!doorsOnly && st.Type == StructureKind.BountyBoard)
-                {
-                    output[count++] = new InteractionCandidate(new InteractionTarget(InteractionKind.BountyBoard, centre, 0UL, x, y), ForgeRadius);
+                    if (!StationReach.CanReachTile(buildings, player, tile, x, y, StationReach.StructureTiles, allowTargetBarrier: false))
+                    {
+                        continue;
+                    }
+
+                    if (st.Type == StructureKind.ForgeAnvil)
+                    {
+                        output[count++] = new InteractionCandidate(new InteractionTarget(InteractionKind.Forge, centre, 0UL, x, y), ForgeRadius);
+                    }
+                    else if (st.Type == StructureKind.Furnace)
+                    {
+                        output[count++] = new InteractionCandidate(new InteractionTarget(InteractionKind.Furnace, centre, 0UL, x, y), ContainerRadius);
+                    }
+                    else if (st.Type is StructureKind.WoodChest or StructureKind.CryptChest)
+                    {
+                        output[count++] = new InteractionCandidate(new InteractionTarget(InteractionKind.Chest, centre, 0UL, x, y), ContainerRadius);
+                    }
+                    else if (st.Type == StructureKind.AirshipBalloon)
+                    {
+                        output[count++] = new InteractionCandidate(new InteractionTarget(InteractionKind.Portal, centre, 0UL, x, y), ForgeRadius);
+                    }
+                    else if (st.Type == StructureKind.CaveEntrance)
+                    {
+                        output[count++] = new InteractionCandidate(new InteractionTarget(InteractionKind.EnterCave, centre, 0UL, x, y), ForgeRadius);
+                    }
+                    else if (st.Type == StructureKind.CaveExit)
+                    {
+                        output[count++] = new InteractionCandidate(new InteractionTarget(InteractionKind.ExitCave, centre, 0UL, x, y), ForgeRadius);
+                    }
+                    else if (st.Type == StructureKind.Waystone)
+                    {
+                        output[count++] = new InteractionCandidate(new InteractionTarget(InteractionKind.Waystone, centre, 0UL, x, y), ForgeRadius);
+                    }
+                    else if (st.Type == StructureKind.BountyBoard)
+                    {
+                        output[count++] = new InteractionCandidate(new InteractionTarget(InteractionKind.BountyBoard, centre, 0UL, x, y), ForgeRadius);
+                    }
                 }
             }
         }

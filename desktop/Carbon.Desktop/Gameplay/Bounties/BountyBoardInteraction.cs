@@ -114,6 +114,8 @@ internal sealed class BountyBoardInteraction(IWorldSession session, HudOverlayRe
         float tile = _session.ChunkWorld.TileSize;
         Vector2 me = _session.LocalPlayerInterpolatedPosition;
         float reach = StationReach.StructureTiles + CloseSlackTiles;
-        return MathF.Abs((me.X / tile) - (tileX + 0.5f)) <= reach && MathF.Abs((me.Y / tile) - (tileY + 0.5f)) <= reach;
+        return MathF.Abs((me.X / tile) - (tileX + 0.5f)) <= reach &&
+               MathF.Abs((me.Y / tile) - (tileY + 0.5f)) <= reach &&
+               StationReach.CanReachTile(_session.ChunkWorld.Buildings, me, tile, tileX, tileY, (int)MathF.Ceiling(reach));
     }
 }

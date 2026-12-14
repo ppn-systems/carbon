@@ -240,9 +240,17 @@ public sealed partial class WorldSceneRenderer : IDisposable
     public bool TryGetBuildingAt(Vector2 playerWorld, out RectangleF room)
     {
         // Rooms of the building grid (village buildings, shrines, player builds) from the roof renderer's last refresh.
-        if (_roofs is not null && _roofs.TryGetRoomAt(playerWorld, out room))
+        if (_roofs is not null)
         {
-            return true;
+            if (_boundChunkWorld is not null)
+            {
+                _roofs.Refresh(_boundChunkWorld.Buildings, playerWorld.X - 320f, playerWorld.Y - 320f, playerWorld.X + 320f, playerWorld.Y + 320f);
+            }
+
+            if (_roofs.TryGetRoomAt(_boundChunkWorld?.Buildings, playerWorld, out room))
+            {
+                return true;
+            }
         }
 
         room = default;
@@ -519,7 +527,15 @@ public sealed partial class WorldSceneRenderer : IDisposable
             _vfxLayer.Draw(spriteBatch, _vfxLibrary, in viewProj, additivePass: true);
         }
 
-        this.DrawScreenOverlays(world, cameraRig, viewportWidth, viewportHeight, spriteBatch, font, fontSet, showCombatNumbers, showRealmTitles, playerPos, tileSize);
+        if (cameraRig.InteriorBlend > 0.005f && _roofs is not null)
+        {
+            _geometryBatch.MinLineThickness = 0f;
+            _geometryBatch.Begin(viewProj);
+            _roofs.DrawExteriorMask(_geometryBatch, chunkWorld.Buildings, playerPos, cameraRig.InteriorBlend, minX, minY, maxX, maxY);
+            _geometryBatch.End();
+        }
+
+        this.DrawScreenOverlays(world, chunkWorld, cameraRig, viewportWidth, viewportHeight, spriteBatch, font, fontSet, showCombatNumbers, showRealmTitles, playerPos, tileSize);
     }
 
     private void DrawTerrainPass(ChunkWorld2D chunkWorld, in Matrix4x4 viewProj, float tileSize, float minX, float maxX, float minY, float maxY)
@@ -664,6 +680,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
 
     private void DrawScreenOverlays(
         IWorldReadModel world,
+        ChunkWorld2D chunkWorld,
         CameraRig2D cameraRig,
         int viewportWidth,
         int viewportHeight,
@@ -679,6 +696,10 @@ public sealed partial class WorldSceneRenderer : IDisposable
         BitmapFont? overlayFont = fontSet?.Ui ?? font;
         if (spriteBatch is not null && overlayFont is not null)
         {
+            RoofRenderer? maskRoofs = cameraRig.InteriorBlend > 0.5f ? _roofs : null;
+            int activeBuilding = maskRoofs is not null
+                ? maskRoofs.ActiveOrFadingBuilding(chunkWorld.Buildings, playerPos, cameraRig.InteriorBlend)
+                : -1;
             Matrix4x4 screenProj = ScreenProjection.TopLeft(viewportWidth, viewportHeight);
             // Screen-space overlays are not world geometry: the pixel-art stroke minimum (world units) does not apply.
             _geometryBatch.MinLineThickness = 0f;
@@ -697,11 +718,30 @@ public sealed partial class WorldSceneRenderer : IDisposable
                 _animTime,
                 _atmosphere.DarknessFactor,
                 lightSpan,
-                showRealmTitles);
+                showRealmTitles,
+                chunkWorld.Buildings,
+                maskRoofs,
+                activeBuilding);
             _geometryBatch.End();
 
             spriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: screenProj);
-            _overlays.DrawText(spriteBatch, overlayFont, world, _art, _feedback, cameraRig, viewportWidth, viewportHeight, showCombatNumbers, fontSet, _atmosphere.DarknessFactor, lightSpan, showRealmTitles);
+            _overlays.DrawText(
+                spriteBatch,
+                overlayFont,
+                world,
+                _art,
+                _feedback,
+                cameraRig,
+                viewportWidth,
+                viewportHeight,
+                showCombatNumbers,
+                fontSet,
+                _atmosphere.DarknessFactor,
+                lightSpan,
+                showRealmTitles,
+                chunkWorld.Buildings,
+                maskRoofs,
+                activeBuilding);
             _construction.DrawText(spriteBatch, overlayFont, cameraRig, playerPos, tileSize);
             spriteBatch.End();
         }

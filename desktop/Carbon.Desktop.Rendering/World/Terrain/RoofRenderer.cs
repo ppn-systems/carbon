@@ -6,6 +6,7 @@ using System.Numerics;
 using Carbon.Desktop.Rendering.Atmospherics;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Maps.Building;
+using Carbon.Maps.Building.Structures;
 
 namespace Carbon.Desktop.Rendering.World.Terrain;
 
@@ -30,6 +31,7 @@ internal sealed partial class RoofRenderer
     internal const float NearAlpha = 0.3f;
 
     private const int ScanMargin = 12;
+    private const float OpenDoorEntryThresholdPx = 5.5f;
 
     private static readonly (int X, int Y)[] s_cardinal = [(1, 0), (-1, 0), (0, 1), (0, -1)];
 
@@ -37,13 +39,17 @@ internal sealed partial class RoofRenderer
     private readonly List<RoofRoom> _rooms = new(64);
     private readonly List<int> _buildingOf = new(64);
     private readonly List<(int MinX, int MinY, int MaxX, int MaxY)> _buildings = new(32);
+    private readonly List<bool> _buildingIsSingleRect = new(32);
     private readonly Queue<int> _roomQueue = new(16);
     private readonly List<(int X, int Y)> _roomTiles = new(1024);
+    private readonly HashSet<(int X, int Y)> _floorTiles = new(1024);
+    private readonly List<(int X, int Y)> _scratchDoors = new(8);
     private readonly Dictionary<(int X, int Y), int> _tileToRoom = new(1024);
     private readonly Queue<(int X, int Y)> _queue = new(MaxRoomTiles * 2);
     private readonly HashSet<(int X, int Y)> _visited = new(MaxRoomTiles * 2);
     private readonly Vector2[] _poly = new Vector2[8];
     private int _cachedRevision = -1;
+    private int _lastActiveBuilding = -1;
     private (int MinX, int MinY, int MaxX, int MaxY) _scanned;
 
     /// <summary>Initializes a new instance of the <see cref="RoofRenderer"/> class.</summary>
@@ -54,19 +60,88 @@ internal sealed partial class RoofRenderer
     public bool IsRoofedTile(int tx, int ty) => _tileToRoom.ContainsKey((tx, ty));
 
     /// <summary>Gets the room (in world pixels) the position stands in, from the last refresh.</summary>
-    public bool TryGetRoomAt(Vector2 worldPos, out RectangleF room)
+    public bool TryGetRoomAt(Vector2 worldPos, out RectangleF room) =>
+        this.TryGetRoomAt(grid: null, worldPos, out room);
+
+    /// <summary>Gets the building bounds (in world pixels) the position stands in or is stepping into through an open doorway.</summary>
+    public bool TryGetRoomAt(BuildingGrid? grid, Vector2 worldPos, out RectangleF room)
     {
-        int tx = (int)MathF.Floor(worldPos.X / _tileSize);
-        int ty = (int)MathF.Floor(worldPos.Y / _tileSize);
-        if (_tileToRoom.TryGetValue((tx, ty), out int index))
+        if (this.TryResolvePlayerRoom(grid, worldPos, out int index))
         {
-            RoofRoom r = _rooms[index];
-            room = new RectangleF(r.MinX * _tileSize, r.MinY * _tileSize, (r.MaxX - r.MinX + 1) * _tileSize, (r.MaxY - r.MinY + 1) * _tileSize);
+            (int minX, int minY, int maxX, int maxY) = _buildings[_buildingOf[index]];
+            room = new RectangleF(minX * _tileSize, minY * _tileSize, (maxX - minX + 1) * _tileSize, (maxY - minY + 1) * _tileSize);
             return true;
         }
 
         room = default;
         return false;
+    }
+
+    /// <summary>Gets the active building index for the player, or the last building while <paramref name="interiorBlend"/> fades out.</summary>
+    public int ActiveOrFadingBuilding(BuildingGrid? grid, Vector2 playerWorld, float interiorBlend)
+    {
+        int current = this.PlayerBuilding(grid, playerWorld);
+        if (current >= 0)
+        {
+            _lastActiveBuilding = current;
+            return current;
+        }
+
+        if (interiorBlend > 0.005f && (uint)_lastActiveBuilding < (uint)_buildings.Count)
+        {
+            return _lastActiveBuilding;
+        }
+
+        _lastActiveBuilding = -1;
+        return -1;
+    }
+
+    /// <summary>Gets whether tile (<paramref name="tx"/>, <paramref name="ty"/>) belongs to <paramref name="building"/> (floors, rooms, doors, or perimeter walls).</summary>
+    public bool IsTileInBuilding(BuildingGrid grid, int tx, int ty, int building)
+    {
+        ArgumentNullException.ThrowIfNull(grid);
+        if ((uint)building >= (uint)_buildings.Count)
+        {
+            return false;
+        }
+
+        if (_tileToRoom.TryGetValue((tx, ty), out int room) && _buildingOf[room] == building)
+        {
+            return true;
+        }
+
+        if (!grid.IsRoomBoundaryAt(tx, ty))
+        {
+            return false;
+        }
+
+        for (int dy = -1; dy <= 1; dy++)
+        {
+            for (int dx = -1; dx <= 1; dx++)
+            {
+                if (dx == 0 && dy == 0)
+                {
+                    continue;
+                }
+
+                int nx = tx + dx;
+                int ny = ty + dy;
+                if (_floorTiles.Contains((nx, ny)) && _tileToRoom.TryGetValue((nx, ny), out int adjRoom) && _buildingOf[adjRoom] == building)
+                {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>Gets whether a world position lies within <paramref name="building"/>.</summary>
+    public bool IsWorldPositionInBuilding(BuildingGrid grid, Vector2 worldPos, int building)
+    {
+        int tx = (int)MathF.Floor(worldPos.X / _tileSize);
+        int ty = (int)MathF.Floor(worldPos.Y / _tileSize);
+        return this.IsTileInBuilding(grid, tx, ty, building);
     }
 
     /// <summary>
@@ -137,11 +212,61 @@ internal sealed partial class RoofRenderer
         }
     }
 
-    private int PlayerBuilding(Vector2 playerWorld)
+    private int PlayerBuilding(Vector2 playerWorld) => this.PlayerBuilding(grid: null, playerWorld);
+
+    private int PlayerBuilding(BuildingGrid? grid, Vector2 playerWorld) =>
+        this.TryResolvePlayerRoom(grid, playerWorld, out int room) ? _buildingOf[room] : -1;
+
+    private bool TryResolvePlayerRoom(BuildingGrid? grid, Vector2 playerWorld, out int roomIndex)
     {
         int ptx = (int)MathF.Floor(playerWorld.X / _tileSize);
         int pty = (int)MathF.Floor(playerWorld.Y / _tileSize);
-        return _tileToRoom.TryGetValue((ptx, pty), out int room) ? _buildingOf[room] : -1;
+        if (_tileToRoom.TryGetValue((ptx, pty), out roomIndex))
+        {
+            return true;
+        }
+
+        if (grid is not null)
+        {
+            for (int i = 0; i < s_cardinal.Length; i++)
+            {
+                int nx = ptx + s_cardinal[i].X;
+                int ny = pty + s_cardinal[i].Y;
+                if (_floorTiles.Contains((nx, ny)) ||
+                    !_tileToRoom.TryGetValue((nx, ny), out int adjRoom) ||
+                    !grid.TryGetStructure(nx, ny, out StructureTile doorSt) ||
+                    doorSt.IsDestroyed ||
+                    doorSt.Category != StructureCategory.Door ||
+                    doorSt.DoorState == DoorState.Closed)
+                {
+                    continue;
+                }
+
+                float dx0 = nx * _tileSize;
+                float dy0 = ny * _tileSize;
+                float dx1 = (nx + 1) * _tileSize;
+                float dy1 = (ny + 1) * _tileSize;
+                bool aligned = s_cardinal[i].X != 0
+                    ? playerWorld.Y >= dy0 + 3f && playerWorld.Y <= dy1 - 3f
+                    : playerWorld.X >= dx0 + 3f && playerWorld.X <= dx1 - 3f;
+                if (!aligned)
+                {
+                    continue;
+                }
+
+                float distToDoor = s_cardinal[i].X != 0
+                    ? MathF.Max(MathF.Max(dx0 - playerWorld.X, playerWorld.X - dx1), 0f)
+                    : MathF.Max(MathF.Max(dy0 - playerWorld.Y, playerWorld.Y - dy1), 0f);
+                if (distToDoor <= OpenDoorEntryThresholdPx)
+                {
+                    roomIndex = adjRoom;
+                    return true;
+                }
+            }
+        }
+
+        roomIndex = -1;
+        return false;
     }
 
     private float BuildingAlpha(int building, Vector2 playerWorld, int playerBuilding)

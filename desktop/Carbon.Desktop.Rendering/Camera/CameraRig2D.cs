@@ -83,7 +83,8 @@ public sealed class CameraRig2D
         }
 
         float target = insideBuilding ? 1f : 0f;
-        this.InteriorBlend += (target - this.InteriorBlend) * Math.Min(1f, rateDt * 4f);
+        float blendSpeed = insideBuilding ? 6f : 4.5f;
+        this.InteriorBlend += (target - this.InteriorBlend) * Math.Min(1f, rateDt * blendSpeed);
         if (!insideBuilding && this.InteriorBlend < 0.002f)
         {
             this.InteriorBlend = 0f;

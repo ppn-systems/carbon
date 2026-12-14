@@ -26,6 +26,7 @@ internal sealed partial class RoofRenderer
         _scanned = (vMinX - ScanMargin, vMinY - ScanMargin, vMaxX + ScanMargin, vMaxY + ScanMargin);
         _rooms.Clear();
         _roomTiles.Clear();
+        _floorTiles.Clear();
         _tileToRoom.Clear();
 
         int minCellX = _scanned.MinX >> 4;
@@ -80,6 +81,7 @@ internal sealed partial class RoofRenderer
     {
         _buildingOf.Clear();
         _buildings.Clear();
+        _buildingIsSingleRect.Clear();
         for (int i = 0; i < _rooms.Count; i++)
         {
             _buildingOf.Add(-1);
@@ -95,6 +97,8 @@ internal sealed partial class RoofRenderer
             int building = _buildings.Count;
             (int MinX, int MinY, int MaxX, int MaxY) box = (_rooms[i].MinX, _rooms[i].MinY, _rooms[i].MaxX, _rooms[i].MaxY);
             _buildingOf[i] = building;
+            int roomCount = 1;
+            bool firstIsRect = _rooms[i].IsRectangular;
             _roomQueue.Clear();
             _roomQueue.Enqueue(i);
             while (_roomQueue.Count > 0)
@@ -106,6 +110,7 @@ internal sealed partial class RoofRenderer
                     if (_buildingOf[j] < 0 && a.MinX <= b.MaxX && a.MaxX >= b.MinX && a.MinY <= b.MaxY && a.MaxY >= b.MinY)
                     {
                         _buildingOf[j] = building;
+                        roomCount++;
                         box = (Math.Min(box.MinX, b.MinX), Math.Min(box.MinY, b.MinY), Math.Max(box.MaxX, b.MaxX), Math.Max(box.MaxY, b.MaxY));
                         _roomQueue.Enqueue(j);
                     }
@@ -113,6 +118,7 @@ internal sealed partial class RoofRenderer
             }
 
             _buildings.Add(box);
+            _buildingIsSingleRect.Add(roomCount == 1 && firstIsRect);
         }
     }
 
@@ -136,6 +142,7 @@ internal sealed partial class RoofRenderer
         int doorX = int.MinValue;
         int doorY = int.MinValue;
         bool hasNoRoof = false;
+        _scratchDoors.Clear();
 
         while (_queue.Count > 0)
         {
@@ -193,9 +200,17 @@ internal sealed partial class RoofRenderer
                         {
                             wall = w.Type;
                         }
-                        else if (doorX == int.MinValue && w.Category == StructureCategory.Door)
+                        else if (w.Category == StructureCategory.Door)
                         {
-                            (doorX, doorY) = (nx, ny);
+                            if (doorX == int.MinValue)
+                            {
+                                (doorX, doorY) = (nx, ny);
+                            }
+
+                            if (!_scratchDoors.Contains((nx, ny)))
+                            {
+                                _scratchDoors.Add((nx, ny));
+                            }
                         }
                     }
 
@@ -213,7 +228,14 @@ internal sealed partial class RoofRenderer
         int index = _rooms.Count;
         for (int i = tileStart; i < _roomTiles.Count; i++)
         {
-            _tileToRoom[_roomTiles[i]] = index;
+            (int X, int Y) floorTile = _roomTiles[i];
+            _ = _floorTiles.Add(floorTile);
+            _tileToRoom[floorTile] = index;
+        }
+
+        for (int i = 0; i < _scratchDoors.Count; i++)
+        {
+            _ = _tileToRoom.TryAdd(_scratchDoors[i], index);
         }
 
         // The roof spans the interior plus the walls around it.

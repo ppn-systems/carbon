@@ -23,6 +23,7 @@ using Carbon.Graphics.Fonts.Layout;
 using Carbon.Graphics.Fonts.Rendering;
 using Carbon.Progression.Races;
 using Carbon.Maps.Building;
+using Carbon.Desktop.Rendering.World.Terrain;
 using Carbon.Progression.Actors;
 
 namespace Carbon.Desktop.Rendering.Overlays;
@@ -82,15 +83,19 @@ internal sealed class WorldEntityOverlayRenderer
         float animTime,
         float nightDarkness = 0f,
         ReadOnlySpan<PointLight> lights = default,
-        bool showRealmTitles = true)
+        bool showRealmTitles = true,
+        BuildingGrid? buildings = null,
+        RoofRenderer? interiorRoofs = null,
+        int activeBuilding = -1)
     {
         Vector2 playerPos = world.LocalPlayerInterpolatedPosition;
+        bool filterExterior = activeBuilding >= 0 && interiorRoofs is not null && buildings is not null;
 
         // 1. Prop durability bars (46x6px beveled with smooth fade-out)
         for (int i = 0; i < damagedProps.Length; i++)
         {
             ref readonly DamagedPropOverlayMarker pm = ref damagedProps[i];
-            if (pm.Alpha <= 0.02f)
+            if (pm.Alpha <= 0.02f || (filterExterior && !interiorRoofs!.IsWorldPositionInBuilding(buildings!, pm.WorldPos, activeBuilding)))
             {
                 continue;
             }
@@ -126,7 +131,7 @@ internal sealed class WorldEntityOverlayRenderer
         for (int i = 0; i < remotes.Count; i++)
         {
             RemoteEntityView r = remotes[i];
-            if (r.Kind == EntityKind.Projectile)
+            if (r.Kind == EntityKind.Projectile || (filterExterior && !interiorRoofs!.IsWorldPositionInBuilding(buildings!, r.Position, activeBuilding)))
             {
                 continue;
             }
@@ -235,17 +240,21 @@ internal sealed class WorldEntityOverlayRenderer
         GameFontSet? fontSet = null,
         float nightDarkness = 0f,
         ReadOnlySpan<PointLight> lights = default,
-        bool showRealmTitles = true)
+        bool showRealmTitles = true,
+        BuildingGrid? buildings = null,
+        RoofRenderer? interiorRoofs = null,
+        int activeBuilding = -1)
     {
         ColorRgba outline = new(10, 12, 18, 255);
         Vector2 playerPos = world.LocalPlayerInterpolatedPosition;
+        bool filterExterior = activeBuilding >= 0 && interiorRoofs is not null && buildings is not null;
         Span<char> lootBuf = stackalloc char[128];
         IReadOnlyList<RemoteEntityView> remotes = world.RemoteEntities;
 
         for (int i = 0; i < remotes.Count; i++)
         {
             RemoteEntityView r = remotes[i];
-            if (r.Kind == EntityKind.Projectile)
+            if (r.Kind == EntityKind.Projectile || (filterExterior && !interiorRoofs!.IsWorldPositionInBuilding(buildings!, r.Position, activeBuilding)))
             {
                 continue;
             }
