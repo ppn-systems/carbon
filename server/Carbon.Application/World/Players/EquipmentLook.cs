@@ -19,7 +19,7 @@ internal readonly record struct EquipmentLook(
     ushort FeetId,
     ushort WeaponId,
     byte WeaponUpgrade,
-    ushort Level,
+    ulong Power,
     float MaxHealth,
     byte WeaponEnchantLines = 0,
     ArmorVfxSnapshot ArmorFx = default)
@@ -47,7 +47,7 @@ internal readonly record struct EquipmentLook(
             (ushort)feet.ItemId,
             (ushort)held.ItemId,
             ItemEnhancementPolicy.GetUpgradeLevel(in held),
-            state.Level,
+            state.Power,
             state.Stats.MaxHealth,
             enchantments.GetGlow(held.Enchantments).Pack(),
             new ArmorVfxSnapshot(
@@ -72,7 +72,7 @@ internal readonly record struct EquipmentLook(
             this.FeetId,
             this.WeaponId,
             this.WeaponUpgrade,
-            this.Level,
+            this.Power,
             this.MaxHealth,
             this.WeaponEnchantLines,
             this.ArmorFx);

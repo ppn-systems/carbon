@@ -380,7 +380,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
             {
                 Id = Guid.NewGuid(),
                 Name = "vanguard_adv",
-                Level = 5,
+                Power = 5_000UL,
                 Class = HeroArchetypeClass.Vanguard,
                 Flags = CharacterTraits.ClassAdvanced,
                 InventoryBlob = InventoryBinaryCodec.Serialize(advBag),
@@ -396,7 +396,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
             // Consume Arcane Nova and Whirlwind scrolls cleanly to reach Rank 1; reuse of Arcane Nova scroll is refused.
             world.EnqueueAttackInput(405UL, 0UL, new Vector2(mobSpawn.Value.PositionX, mobSpawn.Value.PositionY), 5).Should().Be(OpStatus.Ok);
             world.StepFixedTick();
-            world.TryAllocateCharacterPoint(405UL, PointAllocationKind.Skill, SkillCatalog.ArcaneNovaId, 1).Should().Be(OpStatus.Ok);
+            world.TryAllocateCharacterPoint(405UL, PointAllocationKind.Skill, SkillCatalog.ArcaneNovaId, 1).Should().Be(OpStatus.Forbidden);
             for (int cdTick = 0; cdTick < 30; cdTick++)
             {
                 world.StepFixedTick();
@@ -411,15 +411,15 @@ public sealed class AuthoritativeWorldMultiplayerTests
 
             world.EnqueueAttackInput(405UL, 0UL, new Vector2(mobSpawn.Value.PositionX, mobSpawn.Value.PositionY), 8).Should().Be(OpStatus.Ok);
             world.StepFixedTick();
-            world.TryAllocateCharacterPoint(405UL, PointAllocationKind.Skill, SkillCatalog.WhirlwindId, 1).Should().Be(OpStatus.Ok);
+            world.TryAllocateCharacterPoint(405UL, PointAllocationKind.Skill, SkillCatalog.WhirlwindId, 1).Should().Be(OpStatus.Forbidden);
             world.TryEquipSkillSlot(405UL, 0, SkillCatalog.ArcaneNovaId).Should().Be(OpStatus.Ok);
             world.TryEquipSkillSlot(405UL, 8, SkillCatalog.WhirlwindId).Should().Be(OpStatus.Ok);
             world.EnqueueAttackInput(405UL, 0UL, new Vector2(mobSpawn.Value.PositionX, mobSpawn.Value.PositionY), AbilityInputEncoding.EncodeSkill(SkillCatalog.WhirlwindId)).Should().Be(OpStatus.Ok);
             world.StepFixedTick();
             sink.SkillCasts.Should().Contain(c => c.CasterNetworkId == advEnter.PlayerNetworkId && c.AbilitySlot == SkillCatalog.WhirlwindId);
 
-            // Passive weapon/tool masteries unlock at Rank 1 for 1 SP without a scroll and cannot be assigned to active hotbar slots.
-            world.TryAllocateCharacterPoint(405UL, PointAllocationKind.Skill, SkillCatalog.AxeMasteryId, 1).Should().Be(OpStatus.Ok);
+            // Direct skill point allocation is retired under ADR-080; unlearned passive cannot be assigned to active hotbar slots.
+            world.TryAllocateCharacterPoint(405UL, PointAllocationKind.Skill, SkillCatalog.AxeMasteryId, 1).Should().Be(OpStatus.Forbidden);
             world.TryEquipSkillSlot(405UL, 1, SkillCatalog.AxeMasteryId).Should().Be(OpStatus.Invalid);
 
             // Forge upgrade +0 -> +1 on IronSword (slot 2) using mats in scout inventory (101UL)
@@ -838,7 +838,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
                 Guid.NewGuid(),
                 accountId,
                 "Harvester",
-                Level: 1,
+                Power: 100UL,
                 Look: default,
                 PositionX: ((tx + 0.5f) * 32f) + 40f,
                 PositionY: (ty + 0.5f) * 32f,
@@ -904,7 +904,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
                 Guid.NewGuid(),
                 accountId,
                 "Saver",
-                Level: 1,
+                Power: 100UL,
                 Look: default,
                 PositionX: world.DefaultSpawnWorldPosition.X,
                 PositionY: world.DefaultSpawnWorldPosition.Y,
@@ -977,7 +977,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
                 Guid.NewGuid(),
                 accountId,
                 "ReachTester",
-                Level: 5,
+                Power: 5_000UL,
                 Look: default,
                 PositionX: world.DefaultSpawnWorldPosition.X,
                 PositionY: world.DefaultSpawnWorldPosition.Y,
@@ -986,6 +986,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
                 SelectedHotbarSlot: 2,
                 InventoryBlob: invBytes,
                 UpdatedAtUtc: now,
+                Potential: 500UL,
                 Class: HeroArchetypeClass.Arcanist,
                 Flags: CharacterTraits.StarterLoadoutGranted | CharacterTraits.ClassAdvanced);
             (await characters.TryCreateAsync(hero).ConfigureAwait(true)).Should().BeTrue();
@@ -1001,10 +1002,10 @@ public sealed class AuthoritativeWorldMultiplayerTests
             sink.DeltaBatches.Should().NotContain(d => d.ConnectionId == 601UL && d.LastProcessedClientTick == 99U);
             world.EnqueueAttackInput(601UL, 0UL, new Vector2(float.PositiveInfinity, 0f), 2).Should().Be(OpStatus.Invalid);
 
-            world.TryAllocateCharacterPoint(601UL, PointAllocationKind.Attribute, (ushort)PrimaryAttributeId.Vitality, 2).Should().Be(OpStatus.Ok);
+            world.TryAllocateCharacterPoint(601UL, PointAllocationKind.Attribute, (ushort)PrimaryAttributeId.MaxHealth, 2).Should().Be(OpStatus.Ok);
             world.EnqueueAttackInput(601UL, 0UL, world.DefaultSpawnWorldPosition, 8).Should().Be(OpStatus.Ok);
             world.StepFixedTick();
-            world.TryAllocateCharacterPoint(601UL, PointAllocationKind.Skill, SkillCatalog.ArcaneNovaId, 1).Should().Be(OpStatus.Ok);
+            world.TryAllocateCharacterPoint(601UL, PointAllocationKind.Skill, SkillCatalog.ArcaneNovaId, 1).Should().Be(OpStatus.Forbidden);
             sink.StatsSyncs.Should().Contain(s => s.ConnectionId == 601UL && s.VitPoints == 2);
 
             await world.FlushDirtyPersistenceAsync().ConfigureAwait(true);
@@ -1016,8 +1017,8 @@ public sealed class AuthoritativeWorldMultiplayerTests
 
             CharacterProgressionState reloadedProg = new();
             CharacterProgressionBinaryCodec.TryDeserializeInto(reloaded.ProgressionBlob ?? [], reloadedProg).Should().BeTrue();
-            reloadedProg.GetAttribute(PrimaryAttributeId.Vitality).Should().Be(2);
-            reloadedProg.GetSkillRank(SkillCatalog.ArcaneNovaId).Should().Be(2);
+            reloadedProg.GetAttribute(PrimaryAttributeId.MaxHealth).Should().Be(2);
+            reloadedProg.GetSkillRank(SkillCatalog.ArcaneNovaId).Should().Be(1);
 
             EntitySpawnSnapshot? mobSpawn = null;
             for (int probeX = 2; probeX <= 7 && mobSpawn is null; probeX++)
@@ -1203,7 +1204,8 @@ public sealed class AuthoritativeWorldMultiplayerTests
                 Id = Guid.NewGuid(),
                 PositionX = mob!.Value.PositionX + 16f,
                 PositionY = mob.Value.PositionY,
-                Experience = world.Progression.GetXpToNextLevel(1) - 1U,
+                Power = 100UL,
+                Potential = 0UL,
             };
             world.TryEnterWorld(slayerConn, slayer).Status.Should().Be(OpStatus.Ok);
             world.TryGetPendingCharacterSnapshot(slayer.Id, out CharacterRecord? before).Should().BeTrue();
@@ -1221,7 +1223,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
             world.StepFixedTick();
 
             world.TryGetPendingCharacterSnapshot(slayer.Id, out CharacterRecord? after).Should().BeTrue();
-            after!.Level.Should().BeGreaterThan(1, "the kill grants enough experience to level up");
+            after!.Potential.Should().BeGreaterThan(0UL, "the kill grants Potential");
             float growth = after.MaxHealth - maxBefore;
             after.CurrentHealth.Should().BeLessThanOrEqualTo(
                 before.CurrentHealth + growth,
@@ -1283,7 +1285,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
                 Id = Guid.NewGuid(),
                 PositionX = mob!.Value.PositionX + 16f,
                 PositionY = mob.Value.PositionY,
-                Experience = 0U,
+                Potential = 0UL,
             };
             world.TryEnterWorld(attackerConn, attacker).Status.Should().Be(OpStatus.Ok);
             sink.StatsSyncs.Clear();
@@ -1292,8 +1294,8 @@ public sealed class AuthoritativeWorldMultiplayerTests
             world.StepFixedTick();
 
             world.TryGetPendingCharacterSnapshot(attacker.Id, out CharacterRecord? midFight).Should().BeTrue();
-            midFight!.Experience.Should().BeGreaterThan(0U, "damaging a monster grants incremental XP immediately without waiting for death");
-            sink.StatsSyncs.Should().Contain(s => s.ConnectionId == attackerConn && s.Experience == midFight.Experience);
+            midFight!.Potential.Should().BeGreaterThan(0UL, "damaging a monster grants incremental Potential immediately without waiting for death");
+            sink.StatsSyncs.Should().Contain(s => s.ConnectionId == attackerConn && s.Potential == midFight.Potential);
         }
         finally
         {
@@ -1982,7 +1984,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
             StepTicks(world, 12); // builds village and spawns the smithy blacksmith beside the forge
 
             world.TryCraftRecipe(990UL, (ushort)smelt!.Id, 1).Should().Be(OpStatus.OutOfRange, "ore smelts only in a furnace, never at the anvil (ADR-053)");
-            world.TryCraftRecipe(990UL, (ushort)iron!.Id, 1).Should().Be(OpStatus.Forbidden, $"iron swords unlock at level {iron.UnlockLevel}");
+            world.TryCraftRecipe(990UL, (ushort)iron!.Id, 1).Should().Be(OpStatus.Conflict, "insufficient station fee/materials for iron sword");
             world.TryCraftRecipe(990UL, (ushort)copper.Id, 1).Should().Be(OpStatus.Ok, "the village smithy blacksmith is a forge station");
 
             long fee = economy.Prices.GetCraftingFee(copper);
@@ -2078,10 +2080,10 @@ public sealed class AuthoritativeWorldMultiplayerTests
         public List<(int TileX, int TileY, byte StructureType, byte DoorState)> StructureChanges { get; } = [];
         public List<(ulong AttackerNetworkId, ulong DefenderNetworkId, float Damage, bool IsKilled)> CombatHits { get; } = [];
         public List<(ulong ConnectionId, ushort SlotIndex, uint ItemId, int Quantity)> SlotChanges { get; } = [];
-        public List<(ulong EntityNetworkId, ushort ChestId, ushort WeaponId, ushort Level)> EquipmentChanges { get; } = [];
+        public List<(ulong EntityNetworkId, ushort ChestId, ushort WeaponId, ulong Power)> EquipmentChanges { get; } = [];
 
         public List<(ulong EntityNetworkId, ArmorVfxSnapshot ArmorFx)> ArmorFxChanges { get; } = [];
-        public List<(ulong ConnectionId, ushort Level, uint Experience, float Defense, ushort VitPoints, byte Skill1Rank)> StatsSyncs { get; } = [];
+        public List<(ulong ConnectionId, ulong Power, ulong Potential, float Defense, ushort VitPoints, byte Skill1Rank)> StatsSyncs { get; } = [];
         public List<(ulong CasterNetworkId, byte AbilitySlot)> SkillCasts { get; } = [];
         public List<(ulong ConnectionId, AttackPhaseSnapshot Snapshot)> AttackPhases { get; } = [];
         public Dictionary<ulong, PlayerStatsSnapshot> LatestStats { get; } = [];
@@ -2230,9 +2232,9 @@ public sealed class AuthoritativeWorldMultiplayerTests
             this.SlotFreshness.Add((connectionId, slotIndex, itemId, freshnessSeconds));
         }
 
-        public void SendEntityEquipmentChanged(ReadOnlySpan<ulong> recipientConnectionIds, ulong entityNetworkId, ushort headId, ushort chestId, ushort legsId, ushort feetId, ushort weaponId, byte weaponUpgrade, ushort level, float maxHealth = 0f, byte weaponEnchantLines = 0, ArmorVfxSnapshot armorFx = default)
+        public void SendEntityEquipmentChanged(ReadOnlySpan<ulong> recipientConnectionIds, ulong entityNetworkId, ushort headId, ushort chestId, ushort legsId, ushort feetId, ushort weaponId, byte weaponUpgrade, ulong power, float maxHealth = 0f, byte weaponEnchantLines = 0, ArmorVfxSnapshot armorFx = default)
         {
-            this.EquipmentChanges.Add((entityNetworkId, chestId, weaponId, level));
+            this.EquipmentChanges.Add((entityNetworkId, chestId, weaponId, power));
             this.ArmorFxChanges.Add((entityNetworkId, armorFx));
         }
 
@@ -2244,10 +2246,10 @@ public sealed class AuthoritativeWorldMultiplayerTests
             _ = CharacterProgressionBinaryCodec.TryDeserializeInto(snapshot.ProgressionBlob.Span, prog);
             this.StatsSyncs.Add((
                 connectionId,
-                snapshot.Level,
-                snapshot.Experience,
+                snapshot.Power,
+                snapshot.Potential,
                 snapshot.Defense,
-                prog.GetAttribute(PrimaryAttributeId.Vitality),
+                (ushort)prog.GetAttribute(PrimaryAttributeId.MaxHealth),
                 prog.GetSkillRank(SkillCatalog.WhirlwindId)));
         }
 

@@ -69,7 +69,7 @@ public sealed class TraderBook
         for (int i = 0; i < count; i++)
         {
             int remaining = Math.Max(0, slots[i].Quantity - (sold is not null && i < sold.Length ? sold[i] : 0));
-            destination[i] = new TraderOffer(slots[i].ItemId, slots[i].Quantity, remaining, TraderStockRoller.UnitPrice(prices, slots[i], buyerLevel));
+            destination[i] = new TraderOffer(slots[i].ItemId, slots[i].Quantity, remaining, TraderStockRoller.UnitPrice(prices, slots[i], buyerLevel, profile.Currency));
         }
 
         return count;
@@ -138,7 +138,11 @@ public sealed class TraderBook
             return TradeStatus.InvalidRequest;
         }
 
-        if (!wallet.CanAfford(CurrencyKind.Gold, total))
+        CurrencyKind currency = catalog.TryGet(trader.ProfileId, out TraderProfile profile)
+            ? profile.Currency
+            : CurrencyKind.Gold;
+
+        if (!wallet.CanAfford(currency, total))
         {
             return TradeStatus.InsufficientFunds;
         }
@@ -157,7 +161,7 @@ public sealed class TraderBook
             return TradeStatus.InventoryFull;
         }
 
-        if (!wallet.TrySpend(CurrencyKind.Gold, total, CurrencyReason.VendorPurchase, tick).IsOk)
+        if (!wallet.TrySpend(currency, total, CurrencyReason.VendorPurchase, tick).IsOk)
         {
             return TradeStatus.InsufficientFunds;
         }
@@ -257,7 +261,11 @@ public sealed class TraderBook
             return TradeBatchOutcome.Fail(TradeBatchError.PricesChanged);
         }
 
-        if (!wallet.CanAfford(CurrencyKind.Gold, total))
+        CurrencyKind currency = catalog.TryGet(trader.ProfileId, out TraderProfile profile)
+            ? profile.Currency
+            : CurrencyKind.Gold;
+
+        if (!wallet.CanAfford(currency, total))
         {
             return TradeBatchOutcome.Fail(TradeBatchError.NotEnoughGold);
         }
@@ -280,7 +288,7 @@ public sealed class TraderBook
             }
         }
 
-        if (!wallet.TrySpend(CurrencyKind.Gold, total, CurrencyReason.VendorPurchase, tick).IsOk)
+        if (!wallet.TrySpend(currency, total, CurrencyReason.VendorPurchase, tick).IsOk)
         {
             return TradeBatchOutcome.Fail(TradeBatchError.NotEnoughGold);
         }

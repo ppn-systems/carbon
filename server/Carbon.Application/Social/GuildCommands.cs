@@ -162,7 +162,7 @@ internal sealed class GuildCommands
             }
 
             guild = new Guild(Guid.NewGuid(), name, tag, _time.GetUtcNow());
-            guild.Members.Add(new GuildMemberRecord(me.CharacterId, me.Name, GuildRank.Leader, me.Level, me.ClassId, 0L));
+            guild.Members.Add(new GuildMemberRecord(me.CharacterId, me.Name, GuildRank.Leader, me.Power, me.ClassId, 0L));
             _state.Guilds[guild.Id] = guild;
             _state.GuildByTag[guild.Tag] = guild;
             _state.GuildOf[me.CharacterId] = guild;
@@ -296,7 +296,7 @@ internal sealed class GuildCommands
                 return;
             }
 
-            guild.Members.Add(new GuildMemberRecord(targetId, target.Name, GuildRank.Member, target.Level, target.ClassId, 0L));
+            guild.Members.Add(new GuildMemberRecord(targetId, target.Name, GuildRank.Member, target.Power, target.ClassId, 0L));
             _state.GuildOf[targetId] = guild;
             HashSet<Guid> touchedGuilds = [];
             _state.ClearApplicationsForCharacterLocked(targetId, touchedGuilds);
@@ -665,7 +665,7 @@ internal sealed class GuildCommands
         string[] names = new string[count];
         byte[] ranks = new byte[count];
         byte[] online = new byte[count];
-        ushort[] levels = new ushort[count];
+        ulong[] powers = new ulong[count];
         byte[] classIds = new byte[count];
         long[] lastOnline = new long[count];
         for (int i = 0; i < count; i++)
@@ -676,20 +676,20 @@ internal sealed class GuildCommands
             if (_state.ById.TryGetValue(m.CharacterId, out SocialMember? live))
             {
                 online[i] = 1;
-                levels[i] = live.Level;
+                powers[i] = live.Power;
                 classIds[i] = live.ClassId;
                 lastOnline[i] = 0L;
             }
             else
             {
                 online[i] = 0;
-                levels[i] = m.Level;
+                powers[i] = m.Power;
                 classIds[i] = m.ClassId;
                 lastOnline[i] = m.LastOnlineUnixSeconds;
             }
         }
 
-        (ushort bxhRank, uint totalPower) = _directory.ComputeRankAndPowerLocked(guild);
+        (ushort bxhRank, ulong totalPower) = _directory.ComputeRankAndPowerLocked(guild);
         long createdUnix = guild.CreatedUtc.ToUnixTimeSeconds();
         uint cost = this.CreateCost();
         for (int i = 0; i < count; i++)
@@ -704,7 +704,7 @@ internal sealed class GuildCommands
                     ranks,
                     online,
                     cost,
-                    levels,
+                    powers,
                     classIds,
                     lastOnline,
                     createdUnix,

@@ -87,7 +87,7 @@ public sealed partial class MultiplayerSession
             skillUnlocked = hasArchetype && archetype is { UnlocksSkillId: > 0 } &&
                 (_local.Progression.IsSkillUnlocked(archetype.UnlocksSkillId) || _local.Progression.GetSkillRank(archetype.UnlocksSkillId) > 0);
             skillRank = 0;
-            playerLevel = _local.Level;
+            playerLevel = ushort.MaxValue;
             food = _local.Food;
             maxFood = _local.MaxFood;
             hp = _local.Health;
@@ -247,7 +247,7 @@ public sealed partial class MultiplayerSession
         float actionLock;
         lock (_world.Gate)
         {
-            raceAllowed = SkillCatalog.CanRaceAccessSkill(skillDef, this.LocalPlayerRaceId, _local.Level, _local.Class, _local.Traits, _local.Progression.UnlockedSkillMask);
+            raceAllowed = SkillCatalog.CanRaceAccessSkill(skillDef, this.LocalPlayerRaceId, 1, _local.Class, _local.Traits, _local.Progression.UnlockedSkillMask);
             rank = _local.Progression.GetSkillRank(skillId);
             currentMana = _local.Mana;
             maxMana = _local.MaxMana;
@@ -439,8 +439,8 @@ public sealed partial class MultiplayerSession
             ItemSlot src = _inventory.GetSlot(fromSlot);
             ItemSlot dst = _inventory.GetSlot(toSlot);
             if (src.IsEmpty ||
-                !PlayerInventoryLayout.CanAcceptSlotItem(_items.Rules, toSlot, in src, _local.Level) ||
-                !PlayerInventoryLayout.CanAcceptSlotItem(_items.Rules, fromSlot, in dst, _local.Level))
+                !PlayerInventoryLayout.CanAcceptSlotItem(_items.Rules, toSlot, in src, ushort.MaxValue) ||
+                !PlayerInventoryLayout.CanAcceptSlotItem(_items.Rules, fromSlot, in dst, ushort.MaxValue))
             {
                 return false;
             }
@@ -836,7 +836,7 @@ public sealed partial class MultiplayerSession
     }
 
     /// <inheritdoc/>
-    public bool TryAllocateCharacterPoint(PointAllocationKind kind, ushort targetId, byte amount = 1)
+    public bool TryAllocateCharacterPoint(PointAllocationKind kind, ushort targetId, ushort amount = 1)
     {
         if (!this.IsReady || _connection.Tcp is not { IsConnected: true } || amount == 0)
         {
@@ -844,6 +844,18 @@ public sealed partial class MultiplayerSession
         }
 
         _ = _commands.SendAllocatePointAsync(kind, targetId, amount);
+        return true;
+    }
+
+    /// <inheritdoc/>
+    public bool TrySkillTraining(ulong npcNetworkId, ushort skillId, SkillTrainingOp operation)
+    {
+        if (!this.IsReady || _connection.Tcp is not { IsConnected: true })
+        {
+            return false;
+        }
+
+        _ = _commands.SendSkillTrainingAsync(npcNetworkId, skillId, operation);
         return true;
     }
 

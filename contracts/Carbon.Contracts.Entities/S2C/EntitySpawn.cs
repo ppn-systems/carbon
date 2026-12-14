@@ -163,4 +163,8 @@ public sealed partial class EntitySpawn : PacketBase<EntitySpawn>, IPacketStatic
     /// <summary>Packed <see cref="ActorVisualEffectMask"/> active status effects and rare spawn traits (ADR-067).</summary>
     [SerializeOrder(35)]
     public ushort VisualEffects { get; set; }
+
+    /// <summary>Permanent combat Power (SM) for player entities (0 for non-players, ADR-080).</summary>
+    [SerializeOrder(36)]
+    public ulong Power { get; set; }
 }

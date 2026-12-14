@@ -61,4 +61,7 @@ public enum CurrencyReason : byte
 
     /// <summary>Sink: gold paid to found a guild (ADR-060).</summary>
     GuildCreate = 17,
+
+    /// <summary>Sink: diamonds spent to skip timed skill training at a Skill Master NPC (ADR-080).</summary>
+    SkillTrainingSkip = 18,
 }

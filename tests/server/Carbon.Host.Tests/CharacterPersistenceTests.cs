@@ -143,14 +143,14 @@ public sealed class CharacterPersistenceTests
     {
         Harness h = new();
         PlayerState player = h.Join(new Vector2(40f, 0f));
-        player.Level = 7;
+        player.Power = 7_000UL;
 
         h.Persistence.MarkDirty(player, inventoryChanged: true);
         List<CharacterRecord> batch = [];
         h.Persistence.CollectBatch(h.Players.Values, batch);
 
         CharacterRecord saved = batch.Should().ContainSingle().Subject;
-        saved.Level.Should().Be(7);
+        saved.Power.Should().Be(7_000UL);
         saved.PositionX.Should().Be(40f);
         player.IsPersistenceDirty.Should().BeFalse();
         player.IsInventoryDirty.Should().BeFalse();
@@ -169,16 +169,16 @@ public sealed class CharacterPersistenceTests
         // ALLOC-13: a mark no longer builds the record (about 560 B); the next flush builds it once, with the newest state.
         Harness h = new();
         PlayerState player = h.Join(new Vector2(40f, 0f));
-        player.Level = 7;
+        player.Power = 7_000UL;
 
         h.Persistence.MarkDirty(player, inventoryChanged: false);
-        player.SourceCharacter.Level.Should().Be(1, "the mark only flags the player");
+        player.SourceCharacter.Power.Should().Be(1UL, "the mark only flags the player");
         player.IsPersistenceDirty.Should().BeTrue();
 
-        player.Level = 8;
+        player.Power = 8_000UL;
         List<CharacterRecord> batch = [];
         h.Persistence.CollectBatch(h.Players.Values, batch);
-        batch.Should().ContainSingle().Which.Level.Should().Be(8, "the flush saves the state at flush time");
+        batch.Should().ContainSingle().Which.Power.Should().Be(8_000UL, "the flush saves the state at flush time");
     }
 
     [Fact]
@@ -187,7 +187,7 @@ public sealed class CharacterPersistenceTests
         // The leave path snapshots before the world despawns the entity; the flush then has only that record.
         Harness h = new();
         PlayerState player = h.Join(new Vector2(40f, 0f));
-        player.Level = 7;
+        player.Power = 7_000UL;
         h.Simulation.Entities.SetTransform(player.Entity, new Transform2D(new Vector2(90f, 12f)));
         player.Inventory.SetSlot(0, new ItemSlot(1U, 3));
 
@@ -198,7 +198,7 @@ public sealed class CharacterPersistenceTests
         h.Persistence.CollectBatch(h.Players.Values, batch);
 
         CharacterRecord saved = batch.Should().ContainSingle().Subject;
-        (saved.Level, saved.PositionX, saved.PositionY).Should().Be((7, 90f, 12f));
+        (saved.Power, saved.PositionX, saved.PositionY).Should().Be((7_000UL, 90f, 12f));
         InventoryContainer reloaded = new(4);
         InventoryBinaryCodec.TryDeserializeInto(saved.InventoryBlob, reloaded).Should().BeTrue();
         reloaded.GetSlot(0).Should().Be(new ItemSlot(1U, 3), "the inventory at leave was serialized");

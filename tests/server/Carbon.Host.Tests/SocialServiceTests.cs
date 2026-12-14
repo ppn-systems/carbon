@@ -438,13 +438,13 @@ public sealed class SocialServiceTests
         await h.CreateGuildAsync(Ann).ConfigureAwait(true);
         await h.JoinAsync(Ann, Bob).ConfigureAwait(true);
 
-        // Level-up updates friend presence & guild info live without re-entering.
-        h.Social.OnPlayerLevelChanged(Bob, h.Id(Bob), 42);
-        h.SocialSink.LastPresenceMeta.Level.Should().Be(42);
+        // Power-up updates friend presence & guild info live without re-entering.
+        h.Social.OnPlayerLevelChanged(Bob, h.Id(Bob), 4_200UL);
+        h.SocialSink.LastPresenceMeta.Power.Should().Be(4_200UL);
         GuildInfoView afterLv = h.SocialSink.LastGuildInfo(Ann);
         afterLv.CreatedUnixSeconds.Should().Be(h.Time.Now.ToUnixTimeSeconds());
         afterLv.LeaderboardRank.Should().Be(1);
-        afterLv.TotalPower.Should().Be(43U);
+        afterLv.TotalPower.Should().Be(4_300UL);
 
         // Offline friend & member stamps LastOnlineUnixSeconds immediately.
         h.Time.Advance(120);
@@ -466,8 +466,8 @@ public sealed class SocialServiceTests
     public async Task GuildDirectory_RanksByPower_SearchesAndPaginates()
     {
         Harness h = Harness.Create();
-        h.Social.OnPlayerLevelChanged(Ann, h.Id(Ann), 10);
-        h.Social.OnPlayerLevelChanged(Bob, h.Id(Bob), 25);
+        h.Social.OnPlayerLevelChanged(Ann, h.Id(Ann), 1_000UL);
+        h.Social.OnPlayerLevelChanged(Bob, h.Id(Bob), 2_500UL);
         await h.Social.GuildAsync(Ann, GuildAction.Create, null, "Alpha Squad", "ALP").ConfigureAwait(true);
         await h.Social.GuildAsync(Bob, GuildAction.Create, null, "Rồng Lửa", "RL").ConfigureAwait(true);
 
@@ -476,7 +476,7 @@ public sealed class SocialServiceTests
         dir.TotalAllGuilds.Should().Be(2);
         dir.Ranks.Should().Equal(1, 2);
         dir.Tags.Should().Equal("RL", "ALP");
-        dir.TotalLevels.Should().Equal(25U, 10U);
+        dir.TotalPowers.Should().Equal(2_500UL, 1_000UL);
 
         await h.Social.RequestGuildDirectoryAsync(Cid, "alp", GuildDirectorySort.Rank, 0).ConfigureAwait(true);
         GuildDirectoryView filtered = h.SocialSink.LastDirectory(Cid);
@@ -515,7 +515,7 @@ public sealed class SocialServiceTests
 
     private sealed record SentPresence(ulong[] Recipients, string Name, bool Online);
 
-    private sealed record SentPresenceMeta(string Name, bool Online, ushort Level, byte ClassId, long LastOnlineUnixSeconds);
+    private sealed record SentPresenceMeta(string Name, bool Online, ulong Power, byte ClassId, long LastOnlineUnixSeconds);
 
     private sealed record SentTags(ulong[] Recipients, bool Replace, string[] Names, string[] Tags);
 
@@ -546,11 +546,11 @@ public sealed class SocialServiceTests
             ReadOnlySpan<ulong> recipientConnectionIds,
             string name,
             bool online,
-            ushort level,
+            ulong power,
             byte classId,
             long lastOnlineUnixSeconds)
         {
-            this.LastPresenceMeta = new SentPresenceMeta(name, online, level, classId, lastOnlineUnixSeconds);
+            this.LastPresenceMeta = new SentPresenceMeta(name, online, power, classId, lastOnlineUnixSeconds);
             this.Presence.Add(new SentPresence(recipientConnectionIds.ToArray(), name, online));
         }
 

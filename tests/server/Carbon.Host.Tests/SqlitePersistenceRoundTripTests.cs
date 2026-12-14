@@ -61,8 +61,8 @@ public sealed class SqlitePersistenceRoundTripTests
 
             CharacterRecord progressed = created.Character! with
             {
-                Level = 4,
-                Experience = 240U,
+                Power = 4_000UL,
+                Potential = 240UL,
                 CurrentMana = 62f,
                 MaxMana = 110f,
                 CurrentStamina = 74f,
@@ -75,8 +75,8 @@ public sealed class SqlitePersistenceRoundTripTests
             roster.Should().ContainSingle(c =>
                 c.Name == "ranger" &&
                 c.Look == look &&
-                c.Level == 4 &&
-                c.Experience == 240U &&
+                c.Power == 4_000UL &&
+                c.Potential == 240UL &&
                 c.CurrentMana == 62f &&
                 c.MaxMana == 110f &&
                 c.CurrentStamina == 74f &&

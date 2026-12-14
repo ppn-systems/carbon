@@ -114,12 +114,13 @@ public static class SkillCatalog
         CharacterSkillMask unlockedMask)
     {
         ArgumentNullException.ThrowIfNull(skill);
+        _ = level;
         if (CharacterSkillMasks.HasSkill(unlockedMask, skill.Id))
         {
             return true;
         }
 
-        if (skill.IsAllowedForRace(raceId) && level >= skill.MinLevel)
+        if (skill.IsAllowedForRace(raceId))
         {
             return true;
         }

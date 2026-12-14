@@ -164,6 +164,9 @@ public sealed class SkillDefinitionDto
     /// <summary>Level of <see cref="Tier3BonusEffectKey"/>.</summary>
     public byte Tier3BonusEffectLevel { get; set; } = 1;
 
+    /// <summary>Training difficulty tier (<c>1</c>=Basic, <c>2</c>=Advanced, <c>3</c>=Ultimate; ADR-080).</summary>
+    public byte TrainingTier { get; set; } = 1;
+
     /// <summary>Materializes a validated immutable <see cref="SkillDefinition"/>.</summary>
     public SkillDefinition ToDefinition() =>
         SkillDefinitionMapper.MapAndValidate(this, 0);

@@ -41,6 +41,21 @@ internal sealed class WorldCommandQueue
     public ValueTask<WorldMutationOutcome> SubmitAsync(WorldCommandKind kind, ulong connectionId, ushort arg0, ushort arg1 = 0, int arg2 = 0, ushort arg3 = 0) =>
         this.EnqueueAsync(new WorldCommand(kind, connectionId, 0, 0, StructureKind.None, StructureRotation.North, arg0, arg1, arg2, arg3, null!));
 
+    /// <summary>Queues a command targeting a 64-bit entity network ID with two 16-bit arguments.</summary>
+    public ValueTask<WorldMutationOutcome> SubmitEntityCommandAsync(WorldCommandKind kind, ulong connectionId, ulong targetNetworkId, ushort arg0, ushort arg1 = 0) =>
+        this.EnqueueAsync(new WorldCommand(
+            kind,
+            connectionId,
+            unchecked((int)(uint)targetNetworkId),
+            unchecked((int)(uint)(targetNetworkId >> 32)),
+            StructureKind.None,
+            StructureRotation.North,
+            arg0,
+            arg1,
+            0,
+            0,
+            null!));
+
     /// <summary>Queues a batch structure placement carrying tile coordinates in <paramref name="payload"/>.</summary>
     public ValueTask<WorldMutationOutcome> SubmitStructureBatchAsync(
         WorldCommandKind kind,

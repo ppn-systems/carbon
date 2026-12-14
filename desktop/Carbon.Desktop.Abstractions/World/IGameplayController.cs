@@ -147,8 +147,11 @@ public interface IGameplayController
     /// <summary>Selects or cycles the nearest alive hostile monster within <paramref name="maxRange"/> world units.</summary>
     bool CycleNearestHostileTarget(float maxRange = 340f);
 
-    /// <summary>Allocates unspent attribute points or unlocks/ranks up an active skill.</summary>
-    bool TryAllocateCharacterPoint(PointAllocationKind kind, ushort targetId, byte amount = 1);
+    /// <summary>Allocates potential points to an attribute (ADR-080).</summary>
+    bool TryAllocateCharacterPoint(PointAllocationKind kind, ushort targetId, ushort amount = 1);
+
+    /// <summary>Starts, skips with Diamonds, or cancels timed skill training at a Skill Master NPC (ADR-080).</summary>
+    bool TrySkillTraining(ulong npcNetworkId, ushort skillId, SkillTrainingOp operation) => false;
 
     /// <summary>Assigns or clears an active skill bar slot (<c>0..4</c>) (ADR-048).</summary>
     bool TryEquipSkillSlot(byte slotIndex, ushort skillId) => false;

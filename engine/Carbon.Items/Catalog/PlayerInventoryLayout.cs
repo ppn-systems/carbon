@@ -99,12 +99,12 @@ public static class PlayerInventoryLayout
     };
 
     /// <summary>
-    /// Validates whether <paramref name="slot"/> may occupy <paramref name="slotIndex"/> for a player of
-    /// <paramref name="playerLevel"/>: the slot kind must match and the item's required level must be met.
+    /// Validates whether <paramref name="slot"/> may occupy <paramref name="slotIndex"/> (ADR-080: equip level locks retired).
     /// </summary>
     public static bool CanAcceptSlotItem(ItemRules rules, int slotIndex, in ItemSlot slot, ushort playerLevel)
     {
         ArgumentNullException.ThrowIfNull(rules);
+        _ = playerLevel;
         EquipmentSlotKind required = GetRequiredEquipKind(slotIndex);
         if (required == EquipmentSlotKind.None || slot.IsEmpty)
         {
@@ -117,8 +117,7 @@ public static class PlayerInventoryLayout
         }
 
         // Rings and amulets fit either accessory slot.
-        return (def.EquipSlot == required || (IsAccessoryKind(required) && IsAccessoryKind(def.EquipSlot)))
-            && playerLevel >= def.RequiredLevel;
+        return def.EquipSlot == required || (IsAccessoryKind(required) && IsAccessoryKind(def.EquipSlot));
     }
 
     /// <summary>

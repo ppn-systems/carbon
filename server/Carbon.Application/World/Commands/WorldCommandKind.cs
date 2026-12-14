@@ -126,4 +126,7 @@ internal enum WorldCommandKind : byte
 
     /// <summary>Toggle Creative Mode flight and no-clip locomotion (ADR-078).</summary>
     CreativeFlight = 34,
+
+    /// <summary>Start, skip with Diamonds, or cancel timed skill training at a Skill Master NPC (ADR-080).</summary>
+    SkillTraining = 35,
 }

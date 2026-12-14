@@ -80,7 +80,7 @@ public sealed class MonsterScalingTests
         MonsterCatalog catalog = CreatureTestData.LoadCatalog();
         Dictionary<string, (int MinLevel, int MaxLevel)> lootBands = CreatureTestData.LoadLootBands();
         int maxReachable = (int)_scaling.EvaluateLevel(float.MaxValue, out _);
-        maxReachable.Should().Be(100, "levels span 1..100 so every loot band is reachable");
+        maxReachable.Should().Be(ushort.MaxValue, "unlimited scaling spans up to ushort.MaxValue (65535)");
 
         foreach (MonsterDefinition def in catalog.Definitions)
         {

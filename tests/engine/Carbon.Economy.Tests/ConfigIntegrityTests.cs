@@ -296,7 +296,7 @@ public sealed class ConfigIntegrityTests
         Dictionary<uint, string> seenItems = [];
         foreach (TraderProfile profile in catalog.Profiles)
         {
-            profile.Slots.Should().BeLessThanOrEqualTo(9);
+            profile.Slots.Should().BeLessThanOrEqualTo(TraderCatalog.MaxSlots);
             foreach (TraderStockEntry entry in profile.Entries)
             {
                 seenItems.TryAdd(entry.ItemId, profile.Id).Should().BeTrue(

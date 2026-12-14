@@ -25,7 +25,6 @@ internal sealed class SkillTooltipBuilder
 {
     private readonly DerivedTextCache _skillNames = new("skill.", ".name");
     private readonly DerivedTextCache _skillSummaries = new("skill.", ".summary");
-    private readonly DerivedTextCache _scrollNames = new("item.", ".name");
     private readonly DerivedTextCache _statusNames = new("status_effects.", ".name");
     private readonly CachedText _tipHeader = new();
     private readonly CachedText _tipPower = new();
@@ -252,27 +251,22 @@ internal sealed class SkillTooltipBuilder
 
     private string FormatProgress(IWorldCombatView world, SkillDefinition skill, byte rank)
     {
-        if (rank == 0)
-        {
-            if (skill.IsPassive)
-            {
-                int unlockCost = world.GetSkillUpgradeCost(0, isPassive: true);
-                return _tipProgress.Format("hud.skills.tip_unlock_passive", new TextArg("level", skill.MinLevel), new TextArg("cost", unlockCost));
-            }
-
-            string scrollName = _scrollNames.Text(skill.UnlockScrollCode, skill.UnlockScrollCode);
-            return world.LocalPlayerLevel < skill.MinLevel
-                ? _tipProgress.Format("hud.skills.tip_unlock_lvl", new TextArg("level", skill.MinLevel), new TextArg("scroll", scrollName))
-                : _tipProgress.Format("hud.skills.tip_unlock_scroll", new TextArg("scroll", scrollName));
-        }
-
         if (rank >= skill.MaxRank)
         {
             return GameText.Get("hud.skills.tip_max_rank");
         }
 
-        SkillSpec nextSpec = skill.EvaluateRank((byte)(rank + 1));
-        int costSp = world.GetSkillUpgradeCost(rank, skill.IsPassive);
+        byte targetRank = (byte)(rank + 1);
+        ulong reqPower = 0UL;
+        ulong tnCost = 0UL;
+        int durationSec = 0;
+        int scrollCount = 1;
+        if (world.Progression?.Current is { } progCfg)
+        {
+            _ = progCfg.SkillTraining.TryGetScaled(targetRank, skill.TrainingTier, out reqPower, out tnCost, out durationSec, out _, out scrollCount);
+        }
+
+        SkillSpec nextSpec = skill.EvaluateRank(targetRank);
         bool isRestore = nextSpec.SelfHealRatio > 0f || nextSpec.StaminaRestoreRatio > 0f;
         int nextVal = skill.IsPassive
             ? (int)MathF.Round((nextSpec.DamageMultiplier - 1f) * 100f)
@@ -281,10 +275,13 @@ internal sealed class SkillTooltipBuilder
                 : (int)MathF.Round(nextSpec.DamageMultiplier * 100f));
         return _tipProgress.Format(
             skill.IsPassive ? "hud.skills.tip_next_rank_passive" : (isRestore ? "hud.skills.tip_next_rank_restore" : "hud.skills.tip_next_rank"),
-            new TextArg("next", rank + 1),
+            new TextArg("next", targetRank),
             new TextArg("max", skill.MaxRank),
             new TextArg("val", nextVal),
-            new TextArg("cost", costSp));
+            new TextArg("power", Carbon.Desktop.Abstractions.Formatting.PowerNumberFormatter.FormatCompact(reqPower)),
+            new TextArg("tn", Carbon.Desktop.Abstractions.Formatting.PowerNumberFormatter.FormatCompact(tnCost)),
+            new TextArg("time", Carbon.Desktop.Abstractions.Formatting.PowerNumberFormatter.FormatDuration(durationSec)),
+            new TextArg("scrolls", scrollCount));
     }
 
     private static bool TryFindHoveredSkill(

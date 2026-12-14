@@ -28,10 +28,10 @@ internal sealed class SocialFriendsTab
     private readonly List<FriendEntry> _filtered = new(SocialLimits.MaxFriends);
     private readonly CachedText _summaryText = new();
     private readonly CachedLabel<(string Tag, string Name)>[] _rowTitles = CachedLabel<(string Tag, string Name)>.Rows(CachedRowCapacity);
-    private readonly CachedLabel<(ushort Level, byte ClassId, int Version)>[] _rowSubs = CachedLabel<(ushort Level, byte ClassId, int Version)>.Rows(CachedRowCapacity);
+    private readonly CachedLabel<(ulong Power, byte ClassId, int Version)>[] _rowSubs = CachedLabel<(ulong Power, byte ClassId, int Version)>.Rows(CachedRowCapacity);
     private readonly CachedLabel<(long Bucket, int Version)>[] _rowSeen = CachedLabel<(long Bucket, int Version)>.Rows(CachedRowCapacity);
     private readonly CachedLabel<(string Tag, string Name)> _selTitle = new();
-    private readonly CachedLabel<(ushort Level, byte ClassId, int Version)> _selMeta = new();
+    private readonly CachedLabel<(ulong Power, byte ClassId, int Version)> _selMeta = new();
     private readonly CachedLabel<(long Bucket, int Version)> _selSeen = new();
 
     private SocialSnapshot? _lastFilteredSnapshot;
@@ -476,8 +476,8 @@ internal sealed class SocialFriendsTab
                     ? _rowTitles[r].Get((tag, entry.Name), static k => k.Tag.Length > 0 ? $"[{k.Tag}] {k.Name}" : k.Name)
                     : (tag.Length > 0 ? $"[{tag}] {entry.Name}" : entry.Name);
                 string sub = r < CachedRowCapacity
-                    ? _rowSubs[r].Get((entry.Level, entry.ClassId, localeVer), static k => SocialTimeFormatter.LevelAndClass(k.Level, k.ClassId))
-                    : SocialTimeFormatter.LevelAndClass(entry.Level, entry.ClassId);
+                    ? _rowSubs[r].Get((entry.Power, entry.ClassId, localeVer), static k => SocialTimeFormatter.LevelAndClass(k.Power, k.ClassId))
+                    : SocialTimeFormatter.LevelAndClass(entry.Power, entry.ClassId);
                 string statusText = entry.Online
                     ? GameText.Get("social.online")
                     : (r < CachedRowCapacity
@@ -551,7 +551,7 @@ internal sealed class SocialFriendsTab
             string displayName = _selTitle.Get((tag, selected.Name), static k => k.Tag.Length > 0 ? $"[{k.Tag}] {k.Name}" : k.Name);
             NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, ui, displayName.AsSpan(), new Vector2(dx, MathF.Floor(detailCard.Y + 14f)), dw, UiPalette.TextWarm, UiPalette.TextOutline, 1f);
 
-            string meta = _selMeta.Get((selected.Level, selected.ClassId, localeVer), static k => SocialTimeFormatter.LevelAndClass(k.Level, k.ClassId));
+            string meta = _selMeta.Get((selected.Power, selected.ClassId, localeVer), static k => SocialTimeFormatter.LevelAndClass(k.Power, k.ClassId));
             NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, ui, meta.AsSpan(), new Vector2(dx, MathF.Floor(detailCard.Y + 40f)), dw, UiPalette.TextPrimary, UiPalette.TextOutline, UiMetrics.BodyScale);
 
             string activity = selected.Online

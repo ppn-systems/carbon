@@ -152,8 +152,8 @@ internal sealed class FriendCommands
                 return;
             }
 
-            FriendRecord a = new(requesterId, requester.Name, requester.Level, requester.ClassId, 0L);
-            FriendRecord b = new(targetId, target.Name, target.Level, target.ClassId, 0L);
+            FriendRecord a = new(requesterId, requester.Name, requester.Power, requester.ClassId, 0L);
+            FriendRecord b = new(targetId, target.Name, target.Power, target.ClassId, 0L);
             requester.Friends[targetId] = b;
             target.Friends[requesterId] = a;
             requesterView = this.BuildFriendListLocked(requester);
@@ -234,7 +234,7 @@ internal sealed class FriendCommands
         int count = member.Friends.Count;
         string[] names = new string[count];
         byte[] online = new byte[count];
-        ushort[] levels = new ushort[count];
+        ulong[] powers = new ulong[count];
         byte[] classIds = new byte[count];
         long[] lastOnline = new long[count];
         int i = 0;
@@ -245,14 +245,14 @@ internal sealed class FriendCommands
             if (_state.ById.TryGetValue(kvp.Key, out SocialMember? live))
             {
                 online[i] = 1;
-                levels[i] = live.Level;
+                powers[i] = live.Power;
                 classIds[i] = live.ClassId;
                 lastOnline[i] = 0L;
             }
             else
             {
                 online[i] = 0;
-                levels[i] = stored.Level;
+                powers[i] = stored.Power;
                 classIds[i] = stored.ClassId;
                 lastOnline[i] = stored.LastOnlineUnixSeconds;
             }
@@ -260,6 +260,6 @@ internal sealed class FriendCommands
             i++;
         }
 
-        return new FriendListView(names, online, levels, classIds, lastOnline);
+        return new FriendListView(names, online, powers, classIds, lastOnline);
     }
 }

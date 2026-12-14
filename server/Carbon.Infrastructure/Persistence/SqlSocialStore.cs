@@ -19,7 +19,7 @@ namespace Carbon.Infrastructure.Persistence;
 public abstract class SqlSocialStore : ISocialStore
 {
     private const string FriendsLoadSql = """
-        SELECT f.friend_id, f.friend_name, c.level, c.class_id, c.last_online_utc
+        SELECT f.friend_id, f.friend_name, c.power, c.class_id, c.last_online_utc
         FROM friends f
         LEFT JOIN characters c ON c.id = f.friend_id
         WHERE f.character_id = @id;
@@ -36,7 +36,7 @@ public abstract class SqlSocialStore : ISocialStore
     private const string GuildsLoadSql = "SELECT guild_id, name, tag, created_at_utc, notice FROM guilds;";
 
     private const string MembersLoadSql = """
-        SELECT m.guild_id, m.character_id, m.character_name, m.rank, c.level, c.class_id, c.last_online_utc
+        SELECT m.guild_id, m.character_id, m.character_name, m.rank, c.power, c.class_id, c.last_online_utc
         FROM guild_members m
         LEFT JOIN characters c ON c.id = m.character_id;
         """;
@@ -58,7 +58,7 @@ public abstract class SqlSocialStore : ISocialStore
     private const string GuildDeleteSql = "DELETE FROM guilds WHERE guild_id = @id;";
 
     private const string ApplicationsLoadSql = """
-        SELECT a.guild_id, a.character_id, a.character_name, a.created_at_utc, c.level, c.class_id
+        SELECT a.guild_id, a.character_id, a.character_name, a.created_at_utc, c.power, c.class_id
         FROM guild_applications a
         LEFT JOIN characters c ON c.id = a.character_id;
         """;
@@ -87,8 +87,8 @@ public abstract class SqlSocialStore : ISocialStore
         List<FriendRecord> friends = [];
         while (await reader.ReadAsync(ct).ConfigureAwait(false))
         {
-            (ushort level, byte classId, long lastOnlineSec) = await ReadCharacterMetaAsync(reader, 2, 3, 4, ct).ConfigureAwait(false);
-            friends.Add(new FriendRecord(ReadId(reader, 0), reader.GetString(1), level, classId, lastOnlineSec));
+            (ulong power, byte classId, long lastOnlineSec) = await ReadCharacterMetaAsync(reader, 2, 3, 4, ct).ConfigureAwait(false);
+            friends.Add(new FriendRecord(ReadId(reader, 0), reader.GetString(1), power, classId, lastOnlineSec));
         }
 
         return friends;
@@ -137,8 +137,8 @@ public abstract class SqlSocialStore : ISocialStore
                     members[guildId] = list;
                 }
 
-                (ushort level, byte classId, long lastOnlineSec) = await ReadCharacterMetaAsync(reader, 4, 5, 6, ct).ConfigureAwait(false);
-                list.Add(new GuildMemberRecord(ReadId(reader, 1), reader.GetString(2), (GuildRank)reader.GetInt32(3), level, classId, lastOnlineSec));
+                (ulong power, byte classId, long lastOnlineSec) = await ReadCharacterMetaAsync(reader, 4, 5, 6, ct).ConfigureAwait(false);
+                list.Add(new GuildMemberRecord(ReadId(reader, 1), reader.GetString(2), (GuildRank)reader.GetInt32(3), power, classId, lastOnlineSec));
             }
         }
 
@@ -205,13 +205,13 @@ public abstract class SqlSocialStore : ISocialStore
         while (await reader.ReadAsync(ct).ConfigureAwait(false))
         {
             DateTimeOffset created = DateTimeOffset.FromUnixTimeMilliseconds(reader.GetInt64(3));
-            ushort level = await reader.IsDBNullAsync(4, ct).ConfigureAwait(false)
-                ? (ushort)1
-                : (ushort)Math.Clamp(Convert.ToInt32(reader.GetValue(4), System.Globalization.CultureInfo.InvariantCulture), 1, ushort.MaxValue);
+            ulong power = await reader.IsDBNullAsync(4, ct).ConfigureAwait(false)
+                ? 100UL
+                : (ulong)Math.Max(100L, Convert.ToInt64(reader.GetValue(4), System.Globalization.CultureInfo.InvariantCulture));
             byte classId = await reader.IsDBNullAsync(5, ct).ConfigureAwait(false)
                 ? (byte)255
                 : (byte)Math.Clamp(Convert.ToInt32(reader.GetValue(5), System.Globalization.CultureInfo.InvariantCulture), 0, 255);
-            apps.Add(new GuildApplicationRecord(ReadId(reader, 0), ReadId(reader, 1), reader.GetString(2), created, level, classId));
+            apps.Add(new GuildApplicationRecord(ReadId(reader, 0), ReadId(reader, 1), reader.GetString(2), created, power, classId));
         }
 
         return apps;
@@ -266,23 +266,23 @@ public abstract class SqlSocialStore : ISocialStore
     /// <returns>The parameter value.</returns>
     protected abstract object IdValue(Guid id);
 
-    private static async Task<(ushort Level, byte ClassId, long LastOnlineUnixSeconds)> ReadCharacterMetaAsync(
+    private static async Task<(ulong Power, byte ClassId, long LastOnlineUnixSeconds)> ReadCharacterMetaAsync(
         DbDataReader reader,
-        int levelOrd,
+        int powerOrd,
         int classOrd,
         int lastOnlineOrd,
         CancellationToken ct)
     {
-        ushort level = await reader.IsDBNullAsync(levelOrd, ct).ConfigureAwait(false)
-            ? (ushort)1
-            : (ushort)Math.Clamp(Convert.ToInt32(reader.GetValue(levelOrd), System.Globalization.CultureInfo.InvariantCulture), 1, ushort.MaxValue);
+        ulong power = await reader.IsDBNullAsync(powerOrd, ct).ConfigureAwait(false)
+            ? 100UL
+            : (ulong)Math.Max(100L, Convert.ToInt64(reader.GetValue(powerOrd), System.Globalization.CultureInfo.InvariantCulture));
         byte classId = await reader.IsDBNullAsync(classOrd, ct).ConfigureAwait(false)
             ? (byte)255
             : (byte)Math.Clamp(Convert.ToInt32(reader.GetValue(classOrd), System.Globalization.CultureInfo.InvariantCulture), 0, 255);
         long lastOnlineMs = await reader.IsDBNullAsync(lastOnlineOrd, ct).ConfigureAwait(false)
             ? 0L
             : Math.Max(0L, Convert.ToInt64(reader.GetValue(lastOnlineOrd), System.Globalization.CultureInfo.InvariantCulture));
-        return (level, classId, lastOnlineMs > 0L ? lastOnlineMs / 1000L : 0L);
+        return (power, classId, lastOnlineMs > 0L ? lastOnlineMs / 1000L : 0L);
     }
 
     private static Guid ReadId(DbDataReader reader, int ordinal)

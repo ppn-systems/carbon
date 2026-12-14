@@ -189,7 +189,7 @@ internal sealed class TradeService : IWorldTradeService
             lines,
             epoch,
             expectedGold,
-            state.Level,
+            ushort.MaxValue,
             Math.Min(PlayerInventoryLayout.BagLimit, bag.Capacity),
             _tick());
         return this.Finish(bought, state, before, traderNetworkId, trader, economy);
@@ -338,6 +338,7 @@ internal sealed class TradeService : IWorldTradeService
             WorldCommandKind.DropInventoryItem or WorldCommandKind.SplitInventorySlot or WorldCommandKind.SortInventory or
             WorldCommandKind.DestroyInventoryItem or
             WorldCommandKind.RepairItem or WorldCommandKind.EnchantItem or WorldCommandKind.AllocateCharacterPoint or WorldCommandKind.EquipSkillSlot or
+            WorldCommandKind.SkillTraining or
             WorldCommandKind.CreativeSpawnItem or WorldCommandKind.CreativeFlight or
             WorldCommandKind.Respawn or WorldCommandKind.FurnaceOpen or WorldCommandKind.FurnaceTransfer or
             WorldCommandKind.ChestOpen or WorldCommandKind.ChestTransfer or
@@ -400,7 +401,7 @@ internal sealed class TradeService : IWorldTradeService
             economy.Prices,
             trader,
             _time.GetUtcNow().ToUnixTimeSeconds(),
-            state.Level,
+            ushort.MaxValue,
             offers,
             out long epoch,
             out int secondsToRestock);
@@ -453,7 +454,8 @@ internal sealed class TradeService : IWorldTradeService
             count,
             sellOffset,
             sellCount,
-            canRepair));
+            canRepair,
+            (byte)profile.Currency));
         return OpStatus.Ok;
     }
 

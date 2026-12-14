@@ -62,13 +62,13 @@ public sealed partial class GuildDirectorySync : PacketBase<GuildDirectorySync>,
     [SerializeOrder(10)]
     public byte[] MaxMembers { get; set; } = [];
 
-    /// <summary>Sum of member character levels (guild leaderboard power).</summary>
+    /// <summary>Sum of member combat Power (guild leaderboard power, ADR-080).</summary>
     [SerializeOrder(11)]
-    public uint[] TotalLevels { get; set; } = [];
+    public ulong[] TotalPowers { get; set; } = [];
 
-    /// <summary>Average member character level.</summary>
+    /// <summary>Average member combat Power (ADR-080).</summary>
     [SerializeOrder(12)]
-    public ushort[] AverageLevels { get; set; } = [];
+    public ulong[] AveragePowers { get; set; } = [];
 
     /// <summary>Unix timestamp in seconds when each guild was founded.</summary>
     [SerializeOrder(13)]

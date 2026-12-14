@@ -10,8 +10,8 @@ namespace Carbon.Desktop.Abstractions.Social;
 /// <param name="MemberCount">Current number of members.</param>
 /// <param name="OnlineCount">Currently online members.</param>
 /// <param name="MaxMembers">Maximum member capacity.</param>
-/// <param name="TotalLevels">Sum of member levels (leaderboard power).</param>
-/// <param name="AverageLevel">Average member level.</param>
+/// <param name="TotalPowers">Sum of member powers (leaderboard power).</param>
+/// <param name="AveragePower">Average member power.</param>
 /// <param name="CreatedUnixSeconds">Unix timestamp in seconds when founded.</param>
 /// <param name="Notice">Guild notice / MOTD text.</param>
 public readonly record struct GuildDirectoryEntry(
@@ -22,7 +22,7 @@ public readonly record struct GuildDirectoryEntry(
     byte MemberCount,
     byte OnlineCount,
     byte MaxMembers,
-    uint TotalLevels,
-    ushort AverageLevel,
+    ulong TotalPowers,
+    ulong AveragePower,
     long CreatedUnixSeconds,
     string Notice);

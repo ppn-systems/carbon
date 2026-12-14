@@ -26,6 +26,7 @@ public sealed class ProgressionConfig
 
     private uint[] _xpToNext = [];
     private ushort[] _totalStatPoints = [];
+    private ulong[] _cumulativeStagePower = [];
 
     /// <summary>Gets the schema version.</summary>
     public int SchemaVersion { get; init; } = CurrentSchemaVersion;
@@ -42,8 +43,14 @@ public sealed class ProgressionConfig
     /// <summary>Gets the level-1 stats of a character with no points and no gear.</summary>
     public StatBlock BaseStats { get; init; } = new();
 
-    /// <summary>Gets the stats gained per point in each attribute.</summary>
+    /// <summary>Gets the stats gained per step in each direct attribute.</summary>
     public AttributeEffectsConfig Attributes { get; init; } = new();
+
+    /// <summary>Gets the escalating Potential (TN) cost curve per attribute step (ADR-080).</summary>
+    public AttributeCostConfig AttributeCost { get; init; } = new();
+
+    /// <summary>Gets the 7-rank timed skill training &amp; multi-scroll configuration (ADR-080).</summary>
+    public SkillTrainingConfig SkillTraining { get; init; } = new();
 
     /// <summary>Gets the stat caps.</summary>
     public StatCapsConfig Caps { get; init; } = new();
@@ -123,7 +130,9 @@ public sealed class ProgressionConfig
     public ushort GetUnspentStatPoints(int level, CharacterProgressionState state)
     {
         ArgumentNullException.ThrowIfNull(state);
-        return (ushort)Math.Max(0, this.GetTotalStatPoints(level) - state.GetTotalSpentAttributePoints());
+        ulong total = this.GetTotalStatPoints(level);
+        ulong spent = state.GetTotalSpentAttributePoints();
+        return spent >= total ? (ushort)0 : (ushort)Math.Min(ushort.MaxValue, total - spent);
     }
 
     /// <summary>Gets whether <paramref name="state"/> spent more points than <paramref name="level"/> grants (e.g. after a config change).</summary>
@@ -134,6 +143,160 @@ public sealed class ProgressionConfig
     {
         ArgumentNullException.ThrowIfNull(state);
         return state.GetTotalSpentAttributePoints() > this.GetTotalStatPoints(level);
+    }
+
+    /// <summary>Returns the cumulative combat Power (SM) threshold corresponding to monster <paramref name="stage"/> (<c>1..65535</c>).</summary>
+    public ulong GetStagePowerThreshold(int stage)
+    {
+        if (stage <= 1 || _cumulativeStagePower.Length <= 1)
+        {
+            return 100UL;
+        }
+
+        if (stage <= this.MaxLevel)
+        {
+            return _cumulativeStagePower[stage];
+        }
+
+        double baseMax = _cumulativeStagePower[this.MaxLevel];
+        double scaled = baseMax * Math.Pow(1.045, stage - this.MaxLevel);
+        return scaled >= ulong.MaxValue ? ulong.MaxValue : (ulong)Math.Round(scaled);
+    }
+
+    /// <summary>Maps cumulative combat <paramref name="power"/> (SM) to an equivalent monster stage for anti-farm and loot scaling (ADR-080).</summary>
+    public int GetEquivalentStage(ulong power)
+    {
+        if (_cumulativeStagePower.Length <= 1 || power <= _cumulativeStagePower[1])
+        {
+            return 1;
+        }
+
+        ulong capPower = _cumulativeStagePower[this.MaxLevel];
+        if (power <= capPower)
+        {
+            int idx = Array.BinarySearch(_cumulativeStagePower, 1, this.MaxLevel, power);
+            return idx >= 0 ? idx : Math.Clamp((~idx) - 1, 1, this.MaxLevel);
+        }
+
+        double ratio = power / (double)capPower;
+        double extra = Math.Log(ratio) / Math.Log(1.045);
+        return Math.Clamp(this.MaxLevel + (int)Math.Floor(extra), this.MaxLevel, ushort.MaxValue);
+    }
+
+    /// <summary>Gets the kill reward multiplier for a <paramref name="monsterLevel"/> kill by a player with <paramref name="playerPower"/>.</summary>
+    public float GetLevelDifferenceMultiplier(int monsterLevel, ulong playerPower) =>
+        this.GetLevelDifferenceMultiplier(monsterLevel, this.GetEquivalentStage(playerPower));
+
+    /// <summary>Computes the base SM/TN reward a monster pays, before the stage-difference multiplier (uncapped when MaxXp == 0, ADR-080).</summary>
+    public ulong ComputeBaseKillReward(float monsterMaxHealth, int monsterLevel, bool isElite, bool isNight)
+    {
+        KillExperienceConfig kill = this.Experience.Kill;
+        double raw = (Math.Max(0.0, monsterMaxHealth) * kill.MaxHealthFactor) + (Math.Max(1, monsterLevel) * (double)kill.LevelFactor);
+        double xp = Math.Max(kill.MinXp, raw);
+        if (kill.MaxXp > 0f)
+        {
+            xp = Math.Min(xp, kill.MaxXp);
+        }
+
+        xp *= isElite ? kill.EliteMultiplier : 1.0;
+        xp *= isNight ? kill.NightMultiplier : 1.0;
+        return xp >= ulong.MaxValue ? ulong.MaxValue : (ulong)Math.Round(xp);
+    }
+
+    /// <summary>Computes the ranked SM/TN reward a monster pays, before the stage-difference multiplier (ADR-080).</summary>
+    public ulong ComputeRankedKillReward(float monsterMaxHealth, int monsterLevel, float rankExperienceMultiplier, bool isNight)
+    {
+        ulong baseReward = this.ComputeBaseKillReward(monsterMaxHealth, monsterLevel, isElite: false, isNight);
+        double scaled = baseReward * (double)rankExperienceMultiplier;
+        return scaled >= ulong.MaxValue ? ulong.MaxValue : (ulong)Math.Round(scaled);
+    }
+
+    /// <summary>Scales <paramref name="baseReward"/> by the stage difference between monster and player.</summary>
+    public ulong ScaleKillReward(ulong baseReward, int monsterLevel, int playerStage)
+    {
+        if (baseReward == 0UL)
+        {
+            return 0UL;
+        }
+
+        double scaled = baseReward * (double)this.GetLevelDifferenceMultiplier(monsterLevel, playerStage);
+        if (scaled >= ulong.MaxValue)
+        {
+            return ulong.MaxValue;
+        }
+
+        return Math.Max(1UL, (ulong)Math.Round(scaled));
+    }
+
+    /// <summary>
+    /// Computes incremental SM/TN reward granted by a single damaging hit (or killing blow) from a finite per-monster pool (ADR-080).
+    /// </summary>
+    public ulong ComputeHitReward(
+        ulong totalBaseReward,
+        float monsterMaxHealth,
+        int monsterLevel,
+        int playerStage,
+        float effectiveDamage,
+        bool isKilled,
+        ref ulong grantedBaseReward,
+        ref float pendingBaseFraction)
+    {
+        if (totalBaseReward == 0UL || grantedBaseReward >= totalBaseReward)
+        {
+            return 0UL;
+        }
+
+        ulong remainingBase = totalBaseReward - grantedBaseReward;
+        if (isKilled)
+        {
+            grantedBaseReward = totalBaseReward;
+            pendingBaseFraction = 0f;
+            return this.ScaleKillReward(remainingBase, monsterLevel, playerStage);
+        }
+
+        if (effectiveDamage <= 0f || monsterMaxHealth <= 0f)
+        {
+            return 0UL;
+        }
+
+        float mult = this.GetLevelDifferenceMultiplier(monsterLevel, playerStage);
+        if (mult <= 0f)
+        {
+            return 0UL;
+        }
+
+        double fraction = Math.Clamp(effectiveDamage / (double)monsterMaxHealth, 0.0, 1.0);
+        double accrued = (totalBaseReward * fraction) + pendingBaseFraction;
+        ulong wholeBase = (ulong)Math.Floor(accrued);
+        if (wholeBase > remainingBase)
+        {
+            wholeBase = remainingBase;
+        }
+
+        if (wholeBase == 0UL)
+        {
+            pendingBaseFraction = (float)accrued;
+            return 0UL;
+        }
+
+        ulong minBaseForOne = (ulong)Math.Ceiling(1.0 / mult);
+        double scaledD = wholeBase * (double)mult;
+        ulong scaled = scaledD >= ulong.MaxValue ? ulong.MaxValue : (ulong)Math.Round(scaledD);
+        if (scaled == 0UL)
+        {
+            if (wholeBase < minBaseForOne)
+            {
+                pendingBaseFraction = (float)accrued;
+                return 0UL;
+            }
+
+            scaled = 1UL;
+            wholeBase = minBaseForOne;
+        }
+
+        grantedBaseReward += wholeBase;
+        pendingBaseFraction = (float)Math.Max(0.0, accrued - wholeBase);
+        return scaled;
     }
 
     /// <summary>Gets the kill experience multiplier for a <paramref name="monsterLevel"/> kill by a <paramref name="playerLevel"/> player.</summary>
@@ -162,7 +325,8 @@ public sealed class ProgressionConfig
     public uint ComputeBaseKillExperience(float monsterMaxHealth, int monsterLevel, bool isElite, bool isNight)
     {
         KillExperienceConfig kill = this.Experience.Kill;
-        float xp = Math.Clamp((MathF.Max(0f, monsterMaxHealth) * kill.MaxHealthFactor) + (Math.Max(1, monsterLevel) * kill.LevelFactor), kill.MinXp, kill.MaxXp);
+        float raw = (MathF.Max(0f, monsterMaxHealth) * kill.MaxHealthFactor) + (Math.Max(1, monsterLevel) * kill.LevelFactor);
+        float xp = kill.MaxXp > 0f ? Math.Clamp(raw, kill.MinXp, kill.MaxXp) : MathF.Max(kill.MinXp, raw);
         xp *= isElite ? kill.EliteMultiplier : 1f;
         xp *= isNight ? kill.NightMultiplier : 1f;
         return (uint)MathF.Round(xp);
@@ -294,8 +458,8 @@ public sealed class ProgressionConfig
             for (int i = 0; i < CharacterProgressionState.MaxAttributeSlots; i++)
             {
                 PrimaryAttributeId id = (PrimaryAttributeId)i;
-                ushort points = progression.GetAttribute(id);
-                StatBlock? block = points == 0 ? null : this.Attributes.Get(id);
+                uint points = progression.GetAttribute(id);
+                StatBlock? block = points == 0U ? null : this.Attributes.Get(id);
                 if (block is not null)
                 {
                     acc.Add(block, points);
@@ -432,7 +596,7 @@ public sealed class ProgressionConfig
         LevelDifferenceConfig diff = kill.LevelDifference;
         if (!(kill.MaxHealthFactor >= 0f && kill.MaxHealthFactor <= 100f) ||
             !(kill.LevelFactor >= 0f && kill.LevelFactor <= 10_000f) ||
-            !(kill.MinXp >= 0f && kill.MinXp <= kill.MaxXp && kill.MaxXp <= 1_000_000f) ||
+            !(kill.MinXp >= 0f && (kill.MaxXp == 0f || (kill.MinXp <= kill.MaxXp && kill.MaxXp <= 1_000_000_000f))) ||
             !(kill.EliteMultiplier >= 1f && kill.EliteMultiplier <= 100f) ||
             !(kill.NightMultiplier >= 1f && kill.NightMultiplier <= 10f))
         {
@@ -484,11 +648,12 @@ public sealed class ProgressionConfig
             throw new InvalidDataException("progression.json baseStats needs maxHealth >= 1 and attack, spellPower, critDamage, attackSpeed, moveSpeed >= 1.");
         }
 
-        this.Attributes.Vitality.ValidateGrowth("attributes.vitality");
-        this.Attributes.Wisdom.ValidateGrowth("attributes.wisdom");
-        this.Attributes.Power.ValidateGrowth("attributes.power");
-        this.Attributes.Agility.ValidateGrowth("attributes.agility");
-        this.Attributes.Dexterity.ValidateGrowth("attributes.dexterity");
+        this.Attributes.MaxHealth.ValidateGrowth("attributes.maxHealth");
+        this.Attributes.MaxMana.ValidateGrowth("attributes.maxMana");
+        this.Attributes.Attack.ValidateGrowth("attributes.attack");
+        this.Attributes.SpellPower.ValidateGrowth("attributes.spellPower");
+        this.Attributes.Defense.ValidateGrowth("attributes.defense");
+        this.Attributes.MagicResist.ValidateGrowth("attributes.magicResist");
 
         StatCapsConfig c = this.Caps;
         if (!(c.CritChance > 0f && c.CritChance <= 1f) ||
@@ -550,8 +715,16 @@ public sealed class ProgressionConfig
             total[lv] = (ushort)running;
         }
 
+        ulong[] stagePower = new ulong[this.MaxLevel + 1];
+        stagePower[1] = 100UL;
+        for (int lv = 2; lv <= this.MaxLevel; lv++)
+        {
+            stagePower[lv] = stagePower[lv - 1] + xp[lv - 1];
+        }
+
         _xpToNext = xp;
         _totalStatPoints = total;
+        _cumulativeStagePower = stagePower;
     }
 
     private int PointsForBracket(int level)

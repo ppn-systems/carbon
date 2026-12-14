@@ -354,7 +354,7 @@ public sealed class WorldDirectory : IAuthoritativeWorld, IWorldZoneTransferServ
         if (outcome.Status == OpStatus.Ok)
         {
             _connectionWorld[connectionId] = target.WorldId;
-            this.Presence?.OnPlayerEntered(connectionId, character.Id, character.Name, outcome.PlayerNetworkId, outcome.Level, outcome.ClassId);
+            this.Presence?.OnPlayerEntered(connectionId, character.Id, character.Name, outcome.PlayerNetworkId, outcome.Power, outcome.ClassId);
         }
 
         return outcome;
@@ -635,7 +635,7 @@ public sealed class WorldDirectory : IAuthoritativeWorld, IWorldZoneTransferServ
         }
 
         _connectionWorld[connectionId] = target.WorldId;
-        this.Presence?.OnPlayerEntered(connectionId, nextRecord.Id, nextRecord.Name, entered.PlayerNetworkId, entered.Level, entered.ClassId);
+        this.Presence?.OnPlayerEntered(connectionId, nextRecord.Id, nextRecord.Name, entered.PlayerNetworkId, entered.Power, entered.ClassId);
         try
         {
             await source.FlushTransferredPlayerAsync(nextRecord, ct).ConfigureAwait(false);
@@ -693,8 +693,12 @@ public sealed class WorldDirectory : IAuthoritativeWorld, IWorldZoneTransferServ
         this.ResolveForConnection(connectionId).EnqueuePickupLoot(connectionId, lootNetworkId);
 
     /// <inheritdoc/>
-    public ValueTask<WorldMutationOutcome> SubmitAllocateCharacterPointAsync(ulong connectionId, PointAllocationKind kind, ushort targetId, byte amount = 1) =>
+    public ValueTask<WorldMutationOutcome> SubmitAllocateCharacterPointAsync(ulong connectionId, PointAllocationKind kind, ushort targetId, ushort amount = 1) =>
         this.ResolveForConnection(connectionId).SubmitAllocateCharacterPointAsync(connectionId, kind, targetId, amount);
+
+    /// <inheritdoc/>
+    public ValueTask<WorldMutationOutcome> SubmitSkillTrainingAsync(ulong connectionId, ulong npcNetworkId, ushort skillId, Carbon.Contracts.Entities.SkillTrainingOp operation) =>
+        this.ResolveForConnection(connectionId).SubmitSkillTrainingAsync(connectionId, npcNetworkId, skillId, operation);
 
     /// <inheritdoc/>
     public ValueTask<WorldMutationOutcome> SubmitEquipSkillAsync(ulong connectionId, byte slotIndex, ushort skillId) =>

@@ -59,10 +59,10 @@ internal static class TimeToLevelSimulation
     /// <summary>Fraction of play time spent fighting (the rest: selling, crafting, repairs, inventory, travel).</summary>
     public const float PlayEfficiency = 0.6f;
 
-    public static readonly SimulatedBuild Balanced = new("balanced", 0.25f, 0f, 0.35f, 0.15f, 0.25f);
-    public static readonly SimulatedBuild Tank = new("tank", 0.6f, 0f, 0.3f, 0f, 0.1f);
-    public static readonly SimulatedBuild GlassCannon = new("glass cannon", 0.12f, 0f, 0.53f, 0f, 0.35f);
-    public static readonly SimulatedBuild Skirmisher = new("skirmisher", 0.2f, 0f, 0.3f, 0.4f, 0.1f);
+    public static readonly SimulatedBuild Balanced = new("balanced", 0.35f, 0f, 0.45f, 0.20f, 0f);
+    public static readonly SimulatedBuild Tank = new("tank", 0.50f, 0f, 0.25f, 0.25f, 0f);
+    public static readonly SimulatedBuild GlassCannon = new("glass cannon", 0.15f, 0f, 0.75f, 0.10f, 0f);
+    public static readonly SimulatedBuild Skirmisher = new("skirmisher", 0.25f, 0f, 0.50f, 0.25f, 0f);
 
     private static readonly Lazy<SimulationData> s_data = new(SimulationData.Load);
 
@@ -175,11 +175,11 @@ internal static class TimeToLevelSimulation
     private static CharacterProgressionState Allocate(int points, SimulatedBuild build)
     {
         CharacterProgressionState state = new();
-        state.SetAttribute(PrimaryAttributeId.Vitality, (ushort)(points * build.Vitality));
-        state.SetAttribute(PrimaryAttributeId.Wisdom, (ushort)(points * build.Wisdom));
-        state.SetAttribute(PrimaryAttributeId.Power, (ushort)(points * build.Power));
-        state.SetAttribute(PrimaryAttributeId.Agility, (ushort)(points * build.Agility));
-        state.SetAttribute(PrimaryAttributeId.Dexterity, (ushort)(points * build.Dexterity));
+        state.SetAttribute(PrimaryAttributeId.MaxHealth, (uint)Math.Max(0, points * build.Vitality));
+        state.SetAttribute(PrimaryAttributeId.MaxMana, (uint)Math.Max(0, points * build.Wisdom));
+        state.SetAttribute(PrimaryAttributeId.Attack, (uint)Math.Max(0, points * (build.Power + (build.Dexterity * 0.5f))));
+        state.SetAttribute(PrimaryAttributeId.Defense, (uint)Math.Max(0, points * build.Agility));
+        state.SetAttribute(PrimaryAttributeId.SpellPower, (uint)Math.Max(0, points * (build.Dexterity * 0.5f)));
         return state;
     }
 

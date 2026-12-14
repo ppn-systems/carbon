@@ -310,7 +310,7 @@ public sealed partial class MultiplayerSession
             roster.Add(new CharacterRosterEntry(
                 item.CharacterId,
                 item.Name,
-                item.Level,
+                item.Power,
                 item.ZoneTier,
                 item.PositionX,
                 item.PositionY,

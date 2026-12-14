@@ -62,17 +62,17 @@ public sealed class CharacterLookTests : IDisposable
     }
 
     [Fact]
-    public async Task SaveBatch_ProgressedCharacter_UpdatesLevelAndAppearance()
+    public async Task SaveBatch_ProgressedCharacter_UpdatesPowerAndAppearance()
     {
         CharacterLook look = new(1, 0, [1, 3, 0, 2]);
         CharacterRecord hero = Character(await this.AccountAsync("keeper").ConfigureAwait(true), "Keeper", look);
         (await _characters.TryCreateAsync(hero).ConfigureAwait(true)).Should().BeTrue();
 
         CharacterLook updatedLook = new(1, 0, [0, 2, 1, 0]);
-        await _characters.SaveBatchAsync([hero with { Level = 9, Look = updatedLook }]).ConfigureAwait(true);
+        await _characters.SaveBatchAsync([hero with { Power = 9_000UL, Look = updatedLook }]).ConfigureAwait(true);
 
         CharacterRecord stored = (await _characters.FindByIdAsync(hero.Id).ConfigureAwait(true))!;
-        stored.Level.Should().Be(9);
+        stored.Power.Should().Be(9_000UL);
         stored.Look.Should().Be(updatedLook, "SaveBatch persists appearance changes for title-screen skin sync (ADR-074)");
     }
 

@@ -291,13 +291,10 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
     public float LocalPlayerMaxHealth => _local.MaxHealth;
 
     /// <inheritdoc/>
-    public ushort LocalPlayerLevel => _local.Level;
+    public ulong LocalPlayerPower => _local.Power;
 
     /// <inheritdoc/>
-    public uint LocalPlayerExperience => _local.Experience;
-
-    /// <inheritdoc/>
-    public uint LocalPlayerXpToNext => _local.XpToNext;
+    public ulong LocalPlayerPotential => _local.Potential;
 
     /// <inheritdoc/>
     public float LocalPlayerMana => _local.Mana;
@@ -399,13 +396,16 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
     }
 
     /// <inheritdoc/>
-    public ushort LocalUnspentStatPoints => _local.UnspentStatPoints;
+    public ushort LocalTrainingSkillId => _local.TrainingSkillId;
 
     /// <inheritdoc/>
-    public ushort LocalUnspentSkillPoints => _local.UnspentSkillPoints;
+    public byte LocalTrainingTargetRank => _local.TrainingTargetRank;
 
     /// <inheritdoc/>
-    public ushort GetAttributePoints(PrimaryAttributeId attribute)
+    public long LocalTrainingFinishUtcMs => _local.TrainingFinishUtcMs;
+
+    /// <inheritdoc/>
+    public uint GetAttributePoints(PrimaryAttributeId attribute)
     {
         lock (_world.Gate)
         {
@@ -743,7 +743,8 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
             s.SpawnAgeSeconds,
             s.WeaponEnchantLines,
             s.ArmorFx,
-            s.VisualEffects);
+            s.VisualEffects,
+            s.Power);
     }
 
     /// <inheritdoc/>
@@ -1166,7 +1167,7 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
             DerivedCharacterStats stats = CharacterStatCalculator.Compute(
                 _items.Rules,
                 progression,
-                _local.Level,
+                ushort.MaxValue,
                 _inventory,
                 _selectedSlot,
                 _local.Progression,

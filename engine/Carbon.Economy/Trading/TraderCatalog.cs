@@ -7,6 +7,7 @@ using System.Collections.ObjectModel;
 using System.IO;
 using System.Text.Json;
 using Carbon.Economy.Config;
+using Carbon.Economy.Currency;
 using Carbon.Items.Catalog;
 using Carbon.Items.Definitions;
 
@@ -101,6 +102,18 @@ public sealed class TraderCatalog
         int buyRatioPercent = p.TryGetProperty("buyRatioPercent", out JsonElement br)
             ? br.GetInt32()
             : config.Vendor.SellRatioPercent;
+        CurrencyKind currency = CurrencyKind.Gold;
+        if (p.TryGetProperty("currency", out JsonElement currEl))
+        {
+            string currRaw = currEl.GetString() ?? string.Empty;
+            currency = currRaw.ToLowerInvariant() switch
+            {
+                "gold" => CurrencyKind.Gold,
+                "diamond" => CurrencyKind.Diamond,
+                _ => throw Fail($"profile '{id}' has unknown currency '{currRaw}'."),
+            };
+        }
+
         if (slots is < 1 or > MaxSlots)
         {
             throw Fail($"profile '{id}' slots must be 1..{MaxSlots}.");
@@ -111,9 +124,10 @@ public sealed class TraderCatalog
             throw Fail($"profile '{id}' priceVariancePercent must be 0..{maxVariance}.");
         }
 
-        if (buyRatioPercent < 1 || buyRatioPercent >= config.Vendor.BuyMarkupPercent)
+        int minBuyRatio = currency == CurrencyKind.Diamond ? 0 : 1;
+        if (buyRatioPercent < minBuyRatio || buyRatioPercent >= config.Vendor.BuyMarkupPercent)
         {
-            throw Fail($"profile '{id}' buyRatioPercent must be within 1..{config.Vendor.BuyMarkupPercent - 1}.");
+            throw Fail($"profile '{id}' buyRatioPercent must be within {minBuyRatio}..{config.Vendor.BuyMarkupPercent - 1}.");
         }
 
         if (restockMinutes is < 1 or > 7 * 24 * 60 || jitterMinutes < 0 || jitterMinutes >= restockMinutes)
@@ -187,6 +201,7 @@ public sealed class TraderCatalog
             RestockJitterSeconds = jitterMinutes * 60,
             Entries = entries.AsReadOnly(),
             BuyRatioPercent = buyRatioPercent,
+            Currency = currency,
             AcceptCategories = acceptCategories,
             AcceptTags = acceptTags,
             ExcludeTags = excludeTags,

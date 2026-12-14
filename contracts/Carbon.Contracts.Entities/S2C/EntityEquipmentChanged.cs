@@ -45,9 +45,9 @@ public sealed partial class EntityEquipmentChanged : PacketBase<EntityEquipmentC
     [SerializeOrder(6)]
     public byte WeaponUpgradeLevel { get; set; }
 
-    /// <summary>Current character level.</summary>
+    /// <summary>Current permanent combat Power (SM, ADR-080).</summary>
     [SerializeOrder(7)]
-    public ushort Level { get; set; } = 1;
+    public ulong Power { get; set; }
 
     /// <summary>Updated derived maximum health points (0 when unchanged).</summary>
     [SerializeOrder(8)]

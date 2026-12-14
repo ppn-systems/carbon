@@ -90,7 +90,7 @@ internal sealed class WorldSoundProbe
             Action = session.CurrentAction,
             ConsumableIsDrink = IsDrink(session, session.CurrentAction.EquippedItemId),
             Dead = session.LocalDeath is not null,
-            Level = session.LocalPlayerLevel,
+            Level = 1,
             Gold = session.LocalPlayerGold,
             Diamonds = session.LocalPlayerDiamonds,
             BagItemCount = bagCount,

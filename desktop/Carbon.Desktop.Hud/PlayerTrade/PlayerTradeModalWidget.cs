@@ -111,7 +111,7 @@ internal sealed class PlayerTradeModalWidget
         if (hasHover && mouse.HasValue)
         {
             // The shared tooltip (ADR-059 trade shows the same item card as the bag): its panel, then its text.
-            _ = _tooltip.Update(world.Items, hoveredIndex, in hovered, world.LocalPlayerLevel, world.Foods);
+            _ = _tooltip.Update(world.Items, hoveredIndex, in hovered, ushort.MaxValue, world.Foods);
             if (_tooltip.Lines.Count > 0)
             {
                 RectangleF tip = TooltipRenderer.Place(_tooltip.Lines, fonts, mouse.Value, viewportWidth, viewportHeight);

@@ -387,6 +387,13 @@ public sealed class WorldGameplayScene : GameScene
         {
             _bountyBoard?.HandleWindowInput(in input, context.WindowWidth, context.WindowHeight);
         }
+        else if (_hudState.ShowSkillMasterModal)
+        {
+            if (input.LeftClickPressed)
+            {
+                _ = _hudRenderer?.Input.HandleSkillMasterClick(_session, _session, _session.Trading, input.MouseScreenPosition, context.WindowWidth, context.WindowHeight);
+            }
+        }
         else if (_hudState.ShowCodexModal)
         {
             _ = _hudRenderer?.Input.HandleCodexClick(_session, input.MouseScreenPosition, input.LeftClickPressed, context.WindowWidth, context.WindowHeight);

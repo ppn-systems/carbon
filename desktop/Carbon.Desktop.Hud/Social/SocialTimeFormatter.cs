@@ -20,13 +20,13 @@ internal static class SocialTimeFormatter
         HeroArchetypeClass.None or _ => GameText.Get("social.class.unknown"),
     };
 
-    public static string LevelAndClass(ushort level, byte classId)
+    public static string LevelAndClass(ulong power, byte classId)
     {
-        string lv = GameText.Format("social.level_short", new TextArg("level", level));
+        string pw = GameText.Format("hud.power_short", new TextArg("power", Carbon.Desktop.Abstractions.Formatting.PowerNumberFormatter.FormatCompact(power)));
         HeroArchetypeClass archetype = (HeroArchetypeClass)classId;
         return archetype is HeroArchetypeClass.Vanguard or HeroArchetypeClass.Ranger or HeroArchetypeClass.Arcanist
-            ? $"{lv} · {ClassName(classId)}"
-            : lv;
+            ? $"{pw} · {ClassName(classId)}"
+            : pw;
     }
 
     public static string RankName(GuildRank rank) => rank switch

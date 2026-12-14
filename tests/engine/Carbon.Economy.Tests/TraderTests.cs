@@ -45,11 +45,12 @@ public sealed class TraderTests
         smith.BuyRatioPercent.Should().Be(30);
         merchant.BuyRatioPercent.Should().Be(35);
         general.BuyRatioPercent.Should().Be(30);
-        scrollMerchant.BuyRatioPercent.Should().Be(35);
+        scrollMerchant.BuyRatioPercent.Should().Be(0);
+        scrollMerchant.Currency.Should().Be(CurrencyKind.Diamond);
 
         foreach (TraderProfile profile in Catalog.Profiles)
         {
-            profile.Slots.Should().BeLessThanOrEqualTo(9);
+            profile.Slots.Should().BeLessThanOrEqualTo(TraderCatalog.MaxSlots);
             profile.Entries.Should().NotBeEmpty();
         }
     }

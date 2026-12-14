@@ -64,7 +64,7 @@ internal sealed class WorldBountyCoordinator : IWorldBountyService
     private readonly PlayerTradeService _playerTrade;
     private readonly OutboundTickBuffer _outbound;
     private readonly Action<PlayerState, bool> _markCharacterDirtyLocked;
-    private readonly Action<PlayerState, uint> _grantExperienceLocked;
+    private readonly Action<PlayerState, ulong> _grantExperienceLocked;
     private readonly Action<Vector2, ItemSlot> _spawnGroundLootLocked;
     private readonly ILogger _logger;
 
@@ -92,7 +92,7 @@ internal sealed class WorldBountyCoordinator : IWorldBountyService
         PlayerTradeService playerTrade,
         OutboundTickBuffer outbound,
         Action<PlayerState, bool> markCharacterDirtyLocked,
-        Action<PlayerState, uint> grantExperienceLocked,
+        Action<PlayerState, ulong> grantExperienceLocked,
         Action<Vector2, ItemSlot> spawnGroundLootLocked,
         ILogger logger,
         BountyService? bounties = null)
@@ -313,9 +313,10 @@ internal sealed class WorldBountyCoordinator : IWorldBountyService
                     this.GrantBountyRewardsLocked(
                         state,
                         template.RewardGold,
-                        template.RewardXp,
+                        template.RewardPotential,
                         template.RewardItemId,
-                        template.RewardItemCount);
+                        template.RewardItemCount,
+                        template.RewardDiamonds);
                     shouldFlush = true;
                     break;
 
@@ -809,9 +810,10 @@ internal sealed class WorldBountyCoordinator : IWorldBountyService
                 t.RequiredCount,
                 progress,
                 t.RewardGold,
-                t.RewardXp,
+                t.RewardPotential,
                 t.RewardItemId,
-                t.RewardItemCount);
+                t.RewardItemCount,
+                t.RewardDiamonds);
         }
 
         return entries;
@@ -906,16 +908,27 @@ internal sealed class WorldBountyCoordinator : IWorldBountyService
     private void GrantBountyRewardsLocked(
         PlayerState state,
         int gold,
-        int xp,
+        ulong potential,
         ushort rewardItemId,
-        ushort rewardItemCount)
+        ushort rewardItemCount,
+        int diamonds = 0)
     {
         ulong connectionId = state.Session.ConnectionId;
         ulong tick = _currentTick();
 
+        bool walletChanged = false;
         if (gold > 0)
         {
-            _ = state.Wallet.TryCredit(CurrencyKind.Gold, gold, CurrencyReason.QuestReward, tick);
+            walletChanged |= state.Wallet.TryCredit(CurrencyKind.Gold, gold, CurrencyReason.QuestReward, tick).IsOk;
+        }
+
+        if (diamonds > 0)
+        {
+            walletChanged |= state.Wallet.TryCredit(CurrencyKind.Diamond, diamonds, CurrencyReason.QuestReward, tick).IsOk;
+        }
+
+        if (walletChanged)
+        {
             _outbound.Pending.WalletSyncs.Add(new OutboundWalletSync(
                 connectionId,
                 state.Wallet.Gold,
@@ -923,9 +936,9 @@ internal sealed class WorldBountyCoordinator : IWorldBountyService
                 state.Wallet.Sequence));
         }
 
-        if (xp > 0)
+        if (potential > 0UL)
         {
-            _grantExperienceLocked(state, (uint)xp);
+            _grantExperienceLocked(state, potential);
         }
 
         ItemRules rules = _itemRules();
@@ -949,7 +962,7 @@ internal sealed class WorldBountyCoordinator : IWorldBountyService
         this.QueueSimpleNoticeLocked(
             connectionId,
             SystemNoticeKind.BountyClaimed,
-            [gold.ToString(CultureInfo.InvariantCulture), xp.ToString(CultureInfo.InvariantCulture)]);
+            [gold.ToString(CultureInfo.InvariantCulture), potential.ToString(CultureInfo.InvariantCulture)]);
         _markCharacterDirtyLocked(state, true);
     }
 

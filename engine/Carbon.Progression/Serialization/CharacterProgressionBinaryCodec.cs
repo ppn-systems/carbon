@@ -10,12 +10,13 @@ namespace Carbon.Progression.Serialization;
 
 /// <summary>
 /// Compact little-endian binary serializer for <see cref="CharacterProgressionState"/> payloads stored
-/// in DB blobs and wire sync frames. Uses explicit fixed-width framing compatible with Native AOT.
+/// in DB blobs and wire sync frames (ADR-080: FormatVersion 2 stores 32-bit attribute steps and timed skill training).
+/// Uses explicit fixed-width framing compatible with Native AOT.
 /// </summary>
 public static class CharacterProgressionBinaryCodec
 {
-    private const byte FormatVersion = 1;
-    private const int HeaderBytes = 12; // Version(1) + UnlockedSkillMask(8) + AttrCount(1) + SkillCount(2)
+    private const byte FormatVersion = 2;
+    private const int HeaderBytes = 23; // Version(1) + UnlockedSkillMask(8) + AttrCount(1) + SkillCount(2) + TrainingSkillId(2) + TrainingTargetRank(1) + TrainingFinishUtcMs(8)
 
     /// <summary>Serializes <paramref name="state"/> into a compact little-endian byte payload.</summary>
     public static byte[] Serialize(CharacterProgressionState state)
@@ -25,13 +26,12 @@ public static class CharacterProgressionBinaryCodec
         int attrCount = 0;
         for (int i = 0; i < CharacterProgressionState.MaxAttributeSlots; i++)
         {
-            if (state.GetAttribute((PrimaryAttributeId)i) > 0)
+            if (state.GetAttribute((PrimaryAttributeId)i) > 0U)
             {
                 attrCount++;
             }
         }
 
-        // Same filter and order as CharacterProgressionState.CopyLearnedSkills, without the intermediate list.
         int skillCount = 0;
         foreach (KeyValuePair<ushort, byte> kvp in state.SkillRanks)
         {
@@ -42,7 +42,7 @@ public static class CharacterProgressionBinaryCodec
         }
 
         int equippedCount = CharacterProgressionState.MaxEquippedSkillSlots;
-        int totalBytes = HeaderBytes + (attrCount * 3) + (skillCount * 3) + 1 + (equippedCount * 2);
+        int totalBytes = HeaderBytes + (attrCount * 5) + (skillCount * 3) + 1 + (equippedCount * 2);
         byte[] buffer = new byte[totalBytes];
         Span<byte> span = buffer;
 
@@ -50,19 +50,22 @@ public static class CharacterProgressionBinaryCodec
         BinaryPrimitives.WriteUInt64LittleEndian(span.Slice(1, 8), (ulong)state.UnlockedSkillMask);
         span[9] = (byte)attrCount;
         BinaryPrimitives.WriteUInt16LittleEndian(span.Slice(10, 2), (ushort)skillCount);
+        BinaryPrimitives.WriteUInt16LittleEndian(span.Slice(12, 2), state.TrainingSkillId);
+        span[14] = state.TrainingTargetRank;
+        BinaryPrimitives.WriteInt64LittleEndian(span.Slice(15, 8), state.TrainingFinishUtcMs);
 
         int offset = HeaderBytes;
         for (int i = 0; i < CharacterProgressionState.MaxAttributeSlots; i++)
         {
-            ushort pts = state.GetAttribute((PrimaryAttributeId)i);
-            if (pts == 0)
+            uint pts = state.GetAttribute((PrimaryAttributeId)i);
+            if (pts == 0U)
             {
                 continue;
             }
 
             span[offset] = (byte)i;
-            BinaryPrimitives.WriteUInt16LittleEndian(span.Slice(offset + 1, 2), pts);
-            offset += 3;
+            BinaryPrimitives.WriteUInt32LittleEndian(span.Slice(offset + 1, 4), pts);
+            offset += 5;
         }
 
         foreach (KeyValuePair<ushort, byte> kvp in state.SkillRanks)
@@ -89,10 +92,8 @@ public static class CharacterProgressionBinaryCodec
 
     /// <summary>
     /// Returns the serialized payload of <paramref name="state"/>, reusing the array built for the previous call while
-    /// <see cref="CharacterProgressionState.Revision"/> is unchanged. For the periodic stats sync, which would otherwise
-    /// re-serialize an unchanged state for every player every few ticks.
+    /// <see cref="CharacterProgressionState.Revision"/> is unchanged.
     /// </summary>
-    /// <remarks>The returned array is shared between calls: treat it as read-only. Use <see cref="Serialize"/> for a private copy.</remarks>
     public static byte[] GetOrSerializeShared(CharacterProgressionState state)
     {
         ArgumentNullException.ThrowIfNull(state);
@@ -132,20 +133,25 @@ public static class CharacterProgressionBinaryCodec
         ulong maskRaw = BinaryPrimitives.ReadUInt64LittleEndian(data.Slice(1, 8));
         int attrCount = data[9];
         int skillCount = BinaryPrimitives.ReadUInt16LittleEndian(data.Slice(10, 2));
-        int expectedLength = HeaderBytes + (attrCount * 3) + (skillCount * 3);
+        ushort trainSkill = BinaryPrimitives.ReadUInt16LittleEndian(data.Slice(12, 2));
+        byte trainRank = data[14];
+        long trainFinish = BinaryPrimitives.ReadInt64LittleEndian(data.Slice(15, 8));
+
+        int expectedLength = HeaderBytes + (attrCount * 5) + (skillCount * 3);
         if (data.Length < expectedLength)
         {
             return false;
         }
 
         target.SetUnlockedSkillMask((CharacterSkillMask)maskRaw);
+        target.SetTraining(trainSkill, trainRank, trainFinish);
 
         int offset = HeaderBytes;
         for (int i = 0; i < attrCount; i++)
         {
             PrimaryAttributeId attrId = (PrimaryAttributeId)data[offset];
-            ushort pts = BinaryPrimitives.ReadUInt16LittleEndian(data.Slice(offset + 1, 2));
-            offset += 3;
+            uint pts = BinaryPrimitives.ReadUInt32LittleEndian(data.Slice(offset + 1, 4));
+            offset += 5;
             target.SetAttribute(attrId, pts);
         }
 

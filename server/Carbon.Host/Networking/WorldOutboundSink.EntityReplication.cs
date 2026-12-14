@@ -94,14 +94,14 @@ internal sealed partial class WorldOutboundSink
         ushort feetId,
         ushort weaponId,
         byte weaponUpgrade,
-        ushort level,
+        ulong power,
         float maxHealth = 0f,
         byte weaponEnchantLines = 0,
         ArmorVfxSnapshot armorFx = default)
     {
         if (this.TryCollectStreamTargets(recipientConnectionIds, out List<IConnection>? targets))
         {
-            _ = DispatchEquipmentChangedAsync(targets!, entityNetworkId, headId, chestId, legsId, feetId, weaponId, weaponUpgrade, level, maxHealth, weaponEnchantLines, armorFx, _logger);
+            _ = DispatchEquipmentChangedAsync(targets!, entityNetworkId, headId, chestId, legsId, feetId, weaponId, weaponUpgrade, power, maxHealth, weaponEnchantLines, armorFx, _logger);
         }
     }
 
@@ -140,7 +140,7 @@ internal sealed partial class WorldOutboundSink
         ushort feetId,
         ushort weaponId,
         byte weaponUpgrade,
-        ushort level,
+        ulong power,
         float maxHealth,
         byte weaponEnchantLines,
         ArmorVfxSnapshot armorFx,
@@ -157,7 +157,7 @@ internal sealed partial class WorldOutboundSink
             pkt.EquippedFeetId = feetId;
             pkt.EquippedWeaponId = weaponId;
             pkt.WeaponUpgradeLevel = weaponUpgrade;
-            pkt.Level = level;
+            pkt.Power = power;
             pkt.MaxHealth = maxHealth;
             pkt.WeaponEnchantLines = weaponEnchantLines;
             FillArmorFx(pkt, in armorFx);
@@ -212,6 +212,7 @@ internal sealed partial class WorldOutboundSink
             ArmorVfxSnapshot spawnFx = spawn.ArmorFx;
             FillArmorFx(pkt, in spawnFx);
             pkt.VisualEffects = spawn.VisualEffects;
+            pkt.Power = spawn.Power;
 
             await SendStreamAsync(connection, pkt).ConfigureAwait(false);
         }

@@ -228,7 +228,7 @@ internal sealed class CodexCompendiumPage
 
         float maxDur = world.Items.Rules.Items.TryGet(selItem.Id, out ItemArchetype? arch) && arch is not null ? arch.MaxDurability : 0f;
         ItemSlot syntheticSlot = new(selItem.Id, 1, Durability: maxDur);
-        ItemTooltipBuilder.Build(world.Items, in syntheticSlot, slotIndex: 0, Math.Max((ushort)1, world.LocalPlayerLevel), _detailLines, world.Foods);
+        ItemTooltipBuilder.Build(world.Items, in syntheticSlot, slotIndex: 0, ushort.MaxValue, _detailLines, world.Foods);
 
         if (_detailLines.Count > 0)
         {

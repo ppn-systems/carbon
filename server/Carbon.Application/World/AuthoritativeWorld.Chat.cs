@@ -128,7 +128,8 @@ public sealed partial class AuthoritativeWorld : INearbyPlayerQuery, IDiamondFee
     {
         int offset = _outbound.Pending.Recipients.Count;
         _outbound.Pending.Recipients.Add(state.Session.ConnectionId);
-        string[] args = state.Level < CachedLevelArgs ? s_levelArgs[state.Level] : [state.Level.ToString(CultureInfo.InvariantCulture)];
+        int stage = _progressionService.Config.GetEquivalentStage(state.Power);
+        string[] args = stage < CachedLevelArgs ? s_levelArgs[stage] : [stage.ToString(CultureInfo.InvariantCulture)];
         _outbound.Pending.SystemNotices.Add(new OutboundSystemNotice(offset, 1, SystemNoticeKind.LevelUp, args, _currentTick));
     }
 

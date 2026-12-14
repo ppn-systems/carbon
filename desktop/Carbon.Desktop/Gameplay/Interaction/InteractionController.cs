@@ -87,8 +87,9 @@ internal sealed class InteractionController(IWorldSession session)
     /// <summary>Acts on <see cref="Current"/>.</summary>
     /// <param name="openForge">Opens the forge window (the scene owns it).</param>
     /// <param name="openBountyBoard">Optional callback opening the bounty board modal at <c>(tileX, tileY)</c>.</param>
+    /// <param name="openSkillMaster">Optional callback opening the Skill Master training modal for the target NPC network ID.</param>
     /// <returns><see langword="true"/> when a request was sent or a window opened.</returns>
-    public bool TryInteract(Func<bool> openForge, Func<int, int, bool>? openBountyBoard = null)
+    public bool TryInteract(Func<bool> openForge, Func<int, int, bool>? openBountyBoard = null, Func<ulong, bool>? openSkillMaster = null)
     {
         ArgumentNullException.ThrowIfNull(openForge);
         InteractionTarget target = this.Current;
@@ -96,6 +97,7 @@ internal sealed class InteractionController(IWorldSession session)
         {
             InteractionKind.PickUp => _session.TryPickupLoot(target.NetworkId),
             InteractionKind.Trade => _session.Trading.TryOpen(target.NetworkId),
+            InteractionKind.SkillMaster => openSkillMaster is not null && openSkillMaster(target.NetworkId),
             InteractionKind.OpenDoor or InteractionKind.CloseDoor => _session.TryToggleDoor(target.TileX, target.TileY),
             InteractionKind.Forge => openForge(),
             InteractionKind.Portal => this.TriggerPortalInteract(target.TileX, target.TileY),
@@ -232,7 +234,8 @@ internal sealed class InteractionController(IWorldSession session)
 
         // A trading blacksmith trades on E (its forge stays on U); a forge artisan who does not trade opens the forge.
         NpcCapabilities caps = _session.GetNpcCapabilities(e.ArchetypeId);
-        return (caps & NpcCapabilities.Trader) != 0 ? (InteractionKind.Trade, TalkRadius)
+        return (caps & NpcCapabilities.SkillMaster) != 0 ? (InteractionKind.SkillMaster, TalkRadius)
+            : (caps & NpcCapabilities.Trader) != 0 ? (InteractionKind.Trade, TalkRadius)
             : (caps & NpcCapabilities.ForgeArtisan) != 0 ? (InteractionKind.Forge, ForgeRadius)
             : (InteractionKind.None, 0f);
     }

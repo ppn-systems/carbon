@@ -12,13 +12,13 @@ namespace Carbon.Abstractions.Social;
 /// <param name="MemberRanks">Members' ranks at the same index.</param>
 /// <param name="MemberOnline">1 per online member at the same index.</param>
 /// <param name="CreateCostGold">Gold it costs to found a guild.</param>
-/// <param name="MemberLevels">Members' character levels at the same index.</param>
+/// <param name="MemberPowers">Members' character powers at the same index.</param>
 /// <param name="MemberClassIds">Members' class id bytes at the same index.</param>
 /// <param name="MemberLastOnlineUnixSeconds">Last online timestamp in Unix seconds per member, or <c>0</c>.</param>
 /// <param name="CreatedUnixSeconds">Unix timestamp in seconds when the guild was founded, or <c>0</c>.</param>
 /// <param name="Notice">Guild notice / MOTD text.</param>
 /// <param name="LeaderboardRank">1-based global leaderboard rank, or <c>0</c>.</param>
-/// <param name="TotalPower">Sum of member levels.</param>
+/// <param name="TotalPower">Sum of member powers.</param>
 public sealed record GuildInfoView(
     string Name,
     string Tag,
@@ -27,10 +27,10 @@ public sealed record GuildInfoView(
     byte[] MemberRanks,
     byte[] MemberOnline,
     uint CreateCostGold,
-    ushort[] MemberLevels,
+    ulong[] MemberPowers,
     byte[] MemberClassIds,
     long[] MemberLastOnlineUnixSeconds,
     long CreatedUnixSeconds,
     string Notice,
     ushort LeaderboardRank,
-    uint TotalPower);
+    ulong TotalPower);

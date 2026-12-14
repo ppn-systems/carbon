@@ -31,8 +31,8 @@ public sealed class CharacterProgressionCodecCacheTests
 
         CharacterProgressionBinaryCodec.TryDeserializeInto(CharacterProgressionBinaryCodec.Serialize(state), copy).Should().BeTrue();
 
-        copy.GetAttribute(PrimaryAttributeId.Vitality).Should().Be(5);
-        copy.GetAttribute(PrimaryAttributeId.Wisdom).Should().Be(2);
+        copy.GetAttribute(PrimaryAttributeId.MaxHealth).Should().Be(5U);
+        copy.GetAttribute(PrimaryAttributeId.MaxMana).Should().Be(2U);
         copy.GetSkillRank(3).Should().Be(2);
         copy.GetSkillRank(7).Should().Be(1);
         copy.UnlockedSkillMask.Should().Be(state.UnlockedSkillMask);
@@ -64,8 +64,8 @@ public sealed class CharacterProgressionCodecCacheTests
 
         switch (mutation)
         {
-            case 0: state.SetAttribute(PrimaryAttributeId.Agility, 9); break;
-            case 1: state.AddAttribute(PrimaryAttributeId.Vitality, 1); break;
+            case 0: state.SetAttribute(PrimaryAttributeId.Defense, 9); break;
+            case 1: state.AddAttribute(PrimaryAttributeId.MaxHealth, 1); break;
             case 2: state.SetSkillRank(3, 3); break;
             case 3: state.SetUnlockedSkillMask(CharacterSkillMask.None); break;
             case 4: state.Clear(); break;
@@ -81,33 +81,36 @@ public sealed class CharacterProgressionCodecCacheTests
     private static CharacterProgressionState Sample()
     {
         CharacterProgressionState state = new();
-        state.SetAttribute(PrimaryAttributeId.Vitality, 5);
-        state.SetAttribute(PrimaryAttributeId.Wisdom, 2);
+        state.SetAttribute(PrimaryAttributeId.MaxHealth, 5);
+        state.SetAttribute(PrimaryAttributeId.MaxMana, 2);
         state.SetSkillRank(3, 2);
         state.SetSkillRank(7, 1);
         return state;
     }
 
-    /// <summary>The layout the codec wrote before it stopped building a skill list: header, then attributes, then skills.</summary>
+    /// <summary>The layout the codec writes: header (23 bytes), then 5-byte uint attributes, then 3-byte skills, then equipped slots.</summary>
     private static byte[] ExpectedLayout(CharacterProgressionState state)
     {
-        List<(PrimaryAttributeId Id, ushort Points)> attributes = [];
+        List<(PrimaryAttributeId Id, uint Points)> attributes = [];
         state.CopyNonZeroAttributes(attributes);
         List<(ushort SkillId, byte Rank)> skills = [];
         state.CopyLearnedSkills(skills);
 
-        byte[] expected = new byte[12 + (attributes.Count * 3) + (skills.Count * 3) + 1 + (CharacterProgressionState.MaxEquippedSkillSlots * 2)];
+        byte[] expected = new byte[23 + (attributes.Count * 5) + (skills.Count * 3) + 1 + (CharacterProgressionState.MaxEquippedSkillSlots * 2)];
         Span<byte> span = expected;
-        span[0] = 1;
+        span[0] = 2;
         BinaryPrimitives.WriteUInt64LittleEndian(span.Slice(1, 8), (ulong)state.UnlockedSkillMask);
         span[9] = (byte)attributes.Count;
         BinaryPrimitives.WriteUInt16LittleEndian(span.Slice(10, 2), (ushort)skills.Count);
-        int offset = 12;
-        foreach ((PrimaryAttributeId id, ushort points) in attributes)
+        BinaryPrimitives.WriteUInt16LittleEndian(span.Slice(12, 2), state.TrainingSkillId);
+        span[14] = state.TrainingTargetRank;
+        BinaryPrimitives.WriteInt64LittleEndian(span.Slice(15, 8), state.TrainingFinishUtcMs);
+        int offset = 23;
+        foreach ((PrimaryAttributeId id, uint points) in attributes)
         {
             span[offset] = (byte)id;
-            BinaryPrimitives.WriteUInt16LittleEndian(span.Slice(offset + 1, 2), points);
-            offset += 3;
+            BinaryPrimitives.WriteUInt32LittleEndian(span.Slice(offset + 1, 4), points);
+            offset += 5;
         }
 
         foreach ((ushort skillId, byte rank) in skills)

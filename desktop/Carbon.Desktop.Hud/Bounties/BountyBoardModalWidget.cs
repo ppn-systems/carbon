@@ -111,7 +111,8 @@ internal sealed class BountyBoardModalWidget
                 new TextArg("cur", c.CurrentCount),
                 new TextArg("req", c.RequiredCount),
                 new TextArg("gold", c.RewardGold),
-                new TextArg("xp", c.RewardXp));
+                new TextArg("xp", Carbon.Desktop.Abstractions.Formatting.PowerNumberFormatter.FormatCompact(c.RewardPotential)),
+                new TextArg("diamonds", c.RewardDiamonds));
 
             spriteBatch.DrawOutlinedString(font, kindLabel, new Vector2(card.X + 12f, card.Y + 10f), UiPalette.TextWarm, UiPalette.TextOutline, 1, 1.0f);
             spriteBatch.DrawOutlinedString(font, progressLabel, new Vector2(card.X + 12f, card.Y + 36f), UiPalette.TextMuted, UiPalette.TextOutline, 1, 0.9f);

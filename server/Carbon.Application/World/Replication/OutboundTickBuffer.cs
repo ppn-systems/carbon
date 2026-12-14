@@ -141,7 +141,7 @@ internal sealed class OutboundTickBuffer
                 eq.FeetId,
                 eq.WeaponId,
                 eq.WeaponUpgrade,
-                eq.Level,
+                eq.Power,
                 eq.MaxHealth,
                 eq.WeaponEnchantLines,
                 eq.ArmorFx);
@@ -232,7 +232,8 @@ internal sealed class OutboundTickBuffer
                 batch.TraderRemaining.Slice(trader.OfferOffset, trader.OfferCount),
                 batch.TraderSellItemIds.Slice(trader.SellOffset, trader.SellCount),
                 batch.TraderSellPrices.Slice(trader.SellOffset, trader.SellCount),
-                trader.CanRepair);
+                trader.CanRepair,
+                trader.Currency);
             sink.SendTraderStock(trader.ConnectionId, in snapshot);
         }
 

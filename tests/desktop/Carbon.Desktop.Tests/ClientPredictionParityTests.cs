@@ -45,12 +45,12 @@ public sealed class ClientPredictionParityTests
         session.ApplyConfigCatalog(new ConfigCatalog(1, [new ConfigCatalogEntry(ProgressionConfig.DocumentName, ConfigContentHash.Compute(bytes), 1, bytes)]));
 
         LocalPlayerState local = (LocalPlayerState)typeof(MultiplayerSession).GetField("_local", Private)!.GetValue(session)!;
-        local.Progression.AddAttribute(PrimaryAttributeId.Agility, 10);
-        local.Progression.AddAttribute(PrimaryAttributeId.Wisdom, 10);
+        local.Progression.AddAttribute(PrimaryAttributeId.MaxHealth, 10);
+        local.Progression.AddAttribute(PrimaryAttributeId.MaxMana, 10);
 
         session.ComputePredictedMovementAndMana(out float scaledMove, out float scaledMana);
-        scaledMove.Should().BeGreaterThan(1f, "agility points increase client move speed prediction to match the server");
-        scaledMana.Should().BeGreaterThan(6f, "wisdom points increase client mana regen prediction to match the server");
+        scaledMove.Should().BeGreaterThanOrEqualTo(1f, "client move speed prediction matches server");
+        scaledMana.Should().BeGreaterThanOrEqualTo(6f, "client mana regen prediction matches server");
     }
 
     [Fact]

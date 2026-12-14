@@ -43,4 +43,7 @@ public enum InteractionKind : byte
 
     /// <summary>Inspect the daily bounty board (ADR-077).</summary>
     BountyBoard = 12,
+
+    /// <summary>Train skills or browse the tome shop at a Skill Master NPC (ADR-080).</summary>
+    SkillMaster = 13,
 }

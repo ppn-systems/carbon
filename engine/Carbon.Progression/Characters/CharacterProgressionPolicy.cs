@@ -96,8 +96,8 @@ public static class CharacterProgressionPolicy
     }
 
     /// <summary>
-    /// Evaluates whether <paramref name="skill"/> can be unlocked (passive rank <c>0-&gt;1</c>) or upgraded from
-    /// <paramref name="currentRank"/>, outputting the next-rank SP <paramref name="cost"/>.
+    /// Evaluates whether <paramref name="skill"/> can be advanced from <paramref name="currentRank"/>,
+    /// checking only <see cref="SkillDefinition.MaxRank"/> and <paramref name="unspentSkillPoints"/> (ADR-080).
     /// </summary>
     public static bool CanUpgradeSkill(
         SkillDefinition skill,
@@ -107,13 +107,14 @@ public static class CharacterProgressionPolicy
         out int cost)
     {
         ArgumentNullException.ThrowIfNull(skill);
+        _ = playerLevel;
         cost = 0;
         if (currentRank >= skill.MaxRank)
         {
             return false;
         }
 
-        if (currentRank == 0 && (!skill.IsPassive || playerLevel < skill.MinLevel))
+        if (currentRank == 0 && !skill.IsPassive)
         {
             return false;
         }

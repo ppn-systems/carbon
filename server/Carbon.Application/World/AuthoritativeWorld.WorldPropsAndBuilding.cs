@@ -147,7 +147,7 @@ public sealed partial class AuthoritativeWorld
                     state.Session.SelectedHotbarSlot < state.Inventory.Capacity
                         ? state.Inventory.GetSlot(state.Session.SelectedHotbarSlot)
                         : ItemSlot.Empty,
-                    state.IsCreative ? ushort.MaxValue : state.Level);
+                    ushort.MaxValue);
 
                 // ADR-033: the harvest key swings the held tool, so it pays the same stamina as a tick-path swing.
                 if (!state.IsCreative && !_stamina.TrySpend(state, _stamina.GetSwingCost(state, _itemRules, in activeSlot)))

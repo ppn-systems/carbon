@@ -17,6 +17,7 @@ namespace Carbon.Abstractions.World.Snapshots;
 /// <param name="SellItemIds">Items the player carries that the trader buys.</param>
 /// <param name="SellPrices">Gold per unit the trader pays.</param>
 /// <param name="CanRepair">Whether the trader repairs gear.</param>
+/// <param name="Currency">Currency kind accepted by this trader (<c>1</c> = Gold, <c>2</c> = Diamond).</param>
 public readonly record struct TraderStockSnapshot(
     ulong TraderNetworkId,
     TraderKind Kind,
@@ -28,4 +29,5 @@ public readonly record struct TraderStockSnapshot(
     ReadOnlyMemory<ushort> Remaining,
     ReadOnlyMemory<ushort> SellItemIds,
     ReadOnlyMemory<int> SellPrices,
-    bool CanRepair);
+    bool CanRepair,
+    byte Currency = 1);

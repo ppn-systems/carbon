@@ -29,11 +29,11 @@ internal sealed class SocialGuildTab
 
     private readonly List<GuildMemberEntry> _filtered = new(SocialLimits.MaxGuildMembers);
     private readonly CachedLabel<(string Tag, string Name)> _bannerTitle = new();
-    private readonly CachedLabel<(int Online, int Total, uint Power, ushort Rank, long Created, int Version)> _bannerMeta = new();
+    private readonly CachedLabel<(int Online, int Total, ulong Power, ushort Rank, long Created, int Version)> _bannerMeta = new();
     private readonly CachedLabel<(GuildRank Rank, int Online, int Total, int Version)> _rosterHeader = new();
-    private readonly CachedLabel<(GuildRank Rank, ushort Level, byte ClassId, int Version)>[] _rowSubs = CachedLabel<(GuildRank Rank, ushort Level, byte ClassId, int Version)>.Rows(CachedRowCapacity);
+    private readonly CachedLabel<(GuildRank Rank, ulong Power, byte ClassId, int Version)>[] _rowSubs = CachedLabel<(GuildRank Rank, ulong Power, byte ClassId, int Version)>.Rows(CachedRowCapacity);
     private readonly CachedLabel<(long Bucket, int Version)>[] _rowSeen = CachedLabel<(long Bucket, int Version)>.Rows(CachedRowCapacity);
-    private readonly CachedLabel<(GuildRank Rank, ushort Level, byte ClassId, int Version)> _selMeta = new();
+    private readonly CachedLabel<(GuildRank Rank, ulong Power, byte ClassId, int Version)> _selMeta = new();
     private readonly CachedLabel<(long Bucket, int Version)> _selSeen = new();
 
     private SocialSnapshot? _lastFilteredSnapshot;
@@ -635,7 +635,7 @@ internal sealed class SocialGuildTab
                     new TextArg("online", k.Online),
                     new TextArg("count", k.Total),
                     new TextArg("max", SocialLimits.MaxGuildMembers),
-                    new TextArg("power", k.Power),
+                    new TextArg("power", Carbon.Desktop.Abstractions.Formatting.PowerNumberFormatter.FormatCompact(k.Power)),
                     new TextArg("founded", foundedPart),
                     new TextArg("rank", rankPart.Length > 0 ? rankPart : "-"));
             });
@@ -689,8 +689,8 @@ internal sealed class SocialGuildTab
                     UiMetrics.BodyScale);
 
                 string sub = r < CachedRowCapacity
-                    ? _rowSubs[r].Get((m.Rank, m.Level, m.ClassId, localeVer), static k => $"{SocialTimeFormatter.RankName(k.Rank)} · {SocialTimeFormatter.LevelAndClass(k.Level, k.ClassId)}")
-                    : $"{SocialTimeFormatter.RankName(m.Rank)} · {SocialTimeFormatter.LevelAndClass(m.Level, m.ClassId)}";
+                    ? _rowSubs[r].Get((m.Rank, m.Power, m.ClassId, localeVer), static k => $"{SocialTimeFormatter.RankName(k.Rank)} · {SocialTimeFormatter.LevelAndClass(k.Power, k.ClassId)}")
+                    : $"{SocialTimeFormatter.RankName(m.Rank)} · {SocialTimeFormatter.LevelAndClass(m.Power, m.ClassId)}";
                 NineSliceUiSkin.DrawTruncatedOutlinedString(
                     spriteBatch,
                     cap,
@@ -744,7 +744,7 @@ internal sealed class SocialGuildTab
             float dx = MathF.Floor(detailCard.X + npad);
             float dw = detailCard.Width - (npad * 2f);
             NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, ui, selected.Name.AsSpan(), new Vector2(dx, MathF.Floor(detailCard.Y + 10f)), dw, UiPalette.TextWarm, UiPalette.TextOutline, 1f);
-            string memberMeta = _selMeta.Get((selected.Rank, selected.Level, selected.ClassId, localeVer), static k => $"{SocialTimeFormatter.RankName(k.Rank)} · {SocialTimeFormatter.LevelAndClass(k.Level, k.ClassId)}");
+            string memberMeta = _selMeta.Get((selected.Rank, selected.Power, selected.ClassId, localeVer), static k => $"{SocialTimeFormatter.RankName(k.Rank)} · {SocialTimeFormatter.LevelAndClass(k.Power, k.ClassId)}");
             NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, cap, memberMeta.AsSpan(), new Vector2(dx, MathF.Floor(detailCard.Y + 34f)), dw, UiPalette.TextPrimary, UiPalette.TextOutline, 1f);
 
             string seen = selected.Online

@@ -78,7 +78,14 @@ internal sealed class WorldCommandExecutor
         WorldCommandKind.EnchantItem => _handlers.TryEnchantItem(
             command.ConnectionId, command.Arg0, command.Arg1, (EnchantAction)(command.Arg2 & 0xFF), command.Arg3, (byte)((command.Arg2 >> 8) & 0xFF)),
         WorldCommandKind.AllocateCharacterPoint => new(
-            _handlers.TryAllocateCharacterPoint(command.ConnectionId, (PointAllocationKind)command.Arg0, command.Arg1, (byte)command.Arg2),
+            _handlers.TryAllocateCharacterPoint(command.ConnectionId, (PointAllocationKind)command.Arg0, command.Arg1, (ushort)Math.Clamp(command.Arg2, 1, ushort.MaxValue)),
+            0),
+        WorldCommandKind.SkillTraining => new(
+            _handlers.TrySkillTraining(
+                command.ConnectionId,
+                ((ulong)(uint)command.TileY << 32) | (uint)command.TileX,
+                command.Arg0,
+                (Carbon.Contracts.Entities.SkillTrainingOp)command.Arg1),
             0),
         WorldCommandKind.EquipSkillSlot => new(
             _handlers.TryEquipSkillSlot(command.ConnectionId, (byte)command.Arg0, command.Arg1),

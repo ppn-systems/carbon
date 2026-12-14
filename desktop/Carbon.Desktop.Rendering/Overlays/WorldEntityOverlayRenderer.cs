@@ -48,6 +48,7 @@ internal sealed class WorldEntityOverlayRenderer
         public float MeasuredWidth;
         public int LocaleVersion;
         public ushort Level;
+        public ulong Power;
         public MonsterRank Rank;
         public EntityKind Kind;
         public bool IsNearForge;
@@ -387,6 +388,7 @@ internal sealed class WorldEntityOverlayRenderer
             entry.LocaleVersion == localeVersion &&
             entry.Kind == r.Kind &&
             entry.Level == r.Level &&
+            entry.Power == r.Power &&
             entry.Rank == r.Rank &&
             entry.IsNearForge == isNearForge &&
             string.Equals(entry.RawName, r.Name, StringComparison.Ordinal) &&
@@ -415,6 +417,7 @@ internal sealed class WorldEntityOverlayRenderer
             MeasuredWidth = width,
             LocaleVersion = localeVersion,
             Level = r.Level,
+            Power = r.Power,
             Rank = r.Rank,
             Kind = r.Kind,
             IsNearForge = isNearForge,
@@ -443,8 +446,8 @@ internal sealed class WorldEntityOverlayRenderer
                 : baseTitle;
         }
 
-        string title = r.Kind == EntityKind.Player && r.Level > 0
-            ? GameText.Format("hud.nameplate.level", new TextArg("level", r.Level), new TextArg("name", r.Name))
+        string title = r.Kind == EntityKind.Player && r.Power > 0UL
+            ? GameText.Format("hud.nameplate.power", new TextArg("power", Carbon.Desktop.Abstractions.Formatting.PowerNumberFormatter.FormatCompact(r.Power)), new TextArg("name", r.Name))
             : r.Name;
 
         // ADR-060: a guild member's tag goes before the name.

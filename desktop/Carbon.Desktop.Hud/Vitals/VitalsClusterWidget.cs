@@ -53,7 +53,7 @@ internal sealed class VitalsClusterWidget
         VitalsRatios raw = VitalsRatios.From(world);
         VitalsDisplayState? display = feedback?.Vitals;
 
-        DrawLevelBadge(batch, in r.Badge, world.LocalUnspentStatPoints > 0);
+        DrawLevelBadge(batch, in r.Badge, world.LocalPlayerPotential >= 100UL);
 
         float hpRatio = display?.Hp ?? raw.Hp;
         float ghostRatio = display is not null ? Math.Clamp(display.HpGhost, hpRatio, 1f) : hpRatio;
@@ -104,7 +104,7 @@ internal sealed class VitalsClusterWidget
             }
         }
 
-        DrawXpBar(batch, startX, totalWidth, xpY, world.LocalPlayerExperience / MathF.Max(1f, world.LocalPlayerXpToNext));
+        DrawXpBar(batch, startX, totalWidth, xpY, world.LocalPlayerPotential > 0UL ? 1f : 0f);
     }
 
     public void DrawText(
@@ -120,9 +120,11 @@ internal sealed class VitalsClusterWidget
         const float valueScale = UiMetrics.BodyScale;
         ColorRgba black = UiPalette.TextOutline;
 
-        bool unspent = world.LocalUnspentStatPoints > 0;
-        string lvText = _levelLabel.Format(unspent ? "hud.level_unspent" : "hud.level", new TextArg("level", world.LocalPlayerLevel));
-        NineSliceUiSkin.DrawCenteredText(spriteBatch, captionFont, lvText, r.Badge, unspent ? UiPalette.TextWarm : UiPalette.TextPrimary, black, 1f);
+        bool hasTn = world.LocalPlayerPotential >= 100UL;
+        string smText = _levelLabel.Format(
+            hasTn ? "hud.power_badge_ready" : "hud.power_badge",
+            new TextArg("power", Carbon.Desktop.Abstractions.Formatting.PowerNumberFormatter.FormatCompact(world.LocalPlayerPower)));
+        NineSliceUiSkin.DrawCenteredText(spriteBatch, captionFont, smText, r.Badge, hasTn ? UiPalette.TextWarm : UiPalette.TextPrimary, black, 1f);
 
         Span<char> hpBuffer = stackalloc char[24];
         ReadOnlySpan<char> hpText = FormatCompactRatio(hpBuffer, (int)MathF.Ceiling(world.LocalPlayerHealth), (int)MathF.Ceiling(world.LocalPlayerMaxHealth));

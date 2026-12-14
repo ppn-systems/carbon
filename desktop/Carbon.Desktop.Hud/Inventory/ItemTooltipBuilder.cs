@@ -103,14 +103,6 @@ internal sealed class ItemTooltipBuilder
                 new TextArg("equipped", equipped)),
             UiPalette.TextMuted));
 
-        if (def is not null && def.EquipSlot != EquipmentSlotKind.None)
-        {
-            bool met = playerLevel >= def.RequiredLevel;
-            output.Add(new ItemTooltipLine(
-                GameText.Format("tooltip.requires_level", new TextArg("level", def.RequiredLevel)),
-                met ? UiPalette.TextMuted : UiPalette.DangerBorder));
-        }
-
         if (def is not null)
         {
             string? stats = def.Category switch

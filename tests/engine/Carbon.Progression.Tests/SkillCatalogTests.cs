@@ -26,7 +26,7 @@ public sealed class SkillCatalogTests
     public void Skills_HasAllActiveAndPassiveSkillsAcrossSchoolsWithUnboundDefaultKeys()
     {
         SkillCatalog.Skills.All.Length.Should().Be(15);
-        SkillCatalog.TotalLearnableRanks.Should().Be(75);
+        SkillCatalog.TotalLearnableRanks.Should().Be(105);
         CharacterProgressionPolicy.GetUpgradeCost(0, isPassive: true).Should().Be(1);
 
         int activeCount = 0;
@@ -38,14 +38,14 @@ public sealed class SkillCatalogTests
 
         foreach (SkillDefinition def in SkillCatalog.Skills.All)
         {
-            def.MaxRank.Should().Be(5);
+            def.MaxRank.Should().Be(7);
             def.DefaultKeyLabel.Should().BeEmpty("players bind optional keys explicitly in settings");
             def.AllowedRaceIds.Should().Contain(1);
+            def.UnlockScrollCode.Should().NotBeEmpty("every skill has a corresponding Skill Scroll");
             if (def.IsPassive)
             {
                 passiveCount++;
                 def.CastLockSeconds.Should().Be(0f);
-                def.UnlockScrollCode.Should().BeEmpty();
             }
             else
             {
@@ -90,10 +90,8 @@ public sealed class SkillCatalogTests
         skills.Count.Should().Be(15, "Human (raceId=1) accesses all active and passive skills");
 
         SkillCatalog.Skills.TryGet(SkillCatalog.FlameBurstId, out SkillDefinition? flameBurst).Should().BeTrue();
-        SkillCatalog.CanRaceAccessSkill(flameBurst!, raceId: 1, level: 24, HeroArchetypeClass.None, CharacterTraits.None, CharacterSkillMask.None)
-            .Should().BeFalse("Flame Burst requires level 25");
-        SkillCatalog.CanRaceAccessSkill(flameBurst!, raceId: 1, level: 25, HeroArchetypeClass.None, CharacterTraits.None, CharacterSkillMask.None)
-            .Should().BeTrue();
+        SkillCatalog.CanRaceAccessSkill(flameBurst!, raceId: 1, level: 1, HeroArchetypeClass.None, CharacterTraits.None, CharacterSkillMask.None)
+            .Should().BeTrue("player level gating is retired (ADR-080)");
 
         SkillCatalog.CanRaceAccessSkill(flameBurst!, raceId: 99, level: 20, HeroArchetypeClass.None, CharacterTraits.None, CharacterSkillMask.None)
             .Should().BeFalse("unlisted raceId=99 cannot learn Human-only skills");
@@ -109,36 +107,36 @@ public sealed class SkillCatalogTests
         SkillCatalog.Skills.TryGet(SkillCatalog.VenomVolleyId, out SkillDefinition? volley).Should().BeTrue();
         SkillSpec rank1 = volley!.EvaluateRank(1);
         SkillSpec rank3 = volley.EvaluateRank(3);
-        SkillSpec rank5 = volley.EvaluateRank(5);
+        SkillSpec rank6 = volley.EvaluateRank(6);
 
         rank1.VisualTier.Should().Be(1);
         rank3.VisualTier.Should().Be(2);
-        rank5.VisualTier.Should().Be(3);
+        rank6.VisualTier.Should().Be(3);
 
         rank1.AccentVfx.Should().Be(VfxClipId.None);
-        rank5.AccentVfx.Should().NotBe(VfxClipId.None);
+        rank6.AccentVfx.Should().NotBe(VfxClipId.None);
 
-        rank5.ProjectileCount.Should().BeGreaterThan(rank3.ProjectileCount);
+        rank6.ProjectileCount.Should().BeGreaterThan(rank3.ProjectileCount);
         rank3.ProjectileCount.Should().BeGreaterThan(rank1.ProjectileCount);
-        rank5.DamageMultiplier.Should().BeGreaterThan(rank3.DamageMultiplier);
+        rank6.DamageMultiplier.Should().BeGreaterThan(rank3.DamageMultiplier);
         rank3.CooldownSeconds.Should().BeLessThan(rank1.CooldownSeconds);
 
         SkillCatalog.Skills.TryGet(SkillCatalog.FlameBurstId, out SkillDefinition? flame).Should().BeTrue();
         SkillSpec f1 = flame!.EvaluateRank(1);
-        SkillSpec f5 = flame.EvaluateRank(5);
-        f5.Radius.Should().BeGreaterThan(f1.Radius);
-        f5.PrimaryVfx.Should().NotBe(f1.PrimaryVfx);
+        SkillSpec f7 = flame.EvaluateRank(7);
+        f7.Radius.Should().BeGreaterThan(f1.Radius);
+        f7.PrimaryVfx.Should().NotBe(f1.PrimaryVfx);
 
         // Percentage resource costs and stamina restore scale dynamically with MaxMana / MaxStamina.
-        rank5.ManaCostPercent.Should().BeGreaterThan(0f);
-        rank5.ComputeManaCost(300f).Should().BeGreaterThan(rank5.ComputeManaCost(80f));
+        rank6.ManaCostPercent.Should().BeGreaterThan(0f);
+        rank6.ComputeManaCost(300f).Should().BeGreaterThan(rank6.ComputeManaCost(80f));
 
         SkillCatalog.Skills.TryGet(SkillCatalog.VitalSurgeId, out SkillDefinition? vital).Should().BeTrue();
         SkillSpec v1 = vital!.EvaluateRank(1);
-        SkillSpec v5 = vital.EvaluateRank(5);
-        v5.SelfHealRatio.Should().BeGreaterThan(v1.SelfHealRatio);
-        v5.StaminaRestoreRatio.Should().BeGreaterThan(v1.StaminaRestoreRatio);
-        v5.ComputeStaminaRestore(200f).Should().BeApproximately(200f * v5.StaminaRestoreRatio, 0.01f);
+        SkillSpec v7 = vital.EvaluateRank(7);
+        v7.SelfHealRatio.Should().BeGreaterThan(v1.SelfHealRatio);
+        v7.StaminaRestoreRatio.Should().BeGreaterThan(v1.StaminaRestoreRatio);
+        v7.ComputeStaminaRestore(200f).Should().BeApproximately(200f * v7.StaminaRestoreRatio, 0.01f);
     }
 
     [Fact]
@@ -179,16 +177,11 @@ public sealed class SkillCatalogTests
         ItemCatalog items = ItemRules.LoadShippedDefaults().ItemCatalog;
         foreach (SkillDefinition def in SkillCatalog.Skills.All)
         {
-            if (def.IsPassive)
-            {
-                def.UnlockScrollCode.Should().BeEmpty();
-                continue;
-            }
-
             def.UnlockScrollCode.Should().NotBeNullOrWhiteSpace();
             items.TryGetByCode(def.UnlockScrollCode, out ItemCatalogEntry? entry).Should().BeTrue();
             entry!.UnlocksSkillId.Should().Be(def.Id);
             entry.Category.Should().Be(ItemCategory.Consumable);
+            entry.MaxStack.Should().Be(999);
         }
     }
 

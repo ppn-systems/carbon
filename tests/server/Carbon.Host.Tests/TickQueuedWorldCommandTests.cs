@@ -149,11 +149,11 @@ public sealed class TickQueuedWorldCommandTests
     [Fact]
     public async Task SubmitAllocateCharacterPointAsync_BeforeTick_CompletesOnlyAfterStepFixedTick()
     {
-        // Level 3 has unspent attribute points to allocate.
-        using WorldFixture f = await WorldFixture.CreateAsync(level: 3).ConfigureAwait(true);
+        // 100 Potential covers step 0 (BaseCost = 100).
+        using WorldFixture f = await WorldFixture.CreateAsync(potential: 100UL).ConfigureAwait(true);
 
         Task<WorldMutationOutcome> pending = f.World
-            .SubmitAllocateCharacterPointAsync(ConnectionId, PointAllocationKind.Attribute, (ushort)PrimaryAttributeId.Vitality)
+            .SubmitAllocateCharacterPointAsync(ConnectionId, PointAllocationKind.Attribute, (ushort)PrimaryAttributeId.MaxHealth)
             .AsTask();
 
         pending.IsCompleted.Should().BeFalse("point allocation now runs inside the tick (ADR-017 part 3)");
@@ -169,41 +169,42 @@ public sealed class TickQueuedWorldCommandTests
         // The gold attribute reset (kind 2, ADR-021 D6) is retired by ADR-034: a respec scroll will replace it, so a
         // client must not be able to reset points over the wire any more.
         const PointAllocationKind retiredReset = (PointAllocationKind)2;
-        using WorldFixture f = await WorldFixture.CreateAsync(level: 5).ConfigureAwait(true);
-        f.World.TryAllocateCharacterPoint(ConnectionId, PointAllocationKind.Attribute, (ushort)PrimaryAttributeId.Dexterity, 4).Should().Be(OpStatus.Ok);
+        using WorldFixture f = await WorldFixture.CreateAsync(potential: 1_000UL).ConfigureAwait(true);
+        f.World.TryAllocateCharacterPoint(ConnectionId, PointAllocationKind.Attribute, (ushort)PrimaryAttributeId.Defense, 4).Should().Be(OpStatus.Ok);
 
         Task<WorldMutationOutcome> pending = f.World.SubmitAllocateCharacterPointAsync(ConnectionId, retiredReset, 0).AsTask();
         f.World.StepFixedTick();
 
         (await pending.WaitAsync(TimeSpan.FromSeconds(10)).ConfigureAwait(true)).Status
-            .Should().Be(OpStatus.Invalid, "the reset entry point is gone; level 5 used to reset for free");
+            .Should().Be(OpStatus.Invalid, "the reset entry point is gone");
         f.World.TryGetPendingCharacterSnapshot(f.HeroId, out CharacterRecord? saved).Should().BeTrue();
         CharacterProgressionState prog = new();
         CharacterProgressionBinaryCodec.TryDeserializeInto(saved!.ProgressionBlob ?? [], prog).Should().BeTrue();
-        prog.GetAttribute(PrimaryAttributeId.Dexterity).Should().Be(4, "the allocated points must stay spent");
+        prog.GetAttribute(PrimaryAttributeId.Defense).Should().Be(4, "the allocated points must stay spent");
     }
 
     [Fact]
-    public async Task TryAllocateCharacterPoint_LevelOneWithoutPoints_IsRejected()
+    public async Task TryAllocateCharacterPoint_WithoutPotential_IsRejected()
     {
-        using WorldFixture f = await WorldFixture.CreateAsync(level: 1).ConfigureAwait(true);
+        using WorldFixture f = await WorldFixture.CreateAsync(potential: 0UL).ConfigureAwait(true);
 
-        f.World.TryAllocateCharacterPoint(ConnectionId, PointAllocationKind.Attribute, (ushort)PrimaryAttributeId.Power, 1)
-            .Should().Be(OpStatus.Conflict, "the client cannot spend points the server never granted");
+        f.World.TryAllocateCharacterPoint(ConnectionId, PointAllocationKind.Attribute, (ushort)PrimaryAttributeId.Attack, 1)
+            .Should().Be(OpStatus.Conflict, "the client cannot spend Potential the server never granted");
     }
 
     [Fact]
-    public async Task TryEnterWorld_AllocationOverBudget_RefundsItForFree()
+    public async Task TryAllocateCharacterPoint_WithSufficientPotential_AllocatesBatchAndPersists()
     {
-        CharacterProgressionState overBudget = new();
-        overBudget.SetAttribute(PrimaryAttributeId.Vitality, 400);
-        using WorldFixture f = await WorldFixture.CreateAsync(level: 2, progressionBlob: CharacterProgressionBinaryCodec.Serialize(overBudget)).ConfigureAwait(true);
+        // 10 steps from 0 cost 10*100 + 35*45 + 2*285 = 3,145 Potential.
+        using WorldFixture f = await WorldFixture.CreateAsync(potential: 3_145UL).ConfigureAwait(true);
 
-        f.World.TryGetPendingCharacterSnapshot(f.HeroId, out CharacterRecord? saved).Should().BeTrue("the refund is persisted");
+        f.World.TryAllocateCharacterPoint(ConnectionId, PointAllocationKind.Attribute, (ushort)PrimaryAttributeId.MaxHealth, 10).Should().Be(OpStatus.Ok);
+
+        f.World.TryGetPendingCharacterSnapshot(f.HeroId, out CharacterRecord? saved).Should().BeTrue("the allocation is persisted");
+        saved!.Potential.Should().Be(0UL);
         CharacterProgressionState prog = new();
-        CharacterProgressionBinaryCodec.TryDeserializeInto(saved!.ProgressionBlob ?? [], prog).Should().BeTrue();
-        prog.GetTotalSpentAttributePoints().Should().Be(0);
-        f.World.TryAllocateCharacterPoint(ConnectionId, PointAllocationKind.Attribute, (ushort)PrimaryAttributeId.Vitality, 10).Should().Be(OpStatus.Ok);
+        CharacterProgressionBinaryCodec.TryDeserializeInto(saved.ProgressionBlob ?? [], prog).Should().BeTrue();
+        prog.GetAttribute(PrimaryAttributeId.MaxHealth).Should().Be(10);
     }
 
     [Fact]
@@ -259,7 +260,7 @@ public sealed class TickQueuedWorldCommandTests
 
         public int PropTileY { get; }
 
-        public static async Task<WorldFixture> CreateAsync(ushort level = 1, byte[]? progressionBlob = null)
+        public static async Task<WorldFixture> CreateAsync(ulong power = 100UL, ulong potential = 0UL, byte[]? progressionBlob = null)
         {
             string dbPath = Path.Combine(Path.GetTempPath(), $"carbon-tick-commands-{Guid.NewGuid():N}.db");
             SqliteConnectionFactory factory = new($"Data Source={dbPath}");
@@ -289,7 +290,7 @@ public sealed class TickQueuedWorldCommandTests
                 Guid.NewGuid(),
                 accountId,
                 "Queuer",
-                Level: level,
+                Power: power,
                 Look: default,
                 PositionX: ((tx + 0.5f) * 32f) + 40f,
                 PositionY: (ty + 0.5f) * 32f,
@@ -298,6 +299,7 @@ public sealed class TickQueuedWorldCommandTests
                 SelectedHotbarSlot: 0,
                 InventoryBlob: InventoryBinaryCodec.Serialize(inv),
                 UpdatedAtUtc: now,
+                Potential: potential,
                 Flags: CharacterTraits.StarterLoadoutGranted,
                 ProgressionBlob: progressionBlob);
             _ = await characters.TryCreateAsync(hero).ConfigureAwait(false);

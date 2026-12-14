@@ -46,9 +46,9 @@ public sealed partial class GuildInfo : PacketBase<GuildInfo>, IPacketStaticOpco
     [SerializeOrder(6)]
     public uint CreateCostGold { get; set; }
 
-    /// <summary>Each member's character level at the same index (ADR-066).</summary>
+    /// <summary>Each member's combat Power (SM) at the same index (ADR-080).</summary>
     [SerializeOrder(7)]
-    public ushort[] MemberLevels { get; set; } = [];
+    public ulong[] MemberPowers { get; set; } = [];
 
     /// <summary>Each member's class identifier byte at the same index (ADR-066).</summary>
     [SerializeOrder(8)]
@@ -70,7 +70,7 @@ public sealed partial class GuildInfo : PacketBase<GuildInfo>, IPacketStaticOpco
     [SerializeOrder(12)]
     public ushort LeaderboardRank { get; set; }
 
-    /// <summary>Sum of member levels representing guild leaderboard power (ADR-066).</summary>
+    /// <summary>Sum of member combat Power representing guild leaderboard power (ADR-080).</summary>
     [SerializeOrder(13)]
-    public uint TotalPower { get; set; }
+    public ulong TotalPower { get; set; }
 }

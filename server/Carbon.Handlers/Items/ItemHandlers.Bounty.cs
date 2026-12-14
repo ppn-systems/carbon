@@ -62,9 +62,10 @@ public sealed partial class ItemHandlers
             pkt.RequiredCounts = [];
             pkt.CurrentCounts = [];
             pkt.RewardGolds = [];
-            pkt.RewardXps = [];
+            pkt.RewardPotentials = [];
             pkt.RewardItemIds = [];
             pkt.RewardItemCounts = [];
+            pkt.RewardDiamonds = [];
         }
         else
         {
@@ -75,9 +76,10 @@ public sealed partial class ItemHandlers
             ushort[] requiredCounts = pkt.RequiredCounts.Length == count ? pkt.RequiredCounts : (pkt.RequiredCounts = new ushort[count]);
             ushort[] currentCounts = pkt.CurrentCounts.Length == count ? pkt.CurrentCounts : (pkt.CurrentCounts = new ushort[count]);
             int[] rewardGolds = pkt.RewardGolds.Length == count ? pkt.RewardGolds : (pkt.RewardGolds = new int[count]);
-            int[] rewardXps = pkt.RewardXps.Length == count ? pkt.RewardXps : (pkt.RewardXps = new int[count]);
+            ulong[] rewardPotentials = pkt.RewardPotentials.Length == count ? pkt.RewardPotentials : (pkt.RewardPotentials = new ulong[count]);
             ushort[] rewardItemIds = pkt.RewardItemIds.Length == count ? pkt.RewardItemIds : (pkt.RewardItemIds = new ushort[count]);
             ushort[] rewardItemCounts = pkt.RewardItemCounts.Length == count ? pkt.RewardItemCounts : (pkt.RewardItemCounts = new ushort[count]);
+            int[] rewardDiamonds = pkt.RewardDiamonds.Length == count ? pkt.RewardDiamonds : (pkt.RewardDiamonds = new int[count]);
 
             for (int i = 0; i < count; i++)
             {
@@ -89,9 +91,10 @@ public sealed partial class ItemHandlers
                 requiredCounts[i] = e.RequiredCount;
                 currentCounts[i] = e.CurrentCount;
                 rewardGolds[i] = e.RewardGold;
-                rewardXps[i] = e.RewardXp;
+                rewardPotentials[i] = e.RewardPotential;
                 rewardItemIds[i] = e.RewardItemId;
                 rewardItemCounts[i] = e.RewardItemCount;
+                rewardDiamonds[i] = e.RewardDiamonds;
             }
         }
 

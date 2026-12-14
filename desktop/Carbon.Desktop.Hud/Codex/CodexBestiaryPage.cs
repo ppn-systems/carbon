@@ -180,7 +180,9 @@ internal sealed class CodexBestiaryPage
 
         if (tier1)
         {
-            string levelText = GameText.Format("codex.level_range", new TextArg("min", mon.MinLevel), new TextArg("max", mon.MaxLevel));
+            string levelText = mon.MaxLevel >= 100 || mon.MaxLevel <= mon.MinLevel
+                ? GameText.Format("codex.level_unbounded", new TextArg("min", mon.MinLevel))
+                : GameText.Format("codex.level_range", new TextArg("min", mon.MinLevel), new TextArg("max", mon.MaxLevel));
             spriteBatch.DrawOutlinedString(font, levelText, new Vector2(tx, ty + MathF.Round(48f * s)), UiPalette.TextPrimary, outline, 1, 0.88f);
         }
 

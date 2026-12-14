@@ -3,23 +3,27 @@
 namespace Carbon.Contracts.Entities;
 
 /// <summary>
-/// Open attribute identifiers allocatable via <see cref="C2S.EntityAllocatePoint"/> and persisted in progression blobs.
-/// Per-point effects come from the server's <c>progression.json</c> (ADR-021); ids are persisted, so never renumber.
+/// Direct 1-to-1 unlimited character attribute identifiers allocatable via <see cref="C2S.EntityAllocatePoint"/> and
+/// persisted in progression blobs (ADR-080). Per-point effects come from the server's <c>progression.json</c>;
+/// ids are persisted, so never renumber.
 /// </summary>
 public enum PrimaryAttributeId : ushort
 {
-    /// <summary>Vitality: max health, defense and health regeneration.</summary>
-    Vitality = 0,
+    /// <summary>MaxHealth: +20 max health per step.</summary>
+    MaxHealth = 0,
 
-    /// <summary>Wisdom: max mana, spell power, magic resist and mana regeneration.</summary>
-    Wisdom = 1,
+    /// <summary>MaxMana: +20 max mana per step.</summary>
+    MaxMana = 1,
 
-    /// <summary>Power: physical attack.</summary>
-    Power = 2,
+    /// <summary>Attack: +2.5% physical attack multiplier per step.</summary>
+    Attack = 2,
 
-    /// <summary>Agility: attack speed, movement speed, evasion and stamina.</summary>
-    Agility = 3,
+    /// <summary>SpellPower: +2.5% magic spell power multiplier per step.</summary>
+    SpellPower = 3,
 
-    /// <summary>Dexterity: critical chance, critical damage and a little attack.</summary>
-    Dexterity = 4,
+    /// <summary>Defense: +2.0 physical defense rating per step.</summary>
+    Defense = 4,
+
+    /// <summary>MagicResist: +2.0 magic resist rating per step.</summary>
+    MagicResist = 5,
 }

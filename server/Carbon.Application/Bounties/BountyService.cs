@@ -96,33 +96,37 @@ public sealed class BountyService
                 overworldTarget,
                 overworldCount,
                 RewardGold: 120 + (overworldCount * 10),
-                RewardXp: 180 + (overworldCount * 15),
+                RewardPotential: 1_500UL + (ulong)(overworldCount * 150),
                 RewardItemId: policy.BonusRewardItems[rng.NextInt(0, policy.BonusRewardItems.Length)],
-                RewardItemCount: 2),
+                RewardItemCount: 2,
+                RewardDiamonds: 3),
             new BountyContractTemplate(
                 BountyObjectiveKind.KillCavernMonster,
                 cavernTarget,
                 cavernCount,
                 RewardGold: 180 + (cavernCount * 15),
-                RewardXp: 260 + (cavernCount * 20),
+                RewardPotential: 3_000UL + (ulong)(cavernCount * 250),
                 RewardItemId: policy.BonusRewardItems[rng.NextInt(0, policy.BonusRewardItems.Length)],
-                RewardItemCount: 2),
+                RewardItemCount: 2,
+                RewardDiamonds: 5),
             new BountyContractTemplate(
                 BountyObjectiveKind.DeliverMaterial,
                 materialTarget,
                 materialCount,
                 RewardGold: 140 + (materialCount * 6),
-                RewardXp: 150 + (materialCount * 8),
+                RewardPotential: 1_200UL + (ulong)(materialCount * 100),
                 RewardItemId: policy.BonusRewardItems[rng.NextInt(0, policy.BonusRewardItems.Length)],
-                RewardItemCount: 3),
+                RewardItemCount: 3,
+                RewardDiamonds: 2),
             new BountyContractTemplate(
                 BountyObjectiveKind.KillBossOrElite,
                 bossTarget,
                 bossCount,
                 RewardGold: 450,
-                RewardXp: 650,
+                RewardPotential: 8_000UL,
                 RewardItemId: policy.BossRewardItemId,
-                RewardItemCount: 1),
+                RewardItemCount: 1,
+                RewardDiamonds: 10),
         ];
 
         Volatile.Write(ref _dailyCache, new DailyContractCache(dayNumber, policy, templates));
@@ -271,7 +275,7 @@ public sealed class BountyService
 
         BountyProgressRecord claimed = new(characterId, dayNumber, slotIndex, BountySlotState.Claimed, template.RequiredCount);
         await _store.UpsertAsync(claimed, ct).ConfigureAwait(false);
-        grantRewards?.Invoke(template.RewardGold, template.RewardXp, template.RewardItemId, template.RewardItemCount);
+        grantRewards?.Invoke(template.RewardGold, (int)Math.Min(int.MaxValue, template.RewardPotential), template.RewardItemId, template.RewardItemCount);
 
         IReadOnlyList<BountyProgressRecord> refreshed = await _store.LoadByCharacterDayAsync(characterId, dayNumber, ct).ConfigureAwait(false);
         return (OpStatus.Ok, BuildEntries(templates, refreshed, countAvailableItems), template);
@@ -554,9 +558,10 @@ public sealed class BountyService
                 t.RequiredCount,
                 progress,
                 t.RewardGold,
-                t.RewardXp,
+                t.RewardPotential,
                 t.RewardItemId,
-                t.RewardItemCount);
+                t.RewardItemCount,
+                t.RewardDiamonds);
         }
 
         return entries;

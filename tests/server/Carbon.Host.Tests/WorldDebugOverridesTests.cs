@@ -109,7 +109,7 @@ public sealed class WorldDebugOverridesTests
 
         EnterWorldOutcome entered = world.TryEnterWorld(5UL, hero);
 
-        entered.Level.Should().Be(25, "screenshots of the character panel need a mid-level character with points");
+        entered.Power.Should().BeGreaterThan(100UL, "screenshots of the character panel need a mid-stage character with power");
     }
 
     [Fact]

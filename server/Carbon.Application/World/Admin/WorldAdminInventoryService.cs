@@ -232,13 +232,13 @@ internal sealed class WorldAdminInventoryService
             return WorldAdminOutcome.Failed(OpStatus.NotFound);
         }
 
-        uint amount = (uint)Math.Clamp(req.IntArg0, 1L, int.MaxValue);
-        _world.GrantExperienceLocked(target, amount);
+        ulong amount = (ulong)Math.Clamp(req.IntArg0, 1L, long.MaxValue);
+        _world.GrantPowerAndPotentialLocked(target, amount);
         return new WorldAdminOutcome(
             OpStatus.Ok,
             amount.ToString(CultureInfo.InvariantCulture),
             target.SourceCharacter.Name,
-            target.Level.ToString(CultureInfo.InvariantCulture));
+            target.Power.ToString(CultureInfo.InvariantCulture));
     }
 
     public WorldAdminOutcome SetLevelLocked(WorldAdminRequest req)
@@ -249,16 +249,15 @@ internal sealed class WorldAdminInventoryService
             return WorldAdminOutcome.Failed(OpStatus.NotFound);
         }
 
-        ushort desired = (ushort)Math.Clamp(req.IntArg0, 1L, _world.Progression.MaxLevel);
-        bool levelChanged = target.Level != desired;
-        target.Level = desired;
-        target.Experience = 0U;
+        ulong desired = (ulong)Math.Clamp(req.IntArg0, 1L, long.MaxValue);
+        bool powerChanged = target.Power != desired;
+        target.Power = desired;
         (float Health, float Mana, float Stamina) previousMax = VitalPools.Capture(target);
         _world.RecomputeDerivedStatsLocked(target);
         VitalPools.AddGrowth(_world.Simulation, target, previousMax);
         target.IsStatsDirty = true;
         _world.MarkCharacterDirtyLocked(target, inventoryChanged: false);
-        if (levelChanged)
+        if (powerChanged)
         {
             _world.StageLevelChangeLocked(target);
         }

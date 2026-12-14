@@ -49,15 +49,15 @@ public sealed partial class AuthoritativeWorld
             _progressionService.Config,
             meta.MaxHealth,
             meta.Level,
-            attacker.Level,
+            attacker.Power,
             effectiveDamage,
             isKilled,
-            out uint xp);
+            out ulong reward);
         _actorsByNetworkId[monsterNetworkId] = meta.WithExperiencePool(updated);
 
-        if (xp > 0U)
+        if (reward > 0UL)
         {
-            this.GrantExperienceLocked(attacker, xp, out _);
+            this.GrantPowerAndPotentialLocked(attacker, reward);
         }
     }
 
@@ -67,7 +67,8 @@ public sealed partial class AuthoritativeWorld
         if (_actorsByNetworkId.Remove(monsterNetworkId, out NpcActorProfile meta))
         {
             string? resolvedTable = meta.LootTableId ?? EconomyService.ResolveLootTableId(meta.ArchetypeId);
-            if (_commerce.TryRollLoot(attacker, resolvedTable, meta.Level, monsterNetworkId, position))
+            int attackerStage = _progressionService.Config.GetEquivalentStage(attacker.Power);
+            if (_commerce.TryRollLoot(attacker, resolvedTable, meta.Level, monsterNetworkId, position, attackerStage))
             {
                 // ADR-048 / ADR-068: Elite, Champion, Mythic, and Blood Moon monsters grant bonus loot table rolls.
                 int bonusRolls = Carbon.Creatures.Scaling.MonsterRankPolicy.GetBonusLootRolls(_creatures.Spawner.Ranks, meta.Rank);
@@ -78,7 +79,7 @@ public sealed partial class AuthoritativeWorld
                 for (int r = 0; r < bonusRolls; r++)
                 {
                     Vector2 offset = new((r - 0.5f) * 14f, (r % 2 == 0 ? 1 : -1) * 10f);
-                    _ = _commerce.TryRollLoot(attacker, resolvedTable, meta.Level, monsterNetworkId + (ulong)(r + 1), position + offset);
+                    _ = _commerce.TryRollLoot(attacker, resolvedTable, meta.Level, monsterNetworkId + (ulong)(r + 1), position + offset, attackerStage);
                 }
             }
 
@@ -88,7 +89,7 @@ public sealed partial class AuthoritativeWorld
             {
                 DeterministicRandom gearDropRng = _entropy.KeyAt(_currentTick).CreateRandom(GameplayDomain.MonsterDrop, _currentTick + 17UL, monsterNetworkId);
                 bool isBossActor = meta.Rank == Carbon.Contracts.Entities.MonsterRank.Boss;
-                float keepMult = _commerce.ShouldDropFallbackLoot(attacker.Level, meta.Level, isBossActor, ref gearDropRng) ? 1f : 0f;
+                float keepMult = _commerce.ShouldDropFallbackLoot(attackerStage, meta.Level, isBossActor, ref gearDropRng) ? 1f : 0f;
                 if (keepMult > 0f && gearDropRng.NextFloat() < MonsterEquipmentPolicy.EquippedItemDropChance)
                 {
                     uint droppedItemId = MonsterEquipmentPolicy.PickRandomEquippedItem(in equippedLoadout, ref gearDropRng);
@@ -103,10 +104,10 @@ public sealed partial class AuthoritativeWorld
                 }
             }
 
-            _ = meta.ExperiencePool.DrainRemaining(_progressionService.Config, meta.Level, attacker.Level, out uint remainingXp);
-            if (remainingXp > 0U)
+            _ = meta.ExperiencePool.DrainRemaining(_progressionService.Config, meta.Level, attacker.Power, out ulong remainingReward);
+            if (remainingReward > 0UL)
             {
-                this.GrantExperienceLocked(attacker, remainingXp, out _);
+                this.GrantPowerAndPotentialLocked(attacker, remainingReward);
             }
 
             if (this.LifecycleObserver is not null)
@@ -121,7 +122,7 @@ public sealed partial class AuthoritativeWorld
                     IsBloodMoon: isBloodMoon,
                     PlayerConnectionId: attacker.Session.ConnectionId,
                     PlayerName: attacker.SourceCharacter.Name,
-                    PlayerLevel: attacker.Level,
+                    PlayerLevel: (ushort)_progressionService.Config.GetEquivalentStage(attacker.Power),
                     MonsterId: monsterId));
             }
 
@@ -156,37 +157,21 @@ public sealed partial class AuthoritativeWorld
         byte statusEffectLevel = 0) =>
         _combat.QueueCombatHit(worldPos, attackerNetId, defenderNetId, damage, remainingHealth, isCritical, isKilled, statusEffectId, statusEffectLevel);
 
-    private void GrantExperienceLocked(PlayerState state, uint amount, out bool leveledUp)
+    private void GrantPowerAndPotentialLocked(PlayerState state, ulong amount)
     {
-        leveledUp = false;
-        if (amount == 0U || state.Level >= _progressionService.Config.MaxLevel)
+        if (amount == 0UL)
         {
             return;
         }
 
-        state.Experience += amount;
-        while (state.Level < _progressionService.Config.MaxLevel)
-        {
-            uint needed = _progressionService.Config.GetXpToNextLevel(state.Level);
-            if (state.Experience < needed)
-            {
-                break;
-            }
+        int oldStage = _progressionService.Config.GetEquivalentStage(state.Power);
+        state.Power = state.Power <= ulong.MaxValue - amount ? state.Power + amount : ulong.MaxValue;
+        state.Potential = state.Potential <= ulong.MaxValue - amount ? state.Potential + amount : ulong.MaxValue;
 
-            state.Experience -= needed;
-            state.Level++;
-            leveledUp = true;
-            state.HasLeveledUpPending = true;
-        }
-
-        if (leveledUp)
+        int newStage = _progressionService.Config.GetEquivalentStage(state.Power);
+        if (newStage > oldStage)
         {
-            // A level-up never refills vitals (killing a monster must not heal): only the max-pool growth is added.
-            (float Health, float Mana, float Stamina) previousMax = VitalPools.Capture(state);
-            this.RecomputeDerivedStatsLocked(state);
-            VitalPools.AddGrowth(_simulation, state, previousMax);
             this.StageLevelChangeLocked(state);
-
             if (_simulation.Entities.HasTransform(state.Entity))
             {
                 this.EnqueueEquipmentBroadcastLocked(state, _simulation.Entities.GetTransform(state.Entity).Position);

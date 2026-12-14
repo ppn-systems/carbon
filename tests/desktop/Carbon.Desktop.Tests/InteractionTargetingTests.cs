@@ -147,7 +147,7 @@ public sealed class InteractionTargetingTests
                 string expected = target.Kind switch
                 {
                     InteractionKind.PickUp => $"PickUp({target.NetworkId})",
-                    InteractionKind.Trade => $"Trade({target.NetworkId})",
+                    InteractionKind.Trade or InteractionKind.SkillMaster => $"Trade({target.NetworkId})",
                     InteractionKind.OpenDoor or InteractionKind.CloseDoor => $"Door({target.TileX},{target.TileY})",
                     InteractionKind.Forge or InteractionKind.Portal or InteractionKind.Furnace or InteractionKind.Chest or InteractionKind.EnterCave or InteractionKind.ExitCave or InteractionKind.Waystone or InteractionKind.BountyBoard or InteractionKind.None => string.Empty,
                     _ => string.Empty,

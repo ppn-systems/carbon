@@ -59,12 +59,13 @@ internal sealed class SpawnIdentityLookup
                 look.LegsId,
                 look.FeetId,
                 look.WeaponId,
-                look.Level,
+                1,
                 0,
                 look.WeaponUpgrade,
                 Look: state.SourceCharacter.Look,
                 WeaponEnchantLines: look.WeaponEnchantLines,
-                ArmorFx: look.ArmorFx);
+                ArmorFx: look.ArmorFx,
+                Power: look.Power);
         }
 
         if (_actorsByNetworkId.TryGetValue(networkId, out NpcActorProfile meta))

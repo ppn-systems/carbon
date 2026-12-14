@@ -26,88 +26,59 @@ public sealed class CharacterPointAllocationWorldTests
     [Fact]
     public void TryAllocateCharacterPoint_UnknownConnection_IsForbidden()
     {
-        Fixture f = new(level: 10);
+        Fixture f = new(potential: 1_000UL);
 
-        f.World.TryAllocateCharacterPoint(ConnectionId + 1, PointAllocationKind.Skill, SkillCatalog.AxeMasteryId, 1)
+        f.World.TryAllocateCharacterPoint(ConnectionId + 1, PointAllocationKind.Attribute, (ushort)PrimaryAttributeId.MaxHealth, 1)
             .Should().Be(OpStatus.Forbidden, "only a connected player can spend points");
     }
 
     [Fact]
     public void TryAllocateCharacterPoint_UnknownKind_IsInvalid()
     {
-        Fixture f = new(level: 10);
+        Fixture f = new(potential: 1_000UL);
 
-        f.World.TryAllocateCharacterPoint(ConnectionId, (PointAllocationKind)9, SkillCatalog.AxeMasteryId, 1).Should().Be(OpStatus.Invalid);
+        f.World.TryAllocateCharacterPoint(ConnectionId, (PointAllocationKind)9, (ushort)PrimaryAttributeId.MaxHealth, 1).Should().Be(OpStatus.Invalid);
     }
 
     [Fact]
-    public void TryAllocateCharacterPoint_UnknownSkill_IsInvalid()
+    public void TryAllocateCharacterPoint_SkillKind_IsForbiddenUnderAdr080()
     {
-        Fixture f = new(level: 10);
+        Fixture f = new(potential: 1_000UL);
 
-        f.World.TryAllocateCharacterPoint(ConnectionId, PointAllocationKind.Skill, 9999, 1).Should().Be(OpStatus.Invalid);
+        f.World.TryAllocateCharacterPoint(ConnectionId, PointAllocationKind.Skill, SkillCatalog.AxeMasteryId, 1)
+            .Should().Be(OpStatus.Forbidden, "direct skill point allocation is retired in ADR-080");
+        f.SavedProgression().GetSkillRank(SkillCatalog.AxeMasteryId).Should().Be(0);
     }
 
     [Fact]
-    public void TryAllocateCharacterPoint_ActiveSkillAtRankZero_IsForbidden()
+    public void TryAllocateCharacterPoint_Attribute_RaisesStepSavesAndSyncsImmediately()
     {
-        Fixture f = new(level: 10);
-
-        f.World.TryAllocateCharacterPoint(ConnectionId, PointAllocationKind.Skill, SkillCatalog.ArcaneNovaId, 1)
-            .Should().Be(OpStatus.Forbidden, "an active skill is unlocked by a scroll, not by skill points");
-        f.SavedProgression().GetSkillRank(SkillCatalog.ArcaneNovaId).Should().Be(0);
-    }
-
-    [Fact]
-    public void TryAllocateCharacterPoint_PassiveMastery_RaisesRankSavesAndSyncsImmediately()
-    {
-        Fixture f = new(level: 10);
+        Fixture f = new(potential: 100UL);
         int syncsBefore = f.Sink.StatsSyncs.Count;
 
-        f.World.TryAllocateCharacterPoint(ConnectionId, PointAllocationKind.Skill, SkillCatalog.AxeMasteryId, 1).Should().Be(OpStatus.Ok);
+        f.World.TryAllocateCharacterPoint(ConnectionId, PointAllocationKind.Attribute, (ushort)PrimaryAttributeId.MaxHealth, 1).Should().Be(OpStatus.Ok);
 
-        f.SavedProgression().GetSkillRank(SkillCatalog.AxeMasteryId).Should().Be(1, "the new rank is persisted");
+        f.SavedProgression().GetAttribute(PrimaryAttributeId.MaxHealth).Should().Be(1, "the new step is persisted");
         f.Sink.StatsSyncs.Count.Should().Be(syncsBefore + 1, "outside the tick the stats sync is sent at once");
         CharacterProgressionState synced = new();
         CharacterProgressionBinaryCodec.TryDeserializeInto(f.Sink.LatestStats[ConnectionId].ProgressionBlob.Span, synced).Should().BeTrue();
-        synced.GetSkillRank(SkillCatalog.AxeMasteryId).Should().Be(1, "the sync carries the new rank");
+        synced.GetAttribute(PrimaryAttributeId.MaxHealth).Should().Be(1, "the sync carries the new attribute step");
     }
 
     [Fact]
-    public void TryAllocateCharacterPoint_SeveralRanksRequested_StopsWhenPointsRunOut()
+    public void TryAllocateCharacterPoint_InsufficientPotential_IsConflict()
     {
-        const ushort level = 10;
-        Fixture f = new(level);
-        SkillDefinition mastery = SkillCatalog.Skills.TryGet(SkillCatalog.AxeMasteryId, out SkillDefinition? def) ? def! : throw new InvalidOperationException();
-        ushort sp = CharacterProgressionPolicy.GetUnspentSkillPoints(level, new CharacterProgressionState());
-        byte expected = 0;
-        for (int step = 0; step < 10 && CharacterProgressionPolicy.CanUpgradeSkill(mastery, expected, level, sp, out int cost); step++)
-        {
-            sp = (ushort)(sp - cost);
-            expected++;
-        }
+        Fixture f = new(potential: 99UL);
 
-        f.World.TryAllocateCharacterPoint(ConnectionId, PointAllocationKind.Skill, SkillCatalog.AxeMasteryId, 10).Should().Be(OpStatus.Ok);
-
-        expected.Should().BeGreaterThan(0);
-        f.SavedProgression().GetSkillRank(SkillCatalog.AxeMasteryId).Should().Be(expected);
-    }
-
-    [Fact]
-    public void TryAllocateCharacterPoint_SkillAtMaxRank_IsConflict()
-    {
-        SkillDefinition mastery = SkillCatalog.Skills.TryGet(SkillCatalog.AxeMasteryId, out SkillDefinition? def) ? def! : throw new InvalidOperationException();
-        CharacterProgressionState prog = new();
-        prog.SetSkillRank(SkillCatalog.AxeMasteryId, mastery.MaxRank);
-        Fixture f = new(level: 60, prog);
-
-        f.World.TryAllocateCharacterPoint(ConnectionId, PointAllocationKind.Skill, SkillCatalog.AxeMasteryId, 1).Should().Be(OpStatus.Conflict);
+        f.World.TryAllocateCharacterPoint(ConnectionId, PointAllocationKind.Attribute, (ushort)PrimaryAttributeId.MaxHealth, 1)
+            .Should().Be(OpStatus.Conflict);
+        f.SavedProgression().GetAttribute(PrimaryAttributeId.MaxHealth).Should().Be(0);
     }
 
     [Fact]
     public void TryEquipSkillSlot_SlotOutOfRange_IsInvalid()
     {
-        Fixture f = new(level: 10);
+        Fixture f = new();
 
         f.World.TryEquipSkillSlot(ConnectionId, CharacterProgressionState.MaxEquippedSkillSlots, SkillCatalog.ArcaneNovaId).Should().Be(OpStatus.Invalid);
     }
@@ -115,7 +86,7 @@ public sealed class CharacterPointAllocationWorldTests
     [Fact]
     public void TryEquipSkillSlot_PassiveOrUnknownSkill_IsInvalid()
     {
-        Fixture f = new(level: 10);
+        Fixture f = new();
 
         f.World.TryEquipSkillSlot(ConnectionId, 0, SkillCatalog.AxeMasteryId).Should().Be(OpStatus.Invalid, "passives never sit on the bar");
         f.World.TryEquipSkillSlot(ConnectionId, 0, 9999).Should().Be(OpStatus.Invalid);
@@ -124,7 +95,7 @@ public sealed class CharacterPointAllocationWorldTests
     [Fact]
     public void TryEquipSkillSlot_UnlearnedSkill_IsForbidden()
     {
-        Fixture f = new(level: 10);
+        Fixture f = new();
 
         f.World.TryEquipSkillSlot(ConnectionId, 0, SkillCatalog.ArcaneNovaId).Should().Be(OpStatus.Forbidden);
     }
@@ -134,7 +105,7 @@ public sealed class CharacterPointAllocationWorldTests
     {
         CharacterProgressionState prog = new();
         prog.SetSkillRank(SkillCatalog.ArcaneNovaId, 1);
-        Fixture f = new(level: 10, prog);
+        Fixture f = new(progression: prog);
 
         f.World.TryEquipSkillSlot(ConnectionId, 3, SkillCatalog.ArcaneNovaId).Should().Be(OpStatus.Ok);
         f.SavedProgression().GetEquippedSkill(3).Should().Be(SkillCatalog.ArcaneNovaId);
@@ -147,7 +118,7 @@ public sealed class CharacterPointAllocationWorldTests
     {
         private readonly Guid _heroId = Guid.NewGuid();
 
-        public Fixture(ushort level, CharacterProgressionState? progression = null)
+        public Fixture(ulong power = 100UL, ulong potential = 0UL, CharacterProgressionState? progression = null)
         {
             this.Sink = new AuthoritativeWorldMultiplayerTests.RecordingOutboundSink();
             this.World = new AuthoritativeWorld(
@@ -165,7 +136,7 @@ public sealed class CharacterPointAllocationWorldTests
                 _heroId,
                 Guid.NewGuid(),
                 "Allocator",
-                Level: level,
+                Power: power,
                 Look: default,
                 PositionX: this.World.DefaultSpawnWorldPosition.X,
                 PositionY: this.World.DefaultSpawnWorldPosition.Y,
@@ -174,6 +145,7 @@ public sealed class CharacterPointAllocationWorldTests
                 SelectedHotbarSlot: 0,
                 InventoryBlob: InventoryBinaryCodec.Serialize(inv),
                 UpdatedAtUtc: new DateTimeOffset(2026, 11, 26, 12, 0, 0, TimeSpan.Zero),
+                Potential: potential,
                 Class: HeroArchetypeClass.Vanguard,
                 ProgressionBlob: progression is null ? null : CharacterProgressionBinaryCodec.Serialize(progression));
             this.World.TryEnterWorld(ConnectionId, hero).Status.Should().Be(OpStatus.Ok);

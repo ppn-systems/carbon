@@ -25,11 +25,12 @@ internal sealed class CharacterStatsPreview
     /// <summary>Allocatable attributes in panel order.</summary>
     public static readonly ImmutableArray<PrimaryAttributeId> Attributes =
     [
-        PrimaryAttributeId.Vitality,
-        PrimaryAttributeId.Power,
-        PrimaryAttributeId.Dexterity,
-        PrimaryAttributeId.Agility,
-        PrimaryAttributeId.Wisdom,
+        PrimaryAttributeId.MaxHealth,
+        PrimaryAttributeId.MaxMana,
+        PrimaryAttributeId.Attack,
+        PrimaryAttributeId.SpellPower,
+        PrimaryAttributeId.Defense,
+        PrimaryAttributeId.MagicResist,
     ];
 
     /// <summary>Number of derived stat lines shown.</summary>
@@ -70,11 +71,12 @@ internal sealed class CharacterStatsPreview
     /// <returns>Display name.</returns>
     public static string NameOf(PrimaryAttributeId attribute) => attribute switch
     {
-        PrimaryAttributeId.Vitality => GameText.Get("attribute.vitality"),
-        PrimaryAttributeId.Wisdom => GameText.Get("attribute.wisdom"),
-        PrimaryAttributeId.Power => GameText.Get("attribute.power"),
-        PrimaryAttributeId.Agility => GameText.Get("attribute.agility"),
-        PrimaryAttributeId.Dexterity => GameText.Get("attribute.dexterity"),
+        PrimaryAttributeId.MaxHealth => GameText.Get("attribute.max_health"),
+        PrimaryAttributeId.MaxMana => GameText.Get("attribute.max_mana"),
+        PrimaryAttributeId.Attack => GameText.Get("attribute.attack"),
+        PrimaryAttributeId.SpellPower => GameText.Get("attribute.spell_power"),
+        PrimaryAttributeId.Defense => GameText.Get("attribute.defense"),
+        PrimaryAttributeId.MagicResist => GameText.Get("attribute.magic_resist"),
         _ => attribute.ToString(),
     };
 
@@ -82,16 +84,11 @@ internal sealed class CharacterStatsPreview
     /// Recomputes from the read views. Returns <see langword="false"/> (and keeps no stats) until <c>progression.json</c>
     /// has been synced.
     /// </summary>
-    /// <param name="combat">Local combat and progression view.</param>
-    /// <param name="inventory">Local inventory and item rules view.</param>
-    /// <param name="config">Synced progression config.</param>
-    /// <param name="hovered">Attribute whose <c>+</c> button is hovered, if any.</param>
-    /// <returns>Whether stats are available.</returns>
     public bool Update(IWorldCombatView combat, IWorldInventoryView inventory, ProgressionConfig? config, PrimaryAttributeId? hovered)
     {
         ArgumentNullException.ThrowIfNull(combat);
         ArgumentNullException.ThrowIfNull(inventory);
-        Span<ushort> points = stackalloc ushort[Attributes.Length];
+        Span<uint> points = stackalloc uint[Attributes.Length];
         for (int i = 0; i < Attributes.Length; i++)
         {
             points[i] = combat.GetAttributePoints(Attributes[i]);
@@ -99,25 +96,17 @@ internal sealed class CharacterStatsPreview
 
         Span<ItemSlot> slots = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
         inventory.CopyInventorySlots(slots);
-        return this.Update(config, inventory.Items.Rules, combat.LocalPlayerLevel, combat.LocalUnspentStatPoints, points, slots, inventory.SelectedHotbarSlot, hovered);
+        int stage = config?.GetEquivalentStage(combat.LocalPlayerPower) ?? 1;
+        return this.Update(config, inventory.Items.Rules, stage, combat.LocalPlayerPotential, points, slots, inventory.SelectedHotbarSlot, hovered);
     }
 
     /// <summary>Recomputes from explicit inputs (see the read-model overload).</summary>
-    /// <param name="config">Synced progression config.</param>
-    /// <param name="rules">Synced item rules.</param>
-    /// <param name="level">Character level.</param>
-    /// <param name="unspent">Unspent points reported by the server.</param>
-    /// <param name="attributePoints">Allocated points, in <see cref="Attributes"/> order.</param>
-    /// <param name="slots">Inventory slots (equipment included).</param>
-    /// <param name="selectedHotbarSlot">Held hotbar slot.</param>
-    /// <param name="hovered">Attribute whose <c>+</c> button is hovered, if any.</param>
-    /// <returns>Whether stats are available.</returns>
     public bool Update(
         ProgressionConfig? config,
         ItemRules rules,
-        int level,
-        ushort unspent,
-        ReadOnlySpan<ushort> attributePoints,
+        int stage,
+        ulong potential,
+        ReadOnlySpan<uint> attributePoints,
         ReadOnlySpan<ItemSlot> slots,
         byte selectedHotbarSlot,
         PrimaryAttributeId? hovered)
@@ -130,20 +119,22 @@ internal sealed class CharacterStatsPreview
             return false;
         }
 
-        this.Level = Math.Clamp(level, 1, config.MaxLevel);
+        this.Level = Math.Clamp(stage, 1, ushort.MaxValue);
         for (int i = 0; i < Attributes.Length; i++)
         {
-            _current.SetAttribute(Attributes[i], i < attributePoints.Length ? attributePoints[i] : (ushort)0);
+            _current.SetAttribute(Attributes[i], i < attributePoints.Length ? attributePoints[i] : 0U);
         }
 
         InventoryContainer inventory = this.FillInventory(slots);
-        this.Current = CharacterStatCalculator.Compute(rules, config, (ushort)this.Level, inventory, selectedHotbarSlot, _current);
+        this.Current = CharacterStatCalculator.Compute(rules, config, ushort.MaxValue, inventory, selectedHotbarSlot, _current);
 
-        if (hovered is PrimaryAttributeId attr && unspent > 0 && config.Attributes.Get(attr) is not null)
+        if (hovered is PrimaryAttributeId attr &&
+            config.Attributes.Get(attr) is not null &&
+            potential >= config.AttributeCost.ComputeBatchCost(_current.GetAttribute(attr), 1))
         {
             _current.CopyTo(_preview);
-            _preview.AddAttribute(attr, 1);
-            this.Preview = CharacterStatCalculator.Compute(rules, config, (ushort)this.Level, inventory, selectedHotbarSlot, _preview);
+            _preview.AddAttribute(attr, 1U);
+            this.Preview = CharacterStatCalculator.Compute(rules, config, ushort.MaxValue, inventory, selectedHotbarSlot, _preview);
             this.PreviewAttribute = attr;
         }
         else

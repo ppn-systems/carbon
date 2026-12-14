@@ -20,21 +20,21 @@ internal sealed class GuildDirectoryQueries(SocialState state)
         string LeaderName,
         byte MemberCount,
         byte OnlineCount,
-        uint TotalLevels,
-        ushort AverageLevel);
+        ulong TotalPowers,
+        ulong AveragePower);
 
-    public (ushort Rank, uint TotalPower) ComputeRankAndPowerLocked(Guild target)
+    public (ushort Rank, ulong TotalPower) ComputeRankAndPowerLocked(Guild target)
     {
         List<RankedEntry> ranked = this.BuildRankedListLocked();
         for (int i = 0; i < ranked.Count; i++)
         {
             if (ranked[i].Guild.Id == target.Id)
             {
-                return (ranked[i].BxhRank, ranked[i].TotalLevels);
+                return (ranked[i].BxhRank, ranked[i].TotalPowers);
             }
         }
 
-        uint power = ComputeTotalLevels(target);
+        ulong power = ComputeTotalPowers(target);
         return (0, power);
     }
 
@@ -87,8 +87,8 @@ internal sealed class GuildDirectoryQueries(SocialState state)
         byte[] memberCounts = new byte[take];
         byte[] onlineCounts = new byte[take];
         byte[] maxMembers = new byte[take];
-        uint[] totalLevels = new uint[take];
-        ushort[] avgLevels = new ushort[take];
+        ulong[] totalPowers = new ulong[take];
+        ulong[] avgPowers = new ulong[take];
         long[] createdUnix = new long[take];
         string[] notices = new string[take];
 
@@ -102,8 +102,8 @@ internal sealed class GuildDirectoryQueries(SocialState state)
             memberCounts[i] = e.MemberCount;
             onlineCounts[i] = e.OnlineCount;
             maxMembers[i] = SocialLimits.MaxGuildMembers;
-            totalLevels[i] = e.TotalLevels;
-            avgLevels[i] = e.AverageLevel;
+            totalPowers[i] = e.TotalPowers;
+            avgPowers[i] = e.AveragePower;
             createdUnix[i] = e.Guild.CreatedUtc.ToUnixTimeSeconds();
             notices[i] = e.Guild.Notice;
         }
@@ -121,8 +121,8 @@ internal sealed class GuildDirectoryQueries(SocialState state)
             memberCounts,
             onlineCounts,
             maxMembers,
-            totalLevels,
-            avgLevels,
+            totalPowers,
+            avgPowers,
             createdUnix,
             notices,
             appliedTags);
@@ -153,21 +153,21 @@ internal sealed class GuildDirectoryQueries(SocialState state)
         List<RankedEntry> list = new(_state.Guilds.Count);
         foreach (Guild guild in _state.Guilds.Values)
         {
-            uint totalLv = 0U;
+            ulong totalPower = 0UL;
             byte online = 0;
             string leaderName = string.Empty;
             int count = guild.Members.Count;
             for (int i = 0; i < count; i++)
             {
                 GuildMemberRecord m = guild.Members[i];
-                ushort effectiveLevel = m.Level;
+                ulong effectivePower = m.Power;
                 if (_state.ById.TryGetValue(m.CharacterId, out SocialMember? onlineMember))
                 {
                     online++;
-                    effectiveLevel = onlineMember.Level;
+                    effectivePower = onlineMember.Power;
                 }
 
-                totalLv += Math.Max((ushort)1, effectiveLevel);
+                totalPower += Math.Max(100UL, effectivePower);
                 if (m.Rank == GuildRank.Leader)
                 {
                     leaderName = m.Name;
@@ -180,8 +180,8 @@ internal sealed class GuildDirectoryQueries(SocialState state)
             }
 
             byte memberCount = (byte)Math.Min(count, byte.MaxValue);
-            ushort avg = count > 0 ? (ushort)Math.Clamp(totalLv / (uint)count, 1U, ushort.MaxValue) : (ushort)0;
-            list.Add(new RankedEntry(guild, 0, leaderName, memberCount, online, totalLv, avg));
+            ulong avg = count > 0 ? Math.Max(100UL, totalPower / (ulong)count) : 0UL;
+            list.Add(new RankedEntry(guild, 0, leaderName, memberCount, online, totalPower, avg));
         }
 
         list.Sort(static (a, b) => CompareByLeaderboard(a, b));
@@ -193,12 +193,12 @@ internal sealed class GuildDirectoryQueries(SocialState state)
         return list;
     }
 
-    private static uint ComputeTotalLevels(Guild guild)
+    private static ulong ComputeTotalPowers(Guild guild)
     {
-        uint total = 0U;
+        ulong total = 0UL;
         for (int i = 0; i < guild.Members.Count; i++)
         {
-            total += Math.Max((ushort)1, guild.Members[i].Level);
+            total += Math.Max(100UL, guild.Members[i].Power);
         }
 
         return total;
@@ -206,7 +206,7 @@ internal sealed class GuildDirectoryQueries(SocialState state)
 
     private static int CompareByLeaderboard(in RankedEntry a, in RankedEntry b)
     {
-        int cmp = b.TotalLevels.CompareTo(a.TotalLevels);
+        int cmp = b.TotalPowers.CompareTo(a.TotalPowers);
         if (cmp != 0)
         {
             return cmp;

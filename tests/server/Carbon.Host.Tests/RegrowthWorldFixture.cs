@@ -88,7 +88,7 @@ internal sealed class RegrowthWorldFixture : IDisposable
             Guid.NewGuid(),
             accountId,
             "Grower",
-            Level: 99,
+            Power: 99_000UL,
             Look: default,
             PositionX: ((propX + 0.5f) * TileSize) + (standOnTile ? 0f : 40f),
             PositionY: (propY + 0.5f) * TileSize,

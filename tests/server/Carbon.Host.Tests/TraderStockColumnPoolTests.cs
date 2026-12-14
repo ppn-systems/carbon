@@ -129,6 +129,7 @@ public sealed class TraderStockColumnPoolTests(ITestOutputHelper output)
                 snapshot.Epoch,
                 snapshot.SecondsUntilRestock,
                 snapshot.CanRepair,
+                currency: 1,
                 columns);
             WorldOutboundSink.ClearTraderStockColumns(packet);
             pool.Return(columns);

@@ -508,9 +508,35 @@ public sealed class HudInput
     public bool TryHitTestCharacterStatPlus(Vector2 mousePos, int viewportWidth, int viewportHeight, out PrimaryAttributeId attribute)
     {
         (mousePos, viewportWidth, viewportHeight) = this.ToCanvas(mousePos, viewportWidth, viewportHeight);
-        attribute = PrimaryAttributeId.Vitality;
+        attribute = PrimaryAttributeId.MaxHealth;
         return _state.IsVisible && _state.ShowPlayerModal && _state.ActivePlayerTab == PlayerModalTab.Character && viewportWidth > 0 && viewportHeight > 0 &&
             _characterModal.TryHitTestStatPlusButton(mousePos, viewportWidth, viewportHeight, out attribute);
+    }
+
+    /// <summary>Opens the NRO 3-choice attribute upgrade popup for <paramref name="attribute"/>.</summary>
+    public void OpenCharacterUpgradePopup(PrimaryAttributeId attribute) => _characterModal.OpenUpgradePopup(attribute);
+
+    /// <summary>Closes the NRO 3-choice attribute upgrade popup.</summary>
+    public void CloseCharacterUpgradePopup() => _characterModal.CloseUpgradePopup();
+
+    /// <summary>Gets whether the NRO 3-choice attribute upgrade popup is currently open.</summary>
+    public bool IsCharacterUpgradePopupOpen => _characterModal.UpgradePopupAttribute.HasValue;
+
+    /// <summary>Hit-tests the NRO 3-choice attribute upgrade popup.</summary>
+    public bool TryHitTestCharacterUpgradePopup(
+        Vector2 mousePos,
+        IWorldReadModel world,
+        int viewportWidth,
+        int viewportHeight,
+        out PrimaryAttributeId attribute,
+        out ushort amount)
+    {
+        ArgumentNullException.ThrowIfNull(world);
+        (mousePos, viewportWidth, viewportHeight) = this.ToCanvas(mousePos, viewportWidth, viewportHeight);
+        attribute = PrimaryAttributeId.MaxHealth;
+        amount = 0;
+        return _state.IsVisible && _state.ShowPlayerModal && _state.ActivePlayerTab == PlayerModalTab.Character && viewportWidth > 0 && viewportHeight > 0 &&
+            _characterModal.TryHitTestUpgradePopup(mousePos, world, viewportWidth, viewportHeight, out attribute, out amount);
     }
 
     /// <summary>Returns whether <paramref name="mousePos"/> hits the close button of whichever modal is open.</summary>
@@ -523,6 +549,48 @@ public sealed class HudInput
         }
 
         return _modalDispatch.TryHitTestCloseButton(_state, mousePos, viewportWidth, viewportHeight);
+    }
+
+    /// <summary>Handles clicks inside the Skill Master timed training modal (ADR-080).</summary>
+    public bool HandleSkillMasterClick(IWorldReadModel world, IGameplayController controller, Carbon.Desktop.Abstractions.World.Trading.ITraderSession trading, Vector2 mousePos, int viewportWidth, int viewportHeight)
+    {
+        ArgumentNullException.ThrowIfNull(world);
+        ArgumentNullException.ThrowIfNull(controller);
+        ArgumentNullException.ThrowIfNull(trading);
+        (mousePos, viewportWidth, viewportHeight) = this.ToCanvas(mousePos, viewportWidth, viewportHeight);
+        if (!_state.IsVisible || !_state.ShowSkillMasterModal || viewportWidth <= 0 || viewportHeight <= 0)
+        {
+            return false;
+        }
+
+        if (SkillMasterModalWidget.TryHitTestCloseButton(mousePos, viewportWidth, viewportHeight) ||
+            !SkillMasterModalWidget.ContainsPoint(mousePos, viewportWidth, viewportHeight))
+        {
+            _state.ShowSkillMasterModal = false;
+            return true;
+        }
+
+        SkillMasterModalWidget.ActionKind action = _modalDispatch.SkillMasterModal.TryHandleClick(world, mousePos, viewportWidth, viewportHeight, out ushort skillId);
+        switch (action)
+        {
+            case SkillMasterModalWidget.ActionKind.StartTraining:
+                _ = controller.TrySkillTraining(_state.SkillMasterNpcNetworkId, skillId, SkillTrainingOp.Start);
+                return true;
+            case SkillMasterModalWidget.ActionKind.SkipWithDiamonds:
+                _ = controller.TrySkillTraining(_state.SkillMasterNpcNetworkId, skillId, SkillTrainingOp.SkipWithDiamonds);
+                return true;
+            case SkillMasterModalWidget.ActionKind.CancelTraining:
+                _ = controller.TrySkillTraining(_state.SkillMasterNpcNetworkId, skillId, SkillTrainingOp.Cancel);
+                return true;
+            case SkillMasterModalWidget.ActionKind.OpenTomeShop:
+                ulong npcId = _state.SkillMasterNpcNetworkId;
+                _state.ShowSkillMasterModal = false;
+                _ = trading.TryOpen(npcId);
+                return true;
+            case SkillMasterModalWidget.ActionKind.None:
+            default:
+                return true;
+        }
     }
 
     /// <summary>Returns whether <paramref name="mousePos"/> falls inside the currently open modal window (including top tabs).</summary>

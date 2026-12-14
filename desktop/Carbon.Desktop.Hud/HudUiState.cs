@@ -32,7 +32,7 @@ public sealed class HudUiState
     // Draw priority of CurrentModalKind, highest first.
     private static readonly HudModalKind[] s_drawPriority =
     [
-        HudModalKind.Settings, HudModalKind.Player, HudModalKind.Trade, HudModalKind.Repair,
+        HudModalKind.Settings, HudModalKind.Player, HudModalKind.SkillMaster, HudModalKind.Trade, HudModalKind.Repair,
         HudModalKind.Furnace, HudModalKind.Chest, HudModalKind.PlayerTrade, HudModalKind.Forge, HudModalKind.Social, HudModalKind.BountyBoard, HudModalKind.Codex, HudModalKind.WorldMap,
     ];
 
@@ -50,6 +50,16 @@ public sealed class HudUiState
     private FurnaceView? _lastFurnace;
     private ChestView? _lastChest;
     private readonly RepairWindowState _repairSnapshot = new();
+
+    /// <summary>Gets or sets the NPC network ID for the open Skill Master training modal (ADR-080).</summary>
+    public ulong SkillMasterNpcNetworkId { get; set; }
+
+    /// <summary>Gets or sets whether the Skill Master training modal is open (ADR-080).</summary>
+    public bool ShowSkillMasterModal
+    {
+        get => this.IsOpen(HudModalKind.SkillMaster);
+        set => this.SetOpen(HudModalKind.SkillMaster, value);
+    }
 
     /// <summary>Gets or sets whether the HUD overlay is visible.</summary>
     public bool IsVisible { get; set; } = true;
@@ -311,6 +321,7 @@ public sealed class HudUiState
         or HudModalKind.Chest
         or HudModalKind.BountyBoard
         or HudModalKind.Codex
+        or HudModalKind.SkillMaster
         or HudModalKind.PlayerTrade => (_openModals & Bit(kind)) != 0,
         HudModalKind.None or _ => false,
     };

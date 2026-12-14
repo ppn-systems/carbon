@@ -63,7 +63,7 @@
       "name": "Scroll Merchant",
       "level": 12,
       "radius": 8.0,
-      "capabilities": ["Trader"]
+      "capabilities": ["SkillMaster", "Trader"]
     }
   ]
 }

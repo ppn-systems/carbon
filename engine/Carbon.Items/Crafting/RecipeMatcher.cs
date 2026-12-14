@@ -50,11 +50,6 @@ public static class RecipeMatcher
             return CraftOutcome.Fail(CraftError.WrongStation);
         }
 
-        if (context.CharacterLevel < recipe.UnlockLevel)
-        {
-            return CraftOutcome.Fail(CraftError.LevelTooLow);
-        }
-
         if (recipe.Skill != CraftingSkill.None && context.SkillLevel < recipe.SkillLevel)
         {
             return CraftOutcome.Fail(CraftError.SkillTooLow);

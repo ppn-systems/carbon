@@ -81,7 +81,6 @@ public sealed class AtomicCraftingTests
         CraftingRecipe recipe = SawRecipe();
 
         RecipeMatcher.TryCraft(bag, recipe, s_stacks, s_atBench with { Station = CraftingStation.Forge }).Failure.Should().Be(CraftError.WrongStation);
-        RecipeMatcher.TryCraft(bag, recipe, s_stacks, s_atBench with { CharacterLevel = 2 }).Failure.Should().Be(CraftError.LevelTooLow);
         RecipeMatcher.TryCraft(bag, recipe, s_stacks, s_atBench with { SkillLevel = 1 }).Failure.Should().Be(CraftError.SkillTooLow);
         CraftOutcome missing = RecipeMatcher.TryCraft(bag, recipe with { Ingredients = [new RecipeIngredient(Log, 2)] }, s_stacks, s_atBench);
         missing.Failure.Should().Be(CraftError.MissingIngredients);

@@ -25,7 +25,7 @@ public sealed partial class EntityAllocatePoint : PacketBase<EntityAllocatePoint
     [SerializeOrder(1)]
     public ushort TargetId { get; set; }
 
-    /// <summary>Number of points to spend (clamped server-side).</summary>
+    /// <summary>Number of upgrade steps to purchase (clamped server-side).</summary>
     [SerializeOrder(2)]
-    public byte Amount { get; set; } = 1;
+    public ushort Amount { get; set; } = 1;
 }

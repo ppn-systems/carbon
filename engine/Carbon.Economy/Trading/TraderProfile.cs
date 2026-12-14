@@ -4,6 +4,7 @@ using System;
 using System.Collections.Frozen;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using Carbon.Economy.Currency;
 using Carbon.Items.Definitions;
 
 namespace Carbon.Economy.Trading;
@@ -29,6 +30,9 @@ public sealed class TraderProfile
     /// <summary>Gets the buyback ratio percentage applied when this trader buys items from players.</summary>
     public int BuyRatioPercent { get; init; } = 25;
 
+    /// <summary>Gets the currency used by this trader for purchases (Gold by default, Diamond for the Tome Shop; ADR-080).</summary>
+    public CurrencyKind Currency { get; init; } = CurrencyKind.Gold;
+
     /// <summary>Gets the items it may stock.</summary>
     public required ReadOnlyCollection<TraderStockEntry> Entries { get; init; }
 
@@ -53,7 +57,7 @@ public sealed class TraderProfile
     public bool AcceptsItem(ItemCatalogEntry item)
     {
         ArgumentNullException.ThrowIfNull(item);
-        if (this.IsExcluded(item))
+        if (this.BuyRatioPercent <= 0 || this.IsExcluded(item))
         {
             return false;
         }

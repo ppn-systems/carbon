@@ -17,7 +17,7 @@ internal readonly record struct NpcActorProfile(
     float Radius,
     float AttackDamage,
     uint WindupTicks,
-    uint ExperienceReward,
+    ulong ExperienceReward,
     float AttackRange = 44f,
     string? LootTableId = null,
     float PatrolRadius = 64f,
@@ -31,7 +31,7 @@ internal readonly record struct NpcActorProfile(
     ushort FeetId = 0,
     ushort WeaponId = 0,
     byte WeaponUpgrade = 0,
-    uint GrantedBaseExperience = 0U,
+    ulong GrantedBaseExperience = 0UL,
     float PendingExperienceFraction = 0f)
 {
     /// <summary>Gets the immutable conservation snapshot of remaining monster base experience.</summary>

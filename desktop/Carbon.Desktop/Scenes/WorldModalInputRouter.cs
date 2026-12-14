@@ -352,18 +352,39 @@ internal sealed class WorldModalInputRouter(
         {
             if (input.LeftClickPressed)
             {
-                if (!hud.Input.IsPointInActiveModal(mouseScreen, windowWidth, windowHeight))
+                if (hud.Input.IsCharacterUpgradePopupOpen &&
+                    hud.Input.TryHitTestCharacterUpgradePopup(mouseScreen, session, windowWidth, windowHeight, out PrimaryAttributeId popupAttr, out ushort amount))
                 {
+                    if (amount > 0)
+                    {
+                        _ = session.TryAllocateCharacterPoint(PointAllocationKind.Attribute, (ushort)popupAttr, amount);
+                    }
+                }
+                else if (!hud.Input.IsPointInActiveModal(mouseScreen, windowWidth, windowHeight))
+                {
+                    hud.Input.CloseCharacterUpgradePopup();
                     CloseOrReturnFromPopupTab(hudState);
                 }
                 else if (hud.Input.TryHitTestCharacterBackToInventoryButton(mouseScreen, windowWidth, windowHeight))
                 {
+                    hud.Input.CloseCharacterUpgradePopup();
                     hudState.ReturnToInventoryOnClose = false;
                     hudState.ActivePlayerTab = PlayerModalTab.Inventory;
                 }
-                else if (hud.Input.TryHitTestCharacterStatPlus(mouseScreen, windowWidth, windowHeight, out PrimaryAttributeId statTarget))
+                else if (hud.Input.TryHitTestCharacterStatPlus(mouseScreen, windowWidth, windowHeight, out PrimaryAttributeId statTarget) &&
+                         session.Progression.Current is { } progCfg)
                 {
-                    _ = session.TryAllocateCharacterPoint(PointAllocationKind.Attribute, (ushort)statTarget, input.ShiftHeld ? (byte)5 : (byte)1); // Shift: 5 (server clamps)
+                    uint steps = session.GetAttributePoints(statTarget);
+                    ulong cost1 = progCfg.AttributeCost.ComputeStepCost(steps);
+                    ulong cost10 = progCfg.AttributeCost.ComputeBatchCost(steps, 10);
+                    if (session.LocalPlayerPotential >= cost10)
+                    {
+                        hud.Input.OpenCharacterUpgradePopup(statTarget);
+                    }
+                    else if (session.LocalPlayerPotential >= cost1)
+                    {
+                        _ = session.TryAllocateCharacterPoint(PointAllocationKind.Attribute, (ushort)statTarget, 1);
+                    }
                 }
             }
         }
@@ -379,10 +400,6 @@ internal sealed class WorldModalInputRouter(
                 {
                     hudState.ReturnToInventoryOnClose = false;
                     hudState.ActivePlayerTab = PlayerModalTab.Inventory;
-                }
-                else if (hud.Input.TryHitTestSkillUpgrade(session, mouseScreen, windowWidth, windowHeight, out ushort skillId))
-                {
-                    _ = session.TryAllocateCharacterPoint(PointAllocationKind.Skill, skillId, 1);
                 }
                 else if (hud.Input.TryHandleSkillBarAssignment(session, mouseScreen, windowWidth, windowHeight, isRightClick: false, out byte slotIndex, out ushort assignId))
                 {

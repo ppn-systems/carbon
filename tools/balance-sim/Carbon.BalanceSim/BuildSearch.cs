@@ -80,13 +80,13 @@ internal sealed class BuildSearch(BalanceContent content, BalanceProfile profile
 
     private static IReadOnlyList<double> MatchWeaponAttributeSplit(IReadOnlyList<double> split, bool isMagicWeapon)
     {
-        if (!isMagicWeapon || split.Count < 3 || split[1] >= split[2])
+        if (!isMagicWeapon || split.Count < 4 || split[3] >= split[2])
         {
             return split;
         }
 
         double[] tuned = [.. split];
-        (tuned[1], tuned[2]) = (tuned[2], tuned[1]);
+        (tuned[2], tuned[3]) = (tuned[3], tuned[2]);
         return tuned;
     }
 

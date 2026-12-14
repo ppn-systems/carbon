@@ -59,83 +59,79 @@ public sealed partial class CharacterEnterWorld : PacketBase<CharacterEnterWorld
     [SerializeOrder(9)]
     public byte SelectedHotbarSlot { get; set; }
 
-    /// <summary>Character progression level (<c>1..99</c>).</summary>
+    /// <summary>Total permanent combat Power (SM, ADR-080).</summary>
     [SerializeOrder(10)]
-    public ushort Level { get; set; } = 1;
+    public ulong Power { get; set; }
 
-    /// <summary>Accumulated XP within the current level.</summary>
+    /// <summary>Spendable Potential points (TN, ADR-080).</summary>
     [SerializeOrder(11)]
-    public uint Experience { get; set; }
-
-    /// <summary>XP required to reach the next level.</summary>
-    [SerializeOrder(12)]
-    public uint XpToNextLevel { get; set; } = 100U;
+    public ulong Potential { get; set; }
 
     /// <summary>Current authoritative health points.</summary>
-    [SerializeOrder(13)]
+    [SerializeOrder(12)]
     public float CurrentHealth { get; set; } = 100f;
 
     /// <summary>Derived maximum health points.</summary>
-    [SerializeOrder(14)]
+    [SerializeOrder(13)]
     public float MaxHealth { get; set; } = 100f;
 
     /// <summary>Current authoritative mana points.</summary>
-    [SerializeOrder(15)]
+    [SerializeOrder(14)]
     public float CurrentMana { get; set; } = 80f;
 
     /// <summary>Derived maximum mana points.</summary>
-    [SerializeOrder(16)]
+    [SerializeOrder(15)]
     public float MaxMana { get; set; } = 80f;
 
     /// <summary>Current authoritative stamina points.</summary>
-    [SerializeOrder(17)]
+    [SerializeOrder(16)]
     public float CurrentStamina { get; set; } = 100f;
 
     /// <summary>Derived maximum stamina points.</summary>
-    [SerializeOrder(18)]
+    [SerializeOrder(17)]
     public float MaxStamina { get; set; } = 100f;
 
     /// <summary>Derived armor defense rating.</summary>
-    [SerializeOrder(19)]
+    [SerializeOrder(18)]
     public float Defense { get; set; } = 2f;
 
     /// <summary>Character starting archetype class (<see cref="HeroArchetypeClass"/>).</summary>
-    [SerializeOrder(20)]
+    [SerializeOrder(19)]
     public byte ClassId { get; set; }
 
     /// <summary>Persistent character lifecycle/unlock traits.</summary>
-    [SerializeOrder(21)]
+    [SerializeOrder(20)]
     public CharacterTraits Traits { get; set; }
 
     /// <summary>Bitmask of unlocked character skill IDs (<c>1..64</c>).</summary>
-    [SerializeOrder(22)]
+    [SerializeOrder(21)]
     public ulong UnlockedSkillMask { get; set; }
 
-    /// <summary>Versioned binary character progression payload (attributes + skill ranks).</summary>
-    [SerializeOrder(23)]
+    /// <summary>Versioned binary character progression payload (attributes + skill ranks + training).</summary>
+    [SerializeOrder(22)]
     public ReadOnlyMemory<byte> ProgressionBlob { get; set; }
 
     /// <summary>Race id of the entered character (<c>races.json</c>, ADR-042).</summary>
-    [SerializeOrder(24)]
+    [SerializeOrder(23)]
     public ushort RaceId { get; set; }
 
     /// <summary>Body type id within the race (ADR-042).</summary>
-    [SerializeOrder(25)]
+    [SerializeOrder(24)]
     public byte BodyType { get; set; }
 
     /// <summary>One choice index per appearance option of the race, in the race's option order (ADR-042).</summary>
-    [SerializeOrder(26)]
+    [SerializeOrder(25)]
     public byte[] AppearanceOptions { get; set; } = [];
 
     /// <summary>Active world zone identifier (e.g. <c>"skyhaven"</c>, <c>"overworld"</c>) (ADR-050).</summary>
-    [SerializeOrder(27)]
+    [SerializeOrder(26)]
     public string WorldId { get; set; } = "skyhaven";
 
     /// <summary>Ruleset kind of the entered world zone (ADR-050).</summary>
-    [SerializeOrder(28)]
+    [SerializeOrder(27)]
     public WorldKind WorldKind { get; set; } = WorldKind.TownHub;
 
     /// <summary>Terrain generator key for the entered world zone (<c>"skyhaven"</c> or <c>"procedural"</c>) (ADR-050).</summary>
-    [SerializeOrder(29)]
+    [SerializeOrder(28)]
     public string GeneratorKind { get; set; } = "skyhaven";
 }

@@ -359,7 +359,8 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
     public void PreviewLevelUp(IWorldReadModel world)
     {
         ArgumentNullException.ThrowIfNull(world);
-        _levelUp.Show(world.LocalPlayerLevel, hold: true);
+        ushort stage = (ushort)(world.Progression?.Current?.GetEquivalentStage(world.LocalPlayerPower) ?? 1);
+        _levelUp.Show(stage, hold: true);
     }
 
     /// <summary>Gets the server link state the banner shows (the preview's, else the session's as of the last <see cref="Update"/>).</summary>
@@ -704,7 +705,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
 
                 break;
             case HudElement.LevelUpBanner:
-                _levelUp.DrawSkin(spriteBatch, _resources.UiSkin, f.Font, f.ViewportWidth, f.World.LocalUnspentStatPoints, f.World.LocalUnspentSkillPoints);
+                _levelUp.DrawSkin(spriteBatch, _resources.UiSkin, f.Font, f.ViewportWidth, 0, 0);
                 break;
             case HudElement.WorldEventBanner:
                 _worldEventBanner.DrawSkin(spriteBatch, _resources.UiSkin, f.Font, f.ViewportWidth);
@@ -892,7 +893,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
                 _oxygenBar.DrawText(spriteBatch, f.Fonts.Ui, in breath, f.ViewportWidth, f.ViewportHeight);
                 break;
             case HudElement.LevelUpBanner:
-                _levelUp.DrawText(spriteBatch, f.Font, f.ViewportWidth, f.World.LocalUnspentStatPoints, f.World.LocalUnspentSkillPoints);
+                _levelUp.DrawText(spriteBatch, f.Font, f.ViewportWidth, 0, 0);
                 break;
             case HudElement.WorldEventBanner:
                 _worldEventBanner.DrawText(spriteBatch, f.Font, f.ViewportWidth);
@@ -945,7 +946,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
 
     private void StepLevelUpBanner(IWorldReadModel world, float frameDt)
     {
-        ushort level = world.LocalPlayerLevel;
+        ushort level = (ushort)(world.Progression?.Current?.GetEquivalentStage(world.LocalPlayerPower) ?? 1);
         if (_lastSeenLevel != 0 && level > _lastSeenLevel)
         {
             _levelUp.Show(level);

@@ -248,18 +248,18 @@ public sealed class InventoryCodecAndCatalogTests
         r3.DamageMultiplier.Should().BeGreaterThan(r1.DamageMultiplier);
 
         CharacterProgressionState allocated = new();
-        allocated.SetAttribute(PrimaryAttributeId.Vitality, 3);
-        allocated.SetAttribute(PrimaryAttributeId.Wisdom, 2);
-        allocated.SetAttribute(PrimaryAttributeId.Power, 4);
-        allocated.SetAttribute(PrimaryAttributeId.Agility, 2);
+        allocated.SetAttribute(PrimaryAttributeId.MaxHealth, 3);
+        allocated.SetAttribute(PrimaryAttributeId.MaxMana, 2);
+        allocated.SetAttribute(PrimaryAttributeId.Attack, 4);
+        allocated.SetAttribute(PrimaryAttributeId.Defense, 2);
         allocated.SetSkillRank(SkillCatalog.WhirlwindId, 2);
         allocated.SetSkillRank(SkillCatalog.ArcaneNovaId, 1);
 
         byte[] encodedProg = CharacterProgressionBinaryCodec.Serialize(allocated);
         CharacterProgressionState decodedProg = new();
         CharacterProgressionBinaryCodec.TryDeserializeInto(encodedProg, decodedProg).Should().BeTrue();
-        decodedProg.GetAttribute(PrimaryAttributeId.Vitality).Should().Be(3);
-        decodedProg.GetAttribute(PrimaryAttributeId.Power).Should().Be(4);
+        decodedProg.GetAttribute(PrimaryAttributeId.MaxHealth).Should().Be(3U);
+        decodedProg.GetAttribute(PrimaryAttributeId.Attack).Should().Be(4U);
         decodedProg.GetSkillRank(SkillCatalog.WhirlwindId).Should().Be(2);
         decodedProg.GetSkillRank(SkillCatalog.ArcaneNovaId).Should().Be(1);
         CharacterSkillMasks.HasSkill(decodedProg.UnlockedSkillMask, SkillCatalog.WhirlwindId).Should().BeTrue();
@@ -271,7 +271,7 @@ public sealed class InventoryCodecAndCatalogTests
         boosted.MaxHealth.Should().BeGreaterThan(unboosted.MaxHealth);
         boosted.MaxMana.Should().BeGreaterThan(unboosted.MaxMana);
         boosted.AttackMultiplier.Should().BeGreaterThan(unboosted.AttackMultiplier);
-        boosted.MoveSpeedMultiplier.Should().BeGreaterThan(unboosted.MoveSpeedMultiplier);
+        boosted.Defense.Should().BeGreaterThan(unboosted.Defense);
 
         s_rules.Items.TryGet(StarterGameCatalog.RoastMeat, out _).Should().BeTrue();
         s_rules.Items.TryGet(StarterGameCatalog.ArcanePie, out _).Should().BeTrue();

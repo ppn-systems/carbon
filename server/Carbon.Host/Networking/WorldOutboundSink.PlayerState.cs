@@ -156,9 +156,8 @@ internal sealed partial class WorldOutboundSink
         in PlayerStatsSnapshot snapshot,
         CooldownColumns cooldowns)
     {
-        pkt.Level = snapshot.Level;
-        pkt.Experience = snapshot.Experience;
-        pkt.XpToNextLevel = snapshot.XpToNextLevel;
+        pkt.Power = snapshot.Power;
+        pkt.Potential = snapshot.Potential;
         pkt.CurrentHealth = snapshot.CurrentHealth;
         pkt.MaxHealth = snapshot.MaxHealth;
         pkt.CurrentMana = snapshot.CurrentMana;
@@ -166,11 +165,11 @@ internal sealed partial class WorldOutboundSink
         pkt.CurrentStamina = snapshot.CurrentStamina;
         pkt.MaxStamina = snapshot.MaxStamina;
         pkt.Defense = snapshot.Defense;
-        pkt.LeveledUp = snapshot.LeveledUp;
         pkt.Traits = snapshot.Traits;
         pkt.UnlockedSkillMask = snapshot.UnlockedSkillMask;
-        pkt.UnspentStatPoints = snapshot.UnspentStatPoints;
-        pkt.UnspentSkillPoints = snapshot.UnspentSkillPoints;
+        pkt.TrainingSkillId = snapshot.TrainingSkillId;
+        pkt.TrainingTargetRank = snapshot.TrainingTargetRank;
+        pkt.TrainingFinishUtcMs = snapshot.TrainingFinishUtcMs;
         pkt.ProgressionBlob = snapshot.ProgressionBlob;
         pkt.CooldownSkillIds = cooldowns.SkillIds;
         pkt.CooldownRemainingSeconds = cooldowns.RemainingSeconds;

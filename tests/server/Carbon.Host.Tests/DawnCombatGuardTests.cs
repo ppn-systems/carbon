@@ -71,13 +71,13 @@ public sealed class DawnCombatGuardTests
             InventoryContainer bag = new(PlayerInventoryLayout.TotalCapacity);
             StarterGameCatalog.GrantStarterLoadout(bag);
             CharacterProgressionState progression = new();
-            progression.SetAttribute(PrimaryAttributeId.Vitality, 15);
-            progression.SetAttribute(PrimaryAttributeId.Power, 10);
+            progression.SetAttribute(PrimaryAttributeId.MaxHealth, 15);
+            progression.SetAttribute(PrimaryAttributeId.Attack, 10);
             CharacterRecord fighter = scout with
             {
                 Id = Guid.NewGuid(),
                 Name = "Fighter",
-                Level = 10,
+                Power = 10_000UL,
                 CurrentHealth = 1_000f,
                 MaxHealth = 1_000f,
                 SelectedHotbarSlot = 2,

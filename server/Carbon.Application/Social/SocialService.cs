@@ -85,7 +85,7 @@ public sealed class SocialService : ISocialService, IGuildChannel, IPlayerPresen
     public void LoadGuildApplications(IReadOnlyList<GuildApplicationRecord> applications) => _applications.LoadApplications(applications);
 
     /// <inheritdoc/>
-    public void OnPlayerEntered(ulong connectionId, Guid characterId, string characterName, ulong networkId, ushort level = 1, byte classId = 255)
+    public void OnPlayerEntered(ulong connectionId, Guid characterId, string characterName, ulong networkId, ulong power = 100UL, byte classId = 255)
     {
         ArgumentException.ThrowIfNullOrEmpty(characterName);
         SocialMember member;
@@ -101,7 +101,7 @@ public sealed class SocialService : ISocialService, IGuildChannel, IPlayerPresen
         this.OnPlayerLeft(connectionId);
         lock (_state.Gate)
         {
-            member = new SocialMember(connectionId, characterId, characterName, Math.Max((ushort)1, level), classId);
+            member = new SocialMember(connectionId, characterId, characterName, Math.Max(100UL, power), classId);
             _state.ByConnection[connectionId] = member;
             _state.ById[characterId] = member;
             _state.ByName[characterName] = member;
@@ -113,7 +113,7 @@ public sealed class SocialService : ISocialService, IGuildChannel, IPlayerPresen
                     guild.Members[idx] = guild.Members[idx] with
                     {
                         Name = characterName,
-                        Level = member.Level,
+                        Power = member.Power,
                         ClassId = classId,
                         LastOnlineUnixSeconds = 0L,
                     };
@@ -125,9 +125,9 @@ public sealed class SocialService : ISocialService, IGuildChannel, IPlayerPresen
     }
 
     /// <inheritdoc/>
-    public void OnPlayerLevelChanged(ulong connectionId, Guid characterId, ushort level)
+    public void OnPlayerLevelChanged(ulong connectionId, Guid characterId, ulong power)
     {
-        ushort safeLevel = Math.Max((ushort)1, level);
+        ulong safePower = Math.Max(100UL, power);
         List<ulong> friendsOnline = [];
         List<(ulong, GuildInfoView)> infos = [];
         string name;
@@ -139,12 +139,12 @@ public sealed class SocialService : ISocialService, IGuildChannel, IPlayerPresen
                 return;
             }
 
-            if (member.Level == safeLevel)
+            if (member.Power == safePower)
             {
                 return;
             }
 
-            member.Level = safeLevel;
+            member.Power = safePower;
             name = member.Name;
             classId = member.ClassId;
             foreach (Guid friendId in member.Friends.Keys)
@@ -152,7 +152,7 @@ public sealed class SocialService : ISocialService, IGuildChannel, IPlayerPresen
                 if (_state.ById.TryGetValue(friendId, out SocialMember? friend) &&
                     friend.Friends.TryGetValue(characterId, out FriendRecord? cached))
                 {
-                    friend.Friends[characterId] = cached with { Level = safeLevel };
+                    friend.Friends[characterId] = cached with { Power = safePower };
                     friendsOnline.Add(friend.ConnectionId);
                 }
             }
@@ -162,7 +162,7 @@ public sealed class SocialService : ISocialService, IGuildChannel, IPlayerPresen
                 int idx = guild.IndexOf(characterId);
                 if (idx >= 0)
                 {
-                    guild.Members[idx] = guild.Members[idx] with { Level = safeLevel };
+                    guild.Members[idx] = guild.Members[idx] with { Power = safePower };
                 }
 
                 _guilds.CollectGuildInfosLocked(guild, infos);
@@ -175,7 +175,7 @@ public sealed class SocialService : ISocialService, IGuildChannel, IPlayerPresen
                 System.Runtime.InteropServices.CollectionsMarshal.AsSpan(friendsOnline),
                 name,
                 online: true,
-                safeLevel,
+                safePower,
                 classId,
                 0L);
         }
@@ -189,7 +189,7 @@ public sealed class SocialService : ISocialService, IGuildChannel, IPlayerPresen
         List<ulong> friendsOnline = [];
         List<(ulong, GuildInfoView)> infos = [];
         string name;
-        ushort level;
+        ulong power;
         byte classId;
         long nowUnix = Math.Max(0L, _time.GetUtcNow().ToUnixTimeSeconds());
         lock (_state.Gate)
@@ -202,7 +202,7 @@ public sealed class SocialService : ISocialService, IGuildChannel, IPlayerPresen
             _ = _state.ById.Remove(member.CharacterId);
             _ = _state.ByName.Remove(member.Name);
             name = member.Name;
-            level = member.Level;
+            power = member.Power;
             classId = member.ClassId;
 
             foreach (Guid friendId in member.Friends.Keys)
@@ -210,7 +210,7 @@ public sealed class SocialService : ISocialService, IGuildChannel, IPlayerPresen
                 if (_state.ById.TryGetValue(friendId, out SocialMember? friend) &&
                     friend.Friends.TryGetValue(member.CharacterId, out FriendRecord? cached))
                 {
-                    friend.Friends[member.CharacterId] = cached with { Level = level, ClassId = classId, LastOnlineUnixSeconds = nowUnix };
+                    friend.Friends[member.CharacterId] = cached with { Power = power, ClassId = classId, LastOnlineUnixSeconds = nowUnix };
                     friendsOnline.Add(friend.ConnectionId);
                 }
             }
@@ -220,7 +220,7 @@ public sealed class SocialService : ISocialService, IGuildChannel, IPlayerPresen
                 int idx = guild.IndexOf(member.CharacterId);
                 if (idx >= 0)
                 {
-                    guild.Members[idx] = guild.Members[idx] with { Level = level, ClassId = classId, LastOnlineUnixSeconds = nowUnix };
+                    guild.Members[idx] = guild.Members[idx] with { Power = power, ClassId = classId, LastOnlineUnixSeconds = nowUnix };
                 }
 
                 _guilds.CollectGuildInfosLocked(guild, infos);
@@ -233,7 +233,7 @@ public sealed class SocialService : ISocialService, IGuildChannel, IPlayerPresen
                 System.Runtime.InteropServices.CollectionsMarshal.AsSpan(friendsOnline),
                 name,
                 online: false,
-                level,
+                power,
                 classId,
                 nowUnix);
         }
@@ -338,7 +338,7 @@ public sealed class SocialService : ISocialService, IGuildChannel, IPlayerPresen
                 if (_state.ById.TryGetValue(friendId, out SocialMember? onlineFriend) &&
                     onlineFriend.Friends.TryGetValue(member.CharacterId, out FriendRecord? cached))
                 {
-                    onlineFriend.Friends[member.CharacterId] = cached with { Level = member.Level, ClassId = member.ClassId, LastOnlineUnixSeconds = 0L };
+                    onlineFriend.Friends[member.CharacterId] = cached with { Power = member.Power, ClassId = member.ClassId, LastOnlineUnixSeconds = 0L };
                     friendsOnline.Add(onlineFriend.ConnectionId);
                 }
             }
@@ -374,7 +374,7 @@ public sealed class SocialService : ISocialService, IGuildChannel, IPlayerPresen
                 System.Runtime.InteropServices.CollectionsMarshal.AsSpan(friendsOnline),
                 member.Name,
                 online: true,
-                member.Level,
+                member.Power,
                 member.ClassId,
                 0L);
         }

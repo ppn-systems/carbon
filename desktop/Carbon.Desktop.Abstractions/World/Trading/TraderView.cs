@@ -20,6 +20,7 @@ namespace Carbon.Desktop.Abstractions.World.Trading;
 /// <param name="SellItemIds">Items the player carries that the trader buys.</param>
 /// <param name="SellPrices">Gold per unit the trader pays.</param>
 /// <param name="CanRepair">Whether the trader repairs gear (blacksmith); the repair window prices it (ADR-028).</param>
+/// <param name="UsesDiamonds">Whether the trader prices items in Diamonds instead of Gold (ADR-080).</param>
 public sealed record TraderView(
     ulong TraderNetworkId,
     TraderKind Kind,
@@ -31,7 +32,8 @@ public sealed record TraderView(
     ushort[] Remaining,
     ushort[] SellItemIds,
     int[] SellPrices,
-    bool CanRepair)
+    bool CanRepair,
+    bool UsesDiamonds = false)
 {
     /// <summary>Gets what the trader pays per unit of <paramref name="itemId"/>, or 0 when it does not buy it.</summary>
     public int SellPriceOf(uint itemId)

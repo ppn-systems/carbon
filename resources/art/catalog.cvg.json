@@ -2057,6 +2057,54 @@
       "tier": 2,
       "accentColor": "#60A5FA",
       "file": "items/home_recall_scroll.cvg.json"
+    },
+    {
+      "itemId": 363,
+      "id": "scroll_unarmed_mastery",
+      "displayName": "Skill Scroll: Unarmed Mastery",
+      "tier": 1,
+      "accentColor": "#F59E0B",
+      "file": "items/scroll_unarmed_mastery.cvg.json"
+    },
+    {
+      "itemId": 364,
+      "id": "scroll_blade_mastery",
+      "displayName": "Skill Scroll: Blade Mastery",
+      "tier": 1,
+      "accentColor": "#EF4444",
+      "file": "items/scroll_blade_mastery.cvg.json"
+    },
+    {
+      "itemId": 365,
+      "id": "scroll_arcane_focus",
+      "displayName": "Skill Scroll: Arcane Focus",
+      "tier": 1,
+      "accentColor": "#A855F7",
+      "file": "items/scroll_arcane_focus.cvg.json"
+    },
+    {
+      "itemId": 366,
+      "id": "scroll_bow_mastery",
+      "displayName": "Skill Scroll: Bow Mastery",
+      "tier": 1,
+      "accentColor": "#84CC16",
+      "file": "items/scroll_bow_mastery.cvg.json"
+    },
+    {
+      "itemId": 367,
+      "id": "scroll_axe_mastery",
+      "displayName": "Skill Scroll: Lumberjack Mastery",
+      "tier": 1,
+      "accentColor": "#22C55E",
+      "file": "items/scroll_axe_mastery.cvg.json"
+    },
+    {
+      "itemId": 368,
+      "id": "scroll_pickaxe_mastery",
+      "displayName": "Skill Scroll: Mining Mastery",
+      "tier": 1,
+      "accentColor": "#64748B",
+      "file": "items/scroll_pickaxe_mastery.cvg.json"
     }
   ],
   "props": [

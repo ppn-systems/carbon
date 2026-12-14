@@ -15,4 +15,5 @@ internal readonly record struct OutboundTraderStock(
     int OfferCount,
     int SellOffset,
     int SellCount,
-    bool CanRepair);
+    bool CanRepair,
+    byte Currency = 1);

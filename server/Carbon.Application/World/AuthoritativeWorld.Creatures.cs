@@ -143,11 +143,11 @@ public sealed partial class AuthoritativeWorld
             }
 
             float rankExpMult = MonsterRankPolicy.GetExperienceMultiplier(_creatures.Spawner.Ranks, evt.Rank);
-            uint scaledExp = _progressionService.Config.ComputeRankedKillExperience(hp.Max, evt.Level, rankExpMult, evt.IsNight);
+            ulong scaledReward = _progressionService.Config.ComputeRankedKillReward(hp.Max, evt.Level, rankExpMult, evt.IsNight);
             if (evt.IsNight && _creatures.Spawner.IsBloodMoon)
             {
                 float nightMult = MathF.Max(1f, _progressionService.Config.Experience.Kill.NightMultiplier);
-                scaledExp = (uint)MathF.Round(scaledExp * (_creatures.Spawner.BloodMoon.ExperienceMultiplier / nightMult));
+                scaledReward = (ulong)Math.Round(scaledReward * (double)(_creatures.Spawner.BloodMoon.ExperienceMultiplier / nightMult));
             }
 
             _actorsByNetworkId[netId] = new NpcActorProfile(
@@ -161,7 +161,7 @@ public sealed partial class AuthoritativeWorld
                 def.Radius,
                 monster.Damage,
                 0U,
-                scaledExp,
+                scaledReward,
                 brain.AttackRange,
                 LootTableId: def.LootTableId,
                 Rank: evt.Rank,

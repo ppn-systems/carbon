@@ -5,34 +5,36 @@ using Carbon.Progression.Characters;
 
 namespace Carbon.Progression.Config;
 
-/// <summary>The stat contributions of one point in each <see cref="PrimaryAttributeId"/>.</summary>
+/// <summary>The stat contributions of one upgrade step in each direct <see cref="PrimaryAttributeId"/> (ADR-080).</summary>
 public sealed class AttributeEffectsConfig
 {
-    /// <summary>Gets the effect of one Vitality point.</summary>
-    public StatBlock Vitality { get; init; } = new();
+    /// <summary>Gets the effect of one MaxHealth step (+20 HP).</summary>
+    public StatBlock MaxHealth { get; init; } = new();
 
-    /// <summary>Gets the effect of one Wisdom point.</summary>
-    public StatBlock Wisdom { get; init; } = new();
+    /// <summary>Gets the effect of one MaxMana step (+20 MP).</summary>
+    public StatBlock MaxMana { get; init; } = new();
 
-    /// <summary>Gets the effect of one Power point.</summary>
-    public StatBlock Power { get; init; } = new();
+    /// <summary>Gets the effect of one Attack step (+2.5% Attack).</summary>
+    public StatBlock Attack { get; init; } = new();
 
-    /// <summary>Gets the effect of one Agility point.</summary>
-    public StatBlock Agility { get; init; } = new();
+    /// <summary>Gets the effect of one SpellPower step (+2.5% SpellPower).</summary>
+    public StatBlock SpellPower { get; init; } = new();
 
-    /// <summary>Gets the effect of one Dexterity point.</summary>
-    public StatBlock Dexterity { get; init; } = new();
+    /// <summary>Gets the effect of one Defense step (+2 Defense).</summary>
+    public StatBlock Defense { get; init; } = new();
+
+    /// <summary>Gets the effect of one MagicResist step (+2 MagicResist).</summary>
+    public StatBlock MagicResist { get; init; } = new();
 
     /// <summary>Gets the effect block of <paramref name="attribute"/>, or <see langword="null"/> when it has none.</summary>
-    /// <param name="attribute">Attribute.</param>
-    /// <returns>The effect block.</returns>
     public StatBlock? Get(PrimaryAttributeId attribute) => attribute switch
     {
-        PrimaryAttributeId.Vitality => this.Vitality,
-        PrimaryAttributeId.Wisdom => this.Wisdom,
-        PrimaryAttributeId.Power => this.Power,
-        PrimaryAttributeId.Agility => this.Agility,
-        PrimaryAttributeId.Dexterity => this.Dexterity,
+        PrimaryAttributeId.MaxHealth => this.MaxHealth,
+        PrimaryAttributeId.MaxMana => this.MaxMana,
+        PrimaryAttributeId.Attack => this.Attack,
+        PrimaryAttributeId.SpellPower => this.SpellPower,
+        PrimaryAttributeId.Defense => this.Defense,
+        PrimaryAttributeId.MagicResist => this.MagicResist,
         _ => null,
     };
 }

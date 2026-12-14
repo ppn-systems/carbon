@@ -149,9 +149,9 @@ internal static class PlayerTargetWidget
         ColorRgba black = UiPalette.TextOutline;
         RemoteEntityView focus = targets[0];
         spriteBatch.DrawOutlinedString(font, focus.Name, new Vector2(X + 10f, Y + 6f), UiPalette.TextWarm, black, 1, 0.9f);
-        string level = s_levelText.Format("player_trade.level", new TextArg("level", focus.Level));
-        float lw = font.MeasureString(level, TextLayoutOptions.Default).Width * 0.8f;
-        spriteBatch.DrawOutlinedString(font, level, new Vector2(X + CardW - 10f - lw, Y + 8f), UiPalette.TextMuted, black, 1, 0.8f);
+        string powerText = s_levelText.Format("hud.power_short", new TextArg("power", Carbon.Desktop.Abstractions.Formatting.PowerNumberFormatter.FormatCompact(focus.Power)));
+        float lw = font.MeasureString(powerText, TextLayoutOptions.Default).Width * 0.8f;
+        spriteBatch.DrawOutlinedString(font, powerText, new Vector2(X + CardW - 10f - lw, Y + 8f), UiPalette.TextMuted, black, 1, 0.8f);
         for (int i = 1; i < targets.Length; i++)
         {
             RectangleF row = RowRect(i - 1);

@@ -149,7 +149,7 @@ internal sealed class ScreenshotAids(DesktopOptions options)
         {
             Names = ["Bao", "Cid", "Linh", "Dax", "Mai", "Long", "Eve"],
             Online = [1, 1, 0, 1, 0, 0, 1],
-            Levels = [42, 38, 29, 45, 31, 18, 52],
+            Powers = [42_000UL, 38_000UL, 29_000UL, 45_000UL, 31_000UL, 18_000UL, 52_000UL],
             ClassIds =
             [
                 (byte)HeroArchetypeClass.Vanguard,
@@ -176,7 +176,7 @@ internal sealed class ScreenshotAids(DesktopOptions options)
             MemberNames = inGuild ? [self, "Bao", "Cid", "Linh", "Mai", "Tuan"] : [],
             MemberRanks = inGuild ? [(byte)GuildRank.Leader, (byte)GuildRank.Officer, (byte)GuildRank.Member, (byte)GuildRank.Member, (byte)GuildRank.Officer, (byte)GuildRank.Member] : [],
             MemberOnline = inGuild ? [1, 1, 1, 0, 0, 1] : [],
-            MemberLevels = inGuild ? [48, 42, 38, 29, 31, 36] : [],
+            MemberPowers = inGuild ? [48_000UL, 42_000UL, 38_000UL, 29_000UL, 31_000UL, 36_000UL] : [],
             MemberClassIds = inGuild
                 ?
                 [

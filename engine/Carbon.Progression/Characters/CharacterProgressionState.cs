@@ -20,12 +20,24 @@ public sealed class CharacterProgressionState
     /// <summary>Number of active skill slots shown on the player's HUD bar (ADR-048).</summary>
     public const int MaxEquippedSkillSlots = 9;
 
-    private readonly ushort[] _attributePoints = new ushort[MaxAttributeSlots];
+    private readonly uint[] _attributePoints = new uint[MaxAttributeSlots];
     private readonly ushort[] _equippedSkillSlots = new ushort[MaxEquippedSkillSlots];
     private readonly Dictionary<ushort, byte> _skillRanks = new(8);
 
     /// <summary>Gets or sets unlocked skill bitmask (<c>1..64</c>).</summary>
     public CharacterSkillMask UnlockedSkillMask { get; private set; }
+
+    /// <summary>Skill ID currently in timed training (0 when idle, ADR-080).</summary>
+    public ushort TrainingSkillId { get; private set; }
+
+    /// <summary>Target rank being trained (0 when idle, ADR-080).</summary>
+    public byte TrainingTargetRank { get; private set; }
+
+    /// <summary>UTC Unix milliseconds when active skill training finishes (0 when idle, ADR-080).</summary>
+    public long TrainingFinishUtcMs { get; private set; }
+
+    /// <summary>Gets whether a timed skill training is currently active.</summary>
+    public bool IsTrainingSkill => this.TrainingSkillId != 0 && this.TrainingTargetRank > 0 && this.TrainingFinishUtcMs > 0L;
 
     /// <summary>
     /// Gets a counter that changes on every mutation, so derived data (such as the serialized blob) can be cached
@@ -61,15 +73,15 @@ public sealed class CharacterProgressionState
         return copy;
     }
 
-    /// <summary>Returns allocated points for <paramref name="attr"/>.</summary>
-    public ushort GetAttribute(PrimaryAttributeId attr)
+    /// <summary>Returns allocated upgrade steps for <paramref name="attr"/>.</summary>
+    public uint GetAttribute(PrimaryAttributeId attr)
     {
         int idx = (int)attr;
-        return (uint)idx < MaxAttributeSlots ? _attributePoints[idx] : (ushort)0;
+        return (uint)idx < MaxAttributeSlots ? _attributePoints[idx] : 0U;
     }
 
-    /// <summary>Sets allocated points for <paramref name="attr"/>.</summary>
-    public void SetAttribute(PrimaryAttributeId attr, ushort points)
+    /// <summary>Sets allocated upgrade steps for <paramref name="attr"/>.</summary>
+    public void SetAttribute(PrimaryAttributeId attr, uint points)
     {
         int idx = (int)attr;
         if ((uint)idx < MaxAttributeSlots)
@@ -79,28 +91,49 @@ public sealed class CharacterProgressionState
         }
     }
 
-    /// <summary>Adds <paramref name="delta"/> points to <paramref name="attr"/> with saturation.</summary>
-    public void AddAttribute(PrimaryAttributeId attr, ushort delta)
+    /// <summary>Adds <paramref name="delta"/> upgrade steps to <paramref name="attr"/> with saturation.</summary>
+    public void AddAttribute(PrimaryAttributeId attr, uint delta)
     {
         int idx = (int)attr;
         if ((uint)idx < MaxAttributeSlots)
         {
-            int next = Math.Min(ushort.MaxValue, _attributePoints[idx] + delta);
-            _attributePoints[idx] = (ushort)next;
+            ulong next = Math.Min(uint.MaxValue, (ulong)_attributePoints[idx] + delta);
+            _attributePoints[idx] = (uint)next;
             this.Revision++;
         }
     }
 
-    /// <summary>Gets total attribute points spent across all attributes.</summary>
-    public int GetTotalSpentAttributePoints()
+    /// <summary>Gets total attribute steps spent across all attributes.</summary>
+    public ulong GetTotalSpentAttributePoints()
     {
-        int sum = 0;
+        ulong sum = 0UL;
         for (int i = 0; i < MaxAttributeSlots; i++)
         {
             sum += _attributePoints[i];
         }
 
         return sum;
+    }
+
+    /// <summary>Sets the active timed skill training state (ADR-080).</summary>
+    public void SetTraining(ushort skillId, byte targetRank, long finishUtcMs)
+    {
+        this.TrainingSkillId = skillId;
+        this.TrainingTargetRank = targetRank;
+        this.TrainingFinishUtcMs = finishUtcMs;
+        this.Revision++;
+    }
+
+    /// <summary>Clears any active timed skill training state (ADR-080).</summary>
+    public void ClearTraining()
+    {
+        if (this.TrainingSkillId != 0 || this.TrainingTargetRank != 0 || this.TrainingFinishUtcMs != 0L)
+        {
+            this.TrainingSkillId = 0;
+            this.TrainingTargetRank = 0;
+            this.TrainingFinishUtcMs = 0L;
+            this.Revision++;
+        }
     }
 
     /// <summary>Gets learned mastery rank for <paramref name="skillId"/> (<c>0</c> = locked).</summary>
@@ -218,13 +251,13 @@ public sealed class CharacterProgressionState
     }
 
     /// <summary>Enumerates all non-zero attribute allocations (<c>AttributeId, Points</c>).</summary>
-    public void CopyNonZeroAttributes(List<(PrimaryAttributeId Id, ushort Points)> destination)
+    public void CopyNonZeroAttributes(List<(PrimaryAttributeId Id, uint Points)> destination)
     {
         ArgumentNullException.ThrowIfNull(destination);
         destination.Clear();
         for (int i = 0; i < MaxAttributeSlots; i++)
         {
-            if (_attributePoints[i] > 0)
+            if (_attributePoints[i] > 0U)
             {
                 destination.Add(((PrimaryAttributeId)i, _attributePoints[i]));
             }
@@ -245,13 +278,16 @@ public sealed class CharacterProgressionState
         }
     }
 
-    /// <summary>Resets all attribute allocations, skill ranks, equipped slots, and unlock flags to empty.</summary>
+    /// <summary>Resets all attribute allocations, skill ranks, equipped slots, training state, and unlock flags to empty.</summary>
     public void Clear()
     {
         Array.Clear(_attributePoints);
         Array.Clear(_equippedSkillSlots);
         _skillRanks.Clear();
         this.UnlockedSkillMask = CharacterSkillMask.None;
+        this.TrainingSkillId = 0;
+        this.TrainingTargetRank = 0;
+        this.TrainingFinishUtcMs = 0L;
         this.Revision++;
     }
 
@@ -268,6 +304,9 @@ public sealed class CharacterProgressionState
         }
 
         destination.UnlockedSkillMask = this.UnlockedSkillMask;
+        destination.TrainingSkillId = this.TrainingSkillId;
+        destination.TrainingTargetRank = this.TrainingTargetRank;
+        destination.TrainingFinishUtcMs = this.TrainingFinishUtcMs;
         destination.Revision++;
     }
 

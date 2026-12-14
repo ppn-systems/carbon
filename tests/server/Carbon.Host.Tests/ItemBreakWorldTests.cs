@@ -46,16 +46,16 @@ public sealed class ItemBreakWorldTests
     }
 
     [Fact]
-    public async Task TryHarvestProp_UnderLevelAxe_StrikesAsBareHandsAndTheAxeDoesNotWear()
+    public async Task TryHarvestProp_AnyTierAxe_WearsWithoutLevelGate()
     {
         ItemRules rules = ItemRules.LoadShippedDefaults();
-        uint ironAxe = rules.ItemCatalog.ResolveId("iron_axe"); // tier 2: requires level 8, the fixture hero is level 1
+        uint ironAxe = rules.ItemCatalog.ResolveId("iron_axe");
         ItemSlot axe = new(ironAxe, 1, InstanceId: 79, Durability: 50f);
         using Fixture f = await Fixture.CreateAsync(slot0: axe).ConfigureAwait(true);
 
         _ = f.World.TryHarvestProp(Conn, f.PropTileX, f.PropTileY);
 
-        f.Snapshot().Should().Contain((0, axe), "an under-levelled axe is not used by the harvest key, so it does not wear");
+        f.Snapshot().Should().ContainSingle(s => s.SlotIndex == 0 && s.Slot.Durability < 50f, "ADR-080 removed item level gates, so the axe swings and wears");
     }
 
     [Fact]
@@ -135,7 +135,7 @@ public sealed class ItemBreakWorldTests
                 Guid.NewGuid(),
                 accountId,
                 "Breaker",
-                Level: 1,
+                Power: 100UL,
                 Look: default,
                 PositionX: ((tx + 0.5f) * 32f) + 40f,
                 PositionY: (ty + 0.5f) * 32f,

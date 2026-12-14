@@ -95,8 +95,9 @@ public struct EnchantProfile
 
     private void AddItem(EnchantmentCatalog catalog, ItemRules rules, in ItemSlot slot, ushort level)
     {
-        if (slot.IsEmpty || slot.Enchantments.PackedLines == 0UL ||
-            (rules.Items.TryGet(slot.ItemId, out ItemArchetype? def) && level < def.RequiredLevel))
+        _ = rules;
+        _ = level;
+        if (slot.IsEmpty || slot.Enchantments.PackedLines == 0UL)
         {
             return;
         }

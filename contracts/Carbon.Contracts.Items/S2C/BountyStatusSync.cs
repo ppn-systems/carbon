@@ -55,9 +55,9 @@ public sealed partial class BountyStatusSync : PacketBase<BountyStatusSync>, IPa
     [SerializeOrder(8)]
     public int[] RewardGolds { get; set; } = [];
 
-    /// <summary>Experience reward per slot.</summary>
+    /// <summary>Power and Potential reward per slot (ADR-080).</summary>
     [SerializeOrder(9)]
-    public int[] RewardXps { get; set; } = [];
+    public ulong[] RewardPotentials { get; set; } = [];
 
     /// <summary>Bonus reward item id per slot (0 if none).</summary>
     [SerializeOrder(10)]
@@ -66,4 +66,8 @@ public sealed partial class BountyStatusSync : PacketBase<BountyStatusSync>, IPa
     /// <summary>Bonus reward item stack count per slot.</summary>
     [SerializeOrder(11)]
     public ushort[] RewardItemCounts { get; set; } = [];
+
+    /// <summary>Diamond reward per slot (ADR-080).</summary>
+    [SerializeOrder(12)]
+    public int[] RewardDiamonds { get; set; } = [];
 }

@@ -253,6 +253,11 @@ public sealed partial class AuthoritativeWorld
                 this.QueueStatusEffectSyncLocked(observer);
                 _oxygen.QueueSync(observer);
 
+                if ((_currentTick % this.TickRate) == 0UL && observer.Progression.IsTrainingSkill)
+                {
+                    _ = _progressionService.TickSkillTraining(observer, _time.GetUtcNow().ToUnixTimeMilliseconds());
+                }
+
                 if (observer.IsStatsDirty || (_currentTick % 10UL) == 0UL)
                 {
                     this.EnqueueStatsSyncLocked(observer, observer.HasLeveledUpPending);
@@ -575,8 +580,8 @@ public sealed partial class AuthoritativeWorld
 
         for (int i = 0; i < _dispatchLevelChanges.Count; i++)
         {
-            (ulong connectionId, Guid characterId, ushort level) = _dispatchLevelChanges[i];
-            presence.OnPlayerLevelChanged(connectionId, characterId, level);
+            (ulong connectionId, Guid characterId, ulong power) = _dispatchLevelChanges[i];
+            presence.OnPlayerLevelChanged(connectionId, characterId, power);
         }
 
         _dispatchLevelChanges.Clear();
@@ -725,7 +730,9 @@ public sealed partial class AuthoritativeWorld
         float monsterDamage = rawDamage;
         if (victim is not null)
         {
-            int attackerLevel = _actorsByNetworkId.TryGetValue(attackerNetId, out NpcActorProfile attackerMeta) ? attackerMeta.Level : victim.Level;
+            int attackerLevel = _actorsByNetworkId.TryGetValue(attackerNetId, out NpcActorProfile attackerMeta)
+                ? attackerMeta.Level
+                : _progressionService.Config.GetEquivalentStage(victim.Power);
             monsterDamage = _progressionService.ResolveIncomingDamage(victim, rawDamage, kind, attackerLevel, out bool avoided);
             if (avoided)
             {

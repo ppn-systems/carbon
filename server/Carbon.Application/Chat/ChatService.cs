@@ -207,7 +207,7 @@ public sealed class ChatService : IChatService, ISystemNoticeService, IPlayerPre
     }
 
     /// <inheritdoc/>
-    public void OnPlayerEntered(ulong connectionId, Guid characterId, string characterName, ulong networkId, ushort level = 1, byte classId = 255)
+    public void OnPlayerEntered(ulong connectionId, Guid characterId, string characterName, ulong networkId, ulong power = 100UL, byte classId = 255)
     {
         ArgumentException.ThrowIfNullOrEmpty(characterName);
         if (_byConnection.TryGetValue(connectionId, out ChatMember? existing) && existing.CharacterId == characterId)
@@ -225,7 +225,7 @@ public sealed class ChatService : IChatService, ISystemNoticeService, IPlayerPre
     }
 
     /// <inheritdoc/>
-    public void OnPlayerLevelChanged(ulong connectionId, Guid characterId, ushort level)
+    public void OnPlayerLevelChanged(ulong connectionId, Guid characterId, ulong power)
     {
         // Chat roster does not display character levels.
     }

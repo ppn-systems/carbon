@@ -309,6 +309,9 @@ public sealed class HudModalPriorityTests : IDisposable
             case HudModalKind.BountyBoard:
                 state.ShowBountyBoardModal = true;
                 break;
+            case HudModalKind.SkillMaster:
+                state.ShowSkillMasterModal = true;
+                break;
             case HudModalKind.Codex:
                 state.ShowCodexModal = true;
                 break;

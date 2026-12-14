@@ -1,7 +1,9 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using Carbon.Economy.Currency;
 using Carbon.Economy.Vendor;
+using Carbon.Items.Definitions;
 using Carbon.Primitives.Random;
 
 namespace Carbon.Economy.Trading;
@@ -72,12 +74,17 @@ public static class TraderStockRoller
     }
 
     /// <summary>
-    /// Gets the unit price of a rolled slot for a buyer: the list price (base × buy markup, consumables by the buyer's
-    /// level band) shifted by the slot offset, never at or below any trader's buy-back price.
+    /// Gets the unit price of a rolled slot for a buyer: for Gold, list price shifted by the slot offset;
+    /// for Diamond traders (ADR-080), the item's raw Diamond value.
     /// </summary>
-    public static long UnitPrice(PriceBook prices, in TraderStockSlot slot, int buyerLevel)
+    public static long UnitPrice(PriceBook prices, in TraderStockSlot slot, int buyerLevel, CurrencyKind currency = CurrencyKind.Gold)
     {
         ArgumentNullException.ThrowIfNull(prices);
+        if (currency == CurrencyKind.Diamond)
+        {
+            return prices.Items.TryGet(slot.ItemId, out ItemCatalogEntry? item) ? Math.Max(1L, item.BasePrice) : 1L;
+        }
+
         long list = prices.GetListPrice(slot.ItemId, buyerLevel);
         long price = (long)Math.Ceiling(list * (100 + slot.PriceOffsetPercent) / 100.0);
         return Math.Max(Math.Max(1, price), prices.GetMaxSellPrice(slot.ItemId) + 1);

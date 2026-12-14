@@ -10,7 +10,6 @@ using Carbon.Progression.Characters;
 using FluentAssertions;
 using Xunit;
 using Carbon.Items.Catalog.Tools;
-using Carbon.Progression.Config;
 
 namespace Carbon.Items.Tests;
 
@@ -18,23 +17,20 @@ namespace Carbon.Items.Tests;
 public sealed class EquipmentLevelRequirementTests
 {
     private static readonly ItemRules s_rules = ItemRules.LoadShippedDefaults();
-    private static readonly ProgressionConfig s_progression = ProgressionConfig.LoadShippedDefaults();
 
     // Tier -> required level (docs/progression.md). Starter-granted gear is deliberately level 1.
     private static readonly Dictionary<int, int> s_tierLevels = new() { [1] = 1, [2] = 8, [3] = 20, [4] = 35, [5] = 55, [6] = 75 };
     private static readonly HashSet<string> s_starterOverrides = ["iron_sword", "arcane_staff"];
 
     [Fact]
-    public void TryEquip_BelowRequiredLevel_IsRejected()
+    public void TryEquip_BelowRequiredLevel_IsAllowedAfterLevelLockRemoval()
     {
         uint helmet = s_rules.ItemCatalog.ResolveId("iron_helmet");
         InventoryContainer inv = new(PlayerInventoryLayout.TotalCapacity);
         inv.SetSlot(9, new ItemSlot(helmet, 1, 0UL, 220f));
 
-        PlayerInventoryLayout.TryMoveOrEquipSlot(s_rules, inv, 9, PlayerInventoryLayout.HeadSlot, 7).Should().BeFalse();
-        _ = PlayerInventoryLayout.TryQuickMove(s_rules, inv, 9, 7, out int destination);
-        destination.Should().NotBe(PlayerInventoryLayout.HeadSlot, "quick-move must not equip an under-levelled item");
-        inv.GetSlot(PlayerInventoryLayout.HeadSlot).IsEmpty.Should().BeTrue();
+        PlayerInventoryLayout.TryMoveOrEquipSlot(s_rules, inv, 9, PlayerInventoryLayout.HeadSlot, 7).Should().BeTrue();
+        inv.GetSlot(PlayerInventoryLayout.HeadSlot).ItemId.Should().Be(helmet);
     }
 
     [Fact]
@@ -49,23 +45,21 @@ public sealed class EquipmentLevelRequirementTests
     }
 
     [Fact]
-    public void EquippedUnderLevelItem_GivesNoStats()
+    public void EquippedItem_GivesStatsRegardlessOfLevel()
     {
         uint helmet = s_rules.ItemCatalog.ResolveId("iron_helmet");
         InventoryContainer inv = new(PlayerInventoryLayout.TotalCapacity);
         inv.SetSlot(PlayerInventoryLayout.HeadSlot, new ItemSlot(helmet, 1, 0UL, 220f));
 
-        GearStatBonus under = CharacterStatCalculator.SumGear(s_rules, inv, byte.MaxValue, 7);
-        GearStatBonus met = CharacterStatCalculator.SumGear(s_rules, inv, byte.MaxValue, 8);
+        GearStatBonus low = CharacterStatCalculator.SumGear(s_rules, inv, byte.MaxValue, 1);
+        GearStatBonus high = CharacterStatCalculator.SumGear(s_rules, inv, byte.MaxValue, 8);
 
-        under.Should().Be(default(GearStatBonus), "the helmet is under-levelled");
-        met.Defense.Should().BeGreaterThan(0f);
-        CharacterStatCalculator.Compute(s_rules, s_progression, 7, inv, byte.MaxValue, null).Defense
-            .Should().BeLessThan(CharacterStatCalculator.Compute(s_rules, s_progression, 8, inv, byte.MaxValue, null).Defense);
+        low.Defense.Should().BeGreaterThan(0f);
+        low.Should().Be(high);
     }
 
     [Fact]
-    public void HeldUnderLevelWeapon_DealsNoWeaponDamage_AndGivesNoGearBonuses()
+    public void HeldWeapon_DealsDamageAndGivesBonusesRegardlessOfLevel()
     {
         uint cleaver = s_rules.ItemCatalog.ResolveId("demon_cleaver");
         ItemSlot slot = new(cleaver, 1, 0UL, 300f);
@@ -73,13 +67,9 @@ public sealed class EquipmentLevelRequirementTests
         inv.SetSlot(0, slot);
 
         ItemSlot atLevel1 = ToolUsagePolicy.GetWieldable(s_rules, in slot, 1);
-        ItemSlot atLevel35 = ToolUsagePolicy.GetWieldable(s_rules, in slot, 35);
-
-        atLevel1.IsEmpty.Should().BeTrue("a level-35 cleaver is bare hands at level 1");
-        atLevel35.Should().Be(slot);
-        ToolUsagePolicy.EvaluateCombatStrike(s_rules, in atLevel1).Damage
-            .Should().BeLessThan(ToolUsagePolicy.EvaluateCombatStrike(s_rules, in atLevel35).Damage);
-        CharacterStatCalculator.SumGear(s_rules, inv, 0, 1).Should().Be(default(GearStatBonus));
+        atLevel1.Should().Be(slot);
+        ToolUsagePolicy.EvaluateCombatStrike(s_rules, in atLevel1).Damage.Should().BeGreaterThan(0f);
+        CharacterStatCalculator.SumGear(s_rules, inv, 0, 1).CritChance.Should().Be(CharacterStatCalculator.SumGear(s_rules, inv, 0, 35).CritChance);
     }
 
     [Fact]

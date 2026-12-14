@@ -93,8 +93,9 @@ public sealed class MonsterDefinition : IDataDefinition<string>
 
     /// <summary>
     /// Determines whether this monster may spawn at <paramref name="level"/>.
+    /// Monsters with <see cref="MaxLevel"/> &gt;= 100 scale open-endedly into unlimited deep coordinates (ADR-080).
     /// </summary>
     /// <param name="level">Spawn-point level from <see cref="Scaling.MonsterScaling.EvaluateLevel"/>.</param>
-    /// <returns><see langword="true"/> inside <c>[MinLevel, MaxLevel]</c>.</returns>
-    public bool IsSpawnableAt(int level) => level >= this.MinLevel && level <= this.MaxLevel;
+    /// <returns><see langword="true"/> inside <c>[MinLevel, MaxLevel]</c>, or <c>[MinLevel, +∞)</c> when <see cref="MaxLevel"/> &gt;= 100.</returns>
+    public bool IsSpawnableAt(int level) => level >= this.MinLevel && (this.MaxLevel >= 100 || level <= this.MaxLevel);
 }

@@ -50,7 +50,7 @@ internal sealed class InventoryModalWidget(HudUiState state)
     private readonly List<SkillDefinition> _skillScratch = new(8);
     private readonly CachedLabel<int>[] _slotQuantities = CachedLabel<int>.Rows(PlayerInventoryLayout.TotalCapacity);
     private readonly CachedLabel<int> _carriedQuantity = new();
-    private readonly CachedLabel<(string Hero, int Level, int Version)> _summaryHeader = new();
+    private readonly CachedLabel<(string Hero, ulong Power, int Version)> _summaryHeader = new();
     private readonly CachedText _vitals = new();
     private readonly CachedLabel<(int Attack, int Defense, float Crit, int Version)> _summaryStats = new();
     private readonly CachedText _potentialsBtn = new();
@@ -167,12 +167,8 @@ internal sealed class InventoryModalWidget(HudUiState state)
             bool isEquip = s >= PlayerInventoryLayout.BagLimit;
             ItemRarity rarity = slots[s].IsEmpty || carried ? ItemRarity.Common : ItemRarityColors.GetRarity(world.Items.Rules, slots[s].ItemId);
 
-            bool underLevel = !world.IsLocalPlayerCreative &&
-                !carried &&
-                !slots[s].IsEmpty &&
-                world.Items.Rules.Items.TryGet(slots[s].ItemId, out ItemArchetype? slotDef) &&
-                slotDef.EquipSlot != EquipmentSlotKind.None &&
-                world.LocalPlayerLevel < slotDef.RequiredLevel;
+            bool underLevel = false;
+            _ = slots[s];
             ColorRgba fill = carried
                 ? UiPalette.SlotSelectedFill
                 : underLevel ? UiPalette.DangerFill : (hovered ? UiPalette.SlotHoverFill : UiPalette.SlotFill);
@@ -187,11 +183,11 @@ internal sealed class InventoryModalWidget(HudUiState state)
         if (showSurvivalBody)
         {
             RectangleF potentialsBtn = InventoryModalLayout.GetCharacterDetailsButtonRect(in layout);
-            DrawSummaryActionSkin(spriteBatch, skin, in potentialsBtn, highlighted: world.LocalUnspentStatPoints > 0, enabled: true, mouseScreenPos);
+            DrawSummaryActionSkin(spriteBatch, skin, in potentialsBtn, highlighted: world.LocalPlayerPotential >= 100UL, enabled: true, mouseScreenPos);
 
             RectangleF skillsBtn = InventoryModalLayout.GetSkillsButtonRect(in layout);
             bool hasClassSkills = PlayerModalTabs.HasClassSkills(world, _skillScratch);
-            DrawSummaryActionSkin(spriteBatch, skin, in skillsBtn, highlighted: hasClassSkills && world.LocalUnspentSkillPoints > 0, enabled: hasClassSkills, mouseScreenPos);
+            DrawSummaryActionSkin(spriteBatch, skin, in skillsBtn, highlighted: hasClassSkills && world.LocalTrainingSkillId != 0, enabled: hasClassSkills, mouseScreenPos);
         }
 
         _ = _statsPreview.Update(world, world, world.Progression?.Current, hovered: null);
@@ -405,9 +401,9 @@ internal sealed class InventoryModalWidget(HudUiState state)
         float textX = card.X + pad;
         float maxBodyW = card.Width - (pad * 2f);
 
-        // Row 1: Hero + Level
+        // Row 1: Hero + SM
         string hero = string.IsNullOrWhiteSpace(world.ActiveCharacterName) ? GameText.Get("character.hero") : world.ActiveCharacterName;
-        string header = _summaryHeader.Get((hero, world.LocalPlayerLevel, GameText.Current.Version), static k => $"{k.Hero}  ·  {GameText.Format("hud.level", new TextArg("level", k.Level))}");
+        string header = _summaryHeader.Get((hero, world.LocalPlayerPower, GameText.Current.Version), static k => $"{k.Hero}  ·  {GameText.Format("hud.power_short", new TextArg("power", Carbon.Desktop.Abstractions.Formatting.PowerNumberFormatter.FormatCompact(k.Power)))}");
         spriteBatch.DrawOutlinedString(
             uiFont,
             NineSliceUiSkin.TruncateToWidth(uiFont, header, maxBodyW, ts),
@@ -462,17 +458,16 @@ internal sealed class InventoryModalWidget(HudUiState state)
 
         // Potentials (left) & Skills (right) popup buttons
         RectangleF potentialsBtn = InventoryModalLayout.GetCharacterDetailsButtonRect(in layout);
-        ushort unspentStats = world.LocalUnspentStatPoints;
-        string potentialsText = unspentStats > 0
-            ? _potentialsBtn.Format("inventory.potentials_btn_points", new TextArg("count", unspentStats))
+        ulong tn = world.LocalPlayerPotential;
+        string potentialsText = tn > 0UL
+            ? _potentialsBtn.Format("inventory.potentials_btn_tn", new TextArg("tn", Carbon.Desktop.Abstractions.Formatting.PowerNumberFormatter.FormatCompact(tn)))
             : GameText.Get("inventory.potentials_btn");
         DrawSummaryActionText(spriteBatch, uiFont, in potentialsBtn, potentialsText, enabled: true, s, ts);
 
         RectangleF skillsBtn = InventoryModalLayout.GetSkillsButtonRect(in layout);
         bool hasClassSkills = PlayerModalTabs.HasClassSkills(world, _skillScratch);
-        ushort unspentSkills = world.LocalUnspentSkillPoints;
-        string skillsText = hasClassSkills && unspentSkills > 0
-            ? _skillsBtn.Format("inventory.skills_btn_points", new TextArg("count", unspentSkills))
+        string skillsText = hasClassSkills && world.LocalTrainingSkillId != 0
+            ? GameText.Get("inventory.skills_btn_training")
             : GameText.Get("inventory.skills_btn");
         DrawSummaryActionText(spriteBatch, uiFont, in skillsBtn, skillsText, enabled: hasClassSkills, s, ts);
     }
@@ -566,7 +561,7 @@ internal sealed class InventoryModalWidget(HudUiState state)
 
         if (hoveredSlot >= 0 && hoveredSlot < slots.Length && !slots[hoveredSlot].IsEmpty && mouseScreenPos.HasValue)
         {
-            _ = _tooltip.Update(world.Items, hoveredSlot, in slots[hoveredSlot], world.IsLocalPlayerCreative ? ushort.MaxValue : world.LocalPlayerLevel, world.Foods);
+            _ = _tooltip.Update(world.Items, hoveredSlot, in slots[hoveredSlot], ushort.MaxValue, world.Foods);
             RectangleF tip = ComputeTooltipRect(_tooltip.Lines, fonts, in layout, mouseScreenPos.Value, viewportWidth, viewportHeight);
             ItemRarity rarity = ItemRarityColors.GetRarity(world.Items.Rules, slots[hoveredSlot].ItemId);
             ColorRgba frame = rarity == ItemRarity.Common ? UiPalette.BorderOuter : ItemRarityColors.GetBorder(rarity);
@@ -625,7 +620,7 @@ internal sealed class InventoryModalWidget(HudUiState state)
 
         if (hoveredSlot >= 0 && mouseScreenPos.HasValue && hoveredSlot < slots.Length && !slots[hoveredSlot].IsEmpty)
         {
-            _ = _tooltip.Update(world.Items, hoveredSlot, in slots[hoveredSlot], world.IsLocalPlayerCreative ? ushort.MaxValue : world.LocalPlayerLevel, world.Foods);
+            _ = _tooltip.Update(world.Items, hoveredSlot, in slots[hoveredSlot], ushort.MaxValue, world.Foods);
             RectangleF tip = ComputeTooltipRect(_tooltip.Lines, fonts, in layout, mouseScreenPos.Value, viewportWidth, viewportHeight);
             TooltipRenderer.DrawLines(spriteBatch, fonts, _tooltip.Lines, in tip, layout.Scale, layout.TextScale);
         }

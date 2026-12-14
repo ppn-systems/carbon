@@ -30,13 +30,13 @@ internal sealed partial class WorldOutboundSink : ISocialOutboundSink
         ReadOnlySpan<ulong> recipientConnectionIds,
         string name,
         bool online,
-        ushort level,
+        ulong power,
         byte classId,
         long lastOnlineUnixSeconds)
     {
         if (this.TryCollectStreamTargets(recipientConnectionIds, out List<IConnection>? targets))
         {
-            _ = DispatchFriendPresenceAsync(targets!, name, online, level, classId, lastOnlineUnixSeconds, _logger);
+            _ = DispatchFriendPresenceAsync(targets!, name, online, power, classId, lastOnlineUnixSeconds, _logger);
         }
     }
 
@@ -87,7 +87,7 @@ internal sealed partial class WorldOutboundSink : ISocialOutboundSink
             FriendList pkt = lease.Value;
             pkt.Names = view.Names ?? [];
             pkt.Online = view.Online ?? [];
-            pkt.Levels = view.Levels ?? [];
+            pkt.Powers = view.Powers ?? [];
             pkt.ClassIds = view.ClassIds ?? [];
             pkt.LastOnlineUnixSeconds = view.LastOnlineUnixSeconds ?? [];
             await SendStreamAsync(connection, pkt).ConfigureAwait(false);
@@ -102,7 +102,7 @@ internal sealed partial class WorldOutboundSink : ISocialOutboundSink
         List<IConnection> targets,
         string name,
         bool online,
-        ushort level,
+        ulong power,
         byte classId,
         long lastOnlineUnixSeconds,
         ILogger logger)
@@ -113,7 +113,7 @@ internal sealed partial class WorldOutboundSink : ISocialOutboundSink
             FriendPresence pkt = lease.Value;
             pkt.Name = name ?? string.Empty;
             pkt.Online = online;
-            pkt.Level = level;
+            pkt.Power = power;
             pkt.ClassId = classId;
             pkt.LastOnlineUnixSeconds = lastOnlineUnixSeconds;
             await BroadcastToTargetsAsync(targets, pkt, nameof(FriendPresence), logger).ConfigureAwait(false);
@@ -141,7 +141,7 @@ internal sealed partial class WorldOutboundSink : ISocialOutboundSink
             pkt.MemberRanks = info.MemberRanks;
             pkt.MemberOnline = info.MemberOnline;
             pkt.CreateCostGold = info.CreateCostGold;
-            pkt.MemberLevels = info.MemberLevels;
+            pkt.MemberPowers = info.MemberPowers;
             pkt.MemberClassIds = info.MemberClassIds;
             pkt.MemberLastOnlineUnixSeconds = info.MemberLastOnlineUnixSeconds;
             pkt.CreatedUnixSeconds = info.CreatedUnixSeconds;
@@ -173,8 +173,8 @@ internal sealed partial class WorldOutboundSink : ISocialOutboundSink
             pkt.MemberCounts = view.MemberCounts;
             pkt.OnlineCounts = view.OnlineCounts;
             pkt.MaxMembers = view.MaxMembers;
-            pkt.TotalLevels = view.TotalLevels;
-            pkt.AverageLevels = view.AverageLevels;
+            pkt.TotalPowers = view.TotalPowers;
+            pkt.AveragePowers = view.AveragePowers;
             pkt.CreatedUnixSeconds = view.CreatedUnixSeconds;
             pkt.Notices = view.Notices;
             pkt.AppliedGuildTags = view.AppliedGuildTags;
@@ -193,7 +193,7 @@ internal sealed partial class WorldOutboundSink : ISocialOutboundSink
             using PacketScope<GuildApplicationsSync> lease = PacketFactory<GuildApplicationsSync>.Acquire();
             GuildApplicationsSync pkt = lease.Value;
             pkt.ApplicantNames = view.ApplicantNames;
-            pkt.ApplicantLevels = view.ApplicantLevels;
+            pkt.ApplicantPowers = view.ApplicantPowers;
             pkt.ApplicantClassIds = view.ApplicantClassIds;
             pkt.ApplicantOnline = view.ApplicantOnline;
             pkt.AppliedUnixSeconds = view.AppliedUnixSeconds;
