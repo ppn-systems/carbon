@@ -171,4 +171,12 @@ public static class ItemOpCode
 
     /// <summary>S2C: live progress delta (kill, biome, or item discovery) and Tier-3 drops when unlocked.</summary>
     public const ushort CodexProgress = 0x40ED;
+
+    // ── Lucky Wheel (0x40F0–0x40F7, ADR-082) ────────────────────────────────
+
+    /// <summary>C2S: spin the Fortune Teller's Lucky Wheel once or 10 times; answered with <see cref="LuckyWheelSpinResult"/>.</summary>
+    public const ushort LuckyWheelSpinRequest = 0x40F0;
+
+    /// <summary>S2C: outcome and server-rolled wedge indices for <see cref="LuckyWheelSpinRequest"/>.</summary>
+    public const ushort LuckyWheelSpinResult = 0x40F1;
 }

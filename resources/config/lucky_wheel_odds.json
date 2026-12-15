@@ -1,0 +1,69 @@
+{
+  "version": 1,
+  "wedges": [
+    {
+      "code": "greater_health_pack",
+      "weight": 1150
+    },
+    {
+      "code": "gold_pouch",
+      "weight": 1050
+    },
+    {
+      "code": "dungeon_ward_pack",
+      "weight": 950
+    },
+    {
+      "code": "forge_ward_bundle",
+      "weight": 900
+    },
+    {
+      "code": "minor_enchant_bundle",
+      "weight": 850
+    },
+    {
+      "code": "ember_tonic_pair",
+      "weight": 780
+    },
+    {
+      "code": "rough_gem_cluster",
+      "weight": 700
+    },
+    {
+      "code": "cleansing_scroll_pair",
+      "weight": 620
+    },
+    {
+      "code": "reroll_scroll_pair",
+      "weight": 580
+    },
+    {
+      "code": "blessed_forge_pair",
+      "weight": 520
+    },
+    {
+      "code": "greater_enchant_scroll",
+      "weight": 450
+    },
+    {
+      "code": "emberite_ingot_trio",
+      "weight": 380
+    },
+    {
+      "code": "diamond_chest",
+      "weight": 320
+    },
+    {
+      "code": "marrow_cleansing_prize",
+      "weight": 300
+    },
+    {
+      "code": "starfall_ingot_jackpot",
+      "weight": 250
+    },
+    {
+      "code": "ancient_enchant_jackpot",
+      "weight": 200
+    }
+  ]
+}

@@ -133,4 +133,12 @@ public sealed partial class EntityHandlers
     public ValueTask HandleCreativeFlightRequestAsync(IPacketContext<CreativeFlightRequest> context) =>
         PacketReplies.ExecuteMutationAsync(context, _transports, EntityOpCode.CreativeFlightRequest, (connId, req) =>
             _world.SubmitCreativeFlightAsync(connId, req.IsFlying));
+
+    /// <summary>Opcode <c>0x120A</c>. Consumes one attribute-reset elixir from the backpack and refunds 100% of spent Potential (ADR-081).</summary>
+    [PacketOpcode(EntityOpCode.CharacterRespecRequest)]
+    [PacketPermission(PermissionLevel.USER)]
+    [PacketRateLimit(10, 5)]
+    public ValueTask HandleCharacterRespecRequestAsync(IPacketContext<CharacterRespecRequest> context) =>
+        PacketReplies.ExecuteMutationAsync(context, _transports, EntityOpCode.CharacterRespecRequest, (connId, _) =>
+            _world.SubmitCharacterRespecAsync(connId));
 }

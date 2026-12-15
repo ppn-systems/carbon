@@ -239,6 +239,7 @@ internal sealed class RecordingWorldSession : IWorldSession
     public void SetLockedTarget(ulong networkId) => Unused<bool>();
     public bool CycleNearestHostileTarget(float maxRange = 340f) => Unused<bool>();
     public bool TryAllocateCharacterPoint(PointAllocationKind kind, ushort targetId, ushort amount = 1) => Unused<bool>();
+    public bool TryRespecAttributes() => Unused<bool>();
     public bool IsLocalPlayerCreative => false;
     public bool IsLocalPlayerCreativeFlying => false;
     public bool IsCreativeBuildMode => false;

@@ -88,11 +88,22 @@ internal sealed class GameplayHotkeyRouter
                 _hud.Input.ConfirmWorldMapPinName();
             }
             else if (_state.ShowPlayerModal &&
+                     _state.ActivePlayerTab == PlayerModalTab.Character &&
+                     (_hud.Input.IsCharacterRespecPopupOpen || _hud.Input.IsCharacterUpgradePopupOpen))
+            {
+                _hud.Input.CloseCharacterRespecPopup();
+                _hud.Input.CloseCharacterUpgradePopup();
+            }
+            else if (_state.ShowPlayerModal &&
                      (_state.ActivePlayerTab is PlayerModalTab.Character or PlayerModalTab.Skills) &&
                      _state.ReturnToInventoryOnClose)
             {
                 _state.ReturnToInventoryOnClose = false;
                 _state.ActivePlayerTab = PlayerModalTab.Inventory;
+            }
+            else if (_state.ShowLuckyWheelModal && _hud.Input.HandleLuckyWheelEscape(_session))
+            {
+                // ADR-082: Esc skips the active wheel spin animation (or dismisses the reward showcase) first.
             }
             else if (_state.HasActiveModal)
             {

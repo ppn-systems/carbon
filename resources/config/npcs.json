@@ -64,6 +64,14 @@
       "level": 12,
       "radius": 8.0,
       "capabilities": ["SkillMaster", "Trader"]
+    },
+    {
+      "archetypeId": 210,
+      "code": "fortune_teller",
+      "name": "Fortune Teller",
+      "level": 15,
+      "radius": 8.0,
+      "capabilities": ["LuckyWheel"]
     }
   ]
 }

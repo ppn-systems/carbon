@@ -64,7 +64,7 @@ public static class TraderStockRoller
                     total -= entry.Weight;
                     int quantity = random.NextInt(entry.MinQuantity, entry.MaxQuantity + 1);
                     int offset = random.NextInt(-profile.PriceVariancePercent, profile.PriceVariancePercent + 1);
-                    destination[count++] = new TraderStockSlot(entry.ItemId, quantity, offset);
+                    destination[count++] = new TraderStockSlot(entry.ItemId, quantity, offset, entry.DiamondPrice);
                     break;
                 }
             }
@@ -82,6 +82,11 @@ public static class TraderStockRoller
         ArgumentNullException.ThrowIfNull(prices);
         if (currency == CurrencyKind.Diamond)
         {
+            if (slot.DiamondPrice > 0L)
+            {
+                return slot.DiamondPrice;
+            }
+
             return prices.Items.TryGet(slot.ItemId, out ItemCatalogEntry? item) ? Math.Max(1L, item.BasePrice) : 1L;
         }
 

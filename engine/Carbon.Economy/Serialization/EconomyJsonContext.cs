@@ -3,11 +3,12 @@
 using System.Text.Json.Serialization;
 using Carbon.Economy.Config;
 using Carbon.Economy.Loot;
+using Carbon.Economy.LuckyWheel;
 
 namespace Carbon.Economy.Serialization;
 
 /// <summary>
-/// Native-AOT source-generated JSON metadata for <c>economy.json</c> and <c>loot.json</c>.
+/// Native-AOT source-generated JSON metadata for <c>economy.json</c>, <c>loot.json</c>, and <c>lucky_wheel_odds.json</c>.
 /// Unknown properties are rejected so config typos fail loudly at load time.
 /// </summary>
 [JsonSourceGenerationOptions(
@@ -16,4 +17,5 @@ namespace Carbon.Economy.Serialization;
     UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow)]
 [JsonSerializable(typeof(EconomyConfig))]
 [JsonSerializable(typeof(LootTableDocument))]
+[JsonSerializable(typeof(LuckyWheelOddsDocument))]
 public sealed partial class EconomyJsonContext : JsonSerializerContext;

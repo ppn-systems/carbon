@@ -495,6 +495,14 @@
       "subtitle": "SKILL TOMES",
       "accentColor": "#A855F7",
       "file": "npcs/scroll_merchant.cvg.json"
+    },
+    {
+      "archetypeId": 210,
+      "id": "fortune_teller",
+      "title": "Fortune Teller",
+      "subtitle": "LUCKY WHEEL",
+      "accentColor": "#FACC15",
+      "file": "npcs/fortune_teller.cvg.json"
     }
   ],
   "items": [
@@ -2113,6 +2121,14 @@
       "tier": 4,
       "accentColor": "#F59E0B",
       "file": "items/lucky_spin_ticket.cvg.json"
+    },
+    {
+      "itemId": 370,
+      "id": "marrow_cleansing_elixir",
+      "displayName": "Marrow-Cleansing Elixir",
+      "tier": 4,
+      "accentColor": "#10B981",
+      "file": "items/marrow_cleansing_elixir.cvg.json"
     }
   ],
   "props": [

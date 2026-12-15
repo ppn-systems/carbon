@@ -14,6 +14,7 @@ using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Crafting;
 using Carbon.Items.Definitions;
+using Carbon.Items.LuckyWheel;
 using Carbon.Items.Serialization;
 using FluentAssertions;
 using Xunit;
@@ -354,6 +355,39 @@ public sealed class ConfigIntegrityTests
                     long maxSellPrice = prices.GetMaxSellPrice(entry.ItemId);
                     minBuyPrice.Should().BeGreaterThan(maxSellPrice, $"buying '{entry.ItemId}' from '{profile.Id}' at min roll and selling anywhere must not mint gold");
                 }
+            }
+        }
+    }
+
+    [Fact]
+    public void LuckyWheel_Invariants_Hold()
+    {
+        LuckyWheelTable wheel = LuckyWheelTable.LoadFromJson(ShippedConfig.Read("lucky_wheel.json"), ShippedConfig.Items);
+        Carbon.Economy.LuckyWheel.LuckyWheelOddsTable odds = Carbon.Economy.LuckyWheel.LuckyWheelOddsTable.LoadFromJson(
+            ShippedConfig.Read("lucky_wheel_odds.json"),
+            wheel);
+
+        wheel.IsConfigured.Should().BeTrue();
+        wheel.TicketItemCode.Should().Be("lucky_spin_ticket");
+        wheel.SingleSpinCost.Should().Be(1);
+        wheel.MultiSpinCount.Should().Be(10);
+        wheel.MultiSpinCost.Should().Be(10);
+        wheel.Wedges.Length.Should().Be(16);
+
+        odds.IsConfigured.Should().BeTrue();
+        odds.WedgeCount.Should().Be(wheel.Wedges.Length);
+        odds.TotalWeight.Should().Be(10_000);
+
+        for (int i = 0; i < wheel.Wedges.Length; i++)
+        {
+            LuckyWheelWedge wedge = wheel.Wedges[i];
+            wedge.Index.Should().Be((byte)i);
+            odds.GetWeight(i).Should().BePositive();
+            wedge.Amount.Should().BePositive();
+            if (wedge.RewardKind == LuckyWheelRewardKind.Item)
+            {
+                ItemCatalogEntry entry = Item(wedge.ItemId);
+                wedge.Amount.Should().BeLessThanOrEqualTo(entry.MaxStack, $"wedge '{wedge.Code}' must fit in one free bag slot");
             }
         }
     }

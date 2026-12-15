@@ -188,7 +188,7 @@ public sealed class ItemReachabilityTests
             CollectStrings(recipes.RootElement.GetProperty("fuels"), sinks);
         }
 
-        foreach (string document in (string[])["repair.json", "enhancement.json", "enchantments.json", "structures.json"])
+        foreach (string document in (string[])["repair.json", "enhancement.json", "enchantments.json", "structures.json", "lucky_wheel.json"])
         {
             using JsonDocument json = JsonDocument.Parse(ShippedConfig.Read(document));
             CollectStrings(json.RootElement, sinks);

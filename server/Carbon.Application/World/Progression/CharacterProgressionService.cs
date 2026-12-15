@@ -247,12 +247,31 @@ internal sealed class CharacterProgressionService
         return OpStatus.Ok;
     }
 
-    /// <summary>Attribute allocation is permanent under ADR-080 (respec retired).</summary>
-    public OpStatus TryResetAttributes(PlayerState state)
+    /// <summary>
+    /// Resets all 9 direct primary attributes to <c>0</c> and refunds 100% of spent Potential (<c>TN</c>) using
+    /// 128-bit saturating arithmetic, preserving <c>Power</c> (<c>SM</c>), learned skills, equipped skill slots, and
+    /// active timed training (ADR-081). Refuses with <see cref="OpStatus.Conflict"/> when no attribute steps are allocated.
+    /// </summary>
+    public OpStatus TryResetAttributes(PlayerState state, out ulong refundedPotential)
     {
         ArgumentNullException.ThrowIfNull(state);
-        return OpStatus.Invalid;
+        refundedPotential = 0UL;
+        if (state.Progression.GetTotalSpentAttributePoints() == 0)
+        {
+            return OpStatus.Conflict;
+        }
+
+        ulong refund = this.Config.ComputeTotalSpentPotential(state.Progression);
+        ClearAttributes(state.Progression);
+        UInt128 nextPotential = (UInt128)state.Potential + refund;
+        state.Potential = nextPotential >= ulong.MaxValue ? ulong.MaxValue : (ulong)nextPotential;
+        refundedPotential = refund;
+        this.ApplyAllocationChange(state);
+        return OpStatus.Ok;
     }
+
+    /// <summary>Resets all 9 direct primary attributes to <c>0</c> and refunds 100% of spent Potential (<c>TN</c>) (ADR-081).</summary>
+    public OpStatus TryResetAttributes(PlayerState state) => this.TryResetAttributes(state, out _);
 
     /// <summary>Over-budget refunds are retired under Potential-based allocation (ADR-080).</summary>
     public bool RefundIfOverBudget(PlayerState state)

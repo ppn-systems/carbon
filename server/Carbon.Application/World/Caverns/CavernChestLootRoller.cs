@@ -46,6 +46,7 @@ internal static class CavernChestLootRoller
         new("dungeon_ward_elixir", 12, 1, 2),
         new("night_vision_potion", 12, 1, 2),
         new("home_recall_scroll", 10, 1, 1),
+        new("marrow_cleansing_elixir", 6, 1, 1),
     ];
 
     /// <summary>Builds an immutable validated loot table from <paramref name="catalog"/>.</summary>

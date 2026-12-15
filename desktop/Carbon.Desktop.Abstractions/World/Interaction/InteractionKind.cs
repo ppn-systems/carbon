@@ -46,4 +46,7 @@ public enum InteractionKind : byte
 
     /// <summary>Train skills or browse the tome shop at a Skill Master NPC (ADR-080).</summary>
     SkillMaster = 13,
+
+    /// <summary>Spin the multi-prize Lucky Wheel at a Fortune Teller NPC (ADR-082).</summary>
+    LuckyWheel = 14,
 }

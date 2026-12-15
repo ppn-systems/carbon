@@ -65,6 +65,9 @@ internal interface IWorldCommandTarget
     /// <summary>Toggles flight / no-clip locomotion for a Creative Mode player (ADR-078).</summary>
     OpStatus TrySetCreativeFlight(ulong connectionId, bool isFlying);
 
+    /// <summary>Consumes one attribute-reset consumable from the backpack and refunds 100% of spent Potential (ADR-081).</summary>
+    OpStatus TryCharacterRespec(ulong connectionId);
+
     /// <summary>Gets whether the connection's player is dead and waiting to respawn (ADR-031).</summary>
     bool IsPlayerDead(ulong connectionId);
 

@@ -64,6 +64,7 @@ public sealed class DefaultMergeKeyPolicy : IMergeKeyPolicy
             ["skills"] = idOrCode,
             ["recipes"] = idOrCode,
             ["races"] = idOrCode,
+            ["wedges"] = idOrCode,
             ["monsters"] = singleId,
             ["tables"] = singleId,
             ["profiles"] = singleId,

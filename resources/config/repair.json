@@ -3,6 +3,8 @@
   "stepPercent": 10,
   "durabilityWarning": { "lowPercent": 25, "criticalPercent": 10 },
   "tierPercent": [100, 100, 150, 200, 300, 400, 500],
+  "weaponStrikeWearByTier": [1.5, 0.3, 0.12, 0.05, 0.05, 0.01, 0.01],
+  "toolCombatStrikeWear": 2.2,
   "stations": {
     "workbench": 1,
     "forgeAnvil": 2,

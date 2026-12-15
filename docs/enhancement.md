@@ -27,8 +27,8 @@ The outcome odds are unchanged from ADR-024 and the same for every tier:
 
 | Item tier | Gold × | Gold per attempt (+0 → +10) | Ingot | Catalyst (+7..+10) |
 | :--- | ---: | ---: | :--- | :--- |
-| 1 | 1 | 1 → 26 | copper_ingot | wolf_fang |
-| 2 | 14 | 14 → 364 | iron_ingot | stone_core |
+| 1 | 8 | 8 → 208 | copper_ingot | wolf_fang |
+| 2 | 24 | 24 → 624 | iron_ingot | stone_core |
 | 3 | 160 | 160 → 4,160 | steel_ingot | rough_gem |
 | 4 | 320 | 320 → 8,320 | silverthorn_ingot | matriarch_gland (boss) |
 | 5 | 1,100 | 1,100 → 28,600 | emberite_ingot | rootwarden_heart (boss) |
@@ -39,16 +39,16 @@ The outcome odds are unchanged from ADR-024 and the same for every tier:
 
 ## 3. Hours to +10
 
-Expected value of taking a fresh item from +0 to +10 (`ForgeCost_HoursToPlusTen_MeetsGrindTargets`): every attempt pays the fee, the ingot, the catalyst and the chosen scroll at base price; a destroyed item costs the dearest item of its tier and restarts at +0; each level uses whichever of no scroll / ward / blessed is cheapest in expectation. Income is the expected gold per normal kill at the tier's level (1 / 8 / 20 / 35 / 55 / 75), at `economy.json` `designTargets.killsPerHour` (120), as for enchanting.
+Expected value of taking a fresh item from +0 to +10 (`ForgeCost_HoursToPlusTen_MeetsGrindTargets`): every attempt pays the fee, the ingot, the catalyst and the chosen scroll at base price; a destroyed item costs the dearest item of its tier and restarts at +0; each level uses whichever of no scroll / ward / blessed is cheapest in expectation. Income is `GameEconomy.EstimateBandKillGoldPerHour` ([ADR-081](adr/ADR-081-tier-weapon-wear-band-upgrade-income-and-potential-respec.md)) averaged across each tier's stage band (`1–7`, `8–19`, `20–34`, `35–54`, `55–74`, `75–100`), matching both unit tests and `Carbon.BalanceSim`:
 
-| Item tier | Expected cost | Income (g/h) | Hours | Target | Scrolls used (+0 … +9) |
-| :--- | ---: | ---: | ---: | :--- | :--- |
-| 1 | 2,216 | 126 | 17.6 | 10–20 h | blessed at +9 only |
-| 2 | 6,998 | 540 | 13.0 | 10–20 h | ward +7, blessed +8..+9 |
-| 3 | 50,871 | 1,080 | 47.1 | 40–80 h | ward +5..+7, blessed +8..+9 |
-| 4 | 100,482 | 1,620 | 62.0 | 40–80 h | ward +5..+7, blessed +8..+9 |
-| 5 | 326,992 | 2,495 | 131.1 | 120+ h | ward +5..+7, blessed +8..+9 |
-| 6 | 646,808 | 3,204 | 201.9 | 120+ h | ward +5..+7, blessed +8..+9 |
+| Item tier | Stage band | Expected cost | Band income (g/h) | Hours | Target | Scrolls used (+0 … +9) |
+| :--- | :--- | ---: | ---: | ---: | :--- | :--- |
+| 1 | 1–7 | 4,132 | 340 | 12.1 | 10–20 h | ward +7, blessed +8..+9 |
+| 2 | 8–19 | 9,923 | 706 | 14.1 | 10–20 h | ward +6..+7, blessed +8..+9 |
+| 3 | 20–34 | 50,871 | 1,085 | 46.9 | 40–80 h | ward +5..+7, blessed +8..+9 |
+| 4 | 35–54 | 100,482 | 1,627 | 61.8 | 40–80 h | ward +5..+7, blessed +8..+9 |
+| 5 | 55–74 | 326,992 | 2,197 | 148.8 | 120+ h | ward +5..+7, blessed +8..+9 |
+| 6 | 75–100 | 646,808 | 2,915 | 221.9 | 120+ h | ward +5..+7, blessed +8..+9 |
 
 ## 4. Visuals: Forge Sheen vs Enchant Aura
 

@@ -705,6 +705,10 @@ public sealed class WorldDirectory : IAuthoritativeWorld, IWorldZoneTransferServ
         this.ResolveForConnection(connectionId).SubmitEquipSkillAsync(connectionId, slotIndex, skillId);
 
     /// <inheritdoc/>
+    public ValueTask<WorldMutationOutcome> SubmitCharacterRespecAsync(ulong connectionId) =>
+        this.ResolveForConnection(connectionId).SubmitCharacterRespecAsync(connectionId);
+
+    /// <inheritdoc/>
     public ValueTask<WorldMutationOutcome> SubmitSetRestingAsync(ulong connectionId, bool rest) =>
         this.ResolveForConnection(connectionId).SubmitSetRestingAsync(connectionId, rest);
 
@@ -781,6 +785,10 @@ public sealed class WorldDirectory : IAuthoritativeWorld, IWorldZoneTransferServ
     /// <inheritdoc/>
     public ValueTask<WorldMutationOutcome> SubmitEnchantItemAsync(ulong connectionId, ushort slotIndex, ushort expectedItemId, EnchantAction action, ushort scrollItemId, byte lineIndex) =>
         this.ResolveForConnection(connectionId).SubmitEnchantItemAsync(connectionId, slotIndex, expectedItemId, action, scrollItemId, lineIndex);
+
+    /// <inheritdoc/>
+    public ValueTask<LuckyWheelSpinReceipt> SubmitLuckyWheelSpinAsync(ulong connectionId, ulong npcNetworkId, byte spinCount) =>
+        this.ResolveForConnection(connectionId).SubmitLuckyWheelSpinAsync(connectionId, npcNetworkId, spinCount);
 
     /// <inheritdoc/>
     public bool TryCreateChunkDeltaPacket(ulong connectionId, int chunkX, int chunkY, uint knownRevision, out MapChunkDelta? packet) =>

@@ -350,7 +350,7 @@ internal sealed class ProgressionSimulator
         _seconds += (ttk + _profile.SecondsBetweenKills) / _profile.CombatShare;
 
         this.GrantKill(def, in monster, rank, isNight);
-        this.WearWeapon(level);
+        this.WearWeapon(ttk);
     }
 
     private (MonsterDefinition Def, MonsterRank Rank) PickMonster(int level, bool isNight)
@@ -561,7 +561,7 @@ internal sealed class ProgressionSimulator
         _stats = _combat.Stats(_hero);
     }
 
-    private void WearWeapon(int level, bool isBoss = false)
+    private void WearWeapon(double fightSeconds)
     {
         ItemSlot weapon = _hero.Weapon;
         if (weapon.IsEmpty || !_economy.Items.TryGet(weapon.ItemId, out ItemCatalogEntry? item) || item.MaxDurability <= 0f)
@@ -569,11 +569,8 @@ internal sealed class ProgressionSimulator
             return;
         }
 
-        // Matches Carbon.Economy.Simulation.EconomySimulator.WearAndRepair: per-kill strike wear from economy.json's
-        // playerModel.stages.strikesPerKill via ToolUsagePolicy / DurabilityWear, with boss fights applying 6x strikes.
-        int stageLevel = Math.Clamp(level, 1, _economy.Config.MaxLevel);
-        PlayerStage? stage = _economy.Config.PlayerModel.Stages.FirstOrDefault(s => s.MinLevel <= stageLevel && stageLevel <= s.MaxLevel);
-        int strikes = Math.Max(1, (stage?.StrikesPerKill ?? 2) * (isBoss ? 6 : 1));
+        // ADR-081 (#281): real combat strike count from fight duration and attack speed, paired with tier-scaled per-strike wear in repair.json.
+        int strikes = Math.Max(1, (int)Math.Ceiling(fightSeconds / (_profile.BaseSwingSeconds / Math.Max(1d, _stats.AttackSpeedMultiplier))));
         float remainingLoss = ToolUsagePolicy.EvaluateCombatStrike(_rules, in weapon).DurabilityLoss * strikes;
         ItemArchetype arch = _rules.Items.TryGet(weapon.ItemId, out ItemArchetype? foundArch) ? foundArch : throw new InvalidOperationException();
         float max = ItemEnhancementPolicy.GetEffectiveMaxDurability(_rules, arch, ItemEnhancementPolicy.GetUpgradeLevel(in weapon));
@@ -867,7 +864,7 @@ internal sealed class ProgressionSimulator
             _bossKills++;
             _seconds += ttk + 120d;
             this.GrantKill(boss, in stats, MonsterRank.Boss, isNight: false, partyDivisor: party);
-            this.WearWeapon(level, isBoss: true);
+            this.WearWeapon(ttk);
         }
     }
 

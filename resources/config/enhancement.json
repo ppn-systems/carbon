@@ -7,8 +7,8 @@
   "durabilityBonusPercentByLevel": [0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50],
   "announce": {"successMinLevel": 7, "destroyed": true},
   "tiers": [
-    {"tier": 1, "goldMultiplier": 1, "ingot": "copper_ingot", "catalyst": "wolf_fang"},
-    {"tier": 2, "goldMultiplier": 14, "ingot": "iron_ingot", "catalyst": "stone_core"},
+    {"tier": 1, "goldMultiplier": 8, "ingot": "copper_ingot", "catalyst": "wolf_fang"},
+    {"tier": 2, "goldMultiplier": 24, "ingot": "iron_ingot", "catalyst": "stone_core"},
     {"tier": 3, "goldMultiplier": 160, "ingot": "steel_ingot", "catalyst": "rough_gem"},
     {"tier": 4, "goldMultiplier": 320, "ingot": "silverthorn_ingot", "catalyst": "matriarch_gland"},
     {"tier": 5, "goldMultiplier": 1100, "ingot": "emberite_ingot", "catalyst": "rootwarden_heart"},

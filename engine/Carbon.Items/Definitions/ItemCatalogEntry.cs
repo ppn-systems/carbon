@@ -132,6 +132,9 @@ public sealed record ItemCatalogEntry : IDataDefinition<uint>
     /// <summary>Gets a value indicating whether consuming this item triggers a recall to the player's bound Home Bed or Waystone.</summary>
     public bool TriggersHomeRecall { get; init; }
 
+    /// <summary>Gets a value indicating whether consuming this item resets all allocated primary attributes and refunds 100% of spent Potential (ADR-081).</summary>
+    public bool ResetsAttributes { get; init; }
+
     /// <summary>Gets the optional emitted light radius in world units (<c>0</c> = no light).</summary>
     public float LightRadius { get; init; }
 

@@ -7,4 +7,5 @@ namespace Carbon.Economy.Trading;
 /// <param name="ItemId">Item id.</param>
 /// <param name="Quantity">Units stocked.</param>
 /// <param name="PriceOffsetPercent">Offset from the list price, within ± the profile variance.</param>
-public readonly record struct TraderStockSlot(uint ItemId, int Quantity, int PriceOffsetPercent);
+/// <param name="DiamondPrice">Optional explicit unit price in Diamonds on Diamond-currency traders (<c>0</c> = use item <c>BasePrice</c>, ADR-081).</param>
+public readonly record struct TraderStockSlot(uint ItemId, int Quantity, int PriceOffsetPercent, long DiamondPrice = 0L);

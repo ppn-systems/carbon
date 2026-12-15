@@ -38,10 +38,10 @@ namespace Carbon.Host;
 public static class Program
 {
     /// <summary>
-    /// Config documents the server uses but never sends to clients: drop rates, price tunables and spawn rules are
-    /// server decisions a client has no reason to see.
+    /// Config documents the server uses but never sends to clients: drop rates, Lucky Wheel roll weights, price tunables,
+    /// and spawn rules are server decisions a client has no reason to see.
     /// </summary>
-    private static readonly string[] s_serverOnlyDocuments = ["chat", "economy", "loot", "roles", "spawning", "traders"];
+    internal static readonly string[] ServerOnlyDocuments = ["chat", "economy", "loot", "lucky_wheel_odds", "roles", "spawning", "traders"];
 
     /// <summary>Boots migrations, initializes the authoritative world, and runs listeners until shutdown.</summary>
     public static async Task<int> Main(string[] args)
@@ -93,7 +93,7 @@ public static class Program
         // serves to clients, so both sides always run on identical bytes. Community mods (ADR-069) overlay cleanly on top.
         string configDir = ResolveConfigDirectory(options.ConfigDirectory);
         string? modsDir = ModDirectoryLocator.Resolve(options.ModsDirectory, configDir);
-        GameConfigStore config = GameConfigStore.Load(configDir, s_serverOnlyDocuments, modsDir);
+        GameConfigStore config = GameConfigStore.Load(configDir, ServerOnlyDocuments, modsDir);
         HostModdingComposition.LogLoadedConfigAndMods(config, logger);
 
         ServerGameConfig gameData = ServerGameConfig.Load(config.Catalog);

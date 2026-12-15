@@ -510,6 +510,11 @@ public sealed class ProtocolContractGuardTests
         Assert.Equal((ushort)0x4090, ItemDurabilityAlert.StaticOpCode);
         Assert.Equal((byte)1, (byte)DurabilityAlertKind.AboutToBreak);
         Assert.Equal((byte)2, (byte)DurabilityAlertKind.Broke);
+
+        using CharacterRespecRequest respec = new() { Reserved = 0 };
+        using CharacterRespecRequest respecCopy = CharacterRespecRequest.Deserialize(respec.Serialize());
+        Assert.Equal((byte)0, respecCopy.Reserved);
+        Assert.Equal(EntityOpCode.CharacterRespecRequest, CharacterRespecRequest.StaticOpCode);
     }
 
     private static bool IsPacketType(Type t) =>

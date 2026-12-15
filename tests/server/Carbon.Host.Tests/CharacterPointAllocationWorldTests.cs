@@ -114,11 +114,48 @@ public sealed class CharacterPointAllocationWorldTests
         f.SavedProgression().GetEquippedSkill(3).Should().Be(0, "skill id 0 clears the slot");
     }
 
+    [Fact]
+    public void TryCharacterRespec_WithoutElixir_IsNotFound()
+    {
+        Fixture f = new(potential: 5_000UL);
+        f.World.TryAllocateCharacterPoint(ConnectionId, PointAllocationKind.Attribute, (ushort)PrimaryAttributeId.Attack, 2).Should().Be(OpStatus.Ok);
+
+        f.World.TryCharacterRespec(ConnectionId).Should().Be(OpStatus.NotFound, "respec requires marrow_cleansing_elixir in bag");
+        f.SavedProgression().GetAttribute(PrimaryAttributeId.Attack).Should().Be(2);
+    }
+
+    [Fact]
+    public void TryCharacterRespec_WithoutAllocatedAttributes_IsConflictAndPreservesElixir()
+    {
+        uint elixirId = ItemRules.LoadShippedDefaults().ItemCatalog.ResolveId("marrow_cleansing_elixir");
+        Fixture f = new(potential: 5_000UL, extraItem: (elixirId, 2));
+
+        f.World.TryCharacterRespec(ConnectionId).Should().Be(OpStatus.Conflict, "0 allocated steps must never consume an elixir");
+        f.SavedInventoryQuantity(elixirId).Should().Be(2);
+    }
+
+    [Fact]
+    public void TryCharacterRespec_ConsumesOneElixirRefunds100PercentPotentialAndSyncs()
+    {
+        uint elixirId = ItemRules.LoadShippedDefaults().ItemCatalog.ResolveId("marrow_cleansing_elixir");
+        Fixture f = new(power: 25_000UL, potential: 20_000UL, extraItem: (elixirId, 2));
+        f.World.TryAllocateCharacterPoint(ConnectionId, PointAllocationKind.Attribute, (ushort)PrimaryAttributeId.Attack, 4).Should().Be(OpStatus.Ok);
+        f.World.TryAllocateCharacterPoint(ConnectionId, PointAllocationKind.Attribute, (ushort)PrimaryAttributeId.MaxHealth, 3).Should().Be(OpStatus.Ok);
+        f.Sink.LatestStats[ConnectionId].Potential.Should().BeLessThan(20_000UL);
+
+        f.World.TryCharacterRespec(ConnectionId).Should().Be(OpStatus.Ok);
+
+        f.SavedProgression().GetTotalSpentAttributePoints().Should().Be(0);
+        f.Sink.LatestStats[ConnectionId].Potential.Should().Be(20_000UL, "100% of spent Potential is refunded");
+        f.Sink.LatestStats[ConnectionId].Power.Should().Be(25_000UL, "Power (SM) is preserved");
+        f.SavedInventoryQuantity(elixirId).Should().Be(1, "exactly 1 elixir was consumed");
+    }
+
     private sealed class Fixture
     {
         private readonly Guid _heroId = Guid.NewGuid();
 
-        public Fixture(ulong power = 100UL, ulong potential = 0UL, CharacterProgressionState? progression = null)
+        public Fixture(ulong power = 100UL, ulong potential = 0UL, CharacterProgressionState? progression = null, (uint ItemId, int Qty)? extraItem = null)
         {
             this.Sink = new AuthoritativeWorldMultiplayerTests.RecordingOutboundSink();
             this.World = new AuthoritativeWorld(
@@ -132,6 +169,10 @@ public sealed class CharacterPointAllocationWorldTests
                 entropy: TestGameplayEntropy.Create(1337UL));
             InventoryContainer inv = new(PlayerInventoryLayout.TotalCapacity);
             StarterGameCatalog.GrantStarterLoadout(inv);
+            if (extraItem is { } bonus)
+            {
+                inv.SetSlot(8, new ItemSlot(bonus.ItemId, bonus.Qty));
+            }
             CharacterRecord hero = new(
                 _heroId,
                 Guid.NewGuid(),
@@ -161,6 +202,14 @@ public sealed class CharacterPointAllocationWorldTests
             CharacterProgressionState prog = new();
             CharacterProgressionBinaryCodec.TryDeserializeInto(saved!.ProgressionBlob ?? [], prog).Should().BeTrue();
             return prog;
+        }
+
+        public int SavedInventoryQuantity(uint itemId)
+        {
+            this.World.TryGetPendingCharacterSnapshot(_heroId, out CharacterRecord? saved).Should().BeTrue();
+            InventoryContainer inv = new(PlayerInventoryLayout.TotalCapacity);
+            InventoryBinaryCodec.TryDeserializeInto(saved!.InventoryBlob, inv).Should().BeTrue();
+            return inv.CountItem(itemId);
         }
     }
 }

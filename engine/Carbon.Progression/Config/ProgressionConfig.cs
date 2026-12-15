@@ -57,6 +57,26 @@ public sealed class ProgressionConfig
         this.AttributeCosts?.Get(attribute) ?? this.AttributeCost;
 
     /// <summary>
+    /// Computes 100% of total Potential (TN) spent across all 9 direct attributes (<c>0..8</c>) using 128-bit saturating arithmetic (ADR-081).
+    /// </summary>
+    public ulong ComputeTotalSpentPotential(CharacterProgressionState state)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+        UInt128 total = 0;
+        for (int i = 0; i <= (int)PrimaryAttributeId.Agility; i++)
+        {
+            PrimaryAttributeId attr = (PrimaryAttributeId)i;
+            uint steps = state.GetAttribute(attr);
+            if (steps > 0U && this.Attributes.Get(attr) is not null)
+            {
+                total += this.GetAttributeCost(attr).ComputeBatchCost(0U, steps);
+            }
+        }
+
+        return total >= ulong.MaxValue ? ulong.MaxValue : (ulong)total;
+    }
+
+    /// <summary>
     /// Returns the effective step cap for <paramref name="attribute"/> at <paramref name="playerPower"/>, combining
     /// the attribute's absolute cap (<see cref="AttributeCostConfig.MaxSteps"/>) and the current Dark Fantasy power
     /// realm's cap (<see cref="PowerRealmTierConfig.MaxCoreSteps"/> / <see cref="PowerRealmTierConfig.MaxSpecialSteps"/>).

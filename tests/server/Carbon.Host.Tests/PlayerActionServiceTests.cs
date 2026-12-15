@@ -296,12 +296,12 @@ public sealed class PlayerActionServiceTests
     {
         Harness h = new();
         Entity mob = h.SpawnMonster(1000f);
-        h.Hold(new ItemSlot(StarterGameCatalog.IronSword, 1, InstanceId: 9, Durability: 1f));
+        h.Hold(new ItemSlot(StarterGameCatalog.IronSword, 1, InstanceId: 9, Durability: 0.005f));
 
         h.Actions.Attack(h.Player);
 
         h.Simulation.Entities.GetHealth(mob).Current.Should().BeLessThan(1000f, "the last hit still lands");
-        h.Player.Inventory.GetSlot(0).IsEmpty.Should().BeTrue("a 1.5 wear step takes the sword from 1 to below 0");
+        h.Player.Inventory.GetSlot(0).IsEmpty.Should().BeTrue("one combat strike wear step empties the last-hit sword");
         h.Outbound.Pending.SlotChanges.Should().ContainSingle().Which.Should().Be(new OutboundSlotChange(h.Player.Session.ConnectionId, 0, ItemSlot.Empty));
         h.Outbound.Pending.DurabilityAlerts.Should().ContainSingle().Which.Should().Be(
             new OutboundDurabilityAlert(h.Player.Session.ConnectionId, DurabilityAlertKind.Broke, StarterGameCatalog.IronSword, 0));
@@ -314,7 +314,7 @@ public sealed class PlayerActionServiceTests
     {
         Harness h = new();
         ItemArchetype bow = h.Find(a => a.ProjectileSpeed > 0f && a.AttackManaCost <= 0f);
-        h.Hold(new ItemSlot(bow.Id, 1, InstanceId: 9, Durability: 0.5f));
+        h.Hold(new ItemSlot(bow.Id, 1, InstanceId: 9, Durability: 0.005f));
         h.Player.PendingAttackAim = new Vector2(100f, 0f);
 
         h.Actions.Attack(h.Player);

@@ -11,6 +11,7 @@ using Carbon.Desktop.Hud.Character;
 using Carbon.Desktop.Hud.Chat;
 using Carbon.Desktop.Hud.Crafting;
 using Carbon.Desktop.Hud.Inventory;
+using Carbon.Desktop.Hud.LuckyWheel;
 using Carbon.Desktop.Hud.Minimap;
 using Carbon.Desktop.Hud.Social;
 using Carbon.Desktop.Hud.StatusEffects;
@@ -526,6 +527,38 @@ public sealed class HudInput
     /// <summary>Gets whether the NRO 3-choice attribute upgrade popup is currently open.</summary>
     public bool IsCharacterUpgradePopupOpen => _characterModal.UpgradePopupAttribute.HasValue;
 
+    /// <summary>Opens the Potential attribute respec confirmation dialog inside the Character Info tab (ADR-081).</summary>
+    public void OpenCharacterRespecPopup() => _characterModal.OpenRespecPopup();
+
+    /// <summary>Closes the Potential attribute respec confirmation dialog.</summary>
+    public void CloseCharacterRespecPopup() => _characterModal.CloseRespecPopup();
+
+    /// <summary>Gets whether the Potential attribute respec confirmation dialog is currently open.</summary>
+    public bool IsCharacterRespecPopupOpen => _characterModal.IsRespecPopupOpen;
+
+    /// <summary>Hit-tests the header <c>Respec</c> button inside the Character Info tab.</summary>
+    public bool TryHitTestCharacterRespecButton(Vector2 mousePos, int viewportWidth, int viewportHeight)
+    {
+        (mousePos, viewportWidth, viewportHeight) = this.ToCanvas(mousePos, viewportWidth, viewportHeight);
+        return _state.IsVisible && _state.ShowPlayerModal && _state.ActivePlayerTab == PlayerModalTab.Character && viewportWidth > 0 && viewportHeight > 0 &&
+            _characterModal.TryHitTestRespecButton(mousePos, viewportWidth, viewportHeight);
+    }
+
+    /// <summary>Hit-tests the Potential attribute respec confirmation dialog.</summary>
+    public bool TryHitTestCharacterRespecPopup(
+        Vector2 mousePos,
+        IWorldReadModel world,
+        int viewportWidth,
+        int viewportHeight,
+        out bool confirmed)
+    {
+        ArgumentNullException.ThrowIfNull(world);
+        (mousePos, viewportWidth, viewportHeight) = this.ToCanvas(mousePos, viewportWidth, viewportHeight);
+        confirmed = false;
+        return _state.IsVisible && _state.ShowPlayerModal && _state.ActivePlayerTab == PlayerModalTab.Character && viewportWidth > 0 && viewportHeight > 0 &&
+            _characterModal.TryHitTestRespecPopup(mousePos, world, viewportWidth, viewportHeight, out confirmed);
+    }
+
     /// <summary>Hit-tests the NRO 3-choice attribute upgrade popup.</summary>
     public bool TryHitTestCharacterUpgradePopup(
         Vector2 mousePos,
@@ -595,6 +628,81 @@ public sealed class HudInput
             default:
                 return true;
         }
+    }
+
+    /// <summary>Opens the Fortune Teller's Lucky Wheel modal and primes its spin result serial (ADR-082).</summary>
+    public void OpenLuckyWheelModal(IWorldReadModel world, ulong npcNetworkId)
+    {
+        ArgumentNullException.ThrowIfNull(world);
+        _state.OpenLuckyWheel(npcNetworkId);
+        _modalDispatch.LuckyWheelModal.OnOpened(world);
+    }
+
+    /// <summary>Handles Escape while the Lucky Wheel modal is open (skips spin animation or dismisses reward card first).</summary>
+    public bool HandleLuckyWheelEscape(IWorldReadModel world)
+    {
+        ArgumentNullException.ThrowIfNull(world);
+        return _state.ShowLuckyWheelModal && _modalDispatch.LuckyWheelModal.HandleEscape(world);
+    }
+
+    /// <summary>Drains one-shot audio cues produced by the Lucky Wheel animation this frame (ADR-082).</summary>
+    public void ConsumeLuckyWheelAudio(
+        out bool pegTick,
+        out bool spinStarted,
+        out bool spinLanded,
+        out bool jackpotLanded,
+        out bool spinRefused) =>
+        _modalDispatch.LuckyWheelModal.ConsumeAudioFlags(
+            out pegTick,
+            out spinStarted,
+            out spinLanded,
+            out jackpotLanded,
+            out spinRefused);
+
+    /// <summary>Handles clicks inside the Fortune Teller's Lucky Wheel modal (ADR-082).</summary>
+    public bool HandleLuckyWheelClick(
+        IWorldReadModel world,
+        IGameplayController controller,
+        Vector2 mousePos,
+        int viewportWidth,
+        int viewportHeight)
+    {
+        ArgumentNullException.ThrowIfNull(world);
+        ArgumentNullException.ThrowIfNull(controller);
+        (mousePos, viewportWidth, viewportHeight) = this.ToCanvas(mousePos, viewportWidth, viewportHeight);
+        if (!_state.IsVisible || !_state.ShowLuckyWheelModal || viewportWidth <= 0 || viewportHeight <= 0)
+        {
+            return false;
+        }
+
+        if (LuckyWheelModalWidget.TryHitTestCloseButton(mousePos, viewportWidth, viewportHeight))
+        {
+            _state.ShowLuckyWheelModal = false;
+            return true;
+        }
+
+        if (!LuckyWheelModalWidget.ContainsPoint(mousePos, viewportWidth, viewportHeight))
+        {
+            if (!_modalDispatch.LuckyWheelModal.IsSpinning)
+            {
+                _state.ShowLuckyWheelModal = false;
+            }
+
+            return true;
+        }
+
+        LuckyWheelModalWidget.ActionKind action = _modalDispatch.LuckyWheelModal.TryHandleClick(
+            world,
+            mousePos,
+            viewportWidth,
+            viewportHeight,
+            out byte spinCount);
+        if (action is LuckyWheelModalWidget.ActionKind.SpinSingle or LuckyWheelModalWidget.ActionKind.SpinMulti && spinCount > 0)
+        {
+            _ = controller.TrySpinLuckyWheel(_state.LuckyWheelNpcNetworkId, spinCount);
+        }
+
+        return true;
     }
 
     /// <summary>Returns whether <paramref name="mousePos"/> falls inside the currently open modal window (including top tabs).</summary>

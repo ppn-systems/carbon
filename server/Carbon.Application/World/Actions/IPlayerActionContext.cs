@@ -40,6 +40,9 @@ internal interface IPlayerActionContext
     /// <summary>Queues a post-tick home recall for <paramref name="state"/> (for example via a recall scroll).</summary>
     bool TryRequestHomeRecall(PlayerState state);
 
+    /// <summary>Resets all allocated primary attributes and refunds 100% of spent Potential when consuming a respec elixir (ADR-081).</summary>
+    bool TryResetAttributesFromConsumable(PlayerState state) => false;
+
     /// <summary>Records an item discovery in the player's Codex (ADR-079).</summary>
     void RecordItemDiscovered(PlayerState state, uint itemId) { }
 }

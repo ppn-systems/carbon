@@ -66,4 +66,11 @@ public interface IWorldEntityCommandService
     /// </summary>
     ValueTask<WorldMutationOutcome> SubmitCreativeFlightAsync(ulong connectionId, bool isFlying) =>
         ValueTask.FromResult(new WorldMutationOutcome(OpStatus.Forbidden, 0));
+
+    /// <summary>
+    /// Queues resetting all allocated primary attributes to <c>0</c> and refunding 100% of spent Potential (<c>TN</c>)
+    /// by consuming one attribute-reset consumable from the backpack (free in Creative Mode; ADR-081).
+    /// </summary>
+    ValueTask<WorldMutationOutcome> SubmitCharacterRespecAsync(ulong connectionId) =>
+        ValueTask.FromResult(new WorldMutationOutcome(OpStatus.Invalid, 0));
 }

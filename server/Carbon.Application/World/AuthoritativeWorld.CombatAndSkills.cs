@@ -360,6 +360,23 @@ public sealed partial class AuthoritativeWorld
 
         public bool TryRequestHomeRecall(PlayerState state) => owner.QueueHomeRecallLocked(state);
 
+        public bool TryResetAttributesFromConsumable(PlayerState state)
+        {
+            if (owner._progressionService.TryResetAttributes(state, out _) != Carbon.Contracts.Common.OpStatus.Ok)
+            {
+                return false;
+            }
+
+            if (owner._simulation.Entities.HasTransform(state.Entity))
+            {
+                Vector2 pos = owner._simulation.Entities.GetTransform(state.Entity).Position;
+                owner.EnqueueEquipmentBroadcastLocked(state, pos);
+                owner._combat.QueueSkillCast(pos, Vector2.UnitX, state.Session.PlayerNetworkId, (byte)SkillCatalog.VitalSurgeId);
+            }
+
+            return true;
+        }
+
         public void RecordItemDiscovered(PlayerState state, uint itemId) => owner._codex.RecordItemDiscoveredLocked(state, itemId);
 
         public void ApplySkillSelfStatus(PlayerState state, SkillDefinition skill, in SkillSpec spec)

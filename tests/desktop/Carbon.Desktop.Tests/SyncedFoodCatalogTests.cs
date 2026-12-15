@@ -11,6 +11,7 @@ using Carbon.Desktop.Abstractions.Configuration.Synced;
 
 namespace Carbon.Desktop.Tests;
 
+[Collection("GameText")]
 public sealed class SyncedFoodCatalogTests
 {
     private static readonly FoodDefinition s_rawMeat = new()

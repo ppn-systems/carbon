@@ -80,6 +80,11 @@ internal sealed record ServerGameConfig(
         try
         {
             GameEconomy economy = GameEconomy.Load(catalog);
+            if (economy.LuckyWheelOdds is null || !economy.LuckyWheelOdds.IsConfigured)
+            {
+                throw new InvalidDataException("lucky_wheel_odds.json must be present and valid on the server (ADR-082).");
+            }
+
             NeedsConfig needs = NeedsConfig.LoadFromJson(Read(catalog, "needs.json"));
             FoodCatalog food = FoodCatalog.LoadFromJson(Read(catalog, "food.json"), needs.FoodMax);
             ProgressionConfig progression = ProgressionConfig.LoadFromJson(Read(catalog, "progression.json"));

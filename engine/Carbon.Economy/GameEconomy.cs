@@ -6,14 +6,17 @@ using System.IO;
 using System.Text;
 using Carbon.Configuration.Catalog;
 using Carbon.Economy.Config;
+using Carbon.Economy.Config.Modeling;
 using Carbon.Economy.Crafting;
 using Carbon.Economy.Loot;
+using Carbon.Economy.LuckyWheel;
 using Carbon.Economy.Trading;
 using Carbon.Economy.Vendor;
 using Carbon.Items.Catalog;
 using Carbon.Items.Crafting;
 using Carbon.Items.Enchanting;
 using Carbon.Items.Enhancement;
+using Carbon.Items.LuckyWheel;
 using Carbon.Items.Repair;
 
 namespace Carbon.Economy;
@@ -45,17 +48,34 @@ public sealed class GameEconomy
     /// <summary>File name of the enchant pool (ADR-052; the shipped copy is used when a config set has none).</summary>
     public const string EnchantmentsFile = "enchantments.json";
 
+    /// <summary>File name of the Lucky Wheel prize layout (ADR-082; the shipped copy is used when a config set has none).</summary>
+    public const string LuckyWheelFile = "lucky_wheel.json";
+
+    /// <summary>File name of the server-only Lucky Wheel roll weights (optional, ADR-082).</summary>
+    public const string LuckyWheelOddsFile = LuckyWheelOddsTable.FileName;
+
     /// <summary>File name of the trader profiles (optional, ADR-025).</summary>
     public const string TradersFile = TraderCatalog.FileName;
 
-    private GameEconomy(ItemCatalog items, RecipeCatalog recipes, EconomyConfig config, LootCatalog loot, EnhancementTable enhancement, RepairTable repair, TraderCatalog? traders, EnchantmentCatalog enchantments)
+    private GameEconomy(
+        ItemCatalog items,
+        RecipeCatalog recipes,
+        EconomyConfig config,
+        LootCatalog loot,
+        EnhancementTable enhancement,
+        RepairTable repair,
+        TraderCatalog? traders,
+        EnchantmentCatalog enchantments,
+        LuckyWheelTable luckyWheel,
+        LuckyWheelOddsTable? luckyWheelOdds)
     {
         this.Traders = traders;
+        this.LuckyWheelOdds = luckyWheelOdds;
         this.Items = items;
         this.Recipes = recipes;
         this.Config = config;
         this.Loot = loot;
-        this.ItemRules = new ItemRules(items, recipes, enhancement, repair, enchantments);
+        this.ItemRules = new ItemRules(items, recipes, enhancement, repair, enchantments, luckyWheel);
         this.Prices = new PriceBook(items, config, traders);
         this.Vendor = new VendorExchange(this.Prices);
         this.Checkout = new CraftingCheckout(this.Prices);
@@ -82,11 +102,70 @@ public sealed class GameEconomy
     /// <summary>Gets the trader profiles, or <see langword="null"/> when no <c>traders.json</c> was loaded.</summary>
     public TraderCatalog? Traders { get; }
 
+    /// <summary>Gets the server-only Lucky Wheel roll weights, or <see langword="null"/> when no <c>lucky_wheel_odds.json</c> was loaded.</summary>
+    public LuckyWheelOddsTable? LuckyWheelOdds { get; }
+
     /// <summary>Gets the vendor service.</summary>
     public VendorExchange Vendor { get; }
 
     /// <summary>Gets the crafting checkout (station fees).</summary>
     public CraftingCheckout Checkout { get; }
+
+    /// <summary>
+    /// Estimates the expected normal-monster kill gold per hour averaged across <c>[<paramref name="minLevel"/>, <paramref name="maxLevel"/>]</c>,
+    /// deriving per-level kill cadence from <see cref="EconomyConfig.PlayerModel"/> stage strike counts (<c>2700 / ((strikesPerKill * 0.5) + 18)</c>)
+    /// or falling back to <see cref="DesignTargets.KillsPerHour"/> when no stage covers the level (ADR-081).
+    /// </summary>
+    /// <param name="minLevel">Inclusive lowest monster stage in the band.</param>
+    /// <param name="maxLevel">Inclusive highest monster stage in the band.</param>
+    /// <returns>Expected normal-monster kill gold per hour across the band.</returns>
+    public double EstimateBandKillGoldPerHour(int minLevel, int maxLevel)
+    {
+        int low = Math.Clamp(minLevel, 1, this.Config.MaxLevel);
+        int high = Math.Clamp(Math.Max(minLevel, maxLevel), low, this.Config.MaxLevel);
+        double totalGoldPerHour = 0d;
+        int sampledLevels = 0;
+
+        for (int level = low; level <= high; level++)
+        {
+            double tableGoldSum = 0d;
+            int tableCount = 0;
+            LootContext context = new(level, level);
+            foreach (LootTable table in this.Loot.All)
+            {
+                if (table.Kind == LootSourceKind.Monster &&
+                    !table.IsElite &&
+                    !table.IsBoss &&
+                    table.MinLevel <= level &&
+                    level <= table.MaxLevel &&
+                    table.GetGoldMean(level) > 0)
+                {
+                    tableGoldSum += table.ExpectedGoldPerKill(in context);
+                    tableCount++;
+                }
+            }
+
+            if (tableCount == 0)
+            {
+                continue;
+            }
+
+            double killsPerHour = this.Config.DesignTargets.KillsPerHour;
+            foreach (PlayerStage stage in this.Config.PlayerModel.Stages)
+            {
+                if (stage.MinLevel <= level && level <= stage.MaxLevel)
+                {
+                    killsPerHour = 2700d / ((stage.StrikesPerKill * 0.5d) + 18d);
+                    break;
+                }
+            }
+
+            totalGoldPerHour += tableGoldSum / tableCount * killsPerHour;
+            sampledLevels++;
+        }
+
+        return sampledLevels > 0 ? totalGoldPerHour / sampledLevels : 0d;
+    }
 
     /// <summary>
     /// Builds the economy from the four JSON documents, with the build-time copies of the shipped <c>enhancement.json</c>
@@ -113,9 +192,21 @@ public sealed class GameEconomy
     /// <param name="repairJson"><c>repair.json</c> text.</param>
     /// <param name="tradersJson"><c>traders.json</c> text, or <see langword="null"/> for no traders.</param>
     /// <param name="enchantmentsJson"><c>enchantments.json</c> text, or <see langword="null"/> for the shipped copy.</param>
+    /// <param name="luckyWheelJson"><c>lucky_wheel.json</c> text, or <see langword="null"/> for the shipped copy.</param>
+    /// <param name="luckyWheelOddsJson"><c>lucky_wheel_odds.json</c> text, or <see langword="null"/> for no Lucky Wheel odds.</param>
     /// <returns>The validated economy.</returns>
     /// <exception cref="InvalidDataException">Thrown when any document is malformed or inconsistent.</exception>
-    public static GameEconomy Load(string itemsJson, string recipesJson, string economyJson, string lootJson, string enhancementJson, string repairJson, string? tradersJson = null, string? enchantmentsJson = null)
+    public static GameEconomy Load(
+        string itemsJson,
+        string recipesJson,
+        string economyJson,
+        string lootJson,
+        string enhancementJson,
+        string repairJson,
+        string? tradersJson = null,
+        string? enchantmentsJson = null,
+        string? luckyWheelJson = null,
+        string? luckyWheelOddsJson = null)
     {
         ItemCatalog items = ItemCatalog.LoadFromJson(itemsJson);
         RecipeCatalog recipes = RecipeCatalog.LoadFromJson(recipesJson, items);
@@ -125,7 +216,9 @@ public sealed class GameEconomy
         RepairTable repair = RepairTable.LoadFromJson(repairJson, items, enhancement);
         TraderCatalog? traders = tradersJson is null ? null : TraderCatalog.LoadFromJson(tradersJson, items, config);
         EnchantmentCatalog enchantments = EnchantmentCatalog.LoadFromJson(enchantmentsJson ?? ItemRules.ReadShippedDocument(EnchantmentsFile), items);
-        return new GameEconomy(items, recipes, config, loot, enhancement, repair, traders, enchantments);
+        LuckyWheelTable luckyWheel = LuckyWheelTable.LoadFromJson(luckyWheelJson ?? ItemRules.ReadShippedDocument(LuckyWheelFile), items);
+        LuckyWheelOddsTable? luckyWheelOdds = luckyWheelOddsJson is null ? null : LuckyWheelOddsTable.LoadFromJson(luckyWheelOddsJson, luckyWheel);
+        return new GameEconomy(items, recipes, config, loot, enhancement, repair, traders, enchantments, luckyWheel, luckyWheelOdds);
     }
 
     /// <summary>
@@ -147,7 +240,9 @@ public sealed class GameEconomy
             Read(config, EnhancementFile),
             Read(config, RepairFile),
             config.Contains(Path.GetFileNameWithoutExtension(TradersFile)) ? Read(config, TradersFile) : null,
-            config.Contains(Path.GetFileNameWithoutExtension(EnchantmentsFile)) ? Read(config, EnchantmentsFile) : null);
+            config.Contains(Path.GetFileNameWithoutExtension(EnchantmentsFile)) ? Read(config, EnchantmentsFile) : null,
+            config.Contains(Path.GetFileNameWithoutExtension(LuckyWheelFile)) ? Read(config, LuckyWheelFile) : null,
+            config.Contains(Path.GetFileNameWithoutExtension(LuckyWheelOddsFile)) ? Read(config, LuckyWheelOddsFile) : null);
     }
 
     /// <summary>
@@ -168,7 +263,9 @@ public sealed class GameEconomy
             File.ReadAllText(Path.Combine(configDirectory, EnhancementFile)),
             File.ReadAllText(Path.Combine(configDirectory, RepairFile)),
             File.Exists(Path.Combine(configDirectory, TradersFile)) ? File.ReadAllText(Path.Combine(configDirectory, TradersFile)) : null,
-            File.Exists(Path.Combine(configDirectory, EnchantmentsFile)) ? File.ReadAllText(Path.Combine(configDirectory, EnchantmentsFile)) : null);
+            File.Exists(Path.Combine(configDirectory, EnchantmentsFile)) ? File.ReadAllText(Path.Combine(configDirectory, EnchantmentsFile)) : null,
+            File.Exists(Path.Combine(configDirectory, LuckyWheelFile)) ? File.ReadAllText(Path.Combine(configDirectory, LuckyWheelFile)) : null,
+            File.Exists(Path.Combine(configDirectory, LuckyWheelOddsFile)) ? File.ReadAllText(Path.Combine(configDirectory, LuckyWheelOddsFile)) : null);
     }
 
     /// <summary>

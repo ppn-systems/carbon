@@ -63,8 +63,12 @@ internal static class BalanceReportWriter
         {
             Line(md, $"{data.Critical.Count()} critical ({data.Unresolved.Count()} not covered by a pending owner decision), {data.Violations.Count - data.Critical.Count()} warnings.");
             Line(md, $"");
-            Line(md, $"Critical rules waiting on an owner decision (two owner targets contradict each other, `docs/balance/README.md`): {string.Join(", ", BalanceAnalysis.PendingOwnerDecision.Select(kv => $"`{kv.Key}` ({kv.Value})"))}.");
-            Line(md, $"");
+            if (BalanceAnalysis.PendingOwnerDecision.Count > 0)
+            {
+                Line(md, $"Critical rules waiting on an owner decision (two owner targets contradict each other, `docs/balance/README.md`): {string.Join(", ", BalanceAnalysis.PendingOwnerDecision.Select(kv => $"`{kv.Key}` ({kv.Value})"))}.");
+                Line(md, $"");
+            }
+
             Line(md, $"| Severity | Rule | Pending | Subject | Detail |");
             Line(md, $"| --- | --- | --- | --- | --- |");
             foreach (Violation v in data.Violations)

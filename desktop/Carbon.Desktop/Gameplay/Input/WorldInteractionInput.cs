@@ -16,6 +16,7 @@ using Carbon.Graphics.Batching.Camera;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
+using Carbon.Maps.Building;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Props;
 using Carbon.Progression.Actors;
@@ -174,13 +175,25 @@ internal sealed class WorldInteractionInput
                 for (int i = 0; !openedForgeNpc && i < remotes.Count; i++)
                 {
                     RemoteEntityView entity = remotes[i];
-                    if (entity.Kind == EntityKind.Npc &&
-                        (_session.GetNpcCapabilities(entity.ArchetypeId) & NpcCapabilities.ForgeArtisan) != 0 &&
-                        Vector2.DistanceSquared(aimWorld, entity.Position) <= (24f * 24f) &&
-                        _session.IsNearForgeStation())
+                    if (entity.Kind == EntityKind.Npc)
                     {
-                        openedForgeNpc = _openForge();
-                        break;
+                        NpcCapabilities npcCaps = _session.GetNpcCapabilities(entity.ArchetypeId);
+                        if ((npcCaps & NpcCapabilities.LuckyWheel) != 0 &&
+                            Vector2.DistanceSquared(aimWorld, entity.Position) <= (24f * 24f) &&
+                            Vector2.DistanceSquared(_session.LocalPlayerInterpolatedPosition, entity.Position) <= (StationReach.NpcPx * StationReach.NpcPx))
+                        {
+                            _hud.Input.OpenLuckyWheelModal(_session, entity.NetworkId);
+                            openedForgeNpc = true;
+                            break;
+                        }
+
+                        if ((npcCaps & NpcCapabilities.ForgeArtisan) != 0 &&
+                            Vector2.DistanceSquared(aimWorld, entity.Position) <= (24f * 24f) &&
+                            _session.IsNearForgeStation())
+                        {
+                            openedForgeNpc = _openForge();
+                            break;
+                        }
                     }
 
                     // ADR-059: clicking another player targets them (the player target frame), and does not swing.
@@ -262,12 +275,20 @@ internal sealed class WorldInteractionInput
 
         if (input.InteractOrPickupPressed)
         {
-            _ = _interaction.TryInteract(_openForge, _openBountyBoard, npcId =>
-            {
-                _hud.State.SkillMasterNpcNetworkId = npcId;
-                _hud.State.ShowSkillMasterModal = true;
-                return true;
-            });
+            _ = _interaction.TryInteract(
+                _openForge,
+                _openBountyBoard,
+                npcId =>
+                {
+                    _hud.State.SkillMasterNpcNetworkId = npcId;
+                    _hud.State.ShowSkillMasterModal = true;
+                    return true;
+                },
+                npcId =>
+                {
+                    _hud.Input.OpenLuckyWheelModal(_session, npcId);
+                    return true;
+                });
         }
 
         if (input.HarvestPressed)

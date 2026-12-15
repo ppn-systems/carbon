@@ -140,7 +140,7 @@ public sealed class EnhancementTableTests
     [InlineData("\"catalyst\": \"wolf_fang\"", "\"catalyst\": \"no_such_item\"", "tier catalysts must exist in items.json")]
     [InlineData("\"ingot\": \"copper_ingot\"", "\"ingot\": \"no_such_item\"", "tier ingots must exist in items.json")]
     [InlineData("\"tier\": 2,", "\"tier\": 3,", "tiers are contiguous from 1")]
-    [InlineData("\"goldMultiplier\": 14,", "\"goldMultiplier\": 0,", "a tier multiplier is at least 1")]
+    [InlineData("\"goldMultiplier\": 24,", "\"goldMultiplier\": 0,", "a tier multiplier is at least 1")]
     [InlineData("\"goldMultiplier\": 320,", "\"goldMultiplier\": 100,", "a tier multiplier never falls")]
     [InlineData("[0, 4, 8,", "[0, 9, 8,", "the stat curve never falls")]
     [InlineData("[0, 5, 10,", "[5, 5, 10,", "the durability curve starts at 0")]

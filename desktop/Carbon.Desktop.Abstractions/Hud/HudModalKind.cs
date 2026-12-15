@@ -46,4 +46,7 @@ public enum HudModalKind
 
     /// <summary>The Skill Master NPC timed training modal (ADR-080).</summary>
     SkillMaster,
+
+    /// <summary>The Fortune Teller's Lucky Wheel prize spinner modal (ADR-082).</summary>
+    LuckyWheel,
 }

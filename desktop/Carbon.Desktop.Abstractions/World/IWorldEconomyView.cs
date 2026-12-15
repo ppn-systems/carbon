@@ -39,6 +39,15 @@ public interface IWorldEconomyView
     /// <summary>Gets a counter that increases with every Enchanting panel result, so the panel plays one effect per result.</summary>
     uint EnchantResultSerial => 0U;
 
+    /// <summary>Gets whether a Lucky Wheel spin request is currently awaiting a server reply (ADR-082).</summary>
+    bool IsLuckyWheelSpinPending => false;
+
+    /// <summary>Gets the most recent Lucky Wheel spin outcome from the server (ADR-082).</summary>
+    LuckyWheelOutcomeView LastLuckyWheelResult => default;
+
+    /// <summary>Gets a counter that increases with every Lucky Wheel spin reply so the wheel starts one animation per result.</summary>
+    uint LuckyWheelResultSerial => 0U;
+
     /// <summary>
     /// Returns <see langword="true"/> when a Blacksmith NPC is within <paramref name="maxDistance"/> or an intact
     /// <c>ForgeAnvil</c> within <see cref="StationReach.StructureTiles"/> tiles, the server's reach (audit DUP-3).

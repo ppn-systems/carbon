@@ -76,11 +76,13 @@ public sealed class GameplayCommandSenderTests
         GameplayCommandSender sender = new(transport);
 
         await sender.SendAllocatePointAsync(PointAllocationKind.Skill, 12, 3);
+        await sender.SendCharacterRespecAsync();
         await sender.SendPortalInteractAsync("alpine_peaks", 5, 6);
         await sender.SendBuildPermissionUpdateAsync("Ana", allow: false);
 
         transport.Sent.Should().Equal(
             new Sent("tcp", null, null, $"allocate {PointAllocationKind.Skill} 12 3"),
+            new Sent("tcp", null, null, "respec 0"),
             new Sent("tcp", null, null, "portal alpine_peaks 5 6"),
             new Sent("tcp", null, null, "permission Ana False"));
     }
@@ -115,6 +117,7 @@ public sealed class GameplayCommandSenderTests
             SelectHotbarSlot p => $"hotbar {p.SlotIndex}",
             MapStructurePlace p => $"place {p.TileX} {p.TileY} {p.StructureType} {p.Rotation}",
             EntityAllocatePoint p => $"allocate {p.Kind} {p.TargetId} {p.Amount}",
+            CharacterRespecRequest p => $"respec {p.Reserved}",
             PortalInteract p => $"portal {p.TargetWorldId} {p.PortalTileX} {p.PortalTileY}",
             MapBuildPermissionUpdate p => $"permission {p.TargetCharacterName} {p.Allow}",
             _ => packet.GetType().Name,
