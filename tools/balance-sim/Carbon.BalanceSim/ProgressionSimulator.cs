@@ -9,41 +9,78 @@ using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
 using Carbon.Creatures.Definitions;
 using Carbon.Creatures.Scaling;
+using Carbon.Creatures.Spawning.Config;
 using Carbon.Economy;
+using Carbon.Economy.Config.Modeling;
 using Carbon.Economy.Currency;
 using Carbon.Economy.Death;
 using Carbon.Economy.Enchanting;
 using Carbon.Economy.Enhancement;
 using Carbon.Economy.Loot;
 using Carbon.Items.Catalog;
+using Carbon.Items.Catalog.Tools;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
 using Carbon.Items.Enchanting;
 using Carbon.Items.Enhancement;
-using Carbon.Progression.Characters;
 using Carbon.Items.Repair;
 using Carbon.Primitives.Random;
-using Carbon.Creatures.Spawning.Config;
-using Carbon.Economy.Config.Modeling;
-using Carbon.Items.Catalog.Tools;
+using Carbon.Progression.Characters;
 using Carbon.Progression.Config;
+using Carbon.Progression.Skills;
 
 namespace Carbon.BalanceSim;
 
 /// <summary>
-/// Plays one average character from level 1 to <see cref="BalanceProfile.TargetLevel"/>, kill by kill, against the
-/// real config: land spawn tables and elite/rank rolls (as <c>MonsterSpawnerSystem</c>), kill XP (as the server's kill
-/// handler), loot rolls with rank bonus rolls, repair, death gold loss, boss lairs, gear crafted from the drops
-/// (<see cref="CraftPlanner"/>), and the real <see cref="ForgeEnhancer"/> and <see cref="Enchanter"/>. Deterministic for a
-/// given <see cref="BalanceProfile.RunKey"/>.
+/// Plays one average character from equivalent stage 1 (<c>Power = 100</c>) to <see cref="BalanceProfile.TargetLevel"/>,
+/// kill by kill, against the real ADR-080 config: land spawn tables and elite/rank rolls, uncapped <c>SM + TN</c> kill
+/// rewards, Power Realm-gated 9-attribute TN allocation, 7-rank timed skill training, loot rolls with rank bonus rolls,
+/// repair, death gold loss, boss lairs, sequential tier gear + accessories crafted without level locks, stock-first
+/// alchemy/station crafting of potions, scrolls and masonry, and the real <see cref="ForgeEnhancer"/> and
+/// <see cref="Enchanter"/>. Deterministic for a given <see cref="BalanceProfile.RunKey"/>.
 /// </summary>
 internal sealed class ProgressionSimulator
 {
     private const int MaxForgeAttemptsPerHour = 12;
     private const int MaxEnchantsPerHour = 2;
+    private const int MaxSimulationSteps = 180_000;
+    private const int ReachStages = 3;
+    private static readonly ushort[] s_trackedMasterySkills =
+    [
+        SkillCatalog.BladeMasteryId,
+        SkillCatalog.BowMasteryId,
+        SkillCatalog.ArcaneFocusId,
+    ];
+    private const double SkillPotentialReserveShare = 0.25d;
     private const long KeepPerMaterial = 250;
+    private const long SurplusCraftFloor = 90;
     private const ulong OwnerId = 1UL;
     private const ushort MiningTarget = ushort.MaxValue;
+
+    // Surplus stockpile sinks a survival/dungeon player crafts periodically once materials exceed SurplusCraftFloor.
+    private static readonly (string Code, int BatchPerHour, bool AllowVendorHerbs)[] s_stockConsumableCrafts =
+    [
+        ("hand_torch", 12, false),
+        ("stone_brick", 30, false),
+        ("greater_health_potion", 32, false),
+        ("soul_lantern", 16, false),
+        ("ember_tonic", 32, false),
+        ("dungeon_ward_elixir", 20, false),
+        ("small_health_potion", 10, true),
+        ("slime_jelly_preserve", 6, true),
+        ("mana_tonic", 8, true),
+        ("resin_salve", 6, true),
+        ("home_recall_scroll", 6, false),
+    ];
+
+    // Surplus alchemy transmutations into enchanting and forge scrolls that stay in the stockpile for Forge()/Enchant().
+    private static readonly (string Code, int BatchPerHour, long MaxHeld)[] s_stockScrollCrafts =
+    [
+        ("enchant_scroll_minor", 4, 16),
+        ("enchant_scroll_greater", 12, 40),
+        ("enchant_scroll_ancient", 8, 24),
+        ("blessed_forge_scroll", 10, 32),
+    ];
 
     private readonly BalanceContent _content;
     private readonly BalanceProfile _profile;
@@ -53,15 +90,17 @@ internal sealed class ProgressionSimulator
     private readonly CombatModel _combat;
     private readonly CraftPlanner _planner;
     private readonly GearLadder _ladder;
+    private readonly ItemCatalogEntry[][] _accessoriesByTier;
     private readonly GameplayKey _key;
     private readonly List<SpawnTable> _landTables;
     private readonly MonsterDefinition[] _landBosses;
     private readonly BandLedger _ledger;
     private readonly Wallet _wallet;
     private readonly Stockpile _stock = new();
-    private readonly CharacterLoadout _hero = new(1);
+    private readonly CharacterLoadout _hero = new(1, 100UL);
     private readonly int[] _slotTier = new int[GearLadder.Slots.Length];
     private readonly int[] _slotBest = new int[GearLadder.Slots.Length];
+    private readonly int[] _accessoryTier = new int[2];
     private readonly int[] _affordable;
     private readonly int[] _firstPiece;
     private readonly int[] _complete;
@@ -70,6 +109,11 @@ internal sealed class ProgressionSimulator
     private readonly int[] _forgeTarget;
     private readonly int[] _fullEnchant;
     private readonly double[] _veinCarry;
+    private readonly double[] _realmReachHours;
+    private readonly int[] _realmReachKills;
+    private readonly CharacterLoadout?[] _realmSnapshots;
+    private readonly int[] _realmSkillRanks;
+    private readonly byte[] _skillRanks = new byte[s_trackedMasterySkills.Length];
     private readonly List<LevelRow> _levels = [];
     private readonly CharacterLoadout?[] _snapshots;
     private DeterministicRandom _random;
@@ -78,7 +122,7 @@ internal sealed class ProgressionSimulator
     private ulong _tick;
     private double _seconds;
     private double _levelStartSeconds;
-    private long _xp;
+    private int _totalKills;
     private int _levelKills;
     private double _levelTtk;
     private double _levelTtd;
@@ -91,10 +135,18 @@ internal sealed class ProgressionSimulator
     private int _bossAbandoned;
     private int _deaths;
     private int _forgeDestroys;
+    private int _reachedRealmTier = 1;
+    private ulong _skillPotentialReserve;
+    private ulong _spentSkillPotential;
+    private int _trainingSkillSlot = -1;
+    private byte _trainingTargetRank;
+    private double _trainingFinishSeconds;
+    private int _skillsTrained;
+    private int _highestSkillRank;
     private ulong _instance = 100UL;
     private double _consumableCarry;
+    private uint _wantedBossDrop;
     private readonly List<(ushort Index, int Level)> _farm = [];
-    private readonly HashSet<uint> _held = [];
 
     public ProgressionSimulator(BalanceContent content, BalanceProfile profile)
     {
@@ -108,6 +160,7 @@ internal sealed class ProgressionSimulator
         _combat = new CombatModel(content, profile);
         _planner = new CraftPlanner(_economy);
         _ladder = new GearLadder(_economy.Items, profile.TargetLevel);
+        _accessoriesByTier = BuildAccessoriesByTier(_economy.Items, _ladder.TierCount);
         _key = RunKey(profile.RunKey);
         _random = new DeterministicRandom(profile.RunKey ^ 0x9E3779B97F4A7C15UL);
         _landTables = [.. content.Creatures.Spawning.SpawnTables];
@@ -123,6 +176,11 @@ internal sealed class ProgressionSimulator
         _forgeTarget = new int[tiers];
         _fullEnchant = new int[tiers];
         _veinCarry = new double[profile.Veins.Count];
+        int realmSlots = _progression.PowerRealms.Tiers.Count + 2;
+        _realmReachHours = new double[realmSlots];
+        _realmReachKills = new int[realmSlots];
+        _realmSnapshots = new CharacterLoadout?[realmSlots];
+        _realmSkillRanks = new int[realmSlots];
         _snapshots = new CharacterLoadout?[profile.TargetLevel + 1];
     }
 
@@ -143,14 +201,16 @@ internal sealed class ProgressionSimulator
         return GameplayKey.FromBytes(bytes);
     }
 
-    /// <summary>Runs the game from level 1.</summary>
+    /// <summary>Runs the game from stage 1 (<c>Power = 100</c>) to <see cref="BalanceProfile.TargetLevel"/>.</summary>
     /// <returns>The measurements.</returns>
     public SimulationResult Run()
     {
         this.OnLevelReached();
+        _realmSnapshots[1] = _hero.Clone();
         double tick = _profile.TickMinutes * 60d;
         double next = tick;
-        while (_hero.Level < _profile.TargetLevel)
+        int steps = 0;
+        while (_hero.Level < _profile.TargetLevel && steps++ < MaxSimulationSteps)
         {
             this.KillOne();
             if (_seconds >= next)
@@ -160,8 +220,11 @@ internal sealed class ProgressionSimulator
             }
         }
 
+        this.UpdateSkillTraining();
+        this.SpendAvailablePotential();
         this.CloseLevel();
         _ledger.Close(_hero.Level, _seconds / 3600d, _wallet.Gold);
+        PowerRealmTierConfig finalRealm = _progression.PowerRealms.Resolve(_hero.Power);
         return new SimulationResult
         {
             Profile = _profile,
@@ -170,8 +233,19 @@ internal sealed class ProgressionSimulator
             GearTiers = [.. Enumerable.Range(1, _ladder.TierCount).Select(t => new GearTierRow(
                 t, _ladder.RequiredLevel[t], _ladder.BandEnd(t), _affordable[t], _firstPiece[t], _complete[t], _completeHours[t], _skipped[t], _forgeTarget[t], _fullEnchant[t]))],
             Snapshots = _snapshots,
+            RealmReachHours = _realmReachHours,
+            RealmReachKills = _realmReachKills,
+            RealmSnapshots = _realmSnapshots,
+            RealmSkillRanks = _realmSkillRanks,
             Stock = _stock,
             TotalHours = _seconds / 3600d,
+            FinalPower = _hero.Power,
+            FinalPotential = _hero.Potential + _skillPotentialReserve,
+            FinalSpentPotential = _hero.SpentPotential + _spentSkillPotential,
+            FinalRealmTier = finalRealm.Tier,
+            FinalRealmCode = finalRealm.Code,
+            SkillsTrained = _skillsTrained,
+            HighestSkillRank = _highestSkillRank,
             BossKills = _bossKills,
             BossAbandoned = _bossAbandoned,
             Deaths = _deaths,
@@ -179,10 +253,82 @@ internal sealed class ProgressionSimulator
         };
     }
 
+    private static Dictionary<uint, long> ComputeItemMaterialNeeds(GameEconomy economy, uint rootItemId, long rootQty)
+    {
+        Dictionary<uint, long> needs = [];
+        void Accumulate(uint itemId, long qty, int depth)
+        {
+            if (qty <= 0 || depth > 6)
+            {
+                return;
+            }
+
+            if (economy.Items.TryGet(itemId, out ItemCatalogEntry? entry) && entry.Category == ItemCategory.Resource && !entry.VendorBuyable)
+            {
+                needs[itemId] = needs.GetValueOrDefault(itemId) + qty;
+            }
+
+            foreach (Items.Crafting.CraftingRecipe recipe in economy.Recipes.All)
+            {
+                if (recipe.Output.ItemId != itemId)
+                {
+                    continue;
+                }
+
+                long crafts = (qty + recipe.Output.Quantity - 1) / recipe.Output.Quantity;
+                foreach (Items.Crafting.RecipeIngredient ing in recipe.Ingredients)
+                {
+                    Accumulate(ing.ItemId, ing.Quantity * crafts, depth + 1);
+                }
+
+                break;
+            }
+        }
+
+        Accumulate(rootItemId, rootQty, 0);
+        return needs;
+    }
+
+    private static Dictionary<uint, long> ComputeKitMaterialNeeds(GameEconomy economy, GearLadder ladder, int fromTier, int toTier)
+    {
+        Dictionary<uint, long> needs = [];
+        for (int tier = fromTier; tier <= toTier; tier++)
+        {
+            for (int s = 0; s < GearLadder.Slots.Length; s++)
+            {
+                if (ladder.Kit(tier, s) is { } piece)
+                {
+                    foreach ((uint itemId, long qty) in ComputeItemMaterialNeeds(economy, piece.Id, 1L))
+                    {
+                        needs[itemId] = needs.GetValueOrDefault(itemId) + qty;
+                    }
+                }
+            }
+        }
+
+        return needs;
+    }
+
+    private static ItemCatalogEntry[][] BuildAccessoriesByTier(ItemCatalog items, int tierCount)
+    {
+        ItemCatalogEntry[] all = [.. items.All.ToArray().Where(i => i.Category == ItemCategory.Accessory)];
+        ItemCatalogEntry[][] result = new ItemCatalogEntry[tierCount + 1][];
+        for (int tier = 1; tier <= tierCount; tier++)
+        {
+            result[tier] = [.. all.Where(i => i.Tier == tier).OrderByDescending(GearLadder.StatBudget).ThenByDescending(i => i.BasePrice)];
+        }
+
+        return result;
+    }
+
     private void KillOne()
     {
         bool isNight = _random.NextFloat() < _profile.NightShare;
-        bool farming = _farm.Count > 0 && _random.NextFloat() < _profile.FarmShare;
+        int targetKitTier = Math.Min(_ladder.TierCount, _slotBest.Min() + 1);
+        bool behindOnKit = _slotBest.Min() < _ladder.TierCount &&
+            _hero.Level > (targetKitTier < _ladder.TierCount ? _ladder.BandEnd(targetKitTier) : _ladder.RequiredLevel[targetKitTier] + 15);
+        double farmChance = behindOnKit ? Math.Max(_profile.FarmShare, 0.85d) : _profile.FarmShare;
+        bool farming = _farm.Count > 0 && _random.NextFloat() < farmChance;
         (ushort Index, int Level) target = farming ? _farm[_random.NextInt(0, _farm.Count)] : default;
         if (farming && target.Index == MiningTarget)
         {
@@ -195,6 +341,7 @@ internal sealed class ProgressionSimulator
         ScaledMonsterStats monster = _combat.Monster(def, level, isNight, rank);
         double ttk = _combat.TimeToKill(_hero, in _stats, def, in monster);
         double ttd = _combat.TimeToDie(def, in monster, rank, in _stats);
+        _totalKills++;
         _levelKills++;
         _levelTtk += ttk;
         _levelTtd += Math.Min(ttd, 3600d);
@@ -203,7 +350,7 @@ internal sealed class ProgressionSimulator
         _seconds += (ttk + _profile.SecondsBetweenKills) / _profile.CombatShare;
 
         this.GrantKill(def, in monster, rank, isNight);
-        this.WearWeapon(ttk);
+        this.WearWeapon(level);
     }
 
     private (MonsterDefinition Def, MonsterRank Rank) PickMonster(int level, bool isNight)
@@ -278,17 +425,23 @@ internal sealed class ProgressionSimulator
 
     private static float Weight(SpawnTableEntry entry, bool isNight) => isNight ? entry.NightWeight ?? entry.Weight : entry.Weight;
 
-    private void GrantKill(MonsterDefinition def, in ScaledMonsterStats monster, MonsterRank rank, bool isNight)
+    private void GrantKill(MonsterDefinition def, in ScaledMonsterStats monster, MonsterRank rank, bool isNight, int partyDivisor = 1)
     {
-        // XP exactly as the server's kill handler: base from health and level, the rank multiplier, then the level gap.
+        // ADR-080: uncapped SM + TN reward from the monster's finite ExperiencePool, proportional to damage share in a party.
+        int attackerStage = _progression.GetEquivalentStage(_hero.Power);
         float rankXp = MonsterRankPolicy.GetExperienceMultiplier(_content.Creatures.Spawning.Ranks, rank);
-        uint ranked = _progression.ComputeRankedKillExperience(monster.MaxHealth, monster.Level, rankXp, isNight);
-        _xp += _progression.ScaleKillExperience(ranked, monster.Level, _hero.Level);
+        ulong ranked = _progression.ComputeRankedKillReward(monster.MaxHealth, monster.Level, rankXp, isNight);
+        ulong reward = Math.Max(1UL, _progression.ScaleKillReward(ranked, monster.Level, attackerStage) / (ulong)Math.Max(1, partyDivisor));
+        _hero.Power = _hero.Power <= ulong.MaxValue - reward ? _hero.Power + reward : ulong.MaxValue;
+
+        ulong reserved = this.HasPendingSkillGoal() ? (ulong)Math.Floor(reward * SkillPotentialReserveShare) : 0UL;
+        _skillPotentialReserve += reserved;
+        _hero.Potential += reward - reserved;
 
         if (_economy.Loot.TryGet(def.LootTableId, out LootTable? table))
         {
             int rolls = 1 + MonsterRankPolicy.GetBonusLootRolls(_content.Creatures.Spawning.Ranks, rank);
-            LootContext context = new(monster.Level, _hero.Level, table.IsElite, table.IsBoss);
+            LootContext context = new(monster.Level, attackerStage, table.IsElite, table.IsBoss);
             Span<LootDrop> drops = stackalloc LootDrop[32];
             for (int r = 0; r < rolls; r++)
             {
@@ -304,16 +457,111 @@ internal sealed class ProgressionSimulator
             }
         }
 
-        while (_hero.Level < _profile.TargetLevel && _xp >= _progression.GetXpToNextLevel(_hero.Level))
+        PowerRealmTierConfig realm = _progression.PowerRealms.Resolve(_hero.Power);
+        if (realm.Tier > _reachedRealmTier)
         {
-            _xp -= _progression.GetXpToNextLevel(_hero.Level);
+            this.UpdateSkillTraining();
+            this.SpendAvailablePotential();
+            for (int r = _reachedRealmTier + 1; r <= realm.Tier && r < _realmReachHours.Length; r++)
+            {
+                _realmReachHours[r] = _seconds / 3600d;
+                _realmReachKills[r] = _totalKills;
+                _realmSnapshots[r] = _hero.Clone();
+                _realmSkillRanks[r] = _highestSkillRank;
+            }
+
+            _reachedRealmTier = realm.Tier;
+        }
+
+        int newStage = Math.Min(_profile.TargetLevel, _progression.GetEquivalentStage(_hero.Power));
+        while (_hero.Level < newStage)
+        {
             this.CloseLevel();
             _hero.Level++;
             this.OnLevelReached();
         }
     }
 
-    private void WearWeapon(double fightSeconds)
+    private bool HasPendingSkillGoal()
+    {
+        for (int s = 0; s < s_trackedMasterySkills.Length; s++)
+        {
+            byte nextRank = (byte)(_skillRanks[s] + 1);
+            byte trainingTier = (byte)(s == 0 ? 1 : 2);
+            if (nextRank <= 7 &&
+                _progression.SkillTraining.TryGetScaled(nextRank, trainingTier, out ulong reqPower, out _, out _, out _, out _) &&
+                _hero.Power >= reqPower)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private void UpdateSkillTraining()
+    {
+        if (_trainingTargetRank > 0 && _seconds >= _trainingFinishSeconds)
+        {
+            _skillRanks[_trainingSkillSlot] = _trainingTargetRank;
+            _hero.Progression.SetSkillRank(s_trackedMasterySkills[_trainingSkillSlot], _trainingTargetRank);
+            _highestSkillRank = Math.Max(_highestSkillRank, _trainingTargetRank);
+            _skillsTrained++;
+            _trainingTargetRank = 0;
+            _trainingSkillSlot = -1;
+            _stats = _combat.Stats(_hero);
+        }
+
+        if (_trainingTargetRank > 0)
+        {
+            return;
+        }
+
+        for (int s = 0; s < s_trackedMasterySkills.Length; s++)
+        {
+            byte nextRank = (byte)(_skillRanks[s] + 1);
+            if (nextRank > 7)
+            {
+                continue;
+            }
+
+            byte trainingTier = (byte)(s == 0 ? 1 : 2);
+            if (!_progression.SkillTraining.TryGetScaled(nextRank, trainingTier, out ulong reqPower, out ulong tnCost, out int durationSec, out _, out _) ||
+                _hero.Power < reqPower)
+            {
+                continue;
+            }
+
+            ulong availableTn = _skillPotentialReserve + _hero.Potential;
+            if (availableTn < tnCost)
+            {
+                continue;
+            }
+
+            ulong fromReserve = Math.Min(_skillPotentialReserve, tnCost);
+            _skillPotentialReserve -= fromReserve;
+            _hero.Potential -= tnCost - fromReserve;
+            _spentSkillPotential += tnCost;
+            _trainingSkillSlot = s;
+            _trainingTargetRank = nextRank;
+            _trainingFinishSeconds = _seconds + durationSec;
+            break;
+        }
+    }
+
+    private void SpendAvailablePotential()
+    {
+        if (!this.HasPendingSkillGoal() && _skillPotentialReserve > 0UL)
+        {
+            _hero.Potential += _skillPotentialReserve;
+            _skillPotentialReserve = 0UL;
+        }
+
+        _hero.SpendPotential(_progression, _profile.AttributeSplit);
+        _stats = _combat.Stats(_hero);
+    }
+
+    private void WearWeapon(int level, bool isBoss = false)
     {
         ItemSlot weapon = _hero.Weapon;
         if (weapon.IsEmpty || !_economy.Items.TryGet(weapon.ItemId, out ItemCatalogEntry? item) || item.MaxDurability <= 0f)
@@ -321,34 +569,77 @@ internal sealed class ProgressionSimulator
             return;
         }
 
-        // The server's per-strike wear (ToolUsagePolicy / DurabilityWear) and the blacksmith's full-repair fee.
-        int strikes = Math.Max(1, (int)Math.Ceiling(fightSeconds / (_profile.BaseSwingSeconds / Math.Max(1d, _stats.AttackSpeedMultiplier))));
-        float loss = ToolUsagePolicy.EvaluateCombatStrike(_rules, in weapon).DurabilityLoss * strikes;
-        DurabilityWearOutcome wear = DurabilityWear.Apply(_rules, in weapon, loss);
-        ItemSlot worn = wear.Slot;
-        if (wear.Broke)
-        {
-            // Repairs were unaffordable: the weapon is gone and the next pass crafts a new one.
-            _slotTier[0] = 0;
-            this.Equip(CharacterLoadout.WeaponSlot, ItemSlot.Empty);
-            return;
-        }
+        // Matches Carbon.Economy.Simulation.EconomySimulator.WearAndRepair: per-kill strike wear from economy.json's
+        // playerModel.stages.strikesPerKill via ToolUsagePolicy / DurabilityWear, with boss fights applying 6x strikes.
+        int stageLevel = Math.Clamp(level, 1, _economy.Config.MaxLevel);
+        PlayerStage? stage = _economy.Config.PlayerModel.Stages.FirstOrDefault(s => s.MinLevel <= stageLevel && stageLevel <= s.MaxLevel);
+        int strikes = Math.Max(1, (stage?.StrikesPerKill ?? 2) * (isBoss ? 6 : 1));
+        float remainingLoss = ToolUsagePolicy.EvaluateCombatStrike(_rules, in weapon).DurabilityLoss * strikes;
+        ItemArchetype arch = _rules.Items.TryGet(weapon.ItemId, out ItemArchetype? foundArch) ? foundArch : throw new InvalidOperationException();
+        float max = ItemEnhancementPolicy.GetEffectiveMaxDurability(_rules, arch, ItemEnhancementPolicy.GetUpgradeLevel(in weapon));
+        float repairThreshold = max * (_economy.Config.PlayerModel.RepairBelowPercent / 100f);
+        ItemSlot worn = weapon;
 
-        float max = ItemEnhancementPolicy.GetEffectiveMaxDurability(_rules, _rules.Items.TryGet(worn.ItemId, out ItemArchetype? arch) ? arch : throw new InvalidOperationException(), ItemEnhancementPolicy.GetUpgradeLevel(in worn));
-        if (worn.Durability * 100f < max * _economy.Config.PlayerModel.RepairBelowPercent)
+        while (remainingLoss > 0f)
         {
-            worn = this.Repair(worn);
+            if (worn.Durability <= repairThreshold)
+            {
+                ItemSlot repaired = this.Repair(worn);
+                if (repaired.Durability > worn.Durability)
+                {
+                    worn = repaired;
+                }
+            }
+
+            float stepLoss = worn.Durability > repairThreshold
+                ? Math.Min(remainingLoss, Math.Max(0.5f, worn.Durability - repairThreshold + 0.5f))
+                : remainingLoss;
+            DurabilityWearOutcome wear = DurabilityWear.Apply(_rules, in worn, stepLoss);
+            remainingLoss -= stepLoss;
+            worn = wear.Slot;
+            if (wear.Broke)
+            {
+                // Repairs were unaffordable: the weapon is gone; fall back immediately to the best craftable weapon so we never fight bare-handed.
+                _slotTier[0] = 0;
+                this.Equip(CharacterLoadout.WeaponSlot, ItemSlot.Empty);
+                this.RecoverBrokenWeapon();
+                return;
+            }
+
+            if (worn.Durability <= repairThreshold)
+            {
+                ItemSlot repaired = this.Repair(worn);
+                if (repaired.Durability > worn.Durability)
+                {
+                    worn = repaired;
+                }
+                else if (remainingLoss > 0f)
+                {
+                    // Cannot pay for repair: apply all remaining wear in one final pass.
+                    DurabilityWearOutcome finalWear = DurabilityWear.Apply(_rules, in worn, remainingLoss);
+                    if (finalWear.Broke)
+                    {
+                        _slotTier[0] = 0;
+                        this.Equip(CharacterLoadout.WeaponSlot, ItemSlot.Empty);
+                        this.RecoverBrokenWeapon();
+                        return;
+                    }
+
+                    worn = finalWear.Slot;
+                    break;
+                }
+            }
         }
 
         _hero.Equipment.SetSlot(CharacterLoadout.WeaponSlot, worn);
     }
 
-    // A full repair (repair.json, ADR-028): at the blacksmith when spare gold covers the fee (materials stay for gear),
-    // else at the player's own station with the family materials it has or can make, else the fee from any gold.
+    // A full repair (repair.json, ADR-028): at the blacksmith when wallet gold covers the fee (keeping scarce materials for gear),
+    // else at the player's own station with the family materials it has or can make.
     private ItemSlot Repair(ItemSlot worn)
     {
         bool smithQuoted = _rules.Repair.TryQuoteFull(in worn, RepairVenue.Blacksmith, out RepairQuote smith) == RepairError.None;
-        if (smithQuoted && smith.GoldFee <= this.Spare() && _wallet.TrySpend(CurrencyKind.Gold, smith.GoldFee, CurrencyReason.Repair, _tick).IsOk)
+        if (smithQuoted && _wallet.TrySpend(CurrencyKind.Gold, smith.GoldFee, CurrencyReason.Repair, _tick).IsOk)
         {
             return worn with { Durability = smith.NewDurability };
         }
@@ -368,15 +659,23 @@ internal sealed class ProgressionSimulator
             }
         }
 
-        return smithQuoted && _wallet.TrySpend(CurrencyKind.Gold, smith.GoldFee, CurrencyReason.Repair, _tick).IsOk
-            ? worn with { Durability = smith.NewDurability }
-            : worn;
+        return worn;
     }
 
-    // Uses stocked (or craftable from stock) materials only: no vendor gold for repair materials.
-    private bool TryBuyFromStock(IReadOnlyList<(uint ItemId, long Quantity)> wants)
+    // Uses stocked (or craftable from stock) non-vendor materials, optionally allowing cheap vendor herbs/fuel within goldLimit.
+    private bool TryBuyFromStock(IReadOnlyList<(uint ItemId, long Quantity)> wants, bool spareGoldOnly = false, long resourceFloor = 0L, bool allowVendorHerbs = false)
     {
-        if (!_planner.TryPlan(_stock, wants, _hero.Level, out CraftPlan plan) || plan.VendorGold > 0 || plan.FeeGold > _wallet.Gold)
+        long safeRepairFloor = Math.Max(this.WeaponRepairReserve() * 3L, 600L);
+        long goldLimit = spareGoldOnly ? Math.Max(0L, _wallet.Gold - safeRepairFloor) : _wallet.Gold;
+        if (!_planner.TryPlan(_stock, wants, _hero.Level, out CraftPlan plan, allowVendorBuy: allowVendorHerbs) ||
+            (!allowVendorHerbs && plan.VendorGold > 0) ||
+            (allowVendorHerbs && plan.VendorGold > 20L) ||
+            plan.Gold > goldLimit)
+        {
+            return false;
+        }
+
+        if (resourceFloor > 0L && !plan.KeepsResourceFloor(_economy.Items, resourceFloor))
         {
             return false;
         }
@@ -384,6 +683,11 @@ internal sealed class ProgressionSimulator
         if (plan.FeeGold > 0)
         {
             _ = _wallet.TrySpend(CurrencyKind.Gold, plan.FeeGold, CurrencyReason.CraftingFee, _tick);
+        }
+
+        if (plan.VendorGold > 0)
+        {
+            _ = _wallet.TrySpend(CurrencyKind.Gold, plan.VendorGold, CurrencyReason.VendorPurchase, _tick);
         }
 
         plan.Commit();
@@ -395,42 +699,57 @@ internal sealed class ProgressionSimulator
         int level = _hero.Level;
         _incomePerHour = (_incomePerHour * (1d - (0.2d * hours))) + (0.2d * _ledger.LastHourFaucet());
 
-        // Veins mined during the gathering share of the interval.
+        this.UpdateSkillTraining();
+        this.SpendAvailablePotential();
+
+        // Surface foliage and zone veins gathered during the gathering share of the interval.
+        int minTierStage = _ladder.RequiredLevel[Math.Clamp(_slotTier.Min(), 1, _ladder.TierCount)];
+        int eligibleVeins = 0;
         for (int v = 0; v < _profile.Veins.Count; v++)
         {
             VeinRate vein = _profile.Veins[v];
-            if (vein.MinLevel <= level)
+            if (vein.MinLevel <= level + ReachStages && (v < 2 || vein.MinLevel >= minTierStage || _stock.Count(_economy.Items.ResolveId(vein.Ore)) < KeepPerMaterial))
             {
-                _veinCarry[v] += vein.PerGatherHour * _profile.GatherShare * hours;
-                long whole = (long)Math.Floor(_veinCarry[v]);
-                _veinCarry[v] -= whole;
-                _stock.Obtain(_economy.Items.ResolveId(vein.Ore), whole);
+                eligibleVeins++;
             }
         }
 
-        this.BuyConsumables(level, hours);
+        if (eligibleVeins > 0)
+        {
+            double sharePerVein = _profile.GatherShare / eligibleVeins;
+            for (int v = 0; v < _profile.Veins.Count; v++)
+            {
+                VeinRate vein = _profile.Veins[v];
+                uint itemId = _economy.Items.ResolveId(vein.Ore);
+                if (vein.MinLevel <= level + ReachStages && (v < 2 || vein.MinLevel >= minTierStage || _stock.Count(itemId) < KeepPerMaterial))
+                {
+                    _veinCarry[v] += vein.PerGatherHour * sharePerVein * hours;
+                    long whole = (long)Math.Floor(_veinCarry[v]);
+                    _veinCarry[v] -= whole;
+                    _stock.Obtain(itemId, whole);
+                }
+            }
+        }
+
         this.Die(level, hours);
         this.FightBosses(level, hours);
+        this.SellSurplus();
         _farm.Clear();
+        _wantedBossDrop = 0U;
+        this.StockpileExpiringKitMaterials();
+        this.PreCraftTargetKitReagents();
         this.UpgradeGear();
+        this.UpgradeAccessories();
         this.Forge();
         this.Enchant();
-        this.CheckAffordability();
+        this.CraftStockpileSupplies(level, hours);
         this.SellSurplus();
         _hourKills = 0;
         _hourDanger = 0d;
     }
 
-    private void BuyConsumables(int level, double hours)
+    private void CraftStockpileSupplies(int level, double hours)
     {
-        PlayerModel model = _economy.Config.PlayerModel;
-        PlayerStage? stage = model.Stages.FirstOrDefault(s => s.MinLevel <= level && level <= s.MaxLevel);
-        if (stage is null)
-        {
-            return;
-        }
-
-        InventoryContainer bag = new(PlayerInventoryLayout.BagLimit);
         _consumableCarry += hours;
         if (_consumableCarry < 1d)
         {
@@ -438,13 +757,74 @@ internal sealed class ProgressionSimulator
         }
 
         _consumableCarry -= 1d;
+        long floor = _slotBest.Min() >= _ladder.TierCount ? 10L : SurplusCraftFloor;
+
+        // Transmute surplus forge_ward_scroll drops into blessed_forge_scroll with a low floor on the scroll itself.
+        if (_economy.Items.TryGetByCode("blessed_forge_scroll", out ItemCatalogEntry? blessedScroll))
+        {
+            for (int n = 0; n < 12 && _stock.Count(blessedScroll.Id) < 32; n++)
+            {
+                if (!this.TryBuyFromStock([(blessedScroll.Id, 1L)], spareGoldOnly: true, resourceFloor: 5L))
+                {
+                    break;
+                }
+
+                _stock.Obtain(blessedScroll.Id, 1L);
+            }
+        }
+
+        // First craft alchemy scrolls from surplus monster drops so Forge() and Enchant() consume them before vendor gold.
+        foreach ((string code, int maxPerHour, long maxHeld) in s_stockScrollCrafts)
+        {
+            if (!_economy.Items.TryGetByCode(code, out ItemCatalogEntry? scroll))
+            {
+                continue;
+            }
+
+            for (int n = 0; n < maxPerHour && _stock.Count(scroll.Id) < maxHeld; n++)
+            {
+                if (!this.TryBuyFromStock([(scroll.Id, 1L)], spareGoldOnly: true, resourceFloor: floor))
+                {
+                    break;
+                }
+
+                _stock.Obtain(scroll.Id, 1L);
+            }
+        }
+
+        // Next craft potions, tonics, dungeon wards, lanterns and station/base masonry from surplus materials.
+        foreach ((string code, int maxPerHour, bool allowHerbs) in s_stockConsumableCrafts)
+        {
+            if (!_economy.Items.TryGetByCode(code, out ItemCatalogEntry? item))
+            {
+                continue;
+            }
+
+            for (int n = 0; n < maxPerHour; n++)
+            {
+                if (!this.TryBuyFromStock([(item.Id, 1L)], spareGoldOnly: true, resourceFloor: floor, allowVendorHerbs: allowHerbs))
+                {
+                    break;
+                }
+            }
+        }
+
+        // Finally buy stage consumables from the vendor out of spare gold.
+        int stageLevel = Math.Clamp(level, 1, _economy.Config.MaxLevel);
+        PlayerModel model = _economy.Config.PlayerModel;
+        PlayerStage? stage = model.Stages.FirstOrDefault(s => s.MinLevel <= stageLevel && stageLevel <= s.MaxLevel);
+        if (stage is null)
+        {
+            return;
+        }
+
+        InventoryContainer bag = new(PlayerInventoryLayout.BagLimit);
         foreach (ConsumableUse use in stage.Consumables)
         {
-            // Potions and food come out of spare gold: repairs and gear come first.
             if (use.PerHour > 0 && _economy.Items.TryGetByCode(use.Item, out ItemCatalogEntry? item) &&
-                _economy.Prices.GetBuyPrice(item.Id, level) * use.PerHour <= this.Spare())
+                _economy.Prices.GetBuyPrice(item.Id, stageLevel) * use.PerHour <= this.Spare())
             {
-                _ = _economy.Vendor.TryBuy(_wallet, bag, item.Id, use.PerHour, _tick, buyerLevel: level);
+                _ = _economy.Vendor.TryBuy(_wallet, bag, item.Id, use.PerHour, _tick, buyerLevel: stageLevel);
                 bag.Clear();
             }
         }
@@ -455,11 +835,12 @@ internal sealed class ProgressionSimulator
         // Deaths scale with danger: the share of its health the character loses per fight against the reference half.
         double danger = _hourKills == 0 ? 0d : _hourDanger / _hourKills;
         _deathCarry += _profile.BaseDeathsPerHour * hours * Math.Clamp(danger / 0.5d, 0.25d, 3d);
+        int clampedLevel = Math.Clamp(level, 1, _economy.Config.MaxLevel);
         while (_deathCarry >= 1d)
         {
             _deathCarry -= 1d;
             _deaths++;
-            long loss = DeathGoldPenalty.ComputeLoss(_economy.Config.DeathPenalty, _wallet.Gold, level);
+            long loss = DeathGoldPenalty.ComputeLoss(_economy.Config.DeathPenalty, _wallet.Gold, clampedLevel);
             _ = _wallet.TrySpend(CurrencyKind.Gold, loss, CurrencyReason.DeathDrop, _tick);
             _seconds += _profile.DeathDowntimeSeconds;
         }
@@ -471,7 +852,7 @@ internal sealed class ProgressionSimulator
         while (_bossCarry >= 1d && _landBosses.Length > 0)
         {
             _bossCarry -= 1d;
-            MonsterDefinition boss = _landBosses[_random.NextInt(0, _landBosses.Length)];
+            MonsterDefinition boss = this.PickBoss(level);
             ScaledMonsterStats stats = _combat.Monster(boss, level, isNight: false, MonsterRank.Boss);
             int party = Math.Max(1, _profile.BossPartySize);
             double ttk = _combat.TimeToKill(_hero, in _stats, boss, in stats) / party;
@@ -485,8 +866,182 @@ internal sealed class ProgressionSimulator
 
             _bossKills++;
             _seconds += ttk + 120d;
-            this.GrantKill(boss, in stats, MonsterRank.Boss, isNight: false);
-            this.WearWeapon(ttk);
+            this.GrantKill(boss, in stats, MonsterRank.Boss, isNight: false, partyDivisor: party);
+            this.WearWeapon(level, isBoss: true);
+        }
+    }
+
+    private MonsterDefinition PickBoss(int level)
+    {
+        if (_wantedBossDrop != 0U)
+        {
+            foreach (MonsterDefinition candidate in _landBosses)
+            {
+                if (_economy.Loot.TryGet(candidate.LootTableId, out LootTable? table) && Drops(table, _wantedBossDrop, level))
+                {
+                    return candidate;
+                }
+            }
+        }
+
+        return _landBosses[_random.NextInt(0, _landBosses.Length)];
+    }
+
+    private void RecoverBrokenWeapon()
+    {
+        bool prefersPhysical = _profile.AttributeSplit.Count < 4 || _profile.AttributeSplit[2] >= _profile.AttributeSplit[3];
+        for (int tier = Math.Max(1, _slotBest[0]); tier >= 1; tier--)
+        {
+            IReadOnlyList<ItemCatalogEntry> candidates = _ladder.Candidates(tier, 0);
+            if (prefersPhysical)
+            {
+                candidates = [.. candidates.OrderByDescending(c => (c.Capabilities & ToolCapabilities.MagicFocus) == 0)];
+            }
+
+            foreach (ItemCatalogEntry weapon in candidates)
+            {
+                if (this.TryBuy([(weapon.Id, 1L)], _hero.Level, 0L, farmMissing: false))
+                {
+                    _slotTier[0] = tier;
+                    _slotBest[0] = Math.Max(_slotBest[0], tier);
+                    this.Equip(CharacterLoadout.WeaponSlot, new ItemSlot(weapon.Id, 1, ++_instance, weapon.MaxDurability));
+                    return;
+                }
+            }
+        }
+    }
+
+    // Stockpiles materials for upcoming gear kits from low-cap biome monsters while the character is still inside their
+    // no-penalty drop window (matching GearGrindModel's assumption that low-tier biome materials are banked on the way up).
+    private void StockpileExpiringKitMaterials()
+    {
+        int currentKitTier = _slotBest.Min();
+        if (currentKitTier < 1 || currentKitTier >= _ladder.TierCount)
+        {
+            return;
+        }
+
+        // Look ahead to upcoming gear tiers while low-cap biome monsters are still inside their no-penalty stage window.
+        int maxLookaheadTier = Math.Min(_ladder.TierCount, currentKitTier + 4);
+        Dictionary<uint, long> upcomingNeeds = ComputeKitMaterialNeeds(_economy, _ladder, currentKitTier + 1, maxLookaheadTier);
+        int grace = _economy.Config.ItemDropLevelPenalty.GraceGap;
+        foreach ((uint itemId, long needed) in upcomingNeeds)
+        {
+            if (_stock.Count(itemId) >= Math.Min(KeepPerMaterial, needed))
+            {
+                continue;
+            }
+
+            if (this.FarmSource(itemId) is { } source &&
+                source.Index != MiningTarget &&
+                source.Level >= _hero.Level - grace &&
+                source.Level <= _hero.Level + ReachStages)
+            {
+                MonsterDefinition def = _content.Creatures.Catalog.GetDefinition(source.Index);
+                if (def.MaxLevel < 100 && def.MaxLevel <= _hero.Level + 18 && !_farm.Contains(source))
+                {
+                    _farm.Add(source);
+                }
+            }
+        }
+    }
+
+    // Incrementally refines and smelts craftable sub-ingredients (ingots, stone_core, ash_essence, hides, toxins)
+    // one unit at a time into the stockpile for the active target kit tier so high-quantity pieces (e.g. chitin_cuirass)
+    // never require holding 900+ raw reagents in a single atomic transaction.
+    private void PreCraftTargetKitReagents()
+    {
+        bool prefersPhysical = _profile.AttributeSplit.Count < 4 || _profile.AttributeSplit[2] >= _profile.AttributeSplit[3];
+        int targetKitTier = Math.Min(_ladder.TierCount, _slotBest.Min() + 1);
+        long safeRepairGold = this.WeaponRepairReserve() * 2L;
+        for (int s = 0; s < GearLadder.Slots.Length; s++)
+        {
+            int nextTier = _slotTier[s] == 0
+                ? Math.Max(1, Math.Min(targetKitTier, _slotBest[s]))
+                : _slotTier[s] + 1;
+            if (nextTier > targetKitTier || _slotTier[s] >= targetKitTier)
+            {
+                continue;
+            }
+
+            IReadOnlyList<ItemCatalogEntry> candidates = _ladder.Candidates(nextTier, s);
+            if (s == 0 && prefersPhysical)
+            {
+                candidates = [.. candidates.OrderByDescending(c => (c.Capabilities & ToolCapabilities.MagicFocus) == 0)];
+            }
+
+            if (candidates.Count == 0)
+            {
+                continue;
+            }
+
+            ItemCatalogEntry targetPiece = candidates[0];
+            Items.Crafting.CraftingRecipe? gearRecipe = null;
+            foreach (Items.Crafting.CraftingRecipe candidateRecipe in _economy.Recipes.All)
+            {
+                if (candidateRecipe.Output.ItemId == targetPiece.Id)
+                {
+                    gearRecipe = candidateRecipe;
+                    break;
+                }
+            }
+
+            if (gearRecipe is null)
+            {
+                continue;
+            }
+
+            foreach (Items.Crafting.RecipeIngredient ing in gearRecipe.Ingredients)
+            {
+                if (!_planner.IsCraftable(ing.ItemId))
+                {
+                    if (_stock.Count(ing.ItemId) < ing.Quantity)
+                    {
+                        this.QueueMissingMaterial(ing.ItemId);
+                    }
+
+                    continue;
+                }
+
+                int safety = 0;
+                while (_stock.Count(ing.ItemId) < ing.Quantity && safety++ < 64)
+                {
+                    if (!_planner.TryPlanCraft(_stock, ing.ItemId, 1L, _hero.Level, out CraftPlan plan, allowVendorBuy: false, scoreSource: this.ScoreMaterialSource) ||
+                        plan.VendorGold > 50L ||
+                        _wallet.Gold - plan.Gold < safeRepairGold)
+                    {
+                        if (plan.Missing != 0U)
+                        {
+                            this.QueueMissingMaterial(plan.Missing);
+                        }
+
+                        break;
+                    }
+
+                    if (plan.FeeGold > 0)
+                    {
+                        _ = _wallet.TrySpend(CurrencyKind.Gold, plan.FeeGold, CurrencyReason.CraftingFee, _tick);
+                    }
+
+                    if (plan.VendorGold > 0)
+                    {
+                        _ = _wallet.TrySpend(CurrencyKind.Gold, plan.VendorGold, CurrencyReason.VendorPurchase, _tick);
+                    }
+
+                    plan.Commit();
+                }
+            }
+        }
+    }
+
+    private void QueueAllMissingItemMaterials(uint targetItemId)
+    {
+        foreach ((uint matId, long needed) in ComputeItemMaterialNeeds(_economy, targetItemId, 1L))
+        {
+            if (_stock.Count(matId) < needed && !_planner.TryPlan(_stock, [(matId, needed)], _hero.Level, out _, allowVendorBuy: false))
+            {
+                this.QueueMissingMaterial(matId);
+            }
         }
     }
 
@@ -494,51 +1049,61 @@ internal sealed class ProgressionSimulator
     {
         int level = _hero.Level;
         bool changed = false;
+        bool prefersPhysical = _profile.AttributeSplit.Count < 4 || _profile.AttributeSplit[2] >= _profile.AttributeSplit[3];
+        if (_slotTier[0] == 0 && _slotBest[0] > 0)
+        {
+            this.RecoverBrokenWeapon();
+        }
+
+        int targetKitTier = Math.Min(_ladder.TierCount, _slotBest.Min() + 1);
         for (int s = 0; s < GearLadder.Slots.Length; s++)
         {
-            bool wanted = false;
-            bool equipped = false;
-            for (int tier = _ladder.TierCount; tier > _slotTier[s] && !equipped; tier--)
+            // ADR-080 retired level locks; the player completes each tier's 5-piece kit (1 -> 2 -> ... -> 6) before
+            // pushing the next tier, while immediately recovering any broken weapon.
+            int nextTier = _slotTier[s] == 0
+                ? Math.Max(1, Math.Min(targetKitTier, _slotBest[s]))
+                : _slotTier[s] + 1;
+            if (nextTier > targetKitTier || _slotTier[s] >= targetKitTier)
             {
-                foreach (ItemCatalogEntry item in _ladder.Candidates(tier, s))
+                continue;
+            }
+
+            IReadOnlyList<ItemCatalogEntry> candidates = _ladder.Candidates(nextTier, s);
+            if (s == 0 && prefersPhysical)
+            {
+                candidates = [.. candidates.OrderByDescending(c => (c.Capabilities & ToolCapabilities.MagicFocus) == 0)];
+            }
+
+            bool wanted = false;
+            foreach (ItemCatalogEntry item in candidates)
+            {
+                // Keep enough gold to repair the active weapon unless we are replacing the weapon itself.
+                long repairCushion = s == 0 ? 0L : this.WeaponRepairReserve();
+                if (!this.TryBuy([(item.Id, 1L)], level, repairCushion, farmMissing: !wanted))
                 {
-                    if (item.RequiredLevel > level)
+                    if (!wanted)
                     {
-                        this.CraftAhead(item, level);
-                        continue;
+                        this.QueueAllMissingItemMaterials(item.Id);
                     }
 
-                    // The best wearable piece is the one worth farming for; any piece of a tier will do.
-                    if (!this.TryBuy([(item.Id, 1L)], level, 0L, farmMissing: !wanted))
-                    {
-                        wanted = true;
-                        continue;
-                    }
-
-                    // A skip: the slot jumps past a tier it never held (re-making a broken weapon is not one).
-                    if (tier > _slotBest[s] + 1 && _slotBest[s] > 0)
-                    {
-                        for (int skipped = _slotBest[s] + 1; skipped < tier; skipped++)
-                        {
-                            _skipped[skipped]++;
-                        }
-                    }
-
-                    _slotTier[s] = tier;
-                    _slotBest[s] = Math.Max(_slotBest[s], tier);
-                    this.Equip(CharacterLoadout.SlotOf(GearLadder.Slots[s]), new ItemSlot(item.Id, 1, ++_instance, item.MaxDurability));
-                    equipped = true;
-                    break;
-                }
-
-                if (!equipped)
-                {
+                    wanted = true;
                     continue;
                 }
 
-                if (_firstPiece[tier] == 0)
+                if (nextTier > _slotBest[s] + 1 && _slotBest[s] > 0)
                 {
-                    _firstPiece[tier] = level;
+                    for (int skipped = _slotBest[s] + 1; skipped < nextTier; skipped++)
+                    {
+                        _skipped[skipped]++;
+                    }
+                }
+
+                _slotTier[s] = nextTier;
+                _slotBest[s] = Math.Max(_slotBest[s], nextTier);
+                this.Equip(CharacterLoadout.SlotOf(GearLadder.Slots[s]), new ItemSlot(item.Id, 1, ++_instance, item.MaxDurability));
+                if (_firstPiece[nextTier] == 0)
+                {
+                    _firstPiece[nextTier] = level;
                 }
 
                 changed = true;
@@ -551,7 +1116,7 @@ internal sealed class ProgressionSimulator
             return;
         }
 
-        int worst = _slotTier.Min();
+        int worst = _slotBest.Min();
         for (int tier = 1; tier <= worst; tier++)
         {
             if (_complete[tier] == 0)
@@ -562,35 +1127,48 @@ internal sealed class ProgressionSimulator
         }
     }
 
-    // With the band's kit done, the next tier's piece is farmed and made ahead in the last 30 % of the band and held
-    // until its required level (a piece held earlier than that would be an early-gear violation).
-    private void CraftAhead(ItemCatalogEntry item, int level)
+    private void UpgradeAccessories()
     {
-        int tier = _ladder.TierAt(level);
-        int lookahead = (int)Math.Ceiling(BalanceAnalysis.TierTimingTolerance * (_ladder.RequiredLevel[tier + 1] - _ladder.RequiredLevel[tier]));
-        if (!this.KitDone || item.RequiredLevel > level + lookahead || _held.Contains(item.Id) || item.Tier != tier + 1)
+        int[] slots = [PlayerInventoryLayout.Accessory1Slot, PlayerInventoryLayout.Accessory2Slot];
+        for (int a = 0; a < slots.Length; a++)
         {
-            return;
-        }
+            for (int tier = _accessoryTier[a] + 1; tier <= _ladder.TierCount; tier++)
+            {
+                bool equipped = false;
+                foreach (ItemCatalogEntry item in _accessoriesByTier[tier])
+                {
+                    // Craft accessories from stocked drops & gold ingots without diverting weapon/armour farming.
+                    if (!this.TryBuyFromStock([(item.Id, 1L)], spareGoldOnly: true, resourceFloor: _slotTier.Min() >= _ladder.TierCount ? 0L : SurplusCraftFloor))
+                    {
+                        continue;
+                    }
 
-        if (this.TryBuy([(item.Id, 1L)], _economy.Config.MaxLevel, 0L, farmMissing: true))
-        {
-            _stock.Obtain(item.Id, 1);
-            _ = _held.Add(item.Id);
+                    _accessoryTier[a] = tier;
+                    this.Equip(slots[a], new ItemSlot(item.Id, 1, ++_instance, item.MaxDurability));
+                    equipped = true;
+                    break;
+                }
+
+                if (!equipped)
+                {
+                    break;
+                }
+            }
         }
     }
 
-    // Forging and enchanting start once every slot holds the current band's tier: the kit comes first.
-    private bool KitDone => _slotTier.Min() >= _ladder.TierAt(_hero.Level);
+    // Forging and enchanting proceed once the character has completed the full 5-piece kit of its best reached weapon tier.
+    private bool KitDone => _slotTier[0] > 0 && _slotTier[0] >= _slotBest[0] && _slotTier.Min() >= _slotTier[0];
 
     private void Forge()
     {
-        int tier = this.KitDone ? _slotTier[0] : 0;
+        int tier = _slotTier[0];
+        int targetUpgrade = this.KitDone ? _profile.ForgeTarget : Math.Min(5, _profile.ForgeTarget);
         for (int attempt = 0; attempt < MaxForgeAttemptsPerHour && tier > 0; attempt++)
         {
             ItemSlot weapon = _hero.Weapon;
             byte upgrade = ItemEnhancementPolicy.GetUpgradeLevel(in weapon);
-            if (weapon.IsEmpty || upgrade >= _profile.ForgeTarget || !ItemEnhancementPolicy.TryGetStep(_rules, in weapon, out EnhancementStep? step))
+            if (weapon.IsEmpty || upgrade >= targetUpgrade || !ItemEnhancementPolicy.TryGetStep(_rules, in weapon, out EnhancementStep? step))
             {
                 return;
             }
@@ -607,7 +1185,7 @@ internal sealed class ProgressionSimulator
                 wants.Add((protection, 1L));
             }
 
-            if (!this.TryBuy(wants, _hero.Level, step.Gold, farmMissing: true))
+            if (!this.TryBuy(wants, _hero.Level, step.Gold, farmMissing: _slotTier[0] == _ladder.TierCount))
             {
                 return;
             }
@@ -653,18 +1231,24 @@ internal sealed class ProgressionSimulator
 
     private void Enchant()
     {
-        int tier = this.KitDone ? _slotTier[0] : 0;
+        int tier = _slotTier[0];
         EnchantmentCatalog catalog = _rules.Enchantments;
+        int maxLines = tier > 0
+            ? (this.KitDone ? catalog.GetMaxLines(tier) : Math.Min(2, catalog.GetMaxLines(tier)))
+            : 0;
         for (int n = 0; n < MaxEnchantsPerHour && tier > 0; n++)
         {
             ItemSlot weapon = _hero.Weapon;
-            if (weapon.IsEmpty || weapon.Enchantments.Count >= catalog.GetMaxLines(tier))
+            if (weapon.IsEmpty || weapon.Enchantments.Count >= maxLines)
             {
                 return;
             }
 
             uint scroll = UpgradeCostModel.CheapestScroll(catalog, tier);
-            if (scroll == 0U || !this.TryBuy([(scroll, 1L)], _hero.Level, Enchanter.GetEnchantGold(_rules, in weapon)))
+            bool bought = this.KitDone
+                ? scroll != 0U && this.TryBuy([(scroll, 1L)], _hero.Level, Enchanter.GetEnchantGold(_rules, in weapon))
+                : scroll != 0U && this.TryBuyFromStock([(scroll, 1L)], spareGoldOnly: true) && _wallet.Gold >= Enchanter.GetEnchantGold(_rules, in weapon) + 600L;
+            if (!bought)
             {
                 return;
             }
@@ -694,19 +1278,32 @@ internal sealed class ProgressionSimulator
     // not held back by the reserve.
     private bool TryBuy(IReadOnlyList<(uint ItemId, long Quantity)> wants, int level, long extraGold, bool farmMissing = false)
     {
-        if (!_planner.TryPlan(_stock, wants, level, out CraftPlan plan))
+        if (!_planner.TryPlan(_stock, wants, level, out CraftPlan plan, allowVendorBuy: true, scoreSource: this.ScoreMaterialSource))
         {
-            if (farmMissing && plan.Missing != 0U && this.FarmSource(plan.Missing) is { } source && !_farm.Contains(source))
+            if (farmMissing && plan.Missing != 0U)
             {
-                _farm.Add(source);
+                this.QueueMissingMaterial(plan.Missing);
             }
 
             return false;
         }
 
-        long spare = extraGold > 0 ? this.Spare() : _wallet.Gold;
-        if (plan.Gold + extraGold > spare)
+        long budget = _wallet.Gold - extraGold;
+        if (extraGold > 0 && !farmMissing && plan.Gold + extraGold > this.Spare())
         {
+            return false;
+        }
+
+        if (plan.Gold > budget)
+        {
+            // When vendor markup makes the plan unaffordable, find the underlying farmable drop or vein instead.
+            if (farmMissing &&
+                !_planner.TryPlan(_stock, wants, level, out CraftPlan farmPlan, allowVendorBuy: false, scoreSource: this.ScoreMaterialSource) &&
+                farmPlan.Missing != 0U)
+            {
+                this.QueueMissingMaterial(farmPlan.Missing);
+            }
+
             return false;
         }
 
@@ -724,14 +1321,47 @@ internal sealed class ProgressionSimulator
         return true;
     }
 
-    // Where to farm a missing material: its veins when it is a vein ore, else the land monster species (or the base of
-    // the elite variant) whose loot table drops it at the highest level up to the character's own. Boss-only drops
-    // come from the lair attempts instead.
+    private int ScoreMaterialSource(uint itemId)
+    {
+        if (this.FarmSource(itemId) is { } source)
+        {
+            return source.Index == MiningTarget ? 10_000 : 1_000 - Math.Max(0, _hero.Level - source.Level);
+        }
+
+        foreach (MonsterDefinition boss in _landBosses)
+        {
+            if (_economy.Loot.TryGet(boss.LootTableId, out LootTable? table) && Drops(table, itemId, _hero.Level))
+            {
+                return 500;
+            }
+        }
+
+        return -1;
+    }
+
+    private void QueueMissingMaterial(uint itemId)
+    {
+        if (this.FarmSource(itemId) is { } source)
+        {
+            if (!_farm.Contains(source))
+            {
+                _farm.Add(source);
+            }
+        }
+        else if (_wantedBossDrop == 0U)
+        {
+            _wantedBossDrop = itemId;
+        }
+    }
+
+    // Where to farm a missing material: its veins when it is a reachable vein ore, else the land monster species whose
+    // loot table drops it at the highest reachable stage (within _hero.Level + ReachStages).
     private (ushort Index, int Level)? FarmSource(uint itemId)
     {
+        int maxReach = _hero.Level + ReachStages;
         for (int v = 0; v < _profile.Veins.Count; v++)
         {
-            if (_profile.Veins[v].MinLevel <= _hero.Level && _economy.Items.ResolveId(_profile.Veins[v].Ore) == itemId)
+            if (_profile.Veins[v].MinLevel <= maxReach && _economy.Items.ResolveId(_profile.Veins[v].Ore) == itemId)
             {
                 return (MiningTarget, v);
             }
@@ -752,7 +1382,10 @@ internal sealed class ProgressionSimulator
                         continue;
                     }
 
-                    for (int level = Math.Min(_hero.Level, Math.Min(def.MaxLevel, table.MaxLevel)); level >= Math.Max(def.MinLevel, table.MinLevel); level--)
+                    int maxMonsterLevel = def.MaxLevel >= 100 ? maxReach : def.MaxLevel;
+                    int maxTableLevel = table.MaxLevel >= 100 ? maxReach : table.MaxLevel;
+                    int top = Math.Min(maxReach, Math.Min(maxMonsterLevel, maxTableLevel));
+                    for (int level = top; level >= Math.Max(def.MinLevel, table.MinLevel); level--)
                     {
                         if (best is { } found && found.Level >= level)
                         {
@@ -793,33 +1426,22 @@ internal sealed class ProgressionSimulator
         return false;
     }
 
-    private long Spare() => Math.Max(0L, _wallet.Gold - (long)(_incomePerHour * _profile.ReserveHours));
-
-    private void CheckAffordability()
+    private long WeaponRepairReserve()
     {
-        // Before a tier's required level: could the whole kit be made right now? (Recipe unlock levels ignored.)
-        for (int tier = 2; tier <= _ladder.TierCount; tier++)
+        ItemSlot weapon = _hero.Weapon;
+        if (weapon.IsEmpty || !_rules.Items.TryGet(weapon.ItemId, out ItemArchetype? arch))
         {
-            if (_affordable[tier] != 0 || _firstPiece[tier] != 0 || _ladder.RequiredLevel[tier] <= _hero.Level)
-            {
-                continue;
-            }
-
-            List<(uint, long)> kit = [];
-            for (int s = 0; s < GearLadder.Slots.Length; s++)
-            {
-                if (_ladder.Kit(tier, s) is { } item)
-                {
-                    kit.Add((item.Id, 1L));
-                }
-            }
-
-            if (_planner.TryPlan(_stock, kit, _economy.Config.MaxLevel, out CraftPlan plan) && plan.Gold <= _wallet.Gold)
-            {
-                _affordable[tier] = _hero.Level;
-            }
+            return 0L;
         }
+
+        float max = ItemEnhancementPolicy.GetEffectiveMaxDurability(_rules, arch, ItemEnhancementPolicy.GetUpgradeLevel(in weapon));
+        ItemSlot damagedProbe = weapon with { Durability = MathF.Max(1f, max * 0.25f) };
+        return _rules.Repair.TryQuoteFull(in damagedProbe, RepairVenue.Blacksmith, out RepairQuote quote) == RepairError.None
+            ? quote.GoldFee * 2L
+            : 0L;
     }
+
+    private long Spare() => Math.Max(0L, _wallet.Gold - Math.Max(this.WeaponRepairReserve(), (long)(_incomePerHour * _profile.ReserveHours)));
 
     private void SellSurplus()
     {
@@ -830,7 +1452,7 @@ internal sealed class ProgressionSimulator
                 continue;
             }
 
-            long keep = item.Category == ItemCategory.Resource ? KeepPerMaterial : _held.Contains(id) ? 1L : 0L;
+            long keep = item.Category == ItemCategory.Resource ? KeepPerMaterial : (item.Tags.Contains("enchanting") || item.Code == "blessed_forge_scroll") ? 40L : 0L;
             long sell = count - keep;
             long price = _economy.Prices.GetSellPrice(id);
             if (sell <= 0 || price <= 0)
@@ -851,12 +1473,12 @@ internal sealed class ProgressionSimulator
 
     private void OnLevelReached()
     {
-        _hero.AllocateAttributes(_progression, _profile.AttributeSplit);
-        _stats = _combat.Stats(_hero);
+        this.SpendAvailablePotential();
         _ledger.Close(_hero.Level - 1, _seconds / 3600d, _wallet.Gold);
         if (_hero.Level == 1 || _ladder.RequiredLevel.Contains(_hero.Level))
         {
             this.UpgradeGear();
+            this.UpgradeAccessories();
         }
 
         _levelStartSeconds = _seconds;
@@ -871,8 +1493,11 @@ internal sealed class ProgressionSimulator
         string gear = string.Join('/', _slotTier.Select(t => t.ToString(CultureInfo.InvariantCulture)));
         ItemSlot weapon = _hero.Weapon;
         _snapshots[_hero.Level] = _hero.Clone();
+        int realmTier = _progression.PowerRealms.ResolveTier(_hero.Power);
         _levels.Add(new LevelRow(
             _hero.Level,
+            _hero.Power,
+            realmTier,
             _levelStartSeconds / 3600d,
             (_seconds - _levelStartSeconds) / 3600d,
             _levelKills,

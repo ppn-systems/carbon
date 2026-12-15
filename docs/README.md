@@ -1,0 +1,34 @@
+# Carbon Documentation Index
+
+Active design specifications, architecture decision records, balance reports, and modding guides for Carbon. For high-level repository architecture and module boundaries, start with [`ARCHITECTURE.md`](../ARCHITECTURE.md) and [`AGENTS.md`](../AGENTS.md).
+
+## Gameplay & Simulation Specs
+
+- [progression.md](progression.md) — Uncapped 64-bit Power (`SM`) & Potential (`TN`), 12 Dark Fantasy Power Realms, 9 direct attributes, derived stats, and 7-rank timed skill mastery ([ADR-080](adr/ADR-080-power-potential-progression-and-timed-skill-mastery.md)).
+- [economy.md](economy.md) — Gold & Diamond faucets/sinks, loot rolls, station crafting, 6-tier gear progression, and grind curves.
+- [smelting.md](smelting.md) — Time-based furnace smelting, fuel units, and the 6-tier ore-to-ingot ladder ([ADR-053](adr/ADR-053-smelting-furnace.md)).
+- [enhancement.md](enhancement.md) — `+0..+10` forge enhancement odds, catalysts, protection scrolls, and sheen visuals ([ADR-024](adr/ADR-024-forge-enhancement-outcomes.md)).
+- [enchanting.md](enchanting.md) — 29-line enchantment pool, category budgets, scrolls, and exponential gold sink ([ADR-052](adr/ADR-052-enchanting.md)).
+- [monsters.md](monsters.md) — Land, water, and cavern creatures (`101..145`), world/crypt bosses, 4-phase attack timelines, and open-ended `1..65,535` scaling.
+- [monster-ai.md](monster-ai.md) — Deterministic tactical AI state machine, kiting, melee surrounding, and pack aggro.
+- [survival-needs.md](survival-needs.md) — Hunger, food spoilage, rest/beds, mood modifiers, and starvation rules.
+- [building.md](building.md) — Tile construction lifecycle, Builder's Hammer, smart autotiling, room bonuses, and permissions.
+- [villages-and-traders.md](villages-and-traders.md) — Procedural faction settlements, deterministic restocking traders, and village blacksmiths.
+
+## Multiplayer & Social
+
+- [chat.md](chat.md) — Always-on chat panel, channels, Diamond World fee, rate-limit mutes, and `ISystemNoticeService` ([ADR-058](adr/ADR-058-chat.md)).
+- [social.md](social.md) — Social & Guild Hub (`[O]`), Friends, Guild ranks, Guild Directory, and presence metadata ([ADR-060](adr/ADR-060-friends-guilds.md), [ADR-066](adr/ADR-066-social-hub-guild-directory-and-presence-metadata.md)).
+- [trade.md](trade.md) — Atomic face-to-face player-to-player item and gold trading ([ADR-059](adr/ADR-059-p2p-trade.md)).
+
+## Client, Art, Balance & Modding
+
+- [audio.md](audio.md) — 5-bus OpenAL Soft client audio engine, 32-voice pool, ducking, and LUFS mastering ([ADR-057](adr/ADR-057-audio.md)).
+- Art & UI guides: [character-bodies.md](art/character-bodies.md) · [combat-animation.md](art/combat-animation.md) · [graphics-quality.md](art/graphics-quality.md) · [menu-ui.md](art/menu-ui.md).
+- [balance/README.md](balance/README.md) & [balance/balance-report.md](balance/balance-report.md) — Whole-game `Carbon.BalanceSim` simulation across all 12 Power Realms and 6 gear tiers.
+- [modding/README.md](modding/README.md) ([Tiếng Việt](modding/README.vi.md)) — 3-tier AOT-safe community modding platform, server resource sync, and `Carbon.ModTool`.
+
+## Decisions & Archive
+
+- [`adr/`](adr/) — Sequential Architecture Decision Records (`ADR-001` through `ADR-080`).
+- [`archive/`](archive/README.md) — Historical audit summaries ([2026-11-audits.md](archive/2026-11-audits.md)) and index of superseded ADR clauses. Never implement from archive.

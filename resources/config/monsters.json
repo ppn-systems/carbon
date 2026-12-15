@@ -643,7 +643,7 @@
     {
       "id": "shade_panther",
       "minLevel": 22,
-      "maxLevel": 58,
+      "maxLevel": 100,
       "archetypeId": 122,
       "displayName": "Shade Panther",
       "visualArchetype": "shade_panther",
@@ -718,7 +718,7 @@
     {
       "id": "cinder_salamander",
       "minLevel": 42,
-      "maxLevel": 85,
+      "maxLevel": 100,
       "archetypeId": 124,
       "displayName": "Cinder Salamander",
       "visualArchetype": "cinder_salamander",
@@ -757,7 +757,7 @@
     {
       "id": "storm_harpy",
       "minLevel": 36,
-      "maxLevel": 80,
+      "maxLevel": 100,
       "archetypeId": 125,
       "displayName": "Storm Harpy",
       "visualArchetype": "storm_harpy",
@@ -1149,7 +1149,7 @@
     {
       "id": "dust_djinn",
       "minLevel": 30,
-      "maxLevel": 70,
+      "maxLevel": 100,
       "archetypeId": 134,
       "displayName": "Dust Djinn",
       "visualArchetype": "dust_djinn",
@@ -1231,7 +1231,7 @@
     {
       "id": "sand_wyrm",
       "minLevel": 35,
-      "maxLevel": 75,
+      "maxLevel": 100,
       "archetypeId": 135,
       "displayName": "Sand Wyrm",
       "visualArchetype": "sand_wyrm",
@@ -1997,7 +1997,7 @@
     {
       "id": "bone_stalker",
       "minLevel": 16,
-      "maxLevel": 58,
+      "maxLevel": 100,
       "archetypeId": 143,
       "displayName": "Bone Stalker",
       "visualArchetype": "bone_stalker",
@@ -2075,7 +2075,7 @@
     {
       "id": "abyss_gazer",
       "minLevel": 26,
-      "maxLevel": 85,
+      "maxLevel": 100,
       "archetypeId": 144,
       "displayName": "Abyss Gazer",
       "visualArchetype": "abyss_gazer",

@@ -1,7 +1,7 @@
 # ADR-034: Retire the Gold Attribute Reset from the UI and the Wire
 
 - **Date**: 2026-11-27
-- **Status**: Accepted
+- **Status**: Superseded by [ADR-080](ADR-080-power-potential-progression-and-timed-skill-mastery.md) (`EntityAllocatePoint` replaced by `CharacterAllocateAttribute` `0x2006`)
 - **Scope**: `contracts/Carbon.Contracts.Entities`, `server/Carbon.Application/World`, `desktop/Carbon.Desktop.Rendering/Hud`, `desktop/Carbon.Desktop/Scenes`
 - **Amends**: [ADR-021](ADR-021-data-driven-character-progression.md) D6
 

@@ -3,7 +3,7 @@
 - **Date**: 2026-12-07
 - **Status**: Accepted
 - **Scope**: `contracts/`, `engine/`, `server/`, `desktop/`, `resources/config/`, `resources/localization/`, `tests/`
-- **Amends**: [ADR-017](ADR-017-authoritative-world-tick-loop.md), [ADR-023](ADR-023-localization-and-font-loading.md) (D4), [ADR-058](ADR-058-chat.md), [ADR-064](ADR-064-offline-singleplayer-and-multiplayer-server-browser.md)
+- **Amends**: [ADR-017](ADR-017-tick-queued-world-commands.md), [ADR-023](ADR-023-client-localization-and-vietnamese-font.md) (D4), [ADR-058](ADR-058-chat.md), [ADR-064](ADR-064-offline-singleplayer-and-multiplayer-server-browser.md)
 
 ## Context
 

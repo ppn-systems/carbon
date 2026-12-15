@@ -2,7 +2,7 @@
 
 - **Date**: 2026-12-09
 - **Status**: Accepted
-- **Amends**: [ADR-025](ADR-025-villages-from-real-structures-and-trader-npcs.md), [ADR-027](ADR-027-compound-villages.md), [ADR-053](ADR-053-smelting-furnace.md)
+- **Amends**: [ADR-025](ADR-025-villages-from-real-structures-and-trader-npcs.md), [ADR-027](ADR-027-organic-village-layout-and-generated-buildings.md), [ADR-053](ADR-053-smelting-furnace.md)
 - **Scope**: `engine/Carbon.Maps/Settlements/Buildings/`, `engine/Carbon.Maps/Building/Storage/`, `engine/Carbon.Maps/Streaming/ChunkDelta*.cs`, `contracts/Carbon.Contracts.Items/`, `server/`, `desktop/`, `resources/localization/`
 
 ## Context

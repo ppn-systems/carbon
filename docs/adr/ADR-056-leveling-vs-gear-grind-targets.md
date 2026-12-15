@@ -1,8 +1,8 @@
 # ADR-056: Levelling time against gear grind targets
 
 - **Date**: 2026-12-01
-- **Status**: Proposed (PR #284 review)
-- **Scope**: `resources/config/progression.json`, `resources/config/economy.json` (`designTargets`), `docs/progression.md` §5, `tests/engine/Carbon.Items.Tests/TimeToLevelSimulationTests.cs`, `tests/engine/Carbon.Economy.Tests/GearEconomyTests.cs`.
+- **Status**: Superseded by [ADR-080](ADR-080-power-potential-progression-and-timed-skill-mastery.md)
+- **Scope**: `resources/config/progression.json`, `resources/config/economy.json` (`designTargets`), `docs/progression.md`, `docs/balance/README.md`, `tools/balance-sim/Carbon.BalanceSim`.
 
 ## Context
 
@@ -37,3 +37,11 @@ Until the owner decides, `gear-missed`, `gear-late` and `tier-skip` stay **criti
 - With D2: shorter gear grind; forge and enchant become the long-term sinks.
 - With D3: no data change. The report keeps showing late kits.
 - After the decision, remove the three entries from `PendingOwnerDecision` and set this ADR to `Accepted`.
+
+## Resolution (Superseded by [ADR-080](ADR-080-power-potential-progression-and-timed-skill-mastery.md))
+
+[ADR-080](ADR-080-power-potential-progression-and-timed-skill-mastery.md) superseded the fixed `1..99` player level curve and retired player `requiredLevel` / `unlockLevel` locks on equipping and crafting:
+
+1. Characters progress through uncapped 64-bit **`Power` (`SM`)** and **`Potential` (`TN`)** across 12 Dark Fantasy Power Realms (`forsaken_stray` → `abyssal_elder_god`), while monster difficulty and anti-farm scaling map from `ProgressionConfig.GetEquivalentStage(power)`.
+2. Because gear and recipes are no longer gated or retired by rigid player level bands (`1–7`, `8–19`, …, `75–99`), players craft and equip each tier's kit (`1..6`) in order as soon as they gather its materials (`GearGrindModel` targets: `3–6 h` tiers 1–2, `15–30 h` tiers 3–4, `50–100 h` tiers 5–6) without out-levelling or skipping tiers.
+3. `gear-missed`, `gear-late`, and `tier-skip` are removed from `BalanceAnalysis.PendingOwnerDecision` and enforced directly against sequential tier completion in `Carbon.BalanceSim`.

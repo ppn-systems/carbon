@@ -1,6 +1,6 @@
 # ADR-006: RPG Progression, 40-Slot Minecraft-Style Equipment, Ground Loot & Active Skills
 
-- **Status**: Accepted
+- **Status**: Accepted (40-slot layout expanded to 42 slots by [ADR-020](ADR-020-inventory-commands-and-accessory-slots.md); `AppearancePreset` superseded by [ADR-042](ADR-042-data-driven-races-body-types-and-character-looks.md); Level/XP & 3 fixed skills superseded by [ADR-080](ADR-080-power-potential-progression-and-timed-skill-mastery.md))
 - **Date**: 2026-11-26
 - **Scope**: `contracts/`, `engine/Carbon.Items/`, `server/`, `desktop/`, `resources/art/`
 

@@ -1,7 +1,7 @@
 # ADR-004: Dual-Transport TCP + Nalix Authenticated UDP (NDP) & Luồng Đăng nhập Online
 
 - **Date**: 2026-11-26
-- **Status**: Accepted
+- **Status**: Accepted (D5 online-only boot & external `LoginScene` → `CharacterSelectScene` flow superseded by [ADR-064](ADR-064-offline-singleplayer-and-multiplayer-server-browser.md), [ADR-074](ADR-074-profile-first-skin-and-direct-world-entry.md), and [ADR-075](ADR-075-direct-server-entry-and-in-world-profile-auth.md))
 - **Scope**: `server/`, `desktop/`, `tests/desktop/`, `docs/adr/`
 
 ## Context

@@ -10,7 +10,7 @@ PlaceBlueprint ──► Blueprint ──DeliverMaterials──► Frame ──A
 Complete ──ApplyDeconstructionWork──► Removed (75% refund)  |  0 HP ──► Removed (25% drop)
 ```
 
-All mutations validate server-side in `BuildingService` (`BuildResultCode` → `OpStatus`):
+All mutations validate server-side through `PlacementValidator` and `ConstructionEngine` (`engine/Carbon.Maps/Building/` → `OpStatus`):
 - **Terrain & Overlap**: Rejects water (`BlockedByWater`), cliffs (`BlockedByCliff`), low affordance (`InsufficientAffordance`), natural props, other sites/structures (non-floors may sit on finished floors), live entities on solid footprints (`BlockedByEntity`), missing floor (`RequiresFloor`), or doors without opposite walls (`RequiresWallsOnSides`).
 - **Reach & Permissions**: `placementReachTiles` (4) for place/cancel, `builderReachTiles` (3) for deliver/work/deconstruct. Only owner or granted guests (`IBuildPermissions` / `build_permissions` table) may modify; faction settlements return `ProtectedSettlement` ([villages-and-traders.md](villages-and-traders.md)).
 

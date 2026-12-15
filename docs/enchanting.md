@@ -14,7 +14,7 @@ conditional lines, never another big flat multiplier.
   lowered until it fits, so no item ever exceeds a budget (`Enchant_NeverExceedsCategoryBudgets`).
 - **No duplicates, no conflicts**: an enchant appears once per item; `incompatibleWith` pairs (banes, leech, wood/ore)
   never share an item.
-- **Required level**: an item above the character's level gives no enchant bonus, like its base stats.
+- **No player level lock ([ADR-080](adr/ADR-080-power-potential-progression-and-timed-skill-mastery.md))**: enchanted items apply their full lines regardless of character stage (`hale_heart` and `arcane_lining` scale with the item's own tier reference stage).
 - **Balance bound** (`Enchant_FullyEnchantedTierN_WeakerThanTierNPlus2`): every budget-legal line set (any rank, any
   scroll) is enumerated for every weapon. Counting every conditional line as active at once (a bane target below 25%
   HP), the worst case is Beast Bane V + Executioner V = x1.24; best sustained is Keen Edge V + Swift Hand V + Crit Focus I
@@ -42,7 +42,7 @@ so cleanse-and-retry loops get very expensive. Every action also spends its scro
 
 Targets come from the real gold faucet (`Enchant_CostCurve_MeetsGrindTargets`). Gold per hour per tier band is the
 expected gold per normal kill (`loot.json` `goldBase x level^0.6`, 70% drop chance) averaged over the normal monster
-tables covering the tier's required level (prompt #15: 1 / 8 / 20 / 35 / 55 / 75), at `designTargets.killsPerHour`
+tables covering the tier's reference stage (1 / 8 / 20 / 35 / 55 / 75), at `designTargets.killsPerHour`
 (120). Hours include the cheapest scroll that reaches the tier, at its base price (Minor 80, Greater 700, Ancient 2,500).
 "Perfect" adds 4 rerolls and 2 cleanse + re-enchant cycles at the grown cost.
 
@@ -62,19 +62,14 @@ Targets: first enchant 1–2 h, full item 20–40 h, perfecting 100+ h. Two deli
   a tier-6 first enchant near 200 h. Tier 4 pays one more line than tier 3 (x2.8 more on top), so its base equals tier
   3's while a full tier-4 item still costs twice the hours.
 - **Tier 1 targets 17 h for a full item.** At 126 g/h even a Minor scroll is 0.6 h, so no base fits both "first <= 2 h"
-  and "full >= 20 h"; tier-1 gear is outgrown by level 8 anyway.
-
-Tier 6 is reserved for future gear (Ancient scrolls only).
+  and "full >= 20 h".
 
 ## 4. Enchant Pool (29)
 
 Values are per rank I..V in the effect's unit (percent unless noted). `hale_heart` and `arcane_lining` grant
-`value x (requiredLevel + 4)` health or mana; their `budgetScale` is set so rank V costs ~6 points like a percent line.
-
+`value x (itemReferenceLevel + 4)` health or mana; their `budgetScale` is set so rank V costs ~6 points like a percent line.
 Summed over every worn piece, ward lines shorten a status by at most 60% (never immunity) and Second Wind adds at most
-+30% stamina regeneration. Ids that differ from the prompt's examples, to stay original: `tempered_frame` (unbreaking),
-`honed_bite` (efficiency), `renewal_weave` (mending_glow), `rich_yield` (fortune_touch), `barbed_veil` (thorns_veil),
-`hale_heart` (vitality).
++30% stamina regeneration.
 
 | Id | # | Category | Applies to | Effect | Values | Budget/unit | Weight | Min tier | Incompatible |
 | :--- | ---: | :--- | :--- | :--- | :--- | ---: | ---: | ---: | :--- |

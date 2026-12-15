@@ -32,7 +32,8 @@ internal sealed class BuildSearch(BalanceContent content, BalanceProfile profile
         List<BuildRow> rows = [];
         for (int tier = 1; tier <= ladder.TierCount; tier++)
         {
-            foreach (int level in new[] { ladder.RequiredLevel[tier], Math.Min(profile.TargetLevel, ladder.BandEnd(tier)) }.Distinct())
+            int bandEnd = Math.Min(99, Math.Min(profile.TargetLevel, ladder.BandEnd(tier)));
+            foreach (int level in new[] { ladder.RequiredLevel[tier], bandEnd }.Distinct())
             {
                 foreach (byte forge in new byte[] { 0, ItemEnhancementPolicy.MaxUpgradeLevel })
                 {
@@ -48,13 +49,14 @@ internal sealed class BuildSearch(BalanceContent content, BalanceProfile profile
         return rows;
     }
 
-    /// <summary>Builds a character wearing tier <paramref name="tier"/>'s kit.</summary>
+    /// <summary>Builds a character wearing tier <paramref name="tier"/>'s kit at stage <paramref name="level"/>.</summary>
     /// <param name="tier">Gear tier.</param>
-    /// <param name="level">Character level.</param>
+    /// <param name="level">Equivalent monster stage.</param>
     /// <param name="forge">Forge level of every piece.</param>
     /// <param name="enchant">Whether every piece carries its strongest legal enchant set.</param>
+    /// <param name="explicitPower">Optional explicit combat Power (SM); defaults to the stage's threshold.</param>
     /// <returns>The character.</returns>
-    public CharacterLoadout Dress(int tier, int level, byte forge, bool enchant)
+    public CharacterLoadout Dress(int tier, int level, byte forge, bool enchant, ulong? explicitPower = null)
     {
         CharacterLoadout hero = new(level);
         bool magicWeapon = false;
@@ -74,7 +76,7 @@ internal sealed class BuildSearch(BalanceContent content, BalanceProfile profile
             hero.Equipment.SetSlot(CharacterLoadout.SlotOf(GearLadder.Slots[s]), new ItemSlot(item.Id, 1, (ulong)(s + 1), item.MaxDurability, forge, 0f, lines));
         }
 
-        hero.AllocateAttributes(content.Progression, MatchWeaponAttributeSplit(profile.AttributeSplit, magicWeapon));
+        hero.AllocateAttributes(content.Progression, MatchWeaponAttributeSplit(profile.AttributeSplit, magicWeapon), explicitPower);
         return hero;
     }
 

@@ -49,7 +49,7 @@ internal static class Program
         output ??= Path.Combine(Path.GetDirectoryName(Path.GetDirectoryName(config))!, "docs", "balance");
         BalanceReportData data = BalanceAnalysis.Analyze(BalanceContent.LoadFromDirectory(config), profile);
         BalanceReportWriter.Write(data, output, title);
-        Console.Out.WriteLine(string.Create(CultureInfo.InvariantCulture, $"{data.Run.TotalHours:0} h to level {profile.TargetLevel}; {data.Critical.Count()} critical ({data.Unresolved.Count()} not covered by a pending owner decision), {data.Violations.Count} total violations; report in {output}"));
+        Console.Out.WriteLine(string.Create(CultureInfo.InvariantCulture, $"{data.Run.TotalHours:0} h to stage {profile.TargetLevel} ({data.Run.FinalPower:N0} SM, realm {data.Run.FinalRealmTier} {data.Run.FinalRealmCode}); {data.Critical.Count()} critical ({data.Unresolved.Count()} not covered by a pending owner decision), {data.Violations.Count} total violations; report in {output}"));
         foreach (Violation v in data.Unresolved)
         {
             Console.Out.WriteLine(string.Create(CultureInfo.InvariantCulture, $"  CRITICAL {v.Kind} {v.Subject}: {v.Detail}"));

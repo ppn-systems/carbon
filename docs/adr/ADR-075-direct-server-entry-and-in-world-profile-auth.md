@@ -3,7 +3,7 @@
 - **Date**: 2026-12-10
 - **Status**: Accepted
 - **Amends**:
-  - [ADR-037](ADR-037-account-authentication-and-remember-me.md) (retains remember-me token issuance/sign-in; moves sign-in and registration into an in-world overlay over the world backdrop)
+  - [ADR-037](ADR-037-login-flow-and-remember-me-tokens.md) (retains remember-me token issuance/sign-in; moves sign-in and registration into an in-world overlay over the world backdrop)
   - [ADR-064](ADR-064-offline-singleplayer-and-multiplayer-server-browser.md) (replaces external `LoginScene` / `RegisterScene` with `ServerJoinScene` directly after `ServerSelectScene`)
   - [ADR-073](ADR-073-pre-release-protocol-version-baseline.md) (`WireProtocol.Version` remains `1` pre-release)
   - [ADR-074](ADR-074-profile-first-skin-and-direct-world-entry.md) (unifies `[profile] character_name` as both multiplayer account username and hero name)

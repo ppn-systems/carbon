@@ -1,8 +1,8 @@
 # Audit tools
 
-Reusable scripts behind [`docs/audit/2026-11-round3.md`](../../docs/audit/2026-11-round3.md). They are dev-only. No
+Reusable dev-only scripts originally built during the [November 2026 audits](../../docs/archive/2026-11-audits.md). No
 product project, solution or CI step references them. Each one reports **candidates**. A person still checks every row
-against the ADRs before deleting or moving anything (for example, ADR-034 D3 keeps `TryResetAttributes` on purpose).
+against the ADRs before deleting or moving anything.
 
 | Tool | What it finds | Run |
 | :--- | :--- | :--- |
@@ -14,7 +14,7 @@ against the ADRs before deleting or moving anything (for example, ADR-034 D3 kee
 | `field_clusters.py` | Per class: which members read and write which private fields; hub fields; clusters of members that share fields | `python3 -I tools/audit/field_clusters.py MultiplayerSession desktop/Carbon.Desktop.Networking/Session/MultiplayerSession*.cs` |
 | `project_graph.py` | Project, package, `HintPath` and `using` edges checked against the AGENTS.md layer rules | `python3 -I tools/audit/project_graph.py` |
 | `stale_doc_refs.py` | Backticked paths and symbols in AGENTS.md, README, `docs/` and the skills that no longer exist | `python3 -I tools/audit/stale_doc_refs.py` |
-| `naming.py` | Namespace ↔ folder ↔ project drift, vague suffixes (`Manager`, `Helper`), abbreviations, Hungarian names, interface prefix, `Async` suffix, boolean property phrasing, files with several top-level types or a mismatched name, non-English identifiers, dumping-ground folders, duplicate type names. Used by [`docs/audit/2026-11-naming.md`](../../docs/audit/2026-11-naming.md) | `python3 -I tools/audit/naming.py [check ...]` |
+| `naming.py` | Namespace ↔ folder ↔ project drift, vague suffixes (`Manager`, `Helper`), abbreviations, Hungarian names, interface prefix, `Async` suffix, boolean property phrasing, files with several top-level types or a mismatched name, non-English identifiers, dumping-ground folders, duplicate type names ([archive](../../docs/archive/2026-11-audits.md)) | `python3 -I tools/audit/naming.py [check ...]` |
 | `data_naming.py` | JSON keys that are not camelCase, id value shapes, locale key segments, art file stems, C# JSON naming policies | `python3 -I tools/audit/data_naming.py [json jsonid i18n art policy]` |
 | `DeadCode/` | Source-declared types and members that no code references, or that only tests or generated code reference. Also unused parameters of non-virtual methods that are not delegate targets. Covers the public and internal surface that IDE0051/IDE0052/IDE0060/CA1823 cannot see, because those already fail the product build for private members. | `dotnet run --project tools/audit/DeadCode -c Release -- . /tmp/deadcode.tsv` (about 2 minutes, after a restore) |
 
@@ -28,5 +28,5 @@ reported. Known blind spots:
 - an interface that is implemented but never consumed. The base list counts as a use.
 
 `DeadCode/` has its own `Directory.Build.props` and `Directory.Packages.props`, so the Roslyn workspace packages never
-reach the product's central package list. `WireAudit/` and `wire-audit.sh` belong to the protocol session's
-[wire audit](../../docs/audit/2026-11-wire-protocol.md).
+reach the product's central package list. `WireAudit/` and `wire-audit.sh` inspect live packet opcodes and field coverage
+([archived Nov 2026 wire audit](../../docs/archive/2026-11-audits.md)).

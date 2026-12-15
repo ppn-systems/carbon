@@ -26,13 +26,15 @@ Carbon is an open-world multiplayer RPG where every world is procedurally genera
 
 Every Carbon world is seeded. Mountains, rivers, biomes, villages, ruins, and mine shafts are placed by the same generator on every machine, so the map you explore is always the same for a given seed.
 
-**Biomes:** Lush Plains · Ancient Forest · Blossom Woods · Tropical Jungle · Misty Swamp · Savanna · Dune Desert · Red Mesa · Beach Sand · Frozen Tundra · Alpine Peaks · Volcanic Ashland · Shallow Water · Deep Ocean
+**Biomes:** Lush Plains · Ancient Forest · Blossom Woods · Tropical Jungle · Misty Swamp · Savanna · Dune Desert · Red Mesa · Beach Sand · Rocky Coast · Frozen Tundra · Alpine Peaks · Volcanic Ashland · Shallow Water · Deep Ocean · Subterranean Caverns
 
 **World features:**
 - Rugged terrain with mountains, ridges, erosion valleys, and coastal lowlands
 - Rivers that flow naturally from highlands to the sea
 - Roads that bridge across rivers and wind through mountain passes
-- Villages, ancient ruins, bandit camps, watchtowers, and boss arenas
+- Villages, Skyhaven Sanctuary hub, ancient ruins, bandit camps, watchtowers, and boss arenas
+- Procedural cave entrances leading into dark multi-chamber underground caverns with boss crypts, guarded chests, and floor traps
+- Waystones, home recall scrolls, dynamic handheld/wall torches, and an in-game `[J]` Bestiary & World Atlas Codex
 - Ore deposits that respawn over time
 - Cliffs, ramps, and elevation tiers with smooth terrain transitions
 
@@ -57,8 +59,8 @@ Every hit, swing, and spell is resolved fairly — the server decides the outcom
 - Hit-stop feedback, swing VFX trails, impact particles
 - Combo chains — sword swings shift between forehand, backhand, and thrust
 - **Stamina** drains on attacks and sprinting; full stamina depletion causes a stagger
-- Crits scale with Dexterity; evasion scales with Agility
-- Status effects: Poisoned, Slowed, Stunned, Burning, Frostbite, Bleeding, Blindness, Weakness, Drowning
+- Crits scale with Critical mastery; attack speed, move speed, and evasion scale with Agility
+- Status effects: Poisoned, Slowed, Stunned, Burning, Frostbite, Bleeding, Blindness, Weakness, Drowning, plus Alchemy wards & meals (Night Vision, Dungeon Ward, Hearty Meal)
 
 ---
 
@@ -123,21 +125,24 @@ On land, eight world bosses guard lairs across Carbon's regions: the **Crimson O
 
 ## 🧙 Character & Progression
 
-You start classless. Every character earns **attribute points** each level and allocates them freely into five stats. No permanent class gate — your build is defined by how you spend your points and what you equip.
+You start classless with no fixed level cap and no equipment level locks. Every damaging strike and monster kill awards uncapped **Power (`SM`)** and **Potential (`TN`)**:
 
-**Five attributes:**
+- **12 Dark Fantasy Power Realms:** Progress from *Forsaken Stray* (`0 SM`) through *Abysswalker* and *Dreadlord of Dusk* up to *Abyssal Elder God* (`200B+ SM`), unlocking higher attribute step caps and overhead realm titles.
+- **9 Direct Attributes:** Spend Potential (`TN`) directly on the exact stats your build wants — 6 uncapped core attributes plus 3 capped special attributes (`20` steps max):
 
-| Attribute | Role |
-| :--- | :--- |
-| **Vitality (VIT)** | Max HP, defense, HP regen |
-| **Wisdom (WIS)** | Max MP, spell power, magic resist, MP regen |
-| **Power (POW)** | Physical attack, stamina |
-| **Agility (AGI)** | Move speed, evasion, attack speed, stamina |
-| **Dexterity (DEX)** | Crit chance, crit damage, attack speed |
+| Attribute | Category | Effect per Step |
+| :--- | :--- | :--- |
+| **Max Health / Max Mana** | Core | `+24` Max HP / `+20` Max MP |
+| **Attack / Spell Power** | Core | `+3%` Physical Attack / `+3%` Spell Power |
+| **Defense / Magic Resist** | Core | `+2.0` Physical Defense / `+2.0` Magic Resist |
+| **Max Stamina** | Special (20 max) | `+10` Max Stamina |
+| **Critical** | Special (20 max) | `+1%` Crit Chance, `+3%` Crit Damage |
+| **Agility** | Special (20 max) | `+1%` Attack Speed, `+0.75%` Move Speed, `+2.0` Evasion |
 
-Level 1→10 takes roughly an hour. Level 1→99 is a ~100-hour journey, balanced to keep every build (tank, skirmisher, caster, pure offense) viable at every stage.
+- **7-Rank Timed Skill Mastery & Tome Shop:** Train all 15 active and passive skills from Rank 1 to Rank 7 (`Cấp 1–7`) over real time (including offline) at the **Skill Master NPC**, or master them instantly using stackable skill tomes from the Diamond Tome Shop.
+- **Daily Bounties & `[J]` Codex:** Take on 8-tier repeatable daily bounty contracts at settlement bounty boards, and track all 45 monster species (with 3 knowledge tiers & drop tables), 16 biomes, and discovered items in your `[J]` Codex.
 
-### Character Creator
+### Profile & Character Look
 
 <div align="center">
 
@@ -145,7 +150,7 @@ Level 1→10 takes roughly an hour. Level 1→99 is a ~100-hour journey, balance
 
 </div>
 
-Choose your body type, hair style, hair color, eye color, and skin tone. Armor visually layers on top of your character — equipped helmet, chestplate, leggings, and boots all show up in the world.
+Customize your hero name, race, body type, hair style, hair color, eye color, and skin tone right from the Title Screen profile studio — then jump straight into Singleplayer worlds (Survival or Creative Mode) or Multiplayer servers without intermediate roster screens. Armor visually layers on top of your character in the world.
 
 ---
 
@@ -160,7 +165,7 @@ Choose your body type, hair style, hair color, eye color, and skin tone. Armor v
 
 </div>
 
-The 40-slot inventory (hotbar + backpack + 4 armor slots) holds everything from raw resources to legendary gear. Items drop from monsters on the ground and are picked up automatically when you walk close.
+The 42-slot inventory (hotbar + backpack + 4 armor slots + 2 accessory slots), paired with 27-slot single and 54-slot double storage chests, holds everything from raw resources to legendary gear with no arbitrary player level gates. Items drop from monsters on the ground and are picked up automatically when you walk close.
 
 **Equipment tiers:** Wood → Stone → Copper → Iron → Crystal → Legendary  
 **Enhancement & Enchanting:** Every weapon and armor piece can be upgraded to **+10** at a forge (with escalating cost and risk — high-level failures can downgrade or destroy the item) and infused with **runes** for specialized combat bonuses. Upgraded weapons emit distinct elemental glows directly on your character.  

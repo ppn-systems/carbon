@@ -5,8 +5,8 @@ traders, see [villages-and-traders.md](villages-and-traders.md).
 
 ## Asking to trade
 
-1. **Target the player.** Click another player in the world. The player target frame at the top left shows their name,
-   level and health, with small icons: **Trade**, and Whisper, Friend and Guild (greyed out until those systems land).
+1. **Target the player.** Click another player in the world. The player target frame at the top left shows their name
+   and health, with quick action icons: **Trade**, **Whisper**, **Add friend**, and **Invite to guild**.
    Up to three recent player targets are listed under the frame; click a row to focus that player, click the frame to
    cycle, press **Esc** to clear the list.
 2. **Press the Trade icon.** The other player sees a small notice directly above the minimap (the minimap moves down to

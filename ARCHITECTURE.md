@@ -67,7 +67,8 @@ flowchart TD
     combat["Carbon.Combat\nAttack phases, hitboxes, damage,\nstatuses, cooldowns, stats"]
     ai["Carbon.AI\nNavigation, tactics, threat,\npack behavior, pathfinding"]
     creatures["Carbon.Creatures\nMonster definitions, spawning,\nelite variants, scaling"]
-    items["Carbon.Items\nInventory, crafting, enhancement,\nequipment, item catalog, progression"]
+    items["Carbon.Items\nInventory, crafting, enhancement,\nequipment, item catalog"]
+    prog["Carbon.Progression\nUncapped SM/TN, 12 Power Realms,\n9 direct attributes, 7-rank skills"]
     economy["Carbon.Economy\nWallet, loot, vendor, crafting fees,\nloot tables, gold/diamond curves"]
     survival["Carbon.Survival\nHunger, rest, mood, food,\nmalnutrition, starvation"]
     prediction["Carbon.Prediction\nClient-side state reconciliation,\nremote entity interpolation"]
@@ -83,9 +84,12 @@ flowchart TD
     combat --> creatures
     ai --> creatures
     maps --> creatures
+    items --> prog
     items --> economy
     data --> items
+    data --> prog
     config --> items
+    config --> prog
     config --> economy
     survival --> sim
     prediction --> sim
@@ -191,10 +195,11 @@ sequenceDiagram
 | Range | Contract |
 | :--- | :--- |
 | `0x00F0–0x00FF` | Common (ping, error) |
-| `0x0100–0x01FF` | Identity (register, login, characters) |
-| `0x1100–0x11FF` | Maps (chunk requests, deltas, structures) |
-| `0x1200–0x12FF` | Entities (move, spawn, delta batch, attack, combat) |
-| `0x4000–0x40FF` | Items (inventory sync, hotbar, crafting, trade, repair, forge) |
+| `0x0100–0x01FF` | Identity (profile probe, register, login, direct world entry) |
+| `0x1100–0x11FF` | Maps (chunk requests, deltas, structures, portals) |
+| `0x1200–0x12FF` | Entities (move, spawn, delta batch, attack, combat, skill training, creative flight) |
+| `0x4000–0x40FF` | Items (inventory sync, crafting, trade, repair, forge, chests, bounties, codex) |
+| `0x5000–0x50FF` | Social (multi-channel chat, friends, guilds, slash commands) |
 
 ---
 
@@ -256,11 +261,14 @@ All gameplay tuning lives in `resources/config/*.json` — no hardcoded constant
 | :--- | :--- |
 | `items.json` | Item catalog, base prices, durability, rarity |
 | `monsters.json` | Monster definitions, stats, attacks, behaviors |
-| `spawning.json` | Spawn tables by biome and zone tier |
-| `progression.json` | XP curve, attributes, stat formulas, crit/evasion |
+| `spawning.json` | Spawn tables by biome, dungeon tuning, and unlimited monster scaling (`65,535`) |
+| `progression.json` | Uncapped SM/TN rewards, 9 direct attributes, TN cost curves, 12 Power Realms, 7-rank skill training |
+| `skills.json` | 15 active & passive skill definitions across 7 mastery ranks |
 | `economy.json` | Currency caps, gold/diamond curves, vendor spread |
+| `traders.json` | Village trader & Diamond Tome Shop stock profiles |
 | `loot.json` | Loot tables per monster family |
-| `recipes.json` | Crafting recipes, station requirements |
+| `recipes.json` | Crafting, smelting, cooking, and alchemy recipes |
+| `enchantments.json` | Weapon/armor rune lines, category budgets, and scroll grades |
 | `food.json` | Food nutrition values, freshness, buffs |
 | `needs.json` | Hunger/rest/mood drain rates and thresholds |
 | `enhancement.json` | Forge probability tables by tier and level |
@@ -316,6 +324,17 @@ The world is divided into chunks. The server tracks each player's current chunk 
 | ADR-046 | Phased construction upgrades, roofs, doors, and permissions |
 | ADR-049 | Entity jump and cliff traversal |
 | ADR-050 | Multi-world zones, Skyhaven, portals |
+| ADR-064 | Offline singleplayer sidecar worlds and multiplayer server browser |
+| ADR-065 | Authoritative slash commands, RBAC permissions, and live autocomplete |
+| ADR-066 | Social hub, 50-member guilds, directory, and presence metadata |
+| ADR-068 | Lunar cycle, nighttime darkness, and Blood Moon events |
+| ADR-069 | Community modding platform, server asset sync, and hot-reload (ADR-069..071) |
+| ADR-072 | 27/54-slot storage chests and house furnishing |
+| ADR-074 | Profile-first hero skin and direct world/server entry (ADR-074..075) |
+| ADR-076 | Procedural cave entrances, underground caverns, boss crypts, alchemy, bounties, and waystones (ADR-076..077) |
+| ADR-078 | Creative Mode catalog, flight/no-clip, and singleplayer cheat-lock |
+| ADR-079 | Server-push `[J]` Bestiary, World Atlas, and Item Compendium Codex |
+| ADR-080 | Uncapped Power (`SM`) & Potential (`TN`), 12 Dark Fantasy Power Realms, 9 direct attributes, and 7-rank timed skills |
 
 ---
 

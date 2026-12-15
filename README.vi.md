@@ -26,13 +26,15 @@ Carbon là tựa game nhập vai thế giới mở nhiều người chơi, nơi 
 
 Mỗi thế giới Carbon đều dùng seed cố định. Núi non, sông ngòi, quần xã, làng mạc, tàn tích và hầm mỏ được đặt bởi cùng một bộ sinh địa hình trên mọi máy, nên cùng một seed sẽ luôn cho ra cùng một bản đồ.
 
-**Quần xã sinh vật (Biomes):** Đồng Bằng Xanh · Rừng Cổ Thụ · Rừng Hoa Anh Đào · Rừng Nhiệt Đới · Đầm Lầy Sương Mù · Thảo Nguyên · Sa Mạc Cồn Cát · Cao Nguyên Đỏ · Bãi Cát Biển · Lãnh Nguyên Băng Giá · Đỉnh Núi Anpơ · Tro Tàn Núi Lửa · Vùng Nước Nông · Đại Dương Sâu
+**Quần xã sinh vật (Biomes):** Đồng Bằng Xanh · Rừng Cổ Thụ · Rừng Hoa Anh Đào · Rừng Nhiệt Đới · Đầm Lầy Sương Mù · Thảo Nguyên · Sa Mạc Cồn Cát · Cao Nguyên Đỏ · Bãi Cát Biển · Bờ Đá Ven Biển · Lãnh Nguyên Băng Giá · Đỉnh Núi Anpơ · Tro Tàn Núi Lửa · Vùng Nước Nông · Đại Dương Sâu · Hang Động Ngầm
 
 **Đặc điểm thế giới:**
 - Địa hình gồ ghề với núi, sống núi, thung lũng xói mòn và vùng đồng bằng ven biển
 - Sông ngòi chảy tự nhiên từ vùng cao xuống biển
 - Đường bộ bắc cầu qua sông và uốn lượn qua các đèo núi
-- Làng mạc, tàn tích cổ, trại cướp, tháp canh và đấu trường boss
+- Làng mạc, thánh địa Skyhaven, tàn tích cổ, trại cướp, tháp canh và đấu trường boss
+- Cửa hang tự nhiên dẫn xuống hệ thống hang động ngầm nhiều tầng buồng tối tăm với hầm mộ Boss, rương cổ vật và bẫy ngầm
+- Trụ dịch chuyển (Waystone), cuộn hồi thành, đuốc cầm tay/treo tường chiếu sáng động và Sách Đồ Giám `[J]` (Codex)
 - Các mạch quặng tự hồi phục theo thời gian
 - Vách đá, dốc thoải và các tầng độ cao chuyển tiếp mượt mà
 
@@ -57,8 +59,8 @@ Mọi đòn đánh, cú chém và phép thuật đều được server xử lý 
 - Hiệu ứng khựng đòn (hit-stop), vệt chém VFX, hạt va chạm
 - Chuỗi combo — kiếm chuyển đổi nhịp nhàng giữa chém thuận tay, trái tay và đâm thẳng
 - **Thể lực (Stamina)** tiêu hao khi tấn công và chạy nhanh; cạn kiệt thể lực sẽ bị choáng (stagger)
-- Chí mạng (Crit) tăng theo Khéo léo (DEX); né tránh tăng theo Nhanh nhẹn (AGI)
-- Hiệu ứng trạng thái: Trúng độc, Làm chậm, Choáng, Bỏng, Bỏng lạnh, Chảy máu, Mù, Suy yếu, Đuối nước
+- Chí mạng (Crit) tăng theo Tinh Thông Chí Mạng; tốc độ đánh, di chuyển và né tránh tăng theo Nhanh Nhẹn (Agility)
+- Hiệu ứng trạng thái: Trúng độc, Làm chậm, Choáng, Bỏng, Bỏng lạnh, Chảy máu, Mù, Suy yếu, Đuối nước, cùng thuốc giả kim & món ăn cường hóa (Nhìn Đêm, Hộ Thể Hầm Ngục, Bữa Ăn Thịnh Soạn)
 
 ---
 
@@ -123,21 +125,24 @@ Trên đất liền, tám boss thế giới trấn giữ hang ổ khắp các v�
 
 ## 🧙 Nhân vật & Tiến trình
 
-Bạn khởi đầu không có class. Mỗi lần lên cấp, nhân vật nhận **điểm thuộc tính** để tự do phân bổ vào 5 chỉ số. Không bị khóa class — lối chơi của bạn do cách cộng điểm và trang bị quyết định.
+Bạn khởi đầu không có class, không bị giới hạn cấp độ cố định và không bị khóa cấp mặc trang bị. Mỗi đòn đánh gây sát thương và mỗi lần hạ gục quái đều tích lũy trực tiếp **Sức Mạnh (`SM`)** và **Tiềm Năng (`TN`)** không giới hạn:
 
-**Năm chỉ số thuộc tính:**
+- **12 Cảnh Giới Sức Mạnh (Dark Fantasy Power Realms):** Đột phá từ *Kẻ Lưu Đày* (`0 SM`) qua *Hành Giả Vực Thẳm*, *Ma Quân Hoàng Hôn* cho tới *Cổ Thần Vực Thẳm* (`200 tỷ+ SM`), mở khóa giới hạn bậc thuộc tính và danh hiệu cảnh giới trên đỉnh đầu.
+- **9 Thuộc tính trực tiếp:** Dùng Tiềm Năng (`TN`) nâng thẳng vào chỉ số bạn muốn — gồm 6 thuộc tính cốt lõi không giới hạn và 3 thuộc tính đặc biệt (tối đa `20` bậc):
 
-| Chỉ số | Vai trò |
-| :--- | :--- |
-| **Sinh lực (VIT)** | HP tối đa, phòng thủ, hồi HP |
-| **Trí tuệ (WIS)** | MP tối đa, sức mạnh phép, kháng phép, hồi MP |
-| **Sức mạnh (POW)** | Tấn công vật lý, thể lực |
-| **Nhanh nhẹn (AGI)** | Tốc độ di chuyển, né tránh, tốc độ đánh, thể lực |
-| **Khéo léo (DEX)** | Tỉ lệ chí mạng, sát thương chí mạng, tốc độ đánh |
+| Thuộc tính | Nhóm | Hiệu quả mỗi bậc |
+| :--- | :--- | :--- |
+| **Sinh Lực / Nội Lực Tối Đa** | Cốt lõi | `+24` HP tối đa / `+20` MP tối đa |
+| **Tấn Công / Sức Mạnh Phép** | Cốt lõi | `+3%` sát thương vật lý / `+3%` sức mạnh phép |
+| **Phòng Thủ / Kháng Phép** | Cốt lõi | `+2.0` giáp vật lý / `+2.0` kháng phép |
+| **Thể Lực Tối Đa** | Đặc biệt (tối đa 20) | `+10` thể lực tối đa |
+| **Chí Mạng** | Đặc biệt (tối đa 20) | `+1%` tỉ lệ chí mạng, `+3%` sát thương chí mạng |
+| **Nhanh Nhẹn** | Đặc biệt (tối đa 20) | `+1%` tốc đánh, `+0.75%` tốc chạy, `+2.0` né tránh |
 
-Từ cấp 1→10 mất khoảng 1 giờ. Hành trình cấp 1→99 kéo dài ~100 giờ, được cân bằng để mọi lối chơi (đỡ đòn, đấu sĩ, pháp sư, sát thương thuần) đều có đất diễn ở mọi giai đoạn.
+- **Luyện Kỹ Năng 7 Cấp theo thời gian & Tiệm Bí Kíp Kim Cương:** Luyện toàn bộ 15 kỹ năng chủ động và bị động từ `Cấp 1` đến `Cấp 7` theo thời gian thực (kể cả khi ngoại tuyến) tại **NPC Đại Sư Kỹ Năng**, hoặc lĩnh ngộ tức thì bằng cách dùng Bí Kíp xếp chồng từ Tiệm Sách Kim Cương.
+- **Bảng Truy Nã 8 Bậc & Sách Đồ Giám `[J]`:** Nhận nhiệm vụ săn thưởng lặp lại hàng ngày tại làng/Skyhaven và tra cứu tiến độ 45 loài quái (3 bậc tri thức mở khóa bảng rơi đồ), 16 quần xã cùng kho bách khoa vật phẩm qua phím `[J]`.
 
-### Tạo nhân vật
+### Hồ sơ & Ngoại hình nhân vật
 
 <div align="center">
 
@@ -145,7 +150,7 @@ Từ cấp 1→10 mất khoảng 1 giờ. Hành trình cấp 1→99 kéo dài ~1
 
 </div>
 
-Tùy chỉnh dáng người, kiểu tóc, màu tóc, màu mắt và màu da. Giáp mặc trên người sẽ hiển thị trực tiếp lên nhân vật — mũ, áo giáp, quần và giày đều hiện rõ trong thế giới.
+Tùy chỉnh tên anh hùng, chủng tộc, dáng người, kiểu tóc, màu tóc, màu mắt và màu da ngay tại màn hình chính — sau đó vào thẳng thế giới Chơi Đơn (Sinh Tồn hoặc Sáng Tạo) hay máy chủ Chơi Mạng mà không cần qua màn hình chọn nhân vật rườm rà. Giáp mặc trên người hiển thị trực tiếp lên nhân vật trong thế giới.
 
 ---
 
@@ -160,7 +165,7 @@ Tùy chỉnh dáng người, kiểu tóc, màu tóc, màu mắt và màu da. Gi�
 
 </div>
 
-Túi đồ 40 ô (thanh phím tắt + balo + 4 ô giáp) chứa mọi thứ từ tài nguyên thô đến trang bị huyền thoại. Vật phẩm rơi từ quái ra mặt đất và tự động nhặt khi bạn đi lại gần.
+Túi đồ 42 ô (thanh phím tắt + balo + 4 ô giáp + 2 ô phụ kiện) kết hợp cùng rương gỗ đơn 27 ô / rương đôi 54 ô chứa mọi thứ từ tài nguyên thô đến trang bị huyền thoại mà không khóa cấp người chơi. Vật phẩm rơi từ quái ra mặt đất và tự động nhặt khi bạn đi lại gần.
 
 **Bậc trang bị:** Gỗ → Đá → Đồng → Sắt → Pha lê → Huyền thoại  
 **Cường hóa & Khảm Rune:** Mọi vũ khí và giáp đều có thể nâng cấp lên **+10** tại lò rèn (chi phí và rủi ro tăng dần — thất bại ở cấp cao có thể làm giảm cấp hoặc phá hủy vật phẩm) và khảm thêm **rune** để mở khóa hiệu ứng chiến đấu đặc biệt. Vũ khí cường hóa cao sẽ phát sáng hào quang nguyên tố trực tiếp trên tay nhân vật.  
