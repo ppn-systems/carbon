@@ -8,6 +8,7 @@ using Carbon.Items.Crafting;
 using Carbon.Items.Definitions;
 using Carbon.Items.Enchanting;
 using Carbon.Items.Enhancement;
+using Carbon.Items.LuckyWheel;
 using Carbon.Items.Repair;
 
 namespace Carbon.Items.Catalog;
@@ -28,7 +29,14 @@ public sealed class ItemRules
     /// <param name="enhancement">Forge enhancement table compiled against <paramref name="items"/> (<c>enhancement.json</c>).</param>
     /// <param name="repair">Repair table compiled against <paramref name="items"/> (<c>repair.json</c>, ADR-028).</param>
     /// <param name="enchantments">Enchant pool compiled against <paramref name="items"/> (<c>enchantments.json</c>, ADR-052), or <see langword="null"/> for none.</param>
-    public ItemRules(ItemCatalog items, RecipeCatalog recipes, EnhancementTable enhancement, RepairTable repair, EnchantmentCatalog? enchantments = null)
+    /// <param name="luckyWheel">Lucky Wheel prize table compiled against <paramref name="items"/> (<c>lucky_wheel.json</c>, ADR-082), or <see langword="null"/> for none.</param>
+    public ItemRules(
+        ItemCatalog items,
+        RecipeCatalog recipes,
+        EnhancementTable enhancement,
+        RepairTable repair,
+        EnchantmentCatalog? enchantments = null,
+        LuckyWheelTable? luckyWheel = null)
     {
         ArgumentNullException.ThrowIfNull(items);
         ArgumentNullException.ThrowIfNull(recipes);
@@ -39,6 +47,7 @@ public sealed class ItemRules
         this.Enhancement = enhancement;
         this.Repair = repair;
         this.Enchantments = enchantments ?? EnchantmentCatalog.Empty;
+        this.LuckyWheel = luckyWheel ?? LuckyWheelTable.Empty;
         this.Items = items.BuildArchetypeRegistry();
     }
 
@@ -56,6 +65,9 @@ public sealed class ItemRules
 
     /// <summary>Gets the enchant pool, scroll grades, budgets and cost curve (ADR-052).</summary>
     public EnchantmentCatalog Enchantments { get; }
+
+    /// <summary>Gets the Lucky Wheel prize pool and ticket spin costs (ADR-082).</summary>
+    public LuckyWheelTable LuckyWheel { get; }
 
     /// <summary>Gets the item archetypes (combat, tool, armor and consumable stats).</summary>
     public DefinitionRegistry<uint, ItemArchetype> Items { get; }
@@ -77,7 +89,8 @@ public sealed class ItemRules
             RecipeCatalog.LoadFromJson(ReadEmbedded("recipes.json"), items),
             enhancement,
             RepairTable.LoadFromJson(ReadEmbedded("repair.json"), items, enhancement),
-            EnchantmentCatalog.LoadFromJson(ReadEmbedded("enchantments.json"), items));
+            EnchantmentCatalog.LoadFromJson(ReadEmbedded("enchantments.json"), items),
+            LuckyWheelTable.LoadFromJson(ReadEmbedded("lucky_wheel.json"), items));
     }
 
     /// <summary>Gets the tier (<c>items.json</c> <c>tier</c>, at least 1) of <paramref name="itemId"/>.</summary>

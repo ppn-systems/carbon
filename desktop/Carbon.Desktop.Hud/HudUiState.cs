@@ -32,7 +32,7 @@ public sealed class HudUiState
     // Draw priority of CurrentModalKind, highest first.
     private static readonly HudModalKind[] s_drawPriority =
     [
-        HudModalKind.Settings, HudModalKind.Player, HudModalKind.SkillMaster, HudModalKind.Trade, HudModalKind.Repair,
+        HudModalKind.Settings, HudModalKind.Player, HudModalKind.SkillMaster, HudModalKind.LuckyWheel, HudModalKind.Trade, HudModalKind.Repair,
         HudModalKind.Furnace, HudModalKind.Chest, HudModalKind.PlayerTrade, HudModalKind.Forge, HudModalKind.Social, HudModalKind.BountyBoard, HudModalKind.Codex, HudModalKind.WorldMap,
     ];
 
@@ -59,6 +59,16 @@ public sealed class HudUiState
     {
         get => this.IsOpen(HudModalKind.SkillMaster);
         set => this.SetOpen(HudModalKind.SkillMaster, value);
+    }
+
+    /// <summary>Gets or sets the NPC network ID for the open Fortune Teller Lucky Wheel modal (ADR-082).</summary>
+    public ulong LuckyWheelNpcNetworkId { get; set; }
+
+    /// <summary>Gets or sets whether the Fortune Teller Lucky Wheel modal is open (ADR-082).</summary>
+    public bool ShowLuckyWheelModal
+    {
+        get => this.IsOpen(HudModalKind.LuckyWheel);
+        set => this.SetOpen(HudModalKind.LuckyWheel, value);
     }
 
     /// <summary>Gets or sets whether the HUD overlay is visible.</summary>
@@ -322,6 +332,7 @@ public sealed class HudUiState
         or HudModalKind.BountyBoard
         or HudModalKind.Codex
         or HudModalKind.SkillMaster
+        or HudModalKind.LuckyWheel
         or HudModalKind.PlayerTrade => (_openModals & Bit(kind)) != 0,
         HudModalKind.None or _ => false,
     };
@@ -452,6 +463,8 @@ public sealed class HudUiState
         this.ShowWorldMapModal = false;
         this.ShowBountyBoardModal = false;
         this.ShowCodexModal = false;
+        this.ShowSkillMasterModal = false;
+        this.ShowLuckyWheelModal = false;
         this.WorldMap.OnClosed();
         this.Social.Close();
         this.Trader = null;
@@ -479,6 +492,14 @@ public sealed class HudUiState
         this.ShowSettingsModal = true;
     }
 
+    /// <summary>Closes every window and opens the Fortune Teller's Lucky Wheel modal (ADR-082).</summary>
+    public void OpenLuckyWheel(ulong npcNetworkId)
+    {
+        this.CloseAllModals();
+        this.LuckyWheelNpcNetworkId = npcNetworkId;
+        this.ShowLuckyWheelModal = true;
+    }
+
     /// <summary>Closes all active modals cleanly.</summary>
     public void CloseAllModals(bool keepSettings = false)
     {
@@ -488,6 +509,8 @@ public sealed class HudUiState
         this.ShowWorldMapModal = false;
         this.ShowBountyBoardModal = false;
         this.ShowCodexModal = false;
+        this.ShowSkillMasterModal = false;
+        this.ShowLuckyWheelModal = false;
         this.WorldMap.OnClosed();
         this.Social.Close();
         this.Trader = null;

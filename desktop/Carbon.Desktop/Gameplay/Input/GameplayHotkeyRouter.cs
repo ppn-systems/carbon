@@ -101,6 +101,10 @@ internal sealed class GameplayHotkeyRouter
                 _state.ReturnToInventoryOnClose = false;
                 _state.ActivePlayerTab = PlayerModalTab.Inventory;
             }
+            else if (_state.ShowLuckyWheelModal && _hud.Input.HandleLuckyWheelEscape(_session))
+            {
+                // ADR-082: Esc skips the active wheel spin animation (or dismisses the reward showcase) first.
+            }
             else if (_state.HasActiveModal)
             {
                 _state.CloseAllModals();

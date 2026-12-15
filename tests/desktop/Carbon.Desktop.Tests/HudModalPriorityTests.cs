@@ -312,6 +312,9 @@ public sealed class HudModalPriorityTests : IDisposable
             case HudModalKind.SkillMaster:
                 state.ShowSkillMasterModal = true;
                 break;
+            case HudModalKind.LuckyWheel:
+                state.ShowLuckyWheelModal = true;
+                break;
             case HudModalKind.Codex:
                 state.ShowCodexModal = true;
                 break;

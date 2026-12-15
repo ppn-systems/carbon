@@ -325,6 +325,11 @@ public sealed class WorldGameplayScene : GameScene
             _hudState.ShowForgeModal = false;
         }
 
+        if (_hudState.ShowLuckyWheelModal && !IsWithinNpcReach(_session, _hudState.LuckyWheelNpcNetworkId, StationReach.NpcPx + 10f))
+        {
+            _hudState.ShowLuckyWheelModal = false;
+        }
+
         _modalRouter!.HandleScrollWheel(input.ScrollSlotDelta, input.MouseScreenPosition, context.WindowWidth, context.WindowHeight);
 
         if (!_hudState.IsCapturingText &&
@@ -392,6 +397,13 @@ public sealed class WorldGameplayScene : GameScene
             if (input.LeftClickPressed)
             {
                 _ = _hudRenderer?.Input.HandleSkillMasterClick(_session, _session, _session.Trading, input.MouseScreenPosition, context.WindowWidth, context.WindowHeight);
+            }
+        }
+        else if (_hudState.ShowLuckyWheelModal)
+        {
+            if (input.LeftClickPressed)
+            {
+                _ = _hudRenderer?.Input.HandleLuckyWheelClick(_session, _session, input.MouseScreenPosition, context.WindowWidth, context.WindowHeight);
             }
         }
         else if (_hudState.ShowCodexModal)
@@ -551,6 +563,7 @@ public sealed class WorldGameplayScene : GameScene
             _worldRenderer.TimeOfDayHour,
             _worldRenderer.NightFactor,
             _worldRenderer.RainIntensity);
+        this.PlayLuckyWheelAudioCues();
 
         base.Render(context, spriteBatch, dt);
 
@@ -806,6 +819,62 @@ public sealed class WorldGameplayScene : GameScene
         }
 
         return usedClick;
+    }
+
+    private void PlayLuckyWheelAudioCues()
+    {
+        if (_hudRenderer is null)
+        {
+            return;
+        }
+
+        _hudRenderer.Input.ConsumeLuckyWheelAudio(
+            out bool pegTick,
+            out bool spinStarted,
+            out bool spinLanded,
+            out bool jackpotLanded,
+            out bool spinRefused);
+        if (spinStarted)
+        {
+            _flow.Audio?.Play(AudioCueIds.EnchantRoll);
+        }
+
+        if (pegTick)
+        {
+            _flow.Audio?.Play(AudioCueIds.UiHover);
+        }
+
+        if (spinLanded)
+        {
+            _flow.Audio?.Play(jackpotLanded ? AudioCueIds.ForgeSuccess : AudioCueIds.EnchantSuccess);
+        }
+
+        if (spinRefused)
+        {
+            _flow.Audio?.Play(AudioCueIds.UiError);
+        }
+    }
+
+    private static bool IsWithinNpcReach(IWorldSession session, ulong npcNetworkId, float maxDistance)
+    {
+        if (npcNetworkId == 0UL)
+        {
+            return false;
+        }
+
+        Vector2 playerPos = session.LocalPlayerInterpolatedPosition;
+        float maxDistSq = maxDistance * maxDistance;
+        IReadOnlyList<RemoteEntityView> remotes = session.RemoteEntities;
+        for (int i = 0; i < remotes.Count; i++)
+        {
+            RemoteEntityView remote = remotes[i];
+            if (remote.NetworkId == npcNetworkId && remote.Kind == EntityKind.Npc)
+            {
+                return Vector2.DistanceSquared(playerPos, remote.Position) <= maxDistSq;
+            }
+        }
+
+        return false;
     }
 
     private static void CaptureManualScreenshot(IGameWindow window, string filePath)

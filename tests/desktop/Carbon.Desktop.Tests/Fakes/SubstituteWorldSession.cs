@@ -173,6 +173,12 @@ internal sealed class SubstituteWorldSession : IWorldSession
 
     global::System.UInt32 global::Carbon.Desktop.Abstractions.World.IWorldEconomyView.ForgeResultSerial => this.Inner.ForgeResultSerial;
 
+    global::System.Boolean global::Carbon.Desktop.Abstractions.World.IWorldEconomyView.IsLuckyWheelSpinPending => this.Inner.IsLuckyWheelSpinPending;
+
+    global::Carbon.Desktop.Abstractions.World.LuckyWheelOutcomeView global::Carbon.Desktop.Abstractions.World.IWorldEconomyView.LastLuckyWheelResult => this.Inner.LastLuckyWheelResult;
+
+    global::System.UInt32 global::Carbon.Desktop.Abstractions.World.IWorldEconomyView.LuckyWheelResultSerial => this.Inner.LuckyWheelResultSerial;
+
     global::System.Collections.Generic.IReadOnlyList<global::Carbon.Desktop.Abstractions.StatusEffects.LocalStatusEffect> global::Carbon.Desktop.Abstractions.World.IWorldCombatView.LocalStatusEffects => this.Inner.LocalStatusEffects;
 
     global::Carbon.Combat.Statuses.Config.StatusEffectCatalog global::Carbon.Desktop.Abstractions.World.IWorldCombatView.StatusEffectDefinitions => this.Inner.StatusEffectDefinitions;
@@ -288,6 +294,8 @@ internal sealed class SubstituteWorldSession : IWorldSession
     global::System.Boolean global::Carbon.Desktop.Abstractions.World.IGameplayController.TryAllocateCharacterPoint(global::Carbon.Contracts.Entities.PointAllocationKind kind, global::System.UInt16 targetId, global::System.UInt16 amount) => this.Inner.TryAllocateCharacterPoint(kind, targetId, amount);
 
     global::System.Boolean global::Carbon.Desktop.Abstractions.World.IGameplayController.TryRespecAttributes() => this.Inner.TryRespecAttributes();
+
+    global::System.Boolean global::Carbon.Desktop.Abstractions.World.IGameplayController.TrySpinLuckyWheel(global::System.UInt64 npcNetworkId, global::System.Byte spinCount) => this.Inner.TrySpinLuckyWheel(npcNetworkId, spinCount);
 
     global::System.Boolean global::Carbon.Desktop.Abstractions.World.IGameplayController.TryToggleRest() => this.Inner.TryToggleRest();
 

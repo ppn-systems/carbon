@@ -106,6 +106,7 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
     private readonly SocialSession _social;
     private readonly GameplayCommandSender _commands;
     private readonly ForgeSession _forge;
+    private readonly LuckyWheelSession _luckyWheel;
     private readonly LocalPlayerState _local = new();
     private readonly InventoryContainer _inventory = new(PlayerInventoryLayout.TotalCapacity);
     private readonly PredictionReconciler _reconciler = new(128);
@@ -243,6 +244,7 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
         _social = new SocialSession(() => this.IsReady ? _connection.Tcp : null);
         _commands = new GameplayCommandSender(this);
         _forge = new ForgeSession(() => _connection.Tcp, _world.Gate, this.OnForgeResultLocked, this.OnEnchantResultLocked);
+        _luckyWheel = new LuckyWheelSession(() => _connection.Tcp, _world.Gate);
     }
 
     /// <inheritdoc/>
@@ -1319,6 +1321,7 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
             _lockedTargetNetworkId = 0UL;
             _environment = null;
             _forge.ResetLocked();
+            _luckyWheel.ResetLocked();
         }
 
         _chest.Close();

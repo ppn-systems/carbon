@@ -13,6 +13,7 @@ using Carbon.Desktop.Hud.Character;
 using Carbon.Desktop.Hud.Codex;
 using Carbon.Desktop.Hud.Crafting;
 using Carbon.Desktop.Hud.Inventory;
+using Carbon.Desktop.Hud.LuckyWheel;
 using Carbon.Desktop.Hud.Minimap;
 using Carbon.Desktop.Hud.PlayerTrade;
 using Carbon.Desktop.Hud.Repair;
@@ -54,13 +55,13 @@ internal sealed class HudModalDispatcher(
     // Close-button priority, highest first. Settings and the player window close through their own chrome.
     private static readonly HudModalKind[] s_closePriority =
     [
-        HudModalKind.Forge, HudModalKind.SkillMaster, HudModalKind.Trade, HudModalKind.Repair, HudModalKind.Furnace, HudModalKind.Chest, HudModalKind.BountyBoard, HudModalKind.Codex, HudModalKind.PlayerTrade, HudModalKind.Social, HudModalKind.WorldMap,
+        HudModalKind.Forge, HudModalKind.SkillMaster, HudModalKind.LuckyWheel, HudModalKind.Trade, HudModalKind.Repair, HudModalKind.Furnace, HudModalKind.Chest, HudModalKind.BountyBoard, HudModalKind.Codex, HudModalKind.PlayerTrade, HudModalKind.Social, HudModalKind.WorldMap,
     ];
 
     // Contains-point priority, highest first.
     private static readonly HudModalKind[] s_containsPriority =
     [
-        HudModalKind.WorldMap, HudModalKind.Settings, HudModalKind.Player, HudModalKind.SkillMaster, HudModalKind.Forge,
+        HudModalKind.WorldMap, HudModalKind.Settings, HudModalKind.Player, HudModalKind.SkillMaster, HudModalKind.LuckyWheel, HudModalKind.Forge,
         HudModalKind.Trade, HudModalKind.Repair, HudModalKind.Furnace, HudModalKind.Chest, HudModalKind.BountyBoard, HudModalKind.Codex, HudModalKind.PlayerTrade, HudModalKind.Social,
     ];
 
@@ -68,10 +69,13 @@ internal sealed class HudModalDispatcher(
     private readonly BountyBoardModalWidget _bountyModal = new();
     private readonly CodexModalWidget _codexModal = new();
     private readonly SkillMasterModalWidget _skillMasterModal = new();
+    private readonly LuckyWheelModalWidget _luckyWheelModal = new();
 
     internal CodexModalWidget CodexModal => _codexModal;
 
     internal SkillMasterModalWidget SkillMasterModal => _skillMasterModal;
+
+    internal LuckyWheelModalWidget LuckyWheelModal => _luckyWheelModal;
 
     public bool TryHitTestCloseButton(HudUiState state, Vector2 mousePos, int viewportWidth, int viewportHeight)
     {
@@ -119,6 +123,8 @@ internal sealed class HudModalDispatcher(
                 return CodexModalLayout.HitClose(mousePos, viewportWidth, viewportHeight);
             case HudModalKind.SkillMaster:
                 return SkillMasterModalWidget.TryHitTestCloseButton(mousePos, viewportWidth, viewportHeight);
+            case HudModalKind.LuckyWheel:
+                return LuckyWheelModalWidget.TryHitTestCloseButton(mousePos, viewportWidth, viewportHeight);
             case HudModalKind.None:
             case HudModalKind.Settings:
             case HudModalKind.Player:
@@ -150,6 +156,7 @@ internal sealed class HudModalDispatcher(
             HudModalKind.BountyBoard => BountyBoardLayout.Contains(mousePos, viewportWidth, viewportHeight),
             HudModalKind.Codex => CodexModalLayout.Contains(mousePos, viewportWidth, viewportHeight),
             HudModalKind.SkillMaster => SkillMasterModalWidget.ContainsPoint(mousePos, viewportWidth, viewportHeight),
+            HudModalKind.LuckyWheel => LuckyWheelModalWidget.ContainsPoint(mousePos, viewportWidth, viewportHeight),
             HudModalKind.None or _ => false,
         };
 
@@ -265,6 +272,11 @@ internal sealed class HudModalDispatcher(
             case HudModalKind.SkillMaster:
                 DrawScrim(geometryBatch, in backdropProj, viewportWidth, viewportHeight, Dim(138, state));
                 _skillMasterModal.Render(spriteBatch, geometryBatch, uiSkin, hudFont, in screenProj, world, viewportWidth, viewportHeight, mouseScreenPos);
+                break;
+
+            case HudModalKind.LuckyWheel:
+                DrawScrim(geometryBatch, in backdropProj, viewportWidth, viewportHeight, Dim(146, state));
+                _luckyWheelModal.Render(spriteBatch, geometryBatch, uiSkin, hudFonts, art, in screenProj, world, viewportWidth, viewportHeight, mouseScreenPos, animTime);
                 break;
 
             case HudModalKind.PlayerTrade:

@@ -1,0 +1,151 @@
+{
+  "version": 1,
+  "ticketItem": "lucky_spin_ticket",
+  "singleSpinCost": 1,
+  "multiSpinCount": 10,
+  "multiSpinCost": 10,
+  "wedges": [
+    {
+      "id": 0,
+      "code": "greater_health_pack",
+      "rewardKind": "item",
+      "item": "greater_health_potion",
+      "amount": 4,
+      "rarity": "uncommon",
+      "isJackpot": false
+    },
+    {
+      "id": 1,
+      "code": "gold_pouch",
+      "rewardKind": "gold",
+      "amount": 2000,
+      "rarity": "uncommon",
+      "isJackpot": false
+    },
+    {
+      "id": 2,
+      "code": "dungeon_ward_pack",
+      "rewardKind": "item",
+      "item": "dungeon_ward_elixir",
+      "amount": 2,
+      "rarity": "uncommon",
+      "isJackpot": false
+    },
+    {
+      "id": 3,
+      "code": "forge_ward_bundle",
+      "rewardKind": "item",
+      "item": "forge_ward_scroll",
+      "amount": 2,
+      "rarity": "uncommon",
+      "isJackpot": false
+    },
+    {
+      "id": 4,
+      "code": "minor_enchant_bundle",
+      "rewardKind": "item",
+      "item": "enchant_scroll_minor",
+      "amount": 2,
+      "rarity": "uncommon",
+      "isJackpot": false
+    },
+    {
+      "id": 5,
+      "code": "ember_tonic_pair",
+      "rewardKind": "item",
+      "item": "ember_tonic",
+      "amount": 2,
+      "rarity": "rare",
+      "isJackpot": false
+    },
+    {
+      "id": 6,
+      "code": "rough_gem_cluster",
+      "rewardKind": "item",
+      "item": "rough_gem",
+      "amount": 3,
+      "rarity": "rare",
+      "isJackpot": false
+    },
+    {
+      "id": 7,
+      "code": "cleansing_scroll_pair",
+      "rewardKind": "item",
+      "item": "cleansing_scroll",
+      "amount": 2,
+      "rarity": "rare",
+      "isJackpot": false
+    },
+    {
+      "id": 8,
+      "code": "reroll_scroll_pair",
+      "rewardKind": "item",
+      "item": "reroll_scroll",
+      "amount": 2,
+      "rarity": "rare",
+      "isJackpot": false
+    },
+    {
+      "id": 9,
+      "code": "blessed_forge_pair",
+      "rewardKind": "item",
+      "item": "blessed_forge_scroll",
+      "amount": 2,
+      "rarity": "rare",
+      "isJackpot": false
+    },
+    {
+      "id": 10,
+      "code": "greater_enchant_scroll",
+      "rewardKind": "item",
+      "item": "enchant_scroll_greater",
+      "amount": 1,
+      "rarity": "epic",
+      "isJackpot": false
+    },
+    {
+      "id": 11,
+      "code": "emberite_ingot_trio",
+      "rewardKind": "item",
+      "item": "emberite_ingot",
+      "amount": 3,
+      "rarity": "epic",
+      "isJackpot": false
+    },
+    {
+      "id": 12,
+      "code": "diamond_chest",
+      "rewardKind": "diamond",
+      "amount": 30,
+      "rarity": "epic",
+      "isJackpot": false
+    },
+    {
+      "id": 13,
+      "code": "marrow_cleansing_prize",
+      "rewardKind": "item",
+      "item": "marrow_cleansing_elixir",
+      "amount": 1,
+      "rarity": "epic",
+      "isJackpot": false
+    },
+    {
+      "id": 14,
+      "code": "starfall_ingot_jackpot",
+      "rewardKind": "item",
+      "item": "starfall_ingot",
+      "amount": 3,
+      "rarity": "legendary",
+      "isJackpot": true
+    },
+    {
+      "id": 15,
+      "code": "ancient_enchant_jackpot",
+      "rewardKind": "item",
+      "item": "enchant_scroll_ancient",
+      "amount": 1,
+      "rarity": "legendary",
+      "isJackpot": true
+    }
+  ]
+}

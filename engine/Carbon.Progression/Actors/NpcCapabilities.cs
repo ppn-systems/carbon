@@ -25,4 +25,7 @@ public enum NpcCapabilities : byte
 
     /// <summary>Skill Master teaching and training 7-rank timed skills (ADR-080).</summary>
     SkillMaster = 1 << 5,
+
+    /// <summary>Celestial Fortune Teller operating the Lucky Wheel prize spinner (ADR-082).</summary>
+    LuckyWheel = 1 << 6,
 }

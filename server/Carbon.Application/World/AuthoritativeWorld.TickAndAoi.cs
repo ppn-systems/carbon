@@ -78,6 +78,7 @@ public sealed partial class AuthoritativeWorld
             }
 
             _trade.DrainLocked();
+            this.DrainLuckyWheelSpinsLocked();
             _furnaces.DrainLocked();
             _furnaces.TickLocked(_currentTick);
             _chests.DrainLocked();

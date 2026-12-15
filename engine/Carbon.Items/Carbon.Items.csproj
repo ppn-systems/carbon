@@ -19,5 +19,6 @@
         <EmbeddedResource Include="..\..\resources\config\enhancement.json" LogicalName="Carbon.Items.Config.enhancement.json" />
         <EmbeddedResource Include="..\..\resources\config\repair.json" LogicalName="Carbon.Items.Config.repair.json" />
         <EmbeddedResource Include="..\..\resources\config\enchantments.json" LogicalName="Carbon.Items.Config.enchantments.json" />
+        <EmbeddedResource Include="..\..\resources\config\lucky_wheel.json" LogicalName="Carbon.Items.Config.lucky_wheel.json" />
     </ItemGroup>
 </Project>

@@ -156,6 +156,9 @@ public interface IGameplayController
     /// <summary>Starts, skips with Diamonds, or cancels timed skill training at a Skill Master NPC (ADR-080).</summary>
     bool TrySkillTraining(ulong npcNetworkId, ushort skillId, SkillTrainingOp operation) => false;
 
+    /// <summary>Requests spinning the Fortune Teller's Lucky Wheel (<c>1x</c> or <c>10x</c>; ADR-082).</summary>
+    bool TrySpinLuckyWheel(ulong npcNetworkId, byte spinCount) => false;
+
     /// <summary>Assigns or clears an active skill bar slot (<c>0..4</c>) (ADR-048).</summary>
     bool TryEquipSkillSlot(byte slotIndex, ushort skillId) => false;
 

@@ -83,6 +83,9 @@ public static class WorldActorCatalog
     /// <summary>Skill scroll merchant NPC archetype identifier.</summary>
     public const ushort ScrollMerchant = 209;
 
+    /// <summary>Celestial Fortune Teller NPC archetype identifier (ADR-082).</summary>
+    public const ushort FortuneTeller = 210;
+
     private static readonly MonsterArchetypeSpec[] s_monsters =
     [
         new(WildSlime, "Wild Slime", BaseLevel: 1, BaseMaxHealth: 75f, MoveSpeed: 130f, Radius: 8f, BaseAttackDamage: 9f, WindupTicks: 8U),

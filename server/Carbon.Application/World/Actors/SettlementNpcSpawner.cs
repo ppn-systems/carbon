@@ -285,6 +285,7 @@ internal sealed class SettlementNpcSpawner
         this.SpawnTrader(in poi, VillageBuildingRole.OreExchange, WorldActorCatalog.OreBroker, TradeService.OreBrokerProfile);
         this.SpawnTrader(in poi, VillageBuildingRole.FoodMarket, WorldActorCatalog.Provisioner, TradeService.ProvisionerProfile);
         this.SpawnPlazaScrollMerchant(in poi, npcTx, npcTy);
+        this.SpawnPlazaFortuneTeller(in poi, npcTx, npcTy);
 
         if (this.IsStandable(smithTx, smithTy))
         {
@@ -384,6 +385,30 @@ internal sealed class SettlementNpcSpawner
             TraderProfileId: TradeService.ScrollMerchantProfile,
             TraderKey: TraderKeyOf(in poi, (VillageBuildingRole)8),
             TraderStyle: StyleOf(poi.Type)));
+    }
+
+    private void SpawnPlazaFortuneTeller(in PointOfInterest poi, int guardTx, int guardTy)
+    {
+        _ = poi;
+        if (!this.TryFindAdjacentStandableTile(guardTx, guardTy, out int fx, out int fy))
+        {
+            return;
+        }
+
+        NpcArchetypeSpec spec = _npcs.GetSpec(WorldActorCatalog.FortuneTeller);
+        this.SpawnActor(new NpcActorProfile(
+            EntityKind.Npc,
+            spec.ArchetypeId,
+            spec.Name,
+            spec.Level,
+            this.TileCenter(fx, fy),
+            200f,
+            40f,
+            spec.Radius,
+            0f,
+            0U,
+            0U,
+            PatrolRadius: 6f));
     }
 
     private bool TryFindAdjacentStandableTile(int centerTx, int centerTy, out int tx, out int ty)

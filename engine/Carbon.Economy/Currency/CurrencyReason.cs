@@ -64,4 +64,7 @@ public enum CurrencyReason : byte
 
     /// <summary>Sink: diamonds spent to skip timed skill training at a Skill Master NPC (ADR-080).</summary>
     SkillTrainingSkip = 18,
+
+    /// <summary>Faucet: gold or diamonds won on the Lucky Wheel (ADR-082).</summary>
+    LuckyWheel = 19,
 }

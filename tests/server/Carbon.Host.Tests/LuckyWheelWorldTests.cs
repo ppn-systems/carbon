@@ -1,0 +1,342 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using System.Collections.Generic;
+using System.Text;
+using System.Threading;
+using System.Threading.Tasks;
+using Carbon.Abstractions.Configuration;
+using Carbon.Abstractions.Permissions;
+using Carbon.Abstractions.Persistence;
+using Carbon.Abstractions.World;
+using Carbon.Application.World;
+using Carbon.Contracts.Common;
+using Carbon.Contracts.Config.C2S;
+using Carbon.Contracts.Config.S2C;
+using Carbon.Contracts.Entities;
+using Carbon.Contracts.Items;
+using Carbon.Economy;
+using Carbon.Infrastructure.Config;
+using Carbon.Items.Catalog;
+using Carbon.Items.Containers;
+using Carbon.Items.LuckyWheel;
+using Carbon.Items.Serialization;
+using Carbon.Progression.Actors;
+using FluentAssertions;
+using NSubstitute;
+using Xunit;
+
+namespace Carbon.Host.Tests;
+
+/// <summary>
+/// End-to-end authoritative world tests for the Fortune Teller's Lucky Wheel (ADR-082):
+/// <c>1x</c> &amp; <c>10x</c> ticket spins, pre-roll bag capacity guarantee, P2P trade bag freeze refusal,
+/// range checks, and Creative Mode free spins.
+/// </summary>
+[Collection(PacketRegistryTestGroup.Name)]
+public sealed class LuckyWheelWorldTests
+{
+    private const ulong HeroConn = 91UL;
+    private const ulong PartnerConn = 92UL;
+    private static readonly GameEconomy s_economy = GameEconomy.LoadFromDirectory(GameEconomy.FindConfigDirectory(AppContext.BaseDirectory)!);
+
+    [Fact]
+    public async Task ConfigSync_NeverAdvertisesOrServesLuckyWheelOdds_AndSyncedWheelContainsNoWeights()
+    {
+        string configDir = GameEconomy.FindConfigDirectory(AppContext.BaseDirectory)!;
+        GameConfigStore store = GameConfigStore.Load(configDir, Program.ServerOnlyDocuments);
+
+        using ConfigManifest manifest = store.CreateManifest();
+        manifest.Names.Should().Contain("lucky_wheel");
+        manifest.Names.Should().NotContain("lucky_wheel_odds", "server drop-rate weights must never be advertised to clients");
+
+        List<string> leakedChunks = [];
+        using ConfigRequest forbiddenReq = new() { ManifestVersion = manifest.ManifestVersion, Names = ["lucky_wheel_odds"] };
+        ConfigRequestStatus forbiddenStatus = await store.HandleRequestAsync(
+            forbiddenReq,
+            (chunk, ct) =>
+            {
+                _ = ct;
+                leakedChunks.Add(chunk.Name);
+                return ValueTask.CompletedTask;
+            },
+            CancellationToken.None).ConfigureAwait(true);
+
+        forbiddenStatus.Should().Be(ConfigRequestStatus.UnknownName);
+        leakedChunks.Should().BeEmpty();
+
+        StringBuilder wheelPayload = new();
+        using ConfigRequest publicReq = new() { ManifestVersion = manifest.ManifestVersion, Names = ["lucky_wheel"] };
+        ConfigRequestStatus publicStatus = await store.HandleRequestAsync(
+            publicReq,
+            (chunk, ct) =>
+            {
+                _ = ct;
+                if (!chunk.IsTerminator)
+                {
+                    _ = wheelPayload.Append(Encoding.UTF8.GetString(chunk.Payload.Span));
+                }
+
+                return ValueTask.CompletedTask;
+            },
+            CancellationToken.None).ConfigureAwait(true);
+
+        publicStatus.Should().Be(ConfigRequestStatus.Ok);
+        wheelPayload.ToString().Should().NotContain("weight", "synced lucky_wheel.json must contain zero drop-rate fields");
+    }
+
+    [Fact]
+    public async Task SubmitLuckyWheelSpinAsync_SingleAndMultiSpin_DeductTicketsAndGrantExactRolledRewards()
+    {
+        SkyhavenWheelFixture f = new(initialTickets: 15);
+        ulong npcNetId = f.FortuneTellerNetworkId;
+        npcNetId.Should().NotBe(0UL, "Skyhaven Sanctuary spawns the Fortune Teller at (0, 5)");
+
+        ValueTask<LuckyWheelSpinReceipt> singleTask = f.World.SubmitLuckyWheelSpinAsync(HeroConn, npcNetId, spinCount: 1);
+        f.World.StepFixedTick();
+        LuckyWheelSpinReceipt single = await singleTask.ConfigureAwait(true);
+
+        single.IsOk.Should().BeTrue();
+        single.SpinCount.Should().Be(1);
+        single.WedgeIndices.Length.Should().Be(1);
+        f.HeroTicketCount().Should().Be(14, "1x spin consumes 1 Lucky Spin Ticket");
+
+        ValueTask<LuckyWheelSpinReceipt> multiTask = f.World.SubmitLuckyWheelSpinAsync(HeroConn, npcNetId, spinCount: 10);
+        f.World.StepFixedTick();
+        LuckyWheelSpinReceipt multi = await multiTask.ConfigureAwait(true);
+
+        multi.IsOk.Should().BeTrue();
+        multi.SpinCount.Should().Be(10);
+        multi.WedgeIndices.Length.Should().Be(10);
+        f.HeroTicketCount().Should().Be(4, "10x spin consumes 10 Lucky Spin Tickets");
+
+        // Verify wallet + bag reflect the exact 11 rolled wedges.
+        LuckyWheelTable table = f.Rules.LuckyWheel;
+        long expectedGold = 0L;
+        long expectedDiamonds = 0L;
+        ReadOnlySpan<byte> allWedges = [single.WedgeIndices.Span[0], .. multi.WedgeIndices.Span];
+        foreach (byte wIdx in allWedges)
+        {
+            LuckyWheelWedge wedge = table.Wedges[wIdx];
+            if (wedge.RewardKind == LuckyWheelRewardKind.Gold)
+            {
+                expectedGold += wedge.Amount;
+            }
+            else if (wedge.RewardKind == LuckyWheelRewardKind.Diamond)
+            {
+                expectedDiamonds += wedge.Amount;
+            }
+            else
+            {
+                f.HeroItemCount(wedge.ItemId).Should().BeGreaterThanOrEqualTo(wedge.Amount);
+            }
+        }
+
+        f.World.TryGetWalletBalances(HeroConn, out long gold, out long diamonds).Should().BeTrue();
+        gold.Should().Be(expectedGold);
+        diamonds.Should().Be(expectedDiamonds);
+    }
+
+    [Fact]
+    public void TrySpinLuckyWheel_InsufficientTickets_RefusesAndSpendsNothing()
+    {
+        SkyhavenWheelFixture f = new(initialTickets: 3);
+
+        LuckyWheelSpinReceipt refused = f.World.TrySpinLuckyWheel(HeroConn, f.FortuneTellerNetworkId, spinCount: 10);
+        refused.Status.Should().Be(OpStatus.Conflict);
+        refused.Error.Should().Be(LuckyWheelError.InsufficientTickets);
+        refused.WedgeIndices.IsEmpty.Should().BeTrue();
+        f.HeroTicketCount().Should().Be(3);
+    }
+
+    [Fact]
+    public void TrySpinLuckyWheel_BagCapacityPreCheck_RefusesWhenFull_AndSucceedsWhenTicketStackFreesNeededSlot()
+    {
+        // Fill 26 slots with wood_log + 1 slot with 10 tickets = 27 occupied, 9 empty out of 36.
+        // Removing all 10 tickets frees that 1 ticket slot -> 9 + 1 = 10 empty slots -> 10x spin fits!
+        SkyhavenWheelFixture exactFit = new(initialTickets: 10, occupiedWoodSlots: 26);
+        LuckyWheelSpinReceipt ok = exactFit.World.TrySpinLuckyWheel(exactFit.HeroConnectionId, exactFit.FortuneTellerNetworkId, spinCount: 10);
+        ok.IsOk.Should().BeTrue("consuming the entire 10-ticket stack frees the 10th bag slot before rolling");
+        exactFit.HeroTicketCount().Should().Be(0);
+
+        // With 11 tickets in that slot, removing 10 leaves 1 ticket -> only 9 empty slots < 10 needed: refused before rolling!
+        SkyhavenWheelFixture oneShort = new(initialTickets: 11, occupiedWoodSlots: 26);
+        LuckyWheelSpinReceipt full = oneShort.World.TrySpinLuckyWheel(oneShort.HeroConnectionId, oneShort.FortuneTellerNetworkId, spinCount: 10);
+        full.Status.Should().Be(OpStatus.InventoryFull);
+        full.Error.Should().Be(LuckyWheelError.InventoryFull);
+        oneShort.HeroTicketCount().Should().Be(11, "refusal before rolling never consumes tickets");
+    }
+
+    [Fact]
+    public async Task TrySpinLuckyWheel_WhilePlayerTradeIsOpen_RefusesWithBagFrozen()
+    {
+        SkyhavenWheelFixture f = new(initialTickets: 5, includeTradePartner: true);
+        ValueTask<WorldMutationOutcome> reqTask = f.World.PlayerTrade.SubmitTradeRequestAsync(HeroConn, f.PartnerNetworkId);
+        f.World.StepFixedTick();
+        _ = await reqTask.ConfigureAwait(true);
+        ValueTask<WorldMutationOutcome> respTask = f.World.PlayerTrade.SubmitTradeRespondAsync(PartnerConn, f.HeroNetworkId, accept: true);
+        f.World.StepFixedTick();
+        _ = await respTask.ConfigureAwait(true);
+
+        f.World.IsBagFrozen(HeroConn).Should().BeTrue();
+        ValueTask<LuckyWheelSpinReceipt> queued = f.World.SubmitLuckyWheelSpinAsync(HeroConn, f.FortuneTellerNetworkId, spinCount: 1);
+        f.World.StepFixedTick();
+        LuckyWheelSpinReceipt receipt = await queued.ConfigureAwait(true);
+        receipt.Status.Should().Be(OpStatus.Forbidden);
+        receipt.Error.Should().Be(LuckyWheelError.BagFrozen);
+        f.HeroTicketCount().Should().Be(5);
+    }
+
+    [Fact]
+    public void TrySpinLuckyWheel_OutOfRangeOrCreativeMode_EnforcesDistanceAndFreeCreativeSpins()
+    {
+        // Spawn hero at tile (0, 12) -> 224 px from Fortune Teller at (0, 5): inside AoI (768 px) so client knows the NPC, but > 175 px reach.
+        SkyhavenWheelFixture far = new(initialTickets: 5, spawnTileX: 0, spawnTileY: 12);
+        far.FortuneTellerNetworkId.Should().NotBe(0UL);
+        LuckyWheelSpinReceipt outOfRange = far.World.TrySpinLuckyWheel(HeroConn, far.FortuneTellerNetworkId, spinCount: 1);
+        outOfRange.Status.Should().Be(OpStatus.OutOfRange);
+        outOfRange.Error.Should().Be(LuckyWheelError.OutOfRange);
+
+        // Creative Mode near Fortune Teller spins 10x with 0 tickets.
+        SkyhavenWheelFixture creative = new(initialTickets: 0, creative: true);
+        LuckyWheelSpinReceipt freeSpin = creative.World.TrySpinLuckyWheel(HeroConn, creative.FortuneTellerNetworkId, spinCount: 10);
+        freeSpin.IsOk.Should().BeTrue();
+        freeSpin.SpinCount.Should().Be(10);
+    }
+
+    private sealed class SkyhavenWheelFixture
+    {
+        private readonly Guid _heroId = Guid.NewGuid();
+        private readonly uint _ticketId;
+
+        public SkyhavenWheelFixture(
+            int initialTickets,
+            int occupiedWoodSlots = 0,
+            bool includeTradePartner = false,
+            int spawnTileX = 0,
+            int spawnTileY = 2,
+            bool creative = false)
+        {
+            this.Rules = s_economy.ItemRules;
+            _ticketId = this.Rules.LuckyWheel.TicketItemId;
+            uint woodId = this.Rules.ItemCatalog.ResolveId("wood_log");
+
+            this.Sink = new AuthoritativeWorldMultiplayerTests.RecordingOutboundSink();
+            ISingleplayerCheatsOverride? cheats = null;
+            if (creative)
+            {
+                cheats = Substitute.For<ISingleplayerCheatsOverride>();
+                cheats.IsSingleplayerAllowCheatsEnabled.Returns(true);
+            }
+
+            this.World = new AuthoritativeWorld(new AuthoritativeWorldDependencies
+            {
+                WorldId = "skyhaven",
+                WorldKind = WorldKind.TownHub,
+                GeneratorKind = "skyhaven",
+                TileSize = 32f,
+                TickRate = 30,
+                ChunkDeltaStore = Substitute.For<IChunkDeltaStore>(),
+                CharacterStore = Substitute.For<ICharacterStore>(),
+                OutboundSink = this.Sink,
+                Economy = s_economy,
+                Entropy = TestGameplayEntropy.Create(2026082UL),
+                SingleplayerMode = creative,
+                SingleplayerDefaultGameMode = creative ? GameMode.Creative : GameMode.Survival,
+                SingleplayerCheatsOverride = cheats,
+            });
+
+            InventoryContainer inv = new(PlayerInventoryLayout.TotalCapacity);
+            int slotCursor = 0;
+            for (int i = 0; i < occupiedWoodSlots && slotCursor < PlayerInventoryLayout.BagLimit; i++)
+            {
+                inv.SetSlot(slotCursor++, new ItemSlot(woodId, 1));
+            }
+
+            if (initialTickets > 0 && slotCursor < PlayerInventoryLayout.BagLimit)
+            {
+                inv.SetSlot(slotCursor, new ItemSlot(_ticketId, initialTickets));
+            }
+
+            float posX = (spawnTileX + 0.5f) * 32f;
+            float posY = (spawnTileY + 0.5f) * 32f;
+            CharacterRecord hero = new(
+                _heroId,
+                Guid.NewGuid(),
+                "Spinner",
+                Power: 500UL,
+                Look: default,
+                PositionX: posX,
+                PositionY: posY,
+                CurrentHealth: 100f,
+                MaxHealth: 100f,
+                SelectedHotbarSlot: 0,
+                InventoryBlob: InventoryBinaryCodec.Serialize(inv),
+                UpdatedAtUtc: DateTimeOffset.UtcNow,
+                Flags: creative
+                    ? CharacterTraits.StarterLoadoutGranted | CharacterTraits.CreativeMode
+                    : CharacterTraits.StarterLoadoutGranted,
+                WorldId: "skyhaven");
+
+            EnterWorldOutcome entered = this.World.TryEnterWorld(HeroConn, hero);
+            entered.Status.Should().Be(OpStatus.Ok);
+            this.HeroNetworkId = entered.PlayerNetworkId;
+
+            if (includeTradePartner)
+            {
+                CharacterRecord partner = new(
+                    Guid.NewGuid(),
+                    Guid.NewGuid(),
+                    "Partner",
+                    Power: 500UL,
+                    Look: default,
+                    PositionX: posX + 16f,
+                    PositionY: posY,
+                    CurrentHealth: 100f,
+                    MaxHealth: 100f,
+                    SelectedHotbarSlot: 0,
+                    InventoryBlob: InventoryBinaryCodec.Serialize(new InventoryContainer(PlayerInventoryLayout.TotalCapacity)),
+                    UpdatedAtUtc: DateTimeOffset.UtcNow,
+                    WorldId: "skyhaven");
+                EnterWorldOutcome pEntered = this.World.TryEnterWorld(PartnerConn, partner);
+                pEntered.Status.Should().Be(OpStatus.Ok);
+                this.PartnerNetworkId = pEntered.PlayerNetworkId;
+            }
+
+            this.World.StepFixedTick();
+            for (int i = 0; i < this.Sink.Spawns.Count; i++)
+            {
+                if (this.Sink.Spawns[i].Snapshot.Kind == EntityKind.Npc &&
+                    this.Sink.Spawns[i].Snapshot.ArchetypeId == WorldActorCatalog.FortuneTeller)
+                {
+                    this.FortuneTellerNetworkId = this.Sink.Spawns[i].Snapshot.NetworkId;
+                    break;
+                }
+            }
+        }
+
+        public ulong HeroConnectionId => HeroConn;
+
+        public ItemRules Rules { get; }
+
+        public AuthoritativeWorld World { get; }
+
+        public AuthoritativeWorldMultiplayerTests.RecordingOutboundSink Sink { get; }
+
+        public ulong HeroNetworkId { get; }
+
+        public ulong PartnerNetworkId { get; }
+
+        public ulong FortuneTellerNetworkId { get; }
+
+        public int HeroTicketCount() => this.HeroItemCount(_ticketId);
+
+        public int HeroItemCount(uint itemId)
+        {
+            this.World.TryGetPendingCharacterSnapshot(_heroId, out CharacterRecord? saved).Should().BeTrue();
+            InventoryContainer inv = new(PlayerInventoryLayout.TotalCapacity);
+            InventoryBinaryCodec.TryDeserializeInto(saved!.InventoryBlob, inv).Should().BeTrue();
+            return inv.CountItem(itemId);
+        }
+    }
+}
