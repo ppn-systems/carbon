@@ -7,7 +7,6 @@ using System.Linq;
 using Carbon.Contracts.Common;
 using Carbon.Economy.Currency;
 using Carbon.Economy.Enchanting;
-using Carbon.Economy.Loot;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
@@ -152,28 +151,23 @@ public sealed class EnchanterTests
             previous = attempt.GoldSpent;
         }
 
-        Catalog.GetEnchantGold(1, 0).Should().Be(170L);
-        Catalog.GetEnchantGold(1, 1).Should().Be(476L, "x2.8 per earlier enchant");
-        Catalog.GetEnchantGold(1, 200).Should().Be(170L * 200L, "the growth is capped at x200");
+        Catalog.GetEnchantGold(1, 0).Should().Be(530L);
+        Catalog.GetEnchantGold(1, 1).Should().Be(1484L, "x2.8 per earlier enchant");
+        Catalog.GetEnchantGold(1, 200).Should().Be(530L * 200L, "the growth is capped at x200");
         Catalog.GetServiceGold(2, 3).Should().Be(Catalog.GetEnchantGold(2, 3), "a cleanse or reroll pays the current grown cost");
     }
 
     [Fact]
     public void Enchant_CostCurve_MeetsGrindTargets()
     {
-        // Gold income per tier band, from the real faucet: expected gold per normal kill (loot.json goldBase x level^0.6,
-        // the drop chance) averaged over the normal monster tables whose level band covers the tier's required level
-        // (prompt #15: 1 / 8 / 20 / 35 / 55 / 75), at economy.json designTargets.killsPerHour.
-        int[] tierLevel = [1, 8, 20, 35, 55, 75];
-        int killsPerHour = s_economy.Config.DesignTargets.KillsPerHour;
+        // Gold income per tier band (ADR-081 #285): expected normal-monster kill gold averaged across the tier's stage band
+        // (1..7, 8..19, 20..34, 35..54, 55..74, 75..100) at playerModel stage combat cadence.
         for (int tier = 1; tier <= EnchantmentCatalog.TierCount; tier++)
         {
-            int level = tierLevel[tier - 1];
-            double[] perKill = [.. s_economy.Loot.All.ToArray()
-                .Where(t => t.Kind == LootSourceKind.Monster && !t.IsElite && !t.IsBoss && t.MinLevel <= level && level <= t.MaxLevel && t.GetGoldMean(level) > 0)
-                .Select(t => t.ExpectedGoldPerKill(new LootContext(level, level)))];
-            perKill.Should().NotBeEmpty($"some monsters drop gold at level {level}");
-            double goldPerHour = perKill.Average() * killsPerHour;
+            int minLevel = GearGrindModel.TierLevels[tier - 1];
+            int maxLevel = tier < EnchantmentCatalog.TierCount ? GearGrindModel.TierLevels[tier] - 1 : s_economy.Config.MaxLevel;
+            double goldPerHour = s_economy.EstimateBandKillGoldPerHour(minLevel, maxLevel);
+            goldPerHour.Should().BePositive($"some monsters drop gold in stages {minLevel}..{maxLevel}");
 
             // The cheapest scroll that reaches the tier, valued at its base price.
             uint scroll = new[] { Minor, Greater, Ancient }.First(s => Catalog.ScrollReachesTier(s, tier));
@@ -192,8 +186,7 @@ public sealed class EnchanterTests
 
             double perfect = full + (perfectGold / goldPerHour);
 
-            first.Should().BeInRange(1.0, 2.0, $"the first enchant on a tier {tier} item is 1-2 h of farming at level {level}");
-            // Tier-1 gear is outgrown by level 8, and its 126 g/h band leaves no base that fits both bounds; it gets 17 h.
+            first.Should().BeInRange(1.0, 2.0, $"the first enchant on a tier {tier} item is 1-2 h of farming in stages {minLevel}..{maxLevel}");
             full.Should().BeInRange(tier == 1 ? 17.0 : 20.0, 40.0, $"a full tier {tier} item ({lines} lines) is 20-40 h");
             perfect.Should().BeGreaterThanOrEqualTo(100.0, $"chasing a perfect tier {tier} item is a long-term grind");
         }

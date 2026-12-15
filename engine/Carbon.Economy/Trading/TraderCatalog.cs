@@ -159,9 +159,15 @@ public sealed class TraderCatalog
             int weight = e.TryGetProperty("weight", out JsonElement w) ? w.GetInt32() : 1;
             int min = e.GetProperty("min").GetInt32();
             int max = e.GetProperty("max").GetInt32();
+            long diamondPrice = e.TryGetProperty("diamondPrice", out JsonElement dp) ? dp.GetInt64() : 0L;
             if (weight <= 0 || min < 1 || max < min || max > item.MaxStack * 4)
             {
                 throw Fail($"profile '{id}' entry '{code}' needs weight > 0 and 1 <= min <= max <= 4 stacks.");
+            }
+
+            if (diamondPrice < 0L || (diamondPrice > 0L && currency != CurrencyKind.Diamond))
+            {
+                throw Fail($"profile '{id}' entry '{code}' diamondPrice requires a positive value on a diamond-currency trader.");
             }
 
             if (!seen.Add(item.Id))
@@ -184,7 +190,7 @@ public sealed class TraderCatalog
                 }
             }
 
-            entries.Add(new TraderStockEntry(item.Id, weight, min, max, mask));
+            entries.Add(new TraderStockEntry(item.Id, weight, min, max, mask, diamondPrice));
         }
 
         if (entries.Count < slots)

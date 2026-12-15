@@ -287,6 +287,8 @@ internal sealed class SubstituteWorldSession : IWorldSession
 
     global::System.Boolean global::Carbon.Desktop.Abstractions.World.IGameplayController.TryAllocateCharacterPoint(global::Carbon.Contracts.Entities.PointAllocationKind kind, global::System.UInt16 targetId, global::System.UInt16 amount) => this.Inner.TryAllocateCharacterPoint(kind, targetId, amount);
 
+    global::System.Boolean global::Carbon.Desktop.Abstractions.World.IGameplayController.TryRespecAttributes() => this.Inner.TryRespecAttributes();
+
     global::System.Boolean global::Carbon.Desktop.Abstractions.World.IGameplayController.TryToggleRest() => this.Inner.TryToggleRest();
 
     global::System.Boolean global::Carbon.Desktop.Abstractions.World.IWorldCombatView.IsLocalPlayerCreative => this.Inner.IsLocalPlayerCreative;

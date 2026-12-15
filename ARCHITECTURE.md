@@ -335,6 +335,7 @@ The world is divided into chunks. The server tracks each player's current chunk 
 | ADR-078 | Creative Mode catalog, flight/no-clip, and singleplayer cheat-lock |
 | ADR-079 | Server-push `[J]` Bestiary, World Atlas, and Item Compendium Codex |
 | ADR-080 | Uncapped Power (`SM`) & Potential (`TN`), 12 Dark Fantasy Power Realms, 9 direct attributes, and 7-rank timed skills |
+| ADR-081 | Tier-scaled weapon combat wear (#281), band-averaged upgrade calibration (#285), and Potential Attribute Respec (`marrow_cleansing_elixir`, `0x120A`) |
 
 ---
 

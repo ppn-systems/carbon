@@ -139,6 +139,7 @@ Bạn khởi đầu không có class, không bị giới hạn cấp độ cố 
 | **Chí Mạng** | Đặc biệt (tối đa 20) | `+1%` tỉ lệ chí mạng, `+3%` sát thương chí mạng |
 | **Nhanh Nhẹn** | Đặc biệt (tối đa 20) | `+1%` tốc đánh, `+0.75%` tốc chạy, `+2.0` né tránh |
 
+- **Tẩy Tủy Đan hoàn trả 100% Tiềm Năng (`TN`):** Luyện chế tại Bàn Giả Kim, săn từ Hầm Ngục Boss & Trùm Thế Giới hoặc đổi tại Tiệm Bí Kíp Kim Cương để tẩy sạch 9 thuộc tính và nhận lại `100%` `TN` ngay trên thanh nhanh hoặc qua hộp thoại xác nhận trong bảng Nhân vật `[C]` (giữ nguyên `SM` và kỹ năng đã học).
 - **Luyện Kỹ Năng 7 Cấp theo thời gian & Tiệm Bí Kíp Kim Cương:** Luyện toàn bộ 15 kỹ năng chủ động và bị động từ `Cấp 1` đến `Cấp 7` theo thời gian thực (kể cả khi ngoại tuyến) tại **NPC Đại Sư Kỹ Năng**, hoặc lĩnh ngộ tức thì bằng cách dùng Bí Kíp xếp chồng từ Tiệm Sách Kim Cương.
 - **Bảng Truy Nã 8 Bậc & Sách Đồ Giám `[J]`:** Nhận nhiệm vụ săn thưởng lặp lại hàng ngày tại làng/Skyhaven và tra cứu tiến độ 45 loài quái (3 bậc tri thức mở khóa bảng rơi đồ), 16 quần xã cùng kho bách khoa vật phẩm qua phím `[J]`.
 

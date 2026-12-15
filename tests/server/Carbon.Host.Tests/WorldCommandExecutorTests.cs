@@ -135,6 +135,7 @@ public sealed class WorldCommandExecutorTests
         Task<WorldMutationOutcome> move = queue.SubmitAsync(WorldCommandKind.MoveInventorySlot, Connection, 1, 2, 0, 17).AsTask();
         Task<WorldMutationOutcome> sort = queue.SubmitAsync(WorldCommandKind.SortInventory, Connection, 0).AsTask();
         Task<WorldMutationOutcome> craft = queue.SubmitAsync(WorldCommandKind.CraftRecipe, Connection, 5, 1).AsTask();
+        Task<WorldMutationOutcome> respec = queue.SubmitAsync(WorldCommandKind.CharacterRespec, Connection, 0).AsTask();
         Task<WorldMutationOutcome> hotbar = queue.SubmitAsync(WorldCommandKind.SelectHotbarSlot, Connection, 3).AsTask();
         executor.Drain(queue);
 
@@ -142,6 +143,7 @@ public sealed class WorldCommandExecutorTests
         (await move.ConfigureAwait(true)).Status.Should().Be(OpStatus.Forbidden);
         (await sort.ConfigureAwait(true)).Status.Should().Be(OpStatus.Forbidden);
         (await craft.ConfigureAwait(true)).Status.Should().Be(OpStatus.Forbidden);
+        (await respec.ConfigureAwait(true)).Status.Should().Be(OpStatus.Forbidden);
         (await hotbar.ConfigureAwait(true)).Status.Should().Be(OpStatus.Ok);
     }
 
@@ -233,6 +235,9 @@ public sealed class WorldCommandExecutorTests
 
         public OpStatus TrySetCreativeFlight(ulong connectionId, bool isFlying) =>
             this.Slot($"SetCreativeFlight {connectionId} {isFlying}");
+
+        public OpStatus TryCharacterRespec(ulong connectionId) =>
+            this.Slot($"CharacterRespec {connectionId}");
 
         private WorldMutationOutcome Tile(string call)
         {

@@ -1,0 +1,114 @@
+{
+  "schemaVersion": 1,
+  "itemId": 370,
+  "id": "marrow_cleansing_elixir",
+  "displayName": "Marrow-Cleansing Elixir",
+  "tier": 4,
+  "categoryLabel": "Consumable",
+  "accentColor": "#10B981",
+  "gripX": 0.0,
+  "gripY": 0.0,
+  "restAngleDeg": 0.0,
+  "worldScale": 0.75,
+  "palette": {},
+  "heldVisible": false,
+  "shapes": [
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [0.0, 8.8],
+        [5.2, 7.6],
+        [7.4, 3.6],
+        [6.8, -1.4],
+        [2.6, -2.8],
+        [-2.6, -2.8],
+        [-6.8, -1.4],
+        [-7.4, 3.6],
+        [-5.2, 7.6]
+      ],
+      "color": "#064E3B",
+      "outlineColor": "#022C22",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [0.0, 7.4],
+        [4.2, 6.4],
+        [5.8, 3.2],
+        [5.2, -0.4],
+        [-5.2, -0.4],
+        [-5.8, 3.2],
+        [-4.2, 6.4]
+      ],
+      "color": "#10B981"
+    },
+    {
+      "kind": "rect",
+      "bone": "root",
+      "facing": "any",
+      "x": -6.4,
+      "y": 1.6,
+      "w": 12.8,
+      "h": 1.8,
+      "color": "#F59E0B",
+      "outlineColor": "#78350F",
+      "outlineThickness": 0.8
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [0.0, -0.6],
+        [2.4, 2.5],
+        [0.0, 5.6],
+        [-2.4, 2.5]
+      ],
+      "color": "#A7F3D0",
+      "outlineColor": "#065F46",
+      "outlineThickness": 0.8
+    },
+    {
+      "kind": "rect",
+      "bone": "root",
+      "facing": "any",
+      "x": -2.4,
+      "y": -6.2,
+      "w": 4.8,
+      "h": 3.6,
+      "color": "#D1FAE5",
+      "outlineColor": "#022C22",
+      "outlineThickness": 0.9
+    },
+    {
+      "kind": "rect",
+      "bone": "root",
+      "facing": "any",
+      "x": -3.2,
+      "y": -7.4,
+      "w": 6.4,
+      "h": 1.5,
+      "color": "#FBBF24",
+      "outlineColor": "#78350F",
+      "outlineThickness": 0.8
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [0.0, -8.8],
+        [2.2, -7.4],
+        [-2.2, -7.4]
+      ],
+      "color": "#EF4444",
+      "outlineColor": "#7F1D1D",
+      "outlineThickness": 0.8
+    }
+  ]
+}

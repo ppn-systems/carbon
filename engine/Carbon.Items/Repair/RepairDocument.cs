@@ -27,4 +27,10 @@ public sealed record RepairDocument
 
     /// <summary>Gets or sets when a durability bar warns before the item breaks (ADR-035).</summary>
     public DurabilityWarningDefinition DurabilityWarning { get; set; } = new();
+
+    /// <summary>Gets or sets per-strike combat durability wear for weapons, indexed by <c>items.json</c> tier (defaults to <c>[1.5]</c> when omitted, ADR-081).</summary>
+    public IReadOnlyList<float>? WeaponStrikeWearByTier { get; set; }
+
+    /// <summary>Gets or sets per-strike combat durability wear when fighting with a non-weapon tool (defaults to <c>2.2</c>, ADR-081).</summary>
+    public float ToolCombatStrikeWear { get; set; } = 2.2f;
 }

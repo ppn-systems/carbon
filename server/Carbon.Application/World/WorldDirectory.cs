@@ -705,6 +705,10 @@ public sealed class WorldDirectory : IAuthoritativeWorld, IWorldZoneTransferServ
         this.ResolveForConnection(connectionId).SubmitEquipSkillAsync(connectionId, slotIndex, skillId);
 
     /// <inheritdoc/>
+    public ValueTask<WorldMutationOutcome> SubmitCharacterRespecAsync(ulong connectionId) =>
+        this.ResolveForConnection(connectionId).SubmitCharacterRespecAsync(connectionId);
+
+    /// <inheritdoc/>
     public ValueTask<WorldMutationOutcome> SubmitSetRestingAsync(ulong connectionId, bool rest) =>
         this.ResolveForConnection(connectionId).SubmitSetRestingAsync(connectionId, rest);
 

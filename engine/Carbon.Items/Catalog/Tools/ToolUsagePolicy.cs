@@ -45,7 +45,8 @@ public static class ToolUsagePolicy
             return new CombatStrikeEvaluation(baseDamage, 0f, ToolStrikeOutcome.Optimal);
         }
 
-        float loss = def.Category == ItemCategory.Weapon ? 1.5f : 2.2f;
+        int tier = rules.ItemCatalog.TryGet(slot.ItemId, out ItemCatalogEntry? entry) ? entry.Tier : 1;
+        float loss = rules.Repair.GetCombatStrikeWear(def.Category, tier);
         return new CombatStrikeEvaluation(baseDamage, loss, ToolStrikeOutcome.Optimal);
     }
 

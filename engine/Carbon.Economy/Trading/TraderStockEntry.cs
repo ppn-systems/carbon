@@ -8,7 +8,8 @@ namespace Carbon.Economy.Trading;
 /// <param name="MinQuantity">Least units stocked when picked.</param>
 /// <param name="MaxQuantity">Most units stocked when picked.</param>
 /// <param name="StyleMask">Village styles that stock it (bit per <see cref="TraderCatalog.StyleNames"/> index); 0 = all.</param>
-public readonly record struct TraderStockEntry(uint ItemId, int Weight, int MinQuantity, int MaxQuantity, byte StyleMask)
+/// <param name="DiamondPrice">Optional explicit unit price in Diamonds on Diamond-currency traders (<c>0</c> = use item <c>BasePrice</c>, ADR-081).</param>
+public readonly record struct TraderStockEntry(uint ItemId, int Weight, int MinQuantity, int MaxQuantity, byte StyleMask, long DiamondPrice = 0L)
 {
     /// <summary>Gets whether a village of <paramref name="style"/> stocks this entry.</summary>
     public bool AppliesTo(byte style) => this.StyleMask == 0 || (style < 8 && (this.StyleMask & (1 << style)) != 0);

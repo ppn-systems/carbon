@@ -141,6 +141,14 @@ internal sealed class GameplayCommandSender(IGameplayPacketTransport transport)
         await _transport.SendTcpAsync(p).ConfigureAwait(false);
     }
 
+    public async Task SendCharacterRespecAsync()
+    {
+        using PacketScope<CharacterRespecRequest> lease = PacketFactory<CharacterRespecRequest>.Acquire();
+        CharacterRespecRequest p = lease.Value;
+        p.Reserved = 0;
+        await _transport.SendTcpAsync(p).ConfigureAwait(false);
+    }
+
     public async Task SendSkillTrainingAsync(ulong npcNetworkId, ushort skillId, SkillTrainingOp operation)
     {
         using PacketScope<SkillTrainingRequest> lease = PacketFactory<SkillTrainingRequest>.Acquire();

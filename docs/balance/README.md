@@ -1,4 +1,4 @@
-# Whole-game balance simulation (ADR-080)
+# Whole-game balance simulation (ADR-080 / ADR-081)
 
 `tools/balance-sim` plays one average character from equivalent stage 1 (`100 SM`) across the Dark Fantasy Power Realms against the shipped `resources/config`, kill by kill. It checks every progression and economy target together: uncapped `SM` + `TN` kill rewards, 9-attribute `TN` cost curves, realm-gated step caps, 7-rank timed skill mastery, loot and gold, sequential gear and accessory crafting without level locks, smelting, forge, enchant, repair, deaths and boss lairs. `balance-report.md` and the CSV files in this folder (`realms.csv`, `levels.csv`, `gold-bands.csv`, `gear-tiers.csv`, `upgrades.csv`, `builds.csv`, `ttk-by-monster.csv`, `materials.csv`, `violations.csv`) are its output for the standard profile.
 
@@ -16,7 +16,7 @@ Every rule comes from the engine. The tool loads the config through `ConfigCatal
 
 - Monsters: `MonsterScaling`, `MonsterRankPolicy` (rank roll, stats, `SM`/`TN` multiplier, bonus loot rolls) and the spawn tables with the spawner's elite-variant swap.
 - Character (`ADR-080`): kill `SM + TN` from `ProgressionConfig.ComputeRankedKillReward` and `ScaleKillReward` against `GetEquivalentStage(power)`, per-attribute escalating `TN` costs (`GetAttributeCost`) and Power Realm step caps (`GetRemainingSteps`), 7-rank timed skill training (`SkillTrainingConfig.TryGetScaled`), `LootRoller` with pity, `CharacterStatCalculator` (`effectiveLevel = ushort.MaxValue`, zero equip level lock), `ProgressionConfig.Mitigate` and evasion.
-- Weapons and repairs: `ToolUsagePolicy` damage and wear, `ArmorDamageMitigation` on a probe entity, `RepairTable` quotes and `DeathGoldPenalty`.
+- Weapons and repairs (`ADR-081` `#281`): `ToolUsagePolicy` damage and tier-scaled per-strike combat wear (`repair.json -> weaponStrikeWearByTier`), `ArmorDamageMitigation` on a probe entity, `RepairTable` quotes and `DeathGoldPenalty`.
 - Gold and gear: `PriceBook` and `VendorExchange`, the recipe and smelting catalogs (no recipe `unlockLevel` gate per `ADR-080`), `ForgeEnhancer` and `Enchanter`.
 
 Every gold movement goes through a real `Wallet`. The gold table is its ledger, not a formula.
@@ -54,11 +54,10 @@ The player's behaviour is set in `BalanceProfile` and printed at the top of the 
 
 ### Pending owner decisions
 
-[ADR-056](../adr/ADR-056-leveling-vs-gear-grind-targets.md) was **superseded by [ADR-080](../adr/ADR-080-power-potential-progression-and-timed-skill-mastery.md)**, which retired fixed `1..99` player levels and `requiredLevel` equip/craft locks. `gear-missed` and `tier-skip` are now active CI guards. Only `#285` remains in `BalanceAnalysis.PendingOwnerDecision`:
+`BalanceAnalysis.PendingOwnerDecision` is **empty (`Count == 0`)**:
 
-| Rules | Conflict | Record |
-| --- | --- | --- |
-| `forge-grind`, `enchant-grind` | The targets are priced on formula normal-kill gold; the character earns `2.5–3.4×` that from rank bonus loot rolls | `#285` |
+- [ADR-056](../adr/ADR-056-leveling-vs-gear-grind-targets.md) was **superseded by [ADR-080](../adr/ADR-080-power-potential-progression-and-timed-skill-mastery.md)**, activating `gear-missed` and `tier-skip` as live CI guards.
+- [ADR-081](../adr/ADR-081-tier-weapon-wear-band-upgrade-income-and-potential-respec.md) closed **`#281`** (data-driven per-tier weapon strike wear in `repair.json` and restored natural `340–440` durability on Tier 5–6 weapons) and **`#285`** (unified band-averaged kill-gold income `GameEconomy.EstimateBandKillGoldPerHour` across `ForgeBalanceTests`, `EnchanterTests`, and `Carbon.BalanceSim`), activating `forge-grind` and `enchant-grind` as zero-exception CI guards.
 
 ## Post-ADR-080 balance & ecosystem updates
 

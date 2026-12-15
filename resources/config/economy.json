@@ -128,7 +128,7 @@
         "minLevel": 1,
         "maxLevel": 9,
         "weapon": "copper_sword",
-        "strikesPerKill": 3,
+        "strikesPerKill": 9,
         "recipes": ["leather", "cooked_meat", "leather_cap", "copper_sword"],
         "consumables": [
           { "item": "berries", "perHour": 4 }
@@ -138,7 +138,7 @@
         "minLevel": 10,
         "maxLevel": 24,
         "weapon": "iron_sword",
-        "strikesPerKill": 3,
+        "strikesPerKill": 18,
         "recipes": ["iron_helmet", "iron_sword", "roast_meat", "small_health_potion"],
         "consumables": [
           { "item": "small_health_potion", "perHour": 8 },
@@ -149,7 +149,7 @@
         "minLevel": 25,
         "maxLevel": 49,
         "weapon": "crystal_bow",
-        "strikesPerKill": 2,
+        "strikesPerKill": 22,
         "recipes": ["iron_boots", "iron_chestplate", "stew", "greater_health_potion"],
         "consumables": [
           { "item": "small_health_potion", "perHour": 8 },
@@ -161,7 +161,7 @@
         "minLevel": 50,
         "maxLevel": 74,
         "weapon": "ember_blade",
-        "strikesPerKill": 2,
+        "strikesPerKill": 22,
         "recipes": ["ember_blade", "ember_tonic", "arcane_pie", "greater_health_potion"],
         "consumables": [
           { "item": "arcane_pie", "perHour": 3 },
@@ -172,7 +172,7 @@
         "minLevel": 75,
         "maxLevel": 100,
         "weapon": "demon_cleaver",
-        "strikesPerKill": 2,
+        "strikesPerKill": 18,
         "recipes": ["demon_cleaver", "greater_health_potion", "arcane_pie", "stew"],
         "consumables": [
           { "item": "arcane_pie", "perHour": 2 },

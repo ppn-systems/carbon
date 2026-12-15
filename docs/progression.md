@@ -65,6 +65,10 @@ Every attribute maps 1-to-1 to combat or mobility stats (`PrimaryAttributeId` `0
 | 7 | **Critical** | Special | `+1%` Crit Chance, `+3%` Crit Damage | `8,000 / 15,000 / 5,000` | `20` steps (`+20%` Crit, `+60%` Crit Dmg) |
 | 8 | **Agility** | Special | `+1%` Atk Speed, `+0.75%` Move Speed, `+2.0` Evasion | `5,000 / 10,000 / 3,500` | `20` steps |
 
+### Attribute Respec (`marrow_cleansing_elixir`, [ADR-081](adr/ADR-081-tier-weapon-wear-band-upgrade-income-and-potential-respec.md))
+
+Consuming **Marrow-Cleansing Elixir** (*Tẩy Tủy Đan*, item `370`, crafted at an Alchemy Bench via `refine_marrow_cleansing_elixir`, looted from subterranean Boss Crypts and World Bosses, or purchased at `scroll_merchant` for `25` Diamonds) — either from the hotbar or via the **Respec** confirmation dialog inside Character Info (`[C]` / Details, `CharacterRespecRequest` `0x120A`) — resets all 9 direct attributes (`0..8`) to `0` and refunds **100% of spent `Potential (TN)`** (`ProgressionConfig.ComputeTotalSpentPotential`). `Power (SM)`, `PowerRealm`, learned `SkillRanks`, `EquippedSkillSlots`, and active `TrainingSkillId` are preserved; `Health`, `Mana`, and `Stamina` clamp cleanly to the updated maxima, and attempts with `0` allocated steps are refused without consuming an item.
+
 ---
 
 ## 4. Base Stats, Derived Stats & Combat Math

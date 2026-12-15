@@ -244,7 +244,7 @@ internal sealed class PlayerActionService
             // ADR-052 long reach: a faster shot over the same flight time also carries further.
             float projSpeed = baseProjSpeed * (1f + state.Enchants.Fraction(EnchantEffect.ProjectileSpeedPercent));
 
-            if (this.WearActiveTool(state, in activeSlot, 0.8f, out ItemSlot degradedRanged))
+            if (rangedEval.DurabilityLoss > 0f && this.WearActiveTool(state, in activeSlot, rangedEval.DurabilityLoss, out ItemSlot degradedRanged))
             {
                 _outbound.Pending.SlotChanges.Add(new OutboundSlotChange(
                     state.Session.ConnectionId,
@@ -370,7 +370,14 @@ internal sealed class PlayerActionService
             return true;
         }
 
-        if (def.TriggersHomeRecall)
+        if (def.ResetsAttributes)
+        {
+            if (!_host.TryResetAttributesFromConsumable(state))
+            {
+                return true;
+            }
+        }
+        else if (def.TriggersHomeRecall)
         {
             if (!_host.TryRequestHomeRecall(state))
             {
@@ -411,10 +418,14 @@ internal sealed class PlayerActionService
         this.StartCooldown(state.Entity, ConsumableAbilityId, (uint)Math.Max(15, (int)MathF.Round(_tickRate * 1.5f)));
         state.IsStatsDirty = true;
 
-        _ = state.Inventory.TryConsumeOne(state.Session.SelectedHotbarSlot, out ItemSlot updatedSlot);
-        _outbound.Pending.SlotChanges.Add(new OutboundSlotChange(state.Session.ConnectionId, state.Session.SelectedHotbarSlot, updatedSlot));
+        if (!state.IsCreative || !def.ResetsAttributes)
+        {
+            _ = state.Inventory.TryConsumeOne(state.Session.SelectedHotbarSlot, out ItemSlot updatedSlot);
+            _outbound.Pending.SlotChanges.Add(new OutboundSlotChange(state.Session.ConnectionId, state.Session.SelectedHotbarSlot, updatedSlot));
+        }
+
         _host.RecordItemDiscovered(state, def.Id);
-        _host.MarkCharacterDirty(state, inventoryChanged: true);
+        _host.MarkCharacterDirty(state, inventoryChanged: !state.IsCreative || !def.ResetsAttributes);
         return true;
     }
 

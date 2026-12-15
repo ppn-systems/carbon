@@ -526,6 +526,38 @@ public sealed class HudInput
     /// <summary>Gets whether the NRO 3-choice attribute upgrade popup is currently open.</summary>
     public bool IsCharacterUpgradePopupOpen => _characterModal.UpgradePopupAttribute.HasValue;
 
+    /// <summary>Opens the Potential attribute respec confirmation dialog inside the Character Info tab (ADR-081).</summary>
+    public void OpenCharacterRespecPopup() => _characterModal.OpenRespecPopup();
+
+    /// <summary>Closes the Potential attribute respec confirmation dialog.</summary>
+    public void CloseCharacterRespecPopup() => _characterModal.CloseRespecPopup();
+
+    /// <summary>Gets whether the Potential attribute respec confirmation dialog is currently open.</summary>
+    public bool IsCharacterRespecPopupOpen => _characterModal.IsRespecPopupOpen;
+
+    /// <summary>Hit-tests the header <c>Respec</c> button inside the Character Info tab.</summary>
+    public bool TryHitTestCharacterRespecButton(Vector2 mousePos, int viewportWidth, int viewportHeight)
+    {
+        (mousePos, viewportWidth, viewportHeight) = this.ToCanvas(mousePos, viewportWidth, viewportHeight);
+        return _state.IsVisible && _state.ShowPlayerModal && _state.ActivePlayerTab == PlayerModalTab.Character && viewportWidth > 0 && viewportHeight > 0 &&
+            _characterModal.TryHitTestRespecButton(mousePos, viewportWidth, viewportHeight);
+    }
+
+    /// <summary>Hit-tests the Potential attribute respec confirmation dialog.</summary>
+    public bool TryHitTestCharacterRespecPopup(
+        Vector2 mousePos,
+        IWorldReadModel world,
+        int viewportWidth,
+        int viewportHeight,
+        out bool confirmed)
+    {
+        ArgumentNullException.ThrowIfNull(world);
+        (mousePos, viewportWidth, viewportHeight) = this.ToCanvas(mousePos, viewportWidth, viewportHeight);
+        confirmed = false;
+        return _state.IsVisible && _state.ShowPlayerModal && _state.ActivePlayerTab == PlayerModalTab.Character && viewportWidth > 0 && viewportHeight > 0 &&
+            _characterModal.TryHitTestRespecPopup(mousePos, world, viewportWidth, viewportHeight, out confirmed);
+    }
+
     /// <summary>Hit-tests the NRO 3-choice attribute upgrade popup.</summary>
     public bool TryHitTestCharacterUpgradePopup(
         Vector2 mousePos,

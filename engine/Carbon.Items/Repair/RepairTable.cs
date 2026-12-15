@@ -26,6 +26,7 @@ public sealed class RepairTable
 
     private readonly FrozenDictionary<uint, Entry> _items;
     private readonly int[] _tierPercent;
+    private readonly float[] _weaponStrikeWearByTier;
     private readonly RarityPercents _feeRarity;
     private readonly EnhancementTable _enhancement;
 
@@ -34,6 +35,8 @@ public sealed class RepairTable
         EnhancementTable enhancement,
         RepairFamily[] families,
         int[] tierPercent,
+        float[] weaponStrikeWearByTier,
+        float toolCombatStrikeWear,
         int stepPercent,
         RepairStationTiers stations,
         RepairFeeDefinition fee,
@@ -42,8 +45,10 @@ public sealed class RepairTable
         _items = items;
         _enhancement = enhancement;
         _tierPercent = tierPercent;
+        _weaponStrikeWearByTier = weaponStrikeWearByTier;
         _feeRarity = fee.RarityPercent;
         this.Families = families;
+        this.ToolCombatStrikeWear = toolCombatStrikeWear;
         this.StepPercent = stepPercent;
         this.WorkbenchTier = stations.Workbench;
         this.ForgeAnvilTier = stations.ForgeAnvil;
@@ -91,6 +96,27 @@ public sealed class RepairTable
 
     /// <summary>Gets the durability share (percent of max) at or below which the bar turns red and the owner is warned once (ADR-035).</summary>
     public int WarningCriticalPercent { get; }
+
+    /// <summary>Gets the per-strike combat durability wear for non-weapon tools (ADR-081).</summary>
+    public float ToolCombatStrikeWear { get; }
+
+    /// <summary>Gets the per-strike combat durability wear table for weapons, indexed by tier (ADR-081).</summary>
+    public IReadOnlyList<float> WeaponStrikeWearByTier => _weaponStrikeWearByTier;
+
+    /// <summary>Gets the durability lost on one combat strike for <paramref name="category"/> at <paramref name="tier"/> (ADR-081).</summary>
+    /// <param name="category">Item category.</param>
+    /// <param name="tier">Item tier (<c>0..N</c>; clamped to the highest defined tier index).</param>
+    /// <returns>Per-strike durability wear.</returns>
+    public float GetCombatStrikeWear(ItemCategory category, int tier)
+    {
+        if (category != ItemCategory.Weapon)
+        {
+            return this.ToolCombatStrikeWear;
+        }
+
+        int index = Math.Clamp(tier, 0, _weaponStrikeWearByTier.Length - 1);
+        return _weaponStrikeWearByTier[index];
+    }
 
     /// <summary>Classifies <paramref name="durability"/> out of <paramref name="maxDurability"/> against the warning shares (ADR-035).</summary>
     /// <param name="durability">Current durability.</param>
@@ -183,6 +209,33 @@ public sealed class RepairTable
             }
         }
 
+        if (!float.IsFinite(document.ToolCombatStrikeWear) || document.ToolCombatStrikeWear <= 0f)
+        {
+            throw new InvalidDataException("repair.json toolCombatStrikeWear must be finite and positive.");
+        }
+
+        float[] weaponStrikeWearByTier;
+        if (document.WeaponStrikeWearByTier is null)
+        {
+            weaponStrikeWearByTier = [1.5f];
+        }
+        else
+        {
+            if (document.WeaponStrikeWearByTier.Count == 0)
+            {
+                throw new InvalidDataException("repair.json weaponStrikeWearByTier must not be empty when specified.");
+            }
+
+            weaponStrikeWearByTier = [.. document.WeaponStrikeWearByTier];
+            for (int i = 0; i < weaponStrikeWearByTier.Length; i++)
+            {
+                if (!float.IsFinite(weaponStrikeWearByTier[i]) || weaponStrikeWearByTier[i] <= 0f)
+                {
+                    throw new InvalidDataException("repair.json weaponStrikeWearByTier values must be finite and positive.");
+                }
+            }
+        }
+
         IReadOnlyList<RepairFamilyDefinition> defs = document.Families ?? [];
         RepairFamily[] families = new RepairFamily[defs.Count];
         Dictionary<uint, Entry> byItem = [];
@@ -246,7 +299,7 @@ public sealed class RepairTable
             }
         }
 
-        return new RepairTable(byItem.ToFrozenDictionary(), enhancement, families, tierPercent, document.StepPercent, stations, fee, warning);
+        return new RepairTable(byItem.ToFrozenDictionary(), enhancement, families, tierPercent, weaponStrikeWearByTier, document.ToolCombatStrikeWear, document.StepPercent, stations, fee, warning);
     }
 
     /// <summary>Gets the family of <paramref name="itemId"/>.</summary>

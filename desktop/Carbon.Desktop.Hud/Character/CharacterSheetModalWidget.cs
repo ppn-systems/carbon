@@ -30,6 +30,8 @@ internal sealed class CharacterSheetModalWidget
 
     private readonly CharacterStatsPreview _preview = new();
     private readonly AttributeUpgradePopupWidget _popup = new();
+    private readonly RespecConfirmPopupWidget _respecPopup = new();
+    private readonly CachedLabel<(bool Creative, int Count, int Version)> _respecBtnLabel = new();
     private readonly CachedLabel<(string Hero, string RealmCode, int Version)> _identity = new();
     private readonly CachedLabel<(ulong Power, int Version)> _smText = new();
     private readonly CachedLabel<(ulong Potential, int Version)> _tnText = new();
@@ -41,15 +43,29 @@ internal sealed class CharacterSheetModalWidget
 
     public PrimaryAttributeId? UpgradePopupAttribute => _popup.ActiveAttribute;
 
+    public bool IsRespecPopupOpen => _respecPopup.IsOpen;
+
     public int ScrollOffset => _scrollOffset;
 
-    public void OpenUpgradePopup(PrimaryAttributeId attribute) => _popup.Open(attribute);
+    public void OpenUpgradePopup(PrimaryAttributeId attribute)
+    {
+        _respecPopup.Close();
+        _popup.Open(attribute);
+    }
 
     public void CloseUpgradePopup() => _popup.Close();
 
+    public void OpenRespecPopup()
+    {
+        _popup.Close();
+        _respecPopup.Open();
+    }
+
+    public void CloseRespecPopup() => _respecPopup.Close();
+
     public void Scroll(int delta)
     {
-        if (this.UpgradePopupAttribute is not null || s_maxScrollOffset == 0)
+        if (this.UpgradePopupAttribute is not null || this.IsRespecPopupOpen || s_maxScrollOffset == 0)
         {
             return;
         }
@@ -59,7 +75,7 @@ internal sealed class CharacterSheetModalWidget
 
     public bool TryHandleScrollbarClick(Vector2 mousePos, int viewportWidth, int viewportHeight)
     {
-        if (this.UpgradePopupAttribute is not null || s_maxScrollOffset == 0)
+        if (this.UpgradePopupAttribute is not null || this.IsRespecPopupOpen || s_maxScrollOffset == 0)
         {
             return false;
         }
@@ -86,6 +102,23 @@ internal sealed class CharacterSheetModalWidget
     {
         PlayerModalLayout layout = PlayerModalTabs.ComputeCompactLayout(viewportWidth, viewportHeight);
         return PlayerModalTabs.GetBackToInventoryButtonRect(in layout).Contains(mousePos);
+    }
+
+    public bool TryHitTestRespecButton(Vector2 mousePos, int viewportWidth, int viewportHeight)
+    {
+        PlayerModalLayout layout = PlayerModalTabs.ComputeCompactLayout(viewportWidth, viewportHeight);
+        return GetRespecButtonRect(in layout).Contains(mousePos);
+    }
+
+    public bool TryHitTestRespecPopup(
+        Vector2 mousePos,
+        IWorldReadModel world,
+        int viewportWidth,
+        int viewportHeight,
+        out bool confirmed)
+    {
+        PlayerModalLayout layout = PlayerModalTabs.ComputeCompactLayout(viewportWidth, viewportHeight);
+        return _respecPopup.TryHitTest(mousePos, world, in layout, out confirmed);
     }
 
     public bool TryHitTestStatPlusButton(Vector2 mousePos, int viewportWidth, int viewportHeight, out PrimaryAttributeId attribute)
@@ -135,6 +168,16 @@ internal sealed class CharacterSheetModalWidget
         PlayerModalTabs.DrawWindowChromeSkin(spriteBatch, skin, in layout);
         PlayerModalTabs.DrawBackToInventorySkin(spriteBatch, skin, in layout, mouseScreenPos);
 
+        RectangleF respecBtn = GetRespecButtonRect(in layout);
+        bool hasSpentSteps = RespecConfirmPopupWidget.HasAllocatedSteps(world);
+        bool popupActive = this.UpgradePopupAttribute is not null || this.IsRespecPopupOpen;
+        bool hoverRespec = !popupActive && hasSpentSteps && mouseScreenPos.HasValue && respecBtn.Contains(mouseScreenPos.Value);
+        skin.DrawButton(
+            spriteBatch,
+            in respecBtn,
+            hasSpentSteps ? (hoverRespec ? UiPalette.SlotHoverFill : UiPalette.CardFill) : UiPalette.SlotFill,
+            hasSpentSteps ? (hoverRespec ? UiPalette.BorderActive : UiPalette.BorderOuter) : UiPalette.BorderSubtle);
+
         RectangleF leftCard = GetLeftCardRect(in layout);
         RectangleF rightCard = GetRightCardRect(in layout);
         skin.DrawCard(spriteBatch, in leftCard, UiPalette.BorderSubtle, bodyAlpha: 236);
@@ -162,7 +205,7 @@ internal sealed class CharacterSheetModalWidget
             bool canAfford = !isMaxed && costCurve is not null && world.LocalPlayerPotential >= cost1;
             RectangleF rowBox = GetStatRowRect(in layout, row);
             RectangleF plusRect = GetStatPlusRect(in layout, row);
-            bool hoverPlus = this.UpgradePopupAttribute is null && mouseScreenPos.HasValue && plusRect.Contains(mouseScreenPos.Value);
+            bool hoverPlus = !popupActive && mouseScreenPos.HasValue && plusRect.Contains(mouseScreenPos.Value);
             if (hoverPlus && !isMaxed)
             {
                 hovered = attr;
@@ -194,6 +237,7 @@ internal sealed class CharacterSheetModalWidget
         PlayerModalLayout layout = PlayerModalTabs.ComputeCompactLayout(viewportWidth, viewportHeight);
         RectangleF rightCard = GetRightCardRect(in layout);
         _popup.DrawOverlay(spriteBatch, geometryBatch, skin, fonts, in screenProj, in layout, in rightCard, world, mouseScreenPos);
+        _respecPopup.DrawOverlay(spriteBatch, geometryBatch, skin, fonts, in screenProj, in layout, world, mouseScreenPos);
     }
 
     public void DrawGeometry(
@@ -269,6 +313,24 @@ internal sealed class CharacterSheetModalWidget
 
         PlayerModalTabs.DrawWindowChromeText(spriteBatch, uiFont, in layout, GameText.Get("character.title"));
         PlayerModalTabs.DrawBackToInventoryText(spriteBatch, uiFont, in layout);
+
+        RectangleF respecBtn = GetRespecButtonRect(in layout);
+        bool hasSpentSteps = RespecConfirmPopupWidget.HasAllocatedSteps(world);
+        int elixirCount = RespecConfirmPopupWidget.CountBackpackElixirs(world);
+        string respecText = _respecBtnLabel.Get(
+            (world.IsLocalPlayerCreative, elixirCount, GameText.Current.Version),
+            static k => k.Creative
+                ? GameText.Get("character.respec_button_free")
+                : GameText.Format("character.respec_button", new TextArg("count", k.Count)));
+        NineSliceUiSkin.DrawCenteredTruncatedText(
+            spriteBatch,
+            uiFont,
+            respecText,
+            in respecBtn,
+            respecBtn.Width - MathF.Round(10f * s),
+            hasSpentSteps ? (world.IsLocalPlayerCreative || elixirCount > 0 ? UiPalette.TextWarm : UiPalette.TextPrimary) : UiPalette.TextDisabled,
+            black,
+            ts);
 
         // Left card: Hero + Realm title (line 1), Exact SM (line 2), Exact TN (line 3), then derived stats
         RectangleF leftCard = GetLeftCardRect(in layout);
@@ -452,6 +514,18 @@ internal sealed class CharacterSheetModalWidget
 
     internal static RectangleF GetBackToInventoryButtonRectForTesting(in PlayerModalLayout layout) =>
         PlayerModalTabs.GetBackToInventoryButtonRect(in layout);
+
+    internal static RectangleF GetRespecButtonRectForTesting(in PlayerModalLayout layout) =>
+        GetRespecButtonRect(in layout);
+
+    private static RectangleF GetRespecButtonRect(in PlayerModalLayout layout)
+    {
+        float s = layout.Scale;
+        RectangleF backBtn = PlayerModalTabs.GetBackToInventoryButtonRect(in layout);
+        float w = MathF.Round(116f * s);
+        float gap = MathF.Round(8f * s);
+        return new RectangleF(backBtn.X - gap - w, backBtn.Y, w, backBtn.Height);
+    }
 
     private static RectangleF GetLeftCardRect(in PlayerModalLayout layout)
     {

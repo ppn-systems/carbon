@@ -115,6 +115,8 @@ internal sealed class ItemTooltipBuilder
                 ItemCategory.Tool => GameText.Format("tooltip.tool", new TextArg("tier", def.HarvestTier), Num("damage", def.BaseDamage * mult)),
                 ItemCategory.Consumable when def.UnlocksSkillId > 0 =>
                     GameText.Get("tooltip.skill_scroll"),
+                ItemCategory.Consumable when def.ResetsAttributes =>
+                    GameText.Get("tooltip.respec_consumable"),
                 ItemCategory.Consumable when def.HealHealth > 0f || def.RestoreMana > 0f || def.RestoreStamina > 0f =>
                     GameText.Format("tooltip.restores", Num("hp", def.HealHealth), Num("mp", def.RestoreMana), Num("st", def.RestoreStamina)),
                 ItemCategory.Accessory => GameText.Get("tooltip.accessory"),
@@ -122,7 +124,7 @@ internal sealed class ItemTooltipBuilder
             };
             if (stats is not null)
             {
-                output.Add(new ItemTooltipLine(stats, UiPalette.TextPrimary, def.UnlocksSkillId > 0 ? GameFontRole.Ui : GameFontRole.Numeric));
+                output.Add(new ItemTooltipLine(stats, UiPalette.TextPrimary, def.UnlocksSkillId > 0 || def.ResetsAttributes ? GameFontRole.Ui : GameFontRole.Numeric));
             }
 
             if (upg > 0)

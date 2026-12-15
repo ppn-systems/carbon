@@ -2113,6 +2113,14 @@
       "tier": 4,
       "accentColor": "#F59E0B",
       "file": "items/lucky_spin_ticket.cvg.json"
+    },
+    {
+      "itemId": 370,
+      "id": "marrow_cleansing_elixir",
+      "displayName": "Marrow-Cleansing Elixir",
+      "tier": 4,
+      "accentColor": "#10B981",
+      "file": "items/marrow_cleansing_elixir.cvg.json"
     }
   ],
   "props": [

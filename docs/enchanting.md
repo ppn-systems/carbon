@@ -40,20 +40,16 @@ alchemy (Mana Crystal + 2 Slime Jelly → 3), and from the Gatherer's Luck tool 
 counter survives a cleanse. A cleanse or a reroll pays the item's **current** grown cost (`serviceGoldPercent` 100),
 so cleanse-and-retry loops get very expensive. Every action also spends its scroll.
 
-Targets come from the real gold faucet (`Enchant_CostCurve_MeetsGrindTargets`). Gold per hour per tier band is the
-expected gold per normal kill (`loot.json` `goldBase x level^0.6`, 70% drop chance) averaged over the normal monster
-tables covering the tier's reference stage (1 / 8 / 20 / 35 / 55 / 75), at `designTargets.killsPerHour`
-(120). Hours include the cheapest scroll that reaches the tier, at its base price (Minor 80, Greater 700, Ancient 2,500).
-"Perfect" adds 4 rerolls and 2 cleanse + re-enchant cycles at the grown cost.
+Targets come from the real gold faucet (`Enchant_CostCurve_MeetsGrindTargets`, [ADR-081](adr/ADR-081-tier-weapon-wear-band-upgrade-income-and-potential-respec.md)). Gold per hour per tier band (`GameEconomy.EstimateBandKillGoldPerHour`) is the expected gold per normal kill (`loot.json` `goldBase x level^0.6`, 70% drop chance) averaged across the tier's full stage band (`1–7`, `8–19`, `20–34`, `35–54`, `55–74`, `75–100`) at `playerModel.stages` combat cadence. Hours include the cheapest scroll that reaches the tier, at its base price (Minor 80, Greater 700, Ancient 2,500). "Perfect" adds 4 rerolls and 2 cleanse + re-enchant cycles at the grown cost.
 
-| Tier | Level | Gold/h | 1st | 2nd | 3rd | 4th | 5th | First enchant | Full item | Toward perfect |
-| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| 1 | 1 | 126 | 170 | 476 | 1,333 | 3,732 | 10,449 | 2.0 h | 17.6 h (3 lines) | 366 h |
-| 2 | 8 | 540 | 950 | 2,660 | 7,448 | 20,854 | 58,392 | 1.9 h | 20.9 h (3 lines) | 470 h |
-| 3 | 20 | 1,080 | 1,840 | 5,152 | 14,426 | 40,392 | 113,097 | 1.8 h | 20.1 h (3 lines) | 454 h |
-| 4 | 35 | 1,620 | 1,840 | 5,152 | 14,426 | 40,392 | 113,097 | 1.6 h | 39.9 h (4 lines) | 853 h |
-| 5 | 55 | 2,495 | 2,400 | 6,720 | 18,816 | 52,685 | 147,517 | 1.2 h | 33.4 h (4 lines) | 722 h |
-| 6 | 75 | 3,204 | 3,000 | 8,400 | 23,520 | 65,856 | 184,397 | 1.7 h | 34.6 h (4 lines) | 708 h |
+| Tier | Band | Gold/h | 1st | 2nd | 3rd | 4th | 5th | First enchant | Full item | Toward perfect |
+| ---: | :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 1 | 1–7 | 340 | 530 | 1,484 | 4,155 | 11,635 | 32,577 | 1.8 h | 18.8 h (3 lines) | 416 h |
+| 2 | 8–19 | 706 | 1,280 | 3,584 | 10,035 | 28,099 | 78,676 | 1.9 h | 21.4 h (3 lines) | 482 h |
+| 3 | 20–34 | 1,085 | 1,850 | 5,180 | 14,504 | 40,611 | 113,711 | 1.8 h | 20.1 h (3 lines) | 454 h |
+| 4 | 35–54 | 1,627 | 1,850 | 5,180 | 14,504 | 40,611 | 113,711 | 1.6 h | 39.9 h (4 lines) | 854 h |
+| 5 | 55–74 | 2,197 | 2,400 | 6,720 | 18,816 | 52,685 | 147,517 | 1.4 h | 38.0 h (4 lines) | 819 h |
+| 6 | 75–100 | 2,915 | 3,000 | 8,400 | 23,520 | 65,856 | 184,397 | 1.9 h | 38.0 h (4 lines) | 779 h |
 
 Targets: first enchant 1–2 h, full item 20–40 h, perfecting 100+ h. Two deliberate deviations from a simple
 "x3–4 base per tier":

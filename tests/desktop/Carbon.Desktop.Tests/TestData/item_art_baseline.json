@@ -1818,6 +1818,15 @@
       "restAngleDeg": 0.0,
       "worldScale": 0.72,
       "heldVisible": false
+    },
+    {
+      "id": "marrow_cleansing_elixir",
+      "itemId": 370,
+      "gripX": 0.0,
+      "gripY": 0.0,
+      "restAngleDeg": 0.0,
+      "worldScale": 0.75,
+      "heldVisible": false
     }
   ]
 }

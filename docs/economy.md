@@ -35,7 +35,7 @@ Tables in `loot.json` (keyed by `lootTableId`, themed + `generic` tags only) rol
    chance     = ppm × 5 elite | × 40 boss, ×(100 + 25×distanceTier)%, cap 50,000 ppm (5%), 0 if trivial
    ```
    - **Soft pity (`LootPityState`)**: `+1 ppm` per eligible kill after `10,000` dry kills; guaranteed at `30,000`.
-   - **Diamond sinks**: In-place revive ([ADR-031](adr/ADR-031-player-death-state-respawn-and-gold-drop.md)), World chat fee (`1` Diamond per sent line, [ADR-058](adr/ADR-058-chat.md)), Skill Tome Shop (`SkillTomePurchase` `0x2009`), and instant timed skill training completion (`SkillTrainingSpeedup` `0x2008`, [ADR-080](adr/ADR-080-power-potential-progression-and-timed-skill-mastery.md)).
+   - **Diamond sinks**: In-place revive ([ADR-031](adr/ADR-031-player-death-state-respawn-and-gold-drop.md)), World chat fee (`1` Diamond per sent line, [ADR-058](adr/ADR-058-chat.md)), Skill Tome Shop (`scroll_merchant`, including `marrow_cleansing_elixir` at `25` Diamonds via `diamondPrice`, [ADR-081](adr/ADR-081-tier-weapon-wear-band-upgrade-income-and-potential-respec.md)), and instant timed skill training completion (`SkillTrainingOp.SkipWithDiamonds`, [ADR-080](adr/ADR-080-power-potential-progression-and-timed-skill-mastery.md)).
 
 ## 4. Crafting & Smelting (`Carbon.Items.Crafting`)
 
@@ -61,10 +61,10 @@ Instant server-side craft on the world tick (`InventoryService.Craft` → `Craft
 | Sink | Formula / Rule (`economy.json`, `repair.json`) |
 | :--- | :--- |
 | **Vendor spread** | Buy `100%` (`consumablePriceBands`: `100%` L1–14 → `790%` L95–100); sell `floor(25%)` (traders 30–35%). |
-| **Repair** | Blacksmith: `ceil(basePrice × 30% × tier% × rarity% × restored/max)` + materials; player stations cost `0g` + materials ([ADR-028](adr/ADR-028-material-repair-per-item.md)). Zero durability breaks items ([ADR-035](adr/ADR-035-items-break-at-zero-durability.md)). |
+| **Repair** | Blacksmith: `ceil(basePrice × 30% × rarity% × restored/max)`; player stations cost `0g` + `tier%` materials ([ADR-028](adr/ADR-028-material-repair-per-item.md)). Weapon combat wear scales by item tier (`repair.json -> weaponStrikeWearByTier`, [ADR-081](adr/ADR-081-tier-weapon-wear-band-upgrade-income-and-potential-respec.md)). Zero durability breaks items ([ADR-035](adr/ADR-035-items-break-at-zero-durability.md)). |
 | **Station fee** | `(flat + 10% outputs base value) × rarity%` (flat: hand/bench 0, stove 1, forge 2, alchemy 5; `rarity%`: 100/150/250/400/600). |
 | **Forge (`+1..+10`)** | `levelGold × tierMultiplier` + tier ingot + `+7..+10` rare catalyst ([enhancement.md](enhancement.md), [ADR-024](adr/ADR-024-forge-enhancement-outcomes.md)). |
-| **Enchanting** | `baseGoldByTier[tier] × 2.8^n` (cap `×200`, bases `170..3,000`) + scroll ([enchanting.md](enchanting.md), [ADR-052](adr/ADR-052-enchanting.md)). |
+| **Enchanting** | `baseGoldByTier[tier] × 2.8^n` (cap `×200`, bases `530..3,000`) + scroll ([enchanting.md](enchanting.md), [ADR-052](adr/ADR-052-enchanting.md), [ADR-081](adr/ADR-081-tier-weapon-wear-band-upgrade-income-and-potential-respec.md)). |
 | **Guild founding** | `guild.createGold` (`10,000g`) charged once on creation ([ADR-060](adr/ADR-060-friends-guilds.md)). |
 | **Death drop** | `clamp(10% carried gold, 2×level, 30×level)` in 1–5 piles (`120s` owner lock, `300s` despawn); Diamonds never drop ([ADR-031](adr/ADR-031-player-death-state-respawn-and-gold-drop.md)). |
 

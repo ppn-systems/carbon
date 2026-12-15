@@ -1153,6 +1153,10 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
     public ValueTask<WorldMutationOutcome> SubmitEquipSkillAsync(ulong connectionId, byte slotIndex, ushort skillId) =>
         _commands.SubmitAsync(WorldCommandKind.EquipSkillSlot, connectionId, slotIndex, skillId, 0);
 
+    /// <inheritdoc/>
+    public ValueTask<WorldMutationOutcome> SubmitCharacterRespecAsync(ulong connectionId) =>
+        _commands.SubmitAsync(WorldCommandKind.CharacterRespec, connectionId, 0);
+
     /// <summary>
     /// Allocates potential points to an attribute. Synchronous form used by the tick and tests; handlers use
     /// <see cref="SubmitAllocateCharacterPointAsync"/> (ADR-017).
@@ -1195,6 +1199,121 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         finally
         {
             cooldownBuffer.Dispose();
+        }
+    }
+
+    /// <summary>
+    /// Resets all 9 allocated primary attributes to <c>0</c> and refunds 100% of spent Potential (<c>TN</c>) by
+    /// consuming one <c>ResetsAttributes</c> consumable from the backpack (free in Creative Mode; ADR-081).
+    /// Synchronous form used by the tick and tests; handlers use <see cref="SubmitCharacterRespecAsync"/>.
+    /// </summary>
+    public OpStatus TryCharacterRespec(ulong connectionId)
+    {
+        PlayerStatsSnapshot immediateSync = default;
+        PostLockBuffer<CooldownEntry> cooldownBuffer = new(stackalloc CooldownEntry[StackCooldownCap]);
+        bool dispatchImmediate = false;
+        (ushort SlotIndex, ItemSlot Slot) consumedSlotChange = default;
+        bool hasSlotChange = false;
+
+        try
+        {
+            lock (_gate)
+            {
+                if (!_players.TryGetByConnection(connectionId, out PlayerState? state) ||
+                    state.IsDead ||
+                    !_simulation.Entities.IsAlive(state.Entity))
+                {
+                    return OpStatus.Forbidden;
+                }
+
+                if (state.Progression.GetTotalSpentAttributePoints() == 0)
+                {
+                    return OpStatus.Conflict;
+                }
+
+                ushort elixirSlot = ushort.MaxValue;
+                uint elixirItemId = 0U;
+                if (!state.IsCreative)
+                {
+                    int bagLimit = Math.Min(PlayerInventoryLayout.BagLimit, state.Inventory.Capacity);
+                    ushort held = state.Session.SelectedHotbarSlot;
+                    if (held < bagLimit && IsRespecElixirSlot(state.Inventory.GetSlot(held), out uint heldItemId))
+                    {
+                        elixirSlot = held;
+                        elixirItemId = heldItemId;
+                    }
+                    else
+                    {
+                        for (ushort i = 0; i < bagLimit; i++)
+                        {
+                            if (IsRespecElixirSlot(state.Inventory.GetSlot(i), out uint candidateId))
+                            {
+                                elixirSlot = i;
+                                elixirItemId = candidateId;
+                                break;
+                            }
+                        }
+                    }
+
+                    if (elixirSlot == ushort.MaxValue)
+                    {
+                        return OpStatus.NotFound;
+                    }
+                }
+
+                OpStatus resetStatus = _progressionService.TryResetAttributes(state, out _);
+                if (resetStatus != OpStatus.Ok)
+                {
+                    return resetStatus;
+                }
+
+                if (!state.IsCreative)
+                {
+                    _ = state.Inventory.TryConsumeOne(elixirSlot, out ItemSlot updatedSlot);
+                    _codex.RecordItemDiscoveredLocked(state, elixirItemId);
+                    this.MarkCharacterDirtyLocked(state, inventoryChanged: true);
+                    if (_isTickDraining)
+                    {
+                        _outbound.Pending.SlotChanges.Add(new OutboundSlotChange(connectionId, elixirSlot, updatedSlot));
+                    }
+                    else
+                    {
+                        consumedSlotChange = (elixirSlot, updatedSlot);
+                        hasSlotChange = true;
+                    }
+                }
+
+                if (_simulation.Entities.HasTransform(state.Entity))
+                {
+                    Vector2 pos = _simulation.Entities.GetTransform(state.Entity).Position;
+                    this.EnqueueEquipmentBroadcastLocked(state, pos);
+                    _combat.QueueSkillCast(pos, Vector2.UnitX, state.Session.PlayerNetworkId, (byte)SkillCatalog.VitalSurgeId);
+                }
+
+                this.QueueStatsSyncLocked(state, ref immediateSync, ref cooldownBuffer, ref dispatchImmediate);
+            }
+
+            if (hasSlotChange)
+            {
+                Span<(ushort, ItemSlot)> singleSlot = [consumedSlotChange];
+                SendSlotsOutbound(_outboundSink, connectionId, singleSlot);
+            }
+
+            this.DispatchImmediateStatsSync(connectionId, dispatchImmediate, in immediateSync, cooldownBuffer.Items);
+            return OpStatus.Ok;
+        }
+        finally
+        {
+            cooldownBuffer.Dispose();
+        }
+
+        bool IsRespecElixirSlot(in ItemSlot slot, out uint itemId)
+        {
+            itemId = slot.ItemId;
+            return !slot.IsEmpty &&
+                   slot.Quantity > 0 &&
+                   _itemRules.Items.TryGet(slot.ItemId, out ItemArchetype? def) &&
+                   def.ResetsAttributes;
         }
     }
 

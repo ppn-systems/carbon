@@ -129,4 +129,7 @@ internal enum WorldCommandKind : byte
 
     /// <summary>Start, skip with Diamonds, or cancel timed skill training at a Skill Master NPC (ADR-080).</summary>
     SkillTraining = 35,
+
+    /// <summary>Consume one attribute-reset consumable from the backpack and refund 100% of spent Potential (ADR-081).</summary>
+    CharacterRespec = 36,
 }

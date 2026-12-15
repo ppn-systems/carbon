@@ -139,6 +139,7 @@ You start classless with no fixed level cap and no equipment level locks. Every 
 | **Critical** | Special (20 max) | `+1%` Crit Chance, `+3%` Crit Damage |
 | **Agility** | Special (20 max) | `+1%` Attack Speed, `+0.75%` Move Speed, `+2.0` Evasion |
 
+- **100% Potential Respec (`Marrow-Cleansing Elixir`):** Brew at an Alchemy Bench, loot from subterranean Boss Crypts and World Bosses, or acquire at the Diamond Tome Shop to reset all 9 attributes and refund `100%` of spent Potential (`TN`) directly from your hotbar or the Character Sheet `[C]` confirmation modal while keeping Power (`SM`) and learned skills intact.
 - **7-Rank Timed Skill Mastery & Tome Shop:** Train all 15 active and passive skills from Rank 1 to Rank 7 (`Cấp 1–7`) over real time (including offline) at the **Skill Master NPC**, or master them instantly using stackable skill tomes from the Diamond Tome Shop.
 - **Daily Bounties & `[J]` Codex:** Take on 8-tier repeatable daily bounty contracts at settlement bounty boards, and track all 45 monster species (with 3 knowledge tiers & drop tables), 16 biomes, and discovered items in your `[J]` Codex.
 

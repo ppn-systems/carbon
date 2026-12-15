@@ -100,6 +100,25 @@ public sealed partial class MultiplayerSession
         _ = skillRank;
         if (hasArchetype && archetype is { Category: ItemCategory.Consumable })
         {
+            if (archetype.ResetsAttributes)
+            {
+                bool hasAllocatedSteps;
+                lock (_world.Gate)
+                {
+                    hasAllocatedSteps = _local.Progression.GetTotalSpentAttributePoints() > 0;
+                }
+
+                if (!hasAllocatedSteps)
+                {
+                    lock (_world.Gate)
+                    {
+                        _hudNotifications.Add(HudNotice.Warning(GameText.Get("character.respec_nothing_to_reset")));
+                    }
+
+                    return false;
+                }
+            }
+
             if (archetype.UnlocksSkillId > 0)
             {
                 if (skillUnlocked)
@@ -845,6 +864,58 @@ public sealed partial class MultiplayerSession
 
         _ = _commands.SendAllocatePointAsync(kind, targetId, amount);
         return true;
+    }
+
+    /// <inheritdoc/>
+    public bool TryRespecAttributes()
+    {
+        if (!this.IsReady || _connection.Tcp is not { IsConnected: true })
+        {
+            return false;
+        }
+
+        ulong refundedPotential;
+        lock (_world.Gate)
+        {
+            if (_local.Progression.GetTotalSpentAttributePoints() == 0)
+            {
+                _hudNotifications.Add(HudNotice.Warning(GameText.Get("character.respec_nothing_to_reset")));
+                return false;
+            }
+
+            bool isCreative = (_local.Traits & CharacterTraits.CreativeMode) != 0;
+            if (!isCreative && !this.HasBackpackRespecElixirLocked())
+            {
+                _hudNotifications.Add(HudNotice.Warning(GameText.Get("character.respec_need_elixir")));
+                return false;
+            }
+
+            refundedPotential = _progression.Current?.ComputeTotalSpentPotential(_local.Progression) ?? 0UL;
+            _hudNotifications.Add(HudNotice.Info(GameText.Format(
+                "character.respec_sent",
+                new TextArg("tn", Carbon.Desktop.Abstractions.Formatting.PowerNumberFormatter.FormatExact(refundedPotential)))));
+        }
+
+        _ = _commands.SendCharacterRespecAsync();
+        return true;
+    }
+
+    private bool HasBackpackRespecElixirLocked()
+    {
+        int bagLimit = Math.Min(PlayerInventoryLayout.BagLimit, _inventory.Capacity);
+        for (int i = 0; i < bagLimit; i++)
+        {
+            ItemSlot slot = _inventory.GetSlot(i);
+            if (!slot.IsEmpty &&
+                slot.Quantity > 0 &&
+                _items.Rules.Items.TryGet(slot.ItemId, out ItemArchetype? def) &&
+                def is { ResetsAttributes: true })
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /// <inheritdoc/>

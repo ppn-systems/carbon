@@ -356,7 +356,15 @@ internal sealed class WorldModalInputRouter(
         {
             if (input.LeftClickPressed)
             {
-                if (hud.Input.IsCharacterUpgradePopupOpen &&
+                if (hud.Input.IsCharacterRespecPopupOpen &&
+                    hud.Input.TryHitTestCharacterRespecPopup(mouseScreen, session, windowWidth, windowHeight, out bool confirmedRespec))
+                {
+                    if (confirmedRespec)
+                    {
+                        _ = session.TryRespecAttributes();
+                    }
+                }
+                else if (hud.Input.IsCharacterUpgradePopupOpen &&
                     hud.Input.TryHitTestCharacterUpgradePopup(mouseScreen, session, windowWidth, windowHeight, out PrimaryAttributeId popupAttr, out ushort amount))
                 {
                     if (amount > 0)
@@ -366,14 +374,23 @@ internal sealed class WorldModalInputRouter(
                 }
                 else if (!hud.Input.IsPointInActiveModal(mouseScreen, windowWidth, windowHeight))
                 {
+                    hud.Input.CloseCharacterRespecPopup();
                     hud.Input.CloseCharacterUpgradePopup();
                     CloseOrReturnFromPopupTab(hudState);
                 }
                 else if (hud.Input.TryHitTestCharacterBackToInventoryButton(mouseScreen, windowWidth, windowHeight))
                 {
+                    hud.Input.CloseCharacterRespecPopup();
                     hud.Input.CloseCharacterUpgradePopup();
                     hudState.ReturnToInventoryOnClose = false;
                     hudState.ActivePlayerTab = PlayerModalTab.Inventory;
+                }
+                else if (hud.Input.TryHitTestCharacterRespecButton(mouseScreen, windowWidth, windowHeight))
+                {
+                    if (RespecConfirmPopupWidget.HasAllocatedSteps(session))
+                    {
+                        hud.Input.OpenCharacterRespecPopup();
+                    }
                 }
                 else if (hud.Input.TryHandleCharacterScrollbarClick(mouseScreen, windowWidth, windowHeight))
                 {

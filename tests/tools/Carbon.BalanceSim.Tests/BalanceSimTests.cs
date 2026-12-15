@@ -31,16 +31,16 @@ public sealed class BalanceSimTests(ITestOutputHelper output)
         data.Realms.Should().HaveCount(12, "all 12 Dark Fantasy Power Realms (ADR-080) must be modeled");
         data.Realms.Select(r => r.HoursAtReach).Should().BeInAscendingOrder("higher Power Realms require strictly more play time");
         data.Run.GearTiers.Should().OnlyContain(g => g.CompleteLevel > 0 && g.SkippedSlots == 0, "ADR-080 supersedes ADR-056: every gear tier 1..6 completes in order without skips");
-        data.Unresolved.Should().BeEmpty("the shipped config keeps every owner rule outside #285");
+        data.Critical.Should().BeEmpty("ADR-081 resolves #281 and #285: zero critical balance violations remain");
+        data.Unresolved.Should().BeEmpty("no unresolved critical violations exist");
         data.Run.Levels.Sum(l => l.Kills).Should().BeLessThan(200_000, "the CI profile stays a bounded simulation");
     }
 
     [Fact]
-    public void PendingOwnerDecision_CoversOnlyTargetConflicts()
+    public void PendingOwnerDecision_IsEmpty_AfterAdr081Closure()
     {
-        BalanceAnalysis.PendingOwnerDecision.Keys.Should().BeEquivalentTo(
-            ["forge-grind", "enchant-grind"],
-            "ADR-056 was superseded by ADR-080, leaving only #285 formula-gold vs rank-bonus-roll upgrade hour targets");
+        BalanceAnalysis.PendingOwnerDecision.Should().BeEmpty(
+            "ADR-080 superseded ADR-056 and ADR-081 resolved #281/#285, leaving zero pending owner decisions");
     }
 
     [Fact]

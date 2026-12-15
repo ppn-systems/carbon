@@ -474,7 +474,7 @@
     },
     {
       "id": "scroll_merchant",
-      "slots": 15,
+      "slots": 16,
       "buyRatioPercent": 0,
       "priceVariancePercent": 0,
       "restockMinutes": 30,
@@ -580,6 +580,13 @@
           "weight": 5,
           "min": 5,
           "max": 25
+        },
+        {
+          "item": "marrow_cleansing_elixir",
+          "weight": 5,
+          "min": 2,
+          "max": 4,
+          "diamondPrice": 25
         }
       ],
       "currency": "diamond",

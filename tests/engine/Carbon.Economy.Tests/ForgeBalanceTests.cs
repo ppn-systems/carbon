@@ -5,7 +5,6 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using Carbon.Contracts.Common;
-using Carbon.Economy.Loot;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
@@ -24,8 +23,6 @@ namespace Carbon.Economy.Tests;
 /// </summary>
 public sealed class ForgeBalanceTests(ITestOutputHelper output)
 {
-    // The character level a tier's gear is used at (prompt #15: 1 / 8 / 20 / 35 / 55 / 75), as in the enchanting test.
-    private static readonly int[] s_tierLevel = [1, 8, 20, 35, 55, 75];
     private static readonly string[] s_ingots = ["copper_ingot", "iron_ingot", "steel_ingot", "silverthorn_ingot", "emberite_ingot", "starfall_ingot"];
     private static readonly string[] s_catalysts = ["wolf_fang", "stone_core", "rough_gem", "matriarch_gland", "rootwarden_heart", "tempest_plume"];
     private static readonly GameEconomy s_economy = GameEconomy.LoadFromDirectory(Path.Combine(AppContext.BaseDirectory, "config"));
@@ -149,20 +146,22 @@ public sealed class ForgeBalanceTests(ITestOutputHelper output)
         ItemSlot cleaver = Sword("demon_cleaver");
         ItemEnhancementPolicy.TryGetStep(Rules, in copper, out EnhancementStep? cheap).Should().BeTrue();
         ItemEnhancementPolicy.TryGetStep(Rules, in cleaver, out EnhancementStep? dear).Should().BeTrue();
-        dear!.Gold.Should().Be(cheap!.Gold * 320, "tier 4 multiplies the gold fee by 320");
+        dear!.Gold.Should().Be(cheap!.Gold * 40, "tier 4 (x320) multiplies tier 1 (x8) gold fee by 40 (ADR-081)");
     }
 
     [Fact]
     public void ForgeCost_HoursToPlusTen_MeetsGrindTargets()
     {
-        int killsPerHour = s_economy.Config.DesignTargets.KillsPerHour;
         double[] hours = new double[Table.TierCount];
         for (int tier = 1; tier <= Table.TierCount; tier++)
         {
-            double goldPerHour = GoldPerHour(s_tierLevel[tier - 1], killsPerHour);
+            int minLevel = GearGrindModel.TierLevels[tier - 1];
+            int maxLevel = tier < Table.TierCount ? GearGrindModel.TierLevels[tier] - 1 : s_economy.Config.MaxLevel;
+            double goldPerHour = s_economy.EstimateBandKillGoldPerHour(minLevel, maxLevel);
+            goldPerHour.Should().BePositive($"band {minLevel}..{maxLevel} drops kill gold");
             (double gold, string plan) = ExpectedGoldToPlusTen(tier);
             hours[tier - 1] = gold / goldPerHour;
-            output.WriteLine($"tier {tier}: {gold:N0} gold expected (scrolls {plan}) at {goldPerHour:N0} g/h (level {s_tierLevel[tier - 1]}) = {hours[tier - 1]:0.0} h");
+            output.WriteLine($"tier {tier}: {gold:N0} gold expected (scrolls {plan}) at {goldPerHour:N0} g/h (stages {minLevel}..{maxLevel}) = {hours[tier - 1]:0.0} h");
         }
 
         for (int tier = 1; tier <= Table.TierCount; tier++)
@@ -263,16 +262,6 @@ public sealed class ForgeBalanceTests(ITestOutputHelper output)
         }
 
         return 0.0;
-    }
-
-    // Gold income at `level`: expected gold per normal kill averaged over the monster tables covering it (as #16).
-    private static double GoldPerHour(int level, int killsPerHour)
-    {
-        double[] perKill = [.. s_economy.Loot.All.ToArray()
-            .Where(t => t.Kind == LootSourceKind.Monster && !t.IsElite && !t.IsBoss && t.MinLevel <= level && level <= t.MaxLevel && t.GetGoldMean(level) > 0)
-            .Select(t => t.ExpectedGoldPerKill(new LootContext(level, level)))];
-        perKill.Should().NotBeEmpty($"some monsters drop gold at level {level}");
-        return perKill.Average() * killsPerHour;
     }
 
     private static IEnumerable<(string Slot, ItemArchetype[] Gear, Func<ItemArchetype, float> Stat)> Ladders()

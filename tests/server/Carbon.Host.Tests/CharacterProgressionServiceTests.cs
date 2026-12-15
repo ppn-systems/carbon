@@ -109,14 +109,38 @@ public sealed class CharacterProgressionServiceTests
     }
 
     [Fact]
-    public void TryResetAttributes_IsRetiredUnderAdr080_ReturnsInvalidWithoutRefunding()
+    public void TryResetAttributes_WithoutAllocatedSteps_ReturnsConflict()
     {
         Fixture f = new(potential: 10_000UL);
+
+        f.Service.TryResetAttributes(f.Player, out ulong refunded).Should().Be(OpStatus.Conflict);
+        refunded.Should().Be(0UL);
+        f.Player.Potential.Should().Be(10_000UL);
+        f.Dirty.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void TryResetAttributes_Refunds100PercentPotentialClampsVitalsAndPreservesPowerAndSkills()
+    {
+        Fixture f = new(power: 50_000UL, potential: 50_000UL);
+        f.Service.TryAllocateAttribute(f.Player, PrimaryAttributeId.MaxHealth, 10).Should().Be(OpStatus.Ok);
+        f.Service.TryAllocateAttribute(f.Player, PrimaryAttributeId.MaxMana, 8).Should().Be(OpStatus.Ok);
         f.Service.TryAllocateAttribute(f.Player, PrimaryAttributeId.Attack, 5).Should().Be(OpStatus.Ok);
+        f.Player.Progression.SetSkillRank(1, 3);
+        f.Player.Progression.SetEquippedSkill(0, 1);
+        f.Simulation.Entities.SetHealth(f.Player.Entity, new HealthComponent(f.Player.Stats.MaxHealth, f.Player.Stats.MaxHealth));
+        f.Player.CurrentMana = f.Player.Stats.MaxMana;
 
-        f.Service.TryResetAttributes(f.Player).Should().Be(OpStatus.Invalid);
+        f.Service.TryResetAttributes(f.Player, out ulong refunded).Should().Be(OpStatus.Ok);
 
-        f.Player.Progression.GetTotalSpentAttributePoints().Should().Be(5);
+        f.Player.Potential.Should().Be(50_000UL, "100% of spent TN across all attributes is refunded");
+        refunded.Should().BeGreaterThan(0UL);
+        f.Player.Power.Should().Be(50_000UL, "Power (SM) and Power Realm are preserved");
+        f.Player.Progression.GetTotalSpentAttributePoints().Should().Be(0);
+        f.Player.Progression.GetSkillRank(1).Should().Be(3, "learned skill ranks are preserved");
+        f.Player.Progression.GetEquippedSkill(0).Should().Be(1, "equipped skill bar slots are preserved");
+        f.Simulation.Entities.GetHealth(f.Player.Entity).Current.Should().Be(f.Player.Stats.MaxHealth, "current HP clamps to base+gear MaxHealth");
+        f.Player.CurrentMana.Should().Be(f.Player.Stats.MaxMana, "current MP clamps to base+gear MaxMana");
         f.WalletSyncs.Should().BeEmpty();
     }
 

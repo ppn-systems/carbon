@@ -98,6 +98,56 @@ public sealed class PowerRealmHudTests
     }
 
     [Fact]
+    public async Task CharacterSheetModalWidget_RespecButtonAndConfirmPopup_ComputesExactRefundAndConfirmsWhenEligible()
+    {
+        Carbon.Progression.Config.ProgressionConfig cfg = Carbon.Progression.Config.ProgressionConfig.LoadShippedDefaults();
+        byte[] progBytes = await File.ReadAllBytesAsync(RepositoryPaths.ConfigFile("progression.json")).ConfigureAwait(true);
+        SyncedProgressionConfig synced = new();
+        synced.Apply(new ConfigCatalog(1, [new ConfigCatalogEntry("progression", ConfigContentHash.Compute(progBytes), 1, progBytes)])).Should().BeTrue();
+
+        SubstituteWorldSession world = new();
+        await using System.Runtime.CompilerServices.ConfiguredAsyncDisposable scope = world.ConfigureAwait(true);
+        world.Inner.Progression.Returns(synced);
+        world.Inner.GetAttributePoints(PrimaryAttributeId.Attack).Returns(4U);
+        world.Inner.GetAttributePoints(PrimaryAttributeId.MaxHealth).Returns(6U);
+        world.Inner.IsLocalPlayerCreative.Returns(false);
+
+        ulong expectedRefund =
+            cfg.GetAttributeCost(PrimaryAttributeId.Attack).ComputeBatchCost(0U, 4U) +
+            cfg.GetAttributeCost(PrimaryAttributeId.MaxHealth).ComputeBatchCost(0U, 6U);
+        RespecConfirmPopupWidget.ComputeRefundPotential(world, cfg).Should().Be(expectedRefund);
+
+        CharacterSheetModalWidget sheet = new();
+        PlayerModalLayout layout = PlayerModalTabs.ComputeCompactLayout(1280, 720);
+        RectangleF respecBtn = CharacterSheetModalWidget.GetRespecButtonRectForTesting(in layout);
+        sheet.TryHitTestRespecButton(CenterOf(respecBtn), 1280, 720).Should().BeTrue();
+
+        sheet.OpenRespecPopup();
+        sheet.IsRespecPopupOpen.Should().BeTrue();
+
+        RectangleF popupRect = RespecConfirmPopupWidget.GetPopupRect(in layout);
+        RectangleF confirmBtn = RespecConfirmPopupWidget.GetConfirmButtonRect(in popupRect, layout.Scale);
+        RectangleF cancelBtn = RespecConfirmPopupWidget.GetCancelButtonRect(in popupRect, layout.Scale);
+
+        // Without elixir in Survival mode, clicking Confirm stays open and does not confirm.
+        sheet.TryHitTestRespecPopup(CenterOf(confirmBtn), world, 1280, 720, out bool confirmedWithoutItem).Should().BeTrue();
+        confirmedWithoutItem.Should().BeFalse();
+        sheet.IsRespecPopupOpen.Should().BeTrue();
+
+        // In Creative mode (or when owning an elixir), clicking Confirm closes and confirms.
+        world.Inner.IsLocalPlayerCreative.Returns(true);
+        sheet.TryHitTestRespecPopup(CenterOf(confirmBtn), world, 1280, 720, out bool confirmedCreative).Should().BeTrue();
+        confirmedCreative.Should().BeTrue();
+        sheet.IsRespecPopupOpen.Should().BeFalse();
+
+        // Cancel button dismisses without confirming.
+        sheet.OpenRespecPopup();
+        sheet.TryHitTestRespecPopup(CenterOf(cancelBtn), world, 1280, 720, out bool cancelled).Should().BeTrue();
+        cancelled.Should().BeFalse();
+        sheet.IsRespecPopupOpen.Should().BeFalse();
+    }
+
+    [Fact]
     public void UiSettings_ShowRealmTitles_RoundTripsThroughStore()
     {
         string tempPath = Path.Combine(Path.GetTempPath(), $"carbon-realm-settings-{System.Guid.NewGuid():N}.ini");

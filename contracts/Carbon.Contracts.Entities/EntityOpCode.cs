@@ -37,6 +37,9 @@ public static class EntityOpCode
     /// <summary>Client request to start, skip with diamonds, or cancel timed skill training at a Skill Master NPC (ADR-080).</summary>
     public const ushort SkillTrainingRequest = 0x1209;
 
+    /// <summary>Client request to consume one attribute-reset elixir from the backpack and refund 100% of spent Potential (ADR-081).</summary>
+    public const ushort CharacterRespecRequest = 0x120A;
+
     // ── S2C: Server → Client push (0x1230–0x12FF) ───────────────────────────
 
     /// <summary>Notifies a client that an entity entered its Area of Interest.</summary>

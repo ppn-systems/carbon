@@ -185,6 +185,8 @@ public sealed class RepairTableTests
     [InlineData("\"criticalPercent\": 10", "\"criticalPercent\": 0", "a break needs a warning share above 0")]
     [InlineData("{ \"item\": \"leather\", \"qty\": 2 }", "{ \"item\": \"iron_sword\", \"qty\": 2 }", "a material cannot itself have durability")]
     [InlineData("\"stationTier\": 3,\n      \"materials\": [ { \"item\": \"mana_crystal\"", "\"stationTier\": 4,\n      \"materials\": [ { \"item\": \"mana_crystal\"", "a family needs a tier some station provides")]
+    [InlineData("\"weaponStrikeWearByTier\": [1.5, 0.3, 0.12, 0.05, 0.05, 0.01, 0.01]", "\"weaponStrikeWearByTier\": [1.5, 0, 0.12, 0.05, 0.05, 0.01, 0.01]", "weapon strike wear must be positive")]
+    [InlineData("\"toolCombatStrikeWear\": 2.2", "\"toolCombatStrikeWear\": 0", "tool combat strike wear must be positive")]
     public void LoadFromJson_InvalidDocument_IsRejected(string find, string replace, string because)
     {
         ArgumentNullException.ThrowIfNull(find);
@@ -211,5 +213,19 @@ public sealed class RepairTableTests
         Table.WarningCriticalPercent.Should().Be(10);
 
         Table.GetDurabilityBand(durability, max).Should().Be(expected, "repair.json → durabilityWarning is 25 % / 10 % (ADR-035)");
+    }
+
+    [Fact]
+    public void GetCombatStrikeWear_ShippedTable_ScalesByWeaponTierAndClampsTools()
+    {
+        Table.GetCombatStrikeWear(Definitions.ItemCategory.Weapon, 0).Should().BeApproximately(1.5f, 1e-6f);
+        Table.GetCombatStrikeWear(Definitions.ItemCategory.Weapon, 1).Should().BeApproximately(0.3f, 1e-6f);
+        Table.GetCombatStrikeWear(Definitions.ItemCategory.Weapon, 2).Should().BeApproximately(0.12f, 1e-6f);
+        Table.GetCombatStrikeWear(Definitions.ItemCategory.Weapon, 3).Should().BeApproximately(0.05f, 1e-6f);
+        Table.GetCombatStrikeWear(Definitions.ItemCategory.Weapon, 4).Should().BeApproximately(0.05f, 1e-6f);
+        Table.GetCombatStrikeWear(Definitions.ItemCategory.Weapon, 5).Should().BeApproximately(0.01f, 1e-6f);
+        Table.GetCombatStrikeWear(Definitions.ItemCategory.Weapon, 6).Should().BeApproximately(0.01f, 1e-6f);
+        Table.GetCombatStrikeWear(Definitions.ItemCategory.Weapon, 99).Should().BeApproximately(0.01f, 1e-6f, "tiers above the table clamp to the highest defined tier");
+        Table.GetCombatStrikeWear(Definitions.ItemCategory.Tool, 3).Should().BeApproximately(2.2f, 1e-6f);
     }
 }

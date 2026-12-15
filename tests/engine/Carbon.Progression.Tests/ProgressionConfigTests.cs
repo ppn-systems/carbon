@@ -413,6 +413,24 @@ public sealed class ProgressionConfigTests
         gear.Defense.Should().BeApproximately(rules.GetArmorDefense(StarterGameCatalog.IronHelmet), 1e-3f, "slots 40..41 (accessories) add their item stats");
     }
 
+    [Fact]
+    public void ComputeTotalSpentPotential_SumsExactEscalatingStepCostsAcrossAllNineAttributes()
+    {
+        CharacterProgressionState state = new();
+        s_config.ComputeTotalSpentPotential(state).Should().Be(0UL);
+
+        state.SetAttribute(PrimaryAttributeId.MaxHealth, 5);
+        state.SetAttribute(PrimaryAttributeId.Attack, 3);
+        state.SetAttribute(PrimaryAttributeId.Critical, 2);
+
+        ulong expected =
+            s_config.GetAttributeCost(PrimaryAttributeId.MaxHealth).ComputeBatchCost(0U, 5U) +
+            s_config.GetAttributeCost(PrimaryAttributeId.Attack).ComputeBatchCost(0U, 3U) +
+            s_config.GetAttributeCost(PrimaryAttributeId.Critical).ComputeBatchCost(0U, 2U);
+
+        s_config.ComputeTotalSpentPotential(state).Should().Be(expected);
+    }
+
     [Theory]
     [InlineData("\"maxLevel\": 99", "\"maxLevel\": 1")]
     [InlineData("{ \"level\": 5, \"xp\": 1700 }", "{ \"level\": 5, \"xp\": 300 }")]

@@ -5026,6 +5026,38 @@
           "qty": 1
         }
       ]
+    },
+    {
+      "id": 192,
+      "code": "refine_marrow_cleansing_elixir",
+      "station": "alchemy",
+      "unlockLevel": 35,
+      "skill": "alchemy",
+      "skillLevel": 5,
+      "ingredients": [
+        {
+          "item": "demon_ember",
+          "qty": 2
+        },
+        {
+          "item": "rough_gem",
+          "qty": 2
+        },
+        {
+          "item": "gold_ingot",
+          "qty": 4
+        },
+        {
+          "item": "ectoplasm",
+          "qty": 16
+        }
+      ],
+      "outputs": [
+        {
+          "item": "marrow_cleansing_elixir",
+          "qty": 1
+        }
+      ]
     }
   ],
   "fuels": [

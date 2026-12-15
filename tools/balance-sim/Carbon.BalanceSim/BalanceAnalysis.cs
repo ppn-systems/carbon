@@ -25,13 +25,10 @@ internal static class BalanceAnalysis
 {
     /// <summary>
     /// Critical rules whose fix needs an owner decision because two owner targets contradict each other, with the record
-    /// that holds the decision. ADR-056 was superseded by ADR-080, so <c>gear-missed</c> and <c>tier-skip</c> are live CI guards.
+    /// that holds the decision. Empty after ADR-080 (superseding ADR-056) and ADR-081 (closing #281 and #285): every critical
+    /// rule is an active zero-exception CI guard.
     /// </summary>
-    public static readonly IReadOnlyDictionary<string, string> PendingOwnerDecision = new Dictionary<string, string>(StringComparer.Ordinal)
-    {
-        ["forge-grind"] = "#285",
-        ["enchant-grind"] = "#285",
-    };
+    public static readonly IReadOnlyDictionary<string, string> PendingOwnerDecision = new Dictionary<string, string>(StringComparer.Ordinal);
 
     /// <summary>A legal build killing a same-stage boss faster than this is overpowered.</summary>
     public const double MinBossKillSeconds = 60d;

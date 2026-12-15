@@ -150,6 +150,9 @@ public interface IGameplayController
     /// <summary>Allocates potential points to an attribute (ADR-080).</summary>
     bool TryAllocateCharacterPoint(PointAllocationKind kind, ushort targetId, ushort amount = 1);
 
+    /// <summary>Consumes one attribute-reset elixir from the backpack and refunds 100% of spent Potential (ADR-081).</summary>
+    bool TryRespecAttributes() => false;
+
     /// <summary>Starts, skips with Diamonds, or cancels timed skill training at a Skill Master NPC (ADR-080).</summary>
     bool TrySkillTraining(ulong npcNetworkId, ushort skillId, SkillTrainingOp operation) => false;
 

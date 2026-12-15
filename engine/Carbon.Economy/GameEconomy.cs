@@ -6,6 +6,7 @@ using System.IO;
 using System.Text;
 using Carbon.Configuration.Catalog;
 using Carbon.Economy.Config;
+using Carbon.Economy.Config.Modeling;
 using Carbon.Economy.Crafting;
 using Carbon.Economy.Loot;
 using Carbon.Economy.Trading;
@@ -87,6 +88,62 @@ public sealed class GameEconomy
 
     /// <summary>Gets the crafting checkout (station fees).</summary>
     public CraftingCheckout Checkout { get; }
+
+    /// <summary>
+    /// Estimates the expected normal-monster kill gold per hour averaged across <c>[<paramref name="minLevel"/>, <paramref name="maxLevel"/>]</c>,
+    /// deriving per-level kill cadence from <see cref="EconomyConfig.PlayerModel"/> stage strike counts (<c>2700 / ((strikesPerKill * 0.5) + 18)</c>)
+    /// or falling back to <see cref="DesignTargets.KillsPerHour"/> when no stage covers the level (ADR-081).
+    /// </summary>
+    /// <param name="minLevel">Inclusive lowest monster stage in the band.</param>
+    /// <param name="maxLevel">Inclusive highest monster stage in the band.</param>
+    /// <returns>Expected normal-monster kill gold per hour across the band.</returns>
+    public double EstimateBandKillGoldPerHour(int minLevel, int maxLevel)
+    {
+        int low = Math.Clamp(minLevel, 1, this.Config.MaxLevel);
+        int high = Math.Clamp(Math.Max(minLevel, maxLevel), low, this.Config.MaxLevel);
+        double totalGoldPerHour = 0d;
+        int sampledLevels = 0;
+
+        for (int level = low; level <= high; level++)
+        {
+            double tableGoldSum = 0d;
+            int tableCount = 0;
+            LootContext context = new(level, level);
+            foreach (LootTable table in this.Loot.All)
+            {
+                if (table.Kind == LootSourceKind.Monster &&
+                    !table.IsElite &&
+                    !table.IsBoss &&
+                    table.MinLevel <= level &&
+                    level <= table.MaxLevel &&
+                    table.GetGoldMean(level) > 0)
+                {
+                    tableGoldSum += table.ExpectedGoldPerKill(in context);
+                    tableCount++;
+                }
+            }
+
+            if (tableCount == 0)
+            {
+                continue;
+            }
+
+            double killsPerHour = this.Config.DesignTargets.KillsPerHour;
+            foreach (PlayerStage stage in this.Config.PlayerModel.Stages)
+            {
+                if (stage.MinLevel <= level && level <= stage.MaxLevel)
+                {
+                    killsPerHour = 2700d / ((stage.StrikesPerKill * 0.5d) + 18d);
+                    break;
+                }
+            }
+
+            totalGoldPerHour += tableGoldSum / tableCount * killsPerHour;
+            sampledLevels++;
+        }
+
+        return sampledLevels > 0 ? totalGoldPerHour / sampledLevels : 0d;
+    }
 
     /// <summary>
     /// Builds the economy from the four JSON documents, with the build-time copies of the shipped <c>enhancement.json</c>

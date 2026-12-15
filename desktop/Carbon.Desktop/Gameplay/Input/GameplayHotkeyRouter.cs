@@ -88,6 +88,13 @@ internal sealed class GameplayHotkeyRouter
                 _hud.Input.ConfirmWorldMapPinName();
             }
             else if (_state.ShowPlayerModal &&
+                     _state.ActivePlayerTab == PlayerModalTab.Character &&
+                     (_hud.Input.IsCharacterRespecPopupOpen || _hud.Input.IsCharacterUpgradePopupOpen))
+            {
+                _hud.Input.CloseCharacterRespecPopup();
+                _hud.Input.CloseCharacterUpgradePopup();
+            }
+            else if (_state.ShowPlayerModal &&
                      (_state.ActivePlayerTab is PlayerModalTab.Character or PlayerModalTab.Skills) &&
                      _state.ReturnToInventoryOnClose)
             {
