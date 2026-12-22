@@ -16,6 +16,9 @@
     </ItemGroup>
 
     <ItemGroup>
+        <PackageReference Include="Silk.NET.Input" />
+        <PackageReference Include="Silk.NET.Windowing" />
+        <PackageReference Include="StbImageSharp" />
         <ProjectReference Include="..\..\contracts\Carbon.Contracts.Entities\Carbon.Contracts.Entities.csproj" />
         <ProjectReference Include="..\..\contracts\Carbon.Contracts.Identity\Carbon.Contracts.Identity.csproj" />
         <ProjectReference Include="..\..\engine\Carbon.Items\Carbon.Items.csproj" />
