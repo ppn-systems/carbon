@@ -78,7 +78,8 @@ public sealed partial class MultiplayerSession
         StructureCatalog structures = _structures.Current ?? throw new InvalidOperationException("structures.json has not been synced from the server yet.");
         bool isProcedural =
             !string.Equals(generatorKind, Carbon.Maps.Generators.WorldGeneratorFactory.SkyhavenKind, StringComparison.OrdinalIgnoreCase) &&
-            !string.Equals(generatorKind, Carbon.Maps.Generators.WorldGeneratorFactory.CavernKind, StringComparison.OrdinalIgnoreCase);
+            !string.Equals(generatorKind, Carbon.Maps.Generators.WorldGeneratorFactory.CavernKind, StringComparison.OrdinalIgnoreCase) &&
+            !string.Equals(generatorKind, Carbon.Maps.Generators.WorldGeneratorFactory.WarfieldKind, StringComparison.OrdinalIgnoreCase);
 
         if (isProcedural &&
             MathF.Abs(frequency - Carbon.Maps.Generators.ProceduralWorldGenerator.DefaultFrequency) < 1e-7f &&
