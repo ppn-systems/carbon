@@ -42,4 +42,7 @@ public interface IPlayerStateSink
 
     /// <summary>Tells a player the state of their own cast (ADR-083); <paramref name="itemId"/> is set only for a caught fish.</summary>
     void SendFishingStatus(ulong connectionId, FishingPhase phase, int tileX, int tileY, uint itemId);
+
+    /// <summary>Warns a player that lightning is about to strike a spot they can see (ADR-091).</summary>
+    void SendLightningWarning(ulong connectionId, float x, float y, ulong strikeTick);
 }
