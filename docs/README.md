@@ -20,6 +20,7 @@ Active design specifications, architecture decision records, balance reports, an
 - [chat.md](chat.md) — Always-on chat panel, channels, Diamond World fee, rate-limit mutes, and `ISystemNoticeService` ([ADR-058](adr/ADR-058-chat.md)).
 - [social.md](social.md) — Social & Guild Hub (`[O]`), Friends, Guild ranks, Guild Directory, and presence metadata ([ADR-060](adr/ADR-060-friends-guilds.md), [ADR-066](adr/ADR-066-social-hub-guild-directory-and-presence-metadata.md)).
 - [trade.md](trade.md) — Atomic face-to-face player-to-player item and gold trading ([ADR-059](adr/ADR-059-p2p-trade.md)).
+- [duels.md](duels.md) — Consensual duels that cost the loser nothing ([ADR-084](adr/ADR-084-consensual-duels.md)).
 
 ## Client, Art, Balance & Modding
 

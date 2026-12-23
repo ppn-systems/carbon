@@ -6,6 +6,7 @@ using Carbon.Configuration.Modding.Assets;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Construction;
+using Carbon.Desktop.Abstractions.World.Duels;
 using Carbon.Desktop.Abstractions.World.PlayerTrade;
 using Carbon.Desktop.Abstractions.World.Smelting;
 using Carbon.Desktop.Abstractions.World.Storage;
@@ -246,6 +247,9 @@ public sealed class HudUiState
 
     /// <summary>Gets or sets the trade request shown above the minimap, or <see langword="null"/> (ADR-059).</summary>
     public PlayerTradeInviteView? TradeInvite { get; set; }
+
+    /// <summary>Gets or sets the duel shown above the minimap, or <see langword="null"/> (ADR-084).</summary>
+    public DuelView? Duel { get; set; }
 
     /// <summary>Focuses <paramref name="networkId"/> in <see cref="PlayerTargets"/>, adding it (and dropping the oldest) when new.</summary>
     /// <param name="networkId">The player's network id.</param>

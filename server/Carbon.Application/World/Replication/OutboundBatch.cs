@@ -54,7 +54,10 @@ internal sealed class OutboundBatch
     /// <summary>Gets the chest windows to update (ADR-072).</summary>
     public List<OutboundChestStatus> ChestStatuses { get; } = new(8);
 
-    /// <summary>Gets the trade requests to deliver (ADR-059).</summary>
+    /// <summary>Queued duel statuses.</summary>
+    public List<OutboundDuelStatus> DuelStatuses { get; } = new(8);
+
+    /// <summary>Queued trade invites.</summary>
     public List<OutboundPlayerTradeInvite> PlayerTradeInvites { get; } = new(4);
 
     /// <summary>Gets the trade windows to update (ADR-059).</summary>
@@ -106,6 +109,7 @@ internal sealed class OutboundBatch
         this.SlotChanges.Clear();
         this.FurnaceStatuses.Clear();
         this.ChestStatuses.Clear();
+        this.DuelStatuses.Clear();
         this.PlayerTradeInvites.Clear();
         this.PlayerTradeStatuses.Clear();
         this.DurabilityAlerts.Clear();

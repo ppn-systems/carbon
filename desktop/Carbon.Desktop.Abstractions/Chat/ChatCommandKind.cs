@@ -40,4 +40,7 @@ public enum ChatCommandKind : byte
 
     /// <summary>Execute an authoritative server slash command (<c>0x5006</c>, ADR-065).</summary>
     ServerCommand = 11,
+
+    /// <summary>Challenge a nearby player to a duel (<c>/duel</c>, ADR-084).</summary>
+    Duel = 12,
 }

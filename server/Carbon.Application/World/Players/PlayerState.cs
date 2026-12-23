@@ -46,6 +46,9 @@ internal sealed class PlayerState(
     /// <summary>Gets or sets the last tick this player took or dealt combat damage (gates out-of-combat regeneration).</summary>
     public ulong LastCombatDamageTick { get; set; }
 
+    /// <summary>Gets or sets this player's side of a duel in countdown or fight; <see langword="null"/> otherwise (ADR-084).</summary>
+    public Duels.DuelFighter? Duel { get; set; }
+
     /// <summary>Gets or sets the earliest tick at which a subterranean floor trap may next trigger on this player (ADR-077).</summary>
     public long NextTrapTriggerTick { get; set; }
 

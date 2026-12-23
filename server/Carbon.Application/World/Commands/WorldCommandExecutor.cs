@@ -37,7 +37,8 @@ internal sealed class WorldCommandExecutor
     /// </summary>
     public WorldMutationOutcome Execute(WorldCommand command) =>
         (command.Kind != WorldCommandKind.Respawn && _handlers.IsPlayerDead(command.ConnectionId)) ||
-        (IsBagCommand(command.Kind) && _handlers.IsBagFrozen(command.ConnectionId))
+        (IsBagCommand(command.Kind) && _handlers.IsBagFrozen(command.ConnectionId)) ||
+        (command.Kind is WorldCommandKind.HarvestProp or WorldCommandKind.CharacterRespec && _handlers.IsDueling(command.ConnectionId))
             ? new WorldMutationOutcome(OpStatus.Forbidden, 0)
             : this.Run(command);
 
@@ -103,6 +104,8 @@ internal sealed class WorldCommandExecutor
         // Player-to-player trade runs on PlayerTradeService's own queue (ADR-059).
         WorldCommandKind.PlayerTradeRequest or WorldCommandKind.PlayerTradeRespond or WorldCommandKind.PlayerTradeOffer or
         WorldCommandKind.PlayerTradeCommand => new WorldMutationOutcome(OpStatus.Invalid, 0),
+        // Duels run on DuelService's own queue (ADR-084).
+        WorldCommandKind.DuelCommand => new WorldMutationOutcome(OpStatus.Invalid, 0),
         _ => new WorldMutationOutcome(OpStatus.Invalid, 0),
     };
 }

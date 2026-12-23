@@ -132,4 +132,7 @@ internal enum WorldCommandKind : byte
 
     /// <summary>Consume one attribute-reset consumable from the backpack and refund 100% of spent Potential (ADR-081).</summary>
     CharacterRespec = 36,
+
+    /// <summary>Invite, accept, decline or forfeit a duel: TileX/TileY the target's network id, Arg0 the action (ADR-084; DuelService queue).</summary>
+    DuelCommand = 72,
 }

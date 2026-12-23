@@ -182,6 +182,18 @@ public sealed partial class AuthoritativeWorld
                 _players.TryGetByEntity(_simulation, kill.Victim, out PlayerState? state) &&
                 _simulation.Entities.HasTransform(state.Entity))
             {
+                // ADR-084 D4: in a duel nobody dies; the fighter loses it. A duel that just restored them leaves them alive.
+                if (state.Duel is not null)
+                {
+                    _duels.DefeatLocked(state);
+                    continue;
+                }
+
+                if (_simulation.Entities.GetHealth(state.Entity).Current > 0f)
+                {
+                    continue;
+                }
+
                 // Starvation (health is already 0) enters the same dead state as a monster kill (ADR-031).
                 Vector2 deathPos = _simulation.Entities.GetTransform(state.Entity).Position;
                 this.KillPlayerLocked(state, 0UL, deathPos, DeathCause.Starvation);

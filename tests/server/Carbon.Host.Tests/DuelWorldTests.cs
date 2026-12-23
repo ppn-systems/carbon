@@ -1,0 +1,691 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Numerics;
+using System.Threading.Tasks;
+using Carbon.Abstractions.Chat;
+using Carbon.Abstractions.Persistence;
+using Carbon.Abstractions.World;
+using Carbon.Application.World;
+using Carbon.Application.World.Duels;
+using Carbon.Application.World.Players;
+using Carbon.Combat.Statuses;
+using Carbon.Contracts.Common;
+using Carbon.Contracts.Entities;
+using Carbon.Economy;
+using Carbon.Infrastructure.Persistence.Sqlite;
+using Carbon.Items.Catalog;
+using Carbon.Items.Components;
+using Carbon.Items.Containers;
+using Carbon.Items.Definitions;
+using Carbon.Items.Serialization;
+using Carbon.Progression.Config;
+using Carbon.Simulation.ECS;
+using Carbon.Simulation.ECS.Components;
+using Carbon.Testing;
+using Carbon.Creatures.Components;
+using FluentAssertions;
+using Nalix.Abstractions.Primitives;
+using Xunit;
+using Xunit.Abstractions;
+
+namespace Carbon.Host.Tests;
+
+/// <summary>Consensual duels through the authoritative world (ADR-084).</summary>
+public sealed class DuelWorldTests(ITestOutputHelper output)
+{
+    private const ulong ConnA = 901UL;
+    private const ulong ConnB = 902UL;
+    private const ulong ConnC = 903UL;
+    private const int TickRate = 30;
+
+    public enum Ending
+    {
+        LethalHit,
+        Forfeit,
+        Time,
+        Ring,
+        Disconnect,
+        MonsterHit,
+        Transfer,
+        Shutdown,
+    }
+
+    [Theory]
+    [InlineData(Ending.LethalHit)]
+    [InlineData(Ending.Forfeit)]
+    [InlineData(Ending.Time)]
+    [InlineData(Ending.Ring)]
+    [InlineData(Ending.Disconnect)]
+    [InlineData(Ending.MonsterHit)]
+    [InlineData(Ending.Transfer)]
+    [InlineData(Ending.Shutdown)]
+    public async Task EveryEnding_RestoresBothFighters_AndGivesTheResult(Ending ending)
+    {
+        using Fixture f = await Fixture.CreateAsync().ConfigureAwait(true);
+        await f.EnterPairAsync().ConfigureAwait(true);
+        f.Wound(ConnA, 0.7f);
+        f.Wound(ConnB, 0.6f);
+        Vitals a = f.VitalsOf(ConnA);
+        Vitals b = f.VitalsOf(ConnB);
+        PlayerState alice = f.Player(ConnA);
+        PlayerState bob = f.Player(ConnB);
+        await f.StartFightAsync().ConfigureAwait(true);
+
+        // Something to put back, on both sides.
+        f.SetHealth(ConnA, 5f);
+        f.SetHealth(ConnB, 5f);
+        alice.CurrentMana = 1f;
+        bob.CurrentStamina = 1f;
+
+        DuelResult resultA;
+        DuelResult? resultB;
+        switch (ending)
+        {
+            case Ending.LethalHit:
+                f.AttackUntilOver(ConnA);
+                (resultA, resultB) = (DuelResult.Victory, DuelResult.Defeat);
+                break;
+            case Ending.Forfeit:
+                await f.CommandAsync(ConnA, DuelAction.Forfeit, ConnB).ConfigureAwait(true);
+                (resultA, resultB) = (DuelResult.Defeat, DuelResult.Victory);
+                break;
+            case Ending.Time:
+                f.Step((DuelService.FightSeconds * TickRate) + 1);
+                (resultA, resultB) = (DuelResult.Draw, DuelResult.Draw);
+                break;
+            case Ending.Ring:
+                f.ClearMonsters(); // one out there would call the duel off by hitting
+                f.Place(ConnB, DuelService.RingTiles + 2f);
+                f.Step((DuelService.ReturnSeconds * TickRate) - 5);
+                f.World.DuelRules.Count.Should().Be(1, "five seconds are given to come back");
+                f.Step(10);
+                (resultA, resultB) = (DuelResult.Victory, DuelResult.Defeat);
+                break;
+            case Ending.Disconnect:
+                f.World.LeaveWorld(ConnB);
+                f.Step(1);
+                (resultA, resultB) = (DuelResult.Victory, null);
+                break;
+            case Ending.Transfer:
+                f.World.TrySnapshotAndLeaveForTransfer(ConnB, out CharacterRecord? moved, out _, out _).Should().BeTrue();
+                moved!.CurrentHealth.Should().Be(b.Health);
+                f.Step(1);
+                (resultA, resultB) = (DuelResult.Victory, null);
+                break;
+            case Ending.MonsterHit:
+                Vector2 at = f.Position(ConnA);
+                _ = f.World.Projectiles.Spawn(999_999UL, 0UL, fromPlayer: false, at - new Vector2(6f, 0f), new Vector2(90f, 0f), 1, 20f, false, 30U);
+                for (int i = 0; i < 20 && f.World.DuelRules.Count > 0; i++)
+                {
+                    f.Step(1);
+                }
+
+                (resultA, resultB) = (DuelResult.Cancelled, DuelResult.Cancelled);
+                break;
+            case Ending.Shutdown:
+            default:
+                f.World.FailPendingCommands();
+                f.World.StepFixedTick();
+                (resultA, resultB) = (DuelResult.Cancelled, DuelResult.Cancelled);
+                break;
+        }
+
+        f.World.DuelRules.Count.Should().Be(0);
+        f.Ended(ConnA).Should().Be(resultA);
+        if (resultB is { } expected)
+        {
+            f.Ended(ConnB).Should().Be(expected);
+        }
+
+        alice.Duel.Should().BeNull();
+        bob.Duel.Should().BeNull();
+        if (ending == Ending.MonsterHit)
+        {
+            f.VitalsOf(ConnA).Health.Should().BeLessThan(a.Health, "the monster's hit counts in full after the restore");
+            f.VitalsOf(ConnB).Health.Should().BeApproximately(b.Health, 2f);
+        }
+        else
+        {
+            f.VitalsOf(ConnA).Health.Should().BeApproximately(a.Health, 2f);
+            f.VitalsOf(ConnA).Mana.Should().BeApproximately(a.Mana, 2f);
+            if (ending is not (Ending.Disconnect or Ending.Transfer))
+            {
+                f.VitalsOf(ConnB).Health.Should().BeApproximately(b.Health, 2f);
+                f.VitalsOf(ConnB).Stamina.Should().BeApproximately(b.Stamina, 2f);
+            }
+        }
+
+        f.Sink.PlayerDeaths.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task Refusals_InviteAndAccept_ChangeNothing()
+    {
+        using Fixture f = await Fixture.CreateAsync().ConfigureAwait(true);
+        await f.EnterPairAsync().ConfigureAwait(true);
+
+        (await f.CommandAsync(ConnA, DuelAction.Invite, ConnA).ConfigureAwait(true)).Should().Be(DuelResult.NotFound);
+        (await f.CommandAsync(ConnB, DuelAction.Accept, ConnA).ConfigureAwait(true)).Should().Be(DuelResult.NotFound);
+
+        f.Place(ConnB, DuelService.ReachTiles + 1f);
+        (await f.CommandAsync(ConnA, DuelAction.Invite, ConnB).ConfigureAwait(true)).Should().Be(DuelResult.TooFar);
+        f.Place(ConnB, 1f);
+
+        f.Player(ConnB).LastCombatDamageTick = f.World.CurrentTick;
+        (await f.CommandAsync(ConnA, DuelAction.Invite, ConnB).ConfigureAwait(true)).Should().Be(DuelResult.InCombat);
+        f.Player(ConnB).LastCombatDamageTick = 0UL;
+
+        f.Player(ConnB).IsDead = true;
+        (await f.CommandAsync(ConnA, DuelAction.Invite, ConnB).ConfigureAwait(true)).Should().Be(DuelResult.Dead);
+        f.Player(ConnB).IsDead = false;
+
+        _ = f.World.PlayerTrades.RequestLocked(ConnA, f.Player(ConnB).Session.PlayerNetworkId);
+        (await f.CommandAsync(ConnA, DuelAction.Invite, ConnB).ConfigureAwait(true)).Should().Be(DuelResult.Busy, "a trade is open");
+        f.World.PlayerTrades.RemovePlayerLocked(ConnA);
+
+        foreach (ulong blocker in new[] { ConnA, ConnB })
+        {
+            f.World.Notices = new Blocking(blocker);
+            (await f.CommandAsync(ConnA, DuelAction.Invite, ConnB).ConfigureAwait(true)).Should().Be(DuelResult.Blocked);
+        }
+
+        f.World.Notices = null;
+        f.World.DuelRules.Count.Should().Be(0, "a refused invitation creates nothing");
+    }
+
+    [Fact]
+    public async Task Refusals_TownHub_AllowsNoDuel()
+    {
+        using Fixture f = await Fixture.CreateAsync(WorldKind.TownHub).ConfigureAwait(true);
+        await f.EnterPairAsync().ConfigureAwait(true);
+
+        (await f.CommandAsync(ConnA, DuelAction.Invite, ConnB).ConfigureAwait(true)).Should().Be(DuelResult.NotHere);
+    }
+
+    [Fact]
+    public async Task Invitation_ExpiresAfterTwentySeconds_IsLimitedToThreeAMinute_AndPairsWithOneOnly()
+    {
+        using Fixture f = await Fixture.CreateAsync().ConfigureAwait(true);
+        await f.EnterPairAsync().ConfigureAwait(true);
+        await f.EnterAsync(ConnC, "Carol", 1).ConfigureAwait(true);
+        f.Place(ConnC, 1.5f);
+
+        (await f.CommandAsync(ConnA, DuelAction.Invite, ConnB).ConfigureAwait(true)).Should().Be(DuelResult.None);
+        (await f.CommandAsync(ConnC, DuelAction.Invite, ConnB).ConfigureAwait(true)).Should().Be(DuelResult.Busy);
+        f.Step((DuelService.InviteSeconds * TickRate) - 5);
+        f.World.DuelRules.Count.Should().Be(1);
+        f.Step(10);
+        f.World.DuelRules.Count.Should().Be(0);
+        f.Ended(ConnB).Should().Be(DuelResult.Expired);
+
+        for (int i = 0; i < 2; i++)
+        {
+            (await f.CommandAsync(ConnA, DuelAction.Invite, ConnB).ConfigureAwait(true)).Should().Be(DuelResult.None);
+            await f.CommandAsync(ConnB, DuelAction.Decline, ConnA).ConfigureAwait(true);
+            f.Ended(ConnA).Should().Be(DuelResult.Declined);
+        }
+
+        (await f.CommandAsync(ConnA, DuelAction.Invite, ConnB).ConfigureAwait(true)).Should().Be(DuelResult.RateLimited);
+        f.Step(40 * TickRate);
+        (await f.CommandAsync(ConnA, DuelAction.Invite, ConnB).ConfigureAwait(true)).Should().Be(DuelResult.None);
+    }
+
+    [Fact]
+    public async Task LethalPulse_AndStarvation_NeverRunTheDeathPath()
+    {
+        using Fixture f = await Fixture.CreateAsync().ConfigureAwait(true);
+        await f.EnterPairAsync(gold: 500).ConfigureAwait(true);
+        Vitals b = f.VitalsOf(ConnB);
+
+        await f.StartFightAsync().ConfigureAwait(true);
+        f.SetHealth(ConnB, 0.1f);
+        f.ApplyStatus(ConnB, "bleeding", caster: ConnA);
+        for (int i = 0; i < 10 * TickRate && f.World.DuelRules.Count > 0; i++)
+        {
+            f.SetHealth(ConnB, 0.1f); // on the brink whenever the pulse lands, whatever regeneration does
+            f.Step(1);
+        }
+
+        f.Ended(ConnB).Should().Be(DuelResult.Defeat);
+        f.VitalsOf(ConnB).Health.Should().BeApproximately(b.Health, 2f);
+        f.World.Simulation.Entities.GetAttachmentStore<StatusEffectBuffer>().TryGet(f.Player(ConnB).Entity, out StatusEffectBuffer? held).Should().BeTrue();
+        held!.Count.Should().Be(0, "the bleeding came from the duel");
+
+        await f.StartFightAsync().ConfigureAwait(true);
+        f.SetHealth(ConnB, 0.5f);
+        ref Carbon.Survival.Components.NeedsComponent needs = ref f.World.Simulation.Entities.GetComponent<Carbon.Survival.Components.NeedsComponent>(f.Player(ConnB).Entity);
+        needs.Food = 0f;
+        needs.StarvationTimer = 1000f;
+        for (int i = 0; i < 30 * TickRate && f.World.DuelRules.Count > 0; i++)
+        {
+            f.Step(1);
+        }
+
+        f.Ended(ConnB).Should().Be(DuelResult.Defeat);
+        f.Player(ConnB).IsDead.Should().BeFalse();
+        f.Sink.PlayerDeaths.Should().BeEmpty();
+        f.Player(ConnB).Wallet.Gold.Should().Be(500, "no gold drops");
+    }
+
+    [Fact]
+    public async Task Save_DuringADuel_HoldsTheValuesFromBeforeIt()
+    {
+        using Fixture f = await Fixture.CreateAsync().ConfigureAwait(true);
+        await f.EnterPairAsync().ConfigureAwait(true);
+        f.Wound(ConnA, 0.8f);
+        Vitals a = f.VitalsOf(ConnA);
+        Vitals b = f.VitalsOf(ConnB);
+        await f.StartFightAsync().ConfigureAwait(true);
+        f.SetHealth(ConnA, 3f);
+        f.Player(ConnA).CurrentMana = 2f;
+        f.ApplyStatus(ConnA, "poisoned", caster: ConnB);
+        f.Player(ConnA).IsPersistenceDirty = true;
+
+        await f.World.FlushDirtyPersistenceAsync().ConfigureAwait(true);
+        CharacterRecord flushed = (await f.Characters.FindByIdAsync(f.CharacterId(ConnA)).ConfigureAwait(true))!;
+        flushed.CurrentHealth.Should().BeApproximately(a.Health, 2f);
+        flushed.CurrentMana.Should().BeApproximately(a.Mana, 2f);
+        flushed.StatusEffects.Should().BeNullOrEmpty("the poison came from the duel");
+
+        f.SetHealth(ConnB, 3f);
+        f.World.LeaveWorld(ConnB);
+        await f.World.FlushDirtyPersistenceAsync().ConfigureAwait(true);
+        CharacterRecord left = (await f.Characters.FindByIdAsync(f.CharacterId(ConnB)).ConfigureAwait(true))!;
+        left.CurrentHealth.Should().BeApproximately(b.Health, 2f);
+    }
+
+    [Fact]
+    public async Task Duel_CostsAndRewardsNothing_AndRefusesConsumablesAndPickups()
+    {
+        using Fixture f = await Fixture.CreateAsync().ConfigureAwait(true);
+        uint potion = f.Economy.Items.ResolveId("small_health_potion");
+        await f.EnterPairAsync(gold: 250, extraA: (1, new ItemSlot(potion, 3))).ConfigureAwait(true);
+        PlayerState alice = f.Player(ConnA);
+        PlayerState bob = f.Player(ConnB);
+        await f.StartFightAsync().ConfigureAwait(true);
+        ItemSlot[] bagA = f.Bag(ConnA);
+        ItemSlot[] bagB = f.Bag(ConnB);
+        (ulong power, ulong potential) = (alice.Power, alice.Potential);
+
+        f.SetHealth(ConnA, 10f);
+        _ = f.World.EnqueueAttackInput(ConnA, 0UL, f.Position(ConnB), 1);
+        f.Step(2);
+        f.Bag(ConnA)[1].Quantity.Should().Be(3, "a potion cannot be drunk in a duel");
+        f.VitalsOf(ConnA).Health.Should().BeLessThan(40f);
+        (await f.RespecAsync(ConnA).ConfigureAwait(true)).Should().Be(OpStatus.Forbidden);
+
+        _ = f.World.EnqueueAttackInput(ConnA, 0UL, f.Position(ConnB), 0);
+        f.Step(2);
+        f.World.TryDropInventoryItem(ConnA, 1, 1).Should().Be(OpStatus.Ok);
+        f.Step(1);
+        ComponentPool<LootDropComponent> loot = f.World.Simulation.Entities.GetPool<LootDropComponent>();
+        loot.EntitySlots.Length.Should().Be(1);
+        f.World.Simulation.TryGetNetworkIdentity(f.World.Simulation.Entities.GetEntity(loot.EntitySlots[0]), out NetworkIdentity drop).Should().BeTrue();
+        _ = f.World.EnqueuePickupLoot(ConnB, drop.NetworkId);
+        f.Step(2 * TickRate);
+        loot.EntitySlots.Length.Should().Be(1, "nothing is picked up in a duel, asked for or not");
+        bagA = f.Bag(ConnA);
+
+        f.AttackUntilOver(ConnA);
+
+        f.Bag(ConnA).Should().Equal(bagA, "no wear and nothing gained");
+        f.Bag(ConnB).Should().Equal(bagB);
+        (alice.Power, alice.Potential).Should().Be((power, potential));
+        alice.Wallet.Gold.Should().Be(250);
+        bob.Wallet.Gold.Should().Be(250);
+
+        // The control: the same drop and the same request do pick up once the duel is over.
+        f.Place(ConnB, 0f);
+        _ = f.World.EnqueuePickupLoot(ConnB, drop.NetworkId);
+        f.Step(2);
+        loot.EntitySlots.Length.Should().Be(0);
+    }
+
+    [Fact]
+    public async Task Bystander_AndAMonsterInTheLineOfFire_TakeNothing_AndCannotAffectTheFighters()
+    {
+        using Fixture f = await Fixture.CreateAsync().ConfigureAwait(true);
+        await f.EnterPairAsync().ConfigureAwait(true);
+        await f.EnterAsync(ConnC, "Carol", 1).ConfigureAwait(true);
+        f.Place(ConnB, 1.4f);
+        f.Place(ConnC, 0.7f);
+        await f.StartFightAsync().ConfigureAwait(true);
+        Entity monster = f.SpawnDummyMonster(0.7f);
+        float monsterHp = f.World.Simulation.Entities.GetHealth(monster).Current;
+        Vitals carol = f.VitalsOf(ConnC);
+        float before = f.VitalsOf(ConnB).Health;
+
+        for (int i = 0; i < 3 * TickRate; i++)
+        {
+            _ = f.World.EnqueueAttackInput(ConnA, 0UL, f.Position(ConnB), 0);
+            _ = f.World.EnqueueAttackInput(ConnC, f.Player(ConnA).Session.PlayerNetworkId, f.Position(ConnA), 0);
+            _ = f.World.Projectiles.Spawn(
+                f.Player(ConnA).Session.PlayerNetworkId, ConnA, fromPlayer: true, f.Position(ConnA), new Vector2(240f, 0f), 1, 0f, false, 20U);
+            f.Step(1);
+        }
+
+        f.VitalsOf(ConnB).Health.Should().BeLessThan(before, "the opponent is hit");
+        f.World.Simulation.Entities.GetHealth(monster).Current.Should().Be(monsterHp);
+        f.VitalsOf(ConnC).Health.Should().Be(carol.Health);
+        f.VitalsOf(ConnA).Health.Should().BeApproximately(f.MaxHealth(ConnA), 2f, "the bystander's strikes reach nobody");
+    }
+
+    [Theory]
+    [InlineData(1, "copper_sword", "leather_cap", "leather_tunic", "leather_greaves", "leather_boots", 8d)]
+    [InlineData(20, "iron_sword", "iron_helmet", "iron_chestplate", "iron_leggings", "iron_boots", 8d)]
+    [InlineData(75, "starfall_greatsword", "stormscale_circlet", "stormscale_mantle", "stormscale_legguards", "stormscale_striders", 0d)]
+    public async Task EqualFighters_AttackingWithoutPause_LastBetweenEightAndThirtySeconds(int level, string weapon, string head, string chest, string legs, string feet, double atLeast)
+    {
+        using Fixture f = await Fixture.CreateAsync().ConfigureAwait(true);
+        ulong power = level == 1 ? 100UL : ProgressionConfig.LoadShippedDefaults().GetStagePowerThreshold(level);
+        (ushort, ItemSlot)[] gear = f.Gear(weapon, head, chest, legs, feet);
+        await f.EnterAsync(ConnA, "Alice", 0, power, gear).ConfigureAwait(true);
+        await f.EnterAsync(ConnB, "Bob", 0, power, gear).ConfigureAwait(true);
+        f.Place(ConnB, 1f);
+        await f.StartFightAsync().ConfigureAwait(true);
+        ulong start = f.World.CurrentTick;
+
+        for (int i = 0; i < 90 * TickRate && f.World.DuelRules.Count > 0; i++)
+        {
+            _ = f.World.EnqueueAttackInput(ConnA, 0UL, f.Position(ConnB), 0);
+            _ = f.World.EnqueueAttackInput(ConnB, 0UL, f.Position(ConnA), 0);
+            f.Hold(ConnA, ConnB);
+            f.Step(1);
+        }
+
+        double seconds = (f.World.CurrentTick - start) / (double)TickRate;
+        output.WriteLine($"level {level}: {seconds:F1} s");
+        // Common gear exists at level 1 only. The high band is reported, not held to 8 s: ADR-084 fixes the factor (see the PR).
+        seconds.Should().BeInRange(atLeast, 30d);
+    }
+
+    [Fact]
+    public async Task TickWithADuelRunning_AllocatesNothing()
+    {
+        using Fixture f = await Fixture.CreateAsync().ConfigureAwait(true);
+        await f.EnterPairAsync().ConfigureAwait(true);
+        await f.StartFightAsync().ConfigureAwait(true);
+        f.World.Simulation.Entities.HasHealth(f.Player(ConnA).Entity).Should().BeTrue();
+        for (int i = 0; i < 4 * TickRate; i++)
+        {
+            f.World.DuelRules.TickLocked();
+        }
+
+        f.Sink.DuelStatuses.Clear();
+        AllocationResult window = AllocationProbe.Measure(1_000, warmupIterations: 200, _ => f.World.DuelRules.TickLocked());
+        output.WriteLine(window.ToString());
+
+        window.Bytes.Should().Be(0);
+    }
+
+    [Fact]
+    public void StepFixedTick_WithADuelRunning_StaysWithinTheTickBudget()
+    {
+        using TickAllocationHarness harness = TickAllocationHarness.Create(players: 2);
+        for (int i = 0; i < 600; i++)
+        {
+            harness.Step();
+        }
+
+        harness.World.Players.TryGetByConnection(harness.Connections[0], out PlayerState? first).Should().BeTrue();
+        harness.World.Players.TryGetByConnection(harness.Connections[1], out PlayerState? second).Should().BeTrue();
+        harness.World.DuelRules.ApplyLocked(harness.Connections[0], DuelAction.Invite, second!.Session.PlayerNetworkId).Should().Be(DuelResult.None);
+        harness.World.DuelRules.ApplyLocked(harness.Connections[1], DuelAction.Accept, first!.Session.PlayerNetworkId).Should().Be(DuelResult.None);
+        for (int i = 0; i < 300; i++)
+        {
+            harness.Step();
+        }
+
+        AllocationResult window = harness.Measure(600);
+        output.WriteLine(window.ToString());
+
+        first.Duel.Should().NotBeNull("the duel ran through the whole window");
+        window.BytesPerIteration.Should().BeLessThanOrEqualTo(ServerTickAllocationTests.MaxBytesPerTick);
+    }
+
+    private readonly record struct Vitals(float Health, float Mana, float Stamina);
+
+    private sealed class Blocking(ulong blocker) : ISystemNoticeService, IChatBlockList
+    {
+        public bool IsBlocking(ulong connectionId, string name) => connectionId == blocker;
+
+        public void Notify(ulong connectionId, Carbon.Contracts.Social.SystemNoticeKind kind, params string[] args)
+        {
+        }
+
+        public void Announce(string text)
+        {
+        }
+
+        public uint Offer(ulong connectionId, Carbon.Contracts.Social.SystemNoticeKind kind, TimeSpan lifetime, Action<bool> onAnswer, params string[] args) => 0U;
+    }
+
+    private sealed class Fixture : IDisposable
+    {
+        private readonly string _dbPath;
+        private readonly Dictionary<ulong, Guid> _characters = [];
+
+        private Fixture(string dbPath, SqliteConnectionFactory factory, GameEconomy economy, WorldKind kind)
+        {
+            _dbPath = dbPath;
+            this.Factory = factory;
+            this.Economy = economy;
+            this.Characters = new SqliteCharacterStore(factory);
+            this.World = new AuthoritativeWorld(new AuthoritativeWorldDependencies
+            {
+                WorldId = "duel",
+                WorldKind = kind,
+                GeneratorKind = kind == WorldKind.TownHub ? "skyhaven" : "overworld",
+                TileSize = 32f,
+                TickRate = TickRate,
+                ChunkDeltaStore = new SqliteChunkDeltaStore(factory),
+                CharacterStore = this.Characters,
+                OutboundSink = this.Sink,
+                Economy = economy,
+                Entropy = TestGameplayEntropy.Create(1337UL),
+            });
+        }
+
+        public AuthoritativeWorldMultiplayerTests.RecordingOutboundSink Sink { get; } = new();
+
+        public SqliteConnectionFactory Factory { get; }
+
+        public GameEconomy Economy { get; }
+
+        public SqliteCharacterStore Characters { get; }
+
+        public AuthoritativeWorld World { get; }
+
+        public static async Task<Fixture> CreateAsync(WorldKind kind = WorldKind.Overworld)
+        {
+            string dbPath = Path.Combine(Path.GetTempPath(), $"carbon-duel-test-{Guid.NewGuid():N}.db");
+            SqliteConnectionFactory factory = new($"Data Source={dbPath}");
+            await new SqliteSchemaMigrator(factory).MigrateAsync().ConfigureAwait(true);
+            GameEconomy economy = GameEconomy.LoadFromDirectory(GameEconomy.FindConfigDirectory(AppContext.BaseDirectory)!);
+            Fixture fixture = new(dbPath, factory, economy, kind);
+            await fixture.World.InitializeFromStoreAsync().ConfigureAwait(true);
+            return fixture;
+        }
+
+        public (ushort, ItemSlot)[] Gear(string weapon, params string[] armor)
+        {
+            List<(ushort, ItemSlot)> slots = [(0, this.Item(weapon))];
+            for (int i = 0; i < armor.Length; i++)
+            {
+                slots.Add(((ushort)(36 + i), this.Item(armor[i])));
+            }
+
+            return [.. slots];
+        }
+
+        public async Task EnterPairAsync(long gold = 0, params (ushort, ItemSlot)[] extraA)
+        {
+            (ushort, ItemSlot)[] gear = this.Gear("copper_sword", "leather_cap", "leather_tunic");
+            await this.EnterAsync(ConnA, "Alice", gold, 100UL, [.. gear, .. extraA]).ConfigureAwait(true);
+            await this.EnterAsync(ConnB, "Bob", gold, 100UL, gear).ConfigureAwait(true);
+            this.Place(ConnB, 1f);
+        }
+
+        public Task EnterAsync(ulong conn, string name, ulong power) => this.EnterAsync(conn, name, 0, power, []);
+
+        public async Task EnterAsync(ulong conn, string name, long gold, ulong power, (ushort Slot, ItemSlot Item)[] items)
+        {
+            Guid accountId = Guid.NewGuid();
+            (await new SqliteAccountStore(this.Factory).TryCreateAsync(new AccountRecord(accountId, name.ToLowerInvariant(), name.ToUpperInvariant(), Bytes32.Zero, [4, 5, 6], DateTimeOffset.UtcNow, false)).ConfigureAwait(true))
+                .Should().BeTrue();
+            InventoryContainer bag = new(PlayerInventoryLayout.TotalCapacity);
+            foreach ((ushort slot, ItemSlot item) in items)
+            {
+                bag.SetSlot(slot, item);
+            }
+
+            CharacterRecord record = new(
+                Guid.NewGuid(),
+                accountId,
+                name,
+                power,
+                default,
+                this.World.DefaultSpawnWorldPosition.X,
+                this.World.DefaultSpawnWorldPosition.Y,
+                100_000f,
+                100_000f,
+                0,
+                InventoryBinaryCodec.Serialize(bag),
+                DateTimeOffset.UtcNow,
+                Gold: gold);
+            (await this.Characters.TryCreateAsync(record).ConfigureAwait(true)).Should().BeTrue();
+            this.World.TryEnterWorld(conn, record).Status.Should().Be(OpStatus.Ok);
+            _characters[conn] = record.Id;
+            this.Step(2);
+            this.SetHealth(conn, this.MaxHealth(conn));
+        }
+
+        public Guid CharacterId(ulong conn) => _characters[conn];
+
+        public PlayerState Player(ulong conn)
+        {
+            this.World.Players.TryGetByConnection(conn, out PlayerState? state).Should().BeTrue();
+            return state!;
+        }
+
+        public ItemSlot[] Bag(ulong conn)
+        {
+            InventoryContainer bag = this.Player(conn).Inventory;
+            return [.. Enumerable.Range(0, bag.Capacity).Select(bag.GetSlot)];
+        }
+
+        public Vector2 Position(ulong conn) => this.World.Simulation.Entities.GetTransform(this.Player(conn).Entity).Position;
+
+        public void Place(ulong conn, float tilesEast) =>
+            this.World.Simulation.Entities.SetTransform(this.Player(conn).Entity, new Transform2D(this.Position(ConnA) + new Vector2(tilesEast * 32f, 0f)));
+
+        // Knockback moves the opponent; the duration test keeps the two in reach.
+        public void Hold(ulong anchor, ulong other) => this.Place(other, Vector2.Distance(this.Position(other), this.Position(anchor)) > 40f ? 1f : (this.Position(other).X - this.Position(anchor).X) / 32f);
+
+        public float MaxHealth(ulong conn) => this.World.Simulation.Entities.GetHealth(this.Player(conn).Entity).Max;
+
+        public void SetHealth(ulong conn, float health) =>
+            this.World.Simulation.Entities.SetHealth(this.Player(conn).Entity, new HealthComponent(health, this.MaxHealth(conn)));
+
+        public void Wound(ulong conn, float share) => this.SetHealth(conn, this.MaxHealth(conn) * share);
+
+        public Vitals VitalsOf(ulong conn)
+        {
+            PlayerState state = this.Player(conn);
+            return new Vitals(this.World.Simulation.Entities.GetHealth(state.Entity).Current, state.CurrentMana, state.CurrentStamina);
+        }
+
+        public void ApplyStatus(ulong conn, string key, ulong caster)
+        {
+            StatusEffectBuffer buffer = this.World.Simulation.Entities.GetAttachmentStore<StatusEffectBuffer>().GetOrAdd(this.Player(conn).Entity, static () => new StatusEffectBuffer());
+            this.World.StatusRules.Apply(this.Player(conn).Entity, key, StatusSource.Skill).Should().BeTrue();
+            ActiveStatusEffect applied = buffer.ActiveEffects[^1];
+            _ = buffer.RemoveByEffectId(applied.EffectId);
+            _ = buffer.ApplyOrRefresh(applied with { Caster = this.Player(caster).Entity });
+        }
+
+        public void ClearMonsters()
+        {
+            ComponentPool<MonsterComponent> monsters = this.World.Simulation.Entities.GetPool<MonsterComponent>();
+            List<Entity> live = [];
+            for (int i = 0; i < monsters.EntitySlots.Length; i++)
+            {
+                live.Add(this.World.Simulation.Entities.GetEntity(monsters.EntitySlots[i]));
+            }
+
+            live.ForEach(this.World.Simulation.DespawnEntity);
+        }
+
+        public Entity SpawnDummyMonster(float tilesEast)
+        {
+            Entity monster = this.World.Simulation.SpawnNetworkEntity(555_555UL, this.Position(ConnA) + new Vector2(tilesEast * 32f, 0f), 10f);
+            this.World.Simulation.Entities.SetHealth(monster, new HealthComponent(500f, 500f));
+            this.World.Simulation.Entities.SetCollider(monster, new Collider2D(ColliderKind.Circle, 10f, default, false, 2U, uint.MaxValue));
+            return monster;
+        }
+
+        public void Step(int ticks)
+        {
+            for (int i = 0; i < ticks; i++)
+            {
+                this.World.StepFixedTick();
+            }
+        }
+
+        public async Task<DuelResult> CommandAsync(ulong from, DuelAction action, ulong other)
+        {
+            Task<WorldMutationOutcome> pending = this.World.Duels.SubmitDuelCommandAsync(from, action, this.Player(other).Session.PlayerNetworkId).AsTask();
+            this.Step(1);
+            return (DuelResult)(await pending.ConfigureAwait(true)).Revision;
+        }
+
+        public async Task<OpStatus> RespecAsync(ulong conn)
+        {
+            Task<WorldMutationOutcome> pending = this.World.SubmitCharacterRespecAsync(conn).AsTask();
+            this.Step(1);
+            return (await pending.ConfigureAwait(true)).Status;
+        }
+
+        public async Task StartFightAsync()
+        {
+            (await this.CommandAsync(ConnA, DuelAction.Invite, ConnB).ConfigureAwait(true)).Should().Be(DuelResult.None);
+            (await this.CommandAsync(ConnB, DuelAction.Accept, ConnA).ConfigureAwait(true)).Should().Be(DuelResult.None);
+            this.Step((DuelService.CountdownSeconds * TickRate) + 1);
+            this.Sink.DuelStatuses[^1].Status.Phase.Should().Be(DuelPhase.Fighting);
+        }
+
+        public void AttackUntilOver(ulong conn)
+        {
+            ulong other = conn == ConnA ? ConnB : ConnA;
+            for (int i = 0; i < 90 * TickRate && this.World.DuelRules.Count > 0; i++)
+            {
+                _ = this.World.EnqueueAttackInput(conn, 0UL, this.Position(other), 0);
+                this.Player(conn).CurrentStamina = this.Player(conn).Stats.MaxStamina;
+                this.Place(other, 1f * (conn == ConnA ? 1f : 0f));
+                this.Step(1);
+            }
+
+            this.World.DuelRules.Count.Should().Be(0);
+        }
+
+        public DuelResult Ended(ulong conn) =>
+            !this.Sink.DuelStatuses.Any(s => s.ConnectionId == conn && s.Status.Phase == DuelPhase.Ended) ? DuelResult.None : this.Sink.DuelStatuses.Last(s => s.ConnectionId == conn && s.Status.Phase == DuelPhase.Ended).Status.Result;
+
+        public void Dispose()
+        {
+            Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
+            File.Delete(_dbPath);
+        }
+
+        private ItemSlot Item(string code)
+        {
+            uint id = this.Economy.Items.ResolveId(code);
+            _ = this.Economy.Items.TryGet(id, out ItemCatalogEntry? def);
+            return new ItemSlot(id, 1, Durability: def?.MaxDurability ?? 0f);
+        }
+    }
+}

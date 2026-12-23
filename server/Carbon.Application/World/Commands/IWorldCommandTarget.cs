@@ -73,4 +73,7 @@ internal interface IWorldCommandTarget
 
     /// <summary>Gets whether the player's bag is frozen by an open player-to-player trade (ADR-059).</summary>
     bool IsBagFrozen(ulong connectionId);
+
+    /// <summary>Gets whether the player is in a duel's countdown or fight (ADR-084).</summary>
+    bool IsDueling(ulong connectionId);
 }
