@@ -102,6 +102,15 @@ internal sealed class TowerSession(Func<TcpSession?> tcp, Action<TowerEndReason>
         }
     }
 
+    /// <summary>Forgets the run: the player is no longer in an arena. Progress stays.</summary>
+    public void LeaveArena()
+    {
+        lock (_gate)
+        {
+            _view = _view with { Phase = TowerPhase.None, Floor = 0, MonstersLeft = 0, SecondsLeft = 0 };
+        }
+    }
+
     /// <summary>Forgets the run and the progress: the connection or the character is gone.</summary>
     public void Reset()
     {

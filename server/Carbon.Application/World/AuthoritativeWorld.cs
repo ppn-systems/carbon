@@ -1496,7 +1496,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             if (this.IsTowerWorld)
             {
                 _ = _towerReturning.Remove(connectionId);
-                this.ReleaseTowerRunLocked(charId);
+                this.AbandonTowerRunLocked(charId);
             }
 
             _ = _persistence.TryGetPending(_players.Values, charId, out snapshot);

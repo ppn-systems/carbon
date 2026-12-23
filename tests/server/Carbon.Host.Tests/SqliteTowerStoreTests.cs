@@ -39,6 +39,8 @@ public sealed class SqliteTowerStoreTests
             (await store.LoadAsync(character).ConfigureAwait(true)).ClaimedIn(10).Should().Be(2);
             (await store.TryClaimAsync(character, 11, 2).ConfigureAwait(true)).Should().BeTrue("a new week");
             (await store.LoadAsync(character).ConfigureAwait(true)).Should().Be(new TowerProgressRecord(12, 11, 2));
+            (await store.TryClaimAsync(character, 10, 4).ConfigureAwait(true)).Should().BeFalse("the week only moves forward");
+            (await store.LoadAsync(character).ConfigureAwait(true)).Should().Be(new TowerProgressRecord(12, 11, 2));
         }
         finally
         {

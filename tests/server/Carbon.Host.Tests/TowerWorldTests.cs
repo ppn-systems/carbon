@@ -358,6 +358,51 @@ public sealed class TowerWorldTests
     }
 
     [Fact]
+    public async Task Claim_WhenTheProgressCannotBeReadAfterPaying_IsAnsweredAsPaid()
+    {
+        FailingTowerStore store = new() { FailLoadOnceClaimed = true };
+        using TowerWorldFixture f = new(store);
+        TowerWorldFixture.Climber hero = f.Join();
+        await f.Store.SaveHighestFloorAsync(hero.Record.Id, 5);
+        long gold = f.State(hero).Wallet.Gold;
+
+        TowerStatusSnapshot reply = await f.ClaimAsync(hero, 5);
+
+        reply.Error.Should().Be(TowerError.None);
+        reply.ClaimedMask.Should().Be(1);
+        reply.HighestFloor.Should().Be(5);
+        f.State(hero).Wallet.Gold.Should().Be(gold + TowerWorldFixture.Economy.Tower!.GetBand(5).Gold);
+    }
+
+    [Fact]
+    public async Task Claim_AWeekOlderThanTheStoredOne_IsRefused()
+    {
+        InMemoryTowerStore store = new();
+        Guid character = Guid.NewGuid();
+        (await store.TryClaimAsync(character, 11, 1)).Should().BeTrue();
+
+        (await store.TryClaimAsync(character, 10, 1)).Should().BeFalse("the week only moves forward");
+
+        (await store.LoadAsync(character)).ClaimedIn(11).Should().Be(1);
+    }
+
+    [Fact]
+    public async Task AdminMoveOutOfARun_EndsIt_AndTellsTheClient()
+    {
+        using TowerWorldFixture f = new();
+        TowerWorldFixture.Climber hero = f.Join();
+        await f.EnterAsync(hero);
+
+        (await f.Directory.SubmitAdminWorldTransferAsync(hero.Connection, "skyhaven")).Status.Should().Be(OpStatus.Ok);
+        f.Step(1);
+
+        f.WorldOf(hero).Should().BeSameAs(f.Town);
+        f.Sink.TowerStatuses.Should().ContainSingle(s => s.ConnectionId == hero.Connection && s.Status.Phase == TowerPhase.Ended)
+            .Which.Status.EndReason.Should().Be(TowerEndReason.Left);
+        f.Monsters().Should().BeEmpty();
+    }
+
+    [Fact]
     public async Task Claim_WhenThePlayerWalksAwayBeforeTheTick_TakesTheMarkBack()
     {
         using TowerWorldFixture f = new();
@@ -442,8 +487,16 @@ public sealed class TowerWorldTests
         public Task SaveHighestFloorAsync(Guid characterId, int floor, CancellationToken ct = default) =>
             _inner.SaveHighestFloorAsync(characterId, floor, ct);
 
-        public Task<bool> TryClaimAsync(Guid characterId, int week, int milestoneBit, CancellationToken ct = default) =>
-            this.FailClaim ? Task.FromException<bool>(new InvalidOperationException("down")) : _inner.TryClaimAsync(characterId, week, milestoneBit, ct);
+        /// <summary>The store goes away between a claim and the next read.</summary>
+        public bool FailLoadOnceClaimed { get; set; }
+
+        public Task<bool> TryClaimAsync(Guid characterId, int week, int milestoneBit, CancellationToken ct = default)
+        {
+            this.FailLoad |= this.FailLoadOnceClaimed;
+            return this.FailClaim
+                ? Task.FromException<bool>(new InvalidOperationException("down"))
+                : _inner.TryClaimAsync(characterId, week, milestoneBit, ct);
+        }
 
         public Task ReleaseClaimAsync(Guid characterId, int week, int milestoneBit, CancellationToken ct = default) =>
             _inner.ReleaseClaimAsync(characterId, week, milestoneBit, ct);

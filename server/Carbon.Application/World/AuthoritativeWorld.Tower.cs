@@ -132,6 +132,21 @@ public sealed partial class AuthoritativeWorld
         }
     }
 
+    /// <summary>
+    /// A climber moved out by a route that is not the run's own end (home recall, an admin move): the run is given up and
+    /// its client told, so its run display does not stay behind.
+    /// </summary>
+    private void AbandonTowerRunLocked(Guid characterId)
+    {
+        if (this.FindTowerRunLocked(characterId) is { ConnectionId: not 0UL } run)
+        {
+            _outbound.Pending.TowerStatuses.Add((run.ConnectionId, new TowerStatusSnapshot(
+                OpStatus.Ok, TowerError.None, IsReply: false, TowerPhase.Ended, TowerEndReason.Left, (byte)run.Floor, 0, 0)));
+        }
+
+        this.ReleaseTowerRunLocked(characterId);
+    }
+
     private void ReleaseTowerRunLocked(Guid characterId)
     {
         TowerRun? run = this.FindTowerRunLocked(characterId);
@@ -592,6 +607,11 @@ public sealed partial class AuthoritativeWorld
             return TowerStatusSnapshot.Refused(OpStatus.Conflict, TowerError.Unavailable);
         }
 
+        return this.TowerProgressReply(table, row.HighestFloor, row.ClaimedIn(TowerRules.WeekOf(_time.GetUtcNow())));
+    }
+
+    private TowerStatusSnapshot TowerProgressReply(TowerTable table, int highestFloor, int claimedMask)
+    {
         int[] golds = new int[TowerRules.MilestoneCount];
         ushort[] ids = new ushort[TowerRules.MilestoneCount * 2];
         ushort[] counts = new ushort[TowerRules.MilestoneCount * 2];
@@ -615,8 +635,8 @@ public sealed partial class AuthoritativeWorld
             0,
             0,
             0,
-            (byte)row.HighestFloor,
-            (byte)row.ClaimedIn(TowerRules.WeekOf(_time.GetUtcNow())),
+            (byte)highestFloor,
+            (byte)claimedMask,
             golds,
             ids,
             counts);
@@ -635,6 +655,7 @@ public sealed partial class AuthoritativeWorld
 
         int index = (floor / TowerRules.MilestoneFloors) - 1;
         Guid characterId;
+        TowerTable table;
         TowerBand band;
         lock (_gate)
         {
@@ -645,7 +666,8 @@ public sealed partial class AuthoritativeWorld
             }
 
             characterId = state!.SourceCharacter.Id;
-            band = _economy!.Tower!.Bands[index];
+            table = _economy!.Tower!;
+            band = table.Bands[index];
             error = this.PayTowerRewardLocked(connectionId, state, band, commit: false);
             if (error != TowerError.None)
             {
@@ -654,9 +676,10 @@ public sealed partial class AuthoritativeWorld
         }
 
         int week = TowerRules.WeekOf(_time.GetUtcNow());
+        TowerProgressRecord row;
         try
         {
-            TowerProgressRecord row = await this.LoadTowerProgressAsync(characterId, unsavedBest).ConfigureAwait(false);
+            row = await this.LoadTowerProgressAsync(characterId, unsavedBest).ConfigureAwait(false);
             if (row.HighestFloor < floor)
             {
                 return Refuse(TowerError.NotReached);
@@ -691,7 +714,12 @@ public sealed partial class AuthoritativeWorld
             return Refuse(paid);
         }
 
-        return await this.QueryTowerAsync(characterId, unsavedBest).ConfigureAwait(false);
+        TowerStatusSnapshot progress = await this.QueryTowerAsync(characterId, unsavedBest).ConfigureAwait(false);
+
+        // The reward is in the bag: a progress read that fails now must not answer that nothing happened.
+        return progress.Status == OpStatus.Ok
+            ? progress
+            : this.TowerProgressReply(table, row.HighestFloor, row.ClaimedIn(week) | (1 << index));
 
         static TowerStatusSnapshot Refuse(TowerError error)
         {

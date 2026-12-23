@@ -42,7 +42,8 @@ public sealed class InMemoryTowerStore : ITowerStore
         {
             TowerProgressRecord row = _rows.GetValueOrDefault(characterId);
             int claimed = row.ClaimedIn(week);
-            if ((claimed & milestoneBit) != 0)
+            // The week only moves forward: a claim read before Monday must not overwrite one made after it.
+            if (week < row.Week || (claimed & milestoneBit) != 0)
             {
                 return Task.FromResult(false);
             }

@@ -14,7 +14,7 @@ A run starts on floor 1, or on the floor after any passed milestone (6, 11, 16, 
 
 ## Rewards
 
-Each milestone (floors 5, 10, 15, 20, 25, 30) pays gold, enchant scrolls and ingots once a week. The week changes at 00:00 UTC on Monday. A milestone can be claimed at the Tower Keeper once its floor has ever been cleared. The claim is marked in the store before the reward is paid on the tick; a reward that cannot be paid takes the mark back.
+Each milestone (floors 5, 10, 15, 20, 25, 30) pays gold, enchant scrolls and ingots once a week. The week changes at 00:00 UTC on Monday. A milestone can be claimed at the Tower Keeper once its floor has ever been cleared. The claim is marked in the store before the reward is paid on the tick; a reward that cannot be paid takes the mark back. If the store commits the mark but its answer is lost, or the server stops between the mark and the character save, that week's reward is lost; it is never paid twice. The week of a stored claim only moves forward.
 
 Tower monsters give no gold, items, Power or bounty and codex progress. The balance report compares a week of rewards with two hours of hunting, and each boss floor with its time limit ([balance/balance-report.md](balance/balance-report.md)).
 

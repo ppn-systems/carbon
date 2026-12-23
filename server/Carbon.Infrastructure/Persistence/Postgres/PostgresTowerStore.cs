@@ -32,7 +32,7 @@ public sealed class PostgresTowerStore : ITowerStore
         DO UPDATE SET
             claimed_mask = CASE WHEN tower_progress.week = @week THEN tower_progress.claimed_mask | @bit ELSE @bit END,
             week = @week
-        WHERE tower_progress.week <> @week OR (tower_progress.claimed_mask & @bit) = 0;
+        WHERE tower_progress.week < @week OR (tower_progress.week = @week AND (tower_progress.claimed_mask & @bit) = 0);
         """;
 
     private const string ReleaseSql = """

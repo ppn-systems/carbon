@@ -31,4 +31,6 @@ public sealed partial class MultiplayerSession
             _hudNotifications.Add(reason == TowerEndReason.Completed ? HudNotice.Success(GameText.Get(key)) : HudNotice.Info(GameText.Get(key)));
         }
     }
+
+    internal void OnTowerStatus(Contracts.Items.S2C.TowerStatus packet) => _tower.OnStatus(packet);
 }
