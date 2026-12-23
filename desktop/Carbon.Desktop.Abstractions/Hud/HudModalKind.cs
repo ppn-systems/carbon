@@ -49,4 +49,7 @@ public enum HudModalKind
 
     /// <summary>The Fortune Teller's Lucky Wheel prize spinner modal (ADR-082).</summary>
     LuckyWheel,
+
+    /// <summary>The guild vault window (ADR-085).</summary>
+    GuildVault,
 }

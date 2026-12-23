@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Collections.Generic;
 
 namespace Carbon.Abstractions.Social;
 
@@ -48,4 +49,14 @@ public interface ISocialOutboundSink
     /// <param name="recipientConnectionIds">Recipients.</param>
     /// <param name="view">Current pending applications for the guild.</param>
     void SendGuildApplications(ReadOnlySpan<ulong> recipientConnectionIds, GuildApplicationsView view);
+
+    /// <summary>Sends a <c>GuildVaultStatus</c> (ADR-085).</summary>
+    /// <param name="connectionId">Recipient.</param>
+    /// <param name="view">The vault as that recipient sees it.</param>
+    void SendGuildVaultStatus(ulong connectionId, GuildVaultView view);
+
+    /// <summary>Sends a <c>GuildVaultLog</c> (ADR-085).</summary>
+    /// <param name="connectionId">Recipient.</param>
+    /// <param name="lines">Newest first.</param>
+    void SendGuildVaultLog(ulong connectionId, IReadOnlyList<GuildVaultLogEntry> lines);
 }

@@ -164,6 +164,9 @@ public enum SystemNoticeKind : byte
     /// <summary>Someone challenges the player to a duel; answer with Accept/Decline. Args: the challenger's name.</summary>
     DuelInvite = 51,
 
+    /// <summary>The guild cannot be disbanded or emptied while its vault holds items (ADR-085 D7). Args: none.</summary>
+    GuildVaultNotEmpty = 52,
+
     /// <summary>The wandering trader reached a village near the player (ADR-089). Args: village tile X, tile Y.</summary>
     WanderingTraderArrived = 53,
 

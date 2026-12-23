@@ -8,6 +8,7 @@ using Carbon.Abstractions.Social;
 using Carbon.Abstractions.World;
 using Carbon.Application.Chat;
 using Carbon.Contracts.Social;
+using Carbon.Economy.Config;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Carbon.Abstractions.World.Commerce;
@@ -34,6 +35,7 @@ public sealed class SocialService : ISocialService, IGuildChannel, IPlayerPresen
     private readonly GuildCommands _guilds;
     private readonly GuildDirectoryQueries _directory;
     private readonly GuildApplicationCommands _applications;
+    private readonly GuildVaultCommands? _vault;
     private readonly TimeProvider _time;
 
     /// <summary>Initializes a new instance of the <see cref="SocialService"/> class.</summary>
@@ -47,6 +49,9 @@ public sealed class SocialService : ISocialService, IGuildChannel, IPlayerPresen
     /// <param name="gold">Charges the founding cost (the world); <see langword="null"/> makes founding free.</param>
     /// <param name="time">Clock (tests pass a fake).</param>
     /// <param name="logger">Store failures.</param>
+    /// <param name="vault">Saved guild vaults (ADR-085); <see langword="null"/> turns the vault off.</param>
+    /// <param name="vaultWorld">The world half of a vault operation.</param>
+    /// <param name="vaultConfig">Guild levels and withdrawal rules (economy).</param>
     public SocialService(
         SocialRules rules,
         ISocialOutboundSink sink,
@@ -57,7 +62,10 @@ public sealed class SocialService : ISocialService, IGuildChannel, IPlayerPresen
         IChatBlockList? blocks = null,
         IGoldFeeCollector? gold = null,
         TimeProvider? time = null,
-        ILogger? logger = null)
+        ILogger? logger = null,
+        IGuildVaultStore? vault = null,
+        IGuildVaultWorld? vaultWorld = null,
+        Func<GuildConfig>? vaultConfig = null)
     {
         ArgumentNullException.ThrowIfNull(rules);
         _sink = sink ?? throw new ArgumentNullException(nameof(sink));
@@ -68,7 +76,12 @@ public sealed class SocialService : ISocialService, IGuildChannel, IPlayerPresen
         _state = new SocialState(notices, store, logger ?? NullLogger.Instance);
         _directory = new GuildDirectoryQueries(_state);
         _friends = new FriendCommands(_state, rules, sink, blocks, _time);
-        _guilds = new GuildCommands(_state, rules, sink, blocks, gold, createCostGold, names, _directory, _time);
+        _guilds = new GuildCommands(_state, rules, sink, blocks, gold, createCostGold, names, _directory, _time, vault);
+        if (vault is not null && vaultWorld is not null)
+        {
+            _vault = new GuildVaultCommands(_state, sink, vault, vaultWorld, vaultConfig ?? (static () => new GuildConfig()), _time);
+        }
+
         _applications = new GuildApplicationCommands(_state, rules, sink, _guilds, _directory, _time);
         _guilds.AttachApplications(_applications);
     }
@@ -287,6 +300,10 @@ public sealed class SocialService : ISocialService, IGuildChannel, IPlayerPresen
 
         return ValueTask.CompletedTask;
     }
+
+    /// <inheritdoc/>
+    public ValueTask GuildVaultAsync(ulong connectionId, GuildVaultRequest request) =>
+        _vault?.HandleAsync(connectionId, request) ?? ValueTask.CompletedTask;
 
     /// <inheritdoc/>
     public void Dispose() => _state.Dispose();
