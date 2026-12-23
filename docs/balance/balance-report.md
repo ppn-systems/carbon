@@ -89,9 +89,9 @@ Tiers 1–8 are measured directly from the kill-by-kill run; higher tiers integr
 | 1–7 | 144 | 29 | 122 | 1.42 |
 | 8–19 | 294 | 29 | 266 | 1.21 |
 | 20–34 | 456 | 29 | 341 | 1.42 |
-| 35–54 | 609 | 29 | 665 | 0.96 |
-| 55–74 | 765 | 29 | 930 | 0.85 |
-| 75–155 | 999 | 29 | 1,616 | 0.64 |
+| 35–54 | 609 | 29 | 659 | 0.97 |
+| 55–74 | 765 | 29 | 879 | 0.90 |
+| 75–155 | 999 | 29 | 1,662 | 0.62 |
 
 ## Gear tiers: sequential completion (no player level lock, ADR-080)
 
