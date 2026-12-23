@@ -27,8 +27,9 @@ For every scenario the script:
 3. stops the server, then converts the BMP captures to PNG and builds the contact sheet
    (`contact_sheet.py`, `python3 -I` with Pillow).
 
-Requirements: the .NET SDK (`$HOME/.dotnet` is added to `PATH`), `xvfb-run`, GLFW and Mesa (`libglfw3`,
-`libgl1-mesa-dri`), and `python3` with Pillow.
+Requirements: the .NET SDK (`$HOME/.dotnet` is added to `PATH`), `xvfb-run`, Mesa (`libgl1-mesa-dri`), and
+`python3` with Pillow. `capture.sh` needs no system GLFW: it uses the one the `Ultz.Native.GLFW` NuGet package puts
+under the client's `runtimes/<rid>/native/`. `filmstrip.sh` does not add that folder and still needs `libglfw3`.
 
 ## Scenarios
 
@@ -46,6 +47,7 @@ Requirements: the .NET SDK (`$HOME/.dotnet` is added to `PATH`), `xvfb-run`, GLF
 | `CARBON_DEBUG_START_LEVEL=n` | Characters enter the world at level `n` or higher (shots of mid-level UI such as the character panel). |
 | `CARBON_DEBUG_FORGE_KIT=1` | New characters start with a +8 iron sword, enhancement materials, protection scrolls and 50,000 gold (forge review). |
 | `CARBON_DEBUG_STARTER_ITEMS=id[xQty][+Level],...` | New characters also get these items (e.g. `3+10,4x40`: a +10 iron sword and 40 logs), to review enhanced gear. |
+| `CARBON_DEBUG_ARMOR_FX=level:lines` | New characters start wearing iron armour at forge `level` (0..10) with `lines` (0..4) defense enchant lines on each piece (ADR-055). `0:0` wears nothing, and any level above 0 changes how the armour is drawn; for plain iron use `CARBON_DEBUG_STARTER_ITEMS=17,18,19,20` with `CARBON_EQUIP_ARMOR=1`. |
 | `CARBON_DEBUG_PLANTED_GROVE=1` | A grove of planted saplings and young trees (every other tile of a 7 × 3 patch) starts just south of the spawn (ADR-040 planting review). |
 | `CARBON_DEBUG_FURNACE=1` | A burning furnace loaded with copper ore, coal and two finished ingots starts two tiles east of the spawn (ADR-053 furnace review). |
 | `CARBON_DEBUG_TREE_STAGES=1` | The trees nearest the spawn (out to 14 tiles) start at stump, sapling, young and mature in turn and do not grow on (ADR-040 stage art review). |
@@ -75,6 +77,8 @@ they are active.
 | `CARBON_UI_PREVIEW=<state>` | Open a UI state for review: `signed-in` (the start screen with a sample remembered account, nothing written to disk; ADR-037), `form-feedback` (the login or register screen with sample input showing inline errors, the caps-lock warning and the password strength meter; nothing is sent), `inventory`, or `inventory-tooltip:N`, `inventory-split:N`, `inventory-destroy:N` for slot `N`, `status-hover:N` / `status-details:N` for the N-th status effect icon (ADR-029), `death` (the ADR-031 death screen for a sample slime kill, with the player drawn downed), `level-up` (the level-up banner held for the current level), `onboarding:N` (first-session hint `N` of `resources/ui/onboarding.json`; screenshot runs otherwise show no hints), `offline`, `reconnecting` or `signed-out` (the server link banner in that state; the session stays connected), or `item-break:N` (the ADR-035 break toast for the item in slot `N`, with its shatter shards replayed every 0.4 s). Visual only; nothing is sent to the server. |
 | `CARBON_OPEN_FURNACE=1` | Open the nearest furnace's window once its state arrives (ADR-053). The `furnace_window` scenario uses it with `CARBON_DEBUG_FURNACE=1`. |
 | `CARBON_PLAYER_TRADE=target\|request\|accept` | Drive player-to-player trade by itself (ADR-059): `target` targets the nearest player (the player target frame) and leaves incoming requests on screen, `request` also asks them to trade, `accept` accepts requests; once a trade opens, `request` and `accept` offer their first bag stacks and some gold, then lock. Every step is a real request the server checks. The capture waits for the request notice (`target`) or for both offers locked (`accept`). |
+| `CARBON_COMPANION=1` | Log a second client into the same world at the same spawn, named `COMPANION_CHARACTER` (default `bartholomewvale`). It walks east, or in the `CARBON_COMPANION_WALK=x,y` direction, until something stops it, so pick a spawn with an obstacle where it should stand (the `armour_fx_*` scenarios). Read by `capture.sh`, as is `CARBON_COMPANION_WALK`. The script variable `COMPANION_ENV`, when set, replaces the walk with those client env words. |
+| `CARBON_EQUIP_ARMOR=1` | Equip the iron armour in the bag with real inventory requests before the capture (the companion does too), then wait for the pickup notices to fade. The `armour_fx_plain` scenario uses it. |
 | `CARBON_COMPANION_TRADE=<mode>` | Log a second client into the same world, standing next to the player, with `CARBON_PLAYER_TRADE=<mode>` and the character name `COMPANION_CHARACTER` (default `bartholomewvale`, long enough to scroll in the request notice); give the player another `CARBON_CHARACTER` (the `p2p_*` scenarios). |
 | `CARBON_OPEN_TRADER=1` | Open the nearest trader's window once its stock arrives. The `trade_*` scenarios use it. |
 | `CARBON_TRADE_PREVIEW=basket` | With `CARBON_OPEN_TRADER=1`: stage every sellable bag stack in the "To sell" basket and two stock rows in the cart (ADR-025 D18). Visual only: nothing is sent until Sell or Buy is pressed. The `trade_basket` scenario uses it. |
@@ -85,7 +89,7 @@ they are active.
 `--lang <code>` (or `CARBON_LANG`) sets the client language for every scenario; the code must have a file in
 `resources/localization/` (`<code>.ini`, ADR-023). Capture `en` and `vi` into separate output directories to compare them.
 
-Script knobs: `SKIP_BUILD=1`, `GRAPHICS_QUALITY` (adds `CARBON_GRAPHICS_QUALITY` to every scenario), `CARBON_SEED`, `BASE_PORT` (TCP; UDP is `BASE_PORT+1`), `WIDTH`/`HEIGHT`,
+Script knobs: `SKIP_BUILD=1`, `COMPANION_HEAD_START` (seconds the companion gets before the captured client starts, default 6), `GRAPHICS_QUALITY` (adds `CARBON_GRAPHICS_QUALITY` to every scenario), `CARBON_SEED`, `BASE_PORT` (TCP; UDP is `BASE_PORT+1`), `WIDTH`/`HEIGHT`,
 `CLIENT_TIMEOUT`, `SERVER_BOOT_TIMEOUT`, `SCENARIOS` (alternative scenario file).
 
 ## HUD before/after
