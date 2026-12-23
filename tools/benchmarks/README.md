@@ -22,6 +22,9 @@ benchmark on `master` and on your branch and put both tables in the PR.
 | :--- | :--- |
 | `MovementSystemBenchmarks` | `MovementSystem.Update`, one fixed tick |
 | `SpatialHashGridBenchmarks` | `SpatialHashGrid2D` AoI queries and cross-cell updates |
+| `SpatialHashGridRegionBenchmarks` | `SpatialHashGrid2D` region queries on a sparse grid |
+| `WorldCollisionBenchmarks` | `ChunkWorld2D` circle collision, raycast and tile reads |
+| `WorldTickBenchmarks` | One engine tick of a populated world |
 | `EntityDeltaBatchBenchmarks` | `EntityDeltaBatch` serialize / deserialize |
 
 Add a benchmark as an unsealed public class with `[MemoryDiagnoser]`, using public APIs only.

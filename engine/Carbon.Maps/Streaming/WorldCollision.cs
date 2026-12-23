@@ -4,7 +4,6 @@ using System;
 using System.Numerics;
 using Carbon.Maps.Data;
 using Carbon.Maps.Hydrology;
-using Carbon.Maps.Props;
 using Carbon.Maps.Topography;
 using Carbon.Physics.Obstacles;
 using Carbon.Physics.Raycast;
@@ -198,17 +197,12 @@ internal sealed class WorldCollision
                     continue;
                 }
 
-                for (int i = 0; i < chunk.SolidProps.Count; i++)
+                ReadOnlySpan<PropCircle> circles = chunk.SolidCircles;
+                for (int i = 0; i < circles.Length; i++)
                 {
-                    MapProp prop = chunk.SolidProps[i];
-                    if (!prop.HasCollision)
-                    {
-                        continue;
-                    }
-
-                    Vector2 propPos = prop.CollisionCenter;
-                    float minDist = prop.CollisionRadius + radius;
-                    Vector2 diff = position - propPos;
+                    PropCircle prop = circles[i];
+                    float minDist = prop.Radius + radius;
+                    Vector2 diff = position - prop.Center;
                     if (MathF.Abs(diff.X) >= minDist || MathF.Abs(diff.Y) >= minDist)
                     {
                         continue;
@@ -319,16 +313,10 @@ internal sealed class WorldCollision
                     continue;
                 }
 
-                for (int i = 0; i < chunk.SolidProps.Count; i++)
+                ReadOnlySpan<PropCircle> circles = chunk.SolidCircles;
+                for (int i = 0; i < circles.Length; i++)
                 {
-                    MapProp prop = chunk.SolidProps[i];
-                    if (!prop.HasCollision)
-                    {
-                        continue;
-                    }
-
-                    Vector2 propCenter = prop.CollisionCenter;
-                    float propRadius = prop.CollisionRadius;
+                    (Vector2 propCenter, float propRadius) = circles[i];
                     if (propCenter.X + propRadius < worldBox.Min.X || propCenter.X - propRadius > worldBox.Max.X ||
                         propCenter.Y + propRadius < worldBox.Min.Y || propCenter.Y - propRadius > worldBox.Max.Y)
                     {
@@ -475,16 +463,10 @@ internal sealed class WorldCollision
                     continue;
                 }
 
-                for (int i = 0; i < chunk.SolidProps.Count; i++)
+                ReadOnlySpan<PropCircle> circles = chunk.SolidCircles;
+                for (int i = 0; i < circles.Length; i++)
                 {
-                    MapProp prop = chunk.SolidProps[i];
-                    if (!prop.HasCollision)
-                    {
-                        continue;
-                    }
-
-                    Vector2 propCenter = prop.CollisionCenter;
-                    float propRadius = prop.CollisionRadius;
+                    (Vector2 propCenter, float propRadius) = circles[i];
                     if (propCenter.X + propRadius < minWorldX || propCenter.X - propRadius > maxWorldX ||
                         propCenter.Y + propRadius < minWorldY || propCenter.Y - propRadius > maxWorldY)
                     {

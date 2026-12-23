@@ -3,6 +3,7 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
+using System.Runtime.InteropServices;
 using Carbon.Physics.Shapes;
 
 namespace Carbon.Simulation.Spatial;
@@ -15,7 +16,13 @@ public sealed class SpatialHashGrid2D
 {
     private readonly float _cellSize;
     private readonly float _invCellSize;
+    // Both dictionaries are keyed by HashKey, not CellCoord.Key: the default hash of a ulong is the XOR of its halves,
+    // which puts every cell of a diagonal in one bucket (40,000 cells around the origin share 256 hash codes).
     private readonly Dictionary<ulong, List<int>> _cells = new(1024);
+
+    // Which cells of a row are occupied, one bit per cell in words of 64 cells, so a region query visits only the cells
+    // that hold something. Keyed by the HashKey of (cell X >> 6, cell Y); a word is removed once it is empty.
+    private readonly Dictionary<ulong, ulong> _occupancy = new(512);
     private readonly Dictionary<int, (CellCoord Min, CellCoord Max)> _entityBounds = new(2048);
     private readonly Stack<List<int>> _bucketPool = new(256);
 
@@ -119,7 +126,7 @@ public sealed class SpatialHashGrid2D
             {
                 for (int cx = bounds.Min.X; cx <= bounds.Max.X; cx++)
                 {
-                    this.RemoveEntityFromCell(new CellCoord(cx, cy).Key, entityId);
+                    this.RemoveEntityFromCell(new CellCoord(cx, cy), entityId);
                 }
             }
 
@@ -197,7 +204,7 @@ public sealed class SpatialHashGrid2D
                     continue;
                 }
 
-                if (_cells.TryGetValue(cell.Key, out List<int>? bucket) && bucket is not null)
+                if (_cells.TryGetValue(HashKey(cell), out List<int>? bucket) && bucket is not null)
                 {
                     int bucketCount = bucket.Count;
                     for (int i = 0; i < bucketCount && enteredCount < maxEntered; i++)
@@ -230,7 +237,7 @@ public sealed class SpatialHashGrid2D
                     continue;
                 }
 
-                if (_cells.TryGetValue(cell.Key, out List<int>? bucket) && bucket is not null)
+                if (_cells.TryGetValue(HashKey(cell), out List<int>? bucket) && bucket is not null)
                 {
                     int bucketCount = bucket.Count;
                     for (int i = 0; i < bucketCount && exitedCount < maxExited; i++)
@@ -293,13 +300,32 @@ public sealed class SpatialHashGrid2D
             return;
         }
 
+        // Rows bottom to top, cells left to right: the order results are written in is part of simulation behaviour.
+        int minWord = minCell.X >> 6;
+        int maxWord = maxCell.X >> 6;
         for (int cy = minCell.Y; cy <= maxCell.Y; cy++)
         {
-            for (int cx = minCell.X; cx <= maxCell.X; cx++)
+            for (int word = minWord; word <= maxWord; word++)
             {
-                CellCoord cell = new(cx, cy);
-                if (_cells.TryGetValue(cell.Key, out List<int>? bucket) && bucket is not null)
+                if (!_occupancy.TryGetValue(HashKey(new CellCoord(word, cy)), out ulong occupied))
                 {
+                    continue;
+                }
+
+                if (word == minWord)
+                {
+                    occupied &= ulong.MaxValue << (minCell.X & 63);
+                }
+
+                if (word == maxWord)
+                {
+                    occupied &= ulong.MaxValue >> (63 - (maxCell.X & 63));
+                }
+
+                for (; occupied != 0UL; occupied &= occupied - 1UL)
+                {
+                    int cx = (word << 6) + BitOperations.TrailingZeroCount(occupied);
+                    List<int> bucket = _cells[HashKey(new CellCoord(cx, cy))];
                     int bucketCount = bucket.Count;
                     for (int i = 0; i < bucketCount; i++)
                     {
@@ -356,6 +382,7 @@ public sealed class SpatialHashGrid2D
         }
 
         _cells.Clear();
+        _occupancy.Clear();
         _entityBounds.Clear();
     }
 
@@ -374,7 +401,7 @@ public sealed class SpatialHashGrid2D
                 {
                     if (!ContainsCell(newMin, newMax, cx, cy))
                     {
-                        this.RemoveEntityFromCell(new CellCoord(cx, cy).Key, entityId);
+                        this.RemoveEntityFromCell(new CellCoord(cx, cy), entityId);
                     }
                 }
             }
@@ -385,7 +412,7 @@ public sealed class SpatialHashGrid2D
                 {
                     if (!ContainsCell(oldBounds.Min, oldBounds.Max, cx, cy))
                     {
-                        this.AddEntityToCell(new CellCoord(cx, cy).Key, entityId);
+                        this.AddEntityToCell(new CellCoord(cx, cy), entityId);
                     }
                 }
             }
@@ -396,7 +423,7 @@ public sealed class SpatialHashGrid2D
             {
                 for (int cx = newMin.X; cx <= newMax.X; cx++)
                 {
-                    this.AddEntityToCell(new CellCoord(cx, cy).Key, entityId);
+                    this.AddEntityToCell(new CellCoord(cx, cy), entityId);
                 }
             }
         }
@@ -416,19 +443,25 @@ public sealed class SpatialHashGrid2D
 
     private static bool ContainsId(ReadOnlySpan<int> span, int id) => span.IndexOf(id) >= 0;
 
-    private void AddEntityToCell(ulong key, int entityId)
+    // An odd multiplier is a bijection, so distinct cells keep distinct keys while their hash codes spread out.
+    internal static ulong HashKey(CellCoord cell) => cell.Key * 0x9E3779B97F4A7C15UL;
+
+    private void AddEntityToCell(CellCoord cell, int entityId)
     {
+        ulong key = HashKey(cell);
         if (!_cells.TryGetValue(key, out List<int>? bucket))
         {
             bucket = _bucketPool.Count > 0 ? _bucketPool.Pop() : new List<int>(16);
             _cells[key] = bucket;
+            CollectionsMarshal.GetValueRefOrAddDefault(_occupancy, HashKey(new CellCoord(cell.X >> 6, cell.Y)), out _) |= 1UL << (cell.X & 63);
         }
 
         bucket.Add(entityId);
     }
 
-    private void RemoveEntityFromCell(ulong key, int entityId)
+    private void RemoveEntityFromCell(CellCoord cell, int entityId)
     {
+        ulong key = HashKey(cell);
         if (_cells.TryGetValue(key, out List<int>? bucket))
         {
             _ = bucket.Remove(entityId);
@@ -437,6 +470,17 @@ public sealed class SpatialHashGrid2D
                 _ = _cells.Remove(key);
                 bucket.Clear();
                 _bucketPool.Push(bucket);
+
+                ulong wordKey = HashKey(new CellCoord(cell.X >> 6, cell.Y));
+                ulong remaining = _occupancy[wordKey] & ~(1UL << (cell.X & 63));
+                if (remaining == 0UL)
+                {
+                    _ = _occupancy.Remove(wordKey);
+                }
+                else
+                {
+                    _occupancy[wordKey] = remaining;
+                }
             }
         }
     }
