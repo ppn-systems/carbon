@@ -7,7 +7,7 @@ Hold a boat on the hotbar and walk into water from shallow depth down: you are o
 | Item | Speed (walking = 1) | Durability | Craft (workbench) |
 | :--- | :--- | :--- | :--- |
 | Wooden Boat (403) | 1.2 | 120 | recipe 204, level 5: 20 wood logs, 6 rope |
-| Sailing Boat (404) | 1.6 | 300 | recipe 205, level 18: 30 wood planks, 10 rope, 8 cloth, 4 steel ingots |
+| Sailing Boat (404) | 1.6 | 300 | recipe 205, level 20: 30 wood planks, 10 rope, 8 cloth, 4 steel ingots |
 
 Speeds are `boatSpeed` in `resources/config/items.json`; wear is `boatWear` in `resources/config/water.json`.
 

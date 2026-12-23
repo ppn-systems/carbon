@@ -52,7 +52,7 @@
       "id": "iron",
       "stationTier": 2,
       "materials": [ { "item": "iron_ingot", "qty": 2 } ],
-      "items": [ "iron_sword", "iron_rod", "iron_axe", "iron_hammer", "iron_helmet", "iron_chestplate", "iron_leggings", "iron_boots", "orc_war_helm", "sail_boat" ]
+      "items": [ "iron_sword", "iron_rod", "iron_axe", "iron_hammer", "iron_helmet", "iron_chestplate", "iron_leggings", "iron_boots", "sail_boat", "orc_war_helm" ]
     },
     {
       "id": "arcane",

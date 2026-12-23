@@ -2238,7 +2238,7 @@
       "itemId": 403,
       "id": "wood_boat",
       "displayName": "Wooden Boat",
-      "tier": 2,
+      "tier": 1,
       "accentColor": "#B7793E",
       "file": "items/wood_boat.cvg.json"
     },
