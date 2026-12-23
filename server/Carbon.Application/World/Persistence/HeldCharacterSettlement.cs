@@ -21,7 +21,7 @@ namespace Carbon.Application.World.Persistence;
 /// is applied on the tick before the commit; what they receive is in the committed record only, and reaches the live bag and
 /// wallet here once the outcome is known. Called only under the world lock.
 /// </summary>
-internal sealed class HeldCharacterSettlement
+internal sealed partial class HeldCharacterSettlement
 {
     private readonly PlayerRegistry _players;
     private readonly WorldSimulation _simulation;
@@ -86,7 +86,7 @@ internal sealed class HeldCharacterSettlement
     }
 
     /// <summary>Releases the hold and gives the character a stack and gold, live or in the record waiting to be saved.</summary>
-    public void Settle(Guid characterId, ItemSlot stack, int bagSlot, long gold, CurrencyReason reason)
+    public void Settle(Guid characterId, ItemSlot stack, int bagSlot, long gold, CurrencyReason reason, ulong counterparty = 0UL)
     {
         _persistence.Unhold(characterId);
 
@@ -102,7 +102,7 @@ internal sealed class HeldCharacterSettlement
 
         if (state is not null)
         {
-            if (gold > 0L && state.Wallet.TryCredit(CurrencyKind.Gold, gold, reason, _currentTick()).IsOk)
+            if (gold > 0L && state.Wallet.TryCredit(CurrencyKind.Gold, gold, reason, _currentTick(), counterparty).IsOk)
             {
                 this.QueueWallet(state);
             }

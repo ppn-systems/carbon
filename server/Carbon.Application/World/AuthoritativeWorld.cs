@@ -116,6 +116,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
     private readonly ChestService _chests;
     private readonly GuildVaultWorldService _guildVault;
     private readonly Auction.AuctionWorldService _auction;
+    private readonly Mail.MailWorldService _mail;
     private readonly CavernCryptCoordinator _crypts;
     private readonly WorldBountyCoordinator _worldBounties;
     private readonly WorldCodexCoordinator _codex;
@@ -434,6 +435,9 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             s => this.MarkCharacterDirtyLocked(s, inventoryChanged: true), () => _currentTick);
         _auction = new Auction.AuctionWorldService(
             _players, _simulation, _persistence, settlement, () => _itemRules, () => _economy, this.IsNearAuctioneerLocked,
+            this.IsPerishableFoodLocked, s => this.MarkCharacterDirtyLocked(s, inventoryChanged: true), this.IsBagLocked, () => _currentTick);
+        _mail = new Mail.MailWorldService(
+            _players, _simulation, _persistence, settlement, () => _itemRules, this.IsNearMailboxLocked,
             this.IsPerishableFoodLocked, s => this.MarkCharacterDirtyLocked(s, inventoryChanged: true), this.IsBagLocked, () => _currentTick);
         _guildVault = new GuildVaultWorldService(
             this.WorldId,

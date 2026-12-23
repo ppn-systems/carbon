@@ -22,6 +22,7 @@ Active design specifications, architecture decision records, balance reports, an
 - [base-defence.md](base-defence.md) — Guard post, war horn, five monster waves, rebuilding and the victory reward ([ADR-096](adr/ADR-096-base-defence-waves.md)).
 - [villages-and-traders.md](villages-and-traders.md) — Procedural faction settlements, deterministic restocking traders, and village blacksmiths.
 - [auction-house.md](auction-house.md) — Buy-now listings, fee and tax, and the claim box ([ADR-086](adr/ADR-086-auction-house.md)).
+- [mail.md](mail.md) — Letters with items and gold, postage, limits and return after 30 days ([ADR-110](adr/ADR-110-mail.md)).
 
 ## Multiplayer & Social
 
