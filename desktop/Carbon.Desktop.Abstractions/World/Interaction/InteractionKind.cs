@@ -52,4 +52,7 @@ public enum InteractionKind : byte
 
     /// <summary>Open the guild vault at the guild chest (ADR-085).</summary>
     GuildVault = 15,
+
+    /// <summary>Open the challenge tower window at a Tower Keeper NPC (ADR-095).</summary>
+    Tower = 16,
 }

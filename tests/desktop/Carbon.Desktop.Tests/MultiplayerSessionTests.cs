@@ -569,6 +569,32 @@ public sealed class MultiplayerSessionTests
     }
 
     [Fact]
+    public async Task ZoneTransfer_OutOfTheTower_ClearsTheRunDisplay()
+    {
+        string cacheDir = Path.Combine(Path.GetTempPath(), "carbon-tower-" + Guid.NewGuid().ToString("N"));
+        MultiplayerSession session = new(new DesktopOptions { ConfigCacheDirectory = cacheDir });
+        await using (session.ConfigureAwait(true))
+        {
+            using Contracts.Items.S2C.TowerStatus push = new() { Phase = Contracts.Items.TowerPhase.Fighting, Floor = 3, SecondsLeft = 100 };
+            session.OnTowerStatus(push);
+            session.Tower.IsRunning.Should().BeTrue();
+
+            using Contracts.Maps.S2C.WorldZoneTransfer home = new()
+            {
+                PlayerNetworkId = 10UL,
+                WorldId = "skyhaven",
+                WorldKind = WorldKind.TownHub,
+                GeneratorKind = "skyhaven",
+                WorldSeed = 50501UL,
+                Frequency = 0.02f,
+            };
+            session.OnWorldZoneTransfer(home);
+
+            session.Tower.IsRunning.Should().BeFalse();
+        }
+    }
+
+    [Fact]
     public async Task EnterWorldAndZoneTransfer_PreserveInitialEntitySpawnsWhenSpawnArrivesConcurrently()
     {
         string cacheDir = Path.Combine(Path.GetTempPath(), $"carbon-spawn-race-{Guid.NewGuid():N}");

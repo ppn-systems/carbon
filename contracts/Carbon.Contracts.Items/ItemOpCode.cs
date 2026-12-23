@@ -156,6 +156,14 @@ public static class ItemOpCode
     /// <summary>S2C: a chest's occupied slots and capacity, sent to the players watching it whenever it changes.</summary>
     public const ushort ChestStatus = 0x40D4;
 
+    // ── Challenge tower (0x40D8–0x40DF, ADR-095) ─────────────────────────
+
+    /// <summary>C2S: query, enter, leave or claim from the challenge tower; answered with <see cref="TowerStatus"/>.</summary>
+    public const ushort TowerCommand = 0x40D8;
+
+    /// <summary>S2C: tower progress and the state of the own run.</summary>
+    public const ushort TowerStatus = 0x40DC;
+
     // ── Bounty board (0x40E0–0x40E7, ADR-077) ──────────────────────────────
 
     /// <summary>C2S: query, accept, claim, or abandon a daily bounty contract; answered with <see cref="BountyStatus"/>.</summary>
