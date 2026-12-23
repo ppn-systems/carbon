@@ -243,7 +243,7 @@ public sealed partial class HudInput
                     this.Add(ClassSkillsLayout.GetTabRect(in layout, 1));
                     for (int i = 0; i < ClassSkillsLayout.MaxRenderedCards; i++)
                     {
-                        this.Add(ClassSkillsLayout.GetCardRect(in layout, i));
+                        this.Add(ClassSkillsLayout.GetTrainButtonRect(in layout, i));
                     }
 
                     this.Add(SkillMasterModalWidget.GetShopButtonRect(in layout));
@@ -401,6 +401,7 @@ public sealed partial class HudInput
 
                     this.Add(CharacterSheetModalWidget.GetRespecButtonRect(in layout));
                     this.Add(PlayerModalTabs.GetBackToInventoryButtonRect(in layout));
+                    this.Add(UiWindowFrame.CloseRect(PlayerModalTabs.WindowRect(in layout), layout.Scale));
                     break;
                 }
 
@@ -416,6 +417,7 @@ public sealed partial class HudInput
                     }
 
                     this.Add(PlayerModalTabs.GetBackToInventoryButtonRect(in layout));
+                    this.Add(UiWindowFrame.CloseRect(PlayerModalTabs.WindowRect(in layout), layout.Scale));
                     break;
                 }
 

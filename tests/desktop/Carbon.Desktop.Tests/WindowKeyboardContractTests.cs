@@ -20,6 +20,7 @@ using Carbon.Desktop.Abstractions.World.Smelting;
 using Carbon.Desktop.Abstractions.World.Storage;
 using Carbon.Desktop.Abstractions.World.Trading;
 using Carbon.Desktop.Gameplay.Input;
+using Carbon.Desktop.Gameplay.PlayerTrade;
 using Carbon.Desktop.Gameplay.Repair;
 using Carbon.Desktop.Gameplay.Storage;
 using Carbon.Desktop.Hud;
@@ -29,6 +30,7 @@ using Carbon.Desktop.Input;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Desktop.VectorArt;
+using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.OpenGL.Abstractions;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
@@ -235,6 +237,44 @@ public sealed class WindowKeyboardContractTests : IDisposable
         session.Social.Vault.DidNotReceiveWithAnyArgs().TryWithdraw(default, default, default);
     }
 
+    [Fact]
+    public void Enter_InPlayerTrade_OffersTheFocusedStackOnceAndConfirmsNothing()
+    {
+        OfferRecorder trade = new();
+        _fake.Inner.PlayerTrade.Returns(trade);
+        PlayerTradeInteraction interaction = new(_fake, _hud, new DesktopOptions());
+        _fake.Inventory[0] = new ItemSlot(StarterGameCatalog.IronSword, 1);
+        _state.PlayerTrade = new PlayerTradeView(1u, PlayerTradePhase.Open, 2UL, "Partner", 0u, DateTimeOffset.UnixEpoch, false, false, false, false, 0L, 0L, [], []);
+
+        // Tab once, to the first bag cell, and press Enter with the pointer resting outside the window.
+        _ = this.Apply(default(DesktopInputFrame) with { ChatTabPressed = true });
+        for (int frame = 0; frame < 3; frame++)
+        {
+            DesktopInputFrame input = this.Apply(default(DesktopInputFrame) with { ConfirmPressed = frame == 0 });
+            interaction.HandleWindowInput(input, Width, Height);
+        }
+
+        trade.Calls.Should().Equal("offer 0x1");
+    }
+
+    [Theory]
+    [InlineData(PlayerModalTab.Character)]
+    [InlineData(PlayerModalTab.Skills)]
+    public void Tab_ReachesTheCloseButtonOfACharacterPage(PlayerModalTab tab)
+    {
+        _state.ActivePlayerTab = tab;
+        _state.ShowPlayerModal = true;
+        PlayerModalLayout layout = tab == PlayerModalTab.Character
+            ? PlayerModalTabs.ComputeCompactLayout(Width, Height)
+            : PlayerModalTabs.ComputeSkillsLayout(Width, Height);
+        RectangleF close = UiWindowFrame.CloseRect(PlayerModalTabs.WindowRect(in layout), layout.Scale);
+
+        // Backwards from nothing lands on the last control, which is the close button.
+        _hud.Input.MoveFocus(_fake, backwards: true, Width, Height);
+
+        _hud.Input.FocusedRect.Should().Be(close);
+    }
+
     [Theory]
     [InlineData(SocialConfirmKind.RemoveFriend, false)]
     [InlineData(SocialConfirmKind.DisbandGuild, false)]
@@ -331,5 +371,32 @@ public sealed class WindowKeyboardContractTests : IDisposable
         }
 
         _state.IsOpen(kind).Should().BeTrue();
+    }
+
+    // NSubstitute cannot intercept the span TrySetOffer takes.
+    private sealed class OfferRecorder : IPlayerTradeSession
+    {
+        public List<string> Calls { get; } = [];
+
+        public PlayerTradeView? Active => null;
+
+        public IReadOnlyList<PlayerTradeInviteView> Invites => [];
+
+        public (PlayerTradeResult Result, DateTimeOffset At) LastEnd => default;
+
+        public bool TryRequest(ulong targetNetworkId) => this.Record("request");
+
+        public bool TryRespond(ulong requesterNetworkId, bool accept) => this.Record("respond");
+
+        public bool TrySetOffer(long gold, ReadOnlySpan<(ushort BagSlot, ushort ItemId, ushort Quantity)> lines) =>
+            this.Record(lines.Length == 1 ? $"offer {lines[0].BagSlot}x{lines[0].Quantity}" : "offer");
+
+        public bool TrySend(PlayerTradeAction action) => this.Record(action.ToString());
+
+        private bool Record(string call)
+        {
+            this.Calls.Add(call);
+            return true;
+        }
     }
 }

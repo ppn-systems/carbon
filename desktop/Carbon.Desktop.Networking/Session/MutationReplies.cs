@@ -27,6 +27,9 @@ internal static class MutationReplies
     /// <summary>Matches the reply to <c>FishingCast</c>.</summary>
     public static readonly Func<MutationResult, bool> FishingCast = static r => r.RequestOpCode == ItemOpCode.FishingCast;
 
+    /// <summary>Matches the reply to <c>TreasureDig</c>.</summary>
+    public static readonly Func<MutationResult, bool> TreasureDig = static r => r.RequestOpCode == ItemOpCode.TreasureDig;
+
     /// <summary>Matches the reply to <c>FishingReel</c>.</summary>
     public static readonly Func<MutationResult, bool> FishingReel = static r => r.RequestOpCode == ItemOpCode.FishingReel;
 

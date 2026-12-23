@@ -354,6 +354,12 @@ public static class TradeModalWidget
     private static void DrawCardSkin(SpriteBatch spriteBatch, NineSliceUiSkin skin, RectangleF card, int lines, bool isPending, bool isBuy, long total, long balance, Vector2? mouse, bool pointerDown)
     {
         UiSurface.DrawCard(spriteBatch, skin, in card);
+        for (int i = 0; lines == 0 && i < VisibleLines; i++)
+        {
+            RectangleF line = LineRect(card, i);
+            UiSurface.DrawSlot(spriteBatch, skin, in line, empty: true, hover: false);
+        }
+
         for (int i = 0; i < Math.Min(VisibleLines, lines); i++)
         {
             RectangleF line = LineRect(card, i);
@@ -691,7 +697,7 @@ public static class TradeModalWidget
 
     private static (string? Status, ColorRgba Color) ResolveCardStatus(in BasketCardSpec spec, long gold) =>
         spec.Lines.Count == 0
-            ? (GameText.Get(spec.IsBuy ? "trade_basket.empty_cart" : "trade_basket.empty_sell"), UiPalette.TextMuted)
+            ? (null, UiPalette.TextMuted) // The empty-slot outlines say where things go.
             : spec.IsPending ? (GameText.Get("trade_basket.waiting"), UiPalette.TextMuted)
             : spec.PricesChanged ? (GameText.Get("trade_basket.prices_changed"), UiPalette.TextWarm)
             : !spec.IsBuy && spec.NeedsEnhancedConfirm ? (GameText.Get("trade_basket.enhanced_warning"), UiPalette.TextWarm)

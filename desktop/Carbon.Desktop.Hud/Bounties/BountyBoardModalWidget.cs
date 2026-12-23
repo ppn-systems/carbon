@@ -8,6 +8,7 @@ using Carbon.Desktop.Abstractions.Formatting;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Bounties;
+using Carbon.Desktop.Hud.Codex;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching;
 using Carbon.Graphics.Batching.Common;
@@ -61,7 +62,8 @@ internal sealed class BountyBoardModalWidget
         IWorldReadModel world,
         int viewportWidth,
         int viewportHeight,
-        Vector2? mouse)
+        Vector2? mouse,
+        bool pointerDown = false)
     {
         ArgumentNullException.ThrowIfNull(spriteBatch);
         ArgumentNullException.ThrowIfNull(geometryBatch);
@@ -79,49 +81,27 @@ internal sealed class BountyBoardModalWidget
         int maxTurns = board.EffectiveMaxTurns;
         bool noTurnsLeft = remainingTurns <= 0;
 
-        // Pass 1: Skins (outer window, close button, header badges, rule banner, 8 cards, action buttons)
+        // Pass 1: Skins (frame, header badges, rule banner, 8 cards, action buttons)
         spriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: screenProj);
-        skin.DrawWindow(spriteBatch, BountyBoardLayout.PanelRect(ox, oy), UiPalette.BorderOuter, bodyAlpha: 248);
-
+        RectangleF panel = BountyBoardLayout.PanelRect(ox, oy);
         RectangleF close = BountyBoardLayout.CloseRect(ox, oy);
-        bool hoverClose = mouse.HasValue && close.Contains(mouse.Value);
-        skin.DrawButton(spriteBatch, in close, hoverClose ? UiPalette.DangerHoverFill : UiPalette.DangerFill, UiPalette.DangerBorder);
+        UiWindowFrame.Draw(spriteBatch, skin, in panel, UiButton.Resolve(in close, mouse, pointerDown));
 
         RectangleF turnsBadge = BountyBoardLayout.TurnsBadgeRect(ox, oy);
-        skin.DrawCard(spriteBatch, in turnsBadge, noTurnsLeft ? UiPalette.DangerBorder : UiPalette.BorderActive, bodyAlpha: 225);
-
+        UiSurface.DrawCard(spriteBatch, skin, in turnsBadge);
         RectangleF activeBadge = BountyBoardLayout.ActiveBadgeRect(ox, oy);
-        skin.DrawCard(spriteBatch, in activeBadge, hasActive ? UiPalette.BorderActive : UiPalette.BorderSubtle, bodyAlpha: 225);
-
+        UiSurface.DrawCard(spriteBatch, skin, in activeBadge);
         RectangleF banner = BountyBoardLayout.BannerRect(ox, oy);
-        ColorRgba bannerBorder = hasReady
-            ? UiPalette.ConfirmBorder
-            : hasActive
-                ? UiPalette.BorderActive
-                : noTurnsLeft
-                    ? UiPalette.DangerBorder
-                    : UiPalette.BorderSubtle;
-        skin.DrawCard(spriteBatch, in banner, bannerBorder, bodyAlpha: 225);
+        UiSurface.DrawCard(spriteBatch, skin, in banner);
 
         for (int i = 0; i < count; i++)
         {
-            BountyContractView c = contracts[i];
-            BountyTierStyle style = BountyTierPalette.For(c.Tier);
             RectangleF card = BountyBoardLayout.CardRect(ox, oy, i);
-            bool dimmed = (c.State == BountySlotState.Available && !hasActive && noTurnsLeft) || c.State == BountySlotState.Claimed;
-            ColorRgba cardBorder = c.IsReadyToClaim
-                ? UiPalette.ConfirmBorder
-                : c.State == BountySlotState.Accepted
-                    ? style.Accent
-                    : dimmed
-                        ? UiPalette.BorderSubtle
-                        : style.Rim;
-            skin.DrawCard(spriteBatch, in card, cardBorder, bodyAlpha: dimmed ? (byte)195 : (byte)238);
+            UiSurface.DrawCard(spriteBatch, skin, in card);
 
             RectangleF action = BountyBoardLayout.ActionRect(card);
-            bool hoverAction = mouse.HasValue && action.Contains(mouse.Value);
-            (ColorRgba btnFill, ColorRgba btnBorder) = ResolveButtonStyle(c, hasActive, noTurnsLeft, hoverAction);
-            skin.DrawButton(spriteBatch, in action, btnFill, btnBorder);
+            (UiButtonKind kind, bool enabled) = ResolveButton(contracts[i], hasActive, noTurnsLeft);
+            UiButton.Draw(spriteBatch, skin, in action, kind, UiButton.Resolve(in action, mouse, pointerDown, enabled));
         }
 
         spriteBatch.End();
@@ -135,7 +115,7 @@ internal sealed class BountyBoardModalWidget
             RectangleF card = BountyBoardLayout.CardRect(ox, oy, i);
             bool dimmed = (c.State == BountySlotState.Available && !hasActive && noTurnsLeft) || c.State == BountySlotState.Claimed;
 
-            ColorRgba stripeCol = c.IsReadyToClaim ? UiPalette.ConfirmBorder : dimmed ? UiPalette.BorderSubtle : style.Accent;
+            ColorRgba stripeCol = c.IsReadyToClaim ? UiPalette.SuccessText : dimmed ? UiPalette.BorderSubtle : style.Accent;
             geometryBatch.FillRectangle(new RectangleF(card.X + 3f, card.Y + 7f, 3f, card.Height - 14f), stripeCol);
 
             BountyTierPalette.DrawCrest(geometryBatch, BountyBoardLayout.CrestRect(card), c.Tier, dimmed);
@@ -148,10 +128,7 @@ internal sealed class BountyBoardModalWidget
             }
 
             RectangleF rewardBox = BountyBoardLayout.GoldFrameRect(card);
-            ColorRgba boxFill = dimmed ? new ColorRgba(14, 15, 18, 200) : new ColorRgba(24, 20, 12, 236);
-            ColorRgba boxRim = dimmed ? UiPalette.BorderSubtle : new ColorRgba(196, 152, 62, 215);
-            geometryBatch.FillRectangle(rewardBox, boxFill);
-            geometryBatch.DrawRectangle(rewardBox, boxRim, 1.2f);
+            geometryBatch.FillRectangle(rewardBox, UiPalette.GlassCell);
 
             float iconY = rewardBox.Y + (rewardBox.Height * 0.5f);
             BountyTierPalette.DrawGoldCoin(geometryBatch, new Vector2(rewardBox.X + 11f, iconY), 4.5f, dimmed);
@@ -162,19 +139,19 @@ internal sealed class BountyBoardModalWidget
             BountyTierPalette.DrawTicketIcon(geometryBatch, new Vector2(rewardBox.X + 168f, iconY), dimmed);
         }
 
-        UiGlyphs.DrawClose(geometryBatch, in close, UiPalette.TextPrimary);
+        UiWindowFrame.DrawCloseGlyph(geometryBatch, in panel);
         geometryBatch.End();
 
         // Pass 3: Crisp text labels, sealed descriptions, reward pool bounds, and action buttons
         spriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: screenProj);
         string header = _header.Format("bounty.title", new TextArg("day", board.DayNumber));
-        spriteBatch.DrawOutlinedString(font, header, new Vector2(ox + BountyBoardLayout.Pad, oy + 12f), UiPalette.TextWarm, UiPalette.TextOutline, 1, 1.0f);
+        UiWindowFrame.DrawTitle(spriteBatch, font, header, ox + BountyBoardLayout.Pad, oy, turnsBadge.X - (ox + BountyBoardLayout.Pad) - UiMetrics.Space2);
 
         string turnsText = _turnsLeft.Format("bounty.turns_left", new TextArg("left", remainingTurns), new TextArg("max", maxTurns));
-        NineSliceUiSkin.DrawCenteredText(spriteBatch, font, turnsText, in turnsBadge, noTurnsLeft ? UiPalette.DangerBorder : UiPalette.TextWarm, UiPalette.TextOutline, 0.80f);
+        NineSliceUiSkin.DrawCenteredText(spriteBatch, font, turnsText, in turnsBadge, noTurnsLeft ? UiPalette.DangerText : UiPalette.TextWarm, UiPalette.TextOutline, UiMetrics.CaptionScale);
 
         string activeText = _activeLimit.Format("bounty.active_limit", new TextArg("count", hasActive ? 1 : 0));
-        NineSliceUiSkin.DrawCenteredText(spriteBatch, font, activeText, in activeBadge, hasActive ? UiPalette.TextWarm : UiPalette.TextMuted, UiPalette.TextOutline, 0.80f);
+        NineSliceUiSkin.DrawCenteredText(spriteBatch, font, activeText, in activeBadge, hasActive ? UiPalette.TextWarm : UiPalette.TextMuted, UiPalette.TextOutline, UiMetrics.CaptionScale);
 
         string ruleText = hasReady
             ? GameText.Get("bounty.rule_ready")
@@ -188,14 +165,16 @@ internal sealed class BountyBoardModalWidget
             : hasActive
                 ? UiPalette.TextWarm
                 : noTurnsLeft
-                    ? UiPalette.DangerBorder
+                    ? UiPalette.DangerText
                     : UiPalette.TextMuted;
-        NineSliceUiSkin.DrawCenteredText(spriteBatch, font, ruleText, in banner, ruleColor, UiPalette.TextOutline, 0.80f);
+        NineSliceUiSkin.DrawCenteredTruncatedText(spriteBatch, font, ruleText, in banner, banner.Width - UiMetrics.Space4, ruleColor, UiPalette.TextOutline, UiMetrics.BodyScale);
 
         int langVersion = GameText.Current.Version;
         int itemCount = world.Items.Rules.ItemCatalog.Count;
         int monsterCount = world.MonsterIds.Count;
 
+        string? tip = null;
+        RectangleF tipAnchor = default;
         for (int i = 0; i < count; i++)
         {
             BountyContractView c = contracts[i];
@@ -205,21 +184,24 @@ internal sealed class BountyBoardModalWidget
             bool dimmed = (c.State == BountySlotState.Available && !hasActive && noTurnsLeft) || c.State == BountySlotState.Claimed;
 
             string tierName = BountyTextFormatter.GetTierName(c.Tier);
-            spriteBatch.DrawOutlinedString(font, tierName, new Vector2(card.X + 66f, card.Y + 8f), dimmed ? UiPalette.TextMuted : style.Accent, UiPalette.TextOutline, 1, 0.90f);
+            NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, font, tierName, new Vector2(card.X + 66f, card.Y + 5f), 136f, dimmed ? UiPalette.TextMuted : style.Accent, UiPalette.TextOutline, UiMetrics.BodyScale);
 
             if (c.State == BountySlotState.Completed)
             {
-                spriteBatch.DrawOutlinedString(font, GameText.Get("bounty.status.ready"), new Vector2(card.X + 206f, card.Y + 9f), UiPalette.ConfirmBorder, UiPalette.TextOutline, 1, 0.78f);
+                spriteBatch.DrawOutlinedString(font, GameText.Get("bounty.status.ready"), new Vector2(card.X + 206f, card.Y + 6f), UiPalette.SuccessText, UiPalette.TextOutline, 1, UiMetrics.CaptionScale);
             }
             else if (c.State == BountySlotState.Accepted)
             {
-                spriteBatch.DrawOutlinedString(font, GameText.Get("bounty.status.active"), new Vector2(card.X + 206f, card.Y + 9f), UiPalette.TextWarm, UiPalette.TextOutline, 1, 0.78f);
+                spriteBatch.DrawOutlinedString(font, GameText.Get("bounty.status.active"), new Vector2(card.X + 206f, card.Y + 6f), UiPalette.TextWarm, UiPalette.TextOutline, 1, UiMetrics.CaptionScale);
             }
 
+            RectangleF textBox = BountyBoardLayout.TextRect(card);
+            string body;
+            ColorRgba bodyColor = UiPalette.TextMuted;
             if (c.State == BountySlotState.Available)
             {
                 string descKey = !hasActive && noTurnsLeft ? "bounty.exhausted_desc" : "bounty.sealed_desc";
-                spriteBatch.DrawOutlinedString(font, GameText.Get(descKey), new Vector2(card.X + 66f, card.Y + 29f), UiPalette.TextMuted, UiPalette.TextOutline, 1, 0.80f);
+                body = GameText.Get(descKey);
             }
             else
             {
@@ -230,8 +212,14 @@ internal sealed class BountyBoardModalWidget
                     _objectiveLines[i] = BountyTextFormatter.FormatObjective(_objectives[i], world, in c);
                 }
 
-                ColorRgba objCol = c.IsReadyToClaim ? UiPalette.ConfirmBorder : UiPalette.TextPrimary;
-                spriteBatch.DrawOutlinedString(font, _objectiveLines[i], new Vector2(card.X + 66f, card.Y + 28f), objCol, UiPalette.TextOutline, 1, 0.82f);
+                body = _objectiveLines[i];
+                bodyColor = c.IsReadyToClaim ? UiPalette.SuccessText : UiPalette.TextPrimary;
+            }
+
+            if (TwoLineText.Draw(spriteBatch, font, body, in textBox, bodyColor) && mouse is { } point && textBox.Contains(point))
+            {
+                tip = body;
+                tipAnchor = textBox;
             }
 
             RectangleF rewardBox = BountyBoardLayout.GoldFrameRect(card);
@@ -240,50 +228,54 @@ internal sealed class BountyBoardModalWidget
                 new TextArg("min", PowerNumberFormatter.FormatCompact((ulong)spec.MinGold)),
                 new TextArg("max", PowerNumberFormatter.FormatCompact((ulong)spec.MaxGold)));
             ColorRgba goldCol = dimmed ? UiPalette.TextMuted : new ColorRgba(248, 210, 104, 255);
-            spriteBatch.DrawOutlinedString(font, goldLine, new Vector2(rewardBox.X + 19f, rewardBox.Y + 4f), goldCol, UiPalette.TextOutline, 1, 0.75f);
+            NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, font, goldLine, new Vector2(rewardBox.X + 19f, rewardBox.Y + 4f), 80f, goldCol, UiPalette.TextOutline, UiMetrics.CaptionScale);
 
             string diaLine = _diaText[i].Format(
                 "bounty.reward_range",
                 new TextArg("min", spec.MinDiamonds),
                 new TextArg("max", spec.MaxDiamonds));
             ColorRgba diaCol = dimmed ? UiPalette.TextMuted : new ColorRgba(154, 232, 255, 255);
-            spriteBatch.DrawOutlinedString(font, diaLine, new Vector2(rewardBox.X + 112f, rewardBox.Y + 4f), diaCol, UiPalette.TextOutline, 1, 0.75f);
+            spriteBatch.DrawOutlinedString(font, diaLine, new Vector2(rewardBox.X + 112f, rewardBox.Y + 4f), diaCol, UiPalette.TextOutline, 1, UiMetrics.CaptionScale);
 
             string ticketLine = _ticketText[i].Format(
                 "bounty.reward_ticket",
                 new TextArg("count", spec.MaxTickets));
             ColorRgba ticketCol = dimmed ? UiPalette.TextMuted : new ColorRgba(253, 224, 71, 255);
-            spriteBatch.DrawOutlinedString(font, ticketLine, new Vector2(rewardBox.X + 178f, rewardBox.Y + 4f), ticketCol, UiPalette.TextOutline, 1, 0.75f);
+            spriteBatch.DrawOutlinedString(font, ticketLine, new Vector2(rewardBox.X + 178f, rewardBox.Y + 4f), ticketCol, UiPalette.TextOutline, 1, UiMetrics.CaptionScale);
 
             RectangleF action = BountyBoardLayout.ActionRect(card);
-            (string btnText, ColorRgba btnTextCol) = this.ResolveButtonLabel(c, hasActive, noTurnsLeft);
-            NineSliceUiSkin.DrawCenteredText(spriteBatch, font, btnText, in action, btnTextCol, UiPalette.TextOutline, 0.82f);
+            string btnText = this.ResolveButtonLabel(c, hasActive, noTurnsLeft);
+            (_, bool enabled) = ResolveButton(c, hasActive, noTurnsLeft);
+            UiButton.DrawLabel(spriteBatch, font, btnText, in action, UiButton.Resolve(in action, mouse, pointerDown, enabled), UiMetrics.CaptionScale);
+        }
+
+        if (tip is not null)
+        {
+            TwoLineText.DrawTip(spriteBatch, skin, font, tip, in tipAnchor, viewportWidth, viewportHeight);
         }
 
         spriteBatch.End();
     }
 
-    private static (ColorRgba Fill, ColorRgba Border) ResolveButtonStyle(BountyContractView c, bool hasActive, bool noTurnsLeft, bool hover) => c.State switch
+    /// <summary>Resolves what a card's action button does and whether it can be used.</summary>
+    internal static (UiButtonKind Kind, bool Enabled) ResolveButton(BountyContractView c, bool hasActive, bool noTurnsLeft) => c.State switch
     {
-        BountySlotState.Available when !hasActive && !noTurnsLeft => (hover ? UiPalette.ConfirmHoverFill : UiPalette.ConfirmFill, UiPalette.ConfirmBorder),
-        BountySlotState.Available => (UiPalette.SlotFill, UiPalette.BorderSubtle),
-        BountySlotState.Completed => (hover ? UiPalette.ConfirmHoverFill : UiPalette.ConfirmFill, UiPalette.ConfirmBorder),
-        BountySlotState.Accepted when c.ObjectiveKind == BountyObjectiveKind.DeliverMaterial =>
-            (hover ? UiPalette.ConfirmHoverFill : UiPalette.ConfirmFill, UiPalette.ConfirmBorder),
-        BountySlotState.Accepted => (hover ? UiPalette.DangerHoverFill : UiPalette.DangerFill, UiPalette.DangerBorder),
-        BountySlotState.Claimed or _ => (UiPalette.SlotFill, UiPalette.BorderSubtle),
+        BountySlotState.Available => (UiButtonKind.Primary, !hasActive && !noTurnsLeft),
+        BountySlotState.Completed => (UiButtonKind.Primary, true),
+        BountySlotState.Accepted when c.ObjectiveKind == BountyObjectiveKind.DeliverMaterial => (UiButtonKind.Primary, true),
+        BountySlotState.Accepted => (UiButtonKind.Danger, true),
+        BountySlotState.Claimed or _ => (UiButtonKind.Secondary, false),
     };
 
-    private (string Label, ColorRgba Color) ResolveButtonLabel(BountyContractView c, bool hasActive, bool noTurnsLeft) => c.State switch
+    private string ResolveButtonLabel(BountyContractView c, bool hasActive, bool noTurnsLeft) => c.State switch
     {
-        BountySlotState.Available when hasActive => (_lockedLabel.Format("bounty.locked"), UiPalette.TextMuted),
-        BountySlotState.Available when noTurnsLeft => (_noTurnsLabel.Format("bounty.no_turns"), UiPalette.TextMuted),
-        BountySlotState.Available => (_acceptLabel.Format("bounty.accept"), UiPalette.TextWarm),
-        BountySlotState.Completed => (_claimLabel.Format("bounty.claim"), UiPalette.TextWarm),
-        BountySlotState.Accepted when c.ObjectiveKind == BountyObjectiveKind.DeliverMaterial =>
-            (_deliverLabel.Format("bounty.deliver"), UiPalette.TextWarm),
-        BountySlotState.Accepted => (_abandonLabel.Format("bounty.abandon"), UiPalette.TextPrimary),
-        BountySlotState.Claimed or _ => (_claimedLabel.Format("bounty.claimed"), UiPalette.TextMuted),
+        BountySlotState.Available when hasActive => _lockedLabel.Format("bounty.locked"),
+        BountySlotState.Available when noTurnsLeft => _noTurnsLabel.Format("bounty.no_turns"),
+        BountySlotState.Available => _acceptLabel.Format("bounty.accept"),
+        BountySlotState.Completed => _claimLabel.Format("bounty.claim"),
+        BountySlotState.Accepted when c.ObjectiveKind == BountyObjectiveKind.DeliverMaterial => _deliverLabel.Format("bounty.deliver"),
+        BountySlotState.Accepted => _abandonLabel.Format("bounty.abandon"),
+        BountySlotState.Claimed or _ => _claimedLabel.Format("bounty.claimed"),
     };
 
     private static CachedText[] CreateCachedTextArray(int count)

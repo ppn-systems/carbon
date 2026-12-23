@@ -9,12 +9,15 @@ using Carbon.Desktop.Abstractions.Chat;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Social;
 using Carbon.Desktop.Hud.Chat;
+using Carbon.Desktop.Hud.Social.Tabs;
+using Carbon.Desktop.Hud.Tooltips;
 using Carbon.Desktop.Ui.Fonts;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;
-using Carbon.Desktop.Hud.Social.Tabs;
+using Carbon.Graphics.Fonts.Layout;
+using Carbon.Graphics.Fonts.Rendering;
 
 namespace Carbon.Desktop.Hud.Social;
 
@@ -38,6 +41,10 @@ internal sealed class SocialModalWidget(SocialModalState state)
     private readonly List<RectangleF> _controls = new(64);
     private readonly string[] _tabLabelsScratch = new string[4];
 
+    private readonly SocialPointer _pointer = new();
+
+    private NineSliceUiSkin? _skin;
+    private long _localBalance;
     private ISocialSession? _social;
     private IChatSession? _chatSession;
     private string _selfName = string.Empty;
@@ -261,7 +268,8 @@ internal sealed class SocialModalWidget(SocialModalState state)
         int viewportHeight,
         Vector2? mousePos,
         ChatPanelState chat,
-        long localBalance = 0L)
+        long localBalance = 0L,
+        bool pointerDown = false)
     {
         if (viewportWidth <= 0 || viewportHeight <= 0 || _social is not { } social)
         {
@@ -271,18 +279,21 @@ internal sealed class SocialModalWidget(SocialModalState state)
         Vector2? effectiveMouse = _state.HasConfirmDialog ? null : mousePos;
         RectangleF window = SocialModalLayout.WindowRect(viewportWidth, viewportHeight);
         float scale = SocialModalLayout.Scale(viewportWidth, viewportHeight);
-        skin.DrawWindow(spriteBatch, window, UiPalette.BorderOuter, bodyAlpha: 248);
         _controls.Clear();
         skin.ControlSink = _controls;
+        _skin = skin;
+        _localBalance = localBalance;
+        _pointer.Mouse = effectiveMouse;
+        _pointer.Down = pointerDown;
 
         RectangleF closeRect = SocialModalLayout.CloseRect(window, scale);
-        SocialSkinPrimitives.DrawButton(spriteBatch, skin, closeRect, true, effectiveMouse is { } mc && closeRect.Contains(mc), selected: false);
+        UiWindowFrame.Draw(spriteBatch, skin, in window, _pointer.State(in closeRect), scale);
+        _controls.Add(closeRect);
 
         for (int i = 0; i < 4; i++)
         {
             RectangleF tabRect = SocialModalLayout.TabRect(window, scale, i);
-            bool active = (int)_state.ActiveTab == i;
-            SocialSkinPrimitives.DrawButton(spriteBatch, skin, tabRect, true, effectiveMouse is { } mt && tabRect.Contains(mt), selected: active);
+            SocialSkinPrimitives.DrawButton(spriteBatch, skin, tabRect, UiButtonKind.Secondary, _pointer.State(in tabRect), selected: (int)_state.ActiveTab == i);
         }
 
         RectangleF content = SocialModalLayout.ContentRect(window, scale);
@@ -290,24 +301,24 @@ internal sealed class SocialModalWidget(SocialModalState state)
         switch (_state.ActiveTab)
         {
             case SocialTab.Friends:
-                _friends.DrawSkin(spriteBatch, skin, social, _state, content, scale, effectiveMouse);
+                _friends.DrawSkin(spriteBatch, skin, social, _state, content, scale, _pointer);
                 break;
             case SocialTab.Guild:
                 if (snap.InGuild)
                 {
-                    _guild.DrawSkin(spriteBatch, skin, social, _state, _selfName, content, scale, effectiveMouse);
+                    _guild.DrawSkin(spriteBatch, skin, social, _state, _selfName, content, scale, _pointer);
                 }
                 else
                 {
-                    _browser.DrawSkin(spriteBatch, skin, social, _state, localBalance, content, scale, effectiveMouse);
+                    _browser.DrawSkin(spriteBatch, skin, social, _state, localBalance, content, scale, _pointer);
                 }
 
                 break;
             case SocialTab.Invites:
-                _invites.DrawSkin(spriteBatch, skin, social, _state, chat, content, scale, effectiveMouse);
+                _invites.DrawSkin(spriteBatch, skin, social, _state, chat, content, scale, _pointer);
                 break;
             case SocialTab.Blocked:
-                _blocked.DrawSkin(spriteBatch, skin, social, _state, content, scale, effectiveMouse);
+                _blocked.DrawSkin(spriteBatch, skin, social, _state, content, scale, _pointer);
                 break;
             default:
                 break;
@@ -321,7 +332,6 @@ internal sealed class SocialModalWidget(SocialModalState state)
         GameFontSet fonts,
         int viewportWidth,
         int viewportHeight,
-        Vector2? mousePos,
         ChatPanelState chat)
     {
         if (_social is null)
@@ -329,31 +339,26 @@ internal sealed class SocialModalWidget(SocialModalState state)
             return;
         }
 
-        Vector2? effectiveMouse = _state.HasConfirmDialog ? null : mousePos;
         RectangleF window = SocialModalLayout.WindowRect(viewportWidth, viewportHeight);
         float scale = SocialModalLayout.Scale(viewportWidth, viewportHeight);
 
-        RectangleF closeRect = SocialModalLayout.CloseRect(window, scale);
-        UiGlyphs.DrawClose(batch, in closeRect, effectiveMouse is { } mc && closeRect.Contains(mc) ? UiPalette.DangerBorder : UiPalette.TextMuted);
-
-        RectangleF activeTabRect = SocialModalLayout.TabRect(window, scale, (int)_state.ActiveTab);
-        batch.FillRectangle(new RectangleF(activeTabRect.X + 2f, activeTabRect.Bottom - 2f, activeTabRect.Width - 4f, 2f), UiPalette.BorderActive);
+        UiWindowFrame.DrawCloseGlyph(batch, in window, scale);
 
         RectangleF content = SocialModalLayout.ContentRect(window, scale);
         SocialSnapshot snap = _social.Snapshot;
         switch (_state.ActiveTab)
         {
             case SocialTab.Friends:
-                _friends.DrawGeometry(batch, _social, _state, fonts, content, scale, effectiveMouse);
+                _friends.DrawGeometry(batch, _social, _state, fonts, content, scale);
                 break;
             case SocialTab.Guild:
                 if (snap.InGuild)
                 {
-                    _guild.DrawGeometry(batch, _social, _state, fonts, content, scale, effectiveMouse);
+                    _guild.DrawGeometry(batch, _social, _state, fonts, content, scale);
                 }
                 else
                 {
-                    _browser.DrawGeometry(batch, _social, _state, fonts, content, scale);
+                    _browser.DrawGeometry(batch, _social, _state, fonts, _localBalance, content, scale);
                 }
 
                 break;
@@ -385,16 +390,9 @@ internal sealed class SocialModalWidget(SocialModalState state)
         float scale = SocialModalLayout.Scale(viewportWidth, viewportHeight);
         SocialSnapshot snap = _social.Snapshot;
 
+        _pointer.ClearTooltip();
         RectangleF titleRect = SocialModalLayout.TitleRect(window, scale);
-        NineSliceUiSkin.DrawTruncatedOutlinedString(
-            spriteBatch,
-            fonts.Display,
-            GameText.Get("social.modal.title").AsSpan(),
-            new Vector2(MathF.Floor(titleRect.X), MathF.Floor(titleRect.Y + 4f)),
-            titleRect.Width,
-            UiPalette.TextWarm,
-            UiPalette.TextOutline,
-            1f);
+        UiWindowFrame.DrawTitle(spriteBatch, fonts.Ui, GameText.Get("social.modal.title"), titleRect.X, window.Y, titleRect.Width, scale);
 
         int inviteCount = _invites.CountPendingBadges(snap, chat);
         _tabLabelsScratch[0] = snap.Friends.Count > 0
@@ -413,42 +411,54 @@ internal sealed class SocialModalWidget(SocialModalState state)
         for (int i = 0; i < 4; i++)
         {
             RectangleF tr = SocialModalLayout.TabRect(window, scale, i);
-            bool active = (int)_state.ActiveTab == i;
-            SocialSkinPrimitives.DrawCenteredText(
-                spriteBatch,
-                fonts.Ui,
-                _tabLabelsScratch[i],
-                in tr,
-                active ? UiPalette.TextWarm : UiPalette.TextMuted,
-                UiMetrics.BodyScale);
+            UiButton.DrawLabel(spriteBatch, fonts.Ui, _tabLabelsScratch[i], in tr, _pointer.State(in tr));
         }
 
         RectangleF content = SocialModalLayout.ContentRect(window, scale);
         switch (_state.ActiveTab)
         {
             case SocialTab.Friends:
-                _friends.DrawText(spriteBatch, fonts, _social, _state, content, scale, _nowUtc);
+                _friends.DrawText(spriteBatch, fonts, _social, _state, content, scale, _nowUtc, _pointer);
                 break;
             case SocialTab.Guild:
                 if (snap.InGuild)
                 {
-                    _guild.DrawText(spriteBatch, fonts, _social, _state, _selfName, content, scale, _nowUtc);
+                    _guild.DrawText(spriteBatch, fonts, _social, _state, _selfName, content, scale, _nowUtc, _pointer);
                 }
                 else
                 {
-                    _browser.DrawText(spriteBatch, fonts, _social, _state, localBalance, content, scale);
+                    _browser.DrawText(spriteBatch, fonts, _social, _state, localBalance, content, scale, _pointer);
                 }
 
                 break;
             case SocialTab.Invites:
-                _invites.DrawText(spriteBatch, fonts, _social, _state, chat, content, scale, _nowUtc);
+                _invites.DrawText(spriteBatch, fonts, _social, _state, chat, content, scale, _nowUtc, _pointer);
                 break;
             case SocialTab.Blocked:
-                _blocked.DrawText(spriteBatch, fonts, _social, _state, content, scale);
+                _blocked.DrawText(spriteBatch, fonts, _social, _state, content, scale, _pointer);
                 break;
             default:
                 break;
         }
+
+        this.DrawTooltip(spriteBatch, fonts.Ui, in window, viewportWidth, viewportHeight);
+    }
+
+    private void DrawTooltip(SpriteBatch spriteBatch, BitmapFont font, in RectangleF window, int viewportWidth, int viewportHeight)
+    {
+        if (_skin is not { } skin || _pointer.Tooltip is not { } text)
+        {
+            return;
+        }
+
+        TextLayoutOptions wrap = new(280f, wordWrap: true);
+        TextMeasureOutcome measured = font.MeasureString(text.AsSpan(), wrap, UiMetrics.BodyScale);
+        Vector2 size = new(MathF.Ceiling(measured.Width) + 16f, MathF.Ceiling(measured.Height) + 12f);
+        RectangleF anchor = _pointer.Anchor;
+        RectangleF box = TooltipPlacement.Place(size, in anchor, in window, viewportWidth, viewportHeight);
+        skin.DrawFill(spriteBatch, in box, UiPalette.GlassWindow);
+        skin.DrawOutline(spriteBatch, in box, UiPalette.Hairline);
+        spriteBatch.DrawOutlinedString(font, text.AsSpan(), new Vector2(box.X + 8f, box.Y + 6f), in wrap, UiPalette.TextPrimary, UiPalette.TextOutline, 1, UiMetrics.BodyScale);
     }
 
     public void DrawTopOverlayGeometry(GeometryBatch batch, int viewportWidth, int viewportHeight, Vector2? mousePos, bool pointerDown = false) =>

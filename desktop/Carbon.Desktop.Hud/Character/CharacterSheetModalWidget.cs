@@ -98,6 +98,22 @@ internal sealed class CharacterSheetModalWidget
         return PlayerModalTabs.ContainsWindow(in layout, mousePos);
     }
 
+    /// <summary>Whether <paramref name="mousePos"/> is on the frame's close cross.</summary>
+    public static bool TryHitTestCloseButton(Vector2 mousePos, int viewportWidth, int viewportHeight)
+    {
+        PlayerModalLayout layout = PlayerModalTabs.ComputeCompactLayout(viewportWidth, viewportHeight);
+        return UiWindowFrame.CloseRect(PlayerModalTabs.WindowRect(in layout), layout.Scale).Contains(mousePos);
+    }
+
+    /// <summary>
+    /// Whether one more step is kept from the player by something they lack (Potential, or a higher power realm), which
+    /// the row then marks with a glyph. A step at the attribute's final cap lacks nothing.
+    /// </summary>
+    internal static bool LacksRequirement(ProgressionConfig cfg, PrimaryAttributeId attr, uint steps, ulong power, ulong potential) =>
+        cfg.GetRemainingSteps(attr, steps, power) == 0U
+            ? cfg.ResolveRequiredRealmForMoreSteps(attr, steps, power) is not null
+            : potential < cfg.GetAttributeCost(attr).ComputeBatchCost(steps, 1);
+
     public bool TryHitTestBackToInventoryButton(Vector2 mousePos, int viewportWidth, int viewportHeight)
     {
         PlayerModalLayout layout = PlayerModalTabs.ComputeCompactLayout(viewportWidth, viewportHeight);
@@ -162,29 +178,29 @@ internal sealed class CharacterSheetModalWidget
         IWorldReadModel world,
         int viewportWidth,
         int viewportHeight,
-        Vector2? mouseScreenPos)
+        Vector2? mouseScreenPos,
+        bool pointerDown = false)
     {
         PlayerModalLayout layout = PlayerModalTabs.ComputeCompactLayout(viewportWidth, viewportHeight);
-        PlayerModalTabs.DrawWindowChromeSkin(spriteBatch, skin, in layout);
-        PlayerModalTabs.DrawBackToInventorySkin(spriteBatch, skin, in layout, mouseScreenPos);
+        bool popupActive = this.UpgradePopupAttribute is not null || this.IsRespecPopupOpen;
+        Vector2? mouse = popupActive ? null : mouseScreenPos;
+        RectangleF window = PlayerModalTabs.WindowRect(in layout);
+        RectangleF close = UiWindowFrame.CloseRect(in window, layout.Scale);
+        UiWindowFrame.Draw(spriteBatch, skin, in window, UiButton.Resolve(in close, mouse, pointerDown), layout.Scale);
+        PlayerModalTabs.DrawBackToInventorySkin(spriteBatch, skin, in layout, mouse, pointerDown);
 
         RectangleF respecBtn = GetRespecButtonRect(in layout);
         bool hasSpentSteps = RespecConfirmPopupWidget.HasAllocatedSteps(world);
-        bool popupActive = this.UpgradePopupAttribute is not null || this.IsRespecPopupOpen;
-        bool hoverRespec = !popupActive && hasSpentSteps && mouseScreenPos.HasValue && respecBtn.Contains(mouseScreenPos.Value);
-        skin.DrawButton(
-            spriteBatch,
-            in respecBtn,
-            hasSpentSteps ? (hoverRespec ? UiPalette.SlotHoverFill : UiPalette.CardFill) : UiPalette.SlotFill,
-            hasSpentSteps ? (hoverRespec ? UiPalette.BorderActive : UiPalette.BorderOuter) : UiPalette.BorderSubtle);
+        UiButtonState respecState = UiButton.Resolve(in respecBtn, mouse, pointerDown, hasSpentSteps);
+        UiButton.Draw(spriteBatch, skin, in respecBtn, UiButtonKind.Secondary, respecState);
 
         RectangleF leftCard = GetLeftCardRect(in layout);
         RectangleF rightCard = GetRightCardRect(in layout);
-        skin.DrawCard(spriteBatch, in leftCard, UiPalette.BorderSubtle, bodyAlpha: 236);
-        skin.DrawCard(spriteBatch, in rightCard, UiPalette.BorderSubtle, bodyAlpha: 236);
+        UiSurface.DrawCard(spriteBatch, skin, in leftCard);
+        UiSurface.DrawCard(spriteBatch, skin, in rightCard);
 
         RectangleF statsBox = GetStatsRect(in layout);
-        skin.DrawInset(spriteBatch, in statsBox, UiPalette.SlotFill, UiPalette.BorderSubtle);
+        UiSurface.DrawCard(spriteBatch, skin, in statsBox);
 
         ProgressionConfig? cfg = world.Progression?.Current;
         ulong playerPower = world.LocalPlayerPower;
@@ -211,12 +227,8 @@ internal sealed class CharacterSheetModalWidget
                 hovered = attr;
             }
 
-            skin.DrawInset(spriteBatch, in rowBox, hoverPlus && canAfford ? UiPalette.SlotHoverFill : UiPalette.SlotFill, UiPalette.BorderSubtle);
-            skin.DrawButton(
-                spriteBatch,
-                in plusRect,
-                canAfford ? (hoverPlus ? UiPalette.ConfirmHoverFill : UiPalette.ConfirmFill) : UiPalette.SlotFill,
-                canAfford ? UiPalette.ConfirmBorder : UiPalette.BorderSubtle);
+            UiSurface.DrawSlot(spriteBatch, skin, in rowBox, empty: false, hover: hoverPlus && canAfford);
+            UiButton.Draw(spriteBatch, skin, in plusRect, UiButtonKind.Primary, UiButton.Resolve(in plusRect, mouse, pointerDown, canAfford));
         }
 
         // Refresh preview once per frame here so the subsequent text pass sees matching numbers.
@@ -232,12 +244,13 @@ internal sealed class CharacterSheetModalWidget
         IWorldReadModel world,
         int viewportWidth,
         int viewportHeight,
-        Vector2? mouseScreenPos)
+        Vector2? mouseScreenPos,
+        bool pointerDown = false)
     {
         PlayerModalLayout layout = PlayerModalTabs.ComputeCompactLayout(viewportWidth, viewportHeight);
         RectangleF rightCard = GetRightCardRect(in layout);
-        _popup.DrawOverlay(spriteBatch, geometryBatch, skin, fonts, in screenProj, in layout, in rightCard, world, mouseScreenPos);
-        _respecPopup.DrawOverlay(spriteBatch, geometryBatch, skin, fonts, in screenProj, in layout, world, mouseScreenPos);
+        _popup.DrawOverlay(spriteBatch, geometryBatch, skin, fonts, in screenProj, in layout, in rightCard, world, mouseScreenPos, pointerDown);
+        _respecPopup.DrawOverlay(spriteBatch, geometryBatch, skin, fonts, in screenProj, in layout, world, mouseScreenPos, pointerDown);
     }
 
     public void DrawGeometry(
@@ -248,6 +261,8 @@ internal sealed class CharacterSheetModalWidget
     {
         PlayerModalLayout layout = PlayerModalTabs.ComputeCompactLayout(viewportWidth, viewportHeight);
         float s = layout.Scale;
+        RectangleF window = PlayerModalTabs.WindowRect(in layout);
+        UiWindowFrame.DrawCloseGlyph(batch, in window, s);
         PlayerModalTabs.DrawBackToInventoryGeometry(batch, in layout);
         ProgressionConfig? cfg = world.Progression?.Current;
         ulong playerPower = world.LocalPlayerPower;
@@ -267,13 +282,19 @@ internal sealed class CharacterSheetModalWidget
             ColorRgba plusColor = !isMaxed && costCurve is not null && world.LocalPlayerPotential >= cost1
                 ? UiPalette.TextPrimary
                 : UiPalette.TextDisabled;
-            UiGlyphs.DrawPlus(batch, GetStatPlusRect(in layout, row), plusColor);
+            RectangleF plus = GetStatPlusRect(in layout, row);
+            UiGlyphs.DrawPlus(batch, in plus, plusColor);
+            if (cfg is not null && LacksRequirement(cfg, attr, curSteps, playerPower, world.LocalPlayerPotential))
+            {
+                float mark = MathF.Round(12f * s);
+                UiGlyphs.DrawLacking(batch, new RectangleF(plus.Right - mark, plus.Bottom - mark, mark, mark));
+            }
         }
 
         if (s_maxScrollOffset > 0)
         {
-            batch.FillRectangle(GetScrollbarTrackRect(in layout), UiPalette.SlotFill);
-            batch.FillRectangle(GetScrollbarThumbRect(in layout, _scrollOffset), UiPalette.BorderActive);
+            batch.FillRectangle(GetScrollbarTrackRect(in layout), UiPalette.GaugeTrack);
+            batch.FillRectangle(GetScrollbarThumbRect(in layout, _scrollOffset), UiPalette.Ember);
         }
 
         // Alternating row stripes and subtle group dividers inside the derived-stats table
@@ -292,7 +313,7 @@ internal sealed class CharacterSheetModalWidget
                 float divY = rowRect.Bottom + MathF.Round(2f * s);
                 batch.FillRectangle(
                     new RectangleF(statsBox.X + rowInsetX, divY, statsBox.Width - (rowInsetX * 2f), 1f),
-                    UiPalette.BorderSubtle);
+                    UiPalette.Hairline);
             }
         }
     }
@@ -311,10 +332,10 @@ internal sealed class CharacterSheetModalWidget
         float ts = layout.TextScale;
         ColorRgba black = UiPalette.TextOutline;
 
-        PlayerModalTabs.DrawWindowChromeText(spriteBatch, uiFont, in layout, GameText.Get("character.title"));
+        RectangleF respecBtn = GetRespecButtonRect(in layout);
+        UiWindowFrame.DrawTitle(spriteBatch, uiFont, GameText.Get("character.title"), layout.ContentX, layout.Oy, respecBtn.X - layout.ContentX - MathF.Round(8f * s), s);
         PlayerModalTabs.DrawBackToInventoryText(spriteBatch, uiFont, in layout);
 
-        RectangleF respecBtn = GetRespecButtonRect(in layout);
         bool hasSpentSteps = RespecConfirmPopupWidget.HasAllocatedSteps(world);
         int elixirCount = RespecConfirmPopupWidget.CountBackpackElixirs(world);
         string respecText = _respecBtnLabel.Get(
@@ -341,16 +362,19 @@ internal sealed class CharacterSheetModalWidget
         byte realmTier = realm?.Tier ?? 1;
         string realmCode = realm?.Code ?? "forsaken_stray";
         string realmName = _identity.Get((heroName, realmCode, GameText.Current.Version), static k => GameText.PowerRealmName(k.RealmCode));
-        float heroW = uiFont.MeasureString(heroName, scale: ts).Width;
-        float sepW = uiFont.MeasureString(" · ", scale: ts).Width;
+        float nameScale = uiFont.MeasureString(heroName, scale: ts).Width + uiFont.MeasureString(" · ", scale: ts).Width + uiFont.MeasureString(realmName, scale: ts).Width > idW
+            ? UiMetrics.CaptionScale
+            : ts;
+        float heroW = uiFont.MeasureString(heroName, scale: nameScale).Width;
+        float sepW = uiFont.MeasureString(" · ", scale: nameScale).Width;
         spriteBatch.DrawOutlinedString(
             uiFont,
-            NineSliceUiSkin.TruncateToWidth(uiFont, heroName, MathF.Min(heroW, idW * 0.45f), ts),
+            NineSliceUiSkin.TruncateToWidth(uiFont, heroName, MathF.Min(heroW, idW * 0.45f), nameScale),
             new Vector2(leftCard.X + idPad, leftCard.Y + MathF.Round(8f * s)),
             UiPalette.TextWarm,
             black,
             1,
-            ts);
+            nameScale);
         float realmX = leftCard.X + idPad + MathF.Min(heroW, idW * 0.45f);
         spriteBatch.DrawOutlinedString(
             uiFont,
@@ -359,15 +383,15 @@ internal sealed class CharacterSheetModalWidget
             UiPalette.TextMuted,
             black,
             1,
-            ts);
+            nameScale);
         spriteBatch.DrawOutlinedString(
             uiFont,
-            NineSliceUiSkin.TruncateToWidth(uiFont, realmName, MathF.Max(20f, leftCard.Right - idPad - realmX - sepW), ts),
+            NineSliceUiSkin.TruncateToWidth(uiFont, realmName, MathF.Max(20f, leftCard.Right - idPad - realmX - sepW), nameScale),
             new Vector2(realmX + sepW, leftCard.Y + MathF.Round(8f * s)),
             PowerRealmPalette.Accent(realmTier),
             black,
             1,
-            ts);
+            nameScale);
 
         string smLine = _smText.Get(
             (world.LocalPlayerPower, GameText.Current.Version),
@@ -410,7 +434,7 @@ internal sealed class CharacterSheetModalWidget
             UiPalette.TextWarm,
             black,
             1,
-            layout.TitleScale);
+            UiMetrics.TitleScale);
 
         string pointsText = _pointsBadge.Format("character.tn_badge", new TextArg("tn", Carbon.Desktop.Abstractions.Formatting.PowerNumberFormatter.FormatExact(tn)));
         float pointsW = numericFont.MeasureString(pointsText, scale: ts).Width;
@@ -499,7 +523,8 @@ internal sealed class CharacterSheetModalWidget
             }
 
             float textW = plusRect.X - rowRect.X - MathF.Round(12f * s);
-            string descLine = $"{_preview.DescribePerPoint(attr)} · {suffixStr}";
+            // At a cap only the reason matters, and it needs the whole width.
+            string descLine = isMaxed ? suffixStr : $"{_preview.DescribePerPoint(attr)} · {suffixStr}";
             NineSliceUiSkin.DrawTruncatedOutlinedString(
                 spriteBatch,
                 captionFont,
