@@ -30,9 +30,10 @@ public sealed class TraderTests
     private static PriceBook Prices => s_prices.Value;
 
     [Fact]
-    public void LoadFromJson_ShippedConfig_HasTheSixSpecializedProfiles()
+    public void LoadFromJson_ShippedConfig_HasTheSpecializedProfiles()
     {
-        Catalog.Profiles.Should().HaveCount(6);
+        Catalog.Profiles.Should().HaveCount(7);
+        Catalog.TryGet("wanderer", out _).Should().BeTrue();
         Catalog.TryGet("ore_broker", out TraderProfile oreBroker).Should().BeTrue();
         Catalog.TryGet("provisioner", out TraderProfile provisioner).Should().BeTrue();
         Catalog.TryGet("blacksmith", out TraderProfile smith).Should().BeTrue();
@@ -66,7 +67,8 @@ public sealed class TraderTests
     [InlineData("""{ "profiles": [ { "id": "a", "slots": 1, "priceVariancePercent": 10, "restockMinutes": 30, "acceptCategories": ["spacecraft"], "entries": [ { "item": "bread", "min": 1, "max": 1 } ] } ] }""")]
     [InlineData("""{ "profiles": [ { "id": "a", "slots": 1, "priceVariancePercent": 10, "restockMinutes": 30, "acceptItems": ["no_such_item"], "entries": [ { "item": "bread", "min": 1, "max": 1 } ] } ] }""")]
     [InlineData("""{ "profiles": [ { "id": "a", "slots": 1, "priceVariancePercent": 10, "restockMinutes": 30, "excludeItems": ["no_such_item"], "entries": [ { "item": "bread", "min": 1, "max": 1 } ] } ] }""")]
-    [InlineData("""{ "profiles": [ { "id": "a", "slots": 1, "buyRatioPercent": 0, "priceVariancePercent": 10, "restockMinutes": 30, "entries": [ { "item": "bread", "min": 1, "max": 1 } ] } ] }""")]
+    [InlineData("""{ "profiles": [ { "id": "a", "slots": 1, "buyRatioPercent": -1, "priceVariancePercent": 10, "restockMinutes": 30, "entries": [ { "item": "bread", "min": 1, "max": 1 } ] } ] }""")]
+    [InlineData("""{ "profiles": [ { "id": "a", "slots": 1, "priceMarkupPercent": -1, "priceVariancePercent": 10, "restockMinutes": 30, "entries": [ { "item": "bread", "min": 1, "max": 1 } ] } ] }""")]
     [InlineData("""{ "profiles": [ { "id": "a", "slots": 1, "buyRatioPercent": 100, "priceVariancePercent": 10, "restockMinutes": 30, "entries": [ { "item": "bread", "min": 1, "max": 1 } ] } ] }""")]
     [InlineData("""{ "maxPriceVariancePercent": 50, "profiles": [ { "id": "a", "slots": 1, "buyRatioPercent": 60, "priceVariancePercent": 10, "restockMinutes": 30, "entries": [ { "item": "bread", "min": 1, "max": 1 } ] } ] }""")]
     public void LoadFromJson_InvalidDocument_IsRejected(string json)
@@ -117,7 +119,9 @@ public sealed class TraderTests
                         TraderStockEntry entry = Find(profile, slots[i].ItemId);
                         entry.AppliesTo(style).Should().BeTrue($"{profile.Id} only stocks style-appropriate goods");
                         slots[i].Quantity.Should().BeInRange(entry.MinQuantity, entry.MaxQuantity);
-                        slots[i].PriceOffsetPercent.Should().BeInRange(-profile.PriceVariancePercent, profile.PriceVariancePercent);
+                        slots[i].PriceOffsetPercent.Should().BeInRange(
+                            profile.PriceMarkupPercent - profile.PriceVariancePercent,
+                            profile.PriceMarkupPercent + profile.PriceVariancePercent);
                     }
                 }
             }

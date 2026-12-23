@@ -28,7 +28,7 @@ namespace Carbon.Application.World.Actors;
 /// <see cref="SpawnActor"/> creates the replicated entity (collider, AI brain, health, threat table for monsters) and
 /// registers its <see cref="NpcActorProfile"/>. Called only under the world lock.
 /// </summary>
-internal sealed class SettlementNpcSpawner
+internal sealed partial class SettlementNpcSpawner
 {
     private readonly WorldSimulation _simulation;
     private readonly ChunkWorld2D _chunkWorld;
@@ -144,7 +144,7 @@ internal sealed class SettlementNpcSpawner
             else
             {
                 NpcArchetypeSpec spec = _npcs.GetSpec(npc.ArchetypeId);
-                this.SpawnActor(new NpcActorProfile(
+                _ = this.SpawnActor(new NpcActorProfile(
                     EntityKind.Npc,
                     spec.ArchetypeId,
                     spec.Name,
@@ -170,7 +170,7 @@ internal sealed class SettlementNpcSpawner
         VillageBuildingRole role)
     {
         NpcArchetypeSpec spec = _npcs.GetSpec(archetype);
-        this.SpawnActor(new NpcActorProfile(
+        _ = this.SpawnActor(new NpcActorProfile(
             EntityKind.Npc,
             spec.ArchetypeId,
             spec.Name,
@@ -252,7 +252,7 @@ internal sealed class SettlementNpcSpawner
                 ? WorldActorCatalog.ShrineKeeper
                 : WorldActorCatalog.VillageGuard;
             NpcArchetypeSpec npcSpec = _npcs.GetSpec(npcArchetype);
-            this.SpawnActor(new NpcActorProfile(
+            _ = this.SpawnActor(new NpcActorProfile(
                 EntityKind.Npc,
                 npcSpec.ArchetypeId,
                 npcSpec.Name,
@@ -290,7 +290,7 @@ internal sealed class SettlementNpcSpawner
         if (this.IsStandable(smithTx, smithTy))
         {
             NpcArchetypeSpec vSmith = _npcs.GetSpec(WorldActorCatalog.MasterBlacksmith);
-            this.SpawnActor(new NpcActorProfile(
+            _ = this.SpawnActor(new NpcActorProfile(
                 EntityKind.Npc,
                 vSmith.ArchetypeId,
                 vSmith.Name,
@@ -343,7 +343,7 @@ internal sealed class SettlementNpcSpawner
         }
 
         NpcArchetypeSpec spec = _npcs.GetSpec(archetype);
-        this.SpawnActor(new NpcActorProfile(
+        _ = this.SpawnActor(new NpcActorProfile(
             EntityKind.Npc,
             spec.ArchetypeId,
             spec.Name,
@@ -369,7 +369,7 @@ internal sealed class SettlementNpcSpawner
         }
 
         NpcArchetypeSpec spec = _npcs.GetSpec(WorldActorCatalog.ScrollMerchant);
-        this.SpawnActor(new NpcActorProfile(
+        _ = this.SpawnActor(new NpcActorProfile(
             EntityKind.Npc,
             spec.ArchetypeId,
             spec.Name,
@@ -396,7 +396,7 @@ internal sealed class SettlementNpcSpawner
         }
 
         NpcArchetypeSpec spec = _npcs.GetSpec(WorldActorCatalog.FortuneTeller);
-        this.SpawnActor(new NpcActorProfile(
+        _ = this.SpawnActor(new NpcActorProfile(
             EntityKind.Npc,
             spec.ArchetypeId,
             spec.Name,
@@ -494,7 +494,7 @@ internal sealed class SettlementNpcSpawner
 
     private Vector2 TileCenter(int tileX, int tileY) => new((tileX + 0.5f) * _tileSize, (tileY + 0.5f) * _tileSize);
 
-    public void SpawnActor(in NpcActorProfile meta)
+    public ulong SpawnActor(in NpcActorProfile meta)
     {
         ulong netId = _allocateNetworkId();
         float radius = meta.Radius > 0f ? meta.Radius : _defaultRadius;
@@ -526,5 +526,6 @@ internal sealed class SettlementNpcSpawner
         }
 
         _actors[netId] = meta;
+        return netId;
     }
 }

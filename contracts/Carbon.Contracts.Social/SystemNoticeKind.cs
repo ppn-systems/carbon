@@ -166,4 +166,10 @@ public enum SystemNoticeKind : byte
 
     /// <summary>The guild cannot be disbanded or emptied while its vault holds items (ADR-085 D7). Args: none.</summary>
     GuildVaultNotEmpty = 52,
+
+    /// <summary>The wandering trader reached a village near the player (ADR-089). Args: village tile X, tile Y.</summary>
+    WanderingTraderArrived = 53,
+
+    /// <summary>The wandering trader leaves a village near the player in five minutes (ADR-089). Args: village tile X, tile Y.</summary>
+    WanderingTraderLeaving = 54,
 }

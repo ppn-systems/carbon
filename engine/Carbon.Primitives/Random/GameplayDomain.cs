@@ -70,4 +70,7 @@ public static class GameplayDomain
 
     /// <summary>Weather of each period and lightning strikes (ADR-091 D2).</summary>
     public const ulong Weather = 0x48544557465F4B47UL; // "GK_WETH"
+
+    /// <summary>Wandering trader schedule key and visit rolls (ADR-089 D2).</summary>
+    public const ulong WanderingTrader = 0x444E41575F4B47UL; // "GK_WAND"
 }
