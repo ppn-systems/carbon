@@ -3,6 +3,7 @@
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using System.Runtime.InteropServices;
 using System.Threading;
 using Carbon.Maps.Landmarks;
 using Carbon.Maps.Props;
@@ -38,6 +39,9 @@ public sealed class Chunk2D
     private readonly ReadOnlyCollection<MapProp> _propsView;
     private readonly List<MapProp> _solidProps = new();
     private readonly ReadOnlyCollection<MapProp> _solidPropsView;
+
+    // The collision circle of each entry of _solidProps, same order, for the collision and raycast loops.
+    private readonly List<PropCircle> _solidCircles = new();
     private readonly List<PointOfInterest> _pointsOfInterest = new();
     private readonly ReadOnlyCollection<PointOfInterest> _pointsOfInterestView;
 
@@ -59,6 +63,9 @@ public sealed class Chunk2D
 
     /// <summary>Gets only props with active physical collision in this chunk (subset of <see cref="Props"/>).</summary>
     public ReadOnlyCollection<MapProp> SolidProps => _solidPropsView;
+
+    /// <summary>Gets the collision circle of each of <see cref="SolidProps"/>, in the same order.</summary>
+    internal ReadOnlySpan<PropCircle> SolidCircles => CollectionsMarshal.AsSpan(_solidCircles);
 
     /// <summary>
     /// Gets the horizontal chunk coordinate in chunk space.
@@ -130,6 +137,7 @@ public sealed class Chunk2D
         _chunkY = chunkY;
         _props.Clear();
         _solidProps.Clear();
+        _solidCircles.Clear();
         _pointsOfInterest.Clear();
         Array.Clear(_solidPropMask);
         Array.Clear(_activePropMask);
@@ -187,6 +195,7 @@ public sealed class Chunk2D
         if (prop.HasCollision)
         {
             _solidProps.Add(prop);
+            _solidCircles.Add(new PropCircle(prop.CollisionCenter, prop.CollisionRadius));
             this.MarkSolidProp(prop.LocalTileX, prop.LocalTileY);
         }
 
@@ -273,6 +282,7 @@ public sealed class Chunk2D
     {
         _props.Clear();
         _solidProps.Clear();
+        _solidCircles.Clear();
         Array.Clear(_solidPropMask);
         Array.Clear(_activePropMask);
         Array.Fill(_propIndexByTile, (short)-1);
@@ -297,6 +307,7 @@ public sealed class Chunk2D
     private void RebuildSolidPropMask()
     {
         _solidProps.Clear();
+        _solidCircles.Clear();
         Array.Fill(_propIndexByTile, (short)-1);
         Span<ulong> nextSolidMask = stackalloc ulong[_solidPropMask.Length];
         Span<ulong> nextActiveMask = stackalloc ulong[_activePropMask.Length];
@@ -327,6 +338,7 @@ public sealed class Chunk2D
             if (p.HasCollision)
             {
                 _solidProps.Add(p);
+                _solidCircles.Add(new PropCircle(p.CollisionCenter, p.CollisionRadius));
                 nextSolidMask[word] |= flag;
             }
         }
