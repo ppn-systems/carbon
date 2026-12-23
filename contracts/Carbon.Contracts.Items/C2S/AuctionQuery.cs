@@ -26,7 +26,7 @@ public sealed partial class AuctionQuery : PacketBase<AuctionQuery>, IPacketStat
     [SerializeOrder(1)]
     public byte Category { get; set; }
 
-    /// <summary>Item rarity, or <see cref="AuctionLimits.Any"/>.</summary>
+    /// <summary>Item tier (<c>items.json</c>), or <see cref="AuctionLimits.Any"/>.</summary>
     [SerializeOrder(2)]
     public byte Tier { get; set; }
 

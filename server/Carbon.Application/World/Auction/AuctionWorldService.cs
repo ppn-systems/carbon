@@ -165,7 +165,7 @@ internal sealed class AuctionWorldService
 
         ticket.Moved = source;
         ticket.Category = (byte)item!.Category;
-        ticket.Tier = (byte)item.Rarity;
+        ticket.Tier = (byte)Math.Clamp(item.Tier, 0, byte.MaxValue - 1);
         bag.SetSlot(ticket.BagSlot, ItemSlot.Empty);
         return this.HoldAndApplyLocked(ticket, state, before);
     }

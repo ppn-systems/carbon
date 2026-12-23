@@ -503,6 +503,14 @@
       "subtitle": "LUCKY WHEEL",
       "accentColor": "#FACC15",
       "file": "npcs/fortune_teller.cvg.json"
+    },
+    {
+      "archetypeId": 211,
+      "id": "auctioneer",
+      "title": "Auctioneer",
+      "subtitle": "AUCTION HOUSE",
+      "accentColor": "#A78BFA",
+      "file": "npcs/auctioneer.cvg.json"
     }
   ],
   "items": [

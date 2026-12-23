@@ -8,6 +8,7 @@ using Carbon.Contracts.Maps;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Interaction;
+using Carbon.Economy.Auction;
 using Carbon.Maps.Building;
 using Carbon.Maps.Building.Structures;
 using Carbon.Progression.Actors;
@@ -118,6 +119,7 @@ internal sealed class InteractionController(IWorldSession session)
             InteractionKind.Furnace => _session.Smelting.TryOpen(target.TileX, target.TileY),
             InteractionKind.Chest => _session.Storage.TryOpen(target.TileX, target.TileY),
             InteractionKind.GuildVault => _session.Social.Vault.TryOpen(),
+            InteractionKind.Auction => _session.Auction.TryOpen(),
             InteractionKind.None => false,
             _ => false,
         };
@@ -258,6 +260,11 @@ internal sealed class InteractionController(IWorldSession session)
         if (e.Kind != EntityKind.Npc)
         {
             return (InteractionKind.None, 0f);
+        }
+
+        if (e.ArchetypeId == AuctionSite.AuctioneerArchetypeId)
+        {
+            return (InteractionKind.Auction, TalkRadius);
         }
 
         // A trading blacksmith trades on E (its forge stays on U); a forge artisan who does not trade opens the forge.

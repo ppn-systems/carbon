@@ -59,7 +59,7 @@ public sealed class AuctionTicket
     /// <summary>Gets or sets the category of a created listing.</summary>
     public byte Category { get; set; }
 
-    /// <summary>Gets or sets the rarity of a created listing.</summary>
+    /// <summary>Gets or sets the item tier of a created listing.</summary>
     public byte Tier { get; set; }
 
     /// <summary>Gets or sets the character as it must be saved with the step.</summary>

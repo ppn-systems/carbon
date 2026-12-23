@@ -34,6 +34,7 @@ internal sealed class InteractionPromptWidget
         InteractionKind.Furnace => "interact.furnace",
         InteractionKind.Chest => "interact.chest",
         InteractionKind.GuildVault => "interact.guild_vault",
+        InteractionKind.Auction => "interact.auction",
         InteractionKind.EnterCave => "interact.enter_cave",
         InteractionKind.ExitCave => "interact.exit_cave",
         InteractionKind.Waystone => "interact.waystone",

@@ -12,7 +12,7 @@ namespace Carbon.Abstractions.Auction;
 /// <param name="SellerName">Public name.</param>
 /// <param name="Item">The consigned stack, every field kept.</param>
 /// <param name="Category">Item category, for the search.</param>
-/// <param name="Tier">Item rarity, for the search.</param>
+/// <param name="Tier">Item tier (items.json), for the search.</param>
 /// <param name="Price">Price of the whole stack.</param>
 /// <param name="ExpiresAtUnixMs">When it expires.</param>
 public sealed record AuctionListingRecord(

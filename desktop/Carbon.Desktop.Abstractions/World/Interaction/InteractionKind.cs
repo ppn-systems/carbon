@@ -52,4 +52,7 @@ public enum InteractionKind : byte
 
     /// <summary>Open the guild vault at the guild chest (ADR-085).</summary>
     GuildVault = 15,
+
+    /// <summary>Talk to the auctioneer (ADR-086).</summary>
+    Auction,
 }

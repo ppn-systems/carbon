@@ -17,6 +17,7 @@ Active design specifications, architecture decision records, balance reports, an
 - [survival-needs.md](survival-needs.md) — Hunger, food spoilage, rest/beds, mood modifiers, and starvation rules.
 - [building.md](building.md) — Tile construction lifecycle, Builder's Hammer, smart autotiling, room bonuses, and permissions.
 - [villages-and-traders.md](villages-and-traders.md) — Procedural faction settlements, deterministic restocking traders, and village blacksmiths.
+- [auction-house.md](auction-house.md) — Buy-now listings, fee and tax, and the claim box ([ADR-086](adr/ADR-086-auction-house.md)).
 
 ## Multiplayer & Social
 
