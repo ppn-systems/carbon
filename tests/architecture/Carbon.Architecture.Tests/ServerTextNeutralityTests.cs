@@ -30,6 +30,7 @@ public sealed class ServerTextNeutralityTests
 
         // World zone and generator identifiers (ADR-050; localized on client via worlds/biomes).
         "CharacterEnterWorld.WorldId",
+        "PartyVitals.WorldId",
         "CharacterEnterWorld.GeneratorKind",
         "WorldZoneTransfer.WorldId",
         "WorldZoneTransfer.GeneratorKind",
@@ -57,6 +58,7 @@ public sealed class ServerTextNeutralityTests
         "GuildInfo.Name",
         "GuildInfo.Tag",
         "GuildInfo.MemberNames",
+        "PartyStatus.Names",
         "GuildInfo.Notice",
         "GuildTagSync.Names",
         "GuildTagSync.Tags",

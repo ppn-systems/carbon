@@ -237,6 +237,8 @@ internal sealed class SubstituteWorldSession : IWorldSession
     global::Carbon.Desktop.Abstractions.World.Duels.IDuelSession global::Carbon.Desktop.Abstractions.World.IGameplayController.Duels => this.Inner.Duels;
     global::Carbon.Desktop.Abstractions.World.GuildWars.IGuildWarSession global::Carbon.Desktop.Abstractions.World.IGameplayController.GuildWars => this.Inner.GuildWars;
 
+    global::Carbon.Desktop.Abstractions.World.Parties.IPartySession global::Carbon.Desktop.Abstractions.World.IGameplayController.Parties => this.Inner.Parties;
+
     // Default interface members, forwarded so a test can set them.
     global::Carbon.Desktop.Abstractions.World.TowerView global::Carbon.Desktop.Abstractions.World.IWorldEconomyView.Tower => this.Inner.Tower;
 

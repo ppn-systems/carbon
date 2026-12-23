@@ -131,6 +131,12 @@ public sealed class DesktopOptions
     /// </summary>
     public string? GuildWarCapture { get; init; }
 
+    /// <summary>Gets the screenshot automation of parties (<c>CARBON_PARTY=invite:Name|accept</c>).</summary>
+    public string? PartyAuto { get; init; }
+
+    /// <summary>Gets whether a capture waits for the party to form (<c>CARBON_PARTY_SHOT</c>).</summary>
+    public bool PartyCapture { get; init; }
+
     /// <summary>
     /// Gets or sets the venue at which the scene opens the repair window once in the world (ADR-028;
     /// <c>CARBON_OPEN_REPAIR=blacksmith|station</c>; screenshot tool), or <see cref="RepairVenue.None"/>.
@@ -392,6 +398,8 @@ public sealed class DesktopOptions
             PlayerTradeAuto = get("CARBON_PLAYER_TRADE") is { Length: > 0 } playerTrade ? playerTrade.Trim().ToLowerInvariant() : null,
             DuelAuto = get("CARBON_DUEL") is { Length: > 0 } duel ? duel.Trim().ToLowerInvariant() : null,
             GuildWarAuto = get("CARBON_WAR") is { Length: > 0 } war ? war.Trim().ToLowerInvariant() : null,
+            PartyAuto = get("CARBON_PARTY") is { Length: > 0 } party ? party.Trim() : null,
+            PartyCapture = get("CARBON_PARTY_SHOT") is { Length: > 0 },
             GuildWarCapture = get("CARBON_WAR_SHOT") is { Length: > 0 } shot ? shot.Trim().ToLowerInvariant() : null,
             OpenRepair = get("CARBON_OPEN_REPAIR") switch
             {

@@ -27,6 +27,7 @@ using Carbon.Desktop.Abstractions.World.Codex;
 using Carbon.Desktop.Abstractions.World.Combat;
 using Carbon.Desktop.Abstractions.World.Duels;
 using Carbon.Desktop.Abstractions.World.GuildWars;
+using Carbon.Desktop.Abstractions.World.Parties;
 using Carbon.Desktop.Abstractions.World.PlayerTrade;
 using Carbon.Desktop.Abstractions.World.Repair;
 using Carbon.Desktop.Abstractions.World.Smelting;
@@ -40,6 +41,7 @@ using Carbon.Desktop.Networking.Commerce;
 using Carbon.Desktop.Networking.Crafting;
 using Carbon.Desktop.Networking.Duels;
 using Carbon.Desktop.Networking.GuildWars;
+using Carbon.Desktop.Networking.Parties;
 using Carbon.Desktop.Networking.Player;
 using Carbon.Desktop.Networking.PlayerTrade;
 using Carbon.Desktop.Networking.Replication;
@@ -113,6 +115,7 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
     private readonly PlayerTradeSession _playerTrade;
     private readonly DuelSession _duels;
     private readonly GuildWarSession _guildWars;
+    private readonly PartySession _party;
 
     private readonly ChatSession _chat;
     private readonly SocialSession _social;
@@ -227,6 +230,9 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
     public IGuildWarSession GuildWars => _guildWars;
 
     /// <inheritdoc/>
+    public IPartySession Parties => _party;
+
+    /// <inheritdoc/>
     public IChatSession Chat => _chat;
 
     /// <inheritdoc/>
@@ -264,6 +270,7 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
         _playerTrade = new PlayerTradeSession(() => this.IsReady ? _connection.Tcp : null);
         _duels = new DuelSession(() => this.IsReady ? _connection.Tcp : null);
         _guildWars = new GuildWarSession(() => this.IsReady ? _connection.Tcp : null);
+        _party = new PartySession(() => this.IsReady ? _connection.Tcp : null);
         _furnace = new FurnaceSession(() => this.IsReady ? _connection.Tcp : null);
         _auction = new AuctionSession(() => this.IsReady ? _connection.Tcp : null);
         _chest = new ChestSession(() => this.IsReady ? _connection.Tcp : null);
@@ -1364,5 +1371,6 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
         _chest.Close();
         _playerTrade.Reset();
         _duels.Reset();
+        _party.Reset();
     }
 }

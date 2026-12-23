@@ -234,6 +234,8 @@ internal sealed class RecordingWorldSession : IWorldSession
 
     public global::Carbon.Desktop.Abstractions.World.GuildWars.IGuildWarSession GuildWars => Unused<global::Carbon.Desktop.Abstractions.World.GuildWars.IGuildWarSession>();
 
+    public global::Carbon.Desktop.Abstractions.World.Parties.IPartySession Parties => Unused<global::Carbon.Desktop.Abstractions.World.Parties.IPartySession>();
+
     public global::Carbon.Desktop.Abstractions.World.PlayerTrade.IPlayerTradeSession PlayerTrade => Unused<global::Carbon.Desktop.Abstractions.World.PlayerTrade.IPlayerTradeSession>();
     public global::Carbon.Desktop.Abstractions.Chat.IChatSession Chat => Unused<global::Carbon.Desktop.Abstractions.Chat.IChatSession>();
     public global::Carbon.Desktop.Abstractions.Social.ISocialSession Social => Unused<global::Carbon.Desktop.Abstractions.Social.ISocialSession>();

@@ -43,6 +43,9 @@ internal static class PlayerTargetWidget
     /// <summary>The duel icon's index in <see cref="Icons"/>.</summary>
     public const int DuelIcon = 4;
 
+    /// <summary>The party invite icon's index in <see cref="Icons"/>.</summary>
+    public const int PartyIcon = 5;
+
     /// <summary>Gets whether icon <paramref name="index"/> is enabled in <paramref name="enabledMask"/>.</summary>
     /// <param name="enabledMask">Bit <c>i</c> enables <see cref="Icons"/>[i].</param>
     /// <param name="index">The icon.</param>
@@ -50,7 +53,7 @@ internal static class PlayerTargetWidget
     public static bool IsEnabled(int enabledMask, int index) => (enabledMask & (1 << index)) != 0;
 
     /// <summary>The icons of the frame, left to right.</summary>
-    public static ReadOnlySpan<PlayerTradeGlyph> Icons => [PlayerTradeGlyph.Trade, PlayerTradeGlyph.Whisper, PlayerTradeGlyph.Friend, PlayerTradeGlyph.Guild, PlayerTradeGlyph.Duel];
+    public static ReadOnlySpan<PlayerTradeGlyph> Icons => [PlayerTradeGlyph.Trade, PlayerTradeGlyph.Whisper, PlayerTradeGlyph.Friend, PlayerTradeGlyph.Guild, PlayerTradeGlyph.Duel, PlayerTradeGlyph.Party];
 
     /// <summary>Gets the focused player's card.</summary>
     public static RectangleF CardRect() => new(X, Y, CardW, CardH);
@@ -188,7 +191,8 @@ internal static class PlayerTargetWidget
                 1 => "player_trade.icon.whisper",
                 2 => "player_trade.icon.friend",
                 3 => "player_trade.icon.guild",
-                _ => "duel.icon",
+                4 => "duel.icon",
+                _ => "party.icon",
             });
             TextMeasureOutcome size = font.MeasureString(label, TextLayoutOptions.Default);
             RectangleF card = new(icon.X, icon.Bottom + 4f, MathF.Ceiling(size.Width * 0.85f) + 14f, MathF.Ceiling(size.Height * 0.85f) + 8f);

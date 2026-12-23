@@ -9,6 +9,7 @@ using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Construction;
 using Carbon.Desktop.Abstractions.World.Duels;
 using Carbon.Desktop.Abstractions.World.GuildWars;
+using Carbon.Desktop.Abstractions.World.Parties;
 using Carbon.Desktop.Abstractions.World.PlayerTrade;
 using Carbon.Desktop.Abstractions.World.Smelting;
 using Carbon.Desktop.Abstractions.World.Storage;
@@ -299,6 +300,9 @@ public sealed class HudUiState
 
     /// <summary>Gets or sets the guild war the local player's guild is in (ADR-097).</summary>
     public GuildWarView? GuildWar { get; set; }
+
+    /// <summary>Gets or sets the local player's party (ADR-101); null when in none.</summary>
+    public PartyView? Party { get; set; }
 
     /// <summary>Focuses <paramref name="networkId"/> in <see cref="PlayerTargets"/>, adding it (and dropping the oldest) when new.</summary>
     /// <param name="networkId">The player's network id.</param>
