@@ -2,6 +2,7 @@
 
 using System;
 using System.Numerics;
+using Carbon.Desktop.Abstractions.Social;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.PlayerTrade;
 using Carbon.Desktop.Abstractions.World.Smelting;
@@ -55,14 +56,14 @@ internal sealed class HudModalDispatcher(
     // Close-button priority, highest first. Settings and the player window close through their own chrome.
     private static readonly HudModalKind[] s_closePriority =
     [
-        HudModalKind.Forge, HudModalKind.SkillMaster, HudModalKind.LuckyWheel, HudModalKind.Trade, HudModalKind.Repair, HudModalKind.Furnace, HudModalKind.Chest, HudModalKind.BountyBoard, HudModalKind.Codex, HudModalKind.PlayerTrade, HudModalKind.Social, HudModalKind.WorldMap,
+        HudModalKind.Forge, HudModalKind.SkillMaster, HudModalKind.LuckyWheel, HudModalKind.Trade, HudModalKind.Repair, HudModalKind.Furnace, HudModalKind.Chest, HudModalKind.GuildVault, HudModalKind.BountyBoard, HudModalKind.Codex, HudModalKind.PlayerTrade, HudModalKind.Social, HudModalKind.WorldMap,
     ];
 
     // Contains-point priority, highest first.
     private static readonly HudModalKind[] s_containsPriority =
     [
         HudModalKind.WorldMap, HudModalKind.Settings, HudModalKind.Player, HudModalKind.SkillMaster, HudModalKind.LuckyWheel, HudModalKind.Forge,
-        HudModalKind.Trade, HudModalKind.Repair, HudModalKind.Furnace, HudModalKind.Chest, HudModalKind.BountyBoard, HudModalKind.Codex, HudModalKind.PlayerTrade, HudModalKind.Social,
+        HudModalKind.Trade, HudModalKind.Repair, HudModalKind.Furnace, HudModalKind.Chest, HudModalKind.GuildVault, HudModalKind.BountyBoard, HudModalKind.Codex, HudModalKind.PlayerTrade, HudModalKind.Social,
     ];
 
     private readonly PlayerTradeModalWidget _playerTradeWidget = new();
@@ -102,6 +103,12 @@ internal sealed class HudModalDispatcher(
                     int capacity = (state.DisplayedChest ?? state.Chest)?.Capacity ?? ChestLayout.SingleChestSlots;
                     (float ox, float oy) = ChestLayout.Origin(viewportWidth, viewportHeight, capacity);
                     return ChestLayout.CloseRect(ox, oy).Contains(mousePos);
+                }
+
+            case HudModalKind.GuildVault:
+                {
+                    (float ox, float oy) = GuildVaultLayout.Origin(viewportWidth, viewportHeight);
+                    return GuildVaultLayout.CloseRect(ox, oy).Contains(mousePos);
                 }
 
             case HudModalKind.PlayerTrade:
@@ -151,6 +158,7 @@ internal sealed class HudModalDispatcher(
             HudModalKind.Repair => RepairModalWidget.ContainsPoint(mousePos, viewportWidth, viewportHeight),
             HudModalKind.Furnace => FurnaceLayout.Contains(mousePos, viewportWidth, viewportHeight),
             HudModalKind.Chest => ChestLayout.Contains(mousePos, viewportWidth, viewportHeight, (state.DisplayedChest ?? state.Chest)?.Capacity ?? ChestLayout.SingleChestSlots),
+            HudModalKind.GuildVault => GuildVaultLayout.Contains(mousePos, viewportWidth, viewportHeight),
             HudModalKind.PlayerTrade => PlayerTradeLayout.Contains(mousePos, viewportWidth, viewportHeight),
             HudModalKind.Social => SocialModalLayout.ContainsPoint(mousePos, viewportWidth, viewportHeight),
             HudModalKind.BountyBoard => BountyBoardLayout.Contains(mousePos, viewportWidth, viewportHeight),
@@ -255,6 +263,14 @@ internal sealed class HudModalDispatcher(
                 if (state.DisplayedChest is ChestView chest)
                 {
                     ChestModalWidget.Render(spriteBatch, geometryBatch, uiSkin, hudFont, art, screenProj, world, chest, state.ChestDragBagSlot, state.ChestDragChestSlot, viewportWidth, viewportHeight, mouseScreenPos, state.ModalTransition.Alpha);
+                }
+
+                break;
+
+            case HudModalKind.GuildVault:
+                if (state.DisplayedGuildVault is GuildVaultContents vault)
+                {
+                    GuildVaultModalWidget.Render(spriteBatch, geometryBatch, uiSkin, hudFont, art, screenProj, world, vault, state.GuildVaultView, viewportWidth, viewportHeight, mouseScreenPos, state.ModalTransition.Alpha);
                 }
 
                 break;

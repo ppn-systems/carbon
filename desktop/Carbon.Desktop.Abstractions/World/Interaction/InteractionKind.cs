@@ -49,4 +49,7 @@ public enum InteractionKind : byte
 
     /// <summary>Spin the multi-prize Lucky Wheel at a Fortune Teller NPC (ADR-082).</summary>
     LuckyWheel = 14,
+
+    /// <summary>Open the guild vault at the guild chest (ADR-085).</summary>
+    GuildVault = 15,
 }
