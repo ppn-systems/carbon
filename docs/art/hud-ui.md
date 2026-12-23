@@ -15,3 +15,7 @@ The shared parts are in `desktop/Carbon.Desktop.Ui/Skin`. Use them instead of dr
 7. **Text**: the three scales in `UiMetrics` only, always with a width. Check Vietnamese and 1280x720.
 8. **Colour**: only `UiPalette`. No per-window copies of a palette colour.
 9. **Cost**: flat fills from the skin atlas, so a window adds no texture and no draw call.
+
+## Captures
+
+The first windows on these rules, before and after, at 1280x720: [Vietnamese](hud-ui/before-after-vi.jpg), [English](hud-ui/before-after-en.jpg).
