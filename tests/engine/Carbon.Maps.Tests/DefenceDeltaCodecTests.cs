@@ -1,0 +1,46 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using Carbon.Maps.Building.Defence;
+using Carbon.Maps.Building.Furnaces;
+using Carbon.Maps.Building.Structures;
+using Carbon.Maps.Streaming;
+using FluentAssertions;
+using Xunit;
+
+namespace Carbon.Maps.Tests;
+
+/// <summary>The defence state a chunk saves (ADR-096 D8): broken structures and guard post marks.</summary>
+public sealed class DefenceDeltaCodecTests
+{
+    [Fact]
+    public void Serialize_RuinsAndMarks_ComeBackUnchanged()
+    {
+        ChunkDelta delta = new(3, -4);
+        FurnaceState furnace = new() { InputItemId = 7, InputCount = 12 };
+        DefenceRuin ruin = new(StructureKind.Furnace, StructureRotation.East, 42UL, 2, 1, [StructureKind.WoodFloor, StructureKind.StoneFloor], furnace);
+        DefenceMark mark = new(42UL, Guid.NewGuid(), IsActive: false, IsHornOwed: true, CooldownUntilTick: 900UL);
+        delta.SetRuin(5, 6, ruin);
+        delta.SetDefenceMark(8, 9, in mark);
+
+        ChunkDelta loaded = ChunkDeltaCodec.Deserialize(ChunkDeltaCodec.Serialize(delta, currentTick: 100UL), currentTick: 0UL);
+
+        loaded.Ruins.Should().ContainSingle();
+        DefenceRuin back = loaded.Ruins[(6 * Data.Chunk2D.Size) + 5];
+        back.Should().BeEquivalentTo(ruin);
+        DefenceMark kept = loaded.DefenceMarks[(9 * Data.Chunk2D.Size) + 8];
+        kept.Should().Be(mark with { CooldownUntilTick = 800UL }, "a cooldown counts the time left, so it survives a clock that starts again");
+    }
+
+    [Fact]
+    public void IsEmpty_WithOnlyARuinOrAMark_IsFalse()
+    {
+        ChunkDelta ruined = new(0, 0);
+        ruined.SetRuin(1, 1, new DefenceRuin(StructureKind.WoodWall, StructureRotation.North, 1UL, 1, 1, [StructureKind.None], default));
+        ChunkDelta marked = new(0, 0);
+        marked.SetDefenceMark(1, 1, new DefenceMark(1UL, Guid.NewGuid(), IsActive: true, IsHornOwed: false, 0UL));
+
+        ruined.IsEmpty.Should().BeFalse("a broken structure must be saved even when nothing else changed");
+        marked.IsEmpty.Should().BeFalse();
+    }
+}

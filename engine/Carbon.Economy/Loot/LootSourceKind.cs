@@ -11,5 +11,8 @@ public enum LootSourceKind : byte
     Monster = 0,
 
     /// <summary>Mining, chopping or harvesting a world node.</summary>
-    Gather = 1
+    Gather = 1,
+
+    /// <summary>The reward of a won base defence battle (ADR-096).</summary>
+    Defence = 2
 }

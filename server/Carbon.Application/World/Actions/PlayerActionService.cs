@@ -377,6 +377,13 @@ internal sealed class PlayerActionService
                 return true;
             }
         }
+        else if (def.StartsDefence)
+        {
+            if (!_host.TryStartDefence(state))
+            {
+                return true;
+            }
+        }
         else if (def.TriggersHomeRecall)
         {
             if (!_host.TryRequestHomeRecall(state))

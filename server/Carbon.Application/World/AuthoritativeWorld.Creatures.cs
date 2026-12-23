@@ -100,6 +100,7 @@ public sealed partial class AuthoritativeWorld
             AiBrainComponent brain = _simulation.Entities.GetComponent<AiBrainComponent>(evt.Monster);
             MonsterComponent monster = _simulation.Entities.GetComponent<MonsterComponent>(evt.Monster);
 
+            bool isBattleMonster = this.IsBattleMonsterLocked(evt.Monster);
             DeterministicRandom gearRng = _entropy.KeyAt(_currentTick).CreateRandom(GameplayDomain.MonsterDrop, _currentTick, netId);
             MonsterEquipmentLoadout gear = MonsterEquipmentPolicy.Roll(
                 def.ArchetypeId,
@@ -108,6 +109,11 @@ public sealed partial class AuthoritativeWorld
                 evt.IsNight,
                 _economy?.Items,
                 ref gearRng);
+            if (isBattleMonster)
+            {
+                gear = default;
+            }
+
             if (gear.HasAny)
             {
                 if (gear.BonusHealth > 0f)
@@ -161,7 +167,7 @@ public sealed partial class AuthoritativeWorld
                 def.Radius,
                 monster.Damage,
                 0U,
-                scaledReward,
+                isBattleMonster ? 0UL : scaledReward,
                 brain.AttackRange,
                 LootTableId: def.LootTableId,
                 Rank: evt.Rank,
@@ -170,7 +176,8 @@ public sealed partial class AuthoritativeWorld
                 LegsId: gear.LegsId,
                 FeetId: gear.FeetId,
                 WeaponId: gear.WeaponId,
-                WeaponUpgrade: gear.WeaponUpgrade);
+                WeaponUpgrade: gear.WeaponUpgrade,
+                IsBattleMonster: isBattleMonster);
         }
 
         _simulation.ClearEvents<MonsterSpawnedEvent>();
@@ -189,7 +196,7 @@ public sealed partial class AuthoritativeWorld
 
             // AttackSystem.ExecutePhase already applied the authoritative self-heal once on Active tick 1;
             // the host processes only the companion minion summons here to prevent double healing.
-            if (util.SummonCount > 0 &&
+            if (util.SummonCount > 0 && !this.IsBattleMonsterLocked(util.Attacker) &&
                 _creatureCatalog.TryGetAttackProfileDefinition(util.ProfileId, out AttackProfileDefinition? prof) &&
                 prof is not null &&
                 !string.IsNullOrEmpty(prof.SummonMonsterId) &&

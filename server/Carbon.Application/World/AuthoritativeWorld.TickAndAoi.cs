@@ -132,6 +132,7 @@ public sealed partial class AuthoritativeWorld
                 this.AdvanceFoodSpoilageLocked(SpoilageStepSeconds);
             }
             this.ProcessAttackUtilitiesLocked();
+            this.StepDefenceLocked();
             this.BindSpawnedMonstersLocked();
             this.QueueAttackPhasesLocked();
 
@@ -650,7 +651,9 @@ public sealed partial class AuthoritativeWorld
             int mtx = (int)MathF.Floor(pos.X * invTile);
             int mty = (int)MathF.Floor(pos.Y * invTile);
 
+            // ADR-096: a battle monster only touches the plot under attack; DefenceService drives its siege.
             if (hasTraps &&
+                (!meta.IsBattleMonster || _defence.PlotAt(mtx, mty) is not null) &&
                 _construction.TryGetTrapDamage(mtx, mty, out float trapDamage) &&
                 _simulation.Entities.HasHealth(ent))
             {
@@ -670,7 +673,7 @@ public sealed partial class AuthoritativeWorld
                 }
             }
 
-            if (checkSiegeThisTick &&
+            if (checkSiegeThisTick && !meta.IsBattleMonster &&
                 _simulation.Entities.TryGetComponent(ent, out AiBrainComponent brain) &&
                 brain.State == AiState.Chase &&
                 brain.TargetEntity.IsValid &&

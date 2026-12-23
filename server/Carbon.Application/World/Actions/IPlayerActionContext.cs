@@ -40,6 +40,9 @@ internal interface IPlayerActionContext
     /// <summary>Queues a post-tick home recall for <paramref name="state"/> (for example via a recall scroll).</summary>
     bool TryRequestHomeRecall(PlayerState state);
 
+    /// <summary>Starts a base defence battle beside a guard post (ADR-096); false leaves the war horn in the bag.</summary>
+    bool TryStartDefence(PlayerState state) => false;
+
     /// <summary>Resets all allocated primary attributes and refunds 100% of spent Potential when consuming a respec elixir (ADR-081).</summary>
     bool TryResetAttributesFromConsumable(PlayerState state) => false;
 

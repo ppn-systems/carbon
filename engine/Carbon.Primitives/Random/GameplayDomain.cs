@@ -67,4 +67,7 @@ public static class GameplayDomain
 
     /// <summary>Fishing bite wait and species rolls (ADR-083 D2).</summary>
     public const ulong Fishing = 0x4E485349465F4B47UL; // "GK_FISHN"
+
+    /// <summary>Base defence wave species and spawn places (ADR-096).</summary>
+    public const ulong Defence = 0x434E4645445F4B47UL; // "GK_DEFNC"
 }

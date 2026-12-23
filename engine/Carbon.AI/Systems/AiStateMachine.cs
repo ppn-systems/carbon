@@ -168,6 +168,15 @@ internal sealed class AiStateMachine
             // Social aggro: the pack joins the pull (alerted allies do not re-broadcast).
             _ = AiPack.CallForHelp(world, aiEntity, pos, target, 1f, aggroMult, aggroScratch);
         }
+        else if (brain.Marches)
+        {
+            // Base defence (ADR-096 D2): with nobody to fight, walk on to the guard post at HomePosition. A blocked
+            // marcher keeps pushing at whatever is in the way; the server breaks the plot's structures for it.
+            Vector2 toPost = brain.HomePosition - pos;
+            float distanceSq = toPost.LengthSquared();
+            Vector2 march = distanceSq > 256f ? toPost / MathF.Sqrt(distanceSq) : Vector2.Zero;
+            this.ApplyMoveVelocity(world, aiEntity, pos, context.EntityRadius, in terrain, march * (brain.MoveSpeed * context.StatusSpeedScale));
+        }
         else if (brain.State == AiState.Patrol && brain.PatrolRadius > 0f && brain.MoveSpeed > 0f)
         {
             this.StepPatrol(world, context.Physics, aiEntity, pos, context.EntityRadius, context.StatusSpeedScale, ref brain, in terrain, tickIndex);
@@ -621,7 +630,9 @@ internal sealed class AiStateMachine
 
         brain = brain with
         {
-            State = AiState.ReturnHome,
+            // A marcher goes back to marching instead: walking home heals and, when stuck, teleports.
+            State = brain.Marches ? AiState.Idle : AiState.ReturnHome,
+            StuckTicks = brain.Marches ? (ushort)0 : brain.StuckTicks,
             TargetEntity = Entity.Null,
             WindupRemainingTicks = 0,
             RepathCooldownTicks = 0,

@@ -80,6 +80,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
     private readonly ModPackIconCache _modIconCache = new();
     private readonly LevelUpBannerWidget _levelUp = new();
     private readonly WorldEventBannerWidget _worldEventBanner = new();
+    private readonly DefenceBannerWidget _defenceBanner = new();
     private byte _lastSeenRealmTier;
     private readonly StatusEffectStripWidget _statusStrip = new();
     private readonly InteractionPromptWidget _interactionPrompt = new();
@@ -715,6 +716,9 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
             case HudElement.WorldEventBanner:
                 _worldEventBanner.DrawSkin(spriteBatch, _resources.UiSkin, f.Font, f.ViewportWidth);
                 break;
+            case HudElement.DefenceBanner:
+                _defenceBanner.DrawSkin(spriteBatch, _resources.UiSkin, f.World.LocalDefence, f.ViewportWidth);
+                break;
             case HudElement.ConnectionBanner:
                 _connectionBanner.DrawSkin(spriteBatch, _resources.UiSkin, f.Font, f.ViewportWidth);
                 break;
@@ -816,6 +820,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
                 _bountyTracker.DrawGeometry(_resources.GeometryBatch, f.World, f.ViewportWidth, this.GetBountyTrackerTop(f.ViewportWidth));
                 break;
             case HudElement.WorldEventBanner:
+            case HudElement.DefenceBanner:
             case HudElement.DeathScreen:
             case HudElement.InteractPrompt:
             default:
@@ -904,6 +909,9 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
                 break;
             case HudElement.WorldEventBanner:
                 _worldEventBanner.DrawText(spriteBatch, f.Font, f.ViewportWidth);
+                break;
+            case HudElement.DefenceBanner:
+                _defenceBanner.DrawText(spriteBatch, f.Font, f.World.LocalDefence, f.ViewportWidth);
                 break;
             case HudElement.ConnectionBanner:
                 _connectionBanner.DrawText(spriteBatch, f.Font, f.ViewportWidth);

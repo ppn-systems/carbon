@@ -65,7 +65,10 @@ internal static class BalanceAnalysis
         CheckMaterials(materials, violations);
         CheckUpgrades(upgrades, violations);
         violations.Sort(static (a, b) => a.Severity != b.Severity ? b.Severity.CompareTo(a.Severity) : string.CompareOrdinal(a.Kind, b.Kind));
-        return new BalanceReportData(run, realms, upgrades, builds, ladderRows, combat, outliers, materials, violations);
+        return new BalanceReportData(run, realms, upgrades, builds, ladderRows, combat, outliers, materials, violations)
+        {
+            Defence = DefenceRewardModel.Measure(content.Economy, run),
+        };
     }
 
     private static IReadOnlyList<PowerRealmRow> MeasurePowerRealms(
@@ -490,6 +493,9 @@ internal sealed record BalanceReportData(
     IReadOnlyList<MaterialRow> Materials,
     IReadOnlyList<Violation> Violations)
 {
+    /// <summary>Gets the reward of a won base defence battle against 20 minutes of hunting (ADR-096 D6).</summary>
+    public IReadOnlyList<DefenceRewardRow> Defence { get; init; } = [];
+
     /// <summary>Gets the critical violations.</summary>
     public IEnumerable<Violation> Critical => this.Violations.Where(v => v.Severity == Severity.Critical);
 

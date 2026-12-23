@@ -61,6 +61,9 @@ public interface IWorldTerrainView
     /// <summary>Gets the local player's line in the water (ADR-083); none when offline.</summary>
     FishingView LocalFishing => default;
 
+    /// <summary>Gets the local player's base defence battle or its result (ADR-096); none when offline.</summary>
+    DefenceView LocalDefence => default;
+
     /// <summary>
     /// Gets whether the authoritative world time is in the night window (monsters empowered), or <see langword="null"/>
     /// when running offline.

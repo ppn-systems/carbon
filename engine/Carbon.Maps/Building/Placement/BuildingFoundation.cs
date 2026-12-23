@@ -50,7 +50,7 @@ public static class BuildingFoundation
         StructureKind.WoodFence or StructureKind.Barricade or StructureKind.SpikeTrap => TerrainAffordance.Medium,
         StructureKind.AirshipBalloon or StructureKind.CaveEntrance or StructureKind.CaveExit => TerrainAffordance.Light,
         StructureKind.StandingTorch or StructureKind.WallTorch or StructureKind.CookingPot or StructureKind.CryptChest or StructureKind.BountyBoard => TerrainAffordance.Light,
-        StructureKind.Waystone or StructureKind.AlchemyBench => TerrainAffordance.Medium,
+        StructureKind.Waystone or StructureKind.AlchemyBench or StructureKind.GuardPost => TerrainAffordance.Medium,
         StructureKind.RugSmall or StructureKind.RugLarge or StructureKind.Chair or StructureKind.Bench or
             StructureKind.Painting or StructureKind.Banner or StructureKind.PottedPlant or StructureKind.FlowerVase or
             StructureKind.Fireplace or StructureKind.Chandelier or StructureKind.WeaponRack or StructureKind.FishTank => TerrainAffordance.Light,

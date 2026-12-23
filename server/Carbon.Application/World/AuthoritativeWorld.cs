@@ -21,6 +21,7 @@ using AppBounties = Carbon.Application.Bounties;
 using Carbon.Application.World.Commands;
 using Carbon.Application.World.Commerce;
 using Carbon.Application.World.Construction;
+using Carbon.Application.World.Defence;
 using Carbon.Application.World.Entropy;
 using Carbon.Application.World.Inventory;
 using Carbon.Application.World.Loot;
@@ -418,6 +419,12 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             this.TileSize,
             MonsterLayer);
         _construction.SetStructureLifecycleCallbacks(_chests.OnStructureRemovedLocked, _chests.OnStructureCompletedLocked);
+        _defence = new DefenceGrounds(_chunkWorld, _construction.Permissions, _flusher.MarkTileDirty)
+        {
+            RadiusTiles = _construction.Catalog.Rules.Defence.PlotRadiusTiles,
+        };
+        _construction.Grounds = _defence;
+        _villageSafeMarginTiles = creatureContent.Spawning.VillageSafeMarginTiles;
         VillageMaterializer villages = new(_chunkWorld, VillageBuildingCatalog.Default, _construction.Catalog);
         _settlements = new SettlementNpcSpawner(_simulation, _chunkWorld, _actorsByNetworkId, () => ++_nextNetworkId, this.TileSize, this.TickRate, DefaultEntityRadius, PlayerLayer, MonsterLayer, NpcLayer, villages, _flusher.DirtyChunks, _npcs, (tx, ty, role, sx, sy, seeded) => _chests.SeedVillageChestLocked(tx, ty, role, sx, sy, seeded));
         _cavePortals = new Carbon.Maps.Caverns.CavePortalStreamer(_chunkWorld, _crypts.SeedCavernChestLocked);
@@ -875,6 +882,9 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             Vector2 originSpawn = _chunkWorld.SpawnWorldPosition;
             _chunkWorld.UpdateAroundPosition(originSpawn, chunkRadius: StreamChunkRadius, evictionRadius: 8);
             this.PopulateWorldContentAroundLocked(originSpawn);
+
+            // ADR-096 D8: a restart cancels battles; what broke is built again before the furnaces are counted.
+            this.CancelSavedDefenceLocked();
 
             // ADR-053: furnaces that were smelting when the world was saved carry on.
             _furnaces.RebuildLocked();

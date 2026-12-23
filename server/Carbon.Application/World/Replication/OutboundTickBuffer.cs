@@ -99,6 +99,12 @@ internal sealed class OutboundTickBuffer
         }
 
         // After the slot changes, so the client already holds the emptied slot when it shows the break (ADR-035).
+        for (int i = 0; i < batch.DefenceStatuses.Count; i++)
+        {
+            OutboundDefenceStatus defence = batch.DefenceStatuses[i];
+            sink.SendDefenceStatus(defence.ConnectionId, defence.Status);
+        }
+
         for (int i = 0; i < batch.FishingStatuses.Count; i++)
         {
             OutboundFishingStatus status = batch.FishingStatuses[i];

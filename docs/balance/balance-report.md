@@ -82,6 +82,17 @@ Tiers 1–8 are measured directly from the kill-by-kill run; higher tiers integr
 | 55–74 | 14.9 | 33,564 | 7,995 | 20,010 | 5,301 | 1,228 | 4,480 | 7,030 | 2,874 | 43 | 98 % | 3,450 |
 | 75–155 | 289.5 | 953,251 | 450,728 | 285,677 | 242,910 | 74,333 | 439,560 | 115,076 | 199,674 | 161 | 97 % | 50,199 |
 
+## Base defence: a won battle vs 20 minutes of hunting (ADR-096 D6)
+
+| Stages | Reward gold | Reward materials (sale value) | 20 min of hunting | Reward / hunting |
+| --- | ---: | ---: | ---: | ---: |
+| 1–7 | 144 | 29 | 122 | 1.42 |
+| 8–19 | 294 | 29 | 266 | 1.21 |
+| 20–34 | 456 | 29 | 341 | 1.42 |
+| 35–54 | 609 | 29 | 665 | 0.96 |
+| 55–74 | 765 | 29 | 930 | 0.85 |
+| 75–155 | 999 | 29 | 1,616 | 0.64 |
+
 ## Gear tiers: sequential completion (no player level lock, ADR-080)
 
 | Tier | Ref stages | First piece stage | Kit complete stage | Hours at completion | Skipped slots | Weapon +10 stage | Weapon fully enchanted stage |

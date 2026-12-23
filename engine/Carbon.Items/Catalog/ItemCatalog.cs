@@ -279,6 +279,7 @@ public sealed class ItemCatalog : IStackSizeProvider
             CleansesStatusEffects = cleansedEffects,
             BlindnessWard = item.BlindnessWard,
             TriggersHomeRecall = item.TriggersHomeRecall,
+            StartsDefence = item.StartsDefence,
             ResetsAttributes = item.ResetsAttributes,
             Light = light,
         };
