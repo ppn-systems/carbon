@@ -175,6 +175,7 @@ public sealed partial class AuthoritativeWorld
         this.InterruptMealOnDamageLocked(state);
         state.PendingPickupLootId = 0UL;
         state.HasPendingAttack = false;
+        this.UnsaddleForDuelLocked(state);
     }
 
     // ADR-084 D1: like a trade request, an invitation also lands in chat as an Accept/Decline line.

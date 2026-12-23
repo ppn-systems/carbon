@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Hud.Quests;
 using System;
 using System.Collections.Generic;
 using System.Numerics;
@@ -148,7 +149,7 @@ public sealed partial class HudInput
             HudModalKind.Auction => (int)_state.AuctionView.Tab,
             HudModalKind.Mail => (int)_state.MailView.Tab,
             HudModalKind.None or HudModalKind.Trade or HudModalKind.Repair or HudModalKind.WorldMap or HudModalKind.Furnace or
-            HudModalKind.Chest or HudModalKind.BountyBoard or HudModalKind.SkillMaster or HudModalKind.PlayerTrade or HudModalKind.Tower or _ => 0,
+            HudModalKind.Chest or HudModalKind.BountyBoard or HudModalKind.SkillMaster or HudModalKind.PlayerTrade or HudModalKind.Tower or HudModalKind.Festival or HudModalKind.Quests or _ => 0,
         };
         return ((int)kind << 8) | page;
     }
@@ -237,11 +238,23 @@ public sealed partial class HudInput
                     break;
                 }
 
+            case HudModalKind.Quests:
+                {
+                    RectangleF panel = QuestWindowLayout.Panel(width, height);
+                    this.Add(QuestWindowLayout.Primary(in panel));
+                    this.Add(QuestWindowLayout.Track(in panel));
+                    this.Add(QuestWindowLayout.Close(in panel));
+                }
+
+                break;
             case HudModalKind.Tower:
                 this.CollectTower(world, width, height);
                 break;
             case HudModalKind.Mail:
                 this.CollectMail(width, height);
+                break;
+            case HudModalKind.Festival:
+                this.CollectFestival(world, width, height);
                 break;
             case HudModalKind.Auction:
                 this.CollectAuction(world, width, height);
@@ -562,6 +575,19 @@ public sealed partial class HudInput
         this.Add(PlayerTradeLayout.ButtonRect(ox, oy, PlayerTradeTarget.Confirm));
         this.Add(PlayerTradeLayout.ButtonRect(ox, oy, PlayerTradeTarget.Cancel));
         this.Add(PlayerTradeLayout.CloseRect(ox, oy));
+    }
+
+    private void CollectFestival(IWorldSession world, int width, int height)
+    {
+        RectangleF panel = Festivals.FestivalWindowLayout.Panel(width, height);
+        int offers = world.Festivals.Get(world.Season.Season)?.Offers.Length ?? 0;
+        for (int i = 0; i < offers && i < Festivals.FestivalWindowLayout.MaxRows; i++)
+        {
+            RectangleF row = Festivals.FestivalWindowLayout.Row(in panel, i);
+            this.Add(Festivals.FestivalWindowLayout.Buy(in row));
+        }
+
+        this.Add(Festivals.FestivalWindowLayout.Close(in panel));
     }
 
     private void CollectTower(IWorldSession world, int width, int height)

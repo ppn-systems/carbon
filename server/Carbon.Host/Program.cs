@@ -43,7 +43,7 @@ public static class Program
     /// Config documents the server uses but never sends to clients: drop rates, Lucky Wheel roll weights, price tunables,
     /// and spawn rules are server decisions a client has no reason to see.
     /// </summary>
-    internal static readonly string[] ServerOnlyDocuments = ["chat", "economy", "fishing", "loot", "lucky_wheel_odds", "roles", "spawning", "tower", "traders", "treasure", "weather"];
+    internal static readonly string[] ServerOnlyDocuments = ["chat", "economy", "fishing", "loot", "lucky_wheel_odds", "roles", "seasons", "spawning", "tower", "traders", "treasure", "weather"];
 
     /// <summary>Boots migrations, initializes the authoritative world, and runs listeners until shutdown.</summary>
     public static async Task<int> Main(string[] args)
@@ -136,6 +136,7 @@ public static class Program
             Skills = gameData.Skills,
             Npcs = gameData.Npcs,
             Weather = gameData.Weather,
+            Quests = gameData.Quests,
         });
         foreach (AuthoritativeWorld instance in world.Worlds)
         {
@@ -176,6 +177,10 @@ public static class Program
 
         await world.AttachGuildWarAsync(social, stores.GuildWar, logger).ConfigureAwait(false);
 
+        // ADR-101: parties live in memory and span every world; the directory steps them after the worlds.
+        Carbon.Application.Parties.PartyService party = new(new Carbon.Application.Parties.PartyRules(), outboundSink, chat, blocks: chat);
+        world.AttachParties(party);
+
         // ADR-086: the auction house keeps its state in the store; only its world steps run on the tick.
         Carbon.Application.Auction.AuctionService auction = new(
             stores.Auction,
@@ -213,7 +218,8 @@ public static class Program
 
         world.Notices = chat;
         chat.GuildChannel = social;
-        world.Presence = new PlayerPresenceFanout(chat, social, achievements);
+        chat.Parties = party;
+        world.Presence = new PlayerPresenceFanout(chat, social, achievements, party);
         world.ApplyGameData(gameData.Economy, gameData.Needs, gameData.Food, gameData.Progression, gameData.StatusEffects, gameData.Stamina, gameData.Water, gameData.Props, gameData.Races, gameData.Harvest, gameData.Skills);
 
         HostModdingRuntime modding = HostModdingComposition.Create(config, world, chat, outboundSink, logger);
@@ -321,6 +327,7 @@ public static class Program
             commandDispatcher,
             chat,
             auction,
+            party,
             mail);
         await using ConfiguredAsyncDisposable appScope = app.ConfigureAwait(false);
 

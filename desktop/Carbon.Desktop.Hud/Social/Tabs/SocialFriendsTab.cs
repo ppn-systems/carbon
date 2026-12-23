@@ -224,6 +224,13 @@ internal sealed class SocialFriendsTab
                 return true;
             }
 
+            if (selected.Online && SocialSkinPrimitives.PartyButtonRect(detailCard, whisperRect, scale).Contains(mouse))
+            {
+                state.PendingPartyInvite = selected.Name;
+                state.BlurAllInputs();
+                return true;
+            }
+
             if (canInvite && inviteRect.Contains(mouse))
             {
                 _ = social.TryGuild(GuildAction.Invite, selected.Name);
@@ -331,6 +338,12 @@ internal sealed class SocialFriendsTab
         {
             bool canInvite = CanInviteToGuild(social, sel.Name);
             ComputeDetailActionButtons(detailCard, scale, canInvite, out RectangleF whisperRect, out RectangleF inviteRect, out RectangleF removeRect);
+            if (sel.Online)
+            {
+                RectangleF partyRect = SocialSkinPrimitives.PartyButtonRect(detailCard, whisperRect, scale);
+                SocialSkinPrimitives.DrawButton(spriteBatch, skin, partyRect, UiButtonKind.Secondary, pointer.State(partyRect));
+            }
+
             SocialSkinPrimitives.DrawButton(spriteBatch, skin, whisperRect, UiButtonKind.Primary, pointer.State(whisperRect, sel.Online));
             if (canInvite)
             {
@@ -541,6 +554,12 @@ internal sealed class SocialFriendsTab
             bool canInvite = CanInviteToGuild(social, selected.Name);
             ComputeDetailActionButtons(detailCard, scale, canInvite, out RectangleF whisperRect, out RectangleF inviteRect, out RectangleF removeRect);
             UiButton.DrawLabel(spriteBatch, ui, GameText.Get("social.action.whisper"), in whisperRect, pointer.State(whisperRect, selected.Online));
+            if (selected.Online)
+            {
+                RectangleF partyRect = SocialSkinPrimitives.PartyButtonRect(detailCard, whisperRect, scale);
+                UiButton.DrawLabel(spriteBatch, ui, GameText.Get("social.action.invite_party"), in partyRect, pointer.State(partyRect));
+            }
+
             if (canInvite)
             {
                 UiButton.DrawLabel(spriteBatch, ui, GameText.Get("social.action.invite_guild"), in inviteRect, pointer.State(inviteRect));

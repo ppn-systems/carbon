@@ -56,6 +56,9 @@ internal enum HudElement : byte
     /// <summary>The guild war panel at the top centre (ADR-097).</summary>
     GuildWar,
 
+    /// <summary>The party frame on the left (ADR-101).</summary>
+    Party,
+
     /// <summary>The chat panel at the bottom-left (ADR-058).</summary>
     Chat,
 
@@ -73,6 +76,9 @@ internal enum HudElement : byte
 
     /// <summary>Compact tracker below the right-hand column showing active daily bounties (ADR-077).</summary>
     BountyTracker,
+
+    /// <summary>The current quest of the chain (ADR-107).</summary>
+    QuestTracker,
 
     /// <summary>The running treasure hunt (ADR-088).</summary>
     TreasureTracker,

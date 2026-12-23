@@ -6,8 +6,12 @@ using System.Globalization;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Abstractions.World.Quests;
+using Carbon.Desktop.Abstractions.World.Parties;
+using Carbon.Desktop.Hud.Party;
 using Carbon.Desktop.Hud.Clock;
 using Carbon.Desktop.Hud.Minimap.Pins;
+using Carbon.Desktop.Hud.Quests;
 using Carbon.Desktop.Hud.Treasure;
 using Carbon.Desktop.Ui.Fonts;
 using Carbon.Desktop.Ui.Skin;
@@ -62,6 +66,10 @@ internal sealed class MinimapRadarWidget : IMinimapTextureSink, IDisposable
     private ChunkWorld2D? _boundWorld;
     private IVectorArtLibrary? _boundArt;
     private MinimapView _view;
+
+    /// <summary>Gets or sets the party whose members are marked (ADR-101).</summary>
+    public PartyView? Party { get; set; }
+
     private int _iconCount;
     private int _zoomLevel = MinimapView.DefaultZoomLevel;
     private bool _disposed;
@@ -290,6 +298,15 @@ internal sealed class MinimapRadarWidget : IMinimapTextureSink, IDisposable
             }
         }
 
+        for (int i = 0; this.Party is { } party && i < party.Members.Count; i++)
+        {
+            if (PartyMapMarkers.IsOnMap(party, i))
+            {
+                Vector2 at = _view.ProjectWorld(new Vector2(party.Members[i].X, party.Members[i].Y), world.ChunkWorld.TileSize);
+                PartyMapMarkers.Draw(batch, MinimapIconCollector.ClampToRim(in _view, at), 4f);
+            }
+        }
+
         if (archive is not null)
         {
             if (archive.LastDeathTile is (float dtx, float dty))
@@ -329,6 +346,18 @@ internal sealed class MinimapRadarWidget : IMinimapTextureSink, IDisposable
                     MapPinGlyphs.DrawDirectionArrow(batch, edgePoint, dir, pulse, pinColor);
                 }
             }
+        }
+
+        if (world is IWorldQuestView quests && quests.TryGetQuestMarker(out int questX, out int questY))
+        {
+            Vector2 goal = _view.Project(questX + 0.5f, questY + 0.5f);
+            if (!_view.IsInside(goal, 7f))
+            {
+                Vector2 offset = goal - map.Center;
+                goal = map.Center + (Vector2.Normalize(offset) * ((map.Width * 0.5f) - 9f));
+            }
+
+            QuestGoalGlyph.Draw(batch, goal, 5.5f + (0.6f * MathF.Sin(animTime * 4.5f)));
         }
 
         DrawPlayerArrow(batch, map.Center, world.LocalFacingDirection);

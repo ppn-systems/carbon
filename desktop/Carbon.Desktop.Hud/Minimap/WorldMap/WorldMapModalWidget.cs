@@ -6,6 +6,10 @@ using System.Collections.ObjectModel;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Abstractions.World.Quests;
+using Carbon.Desktop.Hud.Quests;
+using Carbon.Desktop.Abstractions.World.Parties;
+using Carbon.Desktop.Hud.Party;
 using Carbon.Desktop.Hud.Minimap.Pins;
 using Carbon.Desktop.Hud.Treasure;
 using Carbon.Desktop.Ui.Fonts;
@@ -82,6 +86,9 @@ internal sealed class WorldMapModalWidget : IDisposable
     private NineSliceUiSkin? _skin;
     private bool _pointerDown;
     private bool _disposed;
+
+    /// <summary>Gets or sets the party whose members are marked (ADR-101).</summary>
+    public PartyView? Party { get; set; }
 
     public WorldMapModalWidget(IGraphicsDevice device) =>
         _atlasCache = new WorldMapAtlasCache(device ?? throw new ArgumentNullException(nameof(device)));
@@ -310,6 +317,18 @@ internal sealed class WorldMapModalWidget : IDisposable
             TreasureCircle.Draw(batch, view.Project(hunt.CentreX + 0.5f, hunt.CentreY + 0.5f), hunt.RadiusTiles * view.PixelsPerTile, in plot);
         }
 
+        for (int i = 0; this.Party is { } party && i < party.Members.Count; i++)
+        {
+            if (PartyMapMarkers.IsOnMap(party, i))
+            {
+                Vector2 at = view.ProjectWorld(new Vector2(party.Members[i].X, party.Members[i].Y), tileSize);
+                if (IsInMapPlot(in layout, at, 8f))
+                {
+                    PartyMapMarkers.Draw(batch, at, 6f);
+                }
+            }
+        }
+
         // Death marker & Player pins
         if (state.ShowPins)
         {
@@ -340,6 +359,15 @@ internal sealed class WorldMapModalWidget : IDisposable
                 bool isRoute = pin.Id == archive.ActivePinId;
                 bool isSel = pin.Id == state.SelectedPinId;
                 MapPinGlyphs.DrawPin(batch, pp, pin.Icon, 7.2f, isRoute, isSel);
+            }
+        }
+
+        if (world is IWorldQuestView quests && quests.TryGetQuestMarker(out int questX, out int questY))
+        {
+            Vector2 goal = view.Project(questX + 0.5f, questY + 0.5f);
+            if (IsInMapPlot(in layout, goal, 8f))
+            {
+                QuestGoalGlyph.Draw(batch, goal, 8f);
             }
         }
 

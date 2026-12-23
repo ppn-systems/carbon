@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Application.World.Quests;
 using System;
 using System.Collections.Generic;
 using System.Numerics;
@@ -251,6 +252,7 @@ public sealed partial class AuthoritativeWorld
         }
 
         this.OnAchievementDeedLocked(state, AchievementDeed.FishCaught, fishId);
+        this.OnPlayerDeedLocked(state, PlayerDeed.Fish, fishId);
         this.TryFishUpTreasureMapLocked(state, line.Origin);
 
         ItemSlot held = state.Inventory.GetSlot(line.Slot);

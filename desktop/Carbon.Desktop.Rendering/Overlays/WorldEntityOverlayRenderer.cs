@@ -5,6 +5,9 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Numerics;
 using System.Runtime.InteropServices;
+using Carbon.Items.Catalog;
+using Carbon.Items.Containers;
+using Carbon.Desktop.Rendering.World.Actors;
 using Carbon.Contracts.Entities;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
@@ -160,6 +163,11 @@ internal sealed class WorldEntityOverlayRenderer
             }
 
             Vector2 crownWorld = ResolveHeadCrownWorld(in r, art, world.Races.Current);
+            if (r.Kind == EntityKind.Player)
+            {
+                crownWorld.Y -= MountRenderer.LiftOf(world, r.EquippedWeaponId, r.VisualEffects, r.Position);
+            }
+
             Vector2 screenPt = cameraRig.Camera.WorldToScreen(in crownWorld);
             if (screenPt.X < -90f || screenPt.X > viewportWidth + 90f || screenPt.Y < -70f || screenPt.Y > viewportHeight + 70f)
             {
@@ -332,7 +340,11 @@ internal sealed class WorldEntityOverlayRenderer
             byte localTier = localRealm?.Tier ?? 1;
             string localCode = localRealm?.Code ?? "forsaken_stray";
             float localHeight = ResolveLocalPlayerWorldHeight(art, world.Races.Current, world.LocalPlayerLook);
-            Vector2 localCrown = new(playerPos.X, playerPos.Y + 7f - localHeight - 4f);
+            ItemSlot held = world.SelectedHotbarSlot < PlayerInventoryLayout.HotbarCount
+                ? world.GetInventorySlot(world.SelectedHotbarSlot)
+                : ItemSlot.Empty;
+            float saddle = MountRenderer.LiftOf(world, held.ItemId, WorldActorRenderer.ResolveLocalStatusVisuals(world).VisualEffects, playerPos);
+            Vector2 localCrown = new(playerPos.X, playerPos.Y + 7f - localHeight - saddle - 4f);
             Vector2 localScreen = cameraRig.Camera.WorldToScreen(in localCrown);
             if (localScreen.X >= -90f && localScreen.X <= viewportWidth + 90f && localScreen.Y >= -70f && localScreen.Y <= viewportHeight + 70f)
             {

@@ -187,6 +187,19 @@ public sealed class ItemReachabilityTests
             }
         }
 
+        // An event's token drops while it runs and its goods come from the festival keeper (ADR-109 D2, D3).
+        using (JsonDocument festival = JsonDocument.Parse(ShippedConfig.Read("festival.json")))
+        {
+            foreach (JsonElement season in festival.RootElement.GetProperty("festivals").EnumerateArray())
+            {
+                Add(season.GetProperty("token").GetString()!, "season_drop");
+                foreach (JsonElement offer in season.GetProperty("offers").EnumerateArray())
+                {
+                    Add(offer.GetProperty("item").GetString()!, "festival_keeper");
+                }
+            }
+        }
+
         // The forge cuts a rough gem into these and combines them upwards (ADR-093 D3).
         foreach (string gem in GemCodes())
         {
@@ -212,7 +225,7 @@ public sealed class ItemReachabilityTests
             CollectStrings(recipes.RootElement.GetProperty("fuels"), sinks);
         }
 
-        foreach (string document in (string[])["repair.json", "enhancement.json", "enchantments.json", "structures.json", "lucky_wheel.json"])
+        foreach (string document in (string[])["repair.json", "enhancement.json", "enchantments.json", "structures.json", "lucky_wheel.json", "festival.json"])
         {
             using JsonDocument json = JsonDocument.Parse(ShippedConfig.Read(document));
             CollectStrings(json.RootElement, sinks);

@@ -203,4 +203,7 @@ public enum CommandFeedbackCode : byte
 
     /// <summary>Player gameplay mode updated (<c>/gamemode</c>). Args: <c>[player, modeToken]</c>.</summary>
     GameModeUpdated = 83,
+
+    /// <summary>The seasonal event was switched (ADR-109 D6). Args: the season code, <c>off</c> or <c>auto</c>.</summary>
+    SeasonSet = 96,
 }

@@ -22,4 +22,5 @@ namespace Carbon.Progression.Serialization;
 [JsonSerializable(typeof(SkillCatalogDocument))]
 [JsonSerializable(typeof(NpcCatalogDocument))]
 [JsonSerializable(typeof(AchievementDocument))]
+[JsonSerializable(typeof(Quests.QuestCatalogDocument))]
 public sealed partial class ProgressionJsonContext : JsonSerializerContext;

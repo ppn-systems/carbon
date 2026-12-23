@@ -7,10 +7,13 @@ Active design specifications, architecture decision records, balance reports, an
 - [progression.md](progression.md) — Uncapped 64-bit Power (`SM`) & Potential (`TN`), 12 Dark Fantasy Power Realms, 9 direct attributes, derived stats, and 7-rank timed skill mastery ([ADR-080](adr/ADR-080-power-potential-progression-and-timed-skill-mastery.md)).
 - [economy.md](economy.md) — Gold & Diamond faucets/sinks, loot rolls, station crafting, 6-tier gear progression, and grind curves.
 - [challenge-tower.md](challenge-tower.md) — Thirty solo floors, weekly milestone rewards and arenas ([ADR-095](adr/ADR-095-challenge-tower.md)).
+- [quests.md](quests.md) — The 25-quest chain: what counts, rewards and the quest book ([ADR-107](adr/ADR-107-quest-chain.md)).
 - [fishing.md](fishing.md) — Rods, fish, bite timing, cooking and the gold limit ([ADR-083](adr/ADR-083-fishing.md)).
 - [treasure.md](treasure.md) — Treasure maps: the circle, digging, guards, drops and value ([ADR-088](adr/ADR-088-treasure-maps.md)).
+- [seasons.md](seasons.md) — Vietnamese-calendar events: tokens, the festival shop, decorations and fireworks ([ADR-109](adr/ADR-109-seasonal-events.md)).
 - [weather.md](weather.md) — Changing weather, rain effects, lightning and shelter ([ADR-091](adr/ADR-091-weather-with-gameplay-effect.md)).
 - [boats.md](boats.md) — Held boats: speed on water, what is refused on board, wear and prediction ([ADR-094](adr/ADR-094-boats.md)).
+- [mounts.md](mounts.md) — Held mounts: speeds, being thrown by a hit, where no one rides ([ADR-105](adr/ADR-105-mounts.md)).
 - [smelting.md](smelting.md) — Time-based furnace smelting, fuel units, and the 6-tier ore-to-ingot ladder ([ADR-053](adr/ADR-053-smelting-furnace.md)).
 - [enhancement.md](enhancement.md) — `+0..+10` forge enhancement odds, catalysts, protection scrolls, and sheen visuals ([ADR-024](adr/ADR-024-forge-enhancement-outcomes.md)).
 - [enchanting.md](enchanting.md) — 29-line enchantment pool, category budgets, scrolls, and exponential gold sink ([ADR-052](adr/ADR-052-enchanting.md)).
@@ -29,6 +32,7 @@ Active design specifications, architecture decision records, balance reports, an
 
 - [chat.md](chat.md) — Always-on chat panel, channels, Diamond World fee, rate-limit mutes, and `ISystemNoticeService` ([ADR-058](adr/ADR-058-chat.md)).
 - [social.md](social.md) — Social & Guild Hub (`[O]`), Friends, Guild ranks, Guild Directory, and presence metadata ([ADR-060](adr/ADR-060-friends-guilds.md), [ADR-066](adr/ADR-066-social-hub-guild-directory-and-presence-metadata.md)).
+- [party.md](party.md) — Parties of five: invites, shared Power, gold and drops, the party frame and `/p` ([ADR-101](adr/ADR-101-party.md)).
 - [trade.md](trade.md) — Atomic face-to-face player-to-player item and gold trading ([ADR-059](adr/ADR-059-p2p-trade.md)).
 - [duels.md](duels.md) — Consensual duels that cost the loser nothing ([ADR-084](adr/ADR-084-consensual-duels.md)).
 - [guild-war.md](guild-war.md) — Scheduled wars between two guilds for renown ([ADR-097](adr/ADR-097-guild-war.md)).

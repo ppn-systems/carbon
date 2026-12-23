@@ -71,6 +71,12 @@ public sealed record ItemArchetype(
     /// <summary>Gets the speed, as a multiple of walking, of the boat this item is (ADR-094); <c>0</c> = not a boat.</summary>
     public float BoatSpeed { get; init; }
 
+    /// <summary>Gets the speed, as a multiple of walking, of the mount this item is (ADR-105); <c>0</c> = not a mount.</summary>
+    public float MountSpeed { get; init; }
+
+    /// <summary>Gets the season value of the firework this item sets off (ADR-109 D5); <c>0</c> = not a firework.</summary>
+    public byte Firework { get; init; }
+
     /// <summary>Gets the optional status effect key granted when consuming this item.</summary>
     public string? GrantsStatusEffect { get; init; }
 

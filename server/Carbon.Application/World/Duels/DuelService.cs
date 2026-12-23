@@ -432,6 +432,8 @@ internal sealed class DuelService : IWorldDuelService
             _statusEffects.Attach(state.Entity).Restore(fighter.Effects);
         }
 
+        _simulation.MarkDirty(state.Entity, EntityDirtyMask.Custom);
+
         state.IsStatsDirty = true;
         state.IsPersistenceDirty = true;
     }

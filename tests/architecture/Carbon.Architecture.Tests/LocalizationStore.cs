@@ -102,6 +102,19 @@ internal static partial class LocalizationStore
             }
         }
 
+        // quests.json (ADR-107): every quest has a title, a goal line and its dialogue, and every chapter a name.
+        using (JsonDocument quests = JsonDocument.Parse(File.ReadAllText(Path.Combine(config, "quests.json"))))
+        {
+            foreach (JsonElement quest in quests.RootElement.GetProperty("quests").EnumerateArray())
+            {
+                string id = quest.GetProperty("id").GetString()!;
+                keys.Add($"quest.{id}.title");
+                keys.Add($"quest.{id}.goal");
+                keys.Add($"quest.{id}.text");
+                keys.Add($"quest.chapter.{quest.GetProperty("chapter").GetInt32()}");
+            }
+        }
+
         using (JsonDocument statusEffects = JsonDocument.Parse(File.ReadAllText(Path.Combine(config, "status_effects.json"))))
         {
             foreach (JsonElement effect in statusEffects.RootElement.GetProperty("effects").EnumerateArray())

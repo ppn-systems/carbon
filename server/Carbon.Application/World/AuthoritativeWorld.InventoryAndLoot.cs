@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Application.World.Quests;
 using Carbon.Contracts.Items;
 using System.Collections.Generic;
 using System.Numerics;
@@ -211,6 +212,7 @@ public sealed partial class AuthoritativeWorld
                 this.GrantPowerAndPotentialLocked(state, (ulong)Math.Round(15 * crafted * xpScale));
                 _codex.RecordItemDiscoveredLocked(state, recipe.Output.ItemId);
                 this.OnAchievementDeedLocked(state, AchievementDeed.ItemCrafted, recipe.Output.ItemId, (uint)Math.Max(0, crafted));
+                this.OnPlayerDeedLocked(state, PlayerDeed.Craft, recipe.Output.ItemId, crafted * recipe.Output.Quantity);
                 this.MarkCharacterDirtyLocked(state, inventoryChanged: true);
                 walletChanged = state.Wallet.Sequence != sequenceBefore;
                 gold = state.Wallet.Gold;
@@ -329,6 +331,11 @@ public sealed partial class AuthoritativeWorld
 
                 this.RecomputeDerivedStatsLocked(state);
                 this.MarkCharacterDirtyLocked(state, inventoryChanged: true);
+                if (attempt.Outcome == EnhancementOutcome.Success)
+                {
+                    this.OnPlayerDeedLocked(state, PlayerDeed.Enhance, 0U);
+                }
+
                 bool equipmentVisible = attempt.Outcome != EnhancementOutcome.NoChange &&
                     (slotIndex >= PlayerInventoryLayout.BagLimit || slotIndex == state.Session.SelectedHotbarSlot);
                 walletChanged = attempt.GoldSpent > 0L;

@@ -92,4 +92,12 @@ internal static class SocialSkinPrimitives
         NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, font, text.AsSpan(), position, maxWidth, color, UiPalette.TextOutline, scale);
         pointer.OfferCutText(text, font.MeasureString(text.AsSpan(), TextLayoutOptions.Default, scale).Width, maxWidth, in row);
     }
+
+    /// <summary>The party invite button of a detail card: the full width, above the whisper button.</summary>
+    public static RectangleF PartyButtonRect(in RectangleF detailCard, in RectangleF whisperRect, float scale)
+    {
+        float pad = MathF.Round(12f * scale);
+        float height = MathF.Round(26f * scale);
+        return new RectangleF(detailCard.X + pad, whisperRect.Y - MathF.Round(6f * scale) - height, detailCard.Width - (pad * 2f), height);
+    }
 }

@@ -57,6 +57,22 @@ public sealed class DuelWorldTests(ITestOutputHelper output)
         Shutdown,
     }
 
+    [Fact]
+    public async Task ADuelist_WithAMount_IsOnFootUntilTheDuelEnds()
+    {
+        using Fixture f = await Fixture.CreateAsync().ConfigureAwait(true);
+        await f.EnterPairAsync(0, (1, new ItemSlot(440U, 1, Durability: 300f))).ConfigureAwait(true);
+        bool Unsaddled() => f.World.StatusRules.HasActiveKey(f.Player(ConnA).Entity, MountRules.UnsaddledEffectKey);
+        await f.StartFightAsync().ConfigureAwait(true);
+
+        Unsaddled().Should().BeTrue();
+
+        _ = await f.CommandAsync(ConnA, DuelAction.Forfeit, ConnB).ConfigureAwait(true);
+        f.Step(2);
+
+        Unsaddled().Should().BeFalse("the duel's end restores the effects held before it");
+    }
+
     [Theory]
     [InlineData(Ending.LethalHit)]
     [InlineData(Ending.Forfeit)]

@@ -24,6 +24,9 @@ internal interface IPlayerActionContext
     bool TryBeginEating(PlayerState state, in ItemSlot activeSlot);
 
     /// <summary>Uses a placeable kit (places its blueprint).</summary>
+    /// <summary>Gets the pause between one player's fireworks (<c>festival.json</c>, ADR-109 D5).</summary>
+    float FireworkCooldownSeconds { get; }
+
     void UsePlaceable(PlayerState state, Vector2 attackerPos, ItemSlot activeSlot, ItemArchetype archetype);
 
     /// <summary>Recomputes the player's derived stats from level, gear and progression.</summary>
@@ -58,4 +61,7 @@ internal interface IPlayerActionContext
 
     /// <summary>Gets whether the player is on a boat, where nothing is attacked or cast (ADR-094 D3).</summary>
     bool IsAboard(PlayerState state);
+
+    /// <summary>Gets whether the player is riding a mount, where nothing is attacked, cast or harvested (ADR-105 D3).</summary>
+    bool IsRiding(PlayerState state);
 }

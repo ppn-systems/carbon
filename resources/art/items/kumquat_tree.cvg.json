@@ -1,0 +1,104 @@
+{
+  "schemaVersion": 1,
+  "itemId": 466,
+  "id": "kumquat_tree",
+  "displayName": "Kumquat Tree",
+  "tier": 1,
+  "categoryLabel": "Placeable",
+  "accentColor": "#F59E0B",
+  "gripX": 0.0,
+  "gripY": 0.0,
+  "restAngleDeg": 0.0,
+  "worldScale": 0.75,
+  "palette": {},
+  "shapes": [
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          -5.0,
+          4.0
+        ],
+        [
+          5.0,
+          4.0
+        ],
+        [
+          5.0,
+          9.0
+        ],
+        [
+          -5.0,
+          9.0
+        ]
+      ],
+      "color": "#9A6232",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          -9.0,
+          4.0
+        ],
+        [
+          0.0,
+          -9.0
+        ],
+        [
+          9.0,
+          4.0
+        ]
+      ],
+      "color": "#F59E0B",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          -6.0,
+          2.0
+        ],
+        [
+          -0.5,
+          -7.0
+        ],
+        [
+          -1.0,
+          2.0
+        ]
+      ],
+      "color": "#FFDA47"
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          1.0,
+          -4.0
+        ],
+        [
+          7.0,
+          3.0
+        ],
+        [
+          2.0,
+          3.0
+        ]
+      ],
+      "color": "#B96200"
+    }
+  ]
+}

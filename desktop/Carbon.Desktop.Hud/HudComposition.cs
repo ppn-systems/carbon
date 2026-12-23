@@ -21,6 +21,8 @@ internal static class HudComposition
         HudElement.DuelNotice,
         HudElement.TreasureTracker,
         HudElement.GuildWar,
+        HudElement.QuestTracker,
+        HudElement.Party,
         HudElement.BountyTracker,
         HudElement.Hotbar,
         HudElement.BuildPalette,

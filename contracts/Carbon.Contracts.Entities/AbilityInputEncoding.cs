@@ -24,6 +24,11 @@ public static class AbilityInputEncoding
     /// <summary>Base VFX code reserved for monster melee strike animations (<c>230..249</c>).</summary>
     public const byte MonsterMeleeCastOffset = 230;
 
+    /// <summary>
+    /// First cast code of a firework (ADR-109 D5): <c>FireworkCastOffset + season - 1</c>, one per seasonal event.
+    /// </summary>
+    public const byte FireworkCastOffset = 250;
+
     /// <summary>Encodes an active skill ID into an <c>EntityAttackInput.AbilitySlot</c> byte.</summary>
     public static byte EncodeSkill(ushort skillId) =>
         skillId is >= 1 and <= 109
@@ -87,6 +92,22 @@ public static class AbilityInputEncoding
         }
 
         variant = 0;
+        return false;
+    }
+
+    /// <summary>Encodes the firework of the season with value <paramref name="season"/> (<c>1..5</c>).</summary>
+    public static byte EncodeFireworkCast(byte season) => (byte)(FireworkCastOffset + season - 1);
+
+    /// <summary>Attempts to decode the season of a firework from <see cref="S2C.SkillCastBroadcast.AbilitySlot"/>.</summary>
+    public static bool TryDecodeFireworkCast(byte castCode, out byte season)
+    {
+        if (castCode >= FireworkCastOffset && castCode < FireworkCastOffset + 5)
+        {
+            season = (byte)(castCode - FireworkCastOffset + 1);
+            return true;
+        }
+
+        season = 0;
         return false;
     }
 }

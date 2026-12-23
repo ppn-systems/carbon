@@ -86,4 +86,7 @@ public static class MapOpCode
 
     /// <summary>Server warns that lightning is about to strike a spot (AoI push, ADR-091).</summary>
     public const ushort LightningWarning = 0x1136;
+
+    /// <summary>Server pushes the running seasonal event (ADR-109).</summary>
+    public const ushort SeasonStatus = 0x1139;
 }

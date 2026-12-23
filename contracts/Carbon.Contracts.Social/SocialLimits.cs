@@ -5,6 +5,12 @@ namespace Carbon.Contracts.Social;
 /// <summary>Limits of friends and guilds (ADR-060), shared so the client shows what the server enforces.</summary>
 public static class SocialLimits
 {
+    /// <summary>The most members of a party (ADR-101).</summary>
+    public const int MaxPartyMembers = 5;
+
+    /// <summary>The longest character name a party request may carry.</summary>
+    public const int MaxPartyTargetLength = 64;
+
     /// <summary>Most friends one character has.</summary>
     public const int MaxFriends = 100;
 

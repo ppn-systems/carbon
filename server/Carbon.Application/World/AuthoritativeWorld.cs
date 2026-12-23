@@ -38,6 +38,7 @@ using Carbon.Application.World.Smelting;
 using Carbon.Application.World.Storage;
 using Carbon.Application.World.Treasure;
 using Carbon.Application.World.Stamina;
+using Carbon.Application.World.Quests;
 using Carbon.Application.World.StatusEffects;
 using Carbon.Application.World.Water;
 using Carbon.Combat.Cooldowns;
@@ -112,6 +113,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
     private readonly WorldCommandExecutor _commandExecutor;
     private readonly TradeService _trade;
     private readonly WanderingTraderService _wanderer;
+    private readonly Seasons.SeasonService _seasons;
     private readonly FurnaceService _furnaces;
     private readonly ChestService _chests;
     private readonly GuildVaultWorldService _guildVault;
@@ -321,7 +323,8 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             _outbound,
             state => this.MarkCharacterDirtyLocked(state, inventoryChanged: true),
             _codex.RecordItemDiscoveredLocked,
-            state => this.IsBagLocked(state.Session.ConnectionId));
+            state => this.IsBagLocked(state.Session.ConnectionId),
+            this.ShareGoldLocked);
         _commerce = new EconomyService(_entropy, this.TickRate, () => _economy, () => _currentTick, _groundLoot, _outbound);
         _progressionService = new CharacterProgressionService(_simulation, dependencies.Progression ?? ProgressionConfig.LoadShippedDefaults(), _creatureCatalog, () => _itemRules,
             () => _currentTick, state => this.MarkCharacterDirtyLocked(state, inventoryChanged: false), _commerce.QueueWalletSync, _entropy, () => _skills);
@@ -470,14 +473,8 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             () => _currentTick,
             this.TileSize,
             MonsterLayer);
-        _construction.SetStructureLifecycleCallbacks(_chests.OnStructureRemovedLocked, (tileX, tileY, type) =>
-        {
-            _chests.OnStructureCompletedLocked(tileX, tileY, type);
-            if (_buildingPlayer is { } builder)
-            {
-                this.OnAchievementDeedLocked(builder, AchievementDeed.StructureBuilt, (uint)type);
-            }
-        });
+        _quests = QuestRules.Compile(dependencies.Quests ?? Carbon.Progression.Quests.QuestCatalog.Embedded, _creatureCatalog, _itemRules.ItemCatalog, _npcs);
+        _construction.SetStructureLifecycleCallbacks(_chests.OnStructureRemovedLocked, this.OnStructureCompletedLocked);
         _defence = new DefenceGrounds(_chunkWorld, _construction.Permissions, _flusher.MarkTileDirty)
         {
             RadiusTiles = _construction.Catalog.Rules.Defence.PlotRadiusTiles,
@@ -487,6 +484,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         VillageMaterializer villages = new(_chunkWorld, VillageBuildingCatalog.Default, _construction.Catalog);
         _settlements = new SettlementNpcSpawner(_simulation, _chunkWorld, _actorsByNetworkId, () => ++_nextNetworkId, this.TileSize, this.TickRate, DefaultEntityRadius, PlayerLayer, MonsterLayer, NpcLayer, villages, _flusher.DirtyChunks, _npcs, (tx, ty, role, sx, sy, seeded) => _chests.SeedVillageChestLocked(tx, ty, role, sx, sy, seeded));
         _wanderer = new WanderingTraderService(_entropy.WanderingTraderKey, _players, _simulation, _settlements, _actorsByNetworkId, this.WorldKind == WorldKind.Overworld ? _generator.Landmarks : null, () => _economy, _outbound, _time, this.TileSize);
+        _seasons = new Seasons.SeasonService(_players, _simulation, _settlements, _actorsByNetworkId, this.WorldKind == WorldKind.TownHub && !this.IsWarWorld, () => _economy, _outbound, _time, dependencies.SharedSeasonSwitch ?? new Seasons.SeasonSwitch());
         _cavePortals = new Carbon.Maps.Caverns.CavePortalStreamer(_chunkWorld, _crypts.SeedCavernChestLocked);
         AppBounties.BountyService? defaultBounties = dependencies.SharedBountyService
             ?? (dependencies.BountyStore is not null
@@ -1059,6 +1057,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
                 character.Id,
                 Math.Max(1, _environment.ComputeDayNumber(_currentTick, this.TickRate)));
             _codex.SeedEntryStateLocked(playerState, spawnBiome);
+            this.EnterQuestLocked(playerState);
             enteredPlayer = playerState;
             if (refunded || diedBeforeLogout || completedTraining)
             {
@@ -1207,18 +1206,16 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         }
 
         // The battlefield is closed to building and harvesting like a town, and open to the war's own blows (ADR-097).
-        if (this.IsSafeZoneWorld && !this.IsWarWorld)
-        {
-            return OpStatus.Forbidden;
-        }
-
+        bool safeZone = this.IsSafeZoneWorld && !this.IsWarWorld;
         lock (_gate)
         {
-            if (!_players.TryGetByConnection(connectionId, out PlayerState? state) || state.IsDead)
+            if (!_players.TryGetByConnection(connectionId, out PlayerState? state) || state.IsDead ||
+                (safeZone && !this.IsHoldingFireworkLocked(state, abilitySlot)))
             {
                 return OpStatus.Forbidden;
             }
 
+            state.PendingAttackFireworkOnly = safeZone;
             state.HasPendingAttack = true;
             state.PendingAttackTargetId = targetNetworkId;
             state.PendingAttackAim = aimWorldPosition;
@@ -1688,6 +1685,8 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         {
             _codex.RecordInventoryItemsLocked(state);
         }
+
+        this.RefreshQuestLocked(state);
     }
 
     private void RecomputeDerivedStatsLocked(PlayerState state) => _progressionService.RecomputeDerivedStats(state);
@@ -1872,6 +1871,11 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             if (overrides.UseFurnace)
             {
                 this.PlaceDebugFurnaceLocked(spawnX, spawnY);
+            }
+
+            if (Carbon.Economy.Seasons.SeasonCodes.TryParse(overrides.Season, out Carbon.Contracts.Common.SeasonKind forced))
+            {
+                _seasons.Switch.Force(forced);
             }
 
             string spawnText = movesSpawn ? $"{spawnX},{spawnY}" : "default";
