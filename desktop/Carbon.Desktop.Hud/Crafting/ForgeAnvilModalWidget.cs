@@ -265,7 +265,8 @@ internal sealed class ForgeAnvilModalWidget
         IWorldEconomyView economy,
         int viewportWidth,
         int viewportHeight,
-        Vector2? mouseScreenPos)
+        Vector2? mouseScreenPos,
+        bool pointerDown = false)
     {
         (float ox, float oy) = ForgeAnvilLayout.ComputeOrigin(viewportWidth, viewportHeight);
         Span<ItemSlot> slots = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
@@ -273,66 +274,46 @@ internal sealed class ForgeAnvilModalWidget
         this.CollectEligibleSlots(inventory.Items.Rules, slots);
         this.ClampScrollOffset();
 
-        ColorRgba frameCol = economy.ForgeFeedbackTimer > 0f
-            ? (economy.LastForgeSucceeded ? UiPalette.ConfirmBorder : UiPalette.DangerBorder)
-            : UiPalette.BorderOuter;
-        skin.DrawWindow(spriteBatch, new RectangleF(ox, oy, ForgeAnvilLayout.PanelW, ForgeAnvilLayout.PanelH), frameCol, bodyAlpha: 246);
-        skin.DrawCard(spriteBatch, ForgeAnvilLayout.GetListCardRect(ox, oy), UiPalette.BorderSubtle, bodyAlpha: 236);
-        skin.DrawCard(spriteBatch, ForgeAnvilLayout.GetDetailCardRect(ox, oy), UiPalette.BorderSubtle, bodyAlpha: 236);
-
         RectangleF closeBtn = ForgeAnvilLayout.GetCloseButtonRect(ox, oy);
-        bool hoverClose = mouseScreenPos.HasValue && closeBtn.Contains(mouseScreenPos.Value);
-        skin.DrawButton(spriteBatch, in closeBtn, hoverClose ? UiPalette.DangerHoverFill : UiPalette.DangerFill, UiPalette.DangerBorder);
+        UiWindowFrame.Draw(spriteBatch, skin, WindowRect(ox, oy), UiButton.Resolve(in closeBtn, mouseScreenPos, pointerDown));
+        UiSurface.DrawCard(spriteBatch, skin, ForgeAnvilLayout.GetListCardRect(ox, oy));
+        UiSurface.DrawCard(spriteBatch, skin, ForgeAnvilLayout.GetDetailCardRect(ox, oy));
 
         if (_eligibleScratch.Count > ForgeAnvilLayout.MaxVisibleGearRows)
         {
             RectangleF upBtn = ForgeAnvilLayout.GetScrollUpRect(ox, oy);
             RectangleF dnBtn = ForgeAnvilLayout.GetScrollDownRect(ox, oy);
-            skin.DrawButton(spriteBatch, in upBtn, UiPalette.CardFill, UiPalette.BorderSubtle);
-            skin.DrawButton(spriteBatch, in dnBtn, UiPalette.CardFill, UiPalette.BorderSubtle);
+            UiButton.Draw(spriteBatch, skin, in upBtn, UiButtonKind.Secondary, UiButton.Resolve(in upBtn, mouseScreenPos, pointerDown));
+            UiButton.Draw(spriteBatch, skin, in dnBtn, UiButtonKind.Secondary, UiButton.Resolve(in dnBtn, mouseScreenPos, pointerDown));
         }
 
         int activeSlot = this.ResolveTargetSlot(inventory);
         for (int i = 0; i < ForgeAnvilLayout.MaxVisibleGearRows && (_scrollOffset + i) < _eligibleScratch.Count; i++)
         {
             ushort sIdx = _eligibleScratch[_scrollOffset + i];
-            bool sel = sIdx == activeSlot;
             RectangleF row = ForgeAnvilLayout.GetGearRowRect(ox, oy, i);
-            skin.DrawSlot(
-                spriteBatch,
-                in row,
-                sel ? UiPalette.SlotSelectedFill : UiPalette.SlotFill,
-                sel ? UiPalette.BorderActive : UiPalette.BorderSubtle);
+            bool hover = mouseScreenPos.HasValue && row.Contains(mouseScreenPos.Value);
+            UiSurface.DrawSlot(spriteBatch, skin, in row, empty: false, hover, sIdx == activeSlot ? UiPalette.Ember : default);
         }
 
         for (int tab = 0; tab < 2; tab++)
         {
             RectangleF tabRect = ForgeAnvilLayout.GetTabRect(ox, oy, tab);
             bool on = tab == 1 == _enchantMode;
-            skin.DrawButton(
-                spriteBatch,
-                in tabRect,
-                on ? (tab == 1 ? EnchantGlint.Wash : UiPalette.AccentFill) : UiPalette.SlotFill,
-                on ? (tab == 1 ? EnchantGlint.Violet : UiPalette.BorderActive) : UiPalette.BorderSubtle);
+            UiButton.Draw(spriteBatch, skin, in tabRect, on ? UiButtonKind.Primary : UiButtonKind.Secondary, UiButton.Resolve(in tabRect, mouseScreenPos, pointerDown));
         }
 
         if (_enchantMode)
         {
             ItemSlot enchantTarget = activeSlot >= 0 && activeSlot < slots.Length ? slots[activeSlot] : ItemSlot.Empty;
-            this.Enchanting.DrawSkin(spriteBatch, skin, inventory, economy, in enchantTarget, ox, oy, mouseScreenPos);
+            this.Enchanting.DrawSkin(spriteBatch, skin, inventory, economy, in enchantTarget, ox, oy, mouseScreenPos, pointerDown);
             return;
         }
 
-        RectangleF anvilBox = ForgeAnvilLayout.GetStageRect(ox, oy);
-        skin.DrawSlot(spriteBatch, in anvilBox, UiPalette.SlotFill, UiPalette.BorderOuter);
+        UiSurface.DrawCard(spriteBatch, skin, ForgeAnvilLayout.GetStageRect(ox, oy));
 
         ItemSlot target = activeSlot >= 0 && activeSlot < slots.Length ? slots[activeSlot] : ItemSlot.Empty;
         _ = ItemEnhancementPolicy.TryGetStep(inventory.Items.Rules, in target, out EnhancementStep? step);
-        bool canForge = !this.Vfx.IsActive &&
-            step is not null &&
-            HasMaterials(slots, step) &&
-            economy.LocalPlayerGold >= step.Gold &&
-            economy.IsNearForgeStation();
 
         if (step is not null && step.IsRisky)
         {
@@ -340,24 +321,27 @@ internal sealed class ForgeAnvilModalWidget
             for (int i = -1; i < table.Protections.Length; i++)
             {
                 RectangleF btn = ForgeAnvilLayout.GetProtectionRect(ox, oy, i, table.Protections.Length);
-                bool usable = i < 0 || (table.Protections[i].AppliesTo(step) && CountItemInSpan(slots, table.Protections[i].ItemId) > 0);
-                bool picked = i == _protectionChoice || (i < 0 && _protectionChoice < 0);
-                skin.DrawButton(
-                    spriteBatch,
-                    in btn,
-                    picked ? UiPalette.SlotSelectedFill : UiPalette.SlotFill,
-                    picked && usable ? UiPalette.BorderActive : UiPalette.BorderSubtle);
+                UiButton.Draw(spriteBatch, skin, in btn, this.IsProtectionPicked(i) ? UiButtonKind.Primary : UiButtonKind.Secondary, ProtectionState(table, step, slots, i, in btn, mouseScreenPos, pointerDown));
             }
         }
 
         RectangleF forgeBtn = ForgeAnvilLayout.GetForgeButtonRect(ox, oy);
-        bool hoverForge = mouseScreenPos.HasValue && forgeBtn.Contains(mouseScreenPos.Value);
-        skin.DrawButton(
-            spriteBatch,
-            in forgeBtn,
-            canForge ? (hoverForge ? UiPalette.AccentHoverFill : UiPalette.AccentFill) : UiPalette.SlotFill,
-            canForge ? UiPalette.BorderActive : UiPalette.BorderSubtle);
+        UiButton.Draw(spriteBatch, skin, in forgeBtn, UiButtonKind.Primary, this.ForgeState(economy, slots, step, in forgeBtn, mouseScreenPos, pointerDown));
     }
+
+    private static RectangleF WindowRect(float ox, float oy) => new(ox, oy, ForgeAnvilLayout.PanelW, ForgeAnvilLayout.PanelH);
+
+    private bool IsProtectionPicked(int index) => index == _protectionChoice || (index < 0 && _protectionChoice < 0);
+
+    private static UiButtonState ProtectionState(EnhancementTable table, EnhancementStep step, ReadOnlySpan<ItemSlot> slots, int index, in RectangleF button, Vector2? mouse, bool pointerDown) =>
+        UiButton.Resolve(in button, mouse, pointerDown, index < 0 || (table.Protections[index].AppliesTo(step) && CountItemInSpan(slots, table.Protections[index].ItemId) > 0));
+
+    private UiButtonState ForgeState(IWorldEconomyView economy, ReadOnlySpan<ItemSlot> slots, EnhancementStep? step, in RectangleF button, Vector2? mouse, bool pointerDown) =>
+        UiButton.Resolve(
+            in button,
+            mouse,
+            pointerDown,
+            !this.Vfx.IsActive && step is not null && HasMaterials(slots, step) && economy.LocalPlayerGold >= step.Gold && economy.IsNearForgeStation());
 
     public void DrawGeometry(
         GeometryBatch batch,
@@ -366,10 +350,11 @@ internal sealed class ForgeAnvilModalWidget
         int viewportWidth,
         int viewportHeight,
         float animTime = 0f,
-        GraphicsQuality quality = GraphicsQuality.Medium)
+        GraphicsQuality quality = GraphicsQuality.Medium,
+        long gold = long.MaxValue)
     {
         (float ox, float oy) = ForgeAnvilLayout.ComputeOrigin(viewportWidth, viewportHeight);
-        UiGlyphs.DrawClose(batch, ForgeAnvilLayout.GetCloseButtonRect(ox, oy), UiPalette.TextPrimary);
+        UiWindowFrame.DrawCloseGlyph(batch, WindowRect(ox, oy));
         Span<ItemSlot> slots = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
         world.CopyInventorySlots(slots);
         this.CollectEligibleSlots(world.Items.Rules, slots);
@@ -389,7 +374,7 @@ internal sealed class ForgeAnvilModalWidget
         ItemSlot target = activeSlot >= 0 && activeSlot < slots.Length ? slots[activeSlot] : ItemSlot.Empty;
         if (_enchantMode)
         {
-            this.Enchanting.DrawGeometry(batch, world, art, in target, ox, oy, quality);
+            this.Enchanting.DrawGeometry(batch, world, art, in target, ox, oy, quality, gold);
             return;
         }
 
@@ -436,6 +421,11 @@ internal sealed class ForgeAnvilModalWidget
                 {
                     VectorRigRenderer.DrawItemIcon(batch, matArt, new Vector2(ox + ForgeAnvilLayout.ColumnX + 14f, oy + ForgeAnvilLayout.MaterialRowY + 8f + (i * ForgeAnvilLayout.MaterialRowH)), 18f);
                 }
+
+                if (CountItemInSpan(slots, materials[i].ItemId) < materials[i].Quantity)
+                {
+                    UiGlyphs.DrawLacking(batch, new RectangleF(ox + ForgeAnvilLayout.ColumnX + 18f, oy + ForgeAnvilLayout.MaterialRowY + 8f + (i * ForgeAnvilLayout.MaterialRowH), 10f, 10f));
+                }
             }
 
             ForgeOutcomeStyle.DrawOutcomeBar(batch, ForgeAnvilLayout.GetOutcomeBarRect(ox, oy), step);
@@ -461,7 +451,9 @@ internal sealed class ForgeAnvilModalWidget
         IWorldInventoryView inventory,
         IWorldEconomyView economy,
         int viewportWidth,
-        int viewportHeight)
+        int viewportHeight,
+        Vector2? mouseScreenPos = null,
+        bool pointerDown = false)
     {
         (float ox, float oy) = ForgeAnvilLayout.ComputeOrigin(viewportWidth, viewportHeight);
         ColorRgba black = UiPalette.TextOutline;
@@ -474,40 +466,47 @@ internal sealed class ForgeAnvilModalWidget
 
         int activeSlot = this.ResolveTargetSlot(inventory);
         ItemSlot target = activeSlot >= 0 && activeSlot < slots.Length ? slots[activeSlot] : ItemSlot.Empty;
-        NineSliceUiSkin.DrawCenteredText(spriteBatch, font, GameText.Get("enchanting.tab.enhance"), ForgeAnvilLayout.GetTabRect(ox, oy, 0), _enchantMode ? UiPalette.TextMuted : UiPalette.TextWarm, black, 1f);
-        NineSliceUiSkin.DrawCenteredText(spriteBatch, font, GameText.Get("enchanting.tab.enchant"), ForgeAnvilLayout.GetTabRect(ox, oy, 1), _enchantMode ? EnchantGlint.Lavender : UiPalette.TextMuted, black, 1f);
+        for (int tab = 0; tab < 2; tab++)
+        {
+            RectangleF tabRect = ForgeAnvilLayout.GetTabRect(ox, oy, tab);
+            UiButton.DrawLabel(spriteBatch, font, GameText.Get(tab == 0 ? "enchanting.tab.enhance" : "enchanting.tab.enchant"), in tabRect, UiButton.Resolve(in tabRect, mouseScreenPos, pointerDown));
+        }
+
         if (_enchantMode)
         {
-            this.Enchanting.DrawText(spriteBatch, font, inventory, economy, in target, ox, oy);
+            this.Enchanting.DrawText(spriteBatch, font, inventory, economy, in target, ox, oy, pointerDown);
             return;
         }
 
-        spriteBatch.DrawOutlinedString(font, GameText.Get("forge.enhance"), new Vector2(ox + ForgeAnvilLayout.ColumnX, oy + ForgeAnvilLayout.HeadingY), UiPalette.TextWarm, black, 1, 1f);
+        NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, font, GameText.Get("forge.enhance"), new Vector2(ox + ForgeAnvilLayout.ColumnX, oy + ForgeAnvilLayout.HeadingY), ForgeAnvilLayout.InfoX - ForgeAnvilLayout.ColumnX - 6f, UiPalette.TextWarm, black, UiMetrics.BodyScale);
         this.DrawOutcomeText(spriteBatch, font, inventory, economy, slots, ox, oy, black);
-        this.DrawTargetText(spriteBatch, font, inventory, economy, slots, in target, ox, oy, black);
+        this.DrawTargetText(spriteBatch, font, inventory, economy, slots, in target, ox, oy, black, mouseScreenPos, pointerDown);
     }
 
     // Title, station state, close button, gear count and scroll arrows.
     private void DrawHeaderText(SpriteBatch spriteBatch, BitmapFont font, IWorldEconomyView world, float ox, float oy, ColorRgba black)
     {
-        spriteBatch.DrawOutlinedString(font, GameText.Get("forge.title"), new Vector2(ox + 18f, oy + 13f), UiPalette.TextWarm, black, 1, 1f);
+        UiWindowFrame.DrawTitle(spriteBatch, font, GameText.Get("forge.title"), ox + 18f, oy, 210f);
         bool stationNear = world.IsNearForgeStation();
         string station = GameText.Get(stationNear ? "forge.station_active" : "forge.station_missing");
-        float stationW = font.MeasureString(station, TextLayoutOptions.Default, 1f).Width;
-        spriteBatch.DrawOutlinedString(
+        float stationLeft = ForgeAnvilLayout.GetTabRect(ox, oy, 1).Right + UiMetrics.Space3;
+        float stationMax = ForgeAnvilLayout.GetCloseButtonRect(ox, oy).X - UiMetrics.Space2 - stationLeft;
+        float stationW = MathF.Min(stationMax, font.MeasureString(station, TextLayoutOptions.Default, UiMetrics.BodyScale).Width);
+        NineSliceUiSkin.DrawTruncatedOutlinedString(
+            spriteBatch,
             font,
             station,
-            new Vector2(ForgeAnvilLayout.GetCloseButtonRect(ox, oy).X - 12f - stationW, oy + 14f),
-            stationNear ? UiPalette.ConfirmBorder : UiPalette.DangerBorder,
+            new Vector2(stationLeft + stationMax - stationW, oy + 14f),
+            stationW + 1f,
+            stationNear ? UiPalette.SuccessText : UiPalette.DangerText,
             black,
-            1,
-            1f);
+            UiMetrics.BodyScale);
 
-        spriteBatch.DrawOutlinedString(font, _gearCountText.Format("forge.gear_count", new TextArg("count", _eligibleScratch.Count)), new Vector2(ox + 26f, oy + ForgeAnvilLayout.HeadingY), UiPalette.TextMuted, black, 1, 1f);
+        NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, font, _gearCountText.Format("forge.gear_count", new TextArg("count", _eligibleScratch.Count)), new Vector2(ox + 26f, oy + ForgeAnvilLayout.HeadingY), 200f, UiPalette.TextMuted, black, UiMetrics.BodyScale);
         if (_eligibleScratch.Count > ForgeAnvilLayout.MaxVisibleGearRows)
         {
-            NineSliceUiSkin.DrawCenteredText(spriteBatch, font, "^", ForgeAnvilLayout.GetScrollUpRect(ox, oy), UiPalette.TextPrimary, black, 1f);
-            NineSliceUiSkin.DrawCenteredText(spriteBatch, font, "v", ForgeAnvilLayout.GetScrollDownRect(ox, oy), UiPalette.TextPrimary, black, 1f);
+            NineSliceUiSkin.DrawCenteredText(spriteBatch, font, "^", ForgeAnvilLayout.GetScrollUpRect(ox, oy), UiPalette.TextPrimary, black, UiMetrics.BodyScale);
+            NineSliceUiSkin.DrawCenteredText(spriteBatch, font, "v", ForgeAnvilLayout.GetScrollDownRect(ox, oy), UiPalette.TextPrimary, black, UiMetrics.BodyScale);
         }
     }
 
@@ -527,16 +526,16 @@ internal sealed class ForgeAnvilModalWidget
                 : (sIdx < 9 ? _slotTags[i].Format("forge.tag.slot", new TextArg("slot", sIdx + 1)) : GameText.Get("forge.tag.bag"));
             string name = world.Items.GetDisplayName(item.ItemId);
             string rowLabel = upg > 0 ? _gearRowLabels[i].Get((name, upg), static k => $"{k.Name} +{k.Level}") : name;
-            NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, font, rowLabel, new Vector2(row.X + 46f, ry), 190f, UiPalette.TextPrimary, black, 1f);
+            NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, font, rowLabel, new Vector2(row.X + 46f, ry), 190f, UiPalette.TextPrimary, black, UiMetrics.BodyScale);
             float tagX = row.X + 46f;
             if (upg > 0)
             {
                 string badge = EnhancementTierStyles.Badge(upg);
-                spriteBatch.DrawOutlinedString(font, badge, new Vector2(row.X + 24f, ry + 18f), EnhancementTierStyles.Get(upg).Accent, black, 1, 1f);
-                tagX = MathF.Max(tagX, row.X + 24f + font.MeasureString(badge, TextLayoutOptions.Default).Width + UiMetrics.Space1);
+                spriteBatch.DrawOutlinedString(font, badge, new Vector2(row.X + 24f, ry + 18f), EnhancementTierStyles.Get(upg).Accent, black, 1, UiMetrics.CaptionScale);
+                tagX = MathF.Max(tagX, row.X + 24f + font.MeasureString(badge, TextLayoutOptions.Default, UiMetrics.CaptionScale).Width + UiMetrics.Space1);
             }
 
-            spriteBatch.DrawOutlinedString(font, tag, new Vector2(tagX, ry + 20f), UiPalette.TextMuted, black, 1, 1f);
+            NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, font, tag, new Vector2(tagX, ry + 20f), row.Right - tagX - 4f, UiPalette.TextMuted, black, UiMetrics.CaptionScale);
         }
     }
 
@@ -563,23 +562,24 @@ internal sealed class ForgeAnvilModalWidget
                 };
             }
 
-            spriteBatch.DrawOutlinedString(
+            NineSliceUiSkin.DrawTruncatedOutlinedString(
+                spriteBatch,
                 font,
                 ForgeOutcomeStyle.DescribeOutcome(shown, shownLevel),
                 new Vector2(ox + ForgeAnvilLayout.InfoX, oy + ForgeAnvilLayout.HeadingY),
+                ForgeAnvilLayout.InfoWidth,
                 ForgeOutcomeStyle.OutcomeTextColor(shown),
                 black,
-                1,
-                1f);
+                UiMetrics.BodyScale);
         }
     }
 
     // The selected item: level change, risk, materials, fee, chances, protection picker and the forge button.
-    private void DrawTargetText(SpriteBatch spriteBatch, BitmapFont font, IWorldInventoryView inventory, IWorldEconomyView economy, ReadOnlySpan<ItemSlot> slots, in ItemSlot target, float ox, float oy, ColorRgba black)
+    private void DrawTargetText(SpriteBatch spriteBatch, BitmapFont font, IWorldInventoryView inventory, IWorldEconomyView economy, ReadOnlySpan<ItemSlot> slots, in ItemSlot target, float ox, float oy, ColorRgba black, Vector2? mouse, bool pointerDown)
     {
         if (target.IsEmpty)
         {
-            spriteBatch.DrawOutlinedString(font, GameText.Get("forge.no_gear"), new Vector2(ox + ForgeAnvilLayout.InfoX, oy + 106f), UiPalette.TextMuted, black, 1, 1f);
+            NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, font, GameText.Get("forge.no_gear"), new Vector2(ox + ForgeAnvilLayout.InfoX, oy + 106f), ForgeAnvilLayout.InfoWidth, UiPalette.TextMuted, black, UiMetrics.BodyScale);
             return;
         }
 
@@ -592,20 +592,21 @@ internal sealed class ForgeAnvilModalWidget
             210f,
             UiPalette.TextPrimary,
             black,
-            1.25f);
+            UiMetrics.TitleScale);
 
         if (ItemEnhancementPolicy.TryGetStep(inventory.Items.Rules, in target, out EnhancementStep? step))
         {
             float multNow = ItemEnhancementPolicy.GetStatMultiplier(inventory.Items.Rules, curLv);
             float multNext = ItemEnhancementPolicy.GetStatMultiplier(inventory.Items.Rules, (byte)(curLv + 1));
-            spriteBatch.DrawOutlinedString(
+            NineSliceUiSkin.DrawTruncatedOutlinedString(
+                spriteBatch,
                 font,
                 _targetStep.Get((curLv, (int)(multNow * 100), (int)(multNext * 100)), static k => $"+{k.Level} -> +{k.Level + 1}  ({k.Now}% -> {k.Next}%)"),
                 new Vector2(ox + ForgeAnvilLayout.InfoX, oy + 116f),
+                ForgeAnvilLayout.InfoWidth,
                 UiPalette.TextMuted,
                 black,
-                1,
-                1f);
+                UiMetrics.BodyScale);
 
             string risk = GameText.Get(step.DestroyPermille > 0 ? "forge.risk.break"
                 : step.DowngradePermille > 0 ? "forge.risk.drop"
@@ -619,51 +620,70 @@ internal sealed class ForgeAnvilModalWidget
                 step.DestroyPermille > 0 ? ForgeOutcomeStyle.Destroy : (step.DowngradePermille > 0 ? ForgeOutcomeStyle.Downgrade : ForgeOutcomeStyle.Success),
                 black);
 
-            spriteBatch.DrawOutlinedString(font, GameText.Get("forge.materials"), new Vector2(ox + ForgeAnvilLayout.ColumnX, oy + ForgeAnvilLayout.MaterialRowY - 22f), UiPalette.TextWarm, black, 1, 1f);
+            NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, font, GameText.Get("forge.materials"), new Vector2(ox + ForgeAnvilLayout.ColumnX, oy + ForgeAnvilLayout.MaterialRowY - 22f), ForgeAnvilLayout.ColumnW, UiPalette.TextWarm, black, UiMetrics.BodyScale);
             ReadOnlySpan<RecipeIngredient> materials = step.MaterialSpan;
             for (int i = 0; i < materials.Length && i < ForgeAnvilLayout.MaxMaterialRows; i++)
             {
                 int have = CountItemInSpan(slots, materials[i].ItemId);
-                spriteBatch.DrawOutlinedString(
+                NineSliceUiSkin.DrawTruncatedOutlinedString(
+                    spriteBatch,
                     font,
                     _materialLabels[i].Get((inventory.Items.GetDisplayName(materials[i].ItemId), have, materials[i].Quantity), static k => $"{k.Name}: {k.Have}/{k.Need}"),
                     new Vector2(ox + ForgeAnvilLayout.ColumnX + 34f, oy + ForgeAnvilLayout.MaterialRowY + (i * ForgeAnvilLayout.MaterialRowH)),
-                    have >= materials[i].Quantity ? UiPalette.ConfirmBorder : UiPalette.DangerBorder,
+                    ForgeAnvilLayout.ColumnW - 34f,
+                    have >= materials[i].Quantity ? UiPalette.SuccessText : UiPalette.DangerText,
                     black,
-                    1,
-                    1f);
+                    UiMetrics.BodyScale);
             }
 
             long fee = step.Gold;
-            spriteBatch.DrawOutlinedString(
+            string feeText = _feeText.Format("forge.fee", new TextArg("gold", fee));
+            NineSliceUiSkin.DrawTruncatedOutlinedString(
+                spriteBatch,
                 font,
-                _feeText.Format("forge.fee", new TextArg("gold", fee)),
+                feeText,
                 new Vector2(ox + ForgeAnvilLayout.ColumnX, oy + ForgeAnvilLayout.OutcomeBarY - 24f),
-                economy.LocalPlayerGold >= fee ? UiPalette.TextWarm : UiPalette.DangerBorder,
+                ForgeAnvilLayout.ColumnW,
+                economy.LocalPlayerGold >= fee ? UiPalette.TextWarm : UiPalette.DangerText,
                 black,
-                1,
-                1f);
+                UiMetrics.BodyScale);
+            if (economy.LocalPlayerGold < fee)
+            {
+                // The fee is told as lacking in words too, not by the red alone.
+                float after = ox + ForgeAnvilLayout.ColumnX + font.MeasureString(feeText, TextLayoutOptions.Default, UiMetrics.BodyScale).Width + UiMetrics.Space2;
+                NineSliceUiSkin.DrawTruncatedOutlinedString(
+                    spriteBatch,
+                    font,
+                    GameText.Get("forge.not_enough_gold"),
+                    new Vector2(after, oy + ForgeAnvilLayout.OutcomeBarY - 24f),
+                    ox + ForgeAnvilLayout.ColumnX + ForgeAnvilLayout.ColumnW - after,
+                    UiPalette.DangerText,
+                    black,
+                    UiMetrics.BodyScale);
+            }
 
             ForgeOutcomeStyle.DrawChance(spriteBatch, font, GameText.Get("forge.chance.success"), step.SuccessPermille, new Vector2(ox + ForgeAnvilLayout.ColumnX, oy + ForgeAnvilLayout.OutcomeBarY + 18f), ForgeOutcomeStyle.Success);
             ForgeOutcomeStyle.DrawChance(spriteBatch, font, GameText.Get("forge.chance.no_change"), step.NoChangePermille, new Vector2(ox + ForgeAnvilLayout.ChanceColumnX, oy + ForgeAnvilLayout.OutcomeBarY + 18f), ForgeOutcomeStyle.NoChange);
             ForgeOutcomeStyle.DrawChance(spriteBatch, font, GameText.Get("forge.chance.downgrade"), step.DowngradePermille, new Vector2(ox + ForgeAnvilLayout.ColumnX, oy + ForgeAnvilLayout.OutcomeBarY + 38f), ForgeOutcomeStyle.Downgrade);
             ForgeOutcomeStyle.DrawChance(spriteBatch, font, GameText.Get("forge.chance.destroy"), step.DestroyPermille, new Vector2(ox + ForgeAnvilLayout.ChanceColumnX, oy + ForgeAnvilLayout.OutcomeBarY + 38f), ForgeOutcomeStyle.Destroy);
 
-            this.DrawProtectionChoicesText(spriteBatch, font, inventory, slots, step, ox, oy, black);
+            this.DrawProtectionChoicesText(spriteBatch, font, inventory, slots, step, ox, oy, mouse, pointerDown);
 
             string action = this.Vfx.IsActive && this.Vfx.PlayingOutcome == EnhancementOutcome.None
                 ? GameText.Get("forge.forging")
                 : _forgeBtnText.Format("forge.button", new TextArg("level", curLv + 1));
-            NineSliceUiSkin.DrawCenteredText(spriteBatch, font, action, ForgeAnvilLayout.GetForgeButtonRect(ox, oy), UiPalette.TextPrimary, black, 1f);
+            RectangleF forgeBtn = ForgeAnvilLayout.GetForgeButtonRect(ox, oy);
+            UiButtonState forgeState = this.ForgeState(economy, slots, step, in forgeBtn, mouse, pointerDown);
+            UiButton.DrawLabel(spriteBatch, font, action, in forgeBtn, this.Vfx.IsActive ? UiButtonState.Normal : forgeState);
         }
         else
         {
-            spriteBatch.DrawOutlinedString(font, _maxLevelText.Format("forge.max_level", new TextArg("level", inventory.Items.Rules.Enhancement.MaxLevel)), new Vector2(ox + ForgeAnvilLayout.InfoX, oy + 116f), UiPalette.TextWarm, black, 1, 1f);
+            NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, font, _maxLevelText.Format("forge.max_level", new TextArg("level", inventory.Items.Rules.Enhancement.MaxLevel)), new Vector2(ox + ForgeAnvilLayout.InfoX, oy + 116f), ForgeAnvilLayout.InfoWidth, UiPalette.TextWarm, black, UiMetrics.BodyScale);
         }
     }
 
     // The "no scroll" choice plus one button per protection scroll, each with the count carried.
-    private void DrawProtectionChoicesText(SpriteBatch spriteBatch, BitmapFont font, IWorldInventoryView inventory, ReadOnlySpan<ItemSlot> slots, EnhancementStep step, float ox, float oy, ColorRgba black)
+    private void DrawProtectionChoicesText(SpriteBatch spriteBatch, BitmapFont font, IWorldInventoryView inventory, ReadOnlySpan<ItemSlot> slots, EnhancementStep step, float ox, float oy, Vector2? mouse, bool pointerDown)
     {
         if (step.IsRisky)
         {
@@ -677,39 +697,34 @@ internal sealed class ForgeAnvilModalWidget
                     : (i < _scrollChoices.Length
                         ? _scrollChoices[i].Format("forge.scroll.choice", new TextArg("count", protCount))
                         : GameText.Format("forge.scroll.choice", new TextArg("count", protCount)));
-                bool usable = i < 0 || (table.Protections[i].AppliesTo(step) && protCount > 0);
-                RectangleF textRect = i < 0 ? btn : new RectangleF(btn.X + 16f, btn.Y, btn.Width - 16f, btn.Height);
+                UiButtonState state = ProtectionState(table, step, slots, i, in btn, mouse, pointerDown);
+                RectangleF at = UiButton.LabelRect(in btn, state);
+                RectangleF textRect = i < 0 ? at : new RectangleF(at.X + 16f, at.Y, at.Width - 16f, at.Height);
 
-                // A label wider than its button (Vietnamese "Không dùng cuộn") shrinks down to MinLabelScale before it is cut.
+                // A label wider than its button (Vietnamese "Không dùng cuộn") drops to the caption scale, or just under it, before it is cut.
                 float scale = LabelScale(font.MeasureString(label, TextLayoutOptions.Default, 1f).Width, textRect.Width - 8f);
-                NineSliceUiSkin.DrawCenteredTruncatedText(
-                    spriteBatch,
-                    font,
-                    label,
-                    in textRect,
-                    textRect.Width - 8f,
-                    usable ? UiPalette.TextPrimary : UiPalette.TextMuted,
-                    black,
-                    scale);
+                NineSliceUiSkin.DrawCenteredTruncatedText(spriteBatch, font, label, in textRect, textRect.Width - 8f, UiButton.TextColor(state), UiPalette.TextOutline, scale);
             }
         }
     }
 
-    /// <summary>Gets the scale a protection button label is drawn at: 1, or smaller (not under <see cref="MinLabelScale"/>) so it fits <paramref name="available"/>.</summary>
+    /// <summary>Gets the scale of a protection button label: body, else caption, else just small enough to fit <paramref name="available"/>.</summary>
     internal static float LabelScale(float labelWidth, float available) =>
-        labelWidth > 0f ? Math.Clamp(available / labelWidth, MinLabelScale, 1f) : 1f;
+        labelWidth * UiMetrics.BodyScale <= available ? UiMetrics.BodyScale
+        : labelWidth * UiMetrics.CaptionScale <= available ? UiMetrics.CaptionScale
+        : Math.Max(MinLabelScale, available / labelWidth);
 
     /// <summary>Gets where <paramref name="text"/> breaks onto a second line: the last space whose prefix fits <paramref name="width"/>, or the whole length when it fits or no space does.</summary>
-    internal static int WrapPoint(BitmapFont font, string text, float width)
+    internal static int WrapPoint(BitmapFont font, string text, float width, float scale = 1f)
     {
-        if (font.MeasureString(text, TextLayoutOptions.Default, 1f).Width <= width)
+        if (font.MeasureString(text, TextLayoutOptions.Default, scale).Width <= width)
         {
             return text.Length;
         }
 
         for (int i = text.LastIndexOf(' '); i > 0; i = text.LastIndexOf(' ', i - 1))
         {
-            if (font.MeasureString(text.AsSpan(0, i), TextLayoutOptions.Default, 1f).Width <= width)
+            if (font.MeasureString(text.AsSpan(0, i), TextLayoutOptions.Default, scale).Width <= width)
             {
                 return i;
             }
@@ -721,11 +736,11 @@ internal sealed class ForgeAnvilModalWidget
     /// <summary>Draws <paramref name="text"/> on one line, or two at <see cref="WrapPoint"/>; slices spans, so a steady frame does not allocate.</summary>
     private static void DrawWrapped(SpriteBatch spriteBatch, BitmapFont font, string text, Vector2 position, float width, ColorRgba color, ColorRgba outline)
     {
-        int split = WrapPoint(font, text, width);
-        spriteBatch.DrawOutlinedString(font, text.AsSpan(0, split), position, color, outline, 1, 1f);
+        int split = WrapPoint(font, text, width, UiMetrics.BodyScale);
+        NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, font, text.AsSpan(0, split), position, width + 1f, color, outline, UiMetrics.BodyScale);
         if (split < text.Length)
         {
-            spriteBatch.DrawOutlinedString(font, text.AsSpan(split + 1), position + new Vector2(0f, MathF.Ceiling(font.LineHeight)), color, outline, 1, 1f);
+            NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, font, text.AsSpan(split + 1), position + new Vector2(0f, MathF.Ceiling(font.LineHeight * UiMetrics.BodyScale)), width + 1f, color, outline, UiMetrics.BodyScale);
         }
     }
 

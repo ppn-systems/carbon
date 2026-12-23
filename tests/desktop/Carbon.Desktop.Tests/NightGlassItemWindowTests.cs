@@ -1,0 +1,157 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using System.IO;
+using System.Numerics;
+using System.Threading.Tasks;
+using FluentAssertions;
+using NSubstitute;
+using Xunit;
+using Carbon.Desktop.Abstractions.Configuration;
+using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Hud;
+using Carbon.Desktop.Hud.Character;
+using Carbon.Desktop.Hud.Crafting;
+using Carbon.Desktop.Hud.PlayerTrade;
+using Carbon.Desktop.Hud.Repair;
+using Carbon.Desktop.Hud.Smelting;
+using Carbon.Desktop.Hud.Storage;
+using Carbon.Desktop.Hud.Tooltips;
+using Carbon.Desktop.Ui.Skin;
+using Carbon.Desktop.VectorArt;
+using Carbon.Graphics.Batching.Common;
+using Carbon.Graphics.OpenGL.Abstractions;
+
+namespace Carbon.Desktop.Tests;
+
+/// <summary>Close crosses, tooltip anchoring and pressed labels of the item windows (docs/art/hud-ui.md).</summary>
+public sealed class NightGlassItemWindowTests : IAsyncDisposable
+{
+    private const int Width = 1280;
+    private const int Height = 720;
+
+    private readonly HudUiState _state = new();
+    private readonly HudOverlayRenderer _hud;
+
+    public NightGlassItemWindowTests() =>
+        _hud = new HudOverlayRenderer(Substitute.For<IGraphicsDevice>(), Substitute.For<IVectorArtLibrary>(), _state, uiSettings: new UiSettings());
+
+    public ValueTask DisposeAsync()
+    {
+        _hud.Dispose();
+        return ValueTask.CompletedTask;
+    }
+
+    [Fact]
+    public void ChestCloseCross_IsHitWhereItIsDrawn()
+    {
+        (float ox, float oy) = ChestLayout.Origin(Width, Height, ChestLayout.SingleChestSlots);
+        RectangleF drawn = UiWindowFrame.CloseRect(new RectangleF(ox, oy, ChestLayout.PanelW, 0f));
+
+        ChestLayout.HitTest(Center(drawn), Width, Height, out _).Should().Be(ChestTarget.Close);
+        ChestLayout.HitTest(new Vector2(drawn.Right - 1f, drawn.Y + 1f), Width, Height, out _).Should().Be(ChestTarget.Close);
+    }
+
+    [Fact]
+    public void FurnaceCloseCross_IsHitWhereItIsDrawn()
+    {
+        (float ox, float oy) = FurnaceLayout.Origin(Width, Height);
+        RectangleF drawn = UiWindowFrame.CloseRect(new RectangleF(ox, oy, FurnaceLayout.PanelW, FurnaceLayout.PanelH));
+
+        FurnaceLayout.HitTest(Center(drawn), Width, Height, out _).Should().Be(FurnaceTarget.Close);
+        FurnaceLayout.HitTest(new Vector2(drawn.Right - 1f, drawn.Y + 1f), Width, Height, out _).Should().Be(FurnaceTarget.Close);
+    }
+
+    [Fact]
+    public void PlayerTradeCloseCross_IsHitWhereItIsDrawn()
+    {
+        (float ox, float oy) = PlayerTradeLayout.Origin(Width, Height);
+        RectangleF drawn = UiWindowFrame.CloseRect(new RectangleF(ox, oy, PlayerTradeLayout.PanelW, PlayerTradeLayout.PanelH));
+
+        PlayerTradeLayout.HitTest(Center(drawn), Width, Height, out _).Should().Be(PlayerTradeTarget.Cancel);
+        PlayerTradeLayout.HitTest(new Vector2(drawn.Right - 1f, drawn.Y + 1f), Width, Height, out _).Should().Be(PlayerTradeTarget.Cancel);
+    }
+
+    [Fact]
+    public void RepairAndForgeCloseCrosses_AreTheSharedOne()
+    {
+        RepairLayout.CloseRect(0f, 0f).Should().Be(UiWindowFrame.CloseRect(new RectangleF(0f, 0f, RepairLayout.PanelW, RepairLayout.PanelH)));
+        ForgeAnvilLayout.GetCloseButtonRect(0f, 0f).Should().Be(UiWindowFrame.CloseRect(new RectangleF(0f, 0f, ForgeAnvilLayout.PanelW, ForgeAnvilLayout.PanelH)));
+    }
+
+    [Fact]
+    public void CraftingCloseCross_Click_ClosesTheWindow()
+    {
+        _state.ShowPlayerModal = true;
+        _state.ActivePlayerTab = PlayerModalTab.Crafting;
+        PlayerModalLayout layout = PlayerModalTabs.ComputeCraftingLayout(Width, Height);
+        Vector2 cross = Center(UiWindowFrame.CloseRect(new RectangleF(layout.Ox, layout.Oy, layout.PanelW, layout.PanelH), layout.Scale));
+
+        _hud.Input.TryHitTestModalCloseButton(cross, Width, Height).Should().BeTrue();
+        _hud.Input.TryHandleCraftingClick(cross, Substitute.For<IWorldReadModel>(), Width, Height, out ushort recipe, out _).Should().BeTrue();
+
+        recipe.Should().Be(0);
+        _state.ShowPlayerModal.Should().BeFalse();
+    }
+
+    [Fact]
+    public void Tooltip_GoesOutsideTheWindow_WhenThereIsRoom()
+    {
+        RectangleF window = new(300f, 100f, 500f, 500f);
+        RectangleF anchor = new(720f, 300f, 50f, 50f);
+
+        RectangleF tip = TooltipPlacement.Place(new Vector2(200f, 120f), in anchor, in window, Width, Height);
+
+        tip.Left.Should().BeGreaterThanOrEqualTo(window.Right);
+    }
+
+    [Fact]
+    public void Tooltip_NeverCoversItsAnchorOrTheOtherOffer_AndStaysOnScreen()
+    {
+        RectangleF window = new(100f, 40f, 1080f, 640f);
+        RectangleF offer = new(660f, 120f, 460f, 260f);
+        Vector2 size = new(280f, 220f);
+        for (float x = 110f; x <= 1110f; x += 50f)
+        {
+            for (float y = 50f; y <= 620f; y += 50f)
+            {
+                RectangleF anchor = new(x, y, 48f, 48f);
+                if (Overlap(anchor, offer))
+                {
+                    continue;
+                }
+
+                RectangleF tip = TooltipPlacement.Place(size, in anchor, in window, Width, Height, in offer);
+
+                Overlap(tip, anchor).Should().BeFalse("anchor {0},{1}", x, y);
+                Overlap(tip, offer).Should().BeFalse("anchor {0},{1}", x, y);
+                tip.Left.Should().BeGreaterThanOrEqualTo(0f);
+                tip.Top.Should().BeGreaterThanOrEqualTo(0f);
+                tip.Right.Should().BeLessThanOrEqualTo(Width);
+                tip.Bottom.Should().BeLessThanOrEqualTo(Height);
+            }
+        }
+    }
+
+    [Fact]
+    public void PressedButtonLabel_SitsOneUnitLower()
+    {
+        RectangleF button = new(10f, 20f, 100f, 30f);
+
+        UiButton.LabelRect(in button, UiButtonState.Pressed).Y.Should().Be(21f);
+        UiButton.LabelRect(in button, UiButtonState.Hover).Should().Be(button);
+    }
+
+    [Fact]
+    public void TradeWindow_DrawsStringsWithAWidthAndPaletteColoursOnly()
+    {
+        string source = File.ReadAllText(Path.Combine(DesktopTestPaths.FindRepoRoot(AppContext.BaseDirectory), "desktop", "Carbon.Desktop.Hud", "Trade", "TradeModalWidget.cs"));
+
+        source.Should().NotContain("DrawOutlinedString(").And.NotContain("new ColorRgba(").And.NotContain("ColorRgba s_");
+    }
+
+    private static Vector2 Center(RectangleF r) => new(r.X + (r.Width * 0.5f), r.Y + (r.Height * 0.5f));
+
+    private static bool Overlap(RectangleF a, RectangleF b) =>
+        a.Left < b.Right && b.Left < a.Right && a.Top < b.Bottom && b.Top < a.Bottom;
+}

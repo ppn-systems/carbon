@@ -2,6 +2,7 @@
 
 using System;
 using System.Numerics;
+using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Items.Catalog;
 
@@ -64,7 +65,7 @@ public static class ChestLayout
     public static RectangleF TitleRect(float ox, float oy) => new(ox + 52f, oy + 7f, 280f, 22f);
 
     /// <summary>Gets the close button bounds.</summary>
-    public static RectangleF CloseRect(float ox, float oy) => new(ox + PanelW - 34f, oy + 10f, 24f, 24f);
+    public static RectangleF CloseRect(float ox, float oy) => UiWindowFrame.CloseRect(new RectangleF(ox, oy, PanelW, 0f));
 
     /// <summary>Gets the upper card containing the chest slots.</summary>
     public static RectangleF ChestCard(float ox, float oy, int capacity = SingleChestSlots)

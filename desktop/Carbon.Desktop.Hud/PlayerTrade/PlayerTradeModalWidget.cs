@@ -38,7 +38,6 @@ internal sealed class PlayerTradeModalWidget
     private static readonly ColorRgba s_confirm = new(74, 222, 128, 255);
     private static readonly ColorRgba s_confirmLight = new(187, 247, 208, 255);
     private static readonly ColorRgba s_lockOn = new(251, 191, 36, 255);
-    private static readonly ColorRgba s_offeredVeil = new(6, 8, 14, 150);
 
     private readonly ItemTooltipBuilder _tooltip = new();
     private readonly string[] _goldChipLabels = ["1", "10", "100", "1k", "0"];
@@ -57,6 +56,7 @@ internal sealed class PlayerTradeModalWidget
     /// <param name="mouse">Cursor position, when known.</param>
     /// <param name="now">Client time (the confirm countdown).</param>
     /// <param name="backdropFade">Open/close fade of the scrim.</param>
+    /// <param name="pointerDown">Whether the left button is held.</param>
     public void Render(
         SpriteBatch spriteBatch,
         GeometryBatch geometryBatch,
@@ -70,7 +70,8 @@ internal sealed class PlayerTradeModalWidget
         int viewportHeight,
         Vector2? mouse,
         DateTimeOffset now,
-        float backdropFade = 1f)
+        float backdropFade = 1f,
+        bool pointerDown = false)
     {
         ArgumentNullException.ThrowIfNull(spriteBatch);
         ArgumentNullException.ThrowIfNull(geometryBatch);
@@ -93,19 +94,19 @@ internal sealed class PlayerTradeModalWidget
         bool hasHover = TryGetHoveredItem(trade, bag, ox, oy, mouse, out ItemSlot hovered, out int hoveredIndex);
 
         geometryBatch.Begin(screenProj);
-        geometryBatch.FillRectangle(new RectangleF(0f, 0f, viewportWidth, viewportHeight), new ColorRgba(4, 6, 12, ModalTransition.ScaleAlpha(138, backdropFade)));
+        UiWindowFrame.DrawScrim(geometryBatch, viewportWidth, viewportHeight, backdropFade);
         geometryBatch.End();
 
         spriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: screenProj);
-        DrawSkin(spriteBatch, skin, trade, bag, ox, oy, mouse, now);
+        DrawSkin(spriteBatch, skin, world, trade, bag, ox, oy, mouse, now, pointerDown);
         spriteBatch.End();
 
         geometryBatch.Begin(screenProj);
-        DrawGeometry(geometryBatch, art, trade, bag, offered, ox, oy, now);
+        DrawGeometry(geometryBatch, art, trade, bag, offered, ox, oy, mouse, now, pointerDown);
         geometryBatch.End();
 
         spriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: screenProj);
-        this.DrawText(spriteBatch, fonts.Ui, trade, bag, offered, ox, oy, now);
+        this.DrawText(spriteBatch, fonts.Ui, trade, bag, offered, ox, oy, mouse, now, pointerDown);
         spriteBatch.End();
 
         if (hasHover && mouse.HasValue)
@@ -114,7 +115,15 @@ internal sealed class PlayerTradeModalWidget
             _ = _tooltip.Update(world.Items, hoveredIndex, in hovered, ushort.MaxValue, world.Foods);
             if (_tooltip.Lines.Count > 0)
             {
-                RectangleF tip = TooltipRenderer.Place(_tooltip.Lines, fonts, mouse.Value, viewportWidth, viewportHeight);
+                // Never over the partner's offer: that is what the player is checking.
+                RectangleF tip = TooltipRenderer.Place(
+                    _tooltip.Lines,
+                    fonts,
+                    HoveredRect(trade, bag, ox, oy, mouse.Value),
+                    WindowRect(ox, oy),
+                    viewportWidth,
+                    viewportHeight,
+                    keepClear: PlayerTradeLayout.OfferCard(ox, oy, mine: false));
                 ItemRarity rarity = ItemRarityColors.GetRarity(world.Items.Rules, hovered.ItemId);
                 geometryBatch.Begin(screenProj);
                 TooltipRenderer.DrawPanel(geometryBatch, in tip, rarity == ItemRarity.Common ? UiPalette.BorderOuter : ItemRarityColors.GetBorder(rarity));
@@ -126,59 +135,65 @@ internal sealed class PlayerTradeModalWidget
         }
     }
 
-    private static void DrawSkin(SpriteBatch spriteBatch, NineSliceUiSkin skin, PlayerTradeView trade, ReadOnlySpan<ItemSlot> bag, float ox, float oy, Vector2? mouse, DateTimeOffset now)
+    private static void DrawSkin(SpriteBatch spriteBatch, NineSliceUiSkin skin, IWorldReadModel world, PlayerTradeView trade, ReadOnlySpan<ItemSlot> bag, float ox, float oy, Vector2? mouse, DateTimeOffset now, bool pointerDown)
     {
-        bool bothLocked = trade.Phase == PlayerTradePhase.Locked;
-        skin.DrawWindow(spriteBatch, new RectangleF(ox, oy, PlayerTradeLayout.PanelW, PlayerTradeLayout.PanelH), bothLocked ? UiPalette.BorderActive : UiPalette.BorderOuter, bodyAlpha: 246);
-        skin.DrawCard(spriteBatch, PlayerTradeLayout.OfferCard(ox, oy, mine: true), trade.MyLocked ? UiPalette.BorderActive : UiPalette.BorderSubtle, bodyAlpha: 236);
-        skin.DrawCard(spriteBatch, PlayerTradeLayout.OfferCard(ox, oy, mine: false), trade.TheirLocked ? UiPalette.BorderActive : UiPalette.BorderSubtle, bodyAlpha: 236);
-        skin.DrawCard(spriteBatch, PlayerTradeLayout.BagCard(ox, oy), UiPalette.BorderSubtle, bodyAlpha: 236);
-
         RectangleF close = PlayerTradeLayout.CloseRect(ox, oy);
-        skin.DrawButton(spriteBatch, in close, Hover(mouse, close) ? UiPalette.DangerHoverFill : UiPalette.DangerFill, UiPalette.DangerBorder);
+        UiWindowFrame.Draw(spriteBatch, skin, WindowRect(ox, oy), UiButton.Resolve(in close, mouse, pointerDown));
+        UiSurface.DrawCard(spriteBatch, skin, PlayerTradeLayout.OfferCard(ox, oy, mine: true));
+        UiSurface.DrawCard(spriteBatch, skin, PlayerTradeLayout.OfferCard(ox, oy, mine: false));
+        UiSurface.DrawCard(spriteBatch, skin, PlayerTradeLayout.BagCard(ox, oy));
 
         for (int i = 0; i < PlayerTradeLayout.OfferColumns * PlayerTradeLayout.OfferColumns; i++)
         {
             RectangleF mine = PlayerTradeLayout.OfferRect(ox, oy, mine: true, i);
             RectangleF theirs = PlayerTradeLayout.OfferRect(ox, oy, mine: false, i);
-            skin.DrawSlot(spriteBatch, in mine, Hover(mouse, mine) && i < trade.MyLines.Count ? UiPalette.SlotHoverFill : UiPalette.SlotFill, trade.MyLocked ? UiPalette.BorderActive : UiPalette.BorderSubtle);
-            skin.DrawSlot(spriteBatch, in theirs, UiPalette.SlotFill, trade.TheirLocked ? UiPalette.BorderActive : UiPalette.BorderSubtle);
+            bool hasMine = i < trade.MyLines.Count;
+            bool hasTheirs = i < trade.TheirLines.Count;
+            UiSurface.DrawSlot(spriteBatch, skin, in mine, !hasMine, hasMine && Hover(mouse, mine), trade.MyLocked && hasMine ? UiPalette.Ember : default);
+            UiSurface.DrawSlot(spriteBatch, skin, in theirs, !hasTheirs, hover: false, trade.TheirLocked && hasTheirs ? UiPalette.Ember : default);
         }
 
-        skin.DrawInset(spriteBatch, PlayerTradeLayout.GoldRect(ox, oy, mine: true), UiPalette.SlotFill, UiPalette.BorderSubtle);
-        skin.DrawInset(spriteBatch, PlayerTradeLayout.GoldRect(ox, oy, mine: false), UiPalette.SlotFill, UiPalette.BorderSubtle);
+        UiSurface.DrawCard(spriteBatch, skin, PlayerTradeLayout.GoldRect(ox, oy, mine: true));
+        UiSurface.DrawCard(spriteBatch, skin, PlayerTradeLayout.GoldRect(ox, oy, mine: false));
         for (int i = 0; i < PlayerTradeLayout.GoldChipCount; i++)
         {
             RectangleF chip = PlayerTradeLayout.GoldChipRect(ox, oy, i);
-            skin.DrawButton(spriteBatch, in chip, trade.MyLocked ? UiPalette.SlotFill : Hover(mouse, chip) ? UiPalette.SlotHoverFill : UiPalette.CardFill, UiPalette.BorderSubtle);
+            UiButton.Draw(spriteBatch, skin, in chip, UiButtonKind.Secondary, ChipState(trade, in chip, mouse, pointerDown));
         }
 
-        RectangleF lockButton = PlayerTradeLayout.ButtonRect(ox, oy, PlayerTradeTarget.Lock);
-        skin.DrawButton(spriteBatch, in lockButton, trade.MyLocked ? UiPalette.AccentHoverFill : Hover(mouse, lockButton) ? UiPalette.SlotHoverFill : UiPalette.CardFill, trade.MyLocked ? UiPalette.BorderActive : UiPalette.BorderOuter);
-
-        RectangleF confirm = PlayerTradeLayout.ButtonRect(ox, oy, PlayerTradeTarget.Confirm);
-        bool canConfirm = trade.CanConfirm(now);
-        skin.DrawButton(
-            spriteBatch,
-            in confirm,
-            trade.MyConfirmed ? UiPalette.ConfirmHoverFill : canConfirm ? (Hover(mouse, confirm) ? UiPalette.ConfirmHoverFill : UiPalette.ConfirmFill) : UiPalette.SlotFill,
-            canConfirm || trade.MyConfirmed ? UiPalette.ConfirmBorder : UiPalette.BorderSubtle);
-
-        RectangleF cancel = PlayerTradeLayout.ButtonRect(ox, oy, PlayerTradeTarget.Cancel);
-        skin.DrawButton(spriteBatch, in cancel, Hover(mouse, cancel) ? UiPalette.DangerHoverFill : UiPalette.DangerFill, UiPalette.DangerBorder);
+        foreach (PlayerTradeTarget target in (ReadOnlySpan<PlayerTradeTarget>)[PlayerTradeTarget.Lock, PlayerTradeTarget.Confirm, PlayerTradeTarget.Cancel])
+        {
+            RectangleF button = PlayerTradeLayout.ButtonRect(ox, oy, target);
+            UiButton.Draw(spriteBatch, skin, in button, ButtonKind(trade, target), ButtonState(trade, target, in button, mouse, now, pointerDown));
+        }
 
         for (int i = 0; i < PlayerInventoryLayout.BagLimit; i++)
         {
             RectangleF slot = PlayerTradeLayout.BagRect(ox, oy, i);
             bool hover = Hover(mouse, slot) && !bag[i].IsEmpty && !trade.MyLocked;
-            skin.DrawSlot(spriteBatch, in slot, hover ? UiPalette.SlotHoverFill : UiPalette.SlotFill, UiPalette.BorderSubtle);
+            ItemRarity rarity = bag[i].IsEmpty ? ItemRarity.Common : ItemRarityColors.GetRarity(world.Items.Rules, bag[i].ItemId);
+            UiSurface.DrawSlot(spriteBatch, skin, in slot, bag[i].IsEmpty, hover, rarity != ItemRarity.Common ? ItemRarityColors.GetBorder(rarity) : default);
         }
     }
 
-    private static void DrawGeometry(GeometryBatch batch, IVectorArtLibrary? art, PlayerTradeView trade, ReadOnlySpan<ItemSlot> bag, ReadOnlySpan<int> offered, float ox, float oy, DateTimeOffset now)
+    private static UiButtonKind ButtonKind(PlayerTradeView trade, PlayerTradeTarget target) =>
+        target == PlayerTradeTarget.Cancel ? UiButtonKind.Danger
+        : target == PlayerTradeTarget.Confirm || trade.MyLocked ? UiButtonKind.Primary
+        : UiButtonKind.Secondary;
+
+    // Confirm stays lit once given, so the player sees their own confirmation.
+    private static UiButtonState ButtonState(PlayerTradeView trade, PlayerTradeTarget target, in RectangleF button, Vector2? mouse, DateTimeOffset now, bool pointerDown) =>
+        UiButton.Resolve(in button, mouse, pointerDown, target != PlayerTradeTarget.Confirm || trade.CanConfirm(now) || trade.MyConfirmed);
+
+    private static UiButtonState ChipState(PlayerTradeView trade, in RectangleF chip, Vector2? mouse, bool pointerDown) =>
+        UiButton.Resolve(in chip, mouse, pointerDown, !trade.MyLocked);
+
+    private static RectangleF WindowRect(float ox, float oy) => new(ox, oy, PlayerTradeLayout.PanelW, PlayerTradeLayout.PanelH);
+
+    private static void DrawGeometry(GeometryBatch batch, IVectorArtLibrary? art, PlayerTradeView trade, ReadOnlySpan<ItemSlot> bag, ReadOnlySpan<int> offered, float ox, float oy, Vector2? mouse, DateTimeOffset now, bool pointerDown)
     {
         PlayerTradeGlyphs.Draw(batch, PlayerTradeGlyph.Trade, PlayerTradeLayout.HeaderIconRect(ox, oy), UiPalette.GoldText, s_goldLight);
-        UiGlyphs.DrawClose(batch, PlayerTradeLayout.CloseRect(ox, oy), UiPalette.TextPrimary);
+        UiWindowFrame.DrawCloseGlyph(batch, WindowRect(ox, oy));
 
         DrawBadges(batch, ox, oy, mine: true, trade.MyLocked, trade.MyConfirmed);
         DrawBadges(batch, ox, oy, mine: false, trade.TheirLocked, trade.TheirConfirmed);
@@ -196,11 +211,12 @@ internal sealed class PlayerTradeModalWidget
         DrawCoin(batch, PlayerTradeLayout.GoldRect(ox, oy, mine: true));
         DrawCoin(batch, PlayerTradeLayout.GoldRect(ox, oy, mine: false));
 
-        PlayerTradeGlyphs.Draw(batch, trade.MyLocked ? PlayerTradeGlyph.Lock : PlayerTradeGlyph.Unlock, Shrink(PlayerTradeLayout.ButtonRect(ox, oy, PlayerTradeTarget.Lock)), trade.MyLocked ? s_lockOn : UiPalette.TextPrimary, UiPalette.TextOutline);
+        RectangleF lockAt = LabelAt(trade, PlayerTradeTarget.Lock, ox, oy, mouse, now, pointerDown);
+        PlayerTradeGlyphs.Draw(batch, trade.MyLocked ? PlayerTradeGlyph.Lock : PlayerTradeGlyph.Unlock, Shrink(lockAt), trade.MyLocked ? s_lockOn : UiPalette.TextPrimary, UiPalette.TextOutline);
         bool counting = trade.Phase == PlayerTradePhase.Locked && trade.ConfirmSecondsLeft(now) > 0f;
         if (!counting)
         {
-            PlayerTradeGlyphs.Draw(batch, PlayerTradeGlyph.Check, Shrink(PlayerTradeLayout.ButtonRect(ox, oy, PlayerTradeTarget.Confirm)), trade.CanConfirm(now) || trade.MyConfirmed ? UiPalette.TextPrimary : s_badgeOffLight, UiPalette.TextPrimary);
+            PlayerTradeGlyphs.Draw(batch, PlayerTradeGlyph.Check, Shrink(LabelAt(trade, PlayerTradeTarget.Confirm, ox, oy, mouse, now, pointerDown)), trade.CanConfirm(now) || trade.MyConfirmed ? UiPalette.TextPrimary : s_badgeOffLight, UiPalette.TextPrimary);
         }
         else
         {
@@ -210,7 +226,7 @@ internal sealed class PlayerTradeModalWidget
             batch.FillRectangle(new RectangleF(confirm.X + 4f, confirm.Bottom - 7f, (confirm.Width - 8f) * share, 3f), s_confirm);
         }
 
-        PlayerTradeGlyphs.Draw(batch, PlayerTradeGlyph.Cross, Shrink(PlayerTradeLayout.ButtonRect(ox, oy, PlayerTradeTarget.Cancel)), UiPalette.TextPrimary, UiPalette.TextPrimary);
+        PlayerTradeGlyphs.Draw(batch, PlayerTradeGlyph.Cross, Shrink(LabelAt(trade, PlayerTradeTarget.Cancel, ox, oy, mouse, now, pointerDown)), UiPalette.TextPrimary, UiPalette.TextPrimary);
 
         for (int i = 0; i < PlayerInventoryLayout.BagLimit; i++)
         {
@@ -223,10 +239,16 @@ internal sealed class PlayerTradeModalWidget
             DrawItem(batch, art, slot, bag[i], 28f, backdrop: true);
             if (offered[i] > 0)
             {
-                batch.FillRectangle(slot, s_offeredVeil);
+                batch.FillRectangle(slot, UiPalette.CellVeil);
                 PlayerTradeGlyphs.Draw(batch, PlayerTradeGlyph.Trade, new RectangleF(slot.X + 1f, slot.Y + 1f, 14f, 14f), UiPalette.GoldText, s_goldLight);
             }
         }
+    }
+
+    private static RectangleF LabelAt(PlayerTradeView trade, PlayerTradeTarget target, float ox, float oy, Vector2? mouse, DateTimeOffset now, bool pointerDown)
+    {
+        RectangleF button = PlayerTradeLayout.ButtonRect(ox, oy, target);
+        return UiButton.LabelRect(in button, ButtonState(trade, target, in button, mouse, now, pointerDown));
     }
 
     private static void DrawBadges(GeometryBatch batch, float ox, float oy, bool mine, bool locked, bool confirmed)
@@ -254,11 +276,11 @@ internal sealed class PlayerTradeModalWidget
         VectorRigRenderer.DrawItemIcon(batch, icon, center, size);
     }
 
-    private void DrawText(SpriteBatch spriteBatch, BitmapFont font, PlayerTradeView trade, ReadOnlySpan<ItemSlot> bag, ReadOnlySpan<int> offered, float ox, float oy, DateTimeOffset now)
+    private void DrawText(SpriteBatch spriteBatch, BitmapFont font, PlayerTradeView trade, ReadOnlySpan<ItemSlot> bag, ReadOnlySpan<int> offered, float ox, float oy, Vector2? mouse, DateTimeOffset now, bool pointerDown)
     {
         ColorRgba black = UiPalette.TextOutline;
         RectangleF header = PlayerTradeLayout.HeaderIconRect(ox, oy);
-        spriteBatch.DrawOutlinedString(font, trade.PartnerName, new Vector2(header.Right + 8f, header.Y + 4f), UiPalette.TextWarm, black, 1, 1f);
+        UiWindowFrame.DrawTitle(spriteBatch, font, trade.PartnerName, header.Right + 8f, oy, PlayerTradeLayout.PanelW - 110f);
 
         for (int i = 0; i < trade.MyLines.Count && i < 9; i++)
         {
@@ -276,8 +298,7 @@ internal sealed class PlayerTradeModalWidget
         {
             RectangleF chip = PlayerTradeLayout.GoldChipRect(ox, oy, i);
             string label = _goldChipLabels[i];
-            TextMeasureOutcome size = font.MeasureString(label, TextLayoutOptions.Default);
-            spriteBatch.DrawOutlinedString(font, label, new Vector2(MathF.Floor(chip.X + ((chip.Width - size.Width) * 0.5f)), MathF.Floor(chip.Y + ((chip.Height - size.Height) * 0.5f))), trade.MyLocked ? UiPalette.TextMuted : s_goldLight, black, 1, 1f);
+            UiButton.DrawLabel(spriteBatch, font, label, in chip, ChipState(trade, in chip, mouse, pointerDown));
         }
 
         float left = trade.ConfirmSecondsLeft(now);
@@ -288,8 +309,7 @@ internal sealed class PlayerTradeModalWidget
             if (((int)MathF.Ceiling(left)).TryFormat(secBuf, out int secLen, provider: CultureInfo.InvariantCulture))
             {
                 ReadOnlySpan<char> seconds = secBuf[..secLen];
-                TextMeasureOutcome size = font.MeasureString(seconds, TextLayoutOptions.Default);
-                spriteBatch.DrawOutlinedString(font, seconds, new Vector2(MathF.Floor(confirm.X + ((confirm.Width - size.Width) * 0.5f)), MathF.Floor(confirm.Y + ((confirm.Height - size.Height) * 0.5f)) - 2f), UiPalette.TextPrimary, black, 1, 1f);
+                NineSliceUiSkin.DrawCenteredText(spriteBatch, font, seconds, new RectangleF(confirm.X, confirm.Y - 2f, confirm.Width, confirm.Height), UiPalette.TextPrimary, black, UiMetrics.BodyScale);
             }
         }
 
@@ -317,7 +337,7 @@ internal sealed class PlayerTradeModalWidget
             upgBuf[0] = '+';
             if (item.UpgradeLevel.TryFormat(upgBuf[1..], out int upgLen, provider: CultureInfo.InvariantCulture))
             {
-                spriteBatch.DrawOutlinedString(font, upgBuf[..(1 + upgLen)], new Vector2(slot.X + 3f, slot.Y + 1f), s_goldLight, black, 1, 1f);
+                spriteBatch.DrawOutlinedString(font, upgBuf[..(1 + upgLen)], new Vector2(slot.X + 3f, slot.Y + 1f), s_goldLight, black, 1, UiMetrics.CaptionScale);
             }
         }
     }
@@ -328,8 +348,8 @@ internal sealed class PlayerTradeModalWidget
         if (gold.TryFormat(goldBuf, out int len, "N0", CultureInfo.InvariantCulture))
         {
             ReadOnlySpan<char> text = goldBuf[..len];
-            TextMeasureOutcome size = font.MeasureString(text, TextLayoutOptions.Default);
-            spriteBatch.DrawOutlinedString(font, text, new Vector2(row.Right - size.Width - 8f, MathF.Floor(row.Y + ((row.Height - size.Height) * 0.5f))), s_goldLight, black, 1, 1f);
+            TextMeasureOutcome size = font.MeasureString(text, TextLayoutOptions.Default, UiMetrics.BodyScale);
+            spriteBatch.DrawOutlinedString(font, text, new Vector2(row.Right - size.Width - 8f, MathF.Floor(row.Y + ((row.Height - size.Height) * 0.5f))), UiPalette.GoldText, black, 1, UiMetrics.BodyScale);
         }
     }
 
@@ -339,8 +359,8 @@ internal sealed class PlayerTradeModalWidget
         if (count.TryFormat(cntBuf, out int len, provider: CultureInfo.InvariantCulture))
         {
             ReadOnlySpan<char> text = cntBuf[..len];
-            TextMeasureOutcome size = font.MeasureString(text, TextLayoutOptions.Default);
-            spriteBatch.DrawOutlinedString(font, text, new Vector2(slot.Right - size.Width - 3f, slot.Bottom - size.Height - 1f), UiPalette.TextPrimary, black, 1, 1f);
+            TextMeasureOutcome size = font.MeasureString(text, TextLayoutOptions.Default, UiMetrics.BodyScale);
+            spriteBatch.DrawOutlinedString(font, text, new Vector2(slot.Right - size.Width - 3f, slot.Bottom - size.Height - 1f), UiPalette.TextPrimary, black, 1, UiMetrics.BodyScale);
         }
     }
 
@@ -382,6 +402,36 @@ internal sealed class PlayerTradeModalWidget
         }
 
         return false;
+    }
+
+    // The cell TryGetHoveredItem found, for the tooltip's anchor.
+    private static RectangleF HoveredRect(PlayerTradeView trade, ReadOnlySpan<ItemSlot> bag, float ox, float oy, Vector2 mouse)
+    {
+        for (int i = 0; i < 9; i++)
+        {
+            RectangleF mine = PlayerTradeLayout.OfferRect(ox, oy, mine: true, i);
+            if (i < trade.MyLines.Count && mine.Contains(mouse))
+            {
+                return mine;
+            }
+
+            RectangleF theirs = PlayerTradeLayout.OfferRect(ox, oy, mine: false, i);
+            if (i < trade.TheirLines.Count && theirs.Contains(mouse))
+            {
+                return theirs;
+            }
+        }
+
+        for (int i = 0; i < PlayerInventoryLayout.BagLimit; i++)
+        {
+            RectangleF slot = PlayerTradeLayout.BagRect(ox, oy, i);
+            if (!bag[i].IsEmpty && slot.Contains(mouse))
+            {
+                return slot;
+            }
+        }
+
+        return default;
     }
 
     private static bool Hover(Vector2? mouse, RectangleF rect) => mouse.HasValue && rect.Contains(mouse.Value);

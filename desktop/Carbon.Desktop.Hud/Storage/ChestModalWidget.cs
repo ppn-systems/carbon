@@ -8,6 +8,7 @@ using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Storage;
 using Carbon.Desktop.Hud.Inventory;
+using Carbon.Desktop.Hud.Tooltips;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Desktop.VectorArt;
 using Carbon.Desktop.VectorArt.Animation;
@@ -20,6 +21,7 @@ using Carbon.Graphics.Fonts.Layout;
 using Carbon.Graphics.Fonts.Rendering;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
+using Carbon.Items.Definitions;
 using Carbon.Maps.Building.Structures;
 
 namespace Carbon.Desktop.Hud.Storage;
@@ -46,7 +48,8 @@ public static class ChestModalWidget
         int viewportWidth,
         int viewportHeight,
         Vector2? mouse,
-        float backdropFade = 1f)
+        float backdropFade = 1f,
+        bool pointerDown = false)
     {
         ArgumentNullException.ThrowIfNull(spriteBatch);
         ArgumentNullException.ThrowIfNull(geometryBatch);
@@ -61,11 +64,11 @@ public static class ChestModalWidget
         (float ox, float oy) = ChestLayout.Origin(viewportWidth, viewportHeight, capacity);
 
         geometryBatch.Begin(screenProj);
-        geometryBatch.FillRectangle(new RectangleF(0f, 0f, viewportWidth, viewportHeight), new ColorRgba(4, 6, 12, ModalTransition.ScaleAlpha(138, backdropFade)));
+        UiWindowFrame.DrawScrim(geometryBatch, viewportWidth, viewportHeight, backdropFade);
         geometryBatch.End();
 
         spriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: screenProj);
-        DrawSkin(spriteBatch, skin, chest, bag, dragBagSlot, dragChestSlot, ox, oy, mouse);
+        DrawSkin(spriteBatch, skin, inventory, chest, bag, dragBagSlot, dragChestSlot, ox, oy, mouse, pointerDown);
         spriteBatch.End();
 
         geometryBatch.Begin(screenProj);
@@ -73,52 +76,55 @@ public static class ChestModalWidget
         geometryBatch.End();
 
         spriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: screenProj);
-        DrawTooltipCard(spriteBatch, skin, font, inventory, chest, bag, dragBagSlot, dragChestSlot, ox, oy, mouse);
-        DrawText(spriteBatch, font, inventory, chest, bag, dragBagSlot, dragChestSlot, ox, oy, mouse);
+        DrawTooltipCard(spriteBatch, skin, font, inventory, chest, bag, dragBagSlot, dragChestSlot, ox, oy, mouse, viewportWidth, viewportHeight);
+        DrawText(spriteBatch, font, inventory, chest, bag, dragBagSlot, dragChestSlot, ox, oy, mouse, viewportWidth, viewportHeight);
         spriteBatch.End();
     }
 
     private static void DrawSkin(
         SpriteBatch spriteBatch,
         NineSliceUiSkin skin,
+        IWorldInventoryView inventory,
         ChestView chest,
         ReadOnlySpan<ItemSlot> bag,
         int dragBagSlot,
         int dragChestSlot,
         float ox,
         float oy,
-        Vector2? mouse)
+        Vector2? mouse,
+        bool pointerDown)
     {
         int capacity = chest.Capacity;
-        skin.DrawWindow(spriteBatch, new RectangleF(ox, oy, ChestLayout.PanelW, ChestLayout.PanelHeight(capacity)), UiPalette.BorderOuter, bodyAlpha: 246);
-        skin.DrawCard(spriteBatch, ChestLayout.ChestCard(ox, oy, capacity), UiPalette.BorderSubtle, bodyAlpha: 236);
-        skin.DrawCard(spriteBatch, ChestLayout.BagCard(ox, oy, capacity), UiPalette.BorderSubtle, bodyAlpha: 236);
-
         RectangleF close = ChestLayout.CloseRect(ox, oy);
-        bool hoverClose = mouse.HasValue && close.Contains(mouse.Value);
-        skin.DrawButton(spriteBatch, in close, hoverClose ? UiPalette.DangerHoverFill : UiPalette.DangerFill, UiPalette.DangerBorder);
+        UiWindowFrame.Draw(spriteBatch, skin, WindowRect(ox, oy, capacity), UiButton.Resolve(in close, mouse, pointerDown));
+        UiSurface.DrawCard(spriteBatch, skin, ChestLayout.ChestCard(ox, oy, capacity));
+        UiSurface.DrawCard(spriteBatch, skin, ChestLayout.BagCard(ox, oy, capacity));
 
         int chestSlots = Math.Min(ChestLayout.ChestSlots(capacity), chest.Slots.Length);
         for (int i = 0; i < chestSlots; i++)
         {
             RectangleF rect = ChestLayout.ChestSlotRect(ox, oy, i, capacity);
-            bool hover = mouse.HasValue && rect.Contains(mouse.Value);
-            bool occupied = !chest.Slots[i].IsEmpty;
-            ColorRgba fill = i == dragChestSlot ? UiPalette.SlotSelectedFill : (hover && (occupied || dragBagSlot >= 0)) ? UiPalette.SlotHoverFill : UiPalette.SlotFill;
-            ColorRgba border = i == dragChestSlot ? UiPalette.BorderActive : (hover && dragBagSlot >= 0) ? UiPalette.ConfirmBorder : (hover && occupied) ? UiPalette.BorderActive : UiPalette.BorderSubtle;
-            skin.DrawSlot(spriteBatch, in rect, fill, border);
+            bool hover = mouse.HasValue && rect.Contains(mouse.Value) && (!chest.Slots[i].IsEmpty || dragBagSlot >= 0);
+            DrawSlot(spriteBatch, skin, inventory, in rect, chest.Slots[i], hover, i == dragChestSlot);
         }
 
         for (int i = 0; i < PlayerInventoryLayout.BagLimit; i++)
         {
             RectangleF rect = ChestLayout.BagRect(ox, oy, i, capacity);
-            bool hover = mouse.HasValue && rect.Contains(mouse.Value);
-            bool occupied = !bag[i].IsEmpty;
-            ColorRgba fill = i == dragBagSlot ? UiPalette.SlotSelectedFill : (hover && (occupied || dragChestSlot >= 0)) ? UiPalette.SlotHoverFill : UiPalette.SlotFill;
-            ColorRgba border = i == dragBagSlot ? UiPalette.BorderActive : (hover && dragChestSlot >= 0) ? UiPalette.ConfirmBorder : (hover && occupied) ? UiPalette.BorderActive : UiPalette.BorderSubtle;
-            skin.DrawSlot(spriteBatch, in rect, fill, border);
+            bool hover = mouse.HasValue && rect.Contains(mouse.Value) && (!bag[i].IsEmpty || dragChestSlot >= 0);
+            DrawSlot(spriteBatch, skin, inventory, in rect, bag[i], hover, i == dragBagSlot);
         }
     }
+
+    private static void DrawSlot(SpriteBatch spriteBatch, NineSliceUiSkin skin, IWorldInventoryView inventory, in RectangleF rect, in ItemSlot slot, bool hover, bool dragged)
+    {
+        ItemRarity rarity = slot.IsEmpty ? ItemRarity.Common : ItemRarityColors.GetRarity(inventory.Items.Rules, slot.ItemId);
+        ColorRgba accent = dragged ? UiPalette.Ember : rarity != ItemRarity.Common ? ItemRarityColors.GetBorder(rarity) : default;
+        UiSurface.DrawSlot(spriteBatch, skin, in rect, slot.IsEmpty || dragged, hover, accent);
+    }
+
+    private static RectangleF WindowRect(float ox, float oy, int capacity) =>
+        new(ox, oy, ChestLayout.PanelW, ChestLayout.PanelHeight(capacity));
 
     private static void DrawGeometry(
         GeometryBatch batch,
@@ -137,7 +143,7 @@ public static class ChestModalWidget
             DrawStructureIcon(batch, chestArt.Shapes, new Vector2(icon.X + (icon.Width * 0.5f), icon.Y + (icon.Height * 0.5f)), icon.Width);
         }
 
-        UiGlyphs.DrawClose(batch, ChestLayout.CloseRect(ox, oy), UiPalette.TextPrimary);
+        UiWindowFrame.DrawCloseGlyph(batch, WindowRect(ox, oy, chest.Capacity));
 
         int capacity = chest.Capacity;
         float iconSize = chest.IsDouble ? 28f : 32f;
@@ -200,12 +206,13 @@ public static class ChestModalWidget
         int dragChestSlot,
         float ox,
         float oy,
-        Vector2? mouse)
+        Vector2? mouse,
+        int viewportWidth,
+        int viewportHeight)
     {
         ColorRgba black = UiPalette.TextOutline;
         RectangleF titleRect = ChestLayout.TitleRect(ox, oy);
-        string title = NineSliceUiSkin.TruncateToWidth(font, GameText.Get(chest.IsDouble ? "chest.double_title" : "structure.wood_chest"), titleRect.Width, 1.0f);
-        spriteBatch.DrawOutlinedString(font, title, new Vector2(titleRect.X, titleRect.Y), UiPalette.TextWarm, black, 1, 1.0f);
+        UiWindowFrame.DrawTitle(spriteBatch, font, GameText.Get(chest.IsDouble ? "chest.double_title" : "structure.wood_chest"), titleRect.X, oy, titleRect.Width);
 
         int capacity = chest.Capacity;
         int chestSlots = Math.Min(ChestLayout.ChestSlots(capacity), chest.Slots.Length);
@@ -225,9 +232,9 @@ public static class ChestModalWidget
             }
         }
 
-        if (TryGetHoveredName(inventory, chest, bag, dragBagSlot, dragChestSlot, ox, oy, mouse, out string? name, out RectangleF card, font))
+        if (TryGetHoveredName(inventory, chest, bag, dragBagSlot, dragChestSlot, ox, oy, mouse, out string? name, out RectangleF card, font, viewportWidth, viewportHeight))
         {
-            spriteBatch.DrawOutlinedString(font, name, new Vector2(card.X + 8f, card.Y + 5f), UiPalette.TextWarm, black, 1, 1f);
+            NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, font, name, new Vector2(card.X + 8f, card.Y + 5f), card.Width - 16f + 1f, UiPalette.TextWarm, black, UiMetrics.BodyScale);
         }
     }
 
@@ -242,11 +249,14 @@ public static class ChestModalWidget
         int dragChestSlot,
         float ox,
         float oy,
-        Vector2? mouse)
+        Vector2? mouse,
+        int viewportWidth,
+        int viewportHeight)
     {
-        if (TryGetHoveredName(inventory, chest, bag, dragBagSlot, dragChestSlot, ox, oy, mouse, out _, out RectangleF card, font))
+        if (TryGetHoveredName(inventory, chest, bag, dragBagSlot, dragChestSlot, ox, oy, mouse, out _, out RectangleF card, font, viewportWidth, viewportHeight))
         {
-            skin.DrawCard(spriteBatch, card, UiPalette.BorderOuter, bodyAlpha: 250);
+            skin.DrawFill(spriteBatch, in card, UiPalette.GlassWindow);
+            skin.DrawOutline(spriteBatch, in card, UiPalette.Hairline);
         }
     }
 
@@ -261,7 +271,9 @@ public static class ChestModalWidget
         Vector2? mouse,
         [NotNullWhen(true)] out string? name,
         out RectangleF card,
-        BitmapFont font)
+        BitmapFont font,
+        int viewportWidth,
+        int viewportHeight)
     {
         name = null;
         card = default;
@@ -279,8 +291,7 @@ public static class ChestModalWidget
             if (!chest.Slots[i].IsEmpty && rect.Contains(m))
             {
                 name = inventory.Items.GetDisplayName(chest.Slots[i].ItemId);
-                TextMeasureOutcome size = font.MeasureString(name, TextLayoutOptions.Default);
-                card = TooltipRect(rect, size.Width, size.Height);
+                card = TooltipRect(font, name, in rect, WindowRect(ox, oy, capacity), viewportWidth, viewportHeight);
                 return true;
             }
         }
@@ -291,8 +302,7 @@ public static class ChestModalWidget
             if (!bag[i].IsEmpty && rect.Contains(m))
             {
                 name = inventory.Items.GetDisplayName(bag[i].ItemId);
-                TextMeasureOutcome size = font.MeasureString(name, TextLayoutOptions.Default);
-                card = TooltipRect(rect, size.Width, size.Height);
+                card = TooltipRect(font, name, in rect, WindowRect(ox, oy, capacity), viewportWidth, viewportHeight);
                 return true;
             }
         }
@@ -300,11 +310,11 @@ public static class ChestModalWidget
         return false;
     }
 
-    private static RectangleF TooltipRect(RectangleF slot, float textWidth, float textHeight)
+    private static RectangleF TooltipRect(BitmapFont font, string name, in RectangleF slot, in RectangleF window, int viewportWidth, int viewportHeight)
     {
-        float w = MathF.Ceiling(textWidth) + 16f;
-        float h = MathF.Ceiling(textHeight) + 10f;
-        return new RectangleF(MathF.Floor(slot.X + ((slot.Width - w) * 0.5f)), slot.Y - h - 4f, w, h);
+        TextMeasureOutcome size = font.MeasureString(name, TextLayoutOptions.Default, UiMetrics.BodyScale);
+        Vector2 card = new(MathF.Ceiling(size.Width) + 16f, MathF.Ceiling(size.Height) + 10f);
+        return TooltipPlacement.Place(card, in slot, in window, viewportWidth, viewportHeight);
     }
 
     private static void DrawCount(SpriteBatch spriteBatch, BitmapFont font, int count, RectangleF slot, ColorRgba black)
@@ -321,7 +331,7 @@ public static class ChestModalWidget
         }
 
         ReadOnlySpan<char> text = buf[..len];
-        TextMeasureOutcome size = font.MeasureString(text, TextLayoutOptions.Default);
-        spriteBatch.DrawOutlinedString(font, text, new Vector2(slot.Right - size.Width - 3f, slot.Bottom - size.Height - 1f), UiPalette.TextPrimary, black, 1, 1f);
+        TextMeasureOutcome size = font.MeasureString(text, TextLayoutOptions.Default, UiMetrics.BodyScale);
+        spriteBatch.DrawOutlinedString(font, text, new Vector2(slot.Right - size.Width - 3f, slot.Bottom - size.Height - 1f), UiPalette.TextPrimary, black, 1, UiMetrics.BodyScale);
     }
 }
