@@ -59,13 +59,13 @@ internal sealed class HudModalDispatcher(
     // Close-button priority, highest first. Settings and the player window close through their own chrome.
     private static readonly HudModalKind[] s_closePriority =
     [
-        HudModalKind.Forge, HudModalKind.SkillMaster, HudModalKind.LuckyWheel, HudModalKind.Tower, HudModalKind.Trade, HudModalKind.Repair, HudModalKind.Furnace, HudModalKind.Chest, HudModalKind.GuildVault, HudModalKind.Auction, HudModalKind.BountyBoard, HudModalKind.Codex, HudModalKind.PlayerTrade, HudModalKind.Social, HudModalKind.WorldMap, HudModalKind.Player,
+        HudModalKind.Forge, HudModalKind.SkillMaster, HudModalKind.LuckyWheel, HudModalKind.Tower, HudModalKind.Festival, HudModalKind.Trade, HudModalKind.Repair, HudModalKind.Furnace, HudModalKind.Chest, HudModalKind.GuildVault, HudModalKind.Auction, HudModalKind.BountyBoard, HudModalKind.Codex, HudModalKind.PlayerTrade, HudModalKind.Social, HudModalKind.WorldMap, HudModalKind.Player,
     ];
 
     // Contains-point priority, highest first.
     private static readonly HudModalKind[] s_containsPriority =
     [
-        HudModalKind.WorldMap, HudModalKind.Settings, HudModalKind.Player, HudModalKind.SkillMaster, HudModalKind.LuckyWheel, HudModalKind.Tower, HudModalKind.Forge,
+        HudModalKind.WorldMap, HudModalKind.Settings, HudModalKind.Player, HudModalKind.SkillMaster, HudModalKind.LuckyWheel, HudModalKind.Tower, HudModalKind.Festival, HudModalKind.Forge,
         HudModalKind.Trade, HudModalKind.Repair, HudModalKind.Furnace, HudModalKind.Chest, HudModalKind.GuildVault, HudModalKind.Auction, HudModalKind.BountyBoard, HudModalKind.Codex, HudModalKind.PlayerTrade, HudModalKind.Social,
     ];
 
@@ -76,6 +76,7 @@ internal sealed class HudModalDispatcher(
     private readonly SkillMasterModalWidget _skillMasterModal = new();
     private readonly LuckyWheelModalWidget _luckyWheelModal = new();
     private readonly TowerModalWidget _towerModal = new();
+    private readonly Festivals.FestivalShopWidget _festivalShop = new();
 
     internal CodexModalWidget CodexModal => _codexModal;
 
@@ -148,6 +149,11 @@ internal sealed class HudModalDispatcher(
                     Graphics.Batching.Common.RectangleF panel = TowerWindowLayout.Panel(viewportWidth, viewportHeight);
                     return TowerWindowLayout.Close(in panel).Contains(mousePos);
                 }
+            case HudModalKind.Festival:
+                {
+                    Graphics.Batching.Common.RectangleF panel = Festivals.FestivalWindowLayout.Panel(viewportWidth, viewportHeight);
+                    return Festivals.FestivalWindowLayout.Close(in panel).Contains(mousePos);
+                }
             case HudModalKind.Player:
                 return state.ActivePlayerTab switch
                 {
@@ -191,6 +197,7 @@ internal sealed class HudModalDispatcher(
             HudModalKind.SkillMaster => SkillMasterModalWidget.ContainsPoint(mousePos, viewportWidth, viewportHeight),
             HudModalKind.LuckyWheel => LuckyWheelModalWidget.ContainsPoint(mousePos, viewportWidth, viewportHeight),
             HudModalKind.Tower => TowerWindowLayout.Contains(mousePos, viewportWidth, viewportHeight),
+            HudModalKind.Festival => Festivals.FestivalWindowLayout.Contains(mousePos, viewportWidth, viewportHeight),
             HudModalKind.None or _ => false,
         };
 
@@ -335,6 +342,11 @@ internal sealed class HudModalDispatcher(
             case HudModalKind.Tower:
                 DrawScrim(geometryBatch, in backdropProj, viewportWidth, viewportHeight, Dim(138, state));
                 _towerModal.Render(spriteBatch, geometryBatch, uiSkin, hudFont, screenProj, world, viewportWidth, viewportHeight, mouseScreenPos, state.PointerDown);
+                break;
+
+            case HudModalKind.Festival:
+                DrawScrim(geometryBatch, in backdropProj, viewportWidth, viewportHeight, Dim(138, state));
+                _festivalShop.Render(spriteBatch, geometryBatch, uiSkin, hudFont, art, screenProj, world, viewportWidth, viewportHeight, mouseScreenPos, state.PointerDown);
                 break;
 
             case HudModalKind.PlayerTrade:

@@ -51,6 +51,9 @@ public sealed record ItemCatalogEntry : IDataDefinition<uint>
     /// <summary>Gets the <c>StructureKind</c> byte placed by placeable kits.</summary>
     public byte PlaceableStructureType { get; set; }
 
+    /// <summary>Gets or sets the season value of the firework this item sets off (ADR-109 D5); 0 is none.</summary>
+    public byte Firework { get; set; }
+
     /// <summary>Gets the baseline melee combat damage.</summary>
     public float BaseDamage { get; set; } = 12f;
 

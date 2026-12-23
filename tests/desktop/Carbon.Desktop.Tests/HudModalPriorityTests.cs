@@ -310,6 +310,9 @@ public sealed class HudModalPriorityTests : IDisposable
             case HudModalKind.GuildVault:
                 state.GuildVault = new GuildVaultContents(1, 18, 0L, 0L, 10_000L, 5, new ItemSlot[54], []);
                 break;
+            case HudModalKind.Festival:
+                state.OpenFestival(1UL);
+                break;
             case HudModalKind.Auction:
                 state.Auction = new AuctionContents(new AuctionTerms(2, 5, 1L, 1L, 100_000_000L, 10), 0, 0, [], [], []);
                 break;

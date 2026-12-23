@@ -180,4 +180,10 @@ internal enum WorldCommandKind : byte
 
     /// <summary>A guild war request (ADR-097); runs on the war's own queue.</summary>
     GuildWarCommand = 85,
+
+    /// <summary>Trade event tokens at the festival keeper (ADR-109).</summary>
+    SeasonExchange = 121,
+
+    /// <summary>An administrator switches the seasonal event (ADR-109 D6).</summary>
+    SeasonSwitch = 122,
 }

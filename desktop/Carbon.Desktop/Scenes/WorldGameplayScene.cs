@@ -369,6 +369,11 @@ public sealed class WorldGameplayScene : GameScene
             _hudState.ShowTowerModal = false;
         }
 
+        if (_hudState.ShowFestivalModal && !IsWithinNpcReach(_session, _hudState.FestivalKeeperNetworkId, StationReach.NpcPx + 10f))
+        {
+            _hudState.ShowFestivalModal = false;
+        }
+
         _modalRouter!.HandleScrollWheel(input.ScrollSlotDelta, input.MouseScreenPosition, context.WindowWidth, context.WindowHeight);
 
         if (!_hudState.IsCapturingText &&
@@ -458,6 +463,13 @@ public sealed class WorldGameplayScene : GameScene
             if (input.LeftClickPressed)
             {
                 _ = _hudRenderer?.Input.HandleTowerClick(_session, _session, input.MouseScreenPosition, context.WindowWidth, context.WindowHeight);
+            }
+        }
+        else if (_hudState.ShowFestivalModal)
+        {
+            if (input.LeftClickPressed)
+            {
+                _ = _hudRenderer?.Input.HandleFestivalClick(_session, _session, input.MouseScreenPosition, context.WindowWidth, context.WindowHeight);
             }
         }
         else if (_hudState.ShowCodexModal)

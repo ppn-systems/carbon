@@ -58,4 +58,7 @@ public enum HudModalKind
 
     /// <summary>The auction house window (ADR-086).</summary>
     Auction,
+
+    /// <summary>The festival keeper's shop (ADR-109).</summary>
+    Festival,
 }

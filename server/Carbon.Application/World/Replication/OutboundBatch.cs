@@ -32,6 +32,8 @@ internal sealed class OutboundBatch
     public List<OutboundDefenceStatus> DefenceStatuses { get; } = new(8);
     public List<OutboundLightningWarning> LightningWarnings { get; } = new(8);
 
+    public List<OutboundSeasonStatus> SeasonStatuses { get; } = new(8);
+
     public List<OutboundPropChange> PropChanges { get; } = new(16);
 
     public List<OutboundStructureChange> StructureChanges { get; } = new(16);
@@ -128,6 +130,7 @@ internal sealed class OutboundBatch
         this.TowerStatuses.Clear();
         this.DefenceStatuses.Clear();
         this.LightningWarnings.Clear();
+        this.SeasonStatuses.Clear();
         this.PropChanges.Clear();
         this.StructureChanges.Clear();
         this.ConstructionChanges.Clear();

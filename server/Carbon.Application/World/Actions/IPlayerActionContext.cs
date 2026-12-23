@@ -24,6 +24,9 @@ internal interface IPlayerActionContext
     bool TryBeginEating(PlayerState state, in ItemSlot activeSlot);
 
     /// <summary>Uses a placeable kit (places its blueprint).</summary>
+    /// <summary>Gets the pause between one player's fireworks (<c>festival.json</c>, ADR-109 D5).</summary>
+    float FireworkCooldownSeconds { get; }
+
     void UsePlaceable(PlayerState state, Vector2 attackerPos, ItemSlot activeSlot, ItemArchetype archetype);
 
     /// <summary>Recomputes the player's derived stats from level, gear and progression.</summary>

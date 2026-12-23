@@ -4313,6 +4313,420 @@
         "beast"
       ],
       "actionHint": "Horn | Use beside your Guard Post: start a defence battle"
+    },
+    {
+      "id": 460,
+      "code": "token_tet",
+      "name": "Lucky Envelope",
+      "category": "resource",
+      "rarity": "uncommon",
+      "tier": 1,
+      "requiredLevel": 1,
+      "maxStack": 999,
+      "basePrice": 0,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "token"
+      ],
+      "actionHint": "Festival token | Trade it with the festival keeper"
+    },
+    {
+      "id": 461,
+      "code": "token_hung_kings",
+      "name": "Ancestor Incense",
+      "category": "resource",
+      "rarity": "uncommon",
+      "tier": 1,
+      "requiredLevel": 1,
+      "maxStack": 999,
+      "basePrice": 0,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "token"
+      ],
+      "actionHint": "Festival token | Trade it with the festival keeper"
+    },
+    {
+      "id": 462,
+      "code": "token_mid_autumn",
+      "name": "Moon Coin",
+      "category": "resource",
+      "rarity": "uncommon",
+      "tier": 1,
+      "requiredLevel": 1,
+      "maxStack": 999,
+      "basePrice": 0,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "token"
+      ],
+      "actionHint": "Festival token | Trade it with the festival keeper"
+    },
+    {
+      "id": 463,
+      "code": "token_halloween",
+      "name": "Candy Corn",
+      "category": "resource",
+      "rarity": "uncommon",
+      "tier": 1,
+      "requiredLevel": 1,
+      "maxStack": 999,
+      "basePrice": 0,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "token"
+      ],
+      "actionHint": "Festival token | Trade it with the festival keeper"
+    },
+    {
+      "id": 464,
+      "code": "token_christmas",
+      "name": "Silver Bell",
+      "category": "resource",
+      "rarity": "uncommon",
+      "tier": 1,
+      "requiredLevel": 1,
+      "maxStack": 999,
+      "basePrice": 0,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "token"
+      ],
+      "actionHint": "Festival token | Trade it with the festival keeper"
+    },
+    {
+      "id": 465,
+      "code": "peach_blossom",
+      "name": "Peach Blossom",
+      "category": "placeable",
+      "rarity": "uncommon",
+      "tier": 1,
+      "requiredLevel": 1,
+      "maxStack": 20,
+      "basePrice": 0,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "festival"
+      ],
+      "placeableStructureType": 50,
+      "actionHint": "Decoration | Place it at home"
+    },
+    {
+      "id": 466,
+      "code": "kumquat_tree",
+      "name": "Kumquat Tree",
+      "category": "placeable",
+      "rarity": "uncommon",
+      "tier": 1,
+      "requiredLevel": 1,
+      "maxStack": 20,
+      "basePrice": 0,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "festival"
+      ],
+      "placeableStructureType": 51,
+      "actionHint": "Decoration | Place it at home"
+    },
+    {
+      "id": 467,
+      "code": "bronze_drum",
+      "name": "Bronze Drum",
+      "category": "placeable",
+      "rarity": "uncommon",
+      "tier": 1,
+      "requiredLevel": 1,
+      "maxStack": 20,
+      "basePrice": 0,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "festival"
+      ],
+      "placeableStructureType": 52,
+      "actionHint": "Decoration | Place it at home"
+    },
+    {
+      "id": 468,
+      "code": "star_lantern",
+      "name": "Star Lantern",
+      "category": "placeable",
+      "rarity": "uncommon",
+      "tier": 1,
+      "requiredLevel": 1,
+      "maxStack": 20,
+      "basePrice": 0,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "festival"
+      ],
+      "placeableStructureType": 53,
+      "actionHint": "Decoration | Place it at home"
+    },
+    {
+      "id": 469,
+      "code": "lion_head",
+      "name": "Lion Head",
+      "category": "placeable",
+      "rarity": "uncommon",
+      "tier": 1,
+      "requiredLevel": 1,
+      "maxStack": 20,
+      "basePrice": 0,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "festival"
+      ],
+      "placeableStructureType": 54,
+      "actionHint": "Decoration | Place it at home"
+    },
+    {
+      "id": 470,
+      "code": "jack_o_lantern",
+      "name": "Jack-o'-Lantern",
+      "category": "placeable",
+      "rarity": "uncommon",
+      "tier": 1,
+      "requiredLevel": 1,
+      "maxStack": 20,
+      "basePrice": 0,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "festival"
+      ],
+      "placeableStructureType": 55,
+      "actionHint": "Decoration | Place it at home"
+    },
+    {
+      "id": 471,
+      "code": "christmas_tree",
+      "name": "Christmas Tree",
+      "category": "placeable",
+      "rarity": "uncommon",
+      "tier": 1,
+      "requiredLevel": 1,
+      "maxStack": 20,
+      "basePrice": 0,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "festival"
+      ],
+      "placeableStructureType": 56,
+      "actionHint": "Decoration | Place it at home"
+    },
+    {
+      "id": 472,
+      "code": "snowman",
+      "name": "Snowman",
+      "category": "placeable",
+      "rarity": "uncommon",
+      "tier": 1,
+      "requiredLevel": 1,
+      "maxStack": 20,
+      "basePrice": 0,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "festival"
+      ],
+      "placeableStructureType": 57,
+      "actionHint": "Decoration | Place it at home"
+    },
+    {
+      "id": 473,
+      "code": "banh_chung",
+      "name": "Banh Chung",
+      "category": "consumable",
+      "rarity": "uncommon",
+      "tier": 1,
+      "requiredLevel": 1,
+      "maxStack": 50,
+      "basePrice": 0,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "food",
+        "festival"
+      ],
+      "actionHint": "Festival food | Hold and use to eat"
+    },
+    {
+      "id": 474,
+      "code": "banh_day",
+      "name": "Banh Day",
+      "category": "consumable",
+      "rarity": "uncommon",
+      "tier": 1,
+      "requiredLevel": 1,
+      "maxStack": 50,
+      "basePrice": 0,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "food",
+        "festival"
+      ],
+      "actionHint": "Festival food | Hold and use to eat"
+    },
+    {
+      "id": 475,
+      "code": "mooncake",
+      "name": "Mooncake",
+      "category": "consumable",
+      "rarity": "uncommon",
+      "tier": 1,
+      "requiredLevel": 1,
+      "maxStack": 50,
+      "basePrice": 0,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "food",
+        "festival"
+      ],
+      "actionHint": "Festival food | Hold and use to eat"
+    },
+    {
+      "id": 476,
+      "code": "pumpkin_cake",
+      "name": "Pumpkin Cake",
+      "category": "consumable",
+      "rarity": "uncommon",
+      "tier": 1,
+      "requiredLevel": 1,
+      "maxStack": 50,
+      "basePrice": 0,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "food",
+        "festival"
+      ],
+      "actionHint": "Festival food | Hold and use to eat"
+    },
+    {
+      "id": 477,
+      "code": "yule_log",
+      "name": "Yule Log Cake",
+      "category": "consumable",
+      "rarity": "uncommon",
+      "tier": 1,
+      "requiredLevel": 1,
+      "maxStack": 50,
+      "basePrice": 0,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "food",
+        "festival"
+      ],
+      "actionHint": "Festival food | Hold and use to eat"
+    },
+    {
+      "id": 478,
+      "code": "firework_tet",
+      "name": "New Year Firework",
+      "category": "consumable",
+      "rarity": "uncommon",
+      "tier": 1,
+      "requiredLevel": 1,
+      "maxStack": 50,
+      "basePrice": 0,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "festival",
+        "firework"
+      ],
+      "firework": 1,
+      "actionHint": "Firework | Use it for a show in the sky"
+    },
+    {
+      "id": 479,
+      "code": "firework_hung_kings",
+      "name": "Ancestral Firework",
+      "category": "consumable",
+      "rarity": "uncommon",
+      "tier": 1,
+      "requiredLevel": 1,
+      "maxStack": 50,
+      "basePrice": 0,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "festival",
+        "firework"
+      ],
+      "firework": 2,
+      "actionHint": "Firework | Use it for a show in the sky"
+    },
+    {
+      "id": 480,
+      "code": "firework_mid_autumn",
+      "name": "Moon Firework",
+      "category": "consumable",
+      "rarity": "uncommon",
+      "tier": 1,
+      "requiredLevel": 1,
+      "maxStack": 50,
+      "basePrice": 0,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "festival",
+        "firework"
+      ],
+      "firework": 3,
+      "actionHint": "Firework | Use it for a show in the sky"
+    },
+    {
+      "id": 481,
+      "code": "firework_halloween",
+      "name": "Spooky Firework",
+      "category": "consumable",
+      "rarity": "uncommon",
+      "tier": 1,
+      "requiredLevel": 1,
+      "maxStack": 50,
+      "basePrice": 0,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "festival",
+        "firework"
+      ],
+      "firework": 4,
+      "actionHint": "Firework | Use it for a show in the sky"
+    },
+    {
+      "id": 482,
+      "code": "firework_christmas",
+      "name": "Christmas Firework",
+      "category": "consumable",
+      "rarity": "uncommon",
+      "tier": 1,
+      "requiredLevel": 1,
+      "maxStack": 50,
+      "basePrice": 0,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "festival",
+        "firework"
+      ],
+      "firework": 5,
+      "actionHint": "Firework | Use it for a show in the sky"
     }
   ]
 }

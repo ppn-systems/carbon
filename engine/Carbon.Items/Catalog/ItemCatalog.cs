@@ -288,6 +288,7 @@ public sealed class ItemCatalog : IStackSizeProvider
             ResetsAttributes = item.ResetsAttributes,
             Light = light,
             BoatSpeed = item.BoatSpeed,
+            Firework = item.Firework,
         };
     }
 

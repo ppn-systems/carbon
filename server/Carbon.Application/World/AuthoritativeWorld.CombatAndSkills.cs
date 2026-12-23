@@ -132,6 +132,7 @@ public sealed partial class AuthoritativeWorld
             }
 
             this.TryDropTreasureMapLocked(attacker, attackerStage, in meta, monsterNetworkId, position);
+            this.TryDropSeasonTokenLocked(attacker, attackerStage, in meta, monsterNetworkId, position);
 
             _ = meta.ExperiencePool.DrainRemaining(_progressionService.Config, meta.Level, attacker.Power, out ulong remainingReward);
             if (remainingReward > 0UL)
@@ -444,6 +445,8 @@ public sealed partial class AuthoritativeWorld
         public void Wake(PlayerState state) => owner.WakeLocked(state);
 
         public bool IsAboard(PlayerState state) => owner.IsAboardLocked(state);
+
+        public float FireworkCooldownSeconds => owner._economy?.Festivals?.FireworkCooldownSeconds ?? 3f;
 
         public bool TryBeginEating(PlayerState state, in ItemSlot activeSlot) => owner.TryBeginEatingActiveSlotLocked(state, in activeSlot);
 

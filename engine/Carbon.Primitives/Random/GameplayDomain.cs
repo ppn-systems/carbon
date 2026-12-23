@@ -85,4 +85,7 @@ public static class GameplayDomain
 
     /// <summary>Treasure site, circle offset, guards, reward and map drop rolls (ADR-088 D5).</summary>
     public const ulong Treasure = 0x5341455254_4B47UL; // "GKTREAS"
+
+    /// <summary>Whether a kill during a seasonal event also drops a token (ADR-109 D2).</summary>
+    public const ulong SeasonToken = 0x4E534145535F4B47UL; // "GK_SEASN"
 }

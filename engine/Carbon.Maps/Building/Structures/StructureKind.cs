@@ -252,5 +252,45 @@ public enum StructureKind : byte
     /// <summary>
     /// Guard post a war horn starts a base defence battle beside (ADR-096).
     /// </summary>
-    GuardPost = 48
+    GuardPost = 48,
+
+    /// <summary>
+    /// Festival decoration: peach blossom branch (ADR-109).
+    /// </summary>
+    PeachBlossom = 50,
+
+    /// <summary>
+    /// Festival decoration: kumquat tree (ADR-109).
+    /// </summary>
+    KumquatTree = 51,
+
+    /// <summary>
+    /// Festival decoration: bronze drum (ADR-109).
+    /// </summary>
+    BronzeDrum = 52,
+
+    /// <summary>
+    /// Festival decoration: star lantern (ADR-109).
+    /// </summary>
+    StarLantern = 53,
+
+    /// <summary>
+    /// Festival decoration: lion dance head (ADR-109).
+    /// </summary>
+    LionHead = 54,
+
+    /// <summary>
+    /// Festival decoration: jack-o'-lantern (ADR-109).
+    /// </summary>
+    JackOLantern = 55,
+
+    /// <summary>
+    /// Festival decoration: Christmas tree (ADR-109).
+    /// </summary>
+    ChristmasTree = 56,
+
+    /// <summary>
+    /// Festival decoration: snowman (ADR-109).
+    /// </summary>
+    Snowman = 57
 }

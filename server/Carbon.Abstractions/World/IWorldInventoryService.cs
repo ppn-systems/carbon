@@ -116,6 +116,12 @@ public interface IWorldInventoryService
     IWorldBountyService Bounties { get; }
 
     /// <summary>Digs for the treasure or gives the hunt up (ADR-088).</summary>
+    ValueTask<WorldMutationOutcome> SubmitSeasonExchangeAsync(ulong connectionId, ulong keeperNetworkId, ushort itemId, ushort quantity);
+
+    /// <summary>Queues an administrator's event switch (ADR-109 D6); <see langword="null"/> follows the calendar again.</summary>
+    ValueTask<WorldMutationOutcome> SubmitSeasonSwitchAsync(ulong connectionId, Carbon.Contracts.Common.SeasonKind? season);
+
+    /// <summary>Queues a treasure dig or giving the hunt up (ADR-088).</summary>
     ValueTask<WorldMutationOutcome> SubmitTreasureActionAsync(ulong connectionId, Carbon.Contracts.Items.TreasureAction action);
 
     /// <summary>Queues a cast of the held rod at a water tile for the next tick (ADR-083).</summary>

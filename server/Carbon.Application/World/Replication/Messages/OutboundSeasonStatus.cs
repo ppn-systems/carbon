@@ -1,0 +1,8 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using Carbon.Contracts.Common;
+
+namespace Carbon.Application.World.Replication.Messages;
+
+/// <summary>The running seasonal event, for one player (ADR-109).</summary>
+internal readonly record struct OutboundSeasonStatus(ulong ConnectionId, SeasonKind Season, long EndsAtUnixSeconds);

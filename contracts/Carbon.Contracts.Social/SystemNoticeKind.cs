@@ -181,4 +181,10 @@ public enum SystemNoticeKind : byte
 
     /// <summary>A rough gem was cut into a gem (ADR-099). Args: the gem item id.</summary>
     GemCut = 76,
+
+    /// <summary>A seasonal event is running (ADR-109 D4). Args: the season's code (for example <c>christmas</c>).</summary>
+    SeasonRunning = 102,
+
+    /// <summary>The seasonal event ended (ADR-109). Args: the season's code.</summary>
+    SeasonEnded = 103,
 }

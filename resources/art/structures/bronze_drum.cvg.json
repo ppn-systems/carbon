@@ -1,0 +1,140 @@
+{
+  "schemaVersion": 2,
+  "structureType": 52,
+  "id": "bronze_drum",
+  "displayName": "Bronze Drum",
+  "palette": {},
+  "shapes": [
+    {
+      "kind": "rect",
+      "x": 7,
+      "y": 10,
+      "w": 18,
+      "h": 18,
+      "color": "#92400E",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "rect",
+      "x": 5,
+      "y": 7,
+      "w": 22,
+      "h": 5,
+      "color": "#B45309",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "rect",
+      "x": 5,
+      "y": 26,
+      "w": 22,
+      "h": 4,
+      "color": "#B45309",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          21.0,
+          19.0
+        ],
+        [
+          20.05,
+          21.94
+        ],
+        [
+          17.55,
+          23.76
+        ],
+        [
+          14.45,
+          23.76
+        ],
+        [
+          11.95,
+          21.94
+        ],
+        [
+          11.0,
+          19.0
+        ],
+        [
+          11.95,
+          16.06
+        ],
+        [
+          14.45,
+          14.24
+        ],
+        [
+          17.55,
+          14.24
+        ],
+        [
+          20.05,
+          16.06
+        ]
+      ],
+      "color": "#D97706",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          18.0,
+          19.0
+        ],
+        [
+          17.62,
+          20.18
+        ],
+        [
+          16.62,
+          20.9
+        ],
+        [
+          15.38,
+          20.9
+        ],
+        [
+          14.38,
+          20.18
+        ],
+        [
+          14.0,
+          19.0
+        ],
+        [
+          14.38,
+          17.82
+        ],
+        [
+          15.38,
+          17.1
+        ],
+        [
+          16.62,
+          17.1
+        ],
+        [
+          17.62,
+          17.82
+        ]
+      ],
+      "color": "#FDE68A",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    }
+  ],
+  "openShapes": []
+}

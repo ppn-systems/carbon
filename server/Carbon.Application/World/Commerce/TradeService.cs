@@ -344,7 +344,7 @@ internal sealed class TradeService : IWorldTradeService
             WorldCommandKind.CreativeSpawnItem or WorldCommandKind.CreativeFlight or
             WorldCommandKind.Respawn or WorldCommandKind.FurnaceOpen or WorldCommandKind.FurnaceTransfer or
             WorldCommandKind.ChestOpen or WorldCommandKind.ChestTransfer or
-            WorldCommandKind.FishingCast or WorldCommandKind.FishingReel or WorldCommandKind.TreasureDig or
+            WorldCommandKind.FishingCast or WorldCommandKind.FishingReel or WorldCommandKind.TreasureDig or WorldCommandKind.SeasonExchange or WorldCommandKind.SeasonSwitch or
             WorldCommandKind.AuctionOpen or WorldCommandKind.AuctionCreate or WorldCommandKind.AuctionBuy or
             WorldCommandKind.AuctionCancel or WorldCommandKind.AuctionClaim or
             WorldCommandKind.GuildVaultOpen or WorldCommandKind.GuildVaultDeposit or WorldCommandKind.GuildVaultWithdraw or

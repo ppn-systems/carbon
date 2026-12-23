@@ -192,6 +192,10 @@ public interface IGameplayController
     /// <returns><see langword="false"/> when it could not be sent.</returns>
     bool TrySendTowerCommand(TowerAction action, ulong npcNetworkId, byte floor) => false;
 
+    /// <summary>Asks the festival keeper for one of an offer (ADR-109).</summary>
+    /// <returns><see langword="false"/> when it could not be sent.</returns>
+    bool TrySeasonExchange(ulong keeperNetworkId, ushort itemId) => false;
+
     /// <summary>Assigns or clears an active skill bar slot (<c>0..4</c>) (ADR-048).</summary>
     bool TryEquipSkillSlot(byte slotIndex, ushort skillId) => false;
 
