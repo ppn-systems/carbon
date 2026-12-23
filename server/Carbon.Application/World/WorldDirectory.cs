@@ -52,6 +52,7 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldZoneTran
     private readonly WorldDirectorySmeltingRouter _smeltingRouter;
     private readonly WorldDirectoryStorageRouter _storageRouter;
     private readonly WorldDirectoryPlayerTradeRouter _playerTradeRouter;
+    private readonly WorldDirectoryDuelRouter _duelRouter;
     private readonly WorldDirectoryBountyRouter _bountyRouter;
     private readonly WorldFastTravelRouter _fastTravelRouter;
     private readonly BountyService? _sharedBounties;
@@ -172,6 +173,7 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldZoneTran
         _smeltingRouter = new WorldDirectorySmeltingRouter(this);
         _storageRouter = new WorldDirectoryStorageRouter(this);
         _playerTradeRouter = new WorldDirectoryPlayerTradeRouter(this);
+        _duelRouter = new WorldDirectoryDuelRouter(this);
         _bountyRouter = new WorldDirectoryBountyRouter(this);
     }
 
@@ -290,6 +292,9 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldZoneTran
 
     /// <inheritdoc/>
     public IWorldPlayerTradeService PlayerTrade => _playerTradeRouter;
+
+    /// <inheritdoc/>
+    public IWorldDuelService Duels => _duelRouter;
 
     /// <inheritdoc/>
     public IWorldBountyService Bounties => _bountyRouter;
@@ -1026,6 +1031,12 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldZoneTran
 
     // A trade is between two players of one world: each request goes to the requester's world, which only finds the
     // other player there (ADR-059).
+    private sealed class WorldDirectoryDuelRouter(WorldDirectory directory) : IWorldDuelService
+    {
+        public ValueTask<WorldMutationOutcome> SubmitDuelCommandAsync(ulong connectionId, Carbon.Contracts.Entities.DuelAction action, ulong targetNetworkId) =>
+            directory.ResolveForConnection(connectionId).Duels.SubmitDuelCommandAsync(connectionId, action, targetNetworkId);
+    }
+
     private sealed class WorldDirectoryPlayerTradeRouter(WorldDirectory directory) : IWorldPlayerTradeService
     {
         public ValueTask<WorldMutationOutcome> SubmitTradeRequestAsync(ulong connectionId, ulong targetNetworkId) =>

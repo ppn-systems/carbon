@@ -1,0 +1,122 @@
+{
+  "schemaVersion": 2,
+  "structureType": 45,
+  "id": "chandelier",
+  "displayName": "Chandelier",
+  "palette": {
+    "gold": "#EAB308",
+    "dark": "#A16207",
+    "wax": "#FEF3C7",
+    "flame": "#FB923C",
+    "gem": "#E0F2FE",
+    "glow": "#FDE68A40"
+  },
+  "shapes": [
+    {
+      "kind": "ellipse",
+      "x": 16,
+      "y": 16,
+      "rx": 14,
+      "ry": 10,
+      "color": "$glow"
+    },
+    {
+      "kind": "line",
+      "x": 16,
+      "y": 2,
+      "x2": 16,
+      "y2": 14,
+      "thickness": 1.5,
+      "color": "$dark"
+    },
+    {
+      "kind": "ellipse",
+      "x": 16,
+      "y": 18,
+      "rx": 11,
+      "ry": 4,
+      "color": "$dark"
+    },
+    {
+      "kind": "ellipse",
+      "x": 16,
+      "y": 17,
+      "rx": 10,
+      "ry": 3,
+      "color": "$gold"
+    },
+    {
+      "kind": "rect",
+      "x": 4.5,
+      "y": 10,
+      "w": 3,
+      "h": 6,
+      "color": "$wax"
+    },
+    {
+      "kind": "ellipse",
+      "x": 6,
+      "y": 8,
+      "rx": 1.8,
+      "ry": 2.6,
+      "color": "$flame"
+    },
+    {
+      "kind": "rect",
+      "x": 14.5,
+      "y": 12,
+      "w": 3,
+      "h": 6,
+      "color": "$wax"
+    },
+    {
+      "kind": "ellipse",
+      "x": 16,
+      "y": 10,
+      "rx": 1.8,
+      "ry": 2.6,
+      "color": "$flame"
+    },
+    {
+      "kind": "rect",
+      "x": 24.5,
+      "y": 10,
+      "w": 3,
+      "h": 6,
+      "color": "$wax"
+    },
+    {
+      "kind": "ellipse",
+      "x": 26,
+      "y": 8,
+      "rx": 1.8,
+      "ry": 2.6,
+      "color": "$flame"
+    },
+    {
+      "kind": "ellipse",
+      "x": 9,
+      "y": 24,
+      "rx": 1.6,
+      "ry": 2.4,
+      "color": "$gem"
+    },
+    {
+      "kind": "ellipse",
+      "x": 16,
+      "y": 24,
+      "rx": 1.6,
+      "ry": 2.4,
+      "color": "$gem"
+    },
+    {
+      "kind": "ellipse",
+      "x": 23,
+      "y": 24,
+      "rx": 1.6,
+      "ry": 2.4,
+      "color": "$gem"
+    }
+  ],
+  "openShapes": []
+}

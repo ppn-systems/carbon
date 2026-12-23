@@ -9,6 +9,7 @@ using Carbon.Abstractions.Social;
 using Carbon.Abstractions.World;
 using Carbon.Application.World;
 using Carbon.Contracts.Common;
+using Carbon.Contracts.Entities;
 using Carbon.Contracts.Social;
 using Carbon.Items.Containers;
 using Carbon.Items.Enchanting;
@@ -390,6 +391,35 @@ public sealed class GuildVaultTests
 
         f.Gold(Ann).Should().Be(100L);
         (await f.SavedVaultAsync().ConfigureAwait(true)).Donated.Should().Be(0L);
+    }
+
+    [Fact]
+    public async Task Duel_AndVault_ExcludeEachOther()
+    {
+        using GuildVaultFixture f = await GuildVaultFixture.CreateAsync(duelsAtTheVault: true).ConfigureAwait(true);
+        await f.JoinWorldAsync(Ann, "Ann", 0L, Stacks(f, 2)).ConfigureAwait(true);
+        await f.JoinWorldAsync(Bob, "Bob").ConfigureAwait(true);
+        await f.FoundAsync(Ann, (Bob, "Bob")).ConfigureAwait(true);
+        (ulong ann, ulong bob) = (f.NetworkIds[Ann], f.NetworkIds[Bob]);
+
+        (Task entered, TaskCompletionSource release) = f.Vault.HoldNextCommit();
+        Task deposit = f.Start(Ann, GuildVaultAction.Deposit, bagSlot: 0);
+        await f.UntilAsync(entered).ConfigureAwait(true);
+        (await DuelAsync(f, Bob, DuelAction.Invite, ann).ConfigureAwait(true)).Should().Be(DuelResult.Busy);
+        release.SetResult();
+        await f.PumpAsync(deposit).ConfigureAwait(true);
+
+        (await DuelAsync(f, Bob, DuelAction.Invite, ann).ConfigureAwait(true)).Should().Be(DuelResult.None);
+        (await DuelAsync(f, Ann, DuelAction.Accept, bob).ConfigureAwait(true)).Should().Be(DuelResult.None);
+        (await f.SendAsync(Ann, GuildVaultAction.Deposit, bagSlot: 1).ConfigureAwait(true)).Result.Should().Be(GuildVaultResult.Unavailable);
+        f.Bag(Ann).Keys.Should().Equal(1);
+    }
+
+    private static async Task<DuelResult> DuelAsync(GuildVaultFixture f, ulong connection, DuelAction action, ulong target)
+    {
+        ValueTask<WorldMutationOutcome> submitted = f.World.Duels.SubmitDuelCommandAsync(connection, action, target);
+        f.Step(1);
+        return (DuelResult)(await submitted.ConfigureAwait(true)).Revision;
     }
 
     [Fact]

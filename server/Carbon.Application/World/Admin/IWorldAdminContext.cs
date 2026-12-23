@@ -75,6 +75,9 @@ internal interface IWorldAdminContext
 
     void QueueCombatHitLocked(Vector2 pos, ulong attackerNetId, ulong victimNetId, float damage, float remainingHp, bool isCrit, bool isKill);
 
+    /// <summary>Calls off the player's duel, restoring both fighters, before a command changes them (ADR-084).</summary>
+    void CancelDuelLocked(PlayerState state);
+
     void KillPlayerLocked(PlayerState victim, ulong killerNetId, Vector2 pos, DeathCause cause);
 
     void RespawnLocked(PlayerState target, bool teleportToSanctuary);

@@ -23,7 +23,7 @@ Both use only the flat fills and nine-slice already in the UI atlas: no new text
 
 The author's lean, for what it is worth: B, with a faint outline restored on empty slots.
 
-The prototype is [ui-audit/prototype.patch](ui-audit/prototype.patch). It holds both directions and is not for merging. `git apply docs/art/ui-audit/prototype.patch`, then start the client with `CARBON_UI_PROTO=a` or `b`.
+Direction B was chosen, with a faint outline on empty slots. Its rules are in [hud-ui.md](hud-ui.md); the prototype that drew both directions has been removed.
 
 ### Frame statistics
 

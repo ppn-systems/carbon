@@ -86,6 +86,8 @@ public sealed partial class AuthoritativeWorld
             _guildVault.DrainLocked();
             _playerTrade.DrainLocked();
             _playerTrade.TickLocked();
+            _duels.DrainLocked();
+            _duels.TickLocked();
             this.DrainNearbyLookupsLocked();
             this.DrainFeeChargesLocked();
             if (!_pendingAdminActions.IsEmpty)
@@ -248,7 +250,7 @@ public sealed partial class AuthoritativeWorld
                 }
 
                 // Auto-collect nearby stackable/bag ground loot within 32px after brief drop grace period.
-                if (!observer.IsDead)
+                if (!observer.IsDead && observer.Duel is null)
                 {
                     _lootPickup.CollectNearbyGroundLoot(observer, obsPos);
                 }
@@ -385,7 +387,11 @@ public sealed partial class AuthoritativeWorld
 
         if (state.PendingPickupLootId != 0UL)
         {
-            _ = _lootPickup.TryPickup(state, state.PendingPickupLootId, 84f * 84f);
+            if (state.Duel is null)
+            {
+                _ = _lootPickup.TryPickup(state, state.PendingPickupLootId, 84f * 84f);
+            }
+
             state.PendingPickupLootId = 0UL;
         }
     }
@@ -429,6 +435,8 @@ public sealed partial class AuthoritativeWorld
         state.LastSafeHazardTileX = int.MinValue;
         state.LastSafeHazardTileY = int.MinValue;
 
+        // ADR-084 D8: the world is not held off by a duel; it is called off, then the hazard hits in full.
+        _duels.CancelLocked(state);
         HealthComponent hp = _simulation.Entities.GetHealth(state.Entity);
         float nextHp = MathF.Max(0f, hp.Current - effect.Damage);
         _simulation.Entities.SetHealth(state.Entity, new HealthComponent(nextHp, hp.Max));
@@ -567,6 +575,7 @@ public sealed partial class AuthoritativeWorld
     {
         _outbound.Dispatch(_outboundSink);
         this.MirrorTradeRequestsInChat();
+        this.MirrorDuelInvitesInChat();
         this.DispatchLevelChanges();
         this.DispatchHomeRecalls();
         _lifecycleEvents.DrainAndDispatch(this.LifecycleObserver);
@@ -729,7 +738,6 @@ public sealed partial class AuthoritativeWorld
             return 0f;
         }
 
-        HealthComponent hp = _simulation.Entities.GetHealth(targetEntity);
         float monsterDamage = rawDamage;
         if (victim is not null)
         {
@@ -740,16 +748,19 @@ public sealed partial class AuthoritativeWorld
             if (avoided)
             {
                 // A dodged (or refused) hit deals nothing and does not count as a hit; clients show it as a miss.
-                this.QueueCombatHitLocked(defPos, attackerNetId, targetNetId, 0f, hp.Current, false, false);
+                this.QueueCombatHitLocked(defPos, attackerNetId, targetNetId, 0f, _simulation.Entities.GetHealth(targetEntity).Current, false, false);
                 return 0f;
             }
 
+            // ADR-084 D8: restore first, then the monster's hit counts in full.
+            _duels.CancelLocked(victim);
             victim.LastCombatDamageTick = _currentTick;
             victim.IsStatsDirty = true;
             _actions.WearArmor(victim, 0.5f);
             this.InterruptMealOnDamageLocked(victim);
         }
 
+        HealthComponent hp = _simulation.Entities.GetHealth(targetEntity);
         float nextHp = MathF.Max(0f, hp.Current - monsterDamage);
         bool killed = nextHp <= 0f;
 

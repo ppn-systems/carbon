@@ -94,6 +94,10 @@ internal sealed class GuildVaultWorldService
     /// <summary>Gets whether the tile is this world's guild chest (it is not an ordinary storage chest).</summary>
     public bool IsGuildChest(int tileX, int tileY) => _hasChest && (tileX, tileY) == ChestTile;
 
+    /// <summary>Gets whether a vault operation of this player is waiting for its commit. Call under the world lock.</summary>
+    public bool IsBusy(ulong connectionId) =>
+        _players.TryGetByConnection(connectionId, out PlayerState? state) && _persistence.IsHeld(state.SourceCharacter.Id);
+
     public async ValueTask PrepareAsync(GuildVaultTicket ticket)
     {
         ArgumentNullException.ThrowIfNull(ticket);
@@ -188,7 +192,8 @@ internal sealed class GuildVaultWorldService
             return GuildVaultResult.Ok;
         }
 
-        if (_isBagFrozen(ticket.ConnectionId) || _persistence.IsHeld(ticket.CharacterId))
+        // A fighter does not move things (ADR-084).
+        if (state.Duel is not null || _isBagFrozen(ticket.ConnectionId) || _persistence.IsHeld(ticket.CharacterId))
         {
             return GuildVaultResult.Unavailable;
         }

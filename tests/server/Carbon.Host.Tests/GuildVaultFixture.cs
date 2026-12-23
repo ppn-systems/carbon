@@ -36,12 +36,15 @@ internal sealed class GuildVaultFixture : IDisposable
     private readonly string _path;
     private readonly bool _ownsDatabase;
     private readonly Guid _account = Guid.NewGuid();
+    private bool _duelsAtTheVault;
 
     private GuildVaultFixture(string path, bool ownsDatabase)
     {
         _path = path;
         _ownsDatabase = ownsDatabase;
     }
+
+    public Dictionary<ulong, ulong> NetworkIds { get; } = [];
 
     public PersistenceStores Stores { get; private set; } = null!;
 
@@ -69,11 +72,13 @@ internal sealed class GuildVaultFixture : IDisposable
 
     public uint Sword => this.Economy.Items.ResolveId("wood_sword");
 
-    public static async Task<GuildVaultFixture> CreateAsync(string? path = null, Clock? time = null, Func<GuildVaultFixture, IGuildVaultWorld>? vaultWorld = null)
+    public static async Task<GuildVaultFixture> CreateAsync(string? path = null, Clock? time = null, Func<GuildVaultFixture, IGuildVaultWorld>? vaultWorld = null,
+        bool duelsAtTheVault = false)
     {
         GuildVaultFixture f = new(path ?? Path.Combine(Path.GetTempPath(), $"carbon-vault-{Guid.NewGuid():N}.db"), path is null)
         {
             Time = time ?? new Clock(),
+            _duelsAtTheVault = duelsAtTheVault,
         };
         f.Stores = PersistenceStoreFactory.Create(DatabaseProvider.Sqlite, $"Data Source={f._path}");
         await f.Stores.Migrator.MigrateAsync().ConfigureAwait(true);
@@ -96,7 +101,7 @@ internal sealed class GuildVaultFixture : IDisposable
         return f;
     }
 
-    public WorldDirectory NewDirectory() => new(WorldTemplateCatalog.LoadEmbedded(), template => new AuthoritativeWorldDependencies
+    public WorldDirectory NewDirectory() => new(this.Catalog(), template => new AuthoritativeWorldDependencies
     {
         WorldId = template.WorldId,
         WorldKind = template.WorldKind,
@@ -111,6 +116,23 @@ internal sealed class GuildVaultFixture : IDisposable
         Economy = this.Economy,
         Logger = NullLogger.Instance,
     });
+
+    // Skyhaven is a town hub, where no duel starts; the duel rule is checked with the hub marked as an ordinary world.
+    private WorldTemplateCatalog Catalog()
+    {
+        WorldTemplateCatalog embedded = WorldTemplateCatalog.LoadEmbedded();
+        if (!_duelsAtTheVault)
+        {
+            return embedded;
+        }
+
+        using Stream stream = typeof(WorldTemplateCatalog).Assembly.GetManifestResourceNames()
+            .Where(n => n.EndsWith("worlds.json", StringComparison.Ordinal))
+            .Select(typeof(WorldTemplateCatalog).Assembly.GetManifestResourceStream)
+            .Single()!;
+        using StreamReader reader = new(stream);
+        return WorldTemplateCatalog.LoadFromJson(reader.ReadToEnd().Replace("\"TownHub\"", "\"Overworld\"", StringComparison.Ordinal));
+    }
 
     public async Task<CharacterRecord> CreateCharacterAsync(Guid id, string name, long gold, params (int Slot, ItemSlot Item)[] bag)
     {
@@ -138,7 +160,9 @@ internal sealed class GuildVaultFixture : IDisposable
     /// <summary>Puts a saved character in the world and on the social roster.</summary>
     public void Enter(ulong connection, CharacterRecord record, WorldDirectory? world = null)
     {
-        (world ?? this.World).TryEnterWorld(connection, record).Status.Should().Be(OpStatus.Ok);
+        EnterWorldOutcome entered = (world ?? this.World).TryEnterWorld(connection, record);
+        entered.Status.Should().Be(OpStatus.Ok);
+        this.NetworkIds[connection] = entered.PlayerNetworkId;
         this.Social.OnPlayerEntered(connection, record.Id, record.Name, connection);
     }
 

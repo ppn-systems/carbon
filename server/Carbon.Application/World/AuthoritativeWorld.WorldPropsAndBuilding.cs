@@ -90,6 +90,13 @@ public sealed partial class AuthoritativeWorld
         }
 
         _playerTrade.FailPendingCommands();
+        _duels.FailPendingCommands();
+        lock (_gate)
+        {
+            // No more ticks: end duels so the final flush saves restored players.
+            _duels.CancelAllLocked();
+        }
+
         this.FailPendingLuckyWheelSpins();
         this.FailNearbyLookups();
         this.FailPendingAdminActions();

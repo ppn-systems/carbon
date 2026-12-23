@@ -107,6 +107,7 @@ internal static class ChatLineFormatter
             SystemNoticeKind.Unblocked => GameText.Format("chat.notice.unblocked", new TextArg("name", a0)),
             SystemNoticeKind.GuildUnavailable => GameText.Get("chat.notice.guild_unavailable"),
             SystemNoticeKind.TradeInvite => GameText.Format("chat.notice.trade_invite", new TextArg("name", a0)),
+            SystemNoticeKind.DuelInvite => GameText.Format("chat.notice.duel_invite", new TextArg("name", a0)),
             SystemNoticeKind.FriendInvite => GameText.Format("chat.notice.friend_invite", new TextArg("name", a0)),
             SystemNoticeKind.GuildInvite => GameText.Format("chat.notice.guild_invite", new TextArg("name", a0), new TextArg("guild", a1)),
             SystemNoticeKind.MessageRejected => GameText.Get("chat.notice.message_rejected"),

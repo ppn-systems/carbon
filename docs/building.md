@@ -20,5 +20,22 @@ All mutations validate server-side through `PlacementValidator` and `Constructio
 - **Architect Palette (`[B]`) & Builder's Hammer**: Placement requires carrying a `ToolCapabilities.Build` hammer matching `def.ToolTier` ([ADR-047](adr/ADR-047-builders-hammer-and-smart-architectural-tiles.md)); supports `[R]` rotation and drag-batch placement (`MapStructurePlaceBatch`, `0x1107`).
 - **Upgrades, Repairs, Uninstall ([ADR-046](adr/ADR-046-construction-upgrades.md))**: Replace-in-place wall/floor upgrades swap atomically with 75% old refund; `MapStructureRepair` (`0x1108`) repairs over ticks; `MapStructureUninstall` (`0x1109`) packs `minifiable` furniture with 100% refund.
 - **Smart Tiles & Rooms**: `SmartStructureBaker` handles 16-state autotiled walls, auto-doors (`DoorAutomationService`), and `FloorBeneath` underlays. `RoomRoleClassifier` grants bonuses for `Bedroom` (+25% sleep stamina), `Workshop` (+25% craft XP), `Kitchen` (+15% meal restore), and `Storeroom`.
+- **Decoration ([ADR-092](adr/ADR-092-home-decoration.md))**: twelve `minifiable`, rotatable furniture pieces that never collide. Each definition's `cosiness` (1–5; table, shelf and torches 1) is summed per closed room by `RoomCosinessIndex`: a second piece of the same kind counts half, later ones nothing. `cosiness.thresholds` 8 / 16 / 28 give *warm*, *cosy*, *luxurious* ([survival-needs.md](survival-needs.md)). Blueprints and pieces outside a closed room count nothing; scores are never stored or sent, and a room is rescanned only after a structure in or around it is placed or removed. The client scores its own copy of the room and shows a badge above the rest gauge, unless the walls belong to another owner. A category with more cards than the palette holds pages through them.
+
+  | Piece | Points | Size | Materials |
+  | :--- | :---: | :---: | :--- |
+  | `rug_small` | 2 | 1x1 | 3 cloth |
+  | `rug_large` | 3 | 2x2 | 6 cloth, 2 silk thread |
+  | `chair` | 1 | 1x1 | 3 wood plank |
+  | `bench` | 2 | 2x1 | 5 wood plank |
+  | `painting` | 3 | 1x1 | 2 wood plank, 3 cloth, 1 rough gem |
+  | `banner` | 2 | 1x1 | 1 wood plank, 4 cloth |
+  | `potted_plant` | 1 | 1x1 | 2 stone chunk, 3 berries |
+  | `flower_vase` | 2 | 1x1 | 3 stone chunk, 1 amber sap |
+  | `fireplace` | 4 | 1x1 | 12 stone chunk, 2 steel ingot |
+  | `chandelier` | 5 | 1x1 | 2 gold ingot, 2 pearl |
+  | `weapon_rack` | 3 | 1x1 | 4 wood plank, 1 steel ingot |
+  | `fish_tank` | 5 | 1x1 | 3 pearl, 2 iron ingot, 2 cloth |
+
 - **No-Roof & Permissions**: `MapRoofToggle` (`0x110B`) toggles open-sky tiles (`ChunkDelta` v7); `MapBuildPermissionUpdate` (`0x110A`) persists guest access.
 - **Sync**: `MapConstructionChanged` (`0x1133`) pushes stage changes and 10% progress steps to client `ConstructionMarkerBook`. Deconstruction progress is in-memory only.

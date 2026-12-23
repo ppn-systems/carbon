@@ -49,7 +49,9 @@ internal static class CreativeCatalogLayout
         float width = MathF.Round(276f * s);
         float height = MathF.Round(26f * s);
         float y = layout.Oy + MathF.Round(6f * s);
-        return new RectangleF(fullRight - width, y, width, height);
+        // The window's close button takes the header's right end.
+        float closeReserve = MathF.Round(24f * s);
+        return new RectangleF(fullRight - width - closeReserve, y, width, height);
     }
 
     internal static RectangleF GetClearSearchRect(in PlayerModalLayout layout)

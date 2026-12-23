@@ -346,7 +346,7 @@ internal sealed class TradeService : IWorldTradeService
             WorldCommandKind.GuildVaultOpen or WorldCommandKind.GuildVaultDeposit or WorldCommandKind.GuildVaultWithdraw or
             WorldCommandKind.GuildVaultDonate or
             WorldCommandKind.PlayerTradeRequest or WorldCommandKind.PlayerTradeRespond or WorldCommandKind.PlayerTradeOffer or
-            WorldCommandKind.PlayerTradeCommand => OpStatus.Invalid,
+            WorldCommandKind.PlayerTradeCommand or WorldCommandKind.DuelCommand => OpStatus.Invalid,
             _ => OpStatus.Invalid,
         };
         return new WorldMutationOutcome(status, 0);

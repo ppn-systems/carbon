@@ -74,6 +74,8 @@ The table lives in the server-only `economy.json → guild`; the client learns t
 | Withdraw | member | 5 stacks per UTC day, and only 24 hours after joining |
 
 - Leaving or being kicked ends every right at once, also with the window open.
+- A duel and the vault exclude each other: a fighter cannot move anything, and no duel starts while a vault operation is
+  still being saved.
 - A guild with items in its vault cannot be disbanded, and its last member cannot leave.
 - The daily count is read from the log, so it survives a restart, and leaving and joining again.
 - An item keeps its enhancement, durability, enchantments and affixes. **Freshness is paused in the vault**, the same

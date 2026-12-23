@@ -6,42 +6,45 @@ using System.Collections.Generic;
 using System.Numerics;
 using System.Threading;
 using System.Threading.Tasks;
-using Nalix.SDK.Transport;
 using Carbon.Combat.Statuses.Config;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
 using Carbon.Contracts.Identity;
 using Carbon.Contracts.Maps;
 using Carbon.Desktop.Abstractions.Chat;
-using Carbon.Desktop.Abstractions.Social;
 using Carbon.Desktop.Abstractions.Configuration;
+using Carbon.Desktop.Abstractions.Configuration.Synced;
 using Carbon.Desktop.Abstractions.Events;
+using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Session;
+using Carbon.Desktop.Abstractions.Social;
 using Carbon.Desktop.Abstractions.StatusEffects;
 using Carbon.Desktop.Abstractions.World;
-using Carbon.Desktop.Abstractions.World.Combat;
-using Carbon.Desktop.Abstractions.World.PlayerTrade;
-using Carbon.Desktop.Abstractions.World.Smelting;
-using Carbon.Desktop.Abstractions.World.Storage;
 using Carbon.Desktop.Abstractions.World.Bounties;
 using Carbon.Desktop.Abstractions.World.Codex;
+using Carbon.Desktop.Abstractions.World.Combat;
+using Carbon.Desktop.Abstractions.World.Duels;
+using Carbon.Desktop.Abstractions.World.PlayerTrade;
+using Carbon.Desktop.Abstractions.World.Repair;
+using Carbon.Desktop.Abstractions.World.Smelting;
+using Carbon.Desktop.Abstractions.World.Storage;
 using Carbon.Desktop.Abstractions.World.Trading;
 using Carbon.Desktop.Networking.Bounties;
 using Carbon.Desktop.Networking.Chat;
 using Carbon.Desktop.Networking.Codex;
-using Carbon.Desktop.Networking.Social;
 using Carbon.Desktop.Networking.Commerce;
 using Carbon.Desktop.Networking.Crafting;
-using Carbon.Desktop.Networking.PlayerTrade;
-using Carbon.Desktop.Networking.Smelting;
-using Carbon.Desktop.Networking.Storage;
+using Carbon.Desktop.Networking.Duels;
 using Carbon.Desktop.Networking.Player;
+using Carbon.Desktop.Networking.PlayerTrade;
 using Carbon.Desktop.Networking.Replication;
+using Carbon.Desktop.Networking.Smelting;
+using Carbon.Desktop.Networking.Social;
+using Carbon.Desktop.Networking.Storage;
 using Carbon.Desktop.Networking.World;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
-using Carbon.Progression.Characters;
 using Carbon.Items.Repair;
 using Carbon.Maps.Building;
 using Carbon.Maps.Building.Structures;
@@ -49,14 +52,13 @@ using Carbon.Maps.Data;
 using Carbon.Maps.Streaming;
 using Carbon.Prediction.Reconciliation;
 using Carbon.Prediction.Remote;
+using Carbon.Progression.Actors;
+using Carbon.Progression.Characters;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.ECS.Components;
 using Carbon.Simulation.ECS.Systems;
 using Carbon.Simulation.World;
-using Carbon.Desktop.Abstractions.Hud;
-using Carbon.Desktop.Abstractions.World.Repair;
-using Carbon.Progression.Actors;
-using Carbon.Desktop.Abstractions.Configuration.Synced;
+using Nalix.SDK.Transport;
 
 namespace Carbon.Desktop.Networking.Session;
 
@@ -102,6 +104,7 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
     private readonly BountySession _bounties;
     private readonly CodexSession _codex = new();
     private readonly PlayerTradeSession _playerTrade;
+    private readonly DuelSession _duels;
 
     private readonly ChatSession _chat;
     private readonly SocialSession _social;
@@ -206,6 +209,9 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
     public IPlayerTradeSession PlayerTrade => _playerTrade;
 
     /// <inheritdoc/>
+    public IDuelSession Duels => _duels;
+
+    /// <inheritdoc/>
     public IChatSession Chat => _chat;
 
     /// <inheritdoc/>
@@ -239,6 +245,7 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
         _death = new DeathSession(this.SendRespawnRequestAsync, id => _entityNames.Resolve(EntityKind.Monster, id, LootCurrency.None, null));
         _repair = new RepairSession(() => this.IsReady ? _connection.Tcp : null, text => { lock (_world.Gate) { _hudNotifications.Add(HudNotice.Info(text)); } });
         _playerTrade = new PlayerTradeSession(() => this.IsReady ? _connection.Tcp : null);
+        _duels = new DuelSession(() => this.IsReady ? _connection.Tcp : null);
         _furnace = new FurnaceSession(() => this.IsReady ? _connection.Tcp : null);
         _chest = new ChestSession(() => this.IsReady ? _connection.Tcp : null);
         _bounties = new BountySession(() => this.IsReady ? _connection.Tcp : null);
@@ -1329,5 +1336,6 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
 
         _chest.Close();
         _playerTrade.Reset();
+        _duels.Reset();
     }
 }

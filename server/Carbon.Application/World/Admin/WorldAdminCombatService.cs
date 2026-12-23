@@ -169,6 +169,7 @@ internal sealed class WorldAdminCombatService
             return WorldAdminOutcome.Failed(OpStatus.NotFound);
         }
 
+        _world.CancelDuelLocked(target);
         if (target.IsDead)
         {
             _world.RespawnLocked(target, teleportToSanctuary: false);
@@ -218,6 +219,7 @@ internal sealed class WorldAdminCombatService
             return WorldAdminOutcome.Failed(OpStatus.NotFound);
         }
 
+        _world.CancelDuelLocked(target);
         if (!_world.StatusEffects.Catalog.TryGetByKey(req.StringArg0.Trim(), out StatusEffectDefinition def))
         {
             return WorldAdminOutcome.Failed(OpStatus.Invalid, req.StringArg0);
@@ -244,6 +246,7 @@ internal sealed class WorldAdminCombatService
             return WorldAdminOutcome.Failed(OpStatus.NotFound);
         }
 
+        _world.CancelDuelLocked(target);
         _world.StatusEffects.Clear(target.Entity);
         target.StatusSyncedVersion = uint.MaxValue;
         target.IsPersistenceDirty = true;
@@ -258,6 +261,7 @@ internal sealed class WorldAdminCombatService
             return WorldAdminOutcome.Failed(OpStatus.NotFound);
         }
 
+        _world.CancelDuelLocked(target);
         target.IsGodMode = req.IntArg0 < 0L ? !target.IsGodMode : req.BoolArg;
         return new WorldAdminOutcome(OpStatus.Ok, target.SourceCharacter.Name, Flag: target.IsGodMode);
     }
@@ -270,6 +274,7 @@ internal sealed class WorldAdminCombatService
             return WorldAdminOutcome.Failed(OpStatus.NotFound);
         }
 
+        _world.CancelDuelLocked(target);
         bool creative = req.IntArg0 != 0L || req.BoolArg;
         _world.SetPlayerCreativeModeLocked(target, creative);
         return new WorldAdminOutcome(OpStatus.Ok, target.SourceCharacter.Name, Flag: creative);
