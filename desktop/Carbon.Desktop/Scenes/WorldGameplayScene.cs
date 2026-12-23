@@ -267,6 +267,9 @@ public sealed class WorldGameplayScene : GameScene
             {
                 _hudState.CloseAllModals();
                 _inventoryInput.ResetDragState();
+
+                // The frame ends here, so tell the server now rather than after the respawn.
+                _furnace?.Sync(_frameCount);
             }
 
             _session.Update(dt, Vector2.Zero, sprint: false);
