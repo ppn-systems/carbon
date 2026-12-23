@@ -170,7 +170,7 @@ public sealed partial class AuthoritativeWorld
             return LuckyWheelSpinReceipt.Refused(OpStatus.Forbidden, LuckyWheelError.InvalidRequest);
         }
 
-        if (_playerTrade.IsBagFrozen(connectionId))
+        if (this.IsBagLocked(connectionId))
         {
             return LuckyWheelSpinReceipt.Refused(OpStatus.Forbidden, LuckyWheelError.BagFrozen);
         }

@@ -47,7 +47,7 @@ public sealed partial class AuthoritativeWorld
             FishingTable? table = _economy?.Fishing;
             if (table is null ||
                 !_players.TryGetByConnection(connectionId, out PlayerState? state) ||
-                state.IsDead || state.Duel is not null || _playerTrade.IsBagFrozen(connectionId) ||
+                state.IsDead || this.IsBagLocked(connectionId) ||
                 !_simulation.Entities.HasTransform(state.Entity) || !_simulation.Entities.HasHealth(state.Entity))
             {
                 return OpStatus.Forbidden;
@@ -182,7 +182,7 @@ public sealed partial class AuthoritativeWorld
     private bool IsCastBrokenLocked(PlayerState state)
     {
         ref FishingLine line = ref state.Fishing;
-        if (state.IsDead || state.Duel is not null || _economy?.Fishing is null || _playerTrade.IsBagFrozen(state.Session.ConnectionId) ||
+        if (state.IsDead || _economy?.Fishing is null || this.IsBagLocked(state.Session.ConnectionId) ||
             !_simulation.Entities.HasTransform(state.Entity) || !_simulation.Entities.HasHealth(state.Entity) ||
             state.Session.SelectedHotbarSlot != line.Slot)
         {

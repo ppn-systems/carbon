@@ -36,4 +36,10 @@ public interface ISocialService
     /// <param name="page">Zero-based page index.</param>
     /// <returns>A task that completes once the directory page is sent.</returns>
     ValueTask RequestGuildDirectoryAsync(ulong connectionId, string? searchQuery, GuildDirectorySort sort, ushort page);
+
+    /// <summary>Runs a guild vault command (ADR-085) and sends the reply once its outcome is known.</summary>
+    /// <param name="connectionId">The sender's connection.</param>
+    /// <param name="request">The command as received.</param>
+    /// <returns>A task that completes when the reply is queued.</returns>
+    ValueTask GuildVaultAsync(ulong connectionId, GuildVaultRequest request);
 }
