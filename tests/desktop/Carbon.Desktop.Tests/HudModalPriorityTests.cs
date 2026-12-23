@@ -21,6 +21,7 @@ using Carbon.Desktop.VectorArt;
 using Carbon.Graphics.OpenGL.Abstractions;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Auction;
+using Carbon.Desktop.Abstractions.Mail;
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Items.Containers;
 
@@ -309,6 +310,9 @@ public sealed class HudModalPriorityTests : IDisposable
                 break;
             case HudModalKind.GuildVault:
                 state.GuildVault = new GuildVaultContents(1, 18, 0L, 0L, 10_000L, 5, new ItemSlot[54], []);
+                break;
+            case HudModalKind.Mail:
+                state.Mail = new MailContents(0, 0, [], 20L, 30L, 2, 100_000_000L);
                 break;
             case HudModalKind.Festival:
                 state.OpenFestival(1UL);

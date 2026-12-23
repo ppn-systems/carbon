@@ -3251,6 +3251,12 @@
       "id": "snowman",
       "displayName": "Snowman",
       "file": "structures/snowman.cvg.json"
+    },
+    {
+      "structureType": 58,
+      "id": "mailbox",
+      "displayName": "Mailbox",
+      "file": "structures/mailbox.cvg.json"
     }
   ],
   "uiIcons": [

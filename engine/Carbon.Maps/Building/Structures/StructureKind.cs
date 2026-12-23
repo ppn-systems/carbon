@@ -292,5 +292,10 @@ public enum StructureKind : byte
     /// <summary>
     /// Festival decoration: snowman (ADR-109).
     /// </summary>
-    Snowman = 57
+    Snowman = 57,
+
+    /// <summary>
+    /// The Skyhaven mailbox letters are sent and read at (ADR-110 D1); players cannot build it.
+    /// </summary>
+    Mailbox = 58
 }

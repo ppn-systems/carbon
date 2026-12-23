@@ -186,4 +186,13 @@ internal enum WorldCommandKind : byte
 
     /// <summary>An administrator switches the seasonal event (ADR-109 D6).</summary>
     SeasonSwitch = 122,
+
+    /// <summary>Identify a mail reader (ADR-110); mail commands run on the mail's own queue.</summary>
+    MailOpen = 123,
+
+    /// <summary>Take what a letter sends (ADR-110 D6).</summary>
+    MailSend = 124,
+
+    /// <summary>Claim the contents of a letter (ADR-110 D6).</summary>
+    MailClaim = 125,
 }

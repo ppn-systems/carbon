@@ -11,6 +11,7 @@ using Carbon.Contracts.Common;
 using Carbon.Contracts.Items;
 using Carbon.Desktop.Hud.Social;
 using Carbon.Desktop.Abstractions.Auction;
+using Carbon.Desktop.Abstractions.Mail;
 using Carbon.Desktop.Abstractions.World.Seasons;
 using Carbon.Economy.Seasons;
 using Carbon.Desktop.Abstractions.Configuration;
@@ -72,6 +73,7 @@ public sealed class WindowKeyboardContractTests : IDisposable
         [HudModalKind.GuildVault] = null,
         [HudModalKind.Tower] = null,
         [HudModalKind.Auction] = null,
+        [HudModalKind.Mail] = null,
         [HudModalKind.Festival] = null,
     };
 
@@ -443,6 +445,9 @@ public sealed class WindowKeyboardContractTests : IDisposable
                 break;
             case HudModalKind.Tower:
                 _state.OpenTower(1UL);
+                break;
+            case HudModalKind.Mail:
+                _state.Mail = new MailContents(0, 0, [], 20L, 30L, 2, 100_000_000L);
                 break;
             case HudModalKind.Festival:
                 _fake.Inner.Season.Returns(new SeasonView(SeasonKind.Christmas, 0L, null));

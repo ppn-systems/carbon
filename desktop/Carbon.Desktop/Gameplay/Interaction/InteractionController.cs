@@ -125,6 +125,7 @@ internal sealed class InteractionController(IWorldSession session)
             InteractionKind.Chest => _session.Storage.TryOpen(target.TileX, target.TileY),
             InteractionKind.GuildVault => _session.Social.Vault.TryOpen(),
             InteractionKind.Auction => _session.Auction.TryOpen(),
+            InteractionKind.Mailbox => _session.Mail.TryOpen(),
             InteractionKind.None => false,
             _ => false,
         };
@@ -243,6 +244,10 @@ internal sealed class InteractionController(IWorldSession session)
                     else if (st.Type == StructureKind.Waystone)
                     {
                         output[count++] = new InteractionCandidate(new InteractionTarget(InteractionKind.Waystone, centre, 0UL, x, y), ForgeRadius);
+                    }
+                    else if (st.Type == StructureKind.Mailbox)
+                    {
+                        output[count++] = new InteractionCandidate(new InteractionTarget(InteractionKind.Mailbox, centre, 0UL, x, y), ForgeRadius);
                     }
                     else if (st.Type == StructureKind.BountyBoard)
                     {
