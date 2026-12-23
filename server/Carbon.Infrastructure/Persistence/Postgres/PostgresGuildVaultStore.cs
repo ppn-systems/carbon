@@ -20,6 +20,9 @@ public sealed class PostgresGuildVaultStore : SqlGuildVaultStore
         _dataSource = dataSource ?? throw new ArgumentNullException(nameof(dataSource));
 
     /// <inheritdoc/>
+    protected internal override string OperationLockSql => PostgresOperationLockSql;
+
+    /// <inheritdoc/>
     protected override async Task<DbConnection> OpenAsync(CancellationToken ct) =>
         await _dataSource.OpenConnectionAsync(ct).ConfigureAwait(false);
 

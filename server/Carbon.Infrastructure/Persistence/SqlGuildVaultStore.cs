@@ -144,8 +144,8 @@ public abstract class SqlGuildVaultStore : SqlCommitStore, IGuildVaultStore
         await this.ScalarAsync(HasItemsSql, ct, ("@guild", this.IdValue(guildId))).ConfigureAwait(false) > 0L;
 
     /// <inheritdoc/>
-    public async Task<bool> IsCommittedAsync(Guid operationId, CancellationToken ct = default) =>
-        await this.ScalarAsync(CommittedSql, ct, ("@op", this.IdValue(operationId))).ConfigureAwait(false) > 0L;
+    public Task<bool> IsCommittedAsync(Guid operationId, CancellationToken ct = default) =>
+        this.IsOperationCommittedAsync(CommittedSql, operationId, ct);
 
     /// <inheritdoc/>
     public async Task CommitAsync(GuildVaultCommit commit, CancellationToken ct = default)
@@ -157,6 +157,7 @@ public abstract class SqlGuildVaultStore : SqlCommitStore, IGuildVaultStore
         DbTransaction tx = await conn.BeginTransactionAsync(ct).ConfigureAwait(false);
         await using ConfiguredAsyncDisposable txScope = tx.ConfigureAwait(false);
 
+        await this.LockOperationAsync(conn, tx, commit.OperationId, ct).ConfigureAwait(false);
         await this.WriteCharacterAsync(conn, tx, commit.Character, ct).ConfigureAwait(false);
         for (int i = 0; i < commit.Slots.Count; i++)
         {
