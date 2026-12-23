@@ -2,7 +2,7 @@
 
 > **Type:** feat
 > **Scope:** `items`, `server/world`, `desktop`
-> **Depends on:** the pull request that adds ADR-083, and 33 (both edit `desktop/Carbon.Desktop.Networking`, `desktop/Carbon.Desktop.Hud` and localization)
+> **Depends on:** ADR-083 (carbon#327) and 33 (carbon#329), both merged
 > **Declared paths:**
 > - `contracts/Carbon.Contracts.Items/**`
 > - `engine/Carbon.Primitives/Random/GameplayDomain.cs`
@@ -54,6 +54,7 @@ ADR-083 decides the feature; read it first. This prompt assigns what the ADR lea
 - Wrong result to avoid: `fishing.json` or a weight reaching a client through config sync, a packet or a shared assembly the desktop loads.
 - Extend the guard tests so they see the new fish source. Do not add fish to an exemption list.
 - No protocol version bump and no migration.
+- Prompt 40 (performance) runs in parallel and owns the existing files in `desktop/Carbon.Desktop.Rendering`, `desktop/Carbon.Desktop.VectorArt` and `server/Carbon.Application/World/Replication`. There, put fishing code in new files and limit edits to existing files to the lines that hook it in. Do this part last, and merge `master` before you start it.
 - Stay strictly inside `Declared paths`; any required edit outside them is a blocker issue, not an ad-hoc change.
 
 ## Definition of done
