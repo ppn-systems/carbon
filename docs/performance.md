@@ -48,6 +48,24 @@ Three interleaved runs of each side, range across the runs, in milliseconds. A t
 
 The 50-together rows are within noise: no gain there. 200 spread players still exceed the tick budget on this machine.
 
+### Benchmarks
+
+Two interleaved rounds of each side with `--job short`, range of the two means. Short jobs are noisy: read them as sizes,
+not as exact figures. No benchmark allocates.
+
+| Benchmark | Before | After |
+| :--- | ---: | ---: |
+| `SpatialHashGridRegionBenchmarks`, radius 1 cell | 166–250 ns | 74–87 ns |
+| `SpatialHashGridRegionBenchmarks`, radius 10 cells | 14.1–14.5 µs | 1.2–1.4 µs |
+| `WorldCollisionBenchmarks.ResolveCircle` | 1.06–1.32 µs | 0.50–0.72 µs |
+| `WorldCollisionBenchmarks.Raycast` | 2.75–3.07 µs | 2.47–2.48 µs |
+| `WorldCollisionBenchmarks.PeekTile` | 31–35 ns | 30–32 ns |
+| `WorldTickBenchmarks`, 1 player | 0.40–0.74 ms | 0.29–0.38 ms |
+| `WorldTickBenchmarks`, 50 together | 0.49–0.59 ms | 0.32–0.44 ms |
+| `WorldTickBenchmarks`, 50 spread | 44.9–50.0 ms | 19.7–24.0 ms |
+| `WorldTickBenchmarks`, 200 together | 0.96–1.71 ms | 0.45–0.51 ms |
+| `WorldTickBenchmarks`, 200 spread | 63–110 ms | 24.0–29.7 ms |
+
 ### What the tick was spent on
 
 One instrumented run of 200 spread players before the changes (95–113 ms, about 3,550 entities and 3,350 AI brains):
