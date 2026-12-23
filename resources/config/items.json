@@ -3724,6 +3724,252 @@
         "potion"
       ],
       "actionHint": "Alchemy Elixir | Resets All 9 Attributes & Refunds 100% TN"
+    },
+    {
+      "id": 371,
+      "code": "wood_rod",
+      "name": "Wood Fishing Rod",
+      "category": "tool",
+      "rarity": "common",
+      "tier": 1,
+      "requiredLevel": 1,
+      "maxStack": 1,
+      "basePrice": 12,
+      "maxDurability": 60,
+      "vendorBuyable": false,
+      "tags": [
+        "tool"
+      ],
+      "equipSlot": "Tool",
+      "baseDamage": 6.0,
+      "floraHarvestDamage": 0.0,
+      "mineralHarvestDamage": 0.0,
+      "actionHint": "Fishing Rod | Cast at water",
+      "capabilities": "Fishing"
+    },
+    {
+      "id": 372,
+      "code": "iron_rod",
+      "name": "Iron Fishing Rod",
+      "category": "tool",
+      "rarity": "uncommon",
+      "tier": 2,
+      "requiredLevel": 8,
+      "maxStack": 1,
+      "basePrice": 60,
+      "maxDurability": 150,
+      "vendorBuyable": false,
+      "tags": [
+        "tool"
+      ],
+      "equipSlot": "Tool",
+      "baseDamage": 6.0,
+      "floraHarvestDamage": 0.0,
+      "mineralHarvestDamage": 0.0,
+      "actionHint": "Fishing Rod | Shorter waits, more fish",
+      "capabilities": "Fishing"
+    },
+    {
+      "id": 373,
+      "code": "crystal_rod",
+      "name": "Crystal Fishing Rod",
+      "category": "tool",
+      "rarity": "rare",
+      "tier": 3,
+      "requiredLevel": 20,
+      "maxStack": 1,
+      "basePrice": 170,
+      "maxDurability": 220,
+      "vendorBuyable": false,
+      "tags": [
+        "tool"
+      ],
+      "equipSlot": "Tool",
+      "baseDamage": 6.0,
+      "floraHarvestDamage": 0.0,
+      "mineralHarvestDamage": 0.0,
+      "actionHint": "Fishing Rod | Shortest waits, rarest fish",
+      "capabilities": "Fishing"
+    },
+    {
+      "id": 374,
+      "code": "minnow",
+      "name": "Minnow",
+      "category": "consumable",
+      "rarity": "common",
+      "tier": 0,
+      "maxStack": 99,
+      "basePrice": 2,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "food",
+        "water"
+      ],
+      "healHealth": 5.0,
+      "actionHint": "Raw Fish | Cook it first"
+    },
+    {
+      "id": 375,
+      "code": "river_perch",
+      "name": "River Perch",
+      "category": "consumable",
+      "rarity": "common",
+      "tier": 0,
+      "maxStack": 99,
+      "basePrice": 3,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "food",
+        "water"
+      ],
+      "healHealth": 5.0,
+      "actionHint": "Raw Fish | Cook it first"
+    },
+    {
+      "id": 376,
+      "code": "mud_carp",
+      "name": "Mud Carp",
+      "category": "consumable",
+      "rarity": "common",
+      "tier": 0,
+      "maxStack": 99,
+      "basePrice": 2,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "food",
+        "water"
+      ],
+      "healHealth": 5.0,
+      "actionHint": "Raw Fish | Cook it first"
+    },
+    {
+      "id": 377,
+      "code": "silver_herring",
+      "name": "Silver Herring",
+      "category": "consumable",
+      "rarity": "common",
+      "tier": 0,
+      "maxStack": 99,
+      "basePrice": 3,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "food",
+        "water"
+      ],
+      "healHealth": 5.0,
+      "actionHint": "Raw Fish | Cook it first"
+    },
+    {
+      "id": 378,
+      "code": "moon_eel",
+      "name": "Moon Eel",
+      "category": "consumable",
+      "rarity": "uncommon",
+      "tier": 2,
+      "maxStack": 99,
+      "basePrice": 6,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "food",
+        "water"
+      ],
+      "healHealth": 5.0,
+      "actionHint": "Raw Fish | Cook it first"
+    },
+    {
+      "id": 379,
+      "code": "sun_bass",
+      "name": "Sun Bass",
+      "category": "consumable",
+      "rarity": "uncommon",
+      "tier": 2,
+      "maxStack": 99,
+      "basePrice": 6,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "food",
+        "water"
+      ],
+      "healHealth": 5.0,
+      "actionHint": "Raw Fish | Cook it first"
+    },
+    {
+      "id": 380,
+      "code": "deep_grouper",
+      "name": "Deep Grouper",
+      "category": "consumable",
+      "rarity": "rare",
+      "tier": 3,
+      "maxStack": 99,
+      "basePrice": 9,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "food",
+        "water"
+      ],
+      "healHealth": 5.0,
+      "actionHint": "Raw Fish | Cook it first"
+    },
+    {
+      "id": 381,
+      "code": "abyss_angler",
+      "name": "Abyss Angler",
+      "category": "consumable",
+      "rarity": "rare",
+      "tier": 3,
+      "maxStack": 99,
+      "basePrice": 15,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "food",
+        "water"
+      ],
+      "healHealth": 5.0,
+      "actionHint": "Raw Fish | Cook it first"
+    },
+    {
+      "id": 382,
+      "code": "grilled_fish",
+      "name": "Grilled Fish",
+      "category": "consumable",
+      "rarity": "common",
+      "tier": 1,
+      "maxStack": 50,
+      "basePrice": 6,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "food"
+      ],
+      "healHealth": 22.0,
+      "restoreStamina": 22.0,
+      "actionHint": "Food | Use: +22 HP & +22 Stamina"
+    },
+    {
+      "id": 383,
+      "code": "fish_stew",
+      "name": "Fish Stew",
+      "category": "consumable",
+      "rarity": "uncommon",
+      "tier": 2,
+      "maxStack": 20,
+      "basePrice": 16,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "food"
+      ],
+      "healHealth": 40.0,
+      "restoreStamina": 45.0,
+      "actionHint": "Hearty Food | Use: +40 HP & +45 Stamina"
     }
   ]
 }

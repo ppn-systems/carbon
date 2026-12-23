@@ -68,6 +68,12 @@ internal interface IWorldCommandTarget
     /// <summary>Consumes one attribute-reset consumable from the backpack and refunds 100% of spent Potential (ADR-081).</summary>
     OpStatus TryCharacterRespec(ulong connectionId);
 
+    /// <summary>Casts the held rod at a water tile (ADR-083).</summary>
+    OpStatus TryFishingCast(ulong connectionId, int tileX, int tileY);
+
+    /// <summary>Reels in the running cast (ADR-083).</summary>
+    OpStatus TryFishingReel(ulong connectionId);
+
     /// <summary>Gets whether the connection's player is dead and waiting to respawn (ADR-031).</summary>
     bool IsPlayerDead(ulong connectionId);
 

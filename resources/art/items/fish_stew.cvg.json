@@ -1,0 +1,295 @@
+{
+  "schemaVersion": 1,
+  "itemId": 383,
+  "id": "fish_stew",
+  "displayName": "Fish Stew",
+  "tier": 2,
+  "categoryLabel": "Food",
+  "accentColor": "#D98E32",
+  "gripX": 0.0,
+  "gripY": 0.0,
+  "restAngleDeg": 0.0,
+  "worldScale": 0.72,
+  "palette": {},
+  "heldVisible": false,
+  "shapes": [
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          -9.0,
+          -1.0
+        ],
+        [
+          9.0,
+          -1.0
+        ],
+        [
+          7.0,
+          5.4
+        ],
+        [
+          3.4,
+          8.4
+        ],
+        [
+          -3.4,
+          8.4
+        ],
+        [
+          -7.0,
+          5.4
+        ]
+      ],
+      "color": "#8B5A34",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          -8.2,
+          0
+        ],
+        [
+          -5.4,
+          0
+        ],
+        [
+          -4.0,
+          6.8
+        ],
+        [
+          -6.4,
+          5.0
+        ]
+      ],
+      "color": "#CB9A74"
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          5.4,
+          0
+        ],
+        [
+          8.2,
+          0
+        ],
+        [
+          6.6,
+          4.8
+        ],
+        [
+          3.2,
+          7.6
+        ],
+        [
+          4.6,
+          5.0
+        ]
+      ],
+      "color": "#4C321D"
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          -9.0,
+          -1.0
+        ],
+        [
+          -6.4,
+          -3.6
+        ],
+        [
+          0,
+          -4.6
+        ],
+        [
+          6.4,
+          -3.6
+        ],
+        [
+          9.0,
+          -1.0
+        ],
+        [
+          6.4,
+          1.2
+        ],
+        [
+          0,
+          2.0
+        ],
+        [
+          -6.4,
+          1.2
+        ]
+      ],
+      "color": "#D98E32",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          -5.6,
+          -1.6
+        ],
+        [
+          -2.2,
+          -3.0
+        ],
+        [
+          1.0,
+          -1.8
+        ],
+        [
+          -2.4,
+          -0.4
+        ]
+      ],
+      "color": "#F1E9D6",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          1.0,
+          -1.8
+        ],
+        [
+          3.6,
+          -3.2
+        ],
+        [
+          3.4,
+          -0.4
+        ]
+      ],
+      "color": "#94A3B8",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          3.7,
+          -0.8
+        ],
+        [
+          4.03,
+          -1.57
+        ],
+        [
+          4.8,
+          -1.9
+        ],
+        [
+          5.57,
+          -1.57
+        ],
+        [
+          5.9,
+          -0.8
+        ],
+        [
+          5.57,
+          -0.03
+        ],
+        [
+          4.8,
+          0.3
+        ],
+        [
+          4.03,
+          -0.03
+        ]
+      ],
+      "color": "#65A30D"
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          -1.9,
+          0.6
+        ],
+        [
+          -1.63,
+          -0.03
+        ],
+        [
+          -1.0,
+          -0.3
+        ],
+        [
+          -0.37,
+          -0.03
+        ],
+        [
+          -0.1,
+          0.6
+        ],
+        [
+          -0.37,
+          1.23
+        ],
+        [
+          -1.0,
+          1.5
+        ],
+        [
+          -1.63,
+          1.23
+        ]
+      ],
+      "color": "#DC2626"
+    },
+    {
+      "kind": "line",
+      "bone": "root",
+      "facing": "any",
+      "x": -3.0,
+      "y": -5.6,
+      "x2": -2.0,
+      "y2": -8.4,
+      "thickness": 0.8,
+      "color": "#E2E8F0"
+    },
+    {
+      "kind": "line",
+      "bone": "root",
+      "facing": "any",
+      "x": 2.4,
+      "y": -5.8,
+      "x2": 3.4,
+      "y2": -8.8,
+      "thickness": 0.8,
+      "color": "#E2E8F0"
+    }
+  ]
+}

@@ -3,6 +3,7 @@
 using System;
 using Carbon.Abstractions.World.Snapshots;
 using Carbon.Contracts.Common;
+using Carbon.Contracts.Items;
 
 namespace Carbon.Abstractions.World.Sinks;
 
@@ -38,4 +39,7 @@ public interface IPlayerStateSink
     /// Sends the owner's swim state and oxygen (ADR-032 D12), only when they change.
     /// </summary>
     void SendPlayerOxygen(ulong connectionId, in PlayerOxygenSnapshot oxygen);
+
+    /// <summary>Tells a player the state of their own cast (ADR-083); <paramref name="itemId"/> is set only for a caught fish.</summary>
+    void SendFishingStatus(ulong connectionId, FishingPhase phase, int tileX, int tileY, uint itemId);
 }

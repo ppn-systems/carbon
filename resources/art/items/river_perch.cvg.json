@@ -1,0 +1,306 @@
+{
+  "schemaVersion": 1,
+  "itemId": 375,
+  "id": "river_perch",
+  "displayName": "River Perch",
+  "tier": 0,
+  "categoryLabel": "Fish",
+  "accentColor": "#84A547",
+  "gripX": 0.0,
+  "gripY": 0.0,
+  "restAngleDeg": 0.0,
+  "worldScale": 0.72,
+  "palette": {},
+  "heldVisible": false,
+  "shapes": [
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          4.8,
+          0
+        ],
+        [
+          9.4,
+          -4.18
+        ],
+        [
+          8.2,
+          0
+        ]
+      ],
+      "color": "#D97706",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          4.8,
+          0
+        ],
+        [
+          8.2,
+          0
+        ],
+        [
+          9.4,
+          4.18
+        ]
+      ],
+      "color": "#9D5604",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          -4.4,
+          -3.74
+        ],
+        [
+          -0.6,
+          -6.8
+        ],
+        [
+          2.0,
+          -3.3
+        ]
+      ],
+      "color": "#D97706",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          -9.2,
+          0
+        ],
+        [
+          -7.6,
+          -2.73
+        ],
+        [
+          -4.2,
+          -4.4
+        ],
+        [
+          0.2,
+          -4.18
+        ],
+        [
+          3.6,
+          -2.64
+        ],
+        [
+          5.6,
+          -0.97
+        ],
+        [
+          5.6,
+          0.97
+        ],
+        [
+          3.6,
+          2.64
+        ],
+        [
+          0.2,
+          4.18
+        ],
+        [
+          -4.2,
+          4.4
+        ],
+        [
+          -7.6,
+          2.73
+        ]
+      ],
+      "color": "#84A547",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          -7.8,
+          -1.32
+        ],
+        [
+          -4.6,
+          -3.43
+        ],
+        [
+          0,
+          -3.26
+        ],
+        [
+          3.2,
+          -1.94
+        ],
+        [
+          -3.0,
+          -1.58
+        ]
+      ],
+      "color": "#B3CB87"
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          -7.0,
+          1.76
+        ],
+        [
+          -3.0,
+          1.98
+        ],
+        [
+          3.4,
+          1.32
+        ],
+        [
+          0,
+          3.26
+        ],
+        [
+          -4.4,
+          3.43
+        ]
+      ],
+      "color": "#4B5E28"
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          -3.6,
+          0.4
+        ],
+        [
+          -0.4,
+          0.2
+        ],
+        [
+          -1.6,
+          2.73
+        ]
+      ],
+      "color": "#D97706"
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          -7.4,
+          -0.97
+        ],
+        [
+          -7.1,
+          -1.67
+        ],
+        [
+          -6.4,
+          -1.97
+        ],
+        [
+          -5.7,
+          -1.67
+        ],
+        [
+          -5.4,
+          -0.97
+        ],
+        [
+          -5.7,
+          -0.27
+        ],
+        [
+          -6.4,
+          0.03
+        ],
+        [
+          -7.1,
+          -0.27
+        ]
+      ],
+      "color": "#FFFFFF",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          -7.05,
+          -0.97
+        ],
+        [
+          -6.92,
+          -1.28
+        ],
+        [
+          -6.6,
+          -1.42
+        ],
+        [
+          -6.28,
+          -1.28
+        ],
+        [
+          -6.15,
+          -0.97
+        ],
+        [
+          -6.28,
+          -0.65
+        ],
+        [
+          -6.6,
+          -0.52
+        ],
+        [
+          -6.92,
+          -0.65
+        ]
+      ],
+      "color": "#0F172A"
+    },
+    {
+      "kind": "line",
+      "bone": "root",
+      "facing": "any",
+      "x": -4.6,
+      "y": -2.4200000000000004,
+      "x2": -4.2,
+      "y2": 2.2,
+      "thickness": 0.45,
+      "color": "#3D4C21"
+    }
+  ]
+}

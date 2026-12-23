@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Contracts.Items;
 using System;
 using System.IO;
 using System.Threading.Tasks;
@@ -216,6 +217,8 @@ public sealed class WorldLockSplittingTests(ITestOutputHelper output)
 
         public void SendPlayerStatsSync(ulong connectionId, in PlayerStatsSnapshot snapshot, ReadOnlySpan<CooldownEntry> cooldowns = default) =>
             this.ProbeWorldLockReleased();
+
+        public void SendFishingStatus(ulong connectionId, FishingPhase phase, int tileX, int tileY, uint itemId) => this.ProbeWorldLockReleased();
 
         public void SendStaminaStatus(ulong connectionId, bool exhausted, uint refusalCount) => this.ProbeWorldLockReleased();
 
