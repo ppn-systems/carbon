@@ -12,6 +12,12 @@ internal interface IProjectileHitHandler
     void OnMonsterHit(in ProjectileState projectile, Entity monster, Vector2 segmentStart, Vector2 shotDirection);
 
     /// <summary>
+    /// For a player's projectile: when the owner is in a duel, <paramref name="duelist"/> is set and only the opponent can
+    /// be hit (ADR-084). Returns <see langword="true"/> when the projectile is consumed.
+    /// </summary>
+    bool TryHitOpponent(in ProjectileState projectile, Vector2 segmentStart, Vector2 segmentEnd, out bool duelist);
+
+    /// <summary>
     /// Tests a monster projectile's swept segment against players and applies damage to the first one hit.
     /// Returns <see langword="true"/> when a player was hit (the projectile is consumed).
     /// </summary>

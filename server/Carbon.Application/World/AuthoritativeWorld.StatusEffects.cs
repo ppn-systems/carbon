@@ -39,6 +39,13 @@ public sealed partial class AuthoritativeWorld
                     continue;
                 }
 
+                if (state.Duel is { } fighter)
+                {
+                    this.SettleDuelPulseLocked(state, fighter, in pulse);
+                    state.IsStatsDirty = true;
+                    continue;
+                }
+
                 ulong victimNetId = state.Session.PlayerNetworkId;
                 ulong attackerNetId = _simulation.TryGetNetworkIdentity(pulse.Caster, out NetworkIdentity caster) ? caster.NetworkId : victimNetId;
                 HealthComponent hp = _simulation.Entities.GetHealth(state.Entity);

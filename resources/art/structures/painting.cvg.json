@@ -1,0 +1,85 @@
+{
+  "schemaVersion": 2,
+  "structureType": 40,
+  "id": "painting",
+  "displayName": "Painting",
+  "palette": {
+    "frame": "#B45309",
+    "gold": "#FBBF24",
+    "sky": "#7DD3FC",
+    "hill": "#4D7C0F",
+    "sun": "#FDE047",
+    "dark": "#451A03"
+  },
+  "shapes": [
+    {
+      "kind": "rect",
+      "x": 4,
+      "y": 6,
+      "w": 24,
+      "h": 19,
+      "color": "$frame",
+      "outlineColor": "$dark",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "rect",
+      "x": 7,
+      "y": 9,
+      "w": 18,
+      "h": 13,
+      "color": "$sky"
+    },
+    {
+      "kind": "ellipse",
+      "x": 20,
+      "y": 13,
+      "rx": 2.5,
+      "ry": 2.5,
+      "color": "$sun"
+    },
+    {
+      "kind": "ellipse",
+      "x": 12,
+      "y": 22,
+      "rx": 6,
+      "ry": 5,
+      "color": "$hill"
+    },
+    {
+      "kind": "ellipse",
+      "x": 20,
+      "y": 23,
+      "rx": 6,
+      "ry": 4,
+      "color": "$hill"
+    },
+    {
+      "kind": "rect",
+      "x": 7,
+      "y": 22,
+      "w": 18,
+      "h": 2,
+      "color": "$frame"
+    },
+    {
+      "kind": "line",
+      "x": 16,
+      "y": 2,
+      "x2": 9,
+      "y2": 6,
+      "thickness": 1.0,
+      "color": "$dark"
+    },
+    {
+      "kind": "line",
+      "x": 16,
+      "y": 2,
+      "x2": 23,
+      "y2": 6,
+      "thickness": 1.0,
+      "color": "$dark"
+    }
+  ],
+  "openShapes": []
+}

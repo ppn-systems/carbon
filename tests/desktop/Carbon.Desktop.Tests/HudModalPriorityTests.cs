@@ -128,7 +128,7 @@ public sealed class HudModalPriorityTests : IDisposable
     }
 
     [Fact]
-    public void CloseButtonAndContains_SettingsOrPlayerAlone_HaveNoCloseButtonButContainPoints()
+    public void CloseButtonAndContains_SettingsAndInventory_OnlyTheInventoryHasAWindowCloseButton()
     {
         foreach (HudModalKind kind in new[] { HudModalKind.Settings, HudModalKind.Player })
         {
@@ -142,7 +142,7 @@ public sealed class HudModalPriorityTests : IDisposable
                 anyInside |= hud.Input.IsPointInActiveModal(point, Width, Height);
             }
 
-            anyClose.Should().BeFalse($"{kind} closes through its own chrome, not the shared close hit-test");
+            anyClose.Should().Be(kind == HudModalKind.Player, $"the inventory has the shared frame's close button, settings pages close through their own ({kind})");
             anyInside.Should().BeTrue($"{kind} covers part of the screen");
         }
     }

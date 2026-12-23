@@ -22,6 +22,7 @@ using Carbon.Desktop.Gameplay.Input;
 using Carbon.Desktop.Gameplay.Interaction;
 using Carbon.Desktop.Gameplay.Audio;
 using Carbon.Desktop.Gameplay.Repair;
+using Carbon.Desktop.Gameplay.Duels;
 using Carbon.Desktop.Gameplay.PlayerTrade;
 using Carbon.Desktop.Gameplay.Treasure;
 using Carbon.Desktop.Ui.Skin;
@@ -84,6 +85,7 @@ public sealed class WorldGameplayScene : GameScene
     private BountyBoardInteraction? _bountyBoard;
     private PlayerTradeInteraction? _playerTrade;
     private readonly TreasureInteraction _treasure = new();
+    private DuelInteraction? _duels;
     private RepairInteraction? _repair;
     private IWorldSceneCapture? _worldCapture;
     private GameplayHotkeyRouter? _hotkeys;
@@ -163,6 +165,7 @@ public sealed class WorldGameplayScene : GameScene
         {
             _playerTrade.SfxCue += _sound.OnPlayerTradeCue;
         }
+        _duels = new DuelInteraction(_session, _hudRenderer, _options);
         _worldCapture = _flow.Capture?.CreateWorldCapture(_session, _hudRenderer, _options);
         _trade = new TradeInteraction(_session, _hudRenderer, _options, this.IsTraderNpc, this.OpenForgeWindow, () => _repair.Open(RepairVenue.Blacksmith));
         _hotkeys = new GameplayHotkeyRouter(_session, _hudRenderer, _hudState, _inventoryInput, _repair, this.ToggleForgeStationModal);
@@ -251,6 +254,7 @@ public sealed class WorldGameplayScene : GameScene
 
         _cameraRig.Resize(context.WindowWidth, context.WindowHeight);
         DesktopInputFrame input = DesktopInputController.Poll(context.Input, _hudRenderer.Settings.SkillKeybinds);
+        _hudState.PointerDown = input.LeftMouseDown;
         if (_worldCapture is not null)
         {
             input = _worldCapture.PinInput(in input);
@@ -297,6 +301,7 @@ public sealed class WorldGameplayScene : GameScene
         {
             _playerTrade?.Sync(_frameCount);
             _hudState.TreasureConfirmingGiveUp = _treasure.IsConfirmingGiveUp(_hudState.FrameTime);
+            _duels?.Sync(_frameCount);
         }
 
         _repair?.Update((float)dt, _frameCount);
@@ -429,7 +434,9 @@ public sealed class WorldGameplayScene : GameScene
         {
             _modalRouter.HandleSocialModalInput(in input, context.WindowWidth, context.WindowHeight, (float)dt);
         }
-        else if (!_hudState.Chat.IsTyping && !chatUsedClick && (_hudState.IsSingleplayer || _playerTrade?.HandleHudClick(in input, context.WindowWidth, context.WindowHeight) != true) &&
+        else if (!_hudState.Chat.IsTyping && !chatUsedClick && (_hudState.IsSingleplayer ||
+            (_duels?.HandleHudClick(in input, context.WindowWidth, context.WindowHeight) != true &&
+            _playerTrade?.HandleHudClick(in input, context.WindowWidth, context.WindowHeight) != true)) &&
             !this.HandleTreasureClick(in input, context.WindowWidth, context.WindowHeight))
         {
             _worldInput!.Handle(in input, _mouseWorldPosition, context.WindowWidth, context.WindowHeight);
@@ -532,6 +539,7 @@ public sealed class WorldGameplayScene : GameScene
         _worldRenderer.QualityChoice = _hudRenderer.Settings.GraphicsQuality; // cosmetic only (ADR-041)
         _worldRenderer.PixelArtMode = _hudRenderer.Settings.PixelArtMode; // cosmetic only (ADR-051)
         _worldRenderer.PixelScaleChoice = _hudRenderer.Settings.PixelScaleChoice;
+        _worldRenderer.DuelRing = _hudState.Duel is { Phase: DuelPhase.Countdown or DuelPhase.Fighting } ring ? (ring.Center, ring.Radius) : null;
         _worldRenderer.Render(
             _session,
             _cameraRig,
@@ -580,7 +588,8 @@ public sealed class WorldGameplayScene : GameScene
         {
             bool interactionsWaiting =
                 _trade?.IsCaptureWaiting(_frameCount) == true || _repair?.IsCaptureWaiting(_frameCount) == true ||
-                _furnace?.IsCaptureWaiting(_frameCount) == true || _playerTrade?.IsCaptureWaiting(_frameCount) == true;
+                _furnace?.IsCaptureWaiting(_frameCount) == true || _playerTrade?.IsCaptureWaiting(_frameCount) == true ||
+                _duels?.IsCaptureWaiting(_frameCount) == true;
             _worldCapture.AfterFrame(
                 context,
                 _frameCount,
@@ -808,7 +817,7 @@ public sealed class WorldGameplayScene : GameScene
             _hudRenderer.HandleChatTypingKeys(_session.Chat, input.ChatUpPressed, input.ChatDownPressed, input.ChatTabPressed, input.ShiftHeld);
             if (input.ConfirmPressed)
             {
-                _hudRenderer.SubmitChat(_session.Chat, _session.LocalPlayerDiamonds, _hudState.IsSingleplayer ? null : _session.Social);
+                _hudRenderer.SubmitChat(_session.Chat, _session.LocalPlayerDiamonds, _hudState.IsSingleplayer ? null : _session.Social, _hudState.IsSingleplayer || _duels is null ? null : _duels.InviteByName);
             }
             else if (input.BackspacePressed)
             {

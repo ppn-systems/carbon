@@ -180,11 +180,12 @@ internal sealed class CharacterPersistenceService
             Potential = state.Potential,
             PositionX = pos.X,
             PositionY = pos.Y,
-            CurrentHealth = health.Current,
+            // ADR-084 D5: a duel's state is never saved, only the values from before it.
+            CurrentHealth = state.Duel?.Health ?? health.Current,
             MaxHealth = health.Max,
-            CurrentMana = state.CurrentMana,
+            CurrentMana = state.Duel?.Mana ?? state.CurrentMana,
             MaxMana = state.Stats.MaxMana,
-            CurrentStamina = state.CurrentStamina,
+            CurrentStamina = state.Duel?.Stamina ?? state.CurrentStamina,
             MaxStamina = state.Stats.MaxStamina,
             SelectedHotbarSlot = state.Session.SelectedHotbarSlot,
             InventoryBlob = blob,
@@ -199,7 +200,7 @@ internal sealed class CharacterPersistenceService
             NeedsMalnutrition = needs.Malnutrition,
             NeedsPoisonSeconds = needs.PoisonRemainingSeconds,
             NeedsRest = needs.Rest,
-            StatusEffects = _statusEffects.Serialize(state.Entity),
+            StatusEffects = state.Duel is { } fighter ? _statusEffects.Serialize(fighter.Effects) : _statusEffects.Serialize(state.Entity),
             LastOnlineUtcMs = now.ToUnixTimeMilliseconds(),
         };
     }

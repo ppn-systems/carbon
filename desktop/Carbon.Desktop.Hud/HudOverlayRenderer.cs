@@ -18,6 +18,7 @@ using Carbon.Desktop.Hud.Character;
 using Carbon.Desktop.Hud.Chat;
 using Carbon.Desktop.Hud.Clock;
 using Carbon.Desktop.Hud.Crafting;
+using Carbon.Desktop.Hud.Duels;
 using Carbon.Desktop.Hud.Inventory;
 using Carbon.Desktop.Hud.Minimap;
 using Carbon.Desktop.Hud.Minimap.WorldMap;
@@ -215,6 +216,10 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
 
     /// <inheritdoc/>
     bool IInventoryInputHud.IsPointInActiveModal(Vector2 mousePos, int viewportWidth, int viewportHeight) =>
+        // The inventory's close button counts as outside its window, so inventory input closes the window from it as
+        // from any click outside. Not while an item is carried: a click outside drops that item.
+        !(_state.CarriedInventorySlot < 0 && _state.ActivePlayerTab == PlayerModalTab.Inventory &&
+            this.Input.TryHitTestModalCloseButton(mousePos, viewportWidth, viewportHeight)) &&
         this.Input.IsPointInActiveModal(mousePos, viewportWidth, viewportHeight);
 
     /// <inheritdoc/>
@@ -307,7 +312,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
     }
 
     /// <summary>
-    /// Gets the player target frame icons the local player can use on <paramref name="targetName"/> (ADR-060): Trade and
+    /// Gets the player target frame icons the local player can use on <paramref name="targetName"/> (ADR-060): Trade, Duel and
     /// Whisper always, Add friend when not a friend yet, Invite to guild when the local rank may invite and the target is
     /// in no guild.
     /// </summary>
@@ -318,7 +323,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
     internal static int PlayerTargetActions(SocialSnapshot snapshot, string targetName, string targetTag)
     {
         ArgumentNullException.ThrowIfNull(snapshot);
-        int mask = 0b0011;
+        int mask = 0b1_0011;
         if (targetName.Length > 0 && !snapshot.IsFriend(targetName))
         {
             mask |= 0b0100;
@@ -342,7 +347,9 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
     /// <param name="session">Chat session.</param>
     /// <param name="diamonds">The player's diamond balance (for the World fee).</param>
     /// <param name="social">Friends and guilds, for <c>/friend</c>, <c>/gcreate</c> and the other social commands (ADR-060).</param>
-    public void SubmitChat(IChatSession session, long diamonds, ISocialSession? social = null) => _chat.Submit(session, diamonds, social);
+    /// <param name="duel">Challenges the named player, for <c>/duel</c> (ADR-084).</param>
+    public void SubmitChat(IChatSession session, long diamonds, ISocialSession? social = null, Action<string>? duel = null) =>
+        _chat.Submit(session, diamonds, social, duel);
 
     /// <summary>Processes Up/Down history &amp; autocomplete selection plus Tab completion while typing (ADR-065).</summary>
     public void HandleChatTypingKeys(IChatSession session, bool upPressed, bool downPressed, bool tabPressed, bool shiftHeld) =>
@@ -416,10 +423,13 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
     /// <summary>Opens the details of <paramref name="effectId"/> (screenshot previews).</summary>
     public void OpenStatusEffectDetails(ushort effectId) => _statusStrip.Open(effectId);
 
+    // The duel notice sits under the trade request when both show.
+    private float DuelNoticeTop => _state.TradeInvite is not null ? PlayerTradeInviteWidget.ColumnInset : 0f;
+
     // ADR-059: while a trade request shows, its notice takes the slot above the minimap and the column moves down.
     private void ApplyColumnInset()
     {
-        float inset = _state.TradeInvite is not null ? PlayerTradeInviteWidget.ColumnInset : 0f;
+        float inset = this.DuelNoticeTop + (_state.Duel is not null ? DuelWidget.ColumnInset : 0f);
         _minimap.ColumnInset = inset;
         _clock.ColumnInset = inset;
         _statusStrip.ColumnInset = inset;
@@ -655,6 +665,13 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
                 }
 
                 break;
+            case HudElement.DuelNotice:
+                if (!_state.IsSingleplayer && _state.Duel is { } duelSkin)
+                {
+                    DuelWidget.DrawSkin(spriteBatch, _resources.UiSkin, f.ViewportWidth, this.DuelNoticeTop, duelSkin, f.BackgroundMouse);
+                }
+
+                break;
             case HudElement.TradeInvite:
                 if (!_state.IsSingleplayer && _state.TradeInvite is not null)
                 {
@@ -758,6 +775,13 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
                 }
 
                 break;
+            case HudElement.DuelNotice:
+                if (!_state.IsSingleplayer && _state.Duel is { } duelGeometry)
+                {
+                    DuelWidget.DrawGeometry(_resources.GeometryBatch, f.ViewportWidth, this.DuelNoticeTop, duelGeometry, _state.FrameTime);
+                }
+
+                break;
             case HudElement.TradeInvite:
                 if (!_state.IsSingleplayer && _state.TradeInvite is PlayerTradeInviteView inviteGeometry)
                 {
@@ -844,6 +868,13 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
                 if (!_state.IsSingleplayer)
                 {
                     PlayerTargetWidget.DrawText(spriteBatch, _resources.UiSkin, f.Fonts.Ui, _playerTargets.AsSpan(0, _playerTargetCount), f.BackgroundMouse, _state.PlayerTargetActions, f.World.Progression?.Current, this.Settings.ShowRealmTitles);
+                }
+
+                break;
+            case HudElement.DuelNotice:
+                if (!_state.IsSingleplayer && _state.Duel is { } duelText)
+                {
+                    DuelWidget.DrawText(spriteBatch, _resources.UiSkin, f.Fonts.Ui, f.ViewportWidth, f.ViewportHeight, this.DuelNoticeTop, duelText, _state.FrameTime, f.BackgroundMouse);
                 }
 
                 break;

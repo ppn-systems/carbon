@@ -31,4 +31,7 @@ public enum PlayerTradeGlyph : byte
 
     /// <summary>An open padlock: unlocked.</summary>
     Unlock = 8,
+
+    /// <summary>Two crossed swords: duel (ADR-084).</summary>
+    Duel = 9,
 }

@@ -135,6 +135,10 @@ internal sealed class StatusRecordingSink : IWorldOutboundSink
     {
     }
 
+    public void SendDuelStatus(ulong connectionId, in DuelStatusSnapshot status)
+    {
+    }
+
     public void SendPlayerTradeStatus(ulong connectionId, in PlayerTradeStatusSnapshot status)
     {
     }

@@ -40,6 +40,9 @@ public static class EntityOpCode
     /// <summary>Client request to consume one attribute-reset elixir from the backpack and refund 100% of spent Potential (ADR-081).</summary>
     public const ushort CharacterRespecRequest = 0x120A;
 
+    /// <summary>Client request to invite to, answer or forfeit a duel (ADR-084).</summary>
+    public const ushort DuelCommand = 0x120B;
+
     // ── S2C: Server → Client push (0x1230–0x12FF) ───────────────────────────
 
     /// <summary>Notifies a client that an entity entered its Area of Interest.</summary>
@@ -80,4 +83,7 @@ public static class EntityOpCode
 
     /// <summary>Unilateral push of the local player's stamina exhaustion and refusal count (ADR-033).</summary>
     public const ushort StaminaStatusSync = 0x123C;
+
+    /// <summary>Tells a player where their duel stands (ADR-084).</summary>
+    public const ushort DuelStatus = 0x123D;
 }

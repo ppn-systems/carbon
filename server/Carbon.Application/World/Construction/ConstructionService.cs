@@ -1,7 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using System.Buffers.Binary;
 using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Abstractions.World;
@@ -454,13 +453,7 @@ internal sealed class ConstructionService
             ? delta.Revision
             : 0U;
 
-    internal static ulong OwnerIdOf(Guid characterId)
-    {
-        Span<byte> bytes = stackalloc byte[16];
-        _ = characterId.TryWriteBytes(bytes);
-        ulong id = BinaryPrimitives.ReadUInt64LittleEndian(bytes) ^ BinaryPrimitives.ReadUInt64LittleEndian(bytes[8..]);
-        return StructureOwners.ToPlayerOwnerId(id);
-    }
+    internal static ulong OwnerIdOf(Guid characterId) => StructureOwners.OwnerIdOf(characterId);
 
     /// <summary>
     /// A paused job resumes on its own: the builder walked away, still lacks materials, lacks a tool, or someone

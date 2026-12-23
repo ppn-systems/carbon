@@ -59,6 +59,7 @@ internal sealed class VitalsClusterWidget
         float staGhost = display?.StaminaGhost ?? staRatio;
         DrawMeterGeometry(batch, in r.Stamina, staRatio, staGhost, world.LocalPlayerStaminaExhausted ? UiPalette.StaminaExhaustedFill : UiPalette.StaminaFill);
         DrawStaminaCues(batch, in r.Stamina, world.LocalPlayerStaminaExhausted, world.LocalPlayerStaminaFlash);
+        CosinessBadge.DrawGeometry(batch, world.LocalPlayerCosinessLevel, in r.Rest);
 
         if (world.IsLocalPlayerCreative)
         {
@@ -122,6 +123,8 @@ internal sealed class VitalsClusterWidget
         {
             NineSliceUiSkin.DrawCenteredText(spriteBatch, captionFont, GameText.Get("stamina.exhausted"), r.Stamina, UiPalette.TextPrimary, black, 1f);
         }
+
+        CosinessBadge.DrawText(spriteBatch, captionFont, world.LocalPlayerCosinessLevel, in r.Rest);
 
         if (world.IsLocalPlayerCreative)
         {

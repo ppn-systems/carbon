@@ -50,6 +50,9 @@ internal enum HudElement : byte
     /// <summary>The trade request notice on the minimap column (ADR-059).</summary>
     TradeInvite,
 
+    /// <summary>The duel notice and countdown (ADR-084).</summary>
+    DuelNotice,
+
     /// <summary>The chat panel at the bottom-left (ADR-058).</summary>
     Chat,
 

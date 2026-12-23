@@ -70,7 +70,9 @@ internal sealed class ProjectileService
         string? procEffectKey = null,
         float procChance = 0f,
         byte procLevel = 1,
-        bool isWeaponShot = false)
+        bool isWeaponShot = false,
+        uint duelId = 0U,
+        Carbon.Progression.Characters.DamageKind damageKind = Carbon.Progression.Characters.DamageKind.Physical)
     {
         ulong netId = _allocateNetworkId();
         Entity proj = _simulation.SpawnNetworkEntity(netId, origin, 4f);
@@ -90,7 +92,9 @@ internal sealed class ProjectileService
             procEffectKey,
             procChance,
             procLevel,
-            isWeaponShot);
+            isWeaponShot,
+            duelId,
+            damageKind);
         return proj;
     }
 
@@ -139,7 +143,13 @@ internal sealed class ProjectileService
             bool hitEntity = false;
             Vector2 shotDir = meta.Velocity.LengthSquared() > 1e-4f ? Vector2.Normalize(meta.Velocity) : Vector2.UnitX;
 
+            bool duelist = false;
             if (meta.FromPlayer)
+            {
+                hitEntity = _hits.TryHitOpponent(in meta, startPos, currentPos, out duelist);
+            }
+
+            if (meta.FromPlayer && !duelist)
             {
                 Vector2 mid = (startPos + currentPos) * 0.5f;
                 _simulation.OverlapCircle(mid, (dist * 0.5f) + 20f, _overlapScratch, out int candidateCount, _monsterLayer);
@@ -172,7 +182,7 @@ internal sealed class ProjectileService
                     _hits.OnMonsterHit(in meta, closestMob, startPos, shotDir);
                 }
             }
-            else
+            else if (!meta.FromPlayer)
             {
                 hitEntity = _hits.TryHitPlayer(in meta, startPos, currentPos);
             }

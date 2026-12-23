@@ -95,6 +95,8 @@ public sealed partial class AuthoritativeWorld
             return;
         }
 
+        // ADR-084: a death that is not the duel's (an admin command) calls the duel off and restores first.
+        _duels.CancelLocked(victim);
         victim.IsDead = true;
         HealthComponent hp = _simulation.Entities.GetHealth(victim.Entity);
         _simulation.Entities.SetHealth(victim.Entity, new HealthComponent(0f, hp.Max));
