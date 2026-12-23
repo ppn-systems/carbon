@@ -28,6 +28,13 @@ namespace Carbon.Host.Tests;
 /// <summary>The wandering trader through the real world (ADR-089).</summary>
 public sealed partial class TraderWorldTests
 {
+    [Theory]
+    [InlineData("wanderer", Carbon.Contracts.Items.TraderKind.None)]
+    [InlineData("general", Carbon.Contracts.Items.TraderKind.General)]
+    [InlineData("modded_fishmonger", Carbon.Contracts.Items.TraderKind.General)]
+    public void KindOf_OnlyTheWandererHasNoKind(string profileId, Carbon.Contracts.Items.TraderKind expected) =>
+        TradeService.KindOf(profileId).Should().Be(expected);
+
     private const int Window = 2 * 60 * 60;
 
     // Long enough for the once-a-second update to resolve every village site in notice range, four at a time.

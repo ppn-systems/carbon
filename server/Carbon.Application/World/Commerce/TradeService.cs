@@ -104,7 +104,9 @@ internal sealed class TradeService : IWorldTradeService
         OreBrokerProfile => TraderKind.OreBroker,
         ProvisionerProfile => TraderKind.Provisioner,
         ScrollMerchantProfile => TraderKind.ScrollMerchant,
-        _ => TraderKind.None,
+        // None is the wandering trader alone: the window hides its sell side. An unknown (modded) profile trades as a general store.
+        WanderingSchedule.ProfileId => TraderKind.None,
+        _ => TraderKind.General,
     };
 
     /// <inheritdoc/>
