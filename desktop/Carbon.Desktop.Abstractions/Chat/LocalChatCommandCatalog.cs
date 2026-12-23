@@ -31,6 +31,7 @@ public static class LocalChatCommandCatalog
         new("gcreate", ChatCommandKind.GuildCreate, ChatChannel.None, "cmd.syntax.gcreate", ExpectsPlayerFirstArg: false),
         new("ginvite", ChatCommandKind.GuildInvite, ChatChannel.None, "cmd.syntax.ginvite", ExpectsPlayerFirstArg: true),
         new("gleave", ChatCommandKind.GuildLeave, ChatChannel.None, "cmd.syntax.gleave", ExpectsPlayerFirstArg: false),
+        new("duel", ChatCommandKind.Duel, ChatChannel.None, "cmd.syntax.duel", ExpectsPlayerFirstArg: true),
     ];
 
     /// <summary>Gets all registered client/social chat commands.</summary>
