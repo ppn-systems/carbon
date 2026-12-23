@@ -1,6 +1,6 @@
 # HUD and window style: night glass ("Kính đêm")
 
-The rules for in-world windows and dialogs. Menus follow [menu-ui.md](menu-ui.md). The choice and the problems it answers are in [ui-audit.md](ui-audit.md). The inventory, the trade window and their confirm dialogs, and the social confirm dialog, follow these rules; other windows move to them as they are changed.
+The rules for in-world windows and dialogs. Menus follow [menu-ui.md](menu-ui.md). The choice and the problems it answers are in [ui-audit.md](ui-audit.md). These follow the rules now: the inventory and trade windows with their confirm dialogs, the social confirm dialog, the clock, the oxygen bar, the death screen, the build palette, the attribute upgrade, reset-points and local cheats dialogs, and the pause menu with the settings opened from it inside a world. Other windows move to them as they are changed.
 
 The shared parts are in `desktop/Carbon.Desktop.Ui/Skin`. Use them instead of drawing chrome in a window.
 
@@ -15,6 +15,18 @@ The shared parts are in `desktop/Carbon.Desktop.Ui/Skin`. Use them instead of dr
 7. **Text**: the three scales in `UiMetrics` only, always with a width. Check Vietnamese and 1280x720.
 8. **Colour**: only `UiPalette`. No per-window copies of a palette colour.
 9. **Cost**: flat fills from the skin atlas, so a window adds no texture and no draw call.
+
+## Keyboard
+
+One contract for every in-world window (`HudModalKind`), held by `WindowKeyboardContractTests`: a new window without it fails there.
+
+1. **Esc** closes the top layer: chat line, dialog, settings page, window, build tool, locked target, then it opens the pause menu.
+2. **A window's key** toggles it. **Another window's key** switches to it, the map and the pause menu included.
+3. **Tab** and **Shift+Tab** walk the controls of the top window and the death screen; the focused one has an ember ring. Tab locks a target only when no window is open. A click or a scroll drops the focus.
+4. **Enter** presses the focused control through the same handler as a click. Without focus it confirms a dialog, except one that destroys or spends (dropping an item, removing a friend or guild member, leaving or disbanding a guild, spending points): that one needs the button focused. On the death screen it takes the free respawn.
+5. **A text field** keeps its keys: Tab, Enter and the drop key do nothing else while you type.
+
+A window adds its controls in `HudInput.Focus.cs`, from the same rectangles it draws and hit-tests. The audio sliders take their value from where they are clicked, so Tab skips them.
 
 ## Captures
 
