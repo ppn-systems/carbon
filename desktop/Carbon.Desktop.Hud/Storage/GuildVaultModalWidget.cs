@@ -52,6 +52,7 @@ public static class GuildVaultModalWidget
         Span<ItemSlot> bag = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
         inventory.CopyInventorySlots(bag);
         (float ox, float oy) = GuildVaultLayout.Origin(viewportWidth, viewportHeight);
+        view.Labels.Refresh(vault, view.ConfirmDonate, inventory, font, GuildVaultLayout.LogRowRect(ox, oy, 0).Width);
 
         geometryBatch.Begin(screenProj);
         geometryBatch.FillRectangle(new RectangleF(0f, 0f, viewportWidth, viewportHeight), new ColorRgba(4, 6, 12, ModalTransition.ScaleAlpha(138, backdropFade)));
@@ -208,19 +209,19 @@ public static class GuildVaultModalWidget
         Vector2? mouse)
     {
         ColorRgba black = UiPalette.TextOutline;
+        GuildVaultLabels labels = view.Labels;
         RectangleF title = GuildVaultLayout.TitleRect(ox, oy);
-        string heading = GameText.Format("guild_vault.title", new TextArg("level", vault.Level.ToString(CultureInfo.InvariantCulture)));
-        spriteBatch.DrawOutlinedString(font, heading, new Vector2(title.X, title.Y), UiPalette.TextWarm, black, 1, 1.0f);
+        spriteBatch.DrawOutlinedString(font, labels.Title, new Vector2(title.X, title.Y), UiPalette.TextWarm, black, 1, 1.0f);
 
-        spriteBatch.DrawOutlinedString(font, GuildVaultText.Progress(vault), new Vector2(ox + 28f, oy + 47f), UiPalette.TextPrimary, black, 1, 1f);
-        string left = GuildVaultText.Withdrawals(vault.WithdrawalsLeft);
-        float leftWidth = font.MeasureString(left, TextLayoutOptions.Default).Width;
-        spriteBatch.DrawOutlinedString(font, left, new Vector2(ox + GuildVaultLayout.PanelW - 28f - leftWidth, oy + 47f), UiPalette.TextPrimary, black, 1, 1f);
+        spriteBatch.DrawOutlinedString(font, labels.Progress, new Vector2(ox + 28f, oy + 47f), UiPalette.TextPrimary, black, 1, 1f);
+        float leftWidth = font.MeasureString(labels.Withdrawals, TextLayoutOptions.Default).Width;
+        spriteBatch.DrawOutlinedString(
+            font, labels.Withdrawals, new Vector2(ox + GuildVaultLayout.PanelW - 28f - leftWidth, oy + 47f), UiPalette.TextPrimary, black, 1, 1f);
 
         for (int i = 0; i < GuildVaultLayout.DonateButtons; i++)
         {
             RectangleF rect = GuildVaultLayout.DonateRect(ox, oy, i);
-            NineSliceUiSkin.DrawCenteredText(spriteBatch, font, GuildVaultText.DonateLabel(vault, i, view.ConfirmDonate == i), in rect, UiPalette.TextPrimary, black);
+            NineSliceUiSkin.DrawCenteredText(spriteBatch, font, labels.Donate[i], in rect, UiPalette.TextPrimary, black);
         }
 
         for (int i = 0; i < 2; i++)
@@ -232,7 +233,7 @@ public static class GuildVaultModalWidget
 
         if (view.ShowLog)
         {
-            DrawLog(spriteBatch, font, inventory, vault, view, ox, oy);
+            DrawLog(spriteBatch, font, view, ox, oy);
             return;
         }
 
@@ -284,29 +285,20 @@ public static class GuildVaultModalWidget
         }
     }
 
-    private static void DrawLog(
-        SpriteBatch spriteBatch,
-        BitmapFont font,
-        IWorldInventoryView inventory,
-        GuildVaultContents vault,
-        GuildVaultViewState view,
-        float ox,
-        float oy)
+    private static void DrawLog(SpriteBatch spriteBatch, BitmapFont font, GuildVaultViewState view, float ox, float oy)
     {
-        if (vault.Log.Count == 0)
+        ReadOnlySpan<string> lines = view.Labels.Log;
+        if (lines.Length == 0)
         {
             RectangleF empty = GuildVaultLayout.LogRowRect(ox, oy, 0);
             spriteBatch.DrawOutlinedString(font, GameText.Get("guild_vault.log.empty"), new Vector2(empty.X, empty.Y), UiPalette.TextPrimary, UiPalette.TextOutline, 1, 1f);
             return;
         }
 
-        for (int row = 0; row < GuildVaultLayout.LogRows && view.LogScroll + row < vault.Log.Count; row++)
+        for (int row = 0; row < GuildVaultLayout.LogRows && view.LogScroll + row < lines.Length; row++)
         {
-            GuildVaultLine line = vault.Log[view.LogScroll + row];
             RectangleF rect = GuildVaultLayout.LogRowRect(ox, oy, row);
-            string name = line.ItemId == 0u ? string.Empty : inventory.Items.GetDisplayName(line.ItemId);
-            string text = NineSliceUiSkin.TruncateToWidth(font, GuildVaultText.LogLine(in line, name), rect.Width, 1f);
-            spriteBatch.DrawOutlinedString(font, text, new Vector2(rect.X, rect.Y), UiPalette.TextPrimary, UiPalette.TextOutline, 1, 1f);
+            spriteBatch.DrawOutlinedString(font, lines[view.LogScroll + row], new Vector2(rect.X, rect.Y), UiPalette.TextPrimary, UiPalette.TextOutline, 1, 1f);
         }
     }
 

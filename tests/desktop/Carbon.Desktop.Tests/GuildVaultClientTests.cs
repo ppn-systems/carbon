@@ -1,9 +1,15 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System;
 using Carbon.Contracts.Social;
 using Carbon.Contracts.Social.S2C;
+using Carbon.Desktop.Abstractions.Social;
+using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Gameplay.Storage;
+using Carbon.Desktop.Hud.Storage;
 using Carbon.Desktop.Networking.Social;
+using Carbon.Items.Containers;
+using NSubstitute;
 using Xunit;
 
 namespace Carbon.Desktop.Tests;
@@ -65,6 +71,24 @@ public sealed class GuildVaultClientTests
 
         Assert.Equal((9u, 4, (byte)6), (vault.Active!.Slots[20].ItemId, vault.Active.Slots[20].Quantity, vault.Active.Slots[20].UpgradeLevel));
         Assert.Equal("Ann", Assert.Single(vault.Active.Log).Name);
+    }
+
+    [Fact]
+    public void Labels_OfAnUnchangedVault_AllocateNothing()
+    {
+        GuildVaultContents vault = new(2, 27, 10_000L, 10_000L, 35_000L, 5, new ItemSlot[54], [new GuildVaultLine("Ann", GuildVaultLogKind.Donate, 0u, 100L, 5L)]);
+        IWorldInventoryView inventory = Substitute.For<IWorldInventoryView>();
+        GuildVaultLabels labels = new();
+        labels.Refresh(vault, -1, inventory, null, 0f);
+        Assert.Single(labels.Log.ToArray());
+
+        long before = GC.GetAllocatedBytesForCurrentThread();
+        for (int i = 0; i < 100; i++)
+        {
+            labels.Refresh(vault, -1, inventory, null, 0f);
+        }
+
+        Assert.Equal(0L, GC.GetAllocatedBytesForCurrentThread() - before);
     }
 
     [Fact]

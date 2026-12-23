@@ -5,6 +5,9 @@ namespace Carbon.Desktop.Hud.Storage;
 /// <summary>Client-only state of the guild vault window: tab, log scroll, drag and the donation awaiting a second click.</summary>
 public sealed class GuildVaultViewState
 {
+    /// <summary>Gets the window's cached strings.</summary>
+    public GuildVaultLabels Labels { get; } = new();
+
     /// <summary>Gets or sets whether the log tab is shown.</summary>
     public bool ShowLog { get; set; }
 
