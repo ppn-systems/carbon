@@ -82,4 +82,7 @@ internal enum HudElement : byte
 
     /// <summary>Top-centre display of a base defence battle and its result (ADR-096).</summary>
     DefenceBanner,
+
+    /// <summary>The scheduled world boss card in the right-hand column (ADR-102).</summary>
+    WorldBoss,
 }

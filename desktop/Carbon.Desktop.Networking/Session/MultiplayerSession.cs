@@ -113,6 +113,7 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
     private readonly PlayerTradeSession _playerTrade;
     private readonly DuelSession _duels;
     private readonly GuildWarSession _guildWars;
+    private readonly Bosses.WorldBossSession _worldBoss;
 
     private readonly ChatSession _chat;
     private readonly SocialSession _social;
@@ -264,6 +265,7 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
         _playerTrade = new PlayerTradeSession(() => this.IsReady ? _connection.Tcp : null);
         _duels = new DuelSession(() => this.IsReady ? _connection.Tcp : null);
         _guildWars = new GuildWarSession(() => this.IsReady ? _connection.Tcp : null);
+        _worldBoss = new Bosses.WorldBossSession(this.ResolveMonsterNameKey);
         _furnace = new FurnaceSession(() => this.IsReady ? _connection.Tcp : null);
         _auction = new AuctionSession(() => this.IsReady ? _connection.Tcp : null);
         _chest = new ChestSession(() => this.IsReady ? _connection.Tcp : null);
@@ -1314,6 +1316,7 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
         _death.Reset();
         _fishing.Reset();
         _treasure.Reset();
+        _worldBoss.Reset();
         _tower.Reset();
         _defence.Reset();
         _lightning.Reset();

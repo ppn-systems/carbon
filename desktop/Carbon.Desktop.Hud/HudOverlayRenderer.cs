@@ -95,6 +95,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
     private readonly SocialModalWidget _social;
     private readonly BountyTrackerWidget _bountyTracker = new();
     private readonly TreasureTrackerWidget _treasureTracker = new();
+    private readonly Bosses.WorldBossWidget _worldBoss = new();
 
     private float _animTime;
     private bool _disposed;
@@ -808,6 +809,13 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
                 }
 
                 break;
+            case HudElement.WorldBoss:
+                if (f.World.WorldBoss.IsShown)
+                {
+                    Bosses.WorldBossWidget.DrawSkin(spriteBatch, _resources.UiSkin, f.ViewportWidth, this.GetWorldBossTop(f.World, f.ViewportWidth));
+                }
+
+                break;
             case HudElement.BountyTracker:
                 _bountyTracker.DrawSkin(spriteBatch, _resources.UiSkin, f.World, f.ViewportWidth, this.GetBountyTrackerTop(f.World, f.ViewportWidth));
                 break;
@@ -888,7 +896,6 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
             case HudElement.StatusEffects:
                 _statusStrip.DrawGeometry(_resources.GeometryBatch, f.World, _art, f.ViewportWidth);
                 break;
-            case HudElement.TreasureTracker:
             case HudElement.DeathVeil:
                 DeathScreenWidget.DrawVeil(_resources.GeometryBatch, f.ViewportWidth, f.ViewportHeight);
                 break;
@@ -923,6 +930,8 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
             case HudElement.DefenceBanner:
             case HudElement.DeathScreen:
             case HudElement.InteractPrompt:
+            case HudElement.TreasureTracker:
+            case HudElement.WorldBoss:
             default:
                 break;
         }
@@ -1051,6 +1060,13 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
                 }
 
                 break;
+            case HudElement.WorldBoss:
+                if (f.World.WorldBoss is { IsShown: true } boss)
+                {
+                    _worldBoss.DrawText(spriteBatch, f.Font, in boss, DateTimeOffset.UtcNow, f.World.ChunkWorld.TileSize, f.ViewportWidth, this.GetWorldBossTop(f.World, f.ViewportWidth));
+                }
+
+                break;
             case HudElement.BountyTracker:
                 _bountyTracker.DrawText(spriteBatch, f.Font, f.World, f.ViewportWidth, this.GetBountyTrackerTop(f.World, f.ViewportWidth));
                 break;
@@ -1066,9 +1082,12 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
     public float GetTreasureTrackerTop(int viewportWidth) =>
         HudLayout.GetStackBottom(viewportWidth, this.Settings.ShowMinimap, _statusStrip.Rows, _minimap.ColumnInset) + HudLayout.Gap;
 
-    // The bounty rows move down while a hunt's card shows above them.
-    private float GetBountyTrackerTop(IWorldReadModel world, int viewportWidth) =>
+    // The boss card sits under a hunt's card, and the bounty rows under both.
+    private float GetWorldBossTop(IWorldReadModel world, int viewportWidth) =>
         this.GetTreasureTrackerTop(viewportWidth) + (world.LocalTreasure.IsShown ? TreasureTrackerWidget.Height + HudLayout.Gap : 0f);
+
+    private float GetBountyTrackerTop(IWorldReadModel world, int viewportWidth) =>
+        this.GetWorldBossTop(world, viewportWidth) + (world.WorldBoss.IsShown ? Bosses.WorldBossWidget.Height + HudLayout.Gap : 0f);
 
     /// <summary>Per-frame inputs shared by every element of a draw list.</summary>
     private readonly record struct HudFrame(

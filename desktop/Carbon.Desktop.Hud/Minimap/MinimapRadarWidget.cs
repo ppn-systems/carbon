@@ -4,6 +4,7 @@ using System;
 using System.Collections.ObjectModel;
 using System.Globalization;
 using System.Numerics;
+using Carbon.Desktop.Hud.Bosses;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Hud.Clock;
@@ -229,6 +230,22 @@ internal sealed class MinimapRadarWidget : IMinimapTextureSink, IDisposable
                 // Off the radar: an arrow on the rim says which way to walk.
                 Vector2 direction = Vector2.Normalize(offset);
                 MapPinGlyphs.DrawDirectionArrow(batch, map.Center + (direction * ((map.Width * 0.5f) - 8f)), direction, 6.6f, TreasureCircle.Color);
+            }
+        }
+
+        if (world.WorldBoss is { IsOnMap: true } boss)
+        {
+            Vector2 spot = _view.Project(boss.Position.X / MathF.Max(1f, world.ChunkWorld.TileSize), boss.Position.Y / MathF.Max(1f, world.ChunkWorld.TileSize));
+            Vector2 offset = spot - map.Center;
+            float rim = (map.Width * 0.5f) - 9f;
+            if (offset.Length() > rim)
+            {
+                Vector2 direction = Vector2.Normalize(offset);
+                MapPinGlyphs.DrawDirectionArrow(batch, map.Center + (direction * rim), direction, 7.4f, WorldBossMarker.Color);
+            }
+            else
+            {
+                WorldBossMarker.Draw(batch, spot, 5f, animTime);
             }
         }
 
