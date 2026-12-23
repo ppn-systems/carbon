@@ -117,6 +117,15 @@ internal sealed class InventoryModalWidget(HudUiState state)
         return InventoryModalLayout.GetSkillsButtonRect(in layout).Contains(mousePos);
     }
 
+    /// <summary>Gets whether the close button was hit.</summary>
+    public bool TryHitTestCloseButton(Vector2 mousePos, int viewportWidth, int viewportHeight)
+    {
+        PlayerModalLayout layout = this.ComputeCurrentLayout(viewportWidth, viewportHeight);
+        return UiWindowFrame.CloseRect(WindowRect(in layout), layout.Scale).Contains(mousePos);
+    }
+
+    private static RectangleF WindowRect(in PlayerModalLayout layout) => new(layout.Ox, layout.Oy, layout.PanelW, layout.PanelH);
+
     public InventoryDialogButton HitTestDialog(Vector2 mousePos, int viewportWidth, int viewportHeight) =>
         _dialog.HitTest(mousePos, viewportWidth, viewportHeight);
 
@@ -134,7 +143,9 @@ internal sealed class InventoryModalWidget(HudUiState state)
             _creativePanel.DrawInactiveTabsSkin(spriteBatch, skin, in layout, mouseScreenPos);
         }
 
-        PlayerModalTabs.DrawWindowChromeSkin(spriteBatch, skin, in layout);
+        RectangleF window = WindowRect(in layout);
+        RectangleF close = UiWindowFrame.CloseRect(in window, layout.Scale);
+        UiWindowFrame.Draw(spriteBatch, skin, in window, UiButton.Resolve(in close, mouseScreenPos, state.PointerDown), layout.Scale);
 
         if (world.IsLocalPlayerCreative)
         {
@@ -145,13 +156,13 @@ internal sealed class InventoryModalWidget(HudUiState state)
         if (showSurvivalBody)
         {
             RectangleF stageCard = InventoryModalLayout.GetStageCardRect(in layout);
-            skin.DrawCard(spriteBatch, in stageCard, UiPalette.BorderSubtle, bodyAlpha: 236);
+            UiSurface.DrawCard(spriteBatch, skin, in stageCard);
 
             RectangleF dollCard = InventoryModalLayout.GetPaperDollRect(in layout);
-            skin.DrawInset(spriteBatch, in dollCard, UiPalette.SlotFill, UiPalette.BorderSubtle);
+            UiSurface.DrawCard(spriteBatch, skin, in dollCard);
 
             RectangleF summaryCard = InventoryModalLayout.GetSummaryCardRect(in layout);
-            skin.DrawInset(spriteBatch, in summaryCard, UiPalette.SlotFill, UiPalette.BorderSubtle);
+            UiSurface.DrawCard(spriteBatch, skin, in summaryCard);
         }
 
         Span<ItemSlot> slots = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
@@ -162,30 +173,19 @@ internal sealed class InventoryModalWidget(HudUiState state)
             RectangleF rect = InventoryModalLayout.GetSlotRect(in layout, s);
             bool hovered = mouseScreenPos.HasValue && rect.Contains(mouseScreenPos.Value);
             bool carried = s == this.CarriedSlot;
-            bool isEquip = s >= PlayerInventoryLayout.BagLimit;
             ItemRarity rarity = slots[s].IsEmpty || carried ? ItemRarity.Common : ItemRarityColors.GetRarity(world.Items.Rules, slots[s].ItemId);
-
-            bool underLevel = false;
-            _ = slots[s];
-            ColorRgba fill = carried
-                ? UiPalette.SlotSelectedFill
-                : underLevel ? UiPalette.DangerFill : (hovered ? UiPalette.SlotHoverFill : UiPalette.SlotFill);
-            ColorRgba border = carried
-                ? UiPalette.BorderActive
-                : underLevel ? UiPalette.DangerBorder : rarity != ItemRarity.Common
-                    ? ItemRarityColors.GetBorder(rarity)
-                    : (hovered || isEquip ? UiPalette.BorderOuter : slots[s].IsEmpty ? UiPalette.SocketEmptyBorder : UiPalette.BorderSubtle);
-            skin.DrawSlot(spriteBatch, in rect, fill, border);
+            ColorRgba accent = carried ? UiPalette.Ember : rarity != ItemRarity.Common ? ItemRarityColors.GetBorder(rarity) : default;
+            UiSurface.DrawSlot(spriteBatch, skin, in rect, slots[s].IsEmpty || carried, hovered, accent);
         }
 
         if (showSurvivalBody)
         {
             RectangleF potentialsBtn = InventoryModalLayout.GetCharacterDetailsButtonRect(in layout);
-            DrawSummaryActionSkin(spriteBatch, skin, in potentialsBtn, highlighted: world.LocalPlayerPotential >= 100UL, enabled: true, mouseScreenPos);
+            this.DrawSummaryActionSkin(spriteBatch, skin, in potentialsBtn, highlighted: world.LocalPlayerPotential >= 100UL, enabled: true, mouseScreenPos);
 
             RectangleF skillsBtn = InventoryModalLayout.GetSkillsButtonRect(in layout);
             bool hasClassSkills = PlayerModalTabs.HasClassSkills(world, _skillScratch);
-            DrawSummaryActionSkin(spriteBatch, skin, in skillsBtn, highlighted: hasClassSkills && world.LocalTrainingSkillId != 0, enabled: hasClassSkills, mouseScreenPos);
+            this.DrawSummaryActionSkin(spriteBatch, skin, in skillsBtn, highlighted: hasClassSkills && world.LocalTrainingSkillId != 0, enabled: hasClassSkills, mouseScreenPos);
         }
 
         _ = _statsPreview.Update(world, world, world.Progression?.Current, hovered: null);
@@ -270,11 +270,13 @@ internal sealed class InventoryModalWidget(HudUiState state)
             float slotGap = MathF.Round(InventoryModalLayout.BaseSlotGap * s);
             float bagStartY = layout.ContentY + MathF.Round(InventoryModalLayout.BaseStageHeight * s) + MathF.Round(10f * s);
             float divY = bagStartY + (3f * slotSize) + (2f * slotGap) + MathF.Round(6f * s);
-            batch.FillRectangle(new RectangleF(layout.ContentX, divY, layout.ContentW, MathF.Max(2f, MathF.Round(2f * s))), UiPalette.BorderSubtle);
+            batch.FillRectangle(new RectangleF(layout.ContentX, divY, layout.ContentW, 1f), UiPalette.Hairline);
         }
 
         float bagIconSize = MathF.Round(InventoryModalLayout.BaseBagIconSize * s);
         float equipIconSize = MathF.Round(InventoryModalLayout.BaseEquipIconSize * s);
+        RectangleF window = WindowRect(in layout);
+        UiWindowFrame.DrawCloseGlyph(batch, in window, s);
         float barInset = MathF.Round(5f * s);
         float barH = MathF.Max(3f, MathF.Round(3.5f * s));
         int hoveredSlot = -1;
@@ -347,7 +349,7 @@ internal sealed class InventoryModalWidget(HudUiState state)
         string windowTitle = world.IsLocalPlayerCreative
             ? GameText.Get(CreativeCatalogPanel.CategoryKey(state.CreativeCatalog.ActiveCategory))
             : GameText.Get("hud.window.inventory");
-        PlayerModalTabs.DrawWindowChromeText(spriteBatch, uiFont, in layout, windowTitle);
+        UiWindowFrame.DrawTitle(spriteBatch, uiFont, windowTitle, layout.ContentX, layout.Oy, layout.ContentW * 0.5f, s);
         if (world.IsLocalPlayerCreative)
         {
             _creativePanel.DrawText(spriteBatch, uiFont, fonts.Caption, in layout, UiPalette.TextOutline);
@@ -370,12 +372,12 @@ internal sealed class InventoryModalWidget(HudUiState state)
 
             if (!item.IsEmpty && idx != this.CarriedSlot)
             {
-                EnhancementSlotOverlay.DrawBadgeText(spriteBatch, numericFont, in rect, ItemEnhancementPolicy.GetUpgradeLevel(in item), layout.TextScale, s);
+                EnhancementSlotOverlay.DrawBadgeText(spriteBatch, numericFont, in rect, ItemEnhancementPolicy.GetUpgradeLevel(in item), UiMetrics.BodyScale, s);
 
                 if (item.Quantity > 1)
                 {
                     string qTxt = _slotQuantities[idx].Get(item.Quantity, static q => $"{q}");
-                    TextMeasureOutcome qSize = numericFont.MeasureString(qTxt, TextLayoutOptions.Default, layout.TextScale);
+                    TextMeasureOutcome qSize = numericFont.MeasureString(qTxt, TextLayoutOptions.Default, UiMetrics.BodyScale);
                     spriteBatch.DrawOutlinedString(
                         numericFont,
                         qTxt,
@@ -383,7 +385,7 @@ internal sealed class InventoryModalWidget(HudUiState state)
                         UiPalette.TextPrimary,
                         black,
                         1,
-                        layout.TextScale);
+                        UiMetrics.BodyScale);
                 }
             }
         }
@@ -392,7 +394,7 @@ internal sealed class InventoryModalWidget(HudUiState state)
     private void DrawSummaryText(SpriteBatch spriteBatch, BitmapFont uiFont, BitmapFont numericFont, IWorldReadModel world, in PlayerModalLayout layout)
     {
         float s = layout.Scale;
-        float ts = layout.TextScale;
+        const float ts = UiMetrics.BodyScale;
         ColorRgba black = UiPalette.TextOutline;
         RectangleF card = InventoryModalLayout.GetSummaryCardRect(in layout);
         float pad = MathF.Round(10f * s);
@@ -476,27 +478,19 @@ internal sealed class InventoryModalWidget(HudUiState state)
         DrawSummaryActionText(spriteBatch, uiFont, in skillsBtn, skillsText, enabled: hasClassSkills, s, ts);
     }
 
-    private static void DrawSummaryActionSkin(
+    private void DrawSummaryActionSkin(
         SpriteBatch spriteBatch,
         NineSliceUiSkin skin,
         in RectangleF rect,
         bool highlighted,
         bool enabled,
-        Vector2? mouseScreenPos)
-    {
-        bool hovered = enabled && mouseScreenPos.HasValue && rect.Contains(mouseScreenPos.Value);
-        ColorRgba fill = !enabled
-            ? UiPalette.SlotFill
-            : highlighted
-                ? (hovered ? UiPalette.ConfirmHoverFill : UiPalette.ConfirmFill)
-                : (hovered ? UiPalette.SlotHoverFill : UiPalette.CardFill);
-        ColorRgba border = !enabled
-            ? UiPalette.BorderSubtle
-            : highlighted
-                ? UiPalette.ConfirmBorder
-                : (hovered ? UiPalette.BorderActive : UiPalette.BorderOuter);
-        skin.DrawButton(spriteBatch, in rect, fill, border);
-    }
+        Vector2? mouseScreenPos) =>
+        UiButton.Draw(
+            spriteBatch,
+            skin,
+            in rect,
+            highlighted ? UiButtonKind.Primary : UiButtonKind.Secondary,
+            UiButton.Resolve(in rect, mouseScreenPos, state.PointerDown, enabled));
 
     private static void DrawSummaryActionText(
         SpriteBatch spriteBatch,
@@ -507,13 +501,13 @@ internal sealed class InventoryModalWidget(HudUiState state)
         float s,
         float ts)
     {
-        float textScale = 0.90f * ts;
+        float textScale = ts;
         NineSliceUiSkin.DrawCenteredText(
             spriteBatch,
             uiFont,
             NineSliceUiSkin.TruncateToWidth(uiFont, label, rect.Width - MathF.Round(8f * s), textScale),
             in rect,
-            enabled ? UiPalette.TextPrimary : UiPalette.TextMuted,
+            UiButton.TextColor(enabled ? UiButtonState.Normal : UiButtonState.Disabled),
             UiPalette.TextOutline,
             textScale);
     }
@@ -539,7 +533,7 @@ internal sealed class InventoryModalWidget(HudUiState state)
 
         if (this.Dialog.IsOpen)
         {
-            _dialog.DrawGeometry(batch, world, art, in layout, mouseScreenPos);
+            _dialog.DrawGeometry(batch, world, art, in layout, mouseScreenPos, state.PointerDown);
             return;
         }
 
@@ -610,7 +604,7 @@ internal sealed class InventoryModalWidget(HudUiState state)
                     UiPalette.TextPrimary,
                     black,
                     1,
-                    layout.TextScale);
+                    UiMetrics.BodyScale);
             }
 
             return;

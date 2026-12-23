@@ -1,0 +1,73 @@
+{
+  "schemaVersion": 2,
+  "structureType": 38,
+  "id": "chair",
+  "displayName": "Chair",
+  "palette": {
+    "wood": "#92400E",
+    "dark": "#57340F",
+    "seat": "#D97706",
+    "shadow": "#00000038"
+  },
+  "shapes": [
+    {
+      "kind": "ellipse",
+      "x": 16,
+      "y": 28,
+      "rx": 9,
+      "ry": 3,
+      "color": "$shadow"
+    },
+    {
+      "kind": "rect",
+      "x": 9,
+      "y": 4,
+      "w": 3,
+      "h": 24,
+      "color": "$dark"
+    },
+    {
+      "kind": "rect",
+      "x": 20,
+      "y": 4,
+      "w": 3,
+      "h": 24,
+      "color": "$dark"
+    },
+    {
+      "kind": "rect",
+      "x": 10,
+      "y": 6,
+      "w": 12,
+      "h": 4,
+      "color": "$wood"
+    },
+    {
+      "kind": "rect",
+      "x": 8,
+      "y": 15,
+      "w": 16,
+      "h": 7,
+      "color": "$seat",
+      "outlineColor": "$dark",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "rect",
+      "x": 9,
+      "y": 22,
+      "w": 3,
+      "h": 7,
+      "color": "$dark"
+    },
+    {
+      "kind": "rect",
+      "x": 20,
+      "y": 22,
+      "w": 3,
+      "h": 7,
+      "color": "$dark"
+    }
+  ],
+  "openShapes": []
+}

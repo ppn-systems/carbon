@@ -50,7 +50,8 @@ internal static class SocialConfirmDialog
         SocialModalState state,
         int viewportWidth,
         int viewportHeight,
-        Vector2? mousePos)
+        Vector2? mousePos,
+        bool pointerDown)
     {
         if (!state.HasConfirmDialog)
         {
@@ -58,25 +59,16 @@ internal static class SocialConfirmDialog
         }
 
         ComputeRects(viewportWidth, viewportHeight, out RectangleF windowRect, out RectangleF boxRect, out RectangleF confirmRect, out RectangleF cancelRect);
-        batch.FillRectangle(windowRect, new ColorRgba(4, 6, 12, 165));
-        batch.FillRectangle(boxRect, UiPalette.WindowFill);
-        batch.DrawRectangle(boxRect, UiPalette.BorderActive, 1.5f);
-        batch.FillRectangle(new RectangleF(boxRect.X + 1f, boxRect.Y + 1f, boxRect.Width - 2f, 2f), UiPalette.BorderActive);
-
-        bool danger = state.ConfirmKind is SocialConfirmKind.RemoveFriend or SocialConfirmKind.KickMember or SocialConfirmKind.LeaveGuild or SocialConfirmKind.DisbandGuild;
-        bool hoverConfirm = mousePos is { } mp && confirmRect.Contains(mp);
-        bool hoverCancel = mousePos is { } mp2 && cancelRect.Contains(mp2);
-
-        ColorRgba confirmFill = danger
-            ? (hoverConfirm ? UiPalette.DangerHoverFill : UiPalette.DangerFill)
-            : (hoverConfirm ? UiPalette.ConfirmHoverFill : UiPalette.ConfirmFill);
-        ColorRgba confirmBorder = danger ? UiPalette.DangerBorder : UiPalette.ConfirmBorder;
-        batch.FillRectangle(confirmRect, confirmFill);
-        batch.DrawRectangle(confirmRect, confirmBorder, 1f);
-
-        batch.FillRectangle(cancelRect, hoverCancel ? UiPalette.SlotHoverFill : UiPalette.CardFill);
-        batch.DrawRectangle(cancelRect, UiPalette.BorderOuter, 1f);
+        batch.FillRectangle(windowRect, UiPalette.Scrim);
+        UiWindowFrame.DrawDialog(batch, in boxRect);
+        UiButton.Draw(batch, in confirmRect, ConfirmKind(state.ConfirmKind), UiButton.Resolve(in confirmRect, mousePos, pointerDown));
+        UiButton.Draw(batch, in cancelRect, UiButtonKind.Secondary, UiButton.Resolve(in cancelRect, mousePos, pointerDown));
     }
+
+    /// <summary>Removing a friend or member, leaving or disbanding is destructive; handing over the guild is not.</summary>
+    internal static UiButtonKind ConfirmKind(SocialConfirmKind kind) => kind is SocialConfirmKind.RemoveFriend or SocialConfirmKind.KickMember or SocialConfirmKind.LeaveGuild or SocialConfirmKind.DisbandGuild
+        ? UiButtonKind.Danger
+        : UiButtonKind.Primary;
 
     public static void DrawTopOverlayText(
         SpriteBatch spriteBatch,
@@ -101,9 +93,9 @@ internal static class SocialConfirmDialog
             title.AsSpan(),
             new Vector2(MathF.Floor(boxRect.X + pad), MathF.Floor(boxRect.Y + 14f)),
             boxRect.Width - (pad * 2f),
-            UiPalette.TextWarm,
+            UiPalette.TextPrimary,
             UiPalette.TextOutline,
-            1f);
+            UiMetrics.TitleScale);
 
         TextLayoutOptions wrap = new(boxRect.Width - (pad * 2f), wordWrap: true);
         spriteBatch.DrawOutlinedString(
@@ -116,8 +108,8 @@ internal static class SocialConfirmDialog
             1,
             UiMetrics.BodyScale);
 
-        SocialSkinPrimitives.DrawCenteredText(spriteBatch, uiFont, confirmLabel, in confirmRect, UiPalette.TextPrimary);
-        SocialSkinPrimitives.DrawCenteredText(spriteBatch, uiFont, GameText.Get("social.confirm.cancel"), in cancelRect, UiPalette.TextPrimary);
+        NineSliceUiSkin.DrawCenteredTruncatedText(spriteBatch, uiFont, confirmLabel, in confirmRect, confirmRect.Width - 8f, UiPalette.TextPrimary, UiPalette.TextOutline, UiMetrics.BodyScale);
+        NineSliceUiSkin.DrawCenteredTruncatedText(spriteBatch, uiFont, GameText.Get("social.confirm.cancel"), in cancelRect, cancelRect.Width - 8f, UiPalette.TextPrimary, UiPalette.TextOutline, UiMetrics.BodyScale);
     }
 
     private static readonly CachedText s_bodyText = new();

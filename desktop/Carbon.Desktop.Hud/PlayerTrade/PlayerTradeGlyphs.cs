@@ -112,6 +112,17 @@ public static class PlayerTradeGlyphs
             ".#######.",
             ".........",
         ],
+        [ // Duel
+            "+#.....#+",
+            ".##...##.",
+            "..##.##..",
+            "...###...",
+            "...###...",
+            "#.##.##.#",
+            ".##...##.",
+            ".##...##.",
+            "#.......#",
+        ],
     ];
 
     /// <summary>Draws <paramref name="glyph"/> centred in <paramref name="rect"/>, outlined in dark.</summary>

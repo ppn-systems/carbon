@@ -1,0 +1,106 @@
+{
+  "schemaVersion": 2,
+  "structureType": 44,
+  "id": "fireplace",
+  "displayName": "Fireplace",
+  "palette": {
+    "stone": "#78716C",
+    "dark": "#44403C",
+    "mantle": "#57534E",
+    "black": "#1C1917",
+    "fire": "#F97316",
+    "core": "#FDE047"
+  },
+  "shapes": [
+    {
+      "kind": "rect",
+      "x": 3,
+      "y": 6,
+      "w": 26,
+      "h": 23,
+      "color": "$stone",
+      "outlineColor": "$dark",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "rect",
+      "x": 1,
+      "y": 4,
+      "w": 30,
+      "h": 5,
+      "color": "$mantle",
+      "outlineColor": "$dark",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "rect",
+      "x": 8,
+      "y": 14,
+      "w": 16,
+      "h": 15,
+      "color": "$black"
+    },
+    {
+      "kind": "ellipse",
+      "x": 16,
+      "y": 23,
+      "rx": 6,
+      "ry": 5,
+      "color": "$fire"
+    },
+    {
+      "kind": "ellipse",
+      "x": 16,
+      "y": 25,
+      "rx": 3,
+      "ry": 3,
+      "color": "$core"
+    },
+    {
+      "kind": "line",
+      "x": 10,
+      "y": 28,
+      "x2": 22,
+      "y2": 28,
+      "thickness": 2.5,
+      "color": "$mantle"
+    },
+    {
+      "kind": "line",
+      "x": 3,
+      "y": 14,
+      "x2": 8,
+      "y2": 14,
+      "thickness": 1.0,
+      "color": "$dark"
+    },
+    {
+      "kind": "line",
+      "x": 24,
+      "y": 14,
+      "x2": 29,
+      "y2": 14,
+      "thickness": 1.0,
+      "color": "$dark"
+    },
+    {
+      "kind": "line",
+      "x": 3,
+      "y": 22,
+      "x2": 8,
+      "y2": 22,
+      "thickness": 1.0,
+      "color": "$dark"
+    },
+    {
+      "kind": "line",
+      "x": 24,
+      "y": 22,
+      "x2": 29,
+      "y2": 22,
+      "thickness": 1.0,
+      "color": "$dark"
+    }
+  ],
+  "openShapes": []
+}

@@ -19,6 +19,7 @@ Food is `0..100`, draining at `1.6667 × activityMultiplier` per minute:
 
 Rest is `0..100`, draining at `0.8333 × multiplier` per minute (idle `0.8`, walk `1.0` = 120 min, sprint/fight/swim `1.5`).
 - **Modes (`T` key)**: Sitting `+3/min` · Bed (`wood_bed`) `+10/min` · Enclosed roofed bed `+15/min`. Moving, combat, or damage wakes the player; eating does not.
+- **Decorated rooms ([ADR-092](adr/ADR-092-home-decoration.md), [building.md](building.md))**: in a closed room, *warm* / *cosy* / *luxurious* speed up sitting and sleeping recovery by **5 / 10 / 15 %** and add **+2 / +4 / +6** mood while the player stands inside (`cosiness` in `structures.json`). Both end on leaving the room or opening a wall; no combat number or income changes.
 - **Thresholds**: Rested `≥28%` · Tired `<28%` (−6 mood) · VeryTired `<14%` (−12 mood, ×0.93 speed) · Exhausted `0` (−18 mood, ×0.85 speed, **regen blocked**).
 - **Mood**: `50 + hunger + rest + poison + up to 4 timed food memories`. Speed penalties stack multiplicatively (starving + exhausted + poisoned ≈ ×0.47).
 

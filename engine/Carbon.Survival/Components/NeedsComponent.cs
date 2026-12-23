@@ -68,6 +68,12 @@ public struct NeedsComponent
     /// </summary>
     public bool HasSleepComfort { get; set; }
 
+    /// <summary>Gets or sets the share added to rest recovery by a decorated room (ADR-092); never persisted.</summary>
+    public float RoomRestBonus { get; set; }
+
+    /// <summary>Gets or sets the mood added while standing in a decorated room (ADR-092); never persisted.</summary>
+    public float RoomMood { get; set; }
+
     /// <summary>Gets the food level as a 0..1 fraction.</summary>
     public readonly float FoodFraction => this.FoodMax > 0f ? Math.Clamp(this.Food / this.FoodMax, 0f, 1f) : 0f;
 

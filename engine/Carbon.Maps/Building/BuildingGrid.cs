@@ -37,7 +37,9 @@ public sealed class BuildingGrid : IReadOnlyBuildingGrid
     private readonly Action<int, int, StructureTile>? _onStructureChanged;
     private readonly Action<int, int, WallConnectivityMask>? _onConnectivityUpdated;
     private readonly Action<int, int, bool>? _onNoRoofChanged;
+    private readonly ConcurrentDictionary<(int X, int Y), int> _cellLayoutRevisions = new();
     private int _revision;
+    private int _layoutRevision;
     private int _structureCount;
     private int _trapCount;
 
@@ -76,6 +78,36 @@ public sealed class BuildingGrid : IReadOnlyBuildingGrid
     /// toggles, chunk imports). Lets readers such as the roof renderer cache room detection.
     /// </summary>
     public int Revision => Volatile.Read(ref _revision);
+
+    /// <summary>Tile-to-cell shift of <see cref="LayoutStampOfCells"/>.</summary>
+    internal const int LayoutCellShift = StructureCellShift;
+
+    /// <summary>Gets a counter bumped when a structure is placed, removed or destroyed (not by door or damage changes).</summary>
+    internal int LayoutRevision => Volatile.Read(ref _layoutRevision);
+
+    /// <summary>Sums the layout revisions of a cell rectangle; it grows exactly when a structure in it changes.</summary>
+    internal long LayoutStampOfCells(int minCellX, int minCellY, int maxCellX, int maxCellY)
+    {
+        long stamp = 0;
+        for (int y = minCellY; y <= maxCellY; y++)
+        {
+            for (int x = minCellX; x <= maxCellX; x++)
+            {
+                stamp += _cellLayoutRevisions.GetValueOrDefault((x, y));
+            }
+        }
+
+        return stamp;
+    }
+
+    private void TouchLayout(int worldTileX, int worldTileY) =>
+        this.TouchLayoutCell((worldTileX >> StructureCellShift, worldTileY >> StructureCellShift));
+
+    private void TouchLayoutCell((int X, int Y) cell)
+    {
+        _ = _cellLayoutRevisions.AddOrUpdate(cell, 1, static (_, revision) => revision + 1);
+        _ = Interlocked.Increment(ref _layoutRevision);
+    }
 
     /// <summary>
     /// Gets a snapshot enumerable of all placed structures and their coordinates.
@@ -364,6 +396,7 @@ public sealed class BuildingGrid : IReadOnlyBuildingGrid
         this.TrackSpecialStructures(worldTileX, worldTileY, in blueprint);
         placedStructure = blueprint;
         _roofCache.Clear();
+        this.TouchLayout(worldTileX, worldTileY);
         _ = Interlocked.Increment(ref _revision);
 
         // Automatically update the 4 cardinal neighbors so they snap to the new structure
@@ -401,6 +434,7 @@ public sealed class BuildingGrid : IReadOnlyBuildingGrid
 
         this.TrackSpecialStructures(worldTileX, worldTileY, in blueprint);
         _roofCache.Clear();
+        this.TouchLayout(worldTileX, worldTileY);
         _ = Interlocked.Increment(ref _revision);
         this.UpdateNeighborConnectivity(worldTileX, worldTileY);
         _onStructureChanged?.Invoke(worldTileX, worldTileY, blueprint);
@@ -443,6 +477,7 @@ public sealed class BuildingGrid : IReadOnlyBuildingGrid
 
         this.TrackSpecialStructures(worldTileX, worldTileY, in placed);
         _roofCache.Clear();
+        this.TouchLayout(worldTileX, worldTileY);
         _ = Interlocked.Increment(ref _revision);
         this.UpdateNeighborConnectivity(worldTileX, worldTileY);
         _onStructureChanged?.Invoke(worldTileX, worldTileY, placed);
@@ -455,6 +490,7 @@ public sealed class BuildingGrid : IReadOnlyBuildingGrid
         {
             _ = Interlocked.Decrement(ref _structureCount);
             this.UntrackSpecialStructures(worldTileX, worldTileY);
+            this.TouchLayout(worldTileX, worldTileY);
             _roofCache.Clear();
             _ = Interlocked.Increment(ref _revision);
             this.UpdateNeighborConnectivity(worldTileX, worldTileY);
@@ -491,6 +527,7 @@ public sealed class BuildingGrid : IReadOnlyBuildingGrid
         {
             this.TrackSpecialStructures(worldTileX, worldTileY, in updatedStructure);
             // Structure collapsed; invalidate roof enclosures and disconnect adjacent walls
+            this.TouchLayout(worldTileX, worldTileY);
             _roofCache.Clear();
             _ = Interlocked.Increment(ref _revision);
             this.UpdateNeighborConnectivity(worldTileX, worldTileY);
@@ -735,6 +772,11 @@ public sealed class BuildingGrid : IReadOnlyBuildingGrid
     /// </summary>
     public void Clear()
     {
+        foreach ((int X, int Y) cell in _structureCells.Keys)
+        {
+            this.TouchLayoutCell(cell);
+        }
+
         _structures.Clear();
         _structureCells.Clear();
         _roofSupportCells.Clear();
@@ -763,6 +805,14 @@ public sealed class BuildingGrid : IReadOnlyBuildingGrid
                 !_structureCells.ContainsKey((cellBaseX + 1, cellBaseY + 1)))
             {
                 return;
+            }
+        }
+
+        for (int cellY = 0; cellY < 2; cellY++)
+        {
+            for (int cellX = 0; cellX < 2; cellX++)
+            {
+                this.TouchLayoutCell(((chunkX * 2) + cellX, (chunkY * 2) + cellY));
             }
         }
 

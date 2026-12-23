@@ -1,0 +1,131 @@
+{
+  "schemaVersion": 2,
+  "structureType": 46,
+  "id": "weapon_rack",
+  "displayName": "Weapon Rack",
+  "palette": {
+    "wood": "#92400E",
+    "dark": "#57340F",
+    "steel": "#CBD5E1",
+    "grip": "#7F1D1D",
+    "shadow": "#00000038"
+  },
+  "shapes": [
+    {
+      "kind": "ellipse",
+      "x": 16,
+      "y": 29,
+      "rx": 13,
+      "ry": 2.5,
+      "color": "$shadow"
+    },
+    {
+      "kind": "rect",
+      "x": 3,
+      "y": 9,
+      "w": 26,
+      "h": 3,
+      "color": "$wood",
+      "outlineColor": "$dark",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "rect",
+      "x": 3,
+      "y": 22,
+      "w": 26,
+      "h": 3,
+      "color": "$wood",
+      "outlineColor": "$dark",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "rect",
+      "x": 3,
+      "y": 6,
+      "w": 3,
+      "h": 23,
+      "color": "$dark"
+    },
+    {
+      "kind": "rect",
+      "x": 26,
+      "y": 6,
+      "w": 3,
+      "h": 23,
+      "color": "$dark"
+    },
+    {
+      "kind": "line",
+      "x": 10,
+      "y": 4,
+      "x2": 10,
+      "y2": 21,
+      "thickness": 2.5,
+      "color": "$steel"
+    },
+    {
+      "kind": "line",
+      "x": 7,
+      "y": 21,
+      "x2": 13,
+      "y2": 21,
+      "thickness": 2,
+      "color": "$dark"
+    },
+    {
+      "kind": "line",
+      "x": 10,
+      "y": 22,
+      "x2": 10,
+      "y2": 27,
+      "thickness": 2.5,
+      "color": "$grip"
+    },
+    {
+      "kind": "line",
+      "x": 16,
+      "y": 5,
+      "x2": 16,
+      "y2": 28,
+      "thickness": 2,
+      "color": "$dark"
+    },
+    {
+      "kind": "ellipse",
+      "x": 16,
+      "y": 6,
+      "rx": 3.5,
+      "ry": 4,
+      "color": "$steel"
+    },
+    {
+      "kind": "line",
+      "x": 22,
+      "y": 4,
+      "x2": 22,
+      "y2": 21,
+      "thickness": 2.5,
+      "color": "$steel"
+    },
+    {
+      "kind": "line",
+      "x": 19,
+      "y": 21,
+      "x2": 25,
+      "y2": 21,
+      "thickness": 2,
+      "color": "$dark"
+    },
+    {
+      "kind": "line",
+      "x": 22,
+      "y": 22,
+      "x2": 22,
+      "y2": 27,
+      "thickness": 2.5,
+      "color": "$grip"
+    }
+  ],
+  "openShapes": []
+}

@@ -5,6 +5,11 @@
   "deconstructWorkFraction": 0.5,
   "builderReachTiles": 3,
   "placementReachTiles": 4,
+  "cosiness": {
+    "thresholds": [8, 16, 28],
+    "restBonus": [0.05, 0.1, 0.15],
+    "moodBonus": [2, 4, 6]
+  },
   "structures": [
     {
       "id": "wood_wall",
@@ -414,6 +419,7 @@
     },
     {
       "id": "wood_table",
+      "cosiness": 1,
       "type": "WoodTable",
       "category": "Furniture",
       "material": "Wood",
@@ -435,6 +441,7 @@
     },
     {
       "id": "wood_shelf",
+      "cosiness": 1,
       "type": "WoodShelf",
       "category": "Furniture",
       "material": "Wood",
@@ -689,6 +696,7 @@
     },
     {
       "id": "standing_torch",
+      "cosiness": 1,
       "type": "StandingTorch",
       "category": "Furniture",
       "material": "Wood",
@@ -716,6 +724,7 @@
     },
     {
       "id": "wall_torch",
+      "cosiness": 1,
       "type": "WallTorch",
       "category": "Furniture",
       "material": "Metal",
@@ -887,6 +896,350 @@
       "work": 300,
       "hitPoints": 10000,
       "toolTier": 99,
+      "affordance": "Light",
+      "size": [
+        1,
+        1
+      ],
+      "moveSpeed": 1.0
+    },
+    {
+      "id": "rug_small",
+      "cosiness": 2,
+      "type": "RugSmall",
+      "category": "Furniture",
+      "material": "Wood",
+      "passability": "Standable",
+      "minifiable": true,
+      "rotatable": true,
+      "cost": [
+        {
+          "item": "cloth",
+          "qty": 3
+        }
+      ],
+      "work": 80,
+      "hitPoints": 70,
+      "toolTier": 1,
+      "affordance": "Light",
+      "size": [
+        1,
+        1
+      ],
+      "moveSpeed": 1.0
+    },
+    {
+      "id": "rug_large",
+      "cosiness": 3,
+      "type": "RugLarge",
+      "category": "Furniture",
+      "material": "Wood",
+      "passability": "Standable",
+      "minifiable": true,
+      "rotatable": true,
+      "cost": [
+        {
+          "item": "cloth",
+          "qty": 6
+        },
+        {
+          "item": "silk_thread",
+          "qty": 2
+        }
+      ],
+      "work": 100,
+      "hitPoints": 70,
+      "toolTier": 1,
+      "affordance": "Light",
+      "size": [
+        2,
+        2
+      ],
+      "moveSpeed": 1.0
+    },
+    {
+      "id": "chair",
+      "cosiness": 1,
+      "type": "Chair",
+      "category": "Furniture",
+      "material": "Wood",
+      "passability": "Standable",
+      "minifiable": true,
+      "rotatable": true,
+      "cost": [
+        {
+          "item": "wood_plank",
+          "qty": 3
+        }
+      ],
+      "work": 60,
+      "hitPoints": 70,
+      "toolTier": 1,
+      "affordance": "Light",
+      "size": [
+        1,
+        1
+      ],
+      "moveSpeed": 1.0
+    },
+    {
+      "id": "bench",
+      "cosiness": 2,
+      "type": "Bench",
+      "category": "Furniture",
+      "material": "Wood",
+      "passability": "Standable",
+      "minifiable": true,
+      "rotatable": true,
+      "cost": [
+        {
+          "item": "wood_plank",
+          "qty": 5
+        }
+      ],
+      "work": 80,
+      "hitPoints": 70,
+      "toolTier": 1,
+      "affordance": "Light",
+      "size": [
+        2,
+        1
+      ],
+      "moveSpeed": 1.0
+    },
+    {
+      "id": "painting",
+      "cosiness": 3,
+      "type": "Painting",
+      "category": "Furniture",
+      "material": "Wood",
+      "passability": "Standable",
+      "minifiable": true,
+      "rotatable": true,
+      "cost": [
+        {
+          "item": "wood_plank",
+          "qty": 2
+        },
+        {
+          "item": "cloth",
+          "qty": 3
+        },
+        {
+          "item": "rough_gem",
+          "qty": 1
+        }
+      ],
+      "work": 100,
+      "hitPoints": 70,
+      "toolTier": 1,
+      "affordance": "Light",
+      "size": [
+        1,
+        1
+      ],
+      "moveSpeed": 1.0
+    },
+    {
+      "id": "banner",
+      "cosiness": 2,
+      "type": "Banner",
+      "category": "Furniture",
+      "material": "Wood",
+      "passability": "Standable",
+      "minifiable": true,
+      "rotatable": true,
+      "cost": [
+        {
+          "item": "wood_plank",
+          "qty": 1
+        },
+        {
+          "item": "cloth",
+          "qty": 4
+        }
+      ],
+      "work": 80,
+      "hitPoints": 70,
+      "toolTier": 1,
+      "affordance": "Light",
+      "size": [
+        1,
+        1
+      ],
+      "moveSpeed": 1.0
+    },
+    {
+      "id": "potted_plant",
+      "cosiness": 1,
+      "type": "PottedPlant",
+      "category": "Furniture",
+      "material": "Wood",
+      "passability": "Standable",
+      "minifiable": true,
+      "rotatable": true,
+      "cost": [
+        {
+          "item": "stone_chunk",
+          "qty": 2
+        },
+        {
+          "item": "berries",
+          "qty": 3
+        }
+      ],
+      "work": 60,
+      "hitPoints": 70,
+      "toolTier": 1,
+      "affordance": "Light",
+      "size": [
+        1,
+        1
+      ],
+      "moveSpeed": 1.0
+    },
+    {
+      "id": "flower_vase",
+      "cosiness": 2,
+      "type": "FlowerVase",
+      "category": "Furniture",
+      "material": "Wood",
+      "passability": "Standable",
+      "minifiable": true,
+      "rotatable": true,
+      "cost": [
+        {
+          "item": "stone_chunk",
+          "qty": 3
+        },
+        {
+          "item": "amber_sap",
+          "qty": 1
+        }
+      ],
+      "work": 80,
+      "hitPoints": 70,
+      "toolTier": 1,
+      "affordance": "Light",
+      "size": [
+        1,
+        1
+      ],
+      "moveSpeed": 1.0
+    },
+    {
+      "id": "fireplace",
+      "cosiness": 4,
+      "type": "Fireplace",
+      "category": "Furniture",
+      "material": "Stone",
+      "passability": "Standable",
+      "minifiable": true,
+      "rotatable": true,
+      "cost": [
+        {
+          "item": "stone_chunk",
+          "qty": 12
+        },
+        {
+          "item": "steel_ingot",
+          "qty": 2
+        }
+      ],
+      "work": 120,
+      "hitPoints": 70,
+      "toolTier": 2,
+      "affordance": "Light",
+      "size": [
+        1,
+        1
+      ],
+      "moveSpeed": 1.0
+    },
+    {
+      "id": "chandelier",
+      "cosiness": 5,
+      "type": "Chandelier",
+      "category": "Furniture",
+      "material": "Metal",
+      "passability": "Standable",
+      "minifiable": true,
+      "rotatable": true,
+      "cost": [
+        {
+          "item": "gold_ingot",
+          "qty": 2
+        },
+        {
+          "item": "pearl",
+          "qty": 2
+        }
+      ],
+      "work": 140,
+      "hitPoints": 70,
+      "toolTier": 2,
+      "affordance": "Light",
+      "size": [
+        1,
+        1
+      ],
+      "moveSpeed": 1.0
+    },
+    {
+      "id": "weapon_rack",
+      "cosiness": 3,
+      "type": "WeaponRack",
+      "category": "Furniture",
+      "material": "Wood",
+      "passability": "Standable",
+      "minifiable": true,
+      "rotatable": true,
+      "cost": [
+        {
+          "item": "wood_plank",
+          "qty": 4
+        },
+        {
+          "item": "steel_ingot",
+          "qty": 1
+        }
+      ],
+      "work": 100,
+      "hitPoints": 70,
+      "toolTier": 1,
+      "affordance": "Light",
+      "size": [
+        1,
+        1
+      ],
+      "moveSpeed": 1.0
+    },
+    {
+      "id": "fish_tank",
+      "cosiness": 5,
+      "type": "FishTank",
+      "category": "Furniture",
+      "material": "Wood",
+      "passability": "Standable",
+      "minifiable": true,
+      "rotatable": true,
+      "cost": [
+        {
+          "item": "pearl",
+          "qty": 3
+        },
+        {
+          "item": "iron_ingot",
+          "qty": 2
+        },
+        {
+          "item": "cloth",
+          "qty": 2
+        }
+      ],
+      "work": 140,
+      "hitPoints": 70,
+      "toolTier": 2,
       "affordance": "Light",
       "size": [
         1,
