@@ -301,9 +301,10 @@ internal sealed class HudModalDispatcher(
                 break;
 
             case HudModalKind.Auction:
+                DrawScrim(geometryBatch, in backdropProj, viewportWidth, viewportHeight, Dim(138, state));
                 if (state.DisplayedAuction is AuctionContents auction)
                 {
-                    AuctionModalWidget.Render(spriteBatch, geometryBatch, uiSkin, hudFont, art, screenProj, world, auction, state.AuctionView, viewportWidth, viewportHeight, mouseScreenPos, state.ModalTransition.Alpha);
+                    AuctionModalWidget.Render(spriteBatch, geometryBatch, uiSkin, hudFont, art, screenProj, world, auction, state.AuctionView, viewportWidth, viewportHeight, mouseScreenPos, state.PointerDown);
                 }
 
                 break;

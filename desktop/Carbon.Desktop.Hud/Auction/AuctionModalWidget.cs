@@ -41,7 +41,7 @@ public static class AuctionModalWidget
         int viewportWidth,
         int viewportHeight,
         Vector2? mouse,
-        float backdropFade = 1f)
+        bool pointerDown)
     {
         ArgumentNullException.ThrowIfNull(spriteBatch);
         ArgumentNullException.ThrowIfNull(geometryBatch);
@@ -57,12 +57,8 @@ public static class AuctionModalWidget
         uint chosen = (uint)view.SellSlot < PlayerInventoryLayout.BagLimit ? bag[view.SellSlot].ItemId : 0u;
         view.Labels.Refresh(contents, view, inventory, chosen, font);
 
-        geometryBatch.Begin(screenProj);
-        geometryBatch.FillRectangle(new RectangleF(0f, 0f, viewportWidth, viewportHeight), new ColorRgba(4, 6, 12, ModalTransition.ScaleAlpha(138, backdropFade)));
-        geometryBatch.End();
-
         spriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: screenProj);
-        DrawSkin(spriteBatch, skin, contents, view, bag, ox, oy, mouse);
+        DrawSkin(spriteBatch, skin, contents, view, bag, ox, oy, mouse, pointerDown);
         spriteBatch.End();
 
         geometryBatch.Begin(screenProj);
@@ -82,31 +78,31 @@ public static class AuctionModalWidget
         ReadOnlySpan<ItemSlot> bag,
         float ox,
         float oy,
-        Vector2? mouse)
+        Vector2? mouse,
+        bool pointerDown)
     {
-        skin.DrawWindow(spriteBatch, new RectangleF(ox, oy, AuctionLayout.PanelW, AuctionLayout.PanelH), UiPalette.BorderOuter, bodyAlpha: 246);
         RectangleF close = AuctionLayout.CloseRect(ox, oy);
-        skin.DrawButton(spriteBatch, in close, Hovered(close, mouse) ? UiPalette.DangerHoverFill : UiPalette.DangerFill, UiPalette.DangerBorder);
+        UiWindowFrame.Draw(spriteBatch, skin, AuctionLayout.Window(ox, oy), UiButton.Resolve(in close, mouse, pointerDown));
         for (int i = 0; i < s_tabKeys.Length; i++)
         {
-            Button(spriteBatch, skin, AuctionLayout.TabRect(ox, oy, i), mouse, (int)view.Tab == i);
+            Button(spriteBatch, skin, AuctionLayout.TabRect(ox, oy, i), mouse, pointerDown, (int)view.Tab == i ? UiButtonKind.Primary : UiButtonKind.Secondary);
         }
 
         switch (view.Tab)
         {
             case AuctionTab.Search:
                 view.Name.DrawSkin(spriteBatch, skin, AuctionLayout.NameRect(ox, oy), Hovered(AuctionLayout.NameRect(ox, oy), mouse));
-                Button(spriteBatch, skin, AuctionLayout.CategoryRect(ox, oy), mouse, view.Category != AuctionLimits.Any);
-                Button(spriteBatch, skin, AuctionLayout.TierRect(ox, oy), mouse, view.Tier != AuctionLimits.Any);
-                Button(spriteBatch, skin, AuctionLayout.SortRect(ox, oy), mouse, false);
-                Button(spriteBatch, skin, AuctionLayout.PreviousRect(ox, oy), mouse, false);
-                Button(spriteBatch, skin, AuctionLayout.NextRect(ox, oy), mouse, false);
+                Button(spriteBatch, skin, AuctionLayout.CategoryRect(ox, oy), mouse, pointerDown, view.Category != AuctionLimits.Any ? UiButtonKind.Primary : UiButtonKind.Secondary);
+                Button(spriteBatch, skin, AuctionLayout.TierRect(ox, oy), mouse, pointerDown, view.Tier != AuctionLimits.Any ? UiButtonKind.Primary : UiButtonKind.Secondary);
+                Button(spriteBatch, skin, AuctionLayout.SortRect(ox, oy), mouse, pointerDown, UiButtonKind.Secondary);
+                Button(spriteBatch, skin, AuctionLayout.PreviousRect(ox, oy), mouse, pointerDown, UiButtonKind.Secondary);
+                Button(spriteBatch, skin, AuctionLayout.NextRect(ox, oy), mouse, pointerDown, UiButtonKind.Secondary);
                 for (int i = 0; i < contents.Found.Count && i < AuctionLimits.PageSize; i++)
                 {
-                    skin.DrawCard(spriteBatch, AuctionLayout.FoundRow(ox, oy, i), UiPalette.BorderSubtle, bodyAlpha: 236);
+                    UiSurface.DrawCard(spriteBatch, skin, AuctionLayout.FoundRow(ox, oy, i));
                     if (!contents.Found[i].Own)
                     {
-                        Button(spriteBatch, skin, AuctionLayout.BuyRect(ox, oy, i), mouse, view.ConfirmBuy == contents.Found[i].Id);
+                        Button(spriteBatch, skin, AuctionLayout.BuyRect(ox, oy, i), mouse, pointerDown, UiButtonKind.Primary);
                     }
                 }
 
@@ -114,8 +110,8 @@ public static class AuctionModalWidget
             case AuctionTab.Mine:
                 for (int i = 0; i < contents.Mine.Count && i < AuctionLayout.MineRows; i++)
                 {
-                    skin.DrawCard(spriteBatch, AuctionLayout.MineRow(ox, oy, i), UiPalette.BorderSubtle, bodyAlpha: 236);
-                    Button(spriteBatch, skin, AuctionLayout.CancelRect(ox, oy, i), mouse, false);
+                    UiSurface.DrawCard(spriteBatch, skin, AuctionLayout.MineRow(ox, oy, i));
+                    Button(spriteBatch, skin, AuctionLayout.CancelRect(ox, oy, i), mouse, pointerDown, UiButtonKind.Danger);
                 }
 
                 for (int i = 0; i < PlayerInventoryLayout.BagLimit; i++)
@@ -123,22 +119,18 @@ public static class AuctionModalWidget
                     RectangleF rect = AuctionLayout.BagRect(ox, oy, i);
                     bool chosen = i == view.SellSlot;
                     bool hover = Hovered(rect, mouse) && !bag[i].IsEmpty;
-                    skin.DrawSlot(
-                        spriteBatch,
-                        in rect,
-                        chosen ? UiPalette.SlotSelectedFill : hover ? UiPalette.SlotHoverFill : UiPalette.SlotFill,
-                        chosen || hover ? UiPalette.BorderActive : UiPalette.BorderSubtle);
+                    UiSurface.DrawSlot(spriteBatch, skin, in rect, bag[i].IsEmpty, hover, chosen ? UiPalette.Ember : default);
                 }
 
                 view.Price.DrawSkin(spriteBatch, skin, AuctionLayout.PriceRect(ox, oy), Hovered(AuctionLayout.PriceRect(ox, oy), mouse));
-                Button(spriteBatch, skin, AuctionLayout.SellRect(ox, oy), mouse, view.ConfirmSell);
+                Button(spriteBatch, skin, AuctionLayout.SellRect(ox, oy), mouse, pointerDown, UiButtonKind.Primary);
                 break;
             case AuctionTab.Claims:
             default:
                 for (int i = 0; i < contents.Claims.Count && i < AuctionLimits.MaxClaimsShown; i++)
                 {
-                    skin.DrawCard(spriteBatch, AuctionLayout.ClaimRect(ox, oy, i), UiPalette.BorderSubtle, bodyAlpha: 236);
-                    Button(spriteBatch, skin, AuctionLayout.ClaimButton(ox, oy, i), mouse, false);
+                    UiSurface.DrawCard(spriteBatch, skin, AuctionLayout.ClaimRect(ox, oy, i));
+                    Button(spriteBatch, skin, AuctionLayout.ClaimButton(ox, oy, i), mouse, pointerDown, UiButtonKind.Primary);
                 }
 
                 break;
@@ -148,7 +140,7 @@ public static class AuctionModalWidget
     private static void DrawGeometry(
         GeometryBatch batch, BitmapFont font, IVectorArtLibrary? art, AuctionViewState view, ReadOnlySpan<ItemSlot> bag, float ox, float oy)
     {
-        UiGlyphs.DrawClose(batch, AuctionLayout.CloseRect(ox, oy), UiPalette.TextPrimary);
+        UiWindowFrame.DrawCloseGlyph(batch, AuctionLayout.Window(ox, oy));
         if (view.Tab == AuctionTab.Search)
         {
             view.Name.DrawCaret(batch, font, AuctionLayout.NameRect(ox, oy));
@@ -188,7 +180,7 @@ public static class AuctionModalWidget
         float oy)
     {
         AuctionLabels labels = view.Labels;
-        Write(spriteBatch, font, GameText.Get("auction.title"), ox + 20f, oy + 12f, UiPalette.TextWarm);
+        UiWindowFrame.DrawTitle(spriteBatch, font, GameText.Get("auction.title"), ox + 16f, oy, AuctionLayout.PanelW - 72f);
         for (int i = 0; i < s_tabKeys.Length; i++)
         {
             Center(spriteBatch, font, GameText.Get(s_tabKeys[i]), AuctionLayout.TabRect(ox, oy, i));
@@ -270,11 +262,9 @@ public static class AuctionModalWidget
         }
     }
 
-    private static void Button(SpriteBatch spriteBatch, NineSliceUiSkin skin, RectangleF rect, Vector2? mouse, bool active)
-    {
-        ColorRgba fill = active ? UiPalette.SlotSelectedFill : Hovered(rect, mouse) ? UiPalette.SlotHoverFill : UiPalette.SlotFill;
-        skin.DrawButton(spriteBatch, in rect, fill, active ? UiPalette.BorderActive : UiPalette.BorderSubtle);
-    }
+    private static void Button(
+        SpriteBatch spriteBatch, NineSliceUiSkin skin, RectangleF rect, Vector2? mouse, bool pointerDown, UiButtonKind kind) =>
+        UiButton.Draw(spriteBatch, skin, in rect, kind, UiButton.Resolve(in rect, mouse, pointerDown));
 
     private static void Write(SpriteBatch spriteBatch, BitmapFont font, string text, float x, float y, ColorRgba color)
     {

@@ -3,6 +3,7 @@
 using System;
 using System.Numerics;
 using Carbon.Contracts.Items;
+using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Items.Catalog;
 
@@ -37,7 +38,10 @@ public static class AuctionLayout
         (MathF.Floor((viewportWidth - PanelW) * 0.5f), MathF.Floor((viewportHeight - PanelH) * 0.5f));
 
     /// <summary>Gets the close button.</summary>
-    public static RectangleF CloseRect(float ox, float oy) => new(ox + PanelW - 34f, oy + 10f, 24f, 24f);
+    public static RectangleF CloseRect(float ox, float oy) => UiWindowFrame.CloseRect(Window(ox, oy));
+
+    /// <summary>Gets the window itself.</summary>
+    public static RectangleF Window(float ox, float oy) => new(ox, oy, PanelW, PanelH);
 
     /// <summary>Gets tab <paramref name="index"/>.</summary>
     public static RectangleF TabRect(float ox, float oy, int index) => new(ox + 16f + (index * 160f), oy + 40f, 154f, 26f);
