@@ -92,6 +92,18 @@ public sealed partial class MapHandlers
             _chunkColumns.Return(columns);
         }
 
+        // ADR-103: the plots of the chunk follow its delta, so a player who arrives later sees the crops.
+        for (int start = 0; ; start += FarmPlotSync.MaxPlots)
+        {
+            using PacketScope<FarmPlotSync> plots = PacketFactory<FarmPlotSync>.Acquire();
+            if (!_world.TryPopulateFarmPlotSync(connectionId, chunkX, chunkY, start, plots.Value))
+            {
+                break;
+            }
+
+            await sender.SendAsync(plots.Value, ct).ConfigureAwait(false);
+        }
+
         using PacketScope<MapChunkDelta> termLease = PacketFactory<MapChunkDelta>.Acquire();
         MapChunkDelta terminator = termLease.Value;
         terminator.IsEndOfStream = true;
@@ -100,6 +112,14 @@ public sealed partial class MapHandlers
         terminator.ChunkY = chunkY;
         await sender.ReplyAsync(terminator, ct).ConfigureAwait(false);
     }
+
+    /// <summary>Opcode <c>0x110D</c>. Plants, waters, harvests or clears a farm plot (ADR-103).</summary>
+    [PacketOpcode(MapOpCode.FarmAction)]
+    [PacketPermission(PermissionLevel.USER)]
+    [PacketRateLimit(20, 5)]
+    public ValueTask HandleFarmActionAsync(IPacketContext<FarmAction> context) =>
+        PacketReplies.ExecuteMutationAsync(context, _transports, MapOpCode.FarmAction, (connId, req) =>
+            _world.SubmitFarmActionAsync(connId, req.Action, req.TileX, req.TileY));
 
     /// <summary>Opcode <c>0x1103</c>. Applies tool-tiered harvesting damage to a natural prop within range.</summary>
     [PacketOpcode(MapOpCode.PropHarvest)]

@@ -27,6 +27,7 @@ internal sealed class OutboundBatch
     public List<OutboundDurabilityAlert> DurabilityAlerts { get; } = new(8);
     public List<OutboundFishingStatus> FishingStatuses { get; } = new(8);
 
+    public List<OutboundFarmPlot> FarmPlots { get; } = new(8);
     public List<OutboundQuestStatus> QuestStatuses { get; } = new(8);
 
     public List<OutboundTreasureStatus> TreasureStatuses { get; } = new(8);
@@ -133,6 +134,7 @@ internal sealed class OutboundBatch
         this.PlayerTradeStatuses.Clear();
         this.DurabilityAlerts.Clear();
         this.FishingStatuses.Clear();
+        this.FarmPlots.Clear();
         this.QuestStatuses.Clear();
         this.TreasureStatuses.Clear();
         this.TowerStatuses.Clear();

@@ -1,0 +1,650 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Numerics;
+using System.Threading;
+using System.Threading.Tasks;
+using Carbon.Abstractions.Persistence;
+using Carbon.Abstractions.World;
+using Carbon.Application.World;
+using Carbon.Application.World.Players;
+using Carbon.Contracts.Common;
+using Carbon.Contracts.Maps;
+using Carbon.Contracts.Maps.S2C;
+using Carbon.Economy;
+using Carbon.Infrastructure.Persistence;
+using Carbon.Items.Catalog;
+using Carbon.Items.Containers;
+using Carbon.Items.Serialization;
+using Carbon.Maps.Biomes;
+using Carbon.Maps.Building.Structures;
+using Carbon.Maps.Data;
+using Carbon.Maps.Farming;
+using Carbon.Maps.Weather;
+using Carbon.Testing;
+using FluentAssertions;
+using Microsoft.Data.Sqlite;
+using NSubstitute;
+using Xunit;
+
+namespace Carbon.Host.Tests;
+
+/// <summary>Farming through a real world (ADR-103) against a clock the test moves.</summary>
+[Collection(PacketRegistryTestGroup.Name)]
+public sealed class FarmingWorldTests
+{
+    private const ulong Owner = 81UL;
+    private const ulong Other = 82UL;
+    private const int WheatSeconds = 20 * 60;
+    private static readonly string s_configDir = GameEconomy.FindConfigDirectory(AppContext.BaseDirectory)!;
+    private static readonly GameEconomy s_economy = GameEconomy.LoadFromDirectory(s_configDir);
+
+    private static readonly GameEconomy s_treasureEconomy = GameEconomy.Load(
+        File.ReadAllText(Path.Combine(s_configDir, "items.json")),
+        File.ReadAllText(Path.Combine(s_configDir, "recipes.json")),
+        File.ReadAllText(Path.Combine(s_configDir, "economy.json")),
+        File.ReadAllText(Path.Combine(s_configDir, "loot.json")),
+        File.ReadAllText(Path.Combine(s_configDir, "enhancement.json")),
+        File.ReadAllText(Path.Combine(s_configDir, "repair.json")),
+        // Short distances keep the search for a site quick.
+        treasureJson: File.ReadAllText(Path.Combine(s_configDir, "treasure.json"))
+            .Replace("\"minDistanceTiles\": 300", "\"minDistanceTiles\": 30", StringComparison.Ordinal)
+            .Replace("\"maxDistanceTiles\": 1200", "\"maxDistanceTiles\": 60", StringComparison.Ordinal));
+
+    [Fact]
+    public async Task Growth_WithNobodyInTheWorld_CountsTheWateredTimeOnly()
+    {
+        Fixture f = new();
+        (int x, int y) = f.PlotWithWheat();
+        f.Act(FarmActionKind.Water, x, y, Fixture.CanSlot).Should().Be(OpStatus.Ok);
+        await f.Restart().ConfigureAwait(true);
+
+        f.Clock.Advance(TimeSpan.FromSeconds(WheatSeconds - 1));
+        f.Grown(x, y).Should().Be(WheatSeconds - 1);
+        f.Act(FarmActionKind.Harvest, x, y, Fixture.EmptySlot).Should().Be(OpStatus.Invalid);
+        f.Clock.Advance(TimeSpan.FromSeconds(1));
+        f.Act(FarmActionKind.Harvest, x, y, Fixture.EmptySlot).Should().Be(OpStatus.Ok);
+        f.Count("wheat").Should().BeInRange(2, 4);
+        f.Count("wheat_seed").Should().BeInRange(63 + 1, 63 + 2);
+    }
+
+    [Fact]
+    public void Growth_WhenTheSoilDriesOut_StopsAndTheCropLives()
+    {
+        Fixture f = new();
+        (int x, int y) = f.PlotWithPumpkin();
+        f.Act(FarmActionKind.Water, x, y, Fixture.CanSlot).Should().Be(OpStatus.Ok);
+
+        f.Clock.Advance(TimeSpan.FromDays(3));
+
+        f.Grown(x, y).Should().Be(30 * 60, "one watering lasts 30 minutes");
+        f.Sync(Owner, x, y).Crop.Should().Be(CropKind.Pumpkin);
+    }
+
+    [Fact]
+    public void Growth_WithoutWater_DoesNotStart()
+    {
+        Fixture f = new();
+        (int x, int y) = f.PlotWithWheat();
+
+        f.Clock.Advance(TimeSpan.FromHours(2));
+
+        f.Grown(x, y).Should().Be(0);
+    }
+
+    [Fact]
+    public void Rain_WatersOpenPlotsAndNotRoofedOnes()
+    {
+        Fixture open = new(weather: true);
+        open.Clock.Now = open.StartOfRain();
+        (int x, int y) = open.PlotWithPumpkin();
+        open.Clock.Advance(TimeSpan.FromSeconds(open.Weather.PeriodSeconds / 2));
+        open.Grown(x, y).Should().Be(open.Weather.PeriodSeconds / 2);
+
+        CropGrowth.GrownAt(0, 0, 0, 600, 1200, roofed: true, 300, _ => true).Should().Be(0);
+        CropGrowth.GrownAt(0, 0, 0, 600, 1200, roofed: false, 300, _ => true).Should().Be(600);
+    }
+
+    [Fact]
+    public async Task Restart_WithBothKindsOfRows_KeepsEveryPlot()
+    {
+        Fixture f = new();
+        (int x, int y) = f.PlotWithWheat();
+        f.Act(FarmActionKind.Water, x, y, Fixture.CanSlot).Should().Be(OpStatus.Ok);
+        f.Clock.Advance(TimeSpan.FromMinutes(5));
+
+        await f.Restart().ConfigureAwait(true);
+
+        f.Grown(x, y).Should().Be(5 * 60);
+        f.Sync(Owner, x, y).Crop.Should().Be(CropKind.Wheat);
+    }
+
+    [Fact]
+    public async Task SqliteStore_SavesLoadsAndDeletesAPlotWithItsChunkAndCharacter()
+    {
+        string path = Path.Combine(Path.GetTempPath(), $"carbon-farm-{Guid.NewGuid():N}.db");
+        try
+        {
+            using PersistenceStores stores = PersistenceStoreFactory.Create(DatabaseProvider.Sqlite, $"Data Source={path}");
+            await stores.Migrator.MigrateAsync().ConfigureAwait(true);
+            Fixture f = new(stores: stores);
+            (int x, int y) = f.PlotWithWheat();
+            await f.Flush().ConfigureAwait(true);
+
+            (await stores.FarmPlots.LoadAsync(f.World.WorldId).ConfigureAwait(true)).Should().ContainSingle(p => p.TileX == x && p.TileY == y && p.Crop == (byte)CropKind.Wheat);
+            await f.Restart().ConfigureAwait(true);
+            f.Sync(Owner, x, y).Crop.Should().Be(CropKind.Wheat);
+
+            f.Demolish(x, y);
+            await f.Flush().ConfigureAwait(true);
+            (await stores.FarmPlots.LoadAsync(f.World.WorldId).ConfigureAwait(true)).Should().BeEmpty();
+        }
+        finally
+        {
+            SqliteConnection.ClearAllPools();
+            File.Delete(path);
+        }
+    }
+
+    [Fact]
+    public async Task Limit_WithSixtyFivePlotsAskedForOnOneTick_BuildsSixtyFour()
+    {
+        Fixture f = new(creative: true);
+        List<Task<WorldMutationOutcome>> builds = [];
+        for (int i = 0; i < 65; i++)
+        {
+            (int dx, int dy) = ((i % 13) - 6, (i / 13) - 2);
+            f.MoveTo(Owner, f.StandX + dx, f.StandY + dy);
+            builds.Add(f.World.SubmitPlaceStructureAsync(Owner, f.StandX + dx, f.StandY + dy, StructureKind.FarmPlot).AsTask());
+            f.World.StepFixedTick();
+        }
+
+        WorldMutationOutcome[] outcomes = await Task.WhenAll(builds).ConfigureAwait(true);
+
+        outcomes.Count(o => o.Status == OpStatus.Ok).Should().Be(64);
+    }
+
+    [Fact]
+    public async Task Limit_WithConcurrentBuilds_HoldsAtTheConfiguredNumber()
+    {
+        Fixture f = new(creative: true, plotLimit: 3);
+        List<Task<WorldMutationOutcome>> builds = [];
+        for (int i = 0; i < 5; i++)
+        {
+            builds.Add(f.World.SubmitPlaceStructureAsync(Owner, f.StandX - 2 + i, f.StandY + 1, StructureKind.FarmPlot).AsTask());
+        }
+
+        f.World.StepFixedTick();
+        WorldMutationOutcome[] outcomes = await Task.WhenAll(builds).ConfigureAwait(true);
+
+        outcomes.Count(o => o.Status == OpStatus.Ok).Should().Be(3);
+    }
+
+    [Fact]
+    public void Build_OnGroundThatIsNotFarmland_IsRefused()
+    {
+        Fixture f = new(creative: true);
+        f.SetTile(f.StandX + 1, f.StandY + 1, BiomeKind.BeachSand);
+
+        f.World.TryPlaceStructure(Owner, f.StandX + 1, f.StandY + 1, StructureKind.FarmPlot).Status.Should().NotBe(OpStatus.Ok);
+    }
+
+    [Fact]
+    public void Actions_ByAStranger_AreForbiddenUntilTheOwnerGrantsThem()
+    {
+        Fixture f = new();
+        (int x, int y) = f.PlotWithWheat();
+
+        f.Act(FarmActionKind.Water, x, y, Fixture.CanSlot, Other).Should().Be(OpStatus.Forbidden);
+        f.Act(FarmActionKind.Clear, x, y, Fixture.HoeSlot, Other).Should().Be(OpStatus.Forbidden);
+
+        f.World.TryUpdateBuildPermission(Owner, "Other", allow: true).Should().Be(OpStatus.Ok);
+        f.Act(FarmActionKind.Water, x, y, Fixture.CanSlot, Other).Should().Be(OpStatus.Ok);
+        f.Act(FarmActionKind.Clear, x, y, Fixture.HoeSlot, Other).Should().Be(OpStatus.Ok);
+    }
+
+    [Fact]
+    public async Task Harvest_AskedForTwiceOnOneTick_PaysOnce()
+    {
+        Fixture f = new();
+        (int x, int y) = f.RipeWheat();
+        f.World.TrySelectHotbarSlot(Owner, Fixture.EmptySlot);
+
+        ValueTask<WorldMutationOutcome> first = f.World.SubmitFarmActionAsync(Owner, FarmActionKind.Harvest, x, y);
+        ValueTask<WorldMutationOutcome> second = f.World.SubmitFarmActionAsync(Owner, FarmActionKind.Harvest, x, y);
+        f.World.StepFixedTick();
+
+        (await first.ConfigureAwait(true)).Status.Should().Be(OpStatus.Ok);
+        (await second.ConfigureAwait(true)).Status.Should().NotBe(OpStatus.Ok);
+        f.Count("wheat").Should().BeInRange(2, 4);
+    }
+
+    [Fact]
+    public void Harvest_WithAFullBag_LeavesTheCropStanding()
+    {
+        Fixture f = new();
+        (int x, int y) = f.RipeWheat();
+        InventoryContainer bag = f.State(Owner).Inventory;
+        uint wood = s_economy.ItemRules.ItemCatalog.ResolveId("wood_log");
+        for (int i = 0; i < PlayerInventoryLayout.BagLimit; i++)
+        {
+            if (bag.GetSlot(i).IsEmpty)
+            {
+                bag.SetSlot(i, new ItemSlot(wood, 99));
+            }
+        }
+
+        f.Act(FarmActionKind.Harvest, x, y, Fixture.CanSlot).Should().Be(OpStatus.InventoryFull);
+
+        f.Count("wheat").Should().Be(0);
+        f.Sync(Owner, x, y).Grown.Should().Be(WheatSeconds);
+    }
+
+    [Fact]
+    public async Task Demolish_RemovesTheRecordInTheSameSave()
+    {
+        Fixture f = new();
+        (int x, int y) = f.PlotWithWheat();
+        await f.Flush().ConfigureAwait(true);
+        f.Store.Rows.Should().ContainKey((x, y));
+
+        f.Demolish(x, y);
+        await f.Flush().ConfigureAwait(true);
+
+        f.Store.Rows.Should().BeEmpty();
+        f.Store.Commits[^1].Removed.Should().Contain((x, y));
+        f.Store.Commits[^1].Chunks.Should().NotBeEmpty();
+    }
+
+    [Fact]
+    public async Task FailedSave_WritesNothingElseAndIsRetried()
+    {
+        Fixture f = new();
+        (int x, int y) = f.PlotWithWheat();
+        f.Store.Fails = true;
+
+        Func<Task> flush = f.Flush;
+        await flush.Should().ThrowAsync<Exception>().ConfigureAwait(true);
+        await f.Chunks.DidNotReceiveWithAnyArgs().SaveBatchAsync(default!, default).ConfigureAwait(true);
+        await f.Characters.DidNotReceiveWithAnyArgs().SaveBatchAsync(default!, default).ConfigureAwait(true);
+
+        f.Store.Fails = false;
+        await f.Flush().ConfigureAwait(true);
+
+        f.Store.Rows.Should().ContainKey((x, y));
+        f.Store.Commits[^1].Characters.Should().NotBeEmpty("the bag that paid the seed is saved with the plot");
+        f.Store.Commits[^1].Chunks.Should().NotBeEmpty("the structure is saved with the plot");
+    }
+
+    [Fact]
+    public void Sync_ForAPlayerWhoArrivesLater_CarriesTheCrop()
+    {
+        Fixture f = new();
+        (int x, int y) = f.PlotWithWheat();
+        f.World.LeaveWorld(Other).Should().BeTrue();
+        f.Enter(Other, "Late", 1, creative: false);
+
+        f.Sync(Other, x, y).Crop.Should().Be(CropKind.Wheat);
+    }
+
+    [Fact]
+    public async Task Harvest_StartsASaveAtOnce()
+    {
+        Fixture f = new();
+        (int x, int y) = f.RipeWheat();
+
+        f.Act(FarmActionKind.Harvest, x, y, Fixture.EmptySlot).Should().Be(OpStatus.Ok);
+        await f.World.HarvestSave.ConfigureAwait(true);
+
+        f.Store.Rows[(x, y)].Crop.Should().Be((byte)CropKind.None);
+        f.Store.Commits[^1].Characters.Should().Contain(c => c.Id == f.State(Owner).SourceCharacter.Id);
+    }
+
+    [Fact]
+    public async Task Harvest_ByACharacterWhoseHuntIsNotSaved_KeepsThePlotBackWithTheBag()
+    {
+        BrokenHuntStore hunts = new();
+        Fixture f = new(hunts: hunts);
+        (int x, int y) = f.RipeWheat();
+        await f.Flush().ConfigureAwait(true);
+        hunts.Fails = true;
+        await f.StartHuntAsync().ConfigureAwait(true);
+        int before = f.Store.Commits.Count;
+
+        f.Act(FarmActionKind.Harvest, x, y, Fixture.EmptySlot).Should().Be(OpStatus.Ok);
+        await f.World.HarvestSave.ConfigureAwait(true);
+
+        f.Store.Commits.Skip(before).SelectMany(c => c.Characters).Should().NotContain(c => c.Id == f.State(Owner).SourceCharacter.Id);
+        f.Store.Rows[(x, y)].Crop.Should().Be((byte)CropKind.Wheat, "the plot waits for the bag");
+
+        hunts.Fails = false;
+        await f.Flush().ConfigureAwait(true);
+
+        f.Store.Rows[(x, y)].Crop.Should().Be((byte)CropKind.None);
+        f.Store.Commits[^1].Characters.Should().Contain(c => c.Id == f.State(Owner).SourceCharacter.Id);
+    }
+
+    [Fact]
+    public void Growth_AfterTheClockIsSetBack_IsNotCountedTwice()
+    {
+        Fixture f = new();
+        (int x, int y) = f.PlotWithPumpkin();
+        f.Act(FarmActionKind.Water, x, y, Fixture.CanSlot).Should().Be(OpStatus.Ok);
+        f.Clock.Advance(TimeSpan.FromMinutes(10));
+        f.Act(FarmActionKind.Water, x, y, Fixture.CanSlot).Should().Be(OpStatus.Ok);
+
+        f.Clock.Advance(TimeSpan.FromMinutes(-5));
+        f.Act(FarmActionKind.Water, x, y, Fixture.CanSlot).Should().Be(OpStatus.Ok);
+        f.Clock.Advance(TimeSpan.FromMinutes(5));
+
+        f.Grown(x, y).Should().Be(10 * 60);
+    }
+
+    [Fact]
+    public void Harvest_FromTheSaddle_IsRefused()
+    {
+        Fixture f = new();
+        (int x, int y) = f.RipeWheat();
+        f.State(Owner).Inventory.SetSlot(6, new ItemSlot(440U, 1, InstanceId: 999UL, Durability: 100f));
+
+        f.Act(FarmActionKind.Harvest, x, y, 6).Should().Be(OpStatus.Invalid);
+        f.Count("wheat").Should().Be(0);
+        f.Act(FarmActionKind.Harvest, x, y, Fixture.EmptySlot).Should().Be(OpStatus.Ok);
+    }
+
+    [Fact]
+    public void StepFixedTick_WithIdlePlots_AllocatesNoMoreThanWithout()
+    {
+        Fixture f = new(sink: new NullOutboundSink());
+        _ = f.PlotWithWheat();
+        for (int i = 0; i < 1800; i++)
+        {
+            f.World.StepFixedTick();
+        }
+
+        AllocationResult window = AllocationProbe.Measure(600, warmupIterations: 0, _ => f.World.StepFixedTick());
+
+        window.BytesPerIteration.Should().BeLessThanOrEqualTo(ServerTickAllocationTests.MaxBytesPerTick, $"plots cost the tick nothing ({window})");
+    }
+
+    private sealed class BrokenHuntStore : ITreasureHuntStore
+    {
+        public bool Fails { get; set; }
+
+        public Task<TreasureHuntRecord?> LoadAsync(Guid characterId, CancellationToken ct = default) => Task.FromResult<TreasureHuntRecord?>(null);
+
+        public Task UpsertAsync(TreasureHuntRecord record, CancellationToken ct = default) =>
+            this.Fails ? Task.FromException(new IOException("disk gone")) : Task.CompletedTask;
+
+        public Task DeleteAsync(Guid characterId, CancellationToken ct = default) => Task.CompletedTask;
+    }
+
+    private sealed class MutableClock : TimeProvider
+    {
+        public DateTimeOffset Now { get; set; } = new(2026, 6, 1, 12, 0, 0, TimeSpan.Zero);
+
+        public void Advance(TimeSpan by) => this.Now += by;
+
+        public override DateTimeOffset GetUtcNow() => this.Now;
+    }
+
+    private sealed class Fixture
+    {
+        public const byte SeedSlot = 0;
+        public const byte CanSlot = 1;
+        public const byte HoeSlot = 2;
+        public const byte PumpkinSlot = 3;
+        public const byte EmptySlot = 4;
+
+        private readonly PersistenceStores? _stores;
+        private readonly ITreasureHuntStore? _hunts;
+        private readonly bool _weatherOn;
+        private readonly int _plotLimit;
+        private readonly Carbon.Abstractions.World.Sinks.IWorldOutboundSink? _sink;
+        private readonly Dictionary<ulong, Guid> _ids = new() { [Owner] = Guid.NewGuid(), [Other] = Guid.NewGuid() };
+        private readonly AuthoritativeWorldMultiplayerTests.RecordingOutboundSink _recording = new();
+        private ulong _sequence;
+
+        public Fixture(bool weather = false, bool creative = false, int plotLimit = 64, PersistenceStores? stores = null, Carbon.Abstractions.World.Sinks.IWorldOutboundSink? sink = null, ITreasureHuntStore? hunts = null)
+        {
+            _hunts = hunts;
+            _weatherOn = weather;
+            _plotLimit = plotLimit;
+            _stores = stores;
+            _sink = sink;
+            this.Weather = WeatherRules.LoadFromJson(File.ReadAllText(Path.Combine(s_configDir, "weather.json")));
+            this.World = this.Create();
+            this.StandX = (int)MathF.Floor(this.World.DefaultSpawnWorldPosition.X / 32f);
+            this.StandY = (int)MathF.Floor(this.World.DefaultSpawnWorldPosition.Y / 32f);
+            this.Prepare();
+            this.Enter(Owner, "Owner", 0, creative);
+            this.Enter(Other, "Other", 1, creative);
+            this.World.StepFixedTick();
+        }
+
+        public AuthoritativeWorld World { get; private set; }
+
+        public MutableClock Clock { get; } = new();
+
+        public MemoryFarmPlotStore Store { get; } = new();
+
+        public IChunkDeltaStore Chunks { get; } = Substitute.For<IChunkDeltaStore>();
+
+        public ICharacterStore Characters { get; } = Substitute.For<ICharacterStore>();
+
+        public WeatherRules Weather { get; }
+
+        public int StandX { get; }
+
+        public int StandY { get; }
+
+        public DateTimeOffset StartOfRain()
+        {
+            Carbon.Primitives.Random.GameplayKey key = TestGameplayEntropy.Create(103UL).WeatherKey;
+            long period = this.Clock.Now.ToUnixTimeSeconds() / this.Weather.PeriodSeconds;
+            while (this.Weather.Resolve(key, period) == WeatherKind.Clear)
+            {
+                period++;
+            }
+
+            return DateTimeOffset.FromUnixTimeSeconds(period * this.Weather.PeriodSeconds);
+        }
+
+        public PlayerState State(ulong connection)
+        {
+            this.World.Players.TryGetByConnection(connection, out PlayerState? state).Should().BeTrue();
+            return state!;
+        }
+
+        public int Count(string code) => this.State(Owner).Inventory.CountItem(s_economy.ItemRules.ItemCatalog.ResolveId(code));
+
+        public (int X, int Y) PlotWithWheat() => this.PlotWith(SeedSlot);
+
+        public (int X, int Y) PlotWithPumpkin() => this.PlotWith(PumpkinSlot);
+
+        public (int X, int Y) RipeWheat()
+        {
+            (int x, int y) = this.PlotWithWheat();
+            this.Act(FarmActionKind.Water, x, y, CanSlot).Should().Be(OpStatus.Ok);
+            this.Clock.Advance(TimeSpan.FromSeconds(WheatSeconds));
+            return (x, y);
+        }
+
+        public OpStatus Act(FarmActionKind action, int x, int y, byte slot, ulong connection = Owner)
+        {
+            _ = this.World.TrySelectHotbarSlot(connection, slot);
+            return this.World.TryFarmAction(connection, action, x, y);
+        }
+
+        public (CropKind Crop, int Grown) Sync(ulong connection, int x, int y)
+        {
+            using FarmPlotSync packet = new();
+            this.World.TryPopulateFarmPlotSync(connection, Chunk2D.ToChunkCoord(x), Chunk2D.ToChunkCoord(y), 0, packet).Should().BeTrue();
+            int i = Enumerable.Range(0, packet.TileXs.Length).Single(n => packet.TileXs[n] == x && packet.TileYs[n] == y);
+            return ((CropKind)packet.Crops[i], packet.GrownSeconds[i]);
+        }
+
+        public int Grown(int x, int y) => this.Sync(Owner, x, y).Grown;
+
+        public void Demolish(int x, int y)
+        {
+            this.World.TryDemolishStructure(Owner, x, y).Status.Should().Be(OpStatus.Ok);
+            for (int i = 0; i < 200; i++)
+            {
+                this.World.StepFixedTick();
+            }
+
+            this.World.Chunks.Buildings.TryGetStructure(x, y, out _).Should().BeFalse();
+        }
+
+        // Uses a map and waits for the hunt it starts; the hunt stays unsaved until a save succeeds.
+        public async Task StartHuntAsync()
+        {
+            this.State(Owner).Inventory.SetSlot(6, this.Stack("old_treasure_map", 1));
+            _ = this.World.TrySelectHotbarSlot(Owner, 6);
+            for (int i = 0; i < 60; i++)
+            {
+                this.World.StepFixedTick(); // the item cooldown
+            }
+
+            Vector2 position = this.World.Simulation.Entities.GetTransform(this.State(Owner).Entity).Position;
+            this.World.EnqueueAttackInput(Owner, 0UL, position + new Vector2(10f, 0f), 6).Should().Be(OpStatus.Ok);
+            this.World.StepFixedTick();
+            uint map = s_economy.ItemRules.ItemCatalog.ResolveId("old_treasure_map");
+            for (int i = 0; i < 4 && this.State(Owner).Inventory.CountItem(map) > 0; i++)
+            {
+                await this.World.WaitForTreasureWorkAsync().ConfigureAwait(true);
+                for (int tick = 0; tick < 70; tick++)
+                {
+                    this.World.StepFixedTick();
+                }
+            }
+
+            this.State(Owner).Inventory.CountItem(s_economy.ItemRules.ItemCatalog.ResolveId("old_treasure_map")).Should().Be(0, $"the hunt began ({string.Join(',', _recording.TreasureStatuses.Select(t => t.Event))}; selected {this.State(Owner).Session.SelectedHotbarSlot}; held {this.State(Owner).Inventory.GetSlot(6).Quantity})");
+        }
+
+        public Task Flush() => this.World.FlushDirtyPersistenceAsync();
+
+        public async Task Restart()
+        {
+            await this.Flush().ConfigureAwait(true);
+            List<CharacterRecord> heroes = [this.State(Owner).SourceCharacter, this.State(Other).SourceCharacter];
+            Dictionary<(int, int), ChunkDeltaRecord> chunks = [];
+            foreach (ChunkDeltaRecord record in this.Store.Commits.SelectMany(c => c.Chunks))
+            {
+                chunks[(record.ChunkX, record.ChunkY)] = record;
+            }
+
+            if (_stores is null)
+            {
+                _ = this.Chunks.LoadAllAsync(default).ReturnsForAnyArgs(Task.FromResult<IReadOnlyList<ChunkDeltaRecord>>([.. chunks.Values]));
+            }
+
+            this.World = this.Create();
+            await this.World.InitializeFromStoreAsync().ConfigureAwait(true);
+            this.Prepare();
+            this.World.TryEnterWorld(Owner, heroes[0]).Status.Should().Be(OpStatus.Ok);
+            this.World.TryEnterWorld(Other, heroes[1]).Status.Should().Be(OpStatus.Ok);
+            this.World.StepFixedTick();
+        }
+
+        public void SetTile(int x, int y, BiomeKind biome) =>
+            this.World.Chunks.SetTileAtWorld(x, y, new MapTile(biome, 0.5f, 0.5f, 0.5f, false, 0));
+
+        public void MoveTo(ulong connection, int tileX, int tileY)
+        {
+            PlayerState state = this.State(connection);
+            Carbon.Simulation.ECS.Components.Transform2D transform = this.World.Simulation.Entities.GetTransform(state.Entity);
+            this.World.Simulation.Entities.SetTransform(state.Entity, transform with { Position = new Vector2((tileX + 0.5f) * 32f, (tileY + 1.5f) * 32f) });
+        }
+
+        public void Enter(ulong connection, string name, int column, bool creative)
+        {
+            InventoryContainer bag = new(PlayerInventoryLayout.TotalCapacity);
+            bag.SetSlot(SeedSlot, this.Stack("wheat_seed", 64));
+            bag.SetSlot(CanSlot, this.Stack("watering_can", 1) with { InstanceId = ++_sequence, Durability = 20f });
+            bag.SetSlot(HoeSlot, this.Stack("hoe", 1) with { InstanceId = ++_sequence });
+            bag.SetSlot(PumpkinSlot, this.Stack("pumpkin_seed", 8));
+            bag.SetSlot(5, this.Stack("wood_log", 99));
+            CharacterRecord hero = new(
+                _ids[connection],
+                Guid.NewGuid(),
+                name,
+                Power: 100UL,
+                Look: default,
+                PositionX: (this.StandX + column + 0.5f) * 32f,
+                PositionY: (this.StandY + 0.5f) * 32f,
+                CurrentHealth: 100f,
+                MaxHealth: 100f,
+                SelectedHotbarSlot: 0,
+                InventoryBlob: InventoryBinaryCodec.Serialize(bag),
+                UpdatedAtUtc: this.Clock.Now,
+                Flags: CharacterTraits.StarterLoadoutGranted | (creative ? CharacterTraits.CreativeMode : default));
+            this.World.TryEnterWorld(connection, hero).Status.Should().Be(OpStatus.Ok);
+        }
+
+        private ItemSlot Stack(string code, int quantity) => new(s_economy.ItemRules.ItemCatalog.ResolveId(code), quantity);
+
+        private (int X, int Y) PlotWith(byte seedSlot)
+        {
+            (int x, int y) = (this.StandX, this.StandY + 2);
+            this.World.TryPlaceStructure(Owner, x, y, StructureKind.FarmPlot).Status.Should().Be(OpStatus.Ok);
+            for (int i = 0; i < 300; i++)
+            {
+                this.World.StepFixedTick();
+            }
+
+            this.World.Chunks.Buildings.TryGetStructure(x, y, out StructureTile built).Should().BeTrue("the plot is built");
+            built.Type.Should().Be(StructureKind.FarmPlot);
+            this.Act(FarmActionKind.Plant, x, y, seedSlot).Should().Be(OpStatus.Ok);
+            return (x, y);
+        }
+
+        private void Prepare()
+        {
+            for (int y = this.StandY - 4; y <= this.StandY + 6; y++)
+            {
+                for (int x = this.StandX - 9; x <= this.StandX + 9; x++)
+                {
+                    this.SetTile(x, y, BiomeKind.LushPlains);
+                }
+            }
+        }
+
+        // No wandering monsters: only the hunt matters here.
+        private static Carbon.Creatures.CreatureContent QuietCreatures()
+        {
+            Carbon.Creatures.CreatureContent creatures = Carbon.Creatures.CreatureContent.LoadDefault();
+            creatures.Spawning.BaseCellCap = 0;
+            return creatures;
+        }
+
+        private AuthoritativeWorld Create()
+        {
+            FarmingRules rules = FarmingRules.LoadFromJson(File.ReadAllText(Path.Combine(s_configDir, "farming.json"))
+                .Replace("\"plotLimit\": 64", $"\"plotLimit\": {_plotLimit}", StringComparison.Ordinal));
+            return new AuthoritativeWorld(new AuthoritativeWorldDependencies
+            {
+                WorldSeed = 1337UL,
+                TileSize = 32f,
+                Frequency = 0.0008f,
+                TickRate = 30,
+                ChunkDeltaStore = _stores?.ChunkDeltas ?? this.Chunks,
+                CharacterStore = _stores?.Characters ?? this.Characters,
+                FarmPlots = _stores?.FarmPlots ?? this.Store,
+                Farming = rules,
+                FarmingOdds = FarmingRules.LoadOdds(File.ReadAllText(Path.Combine(s_configDir, "farming_odds.json"))),
+                Weather = _weatherOn ? this.Weather : null,
+                Time = this.Clock,
+                OutboundSink = _sink ?? _recording,
+                Economy = _hunts is null ? s_economy : s_treasureEconomy,
+                TreasureStore = _hunts,
+                Creatures = _hunts is null ? null : QuietCreatures(),
+                Entropy = TestGameplayEntropy.Create(103UL),
+            });
+        }
+    }
+}

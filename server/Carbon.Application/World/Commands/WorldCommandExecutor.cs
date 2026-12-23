@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Contracts.Maps;
 using System;
 using Carbon.Abstractions.World;
 using Carbon.Contracts.Common;
@@ -50,12 +51,16 @@ internal sealed class WorldCommandExecutor
         WorldCommandKind.DropInventoryItem or WorldCommandKind.SplitInventorySlot or WorldCommandKind.SortInventory or
         WorldCommandKind.DestroyInventoryItem or WorldCommandKind.RepairItem or WorldCommandKind.EnchantItem or
         WorldCommandKind.SocketItem or WorldCommandKind.SeasonExchange or WorldCommandKind.CreativeSpawnItem or WorldCommandKind.CharacterRespec or
-        WorldCommandKind.FishingCast or WorldCommandKind.FishingReel or WorldCommandKind.QuestTurnIn;
+        WorldCommandKind.FishingCast or WorldCommandKind.FishingReel or WorldCommandKind.QuestTurnIn or
+        WorldCommandKind.FarmPlant or WorldCommandKind.FarmWater or WorldCommandKind.FarmHarvest or WorldCommandKind.FarmClear;
 
     // Commands that move an item between the character and the ground or a structure, which are saved apart from it.
     private static bool LeavesCharacter(WorldCommandKind kind) => kind is
         WorldCommandKind.DropInventoryItem or WorldCommandKind.PlaceStructure or WorldCommandKind.PlaceStructureBatch or
         WorldCommandKind.DemolishStructure or WorldCommandKind.RepairStructure or WorldCommandKind.UninstallStructure;
+
+    private WorldMutationOutcome Farm(WorldCommand command, FarmActionKind action) =>
+        new(_handlers.TryFarmAction(command.ConnectionId, action, command.TileX, command.TileY), 0);
 
     private WorldMutationOutcome Run(WorldCommand command) => command.Kind switch
     {
@@ -107,6 +112,10 @@ internal sealed class WorldCommandExecutor
         WorldCommandKind.CharacterRespec => new(_handlers.TryCharacterRespec(command.ConnectionId), 0),
         WorldCommandKind.FishingCast => new(_handlers.TryFishingCast(command.ConnectionId, command.TileX, command.TileY), 0),
         WorldCommandKind.FishingReel => new(_handlers.TryFishingReel(command.ConnectionId), 0),
+        WorldCommandKind.FarmPlant => this.Farm(command, FarmActionKind.Plant),
+        WorldCommandKind.FarmWater => this.Farm(command, FarmActionKind.Water),
+        WorldCommandKind.FarmHarvest => this.Farm(command, FarmActionKind.Harvest),
+        WorldCommandKind.FarmClear => this.Farm(command, FarmActionKind.Clear),
         WorldCommandKind.PetCommand => new(_handlers.TryPetCommand(command.ConnectionId, (PetAction)command.Arg0, (byte)command.Arg1, (byte)command.Arg2), 0),
         WorldCommandKind.QuestAccept => new(_handlers.TryAcceptQuest(command.ConnectionId), 0),
         WorldCommandKind.QuestTurnIn => new(_handlers.TryTurnInQuest(command.ConnectionId, ((ulong)(uint)command.TileY << 32) | (uint)command.TileX), 0),

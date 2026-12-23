@@ -104,6 +104,7 @@ public sealed partial class MultiplayerSession : IGameplayPacketTransport
         tcpSubs.Add(tcp.On<GuildApplicationsSync>(_social.OnGuildApplicationsSync));
         tcpSubs.Add(tcp.On<PlayerDeath>(_death.OnPlayerDeath));
         tcpSubs.Add(tcp.On<FishingStatus>(_fishing.OnStatus));
+        tcpSubs.Add(tcp.On<Carbon.Contracts.Maps.S2C.FarmPlotSync>(this.OnFarmPlotSync));
         tcpSubs.Add(tcp.On<QuestStatus>(this.OnQuestStatus));
         tcpSubs.Add(tcp.On<TreasureStatus>(_treasure.OnStatus));
         tcpSubs.Add(tcp.On<WorldBossStatus>(_worldBoss.OnStatus));
@@ -145,6 +146,7 @@ public sealed partial class MultiplayerSession : IGameplayPacketTransport
     private void OnConnectionLost()
     {
         _fishing.Reset();
+        _farmPlots.Reset();
         _treasure.Reset();
         _worldBoss.Reset();
         this.ResetSeason();
@@ -386,11 +388,13 @@ public sealed partial class MultiplayerSession : IGameplayPacketTransport
             pkt.ActiveNightEvent,
             pkt.NightEventPhase,
             pkt.MoonPhaseOverride);
+        _farmPlots.SetRaining(pkt.Weather != Carbon.Contracts.Maps.WeatherKind.Clear, Stopwatch.GetElapsedTime(0).TotalSeconds);
     }
 
     internal void OnWorldZoneTransfer(WorldZoneTransfer transfer)
     {
         _fishing.Reset();
+        _farmPlots.Reset();
         _treasure.Reset();
         _worldBoss.Reset();
         this.ResetSeason();

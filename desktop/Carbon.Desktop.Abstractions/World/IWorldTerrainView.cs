@@ -63,6 +63,9 @@ public interface IWorldTerrainView
     /// <summary>Gets the local player's line in the water (ADR-083); none when offline.</summary>
     FishingView LocalFishing => default;
 
+    /// <summary>Gets the farm plots the server has told of (ADR-103); none when offline.</summary>
+    Farming.FarmPlotStore? FarmPlots => null;
+
     /// <summary>Gets the local player's base defence battle or its result (ADR-096); none when offline.</summary>
     DefenceView LocalDefence => default;
 

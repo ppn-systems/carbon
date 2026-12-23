@@ -73,6 +73,12 @@ internal sealed class ConstructionService
     /// <summary>Gets or sets the plots under attack, whose structures break without drops and come back (ADR-096).</summary>
     public DefenceGrounds? Grounds { get; set; }
 
+    /// <summary>Gets or sets who may refuse a new farm plot: owner id and tile (ADR-103 D1).</summary>
+    public Func<ulong, int, int, BuildOutcomeCode>? PlotGate { get; set; }
+
+    /// <summary>Gets or sets who hears every changed footprint: anchor tile and size.</summary>
+    public Action<int, int, int, int>? FootprintChanged { get; set; }
+
     /// <summary>Gets whether the tile carries a village structure.</summary>
     public bool IsFactionProtected(int tileX, int tileY) => _building.IsFactionProtected(tileX, tileY);
 
@@ -146,6 +152,11 @@ internal sealed class ConstructionService
         if (this.IsLockedFootprint(tileX, tileY, type, rotation))
         {
             return BuildMutationOutcome.Fail(BuildOutcomeCode.BlockedByExistingStructure);
+        }
+
+        if (type == StructureKind.FarmPlot && this.PlotGate?.Invoke(actor.ActorId, tileX, tileY) is BuildOutcomeCode refused and not BuildOutcomeCode.Ok)
+        {
+            return BuildMutationOutcome.Fail(refused);
         }
 
         BuildMutationOutcome placed = _building.PlaceBlueprint(actor, tileX, tileY, type, rotation);
@@ -230,6 +241,11 @@ internal sealed class ConstructionService
         if (this.IsLockedFootprint(tileX, tileY, type, rotation))
         {
             return BuildMutationOutcome.Fail(BuildOutcomeCode.BlockedByExistingStructure);
+        }
+
+        if (type == StructureKind.FarmPlot && this.PlotGate?.Invoke(actor.ActorId, tileX, tileY) is BuildOutcomeCode refused and not BuildOutcomeCode.Ok)
+        {
+            return BuildMutationOutcome.Fail(refused);
         }
 
         BuildMutationOutcome placed = _building.PlaceBlueprint(actor, tileX, tileY, type, rotation);
@@ -397,6 +413,7 @@ internal sealed class ConstructionService
         if (_chunkWorld.Buildings.SetNoRoof(tileX, tileY, noRoof))
         {
             _ = _dirtyChunks.Add(Chunk2D.PackKey(Chunk2D.ToChunkCoord(tileX), Chunk2D.ToChunkCoord(tileY)));
+            this.FootprintChanged?.Invoke(tileX, tileY, 1, 1);
         }
 
         return BuildOutcomeCode.Ok;
@@ -845,6 +862,8 @@ internal sealed class ConstructionService
         _ = _dirtyChunks.Add(Chunk2D.PackKey(
             Chunk2D.ToChunkCoord(result.AnchorX + width - 1),
             Chunk2D.ToChunkCoord(result.AnchorY + height - 1)));
+
+        this.FootprintChanged?.Invoke(result.AnchorX, result.AnchorY, result.Width, result.Height);
     }
 
     private void QueueFootprintStructureChanges(in BuildMutationOutcome result, bool isDamaged = false)

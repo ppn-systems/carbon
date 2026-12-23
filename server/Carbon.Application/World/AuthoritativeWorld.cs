@@ -244,7 +244,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
 
         StructureCatalog structures = dependencies.StructureCatalog ?? StructureCatalog.LoadEmbedded();
         (_generator, _chunkWorld) = this.InitializeGeneratorAndWorld(structures, dependencies.SharedCaveResolver);
-        _flusher = new WorldPersistenceFlusher(_chunkWorld, _chunkDeltaStore, dependencies.CharacterStore, dependencies.BuildPermissions, this.WorldId);
+        _flusher = new WorldPersistenceFlusher(_chunkWorld, _chunkDeltaStore, dependencies.CharacterStore, dependencies.BuildPermissions, this.WorldId, _farm, dependencies.FarmPlots);
 
         _playerMaterials = new PlayerMaterialAdapter(this);
         _simulation = new WorldSimulation(this.TickRate, this.TileSize)
@@ -401,6 +401,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             dependencies.SingleplayerCheatsOverride,
             dependencies.RoleTracker);
         _weatherRules = dependencies.Weather;
+        this.ConfigureFarming(dependencies);
         _creatures.Ai.GetDetectionScale = this.DetectionScaleAt;
         _statsSnapshots = new PlayerStatsSnapshotBuilder(_simulation, _progressionService, _needs, () => _currentTick, this.TickRate, () => _skills);
         CharacterWriteLedger characterWrites = dependencies.CharacterWrites ?? new CharacterWriteLedger();
@@ -917,6 +918,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
     {
         IReadOnlyList<ChunkDeltaRecord> deltas = await _chunkDeltaStore.LoadAllAsync(ct).ConfigureAwait(false);
         IReadOnlyList<TraderStockRecord> sales = await _trade.ReadSalesAsync(ct).ConfigureAwait(false);
+        IReadOnlyList<FarmPlotRecord> plots = await this.ReadFarmPlotsAsync(ct).ConfigureAwait(false);
         lock (_gate)
         {
             _trade.ImportSalesLocked(sales);
@@ -957,6 +959,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
 
             // ADR-096 D8: a restart cancels battles; what broke is built again before the furnaces are counted.
             this.CancelSavedDefenceLocked();
+            this.ImportFarmPlotsLocked(plots);
 
             // ADR-053: furnaces that were smelting when the world was saved carry on.
             _furnaces.RebuildLocked();
@@ -1610,7 +1613,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
     {
         ArgumentNullException.ThrowIfNull(transferredRecord);
         await this.FlushTreasureAsync(ct).ConfigureAwait(false);
-        await _flusher.SaveSingleCharacterAsync(transferredRecord, ct).ConfigureAwait(false);
+        await this.SaveTransferredCharacterAsync(transferredRecord, ct).ConfigureAwait(false);
         await _worldBounties.FlushCharacterDirtyAsync(transferredRecord.Id, ct).ConfigureAwait(false);
         await _codex.FlushCharacterDirtyAsync(transferredRecord.Id, ct).ConfigureAwait(false);
     }
@@ -1878,6 +1881,11 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             if (overrides.UseFurnace)
             {
                 this.PlaceDebugFurnaceLocked(spawnX, spawnY);
+            }
+
+            if (overrides.UseFarmField)
+            {
+                this.PlantDebugFarmLocked(spawnX, spawnY);
             }
 
             if (Carbon.Economy.Seasons.SeasonCodes.TryParse(overrides.Season, out Carbon.Contracts.Common.SeasonKind forced))

@@ -3,6 +3,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Text.Json;
 using Carbon.Survival.Config;
 using Carbon.Survival.Food;
@@ -13,7 +14,7 @@ namespace Carbon.Survival.Tests;
 
 public sealed class SurvivalConfigTests
 {
-    private static readonly string[] s_expectedFoods = ["berries", "raw_meat", "cooked_meat", "bread", "stew", "slime_jelly", "roast_meat", "arcane_pie", "rotten_food", "slime_jelly_preserve", "wild_mushroom", "coconut", "cavern_mushroom_stew", "spiced_hunter_roast", "minnow", "river_perch", "mud_carp", "silver_herring", "moon_eel", "sun_bass", "deep_grouper", "abyss_angler", "grilled_fish", "fish_stew", "banh_chung", "banh_day", "mooncake", "pumpkin_cake", "yule_log"];
+    private static readonly string[] s_expectedFoods = ["berries", "raw_meat", "cooked_meat", "bread", "stew", "slime_jelly", "roast_meat", "arcane_pie", "rotten_food", "slime_jelly_preserve", "wild_mushroom", "coconut", "cavern_mushroom_stew", "spiced_hunter_roast", "minnow", "river_perch", "mud_carp", "silver_herring", "moon_eel", "sun_bass", "deep_grouper", "abyss_angler", "grilled_fish", "fish_stew", "baked_potato", "vegetable_salad", "tomato_soup", "pumpkin_soup", "meat_pie", "farmhouse_stew", "banh_chung", "banh_day", "mooncake", "pumpkin_cake", "yule_log"];
 
     [Fact]
     public void LoadFromJson_RepositoryNeedsJson_LoadsAndMatchesDocumentedTimeline()
@@ -115,9 +116,14 @@ public sealed class SurvivalConfigTests
 
         using JsonDocument items = JsonDocument.Parse(File.ReadAllText(SurvivalTestWorld.FindConfigFile("items.json")));
         HashSet<string> itemCodes = new(StringComparer.Ordinal);
+        HashSet<string> crops = new(StringComparer.Ordinal);
         foreach (JsonElement item in items.RootElement.GetProperty("items").EnumerateArray())
         {
             itemCodes.Add(item.GetProperty("code").GetString()!);
+            if (item.TryGetProperty("tags", out JsonElement tags) && tags.EnumerateArray().Any(t => t.GetString() == "crop"))
+            {
+                crops.Add(item.GetProperty("code").GetString()!);
+            }
         }
 
         using JsonDocument recipes = JsonDocument.Parse(File.ReadAllText(SurvivalTestWorld.FindConfigFile("recipes.json")));
@@ -136,7 +142,7 @@ public sealed class SurvivalConfigTests
             {
                 string input = ingredient.GetProperty("item").GetString()!;
                 itemCodes.Should().Contain(input, $"cooking recipe '{code}' input must be an item");
-                usesFoodOrCrop |= catalog.TryGetIndex(input, out _) || input == "wheat";
+                usesFoodOrCrop |= catalog.TryGetIndex(input, out _) || crops.Contains(input);
             }
 
             usesFoodOrCrop.Should().BeTrue($"cooking recipe '{code}' must cook a food or crop");

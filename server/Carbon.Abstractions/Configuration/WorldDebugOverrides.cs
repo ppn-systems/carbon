@@ -104,6 +104,12 @@ public sealed record WorldDebugOverrides
     public string Season { get; init; } = string.Empty;
 
     /// <summary>
+    /// Gets a value indicating whether a field of farm plots, one column per crop and one row per stage, starts north of the
+    /// spawn (ADR-103), for screenshot review of the crop drawings.
+    /// </summary>
+    public bool UseFarmField { get; init; }
+
+    /// <summary>
     /// Gets the forge level (<c>0..10</c>) every new character's worn iron armour starts at (<c>CARBON_DEBUG_ARMOR_FX=level:lines</c>),
     /// for screenshots of the armour forge sheen and enchant aura on other players (ADR-055).
     /// </summary>
@@ -115,5 +121,5 @@ public sealed record WorldDebugOverrides
     /// <summary>Gets a value indicating whether any override is set.</summary>
     public bool IsActive => this.SpawnTile.HasValue || this.SpawnBiome is not null || this.SpawnPoi is not null || this.SpawnWorld is not null || this.StartHour.HasValue ||
         this.SpawnOffset != default || this.StartLevel.HasValue || this.UseForgeKit || this.UsePetKit || this.StarterItems.Count > 0 || this.UseWornGear || this.WornGearPercents.Count > 0 || this.ArmorFxLevel > 0 || this.ArmorFxLines > 0 ||
-        this.StatusEffects.Length > 0 || this.UseTreeStages || this.UsePlantedGrove || this.UseFurnace || this.Season.Length > 0;
+        this.StatusEffects.Length > 0 || this.UseTreeStages || this.UsePlantedGrove || this.UseFurnace || this.UseFarmField || this.Season.Length > 0;
 }

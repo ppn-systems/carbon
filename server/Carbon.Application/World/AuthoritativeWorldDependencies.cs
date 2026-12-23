@@ -109,6 +109,15 @@ public sealed record AuthoritativeWorldDependencies
     /// <summary>Gets the optional treasure hunt store (ADR-088); without one hunts live only in this process.</summary>
     public ITreasureHuntStore? TreasureStore { get; init; }
 
+    /// <summary>Gets the rules of <c>farming.json</c> (ADR-103); without them there is no farming.</summary>
+    public Carbon.Maps.Farming.FarmingRules? Farming { get; init; }
+
+    /// <summary>Gets the harvest odds of <c>farming_odds.json</c>.</summary>
+    public Carbon.Maps.Farming.FarmingOddsDocument? FarmingOdds { get; init; }
+
+    /// <summary>Gets the farm plot store.</summary>
+    public IFarmPlotStore? FarmPlots { get; init; }
+
     /// <summary>Gets the challenge tower progress store (ADR-095); without one the tower is closed.</summary>
     public ITowerStore? TowerStore { get; init; }
 

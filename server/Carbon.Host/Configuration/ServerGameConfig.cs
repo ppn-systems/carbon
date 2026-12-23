@@ -21,6 +21,7 @@ using Carbon.Items.Definitions;
 using Carbon.Items.Enchanting;
 using Carbon.Progression.Races;
 using Carbon.Maps.Weather;
+using Carbon.Maps.Farming;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Hydrology;
 using Carbon.Maps.Props;
@@ -53,6 +54,8 @@ namespace Carbon.Host.Configuration;
 /// <param name="Npcs">Friendly NPC definitions (<c>npcs.json</c>).</param>
 /// <param name="Creatures">Monster definitions and spawn rules (<c>monsters.json</c> and <c>spawning.json</c>).</param>
 /// <param name="Weather">Weather shares and effects (<c>weather.json</c>, ADR-091).</param>
+/// <param name="Farming">Crop rules (<c>farming.json</c>, ADR-103).</param>
+/// <param name="FarmingOdds">Harvest odds (<c>farming_odds.json</c>).</param>
 /// <param name="Quests">The quest chain (<c>quests.json</c>, ADR-107).</param>
 internal sealed record ServerGameConfig(
     GameEconomy Economy,
@@ -69,6 +72,8 @@ internal sealed record ServerGameConfig(
     NpcCatalog Npcs,
     CreatureContent Creatures,
     WeatherRules Weather,
+    FarmingRules Farming,
+    FarmingOddsDocument FarmingOdds,
     QuestCatalog Quests)
 {
     /// <summary>
@@ -77,7 +82,7 @@ internal sealed record ServerGameConfig(
     /// Restart the server to apply them.
     /// </summary>
     public static readonly FrozenSet<string> RestartRequiredDocuments =
-        FrozenSet.ToFrozenSet(["structures", "monsters", "spawning", "npcs", "weather", "pets", "quests"], StringComparer.Ordinal);
+        FrozenSet.ToFrozenSet(["structures", "monsters", "spawning", "npcs", "weather", "farming", "farming_odds", "pets", "quests"], StringComparer.Ordinal);
 
     /// <summary>Builds and validates every swappable server domain from <paramref name="catalog"/>.</summary>
     /// <param name="catalog">Config snapshot.</param>
@@ -151,7 +156,9 @@ internal sealed record ServerGameConfig(
                 : QuestCatalog.LoadEmbedded();
             _ = QuestRules.Compile(quests, monsters, economy.ItemRules.ItemCatalog, npcs);
             WeatherRules weather = WeatherRules.LoadFromJson(Read(catalog, WeatherRules.DocumentName + ".json"));
-            return new ServerGameConfig(economy, needs, food, progression, statusEffects, stamina, water, props, races, harvest, skills, npcs, creatures, weather, quests);
+            FarmingRules farming = FarmingRules.LoadFromJson(Read(catalog, FarmingRules.DocumentName + ".json"));
+            FarmingOddsDocument farmingOdds = FarmingRules.LoadOdds(Read(catalog, "farming_odds.json"));
+            return new ServerGameConfig(economy, needs, food, progression, statusEffects, stamina, water, props, races, harvest, skills, npcs, creatures, weather, farming, farmingOdds, quests);
         }
         catch (Exception ex) when (ex is JsonException or KeyNotFoundException or ArgumentException or FormatException)
         {

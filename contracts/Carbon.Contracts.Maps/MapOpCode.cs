@@ -56,6 +56,9 @@ public static class MapOpCode
     /// <summary>Client requests boarding a world portal or Skyhaven airship/balloon dock (ADR-050).</summary>
     public const ushort PortalInteract = 0x110C;
 
+    /// <summary>Plant, water, harvest or clear a farm plot (ADR-103).</summary>
+    public const ushort FarmAction = 0x110D;
+
     // ── S2C: Server → Client request-response (0x1110–0x111F) ───────────────
 
     // 0x1110 was WorldInfo, the answer to WorldInfoRequest, retired by ADR-038: never reuse it.
@@ -89,6 +92,9 @@ public static class MapOpCode
 
     /// <summary>Server replicates the scheduled world boss and the receiver's contribution to it (ADR-102).</summary>
     public const ushort WorldBossStatus = 0x1137;
+
+    /// <summary>State of farm plots (ADR-103).</summary>
+    public const ushort FarmPlotSync = 0x1138;
 
     /// <summary>Server pushes the running seasonal event (ADR-109).</summary>
     public const ushort SeasonStatus = 0x1139;

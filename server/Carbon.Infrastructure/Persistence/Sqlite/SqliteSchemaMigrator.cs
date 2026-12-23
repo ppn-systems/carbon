@@ -474,6 +474,27 @@ public sealed class SqliteSchemaMigrator : ISchemaMigrator
             """,
             ct).ConfigureAwait(false);
 
+        // ADR-103 D9: farm plots and their crops.
+        await ApplyDdlMigrationAsync(
+            conn,
+            tx,
+            "0040_farm_plots",
+            """
+            CREATE TABLE IF NOT EXISTS farm_plots (
+                world_id      TEXT    NOT NULL,
+                tile_x        INTEGER NOT NULL,
+                tile_y        INTEGER NOT NULL,
+                owner_id      INTEGER  NOT NULL,
+                crop          INTEGER NOT NULL,
+                planted_at    INTEGER  NOT NULL,
+                grown_seconds INTEGER  NOT NULL,
+                settled_at    INTEGER  NOT NULL,
+                watered_until INTEGER  NOT NULL,
+                PRIMARY KEY (world_id, tile_x, tile_y)
+            );
+            """,
+            ct).ConfigureAwait(false);
+
         // ADR-104 D8: the stable and the chosen pet, saved with the bag a treat came from.
         await ApplyDdlMigrationAsync(
             conn,

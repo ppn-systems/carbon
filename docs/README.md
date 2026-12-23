@@ -13,6 +13,7 @@ Active design specifications, architecture decision records, balance reports, an
 - [treasure.md](treasure.md) — Treasure maps: the circle, digging, guards, drops and value ([ADR-088](adr/ADR-088-treasure-maps.md)).
 - [seasons.md](seasons.md) — Vietnamese-calendar events: tokens, the festival shop, decorations and fireworks ([ADR-109](adr/ADR-109-seasonal-events.md)).
 - [weather.md](weather.md) — Changing weather, rain effects, lightning and shelter ([ADR-091](adr/ADR-091-weather-with-gameplay-effect.md)).
+- [farming.md](farming.md) — Farm plots, six crops, water and rain, cooking and the gold limit ([ADR-103](adr/ADR-103-farming.md)).
 - [boats.md](boats.md) — Held boats: speed on water, what is refused on board, wear and prediction ([ADR-094](adr/ADR-094-boats.md)).
 - [mounts.md](mounts.md) — Held mounts: speeds, being thrown by a hit, where no one rides ([ADR-105](adr/ADR-105-mounts.md)).
 - [smelting.md](smelting.md) — Time-based furnace smelting, fuel units, and the 6-tier ore-to-ingot ladder ([ADR-053](adr/ADR-053-smelting-furnace.md)).

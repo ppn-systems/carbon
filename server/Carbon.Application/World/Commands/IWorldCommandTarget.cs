@@ -77,6 +77,9 @@ internal interface IWorldCommandTarget
     /// <summary>Reels in the running cast (ADR-083).</summary>
     OpStatus TryFishingReel(ulong connectionId);
 
+    /// <summary>Plants, waters, harvests or clears a farm plot (ADR-103).</summary>
+    OpStatus TryFarmAction(ulong connectionId, Carbon.Contracts.Maps.FarmActionKind action, int tileX, int tileY);
+
     OpStatus TryAcceptQuest(ulong connectionId);
 
     OpStatus TryTurnInQuest(ulong connectionId, ulong npcNetworkId);

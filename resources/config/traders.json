@@ -180,14 +180,15 @@
     },
     {
       "id": "provisioner",
-      "slots": 7,
+      "slots": 14,
       "buyRatioPercent": 35,
       "priceVariancePercent": 20,
       "restockMinutes": 30,
       "restockJitterMinutes": 10,
       "acceptTags": [
         "food",
-        "crop"
+        "crop",
+        "seed"
       ],
       "acceptItems": [
         "berry_herb"
@@ -275,7 +276,15 @@
           "weight": 2,
           "min": 1,
           "max": 4
-        }
+        },
+        {"item": "wheat_seed", "weight": 6, "min": 5, "max": 20},
+        {"item": "carrot_seed", "weight": 6, "min": 5, "max": 20},
+        {"item": "potato_seed", "weight": 5, "min": 5, "max": 20},
+        {"item": "tomato_seed", "weight": 4, "min": 4, "max": 16},
+        {"item": "pumpkin_seed", "weight": 3, "min": 3, "max": 12},
+        {"item": "moonflower_seed", "weight": 1, "min": 2, "max": 8},
+        {"item": "watering_can", "weight": 3, "min": 1, "max": 2},
+        {"item": "hoe", "weight": 3, "min": 1, "max": 2}
       ]
     },
     {

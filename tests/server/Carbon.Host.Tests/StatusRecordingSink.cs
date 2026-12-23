@@ -112,6 +112,10 @@ internal sealed class StatusRecordingSink : IWorldOutboundSink
 
     public void SendDefenceStatus(ulong connectionId, in DefenceSnapshot status) => this.DefenceStatuses.Add((connectionId, status));
 
+    public void SendFarmPlot(ReadOnlySpan<ulong> recipientConnectionIds, Carbon.Abstractions.World.Snapshots.FarmPlotSnapshot plot)
+    {
+    }
+
     public void SendQuestStatus(ulong connectionId, CharacterQuest quest)
     {
     }

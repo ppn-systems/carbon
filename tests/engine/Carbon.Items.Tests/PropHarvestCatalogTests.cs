@@ -69,6 +69,11 @@ public sealed class PropHarvestCatalogTests
         [MapPropKind.BonePile] = "bone",
         [MapPropKind.StalagmiteSpire] = "rough_gem",
         [MapPropKind.ToxicSporeVent] = "glowcap",
+
+        // ADR-103 D6: seeds found when cutting grass and shrubs.
+        [MapPropKind.DuneGrass] = "wheat_seed",
+        [MapPropKind.DryBush] = "carrot_seed",
+        [MapPropKind.Bush] = "potato_seed",
     };
 
     [Fact]

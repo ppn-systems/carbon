@@ -86,6 +86,9 @@ public static class GameplayDomain
     /// <summary>Treasure site, circle offset, guards, reward and map drop rolls (ADR-088 D5).</summary>
     public const ulong Treasure = 0x5341455254_4B47UL; // "GKTREAS"
 
+    /// <summary>Farm harvest yields (ADR-103 D6).</summary>
+    public const ulong Farming = 0x4D5241465F_4B47UL; // "GKFARM"
+
     /// <summary>Whether a taming treat works (ADR-104 D1).</summary>
     public const ulong PetTaming = 0x53544550_5F4B47UL; // "GKPETS"
 

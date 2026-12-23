@@ -67,4 +67,19 @@ public enum InteractionKind : byte
 
     /// <summary>Open the mailbox (ADR-110).</summary>
     Mailbox,
+
+    /// <summary>Plant the held seed (ADR-103).</summary>
+    FarmPlant = 19,
+
+    /// <summary>Water a farm plot.</summary>
+    FarmWater = 20,
+
+    /// <summary>Fill the watering can.</summary>
+    FarmFill = 21,
+
+    /// <summary>Harvest a ripe plot.</summary>
+    FarmHarvest = 22,
+
+    /// <summary>Pull up a crop with the hoe.</summary>
+    FarmClear = 23,
 }

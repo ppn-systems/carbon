@@ -52,6 +52,7 @@ public static class PersistenceStoreFactory
                     new PostgresTowerStore(postgresSource),
                     new CachedAuctionStore(new PostgresAuctionStore(postgresSource), characters),
                     new PostgresGuildWarStore(postgresSource),
+                    new CachedFarmPlotStore(new PostgresFarmPlotStore(postgresSource), characters),
                     new CachedMailStore(new PostgresMailStore(postgresSource), characters),
                     new PostgresAchievementStore(postgresSource));
             }
@@ -81,6 +82,7 @@ public static class PersistenceStoreFactory
                     new SqliteTowerStore(sqliteFactory),
                     new CachedAuctionStore(new SqliteAuctionStore(sqliteFactory), characters),
                     new SqliteGuildWarStore(sqliteFactory),
+                    new CachedFarmPlotStore(new SqliteFarmPlotStore(sqliteFactory), characters),
                     new CachedMailStore(new SqliteMailStore(sqliteFactory), characters),
                     new SqliteAchievementStore(sqliteFactory));
             }

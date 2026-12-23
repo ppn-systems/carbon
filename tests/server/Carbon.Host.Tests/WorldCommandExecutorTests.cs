@@ -276,6 +276,8 @@ public sealed class WorldCommandExecutorTests
         public OpStatus TryCharacterRespec(ulong connectionId) =>
             this.Slot($"CharacterRespec {connectionId}");
 
+        public OpStatus TryFarmAction(ulong connectionId, Carbon.Contracts.Maps.FarmActionKind action, int tileX, int tileY) => this.Slot($"Farm {connectionId} {action} {tileX} {tileY}");
+
         public OpStatus TryFishingCast(ulong connectionId, int tileX, int tileY) => this.Slot($"FishingCast {connectionId} {tileX} {tileY}");
 
         public OpStatus TryAcceptQuest(ulong connectionId) => this.Slot($"AcceptQuest {connectionId}");

@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using Carbon.Abstractions.World.Snapshots;
 
 namespace Carbon.Abstractions.World.Sinks;
 
@@ -17,6 +18,9 @@ public interface IWorldMutationSink
 
     /// <summary>Broadcasts a constructed structure update to connections in range.</summary>
     void SendStructureChanged(ReadOnlySpan<ulong> recipientConnectionIds, int tileX, int tileY, byte structureType, byte doorState, bool isDamaged = false);
+
+    /// <summary>Sends one changed farm plot to connections in range (ADR-103).</summary>
+    void SendFarmPlot(ReadOnlySpan<ulong> recipientConnectionIds, FarmPlotSnapshot plot);
 
     /// <summary>Broadcasts a construction site or deconstruction stage / progress update to connections in range.</summary>
     void SendConstructionChanged(

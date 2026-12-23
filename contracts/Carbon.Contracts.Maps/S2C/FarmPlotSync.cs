@@ -1,0 +1,55 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using Nalix.Abstractions.Networking.Packets;
+using Nalix.Abstractions.Serialization;
+using Nalix.Codec.DataFrames;
+
+namespace Carbon.Contracts.Maps.S2C;
+
+/// <summary>
+/// The state of farm plots (ADR-103 D8): the server pushes one plot to the players who can see it when it changes, and
+/// sends the plots of a chunk, at most <see cref="MaxPlots"/> per packet, when a player asks for the chunk. Nothing
+/// answers it. The arrays have the same length. Between packets the client counts growth itself: a plot grows while
+/// watered, or while it rains on a plot without <see cref="FlagRoofed"/>.
+/// </summary>
+[Packet]
+[GenerateFormatter]
+[SerializePackable(SerializeLayout.Explicit)]
+public sealed partial class FarmPlotSync : PacketBase<FarmPlotSync>, IPacketStaticOpcode
+{
+    /// <summary>Plots in one packet.</summary>
+    public const int MaxPlots = 64;
+
+    /// <summary>The plot is under a roof, so rain does not water it.</summary>
+    public const byte FlagRoofed = 1;
+
+    /// <summary>The plot is gone.</summary>
+    public const byte FlagRemoved = 2;
+
+    /// <inheritdoc/>
+    public static ushort StaticOpCode => MapOpCode.FarmPlotSync;
+
+    /// <summary>World tile X of each plot.</summary>
+    [SerializeOrder(0)]
+    public int[] TileXs { get; set; } = [];
+
+    /// <summary>World tile Y of each plot.</summary>
+    [SerializeOrder(1)]
+    public int[] TileYs { get; set; } = [];
+
+    /// <summary>The <see cref="CropKind"/> of each plot.</summary>
+    [SerializeOrder(2)]
+    public byte[] Crops { get; set; } = [];
+
+    /// <summary>PlotFlags of each plot.</summary>
+    [SerializeOrder(3)]
+    public byte[] PlotFlags { get; set; } = [];
+
+    /// <summary>Seconds of growth each crop has had.</summary>
+    [SerializeOrder(4)]
+    public int[] GrownSeconds { get; set; } = [];
+
+    /// <summary>Seconds each plot stays watered.</summary>
+    [SerializeOrder(5)]
+    public int[] WateredSeconds { get; set; } = [];
+}

@@ -1,0 +1,138 @@
+{
+  "schemaVersion": 1,
+  "itemId": 414,
+  "id": "carrot",
+  "displayName": "Carrot",
+  "tier": 0,
+  "categoryLabel": "Material",
+  "accentColor": "#F97316",
+  "gripX": 0.0,
+  "gripY": 0.0,
+  "restAngleDeg": 0.0,
+  "worldScale": 0.72,
+  "palette": {},
+  "heldVisible": false,
+  "shapes": [
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          3,
+          -4
+        ],
+        [
+          -1.5,
+          -8
+        ],
+        [
+          2,
+          -7.5
+        ]
+      ],
+      "color": "#16A34A",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          3,
+          -4
+        ],
+        [
+          2.5,
+          -9.5
+        ],
+        [
+          4.8,
+          -7
+        ]
+      ],
+      "color": "#22C55E",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          3,
+          -4
+        ],
+        [
+          7.5,
+          -8
+        ],
+        [
+          6,
+          -5
+        ]
+      ],
+      "color": "#16A34A",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          1,
+          -5.5
+        ],
+        [
+          5,
+          -2.5
+        ],
+        [
+          -7.5,
+          9
+        ]
+      ],
+      "color": "#F97316",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "line",
+      "bone": "root",
+      "facing": "any",
+      "x": 2,
+      "y": -2.5,
+      "x2": -4,
+      "y2": 5,
+      "thickness": 0.9,
+      "color": "#FDBA74"
+    },
+    {
+      "kind": "line",
+      "bone": "root",
+      "facing": "any",
+      "x": 1,
+      "y": 1,
+      "x2": 2.5,
+      "y2": 0,
+      "thickness": 0.9,
+      "color": "#C2410C"
+    },
+    {
+      "kind": "line",
+      "bone": "root",
+      "facing": "any",
+      "x": -2,
+      "y": 3.5,
+      "x2": -0.5,
+      "y2": 3,
+      "thickness": 0.9,
+      "color": "#C2410C"
+    }
+  ]
+}

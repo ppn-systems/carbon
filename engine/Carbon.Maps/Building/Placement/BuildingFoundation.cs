@@ -54,10 +54,16 @@ public static class BuildingFoundation
         StructureKind.RugSmall or StructureKind.RugLarge or StructureKind.Chair or StructureKind.Bench or
             StructureKind.Painting or StructureKind.Banner or StructureKind.PottedPlant or StructureKind.FlowerVase or
             StructureKind.Fireplace or StructureKind.Chandelier or StructureKind.WeaponRack or StructureKind.FishTank => TerrainAffordance.Light,
+        StructureKind.FarmPlot => TerrainAffordance.Light,
         StructureKind.PeachBlossom or StructureKind.KumquatTree or StructureKind.BronzeDrum or StructureKind.StarLantern or
             StructureKind.LionHead or StructureKind.JackOLantern or StructureKind.ChristmasTree or StructureKind.Snowman => TerrainAffordance.Light,
         _ => TerrainAffordance.Heavy
     };
+
+    /// <summary>Gets whether a farm plot can be dug in this ground (ADR-103 D1).</summary>
+    public static bool IsFarmland(BiomeKind biome) =>
+        biome is BiomeKind.LushPlains or BiomeKind.AncientForest or BiomeKind.Savanna or
+            BiomeKind.BlossomWoods or BiomeKind.TropicalJungle or BiomeKind.MistySwamp;
 
     /// <summary>
     /// Evaluates whether a structure blueprint can be successfully placed on a tile.

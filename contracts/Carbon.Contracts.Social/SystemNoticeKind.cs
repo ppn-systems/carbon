@@ -215,6 +215,12 @@ public enum SystemNoticeKind : byte
     /// <summary>The world boss left unbeaten. Args: monster id.</summary>
     WorldBossEscaped = 87,
 
+    /// <summary>The character already has every farm plot it may (ADR-103 D1). Args: the limit.</summary>
+    FarmPlotLimit = 88,
+
+    /// <summary>A farm plot only goes on farm soil in the Overworld (ADR-103 D1). Args: none.</summary>
+    FarmGroundUnsuitable = 89,
+
     /// <summary>A hit threw the player off their mount (ADR-105 D4). Args: none.</summary>
     Unsaddled = 93,
 
