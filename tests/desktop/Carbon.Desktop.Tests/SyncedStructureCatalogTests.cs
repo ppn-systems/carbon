@@ -88,6 +88,26 @@ public sealed class SyncedStructureCatalogTests : IDisposable
         }
     }
 
+    [Theory]
+    [InlineData(WorldGeneratorFactory.TowerKind)]
+    [InlineData(WorldGeneratorFactory.RiftKind)]
+    public async Task CreateZoneGenerator_Arenas_BuildTheArenaNotTheOverworld(string kind)
+    {
+        MultiplayerSession session = this.NewSession();
+        await using (session.ConfigureAwait(true))
+        {
+            session.ApplyConfigCatalog(Catalog(1, ShippedJson()));
+
+            IWorldGenerator generator = session.CreateZoneGenerator(
+                kind,
+                1337UL,
+                ProceduralWorldGenerator.DefaultFrequency,
+                WorldGenerationConfig.DefaultTileSize);
+
+            generator.Should().BeOfType<TowerGenerator>("the server builds the arena, and the client must draw the same ground");
+        }
+    }
+
     [Fact]
     public async Task TryCreateWorldGenerator_SameSeedAndCatalog_HandsTheBackdropsGeneratorToTheWorld()
     {

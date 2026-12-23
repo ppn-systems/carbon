@@ -7,7 +7,9 @@ using Carbon.Contracts.Items.S2C;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Hud.Rift;
 using Carbon.Desktop.Networking.Commerce;
+using Carbon.Desktop.Rendering.World;
 using Carbon.Graphics.Batching.Common;
+using Carbon.Maps.Rift;
 using FluentAssertions;
 using Xunit;
 
@@ -86,6 +88,25 @@ public sealed class RiftHudTests
         RiftModalWidget.HitTest(in agreed, in panel, agree, 0).Should().Be(RiftWindowAction.None);
         RiftModalWidget.HitTest(in locked, in panel, agree, 0).Should().Be(RiftWindowAction.None);
         RiftModalWidget.HitTest(in asked, in panel, Centre(RiftWindowLayout.Decline(in panel)), 0).Should().Be(RiftWindowAction.Decline);
+    }
+
+    [Fact]
+    public void Room_InARun_IsLitByTorchesInsideIt_AndNothingElsewhere()
+    {
+        RiftView run = Apply(default, p => p.Phase = RiftPhase.Run);
+        (int x, int y) = RiftArenaLayout.GetOrigin(2, 1);
+        Vector2 inRoom = new((x + 10) * 32f, (y + 10) * 32f);
+        Span<(int Tx, int Ty)> torches = stackalloc (int, int)[RiftTorchRenderer.Count];
+
+        RiftTorchRenderer.CopyTorches(in run, inRoom, 32f, torches).Should().Be(RiftTorchRenderer.Count);
+        foreach ((int tx, int ty) in torches)
+        {
+            RiftArenaLayout.TryGetRoom(tx, ty, out int zone, out int room).Should().BeTrue();
+            (zone, room).Should().Be((2, 1));
+        }
+
+        RiftTorchRenderer.CopyTorches(default, inRoom, 32f, torches).Should().Be(0);
+        RiftTorchRenderer.CopyTorches(in run, new Vector2(-64f, -64f), 32f, torches).Should().Be(0);
     }
 
     private static RiftView Apply(RiftView view, Action<RiftStatus> fill)
