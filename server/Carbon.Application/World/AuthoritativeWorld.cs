@@ -308,7 +308,10 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             _creatureCatalog,
             dependencies.Economy,
             _logger,
-            dependencies.SharedCodexCache);
+            dependencies.SharedCodexCache)
+        {
+            Discovered = (state, deed, subject) => this.OnPlayerDeedLocked(state, deed, subject),
+        };
         _lootPickup = new GroundLootPickupService(
             _simulation,
             _groundLoot,
@@ -348,7 +351,10 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             {
                 this.GrantPowerAndPotentialLocked(state, xp);
                 this.MarkCharacterDirtyLocked(state, inventoryChanged: false);
-            });
+            })
+        {
+            Harvested = state => this.OnPlayerDeedLocked(state, PlayerDeed.PropHarvested),
+        };
         _projectiles = new ProjectileService(_simulation, _chunkWorld, MonsterLayer, () => ++_nextNetworkId, new ProjectileHits(this));
 
         _needs = new NeedsService(
@@ -398,7 +404,10 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         _playerTrade = new PlayerTradeService(_players, _simulation, this.TileSize, this.TickRate, () => _currentTick, () => _itemRules, _outbound, this.OnPlayerTradedLocked, _logger,
             state => _persistence.IsHeld(state.SourceCharacter.Id));
         _duels = new Duels.DuelService(_players, _simulation, _statusEffects, this.TileSize, this.TickRate, this.WorldKind != WorldKind.TownHub && !this.IsTowerWorld, () => _currentTick,
-            connectionId => _playerTrade.TryGetSession(connectionId, out _) || _guildVault!.IsBusy(connectionId), () => this.Notices as Carbon.Abstractions.Chat.IChatBlockList, this.OnDuelStartedLocked, _outbound);
+            connectionId => _playerTrade.TryGetSession(connectionId, out _) || _guildVault!.IsBusy(connectionId), () => this.Notices as Carbon.Abstractions.Chat.IChatBlockList, this.OnDuelStartedLocked, _outbound)
+        {
+            Won = state => this.OnPlayerDeedLocked(state, PlayerDeed.DuelWon),
+        };
         _trade = new TradeService(_entropy.TraderStockKey, _players, _simulation, _actorsByNetworkId, () => _economy, _outbound, _time, () => _currentTick, s => this.MarkCharacterDirtyLocked(s), dependencies.TraderStock, this.IsBagLocked);
         _furnaces = new FurnaceService(
             _players,
@@ -457,7 +466,14 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             () => _currentTick,
             this.TileSize,
             MonsterLayer);
-        _construction.SetStructureLifecycleCallbacks(_chests.OnStructureRemovedLocked, _chests.OnStructureCompletedLocked);
+        _construction.SetStructureLifecycleCallbacks(_chests.OnStructureRemovedLocked, (tileX, tileY, type) =>
+        {
+            _chests.OnStructureCompletedLocked(tileX, tileY, type);
+            if (_buildingPlayer is { } builder)
+            {
+                this.OnPlayerDeedLocked(builder, PlayerDeed.StructureBuilt, (uint)type);
+            }
+        });
         _defence = new DefenceGrounds(_chunkWorld, _construction.Permissions, _flusher.MarkTileDirty)
         {
             RadiusTiles = _construction.Catalog.Rules.Defence.PlotRadiusTiles,
@@ -491,7 +507,10 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             this.GrantPowerAndPotentialLocked,
             (pos, drop) => this.SpawnGroundLootLocked(pos, in drop),
             _logger,
-            defaultBounties);
+            defaultBounties)
+        {
+            Claimed = state => this.OnPlayerDeedLocked(state, PlayerDeed.BountyClaimed),
+        };
         if (this.WorldKind == WorldKind.TownHub && !this.IsWarWorld)
         {
             _settlements.SpawnSkyhavenHub();
@@ -1029,6 +1048,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             BiomeKind spawnBiome = _chunkWorld.GetTileAtWorld(spawnTileX, spawnTileY).Biome;
 
             _players.Add(playerState);
+            this.Achievements?.SetCreative(character.Id, playerState.IsCreative);
             this.AttachWarFighterLocked(playerState);
             _replication.Track(connectionId);
             _worldBounties.OnPlayerEntered(
@@ -1690,6 +1710,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         this.MarkCharacterDirtyLocked(state, inventoryChanged: true);
         _persistence.MarkTraded(state.SourceCharacter.Id);
         this.EnqueueStatsSyncLocked(state, leveledUp: false);
+        this.OnPlayerDeedLocked(state, PlayerDeed.TradeCompleted);
         if (_simulation.Entities.HasTransform(state.Entity))
         {
             this.EnqueueEquipmentBroadcastLocked(state, _simulation.Entities.GetTransform(state.Entity).Position);

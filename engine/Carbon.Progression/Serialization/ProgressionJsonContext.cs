@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Text.Json.Serialization;
+using Carbon.Progression.Achievements;
 using Carbon.Progression.Actors;
 using Carbon.Progression.Config;
 using Carbon.Progression.Races;
@@ -20,4 +21,5 @@ namespace Carbon.Progression.Serialization;
 [JsonSerializable(typeof(RaceCatalog))]
 [JsonSerializable(typeof(SkillCatalogDocument))]
 [JsonSerializable(typeof(NpcCatalogDocument))]
+[JsonSerializable(typeof(AchievementDocument))]
 public sealed partial class ProgressionJsonContext : JsonSerializerContext;

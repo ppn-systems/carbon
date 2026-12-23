@@ -3,6 +3,7 @@
 using System;
 using System.Globalization;
 using Carbon.Contracts.Social;
+using Carbon.Desktop.Hud.Codex;
 using Carbon.Desktop.Abstractions.Chat;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Graphics.Batching.Common;
@@ -161,6 +162,8 @@ internal static class ChatLineFormatter
                 _ => GameText.Format("chat.notice.bounty_claimed", new TextArg("amount", a0)),
             },
             SystemNoticeKind.GemCut => GameText.Format("chat.notice.gem_cut", new TextArg("gem", GemText.Name(a0))),
+            SystemNoticeKind.AchievementEarned => GameText.Format("chat.notice.achievement_earned", new TextArg("achievement", AchievementText.Name(a0))),
+            SystemNoticeKind.GuildAchievement => GameText.Format("chat.notice.guild_achievement", new TextArg("name", a0), new TextArg("achievement", AchievementText.Name(a1))),
             SystemNoticeKind.None => string.Empty,
             _ => ((byte)line.NoticeKind).ToString(CultureInfo.InvariantCulture),
         };

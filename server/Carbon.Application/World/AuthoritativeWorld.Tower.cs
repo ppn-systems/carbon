@@ -35,6 +35,7 @@ using Carbon.Simulation.ECS;
 using Carbon.Simulation.ECS.Components;
 using Carbon.Simulation.Networking;
 using Microsoft.Extensions.Logging;
+using Carbon.Progression.Achievements;
 
 namespace Carbon.Application.World;
 
@@ -483,6 +484,7 @@ public sealed partial class AuthoritativeWorld
     {
         _unsavedTowerBest[characterId] = Math.Max(floor, _unsavedTowerBest.GetValueOrDefault(characterId));
         _pendingTowerSave = true;
+        this.Achievements?.Reach(characterId, AchievementCounter.TowerFloor, (uint)Math.Max(0, floor));
     }
 
     private void DispatchTowerOutputs()

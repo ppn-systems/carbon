@@ -61,6 +61,11 @@ public sealed partial class AuthoritativeWorld
                 diamonds = state.Wallet.Diamonds;
                 walletSequence = state.Wallet.Sequence;
 
+                if (action == SocketAction.Insert)
+                {
+                    this.OnPlayerDeedLocked(state, PlayerDeed.GemSocketed, attempt.ResultItemId);
+                }
+
                 // The cut is the only random result, so the player is told which gem came out.
                 if (action == SocketAction.Cut)
                 {

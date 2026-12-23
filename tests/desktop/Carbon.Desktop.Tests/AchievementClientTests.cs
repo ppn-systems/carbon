@@ -1,0 +1,145 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using System.Collections.Frozen;
+using System.Linq;
+using System.Numerics;
+using Carbon.Contracts.Social;
+using Carbon.Contracts.Social.S2C;
+using Carbon.Desktop.Abstractions.Localization;
+using Carbon.Desktop.Abstractions.Session;
+using Carbon.Desktop.Abstractions.World.Achievements;
+using Carbon.Desktop.Hud;
+using Carbon.Desktop.Hud.Banners;
+using Carbon.Desktop.Hud.Codex;
+using Carbon.Desktop.Networking.Achievements;
+using Carbon.Progression.Achievements;
+using FluentAssertions;
+using NSubstitute;
+using Xunit;
+
+namespace Carbon.Desktop.Tests;
+
+/// <summary>ADR-108 on the client: pushed titles and progress, the codex tab, the banner and the texts.</summary>
+public sealed class AchievementClientTests
+{
+    [Fact]
+    public void Session_KeepsTitlesAsTheyChange_AndForgetsThemOnReset()
+    {
+        AchievementSession session = new(static () => null);
+
+        using (PlayerTitleSync all = new() { Replace = true, Names = ["Ann", "Bob"], TitleIds = ["slayer", "angler"] })
+        {
+            session.OnTitles(all);
+        }
+
+        using (PlayerTitleSync change = new() { Names = ["Ann", "Bob"], TitleIds = [string.Empty, "smith"] })
+        {
+            session.OnTitles(change);
+        }
+
+        session.GetTitle("Ann").Should().BeEmpty();
+        session.GetTitle("bob").Should().Be("smith");
+        session.Reset();
+        session.GetTitle("Bob").Should().BeEmpty();
+    }
+
+    [Fact]
+    public void Session_QueuesABannerOnlyForWhatWasJustEarned()
+    {
+        AchievementSession session = new(static () => null);
+        using (AchievementStatus status = new() { TitleId = "slayer", Counters = [1_000U], EarnedIds = ["kill_10", "kill_1000"] })
+        {
+            session.OnStatus(status);
+        }
+
+        session.TryTakeEarnedAchievement(out _).Should().BeFalse("a status at login shows no banner");
+        session.View.Count(AchievementCounter.MonsterKills).Should().Be(1_000U);
+        session.View.Earned.Should().Contain("kill_1000");
+
+        using (SystemNotice notice = new() { Kind = SystemNoticeKind.AchievementEarned, Args = ["fish_1"] })
+        {
+            session.OnNotice(notice);
+        }
+
+        AchievementBannerWidget banner = new();
+        banner.Step(0.1f, session);
+        banner.AchievementId.Should().Be("fish_1");
+        banner.IsVisible.Should().BeTrue();
+        banner.Step(AchievementBannerWidget.ShowSeconds + 0.1f, session);
+        banner.IsVisible.Should().BeFalse();
+    }
+
+    [Fact]
+    public void CodexTab_AsksForProgress_AndChoosesOnlyAnEarnedTitle()
+    {
+        IWorldSession world = Substitute.For<IWorldSession, IAchievementSession>();
+        world.Achievements.Returns(new AchievementView(new uint[AchievementCatalog.CounterCount], FrozenSet.ToFrozenSet(["fish_250"]), string.Empty));
+        world.AchievementCatalog.Returns(AchievementCatalog.Embedded);
+        IAchievementSession achievements = (IAchievementSession)world;
+        CodexAchievementsPage page = new();
+        CodexModalState state = new() { ActiveTab = CodexModalTab.Achievements, SelectedAchievementGroup = AchievementGroup.Life };
+        CodexModalLayout layout = CodexModalLayout.Compute(1280, 720);
+
+        page.Prepare(world, state, animTime: 1f);
+        page.Prepare(world, state, animTime: 1.02f);
+        achievements.Received(1).RefreshAchievements();
+
+        int angler = RowOf(AchievementGroup.Life, "fish_250");
+        int forager = RowOf(AchievementGroup.Life, "harvest_1000");
+        page.HandleClick(Centre(layout.GetUseTitleRect(forager)), in layout, state, world);
+        achievements.DidNotReceive().SelectTitle(Arg.Any<string>());
+        page.HandleClick(Centre(layout.GetUseTitleRect(angler)), in layout, state, world);
+        achievements.Received(1).SelectTitle("angler");
+        page.HandleClick(Centre(layout.GetNoTitleRect()), in layout, state, world);
+        achievements.Received(1).SelectTitle(string.Empty);
+        page.HandleClick(Centre(layout.GetAchievementGroupRect((int)AchievementGroup.Challenge)), in layout, state, world);
+        state.SelectedAchievementGroup.Should().Be(AchievementGroup.Challenge);
+    }
+
+    [Theory]
+    [InlineData("vi")]
+    [InlineData("en")]
+    public void EveryAchievementTitleAndCounter_HasItsText(string language)
+    {
+        string previous = GameText.Current.Language;
+        try
+        {
+            GameText.Current.SetLanguage(language).Should().BeTrue();
+            foreach (AchievementDefinition definition in AchievementCatalog.Embedded.Achievements)
+            {
+                string name = "achievement." + definition.Id;
+                GameText.Get(name).Should().NotBe(name);
+                string counter = "achievement.counter." + AchievementText.CounterKey(definition.Counter);
+                GameText.Get(counter).Should().NotBe(counter);
+                if (definition.Title.Length > 0)
+                {
+                    GameText.Get("title." + definition.Title).Should().NotBe("title." + definition.Title);
+                }
+            }
+
+            Enum.GetValues<AchievementCounter>().Select(AchievementText.CounterKey).Should().OnlyHaveUniqueItems();
+        }
+        finally
+        {
+            _ = GameText.Current.SetLanguage(previous);
+        }
+    }
+
+    [Fact]
+    public void MainHud_DrawsTheBanner_AndTheCodexHasFourTabs()
+    {
+        HudComposition.MainHud.ToArray().Should().Contain(HudElement.AchievementBanner);
+        CodexModalLayout layout = CodexModalLayout.Compute(1280, 720);
+        layout.TabAchievements.Right.Should().BeLessThanOrEqualTo(layout.Window.Right);
+        layout.TabAchievements.X.Should().BeGreaterThan(layout.TabCompendium.Right);
+        layout.GetAchievementRowRect(CodexAchievementsPage.VisibleRows - 1).Bottom.Should().BeLessThanOrEqualTo(layout.RightPane.Bottom);
+        layout.GetAchievementGroupRect(CodexAchievementsPage.Groups - 1).Bottom.Should().BeLessThan(layout.GetNoTitleRect().Y - 20f);
+    }
+
+    private static int RowOf(AchievementGroup group, string id) =>
+        AchievementCatalog.Embedded.Achievements.Where(a => a.Group == group).Select(a => a.Id).ToList().IndexOf(id);
+
+    private static Vector2 Centre(Carbon.Graphics.Batching.Common.RectangleF rect) =>
+        new(rect.X + (rect.Width * 0.5f), rect.Y + (rect.Height * 0.5f));
+}

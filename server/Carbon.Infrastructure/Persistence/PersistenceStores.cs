@@ -40,7 +40,8 @@ public sealed class PersistenceStores : IDisposable
         IGuildVaultStore guildVault,
         ITowerStore tower,
         IAuctionStore auction,
-        IGuildWarStore guildWar)
+        IGuildWarStore guildWar,
+        IAchievementStore achievements)
     {
         _cache = cache;
         _postgresSource = postgresSource;
@@ -62,6 +63,7 @@ public sealed class PersistenceStores : IDisposable
         this.Tower = tower;
         this.Auction = auction;
         this.GuildWar = guildWar;
+        this.Achievements = achievements;
     }
 
     /// <summary>Gets the schema migrator.</summary>
@@ -113,6 +115,9 @@ public sealed class PersistenceStores : IDisposable
 
     /// <summary>Gets the guild war result store (ADR-097).</summary>
     public IGuildWarStore GuildWar { get; }
+
+    /// <summary>Gets the achievement progress store (ADR-108).</summary>
+    public IAchievementStore Achievements { get; }
 
     /// <inheritdoc/>
     public void Dispose()

@@ -17,6 +17,7 @@ using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
 using static Carbon.Host.Tests.DefenceWorldFixture;
+using Carbon.Progression.Achievements;
 
 namespace Carbon.Host.Tests;
 
@@ -91,7 +92,9 @@ public sealed class DefenceWorldTests
     public async Task Victory_EndsOnceAndPaysOnce()
     {
         using DefenceWorldFixture f = await CreateAsync().ConfigureAwait(true);
-        _ = await f.EnterWithPostAsync().ConfigureAwait(true);
+        AchievementProbe achievements = new();
+        f.World.Achievements = achievements.Ledger;
+        Guid owner = await f.EnterWithPostAsync().ConfigureAwait(true);
         f.Blow();
         int dropsBefore = f.Drops();
 
@@ -102,6 +105,7 @@ public sealed class DefenceWorldTests
         paid.Should().BeGreaterThan(1, "the post bursts materials and gold");
         (f.Drops() - dropsBefore).Should().Be(paid, "a won battle pays once");
         f.Statuses(DefencePhase.Won).Should().ContainSingle();
+        (await achievements.CountAsync(owner, AchievementCounter.DefencesWon).ConfigureAwait(true)).Should().Be(1U);
     }
 
     [Fact]

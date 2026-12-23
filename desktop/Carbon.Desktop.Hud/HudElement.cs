@@ -82,4 +82,7 @@ internal enum HudElement : byte
 
     /// <summary>Top-centre display of a base defence battle and its result (ADR-096).</summary>
     DefenceBanner,
+
+    /// <summary>The banner of an achievement just earned (ADR-108).</summary>
+    AchievementBanner,
 }

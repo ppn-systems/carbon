@@ -474,6 +474,21 @@ public sealed class SqliteSchemaMigrator : ISchemaMigrator
             """,
             ct).ConfigureAwait(false);
 
+        // ADR-108 D7: achievement progress and the shown title.
+        await ApplyDdlMigrationAsync(
+            conn,
+            tx,
+            "0044_character_achievements",
+            """
+            CREATE TABLE IF NOT EXISTS character_achievements (
+                character_id TEXT NOT NULL PRIMARY KEY,
+                counters     TEXT NOT NULL,
+                earned       TEXT NOT NULL,
+                title_id     TEXT NOT NULL
+            );
+            """,
+            ct).ConfigureAwait(false);
+
         await tx.CommitAsync(ct).ConfigureAwait(false);
     }
 

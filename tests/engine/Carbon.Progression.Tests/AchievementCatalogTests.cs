@@ -1,0 +1,39 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System.IO;
+using System.Linq;
+using Carbon.Progression.Achievements;
+using FluentAssertions;
+using Xunit;
+
+namespace Carbon.Progression.Tests;
+
+/// <summary><c>achievements.json</c> (ADR-108): the shipped list is whole and a broken one is refused.</summary>
+public sealed class AchievementCatalogTests
+{
+    [Fact]
+    public void Shipped_HasFortyAchievementsAndFifteenTitles_WithEveryIdOnce()
+    {
+        AchievementCatalog catalog = AchievementCatalog.LoadEmbedded();
+
+        catalog.Achievements.Should().HaveCount(40);
+        catalog.Achievements.Select(a => a.Id).Should().OnlyHaveUniqueItems();
+        catalog.Achievements.Where(a => a.Title.Length > 0).Select(a => a.Title).Should().OnlyHaveUniqueItems().And.HaveCount(15);
+        catalog.Achievements.GroupBy(a => a.Group).Should().HaveCount(6).And.OnlyContain(g => g.Count() <= 9, "the tab lists nine rows");
+        catalog.Achievements.Select(a => a.Counter).Distinct().Should().HaveCount(AchievementCatalog.CounterCount, "no counter is counted for nothing");
+    }
+
+    [Theory]
+    [InlineData("""{"version":1,"achievements":[{"id":"a","group":"Combat","counter":"Fished","goal":1},{"id":"a","group":"Combat","counter":"Fished","goal":2}]}""")]
+    [InlineData("""{"version":1,"achievements":[{"id":"Bad Id","group":"Combat","counter":"Fished","goal":1}]}""")]
+    [InlineData("""{"version":1,"achievements":[{"id":"a","group":"Combat","counter":"Fished","goal":0}]}""")]
+    [InlineData("""{"version":1,"achievements":[{"group":"Combat","counter":"Fished","goal":1}]}""")]
+    [InlineData("""{"version":1,"achievements":[{"id":"a","group":"Combat","counter":"Fished","goal":1,"title":"t"},{"id":"b","group":"Combat","counter":"Fished","goal":2,"title":"t"}]}""")]
+    public void BrokenDocument_IsRefused(string json) =>
+        FluentActions.Invoking(() => AchievementCatalog.LoadFromJson(json)).Should().Throw<InvalidDataException>();
+
+    [Fact]
+    public void AchievementWithoutATitle_LoadsWithAnEmptyOne() =>
+        AchievementCatalog.LoadFromJson("""{"version":1,"achievements":[{"id":"a","group":"Life","counter":"Fished","goal":1}]}""")
+            .Achievements[0].Title.Should().BeEmpty();
+}

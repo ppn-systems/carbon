@@ -181,4 +181,10 @@ public enum SystemNoticeKind : byte
 
     /// <summary>A rough gem was cut into a gem (ADR-099). Args: the gem item id.</summary>
     GemCut = 76,
+
+    /// <summary>The player earned an achievement (ADR-108). Args: the achievement id.</summary>
+    AchievementEarned = 100,
+
+    /// <summary>A guild member earned a rare achievement (ADR-108 D5). Args: the member's name, the achievement id.</summary>
+    GuildAchievement = 101,
 }

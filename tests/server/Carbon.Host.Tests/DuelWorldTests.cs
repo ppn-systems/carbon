@@ -33,6 +33,7 @@ using FluentAssertions;
 using Nalix.Abstractions.Primitives;
 using Xunit;
 using Xunit.Abstractions;
+using Carbon.Progression.Achievements;
 
 namespace Carbon.Host.Tests;
 
@@ -68,6 +69,8 @@ public sealed class DuelWorldTests(ITestOutputHelper output)
     public async Task EveryEnding_RestoresBothFighters_AndGivesTheResult(Ending ending)
     {
         using Fixture f = await Fixture.CreateAsync().ConfigureAwait(true);
+        AchievementProbe achievements = new();
+        f.World.Achievements = achievements.Ledger;
         await f.EnterPairAsync().ConfigureAwait(true);
         f.Wound(ConnA, 0.7f);
         f.Wound(ConnB, 0.6f);
@@ -162,6 +165,11 @@ public sealed class DuelWorldTests(ITestOutputHelper output)
         }
 
         f.Sink.PlayerDeaths.Should().BeEmpty();
+        if (ending == Ending.LethalHit)
+        {
+            (await achievements.CountAsync(f.CharacterId(ConnA), AchievementCounter.DuelsWon).ConfigureAwait(true)).Should().Be(1U);
+            (await achievements.CountAsync(f.CharacterId(ConnB), AchievementCounter.DuelsWon).ConfigureAwait(true)).Should().Be(0U);
+        }
     }
 
     [Fact]

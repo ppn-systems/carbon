@@ -969,10 +969,13 @@ public sealed partial class AuthoritativeWorld
             }
 
             _playerMaterials.Bind(state);
+            _buildingPlayer = state;
             if (_construction.StepJob(state.Build, actor, _playerMaterials, work))
             {
                 _stamina.DrainWork(state, dt);
             }
+
+            _buildingPlayer = null;
         }
     }
 

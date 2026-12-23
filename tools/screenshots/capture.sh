@@ -156,6 +156,11 @@ while IFS= read -r line <&3 || [[ -n "$line" ]]; do
         fi
         companion_env="${COMPANION_ENV:-CARBON_AUTO_WALK=$walk}"
         [[ "$client_env" == *CARBON_EQUIP_ARMOR=1* ]] && companion_env+=" CARBON_EQUIP_ARMOR=1"
+        # CARBON_COMPANION_TITLE=<id> makes the companion show that title once it has earned it (ADR-108).
+        if [[ "$client_env" =~ CARBON_COMPANION_TITLE=([a-z0-9_]+) ]]; then
+            companion_env+=" CARBON_UI_PREVIEW=title:${BASH_REMATCH[1]}"
+            client_env="${client_env//CARBON_COMPANION_TITLE=${BASH_REMATCH[1]}/}"
+        fi
         run_companion "$name" "CARBON_CHARACTER=${COMPANION_CHARACTER:-bartholomewvale} $companion_env"
         sleep "${COMPANION_HEAD_START:-6}"
     fi

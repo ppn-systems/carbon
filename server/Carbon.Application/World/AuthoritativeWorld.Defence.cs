@@ -524,6 +524,7 @@ public sealed partial class AuthoritativeWorld
         if (claimant is not null)
         {
             Vector2 post = new((battle.PostX + 0.5f) * this.TileSize, (battle.PostY + 0.5f) * this.TileSize);
+            this.OnPlayerDeedLocked(claimant, PlayerDeed.DefenceWon);
             _commerce.DropDefenceReward(claimant, battle.Level, ((ulong)(uint)battle.PostX << 32) | (uint)battle.PostY, post);
         }
     }

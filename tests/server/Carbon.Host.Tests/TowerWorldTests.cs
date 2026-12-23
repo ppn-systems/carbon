@@ -23,6 +23,7 @@ using Carbon.Maps.Tower;
 using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
+using Carbon.Progression.Achievements;
 
 namespace Carbon.Host.Tests;
 
@@ -61,6 +62,8 @@ public sealed class TowerWorldTests
     public async Task EveryFifthFloor_HasABoss_AndThirtiethFloorIsLevelOneHundredAndCompletesTheTower()
     {
         using TowerWorldFixture f = new();
+        AchievementProbe achievements = new();
+        f.Tower.Achievements = achievements.Ledger;
         TowerWorldFixture.Climber hero = f.Join();
         await f.Store.SaveHighestFloorAsync(hero.Record.Id, 25);
         await f.EnterAsync(hero, 21);
@@ -88,6 +91,7 @@ public sealed class TowerWorldTests
         f.Sink.TowerStatuses.Should().Contain(s => s.Status.EndReason == TowerEndReason.Completed);
         f.WorldOf(hero).Should().BeSameAs(f.Town);
         (await f.Store.LoadAsync(hero.Record.Id)).HighestFloor.Should().BeGreaterThanOrEqualTo(25);
+        (await achievements.CountAsync(hero.Record.Id, AchievementCounter.TowerFloor).ConfigureAwait(true)).Should().Be(30U);
     }
 
     [Theory]

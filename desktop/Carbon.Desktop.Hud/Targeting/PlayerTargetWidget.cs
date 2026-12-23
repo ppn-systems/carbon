@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Contracts.Entities;
+using Carbon.Desktop.Hud.Codex;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Hud.PlayerTrade;
@@ -149,7 +150,8 @@ internal static class PlayerTargetWidget
         Vector2? mouse,
         int enabledMask = TradeOnly,
         Carbon.Progression.Config.ProgressionConfig? progression = null,
-        bool showRealmTitles = true)
+        bool showRealmTitles = true,
+        string titleId = "")
     {
         if (targets.IsEmpty)
         {
@@ -163,7 +165,7 @@ internal static class PlayerTargetWidget
         {
             Carbon.Progression.Config.PowerRealmTierConfig? realm = progression?.PowerRealms.Resolve(focus.Power);
             byte tier = realm?.Tier ?? 1;
-            string realmName = GameText.PowerRealmName(realm?.Code ?? "forsaken_stray");
+            string realmName = titleId.Length > 0 ? AchievementText.Title(titleId) : GameText.PowerRealmName(realm?.Code ?? "forsaken_stray");
             float lw = font.MeasureString(realmName, TextLayoutOptions.Default).Width * 0.78f;
             spriteBatch.DrawOutlinedString(font, realmName, new Vector2(X + CardW - 10f - lw, Y + 8f), PowerRealmPalette.Accent(tier), black, 1, 0.78f);
         }

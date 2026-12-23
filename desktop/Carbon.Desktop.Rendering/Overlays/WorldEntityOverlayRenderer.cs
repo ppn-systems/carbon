@@ -40,6 +40,7 @@ internal sealed class WorldEntityOverlayRenderer
 
     private readonly Dictionary<ulong, CachedTitle> _titleCache = new();
     private string _localRawName = string.Empty;
+    private string _localTitleId = string.Empty;
     private byte _localRealmTier;
     private int _localLocaleVersion = -1;
     private string _localFormatted = string.Empty;
@@ -54,6 +55,7 @@ internal sealed class WorldEntityOverlayRenderer
     {
         public string RawName;
         public string GuildTag;
+        public string TitleId;
         public string Formatted;
         public string FormattedRealm;
         public BitmapFont? WidthFont;
@@ -337,7 +339,7 @@ internal sealed class WorldEntityOverlayRenderer
                 BitmapFont localRealmFont = fontSet?.Caption ?? font;
                 float localRealmScale = fontSet is not null ? 1f : 0.80f;
                 float localNameW = this.GetLocalTitleLayout(
-                    world.ActiveCharacterName, localTier, localCode, font, localRealmFont, localRealmScale,
+                    world.ActiveCharacterName, localTier, localCode, world.Achievements.TitleId, font, localRealmFont, localRealmScale,
                     out string localName, out string localRealmBadge, out float localRealmW);
                 Vector2 localRealmPos = new(MathF.Floor(localScreen.X - (localRealmW * 0.5f)), MathF.Floor(localScreen.Y - 30f));
                 spriteBatch.DrawOutlinedString(localRealmFont, localRealmBadge, localRealmPos, PowerRealmPalette.Accent(localTier), outline, 1, localRealmScale);
@@ -457,6 +459,7 @@ internal sealed class WorldEntityOverlayRenderer
         string rawName,
         byte realmTier,
         string realmCode,
+        string titleId,
         BitmapFont font,
         BitmapFont realmFont,
         float realmScale,
@@ -467,7 +470,8 @@ internal sealed class WorldEntityOverlayRenderer
         int localeVersion = GameText.Current.Version;
         if (_localLocaleVersion == localeVersion &&
             _localRealmTier == realmTier &&
-            string.Equals(_localRawName, rawName, StringComparison.Ordinal))
+            string.Equals(_localRawName, rawName, StringComparison.Ordinal) &&
+            string.Equals(_localTitleId, titleId, StringComparison.Ordinal))
         {
             displayName = _localFormatted;
             realmBadge = _localRealmFormatted;
@@ -489,7 +493,8 @@ internal sealed class WorldEntityOverlayRenderer
             return _localMeasuredWidth;
         }
 
-        string realmName = GameText.PowerRealmName(realmCode);
+        string realmName = TitleLine(titleId, realmCode);
+        _localTitleId = titleId;
         _localFormatted = rawName;
         _localRealmFormatted = GameText.Format("hud.nameplate.realm_badge", new TextArg("realm", realmName));
         _localRawName = rawName;
@@ -523,6 +528,7 @@ internal sealed class WorldEntityOverlayRenderer
         bool isNearForge = r.Kind == EntityKind.Npc && distSq <= (StationReach.NpcPx * StationReach.NpcPx) &&
             (world.GetNpcCapabilities(r.ArchetypeId) & NpcCapabilities.ForgeArtisan) != 0;
         string tag = r.Kind == EntityKind.Player ? world.GetGuildTag(r.Name) : string.Empty;
+        string titleId = r.Kind == EntityKind.Player ? world.GetPlayerTitle(r.Name) : string.Empty;
         int localeVersion = GameText.Current.Version;
 
         if (_titleCache.Count > MaxCachedTitles)
@@ -540,7 +546,8 @@ internal sealed class WorldEntityOverlayRenderer
             entry.Rank == r.Rank &&
             entry.IsNearForge == isNearForge &&
             string.Equals(entry.RawName, r.Name, StringComparison.Ordinal) &&
-            string.Equals(entry.GuildTag, tag, StringComparison.Ordinal))
+            string.Equals(entry.GuildTag, tag, StringComparison.Ordinal) &&
+            string.Equals(entry.TitleId, titleId, StringComparison.Ordinal))
         {
             displayName = entry.Formatted;
             realmBadge = entry.FormattedRealm;
@@ -565,7 +572,7 @@ internal sealed class WorldEntityOverlayRenderer
 
         string formatted = BuildDisplayTitle(in r, isNearForge, tag);
         string formattedRealm = r.Kind == EntityKind.Player && showRealmTitles
-            ? GameText.Format("hud.nameplate.realm_badge", new TextArg("realm", GameText.PowerRealmName(realmCode)))
+            ? GameText.Format("hud.nameplate.realm_badge", new TextArg("realm", TitleLine(titleId, realmCode)))
             : string.Empty;
         float width = font.MeasureString(formatted, TextLayoutOptions.Default, 1f).Width;
         float rWidth = string.IsNullOrEmpty(formattedRealm)
@@ -575,6 +582,7 @@ internal sealed class WorldEntityOverlayRenderer
         {
             RawName = r.Name,
             GuildTag = tag,
+            TitleId = titleId,
             Formatted = formatted,
             FormattedRealm = formattedRealm,
             WidthFont = font,
@@ -595,6 +603,10 @@ internal sealed class WorldEntityOverlayRenderer
         realmWidth = rWidth;
         return width;
     }
+
+    // ADR-108 D4: a chosen title takes the realm line.
+    private static string TitleLine(string titleId, string realmCode) =>
+        titleId.Length > 0 ? GameText.Get("title." + titleId) : GameText.PowerRealmName(realmCode);
 
     private static string BuildDisplayTitle(in RemoteEntityView r, bool isNearForge, string tag)
     {

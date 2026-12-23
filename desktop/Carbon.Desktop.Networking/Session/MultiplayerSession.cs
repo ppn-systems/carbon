@@ -35,6 +35,9 @@ using Carbon.Desktop.Abstractions.World.Trading;
 using Carbon.Desktop.Networking.Auction;
 using Carbon.Desktop.Networking.Bounties;
 using Carbon.Desktop.Networking.Chat;
+using Carbon.Desktop.Abstractions.World.Achievements;
+using Carbon.Desktop.Networking.Achievements;
+using Carbon.Progression.Achievements;
 using Carbon.Desktop.Networking.Codex;
 using Carbon.Desktop.Networking.Commerce;
 using Carbon.Desktop.Networking.Crafting;
@@ -72,7 +75,8 @@ namespace Carbon.Desktop.Networking.Session;
 /// low-latency movement/combat state over Authenticated UDP (<see cref="DatagramSession"/>),
 /// with automatic TCP fallback, background UDP auto-reconnect, prediction reconciliation, and snapshot interpolation.
 /// </summary>
-public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
+public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink,
+    IAchievementSession
 {
     private const double InterpolationDelaySeconds = 0.065;
     private const float IdleKeepAliveSeconds = 2.5f;
@@ -116,6 +120,8 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
 
     private readonly ChatSession _chat;
     private readonly SocialSession _social;
+    private readonly AchievementSession _achievements;
+    private readonly SyncedAchievementCatalog _achievementCatalog = new();
     private readonly GameplayCommandSender _commands;
     private readonly ForgeSession _forge;
     private readonly LuckyWheelSession _luckyWheel;
@@ -233,6 +239,24 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
     public ISocialSession Social => _social;
 
     /// <inheritdoc/>
+    public AchievementView Achievements => _achievements.View;
+
+    /// <inheritdoc/>
+    public AchievementCatalog AchievementCatalog => _achievementCatalog.Current;
+
+    /// <inheritdoc/>
+    public string GetPlayerTitle(string playerName) => _achievements.GetTitle(playerName);
+
+    /// <inheritdoc/>
+    public void RefreshAchievements() => _achievements.RefreshAchievements();
+
+    /// <inheritdoc/>
+    public void SelectTitle(string titleId) => _achievements.SelectTitle(titleId);
+
+    /// <inheritdoc/>
+    public bool TryTakeEarnedAchievement(out string achievementId) => _achievements.TryTakeEarnedAchievement(out achievementId);
+
+    /// <inheritdoc/>
     public string GetGuildTag(string playerName) => _social.GetGuildTag(playerName);
 
     /// <summary>
@@ -269,7 +293,8 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
         _chest = new ChestSession(() => this.IsReady ? _connection.Tcp : null);
         _bounties = new BountySession(() => this.IsReady ? _connection.Tcp : null);
         _chat = new ChatSession(() => this.IsReady ? _connection.Tcp : null);
-        _social = new SocialSession(() => this.IsReady ? _connection.Tcp : null);
+        _achievements = new AchievementSession(() => this.IsReady ? _connection.Tcp : null);
+        _social = new SocialSession(() => this.IsReady ? _connection.Tcp : null, _achievements.GetTitle);
         _commands = new GameplayCommandSender(this);
         _forge = new ForgeSession(() => _connection.Tcp, _world.Gate, this.OnForgeResultLocked, this.OnEnchantResultLocked);
         _luckyWheel = new LuckyWheelSession(() => _connection.Tcp, _world.Gate);
