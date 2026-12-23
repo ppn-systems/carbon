@@ -2,6 +2,7 @@
 
 using System;
 using System.Numerics;
+using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Common;
 
 namespace Carbon.Desktop.Hud.Bounties;
@@ -45,7 +46,7 @@ public static class BountyBoardLayout
     public const float CardGap = 10f;
 
     /// <summary>Action button width.</summary>
-    public const float ButtonW = 102f;
+    public const float ButtonW = 108f;
 
     /// <summary>Action button height.</summary>
     public const float ButtonH = 32f;
@@ -58,7 +59,11 @@ public static class BountyBoardLayout
     public static RectangleF PanelRect(float ox, float oy) => new(ox, oy, PanelW, PanelH);
 
     /// <summary>Computes the close button rectangle.</summary>
-    public static RectangleF CloseRect(float ox, float oy) => new(ox + PanelW - 38f, oy + 9f, 28f, 24f);
+    public static RectangleF CloseRect(float ox, float oy)
+    {
+        RectangleF panel = PanelRect(ox, oy);
+        return UiWindowFrame.CloseRect(in panel);
+    }
 
     /// <summary>Computes the daily remaining turns counter badge rectangle in the header.</summary>
     public static RectangleF TurnsBadgeRect(float ox, float oy) => new(ox + PanelW - 302f, oy + 9f, 122f, 24f);
@@ -85,13 +90,17 @@ public static class BountyBoardLayout
     public static RectangleF CrestRect(RectangleF card) =>
         new(card.X + 10f, card.Y + ((card.Height - 46f) * 0.5f), 46f, 46f);
 
+    /// <summary>Computes the two-line box of the description or objective, clear of the action button.</summary>
+    public static RectangleF TextRect(RectangleF card) =>
+        new(card.X + 66f, card.Y + 22f, ActionRect(card).X - 6f - (card.X + 66f), 30f);
+
     /// <summary>Computes the recessed progress bar rectangle inside an accepted/completed card.</summary>
     public static RectangleF ProgressBarRect(RectangleF card) =>
-        new(card.X + 66f, card.Y + 48f, 218f, 5f);
+        new(card.X + 66f, card.Y + 54f, 214f, 4f);
 
     /// <summary>Computes the framed mystery reward pool box inside <paramref name="card"/>.</summary>
     public static RectangleF GoldFrameRect(RectangleF card) =>
-        new(card.X + 66f, card.Y + 58f, 218f, 22f);
+        new(card.X + 66f, card.Y + 62f, 214f, 22f);
 
     /// <summary>Computes the action button rectangle inside <paramref name="card"/>.</summary>
     public static RectangleF ActionRect(RectangleF card) =>

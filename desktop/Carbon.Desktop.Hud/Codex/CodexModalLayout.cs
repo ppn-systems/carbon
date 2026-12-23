@@ -2,6 +2,7 @@
 
 using System;
 using System.Numerics;
+using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Common;
 
 namespace Carbon.Desktop.Hud.Codex;
@@ -25,8 +26,8 @@ internal readonly struct CodexModalLayout
         float pad = MathF.Round(16f * scale);
         float hdrH = MathF.Round(HeaderH * scale);
         float tabH = MathF.Round(TabBarH * scale);
-        float closePx = MathF.Round(26f * scale);
-        this.CloseButton = new RectangleF(this.Window.Right - pad - closePx, oy + MathF.Round(9f * scale), closePx, closePx);
+        RectangleF window = this.Window;
+        this.CloseButton = UiWindowFrame.CloseRect(in window, scale);
 
         float tabY = oy + hdrH + MathF.Round(6f * scale);
         float tabAreaW = this.Window.Width - (pad * 2f);
@@ -122,6 +123,39 @@ internal readonly struct CodexModalLayout
         int col = visibleIndex % CompendiumColumns;
         int row = visibleIndex / CompendiumColumns;
         return new RectangleF(this.LeftPane.X + pad + (col * (cell + gap)), startY + (row * (cell + gap)), cell, cell);
+    }
+
+    /// <summary>Gets the cell of unlocked drop <paramref name="index"/> in the bestiary.</summary>
+    public RectangleF GetDropRect(int index)
+    {
+        float s = this.Scale;
+        return new RectangleF(
+            this.RightPane.X + MathF.Round(16f * s) + (index * MathF.Round(42f * s)),
+            this.RightPane.Y + MathF.Round(346f * s),
+            MathF.Round(36f * s),
+            MathF.Round(36f * s));
+    }
+
+    /// <summary>Gets where the recipe block of the compendium starts.</summary>
+    public float RecipeTop => this.RightPane.Bottom - MathF.Round(102f * this.Scale);
+
+    /// <summary>Gets the icon cell of recipe ingredient <paramref name="index"/>, drawn and clicked.</summary>
+    public RectangleF GetIngredientRect(int index)
+    {
+        float s = this.Scale;
+        return new RectangleF(
+            this.RightPane.X + MathF.Round(16f * s) + (index * MathF.Round(96f * s)),
+            this.RecipeTop + MathF.Round(22f * s),
+            MathF.Round(36f * s),
+            MathF.Round(36f * s));
+    }
+
+    /// <summary>Gets the two-line box for the name under ingredient <paramref name="index"/>.</summary>
+    public RectangleF GetIngredientNameRect(int index)
+    {
+        RectangleF cell = this.GetIngredientRect(index);
+        float s = this.Scale;
+        return new RectangleF(cell.X, cell.Bottom + MathF.Round(2f * s), MathF.Round(92f * s), MathF.Round(32f * s));
     }
 
     public RectangleF GetBestiaryScrollbarTrack()

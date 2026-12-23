@@ -40,7 +40,7 @@ internal sealed class CodexAtlasPage
             RectangleF cell = layout.GetBiomeCellRect(i);
             bool selected = state.SelectedBiomeIndex == i;
             bool hover = mouse.HasValue && cell.Contains(mouse.Value);
-            skin.DrawInset(spriteBatch, in cell, selected ? UiPalette.ConfirmFill : (hover ? UiPalette.SlotHoverFill : UiPalette.SlotFill), selected ? UiPalette.ConfirmBorder : UiPalette.BorderSubtle);
+            UiSurface.DrawSlot(spriteBatch, skin, in cell, empty: false, hover, selected ? UiPalette.Ember : default);
         }
     }
 
@@ -65,24 +65,30 @@ internal sealed class CodexAtlasPage
             }
 
             batch.FillRectangle(in swatch, col);
-            batch.DrawRectangle(in swatch, UiPalette.BorderSubtle, 1f);
+            batch.DrawRectangle(in swatch, UiPalette.Hairline, 1f);
         }
     }
 
     public void DrawText(
         SpriteBatch spriteBatch,
+        NineSliceUiSkin skin,
         BitmapFont font,
         in CodexModalLayout layout,
         CodexModalState state,
         IWorldReadModel world,
         CodexView codex,
-        bool isCreative)
+        bool isCreative,
+        Vector2? mouse,
+        int viewportWidth,
+        int viewportHeight)
     {
         float s = layout.Scale;
-        ColorRgba outline = new(8, 10, 16, 255);
+        ColorRgba outline = UiPalette.TextOutline;
         int foundB = isCreative ? TotalBiomes : BitOperations.PopCount(codex.DiscoveredBiomeMask);
-        spriteBatch.DrawOutlinedString(font, GameText.Format("codex.biomes_progress", new TextArg("count", foundB), new TextArg("total", TotalBiomes)), new Vector2(layout.LeftPane.X + MathF.Round(12f * s), layout.LeftPane.Y + MathF.Round(12f * s)), UiPalette.TextWarm, outline, 1, 0.92f);
+        spriteBatch.DrawOutlinedString(font, GameText.Format("codex.biomes_progress", new TextArg("count", foundB), new TextArg("total", TotalBiomes)), new Vector2(layout.LeftPane.X + MathF.Round(12f * s), layout.LeftPane.Y + MathF.Round(12f * s)), UiPalette.TextWarm, outline, 1, UiMetrics.BodyScale);
 
+        string? tip = null;
+        RectangleF tipAnchor = default;
         for (int i = 0; i < TotalBiomes; i++)
         {
             BiomeKind b = (BiomeKind)i;
@@ -90,23 +96,33 @@ internal sealed class CodexAtlasPage
             bool discovered = isCreative || codex.IsBiomeDiscovered(b);
             string bLabel = discovered ? GameText.Get(GameText.BiomeKey(b)) : GameText.Get("codex.unknown_entry");
             RectangleF labelBox = new(cell.X + 4f, cell.Y + MathF.Round(42f * s), cell.Width - 8f, MathF.Round(36f * s));
-            NineSliceUiSkin.DrawCenteredTruncatedText(spriteBatch, font, bLabel, in labelBox, labelBox.Width, discovered ? UiPalette.TextPrimary : UiPalette.TextMuted, outline, 0.80f);
+            bool cut = TwoLineText.Draw(spriteBatch, font, bLabel, in labelBox, discovered ? UiPalette.TextPrimary : UiPalette.TextMuted, centered: true);
+            if (cut && mouse is { } point && cell.Contains(point))
+            {
+                tip = bLabel;
+                tipAnchor = cell;
+            }
         }
 
         BiomeKind selBiome = (BiomeKind)Math.Clamp(state.SelectedBiomeIndex, 0, TotalBiomes - 1);
         bool selDisc = isCreative || codex.IsBiomeDiscovered(selBiome);
         float rx = layout.RightPane.X + MathF.Round(16f * s);
         float ry = layout.RightPane.Y + MathF.Round(18f * s);
-        spriteBatch.DrawOutlinedString(font, GameText.Get(GameText.BiomeKey(selBiome)), new Vector2(rx, ry), UiPalette.TextWarm, outline, 1, 1.05f);
-        spriteBatch.DrawOutlinedString(font, GameText.Get(selDisc ? "codex.biome_explored" : "codex.biome_unexplored"), new Vector2(rx, ry + MathF.Round(28f * s)), selDisc ? new ColorRgba(110, 231, 183, 255) : UiPalette.TextMuted, outline, 1, 0.90f);
+        spriteBatch.DrawOutlinedString(font, GameText.Get(GameText.BiomeKey(selBiome)), new Vector2(rx, ry), UiPalette.TextWarm, outline, 1, UiMetrics.TitleScale);
+        spriteBatch.DrawOutlinedString(font, GameText.Get(selDisc ? "codex.biome_explored" : "codex.biome_unexplored"), new Vector2(rx, ry + MathF.Round(28f * s)), selDisc ? UiPalette.SuccessText : UiPalette.TextMuted, outline, 1, UiMetrics.BodyScale);
 
         this.RebuildBiomeNativeMonsters(world, selBiome);
-        spriteBatch.DrawOutlinedString(font, GameText.Get("codex.biome_inhabitants"), new Vector2(rx, ry + MathF.Round(68f * s)), UiPalette.TextWarm, outline, 1, 0.92f);
+        spriteBatch.DrawOutlinedString(font, GameText.Get("codex.biome_inhabitants"), new Vector2(rx, ry + MathF.Round(68f * s)), UiPalette.TextWarm, outline, 1, UiMetrics.BodyScale);
         for (int m = 0; m < _biomeNativeMonsters.Count && m < 8; m++)
         {
             MonsterDefinition nat = _biomeNativeMonsters[m];
             bool mDisc = isCreative || codex.GetKillCount(nat.ArchetypeId) > 0U;
-            spriteBatch.DrawOutlinedString(font, mDisc ? GameText.MonsterName(nat.Id, nat.DisplayName) : GameText.Get("codex.unknown_entry"), new Vector2(rx, ry + MathF.Round((96f + (m * 24f)) * s)), mDisc ? UiPalette.TextPrimary : UiPalette.TextMuted, outline, 1, 0.88f);
+            spriteBatch.DrawOutlinedString(font, mDisc ? GameText.MonsterName(nat.Id, nat.DisplayName) : GameText.Get("codex.unknown_entry"), new Vector2(rx, ry + MathF.Round((96f + (m * 24f)) * s)), mDisc ? UiPalette.TextPrimary : UiPalette.TextMuted, outline, 1, UiMetrics.BodyScale);
+        }
+
+        if (tip is not null)
+        {
+            TwoLineText.DrawTip(spriteBatch, skin, font, tip, in tipAnchor, viewportWidth, viewportHeight);
         }
     }
 
