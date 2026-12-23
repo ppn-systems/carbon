@@ -543,7 +543,7 @@ internal sealed class CharacterSheetModalWidget
     internal static RectangleF GetRespecButtonRectForTesting(in PlayerModalLayout layout) =>
         GetRespecButtonRect(in layout);
 
-    private static RectangleF GetRespecButtonRect(in PlayerModalLayout layout)
+    internal static RectangleF GetRespecButtonRect(in PlayerModalLayout layout)
     {
         float s = layout.Scale;
         RectangleF backBtn = PlayerModalTabs.GetBackToInventoryButtonRect(in layout);
@@ -558,7 +558,7 @@ internal sealed class CharacterSheetModalWidget
         return new RectangleF(layout.ContentX, layout.ContentY, leftW, layout.ContentH);
     }
 
-    private static RectangleF GetRightCardRect(in PlayerModalLayout layout)
+    internal static RectangleF GetRightCardRect(in PlayerModalLayout layout)
     {
         float leftW = MathF.Round(248f * layout.Scale);
         float gap = MathF.Round(12f * layout.Scale);
@@ -635,7 +635,7 @@ internal sealed class CharacterSheetModalWidget
         return new RectangleF(track.X, track.Y + (travel * ratio), track.Width, thumbH);
     }
 
-    private static RectangleF GetStatPlusRect(in PlayerModalLayout layout, int rowIndex)
+    internal static RectangleF GetStatPlusRect(in PlayerModalLayout layout, int rowIndex)
     {
         float s = layout.Scale;
         RectangleF row = GetStatRowRect(in layout, rowIndex);

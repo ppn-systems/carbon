@@ -55,6 +55,30 @@ public static class UiWindowFrame
         UiGlyphs.DrawClose(batch, in button, UiPalette.TextPrimary);
     }
 
+    /// <summary>Draws a confirm dialog's panel in a skin pass, with the same edge and ember line as a window.</summary>
+    public static void DrawDialog(SpriteBatch spriteBatch, NineSliceUiSkin skin, in RectangleF box)
+    {
+        ArgumentNullException.ThrowIfNull(skin);
+        skin.DrawFill(spriteBatch, in box, UiPalette.GlassWindow);
+        skin.DrawOutline(spriteBatch, in box, UiPalette.Hairline);
+        skin.DrawFill(spriteBatch, new RectangleF(box.X, box.Y, box.Width, EmberHeight), UiPalette.Ember);
+    }
+
+    /// <summary>Draws the close cross in a skin pass, for a window that has no geometry pass of its own.</summary>
+    public static void DrawCloseCross(SpriteBatch spriteBatch, NineSliceUiSkin skin, in RectangleF window, float scale = 1f)
+    {
+        ArgumentNullException.ThrowIfNull(skin);
+        RectangleF button = CloseRect(in window, scale);
+        float half = MathF.Round(button.Width * 0.2f);
+        float cx = button.X + (button.Width * 0.5f);
+        float cy = button.Y + (button.Height * 0.5f);
+        for (float step = -half; step <= half; step += 1f)
+        {
+            skin.DrawFill(spriteBatch, new RectangleF(cx + step - 1f, cy + step - 1f, 2f, 2f), UiPalette.TextPrimary);
+            skin.DrawFill(spriteBatch, new RectangleF(cx + step - 1f, cy - step - 1f, 2f, 2f), UiPalette.TextPrimary);
+        }
+    }
+
     /// <summary>Draws the title at <paramref name="left"/> in the header, cut at <paramref name="maxWidth"/>.</summary>
     public static void DrawTitle(SpriteBatch spriteBatch, BitmapFont font, string title, float left, float top, float maxWidth, float scale = 1f) =>
         NineSliceUiSkin.DrawTruncatedOutlinedString(

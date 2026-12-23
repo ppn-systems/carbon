@@ -21,8 +21,8 @@ internal sealed class OxygenBarWidget
     /// <summary>The fraction of the breath below which the bar warns.</summary>
     internal const float LowFraction = 0.25f;
 
-    private static readonly ColorRgba s_fill = new(86, 200, 238, 255);
-    private static readonly ColorRgba s_lowFill = new(232, 84, 72, 255);
+    private static readonly ColorRgba s_fill = new(30, 112, 156, 255);
+    private static readonly ColorRgba s_lowFill = new(184, 52, 44, 255);
 
     private readonly CachedText _label = new();
 
@@ -42,7 +42,7 @@ internal sealed class OxygenBarWidget
 
         RectangleF rect = HudLayout.GetOxygenBarRect(viewportWidth, viewportHeight);
         float fraction = water.OxygenFraction;
-        batch.FillRectangle(new RectangleF(rect.X - 1f, rect.Y - 1f, rect.Width + 2f, rect.Height + 2f), new ColorRgba(8, 10, 14, 245));
+        batch.FillRectangle(new RectangleF(rect.X - 1f, rect.Y - 1f, rect.Width + 2f, rect.Height + 2f), UiPalette.Hairline with { A = 90 });
         batch.FillRectangle(rect, UiPalette.SlotFill);
 
         bool low = fraction < LowFraction;
@@ -92,7 +92,7 @@ internal sealed class OxygenBarWidget
             rect,
             water.OxygenSeconds <= 0f ? UiPalette.TextWarm : UiPalette.TextPrimary,
             UiPalette.TextOutline,
-            0.85f);
+            UiMetrics.BodyScale);
     }
 
     /// <summary>Gets the label for a water view: "Out of air!" at zero, otherwise the whole seconds left.</summary>

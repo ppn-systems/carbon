@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Collections.Generic;
 using System.Globalization;
 using System.Numerics;
 using Carbon.Contracts.Social;
@@ -37,6 +38,7 @@ internal sealed class SocialModalWidget(SocialModalState state)
     private readonly CachedText _invitesTabText = new();
     private readonly CachedText _blockedTabText = new();
     private readonly CachedLabel<string> _guildTabTag = new();
+    private readonly List<RectangleF> _controls = new(64);
     private readonly string[] _tabLabelsScratch = new string[4];
 
     private readonly SocialPointer _pointer = new();
@@ -184,6 +186,12 @@ internal sealed class SocialModalWidget(SocialModalState state)
 
         if (_state.HasConfirmDialog)
         {
+            // Enter never confirms what destroys: that takes the button focused, which arrives as a click.
+            if (SocialConfirmDialog.ConfirmKind(_state.ConfirmKind) == UiButtonKind.Danger)
+            {
+                return true;
+            }
+
             this.ExecuteConfirmedAction(social);
             return true;
         }
@@ -250,6 +258,9 @@ internal sealed class SocialModalWidget(SocialModalState state)
         return false;
     }
 
+    /// <summary>Gets the buttons and rows the last frame drew, in canvas units.</summary>
+    internal IReadOnlyList<RectangleF> Controls => _controls;
+
     public void DrawSkin(
         SpriteBatch spriteBatch,
         NineSliceUiSkin skin,
@@ -268,6 +279,8 @@ internal sealed class SocialModalWidget(SocialModalState state)
         Vector2? effectiveMouse = _state.HasConfirmDialog ? null : mousePos;
         RectangleF window = SocialModalLayout.WindowRect(viewportWidth, viewportHeight);
         float scale = SocialModalLayout.Scale(viewportWidth, viewportHeight);
+        _controls.Clear();
+        skin.ControlSink = _controls;
         _skin = skin;
         _localBalance = localBalance;
         _pointer.Mouse = effectiveMouse;
@@ -275,6 +288,7 @@ internal sealed class SocialModalWidget(SocialModalState state)
 
         RectangleF closeRect = SocialModalLayout.CloseRect(window, scale);
         UiWindowFrame.Draw(spriteBatch, skin, in window, _pointer.State(in closeRect), scale);
+        _controls.Add(closeRect);
 
         for (int i = 0; i < 4; i++)
         {
@@ -309,6 +323,8 @@ internal sealed class SocialModalWidget(SocialModalState state)
             default:
                 break;
         }
+
+        skin.ControlSink = null;
     }
 
     public void DrawGeometry(

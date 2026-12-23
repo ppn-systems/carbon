@@ -137,7 +137,7 @@ internal sealed class GameplayHotkeyRouter
         }
     }
 
-    /// <summary>Handles the window and HUD toggle keys (runs only while the settings menu is closed).</summary>
+    /// <summary>Handles the window and HUD toggle keys: a window's key toggles it, another window's key switches to it.</summary>
     /// <param name="input">This frame's input.</param>
     public void RouteToggles(in DesktopInputFrame input)
     {
@@ -165,8 +165,9 @@ internal sealed class GameplayHotkeyRouter
                     _state.ShowWorldMapModal = false;
                     _state.WorldMap.OnClosed();
                 }
-                else if (!_state.HasActiveModal)
+                else
                 {
+                    _inventoryInput.ResetDragState();
                     _hud.Input.OpenWorldMapModal(_session);
                 }
             }
@@ -205,9 +206,22 @@ internal sealed class GameplayHotkeyRouter
             _repair.Toggle();
         }
 
-        if (input.ToggleBuildPalettePressed && !_state.HasActiveModal)
+        if (input.ToggleBuildPalettePressed)
         {
-            _state.BuildPalette.Toggle();
+            if (!_state.HasActiveModal)
+            {
+                _state.BuildPalette.Toggle();
+            }
+            else
+            {
+                // The palette hides under a window, so its key brings it back rather than closing it unseen.
+                _state.CloseAllModals();
+                _inventoryInput.ResetDragState();
+                if (!_state.BuildPalette.IsOpen)
+                {
+                    _state.BuildPalette.Toggle();
+                }
+            }
         }
 
         if (!_state.IsSingleplayer && input.ToggleSocialPressed)
