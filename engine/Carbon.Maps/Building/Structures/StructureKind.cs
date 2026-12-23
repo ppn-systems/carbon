@@ -187,5 +187,65 @@ public enum StructureKind : byte
     /// <summary>
     /// Non-buildable ancient stone-and-iron subterranean treasure chest guarded by cavern bosses (ADR-077).
     /// </summary>
-    CryptChest = 35
+    CryptChest = 35,
+
+    /// <summary>
+    /// Decorative small rug that adds cosiness to a closed room (ADR-092).
+    /// </summary>
+    RugSmall = 36,
+
+    /// <summary>
+    /// Decorative large rug (2x2) that adds cosiness to a closed room (ADR-092).
+    /// </summary>
+    RugLarge = 37,
+
+    /// <summary>
+    /// Decorative chair that adds cosiness to a closed room (ADR-092).
+    /// </summary>
+    Chair = 38,
+
+    /// <summary>
+    /// Decorative bench (2x1) that adds cosiness to a closed room (ADR-092).
+    /// </summary>
+    Bench = 39,
+
+    /// <summary>
+    /// Decorative framed painting that adds cosiness to a closed room (ADR-092).
+    /// </summary>
+    Painting = 40,
+
+    /// <summary>
+    /// Decorative hanging banner that adds cosiness to a closed room (ADR-092).
+    /// </summary>
+    Banner = 41,
+
+    /// <summary>
+    /// Decorative potted plant that adds cosiness to a closed room (ADR-092).
+    /// </summary>
+    PottedPlant = 42,
+
+    /// <summary>
+    /// Decorative flower vase that adds cosiness to a closed room (ADR-092).
+    /// </summary>
+    FlowerVase = 43,
+
+    /// <summary>
+    /// Decorative stone fireplace that adds cosiness to a closed room (ADR-092).
+    /// </summary>
+    Fireplace = 44,
+
+    /// <summary>
+    /// Decorative chandelier that adds cosiness to a closed room (ADR-092).
+    /// </summary>
+    Chandelier = 45,
+
+    /// <summary>
+    /// Decorative weapon rack that adds cosiness to a closed room (ADR-092).
+    /// </summary>
+    WeaponRack = 46,
+
+    /// <summary>
+    /// Decorative fish tank that adds cosiness to a closed room (ADR-092).
+    /// </summary>
+    FishTank = 47
 }

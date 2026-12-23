@@ -176,8 +176,8 @@ public sealed class NeedsSystem : ISimulationSystem
 
         float restDelta = needs.Activity switch
         {
-            NeedsActivity.Sleeping => _config.RestRecoveryPerMinute * (needs.HasSleepComfort ? _config.ComfortRecoveryMultiplier : 1f) * minutes,
-            NeedsActivity.Resting => _config.RestRecoveryPerMinute * _config.SitRecoveryMultiplier * minutes,
+            NeedsActivity.Sleeping => _config.RestRecoveryPerMinute * (needs.HasSleepComfort ? _config.ComfortRecoveryMultiplier : 1f) * (1f + needs.RoomRestBonus) * minutes,
+            NeedsActivity.Resting => _config.RestRecoveryPerMinute * _config.SitRecoveryMultiplier * (1f + needs.RoomRestBonus) * minutes,
             NeedsActivity.Idle or NeedsActivity.Walking or NeedsActivity.Sprinting or NeedsActivity.Fighting or NeedsActivity.Swimming =>
                 -_config.RestDecayPerMinute * _config.RestActivity.For(needs.Activity) * minutes,
             _ => -_config.RestDecayPerMinute * minutes,
@@ -222,7 +222,7 @@ public sealed class NeedsSystem : ISimulationSystem
 
     private float ComputeMood(ref NeedsComponent needs, float dt)
     {
-        float mood = _config.MoodBaseline;
+        float mood = _config.MoodBaseline + needs.RoomMood;
         mood += needs.Hunger switch
         {
             HungerState.Hungry => _config.HungryMood,

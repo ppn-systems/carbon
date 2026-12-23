@@ -1,0 +1,130 @@
+{
+  "schemaVersion": 2,
+  "structureType": 36,
+  "id": "rug_small",
+  "displayName": "Small Rug",
+  "palette": {
+    "base": "#B91C1C",
+    "edge": "#7F1D1D",
+    "trim": "#FBBF24"
+  },
+  "shapes": [
+    {
+      "kind": "rect",
+      "x": 4,
+      "y": 7,
+      "w": 24,
+      "h": 18,
+      "color": "$base",
+      "outlineColor": "$edge",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "rect",
+      "x": 8,
+      "y": 11,
+      "w": 16,
+      "h": 10,
+      "color": "$edge"
+    },
+    {
+      "kind": "rect",
+      "x": 13,
+      "y": 13,
+      "w": 6,
+      "h": 6,
+      "color": "$trim"
+    },
+    {
+      "kind": "line",
+      "x": 6,
+      "y": 4,
+      "x2": 6,
+      "y2": 7,
+      "thickness": 1.0,
+      "color": "$trim"
+    },
+    {
+      "kind": "line",
+      "x": 11,
+      "y": 4,
+      "x2": 11,
+      "y2": 7,
+      "thickness": 1.0,
+      "color": "$trim"
+    },
+    {
+      "kind": "line",
+      "x": 16,
+      "y": 4,
+      "x2": 16,
+      "y2": 7,
+      "thickness": 1.0,
+      "color": "$trim"
+    },
+    {
+      "kind": "line",
+      "x": 21,
+      "y": 4,
+      "x2": 21,
+      "y2": 7,
+      "thickness": 1.0,
+      "color": "$trim"
+    },
+    {
+      "kind": "line",
+      "x": 26,
+      "y": 4,
+      "x2": 26,
+      "y2": 7,
+      "thickness": 1.0,
+      "color": "$trim"
+    },
+    {
+      "kind": "line",
+      "x": 6,
+      "y": 25,
+      "x2": 6,
+      "y2": 28,
+      "thickness": 1.0,
+      "color": "$trim"
+    },
+    {
+      "kind": "line",
+      "x": 11,
+      "y": 25,
+      "x2": 11,
+      "y2": 28,
+      "thickness": 1.0,
+      "color": "$trim"
+    },
+    {
+      "kind": "line",
+      "x": 16,
+      "y": 25,
+      "x2": 16,
+      "y2": 28,
+      "thickness": 1.0,
+      "color": "$trim"
+    },
+    {
+      "kind": "line",
+      "x": 21,
+      "y": 25,
+      "x2": 21,
+      "y2": 28,
+      "thickness": 1.0,
+      "color": "$trim"
+    },
+    {
+      "kind": "line",
+      "x": 26,
+      "y": 25,
+      "x2": 26,
+      "y2": 28,
+      "thickness": 1.0,
+      "color": "$trim"
+    }
+  ],
+  "openShapes": []
+}

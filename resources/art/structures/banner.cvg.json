@@ -1,0 +1,65 @@
+{
+  "schemaVersion": 2,
+  "structureType": 41,
+  "id": "banner",
+  "displayName": "Banner",
+  "palette": {
+    "cloth": "#7E22CE",
+    "dark": "#4C1D95",
+    "gold": "#FBBF24",
+    "pole": "#57340F"
+  },
+  "shapes": [
+    {
+      "kind": "rect",
+      "x": 5,
+      "y": 3,
+      "w": 22,
+      "h": 3,
+      "color": "$pole"
+    },
+    {
+      "kind": "rect",
+      "x": 8,
+      "y": 6,
+      "w": 16,
+      "h": 18,
+      "color": "$cloth",
+      "outlineColor": "$dark",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "rect",
+      "x": 8,
+      "y": 24,
+      "w": 6,
+      "h": 5,
+      "color": "$cloth"
+    },
+    {
+      "kind": "rect",
+      "x": 18,
+      "y": 24,
+      "w": 6,
+      "h": 5,
+      "color": "$cloth"
+    },
+    {
+      "kind": "ellipse",
+      "x": 16,
+      "y": 14,
+      "rx": 4.5,
+      "ry": 4.5,
+      "color": "$gold"
+    },
+    {
+      "kind": "ellipse",
+      "x": 16,
+      "y": 14,
+      "rx": 2,
+      "ry": 2,
+      "color": "$dark"
+    }
+  ],
+  "openShapes": []
+}

@@ -115,4 +115,36 @@ public sealed class BuildPaletteAndDragTests
         catalog.TryGet(StructureKind.WoodWall, out StructureDefinition wall).Should().BeTrue();
         wall.Cost.Should().NotBeEmpty();
     }
+
+    [Fact]
+    public void BuildPaletteWidget_PageButton_ReachesEveryDecorationPieceAndWrapsAround()
+    {
+        BuildPaletteWidget widget = new();
+        BuildPaletteState state = new() { IsOpen = true };
+        state.SelectCategory(StructureCategory.Furniture);
+        IWorldReadModel world = Substitute.For<IWorldReadModel>();
+        world.StructureDefinitions.Returns(StructureCatalog.LoadEmbedded());
+        RectangleF panel = BuildPaletteWidget.ComputePanelBounds(1280, 720);
+        RectangleF last = BuildPaletteLayout.GetCardRect(in panel, 7);
+        Vector2 pager = new(last.X + (last.Width * 0.5f), last.Y + (last.Height * 0.5f));
+        HashSet<StructureKind> reached = [];
+
+        int turns = 0;
+        do
+        {
+            for (int i = 0; i < 7; i++)
+            {
+                RectangleF card = BuildPaletteLayout.GetCardRect(in panel, i);
+                _ = widget.TryHandleClick(new Vector2(card.X + 5f, card.Y + 5f), world, state, 1280, 720);
+                _ = reached.Add(state.SelectedStructure);
+            }
+
+            widget.TryHandleClick(pager, world, state, 1280, 720).Should().BeTrue();
+            turns++;
+        }
+        while (state.CategoryPage != 0 && turns < 10);
+
+        state.CategoryPage.Should().Be(0);
+        reached.Should().Contain([StructureKind.RugSmall, StructureKind.FishTank]);
+    }
 }

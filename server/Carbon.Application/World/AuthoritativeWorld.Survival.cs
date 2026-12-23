@@ -60,6 +60,7 @@ public sealed partial class AuthoritativeWorld
         // Swimming and diving (ADR-032) tire and hunger like the swimming activity of needs.json.
         _needs.SetActivity(state.Entity, state.RestMode, isFighting, isSprinting, isMoving, isSwimming: state.SwimState >= SwimState.Swimming);
         _statusEffects.MirrorPoisonIntoNeeds(state.Entity);
+        this.ApplyRoomComfortLocked(state);
 
         // Cancel the meal if the food left its reserved slot (dropped, moved, traded) so nothing is eaten for free.
         if (state.EatingSlot >= 0 && EatActionSystem.IsEating(_simulation, state.Entity))
