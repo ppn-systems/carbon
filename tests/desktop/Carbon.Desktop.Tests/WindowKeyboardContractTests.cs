@@ -21,6 +21,7 @@ using Carbon.Desktop.Abstractions.World.PlayerTrade;
 using Carbon.Desktop.Abstractions.World.Smelting;
 using Carbon.Desktop.Abstractions.World.Storage;
 using Carbon.Desktop.Abstractions.World.Trading;
+using Carbon.Desktop.Gameplay.Auction;
 using Carbon.Desktop.Gameplay.Input;
 using Carbon.Desktop.Gameplay.PlayerTrade;
 using Carbon.Desktop.Gameplay.Repair;
@@ -282,6 +283,29 @@ public sealed class WindowKeyboardContractTests : IDisposable
         _fake.Inner.Received(1).TrySendTowerCommand(TowerAction.Enter, 7UL, 6);
     }
 
+    [Fact]
+    public void Enter_InTheAuction_BuysOnlyAfterTheConfirmStep()
+    {
+        IAuctionSession auction = Substitute.For<IAuctionSession>();
+        _fake.Inner.Auction.Returns(auction);
+        AuctionInteraction interaction = new(_fake, _hud);
+        _state.Auction = new AuctionContents(
+            new AuctionTerms(5, 2, 1L, 1L, 100_000_000L, 10), 0, 1,
+            [new AuctionEntry(9UL, 50L, 60, "Seller", false, new ItemSlot(StarterGameCatalog.IronSword, 1))], [], []);
+
+        // Tab to the buy button: three tabs and four filters come before it.
+        for (int i = 0; i < 8; i++)
+        {
+            _ = this.Apply(default(DesktopInputFrame) with { ChatTabPressed = true });
+        }
+
+        this.PressEnter(interaction);
+        auction.DidNotReceiveWithAnyArgs().TryBuy(default, default);
+
+        this.PressEnter(interaction);
+        auction.Received(1).TryBuy(9UL, 50L);
+    }
+
     [Theory]
     [InlineData(PlayerModalTab.Character)]
     [InlineData(PlayerModalTab.Skills)]
@@ -312,6 +336,15 @@ public sealed class WindowKeyboardContractTests : IDisposable
         _ = _hud.Input.HandleSocialEnter(_fake.Inner.Social, localBalance: 0L);
 
         _state.Social.HasConfirmDialog.Should().Be(!confirms);
+    }
+
+    private void PressEnter(AuctionInteraction interaction)
+    {
+        for (int frame = 0; frame < 3; frame++)
+        {
+            DesktopInputFrame input = this.Apply(default(DesktopInputFrame) with { ConfirmPressed = frame == 0 });
+            interaction.HandleWindowInput(input, Width, Height, 0.016f);
+        }
     }
 
     private static DesktopInputFrame Key(string key)
