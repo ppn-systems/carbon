@@ -9,6 +9,7 @@ using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Caverns;
 using Carbon.Maps.Data;
 using Carbon.Maps.Landmarks;
+using Carbon.Maps.Settlements;
 using Carbon.Maps.Streaming;
 using Carbon.Progression.Actors;
 
@@ -186,6 +187,11 @@ internal static class MinimapIconCollector
             case EntityKind.Player:
                 return MinimapIconKind.Player;
             case EntityKind.Npc:
+                if (entity.ArchetypeId == WanderingTraderNpc.ArchetypeId)
+                {
+                    return MinimapIconKind.WanderingTrader;
+                }
+
                 NpcCapabilities caps = npcs.GetNpcCapabilities(entity.ArchetypeId);
                 return (caps & NpcCapabilities.ForgeArtisan) != 0
                     ? MinimapIconKind.Blacksmith
