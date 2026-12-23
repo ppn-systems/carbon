@@ -94,13 +94,15 @@ internal sealed class InteractionController(IWorldSession session)
     /// <param name="openSkillMaster">Optional callback opening the Skill Master training modal for the target NPC network ID.</param>
     /// <param name="openLuckyWheel">Optional callback opening the Fortune Teller Lucky Wheel modal for the target NPC network ID.</param>
     /// <param name="openTower">Optional callback opening the challenge tower window for the target NPC network ID.</param>
+    /// <param name="openFestival">Optional callback opening the festival shop for the target NPC network ID.</param>
     /// <returns><see langword="true"/> when a request was sent or a window opened.</returns>
     public bool TryInteract(
         Func<bool> openForge,
         Func<int, int, bool>? openBountyBoard = null,
         Func<ulong, bool>? openSkillMaster = null,
         Func<ulong, bool>? openLuckyWheel = null,
-        Func<ulong, bool>? openTower = null)
+        Func<ulong, bool>? openTower = null,
+        Func<ulong, bool>? openFestival = null)
     {
         ArgumentNullException.ThrowIfNull(openForge);
         InteractionTarget target = this.Current;
@@ -111,6 +113,7 @@ internal sealed class InteractionController(IWorldSession session)
             InteractionKind.SkillMaster => openSkillMaster is not null && openSkillMaster(target.NetworkId),
             InteractionKind.LuckyWheel => openLuckyWheel is not null && openLuckyWheel(target.NetworkId),
             InteractionKind.Tower => openTower is not null && openTower(target.NetworkId),
+            InteractionKind.Festival => openFestival is not null && openFestival(target.NetworkId),
             InteractionKind.OpenDoor or InteractionKind.CloseDoor => _session.TryToggleDoor(target.TileX, target.TileY),
             InteractionKind.Forge => openForge(),
             InteractionKind.Portal => this.TriggerPortalInteract(target.TileX, target.TileY),
@@ -273,6 +276,7 @@ internal sealed class InteractionController(IWorldSession session)
         NpcCapabilities caps = _session.GetNpcCapabilities(e.ArchetypeId);
         return (caps & NpcCapabilities.Auction) != 0 ? (InteractionKind.Auction, TalkRadius)
             : (caps & NpcCapabilities.Tower) != 0 ? (InteractionKind.Tower, TalkRadius)
+            : (caps & NpcCapabilities.Festival) != 0 ? (InteractionKind.Festival, TalkRadius)
             : (caps & NpcCapabilities.LuckyWheel) != 0 ? (InteractionKind.LuckyWheel, TalkRadius)
             : (caps & NpcCapabilities.SkillMaster) != 0 ? (InteractionKind.SkillMaster, TalkRadius)
             : (caps & NpcCapabilities.Trader) != 0 ? (InteractionKind.Trade, TalkRadius)

@@ -208,4 +208,10 @@ public enum SystemNoticeKind : byte
 
     /// <summary>A hit threw the player off their mount (ADR-105 D4). Args: none.</summary>
     Unsaddled = 93,
+
+    /// <summary>A seasonal event is running (ADR-109 D4). Args: the season's code (for example <c>christmas</c>).</summary>
+    SeasonRunning = 102,
+
+    /// <summary>The seasonal event ended (ADR-109). Args: the season's code.</summary>
+    SeasonEnded = 103,
 }

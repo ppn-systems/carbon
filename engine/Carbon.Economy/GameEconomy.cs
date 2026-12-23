@@ -23,6 +23,7 @@ using Carbon.Items.LuckyWheel;
 using Carbon.Items.Repair;
 using Carbon.Items.Sets;
 using Carbon.Items.Sockets;
+using Carbon.Economy.Seasons;
 
 namespace Carbon.Economy;
 
@@ -89,8 +90,12 @@ public sealed class GameEconomy
         TreasureTable? treasure,
         ItemSetCatalog itemSets,
         TowerTable? tower,
-        GemCatalog gems)
+        GemCatalog gems,
+        SeasonCalendar? seasons,
+        FestivalCatalog? festivals)
     {
+        this.Seasons = seasons;
+        this.Festivals = festivals;
         this.Fishing = fishing;
         this.Treasure = treasure;
         this.Tower = tower;
@@ -138,6 +143,12 @@ public sealed class GameEconomy
 
     /// <summary>Gets the server-only challenge tower table, or <see langword="null"/> when no <c>tower.json</c> was loaded.</summary>
     public TowerTable? Tower { get; }
+
+    /// <summary>Gets the server-only event calendar, or <see langword="null"/> when no <c>seasons.json</c> was loaded.</summary>
+    public SeasonCalendar? Seasons { get; }
+
+    /// <summary>Gets the festival goods, or <see langword="null"/> when no <c>festival.json</c> was loaded.</summary>
+    public FestivalCatalog? Festivals { get; }
 
     /// <summary>Gets the vendor service.</summary>
     public VendorExchange Vendor { get; }
@@ -233,6 +244,8 @@ public sealed class GameEconomy
     /// <param name="itemSetsJson"><c>item_sets.json</c> text, or <see langword="null"/> for the shipped copy.</param>
     /// <param name="towerJson"><c>tower.json</c> text, or <see langword="null"/> for no challenge tower.</param>
     /// <param name="gemsJson"><c>gems.json</c> text, or <see langword="null"/> for the shipped copy.</param>
+    /// <param name="seasonsJson"><c>seasons.json</c> text, or <see langword="null"/> for no seasonal events.</param>
+    /// <param name="festivalJson"><c>festival.json</c> text, or <see langword="null"/> for no festival goods.</param>
     /// <returns>The validated economy.</returns>
     /// <exception cref="InvalidDataException">Thrown when any document is malformed or inconsistent.</exception>
     public static GameEconomy Load(
@@ -250,7 +263,9 @@ public sealed class GameEconomy
         string? treasureJson = null,
         string? itemSetsJson = null,
         string? towerJson = null,
-        string? gemsJson = null)
+        string? gemsJson = null,
+        string? seasonsJson = null,
+        string? festivalJson = null)
     {
         ItemCatalog items = ItemCatalog.LoadFromJson(itemsJson);
         RecipeCatalog recipes = RecipeCatalog.LoadFromJson(recipesJson, items);
@@ -267,7 +282,9 @@ public sealed class GameEconomy
         ItemSetCatalog itemSets = ItemSetCatalog.LoadFromJson(itemSetsJson ?? ItemRules.ReadShippedDocument(ItemSetsFile), items);
         TowerTable? tower = towerJson is null ? null : TowerTable.LoadFromJson(towerJson, items);
         GemCatalog gems = GemCatalog.LoadFromJson(gemsJson ?? ItemRules.ReadShippedDocument(GemsFile), items);
-        return new GameEconomy(items, recipes, config, loot, enhancement, repair, traders, enchantments, luckyWheel, luckyWheelOdds, fishing, treasure, itemSets, tower, gems);
+        SeasonCalendar? seasons = seasonsJson is null ? null : SeasonCalendar.LoadFromJson(seasonsJson);
+        FestivalCatalog? festivals = festivalJson is null ? null : FestivalCatalog.LoadFromJson(festivalJson, items);
+        return new GameEconomy(items, recipes, config, loot, enhancement, repair, traders, enchantments, luckyWheel, luckyWheelOdds, fishing, treasure, itemSets, tower, gems, seasons, festivals);
     }
 
     /// <summary>
@@ -296,7 +313,9 @@ public sealed class GameEconomy
             config.Contains(Path.GetFileNameWithoutExtension(TreasureFile)) ? Read(config, TreasureFile) : null,
             config.Contains(Path.GetFileNameWithoutExtension(ItemSetsFile)) ? Read(config, ItemSetsFile) : null,
             config.Contains(Path.GetFileNameWithoutExtension(TowerTable.FileName)) ? Read(config, TowerTable.FileName) : null,
-            config.Contains(Path.GetFileNameWithoutExtension(GemsFile)) ? Read(config, GemsFile) : null);
+            config.Contains(Path.GetFileNameWithoutExtension(GemsFile)) ? Read(config, GemsFile) : null,
+            config.Contains(Path.GetFileNameWithoutExtension(SeasonCalendar.FileName)) ? Read(config, SeasonCalendar.FileName) : null,
+            config.Contains(FestivalCatalog.DocumentName) ? Read(config, FestivalCatalog.FileName) : null);
     }
 
     /// <summary>
@@ -324,7 +343,9 @@ public sealed class GameEconomy
             File.Exists(Path.Combine(configDirectory, TreasureFile)) ? File.ReadAllText(Path.Combine(configDirectory, TreasureFile)) : null,
             File.Exists(Path.Combine(configDirectory, ItemSetsFile)) ? File.ReadAllText(Path.Combine(configDirectory, ItemSetsFile)) : null,
             File.Exists(Path.Combine(configDirectory, TowerTable.FileName)) ? File.ReadAllText(Path.Combine(configDirectory, TowerTable.FileName)) : null,
-            File.Exists(Path.Combine(configDirectory, GemsFile)) ? File.ReadAllText(Path.Combine(configDirectory, GemsFile)) : null);
+            File.Exists(Path.Combine(configDirectory, GemsFile)) ? File.ReadAllText(Path.Combine(configDirectory, GemsFile)) : null,
+            File.Exists(Path.Combine(configDirectory, SeasonCalendar.FileName)) ? File.ReadAllText(Path.Combine(configDirectory, SeasonCalendar.FileName)) : null,
+            File.Exists(Path.Combine(configDirectory, FestivalCatalog.FileName)) ? File.ReadAllText(Path.Combine(configDirectory, FestivalCatalog.FileName)) : null);
     }
 
     /// <summary>

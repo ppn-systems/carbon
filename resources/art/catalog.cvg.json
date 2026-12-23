@@ -2449,6 +2449,190 @@
       "tier": 2,
       "accentColor": "#D97706",
       "file": "items/war_horn.cvg.json"
+    },
+    {
+      "itemId": 460,
+      "id": "token_tet",
+      "displayName": "Lucky Envelope",
+      "tier": 1,
+      "accentColor": "#DC2626",
+      "file": "items/token_tet.cvg.json"
+    },
+    {
+      "itemId": 461,
+      "id": "token_hung_kings",
+      "displayName": "Ancestor Incense",
+      "tier": 1,
+      "accentColor": "#B45309",
+      "file": "items/token_hung_kings.cvg.json"
+    },
+    {
+      "itemId": 462,
+      "id": "token_mid_autumn",
+      "displayName": "Moon Coin",
+      "tier": 1,
+      "accentColor": "#FBBF24",
+      "file": "items/token_mid_autumn.cvg.json"
+    },
+    {
+      "itemId": 463,
+      "id": "token_halloween",
+      "displayName": "Candy Corn",
+      "tier": 1,
+      "accentColor": "#F97316",
+      "file": "items/token_halloween.cvg.json"
+    },
+    {
+      "itemId": 464,
+      "id": "token_christmas",
+      "displayName": "Silver Bell",
+      "tier": 1,
+      "accentColor": "#94A3B8",
+      "file": "items/token_christmas.cvg.json"
+    },
+    {
+      "itemId": 465,
+      "id": "peach_blossom",
+      "displayName": "Peach Blossom",
+      "tier": 1,
+      "accentColor": "#F472B6",
+      "file": "items/peach_blossom.cvg.json"
+    },
+    {
+      "itemId": 466,
+      "id": "kumquat_tree",
+      "displayName": "Kumquat Tree",
+      "tier": 1,
+      "accentColor": "#F59E0B",
+      "file": "items/kumquat_tree.cvg.json"
+    },
+    {
+      "itemId": 467,
+      "id": "bronze_drum",
+      "displayName": "Bronze Drum",
+      "tier": 1,
+      "accentColor": "#B45309",
+      "file": "items/bronze_drum.cvg.json"
+    },
+    {
+      "itemId": 468,
+      "id": "star_lantern",
+      "displayName": "Star Lantern",
+      "tier": 1,
+      "accentColor": "#EF4444",
+      "file": "items/star_lantern.cvg.json"
+    },
+    {
+      "itemId": 469,
+      "id": "lion_head",
+      "displayName": "Lion Head",
+      "tier": 1,
+      "accentColor": "#F97316",
+      "file": "items/lion_head.cvg.json"
+    },
+    {
+      "itemId": 470,
+      "id": "jack_o_lantern",
+      "displayName": "Jack-o'-Lantern",
+      "tier": 1,
+      "accentColor": "#EA580C",
+      "file": "items/jack_o_lantern.cvg.json"
+    },
+    {
+      "itemId": 471,
+      "id": "christmas_tree",
+      "displayName": "Christmas Tree",
+      "tier": 1,
+      "accentColor": "#16A34A",
+      "file": "items/christmas_tree.cvg.json"
+    },
+    {
+      "itemId": 472,
+      "id": "snowman",
+      "displayName": "Snowman",
+      "tier": 1,
+      "accentColor": "#E2E8F0",
+      "file": "items/snowman.cvg.json"
+    },
+    {
+      "itemId": 473,
+      "id": "banh_chung",
+      "displayName": "Banh Chung",
+      "tier": 1,
+      "accentColor": "#4D7C0F",
+      "file": "items/banh_chung.cvg.json"
+    },
+    {
+      "itemId": 474,
+      "id": "banh_day",
+      "displayName": "Banh Day",
+      "tier": 1,
+      "accentColor": "#F8FAFC",
+      "file": "items/banh_day.cvg.json"
+    },
+    {
+      "itemId": 475,
+      "id": "mooncake",
+      "displayName": "Mooncake",
+      "tier": 1,
+      "accentColor": "#D97706",
+      "file": "items/mooncake.cvg.json"
+    },
+    {
+      "itemId": 476,
+      "id": "pumpkin_cake",
+      "displayName": "Pumpkin Cake",
+      "tier": 1,
+      "accentColor": "#EA580C",
+      "file": "items/pumpkin_cake.cvg.json"
+    },
+    {
+      "itemId": 477,
+      "id": "yule_log",
+      "displayName": "Yule Log Cake",
+      "tier": 1,
+      "accentColor": "#92400E",
+      "file": "items/yule_log.cvg.json"
+    },
+    {
+      "itemId": 478,
+      "id": "firework_tet",
+      "displayName": "New Year Firework",
+      "tier": 1,
+      "accentColor": "#EF4444",
+      "file": "items/firework_tet.cvg.json"
+    },
+    {
+      "itemId": 479,
+      "id": "firework_hung_kings",
+      "displayName": "Ancestral Firework",
+      "tier": 1,
+      "accentColor": "#F59E0B",
+      "file": "items/firework_hung_kings.cvg.json"
+    },
+    {
+      "itemId": 480,
+      "id": "firework_mid_autumn",
+      "displayName": "Moon Firework",
+      "tier": 1,
+      "accentColor": "#FDE047",
+      "file": "items/firework_mid_autumn.cvg.json"
+    },
+    {
+      "itemId": 481,
+      "id": "firework_halloween",
+      "displayName": "Spooky Firework",
+      "tier": 1,
+      "accentColor": "#A855F7",
+      "file": "items/firework_halloween.cvg.json"
+    },
+    {
+      "itemId": 482,
+      "id": "firework_christmas",
+      "displayName": "Christmas Firework",
+      "tier": 1,
+      "accentColor": "#22C55E",
+      "file": "items/firework_christmas.cvg.json"
     }
   ],
   "props": [
@@ -3043,6 +3227,54 @@
       "id": "guard_post",
       "displayName": "Guard Post",
       "file": "structures/guard_post.cvg.json"
+    },
+    {
+      "structureType": 50,
+      "id": "peach_blossom",
+      "displayName": "Peach Blossom",
+      "file": "structures/peach_blossom.cvg.json"
+    },
+    {
+      "structureType": 51,
+      "id": "kumquat_tree",
+      "displayName": "Kumquat Tree",
+      "file": "structures/kumquat_tree.cvg.json"
+    },
+    {
+      "structureType": 52,
+      "id": "bronze_drum",
+      "displayName": "Bronze Drum",
+      "file": "structures/bronze_drum.cvg.json"
+    },
+    {
+      "structureType": 53,
+      "id": "star_lantern",
+      "displayName": "Star Lantern",
+      "file": "structures/star_lantern.cvg.json"
+    },
+    {
+      "structureType": 54,
+      "id": "lion_head",
+      "displayName": "Lion Head",
+      "file": "structures/lion_head.cvg.json"
+    },
+    {
+      "structureType": 55,
+      "id": "jack_o_lantern",
+      "displayName": "Jack-o'-Lantern",
+      "file": "structures/jack_o_lantern.cvg.json"
+    },
+    {
+      "structureType": 56,
+      "id": "christmas_tree",
+      "displayName": "Christmas Tree",
+      "file": "structures/christmas_tree.cvg.json"
+    },
+    {
+      "structureType": 57,
+      "id": "snowman",
+      "displayName": "Snowman",
+      "file": "structures/snowman.cvg.json"
     },
     {
       "structureType": 58,

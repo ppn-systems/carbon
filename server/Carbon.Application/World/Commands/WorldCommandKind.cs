@@ -181,6 +181,12 @@ internal enum WorldCommandKind : byte
     /// <summary>A guild war request (ADR-097); runs on the war's own queue.</summary>
     GuildWarCommand = 85,
 
+    /// <summary>Trade event tokens at the festival keeper (ADR-109).</summary>
+    SeasonExchange = 121,
+
+    /// <summary>An administrator switches the seasonal event (ADR-109 D6).</summary>
+    SeasonSwitch = 122,
+
     /// <summary>Identify a mail reader (ADR-110); mail commands run on the mail's own queue.</summary>
     MailOpen = 123,
 

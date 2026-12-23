@@ -105,6 +105,15 @@ public sealed partial class ItemHandlers
         PacketReplies.ExecuteMutationAsync(context, _transports, ItemOpCode.TreasureDig, (connId, req) =>
             _world.SubmitTreasureActionAsync(connId, req.Action));
 
+    /// <summary>Opcode <c>0x4076</c>. Trades event tokens at the festival keeper (ADR-109).</summary>
+    [PacketOpcode(ItemOpCode.SeasonExchange)]
+    [PacketPermission(PermissionLevel.USER)]
+    [PacketRateLimit(10, 5)]
+    [PacketTimeout(5_000)]
+    public ValueTask HandleSeasonExchangeAsync(IPacketContext<SeasonExchange> context) =>
+        PacketReplies.ExecuteMutationAsync(context, _transports, ItemOpCode.SeasonExchange, (connId, req) =>
+            _world.SubmitSeasonExchangeAsync(connId, req.KeeperNetworkId, req.ItemId, req.Quantity));
+
     /// <summary>Opcode <c>0x40F8</c>. Casts the held rod at a water tile (ADR-083).</summary>
     [PacketOpcode(ItemOpCode.FishingCast)]
     [PacketPermission(PermissionLevel.USER)]

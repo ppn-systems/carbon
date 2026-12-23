@@ -1,0 +1,130 @@
+{
+  "schemaVersion": 1,
+  "itemId": 463,
+  "id": "token_halloween",
+  "displayName": "Candy Corn",
+  "tier": 1,
+  "categoryLabel": "Resource",
+  "accentColor": "#F97316",
+  "gripX": 0.0,
+  "gripY": 0.0,
+  "restAngleDeg": 0.0,
+  "worldScale": 0.75,
+  "palette": {},
+  "shapes": [
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          -4.0,
+          -9.0
+        ],
+        [
+          4.0,
+          -9.0
+        ],
+        [
+          9.0,
+          -4.0
+        ],
+        [
+          9.0,
+          4.0
+        ],
+        [
+          4.0,
+          9.0
+        ],
+        [
+          -4.0,
+          9.0
+        ],
+        [
+          -9.0,
+          4.0
+        ],
+        [
+          -9.0,
+          -4.0
+        ]
+      ],
+      "color": "#F97316",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          -3.5,
+          -8.0
+        ],
+        [
+          2.0,
+          -8.0
+        ],
+        [
+          -8.0,
+          2.0
+        ],
+        [
+          -8.0,
+          -3.5
+        ]
+      ],
+      "color": "#FFAF52"
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          8.0,
+          -2.0
+        ],
+        [
+          8.0,
+          3.5
+        ],
+        [
+          3.5,
+          8.0
+        ],
+        [
+          -2.0,
+          8.0
+        ]
+      ],
+      "color": "#BD3700"
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          0.0,
+          -4.0
+        ],
+        [
+          4.0,
+          0.0
+        ],
+        [
+          0.0,
+          4.0
+        ],
+        [
+          -4.0,
+          0.0
+        ]
+      ],
+      "color": "#FDE68A"
+    }
+  ]
+}
