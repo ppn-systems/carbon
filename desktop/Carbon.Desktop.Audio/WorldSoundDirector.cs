@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Contracts.Entities;
+using Carbon.Contracts.Items;
 using Carbon.Desktop.Abstractions.Events;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Combat;
@@ -256,6 +257,12 @@ public sealed class WorldSoundDirector : IWorldSoundSink
         if (IsNewAction(in action, in before) && WorldSoundCues.ActionCue(action.Kind, frame.ConsumableIsDrink) is string actionCue)
         {
             _audio.Play(actionCue);
+        }
+
+        // ADR-083: the server said a fish took the bait; the splash is the only cue the client adds.
+        if (frame.Fishing.Phase == FishingPhase.Bite && _previous.Fishing.Phase != FishingPhase.Bite)
+        {
+            _audio.PlayAt(AudioCueIds.Splash, frame.FloatPosition);
         }
 
         if (frame.Dead && !_previous.Dead)

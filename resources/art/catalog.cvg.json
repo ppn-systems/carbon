@@ -2129,6 +2129,110 @@
       "tier": 4,
       "accentColor": "#10B981",
       "file": "items/marrow_cleansing_elixir.cvg.json"
+    },
+    {
+      "itemId": 371,
+      "id": "wood_rod",
+      "displayName": "Wood Fishing Rod",
+      "tier": 1,
+      "accentColor": "#D97706",
+      "file": "items/wood_rod.cvg.json"
+    },
+    {
+      "itemId": 372,
+      "id": "iron_rod",
+      "displayName": "Iron Fishing Rod",
+      "tier": 2,
+      "accentColor": "#94A3B8",
+      "file": "items/iron_rod.cvg.json"
+    },
+    {
+      "itemId": 373,
+      "id": "crystal_rod",
+      "displayName": "Crystal Fishing Rod",
+      "tier": 3,
+      "accentColor": "#22D3EE",
+      "file": "items/crystal_rod.cvg.json"
+    },
+    {
+      "itemId": 374,
+      "id": "minnow",
+      "displayName": "Minnow",
+      "tier": 0,
+      "accentColor": "#94A3B8",
+      "file": "items/minnow.cvg.json"
+    },
+    {
+      "itemId": 375,
+      "id": "river_perch",
+      "displayName": "River Perch",
+      "tier": 0,
+      "accentColor": "#84A547",
+      "file": "items/river_perch.cvg.json"
+    },
+    {
+      "itemId": 376,
+      "id": "mud_carp",
+      "displayName": "Mud Carp",
+      "tier": 0,
+      "accentColor": "#8B6B45",
+      "file": "items/mud_carp.cvg.json"
+    },
+    {
+      "itemId": 377,
+      "id": "silver_herring",
+      "displayName": "Silver Herring",
+      "tier": 0,
+      "accentColor": "#CBD5E1",
+      "file": "items/silver_herring.cvg.json"
+    },
+    {
+      "itemId": 378,
+      "id": "moon_eel",
+      "displayName": "Moon Eel",
+      "tier": 2,
+      "accentColor": "#818CF8",
+      "file": "items/moon_eel.cvg.json"
+    },
+    {
+      "itemId": 379,
+      "id": "sun_bass",
+      "displayName": "Sun Bass",
+      "tier": 2,
+      "accentColor": "#F59E0B",
+      "file": "items/sun_bass.cvg.json"
+    },
+    {
+      "itemId": 380,
+      "id": "deep_grouper",
+      "displayName": "Deep Grouper",
+      "tier": 3,
+      "accentColor": "#0E7490",
+      "file": "items/deep_grouper.cvg.json"
+    },
+    {
+      "itemId": 381,
+      "id": "abyss_angler",
+      "displayName": "Abyss Angler",
+      "tier": 3,
+      "accentColor": "#7C3AED",
+      "file": "items/abyss_angler.cvg.json"
+    },
+    {
+      "itemId": 382,
+      "id": "grilled_fish",
+      "displayName": "Grilled Fish",
+      "tier": 1,
+      "accentColor": "#C98A3D",
+      "file": "items/grilled_fish.cvg.json"
+    },
+    {
+      "itemId": 383,
+      "id": "fish_stew",
+      "displayName": "Fish Stew",
+      "tier": 2,
+      "accentColor": "#D98E32",
+      "file": "items/fish_stew.cvg.json"
     }
   ],
   "props": [

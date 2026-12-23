@@ -41,7 +41,7 @@ public static class Program
     /// Config documents the server uses but never sends to clients: drop rates, Lucky Wheel roll weights, price tunables,
     /// and spawn rules are server decisions a client has no reason to see.
     /// </summary>
-    internal static readonly string[] ServerOnlyDocuments = ["chat", "economy", "loot", "lucky_wheel_odds", "roles", "spawning", "traders"];
+    internal static readonly string[] ServerOnlyDocuments = ["chat", "economy", "fishing", "loot", "lucky_wheel_odds", "roles", "spawning", "traders"];
 
     /// <summary>Boots migrations, initializes the authoritative world, and runs listeners until shutdown.</summary>
     public static async Task<int> Main(string[] args)
@@ -239,6 +239,7 @@ public static class Program
             e.Cancel = true;
             cts.Cancel();
         };
+        using IDisposable terminationSignal = TerminationSignal.Register(cts, logger);
 
         // Hot reload swaps the served manifest and the running domains together (ServerGameConfig.BindHotReload).
         using ConfigHotReloadWatcher? configWatcher = options.ConfigHotReload ? new(config, logger) : null;

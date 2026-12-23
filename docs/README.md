@@ -6,6 +6,7 @@ Active design specifications, architecture decision records, balance reports, an
 
 - [progression.md](progression.md) — Uncapped 64-bit Power (`SM`) & Potential (`TN`), 12 Dark Fantasy Power Realms, 9 direct attributes, derived stats, and 7-rank timed skill mastery ([ADR-080](adr/ADR-080-power-potential-progression-and-timed-skill-mastery.md)).
 - [economy.md](economy.md) — Gold & Diamond faucets/sinks, loot rolls, station crafting, 6-tier gear progression, and grind curves.
+- [fishing.md](fishing.md) — Rods, fish, bite timing, cooking and the gold limit ([ADR-083](adr/ADR-083-fishing.md)).
 - [smelting.md](smelting.md) — Time-based furnace smelting, fuel units, and the 6-tier ore-to-ingot ladder ([ADR-053](adr/ADR-053-smelting-furnace.md)).
 - [enhancement.md](enhancement.md) — `+0..+10` forge enhancement odds, catalysts, protection scrolls, and sheen visuals ([ADR-024](adr/ADR-024-forge-enhancement-outcomes.md)).
 - [enchanting.md](enchanting.md) — 29-line enchantment pool, category budgets, scrolls, and exponential gold sink ([ADR-052](adr/ADR-052-enchanting.md)).
@@ -24,7 +25,7 @@ Active design specifications, architecture decision records, balance reports, an
 ## Client, Art, Balance & Modding
 
 - [audio.md](audio.md) — 5-bus OpenAL Soft client audio engine, 32-voice pool, ducking, and LUFS mastering ([ADR-057](adr/ADR-057-audio.md)).
-- Art & UI guides: [character-bodies.md](art/character-bodies.md) · [combat-animation.md](art/combat-animation.md) · [graphics-quality.md](art/graphics-quality.md) · [menu-ui.md](art/menu-ui.md).
+- Art & UI guides: [character-bodies.md](art/character-bodies.md) · [combat-animation.md](art/combat-animation.md) · [graphics-quality.md](art/graphics-quality.md) · [menu-ui.md](art/menu-ui.md) · [ui-audit.md](art/ui-audit.md).
 - [balance/README.md](balance/README.md) & [balance/balance-report.md](balance/balance-report.md) — Whole-game `Carbon.BalanceSim` simulation across all 12 Power Realms and 6 gear tiers.
 - [modding/README.md](modding/README.md) ([Tiếng Việt](modding/README.vi.md)) — 3-tier AOT-safe community modding platform, server resource sync, and `Carbon.ModTool`.
 

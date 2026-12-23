@@ -6,4 +6,8 @@
         <ProjectReference Include="..\..\..\server\Carbon.Handlers\Carbon.Handlers.csproj" />
         <ProjectReference Include="..\..\..\server\Carbon.Host\Carbon.Host.csproj" />
     </ItemGroup>
+    <ItemGroup>
+        <!-- HostSignalShutdownTests signs real clients into a host process. -->
+        <PackageReference Include="Nalix.SDK" />
+    </ItemGroup>
 </Project>
