@@ -1,9 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using System.Globalization;
 using System.Numerics;
-using Carbon.Contracts.Common;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Seasons;
@@ -23,10 +21,7 @@ namespace Carbon.Desktop.Hud.Festivals;
 /// <summary>The festival keeper's window (ADR-109 D3): the running event's goods and their price in tokens.</summary>
 internal sealed class FestivalShopWidget
 {
-    private readonly CachedLabel<(uint Item, int Version)>[] _names = CachedLabel<(uint Item, int Version)>.Rows(FestivalWindowLayout.MaxRows);
-    private readonly CachedLabel<(int Price, int Version)>[] _prices = CachedLabel<(int Price, int Version)>.Rows(FestivalWindowLayout.MaxRows);
-    private readonly CachedLabel<(SeasonKind Season, int Count, int Version)> _tokens = new();
-    private readonly CachedLabel<(long Ends, int Version)> _ends = new();
+    private readonly FestivalShopLabels _labels = new();
 
     /// <summary>The item of the Trade button under the click, or 0.</summary>
     public static uint HitTest(Festival? festival, in RectangleF panel, Vector2 mouse)
@@ -121,18 +116,11 @@ internal sealed class FestivalShopWidget
             return;
         }
 
-        string tokens = _tokens.Get(
-            (season.Season, held, version),
-            k => GameText.Format("season.shop.tokens", new TextArg("count", k.Count), new TextArg("token", world.Items.GetDisplayName(festival.TokenItemId))));
+        string tokens = _labels.Tokens(world.Items, festival, season.Season, held, version);
         NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, font, tokens, new Vector2(panel.X + 20f, panel.Y + 46f), width, UiPalette.TextWarm, outline, UiMetrics.BodyScale);
         if (season.EndsAtUnixSeconds > 0L)
         {
-            // Vietnam time, as the calendar is written; the last moment of the event belongs to the day before the end.
-            string ends = _ends.Get(
-                (season.EndsAtUnixSeconds, version),
-                static k => GameText.Format("season.shop.ends", new TextArg(
-                    "date",
-                    DateTimeOffset.FromUnixTimeSeconds(k.Ends - 1L).ToOffset(SeasonCalendar.VietnamOffset).ToString("dd/MM", CultureInfo.InvariantCulture))));
+            string ends = _labels.Ends(season.EndsAtUnixSeconds, version);
             NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, font, ends, new Vector2(panel.X + 20f, panel.Y + 64f), width, UiPalette.TextMuted, outline, UiMetrics.CaptionScale);
         }
 
@@ -140,9 +128,9 @@ internal sealed class FestivalShopWidget
         {
             FestivalOffer offer = festival.Offers[i];
             RectangleF row = FestivalWindowLayout.Row(in panel, i);
-            string name = _names[i].Get((offer.ItemId, version), k => world.Items.GetDisplayName(k.Item));
+            string name = _labels.Name(world.Items, i, offer.ItemId, version);
             NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, font, name, new Vector2(row.X + 48f, row.Y + 5f), 260f, UiPalette.TextPrimary, outline, UiMetrics.BodyScale);
-            string price = _prices[i].Get((offer.Tokens, version), static k => GameText.Format("season.shop.price", new TextArg("count", k.Price)));
+            string price = _labels.Price(i, offer.Tokens, version);
             NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, font, price, new Vector2(row.X + 48f, row.Y + 25f), 260f, UiPalette.TextMuted, outline, UiMetrics.CaptionScale);
             RectangleF buy = FestivalWindowLayout.Buy(in row);
             NineSliceUiSkin.DrawCenteredText(spriteBatch, font, GameText.Get("season.shop.buy"), in buy, held >= offer.Tokens ? UiPalette.TextPrimary : UiPalette.TextDisabled, outline, UiMetrics.BodyScale);
