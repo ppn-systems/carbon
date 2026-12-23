@@ -15,7 +15,7 @@ internal static class SocialModalLayout
 {
     public const float BaseWidth = 688f;
     public const float BaseHeight = 508f;
-    public const float HeaderHeight = 40f;
+    public const float HeaderHeight = 44f;
     public const float TabBandHeight = 34f;
     public const float Padding = 14f;
     public const float Gutter = 12f;
@@ -49,17 +49,12 @@ internal static class SocialModalLayout
     public static bool TryHitTestClose(Vector2 point, int viewportWidth, int viewportHeight) =>
         CloseRect(WindowRect(viewportWidth, viewportHeight), Scale(viewportWidth, viewportHeight)).Contains(point);
 
-    public static RectangleF CloseRect(in RectangleF window, float scale)
-    {
-        float size = MathF.Round(24f * scale);
-        float pad = MathF.Round(10f * scale);
-        return new RectangleF(window.Right - pad - size, window.Y + MathF.Round(8f * scale), size, size);
-    }
+    public static RectangleF CloseRect(in RectangleF window, float scale) => UiWindowFrame.CloseRect(in window, scale);
 
     public static RectangleF TitleRect(in RectangleF window, float scale)
     {
         float pad = MathF.Round(Padding * scale);
-        return new RectangleF(window.X + pad, window.Y + MathF.Round(6f * scale), window.Width - (pad * 2f) - MathF.Round(30f * scale), MathF.Round(28f * scale));
+        return new RectangleF(window.X + pad, window.Y + MathF.Round(6f * scale), window.Width - (pad * 2f) - MathF.Round(36f * scale), MathF.Round(28f * scale));
     }
 
     public static RectangleF TabRect(in RectangleF window, float scale, int index)

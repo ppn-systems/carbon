@@ -2,6 +2,7 @@
 
 using System;
 using System.Numerics;
+using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Common;
 
 namespace Carbon.Desktop.Hud.Minimap.WorldMap;
@@ -72,7 +73,7 @@ internal readonly struct WorldMapLayout
 
         const float padX = 16f;
         const float topPad = 12f;
-        CloseButton = new RectangleF(winX + winW - 36f, winY + 10f, 24f, 24f);
+        CloseButton = UiWindowFrame.CloseRect(in Window);
         TitleRect = new RectangleF(winX + padX, winY + topPad, 220f, 24f);
         StatsRect = new RectangleF(winX + 236f, winY + topPad + 2f, winW - 288f, 20f);
 
