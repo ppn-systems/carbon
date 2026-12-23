@@ -5,11 +5,13 @@ using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Session;
+using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Hud.Bounties;
 using Carbon.Desktop.Hud.PlayerTrade;
 using Carbon.Desktop.Hud.Repair;
 using Carbon.Desktop.Hud.Smelting;
 using Carbon.Desktop.Hud.Storage;
+using Carbon.Desktop.Hud.Tower;
 using Carbon.Items.Catalog;
 using Carbon.Desktop.Hud.Banners;
 using Carbon.Desktop.Hud.Character;
@@ -24,6 +26,7 @@ using Carbon.Desktop.Hud.Trade;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Items.Containers;
+using Carbon.Items.Tower;
 
 namespace Carbon.Desktop.Hud;
 
@@ -138,7 +141,7 @@ public sealed partial class HudInput
             HudModalKind.LuckyWheel => _modalDispatch.LuckyWheelModal.IsShowcaseOpen ? 1 : 0,
             HudModalKind.GuildVault => _state.GuildVaultView.ShowLog ? 1 : 0,
             HudModalKind.None or HudModalKind.Trade or HudModalKind.Repair or HudModalKind.WorldMap or HudModalKind.Furnace or
-            HudModalKind.Chest or HudModalKind.BountyBoard or HudModalKind.SkillMaster or HudModalKind.PlayerTrade or _ => 0,
+            HudModalKind.Chest or HudModalKind.BountyBoard or HudModalKind.SkillMaster or HudModalKind.PlayerTrade or HudModalKind.Tower or _ => 0,
         };
         return ((int)kind << 8) | page;
     }
@@ -227,6 +230,9 @@ public sealed partial class HudInput
                     break;
                 }
 
+            case HudModalKind.Tower:
+                this.CollectTower(world, width, height);
+                break;
             case HudModalKind.GuildVault:
                 this.CollectGuildVault(width, height);
                 break;
@@ -525,6 +531,30 @@ public sealed partial class HudInput
         this.Add(PlayerTradeLayout.ButtonRect(ox, oy, PlayerTradeTarget.Confirm));
         this.Add(PlayerTradeLayout.ButtonRect(ox, oy, PlayerTradeTarget.Cancel));
         this.Add(PlayerTradeLayout.CloseRect(ox, oy));
+    }
+
+    private void CollectTower(IWorldSession world, int width, int height)
+    {
+        TowerView view = world.Tower;
+        RectangleF panel = TowerWindowLayout.Panel(width, height);
+        for (int i = 0; view.HasProgress && i < TowerRules.MilestoneCount; i++)
+        {
+            if (TowerRules.CanStartAt(TowerModalWidget.StartFloor(i), view.HighestFloor))
+            {
+                this.Add(TowerWindowLayout.Start(in panel, i));
+            }
+        }
+
+        for (int i = 0; view.HasProgress && i < TowerRules.MilestoneCount; i++)
+        {
+            if (TowerModalWidget.CanClaim(in view, i))
+            {
+                RectangleF row = TowerWindowLayout.Row(in panel, i);
+                this.Add(TowerWindowLayout.Claim(in row));
+            }
+        }
+
+        this.Add(TowerWindowLayout.Close(in panel));
     }
 
     private void CollectGuildVault(int width, int height)

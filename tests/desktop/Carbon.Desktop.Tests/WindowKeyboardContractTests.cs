@@ -15,6 +15,7 @@ using Carbon.Desktop.Abstractions.Configuration.Synced;
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.Social;
+using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.PlayerTrade;
 using Carbon.Desktop.Abstractions.World.Smelting;
 using Carbon.Desktop.Abstractions.World.Storage;
@@ -64,6 +65,7 @@ public sealed class WindowKeyboardContractTests : IDisposable
         [HudModalKind.PlayerTrade] = null,
         [HudModalKind.Social] = "social",
         [HudModalKind.GuildVault] = null,
+        [HudModalKind.Tower] = null,
     };
 
     private readonly SubstituteWorldSession _fake = new();
@@ -257,6 +259,27 @@ public sealed class WindowKeyboardContractTests : IDisposable
         trade.Calls.Should().Equal("offer 0x1");
     }
 
+    [Fact]
+    public void Enter_InTheTower_StartsTheFocusedFloorOnce()
+    {
+        _fake.Inner.Tower.Returns(new TowerView { HasProgress = true, HighestFloor = 5 });
+        _state.OpenTower(7UL);
+
+        // Tab twice, to the second start button (floor 6), and press Enter with the pointer resting outside the window.
+        _ = this.Apply(default(DesktopInputFrame) with { ChatTabPressed = true });
+        _ = this.Apply(default(DesktopInputFrame) with { ChatTabPressed = true });
+        for (int frame = 0; frame < 3; frame++)
+        {
+            DesktopInputFrame input = this.Apply(default(DesktopInputFrame) with { ConfirmPressed = frame == 0 });
+            if (input.LeftClickPressed)
+            {
+                _ = _hud.Input.HandleTowerClick(_fake, _fake, input.MouseScreenPosition, Width, Height);
+            }
+        }
+
+        _fake.Inner.Received(1).TrySendTowerCommand(TowerAction.Enter, 7UL, 6);
+    }
+
     [Theory]
     [InlineData(PlayerModalTab.Character)]
     [InlineData(PlayerModalTab.Skills)]
@@ -361,6 +384,9 @@ public sealed class WindowKeyboardContractTests : IDisposable
                 break;
             case HudModalKind.PlayerTrade:
                 _state.PlayerTrade = new PlayerTradeView(1u, PlayerTradePhase.Open, 2UL, "Partner", 0u, DateTimeOffset.UnixEpoch, false, false, false, false, 0L, 0L, [], []);
+                break;
+            case HudModalKind.Tower:
+                _state.OpenTower(1UL);
                 break;
             case HudModalKind.Social:
                 _state.ShowSocialModal = true;
