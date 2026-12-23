@@ -3,6 +3,8 @@
 using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Contracts.Common;
+using Carbon.Desktop.Abstractions.Hud;
+using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Networking.Player;
 using Nalix.Codec.Pooling;
@@ -34,10 +36,25 @@ public sealed partial class MultiplayerSession
             return OpStatus.Invalid;
         }
 
-        RequestOptions options = RequestOptions.Default.WithTimeout(5000).WithEncrypt(tcp.State.EncryptionEnabled);
+        RequestOptions options = RequestOptions.Default.WithTimeout(5000).WithEncrypt(tcp.State.EncryptionEnabled).WithFailOnDirective(true);
         using PacketScope<RespawnRequest> lease = PacketFactory<RespawnRequest>.Acquire();
         lease.Value.Mode = mode;
-        using MutationResult reply = await tcp.RequestAsync<MutationResult>(lease.Value, options, MutationReplies.Respawn, CancellationToken.None).ConfigureAwait(false);
-        return reply.Status;
+        try
+        {
+            using MutationResult reply = await tcp.RequestAsync<MutationResult>(lease.Value, options, MutationReplies.Respawn, CancellationToken.None).ConfigureAwait(false);
+            return reply.Status;
+        }
+        catch (RequestRejectedException ex)
+        {
+            if (RequestRejections.IsTooFast(ex))
+            {
+                lock (_world.Gate)
+                {
+                    _hudNotifications.Add(HudNotice.Warning(GameText.Get(RequestRejections.TooFastKey)));
+                }
+            }
+
+            return RequestRejections.StatusOf(ex, OpStatus.Invalid);
+        }
     }
 }

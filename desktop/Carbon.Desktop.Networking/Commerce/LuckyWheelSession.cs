@@ -8,6 +8,7 @@ using Carbon.Contracts.Items;
 using Carbon.Contracts.Items.C2S;
 using Carbon.Contracts.Items.S2C;
 using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Networking.Session;
 using Nalix.Codec.Pooling;
 using Nalix.SDK.Options;
 using Nalix.SDK.Transport;
@@ -70,7 +71,7 @@ internal sealed class LuckyWheelSession(Func<TcpSession?> tcp, Lock worldGate)
                 return;
             }
 
-            RequestOptions reqOpts = RequestOptions.Default.WithTimeout(5000).WithEncrypt(session.State.EncryptionEnabled);
+            RequestOptions reqOpts = RequestOptions.Default.WithTimeout(5000).WithEncrypt(session.State.EncryptionEnabled).WithFailOnDirective(true);
             using PacketScope<LuckyWheelSpinRequest> lease = PacketFactory<LuckyWheelSpinRequest>.Acquire();
             LuckyWheelSpinRequest request = lease.Value;
             request.NpcNetworkId = npcNetworkId;
@@ -93,6 +94,10 @@ internal sealed class LuckyWheelSession(Func<TcpSession?> tcp, Lock worldGate)
                     ? LuckyWheelError.InvalidRequest
                     : reply.Error;
             this.ApplyReply(new LuckyWheelOutcomeView(reply.Status, error, ok ? reply.SpinCount : (byte)0, wedges));
+        }
+        catch (RequestRejectedException ex)
+        {
+            this.ApplyReply(new LuckyWheelOutcomeView(RequestRejections.StatusOf(ex, OpStatus.Conflict), LuckyWheelError.InvalidRequest, 0, []));
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
