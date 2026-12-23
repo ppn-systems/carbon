@@ -9,6 +9,7 @@ using NSubstitute;
 using Xunit;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Items;
+using Carbon.Desktop.Abstractions.Social;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.PlayerTrade;
 using Carbon.Desktop.Abstractions.World.Smelting;
@@ -301,6 +302,9 @@ public sealed class HudModalPriorityTests : IDisposable
                 break;
             case HudModalKind.Chest:
                 state.Chest = new ChestView(0, 0, 27, new ItemSlot[27]);
+                break;
+            case HudModalKind.GuildVault:
+                state.GuildVault = new GuildVaultContents(1, 18, 0L, 0L, 10_000L, 5, new ItemSlot[54], []);
                 break;
             case HudModalKind.PlayerTrade:
                 state.PlayerTrade = new PlayerTradeView(1u, PlayerTradePhase.Open, 2UL, "Partner", 0u, DateTimeOffset.UnixEpoch, false, false, false, false, 0L, 0L, [], []);

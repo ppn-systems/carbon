@@ -36,7 +36,7 @@ public abstract class SqlSocialStore : ISocialStore
     private const string GuildsLoadSql = "SELECT guild_id, name, tag, created_at_utc, notice FROM guilds;";
 
     private const string MembersLoadSql = """
-        SELECT m.guild_id, m.character_id, m.character_name, m.rank, c.power, c.class_id, c.last_online_utc
+        SELECT m.guild_id, m.character_id, m.character_name, m.rank, c.power, c.class_id, c.last_online_utc, m.joined_at_utc
         FROM guild_members m
         LEFT JOIN characters c ON c.id = m.character_id;
         """;
@@ -50,12 +50,17 @@ public abstract class SqlSocialStore : ISocialStore
     private const string MembersDeleteSql = "DELETE FROM guild_members WHERE guild_id = @id;";
 
     private const string MemberInsertSql = """
-        INSERT INTO guild_members (character_id, guild_id, character_name, rank)
-        VALUES (@character, @id, @name, @rank)
-        ON CONFLICT (character_id) DO UPDATE SET guild_id = excluded.guild_id, character_name = excluded.character_name, rank = excluded.rank;
+        INSERT INTO guild_members (character_id, guild_id, character_name, rank, joined_at_utc)
+        VALUES (@character, @id, @name, @rank, @joined)
+        ON CONFLICT (character_id) DO UPDATE SET guild_id = excluded.guild_id, character_name = excluded.character_name, rank = excluded.rank,
+            joined_at_utc = excluded.joined_at_utc;
         """;
 
     private const string GuildDeleteSql = "DELETE FROM guilds WHERE guild_id = @id;";
+
+    private const string VaultSlotsDeleteSql = "DELETE FROM guild_vault_slots WHERE guild_id = @id;";
+
+    private const string VaultLogDeleteSql = "DELETE FROM guild_vault_log WHERE guild_id = @id;";
 
     private const string ApplicationsLoadSql = """
         SELECT a.guild_id, a.character_id, a.character_name, a.created_at_utc, c.power, c.class_id
@@ -138,7 +143,7 @@ public abstract class SqlSocialStore : ISocialStore
                 }
 
                 (ulong power, byte classId, long lastOnlineSec) = await ReadCharacterMetaAsync(reader, 4, 5, 6, ct).ConfigureAwait(false);
-                list.Add(new GuildMemberRecord(ReadId(reader, 1), reader.GetString(2), (GuildRank)reader.GetInt32(3), power, classId, lastOnlineSec));
+                list.Add(new GuildMemberRecord(ReadId(reader, 1), reader.GetString(2), (GuildRank)reader.GetInt32(3), power, classId, lastOnlineSec, Convert.ToInt64(reader.GetValue(7), System.Globalization.CultureInfo.InvariantCulture) / 1000L));
             }
         }
 
@@ -172,7 +177,7 @@ public abstract class SqlSocialStore : ISocialStore
         for (int i = 0; i < guild.Members.Count; i++)
         {
             GuildMemberRecord m = guild.Members[i];
-            await this.ExecuteAsync(conn, tx, MemberInsertSql, ct, ("@character", this.IdValue(m.CharacterId)), ("@id", id), ("@name", m.Name), ("@rank", (int)m.Rank)).ConfigureAwait(false);
+            await this.ExecuteAsync(conn, tx, MemberInsertSql, ct, ("@character", this.IdValue(m.CharacterId)), ("@id", id), ("@name", m.Name), ("@rank", (int)m.Rank), ("@joined", m.JoinedUnixSeconds * 1000L)).ConfigureAwait(false);
         }
 
         await tx.CommitAsync(ct).ConfigureAwait(false);
@@ -188,6 +193,8 @@ public abstract class SqlSocialStore : ISocialStore
         await using ConfiguredAsyncDisposable txScope = tx.ConfigureAwait(false);
         await this.ExecuteAsync(conn, tx, MembersDeleteSql, ct, ("@id", id)).ConfigureAwait(false);
         await this.ExecuteAsync(conn, tx, ApplicationsDeleteByGuildSql, ct, ("@guild", id)).ConfigureAwait(false);
+        await this.ExecuteAsync(conn, tx, VaultSlotsDeleteSql, ct, ("@id", id)).ConfigureAwait(false);
+        await this.ExecuteAsync(conn, tx, VaultLogDeleteSql, ct, ("@id", id)).ConfigureAwait(false);
         await this.ExecuteAsync(conn, tx, GuildDeleteSql, ct, ("@id", id)).ConfigureAwait(false);
         await tx.CommitAsync(ct).ConfigureAwait(false);
     }

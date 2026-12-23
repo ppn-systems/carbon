@@ -115,7 +115,12 @@ public sealed class CachedCharacterStore : ICharacterStore
     {
         ArgumentNullException.ThrowIfNull(characters);
         await _inner.SaveBatchAsync(characters, ct).ConfigureAwait(false);
+        this.Publish(characters);
+    }
 
+    /// <summary>Caches records another transaction has just committed (the guild vault, ADR-085).</summary>
+    internal void Publish(IReadOnlyList<CharacterRecord> characters)
+    {
         lock (_cacheGate)
         {
             _ = Interlocked.Increment(ref _writeEpoch);
@@ -125,6 +130,17 @@ public sealed class CachedCharacterStore : ICharacterStore
                 _ = _cache.Set(("char:id", character.Id), character, s_entryOptions);
                 _cache.Remove(("char:acct", character.AccountId));
             }
+        }
+    }
+
+    /// <summary>Forgets a record whose stored state is not known.</summary>
+    internal void Evict(CharacterRecord character)
+    {
+        lock (_cacheGate)
+        {
+            _ = Interlocked.Increment(ref _writeEpoch);
+            _cache.Remove(("char:id", character.Id));
+            _cache.Remove(("char:acct", character.AccountId));
         }
     }
 }

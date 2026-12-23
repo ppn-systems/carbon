@@ -86,7 +86,16 @@
     "inPlaceReviveDiamonds": 1
   },
   "guild": {
-    "createGold": 10000
+    "createGold": 10000,
+    "vaultLevels": [
+      { "gold": 0, "slots": 18 },
+      { "gold": 10000, "slots": 27 },
+      { "gold": 25000, "slots": 36 },
+      { "gold": 60000, "slots": 45 },
+      { "gold": 150000, "slots": 54 }
+    ],
+    "memberWithdrawalsPerDay": 5,
+    "memberWithdrawWaitHours": 24
   },
   "designTargets": {
     "killsPerHour": 120,
