@@ -29,6 +29,8 @@ internal sealed class OutboundBatch
 
     public List<OutboundTreasureStatus> TreasureStatuses { get; } = new(8);
     public List<(ulong ConnectionId, Carbon.Abstractions.World.Snapshots.TowerStatusSnapshot Status)> TowerStatuses { get; } = new(16);
+
+    public List<(ulong ConnectionId, Carbon.Abstractions.World.Snapshots.RiftStatusSnapshot Status)> RiftStatuses { get; } = new(64);
     public List<OutboundDefenceStatus> DefenceStatuses { get; } = new(8);
     public List<OutboundLightningWarning> LightningWarnings { get; } = new(8);
 
@@ -126,6 +128,7 @@ internal sealed class OutboundBatch
         this.FishingStatuses.Clear();
         this.TreasureStatuses.Clear();
         this.TowerStatuses.Clear();
+        this.RiftStatuses.Clear();
         this.DefenceStatuses.Clear();
         this.LightningWarnings.Clear();
         this.PropChanges.Clear();

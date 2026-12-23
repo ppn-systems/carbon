@@ -528,6 +528,21 @@ public sealed class PostgresSchemaMigrator : ISchemaMigrator
             """,
             ct).ConfigureAwait(false);
 
+        // ADR-106 D9: highest tier and the rewards of the day.
+        await ApplyDdlMigrationAsync(
+            conn,
+            tx,
+            "0042_rift_progress",
+            """
+            CREATE TABLE IF NOT EXISTS rift_progress (
+                character_id UUID NOT NULL PRIMARY KEY,
+                best_tier    INTEGER NOT NULL,
+                day          INTEGER NOT NULL,
+                taken        INTEGER NOT NULL
+            );
+            """,
+            ct).ConfigureAwait(false);
+
         await tx.CommitAsync(ct).ConfigureAwait(false);
     }
 

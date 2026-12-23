@@ -1,0 +1,144 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using System.Collections.Generic;
+using System.Threading;
+using System.Threading.Tasks;
+using Carbon.Abstractions.Persistence;
+using Carbon.Contracts.Items;
+
+namespace Carbon.Application.World.Rift;
+
+/// <summary>
+/// Rift progress and held rule pairs (ADR-106 D5, D9). The copy here is the one that counts while the server runs, so the
+/// daily limit is judged on the tick without waiting for the store. Its gate is a leaf: nothing is called while it is held.
+/// </summary>
+internal sealed class RiftLedger(IRiftStore store)
+{
+    private readonly System.Threading.Lock _gate = new();
+    private readonly Dictionary<Guid, RiftProgressRecord> _rows = [];
+    private readonly HashSet<Guid> _unsaved = [];
+    private readonly Dictionary<Guid, (RiftModifier First, RiftModifier Second, DateTimeOffset Until)> _held = [];
+
+    /// <summary>Reads a character's row from the store and keeps the higher of both copies.</summary>
+    public async Task LoadAsync(Guid characterId, CancellationToken ct = default)
+    {
+        RiftProgressRecord stored = await store.LoadAsync(characterId, ct).ConfigureAwait(false);
+        lock (_gate)
+        {
+            _rows[characterId] = _rows.GetValueOrDefault(characterId).Merge(in stored);
+        }
+    }
+
+    public RiftProgressRecord Get(Guid characterId)
+    {
+        lock (_gate)
+        {
+            return _rows.GetValueOrDefault(characterId);
+        }
+    }
+
+    /// <summary>Records a cleared tier and takes one of the day's rewards.</summary>
+    /// <returns><see langword="false"/> when the day's rewards were already all taken.</returns>
+    public bool RecordClear(Guid characterId, int tier, int day, int dailyLimit)
+    {
+        lock (_gate)
+        {
+            RiftProgressRecord row = _rows.GetValueOrDefault(characterId);
+            int taken = row.TakenOn(day);
+            bool pays = taken < dailyLimit && day >= row.Day;
+            _rows[characterId] = row.Merge(new RiftProgressRecord(tier, day, pays ? taken + 1 : taken));
+            _ = _unsaved.Add(characterId);
+            return pays;
+        }
+    }
+
+    public bool HasUnsaved
+    {
+        get
+        {
+            lock (_gate)
+            {
+                return _unsaved.Count > 0;
+            }
+        }
+    }
+
+    /// <summary>Stores every changed row; a row that fails stays queued for the next call.</summary>
+    public async Task SaveAsync(Action<Exception> onFailure, CancellationToken ct = default)
+    {
+        Guid[] ids;
+        lock (_gate)
+        {
+            ids = [.. _unsaved];
+        }
+
+        foreach (Guid id in ids)
+        {
+            RiftProgressRecord row = this.Get(id);
+            try
+            {
+                await store.SaveAsync(id, row, ct).ConfigureAwait(false);
+            }
+            catch (Exception ex) when (ex is not OutOfMemoryException)
+            {
+                onFailure(ex);
+                continue;
+            }
+
+            lock (_gate)
+            {
+                if (_rows.GetValueOrDefault(id) == row)
+                {
+                    _ = _unsaved.Remove(id);
+                }
+            }
+        }
+    }
+
+    /// <summary>The first drawn pair still held for any of <paramref name="characterIds"/>.</summary>
+    public bool TryGetHeld(IReadOnlyList<Guid> characterIds, DateTimeOffset now, out RiftModifier first, out RiftModifier second)
+    {
+        lock (_gate)
+        {
+            DateTimeOffset oldest = DateTimeOffset.MaxValue;
+            first = second = RiftModifier.None;
+            for (int i = 0; i < characterIds.Count; i++)
+            {
+                if (_held.TryGetValue(characterIds[i], out (RiftModifier First, RiftModifier Second, DateTimeOffset Until) held) &&
+                    held.Until > now && held.Until < oldest)
+                {
+                    (first, second, oldest) = held;
+                }
+            }
+
+            return first != RiftModifier.None;
+        }
+    }
+
+    /// <summary>
+    /// Keeps the pair for those offered it until they clear a rift or the time is up, so declining, leaving, losing or
+    /// changing companions never draws an easier one. A member who already holds a pair keeps that one.
+    /// </summary>
+    public void Hold(IReadOnlyList<Guid> characterIds, RiftModifier first, RiftModifier second, DateTimeOffset now, TimeSpan duration)
+    {
+        lock (_gate)
+        {
+            for (int i = 0; i < characterIds.Count; i++)
+            {
+                if (!_held.TryGetValue(characterIds[i], out (RiftModifier First, RiftModifier Second, DateTimeOffset Until) held) || held.Until <= now)
+                {
+                    _held[characterIds[i]] = (first, second, now + duration);
+                }
+            }
+        }
+    }
+
+    public void Release(Guid characterId)
+    {
+        lock (_gate)
+        {
+            _ = _held.Remove(characterId);
+        }
+    }
+}

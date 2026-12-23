@@ -6,7 +6,7 @@ namespace Carbon.Progression.Actors;
 
 /// <summary>Capability flags governing NPC services such as forging and healing shrines.</summary>
 [Flags]
-public enum NpcCapabilities : byte
+public enum NpcCapabilities : ushort
 {
     /// <summary>Standard dialogue or patrol NPC.</summary>
     None = 0,
@@ -34,4 +34,7 @@ public enum NpcCapabilities : byte
 
     /// <summary>Tower Keeper opening the challenge tower (ADR-095).</summary>
     Tower = 1 << 7,
+
+    /// <summary>Rift Keeper opening party rifts (ADR-106).</summary>
+    Rift = 1 << 8,
 }

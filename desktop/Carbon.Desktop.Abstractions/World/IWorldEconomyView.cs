@@ -51,6 +51,9 @@ public interface IWorldEconomyView
     /// <summary>Gets the challenge tower as the server last told it (ADR-095).</summary>
     TowerView Tower => default;
 
+    /// <summary>Gets the party rift as the server last told it (ADR-106).</summary>
+    RiftView Rift => default;
+
     /// <summary>
     /// Returns <see langword="true"/> when a Blacksmith NPC is within <paramref name="maxDistance"/> or an intact
     /// <c>ForgeAnvil</c> within <see cref="StationReach.StructureTiles"/> tiles, the server's reach (audit DUP-3).

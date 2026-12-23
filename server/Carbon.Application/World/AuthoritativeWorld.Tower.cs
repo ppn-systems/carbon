@@ -61,7 +61,7 @@ public sealed partial class AuthoritativeWorld
     public bool IsTowerWorld => string.Equals(this.GeneratorKind, WorldGeneratorFactory.TowerKind, StringComparison.OrdinalIgnoreCase);
 
     /// <summary>ADR-095: arenas are bare; nothing is built, planted or harvested there.</summary>
-    private bool IsBuildingForbidden => this.IsSafeZoneWorld || this.IsTowerWorld;
+    private bool IsBuildingForbidden => this.IsSafeZoneWorld || this.IsArenaWorld;
 
     internal void SetTowerReturnCallback(Func<ulong, Task> callback) => _towerReturnCallback = callback;
 
@@ -383,19 +383,29 @@ public sealed partial class AuthoritativeWorld
     private bool TryGetArenaAt(Vector2 position, out int arena) =>
         TowerArenaLayout.TryGetArena((int)MathF.Floor(position.X / this.TileSize), (int)MathF.Floor(position.Y / this.TileSize), out arena);
 
-    /// <summary>Removes every monster, projectile and loot stack of an arena. Never called inside the simulation step.</summary>
     private void ClearArenaLocked(int arena)
+    {
+        (int x, int y) = TowerArenaLayout.GetOrigin(arena);
+        this.ClearSquareLocked(x, y, TowerArenaLayout.ArenaSize);
+    }
+
+    /// <summary>Removes every monster, projectile and loot stack of a square arena. Never called inside the simulation step.</summary>
+    private void ClearSquareLocked(int originX, int originY, int size)
     {
         _towerScratch.Clear();
         foreach (KeyValuePair<ulong, NpcActorProfile> kvp in _actorsByNetworkId)
         {
             if (kvp.Value.Kind == EntityKind.Monster &&
                 _simulation.TryGetEntityByNetworkId(kvp.Key, out Entity monster) &&
-                _simulation.Entities.HasTransform(monster) &&
-                this.TryGetArenaAt(_simulation.Entities.GetTransform(monster).Position, out int at) &&
-                at == arena)
+                _simulation.Entities.HasTransform(monster))
             {
-                _towerScratch.Add(kvp.Key);
+                Vector2 at = _simulation.Entities.GetTransform(monster).Position;
+                int tileX = (int)MathF.Floor(at.X / this.TileSize);
+                int tileY = (int)MathF.Floor(at.Y / this.TileSize);
+                if (tileX >= originX && tileX < originX + size && tileY >= originY && tileY < originY + size)
+                {
+                    _towerScratch.Add(kvp.Key);
+                }
             }
         }
 
@@ -408,11 +418,10 @@ public sealed partial class AuthoritativeWorld
             }
         }
 
-        (int x, int y) = TowerArenaLayout.GetOrigin(arena);
-        Vector2 center = new((x + (TowerArenaLayout.ArenaSize / 2f)) * this.TileSize, (y + (TowerArenaLayout.ArenaSize / 2f)) * this.TileSize);
+        Vector2 center = new((originX + (size / 2f)) * this.TileSize, (originY + (size / 2f)) * this.TileSize);
         _simulation.OverlapCircle(
             center,
-            TowerArenaLayout.ArenaSize * this.TileSize,
+            size * this.TileSize,
             _combatHitScratch,
             out int count,
             GroundLootService.LootLayer | World.Projectiles.ProjectileService.ProjectileLayer);
@@ -454,6 +463,19 @@ public sealed partial class AuthoritativeWorld
 
     private void SpawnTowerMonsterLocked(int arena, int ordinal, string monsterId, int level, MonsterRank rank)
     {
+        (int x, int y) = TowerArenaLayout.GetSpawnTile(arena, ordinal);
+        this.SpawnArenaMonsterLocked(monsterId, level, rank, new Vector2((x + 0.5f) * this.TileSize, (y + 0.5f) * this.TileSize));
+    }
+
+    private void SpawnArenaMonsterLocked(
+        string monsterId,
+        int level,
+        MonsterRank rank,
+        Vector2 position,
+        float healthScale = 1f,
+        float damageScale = 1f,
+        float speedScale = 1f)
+    {
         if (!_creatureCatalog.TryGetIndex(monsterId, out ushort index))
         {
             return;
@@ -464,13 +486,11 @@ public sealed partial class AuthoritativeWorld
         ScaledMonsterStats stats = new(
             level,
             BandIndex: 0,
-            MaxHealth: def.Stats.Hp * curves.Hp.Evaluate(level),
-            Damage: def.Stats.Damage * curves.Damage.Evaluate(level),
+            MaxHealth: def.Stats.Hp * curves.Hp.Evaluate(level) * healthScale,
+            Damage: def.Stats.Damage * curves.Damage.Evaluate(level) * damageScale,
             Armor: def.Stats.Armor * curves.Armor.Evaluate(level),
-            MoveSpeed: def.Stats.Speed * curves.Speed.Evaluate(level),
+            MoveSpeed: def.Stats.Speed * curves.Speed.Evaluate(level) * speedScale,
             IsNight: false);
-        (int x, int y) = TowerArenaLayout.GetSpawnTile(arena, ordinal);
-        Vector2 position = new((x + 0.5f) * this.TileSize, (y + 0.5f) * this.TileSize);
         Entity monster = MonsterFactory.Spawn(_simulation, _creatureCatalog, index, position, in stats, MonsterLayer, PlayerLayer, rankOverride: rank);
 
         // The whole arena is in sight and nothing gives up: a wave cannot be waited out from a corner.
@@ -497,6 +517,7 @@ public sealed partial class AuthoritativeWorld
         {
             _dispatchTowerSave = false;
             _ = this.SaveTowerBestAsync(CancellationToken.None);
+            this.SaveRiftProgress();
         }
     }
 

@@ -15,6 +15,7 @@ using Carbon.Desktop.Hud.PlayerTrade;
 using Carbon.Desktop.Hud.Repair;
 using Carbon.Desktop.Hud.Smelting;
 using Carbon.Desktop.Hud.Storage;
+using Carbon.Desktop.Hud.Rift;
 using Carbon.Desktop.Hud.Tower;
 using Carbon.Items.Catalog;
 using Carbon.Desktop.Hud.Banners;
@@ -148,7 +149,7 @@ public sealed partial class HudInput
             HudModalKind.Auction => (int)_state.AuctionView.Tab,
             HudModalKind.Mail => (int)_state.MailView.Tab,
             HudModalKind.None or HudModalKind.Trade or HudModalKind.Repair or HudModalKind.WorldMap or HudModalKind.Furnace or
-            HudModalKind.Chest or HudModalKind.BountyBoard or HudModalKind.SkillMaster or HudModalKind.PlayerTrade or HudModalKind.Tower or _ => 0,
+            HudModalKind.Chest or HudModalKind.BountyBoard or HudModalKind.SkillMaster or HudModalKind.PlayerTrade or HudModalKind.Tower or HudModalKind.Rift or _ => 0,
         };
         return ((int)kind << 8) | page;
     }
@@ -239,6 +240,9 @@ public sealed partial class HudInput
 
             case HudModalKind.Tower:
                 this.CollectTower(world, width, height);
+                break;
+            case HudModalKind.Rift:
+                this.CollectRift(world, width, height);
                 break;
             case HudModalKind.Mail:
                 this.CollectMail(width, height);
@@ -562,6 +566,33 @@ public sealed partial class HudInput
         this.Add(PlayerTradeLayout.ButtonRect(ox, oy, PlayerTradeTarget.Confirm));
         this.Add(PlayerTradeLayout.ButtonRect(ox, oy, PlayerTradeTarget.Cancel));
         this.Add(PlayerTradeLayout.CloseRect(ox, oy));
+    }
+
+    private void CollectRift(IWorldSession world, int width, int height)
+    {
+        RiftView view = world.Rift;
+        RectangleF panel = RiftWindowLayout.Panel(width, height);
+        if (view.Phase == RiftPhase.Offer)
+        {
+            if (RiftModalWidget.CanAgree(in view))
+            {
+                this.Add(RiftWindowLayout.Agree(in panel));
+            }
+
+            this.Add(RiftWindowLayout.Decline(in panel));
+        }
+        else if (view.Phase == RiftPhase.Ended)
+        {
+            this.Add(RiftWindowLayout.Primary(in panel));
+        }
+        else if (view.HasProgress)
+        {
+            this.Add(RiftWindowLayout.TierDown(in panel));
+            this.Add(RiftWindowLayout.TierUp(in panel));
+            this.Add(RiftWindowLayout.Primary(in panel));
+        }
+
+        this.Add(RiftWindowLayout.Close(in panel));
     }
 
     private void CollectTower(IWorldSession world, int width, int height)

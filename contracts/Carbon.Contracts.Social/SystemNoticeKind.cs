@@ -208,4 +208,16 @@ public enum SystemNoticeKind : byte
 
     /// <summary>A hit threw the player off their mount (ADR-105 D4). Args: none.</summary>
     Unsaddled = 93,
+
+    /// <summary>The party leader opened a rift (ADR-106). Args: leader name.</summary>
+    RiftOffered = 94,
+
+    /// <summary>A rift offer ended without a run. Args: none.</summary>
+    RiftCancelled = 95,
+
+    /// <summary>The daily rift rewards are all taken, so this clear paid nothing. Args: none.</summary>
+    RiftRewardSpent = 96,
+
+    /// <summary>Every rift zone is in use. Args: none.</summary>
+    RiftFull = 97,
 }

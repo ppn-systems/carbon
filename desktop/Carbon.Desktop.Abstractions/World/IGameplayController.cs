@@ -200,6 +200,13 @@ public interface IGameplayController
     /// <returns><see langword="false"/> when it could not be sent.</returns>
     bool TrySendTowerCommand(TowerAction action, ulong npcNetworkId, byte floor) => false;
 
+    /// <summary>Sends a party rift command (ADR-106).</summary>
+    /// <param name="action">What to do.</param>
+    /// <param name="npcNetworkId">The nearby Rift Keeper, for a query or a new offer; otherwise 0.</param>
+    /// <param name="tier">The tier to open.</param>
+    /// <returns>Whether the command was sent.</returns>
+    bool TrySendRiftCommand(RiftAction action, ulong npcNetworkId, byte tier) => false;
+
     /// <summary>Assigns or clears an active skill bar slot (<c>0..4</c>) (ADR-048).</summary>
     bool TryEquipSkillSlot(byte slotIndex, ushort skillId) => false;
 

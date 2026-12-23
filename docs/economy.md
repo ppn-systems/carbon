@@ -42,6 +42,8 @@ Tables in `loot.json` (keyed by `lootTableId`, themed + `generic` tags only) rol
 
 **Treasure maps** pay gold, materials and sometimes a scroll once per map, worth about 30 minutes of hunting of the same tier ([treasure.md](treasure.md), [ADR-088](adr/ADR-088-treasure-maps.md)).
 
+**Party rifts** pay each member gold for a cleared run, about 20 minutes of hunting at the tier's level (20% more with five minutes left), at most five times a UTC day; monsters inside pay nothing ([rifts.md](rifts.md), [ADR-106](adr/ADR-106-party-rifts.md)).
+
 ## 4. Crafting & Smelting (`Carbon.Items.Crafting`)
 
 Instant server-side craft on the world tick (`InventoryService.Craft` → `CraftingCheckout.TryCraft`):

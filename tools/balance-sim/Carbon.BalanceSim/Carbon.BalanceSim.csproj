@@ -13,6 +13,7 @@
     </ItemGroup>
 
     <ItemGroup>
+        <ProjectReference Include="..\..\..\contracts\Carbon.Contracts.Items\Carbon.Contracts.Items.csproj" />
         <ProjectReference Include="..\..\..\engine\Carbon.Configuration\Carbon.Configuration.csproj" />
         <ProjectReference Include="..\..\..\engine\Carbon.Combat\Carbon.Combat.csproj" />
         <ProjectReference Include="..\..\..\engine\Carbon.Creatures\Carbon.Creatures.csproj" />

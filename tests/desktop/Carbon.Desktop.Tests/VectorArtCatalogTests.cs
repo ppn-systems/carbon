@@ -40,7 +40,7 @@ public sealed class VectorArtCatalogTests
         int monsterArchetypes = monsters.RootElement.GetProperty("monsters").EnumerateArray()
             .Select(m => m.GetProperty("archetypeId").GetUInt16()).Distinct().Count();
         summary.MonstersValidated.Should().Be(monsterArchetypes, "every monsters.json archetype has a rig");
-        summary.NpcsValidated.Should().Be(13, "guard, harbour master, shrine keeper, blacksmith, village merchant, general trader, ore broker, provisioner, scroll merchant, fortune teller, auctioneer, wandering trader, tower keeper");
+        summary.NpcsValidated.Should().Be(14, "guard, harbour master, shrine keeper, blacksmith, village merchant, general trader, ore broker, provisioner, scroll merchant, fortune teller, auctioneer, wandering trader, tower keeper, rift keeper");
         summary.ItemsValidated.Should().Be(ItemRules.LoadShippedDefaults().ItemCatalog.Count, "every items.json item has art");
         summary.PropsValidated.Should().Be(Enum.GetValues<MapPropKind>().Length - 1, "every non-None prop type has art");
         summary.BiomesValidated.Should().Be(Enum.GetValues<BiomeKind>().Length);

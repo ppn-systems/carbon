@@ -11,6 +11,8 @@ internal sealed class Party
 {
     public List<PartySeat> Seats { get; } = new(PartyRewardSplit.MaxMembers);
 
+    public long Id { get; init; }
+
     public Guid LeaderId { get; set; }
 
     public int LootTurn { get; set; }

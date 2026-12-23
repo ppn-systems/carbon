@@ -1,0 +1,76 @@
+{
+  "version": 1,
+  "runSeconds": 900,
+  "offerSeconds": 30,
+  "heldModifierSeconds": 600,
+  "respawnSeconds": 10,
+  "deathPenaltySeconds": 30,
+  "reconnectSeconds": 60,
+  "dailyRewards": 5,
+  "bonusSecondsLeft": 300,
+  "bonusPercent": 20,
+  "gold": [
+    195,
+    240,
+    300,
+    335,
+    375,
+    430,
+    475,
+    525,
+    600,
+    625,
+    665,
+    725,
+    750,
+    805,
+    885,
+    930,
+    955,
+    995,
+    1020,
+    1060
+  ],
+  "bands": [
+    {
+      "monsters": [
+        "wild_slime",
+        "sand_crawler_hatchling",
+        "blood_bat"
+      ],
+      "count": 5,
+      "boss": "slime_king",
+      "bossEscort": 2
+    },
+    {
+      "monsters": [
+        "frost_wolf",
+        "rock_golem",
+        "skeleton_archer"
+      ],
+      "count": 5,
+      "boss": "orc_warlord",
+      "bossEscort": 2
+    },
+    {
+      "monsters": [
+        "orc_shaman",
+        "bone_stalker",
+        "bog_lurker"
+      ],
+      "count": 6,
+      "boss": "orc_warlord",
+      "bossEscort": 2
+    },
+    {
+      "monsters": [
+        "ash_wraith",
+        "shade_panther",
+        "abyss_gazer"
+      ],
+      "count": 6,
+      "boss": "crypt_warden",
+      "bossEscort": 2
+    }
+  ]
+}

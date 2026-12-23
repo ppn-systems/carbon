@@ -24,6 +24,7 @@ using Carbon.Desktop.Gameplay.Input;
 using Carbon.Desktop.Gameplay.Interaction;
 using Carbon.Desktop.Gameplay.Audio;
 using Carbon.Desktop.Gameplay.Repair;
+using Carbon.Desktop.Gameplay.Rifts;
 using Carbon.Desktop.Gameplay.Duels;
 using Carbon.Desktop.Gameplay.GuildWars;
 using Carbon.Desktop.Gameplay.Parties;
@@ -64,7 +65,7 @@ namespace Carbon.Desktop.Scenes;
 /// <see cref="CameraRig2D"/> tracking, <see cref="WorldSceneRenderer"/> passes, <see cref="HudOverlayRenderer"/> HUD/Minimap,
 /// modal routing, telemetry, and capture hooks.
 /// </summary>
-public sealed class WorldGameplayScene : GameScene
+public sealed partial class WorldGameplayScene : GameScene
 {
     private readonly MenuFlow _flow;
     private readonly WorldSoundProbe _soundProbe = new();
@@ -183,6 +184,7 @@ public sealed class WorldGameplayScene : GameScene
         _duels = new DuelInteraction(_session, _hudRenderer, _options);
         _guildWars = new GuildWarInteraction(_session, _hudRenderer, _options);
         _party = new PartyInteraction(_session, _hudRenderer, _options);
+        _riftAutomation = new RiftAutomation(_session, _hudRenderer, _options);
         _worldCapture = _flow.Capture?.CreateWorldCapture(_session, _hudRenderer, _options);
         _trade = new TradeInteraction(_session, _hudRenderer, _options, this.IsTraderNpc, this.OpenForgeWindow, () => _repair.Open(RepairVenue.Blacksmith));
         _hotkeys = new GameplayHotkeyRouter(_session, _hudRenderer, _hudState, _inventoryInput, _repair, this.ToggleForgeStationModal);
@@ -330,6 +332,7 @@ public sealed class WorldGameplayScene : GameScene
             _duels?.Sync(_frameCount);
             _guildWars?.Sync(_frameCount);
             _party?.Sync(_frameCount);
+            _riftAutomation?.Step(_frameCount);
         }
 
         _repair?.Update((float)dt, _frameCount);
@@ -377,6 +380,8 @@ public sealed class WorldGameplayScene : GameScene
         {
             _hudState.ShowTowerModal = false;
         }
+
+        this.FollowRift();
 
         _modalRouter!.HandleScrollWheel(input.ScrollSlotDelta, input.MouseScreenPosition, context.WindowWidth, context.WindowHeight);
 
@@ -466,6 +471,13 @@ public sealed class WorldGameplayScene : GameScene
                 _ = _hudRenderer?.Input.HandleLuckyWheelClick(_session, _session, input.MouseScreenPosition, context.WindowWidth, context.WindowHeight);
             }
         }
+        else if (_hudState.ShowRiftModal)
+        {
+            if (input.LeftClickPressed)
+            {
+                _ = _hudRenderer?.Input.HandleRiftClick(_session, _session, input.MouseScreenPosition, context.WindowWidth, context.WindowHeight);
+            }
+        }
         else if (_hudState.ShowTowerModal)
         {
             if (input.LeftClickPressed)
@@ -490,6 +502,7 @@ public sealed class WorldGameplayScene : GameScene
             _modalRouter.HandleSocialModalInput(in input, context.WindowWidth, context.WindowHeight, (float)dt);
         }
         else if (!_hudState.Chat.IsTyping && !chatUsedClick &&
+            !(input.LeftClickPressed && _hudRenderer?.Input.HandleRiftRunClick(_session, _session, input.MouseScreenPosition, context.WindowWidth) == true) &&
             !(input.LeftClickPressed && _hudRenderer?.Input.HandleTowerRunClick(_session, _session, input.MouseScreenPosition, context.WindowWidth) == true) && (_hudState.IsSingleplayer ||
             (_party?.HandleHudClick(in input, context.WindowWidth, context.WindowHeight) != true &&
             _guildWars?.HandleHudClick(in input, context.WindowWidth, context.WindowHeight) != true &&
@@ -649,7 +662,7 @@ public sealed class WorldGameplayScene : GameScene
                 _trade?.IsCaptureWaiting(_frameCount) == true || _repair?.IsCaptureWaiting(_frameCount) == true ||
                 _furnace?.IsCaptureWaiting(_frameCount) == true || _playerTrade?.IsCaptureWaiting(_frameCount) == true ||
                 _duels?.IsCaptureWaiting(_frameCount) == true || _guildWars?.IsCaptureWaiting(_frameCount) == true ||
-                _party?.IsCaptureWaiting(_frameCount) == true ||
+                _party?.IsCaptureWaiting(_frameCount) == true || _riftAutomation?.IsCaptureWaiting(_frameCount) == true ||
                 _mail?.IsCaptureWaiting(_frameCount) == true;
             _worldCapture.AfterFrame(
                 context,

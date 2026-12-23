@@ -23,6 +23,9 @@ public static class WorldGeneratorFactory
     /// <summary>Generator kind identifier for the challenge tower arenas (ADR-095).</summary>
     public const string TowerKind = "tower";
 
+    /// <summary>Generator kind identifier for the party rift rooms (ADR-106).</summary>
+    public const string RiftKind = "rift";
+
     /// <summary>Generator kind identifier for the guild war battlefield (ADR-097).</summary>
     public const string WarfieldKind = "warfield";
 
@@ -57,6 +60,11 @@ public static class WorldGeneratorFactory
         if (string.Equals(generatorKind, TowerKind, StringComparison.OrdinalIgnoreCase))
         {
             return new TowerGenerator(seed, frequency, tileSize, structures);
+        }
+
+        if (string.Equals(generatorKind, RiftKind, StringComparison.OrdinalIgnoreCase))
+        {
+            return new TowerGenerator(seed, frequency, tileSize, structures, rift: true);
         }
 
         if (string.Equals(generatorKind, WarfieldKind, StringComparison.OrdinalIgnoreCase))

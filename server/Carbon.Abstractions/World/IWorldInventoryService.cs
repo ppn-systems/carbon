@@ -97,6 +97,10 @@ public interface IWorldInventoryService
     /// Queries, enters, leaves or claims from the challenge tower (ADR-095) next to <paramref name="npcNetworkId"/>.
     /// Entering moves the player to the tower world; leaving moves them back on the next tick.
     /// </summary>
+    ValueTask<Snapshots.RiftStatusSnapshot> SubmitRiftCommandAsync(ulong connectionId, Carbon.Contracts.Items.RiftAction action, ulong npcNetworkId, byte tier) =>
+        ValueTask.FromResult(Snapshots.RiftStatusSnapshot.Refused(OpStatus.Invalid, Carbon.Contracts.Items.RiftError.InvalidRequest));
+
+    /// <summary>Answers the Tower Keeper and the run display (ADR-095).</summary>
     ValueTask<Snapshots.TowerStatusSnapshot> SubmitTowerCommandAsync(ulong connectionId, Carbon.Contracts.Items.TowerAction action, ulong npcNetworkId, byte floor) =>
         ValueTask.FromResult(Snapshots.TowerStatusSnapshot.Refused(OpStatus.Invalid, Carbon.Contracts.Items.TowerError.InvalidRequest));
 

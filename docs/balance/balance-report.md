@@ -95,6 +95,33 @@ Rewards add up to the milestone, each paid once a week. Items count at vendor se
 | 25 | 84 | 4,400 | 1,375 | 5,775 | 5,718 | 101 % | 164 | 180 |
 | 30 | 100 | 4,700 | 2,060 | 6,760 | 6,375 | 106 % | 174 | 180 |
 
+## Party rifts: a reward vs 20 minutes of hunting (ADR-106)
+
+Gold per member without the clock bonus, at most five times a day. Fighting is two members of that stage under the pair of rules that fights longest. The clock column also charges the deaths they would take with no potion, food or dodging, under the worst pair: an upper bound, checked on tier 1 only.
+
+| Tier | Level | Gold | Hunting value | Share | Worst pair | Fighting (s) | Clock with deaths (s) | Limit (s) |
+| ---: | ---: | ---: | ---: | ---: | --- | ---: | ---: | ---: |
+| 1 | 10 | 195 | 193 | 101 % | Fortified + Swarming | 161 | 588 | 900 |
+| 2 | 15 | 240 | 239 | 100 % | Fortified + Swarming | 168 | 617 | 900 |
+| 3 | 19 | 300 | 301 | 100 % | Fortified + Swarming | 179 | 651 | 900 |
+| 4 | 24 | 335 | 336 | 100 % | Fortified + Swarming | 193 | 654 | 900 |
+| 5 | 29 | 375 | 376 | 100 % | Fortified + Swarming | 178 | 512 | 900 |
+| 6 | 34 | 430 | 430 | 100 % | Vampiric + Swarming | 300 | 1394 | 900 |
+| 7 | 38 | 475 | 475 | 100 % | Vampiric + Swarming | 311 | 1373 | 900 |
+| 8 | 43 | 525 | 527 | 100 % | Vampiric + Swarming | 317 | 1325 | 900 |
+| 9 | 48 | 600 | 599 | 100 % | Vampiric + Swarming | 325 | 1321 | 900 |
+| 10 | 53 | 625 | 627 | 100 % | Vampiric + Swarming | 338 | 1300 | 900 |
+| 11 | 57 | 665 | 664 | 100 % | Vampiric + Swarming | 581 | 3569 | 900 |
+| 12 | 62 | 725 | 726 | 100 % | Vampiric + Swarming | 531 | 3198 | 900 |
+| 13 | 67 | 750 | 748 | 100 % | Fortified + Swarming | 412 | 2269 | 900 |
+| 14 | 72 | 805 | 804 | 100 % | Fortified + Swarming | 380 | 2023 | 900 |
+| 15 | 76 | 885 | 887 | 100 % | Fortified + Swarming | 383 | 1997 | 900 |
+| 16 | 81 | 930 | 930 | 100 % | Fortified + Swarming | 500 | 2175 | 900 |
+| 17 | 86 | 955 | 953 | 100 % | Fortified + Swarming | 456 | 1957 | 900 |
+| 18 | 91 | 995 | 996 | 100 % | Fortified + Swarming | 435 | 1817 | 900 |
+| 19 | 95 | 1,020 | 1,019 | 100 % | Fortified + Swarming | 436 | 1769 | 900 |
+| 20 | 100 | 1,060 | 1,063 | 100 % | Fortified + Swarming | 439 | 1742 | 900 |
+
 ## Base defence: a won battle vs 20 minutes of hunting (ADR-096 D6)
 
 | Stages | Reward gold | Reward materials (sale value) | 20 min of hunting | Reward / hunting |

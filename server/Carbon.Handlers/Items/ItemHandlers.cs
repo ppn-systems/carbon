@@ -358,4 +358,28 @@ public sealed partial class ItemHandlers
         TowerStatusPackets.Populate(reply, in status);
         await sender.ReplyAsync(reply, ct).ConfigureAwait(false);
     }
+
+    /// <summary>Opcode <c>0x4084</c>. Queries, opens, answers or leaves a party rift (ADR-106).</summary>
+    [PacketOpcode(ItemOpCode.RiftCommand)]
+    [PacketPermission(PermissionLevel.USER)]
+    [PacketRateLimit(5, 5)]
+    [PacketTimeout(5_000)]
+    public async ValueTask HandleRiftCommandAsync(IPacketContext<RiftCommand> context)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+
+        IPacketSender sender = context.Sender;
+        CancellationToken ct = context.CancellationToken;
+        ulong connectionId = _transports.ResolveLogicalConnectionId(context.Connection);
+        RiftCommand request = context.Packet;
+        RiftAction action = request.Action;
+        ulong npcNetworkId = request.NpcNetworkId;
+        byte tier = request.Tier;
+        RiftStatusSnapshot status = await _world.SubmitRiftCommandAsync(connectionId, action, npcNetworkId, tier).ConfigureAwait(false);
+
+        using PacketScope<RiftStatus> lease = PacketFactory<RiftStatus>.Acquire();
+        RiftStatus reply = lease.Value;
+        RiftStatusPackets.Populate(reply, in status);
+        await sender.ReplyAsync(reply, ct).ConfigureAwait(false);
+    }
 }

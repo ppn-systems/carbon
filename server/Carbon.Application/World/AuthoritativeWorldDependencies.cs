@@ -112,6 +112,9 @@ public sealed record AuthoritativeWorldDependencies
     /// <summary>Gets the challenge tower progress store (ADR-095); without one the tower is closed.</summary>
     public ITowerStore? TowerStore { get; init; }
 
+    /// <summary>Rift progress (ADR-106); <see langword="null"/> disables party rifts.</summary>
+    public IRiftStore? RiftStore { get; init; }
+
     /// <summary>Gets the optional shared cross-world Codex cache so zone transfers preserve state immediately (ADR-079).</summary>
     public CodexTransferCache? SharedCodexCache { get; init; }
 

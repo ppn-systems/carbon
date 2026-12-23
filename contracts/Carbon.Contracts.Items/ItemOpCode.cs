@@ -116,6 +116,14 @@ public static class ItemOpCode
 
     // 0x4080 was PlayerOxygenSync, moved to EntityOpCode (0x123B) by ADR-070 and retired: never reuse it.
 
+    // ── Party rifts (ADR-106) ──────────────────────────────────────────────
+
+    /// <summary>C2S: ask about, open, answer or leave a rift; answered with <see cref="RiftStatus"/>.</summary>
+    public const ushort RiftCommand = 0x4084;
+
+    /// <summary>S2C: the state of the player's rift offer or run.</summary>
+    public const ushort RiftStatus = 0x4085;
+
     // 0x4088 was StaminaStatusSync, moved to EntityOpCode (0x123C) by ADR-070 and retired: never reuse it.
 
     // ── Durability (0x4090–0x4097, ADR-035) ─────────────────────────────────

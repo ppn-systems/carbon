@@ -1,0 +1,86 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+
+namespace Carbon.Items.Rift;
+
+/// <summary>Fixed rules of party rifts (ADR-106), shared by the server, the client and the balance simulation.</summary>
+public static class RiftRules
+{
+    /// <summary>Highest tier.</summary>
+    public const int MaxTier = 20;
+
+    /// <summary>Fewest members of a run.</summary>
+    public const int MinMembers = 2;
+
+    /// <summary>Most members of a run.</summary>
+    public const int MaxMembers = 4;
+
+    /// <summary>Monster rooms before the boss room.</summary>
+    public const int MonsterRooms = 3;
+
+    /// <summary>Rooms of one run, the boss room last.</summary>
+    public const int Rooms = MonsterRooms + 1;
+
+    /// <summary>Monster level of tier 1.</summary>
+    public const int FirstLevel = 10;
+
+    /// <summary>Monster level of the last tier.</summary>
+    public const int LastLevel = 100;
+
+    /// <summary>Extra monster health for each member above one, as a share of the base.</summary>
+    public const float HealthPerExtraMember = 0.6f;
+
+    /// <summary>Volatile: share of a victim's maximum health an explosion takes.</summary>
+    public const float ExplosionShare = 0.12f;
+
+    /// <summary>Volatile: reach of an explosion, in tiles.</summary>
+    public const float ExplosionTiles = 2f;
+
+    /// <summary>Bodyguards: elite guards beside the boss.</summary>
+    public const int Bodyguards = 2;
+
+    /// <summary>Toxic floor: share of maximum health a pool takes each second.</summary>
+    public const float PoolShare = 0.03f;
+
+    /// <summary>Swift: monster speed multiplier.</summary>
+    public const float SwiftSpeed = 1.3f;
+
+    /// <summary>Withering: share of every heal that still lands.</summary>
+    public const float WitheredHealing = 0.5f;
+
+    /// <summary>Frenzied: monster damage multiplier.</summary>
+    public const float FrenziedDamage = 1.25f;
+
+    /// <summary>Fortified: monster health multiplier.</summary>
+    public const float FortifiedHealth = 1.3f;
+
+    /// <summary>Regenerating: share of maximum health a monster regains each second.</summary>
+    public const float RegenShare = 0.005f;
+
+    /// <summary>Regenerating: the boss's share, smaller because its health is far larger.</summary>
+    public const float BossRegenShare = 0.002f;
+
+    /// <summary>Vampiric: share of the damage dealt that heals the monster.</summary>
+    public const float VampiricShare = 1f;
+
+    /// <summary>Swarming: monster count multiplier, rounded up.</summary>
+    public const float SwarmingCount = 1.4f;
+
+    /// <summary>Gets the monster level of a tier, rising evenly from the first to the last.</summary>
+    public static int LevelOf(int tier)
+    {
+        ArgumentOutOfRangeException.ThrowIfLessThan(tier, 1);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(tier, MaxTier);
+        return FirstLevel + (int)MathF.Round((tier - 1) * (LastLevel - FirstLevel) / (float)(MaxTier - 1));
+    }
+
+    /// <summary>Gets the highest tier a player who has cleared <paramref name="best"/> may enter.</summary>
+    public static int OpenTierFor(int best) => Math.Clamp(best + 1, 1, MaxTier);
+
+    /// <summary>Gets the monster health multiplier for a run of <paramref name="members"/>.</summary>
+    public static float HealthFor(int members) => 1f + (HealthPerExtraMember * (Math.Max(1, members) - 1));
+
+    /// <summary>Gets the UTC day of <paramref name="now"/>, on which the daily reward limit resets.</summary>
+    public static int DayOf(DateTimeOffset now) => (int)(now.ToUnixTimeSeconds() / 86_400L);
+}

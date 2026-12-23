@@ -115,6 +115,10 @@ internal sealed class StatusRecordingSink : IWorldOutboundSink
     {
     }
 
+    public void SendRiftStatus(ulong connectionId, in RiftStatusSnapshot status)
+    {
+    }
+
     public void SendTowerStatus(ulong connectionId, in TowerStatusSnapshot status)
     {
     }

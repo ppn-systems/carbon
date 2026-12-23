@@ -296,6 +296,9 @@ public sealed class HudModalPriorityTests : IDisposable
             case HudModalKind.Tower:
                 state.ShowTowerModal = true;
                 break;
+            case HudModalKind.Rift:
+                state.ShowRiftModal = true;
+                break;
             case HudModalKind.Trade:
                 state.Trader = new TraderView(1UL, TraderKind.None, 0L, DateTimeOffset.UnixEpoch, [], [], [], [], [], [], CanRepair: false);
                 break;

@@ -96,6 +96,14 @@
       "level": 20,
       "radius": 8.0,
       "capabilities": ["Tower"]
+    },
+    {
+      "archetypeId": 214,
+      "code": "rift_keeper",
+      "name": "Rift Keeper",
+      "level": 20,
+      "radius": 8.0,
+      "capabilities": ["Rift"]
     }
   ]
 }

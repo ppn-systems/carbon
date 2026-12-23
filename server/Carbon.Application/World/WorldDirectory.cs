@@ -155,6 +155,7 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldZoneTran
 
         _logger = firstDeps?.Logger;
         this.AttachTower();
+        this.AttachRift();
         _fastTravelRouter = new WorldFastTravelRouter(
             this.ResolveForConnection,
             () => this.DefaultWorld,
@@ -197,6 +198,9 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldZoneTran
         }
 
         _debugEntryWorldId = target.WorldId;
+        // Rift rooms are not where players enter, so this override goes to the rift world whatever the target is.
+        _riftWorld?.DebugRiftClearRooms = overrides.RiftClearRooms;
+
         return $"world={target.WorldId}, {target.ApplyDebugOverrides(overrides)}";
     }
 
@@ -350,6 +354,7 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldZoneTran
 
         // ADR-097: nobody logs in onto the battlefield.
         character = this.LeaveEndedTowerRun(character);
+        character = this.LeaveEndedRift(character);
         string targetId = _debugEntryWorldId ?? (!string.IsNullOrWhiteSpace(character.WorldId) && _worlds.TryGetValue(character.WorldId, out AuthoritativeWorld? saved) && !saved.IsWarWorld
             ? character.WorldId
             : _defaultWorldId);
@@ -595,7 +600,8 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldZoneTran
         CancellationToken ct,
         bool war = false,
         uint warMatchId = 0U,
-        bool intoTower = false)
+        bool intoTower = false,
+        bool intoRift = false)
     {
         if (string.IsNullOrWhiteSpace(targetWorldId) || !_worlds.TryGetValue(targetWorldId.Trim(), out AuthoritativeWorld? target))
         {
@@ -605,6 +611,12 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldZoneTran
         AuthoritativeWorld source = this.ResolveForConnection(connectionId);
         // ADR-095: only the Tower Keeper leads into the tower, never a portal, a waystone or an admin move.
         if (target.IsTowerWorld && !intoTower)
+        {
+            return WorldTransferOutcome.Failed(OpStatus.Invalid);
+        }
+
+        // ADR-106: likewise only the Rift Keeper's offer leads into a rift.
+        if (target.IsRiftWorld && !intoRift)
         {
             return WorldTransferOutcome.Failed(OpStatus.Invalid);
         }
@@ -898,6 +910,7 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldZoneTran
         }
 
         this.StepParties();
+        this.StepRiftOffers();
     }
 
     /// <inheritdoc/>

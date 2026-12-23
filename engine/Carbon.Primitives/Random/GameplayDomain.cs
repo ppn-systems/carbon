@@ -85,4 +85,7 @@ public static class GameplayDomain
 
     /// <summary>Treasure site, circle offset, guards, reward and map drop rolls (ADR-088 D5).</summary>
     public const ulong Treasure = 0x5341455254_4B47UL; // "GKTREAS"
+
+    /// <summary>The two modifiers of a rift offer (ADR-106 D5).</summary>
+    public const ulong Rift = 0x544649525F4B47UL; // "GK_RIFT"
 }

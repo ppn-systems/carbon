@@ -56,6 +56,9 @@ public enum HudModalKind
     /// <summary>The Tower Keeper's challenge tower window (ADR-095).</summary>
     Tower,
 
+    /// <summary>The party rift window: the offer and the result (ADR-106).</summary>
+    Rift,
+
     /// <summary>The auction house window (ADR-086).</summary>
     Auction,
 

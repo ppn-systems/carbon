@@ -47,6 +47,7 @@ public sealed partial class AuthoritativeWorld
         {
             if (!_players.TryGetByConnection(connectionId, out PlayerState? state) ||
                 !state.IsDead ||
+                this.IsRiftWorld || // ADR-106 D3: the run raises its fallen, never a request.
                 !_simulation.Entities.IsAlive(state.Entity))
             {
                 return OpStatus.Forbidden;
@@ -107,6 +108,12 @@ public sealed partial class AuthoritativeWorld
         if (this.IsTowerWorld)
         {
             this.DieInTowerLocked(victim);
+            return;
+        }
+
+        if (this.IsRiftWorld)
+        {
+            this.DieInRiftLocked(victim);
             return;
         }
 

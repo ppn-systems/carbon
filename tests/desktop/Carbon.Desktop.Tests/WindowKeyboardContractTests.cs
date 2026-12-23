@@ -70,6 +70,7 @@ public sealed class WindowKeyboardContractTests : IDisposable
         [HudModalKind.Social] = "social",
         [HudModalKind.GuildVault] = null,
         [HudModalKind.Tower] = null,
+        [HudModalKind.Rift] = null,
         [HudModalKind.Auction] = null,
         [HudModalKind.Mail] = null,
     };
@@ -304,6 +305,26 @@ public sealed class WindowKeyboardContractTests : IDisposable
     }
 
     [Fact]
+    public void Enter_InARiftOffer_AgreesOnce()
+    {
+        _fake.Inner.Rift.Returns(new RiftView { Phase = RiftPhase.Offer, Tier = 1, MaxTier = 1, MemberCount = 2, SelfIndex = 1, AgreedMask = 0b01 });
+        _state.OpenRift(0UL);
+
+        // Tab once, to Agree, and press Enter with the pointer resting outside the window.
+        _ = this.Apply(default(DesktopInputFrame) with { ChatTabPressed = true });
+        for (int frame = 0; frame < 3; frame++)
+        {
+            DesktopInputFrame input = this.Apply(default(DesktopInputFrame) with { ConfirmPressed = frame == 0 });
+            if (input.LeftClickPressed)
+            {
+                _ = _hud.Input.HandleRiftClick(_fake, _fake, input.MouseScreenPosition, Width, Height);
+            }
+        }
+
+        _fake.Inner.Received(1).TrySendRiftCommand(RiftAction.Agree, 0UL, 0);
+    }
+
+    [Fact]
     public void Enter_InTheAuction_BuysOnlyAfterTheConfirmStep()
     {
         IAuctionSession auction = Substitute.For<IAuctionSession>();
@@ -442,6 +463,9 @@ public sealed class WindowKeyboardContractTests : IDisposable
                 break;
             case HudModalKind.Tower:
                 _state.OpenTower(1UL);
+                break;
+            case HudModalKind.Rift:
+                _state.OpenRift(1UL);
                 break;
             case HudModalKind.Mail:
                 _state.Mail = new MailContents(0, 0, [], 20L, 30L, 2, 100_000_000L);

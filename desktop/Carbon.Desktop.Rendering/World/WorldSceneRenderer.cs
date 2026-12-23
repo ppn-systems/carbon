@@ -448,6 +448,8 @@ public sealed partial class WorldSceneRenderer : IDisposable
 
         this.DrawDuelRing(); // on the ground, under everything that stands
         this.DrawWarFlags(tileSize);
+        RiftView rift = world.Rift;
+        RiftPoolRenderer.Draw(_geometryBatch, in rift, playerPos, tileSize, _animTime);
         this.CollectActors(world, minX, maxX, minY, maxY, playerPos);
 
         _actors.DrawJumpDust(_geometryBatch);

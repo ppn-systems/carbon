@@ -177,6 +177,7 @@ public sealed partial class AuthoritativeWorld
             this.ProcessDespawnedEntitiesLocked();
             this.StepFishingLocked();
             this.StepTowerLocked();
+            this.StepRiftLocked();
 
             if ((_currentTick % this.TickRate) == 0UL)
             {
@@ -214,7 +215,8 @@ public sealed partial class AuthoritativeWorld
                 Vector2 obsPos = _simulation.Entities.GetTransform(observer.Entity).Position;
                 int obsTileX = (int)MathF.Floor(obsPos.X / this.TileSize);
                 int obsTileY = (int)MathF.Floor(obsPos.Y / this.TileSize);
-                if (observer.LastCodexTileX != obsTileX || observer.LastCodexTileY != obsTileY)
+                // ADR-106 D6: a rift unlocks nothing, not even a biome.
+                if (!this.IsRiftWorld && (observer.LastCodexTileX != obsTileX || observer.LastCodexTileY != obsTileY))
                 {
                     observer.LastCodexTileX = obsTileX;
                     observer.LastCodexTileY = obsTileY;
@@ -569,6 +571,10 @@ public sealed partial class AuthoritativeWorld
         }
 
         await this.SaveTowerBestAsync(ct).ConfigureAwait(false);
+        if (_riftLedger is { HasUnsaved: true } ledger)
+        {
+            await ledger.SaveAsync(this.LogRiftStoreFailure, ct).ConfigureAwait(false);
+        }
 
         DateTimeOffset now = _time.GetUtcNow();
         WorldPersistenceFlusher.FlushBatch batch;

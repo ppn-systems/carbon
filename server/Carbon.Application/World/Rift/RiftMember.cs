@@ -1,0 +1,34 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using Carbon.Abstractions.World.Snapshots;
+
+namespace Carbon.Application.World.Rift;
+
+/// <summary>One member of a rift run. Touched only under the rift world's lock.</summary>
+internal sealed class RiftMember(Guid characterId, string name)
+{
+    public Guid CharacterId { get; } = characterId;
+
+    public string Name { get; } = name;
+
+    /// <summary>The member's connection, or 0 while disconnected.</summary>
+    public ulong ConnectionId { get; set; }
+
+    /// <summary>Whether the member is out of the run for good.</summary>
+    public bool IsGone { get; set; }
+
+    /// <summary>Set by a leave; the rift step removes the member.</summary>
+    public bool IsLeaving { get; set; }
+
+    /// <summary>Tick the member was first found missing, or 0.</summary>
+    public ulong AbsentSinceTick { get; set; }
+
+    /// <summary>Tick the fallen member stands up again, or 0.</summary>
+    public ulong RespawnTick { get; set; }
+
+    /// <summary>Health after the last rift step, to judge heals; negative when unknown.</summary>
+    public float LastHealth { get; set; } = -1f;
+
+    public RiftStatusSnapshot LastSent { get; set; }
+}

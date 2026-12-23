@@ -102,6 +102,7 @@ public sealed partial class MultiplayerSession : IGameplayPacketTransport
         tcpSubs.Add(tcp.On<FishingStatus>(_fishing.OnStatus));
         tcpSubs.Add(tcp.On<TreasureStatus>(_treasure.OnStatus));
         tcpSubs.Add(tcp.On<TowerStatus>(this.OnTowerStatus));
+        tcpSubs.Add(tcp.On<RiftStatus>(this.OnRiftStatus));
         tcpSubs.Add(tcp.On<DefenceStatus>(_defence.OnStatus));
         tcpSubs.Add(tcp.On<LightningWarning>(this.OnLightningWarning));
         tcpSubs.Add(tcp.On<PlayerOxygenSync>(_water.OnPlayerOxygenSync));
@@ -140,6 +141,7 @@ public sealed partial class MultiplayerSession : IGameplayPacketTransport
         _fishing.Reset();
         _treasure.Reset();
         _tower.Reset();
+        _rift.Reset();
         _defence.Reset();
         _lightning.Reset();
         lock (_world.Gate)
