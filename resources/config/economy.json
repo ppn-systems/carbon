@@ -106,6 +106,15 @@
     "minPrice": 1,
     "maxPrice": 100000000
   },
+  "mail": {
+    "postage": 20,
+    "postagePerItem": 30,
+    "goldPercent": 2,
+    "sendsPerDay": 20,
+    "inboxSize": 50,
+    "keepDays": 30,
+    "maxGold": 100000000
+  },
   "designTargets": {
     "killsPerHour": 120,
     "goldPerHour": [

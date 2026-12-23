@@ -348,6 +348,7 @@ internal sealed class TradeService : IWorldTradeService
             WorldCommandKind.FishingCast or WorldCommandKind.FishingReel or WorldCommandKind.TreasureDig or
             WorldCommandKind.AuctionOpen or WorldCommandKind.AuctionCreate or WorldCommandKind.AuctionBuy or
             WorldCommandKind.AuctionCancel or WorldCommandKind.AuctionClaim or
+            WorldCommandKind.MailOpen or WorldCommandKind.MailSend or WorldCommandKind.MailClaim or
             WorldCommandKind.GuildVaultOpen or WorldCommandKind.GuildVaultDeposit or WorldCommandKind.GuildVaultWithdraw or
             WorldCommandKind.GuildVaultDonate or
             WorldCommandKind.PlayerTradeRequest or WorldCommandKind.PlayerTradeRespond or WorldCommandKind.PlayerTradeOffer or

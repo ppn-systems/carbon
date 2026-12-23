@@ -192,4 +192,13 @@ internal enum WorldCommandKind : byte
 
     /// <summary>Pull up the crop of a plot.</summary>
     FarmClear = 107,
+
+    /// <summary>Identify a mail reader (ADR-110); mail commands run on the mail's own queue.</summary>
+    MailOpen = 123,
+
+    /// <summary>Take what a letter sends (ADR-110 D6).</summary>
+    MailSend = 124,
+
+    /// <summary>Claim the contents of a letter (ADR-110 D6).</summary>
+    MailClaim = 125,
 }

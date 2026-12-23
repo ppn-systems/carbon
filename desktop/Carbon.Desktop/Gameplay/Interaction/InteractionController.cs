@@ -126,6 +126,7 @@ internal sealed class InteractionController(IWorldSession session)
             InteractionKind.FarmWater or InteractionKind.FarmFill => _session.TryFarm(FarmActionKind.Water, target.TileX, target.TileY),
             InteractionKind.FarmHarvest => _session.TryFarm(FarmActionKind.Harvest, target.TileX, target.TileY),
             InteractionKind.FarmClear => _session.TryFarm(FarmActionKind.Clear, target.TileX, target.TileY),
+            InteractionKind.Mailbox => _session.Mail.TryOpen(),
             InteractionKind.None => false,
             _ => false,
         };
@@ -244,6 +245,10 @@ internal sealed class InteractionController(IWorldSession session)
                     else if (st.Type == StructureKind.Waystone)
                     {
                         output[count++] = new InteractionCandidate(new InteractionTarget(InteractionKind.Waystone, centre, 0UL, x, y), ForgeRadius);
+                    }
+                    else if (st.Type == StructureKind.Mailbox)
+                    {
+                        output[count++] = new InteractionCandidate(new InteractionTarget(InteractionKind.Mailbox, centre, 0UL, x, y), ForgeRadius);
                     }
                     else if (st.Type == StructureKind.BountyBoard)
                     {

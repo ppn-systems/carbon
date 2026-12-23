@@ -58,7 +58,8 @@ internal static class Startup
         IConnectionRoleTracker? roleTracker = null,
         ICommandDispatcher? commandDispatcher = null,
         IOnlinePlayerRoster? commandRoster = null,
-        Carbon.Abstractions.Auction.IAuctionService? auction = null)
+        Carbon.Abstractions.Auction.IAuctionService? auction = null,
+        Carbon.Abstractions.Mail.IMailService? mail = null)
     {
         ArgumentNullException.ThrowIfNull(options);
         ArgumentNullException.ThrowIfNull(authService);
@@ -94,7 +95,8 @@ internal static class Startup
             roleTracker,
             commandDispatcher,
             commandRoster,
-            auction);
+            auction,
+            mail);
         // NALIX044 looks for MapTcp only in the method that calls Build.
         builder = HostStartupBindings.BindTransports(builder.MapTcp<DefaultProtocol>(), options);
 

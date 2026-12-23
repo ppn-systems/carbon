@@ -3185,6 +3185,12 @@
       "id": "farm_plot",
       "displayName": "Farm Plot",
       "file": "structures/farm_plot.cvg.json"
+    },
+    {
+      "structureType": 58,
+      "id": "mailbox",
+      "displayName": "Mailbox",
+      "file": "structures/mailbox.cvg.json"
     }
   ],
   "uiIcons": [
