@@ -19,8 +19,6 @@ namespace Carbon.Desktop.Hud.Inventory;
 /// </summary>
 internal static class ItemSetTooltipLines
 {
-    private const int ArmorSlotCount = PlayerInventoryLayout.FeetSlot - PlayerInventoryLayout.HeadSlot + 1;
-
     /// <summary>Appends the lines for the hovered item.</summary>
     /// <param name="rules">Item rules.</param>
     /// <param name="itemId">Hovered item.</param>
@@ -29,7 +27,7 @@ internal static class ItemSetTooltipLines
     /// <param name="output">Tooltip lines.</param>
     public static void Append(ItemRules rules, uint itemId, int slotIndex, ReadOnlySpan<ItemSlot> inventory, List<ItemTooltipLine> output)
     {
-        Span<uint> worn = stackalloc uint[ArmorSlotCount];
+        Span<uint> worn = stackalloc uint[PlayerInventoryLayout.ArmorSlotCount];
         CopyWorn(inventory, worn);
         _ = rules.ItemSets.TryGetByItem(itemId, out ItemSetDefinition? set);
         if (set is not null)
@@ -61,7 +59,7 @@ internal static class ItemSetTooltipLines
             return;
         }
 
-        Span<uint> after = stackalloc uint[ArmorSlotCount];
+        Span<uint> after = stackalloc uint[PlayerInventoryLayout.ArmorSlotCount];
         worn.CopyTo(after);
         after[target] = itemId;
         _ = rules.ItemSets.TryGetByItem(replaced, out ItemSetDefinition? replacedSet);
@@ -77,7 +75,7 @@ internal static class ItemSetTooltipLines
     /// <param name="worn">Receives head, chest, legs and feet.</param>
     public static void CopyWorn(ReadOnlySpan<ItemSlot> inventory, Span<uint> worn)
     {
-        for (int i = 0; i < ArmorSlotCount; i++)
+        for (int i = 0; i < PlayerInventoryLayout.ArmorSlotCount; i++)
         {
             int slot = PlayerInventoryLayout.HeadSlot + i;
             worn[i] = slot < inventory.Length && !inventory[slot].IsEmpty ? inventory[slot].ItemId : 0U;

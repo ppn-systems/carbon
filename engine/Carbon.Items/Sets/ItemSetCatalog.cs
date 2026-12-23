@@ -21,8 +21,6 @@ namespace Carbon.Items.Sets;
 /// </summary>
 public sealed class ItemSetCatalog
 {
-    private const int ArmorSlotCount = PlayerInventoryLayout.FeetSlot - PlayerInventoryLayout.HeadSlot + 1;
-
     private readonly ImmutableArray<ItemSetDefinition> _sets;
     private readonly FrozenDictionary<uint, int> _setByItem;
 
@@ -85,15 +83,15 @@ public sealed class ItemSetCatalog
     {
         ArgumentNullException.ThrowIfNull(inventory);
         ItemSetBonus bonus = default;
-        Span<int> worn = stackalloc int[ArmorSlotCount];
-        for (int i = 0; i < ArmorSlotCount; i++)
+        Span<int> worn = stackalloc int[PlayerInventoryLayout.ArmorSlotCount];
+        for (int i = 0; i < PlayerInventoryLayout.ArmorSlotCount; i++)
         {
             int slot = PlayerInventoryLayout.HeadSlot + i;
             ItemSlot piece = slot < inventory.Capacity ? inventory.GetSlot(slot) : ItemSlot.Empty;
             worn[i] = !piece.IsEmpty && _setByItem.TryGetValue(piece.ItemId, out int index) ? index : -1;
         }
 
-        for (int i = 0; i < ArmorSlotCount; i++)
+        for (int i = 0; i < PlayerInventoryLayout.ArmorSlotCount; i++)
         {
             int index = worn[i];
             if (index < 0 || worn[..i].Contains(index))

@@ -52,7 +52,7 @@ internal sealed class ItemTooltipBuilder
         ArgumentNullException.ThrowIfNull(items);
         int languageVersion = GameText.Current.Version;
         FoodCatalog? foodCatalog = foods?.Current;
-        Span<uint> ids = stackalloc uint[4];
+        Span<uint> ids = stackalloc uint[PlayerInventoryLayout.ArmorSlotCount];
         ItemSetTooltipLines.CopyWorn(inventory, ids);
         (uint, uint, uint, uint) worn = (ids[0], ids[1], ids[2], ids[3]);
         if (slotIndex == _slotIndex &&
