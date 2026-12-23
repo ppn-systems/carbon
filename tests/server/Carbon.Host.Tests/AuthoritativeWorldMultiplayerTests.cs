@@ -2233,6 +2233,11 @@ public sealed class AuthoritativeWorldMultiplayerTests
 
         public List<(ulong ConnectionId, FishingPhase Phase, int TileX, int TileY, uint ItemId)> FishingStatuses { get; } = [];
 
+        public List<(ulong ConnectionId, float X, float Y, ulong StrikeTick)> LightningWarnings { get; } = [];
+
+        public void SendLightningWarning(ulong connectionId, float x, float y, ulong strikeTick) =>
+            this.LightningWarnings.Add((connectionId, x, y, strikeTick));
+
         public void SendFishingStatus(ulong connectionId, FishingPhase phase, int tileX, int tileY, uint itemId) =>
             this.FishingStatuses.Add((connectionId, phase, tileX, tileY, itemId));
 

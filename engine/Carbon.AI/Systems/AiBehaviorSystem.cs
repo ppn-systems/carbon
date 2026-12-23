@@ -105,6 +105,12 @@ public sealed class AiBehaviorSystem : ISimulationSystem
     /// </summary>
     public float NightAggroBonusMultiplier { get; set; } = 1f;
 
+    /// <summary>
+    /// Gets or sets an optional multiplier on how far an actor at a position notices a new target, such as rain
+    /// (ADR-091 D3). It does not change the leash or a chase already running.
+    /// </summary>
+    public Func<Vector2, float>? GetDetectionScale { get; set; }
+
     /// <inheritdoc/>
     public void Update(WorldSimulation world, FixedTickArgs tick)
     {
@@ -166,7 +172,8 @@ public sealed class AiBehaviorSystem : ISimulationSystem
                 ref budget,
                 this.GetMoveSpeedScale,
                 this.OnFleeStarted,
-                this.NightAggroBonusMultiplier);
+                this.NightAggroBonusMultiplier,
+                this.GetDetectionScale is { } detection ? detection(entities.GetTransform(aiEntity).Position) : 1f);
         }
 
         this.PathSearchesLastTick = budget.SearchesUsed;

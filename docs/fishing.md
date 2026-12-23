@@ -27,7 +27,7 @@ A catch goes to the bag. With a full bag it drops at the fisher's feet, claimed 
 | Iron | 5–10 | forge: 2 iron ingots, 2 wood planks, 2 rope |
 | Crystal | 4–8 | forge: 3 mana crystals, 2 steel ingots, 2 silk thread |
 
-A better rod also lands every fish a worse rod lands.
+A better rod also lands every fish a worse rod lands. In rain or a thunderstorm an angler under the open sky waits 20 % less ([weather](weather.md)).
 
 ## Fish
 
@@ -52,10 +52,10 @@ Fishing must stay at or below half of monster hunting gold (ADR-083 D6), whether
 
 The check takes the best mix of raw sales and recipes over any water, hour and biome, reeling the moment a fish bites, paying the station fee, with cooking and growing taking no time. Wheat, berries and mushrooms count as free, because a player can grow or pick them.
 
-| Rod | Best gold per hour, raw or cooked |
-| :--- | ---: |
-| Wood | 55 |
-| Iron | 86 |
-| Crystal | 108 |
+| Rod | Best gold per hour, raw or cooked | In rain |
+| :--- | ---: | ---: |
+| Wood | 55 | 69 |
+| Iron | 86 | 108 |
+| Crystal | 108 | 135 |
 
 With the current prices the best hour of cooking earns no more than the best hour of selling raw: dishes are for eating. `FishingTableTests` fails a config change that breaks the limit.

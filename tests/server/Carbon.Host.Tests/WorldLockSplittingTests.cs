@@ -220,6 +220,8 @@ public sealed class WorldLockSplittingTests(ITestOutputHelper output)
 
         public void SendFishingStatus(ulong connectionId, FishingPhase phase, int tileX, int tileY, uint itemId) => this.ProbeWorldLockReleased();
 
+        public void SendLightningWarning(ulong connectionId, float x, float y, ulong strikeTick) => this.ProbeWorldLockReleased();
+
         public void SendStaminaStatus(ulong connectionId, bool exhausted, uint refusalCount) => this.ProbeWorldLockReleased();
 
         public void SendPlayerDeath(ulong connectionId, in PlayerDeathSnapshot death) => this.ProbeWorldLockReleased();

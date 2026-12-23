@@ -87,6 +87,11 @@ public sealed partial class AuthoritativeWorld
             float waitSeconds = FishingTable.RollWaitSeconds(in rod, ref random);
             int standX = (int)MathF.Floor(position.X / this.TileSize);
             int standY = (int)MathF.Floor(position.Y / this.TileSize);
+            if (this.IsRainingLocked && !_chunkWorld.Buildings.IsRoofedAt(standX, standY))
+            {
+                waitSeconds *= _weatherRules!.RainFishingWaitMultiplier; // ADR-091 D3.
+            }
+
             state.Fishing = new FishingLine
             {
                 Phase = FishingPhase.Waiting,
