@@ -140,6 +140,19 @@ internal sealed class NeedsService
         }
     }
 
+    /// <summary>Sets what the decorated room around the entity gives this tick (ADR-092).</summary>
+    public void SetRoomComfort(Entity entity, float restBonus, float mood)
+    {
+        if (!_simulation.Entities.HasComponent<NeedsComponent>(entity))
+        {
+            return;
+        }
+
+        ref NeedsComponent needs = ref _simulation.Entities.GetComponent<NeedsComponent>(entity);
+        needs.RoomRestBonus = restBonus;
+        needs.RoomMood = mood;
+    }
+
     /// <summary>Sets the activity that drives needs decay this tick, and whether a sleeper sleeps comfortably.</summary>
     public void SetActivity(Entity entity, RestMode restMode, bool isFighting, bool isSprinting, bool isMoving, bool isSwimming = false)
     {

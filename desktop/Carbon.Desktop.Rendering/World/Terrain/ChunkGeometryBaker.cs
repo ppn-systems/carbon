@@ -458,6 +458,10 @@ internal sealed partial class ChunkGeometryBaker
                             VectorMeshBaker.StampFootprintShapes(builder, shapes, x, y, s, structArt.FootprintWidth, structArt.FootprintHeight, hasRecord ? (int)record.Rotation : 0);
                         }
                     }
+                    else if (hasRecord && record.Rotation != StructureRotation.North && structure.Category == StructureCategory.Furniture)
+                    {
+                        VectorMeshBaker.StampFootprintShapes(builder, shapes, x, y, s, 1, 1, (int)record.Rotation);
+                    }
                     else
                     {
                         VectorMeshBaker.StampTileShapes(builder, shapes, x, y, s);

@@ -2749,6 +2749,78 @@
       "id": "crypt_chest",
       "displayName": "Crypt Chest",
       "file": "structures/crypt_chest.cvg.json"
+    },
+    {
+      "structureType": 36,
+      "id": "rug_small",
+      "displayName": "Small Rug",
+      "file": "structures/rug_small.cvg.json"
+    },
+    {
+      "structureType": 37,
+      "id": "rug_large",
+      "displayName": "Large Rug",
+      "file": "structures/rug_large.cvg.json"
+    },
+    {
+      "structureType": 38,
+      "id": "chair",
+      "displayName": "Chair",
+      "file": "structures/chair.cvg.json"
+    },
+    {
+      "structureType": 39,
+      "id": "bench",
+      "displayName": "Bench",
+      "file": "structures/bench.cvg.json"
+    },
+    {
+      "structureType": 40,
+      "id": "painting",
+      "displayName": "Painting",
+      "file": "structures/painting.cvg.json"
+    },
+    {
+      "structureType": 41,
+      "id": "banner",
+      "displayName": "Banner",
+      "file": "structures/banner.cvg.json"
+    },
+    {
+      "structureType": 42,
+      "id": "potted_plant",
+      "displayName": "Potted Plant",
+      "file": "structures/potted_plant.cvg.json"
+    },
+    {
+      "structureType": 43,
+      "id": "flower_vase",
+      "displayName": "Flower Vase",
+      "file": "structures/flower_vase.cvg.json"
+    },
+    {
+      "structureType": 44,
+      "id": "fireplace",
+      "displayName": "Fireplace",
+      "file": "structures/fireplace.cvg.json"
+    },
+    {
+      "structureType": 45,
+      "id": "chandelier",
+      "displayName": "Chandelier",
+      "file": "structures/chandelier.cvg.json"
+    },
+    {
+      "structureType": 46,
+      "id": "weapon_rack",
+      "displayName": "Weapon Rack",
+      "file": "structures/weapon_rack.cvg.json"
+    },
+    {
+      "structureType": 47,
+      "id": "fish_tank",
+      "displayName": "Fish Tank",
+      "file": "structures/fish_tank.cvg.json"
     }
   ],
   "uiIcons": [

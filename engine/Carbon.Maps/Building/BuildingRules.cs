@@ -30,4 +30,7 @@ public sealed record BuildingRules
 
     /// <summary>Gets the construction / deconstruction work points one builder adds per second of simulation.</summary>
     public float BuilderWorkPerSecond { get; init; } = 60f;
+
+    /// <summary>Gets the thresholds and bonuses of decorated rooms (ADR-092).</summary>
+    public Rooms.CosinessRules Cosiness { get; init; } = Rooms.CosinessRules.Default;
 }

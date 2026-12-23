@@ -75,6 +75,10 @@ internal sealed class BuildPaletteWidget
     private readonly CachedText[] _costLabels = [new(), new(), new(), new()];
     private readonly CachedText[] _needHammerByTier = [new(), new(), new(), new(), new(), new()];
     private readonly CachedText _rotateText = new();
+    private readonly CachedText _pageText = new();
+    private int _page;
+    private int _pageCount = 1;
+    private int _pagerSlot;
 
     private StructureKind _hoveredStructure;
     private StructureKind _inspectedCachedType;
@@ -153,7 +157,13 @@ internal sealed class BuildPaletteWidget
         }
         else if (world.StructureDefinitions is { } catalog)
         {
-            CollectCategoryDefinitions(catalog, state.ActiveCategory, _categoryItems);
+            this.CollectCategoryDefinitions(catalog, state, in panel, _categoryItems);
+            if (_pageCount > 1 && Contains(BuildPaletteLayout.GetCardRect(in panel, _pagerSlot), mousePos))
+            {
+                state.CategoryPage = (_page + 1) % _pageCount;
+                return true;
+            }
+
             for (int i = 0; i < _categoryItems.Count; i++)
             {
                 RectangleF card = BuildPaletteLayout.GetCardRect(in panel, i);
@@ -267,6 +277,13 @@ internal sealed class BuildPaletteWidget
                     ? UiPalette.BorderActive
                     : (hasHammer ? UiPalette.BorderSubtle : UiPalette.DangerBorder);
                 skin.DrawSlot(spriteBatch, in card, fill, border);
+            }
+
+            if (_pageCount > 1)
+            {
+                RectangleF pager = BuildPaletteLayout.GetCardRect(in panel, _pagerSlot);
+                bool hovered = mousePos is { } pp && Contains(pager, pp);
+                skin.DrawButton(spriteBatch, in pager, hovered ? UiPalette.SlotHoverFill : UiPalette.SlotFill, UiPalette.BorderSubtle);
             }
         }
 
@@ -450,6 +467,13 @@ internal sealed class BuildPaletteWidget
             }
         }
 
+        if (!state.IsOrdersTabSelected && _pageCount > 1)
+        {
+            RectangleF pager = BuildPaletteLayout.GetCardRect(in panel, _pagerSlot);
+            string pageLabel = _pageText.Format("build.palette.page", new TextArg("page", _page + 1), new TextArg("pages", _pageCount));
+            NineSliceUiSkin.DrawCenteredTruncatedText(spriteBatch, font, pageLabel, in pager, pager.Width - 6f, UiPalette.TextWarm, outline, 0.82f);
+        }
+
         this.DrawInspectorText(spriteBatch, font, construction, inventory, state, in panel, outline);
         _framePrepared = false;
 
@@ -575,7 +599,7 @@ internal sealed class BuildPaletteWidget
     {
         Span<ItemSlot> slots = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
         inventory.CopyInventorySlots(slots);
-        CollectCategoryDefinitions(catalog, state.ActiveCategory, _categoryItems);
+        this.CollectCategoryDefinitions(catalog, state, in panel, _categoryItems);
 
         int count = Math.Min(_categoryItems.Count, _cardHasHammer.Length);
         for (int i = 0; i < count; i++)
@@ -633,8 +657,10 @@ internal sealed class BuildPaletteWidget
         return GameText.ItemName(itemCode, fallback);
     }
 
-    private static void CollectCategoryDefinitions(StructureCatalog catalog, StructureCategory category, List<StructureDefinition> output)
+    // A category with more cards than the panel holds gives up its last slot to a button that turns the page.
+    private void CollectCategoryDefinitions(StructureCatalog catalog, BuildPaletteState state, in RectangleF panel, List<StructureDefinition> output)
     {
+        StructureCategory category = state.ActiveCategory;
         output.Clear();
         IReadOnlyList<StructureDefinition> defs = catalog.Definitions;
         for (int i = 0; i < defs.Count; i++)
@@ -644,6 +670,29 @@ internal sealed class BuildPaletteWidget
                 output.Add(defs[i]);
             }
         }
+
+        int fitting = 1;
+        RectangleF next = BuildPaletteLayout.GetCardRect(in panel, fitting);
+        while (BuildPaletteLayout.FitsInPanel(in panel, in next))
+        {
+            next = BuildPaletteLayout.GetCardRect(in panel, ++fitting);
+        }
+
+        _page = 0;
+        _pageCount = 1;
+        if (output.Count <= fitting || fitting < 2)
+        {
+            return;
+        }
+
+        int pageSize = fitting - 1;
+        _pagerSlot = pageSize;
+        _pageCount = (output.Count + pageSize - 1) / pageSize;
+        _page = Math.Clamp(state.CategoryPage, 0, _pageCount - 1);
+        int start = _page * pageSize;
+        int length = Math.Min(pageSize, output.Count - start);
+        output.RemoveRange(start + length, output.Count - start - length);
+        output.RemoveRange(0, start);
     }
 
     private static ColorRgba OrderAccent(BuildToolMode mode) => mode switch
