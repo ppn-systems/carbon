@@ -767,7 +767,7 @@ public sealed partial class AuthoritativeWorld
 
     private TowerError PayTowerRewardLocked(ulong connectionId, PlayerState state, TowerBand band, bool commit)
     {
-        if (_playerTrade.IsBagFrozen(connectionId))
+        if (this.IsBagLocked(connectionId))
         {
             return TowerError.BagFrozen;
         }
