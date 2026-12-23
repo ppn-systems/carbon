@@ -17,6 +17,9 @@ public enum NpcCapabilities : byte
     /// <summary>Master artisan unlocking nearby Gear Enhancement Forging.</summary>
     ForgeArtisan = 1 << 1,
 
+    /// <summary>Auctioneer of the auction house (ADR-086).</summary>
+    Auction = 1 << 2,
+
     /// <summary>Sanctuary healing shrine keeper.</summary>
     Shrine = 1 << 3,
 

@@ -17,7 +17,9 @@ using Carbon.Desktop.Hud.Chat;
 using Carbon.Desktop.Hud.Codex;
 using Carbon.Desktop.Hud.Social;
 using Carbon.Desktop.Hud.Repair;
+using Carbon.Desktop.Abstractions.Auction;
 using Carbon.Desktop.Abstractions.Hud;
+using Carbon.Desktop.Hud.Auction;
 using Carbon.Desktop.Hud.Storage;
 using Carbon.Progression.Skills;
 using Carbon.Desktop.Hud.Minimap.WorldMap;
@@ -36,7 +38,7 @@ public sealed class HudUiState
     private static readonly HudModalKind[] s_drawPriority =
     [
         HudModalKind.Settings, HudModalKind.Player, HudModalKind.SkillMaster, HudModalKind.LuckyWheel, HudModalKind.Tower, HudModalKind.Trade, HudModalKind.Repair,
-        HudModalKind.Furnace, HudModalKind.Chest, HudModalKind.GuildVault, HudModalKind.PlayerTrade, HudModalKind.Forge, HudModalKind.Social, HudModalKind.BountyBoard, HudModalKind.Codex, HudModalKind.WorldMap,
+        HudModalKind.Furnace, HudModalKind.Chest, HudModalKind.GuildVault, HudModalKind.Auction, HudModalKind.PlayerTrade, HudModalKind.Forge, HudModalKind.Social, HudModalKind.BountyBoard, HudModalKind.Codex, HudModalKind.WorldMap,
     ];
 
     private readonly List<SkillDefinition> _skillScratch = new(8);
@@ -54,6 +56,8 @@ public sealed class HudUiState
     private ChestView? _lastChest;
     private GuildVaultContents? _guildVault;
     private GuildVaultContents? _lastGuildVault;
+    private AuctionContents? _auction;
+    private AuctionContents? _lastAuction;
     private readonly RepairWindowState _repairSnapshot = new();
 
     /// <summary>Gets or sets the NPC network ID for the open Skill Master training modal (ADR-080).</summary>
@@ -239,6 +243,23 @@ public sealed class HudUiState
     /// <summary>Gets the guild vault window's own state.</summary>
     public GuildVaultViewState GuildVaultView { get; } = new();
 
+    /// <summary>Gets or sets what the auction window shows (ADR-086), or <see langword="null"/>.</summary>
+    public AuctionContents? Auction
+    {
+        get => this.IsOpen(HudModalKind.Auction) ? _auction : null;
+        set
+        {
+            _auction = value;
+            this.SetOpen(HudModalKind.Auction, value is not null);
+        }
+    }
+
+    /// <summary>Gets the auction contents to draw: the open ones, or the last ones while the window fades out.</summary>
+    public AuctionContents? DisplayedAuction => this.Auction ?? (this.ModalTransition.IsVisible ? _lastAuction : null);
+
+    /// <summary>Gets the auction window's own state.</summary>
+    public AuctionViewState AuctionView { get; } = new();
+
     /// <summary>Gets or sets the open player trade window's trade (ADR-059), or <see langword="null"/>.</summary>
     public PlayerTradeView? PlayerTrade
     {
@@ -367,6 +388,7 @@ public sealed class HudUiState
         or HudModalKind.Furnace
         or HudModalKind.Chest
         or HudModalKind.GuildVault
+        or HudModalKind.Auction
         or HudModalKind.BountyBoard
         or HudModalKind.Codex
         or HudModalKind.SkillMaster
@@ -425,6 +447,11 @@ public sealed class HudUiState
                 _lastGuildVault = this.GuildVault;
             }
 
+            if (this.Auction is not null)
+            {
+                _lastAuction = this.Auction;
+            }
+
             if (this.PlayerTrade is not null)
             {
                 _lastPlayerTrade = this.PlayerTrade;
@@ -455,6 +482,7 @@ public sealed class HudUiState
         this.IsSocialInputCapturingText ||
         this.IsWorldMapInputCapturingText ||
         this.IsCreativeSearchCapturingText ||
+        this.IsAuctionInputCapturingText ||
         this.Chat.IsTyping;
 
     /// <summary>Gets whether the Creative Mode catalog search input currently captures keyboard text.</summary>
@@ -464,6 +492,9 @@ public sealed class HudUiState
         this.IsCreativeMode &&
         !this.CreativeCatalog.IsSurvivalTab &&
         this.CreativeCatalog.SearchInput.IsFocused;
+
+    /// <summary>Gets whether a text box of the auction window has the keyboard.</summary>
+    public bool IsAuctionInputCapturingText => this.Auction is not null && this.AuctionView.IsCapturingText;
 
     /// <summary>Gets whether the Social modal currently captures text input.</summary>
     public bool IsSocialInputCapturingText => !this.IsSingleplayer && this.Social.IsCapturingText;
@@ -516,6 +547,7 @@ public sealed class HudUiState
         this.Furnace = null;
         this.FurnaceDragSlot = -1;
         this.GuildVault = null;
+        this.Auction = null;
         this.Chest = null;
         this.ChestDragBagSlot = -1;
         this.ChestDragChestSlot = -1;
@@ -580,6 +612,7 @@ public sealed class HudUiState
         this.Social.Close();
         this.Trader = null;
         this.GuildVault = null;
+        this.Auction = null;
         this.Furnace = null;
         this.FurnaceDragSlot = -1;
         this.Chest = null;

@@ -80,6 +80,25 @@ public static class ItemOpCode
     /// <summary>S2C: the outcome of <see cref="TraderSellBatch"/> or <see cref="TraderBuyBatch"/>.</summary>
     public const ushort TraderBatchResult = 0x4054;
 
+    // ── Auction house (0x4060–0x406F, ADR-086) ─────────────────────────────
+    /// <summary>C2S: a page of listings.</summary>
+    public const ushort AuctionQuery = 0x4060;
+
+    /// <summary>C2S: put a bag stack up for sale.</summary>
+    public const ushort AuctionCreate = 0x4061;
+
+    /// <summary>C2S: buy, cancel or claim.</summary>
+    public const ushort AuctionCommand = 0x4062;
+
+    /// <summary>S2C: a page of listings.</summary>
+    public const ushort AuctionPage = 0x4068;
+
+    /// <summary>S2C: own listings and claim box.</summary>
+    public const ushort AuctionOwnStatus = 0x4069;
+
+    /// <summary>S2C: the outcome of an auction request.</summary>
+    public const ushort AuctionResult = 0x406A;
+
     // 0x4058 was StatusEffectSync, moved to EntityOpCode (0x1239) by ADR-070 and retired: never reuse it.
 
     // 0x4078 / 0x4079 were PlayerDeath / RespawnRequest, moved to EntityOpCode (0x123A / 0x1207) by ADR-070 and retired: never reuse them.

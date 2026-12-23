@@ -3,6 +3,9 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
+using Carbon.Desktop.Hud.Auction;
+using Carbon.Desktop.Abstractions.Auction;
+using Carbon.Contracts.Items;
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World;
@@ -141,6 +144,7 @@ public sealed partial class HudInput
             HudModalKind.Forge => _forgeModal.EnchantMode ? 1 : _forgeModal.SocketMode ? 2 : 0,
             HudModalKind.LuckyWheel => _modalDispatch.LuckyWheelModal.IsShowcaseOpen ? 1 : 0,
             HudModalKind.GuildVault => _state.GuildVaultView.ShowLog ? 1 : 0,
+            HudModalKind.Auction => (int)_state.AuctionView.Tab,
             HudModalKind.None or HudModalKind.Trade or HudModalKind.Repair or HudModalKind.WorldMap or HudModalKind.Furnace or
             HudModalKind.Chest or HudModalKind.BountyBoard or HudModalKind.SkillMaster or HudModalKind.PlayerTrade or HudModalKind.Tower or _ => 0,
         };
@@ -233,6 +237,9 @@ public sealed partial class HudInput
 
             case HudModalKind.Tower:
                 this.CollectTower(world, width, height);
+                break;
+            case HudModalKind.Auction:
+                this.CollectAuction(world, width, height);
                 break;
             case HudModalKind.GuildVault:
                 this.CollectGuildVault(width, height);
@@ -574,6 +581,70 @@ public sealed partial class HudInput
         }
 
         this.Add(TowerWindowLayout.Close(in panel));
+    }
+
+    private void CollectAuction(IWorldSession world, int width, int height)
+    {
+        if (_state.Auction is not AuctionContents contents)
+        {
+            return;
+        }
+
+        (float ox, float oy) = AuctionLayout.Origin(width, height);
+        for (int i = 0; i <= (int)AuctionTab.Claims; i++)
+        {
+            this.Add(AuctionLayout.TabRect(ox, oy, i));
+        }
+
+        switch (_state.AuctionView.Tab)
+        {
+            case AuctionTab.Search:
+                this.Add(AuctionLayout.NameRect(ox, oy));
+                this.Add(AuctionLayout.CategoryRect(ox, oy));
+                this.Add(AuctionLayout.TierRect(ox, oy));
+                this.Add(AuctionLayout.SortRect(ox, oy));
+                for (int i = 0; i < contents.Found.Count && i < AuctionLimits.PageSize; i++)
+                {
+                    if (!contents.Found[i].Own)
+                    {
+                        this.Add(AuctionLayout.BuyRect(ox, oy, i));
+                    }
+                }
+
+                this.Add(AuctionLayout.PreviousRect(ox, oy));
+                this.Add(AuctionLayout.NextRect(ox, oy));
+                break;
+            case AuctionTab.Mine:
+                for (int i = 0; i < contents.Mine.Count && i < AuctionLayout.MineRows; i++)
+                {
+                    this.Add(AuctionLayout.CancelRect(ox, oy, i));
+                }
+
+                // A click on a bag slot only chooses what to sell, so the slots take focus.
+                Span<ItemSlot> bag = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
+                world.CopyInventorySlots(bag);
+                for (int i = 0; i < PlayerInventoryLayout.BagLimit; i++)
+                {
+                    if (!bag[i].IsEmpty)
+                    {
+                        this.Add(AuctionLayout.BagRect(ox, oy, i));
+                    }
+                }
+
+                this.Add(AuctionLayout.PriceRect(ox, oy));
+                this.Add(AuctionLayout.SellRect(ox, oy));
+                break;
+            case AuctionTab.Claims:
+            default:
+                for (int i = 0; i < contents.Claims.Count && i < AuctionLimits.MaxClaimsShown; i++)
+                {
+                    this.Add(AuctionLayout.ClaimButton(ox, oy, i));
+                }
+
+                break;
+        }
+
+        this.Add(AuctionLayout.CloseRect(ox, oy));
     }
 
     private void CollectGuildVault(int width, int height)

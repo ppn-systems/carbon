@@ -1,27 +1,18 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.IO;
-using System.Numerics;
 using System.Threading.Tasks;
-using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.Social;
-using Carbon.Abstractions.World;
 using Carbon.Application.World.Commands;
-using Carbon.Application.World.Loot;
 using Carbon.Application.World.Persistence;
 using Carbon.Application.World.Players;
-using Carbon.Application.World.Replication;
-using Carbon.Application.World.Replication.Messages;
-using Carbon.Contracts.Common;
 using Carbon.Contracts.Social;
 using Carbon.Economy.Currency;
 using Carbon.Economy.Vault;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
-using Carbon.Items.Serialization;
 using Carbon.Maps.Building;
 using Carbon.Maps.Streaming;
 using Carbon.Maps.Worlds;
@@ -39,23 +30,18 @@ internal sealed class GuildVaultWorldService
 {
     private static readonly Lazy<(int X, int Y)> s_tile = new(ReadSkyhavenTile);
 
-    private readonly WorldCommandQueue _commands = new();
-    private readonly ConcurrentQueue<(GuildVaultTicket Ticket, bool Committed, TaskCompletionSource Done)> _completions = new();
-    private readonly Func<WorldCommand, WorldMutationOutcome> _execute;
+    private readonly HeldCommitQueue<GuildVaultTicket> _queue;
+    private readonly HeldCharacterSettlement _settlement;
     private readonly PlayerRegistry _players;
     private readonly WorldSimulation _simulation;
     private readonly ChunkWorld2D _chunkWorld;
     private readonly CharacterPersistenceService _persistence;
-    private readonly CharacterWriteLedger _writes;
-    private readonly OutboundTickBuffer _outbound;
-    private readonly GroundLootService _groundLoot;
     private readonly Func<ItemRules> _itemRules;
     private readonly Action<PlayerState> _markInventoryDirty;
     private readonly Func<ulong, bool> _isBagLocked;
     private readonly Func<ulong> _currentTick;
     private readonly float _tileSize;
     private readonly bool _hasChest;
-    private volatile bool _closed;
 
     public GuildVaultWorldService(
         string worldId,
@@ -64,9 +50,7 @@ internal sealed class GuildVaultWorldService
         ChunkWorld2D chunkWorld,
         float tileSize,
         CharacterPersistenceService persistence,
-        CharacterWriteLedger writes,
-        OutboundTickBuffer outbound,
-        GroundLootService groundLoot,
+        HeldCharacterSettlement settlement,
         Func<ItemRules> itemRules,
         Action<PlayerState> markInventoryDirty,
         Func<ulong, bool> isBagLocked,
@@ -78,14 +62,12 @@ internal sealed class GuildVaultWorldService
         _chunkWorld = chunkWorld;
         _tileSize = tileSize;
         _persistence = persistence;
-        _writes = writes;
-        _outbound = outbound;
-        _groundLoot = groundLoot;
         _itemRules = itemRules;
         _markInventoryDirty = markInventoryDirty;
         _isBagLocked = isBagLocked;
         _currentTick = currentTick;
-        _execute = this.Execute;
+        _settlement = settlement;
+        _queue = new HeldCommitQueue<GuildVaultTicket>(ticket => ticket.Result = this.PrepareLocked(ticket), this.CompleteLocked);
     }
 
     /// <summary>Gets the tile of the guild chest in Skyhaven.</summary>
@@ -102,8 +84,7 @@ internal sealed class GuildVaultWorldService
     {
         ArgumentNullException.ThrowIfNull(ticket);
         WorldCommandKind kind = WorldCommandKind.GuildVaultOpen + (byte)ticket.Action;
-        WorldMutationOutcome outcome = await _commands.SubmitTargetedAsync(kind, ticket.ConnectionId, 0UL, ticket).ConfigureAwait(false);
-        if (outcome.Status != OpStatus.Ok)
+        if (!await _queue.PrepareAsync(kind, ticket.ConnectionId, ticket).ConfigureAwait(false))
         {
             ticket.Result = GuildVaultResult.Unavailable;
         }
@@ -112,39 +93,14 @@ internal sealed class GuildVaultWorldService
     public ValueTask CompleteAsync(GuildVaultTicket ticket, bool committed)
     {
         ArgumentNullException.ThrowIfNull(ticket);
-        TaskCompletionSource done = new(TaskCreationOptions.RunContinuationsAsynchronously);
-        if (_closed)
-        {
-            // No more ticks: the database already holds the outcome and held records are never saved over it.
-            done.SetResult();
-        }
-        else
-        {
-            _completions.Enqueue((ticket, committed, done));
-        }
-
-        return new ValueTask(done.Task);
+        return _queue.CompleteAsync(ticket, committed);
     }
 
     /// <summary>Runs queued vault steps. Call on the tick, under the world lock.</summary>
-    public void DrainLocked()
-    {
-        while (_completions.TryDequeue(out (GuildVaultTicket Ticket, bool Committed, TaskCompletionSource Done) step))
-        {
-            this.CompleteLocked(step.Ticket, step.Committed);
-            step.Done.SetResult();
-        }
-
-        _commands.Drain(_execute);
-    }
+    public void DrainLocked() => _queue.DrainLocked();
 
     /// <summary>Shutdown: refuses waiting requests and finishes waiting completions. Call under the world lock.</summary>
-    public void CloseLocked()
-    {
-        _closed = true;
-        _commands.FailAll(OpStatus.Conflict);
-        this.DrainLocked();
-    }
+    public void CloseLocked() => _queue.CloseLocked();
 
     private static (int X, int Y) ReadSkyhavenTile()
     {
@@ -163,13 +119,6 @@ internal sealed class GuildVaultWorldService
         }
 
         return copy;
-    }
-
-    private WorldMutationOutcome Execute(WorldCommand command)
-    {
-        GuildVaultTicket ticket = (GuildVaultTicket)command.Payload!;
-        ticket.Result = this.PrepareLocked(ticket);
-        return new WorldMutationOutcome(OpStatus.Ok, 0);
     }
 
     private GuildVaultResult PrepareLocked(GuildVaultTicket ticket)
@@ -264,7 +213,7 @@ internal sealed class GuildVaultWorldService
                     return GuildVaultResult.NotEnoughGold;
                 }
 
-                this.QueueWallet(state);
+                _settlement.QueueWallet(state);
                 break;
 
             case GuildVaultAction.Open:
@@ -280,23 +229,16 @@ internal sealed class GuildVaultWorldService
             }
         }
 
-        _persistence.Hold(ticket.CharacterId);
-        ticket.PriorWrites = _writes.WhenIdleAsync(ticket.CharacterId);
+        ticket.PriorWrites = _settlement.HoldAsync(ticket.CharacterId);
         if (ticket.Action == GuildVaultAction.Withdraw)
         {
             // The record holds the stack; the live bag gets it only once the commit is known.
-            ItemSlot moved = ticket.Moved;
-            _ = GuildVaultRules.PutInBag(bag, in moved, ticket.BagSlot, rules.GetMaxStackSize((ushort)moved.ItemId));
-            ticket.Character = _persistence.BuildRecord(state, serializeInventory: true);
-            for (int i = 0; i < bagBefore.Length; i++)
-            {
-                bag.SetSlot(i, bagBefore[i]);
-            }
+            ticket.Character = _settlement.BuildRecord(state, ticket.Moved, ticket.BagSlot, gold: 0L);
         }
         else
         {
             ticket.Character = _persistence.BuildRecord(state, serializeInventory: true);
-            this.QueueBagChanges(ticket.ConnectionId, bagBefore, bag);
+            _settlement.QueueBagChanges(ticket.ConnectionId, bagBefore, bag);
             _markInventoryDirty(state);
         }
 
@@ -305,88 +247,8 @@ internal sealed class GuildVaultWorldService
 
     private void CompleteLocked(GuildVaultTicket ticket, bool committed)
     {
-        _persistence.Unhold(ticket.CharacterId);
         bool toBag = ticket.Action == (committed ? GuildVaultAction.Withdraw : GuildVaultAction.Deposit);
-        bool refund = !committed && ticket.Action == GuildVaultAction.Donate;
-
-        PlayerState? state = null;
-        foreach (PlayerState candidate in _players.Values)
-        {
-            if (candidate.SourceCharacter.Id == ticket.CharacterId)
-            {
-                state = candidate;
-                break;
-            }
-        }
-
-        if (state is not null)
-        {
-            if (refund && state.Wallet.TryCredit(CurrencyKind.Gold, ticket.Gold, CurrencyReason.Refund, _currentTick()).IsOk)
-            {
-                this.QueueWallet(state);
-            }
-
-            if (toBag)
-            {
-                ItemSlot[] before = state.Inventory.Slots.ToArray();
-                Vector2 position = _simulation.Entities.HasTransform(state.Entity)
-                    ? _simulation.Entities.GetTransform(state.Entity).Position
-                    : new Vector2(state.SourceCharacter.PositionX, state.SourceCharacter.PositionY);
-                this.Give(state.Inventory, ticket, position);
-                this.QueueBagChanges(state.Session.ConnectionId, before, state.Inventory);
-            }
-
-            _markInventoryDirty(state);
-            return;
-        }
-
-        if (toBag || refund)
-        {
-            _ = _persistence.TryPatchPending(ticket.CharacterId, record => this.Patch(record, ticket, toBag, refund));
-        }
-    }
-
-    private CharacterRecord Patch(CharacterRecord record, GuildVaultTicket ticket, bool toBag, bool refund)
-    {
-        if (refund)
-        {
-            record = record with { Gold = record.Gold + ticket.Gold };
-        }
-
-        InventoryContainer bag = new(PlayerInventoryLayout.TotalCapacity);
-        if (toBag && InventoryBinaryCodec.TryDeserializeInto(record.InventoryBlob, bag))
-        {
-            this.Give(bag, ticket, new Vector2(record.PositionX, record.PositionY));
-            record = record with { InventoryBlob = InventoryBinaryCodec.Serialize(bag) };
-        }
-
-        return record;
-    }
-
-    /// <summary>Puts the moved stack in the bag; what no longer fits drops at the owner's feet.</summary>
-    private void Give(InventoryContainer bag, GuildVaultTicket ticket, Vector2 position)
-    {
-        ItemSlot moved = ticket.Moved;
-        int left = GuildVaultRules.PutInBag(bag, in moved, ticket.BagSlot, _itemRules().GetMaxStackSize((ushort)moved.ItemId));
-        if (left > 0)
-        {
-            ItemSlot rest = moved with { Quantity = left };
-            _groundLoot.Spawn(position, in rest);
-        }
-    }
-
-    private void QueueWallet(PlayerState state) =>
-        _outbound.Pending.WalletSyncs.Add(new OutboundWalletSync(state.Session.ConnectionId, state.Wallet.Gold, state.Wallet.Diamonds, state.Wallet.Sequence));
-
-    private void QueueBagChanges(ulong connectionId, ItemSlot[] before, InventoryContainer bag)
-    {
-        ReadOnlySpan<ItemSlot> after = bag.Slots;
-        for (int i = 0; i < before.Length; i++)
-        {
-            if (before[i] != after[i])
-            {
-                _outbound.Pending.SlotChanges.Add(new OutboundSlotChange(connectionId, (ushort)i, after[i]));
-            }
-        }
+        long refund = !committed && ticket.Action == GuildVaultAction.Donate ? ticket.Gold : 0L;
+        _settlement.Settle(ticket.CharacterId, toBag ? ticket.Moved : ItemSlot.Empty, ticket.BagSlot, refund, CurrencyReason.Refund);
     }
 }

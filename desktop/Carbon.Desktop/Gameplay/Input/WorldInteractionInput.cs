@@ -178,6 +178,14 @@ internal sealed class WorldInteractionInput
                     if (entity.Kind == EntityKind.Npc)
                     {
                         NpcCapabilities npcCaps = _session.GetNpcCapabilities(entity.ArchetypeId);
+                        if ((npcCaps & NpcCapabilities.Auction) != 0 &&
+                            Vector2.DistanceSquared(aimWorld, entity.Position) <= (24f * 24f) &&
+                            Vector2.DistanceSquared(_session.LocalPlayerInterpolatedPosition, entity.Position) <= (StationReach.NpcPx * StationReach.NpcPx))
+                        {
+                            openedForgeNpc = _session.Auction.TryOpen();
+                            break;
+                        }
+
                         if ((npcCaps & NpcCapabilities.LuckyWheel) != 0 &&
                             Vector2.DistanceSquared(aimWorld, entity.Position) <= (24f * 24f) &&
                             Vector2.DistanceSquared(_session.LocalPlayerInterpolatedPosition, entity.Position) <= (StationReach.NpcPx * StationReach.NpcPx))

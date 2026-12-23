@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using Carbon.Abstractions.Auction;
 using Carbon.Abstractions.Chat;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.Social;
@@ -37,7 +38,8 @@ public sealed class PersistenceStores : IDisposable
         ICodexStore codex,
         ITreasureHuntStore treasure,
         IGuildVaultStore guildVault,
-        ITowerStore tower)
+        ITowerStore tower,
+        IAuctionStore auction)
     {
         _cache = cache;
         _postgresSource = postgresSource;
@@ -57,6 +59,7 @@ public sealed class PersistenceStores : IDisposable
         this.TreasureHunts = treasure;
         this.GuildVault = guildVault;
         this.Tower = tower;
+        this.Auction = auction;
     }
 
     /// <summary>Gets the schema migrator.</summary>
@@ -102,6 +105,9 @@ public sealed class PersistenceStores : IDisposable
 
     /// <summary>Gets the challenge tower progress store (ADR-095).</summary>
     public ITowerStore Tower { get; }
+
+    /// <summary>Gets the auction house store (ADR-086).</summary>
+    public IAuctionStore Auction { get; }
 
     /// <inheritdoc/>
     public void Dispose()

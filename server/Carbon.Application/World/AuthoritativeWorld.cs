@@ -115,6 +115,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
     private readonly FurnaceService _furnaces;
     private readonly ChestService _chests;
     private readonly GuildVaultWorldService _guildVault;
+    private readonly Auction.AuctionWorldService _auction;
     private readonly CavernCryptCoordinator _crypts;
     private readonly WorldBountyCoordinator _worldBounties;
     private readonly WorldCodexCoordinator _codex;
@@ -428,6 +429,12 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             () => _currentTick,
             (tx, ty) => _crypts!.IsCryptChestBossLocked(tx, ty),
             (tx, ty) => _guildVault!.IsGuildChest(tx, ty));
+        HeldCharacterSettlement settlement = new(
+            _players, _simulation, _persistence, characterWrites, _outbound, _groundLoot, () => _itemRules,
+            s => this.MarkCharacterDirtyLocked(s, inventoryChanged: true), () => _currentTick);
+        _auction = new Auction.AuctionWorldService(
+            _players, _simulation, _persistence, settlement, () => _itemRules, () => _economy, this.IsNearAuctioneerLocked,
+            this.IsPerishableFoodLocked, s => this.MarkCharacterDirtyLocked(s, inventoryChanged: true), this.IsBagLocked, () => _currentTick);
         _guildVault = new GuildVaultWorldService(
             this.WorldId,
             _players,
@@ -435,9 +442,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             _chunkWorld,
             this.TileSize,
             _persistence,
-            characterWrites,
-            _outbound,
-            _groundLoot,
+            settlement,
             () => _itemRules,
             s => this.MarkCharacterDirtyLocked(s, inventoryChanged: true),
             this.IsBagLocked,

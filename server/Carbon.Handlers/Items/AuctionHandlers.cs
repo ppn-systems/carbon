@@ -1,0 +1,72 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using System.Threading.Tasks;
+using Carbon.Abstractions.Auction;
+using Carbon.Abstractions.Session;
+using Carbon.Contracts.Items;
+using Carbon.Contracts.Items.C2S;
+using Nalix.Abstractions.Networking.Packets;
+using Nalix.Abstractions.Security;
+
+namespace Carbon.Handlers.Items;
+
+/// <summary>Auction house packets (ADR-086). The handlers only hand the request to <see cref="IAuctionService"/>, which replies.</summary>
+[PacketHandler("Carbon.Items.AuctionHouse")]
+public sealed class AuctionHandlers
+{
+    private readonly IAuctionService _auction;
+    private readonly ISessionTransportRegistry _transports;
+
+    /// <summary>Initializes a new instance of the <see cref="AuctionHandlers"/> class.</summary>
+    public AuctionHandlers(IAuctionService auction, ISessionTransportRegistry transports)
+    {
+        _auction = auction ?? throw new ArgumentNullException(nameof(auction));
+        _transports = transports ?? throw new ArgumentNullException(nameof(transports));
+    }
+
+    /// <summary>Opcode <c>0x4060</c>. Searches the listings.</summary>
+    [PacketOpcode(ItemOpCode.AuctionQuery)]
+    [PacketPermission(PermissionLevel.USER)]
+    [PacketRateLimit(10, 5)]
+    [PacketTimeout(5_000)]
+    public async ValueTask HandleAuctionQueryAsync(IPacketContext<AuctionQuery> context)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+
+        // Copied before the first await: the pooled context may be recycled while suspended (audit TS-4).
+        ulong connectionId = _transports.ResolveLogicalConnectionId(context.Connection);
+        AuctionQuery p = context.Packet;
+        ushort[] ids = p.ItemIds is { } matched ? [.. matched] : [];
+        AuctionFilter filter = new(p.Page, p.Category, p.Tier, p.Sort, ids);
+        await _auction.QueryAsync(connectionId, filter).ConfigureAwait(false);
+    }
+
+    /// <summary>Opcode <c>0x4061</c>. Puts a bag stack up for sale; the reply follows once it is saved.</summary>
+    [PacketOpcode(ItemOpCode.AuctionCreate)]
+    [PacketPermission(PermissionLevel.USER)]
+    [PacketRateLimit(10, 5)]
+    public async ValueTask HandleAuctionCreateAsync(IPacketContext<AuctionCreate> context)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+
+        ulong connectionId = _transports.ResolveLogicalConnectionId(context.Connection);
+        AuctionCreate p = context.Packet;
+        (ushort slot, ushort item, int quantity, long price) = (p.BagSlot, p.ExpectedItemId, p.ExpectedQuantity, p.Price);
+        await _auction.CreateAsync(connectionId, slot, item, quantity, price).ConfigureAwait(false);
+    }
+
+    /// <summary>Opcode <c>0x4062</c>. Buys, cancels or claims; the reply follows once it is saved.</summary>
+    [PacketOpcode(ItemOpCode.AuctionCommand)]
+    [PacketPermission(PermissionLevel.USER)]
+    [PacketRateLimit(10, 5)]
+    public async ValueTask HandleAuctionCommandAsync(IPacketContext<AuctionCommand> context)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+
+        ulong connectionId = _transports.ResolveLogicalConnectionId(context.Connection);
+        AuctionCommand p = context.Packet;
+        (AuctionRequestKind action, ulong id, long price) = (p.Action, p.Id, p.Price);
+        await _auction.CommandAsync(connectionId, action, unchecked((long)id), price).ConfigureAwait(false);
+    }
+}

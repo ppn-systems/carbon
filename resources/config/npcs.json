@@ -74,6 +74,14 @@
       "capabilities": ["LuckyWheel"]
     },
     {
+      "archetypeId": 211,
+      "code": "auctioneer",
+      "name": "Auctioneer",
+      "level": 20,
+      "radius": 8.0,
+      "capabilities": ["Auction"]
+    },
+    {
       "archetypeId": 212,
       "code": "wandering_trader",
       "name": "Wandering Trader",
