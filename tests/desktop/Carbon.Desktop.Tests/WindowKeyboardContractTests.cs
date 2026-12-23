@@ -25,6 +25,7 @@ using Carbon.Desktop.Gameplay.PlayerTrade;
 using Carbon.Desktop.Gameplay.Repair;
 using Carbon.Desktop.Gameplay.Storage;
 using Carbon.Desktop.Hud;
+using Carbon.Desktop.Hud.Crafting;
 using Carbon.Desktop.Hud.Character;
 using Carbon.Desktop.Hud.Settings;
 using Carbon.Desktop.Input;
@@ -204,6 +205,23 @@ public sealed class WindowKeyboardContractTests : IDisposable
         frame.ChatTabPressed.Should().BeTrue();
         frame.ConfirmPressed.Should().BeTrue();
         frame.LeftClickPressed.Should().BeFalse();
+    }
+
+    [Fact]
+    public void Tab_OnTheForgeWindow_ReachesTheSocketTab()
+    {
+        this.Open(HudModalKind.Forge);
+        (float ox, float oy) = ForgeAnvilLayout.ComputeOrigin(Width, Height);
+        RectangleF socketTab = ForgeAnvilLayout.GetTabRect(ox, oy, 2);
+
+        bool reached = false;
+        for (int i = 0; i < 24 && !reached; i++)
+        {
+            _ = this.Focus(backwards: false);
+            reached = _hud.Input.FocusedRect == socketTab;
+        }
+
+        reached.Should().BeTrue("every tab of the window takes keyboard focus");
     }
 
     [Fact]

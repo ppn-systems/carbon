@@ -29,8 +29,8 @@ public enum GemStat : byte
     /// <summary>Armor defense of the piece the gem sits in.</summary>
     ArmorPercent,
 
-    /// <summary>Weapon damage healed back.</summary>
-    LifestealPercent,
+    /// <summary>Weapon damage against a target under a quarter of its health, added to the executioner enchant.</summary>
+    ExecuteDamagePercent,
 
     /// <summary>Melee damage taken reflected to the attacking monster.</summary>
     ThornsPercent,

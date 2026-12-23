@@ -1,6 +1,6 @@
 # Gem Sockets
 
-Server-authoritative gem sockets on weapons and armour ([ADR-093](adr/ADR-093-gem-sockets.md), [ADR-099](adr/ADR-099-gem-socket-protocol-details.md)).
+Server-authoritative gem sockets on weapons and armour ([ADR-093](adr/ADR-093-gem-sockets.md), [ADR-099](adr/ADR-099-gem-cutting-packet.md)).
 The **Gems** tab of the forge window (`[U]`) sets, removes, cuts and combines gems. Numbers live in
 [`resources/config/gems.json`](../resources/config/gems.json) (synced to clients).
 
@@ -29,8 +29,9 @@ Gold is ledgered as `CurrencyReason.Socketing`. Vendors do not buy gems.
 ## Bonuses
 
 Each percentage adds to the same total as enchantment lines and armour set bonuses, then applies once; the existing caps hold
-on the sum. Topaz armour adds to the defence of the piece it sits in. Balance against the ADR-093 D5 limit is open:
-[#364](https://github.com/ppn-systems/carbon/issues/364).
+on the sum. Topaz armour adds to the defence of the piece it sits in. An amethyst in a weapon adds execute damage (targets
+under 25 % health); no gem gives lifesteal. A full set of level III gems raises neither kill speed nor survival by more than
+8 % in the balance simulation; values and measurements are in [ADR-100](adr/ADR-100-gem-values.md).
 
 ## Where gems are kept
 

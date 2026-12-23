@@ -153,7 +153,8 @@ internal sealed class CombatModel
             }
         }
 
-        double execute = enchants.SumEffect(weapon.Enchantments, EnchantEffect.ExecuteDamagePercent);
+        double execute = enchants.SumEffect(weapon.Enchantments, EnchantEffect.ExecuteDamagePercent) +
+            rules.Gems.Sum(rules, loadout.Equipment, 0)[GemStat.ExecuteDamagePercent];
         double head = (1d - ExecuteHealthFraction) / (1d + (bane * 0.01d));
         double tail = ExecuteHealthFraction / (1d + ((bane + execute) * 0.01d));
         return plain * (head + tail);

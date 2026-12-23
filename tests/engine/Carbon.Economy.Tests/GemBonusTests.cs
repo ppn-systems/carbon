@@ -23,7 +23,7 @@ public sealed class GemBonusTests
         GearStatBonus topaz = Gear(PlayerInventoryLayout.ChestSlot, GemKit.Gear("chitin_cuirass"), Saber(GemKind.Topaz));
         GearStatBonus emerald = Gear(PlayerInventoryLayout.ChestSlot, GemKit.Gear("chitin_cuirass"), Saber(GemKind.Emerald));
 
-        (ruby.DamageBonus - plain.DamageBonus).Should().BeApproximately(0.06f, 1e-5f, "two level III rubies are +6%, added, not compounded");
+        (ruby.DamageBonus - plain.DamageBonus).Should().BeApproximately(0.05f, 1e-5f, "two level III rubies are +5%, added, not compounded");
         (topaz.CritChance - plain.CritChance).Should().BeApproximately(0.03f, 1e-5f);
         (emerald.AttackSpeed - plain.AttackSpeed).Should().BeApproximately(0.04f, 1e-5f);
     }
@@ -36,9 +36,9 @@ public sealed class GemBonusTests
         GearStatBonus ruby = Gear(PlayerInventoryLayout.ChestSlot, Chest(Gem.Of(GemKind.Ruby, 3), Gem.Of(GemKind.Sapphire, 3)), GemKit.Gear("wood_sword"));
         GearStatBonus topaz = Gear(PlayerInventoryLayout.ChestSlot, Chest(Gem.Of(GemKind.Topaz, 3), Gem.Of(GemKind.Topaz, 3)), GemKit.Gear("wood_sword"));
 
-        (ruby.MaxHealthBonus - plain.MaxHealthBonus).Should().BeApproximately(0.02f, 1e-5f);
+        (ruby.MaxHealthBonus - plain.MaxHealthBonus).Should().BeApproximately(0.009f, 1e-5f);
         (ruby.MaxManaBonus - plain.MaxManaBonus).Should().BeApproximately(0.03f, 1e-5f);
-        (topaz.Defense / plain.Defense).Should().BeApproximately(1.04f, 1e-4f, "one chest piece with no enchant or set bonus");
+        (topaz.Defense / plain.Defense).Should().BeApproximately(1.03f, 1e-4f, "one chest piece with no enchant or set bonus");
     }
 
     [Fact]
@@ -62,8 +62,8 @@ public sealed class GemBonusTests
         EnchantProfile without = EnchantProfile.Sum(rules, bare, 0, Level);
 
         (with[EnchantEffect.StaminaRegenPercent] - without[EnchantEffect.StaminaRegenPercent]).Should().BeApproximately(12f, 1e-4f);
-        (with[EnchantEffect.ThornsPercent] - without[EnchantEffect.ThornsPercent]).Should().BeApproximately(6f, 1e-4f);
-        (with[EnchantEffect.LifestealPercent] - without[EnchantEffect.LifestealPercent]).Should().BeApproximately(2f, 1e-4f);
+        (with[EnchantEffect.ThornsPercent] - without[EnchantEffect.ThornsPercent]).Should().BeApproximately(4f, 1e-4f);
+        (with[EnchantEffect.ExecuteDamagePercent] - without[EnchantEffect.ExecuteDamagePercent]).Should().BeApproximately(8f, 1e-4f);
 
         with.Add(EnchantEffect.StaminaRegenPercent, 25f);
         with.StaminaRegenScale.Should().Be(1f + EnchantProfile.MaxStaminaRegenBonus);

@@ -6,10 +6,10 @@
   "roughGem": "rough_gem",
   "combineCount": 3,
   "gems": [
-    { "kind": "ruby", "weapon": { "stat": "damagePercent", "values": [1, 2, 3] }, "armor": { "stat": "maxHealthPercent", "values": [1, 1.5, 2] } },
+    { "kind": "ruby", "weapon": { "stat": "damagePercent", "values": [1, 1.75, 2.5] }, "armor": { "stat": "maxHealthPercent", "values": [0.3, 0.6, 0.9] } },
     { "kind": "sapphire", "weapon": { "stat": "maxManaPercent", "values": [2, 3, 4] }, "armor": { "stat": "maxManaPercent", "values": [1, 2, 3] } },
     { "kind": "emerald", "weapon": { "stat": "attackSpeedPercent", "values": [1, 1.5, 2] }, "armor": { "stat": "staminaRegenPercent", "values": [1, 2, 3] } },
-    { "kind": "topaz", "weapon": { "stat": "critChancePercent", "values": [0.5, 1, 1.5] }, "armor": { "stat": "armorPercent", "values": [1, 1.5, 2] } },
-    { "kind": "amethyst", "weapon": { "stat": "lifestealPercent", "values": [0.3, 0.6, 1] }, "armor": { "stat": "thornsPercent", "values": [0.5, 1, 1.5] } }
+    { "kind": "topaz", "weapon": { "stat": "critChancePercent", "values": [0.5, 1, 1.5] }, "armor": { "stat": "armorPercent", "values": [0.5, 1, 1.5] } },
+    { "kind": "amethyst", "weapon": { "stat": "executeDamagePercent", "values": [2, 3, 4] }, "armor": { "stat": "thornsPercent", "values": [0.5, 0.75, 1] } }
   ]
 }

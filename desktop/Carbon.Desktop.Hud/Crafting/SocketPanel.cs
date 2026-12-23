@@ -41,6 +41,9 @@ internal sealed class SocketPanel
     private string _button = string.Empty;
     private string _wallet = string.Empty;
 
+    /// <summary>Gets how many sockets the piece shown has.</summary>
+    public int SocketCount => _state.Sockets;
+
     /// <summary>Picks socket <paramref name="socket"/> and gem <paramref name="gem"/> (screenshot previews).</summary>
     public void Pick(int socket, Gem gem)
     {

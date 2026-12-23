@@ -44,7 +44,7 @@ internal static class GemText
             GemStat.StaminaRegenPercent => "gem.stat.stamina_regen",
             GemStat.CritChancePercent => "gem.stat.crit_chance",
             GemStat.ArmorPercent => "gem.stat.armor",
-            GemStat.LifestealPercent => "gem.stat.lifesteal",
+            GemStat.ExecuteDamagePercent => "gem.stat.execute",
             GemStat.ThornsPercent => "gem.stat.thorns",
             GemStat.None or _ => "tooltip.category.item",
         };

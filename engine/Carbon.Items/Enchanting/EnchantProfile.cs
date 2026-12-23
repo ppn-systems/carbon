@@ -15,7 +15,7 @@ namespace Carbon.Items.Enchanting;
 /// <see cref="EnchantEffect"/>: the held weapon or tool and the armor and accessory slots, each only when the player
 /// meets its required level (an under-levelled item gives no enchant bonus, like its base stats), plus the armor set
 /// bonuses (ADR-087) that use an enchant hook (stamina regeneration and thorns) and the gems (ADR-093) that do (also
-/// lifesteal). Unmanaged and
+/// execute damage). Unmanaged and
 /// recomputed with the derived stats, so the combat, stamina, status and harvest hooks read it without allocating.
 /// </summary>
 public struct EnchantProfile
@@ -109,7 +109,7 @@ public struct EnchantProfile
         GemBonus gems = rules.Gems.Sum(rules, inventory, selectedHotbarSlot);
         profile.Add(EnchantEffect.StaminaRegenPercent, gems[GemStat.StaminaRegenPercent]);
         profile.Add(EnchantEffect.ThornsPercent, gems[GemStat.ThornsPercent]);
-        profile.Add(EnchantEffect.LifestealPercent, gems[GemStat.LifestealPercent]);
+        profile.Add(EnchantEffect.ExecuteDamagePercent, gems[GemStat.ExecuteDamagePercent]);
         return profile;
     }
 
