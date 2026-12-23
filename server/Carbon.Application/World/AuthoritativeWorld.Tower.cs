@@ -74,6 +74,15 @@ public sealed partial class AuthoritativeWorld
         }
     }
 
+    /// <summary>Whether <see cref="IsBagLocked"/> keeps the player from starting a run.</summary>
+    internal bool IsTowerEntryLocked(ulong connectionId)
+    {
+        lock (_gate)
+        {
+            return this.IsBagLocked(connectionId);
+        }
+    }
+
     /// <summary>Takes a free arena for a climber who has not arrived yet.</summary>
     internal TowerError TryReserveTowerArena(Guid characterId, int floor, out Vector2 entry)
     {

@@ -127,6 +127,12 @@ public sealed partial class WorldDirectory
             return TowerStatusSnapshot.Refused(OpStatus.Conflict, TowerError.FloorLocked);
         }
 
+        // ADR-085 D5: a climber whose saves a commit holds, or whose bag a trade or duel locks, stays where they are.
+        if (source.IsTowerEntryLocked(connectionId))
+        {
+            return TowerStatusSnapshot.Refused(OpStatus.Forbidden, TowerError.BagFrozen);
+        }
+
         AuthoritativeWorld tower = _towerWorld!;
         TowerError error = tower.TryReserveTowerArena(characterId, floor, out Vector2 entry);
         if (error != TowerError.None)

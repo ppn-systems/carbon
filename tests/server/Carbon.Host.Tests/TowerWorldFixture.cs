@@ -150,6 +150,14 @@ internal sealed class TowerWorldFixture : IDisposable
         }
     }
 
+    /// <summary>Puts a player who is in Skyhaven at <paramref name="position"/>.</summary>
+    public void MoveInTown(Climber climber, Vector2 position)
+    {
+        Entity entity = this.State(climber).Entity;
+        WorldSimulation simulation = Simulation(this.Town);
+        simulation.Entities.SetTransform(entity, simulation.Entities.GetTransform(entity) with { Position = position });
+    }
+
     public AuthoritativeWorld WorldOf(Climber climber) => this.Directory.ResolveForConnection(climber.Connection);
 
     public TowerStatusSnapshot LastStatus(Climber climber) => this.Sink.TowerStatuses.Last(s => s.ConnectionId == climber.Connection).Status;

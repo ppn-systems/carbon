@@ -1,6 +1,10 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.Abstractions.World;
+using Carbon.Abstractions.Social;
+using Carbon.Application.World.Storage;
+using Carbon.Contracts.Social;
+using Carbon.Economy.Currency;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -400,6 +404,43 @@ public sealed class TowerWorldTests
         f.Sink.TowerStatuses.Should().ContainSingle(s => s.ConnectionId == hero.Connection && s.Status.Phase == TowerPhase.Ended)
             .Which.Status.EndReason.Should().Be(TowerEndReason.Left);
         f.Monsters().Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task AVaultCommitHoldingTheSaves_RefusesAClaimAndANewRun()
+    {
+        using TowerWorldFixture f = new();
+        TowerWorldFixture.Climber hero = f.Join();
+        await f.Store.SaveHighestFloorAsync(hero.Record.Id, 5);
+        f.State(hero).Wallet.TryCredit(CurrencyKind.Gold, 100L, CurrencyReason.Tower, 0UL).IsOk.Should().BeTrue();
+        Vector2 atKeeper = f.Position(hero);
+        (int x, int y) = GuildVaultWorldService.ChestTile;
+        f.MoveInTown(hero, new Vector2((x + 0.5f) * f.Town.TileSize, (y + 1.5f) * f.Town.TileSize));
+        GuildVaultTicket ticket = new()
+        {
+            ConnectionId = hero.Connection,
+            CharacterId = hero.Record.Id,
+            Action = GuildVaultAction.Donate,
+            Gold = 10L,
+        };
+        Task prepare = f.Town.PrepareVaultAsync(ticket).AsTask();
+        f.Town.StepFixedTick();
+        await prepare.ConfigureAwait(true);
+        ticket.Result.Should().Be(GuildVaultResult.Ok);
+        f.MoveInTown(hero, atKeeper);
+        long gold = f.State(hero).Wallet.Gold;
+
+        (await f.ClaimAsync(hero, 5)).Error.Should().Be(TowerError.BagFrozen);
+        (await f.SendAsync(hero, TowerAction.Enter, 1)).Error.Should().Be(TowerError.BagFrozen);
+
+        f.State(hero).Wallet.Gold.Should().Be(gold);
+        f.WorldOf(hero).Should().BeSameAs(f.Town);
+        (await f.Store.LoadAsync(hero.Record.Id)).ClaimedMask.Should().Be(0);
+
+        Task complete = f.Town.CompleteVaultAsync(ticket, committed: true).AsTask();
+        f.Town.StepFixedTick();
+        await complete.ConfigureAwait(true);
+        (await f.ClaimAsync(hero, 5)).Error.Should().Be(TowerError.None);
     }
 
     [Fact]
