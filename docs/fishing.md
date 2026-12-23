@@ -48,12 +48,14 @@ Raw fish are food that can poison and spoils into rotten food. Grilled fish and 
 
 ## Gold
 
-Selling fish must stay at or below half of monster hunting gold (ADR-083 D6). Items have no level lock ([ADR-080](adr/ADR-080-power-potential-progression-and-timed-skill-mastery.md)), so every rod is checked against every band of [`balance/gold-bands.csv`](balance/gold-bands.csv), in its richest water, hour and biome, reeling the moment a fish bites. The strictest limit is half of the first band, about 142 gold per hour.
+Fishing must stay at or below half of monster hunting gold (ADR-083 D6), whether the fish are sold raw or cooked into dishes and sold. Items have no level lock ([ADR-080](adr/ADR-080-power-potential-progression-and-timed-skill-mastery.md)), so every rod is checked against every band of [`balance/gold-bands.csv`](balance/gold-bands.csv). The strictest limit is half of the first band, about 142 gold per hour.
 
-| Rod | Best gold per hour from raw fish |
+The check takes the best mix of raw sales and recipes over any water, hour and biome, reeling the moment a fish bites, paying the station fee and buying the other ingredients, with cooking taking no time.
+
+| Rod | Best gold per hour, raw or cooked |
 | :--- | ---: |
 | Wood | 55 |
 | Iron | 86 |
 | Crystal | 121 |
 
-`FishingTableTests` fails a config change that breaks the limit. Dishes are not part of this limit.
+With the current prices cooking never earns more than selling the same fish raw: dishes are for eating. `FishingTableTests` fails a config change that breaks the limit.

@@ -5,8 +5,6 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 using Carbon.Economy.Fishing;
-using Carbon.Economy.Trading;
-using Carbon.Economy.Vendor;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Hydrology;
 using Carbon.Primitives.Random;
@@ -72,9 +70,11 @@ public sealed class FishingTableTests(ITestOutputHelper output)
     }
 
     [Fact]
-    public void Gold_FromSellingFish_IsAtMostHalfOfHuntingAtEveryLevelWithEveryRod()
+    public void Gold_FromFishing_RawOrCooked_IsAtMostHalfOfHuntingAtEveryLevelWithEveryRod()
     {
-        // ADR-083 D6. Items have no level lock (ADR-080), so every rod is judged against every band of the report.
+        // ADR-083 D6: fishing is never the best way to earn. Items have no level lock (ADR-080), so every rod is judged
+        // against every band of the report. The fisher may move between waters and hours, keeps what they like to cook,
+        // pays the station fee and buys the other ingredients; cooking itself takes no time.
         (string Band, double PerHour)[] hunting = [.. File.ReadAllLines(Path.Combine(AppContext.BaseDirectory, "config", "gold-bands.csv"))
             .Skip(1)
             .Where(line => line.Length > 0)
@@ -82,53 +82,20 @@ public sealed class FishingTableTests(ITestOutputHelper output)
             .Select(c => ($"{c[0]}-{c[1]}", double.Parse(c[3], CultureInfo.InvariantCulture) / double.Parse(c[2], CultureInfo.InvariantCulture)))];
         hunting.Should().NotBeEmpty();
         FishingTable table = ShippedConfig.Fishing;
+        FishMarket market = FishMarket.Load(table);
 
         foreach (FishingRod rod in table.Rods)
         {
-            double best = BestGoldPerHour(table, rod);
-            output.WriteLine($"rod {rod.ItemId}: at most {best:F0} gold/h; hunting {string.Join(", ", hunting.Select(h => $"{h.Band}: {h.PerHour:F0}"))}");
+            double[][] waters = market.CatchesPerHour(table, rod);
+            double raw = waters.Max(market.RawValue);
+            double best = market.BestGoldPerHour(waters);
+            output.WriteLine($"rod {rod.ItemId}: raw {raw:F0} gold/h, raw or cooked {best:F0} gold/h; hunting {string.Join(", ", hunting.Select(h => $"{h.Band}: {h.PerHour:F0}"))}");
+            best.Should().BeGreaterThanOrEqualTo(raw - 1e-6);
             foreach ((string band, double perHour) in hunting)
             {
-                best.Should().BeLessThanOrEqualTo(perHour / 2, $"rod {rod.ItemId} in its best water must stay under half of band {band}");
+                best.Should().BeLessThanOrEqualTo(perHour / 2, $"rod {rod.ItemId}, selling raw and cooked, must stay under half of band {band}");
             }
         }
-    }
-
-    // The richest water, hour and biome for this rod, sold to whichever buyer pays most, reeling the moment it bites.
-    private static double BestGoldPerHour(FishingTable table, FishingRod rod)
-    {
-        PriceBook prices = new(ShippedConfig.Items, ShippedConfig.Economy);
-        GameEconomy economy = GameEconomy.LoadFromDirectory(Path.Combine(AppContext.BaseDirectory, "config"));
-        double best = 0;
-        for (WaterDepthTier tier = WaterDepthTier.Shore; tier <= WaterDepthTier.Abyss; tier++)
-        {
-            for (int hour = 0; hour < 24; hour++)
-            {
-                foreach (BiomeKind biome in Enum.GetValues<BiomeKind>())
-                {
-                    double weight = 0;
-                    double value = 0;
-                    foreach (FishSpec fish in table.Fish)
-                    {
-                        if (fish.Bites(tier, hour, biome, rod.Rank))
-                        {
-                            long price = prices.GetSellPrice(fish.ItemId);
-                            foreach (TraderProfile trader in economy.Traders!.Profiles)
-                            {
-                                price = Math.Max(price, prices.GetSellPrice(fish.ItemId, trader));
-                            }
-
-                            weight += fish.Weight;
-                            value += fish.Weight * price;
-                        }
-                    }
-
-                    best = Math.Max(best, value / weight);
-                }
-            }
-        }
-
-        return best * 3600.0 / ((rod.MinWaitSeconds + rod.MaxWaitSeconds) / 2.0);
     }
 
     private static uint[] Landed(FishingTable table, int rank)
