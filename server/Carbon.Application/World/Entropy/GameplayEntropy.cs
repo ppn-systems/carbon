@@ -52,6 +52,7 @@ public sealed class GameplayEntropy : IGameplayEntropy
         _epochTicks = tickRate * (ulong)epochSeconds;
         this.TraderStockKey = secret.Derive(GameplayDomain.TraderStock, 0UL);
         this.WeatherKey = secret.Derive(GameplayDomain.Weather, 0UL);
+        this.WanderingTraderKey = secret.Derive(GameplayDomain.WanderingTrader, 0UL);
     }
 
     /// <summary>Gets the rotation period in ticks.</summary>
@@ -68,6 +69,9 @@ public sealed class GameplayEntropy : IGameplayEntropy
     /// (ADR-091 D7).
     /// </summary>
     public GameplayKey WeatherKey { get; }
+
+    /// <summary>Gets the wandering trader schedule key: derived from the secret only, so visits survive restarts (ADR-089 D2).</summary>
+    public GameplayKey WanderingTraderKey { get; }
 
     /// <summary>Creates a fresh, random 128-bit secret from the CSPRNG.</summary>
     /// <returns>The secret.</returns>

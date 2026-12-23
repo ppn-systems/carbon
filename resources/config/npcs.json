@@ -74,6 +74,14 @@
       "capabilities": ["LuckyWheel"]
     },
     {
+      "archetypeId": 212,
+      "code": "wandering_trader",
+      "name": "Wandering Trader",
+      "level": 12,
+      "radius": 8.0,
+      "capabilities": ["Trader"]
+    },
+    {
       "archetypeId": 213,
       "code": "tower_keeper",
       "name": "Tower Keeper",

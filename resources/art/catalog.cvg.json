@@ -505,6 +505,14 @@
       "file": "npcs/fortune_teller.cvg.json"
     },
     {
+      "archetypeId": 212,
+      "id": "wandering_trader",
+      "title": "Wandering Trader",
+      "subtitle": "RARE WARES",
+      "accentColor": "#E879F9",
+      "file": "npcs/wandering_trader.cvg.json"
+    },
+    {
       "archetypeId": 213,
       "id": "tower_keeper",
       "title": "Tower Keeper",
