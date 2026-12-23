@@ -9,6 +9,8 @@ using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.Social;
 using Carbon.Abstractions.World.Snapshots;
 using Carbon.Combat.War;
+using Carbon.Contracts.Common;
+using Carbon.Contracts.Items;
 using Carbon.Contracts.Social;
 using Carbon.Items.Containers;
 using Carbon.Maps.War;
@@ -154,6 +156,31 @@ public sealed class GuildWarWorldTests(ITestOutputHelper output)
         a.Count(f.OnField).Should().Be(3);
         f.OnField(a[3]).Should().BeFalse("they are trading");
         f.OnField(a[4]).Should().BeFalse("they are dead");
+    }
+
+    [Fact]
+    public async Task APlayerInATowerRun_IsNotTakenToTheWar()
+    {
+        using F f = await F.CreateAsync().ConfigureAwait(true);
+        ulong[] a = await f.GuildAsync("AAA", 4).ConfigureAwait(true);
+        ulong[] b = await f.GuildAsync("BBB", 3).ConfigureAwait(true);
+        await f.CommandAsync(a[0], GuildWarAction.Challenge, "BBB").ConfigureAwait(true);
+        await f.CommandAsync(b[0], GuildWarAction.Accept).ConfigureAwait(true);
+        foreach (ulong connection in a.Concat(b))
+        {
+            await f.CommandAsync(connection, GuildWarAction.SignUp).ConfigureAwait(true);
+        }
+
+        // Beside the Tower Keeper of Skyhaven.
+        f.Place(a[3], new Vector2(-7.5f * 32f, -4.5f * 32f));
+        f.Step(1);
+        TowerStatusSnapshot run = await f.Directory.SubmitTowerCommandAsync(a[3], TowerAction.Enter, f.TowerKeeperNetworkId, 1).ConfigureAwait(true);
+        run.Status.Should().Be(OpStatus.Ok, run.Error.ToString());
+        f.StepSeconds(GuildWarRules.SignUpSeconds);
+        f.StepSeconds(GuildWarRules.DeploySeconds + 1);
+
+        a.Count(f.OnField).Should().Be(3);
+        f.WorldOf(a[3]).WorldId.Should().Be("tower");
     }
 
     [Fact]

@@ -1,5 +1,9 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System.Reflection;
+using Carbon.Application.World.Actors;
+using Carbon.Contracts.Entities;
+using Carbon.Progression.Actors;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -93,6 +97,12 @@ internal sealed class GuildWarFixture : IDisposable
         this.Directory.TryGetWorld(id, out AuthoritativeWorld? world).Should().BeTrue();
         return world!;
     }
+
+    public ulong TowerKeeperNetworkId =>
+        ((Dictionary<ulong, NpcActorProfile>)typeof(AuthoritativeWorld)
+            .GetField("_actorsByNetworkId", BindingFlags.Instance | BindingFlags.NonPublic)!
+            .GetValue(this.Town)!)
+        .First(actor => actor.Value.Kind == EntityKind.Npc && actor.Value.ArchetypeId == WorldActorCatalog.TowerKeeper).Key;
 
     /// <summary>Founds a guild whose first member leads it, all joined two days ago and standing in town.</summary>
     public async Task<ulong[]> GuildAsync(string tag, int members)
@@ -251,6 +261,7 @@ internal sealed class GuildWarFixture : IDisposable
         Frequency = template.Frequency,
         TickRate = TickRate,
         ChunkDeltaStore = new SqliteChunkDeltaStore(this.Factory),
+        TowerStore = new SqliteTowerStore(this.Factory),
         CharacterStore = this.Characters,
         OutboundSink = _sink,
         Economy = this.Economy,
