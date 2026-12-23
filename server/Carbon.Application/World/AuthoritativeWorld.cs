@@ -1156,7 +1156,8 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             return OpStatus.Invalid;
         }
 
-        if (this.IsSafeZoneWorld)
+        // The battlefield is closed to building and harvesting like a town, and open to the war's own blows (ADR-097).
+        if (this.IsSafeZoneWorld && !this.IsWarWorld)
         {
             return OpStatus.Forbidden;
         }

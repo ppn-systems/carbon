@@ -1,0 +1,522 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Numerics;
+using System.Threading.Tasks;
+using Carbon.Abstractions.Persistence;
+using Carbon.Abstractions.Social;
+using Carbon.Abstractions.World.Snapshots;
+using Carbon.Combat.War;
+using Carbon.Contracts.Social;
+using Carbon.Items.Containers;
+using Carbon.Maps.War;
+using Carbon.Testing;
+using FluentAssertions;
+using Xunit;
+using Xunit.Abstractions;
+
+using F = Carbon.Host.Tests.GuildWarFixture;
+
+namespace Carbon.Host.Tests;
+
+/// <summary>Scheduled guild wars through the shipped worlds (ADR-097).</summary>
+public sealed class GuildWarWorldTests(ITestOutputHelper output)
+{
+    public enum WayOut
+    {
+        End,
+        Leave,
+        Disconnect,
+        LeftGuild,
+        Disbanded,
+        Restart,
+    }
+
+    [Fact]
+    public async Task Challenge_RefusesWhoMayNot()
+    {
+        using F f = await F.CreateAsync().ConfigureAwait(true);
+        ulong[] a = await f.GuildAsync("AAA", 2).ConfigureAwait(true);
+        ulong[] b = await f.GuildAsync("BBB", 1).ConfigureAwait(true);
+        ulong[] c = await f.GuildAsync("CCC", 1).ConfigureAwait(true);
+        GuildWarGuild empty = new(Guid.NewGuid(), "Nobody", "NOB");
+        f.Roster.Guilds[empty.GuildId] = empty;
+        ulong loner = await f.EnterAsync("Loner").ConfigureAwait(true);
+
+        (await f.CommandAsync(a[1], GuildWarAction.Challenge, "BBB").ConfigureAwait(true)).Should().Be(GuildWarResult.NotOfficer);
+        (await f.CommandAsync(loner, GuildWarAction.Challenge, "BBB").ConfigureAwait(true)).Should().Be(GuildWarResult.NoGuild);
+        (await f.CommandAsync(a[0], GuildWarAction.Challenge, "ZZZ").ConfigureAwait(true)).Should().Be(GuildWarResult.NotFound);
+        (await f.CommandAsync(a[0], GuildWarAction.Challenge, "AAA").ConfigureAwait(true)).Should().Be(GuildWarResult.NotFound);
+        (await f.CommandAsync(a[0], GuildWarAction.Challenge, "NOB").ConfigureAwait(true)).Should().Be(GuildWarResult.OpponentOffline);
+        f.Wars.Should().Be(0);
+
+        (await f.CommandAsync(a[0], GuildWarAction.Challenge, "bbb").ConfigureAwait(true)).Should().Be(GuildWarResult.None);
+        f.Last(b[0]).Should().Match<GuildWarStatusSnapshot>(s => s.Phase == GuildWarPhase.Challenged && s.Incoming && s.OpponentTag == "AAA");
+        (await f.CommandAsync(a[0], GuildWarAction.Challenge, "CCC").ConfigureAwait(true)).Should().Be(GuildWarResult.Busy);
+        (await f.CommandAsync(c[0], GuildWarAction.Challenge, "BBB").ConfigureAwait(true)).Should().Be(GuildWarResult.Busy);
+        (await f.CommandAsync(a[0], GuildWarAction.Accept).ConfigureAwait(true)).Should().Be(GuildWarResult.NotFound, "only the challenged guild answers");
+        (await f.CommandAsync(b[0], GuildWarAction.Decline).ConfigureAwait(true)).Should().Be(GuildWarResult.None);
+        f.Last(a[0]).Result.Should().Be(GuildWarResult.Declined);
+    }
+
+    [Fact]
+    public async Task AFifthWar_IsRefused()
+    {
+        using F f = await F.CreateAsync().ConfigureAwait(true);
+        List<ulong[]> guilds = [];
+        for (int i = 0; i < 10; i++)
+        {
+            guilds.Add(await f.GuildAsync($"G{i:00}", 1).ConfigureAwait(true));
+        }
+
+        for (int i = 0; i < 4; i++)
+        {
+            (await f.CommandAsync(guilds[2 * i][0], GuildWarAction.Challenge, f.TagOf(guilds[(2 * i) + 1][0])).ConfigureAwait(true))
+                .Should().Be(GuildWarResult.None);
+        }
+
+        (await f.CommandAsync(guilds[8][0], GuildWarAction.Challenge, f.TagOf(guilds[9][0])).ConfigureAwait(true)).Should().Be(GuildWarResult.NoArena);
+        f.Wars.Should().Be(4);
+        guilds.Take(8).Where((_, i) => i % 2 == 0).Select(g => (int)f.Last(g[0]).Arena).Should().BeEquivalentTo([0, 1, 2, 3]);
+    }
+
+    [Fact]
+    public async Task SignUp_NeedsADayInTheGuild_TakesTenAtMost_AndTheBiggerSideOneMore()
+    {
+        using F f = await F.CreateAsync().ConfigureAwait(true);
+        ulong[] a = await f.GuildAsync("AAA", 11).ConfigureAwait(true);
+        ulong[] b = await f.GuildAsync("BBB", 4).ConfigureAwait(true);
+        GuildWarMember young = f.Roster.Members[b[3]];
+        f.Roster.Members[b[3]] = young with { JoinedUnixSeconds = f.Time.GetUtcNow().ToUnixTimeSeconds() - 3600 };
+        await f.CommandAsync(a[0], GuildWarAction.Challenge, "BBB").ConfigureAwait(true);
+        await f.CommandAsync(b[0], GuildWarAction.Accept).ConfigureAwait(true);
+
+        for (int i = 0; i < 10; i++)
+        {
+            (await f.CommandAsync(a[i], GuildWarAction.SignUp).ConfigureAwait(true)).Should().Be(GuildWarResult.None);
+        }
+
+        (await f.CommandAsync(a[10], GuildWarAction.SignUp).ConfigureAwait(true)).Should().Be(GuildWarResult.TeamFull);
+        (await f.CommandAsync(b[3], GuildWarAction.SignUp).ConfigureAwait(true)).Should().Be(GuildWarResult.TooNew);
+        foreach (ulong connection in b.Take(3))
+        {
+            await f.CommandAsync(connection, GuildWarAction.SignUp).ConfigureAwait(true);
+        }
+
+        f.StepSeconds(GuildWarRules.SignUpSeconds);
+        f.StepSeconds(GuildWarRules.DeploySeconds + 1);
+
+        a.Count(f.OnField).Should().Be(4, "three against ten is fought three against four");
+        b.Count(f.OnField).Should().Be(3);
+        f.Last(a[0]).Phase.Should().Be(GuildWarPhase.Fighting);
+    }
+
+    [Fact]
+    public async Task FewerThanThreeOnASide_EndsTheWar_AndMovesNobody()
+    {
+        using F f = await F.CreateAsync().ConfigureAwait(true);
+        ulong[] a = await f.GuildAsync("AAA", 3).ConfigureAwait(true);
+        ulong[] b = await f.GuildAsync("BBB", 2).ConfigureAwait(true);
+        await f.CommandAsync(a[0], GuildWarAction.Challenge, "BBB").ConfigureAwait(true);
+        await f.CommandAsync(b[0], GuildWarAction.Accept).ConfigureAwait(true);
+        foreach (ulong connection in a.Concat(b))
+        {
+            await f.CommandAsync(connection, GuildWarAction.SignUp).ConfigureAwait(true);
+        }
+
+        f.StepSeconds(GuildWarRules.SignUpSeconds);
+
+        f.Last(a[0]).Result.Should().Be(GuildWarResult.NotEnough);
+        a.Concat(b).Should().NotContain(c => f.OnField(c));
+    }
+
+    [Fact]
+    public async Task PlayersWhoTradeOrAreDead_AreNotTakenToTheWar()
+    {
+        using F f = await F.CreateAsync().ConfigureAwait(true);
+        ulong[] a = await f.GuildAsync("AAA", 5).ConfigureAwait(true);
+        ulong[] b = await f.GuildAsync("BBB", 3).ConfigureAwait(true);
+        await f.CommandAsync(a[0], GuildWarAction.Challenge, "BBB").ConfigureAwait(true);
+        await f.CommandAsync(b[0], GuildWarAction.Accept).ConfigureAwait(true);
+        foreach (ulong connection in a.Concat(b))
+        {
+            await f.CommandAsync(connection, GuildWarAction.SignUp).ConfigureAwait(true);
+        }
+
+        ulong outsider = await f.EnterAsync("Trader").ConfigureAwait(true);
+        _ = f.Town.PlayerTrades.RequestLocked(a[3], f.Player(outsider).Session.PlayerNetworkId);
+        f.Player(a[4]).IsDead = true;
+        f.StepSeconds(GuildWarRules.SignUpSeconds);
+        f.StepSeconds(GuildWarRules.DeploySeconds + 1);
+
+        a.Count(f.OnField).Should().Be(3);
+        f.OnField(a[3]).Should().BeFalse("they are trading");
+        f.OnField(a[4]).Should().BeFalse("they are dead");
+    }
+
+    [Fact]
+    public async Task Challenge_AndFight_RunOutOfTime()
+    {
+        using F f = await F.CreateAsync().ConfigureAwait(true);
+        ulong[] a = await f.GuildAsync("AAA", 3).ConfigureAwait(true);
+        ulong[] b = await f.GuildAsync("BBB", 3).ConfigureAwait(true);
+        await f.CommandAsync(a[0], GuildWarAction.Challenge, "BBB").ConfigureAwait(true);
+        f.StepSeconds(GuildWarRules.ChallengeSeconds - 1);
+        f.Last(a[0]).Phase.Should().Be(GuildWarPhase.Challenged);
+        f.StepSeconds(1);
+        f.Last(a[0]).Result.Should().Be(GuildWarResult.Expired);
+        f.StepSeconds(GuildWarRules.ResultSeconds + 1);
+
+        await f.StartWarAsync(a, b).ConfigureAwait(true);
+        f.StepSeconds(GuildWarRules.FightSeconds - 3);
+        f.Last(a[0]).Phase.Should().Be(GuildWarPhase.Fighting);
+        f.StepSeconds(3);
+
+        f.Last(a[0]).Result.Should().Be(GuildWarResult.Draw, "nothing was scored");
+        f.Roster.Renown.Values.Should().Equal(GuildWarRules.LossRenown, GuildWarRules.LossRenown);
+    }
+
+    [Fact]
+    public async Task Flags_AndDowns_Score_AndSixHundredEndsTheWar()
+    {
+        using F f = await F.CreateAsync().ConfigureAwait(true);
+        ulong[] a = await f.GuildAsync("AAA", 3).ConfigureAwait(true);
+        ulong[] b = await f.GuildAsync("BBB", 3).ConfigureAwait(true);
+        await f.StartWarAsync(a, b).ConfigureAwait(true);
+        int arena = f.Last(a[0]).Arena;
+        Vector2 centre = F.Centre(WarfieldLayout.GetFlagTile(arena, 0));
+
+        f.Place(a[0], centre);
+        f.StepSeconds(GuildWarRules.CaptureSeconds + 1);
+        f.Last(a[1]).CentreFlag.Should().Be(GuildWarFlagOwner.Own);
+        f.Last(b[1]).CentreFlag.Should().Be(GuildWarFlagOwner.Enemy);
+        f.StepSeconds(GuildWarRules.FlagPointSeconds);
+        f.Last(a[0]).OwnScore.Should().BeGreaterThanOrEqualTo(1);
+        f.Last(b[0]).EnemyScore.Should().Be(f.Last(a[0]).OwnScore);
+
+        f.Place(a[0], F.Centre(WarfieldLayout.GetCampTile(arena, 0)));
+        int before = f.Last(a[0]).OwnScore;
+        f.Down(b[0]);
+        f.Step(1);
+        f.Last(b[0]).RespawnMs.Should().BeInRange(9_000U, 10_000U);
+        f.Last(a[0]).OwnScore.Should().BeInRange((ushort)(before + 5), (ushort)(before + 6));
+        f.Down(b[0]);
+        f.Step(1);
+        f.Last(a[0]).OwnScore.Should().BeLessThan((ushort)(before + 10), "a downed fighter is not downed again");
+        f.StepSeconds(GuildWarRules.RespawnSeconds);
+        f.Last(b[0]).RespawnMs.Should().Be(0U);
+        Vector2.Distance(f.Position(b[0]), F.Centre(WarfieldLayout.GetCampTile(arena, 1))).Should().BeLessThan(32f);
+        f.Health(b[0]).Current.Should().Be(f.Health(b[0]).Max);
+
+        WinBySixHundred(f, b);
+
+        f.Last(a[0]).Result.Should().Be(GuildWarResult.Victory);
+        f.Last(b[0]).Result.Should().Be(GuildWarResult.Defeat);
+        f.Last(a[0]).OwnScore.Should().BeGreaterThanOrEqualTo(GuildWarRules.TargetScore);
+        f.Last(a[0]).Renown.Should().Be(GuildWarRules.WinRenown);
+        f.Last(b[0]).Renown.Should().Be(GuildWarRules.LossRenown);
+    }
+
+    [Fact]
+    public async Task Blows_ReachOnlyTheOtherSide_AndNobodyDiesOrPaysOrGains()
+    {
+        using F f = await F.CreateAsync().ConfigureAwait(true);
+        ulong[] a = await f.GuildAsync("AAA", 3).ConfigureAwait(true);
+        ulong[] b = await f.GuildAsync("BBB", 3).ConfigureAwait(true);
+        await f.StartWarAsync(a, b).ConfigureAwait(true);
+        int arena = f.Last(a[0]).Arena;
+        Vector2 spot = F.Centre(WarfieldLayout.GetFlagTile(arena, 1));
+        f.Place(a[0], spot);
+        f.Place(a[1], spot + new Vector2(30f, 0f));
+        f.Place(b[0], spot + new Vector2(-30f, 0f));
+        ItemSlot[] bag = Bag(f, a[0]);
+        (ulong power, ulong potential, long gold) = (f.Player(a[0]).Power, f.Player(a[0]).Potential, f.Player(a[0]).Wallet.Gold);
+        float friend = f.Health(a[1]).Current;
+
+        Swing(f, a[0], f.Position(a[1]), F.TickRate);
+        f.Health(a[1]).Current.Should().Be(friend, "a teammate is not hit");
+
+        float enemy = f.Health(b[0]).Current;
+        Swing(f, a[0], f.Position(b[0]), F.TickRate);
+        float dealt = enemy - f.Health(b[0]).Current;
+        dealt.Should().BeInRange(0.1f, f.Health(b[0]).Max * 0.6f, "the other side is hit, at the duel's share of the damage");
+
+        f.SetHealth(b[0], 0.5f);
+        for (int i = 0; i < 10 * F.TickRate && f.Last(b[0]).RespawnMs == 0U; i++)
+        {
+            f.Place(b[0], spot + new Vector2(-30f, 0f));
+            _ = f.Field.EnqueueAttackInput(a[0], 0UL, f.Position(b[0]), 0);
+            f.Step(1);
+        }
+
+        f.Last(b[0]).RespawnMs.Should().BePositive("the finishing blow downs them");
+        f.Player(b[0]).IsDead.Should().BeFalse();
+        f.Sink.Deaths.Should().BeEmpty();
+        f.Last(a[0]).OwnScore.Should().BeGreaterThanOrEqualTo(5);
+
+        _ = f.Field.EnqueueAttackInput(a[0], 0UL, spot, 1);
+        f.Step(2);
+        Bag(f, a[0]).Should().Equal(bag, "nothing wears and the potion cannot be drunk");
+        (f.Player(a[0]).Power, f.Player(a[0]).Potential, f.Player(a[0]).Wallet.Gold).Should().Be((power, potential, gold));
+    }
+
+    [Fact]
+    public async Task ShotsStillInTheAir_WhenTheWarEnds_HurtNobody()
+    {
+        using F f = await F.CreateAsync().ConfigureAwait(true);
+        ulong[] a = await f.GuildAsync("AAA", 3).ConfigureAwait(true);
+        ulong[] b = await f.GuildAsync("BBB", 3).ConfigureAwait(true);
+        await f.StartWarAsync(a, b).ConfigureAwait(true);
+        int arena = f.Last(a[0]).Arena;
+        Vector2 spot = F.Centre(WarfieldLayout.GetFlagTile(arena, 1));
+        f.Place(a[0], spot);
+        f.Place(b[0], spot + new Vector2(150f, 0f));
+        uint bout = f.Player(a[0]).Bout!.BoutId;
+
+        float before = f.Health(b[0]).Current;
+        Shoot();
+        f.Step(20);
+        f.Health(b[0]).Current.Should().BeLessThan(before, "the control: the same shot hits during the fight");
+
+        f.StepSeconds(GuildWarRules.FightSeconds);
+        f.Last(a[0]).Phase.Should().Be(GuildWarPhase.Ended);
+        f.Place(a[0], spot);
+        f.Place(b[0], spot + new Vector2(150f, 0f));
+        f.SetHealth(b[0], before);
+        Shoot();
+        f.Step(20);
+        f.Health(b[0]).Current.Should().Be(before);
+
+        void Shoot() => _ = f.Field.Projectiles.Spawn(
+            f.Player(a[0]).Session.PlayerNetworkId, a[0], fromPlayer: true, spot, new Vector2(300f, 0f), 1, 40f, false, 40U, boutId: bout);
+    }
+
+    [Theory]
+    [InlineData(WayOut.End)]
+    [InlineData(WayOut.Leave)]
+    [InlineData(WayOut.Disconnect)]
+    [InlineData(WayOut.LeftGuild)]
+    [InlineData(WayOut.Disbanded)]
+    [InlineData(WayOut.Restart)]
+    public async Task EveryWayOut_PutsThePlayerBackAsTheyWere(WayOut way)
+    {
+        using F f = await F.CreateAsync().ConfigureAwait(true);
+        ulong[] a = await f.GuildAsync("AAA", 4).ConfigureAwait(true);
+        ulong[] b = await f.GuildAsync("BBB", 3).ConfigureAwait(true);
+        ulong who = a[1];
+        Vector2 home = f.Position(who) + new Vector2(48f, 0f);
+        f.Place(who, home);
+        f.SetHealth(who, f.Health(who).Max * 0.6f);
+        f.Player(who).CurrentMana = 7f;
+        ItemSlot[] bag = Bag(f, who);
+        float health = f.Health(who).Current;
+        await f.StartWarAsync(a, b).ConfigureAwait(true);
+        f.OnField(who).Should().BeTrue();
+        f.Health(who).Current.Should().Be(f.Health(who).Max, "everyone starts rested");
+        f.SetHealth(who, 2f);
+        f.Player(who).CurrentMana = 1f;
+        f.Player(who).IsPersistenceDirty = true;
+        await f.Directory.FlushDirtyPersistenceAsync().ConfigureAwait(true);
+        AssertSavedAsBefore(await f.SavedAsync(who).ConfigureAwait(true), home, health);
+
+        switch (way)
+        {
+            case WayOut.End:
+                f.StepSeconds(GuildWarRules.FightSeconds + GuildWarRules.ResultSeconds);
+                break;
+            case WayOut.Leave:
+                (await f.CommandAsync(who, GuildWarAction.Leave).ConfigureAwait(true)).Should().Be(GuildWarResult.None);
+                break;
+            case WayOut.Disconnect:
+                f.Directory.LeaveWorld(who).Should().BeTrue();
+                await f.Directory.FlushDirtyPersistenceAsync().ConfigureAwait(true);
+                AssertSavedAsBefore(await f.SavedAsync(who).ConfigureAwait(true), home, health);
+                return;
+            case WayOut.LeftGuild:
+                _ = f.Roster.Members.Remove(who);
+                f.StepSeconds(2);
+                break;
+            case WayOut.Disbanded:
+                _ = f.Roster.Guilds.Remove(f.Roster.Members[who].GuildId);
+                f.StepSeconds(GuildWarRules.ResultSeconds + 3);
+                break;
+            case WayOut.Restart:
+            default:
+                await f.RestartAsync().ConfigureAwait(true);
+                CharacterRecord saved = await f.SavedAsync(who).ConfigureAwait(true);
+                AssertSavedAsBefore(saved, home, health);
+                f.Directory.TryEnterWorld(who, saved);
+                f.Wars.Should().Be(0);
+                break;
+        }
+
+        f.StepSeconds(6);
+        f.WorldOf(who).Should().BeSameAs(f.Town);
+        f.Position(who).Should().Be(home);
+        f.Health(who).Current.Should().BeApproximately(health, 3f);
+        f.Player(who).CurrentMana.Should().BeApproximately(7f, 3f);
+        f.Player(who).Bout.Should().BeNull();
+        Bag(f, who).Should().Equal(bag);
+    }
+
+    [Fact]
+    public async Task DailyLimits_HoldAcrossARestart_AndStartAgainAfterMidnight()
+    {
+        using F f = await F.CreateAsync().ConfigureAwait(true);
+        ulong[] a = await f.GuildAsync("AAA", 3).ConfigureAwait(true);
+        List<ulong[]> others = [];
+        foreach (string tag in new[] { "BBB", "CCC", "DDD", "EEE" })
+        {
+            others.Add(await f.GuildAsync(tag, 3).ConfigureAwait(true));
+        }
+
+        (await FightAsync(f, a, others[0]).ConfigureAwait(true)).Should().Be(20);
+        (await FightAsync(f, a, others[0]).ConfigureAwait(true)).Should().Be(0, "once a day against the same guild");
+        (await FightAsync(f, a, others[1]).ConfigureAwait(true)).Should().Be(20);
+        (await FightAsync(f, a, others[2]).ConfigureAwait(true)).Should().Be(20);
+        (await FightAsync(f, a, others[3]).ConfigureAwait(true)).Should().Be(0, "three scoring wars a day");
+
+        await f.RestartAsync().ConfigureAwait(true);
+        foreach (ulong connection in a.Concat(others[1]))
+        {
+            f.Directory.TryEnterWorld(connection, await f.SavedAsync(connection).ConfigureAwait(true));
+        }
+
+        (await FightAsync(f, a, others[1]).ConfigureAwait(true)).Should().Be(0, "the day's results are read back at boot");
+        f.Time.Now = f.Time.Now.AddDays(1);
+        (await FightAsync(f, a, others[1]).ConfigureAwait(true)).Should().Be(20);
+    }
+
+    [Fact]
+    public async Task ACancelledWar_CountsForNothing()
+    {
+        using F f = await F.CreateAsync().ConfigureAwait(true);
+        ulong[] a = await f.GuildAsync("AAA", 3).ConfigureAwait(true);
+        ulong[] b = await f.GuildAsync("BBB", 3).ConfigureAwait(true);
+        await f.StartWarAsync(a, b).ConfigureAwait(true);
+        f.Down(b[0]);
+        foreach (ulong connection in a.Concat(b))
+        {
+            (await f.CommandAsync(connection, GuildWarAction.Leave).ConfigureAwait(true)).Should().Be(GuildWarResult.None);
+        }
+
+        f.StepSeconds(GuildWarRules.ResultSeconds + 3);
+
+        f.Wars.Should().Be(0);
+        f.Roster.Renown.Should().BeEmpty();
+        (await f.Results.LoadResultsSinceAsync(0L).ConfigureAwait(true)).Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task TwoWarsSideBySide_NeverTouchEachOther()
+    {
+        using F f = await F.CreateAsync().ConfigureAwait(true);
+        ulong[] a = await f.GuildAsync("AAA", 3).ConfigureAwait(true);
+        ulong[] b = await f.GuildAsync("BBB", 3).ConfigureAwait(true);
+        ulong[] c = await f.GuildAsync("CCC", 3).ConfigureAwait(true);
+        ulong[] d = await f.GuildAsync("DDD", 3).ConfigureAwait(true);
+        await f.StartWarAsync(a, b).ConfigureAwait(true);
+        await f.StartWarAsync(c, d).ConfigureAwait(true);
+        f.Last(c[0]).Arena.Should().NotBe(f.Last(a[0]).Arena);
+
+        f.Down(b[0]);
+        f.Step(F.TickRate);
+        f.Last(a[0]).OwnScore.Should().Be(5);
+        f.Last(c[0]).OwnScore.Should().Be(0);
+        f.Last(d[0]).OwnScore.Should().Be(0);
+
+        Vector2 spot = f.Position(c[0]);
+        f.Place(a[0], spot + new Vector2(20f, 0f));
+        float theirs = f.Health(c[0]).Current;
+        Swing(f, a[0], spot, F.TickRate);
+        f.Health(c[0]).Current.Should().Be(theirs, "a fighter of another war is not an opponent");
+
+        foreach (ulong connection in a.Concat(b))
+        {
+            await f.CommandAsync(connection, GuildWarAction.Leave).ConfigureAwait(true);
+        }
+
+        f.StepSeconds(GuildWarRules.ResultSeconds + 3);
+        f.Wars.Should().Be(1);
+        f.Last(c[0]).Phase.Should().Be(GuildWarPhase.Fighting);
+        c.Concat(d).Should().OnlyContain(x => f.OnField(x));
+    }
+
+    [Fact]
+    public async Task TickWithTwentyFighters_AllocatesNothingInSteadyState()
+    {
+        using F f = await F.CreateAsync(new NullOutboundSink()).ConfigureAwait(true);
+        ulong[] a = await f.GuildAsync("AAA", 10).ConfigureAwait(true);
+        ulong[] b = await f.GuildAsync("BBB", 10).ConfigureAwait(true);
+        // What the battlefield's tick costs with nobody on it, whatever the worlds do by themselves.
+        AllocationResult empty = AllocationProbe.Measure(600, warmupIterations: 300, _ => f.Field.StepFixedTick());
+        await f.StartWarAsync(a, b).ConfigureAwait(true);
+        a.Concat(b).Should().OnlyContain(x => f.OnField(x));
+        f.StepSeconds(5);
+        AllocationResult window = AllocationProbe.Measure(600, warmupIterations: 300, _ => f.Field.StepFixedTick());
+        output.WriteLine(window.ToString());
+
+        f.Wars.Should().Be(1, "the war ran through the window");
+        a.Concat(b).Should().OnlyContain(x => f.OnField(x));
+        window.BytesPerIteration.Should().BeLessThanOrEqualTo(empty.BytesPerIteration + ServerTickAllocationTests.MaxBytesPerTick);
+    }
+
+    private static ItemSlot[] Bag(F f, ulong connection)
+    {
+        InventoryContainer bag = f.Player(connection).Inventory;
+        return [.. Enumerable.Range(0, bag.Capacity).Select(bag.GetSlot)];
+    }
+
+    private static void Swing(F f, ulong connection, Vector2 aim, int ticks)
+    {
+        Vector2 from = f.Position(connection);
+        for (int i = 0; i < ticks; i++)
+        {
+            f.Place(connection, from);
+            f.Player(connection).CurrentStamina = f.Player(connection).Stats.MaxStamina;
+            _ = f.Field.EnqueueAttackInput(connection, 0UL, aim, 0);
+            f.Step(1);
+        }
+    }
+
+    private static void AssertSavedAsBefore(CharacterRecord saved, Vector2 home, float health)
+    {
+        saved.WorldId.Should().Be("skyhaven");
+        new Vector2(saved.PositionX, saved.PositionY).Should().Be(home);
+        saved.CurrentHealth.Should().BeApproximately(health, 3f);
+        saved.CurrentMana.Should().BeApproximately(7f, 3f);
+        saved.StatusEffects.Should().BeNullOrEmpty();
+    }
+
+    // Downs the other side's fighters each time they stand, until the score decides.
+    private static void WinBySixHundred(F f, ulong[] losers)
+    {
+        for (int i = 0; i < 60 && f.Last(losers[0]).Phase == GuildWarPhase.Fighting; i++)
+        {
+            foreach (ulong loser in losers)
+            {
+                if (f.OnField(loser) && f.Last(loser).Phase == GuildWarPhase.Fighting)
+                {
+                    f.Down(loser);
+                }
+            }
+
+            f.StepSeconds(GuildWarRules.RespawnSeconds + 1);
+        }
+    }
+
+    // One whole war won by the first guild; returns the renown it was given.
+    private static async Task<int> FightAsync(F f, ulong[] winners, ulong[] losers)
+    {
+        await f.StartWarAsync(winners, losers).ConfigureAwait(true);
+        WinBySixHundred(f, losers);
+        int renown = f.Last(winners[0]).Renown;
+        f.Last(winners[0]).Result.Should().Be(GuildWarResult.Victory);
+        f.StepSeconds(GuildWarRules.ResultSeconds + 3);
+        f.Wars.Should().Be(0);
+        winners.Concat(losers).Should().NotContain(x => f.OnField(x));
+        return renown;
+    }
+}

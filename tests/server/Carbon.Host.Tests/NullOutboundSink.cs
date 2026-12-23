@@ -18,6 +18,10 @@ internal sealed class NullOutboundSink : IWorldOutboundSink
     {
     }
 
+    public void SendGuildWarStatus(ulong connectionId, in GuildWarStatusSnapshot status)
+    {
+    }
+
     public void SendEntityDespawn(ulong connectionId, ulong networkId)
     {
     }

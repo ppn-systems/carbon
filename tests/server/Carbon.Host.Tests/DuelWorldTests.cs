@@ -143,8 +143,8 @@ public sealed class DuelWorldTests(ITestOutputHelper output)
             f.Ended(ConnB).Should().Be(expected);
         }
 
-        alice.Duel.Should().BeNull();
-        bob.Duel.Should().BeNull();
+        alice.Bout.Should().BeNull();
+        bob.Bout.Should().BeNull();
         if (ending == Ending.MonsterHit)
         {
             f.VitalsOf(ConnA).Health.Should().BeLessThan(a.Health, "the monster's hit counts in full after the restore");
@@ -471,7 +471,7 @@ public sealed class DuelWorldTests(ITestOutputHelper output)
         AllocationResult window = harness.Measure(600);
         output.WriteLine(window.ToString());
 
-        first.Duel.Should().NotBeNull("the duel ran through the whole window");
+        first.Bout.Should().NotBeNull("the duel ran through the whole window");
         window.BytesPerIteration.Should().BeLessThanOrEqualTo(ServerTickAllocationTests.MaxBytesPerTick);
     }
 

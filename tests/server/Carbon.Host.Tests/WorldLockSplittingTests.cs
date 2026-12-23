@@ -181,6 +181,10 @@ public sealed class WorldLockSplittingTests(ITestOutputHelper output)
 
         public void SendEntitySpawn(ulong connectionId, in EntitySpawnSnapshot spawn) => this.ProbeWorldLockReleased();
 
+        public void SendGuildWarStatus(ulong connectionId, in Carbon.Abstractions.World.Snapshots.GuildWarStatusSnapshot status)
+        {
+        }
+
         public void SendEntityDespawn(ulong connectionId, ulong networkId) => this.ProbeWorldLockReleased();
 
         public void SendEntityDeltaBatch(ulong connectionId, ulong serverTick, uint lastProcessedClientTick, float selfX, float selfY, ReadOnlySpan<EntityDeltaEntry> entries) =>

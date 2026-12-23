@@ -3,7 +3,6 @@
 using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
-using Carbon.Abstractions.Chat;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.Social;
 using Carbon.Application.World.Players;
@@ -98,24 +97,9 @@ public sealed partial class AuthoritativeWorld
             return;
         }
 
-        ISystemNoticeService? notices = this.Notices;
         while (war.TryTakeOffer(out GuildWarService.Offer offer))
         {
-            ulong target = offer.ConnectionId;
-            GuildWarAction action = offer.OnAccept;
-            _ = notices?.Offer(
-                target,
-                offer.Kind,
-                TimeSpan.FromSeconds(offer.Kind == SystemNoticeKind.GuildWarChallenge ? GuildWarRules.ChallengeSeconds : GuildWarRules.SignUpSeconds),
-                accept =>
-                {
-                    // Declining a sign-up is simply not signing up.
-                    if (accept || action == GuildWarAction.Accept)
-                    {
-                        _ = war.SubmitAsync(target, accept ? action : GuildWarAction.Decline, string.Empty).AsTask();
-                    }
-                },
-                offer.GuildName);
+            this.RaiseWarOffer(war, offer);
         }
 
         lock (_gate)
@@ -129,5 +113,25 @@ public sealed partial class AuthoritativeWorld
         }
 
         _warMoves.Clear();
+    }
+
+    // Its own method: the answer's closure must not be built on the ticks that raise nothing.
+    private void RaiseWarOffer(GuildWarService war, GuildWarService.Offer offer)
+    {
+        ulong target = offer.ConnectionId;
+        GuildWarAction action = offer.OnAccept;
+        _ = this.Notices?.Offer(
+            target,
+            offer.Kind,
+            TimeSpan.FromSeconds(offer.Kind == SystemNoticeKind.GuildWarChallenge ? GuildWarRules.ChallengeSeconds : GuildWarRules.SignUpSeconds),
+            accept =>
+            {
+                // Declining a sign-up is simply not signing up.
+                if (accept || action == GuildWarAction.Accept)
+                {
+                    _ = war.SubmitAsync(target, accept ? action : GuildWarAction.Decline, string.Empty).AsTask();
+                }
+            },
+            offer.GuildName);
     }
 }
