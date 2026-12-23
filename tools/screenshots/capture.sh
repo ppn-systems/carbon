@@ -43,6 +43,15 @@ if [[ "${SKIP_BUILD:-0}" != "1" ]]; then
 fi
 [[ -f "$SERVER_DLL" && -f "$CLIENT_DLL" ]] || { echo "capture.sh: build outputs missing (run without SKIP_BUILD)" >&2; exit 2; }
 
+# The client's GLFW comes from the Ultz.Native.GLFW NuGet package. Silk.NET does not look in the runtimes/ folder the
+# build puts it in, so add that folder to the loader path; no system libglfw3 is needed.
+case "$(uname -m)" in
+    aarch64|arm64) NATIVE_RID=linux-arm64 ;;
+    armv7l) NATIVE_RID=linux-arm ;;
+    *) NATIVE_RID=linux-x64 ;;
+esac
+CLIENT_LIBRARY_PATH="$(dirname "$CLIENT_DLL")/runtimes/$NATIVE_RID/native${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+
 WORK="$(mktemp -d "${TMPDIR:-/tmp}/carbon-shots.XXXXXX")"
 SERVER_PID=""
 cleanup() {
@@ -87,7 +96,7 @@ stop_server() {
 run_client() { # $1 = scenario name, $2 = client env words
     local name="$1" env_words="$2"
     # shellcheck disable=SC2086
-    (cd "$(dirname "$CLIENT_DLL")" && env LIBGL_ALWAYS_SOFTWARE=1 \
+    (cd "$(dirname "$CLIENT_DLL")" && env LIBGL_ALWAYS_SOFTWARE=1 LD_LIBRARY_PATH="$CLIENT_LIBRARY_PATH" \
         CARBON_SERVER_HOST=127.0.0.1 CARBON_TCP_PORT="$BASE_PORT" CARBON_SEED="$SEED" \
         CARBON_LANG="$CLIENT_LANG" CARBON_AUTO_LOGIN=1 CARBON_AUTO_EXIT=1 CARBON_USERNAME="shots_$name" CARBON_PASSWORD=carbon123 \
         CARBON_SCREENSHOT_PATH="$OUT_DIR/$name.bmp" CARBON_ACCOUNT_FILE="$WORK/$name.account.ini" XDG_DATA_HOME="$WORK/$name.data" CARBON_WINDOW_SIZE="${WIDTH}x${HEIGHT}" \
@@ -97,11 +106,12 @@ run_client() { # $1 = scenario name, $2 = client env words
 }
 
 # A scenario whose client env holds CARBON_COMPANION=1 also logs a second client into the same world (ADR-055: other
-# players' armour effects); it walks off and stays until the observer's capture is done.
+# players' armour effects); it walks in the CARBON_COMPANION_WALK=x,y direction (default east) until something stops it
+# and stays until the observer's capture is done.
 run_companion() { # $1 = scenario name, $2 = client env words (without CARBON_COMPANION)
     local name="$1" env_words="$2"
     # shellcheck disable=SC2086
-    (cd "$(dirname "$CLIENT_DLL")" && env LIBGL_ALWAYS_SOFTWARE=1 \
+    (cd "$(dirname "$CLIENT_DLL")" && env LIBGL_ALWAYS_SOFTWARE=1 LD_LIBRARY_PATH="$CLIENT_LIBRARY_PATH" \
         CARBON_SERVER_HOST=127.0.0.1 CARBON_TCP_PORT="$BASE_PORT" CARBON_SEED="$SEED" \
         CARBON_LANG="$CLIENT_LANG" CARBON_AUTO_LOGIN=1 CARBON_USERNAME="shots_${name}_b" CARBON_PASSWORD=carbon123 \
         CARBON_ACCOUNT_FILE="$WORK/${name}_b.account.ini" XDG_DATA_HOME="$WORK/${name}_b.data" CARBON_WINDOW_SIZE=640x360 \
@@ -114,7 +124,8 @@ run_companion() { # $1 = scenario name, $2 = client env words (without CARBON_CO
 captured=0
 failed=()
 COMPANION_PID=""
-while IFS= read -r line || [[ -n "$line" ]]; do
+# The scenario file is read on fd 3: a child that reads stdin would otherwise consume the remaining scenarios.
+while IFS= read -r line <&3 || [[ -n "$line" ]]; do
     line="${line%%#*}"
     [[ -z "${line//[[:space:]]/}" ]] && continue
     IFS='|' read -r name server_env client_env <<<"$line"
@@ -138,7 +149,14 @@ while IFS= read -r line || [[ -n "$line" ]]; do
         sleep "${COMPANION_HEAD_START:-6}"
     elif [[ "$client_env" == *CARBON_COMPANION=1* ]]; then
         client_env="${client_env//CARBON_COMPANION=1/}"
-        run_companion "$name" "${COMPANION_ENV:-CARBON_AUTO_WALK=1,0}"
+        walk="1,0"
+        if [[ "$client_env" =~ CARBON_COMPANION_WALK=([0-9.,-]+) ]]; then
+            walk="${BASH_REMATCH[1]}"
+            client_env="${client_env//CARBON_COMPANION_WALK=$walk/}"
+        fi
+        companion_env="${COMPANION_ENV:-CARBON_AUTO_WALK=$walk}"
+        [[ "$client_env" == *CARBON_EQUIP_ARMOR=1* ]] && companion_env+=" CARBON_EQUIP_ARMOR=1"
+        run_companion "$name" "CARBON_CHARACTER=${COMPANION_CHARACTER:-bartholomewvale} $companion_env"
         sleep "${COMPANION_HEAD_START:-6}"
     fi
 
@@ -147,7 +165,7 @@ while IFS= read -r line || [[ -n "$line" ]]; do
         tail -n 15 "$WORK/$name.client.log" >&2
         failed+=("$name")
     else
-        grep -E "^\[(Focus|Terrain|Biome|FrameStats|Subject)\]" "$WORK/$name.client.log" | sed "s/^/    /" || true
+        grep -E "^\[(Focus|Terrain|Biome|FrameStats|Subject|Equip)\]" "$WORK/$name.client.log" | sed "s/^/    /" || true
         captured=$((captured + 1))
     fi
 
@@ -158,7 +176,7 @@ while IFS= read -r line || [[ -n "$line" ]]; do
     fi
 
     stop_server
-done <"$SCENARIOS"
+done 3<"$SCENARIOS"
 
 python3 -I "$TOOL_DIR/contact_sheet.py" "$OUT_DIR" "$SCENARIOS"
 

@@ -60,7 +60,7 @@ Instant server-side craft on the world tick (`InventoryService.Craft` → `Craft
 
 | Sink | Formula / Rule (`economy.json`, `repair.json`) |
 | :--- | :--- |
-| **Vendor spread** | Buy `100%` (`consumablePriceBands`: `100%` L1–14 → `790%` L95–100); sell `floor(25%)` (traders 30–35%). |
+| **Vendor spread** | Buy `100%` (`consumablePriceBands`: `100%` L1–9, `135%` L10–14, `160%` L15–19, `210%` L20–24 → `790%` L95–100); sell `floor(25%)` (traders 30–35%). |
 | **Repair** | Blacksmith: `ceil(basePrice × 30% × rarity% × restored/max)`; player stations cost `0g` + `tier%` materials ([ADR-028](adr/ADR-028-material-repair-per-item.md)). Weapon combat wear scales by item tier (`repair.json -> weaponStrikeWearByTier`, [ADR-081](adr/ADR-081-tier-weapon-wear-band-upgrade-income-and-potential-respec.md)). Zero durability breaks items ([ADR-035](adr/ADR-035-items-break-at-zero-durability.md)). |
 | **Station fee** | `(flat + 10% outputs base value) × rarity%` (flat: hand/bench 0, stove 1, forge 2, alchemy 5; `rarity%`: 100/150/250/400/600). |
 | **Forge (`+1..+10`)** | `levelGold × tierMultiplier` + tier ingot + `+7..+10` rare catalyst ([enhancement.md](enhancement.md), [ADR-024](adr/ADR-024-forge-enhancement-outcomes.md)). |
@@ -75,7 +75,7 @@ Instant server-side craft on the world tick (`InventoryService.Craft` → `Craft
 | Tier | Ref stages | Set (style) | Key materials | Kit | Model h | Target |
 | :---: | :---: | :--- | :--- | :--- | ---: | :---: |
 | 1 | 1–7 | Leather | leather, boar hide, bone shard, slime core | leather set + copper sword | 4.1 | 3–6 h |
-| 2 | 8–19 | Iron | iron ingot, wolf fang, slime core | iron set + iron sword | 4.0 | 3–6 h |
+| 2 | 8–19 | Iron | iron ingot, wolf fang, slime core, copper ingot | iron set + iron sword | 4.4 | 3–6 h |
 | 3 | 20–34 | Crystal (arcane) | mana crystal, silk thread, moth dust, stone core, rough gem | crystal set + crystal staff | 18.0 | 15–30 h |
 | 4 | 35–54 | Wildhide (light) | lurker hide, shade pelt, panther claw, ash essence, silverthorn ingot | wildhide set + ember blade | 21.5 | 15–30 h |
 | 5 | 55–74 | Chitin Warplate | chitin plate, heartwood, stone core, emberite ingot, ash essence, `rootwarden_heart` | abyssal crown + chitin 3pc + emberite saber | 70.0 | 50–100 h |

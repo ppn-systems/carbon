@@ -37,6 +37,15 @@ public sealed class BalanceSimTests(ITestOutputHelper output)
     }
 
     [Fact]
+    public void BalanceSim_StandardProfile_EarlyBandsMeetSinkShare_AndCopperOreIsUsed()
+    {
+        BalanceReportData data = BalanceAnalysis.Analyze(s_content.Value, BalanceProfile.Fast);
+
+        data.Violations.Where(v => v.Kind == "gold-sinks").Should().BeEmpty("every band's sinks reach designTargets.sinkShare");
+        data.Violations.Where(v => v.Subject == "copper_ore").Should().BeEmpty("the first ore keeps a use beyond the starter sword");
+    }
+
+    [Fact]
     public void PendingOwnerDecision_IsEmpty_AfterAdr081Closure()
     {
         BalanceAnalysis.PendingOwnerDecision.Should().BeEmpty(
