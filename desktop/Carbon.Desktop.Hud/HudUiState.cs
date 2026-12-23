@@ -514,6 +514,8 @@ public sealed class HudUiState
         this.WorldMap.OnClosed();
         this.Social.Close();
         this.Trader = null;
+        this.Furnace = null;
+        this.FurnaceDragSlot = -1;
         this.Chest = null;
         this.ChestDragBagSlot = -1;
         this.ChestDragChestSlot = -1;
