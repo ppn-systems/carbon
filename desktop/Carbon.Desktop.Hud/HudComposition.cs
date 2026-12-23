@@ -14,7 +14,7 @@ internal static class HudComposition
     [
         HudElement.UnderwaterVeil,
         HudElement.TargetFrame,
-        HudElement.Clock,
+        HudElement.Clock, HudElement.Mail,
         HudElement.Minimap,
         HudElement.PlayerTargetFrame,
         HudElement.TradeInvite,

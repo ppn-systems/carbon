@@ -228,6 +228,7 @@ internal sealed class RecordingWorldSession : IWorldSession
 
     public global::Carbon.Desktop.Abstractions.World.Smelting.IFurnaceSession Smelting => Unused<global::Carbon.Desktop.Abstractions.World.Smelting.IFurnaceSession>();
     public global::Carbon.Desktop.Abstractions.Auction.IAuctionSession Auction => Unused<global::Carbon.Desktop.Abstractions.Auction.IAuctionSession>();
+    public global::Carbon.Desktop.Abstractions.Mail.IMailSession Mail => Unused<global::Carbon.Desktop.Abstractions.Mail.IMailSession>();
     public global::Carbon.Desktop.Abstractions.World.Storage.IChestSession Storage => Unused<global::Carbon.Desktop.Abstractions.World.Storage.IChestSession>();
     public global::Carbon.Desktop.Abstractions.World.Bounties.IBountySession Bounties => Unused<global::Carbon.Desktop.Abstractions.World.Bounties.IBountySession>();
     public global::Carbon.Desktop.Abstractions.World.Duels.IDuelSession Duels => Unused<global::Carbon.Desktop.Abstractions.World.Duels.IDuelSession>();

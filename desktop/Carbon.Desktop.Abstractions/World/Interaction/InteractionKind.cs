@@ -58,4 +58,7 @@ public enum InteractionKind : byte
 
     /// <summary>Talk to the auctioneer (ADR-086).</summary>
     Auction,
+
+    /// <summary>Open the mailbox (ADR-110).</summary>
+    Mailbox,
 }
