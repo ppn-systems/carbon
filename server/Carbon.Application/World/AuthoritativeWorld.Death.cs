@@ -95,6 +95,8 @@ public sealed partial class AuthoritativeWorld
             return;
         }
 
+        // ADR-084: a death that is not the duel's (an admin command) calls the duel off and restores first.
+        _duels.CancelLocked(victim);
         if (this.IsTowerWorld)
         {
             this.DieInTowerLocked(victim);

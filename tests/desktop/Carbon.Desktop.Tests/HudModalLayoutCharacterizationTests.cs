@@ -79,7 +79,7 @@ public sealed class HudModalLayoutCharacterizationTests
         layout.VisibleStock.Should().Be(8);
         Expect(layout.CartCard, 276f, 490f, 396f, 148f);
         Expect(layout.SellCard, 682f, 490f, 322f, 148f);
-        Expect(layout.CloseButton, 986f, 44f, 24f, 24f);
+        Expect(layout.CloseButton, 982f, 40f, 30f, 30f);
         Expect(layout.RepairButton, 772f, 642f, 112f, 28f);
         Expect(layout.EnhanceButton, 892f, 642f, 112f, 28f);
         Expect(layout.ScrollUpButton, 648f, 108f, 16f, 18f);
@@ -103,7 +103,7 @@ public sealed class HudModalLayoutCharacterizationTests
         layout.VisibleStock.Should().Be(5);
         Expect(layout.CartCard, 276f, 490f, 396f, 148f);
         Expect(layout.SellCard, 682f, 490f, 322f, 148f);
-        Expect(layout.CloseButton, 986f, 44f, 24f, 24f);
+        Expect(layout.CloseButton, 982f, 40f, 30f, 30f);
         Expect(layout.RepairButton, 772f, 642f, 112f, 28f);
         Expect(layout.EnhanceButton, 892f, 642f, 112f, 28f);
         Expect(layout.ScrollUpButton, 648f, 108f, 16f, 18f);
@@ -127,7 +127,7 @@ public sealed class HudModalLayoutCharacterizationTests
         layout.VisibleStock.Should().Be(8);
         Expect(layout.CartCard, 276f, 490f, 396f, 148f);
         Expect(layout.SellCard, 682f, 490f, 322f, 148f);
-        Expect(layout.CloseButton, 986f, 44f, 24f, 24f);
+        Expect(layout.CloseButton, 982f, 40f, 30f, 30f);
         Expect(layout.RepairButton, 772f, 642f, 112f, 28f);
         Expect(layout.EnhanceButton, 892f, 642f, 112f, 28f);
         Expect(layout.ScrollUpButton, 648f, 108f, 16f, 18f);

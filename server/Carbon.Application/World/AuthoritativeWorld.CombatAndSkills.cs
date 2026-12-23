@@ -6,6 +6,7 @@ using System.Globalization;
 using System.Numerics;
 using Carbon.Application.World.Actors;
 using Carbon.Application.World.Commerce;
+using Carbon.Application.World.Duels;
 using Carbon.Application.World.Actions;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Projectiles;
@@ -20,6 +21,7 @@ using Carbon.Simulation.ECS;
 using Carbon.Simulation.ECS.Components;
 using Carbon.Progression.Skills;
 using Carbon.Progression.Actors;
+using Carbon.Progression.Characters;
 
 namespace Carbon.Application.World;
 
@@ -313,6 +315,65 @@ public sealed partial class AuthoritativeWorld
             }
         }
 
+        public bool TryHitOpponent(in ProjectileState projectile, Vector2 segmentStart, Vector2 segmentEnd, out bool duelist)
+        {
+            duelist = false;
+            if (!owner._players.TryGetByConnection(projectile.OwnerConnectionId, out PlayerState? shooter))
+            {
+                return false;
+            }
+
+            DuelFighter? fighter = shooter.Duel;
+            if (projectile.DuelId != 0U && fighter?.Duel.Id != projectile.DuelId)
+            {
+                // Fired in a duel that is over: it hits nothing.
+                duelist = true;
+                return true;
+            }
+
+            if (fighter is null)
+            {
+                return false;
+            }
+
+            duelist = true;
+            Entity target = fighter.Opponent.Entity;
+            if (!owner._simulation.Entities.HasTransform(target) ||
+                ProjectileService.DistancePointToSegmentSq(
+                    owner._simulation.Entities.GetTransform(target).Position, segmentStart, segmentEnd, out _) >
+                (DefaultEntityRadius + 5f) * (DefaultEntityRadius + 5f))
+            {
+                return false;
+            }
+
+            Vector2 direction = projectile.Velocity.LengthSquared() > 1e-4f ? Vector2.Normalize(projectile.Velocity) : Vector2.UnitX;
+            bool damaged = owner.StrikeOpponentLocked(
+                shooter,
+                segmentStart,
+                direction,
+                projectile.Damage,
+                projectile.IsCritical,
+                knockbackSpeed: 85f,
+                projectile.IsWeaponShot,
+                projectile.DamageKind);
+            if (damaged && shooter.Duel is not null && !string.IsNullOrEmpty(projectile.ProcEffectKey) &&
+                owner._statusEffects.Catalog.TryGetByKey(projectile.ProcEffectKey, out StatusEffectDefinition procDef))
+            {
+                DeterministicRandom rng = owner._entropy.KeyAt(owner._currentTick).CreateRandom(
+                    GameplayDomain.StatusProc,
+                    owner._currentTick,
+                    projectile.OwnerNetworkId,
+                    ((ulong)(uint)projectile.Entity.Id << 32) | (uint)target.Id);
+                if (rng.NextFloat() < projectile.ProcChance)
+                {
+                    _ = owner._statusEffects.Attach(target);
+                    _ = owner._statusEffects.Apply(target, procDef, shooter.Entity, StatusSource.Skill, projectile.VisualArchetype, level: projectile.ProcLevel);
+                }
+            }
+
+            return true;
+        }
+
         public bool TryHitPlayer(in ProjectileState projectile, Vector2 segmentStart, Vector2 segmentEnd)
         {
             foreach (KeyValuePair<ulong, PlayerState> pkv in owner._players)
@@ -390,6 +451,9 @@ public sealed partial class AuthoritativeWorld
         }
 
         public void RecordItemDiscovered(PlayerState state, uint itemId) => owner._codex.RecordItemDiscoveredLocked(state, itemId);
+
+        public bool StrikeOpponent(PlayerState state, Vector2 origin, Vector2 aimDir, float damage, bool isCritical, float knockbackSpeed, bool weaponStrike, DamageKind kind) =>
+            owner.StrikeOpponentLocked(state, origin, aimDir, damage, isCritical, knockbackSpeed, weaponStrike, kind);
 
         public void ApplySkillSelfStatus(PlayerState state, SkillDefinition skill, in SkillSpec spec)
         {

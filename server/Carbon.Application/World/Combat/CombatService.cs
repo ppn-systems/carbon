@@ -117,6 +117,12 @@ internal sealed class CombatService
         bool anyDamaged = false;
         damagedCount = 0;
 
+        // ADR-084 D8: a fighter's strikes, projectiles in flight included, hit nobody but the opponent.
+        if (attacker.Duel is not null)
+        {
+            return false;
+        }
+
         // ADR-036 D9: weakness scales every player hit (melee, skill, projectile) before the monster's armor.
         if (_simulation.Entities.GetAttachmentStore<StatusEffectBuffer>().TryGet(attacker.Entity, out StatusEffectBuffer? statuses) && statuses is not null)
         {

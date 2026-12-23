@@ -167,6 +167,12 @@ public sealed class ProjectileServiceTests
 
         public bool PlayerHitResult { get; set; }
 
+        public bool TryHitOpponent(in ProjectileState projectile, Vector2 segmentStart, Vector2 segmentEnd, out bool duelist)
+        {
+            duelist = false;
+            return false;
+        }
+
         public void OnMonsterHit(in ProjectileState projectile, Entity monster, Vector2 segmentStart, Vector2 shotDirection)
         {
             this.MonsterHits.Add(monster);

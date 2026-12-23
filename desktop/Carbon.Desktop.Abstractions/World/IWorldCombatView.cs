@@ -89,6 +89,12 @@ public interface IWorldCombatView
     /// <summary>Gets how the local player is resting.</summary>
     RestMode LocalPlayerRestMode { get; }
 
+    /// <summary>
+    /// Gets the cosiness level (1..3) of the closed room the local player stands in; 0 outdoors, in an undecorated room
+    /// or in another owner's room (ADR-092).
+    /// </summary>
+    byte LocalPlayerCosinessLevel => 0;
+
     /// <summary>Gets remaining cooldown in seconds for active skill <paramref name="skillId"/>.</summary>
     float GetSkillCooldown(ushort skillId);
 

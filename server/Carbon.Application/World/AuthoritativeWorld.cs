@@ -115,6 +115,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
     private readonly WorldBountyCoordinator _worldBounties;
     private readonly WorldCodexCoordinator _codex;
     private readonly PlayerTradeService _playerTrade;
+    private readonly Duels.DuelService _duels;
     private readonly IWorldGenerator _generator;
     private readonly ChunkWorld2D _chunkWorld;
     private readonly ConstructionService _construction;
@@ -359,6 +360,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             _simulation,
             this.TickRate,
             MonsterLayer,
+            PlayerLayer,
             () => _itemRules,
             () => _currentTick,
             _outbound,
@@ -384,6 +386,8 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         _persistence = new CharacterPersistenceService(_simulation, _needs, _statusEffects, _time);
         _commandExecutor = new WorldCommandExecutor(this);
         _playerTrade = new PlayerTradeService(_players, _simulation, this.TileSize, this.TickRate, () => _currentTick, () => _itemRules, _outbound, this.OnPlayerTradedLocked, _logger);
+        _duels = new Duels.DuelService(_players, _simulation, _statusEffects, this.TileSize, this.TickRate, this.WorldKind != WorldKind.TownHub, () => _currentTick,
+            connectionId => _playerTrade.TryGetSession(connectionId, out _), () => this.Notices as Carbon.Abstractions.Chat.IChatBlockList, this.OnDuelStartedLocked, _outbound);
         _trade = new TradeService(_entropy.TraderStockKey, _players, _simulation, _actorsByNetworkId, () => _economy, _outbound, _time, () => _currentTick, s => this.MarkCharacterDirtyLocked(s), dependencies.TraderStock, _playerTrade.IsBagFrozen);
         _furnaces = new FurnaceService(
             _players,
@@ -796,6 +800,10 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
 
     /// <summary>Test seam: player-to-player trade (ADR-059).</summary>
     internal PlayerTradeService PlayerTrades => _playerTrade;
+
+    internal ProjectileService Projectiles => _projectiles;
+
+    internal StatusEffectService StatusRules => _statusEffects;
 
     /// <summary>Gets or sets the chat system-line API that mirrors trade requests in chat (ADR-058 D9, ADR-059 D10).</summary>
     public Carbon.Abstractions.Chat.ISystemNoticeService? Notices { get; set; }
@@ -1436,6 +1444,8 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
     {
         // ADR-059: a trade in progress is cancelled while the player is still listed; nothing has moved yet.
         _playerTrade.RemovePlayerLocked(connectionId);
+        // ADR-084: the duel ends, and both are restored, before the character is snapshotted.
+        _duels.RemovePlayerLocked(connectionId);
         if (!_players.TryRemove(connectionId, out PlayerState? state))
         {
             return false;

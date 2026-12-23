@@ -219,6 +219,8 @@ public sealed class WorldCommandExecutorTests
 
         public bool IsBagFrozen(ulong connectionId) => this.Frozen;
 
+        public bool IsDueling(ulong connectionId) => false;
+
         public bool Frozen { get; set; }
 
         public OpStatus TryAllocateCharacterPoint(ulong connectionId, PointAllocationKind kind, ushort targetId, ushort amount) =>

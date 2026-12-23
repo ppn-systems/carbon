@@ -1,6 +1,9 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 
+using System;
+using System.Buffers.Binary;
+
 namespace Carbon.Maps.Building.Structures;
 
 /// <summary>
@@ -28,4 +31,12 @@ public static class StructureOwners
     /// <param name="hash">Raw hash.</param>
     /// <returns>A player owner id.</returns>
     public static ulong ToPlayerOwnerId(ulong hash) => hash == 0UL ? 1UL : IsFaction(hash) ? hash & 0x7FFF_FFFF_FFFF_FFFFUL : hash;
+
+    /// <summary>Gets the player owner id recorded for the structures a character builds.</summary>
+    public static ulong OwnerIdOf(Guid characterId)
+    {
+        Span<byte> bytes = stackalloc byte[16];
+        _ = characterId.TryWriteBytes(bytes);
+        return ToPlayerOwnerId(BinaryPrimitives.ReadUInt64LittleEndian(bytes) ^ BinaryPrimitives.ReadUInt64LittleEndian(bytes[8..]));
+    }
 }

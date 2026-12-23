@@ -205,6 +205,12 @@ internal sealed class WorldInteractionInput
                         }
                     }
 
+                    // ADR-084: a click on the duel opponent is a swing, not a selection.
+                    if (_hud.State.Duel is { Phase: DuelPhase.Countdown or DuelPhase.Fighting } duel && duel.OpponentNetworkId == entity.NetworkId)
+                    {
+                        continue;
+                    }
+
                     // ADR-059: clicking another player targets them (the player target frame), and does not swing.
                     if (entity.Kind == EntityKind.Player && Vector2.DistanceSquared(aimWorld, entity.Position) <= MathF.Max(22f, entity.Radius + 12f) * MathF.Max(22f, entity.Radius + 12f))
                     {

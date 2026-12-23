@@ -216,6 +216,13 @@ internal sealed class OutboundTickBuffer
         }
 
         // After the slot changes and wallet syncs, so a completed trade window closes over the bag it filled (ADR-059).
+        for (int i = 0; i < batch.DuelStatuses.Count; i++)
+        {
+            OutboundDuelStatus duel = batch.DuelStatuses[i];
+            DuelStatusSnapshot snapshot = duel.Status;
+            sink.SendDuelStatus(duel.ConnectionId, in snapshot);
+        }
+
         for (int i = 0; i < batch.PlayerTradeInvites.Count; i++)
         {
             OutboundPlayerTradeInvite invite = batch.PlayerTradeInvites[i];

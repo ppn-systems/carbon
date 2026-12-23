@@ -391,7 +391,7 @@ public sealed partial class AuthoritativeWorld
             TowerArenaLayout.ArenaSize * this.TileSize,
             _combatHitScratch,
             out int count,
-            GroundLootService.LootLayer | Projectiles.ProjectileService.ProjectileLayer);
+            GroundLootService.LootLayer | World.Projectiles.ProjectileService.ProjectileLayer);
         for (int i = 0; i < count; i++)
         {
             _simulation.DespawnEntity(_combatHitScratch[i]);
