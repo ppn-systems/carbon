@@ -8,6 +8,7 @@ using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Smelting;
 using Carbon.Desktop.Hud.Inventory;
+using Carbon.Desktop.Hud.Tooltips;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Desktop.VectorArt;
 using Carbon.Desktop.VectorArt.Animation;
@@ -19,6 +20,7 @@ using Carbon.Graphics.Fonts.Layout;
 using Carbon.Graphics.Fonts.Rendering;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
+using Carbon.Items.Definitions;
 using Carbon.Items.Smelting;
 using Carbon.Desktop.VectorArt.Rendering;
 
@@ -80,6 +82,7 @@ public static class FurnaceModalWidget
     /// <param name="mouse">Cursor position, when known.</param>
     /// <param name="now">Client time (advances the smelt between pushes).</param>
     /// <param name="backdropFade">Open/close fade of the scrim.</param>
+    /// <param name="pointerDown">Whether the left button is held.</param>
     public static void Render(
         SpriteBatch spriteBatch,
         GeometryBatch geometryBatch,
@@ -94,7 +97,8 @@ public static class FurnaceModalWidget
         int viewportHeight,
         Vector2? mouse,
         DateTimeOffset now,
-        float backdropFade = 1f)
+        float backdropFade = 1f,
+        bool pointerDown = false)
     {
         ArgumentNullException.ThrowIfNull(spriteBatch);
         ArgumentNullException.ThrowIfNull(geometryBatch);
@@ -107,11 +111,11 @@ public static class FurnaceModalWidget
         (float ox, float oy) = FurnaceLayout.Origin(viewportWidth, viewportHeight);
 
         geometryBatch.Begin(screenProj);
-        geometryBatch.FillRectangle(new RectangleF(0f, 0f, viewportWidth, viewportHeight), new ColorRgba(4, 6, 12, ModalTransition.ScaleAlpha(138, backdropFade)));
+        UiWindowFrame.DrawScrim(geometryBatch, viewportWidth, viewportHeight, backdropFade);
         geometryBatch.End();
 
         spriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: screenProj);
-        DrawSkin(spriteBatch, skin, furnace, bag, dragSlot, ox, oy, mouse);
+        DrawSkin(spriteBatch, skin, inventory, furnace, bag, dragSlot, ox, oy, mouse, pointerDown);
         spriteBatch.End();
 
         geometryBatch.Begin(screenProj);
@@ -119,46 +123,40 @@ public static class FurnaceModalWidget
         geometryBatch.End();
 
         spriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: screenProj);
-        DrawTooltipCard(spriteBatch, skin, font, inventory, furnace, bag, dragSlot, ox, oy, mouse);
-        DrawText(spriteBatch, font, inventory, furnace, bag, dragSlot, ox, oy, mouse, now);
+        DrawTooltipCard(spriteBatch, skin, font, inventory, furnace, bag, dragSlot, ox, oy, mouse, viewportWidth, viewportHeight);
+        DrawText(spriteBatch, font, inventory, furnace, bag, dragSlot, ox, oy, mouse, now, viewportWidth, viewportHeight);
         spriteBatch.End();
     }
 
-    private static void DrawSkin(SpriteBatch spriteBatch, NineSliceUiSkin skin, FurnaceView furnace, ReadOnlySpan<ItemSlot> bag, int dragSlot, float ox, float oy, Vector2? mouse)
+    private static void DrawSkin(SpriteBatch spriteBatch, NineSliceUiSkin skin, IWorldInventoryView inventory, FurnaceView furnace, ReadOnlySpan<ItemSlot> bag, int dragSlot, float ox, float oy, Vector2? mouse, bool pointerDown)
     {
-        skin.DrawWindow(spriteBatch, new RectangleF(ox, oy, FurnaceLayout.PanelW, FurnaceLayout.PanelH), furnace.IsLit ? UiPalette.BorderActive : UiPalette.BorderOuter, bodyAlpha: 246);
-        skin.DrawCard(spriteBatch, FurnaceLayout.FurnaceCard(ox, oy), UiPalette.BorderSubtle, bodyAlpha: 236);
-        skin.DrawCard(spriteBatch, FurnaceLayout.BagCard(ox, oy), UiPalette.BorderSubtle, bodyAlpha: 236);
-
         RectangleF close = FurnaceLayout.CloseRect(ox, oy);
-        bool hoverClose = mouse.HasValue && close.Contains(mouse.Value);
-        skin.DrawButton(spriteBatch, in close, hoverClose ? UiPalette.DangerHoverFill : UiPalette.DangerFill, UiPalette.DangerBorder);
+        UiWindowFrame.Draw(spriteBatch, skin, WindowRect(ox, oy), UiButton.Resolve(in close, mouse, pointerDown));
+        UiSurface.DrawCard(spriteBatch, skin, FurnaceLayout.FurnaceCard(ox, oy));
+        UiSurface.DrawCard(spriteBatch, skin, FurnaceLayout.BagCard(ox, oy));
 
-        DrawFurnaceSlot(spriteBatch, skin, FurnaceLayout.InputRect(ox, oy), mouse, dragSlot >= 0);
-        DrawFurnaceSlot(spriteBatch, skin, FurnaceLayout.FuelRect(ox, oy), mouse, dragSlot >= 0);
-        DrawFurnaceSlot(spriteBatch, skin, FurnaceLayout.OutputRect(ox, oy), mouse, highlightDrop: false);
+        DrawFurnaceSlot(spriteBatch, skin, FurnaceLayout.InputRect(ox, oy), furnace.InputItemId == 0, mouse, dragSlot >= 0);
+        DrawFurnaceSlot(spriteBatch, skin, FurnaceLayout.FuelRect(ox, oy), furnace.FuelItemId == 0, mouse, dragSlot >= 0);
+        DrawFurnaceSlot(spriteBatch, skin, FurnaceLayout.OutputRect(ox, oy), furnace.OutputItemId == 0, mouse, highlightDrop: false);
 
         for (int i = 0; i < PlayerInventoryLayout.BagLimit; i++)
         {
             RectangleF slot = FurnaceLayout.BagRect(ox, oy, i);
             bool hover = mouse.HasValue && slot.Contains(mouse.Value) && !bag[i].IsEmpty;
-            skin.DrawSlot(
-                spriteBatch,
-                in slot,
-                i == dragSlot ? UiPalette.SlotSelectedFill : hover ? UiPalette.SlotHoverFill : UiPalette.SlotFill,
-                i == dragSlot ? UiPalette.BorderActive : UiPalette.BorderSubtle);
+            ItemRarity rarity = bag[i].IsEmpty ? ItemRarity.Common : ItemRarityColors.GetRarity(inventory.Items.Rules, bag[i].ItemId);
+            ColorRgba accent = i == dragSlot ? UiPalette.Ember : rarity != ItemRarity.Common ? ItemRarityColors.GetBorder(rarity) : default;
+            UiSurface.DrawSlot(spriteBatch, skin, in slot, bag[i].IsEmpty || i == dragSlot, hover, accent);
         }
     }
 
-    private static void DrawFurnaceSlot(SpriteBatch spriteBatch, NineSliceUiSkin skin, RectangleF rect, Vector2? mouse, bool highlightDrop)
+    // A furnace slot under a dragged item shows the drop bar, so the target is not told by the fill alone.
+    private static void DrawFurnaceSlot(SpriteBatch spriteBatch, NineSliceUiSkin skin, RectangleF rect, bool empty, Vector2? mouse, bool highlightDrop)
     {
         bool hover = mouse.HasValue && rect.Contains(mouse.Value);
-        skin.DrawSlot(
-            spriteBatch,
-            in rect,
-            hover ? UiPalette.SlotHoverFill : UiPalette.SlotFill,
-            hover && highlightDrop ? UiPalette.ConfirmBorder : hover ? UiPalette.BorderActive : UiPalette.BorderOuter);
+        UiSurface.DrawSlot(spriteBatch, skin, in rect, empty, hover, hover && highlightDrop ? UiPalette.Ember : default);
     }
+
+    private static RectangleF WindowRect(float ox, float oy) => new(ox, oy, FurnaceLayout.PanelW, FurnaceLayout.PanelH);
 
     /// <summary>
     /// Gets the flame meter in [0, 1]: the burned fuel not yet spent, draining while a smelt burns by that recipe's fuel
@@ -194,7 +192,7 @@ public static class FurnaceModalWidget
             DrawStructureIcon(batch, furnace.IsLit && furnaceArt.OpenShapes.Length > 0 ? furnaceArt.OpenShapes : furnaceArt.Shapes, new Vector2(icon.X + (icon.Width * 0.5f), icon.Y + (icon.Height * 0.5f)), icon.Width);
         }
 
-        UiGlyphs.DrawClose(batch, FurnaceLayout.CloseRect(ox, oy), UiPalette.TextPrimary);
+        UiWindowFrame.DrawCloseGlyph(batch, WindowRect(ox, oy));
 
         if (furnace.IsLit)
         {
@@ -329,24 +327,26 @@ public static class FurnaceModalWidget
     {
         DrawRightAligned(spriteBatch, font, GameText.Get("furnace.slot.ore"), FurnaceLayout.SideCaptionRect(FurnaceLayout.InputRect(ox, oy)), black);
         DrawRightAligned(spriteBatch, font, GameText.Get("furnace.slot.fuel"), FurnaceLayout.SideCaptionRect(FurnaceLayout.FuelRect(ox, oy)), black);
-        NineSliceUiSkin.DrawCenteredText(spriteBatch, font, GameText.Get("furnace.slot.output"), FurnaceLayout.OutputCaptionRect(ox, oy), UiPalette.TextMuted, black, 0.9f);
+        NineSliceUiSkin.DrawCenteredText(spriteBatch, font, GameText.Get("furnace.slot.output"), FurnaceLayout.OutputCaptionRect(ox, oy), UiPalette.TextMuted, black, UiMetrics.BodyScale);
         int secondsLeft = SecondsLeft(furnace, now);
         if (secondsLeft >= 0)
         {
-            NineSliceUiSkin.DrawCenteredText(spriteBatch, font, s_timeLeft.Format("furnace.time_left", new TextArg("seconds", secondsLeft)), FurnaceLayout.TimeLeftRect(ox, oy), UiPalette.TextWarm, black, 0.9f);
+            NineSliceUiSkin.DrawCenteredText(spriteBatch, font, s_timeLeft.Format("furnace.time_left", new TextArg("seconds", secondsLeft)), FurnaceLayout.TimeLeftRect(ox, oy), UiPalette.TextWarm, black, UiMetrics.BodyScale);
         }
     }
 
     private static void DrawRightAligned(SpriteBatch spriteBatch, BitmapFont font, string text, RectangleF box, ColorRgba black)
     {
-        string shown = NineSliceUiSkin.TruncateToWidth(font, text, box.Width, 0.9f);
-        TextMeasureOutcome size = font.MeasureString(shown, TextLayoutOptions.Default, 0.9f);
-        spriteBatch.DrawOutlinedString(font, shown, new Vector2(box.Right - size.Width, box.Y + MathF.Floor((box.Height - size.Height) * 0.5f)), UiPalette.TextMuted, black, 1, 0.9f);
+        string shown = NineSliceUiSkin.TruncateToWidth(font, text, box.Width, UiMetrics.BodyScale);
+        TextMeasureOutcome size = font.MeasureString(shown, TextLayoutOptions.Default, UiMetrics.BodyScale);
+        spriteBatch.DrawOutlinedString(font, shown, new Vector2(box.Right - size.Width, box.Y + MathF.Floor((box.Height - size.Height) * 0.5f)), UiPalette.TextMuted, black, 1, UiMetrics.BodyScale);
     }
 
-    private static void DrawText(SpriteBatch spriteBatch, BitmapFont font, IWorldInventoryView inventory, FurnaceView furnace, ReadOnlySpan<ItemSlot> bag, int dragSlot, float ox, float oy, Vector2? mouse, DateTimeOffset now)
+    private static void DrawText(SpriteBatch spriteBatch, BitmapFont font, IWorldInventoryView inventory, FurnaceView furnace, ReadOnlySpan<ItemSlot> bag, int dragSlot, float ox, float oy, Vector2? mouse, DateTimeOffset now, int viewportWidth, int viewportHeight)
     {
         ColorRgba black = UiPalette.TextOutline;
+        float titleX = FurnaceLayout.HeaderIconRect(ox, oy).Right + UiMetrics.Space2;
+        UiWindowFrame.DrawTitle(spriteBatch, font, GameText.Get("structure.furnace"), titleX, oy, FurnaceLayout.CloseRect(ox, oy).X - titleX);
 
         DrawCount(spriteBatch, font, furnace.InputCount, FurnaceLayout.InputRect(ox, oy), black);
         DrawCount(spriteBatch, font, furnace.FuelCount, FurnaceLayout.FuelRect(ox, oy), black);
@@ -360,22 +360,23 @@ public static class FurnaceModalWidget
             }
         }
 
-        // The only words in the window: the name of the item (or, over the header icon, the furnace) under the cursor.
-        if (TryGetHoveredName(inventory, furnace, bag, dragSlot, ox, oy, mouse, out string? name, out RectangleF card, font))
+        // The name of the item (or, over the header icon, the furnace) under the cursor.
+        if (TryGetHoveredName(inventory, furnace, bag, dragSlot, ox, oy, mouse, out string? name, out RectangleF card, font, viewportWidth, viewportHeight))
         {
-            spriteBatch.DrawOutlinedString(font, name, new Vector2(card.X + 8f, card.Y + 5f), UiPalette.TextWarm, black, 1, 1f);
+            NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, font, name, new Vector2(card.X + 8f, card.Y + 5f), card.Width - 15f, UiPalette.TextWarm, black, UiMetrics.BodyScale);
         }
     }
 
-    private static void DrawTooltipCard(SpriteBatch spriteBatch, NineSliceUiSkin skin, BitmapFont font, IWorldInventoryView inventory, FurnaceView furnace, ReadOnlySpan<ItemSlot> bag, int dragSlot, float ox, float oy, Vector2? mouse)
+    private static void DrawTooltipCard(SpriteBatch spriteBatch, NineSliceUiSkin skin, BitmapFont font, IWorldInventoryView inventory, FurnaceView furnace, ReadOnlySpan<ItemSlot> bag, int dragSlot, float ox, float oy, Vector2? mouse, int viewportWidth, int viewportHeight)
     {
-        if (TryGetHoveredName(inventory, furnace, bag, dragSlot, ox, oy, mouse, out _, out RectangleF card, font))
+        if (TryGetHoveredName(inventory, furnace, bag, dragSlot, ox, oy, mouse, out _, out RectangleF card, font, viewportWidth, viewportHeight))
         {
-            skin.DrawCard(spriteBatch, card, UiPalette.BorderOuter, bodyAlpha: 250);
+            skin.DrawFill(spriteBatch, in card, UiPalette.GlassWindow);
+            skin.DrawOutline(spriteBatch, in card, UiPalette.Hairline);
         }
     }
 
-    private static bool TryGetHoveredName(IWorldInventoryView inventory, FurnaceView furnace, ReadOnlySpan<ItemSlot> bag, int dragSlot, float ox, float oy, Vector2? mouse, [NotNullWhen(true)] out string? name, out RectangleF card, BitmapFont font)
+    private static bool TryGetHoveredName(IWorldInventoryView inventory, FurnaceView furnace, ReadOnlySpan<ItemSlot> bag, int dragSlot, float ox, float oy, Vector2? mouse, [NotNullWhen(true)] out string? name, out RectangleF card, BitmapFont font, int viewportWidth, int viewportHeight)
     {
         name = null;
         card = default;
@@ -400,8 +401,9 @@ public static class FurnaceModalWidget
             return false;
         }
 
-        TextMeasureOutcome size = font.MeasureString(name, TextLayoutOptions.Default);
-        card = TooltipRect(anchor, size.Width, size.Height, below: header);
+        TextMeasureOutcome size = font.MeasureString(name, TextLayoutOptions.Default, UiMetrics.BodyScale);
+        Vector2 chip = new(MathF.Ceiling(size.Width) + 16f, MathF.Ceiling(size.Height) + 10f);
+        card = TooltipPlacement.Place(chip, in anchor, WindowRect(ox, oy), viewportWidth, viewportHeight);
         return true;
     }
 
@@ -415,16 +417,6 @@ public static class FurnaceModalWidget
         itemId = id;
         slot = rect;
         return true;
-    }
-
-    // Centred above the anchor; the header icon sits at the window's top edge, so its card goes below it, left-aligned.
-    private static RectangleF TooltipRect(RectangleF slot, float textWidth, float textHeight, bool below)
-    {
-        float w = MathF.Ceiling(textWidth) + 16f;
-        float h = MathF.Ceiling(textHeight) + 10f;
-        return below
-            ? new RectangleF(slot.X, slot.Bottom + 4f, w, h)
-            : new RectangleF(MathF.Floor(slot.X + ((slot.Width - w) * 0.5f)), slot.Y - h - 4f, w, h);
     }
 
     private static bool TryGetHovered(FurnaceView furnace, ReadOnlySpan<ItemSlot> bag, float ox, float oy, Vector2? mouse, out uint itemId, out RectangleF slot)
@@ -472,7 +464,7 @@ public static class FurnaceModalWidget
         }
 
         ReadOnlySpan<char> text = buf[..len];
-        TextMeasureOutcome size = font.MeasureString(text, TextLayoutOptions.Default);
-        spriteBatch.DrawOutlinedString(font, text, new Vector2(slot.Right - size.Width - 3f, slot.Bottom - size.Height - 1f), UiPalette.TextPrimary, black, 1, 1f);
+        TextMeasureOutcome size = font.MeasureString(text, TextLayoutOptions.Default, UiMetrics.BodyScale);
+        spriteBatch.DrawOutlinedString(font, text, new Vector2(slot.Right - size.Width - 3f, slot.Bottom - size.Height - 1f), UiPalette.TextPrimary, black, 1, UiMetrics.BodyScale);
     }
 }

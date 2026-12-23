@@ -23,6 +23,7 @@ internal sealed class CavernCryptCoordinator
 {
     private const float CryptBossLockRadiusTiles = 22f;
 
+    private readonly Func<int, int, uint> _rollTreasureMap;
     private readonly WorldSimulation _simulation;
     private readonly Dictionary<ulong, NpcActorProfile> _actorsByNetworkId;
     private readonly ChestService _chests;
@@ -38,6 +39,7 @@ internal sealed class CavernCryptCoordinator
 
     /// <summary>Initializes a new instance of the <see cref="CavernCryptCoordinator"/> class.</summary>
     public CavernCryptCoordinator(
+        Func<int, int, uint> rollTreasureMap,
         WorldSimulation simulation,
         Dictionary<ulong, NpcActorProfile> actorsByNetworkId,
         ChestService chests,
@@ -47,6 +49,7 @@ internal sealed class CavernCryptCoordinator
         float tileSize,
         uint monsterLayer)
     {
+        _rollTreasureMap = rollTreasureMap ?? throw new ArgumentNullException(nameof(rollTreasureMap));
         _simulation = simulation ?? throw new ArgumentNullException(nameof(simulation));
         _actorsByNetworkId = actorsByNetworkId ?? throw new ArgumentNullException(nameof(actorsByNetworkId));
         _chests = chests ?? throw new ArgumentNullException(nameof(chests));
@@ -96,8 +99,14 @@ internal sealed class CavernCryptCoordinator
             _cachedTable = CavernChestLootRoller.BuildTable(catalog);
         }
 
-        Span<StoredItemSlot> loot = stackalloc StoredItemSlot[6];
-        int count = CavernChestLootRoller.Roll(_entropy, _cachedTable, tileX, tileY, _currentTick(), loot);
+        Span<StoredItemSlot> loot = stackalloc StoredItemSlot[7];
+        int count = CavernChestLootRoller.Roll(_entropy, _cachedTable, tileX, tileY, _currentTick(), loot[..6]);
+        uint mapId = _rollTreasureMap(tileX, tileY);
+        if (mapId != 0U)
+        {
+            loot[count++] = new StoredItemSlot((ushort)mapId, 1);
+        }
+
         if (count > 0)
         {
             _chests.SeedLootIfEmptyLocked(tileX, tileY, loot[..count]);

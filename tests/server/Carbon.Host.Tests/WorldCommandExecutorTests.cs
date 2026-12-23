@@ -247,6 +247,8 @@ public sealed class WorldCommandExecutorTests
 
         public OpStatus TryFishingReel(ulong connectionId) => this.Slot($"FishingReel {connectionId}");
 
+        public OpStatus TryTreasureAction(ulong connectionId, Carbon.Contracts.Items.TreasureAction action) => this.Slot($"TreasureAction {connectionId} {action}");
+
         private WorldMutationOutcome Tile(string call)
         {
             this.Calls.Add(call);

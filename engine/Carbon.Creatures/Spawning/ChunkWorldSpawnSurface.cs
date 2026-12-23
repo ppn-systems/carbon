@@ -42,7 +42,12 @@ public sealed class ChunkWorldSpawnSurface : ISpawnSurface
     }
 
     /// <inheritdoc/>
-    public bool TrySampleSpawnBiome(Vector2 worldPosition, out BiomeKind biome)
+    public bool TrySampleSpawnBiome(Vector2 worldPosition, out BiomeKind biome) =>
+        this.TrySampleGroupBiome(worldPosition, out biome) &&
+        !this.IsBlockedByBuilding((int)MathF.Floor(worldPosition.X / _world.TileSize), (int)MathF.Floor(worldPosition.Y / _world.TileSize));
+
+    /// <inheritdoc/>
+    public bool TrySampleGroupBiome(Vector2 worldPosition, out BiomeKind biome)
     {
         int tx = (int)MathF.Floor(worldPosition.X / _world.TileSize);
         int ty = (int)MathF.Floor(worldPosition.Y / _world.TileSize);
@@ -51,7 +56,7 @@ public sealed class ChunkWorldSpawnSurface : ISpawnSurface
         return !tile.IsSolid &&
                tile.Biome is not (BiomeKind.DeepOcean or BiomeKind.ShallowWater) &&
                !_world.HasSolidPropAt(tx, ty) &&
-               !this.IsBlockedBySettlementOrBuilding(tx, ty);
+               !this.IsBlockedByLandmark(tx, ty);
     }
 
     /// <inheritdoc/>
@@ -62,15 +67,18 @@ public sealed class ChunkWorldSpawnSurface : ISpawnSurface
         tier = _world.GetWaterTierAt(worldPosition);
         return tier != WaterDepthTier.Dry &&
                !_world.HasSolidPropAt(tx, ty) &&
-               !this.IsBlockedBySettlementOrBuilding(tx, ty);
+               !this.IsBlockedByLandmark(tx, ty) &&
+               !this.IsBlockedByBuilding(tx, ty);
     }
 
-    private bool IsBlockedBySettlementOrBuilding(int tx, int ty) =>
+    private bool IsBlockedByLandmark(int tx, int ty) =>
         (_world.Generator.Landmarks is { } landmarks && landmarks.IsNearAny(tx, ty, _villageSafeMarginTiles)) ||
         (_caveExitSafeMarginTiles > 0 &&
             _world.Generator.CavePortalKind == StructureKind.CaveExit &&
             _world.Generator.Caves is { } caves &&
-            caves.TryGetNearTile(tx, ty, _caveExitSafeMarginTiles, out _)) ||
+            caves.TryGetNearTile(tx, ty, _caveExitSafeMarginTiles, out _));
+
+    private bool IsBlockedByBuilding(int tx, int ty) =>
         _world.Buildings.TryGetStructure(tx, ty, out _) ||
         _world.Buildings.IsRoofedAt(tx, ty) ||
         (_campfireSafeMarginTiles > 0 && _world.Buildings.IsNearCampfire(tx, ty, _campfireSafeMarginTiles));

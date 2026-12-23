@@ -133,7 +133,12 @@ internal sealed class HudModalDispatcher(
             case HudModalKind.LuckyWheel:
                 return LuckyWheelModalWidget.TryHitTestCloseButton(mousePos, viewportWidth, viewportHeight);
             case HudModalKind.Player:
-                return state.ActivePlayerTab == PlayerModalTab.Inventory && bagModal.TryHitTestCloseButton(mousePos, viewportWidth, viewportHeight);
+                return state.ActivePlayerTab switch
+                {
+                    PlayerModalTab.Inventory => bagModal.TryHitTestCloseButton(mousePos, viewportWidth, viewportHeight),
+                    PlayerModalTab.Crafting => CraftingModalWidget.TryHitTestCloseButton(mousePos, viewportWidth, viewportHeight),
+                    PlayerModalTab.Character or PlayerModalTab.Skills or _ => false,
+                };
             case HudModalKind.None:
             case HudModalKind.Settings:
             default:
@@ -241,7 +246,7 @@ internal sealed class HudModalDispatcher(
 
             case HudModalKind.Player:
                 DrawScrim(geometryBatch, in backdropProj, viewportWidth, viewportHeight, Dim(138, state));
-                this.RenderPlayerModalTab(state.ActivePlayerTab, world, art, spriteBatch, geometryBatch, uiSkin, hudFonts, in screenProj, viewportWidth, viewportHeight, mouseScreenPos, animTime, settings.EffectiveGraphicsQuality);
+                this.RenderPlayerModalTab(state.ActivePlayerTab, world, art, spriteBatch, geometryBatch, uiSkin, hudFonts, in screenProj, viewportWidth, viewportHeight, mouseScreenPos, animTime, settings.EffectiveGraphicsQuality, state.PointerDown);
                 break;
 
             case HudModalKind.Trade:
@@ -255,7 +260,7 @@ internal sealed class HudModalDispatcher(
             case HudModalKind.Furnace:
                 if (state.DisplayedFurnace is FurnaceView furnace)
                 {
-                    FurnaceModalWidget.Render(spriteBatch, geometryBatch, uiSkin, hudFont, art, screenProj, world, furnace, state.FurnaceDragSlot, viewportWidth, viewportHeight, mouseScreenPos, DateTimeOffset.UtcNow, state.ModalTransition.Alpha);
+                    FurnaceModalWidget.Render(spriteBatch, geometryBatch, uiSkin, hudFont, art, screenProj, world, furnace, state.FurnaceDragSlot, viewportWidth, viewportHeight, mouseScreenPos, DateTimeOffset.UtcNow, state.ModalTransition.Alpha, state.PointerDown);
                 }
 
                 break;
@@ -263,7 +268,7 @@ internal sealed class HudModalDispatcher(
             case HudModalKind.Chest:
                 if (state.DisplayedChest is ChestView chest)
                 {
-                    ChestModalWidget.Render(spriteBatch, geometryBatch, uiSkin, hudFont, art, screenProj, world, chest, state.ChestDragBagSlot, state.ChestDragChestSlot, viewportWidth, viewportHeight, mouseScreenPos, state.ModalTransition.Alpha);
+                    ChestModalWidget.Render(spriteBatch, geometryBatch, uiSkin, hudFont, art, screenProj, world, chest, state.ChestDragBagSlot, state.ChestDragChestSlot, viewportWidth, viewportHeight, mouseScreenPos, state.ModalTransition.Alpha, state.PointerDown);
                 }
 
                 break;
@@ -299,7 +304,7 @@ internal sealed class HudModalDispatcher(
             case HudModalKind.PlayerTrade:
                 if (state.DisplayedPlayerTrade is PlayerTradeView playerTrade)
                 {
-                    _playerTradeWidget.Render(spriteBatch, geometryBatch, uiSkin, hudFonts, art, screenProj, world, playerTrade, viewportWidth, viewportHeight, mouseScreenPos, state.FrameTime, state.ModalTransition.Alpha);
+                    _playerTradeWidget.Render(spriteBatch, geometryBatch, uiSkin, hudFonts, art, screenProj, world, playerTrade, viewportWidth, viewportHeight, mouseScreenPos, state.FrameTime, state.ModalTransition.Alpha, state.PointerDown);
                 }
 
                 break;
@@ -307,7 +312,7 @@ internal sealed class HudModalDispatcher(
             case HudModalKind.Repair:
                 if (state.DisplayedRepair is { IsOpen: true } repairView)
                 {
-                    repairWidget.Render(spriteBatch, geometryBatch, uiSkin, hudFont, art, screenProj, world, world, repairView, viewportWidth, viewportHeight, mouseScreenPos, state.ModalTransition.Alpha);
+                    repairWidget.Render(spriteBatch, geometryBatch, uiSkin, hudFont, art, screenProj, world, world, repairView, viewportWidth, viewportHeight, mouseScreenPos, state.ModalTransition.Alpha, state.PointerDown);
                 }
 
                 break;
@@ -316,15 +321,15 @@ internal sealed class HudModalDispatcher(
                 DrawScrim(geometryBatch, in backdropProj, viewportWidth, viewportHeight, Dim(138, state));
 
                 spriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: screenProj);
-                forgeModal.DrawSkin(spriteBatch, uiSkin, world, world, viewportWidth, viewportHeight, mouseScreenPos);
+                forgeModal.DrawSkin(spriteBatch, uiSkin, world, world, viewportWidth, viewportHeight, mouseScreenPos, state.PointerDown);
                 spriteBatch.End();
 
                 geometryBatch.Begin(screenProj);
-                forgeModal.DrawGeometry(geometryBatch, world, art, viewportWidth, viewportHeight, animTime, settings.EffectiveGraphicsQuality);
+                forgeModal.DrawGeometry(geometryBatch, world, art, viewportWidth, viewportHeight, animTime, settings.EffectiveGraphicsQuality, world.LocalPlayerGold);
                 geometryBatch.End();
 
                 spriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: screenProj);
-                forgeModal.DrawText(spriteBatch, hudFont, world, world, viewportWidth, viewportHeight);
+                forgeModal.DrawText(spriteBatch, hudFont, world, world, viewportWidth, viewportHeight, mouseScreenPos, state.PointerDown);
                 spriteBatch.End();
                 break;
 
@@ -365,7 +370,7 @@ internal sealed class HudModalDispatcher(
                         geometryBatch.End();
 
                         spriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: screenProj);
-                        socialModal.DrawTopOverlayText(spriteBatch, hudFonts, viewportWidth, viewportHeight);
+                        socialModal.DrawTopOverlayText(spriteBatch, hudFonts, viewportWidth, viewportHeight, mouseScreenPos, state.PointerDown);
                         spriteBatch.End();
                     }
                 }
@@ -394,7 +399,8 @@ internal sealed class HudModalDispatcher(
         int viewportHeight,
         Vector2? mouseScreenPos,
         float animTime,
-        GraphicsQuality quality)
+        GraphicsQuality quality,
+        bool pointerDown)
     {
         BitmapFont hudFont = hudFonts.Ui;
         switch (activeTab)
@@ -409,7 +415,7 @@ internal sealed class HudModalDispatcher(
                 geometryBatch.End();
 
                 spriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: screenProj);
-                bagModal.DrawText(spriteBatch, hudFonts, world, viewportWidth, viewportHeight);
+                bagModal.DrawText(spriteBatch, hudFonts, world, viewportWidth, viewportHeight, mouseScreenPos);
                 spriteBatch.End();
 
                 geometryBatch.Begin(screenProj);
@@ -439,7 +445,7 @@ internal sealed class HudModalDispatcher(
 
             case PlayerModalTab.Crafting:
                 spriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: screenProj);
-                craftModal.DrawSkin(spriteBatch, uiSkin, world, viewportWidth, viewportHeight, mouseScreenPos);
+                craftModal.DrawSkin(spriteBatch, uiSkin, world, viewportWidth, viewportHeight, mouseScreenPos, pointerDown);
                 spriteBatch.End();
 
                 geometryBatch.Begin(screenProj);
@@ -447,7 +453,7 @@ internal sealed class HudModalDispatcher(
                 geometryBatch.End();
 
                 spriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: screenProj);
-                craftModal.DrawText(spriteBatch, hudFont, world, viewportWidth, viewportHeight);
+                craftModal.DrawText(spriteBatch, hudFont, world, viewportWidth, viewportHeight, mouseScreenPos, pointerDown);
                 spriteBatch.End();
                 break;
 

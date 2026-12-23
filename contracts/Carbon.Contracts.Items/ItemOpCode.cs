@@ -195,4 +195,12 @@ public static class ItemOpCode
 
     /// <summary>S2C: the state of the player's own cast.</summary>
     public const ushort FishingStatus = 0x40FC;
+
+    // ── Treasure maps (0x4070–0x4077, ADR-088) ──────────────────────────
+
+    /// <summary>C2S: dig where the player stands, or give the hunt up; answered with <c>MutationResult</c>, then <see cref="TreasureStatus"/> pushes.</summary>
+    public const ushort TreasureDig = 0x4070;
+
+    /// <summary>S2C: the state of the player's own treasure hunt.</summary>
+    public const ushort TreasureStatus = 0x4074;
 }

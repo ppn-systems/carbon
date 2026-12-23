@@ -71,6 +71,9 @@ internal enum HudElement : byte
     /// <summary>Compact tracker below the right-hand column showing active daily bounties (ADR-077).</summary>
     BountyTracker,
 
+    /// <summary>The running treasure hunt (ADR-088).</summary>
+    TreasureTracker,
+
     /// <summary>Top-centre display of a base defence battle and its result (ADR-096).</summary>
     DefenceBanner,
 }
