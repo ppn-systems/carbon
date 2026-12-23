@@ -45,6 +45,43 @@ public sealed class SqliteSchemaUpgradeTests
         }
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task MigrateAsync_BeforeOrAfter0034And0035_CreatesTheTreasureHuntTableAndRunsTwice(bool othersFirst)
+    {
+        string dbPath = Path.Combine(Path.GetTempPath(), $"carbon-upgrade-test-{Guid.NewGuid():N}.db");
+        try
+        {
+            using SqliteConnectionFactory factory = new($"Data Source={dbPath};Pooling=False");
+            SqliteSchemaMigrator migrator = new(factory);
+            await migrator.MigrateAsync().ConfigureAwait(true);
+
+            // A database that has not taken 0036 yet, with or without the two numbers other features own.
+            await ExecuteAsync(factory, "DROP TABLE treasure_hunts; DELETE FROM schema_migrations WHERE id = '0036_treasure_hunt';").ConfigureAwait(true);
+            if (othersFirst)
+            {
+                await ExecuteAsync(factory, "INSERT INTO schema_migrations (id, applied_utc) VALUES ('0034_other', 'x'), ('0035_other', 'x');").ConfigureAwait(true);
+            }
+
+            await migrator.MigrateAsync().ConfigureAwait(true);
+            await migrator.MigrateAsync().ConfigureAwait(true);
+
+            SqliteTreasureHuntStore hunts = new(factory);
+            TreasureHuntRecord record = new(Guid.NewGuid(), Tier: 2, "overworld", TileX: -40, TileY: 900, CentreX: -30, CentreY: 890);
+            await hunts.UpsertAsync(record).ConfigureAwait(true);
+            await hunts.UpsertAsync(record with { CentreX = -31 }).ConfigureAwait(true);
+            (await hunts.LoadAsync(record.CharacterId).ConfigureAwait(true)).Should().Be(record with { CentreX = -31 });
+            await hunts.DeleteAsync(record.CharacterId).ConfigureAwait(true);
+            (await hunts.LoadAsync(record.CharacterId).ConfigureAwait(true)).Should().BeNull();
+        }
+        finally
+        {
+            SqliteConnection.ClearAllPools();
+            File.Delete(dbPath);
+        }
+    }
+
     private static async Task ExecuteAsync(SqliteConnectionFactory factory, string sql)
     {
         SqliteConnection conn = await factory.OpenAsync().ConfigureAwait(true);

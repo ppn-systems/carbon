@@ -1,0 +1,187 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using System.Collections.Generic;
+using System.Collections.Immutable;
+using System.IO;
+using System.Text.Json;
+using Carbon.Economy.Serialization;
+using Carbon.Items.Catalog;
+using Carbon.Items.Definitions;
+using Carbon.Primitives.Random;
+
+namespace Carbon.Economy.Treasure;
+
+/// <summary>
+/// The validated, immutable server-only treasure table compiled from <c>resources/config/treasure.json</c> (ADR-088).
+/// </summary>
+public sealed class TreasureTable
+{
+    /// <summary>Server-only config file name.</summary>
+    public const string FileName = "treasure.json";
+
+    /// <summary>The most item stacks <see cref="Roll"/> writes.</summary>
+    public const int MaxDrops = 10;
+
+    private readonly TreasureMap[] _maps;
+
+    private TreasureTable(TreasureDocument settings, TreasureMap[] maps)
+    {
+        this.Settings = settings;
+        _maps = maps;
+    }
+
+    /// <summary>Gets the validated distances, chances and timings.</summary>
+    public TreasureDocument Settings { get; }
+
+    /// <summary>Gets the maps, lowest first.</summary>
+    public ReadOnlySpan<TreasureMap> Maps => _maps;
+
+    /// <summary>Finds the map with this item id.</summary>
+    public bool TryGetMap(uint itemId, out TreasureMap map)
+    {
+        for (int i = 0; i < _maps.Length; i++)
+        {
+            if (_maps[i].ItemId == itemId)
+            {
+                map = _maps[i];
+                return true;
+            }
+        }
+
+        map = null!;
+        return false;
+    }
+
+    /// <summary>Gets the map of a tier (1-based).</summary>
+    public TreasureMap MapOfTier(byte tier) => _maps[Math.Clamp(tier - 1, 0, _maps.Length - 1)];
+
+    /// <summary>Gets the map that sources of a monster stage drop.</summary>
+    public TreasureMap MapForLevel(int level)
+    {
+        TreasureMap map = _maps[0];
+        for (int i = 1; i < _maps.Length && level >= _maps[i].MinLevel; i++)
+        {
+            map = _maps[i];
+        }
+
+        return map;
+    }
+
+    /// <summary>Rolls one treasure. Returns the number of stacks written to <paramref name="drops"/>.</summary>
+    public int Roll(TreasureMap map, ref DeterministicRandom random, Span<TreasureDrop> drops, out long gold)
+    {
+        ArgumentNullException.ThrowIfNull(map);
+        gold = map.MinGold + random.NextInt(0, (int)(map.MaxGold - map.MinGold) + 1);
+        int total = 0;
+        foreach (TreasureMaterial material in map.Materials)
+        {
+            total += material.Weight;
+        }
+
+        int count = 0;
+        for (int r = 0; r < map.MaterialRolls; r++)
+        {
+            int pick = random.NextInt(0, total);
+            foreach (TreasureMaterial material in map.Materials)
+            {
+                pick -= material.Weight;
+                if (pick < 0)
+                {
+                    drops[count++] = new TreasureDrop(material.ItemId, random.NextInt(material.Min, material.Max + 1));
+                    break;
+                }
+            }
+        }
+
+        if (random.NextFloat() < map.ScrollChance)
+        {
+            drops[count++] = new TreasureDrop(map.ScrollItemId, 1);
+        }
+
+        if (map.Tier < _maps.Length && random.NextFloat() < map.NextMapChance)
+        {
+            drops[count++] = new TreasureDrop(_maps[map.Tier].ItemId, 1);
+        }
+
+        return count;
+    }
+
+    /// <summary>Parses, validates and compiles a <c>treasure.json</c> document against <paramref name="items"/>.</summary>
+    /// <exception cref="InvalidDataException">Thrown when the document is malformed or inconsistent.</exception>
+    public static TreasureTable LoadFromJson(string json, ItemCatalog items)
+    {
+        ArgumentNullException.ThrowIfNull(json);
+        ArgumentNullException.ThrowIfNull(items);
+        TreasureDocument? d;
+        try
+        {
+            d = JsonSerializer.Deserialize(json, EconomyJsonContext.Default.TreasureDocument);
+        }
+        catch (JsonException ex)
+        {
+            throw new InvalidDataException($"{FileName} is malformed: {ex.Message}", ex);
+        }
+
+        Require(d is { Version: >= 1 }, "version must be >= 1");
+        Require(d!.CircleRadiusTiles is >= 8 and <= 64, "circleRadiusTiles must be 8..64");
+        Require(d.DigSeconds is >= 1f and <= 30f, "digSeconds must be 1..30");
+        Require(d.FindRadiusTiles is >= 0.5f and <= 4f, "findRadiusTiles must be 0.5..4");
+        Require(d.VeryNearTiles > d.FindRadiusTiles && d.NearTiles > d.VeryNearTiles, "find < veryNear < near");
+        Require(d.MinDistanceTiles >= 1 && d.MaxDistanceTiles > d.MinDistanceTiles && d.MaxDistanceTiles <= 4000, "bad distances");
+        Require(d.GuardLeashTiles >= 8f && d.GuardAwaySeconds >= 1f, "bad guard leash");
+        Require(d.MinGuards >= 1 && d.MaxGuards >= d.MinGuards && d.MaxGuards <= 8, "guards must be 1..8");
+        Require(IsChance(d.EliteMapChance) && IsChance(d.BossMapChance) && IsChance(d.CryptChestMapChance) && IsChance(d.FishingMapChance), "chances must be 0..1");
+
+        IReadOnlyList<TreasureMapEntry> entries = d.Maps ?? [];
+        Require(entries.Count is >= 1 and <= 8, "maps must hold 1..8 entries");
+        TreasureMap[] maps = new TreasureMap[entries.Count];
+        for (int i = 0; i < entries.Count; i++)
+        {
+            TreasureMapEntry e = entries[i];
+            ItemCatalogEntry item = Resolve(items, e.Item);
+            Require(i == 0 || e.MinLevel > entries[i - 1].MinLevel, "maps must rise by minLevel");
+            Require(e.MinGold >= 0 && e.MaxGold >= e.MinGold && e.MaxGold <= 1_000_000, $"'{e.Item}' has bad gold");
+            Require(e.MaterialRolls is >= 0 and <= MaxDrops - 2, $"'{e.Item}' has bad materialRolls");
+            Require(IsChance(e.ScrollChance) && IsChance(e.NextMapChance), $"'{e.Item}' has a bad chance");
+
+            ImmutableArray<TreasureMaterial>.Builder materials = ImmutableArray.CreateBuilder<TreasureMaterial>();
+            foreach (TreasureLootEntry m in e.Materials ?? [])
+            {
+                ItemCatalogEntry material = Resolve(items, m.Item);
+                Require(m.Weight is > 0 and <= 100_000 && m.Min >= 1 && m.Max >= m.Min && m.Max <= material.MaxStack, $"material '{m.Item}' is invalid");
+                materials.Add(new TreasureMaterial(material.Id, m.Weight, m.Min, m.Max));
+            }
+
+            Require(e.MaterialRolls == 0 || materials.Count > 0, $"'{e.Item}' rolls materials it does not list");
+            maps[i] = new TreasureMap(
+                (byte)(i + 1),
+                item.Id,
+                e.MinLevel,
+                e.MinGold,
+                e.MaxGold,
+                e.MaterialRolls,
+                materials.ToImmutable(),
+                e.ScrollChance,
+                e.ScrollChance > 0f ? Resolve(items, e.Scroll).Id : 0U,
+                e.NextMapChance);
+        }
+
+        return new TreasureTable(d, maps);
+    }
+
+    private static bool IsChance(float value) => value is >= 0f and <= 1f;
+
+    private static ItemCatalogEntry Resolve(ItemCatalog items, string? code) =>
+        items.TryGetByCode(code ?? string.Empty, out ItemCatalogEntry? item)
+            ? item
+            : throw new InvalidDataException($"{FileName} names unknown item '{code}'.");
+
+    private static void Require(bool condition, string problem)
+    {
+        if (!condition)
+        {
+            throw new InvalidDataException($"{FileName}: {problem}.");
+        }
+    }
+}

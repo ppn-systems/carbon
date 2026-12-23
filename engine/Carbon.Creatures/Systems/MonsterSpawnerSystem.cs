@@ -158,6 +158,52 @@ public sealed class MonsterSpawnerSystem : ISimulationSystem
         return (int)MathF.Ceiling(_config.BaseCellCap * density);
     }
 
+    /// <summary>
+    /// Picks a species that lives at <paramref name="position"/> at its area level, for a group the world spawns and owns
+    /// itself (treasure guards, ADR-088 D2). The spawner does not track, cap or despawn it.
+    /// </summary>
+    /// <returns><see langword="false"/> when nothing spawns there.</returns>
+    public bool TryPickForGroup(Vector2 position, float roll, out ushort monsterIndex, out float originDistance)
+    {
+        originDistance = Vector2.Distance(position, _worldOrigin);
+        monsterIndex = 0;
+        return _surface.TrySampleGroupBiome(position, out BiomeKind biome) &&
+            _tables[(byte)biome] is { } table &&
+            this.TryPickAtLevel(table, roll, originDistance, out monsterIndex);
+    }
+
+    /// <summary>
+    /// Picks a species of the area level at <paramref name="position"/> from any biome, whatever the ground there: for a
+    /// group that must exist where nothing lives.
+    /// </summary>
+    /// <returns><see langword="false"/> when no table has a species of that level.</returns>
+    public bool TryPickAnySpecies(Vector2 position, float roll, out ushort monsterIndex, out float originDistance)
+    {
+        originDistance = Vector2.Distance(position, _worldOrigin);
+        for (int i = 0; i < _tables.Length; i++)
+        {
+            if (_tables[i] is { } table && this.TryPickAtLevel(table, roll, originDistance, out monsterIndex))
+            {
+                return true;
+            }
+        }
+
+        monsterIndex = 0;
+        return false;
+    }
+
+    private bool TryPickAtLevel(SpawnTableData table, float roll, float originDistance, out ushort monsterIndex)
+    {
+        int level = (int)MathF.Floor(_scaling.EvaluateLevel(originDistance, out _));
+        return table.TryPick(roll, this.IsNight, this.IsNight && this.IsBloodMoon, level, out monsterIndex);
+    }
+
+    /// <summary>Gets how far from a village nothing spawns, in tiles.</summary>
+    public int VillageSafeMarginTiles => _config.VillageSafeMarginTiles;
+
+    /// <summary>Gets the area level at <paramref name="position"/> (distance from the world origin).</summary>
+    public int GetAreaLevel(Vector2 position) => (int)MathF.Floor(_scaling.EvaluateLevel(Vector2.Distance(position, _worldOrigin), out _));
+
     /// <inheritdoc/>
     public void Update(WorldSimulation world, FixedTickArgs tick)
     {

@@ -21,6 +21,15 @@ public interface ISpawnSurface
     bool TrySampleSpawnBiome(Vector2 worldPosition, out BiomeKind biome);
 
     /// <summary>
+    /// Samples <paramref name="worldPosition"/> for a group the world owns (treasure guards, ADR-088 D2): as
+    /// <see cref="TrySampleSpawnBiome"/>, but what players build keeps nothing away.
+    /// </summary>
+    /// <param name="worldPosition">Candidate world position.</param>
+    /// <param name="biome">Biome at the position.</param>
+    /// <returns><see langword="false"/> if the ground itself blocks the position.</returns>
+    bool TrySampleGroupBiome(Vector2 worldPosition, out BiomeKind biome) => this.TrySampleSpawnBiome(worldPosition, out biome);
+
+    /// <summary>
     /// Samples <paramref name="worldPosition"/> for a water creature (ADR-032 D14): open water free of props and decks.
     /// Surfaces without water have none.
     /// </summary>

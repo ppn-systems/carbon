@@ -73,4 +73,7 @@ public static class GameplayDomain
 
     /// <summary>Wandering trader schedule key and visit rolls (ADR-089 D2).</summary>
     public const ulong WanderingTrader = 0x444E41575F4B47UL; // "GK_WAND"
+
+    /// <summary>Treasure site, circle offset, guards, reward and map drop rolls (ADR-088 D5).</summary>
+    public const ulong Treasure = 0x5341455254_4B47UL; // "GKTREAS"
 }

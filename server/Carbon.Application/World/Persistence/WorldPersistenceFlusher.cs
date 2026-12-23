@@ -6,6 +6,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
 using Carbon.Application.World.Players;
+using Carbon.Application.World.Treasure;
 using Carbon.Maps.Data;
 using Carbon.Maps.Streaming;
 
@@ -159,6 +160,25 @@ internal sealed class WorldPersistenceFlusher
                 batch.FailedPermissions.Add((ownerId, guestId, allow));
                 batch.Failures.Add(ex);
             }
+        }
+    }
+
+    /// <summary>
+    /// Puts back, for the next flush, the characters whose treasure hunt was not saved (ADR-088: a saved bag never runs
+    /// ahead of its hunt). One of them having traded puts the whole batch back, so partners stay saved together
+    /// (ADR-059 D4). Call under the world lock, before <see cref="SaveAsync"/>.
+    /// </summary>
+    public static void DeferUnsavedHunts(
+        CharacterPersistenceService characters, FlushBatch batch, TreasureHuntLedger.Batch hunts, List<Guid> traded)
+    {
+        List<CharacterRecord> deferred = traded.Count > 0
+            ? [.. batch.Characters]
+            : batch.Characters.FindAll(c => hunts.HasHuntOf(c.Id));
+        _ = batch.Characters.RemoveAll(deferred.Contains);
+        characters.Requeue(deferred);
+        foreach (Guid id in traded)
+        {
+            characters.MarkTraded(id);
         }
     }
 
