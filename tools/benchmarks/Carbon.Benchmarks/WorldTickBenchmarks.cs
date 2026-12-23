@@ -6,6 +6,7 @@ using BenchmarkDotNet.Attributes;
 using Carbon.AI.Systems;
 using Carbon.Combat.Attacks;
 using Carbon.Creatures;
+using Carbon.Creatures.Components;
 using Carbon.Creatures.Spawning;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Streaming;
@@ -72,6 +73,7 @@ public class WorldTickBenchmarks
             _world.Entities.SetCollider(player, SwimmingColliders.AsSwimmer(new Collider2D(ColliderKind.Circle, PlayerRadius, default, false, PlayerLayer, uint.MaxValue)));
             _world.Entities.SetVelocity(player, new Velocity2D(0f, 0f, 5f));
             _world.Entities.SetHealth(player, new HealthComponent(100f, 100f));
+            _world.Entities.SetComponent(player, default(SpawnAnchorComponent));
         }
 
         creatures.Spawner.RequestScan();
@@ -79,6 +81,13 @@ public class WorldTickBenchmarks
         {
             this.Tick();
         }
+
+        if (creatures.Spawner.LiveMonsterCount == 0)
+        {
+            throw new InvalidOperationException("No monsters spawned: the benchmark would measure an empty world.");
+        }
+
+        Console.WriteLine($"// {this.Players} players, spread={this.Spread}: {creatures.Spawner.LiveMonsterCount} monsters");
     }
 
     /// <summary>Runs one tick.</summary>

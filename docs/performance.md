@@ -79,7 +79,33 @@ identical byte for byte before and after.
 
 ### Client frame
 
-FRAME_SECTION
+CPU time per frame (`cpu_ms`, update and render) at High quality, range across three interleaved runs of `master` and of
+this work; seven for the two villages. The client reports p50 and p95, not p99.
+
+| Scene | p50 before (ms) | p50 after (ms) | p95 before (ms) | p95 after (ms) | Draw calls (both) | Allocated per frame (both, B) |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: |
+| day | 14.0–16.5 | 13.2–16.4 | 19.4–22.7 | 17.3–20.8 | 14 | 7,759–7,863 |
+| dusk | 32.5–33.1 | 31.3–31.8 | 39.2–42.8 | 39.3–39.8 | 20 | 1,504 |
+| night | 29.3–33.8 | 32.0–33.4 | 36.3–41.7 | 38.5–41.2 | 20 | 1,504–1,505 |
+| rain | 31.4–34.4 | 29.4–34.7 | 38.0–45.0 | 37.5–42.2 | 20 | 1,504 |
+| water | 13.5–15.8 | 12.8–14.3 | 19.1–22.6 | 18.2–19.8 | 15.5–15.7 | 9,585–11,529 |
+| village | 15.7–19.7 | 15.7–20.2 | 20.3–26.5 | 22.3–29.5 | 14 | 7,791 |
+| village_night | 25.9–31.4 | 24.1–30.2 | 31.7–41.1 | 30.4–38.9 | 18 | 1,504–1,506 |
+| abyss | 13.3–15.3 | 14.3–15.9 | 19.6–22.2 | 20.4–22.4 | 14.2–14.3 | 11,527–11,533 |
+
+No scene moved outside the spread. The village median of seven runs is higher after (18.3 against 16.9 ms p50); the
+ranges overlap and no rendering code changed.
+
+Nothing on the client was changed, because nothing measured was worth it. Instrumented runs of `master`:
+
+| Scene | `glDrawElements` | Composite `glDrawArrays` | Buffer upload | Our managed world passes, apart from GL draws |
+| :--- | ---: | ---: | ---: | :--- |
+| day | 4.4 ms (13 calls) | 3.0 ms (1 call) | 0.07 ms | about 0.5 ms |
+| village_night | 6.5 ms (17 calls) | 3.4–3.5 ms (1 call) | 0.18 ms | about 1 ms or less each |
+
+The frame is draw calls executed by the software rasterizer: the light map and composite pass is the largest (6 ms of a
+day frame, 16–18 ms at night), then terrain (2–4 ms). A machine with a GPU needs its own measurement before any
+rendering work.
 
 ## Next candidates, not taken
 
@@ -89,4 +115,5 @@ FRAME_SECTION
 | Monster steering raycasts and navigation clearance | about 11 ms at 200 spread before these changes | Fewer rays would change monster behaviour; needs its own measurement and proof |
 | Entity collision broadphase and pairs | 5–6 ms at 200 spread | Smaller than the three taken |
 | AI running every tick for monsters far from any player | most of the AI cost at 200 spread | Changes behaviour: needs a design decision |
+| GPU cost of the light map and composite passes | 6–18 ms of a frame on software OpenGL | Not measurable here as a GPU cost |
 | World tick on several threads | the tick uses one of the machine's cores | Changes the threading model: needs an ADR |
