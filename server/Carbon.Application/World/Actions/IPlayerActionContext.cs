@@ -34,7 +34,7 @@ internal interface IPlayerActionContext
 
     /// <summary>Applies self-targeted status cleanses or buffs from an active player skill (ADR-048).</summary>
     /// <summary>A duel strike on the attacker's opponent (ADR-084); <see langword="true"/> when damage was dealt.</summary>
-    bool StrikeOpponent(PlayerState state, Vector2 origin, Vector2 aimDir, float damage, bool isCritical, float knockbackSpeed, bool weaponStrike, DamageKind kind);
+    bool StrikeOpponent(PlayerState state, PlayerState opponent, Vector2 origin, Vector2 aimDir, float damage, bool isCritical, float knockbackSpeed, bool weaponStrike, DamageKind kind);
 
     void ApplySkillSelfStatus(PlayerState state, SkillDefinition skill, in SkillSpec spec);
 

@@ -3,6 +3,7 @@
 using System;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Social;
+using Carbon.Abstractions.World;
 using Carbon.Contracts.Social;
 using Carbon.Contracts.Social.C2S;
 using Nalix.Abstractions.Networking.Packets;
@@ -19,14 +20,17 @@ namespace Carbon.Handlers.Social;
 [PacketHandler("Carbon.Social.FriendsAndGuilds")]
 public sealed class SocialHandlers
 {
+    private readonly IWorldGuildWarService? _wars;
     private readonly ISocialService _social;
     private readonly ISessionTransportRegistry _transports;
 
     /// <summary>Initializes a new instance of the <see cref="SocialHandlers"/> class.</summary>
     /// <param name="social">Friends and guilds.</param>
     /// <param name="transports">Resolves the logical connection of a packet.</param>
-    public SocialHandlers(ISocialService social, ISessionTransportRegistry transports)
+    /// <param name="wars">Guild wars (ADR-097); without a battlefield the requests are ignored.</param>
+    public SocialHandlers(ISocialService social, ISessionTransportRegistry transports, IWorldGuildWarService? wars = null)
     {
+        _wars = wars;
         _social = social ?? throw new ArgumentNullException(nameof(social));
         _transports = transports ?? throw new ArgumentNullException(nameof(transports));
     }
@@ -100,5 +104,27 @@ public sealed class SocialHandlers
         GuildVaultCommand p = context.Packet;
         GuildVaultRequest request = new(p.Action, p.VaultSlot, p.BagSlot, p.Quantity, p.ExpectedItemId, p.Gold);
         await _social.GuildVaultAsync(connectionId, request).ConfigureAwait(false);
+    }
+
+    /// <summary>Opcode <c>0x5009</c>. Challenges, answers, signs up for or leaves a guild war (ADR-097).</summary>
+    /// <param name="context">The packet context.</param>
+    /// <returns>A task that completes when the request was applied or refused.</returns>
+    [PacketOpcode(SocialOpCode.GuildWarCommand)]
+    [PacketPermission(PermissionLevel.USER)]
+    [PacketRateLimit(10, 5)]
+    public async ValueTask HandleGuildWarCommandAsync(IPacketContext<GuildWarCommand> context)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+
+        ulong connectionId = _transports.ResolveLogicalConnectionId(context.Connection);
+        GuildWarAction action = context.Packet.Action;
+        string tag = context.Packet.TargetTag;
+        if (_wars is null || action is < GuildWarAction.Challenge or > GuildWarAction.Leave || tag is null || tag.Length > SocialLimits.MaxGuildSearchLength)
+        {
+            return;
+        }
+
+        // Every refusal of the war rules goes out as a GuildWarStatus.
+        _ = await _wars.SubmitGuildWarCommandAsync(connectionId, action, tag).ConfigureAwait(false);
     }
 }

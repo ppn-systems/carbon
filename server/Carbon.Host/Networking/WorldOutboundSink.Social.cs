@@ -178,6 +178,7 @@ internal sealed partial class WorldOutboundSink : ISocialOutboundSink
             pkt.CreatedUnixSeconds = view.CreatedUnixSeconds;
             pkt.Notices = view.Notices;
             pkt.AppliedGuildTags = view.AppliedGuildTags;
+            pkt.Renowns = view.Renowns;
             await SendStreamAsync(connection, pkt).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)

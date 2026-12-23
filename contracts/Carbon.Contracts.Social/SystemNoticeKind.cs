@@ -166,4 +166,10 @@ public enum SystemNoticeKind : byte
 
     /// <summary>The guild cannot be disbanded or emptied while its vault holds items (ADR-085 D7). Args: none.</summary>
     GuildVaultNotEmpty = 52,
+
+    /// <summary>Another guild challenges the receiver's guild to a war; answer with Accept/Decline. Args: guild name.</summary>
+    GuildWarChallenge = 71,
+
+    /// <summary>A guild war was accepted; Accept signs the receiver up. Args: the other guild's name.</summary>
+    GuildWarSignUp = 72,
 }

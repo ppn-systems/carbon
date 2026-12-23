@@ -357,6 +357,27 @@ public sealed class SqliteSchemaMigrator : ISchemaMigrator
             """,
             ct).ConfigureAwait(false);
 
+        // ADR-097: guild renown and the fought wars, for the daily limits.
+        await ApplyDdlMigrationAsync(
+            conn,
+            tx,
+            "0038_guild_war",
+            """
+            ALTER TABLE guilds ADD COLUMN renown INTEGER NOT NULL DEFAULT 0;
+            CREATE TABLE IF NOT EXISTS guild_war_results (
+                war_id          TEXT NOT NULL PRIMARY KEY,
+                first_guild_id  TEXT NOT NULL,
+                second_guild_id TEXT NOT NULL,
+                ended_at_ms     INTEGER NOT NULL,
+                first_score     INTEGER NOT NULL,
+                second_score    INTEGER NOT NULL,
+                first_renown    INTEGER NOT NULL,
+                second_renown   INTEGER NOT NULL
+            );
+            CREATE INDEX IF NOT EXISTS ix_guild_war_results_ended ON guild_war_results (ended_at_ms);
+            """,
+            ct).ConfigureAwait(false);
+
         await tx.CommitAsync(ct).ConfigureAwait(false);
     }
 

@@ -170,6 +170,8 @@ public static class Program
         social.LoadGuilds(await stores.Social.LoadGuildsAsync().ConfigureAwait(false));
         social.LoadGuildApplications(await stores.Social.LoadGuildApplicationsAsync().ConfigureAwait(false));
 
+        await world.AttachGuildWarAsync(social, stores.GuildWar, logger).ConfigureAwait(false);
+
         world.Notices = chat;
         chat.GuildChannel = social;
         world.Presence = new PlayerPresenceFanout(chat, social);

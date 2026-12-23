@@ -39,9 +39,9 @@ public sealed partial class AuthoritativeWorld
                     continue;
                 }
 
-                if (state.Duel is { } fighter)
+                if (state.Bout is { } fighter)
                 {
-                    this.SettleDuelPulseLocked(state, fighter, in pulse);
+                    this.SettleBoutPulseLocked(state, fighter, in pulse);
                     state.IsStatsDirty = true;
                     continue;
                 }

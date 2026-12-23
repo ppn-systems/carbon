@@ -66,7 +66,7 @@ internal static class HostStartupBindings
 
         if (social is not null)
         {
-            builder = builder.MapHandlers(() => new SocialHandlers(social, transportRegistry));
+            builder = builder.MapHandlers(() => new SocialHandlers(social, transportRegistry, world as IWorldGuildWarService));
         }
 
         if (commandDispatcher is not null && roleTracker is not null && commandRoster is not null)

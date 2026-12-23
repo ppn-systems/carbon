@@ -43,4 +43,7 @@ public enum ChatCommandKind : byte
 
     /// <summary>Challenge a nearby player to a duel (<c>/duel</c>, ADR-084).</summary>
     Duel = 12,
+
+    /// <summary>Challenge another guild to a war (<c>/war TAG</c>, ADR-097).</summary>
+    GuildWar = 13,
 }

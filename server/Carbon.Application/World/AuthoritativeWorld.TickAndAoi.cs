@@ -88,6 +88,8 @@ public sealed partial class AuthoritativeWorld
             _playerTrade.TickLocked();
             _duels.DrainLocked();
             _duels.TickLocked();
+            _war?.DrainLocked();
+            _war?.TickLocked();
             this.DrainNearbyLookupsLocked();
             this.DrainFeeChargesLocked();
             if (!_pendingAdminActions.IsEmpty)
@@ -254,7 +256,7 @@ public sealed partial class AuthoritativeWorld
                 }
 
                 // Auto-collect nearby stackable/bag ground loot within 32px after brief drop grace period.
-                if (!observer.IsDead && observer.Duel is null)
+                if (!observer.IsDead && observer.Bout is null)
                 {
                     _lootPickup.CollectNearbyGroundLoot(observer, obsPos);
                 }
@@ -301,7 +303,8 @@ public sealed partial class AuthoritativeWorld
     private void PreparePlayerForTickLocked(PlayerState state, float dt)
     {
         float statusMoveScale = _statusEffects.GetMoveScale(state.Entity);
-        bool movementLocked = statusMoveScale <= 0f;
+        // ADR-097: a downed or waiting guild war fighter stands still.
+        bool movementLocked = statusMoveScale <= 0f || state.Bout is { IsImmobile: true };
 
         bool inputMoving = false;
         bool wantsSprint = false;
@@ -406,7 +409,7 @@ public sealed partial class AuthoritativeWorld
 
         if (state.PendingPickupLootId != 0UL)
         {
-            if (state.Duel is null)
+            if (state.Bout is null)
             {
                 _ = _lootPickup.TryPickup(state, state.PendingPickupLootId, 84f * 84f);
             }
@@ -595,6 +598,7 @@ public sealed partial class AuthoritativeWorld
         _outbound.Dispatch(_outboundSink);
         this.MirrorTradeRequestsInChat();
         this.MirrorDuelInvitesInChat();
+        this.DispatchGuildWar();
         this.DispatchLevelChanges();
         this.DispatchHomeRecalls();
         _lifecycleEvents.DrainAndDispatch(this.LifecycleObserver);

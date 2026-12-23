@@ -223,6 +223,13 @@ internal sealed class OutboundTickBuffer
             sink.SendDuelStatus(duel.ConnectionId, in snapshot);
         }
 
+        for (int i = 0; i < batch.GuildWarStatuses.Count; i++)
+        {
+            OutboundGuildWarStatus war = batch.GuildWarStatuses[i];
+            GuildWarStatusSnapshot snapshot = war.Status;
+            sink.SendGuildWarStatus(war.ConnectionId, in snapshot);
+        }
+
         for (int i = 0; i < batch.PlayerTradeInvites.Count; i++)
         {
             OutboundPlayerTradeInvite invite = batch.PlayerTradeInvites[i];

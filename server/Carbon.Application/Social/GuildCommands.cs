@@ -79,7 +79,7 @@ internal sealed class GuildCommands
             for (int i = 0; i < guilds.Count; i++)
             {
                 GuildRecord record = guilds[i];
-                Guild guild = new(record.GuildId, record.Name, record.Tag, record.CreatedUtc, record.Notice);
+                Guild guild = new(record.GuildId, record.Name, record.Tag, record.CreatedUtc, record.Notice) { Renown = record.Renown };
                 for (int m = 0; m < record.Members.Count; m++)
                 {
                     GuildMemberRecord member = record.Members[m];

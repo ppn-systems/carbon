@@ -41,6 +41,9 @@ public static class SocialOpCode
     /// <summary>The player opens the guild vault, deposits, withdraws or donates gold (ADR-085).</summary>
     public const ushort GuildVaultCommand = 0x5008;
 
+    /// <summary>Challenge, answer, sign up for or leave a guild war (ADR-097).</summary>
+    public const ushort GuildWarCommand = 0x5009;
+
     // ── S2C: Server → Client (0x5010–0x501F) ────────────────────────────────
 
     /// <summary>One chat line delivered to a recipient.</summary>
@@ -84,4 +87,7 @@ public static class SocialOpCode
 
     /// <summary>The newest lines of the guild vault log (ADR-085).</summary>
     public const ushort GuildVaultLog = 0x501D;
+
+    /// <summary>The receiver's view of its guild war (ADR-097).</summary>
+    public const ushort GuildWarStatus = 0x501E;
 }

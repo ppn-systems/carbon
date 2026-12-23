@@ -118,7 +118,7 @@ internal sealed class CombatService
         damagedCount = 0;
 
         // ADR-084 D8: a fighter's strikes, projectiles in flight included, hit nobody but the opponent.
-        if (attacker.Duel is not null)
+        if (attacker.Bout is not null)
         {
             return false;
         }

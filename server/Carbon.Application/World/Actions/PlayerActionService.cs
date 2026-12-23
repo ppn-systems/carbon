@@ -2,6 +2,7 @@
 
 using System;
 using System.Numerics;
+using Carbon.Application.World.Bouts;
 using Carbon.Application.World.Combat;
 using Carbon.Application.World.Inventory;
 using Carbon.Application.World.Needs;
@@ -159,7 +160,7 @@ internal sealed class PlayerActionService
         }
 
         // ADR-084: nothing acts before the countdown ends.
-        if (state.Duel is { } countdown && countdown.Duel.Phase != DuelPhase.Fighting)
+        if (state.Bout is { IsFighting: false })
         {
             return;
         }
@@ -193,7 +194,7 @@ internal sealed class PlayerActionService
         }
 
         // ADR-084 D7: no consumables in a duel; one in hand does nothing.
-        if (state.Duel is not null && (_needs.TryGetFoodCode(activeSlot.ItemId, out _) ||
+        if (state.Bout is not null && (_needs.TryGetFoodCode(activeSlot.ItemId, out _) ||
             (this.Rules.Items.TryGet(activeSlot.ItemId, out ItemArchetype? held) && held.Category is ItemCategory.Consumable or ItemCategory.Placeable)))
         {
             return;
@@ -235,12 +236,13 @@ internal sealed class PlayerActionService
                 ? weaponDef
                 : null;
 
-        int hitCount = rangedDef is null ? this.FindMeleeTargets(state, in activeSlot, attackerPos, aimDir) : 0;
+        float meleeReach = 0f;
+        int hitCount = rangedDef is null ? this.FindMeleeTargets(state, in activeSlot, attackerPos, aimDir, out meleeReach) : 0;
 
         // ADR-033 amendment: a melee, tool or bare-hand swing pays only when it reaches a target (a monster, or a prop or
         // structure in reach). A whiff is free but still starts the cooldown. A shot pays on release: the shot is spent.
         // A paid swing the player cannot afford is refused: no cooldown, no damage, no wear.
-        bool connects = rangedDef is not null || hitCount > 0 || (state.Duel is null && _props.HasStrikeTarget(state, attackerPos, aimDir));
+        bool connects = rangedDef is not null || hitCount > 0 || (state.Bout is null && _props.HasStrikeTarget(state, attackerPos, aimDir));
         if (connects && !_stamina.TrySpend(state, _stamina.GetSwingCost(state, this.Rules, in activeSlot)))
         {
             return;
@@ -270,7 +272,7 @@ internal sealed class PlayerActionService
             // ADR-052 long reach: a faster shot over the same flight time also carries further.
             float projSpeed = baseProjSpeed * (1f + state.Enchants.Fraction(EnchantEffect.ProjectileSpeedPercent));
 
-            if (state.Duel is null && rangedEval.DurabilityLoss > 0f && this.WearActiveTool(state, in activeSlot, rangedEval.DurabilityLoss, out ItemSlot degradedRanged))
+            if (state.Bout is null && rangedEval.DurabilityLoss > 0f && this.WearActiveTool(state, in activeSlot, rangedEval.DurabilityLoss, out ItemSlot degradedRanged))
             {
                 _outbound.Pending.SlotChanges.Add(new OutboundSlotChange(
                     state.Session.ConnectionId,
@@ -292,14 +294,14 @@ internal sealed class PlayerActionService
                 rangedCrit,
                 lifeTicks,
                 isWeaponShot: true,
-                duelId: state.Duel?.Duel.Id ?? 0U,
+                boutId: state.Bout?.BoutId ?? 0U,
                 damageKind: rangedMastery.UsesSpellPower ? DamageKind.Magical : DamageKind.Physical);
             return;
         }
 
         if (hitCount == 0)
         {
-            if (state.Duel is not null)
+            if (state.Bout is not null)
             {
                 return;
             }
@@ -314,10 +316,10 @@ internal sealed class PlayerActionService
             (this.RollCritical(state) || (meleeMastery.BonusCritChance > 0f && this.RollBonusCritical(state, meleeMastery.BonusCritChance)));
         float finalDamage = CombatRoll.ApplyCritical(combatEval.Damage * state.Stats.AttackMultiplier * meleeMastery.DamageMultiplier, isCrit, state.Stats.CritDamage);
 
-        if (state.Duel is not null)
+        if (state.Bout is not null)
         {
             // No wear in a duel.
-            _ = _host.StrikeOpponent(state, attackerPos, aimDir, finalDamage, isCrit, 135f, weaponStrike: true, DamageKind.Physical);
+            _ = this.StrikeOpponentsInArc(state, attackerPos, aimDir, meleeReach, 1.05f, finalDamage, isCrit, 135f, weaponStrike: true, DamageKind.Physical);
             return;
         }
 
@@ -338,17 +340,19 @@ internal sealed class PlayerActionService
         _needs.ScaleAttackCooldown(state.Entity, GetAttackCooldownTicks(_tickRate, state.Stats.AttackSpeedMultiplier));
 
     /// <summary>Fills <c>_hitScratch</c> with the monsters a melee swing reaches; returns how many.</summary>
-    private int FindMeleeTargets(PlayerState state, in ItemSlot activeSlot, Vector2 attackerPos, Vector2 aimDir)
+    private int FindMeleeTargets(PlayerState state, in ItemSlot activeSlot, Vector2 attackerPos, Vector2 aimDir, out float meleeReach)
     {
+        meleeReach = 0f;
         float meleeRange = MeleeStrikeRangePx;
         if (!activeSlot.IsEmpty && this.Rules.Items.TryGet(activeSlot.ItemId, out ItemArchetype? meleeDef) && (meleeDef.Capabilities & ToolCapabilities.MeleeWeapon) != 0)
         {
             meleeRange = Math.Clamp(meleeDef.AttackRange, MeleeStrikeRangePx, 96f);
         }
 
-        if (state.Duel is { } duel)
+        if (state.Bout is not null)
         {
-            return this.IsOpponentInArc(state, duel.Opponent.Entity, attackerPos, aimDir, meleeRange, 1.05f) ? 1 : 0;
+            meleeReach = meleeRange;
+            return this.CollectOpponentsInArc(state, attackerPos, aimDir, meleeRange, 1.05f);
         }
 
         HitboxQuery.QueryArc(
@@ -376,23 +380,71 @@ internal sealed class PlayerActionService
         return hitCount;
     }
 
-    // The arc test of a swing against the only target a fighter has; the explicit click counts in reach, as on monsters.
-    private bool IsOpponentInArc(PlayerState state, Entity opponent, Vector2 origin, Vector2 aimDir, float radius, float halfAngle)
+    /// <summary>Gets how many players of the other side a fighter's swing reaches.</summary>
+    private int CollectOpponentsInArc(PlayerState state, Vector2 origin, Vector2 aimDir, float radius, float halfAngle)
     {
-        HitboxQuery.QueryArc(_simulation, origin, aimDir, radius, halfAngle, _hitScratch, out int count, _playerLayer, state.Entity);
-        for (int i = 0; i < count; i++)
+        BoutFighter bout = state.Bout!;
+        HitboxQuery.QueryArc(_simulation, origin, aimDir, radius, halfAngle, _damagedScratch, out int count, _playerLayer, state.Entity);
+        int reached = 0;
+        for (int i = 0; i < bout.OpponentCount; i++)
         {
-            if (_hitScratch[i] == opponent)
+            reached += this.IsReached(state, bout.OpponentAt(i), origin, radius, _damagedScratch.AsSpan(0, count)) ? 1 : 0;
+        }
+
+        return reached;
+    }
+
+    /// <summary>Strikes every player of the other side in the arc; writes those hurt into <c>_hitScratch</c> and returns how many.</summary>
+    private int StrikeOpponentsInArc(
+        PlayerState state,
+        Vector2 origin,
+        Vector2 aimDir,
+        float radius,
+        float halfAngle,
+        float damage,
+        bool isCritical,
+        float knockbackSpeed,
+        bool weaponStrike,
+        DamageKind kind)
+    {
+        BoutFighter bout = state.Bout!;
+        HitboxQuery.QueryArc(_simulation, origin, aimDir, radius, halfAngle, _damagedScratch, out int count, _playerLayer, state.Entity);
+        int struck = 0;
+        for (int i = 0; ReferenceEquals(state.Bout, bout) && i < bout.OpponentCount; i++)
+        {
+            PlayerState opponent = bout.OpponentAt(i);
+            Entity entity = opponent.Entity;
+            if (this.IsReached(state, opponent, origin, radius, _damagedScratch.AsSpan(0, count)) &&
+                _host.StrikeOpponent(state, opponent, origin, aimDir, damage, isCritical, knockbackSpeed, weaponStrike, kind))
             {
-                _hitScratch[0] = opponent;
+                _hitScratch[struck++] = entity;
+            }
+        }
+
+        return struck;
+    }
+
+    // The arc test of a swing; the explicit click counts in reach, as on monsters.
+    private bool IsReached(PlayerState state, PlayerState opponent, Vector2 origin, float radius, ReadOnlySpan<Entity> inArc)
+    {
+        if (opponent.Bout is not { IsFighting: true })
+        {
+            return false;
+        }
+
+        Entity target = opponent.Entity;
+        for (int i = 0; i < inArc.Length; i++)
+        {
+            if (inArc[i] == target)
+            {
                 return true;
             }
         }
 
         return state.PendingAttackTargetId != 0UL &&
-            _simulation.TryGetEntityByNetworkId(state.PendingAttackTargetId, out Entity clicked) && clicked == opponent &&
-            _simulation.Entities.HasTransform(opponent) &&
-            Vector2.DistanceSquared(origin, _simulation.Entities.GetTransform(opponent).Position) <= radius * radius;
+            _simulation.TryGetEntityByNetworkId(state.PendingAttackTargetId, out Entity clicked) && clicked == target &&
+            _simulation.Entities.HasTransform(target) &&
+            Vector2.DistanceSquared(origin, _simulation.Entities.GetTransform(target).Position) <= radius * radius;
     }
 
     /// <summary>
@@ -654,7 +706,7 @@ internal sealed class PlayerActionService
 
     private void UseSkill(PlayerState state, ushort skillId)
     {
-        if (state.Duel is { } countdown && countdown.Duel.Phase != DuelPhase.Fighting)
+        if (state.Bout is { IsFighting: false })
         {
             return;
         }
@@ -785,7 +837,7 @@ internal sealed class PlayerActionService
                     skillDef.ProcEffectKey,
                     volleyProcChance,
                     spec.ProcLevel,
-                    duelId: state.Duel?.Duel.Id ?? 0U,
+                    boutId: state.Bout?.BoutId ?? 0U,
                     damageKind: skillDef.ScalingMode == SkillScalingMode.ArcaneSpell ? DamageKind.Magical : DamageKind.Physical);
             }
 
@@ -796,18 +848,18 @@ internal sealed class PlayerActionService
         float hitAngle = skillDef.EffectKind is SkillEffectKind.GroundNova or SkillEffectKind.DashStrike
             ? MathF.PI
             : spec.HalfAngleRad;
-        if (state.Duel is { } duel)
+        if (state.Bout is not null)
         {
-            Entity opponent = duel.Opponent.Entity;
-            if (this.IsOpponentInArc(state, opponent, castCenter, aimDir, spec.Radius, hitAngle))
+            if (this.CollectOpponentsInArc(state, castCenter, aimDir, spec.Radius, hitAngle) > 0)
             {
                 bool duelCrit = this.RollCritical(state, skillBonusCrit);
                 DamageKind kind = skillDef.ScalingMode == SkillScalingMode.ArcaneSpell ? DamageKind.Magical : DamageKind.Physical;
-                if (_host.StrikeOpponent(state, castCenter, aimDir, CombatRoll.ApplyCritical(skillDamage, duelCrit, state.Stats.CritDamage), duelCrit, skillDef.KnockbackSpeed, weaponStrike: false, kind) &&
-                    state.Duel is not null)
+                int struck = this.StrikeOpponentsInArc(
+                    state, castCenter, aimDir, spec.Radius, hitAngle,
+                    CombatRoll.ApplyCritical(skillDamage, duelCrit, state.Stats.CritDamage), duelCrit, skillDef.KnockbackSpeed, weaponStrike: false, kind);
+                if (struck > 0 && state.Bout is not null)
                 {
-                    _hitScratch[0] = opponent;
-                    _host.ApplySkillProcToMonsters(state, skillDef, in spec, _hitScratch.AsSpan(0, 1));
+                    _host.ApplySkillProcToMonsters(state, skillDef, in spec, _hitScratch.AsSpan(0, struck));
                 }
             }
 

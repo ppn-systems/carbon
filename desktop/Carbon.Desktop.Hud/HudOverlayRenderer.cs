@@ -20,6 +20,7 @@ using Carbon.Desktop.Hud.Crafting;
 using Carbon.Desktop.Hud.Inventory;
 using Carbon.Desktop.Hud.Minimap;
 using Carbon.Desktop.Hud.Duels;
+using Carbon.Desktop.Hud.GuildWars;
 using Carbon.Desktop.Hud.PlayerTrade;
 using Carbon.Desktop.Hud.Repair;
 using Carbon.Desktop.Hud.Social;
@@ -346,8 +347,9 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
     /// <param name="diamonds">The player's diamond balance (for the World fee).</param>
     /// <param name="social">Friends and guilds, for <c>/friend</c>, <c>/gcreate</c> and the other social commands (ADR-060).</param>
     /// <param name="duel">Challenges the named player, for <c>/duel</c> (ADR-084).</param>
-    public void SubmitChat(IChatSession session, long diamonds, ISocialSession? social = null, Action<string>? duel = null) =>
-        _chat.Submit(session, diamonds, social, duel);
+    /// <param name="war">Challenges the guild with the tag, for <c>/war</c> (ADR-097).</param>
+    public void SubmitChat(IChatSession session, long diamonds, ISocialSession? social = null, Action<string>? duel = null, Action<string>? war = null) =>
+        _chat.Submit(session, diamonds, social, duel, war);
 
     /// <summary>Processes Up/Down history &amp; autocomplete selection plus Tab completion while typing (ADR-065).</summary>
     public void HandleChatTypingKeys(IChatSession session, bool upPressed, bool downPressed, bool tabPressed, bool shiftHeld) =>
@@ -663,6 +665,13 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
                 }
 
                 break;
+            case HudElement.GuildWar:
+                if (!_state.IsSingleplayer && _state.GuildWar is { } warSkin)
+                {
+                    GuildWarWidget.DrawSkin(spriteBatch, _resources.UiSkin, f.ViewportWidth, warSkin, f.BackgroundMouse);
+                }
+
+                break;
             case HudElement.DuelNotice:
                 if (!_state.IsSingleplayer && _state.Duel is { } duelSkin)
                 {
@@ -766,6 +775,13 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
                 }
 
                 break;
+            case HudElement.GuildWar:
+                if (!_state.IsSingleplayer && _state.GuildWar is { } warGeometry)
+                {
+                    GuildWarWidget.DrawGeometry(_resources.GeometryBatch, f.ViewportWidth, warGeometry);
+                }
+
+                break;
             case HudElement.DuelNotice:
                 if (!_state.IsSingleplayer && _state.Duel is { } duelGeometry)
                 {
@@ -858,6 +874,13 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
                 if (!_state.IsSingleplayer)
                 {
                     PlayerTargetWidget.DrawText(spriteBatch, _resources.UiSkin, f.Fonts.Ui, _playerTargets.AsSpan(0, _playerTargetCount), f.BackgroundMouse, _state.PlayerTargetActions, f.World.Progression?.Current, this.Settings.ShowRealmTitles);
+                }
+
+                break;
+            case HudElement.GuildWar:
+                if (!_state.IsSingleplayer && _state.GuildWar is { } warText)
+                {
+                    GuildWarWidget.DrawText(spriteBatch, f.Fonts.Ui, f.ViewportWidth, f.ViewportHeight, warText, _state.FrameTime);
                 }
 
                 break;

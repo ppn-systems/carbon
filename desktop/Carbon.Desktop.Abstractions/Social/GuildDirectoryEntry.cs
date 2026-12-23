@@ -14,6 +14,7 @@ namespace Carbon.Desktop.Abstractions.Social;
 /// <param name="AveragePower">Average member power.</param>
 /// <param name="CreatedUnixSeconds">Unix timestamp in seconds when founded.</param>
 /// <param name="Notice">Guild notice / MOTD text.</param>
+/// <param name="Renown">Renown won in guild wars (ADR-097).</param>
 public readonly record struct GuildDirectoryEntry(
     ushort Rank,
     string Name,
@@ -25,4 +26,5 @@ public readonly record struct GuildDirectoryEntry(
     ulong TotalPowers,
     ulong AveragePower,
     long CreatedUnixSeconds,
-    string Notice);
+    string Notice,
+    uint Renown = 0U);

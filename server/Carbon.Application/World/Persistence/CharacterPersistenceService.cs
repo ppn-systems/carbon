@@ -187,18 +187,17 @@ internal sealed class CharacterPersistenceService
 
         NeedsComponent needs = _needs.GetForPersistence(state.Entity);
         DateTimeOffset now = _time.GetUtcNow();
-        return state.SourceCharacter with
+        CharacterRecord record = state.SourceCharacter with
         {
             Power = state.Power,
             Potential = state.Potential,
             PositionX = pos.X,
             PositionY = pos.Y,
-            // ADR-084 D5: a duel's state is never saved, only the values from before it.
-            CurrentHealth = state.Duel?.Health ?? health.Current,
+            CurrentHealth = health.Current,
             MaxHealth = health.Max,
-            CurrentMana = state.Duel?.Mana ?? state.CurrentMana,
+            CurrentMana = state.CurrentMana,
             MaxMana = state.Stats.MaxMana,
-            CurrentStamina = state.Duel?.Stamina ?? state.CurrentStamina,
+            CurrentStamina = state.CurrentStamina,
             MaxStamina = state.Stats.MaxStamina,
             SelectedHotbarSlot = state.Session.SelectedHotbarSlot,
             InventoryBlob = blob,
@@ -213,9 +212,12 @@ internal sealed class CharacterPersistenceService
             NeedsMalnutrition = needs.Malnutrition,
             NeedsPoisonSeconds = needs.PoisonRemainingSeconds,
             NeedsRest = needs.Rest,
-            StatusEffects = state.Duel is { } fighter ? _statusEffects.Serialize(fighter.Effects) : _statusEffects.Serialize(state.Entity),
+            StatusEffects = _statusEffects.Serialize(state.Entity),
             LastOnlineUtcMs = now.ToUnixTimeMilliseconds(),
         };
+
+        // ADR-084 D5, ADR-097 D5: a bout's state is never saved, only the values from before it.
+        return state.Bout is { } bout ? bout.ApplyHeld(record, _statusEffects) : record;
     }
 
     /// <summary>

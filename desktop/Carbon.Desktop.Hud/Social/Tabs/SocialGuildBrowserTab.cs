@@ -28,6 +28,7 @@ internal sealed class SocialGuildBrowserTab
 
     private readonly CachedText _pageInfoText = new();
     private readonly CachedText _detailRankText = new();
+    private readonly CachedText _detailRenownText = new();
     private readonly CachedLabel<(int Rank, int Version)>[] _rowRankLabels = CachedLabel<(int Rank, int Version)>.Rows(CachedRowCapacity);
     private readonly CachedLabel<(string Tag, string Name)>[] _rowTitles = CachedLabel<(string Tag, string Name)>.Rows(CachedRowCapacity);
     private readonly CachedLabel<(string Leader, ulong Power, byte Online, int Version)>[] _rowSubs = CachedLabel<(string Leader, ulong Power, byte Online, int Version)>.Rows(CachedRowCapacity);
@@ -635,6 +636,9 @@ internal sealed class SocialGuildBrowserTab
         spriteBatch.DrawOutlinedString(cap, statsText.AsSpan(), new Vector2(dx, MathF.Floor(rightPane.Y + 62f)), in statsWrap, UiPalette.TextPrimary, UiPalette.TextOutline, 1, 1f);
 
         NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, cap, GameText.Get("social.guild.notice_title").AsSpan(), new Vector2(dx, MathF.Floor(rightPane.Y + 132f)), dw, UiPalette.TextWarm, UiPalette.TextOutline, 1f);
+        string renownText = _detailRenownText.Format("social.directory.renown", new TextArg("renown", selected.Renown));
+        float renownW = cap.MeasureString(renownText.AsSpan(), default, 1f).Width;
+        spriteBatch.DrawOutlinedString(cap, renownText, new Vector2(MathF.Floor(dx + dw - renownW), MathF.Floor(rightPane.Y + 132f)), UiPalette.TextWarm, UiPalette.TextOutline, 1, 1f);
         string noticeText = selected.Notice.Length > 0 ? selected.Notice : GameText.Get("social.guild.notice_empty");
         TextLayoutOptions noticeWrap = new(dw, wordWrap: true);
         spriteBatch.DrawOutlinedString(cap, noticeText.AsSpan(), new Vector2(dx, MathF.Floor(rightPane.Y + 152f)), in noticeWrap, selected.Notice.Length > 0 ? UiPalette.TextPrimary : UiPalette.TextMuted, UiPalette.TextOutline, 1, 1f);

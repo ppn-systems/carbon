@@ -21,6 +21,7 @@ namespace Carbon.Abstractions.Social;
 /// <param name="CreatedUnixSeconds">Founded Unix timestamp in seconds per guild.</param>
 /// <param name="Notices">Notice / MOTD per guild.</param>
 /// <param name="AppliedGuildTags">Tags of guilds the requester currently has a pending application for.</param>
+/// <param name="Renowns">Renown from guild wars per guild (ADR-097).</param>
 public sealed record GuildDirectoryView(
     ushort Page,
     ushort TotalGuilds,
@@ -37,4 +38,5 @@ public sealed record GuildDirectoryView(
     ulong[] AveragePowers,
     long[] CreatedUnixSeconds,
     string[] Notices,
-    string[] AppliedGuildTags);
+    string[] AppliedGuildTags,
+    uint[] Renowns);

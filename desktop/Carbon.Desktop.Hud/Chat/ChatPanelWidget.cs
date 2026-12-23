@@ -161,7 +161,8 @@ internal sealed class ChatPanelWidget
     /// <param name="diamonds">The player's diamond balance (a World line they cannot pay stays in the input and flashes the fee).</param>
     /// <param name="social">Friends and guilds, for <c>/friend</c>, <c>/gcreate</c> and the other social commands (ADR-060).</param>
     /// <param name="duel">Challenges the named player, for <c>/duel</c> (ADR-084).</param>
-    internal void Submit(IChatSession session, long diamonds = long.MaxValue, ISocialSession? social = null, Action<string>? duel = null)
+    /// <param name="war">Challenges the guild with the tag, for <c>/war</c> (ADR-097).</param>
+    internal void Submit(IChatSession session, long diamonds = long.MaxValue, ISocialSession? social = null, Action<string>? duel = null, Action<string>? war = null)
     {
         ArgumentNullException.ThrowIfNull(session);
         string typed = _state.TakeInput();
@@ -209,6 +210,9 @@ internal sealed class ChatPanelWidget
                 break;
             case ChatCommandKind.Duel:
                 duel?.Invoke(command.TargetName);
+                break;
+            case ChatCommandKind.GuildWar:
+                war?.Invoke(command.TargetName);
                 break;
             case ChatCommandKind.Invalid:
                 _state.Add(new ChatLine { Channel = ChatChannel.System, NoticeKind = SystemNoticeKind.MessageRejected });

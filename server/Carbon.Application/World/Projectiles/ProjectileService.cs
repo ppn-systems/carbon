@@ -71,7 +71,7 @@ internal sealed class ProjectileService
         float procChance = 0f,
         byte procLevel = 1,
         bool isWeaponShot = false,
-        uint duelId = 0U,
+        uint boutId = 0U,
         Carbon.Progression.Characters.DamageKind damageKind = Carbon.Progression.Characters.DamageKind.Physical)
     {
         ulong netId = _allocateNetworkId();
@@ -93,7 +93,7 @@ internal sealed class ProjectileService
             procChance,
             procLevel,
             isWeaponShot,
-            duelId,
+            boutId,
             damageKind);
         return proj;
     }
