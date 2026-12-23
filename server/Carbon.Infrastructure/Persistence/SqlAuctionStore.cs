@@ -160,8 +160,8 @@ public abstract class SqlAuctionStore : SqlCommitStore, IAuctionStore
         this.ClaimRowsAsync(ClaimsSql, ct, ("@character", this.IdValue(characterId)), ("@limit", limit));
 
     /// <inheritdoc/>
-    public async Task<bool> IsCommittedAsync(Guid operationId, CancellationToken ct = default) =>
-        await this.ScalarAsync(CommittedSql, ct, ("@op", this.IdValue(operationId))).ConfigureAwait(false) > 0L;
+    public Task<bool> IsCommittedAsync(Guid operationId, CancellationToken ct = default) =>
+        this.IsOperationCommittedAsync(CommittedSql, operationId, ct);
 
     /// <inheritdoc/>
     public async Task<AuctionResultCode> CommitAsync(AuctionCommit commit, CancellationToken ct = default)
@@ -175,6 +175,7 @@ public abstract class SqlAuctionStore : SqlCommitStore, IAuctionStore
         await using ConfiguredAsyncDisposable txScope = tx.ConfigureAwait(false);
 
         // Leaving without CommitAsync rolls everything back.
+        await this.LockOperationAsync(conn, tx, commit.OperationId, ct).ConfigureAwait(false);
         switch (commit.Kind)
         {
             case AuctionRequestKind.Create:
