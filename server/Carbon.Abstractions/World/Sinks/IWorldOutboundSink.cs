@@ -20,6 +20,7 @@ public interface IWorldOutboundSink :
     IFurnaceOutboundSink,
     IChestOutboundSink,
     IPlayerTradeOutboundSink,
+    IDuelOutboundSink,
     IChatOutboundSink,
     ICommandOutboundSink,
     IWorldEnvironmentSink,

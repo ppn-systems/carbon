@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Common;
 
 namespace Carbon.Desktop.Hud.Trade;
@@ -94,7 +95,7 @@ internal readonly record struct TradeModalLayout(
         return Math.Clamp(scrollOffset, 0, maxScroll);
     }
 
-    internal static RectangleF CloseRect(float ox, float oy) => new(ox + PanelW - 34f, oy + 10f, 24f, 24f);
+    internal static RectangleF CloseRect(float ox, float oy) => UiWindowFrame.CloseRect(new RectangleF(ox, oy, PanelW, PanelH));
 
     internal static RectangleF LineRect(RectangleF card, int index) => new(card.X + 8f, card.Y + 26f + (index * LineStep), card.Width - 16f, LineH);
 

@@ -375,6 +375,20 @@ public sealed class StatusEffectBuffer : IReusableAttachment
         return removed;
     }
 
+    /// <summary>Replaces every effect with <paramref name="effects"/>, taken earlier from <see cref="ActiveEffects"/>.</summary>
+    /// <param name="effects">The effects to put back.</param>
+    public void Restore(ReadOnlySpan<ActiveStatusEffect> effects)
+    {
+        if (effects.Length > _effects.Length)
+        {
+            Array.Resize(ref _effects, effects.Length);
+        }
+
+        effects.CopyTo(_effects);
+        _count = effects.Length;
+        this.Version++;
+    }
+
     /// <summary>
     /// Removes all active status effects.
     /// </summary>

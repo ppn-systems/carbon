@@ -56,7 +56,7 @@ public readonly record struct ChatCommand(ChatCommandKind Kind, ChatChannel Chan
             return SwitchOrSend(spec.Channel, rest);
         }
 
-        if (spec.Kind is ChatCommandKind.Block or ChatCommandKind.Unblock or ChatCommandKind.Friend or ChatCommandKind.Unfriend or ChatCommandKind.GuildInvite)
+        if (spec.Kind is ChatCommandKind.Block or ChatCommandKind.Unblock or ChatCommandKind.Friend or ChatCommandKind.Unfriend or ChatCommandKind.GuildInvite or ChatCommandKind.Duel)
         {
             return ParseSingleTarget(spec.Kind, channel, rest);
         }

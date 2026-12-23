@@ -112,6 +112,14 @@ public sealed class DesktopOptions
     public string? PlayerTradeAuto { get; init; }
 
     /// <summary>
+    /// Gets how the client drives a duel by itself for screenshots (ADR-084; <c>CARBON_DUEL</c>): <c>invite</c> challenges
+    /// the nearest player, <c>invited</c> waits with their challenge on screen, <c>accept</c> accepts it and waits for the
+    /// fight, <c>forfeit</c> accepts, fights a moment, gives up and waits for the result. Every step is a real request the
+    /// server checks. <see langword="null"/> when unset.
+    /// </summary>
+    public string? DuelAuto { get; init; }
+
+    /// <summary>
     /// Gets or sets the venue at which the scene opens the repair window once in the world (ADR-028;
     /// <c>CARBON_OPEN_REPAIR=blacksmith|station</c>; screenshot tool), or <see cref="RepairVenue.None"/>.
     /// </summary>
@@ -370,6 +378,7 @@ public sealed class DesktopOptions
             TradePreview = string.Equals(get("CARBON_TRADE_PREVIEW"), "basket", StringComparison.Ordinal),
             OpenFurnace = string.Equals(get("CARBON_OPEN_FURNACE"), "1", StringComparison.Ordinal),
             PlayerTradeAuto = get("CARBON_PLAYER_TRADE") is { Length: > 0 } playerTrade ? playerTrade.Trim().ToLowerInvariant() : null,
+            DuelAuto = get("CARBON_DUEL") is { Length: > 0 } duel ? duel.Trim().ToLowerInvariant() : null,
             OpenRepair = get("CARBON_OPEN_REPAIR") switch
             {
                 "blacksmith" => RepairVenue.Blacksmith,

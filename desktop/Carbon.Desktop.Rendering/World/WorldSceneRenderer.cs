@@ -446,6 +446,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
             DrawTargetTileHighlight(_geometryBatch, world, chunkWorld, tileSize, aim.TileX, aim.TileY);
         }
 
+        this.DrawDuelRing(); // on the ground, under everything that stands
         this.CollectActors(world, minX, maxX, minY, maxY, playerPos);
 
         _actors.DrawJumpDust(_geometryBatch);

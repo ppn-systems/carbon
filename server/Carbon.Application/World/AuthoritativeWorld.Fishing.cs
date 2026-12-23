@@ -47,7 +47,7 @@ public sealed partial class AuthoritativeWorld
             FishingTable? table = _economy?.Fishing;
             if (table is null ||
                 !_players.TryGetByConnection(connectionId, out PlayerState? state) ||
-                state.IsDead || _playerTrade.IsBagFrozen(connectionId) ||
+                state.IsDead || state.Duel is not null || _playerTrade.IsBagFrozen(connectionId) ||
                 !_simulation.Entities.HasTransform(state.Entity) || !_simulation.Entities.HasHealth(state.Entity))
             {
                 return OpStatus.Forbidden;
@@ -177,12 +177,12 @@ public sealed partial class AuthoritativeWorld
         }
     }
 
-    // ADR-083 D1: moving, changing the held item, being hit, dying or trading breaks the cast. Leaving the world drops the
+    // ADR-083 D1: moving, changing the held item, being hit, dying, trading or a duel (ADR-084) breaks the cast. Leaving the world drops the
     // whole player state, so it needs no check here.
     private bool IsCastBrokenLocked(PlayerState state)
     {
         ref FishingLine line = ref state.Fishing;
-        if (state.IsDead || _economy?.Fishing is null || _playerTrade.IsBagFrozen(state.Session.ConnectionId) ||
+        if (state.IsDead || state.Duel is not null || _economy?.Fishing is null || _playerTrade.IsBagFrozen(state.Session.ConnectionId) ||
             !_simulation.Entities.HasTransform(state.Entity) || !_simulation.Entities.HasHealth(state.Entity) ||
             state.Session.SelectedHotbarSlot != line.Slot)
         {

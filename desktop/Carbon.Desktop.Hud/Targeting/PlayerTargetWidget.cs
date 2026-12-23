@@ -38,7 +38,10 @@ internal static class PlayerTargetWidget
     private static readonly ColorRgba s_disabled = new(84, 94, 112, 255);
 
     /// <summary>The enabled icons when only trading is known: bit <c>i</c> is <see cref="Icons"/>[i].</summary>
-    public const int TradeOnly = 1;
+    public const int TradeOnly = 1 | (1 << DuelIcon);
+
+    /// <summary>The duel icon's index in <see cref="Icons"/>.</summary>
+    public const int DuelIcon = 4;
 
     /// <summary>Gets whether icon <paramref name="index"/> is enabled in <paramref name="enabledMask"/>.</summary>
     /// <param name="enabledMask">Bit <c>i</c> enables <see cref="Icons"/>[i].</param>
@@ -47,7 +50,7 @@ internal static class PlayerTargetWidget
     public static bool IsEnabled(int enabledMask, int index) => (enabledMask & (1 << index)) != 0;
 
     /// <summary>The icons of the frame, left to right.</summary>
-    public static ReadOnlySpan<PlayerTradeGlyph> Icons => [PlayerTradeGlyph.Trade, PlayerTradeGlyph.Whisper, PlayerTradeGlyph.Friend, PlayerTradeGlyph.Guild];
+    public static ReadOnlySpan<PlayerTradeGlyph> Icons => [PlayerTradeGlyph.Trade, PlayerTradeGlyph.Whisper, PlayerTradeGlyph.Friend, PlayerTradeGlyph.Guild, PlayerTradeGlyph.Duel];
 
     /// <summary>Gets the focused player's card.</summary>
     public static RectangleF CardRect() => new(X, Y, CardW, CardH);
@@ -184,7 +187,8 @@ internal static class PlayerTargetWidget
                 0 => "player_trade.icon.trade",
                 1 => "player_trade.icon.whisper",
                 2 => "player_trade.icon.friend",
-                _ => "player_trade.icon.guild",
+                3 => "player_trade.icon.guild",
+                _ => "duel.icon",
             });
             TextMeasureOutcome size = font.MeasureString(label, TextLayoutOptions.Default);
             RectangleF card = new(icon.X, icon.Bottom + 4f, MathF.Ceiling(size.Width * 0.85f) + 14f, MathF.Ceiling(size.Height * 0.85f) + 8f);
