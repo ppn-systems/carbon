@@ -1,0 +1,96 @@
+{
+  "schemaVersion": 1,
+  "itemId": 0,
+  "id": "status_unsaddled",
+  "displayName": "Unsaddled",
+  "tier": 1,
+  "categoryLabel": "Status",
+  "accentColor": "#F87171",
+  "gripX": 0.0,
+  "gripY": 0.0,
+  "restAngleDeg": 0.0,
+  "worldScale": 0.7,
+  "palette": {},
+  "shapes": [
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          -7,
+          0
+        ],
+        [
+          -4,
+          -4
+        ],
+        [
+          4,
+          -4
+        ],
+        [
+          7,
+          0
+        ],
+        [
+          4,
+          2
+        ],
+        [
+          -4,
+          2
+        ]
+      ],
+      "color": "#7F1D1D",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "line",
+      "bone": "root",
+      "facing": "any",
+      "x": -3,
+      "y": 2,
+      "x2": -3,
+      "y2": 7,
+      "thickness": 1.6,
+      "color": "#D9A066"
+    },
+    {
+      "kind": "ellipse",
+      "x": -3,
+      "y": 8,
+      "rx": 2.2,
+      "ry": 2.2,
+      "color": "#D9A066",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 0.8,
+      "bone": "root",
+      "facing": "any"
+    },
+    {
+      "kind": "line",
+      "bone": "root",
+      "facing": "any",
+      "x": 1,
+      "y": -7,
+      "x2": 7,
+      "y2": -9,
+      "thickness": 1.6,
+      "color": "#F87171"
+    },
+    {
+      "kind": "line",
+      "bone": "root",
+      "facing": "any",
+      "x": 2,
+      "y": -9,
+      "x2": 6,
+      "y2": -4,
+      "thickness": 1.6,
+      "color": "#F87171"
+    }
+  ],
+  "heldVisible": false
+}

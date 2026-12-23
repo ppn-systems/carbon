@@ -205,4 +205,7 @@ public enum SystemNoticeKind : byte
 
     /// <summary>A party request was refused (not leader, full, already in a party, blocked). Args: name, may be empty.</summary>
     PartyRefused = 84,
+
+    /// <summary>A hit threw the player off their mount (ADR-105 D4). Args: none.</summary>
+    Unsaddled = 93,
 }
