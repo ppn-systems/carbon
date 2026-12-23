@@ -9,13 +9,13 @@ using Carbon.Contracts.Social;
 namespace Carbon.Application.World.War;
 
 /// <summary>One guild war from challenge to the last fighter leaving (ADR-097). Only touched under the war world's lock.</summary>
-internal sealed class GuildWarMatch(uint id, int arena, GuildWarGuild challenger, GuildWarGuild challenged)
+internal sealed class GuildWarMatch(uint id, GuildWarGuild challenger, GuildWarGuild challenged)
 {
     /// <summary>Gets the war id (never 0).</summary>
     public uint Id { get; } = id;
 
-    /// <summary>Gets the battlefield.</summary>
-    public int Arena { get; } = arena;
+    /// <summary>Gets or sets the battlefield, taken when the challenge is accepted; -1 before that.</summary>
+    public int Arena { get; set; } = -1;
 
     /// <summary>Gets the sides: 0 the challenger, 1 the challenged guild.</summary>
     public GuildWarSide[] Sides { get; } = [new(challenger), new(challenged)];

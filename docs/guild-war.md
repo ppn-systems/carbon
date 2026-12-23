@@ -7,7 +7,7 @@ Two guilds fight a scheduled battle for renown, and nobody loses anything they o
 1. **Challenge**: a leader or officer types `/war <TAG>`. The other guild needs somebody online. Its leader and officers answer from the chat line within five minutes.
 2. **Sign-up**: five minutes. Members of both guilds sign up from the chat line or the war panel. A member must have been in the guild for 24 hours.
 3. **Deploy**: three to ten a side, and the bigger side at most one more than the other. Fighters are taken to the `warfield` world. A player is taken only from the hub, the overworld or a cave, and only while alive, with no open trade, no duel, no guild vault operation under way, and not inside a tower run or holding a base in a [base defence](base-defence.md).
-4. **Fight**: fifteen minutes on one of four arenas, so at most four wars run at once; a fifth is refused at the challenge.
+4. **Fight**: fifteen minutes on one of four arenas, so at most four wars run at once. An arena is taken when a challenge is accepted: unanswered challenges hold none, and accepting while all four are taken is refused and leaves the challenge open.
 5. **End**: the first guild to 600 points wins; at the time limit the higher score wins. A war whose guild is disbanded, or that nobody is left in, is cancelled and counts for nothing.
 
 ## Score

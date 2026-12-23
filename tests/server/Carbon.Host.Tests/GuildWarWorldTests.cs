@@ -12,10 +12,12 @@ using Carbon.Combat.War;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Items;
 using Carbon.Contracts.Social;
+using Carbon.Infrastructure.Persistence.Sqlite;
 using Carbon.Items.Containers;
 using Carbon.Maps.War;
 using Carbon.Testing;
 using FluentAssertions;
+using Microsoft.Data.Sqlite;
 using Xunit;
 using Xunit.Abstractions;
 
@@ -79,9 +81,63 @@ public sealed class GuildWarWorldTests(ITestOutputHelper output)
                 .Should().Be(GuildWarResult.None);
         }
 
-        (await f.CommandAsync(guilds[8][0], GuildWarAction.Challenge, f.TagOf(guilds[9][0])).ConfigureAwait(true)).Should().Be(GuildWarResult.NoArena);
-        f.Wars.Should().Be(4);
+        // Unanswered challenges hold no arena, so a fifth may be sent.
+        (await f.CommandAsync(guilds[8][0], GuildWarAction.Challenge, f.TagOf(guilds[9][0])).ConfigureAwait(true)).Should().Be(GuildWarResult.None);
+        for (int i = 0; i < 4; i++)
+        {
+            (await f.CommandAsync(guilds[(2 * i) + 1][0], GuildWarAction.Accept).ConfigureAwait(true)).Should().Be(GuildWarResult.None);
+        }
+
         guilds.Take(8).Where((_, i) => i % 2 == 0).Select(g => (int)f.Last(g[0]).Arena).Should().BeEquivalentTo([0, 1, 2, 3]);
+        (await f.CommandAsync(guilds[9][0], GuildWarAction.Accept).ConfigureAwait(true)).Should().Be(GuildWarResult.NoArena);
+        f.Last(guilds[8][0]).Phase.Should().Be(GuildWarPhase.Challenged, "the challenge stays open");
+    }
+
+    [Fact]
+    public async Task AChallengeRefusedForWantOfAnArena_IsAcceptedOnceOneIsFree()
+    {
+        using F f = await F.CreateAsync().ConfigureAwait(true);
+        List<ulong[]> guilds = [];
+        for (int i = 0; i < 10; i++)
+        {
+            guilds.Add(await f.GuildAsync($"G{i:00}", 1).ConfigureAwait(true));
+        }
+
+        for (int i = 0; i < 4; i++)
+        {
+            await f.CommandAsync(guilds[2 * i][0], GuildWarAction.Challenge, f.TagOf(guilds[(2 * i) + 1][0])).ConfigureAwait(true);
+            await f.CommandAsync(guilds[(2 * i) + 1][0], GuildWarAction.Accept).ConfigureAwait(true);
+        }
+
+        f.StepSeconds(60);
+        await f.CommandAsync(guilds[8][0], GuildWarAction.Challenge, f.TagOf(guilds[9][0])).ConfigureAwait(true);
+        (await f.CommandAsync(guilds[9][0], GuildWarAction.Accept).ConfigureAwait(true)).Should().Be(GuildWarResult.NoArena);
+
+        // The four end for want of fighters; the later challenge is still open.
+        f.StepSeconds(GuildWarRules.SignUpSeconds - 60 + GuildWarRules.ResultSeconds + 1);
+
+        (await f.CommandAsync(guilds[9][0], GuildWarAction.Accept).ConfigureAwait(true)).Should().Be(GuildWarResult.None);
+    }
+
+    [Fact]
+    public async Task ADatabaseThatAlreadyHoldsTheGemMigration_StillGetsTheGuildWarOne()
+    {
+        using F f = await F.CreateAsync().ConfigureAwait(true);
+        using (SqliteConnection connection = await f.Factory.OpenAsync().ConfigureAwait(true))
+        {
+            using SqliteCommand undo = connection.CreateCommand();
+            undo.CommandText = "DROP TABLE guild_war_results; ALTER TABLE guilds DROP COLUMN renown; DELETE FROM schema_migrations WHERE id = '0038_guild_war';";
+            await undo.ExecuteNonQueryAsync().ConfigureAwait(true);
+        }
+
+        await new SqliteSchemaMigrator(f.Factory).MigrateAsync().ConfigureAwait(true);
+
+        using SqliteConnection check = await f.Factory.OpenAsync().ConfigureAwait(true);
+        using SqliteCommand count = check.CreateCommand();
+        count.CommandText = "SELECT COUNT(*) FROM schema_migrations WHERE id IN ('0038_guild_war', '0039_gem_sockets');";
+        (await count.ExecuteScalarAsync().ConfigureAwait(true)).Should().Be(2L);
+        count.CommandText = "SELECT COUNT(*) FROM guild_war_results, (SELECT renown FROM guilds);";
+        (await count.ExecuteScalarAsync().ConfigureAwait(true)).Should().Be(0L);
     }
 
     [Fact]

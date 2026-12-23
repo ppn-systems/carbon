@@ -394,7 +394,7 @@ internal sealed partial class GuildWarService
                 enemy.Guild.Tag,
                 side == 1,
                 signedUp,
-                (byte)match.Arena,
+                (byte)Math.Max(0, match.Arena),
                 (byte)side,
                 (byte)(onField ? own.Count : own.SignedUp.Count),
                 (byte)(onField ? enemy.Count : enemy.SignedUp.Count),

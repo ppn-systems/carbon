@@ -138,7 +138,7 @@ internal sealed partial class GuildWarService
             GuildWarAction.Accept or GuildWarAction.Decline => !officer ? this.Refuse(connectionId, GuildWarResult.NotOfficer)
                 : match is not { Phase: GuildWarPhase.Challenged } || match.SideOf(member.GuildId) != 1
                     ? this.Refuse(connectionId, GuildWarResult.NotFound)
-                    : this.Answer(match, action == GuildWarAction.Accept),
+                    : this.Answer(connectionId, match, action == GuildWarAction.Accept),
             GuildWarAction.SignUp => match is not { Phase: GuildWarPhase.SignUp }
                 ? this.Refuse(connectionId, GuildWarResult.NotFound)
                 : this.SignUp(match, member),
@@ -301,13 +301,7 @@ internal sealed partial class GuildWarService
             return this.Refuse(connectionId, GuildWarResult.OpponentOffline);
         }
 
-        int arena = this.FreeArena();
-        if (arena < 0)
-        {
-            return this.Refuse(connectionId, GuildWarResult.NoArena);
-        }
-
-        GuildWarMatch match = new(++_nextId, arena, own, target) { PhaseEndTick = _tick() + ((ulong)GuildWarRules.ChallengeSeconds * _tickRate) };
+        GuildWarMatch match = new(++_nextId, own, target) { PhaseEndTick = _tick() + ((ulong)GuildWarRules.ChallengeSeconds * _tickRate) };
         _matches.Add(match);
         for (int i = 0; i < _online.Count; i++)
         {
@@ -321,7 +315,7 @@ internal sealed partial class GuildWarService
         return GuildWarResult.None;
     }
 
-    private GuildWarResult Answer(GuildWarMatch match, bool accept)
+    private GuildWarResult Answer(ulong connectionId, GuildWarMatch match, bool accept)
     {
         if (!accept)
         {
@@ -329,6 +323,16 @@ internal sealed partial class GuildWarService
             return GuildWarResult.None;
         }
 
+        // An open challenge holds no arena, or a few unanswered ones would block every war.
+        int arena = this.FreeArena();
+        if (arena < 0)
+        {
+            // The challenge stays open; the answer used up the chat line, so it is offered again.
+            _offers.Enqueue(new Offer(connectionId, SystemNoticeKind.GuildWarChallenge, GuildWarAction.Accept, match.Sides[0].Guild.Name));
+            return this.Refuse(connectionId, GuildWarResult.NoArena);
+        }
+
+        match.Arena = arena;
         match.Phase = GuildWarPhase.SignUp;
         match.PhaseEndTick = _tick() + ((ulong)GuildWarRules.SignUpSeconds * _tickRate);
         for (int side = 0; side < 2; side++)
