@@ -1,22 +1,38 @@
 ---
 name: do-not-do
-description: Use as a rapid prohibition check when unsure whether an action is allowed in Carbon — architectural bans, network protocol restrictions, hot-path allocation bans, concurrency anti-patterns, and git discipline.
+description: >-
+  Quick lookup of what is forbidden in Carbon, what to do instead, which test
+  catches it and which skill explains it. Use when unsure whether an action is
+  allowed: touching the wire protocol, packages, guards, budgets, library
+  binaries, server-only data, static state, master, or anything that feels
+  like a shortcut.
 ---
 
-# Do-Not-Do: Prohibitions for Carbon
+# Prohibitions
 
-If an action is listed in this table, STOP. An exception requires written reasoning, explicit human approval, and an Architecture Decision Record (ADR) in `docs/adr/`.
+If your plan matches a row, stop and take the alternative. An exception needs the owner's approval, and an ADR when it changes architecture. "none" in the third column means that nothing but you will catch it.
 
-| Do Not | Instead | Owning Skill |
-| :--- | :--- | :--- |
-| **Commit directly to `master`** | Create a `feature/*` or `fix/*` branch and submit a PR | `review-gates` |
-| **Change the architecture, add third-party frameworks, or change protocol stack without an ADR** | Document proposal and write an ADR in `docs/adr/` first | `review-gates` |
-| **Modify binaries in `library/` from a Carbon task** | `library/` contains upstream assemblies (e.g. Nalix.Observability); treat as read-only | `csharp-style` |
-| **Allocate objects or use LINQ inside steady-state tick simulation loop** | Use struct components, `Span<T>`, and object pooling (`PacketFactory<T>.Acquire()` / `PacketScope<T>`, ADR-043) | `performance-aot` |
-| **Leave `[SerializeOrder]` gaps or reuse/duplicate order or Opcode numbers** | Keep `[SerializeOrder]` unique and contiguous from `0` (`0..N-1`); use unique opcodes within each module band | `carbon-packets` |
-| **Directly mutate Entity state across threads outside the World Tick loop** | Enqueue incoming client commands to the World Tick queue; process sequentially in tick | `carbon-handlers` |
-| **Hardcode credentials, JWT secrets, database connection strings, or private keys** | Use environment variables, configuration providers, or secret managers | `csharp-style` |
-| **Use `Thread.Sleep`, unconstrained delays, or wall-clock time in unit tests** | Use deterministic time steppers, virtual clocks, and async completion signals | `testing-style` |
-| **Rely on runtime reflection (`Reflection.Emit`, runtime JSON) in hot paths** | Use Roslyn source generators and static generic constraints compatible with Native AOT | `performance-aot` |
-| **Broadcast full world state indiscriminately to all connected players** | Use Spatial Partitioning (AoI grid) to only send snapshots of nearby entities | `carbon-network` |
-| **Suppress compiler warnings with `#pragma warning disable` without explicit approval** | Fix the root cause; maintain zero warnings under `TreatWarningsAsErrors` | `csharp-style` |
+| Do not | Instead | Caught by | Skill |
+| :--- | :--- | :--- | :--- |
+| Commit to `master`, force-push a shared branch, bypass a red gate | Branch, PR, fix the cause | none | `review-gates` |
+| Change the wire, architecture, stores or packages without an ADR | Write the ADR first | none | `carbon-docs-style` |
+| Raise a budget, extend an allowlist or weaken a test to get green | Fix what it found | none | `testing-style` |
+| Reuse a retired opcode, leave a gap in `[SerializeOrder]` | New value; renumber fields | contracts tests | `carbon-packets` |
+| Reference a layer or package against the rules | Move the code or invert the dependency | `LayerDependencyTests` | `csharp-style` |
+| Change world state from a handler or network thread | Submit a tick-queued command | `WorldPortTests`, partly | `carbon-handlers` |
+| Use the packet context after an `await` | Copy to locals first | `HandlerContextTests` | `carbon-handlers` |
+| Trust a client's price, position, target, count or time | Check inside the command on the server | none | `carbon-handlers` |
+| Seed a gameplay roll from the world seed | `IGameplayEntropy` and a `GameplayDomain` | `GameplayEntropyGuardTests` | `carbon-engine-ecs` |
+| Send drop rates, odds or other server-only data to clients | List the document in `ServerOnlyDocuments` | none | `carbon-engine-ecs` |
+| Put a gameplay number in the client | Read synced config | `ServerAuthorityTests` | `carbon-engine-ecs` |
+| Allocate, or use LINQ or `HasFlag`, on a hot path | Spans, pools, bit tests | `HotPathGuardTests`, budgets | `performance-aot` |
+| `new` a packet to send it, or use one after its lease | `PacketFactory<T>.Acquire()` | budgets, partly | `carbon-handlers` |
+| Keep a reusable attachment in a field or closure | Keep the `Entity` | `AttachmentReuseGuardTests` | `carbon-engine-ecs` |
+| Add static mutable state | Inject an owned instance | `CodeHygieneTests` | `csharp-style` |
+| Use reflection serialization, an ORM or runtime code generation | Source generators, hand-written SQL | AOT analyzers, partly | `performance-aot` |
+| Suppress a warning project-wide or without a reason | Fix it | none | `csharp-style` |
+| Hardcode player-facing text, or send prose from the server | Locale key; code or enum | `LocalizationLiteralTests`, `ServerTextNeutralityTests` | `carbon-engine-ecs` |
+| Sleep or read the wall clock in a test | Step ticks, inject time | none | `testing-style` |
+| Edit a migration that is on `master` | Add a new one | none | `carbon-repo-navigation` |
+| Edit binaries in `library/` or generated files | Change the source or upstream | none | `csharp-style` |
+| Commit a secret, a local database or licensed third-party art | Environment variables; `resources/thirdparty/` is ignored | art: `ResourceTests` | `review-gates` |

@@ -1,64 +1,56 @@
 ---
 name: carbon-repo-navigation
-description: Use to locate code, decide where a new file or project belongs, or navigate between server, engine, contracts, client runners, and docs across the 11 Carbon folders — analyzer, contracts, deploy, desktop, docs, engine, graphics, library, resources, server, wasm.
+description: >-
+  Where things are in Carbon and where new code belongs: how to follow one
+  feature from packet to handler, world, engine rule, client session and UI,
+  where persistence, config, localization and tools live, and how to choose
+  the project for a new type. Use when locating code, when unsure which layer
+  or project should own something, or when starting work in an unfamiliar
+  area.
 ---
 
-# Carbon Repository Navigation
+# Finding your way
 
-Carbon uses decoupled top-level directories to maintain clear architectural boundaries and support both Dedicated Server and cross-platform clients.
+`AGENTS.md` has the folder map and layer rules, `ARCHITECTURE.md` the module overview, `docs/README.md` the index of gameplay documents. When they disagree with the code, the code is right.
 
-## Directory Map & Responsibilities
+## Follow a feature
 
-```
-carbon/
-├── analyzer/     # Placeholder for Roslyn analyzers & source generators (no projects yet)
-├── contracts/    # Shared networking protocols, DTOs, messages, and game event definitions
-├── deploy/       # Docker, docker-compose, Kubernetes manifests, and CI/CD pipelines
-├── desktop/      # Cross-platform native desktop client runner
-├── docs/         # Architecture specifications, ADRs, execution prompts, and protocol specs
-├── engine/       # Core game simulation, ECS, fixed-tick loop, spatial hashing, and collision
-├── graphics/     # Client-only 2.5D rendering modules (Carbon.Graphics.*: OpenGL, batching, fonts, scenes, UI)
-├── library/      # Pre-built managed assemblies and dependencies (e.g. Nalix.Observability)
-├── resources/    # Game configurations, schemas, maps, tilesets, assets, and localization
-├── server/       # Dedicated game server, gateway multiplexer, world simulation, and auth
-├── tests/        # xUnit test suites across all layers and Roslyn architecture guards
-├── tools/        # Asset, audit, and CI helper scripts
-└── wasm/         # Placeholder for WebAssembly client target (no code yet)
-```
+Search for the opcode constant or the packet type; it links the whole chain.
 
-## Layer Boundaries & References
+| Step | Place |
+| :--- | :--- |
+| Packet, opcode | `contracts/Carbon.Contracts.<Module>/C2S/`, `S2C/`, `<Module>OpCode.cs` |
+| Handler | `server/Carbon.Handlers/<Area>/` |
+| Port | `server/Carbon.Abstractions/World/` |
+| Command dispatch | `server/Carbon.Application/World/Commands/` |
+| World rule | `server/Carbon.Application/World/`: `AuthoritativeWorld.<Area>.cs` partials and the service folders |
+| Pure rule or catalog | the domain project in `engine/` |
+| Push to clients | `server/Carbon.Host/Networking/WorldOutboundSink.<Area>.cs` |
+| Client session | `desktop/Carbon.Desktop.Networking/` |
+| Client-facing interface | `desktop/Carbon.Desktop.Abstractions/` |
+| Input and interaction | `desktop/Carbon.Desktop/Gameplay/`, `desktop/Carbon.Desktop/Input/`, `desktop/Carbon.Desktop/Scenes/` |
+| Panels and HUD | `desktop/Carbon.Desktop.Hud/`, widgets in `desktop/Carbon.Desktop.Ui/` |
+| World drawing | `desktop/Carbon.Desktop.Rendering/`, rigs in `desktop/Carbon.Desktop.VectorArt/` |
 
-- **`contracts/`**: Depends on NOTHING. Pure contracts, DTOs, packet definitions, serialization markers.
-- **`engine/`**: Depends ONLY on `contracts/`. Pure simulation, ECS components and systems, spatial partitioning, deterministic math.
-- **`graphics/`**: Client-only rendering (Carbon.Graphics.*, Silk.NET.OpenGL). May depend on `contracts/` and `engine/`. Never referenced by `server/`.
-- **`server/`**: Depends on `contracts/`, `engine/`, and server-side transports. Never references `graphics/` or client runners.
-- **`desktop/` & `wasm/`**: Depend on `contracts/`, `engine/` (for client prediction and simulation replay), and `graphics/` (rendering).
-- **`analyzer/`**: Analyzers and Source Generators. Referenced as `OutputItemType="Analyzer" ReferenceOutputAssembly="false"`.
-- **`resources/`**: Static and data-driven assets consumed at runtime (JSON schemas, tile maps, localization).
-- **`library/`**: Third-party pre-compiled assemblies (read-only).
+Chat, social, commands and permissions run outside the world lock, in their own folders of `server/Carbon.Application/`.
 
-## Documentation Navigation (`docs/`)
+## Where does new code go?
 
-- `docs/adr/`: **Authoritative Architecture Decision Records**. Check here first before designing new systems or changing protocols.
-- `docs/execution/`: Active execution prompts drafted by `prompt-author` and executed by `prompt-execute`.
-- `docs/archive/`: Historical records, completed execution logs, and superseded ADRs. Never implement from archive.
+- Used by server and client and free of I/O: `engine/`, in the project of its domain. Put it in the lowest project that can own it; the projects form an acyclic graph.
+- Seen on the wire: `contracts/`.
+- Needs the authoritative state, a player session or the tick: `server/Carbon.Application/World/`.
+- Talks to a database: an interface in `server/Carbon.Abstractions/Persistence/`, implementations in `server/Carbon.Infrastructure/Persistence/`.
+- Process, configuration, transport: `server/Carbon.Host/`.
+- Reusable drawing, audio or windowing without game terms: `graphics/`. Anything that knows an item or a monster: `desktop/`.
+- A tuning number: `resources/config/`. Player-visible text: `resources/localization/`.
+- Developer tooling: `tools/`, with a README.
 
-## How to Locate a Game Feature
+`analyzer/` and `wasm/` are empty placeholders. Do not create a project there, or a new top-level folder, without an ADR.
 
-1. **Packet / Opcode**: one project per domain, `contracts/Carbon.Contracts.<Domain>/` (`Common`, `Config`, `Entities`,
-   `Identity`, `Items`, `Maps`). Client requests are in `C2S/`, server messages in `S2C/`, and the opcodes in
-   `<Domain>OpCode.cs` (for example `MapOpCode.ChunkRequest`, `ItemOpCode`, `SharedOpCode`).
-2. **Server Packet Handler**: `server/Carbon.Handlers/<Domain>/<Domain>Handlers*.cs`, matched by
-   `[PacketOpcode(<Domain>OpCode.<Name>)]`.
-3. **Server Game Logic**: the `AuthoritativeWorld` partials in `server/Carbon.Application/World/` (`AuthoritativeWorld.<Area>.cs`)
-   and the services under `server/Carbon.Application/World/<Area>/` (`Combat/`, `Commerce/`, `Inventory/`, `Loot/`,
-   `Persistence/`, `Replication/`, ...).
-4. **Shared Rules / ECS**: pure rules live in the domain projects under `engine/` (`Carbon.Items`, `Carbon.Combat`,
-   `Carbon.Maps`, `Carbon.Survival`, `Carbon.Economy`, ...). ECS struct components are in
-   `engine/Carbon.Simulation/ECS/Components/` (`Transform2D`, `Velocity2D`, ...) and systems in
-   `engine/Carbon.Simulation/ECS/Systems/` (`MovementSystem`, `EntityCollisionSystem`).
-5. **Desktop Client**: scenes in `desktop/Carbon.Desktop/Scenes/`, gameplay input and interactions in
-   `desktop/Carbon.Desktop/Gameplay/` and `desktop/Carbon.Desktop/Input/`, rendering and HUD in
-   `desktop/Carbon.Desktop.Rendering/`, and network session code in `desktop/Carbon.Desktop.Networking/`
-   (`Session/`, `Configuration/`, `World/`, `Replication/`, `Player/`, `Commerce/`).
-   `wasm/` holds no code yet.
+## Persistence: files that change together
+
+SQLite and PostgreSQL are both supported, so a new column or table touches the record and interface in `Carbon.Abstractions`, both schema migrators under a new migration id, shared SQL in `PersistenceStoreSql` or `CharacterStoreSql`, the store for each backend, the in-memory store and the caching decorator when they exist, and `PersistenceStores`. Never edit a migration that is on `master`; add one. Before the first release old development saves may be rejected but must not crash the host (ADR-039).
+
+## History
+
+`docs/adr/` explains why things are as they are. Read the ADRs that a file cites before you change its behaviour. `docs/archive/` is history only; some code comments still point to audit files that now exist only in summary there.

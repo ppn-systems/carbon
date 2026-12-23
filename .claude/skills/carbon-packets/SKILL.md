@@ -1,71 +1,58 @@
 ---
 name: carbon-packets
-description: Use when defining, modifying, or reviewing packet classes in contracts/ — [Packet], [GenerateFormatter], [SerializePackable], [SerializeOrder], Opcode allocation, Delta compression, and pooling.
+description: >-
+  How to add, change or retire a wire packet or opcode in Carbon: the files
+  that must change together from contract to client, opcode bands and layout,
+  serialization order, field rules, versioning before release, pooling traps,
+  and which tests guard the protocol. Use for any change under contracts/ and
+  when a protocol, opcode-wiring or packet-reset test fails. Not for the
+  handler body (carbon-handlers) or transports (carbon-network).
 ---
 
-# Carbon Packet Protocol & Serialization
+# Wire packets
 
-Applies to all network packet contracts defined in `contracts/`.
+Start from an existing packet of the same module and direction, for example `contracts/Carbon.Contracts.Items/C2S/ChestOpenRequest.cs`.
 
-## Non-negotiables
+A wire change needs an ADR (`AGENTS.md` rule 5). A packet that belongs to a feature is covered by that feature's ADR.
 
-- **`[SerializePackable]` is mandatory** on every wire contract.
-- **Contiguous `[SerializeOrder(0..N-1)]`**:
-  - `[SerializeOrder(n)]` numbers determine positional serialization layout.
-  - During pre-release development, wire packet fields may be added, removed, or reordered freely when server and client are updated together, provided `[SerializeOrder]` stays unique and contiguous starting at `0` (`0..N-1`, enforced by `ProtocolContractGuardTests`). Leave no retired-field gaps.
-- **Opcode Uniqueness**:
-  - Every packet carries a distinct `ushort` Opcode via `public static ushort StaticOpCode => (ushort)GameOpCode.X;`.
-  - Duplicate opcodes must fail the build.
-- **Zero-Allocation Pooling**:
-  - Server and client sends lease pooled packets from `PacketFactory<T>.Acquire()` (`PacketScope<T>`, ADR-043), backed by Nalix's `ObjectPoolManager.Shared` / `PacketRegistry.Configure(...)` (auto-configured by `NetworkApplication.RunAsync()` on the server and at startup in `Carbon.Desktop/Program.cs`), inside a `using` scope around the awaited send so the packet returns only after the send completes and is reset (`ResetForPool`) for the next recipient. Never `new` a packet on the hot path.
-  - A field with an initializer (`Level = 1`, `EatProgress = -1`) resets to the type default, not the initializer: the sender must set it on every send (`PacketResetCoverageTests` checks this).
+## Files that change together
 
-## Packet Definition Blueprint
+Server and client always ship the same shape, so one PR carries everything.
 
-```csharp
-using Nalix.Abstractions.Networking.Packets;
-using Nalix.Abstractions.Serialization;
-using Nalix.Codec.DataFrames;
+1. **Opcode**: a constant in the module's `*OpCode` class, for example `ItemOpCode`. The class comment states the band and the layout inside it (C2S, response, stream, push).
+2. **Packet**: `contracts/Carbon.Contracts.<Module>/C2S/` or `S2C/`; the namespace follows the folder.
+3. **C2S**: the handler method and the world command behind it (list in `carbon-handlers`), and the client sender in `desktop/Carbon.Desktop.Networking/Session/` (`GameplayCommandSender` or a `MultiplayerSession` partial).
+4. **S2C push**: a method on the matching sink interface in `server/Carbon.Abstractions/World/Sinks/`, its implementation in a `WorldOutboundSink` partial, every test double of `IWorldOutboundSink`, and the client subscription in `MultiplayerSession.Packets.cs`.
+5. **Client surface**: when the UI consumes it, `IWorldSession` or the feature's session class, and the doubles in `tests/desktop/Carbon.Desktop.Tests/Fakes/`.
+6. **Tests**: a round-trip test in `tests/contracts/Carbon.Contracts.Tests/`. A new contracts module also needs an entry in `ProtocolContractGuardTests` and a reference from that test project.
 
-namespace Carbon.Contracts.Packets;
+Run the contracts, host, desktop and architecture test solutions.
 
-[Packet]
-[GenerateFormatter]
-[SerializePackable(SerializeLayout.Explicit)]
-public sealed partial class PlayerMoveRequest : PacketBase<PlayerMoveRequest>, IPacketStaticOpcode
-{
-    public static ushort StaticOpCode => (ushort)CarbonOpCode.PlayerMoveRequest;
+## Rules and what guards them
 
-    [SerializeOrder(0)] public ulong EntityId { get; set; }
-    [SerializeOrder(1)] public float PositionX { get; set; }
-    [SerializeOrder(2)] public float PositionY { get; set; }
-    [SerializeOrder(3)] public float PositionZ { get; set; }
-    [SerializeOrder(4)] public float VelocityX { get; set; }
-    [SerializeOrder(5)] public float VelocityY { get; set; }
-    [SerializeOrder(6)] public float VelocityZ { get; set; }
-    [SerializeOrder(7)] public uint ClientTick { get; set; }
+| Rule | Guard |
+| :--- | :--- |
+| Opcodes are unique across all modules, stay in the module's band, and every constant is bound to a packet | `ProtocolContractGuardTests` |
+| `[SerializeOrder]` is unique and contiguous from 0. Removing a field renumbers the rest | `ProtocolContractGuardTests` |
+| Every packet has a production sender and a production receiver; otherwise it is dead and gets removed | `OpcodeWiringTests` |
+| A retired opcode is never reused: leave a comment in its place and add the value to the test | `RetiredOpCodeTests` |
+| S2C packets carry codes, enums and ids, not prose; the client localizes | `ServerTextNeutralityTests` |
+| No secret-shaped member (gameplay key, seed-like value for rolls) | `GameplayEntropyGuardTests` |
+| A pooled packet keeps nothing of the previous send | `PacketResetCoverageTests` |
 
-    [SerializeIgnore]
-    public long ReceivedTimestamp { get; set; } // Local telemetry only, not transmitted over the wire
-}
-```
+Not enforced, so check it yourself:
 
-## Opcode Partitioning
+- A fixed 32-byte hash, key, token or nonce is a `Bytes32`, never `byte[]` (ADR-038).
+- A property that is not wire data carries `[SerializeIgnore]`.
+- Every length, count, index and enum in a C2S packet is hostile input. The codec does not know your limits; the handler or the world command checks them.
+- XML docs on a packet say who sends it, what answers it, and when.
 
-Opcodes (`ushort`) are structured into functional bands to avoid conflicts:
+## Version
 
-| Range | Domain | Examples |
-| :--- | :--- | :--- |
-| `0x0001 - 0x00FF` | System & Handshake | `Ping`, `Pong`, `HandshakeRequest`, `HandshakeResponse`, `SessionResume` |
-| `0x0100 - 0x02FF` | Authentication & Account | `LoginRequest`, `LoginResult`, `CharacterListRequest`, `CharacterSelect` |
-| `0x0300 - 0x0FFF` | Player & Input (C2S) | `PlayerMoveRequest`, `PlayerActionRequest`, `CastSkillRequest`, `InteractEntity` |
-| `0x1000 - 0x2FFF` | World State & Snapshots (S2C) | `WorldSnapshotSync`, `EntitySpawnNotification`, `EntityDespawnNotification`, `EntityDeltaSync` |
-| `0x3000 - 0x3FFF` | Combat & Status Events | `DamageEvent`, `HealEvent`, `BuffApplied`, `EntityDeath` |
-| `0x4000 - 0x4FFF` | Inventory & Items | `InventorySync`, `ItemEquipRequest`, `ItemDropNotification` |
-| `0x5000 - 0x5FFF` | Social & Chat | `ChatMessageRequest`, `ChatMessageBroadcast`, `PartyInvite` |
+`WireProtocol.Version` was reset to `1` as the pre-release baseline (ADR-073) and later wire changes have not bumped it. Do not bump it as part of a feature; an ADR decides that. Login compares it for equality, so a bump locks out every other build.
 
-## Delta Compression
+## Pooling
 
-For high-frequency entity updates (positions, health, mana):
-- Send full snapshot upon entity entering player's Area of Interest (AoI).
-- Subsequent updates transmit `EntityDeltaSync` containing a dirty bitmask flag and only changed properties, reducing bandwidth consumption by up to 90%.
+- Send through a lease, `PacketFactory<T>.Acquire()`, which returns a `PacketScope<T>`. Never `new` a packet on a send path (ADR-043). Patterns are in `carbon-handlers`.
+- Reset gives a field the type's default, not its initializer. A field declared with an initializer must be set by every sender.
+- A packet that borrows pooled arrays gives them up before the lease ends; see `ClearColumns` in the entity replication part of `WorldOutboundSink`.

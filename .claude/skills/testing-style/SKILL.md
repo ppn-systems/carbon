@@ -1,76 +1,66 @@
 ---
 name: testing-style
-description: Use when writing, modifying, or reviewing tests in Carbon — xUnit + FluentAssertions + NSubstitute, MethodUnderTest_Scenario_ExpectedBehavior naming, deterministic game simulation testing, tick stepping, and test isolation.
+description: >-
+  How to write and run tests in Carbon: which test project covers which code,
+  what a test must prove, naming, determinism and tick stepping, allocation
+  guards, world and client test doubles, rules for architecture guards and
+  allowlists, and what to do before deleting or weakening a test. Use when
+  adding, changing or debugging a test, when deciding which tests a change
+  needs, or when a test is flaky.
 ---
 
-# Testing Style for Carbon
+# Testing
 
-Tests reside under `tests/` and cover `contracts/`, `engine/`, `server/`, and `analyzer/`.
+xUnit, with FluentAssertions or `Xunit.Assert` as the file already does. Hand-written doubles first; NSubstitute for incidental collaborators.
 
-## Non-negotiables
+## Which project
 
-- **Deterministic & Isolated**:
-  - Tests must never depend on execution order or shared mutable state.
-  - Never depend on wall-clock time (e.g., `DateTime.Now`) or real-time delays (`Thread.Sleep`).
-  - Game world simulation tests must use a deterministic virtual tick stepper (e.g., `world.Tick(TimeSpan.FromMilliseconds(50))`).
-- **No Production Data or Live External Services**:
-  - Use deterministic test fakes and in-memory test doubles.
-- **Assertions with Context**:
-  - Use FluentAssertions with meaningful failure messages (`result.Should().BeTrue("player should be alive after taking partial damage")`).
-- **Zero Warnings**:
-  - Test projects must compile cleanly with zero warnings under `TreatWarningsAsErrors`.
-- **Zero-Allocation Guards Are Release-Only**:
-  - Measure with `AllocationProbe` (`tests/Shared/AllocationProbe.cs`) and run guards with `-c Release`, as CI and `tools/ci/verify.sh` do. Unoptimized code allocates where Release does not, so a Debug result is not a verdict; it says so in its message. Never loosen a budget for Debug.
+| Code | Tests |
+| :--- | :--- |
+| `contracts/` | `tests/contracts/Carbon.Contracts.Tests` |
+| each project in `engine/` | the project of the same name in `tests/engine/` |
+| each project in `graphics/` | the project of the same name in `tests/graphics/` |
+| `server/` handlers, world, persistence, host | `tests/server/Carbon.Host.Tests` |
+| `server/Carbon.Infrastructure.Config` | `tests/server/Carbon.Infrastructure.Config.Tests` |
+| `desktop/` | `tests/desktop/Carbon.Desktop.Tests` |
+| `tools/balance-sim`, `tools/mod-tool` | `tests/tools/` |
+| structure, naming, localization, resources, CI | `tests/architecture/Carbon.Architecture.Tests` |
 
-## Stack & Tools
-
-- **Framework**: xUnit
-- **Assertions**: FluentAssertions
-- **Mocking**: NSubstitute
-- **Simulation Harness**: Virtual tick runner and mock packet sender/receiver.
-
-## Test Naming Convention
-
-Format: `MethodUnderTest_Scenario_ExpectedBehavior`
-
-```csharp
-[Fact]
-public void ProcessMovement_WhenSpeedExceedsLimit_RejectsMovementAndFlagsAnomaly()
-{
-    // Arrange
-    WorldSimulation simulation = CreateTestWorld();
-    PlayerEntity player = simulation.SpawnPlayer(startPosition: Vector3.Zero, maxSpeed: 10.0f);
-    MovementCommand illegalCommand = new MovementCommand(targetPosition: new Vector3(100.0f, 0, 0), deltaTime: 1.0f);
-
-    // Act
-    MovementResult result = simulation.ProcessMovement(player, illegalCommand);
-
-    // Assert
-    result.IsAccepted.Should().BeFalse("movement speed exceeds maximum permitted velocity");
-    player.Position.Should().Be(Vector3.Zero, "player position should not advance on rejected movement");
-}
+```bash
+dotnet test tests/server/Carbon.Host.Tests/Carbon.Host.Tests.csproj -c Release --filter "FullyQualifiedName~InventoryServiceTests"
 ```
 
-## Deterministic Tick Stepping Pattern
+## What a test must prove
 
-When testing systems that update over time (e.g., damage over time, cooldowns, spatial partitioning):
+- **It fails without the change.** Break or revert the production code once and watch it go red. A bug fix always gets a regression test.
+- **It asserts behaviour or a tree-wide rule**, never the text of one file, a line count or another pin that routine changes must edit.
+- **It asserts exact values**: the status, the slot, the amount, and that a refused command changed nothing.
+- **It covers the refusals.** For a world command: the success case, out of reach, not enough resources, dead player, full bag, as they apply.
+- A refactor that moves logic starts with characterization tests against the old behaviour.
 
-```csharp
-[Fact]
-public void CooldownSystem_WhenDurationElapses_ResetsSkillReady()
-{
-    // Arrange
-    WorldSimulation world = new WorldSimulation();
-    Entity player = world.CreateEntityWithCooldown(skillId: 1, durationMs: 1000);
+Name tests `Method_Scenario_ExpectedBehavior`.
 
-    // Act: Advance virtual clock by 500ms (10 ticks at 50ms/tick)
-    world.StepTicks(10, tickDelta: TimeSpan.FromMilliseconds(50));
-    world.IsSkillReady(player, skillId: 1).Should().BeFalse("cooldown has only elapsed halfway");
+## Determinism
 
-    // Act: Advance remaining 500ms
-    world.StepTicks(10, tickDelta: TimeSpan.FromMilliseconds(50));
+- Time is stepped, not waited for: advance the world tick by tick, or inject a `TimeProvider`. No `Thread.Sleep`, no real delay as a condition; wait on a signal with a bounded timeout.
+- Rolls use a fixed key (`TestGameplayEntropy`). No unseeded randomness, no dependence on test order, no fixed port.
+- Temporary files get a unique name and are removed.
+- Nalix keeps process-wide state. A test that calls `PacketRegistry.Configure` joins the collection `PacketRegistryTestGroup` and restores it in `finally`.
 
-    // Assert
-    world.IsSkillReady(player, skillId: 1).Should().BeTrue("cooldown duration has fully completed");
-}
-```
+## Doubles and harnesses
+
+- Server: `NullOutboundSink` when pushes do not matter, `StatusRecordingSink` or your own recording sink when they do; `TickAllocationHarness` boots a real world on temporary SQLite with players in it.
+- Client: `RecordingWorldSession` and `SubstituteWorldSession` in `tests/desktop/Carbon.Desktop.Tests/Fakes/`. A new `IWorldSession` member needs both.
+- PostgreSQL stores have no live-database test here. A change to one is unverified unless you ran it against a server; say so in the PR.
+
+## Allocation tests
+
+Measure with `AllocationProbe` and include its result in the assertion message. They hold in Release only; a Debug failure is not a verdict. Never loosen a budget to get green.
+
+## Guards and allowlists
+
+A guard in `Carbon.Architecture.Tests` protects a rule for the whole tree.
+
+1. Before you delete or loosen any test, name the rule it protects. If the rule still stands, the replacement must be shown to fail when the rule is broken.
+2. Allowlists only shrink. Several fail on stale entries, so remove a line when you fix its cause.
+3. A guard that scans source must prove that it finds a violation; `HandlerContextTests` shows how.

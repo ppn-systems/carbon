@@ -1,67 +1,88 @@
-# AGENTS.md — Carbon Agent Rules
+# Carbon — instructions for agents
 
-> The single agent entry point for Google Antigravity, Claude Code, and autonomous AI agents.
-> Detail lives in the skills under [`.claude/skills/`](.claude/skills/). Load a skill when your task touches its domain.
+Carbon is a multiplayer RPG: a dedicated server (.NET 10, Native AOT) that owns the world, a desktop client (Silk.NET, OpenGL), and an engine both share. Networking, handshake and packet serialization come from the Nalix packages, whose source is not in this repository.
 
-## Project Identity
+This file is loaded in every session. It holds the rules the code cannot tell you and says which skill to read for which work. For everything else the code, the tests and CI are the truth. If an instruction disagrees with them, follow the code and correct the instruction in the same PR. This does not apply to the core rules below or to accepted ADRs: when code breaks one of those, the code is wrong. Report it.
 
-| Field | Value |
-| :--- | :--- |
-| **Product** | **Carbon** — High-performance, modular C# / .NET MMORPG engine and server-client framework |
-| **Targets** | Dedicated Server, Desktop Client (Silk.NET.OpenGL / Windowing), WebAssembly Client (Browser) |
-| **Core Architecture** | Entity Component System (ECS), Fixed-Tick Simulation, Spatial AoI Grid, Zero-Allocation Networking |
-| **Stack** | C# 12/13, .NET 10/11 preview, Nalix Observability / Realtime Core, Native AOT & Trimming |
-
-## Directory Map
+## Directory map
 
 ```
 carbon/
-├── analyzer/     # Placeholder for Roslyn analyzers & source generators (no projects yet)
-├── contracts/    # Shared networking protocols, DTOs, messages, and game event definitions
-├── deploy/       # Docker, docker-compose, Kubernetes manifests, and CI/CD pipelines
-├── desktop/      # Native desktop client runner (Silk.NET.OpenGL)
-├── docs/         # Architecture specifications, ADRs, protocol docs, and system design
-├── engine/       # Core game simulation, ECS, fixed-tick loop, spatial hashing, and collision
-├── graphics/     # Client-only 2.5D rendering modules (Carbon.Graphics.*: OpenGL, batching, fonts, scenes, UI)
-├── library/      # Pre-built managed assemblies and dependencies (e.g. Nalix.Observability)
-├── resources/    # Game configurations, schemas, maps, tilesets, assets, and localization
-├── server/       # Dedicated game server, gateway multiplexer, world simulation, and auth
-├── tests/        # xUnit test suites across all layers and Roslyn architecture guards
-├── tools/        # Asset, audit, and CI helper scripts
-└── wasm/         # Placeholder for WebAssembly browser client target (no code yet)
+├── contracts/    # Wire packets, opcodes and shared enums, one project per module
+├── engine/       # Simulation shared by server and client: ECS, physics, maps, combat, items, economy
+├── server/       # Authoritative world, packet handlers, persistence, host process
+├── graphics/     # Client-only, game-agnostic rendering, windowing and audio (Carbon.Graphics.*)
+├── desktop/      # Desktop client: session, HUD, scenes, game rendering
+├── resources/    # Gameplay config, localization, maps, vector art, audio
+├── tests/        # xUnit suites per layer and the architecture guards
+├── tools/        # CI gate, audits, balance simulation, benchmarks, screenshots, mod tool
+├── docs/         # Gameplay documents, ADRs, execution prompts, archive
+├── deploy/       # Dockerfile and compose file for the server
+├── library/      # Prebuilt assemblies, read-only
+├── examples/     # Sample mods
+├── script/       # PowerShell launchers for server and client
+├── analyzer/     # Placeholder, no projects yet
+└── wasm/         # Placeholder for a browser client, no code yet
 ```
 
-## Non-Negotiable Core Rules
+## Core rules
 
-1. **Never Commit to `master`**: Always create a feature branch (`feature/<name>` or `fix/<name>`) and open a Pull Request.
-2. **Zero Warning Policy**: Code must compile with zero errors and zero warnings (`TreatWarningsAsErrors`).
-3. **Layer Boundaries**:
+Tests and ADRs cite these numbers.
+
+1. **Never commit to `master`.** Work on a branch and deliver through a pull request, one concern each.
+2. **Zero warnings.** Warnings are errors, and analyzers run in the build. Fix the cause; do not suppress it.
+3. **Layer boundaries.**
    - `contracts/` depends on nothing.
-   - `engine/` depends ONLY on `contracts/`.
-   - `graphics/` (client rendering) depends only on `contracts/` and `engine/`; it must never be referenced by `server/`.
+   - `engine/` depends only on `contracts/`.
+   - `graphics/` depends only on `contracts/` and `engine/`, and `server/` never references it.
    - `server/` consumes `contracts/` and `engine/`.
-   - `desktop/` and `wasm/` consume `contracts/`, `engine/`, and `graphics/`.
-4. **No Allocations on Hot Paths**: Game tick loops and packet dispatching must be zero-allocation (struct components, `Span<T>`). All outbound and reply sends lease pooled packets via `PacketFactory<T>.Acquire()` (`PacketScope<T>`), backed by Nalix's `ObjectPoolManager.Shared` / `PacketRegistry.Configure(...)` (auto-configured by `NetworkApplication.RunAsync()` on the server and at startup in `Carbon.Desktop/Program.cs`, ADR-043).
-5. **No Blind Architecture Changes**: No new frameworks, database shifts, or breaking wire protocol changes without an Architecture Decision Record (ADR) in `docs/adr/`.
-6. **Names Say What Things Are**: namespace = project root + folder path; no `*Manager`/`*Helper`/`*Utils`; interfaces start with `I`; `Async` on task-returning methods; camelCase JSON properties and lower_snake ids. Details in `csharp-style`, enforced by `NamingConventionTests`.
-7. **No Speculative Code**: Follow Karpathy Guidelines — implement only what is requested, make surgical edits, and verify with tests.
+   - `desktop/` and `wasm/` consume `contracts/`, `engine/` and `graphics/`.
+4. **No allocations on hot paths.** The world tick, packet dispatch and the client frame do not allocate in steady state. Every packet sent is leased from `PacketFactory<T>.Acquire()` (ADR-043).
+5. **No blind architecture changes.** A new dependency, a change to the data stores, a new layer edge or a wire protocol change needs an ADR in `docs/adr/` first.
+6. **Names say what things are.** Namespace equals project root plus folder path; no `Manager`, `Helper` or `Util` types; camelCase JSON, lower_snake ids. Details are in `csharp-style`.
+7. **No speculative code.** Implement what was asked, edit surgically, and verify with tests.
+8. **The server is authoritative.** The client sends intent and shows results. World state changes only on the tick, gameplay rolls never use the public world seed (ADR-026), and server-only data such as drop rates never reaches a client.
 
-## Skill Directory & Trigger Routing
+## Build and test
 
-| Task / Domain | Primary Skill | Notes |
-| :--- | :--- | :--- |
-| Locating code, deciding project placement across 11 folders | `carbon-repo-navigation` | Folder boundaries, feature discovery, contracts/engine layout |
-| Writing documentation, ADRs in `docs/adr/`, localization | `carbon-docs-style` | Language by audience, ADR lifecycle (`Proposed`/`Accepted`) |
-| Drafting / authoring a new execution prompt | `prompt-author` | Investigation first, cite `file:line`, DOD, never self-executes |
-| Executing / running a numbered prompt from `docs/execution/` | `prompt-execute` | Pre-flight check, literal DOD, scoped test, commit `[exec/N]` |
-| Direct bug fix or small task without a prompt | `direct-fix` | Triage, surgical fix, scoped verification, PR |
-| Game engine (`engine/`), ECS components/systems, rendering (`graphics/`, Silk.NET.OpenGL) | `carbon-engine-ecs` | Unmanaged structs, fixed-tick loop, AoI spatial grid, OpenGL |
-| Writing / reviewing any C# code, layer boundaries | `csharp-style` | File-scoped namespaces, nullable, explicit types, naming |
-| LLM behavior, avoiding complexity & hallucinations | `karpathy-guidelines` | Simplicity first, surgical edits, verify with goals |
-| Hot path optimization, Native AOT, trimming | `performance-aot` | Zero-alloc tick loop, struct components, object pooling |
-| Verification before committing, PR guidelines | `review-gates` | Conventional commits, scoped build/test verification |
-| Check if an action is forbidden | `do-not-do` | Fast prohibition reference table |
-| Unit tests, integration tests, simulation testing | `testing-style` | Deterministic fakes, tick-stepping, FluentAssertions |
-| Network transports, rate limiting, connection lifecycle | `carbon-network` | UDP/TCP/WebSocket, 0-RTT reconnect, ConnectionGuard |
-| Defining or editing wire packets and DTOs | `carbon-packets` | `[SerializeOrder]`, opcodes, delta compression, pooling |
-| Server-side packet handlers and dispatching | `carbon-handlers` | World tick queue, thread-safety, pooled replies, AoI |
+- Run one `dotnet` command at a time, in Release. All projects write to one shared `artifacts/` tree, so parallel runs corrupt each other.
+- In a cloud session `dotnet` may be at `~/.dotnet` and not on `PATH`.
+
+```bash
+dotnet test tests/Carbon.Architecture.Tests.slnx -c Release
+```
+
+- After any code change run that solution as well as the tests of the layer: most repository rules fail there, and the message names the remedy.
+- Before every push run `tools/ci/verify.sh --merge-master`, which repeats what CI runs. Scoped runs and exceptions are in `review-gates`.
+- A PR that touches only `docs/` or `*.md` starts no CI run. For changes to this file or a skill, run `python3 -I tools/audit/stale_doc_refs.py --instructions`.
+
+## Before you report work as done
+
+- Every command you report was run in this session, and you give its result. Say what the environment could not run.
+- A test you added fails when your change is reverted.
+- The diff holds only the task's files, and no secret.
+
+## Skills
+
+Skills are in `.claude/skills/<name>/SKILL.md`. Read the ones whose row matches before you start that work; they list the files that must change together and the rules no test enforces.
+
+| Work | Skill |
+| :--- | :--- |
+| Finding code, choosing the project for new code, persistence and schema changes | `carbon-repo-navigation` |
+| Any C# edit: conventions, naming, packages, new projects | `csharp-style` |
+| A packet, opcode or anything under `contracts/` | `carbon-packets` |
+| A packet handler, world command, reply or push | `carbon-handlers` |
+| Transports, sessions, reconnect, limits, client session code | `carbon-network` |
+| Components, systems, world generation, gameplay config, rendering | `carbon-engine-ecs` |
+| Hot paths, allocation budgets, benchmarks, Native AOT | `performance-aot` |
+| Writing, changing or running tests; guards and allowlists | `testing-style` |
+| Documentation and ADRs | `carbon-docs-style` |
+| Before a commit, push or PR; red CI | `review-gates` |
+| Checking whether something is forbidden | `do-not-do` |
+| Avoiding overcomplication and hidden assumptions | `karpathy-guidelines` |
+| A small fix without a prompt ("sửa luôn") | `direct-fix` |
+| Writing a numbered prompt | `prompt-author` |
+| Executing a numbered prompt | `prompt-execute` |
+| Reviewing a prompt's PR | `prompt-review` |
+| Coordinating executor and reviewer sessions | `prompt-orchestrate` |
+| Editing this file or a skill | `agent-instructions` |

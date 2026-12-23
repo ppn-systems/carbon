@@ -1,43 +1,43 @@
 ---
 name: carbon-docs-style
-description: Use when writing or editing any documentation in Carbon — README, AGENTS.md, skills, ADRs in docs/adr/, execution prompts, and code documentation. Language conventions by audience, ADR structure and lifecycle, and keeping agent docs lean.
+description: >-
+  How to write documentation in Carbon: which language for which reader, when
+  an ADR is needed, how to number, structure, amend and supersede one, and
+  which documents must follow a gameplay change. Use when writing or editing
+  a README, a file under docs/, an ADR, or player-facing text guidance. For
+  AGENTS.md and skills use agent-instructions; for prompts use prompt-author.
 ---
 
-# Carbon Documentation Style
+# Documentation
 
-Applies to all documentation, markdown files, architecture records, and execution prompts.
+## Language
 
-## Language by Audience
+| Text | Language |
+| :--- | :--- |
+| Code comments, XML docs, `docs/`, READMEs | English |
+| ADRs | English preferred; Vietnamese is accepted, with technical terms in English |
+| `README.vi.md`, `docs/modding/README.vi.md` | Vietnamese, kept in step with the English file |
+| Player text | `resources/localization/en.ini` is the source, `vi.ini` natural Vietnamese; rules in `resources/localization/README.md` |
 
-| Location / Document | Primary Language | Notes |
-| :--- | :--- | :--- |
-| **Code comments & XML docs** | English | Technical precision, standard .NET documentation style |
-| **Agent-facing docs** (`AGENTS.md`, `.claude/skills/*`) | English | Maximum precision and consistency across LLM agents |
-| **Execution prompts** (`docs/execution/*`) | English | Explicit DOD, verified citations with `file:line` |
-| **Architecture Decision Records** (`docs/adr/*`) | Vietnamese or English | Vietnamese for internal project ADRs; technical terms in English |
-| **Game localization & Player texts** (`resources/localization/*`) | English (`en.ini`, source of truth) & Vietnamese (`vi.ini`) | INI `[section]` + `key` = `section.key`, natural Vietnamese with correct diacritics; rules in `resources/localization/README.md` (ADR-023) |
+## Architecture decision records
 
-## Architecture Decision Records (ADR)
+Write one before the change for: a wire or save format change, a new dependency, a new project or layer edge, a change to the data stores, or a gameplay system whose rules others will build on. A bug fix or a tuning change does not need one.
 
-An ADR is **mandatory** for any architectural shift, new dependency, wire protocol format change, or database addition.
+- File: `docs/adr/ADR-NNN-<kebab-title>.md`. NNN is the next free number, zero-padded; check `origin/master` and open branches. `AdrNumberingGuardTests` rejects duplicates, and CI does not run it for a docs-only PR, so run the contracts tests yourself.
+- Header: `# ADR-NNN: <Title>`, then a list with **Date**, **Status** and **Scope**, and **Amends** with links when it changes an earlier one.
+- **Context**: the problem and the facts, briefly.
+- **Decision**: numbered points `D1`, `D2`, ... so that code and tests can cite them. Exact values, names and limits.
+- **Alternatives considered**: when there was a real choice, and why it lost.
+- **Consequences**: what gets better, what it costs, what becomes incompatible.
 
-### ADR Lifecycle & Statuses
-- `Proposed`: Initial draft created by engineer or agent, awaiting technical lead review.
-- `Accepted`: Approved decision; actively guides implementation.
-- `Superseded by ADR-N`: Replaced by a newer decision (must include backlink to new ADR).
+Status is `Proposed`, `Accepted` or `Superseded by ADR-NNN`. Only the owner accepts an ADR; an agent writes `Proposed` unless the owner has already decided. Do not rewrite an accepted decision: write a new ADR that amends it, and add a pointer in the old one's status line.
 
-### Required Structure for a New ADR
-Located in `docs/adr/ADR-NNN-<kebab-case-title>.md`:
-1. **Title**: `ADR-NNN: <Short Title>`
-2. **Status**: `Proposed` | `Accepted` | `Superseded by ADR-XXX`
-3. **Context**: The technical problem, constraints, and current state. Cite existing `file:line` where applicable.
-4. **Decision**: Numbered points (`D1`, `D2`, ..., `Dn`) detailing exact technical choices.
-5. **Alternatives Considered**: Other approaches explored and why they were rejected.
-6. **Consequences**: Positive effects, trade-offs, and technical debt incurred.
+After adding an ADR, update the range in `docs/README.md` and the index in `ARCHITECTURE.md`.
 
-## Keeping Agent Documentation Lean
+## Keeping documents true
 
-- **Single Source of Truth**: State a rule once in its owning skill. Other docs should link to it rather than duplicating.
-- **Current Facts Only**: Avoid changelogs or historical narrative in agent-facing skills.
-- **Reference by Path**: Use relative repo paths (`engine/Systems/MovementSystem.cs:45`) instead of pasting large code blocks.
-- **No Placeholder Docs**: Do not check in empty files or headers without substance.
+- A PR that changes behaviour updates the document that describes it (`docs/README.md` is the index). Numbers that live in `resources/config/` are linked, not copied, unless the document exists to explain them.
+- Files in `docs/balance/` other than its README are generated; run the tool instead of editing.
+- State current facts. History belongs in ADRs and `docs/archive/`.
+- Use relative links and real paths. `python3 -I tools/audit/stale_doc_refs.py` reports references that no longer exist.
+- No empty files, headings without content, or plans presented as features.

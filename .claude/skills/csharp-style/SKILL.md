@@ -1,94 +1,61 @@
 ---
 name: csharp-style
-description: Use when writing or reviewing any C# — server services, handlers, engine components, contracts, analyzers, desktop, or wasm runners. Layer boundaries, naming conventions, sealed/readonly/nullable, async and CancellationToken, memory safety, and zero-warning policy.
+description: >-
+  C# house rules for Carbon that break the build or a guard test when missed:
+  file header, explicit types, usings, this-qualification, naming and role
+  suffixes, one type per file, static state, async and cancellation, JSON and
+  data naming, packages and new projects. Use before writing or reviewing any
+  C# in this repository, and when a build fails on an analyzer, code-style or
+  naming rule.
 ---
 
-# C# / .NET Style Guide for Carbon
+# C# conventions
 
-Applies across all C# code in `analyzer/`, `contracts/`, `engine/`, `graphics/`, `server/`, `desktop/`, and `wasm/`. This skill is the authoritative style source for the Carbon project.
+The build is the judge: warnings are errors, and analyzers and code style run inside `dotnet build` (`Directory.Build.props`, `.editorconfig`). The rules below are the ones a newcomer breaks first.
 
-## Non-negotiables
+## Every file
 
-- **Layer boundaries** (strictly enforced across dependencies):
-  - `contracts/`: Pure protocol, packet models, DTOs, and interface definitions. Has NO dependencies on game logic, engine, or server runtime.
-  - `engine/`: Pure game simulation, ECS (entities/components/systems), math, spatial hashing, tick loop. Depends only on `contracts/`. NEVER references `server/`, `desktop/`, or `wasm/`.
-  - `graphics/`: Client-only rendering (Carbon.Graphics.*, Silk.NET.OpenGL). Depends only on `contracts/` and `engine/`. NEVER referenced by `server/`.
-  - `server/`: Dedicated game server, gateway, connection listeners, world loop host, persistence. Depends on `contracts/`, `engine/`, and server libraries.
-  - `desktop/` & `wasm/`: Client application runners. Depend on `contracts/`, `engine/` (for client-side prediction/interpolation), and `graphics/`.
-  - `analyzer/`: Roslyn incremental source generators and analyzers. Zero runtime dependencies.
-- **Nullable reference types** stay enabled throughout the entire codebase (`<Nullable>enable</Nullable>`). Never use `#nullable disable`.
-- **Zero warnings policy**: Code must build with zero errors and zero warnings (`<TreatWarningsAsErrors>true</TreatWarningsAsErrors>`).
-- **Explicit Usings**: Write explicit `using` statements (System → third-party → project). Do not rely on implicit global usings.
-- **Line Endings & Formatting**: LF line endings (`.gitattributes` `eol=lf`). No trailing whitespace. Allman braces (`{` on a new line). File-scoped namespaces matching directory structure.
+- First line: `// Copyright (c) 2026 PPN Systems. All rights reserved.`
+- Explicit types, never `var`. The tree has none.
+- Explicit `using` directives; implicit usings are off.
+- File-scoped namespace equal to the project root plus the folder path (`NamingConventionTests`). To change a namespace, move the file.
+- `this.` on methods, properties and events, not on fields. Private fields are `_camelCase`, private static fields `s_camelCase`.
+- One top-level type per file, named like the file; partials are `<Type>.<Part>.cs`.
+- Public members of product projects have XML docs. Say what the reader cannot see from the name, and cite the ADR that explains a rule.
+- LF line endings, braces always, lines up to 150 characters.
 
-## Language Standards
+## Types and members
 
-- **Modern C#**: C# 12 / 13 on modern .NET.
-- **Type Declaration**: Explicit types preferred; use `var` only when the type is obvious from the right-hand side (e.g. `var player = new Player()`).
-- **Immutability & Safety**:
-  - `sealed` on all classes not explicitly designed for inheritance.
-  - `readonly` fields wherever possible.
-  - `readonly struct` or `record struct` for small, immutable data values and math vectors.
-- **Defensive Guard Clauses**: Use modern guard clauses at method boundaries:
-  - `ArgumentNullException.ThrowIfNull(argument);`
-  - `ArgumentOutOfRangeException.ThrowIfNegative(index);`
-- **Pattern Matching**: Use `is null` / `is not null` instead of `== null` / `!= null`. Use `string.Empty` instead of `""`.
-- **Async & Cancellation**:
-  - Forward `CancellationToken` through every asynchronous call chain.
-  - Use `ConfigureAwait(false)` in non-UI libraries (`engine/`, `contracts/`, `server/`).
-  - Use `ValueTask` / `ValueTask<T>` on hot paths and methods that frequently complete synchronously.
+- Classes are `sealed` unless designed for inheritance (`EngineDesignTests` for the engine). Small values are `readonly record struct`.
+- Nullable stays on. Guard public entry points with `ArgumentNullException.ThrowIfNull` and its siblings.
+- No static mutable state in any layer (`CodeHygieneTests`, `ClientStaticStateTests`). State belongs to an instance owned by the world, the host or the scene.
+- No `async void`. Task-returning methods end in `Async`, take and forward a `CancellationToken`, and use `ConfigureAwait(false)` outside UI code.
+- A deliberate catch-all is `catch (Exception ex) when (ex is not OutOfMemoryException)` and logs.
+- Do not disable a warning. If a rule is wrong for one line, suppress it there with a written justification and mention it in the PR.
 
-## Naming Conventions
+## Names
 
-| Element | Convention | Example |
-| :--- | :--- | :--- |
-| Classes, Structs, Enums, Interfaces | PascalCase | `WorldSimulation`, `Transform2D`, `IWorldOutboundSink` |
-| Interfaces | `I` + PascalCase | `IWorldReadModel`, `ICharacterStore` |
-| Methods, Properties, Constants | PascalCase | `Tick()`, `EntityCount`, `MaxPlayerCapacity` |
-| Parameters, Local Variables | camelCase | `entityId`, `deltaTime`, `packetBuffer` |
-| Private Instance Fields | `_camelCase` | `_connectionHub`, `_worldState` |
-| Private Static Fields | `s_camelCase` | `s_emptySnapshot`, `s_defaultOptions` |
-| `[ThreadStatic]` Fields | `s_camelCase` | `s_builder` (`.editorconfig` `IDE1006` enforces `s_` on all private static fields, including `[ThreadStatic]`) |
+- No `Manager`, `Helper` or `Util` in a type name (`NamingConventionTests`). Name what it is: a registry, a director, rules, or a plural static class of functions over one type.
+- Role suffixes:
 
-## Packet & Message Naming
+  | Suffix | Meaning |
+  | :--- | :--- |
+  | `*System` | engine step run by the tick |
+  | `*Service` | server orchestrator called under the world lock |
+  | `*Handlers` | packet handlers of one opcode module |
+  | `*Store` | persistence port; the backend is spelled out, as in `SqliteAccountStore` |
+  | `*Document` | root DTO of one file in `resources/config/` |
+  | `*Config` | nested tuning object |
+  | `*Outcome` | a result that is not a wire packet |
 
-- **Client to Server (C2S)**: Verb + Noun or Action (e.g., `PlayerMoveRequest`, `CastSkillCommand`, `PingRequest`).
-- **Server to Client (S2C)**: Result / Notification (e.g., `PlayerMoveResult`, `WorldSnapshotSync`, `EntitySpawnNotification`).
-- **Opcodes**: Defined via strongly typed enums or constants, partitioned into distinct functional bands.
+- Packets: C2S names state the request (`ChestOpenRequest`, `CraftItem`), S2C names the result or state (`EnhancementResult`, `StatusEffectSync`).
+- Acronyms are words (`Hud`, `Npc`, `Ui`, `Aoi`); other abbreviations are spelled out. English only in identifiers.
+- A boolean reads as a statement (`IsDead`, `HasCollider`). A method that returns `bool` with an `out` value starts with `Try`.
+- Data: JSON properties are camelCase, ids are lower_snake, locale keys are `section.key`. Renaming one changes every user in the same PR, without an alias.
 
-## Type & Project Naming
+## Projects and packages
 
-`tests/architecture/Carbon.Architecture.Tests/NamingConventionTests.cs` and `NamingConventionTests.Files.cs` enforce these as positive rules with zero allowlist: project, namespace, interface, forbidden suffix (`Manager`/`Helper`/`Util(s)`), single-type-per-file, and filename-matches-type rules.
-
-- **Projects:** folder, `.csproj` file, `AssemblyName` and `RootNamespace` are one name (`Carbon.Graphics.Fonts`).
-- **Namespaces:** `<RootNamespace>.<Folder>.<SubFolder>`, for product and test code alike. Move the file or rename the folder; never declare another namespace.
-- **Interfaces:** `I` + PascalCase.
-- **Type names say what the type is.** Do not use `Manager`, `Helper` or `Util(s)`. Pick the noun: `EntityManager` → `EntityRegistry`, `SceneManager` → `SceneDirector`, `TopographyHelper` → `TopographyRules`, or a plural static class for a set of functions over one type (`CharacterSkillMaskHelper` → `CharacterSkillMasks`). `*Info` / `*Data` are fine for passive records (as in `CultureInfo`).
-- **Role suffixes** carry the layer:
-
-| Suffix | Meaning |
-| :--- | :--- |
-| `*System` | engine ECS step run by the tick |
-| `*Service` | server orchestrator called under the world lock |
-| `*Handlers` | Nalix packet-handler class for one opcode band (`sealed`, DI-injected) |
-| `*Store` | persistence port. The backend is spelled out: `SqliteAccountStore`, `PostgresAccountStore`. |
-| `*Document` | root DTO of one `resources/config/<x>.json` |
-| `*Config` | nested tuning object |
-| `*Outcome` | a non-wire result. A wire packet is a plain noun (`AuthResult`, `PlayerStatsSync`). |
-
-- **Acronyms** are written as words: `Hud`, `Ui`, `Npc`, `Ai`, `Vfx`, `Sfx`, `Xp`, `Aoi`, `Cvg`, `Dto`, `Id`. Other abbreviations are spelled out (`Postgres`, not `Pg`; `nextIndex`, not `nIdx`). No Hungarian prefixes.
-- **Members:** methods returning `Task` / `ValueTask` end in `Async` (except `Main`). A boolean property is an affirmative phrase; use `Is` / `Has` / `Can` where a bare word is ambiguous (`IsStatsDirty`, not `StatsDirty`). Methods returning `bool` with an `out` value start with `Try`.
-- **English only** in identifiers. Vietnamese belongs in `resources/localization/vi.ini`.
-
-## Data Naming
-
-- JSON property names are camelCase (every `JsonSerializerContext` sets `PropertyNamingPolicy = CamelCase`).
-- Ids are lower_snake (`wood_axe`, `alpine_peaks`), including ids used as JSON map keys and art file stems (`resources/art/items/wood_axe.cvg.json`).
-- Locale keys are `section.key`, with lower_snake segments (`hud.not_enough_mana`). See `resources/localization/README.md`.
-- Renaming a config key or an i18n key changes every user in the same PR (no compatibility aliases).
-
-## File Organization
-
-- One primary type per file. File name must match type name (e.g., `WorldSimulation.cs`).
-- Namespace must strictly match folder path (enforced by IDE0130 and `NamingConventionTests`).
-- Split large classes into partial files (`.cs`, `.Systems.cs`, `.Handlers.cs`) only when exceeding ~700 lines.
+- Layer edges are `AGENTS.md` rule 3. The allowed edges inside `server/` and `desktop/`, and which layer may use which package, are tables in `LayerDependencyTests`. A new edge or package is an architecture decision (ADR), not an allowlist edit.
+- Package versions live only in `Directory.Packages.props`. The Nalix packages move together on one version.
+- A new project: folder, `.csproj`, assembly and root namespace share one name; add it to its layer solution, to `Carbon.slnx`, and as a reference of `Carbon.Architecture.Tests`. A test project goes into its `tests/*.slnx` (`CiCoverageTests`).
+- `library/` holds prebuilt assemblies and is read-only.

@@ -1,70 +1,69 @@
 ---
 name: review-gates
-description: Use before committing, opening a PR, or declaring any task complete in Carbon — branch workflow, commit message standards, scoped build/test verification, do-not-merge conditions, and concurrency rules for agents.
+description: >-
+  What must be true before a push, a pull request or a claim that work is
+  done: branch and commit rules, the local gate that runs what CI runs, scoped
+  test runs per layer, what CI does and does not cover, and the conditions
+  that block a merge. Use before committing or pushing, when opening or
+  updating a PR, when CI is red, or before reporting a task as complete.
 ---
 
-# Review Gates & PR Standards for Carbon
+# Review gates
 
-## Workflow Mechanics
+## Branch and commit
 
-- **Never commit directly to `master`.**
-- Always create a dedicated branch off `origin/master`:
-  - `feature/<name>` for new features or modules.
-  - `fix/<name>` for bug fixes.
-  - `chore/<name>` for tooling, dependencies, and scaffolding.
-- One concern per commit and per Pull Request.
-- Every commit must compile cleanly with zero errors and zero warnings.
+- Work on a branch from `origin/master`, never on `master`: `feature/<name>`, `fix/<name>`, `chore/<name>`; `<type>/<N>-<slug>` for a numbered prompt.
+- One concern per PR. Every commit builds.
+- Conventional Commits, `<type>(<scope>): <subject>`: imperative, lowercase, at most 72 characters. The types are listed in `CONTRIBUTING.md`; the scope is a layer or a domain (`contracts`, `world`, `economy`, `desktop`). Work from a prompt ends with `[exec/<N>]`.
 
-## Mandatory Gate: Run What CI Runs
-
-Before **every push** to a PR branch, run:
+## The gate before every push
 
 ```bash
 tools/ci/verify.sh --merge-master
 ```
 
-It merges your `HEAD` onto the latest `origin/master` in a throwaway worktree, deletes `artifacts/`, and runs every `dotnet build` / `dotnet test` step of `.github/workflows/ci.yml` in order with `-warnaserror`. That is exactly what GitHub tests (the PR merge commit), so a green run means a green PR.
+It merges `HEAD` onto the latest `origin/master` in a throwaway worktree and runs every build and test step of `.github/workflows/ci.yml` with `-warnaserror`. That is what GitHub tests, so green here means a green PR. Commit first: it tests `HEAD`, not uncommitted edits.
 
-- A merge conflict fails the gate: `git merge origin/master` into your branch and resolve it first. For additive hotspots (`tools/screenshots/scenarios.txt`, env knobs, debug overrides, `.ini` sections, allowlists) keep both sides.
-- Never push with `--no-build` or single-solution results. Running only `tests/Carbon.Architecture.Tests.slnx` misses server allocation budgets, and running only the server tests misses the i18n, hot-path and layer guards.
-- A guard that fails after the merge (allocation budget, literal allowlist, ADR or opcode uniqueness) is a real finding. Fix the cause; never raise a budget or add an allowlist line to get green.
-- Re-run after another PR lands on `master` before you ask for a merge.
+- A merge conflict fails the gate. Merge `origin/master` into your branch and resolve it. For additive files (locale sections, `tools/screenshots/scenarios.txt`, opcode classes) keep both sides.
+- One layer's tests are not enough: the architecture tests miss server allocation budgets, and the server tests miss the localization, hot-path and layer guards.
+- A guard that fails after the merge is a real finding. Fix the cause; do not raise a budget or add an allowlist line to get green.
+- Run it again when another PR has landed on `master` before yours merges.
+- If the environment cannot run it, run the scoped solutions below plus the architecture tests, and say in the PR which steps did not run.
 
-## Scoped Verification Gates
+## Scoped runs while you iterate
 
-While iterating (not as a substitute for the mandatory gate), these scoped runs give faster feedback:
+Run one `dotnet` command at a time: every project writes to the shared `artifacts/` tree.
 
-| Change Scope | Required Verification |
+| Change | Test solution |
 | :--- | :--- |
-| **Documentation / Markdown only** | Verify markdown formatting, link integrity, and grammar. |
-| **Contracts / Protocol (`contracts/`)** | Build `contracts/` and all consumers (`engine/`, `server/`, `desktop/`, `wasm/`). Verify packet opcode uniqueness and serialization orders. |
-| **Core Engine (`engine/`)** | Build `engine/` and run engine unit tests (tick determinism, math, ECS iteration). |
-| **Graphics (`graphics/`)** | Build `graphics/Carbon.Graphics.slnx` and run `tests/Carbon.Graphics.Tests.slnx`. |
-| **Server / Network (`server/`)** | Build `server/` and run server integration/packet handler tests. |
-| **Analyzers / Generators (`analyzer/`)** | Verify generator executes during consuming project builds and emitted output matches expectation without breaking IDE responsiveness. |
+| `contracts/` | `tests/Carbon.Contracts.Tests.slnx`, then every layer below |
+| `engine/`, `tools/balance-sim/` | `tests/Carbon.Engine.Tests.slnx` |
+| `graphics/` | `tests/Carbon.Graphics.Tests.slnx` |
+| `server/` | `tests/Carbon.Host.Tests.slnx`, `tests/Carbon.Server.Tests.slnx` |
+| `desktop/` | `tests/Carbon.Desktop.Tests.slnx` |
+| `resources/` | engine, host, desktop and architecture tests |
+| any code | `tests/Carbon.Architecture.Tests.slnx` |
 
-## Do NOT Merge If:
+```bash
+dotnet test tests/Carbon.Architecture.Tests.slnx -c Release
+```
 
-- Build fails or produces any compiler warnings (`TreatWarningsAsErrors`).
-- Code is committed directly to `master`.
-- A packet member was removed or renumbered in a breaking manner without protocol version bump.
-- Any secret, credential, private key, or token is hardcoded in source.
-- Tests rely on non-deterministic delays (`Thread.Sleep`) or wall-clock timestamps.
-- Binary assemblies outside `library/` are checked into git without explicit authorization.
+A change under `engine/` also affects the server and desktop tests. Visual changes: capture before and after with `tools/screenshots/capture.sh` (its README lists the requirements).
 
-## Commit Convention
+## What CI covers
 
-Follow Conventional Commits: `<type>(<scope>): <subject>`
-- Types: `feat`, `fix`, `refactor`, `perf`, `test`, `docs`, `chore`.
-- Scope: `contracts`, `engine`, `graphics`, `server`, `network`, `analyzer`, `desktop`, `wasm`, `deploy`.
-- Subject: Imperative, lowercase, concise (≤ 72 characters).
-- Example:
-  - `feat(contracts): define player movement c2s packet and opcode`
-  - `perf(engine): optimize spatial grid hash calculation for entity aoi`
-  - `fix(server): resolve race condition in connection session cleanup`
+- `CI OK` is the check that summarises all others. No branch protection requires it, so a mergeable PR is not proof of a green one.
+- A PR that touches only `docs/` or `*.md` starts no CI run, yet tests read some of those files (`AdrNumberingGuardTests` reads the ADR file names). After adding an ADR, run the contracts tests; after editing `AGENTS.md` or a skill, follow `agent-instructions`.
+- CI builds the benchmarks but does not run them, and it does not publish Native AOT (see `performance-aot`).
 
-## Tests Must Measure Behaviour
+## Do not merge when
 
-- A refactor that moves logic ships characterization tests for the moved code, written against the old behaviour.
-- Every new test must be able to fail for a real bug: break the code under test once and confirm the test goes red.
-- Do not add guards that count lines or otherwise measure a proxy that needs editing on every PR.
+- A build, test or guard fails, or there is a warning.
+- A test, guard, budget or allowlist was loosened without a named reason and a replacement.
+- A wire, dependency, schema or architecture change has no ADR.
+- A secret, token, `deploy/.env` or local database is in the diff, or a binary outside `library/`.
+- The PR claims a command that was not run.
+
+## Before you say "done"
+
+Every command you report ran in this session, with its result. Say what did not run and why. A new test was seen to fail without the change.

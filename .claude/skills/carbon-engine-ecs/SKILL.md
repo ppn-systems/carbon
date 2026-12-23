@@ -1,67 +1,56 @@
 ---
 name: carbon-engine-ecs
-description: Use when writing or reviewing game engine, simulation, ECS, or rendering code in engine/, graphics/, or desktop/ — unmanaged struct components, pure systems, Spatial Hashing (AoI), Fixed-Tick simulation loop, and Silk.NET.OpenGL rendering pipeline.
+description: >-
+  Rules for Carbon's simulation and client rendering: ECS components and
+  systems, entity attachments, the fixed tick, determinism between server and
+  client, spatial queries, data-driven gameplay config, and the boundary to
+  graphics and the desktop client. Use when writing or reviewing code in
+  engine/, graphics/ or desktop/, when adding a component, system, monster,
+  item or config document, and for desync or world-generation bugs.
 ---
 
-# Carbon Engine Architecture & ECS
+# Simulation and rendering
 
-Applies to core simulation in `engine/`, rendering modules in `graphics/`, and client runners in `desktop/`.
+`engine/` runs on the server and in the client's prediction, without graphics, network or database code. `docs/README.md` lists the document for each gameplay system; read it before changing that system.
 
-## Architectural Principles
+## Components and attachments
 
-Carbon separates deterministic game state simulation from rendering:
-- **Simulation**: Fixed-Tick loop (e.g. 20Hz / 30Hz / 60Hz), deterministic, headless, runs on both Server and Client (for client prediction).
-- **Rendering**: Variable FPS loop driven by `Silk.NET.OpenGL` and `Silk.NET.Windowing` on the Desktop client runner.
+- A component is an unmanaged struct without behaviour, in `engine/Carbon.Simulation/ECS/Components/` (`EngineDesignTests`). Derived maths goes in a static class beside it, as in `HealthMath`.
+- Managed state per entity (stat sheet, threat table, path buffer) lives in an `EntityAttachmentStore<T>`. A type attached on every spawn implements `IReusableAttachment` and resets to the state of a new instance (ADR-044).
+- Never keep a reusable attachment in a field or closure; after a despawn it belongs to another entity. Keep the `Entity` handle and fetch again (`AttachmentReuseGuardTests`).
 
-## Component Design (Entity Component System)
+## Systems and the tick
 
-1. **Pure Data Struct Components**:
-   - Every component MUST be a `readonly struct` or `unmanaged struct` (e.g. `Transform2D`, `Velocity2D`, `HealthComponent`).
-   - NEVER put class references, heap collections (`List<T>`, `Dictionary<K,V>`), or interface members inside components.
-   - Ensures memory cache locality, zero GC allocation, and SIMD/vectorization potential.
-   - Per-entity managed state (stat sheets, threat tables, path buffers) goes in `EntityAttachmentStore<T>`, not in a component. A type attached on every spawn implements `IReusableAttachment`, so a despawn releases it for the next entity ([ADR-044](../../../docs/adr/ADR-044-reuse-entity-attachments.md)). Fetch it from the store in the call that uses it and keep the `Entity` handle, never the attachment, in a field or closure (guarded by `AttachmentReuseGuardTests`).
-   ```csharp
-   public struct Transform2D
-   {
-       public Vector2 Position;
-       public Vector2 Facing;
-   }
+- A system is a static function over pools, like `MovementSystem`, or an `ISimulationSystem` registered on `WorldSimulation` with a `SimulationPhase`. It keeps no per-entity state in fields.
+- Order inside a tick is part of behaviour. Choose the phase on purpose and test an interaction that depends on it.
+- Iterate spans of a pool with `for`, look up other pools by slot, and mark a changed transform dirty so that it replicates. No allocation and no LINQ (`performance-aot`).
+- Time is ticks. Convert seconds from config with the tick rate; never assume 30 Hz and never read the wall clock.
+- Query neighbours with `SpatialHashGrid2D` through the span-based methods. A full span keeps the nearest results, so size it for the crowd you expect.
+- What a player sees is decided by `SpatialAoiTracker` in the server, with an exit margin against flicker. Do not add a second visibility rule.
 
-   public struct Velocity2D
-   {
-       public Vector2 Value;
-   }
-   ```
-2. **Pure Systems**:
-   - Systems contain logic, NO entity state.
-   - Iterate over entity chunks sequentially (`for` loops over `Span<T>` or direct memory pointers).
-   - No LINQ, no allocations during system `Update(TimeSpan delta)`.
+## Determinism
 
-## Spatial Partitioning & Area of Interest (AoI)
+- The client regenerates terrain from the public seed and predicts movement with the engine's code. A change in `Carbon.Maps` generation, `Carbon.Physics` or movement changes both sides together; update the golden values in the tests only when the new output is intended, and say so in the PR.
+- World generation takes the public seed. Every gameplay outcome (loot, crit, forge, spawns) takes the server's secret key through a `GameplayDomain` (ADR-026). A new kind of roll gets its own domain.
 
-- **Spatial Hashing**:
-  - The game world is divided into uniform 2D/3D grid cells (e.g., 32x32 units per cell).
-  - Entities update their cell index only when crossing cell boundaries.
-  - Querying nearby entities for combat, collision, and network broadcast queries the cell and its 8 adjacent neighbors.
-  - Zero heap allocation during AoI queries (rent pooled buffers or write into pre-allocated scratch spans).
+## Gameplay data
 
-## Fixed-Tick Simulation Loop
+Balance lives in `resources/config/`, not in code. Adding a document or a field touches these together:
 
-- Decoupled from frame rate:
-  ```csharp
-  // Fixed timestep accumulator
-  _accumulator += frameDelta;
-  while (_accumulator >= TargetTickInterval)
-  {
-      TickSimulation(TargetTickInterval);
-      _accumulator -= TargetTickInterval;
-  }
-  ```
-- All physics, movement, cooldowns, and collision logic execute strictly inside `TickSimulation`.
+1. the JSON file, and its line in `resources/config/README.md` for a new document;
+2. the `*Document` type, its table or catalog with validation, and the project's `JsonSerializerContext`;
+3. loading and hot reload in `ServerGameConfig`; `Program.ServerOnlyDocuments` when clients must not see it (rates, odds, prices);
+4. the synced view under `desktop/Carbon.Desktop.Abstractions/Configuration/Synced/` when the client shows it;
+5. `DefaultMergeKeyPolicy` when mods may extend it;
+6. both locale files for new ids (`resources/localization/README.md`), and vector art for new items or actors;
+7. the regenerated report in `docs/balance/` when numbers change (command in `docs/balance/README.md`), and the matching document in `docs/`.
 
-## Rendering Pipeline (Silk.NET.OpenGL)
+The client never owns a gameplay number: it reads synced config (`ServerAuthorityTests`).
 
-- The rendering system consumes snapshots or interpolated transforms from the ECS simulation.
-- Uses modern OpenGL (Core Profile ≥ 3.3 / 4.5) via `Silk.NET.OpenGL.GL`.
-- Batched drawing: Sprites/meshes are batched into dynamic Vertex Buffer Objects (VBO / VAO) with instanced rendering to minimize draw calls.
-- Resource management: Textures, shaders, and buffers must be explicitly released (`IDisposable` pattern).
+## Rendering
+
+- `graphics/` is generic: windowing, OpenGL, batching, fonts, scenes, audio. Game-specific drawing is in `desktop/Carbon.Desktop.Rendering`, `Carbon.Desktop.Hud` and `Carbon.Desktop.Ui`.
+- Rendering reads interpolated state and never writes simulation state.
+- Per-frame code obeys the hot-path rules. Text drawn every frame uses `CachedText` or `DerivedTextCache`; no player-facing literal in UI code (`LocalizationLiteralTests`).
+- Draw through `SpriteBatch` or `GeometryBatch`, and dispose GPU resources with their owner.
+- Check a visual change with `tools/screenshots/capture.sh` before and after. `docs/art/` holds the art rules.
