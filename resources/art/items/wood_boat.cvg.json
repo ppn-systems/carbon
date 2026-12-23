@@ -1,0 +1,76 @@
+{
+  "schemaVersion": 1,
+  "itemId": 403,
+  "id": "wood_boat",
+  "displayName": "Wooden Boat",
+  "tier": 2,
+  "categoryLabel": "Boat",
+  "accentColor": "#B7793E",
+  "gripX": 0.0,
+  "gripY": 0.0,
+  "restAngleDeg": 0.0,
+  "worldScale": 0.9,
+  "palette": {},
+  "shapes": [
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          -10,
+          1
+        ],
+        [
+          10,
+          1
+        ],
+        [
+          7,
+          7
+        ],
+        [
+          -7,
+          7
+        ]
+      ],
+      "color": "#8A5530",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "line",
+      "bone": "root",
+      "facing": "any",
+      "x": -9,
+      "y": 2.5,
+      "x2": 9,
+      "y2": 2.5,
+      "thickness": 1.0,
+      "color": "#D9A066"
+    },
+    {
+      "kind": "line",
+      "bone": "root",
+      "facing": "any",
+      "x": -8,
+      "y": -6,
+      "x2": 4,
+      "y2": 3,
+      "thickness": 1.4,
+      "color": "#8A5530"
+    },
+    {
+      "kind": "line",
+      "bone": "root",
+      "facing": "any",
+      "x": -4,
+      "y": 4,
+      "x2": 4,
+      "y2": 4,
+      "thickness": 0.8,
+      "color": "#4C2F1A"
+    }
+  ],
+  "heldVisible": true
+}

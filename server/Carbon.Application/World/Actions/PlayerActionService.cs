@@ -147,7 +147,11 @@ internal sealed class PlayerActionService
 
         if (AbilityInputEncoding.TryDecodeSkill(state.PendingAttackAbility, out ushort skillSlot))
         {
-            this.UseSkill(state, skillSlot);
+            if (!_host.IsAboard(state))
+            {
+                this.UseSkill(state, skillSlot);
+            }
+
             return;
         }
 
@@ -172,6 +176,12 @@ internal sealed class PlayerActionService
                 ? state.Inventory.GetSlot(state.Session.SelectedHotbarSlot)
                 : ItemSlot.Empty,
             ushort.MaxValue);
+
+        // Checked after the slot switch above: attacking with another item leaves the boat first.
+        if (_host.IsAboard(state))
+        {
+            return;
+        }
 
         if (this.TryUseConsumable(state, in activeSlot))
         {

@@ -22,7 +22,7 @@
       "id": "wood",
       "stationTier": 1,
       "materials": [ { "item": "wood_log", "qty": 2 }, { "item": "plant_fiber", "qty": 2 } ],
-      "items": [ "wood_axe", "wood_rod", "wood_pickaxe", "wood_sword", "wood_hammer", "hunting_bow", "shaman_staff" ]
+      "items": [ "wood_axe", "wood_rod", "wood_boat", "wood_pickaxe", "wood_sword", "wood_hammer", "hunting_bow", "shaman_staff" ]
     },
     {
       "id": "stone",
@@ -52,7 +52,7 @@
       "id": "iron",
       "stationTier": 2,
       "materials": [ { "item": "iron_ingot", "qty": 2 } ],
-      "items": [ "iron_sword", "iron_rod", "iron_axe", "iron_hammer", "iron_helmet", "iron_chestplate", "iron_leggings", "iron_boots", "orc_war_helm" ]
+      "items": [ "iron_sword", "iron_rod", "iron_axe", "iron_hammer", "iron_helmet", "iron_chestplate", "iron_leggings", "iron_boots", "orc_war_helm", "sail_boat" ]
     },
     {
       "id": "arcane",

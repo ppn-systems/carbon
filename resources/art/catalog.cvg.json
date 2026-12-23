@@ -2233,6 +2233,22 @@
       "tier": 2,
       "accentColor": "#D98E32",
       "file": "items/fish_stew.cvg.json"
+    },
+    {
+      "itemId": 403,
+      "id": "wood_boat",
+      "displayName": "Wooden Boat",
+      "tier": 2,
+      "accentColor": "#B7793E",
+      "file": "items/wood_boat.cvg.json"
+    },
+    {
+      "itemId": 404,
+      "id": "sail_boat",
+      "displayName": "Sailing Boat",
+      "tier": 3,
+      "accentColor": "#E2E8F0",
+      "file": "items/sail_boat.cvg.json"
     }
   ],
   "props": [

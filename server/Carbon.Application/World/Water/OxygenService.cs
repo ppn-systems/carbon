@@ -29,6 +29,7 @@ internal sealed class OxygenService
     private readonly ChunkWorld2D _chunkWorld;
     private readonly StatusEffectService _statusEffects;
     private readonly OutboundTickBuffer _outbound;
+    private readonly Func<PlayerState, bool>? _isAboard;
     private StatusEffectCatalog? _cachedCatalog;
     private string? _cachedDrowningKey;
     private StatusEffectDefinition? _cachedDrowningDef;
@@ -39,8 +40,15 @@ internal sealed class OxygenService
     /// <param name="chunkWorld">World terrain: water depth and the current water rules.</param>
     /// <param name="statusEffects">Status effects (drowning, water putting out burning).</param>
     /// <param name="outbound">Outbound buffer for the owner's oxygen sync.</param>
-    public OxygenService(WorldSimulation simulation, ChunkWorld2D chunkWorld, StatusEffectService statusEffects, OutboundTickBuffer outbound)
+    /// <param name="isAboard">Whether a player is on a boat; <see langword="null"/> when nobody sails.</param>
+    public OxygenService(
+        WorldSimulation simulation,
+        ChunkWorld2D chunkWorld,
+        StatusEffectService statusEffects,
+        OutboundTickBuffer outbound,
+        Func<PlayerState, bool>? isAboard = null)
     {
+        _isAboard = isAboard;
         _simulation = simulation ?? throw new ArgumentNullException(nameof(simulation));
         _chunkWorld = chunkWorld ?? throw new ArgumentNullException(nameof(chunkWorld));
         _statusEffects = statusEffects ?? throw new ArgumentNullException(nameof(statusEffects));
@@ -82,7 +90,10 @@ internal sealed class OxygenService
             }
 
             Vector2 position = _simulation.Entities.GetTransform(state.Entity).Position;
-            WaterDepthTier tier = state.IsCreativeFlying ? WaterDepthTier.Dry : _chunkWorld.GetWaterTierAt(position);
+            // A sailor is out of the water (ADR-094 D3): breathing, not swimming.
+            WaterDepthTier tier = state.IsCreativeFlying || (_isAboard?.Invoke(state) ?? false)
+                ? WaterDepthTier.Dry
+                : _chunkWorld.GetWaterTierAt(position);
             state.WaterTier = tier;
             state.SwimState = state.IsCreativeFlying ? SwimState.Walking : WaterRules.SwimStateOf(tier);
             _ = _statusEffects.ExtinguishInWater(state.Entity, tier); // ADR-036 D9: water puts out burning.

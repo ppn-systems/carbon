@@ -45,4 +45,7 @@ internal interface IPlayerActionContext
 
     /// <summary>Records an item discovery in the player's Codex (ADR-079).</summary>
     void RecordItemDiscovered(PlayerState state, uint itemId) { }
+
+    /// <summary>Gets whether the player is on a boat, where nothing is attacked or cast (ADR-094 D3).</summary>
+    bool IsAboard(PlayerState state);
 }

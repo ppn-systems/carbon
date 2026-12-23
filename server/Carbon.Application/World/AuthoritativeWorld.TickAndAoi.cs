@@ -312,6 +312,20 @@ public sealed partial class AuthoritativeWorld
         }
 
         bool isMoving = !movementLocked && (inputMoving || this.IsPlayerMovingLocked(state));
+
+        // ADR-094 D2/D3: on board there is no sprint, no jump and no swimming.
+        float hullSpeed = this.HullSpeedLocked(state);
+        bool aboard = this.IsAboardLocked(state);
+        if (aboard)
+        {
+            wantsSprint = false;
+            pendingJump = false;
+            if (isMoving)
+            {
+                this.StepBoatWearLocked(state, dt);
+            }
+        }
+
         float staminaRegenMult = _statusEffects.GetStaminaRegenMultiplier(state.Entity)
             * (1f + MathF.Min(MaxEnchantStaminaRegen, state.Enchants.Fraction(EnchantEffect.StaminaRegenPercent)));
         if (state.RestMode == RestMode.SleepingComfortable && this.IsBedroomCachedLocked(state))
@@ -325,7 +339,7 @@ public sealed partial class AuthoritativeWorld
                 state,
                 dt,
                 wantsSprint,
-                isSwimming: state.SwimState >= SwimState.Swimming,
+                isSwimming: !aboard && state.SwimState >= SwimState.Swimming,
                 isMoving: isMoving,
                 staminaRegenMult);
         if (state.IsCreative)
@@ -352,7 +366,8 @@ public sealed partial class AuthoritativeWorld
                 state.PendingDirection,
                 speed,
                 state.LastClientTick,
-                pendingJump));
+                pendingJump,
+                hullSpeed));
             state.HasPendingInput = false;
             state.IsPendingJump = false;
         }
@@ -746,6 +761,11 @@ public sealed partial class AuthoritativeWorld
             victim.LastCombatDamageTick = _currentTick;
             victim.IsStatsDirty = true;
             _actions.WearArmor(victim, 0.5f);
+            if (this.IsAboardLocked(victim))
+            {
+                this.WearBoatLocked(victim, _chunkWorld.WaterRules.BoatWearPerHit);
+            }
+
             this.InterruptMealOnDamageLocked(victim);
         }
 
