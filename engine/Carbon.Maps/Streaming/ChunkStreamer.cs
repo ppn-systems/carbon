@@ -20,7 +20,7 @@ internal sealed class ChunkStreamer
     private readonly Lock _gate;
     private readonly float _frequency;
     private readonly float _tileSize;
-    private readonly ConcurrentDictionary<long, Chunk2D> _active = new();
+    private readonly ConcurrentDictionary<long, Chunk2D> _active = new(ChunkKeyComparer.Instance);
     private readonly List<Chunk2D> _residentChunks = new(128);
     private readonly ConcurrentQueue<Chunk2D> _pool = new();
     private readonly List<long> _evictionBuffer = new();
