@@ -12,6 +12,7 @@ using Carbon.Graphics.Batching;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;
+using Carbon.Graphics.Fonts.Layout;
 using Carbon.Graphics.Fonts.Rendering;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
@@ -184,8 +185,6 @@ internal sealed class RespecConfirmPopupWidget
         int elixirCount = CountBackpackElixirs(world);
         bool isCreative = world.IsLocalPlayerCreative;
         bool canConfirm = isCreative || elixirCount > 0;
-        bool hoverConfirm = canConfirm && mouseScreenPos.HasValue && confirmBtn.Contains(mouseScreenPos.Value);
-        bool hoverCancel = mouseScreenPos.HasValue && cancelBtn.Contains(mouseScreenPos.Value);
 
         // Pass 1 (Geometry): dim the underlying sheet.
         geometryBatch.Begin(screenProj);
@@ -194,18 +193,10 @@ internal sealed class RespecConfirmPopupWidget
 
         // Pass 2 (Skin): popup card, refund inset, and Confirm / Cancel buttons.
         spriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: screenProj);
-        skin.DrawCard(spriteBatch, in popupRect, UiPalette.BorderActive, bodyAlpha: 255);
-        skin.DrawInset(spriteBatch, in refundBox, UiPalette.SlotFill, UiPalette.ConfirmBorder);
-        skin.DrawButton(
-            spriteBatch,
-            in confirmBtn,
-            canConfirm ? (hoverConfirm ? UiPalette.ConfirmHoverFill : UiPalette.ConfirmFill) : UiPalette.SlotFill,
-            canConfirm ? UiPalette.ConfirmBorder : UiPalette.BorderSubtle);
-        skin.DrawButton(
-            spriteBatch,
-            in cancelBtn,
-            hoverCancel ? UiPalette.SlotHoverFill : UiPalette.CardFill,
-            hoverCancel ? UiPalette.DangerBorder : UiPalette.BorderOuter);
+        UiWindowFrame.DrawDialog(spriteBatch, skin, in popupRect);
+        UiSurface.DrawCard(spriteBatch, skin, in refundBox);
+        UiButton.Draw(spriteBatch, skin, in confirmBtn, UiButtonKind.Primary, UiButton.Resolve(in confirmBtn, mouseScreenPos, pointerDown: false, canConfirm));
+        UiButton.Draw(spriteBatch, skin, in cancelBtn, UiButtonKind.Secondary, UiButton.Resolve(in cancelBtn, mouseScreenPos, pointerDown: false));
         spriteBatch.End();
 
         // Pass 3 (Text): title, exact +TN refund, cost & owned count, preservation note, source hint, and button labels.
@@ -255,24 +246,24 @@ internal sealed class RespecConfirmPopupWidget
             ts);
 
         float captionScale = MathF.Max(1f, ts);
-        NineSliceUiSkin.DrawTruncatedOutlinedString(
-            spriteBatch,
+        TextLayoutOptions wrap = new(innerW, wordWrap: true);
+        spriteBatch.DrawOutlinedString(
             captionFont,
             GameText.Get("character.respec_note").AsSpan(),
-            new Vector2(popupRect.X + padX, popupRect.Y + MathF.Round(108f * s)),
-            innerW,
+            new Vector2(popupRect.X + padX, popupRect.Y + MathF.Round(106f * s)),
+            in wrap,
             UiPalette.TextMuted,
             black,
+            1,
             captionScale);
-
-        NineSliceUiSkin.DrawTruncatedOutlinedString(
-            spriteBatch,
+        spriteBatch.DrawOutlinedString(
             captionFont,
             GameText.Get("character.respec_sources").AsSpan(),
-            new Vector2(popupRect.X + padX, popupRect.Y + MathF.Round(126f * s)),
-            innerW,
+            new Vector2(popupRect.X + padX, popupRect.Y + MathF.Round(140f * s)),
+            in wrap,
             !canConfirm ? UiPalette.TextWarm : UiPalette.TextMuted,
             black,
+            1,
             captionScale);
 
         NineSliceUiSkin.DrawCenteredTruncatedText(
@@ -300,7 +291,7 @@ internal sealed class RespecConfirmPopupWidget
     {
         float s = layout.Scale;
         float w = MathF.Min(layout.ContentW - MathF.Round(24f * s), MathF.Round(356f * s));
-        float h = MathF.Round(192f * s);
+        float h = MathF.Round(220f * s);
         float x = layout.Ox + MathF.Round((layout.PanelW - w) * 0.5f);
         float y = layout.Oy + MathF.Round((layout.PanelH - h) * 0.5f);
         return new RectangleF(x, y, w, h);

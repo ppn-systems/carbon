@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Collections.Generic;
 using System.Globalization;
 using System.Numerics;
 using Carbon.Contracts.Social;
@@ -34,6 +35,7 @@ internal sealed class SocialModalWidget(SocialModalState state)
     private readonly CachedText _invitesTabText = new();
     private readonly CachedText _blockedTabText = new();
     private readonly CachedLabel<string> _guildTabTag = new();
+    private readonly List<RectangleF> _controls = new(64);
     private readonly string[] _tabLabelsScratch = new string[4];
 
     private ISocialSession? _social;
@@ -177,6 +179,12 @@ internal sealed class SocialModalWidget(SocialModalState state)
 
         if (_state.HasConfirmDialog)
         {
+            // Enter never confirms what destroys: that takes the button focused, which arrives as a click.
+            if (SocialConfirmDialog.ConfirmKind(_state.ConfirmKind) == UiButtonKind.Danger)
+            {
+                return true;
+            }
+
             this.ExecuteConfirmedAction(social);
             return true;
         }
@@ -243,6 +251,9 @@ internal sealed class SocialModalWidget(SocialModalState state)
         return false;
     }
 
+    /// <summary>Gets the buttons and rows the last frame drew, in canvas units.</summary>
+    internal IReadOnlyList<RectangleF> Controls => _controls;
+
     public void DrawSkin(
         SpriteBatch spriteBatch,
         NineSliceUiSkin skin,
@@ -261,6 +272,8 @@ internal sealed class SocialModalWidget(SocialModalState state)
         RectangleF window = SocialModalLayout.WindowRect(viewportWidth, viewportHeight);
         float scale = SocialModalLayout.Scale(viewportWidth, viewportHeight);
         skin.DrawWindow(spriteBatch, window, UiPalette.BorderOuter, bodyAlpha: 248);
+        _controls.Clear();
+        skin.ControlSink = _controls;
 
         RectangleF closeRect = SocialModalLayout.CloseRect(window, scale);
         SocialSkinPrimitives.DrawButton(spriteBatch, skin, closeRect, true, effectiveMouse is { } mc && closeRect.Contains(mc), selected: false);
@@ -299,6 +312,8 @@ internal sealed class SocialModalWidget(SocialModalState state)
             default:
                 break;
         }
+
+        skin.ControlSink = null;
     }
 
     public void DrawGeometry(

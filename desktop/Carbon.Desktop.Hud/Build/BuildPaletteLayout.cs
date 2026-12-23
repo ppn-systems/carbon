@@ -18,9 +18,9 @@ internal static class BuildPaletteLayout
     internal const float CloseButtonSize = 26f;
     internal const int CategoryTabCount = 7;
 
-    internal const float CardWidth = 75f;
+    internal const float CardWidth = 77f;
     internal const float CardHeight = 82f;
-    internal const float CardGap = 8f;
+    internal const float CardGap = 6f;
     internal const float ItemsTopOffset = 44f;
 
     internal const float InspectorTopOffset = 132f;

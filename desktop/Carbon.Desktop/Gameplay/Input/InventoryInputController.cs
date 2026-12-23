@@ -204,7 +204,8 @@ internal sealed class InventoryInputController
         InventoryDialogButton button = input.LeftClickPressed
             ? _hud.HitTestInventoryDialog(input.MouseScreenPosition, viewportWidth, viewportHeight)
             : InventoryDialogButton.Body;
-        if (input.ConfirmPressed)
+        // Enter confirms a split; dropping destroys, so it takes the button focused (which arrives as a click).
+        if (input.ConfirmPressed && dialog.Kind == InventoryDialogKind.Split)
         {
             button = InventoryDialogButton.Confirm;
         }

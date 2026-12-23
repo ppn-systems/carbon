@@ -264,8 +264,9 @@ public sealed class WorldGameplayScene : GameScene
         }
         _mouseWorldPosition = _camera.ScreenToWorld(in _mouseScreenPosition);
         _worldRenderer.PreviewDowned = _hudState.DeathPreview is not null;
+        input = WindowKeyboard.Apply(in input, _session, _hudRenderer, _hudState, context.WindowWidth, context.WindowHeight);
 
-        if (DeathScreenInput.Handle(_session, _hudRenderer, input.ConfirmPressed, input.LeftClickPressed, input.MouseScreenPosition, context.WindowWidth, context.WindowHeight))
+        if (DeathScreenInput.Handle(_session, _hudRenderer, input.ConfirmPressed && !_hudState.IsCapturingText, input.LeftClickPressed, input.MouseScreenPosition, context.WindowWidth, context.WindowHeight))
         {
             if (_hudState.HasActiveModal)
             {
@@ -308,6 +309,9 @@ public sealed class WorldGameplayScene : GameScene
         {
             _ = _hudRenderer.Input.HandleSettingsScroll(input.ScrollSlotDelta, input.MouseScreenPosition, context.WindowWidth, context.WindowHeight);
             _modalRouter!.HandleSettingsModalClick(in input, context.WindowWidth, context.WindowHeight);
+
+            // Another window's key switches to it from the pause menu too; the HUD stays as it is under a menu.
+            _hotkeys!.RouteToggles(input with { ToggleHudPressed = false });
             _flow.Audio?.Apply(_hudRenderer.Settings);
             _session.Update(dt, Vector2.Zero, sprint: false);
             return;

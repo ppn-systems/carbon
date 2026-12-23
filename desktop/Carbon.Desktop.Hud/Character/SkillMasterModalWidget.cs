@@ -430,14 +430,14 @@ internal sealed class SkillMasterModalWidget
         }
     }
 
-    private static RectangleF GetCloseRect(in PlayerModalLayout layout)
+    internal static RectangleF GetCloseRect(in PlayerModalLayout layout)
     {
         float s = layout.Scale;
         float size = MathF.Round(22f * s);
         return new RectangleF(layout.Ox + layout.PanelW - size - MathF.Round(10f * s), layout.Oy + MathF.Round(8f * s), size, size);
     }
 
-    private static RectangleF GetShopButtonRect(in PlayerModalLayout layout)
+    internal static RectangleF GetShopButtonRect(in PlayerModalLayout layout)
     {
         float s = layout.Scale;
         RectangleF close = GetCloseRect(in layout);
@@ -446,7 +446,7 @@ internal sealed class SkillMasterModalWidget
         return new RectangleF(close.X - w - MathF.Round(8f * s), layout.Oy + MathF.Round(7f * s), w, h);
     }
 
-    private static RectangleF GetCancelButtonRect(in PlayerModalLayout layout)
+    internal static RectangleF GetCancelButtonRect(in PlayerModalLayout layout)
     {
         float s = layout.Scale;
         RectangleF strip = ClassSkillsLayout.GetBarStripRect(in layout);
@@ -455,7 +455,7 @@ internal sealed class SkillMasterModalWidget
         return new RectangleF(strip.Right - w - MathF.Round(10f * s), strip.Y + MathF.Floor((strip.Height - h) * 0.5f), w, h);
     }
 
-    private static RectangleF GetSkipButtonRect(in PlayerModalLayout layout)
+    internal static RectangleF GetSkipButtonRect(in PlayerModalLayout layout)
     {
         float s = layout.Scale;
         RectangleF cancel = GetCancelButtonRect(in layout);

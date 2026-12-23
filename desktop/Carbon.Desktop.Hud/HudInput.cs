@@ -34,7 +34,7 @@ namespace Carbon.Desktop.Hud;
 /// onto the UI-scale canvas itself, and answers only while the HUD (and, where it applies, the right window) is shown.
 /// Built by the renderer and reached through <see cref="HudOverlayRenderer.Input"/>.
 /// </summary>
-public sealed class HudInput
+public sealed partial class HudInput
 {
     private readonly HudUiState _state;
     private readonly UiSettings _settings;
@@ -101,7 +101,7 @@ public sealed class HudInput
         _social = social;
     }
 
-    private bool IsBuildPaletteVisible => _state.BuildPalette.IsOpen && !_state.HasActiveModal;
+    private bool IsBuildPaletteVisible => _state.IsBuildPaletteShown;
 
     /// <summary>Returns the death screen's Return to Spawn button rectangle (ADR-031), in window pixels.</summary>
     public RectangleF GetRespawnButtonRect(int viewportWidth, int viewportHeight) =>
@@ -129,7 +129,7 @@ public sealed class HudInput
     /// <summary>Handles a left click on the chat panel; returns whether the panel used it (ADR-058).</summary>
     public bool HandleChatClick(IChatSession session, Vector2 mouseWindowPos, int windowWidth, int windowHeight, ISocialSession? social = null, IPlayerTradeSession? trade = null)
     {
-        if (!_state.IsVisible || _state.HasActiveModal)
+        if (!_state.IsVisible || _state.HasActiveModal || this.IsBuildPaletteVisible)
         {
             return false;
         }
@@ -191,7 +191,7 @@ public sealed class HudInput
     /// <summary>Scrolls the chat log when the wheel turns over it; returns whether it did (ADR-058).</summary>
     public bool HandleChatScroll(int slotDelta, Vector2 mouseWindowPos, int windowWidth, int windowHeight)
     {
-        if (!_state.IsVisible || _state.HasActiveModal)
+        if (!_state.IsVisible || _state.HasActiveModal || this.IsBuildPaletteVisible)
         {
             return false;
         }
@@ -450,7 +450,8 @@ public sealed class HudInput
                     _state.IsSingleplayer,
                     _state.LocalCheatsEnabled,
                     _state.LocalCheatsUsed,
-                    _state.IsCreativeMode ? Contracts.Common.GameMode.Creative : Contracts.Common.GameMode.Survival))
+                    _state.IsCreativeMode ? Contracts.Common.GameMode.Creative : Contracts.Common.GameMode.Survival,
+                    InWorld: true))
             : SettingsModalAction.None;
         _resources.UiScale.Choice = _settings.UiScaleChoice; // a new UI scale applies at once, in the world and back in the menus
         return action;

@@ -27,7 +27,7 @@ internal static class HudLayout
     internal const float ColumnWidth = 196f;
 
     /// <summary>Height of the clock panel.</summary>
-    internal const float ClockHeight = 50f;
+    internal const float ClockHeight = 62f;
 
     /// <summary>Side of the square minimap viewport.</summary>
     internal const float MapSize = 180f;

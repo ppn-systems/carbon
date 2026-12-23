@@ -461,24 +461,75 @@ public sealed class NineSliceUiSkin : IDisposable
     }
 
     /// <summary>Draws an ornate dialog window backdrop and frame.</summary>
-    public void DrawWindow(SpriteBatch spriteBatch, in RectangleF bounds, ColorRgba frameColor, byte bodyAlpha = 246) =>
-        this.DrawPanel(spriteBatch, UiPanelStyle.OrnateWindow, in bounds, new ColorRgba(UiPalette.WindowFill.R, UiPalette.WindowFill.G, UiPalette.WindowFill.B, bodyAlpha), frameColor);
+    /// <summary>
+    /// Gets or sets whether the ornate panels draw flat (docs/art/hud-ui.md). Set it while a page shared with the start
+    /// menus draws inside a world, and clear it afterwards: a button keeps its rectangle, a card loses its frame and the
+    /// window panel is left to <see cref="UiWindowFrame"/>.
+    /// </summary>
+    public bool Flat { get; set; }
+
+    /// <summary>
+    /// Gets or sets the list a window collects its clickable rectangles into while it draws, for keyboard focus
+    /// (<c>docs/art/hud-ui.md</c>); <see langword="null"/> collects nothing.
+    /// </summary>
+    public List<RectangleF>? ControlSink { get; set; }
+
+    /// <summary>Draws the ornate window panel (nothing while <see cref="Flat"/>).</summary>
+    public void DrawWindow(SpriteBatch spriteBatch, in RectangleF bounds, ColorRgba frameColor, byte bodyAlpha = 246)
+    {
+        if (!this.Flat)
+        {
+            this.DrawPanel(spriteBatch, UiPanelStyle.OrnateWindow, in bounds, new ColorRgba(UiPalette.WindowFill.R, UiPalette.WindowFill.G, UiPalette.WindowFill.B, bodyAlpha), frameColor);
+        }
+    }
 
     /// <summary>Draws a clean double-bevel card with obsidian dark tint.</summary>
-    public void DrawCard(SpriteBatch spriteBatch, in RectangleF bounds, ColorRgba frameColor, byte bodyAlpha = 238) =>
+    public void DrawCard(SpriteBatch spriteBatch, in RectangleF bounds, ColorRgba frameColor, byte bodyAlpha = 238)
+    {
+        if (this.Flat)
+        {
+            this.DrawFill(spriteBatch, in bounds, UiPalette.GlassCard);
+            return;
+        }
+
         this.DrawPanel(spriteBatch, UiPanelStyle.DoubleCard, in bounds, new ColorRgba(UiPalette.CardFill.R, UiPalette.CardFill.G, UiPalette.CardFill.B, bodyAlpha), frameColor);
+    }
 
     /// <summary>Draws an inventory or hotbar slot bezel.</summary>
     public void DrawSlot(SpriteBatch spriteBatch, in RectangleF bounds, ColorRgba fillColor, ColorRgba frameColor) =>
         this.DrawPanel(spriteBatch, UiPanelStyle.Slot, in bounds, fillColor, frameColor);
 
     /// <summary>Draws a stylized RPG button frame.</summary>
-    public void DrawButton(SpriteBatch spriteBatch, in RectangleF bounds, ColorRgba fillColor, ColorRgba frameColor) =>
+    public void DrawButton(SpriteBatch spriteBatch, in RectangleF bounds, ColorRgba fillColor, ColorRgba frameColor)
+    {
+        if (this.Flat)
+        {
+            this.DrawFill(spriteBatch, in bounds, FlatButtonFill(fillColor));
+            return;
+        }
+
         this.DrawPanel(spriteBatch, UiPanelStyle.Button, in bounds, fillColor, frameColor);
+    }
+
+    // The ornate buttons' resting and hover fills, mapped onto the flat ones of UiButton.
+    private static ColorRgba FlatButtonFill(ColorRgba fill) =>
+        fill == UiPalette.ConfirmFill ? UiPalette.PrimaryFill
+        : fill == UiPalette.ConfirmHoverFill ? UiPalette.PrimaryHoverFill
+        : fill == UiPalette.SlotHoverFill ? UiPalette.ButtonHoverFill
+        : fill == UiPalette.CardFill || fill == UiPalette.SlotFill ? UiPalette.ButtonFill
+        : fill;
 
     /// <summary>Draws a thin crisp inset panel (inputs, tooltips, badges).</summary>
-    public void DrawInset(SpriteBatch spriteBatch, in RectangleF bounds, ColorRgba fillColor, ColorRgba frameColor) =>
+    public void DrawInset(SpriteBatch spriteBatch, in RectangleF bounds, ColorRgba fillColor, ColorRgba frameColor)
+    {
+        if (this.Flat)
+        {
+            this.DrawFill(spriteBatch, in bounds, fillColor == UiPalette.SlotFill ? UiPalette.GlassCell : fillColor);
+            return;
+        }
+
         this.DrawPanel(spriteBatch, UiPanelStyle.Inset, in bounds, fillColor, frameColor);
+    }
 
     /// <inheritdoc/>
     public void Dispose()

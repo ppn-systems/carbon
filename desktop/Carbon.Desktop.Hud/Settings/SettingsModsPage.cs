@@ -25,7 +25,7 @@ namespace Carbon.Desktop.Hud.Settings;
 /// </summary>
 internal static class SettingsModsPage
 {
-    private const int VisibleRows = 5;
+    internal const int VisibleRows = 5;
     private const float PadX = 24f;
     private const float ColGap = 20f;
     private const float ColW = (ModsPanelW - (PadX * 2f) - ColGap) * 0.5f; // 406f
@@ -394,7 +394,7 @@ internal static class SettingsModsPage
                 string badgeText = entry.Kind == ModPackEmblemKind.ServerSynced
                     ? GameText.Get("settings.mods_badge_server")
                     : GameText.Get("settings.mods_badge_base");
-                float pillW = font.MeasureString(badgeText, TextLayoutOptions.Default, 0.72f).Width + 10f;
+                float pillW = font.MeasureString(badgeText, TextLayoutOptions.Default, UiMetrics.CaptionScale).Width + 10f;
                 RectangleF pill = new(rowRect.Right - pillW - 10f, rowRect.Bottom - 22f, pillW, 15f);
                 ColorRgba fill = entry.Kind == ModPackEmblemKind.ServerSynced ? s_serverPillFill : s_basePillFill;
                 ColorRgba border = entry.Kind == ModPackEmblemKind.ServerSynced ? s_serverPillBorder : s_basePillBorder;
@@ -625,9 +625,9 @@ internal static class SettingsModsPage
             string badgeText = kind == ModPackEmblemKind.ServerSynced
                 ? GameText.Get("settings.mods_badge_server")
                 : GameText.Get("settings.mods_badge_base");
-            float pillW = font.MeasureString(badgeText, TextLayoutOptions.Default, 0.72f).Width + 10f;
+            float pillW = font.MeasureString(badgeText, TextLayoutOptions.Default, UiMetrics.CaptionScale).Width + 10f;
             RectangleF pill = new(rowRect.Right - pillW - 10f, rowRect.Bottom - 22f, pillW, 15f);
-            NineSliceUiSkin.DrawCenteredText(spriteBatch, font, badgeText, in pill, UiPalette.TextPrimary, black, 0.72f);
+            NineSliceUiSkin.DrawCenteredText(spriteBatch, font, badgeText, in pill, UiPalette.TextPrimary, black, UiMetrics.CaptionScale);
         }
     }
 
@@ -644,7 +644,7 @@ internal static class SettingsModsPage
         float pillHeight = 15f,
         float pillPad = 10f,
         float pillGap = 4f,
-        float scale = 0.72f)
+        float scale = UiMetrics.CaptionScale)
     {
         float cursorX = rowRect.Right - rightInset;
         float pillY = rowRect.Bottom - bottomOffset;
@@ -704,7 +704,7 @@ internal static class SettingsModsPage
         float pillHeight = 15f,
         float pillPad = 10f,
         float pillGap = 4f,
-        float scale = 0.72f)
+        float scale = UiMetrics.CaptionScale)
     {
         float cursorX = rowRect.Right - rightInset;
         float pillY = rowRect.Bottom - bottomOffset;
@@ -770,7 +770,7 @@ internal static class SettingsModsPage
         bool hasConfig,
         bool hasScripts,
         string? warnBadge,
-        float scale = 0.72f,
+        float scale = UiMetrics.CaptionScale,
         float badgePad = 14f)
     {
         int localeVer = GameText.Current.Version;
@@ -918,7 +918,7 @@ internal static class SettingsModsPage
     private static RectangleF ComputeSelectedListRect(float ox, float oy) =>
         new(ox + RightColOffset, oy + ListOffsetY, ColW, ListH);
 
-    private static RectangleF ComputeAvailableRowRect(float ox, float oy, int slot) =>
+    internal static RectangleF ComputeAvailableRowRect(float ox, float oy, int slot) =>
         new(ox + LeftColOffset + 7f, oy + ListOffsetY + RowPadY + (slot * (RowHeight + RowGap)), ColW - 22f, RowHeight);
 
     private static RectangleF ComputeSelectedRowRect(float ox, float oy, int slot) =>

@@ -23,7 +23,7 @@ namespace Carbon.Desktop.Hud.Character;
 /// </summary>
 internal sealed class AttributeUpgradePopupWidget
 {
-    private const int MaxChoices = 3;
+    internal const int MaxChoices = 3;
     private static readonly ColorRgba s_scrimColor = new(6, 8, 14, 178);
 
     private readonly CachedLabel<(PrimaryAttributeId Attr, uint Steps, ulong Cost, bool Affordable, int Version)>[] _labels =
@@ -164,19 +164,13 @@ internal sealed class AttributeUpgradePopupWidget
 
         // Pass 2 (Skin): opaque popup frame + choice buttons.
         spriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: screenProj);
-        skin.DrawCard(spriteBatch, in popupRect, UiPalette.BorderActive, bodyAlpha: 255);
+        UiWindowFrame.DrawDialog(spriteBatch, skin, in popupRect);
         ulong tn = world.LocalPlayerPotential;
         for (int i = 0; i < choiceCount; i++)
         {
             RectangleF btn = GetChoiceRect(in popupRect, i, s);
-            ulong cost = costCurve.ComputeBatchCost(curSteps, choices[i]);
-            bool ok = tn >= cost;
-            bool hov = ok && mouseScreenPos.HasValue && btn.Contains(mouseScreenPos.Value);
-            skin.DrawButton(
-                spriteBatch,
-                in btn,
-                ok ? (hov ? UiPalette.ConfirmHoverFill : UiPalette.ConfirmFill) : UiPalette.SlotFill,
-                ok ? UiPalette.ConfirmBorder : UiPalette.BorderSubtle);
+            bool ok = tn >= costCurve.ComputeBatchCost(curSteps, choices[i]);
+            UiButton.Draw(spriteBatch, skin, in btn, UiButtonKind.Primary, UiButton.Resolve(in btn, mouseScreenPos, pointerDown: false, ok));
         }
 
         spriteBatch.End();

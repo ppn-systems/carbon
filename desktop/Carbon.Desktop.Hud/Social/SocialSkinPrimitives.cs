@@ -29,6 +29,11 @@ internal static class SocialSkinPrimitives
         ColorRgba border = !enabled
             ? UiPalette.BorderSubtle
             : selected || hovered ? UiPalette.BorderActive : UiPalette.BorderOuter;
+        if (enabled)
+        {
+            skin.ControlSink?.Add(bounds);
+        }
+
         skin.DrawButton(spriteBatch, in bounds, fill, border);
     }
 
@@ -45,6 +50,7 @@ internal static class SocialSkinPrimitives
         ColorRgba border = selected
             ? UiPalette.BorderActive
             : hovered ? UiPalette.BorderOuter : UiPalette.BorderSubtle;
+        skin.ControlSink?.Add(bounds);
         skin.DrawSlot(spriteBatch, in bounds, fill, border);
     }
 
