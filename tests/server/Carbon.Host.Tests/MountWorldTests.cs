@@ -145,6 +145,31 @@ public sealed class MountWorldTests
         Ride(world, state, 1).Should().BeApproximately(DistancePerTick(Sword, Ground.Grass), 0.05f);
     }
 
+    [Fact]
+    public void SwitchingToAWeaponForAHit_DoesNotDodgeTheSixSeconds()
+    {
+        (AuthoritativeWorld world, PlayerState state) = Enter(Horse, bagged: Sword);
+        world.TrySelectHotbarSlot(Conn, 1).Should().Be(OpStatus.Ok);
+        state.IsGodMode = false;
+        Hit(world, state);
+        state.IsGodMode = true;
+
+        world.TrySelectHotbarSlot(Conn, 0).Should().Be(OpStatus.Ok);
+
+        Ride(world, state, 1).Should().BeApproximately(DistancePerTick(Sword, Ground.Grass), 0.05f);
+    }
+
+    [Fact]
+    public void AHit_GivesNoStatusToAPlayerWithoutAMount()
+    {
+        (AuthoritativeWorld world, PlayerState state) = Enter(Sword);
+        state.IsGodMode = false;
+
+        Hit(world, state);
+
+        world.StatusService.HasActiveKey(state.Entity, MountRules.UnsaddledEffectKey).Should().BeFalse();
+    }
+
     [Theory]
     [InlineData(WaterDepthTier.Shore)]
     [InlineData(WaterDepthTier.Shallow)]

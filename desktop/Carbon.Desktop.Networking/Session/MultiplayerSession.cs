@@ -1114,7 +1114,8 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
                 : baseMoveSpeed
                     * moveSpeedMultiplier
                     * statusMoveScale;
-            float commandSpeed = riding ? speed * mountSpeed : speed;
+            float rideSpeed = movementLocked ? 0f : MovementSystem.BaseWalkSpeed * moveSpeedMultiplier * statusMoveScale * mountSpeed;
+            float commandSpeed = riding ? rideSpeed : speed;
 
             _local.RegenerateMana(fdt, manaRegenPerSecond);
 
@@ -1163,7 +1164,7 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
                             PreJumpState: preJump,
                             PreColliderMask: preMask,
                             HullSpeed: hullSpeed,
-                            MountSpeed: mountSpeed,
+                            RideSpeed: rideSpeed,
                             Unsaddled: unsaddled));
                     }
 

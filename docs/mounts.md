@@ -22,7 +22,7 @@ In the economy tests' grind model a level 20–34 player earns the horse in abou
 
 ## Thrown
 
-A hit that lands throws the rider: **Unsaddled** for 6 seconds, at normal speed. Each new hit restarts the 6 seconds. A hit also marks a player on foot who carries a mount anywhere in the inventory, so nobody gets on in the middle of a fight. Damage over time does not count as a hit.
+A hit that lands throws the rider: **Unsaddled** for 6 seconds, at normal speed. Each new hit restarts the 6 seconds. Every landed hit gives Unsaddled to a player who carries a mount anywhere in the hotbar or the bag, riding or not, so switching to a weapon before the hit does not skip the 6 seconds. A player without a mount gets no status. Damage over time does not count as a hit.
 
 ## Where not
 

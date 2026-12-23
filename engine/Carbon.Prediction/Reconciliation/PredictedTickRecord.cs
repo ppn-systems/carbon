@@ -17,7 +17,8 @@ namespace Carbon.Prediction.Reconciliation;
 /// <param name="HasPreJumpSnapshot">Whether <paramref name="PreJumpState"/> and <paramref name="PreColliderMask"/> hold a valid pre-tick snapshot.</param>
 /// <param name="PreJumpState">Jump component state captured immediately before stepping this tick.</param>
 /// <param name="PreColliderMask">Collider terrain mask captured immediately before stepping this tick.</param>
-/// <param name="MountSpeed">Speed multiplier of the mount ridden on this tick (ADR-105), 0 on foot; not part of <paramref name="BaseSpeed"/>.</param>
+/// <param name="RideSpeed">Speed this tick has in the saddle (ADR-105): the walking speed under the same modifiers times the mount,
+/// 0 when no mount is held. Kept apart from <paramref name="BaseSpeed"/>, which may be a sprint and never multiplies.</param>
 /// <param name="Unsaddled">Whether a hit is known to have thrown the rider off by this tick.</param>
 /// <param name="HullSpeed">Speed multiplier of the boat held on this tick (ADR-094), replayed with it.</param>
 public readonly record struct PredictedTickRecord(
@@ -31,9 +32,9 @@ public readonly record struct PredictedTickRecord(
     JumpComponent PreJumpState = default,
     uint PreColliderMask = uint.MaxValue,
     float HullSpeed = 0f,
-    float MountSpeed = 0f,
+    float RideSpeed = 0f,
     bool Unsaddled = false)
 {
-    /// <summary>Gets the speed this tick is replayed at: the mount's multiple of <see cref="BaseSpeed"/> unless thrown off.</summary>
-    public float Speed => this.MountSpeed > 0f && !this.Unsaddled ? this.BaseSpeed * this.MountSpeed : this.BaseSpeed;
+    /// <summary>Gets the speed this tick is replayed at: <see cref="RideSpeed"/> with a mount held, unless thrown off.</summary>
+    public float Speed => this.RideSpeed > 0f && !this.Unsaddled ? this.RideSpeed : this.BaseSpeed;
 }
