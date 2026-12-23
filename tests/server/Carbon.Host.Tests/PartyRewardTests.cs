@@ -84,27 +84,48 @@ public sealed class PartyRewardTests
         Power(game, 7_000UL).Should().Be(far);
     }
 
-    [Fact]
-    public async Task ItemDrops_GoToTheNearbyMembersInTurn_AndPilesStayTheKillers()
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    [InlineData(3)]
+    [InlineData(4)]
+    [InlineData(5)]
+    public async Task ItemDrops_GoToTheNearbyMembersInTurn_AndPilesStayTheKillers(int size)
     {
         using PartyFixture game = await PartyFixture.CreateAsync();
-        ulong[] party = await game.PartyAsync("An", "Binh");
-        for (int i = 0; i < 200; i++)
+        ulong[] party = await game.PartyAsync(s_names[..size]);
+        for (int i = 0; i < 300; i++)
         {
             game.Kill(party[0], Reward);
         }
 
         (Guid Owner, CurrencyKind Currency)[] stacks = [.. game.GroundLoot(party[0])];
-        int an = stacks.Count(s => s.Currency == 0 && s.Owner == game.Game.CharacterId(party[0]));
-        int binh = stacks.Count(s => s.Currency == 0 && s.Owner == game.Game.CharacterId(party[1]));
+        int[] owned = [.. party.Select(c => stacks.Count(s => s.Currency == 0 && s.Owner == game.Game.CharacterId(c)))];
 
-        an.Should().BePositive();
-        Math.Abs(an - binh).Should().BeLessThanOrEqualTo(1);
+        owned.Should().OnlyContain(n => n > 0);
+        (owned.Max() - owned.Min()).Should().BeLessThanOrEqualTo(1);
         stacks.Where(s => s.Currency != 0).Should().OnlyContain(s => s.Owner == game.Game.CharacterId(party[0]));
     }
 
+    [Theory]
+    [InlineData(1, new long[] { 101L })]
+    [InlineData(2, new long[] { 51L, 50L })]
+    [InlineData(3, new long[] { 35L, 33L, 33L })]
+    [InlineData(4, new long[] { 26L, 25L, 25L, 25L })]
+    [InlineData(5, new long[] { 21L, 20L, 20L, 20L, 20L })]
+    public async Task GoldPile_IsSplitEvenly_AndThePickerKeepsTheRemainder(int size, long[] parts)
+    {
+        using PartyFixture game = await PartyFixture.CreateAsync();
+        ulong[] party = await game.PartyAsync(s_names[..size]);
+        long[] before = [.. party.Select(c => game.Game.Player(c).Wallet.Gold)];
+
+        game.PickUpGold(party[0], 101L);
+
+        party.Select((c, i) => game.Game.Player(c).Wallet.Gold - before[i]).Should().Equal(parts);
+    }
+
     [Fact]
-    public async Task GoldPile_IsSplitWithNearbyMembers_AndThePickerKeepsTheRemainder()
+    public async Task GoldPile_SkipsADeadMember()
     {
         using PartyFixture game = await PartyFixture.CreateAsync();
         ulong[] party = await game.PartyAsync("An", "Binh", "Chi", "Dung");

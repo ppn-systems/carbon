@@ -2,6 +2,7 @@
 
 using System;
 using System.Globalization;
+using System.Threading.Tasks;
 using Carbon.Abstractions.Social;
 using Carbon.Application.Parties;
 using Carbon.Testing;
@@ -51,6 +52,24 @@ public sealed class PartyAllocationTests
         });
 
         sink.Vitals.Should().BeGreaterThan(0);
+        window.Bytes.Should().Be(0, $"{window}");
+    }
+
+    [Fact]
+    public async Task TickReads_OfAPartyOfFive_AllocateNothing()
+    {
+        using PartyFixture game = await PartyFixture.CreateAsync();
+        ulong[] party = await game.PartyAsync("An", "Binh", "Chi", "Dung", "Em");
+        Guid an = game.Game.CharacterId(party[0]);
+
+        AllocationResult window = AllocationProbe.Measure(100, warmupIterations: 100, iteration =>
+        {
+            Span<PartyMemberRef> members = stackalloc PartyMemberRef[5];
+            _ = game.Parties.CopyMembers(an, members);
+            _ = game.Parties.TakeLootTurn(an);
+            _ = game.Game.Directory.TryReadPartyVitals(party[4], out _);
+        });
+
         window.Bytes.Should().Be(0, $"{window}");
     }
 
