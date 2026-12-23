@@ -1,7 +1,7 @@
 tier,weapon,income_per_hour,forge_gold,forge_attempts,catalysts,destroys,forge_hours,enchant_lines,enchant_gold,enchant_hours
 1,copper_sword,287,5170,21.44,13.71,0,18,3,6409,22.31
 2,iron_sword,721,10869,21.43,13.86,0,15.07,3,15139,20.98
-3,crystal_staff,998,50475,20.18,12.73,0,50.56,3,21774,21.81
-4,ember_blade,1653,104568,20.96,13.38,0,63.26,4,64945,39.29
-5,emberite_saber,2316,330891,20.45,12.97,0,142.86,4,83421,36.02
-6,starfall_greatsword,3446,599703,19.45,11.97,0,174.01,4,110776,32.14
+3,crystal_staff,958,50475,20.18,12.73,0,52.7,3,21774,22.74
+4,ember_blade,1727,104568,20.96,13.38,0,60.56,4,64945,37.62
+5,emberite_saber,2253,330891,20.45,12.97,0,146.89,4,83421,37.03
+6,starfall_greatsword,3293,599703,19.45,11.97,0,182.14,4,110776,33.64
