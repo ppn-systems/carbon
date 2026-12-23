@@ -40,6 +40,7 @@ internal sealed class InteractionPromptWidget
         InteractionKind.BountyBoard => "interact.bounty_board",
         InteractionKind.SkillMaster => "interact.skill_master",
         InteractionKind.LuckyWheel => "interact.lucky_wheel",
+        InteractionKind.Tower => "interact.tower",
         InteractionKind.None => null,
         _ => null,
     };

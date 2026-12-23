@@ -20,6 +20,9 @@ public static class WorldGeneratorFactory
     /// <summary>Generator kind identifier for procedural subterranean cavern maps.</summary>
     public const string CavernKind = "cavern";
 
+    /// <summary>Generator kind identifier for the challenge tower arenas (ADR-095).</summary>
+    public const string TowerKind = "tower";
+
     /// <summary>Creates an <see cref="IWorldGenerator"/> matching <paramref name="generatorKind"/>.</summary>
     /// <param name="generatorKind">Configured zone generator kind.</param>
     /// <param name="seed">Deterministic world seed.</param>
@@ -46,6 +49,11 @@ public static class WorldGeneratorFactory
         if (string.Equals(generatorKind, CavernKind, StringComparison.OrdinalIgnoreCase))
         {
             return new CavernWorldGenerator(seed, frequency, tileSize, structures, caves);
+        }
+
+        if (string.Equals(generatorKind, TowerKind, StringComparison.OrdinalIgnoreCase))
+        {
+            return new TowerGenerator(seed, frequency, tileSize, structures);
         }
 
         return new ProceduralWorldGenerator(new WorldGenerationConfig(seed, frequency, tileSize), structures: structures);

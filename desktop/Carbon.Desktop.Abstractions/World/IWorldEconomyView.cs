@@ -48,6 +48,9 @@ public interface IWorldEconomyView
     /// <summary>Gets a counter that increases with every Lucky Wheel spin reply so the wheel starts one animation per result.</summary>
     uint LuckyWheelResultSerial => 0U;
 
+    /// <summary>Gets the challenge tower as the server last told it (ADR-095).</summary>
+    TowerView Tower => default;
+
     /// <summary>
     /// Returns <see langword="true"/> when a Blacksmith NPC is within <paramref name="maxDistance"/> or an intact
     /// <c>ForgeAnvil</c> within <see cref="StationReach.StructureTiles"/> tiles, the server's reach (audit DUP-3).

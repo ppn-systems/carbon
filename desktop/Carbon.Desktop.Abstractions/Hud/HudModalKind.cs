@@ -52,4 +52,7 @@ public enum HudModalKind
 
     /// <summary>The guild vault window (ADR-085).</summary>
     GuildVault,
+
+    /// <summary>The Tower Keeper's challenge tower window (ADR-095).</summary>
+    Tower,
 }

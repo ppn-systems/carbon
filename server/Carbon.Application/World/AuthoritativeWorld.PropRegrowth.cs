@@ -125,7 +125,7 @@ public sealed partial class AuthoritativeWorld
     /// </returns>
     public OpStatus TryPlantSapling(ulong connectionId, int tileX, int tileY)
     {
-        if (this.IsSafeZoneWorld)
+        if (this.IsBuildingForbidden)
         {
             return OpStatus.Forbidden;
         }
