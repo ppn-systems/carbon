@@ -16,22 +16,25 @@ namespace Carbon.Desktop.Hud.Tooltips;
 
 /// <summary>
 /// The one tooltip look of the HUD: a dark panel with a coloured accent bar and border (the item's rarity colour, or
-/// the plain frame), and lines of text wrapped inside it, placed beside the mouse and kept on screen. The item, skill,
+/// the plain frame), and lines of text wrapped inside it, anchored to the hovered rectangle
+/// (<see cref="TooltipPlacement"/>). The item, skill,
 /// status and trade tooltips share it so they read as one family. Draws in two passes, like the widgets: the panel in
 /// the geometry batch, then the text in the sprite batch.
 /// </summary>
 internal static class TooltipRenderer
 {
-    /// <summary>Gets the tooltip rectangle for <paramref name="lines"/> next to <paramref name="mouse"/>, kept on screen.</summary>
+    /// <summary>Gets the tooltip rectangle for <paramref name="lines"/> beside the hovered <paramref name="anchor"/>.</summary>
     /// <param name="lines">The tooltip lines.</param>
     /// <param name="fonts">The HUD fonts.</param>
-    /// <param name="mouse">The mouse on the canvas.</param>
+    /// <param name="anchor">The hovered rectangle.</param>
+    /// <param name="window">The window the anchor is in.</param>
     /// <param name="viewportWidth">Canvas width.</param>
     /// <param name="viewportHeight">Canvas height.</param>
     /// <param name="scale">Layout scale of the window the tooltip belongs to.</param>
     /// <param name="textScale">Text scale of that window.</param>
+    /// <param name="keepClear">Something else that must stay visible; empty when there is none.</param>
     /// <returns>The tooltip bounds.</returns>
-    public static RectangleF Place(IReadOnlyList<ItemTooltipLine> lines, GameFontSet fonts, Vector2 mouse, int viewportWidth, int viewportHeight, float scale = 1f, float textScale = 1f)
+    public static RectangleF Place(IReadOnlyList<ItemTooltipLine> lines, GameFontSet fonts, in RectangleF anchor, in RectangleF window, int viewportWidth, int viewportHeight, float scale = 1f, float textScale = 1f, in RectangleF keepClear = default)
     {
         ArgumentNullException.ThrowIfNull(lines);
         ArgumentNullException.ThrowIfNull(fonts);
@@ -55,9 +58,7 @@ internal static class TooltipRenderer
         }
 
         float tipH = MathF.Round(18f * scale) + MathF.Max(minLineH, contentH);
-        float tx = Math.Clamp(mouse.X + MathF.Round(16f * scale), 12f, MathF.Max(12f, viewportWidth - tipW - 12f));
-        float ty = Math.Clamp(mouse.Y - tipH - MathF.Round(8f * scale), 12f, MathF.Max(12f, viewportHeight - tipH - 12f));
-        return new RectangleF(tx, ty, tipW, tipH);
+        return TooltipPlacement.Place(new Vector2(tipW, tipH), in anchor, in window, viewportWidth, viewportHeight, in keepClear);
     }
 
     /// <summary>Draws the panel: the window fill, a top accent bar and a border in <paramref name="frame"/>.</summary>

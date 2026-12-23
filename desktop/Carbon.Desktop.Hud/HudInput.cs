@@ -414,8 +414,18 @@ public sealed partial class HudInput
         (mousePos, viewportWidth, viewportHeight) = this.ToCanvas(mousePos, viewportWidth, viewportHeight);
         craftRecipeId = 0;
         craftQuantity = 0;
-        return _state.IsVisible && _state.ShowPlayerModal && _state.ActivePlayerTab == PlayerModalTab.Crafting && viewportWidth > 0 && viewportHeight > 0 &&
-            _craftModal.TryHandleClick(mousePos, world, viewportWidth, viewportHeight, out craftRecipeId, out craftQuantity);
+        if (!_state.IsVisible || !_state.ShowPlayerModal || _state.ActivePlayerTab != PlayerModalTab.Crafting || viewportWidth <= 0 || viewportHeight <= 0)
+        {
+            return false;
+        }
+
+        if (CraftingModalWidget.TryHitTestCloseButton(mousePos, viewportWidth, viewportHeight))
+        {
+            _state.ShowPlayerModal = false;
+            return true;
+        }
+
+        return _craftModal.TryHandleClick(mousePos, world, viewportWidth, viewportHeight, out craftRecipeId, out craftQuantity);
     }
 
     /// <summary>Replaces the shared vector-art repository after a live client mod asset reload (ADR-071).</summary>

@@ -24,6 +24,14 @@ public static class UiWindowFrame
     public static RectangleF CloseRect(in RectangleF window, float scale = 1f) =>
         new(window.Right - MathF.Round((CloseSize + 8f) * scale), window.Y + MathF.Round(6f * scale), MathF.Round(CloseSize * scale), MathF.Round(CloseSize * scale));
 
+    /// <summary>Dims the world behind a window, faded by <paramref name="fade"/> in the range 0 to 1.</summary>
+    public static void DrawScrim(GeometryBatch batch, int viewportWidth, int viewportHeight, float fade = 1f)
+    {
+        ArgumentNullException.ThrowIfNull(batch);
+        ColorRgba scrim = UiPalette.Scrim with { A = (byte)MathF.Round(UiPalette.Scrim.A * Math.Clamp(fade, 0f, 1f)) };
+        batch.FillRectangle(new RectangleF(0f, 0f, viewportWidth, viewportHeight), scrim);
+    }
+
     /// <summary>Draws the panel, the header divider and the close button's highlight in the skin pass.</summary>
     public static void Draw(SpriteBatch spriteBatch, NineSliceUiSkin skin, in RectangleF window, UiButtonState close, float scale = 1f)
     {

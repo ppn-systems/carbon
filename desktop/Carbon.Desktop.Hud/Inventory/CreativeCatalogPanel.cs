@@ -363,8 +363,8 @@ internal sealed class CreativeCatalogPanel(HudUiState state)
         state.CreativeCatalog.SearchInput.DrawText(spriteBatch, font, in searchTextArea, GameText.Get("creative.search_placeholder"));
 
         RectangleF footer = CreativeCatalogLayout.GetFooterHintRect(in layout);
-        string hint = NineSliceUiSkin.TruncateToWidth(captionFont, GameText.Get("creative.footer_hint"), footer.Width, 0.78f * layout.TextScale);
-        NineSliceUiSkin.DrawCenteredText(spriteBatch, captionFont, hint, in footer, UiPalette.TextMuted, outline, 0.78f * layout.TextScale);
+        string hint = NineSliceUiSkin.TruncateToWidth(captionFont, GameText.Get("creative.footer_hint"), footer.Width, UiMetrics.CaptionScale);
+        NineSliceUiSkin.DrawCenteredText(spriteBatch, captionFont, hint, in footer, UiPalette.TextMuted, outline, UiMetrics.CaptionScale);
     }
 
     public void DrawTopOverlayGeometry(
@@ -395,7 +395,7 @@ internal sealed class CreativeCatalogPanel(HudUiState state)
         if (this.TryHitTestCategoryTab(mp, in layout, out CreativeCatalogCategory hoveredTab))
         {
             this.BuildSimpleTooltip(GameText.Get(CategoryKey(hoveredTab)), hint: null);
-            RectangleF tip = InventoryModalWidget.ComputeTooltipRect(_simpleTipLines, fonts, in layout, mp, viewportWidth, viewportHeight);
+            RectangleF tip = InventoryModalWidget.ComputeTooltipRect(_simpleTipLines, fonts, in layout, this.HoveredRect(mp, in layout), viewportWidth, viewportHeight, UiMetrics.BodyScale);
             TooltipRenderer.DrawPanel(batch, in tip, UiPalette.BorderActive, layout.Scale);
             return;
         }
@@ -403,7 +403,7 @@ internal sealed class CreativeCatalogPanel(HudUiState state)
         if (this.TryHitTestTrashButton(mp, in layout))
         {
             this.BuildSimpleTooltip(GameText.Get("creative.destroy_item"), GameText.Get("creative.destroy_item_hint"));
-            RectangleF tip = InventoryModalWidget.ComputeTooltipRect(_simpleTipLines, fonts, in layout, mp, viewportWidth, viewportHeight);
+            RectangleF tip = InventoryModalWidget.ComputeTooltipRect(_simpleTipLines, fonts, in layout, this.HoveredRect(mp, in layout), viewportWidth, viewportHeight, UiMetrics.BodyScale);
             TooltipRenderer.DrawPanel(batch, in tip, s_trashBorder, layout.Scale);
             return;
         }
@@ -416,7 +416,7 @@ internal sealed class CreativeCatalogPanel(HudUiState state)
             Span<ItemSlot> carried = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
             world.CopyInventorySlots(carried);
             _ = _tooltip.Update(world.Items, (int)entry.Id, in previewSlot, ushort.MaxValue, world.Foods, carried);
-            RectangleF tip = InventoryModalWidget.ComputeTooltipRect(_tooltip.Lines, fonts, in layout, mp, viewportWidth, viewportHeight);
+            RectangleF tip = InventoryModalWidget.ComputeTooltipRect(_tooltip.Lines, fonts, in layout, this.HoveredRect(mp, in layout), viewportWidth, viewportHeight, UiMetrics.BodyScale);
             ItemRarity rarity = ItemRarityColors.GetRarity(world.Items.Rules, entry.Id);
             ColorRgba frame = rarity == ItemRarity.Common ? UiPalette.BorderOuter : ItemRarityColors.GetBorder(rarity);
             TooltipRenderer.DrawPanel(batch, in tip, frame, layout.Scale);
@@ -446,7 +446,7 @@ internal sealed class CreativeCatalogPanel(HudUiState state)
                     UiPalette.TextPrimary,
                     black,
                     1,
-                    layout.TextScale);
+                    UiMetrics.BodyScale);
             }
 
             return;
@@ -460,16 +460,16 @@ internal sealed class CreativeCatalogPanel(HudUiState state)
         if (this.TryHitTestCategoryTab(mp, in layout, out CreativeCatalogCategory hoveredTab))
         {
             this.BuildSimpleTooltip(GameText.Get(CategoryKey(hoveredTab)), hint: null);
-            RectangleF tip = InventoryModalWidget.ComputeTooltipRect(_simpleTipLines, fonts, in layout, mp, viewportWidth, viewportHeight);
-            TooltipRenderer.DrawLines(spriteBatch, fonts, _simpleTipLines, in tip, layout.Scale, layout.TextScale);
+            RectangleF tip = InventoryModalWidget.ComputeTooltipRect(_simpleTipLines, fonts, in layout, this.HoveredRect(mp, in layout), viewportWidth, viewportHeight, UiMetrics.BodyScale);
+            TooltipRenderer.DrawLines(spriteBatch, fonts, _simpleTipLines, in tip, layout.Scale, UiMetrics.BodyScale);
             return;
         }
 
         if (this.TryHitTestTrashButton(mp, in layout))
         {
             this.BuildSimpleTooltip(GameText.Get("creative.destroy_item"), GameText.Get("creative.destroy_item_hint"));
-            RectangleF tip = InventoryModalWidget.ComputeTooltipRect(_simpleTipLines, fonts, in layout, mp, viewportWidth, viewportHeight);
-            TooltipRenderer.DrawLines(spriteBatch, fonts, _simpleTipLines, in tip, layout.Scale, layout.TextScale);
+            RectangleF tip = InventoryModalWidget.ComputeTooltipRect(_simpleTipLines, fonts, in layout, this.HoveredRect(mp, in layout), viewportWidth, viewportHeight, UiMetrics.BodyScale);
+            TooltipRenderer.DrawLines(spriteBatch, fonts, _simpleTipLines, in tip, layout.Scale, UiMetrics.BodyScale);
             return;
         }
 
@@ -481,9 +481,34 @@ internal sealed class CreativeCatalogPanel(HudUiState state)
             Span<ItemSlot> carried = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
             world.CopyInventorySlots(carried);
             _ = _tooltip.Update(world.Items, (int)entry.Id, in previewSlot, ushort.MaxValue, world.Foods, carried);
-            RectangleF tip = InventoryModalWidget.ComputeTooltipRect(_tooltip.Lines, fonts, in layout, mp, viewportWidth, viewportHeight);
-            TooltipRenderer.DrawLines(spriteBatch, fonts, _tooltip.Lines, in tip, layout.Scale, layout.TextScale);
+            RectangleF tip = InventoryModalWidget.ComputeTooltipRect(_tooltip.Lines, fonts, in layout, this.HoveredRect(mp, in layout), viewportWidth, viewportHeight, UiMetrics.BodyScale);
+            TooltipRenderer.DrawLines(spriteBatch, fonts, _tooltip.Lines, in tip, layout.Scale, UiMetrics.BodyScale);
         }
+    }
+
+    // The tab, trash slot or catalog cell under the mouse, for the tooltip's anchor.
+    private RectangleF HoveredRect(Vector2 mouse, in PlayerModalLayout layout)
+    {
+        if (this.TryHitTestCategoryTab(mouse, in layout, out CreativeCatalogCategory tab))
+        {
+            return CreativeCatalogLayout.GetTabRect(in layout, (int)tab, (int)state.CreativeCatalog.ActiveCategory == (int)tab);
+        }
+
+        if (this.TryHitTestTrashButton(mouse, in layout))
+        {
+            return CreativeCatalogLayout.GetDestroySlotRect(in layout);
+        }
+
+        for (int slot = 0; slot < CreativeCatalogState.VisibleSlots; slot++)
+        {
+            RectangleF cell = CreativeCatalogLayout.GetGridSlotRect(in layout, slot);
+            if (cell.Contains(mouse))
+            {
+                return cell;
+            }
+        }
+
+        return default;
     }
 
     internal static string CategoryKey(CreativeCatalogCategory category) => category switch

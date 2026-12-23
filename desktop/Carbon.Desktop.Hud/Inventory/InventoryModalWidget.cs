@@ -340,7 +340,8 @@ internal sealed class InventoryModalWidget(HudUiState state)
         GameFontSet fonts,
         IWorldReadModel world,
         int viewportWidth,
-        int viewportHeight)
+        int viewportHeight,
+        Vector2? mouseScreenPos = null)
     {
         BitmapFont uiFont = fonts.Ui;
         BitmapFont numericFont = fonts.Numeric;
@@ -361,7 +362,7 @@ internal sealed class InventoryModalWidget(HudUiState state)
         bool showSurvivalBody = !world.IsLocalPlayerCreative || state.CreativeCatalog.IsSurvivalTab;
         if (showSurvivalBody)
         {
-            this.DrawSummaryText(spriteBatch, uiFont, numericFont, world, in layout);
+            this.DrawSummaryText(spriteBatch, uiFont, numericFont, world, in layout, mouseScreenPos);
         }
 
         int slotLimit = showSurvivalBody ? PlayerInventoryLayout.TotalCapacity : PlayerInventoryLayout.HotbarCount;
@@ -391,7 +392,8 @@ internal sealed class InventoryModalWidget(HudUiState state)
         }
     }
 
-    private void DrawSummaryText(SpriteBatch spriteBatch, BitmapFont uiFont, BitmapFont numericFont, IWorldReadModel world, in PlayerModalLayout layout)
+    private void DrawSummaryText(SpriteBatch spriteBatch, BitmapFont uiFont, BitmapFont numericFont, IWorldReadModel world, in PlayerModalLayout layout,
+        Vector2? mouse)
     {
         float s = layout.Scale;
         const float ts = UiMetrics.BodyScale;
@@ -468,14 +470,14 @@ internal sealed class InventoryModalWidget(HudUiState state)
 
         // Potentials (left) & Skills (right) popup buttons
         RectangleF potentialsBtn = InventoryModalLayout.GetCharacterDetailsButtonRect(in layout);
-        DrawSummaryActionText(spriteBatch, uiFont, in potentialsBtn, GameText.Get("inventory.potentials_btn"), enabled: true, s, ts);
+        this.DrawSummaryActionText(spriteBatch, uiFont, in potentialsBtn, GameText.Get("inventory.potentials_btn"), enabled: true, mouse, s, ts);
 
         RectangleF skillsBtn = InventoryModalLayout.GetSkillsButtonRect(in layout);
         bool hasClassSkills = PlayerModalTabs.HasClassSkills(world, _skillScratch);
         string skillsText = hasClassSkills && world.LocalTrainingSkillId != 0
             ? GameText.Get("inventory.skills_btn_training")
             : GameText.Get("inventory.skills_btn");
-        DrawSummaryActionText(spriteBatch, uiFont, in skillsBtn, skillsText, enabled: hasClassSkills, s, ts);
+        this.DrawSummaryActionText(spriteBatch, uiFont, in skillsBtn, skillsText, enabled: hasClassSkills, mouse, s, ts);
     }
 
     private void DrawSummaryActionSkin(
@@ -492,24 +494,26 @@ internal sealed class InventoryModalWidget(HudUiState state)
             highlighted ? UiButtonKind.Primary : UiButtonKind.Secondary,
             UiButton.Resolve(in rect, mouseScreenPos, state.PointerDown, enabled));
 
-    private static void DrawSummaryActionText(
+    private void DrawSummaryActionText(
         SpriteBatch spriteBatch,
         BitmapFont uiFont,
         in RectangleF rect,
         string label,
         bool enabled,
+        Vector2? mouse,
         float s,
         float ts)
     {
-        float textScale = ts;
+        UiButtonState button = UiButton.Resolve(in rect, mouse, state.PointerDown, enabled);
+        RectangleF at = UiButton.LabelRect(in rect, button);
         NineSliceUiSkin.DrawCenteredText(
             spriteBatch,
             uiFont,
-            NineSliceUiSkin.TruncateToWidth(uiFont, label, rect.Width - MathF.Round(8f * s), textScale),
-            in rect,
-            UiButton.TextColor(enabled ? UiButtonState.Normal : UiButtonState.Disabled),
+            NineSliceUiSkin.TruncateToWidth(uiFont, label, rect.Width - MathF.Round(8f * s), ts),
+            in at,
+            UiButton.TextColor(button),
             UiPalette.TextOutline,
-            textScale);
+            ts);
     }
 
     /// <summary>Formats <paramref name="value"/> as <c>N0</c> (invariant) into <paramref name="buffer"/>; 32 chars fit any long.</summary>
@@ -560,7 +564,7 @@ internal sealed class InventoryModalWidget(HudUiState state)
         if (hoveredSlot >= 0 && hoveredSlot < slots.Length && !slots[hoveredSlot].IsEmpty && mouseScreenPos.HasValue)
         {
             _ = _tooltip.Update(world.Items, hoveredSlot, in slots[hoveredSlot], ushort.MaxValue, world.Foods, slots);
-            RectangleF tip = ComputeTooltipRect(_tooltip.Lines, fonts, in layout, mouseScreenPos.Value, viewportWidth, viewportHeight);
+            RectangleF tip = ComputeTooltipRect(_tooltip.Lines, fonts, in layout, InventoryModalLayout.GetSlotRect(in layout, hoveredSlot), viewportWidth, viewportHeight);
             ItemRarity rarity = ItemRarityColors.GetRarity(world.Items.Rules, slots[hoveredSlot].ItemId);
             ColorRgba frame = rarity == ItemRarity.Common ? UiPalette.BorderOuter : ItemRarityColors.GetBorder(rarity);
             TooltipRenderer.DrawPanel(batch, in tip, frame, s);
@@ -588,7 +592,7 @@ internal sealed class InventoryModalWidget(HudUiState state)
 
         if (this.Dialog.IsOpen)
         {
-            _dialog.DrawText(spriteBatch, fonts.Ui, world, in layout);
+            _dialog.DrawText(spriteBatch, fonts.Ui, world, in layout, mouseScreenPos, state.PointerDown);
             return;
         }
 
@@ -619,7 +623,7 @@ internal sealed class InventoryModalWidget(HudUiState state)
         if (hoveredSlot >= 0 && mouseScreenPos.HasValue && hoveredSlot < slots.Length && !slots[hoveredSlot].IsEmpty)
         {
             _ = _tooltip.Update(world.Items, hoveredSlot, in slots[hoveredSlot], ushort.MaxValue, world.Foods, slots);
-            RectangleF tip = ComputeTooltipRect(_tooltip.Lines, fonts, in layout, mouseScreenPos.Value, viewportWidth, viewportHeight);
+            RectangleF tip = ComputeTooltipRect(_tooltip.Lines, fonts, in layout, InventoryModalLayout.GetSlotRect(in layout, hoveredSlot), viewportWidth, viewportHeight);
             TooltipRenderer.DrawLines(spriteBatch, fonts, _tooltip.Lines, in tip, layout.Scale, layout.TextScale);
         }
         else if (world.IsLocalPlayerCreative)
@@ -640,9 +644,9 @@ internal sealed class InventoryModalWidget(HudUiState state)
     internal static RectangleF GetSlotRectForTesting(in PlayerModalLayout layout, int slotIndex) =>
         InventoryModalLayout.GetSlotRect(in layout, slotIndex);
 
-    /// <summary>Gets the item tooltip's rectangle for <paramref name="lines"/> next to the mouse, kept on screen.</summary>
-    internal static RectangleF ComputeTooltipRect(IReadOnlyList<ItemTooltipLine> lines, GameFontSet fonts, in PlayerModalLayout layout, Vector2 mouse, int viewportWidth, int viewportHeight) =>
-        TooltipRenderer.Place(lines, fonts, mouse, viewportWidth, viewportHeight, layout.Scale, layout.TextScale);
+    /// <summary>Gets the item tooltip's rectangle for <paramref name="lines"/> beside the hovered <paramref name="anchor"/>.</summary>
+    internal static RectangleF ComputeTooltipRect(IReadOnlyList<ItemTooltipLine> lines, GameFontSet fonts, in PlayerModalLayout layout, in RectangleF anchor, int viewportWidth, int viewportHeight, float textScale = 0f) =>
+        TooltipRenderer.Place(lines, fonts, in anchor, WindowRect(in layout), viewportWidth, viewportHeight, layout.Scale, textScale > 0f ? textScale : layout.TextScale);
 
     private static void DrawEmptyEquipmentSilhouette(GeometryBatch batch, in RectangleF rect, int armorIndex)
     {
