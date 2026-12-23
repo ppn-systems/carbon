@@ -63,7 +63,7 @@ public sealed partial class AuthoritativeWorld
 
                 if (action == SocketAction.Insert)
                 {
-                    this.OnPlayerDeedLocked(state, PlayerDeed.GemSocketed, attempt.ResultItemId);
+                    this.OnAchievementDeedLocked(state, AchievementDeed.GemSocketed, attempt.ResultItemId);
                 }
 
                 // The cut is the only random result, so the player is told which gem came out.

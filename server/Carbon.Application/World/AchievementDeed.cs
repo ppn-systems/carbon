@@ -4,9 +4,9 @@ namespace Carbon.Application.World;
 
 /// <summary>
 /// Something a player just did, reported where the world decides it succeeded. Listeners (achievements) hang off
-/// <c>AuthoritativeWorld.OnPlayerDeedLocked</c>; the subject is what it was done to.
+/// <c>AuthoritativeWorld.OnAchievementDeedLocked</c>; the subject is what it was done to.
 /// </summary>
-internal enum PlayerDeed : byte
+internal enum AchievementDeed : byte
 {
     /// <summary>A monster was killed. Subject: archetype id.</summary>
     MonsterKilled,

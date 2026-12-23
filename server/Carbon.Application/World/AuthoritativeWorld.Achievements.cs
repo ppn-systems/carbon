@@ -16,7 +16,7 @@ public sealed partial class AuthoritativeWorld
     /// <summary>Gets or sets the achievement ledger shared by every world; <see langword="null"/> turns it off.</summary>
     public AchievementLedger? Achievements { get; set; }
 
-    private void OnPlayerDeedLocked(PlayerState state, PlayerDeed deed, uint subject = 0U, uint amount = 1U)
+    private void OnAchievementDeedLocked(PlayerState state, AchievementDeed deed, uint subject = 0U, uint amount = 1U)
     {
         _ = subject; // Named for the next listener (quests); achievements only count.
         if (state.IsCreative || this.Achievements is not { } achievements)
@@ -26,23 +26,23 @@ public sealed partial class AuthoritativeWorld
 
         AchievementCounter counter = deed switch
         {
-            PlayerDeed.MonsterKilled => AchievementCounter.MonsterKills,
-            PlayerDeed.SpeciesDiscovered => AchievementCounter.SpeciesKinds,
-            PlayerDeed.BossDiscovered => AchievementCounter.BossKinds,
-            PlayerDeed.BiomeDiscovered => AchievementCounter.Biomes,
-            PlayerDeed.ItemDiscovered => AchievementCounter.ItemsSeen,
-            PlayerDeed.ItemCrafted => AchievementCounter.Crafted,
-            PlayerDeed.FishCaught => AchievementCounter.Fished,
-            PlayerDeed.StructureBuilt => AchievementCounter.Built,
-            PlayerDeed.PropHarvested => AchievementCounter.Harvested,
-            PlayerDeed.ItemEnhanced => AchievementCounter.Enhanced,
-            PlayerDeed.GemSocketed => AchievementCounter.Socketed,
-            PlayerDeed.TreasureFound => AchievementCounter.Treasures,
-            PlayerDeed.BountyClaimed => AchievementCounter.Bounties,
-            PlayerDeed.TradeCompleted => AchievementCounter.Trades,
-            PlayerDeed.DuelWon => AchievementCounter.DuelsWon,
-            PlayerDeed.GuildWarWon => AchievementCounter.WarWins,
-            PlayerDeed.DefenceWon => AchievementCounter.DefencesWon,
+            AchievementDeed.MonsterKilled => AchievementCounter.MonsterKills,
+            AchievementDeed.SpeciesDiscovered => AchievementCounter.SpeciesKinds,
+            AchievementDeed.BossDiscovered => AchievementCounter.BossKinds,
+            AchievementDeed.BiomeDiscovered => AchievementCounter.Biomes,
+            AchievementDeed.ItemDiscovered => AchievementCounter.ItemsSeen,
+            AchievementDeed.ItemCrafted => AchievementCounter.Crafted,
+            AchievementDeed.FishCaught => AchievementCounter.Fished,
+            AchievementDeed.StructureBuilt => AchievementCounter.Built,
+            AchievementDeed.PropHarvested => AchievementCounter.Harvested,
+            AchievementDeed.ItemEnhanced => AchievementCounter.Enhanced,
+            AchievementDeed.GemSocketed => AchievementCounter.Socketed,
+            AchievementDeed.TreasureFound => AchievementCounter.Treasures,
+            AchievementDeed.BountyClaimed => AchievementCounter.Bounties,
+            AchievementDeed.TradeCompleted => AchievementCounter.Trades,
+            AchievementDeed.DuelWon => AchievementCounter.DuelsWon,
+            AchievementDeed.GuildWarWon => AchievementCounter.WarWins,
+            AchievementDeed.DefenceWon => AchievementCounter.DefencesWon,
             _ => throw new ArgumentOutOfRangeException(nameof(deed), deed, null),
         };
 

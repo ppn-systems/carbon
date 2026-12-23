@@ -63,7 +63,7 @@ internal sealed class WorldCodexCoordinator
     }
 
     /// <summary>Gets or sets who hears a first kill, biome or item of a hydrated codex (ADR-108).</summary>
-    public Action<PlayerState, PlayerDeed, uint>? Discovered { get; set; }
+    public Action<PlayerState, AchievementDeed, uint>? Discovered { get; set; }
 
     /// <summary>Rebuilds precomputed monster/drop lookup tables after config reload.</summary>
     public void RebuildMetadata(MonsterCatalog? monsters, GameEconomy? economy) =>
@@ -119,10 +119,10 @@ internal sealed class WorldCodexCoordinator
 
         if (next == 1U && killer.Codex.IsHydrated)
         {
-            this.Discovered?.Invoke(killer, PlayerDeed.SpeciesDiscovered, archetypeId);
+            this.Discovered?.Invoke(killer, AchievementDeed.SpeciesDiscovered, archetypeId);
             if (_metadata.IsBoss(archetypeId))
             {
-                this.Discovered?.Invoke(killer, PlayerDeed.BossDiscovered, archetypeId);
+                this.Discovered?.Invoke(killer, AchievementDeed.BossDiscovered, archetypeId);
             }
         }
 
@@ -146,7 +146,7 @@ internal sealed class WorldCodexCoordinator
 
         if (player.Codex.IsHydrated)
         {
-            this.Discovered?.Invoke(player, PlayerDeed.BiomeDiscovered, (uint)biome);
+            this.Discovered?.Invoke(player, AchievementDeed.BiomeDiscovered, (uint)biome);
         }
 
         _outbound.Pending.CodexProgresses.Add(new OutboundCodexProgress(
@@ -167,7 +167,7 @@ internal sealed class WorldCodexCoordinator
 
         if (player.Codex.IsHydrated)
         {
-            this.Discovered?.Invoke(player, PlayerDeed.ItemDiscovered, itemId);
+            this.Discovered?.Invoke(player, AchievementDeed.ItemDiscovered, itemId);
         }
 
         _outbound.Pending.CodexProgresses.Add(new OutboundCodexProgress(
@@ -409,7 +409,7 @@ internal sealed class WorldCodexCoordinator
         {
             if ((biomes & 1U) != 0U)
             {
-                discovered(player, PlayerDeed.BiomeDiscovered, (uint)bit);
+                discovered(player, AchievementDeed.BiomeDiscovered, (uint)bit);
             }
         }
 
@@ -425,7 +425,7 @@ internal sealed class WorldCodexCoordinator
             uint itemId = slots[i].ItemId;
             if (itemId is > 0U and <= ushort.MaxValue && before.TryDiscoverItem(itemId))
             {
-                discovered(player, PlayerDeed.ItemDiscovered, itemId);
+                discovered(player, AchievementDeed.ItemDiscovered, itemId);
             }
         }
     }

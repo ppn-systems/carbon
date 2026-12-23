@@ -467,7 +467,7 @@ public sealed partial class AuthoritativeWorld
             _treasureLedger.DeleteLocked(
                 id,
                 new TreasurePayment(id, state.Session.PlayerNetworkId, hunt.Record.Tier, hunt.Record.TileX, hunt.Record.TileY));
-            this.OnPlayerDeedLocked(state, PlayerDeed.TreasureFound, hunt.Record.Tier);
+            this.OnAchievementDeedLocked(state, AchievementDeed.TreasureFound, hunt.Record.Tier);
             _ = Task.Run(this.FlushTreasureSafeAsync);
             return false;
         }
