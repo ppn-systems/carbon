@@ -273,6 +273,9 @@ public sealed class HudUiState
     /// <summary>Gets or sets the inventory slot index currently held/carried by the cursor, or <c>-1</c>.</summary>
     public int CarriedInventorySlot { get; set; } = -1;
 
+    /// <summary>Gets or sets whether the left button is held, which draws a window button as pressed.</summary>
+    public bool PointerDown { get; set; }
+
     /// <summary>Gets the Architect Build Palette drawer state (<c>[B]</c>, ADR-046).</summary>
     public BuildPaletteState BuildPalette { get; } = new();
 

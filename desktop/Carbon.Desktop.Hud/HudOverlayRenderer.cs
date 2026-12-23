@@ -213,6 +213,10 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
 
     /// <inheritdoc/>
     bool IInventoryInputHud.IsPointInActiveModal(Vector2 mousePos, int viewportWidth, int viewportHeight) =>
+        // The inventory's close button counts as outside its window, so inventory input closes the window from it as
+        // from any click outside. Not while an item is carried: a click outside drops that item.
+        !(_state.CarriedInventorySlot < 0 && _state.ActivePlayerTab == PlayerModalTab.Inventory &&
+            this.Input.TryHitTestModalCloseButton(mousePos, viewportWidth, viewportHeight)) &&
         this.Input.IsPointInActiveModal(mousePos, viewportWidth, viewportHeight);
 
     /// <inheritdoc/>
