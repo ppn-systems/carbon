@@ -2,6 +2,7 @@
 
 - **Date**: 2026-12-01
 - **Status**: Accepted
+- **Amended by**: [ADR-085](ADR-085-guild-vault-and-levels.md) (guild vault, guild levels, and no disband while the vault holds items)
 - **Amends**: [ADR-058](ADR-058-chat.md) D6 (the Guild channel opens), [ADR-014](ADR-014-server-authoritative-config.md) D10 (one more server-only economy value)
 - **Scope**: `contracts/Carbon.Contracts.Social/`, `server/Carbon.Abstractions/Social/`, `server/Carbon.Application/Social/`,
   `server/Carbon.Application/Chat/ChatService.cs`, `server/Carbon.Application/World/AuthoritativeWorld.Chat.cs`,
