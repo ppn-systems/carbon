@@ -165,7 +165,7 @@ Windows: pause, settings pages.
 ![Frameless pause menu beside the framed codex](ui-audit/p12-settings-vs-window.png)
 
 - Cause: these pages follow [menu-ui.md](menu-ui.md), which binds menus; no document binds in-world windows or the HUD.
-- Fix: decide whether the pause menu stays frameless, and write the in-world rules in a new `docs/art/hud-ui.md` with the first implementation PR.
+- Fix: decide whether the pause menu stays frameless, and write the in-world rules in a new HUD style guide with the first implementation PR.
 
 ## Windows captured
 
@@ -202,7 +202,7 @@ Order and estimated size. Sizes are estimates from the number of widgets, not me
 | PR | Content | Problems | Estimated size |
 | :--- | :--- | :--- | :--- |
 | 1 | Furnace Esc fix and test | 1 | under 50 lines |
-| 2 | Frame, button and close; move inventory and trade; add `hud-ui.md` | 5, 7, 10, 11 | 600 to 900 lines |
+| 2 | Frame, button and close; move inventory and trade; add the HUD style guide | 5, 7, 10, 11 | 600 to 900 lines |
 | 3 | Crafting, forge and enchant, repair, furnace, chest, player trade; tooltip placement | 6, 9, 11 | 600 to 900 lines |
 | 4 | Character, skills, skill master, codex, bounty, wheel, social, map | 2, 3, 9, 11, 12 | 800 to 1200 lines |
 | 5 | Pause and settings, dialogs, death screen, clock, oxygen bar, build palette | 2, 3, 4, 13 | 300 to 500 lines |
