@@ -487,6 +487,13 @@ internal sealed class WorldModalInputRouter(
                 hud.BeginEnchantPending();
             }
         }
+        else if (hud.Input.TryHandleForgeSocketClick(mouseScreen, session, windowWidth, windowHeight, out SocketRequest socket))
+        {
+            if (socket.IsValid)
+            {
+                _ = session.TrySocketItem(socket.Action, socket.SlotIndex, socket.SocketIndex, socket.GemSlotIndex);
+            }
+        }
         else if (hud.Input.TryHitTestForgeAnvilButton(mouseScreen, windowWidth, windowHeight))
         {
             int targetGear = hud.ResolveForgeTargetSlot(session);

@@ -8,6 +8,7 @@ using Carbon.Desktop.Abstractions.Events;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Items.Containers;
 using Carbon.Items.Enchanting;
+using Carbon.Items.Sockets;
 using Carbon.Items.Enhancement;
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Configuration.Synced;
@@ -51,7 +52,8 @@ internal static class InventorySlotApplier
                 0UL,
                 pkt.Durability,
                 FreshnessSeconds: pkt.FreshnessSeconds,
-                Enchantments: new ItemEnchantments(pkt.EnchantLines, pkt.EnchantCount));
+                Enchantments: new ItemEnchantments(pkt.EnchantLines, pkt.EnchantCount),
+                Sockets: new ItemSockets(pkt.Sockets));
         ItemSlot next = rawNext.IsEmpty
             ? ItemSlot.Empty
             : ItemEnhancementPolicy.WithUpgradeLevel(in rawNext, pkt.UpgradeLevel);

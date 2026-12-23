@@ -389,6 +389,14 @@ public sealed class PostgresSchemaMigrator : ISchemaMigrator
             """,
             ct).ConfigureAwait(false);
 
+        // ADR-099 D3: items stored by column keep their socketed gems.
+        await ApplyDdlMigrationAsync(
+            conn,
+            tx,
+            "0039_gem_sockets",
+            "ALTER TABLE guild_vault_slots ADD COLUMN sockets INTEGER NOT NULL DEFAULT 0;",
+            ct).ConfigureAwait(false);
+
         await tx.CommitAsync(ct).ConfigureAwait(false);
     }
 

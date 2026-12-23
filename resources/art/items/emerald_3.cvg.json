@@ -1,0 +1,221 @@
+{
+  "schemaVersion": 1,
+  "itemId": 396,
+  "id": "emerald_3",
+  "displayName": "Emerald III",
+  "tier": 5,
+  "categoryLabel": "Gem",
+  "accentColor": "#16A34A",
+  "gripX": 0.0,
+  "gripY": 0.0,
+  "restAngleDeg": 0.0,
+  "worldScale": 0.72,
+  "palette": {},
+  "heldVisible": false,
+  "shapes": [
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          -5,
+          -8.8
+        ],
+        [
+          5,
+          -8.8
+        ],
+        [
+          7.6,
+          -6
+        ],
+        [
+          7.6,
+          6
+        ],
+        [
+          5,
+          8.8
+        ],
+        [
+          -5,
+          8.8
+        ],
+        [
+          -7.6,
+          6
+        ],
+        [
+          -7.6,
+          -6
+        ]
+      ],
+      "color": "#16A34A",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          -3.0,
+          -6.12
+        ],
+        [
+          5.2,
+          -6.12
+        ],
+        [
+          7.33,
+          -3.82
+        ],
+        [
+          7.33,
+          6.02
+        ],
+        [
+          5.2,
+          8.32
+        ],
+        [
+          -3.0,
+          8.32
+        ],
+        [
+          -5.13,
+          6.02
+        ],
+        [
+          -5.13,
+          -3.82
+        ]
+      ],
+      "color": "#14532D"
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          -4.8,
+          -7.92
+        ],
+        [
+          3.4,
+          -7.92
+        ],
+        [
+          5.53,
+          -5.62
+        ],
+        [
+          5.53,
+          4.22
+        ],
+        [
+          3.4,
+          6.52
+        ],
+        [
+          -4.8,
+          6.52
+        ],
+        [
+          -6.93,
+          4.22
+        ],
+        [
+          -6.93,
+          -5.62
+        ]
+      ],
+      "color": "#86EFAC"
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          -2.8,
+          -4.93
+        ],
+        [
+          2.8,
+          -4.93
+        ],
+        [
+          4.26,
+          -3.36
+        ],
+        [
+          4.26,
+          3.36
+        ],
+        [
+          2.8,
+          4.93
+        ],
+        [
+          -2.8,
+          4.93
+        ],
+        [
+          -4.26,
+          3.36
+        ],
+        [
+          -4.26,
+          -3.36
+        ]
+      ],
+      "color": "#16A34A",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "ellipse",
+      "bone": "root",
+      "facing": "any",
+      "x": -3,
+      "y": -3.4,
+      "rx": 0.6,
+      "ry": 0.6,
+      "color": "#FFFFFF"
+    },
+    {
+      "kind": "ellipse",
+      "bone": "root",
+      "facing": "any",
+      "x": -2.8,
+      "y": 3.0,
+      "rx": 0.95,
+      "ry": 0.95,
+      "color": "#FFFFFF"
+    },
+    {
+      "kind": "ellipse",
+      "bone": "root",
+      "facing": "any",
+      "x": 0.0,
+      "y": 3.0,
+      "rx": 0.95,
+      "ry": 0.95,
+      "color": "#FFFFFF"
+    },
+    {
+      "kind": "ellipse",
+      "bone": "root",
+      "facing": "any",
+      "x": 2.8,
+      "y": 3.0,
+      "rx": 0.95,
+      "ry": 0.95,
+      "color": "#FFFFFF"
+    }
+  ]
+}

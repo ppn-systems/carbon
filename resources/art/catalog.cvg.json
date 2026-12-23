@@ -2267,6 +2267,126 @@
       "file": "items/ancient_treasure_map.cvg.json"
     },
     {
+      "itemId": 388,
+      "id": "ruby_1",
+      "displayName": "Ruby I",
+      "tier": 3,
+      "accentColor": "#DC2626",
+      "file": "items/ruby_1.cvg.json"
+    },
+    {
+      "itemId": 389,
+      "id": "ruby_2",
+      "displayName": "Ruby II",
+      "tier": 4,
+      "accentColor": "#DC2626",
+      "file": "items/ruby_2.cvg.json"
+    },
+    {
+      "itemId": 390,
+      "id": "ruby_3",
+      "displayName": "Ruby III",
+      "tier": 5,
+      "accentColor": "#DC2626",
+      "file": "items/ruby_3.cvg.json"
+    },
+    {
+      "itemId": 391,
+      "id": "sapphire_1",
+      "displayName": "Sapphire I",
+      "tier": 3,
+      "accentColor": "#2563EB",
+      "file": "items/sapphire_1.cvg.json"
+    },
+    {
+      "itemId": 392,
+      "id": "sapphire_2",
+      "displayName": "Sapphire II",
+      "tier": 4,
+      "accentColor": "#2563EB",
+      "file": "items/sapphire_2.cvg.json"
+    },
+    {
+      "itemId": 393,
+      "id": "sapphire_3",
+      "displayName": "Sapphire III",
+      "tier": 5,
+      "accentColor": "#2563EB",
+      "file": "items/sapphire_3.cvg.json"
+    },
+    {
+      "itemId": 394,
+      "id": "emerald_1",
+      "displayName": "Emerald I",
+      "tier": 3,
+      "accentColor": "#16A34A",
+      "file": "items/emerald_1.cvg.json"
+    },
+    {
+      "itemId": 395,
+      "id": "emerald_2",
+      "displayName": "Emerald II",
+      "tier": 4,
+      "accentColor": "#16A34A",
+      "file": "items/emerald_2.cvg.json"
+    },
+    {
+      "itemId": 396,
+      "id": "emerald_3",
+      "displayName": "Emerald III",
+      "tier": 5,
+      "accentColor": "#16A34A",
+      "file": "items/emerald_3.cvg.json"
+    },
+    {
+      "itemId": 397,
+      "id": "topaz_1",
+      "displayName": "Topaz I",
+      "tier": 3,
+      "accentColor": "#EAB308",
+      "file": "items/topaz_1.cvg.json"
+    },
+    {
+      "itemId": 398,
+      "id": "topaz_2",
+      "displayName": "Topaz II",
+      "tier": 4,
+      "accentColor": "#EAB308",
+      "file": "items/topaz_2.cvg.json"
+    },
+    {
+      "itemId": 399,
+      "id": "topaz_3",
+      "displayName": "Topaz III",
+      "tier": 5,
+      "accentColor": "#EAB308",
+      "file": "items/topaz_3.cvg.json"
+    },
+    {
+      "itemId": 400,
+      "id": "amethyst_1",
+      "displayName": "Amethyst I",
+      "tier": 3,
+      "accentColor": "#9333EA",
+      "file": "items/amethyst_1.cvg.json"
+    },
+    {
+      "itemId": 401,
+      "id": "amethyst_2",
+      "displayName": "Amethyst II",
+      "tier": 4,
+      "accentColor": "#9333EA",
+      "file": "items/amethyst_2.cvg.json"
+    },
+    {
+      "itemId": 402,
+      "id": "amethyst_3",
+      "displayName": "Amethyst III",
+      "tier": 5,
+      "accentColor": "#9333EA",
+      "file": "items/amethyst_3.cvg.json"
+    },
+    {
       "itemId": 403,
       "id": "wood_boat",
       "displayName": "Wooden Boat",

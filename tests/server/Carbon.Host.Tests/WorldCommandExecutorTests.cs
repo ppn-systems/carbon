@@ -148,6 +148,34 @@ public sealed class WorldCommandExecutorTests
     }
 
     [Fact]
+    public async Task Drain_BagLockedByADuelOrVaultCommit_RefusesSocketing()
+    {
+        RecordingHandlers handlers = new() { Locked = true };
+        WorldCommandExecutor executor = new(handlers);
+        WorldCommandQueue queue = new();
+
+        Task<WorldMutationOutcome> socket = queue.SubmitAsync(WorldCommandKind.SocketItem, Connection, (ushort)1, (ushort)2, 0).AsTask();
+        executor.Drain(queue);
+
+        handlers.Calls.Should().BeEmpty("sockets move items and gold while the bag is locked (ADR-093)");
+        (await socket.ConfigureAwait(true)).Status.Should().Be(OpStatus.Forbidden);
+    }
+
+    [Fact]
+    public async Task Drain_SocketCommand_DecodesSlotGemActionAndSocket()
+    {
+        RecordingHandlers handlers = new();
+        WorldCommandExecutor executor = new(handlers);
+        WorldCommandQueue queue = new();
+
+        Task<WorldMutationOutcome> socket = queue.SubmitAsync(WorldCommandKind.SocketItem, Connection, 4, 9, (byte)SocketAction.Remove | (1 << 8)).AsTask();
+        executor.Drain(queue);
+
+        handlers.Calls.Should().Equal(["SocketItem 42 Remove 4 1 9"]);
+        (await socket.ConfigureAwait(true)).Status.Should().Be(OpStatus.Ok);
+    }
+
+    [Fact]
     public void Execute_UnknownKind_IsInvalidAndCallsNothing()
     {
         RecordingHandlers handlers = new();
@@ -211,6 +239,9 @@ public sealed class WorldCommandExecutorTests
         public WorldMutationOutcome TryEnchantItem(ulong connectionId, ushort slotIndex, ushort expectedItemId, EnchantAction action, ushort scrollItemId, byte lineIndex) =>
             new(this.Slot($"EnchantItem {connectionId} {slotIndex} {expectedItemId} {action} {scrollItemId} {lineIndex}"), 0U);
 
+        public WorldMutationOutcome TrySocketItem(ulong connectionId, SocketAction action, ushort slotIndex, byte socketIndex, ushort gemSlotIndex) =>
+            new(this.Slot($"SocketItem {connectionId} {action} {slotIndex} {socketIndex} {gemSlotIndex}"), 0U);
+
         public OpStatus TryRespawn(ulong connectionId, RespawnMode mode = RespawnMode.Sanctuary) => this.Slot($"Respawn {connectionId}");
 
         public bool Dead { get; set; }
@@ -219,7 +250,9 @@ public sealed class WorldCommandExecutorTests
 
         public bool IsBagFrozen(ulong connectionId) => this.Frozen;
 
-        public bool IsBagLocked(ulong connectionId) => false;
+        public bool IsBagLocked(ulong connectionId) => this.Locked;
+
+        public bool Locked { get; set; }
 
         public bool IsDueling(ulong connectionId) => false;
 

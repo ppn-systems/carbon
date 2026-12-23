@@ -10,6 +10,7 @@ using Carbon.Contracts.Items.S2C;
 using Carbon.Desktop.Abstractions.World.Storage;
 using Carbon.Items.Containers;
 using Carbon.Items.Enchanting;
+using Carbon.Items.Sockets;
 using Nalix.Abstractions.Networking.Packets;
 using Nalix.Codec.DataFrames;
 using Nalix.Codec.Pooling;
@@ -152,7 +153,8 @@ public sealed class ChestSession(Func<TcpSession?> tcp) : IChestSession
                 Durability: durability,
                 UpgradeLevel: upgrade,
                 FreshnessSeconds: freshness,
-                Enchantments: new ItemEnchantments(lines, enchantCount));
+                Enchantments: new ItemEnchantments(lines, enchantCount),
+                Sockets: new ItemSockets(i < pkt.Sockets.Length ? pkt.Sockets[i] : (ushort)0));
         }
 
         Volatile.Write(ref _active, new ChestView(pkt.TileX, pkt.TileY, capacity, slots));

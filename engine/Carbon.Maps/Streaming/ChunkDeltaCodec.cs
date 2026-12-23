@@ -16,11 +16,12 @@ using Carbon.Maps.Props.Growth;
 namespace Carbon.Maps.Streaming;
 
 /// <summary>
-/// Deterministic binary v1 codec for <see cref="ChunkDelta"/> persistence and replication (ADR-073).
+/// Deterministic binary v2 codec for <see cref="ChunkDelta"/> persistence and replication (ADR-073). Version 2 adds the
+/// two socket bytes of chest items (ADR-099 D2); version 1 still loads.
 /// </summary>
 internal static class ChunkDeltaCodec
 {
-    private const byte FormatVersion = 1;
+    private const byte FormatVersion = 2;
     private const int HeaderSize = 1 + 2 + 4 + 4 + 4;
     private const int TileSize = 2 + 1 + 4 + 4 + 4 + 1 + 1 + 1;
     private const int PropSize = 2 + 1 + 4 + 4 + 1 + 4 + 2;
@@ -29,7 +30,8 @@ internal static class ChunkDeltaCodec
     private const int RecordSize = 2 + 8 + 1 + 1 + 1 + 1;
     private const int PlantedSize = 2 + 1;
     private const int FurnaceSize = 2 + (6 * 2) + (3 * 2) + 1;
-    private const int ChestSlotEntrySize = 1 + 2 + 4 + 8 + 4 + 1 + 4 + 8 + 1;
+    private const int ChestSlotEntrySize = ChestSlotEntrySizeV1 + 2;
+    private const int ChestSlotEntrySizeV1 = 1 + 2 + 4 + 8 + 4 + 1 + 4 + 8 + 1;
 
     public static byte[] Serialize(ChunkDelta delta, ulong currentTick)
     {
@@ -105,9 +107,9 @@ internal static class ChunkDeltaCodec
 
     public static ChunkDelta Deserialize(ReadOnlySpan<byte> data, ulong currentTick)
     {
-        if (data.Length < HeaderSize + 4 || data[0] != FormatVersion)
+        if (data.Length < HeaderSize + 4 || data[0] is not (1 or FormatVersion))
         {
-            throw new FormatException(data.Length > 0 && data[0] != FormatVersion
+            throw new FormatException(data.Length > 0 && data[0] is not (1 or FormatVersion)
                 ? $"Chunk delta format {data[0]} is not supported (expected {FormatVersion})."
                 : "Unknown or truncated chunk delta.");
         }
@@ -127,7 +129,7 @@ internal static class ChunkDeltaCodec
         o = ReadPlanted(delta, data, o);
         o = ReadNoRoof(delta, data, o);
         o = ReadFurnaces(delta, data, o);
-        _ = ReadChests(delta, data, o);
+        _ = ReadChests(delta, data, o, data[0] == 1 ? ChestSlotEntrySizeV1 : ChestSlotEntrySize);
 
         delta.RestoreRevision(revision);
         return delta;
@@ -373,6 +375,7 @@ internal static class ChunkDeltaCodec
                 BinaryPrimitives.WriteSingleLittleEndian(span[(o + 20)..], slot.FreshnessSeconds);
                 BinaryPrimitives.WriteUInt64LittleEndian(span[(o + 24)..], slot.EnchantLines);
                 span[o + 32] = slot.EnchantCount;
+                BinaryPrimitives.WriteUInt16LittleEndian(span[(o + 33)..], slot.Sockets);
                 o += ChestSlotEntrySize;
             }
         }
@@ -380,7 +383,7 @@ internal static class ChunkDeltaCodec
         return o;
     }
 
-    private static int ReadChests(ChunkDelta delta, ReadOnlySpan<byte> data, int o)
+    private static int ReadChests(ChunkDelta delta, ReadOnlySpan<byte> data, int o, int entrySize)
     {
         Require(data, o + 2);
         int chests = BinaryPrimitives.ReadUInt16LittleEndian(data[o..]);
@@ -391,10 +394,10 @@ internal static class ChunkDeltaCodec
             int key = ReadIndex(data[o..]);
             int occupied = data[o + 2];
             o += 3;
-            Require(data, o + (occupied * ChestSlotEntrySize));
+            Require(data, o + (occupied * entrySize));
 
             ChestState chest = new();
-            for (int c = 0; c < occupied; c++, o += ChestSlotEntrySize)
+            for (int c = 0; c < occupied; c++, o += entrySize)
             {
                 ReadOnlySpan<byte> e = data[o..];
                 byte slotIndex = e[0];
@@ -423,7 +426,8 @@ internal static class ChunkDeltaCodec
                     e[19],
                     freshness,
                     BinaryPrimitives.ReadUInt64LittleEndian(e[24..]),
-                    e[32]));
+                    e[32],
+                    entrySize == ChestSlotEntrySize ? BinaryPrimitives.ReadUInt16LittleEndian(e[33..]) : (ushort)0));
             }
 
             if (!chest.IsEmpty)

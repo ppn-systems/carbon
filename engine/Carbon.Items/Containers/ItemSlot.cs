@@ -2,6 +2,7 @@
 
 using System;
 using Carbon.Items.Enchanting;
+using Carbon.Items.Sockets;
 
 namespace Carbon.Items.Containers;
 
@@ -18,6 +19,7 @@ namespace Carbon.Items.Containers;
 /// stamped by the server's spoilage tick.
 /// </param>
 /// <param name="Enchantments">Enchantment lines and the enchant counter (ADR-052); empty for items never enchanted.</param>
+/// <param name="Sockets">The gems set in the item (ADR-093); empty for items without gems.</param>
 public readonly record struct ItemSlot(
     uint ItemId,
     int Quantity,
@@ -25,7 +27,8 @@ public readonly record struct ItemSlot(
     float Durability = 0f,
     byte UpgradeLevel = 0,
     float FreshnessSeconds = 0f,
-    ItemEnchantments Enchantments = default)
+    ItemEnchantments Enchantments = default,
+    ItemSockets Sockets = default)
 {
     /// <summary>
     /// Gets an empty item slot.
@@ -40,7 +43,7 @@ public readonly record struct ItemSlot(
     /// <summary>
     /// Gets a value indicating whether items in this slot can merge with matching <see cref="ItemId"/> entries.
     /// </summary>
-    public bool IsStackable => this.InstanceId == 0 && this.UpgradeLevel == 0 && this.Enchantments.IsEmpty;
+    public bool IsStackable => this.InstanceId == 0 && this.UpgradeLevel == 0 && this.Enchantments.IsEmpty && this.Sockets.IsEmpty;
 
     /// <summary>
     /// Gets a value indicating whether this slot carries a spoilage countdown.

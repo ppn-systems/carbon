@@ -48,4 +48,8 @@ public sealed partial class InventorySlotChanged : PacketBase<InventorySlotChang
     /// <summary>Enchants ever applied to the item (drives the rising enchant cost, ADR-052).</summary>
     [SerializeOrder(7)]
     public byte EnchantCount { get; set; }
+
+    /// <summary>The gems set in the item (ADR-093 D6): one gem code per byte, socket 0 low; 0 = empty.</summary>
+    [SerializeOrder(8)]
+    public ushort Sockets { get; set; }
 }

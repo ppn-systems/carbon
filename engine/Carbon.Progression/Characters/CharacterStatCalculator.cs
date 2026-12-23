@@ -7,6 +7,7 @@ using Carbon.Items.Definitions;
 using Carbon.Items.Enchanting;
 using Carbon.Items.Enhancement;
 using Carbon.Items.Sets;
+using Carbon.Items.Sockets;
 using Carbon.Progression.Config;
 
 namespace Carbon.Progression.Characters;
@@ -66,6 +67,9 @@ public static class CharacterStatCalculator
         float moveSpeed = 0f;
         EnchantmentCatalog enchants = rules.Enchantments;
         ItemSetBonus sets = rules.ItemSets.Sum(inventory);
+
+        // ADR-093 D5: gem percentages add to the same totals as enchantments and set bonuses, never multiply them.
+        GemBonus gems = rules.Gems.Sum(rules, inventory, selectedHotbarSlot);
         for (int slotIdx = PlayerInventoryLayout.HeadSlot; slotIdx <= PlayerInventoryLayout.Accessory2Slot && slotIdx < inventory.Capacity; slotIdx++)
         {
             ItemSlot armor = inventory.GetSlot(slotIdx);
@@ -77,7 +81,8 @@ public static class CharacterStatCalculator
             float upgMult = ItemEnhancementPolicy.GetStatMultiplier(rules, ItemEnhancementPolicy.GetUpgradeLevel(in armor));
             hp += rules.GetArmorBonusHealth(armor.ItemId) * upgMult;
             mp += rules.GetArmorBonusMana(armor.ItemId) * upgMult;
-            def += rules.GetArmorDefense(armor.ItemId) * upgMult * (1f + ((enchants.SumEffect(in armor, EnchantEffect.ArmorPercent) + sets.ArmorPercent) * 0.01f));
+            def += rules.GetArmorDefense(armor.ItemId) * upgMult * (1f + (
+                (enchants.SumEffect(in armor, EnchantEffect.ArmorPercent) + sets.ArmorPercent + rules.Gems.GetArmorPercent(in armor)) * 0.01f));
             AddEnchantStats(rules, in armor, ref hp, ref mp, ref crit, ref attackSpeed, ref moveSpeed);
         }
 
@@ -99,14 +104,14 @@ public static class CharacterStatCalculator
         }
 
         _ = level;
-        crit += sets.CritChancePercent * 0.01f;
-        attackSpeed += sets.AttackSpeedPercent * 0.01f;
+        crit += (sets.CritChancePercent + gems[GemStat.CritChancePercent]) * 0.01f;
+        attackSpeed += (sets.AttackSpeedPercent + gems[GemStat.AttackSpeedPercent]) * 0.01f;
         moveSpeed += sets.MoveSpeedPercent * 0.01f;
         return new GearStatBonus(hp, mp, def, crit, attackSpeed, moveSpeed)
         {
-            MaxHealthBonus = sets.MaxHealthPercent * 0.01f,
-            MaxManaBonus = sets.MaxManaPercent * 0.01f,
-            DamageBonus = sets.DamagePercent * 0.01f,
+            MaxHealthBonus = (sets.MaxHealthPercent + gems[GemStat.MaxHealthPercent]) * 0.01f,
+            MaxManaBonus = (sets.MaxManaPercent + gems[GemStat.MaxManaPercent]) * 0.01f,
+            DamageBonus = (sets.DamagePercent + gems[GemStat.DamagePercent]) * 0.01f,
         };
     }
 

@@ -107,6 +107,10 @@ public static class ItemOpCode
     // 0x40A0..0x40A3 were RememberTokenRequest, RememberTokenResult, TokenSignInRequest, RememberTokenRevoke,
     // moved to IdentityOpCode (0x0107..0x0109, 0x0112) by ADR-070 and retired: never reuse them.
 
+    // ── Sockets (ADR-093, ADR-099) ──────────────────────────────────────────
+    /// <summary>C2S: insert or remove a gem, cut a rough gem or combine gems at a forge, answered with a <c>MutationResult</c>.</summary>
+    public const ushort SocketItemRequest = 0x40A4;
+
     // ── Enchanting (0x40B8–0x40BF, ADR-052) ────────────────────────────────
     /// <summary>C2S: enchant, cleanse or reroll one item with a scroll at a forge, answered with <see cref="EnchantItemResult"/>.</summary>
     public const ushort EnchantItemRequest = 0x40B8;

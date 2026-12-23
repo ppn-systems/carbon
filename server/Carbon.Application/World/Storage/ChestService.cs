@@ -17,6 +17,7 @@ using Carbon.Contracts.Common;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Enchanting;
+using Carbon.Items.Sockets;
 using Carbon.Maps.Building;
 using Carbon.Maps.Building.Placement;
 using Carbon.Maps.Building.Storage;
@@ -878,10 +879,10 @@ internal sealed class ChestService : IWorldStorageService
     }
 
     private static StoredItemSlot ToStored(in ItemSlot s) =>
-        new((ushort)s.ItemId, s.Quantity, s.InstanceId, s.Durability, s.UpgradeLevel, s.FreshnessSeconds, s.Enchantments.PackedLines, s.Enchantments.AppliedCount);
+        new((ushort)s.ItemId, s.Quantity, s.InstanceId, s.Durability, s.UpgradeLevel, s.FreshnessSeconds, s.Enchantments.PackedLines, s.Enchantments.AppliedCount, s.Sockets.Packed);
 
     private static ItemSlot ToItemSlot(in StoredItemSlot s) =>
-        new(s.ItemId, s.Quantity, s.InstanceId, s.Durability, s.UpgradeLevel, s.FreshnessSeconds, new ItemEnchantments(s.EnchantLines, s.EnchantCount));
+        new(s.ItemId, s.Quantity, s.InstanceId, s.Durability, s.UpgradeLevel, s.FreshnessSeconds, new ItemEnchantments(s.EnchantLines, s.EnchantCount), new ItemSockets(s.Sockets));
 
     private static ulong Target(int tileX, int tileY) => (uint)tileX | ((ulong)(uint)tileY << 32);
 

@@ -172,4 +172,7 @@ public enum SystemNoticeKind : byte
 
     /// <summary>The wandering trader leaves a village near the player in five minutes (ADR-089). Args: village tile X, tile Y.</summary>
     WanderingTraderLeaving = 54,
+
+    /// <summary>A rough gem was cut into a gem (ADR-099). Args: the gem item id.</summary>
+    GemCut = 76,
 }

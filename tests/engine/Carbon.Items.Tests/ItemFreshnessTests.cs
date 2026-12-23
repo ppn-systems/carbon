@@ -12,14 +12,14 @@ public sealed class ItemFreshnessTests
     private const uint RawMeat = 121;
 
     [Fact]
-    public void InventoryBinaryCodec_V1_RoundTripsFreshness()
+    public void InventoryBinaryCodec_RoundTripsFreshness()
     {
         InventoryContainer source = new(8);
         source.SetSlot(2, new ItemSlot(RawMeat, 5, FreshnessSeconds: 734.5f));
         source.SetSlot(3, new ItemSlot(4, 20));
 
         byte[] blob = InventoryBinaryCodec.Serialize(source);
-        blob[0].Should().Be(1, "the codec writes format v1 (ADR-073)");
+        blob[0].Should().Be(2, "the codec writes format v2 (ADR-093)");
 
         InventoryContainer copy = new(8);
         InventoryBinaryCodec.TryDeserializeInto(blob, copy).Should().BeTrue();
@@ -30,15 +30,15 @@ public sealed class ItemFreshnessTests
     [Fact]
     public void InventoryBinaryCodec_RetiredFormatVersion_IsRefused()
     {
-        // A well-formed v3 payload relabelled as v2: the length fits, only the version byte is old.
+        // A well-formed payload relabelled as v3: the length fits, only the version byte is unknown.
         InventoryContainer source = new(8);
         source.SetSlot(1, new ItemSlot(RawMeat, 7, FreshnessSeconds: 600f));
         byte[] payload = InventoryBinaryCodec.Serialize(source);
-        payload[0] = 2;
+        payload[0] = 3;
 
         InventoryContainer target = new(8);
         target.SetSlot(0, new ItemSlot(RawMeat, 1));
-        InventoryBinaryCodec.TryDeserializeInto(payload, target).Should().BeFalse("only format v1 is supported");
+        InventoryBinaryCodec.TryDeserializeInto(payload, target).Should().BeFalse("only formats v1 and v2 are supported");
         target.GetSlot(0).Should().Be(new ItemSlot(RawMeat, 1), "a refused payload leaves the target untouched");
     }
 

@@ -82,6 +82,11 @@ public interface IWorldInventoryService
     ValueTask<WorldMutationOutcome> SubmitEnchantItemAsync(ulong connectionId, ushort slotIndex, ushort expectedItemId, EnchantAction action, ushort scrollItemId, byte lineIndex);
 
     /// <summary>
+    /// Queues one socket action at a forge (ADR-093, ADR-099). Completes after the next tick (ADR-017).
+    /// </summary>
+    ValueTask<WorldMutationOutcome> SubmitSocketItemAsync(ulong connectionId, SocketAction action, ushort slotIndex, byte socketIndex, ushort gemSlotIndex);
+
+    /// <summary>
     /// Queues spinning the Fortune Teller's Lucky Wheel (<c>1x</c> or <c>10x</c>; ADR-082) near <paramref name="npcNetworkId"/>;
     /// completes after the next tick (ADR-017) with the server-rolled wedge indices.
     /// </summary>

@@ -1973,6 +1973,21 @@
       "heldVisible": false
     },
     {"id": "wood_boat", "itemId": 403, "gripX": 0.0, "gripY": 0.0, "restAngleDeg": 0.0, "worldScale": 0.9, "heldVisible": true},
-    {"id": "sail_boat", "itemId": 404, "gripX": 0.0, "gripY": 0.0, "restAngleDeg": 0.0, "worldScale": 0.9, "heldVisible": true}
+    {"id": "sail_boat", "itemId": 404, "gripX": 0.0, "gripY": 0.0, "restAngleDeg": 0.0, "worldScale": 0.9, "heldVisible": true},
+    {"id": "ruby_1", "itemId": 388, "gripX": 0.0, "gripY": 0.0, "restAngleDeg": 0.0, "worldScale": 0.72, "heldVisible": false},
+    {"id": "ruby_2", "itemId": 389, "gripX": 0.0, "gripY": 0.0, "restAngleDeg": 0.0, "worldScale": 0.72, "heldVisible": false},
+    {"id": "ruby_3", "itemId": 390, "gripX": 0.0, "gripY": 0.0, "restAngleDeg": 0.0, "worldScale": 0.72, "heldVisible": false},
+    {"id": "sapphire_1", "itemId": 391, "gripX": 0.0, "gripY": 0.0, "restAngleDeg": 0.0, "worldScale": 0.72, "heldVisible": false},
+    {"id": "sapphire_2", "itemId": 392, "gripX": 0.0, "gripY": 0.0, "restAngleDeg": 0.0, "worldScale": 0.72, "heldVisible": false},
+    {"id": "sapphire_3", "itemId": 393, "gripX": 0.0, "gripY": 0.0, "restAngleDeg": 0.0, "worldScale": 0.72, "heldVisible": false},
+    {"id": "emerald_1", "itemId": 394, "gripX": 0.0, "gripY": 0.0, "restAngleDeg": 0.0, "worldScale": 0.72, "heldVisible": false},
+    {"id": "emerald_2", "itemId": 395, "gripX": 0.0, "gripY": 0.0, "restAngleDeg": 0.0, "worldScale": 0.72, "heldVisible": false},
+    {"id": "emerald_3", "itemId": 396, "gripX": 0.0, "gripY": 0.0, "restAngleDeg": 0.0, "worldScale": 0.72, "heldVisible": false},
+    {"id": "topaz_1", "itemId": 397, "gripX": 0.0, "gripY": 0.0, "restAngleDeg": 0.0, "worldScale": 0.72, "heldVisible": false},
+    {"id": "topaz_2", "itemId": 398, "gripX": 0.0, "gripY": 0.0, "restAngleDeg": 0.0, "worldScale": 0.72, "heldVisible": false},
+    {"id": "topaz_3", "itemId": 399, "gripX": 0.0, "gripY": 0.0, "restAngleDeg": 0.0, "worldScale": 0.72, "heldVisible": false},
+    {"id": "amethyst_1", "itemId": 400, "gripX": 0.0, "gripY": 0.0, "restAngleDeg": 0.0, "worldScale": 0.72, "heldVisible": false},
+    {"id": "amethyst_2", "itemId": 401, "gripX": 0.0, "gripY": 0.0, "restAngleDeg": 0.0, "worldScale": 0.72, "heldVisible": false},
+    {"id": "amethyst_3", "itemId": 402, "gripX": 0.0, "gripY": 0.0, "restAngleDeg": 0.0, "worldScale": 0.72, "heldVisible": false}
   ]
 }

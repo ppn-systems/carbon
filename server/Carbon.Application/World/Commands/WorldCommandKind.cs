@@ -100,6 +100,12 @@ internal enum WorldCommandKind : byte
     /// </summary>
     ChestTransfer = 53,
 
+    /// <summary>
+    /// One socket action at a forge: Arg0 the item or gem slot, Arg1 the gem bag slot, Arg2 the action (low byte) + socket
+    /// (bit 8) (ADR-093, ADR-099).
+    /// </summary>
+    SocketItem = 90,
+
     /// <summary>Ask a player to trade: TileX/TileY the target's network id (ADR-059; PlayerTradeService queue).</summary>
     PlayerTradeRequest = 60,
 

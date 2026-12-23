@@ -13,6 +13,7 @@ Active design specifications, architecture decision records, balance reports, an
 - [smelting.md](smelting.md) — Time-based furnace smelting, fuel units, and the 6-tier ore-to-ingot ladder ([ADR-053](adr/ADR-053-smelting-furnace.md)).
 - [enhancement.md](enhancement.md) — `+0..+10` forge enhancement odds, catalysts, protection scrolls, and sheen visuals ([ADR-024](adr/ADR-024-forge-enhancement-outcomes.md)).
 - [enchanting.md](enchanting.md) — 29-line enchantment pool, category budgets, scrolls, and exponential gold sink ([ADR-052](adr/ADR-052-enchanting.md)).
+- [gem-sockets.md](gem-sockets.md) — Sockets on weapons and armour, five gems in three levels, forge actions ([ADR-093](adr/ADR-093-gem-sockets.md)).
 - [monsters.md](monsters.md) — Land, water, and cavern creatures (`101..145`), world/crypt bosses, 4-phase attack timelines, and open-ended `1..65,535` scaling.
 - [monster-ai.md](monster-ai.md) — Deterministic tactical AI state machine, kiting, melee surrounding, and pack aggro.
 - [survival-needs.md](survival-needs.md) — Hunger, food spoilage, rest/beds, mood modifiers, and starvation rules.

@@ -55,6 +55,7 @@ internal sealed partial class WorldOutboundSink
         float[] freshness = new float[count];
         ulong[] lines = new ulong[count];
         byte[] counts = new byte[count];
+        ushort[] sockets = new ushort[count];
         for (int i = 0; i < count; i++)
         {
             (byte slot, ItemSlot item) = view.Slots[i];
@@ -66,6 +67,7 @@ internal sealed partial class WorldOutboundSink
             freshness[i] = item.FreshnessSeconds;
             lines[i] = item.Enchantments.PackedLines;
             counts[i] = item.Enchantments.AppliedCount;
+            sockets[i] = item.Sockets.Packed;
         }
 
         pkt.SlotIndices = indices;
@@ -76,6 +78,7 @@ internal sealed partial class WorldOutboundSink
         pkt.FreshnessSeconds = freshness;
         pkt.EnchantLines = lines;
         pkt.EnchantCounts = counts;
+        pkt.Sockets = sockets;
     }
 
     internal static void PopulateGuildVaultLog(GuildVaultLog pkt, IReadOnlyList<GuildVaultLogEntry> lines)

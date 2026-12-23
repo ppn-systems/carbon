@@ -56,6 +56,39 @@ public sealed class ChestDeltaCodecTests
     }
 
     [Fact]
+    public void ChunkDelta_KeepsChestGems()
+    {
+        ChunkDelta delta = new(0, 0);
+        ChestState chest = new();
+        chest.SetSlot(3, new StoredItemSlot(ItemId: 405, Quantity: 1, Sockets: 0x0501));
+        delta.SetChest(4, 9, chest);
+
+        ChunkDelta decoded = ChunkDeltaCodec.Deserialize(ChunkDeltaCodec.Serialize(delta, currentTick: 1UL), currentTick: 1UL);
+
+        decoded.TryGetChest(4, 9, out ChestState? loaded).Should().BeTrue();
+        loaded!.GetSlot(3).Sockets.Should().Be(0x0501);
+    }
+
+    [Fact]
+    public void ChunkDelta_WrittenByFormatVersion1_LoadsUnchanged()
+    {
+        StoredItemSlot gear = new(ItemId: 405, Quantity: 1, InstanceId: 77UL, Durability: 12.5f, UpgradeLevel: 4, EnchantLines: 0x0503_0201UL, EnchantCount: 4);
+        ChunkDelta delta = new(2, 5);
+        ChestState chest = new();
+        chest.SetSlot(7, in gear);
+        delta.SetChest(4, 9, chest);
+
+        // A version 1 chest entry is the version 2 one without its two trailing socket bytes; chests are written last.
+        byte[] v1 = ChunkDeltaCodec.Serialize(delta, currentTick: 1UL)[..^2];
+        v1[0] = 1;
+
+        ChunkDelta decoded = ChunkDeltaCodec.Deserialize(v1, currentTick: 1UL);
+
+        decoded.TryGetChest(4, 9, out ChestState? loaded).Should().BeTrue();
+        loaded!.GetSlot(7).Should().Be(gear);
+    }
+
+    [Fact]
     public void MigrateTo_KeepsPlayerChest_DropsVillageChest()
     {
         s_structures.TryGet(StructureKind.WoodChest, out StructureDefinition def).Should().BeTrue();
@@ -88,7 +121,7 @@ public sealed class ChestDeltaCodecTests
 
     [Theory]
     [InlineData((byte)0)]
-    [InlineData((byte)2)]
+    [InlineData((byte)3)]
     [InlineData((byte)8)]
     [InlineData((byte)9)]
     public void Deserialize_UnsupportedFormatVersion_ThrowsFormatException(byte version)

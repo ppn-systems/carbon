@@ -66,4 +66,8 @@ public sealed partial class ChestStatus : PacketBase<ChestStatus>, IPacketStatic
     /// <summary>Enchantment count per occupied entry (ADR-052).</summary>
     [SerializeOrder(11)]
     public byte[] EnchantCounts { get; set; } = [];
+
+    /// <summary>Socketed gems per occupied entry (ADR-093).</summary>
+    [SerializeOrder(12)]
+    public ushort[] Sockets { get; set; } = [];
 }

@@ -6,6 +6,7 @@ using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
 using Carbon.Items.Sets;
+using Carbon.Items.Sockets;
 
 namespace Carbon.Items.Enchanting;
 
@@ -13,7 +14,8 @@ namespace Carbon.Items.Enchanting;
 /// The summed enchant values of everything a player wields and wears (ADR-052), one value per
 /// <see cref="EnchantEffect"/>: the held weapon or tool and the armor and accessory slots, each only when the player
 /// meets its required level (an under-levelled item gives no enchant bonus, like its base stats), plus the armor set
-/// bonuses (ADR-087) that use an enchant hook (stamina regeneration and thorns). Unmanaged and
+/// bonuses (ADR-087) that use an enchant hook (stamina regeneration and thorns) and the gems (ADR-093) that do (also
+/// lifesteal). Unmanaged and
 /// recomputed with the derived stats, so the combat, stamina, status and harvest hooks read it without allocating.
 /// </summary>
 public struct EnchantProfile
@@ -102,6 +104,12 @@ public struct EnchantProfile
         ItemSetBonus sets = rules.ItemSets.Sum(inventory);
         profile.Add(EnchantEffect.StaminaRegenPercent, sets.StaminaRegenPercent);
         profile.Add(EnchantEffect.ThornsPercent, sets.ThornsPercent);
+
+        // ADR-093 D5: the gems with an enchant hook add to the same totals too.
+        GemBonus gems = rules.Gems.Sum(rules, inventory, selectedHotbarSlot);
+        profile.Add(EnchantEffect.StaminaRegenPercent, gems[GemStat.StaminaRegenPercent]);
+        profile.Add(EnchantEffect.ThornsPercent, gems[GemStat.ThornsPercent]);
+        profile.Add(EnchantEffect.LifestealPercent, gems[GemStat.LifestealPercent]);
         return profile;
     }
 

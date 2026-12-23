@@ -124,6 +124,13 @@ public interface IGameplayController
     /// </summary>
     bool TryEnchantItem(ushort slotIndex, EnchantAction action, ushort scrollItemId, byte lineIndex) => false;
 
+    /// <summary>
+    /// Requests one socket action at a forge (ADR-093, ADR-099): insert the gem of <paramref name="gemSlotIndex"/> into
+    /// socket <paramref name="socketIndex"/> of the item in <paramref name="slotIndex"/>, remove it, or cut or combine the
+    /// gem in <paramref name="slotIndex"/>.
+    /// </summary>
+    bool TrySocketItem(SocketAction action, ushort slotIndex, byte socketIndex, ushort gemSlotIndex) => false;
+
     /// <summary>Drops <paramref name="quantity"/> units from <paramref name="slotIndex"/> onto the ground.</summary>
     bool TryDropInventoryItem(ushort slotIndex, int quantity);
 

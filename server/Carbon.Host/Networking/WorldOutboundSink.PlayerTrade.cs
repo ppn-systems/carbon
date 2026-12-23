@@ -77,6 +77,7 @@ internal sealed partial class WorldOutboundSink
             byte[] upgradeLevels = new byte[n];
             ulong[] enchantLines = new ulong[n];
             byte[] enchantCounts = new byte[n];
+            ushort[] sockets = new ushort[n];
             for (int i = 0; i < n; i++)
             {
                 ItemSlot item = lines[i].Item;
@@ -87,6 +88,7 @@ internal sealed partial class WorldOutboundSink
                 upgradeLevels[i] = item.UpgradeLevel;
                 enchantLines[i] = item.Enchantments.PackedLines;
                 enchantCounts[i] = item.Enchantments.AppliedCount;
+                sockets[i] = item.Sockets.Packed;
             }
 
             pkt.BagSlots = bagSlots;
@@ -96,6 +98,7 @@ internal sealed partial class WorldOutboundSink
             pkt.UpgradeLevels = upgradeLevels;
             pkt.EnchantLines = enchantLines;
             pkt.EnchantCounts = enchantCounts;
+            pkt.Sockets = sockets;
             await SendStreamAsync(connection, pkt).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)

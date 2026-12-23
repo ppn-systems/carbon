@@ -1,0 +1,243 @@
+{
+  "schemaVersion": 1,
+  "itemId": 392,
+  "id": "sapphire_2",
+  "displayName": "Sapphire II",
+  "tier": 4,
+  "categoryLabel": "Gem",
+  "accentColor": "#2563EB",
+  "gripX": 0.0,
+  "gripY": 0.0,
+  "restAngleDeg": 0.0,
+  "worldScale": 0.72,
+  "palette": {},
+  "heldVisible": false,
+  "shapes": [
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          -3,
+          -8.8
+        ],
+        [
+          3,
+          -8.8
+        ],
+        [
+          7,
+          -5.5
+        ],
+        [
+          8,
+          0
+        ],
+        [
+          7,
+          5.5
+        ],
+        [
+          3,
+          8.8
+        ],
+        [
+          -3,
+          8.8
+        ],
+        [
+          -7,
+          5.5
+        ],
+        [
+          -8,
+          0
+        ],
+        [
+          -7,
+          -5.5
+        ]
+      ],
+      "color": "#2563EB",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          -1.36,
+          -6.12
+        ],
+        [
+          3.56,
+          -6.12
+        ],
+        [
+          6.84,
+          -3.41
+        ],
+        [
+          7.66,
+          1.1
+        ],
+        [
+          6.84,
+          5.61
+        ],
+        [
+          3.56,
+          8.32
+        ],
+        [
+          -1.36,
+          8.32
+        ],
+        [
+          -4.64,
+          5.61
+        ],
+        [
+          -5.46,
+          1.1
+        ],
+        [
+          -4.64,
+          -3.41
+        ]
+      ],
+      "color": "#1E3A8A"
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          -3.16,
+          -7.92
+        ],
+        [
+          1.76,
+          -7.92
+        ],
+        [
+          5.04,
+          -5.21
+        ],
+        [
+          5.86,
+          -0.7
+        ],
+        [
+          5.04,
+          3.81
+        ],
+        [
+          1.76,
+          6.52
+        ],
+        [
+          -3.16,
+          6.52
+        ],
+        [
+          -6.44,
+          3.81
+        ],
+        [
+          -7.26,
+          -0.7
+        ],
+        [
+          -6.44,
+          -5.21
+        ]
+      ],
+      "color": "#93C5FD"
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          -1.68,
+          -4.93
+        ],
+        [
+          1.68,
+          -4.93
+        ],
+        [
+          3.92,
+          -3.08
+        ],
+        [
+          4.48,
+          0.0
+        ],
+        [
+          3.92,
+          3.08
+        ],
+        [
+          1.68,
+          4.93
+        ],
+        [
+          -1.68,
+          4.93
+        ],
+        [
+          -3.92,
+          3.08
+        ],
+        [
+          -4.48,
+          0.0
+        ],
+        [
+          -3.92,
+          -3.08
+        ]
+      ],
+      "color": "#2563EB",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "ellipse",
+      "bone": "root",
+      "facing": "any",
+      "x": -3,
+      "y": -3.4,
+      "rx": 0.6,
+      "ry": 0.6,
+      "color": "#FFFFFF"
+    },
+    {
+      "kind": "ellipse",
+      "bone": "root",
+      "facing": "any",
+      "x": -1.4,
+      "y": 3.0,
+      "rx": 0.95,
+      "ry": 0.95,
+      "color": "#FFFFFF"
+    },
+    {
+      "kind": "ellipse",
+      "bone": "root",
+      "facing": "any",
+      "x": 1.4,
+      "y": 3.0,
+      "rx": 0.95,
+      "ry": 0.95,
+      "color": "#FFFFFF"
+    }
+  ]
+}
