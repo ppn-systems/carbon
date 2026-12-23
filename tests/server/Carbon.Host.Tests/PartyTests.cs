@@ -116,6 +116,18 @@ public sealed class PartyTests
     }
 
     [Fact]
+    public async Task StaleDisconnect_AfterANewerConnectionTookTheSeat_LeavesItOnline()
+    {
+        using PartyFixture game = await PartyFixture.CreateAsync();
+        ulong[] party = await game.PartyAsync("An", "Binh");
+        game.Parties.OnPlayerEntered(7_000UL, game.Game.CharacterId(party[1]), "Binh", 7_000UL);
+
+        game.Parties.OnPlayerLeft(party[1]);
+
+        game.Sink.Statuses[party[0]].Online.Should().Equal(true, true);
+    }
+
+    [Fact]
     public async Task Reconnect_AfterFiveMinutes_FindsTheSeatGone()
     {
         using PartyFixture game = await PartyFixture.CreateAsync();
