@@ -1,66 +1,25 @@
 ---
 name: prompt-author
-description: Use when asked to write, draft, or "viết" a new execution prompt for a feature, bug fix, or refactor in Carbon — evidence-first root cause investigation, falsifiable Definition of Done (DOD), constraints, and non-goals. Author agent never executes the prompt it writes.
+description: >-
+  How to write a numbered execution prompt under docs/execution/ for another
+  session. Use when asked to write or plan a prompt ("viết prompt", "soạn
+  prompt") rather than implement, or when coordinating.
 ---
 
-# Authoring Execution Prompts for Carbon
+# Author an execution prompt
 
-Use this skill when drafting an execution prompt to be executed asynchronously or by another agent. 
+The executor works unattended and cannot ask. It has `AGENTS.md` and the skills, so write only what your investigation adds: findings, outcomes and the plausible wrong result. Leave the design to the executor.
 
-**Core Principle:** The authoring agent investigates root cause, writes the structured prompt file in `docs/execution/{N}-{slug}-prompt.md`, and **STOPS**. The author NEVER implements the code or executes the prompt itself.
+1. **Investigate, read-only.** Separate verified from suspected. Name types and methods, not line numbers. Check earlier prompts and recent commits for the area. If the cause is unknown, write a diagnostic prompt whose outcome is the evidence.
+2. **One concern per prompt.** Prompts that edit the same shared file (opcodes, composition roots, migrations, item data, locale files, build and CI configuration) collide: give that work its own prompt or a `Depends on`.
+3. **Find the declared paths by searching, not from memory.** An undeclared path stops the executor. Include implementers and doubles of changed interfaces, callers, project files, composition, allowlists, locale files and documents. Use a glob for new tests.
+4. **Number.** `git fetch origin master`; N is one above the highest prompt on `master` and on any open prompt branch, starting at 1. Check again before committing. Reserve ADR numbers, opcodes and migration ids the same way and write them in the prompt.
+5. **Write** `docs/execution/<N>-<slug>.md` in English from [reference/prompt-template.md](reference/prompt-template.md).
+6. **Check it.**
+   - Every Definition of done item is observable: a status, a value, a named test, a command's result.
+   - Tasks, Definition of done and existing guards agree. Run now every search the prompt relies on.
+   - Nothing pins a line count or source text, and nothing restates `AGENTS.md`.
+7. **Commit** on `<type>/<N>-<slug>` from fresh `origin/master`: `docs(execution): prompt <N> — <subject> [exec/<N>]`. Push.
+8. **Never execute your own prompt or edit an executed one.** A flawed prompt is replaced by a new number.
 
-## Workflow Steps
-
-### 1. Evidence-First Investigation (T0)
-- Read actual codebase files across `contracts/`, `engine/`, `server/`, `analyzer/`, `desktop/`, or `wasm/`.
-- Cite exact `file:line` for every finding and root cause.
-- Distinguish clearly between:
-  - **Verified facts**: Code inspected directly.
-  - **Suspected assumptions**: Inferred behavior or unverified hypothesis.
-- If you cannot find the cause, do not guess: write a diagnostic-first prompt that instructs the executing agent to inspect specific logs or runtime states.
-
-### 2. Determine Prompt Number (T1)
-- Prompts are numbered sequentially: `{N}-{slug}-prompt.md` in `docs/execution/`.
-- Check existing prompts with `git ls-files 'docs/execution/*.md'` and select the next available integer.
-
-### 3. Write the Prompt File (T2)
-Create `docs/execution/{N}-{slug}-prompt.md` following this structure:
-
-```markdown
-# Prompt #N — [Concise Title Naming Defect or Feature]
-
-## Findings & Evidence
-- Root cause citation: `path/to/file.cs:line`
-- Verified: [Observed behavior or code flaw]
-- Suspected: [Hypothesis if full trace cannot be completed statically]
-
-> Scope: [Affected directories: engine, server, contracts, etc.]
-
-=== PROMPT START ===
-
-# ROLE
-[Specific agent role: e.g. Game Simulation Engineer, Network Protocol Specialist]
-
-# GOAL
-[Single clear objective for this prompt]
-
-# TASKS
-1. [Task 1]
-2. [Task 2]
-
-# CONSTRAINTS
-- Do NOT modify files outside [scoped directories].
-- Maintain zero allocation in hot-path simulation tick.
-- Must preserve backward compatibility in packet serialization.
-
-# DEFINITION OF DONE (DOD)
-- [ ] [Falsifiable check 1: e.g. MovementSpeed clamped to max 12.0f when input exceeds bounds]
-- [ ] [Falsifiable check 2: Unit test `MovementSystem_SpeedExceedsLimit_ClampsToMax` passes]
-- [ ] Build succeeds with zero warnings.
-
-=== PROMPT END ===
-```
-
-### 4. Non-Negotiables
-- Every DOD item must be **falsifiable** (naming exact expected values or tests), never vague ("feature works correctly").
-- **Never execute the prompt after writing it.** Hand back the prompt file path and root cause summary to the user.
+Report the path, a two-sentence summary and what is out of scope.

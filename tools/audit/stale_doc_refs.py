@@ -2,7 +2,7 @@
 """Stale documentation reference finder (read-only).
 
 Extracts backticked tokens (`like/this.cs`, `TypeName`, `Type.Member()`) from:
-    AGENTS.md, README.md, docs/*.md, docs/adr/*.md, .claude/skills/**/SKILL.md
+    AGENTS.md, README.md, docs/*.md, docs/adr/*.md, .claude/skills/**/*.md
 and reports tokens that do not resolve in the repository at HEAD:
 
   * PATH   tokens (contain '/' or end in a known file extension) must match a
@@ -15,13 +15,20 @@ and reports tokens that do not resolve in the repository at HEAD:
            (Nalix, .NET), so they are reported in a separate section with the
            file:line of every mention.
 
-Usage:  python3 -I tools/audit/stale_doc_refs.py [--repo PATH] [--include-audit]
+With --instructions only AGENTS.md and the skills are checked, and strictly: every PascalCase
+identifier must exist in the tree or be listed in EXTERNAL_NAMES, links and files named in shell
+blocks must exist, front matter must be valid, and the skill table in AGENTS.md must list exactly
+the skills that exist.  Untracked files count, so it can run before the commit.
+
+Usage:  python3 -I tools/audit/stale_doc_refs.py [--repo PATH] [--include-audit | --instructions]
           --include-audit  also scan docs/audit/*.md (historical reports; noisy)
+          --instructions   strict check of AGENTS.md and .claude/skills (exit 1 on any finding)
 Stdlib only; makes no changes.  Exit code 1 if a PATH token is missing.
 """
 from __future__ import annotations
 
 import argparse
+import fnmatch
 import os
 import re
 import subprocess
@@ -45,6 +52,18 @@ EXTERNAL_HINT = {"Span", "ReadOnlySpan", "Memory", "Task", "ValueTask", "List", 
                  "Proposed", "Accepted", "Superseded", "Disconnected", "MethodUnderTest_Scenario_ExpectedBehavior"}
 
 
+# Strict mode only: real names the instructions use that no tracked file contains, because they belong to Git,
+# GitHub, .NET, Nalix or the prompt template. A name of Carbon's own code never belongs here.
+EXTERNAL_NAMES = {"HasFlag", "Haiku", "Sonnet", "Verification"}
+# Folders the instructions describe that exist only once something has been put into them.
+ON_DEMAND = ("docs/execution", "resources/thirdparty", "artifacts", "deploy/.env")
+INSTRUCTIONS = ("AGENTS.md", ".claude/skills")
+SKILLS_DIR = ".claude/skills"
+LINK_RE = re.compile(r"\]\(([^)#\s]+)(?:#[^)]*)?\)")
+PASCAL_RE = re.compile(r"\b[A-Z][A-Za-z0-9]*[a-z][A-Za-z0-9]*\b")
+COMMAND_FILE_RE = re.compile(r"(?:csproj|slnx|sh|py)$")
+
+
 def git_ls(repo: str, *patterns: str) -> list[str]:
     out = subprocess.run(["git", "-C", repo, "ls-files", "-z", "--", *patterns],
                          check=True, capture_output=True).stdout.decode()
@@ -52,7 +71,7 @@ def git_ls(repo: str, *patterns: str) -> list[str]:
 
 
 def doc_files(repo: str, include_audit: bool) -> list[str]:
-    pats = ["AGENTS.md", "README.md", "docs/*.md", "docs/adr/*.md", ".claude/skills/**/SKILL.md", ".claude/skills/*/SKILL.md"]
+    pats = ["AGENTS.md", "README.md", "docs/*.md", "docs/adr/*.md", ".claude/skills/*.md"]
     if include_audit:
         pats.append("docs/audit/*.md")
     files = set(git_ls(repo, *pats))
@@ -75,12 +94,124 @@ def is_placeholder(tok: str) -> bool:
     return any(c in tok for c in "*<>{}$|") or "..." in tok or "…" in tok or " " in tok.strip()
 
 
+def check_instructions(repo: str) -> int:
+    """Strict check of AGENTS.md and the skills. Prints findings and returns the exit code."""
+    listed = subprocess.run(["git", "-C", repo, "ls-files", "-z", "--cached", "--others", "--exclude-standard"],
+                            check=True, capture_output=True).stdout.decode()
+    files = sorted({p for p in listed.split("\0") if p and os.path.isfile(os.path.join(repo, p))})
+    docs = [p for p in files if p.startswith(INSTRUCTIONS) and p.endswith(".md")]
+    known = set(files) | {"/".join(p.split("/")[:i]) for p in files for i in range(1, p.count("/") + 1)}
+    known |= {d for d in ("wasm", "analyzer") if os.path.isdir(os.path.join(repo, d))}
+    names = {part for p in known for part in p.split("/")}
+
+    words: set[str] = set(EXTERNAL_HINT) | EXTERNAL_NAMES
+    for p in files:
+        if p not in docs and p.endswith((".cs", ".csproj", ".props", ".yml", ".sh", ".py", ".json", ".editorconfig")):
+            if p == "tools/audit/stale_doc_refs.py" or p.startswith("resources/art/"):
+                continue
+            with open(os.path.join(repo, p), encoding="utf-8-sig", errors="replace") as handle:
+                words.update(IDENT_RE.findall(handle.read()))
+    words.update(part for n in names for part in re.split(r"[^A-Za-z0-9_]+", n))
+
+    findings: list[str] = []
+    checked = {"paths": 0, "links": 0, "names": 0, "command files": 0, "skills": 0}
+
+    def exists(path: str, base: str = "") -> bool:
+        path = path.rstrip("/").removeprefix("./")
+        if path.startswith(ON_DEMAND):
+            return True
+        local = os.path.normpath(os.path.join(base, path)).replace("\\", "/")
+        candidates = (path, local)
+        if "*" in path:
+            return any(fnmatch.fnmatchcase(k, c) or fnmatch.fnmatchcase(k, "*/" + c) for k in known for c in candidates)
+        return any(c in known for c in candidates) or any(k.endswith("/" + path) for k in known)
+
+    skills = {p.split("/")[2] for p in docs if p.startswith(SKILLS_DIR + "/")}
+    for doc in docs:
+        base = os.path.dirname(doc)
+        text = open(os.path.join(repo, doc), encoding="utf-8").read()
+        fence = ""
+        for n, line in enumerate(text.splitlines(), 1):
+            opened = re.match(r"\s*(`{3,})(\w*)", line)
+            if opened:
+                if not fence:
+                    fence = opened.group(1)
+                elif len(opened.group(1)) >= len(fence) and not opened.group(2):
+                    fence = ""
+                continue
+            if fence:
+                for tok in line.split():
+                    if COMMAND_FILE_RE.search(tok) and "/" in tok and not is_placeholder(tok):
+                        checked["command files"] += 1
+                        if not exists(tok):
+                            findings.append(f"{doc}:{n}: command names a missing file: {tok}")
+                continue
+            for target in LINK_RE.findall(line):
+                if "://" not in target:
+                    checked["links"] += 1
+                    if not exists(target, base):
+                        findings.append(f"{doc}:{n}: link target does not exist: {target}")
+            for m in TICK_RE.finditer(line):
+                tok = m.group(1).strip()
+                plain = re.sub(r"<[^<>]*>|NNN", "*", tok)
+                if re.fullmatch(r"\*?\.\w+", tok) or tok in skills:
+                    continue
+                is_path = " " not in tok and not tok.startswith(("<", "-", "[", "~", "http", "ppn-systems/", "origin/")) and (
+                    plain.endswith(EXTS) or (plain.split("/")[0] in known and "/" in plain))
+                if is_path:
+                    checked["paths"] += 1
+                    if not exists(plain, base):
+                        findings.append(f"{doc}:{n}: path does not exist: {tok}")
+                    continue
+                for word in PASCAL_RE.findall(re.sub(r"<[^<>]*>", " ", tok)):
+                    if len(word) < 4:
+                        continue
+                    checked["names"] += 1
+                    partial = "*" in tok or "..." in tok
+                    if word not in words and not (partial and any(word in w for w in words)):
+                        findings.append(f"{doc}:{n}: `{tok}` names something not in the tree: {word}")
+
+    for name in sorted(skills):
+        rel = f"{SKILLS_DIR}/{name}/SKILL.md"
+        if rel not in files:
+            findings.append(f"{SKILLS_DIR}/{name}: no SKILL.md")
+            continue
+        checked["skills"] += 1
+        text = open(os.path.join(repo, rel), encoding="utf-8").read()
+        front = re.match(r"---\n(.*?)\n---\n", text, re.S)
+        if not front:
+            findings.append(f"{rel}: no front matter")
+            continue
+        declared = re.search(r"^name:\s*(\S+)\s*$", front.group(1), re.M)
+        if not declared or declared.group(1) != name or not re.fullmatch(r"[a-z0-9]+(-[a-z0-9]+)*", name):
+            findings.append(f"{rel}: name must equal the folder name")
+        folded = re.search(r"^description:\s*>-\n((?:[ \t]+.*\n?)+)", front.group(1) + "\n", re.M)
+        length = len(" ".join(folded.group(1).split())) if folded else 0
+        if not 40 <= length <= 1024:
+            findings.append(f"{rel}: description must be folded (>-) and 40 to 1024 characters, found {length}")
+
+    agents = open(os.path.join(repo, "AGENTS.md"), encoding="utf-8").read()
+    table = set(re.findall(r"^\|.*\| `([a-z0-9-]+)` \|$", agents, re.M))
+    findings += [f"AGENTS.md: skill `{n}` has no row in the skills table" for n in sorted(skills - table)]
+    findings += [f"AGENTS.md: the skills table names `{n}`, which does not exist" for n in sorted(table - skills)]
+    # A checker that scanned nothing proves nothing.
+    findings += [f"nothing to check: 0 {kind} found" for kind, count in checked.items() if count == 0]
+
+    for finding in findings:
+        print(finding)
+    print(f"checked {len(docs)} files: " + ", ".join(f"{c} {k}" for k, c in checked.items()) + f"; {len(findings)} finding(s)")
+    return 1 if findings else 0
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--repo", default=os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..")))
     ap.add_argument("--include-audit", action="store_true")
+    ap.add_argument("--instructions", action="store_true", help="strict check of AGENTS.md and the skills only")
     a = ap.parse_args()
     repo = a.repo
+    if a.instructions:
+        return check_instructions(repo)
 
     tracked = git_ls(repo)
     tracked_set = set(tracked)

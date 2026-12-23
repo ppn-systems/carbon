@@ -1,47 +1,49 @@
 ---
 name: prompt-execute
-description: Use when asked to run, execute, or "chạy" one or more numbered execution prompts from docs/execution/ in Carbon (e.g. "run 1", "chạy prompt 1") — pre-flight verification, literal DOD satisfaction, scoped build/test, and branch/PR workflow.
+description: >-
+  How to execute a numbered prompt from docs/execution/ unattended and deliver
+  a draft PR. Use for "run 12" or "chạy prompt 12", when a session starts as
+  an executor, and when a review or decision arrives for that prompt.
 ---
 
-# Executing Numbered Prompts in Carbon
+# Execute a numbered prompt
 
-Use this skill when instructed to run or execute one or more numbered prompts from `docs/execution/` (e.g., `docs/execution/{N}-*.md`).
+## Rules
 
-## Execution Procedure
+- **Never ask a person.** Open one issue per blocker and continue with what is not blocked:
 
-### 1. Pre-Flight Checks
-- Resolve `{N}` to exactly one file in `docs/execution/`. Read the entire prompt.
-- **Verify cited evidence**: Open every `file:line` cited in the prompt's Findings. Confirm that the current code matches the prompt's description.
-  - If the code has drifted or the issue is already resolved, **STOP and report the drift**. Do not apply a stale fix blindly.
-- Check dependencies: If the prompt specifies prerequisite prompts or commits, verify they exist in git history.
-
-### 2. Isolate Work in a Feature Branch
-- Create a dedicated branch off `origin/master`:
   ```bash
-  git checkout -b <type>/<N>-<slug>
+  gh api repos/ppn-systems/carbon/issues -f title="[exec <N>] <blocker>" -f "labels[]=blocked" \
+    -f body="<what blocks; evidence; options; what is done>"
   ```
-  Where `<type>` follows Conventional Commits (`fix/`, `feat/`, `perf/`, `chore/`).
 
-### 3. Implement Exactly the Prompt
-- Load domain skills specified in `AGENTS.md` for the touch area (e.g., `carbon-network`, `carbon-handlers`, `performance-aot`).
-- Execute tasks in sequential order.
-- Respect all `CONSTRAINTS` strictly.
-- Make surgical edits: touch only what is required to achieve the goal.
+- **Stay inside `Declared paths`.** Any other file is a blocker, however obvious the edit. Edit it only after the coordinator approved it by name on that issue, and link the issue in the PR. Never edit the prompt.
+- **One writer per branch.** Push only to yours. Merge, never rebase or force-push.
+- **Never merge the PR** or mark it ready.
+- **Report only what happened**, including what did not run and why.
 
-### 4. Verification & Literal DOD
-- Ensure every item in the **Definition of Done (DOD)** is satisfied:
-  - Run the specific unit/integration tests cited in the prompt.
-  - Build the touched projects and verify zero errors and zero warnings (`TreatWarningsAsErrors`).
-- If any DOD item cannot be met, name it explicitly as a blocker in the final report.
+## Steps
 
-### 5. Commit & Report
-- Commit message format:
-  ```
-  <type>(<scope>): <subject> [exec/N]
-  ```
-  Example: `fix(engine): clamp player velocity on diagonal input [exec/1]`
-- Report back with:
-  - Root cause and solution summary in 1-2 sentences.
-  - DOD items verified.
-  - Scoped build and test evidence.
-  - Changed files.
+1. **Find** exactly one `docs/execution/<N>-*.md` on the prompt's branch or `origin/master`. Otherwise: blocker.
+2. **Pre-flight.** Unshallow the clone. If `master` already holds `[exec/<N>]` work outside `docs/execution/`, report and stop. An unmerged dependency, or code that contradicts the findings, is a blocker.
+3. **Branch.** Continue `<type>/<N>-<slug>` when it holds only the prompt commit; otherwise create it from fresh `origin/master`. Anything else on it is a blocker.
+4. **Read the skills** for the areas you touch.
+5. **Do the tasks in order.** Merge `origin/master` before you open the PR and when the coordinator says so, then build again.
+6. **Verify.** Run the prompt's commands, then the gate in `review-gates`. See each new test fail without the change. Every Definition of done item is met literally or recorded as a blocker.
+7. **Check the diff** against the declared and approved paths.
+8. **Commit** `<type>(<scope>): <subject> [exec/<N>]`, push, and open a draft PR with the template's headings: what changed, each command with its result, what did not run, the Definition of done as a checklist, blocker links.
+9. **Report**, ending with exactly:
+
+   ```text
+   EXEC-PR: <PR URL or "none">
+   EXEC-HEAD: <full head sha>
+   EXEC-ISSUES: <issue URLs or "none">
+   ```
+
+## After the PR is open
+
+- **Review**: arrives once and the fix gets no second review. Fix with new commits and answer each comment with the commit or the technical reason. Fix notes inside your paths; list the rest under "Follow-ups".
+- **Decision**: apply it, keep every other constraint, and report again.
+- **CI**: a real failure is yours to fix, also after merging `master`.
+
+Run several numbers one after another, with one branch and PR each.

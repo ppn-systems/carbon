@@ -1,83 +1,34 @@
 ---
 name: carbon-handlers
-description: Use when writing or debugging server-side packet handlers in Carbon — [PacketHandler], [PacketOpcode], IPacketContext<T>, World Tick queue integration, zero-allocation pooling, response replying, and spatial broadcast.
+description: >-
+  Rules for server packet handlers, world commands, replies and pushes. Use
+  when adding a player action, or when a request gets no reply, a wrong reply
+  or a stale value.
 ---
 
-# Carbon Packet Handlers & Dispatching
+# Handlers and world commands
 
-Applies to packet handlers and message dispatchers in `server/`.
+A handler reads the request, submits a command and replies. It holds no rules and no state.
 
-## Non-negotiables
+## Handler
 
-- **`[PacketHandler("Domain.Name")]` on the handler class is required** for discovery and source-generated dispatch table registration.
-- **`[PacketOpcode(OpCode)]` is mandatory on every handler method.**
-- **Thread Safety & World Tick Integration**:
-  - Network I/O callbacks run on background thread-pool threads.
-  - **NEVER mutate world entity state directly from an asynchronous network I/O callback.**
-  - The handler must enqueue the player command (or input struct) to the `WorldSimulation` command queue for sequential execution during the next World Tick.
-- **Context Lifetime**:
-  - `IPacketContext<T>` is pooled. Never capture `context` across `await` points or store it in static fields or closures. Copy necessary values (`context.Packet`, `context.Connection`) immediately.
-- **Pooled Responses**:
-  - Responses sent via `context.Sender.ReplyAsync(packet)` and tick-driven server sends through `WorldOutboundSink` both lease pooled packets from `PacketFactory<T>.Acquire()` (`PacketScope<T>`, backed by Nalix's `ObjectPoolManager.Shared` / `PacketRegistry.Configure(...)`, ADR-043).
-  - Always wrap the lease in `try/catch` and dispose the lease on send completion:
-    ```csharp
-    PacketScope<MyReply> lease = PacketFactory<MyReply>.Acquire();
-    try
-    {
-        MyReply reply = lease.Value;
-        reply.Initialize(...);
-        return context.Sender.ReplyAsync(reply).DisposeOnCompletionAsync(lease);
-    }
-    catch
-    {
-        lease.Dispose();
-        throw;
-    }
-    ```
+- World state changes only on the tick: submit a command, never mutate from a network thread.
+- Every method declares its opcode and permission. Everything except per-tick input has a rate limit; a method that waits has a timeout; sign-in requires encryption. No test catches a missing one.
+- Use the logical session id, never the raw connection id. They differ over UDP.
+- The packet context is pooled. Copy what you need to locals before the first `await` and do not touch it afterwards.
+- Each request gets exactly one reply, naming its opcode. A stream ends with a terminator.
+- An expected failure is a status, not an exception; an exception leaves the client waiting.
+- Handlers depend on abstractions, never on infrastructure.
 
-## Canonical Handler Blueprint
+## Authority
 
-```csharp
-using System;
-using System.Threading.Tasks;
-using Nalix.Abstractions.Networking;
-using Nalix.Abstractions.Networking.Packets;
-using Nalix.Codec.Pooling;
-using Carbon.Contracts.Packets;
-using Carbon.Engine.Simulation;
+- The client sends intent. Check reach, ownership, cooldown, cost, capacity and alive state inside the command, on the same tick as the change.
+- Validate everything first, so a refused command changes nothing.
+- A command that changes the bag must be refused while a trade is open. Register it as a bag command; no test catches the omission.
+- Gameplay rolls use the server's secret entropy, never the world seed.
 
-namespace Carbon.Server.Handlers;
+## Sending
 
-[PacketHandler("Carbon.Gameplay")]
-public static partial class MovementHandlers
-{
-    // Injected world simulation instance
-    public static WorldSimulation Simulation { get; set; } = null!;
-
-    [PacketOpcode(CarbonOpCode.PlayerMoveRequest)]
-    public static ValueTask HandleMoveAsync(IPacketContext<PlayerMoveRequest> context)
-    {
-        ArgumentNullException.ThrowIfNull(context);
-
-        PlayerMoveRequest request = context.Packet;
-        IConnection connection = context.Connection;
-
-        // Enqueue command for the authoritative tick loop
-        Simulation.EnqueuePlayerInput(new PlayerInputCommand
-        {
-            SessionId = connection.Id,
-            EntityId = request.EntityId,
-            TargetPosition = new System.Numerics.Vector3(request.PositionX, request.PositionY, request.PositionZ),
-            InputTick = request.ClientTick
-        });
-
-        return ValueTask.CompletedTask;
-    }
-}
-```
-
-## Spatial Broadcast & Area of Interest (AoI)
-
-When the world simulation generates state updates:
-- **Single Target (Unicast)**: Use `context.Sender.ReplyAsync(packet)` or `connection.SendAsync(packet)`.
-- **Area Broadcast (Multicast)**: Query the spatial hash grid for players within the entity's viewing radius, serialize the snapshot packet once, and dispatch to all observer connections.
+- Hold the packet lease until the send completes.
+- World code hands snapshots to the outbound sink and never sees a connection or packet.
+- Send only to players who can see the event.

@@ -1,47 +1,26 @@
 ---
 name: carbon-network
-description: Use when working with networking, transports, connection lifecycle, rate limiting, and tick timing in Carbon — TCP, UDP/KCP/MsQuic, WebSockets, ConnectionGuard, Snowflake session IDs, and zero-RTT reconnection.
+description: >-
+  Rules for transports, sessions, reconnect, delivery channels, flood limits
+  and client session code. Use for networking changes and for connection, lag
+  or reconnect bugs.
 ---
 
-# Carbon Networking Architecture
+# Transports and sessions
 
-Applies to server listeners, connection multiplexing, and client transport runners.
+- Nalix owns sockets, handshake, encryption, resume and rate limiting. Do not rebuild them. Its source is not here: learn from existing calls and say what you could not confirm.
+- TCP carries the session. UDP is an optional fast path that can fail at any time, so every UDP message also works over TCP. Test with UDP down.
+- Unreliable means it may be lost: send such state repeatedly or in full. An event that must arrive uses TCP or a reliable channel.
+- Both sides use the same channel for a message.
+- The stream connection's id is the session id everywhere. Closing the stream ends the session; losing UDP does not.
+- Never weaken server key pinning. Trust on first use is only for a client that has no key.
+- Network defaults are written once. A changed default does not reach existing installations; say so in the PR.
+- A high-rate message must fit the connection, per-opcode and per-session limits.
+- A broken connection never fails the tick. A failed tick stops the host; do not catch and continue.
 
-## Multi-Transport Strategy
+## Client
 
-Carbon provides unified packet abstractions over diverse network transports:
-
-| Target Client | Transport | Protocol | Use Case |
-| :--- | :--- | :--- | :--- |
-| **Desktop Client** | UDP (LiteNetLib / KCP / MsQuic) | Custom Datagram | Unreliable sequenced movement, entity snapshots, high-speed combat |
-| **Desktop Client** | TCP / TLS | Stream Socket | Reliable authentication, chat, inventory, transactional RPC |
-| **WebAssembly Client** | WebSocket / WebTransport | Binary WS Frames | Browser-based gameplay (WebAssembly cannot open raw UDP sockets) |
-
-## Connection Lifecycle & Session Management
-
-- **Snowflake Session IDs**: Every authenticated session is assigned a 64-bit Snowflake ID (`ulong`) encoding timestamp, node worker ID, and sequence counter.
-- **0-RTT Reconnect / Session Resume**:
-  - Flaky mobile or Wi-Fi connections can resume an existing session within a time window (e.g., 30 seconds) using a cryptographically signed resume token.
-  - Resume tokens must be consumed atomically to prevent Time-of-Check to Time-of-Use (TOCTOU) replay attacks.
-- **Heartbeat & Keep-Alive**:
-  - Heartbeat pings occur every 5 seconds.
-  - Connections with no traffic or heartbeat response for 15 seconds are transitioned to `Disconnected` and their entities in the world are scheduled for de-spawning.
-
-## ConnectionGuard (Flood & DDoS Defense)
-
-- **Rate Limiting**:
-  - Ingress packets are limited per connection using a sliding-window counter.
-  - High-frequency input channels (movement/input) have dedicated burst allowances.
-- **Progressive Banning**:
-  - Malformed or suspicious packet bursts trigger tiered progressive bans (Tier 1: 1 min, Tier 2: 15 min, Tier 3: 24h).
-  - Anti-replay protection: UDP datagrams carry monotonically increasing sequence numbers verified against a sliding bitmask window. Replayed packets are silently discarded.
-
-## Game Tick Timing Wheel
-
-- **High-Resolution Clock**:
-  - Network listener threads operate on I/O completion ports (`SocketAsyncEventArgs` / `System.IO.Pipelines`).
-  - Ingress packets are pushed into lock-free concurrent queues.
-  - The World Tick simulation loop (e.g., fixed 20Hz or 30Hz) consumes queued packets at the start of each tick:
-    ```
-    Tick Start -> Drain Input Queue -> Update Systems -> Physics & Collision -> Broadcast Snapshot -> Tick End
-    ```
+- Network callbacks never touch scene or UI state. Hand data to the frame through a snapshot or inbox.
+- Copy what you need from a received packet before the callback returns, and dispose replies.
+- Wait for a reply by its opcode, not for the next one to arrive.
+- Prediction and server run the same engine code. Change movement for both sides together.

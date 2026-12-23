@@ -1,6 +1,10 @@
 ---
 name: karpathy-guidelines
-description: Behavioral guidelines to reduce common LLM coding mistakes. Use when writing, reviewing, or refactoring code to avoid overcomplication, make surgical changes, surface assumptions, and define verifiable success criteria.
+description: >-
+  Behavioral guidelines to reduce common LLM coding mistakes. Use when
+  writing, reviewing, or refactoring code to avoid overcomplication, make
+  surgical changes, surface assumptions, and define verifiable success
+  criteria.
 license: MIT
 ---
 
@@ -9,6 +13,8 @@ license: MIT
 Behavioral guidelines to reduce common LLM coding mistakes, derived from Andrej Karpathy's observations on LLM coding pitfalls.
 
 **Tradeoff:** These guidelines bias toward caution over speed. For trivial tasks, use judgment.
+
+**Unattended sessions** (executor or reviewer of a numbered prompt) have nobody to ask: where this text says "ask", record a blocker as `prompt-execute` describes.
 
 ## 1. Think Before Coding
 

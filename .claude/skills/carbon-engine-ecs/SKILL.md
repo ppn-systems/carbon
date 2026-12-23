@@ -1,67 +1,42 @@
 ---
 name: carbon-engine-ecs
-description: Use when writing or reviewing game engine, simulation, ECS, or rendering code in engine/, graphics/, or desktop/ — unmanaged struct components, pure systems, Spatial Hashing (AoI), Fixed-Tick simulation loop, and Silk.NET.OpenGL rendering pipeline.
+description: >-
+  Rules for simulation, determinism, gameplay config and client rendering. Use
+  for work in engine/, graphics/, desktop/ or resources/config/, and for
+  desync or world-generation bugs.
 ---
 
-# Carbon Engine Architecture & ECS
+# Simulation and rendering
 
-Applies to core simulation in `engine/`, rendering modules in `graphics/`, and client runners in `desktop/`.
+Read the gameplay document in `docs/` for a system before you change it.
 
-## Architectural Principles
+## Simulation
 
-Carbon separates deterministic game state simulation from rendering:
-- **Simulation**: Fixed-Tick loop (e.g. 20Hz / 30Hz / 60Hz), deterministic, headless, runs on both Server and Client (for client prediction).
-- **Rendering**: Variable FPS loop driven by `Silk.NET.OpenGL` and `Silk.NET.Windowing` on the Desktop client runner.
+- The engine has no graphics, network or database code.
+- Components are unmanaged structs without behaviour. Per-entity managed state lives in an attachment that resets fully for reuse.
+- Never keep an attachment in a field or closure; keep the entity and fetch again.
+- Systems hold no per-entity state. Order within a tick is behaviour: choose the phase on purpose and test what depends on it.
+- Time is ticks. Never assume the tick rate or read the wall clock.
+- Mark changed transforms dirty, or they do not replicate.
+- One visibility rule decides what players see. Do not add a second.
 
-## Component Design (Entity Component System)
+## Determinism
 
-1. **Pure Data Struct Components**:
-   - Every component MUST be a `readonly struct` or `unmanaged struct` (e.g. `Transform2D`, `Velocity2D`, `HealthComponent`).
-   - NEVER put class references, heap collections (`List<T>`, `Dictionary<K,V>`), or interface members inside components.
-   - Ensures memory cache locality, zero GC allocation, and SIMD/vectorization potential.
-   - Per-entity managed state (stat sheets, threat tables, path buffers) goes in `EntityAttachmentStore<T>`, not in a component. A type attached on every spawn implements `IReusableAttachment`, so a despawn releases it for the next entity ([ADR-044](../../../docs/adr/ADR-044-reuse-entity-attachments.md)). Fetch it from the store in the call that uses it and keep the `Entity` handle, never the attachment, in a field or closure (guarded by `AttachmentReuseGuardTests`).
-   ```csharp
-   public struct Transform2D
-   {
-       public Vector2 Position;
-       public Vector2 Facing;
-   }
+- Client and server derive terrain and movement from the same code and public seed. Update golden values only for an intended change, and say so in the PR.
+- Gameplay outcomes use the server's secret entropy. Each new kind of roll gets its own domain.
 
-   public struct Velocity2D
-   {
-       public Vector2 Value;
-   }
-   ```
-2. **Pure Systems**:
-   - Systems contain logic, NO entity state.
-   - Iterate over entity chunks sequentially (`for` loops over `Span<T>` or direct memory pointers).
-   - No LINQ, no allocations during system `Update(TimeSpan delta)`.
+## Gameplay data
 
-## Spatial Partitioning & Area of Interest (AoI)
+- Balance numbers live in config, not code. The client reads synced config and never owns a number.
+- A new config document has validation, a source-generated JSON type and a README entry.
+- Mark rates, odds and prices as server-only. No test catches the omission.
+- New ids get text in every locale and art where they are visible.
+- When numbers change, regenerate the balance report and update the matching document.
 
-- **Spatial Hashing**:
-  - The game world is divided into uniform 2D/3D grid cells (e.g., 32x32 units per cell).
-  - Entities update their cell index only when crossing cell boundaries.
-  - Querying nearby entities for combat, collision, and network broadcast queries the cell and its 8 adjacent neighbors.
-  - Zero heap allocation during AoI queries (rent pooled buffers or write into pre-allocated scratch spans).
+## Rendering
 
-## Fixed-Tick Simulation Loop
-
-- Decoupled from frame rate:
-  ```csharp
-  // Fixed timestep accumulator
-  _accumulator += frameDelta;
-  while (_accumulator >= TargetTickInterval)
-  {
-      TickSimulation(TargetTickInterval);
-      _accumulator -= TargetTickInterval;
-  }
-  ```
-- All physics, movement, cooldowns, and collision logic execute strictly inside `TickSimulation`.
-
-## Rendering Pipeline (Silk.NET.OpenGL)
-
-- The rendering system consumes snapshots or interpolated transforms from the ECS simulation.
-- Uses modern OpenGL (Core Profile ≥ 3.3 / 4.5) via `Silk.NET.OpenGL.GL`.
-- Batched drawing: Sprites/meshes are batched into dynamic Vertex Buffer Objects (VBO / VAO) with instanced rendering to minimize draw calls.
-- Resource management: Textures, shaders, and buffers must be explicitly released (`IDisposable` pattern).
+- `graphics/` knows no game terms; game drawing belongs to `desktop/`.
+- Rendering reads interpolated state and never writes simulation state.
+- Cache text drawn every frame. No player-facing literals in code.
+- Dispose GPU resources with their owner.
+- Capture screenshots before and after a visual change.
