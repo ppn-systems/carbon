@@ -2,7 +2,6 @@
 
 using System;
 using System.Collections.Generic;
-using System.Linq;
 using System.Numerics;
 using System.Threading;
 using System.Threading.Tasks;
@@ -125,7 +124,16 @@ public sealed partial class AuthoritativeWorld
     internal int GroundLootCount => _groundLoot.Count;
 
     /// <summary>Tests: the item of every stack on the ground.</summary>
-    internal IEnumerable<uint> GroundLootItemIds => _groundLoot.Entries.Select(e => e.Item.ItemId);
+    internal IEnumerable<uint> GroundLootItemIds
+    {
+        get
+        {
+            foreach (GroundLootEntry entry in _groundLoot.Entries)
+            {
+                yield return entry.Item.ItemId;
+            }
+        }
+    }
 
     /// <summary>Tests: the secret hunt of a character.</summary>
     internal TreasureHunt? FindHunt(Guid characterId) => _hunts.GetValueOrDefault(characterId);
@@ -163,15 +171,15 @@ public sealed partial class AuthoritativeWorld
             PlayerX = x,
             PlayerY = y,
             ReadyTick = _currentTick + (ulong)(TreasureStudySeconds * this.TickRate),
-            Site = this.StartSiteSearch(table, state.Session.PlayerNetworkId, x, y),
+            Site = this.StartSiteSearchAsync(table, state.Session.PlayerNetworkId, x, y),
         });
         this.QueueTreasureStatusLocked(connectionId, TreasureEvent.Searching, null);
         return true;
     }
 
-    private Task<(int X, int Y)?> StartSiteSearch(TreasureTable table, ulong ownerId, int x, int y)
+    private Task<(int X, int Y)?> StartSiteSearchAsync(TreasureTable table, ulong ownerId, int x, int y)
     {
-        ulong seed = this.CreateTreasureRandomLocked(ownerId).NextULong();
+        ulong seed = this.CreateTreasureRandomLocked(_entropy, ownerId).NextULong();
         Carbon.Maps.Generators.IWorldGenerator generator = _chunkWorld.Generator;
         float frequency = this.Frequency;
         int margin = _creatures.Spawner.VillageSafeMarginTiles;
@@ -186,8 +194,8 @@ public sealed partial class AuthoritativeWorld
             seed));
     }
 
-    private DeterministicRandom CreateTreasureRandomLocked(ulong ownerId) =>
-        _entropy.KeyAt(_currentTick).CreateRandom(GameplayDomain.Treasure, _currentTick, ownerId, ++_treasureNonce);
+    private DeterministicRandom CreateTreasureRandomLocked(IGameplayEntropy entropy, ulong ownerId) =>
+        entropy.KeyAt(_currentTick).CreateRandom(GameplayDomain.Treasure, _currentTick, ownerId, ++_treasureNonce);
 
     /// <summary>Loads the entering character's hunt and shows its circle. Call outside the world lock.</summary>
     private void StartTreasureLoad(ulong connectionId, PlayerState state)
@@ -305,7 +313,7 @@ public sealed partial class AuthoritativeWorld
             (int X, int Y)? site = search.Site.IsCompletedSuccessfully ? search.Site.Result : null;
             if (site is { } found && this.IsNearStructureLocked(found.X, found.Y) && ++search.Attempts < 3)
             {
-                search.Site = this.StartSiteSearch(table, state.Session.PlayerNetworkId, search.PlayerX, search.PlayerY);
+                search.Site = this.StartSiteSearchAsync(table, state.Session.PlayerNetworkId, search.PlayerX, search.PlayerY);
                 continue;
             }
 
@@ -317,7 +325,7 @@ public sealed partial class AuthoritativeWorld
             }
 
             // Rolled once and stored, so asking again cannot average the offset away (ADR-088 D5).
-            DeterministicRandom random = this.CreateTreasureRandomLocked(state.Session.PlayerNetworkId);
+            DeterministicRandom random = this.CreateTreasureRandomLocked(_entropy, state.Session.PlayerNetworkId);
             float angle = random.NextFloat() * MathF.Tau;
             float reach = MathF.Sqrt(random.NextFloat()) * (table.Settings.CircleRadiusTiles - 2);
             TreasureHuntRecord record = new(
@@ -471,7 +479,7 @@ public sealed partial class AuthoritativeWorld
 
     private void RaiseGuardsLocked(TreasureTable table, PlayerState state, TreasureHunt hunt)
     {
-        DeterministicRandom random = this.CreateTreasureRandomLocked(state.Session.PlayerNetworkId);
+        DeterministicRandom random = this.CreateTreasureRandomLocked(_entropy, state.Session.PlayerNetworkId);
         int wanted = random.NextInt(table.Settings.MinGuards, table.Settings.MaxGuards + 1);
         Vector2 centre = this.TileCentre(hunt.Record.TileX, hunt.Record.TileY);
         for (int attempt = 0; attempt < 96 && hunt.Guards.Count < wanted; attempt++)
@@ -543,7 +551,7 @@ public sealed partial class AuthoritativeWorld
             return;
         }
 
-        DeterministicRandom random = this.CreateTreasureRandomLocked(payment.NetworkId);
+        DeterministicRandom random = this.CreateTreasureRandomLocked(_entropy, payment.NetworkId);
         Span<TreasureDrop> drops = stackalloc TreasureDrop[TreasureTable.MaxDrops];
         int count = table.Roll(table.MapOfTier(payment.Tier), ref random, drops, out long gold);
         PlayerState? state = this.FindPlayerByCharacterLocked(payment.CharacterId);
@@ -575,7 +583,7 @@ public sealed partial class AuthoritativeWorld
             return;
         }
 
-        DeterministicRandom random = this.CreateTreasureRandomLocked(monsterNetworkId);
+        DeterministicRandom random = this.CreateTreasureRandomLocked(_entropy, monsterNetworkId);
         bool isBoss = meta.Rank == MonsterRank.Boss;
         if (random.NextFloat() >= (isBoss ? table.Settings.BossMapChance : table.Settings.EliteMapChance) ||
             !_commerce.ShouldDropFallbackLoot(attackerStage, meta.Level, isBoss, ref random))
@@ -593,7 +601,7 @@ public sealed partial class AuthoritativeWorld
             return;
         }
 
-        DeterministicRandom random = this.CreateTreasureRandomLocked(state.Session.PlayerNetworkId);
+        DeterministicRandom random = this.CreateTreasureRandomLocked(_entropy, state.Session.PlayerNetworkId);
         if (random.NextFloat() < table.Settings.FishingMapChance)
         {
             this.DropTreasureMapLocked(state, table.MapForLevel(_creatures.Spawner.GetAreaLevel(position)).ItemId, position);
@@ -610,7 +618,7 @@ public sealed partial class AuthoritativeWorld
             return 0U;
         }
 
-        DeterministicRandom random = this.CreateTreasureRandomLocked((ulong)Carbon.Maps.Data.Chunk2D.PackKey(tileX, tileY));
+        DeterministicRandom random = this.CreateTreasureRandomLocked(_entropy, (ulong)Carbon.Maps.Data.Chunk2D.PackKey(tileX, tileY));
         return random.NextFloat() < table.Settings.CryptChestMapChance
             ? table.MapForLevel(_creatures.Spawner.GetAreaLevel(this.TileCentre(tileX, tileY))).ItemId
             : 0U;
