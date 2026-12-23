@@ -45,7 +45,7 @@ public sealed partial class MultiplayerSession
         try
         {
             TcpSession tcp = await _connection.EnsureTcpConnectedAsync(host.Trim(), tcpPort, this.ClearWorldState, ct).ConfigureAwait(false);
-            RequestOptions reqOpts = RequestOptions.Default.WithTimeout(5000).WithEncrypt(tcp.State.EncryptionEnabled);
+            RequestOptions reqOpts = RequestOptions.Default.WithTimeout(5000).WithEncrypt(tcp.State.EncryptionEnabled).WithFailOnDirective(true);
 
             using PacketScope<ProfileStatusRequest> lease = PacketFactory<ProfileStatusRequest>.Acquire();
             lease.Value.ProfileName = trimmedName;
@@ -70,6 +70,11 @@ public sealed partial class MultiplayerSession
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
             throw;
+        }
+        catch (RequestRejectedException ex)
+        {
+            // The server answered, so the link stays up.
+            return new ProfileStatusOutcome(false, ProfileAvailability.Locked, await DescribeSignInRejectionAsync(ex).ConfigureAwait(false));
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
@@ -100,7 +105,7 @@ public sealed partial class MultiplayerSession
         try
         {
             TcpSession tcp = await _connection.EnsureTcpConnectedAsync(host.Trim(), tcpPort, this.ClearWorldState, ct).ConfigureAwait(false);
-            RequestOptions reqOpts = RequestOptions.Default.WithTimeout(5000).WithEncrypt(tcp.State.EncryptionEnabled);
+            RequestOptions reqOpts = RequestOptions.Default.WithTimeout(5000).WithEncrypt(tcp.State.EncryptionEnabled).WithFailOnDirective(true);
 
             using AuthResult result = await RequestPasswordSignInAsync(tcp, reqOpts, username.Trim(), password, ct).ConfigureAwait(false);
 
@@ -116,6 +121,10 @@ public sealed partial class MultiplayerSession
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
             throw;
+        }
+        catch (RequestRejectedException ex)
+        {
+            return new AuthenticationOutcome(false, await DescribeSignInRejectionAsync(ex).ConfigureAwait(false));
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
@@ -154,7 +163,7 @@ public sealed partial class MultiplayerSession
         try
         {
             TcpSession tcp = await _connection.EnsureTcpConnectedAsync(host.Trim(), tcpPort, this.ClearWorldState, ct).ConfigureAwait(false);
-            RequestOptions reqOpts = RequestOptions.Default.WithTimeout(5000).WithEncrypt(tcp.State.EncryptionEnabled);
+            RequestOptions reqOpts = RequestOptions.Default.WithTimeout(5000).WithEncrypt(tcp.State.EncryptionEnabled).WithFailOnDirective(true);
 
             using PacketScope<AuthRegister> lease = PacketFactory<AuthRegister>.Acquire();
             lease.Value.Username = trimmedUser;
@@ -179,6 +188,10 @@ public sealed partial class MultiplayerSession
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
             throw;
+        }
+        catch (RequestRejectedException ex)
+        {
+            return new AuthenticationOutcome(false, await DescribeSignInRejectionAsync(ex).ConfigureAwait(false));
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
@@ -210,7 +223,7 @@ public sealed partial class MultiplayerSession
         try
         {
             TcpSession tcp = await _connection.EnsureTcpConnectedAsync(host.Trim(), tcpPort, this.ClearWorldState, ct).ConfigureAwait(false);
-            RequestOptions reqOpts = RequestOptions.Default.WithTimeout(5000).WithEncrypt(tcp.State.EncryptionEnabled);
+            RequestOptions reqOpts = RequestOptions.Default.WithTimeout(5000).WithEncrypt(tcp.State.EncryptionEnabled).WithFailOnDirective(true);
             using AuthResult result = await RequestTokenSignInAsync(tcp, reqOpts, token, ct).ConfigureAwait(false);
 
             if (result.Status == AuthStatus.Ok)
@@ -226,6 +239,10 @@ public sealed partial class MultiplayerSession
         {
             throw;
         }
+        catch (RequestRejectedException ex)
+        {
+            return new AuthenticationOutcome(false, await DescribeSignInRejectionAsync(ex).ConfigureAwait(false));
+        }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
             await _connection.TearDownTransportsAsync().ConfigureAwait(false);
@@ -238,7 +255,7 @@ public sealed partial class MultiplayerSession
     public async Task<RememberTokenGrant?> RequestRememberTokenAsync(CancellationToken ct = default)
     {
         TcpSession tcp = this.RequireAuthenticatedTcpSession();
-        RequestOptions reqOpts = RequestOptions.Default.WithTimeout(5000).WithEncrypt(tcp.State.EncryptionEnabled);
+        RequestOptions reqOpts = RequestOptions.Default.WithTimeout(5000).WithEncrypt(tcp.State.EncryptionEnabled).WithFailOnDirective(true);
         using PacketScope<RememberTokenRequest> lease = PacketFactory<RememberTokenRequest>.Acquire();
         using RememberTokenResult reply = await tcp.RequestAsync<RememberTokenResult>(
             lease.Value,
@@ -264,7 +281,7 @@ public sealed partial class MultiplayerSession
         try
         {
             TcpSession tcp = await _connection.EnsureTcpConnectedAsync(host.Trim(), tcpPort, this.ClearWorldState, ct).ConfigureAwait(false);
-            RequestOptions reqOpts = RequestOptions.Default.WithTimeout(3000).WithEncrypt(tcp.State.EncryptionEnabled);
+            RequestOptions reqOpts = RequestOptions.Default.WithTimeout(3000).WithEncrypt(tcp.State.EncryptionEnabled).WithFailOnDirective(true);
             using PacketScope<RememberTokenRevoke> lease = PacketFactory<RememberTokenRevoke>.Acquire();
             lease.Value.Token = token;
             try
@@ -340,19 +357,30 @@ public sealed partial class MultiplayerSession
             return (false, GameText.Get("auth.invalid_name"));
         }
 
-        RequestOptions reqOpts = RequestOptions.Default.WithTimeout(5000).WithEncrypt(tcp.State.EncryptionEnabled);
+        RequestOptions reqOpts = RequestOptions.Default.WithTimeout(5000).WithEncrypt(tcp.State.EncryptionEnabled).WithFailOnDirective(true);
         using PacketScope<CharacterCreate> lease = PacketFactory<CharacterCreate>.Acquire();
         lease.Value.CharacterName = characterName;
         lease.Value.RaceId = look.RaceId;
         lease.Value.BodyType = look.BodyType;
         lease.Value.AppearanceOptions = look.ToOptionArray();
 
-        using MutationResult reply = await tcp.RequestAsync<MutationResult>(
-            lease.Value,
-            reqOpts,
-            MutationReplies.CharacterCreate,
-            ct).ConfigureAwait(false);
+        MutationResult created;
+        try
+        {
+            created = await tcp.RequestAsync<MutationResult>(
+                lease.Value,
+                reqOpts,
+                MutationReplies.CharacterCreate,
+                ct).ConfigureAwait(false);
+        }
+        catch (RequestRejectedException ex)
+        {
+            return (false, RequestRejections.IsTooFast(ex)
+                ? GameText.Get(RequestRejections.TooFastKey)
+                : GameText.Format("auth.create_failed", new TextArg("status", ex.Reason.ToString())));
+        }
 
+        using MutationResult reply = created;
         if (reply.Status == OpStatus.Ok)
         {
             _local.Look = look;
@@ -398,7 +426,7 @@ public sealed partial class MultiplayerSession
             return (false, ex.Message);
         }
 
-        RequestOptions reqOpts = RequestOptions.Default.WithTimeout(5000).WithEncrypt(tcp.State.EncryptionEnabled);
+        RequestOptions reqOpts = RequestOptions.Default.WithTimeout(5000).WithEncrypt(tcp.State.EncryptionEnabled).WithFailOnDirective(true);
 
         using PacketScope<CharacterSelect> selectLease = PacketFactory<CharacterSelect>.Acquire();
         selectLease.Value.CharacterId = characterId;
@@ -426,12 +454,23 @@ public sealed partial class MultiplayerSession
             _remoteViewsDirty = true;
         }
 
-        using CharacterEnterWorld enter = await tcp.RequestAsync<CharacterEnterWorld>(
-            selectLease.Value,
-            reqOpts,
-            predicate: null,
-            ct).ConfigureAwait(false);
+        CharacterEnterWorld entered;
+        try
+        {
+            entered = await tcp.RequestAsync<CharacterEnterWorld>(
+                selectLease.Value,
+                reqOpts,
+                predicate: null,
+                ct).ConfigureAwait(false);
+        }
+        catch (RequestRejectedException ex)
+        {
+            return (false, RequestRejections.IsTooFast(ex)
+                ? GameText.Get(RequestRejections.TooFastKey)
+                : GameText.Format("auth.enter_failed", new TextArg("status", ex.Reason.ToString())));
+        }
 
+        using CharacterEnterWorld enter = entered;
         if (enter.Status != OpStatus.Ok)
         {
             return (false, GameText.Format("auth.enter_failed", new TextArg("status", enter.Status.ToString())));
@@ -498,7 +537,7 @@ public sealed partial class MultiplayerSession
             {
                 try
                 {
-                    RequestOptions reqOpts = RequestOptions.Default.WithTimeout(2000).WithEncrypt(tcp.State.EncryptionEnabled);
+                    RequestOptions reqOpts = RequestOptions.Default.WithTimeout(2000).WithEncrypt(tcp.State.EncryptionEnabled).WithFailOnDirective(true);
                     using PacketScope<AuthLogout> lease = PacketFactory<AuthLogout>.Acquire();
                     using MutationResult _ = await tcp.RequestAsync<MutationResult>(lease.Value, reqOpts, MutationReplies.Logout, ct).ConfigureAwait(false);
                 }
@@ -598,6 +637,15 @@ public sealed partial class MultiplayerSession
         {
             lease.Value.Token = Bytes32.Zero; // the pooled request must not keep the secret
         }
+    }
+
+    // A rejected sign-in reached the server: the text says so instead of "unreachable".
+    private static async Task<string> DescribeSignInRejectionAsync(RequestRejectedException rejection)
+    {
+        await Console.Error.WriteLineAsync($"[Auth] Request rejected: {rejection.Reason}").ConfigureAwait(false);
+        return RequestRejections.IsTooFast(rejection)
+            ? GameText.Get(RequestRejections.TooFastKey)
+            : GameText.Format("auth.error_status", new TextArg("status", rejection.Reason.ToString()));
     }
 
     private TcpSession RequireAuthenticatedTcpSession()

@@ -6,8 +6,8 @@ so overs above 0 dBFS in the encoded music are still present and are recovered b
 
 Per file:
   * music loops: 20 Hz high-pass, gain to the loudness target (-18 LUFS, combat/boss -17), a look-ahead peak limiter
-    holding true peak at or under -1.5 dBTP, trailing silence trimmed and an equal-power seam crossfade so the loop
-    restarts cleanly. Re-encoded stereo 44.1 kHz at 112 kbps.
+    holding true peak at or under -1.5 dBTP, and the sample step at the wrap smoothed over 5 ms. Files not in LOOP_READY also get trailing silence trimmed and an equal-power
+    seam crossfade so the loop restarts cleanly. Re-encoded stereo 44.1 kHz at 112 kbps.
   * ambience and SFX loops: 30 Hz high-pass (DC), category EQ applied circularly so the seam stays continuous, loudness
     target, peak ceiling.
   * one-shot SFX: mean removal and 30 Hz high-pass (DC), category EQ (low-pass on hissy noise, 3.5 kHz dip on shrill tones),
@@ -35,6 +35,12 @@ MUSIC_LUFS = -18.0
 MUSIC_LOUD_LUFS = -17.0
 MUSIC_LOUD = ("music/combat.ogg", "music/boss.ogg")
 MUSIC_TP = -1.5
+ENCODE_HEADROOM = 0.3  # lossy encoding lifts peaks a little above what the limiter saw
+# Already loop seamlessly as build_audio_assets.py writes them (authored loops, or crossfaded there at a matching point).
+# A second crossfade would cut 150 ms out of the bar, so only the other music files get one.
+LOOP_READY = tuple(f"music/{name}.ogg" for name in (
+    "menu", "town", "temperate_day", "temperate_night", "arid_day", "arid_night", "cold_day", "cold_night", "volcanic",
+    "calm_night", "combat", "boss"))
 SFX_TP = -3.0
 SEAM_SECONDS = 0.15
 MAX_BOOST_DB = 6.0  # one-shots that were deliberately quiet (soft landings) are not pushed up to the category level
@@ -200,6 +206,17 @@ def music_seam(x, sr):
     return y
 
 
+def close_seam(x, sr):
+    """Spreads the sample step between the last and the first frame over 5 ms on each side, so the wrap does not click."""
+    n = int(0.005 * sr)
+    half = (x[0] - x[-1]) / 2
+    ramp = np.linspace(0, 1, n)[:, None]
+    x = x.copy()
+    x[-n:] += half * ramp
+    x[:n] -= half * ramp[::-1]
+    return x
+
+
 def fades(x, sr):
     fi = int(0.001 * sr)
     fo = min(int(0.008 * sr), len(x) // 2)
@@ -219,9 +236,11 @@ def first(rules, rel):
 def master(rel, x, sr):
     if rel.startswith("music/") and x.shape[1] == 2:
         x = apply_eq(x, butter(2, 20, "highpass", fs=sr, output="sos"), circular=True)
-        x = music_seam(x, sr)
+        if rel not in LOOP_READY:
+            x = music_seam(x, sr)
         target = MUSIC_LOUD_LUFS if rel in MUSIC_LOUD else MUSIC_LUFS
-        return fit_gain(x, sr, target, lambda y: lufs(y, sr), MUSIC_TP), True
+        y = fit_gain(x, sr, target, lambda y: lufs(y, sr), MUSIC_TP - ENCODE_HEADROOM)
+        return close_seam(y, sr), True
     if not rel.startswith("music/"):
         x = x - x.mean(axis=0)
     loop_target = next((v for k, v in LOOP_LUFS.items() if rel.startswith(k)), None)
