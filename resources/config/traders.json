@@ -692,7 +692,7 @@
     },
     {
       "id": "general",
-      "slots": 7,
+      "slots": 8,
       "buyRatioPercent": 30,
       "priceVariancePercent": 15,
       "restockMinutes": 45,
@@ -717,6 +717,13 @@
         "crystal"
       ],
       "entries": [
+        {
+          "item": "brown_horse",
+          "weight": 1,
+          "min": 1,
+          "max": 1,
+          "guaranteed": true
+        },
         {
           "item": "wood_log",
           "weight": 5,

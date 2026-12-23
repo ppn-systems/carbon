@@ -34,7 +34,7 @@
       "id": "leather",
       "stationTier": 1,
       "materials": [ { "item": "leather", "qty": 2 } ],
-      "items": [ "leather_cap", "leather_tunic", "leather_greaves", "leather_boots" ]
+      "items": [ "leather_cap", "leather_tunic", "leather_greaves", "leather_boots", "brown_horse", "grey_wolf", "forest_stag" ]
     },
     {
       "id": "bone",

@@ -187,4 +187,7 @@ public enum SystemNoticeKind : byte
 
     /// <summary>A farm plot only goes on farm soil in the Overworld (ADR-103 D1). Args: none.</summary>
     FarmGroundUnsuitable = 89,
+
+    /// <summary>A hit threw the player off their mount (ADR-105 D4). Args: none.</summary>
+    Unsaddled = 93,
 }

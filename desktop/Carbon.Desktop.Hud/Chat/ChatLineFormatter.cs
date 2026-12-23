@@ -163,6 +163,7 @@ internal static class ChatLineFormatter
                 _ => GameText.Format("chat.notice.bounty_claimed", new TextArg("amount", a0)),
             },
             SystemNoticeKind.GemCut => GameText.Format("chat.notice.gem_cut", new TextArg("gem", GemText.Name(a0))),
+            SystemNoticeKind.Unsaddled => GameText.Get("chat.notice.unsaddled"),
             SystemNoticeKind.None => string.Empty,
             _ => ((byte)line.NoticeKind).ToString(CultureInfo.InvariantCulture),
         };
