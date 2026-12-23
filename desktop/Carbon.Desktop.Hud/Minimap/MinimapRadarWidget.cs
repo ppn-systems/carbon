@@ -278,6 +278,7 @@ internal sealed class MinimapRadarWidget : IMinimapTextureSink, IDisposable
                 case MinimapIconKind.Monster:
                 case MinimapIconKind.MonsterElite:
                 case MinimapIconKind.MonsterBoss:
+                case MinimapIconKind.WanderingTrader:
                 default:
                     MapPinGlyphs.DrawActorMarker(batch, icon.Kind, icon.Position);
                     break;
