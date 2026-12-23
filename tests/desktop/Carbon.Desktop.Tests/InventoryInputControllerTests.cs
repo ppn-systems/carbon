@@ -211,6 +211,19 @@ public sealed class InventoryInputControllerTests : IAsyncDisposable
     }
 
     [Fact]
+    public void HandleTabInput_EnterOnADropConfirmation_DropsNothing()
+    {
+        _session[BackpackSlot] = new ItemSlot(_rareStackable, 3);
+        this.Press(FakeInventoryHud.SlotAt(BackpackSlot));
+        this.Release(FakeInventoryHud.OutsideModal);
+
+        this.Frame(FakeInventoryHud.EmptyModalArea, confirm: true);
+
+        _session.Commands.Should().BeEmpty("Enter never confirms what destroys without focus on the button");
+        _hud.InventoryDialog.IsOpen.Should().BeTrue();
+    }
+
+    [Fact]
     public void HandleTabInput_RareDropConfirmationCancelled_DropsNothing()
     {
         _session[BackpackSlot] = new ItemSlot(_rareStackable, 3);
