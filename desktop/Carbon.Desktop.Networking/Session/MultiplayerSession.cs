@@ -1113,7 +1113,10 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
             bool isMoving = !movementLocked && moveDir.LengthSquared() > 0.001f;
             float hullSpeed = this.LocalHullSpeed();
             bool aboard = this.IsLocalAboard();
-            bool canSprint = this.PredictStaminaTick(fdt, sprint && isMoving && !aboard, isMoving);
+            float mountSpeed = this.LocalMountSpeed();
+            bool unsaddled = this.IsLocalUnsaddled();
+            bool riding = mountSpeed > 0f && !unsaddled;
+            bool canSprint = this.PredictStaminaTick(fdt, sprint && isMoving && !aboard && !riding, isMoving);
             this.ComputePredictedMovementAndMana(out float moveSpeedMultiplier, out float manaRegenPerSecond);
             bool isCreativeFlying = ((_local.Traits & CharacterTraits.CreativeMode) != 0) &&
                                     ((_local.Traits & CharacterTraits.CreativeFlying) != 0);
@@ -1125,6 +1128,8 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
                 : baseMoveSpeed
                     * moveSpeedMultiplier
                     * statusMoveScale;
+            float rideSpeed = movementLocked ? 0f : MovementSystem.BaseWalkSpeed * moveSpeedMultiplier * statusMoveScale * mountSpeed;
+            float commandSpeed = riding ? rideSpeed : speed;
 
             _local.RegenerateMana(fdt, manaRegenPerSecond);
 
@@ -1148,7 +1153,7 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
 
                 if (isMoving || jumpThisTick)
                 {
-                    _world.Simulation.EnqueueCommand(SimulationCommand.MoveInput(_localPlayer, moveDir, speed, _clientTick, jumpThisTick, hullSpeed));
+                    _world.Simulation.EnqueueCommand(SimulationCommand.MoveInput(_localPlayer, moveDir, commandSpeed, _clientTick, jumpThisTick, hullSpeed));
                 }
 
                 int ticks = _world.Simulation.Update(dt);
@@ -1172,7 +1177,9 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
                             HasPreJumpSnapshot: t == 0,
                             PreJumpState: preJump,
                             PreColliderMask: preMask,
-                            HullSpeed: hullSpeed));
+                            HullSpeed: hullSpeed,
+                            RideSpeed: rideSpeed,
+                            Unsaddled: unsaddled));
                     }
 
                     bool shouldTransmit = isMoving || jumpThisTick || _wasMovingLastTick || _idleKeepAliveTimer >= IdleKeepAliveSeconds;

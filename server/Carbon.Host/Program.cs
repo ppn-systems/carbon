@@ -309,8 +309,8 @@ public static class Program
             commandDispatcher,
             chat,
             auction,
-            mail,
-            party);
+            party,
+            mail);
         await using ConfiguredAsyncDisposable appScope = app.ConfigureAwait(false);
 
         // Audit TS-5: a failed tick stops the network app too, and the process exits non-zero so its supervisor restarts it.

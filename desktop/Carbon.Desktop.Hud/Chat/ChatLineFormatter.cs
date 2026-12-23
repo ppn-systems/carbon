@@ -173,6 +173,7 @@ internal static class ChatLineFormatter
                 _ => GameText.Format("chat.notice.bounty_claimed", new TextArg("amount", a0)),
             },
             SystemNoticeKind.GemCut => GameText.Format("chat.notice.gem_cut", new TextArg("gem", GemText.Name(a0))),
+            SystemNoticeKind.Unsaddled => GameText.Get("chat.notice.unsaddled"),
             SystemNoticeKind.QuestCompleted => GameText.Format("chat.notice.quest_completed", new TextArg("quest", GameText.Get("quest." + a0 + ".title"))),
             SystemNoticeKind.QuestReady => GameText.Format("chat.notice.quest_ready", new TextArg("quest", GameText.Get("quest." + a0 + ".title"))),
             SystemNoticeKind.None => string.Empty,

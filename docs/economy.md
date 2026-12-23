@@ -80,6 +80,8 @@ The quest chain is a one-time faucet, about three hours of hunting over all 25 q
 | **Mail postage** | `mail.postage` (20) + `postagePerItem` (30) a stack + `goldPercent` (2%) of the attached gold, destroyed and ledgered as `CurrencyReason.MailPostage`; the attached gold moves to the recipient ([mail](mail.md), [ADR-110](adr/ADR-110-mail.md)). |
 | **Death drop** | `clamp(10% carried gold, 2×level, 30×level)` in 1–5 piles (`120s` owner lock, `300s` despawn); Diamonds never drop ([ADR-031](adr/ADR-031-player-death-state-respawn-and-gold-drop.md)). |
 
+**Mounts** ([mounts.md](mounts.md)): the horse is a 5,000 gold sink at the General Trader (sells back for 1,250); the wolf and stag recipes consume wolf pelts, steel and silverthorn ingots, leather, rope, heartwood and rootwarden hearts.
+
 ## 6. Gear Tiers, Stat Curve & Grind Targets
 
 `GearEconomyTests` (`GearGrindModel`) enforces monotonic tier budgets (`2 × DEF + 0.5 × (HP + MP)`), rare catalysts on Tiers 5–6, and kit farming hours:

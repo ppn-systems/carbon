@@ -206,6 +206,9 @@ public enum SystemNoticeKind : byte
     /// <summary>A party request was refused (not leader, full, already in a party, blocked). Args: name, may be empty.</summary>
     PartyRefused = 84,
 
+    /// <summary>A hit threw the player off their mount (ADR-105 D4). Args: none.</summary>
+    Unsaddled = 93,
+
     /// <summary>A quest of the chain was turned in (ADR-107). Args: the quest id.</summary>
     QuestCompleted = 98,
 

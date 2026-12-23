@@ -256,6 +256,11 @@ public sealed partial class PartyService : IPartyService, IPartyRoster, IPlayerP
         if (_partyOf.TryGetValue(me.Id, out Party? party))
         {
             PartySeat seat = party.Seats[party.IndexOf(me.Id)];
+            if (seat.ConnectionId != connectionId)
+            {
+                return; // A newer connection already holds the seat.
+            }
+
             seat.ConnectionId = 0UL;
             seat.HeldUntil = _time.GetUtcNow() + TimeSpan.FromSeconds(_rules.SeatHoldSeconds);
             this.PublishLocked(party);
@@ -280,6 +285,15 @@ public sealed partial class PartyService : IPartyService, IPartyRoster, IPlayerP
         if (_invites.TryGetValue((inviterId, target.Id), out DateTimeOffset pending) && pending > now)
         {
             return;
+        }
+
+        // Ignored invites are never answered; drop the expired ones here, off the tick.
+        foreach (((Guid, Guid) key, DateTimeOffset expires) in _invites)
+        {
+            if (expires <= now)
+            {
+                _ = _invites.Remove(key);
+            }
         }
 
         _invites[(inviterId, target.Id)] = now + TimeSpan.FromSeconds(_rules.InviteLifetimeSeconds);
