@@ -112,6 +112,21 @@ internal static partial class LocalizationStore
             }
         }
 
+        // achievements.json (ADR-108): every achievement, the title it grants and what it counts.
+        using (JsonDocument achievements = JsonDocument.Parse(File.ReadAllText(Path.Combine(config, "achievements.json"))))
+        {
+            foreach (JsonElement achievement in achievements.RootElement.GetProperty("achievements").EnumerateArray())
+            {
+                keys.Add($"achievement.{achievement.GetProperty("id").GetString()}");
+                string counter = achievement.GetProperty("counter").GetString()!;
+                keys.Add("achievement.counter." + string.Concat(counter.Select(static (c, i) => char.IsUpper(c) && i > 0 ? "_" + char.ToLowerInvariant(c) : char.ToLowerInvariant(c).ToString())));
+                if (achievement.TryGetProperty("title", out JsonElement title))
+                {
+                    keys.Add($"title.{title.GetString()}");
+                }
+            }
+        }
+
         // item_sets.json (ADR-087): every set has a name.
         using (JsonDocument itemSets = JsonDocument.Parse(File.ReadAllText(Path.Combine(config, "item_sets.json"))))
         {

@@ -21,6 +21,7 @@ using Xunit;
 namespace Carbon.Desktop.Tests;
 
 /// <summary>ADR-108 on the client: pushed titles and progress, the codex tab, the banner and the texts.</summary>
+[Collection("GameText")]
 public sealed class AchievementClientTests
 {
     [Fact]

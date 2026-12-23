@@ -71,6 +71,12 @@ public sealed class ServerTextNeutralityTests
         "GuildWarStatus.OpponentName",
         "GuildWarStatus.OpponentTag",
 
+        // Achievements and titles (ADR-108 D6): achievement and title ids, and character names players chose.
+        "AchievementStatus.EarnedIds",
+        "AchievementStatus.TitleId",
+        "PlayerTitleSync.Names",
+        "PlayerTitleSync.TitleIds",
+
         // Auction sellers (ADR-086 D8): character names players chose.
         "AuctionPage.SellerNames",
 
