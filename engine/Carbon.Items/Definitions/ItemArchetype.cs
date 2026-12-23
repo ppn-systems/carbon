@@ -68,6 +68,9 @@ public sealed record ItemArchetype(
     ushort UnlocksSkillId = 0,
     ushort RequiredLevel = 1) : IDataDefinition<uint>
 {
+    /// <summary>Gets the speed, as a multiple of walking, of the boat this item is (ADR-094); <c>0</c> = not a boat.</summary>
+    public float BoatSpeed { get; init; }
+
     /// <summary>Gets the optional status effect key granted when consuming this item.</summary>
     public string? GrantsStatusEffect { get; init; }
 
