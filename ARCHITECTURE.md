@@ -337,6 +337,10 @@ The world is divided into chunks. The server tracks each player's current chunk 
 | ADR-080 | Uncapped Power (`SM`) & Potential (`TN`), 12 Dark Fantasy Power Realms, 9 direct attributes, and 7-rank timed skills |
 | ADR-081 | Tier-scaled weapon combat wear (#281), band-averaged upgrade calibration (#285), and Potential Attribute Respec (`marrow_cleansing_elixir`, `0x120A`) |
 | ADR-082 | Lucky Wheel (`lucky_wheel.json` + server-only `lucky_wheel_odds.json`), Fortune Teller NPC (`210`), 16-wedge multi-tier prize pool, and `0x40F0`/`0x40F1` spin protocol |
+| ADR-083 | Proposed: fishing by water tier and hour, server-only `fishing.json`, `0x40F8–0x40FF` |
+| ADR-084 | Proposed: consensual duels that end at 1 HP and cost nothing, `0x120B`/`0x123D` |
+| ADR-085 | Proposed: guild vault and five guild levels paid with donated gold, migration `0034` |
+| ADR-086 | Proposed: buyout auction house with offline sales and a claim box, NPC `211`, migration `0035` |
 
 ---
 
