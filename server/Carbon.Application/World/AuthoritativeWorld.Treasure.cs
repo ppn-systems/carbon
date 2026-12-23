@@ -91,7 +91,7 @@ public sealed partial class AuthoritativeWorld
                 return OpStatus.Forbidden;
             }
 
-            if (hunt.DigEndTick != 0UL || hunt.IsGuarded)
+            if (hunt.DigEndTick != 0UL || hunt.IsGuarded || this.IsBagLocked(connectionId))
             {
                 return OpStatus.Conflict;
             }
@@ -135,6 +135,9 @@ public sealed partial class AuthoritativeWorld
         }
     }
 
+    /// <summary>Tests: the holds and trade marks that decide what a flush saves.</summary>
+    internal Persistence.CharacterPersistenceService Persistence => _persistence;
+
     /// <summary>Tests: the secret hunt of a character.</summary>
     internal TreasureHunt? FindHunt(Guid characterId) => _hunts.GetValueOrDefault(characterId);
 
@@ -155,7 +158,7 @@ public sealed partial class AuthoritativeWorld
         }
 
         if (this.WorldKind != WorldKind.Overworld || _treasureSearches.ContainsKey(id) || _treasureLoads.ContainsKey(id) ||
-            _treasureLedger.HasPaymentLocked(id) || !_simulation.Entities.HasTransform(state.Entity))
+            _treasureLedger.HasPaymentLocked(id) || this.IsBagLocked(connectionId) || !_simulation.Entities.HasTransform(state.Entity))
         {
             return true;
         }
@@ -310,6 +313,12 @@ public sealed partial class AuthoritativeWorld
                 continue;
             }
 
+            // A trade, duel or vault commit holds the bag: the map is taken once it is known.
+            if (this.IsBagLocked(search.ConnectionId))
+            {
+                continue;
+            }
+
             (int X, int Y)? site = search.Site.IsCompletedSuccessfully ? search.Site.Result : null;
             if (site is { } found && this.IsNearStructureLocked(found.X, found.Y) && ++search.Attempts < 3)
             {
@@ -361,11 +370,6 @@ public sealed partial class AuthoritativeWorld
 
     private bool TryConsumeMapLocked(PlayerState state, uint itemId)
     {
-        if (_playerTrade.IsBagFrozen(state.Session.ConnectionId))
-        {
-            return false;
-        }
-
         for (byte i = 0; i < state.Inventory.Capacity; i++)
         {
             if (state.Inventory.GetSlot(i).ItemId == itemId && state.Inventory.TryConsumeOne(i, out ItemSlot updated))
@@ -401,7 +405,7 @@ public sealed partial class AuthoritativeWorld
 
         Vector2 position = _simulation.Entities.GetTransform(state.Entity).Position;
         float health = _simulation.Entities.GetHealth(state.Entity).Current;
-        if (state.IsDead || health < hunt.DigHealth ||
+        if (state.IsDead || health < hunt.DigHealth || this.IsBagLocked(connectionId) ||
             Vector2.DistanceSquared(position, hunt.DigOrigin) > DigDriftTolerance * DigDriftTolerance)
         {
             hunt.DigEndTick = 0UL;
@@ -420,8 +424,8 @@ public sealed partial class AuthoritativeWorld
         float tiles = Vector2.Distance(position, this.TileCentre(hunt.Record.TileX, hunt.Record.TileY)) / this.TileSize;
         if (tiles <= settings.FindRadiusTiles)
         {
-            this.RaiseGuardsLocked(table, state, hunt);
-            this.QueueTreasureStatusLocked(connectionId, TreasureEvent.Guarded, hunt);
+            TreasureEvent raised = this.TryRaiseGuardsLocked(table, state, hunt) ? TreasureEvent.Guarded : TreasureEvent.DigCancelled;
+            this.QueueTreasureStatusLocked(connectionId, raised, hunt);
             return true;
         }
 
@@ -453,6 +457,12 @@ public sealed partial class AuthoritativeWorld
         ulong connectionId = state.Session.ConnectionId;
         if (!lost && hunt.Guards.Count == 0)
         {
+            // Won, but nothing is paid while the player's saves are held (ADR-085 D5).
+            if (this.IsBagLocked(connectionId))
+            {
+                return true;
+            }
+
             Guid id = hunt.Record.CharacterId;
             _treasureLedger.DeleteLocked(
                 id,
@@ -477,7 +487,8 @@ public sealed partial class AuthoritativeWorld
         return true;
     }
 
-    private void RaiseGuardsLocked(TreasureTable table, PlayerState state, TreasureHunt hunt)
+    // False, with no guard left behind, when too few could be raised: an unguarded treasure is never paid (ADR-088 D2).
+    private bool TryRaiseGuardsLocked(TreasureTable table, PlayerState state, TreasureHunt hunt)
     {
         DeterministicRandom random = this.CreateTreasureRandomLocked(_entropy, state.Session.PlayerNetworkId);
         int wanted = random.NextInt(table.Settings.MinGuards, table.Settings.MaxGuards + 1);
@@ -487,22 +498,38 @@ public sealed partial class AuthoritativeWorld
             float angle = random.NextFloat() * MathF.Tau;
             float radius = (2f + (attempt / 12) + random.NextFloat()) * this.TileSize;
             Vector2 position = centre + new Vector2(MathF.Cos(angle) * radius, MathF.Sin(angle) * radius);
-            if (!_creatures.Spawner.TryPickForGroup(position, random.NextFloat(), out ushort index, out float distance))
+            if (_creatures.Spawner.TryPickForGroup(position, random.NextFloat(), out ushort index, out float distance))
             {
-                continue;
+                this.SpawnGuardLocked(hunt, index, position, distance);
             }
-
-            MonsterDefinition def = _creatureCatalog.GetDefinition(index);
-            ScaledMonsterStats stats = _creatures.Spawner.Scaling.Compute(distance, _creatures.Spawner.IsNight, def);
-            Entity guard = MonsterFactory.Spawn(
-                _simulation, _creatureCatalog, index, position, in stats, MonsterLayer, PlayerLayer, rankOverride: MonsterRank.Normal);
-            hunt.Guards.Add(guard);
-            _ = _treasureGuards.Add(guard);
         }
 
-        // Ground where nothing lives leaves no guards: the next step pays.
+        // Too little open ground around: the rest rise on the treasure itself.
+        while (hunt.Guards.Count < table.Settings.MinGuards &&
+            _creatures.Spawner.TryPickAnySpecies(centre, random.NextFloat(), out ushort index, out float distance))
+        {
+            this.SpawnGuardLocked(hunt, index, centre, distance);
+        }
+
+        if (hunt.Guards.Count < table.Settings.MinGuards)
+        {
+            this.DespawnGuardsLocked(hunt);
+            return false;
+        }
+
         hunt.IsGuarded = true;
         hunt.AwaySinceTick = 0UL;
+        return true;
+    }
+
+    private void SpawnGuardLocked(TreasureHunt hunt, ushort index, Vector2 position, float originDistance)
+    {
+        MonsterDefinition def = _creatureCatalog.GetDefinition(index);
+        ScaledMonsterStats stats = _creatures.Spawner.Scaling.Compute(originDistance, _creatures.Spawner.IsNight, def);
+        Entity guard = MonsterFactory.Spawn(
+            _simulation, _creatureCatalog, index, position, in stats, MonsterLayer, PlayerLayer, rankOverride: MonsterRank.Normal);
+        hunt.Guards.Add(guard);
+        _ = _treasureGuards.Add(guard);
     }
 
     private void DespawnGuardsLocked(TreasureHunt hunt)

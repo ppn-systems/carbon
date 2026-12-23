@@ -548,10 +548,21 @@ public sealed partial class AuthoritativeWorld
         try
         {
             TreasureHuntLedger.Batch hunts;
+            List<Guid> traded = [];
             lock (_gate)
             {
                 // Collected with the characters and saved first: a saved bag never runs ahead of its hunt (ADR-088).
                 hunts = _treasureLedger.CollectLocked();
+                foreach (PlayerState state in _players.Values)
+                {
+                    // Read before the characters are collected, which clears the mark.
+                    Guid id = state.SourceCharacter.Id;
+                    if (hunts.HasHuntOf(id) && _persistence.HasTraded(id))
+                    {
+                        traded.Add(id);
+                    }
+                }
+
                 batch = _flusher.CollectLocked(_persistence, _players.Values, _currentTick, now);
             }
 
@@ -562,6 +573,10 @@ public sealed partial class AuthoritativeWorld
             catch (Exception ex) when (ex is not OutOfMemoryException)
             {
                 (failures ??= []).Add(ex);
+                lock (_gate)
+                {
+                    WorldPersistenceFlusher.DeferUnsavedHunts(_persistence, batch, hunts, traded);
+                }
             }
         }
         finally

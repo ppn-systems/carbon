@@ -95,6 +95,21 @@ internal sealed class TreasureHuntLedger(Lock gate, ITreasureHuntStore? store)
 
     internal sealed record Write(Guid CharacterId, TreasureHuntRecord? Record, TreasurePayment? Payment);
 
-    internal readonly record struct Batch(Write[] Writes);
+    internal readonly record struct Batch(Write[] Writes)
+    {
+        /// <summary>Whether this batch writes a running hunt of the character, so its bag may lack the map.</summary>
+        public bool HasHuntOf(Guid characterId)
+        {
+            for (int i = 0; i < this.Writes.Length; i++)
+            {
+                if (this.Writes[i].Record is not null && this.Writes[i].CharacterId == characterId)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+    }
 }
 #pragma warning restore CA1001

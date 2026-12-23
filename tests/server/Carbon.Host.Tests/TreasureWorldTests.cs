@@ -305,6 +305,148 @@ public sealed class TreasureWorldTests
         Math.Max(Math.Abs(built.TileX - open.TileX), Math.Abs(built.TileY - open.TileY)).Should().BeGreaterThan(8);
     }
 
+    [Theory]
+    [InlineData(StructureKind.Campfire)]
+    [InlineData(StructureKind.WoodWall)]
+    public async Task Guards_WhenTheTreasureIsSurroundedByWhatPlayersBuild_StillRiseAndMustBeFought(StructureKind kind)
+    {
+        Fixture f = new();
+        await f.StartHuntAsync().ConfigureAwait(true);
+        TreasureHuntRecord record = f.Hunt!.Record;
+        for (int dy = -12; dy <= 12; dy++)
+        {
+            for (int dx = -12; dx <= 12; dx++)
+            {
+                if (dx != 0 || dy != 0)
+                {
+                    f.World.Chunks.Buildings.ForcePlaceStructure(record.TileX + dx, record.TileY + dy, kind);
+                }
+            }
+        }
+
+        await f.RaiseGuardsAsync(startHunt: false).ConfigureAwait(true);
+        f.Step(20);
+
+        f.Hunt!.Guards.Count.Should().BeInRange(2, 4);
+        f.Statuses.Should().NotContain(s => s.Event == TreasureEvent.Found);
+        f.GroundLootCount.Should().Be(0);
+    }
+
+    [Fact]
+    public async Task Guards_WhereNoGroundAroundTakesThem_RiseOnTheTreasure()
+    {
+        Fixture f = new();
+        await f.StartHuntAsync().ConfigureAwait(true);
+        TreasureHuntRecord record = f.Hunt!.Record;
+        for (int dy = -12; dy <= 12; dy++)
+        {
+            for (int dx = -12; dx <= 12; dx++)
+            {
+                if (dx != 0 || dy != 0)
+                {
+                    f.World.Chunks.SetTileAtWorld(
+                        record.TileX + dx,
+                        record.TileY + dy,
+                        new MapTile(BiomeKind.LushPlains, 0.4f, 0.5f, 0.5f, IsSolid: true, Variant: 0));
+                }
+            }
+        }
+
+        await f.RaiseGuardsAsync(startHunt: false).ConfigureAwait(true);
+        f.Step(5);
+
+        f.Hunt!.Guards.Should().HaveCount(2);
+        f.Statuses.Should().NotContain(s => s.Event == TreasureEvent.Found);
+    }
+
+    [Fact]
+    public async Task UseMapAndDig_WhileAVaultCommitHoldsThePlayer_DoNothing()
+    {
+        Fixture f = new();
+        f.World.Persistence.Hold(f.CharacterId);
+        f.UseMap();
+        f.Step(120);
+        f.Hunt.Should().BeNull();
+        f.Hero.Inventory.GetSlot(0).Quantity.Should().Be(2);
+
+        f.World.Persistence.Unhold(f.CharacterId);
+        await f.StartHuntAsync().ConfigureAwait(true);
+        f.StandFromTreasure(0f);
+        f.World.Persistence.Hold(f.CharacterId);
+        f.World.TryTreasureAction(Conn, TreasureAction.Dig).Should().Be(OpStatus.Conflict);
+
+        f.World.Persistence.Unhold(f.CharacterId);
+        f.World.TryTreasureAction(Conn, TreasureAction.Dig).Should().Be(OpStatus.Ok);
+        f.World.Persistence.Hold(f.CharacterId);
+        f.Step(DigTicks + 1);
+
+        f.Statuses[^1].Event.Should().Be(TreasureEvent.DigCancelled);
+        f.Hunt!.Guards.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task KillingEveryGuard_WhileAVaultCommitHoldsThePlayer_PaysOnlyAfterIt()
+    {
+        Fixture f = new();
+        await f.RaiseGuardsAsync().ConfigureAwait(true);
+        f.World.Persistence.Hold(f.CharacterId);
+        foreach (Entity guard in f.Hunt!.Guards.ToArray())
+        {
+            f.KillByHand(guard);
+        }
+
+        f.Step(1);
+        await f.World.FlushDirtyPersistenceAsync().ConfigureAwait(true);
+        f.Step(5);
+        f.GroundLootCount.Should().Be(0);
+        f.Statuses.Should().NotContain(s => s.Event == TreasureEvent.Found);
+
+        f.World.Persistence.Unhold(f.CharacterId);
+        f.Step(1);
+        await f.World.FlushDirtyPersistenceAsync().ConfigureAwait(true);
+        f.Step(2);
+        f.Statuses.Should().ContainSingle(s => s.Event == TreasureEvent.Found);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Flush_WhenTheHuntIsNotSaved_HoldsBackTheBagUntilItIs(bool traded)
+    {
+        FlakyStore store = new();
+        ICharacterStore characters = Substitute.For<ICharacterStore>();
+        List<Guid> saved = [];
+        _ = characters.SaveBatchAsync(Arg.Any<IReadOnlyList<CharacterRecord>>(), Arg.Any<CancellationToken>())
+            .Returns(call =>
+            {
+                saved.AddRange(call.Arg<IReadOnlyList<CharacterRecord>>().Select(c => c.Id));
+                return Task.CompletedTask;
+            });
+        Fixture f = new(store: store, characters: characters);
+        Guid partner = f.EnterPartner();
+        await f.StartHuntAsync().ConfigureAwait(true);
+        if (traded)
+        {
+            f.World.Persistence.MarkTraded(f.CharacterId);
+        }
+
+        store.FailUpserts = true;
+        saved.Clear();
+        for (int i = 0; i < 2; i++)
+        {
+            f.World.Persistence.MarkDirty(f.Partner(partner), inventoryChanged: true);
+            Func<Task> flush = () => f.World.FlushDirtyPersistenceAsync();
+            await flush.Should().ThrowAsync<Exception>().ConfigureAwait(true);
+        }
+
+        saved.Should().NotContain(f.CharacterId);
+        saved.Contains(partner).Should().Be(!traded, "a trade is never saved on one side only");
+
+        store.FailUpserts = false;
+        await f.World.FlushDirtyPersistenceAsync().ConfigureAwait(true);
+        saved.Should().Contain(f.CharacterId).And.Contain(partner);
+    }
+
     private sealed class FlakyStore : ITreasureHuntStore
     {
         private readonly InMemoryTreasureHuntStore _inner = new();
@@ -313,7 +455,10 @@ public sealed class TreasureWorldTests
 
         public Task<TreasureHuntRecord?> LoadAsync(Guid characterId, CancellationToken ct = default) => _inner.LoadAsync(characterId, ct);
 
-        public Task UpsertAsync(TreasureHuntRecord record, CancellationToken ct = default) => _inner.UpsertAsync(record, ct);
+        public bool FailUpserts { get; set; }
+
+        public Task UpsertAsync(TreasureHuntRecord record, CancellationToken ct = default) =>
+            this.FailUpserts ? Task.FromException(new IOException("disk gone")) : _inner.UpsertAsync(record, ct);
 
         public Task DeleteAsync(Guid characterId, CancellationToken ct = default) =>
             this.FailDeletes ? Task.FromException(new IOException("disk gone")) : _inner.DeleteAsync(characterId, ct);
@@ -321,7 +466,7 @@ public sealed class TreasureWorldTests
 
     private sealed class Fixture
     {
-        public Fixture(ITreasureHuntStore? store = null, CharacterRecord? character = null, int guardAwaySeconds = 300, bool certainMaps = false)
+        public Fixture(ITreasureHuntStore? store = null, CharacterRecord? character = null, int guardAwaySeconds = 300, bool certainMaps = false, ICharacterStore? characters = null)
         {
             static string Read(string file) => File.ReadAllText(Path.Combine(s_configDir, file));
 
@@ -359,7 +504,7 @@ public sealed class TreasureWorldTests
                 Frequency = 0.0008f,
                 TickRate = TickRate,
                 ChunkDeltaStore = Substitute.For<IChunkDeltaStore>(),
-                CharacterStore = Substitute.For<ICharacterStore>(),
+                CharacterStore = characters ?? Substitute.For<ICharacterStore>(),
                 OutboundSink = this.Sink,
                 Economy = economy,
                 Creatures = creatures,
@@ -410,6 +555,26 @@ public sealed class TreasureWorldTests
                 rankOverride: rank);
             this.Step(1);
             return monster;
+        }
+
+        public Guid EnterPartner()
+        {
+            Vector2 spawn = this.World.DefaultSpawnWorldPosition;
+            CharacterRecord partner = new(
+                Guid.NewGuid(), Guid.NewGuid(), "Partner", Power: 100UL, Look: default, PositionX: spawn.X, PositionY: spawn.Y,
+                CurrentHealth: 100f, MaxHealth: 100f, SelectedHotbarSlot: 0,
+                InventoryBlob: InventoryBinaryCodec.Serialize(new InventoryContainer(PlayerInventoryLayout.TotalCapacity)),
+                UpdatedAtUtc: DateTimeOffset.UtcNow, Flags: CharacterTraits.StarterLoadoutGranted);
+            this.World.TryEnterWorld(Conn + 1UL, partner).Status.Should().Be(OpStatus.Ok);
+            this.World.StepFixedTick();
+            return partner.Id;
+        }
+
+        public PlayerState Partner(Guid id)
+        {
+            this.World.Players.TryGetByConnection(Conn + 1UL, out PlayerState? state).Should().BeTrue();
+            state!.SourceCharacter.Id.Should().Be(id);
+            return state;
         }
 
         public IEnumerable<uint> GroundItemIds() => this.World.GroundLootItemIds;

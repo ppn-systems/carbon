@@ -167,11 +167,33 @@ public sealed class MonsterSpawnerSystem : ISimulationSystem
     {
         originDistance = Vector2.Distance(position, _worldOrigin);
         monsterIndex = 0;
-        if (!_surface.TrySampleSpawnBiome(position, out BiomeKind biome) || _tables[(byte)biome] is not { } table)
+        return _surface.TrySampleGroupBiome(position, out BiomeKind biome) &&
+            _tables[(byte)biome] is { } table &&
+            this.TryPickAtLevel(table, roll, originDistance, out monsterIndex);
+    }
+
+    /// <summary>
+    /// Picks a species of the area level at <paramref name="position"/> from any biome, whatever the ground there: for a
+    /// group that must exist where nothing lives.
+    /// </summary>
+    /// <returns><see langword="false"/> when no table has a species of that level.</returns>
+    public bool TryPickAnySpecies(Vector2 position, float roll, out ushort monsterIndex, out float originDistance)
+    {
+        originDistance = Vector2.Distance(position, _worldOrigin);
+        for (int i = 0; i < _tables.Length; i++)
         {
-            return false;
+            if (_tables[i] is { } table && this.TryPickAtLevel(table, roll, originDistance, out monsterIndex))
+            {
+                return true;
+            }
         }
 
+        monsterIndex = 0;
+        return false;
+    }
+
+    private bool TryPickAtLevel(SpawnTableData table, float roll, float originDistance, out ushort monsterIndex)
+    {
         int level = (int)MathF.Floor(_scaling.EvaluateLevel(originDistance, out _));
         return table.TryPick(roll, this.IsNight, this.IsNight && this.IsBloodMoon, level, out monsterIndex);
     }
