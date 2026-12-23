@@ -113,6 +113,11 @@ public sealed class ItemCatalog : IStackSizeProvider
                 throw new InvalidDataException($"Item '{item.Code}' has an out-of-range critChance/attackRange/projectileSpeed/attackManaCost.");
             }
 
+            if (item.BoatSpeed is not 0f and not (>= 1f and <= 3f))
+            {
+                throw new InvalidDataException($"Item '{item.Code}' has boatSpeed {item.BoatSpeed}; it must be 0 or 1..3.");
+            }
+
             if (item.AttackSpeedBonus is < 0f or > 1f || !Enum.IsDefined(item.Material))
             {
                 throw new InvalidDataException($"Item '{item.Code}' has an out-of-range attackSpeedBonus (0..1) or an unknown material.");
@@ -281,6 +286,7 @@ public sealed class ItemCatalog : IStackSizeProvider
             TriggersHomeRecall = item.TriggersHomeRecall,
             ResetsAttributes = item.ResetsAttributes,
             Light = light,
+            BoatSpeed = item.BoatSpeed,
         };
     }
 

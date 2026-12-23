@@ -16,4 +16,7 @@ public record struct Velocity2D(Vector2 Linear, float Drag = 0f)
     /// Initializes a new instance of the <see cref="Velocity2D"/> struct from linear components.
     /// </summary>
     public Velocity2D(float vx, float vy, float drag = 0f) : this(new Vector2(vx, vy), drag) { }
+
+    /// <summary>Gets or sets whether <see cref="Linear"/> is a boat's speed, which ends where the water stops floating it.</summary>
+    public bool Afloat { get; set; }
 }

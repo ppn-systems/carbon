@@ -28,6 +28,11 @@ public interface IWorldPhysics2D
     /// <returns>The speed multiplier.</returns>
     float GetMoveSpeedMultiplier(Vector2 worldPosition, uint terrainMask) => this.GetMoveSpeedMultiplier(worldPosition);
 
+    /// <summary>Gets whether the water at a position is deep enough to float a boat (ADR-094 D1).</summary>
+    /// <param name="worldPosition">World position in world units.</param>
+    /// <returns><see langword="true"/> from shallow water down; never on land, shore, bridges or piers.</returns>
+    bool FloatsHull(Vector2 worldPosition) => false;
+
     /// <summary>
     /// Resolves circular entity collision against static world obstacles, modifying <paramref name="position"/> in-place for smooth sliding.
     /// </summary>
