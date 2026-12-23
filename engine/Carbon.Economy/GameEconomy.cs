@@ -11,6 +11,7 @@ using Carbon.Economy.Crafting;
 using Carbon.Economy.Fishing;
 using Carbon.Economy.Loot;
 using Carbon.Economy.LuckyWheel;
+using Carbon.Economy.Tower;
 using Carbon.Economy.Treasure;
 using Carbon.Economy.Trading;
 using Carbon.Economy.Vendor;
@@ -87,10 +88,12 @@ public sealed class GameEconomy
         FishingTable? fishing,
         TreasureTable? treasure,
         ItemSetCatalog itemSets,
+        TowerTable? tower,
         GemCatalog gems)
     {
         this.Fishing = fishing;
         this.Treasure = treasure;
+        this.Tower = tower;
         this.Traders = traders;
         this.LuckyWheelOdds = luckyWheelOdds;
         this.Items = items;
@@ -132,6 +135,9 @@ public sealed class GameEconomy
 
     /// <summary>Gets the server-only treasure table, or <see langword="null"/> when no <c>treasure.json</c> was loaded.</summary>
     public TreasureTable? Treasure { get; }
+
+    /// <summary>Gets the server-only challenge tower table, or <see langword="null"/> when no <c>tower.json</c> was loaded.</summary>
+    public TowerTable? Tower { get; }
 
     /// <summary>Gets the vendor service.</summary>
     public VendorExchange Vendor { get; }
@@ -225,6 +231,7 @@ public sealed class GameEconomy
     /// <param name="fishingJson"><c>fishing.json</c> text, or <see langword="null"/> for no fishing.</param>
     /// <param name="treasureJson"><c>treasure.json</c> text, or <see langword="null"/> for no treasure maps.</param>
     /// <param name="itemSetsJson"><c>item_sets.json</c> text, or <see langword="null"/> for the shipped copy.</param>
+    /// <param name="towerJson"><c>tower.json</c> text, or <see langword="null"/> for no challenge tower.</param>
     /// <param name="gemsJson"><c>gems.json</c> text, or <see langword="null"/> for the shipped copy.</param>
     /// <returns>The validated economy.</returns>
     /// <exception cref="InvalidDataException">Thrown when any document is malformed or inconsistent.</exception>
@@ -242,6 +249,7 @@ public sealed class GameEconomy
         string? fishingJson = null,
         string? treasureJson = null,
         string? itemSetsJson = null,
+        string? towerJson = null,
         string? gemsJson = null)
     {
         ItemCatalog items = ItemCatalog.LoadFromJson(itemsJson);
@@ -257,8 +265,9 @@ public sealed class GameEconomy
         FishingTable? fishing = fishingJson is null ? null : FishingTable.LoadFromJson(fishingJson, items);
         TreasureTable? treasure = treasureJson is null ? null : TreasureTable.LoadFromJson(treasureJson, items);
         ItemSetCatalog itemSets = ItemSetCatalog.LoadFromJson(itemSetsJson ?? ItemRules.ReadShippedDocument(ItemSetsFile), items);
+        TowerTable? tower = towerJson is null ? null : TowerTable.LoadFromJson(towerJson, items);
         GemCatalog gems = GemCatalog.LoadFromJson(gemsJson ?? ItemRules.ReadShippedDocument(GemsFile), items);
-        return new GameEconomy(items, recipes, config, loot, enhancement, repair, traders, enchantments, luckyWheel, luckyWheelOdds, fishing, treasure, itemSets, gems);
+        return new GameEconomy(items, recipes, config, loot, enhancement, repair, traders, enchantments, luckyWheel, luckyWheelOdds, fishing, treasure, itemSets, tower, gems);
     }
 
     /// <summary>
@@ -286,6 +295,7 @@ public sealed class GameEconomy
             config.Contains(Path.GetFileNameWithoutExtension(FishingFile)) ? Read(config, FishingFile) : null,
             config.Contains(Path.GetFileNameWithoutExtension(TreasureFile)) ? Read(config, TreasureFile) : null,
             config.Contains(Path.GetFileNameWithoutExtension(ItemSetsFile)) ? Read(config, ItemSetsFile) : null,
+            config.Contains(Path.GetFileNameWithoutExtension(TowerTable.FileName)) ? Read(config, TowerTable.FileName) : null,
             config.Contains(Path.GetFileNameWithoutExtension(GemsFile)) ? Read(config, GemsFile) : null);
     }
 
@@ -313,6 +323,7 @@ public sealed class GameEconomy
             File.Exists(Path.Combine(configDirectory, FishingFile)) ? File.ReadAllText(Path.Combine(configDirectory, FishingFile)) : null,
             File.Exists(Path.Combine(configDirectory, TreasureFile)) ? File.ReadAllText(Path.Combine(configDirectory, TreasureFile)) : null,
             File.Exists(Path.Combine(configDirectory, ItemSetsFile)) ? File.ReadAllText(Path.Combine(configDirectory, ItemSetsFile)) : null,
+            File.Exists(Path.Combine(configDirectory, TowerTable.FileName)) ? File.ReadAllText(Path.Combine(configDirectory, TowerTable.FileName)) : null,
             File.Exists(Path.Combine(configDirectory, GemsFile)) ? File.ReadAllText(Path.Combine(configDirectory, GemsFile)) : null);
     }
 

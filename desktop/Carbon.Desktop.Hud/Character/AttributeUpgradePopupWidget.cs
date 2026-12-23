@@ -23,7 +23,7 @@ namespace Carbon.Desktop.Hud.Character;
 /// </summary>
 internal sealed class AttributeUpgradePopupWidget
 {
-    private const int MaxChoices = 3;
+    internal const int MaxChoices = 3;
     private static readonly ColorRgba s_scrimColor = new(6, 8, 14, 178);
 
     private readonly CachedLabel<(PrimaryAttributeId Attr, uint Steps, ulong Cost, bool Affordable, int Version)>[] _labels =
@@ -135,7 +135,8 @@ internal sealed class AttributeUpgradePopupWidget
         in PlayerModalLayout layout,
         in RectangleF rightCard,
         IWorldReadModel world,
-        Vector2? mouseScreenPos)
+        Vector2? mouseScreenPos,
+        bool pointerDown = false)
     {
         if (this.ActiveAttribute is not PrimaryAttributeId popupAttr || world.Progression?.Current is not { } cfg)
         {
@@ -153,30 +154,34 @@ internal sealed class AttributeUpgradePopupWidget
         }
 
         float s = layout.Scale;
-        float ts = layout.TextScale;
+        float ts = UiMetrics.BodyScale;
         ColorRgba black = UiPalette.TextOutline;
         RectangleF popupRect = GetPopupRect(in rightCard, s, choiceCount);
 
         // Pass 1 (Geometry): dim the underlying sheet so rows/+ buttons never compete visually.
         geometryBatch.Begin(screenProj);
         geometryBatch.FillRectangle(new RectangleF(layout.Ox, layout.Oy, layout.PanelW, layout.PanelH), s_scrimColor);
+        UiWindowFrame.DrawDialog(geometryBatch, in popupRect);
+        ulong tn = world.LocalPlayerPotential;
+        float mark = MathF.Round(12f * s);
+        for (int i = 0; i < choiceCount; i++)
+        {
+            if (tn < costCurve.ComputeBatchCost(curSteps, choices[i]))
+            {
+                RectangleF btn = GetChoiceRect(in popupRect, i, s);
+                UiGlyphs.DrawLacking(geometryBatch, new RectangleF(btn.X + MathF.Round(6f * s), btn.Y + MathF.Floor((btn.Height - mark) * 0.5f), mark, mark));
+            }
+        }
+
         geometryBatch.End();
 
-        // Pass 2 (Skin): opaque popup frame + choice buttons.
+        // Pass 2 (Skin): the choice buttons (a disabled fill is faint, so the mark under it stays readable).
         spriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: screenProj);
-        skin.DrawCard(spriteBatch, in popupRect, UiPalette.BorderActive, bodyAlpha: 255);
-        ulong tn = world.LocalPlayerPotential;
         for (int i = 0; i < choiceCount; i++)
         {
             RectangleF btn = GetChoiceRect(in popupRect, i, s);
-            ulong cost = costCurve.ComputeBatchCost(curSteps, choices[i]);
-            bool ok = tn >= cost;
-            bool hov = ok && mouseScreenPos.HasValue && btn.Contains(mouseScreenPos.Value);
-            skin.DrawButton(
-                spriteBatch,
-                in btn,
-                ok ? (hov ? UiPalette.ConfirmHoverFill : UiPalette.ConfirmFill) : UiPalette.SlotFill,
-                ok ? UiPalette.ConfirmBorder : UiPalette.BorderSubtle);
+            bool ok = tn >= costCurve.ComputeBatchCost(curSteps, choices[i]);
+            UiButton.Draw(spriteBatch, skin, in btn, UiButtonKind.Primary, UiButton.Resolve(in btn, mouseScreenPos, pointerDown, ok));
         }
 
         spriteBatch.End();
@@ -191,7 +196,7 @@ internal sealed class AttributeUpgradePopupWidget
             UiPalette.TextWarm,
             black,
             1,
-            layout.TitleScale);
+            UiMetrics.TitleScale);
 
         for (int i = 0; i < choiceCount; i++)
         {
@@ -211,7 +216,7 @@ internal sealed class AttributeUpgradePopupWidget
                 uiFont,
                 choiceText,
                 in btn,
-                btn.Width - MathF.Round(12f * s),
+                btn.Width - MathF.Round(40f * s),
                 ok ? UiPalette.TextPrimary : UiPalette.TextDisabled,
                 black,
                 ts);

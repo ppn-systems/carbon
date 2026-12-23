@@ -106,10 +106,22 @@ internal sealed class OutboundTickBuffer
             sink.SendTreasureStatus(status.ConnectionId, status.Event, status.Tier, status.CentreX, status.CentreY, status.RadiusTiles);
         }
 
+        for (int i = 0; i < batch.DefenceStatuses.Count; i++)
+        {
+            OutboundDefenceStatus defence = batch.DefenceStatuses[i];
+            sink.SendDefenceStatus(defence.ConnectionId, defence.Status);
+        }
+
         for (int i = 0; i < batch.FishingStatuses.Count; i++)
         {
             OutboundFishingStatus status = batch.FishingStatuses[i];
             sink.SendFishingStatus(status.ConnectionId, status.Phase, status.TileX, status.TileY, status.ItemId);
+        }
+
+        for (int i = 0; i < batch.TowerStatuses.Count; i++)
+        {
+            (ulong connectionId, TowerStatusSnapshot status) = batch.TowerStatuses[i];
+            sink.SendTowerStatus(connectionId, in status);
         }
 
         for (int i = 0; i < batch.LightningWarnings.Count; i++)

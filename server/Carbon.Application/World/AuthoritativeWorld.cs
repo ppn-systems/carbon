@@ -21,6 +21,7 @@ using AppBounties = Carbon.Application.Bounties;
 using Carbon.Application.World.Commands;
 using Carbon.Application.World.Commerce;
 using Carbon.Application.World.Construction;
+using Carbon.Application.World.Defence;
 using Carbon.Application.World.Entropy;
 using Carbon.Application.World.Inventory;
 using Carbon.Application.World.Loot;
@@ -229,6 +230,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         this.TickRate = dependencies.TickRate > 0 ? dependencies.TickRate : (ushort)30;
         _entropy = dependencies.Entropy ?? GameplayEntropy.CreateEphemeral(this.TickRate);
 
+        _towerStore = dependencies.TowerStore;
         _chunkDeltaStore = dependencies.ChunkDeltaStore;
         _outboundSink = dependencies.OutboundSink;
         _time = dependencies.Time ?? TimeProvider.System;
@@ -249,6 +251,10 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         {
             // Never mutate shared dependencies.Creatures.Spawning — clone with an unbounded safe zone for TownHub.
             creatureContent = creatureContent with { Spawning = creatureContent.Spawning.WithSafeZoneRadius(1_000_000f) };
+        }
+        else if (this.IsTowerWorld)
+        {
+            creatureContent = creatureContent with { Spawning = creatureContent.Spawning.ForArena() };
         }
         else if (this.WorldKind == WorldKind.Dungeon)
         {
@@ -390,7 +396,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         _treasureLedger = new TreasureHuntLedger(_gate, dependencies.TreasureStore);
         _playerTrade = new PlayerTradeService(_players, _simulation, this.TileSize, this.TickRate, () => _currentTick, () => _itemRules, _outbound, this.OnPlayerTradedLocked, _logger,
             state => _persistence.IsHeld(state.SourceCharacter.Id));
-        _duels = new Duels.DuelService(_players, _simulation, _statusEffects, this.TileSize, this.TickRate, this.WorldKind != WorldKind.TownHub, () => _currentTick,
+        _duels = new Duels.DuelService(_players, _simulation, _statusEffects, this.TileSize, this.TickRate, this.WorldKind != WorldKind.TownHub && !this.IsTowerWorld, () => _currentTick,
             connectionId => _playerTrade.TryGetSession(connectionId, out _) || _guildVault!.IsBusy(connectionId), () => this.Notices as Carbon.Abstractions.Chat.IChatBlockList, this.OnDuelStartedLocked, _outbound);
         _trade = new TradeService(_entropy.TraderStockKey, _players, _simulation, _actorsByNetworkId, () => _economy, _outbound, _time, () => _currentTick, s => this.MarkCharacterDirtyLocked(s), dependencies.TraderStock, this.IsBagLocked);
         _furnaces = new FurnaceService(
@@ -447,6 +453,12 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             this.TileSize,
             MonsterLayer);
         _construction.SetStructureLifecycleCallbacks(_chests.OnStructureRemovedLocked, _chests.OnStructureCompletedLocked);
+        _defence = new DefenceGrounds(_chunkWorld, _construction.Permissions, _flusher.MarkTileDirty)
+        {
+            RadiusTiles = _construction.Catalog.Rules.Defence.PlotRadiusTiles,
+        };
+        _construction.Grounds = _defence;
+        _villageSafeMarginTiles = creatureContent.Spawning.VillageSafeMarginTiles;
         VillageMaterializer villages = new(_chunkWorld, VillageBuildingCatalog.Default, _construction.Catalog);
         _settlements = new SettlementNpcSpawner(_simulation, _chunkWorld, _actorsByNetworkId, () => ++_nextNetworkId, this.TileSize, this.TickRate, DefaultEntityRadius, PlayerLayer, MonsterLayer, NpcLayer, villages, _flusher.DirtyChunks, _npcs, (tx, ty, role, sx, sy, seeded) => _chests.SeedVillageChestLocked(tx, ty, role, sx, sy, seeded));
         _wanderer = new WanderingTraderService(_entropy.WanderingTraderKey, _players, _simulation, _settlements, _actorsByNetworkId, this.WorldKind == WorldKind.Overworld ? _generator.Landmarks : null, () => _economy, _outbound, _time, this.TileSize);
@@ -913,6 +925,9 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             _chunkWorld.UpdateAroundPosition(originSpawn, chunkRadius: StreamChunkRadius, evictionRadius: 8);
             this.PopulateWorldContentAroundLocked(originSpawn);
 
+            // ADR-096 D8: a restart cancels battles; what broke is built again before the furnaces are counted.
+            this.CancelSavedDefenceLocked();
+
             // ADR-053: furnaces that were smelting when the world was saved carry on.
             _furnaces.RebuildLocked();
             _chests.RebuildLocked();
@@ -943,6 +958,8 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             {
                 _ = this.RemovePlayerLocked(connectionId);
             }
+
+            _ = _towerReturning.Remove(connectionId);
 
             // Anti-duplication guard: evict any duplicate active session for the same character ID.
             ulong duplicateConnectionId = 0UL;
@@ -1521,6 +1538,13 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             {
                 snapshot = null;
                 return false;
+            }
+
+            // ADR-095: moving out of the tower ends the run; only a disconnect keeps it for a while.
+            if (this.IsTowerWorld)
+            {
+                _ = _towerReturning.Remove(connectionId);
+                this.AbandonTowerRunLocked(charId);
             }
 
             _ = _persistence.TryGetPending(_players.Values, charId, out snapshot);

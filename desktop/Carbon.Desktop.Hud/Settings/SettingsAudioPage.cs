@@ -19,8 +19,8 @@ namespace Carbon.Desktop.Hud.Settings;
 /// </summary>
 internal static class SettingsAudioPage
 {
-    private const int AudioOptionCount = 10;
-    private const int AudioSliderCount = 5;
+    internal const int AudioOptionCount = 10;
+    internal const int AudioSliderCount = 5;
     private const float SliderPadX = 14f;
 
     internal static int HitSlider(Vector2 mousePos, float ox, float oy)

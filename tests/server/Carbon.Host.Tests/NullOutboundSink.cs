@@ -74,7 +74,15 @@ internal sealed class NullOutboundSink : IWorldOutboundSink
     {
     }
 
+    public void SendDefenceStatus(ulong connectionId, in DefenceSnapshot status)
+    {
+    }
+
     public void SendFishingStatus(ulong connectionId, FishingPhase phase, int tileX, int tileY, uint itemId)
+    {
+    }
+
+    public void SendTowerStatus(ulong connectionId, in TowerStatusSnapshot status)
     {
     }
 

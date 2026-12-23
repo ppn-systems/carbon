@@ -13,6 +13,7 @@ using Nalix.Abstractions.Networking;
 using Nalix.Codec.Pooling;
 using Nalix.Framework.Memory.Objects;
 using Carbon.Host.Networking.Columns;
+using Carbon.Handlers.Items;
 
 namespace Carbon.Host.Networking;
 
@@ -73,6 +74,39 @@ internal sealed partial class WorldOutboundSink
         if (this.TryResolveConnection(connectionId, out IConnection? conn) && conn is not null)
         {
             _ = DispatchTreasureStatusAsync(conn, treasureEvent, tier, centreX, centreY, radiusTiles, _logger);
+        }
+    }
+
+    /// <inheritdoc/>
+    public void SendDefenceStatus(ulong connectionId, in DefenceSnapshot status)
+    {
+        if (this.TryResolveConnection(connectionId, out IConnection? conn) && conn is not null)
+        {
+            _ = DispatchDefenceStatusAsync(conn, status, _logger);
+        }
+    }
+
+    /// <inheritdoc/>
+    public void SendTowerStatus(ulong connectionId, in TowerStatusSnapshot status)
+    {
+        if (this.TryResolveConnection(connectionId, out IConnection? conn) && conn is not null)
+        {
+            _ = DispatchTowerStatusAsync(conn, status, _logger);
+        }
+    }
+
+    private static async Task DispatchTowerStatusAsync(IConnection connection, TowerStatusSnapshot status, ILogger logger)
+    {
+        try
+        {
+            using PacketScope<TowerStatus> lease = PacketFactory<TowerStatus>.Acquire();
+            TowerStatus packet = lease.Value;
+            TowerStatusPackets.Populate(packet, in status);
+            await SendStreamAsync(connection, packet).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            LogSendFailure(logger, nameof(TowerStatus), ex);
         }
     }
 
@@ -241,6 +275,28 @@ internal sealed partial class WorldOutboundSink
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
             LogSendFailure(logger, nameof(ItemDurabilityAlert), ex);
+        }
+    }
+
+    private static async Task DispatchDefenceStatusAsync(IConnection connection, DefenceSnapshot status, ILogger logger)
+    {
+        try
+        {
+            using PacketScope<DefenceStatus> lease = PacketFactory<DefenceStatus>.Acquire();
+            DefenceStatus pkt = lease.Value;
+            pkt.Phase = status.Phase;
+            pkt.PostTileX = status.PostTileX;
+            pkt.PostTileY = status.PostTileY;
+            pkt.Wave = status.Wave;
+            pkt.WaveCount = status.WaveCount;
+            pkt.MonstersLeft = status.MonstersLeft;
+            pkt.PostDurability = status.PostDurability;
+            pkt.Seconds = status.Seconds;
+            await SendStreamAsync(connection, pkt).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            LogSendFailure(logger, nameof(DefenceStatus), ex);
         }
     }
 

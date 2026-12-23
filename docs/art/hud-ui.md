@@ -1,6 +1,6 @@
 # HUD and window style: night glass ("Kính đêm")
 
-The rules for in-world windows and dialogs. Menus follow [menu-ui.md](menu-ui.md). The choice and the problems it answers are in [ui-audit.md](ui-audit.md). These windows follow these rules: the inventory, the trade window and their confirm dialogs, the social confirm dialog, crafting, forge and enchant, repair, furnace, chest and player trade. Other windows move to them as they are changed.
+The rules for in-world windows and dialogs. Menus follow [menu-ui.md](menu-ui.md). The choice and the problems it answers are in [ui-audit.md](ui-audit.md). These windows follow them: the inventory, the trade window, crafting, forge and enchant, repair, furnace, chest, player trade, the character sheet and its popups, class skills, the skill master, the codex, the bounty board, the lucky wheel, social, the guild vault, the world map and their confirm dialogs, the clock, the oxygen bar, the death screen, the build palette, the local cheats dialog, and the pause menu with the settings opened from it inside a world. Other windows move to them as they are changed.
 
 The shared parts are in `desktop/Carbon.Desktop.Ui/Skin`. Use them instead of drawing chrome in a window.
 
@@ -16,7 +16,20 @@ The shared parts are in `desktop/Carbon.Desktop.Ui/Skin`. Use them instead of dr
 8. **Colour**: only `UiPalette`. No per-window copies of a palette colour.
 9. **Cost**: flat fills from the skin atlas, so a window adds no texture and no draw call.
 10. **Tooltips** (`TooltipPlacement`): anchored to the hovered rectangle, outside the window when there is room, always on screen, never over the anchor or the other party's offer.
-11. **Lacking**: an unaffordable price or a missing material carries a red cross (`UiGlyphs.DrawLacking`) or the shortfall in words, never the colour alone.
+11. **Lacking**: an unaffordable price, a missing material or an unmet requirement carries a red cross (`UiGlyphs.DrawLacking`) or the shortfall in words, never the colour alone.
+12. **No instructions**: a window carries no sentence telling the player what to click. Use a key glyph (`[E]`), an empty-slot outline or the control itself.
+
+## Keyboard
+
+One contract for every in-world window (`HudModalKind`), held by `WindowKeyboardContractTests`: a new window without it fails there.
+
+1. **Esc** closes the top layer: chat line, dialog, settings page, window, build tool, locked target, then it opens the pause menu.
+2. **A window's key** toggles it. **Another window's key** switches to it, the map and the pause menu included.
+3. **Tab** and **Shift+Tab** walk the controls of the top window and the death screen; the focused one has an ember ring. Tab locks a target only when no window is open. A click or a scroll drops the focus.
+4. **Enter** presses the focused control with one whole click at its centre, through the same handler as the mouse. The focus drops when the window, page or dialog changes, or another control takes its place. Tab skips an item slot whose single click picks up or moves the stack (inventory, chest, furnace, guild vault); trade cells only stage, so they take focus. Without focus it confirms a dialog, except one that destroys or spends (dropping an item, removing a friend or guild member, leaving or disbanding a guild, spending points): that one needs the button focused. On the death screen it takes the free respawn.
+5. **A text field** keeps its keys: Tab, Enter and the drop key do nothing else while you type.
+
+A window adds its controls in `HudInput.Focus.cs`, from the same rectangles it draws and hit-tests. The audio sliders take their value from where they are clicked, so Tab skips them.
 
 ## Captures
 

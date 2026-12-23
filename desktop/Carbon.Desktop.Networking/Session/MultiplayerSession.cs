@@ -113,6 +113,7 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
     private readonly GameplayCommandSender _commands;
     private readonly ForgeSession _forge;
     private readonly LuckyWheelSession _luckyWheel;
+    private readonly TowerSession _tower;
     private readonly LocalPlayerState _local = new();
     private readonly InventoryContainer _inventory = new(PlayerInventoryLayout.TotalCapacity);
     private readonly PredictionReconciler _reconciler = new(128);
@@ -245,6 +246,7 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
         _trading = new TraderSession(() => this.IsReady ? _connection.Tcp : null, text => { lock (_world.Gate) { _hudNotifications.Add(HudNotice.Info(text)); } });
         _fishing = new FishingSession(this.SendFishingCastAsync, this.SendFishingReelAsync, this.ShowFishingRefusal);
         _treasure = new TreasureSession(this.ShowTreasureAnswer);
+        _defence = new DefenceSession(this.ShowDefenceNotice);
         _death = new DeathSession(this.SendRespawnRequestAsync, id => _entityNames.Resolve(EntityKind.Monster, id, LootCurrency.None, null));
         _repair = new RepairSession(() => this.IsReady ? _connection.Tcp : null, text => { lock (_world.Gate) { _hudNotifications.Add(HudNotice.Info(text)); } });
         _playerTrade = new PlayerTradeSession(() => this.IsReady ? _connection.Tcp : null);
@@ -257,6 +259,7 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
         _commands = new GameplayCommandSender(this);
         _forge = new ForgeSession(() => _connection.Tcp, _world.Gate, this.OnForgeResultLocked, this.OnEnchantResultLocked);
         _luckyWheel = new LuckyWheelSession(() => _connection.Tcp, _world.Gate);
+        _tower = new TowerSession(() => _connection.Tcp, this.ShowTowerEnd);
     }
 
     /// <inheritdoc/>
@@ -1297,6 +1300,8 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
         _death.Reset();
         _fishing.Reset();
         _treasure.Reset();
+        _tower.Reset();
+        _defence.Reset();
         _lightning.Reset();
         lock (_world.Gate)
         {

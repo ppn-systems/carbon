@@ -4,12 +4,14 @@ using System;
 using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Abstractions.World;
+using Carbon.Application.World.Defence;
 using Carbon.Application.World.Replication;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
 using Carbon.Maps.Building;
 using Carbon.Maps.Building.Construction;
+using Carbon.Maps.Building.Defence;
 using Carbon.Maps.Building.Placement;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;
@@ -67,6 +69,12 @@ internal sealed class ConstructionService
         _groundDrops = new GroundDropSink(this, spawnGroundLoot ?? throw new ArgumentNullException(nameof(spawnGroundLoot)));
         _onDoorChanged = this.HandleAutoDoorChanged;
     }
+
+    /// <summary>Gets or sets the plots under attack, whose structures break without drops and come back (ADR-096).</summary>
+    public DefenceGrounds? Grounds { get; set; }
+
+    /// <summary>Gets whether the tile carries a village structure.</summary>
+    public bool IsFactionProtected(int tileX, int tileY) => _building.IsFactionProtected(tileX, tileY);
 
     /// <summary>Gets the structure definitions used by the server.</summary>
     public StructureCatalog Catalog => _building.Catalog;
@@ -131,6 +139,11 @@ internal sealed class ConstructionService
         StructureKind type,
         StructureRotation rotation)
     {
+        if (this.IsLockedFootprint(tileX, tileY, type, rotation))
+        {
+            return BuildMutationOutcome.Fail(BuildOutcomeCode.BlockedByExistingStructure);
+        }
+
         BuildMutationOutcome placed = _building.PlaceBlueprint(actor, tileX, tileY, type, rotation);
         if (!placed.IsSuccess)
         {
@@ -154,6 +167,11 @@ internal sealed class ConstructionService
     /// <summary>Immediately cancels a blueprint or removes a completed structure with zero ground drops (Creative Mode, ADR-078).</summary>
     public BuildMutationOutcome DemolishCreativeInstant(in BuildActor actor, BuildJob job, int tileX, int tileY)
     {
+        if (this.Grounds?.IsLocked(tileX, tileY) == true)
+        {
+            return BuildMutationOutcome.Fail(BuildOutcomeCode.PermissionDenied);
+        }
+
         BuildMutationOutcome result;
         if (_building.Ledger.TryGetSiteAt(tileX, tileY, out int anchorX, out int anchorY, out ConstructionSite site))
         {
@@ -205,6 +223,11 @@ internal sealed class ConstructionService
         StructureRotation rotation,
         bool queueBehindActiveJob = false)
     {
+        if (this.IsLockedFootprint(tileX, tileY, type, rotation))
+        {
+            return BuildMutationOutcome.Fail(BuildOutcomeCode.BlockedByExistingStructure);
+        }
+
         BuildMutationOutcome placed = _building.PlaceBlueprint(actor, tileX, tileY, type, rotation);
         if (!placed.IsSuccess)
         {
@@ -242,6 +265,11 @@ internal sealed class ConstructionService
     /// </summary>
     public BuildMutationOutcome Demolish(in BuildActor actor, BuildJob job, IMaterialSource materials, int tileX, int tileY, float firstTickWork)
     {
+        if (this.Grounds?.IsLocked(tileX, tileY) == true)
+        {
+            return BuildMutationOutcome.Fail(BuildOutcomeCode.PermissionDenied);
+        }
+
         BuildMutationOutcome result;
         if (_building.Ledger.TryGetSiteAt(tileX, tileY, out int anchorX, out int anchorY, out ConstructionSite site))
         {
@@ -285,6 +313,11 @@ internal sealed class ConstructionService
     /// </summary>
     public BuildMutationOutcome Repair(in BuildActor actor, BuildJob job, int tileX, int tileY, float firstTickWork)
     {
+        if (this.Grounds?.IsLocked(tileX, tileY) == true)
+        {
+            return BuildMutationOutcome.Fail(BuildOutcomeCode.PermissionDenied);
+        }
+
         BuildMutationOutcome result = _building.ApplyRepairWork(actor, tileX, tileY, firstTickWork);
         if (result.IsSuccess)
         {
@@ -315,6 +348,12 @@ internal sealed class ConstructionService
         int tileY,
         out StructureKind uninstalledType)
     {
+        if (this.Grounds?.IsLocked(tileX, tileY) == true)
+        {
+            uninstalledType = StructureKind.None;
+            return BuildMutationOutcome.Fail(BuildOutcomeCode.PermissionDenied);
+        }
+
         BuildMutationOutcome result = _building.TryUninstallStructure(actor, tileX, tileY, materials, out uninstalledType);
         if (result.IsSuccess)
         {
@@ -370,8 +409,14 @@ internal sealed class ConstructionService
             return BuildOutcomeCode.ProtectedSettlement;
         }
 
+        if (!this.TryBeginStrike(tileX, tileY, damage, out DefenceBattle? battle, out DefenceRuin? ruin, out int anchorX, out int anchorY))
+        {
+            return BuildOutcomeCode.PermissionDenied;
+        }
+
         _groundDrops.Position = new Vector2((tileX + 0.5f) * _tileSize, (tileY + 0.5f) * _tileSize);
-        BuildMutationOutcome result = _building.ApplyDamage(tileX, tileY, damage, _groundDrops);
+        BuildMutationOutcome result = _building.ApplyDamage(tileX, tileY, damage, battle is null ? _groundDrops : NoOpMaterialSink.Instance);
+        this.EndStrike(in result, battle, ruin, anchorX, anchorY);
         if (result.IsSuccess)
         {
             this.MarkFootprintDirty(result);
@@ -430,8 +475,14 @@ internal sealed class ConstructionService
     public BuildOutcomeCode DamageStructure(int tileX, int tileY, float damage, bool dropRefund = true)
     {
         _groundDrops.Position = new Vector2((tileX + 0.5f) * _tileSize, (tileY + 0.5f) * _tileSize);
-        IMaterialSink sink = dropRefund ? _groundDrops : NoOpMaterialSink.Instance;
+        if (!this.TryBeginStrike(tileX, tileY, damage, out DefenceBattle? battle, out DefenceRuin? ruin, out int anchorX, out int anchorY))
+        {
+            return BuildOutcomeCode.PermissionDenied;
+        }
+
+        IMaterialSink sink = dropRefund && battle is null ? _groundDrops : NoOpMaterialSink.Instance;
         BuildMutationOutcome result = _building.ApplyPlayerDamage(attackerId: 0UL, tileX, tileY, damage, sink);
+        this.EndStrike(in result, battle, ruin, anchorX, anchorY);
         if (result.IsSuccess)
         {
             this.MarkFootprintDirty(result);
@@ -481,6 +532,12 @@ internal sealed class ConstructionService
 
     private bool AdvanceConstruction(BuildJob job, in BuildActor actor, IMaterialSource materials, int jx, int jy, float work)
     {
+        // A replacement ordered before the battle waits while its old structure lies broken (ADR-096 D4).
+        if (this.Grounds?.IsLocked(jx, jy) == true)
+        {
+            return false;
+        }
+
         if (_building.Ledger.TryGetSiteAt(jx, jy, out _, out _, out ConstructionSite site) && site.Stage == ConstructionStage.Blueprint)
         {
             BuildMutationOutcome delivered = _building.DeliverMaterials(actor, materials, jx, jy);
@@ -582,6 +639,95 @@ internal sealed class ConstructionService
         }
 
         return false;
+    }
+
+    /// <summary>Builds a structure broken in a battle again and tells clients about it (ADR-096 D4).</summary>
+    public bool Restore(int anchorX, int anchorY, DefenceRuin ruin)
+    {
+        if (!_building.TryRestoreRuin(anchorX, anchorY, ruin, _building.Catalog.Rules.Defence.RestoreDurabilityFraction))
+        {
+            return false;
+        }
+
+        BuildMutationOutcome restored = new(BuildOutcomeCode.Ok, ConstructionStage.Complete, anchorX, anchorY, ruin.Width, ruin.Height, 1f);
+        this.MarkFootprintDirty(in restored);
+        this.QueueFootprintStructureChanges(in restored);
+        _onStructureCompleted?.Invoke(anchorX, anchorY, ruin.Type);
+        return true;
+    }
+
+    /// <summary>Describes the structure covering a tile (see <see cref="ConstructionEngine.TryCaptureRuin"/>).</summary>
+    public bool TryCaptureRuin(int tileX, int tileY, out int anchorX, out int anchorY, out DefenceRuin? ruin) =>
+        _building.TryCaptureRuin(tileX, tileY, out anchorX, out anchorY, out ruin);
+
+    private bool IsLockedFootprint(int tileX, int tileY, StructureKind type, StructureRotation rotation)
+    {
+        if (this.Grounds is not { HasLocks: true } grounds || !_building.Catalog.TryGet(type, out StructureDefinition definition))
+        {
+            return false;
+        }
+
+        (int width, int height) = definition.GetFootprint(rotation);
+        for (int dy = 0; dy < height; dy++)
+        {
+            for (int dx = 0; dx < width; dx++)
+            {
+                if (grounds.IsLocked(tileX + dx, tileY + dy))
+                {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>
+    /// Before damage: refuses a locked tile and a chest of a plot under attack, and describes the structure the hit is
+    /// about to destroy so it can be built again.
+    /// </summary>
+    private bool TryBeginStrike(int tileX, int tileY, float damage, out DefenceBattle? battle, out DefenceRuin? ruin, out int anchorX, out int anchorY)
+    {
+        battle = null;
+        ruin = null;
+        anchorX = tileX;
+        anchorY = tileY;
+        if (this.Grounds is not { } grounds)
+        {
+            return true;
+        }
+
+        if (grounds.IsLocked(tileX, tileY))
+        {
+            return false;
+        }
+
+        battle = grounds.PlotAt(tileX, tileY);
+        if (battle is null || !_chunkWorld.Buildings.TryGetStructure(tileX, tileY, out StructureTile tile))
+        {
+            return true;
+        }
+
+        // ADR-096 D4: chests never break in a battle.
+        if (tile.Type is StructureKind.WoodChest or StructureKind.CryptChest)
+        {
+            return false;
+        }
+
+        if (damage >= tile.CurrentDurability && tile.Type is not (StructureKind.SpikeTrap or StructureKind.GuardPost))
+        {
+            _ = _building.TryCaptureRuin(tileX, tileY, out anchorX, out anchorY, out ruin);
+        }
+
+        return true;
+    }
+
+    private void EndStrike(in BuildMutationOutcome result, DefenceBattle? battle, DefenceRuin? ruin, int anchorX, int anchorY)
+    {
+        if (battle is not null && ruin is not null && result.IsSuccess && result.Stage == ConstructionStage.Removed)
+        {
+            this.Grounds!.Record(battle, anchorX, anchorY, ruin);
+        }
     }
 
     private void HandleAutoDoorChanged(int tileX, int tileY, StructureTile updated)

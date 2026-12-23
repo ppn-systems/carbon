@@ -145,6 +145,7 @@ public sealed partial class AuthoritativeWorld
             }
             this.ProcessAttackUtilitiesLocked();
             this.StepTreasureLocked();
+            this.StepDefenceLocked();
             this.BindSpawnedMonstersLocked();
             this.QueueAttackPhasesLocked();
 
@@ -171,6 +172,7 @@ public sealed partial class AuthoritativeWorld
             this.StepLightningLocked();
             this.ProcessDespawnedEntitiesLocked();
             this.StepFishingLocked();
+            this.StepTowerLocked();
 
             if ((_currentTick % this.TickRate) == 0UL)
             {
@@ -299,6 +301,9 @@ public sealed partial class AuthoritativeWorld
         (_dispatchHomeRecalls, _pendingHomeRecalls) = (_pendingHomeRecalls, _dispatchHomeRecalls);
         _pendingHomeRecalls.Clear();
         _lifecycleEvents.SwapBuffers();
+        (_dispatchTowerReturns, _pendingTowerReturns) = (_pendingTowerReturns, _dispatchTowerReturns);
+        _pendingTowerReturns.Clear();
+        (_dispatchTowerSave, _pendingTowerSave) = (_pendingTowerSave, false);
     }
 
     /// <summary>
@@ -547,6 +552,8 @@ public sealed partial class AuthoritativeWorld
             (failures ??= []).Add(ex);
         }
 
+        await this.SaveTowerBestAsync(ct).ConfigureAwait(false);
+
         DateTimeOffset now = _time.GetUtcNow();
         WorldPersistenceFlusher.FlushBatch batch;
         await _treasureLedger.EnterAsync(ct).ConfigureAwait(false);
@@ -639,6 +646,7 @@ public sealed partial class AuthoritativeWorld
         this.MirrorDuelInvitesInChat();
         this.DispatchLevelChanges();
         this.DispatchHomeRecalls();
+        this.DispatchTowerOutputs();
         _lifecycleEvents.DrainAndDispatch(this.LifecycleObserver);
     }
 
@@ -721,7 +729,9 @@ public sealed partial class AuthoritativeWorld
             int mtx = (int)MathF.Floor(pos.X * invTile);
             int mty = (int)MathF.Floor(pos.Y * invTile);
 
+            // ADR-096: a battle monster only touches the plot under attack; DefenceService drives its siege.
             if (hasTraps &&
+                (!meta.IsBattleMonster || _defence.PlotAt(mtx, mty) is not null) &&
                 _construction.TryGetTrapDamage(mtx, mty, out float trapDamage) &&
                 _simulation.Entities.HasHealth(ent))
             {
@@ -741,7 +751,7 @@ public sealed partial class AuthoritativeWorld
                 }
             }
 
-            if (checkSiegeThisTick &&
+            if (checkSiegeThisTick && !meta.IsBattleMonster &&
                 _simulation.Entities.TryGetComponent(ent, out AiBrainComponent brain) &&
                 brain.State == AiState.Chase &&
                 brain.TargetEntity.IsValid &&
@@ -793,6 +803,7 @@ public sealed partial class AuthoritativeWorld
         if (!_simulation.Entities.IsAlive(targetEntity) ||
             !_simulation.Entities.HasHealth(targetEntity) ||
             victim?.IsDead == true ||
+            (victim is not null && this.IsLeavingTowerLocked(victim)) ||
             victim?.IsGodMode == true ||
             victim?.IsCreative == true)
         {

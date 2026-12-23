@@ -32,6 +32,7 @@ public sealed class ItemReachabilityTests
     public void LootTables_EveryTable_IsUsedByAMonster()
     {
         HashSet<string> used = [.. MonsterTables().Select(m => m.Table)];
+        used.Add("defence_reward"); // Rolled by a won defence battle (ADR-096), not by a monster.
         string[] orphaned = [.. TableIds().Where(id => !used.Contains(id))];
 
         orphaned.Should().BeEmpty("a loot table no monster uses is dead data, and its drops cannot be obtained");

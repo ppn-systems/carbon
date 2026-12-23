@@ -36,9 +36,6 @@ internal sealed class DeathScreenWidget
     private static readonly ColorRgba s_vignetteCenter = new(70, 8, 12, 0);
     private static readonly ColorRgba s_vignetteEdge = new(46, 4, 8, 210);
     private static readonly ColorRgba s_title = new(232, 86, 86, 255);
-    private static readonly ColorRgba s_diamondFill = new(22, 58, 74, 240);
-    private static readonly ColorRgba s_diamondHoverFill = new(28, 78, 102, 248);
-    private static readonly ColorRgba s_diamondBorder = new(56, 189, 248, 235);
 
     private readonly CachedText _killedBy = new();
     private readonly CachedText _diamondsText = new();
@@ -74,20 +71,12 @@ internal sealed class DeathScreenWidget
     {
         ArgumentNullException.ThrowIfNull(skin);
         (float x, float y) = Origin(viewportWidth, viewportHeight);
-        skin.DrawWindow(spriteBatch, new RectangleF(x, y, PanelWidth, PanelHeight), UiPalette.DangerBorder, bodyAlpha: 240);
+        UiWindowFrame.DrawDialog(spriteBatch, skin, new RectangleF(x, y, PanelWidth, PanelHeight));
 
         RectangleF spawnBtn = GetRespawnButtonRect(viewportWidth, viewportHeight);
-        bool hoverSpawn = !pending && mouse is Vector2 m && spawnBtn.Contains(in m);
-        ColorRgba spawnFill = pending ? UiPalette.CardFill : (hoverSpawn ? UiPalette.ConfirmHoverFill : UiPalette.ConfirmFill);
-        skin.DrawButton(spriteBatch, in spawnBtn, spawnFill, UiPalette.ConfirmBorder);
-
+        UiButton.Draw(spriteBatch, skin, in spawnBtn, UiButtonKind.Primary, UiButton.Resolve(in spawnBtn, mouse, pointerDown: false, !pending));
         RectangleF reviveBtn = GetReviveInPlaceButtonRect(viewportWidth, viewportHeight);
-        bool canAfford = !pending && diamonds >= 1L;
-        bool hoverRevive = canAfford && mouse is Vector2 m2 && reviveBtn.Contains(in m2);
-        ColorRgba reviveFill = !canAfford ? UiPalette.SlotFill : (hoverRevive ? s_diamondHoverFill : s_diamondFill);
-        // Disabled reads as disabled: no border and a flat recessed fill.
-        ColorRgba reviveBorder = canAfford ? s_diamondBorder : reviveFill;
-        skin.DrawButton(spriteBatch, in reviveBtn, reviveFill, reviveBorder);
+        UiButton.Draw(spriteBatch, skin, in reviveBtn, UiButtonKind.Secondary, UiButton.Resolve(in reviveBtn, mouse, pointerDown: false, !pending && diamonds >= 1L));
     }
 
     public void DrawText(SpriteBatch spriteBatch, BitmapFont font, in DeathView death, bool pending, int viewportWidth, int viewportHeight, long diamonds = 0L)

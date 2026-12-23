@@ -65,8 +65,14 @@ public static class GameplayDomain
     /// <summary>Lucky Wheel prize wedge rolls when redeeming spin tickets (ADR-082).</summary>
     public const ulong LuckyWheel = 0x4C454548575F4B47UL; // "GK_WHEEL"
 
+    /// <summary>Challenge tower wave composition (ADR-095 D6).</summary>
+    public const ulong Tower = 0x5245574F545F4B47UL; // "GK_TOWER"
+
     /// <summary>Fishing bite wait and species rolls (ADR-083 D2).</summary>
     public const ulong Fishing = 0x4E485349465F4B47UL; // "GK_FISHN"
+
+    /// <summary>Base defence wave species and spawn places (ADR-096).</summary>
+    public const ulong Defence = 0x434E4645445F4B47UL; // "GK_DEFNC"
 
     /// <summary>Weather of each period and lightning strikes (ADR-091 D2).</summary>
     public const ulong Weather = 0x48544557465F4B47UL; // "GK_WETH"

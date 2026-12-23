@@ -375,6 +375,21 @@ public sealed class SqliteSchemaMigrator : ISchemaMigrator
             """,
             ct).ConfigureAwait(false);
 
+        // ADR-095: highest cleared tower floor and the milestones paid this week.
+        await ApplyDdlMigrationAsync(
+            conn,
+            tx,
+            "0037_tower_progress",
+            """
+            CREATE TABLE IF NOT EXISTS tower_progress (
+                character_id  TEXT   NOT NULL PRIMARY KEY,
+                highest_floor INTEGER NOT NULL,
+                week          INTEGER NOT NULL,
+                claimed_mask  INTEGER NOT NULL
+            );
+            """,
+            ct).ConfigureAwait(false);
+
         // ADR-099 D3: items stored by column keep their socketed gems.
         await ApplyDdlMigrationAsync(
             conn,

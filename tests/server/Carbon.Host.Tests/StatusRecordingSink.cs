@@ -102,7 +102,15 @@ internal sealed class StatusRecordingSink : IWorldOutboundSink
     {
     }
 
+    public List<(ulong ConnectionId, DefenceSnapshot Status)> DefenceStatuses { get; } = [];
+
+    public void SendDefenceStatus(ulong connectionId, in DefenceSnapshot status) => this.DefenceStatuses.Add((connectionId, status));
+
     public void SendFishingStatus(ulong connectionId, FishingPhase phase, int tileX, int tileY, uint itemId)
+    {
+    }
+
+    public void SendTowerStatus(ulong connectionId, in TowerStatusSnapshot status)
     {
     }
 

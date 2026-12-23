@@ -33,4 +33,7 @@ public sealed record BuildingRules
 
     /// <summary>Gets the thresholds and bonuses of decorated rooms (ADR-092).</summary>
     public Rooms.CosinessRules Cosiness { get; init; } = Rooms.CosinessRules.Default;
+
+    /// <summary>Gets the tuning of base defence (ADR-096).</summary>
+    public Defence.DefenceRules Defence { get; init; } = Building.Defence.DefenceRules.Default;
 }

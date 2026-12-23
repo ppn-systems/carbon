@@ -4296,6 +4296,23 @@
         "gem"
       ],
       "actionHint": "Gem | Set it into a socket at a forge"
+    },
+    {
+      "id": 405,
+      "code": "war_horn",
+      "name": "War Horn",
+      "category": "consumable",
+      "rarity": "uncommon",
+      "tier": 2,
+      "maxStack": 10,
+      "basePrice": 80,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "startsDefence": true,
+      "tags": [
+        "beast"
+      ],
+      "actionHint": "Horn | Use beside your Guard Post: start a defence battle"
     }
   ]
 }

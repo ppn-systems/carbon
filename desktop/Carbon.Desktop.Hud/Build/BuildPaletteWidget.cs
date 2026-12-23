@@ -76,6 +76,8 @@ internal sealed class BuildPaletteWidget
     private readonly CachedText[] _needHammerByTier = [new(), new(), new(), new(), new(), new()];
     private readonly CachedText _rotateText = new();
     private readonly CachedText _pageText = new();
+    private readonly Dictionary<string, (string First, string Second)> _nameLines = new(StringComparer.Ordinal);
+    private BitmapFont? _nameLinesFont;
     private int _page;
     private int _pageCount = 1;
     private int _pagerSlot;
@@ -219,24 +221,19 @@ internal sealed class BuildPaletteWidget
         _framePrepared = false;
 
         RectangleF panel = BuildPaletteLayout.ComputePanelBounds(viewportWidth, viewportHeight);
-        skin.DrawCard(spriteBatch, in panel, UiPalette.BorderOuter, bodyAlpha: 244);
-
+        UiWindowFrame.DrawDialog(spriteBatch, skin, in panel);
         RectangleF closeRect = BuildPaletteLayout.GetCloseRect(in panel);
-        bool closeHover = mousePos is { } cmp && Contains(closeRect, cmp);
-        skin.DrawButton(
-            spriteBatch,
-            in closeRect,
-            closeHover ? UiPalette.DangerFill : UiPalette.SlotFill,
-            closeHover ? UiPalette.DangerBorder : UiPalette.BorderSubtle);
+        if (mousePos is { } cmp && Contains(closeRect, cmp))
+        {
+            UiButton.Draw(spriteBatch, skin, in closeRect, UiButtonKind.Secondary, UiButtonState.Hover);
+        }
 
         for (int i = 0; i < BuildPaletteLayout.CategoryTabCount; i++)
         {
             RectangleF tabRect = BuildPaletteLayout.GetTabRect(in panel, i);
             bool active = i < s_categories.Length ? (!state.IsOrdersTabSelected && state.ActiveCategory == s_categories[i]) : state.IsOrdersTabSelected;
             bool hovered = mousePos is { } mp && Contains(tabRect, mp);
-            ColorRgba fill = active ? UiPalette.SlotSelectedFill : (hovered ? UiPalette.SlotHoverFill : UiPalette.SlotFill);
-            ColorRgba border = active ? UiPalette.BorderActive : UiPalette.BorderSubtle;
-            skin.DrawButton(spriteBatch, in tabRect, fill, border);
+            DrawChoice(spriteBatch, skin, in tabRect, active, hovered);
         }
 
         if (state.IsOrdersTabSelected)
@@ -251,9 +248,7 @@ internal sealed class BuildPaletteWidget
                     _hoveredOrderTool = s_orderTools[i];
                 }
 
-                ColorRgba fill = active ? UiPalette.SlotSelectedFill : (hovered ? UiPalette.SlotHoverFill : UiPalette.SlotFill);
-                ColorRgba border = active ? UiPalette.BorderActive : UiPalette.BorderSubtle;
-                skin.DrawButton(spriteBatch, in rect, fill, border);
+                UiSurface.DrawSlot(spriteBatch, skin, in rect, empty: false, hovered, active ? UiPalette.Ember : default);
             }
         }
         else if (construction.StructureDefinitions is { } catalog)
@@ -272,38 +267,41 @@ internal sealed class BuildPaletteWidget
                 bool selected = state.ToolMode == BuildToolMode.Place && state.SelectedStructure == def.Type;
                 bool hovered = mousePos is { } mp && Contains(card, mp);
                 bool hasHammer = i < _cardHasHammer.Length && _cardHasHammer[i];
-                ColorRgba fill = selected ? UiPalette.SlotSelectedFill : (hovered ? UiPalette.SlotHoverFill : UiPalette.SlotFill);
-                ColorRgba border = selected
-                    ? UiPalette.BorderActive
-                    : (hasHammer ? UiPalette.BorderSubtle : UiPalette.DangerBorder);
-                skin.DrawSlot(spriteBatch, in card, fill, border);
+                ColorRgba accent = selected ? UiPalette.Ember : (hasHammer ? default : UiPalette.DangerHoverFill);
+                UiSurface.DrawSlot(spriteBatch, skin, in card, empty: false, hovered, accent);
             }
 
             if (_pageCount > 1)
             {
                 RectangleF pager = BuildPaletteLayout.GetCardRect(in panel, _pagerSlot);
                 bool hovered = mousePos is { } pp && Contains(pager, pp);
-                skin.DrawButton(spriteBatch, in pager, hovered ? UiPalette.SlotHoverFill : UiPalette.SlotFill, UiPalette.BorderSubtle);
+                DrawChoice(spriteBatch, skin, in pager, active: false, hovered);
             }
         }
 
-        skin.DrawInset(spriteBatch, BuildPaletteLayout.GetInspectorRect(in panel), s_inspectorFill, UiPalette.BorderSubtle);
+        UiSurface.DrawCard(spriteBatch, skin, BuildPaletteLayout.GetInspectorRect(in panel));
 
         for (int i = 0; i < s_drawModes.Length; i++)
         {
             RectangleF modeRect = BuildPaletteLayout.GetDrawModeRect(in panel, i);
             bool active = state.DrawMode == s_drawModes[i];
             bool hovered = mousePos is { } mp && Contains(modeRect, mp);
-            skin.DrawButton(
-                spriteBatch,
-                in modeRect,
-                active ? UiPalette.SlotSelectedFill : (hovered ? UiPalette.SlotHoverFill : UiPalette.SlotFill),
-                active ? UiPalette.BorderActive : UiPalette.BorderSubtle);
+            DrawChoice(spriteBatch, skin, in modeRect, active, hovered);
         }
 
         RectangleF rotateRect = BuildPaletteLayout.GetRotateRect(in panel);
         bool rotateHovered = mousePos is { } rmp && Contains(rotateRect, rmp);
-        skin.DrawButton(spriteBatch, in rotateRect, rotateHovered ? UiPalette.SlotHoverFill : UiPalette.SlotFill, UiPalette.BorderSubtle);
+        DrawChoice(spriteBatch, skin, in rotateRect, active: false, rotateHovered);
+    }
+
+    // A tab, mode or turn button: flat, with the selection bar under it.
+    private static void DrawChoice(SpriteBatch spriteBatch, NineSliceUiSkin skin, in RectangleF bounds, bool active, bool hovered)
+    {
+        UiButton.Draw(spriteBatch, skin, in bounds, UiButtonKind.Secondary, hovered ? UiButtonState.Hover : UiButtonState.Normal);
+        if (active)
+        {
+            skin.DrawFill(spriteBatch, new RectangleF(bounds.X, bounds.Bottom - 3f, bounds.Width, 3f), UiPalette.Ember);
+        }
     }
 
     public void DrawGeometry(
@@ -327,11 +325,6 @@ internal sealed class BuildPaletteWidget
         {
             RectangleF tabRect = BuildPaletteLayout.GetTabRect(in panel, i);
             bool active = i < s_categories.Length ? (!state.IsOrdersTabSelected && state.ActiveCategory == s_categories[i]) : state.IsOrdersTabSelected;
-            if (active)
-            {
-                batch.FillRectangle(new RectangleF(tabRect.X + 2f, tabRect.Bottom - 2f, MathF.Max(0f, tabRect.Width - 4f), 2f), UiPalette.BorderActive);
-            }
-
             BuildPaletteGlyphs.DrawCategoryIcon(batch, i, new Vector2(tabRect.X + 12f, tabRect.Y + (tabRect.Height * 0.5f)), active ? UiPalette.TextWarm : UiPalette.TextMuted);
         }
 
@@ -380,7 +373,7 @@ internal sealed class BuildPaletteWidget
                         (card.Width - 12f) / (32f * structArt.FootprintWidth), iconSize / (32f * structArt.FootprintHeight)));
                     Vector2 origin = new(
                         card.X + ((card.Width - (32f * structArt.FootprintWidth * scale)) * 0.5f),
-                        card.Y + 6f + ((48f - (32f * structArt.FootprintHeight * scale)) * 0.5f));
+                        card.Y + 4f + ((46f - (32f * structArt.FootprintHeight * scale)) * 0.5f));
                     CompiledVectorShape[] shapes = structArt.Shapes;
                     for (int s = 0; s < shapes.Length; s++)
                     {
@@ -458,8 +451,20 @@ internal sealed class BuildPaletteWidget
 
                 StructureDefinition def = _categoryItems[i];
                 bool selected = state.ToolMode == BuildToolMode.Place && state.SelectedStructure == def.Type;
-                RectangleF nameRect = new(card.X + 3f, card.Bottom - 23f, card.Width - 6f, 20f);
-                NineSliceUiSkin.DrawCenteredTruncatedText(spriteBatch, font, GameText.StructureName(def.Type), in nameRect, nameRect.Width, selected ? UiPalette.TextWarm : UiPalette.TextPrimary, outline, 0.76f);
+                string name = GameText.StructureName(def.Type);
+                (string first, string second) = this.NameLines(font, name, card.Width - 4f);
+                ColorRgba nameColor = selected ? UiPalette.TextWarm : UiPalette.TextPrimary;
+                RectangleF upper = new(card.X + 2f, card.Bottom - 33f, card.Width - 4f, 14f);
+                RectangleF lower = new(card.X + 2f, card.Bottom - 19f, card.Width - 4f, 14f);
+                if (second.Length == 0)
+                {
+                    NineSliceUiSkin.DrawCenteredTruncatedText(spriteBatch, font, first, in lower, lower.Width, nameColor, outline, UiMetrics.CaptionScale);
+                }
+                else
+                {
+                    NineSliceUiSkin.DrawCenteredTruncatedText(spriteBatch, font, first, in upper, upper.Width, nameColor, outline, UiMetrics.CaptionScale);
+                    NineSliceUiSkin.DrawCenteredTruncatedText(spriteBatch, font, second, in lower, lower.Width, nameColor, outline, UiMetrics.CaptionScale);
+                }
 
                 bool hasHammer = i < _cardHasHammer.Length && _cardHasHammer[i];
                 if (!hasHammer)
@@ -495,6 +500,51 @@ internal sealed class BuildPaletteWidget
         string dir = GameText.Get(DirectionKey(state.Rotation));
         string rotLabel = _rotateText.Format("build.palette.rotate", new TextArg("dir", dir));
         NineSliceUiSkin.DrawCenteredTruncatedText(spriteBatch, font, rotLabel, in rotLabelRect, rotLabelRect.Width - 4f, UiPalette.TextPrimary, outline, 0.82f);
+    }
+
+    // Split once per name, so that a frame measures nothing and allocates nothing.
+    private (string First, string Second) NameLines(BitmapFont font, string name, float width)
+    {
+        if (!ReferenceEquals(_nameLinesFont, font))
+        {
+            _nameLines.Clear();
+            _nameLinesFont = font;
+        }
+
+        if (!_nameLines.TryGetValue(name, out (string First, string Second) lines))
+        {
+            lines = SplitName(font, name, width, UiMetrics.CaptionScale);
+            _nameLines[name] = lines;
+        }
+
+        return lines;
+    }
+
+    /// <summary>Breaks <paramref name="name"/> at the space that leaves the shorter longest line, when one line is too wide.</summary>
+    internal static (string First, string Second) SplitName(BitmapFont font, string name, float width, float scale)
+    {
+        if (font.MeasureString(name, TextLayoutOptions.Default, scale).Width <= width)
+        {
+            return (name, string.Empty);
+        }
+
+        (string First, string Second) best = (name, string.Empty);
+        float bestWidth = float.MaxValue;
+        for (int i = name.IndexOf(' ', StringComparison.Ordinal); i > 0; i = name.IndexOf(' ', i + 1))
+        {
+            string first = name[..i];
+            string second = name[(i + 1)..];
+            float longest = MathF.Max(
+                font.MeasureString(first, TextLayoutOptions.Default, scale).Width,
+                font.MeasureString(second, TextLayoutOptions.Default, scale).Width);
+            if (longest < bestWidth)
+            {
+                best = (first, second);
+                bestWidth = longest;
+            }
+        }
+
+        return best;
     }
 
     internal static bool HasAllMaterials(IWorldInventoryView inventory, ReadOnlySpan<ItemSlot> bagSlots, IReadOnlyList<MaterialCost> costs)

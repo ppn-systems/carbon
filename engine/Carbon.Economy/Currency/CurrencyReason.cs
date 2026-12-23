@@ -76,4 +76,10 @@ public enum CurrencyReason : byte
 
     /// <summary>Sink: gold fee to insert or remove a gem (ADR-093 D4).</summary>
     Socketing = 24,
+
+    /// <summary>Faucet: weekly challenge tower milestone reward (ADR-095).</summary>
+    Tower = 25,
+
+    /// <summary>Gold from the guard post of a won base defence battle (ADR-096).</summary>
+    Defence = 26,
 }

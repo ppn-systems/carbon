@@ -41,6 +41,11 @@ public sealed partial class AuthoritativeWorld
     /// <summary>Grants per-hit damage experience from the monster's finite XP pool without double-awarding on kill.</summary>
     private void OnMonsterDamagedLocked(PlayerState attacker, ulong monsterNetworkId, float effectiveDamage, bool isKilled)
     {
+        if (this.IsTowerWorld)
+        {
+            return;
+        }
+
         if (!_actorsByNetworkId.TryGetValue(monsterNetworkId, out NpcActorProfile meta) ||
             meta.Kind != EntityKind.Monster ||
             this.IsTreasureGuardLocked(monsterNetworkId))
@@ -73,8 +78,21 @@ public sealed partial class AuthoritativeWorld
             return;
         }
 
+        // ADR-095 D5: a tower monster pays nothing and counts for nothing.
+        if (this.IsTowerWorld)
+        {
+            _ = _actorsByNetworkId.Remove(monsterNetworkId);
+            return;
+        }
+
         if (_actorsByNetworkId.Remove(monsterNetworkId, out NpcActorProfile meta))
         {
+            // ADR-096 D5: battle monsters pay nothing and count for nothing.
+            if (meta.IsBattleMonster)
+            {
+                return;
+            }
+
             string? resolvedTable = meta.LootTableId ?? EconomyService.ResolveLootTableId(meta.ArchetypeId);
             int attackerStage = _progressionService.Config.GetEquivalentStage(attacker.Power);
             if (_commerce.TryRollLoot(attacker, resolvedTable, meta.Level, monsterNetworkId, position, attackerStage))
@@ -431,6 +449,8 @@ public sealed partial class AuthoritativeWorld
         }
 
         public bool TryRequestHomeRecall(PlayerState state) => owner.QueueHomeRecallLocked(state);
+
+        public bool TryStartDefence(PlayerState state) => owner.TryStartDefenceLocked(state);
 
         public bool TryResetAttributesFromConsumable(PlayerState state)
         {

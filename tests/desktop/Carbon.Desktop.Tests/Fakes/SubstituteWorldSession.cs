@@ -235,6 +235,11 @@ internal sealed class SubstituteWorldSession : IWorldSession
     global::Carbon.Desktop.Abstractions.Configuration.Synced.SyncedMonsterCatalog global::Carbon.Desktop.Abstractions.World.IWorldCombatView.Monsters => this.Inner.Monsters;
     global::Carbon.Desktop.Abstractions.World.Duels.IDuelSession global::Carbon.Desktop.Abstractions.World.IGameplayController.Duels => this.Inner.Duels;
 
+    // Default interface members, forwarded so a test can set them.
+    global::Carbon.Desktop.Abstractions.World.TowerView global::Carbon.Desktop.Abstractions.World.IWorldEconomyView.Tower => this.Inner.Tower;
+
+    global::System.Boolean global::Carbon.Desktop.Abstractions.World.IGameplayController.TrySendTowerCommand(global::Carbon.Contracts.Items.TowerAction action, global::System.UInt64 npcNetworkId, global::System.Byte floor) => this.Inner.TrySendTowerCommand(action, npcNetworkId, floor);
+
     global::Carbon.Desktop.Abstractions.World.PlayerTrade.IPlayerTradeSession global::Carbon.Desktop.Abstractions.World.IGameplayController.PlayerTrade => this.Inner.PlayerTrade;
 
     global::Carbon.Desktop.Abstractions.Chat.IChatSession global::Carbon.Desktop.Abstractions.World.IGameplayController.Chat => this.Inner.Chat;

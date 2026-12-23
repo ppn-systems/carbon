@@ -27,7 +27,10 @@ namespace Carbon.Desktop.Hud.Crafting;
 /// </summary>
 internal sealed class CraftingModalWidget
 {
-    private const int MaxVisibleCards = 7;
+    internal const int MaxVisibleCards = 7;
+
+    /// <summary>Category tabs above the recipe list.</summary>
+    internal static int FilterTabCount => CraftingText.TabKeys.Length;
 
     private static readonly string[] s_tabLabels = CraftingText.TabKeys;
 

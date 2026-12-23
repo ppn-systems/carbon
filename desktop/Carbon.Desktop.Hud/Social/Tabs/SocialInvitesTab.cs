@@ -199,11 +199,11 @@ internal sealed class SocialInvitesTab
         ChatPanelState chat,
         in RectangleF content,
         float scale,
-        Vector2? mouse)
+        SocialPointer pointer)
     {
         ComputeRects(content, scale, out RectangleF leftPane, out RectangleF invitesListRect, out RectangleF rightPane, out RectangleF appsListRect);
-        skin.DrawCard(spriteBatch, leftPane, UiPalette.BorderSubtle, bodyAlpha: 235);
-        skin.DrawCard(spriteBatch, rightPane, UiPalette.BorderSubtle, bodyAlpha: 235);
+        UiSurface.DrawCard(spriteBatch, skin, leftPane);
+        UiSurface.DrawCard(spriteBatch, skin, rightPane);
 
         float rowH = MathF.Round(48f * scale);
 
@@ -216,10 +216,10 @@ internal sealed class SocialInvitesTab
         for (int r = 0; r < visibleInv && (offsetInv + r) < _offers.Count; r++)
         {
             RectangleF rowRect = new(invitesListRect.X, invitesListRect.Y + (r * rowH), rowWInv, rowH - 2f);
-            SocialSkinPrimitives.DrawRowSlot(spriteBatch, skin, rowRect, mouse is { } m && rowRect.Contains(m), false);
+            SocialSkinPrimitives.DrawRowSlot(spriteBatch, skin, rowRect, pointer.Over(rowRect), false);
             ComputeRowActionButtons(rowRect, scale, out RectangleF acceptRect, out RectangleF declineRect);
-            SocialSkinPrimitives.DrawButton(spriteBatch, skin, acceptRect, true, mouse is { } ma && acceptRect.Contains(ma), selected: true);
-            SocialSkinPrimitives.DrawButton(spriteBatch, skin, declineRect, true, mouse is { } md && declineRect.Contains(md));
+            SocialSkinPrimitives.DrawButton(spriteBatch, skin, acceptRect, UiButtonKind.Primary, pointer.State(acceptRect));
+            SocialSkinPrimitives.DrawButton(spriteBatch, skin, declineRect, UiButtonKind.Secondary, pointer.State(declineRect));
         }
 
         SocialSnapshot snapshot = social.Snapshot;
@@ -234,10 +234,10 @@ internal sealed class SocialInvitesTab
             for (int r = 0; r < visibleApps && (offsetApps + r) < apps.Count; r++)
             {
                 RectangleF rowRect = new(appsListRect.X, appsListRect.Y + (r * rowH), rowWApps, rowH - 2f);
-                SocialSkinPrimitives.DrawRowSlot(spriteBatch, skin, rowRect, mouse is { } m && rowRect.Contains(m), false);
+                SocialSkinPrimitives.DrawRowSlot(spriteBatch, skin, rowRect, pointer.Over(rowRect), false);
                 ComputeRowActionButtons(rowRect, scale, out RectangleF acceptRect, out RectangleF declineRect);
-                SocialSkinPrimitives.DrawButton(spriteBatch, skin, acceptRect, true, mouse is { } ma && acceptRect.Contains(ma), selected: true);
-                SocialSkinPrimitives.DrawButton(spriteBatch, skin, declineRect, true, mouse is { } md && declineRect.Contains(md));
+                SocialSkinPrimitives.DrawButton(spriteBatch, skin, acceptRect, UiButtonKind.Primary, pointer.State(acceptRect));
+                SocialSkinPrimitives.DrawButton(spriteBatch, skin, declineRect, UiButtonKind.Secondary, pointer.State(declineRect));
             }
         }
     }
@@ -260,8 +260,8 @@ internal sealed class SocialInvitesTab
         {
             RectangleF trackBounds = SocialModalLayout.ScrollbarTrackRect(invitesListRect, scale);
             MenuListScrollbar.ComputeGeometry(trackBounds.X, trackBounds.Y, trackBounds.Height, _offers.Count, visibleInv, offsetInv, out RectangleF track, out RectangleF thumb);
-            batch.FillRectangle(track, UiPalette.BarTrack);
-            batch.FillRectangle(thumb, UiPalette.BorderOuter);
+            batch.FillRectangle(track, UiPalette.GaugeTrack);
+            batch.FillRectangle(thumb, UiPalette.TextMuted);
         }
 
         SocialSnapshot snapshot = social.Snapshot;
@@ -284,8 +284,8 @@ internal sealed class SocialInvitesTab
             {
                 RectangleF trackBounds = SocialModalLayout.ScrollbarTrackRect(appsListRect, scale);
                 MenuListScrollbar.ComputeGeometry(trackBounds.X, trackBounds.Y, trackBounds.Height, apps.Count, visibleApps, offsetApps, out RectangleF track, out RectangleF thumb);
-                batch.FillRectangle(track, UiPalette.BarTrack);
-                batch.FillRectangle(thumb, UiPalette.BorderOuter);
+                batch.FillRectangle(track, UiPalette.GaugeTrack);
+                batch.FillRectangle(thumb, UiPalette.TextMuted);
             }
         }
     }
@@ -298,7 +298,8 @@ internal sealed class SocialInvitesTab
         ChatPanelState chat,
         in RectangleF content,
         float scale,
-        DateTimeOffset nowUtc)
+        DateTimeOffset nowUtc,
+        SocialPointer pointer)
     {
         ComputeRects(content, scale, out RectangleF leftPane, out RectangleF invitesListRect, out RectangleF rightPane, out RectangleF appsListRect);
         BitmapFont ui = fonts.Ui;
@@ -306,12 +307,12 @@ internal sealed class SocialInvitesTab
         float pad = MathF.Round(10f * scale);
         float rowH = MathF.Round(48f * scale);
 
-        NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, ui, GameText.Get("social.invites.offers_title").AsSpan(), new Vector2(MathF.Floor(leftPane.X + pad), MathF.Floor(leftPane.Y + pad)), leftPane.Width - (pad * 2f), UiPalette.TextWarm, UiPalette.TextOutline, UiMetrics.BodyScale);
+        NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, ui, GameText.Get("social.invites.offers_title").AsSpan(), new Vector2(MathF.Floor(leftPane.X + pad), MathF.Floor(leftPane.Y + pad)), leftPane.Width - (pad * 2f), UiPalette.TextPrimary, UiPalette.TextOutline, UiMetrics.BodyScale);
 
         _ = this.CollectOpenOffers(chat.Log, _offers);
         if (_offers.Count == 0)
         {
-            SocialSkinPrimitives.DrawCenteredText(spriteBatch, cap, GameText.Get("social.empty.invites"), in invitesListRect, UiPalette.TextMuted);
+            SocialSkinPrimitives.DrawHint(spriteBatch, cap, GameText.Get("social.empty.invites"), in invitesListRect, UiPalette.TextMuted);
         }
         else
         {
@@ -341,32 +342,32 @@ internal sealed class SocialInvitesTab
                         ? _offerSubs[r].Format("social.invites.guild_sub", new TextArg("name", a0))
                         : GameText.Format("social.invites.guild_sub", new TextArg("name", a0)));
 
-                NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, ui, headline.AsSpan(), new Vector2(MathF.Floor(rowRect.X + 8f), MathF.Floor(rowRect.Y + 5f)), maxW, UiPalette.TextPrimary, UiPalette.TextOutline, UiMetrics.BodyScale);
+                SocialSkinPrimitives.DrawRowText(spriteBatch, ui, headline, new Vector2(MathF.Floor(rowRect.X + 8f), MathF.Floor(rowRect.Y + 5f)), maxW, UiPalette.TextPrimary, pointer, in rowRect, UiMetrics.BodyScale);
                 NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, cap, sub.AsSpan(), new Vector2(MathF.Floor(rowRect.X + 8f), MathF.Floor(rowRect.Y + 25f)), maxW, UiPalette.TextMuted, UiPalette.TextOutline, 1f);
 
-                SocialSkinPrimitives.DrawCenteredText(spriteBatch, cap, GameText.Get("social.invites.accept"), in acceptRect, UiPalette.ConfirmBorder);
-                SocialSkinPrimitives.DrawCenteredText(spriteBatch, cap, GameText.Get("social.invites.decline"), in declineRect, UiPalette.TextPrimary);
+                UiButton.DrawLabel(spriteBatch, cap, GameText.Get("social.invites.accept"), in acceptRect, pointer.State(acceptRect), 1f);
+                UiButton.DrawLabel(spriteBatch, cap, GameText.Get("social.invites.decline"), in declineRect, pointer.State(declineRect), 1f);
             }
         }
 
-        NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, ui, GameText.Get("social.invites.apps_title").AsSpan(), new Vector2(MathF.Floor(rightPane.X + pad), MathF.Floor(rightPane.Y + pad)), rightPane.Width - (pad * 2f), UiPalette.TextWarm, UiPalette.TextOutline, UiMetrics.BodyScale);
+        NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, ui, GameText.Get("social.invites.apps_title").AsSpan(), new Vector2(MathF.Floor(rightPane.X + pad), MathF.Floor(rightPane.Y + pad)), rightPane.Width - (pad * 2f), UiPalette.TextPrimary, UiPalette.TextOutline, UiMetrics.BodyScale);
         SocialSnapshot snapshot = social.Snapshot;
         if (!snapshot.InGuild)
         {
-            SocialSkinPrimitives.DrawCenteredText(spriteBatch, cap, GameText.Get("social.invites.apps_no_guild"), in appsListRect, UiPalette.TextMuted);
+            SocialSkinPrimitives.DrawHint(spriteBatch, cap, GameText.Get("social.invites.apps_no_guild"), in appsListRect, UiPalette.TextMuted);
             return;
         }
 
         if (snapshot.MyRank < GuildRank.Officer)
         {
-            SocialSkinPrimitives.DrawCenteredText(spriteBatch, cap, GameText.Get("social.guild.officer_only"), in appsListRect, UiPalette.TextMuted);
+            SocialSkinPrimitives.DrawHint(spriteBatch, cap, GameText.Get("social.guild.officer_only"), in appsListRect, UiPalette.TextMuted);
             return;
         }
 
         IReadOnlyList<GuildApplicationEntry> apps = snapshot.ApplicationsOrEmpty;
         if (apps.Count == 0)
         {
-            SocialSkinPrimitives.DrawCenteredText(spriteBatch, cap, GameText.Get("social.invites.apps_empty"), in appsListRect, UiPalette.TextMuted);
+            SocialSkinPrimitives.DrawHint(spriteBatch, cap, GameText.Get("social.invites.apps_empty"), in appsListRect, UiPalette.TextMuted);
             return;
         }
 
@@ -381,14 +382,14 @@ internal sealed class SocialInvitesTab
             ComputeRowActionButtons(rowRect, scale, out RectangleF acceptRect, out RectangleF declineRect);
             float maxW = Math.Max(40f, acceptRect.X - rowRect.X - 24f);
 
-            NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, ui, app.Name.AsSpan(), new Vector2(MathF.Floor(rowRect.X + 20f), MathF.Floor(rowRect.Y + 5f)), maxW, app.Online ? UiPalette.TextPrimary : UiPalette.TextMuted, UiPalette.TextOutline, UiMetrics.BodyScale);
+            SocialSkinPrimitives.DrawRowText(spriteBatch, ui, app.Name, new Vector2(MathF.Floor(rowRect.X + 20f), MathF.Floor(rowRect.Y + 5f)), maxW, app.Online ? UiPalette.TextPrimary : UiPalette.TextMuted, pointer, in rowRect, UiMetrics.BodyScale);
             string sub = r < CachedRowCapacity
                 ? _appSubs[r].Get((app.Power, app.ClassId, SocialTimeFormatter.LastOnlineBucket(app.AppliedUnixSeconds, nowUtc), GameText.Current.Version), _ => $"{SocialTimeFormatter.LevelAndClass(app.Power, app.ClassId)} · {SocialTimeFormatter.FormatLastOnline(app.AppliedUnixSeconds, nowUtc)}")
                 : $"{SocialTimeFormatter.LevelAndClass(app.Power, app.ClassId)} · {SocialTimeFormatter.FormatLastOnline(app.AppliedUnixSeconds, nowUtc)}";
             NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, cap, sub.AsSpan(), new Vector2(MathF.Floor(rowRect.X + 20f), MathF.Floor(rowRect.Y + 25f)), maxW, UiPalette.TextMuted, UiPalette.TextOutline, 1f);
 
-            SocialSkinPrimitives.DrawCenteredText(spriteBatch, cap, GameText.Get("social.invites.accept"), in acceptRect, UiPalette.ConfirmBorder);
-            SocialSkinPrimitives.DrawCenteredText(spriteBatch, cap, GameText.Get("social.invites.decline"), in declineRect, UiPalette.TextPrimary);
+            UiButton.DrawLabel(spriteBatch, cap, GameText.Get("social.invites.accept"), in acceptRect, pointer.State(acceptRect), 1f);
+            UiButton.DrawLabel(spriteBatch, cap, GameText.Get("social.invites.decline"), in declineRect, pointer.State(declineRect), 1f);
         }
     }
 }

@@ -1,0 +1,67 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System.Numerics;
+using FluentAssertions;
+using NSubstitute;
+using Xunit;
+using Carbon.Desktop.Abstractions.Configuration;
+using Carbon.Desktop.Abstractions.Session;
+using Carbon.Desktop.Hud;
+using Carbon.Desktop.Hud.Build;
+using Carbon.Desktop.Hud.Settings;
+using Carbon.Desktop.VectorArt;
+using Carbon.Graphics.Batching.Common;
+using Carbon.Graphics.OpenGL.Abstractions;
+
+namespace Carbon.Desktop.Tests;
+
+/// <summary>Layout rules of the HUD pieces restyled by prompt 58: the build palette, chat and the in-world pause frame.</summary>
+public sealed class NightGlassHudTests
+{
+    [Fact]
+    public void BuildPalette_HidesUnderAWindowOrWhileTyping()
+    {
+        HudUiState state = new();
+        state.BuildPalette.Toggle();
+        state.IsBuildPaletteShown.Should().BeTrue();
+
+        state.Chat.BeginTyping();
+        state.IsBuildPaletteShown.Should().BeFalse("the chat line takes the palette's place");
+        state.Chat.CancelTyping();
+
+        state.ShowForgeModal = true;
+        state.IsBuildPaletteShown.Should().BeFalse("a window covers it");
+    }
+
+    [Theory]
+    [InlineData(1280, 720)]
+    [InlineData(1920, 1080)]
+    public void BuildPalette_HoldsAllEightCards(int width, int height)
+    {
+        RectangleF panel = BuildPaletteWidget.ComputePanelBounds(width, height);
+
+        RectangleF last = BuildPaletteLayout.GetCardRect(in panel, 7);
+
+        BuildPaletteLayout.FitsInPanel(in panel, in last).Should().BeTrue("the pager is the eighth card");
+    }
+
+    [Theory]
+    [InlineData(SettingsPage.Menu)]
+    [InlineData(SettingsPage.Options)]
+    [InlineData(SettingsPage.Controls)]
+    public void PauseFrame_CloseCrossSitsInsideTheFrame(SettingsPage page)
+    {
+        (float ox, float oy, float width, float height) = SettingsModalLayout.Frame(page, 1280, 720);
+        HudUiState state = new();
+        using HudOverlayRenderer hud = new(Substitute.For<IGraphicsDevice>(), Substitute.For<IVectorArtLibrary>(), state, uiSettings: new UiSettings());
+        hud.OpenSettings(page);
+        IWorldSession session = Substitute.For<IWorldSession>();
+
+        hud.Input.MoveFocus(session, backwards: true, 1280, 720);
+        hud.Input.TryGetFocusPoint(session, 1280, 720, out Vector2 cross).Should().BeTrue();
+
+        new RectangleF(ox, oy, width, height).Contains(cross).Should().BeTrue("the last control is the close cross");
+        cross.X.Should().BeGreaterThan(ox + width - 48f);
+        cross.Y.Should().BeLessThan(oy + 48f);
+    }
+}

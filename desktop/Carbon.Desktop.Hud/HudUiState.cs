@@ -35,7 +35,7 @@ public sealed class HudUiState
     // Draw priority of CurrentModalKind, highest first.
     private static readonly HudModalKind[] s_drawPriority =
     [
-        HudModalKind.Settings, HudModalKind.Player, HudModalKind.SkillMaster, HudModalKind.LuckyWheel, HudModalKind.Trade, HudModalKind.Repair,
+        HudModalKind.Settings, HudModalKind.Player, HudModalKind.SkillMaster, HudModalKind.LuckyWheel, HudModalKind.Tower, HudModalKind.Trade, HudModalKind.Repair,
         HudModalKind.Furnace, HudModalKind.Chest, HudModalKind.GuildVault, HudModalKind.PlayerTrade, HudModalKind.Forge, HudModalKind.Social, HudModalKind.BountyBoard, HudModalKind.Codex, HudModalKind.WorldMap,
     ];
 
@@ -308,6 +308,12 @@ public sealed class HudUiState
     public BuildPaletteState BuildPalette { get; } = new();
 
     /// <summary>
+    /// Gets whether the build palette is on screen: it gives way to a window, and to the chat line while the player types,
+    /// so that it is never drawn under the chat.
+    /// </summary>
+    public bool IsBuildPaletteShown => this.BuildPalette.IsOpen && !this.HasActiveModal && !this.Chat.IsTyping;
+
+    /// <summary>
     /// Gets or sets a death shown instead of the session's (screenshot preview only, <c>CARBON_UI_PREVIEW=death</c>).
     /// Visual only: nothing is sent to the server.
     /// </summary>
@@ -365,6 +371,7 @@ public sealed class HudUiState
         or HudModalKind.Codex
         or HudModalKind.SkillMaster
         or HudModalKind.LuckyWheel
+        or HudModalKind.Tower
         or HudModalKind.PlayerTrade => (_openModals & Bit(kind)) != 0,
         HudModalKind.None or _ => false,
     };
@@ -502,6 +509,7 @@ public sealed class HudUiState
         this.ShowCodexModal = false;
         this.ShowSkillMasterModal = false;
         this.ShowLuckyWheelModal = false;
+        this.ShowTowerModal = false;
         this.WorldMap.OnClosed();
         this.Social.Close();
         this.Trader = null;
@@ -538,6 +546,24 @@ public sealed class HudUiState
         this.ShowLuckyWheelModal = true;
     }
 
+    /// <summary>Gets or sets the NPC network ID for the open challenge tower window (ADR-095).</summary>
+    public ulong TowerNpcNetworkId { get; set; }
+
+    /// <summary>Gets or sets whether the challenge tower window is open.</summary>
+    public bool ShowTowerModal
+    {
+        get => this.IsOpen(HudModalKind.Tower);
+        set => this.SetOpen(HudModalKind.Tower, value);
+    }
+
+    /// <summary>Closes every window and opens the challenge tower window.</summary>
+    public void OpenTower(ulong npcNetworkId)
+    {
+        this.CloseAllModals();
+        this.TowerNpcNetworkId = npcNetworkId;
+        this.ShowTowerModal = true;
+    }
+
     /// <summary>Closes all active modals cleanly.</summary>
     public void CloseAllModals(bool keepSettings = false)
     {
@@ -549,6 +575,7 @@ public sealed class HudUiState
         this.ShowCodexModal = false;
         this.ShowSkillMasterModal = false;
         this.ShowLuckyWheelModal = false;
+        this.ShowTowerModal = false;
         this.WorldMap.OnClosed();
         this.Social.Close();
         this.Trader = null;

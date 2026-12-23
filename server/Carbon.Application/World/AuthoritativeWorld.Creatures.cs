@@ -90,7 +90,7 @@ public sealed partial class AuthoritativeWorld
             MonsterDefinition def = _creatureCatalog.GetDefinition(evt.MonsterIndex);
             ulong netId = ++_nextNetworkId;
             _simulation.BindNetworkIdentity(evt.Monster, netId);
-            if (evt.Rank == MonsterRank.Boss && _simulation.Entities.HasTransform(evt.Monster))
+            if (evt.Rank == MonsterRank.Boss && !this.IsTowerWorld && _simulation.Entities.HasTransform(evt.Monster))
             {
                 this.QueueBossSpawnNoticeLocked(_simulation.Entities.GetTransform(evt.Monster).Position, def.Id);
             }
@@ -100,14 +100,20 @@ public sealed partial class AuthoritativeWorld
             AiBrainComponent brain = _simulation.Entities.GetComponent<AiBrainComponent>(evt.Monster);
             MonsterComponent monster = _simulation.Entities.GetComponent<MonsterComponent>(evt.Monster);
 
+            bool isBattleMonster = this.IsBattleMonsterLocked(evt.Monster);
             DeterministicRandom gearRng = _entropy.KeyAt(_currentTick).CreateRandom(GameplayDomain.MonsterDrop, _currentTick, netId);
             MonsterEquipmentLoadout gear = MonsterEquipmentPolicy.Roll(
                 def.ArchetypeId,
                 evt.Level,
                 evt.Rank,
                 evt.IsNight,
-                _economy?.Items,
+                this.IsTowerWorld ? null : _economy?.Items,
                 ref gearRng);
+            if (isBattleMonster)
+            {
+                gear = default;
+            }
+
             if (gear.HasAny)
             {
                 if (gear.BonusHealth > 0f)
@@ -161,7 +167,7 @@ public sealed partial class AuthoritativeWorld
                 def.Radius,
                 monster.Damage,
                 0U,
-                scaledReward,
+                isBattleMonster ? 0UL : scaledReward,
                 brain.AttackRange,
                 LootTableId: def.LootTableId,
                 Rank: evt.Rank,
@@ -170,7 +176,8 @@ public sealed partial class AuthoritativeWorld
                 LegsId: gear.LegsId,
                 FeetId: gear.FeetId,
                 WeaponId: gear.WeaponId,
-                WeaponUpgrade: gear.WeaponUpgrade);
+                WeaponUpgrade: gear.WeaponUpgrade,
+                IsBattleMonster: isBattleMonster);
         }
 
         _simulation.ClearEvents<MonsterSpawnedEvent>();
@@ -189,7 +196,7 @@ public sealed partial class AuthoritativeWorld
 
             // AttackSystem.ExecutePhase already applied the authoritative self-heal once on Active tick 1;
             // the host processes only the companion minion summons here to prevent double healing.
-            if (util.SummonCount > 0 &&
+            if (util.SummonCount > 0 && !this.IsBattleMonsterLocked(util.Attacker) &&
                 !_treasureGuards.Contains(util.Attacker) &&
                 _creatureCatalog.TryGetAttackProfileDefinition(util.ProfileId, out AttackProfileDefinition? prof) &&
                 prof is not null &&

@@ -72,6 +72,9 @@ internal sealed class EconomyService
         _ => null,
     };
 
+    /// <summary>Loot table of a won base defence battle (server-only, <c>loot.json</c>).</summary>
+    public const string DefenceRewardTableId = "defence_reward";
+
     /// <summary>
     /// Rolls the config loot table of a killed monster and drops everything near the corpse: the item stacks and one pile
     /// each of gold and diamonds. The drops are reserved for <paramref name="killer"/> for
@@ -112,6 +115,37 @@ internal sealed class EconomyService
         _groundLoot.SpawnCurrency(position + new Vector2(-6f, -10f), CurrencyKind.Gold, result.Gold, in claim);
         _groundLoot.SpawnCurrency(position + new Vector2(6f, -10f), CurrencyKind.Diamond, result.Diamonds, in claim);
         return true;
+    }
+
+    /// <summary>
+    /// Bursts the reward of a won base defence battle out of the guard post (ADR-096 D6): the <c>defence_reward</c> table
+    /// at the battle's level, claimed by <paramref name="claimant"/>, its gold booked as <see cref="CurrencyReason.Defence"/>.
+    /// </summary>
+    public void DropDefenceReward(PlayerState claimant, int level, ulong sourceId, Vector2 position)
+    {
+        ArgumentNullException.ThrowIfNull(claimant);
+        GameEconomy? economy = _economy();
+        if (economy is null || !economy.Loot.TryGet(DefenceRewardTableId, out LootTable? table))
+        {
+            return;
+        }
+
+        ulong tick = _currentTick();
+        ushort sourceLevel = (ushort)Math.Clamp(level, 1, ushort.MaxValue);
+        LootContext context = new(sourceLevel, sourceLevel, IsElite: true); // Gold is certain, not a per-kill chance.
+        DeterministicRandom random = LootRoller.CreateRandom(_entropy.KeyAt(tick), tick, sourceId);
+        LootPityState pity = default;
+        Span<LootDrop> drops = stackalloc LootDrop[MaxLootStacksPerKill];
+        LootRollOutcome result = LootRoller.Roll(table, context, ref random, ref pity, drops);
+        LootClaim claim = this.CreateKillClaim(economy.Config.GroundLoot, claimant.Session, tick);
+        for (int i = 0; i < result.ItemCount; i++)
+        {
+            float durability = economy.Items.TryGet(drops[i].ItemId, out ItemCatalogEntry? item) ? item.MaxDurability : 0f;
+            ItemSlot stack = new(drops[i].ItemId, drops[i].Quantity, Durability: durability);
+            _groundLoot.SpawnClaimed(position + new Vector2(((i % 4) - 1.5f) * 14f, 14f + (i / 4 * 10f)), in stack, in claim);
+        }
+
+        _groundLoot.SpawnCurrency(position + new Vector2(0f, -14f), CurrencyKind.Gold, result.Gold, in claim, CurrencyReason.Defence);
     }
 
     /// <summary>

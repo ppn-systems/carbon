@@ -512,7 +512,7 @@ internal sealed class WorldModalInputRouter(
 
     public void HandleCarriedDrop(in DesktopInputFrame input)
     {
-        if (!input.DropItemPressed || !hudState.ShowPlayerModal || inventoryInput.CarriedSlot < 0 || hud.InventoryDialog.IsOpen)
+        if (!input.DropItemPressed || hudState.IsCapturingText || !hudState.ShowPlayerModal || inventoryInput.CarriedSlot < 0 || hud.InventoryDialog.IsOpen)
         {
             return;
         }

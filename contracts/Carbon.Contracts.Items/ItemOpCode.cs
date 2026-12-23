@@ -111,6 +111,11 @@ public static class ItemOpCode
     /// <summary>C2S: insert or remove a gem, cut a rough gem or combine gems at a forge, answered with a <c>MutationResult</c>.</summary>
     public const ushort SocketItemRequest = 0x40A4;
 
+    // ── Base defence (0x40A8–0x40AF, ADR-096) ──────────────────────────
+
+    /// <summary>S2C: the state of a base defence battle, or why it did not start (ADR-096).</summary>
+    public const ushort DefenceStatus = 0x40A8;
+
     // ── Enchanting (0x40B8–0x40BF, ADR-052) ────────────────────────────────
     /// <summary>C2S: enchant, cleanse or reroll one item with a scroll at a forge, answered with <see cref="EnchantItemResult"/>.</summary>
     public const ushort EnchantItemRequest = 0x40B8;
@@ -159,6 +164,14 @@ public static class ItemOpCode
 
     /// <summary>S2C: a chest's occupied slots and capacity, sent to the players watching it whenever it changes.</summary>
     public const ushort ChestStatus = 0x40D4;
+
+    // ── Challenge tower (0x40D8–0x40DF, ADR-095) ─────────────────────────
+
+    /// <summary>C2S: query, enter, leave or claim from the challenge tower; answered with <see cref="TowerStatus"/>.</summary>
+    public const ushort TowerCommand = 0x40D8;
+
+    /// <summary>S2C: tower progress and the state of the own run.</summary>
+    public const ushort TowerStatus = 0x40DC;
 
     // ── Bounty board (0x40E0–0x40E7, ADR-077) ──────────────────────────────
 

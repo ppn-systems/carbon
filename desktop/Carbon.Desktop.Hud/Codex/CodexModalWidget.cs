@@ -39,7 +39,8 @@ internal sealed class CodexModalWidget
         int viewportWidth,
         int viewportHeight,
         Vector2? mouse,
-        float animTime)
+        float animTime,
+        bool pointerDown = false)
     {
         ArgumentNullException.ThrowIfNull(spriteBatch);
         ArgumentNullException.ThrowIfNull(geometryBatch);
@@ -67,35 +68,30 @@ internal sealed class CodexModalWidget
 
         // 1. Nine-slice frame, tabs & panels
         spriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: screenProj);
-        skin.DrawWindow(spriteBatch, layout.Window, UiPalette.BorderOuter, bodyAlpha: 246);
-
-        bool hoverClose = mouse.HasValue && layout.CloseButton.Contains(mouse.Value);
-        skin.DrawButton(spriteBatch, layout.CloseButton, hoverClose ? UiPalette.DangerHoverFill : UiPalette.DangerFill, UiPalette.DangerBorder);
+        RectangleF window = layout.Window;
+        RectangleF close = layout.CloseButton;
+        UiWindowFrame.Draw(spriteBatch, skin, in window, UiButton.Resolve(in close, mouse, pointerDown), layout.Scale);
 
         for (int t = 0; t < 3; t++)
         {
             CodexModalTab tab = (CodexModalTab)t;
             RectangleF tabRect = layout.GetTabRect(tab);
-            bool active = state.ActiveTab == tab;
-            bool hover = mouse.HasValue && tabRect.Contains(mouse.Value);
-            ColorRgba fill = active ? UiPalette.ConfirmFill : (hover ? UiPalette.SlotHoverFill : UiPalette.SlotFill);
-            ColorRgba border = active ? UiPalette.ConfirmBorder : UiPalette.BorderSubtle;
-            skin.DrawButton(spriteBatch, in tabRect, fill, border);
+            DrawToggle(spriteBatch, skin, in tabRect, state.ActiveTab == tab, mouse, pointerDown);
         }
 
-        skin.DrawCard(spriteBatch, layout.LeftPane, UiPalette.BorderSubtle, bodyAlpha: 224);
-        skin.DrawCard(spriteBatch, layout.RightPane, UiPalette.BorderSubtle, bodyAlpha: 224);
+        UiSurface.DrawCard(spriteBatch, skin, layout.LeftPane);
+        UiSurface.DrawCard(spriteBatch, skin, layout.RightPane);
 
         switch (state.ActiveTab)
         {
             case CodexModalTab.Bestiary:
-                _bestiaryPage.DrawSkin(spriteBatch, skin, in layout, state, mouse);
+                _bestiaryPage.DrawSkin(spriteBatch, skin, in layout, state, mouse, pointerDown);
                 break;
             case CodexModalTab.Biomes:
                 CodexAtlasPage.DrawSkin(spriteBatch, skin, in layout, state, mouse);
                 break;
             case CodexModalTab.Compendium:
-                _compendiumPage.DrawSkin(spriteBatch, skin, in layout, state, mouse);
+                _compendiumPage.DrawSkin(spriteBatch, skin, in layout, state, mouse, pointerDown);
                 break;
             default:
                 break;
@@ -105,7 +101,7 @@ internal sealed class CodexModalWidget
 
         // 2. Vector geometry
         geometryBatch.Begin(screenProj);
-        DrawCloseCross(geometryBatch, layout.CloseButton, layout.Scale);
+        UiWindowFrame.DrawCloseGlyph(geometryBatch, in window, layout.Scale);
         switch (state.ActiveTab)
         {
             case CodexModalTab.Bestiary:
@@ -125,17 +121,17 @@ internal sealed class CodexModalWidget
 
         // 3. Text layer
         spriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: screenProj);
-        DrawChromeText(spriteBatch, font, in layout, state, world, codex, isCreative);
+        DrawChromeText(spriteBatch, font, in layout, world, codex, isCreative, mouse, pointerDown);
         switch (state.ActiveTab)
         {
             case CodexModalTab.Bestiary:
-                _bestiaryPage.DrawText(spriteBatch, font, in layout, state, codex, isCreative);
+                _bestiaryPage.DrawText(spriteBatch, font, in layout, state, codex, isCreative, mouse, pointerDown);
                 break;
             case CodexModalTab.Biomes:
-                _atlasPage.DrawText(spriteBatch, font, in layout, state, world, codex, isCreative);
+                _atlasPage.DrawText(spriteBatch, skin, font, in layout, state, world, codex, isCreative, mouse, viewportWidth, viewportHeight);
                 break;
             case CodexModalTab.Compendium:
-                _compendiumPage.DrawText(spriteBatch, font, in layout, state, world, codex, isCreative);
+                _compendiumPage.DrawText(spriteBatch, skin, font, in layout, state, world, codex, isCreative, mouse, pointerDown, viewportWidth, viewportHeight);
                 break;
             default:
                 break;
@@ -212,25 +208,38 @@ internal sealed class CodexModalWidget
         };
     }
 
+    /// <summary>Draws a tab or filter chip: a button, with the ember bar under the selected one.</summary>
+    internal static void DrawToggle(SpriteBatch spriteBatch, NineSliceUiSkin skin, in RectangleF bounds, bool selected, Vector2? mouse, bool pointerDown)
+    {
+        UiButton.Draw(spriteBatch, skin, in bounds, UiButtonKind.Secondary, UiButton.Resolve(in bounds, mouse, pointerDown));
+        if (selected)
+        {
+            skin.DrawFill(spriteBatch, new RectangleF(bounds.X, bounds.Bottom - 3f, bounds.Width, 3f), UiPalette.Ember);
+        }
+    }
+
     private static void DrawChromeText(
         SpriteBatch spriteBatch,
         BitmapFont font,
         in CodexModalLayout layout,
-        CodexModalState state,
         IWorldReadModel world,
         CodexView codex,
-        bool isCreative)
+        bool isCreative,
+        Vector2? mouse,
+        bool pointerDown)
     {
         float s = layout.Scale;
-        ColorRgba outline = new(8, 10, 16, 255);
-        spriteBatch.DrawOutlinedString(font, GameText.Get("codex.title"), new Vector2(layout.Window.X + MathF.Round(16f * s), layout.Window.Y + MathF.Round(13f * s)), UiPalette.TextWarm, outline, 1, 1f);
+        ColorRgba outline = UiPalette.TextOutline;
 
         int totalMonsters = Math.Max(1, world.Monsters.Current.Count);
         int foundMonsters = isCreative ? totalMonsters : Math.Min(totalMonsters, codex.DiscoveredMonsterCount);
         int foundBiomes = isCreative ? CodexAtlasPage.TotalBiomes : BitOperations.PopCount(codex.DiscoveredBiomeMask);
         string summary = GameText.Format("codex.summary", new TextArg("monsters", foundMonsters), new TextArg("monsters_total", totalMonsters), new TextArg("biomes", foundBiomes), new TextArg("biomes_total", CodexAtlasPage.TotalBiomes));
-        float sumW = font.MeasureString(summary, TextLayoutOptions.Default, 0.90f).Width;
-        spriteBatch.DrawOutlinedString(font, summary, new Vector2(layout.CloseButton.X - sumW - MathF.Round(14f * s), layout.Window.Y + MathF.Round(15f * s)), UiPalette.TextMuted, outline, 1, 0.90f);
+        float sumW = font.MeasureString(summary, TextLayoutOptions.Default, UiMetrics.BodyScale).Width;
+        float sumX = layout.CloseButton.X - sumW - MathF.Round(14f * s);
+        spriteBatch.DrawOutlinedString(font, summary, new Vector2(sumX, layout.Window.Y + MathF.Round(13f * s)), UiPalette.TextMuted, outline, 1, UiMetrics.BodyScale);
+        float titleX = layout.Window.X + MathF.Round(16f * s);
+        UiWindowFrame.DrawTitle(spriteBatch, font, GameText.Get("codex.title"), titleX, layout.Window.Y, sumX - titleX - UiMetrics.Space2, s);
 
         for (int t = 0; t < 3; t++)
         {
@@ -243,19 +252,7 @@ internal sealed class CodexModalWidget
                 _ => "codex.tab.bestiary",
             };
             RectangleF rect = layout.GetTabRect(tab);
-            NineSliceUiSkin.DrawCenteredTruncatedText(spriteBatch, font, GameText.Get(tabKey), in rect, rect.Width - 10f, state.ActiveTab == tab ? UiPalette.TextWarm : UiPalette.TextPrimary, outline, 0.92f);
+            UiButton.DrawLabel(spriteBatch, font, GameText.Get(tabKey), in rect, UiButton.Resolve(in rect, mouse, pointerDown));
         }
-    }
-
-    private static void DrawCloseCross(GeometryBatch batch, RectangleF rect, float scale)
-    {
-        float inset = MathF.Round(7f * scale);
-        Vector2 tl = new(rect.X + inset, rect.Y + inset);
-        Vector2 br = new(rect.Right - inset, rect.Bottom - inset);
-        Vector2 tr = new(rect.Right - inset, rect.Y + inset);
-        Vector2 bl = new(rect.X + inset, rect.Bottom - inset);
-        ColorRgba col = UiPalette.TextPrimary;
-        batch.DrawLine(tl, br, col, 2f);
-        batch.DrawLine(tr, bl, col, 2f);
     }
 }

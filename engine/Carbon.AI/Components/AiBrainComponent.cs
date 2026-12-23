@@ -34,6 +34,7 @@ namespace Carbon.AI.Components;
 /// <param name="LastProgressPosition">Last world position where the actor made measurable movement progress.</param>
 /// <param name="StuckTicks">Consecutive ticks spent without making movement progress while chasing or returning home.</param>
 /// <param name="UnstuckStrafeSign">Perpendicular unstuck steering direction (<c>-1</c> or <c>+1</c>) used when wedged.</param>
+/// <param name="Marches">With nobody to fight it walks on to <paramref name="HomePosition"/> and never walks home healing (ADR-096).</param>
 public readonly record struct AiBrainComponent(
     AiState State,
     Vector2 HomePosition,
@@ -57,4 +58,5 @@ public readonly record struct AiBrainComponent(
     bool HasFled = false,
     Vector2 LastProgressPosition = default,
     ushort StuckTicks = 0,
-    sbyte UnstuckStrafeSign = 0);
+    sbyte UnstuckStrafeSign = 0,
+    bool Marches = false);
