@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Abstractions.Achievements;
 using Carbon.Abstractions.Auction;
 using Carbon.Abstractions.Mail;
 using Carbon.Abstractions.Chat;
@@ -72,6 +73,10 @@ internal static class HostStartupBindings
         if (social is not null)
         {
             builder = builder.MapHandlers(() => new SocialHandlers(social, transportRegistry, world as IWorldGuildWarService));
+            if (world is IAchievementService achievements)
+            {
+                builder = builder.MapHandlers(() => new AchievementHandlers(achievements, transportRegistry));
+            }
         }
 
         if (mail is not null)

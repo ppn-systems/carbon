@@ -10,6 +10,7 @@ using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.Social;
 using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Abstractions.World.Achievements;
 using Carbon.Desktop.Abstractions.World.PlayerTrade;
 using Carbon.Desktop.Hud.Quests;
 using Carbon.Desktop.Hud.Banners;
@@ -89,6 +90,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
     private readonly ModAssetSyncBannerWidget _modSyncBanner = new();
     private readonly ModPackIconCache _modIconCache = new();
     private readonly LevelUpBannerWidget _levelUp = new();
+    private readonly AchievementBannerWidget _achievementBanner = new();
     private readonly WorldEventBannerWidget _worldEventBanner = new();
     private readonly DefenceBannerWidget _defenceBanner = new();
     private byte _lastSeenRealmTier;
@@ -411,6 +413,9 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
         _levelUp.Show(realm?.Tier ?? 1, realm?.Code ?? "forsaken_stray", hold: true);
     }
 
+    /// <summary>Holds the achievement banner on screen (screenshot previews).</summary>
+    public void PreviewAchievement(string achievementId) => _achievementBanner.Show(achievementId, hold: true);
+
     /// <summary>Gets the server link state the banner shows (the preview's, else the session's as of the last <see cref="Update"/>).</summary>
     public SessionLinkState LinkState => _connectionBanner.State;
 
@@ -529,6 +534,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
         _connectionBanner.Update(_state.LinkPreview ?? world.LinkState, frameDt);
         _modSyncBanner.Update(_state.ModSyncPreview ?? world.ModAssetSyncProgress, _connectionBanner.IsVisible, frameDt);
         this.StepLevelUpBanner(world, frameDt);
+        _achievementBanner.Step(frameDt, world as IAchievementSession);
         _exploration.TrackWorldTransition(world);
 
         _resources.EnsureReady();
@@ -828,6 +834,9 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
             case HudElement.LevelUpBanner:
                 _levelUp.DrawSkin(spriteBatch, _resources.UiSkin, f.Font, f.ViewportWidth, 0, 0);
                 break;
+            case HudElement.AchievementBanner:
+                _achievementBanner.DrawSkin(spriteBatch, _resources.UiSkin, f.Font, f.ViewportWidth);
+                break;
             case HudElement.WorldEventBanner:
                 _worldEventBanner.DrawSkin(spriteBatch, _resources.UiSkin, f.Font, f.ViewportWidth);
                 break;
@@ -991,6 +1000,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
                 break;
             case HudElement.WorldEventBanner:
             case HudElement.DefenceBanner:
+            case HudElement.AchievementBanner:
             case HudElement.DeathScreen:
             case HudElement.InteractPrompt:
             default:
@@ -1008,7 +1018,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
             case HudElement.PlayerTargetFrame:
                 if (!_state.IsSingleplayer)
                 {
-                    PlayerTargetWidget.DrawText(spriteBatch, _resources.UiSkin, f.Fonts.Ui, _playerTargets.AsSpan(0, _playerTargetCount), f.BackgroundMouse, _state.PlayerTargetActions, f.World.Progression?.Current, this.Settings.ShowRealmTitles);
+                    PlayerTargetWidget.DrawText(spriteBatch, _resources.UiSkin, f.Fonts.Ui, _playerTargets.AsSpan(0, _playerTargetCount), f.BackgroundMouse, _state.PlayerTargetActions, f.World.Progression?.Current, this.Settings.ShowRealmTitles, f.World.GetPlayerTitle(_playerTargets[0].Name ?? string.Empty));
                 }
 
                 break;
@@ -1108,6 +1118,9 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
                 break;
             case HudElement.LevelUpBanner:
                 _levelUp.DrawText(spriteBatch, f.Font, f.ViewportWidth, 0, 0);
+                break;
+            case HudElement.AchievementBanner:
+                _achievementBanner.DrawText(spriteBatch, f.Font, f.ViewportWidth);
                 break;
             case HudElement.WorldEventBanner:
                 _worldEventBanner.DrawText(spriteBatch, f.Font, f.ViewportWidth);

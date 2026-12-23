@@ -743,6 +743,7 @@ public sealed partial class HudInput
         this.Add(layout.TabBestiary);
         this.Add(layout.TabBiomes);
         this.Add(layout.TabCompendium);
+        this.Add(layout.TabAchievements);
         switch (_state.Codex.ActiveTab)
         {
             case CodexModalTab.Bestiary:
@@ -758,6 +759,19 @@ public sealed partial class HudInput
                     this.Add(layout.GetCompendiumCellRect(i));
                 }
 
+                break;
+            case CodexModalTab.Achievements:
+                for (int i = 0; i < CodexAchievementsPage.Groups; i++)
+                {
+                    this.Add(layout.GetAchievementGroupRect(i));
+                }
+
+                for (int i = 0; i < CodexAchievementsPage.VisibleRows; i++)
+                {
+                    this.Add(layout.GetUseTitleRect(i));
+                }
+
+                this.Add(layout.GetNoTitleRect());
                 break;
             case CodexModalTab.Biomes:
             default:

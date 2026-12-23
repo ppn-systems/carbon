@@ -193,6 +193,7 @@ public sealed partial class AuthoritativeWorld
             int dayNumber = Math.Max(1, _environment.ComputeDayNumber(_currentTick, this.TickRate));
             _worldBounties.OnMonsterKilledLocked(attacker, meta.ArchetypeId, dayNumber);
             _codex.RecordMonsterKillLocked(attacker, meta.ArchetypeId);
+            this.OnAchievementDeedLocked(attacker, AchievementDeed.MonsterKilled, meta.ArchetypeId);
             this.OnPlayerDeedLocked(attacker, PlayerDeed.Kill, meta.ArchetypeId);
             this.MarkCharacterDirtyLocked(attacker, inventoryChanged: false);
 
@@ -204,6 +205,7 @@ public sealed partial class AuthoritativeWorld
                 {
                     _worldBounties.OnMonsterKilledLocked(member, meta.ArchetypeId, dayNumber);
                     _codex.RecordMonsterKillLocked(member, meta.ArchetypeId);
+                    this.OnAchievementDeedLocked(member, AchievementDeed.MonsterKilled, meta.ArchetypeId);
                     this.OnPlayerDeedLocked(member, PlayerDeed.Kill, meta.ArchetypeId);
                     this.MarkCharacterDirtyLocked(member, inventoryChanged: false);
                 }

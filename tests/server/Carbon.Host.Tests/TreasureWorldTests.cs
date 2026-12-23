@@ -32,6 +32,7 @@ using Carbon.Simulation.ECS.Components;
 using FluentAssertions;
 using NSubstitute;
 using Xunit;
+using Carbon.Progression.Achievements;
 
 namespace Carbon.Host.Tests;
 
@@ -198,6 +199,8 @@ public sealed class TreasureWorldTests
     public async Task KillingEveryGuard_DropsTheTreasureOnceAndEndsTheHunt()
     {
         Fixture f = new();
+        AchievementProbe achievements = new();
+        f.World.Achievements = achievements.Ledger;
         await f.RaiseGuardsAsync().ConfigureAwait(true);
 
         await f.WinAsync().ConfigureAwait(true);
@@ -209,6 +212,7 @@ public sealed class TreasureWorldTests
         (await f.Store.LoadAsync(f.CharacterId).ConfigureAwait(true)).Should().BeNull();
         f.Step(2 * DigTicks);
         f.Statuses.Count(s => s.Event == TreasureEvent.Found).Should().Be(1);
+        (await achievements.CountAsync(f.CharacterId, AchievementCounter.Treasures).ConfigureAwait(true)).Should().Be(1U);
     }
 
     [Fact]

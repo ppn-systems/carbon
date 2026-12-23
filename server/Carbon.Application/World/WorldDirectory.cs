@@ -929,6 +929,11 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldZoneTran
         {
             await _worldList[i].FlushDirtyPersistenceAsync(ct).ConfigureAwait(false);
         }
+
+        if (_achievements is { } achievements)
+        {
+            await achievements.FlushAsync(ct).ConfigureAwait(false);
+        }
     }
 
     /// <inheritdoc/>

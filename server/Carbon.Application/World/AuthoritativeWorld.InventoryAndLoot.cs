@@ -211,6 +211,7 @@ public sealed partial class AuthoritativeWorld
                 float xpScale = RoomRoleClassifier.Classify(_chunkWorld.Buildings, craftTx, craftTy).Role == RoomRole.Workshop ? 1.25f : 1f;
                 this.GrantPowerAndPotentialLocked(state, (ulong)Math.Round(15 * crafted * xpScale));
                 _codex.RecordItemDiscoveredLocked(state, recipe.Output.ItemId);
+                this.OnAchievementDeedLocked(state, AchievementDeed.ItemCrafted, recipe.Output.ItemId, (uint)Math.Max(0, crafted));
                 this.OnPlayerDeedLocked(state, PlayerDeed.Craft, recipe.Output.ItemId, crafted * recipe.Output.Quantity);
                 this.MarkCharacterDirtyLocked(state, inventoryChanged: true);
                 walletChanged = state.Wallet.Sequence != sequenceBefore;
@@ -316,6 +317,11 @@ public sealed partial class AuthoritativeWorld
                 if (status != OpStatus.Ok)
                 {
                     return new WorldMutationOutcome(status, 0U);
+                }
+
+                if (attempt.Outcome == EnhancementOutcome.Success)
+                {
+                    this.OnAchievementDeedLocked(state, AchievementDeed.ItemEnhanced, attempt.ItemId);
                 }
 
                 if (experience > 0U)

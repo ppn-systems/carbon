@@ -26,6 +26,7 @@ Active design specifications, architecture decision records, balance reports, an
 - [villages-and-traders.md](villages-and-traders.md) — Procedural faction settlements, deterministic restocking traders, and village blacksmiths.
 - [auction-house.md](auction-house.md) — Buy-now listings, fee and tax, and the claim box ([ADR-086](adr/ADR-086-auction-house.md)).
 - [mail.md](mail.md) — Letters with items and gold, postage, limits and return after 30 days ([ADR-110](adr/ADR-110-mail.md)).
+- [achievements.md](achievements.md) — Forty achievements, fifteen titles, the codex tab and how progress is counted ([ADR-108](adr/ADR-108-achievements-and-titles.md)).
 
 ## Multiplayer & Social
 

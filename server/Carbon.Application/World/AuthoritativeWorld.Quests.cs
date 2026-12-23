@@ -306,6 +306,11 @@ public sealed partial class AuthoritativeWorld
     private void OnStructureCompletedLocked(int tileX, int tileY, StructureKind kind)
     {
         _chests.OnStructureCompletedLocked(tileX, tileY, kind);
+        if (_buildingPlayer is { } builder)
+        {
+            this.OnAchievementDeedLocked(builder, AchievementDeed.StructureBuilt, (uint)kind);
+        }
+
         foreach (KeyValuePair<ulong, PlayerState> player in _players)
         {
             if (_construction.IsOwnedBy(tileX, tileY, StructureOwners.OwnerIdOf(player.Value.SourceCharacter.Id)))

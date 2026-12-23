@@ -19,6 +19,9 @@ public interface ISocialSession
     /// <returns>The tag, or empty when the player is in no guild (or unknown).</returns>
     string GetGuildTag(string playerName);
 
+    /// <summary>Gets the title id a player shows (ADR-108), or empty.</summary>
+    string GetPlayerTitle(string playerName) => string.Empty;
+
     /// <summary>Sends a friend command.</summary>
     /// <param name="action">Request or remove.</param>
     /// <param name="targetName">The other player's name.</param>

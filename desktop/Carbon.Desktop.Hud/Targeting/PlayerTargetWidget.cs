@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Contracts.Entities;
+using Carbon.Desktop.Hud.Codex;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Hud.PlayerTrade;
@@ -32,6 +33,9 @@ internal static class PlayerTargetWidget
     private const float CardH = 74f;
     private const float IconSize = 26f;
     private const float RowH = 22f;
+    private const float NameScale = 0.9f;
+    private const float TitleScale = 0.78f;
+    private const float TitleGap = 6f;
 
     private static readonly ColorRgba s_gold = new(250, 204, 21, 255);
     private static readonly ColorRgba s_goldLight = new(254, 240, 138, 255);
@@ -143,6 +147,25 @@ internal static class PlayerTargetWidget
         }
     }
 
+    /// <summary>
+    /// Cuts the title to what the name leaves of the card's first line, right-aligned; the name is never cut (ADR-108).
+    /// </summary>
+    /// <param name="font">The frame's font.</param>
+    /// <param name="name">The focused player's name.</param>
+    /// <param name="title">The title or realm name to show.</param>
+    /// <param name="scratch">Receives a cut title.</param>
+    /// <param name="x">Where the returned text starts.</param>
+    /// <returns>The text to draw; empty when the name leaves no room.</returns>
+    public static ReadOnlySpan<char> FitTitle(BitmapFont font, string name, string title, Span<char> scratch, out float x)
+    {
+        ArgumentNullException.ThrowIfNull(font);
+        float nameRight = X + 10f + font.MeasureString(name, TextLayoutOptions.Default, NameScale).Width;
+        ReadOnlySpan<char> fitted = NineSliceUiSkin.TruncateToWidth(
+            font, title.AsSpan(), X + CardW - 10f - nameRight - TitleGap, scratch, out TextMeasureOutcome measured, TitleScale);
+        x = X + CardW - 10f - measured.Width;
+        return fitted;
+    }
+
     /// <summary>Draws the names and realm titles, and the hovered icon's label.</summary>
     public static void DrawText(
         SpriteBatch spriteBatch,
@@ -152,7 +175,8 @@ internal static class PlayerTargetWidget
         Vector2? mouse,
         int enabledMask = TradeOnly,
         Carbon.Progression.Config.ProgressionConfig? progression = null,
-        bool showRealmTitles = true)
+        bool showRealmTitles = true,
+        string titleId = "")
     {
         if (targets.IsEmpty)
         {
@@ -161,14 +185,18 @@ internal static class PlayerTargetWidget
 
         ColorRgba black = UiPalette.TextOutline;
         RemoteEntityView focus = targets[0];
-        spriteBatch.DrawOutlinedString(font, focus.Name, new Vector2(X + 10f, Y + 6f), UiPalette.TextWarm, black, 1, 0.9f);
+        spriteBatch.DrawOutlinedString(font, focus.Name, new Vector2(X + 10f, Y + 6f), UiPalette.TextWarm, black, 1, NameScale);
         if (showRealmTitles)
         {
             Carbon.Progression.Config.PowerRealmTierConfig? realm = progression?.PowerRealms.Resolve(focus.Power);
             byte tier = realm?.Tier ?? 1;
-            string realmName = GameText.PowerRealmName(realm?.Code ?? "forsaken_stray");
-            float lw = font.MeasureString(realmName, TextLayoutOptions.Default).Width * 0.78f;
-            spriteBatch.DrawOutlinedString(font, realmName, new Vector2(X + CardW - 10f - lw, Y + 8f), PowerRealmPalette.Accent(tier), black, 1, 0.78f);
+            string realmName = titleId.Length > 0 ? AchievementText.Title(titleId) : GameText.PowerRealmName(realm?.Code ?? "forsaken_stray");
+            Span<char> scratch = stackalloc char[64];
+            ReadOnlySpan<char> fitted = FitTitle(font, focus.Name, realmName, scratch, out float titleX);
+            if (!fitted.IsEmpty)
+            {
+                spriteBatch.DrawOutlinedString(font, fitted, new Vector2(titleX, Y + 8f), PowerRealmPalette.Accent(tier), black, 1, TitleScale);
+            }
         }
         for (int i = 1; i < targets.Length; i++)
         {

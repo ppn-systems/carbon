@@ -3,6 +3,7 @@
 using System;
 using System.Globalization;
 using Carbon.Contracts.Social;
+using Carbon.Desktop.Hud.Codex;
 using Carbon.Desktop.Abstractions.Chat;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Hud.Chat.Autocomplete;
@@ -179,6 +180,8 @@ internal static class ChatLineFormatter
             SystemNoticeKind.Unsaddled => GameText.Get("chat.notice.unsaddled"),
             SystemNoticeKind.QuestCompleted => GameText.Format("chat.notice.quest_completed", new TextArg("quest", GameText.Get("quest." + a0 + ".title"))),
             SystemNoticeKind.QuestReady => GameText.Format("chat.notice.quest_ready", new TextArg("quest", GameText.Get("quest." + a0 + ".title"))),
+            SystemNoticeKind.AchievementEarned => GameText.Format("chat.notice.achievement_earned", new TextArg("achievement", AchievementText.Name(a0))),
+            SystemNoticeKind.GuildAchievement => GameText.Format("chat.notice.guild_achievement", new TextArg("name", a0), new TextArg("achievement", AchievementText.Name(a1))),
             SystemNoticeKind.None => string.Empty,
             _ => ((byte)line.NoticeKind).ToString(CultureInfo.InvariantCulture),
         };

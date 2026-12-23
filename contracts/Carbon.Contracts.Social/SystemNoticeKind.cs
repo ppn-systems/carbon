@@ -215,6 +215,12 @@ public enum SystemNoticeKind : byte
     /// <summary>The goal of the accepted quest is met. Args: the quest id.</summary>
     QuestReady = 99,
 
+    /// <summary>The player earned an achievement (ADR-108). Args: the achievement id.</summary>
+    AchievementEarned = 100,
+
+    /// <summary>A guild member earned a rare achievement (ADR-108 D5). Args: the member's name, the achievement id.</summary>
+    GuildAchievement = 101,
+
     /// <summary>A seasonal event is running (ADR-109 D4). Args: the season's code (for example <c>christmas</c>).</summary>
     SeasonRunning = 102,
 

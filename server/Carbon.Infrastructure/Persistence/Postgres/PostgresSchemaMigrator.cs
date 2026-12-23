@@ -501,6 +501,21 @@ public sealed class PostgresSchemaMigrator : ISchemaMigrator
             """,
             ct).ConfigureAwait(false);
 
+        // ADR-108 D7: achievement progress and the shown title.
+        await ApplyDdlMigrationAsync(
+            conn,
+            tx,
+            "0044_character_achievements",
+            """
+            CREATE TABLE IF NOT EXISTS character_achievements (
+                character_id UUID NOT NULL PRIMARY KEY,
+                counters     TEXT NOT NULL,
+                earned       TEXT NOT NULL,
+                title_id     TEXT NOT NULL
+            );
+            """,
+            ct).ConfigureAwait(false);
+
         // ADR-110 D8: letters, the per-character counters that serialize concurrent sends, and the operation ids.
         await ApplyDdlMigrationAsync(
             conn,

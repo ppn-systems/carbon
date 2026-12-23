@@ -80,6 +80,9 @@ public sealed partial class MultiplayerSession : IGameplayPacketTransport
         tcpSubs.Add(tcp.On<PartyVitals>(_party.OnVitals));
         tcpSubs.Add(tcp.On<ChatMessage>(_chat.OnChatMessage));
         tcpSubs.Add(tcp.On<SystemNotice>(_chat.OnSystemNotice));
+        tcpSubs.Add(tcp.On<SystemNotice>(_achievements.OnNotice));
+        tcpSubs.Add(tcp.On<AchievementStatus>(_achievements.OnStatus));
+        tcpSubs.Add(tcp.On<PlayerTitleSync>(_achievements.OnTitles));
         tcpSubs.Add(tcp.On<ChatSettings>(_chat.OnChatSettings));
         tcpSubs.Add(tcp.On<CommandTreeSync>(_chat.OnCommandTreeSync));
         tcpSubs.Add(tcp.On<CommandFeedback>(_chat.OnCommandFeedback));

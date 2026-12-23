@@ -91,4 +91,7 @@ internal enum HudElement : byte
 
     /// <summary>The envelope beside the clock while unopened letters wait (ADR-110).</summary>
     Mail,
+
+    /// <summary>The banner of an achievement just earned (ADR-108).</summary>
+    AchievementBanner,
 }

@@ -251,6 +251,7 @@ public sealed partial class AuthoritativeWorld
             _groundLoot.SpawnClaimed(line.Origin, in fish, in claim);
         }
 
+        this.OnAchievementDeedLocked(state, AchievementDeed.FishCaught, fishId);
         this.OnPlayerDeedLocked(state, PlayerDeed.Fish, fishId);
         this.TryFishUpTreasureMapLocked(state, line.Origin);
 
