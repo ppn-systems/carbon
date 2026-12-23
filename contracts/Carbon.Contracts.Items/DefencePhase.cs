@@ -40,4 +40,10 @@ public enum DefencePhase : byte
 
     /// <summary>Refused: the world already runs as many battles as it can.</summary>
     WorldFull = 11,
+
+    /// <summary>Refused: the guard post tile still owes a war horn from a cancelled battle.</summary>
+    HornOwed = 12,
+
+    /// <summary>Refused: the bag is held by a trade, a duel or a save.</summary>
+    BagLocked = 13,
 }

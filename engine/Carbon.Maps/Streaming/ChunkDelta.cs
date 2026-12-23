@@ -37,7 +37,7 @@ public sealed class ChunkDelta
     private readonly Dictionary<int, FurnaceState> _furnaces = new();
     private readonly Dictionary<int, ChestState> _chests = new();
     private readonly Dictionary<int, DefenceRuin> _ruins = new();
-    private readonly Dictionary<int, DefenceMark> _marks = new();
+    private readonly Dictionary<(int Index, ulong OwnerId), DefenceMark> _marks = new();
     private readonly ReadOnlyDictionary<int, MapTile> _tilesView;
     private readonly ReadOnlyDictionary<int, PropDestructibility> _propStatesView;
     private readonly ReadOnlyDictionary<int, StructureTile> _structuresView;
@@ -104,8 +104,11 @@ public sealed class ChunkDelta
     /// </summary>
     public IReadOnlyDictionary<int, DefenceRuin> Ruins => _ruins;
 
-    /// <summary>Gets the battle marks of guard post tiles, keyed by local tile index (ADR-096).</summary>
-    public IReadOnlyDictionary<int, DefenceMark> DefenceMarks => _marks;
+    /// <summary>
+    /// Gets the battle marks of guard post tiles, keyed by local tile index and plot owner (ADR-096), so another owner's
+    /// battle on the same tile keeps an earlier cooldown.
+    /// </summary>
+    public IReadOnlyDictionary<(int Index, ulong OwnerId), DefenceMark> DefenceMarks => _marks;
 
     /// <summary>Records a broken structure on its anchor tile.</summary>
     /// <param name="localX">Local tile X.</param>
@@ -123,12 +126,14 @@ public sealed class ChunkDelta
     /// <param name="localX">Local tile X.</param>
     /// <param name="localY">Local tile Y.</param>
     /// <param name="mark">The mark.</param>
-    public void SetDefenceMark(int localX, int localY, in DefenceMark mark) => _marks[ToLocalIndex(localX, localY)] = mark;
+    public void SetDefenceMark(int localX, int localY, in DefenceMark mark) =>
+        _marks[(ToLocalIndex(localX, localY), mark.OwnerId)] = mark;
 
-    /// <summary>Drops the battle mark of a tile.</summary>
+    /// <summary>Drops the battle mark an owner has on a tile.</summary>
     /// <param name="localX">Local tile X.</param>
     /// <param name="localY">Local tile Y.</param>
-    public void RemoveDefenceMark(int localX, int localY) => _ = _marks.Remove(ToLocalIndex(localX, localY));
+    /// <param name="ownerId">Plot owner.</param>
+    public void RemoveDefenceMark(int localX, int localY, ulong ownerId) => _ = _marks.Remove((ToLocalIndex(localX, localY), ownerId));
 
     /// <summary>
     /// Gets the contents of the furnaces standing in this chunk (ADR-053), keyed by local tile index. Server-side state:
@@ -521,7 +526,7 @@ public sealed class ChunkDelta
             migrated._ruins[kvp.Key] = kvp.Value;
         }
 
-        foreach (KeyValuePair<int, DefenceMark> kvp in _marks)
+        foreach (KeyValuePair<(int Index, ulong OwnerId), DefenceMark> kvp in _marks)
         {
             migrated._marks[kvp.Key] = kvp.Value;
         }
@@ -554,7 +559,7 @@ public sealed class ChunkDelta
 
     internal Dictionary<int, DefenceRuin> RawRuins => _ruins;
 
-    internal Dictionary<int, DefenceMark> RawMarks => _marks;
+    internal Dictionary<(int Index, ulong OwnerId), DefenceMark> RawMarks => _marks;
 
     internal static ChunkDelta CreateDeserialized(int chunkX, int chunkY, ushort generatorVersion) =>
         new(chunkX, chunkY) { GeneratorVersion = generatorVersion };

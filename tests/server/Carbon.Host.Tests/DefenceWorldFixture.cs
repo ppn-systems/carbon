@@ -143,6 +143,27 @@ internal sealed class DefenceWorldFixture : IDisposable
         this.World.LoadBuildPermissions([(StructureOwners.OwnerIdOf(owner), StructureOwners.OwnerIdOf(guard))]);
     }
 
+    /// <summary>Makes <paramref name="guest"/> a building guest of <paramref name="owner"/> (one way).</summary>
+    public void Grant(Guid owner, Guid guest) =>
+        this.World.LoadBuildPermissions([(StructureOwners.OwnerIdOf(owner), StructureOwners.OwnerIdOf(guest))]);
+
+    public Vector2 At(int x, int y) => new((x + 0.5f) * TileSize, (y + 0.5f) * TileSize);
+
+    /// <summary>Keeps every battle monster on a tile for <paramref name="seconds"/>.</summary>
+    public void HoldMonstersAt(int x, int y, int seconds)
+    {
+        Vector2 at = new((x + 0.5f) * TileSize, (y + 0.5f) * TileSize);
+        for (int tick = 0; tick < seconds * TickRate; tick++)
+        {
+            foreach (Carbon.Simulation.ECS.Entity monster in this.Battle.Monsters)
+            {
+                this.World.Simulation.Entities.GetTransform(monster).Position = at;
+            }
+
+            this.Step(1);
+        }
+    }
+
     /// <summary>Uses the war horn in the hotbar and runs the tick that resolves it.</summary>
     public void Blow(ulong connectionId = Conn)
     {

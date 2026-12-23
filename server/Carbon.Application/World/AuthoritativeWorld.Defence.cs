@@ -39,9 +39,9 @@ public sealed partial class AuthoritativeWorld
     private readonly DefenceGrounds _defence;
     private readonly int _villageSafeMarginTiles;
 
-    // Battle marks of guard post tiles, mirroring the chunk deltas so lookups never scan them.
-    private readonly Dictionary<(int X, int Y), DefenceMark> _defenceMarks = new();
-    private readonly List<(int X, int Y)> _owedHorns = new(4);
+    // Battle marks of guard post tiles by owner, mirroring the chunk deltas so lookups never scan them.
+    private readonly Dictionary<(int X, int Y, ulong OwnerId), DefenceMark> _defenceMarks = new();
+    private readonly List<(int X, int Y, ulong OwnerId)> _owedHorns = new(4);
     private readonly List<(ushort SlotIndex, ItemSlot Slot)> _hornSlots = new(4);
     private ItemSlot[] _hornBefore = [];
 
@@ -55,6 +55,22 @@ public sealed partial class AuthoritativeWorld
 
     /// <summary>Gets the equivalent monster stage of a combat power (test seam).</summary>
     internal int EquivalentStage(ulong power) => _progressionService.Config.GetEquivalentStage(power);
+
+    /// <summary>Holds or releases the saves of a character, as a guild vault commit does (test seam).</summary>
+    internal void HoldSaves(Guid characterId, bool hold)
+    {
+        lock (_gate)
+        {
+            if (hold)
+            {
+                _persistence.Hold(characterId);
+            }
+            else
+            {
+                _persistence.Unhold(characterId);
+            }
+        }
+    }
 
     /// <summary>Places a finished structure owned by a character, without materials (test seam).</summary>
     internal BuildOutcomeCode PlaceOwnedStructure(Guid characterId, int tileX, int tileY, StructureKind type, StructureRotation rotation)
@@ -135,23 +151,36 @@ public sealed partial class AuthoritativeWorld
 
         ulong actorId = StructureOwners.OwnerIdOf(state.SourceCharacter.Id);
         ulong ownerId = _chunkWorld.Construction.TryGetRecord(postX, postY, out StructureRecord record) ? record.OwnerId : 0UL;
-        if (ownerId == 0UL || !_construction.Permissions.CanModify(actorId, ownerId))
+        if (ownerId != actorId)
         {
             return this.RefuseDefenceLocked(connectionId, DefencePhase.NoRights, postX, postY);
+        }
+
+        if (this.IsBagLocked(connectionId))
+        {
+            return this.RefuseDefenceLocked(connectionId, DefencePhase.BagLocked, postX, postY);
+        }
+
+        foreach ((int x, int y, ulong _) in _owedHorns)
+        {
+            if (x == postX && y == postY)
+            {
+                return this.RefuseDefenceLocked(connectionId, DefencePhase.HornOwed, postX, postY);
+            }
         }
 
         int samePlot = this.DefenceRules.PlotRadiusTiles * 2;
         foreach (DefenceBattle running in _defence.Battles)
         {
-            if (running.OwnerId == ownerId && Math.Abs(running.PostX - postX) <= samePlot && Math.Abs(running.PostY - postY) <= samePlot)
+            if (_defence.AreLinked(running.OwnerId, ownerId) && Math.Abs(running.PostX - postX) <= samePlot && Math.Abs(running.PostY - postY) <= samePlot)
             {
                 return this.RefuseDefenceLocked(connectionId, DefencePhase.Busy, postX, postY);
             }
         }
 
-        foreach (KeyValuePair<(int X, int Y), DefenceMark> mark in _defenceMarks)
+        foreach (KeyValuePair<(int X, int Y, ulong OwnerId), DefenceMark> mark in _defenceMarks)
         {
-            if (mark.Value.OwnerId == ownerId && mark.Value.CooldownUntilTick > _currentTick &&
+            if (mark.Value.CooldownUntilTick > _currentTick && _defence.AreLinked(mark.Key.OwnerId, ownerId) &&
                 Math.Abs(mark.Key.X - postX) <= samePlot && Math.Abs(mark.Key.Y - postY) <= samePlot)
             {
                 ulong seconds = (mark.Value.CooldownUntilTick - _currentTick) / this.TickRate;
@@ -526,7 +555,7 @@ public sealed partial class AuthoritativeWorld
 
     private void SetDefenceMarkLocked(int tileX, int tileY, in DefenceMark mark)
     {
-        _defenceMarks[(tileX, tileY)] = mark;
+        _defenceMarks[(tileX, tileY, mark.OwnerId)] = mark;
         if (_chunkWorld.TryGetDelta(Chunk2D.ToChunkCoord(tileX), Chunk2D.ToChunkCoord(tileY), out ChunkDelta? delta) && delta is not null)
         {
             delta.SetDefenceMark(Chunk2D.ToLocalCoord(tileX), Chunk2D.ToLocalCoord(tileY), in mark);
@@ -550,11 +579,11 @@ public sealed partial class AuthoritativeWorld
                 ruins.Add(((delta.ChunkX * Chunk2D.Size) + (key % Chunk2D.Size), (delta.ChunkY * Chunk2D.Size) + (key / Chunk2D.Size)));
             }
 
-            foreach (KeyValuePair<int, DefenceMark> mark in delta.DefenceMarks)
+            foreach (KeyValuePair<(int Index, ulong OwnerId), DefenceMark> mark in delta.DefenceMarks)
             {
                 marks.Add((
-                    (delta.ChunkX * Chunk2D.Size) + (mark.Key % Chunk2D.Size),
-                    (delta.ChunkY * Chunk2D.Size) + (mark.Key / Chunk2D.Size),
+                    (delta.ChunkX * Chunk2D.Size) + (mark.Key.Index % Chunk2D.Size),
+                    (delta.ChunkY * Chunk2D.Size) + (mark.Key.Index / Chunk2D.Size),
                     mark.Value));
             }
         }
@@ -572,12 +601,12 @@ public sealed partial class AuthoritativeWorld
             this.SetDefenceMarkLocked(x, y, in mark);
             if (mark.IsHornOwed)
             {
-                _owedHorns.Add((x, y));
+                _owedHorns.Add((x, y, mark.OwnerId));
             }
         }
     }
 
-    /// <summary>Gives each owed war horn back once its blower is in the world with room in an unfrozen bag.</summary>
+    /// <summary>Gives each owed war horn back once its blower is in the world with room in a bag that is not locked.</summary>
     private void ReturnOwedHornsLocked()
     {
         if (!_itemRules.ItemCatalog.TryGetByCode(WarHornCode, out ItemCatalogEntry? horn))
@@ -587,12 +616,18 @@ public sealed partial class AuthoritativeWorld
 
         for (int i = _owedHorns.Count - 1; i >= 0; i--)
         {
-            (int x, int y) = _owedHorns[i];
-            DefenceMark mark = _defenceMarks[(x, y)];
+            (int x, int y, ulong ownerId) = _owedHorns[i];
+            DefenceMark mark = _defenceMarks[(x, y, ownerId)];
+            if (!mark.IsHornOwed)
+            {
+                _owedHorns.RemoveAt(i);
+                continue;
+            }
+
             foreach (KeyValuePair<ulong, PlayerState> entry in _players)
             {
                 PlayerState state = entry.Value;
-                if (state.SourceCharacter.Id != mark.CharacterId || _playerTrade.IsBagFrozen(state.Session.ConnectionId))
+                if (state.SourceCharacter.Id != mark.CharacterId || this.IsBagLocked(state.Session.ConnectionId))
                 {
                     continue;
                 }

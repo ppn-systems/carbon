@@ -20,6 +20,8 @@ public static class DefenceText
         DefencePhase.Cooldown => "defence.notice.cooldown",
         DefencePhase.Busy => "defence.notice.busy",
         DefencePhase.WorldFull => "defence.notice.world_full",
+        DefencePhase.HornOwed => "defence.notice.horn_owed",
+        DefencePhase.BagLocked => "defence.notice.bag_locked",
         DefencePhase.None or DefencePhase.Active or _ => "defence.notice.forbidden",
     };
 
@@ -32,6 +34,7 @@ public static class DefenceText
         DefencePhase.Abandoned => "defence.banner.abandoned",
         DefencePhase.Cancelled => "defence.banner.cancelled",
         DefencePhase.None or DefencePhase.NoRights or DefencePhase.NoPost or DefencePhase.Forbidden or
-            DefencePhase.Cooldown or DefencePhase.Busy or DefencePhase.WorldFull or _ => "defence.banner.cancelled",
+            DefencePhase.Cooldown or DefencePhase.Busy or DefencePhase.WorldFull or
+            DefencePhase.HornOwed or DefencePhase.BagLocked or _ => "defence.banner.cancelled",
     };
 }

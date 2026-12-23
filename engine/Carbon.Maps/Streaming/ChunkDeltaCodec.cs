@@ -339,14 +339,14 @@ internal static class ChunkDeltaCodec
             }
         }
 
-        keys = [.. delta.RawMarks.Keys];
-        Array.Sort(keys);
-        BinaryPrimitives.WriteUInt16LittleEndian(span[o..], (ushort)keys.Length);
+        (int Index, ulong OwnerId)[] markKeys = [.. delta.RawMarks.Keys];
+        Array.Sort(markKeys);
+        BinaryPrimitives.WriteUInt16LittleEndian(span[o..], (ushort)markKeys.Length);
         o += 2;
-        foreach (int key in keys)
+        foreach ((int Index, ulong OwnerId) markKey in markKeys)
         {
-            DefenceMark mark = delta.RawMarks[key];
-            BinaryPrimitives.WriteUInt16LittleEndian(span[o..], (ushort)key);
+            DefenceMark mark = delta.RawMarks[markKey];
+            BinaryPrimitives.WriteUInt16LittleEndian(span[o..], (ushort)markKey.Index);
             BinaryPrimitives.WriteUInt64LittleEndian(span[(o + 2)..], mark.OwnerId);
             _ = mark.CharacterId.TryWriteBytes(span[(o + 10)..]);
             span[o + 26] = (byte)((mark.IsActive ? 1 : 0) | (mark.IsHornOwed ? 2 : 0));
@@ -426,8 +426,9 @@ internal static class ChunkDeltaCodec
         {
             int key = ReadIndex(data[o..]);
             uint left = BinaryPrimitives.ReadUInt32LittleEndian(data[(o + 27)..]);
-            delta.RawMarks[key] = new DefenceMark(
-                BinaryPrimitives.ReadUInt64LittleEndian(data[(o + 2)..]),
+            ulong owner = BinaryPrimitives.ReadUInt64LittleEndian(data[(o + 2)..]);
+            delta.RawMarks[(key, owner)] = new DefenceMark(
+                owner,
                 new Guid(data.Slice(o + 10, 16)),
                 (data[o + 26] & 1) != 0,
                 (data[o + 26] & 2) != 0,

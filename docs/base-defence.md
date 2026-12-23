@@ -13,13 +13,15 @@ The horn is spent only when the battle starts. A refusal keeps it and says why:
 | Refusal | Cause |
 | :--- | :--- |
 | No post | No standing guard post within reach |
-| No rights | The post belongs to another player who has not made the caller a guest, or to a hostile faction |
+| No rights | The caller does not own the post (guests may defend, not start), or it belongs to a faction |
+| Bag locked | The caller is in a trade or a duel, or a guild vault save holds their bag |
+| Horn owed | The post's tile still owes a war horn from a cancelled battle |
 | Forbidden | Not the overworld, or near a village (Skyhaven and caverns are other worlds) |
-| Cooldown | The owner's plot fought less than `cooldownSeconds` ago |
-| Busy | A battle already runs on an overlapping plot |
+| Cooldown | An overlapping plot of the owner or a linked owner fought less than `cooldownSeconds` ago |
+| Busy | A battle already runs on an overlapping plot of the owner or a linked owner |
 | World full | `maxBattles` battles already run in the world |
 
-The cooldown belongs to the owner and every post of theirs whose plot overlaps, so a second post does not reset it. It counts the time the world is running.
+Two owners are **linked** when each has made the other a building guest. The cooldown belongs to the owner and covers every overlapping post of theirs or of a linked owner, so a second post does not reset it; another player's plot never blocks. It counts the time the world is running.
 
 ## The battle
 
@@ -29,7 +31,7 @@ The cooldown belongs to the owner and every post of theirs whose plot overlaps, 
 - They break walls and doors of the plot in their way, and the post. They never break chests, or anything that is not part of the plot.
 - They drop nothing and count for no bounty or experience.
 
-**The plot** is the structures within `plotRadiusTiles` of the post that belong to the post's owner or the owner's guests.
+**The plot** is the structures within `plotRadiusTiles` of the post that belong to the post's owner or a linked owner. Making somebody a guest, or being made one, never puts a house under attack by itself.
 
 **Won:** the post stands when the fifth wave is over (cleared, or 90 s). **Lost:** the post falls, or no entitled player stays within `presenceRadiusTiles` for `presenceGraceSeconds`.
 
@@ -44,7 +46,7 @@ The top of the screen shows the wave, the monsters left, the post's durability a
 
 ## Restarts
 
-A server restart cancels a running battle. Broken structures are rebuilt when the world loads, the horn is returned to the player who blew it once they are online with a free bag slot, and no cooldown starts. Broken structures, the owed horn and the cooldown are saved with the chunk changes (`ChunkDelta`), so a world save in the middle of a battle does not keep the damage.
+A server restart cancels a running battle. Broken structures are rebuilt when the world loads, the horn is returned to the player who blew it once they are online with a free bag slot and no trade, duel or vault save holding the bag, and no cooldown starts. Broken structures, the owed horn and the cooldown are saved with the chunk changes (`ChunkDelta`), so a world save in the middle of a battle does not keep the damage.
 
 ## Tuning
 

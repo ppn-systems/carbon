@@ -326,6 +326,149 @@ public sealed class DefenceWorldTests
     }
 
     [Fact]
+    public async Task Neighbour_WhoNeverGrantedTheOwner_KeepsWallAndTrap()
+    {
+        using DefenceWorldFixture f = await CreateAsync().ConfigureAwait(true);
+        Guid owner = await f.EnterWithPostAsync().ConfigureAwait(true);
+        Vector2 far = f.World.DefaultSpawnWorldPosition - new Vector2(36f * TileSize, 0f);
+        Guid neighbour = await f.EnterAsync(962UL, far, horns: 0).ConfigureAwait(true);
+        f.Grant(owner, neighbour); // One way only: the neighbour never granted the owner.
+        (int wallX, int wallY) = (f.Post.X, f.Post.Y + 6);
+        (int trapX, int trapY) = (f.Post.X, f.Post.Y - 6);
+        (int ownX, int ownY) = (f.Post.X - 6, f.Post.Y);
+        f.Place(neighbour, wallX, wallY, StructureKind.WoodWall);
+        f.Place(neighbour, trapX, trapY, StructureKind.SpikeTrap);
+        f.Place(owner, ownX, ownY, StructureKind.WoodWall);
+        float wallBefore = f.Structure(wallX, wallY).CurrentDurability;
+        float trapBefore = f.Structure(trapX, trapY).CurrentDurability;
+        float ownBefore = f.Structure(ownX, ownY).CurrentDurability;
+        f.Blow();
+
+        f.HoldMonstersAt(wallX, wallY + 1, 3);
+        f.HoldMonstersAt(trapX, trapY, 3);
+        f.HoldMonstersAt(ownX - 1, ownY, 3);
+
+        (!f.World.Chunks.Buildings.TryGetStructure(ownX, ownY, out StructureTile struck) || struck.CurrentDurability < ownBefore)
+            .Should().BeTrue("the monsters do strike the plot");
+        f.Structure(wallX, wallY).CurrentDurability.Should().Be(wallBefore);
+        f.Structure(trapX, trapY).CurrentDurability.Should().Be(trapBefore);
+        f.Break(wallX, wallY);
+        f.World.PlaceOwnedStructure(neighbour, wallX, wallY, StructureKind.WoodWall, StructureRotation.North)
+            .Should().Be(Carbon.Maps.Building.Placement.BuildOutcomeCode.Ok, "the neighbour's tile is not locked");
+    }
+
+    [Fact]
+    public async Task Horn_ByAGuest_IsRefused()
+    {
+        using DefenceWorldFixture f = await CreateAsync().ConfigureAwait(true);
+        Guid owner = await f.EnterWithPostAsync().ConfigureAwait(true);
+        Guid guest = await f.EnterAsync(962UL).ConfigureAwait(true);
+        f.Grant(owner, guest);
+        f.Grant(guest, owner);
+
+        f.Blow(962UL);
+
+        f.Statuses(DefencePhase.NoRights, 962UL).Should().ContainSingle();
+        f.World.DefenceBattles.Should().BeEmpty();
+        f.Count(f.Horn, 962UL).Should().Be(3);
+    }
+
+    [Fact]
+    public async Task Horn_OnAPostThatStillOwesAHorn_IsRefused_AndTheHornComesBackOnce()
+    {
+        using DefenceWorldFixture f = await CreateAsync().ConfigureAwait(true);
+        _ = await f.EnterWithPostAsync(horns: 1).ConfigureAwait(true);
+        f.Blow();
+        await f.RestartAsync().ConfigureAwait(true);
+
+        // The blower is offline and another player's post now stands on the tile.
+        f.Break(f.Post.X, f.Post.Y);
+        Guid stranger = await f.EnterAsync(962UL).ConfigureAwait(true);
+        f.Place(stranger, f.Post.X, f.Post.Y, StructureKind.GuardPost);
+        f.Blow(962UL);
+        f.Step(2 * TickRate);
+
+        f.Statuses(DefencePhase.HornOwed, 962UL).Should().ContainSingle();
+        f.World.DefenceBattles.Should().BeEmpty();
+        f.Count(f.Horn, 962UL).Should().Be(3);
+
+        f.Reenter(Conn, new InventoryContainer(PlayerInventoryLayout.TotalCapacity));
+        f.Step(3 * TickRate);
+        f.Count(f.Horn).Should().Be(1);
+        f.Count(f.Horn, 962UL).Should().Be(3);
+    }
+
+    [Fact]
+    public async Task LinkedOwners_ShareOnePlot_AndAStrangerNeverBlocks()
+    {
+        using DefenceWorldFixture f = await CreateAsync().ConfigureAwait(true);
+        Guid owner = await f.EnterWithPostAsync().ConfigureAwait(true);
+        Guid friend = await f.EnterAsync(962UL, f.At(f.Post.X, f.Post.Y + 2)).ConfigureAwait(true);
+        Guid stranger = await f.EnterAsync(963UL, f.At(f.Post.X, f.Post.Y - 2)).ConfigureAwait(true);
+        f.Grant(owner, friend);
+        f.Grant(friend, owner);
+        f.Place(friend, f.Post.X, f.Post.Y + 3, StructureKind.GuardPost);
+        f.Place(stranger, f.Post.X, f.Post.Y - 3, StructureKind.GuardPost);
+        f.Blow();
+
+        f.Blow(962UL);
+        f.Statuses(DefencePhase.Busy, 962UL).Should().ContainSingle("a linked owner's plot is the same plot");
+        f.Blow(963UL);
+        f.World.DefenceBattles.Should().HaveCount(2, "a stranger's overlapping plot never blocks");
+
+        f.Win();
+        f.Blow(962UL);
+        f.Statuses(DefencePhase.Cooldown, 962UL).Should().ContainSingle();
+    }
+
+    [Fact]
+    public async Task AnotherOwnersBattleOnTheSameTile_KeepsTheEarlierCooldown()
+    {
+        using DefenceWorldFixture f = await CreateAsync().ConfigureAwait(true);
+        Guid owner = await f.EnterWithPostAsync().ConfigureAwait(true);
+        f.Blow();
+        f.Win();
+        f.Break(f.Post.X, f.Post.Y);
+        Guid stranger = await f.EnterAsync(962UL).ConfigureAwait(true);
+        f.Place(stranger, f.Post.X, f.Post.Y, StructureKind.GuardPost);
+        f.Blow(962UL);
+        f.World.DefenceBattles.Should().ContainSingle();
+        f.Win(962UL);
+        f.Break(f.Post.X, f.Post.Y);
+        f.Place(owner, f.Post.X, f.Post.Y, StructureKind.GuardPost);
+
+        f.Blow();
+
+        f.World.DefenceBattles.Should().BeEmpty();
+        f.Statuses(DefencePhase.Cooldown).Should().ContainSingle();
+    }
+
+    [Fact]
+    public async Task HeldBag_NeitherSpendsNorReceivesAHorn()
+    {
+        using DefenceWorldFixture f = await CreateAsync().ConfigureAwait(true);
+        Guid owner = await f.EnterWithPostAsync(horns: 1).ConfigureAwait(true);
+        f.World.HoldSaves(owner, hold: true);
+        f.Blow();
+
+        f.Statuses(DefencePhase.BagLocked).Should().ContainSingle();
+        f.World.DefenceBattles.Should().BeEmpty();
+        f.Count(f.Horn).Should().Be(1);
+
+        f.World.HoldSaves(owner, hold: false);
+        f.Blow();
+        await f.RestartAsync().ConfigureAwait(true);
+        f.Reenter(Conn, new InventoryContainer(PlayerInventoryLayout.TotalCapacity));
+        f.World.HoldSaves(owner, hold: true);
+        f.Step(2 * TickRate);
+        f.Count(f.Horn).Should().Be(0, "nothing moves into a held bag");
+
+        f.World.HoldSaves(owner, hold: false);
+        f.Step(2 * TickRate);
+        f.Count(f.Horn).Should().Be(1);
+    }
+
+    [Fact]
     public async Task RunningBattle_TicksWithoutAllocatingInSteadyState()
     {
         using DefenceWorldFixture f = await CreateAsync(sink: new NullOutboundSink()).ConfigureAwait(true);

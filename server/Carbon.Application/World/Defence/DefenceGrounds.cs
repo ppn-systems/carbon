@@ -31,7 +31,7 @@ internal sealed class DefenceGrounds(ChunkWorld2D chunkWorld, BuildPermissionTab
 
     /// <summary>
     /// Gets the battle whose plot the structure on a tile belongs to: within the plot radius of the post, and owned by
-    /// the plot's owner or one of their guests.
+    /// the plot's owner or a linked owner.
     /// </summary>
     public DefenceBattle? PlotAt(int tileX, int tileY)
     {
@@ -44,7 +44,7 @@ internal sealed class DefenceGrounds(ChunkWorld2D chunkWorld, BuildPermissionTab
         foreach (DefenceBattle battle in this.Battles)
         {
             if (Math.Abs(tileX - battle.PostX) <= radius && Math.Abs(tileY - battle.PostY) <= radius &&
-                permissions.CanModify(record.OwnerId, battle.OwnerId))
+                this.AreLinked(record.OwnerId, battle.OwnerId))
             {
                 return battle;
             }
@@ -52,6 +52,13 @@ internal sealed class DefenceGrounds(ChunkWorld2D chunkWorld, BuildPermissionTab
 
         return null;
     }
+
+    /// <summary>
+    /// Gets whether two owners share plots: the same owner, or each has granted the other. A grant alone is one-sided
+    /// and needs no consent, so it must not put anybody's house under attack.
+    /// </summary>
+    public bool AreLinked(ulong first, ulong second) =>
+        first == second || (permissions.CanModify(first, second) && permissions.CanModify(second, first));
 
     /// <summary>Gets or sets the plot radius in tiles.</summary>
     public int RadiusTiles { get; set; } = DefenceRules.Default.PlotRadiusTiles;
