@@ -3,6 +3,7 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
+using Carbon.Contracts.Social;
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Hud.Bounties;
@@ -119,6 +120,7 @@ public sealed partial class HudInput
             HudModalKind.Social => ((int)_state.Social.ActiveTab << 1) | (_state.Social.HasConfirmDialog ? 1 : 0),
             HudModalKind.Forge => _forgeModal.EnchantMode ? 1 : 0,
             HudModalKind.LuckyWheel => _modalDispatch.LuckyWheelModal.IsShowcaseOpen ? 1 : 0,
+            HudModalKind.GuildVault => _state.GuildVaultView.ShowLog ? 1 : 0,
             HudModalKind.None or HudModalKind.Trade or HudModalKind.Repair or HudModalKind.WorldMap or HudModalKind.Furnace or
             HudModalKind.Chest or HudModalKind.BountyBoard or HudModalKind.SkillMaster or HudModalKind.PlayerTrade or _ => 0,
         };
@@ -227,6 +229,9 @@ public sealed partial class HudInput
                     break;
                 }
 
+            case HudModalKind.GuildVault:
+                this.CollectGuildVault(width, height);
+                break;
             case HudModalKind.PlayerTrade:
                 this.CollectPlayerTrade(width, height);
                 break;
@@ -523,6 +528,32 @@ public sealed partial class HudInput
         this.Add(PlayerTradeLayout.ButtonRect(ox, oy, PlayerTradeTarget.Confirm));
         this.Add(PlayerTradeLayout.ButtonRect(ox, oy, PlayerTradeTarget.Cancel));
         this.Add(PlayerTradeLayout.CloseRect(ox, oy));
+    }
+
+    private void CollectGuildVault(int width, int height)
+    {
+        (float ox, float oy) = GuildVaultLayout.Origin(width, height);
+        for (int i = 0; i < GuildVaultLayout.DonateButtons; i++)
+        {
+            this.Add(GuildVaultLayout.DonateRect(ox, oy, i));
+        }
+
+        this.Add(GuildVaultLayout.TabRect(ox, oy, 0));
+        this.Add(GuildVaultLayout.TabRect(ox, oy, 1));
+        if (!_state.GuildVaultView.ShowLog)
+        {
+            for (int i = 0; i < SocialLimits.MaxGuildVaultSlots; i++)
+            {
+                this.Add(GuildVaultLayout.VaultRect(ox, oy, i));
+            }
+
+            for (int i = 0; i < PlayerInventoryLayout.BagLimit; i++)
+            {
+                this.Add(GuildVaultLayout.BagRect(ox, oy, i));
+            }
+        }
+
+        this.Add(GuildVaultLayout.CloseRect(ox, oy));
     }
 
     private void CollectCodex(int width, int height)

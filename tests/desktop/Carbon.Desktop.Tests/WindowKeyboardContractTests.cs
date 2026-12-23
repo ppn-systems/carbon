@@ -13,6 +13,7 @@ using Carbon.Desktop.Hud.Social;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Configuration.Synced;
 using Carbon.Desktop.Abstractions.Hud;
+using Carbon.Desktop.Abstractions.Social;
 using Carbon.Desktop.Abstractions.World.PlayerTrade;
 using Carbon.Desktop.Abstractions.World.Smelting;
 using Carbon.Desktop.Abstractions.World.Storage;
@@ -57,6 +58,7 @@ public sealed class WindowKeyboardContractTests : IDisposable
         [HudModalKind.LuckyWheel] = null,
         [HudModalKind.PlayerTrade] = null,
         [HudModalKind.Social] = "social",
+        [HudModalKind.GuildVault] = null,
     };
 
     private readonly SubstituteWorldSession _fake = new();
@@ -276,6 +278,9 @@ public sealed class WindowKeyboardContractTests : IDisposable
                 break;
             case HudModalKind.LuckyWheel:
                 _state.ShowLuckyWheelModal = true;
+                break;
+            case HudModalKind.GuildVault:
+                _state.GuildVault = new GuildVaultContents(1, 54, 0L, 0L, 100L, 1, new ItemSlot[54], []);
                 break;
             case HudModalKind.PlayerTrade:
                 _state.PlayerTrade = new PlayerTradeView(1u, PlayerTradePhase.Open, 2UL, "Partner", 0u, DateTimeOffset.UnixEpoch, false, false, false, false, 0L, 0L, [], []);
