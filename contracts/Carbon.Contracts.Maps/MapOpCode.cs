@@ -86,4 +86,7 @@ public static class MapOpCode
 
     /// <summary>Server warns that lightning is about to strike a spot (AoI push, ADR-091).</summary>
     public const ushort LightningWarning = 0x1136;
+
+    /// <summary>Server replicates the scheduled world boss and the receiver's contribution to it (ADR-102).</summary>
+    public const ushort WorldBossStatus = 0x1137;
 }

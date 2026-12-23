@@ -135,6 +135,16 @@ internal static class BalanceReportWriter
         }
 
         Line(md, $"");
+        Line(md, $"## World boss: one share vs 15 minutes of hunting (ADR-102 D6)");
+        Line(md, $"");
+        Line(md, $"| Stage | Mean gold | Mean material value | 15 min of hunting | Share / hunting |");
+        Line(md, $"| ---: | ---: | ---: | ---: | ---: |");
+        foreach (WorldBossRow w in data.WorldBoss)
+        {
+            Line(md, $"| {w.Stage} | {w.Gold:N0} | {w.ItemValue:N0} | {w.Hunting:N0} | {w.Ratio:0.00} |");
+        }
+
+        Line(md, $"");
         Line(md, $"## Gear tiers: sequential completion (no player level lock, ADR-080)");
         Line(md, $"");
         Line(md, $"| Tier | Ref stages | First piece stage | Kit complete stage | Hours at completion | Skipped slots | Weapon +{p.ForgeTarget} stage | Weapon fully enchanted stage |");

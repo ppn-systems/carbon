@@ -1,0 +1,12 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using Carbon.Abstractions.World.Snapshots;
+
+namespace Carbon.Abstractions.World.Sinks;
+
+/// <summary>World boss packets (ADR-102).</summary>
+public interface IWorldBossOutboundSink
+{
+    /// <summary>Sends a player its view of the world boss turn.</summary>
+    void SendWorldBossStatus(ulong connectionId, in WorldBossStatusSnapshot status);
+}

@@ -66,6 +66,8 @@ internal sealed class OutboundBatch
     /// <summary>Queued guild war statuses.</summary>
     public List<OutboundGuildWarStatus> GuildWarStatuses { get; } = new(8);
 
+    public List<OutboundWorldBossStatus> WorldBossStatuses { get; } = new(64);
+
     /// <summary>Queued trade invites.</summary>
     public List<OutboundPlayerTradeInvite> PlayerTradeInvites { get; } = new(4);
 
@@ -120,6 +122,7 @@ internal sealed class OutboundBatch
         this.ChestStatuses.Clear();
         this.DuelStatuses.Clear();
         this.GuildWarStatuses.Clear();
+        this.WorldBossStatuses.Clear();
         this.PlayerTradeInvites.Clear();
         this.PlayerTradeStatuses.Clear();
         this.DurabilityAlerts.Clear();

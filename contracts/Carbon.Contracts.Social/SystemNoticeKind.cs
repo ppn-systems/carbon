@@ -181,4 +181,13 @@ public enum SystemNoticeKind : byte
 
     /// <summary>A rough gem was cut into a gem (ADR-099). Args: the gem item id.</summary>
     GemCut = 76,
+
+    /// <summary>A world boss will appear (ADR-102). Args: monster id, tile X, tile Y, minutes until then.</summary>
+    WorldBossAnnounced = 85,
+
+    /// <summary>The world boss was defeated. Args: monster id.</summary>
+    WorldBossDefeated = 86,
+
+    /// <summary>The world boss left unbeaten. Args: monster id.</summary>
+    WorldBossEscaped = 87,
 }

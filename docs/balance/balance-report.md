@@ -106,6 +106,14 @@ Rewards add up to the milestone, each paid once a week. Items count at vendor se
 | 55–74 | 765 | 29 | 879 | 0.90 |
 | 75–155 | 999 | 29 | 1,662 | 0.62 |
 
+## World boss: one share vs 15 minutes of hunting (ADR-102 D6)
+
+| Stage | Mean gold | Mean material value | 15 min of hunting | Share / hunting |
+| ---: | ---: | ---: | ---: | ---: |
+| 10 | 83 | 62 | 145 | 1.00 |
+| 40 | 213 | 143 | 356 | 1.00 |
+| 100 | 483 | 314 | 797 | 1.00 |
+
 ## Gear tiers: sequential completion (no player level lock, ADR-080)
 
 | Tier | Ref stages | First piece stage | Kit complete stage | Hours at completion | Skipped slots | Weapon +10 stage | Weapon fully enchanted stage |

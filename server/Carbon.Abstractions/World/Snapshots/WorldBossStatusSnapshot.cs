@@ -1,0 +1,20 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using Carbon.Contracts.Maps;
+
+namespace Carbon.Abstractions.World.Snapshots;
+
+/// <summary>The fields of a <c>WorldBossStatus</c> packet.</summary>
+public readonly record struct WorldBossStatusSnapshot(
+    WorldBossPhase Phase,
+    ushort Species,
+    float X,
+    float Y,
+    uint TimeLeftMs,
+    ushort HealthPermille,
+    ushort DamagePermille,
+    ushort Hits,
+    ushort NearSeconds,
+    bool Qualified,
+    long Gold,
+    ushort Items);

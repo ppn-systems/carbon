@@ -136,6 +136,35 @@ public sealed class MapOpCodeCoverageTests
     }
 
     [Fact]
+    public void WorldBossStatus_RoundTrip_PreservesFields()
+    {
+        using WorldBossStatus original = new()
+        {
+            Phase = WorldBossPhase.Active,
+            Species = 140,
+            X = -96.5f,
+            Y = 4096.25f,
+            TimeLeftMs = 1_200_000U,
+            HealthPermille = 999,
+            DamagePermille = 12,
+            Hits = 34,
+            NearSeconds = 56,
+            Qualified = true,
+            Gold = long.MaxValue - 1,
+            Items = 7,
+        };
+
+        using WorldBossStatus copy = WorldBossStatus.Deserialize(original.Serialize());
+
+        Assert.Equal(
+            (original.Phase, original.Species, original.X, original.Y, original.TimeLeftMs, original.HealthPermille),
+            (copy.Phase, copy.Species, copy.X, copy.Y, copy.TimeLeftMs, copy.HealthPermille));
+        Assert.Equal(
+            (original.DamagePermille, original.Hits, original.NearSeconds, original.Qualified, original.Gold, original.Items),
+            (copy.DamagePermille, copy.Hits, copy.NearSeconds, copy.Qualified, copy.Gold, copy.Items));
+    }
+
+    [Fact]
     public void MapStructurePlace_RoundTrip_PreservesFields()
     {
         using MapStructurePlace original = new() { TileX = -100, TileY = 250, StructureType = 3 };

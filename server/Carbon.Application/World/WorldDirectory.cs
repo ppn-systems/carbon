@@ -164,6 +164,7 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldZoneTran
         for (int i = 0; i < _worldList.Count; i++)
         {
             _worldList[i].SetHomeRecallCallback(_fastTravelRouter.ExecuteHomeRecallAsync);
+            _worldList[i].WorldBossNotices = this.NotifyEveryWorld;
         }
         string[] ids = new string[_worldList.Count];
         for (int i = 0; i < _worldList.Count; i++)

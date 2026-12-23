@@ -58,6 +58,8 @@ internal static class BalanceAnalysis
         IReadOnlyList<TowerRow> tower = TowerRewardModel.Measure(content, simulator.Combat, search, ladder, run);
         List<Violation> violations = [];
         TowerRewardModel.Check(tower, violations);
+        IReadOnlyList<WorldBossRow> worldBoss = WorldBossRewardModel.Measure(content.Economy);
+        WorldBossRewardModel.Check(worldBoss, violations);
         CheckGearTiming(run, violations);
         CheckRealms(realms, violations);
         CheckInflation(content.Economy.Config, run, violations);
@@ -70,6 +72,7 @@ internal static class BalanceAnalysis
         return new BalanceReportData(run, realms, upgrades, builds, ladderRows, combat, outliers, materials, violations, tower)
         {
             Defence = DefenceRewardModel.Measure(content.Economy, run),
+            WorldBoss = worldBoss,
         };
     }
 
@@ -499,6 +502,9 @@ internal sealed record BalanceReportData(
 {
     /// <summary>Gets the reward of a won base defence battle against 20 minutes of hunting (ADR-096 D6).</summary>
     public IReadOnlyList<DefenceRewardRow> Defence { get; init; } = [];
+
+    /// <summary>Gets a world boss share against 15 minutes of hunting (ADR-102 D6).</summary>
+    public IReadOnlyList<WorldBossRow> WorldBoss { get; init; } = [];
 
     /// <summary>Gets the critical violations.</summary>
     public IEnumerable<Violation> Critical => this.Violations.Where(v => v.Severity == Severity.Critical);

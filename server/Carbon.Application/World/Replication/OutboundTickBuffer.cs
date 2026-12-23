@@ -124,6 +124,13 @@ internal sealed class OutboundTickBuffer
             sink.SendTowerStatus(connectionId, in status);
         }
 
+        for (int i = 0; i < batch.WorldBossStatuses.Count; i++)
+        {
+            OutboundWorldBossStatus boss = batch.WorldBossStatuses[i];
+            WorldBossStatusSnapshot snapshot = boss.Status;
+            sink.SendWorldBossStatus(boss.ConnectionId, in snapshot);
+        }
+
         for (int i = 0; i < batch.LightningWarnings.Count; i++)
         {
             OutboundLightningWarning warning = batch.LightningWarnings[i];

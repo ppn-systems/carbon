@@ -1,0 +1,311 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using System.Diagnostics;
+using System.Linq;
+using System.Numerics;
+using Carbon.AI.Threat;
+using Carbon.Contracts.Maps;
+using Carbon.Contracts.Maps.S2C;
+using Carbon.Contracts.Social;
+using Carbon.Items.Catalog;
+using Carbon.Maps.Building;
+using Carbon.Maps.Building.Structures;
+using Carbon.Simulation.ECS.Components;
+using FluentAssertions;
+using Xunit;
+using Xunit.Abstractions;
+using NSubstitute;
+
+namespace Carbon.Host.Tests;
+
+/// <summary>The scheduled world boss through a real world (ADR-102).</summary>
+[Collection(PacketRegistryTestGroup.Name)]
+public sealed class WorldBossWorldTests(ITestOutputHelper output)
+{
+    [Fact]
+    public void Schedule_AnnouncesTenMinutesAheadThenRaisesTheBossFarFromEveryone()
+    {
+        WorldBossFixture f = new();
+
+        f.Step();
+        f.World.WorldBossPhase.Should().Be(WorldBossPhase.None, "eleven minutes ahead is too early");
+        f.Sink.WorldBossStatuses.Should().BeEmpty("nothing about the spot leaves before the announcement");
+
+        f.At(-600);
+
+        f.World.WorldBossPhase.Should().Be(WorldBossPhase.Announced);
+        f.LastStatus().Phase.Should().Be(WorldBossPhase.Announced);
+        f.LastStatus().TimeLeftMs.Should().Be(600_000U);
+        new Vector2(f.LastStatus().X, f.LastStatus().Y).Should().Be(f.World.WorldBossSpot);
+        (Vector2.Distance(f.World.WorldBossSpot, f.World.DefaultSpawnWorldPosition) / 32f).Should().BeInRange(80f, 400f);
+        f.Notices.Received(1).Notify(1UL, SystemNoticeKind.WorldBossAnnounced, AnyArgs());
+
+        f.At(0);
+        f.Step(20 * 60 * 30 / 4);
+
+        f.World.WorldBossPhase.Should().Be(WorldBossPhase.Active, "a boss nobody is near stays in the world");
+        f.World.Simulation.Entities.IsAlive(f.World.WorldBossEntity).Should().BeTrue();
+        f.World.WorldBossLevel.Should().Be(10, "the median stage is raised to the minimum");
+        f.BossMaxHealth.Should().BeApproximately(f.World.WorldBossLairHealth * 3f, 1f);
+    }
+
+    [Fact]
+    public void Restart_KeepsTheTurnsChoiceWhileAnnouncedAndDropsARunningFight()
+    {
+        WorldBossFixture first = new();
+        first.At(-600);
+        WorldBossFixture announced = new(now: DateTimeOffset.UnixEpoch.AddSeconds((1000L * WorldBossFixture.Period) - 300));
+        announced.Step();
+
+        announced.World.WorldBossSpot.Should().Be(first.World.WorldBossSpot);
+        announced.World.WorldBossArchetype.Should().Be(first.World.WorldBossArchetype);
+
+        WorldBossFixture during = new(now: DateTimeOffset.UnixEpoch.AddSeconds((1000L * WorldBossFixture.Period) + 60));
+        during.Step();
+        during.World.WorldBossPhase.Should().Be(WorldBossPhase.None, "a running turn is cancelled");
+        during.At(-600, turn: 1001);
+        during.World.WorldBossPhase.Should().Be(WorldBossPhase.Announced, "the next turn comes on time");
+    }
+
+    [Fact]
+    public void ClockSteps_PastAFightSkipsIt_AndBackwardsNeverRunsItTwice()
+    {
+        WorldBossFixture f = new();
+        f.At(-600);
+        f.At(1300);
+        f.World.WorldBossPhase.Should().Be(WorldBossPhase.None);
+        f.World.WorldBossEntity.IsValid.Should().BeFalse();
+
+        f.At(-600);
+        f.World.WorldBossPhase.Should().Be(WorldBossPhase.None, "turn 1000 was already handled");
+        f.At(-600, turn: 1001);
+        f.World.WorldBossPhase.Should().Be(WorldBossPhase.Announced);
+    }
+
+    [Fact]
+    public void Turn_WithoutAValidSpot_IsSkipped()
+    {
+        WorldBossFixture f = new(tune: j => j["structureClearanceTiles"] = 100_000);
+        f.World.Chunks.Buildings.PlaceStructure(0, 0, BuildingGrid.CreateBlueprint(StructureKind.WoodFloor));
+
+        f.At(-600);
+        f.At(0);
+
+        f.World.WorldBossPhase.Should().Be(WorldBossPhase.None);
+        f.World.WorldBossEntity.IsValid.Should().BeFalse();
+        f.Sink.WorldBossStatuses.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void Health_GrowsWithEachNewcomer_KeepsTheShareAndStopsAtThirty()
+    {
+        WorldBossFixture f = new(players: 32);
+        f.Raise();
+        float lair = f.World.WorldBossLairHealth;
+        f.World.LandBlowOnWorldBoss(1UL, lair * 1.5f);
+        f.Step(1);
+        f.BossHealth.Should().BeApproximately(lair * 1.5f, 1f);
+
+        f.World.LandBlowOnWorldBoss(2UL, 1f);
+        f.Step(1);
+
+        f.BossMaxHealth.Should().BeApproximately(lair * 4.8f, 1f);
+        (f.BossHealth / f.BossMaxHealth).Should().BeApproximately(0.5f, 0.001f);
+
+        for (ulong c = 3; c <= 32; c++)
+        {
+            f.World.LandBlowOnWorldBoss(c, 1f);
+        }
+
+        f.Step(1);
+        f.BossMaxHealth.Should().BeApproximately(lair * 3f * (1f + (0.6f * 29f)), 16f);
+    }
+
+    [Fact]
+    public void Reward_GoesToDamageOrToBlowsWithTimeNear_AndNotToAlmost()
+    {
+        WorldBossFixture f = new(players: 5);
+        f.Raise();
+        for (ulong c = 3; c <= 5; c++)
+        {
+            f.Move(c, f.BossPosition + new Vector2(64f, 0f));
+        }
+
+        // 3 and 4 stand near for a minute; 5 leaves before the minute is up.
+        f.Step(50 * 30);
+        f.Move(5UL, f.World.DefaultSpawnWorldPosition);
+        f.Step(11 * 30);
+        for (int i = 0; i < 10; i++)
+        {
+            f.World.LandBlowOnWorldBoss(3UL, 1f);
+            f.World.LandBlowOnWorldBoss(5UL, 1f);
+            if (i < 9)
+            {
+                f.World.LandBlowOnWorldBoss(4UL, 1f);
+            }
+        }
+
+        f.Step(1);
+        float max = f.BossMaxHealth;
+        f.World.LandBlowOnWorldBoss(2UL, max * 0.009f);
+        f.World.LandBlowOnWorldBoss(1UL, max);
+        f.Step();
+
+        f.World.WorldBossPhase.Should().Be(WorldBossPhase.Defeated);
+        Paid(f, 1UL).Should().BeTrue("1 % of maximum health qualifies");
+        Paid(f, 2UL).Should().BeFalse("0.9 % is not enough");
+        Paid(f, 3UL).Should().BeTrue("10 blows and 60 s near qualify");
+        Paid(f, 4UL).Should().BeFalse("9 blows are not enough");
+        Paid(f, 5UL).Should().BeFalse("less than 60 s near is not enough");
+        f.LastStatus(1UL).Gold.Should().Be(f.Player(1UL).Wallet.Gold);
+    }
+
+    [Fact]
+    public void Reward_IsPaidOncePerCharacter_ThroughDeathRelogAndAFullBag()
+    {
+        WorldBossFixture f = new(players: 2, bagItems: PlayerInventoryLayout.BagLimit);
+        f.Raise();
+        f.World.LandBlowOnWorldBoss(2UL, f.BossMaxHealth * 0.2f);
+        f.Step(1);
+        f.World.LeaveWorld(2UL).Should().BeTrue();
+        f.Player(1UL).IsGodMode = false;
+        f.World.LandBlowOnWorldBoss(1UL, f.BossMaxHealth);
+        HealthComponent hp = f.World.Simulation.Entities.GetHealth(f.Player(1UL).Entity);
+        f.World.Simulation.Entities.SetHealth(f.Player(1UL).Entity, new HealthComponent(0f, hp.Max));
+        f.Step();
+
+        long first = f.Player(1UL).Wallet.Gold;
+        first.Should().BePositive("a dead player is still paid");
+        f.World.GroundLootCount.Should().BePositive("the material that does not fit drops at the feet");
+
+        f.Enter(2UL);
+        f.Step(5 * 30);
+
+        long second = f.Player(2UL).Wallet.Gold;
+        second.Should().BePositive("back within five minutes");
+        f.Player(1UL).Wallet.Gold.Should().Be(first);
+        int stacks = f.World.GroundLootCount;
+
+        f.World.LeaveWorld(2UL);
+        f.Enter(2UL);
+        f.Step(5 * 30);
+        f.World.GroundLootCount.Should().Be(stacks, "relogging does not pay again");
+        f.Sink.WalletSyncs.Count(s => s.ConnectionId == 2UL && s.Gold == second).Should().Be(1);
+    }
+
+    [Fact]
+    public void Reward_OfAnAbsentPlayer_ExpiresAfterFiveMinutes()
+    {
+        WorldBossFixture f = new(players: 2);
+        f.Raise();
+        f.World.LandBlowOnWorldBoss(2UL, f.BossMaxHealth * 0.2f);
+        f.Step(1);
+        f.World.LeaveWorld(2UL);
+        f.World.LandBlowOnWorldBoss(1UL, f.BossMaxHealth);
+        f.Step();
+
+        f.Clock.Now = f.Clock.Now.AddSeconds(301);
+        f.Step();
+        f.Enter(2UL);
+        f.Step(2 * 30);
+
+        f.Player(2UL).Wallet.Gold.Should().Be(0L);
+    }
+
+    [Fact]
+    public void TimeOut_SendsTheBossAwayAndPaysNothing()
+    {
+        WorldBossFixture f = new(tune: j => j["durationSeconds"] = 3);
+        f.Raise();
+        f.World.LandBlowOnWorldBoss(1UL, f.BossMaxHealth * 0.5f);
+        Carbon.Simulation.ECS.Entity boss = f.World.WorldBossEntity;
+
+        f.Step(4 * 30);
+
+        f.World.WorldBossPhase.Should().Be(WorldBossPhase.Escaped);
+        f.World.Simulation.Entities.IsAlive(boss).Should().BeFalse();
+        f.Player(1UL).Wallet.Gold.Should().Be(0L);
+        f.World.GroundLootCount.Should().Be(0);
+        f.Notices.Received(1).Notify(1UL, SystemNoticeKind.WorldBossEscaped, AnyArgs());
+    }
+
+    [Fact]
+    public void Boss_LeavesStructuresAlone_AndIsPulledBackPastItsLeash()
+    {
+        WorldBossFixture f = new();
+        f.Raise();
+        int tx = (int)MathF.Floor(f.BossPosition.X / 32f);
+        int ty = (int)MathF.Floor(f.BossPosition.Y / 32f);
+        for (int dy = -2; dy <= 2; dy++)
+        {
+            for (int dx = -2; dx <= 2; dx++)
+            {
+                if (Math.Max(Math.Abs(dx), Math.Abs(dy)) is 1)
+                {
+                    f.World.Chunks.Buildings.PlaceStructure(tx + dx, ty + dy, BuildingGrid.CreateBlueprint(StructureKind.WoodWall));
+                }
+            }
+        }
+
+        f.Move(1UL, new Vector2((tx + 4.5f) * 32f, (ty + 0.5f) * 32f));
+        f.World.LandBlowOnWorldBoss(1UL, 1f);
+        ThreatTable threat = f.World.Simulation.Entities.GetAttachmentStore<ThreatTable>().GetOrAdd(f.World.WorldBossEntity, static () => new ThreatTable());
+        threat.AddThreat(f.Player(1UL).Entity, 1_000f);
+
+        f.Step(20 * 30);
+
+        f.Sink.StructureChanges.Should().BeEmpty("the event boss never strikes what players built");
+
+        f.World.LandBlowOnWorldBoss(1UL, 100f);
+        float health = f.BossHealth;
+        ref Transform2D transform = ref f.World.Simulation.Entities.GetTransform(f.World.WorldBossEntity);
+        transform.Position = f.World.WorldBossSpot + new Vector2(41f * 32f, 0f);
+        f.Step(1);
+
+        Vector2.Distance(f.BossPosition, f.World.WorldBossSpot).Should().BeLessThan(32f);
+        f.BossHealth.Should().Be(health, "being pulled back heals nothing");
+    }
+
+    [Fact]
+    public void Crowd_OfFiftyAroundTheBoss_AllocatesNothingAndSendsLittle()
+    {
+        WorldBossFixture f = new(players: 50);
+        f.Raise();
+        for (ulong c = 1; c <= 50; c++)
+        {
+            float angle = c * MathF.Tau / 50f;
+            f.Move(c, f.BossPosition + (new Vector2(MathF.Cos(angle), MathF.Sin(angle)) * 160f));
+            f.World.LandBlowOnWorldBoss(c, 5f);
+        }
+
+        f.Protect();
+        f.Step(60 * 30);
+        f.Sink.WorldBossStatuses.Capacity = 100_000;
+
+        const int Ticks = 300;
+        long bytes = 0L;
+        Stopwatch watch = Stopwatch.StartNew();
+        for (int i = 0; i < Ticks; i++)
+        {
+            // The recording sink keeps lists; only the world's own bytes are counted.
+            f.Sink.WorldBossStatuses.Clear();
+            long start = GC.GetAllocatedBytesForCurrentThread();
+            f.World.MeasureWorldBossTick();
+            bytes += GC.GetAllocatedBytesForCurrentThread() - start;
+            f.Step(1);
+        }
+
+        watch.Stop();
+        using WorldBossStatus packet = new() { Phase = WorldBossPhase.Active };
+        int perSecond = packet.Serialize().Length * 50;
+        output.WriteLine($"50 players: {watch.Elapsed.TotalMilliseconds / Ticks:F2} ms/tick, boss step {bytes / (double)Ticks:F1} B/tick, status {perSecond} B/s");
+        (bytes / (double)Ticks).Should().BeLessThanOrEqualTo(ServerTickAllocationTests.MaxBytesPerTick);
+        perSecond.Should().BeLessThan(5_000);
+        (watch.Elapsed.TotalMilliseconds / Ticks).Should().BeLessThan(1000d / 30d, "a tick has 33 ms");
+    }
+
+    private static bool Paid(WorldBossFixture f, ulong connection) => f.Player(connection).Wallet.Gold > 0L;
+
+    private static string[] AnyArgs() => Arg.Any<string[]>();
+}

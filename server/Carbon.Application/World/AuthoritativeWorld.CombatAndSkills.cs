@@ -41,7 +41,7 @@ public sealed partial class AuthoritativeWorld
     /// <summary>Grants per-hit damage experience from the monster's finite XP pool without double-awarding on kill.</summary>
     private void OnMonsterDamagedLocked(PlayerState attacker, ulong monsterNetworkId, float effectiveDamage, bool isKilled)
     {
-        if (this.IsTowerWorld)
+        if (this.IsTowerWorld || this.TryRecordWorldBossBlowLocked(attacker, monsterNetworkId, effectiveDamage))
         {
             return;
         }
@@ -74,6 +74,12 @@ public sealed partial class AuthoritativeWorld
     {
         // ADR-088 D2: a treasure guard pays nothing, so digging again cannot be farmed.
         if (this.TryTakeKilledGuardLocked(monsterNetworkId))
+        {
+            return;
+        }
+
+        // ADR-102: the event boss pays through its own path.
+        if (this.TryTakeKilledWorldBossLocked(monsterNetworkId))
         {
             return;
         }

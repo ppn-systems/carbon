@@ -23,4 +23,5 @@ namespace Carbon.Economy.Serialization;
 [JsonSerializable(typeof(FishingDocument))]
 [JsonSerializable(typeof(Carbon.Economy.Treasure.TreasureDocument))]
 [JsonSerializable(typeof(TowerDocument))]
+[JsonSerializable(typeof(Carbon.Economy.WorldBoss.WorldBossDocument))]
 public sealed partial class EconomyJsonContext : JsonSerializerContext;

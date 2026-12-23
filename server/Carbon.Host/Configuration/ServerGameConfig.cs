@@ -111,6 +111,12 @@ internal sealed record ServerGameConfig(
             }
 
             RequireKnownTowerMonsters(economy.Tower, monsters);
+            if (economy.WorldBoss is null)
+            {
+                throw new InvalidDataException("world_boss.json must be present and valid on the server (ADR-102).");
+            }
+
+            RequireKnownWorldBosses(economy.WorldBoss, monsters);
             RequireKnownProcMonsters(statusEffects, monsters);
             RequireKnownEnchantFamilies(economy.ItemRules.Enchantments, monsters);
             if (!statusEffects.TryGetByKey("bleeding", out _))
@@ -225,6 +231,18 @@ internal sealed record ServerGameConfig(
                 {
                     throw new InvalidDataException($"tower.json names unknown monster '{monster}'.");
                 }
+            }
+        }
+    }
+
+    /// <summary>Rejects a <c>world_boss.json</c> species that is no boss of <c>monsters.json</c>.</summary>
+    internal static void RequireKnownWorldBosses(Carbon.Economy.WorldBoss.WorldBossTable table, MonsterCatalog monsters)
+    {
+        foreach (Carbon.Economy.WorldBoss.WorldBossSpecies species in table.Settings.Species)
+        {
+            if (!monsters.TryGetIndex(species.Monster, out ushort index) || !monsters.GetDefinition(index).IsBoss)
+            {
+                throw new InvalidDataException($"world_boss.json names '{species.Monster}', which is not a boss.");
             }
         }
     }

@@ -85,4 +85,7 @@ public static class GameplayDomain
 
     /// <summary>Treasure site, circle offset, guards, reward and map drop rolls (ADR-088 D5).</summary>
     public const ulong Treasure = 0x5341455254_4B47UL; // "GKTREAS"
+
+    /// <summary>World boss species and spot per turn, and each character's reward (ADR-102).</summary>
+    public const ulong WorldBoss = 0x534F42574B47UL; // "GKWBOS"
 }
