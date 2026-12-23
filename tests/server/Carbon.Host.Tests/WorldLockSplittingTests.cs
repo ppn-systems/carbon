@@ -242,6 +242,8 @@ public sealed class WorldLockSplittingTests(ITestOutputHelper output)
 
         public void SendPlayerTradeInvite(ulong connectionId, in PlayerTradeInviteSnapshot invite) => this.ProbeWorldLockReleased();
 
+        public void SendDuelStatus(ulong connectionId, in DuelStatusSnapshot status) => this.ProbeWorldLockReleased();
+
         public void SendPlayerTradeStatus(ulong connectionId, in PlayerTradeStatusSnapshot status) => this.ProbeWorldLockReleased();
 
         public void SendChatMessage(ReadOnlySpan<ulong> recipientConnectionIds, ChatChannel channel, ulong senderId, string senderName, string text, ulong serverTick, bool isOutgoing) =>

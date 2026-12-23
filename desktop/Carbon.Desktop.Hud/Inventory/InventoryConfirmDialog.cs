@@ -10,7 +10,6 @@ using Carbon.Desktop.VectorArt;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;
-using Carbon.Graphics.Fonts.Layout;
 using Carbon.Graphics.Fonts.Rendering;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
@@ -63,20 +62,20 @@ internal sealed class InventoryConfirmDialog
         return GetDialogRect(in layout).Contains(mousePos) ? InventoryDialogButton.Body : InventoryDialogButton.None;
     }
 
-    public void DrawGeometry(GeometryBatch batch, IWorldInventoryView world, IVectorArtLibrary? art, in PlayerModalLayout layout, Vector2? mouse)
+    public void DrawGeometry(GeometryBatch batch, IWorldInventoryView world, IVectorArtLibrary? art, in PlayerModalLayout layout, Vector2? mouse, bool pointerDown)
     {
         float s = layout.Scale;
-        batch.FillRectangle(new RectangleF(layout.Ox, layout.Oy, layout.PanelW, layout.PanelH), new ColorRgba(4, 6, 12, 160));
+        batch.FillRectangle(new RectangleF(layout.Ox, layout.Oy, layout.PanelW, layout.PanelH), UiPalette.Scrim);
         RectangleF box = GetDialogRect(in layout);
-        ColorRgba frame = UiPalette.BorderActive;
-        batch.FillRectangle(box, UiPalette.WindowFill);
-        batch.FillRectangle(new RectangleF(box.X, box.Y, box.Width, MathF.Max(2f, MathF.Round(3f * s))), frame);
-        batch.DrawRectangle(box, frame, 2f);
+        UiWindowFrame.DrawDialog(batch, in box);
 
         RectangleF iconRect = GetDialogIconRect(in layout);
         ItemRarity rarity = ItemRarityColors.GetRarity(world.Items.Rules, this.State.Item.ItemId);
-        batch.FillRectangle(iconRect, UiPalette.SlotFill);
-        batch.DrawRectangle(iconRect, rarity == ItemRarity.Common ? UiPalette.BorderSubtle : ItemRarityColors.GetBorder(rarity), 1.5f);
+        batch.FillRectangle(iconRect, UiPalette.GlassCell);
+        if (rarity != ItemRarity.Common)
+        {
+            batch.FillRectangle(new RectangleF(iconRect.X, iconRect.Bottom - 3f, iconRect.Width, 3f), ItemRarityColors.GetBorder(rarity));
+        }
         if (art is not null && art.TryGetItem(this.State.Item.ItemId, out CompiledItemVectorArt? itemArt))
         {
             VectorRigRenderer.DrawItemIcon(batch, itemArt, new Vector2(iconRect.X + (iconRect.Width * 0.5f), iconRect.Y + (iconRect.Height * 0.5f)), MathF.Round(42f * s));
@@ -88,18 +87,20 @@ internal sealed class InventoryConfirmDialog
             float frac = this.State.Item.Quantity > 0 ? this.State.Quantity / (float)this.State.Item.Quantity : 0f;
             batch.FillRectangle(bar, new ColorRgba(8, 10, 14, 240));
             batch.FillRectangle(new RectangleF(bar.X, bar.Y, MathF.Max(2f, bar.Width * frac), bar.Height), UiPalette.XpFill);
-            DrawDialogButton(batch, GetButtonRect(in layout, InventoryDialogButton.Minus), mouse, UiPalette.CardFill, UiPalette.BorderOuter);
-            DrawDialogButton(batch, GetButtonRect(in layout, InventoryDialogButton.Plus), mouse, UiPalette.CardFill, UiPalette.BorderOuter);
+            DrawButton(batch, GetButtonRect(in layout, InventoryDialogButton.Minus), UiButtonKind.Secondary, mouse, pointerDown);
+            DrawButton(batch, GetButtonRect(in layout, InventoryDialogButton.Plus), UiButtonKind.Secondary, mouse, pointerDown);
         }
 
-        DrawDialogButton(
-            batch,
-            GetButtonRect(in layout, InventoryDialogButton.Confirm),
-            mouse,
-            UiPalette.ConfirmFill,
-            UiPalette.ConfirmBorder);
-        DrawDialogButton(batch, GetButtonRect(in layout, InventoryDialogButton.Cancel), mouse, UiPalette.CardFill, UiPalette.BorderOuter);
+        DrawButton(batch, GetButtonRect(in layout, InventoryDialogButton.Confirm), ConfirmKind(this.State.Kind), mouse, pointerDown);
+        DrawButton(batch, GetButtonRect(in layout, InventoryDialogButton.Cancel), UiButtonKind.Secondary, mouse, pointerDown);
     }
+
+    /// <summary>Dropping or destroying is destructive; splitting a stack is not.</summary>
+    internal static UiButtonKind ConfirmKind(InventoryDialogKind kind) =>
+        kind == InventoryDialogKind.ConfirmDrop ? UiButtonKind.Danger : UiButtonKind.Primary;
+
+    private static void DrawButton(GeometryBatch batch, RectangleF rect, UiButtonKind kind, Vector2? mouse, bool pointerDown) =>
+        UiButton.Draw(batch, in rect, kind, UiButton.Resolve(in rect, mouse, pointerDown));
 
     public void DrawText(SpriteBatch spriteBatch, BitmapFont font, IWorldInventoryView world, in PlayerModalLayout layout)
     {
@@ -113,32 +114,32 @@ internal sealed class InventoryConfirmDialog
         float textX = iconRect.Right + MathF.Round(12f * s);
         float textW = box.Right - textX - MathF.Round(14f * s);
         ColorRgba black = UiPalette.TextOutline;
-        spriteBatch.DrawOutlinedString(font, title, new Vector2(textX, box.Y + MathF.Round(14f * s)), UiPalette.TextWarm, black, 1, layout.TitleScale);
+        spriteBatch.DrawOutlinedString(font, NineSliceUiSkin.TruncateToWidth(font, title, textW, UiMetrics.TitleScale), new Vector2(textX, box.Y + MathF.Round(14f * s)), UiPalette.TextPrimary, black, 1, UiMetrics.TitleScale);
         spriteBatch.DrawOutlinedString(
             font,
-            NineSliceUiSkin.TruncateToWidth(font, name, textW, layout.TextScale),
+            NineSliceUiSkin.TruncateToWidth(font, name, textW, UiMetrics.BodyScale),
             new Vector2(textX, box.Y + MathF.Round(44f * s)),
             ItemRarityColors.GetTitle(rarity),
             black,
             1,
-            layout.TextScale);
+            UiMetrics.BodyScale);
         spriteBatch.DrawOutlinedString(
             font,
-            NineSliceUiSkin.TruncateToWidth(font, body, textW, layout.TextScale),
+            NineSliceUiSkin.TruncateToWidth(font, body, textW, UiMetrics.BodyScale),
             new Vector2(textX, box.Y + MathF.Round(68f * s)),
             UiPalette.TextPrimary,
             black,
             1,
-            layout.TextScale);
+            UiMetrics.BodyScale);
 
         if (this.State.Kind == InventoryDialogKind.Split)
         {
-            DrawCentered(spriteBatch, font, GetButtonRect(in layout, InventoryDialogButton.Minus), "-", UiPalette.TextPrimary, layout.TitleScale);
-            DrawCentered(spriteBatch, font, GetButtonRect(in layout, InventoryDialogButton.Plus), "+", UiPalette.TextPrimary, layout.TitleScale);
+            DrawCentered(spriteBatch, font, GetButtonRect(in layout, InventoryDialogButton.Minus), "-", UiPalette.TextPrimary, UiMetrics.TitleScale);
+            DrawCentered(spriteBatch, font, GetButtonRect(in layout, InventoryDialogButton.Plus), "+", UiPalette.TextPrimary, UiMetrics.TitleScale);
         }
 
-        DrawCentered(spriteBatch, font, GetButtonRect(in layout, InventoryDialogButton.Confirm), confirm, UiPalette.TextPrimary, layout.TextScale);
-        DrawCentered(spriteBatch, font, GetButtonRect(in layout, InventoryDialogButton.Cancel), GameText.Get("inventory.cancel"), UiPalette.TextMuted, layout.TextScale);
+        DrawCentered(spriteBatch, font, GetButtonRect(in layout, InventoryDialogButton.Confirm), confirm, UiPalette.TextPrimary, UiMetrics.BodyScale);
+        DrawCentered(spriteBatch, font, GetButtonRect(in layout, InventoryDialogButton.Cancel), GameText.Get("inventory.cancel"), UiPalette.TextPrimary, UiMetrics.BodyScale);
     }
 
     /// <summary>
@@ -182,25 +183,8 @@ internal sealed class InventoryConfirmDialog
         return _dialogText;
     }
 
-    private static void DrawDialogButton(GeometryBatch batch, RectangleF rect, Vector2? mouse, ColorRgba fill, ColorRgba frame)
-    {
-        bool hover = mouse.HasValue && rect.Contains(mouse.Value);
-        batch.FillRectangle(rect, hover ? UiPalette.SlotHoverFill : fill);
-        batch.DrawRectangle(rect, hover ? UiPalette.BorderActive : frame, 1.5f);
-    }
-
-    private static void DrawCentered(SpriteBatch spriteBatch, BitmapFont font, RectangleF rect, string text, ColorRgba color, float scale)
-    {
-        TextMeasureOutcome size = font.MeasureString(text, TextLayoutOptions.Default, scale);
-        spriteBatch.DrawOutlinedString(
-            font,
-            text,
-            new Vector2(rect.X + MathF.Floor((rect.Width - size.Width) * 0.5f), rect.Y + MathF.Floor((rect.Height - size.Height) * 0.5f)),
-            color,
-            UiPalette.TextOutline,
-            1,
-            scale);
-    }
+    private static void DrawCentered(SpriteBatch spriteBatch, BitmapFont font, RectangleF rect, string text, ColorRgba color, float scale) =>
+        NineSliceUiSkin.DrawCenteredTruncatedText(spriteBatch, font, text, in rect, rect.Width - 8f, color, UiPalette.TextOutline, scale);
 
     private static RectangleF GetDialogRect(in PlayerModalLayout layout)
     {

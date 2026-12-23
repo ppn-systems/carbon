@@ -1,0 +1,89 @@
+{
+  "schemaVersion": 2,
+  "structureType": 39,
+  "id": "bench",
+  "displayName": "Bench",
+  "size": [
+    2,
+    1
+  ],
+  "palette": {
+    "wood": "#A16207",
+    "light": "#CA8A04",
+    "dark": "#57340F",
+    "shadow": "#00000038"
+  },
+  "shapes": [
+    {
+      "kind": "ellipse",
+      "x": 32,
+      "y": 28,
+      "rx": 29,
+      "ry": 3,
+      "color": "$shadow"
+    },
+    {
+      "kind": "rect",
+      "x": 6,
+      "y": 17,
+      "w": 4,
+      "h": 12,
+      "color": "$dark"
+    },
+    {
+      "kind": "rect",
+      "x": 54,
+      "y": 17,
+      "w": 4,
+      "h": 12,
+      "color": "$dark"
+    },
+    {
+      "kind": "rect",
+      "x": 3,
+      "y": 7,
+      "w": 58,
+      "h": 5,
+      "color": "$wood",
+      "outlineColor": "$dark",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "rect",
+      "x": 3,
+      "y": 15,
+      "w": 58,
+      "h": 9,
+      "color": "$wood",
+      "outlineColor": "$dark",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "rect",
+      "x": 4,
+      "y": 16,
+      "w": 56,
+      "h": 3,
+      "color": "$light"
+    },
+    {
+      "kind": "line",
+      "x": 6,
+      "y": 12,
+      "x2": 6,
+      "y2": 15,
+      "thickness": 2,
+      "color": "$dark"
+    },
+    {
+      "kind": "line",
+      "x": 58,
+      "y": 12,
+      "x2": 58,
+      "y2": 15,
+      "thickness": 2,
+      "color": "$dark"
+    }
+  ],
+  "openShapes": []
+}

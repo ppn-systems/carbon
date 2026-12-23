@@ -7,6 +7,7 @@ using System.IO;
 using System.Text.Json;
 using Carbon.Maps.Building.Construction;
 using Carbon.Maps.Building.Placement;
+using Carbon.Maps.Building.Rooms;
 
 namespace Carbon.Maps.Building.Structures;
 
@@ -103,7 +104,8 @@ public sealed class StructureCatalog
             DeconstructWorkFraction = ReadFraction(root, "deconstructWorkFraction", BuildingRules.Default.DeconstructWorkFraction),
             BuilderReachTiles = ReadInt(root, "builderReachTiles", BuildingRules.Default.BuilderReachTiles),
             PlacementReachTiles = ReadInt(root, "placementReachTiles", BuildingRules.Default.PlacementReachTiles),
-            BuilderWorkPerSecond = ReadFloat(root, "builderWorkPerSecond", BuildingRules.Default.BuilderWorkPerSecond)
+            BuilderWorkPerSecond = ReadFloat(root, "builderWorkPerSecond", BuildingRules.Default.BuilderWorkPerSecond),
+            Cosiness = CosinessRules.Read(root)
         };
 
         if (!(rules.BuilderWorkPerSecond > 0f))
@@ -225,8 +227,15 @@ public sealed class StructureCatalog
             throw new FormatException($"Structure '{id}' trapDamage must be non-negative.");
         }
 
+        int cosiness = ReadInt(element, "cosiness", 0);
+        if (cosiness is < 0 or > CosinessRules.MaxPiecePoints)
+        {
+            throw new FormatException($"Structure '{id}' cosiness must be between 0 and {CosinessRules.MaxPiecePoints}.");
+        }
+
         return new StructureDefinition
         {
+            Cosiness = cosiness,
             Id = id,
             Type = type,
             Category = category,

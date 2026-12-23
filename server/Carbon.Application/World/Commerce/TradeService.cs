@@ -344,7 +344,7 @@ internal sealed class TradeService : IWorldTradeService
             WorldCommandKind.ChestOpen or WorldCommandKind.ChestTransfer or
             WorldCommandKind.FishingCast or WorldCommandKind.FishingReel or
             WorldCommandKind.PlayerTradeRequest or WorldCommandKind.PlayerTradeRespond or WorldCommandKind.PlayerTradeOffer or
-            WorldCommandKind.PlayerTradeCommand => OpStatus.Invalid,
+            WorldCommandKind.PlayerTradeCommand or WorldCommandKind.DuelCommand => OpStatus.Invalid,
             _ => OpStatus.Invalid,
         };
         return new WorldMutationOutcome(status, 0);

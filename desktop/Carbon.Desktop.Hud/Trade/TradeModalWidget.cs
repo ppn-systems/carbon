@@ -42,13 +42,14 @@ public static class TradeModalWidget
     public const int VisibleLines = 3;
 
     private const float TopCardH = 404f;
+    private const float Body = UiMetrics.BodyScale;
+    private const float Caption = UiMetrics.CaptionScale;
 
     private static readonly ColorRgba s_gold = new(251, 191, 36, 255);
     private static readonly ColorRgba s_diamond = new(115, 222, 255, 255);
     private static readonly ColorRgba s_soldOut = new(148, 64, 64, 255);
     private static readonly ColorRgba s_reserved = new(251, 146, 60, 255);
     private static readonly ColorRgba s_warning = new(251, 146, 60, 255);
-    private static readonly ColorRgba s_closeHover = new(158, 46, 52, 245);
     private static readonly ColorRgba s_gaugeTrack = new(10, 14, 22, 230);
     private static readonly ColorRgba s_gaugeFill = new(16, 185, 129, 230);
     private static readonly ColorRgba s_scrollTrackFill = new(12, 16, 26, 220);
@@ -146,7 +147,8 @@ public static class TradeModalWidget
         int viewportHeight,
         Vector2? mouse,
         int stockScrollOffset = 0,
-        float backdropFade = 1f)
+        float backdropFade = 1f,
+        bool pointerDown = false)
     {
         ArgumentNullException.ThrowIfNull(spriteBatch);
         ArgumentNullException.ThrowIfNull(geometryBatch);
@@ -162,11 +164,12 @@ public static class TradeModalWidget
         inventory.CopyInventorySlots(slots);
 
         geometryBatch.Begin(screenProj);
-        geometryBatch.FillRectangle(new RectangleF(0f, 0f, viewportWidth, viewportHeight), new ColorRgba(4, 6, 12, ModalTransition.ScaleAlpha(120, backdropFade)));
+        geometryBatch.FillRectangle(new RectangleF(0f, 0f, viewportWidth, viewportHeight), new ColorRgba(UiPalette.Scrim.R, UiPalette.Scrim.G, UiPalette.Scrim.B, ModalTransition.ScaleAlpha(UiPalette.Scrim.A, backdropFade)));
         geometryBatch.End();
 
         spriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: screenProj);
-        DrawSkin(spriteBatch, skin, in layout, slots, trader, basket, mouse);
+        long balance = trader.UsesDiamonds ? economy.LocalPlayerDiamonds : economy.LocalPlayerGold;
+        DrawSkin(spriteBatch, skin, in layout, slots, trader, basket, mouse, pointerDown, balance);
         spriteBatch.End();
 
         geometryBatch.Begin(screenProj);
@@ -292,6 +295,13 @@ public static class TradeModalWidget
         return false;
     }
 
+    /// <summary>
+    /// Gets how the Buy or Sell button is drawn: disabled with nothing staged, while the server's answer is pending, or
+    /// when the cart costs more than <paramref name="balance"/>.
+    /// </summary>
+    internal static UiButtonState CommitState(in RectangleF button, int lines, bool isPending, bool isBuy, long total, long balance, Vector2? mouse, bool pointerDown) =>
+        UiButton.Resolve(in button, mouse, pointerDown, lines > 0 && !isPending && (!isBuy || total <= balance));
+
     /// <summary>Pass 1: frames, rows, cells and buttons.</summary>
     private static void DrawSkin(
         SpriteBatch spriteBatch,
@@ -300,90 +310,71 @@ public static class TradeModalWidget
         ReadOnlySpan<ItemSlot> slots,
         TraderView trader,
         TradeBasket basket,
-        Vector2? mouse)
+        Vector2? mouse,
+        bool pointerDown,
+        long balance)
     {
-        skin.DrawWindow(spriteBatch, new RectangleF(layout.Ox, layout.Oy, PanelW, PanelH), UiPalette.BorderOuter, bodyAlpha: 246);
-        skin.DrawCard(spriteBatch, new RectangleF(layout.Ox + 16f, layout.Oy + 44f, 396f, TopCardH), UiPalette.BorderSubtle, bodyAlpha: 236);
-        skin.DrawCard(spriteBatch, new RectangleF(layout.Ox + 422f, layout.Oy + 44f, 322f, TopCardH), UiPalette.BorderSubtle, bodyAlpha: 236);
-
-        RectangleF close = layout.CloseButton;
-        skin.DrawButton(spriteBatch, in close, Hover(mouse, close) ? s_closeHover : UiPalette.DangerFill, UiPalette.DangerBorder);
+        RectangleF window = new(layout.Ox, layout.Oy, PanelW, PanelH);
+        UiWindowFrame.Draw(spriteBatch, skin, in window, UiButton.Resolve(layout.CloseButton, mouse, pointerDown));
+        UiSurface.DrawCard(spriteBatch, skin, new RectangleF(layout.Ox + 16f, layout.Oy + 44f, 396f, TopCardH));
+        UiSurface.DrawCard(spriteBatch, skin, new RectangleF(layout.Ox + 422f, layout.Oy + 44f, 322f, TopCardH));
 
         for (int i = 0; i < layout.VisibleStock; i++)
         {
             int idx = layout.ScrollOffset + i;
             RectangleF row = layout.StockRow(i);
             bool soldOut = trader.Remaining[idx] - basket.InCartAt(idx) <= 0;
-            bool hover = !soldOut && Hover(mouse, row);
-            skin.DrawSlot(
-                spriteBatch,
-                in row,
-                hover ? UiPalette.SlotHoverFill : UiPalette.SlotFill,
-                hover ? UiPalette.BorderActive : UiPalette.BorderSubtle);
+            UiSurface.DrawSlot(spriteBatch, skin, in row, empty: false, hover: !soldOut && Hover(mouse, row));
         }
 
         if (layout.HasScrollbar)
         {
-            RectangleF up = layout.ScrollUpButton;
-            RectangleF down = layout.ScrollDownButton;
-            skin.DrawButton(spriteBatch, in up, Hover(mouse, up) ? UiPalette.SlotHoverFill : UiPalette.SlotFill, UiPalette.BorderSubtle);
-            skin.DrawButton(spriteBatch, in down, Hover(mouse, down) ? UiPalette.SlotHoverFill : UiPalette.SlotFill, UiPalette.BorderSubtle);
+            DrawButton(spriteBatch, skin, layout.ScrollUpButton, UiButtonKind.Secondary, mouse, pointerDown);
+            DrawButton(spriteBatch, skin, layout.ScrollDownButton, UiButtonKind.Secondary, mouse, pointerDown);
         }
 
         for (int s = 0; s < PlayerInventoryLayout.BagLimit; s++)
         {
             RectangleF cell = layout.BagCell(s);
-            bool hover = IsBagSlotActive(trader, basket, in slots[s], s) && Hover(mouse, cell);
-            skin.DrawSlot(
-                spriteBatch,
-                in cell,
-                hover ? UiPalette.SlotHoverFill : UiPalette.SlotFill,
-                hover ? UiPalette.BorderActive : basket.ReservedAt(s) > 0 ? s_reserved : UiPalette.BorderSubtle);
+            bool active = IsBagSlotActive(trader, basket, in slots[s], s);
+            // A dimmed item hides the cell's fill, so it keeps the outline of an empty one.
+            UiSurface.DrawSlot(spriteBatch, skin, in cell, empty: !active, hover: active && Hover(mouse, cell), basket.ReservedAt(s) > 0 ? s_reserved : default);
         }
 
-        DrawCardSkin(spriteBatch, skin, layout.CartCard, basket.BuyLines.Count, basket.BuyLines.Count > 0 && !basket.IsBuyPending, mouse);
+        DrawCardSkin(spriteBatch, skin, layout.CartCard, basket.BuyLines.Count, basket.IsBuyPending, isBuy: true, basket.BuyTotal, balance, mouse, pointerDown);
         if (BuysFromPlayers(trader))
         {
-            DrawCardSkin(spriteBatch, skin, layout.SellCard, basket.SellLines.Count, basket.SellLines.Count > 0 && !basket.IsSellPending, mouse);
+            DrawCardSkin(spriteBatch, skin, layout.SellCard, basket.SellLines.Count, basket.IsSellPending, isBuy: false, basket.SellTotal, balance, mouse, pointerDown);
         }
 
         if (trader.CanRepair || trader.Kind == TraderKind.ScrollMerchant)
         {
-            RectangleF repair = layout.RepairButton;
-            skin.DrawButton(
-                spriteBatch,
-                in repair,
-                Hover(mouse, repair) ? UiPalette.SlotHoverFill : UiPalette.SlotFill,
-                Hover(mouse, repair) ? UiPalette.BorderActive : UiPalette.BorderSubtle);
+            DrawButton(spriteBatch, skin, layout.RepairButton, UiButtonKind.Secondary, mouse, pointerDown);
             if (trader.CanRepair)
             {
-                RectangleF enhance = layout.EnhanceButton;
-                skin.DrawButton(spriteBatch, in enhance, Hover(mouse, enhance) ? UiPalette.ConfirmHoverFill : UiPalette.ConfirmFill, UiPalette.ConfirmBorder);
+                DrawButton(spriteBatch, skin, layout.EnhanceButton, UiButtonKind.Secondary, mouse, pointerDown);
             }
         }
     }
 
-    private static void DrawCardSkin(SpriteBatch spriteBatch, NineSliceUiSkin skin, RectangleF card, int lines, bool canCommit, Vector2? mouse)
+    private static void DrawButton(SpriteBatch spriteBatch, NineSliceUiSkin skin, in RectangleF bounds, UiButtonKind kind, Vector2? mouse, bool pointerDown) =>
+        UiButton.Draw(spriteBatch, skin, in bounds, kind, UiButton.Resolve(in bounds, mouse, pointerDown));
+
+    private static void DrawCardSkin(SpriteBatch spriteBatch, NineSliceUiSkin skin, RectangleF card, int lines, bool isPending, bool isBuy, long total, long balance, Vector2? mouse, bool pointerDown)
     {
-        skin.DrawCard(spriteBatch, in card, UiPalette.BorderSubtle, bodyAlpha: 236);
+        UiSurface.DrawCard(spriteBatch, skin, in card);
         for (int i = 0; i < Math.Min(VisibleLines, lines); i++)
         {
             RectangleF line = LineRect(card, i);
-            skin.DrawSlot(spriteBatch, in line, UiPalette.SlotFill, UiPalette.BorderSubtle);
-            RectangleF minus = MinusRect(line);
-            RectangleF plus = PlusRect(line);
-            skin.DrawButton(spriteBatch, in minus, Hover(mouse, minus) ? UiPalette.SlotHoverFill : UiPalette.SlotFill, UiPalette.BorderSubtle);
-            skin.DrawButton(spriteBatch, in plus, Hover(mouse, plus) ? UiPalette.SlotHoverFill : UiPalette.SlotFill, UiPalette.BorderSubtle);
+            UiSurface.DrawSlot(spriteBatch, skin, in line, empty: false, hover: false);
+            DrawButton(spriteBatch, skin, MinusRect(line), UiButtonKind.Secondary, mouse, pointerDown);
+            DrawButton(spriteBatch, skin, PlusRect(line), UiButtonKind.Secondary, mouse, pointerDown);
         }
 
         RectangleF clear = ClearRect(card);
-        skin.DrawButton(spriteBatch, in clear, Hover(mouse, clear) && lines > 0 ? UiPalette.SlotHoverFill : UiPalette.SlotFill, UiPalette.BorderSubtle);
+        UiButton.Draw(spriteBatch, skin, in clear, UiButtonKind.Secondary, UiButton.Resolve(in clear, mouse, pointerDown, lines > 0));
         RectangleF action = ActionRect(card);
-        skin.DrawButton(
-            spriteBatch,
-            in action,
-            !canCommit ? UiPalette.SlotFill : Hover(mouse, action) ? UiPalette.ConfirmHoverFill : UiPalette.ConfirmFill,
-            canCommit ? UiPalette.ConfirmBorder : UiPalette.BorderSubtle);
+        UiButton.Draw(spriteBatch, skin, in action, UiButtonKind.Primary, CommitState(in action, lines, isPending, isBuy, total, balance, mouse, pointerDown));
     }
 
     /// <summary>Pass 2: item icons, coins, the stock gauges, scrollbar and reserved markers.</summary>
@@ -395,7 +386,7 @@ public static class TradeModalWidget
         TradeBasket basket,
         IVectorArtLibrary? art)
     {
-        UiGlyphs.DrawClose(batch, layout.CloseButton, UiPalette.TextPrimary);
+        UiWindowFrame.DrawCloseGlyph(batch, new RectangleF(layout.Ox, layout.Oy, PanelW, PanelH));
         CompiledItemVectorArt? coin = null;
         if (trader.UsesDiamonds)
         {
@@ -455,7 +446,7 @@ public static class TradeModalWidget
         DrawLineIcons(batch, art, layout.SellCard, basket.SellLines);
         if (coin is not null)
         {
-            VectorRigRenderer.DrawItemIcon(batch, coin, new Vector2(layout.Ox + 32f, layout.Oy + PanelH - 30f), 18f);
+            VectorRigRenderer.DrawItemIcon(batch, coin, new Vector2(BalanceLeft(layout.CartCard) - 14f, layout.CartCard.Y + 14f), 16f);
         }
     }
 
@@ -496,18 +487,22 @@ public static class TradeModalWidget
             DrawCardText(spriteBatch, font, inventory, in sellSpec, balance, currencyColor);
         }
 
-        DrawFooterText(spriteBatch, font, in layout, trader, balance);
+        DrawFooterText(spriteBatch, font, in layout, trader);
+
+        Span<char> balanceBuf = stackalloc char[32];
+        _ = balance.TryFormat(balanceBuf, out int balanceLen, "N0", CultureInfo.InvariantCulture);
+        spriteBatch.DrawOutlinedString(font, balanceBuf[..balanceLen], new Vector2(BalanceLeft(layout.CartCard), layout.CartCard.Y + 7f), currencyColor, UiPalette.TextOutline, 1, Body);
     }
 
     private static void DrawHeaderText(SpriteBatch spriteBatch, BitmapFont font, in TradeModalLayout layout, TraderView trader)
     {
         ColorRgba black = UiPalette.TextOutline;
-        spriteBatch.DrawOutlinedString(font, Title(trader.Kind), new Vector2(layout.Ox + 18f, layout.Oy + 13f), UiPalette.TextWarm, black, 1, 1f);
+        UiWindowFrame.DrawTitle(spriteBatch, font, Title(trader.Kind), layout.Ox + 18f, layout.Oy, PanelW * 0.55f);
         int seconds = trader.SecondsUntilRestock(DateTimeOffset.UtcNow);
         string restock = s_restockLabel.Get(
             (seconds, GameText.Current.Version, !BuysFromPlayers(trader)),
             k => s_restockText.Format(k.Departs ? "trade.leaves_in" : "trade.restock_in", new TextArg("time", DurationTextFormatter.FormatClock(k.Seconds))));
-        spriteBatch.DrawOutlinedString(font, restock, new Vector2(layout.Ox + PanelW - 60f - Width(font, restock, 1f), layout.Oy + 14f), UiPalette.TextMuted, black, 1, 1f);
+        spriteBatch.DrawOutlinedString(font, restock, new Vector2(layout.Ox + PanelW - 48f - Width(font, restock, Body), layout.Oy + 13f), UiPalette.TextMuted, black, 1, Body);
     }
 
     private static void DrawStockText(
@@ -520,7 +515,7 @@ public static class TradeModalWidget
         TradeBasket basket)
     {
         ColorRgba black = UiPalette.TextOutline;
-        spriteBatch.DrawOutlinedString(font, GameText.Get("trade.stock"), new Vector2(layout.Ox + 26f, layout.Oy + 52f), UiPalette.TextMuted, black, 1, 1f);
+        spriteBatch.DrawOutlinedString(font, GameText.Get("trade.stock"), new Vector2(layout.Ox + 26f, layout.Oy + 52f), UiPalette.TextMuted, black, 1, Body);
 
         Span<char> numBuf = stackalloc char[32];
         for (int i = 0; i < layout.VisibleStock; i++)
@@ -537,11 +532,11 @@ public static class TradeModalWidget
                 144f,
                 soldOut ? UiPalette.TextMuted : UiPalette.TextPrimary,
                 black,
-                1f);
+                Body);
             string leftText = trader.Remaining[idx] == 0
                 ? GameText.Get("trade.sold_out")
                 : GameText.Format("trade.left", new TextArg("count", Math.Max(0, left)));
-            spriteBatch.DrawOutlinedString(font, leftText, new Vector2(row.X + 192f, row.Y + 12f), soldOut ? s_soldOut : UiPalette.TextMuted, black, 1, 1f);
+            spriteBatch.DrawOutlinedString(font, leftText, new Vector2(row.X + 192f, row.Y + 12f), soldOut ? s_soldOut : UiPalette.TextMuted, black, 1, Body);
             _ = trader.UnitPrices[idx].TryFormat(numBuf, out int priceLen, "N0", CultureInfo.InvariantCulture);
             long balance = trader.UsesDiamonds ? economy.LocalPlayerDiamonds : economy.LocalPlayerGold;
             ColorRgba priceColor = balance >= trader.UnitPrices[idx] ? (trader.UsesDiamonds ? s_diamond : s_gold) : UiPalette.DangerBorder;
@@ -552,13 +547,13 @@ public static class TradeModalWidget
                 priceColor,
                 black,
                 1,
-                1f);
+                Body);
         }
 
         if (layout.HasScrollbar)
         {
-            NineSliceUiSkin.DrawCenteredText(spriteBatch, font, "^", layout.ScrollUpButton, UiPalette.TextPrimary, black, 0.9f);
-            NineSliceUiSkin.DrawCenteredText(spriteBatch, font, "v", layout.ScrollDownButton, UiPalette.TextPrimary, black, 0.9f);
+            NineSliceUiSkin.DrawCenteredText(spriteBatch, font, "^", layout.ScrollUpButton, UiPalette.TextPrimary, black, Body);
+            NineSliceUiSkin.DrawCenteredText(spriteBatch, font, "v", layout.ScrollDownButton, UiPalette.TextPrimary, black, Body);
         }
     }
 
@@ -571,7 +566,7 @@ public static class TradeModalWidget
         TradeBasket basket)
     {
         ColorRgba black = UiPalette.TextOutline;
-        spriteBatch.DrawOutlinedString(font, GameText.Get("trade.your_bag"), new Vector2(layout.Ox + 432f, layout.Oy + 52f), UiPalette.TextMuted, black, 1, 1f);
+        spriteBatch.DrawOutlinedString(font, GameText.Get("trade.your_bag"), new Vector2(layout.Ox + 432f, layout.Oy + 52f), UiPalette.TextMuted, black, 1, Body);
 
         Span<char> numBuf = stackalloc char[32];
         for (int s = 0; s < PlayerInventoryLayout.BagLimit; s++)
@@ -588,7 +583,7 @@ public static class TradeModalWidget
             if (shown > 1 || (reserved > 0 && shown > 0))
             {
                 _ = shown.TryFormat(numBuf, out int qtyLen, provider: CultureInfo.InvariantCulture);
-                spriteBatch.DrawOutlinedString(font, numBuf[..qtyLen], new Vector2(cell.X + 3f, cell.Y + 2f), reserved > 0 ? s_reserved : UiPalette.TextPrimary, black, 1, 0.8f);
+                spriteBatch.DrawOutlinedString(font, numBuf[..qtyLen], new Vector2(cell.X + 3f, cell.Y + 2f), reserved > 0 ? s_reserved : UiPalette.TextPrimary, black, 1, Caption);
             }
 
             int amount = trader.SellPriceOf(slot.ItemId);
@@ -596,27 +591,28 @@ public static class TradeModalWidget
             {
                 _ = amount.TryFormat(numBuf, out int priceLen, "N0", CultureInfo.InvariantCulture);
                 ReadOnlySpan<char> price = numBuf[..priceLen];
-                spriteBatch.DrawOutlinedString(font, price, new Vector2(cell.X + cell.Width - 4f - Width(font, price, 0.8f), cell.Y + cell.Height - 18f), s_gold, black, 1, 0.8f);
+                spriteBatch.DrawOutlinedString(font, price, new Vector2(cell.X + cell.Width - 4f - Width(font, price, Caption), cell.Y + cell.Height - 18f), s_gold, black, 1, Caption);
             }
         }
     }
 
-    private static void DrawFooterText(SpriteBatch spriteBatch, BitmapFont font, in TradeModalLayout layout, TraderView trader, long balance)
+    private static void DrawFooterText(SpriteBatch spriteBatch, BitmapFont font, in TradeModalLayout layout, TraderView trader)
     {
-        ColorRgba black = UiPalette.TextOutline;
-        Span<char> goldBuf = stackalloc char[32];
-        _ = balance.TryFormat(goldBuf, out int goldLen, "N0", CultureInfo.InvariantCulture);
-        spriteBatch.DrawOutlinedString(font, goldBuf[..goldLen], new Vector2(layout.Ox + 46f, layout.Oy + PanelH - 38f), trader.UsesDiamonds ? s_diamond : s_gold, black, 1, 1f);
         if (trader.Kind == TraderKind.ScrollMerchant)
         {
-            NineSliceUiSkin.DrawCenteredText(spriteBatch, font, GameText.Get("skill_master.open_btn"), layout.RepairButton, UiPalette.TextPrimary, black, 0.9f);
+            DrawLabel(spriteBatch, font, GameText.Get("skill_master.open_btn"), layout.RepairButton, UiPalette.TextPrimary);
         }
         else if (trader.CanRepair)
         {
-            NineSliceUiSkin.DrawCenteredText(spriteBatch, font, GameText.Get("trade.repair"), layout.RepairButton, UiPalette.TextPrimary, black, 1f);
-            NineSliceUiSkin.DrawCenteredText(spriteBatch, font, GameText.Get("trade.enhance"), layout.EnhanceButton, UiPalette.TextPrimary, black, 1f);
+            DrawLabel(spriteBatch, font, GameText.Get("trade.repair"), layout.RepairButton, UiPalette.TextPrimary);
+            DrawLabel(spriteBatch, font, GameText.Get("trade.enhance"), layout.EnhanceButton, UiPalette.TextPrimary);
         }
     }
+
+    private static float BalanceLeft(RectangleF cartCard) => cartCard.Right - 120f;
+
+    private static void DrawLabel(SpriteBatch spriteBatch, BitmapFont font, string label, in RectangleF button, ColorRgba color) =>
+        NineSliceUiSkin.DrawCenteredTruncatedText(spriteBatch, font, label, in button, button.Width - 6f, color, UiPalette.TextOutline, Body);
 
     private static void DrawCardText(
         SpriteBatch spriteBatch,
@@ -628,7 +624,7 @@ public static class TradeModalWidget
     {
         ColorRgba black = UiPalette.TextOutline;
         RectangleF card = spec.Card;
-        spriteBatch.DrawOutlinedString(font, spec.Title, new Vector2(card.X + 10f, card.Y + 6f), UiPalette.TextMuted, black, 1, 1f);
+        spriteBatch.DrawOutlinedString(font, spec.Title, new Vector2(card.X + 10f, card.Y + 7f), UiPalette.TextMuted, black, 1, Body);
 
         Span<char> numBuf = stackalloc char[32];
         for (int i = 0; i < Math.Min(VisibleLines, spec.Lines.Count); i++)
@@ -651,22 +647,22 @@ public static class TradeModalWidget
                 nameMax,
                 line.UpgradeLevel > 0 ? s_warning : UiPalette.TextPrimary,
                 black,
-                1f);
-            NineSliceUiSkin.DrawCenteredText(spriteBatch, font, "-", minus, UiPalette.TextPrimary, black, 1f);
-            NineSliceUiSkin.DrawCenteredText(spriteBatch, font, "+", PlusRect(row), UiPalette.TextPrimary, black, 1f);
+                Body);
+            NineSliceUiSkin.DrawCenteredText(spriteBatch, font, "-", minus, UiPalette.TextPrimary, black, Body);
+            NineSliceUiSkin.DrawCenteredText(spriteBatch, font, "+", PlusRect(row), UiPalette.TextPrimary, black, Body);
             RectangleF qty = new(minus.Right, row.Y, PlusRect(row).X - minus.Right, row.Height);
             _ = line.Quantity.TryFormat(numBuf, out int qtyLen, provider: CultureInfo.InvariantCulture);
-            NineSliceUiSkin.DrawCenteredText(spriteBatch, font, numBuf[..qtyLen], qty, UiPalette.TextPrimary, black, 1f);
+            NineSliceUiSkin.DrawCenteredText(spriteBatch, font, numBuf[..qtyLen], qty, UiPalette.TextPrimary, black, Body);
             _ = line.Subtotal.TryFormat(numBuf, out int subLen, "N0", CultureInfo.InvariantCulture);
             ReadOnlySpan<char> subtotal = numBuf[..subLen];
-            spriteBatch.DrawOutlinedString(font, subtotal, new Vector2(row.Right - 6f - Width(font, subtotal, 1f), row.Y + 3f), currencyColor, black, 1, 1f);
+            spriteBatch.DrawOutlinedString(font, subtotal, new Vector2(row.Right - 6f - Width(font, subtotal, Body), row.Y + 3f), currencyColor, black, 1, Body);
         }
 
         (string? status, ColorRgba color) = ResolveCardStatus(in spec, gold);
         float statusY = spec.Lines.Count == 0 ? card.Y + 32f : card.Y + 26f + (VisibleLines * LineStep) + 1f;
         if (status is not null)
         {
-            NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, font, status, new Vector2(card.X + 10f, statusY), card.Width - 20f, color, black, 0.85f);
+            NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, font, status, new Vector2(card.X + 10f, statusY), card.Width - 20f, color, black, Body);
         }
 
         RectangleF action = ActionRect(card);
@@ -681,13 +677,13 @@ public static class TradeModalWidget
             totalText,
             new Vector2(card.X + 10f, action.Y + 5f),
             ClearRect(card).X - card.X - 16f,
-            spec.IsBuy && spec.Total > gold ? UiPalette.DangerBorder : currencyColor,
+            spec.IsBuy && spec.Total > gold ? UiPalette.DangerText : currencyColor,
             black,
-            1f);
-        NineSliceUiSkin.DrawCenteredText(spriteBatch, font, GameText.Get("trade_basket.clear"), ClearRect(card), spec.Lines.Count > 0 ? UiPalette.TextPrimary : UiPalette.TextMuted, black, 0.9f);
+            Body);
+        DrawLabel(spriteBatch, font, GameText.Get("trade_basket.clear"), ClearRect(card), UiButton.TextColor(spec.Lines.Count > 0 ? UiButtonState.Normal : UiButtonState.Disabled));
         bool confirm = spec.PricesChanged || (!spec.IsBuy && spec.NeedsEnhancedConfirm);
         string label = GameText.Get(confirm ? "trade_basket.confirm" : spec.IsBuy ? "trade_basket.buy" : "trade_basket.sell");
-        NineSliceUiSkin.DrawCenteredText(spriteBatch, font, label, action, spec.Lines.Count > 0 && !spec.IsPending ? UiPalette.TextPrimary : UiPalette.TextMuted, black, 1f);
+        DrawLabel(spriteBatch, font, label, action, UiButton.TextColor(CommitState(in action, spec.Lines.Count, spec.IsPending, spec.IsBuy, spec.Total, gold, mouse: null, pointerDown: false)));
     }
 
     private static (string? Status, ColorRgba Color) ResolveCardStatus(in BasketCardSpec spec, long gold) =>

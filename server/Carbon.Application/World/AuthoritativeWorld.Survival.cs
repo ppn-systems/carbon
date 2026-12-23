@@ -60,6 +60,7 @@ public sealed partial class AuthoritativeWorld
         // Swimming and diving (ADR-032) tire and hunger like the swimming activity of needs.json.
         _needs.SetActivity(state.Entity, state.RestMode, isFighting, isSprinting, isMoving, isSwimming: state.SwimState >= SwimState.Swimming);
         _statusEffects.MirrorPoisonIntoNeeds(state.Entity);
+        this.ApplyRoomComfortLocked(state);
 
         // Cancel the meal if the food left its reserved slot (dropped, moved, traded) so nothing is eaten for free.
         if (state.EatingSlot >= 0 && EatActionSystem.IsEating(_simulation, state.Entity))
@@ -183,6 +184,18 @@ public sealed partial class AuthoritativeWorld
                 _players.TryGetByEntity(_simulation, kill.Victim, out PlayerState? state) &&
                 _simulation.Entities.HasTransform(state.Entity))
             {
+                // ADR-084 D4: in a duel nobody dies; the fighter loses it. A duel that just restored them leaves them alive.
+                if (state.Duel is not null)
+                {
+                    _duels.DefeatLocked(state);
+                    continue;
+                }
+
+                if (_simulation.Entities.GetHealth(state.Entity).Current > 0f)
+                {
+                    continue;
+                }
+
                 // Starvation (health is already 0) enters the same dead state as a monster kill (ADR-031).
                 Vector2 deathPos = _simulation.Entities.GetTransform(state.Entity).Position;
                 this.KillPlayerLocked(state, 0UL, deathPos, DeathCause.Starvation);
