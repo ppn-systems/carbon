@@ -364,6 +364,12 @@ public sealed class WorldGameplayScene : GameScene
             _hudState.ShowLuckyWheelModal = false;
         }
 
+        if (_hudState.ShowQuestModal && _hudState.QuestNpcNetworkId != 0UL &&
+            !IsWithinNpcReach(_session, _hudState.QuestNpcNetworkId, StationReach.NpcPx + 10f))
+        {
+            _hudState.ShowQuestModal = false;
+        }
+
         if (_hudState.ShowTowerModal && !IsWithinNpcReach(_session, _hudState.TowerNpcNetworkId, StationReach.NpcPx + 10f))
         {
             _hudState.ShowTowerModal = false;
@@ -458,6 +464,13 @@ public sealed class WorldGameplayScene : GameScene
             if (input.LeftClickPressed)
             {
                 _ = _hudRenderer?.Input.HandleTowerClick(_session, _session, input.MouseScreenPosition, context.WindowWidth, context.WindowHeight);
+            }
+        }
+        else if (_hudState.ShowQuestModal)
+        {
+            if (input.LeftClickPressed)
+            {
+                _ = _hudRenderer?.Input.HandleQuestClick(_session, _session, input.MouseScreenPosition, context.WindowWidth, context.WindowHeight);
             }
         }
         else if (_hudState.ShowCodexModal)

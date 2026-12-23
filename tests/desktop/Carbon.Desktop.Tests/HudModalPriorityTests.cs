@@ -292,6 +292,9 @@ public sealed class HudModalPriorityTests : IDisposable
             case HudModalKind.Player:
                 state.ShowPlayerModal = true;
                 break;
+            case HudModalKind.Quests:
+                state.ShowQuestModal = true;
+                break;
             case HudModalKind.Tower:
                 state.ShowTowerModal = true;
                 break;

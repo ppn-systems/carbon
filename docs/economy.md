@@ -60,6 +60,8 @@ Instant server-side craft on the world tick (`InventoryService.Craft` → `Craft
 | — | gold ore (47) | gold ingot (55) | 2 | 79 | 16 | 16 |
 | fuel | wood log (2) | charcoal (5) | 1 | 3 | 0 | 1 |
 
+The quest chain is a one-time faucet, about three hours of hunting over all 25 quests (`quests.json`, `CurrencyReason.Quest`, [quests.md](quests.md)).
+
 ## 5. Gold Sinks
 
 | Sink | Formula / Rule (`economy.json`, `repair.json`) |

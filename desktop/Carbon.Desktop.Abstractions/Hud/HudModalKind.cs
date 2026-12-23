@@ -56,6 +56,9 @@ public enum HudModalKind
     /// <summary>The Tower Keeper's challenge tower window (ADR-095).</summary>
     Tower,
 
+    /// <summary>The quest book, also the elder's dialogue (ADR-107).</summary>
+    Quests,
+
     /// <summary>The auction house window (ADR-086).</summary>
     Auction,
 }

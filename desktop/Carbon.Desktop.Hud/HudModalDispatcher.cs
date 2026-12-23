@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Hud.Quests;
 using System;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Social;
@@ -59,13 +60,13 @@ internal sealed class HudModalDispatcher(
     // Close-button priority, highest first. Settings and the player window close through their own chrome.
     private static readonly HudModalKind[] s_closePriority =
     [
-        HudModalKind.Forge, HudModalKind.SkillMaster, HudModalKind.LuckyWheel, HudModalKind.Tower, HudModalKind.Trade, HudModalKind.Repair, HudModalKind.Furnace, HudModalKind.Chest, HudModalKind.GuildVault, HudModalKind.Auction, HudModalKind.BountyBoard, HudModalKind.Codex, HudModalKind.PlayerTrade, HudModalKind.Social, HudModalKind.WorldMap, HudModalKind.Player,
+        HudModalKind.Forge, HudModalKind.SkillMaster, HudModalKind.LuckyWheel, HudModalKind.Tower, HudModalKind.Quests, HudModalKind.Trade, HudModalKind.Repair, HudModalKind.Furnace, HudModalKind.Chest, HudModalKind.GuildVault, HudModalKind.Auction, HudModalKind.BountyBoard, HudModalKind.Codex, HudModalKind.PlayerTrade, HudModalKind.Social, HudModalKind.WorldMap, HudModalKind.Player,
     ];
 
     // Contains-point priority, highest first.
     private static readonly HudModalKind[] s_containsPriority =
     [
-        HudModalKind.WorldMap, HudModalKind.Settings, HudModalKind.Player, HudModalKind.SkillMaster, HudModalKind.LuckyWheel, HudModalKind.Tower, HudModalKind.Forge,
+        HudModalKind.WorldMap, HudModalKind.Settings, HudModalKind.Player, HudModalKind.SkillMaster, HudModalKind.LuckyWheel, HudModalKind.Tower, HudModalKind.Quests, HudModalKind.Forge,
         HudModalKind.Trade, HudModalKind.Repair, HudModalKind.Furnace, HudModalKind.Chest, HudModalKind.GuildVault, HudModalKind.Auction, HudModalKind.BountyBoard, HudModalKind.Codex, HudModalKind.PlayerTrade, HudModalKind.Social,
     ];
 
@@ -76,6 +77,7 @@ internal sealed class HudModalDispatcher(
     private readonly SkillMasterModalWidget _skillMasterModal = new();
     private readonly LuckyWheelModalWidget _luckyWheelModal = new();
     private readonly TowerModalWidget _towerModal = new();
+    private readonly QuestModalWidget _questModal = new();
 
     internal CodexModalWidget CodexModal => _codexModal;
 
@@ -148,6 +150,11 @@ internal sealed class HudModalDispatcher(
                     Graphics.Batching.Common.RectangleF panel = TowerWindowLayout.Panel(viewportWidth, viewportHeight);
                     return TowerWindowLayout.Close(in panel).Contains(mousePos);
                 }
+            case HudModalKind.Quests:
+                {
+                    Graphics.Batching.Common.RectangleF panel = QuestWindowLayout.Panel(viewportWidth, viewportHeight);
+                    return QuestWindowLayout.Close(in panel).Contains(mousePos);
+                }
             case HudModalKind.Player:
                 return state.ActivePlayerTab switch
                 {
@@ -191,6 +198,7 @@ internal sealed class HudModalDispatcher(
             HudModalKind.SkillMaster => SkillMasterModalWidget.ContainsPoint(mousePos, viewportWidth, viewportHeight),
             HudModalKind.LuckyWheel => LuckyWheelModalWidget.ContainsPoint(mousePos, viewportWidth, viewportHeight),
             HudModalKind.Tower => TowerWindowLayout.Contains(mousePos, viewportWidth, viewportHeight),
+            HudModalKind.Quests => QuestWindowLayout.Contains(mousePos, viewportWidth, viewportHeight),
             HudModalKind.None or _ => false,
         };
 
@@ -335,6 +343,11 @@ internal sealed class HudModalDispatcher(
             case HudModalKind.Tower:
                 DrawScrim(geometryBatch, in backdropProj, viewportWidth, viewportHeight, Dim(138, state));
                 _towerModal.Render(spriteBatch, geometryBatch, uiSkin, hudFont, screenProj, world, viewportWidth, viewportHeight, mouseScreenPos, state.PointerDown);
+                break;
+
+            case HudModalKind.Quests:
+                DrawScrim(geometryBatch, in backdropProj, viewportWidth, viewportHeight, Dim(138, state));
+                _questModal.Render(spriteBatch, geometryBatch, uiSkin, hudFont, screenProj, world, state.QuestNpcNetworkId, viewportWidth, viewportHeight, mouseScreenPos, state.PointerDown);
                 break;
 
             case HudModalKind.PlayerTrade:

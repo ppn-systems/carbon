@@ -123,4 +123,13 @@ public interface IWorldInventoryService
 
     /// <summary>Queues a reel of the running cast for the next tick (ADR-083).</summary>
     ValueTask<WorldMutationOutcome> SubmitFishingReelAsync(ulong connectionId);
+
+    /// <summary>Queues accepting the current quest (ADR-107).</summary>
+    ValueTask<WorldMutationOutcome> SubmitQuestAcceptAsync(ulong connectionId);
+
+    /// <summary>Queues turning the accepted quest in; <paramref name="npcNetworkId"/> is the NPC talked to, or 0.</summary>
+    ValueTask<WorldMutationOutcome> SubmitQuestTurnInAsync(ulong connectionId, ulong npcNetworkId);
+
+    /// <summary>Queues showing or hiding the quest tracker.</summary>
+    ValueTask<WorldMutationOutcome> SubmitQuestTrackAsync(ulong connectionId, bool tracked);
 }

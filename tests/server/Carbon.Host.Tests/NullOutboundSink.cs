@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Abstractions.Persistence;
 using Carbon.Contracts.Items;
 using System;
 using Carbon.Abstractions.World;
@@ -79,6 +80,10 @@ internal sealed class NullOutboundSink : IWorldOutboundSink
     }
 
     public void SendDefenceStatus(ulong connectionId, in DefenceSnapshot status)
+    {
+    }
+
+    public void SendQuestStatus(ulong connectionId, CharacterQuest quest)
     {
     }
 

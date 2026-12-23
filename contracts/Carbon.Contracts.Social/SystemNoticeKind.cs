@@ -181,4 +181,10 @@ public enum SystemNoticeKind : byte
 
     /// <summary>A rough gem was cut into a gem (ADR-099). Args: the gem item id.</summary>
     GemCut = 76,
+
+    /// <summary>A quest of the chain was turned in (ADR-107). Args: the quest id.</summary>
+    QuestCompleted = 98,
+
+    /// <summary>The goal of the accepted quest is met. Args: the quest id.</summary>
+    QuestReady = 99,
 }

@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Hud.Quests;
 using System;
 using System.Collections.Generic;
 using System.Numerics;
@@ -146,7 +147,7 @@ public sealed partial class HudInput
             HudModalKind.GuildVault => _state.GuildVaultView.ShowLog ? 1 : 0,
             HudModalKind.Auction => (int)_state.AuctionView.Tab,
             HudModalKind.None or HudModalKind.Trade or HudModalKind.Repair or HudModalKind.WorldMap or HudModalKind.Furnace or
-            HudModalKind.Chest or HudModalKind.BountyBoard or HudModalKind.SkillMaster or HudModalKind.PlayerTrade or HudModalKind.Tower or _ => 0,
+            HudModalKind.Chest or HudModalKind.BountyBoard or HudModalKind.SkillMaster or HudModalKind.PlayerTrade or HudModalKind.Tower or HudModalKind.Quests or _ => 0,
         };
         return ((int)kind << 8) | page;
     }
@@ -235,6 +236,15 @@ public sealed partial class HudInput
                     break;
                 }
 
+            case HudModalKind.Quests:
+                {
+                    RectangleF panel = QuestWindowLayout.Panel(width, height);
+                    this.Add(QuestWindowLayout.Primary(in panel));
+                    this.Add(QuestWindowLayout.Track(in panel));
+                    this.Add(QuestWindowLayout.Close(in panel));
+                }
+
+                break;
             case HudModalKind.Tower:
                 this.CollectTower(world, width, height);
                 break;

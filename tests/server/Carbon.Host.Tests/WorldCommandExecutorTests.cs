@@ -278,6 +278,12 @@ public sealed class WorldCommandExecutorTests
 
         public OpStatus TryFishingCast(ulong connectionId, int tileX, int tileY) => this.Slot($"FishingCast {connectionId} {tileX} {tileY}");
 
+        public OpStatus TryAcceptQuest(ulong connectionId) => this.Slot($"AcceptQuest {connectionId}");
+
+        public OpStatus TryTurnInQuest(ulong connectionId, ulong npcNetworkId) => this.Slot($"TurnInQuest {connectionId} {npcNetworkId}");
+
+        public OpStatus TryTrackQuest(ulong connectionId, bool tracked) => this.Slot($"TrackQuest {connectionId} {tracked}");
+
         public OpStatus TryFishingReel(ulong connectionId) => this.Slot($"FishingReel {connectionId}");
 
         public OpStatus TryTreasureAction(ulong connectionId, Carbon.Contracts.Items.TreasureAction action) => this.Slot($"TreasureAction {connectionId} {action}");

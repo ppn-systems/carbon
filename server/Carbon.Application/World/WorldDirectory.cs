@@ -786,6 +786,18 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldZoneTran
         this.ResolveForConnection(connectionId).SubmitFishingReelAsync(connectionId);
 
     /// <inheritdoc/>
+    public ValueTask<WorldMutationOutcome> SubmitQuestAcceptAsync(ulong connectionId) =>
+        this.ResolveForConnection(connectionId).SubmitQuestAcceptAsync(connectionId);
+
+    /// <inheritdoc/>
+    public ValueTask<WorldMutationOutcome> SubmitQuestTurnInAsync(ulong connectionId, ulong npcNetworkId) =>
+        this.ResolveForConnection(connectionId).SubmitQuestTurnInAsync(connectionId, npcNetworkId);
+
+    /// <inheritdoc/>
+    public ValueTask<WorldMutationOutcome> SubmitQuestTrackAsync(ulong connectionId, bool tracked) =>
+        this.ResolveForConnection(connectionId).SubmitQuestTrackAsync(connectionId, tracked);
+
+    /// <inheritdoc/>
     public ValueTask<WorldMutationOutcome> SubmitTreasureActionAsync(ulong connectionId, TreasureAction action) =>
         this.ResolveForConnection(connectionId).SubmitTreasureActionAsync(connectionId, action);
 

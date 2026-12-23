@@ -32,6 +32,9 @@ internal sealed class PlayerState(
     public ConnectedPlayerSession Session { get; set; } = session;
     public Entity Entity { get; } = entity;
     public CharacterRecord SourceCharacter { get; set; } = sourceCharacter;
+
+    /// <summary>Gets or sets the place in the quest chain (ADR-107); the persistence snapshot writes it back.</summary>
+    public CharacterQuest Quest { get; set; } = sourceCharacter.Quest;
     public InventoryContainer Inventory { get; } = inventory;
     public Vector2 PendingDirection { get; set; }
     public Vector2 LastSavedPosition { get; set; }

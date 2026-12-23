@@ -38,7 +38,7 @@ public sealed class HudUiState
     // Draw priority of CurrentModalKind, highest first.
     private static readonly HudModalKind[] s_drawPriority =
     [
-        HudModalKind.Settings, HudModalKind.Player, HudModalKind.SkillMaster, HudModalKind.LuckyWheel, HudModalKind.Tower, HudModalKind.Trade, HudModalKind.Repair,
+        HudModalKind.Settings, HudModalKind.Player, HudModalKind.SkillMaster, HudModalKind.LuckyWheel, HudModalKind.Tower, HudModalKind.Quests, HudModalKind.Trade, HudModalKind.Repair,
         HudModalKind.Furnace, HudModalKind.Chest, HudModalKind.GuildVault, HudModalKind.Auction, HudModalKind.PlayerTrade, HudModalKind.Forge, HudModalKind.Social, HudModalKind.BountyBoard, HudModalKind.Codex, HudModalKind.WorldMap,
     ];
 
@@ -398,6 +398,7 @@ public sealed class HudUiState
         or HudModalKind.SkillMaster
         or HudModalKind.LuckyWheel
         or HudModalKind.Tower
+        or HudModalKind.Quests
         or HudModalKind.PlayerTrade => (_openModals & Bit(kind)) != 0,
         HudModalKind.None or _ => false,
     };
@@ -545,6 +546,7 @@ public sealed class HudUiState
         this.ShowSkillMasterModal = false;
         this.ShowLuckyWheelModal = false;
         this.ShowTowerModal = false;
+        this.ShowQuestModal = false;
         this.WorldMap.OnClosed();
         this.Social.Close();
         this.Trader = null;
@@ -600,6 +602,24 @@ public sealed class HudUiState
         this.ShowTowerModal = true;
     }
 
+    /// <summary>Gets or sets the NPC the quest book was opened by talking to; 0 when opened by its key (ADR-107).</summary>
+    public ulong QuestNpcNetworkId { get; set; }
+
+    /// <summary>Gets or sets whether the quest book is open.</summary>
+    public bool ShowQuestModal
+    {
+        get => this.IsOpen(HudModalKind.Quests);
+        set => this.SetOpen(HudModalKind.Quests, value);
+    }
+
+    /// <summary>Closes every window and opens the quest book.</summary>
+    public void OpenQuests(ulong npcNetworkId)
+    {
+        this.CloseAllModals();
+        this.QuestNpcNetworkId = npcNetworkId;
+        this.ShowQuestModal = true;
+    }
+
     /// <summary>Closes all active modals cleanly.</summary>
     public void CloseAllModals(bool keepSettings = false)
     {
@@ -612,6 +632,7 @@ public sealed class HudUiState
         this.ShowSkillMasterModal = false;
         this.ShowLuckyWheelModal = false;
         this.ShowTowerModal = false;
+        this.ShowQuestModal = false;
         this.WorldMap.OnClosed();
         this.Social.Close();
         this.Trader = null;

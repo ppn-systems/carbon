@@ -722,6 +722,13 @@
       "roleIndex": 9,
       "tileX": 0,
       "tileY": 5
+    },
+    {
+      "archetypeId": 215,
+      "traderProfileId": null,
+      "roleIndex": 10,
+      "tileX": 3,
+      "tileY": -3
     }
   ]
 }

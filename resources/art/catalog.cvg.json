@@ -527,6 +527,14 @@
       "subtitle": "CHALLENGE TOWER",
       "accentColor": "#F97316",
       "file": "npcs/tower_keeper.cvg.json"
+    },
+    {
+      "archetypeId": 215,
+      "id": "elder",
+      "title": "Elder",
+      "subtitle": "QUESTS",
+      "accentColor": "#FBBF24",
+      "file": "npcs/elder.cvg.json"
     }
   ],
   "items": [

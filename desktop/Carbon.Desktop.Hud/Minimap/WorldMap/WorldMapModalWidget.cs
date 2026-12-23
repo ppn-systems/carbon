@@ -6,6 +6,8 @@ using System.Collections.ObjectModel;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Abstractions.World.Quests;
+using Carbon.Desktop.Hud.Quests;
 using Carbon.Desktop.Hud.Minimap.Pins;
 using Carbon.Desktop.Hud.Treasure;
 using Carbon.Desktop.Ui.Fonts;
@@ -340,6 +342,15 @@ internal sealed class WorldMapModalWidget : IDisposable
                 bool isRoute = pin.Id == archive.ActivePinId;
                 bool isSel = pin.Id == state.SelectedPinId;
                 MapPinGlyphs.DrawPin(batch, pp, pin.Icon, 7.2f, isRoute, isSel);
+            }
+        }
+
+        if (world is IWorldQuestView quests && quests.TryGetQuestMarker(out int questX, out int questY))
+        {
+            Vector2 goal = view.Project(questX + 0.5f, questY + 0.5f);
+            if (IsInMapPlot(in layout, goal, 8f))
+            {
+                QuestGoalGlyph.Draw(batch, goal, 8f);
             }
         }
 

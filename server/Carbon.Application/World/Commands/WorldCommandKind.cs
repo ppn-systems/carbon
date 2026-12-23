@@ -180,4 +180,13 @@ internal enum WorldCommandKind : byte
 
     /// <summary>A guild war request (ADR-097); runs on the war's own queue.</summary>
     GuildWarCommand = 85,
+
+    /// <summary>Accept the current quest of the chain (ADR-107).</summary>
+    QuestAccept = 116,
+
+    /// <summary>Turn the accepted quest in: TileX/TileY the NPC's network id, 0 from the book.</summary>
+    QuestTurnIn = 117,
+
+    /// <summary>Show (<c>Arg0</c> = 1) or hide the quest tracker line.</summary>
+    QuestTrack = 118,
 }

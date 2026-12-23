@@ -96,6 +96,14 @@
       "level": 20,
       "radius": 8.0,
       "capabilities": ["Tower"]
+    },
+    {
+      "archetypeId": 215,
+      "code": "elder",
+      "name": "Elder",
+      "level": 20,
+      "radius": 8.0,
+      "capabilities": ["Quest"]
     }
   ]
 }

@@ -134,6 +134,7 @@ public static class Program
             Skills = gameData.Skills,
             Npcs = gameData.Npcs,
             Weather = gameData.Weather,
+            Quests = gameData.Quests,
         });
         foreach (AuthoritativeWorld instance in world.Worlds)
         {

@@ -70,6 +70,7 @@ public sealed class WindowKeyboardContractTests : IDisposable
         [HudModalKind.GuildVault] = null,
         [HudModalKind.Tower] = null,
         [HudModalKind.Auction] = null,
+        [HudModalKind.Quests] = "quests",
     };
 
     private readonly SubstituteWorldSession _fake = new();
@@ -375,6 +376,7 @@ public sealed class WindowKeyboardContractTests : IDisposable
             "forge" => frame with { ToggleForgePressed = true },
             "map" => frame with { ToggleMinimapPressed = true },
             "codex" => frame with { ToggleCodexPressed = true },
+            "quests" => frame with { ToggleQuestsPressed = true },
             "social" => frame with { ToggleSocialPressed = true },
             _ => throw new ArgumentOutOfRangeException(nameof(key), key, "no such window key"),
         };
@@ -437,6 +439,9 @@ public sealed class WindowKeyboardContractTests : IDisposable
                 break;
             case HudModalKind.PlayerTrade:
                 _state.PlayerTrade = new PlayerTradeView(1u, PlayerTradePhase.Open, 2UL, "Partner", 0u, DateTimeOffset.UnixEpoch, false, false, false, false, 0L, 0L, [], []);
+                break;
+            case HudModalKind.Quests:
+                _state.ShowQuestModal = true;
                 break;
             case HudModalKind.Tower:
                 _state.OpenTower(1UL);
