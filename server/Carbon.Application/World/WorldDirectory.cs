@@ -43,7 +43,7 @@ namespace Carbon.Application.World;
 /// Multi-world coordinator hosting concurrent <see cref="AuthoritativeWorld"/> instances (e.g. Skyhaven and Overworld),
 /// routing per-connection commands and executing atomic cross-world portal transfers (ADR-050).
 /// </summary>
-public sealed class WorldDirectory : IAuthoritativeWorld, IWorldZoneTransferService, INearbyPlayerQuery, IDiamondFeeCollector, IGoldFeeCollector
+public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldZoneTransferService, INearbyPlayerQuery, IDiamondFeeCollector, IGoldFeeCollector
 {
     private readonly Dictionary<string, AuthoritativeWorld> _worlds;
     private readonly List<AuthoritativeWorld> _worldList;
@@ -60,6 +60,7 @@ public sealed class WorldDirectory : IAuthoritativeWorld, IWorldZoneTransferServ
     private readonly string _defaultWorldId;
     private readonly IReadOnlyList<string> _worldIds;
     private string? _debugEntryWorldId;
+    private readonly Microsoft.Extensions.Logging.ILogger? _logger;
 
     /// <summary>Initializes a new <see cref="WorldDirectory"/> from a catalog and per-template dependency builder.</summary>
     public WorldDirectory(
@@ -149,12 +150,14 @@ public sealed class WorldDirectory : IAuthoritativeWorld, IWorldZoneTransferServ
             _worldList.Add(world);
         }
 
+        _logger = firstDeps?.Logger;
+        this.AttachTower();
         _fastTravelRouter = new WorldFastTravelRouter(
             this.ResolveForConnection,
             () => this.DefaultWorld,
             _worldList,
             _worlds,
-            this.ExecuteWorldTransferAsync);
+            (connection, world, portal, position, notify, token) => this.ExecuteWorldTransferAsync(connection, world, portal, position, notify, token));
         for (int i = 0; i < _worldList.Count; i++)
         {
             _worldList[i].SetHomeRecallCallback(_fastTravelRouter.ExecuteHomeRecallAsync);
@@ -338,6 +341,7 @@ public sealed class WorldDirectory : IAuthoritativeWorld, IWorldZoneTransferServ
     {
         ArgumentNullException.ThrowIfNull(character);
 
+        character = this.LeaveEndedTowerRun(character);
         string targetId = _debugEntryWorldId ?? (!string.IsNullOrWhiteSpace(character.WorldId) && _worlds.ContainsKey(character.WorldId)
             ? character.WorldId
             : _defaultWorldId);
@@ -580,7 +584,8 @@ public sealed class WorldDirectory : IAuthoritativeWorld, IWorldZoneTransferServ
         (int X, int Y)? requirePortalTile,
         Vector2? destinationWorldPosition,
         bool notifyOutbound,
-        CancellationToken ct)
+        CancellationToken ct,
+        bool intoTower = false)
     {
         if (string.IsNullOrWhiteSpace(targetWorldId) || !_worlds.TryGetValue(targetWorldId.Trim(), out AuthoritativeWorld? target))
         {
@@ -588,6 +593,12 @@ public sealed class WorldDirectory : IAuthoritativeWorld, IWorldZoneTransferServ
         }
 
         AuthoritativeWorld source = this.ResolveForConnection(connectionId);
+        // ADR-095: only the Tower Keeper leads into the tower, never a portal, a waystone or an admin move.
+        if (target.IsTowerWorld && !intoTower)
+        {
+            return WorldTransferOutcome.Failed(OpStatus.Invalid);
+        }
+
         if (ReferenceEquals(source, target) && destinationWorldPosition is null)
         {
             return WorldTransferOutcome.Failed(OpStatus.Invalid);

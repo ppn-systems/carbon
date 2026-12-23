@@ -2229,6 +2229,11 @@ public sealed class AuthoritativeWorldMultiplayerTests
 
         public List<(ulong ConnectionId, FishingPhase Phase, int TileX, int TileY, uint ItemId)> FishingStatuses { get; } = [];
 
+        public List<(ulong ConnectionId, TowerStatusSnapshot Status)> TowerStatuses { get; } = [];
+
+        public void SendTowerStatus(ulong connectionId, in TowerStatusSnapshot status) =>
+            this.TowerStatuses.Add((connectionId, status));
+
         public void SendFishingStatus(ulong connectionId, FishingPhase phase, int tileX, int tileY, uint itemId) =>
             this.FishingStatuses.Add((connectionId, phase, tileX, tileY, itemId));
 

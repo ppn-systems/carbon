@@ -11,6 +11,7 @@ using Carbon.Economy.Crafting;
 using Carbon.Economy.Fishing;
 using Carbon.Economy.Loot;
 using Carbon.Economy.LuckyWheel;
+using Carbon.Economy.Tower;
 using Carbon.Economy.Trading;
 using Carbon.Economy.Vendor;
 using Carbon.Items.Catalog;
@@ -72,9 +73,11 @@ public sealed class GameEconomy
         EnchantmentCatalog enchantments,
         LuckyWheelTable luckyWheel,
         LuckyWheelOddsTable? luckyWheelOdds,
-        FishingTable? fishing)
+        FishingTable? fishing,
+        TowerTable? tower)
     {
         this.Fishing = fishing;
+        this.Tower = tower;
         this.Traders = traders;
         this.LuckyWheelOdds = luckyWheelOdds;
         this.Items = items;
@@ -113,6 +116,9 @@ public sealed class GameEconomy
 
     /// <summary>Gets the server-only fishing table, or <see langword="null"/> when no <c>fishing.json</c> was loaded.</summary>
     public FishingTable? Fishing { get; }
+
+    /// <summary>Gets the server-only challenge tower table, or <see langword="null"/> when no <c>tower.json</c> was loaded.</summary>
+    public TowerTable? Tower { get; }
 
     /// <summary>Gets the vendor service.</summary>
     public VendorExchange Vendor { get; }
@@ -204,6 +210,7 @@ public sealed class GameEconomy
     /// <param name="luckyWheelJson"><c>lucky_wheel.json</c> text, or <see langword="null"/> for the shipped copy.</param>
     /// <param name="luckyWheelOddsJson"><c>lucky_wheel_odds.json</c> text, or <see langword="null"/> for no Lucky Wheel odds.</param>
     /// <param name="fishingJson"><c>fishing.json</c> text, or <see langword="null"/> for no fishing.</param>
+    /// <param name="towerJson"><c>tower.json</c> text, or <see langword="null"/> for no challenge tower.</param>
     /// <returns>The validated economy.</returns>
     /// <exception cref="InvalidDataException">Thrown when any document is malformed or inconsistent.</exception>
     public static GameEconomy Load(
@@ -217,7 +224,8 @@ public sealed class GameEconomy
         string? enchantmentsJson = null,
         string? luckyWheelJson = null,
         string? luckyWheelOddsJson = null,
-        string? fishingJson = null)
+        string? fishingJson = null,
+        string? towerJson = null)
     {
         ItemCatalog items = ItemCatalog.LoadFromJson(itemsJson);
         RecipeCatalog recipes = RecipeCatalog.LoadFromJson(recipesJson, items);
@@ -230,7 +238,8 @@ public sealed class GameEconomy
         LuckyWheelTable luckyWheel = LuckyWheelTable.LoadFromJson(luckyWheelJson ?? ItemRules.ReadShippedDocument(LuckyWheelFile), items);
         LuckyWheelOddsTable? luckyWheelOdds = luckyWheelOddsJson is null ? null : LuckyWheelOddsTable.LoadFromJson(luckyWheelOddsJson, luckyWheel);
         FishingTable? fishing = fishingJson is null ? null : FishingTable.LoadFromJson(fishingJson, items);
-        return new GameEconomy(items, recipes, config, loot, enhancement, repair, traders, enchantments, luckyWheel, luckyWheelOdds, fishing);
+        TowerTable? tower = towerJson is null ? null : TowerTable.LoadFromJson(towerJson, items);
+        return new GameEconomy(items, recipes, config, loot, enhancement, repair, traders, enchantments, luckyWheel, luckyWheelOdds, fishing, tower);
     }
 
     /// <summary>
@@ -255,7 +264,8 @@ public sealed class GameEconomy
             config.Contains(Path.GetFileNameWithoutExtension(EnchantmentsFile)) ? Read(config, EnchantmentsFile) : null,
             config.Contains(Path.GetFileNameWithoutExtension(LuckyWheelFile)) ? Read(config, LuckyWheelFile) : null,
             config.Contains(Path.GetFileNameWithoutExtension(LuckyWheelOddsFile)) ? Read(config, LuckyWheelOddsFile) : null,
-            config.Contains(Path.GetFileNameWithoutExtension(FishingFile)) ? Read(config, FishingFile) : null);
+            config.Contains(Path.GetFileNameWithoutExtension(FishingFile)) ? Read(config, FishingFile) : null,
+            config.Contains(Path.GetFileNameWithoutExtension(TowerTable.FileName)) ? Read(config, TowerTable.FileName) : null);
     }
 
     /// <summary>
@@ -279,7 +289,8 @@ public sealed class GameEconomy
             File.Exists(Path.Combine(configDirectory, EnchantmentsFile)) ? File.ReadAllText(Path.Combine(configDirectory, EnchantmentsFile)) : null,
             File.Exists(Path.Combine(configDirectory, LuckyWheelFile)) ? File.ReadAllText(Path.Combine(configDirectory, LuckyWheelFile)) : null,
             File.Exists(Path.Combine(configDirectory, LuckyWheelOddsFile)) ? File.ReadAllText(Path.Combine(configDirectory, LuckyWheelOddsFile)) : null,
-            File.Exists(Path.Combine(configDirectory, FishingFile)) ? File.ReadAllText(Path.Combine(configDirectory, FishingFile)) : null);
+            File.Exists(Path.Combine(configDirectory, FishingFile)) ? File.ReadAllText(Path.Combine(configDirectory, FishingFile)) : null,
+            File.Exists(Path.Combine(configDirectory, TowerTable.FileName)) ? File.ReadAllText(Path.Combine(configDirectory, TowerTable.FileName)) : null);
     }
 
     /// <summary>

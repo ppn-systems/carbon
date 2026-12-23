@@ -78,6 +78,10 @@ internal sealed class NullOutboundSink : IWorldOutboundSink
     {
     }
 
+    public void SendTowerStatus(ulong connectionId, in TowerStatusSnapshot status)
+    {
+    }
+
     public void SendStaminaStatus(ulong connectionId, bool exhausted, uint refusalCount)
     {
     }

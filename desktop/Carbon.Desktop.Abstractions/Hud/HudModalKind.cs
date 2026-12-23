@@ -49,4 +49,7 @@ public enum HudModalKind
 
     /// <summary>The Fortune Teller's Lucky Wheel prize spinner modal (ADR-082).</summary>
     LuckyWheel,
+
+    /// <summary>The Tower Keeper's challenge tower window (ADR-095).</summary>
+    Tower,
 }

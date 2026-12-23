@@ -157,6 +157,7 @@ public sealed partial class AuthoritativeWorld
             this.ProcessMonsterStructureInteractionsLocked();
             this.ProcessDespawnedEntitiesLocked();
             this.StepFishingLocked();
+            this.StepTowerLocked();
 
             if ((_currentTick % this.TickRate) == 0UL)
             {
@@ -285,6 +286,9 @@ public sealed partial class AuthoritativeWorld
         (_dispatchHomeRecalls, _pendingHomeRecalls) = (_pendingHomeRecalls, _dispatchHomeRecalls);
         _pendingHomeRecalls.Clear();
         _lifecycleEvents.SwapBuffers();
+        (_dispatchTowerReturns, _pendingTowerReturns) = (_pendingTowerReturns, _dispatchTowerReturns);
+        _pendingTowerReturns.Clear();
+        (_dispatchTowerSave, _pendingTowerSave) = (_pendingTowerSave, false);
     }
 
     /// <summary>
@@ -512,6 +516,8 @@ public sealed partial class AuthoritativeWorld
             (failures ??= []).Add(ex);
         }
 
+        await this.SaveTowerBestAsync(ct).ConfigureAwait(false);
+
         DateTimeOffset now = _time.GetUtcNow();
         WorldPersistenceFlusher.FlushBatch batch;
         lock (_gate)
@@ -568,6 +574,7 @@ public sealed partial class AuthoritativeWorld
         this.MirrorTradeRequestsInChat();
         this.DispatchLevelChanges();
         this.DispatchHomeRecalls();
+        this.DispatchTowerOutputs();
         _lifecycleEvents.DrainAndDispatch(this.LifecycleObserver);
     }
 
@@ -722,6 +729,7 @@ public sealed partial class AuthoritativeWorld
         if (!_simulation.Entities.IsAlive(targetEntity) ||
             !_simulation.Entities.HasHealth(targetEntity) ||
             victim?.IsDead == true ||
+            (victim is not null && this.IsLeavingTowerLocked(victim)) ||
             victim?.IsGodMode == true ||
             victim?.IsCreative == true)
         {

@@ -49,4 +49,7 @@ public enum InteractionKind : byte
 
     /// <summary>Spin the multi-prize Lucky Wheel at a Fortune Teller NPC (ADR-082).</summary>
     LuckyWheel = 14,
+
+    /// <summary>Open the challenge tower window at a Tower Keeper NPC (ADR-095).</summary>
+    Tower = 15,
 }

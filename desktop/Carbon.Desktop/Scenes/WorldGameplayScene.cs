@@ -333,6 +333,11 @@ public sealed class WorldGameplayScene : GameScene
             _hudState.ShowLuckyWheelModal = false;
         }
 
+        if (_hudState.ShowTowerModal && !IsWithinNpcReach(_session, _hudState.TowerNpcNetworkId, StationReach.NpcPx + 10f))
+        {
+            _hudState.ShowTowerModal = false;
+        }
+
         _modalRouter!.HandleScrollWheel(input.ScrollSlotDelta, input.MouseScreenPosition, context.WindowWidth, context.WindowHeight);
 
         if (!_hudState.IsCapturingText &&
@@ -409,6 +414,13 @@ public sealed class WorldGameplayScene : GameScene
                 _ = _hudRenderer?.Input.HandleLuckyWheelClick(_session, _session, input.MouseScreenPosition, context.WindowWidth, context.WindowHeight);
             }
         }
+        else if (_hudState.ShowTowerModal)
+        {
+            if (input.LeftClickPressed)
+            {
+                _ = _hudRenderer?.Input.HandleTowerClick(_session, _session, input.MouseScreenPosition, context.WindowWidth, context.WindowHeight);
+            }
+        }
         else if (_hudState.ShowCodexModal)
         {
             _ = _hudRenderer?.Input.HandleCodexClick(_session, input.MouseScreenPosition, input.LeftClickPressed, context.WindowWidth, context.WindowHeight);
@@ -425,7 +437,8 @@ public sealed class WorldGameplayScene : GameScene
         {
             _modalRouter.HandleSocialModalInput(in input, context.WindowWidth, context.WindowHeight, (float)dt);
         }
-        else if (!_hudState.Chat.IsTyping && !chatUsedClick && (_hudState.IsSingleplayer || _playerTrade?.HandleHudClick(in input, context.WindowWidth, context.WindowHeight) != true))
+        else if (!_hudState.Chat.IsTyping && !chatUsedClick &&
+            !(input.LeftClickPressed && _hudRenderer?.Input.HandleTowerRunClick(_session, _session, input.MouseScreenPosition, context.WindowWidth) == true) && (_hudState.IsSingleplayer || _playerTrade?.HandleHudClick(in input, context.WindowWidth, context.WindowHeight) != true))
         {
             _worldInput!.Handle(in input, _mouseWorldPosition, context.WindowWidth, context.WindowHeight);
         }

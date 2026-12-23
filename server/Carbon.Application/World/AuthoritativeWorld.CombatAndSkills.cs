@@ -39,6 +39,11 @@ public sealed partial class AuthoritativeWorld
     /// <summary>Grants per-hit damage experience from the monster's finite XP pool without double-awarding on kill.</summary>
     private void OnMonsterDamagedLocked(PlayerState attacker, ulong monsterNetworkId, float effectiveDamage, bool isKilled)
     {
+        if (this.IsTowerWorld)
+        {
+            return;
+        }
+
         if (!_actorsByNetworkId.TryGetValue(monsterNetworkId, out NpcActorProfile meta) ||
             meta.Kind != EntityKind.Monster)
         {
@@ -64,6 +69,13 @@ public sealed partial class AuthoritativeWorld
     /// <summary>A player killed a monster: drop its loot.json table loot and grant experience.</summary>
     private void OnMonsterKilledLocked(PlayerState attacker, ulong monsterNetworkId, Vector2 position)
     {
+        // ADR-095 D5: a tower monster pays nothing and counts for nothing.
+        if (this.IsTowerWorld)
+        {
+            _ = _actorsByNetworkId.Remove(monsterNetworkId);
+            return;
+        }
+
         if (_actorsByNetworkId.Remove(monsterNetworkId, out NpcActorProfile meta))
         {
             string? resolvedTable = meta.LootTableId ?? EconomyService.ResolveLootTableId(meta.ArchetypeId);

@@ -265,6 +265,12 @@ public sealed partial class AuthoritativeWorld
                 return OpStatus.Forbidden;
             }
 
+            // ADR-095 D3: resting does not refill a climber between floors.
+            if (rest && this.IsTowerWorld)
+            {
+                return OpStatus.Forbidden;
+            }
+
             if (!rest)
             {
                 this.WakeLocked(state);

@@ -106,6 +106,9 @@ public sealed record AuthoritativeWorldDependencies
     /// <summary>Gets the optional Codex &amp; Cosmetic Wardrobe store (ADR-079).</summary>
     public ICodexStore? CodexStore { get; init; }
 
+    /// <summary>Gets the challenge tower progress store (ADR-095); without one the tower is closed.</summary>
+    public ITowerStore? TowerStore { get; init; }
+
     /// <summary>Gets the optional shared cross-world Codex cache so zone transfers preserve state immediately (ADR-079).</summary>
     public CodexTransferCache? SharedCodexCache { get; init; }
 

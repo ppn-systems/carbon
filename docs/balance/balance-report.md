@@ -82,6 +82,19 @@ Tiers 1–8 are measured directly from the kill-by-kill run; higher tiers integr
 | 55–74 | 14.9 | 33,564 | 7,995 | 20,010 | 5,301 | 1,228 | 4,480 | 7,030 | 2,874 | 43 | 98 % | 3,450 |
 | 75–155 | 289.5 | 953,251 | 450,728 | 285,677 | 242,910 | 74,333 | 439,560 | 115,076 | 199,674 | 161 | 97 % | 50,199 |
 
+## Challenge tower: a week of rewards vs 2 h of hunting (ADR-095)
+
+Rewards add up to the milestone, each paid once a week. Items count at vendor sell value; hunting counts kill gold only. Boss floor time is the run's hero of that stage against the boss and its escort.
+
+| Floor | Level | Gold | Item value | Weekly total | Hunting value | Share | Boss floor (s) | Limit (s) |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 5 | 18 | 1,600 | 32 | 1,632 | 1,666 | 98 % | 31 | 180 |
+| 10 | 34 | 2,450 | 93 | 2,543 | 2,581 | 99 % | 52 | 180 |
+| 15 | 51 | 3,400 | 292 | 3,692 | 3,723 | 99 % | 75 | 180 |
+| 20 | 67 | 3,900 | 690 | 4,590 | 4,488 | 102 % | 166 | 180 |
+| 25 | 84 | 4,400 | 1,375 | 5,775 | 5,718 | 101 % | 172 | 180 |
+| 30 | 100 | 4,700 | 2,060 | 6,760 | 6,375 | 106 % | 174 | 180 |
+
 ## Gear tiers: sequential completion (no player level lock, ADR-080)
 
 | Tier | Ref stages | First piece stage | Kit complete stage | Hours at completion | Skipped slots | Weapon +10 stage | Weapon fully enchanted stage |

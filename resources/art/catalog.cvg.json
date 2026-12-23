@@ -503,6 +503,14 @@
       "subtitle": "LUCKY WHEEL",
       "accentColor": "#FACC15",
       "file": "npcs/fortune_teller.cvg.json"
+    },
+    {
+      "archetypeId": 213,
+      "id": "tower_keeper",
+      "title": "Tower Keeper",
+      "subtitle": "CHALLENGE TOWER",
+      "accentColor": "#F97316",
+      "file": "npcs/tower_keeper.cvg.json"
     }
   ],
   "items": [

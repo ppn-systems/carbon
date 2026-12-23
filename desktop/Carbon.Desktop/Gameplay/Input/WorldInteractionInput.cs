@@ -187,6 +187,15 @@ internal sealed class WorldInteractionInput
                             break;
                         }
 
+                        if ((npcCaps & NpcCapabilities.Tower) != 0 &&
+                            Vector2.DistanceSquared(aimWorld, entity.Position) <= (24f * 24f) &&
+                            Vector2.DistanceSquared(_session.LocalPlayerInterpolatedPosition, entity.Position) <= (StationReach.NpcPx * StationReach.NpcPx))
+                        {
+                            _hud.Input.OpenTowerModal(_session, entity.NetworkId);
+                            openedForgeNpc = true;
+                            break;
+                        }
+
                         if ((npcCaps & NpcCapabilities.ForgeArtisan) != 0 &&
                             Vector2.DistanceSquared(aimWorld, entity.Position) <= (24f * 24f) &&
                             _session.IsNearForgeStation())
@@ -288,6 +297,11 @@ internal sealed class WorldInteractionInput
                 npcId =>
                 {
                     _hud.Input.OpenLuckyWheelModal(_session, npcId);
+                    return true;
+                },
+                npcId =>
+                {
+                    _hud.Input.OpenTowerModal(_session, npcId);
                     return true;
                 });
         }

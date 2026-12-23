@@ -1,0 +1,130 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using System.Threading;
+using System.Threading.Tasks;
+using Carbon.Contracts.Items;
+using Carbon.Contracts.Items.C2S;
+using Carbon.Contracts.Items.S2C;
+using Carbon.Desktop.Abstractions.World;
+using Nalix.Codec.Pooling;
+using Nalix.SDK.Transport;
+
+namespace Carbon.Desktop.Networking.Commerce;
+
+/// <summary>
+/// The client side of the challenge tower (ADR-095): sends commands and follows the server's <see cref="TowerStatus"/>,
+/// both replies and run pushes.
+/// </summary>
+/// <param name="tcp">The reliable session, or <see langword="null"/> while offline.</param>
+/// <param name="ended">Told why a run ended.</param>
+internal sealed class TowerSession(Func<TcpSession?> tcp, Action<TowerEndReason> ended)
+{
+    private readonly Func<TcpSession?> _tcp = tcp ?? throw new ArgumentNullException(nameof(tcp));
+    private readonly Action<TowerEndReason> _ended = ended ?? throw new ArgumentNullException(nameof(ended));
+    private readonly Lock _gate = new();
+    private TowerView _view;
+
+    /// <summary>Gets the latest state.</summary>
+    public TowerView View
+    {
+        get
+        {
+            lock (_gate)
+            {
+                return _view;
+            }
+        }
+    }
+
+    /// <summary>Sends a command; the answer arrives through <see cref="OnStatus"/>.</summary>
+    public bool TrySend(TowerAction action, ulong npcNetworkId, byte floor)
+    {
+        if (_tcp() is not { IsConnected: true } session)
+        {
+            return false;
+        }
+
+        lock (_gate)
+        {
+            _view = _view with { Error = TowerError.None };
+        }
+
+        _ = SendAsync(session, action, npcNetworkId, floor);
+        return true;
+    }
+
+    /// <summary>Follows one reply or push.</summary>
+    public void OnStatus(TowerStatus packet)
+    {
+        ArgumentNullException.ThrowIfNull(packet);
+        TowerEndReason reason = TowerEndReason.None;
+        lock (_gate)
+        {
+            if (packet.IsReply)
+            {
+                _view = _view with { Error = packet.Error };
+
+                // Only a progress reply carries the reward columns; run state comes from pushes.
+                if (packet.Error == TowerError.None && packet.RewardGolds.Length > 0)
+                {
+                    _view = _view with
+                    {
+                        HasProgress = true,
+                        HighestFloor = packet.HighestFloor,
+                        ClaimedMask = packet.ClaimedMask,
+                        RewardGolds = (int[])[.. packet.RewardGolds],
+                        RewardItemIds = (ushort[])[.. packet.RewardItemIds],
+                        RewardItemCounts = (ushort[])[.. packet.RewardItemCounts],
+                    };
+                }
+            }
+            else if (packet.Phase == TowerPhase.Ended)
+            {
+                reason = packet.EndReason;
+                _view = _view with { Phase = TowerPhase.None, Floor = packet.Floor, MonstersLeft = 0, SecondsLeft = 0 };
+            }
+            else
+            {
+                _view = _view with
+                {
+                    Phase = packet.Phase,
+                    Floor = packet.Floor,
+                    MonstersLeft = packet.MonstersLeft,
+                    SecondsLeft = packet.SecondsLeft,
+                };
+            }
+        }
+
+        if (reason != TowerEndReason.None)
+        {
+            _ended(reason);
+        }
+    }
+
+    /// <summary>Forgets the run and the progress: the connection or the character is gone.</summary>
+    public void Reset()
+    {
+        lock (_gate)
+        {
+            _view = default;
+        }
+    }
+
+    private static async Task SendAsync(TcpSession session, TowerAction action, ulong npcNetworkId, byte floor)
+    {
+        try
+        {
+            using PacketScope<TowerCommand> lease = PacketFactory<TowerCommand>.Acquire();
+            TowerCommand command = lease.Value;
+            command.Action = action;
+            command.NpcNetworkId = npcNetworkId;
+            command.Floor = floor;
+            await session.SendAsync(command, session.State.EncryptionEnabled, CancellationToken.None).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            // A lost connection is reported by the session itself; the window can simply be asked again.
+        }
+    }
+}

@@ -128,6 +128,18 @@ public sealed class SpawningConfig
         return copy;
     }
 
+    /// <summary>Returns a shallow copy that spawns nothing by itself: the challenge tower places its own waves (ADR-095).</summary>
+    public SpawningConfig ForArena()
+    {
+        SpawningConfig copy = (SpawningConfig)this.MemberwiseClone();
+        copy.SafeZoneRadius = 0f;
+        copy.BaseCellCap = 0;
+        copy.BossLairs = null;
+        copy.LandBossLairs = [];
+        copy.CavernBossLairs = null;
+        return copy;
+    }
+
     /// <summary>
     /// Returns a shallow copy tuned for subterranean cavern dungeons: slower random spawns, slower kill respawns,
     /// lower cell density, no surface night/Blood Moon surges, and no surface boss lairs (keeps <see cref="CavernBossLairs"/>; ADR-076).

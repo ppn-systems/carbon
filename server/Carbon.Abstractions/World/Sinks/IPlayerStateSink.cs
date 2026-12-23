@@ -42,4 +42,7 @@ public interface IPlayerStateSink
 
     /// <summary>Tells a player the state of their own cast (ADR-083); <paramref name="itemId"/> is set only for a caught fish.</summary>
     void SendFishingStatus(ulong connectionId, FishingPhase phase, int tileX, int tileY, uint itemId);
+
+    /// <summary>Pushes the own tower run state to a climber (ADR-095).</summary>
+    void SendTowerStatus(ulong connectionId, in Carbon.Abstractions.World.Snapshots.TowerStatusSnapshot status);
 }

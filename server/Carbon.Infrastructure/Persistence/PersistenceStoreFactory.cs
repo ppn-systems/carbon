@@ -45,7 +45,8 @@ public static class PersistenceStoreFactory
                     new PostgresChatModerationStore(postgresSource),
                     new PostgresSocialStore(postgresSource),
                     new PostgresBountyStore(postgresSource),
-                    new PostgresCodexStore(postgresSource));
+                    new PostgresCodexStore(postgresSource),
+                    new PostgresTowerStore(postgresSource));
             }
 
             if (provider == DatabaseProvider.Sqlite)
@@ -66,7 +67,8 @@ public static class PersistenceStoreFactory
                     new SqliteChatModerationStore(sqliteFactory),
                     new SqliteSocialStore(sqliteFactory),
                     new SqliteBountyStore(sqliteFactory),
-                    new SqliteCodexStore(sqliteFactory));
+                    new SqliteCodexStore(sqliteFactory),
+                    new SqliteTowerStore(sqliteFactory));
             }
 
             throw new ArgumentOutOfRangeException(nameof(provider), provider, "Unsupported database provider.");

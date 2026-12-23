@@ -429,6 +429,12 @@ public sealed partial class AuthoritativeWorld
     /// </summary>
     private OpStatus ExecuteSlotCommand(ulong connectionId, in InventorySlotCommand command)
     {
+        // ADR-095: what is dropped in an arena would be swept away with it.
+        if (command.Kind == InventorySlotCommandKind.Drop && this.IsTowerWorld)
+        {
+            return OpStatus.Forbidden;
+        }
+
         PlayerStatsSnapshot statsSnap = default;
         bool hasStats = false;
         PostLockBuffer<CooldownEntry> cooldownBuffer = new(stackalloc CooldownEntry[StackCooldownCap]);
