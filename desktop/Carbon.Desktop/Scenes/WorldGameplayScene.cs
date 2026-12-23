@@ -546,6 +546,7 @@ public sealed class WorldGameplayScene : GameScene
         // No prompt while dead: Update stops refreshing the target then (ADR-031 death screen).
         _hudState.InteractPrompt = _session.LocalDeath is null ? _interaction.BuildPrompt(_worldToScreen) : null;
         Vector2 playerScreen = _worldToScreen(_session.LocalPlayerInterpolatedPosition - new Vector2(0f, _session.LocalPlayerJumpHeight));
+        _hudState.PointerDown = input.LeftMouseDown;
         _hudRenderer.Update(_session, context.WindowWidth, context.WindowHeight, frameDt, _mouseScreenPosition, _worldRenderer.FeedbackTracker, _mouseWorldPosition);
         if (_hudRenderer.LinkState == SessionLinkState.SignedOut && !_signedOutMenuOpened)
         {
