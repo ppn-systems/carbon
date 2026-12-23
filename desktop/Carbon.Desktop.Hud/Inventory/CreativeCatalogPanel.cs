@@ -395,7 +395,7 @@ internal sealed class CreativeCatalogPanel(HudUiState state)
         if (this.TryHitTestCategoryTab(mp, in layout, out CreativeCatalogCategory hoveredTab))
         {
             this.BuildSimpleTooltip(GameText.Get(CategoryKey(hoveredTab)), hint: null);
-            RectangleF tip = InventoryModalWidget.ComputeTooltipRect(_simpleTipLines, fonts, in layout, this.HoveredRect(mp, in layout), viewportWidth, viewportHeight);
+            RectangleF tip = InventoryModalWidget.ComputeTooltipRect(_simpleTipLines, fonts, in layout, this.HoveredRect(mp, in layout), viewportWidth, viewportHeight, UiMetrics.BodyScale);
             TooltipRenderer.DrawPanel(batch, in tip, UiPalette.BorderActive, layout.Scale);
             return;
         }
@@ -403,7 +403,7 @@ internal sealed class CreativeCatalogPanel(HudUiState state)
         if (this.TryHitTestTrashButton(mp, in layout))
         {
             this.BuildSimpleTooltip(GameText.Get("creative.destroy_item"), GameText.Get("creative.destroy_item_hint"));
-            RectangleF tip = InventoryModalWidget.ComputeTooltipRect(_simpleTipLines, fonts, in layout, this.HoveredRect(mp, in layout), viewportWidth, viewportHeight);
+            RectangleF tip = InventoryModalWidget.ComputeTooltipRect(_simpleTipLines, fonts, in layout, this.HoveredRect(mp, in layout), viewportWidth, viewportHeight, UiMetrics.BodyScale);
             TooltipRenderer.DrawPanel(batch, in tip, s_trashBorder, layout.Scale);
             return;
         }
@@ -413,8 +413,10 @@ internal sealed class CreativeCatalogPanel(HudUiState state)
             entry is not null)
         {
             ItemSlot previewSlot = new(entry.Id, 1);
-            _ = _tooltip.Update(world.Items, (int)entry.Id, in previewSlot, ushort.MaxValue, world.Foods);
-            RectangleF tip = InventoryModalWidget.ComputeTooltipRect(_tooltip.Lines, fonts, in layout, this.HoveredRect(mp, in layout), viewportWidth, viewportHeight);
+            Span<ItemSlot> carried = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
+            world.CopyInventorySlots(carried);
+            _ = _tooltip.Update(world.Items, (int)entry.Id, in previewSlot, ushort.MaxValue, world.Foods, carried);
+            RectangleF tip = InventoryModalWidget.ComputeTooltipRect(_tooltip.Lines, fonts, in layout, this.HoveredRect(mp, in layout), viewportWidth, viewportHeight, UiMetrics.BodyScale);
             ItemRarity rarity = ItemRarityColors.GetRarity(world.Items.Rules, entry.Id);
             ColorRgba frame = rarity == ItemRarity.Common ? UiPalette.BorderOuter : ItemRarityColors.GetBorder(rarity);
             TooltipRenderer.DrawPanel(batch, in tip, frame, layout.Scale);
@@ -458,7 +460,7 @@ internal sealed class CreativeCatalogPanel(HudUiState state)
         if (this.TryHitTestCategoryTab(mp, in layout, out CreativeCatalogCategory hoveredTab))
         {
             this.BuildSimpleTooltip(GameText.Get(CategoryKey(hoveredTab)), hint: null);
-            RectangleF tip = InventoryModalWidget.ComputeTooltipRect(_simpleTipLines, fonts, in layout, this.HoveredRect(mp, in layout), viewportWidth, viewportHeight);
+            RectangleF tip = InventoryModalWidget.ComputeTooltipRect(_simpleTipLines, fonts, in layout, this.HoveredRect(mp, in layout), viewportWidth, viewportHeight, UiMetrics.BodyScale);
             TooltipRenderer.DrawLines(spriteBatch, fonts, _simpleTipLines, in tip, layout.Scale, UiMetrics.BodyScale);
             return;
         }
@@ -466,7 +468,7 @@ internal sealed class CreativeCatalogPanel(HudUiState state)
         if (this.TryHitTestTrashButton(mp, in layout))
         {
             this.BuildSimpleTooltip(GameText.Get("creative.destroy_item"), GameText.Get("creative.destroy_item_hint"));
-            RectangleF tip = InventoryModalWidget.ComputeTooltipRect(_simpleTipLines, fonts, in layout, this.HoveredRect(mp, in layout), viewportWidth, viewportHeight);
+            RectangleF tip = InventoryModalWidget.ComputeTooltipRect(_simpleTipLines, fonts, in layout, this.HoveredRect(mp, in layout), viewportWidth, viewportHeight, UiMetrics.BodyScale);
             TooltipRenderer.DrawLines(spriteBatch, fonts, _simpleTipLines, in tip, layout.Scale, UiMetrics.BodyScale);
             return;
         }
@@ -476,8 +478,10 @@ internal sealed class CreativeCatalogPanel(HudUiState state)
             entry is not null)
         {
             ItemSlot previewSlot = new(entry.Id, 1);
-            _ = _tooltip.Update(world.Items, (int)entry.Id, in previewSlot, ushort.MaxValue, world.Foods);
-            RectangleF tip = InventoryModalWidget.ComputeTooltipRect(_tooltip.Lines, fonts, in layout, this.HoveredRect(mp, in layout), viewportWidth, viewportHeight);
+            Span<ItemSlot> carried = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
+            world.CopyInventorySlots(carried);
+            _ = _tooltip.Update(world.Items, (int)entry.Id, in previewSlot, ushort.MaxValue, world.Foods, carried);
+            RectangleF tip = InventoryModalWidget.ComputeTooltipRect(_tooltip.Lines, fonts, in layout, this.HoveredRect(mp, in layout), viewportWidth, viewportHeight, UiMetrics.BodyScale);
             TooltipRenderer.DrawLines(spriteBatch, fonts, _tooltip.Lines, in tip, layout.Scale, UiMetrics.BodyScale);
         }
     }

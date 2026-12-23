@@ -6,6 +6,7 @@ using System.IO;
 using System.Text;
 using Carbon.Configuration.Catalog;
 using Carbon.Desktop.Abstractions.Localization;
+using Carbon.Items.Sets;
 using Carbon.Items.Catalog;
 using Carbon.Items.Crafting;
 using Carbon.Items.Definitions;
@@ -43,6 +44,9 @@ public sealed class SyncedItemCatalog
     /// <summary>Config document name of the Lucky Wheel prize pool (ADR-082).</summary>
     public const string LuckyWheelDocumentName = "lucky_wheel";
 
+    /// <summary>Config document name of the armor sets (ADR-087).</summary>
+    public const string ItemSetsDocumentName = "item_sets";
+
     private readonly Lazy<ItemRules> _fallback = new(ItemRules.LoadShippedDefaults);
     private volatile ItemRules? _synced;
 
@@ -57,7 +61,7 @@ public sealed class SyncedItemCatalog
 
     /// <summary>Rebuilds the rules from a verified config sync.</summary>
     /// <param name="config">Verified server config.</param>
-    /// <returns><see langword="true"/> when <c>items.json</c>, <c>recipes.json</c>, <c>enhancement.json</c>, <c>repair.json</c> were present and valid (and <c>enchantments.json</c> / <c>lucky_wheel.json</c>, when sent, are valid); otherwise the previous rules stay.</returns>
+    /// <returns><see langword="true"/> when <c>items.json</c>, <c>recipes.json</c>, <c>enhancement.json</c>, <c>repair.json</c> were present and valid (and <c>enchantments.json</c>, <c>lucky_wheel.json</c> and <c>item_sets.json</c>, when sent, are valid); otherwise the previous rules stay.</returns>
     public bool Apply(ConfigCatalog config)
     {
         ArgumentNullException.ThrowIfNull(config);
@@ -86,7 +90,11 @@ public sealed class SyncedItemCatalog
                 ? Encoding.UTF8.GetString(luckyWheelEntry.Utf8.Span)
                 : ItemRules.ReadShippedDocument("lucky_wheel.json");
             LuckyWheelTable luckyWheel = LuckyWheelTable.LoadFromJson(luckyWheelJson, items);
-            _synced = new ItemRules(items, recipes, enhancement, repair, enchantments, luckyWheel);
+            string itemSetsJson = config.TryGet(ItemSetsDocumentName, out ConfigCatalogEntry? itemSetsEntry)
+                ? Encoding.UTF8.GetString(itemSetsEntry.Utf8.Span)
+                : ItemRules.ReadShippedDocument("item_sets.json");
+            ItemSetCatalog itemSets = ItemSetCatalog.LoadFromJson(itemSetsJson, items);
+            _synced = new ItemRules(items, recipes, enhancement, repair, enchantments, luckyWheel, itemSets);
             return true;
         }
         catch (InvalidDataException)

@@ -87,6 +87,9 @@ public sealed record ItemCatalogEntry : IDataDefinition<uint>
     /// <summary>Gets the melee or projectile range in world units.</summary>
     public float AttackRange { get; set; } = 72f;
 
+    /// <summary>Gets the speed, as a multiple of walking, of the boat this item is (ADR-094); <c>0</c> = not a boat.</summary>
+    public float BoatSpeed { get; set; }
+
     /// <summary>Gets the projectile speed (<c>0</c> = melee).</summary>
     public float ProjectileSpeed { get; set; }
 

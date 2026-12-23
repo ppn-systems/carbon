@@ -563,7 +563,7 @@ internal sealed class InventoryModalWidget(HudUiState state)
 
         if (hoveredSlot >= 0 && hoveredSlot < slots.Length && !slots[hoveredSlot].IsEmpty && mouseScreenPos.HasValue)
         {
-            _ = _tooltip.Update(world.Items, hoveredSlot, in slots[hoveredSlot], ushort.MaxValue, world.Foods);
+            _ = _tooltip.Update(world.Items, hoveredSlot, in slots[hoveredSlot], ushort.MaxValue, world.Foods, slots);
             RectangleF tip = ComputeTooltipRect(_tooltip.Lines, fonts, in layout, InventoryModalLayout.GetSlotRect(in layout, hoveredSlot), viewportWidth, viewportHeight);
             ItemRarity rarity = ItemRarityColors.GetRarity(world.Items.Rules, slots[hoveredSlot].ItemId);
             ColorRgba frame = rarity == ItemRarity.Common ? UiPalette.BorderOuter : ItemRarityColors.GetBorder(rarity);
@@ -622,7 +622,7 @@ internal sealed class InventoryModalWidget(HudUiState state)
 
         if (hoveredSlot >= 0 && mouseScreenPos.HasValue && hoveredSlot < slots.Length && !slots[hoveredSlot].IsEmpty)
         {
-            _ = _tooltip.Update(world.Items, hoveredSlot, in slots[hoveredSlot], ushort.MaxValue, world.Foods);
+            _ = _tooltip.Update(world.Items, hoveredSlot, in slots[hoveredSlot], ushort.MaxValue, world.Foods, slots);
             RectangleF tip = ComputeTooltipRect(_tooltip.Lines, fonts, in layout, InventoryModalLayout.GetSlotRect(in layout, hoveredSlot), viewportWidth, viewportHeight);
             TooltipRenderer.DrawLines(spriteBatch, fonts, _tooltip.Lines, in tip, layout.Scale, layout.TextScale);
         }
@@ -645,8 +645,8 @@ internal sealed class InventoryModalWidget(HudUiState state)
         InventoryModalLayout.GetSlotRect(in layout, slotIndex);
 
     /// <summary>Gets the item tooltip's rectangle for <paramref name="lines"/> beside the hovered <paramref name="anchor"/>.</summary>
-    internal static RectangleF ComputeTooltipRect(IReadOnlyList<ItemTooltipLine> lines, GameFontSet fonts, in PlayerModalLayout layout, in RectangleF anchor, int viewportWidth, int viewportHeight) =>
-        TooltipRenderer.Place(lines, fonts, in anchor, WindowRect(in layout), viewportWidth, viewportHeight, layout.Scale, layout.TextScale);
+    internal static RectangleF ComputeTooltipRect(IReadOnlyList<ItemTooltipLine> lines, GameFontSet fonts, in PlayerModalLayout layout, in RectangleF anchor, int viewportWidth, int viewportHeight, float textScale = 0f) =>
+        TooltipRenderer.Place(lines, fonts, in anchor, WindowRect(in layout), viewportWidth, viewportHeight, layout.Scale, textScale > 0f ? textScale : layout.TextScale);
 
     private static void DrawEmptyEquipmentSilhouette(GeometryBatch batch, in RectangleF rect, int armorIndex)
     {

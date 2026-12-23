@@ -22,7 +22,7 @@ public sealed partial class MultiplayerSession
     /// <inheritdoc/>
     public WaterView LocalWater =>
         (_local.Traits & (CharacterTraits.CreativeMode | CharacterTraits.CreativeFlying)) ==
-        (CharacterTraits.CreativeMode | CharacterTraits.CreativeFlying)
+        (CharacterTraits.CreativeMode | CharacterTraits.CreativeFlying) || this.IsLocalAboard()
             ? default
             : _water.ViewAt(_world.ChunkWorld, this.LocalPlayerInterpolatedPosition);
 

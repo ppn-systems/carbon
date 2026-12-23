@@ -87,6 +87,21 @@ Consuming **Marrow-Cleansing Elixir** (*Tẩy Tủy Đan*, item `370`, crafted a
 
 - **Physical & Magical Mitigation**: `reduction = min(75%, rating / (rating + 50 + 5 × attackerLevel))`; `damage = max(1, raw × (1 − reduction))`. Monsters with `Spell` attacks deal magical damage on `Spell` and `Projectile` hits.
 
+### Armor set bonuses ([ADR-087](adr/ADR-087-armour-set-bonuses.md), [ADR-098](adr/ADR-098-armour-set-values.md))
+
+The head, chest, legs and feet pieces of one theme form a set. Members and bonuses are data (`resources/config/item_sets.json`, synced to clients). Wearing two pieces gives the first bonus; all four give both.
+
+| Set (tier) | 2 pieces | 4 pieces |
+| :--- | :--- | :--- |
+| Leather (1) | +5% stamina regen | +3% move speed |
+| Iron (2) | +4% armor | +3.5% max HP |
+| Crystal (3) | +6% max MP | +2% crit chance |
+| Wildhide (4) | +1.5% crit chance | +5% move speed |
+| Chitin (5) | +3% armor | 4% thorns |
+| Stormscale (6) | +2% damage | +2.5% attack speed |
+
+A set percent adds to the enchant percent of the same kind before it applies, and the usual caps still hold. Armor percent raises the defense of the worn armor and accessories; max HP and MP percent raise the total. Enhancement does not raise a bonus. A piece counts while it is worn, so a broken piece stops counting. The tooltip names the set, counts the worn pieces, highlights the reached bonuses and lists what equipping the item would gain or lose. No bonus raises a tier's kill speed or survivability by more than 5% in the balance simulation ([ADR-098](adr/ADR-098-armour-set-values.md) lowered the Iron and Stormscale values).
+
 ---
 
 ## 5. Seven-Rank Timed Skill Mastery & Diamond Tome Shop
