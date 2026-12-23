@@ -2,6 +2,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Numerics;
 using FluentAssertions;
 using NSubstitute;
@@ -189,18 +190,22 @@ public sealed class HudModalPriorityTests : IDisposable
     }
 
     [Fact]
-    public void CloseAllModals_KeepsTheFurnaceOpen()
+    public void CloseAllModals_EveryKindOpen_LeavesNoneOpen()
     {
-        foreach (HudModalKind kind in s_drawOrder)
+        // Every value of the enum, so a kind added later must be opened by Open (it throws otherwise) and closed here.
+        HudModalKind[] kinds = [.. Enum.GetValues<HudModalKind>().Where(k => k != HudModalKind.None)];
+        foreach (HudModalKind kind in kinds)
         {
             Open(_state, kind);
+            _state.IsOpen(kind).Should().BeTrue($"{kind} was just opened");
         }
 
+        _state.FurnaceDragSlot = 4;
         _state.CloseAllModals();
 
-        _state.CurrentModalKind.Should().Be(HudModalKind.Furnace, "CloseAllModals never touched the furnace window");
-        _state.Furnace.Should().NotBeNull();
-        _state.HasActiveModal.Should().BeTrue();
+        kinds.Where(_state.IsOpen).Should().BeEmpty();
+        _state.HasActiveModal.Should().BeFalse();
+        _state.FurnaceDragSlot.Should().Be(-1);
     }
 
     [Fact]
@@ -216,7 +221,7 @@ public sealed class HudModalPriorityTests : IDisposable
     }
 
     [Fact]
-    public void OpenSettings_ClosesTheRestButTheFurnace()
+    public void OpenSettings_ClosesTheRest()
     {
         Open(_state, HudModalKind.Forge);
         Open(_state, HudModalKind.PlayerTrade);
@@ -227,7 +232,7 @@ public sealed class HudModalPriorityTests : IDisposable
         _state.ShowSettingsModal.Should().BeTrue();
         _state.ShowForgeModal.Should().BeFalse();
         _state.PlayerTrade.Should().BeNull();
-        _state.Furnace.Should().NotBeNull();
+        _state.Furnace.Should().BeNull();
     }
 
     [Fact]

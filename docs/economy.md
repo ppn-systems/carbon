@@ -37,6 +37,8 @@ Tables in `loot.json` (keyed by `lootTableId`, themed + `generic` tags only) rol
    - **Soft pity (`LootPityState`)**: `+1 ppm` per eligible kill after `10,000` dry kills; guaranteed at `30,000`.
    - **Diamond sinks**: In-place revive ([ADR-031](adr/ADR-031-player-death-state-respawn-and-gold-drop.md)), World chat fee (`1` Diamond per sent line, [ADR-058](adr/ADR-058-chat.md)), Skill Tome Shop (`scroll_merchant`, including `marrow_cleansing_elixir` at `25` Diamonds via `diamondPrice`, [ADR-081](adr/ADR-081-tier-weapon-wear-band-upgrade-income-and-potential-respec.md)), and instant timed skill training completion (`SkillTrainingOp.SkipWithDiamonds`, [ADR-080](adr/ADR-080-power-potential-progression-and-timed-skill-mastery.md)).
 
+**Fishing** is a second source of food and a small one of gold: fish come out of the water, not from a loot table, and selling them stays under half of hunting gold ([fishing.md](fishing.md), [ADR-083](adr/ADR-083-fishing.md)).
+
 ## 4. Crafting & Smelting (`Carbon.Items.Crafting`)
 
 Instant server-side craft on the world tick (`InventoryService.Craft` → `CraftingCheckout.TryCraft`):

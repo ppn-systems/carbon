@@ -1827,6 +1827,123 @@
       "restAngleDeg": 0.0,
       "worldScale": 0.75,
       "heldVisible": false
+    },
+    {
+      "id": "wood_rod",
+      "itemId": 371,
+      "gripX": -5.6,
+      "gripY": 5.6,
+      "restAngleDeg": -82.0,
+      "worldScale": 0.96,
+      "heldVisible": true
+    },
+    {
+      "id": "iron_rod",
+      "itemId": 372,
+      "gripX": -5.6,
+      "gripY": 5.6,
+      "restAngleDeg": -82.0,
+      "worldScale": 0.96,
+      "heldVisible": true
+    },
+    {
+      "id": "crystal_rod",
+      "itemId": 373,
+      "gripX": -5.6,
+      "gripY": 5.6,
+      "restAngleDeg": -82.0,
+      "worldScale": 0.96,
+      "heldVisible": true
+    },
+    {
+      "id": "minnow",
+      "itemId": 374,
+      "gripX": 0.0,
+      "gripY": 0.0,
+      "restAngleDeg": 0.0,
+      "worldScale": 0.72,
+      "heldVisible": false
+    },
+    {
+      "id": "river_perch",
+      "itemId": 375,
+      "gripX": 0.0,
+      "gripY": 0.0,
+      "restAngleDeg": 0.0,
+      "worldScale": 0.72,
+      "heldVisible": false
+    },
+    {
+      "id": "mud_carp",
+      "itemId": 376,
+      "gripX": 0.0,
+      "gripY": 0.0,
+      "restAngleDeg": 0.0,
+      "worldScale": 0.72,
+      "heldVisible": false
+    },
+    {
+      "id": "silver_herring",
+      "itemId": 377,
+      "gripX": 0.0,
+      "gripY": 0.0,
+      "restAngleDeg": 0.0,
+      "worldScale": 0.72,
+      "heldVisible": false
+    },
+    {
+      "id": "moon_eel",
+      "itemId": 378,
+      "gripX": 0.0,
+      "gripY": 0.0,
+      "restAngleDeg": 0.0,
+      "worldScale": 0.72,
+      "heldVisible": false
+    },
+    {
+      "id": "sun_bass",
+      "itemId": 379,
+      "gripX": 0.0,
+      "gripY": 0.0,
+      "restAngleDeg": 0.0,
+      "worldScale": 0.72,
+      "heldVisible": false
+    },
+    {
+      "id": "deep_grouper",
+      "itemId": 380,
+      "gripX": 0.0,
+      "gripY": 0.0,
+      "restAngleDeg": 0.0,
+      "worldScale": 0.72,
+      "heldVisible": false
+    },
+    {
+      "id": "abyss_angler",
+      "itemId": 381,
+      "gripX": 0.0,
+      "gripY": 0.0,
+      "restAngleDeg": 0.0,
+      "worldScale": 0.72,
+      "heldVisible": false
+    },
+    {
+      "id": "grilled_fish",
+      "itemId": 382,
+      "gripX": 0.0,
+      "gripY": 0.0,
+      "restAngleDeg": 0.0,
+      "worldScale": 0.72,
+      "heldVisible": false
+    },
+    {
+      "id": "fish_stew",
+      "itemId": 383,
+      "gripX": 0.0,
+      "gripY": 0.0,
+      "restAngleDeg": 0.0,
+      "worldScale": 0.72,
+      "heldVisible": false
     }
   ]
 }

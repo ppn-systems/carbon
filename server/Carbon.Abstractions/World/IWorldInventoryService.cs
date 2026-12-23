@@ -102,4 +102,10 @@ public interface IWorldInventoryService
 
     /// <summary>Gets daily bounty board contracts (ADR-077).</summary>
     IWorldBountyService Bounties { get; }
+
+    /// <summary>Queues a cast of the held rod at a water tile for the next tick (ADR-083).</summary>
+    ValueTask<WorldMutationOutcome> SubmitFishingCastAsync(ulong connectionId, int tileX, int tileY);
+
+    /// <summary>Queues a reel of the running cast for the next tick (ADR-083).</summary>
+    ValueTask<WorldMutationOutcome> SubmitFishingReelAsync(ulong connectionId);
 }

@@ -101,6 +101,8 @@ internal sealed class WorldSoundProbe
             RepairSerial = session.Repair.ResultSerial,
             RepairSucceeded = session.Repair.LastResult.IsOk,
             LocalVisualEffects = localVfx,
+            Fishing = session.LocalFishing,
+            FloatPosition = new Vector2((session.LocalFishing.TileX + 0.5f) * tileSize, (session.LocalFishing.TileY + 0.5f) * tileSize),
         };
 
         ScanStructures(buildings, ptx, pty, tileSize, ref frame);

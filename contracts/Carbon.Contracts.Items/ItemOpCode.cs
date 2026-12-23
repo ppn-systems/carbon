@@ -179,4 +179,15 @@ public static class ItemOpCode
 
     /// <summary>S2C: outcome and server-rolled wedge indices for <see cref="LuckyWheelSpinRequest"/>.</summary>
     public const ushort LuckyWheelSpinResult = 0x40F1;
+
+    // ── Fishing (0x40F8–0x40FF, ADR-083) ────────────────────────────────
+
+    /// <summary>C2S: cast the held rod at a water tile; answered with <c>MutationResult</c>, then <see cref="FishingStatus"/> pushes.</summary>
+    public const ushort FishingCast = 0x40F8;
+
+    /// <summary>C2S: reel in the running cast; answered with <c>MutationResult</c>, then a <see cref="FishingStatus"/> push.</summary>
+    public const ushort FishingReel = 0x40F9;
+
+    /// <summary>S2C: the state of the player's own cast.</summary>
+    public const ushort FishingStatus = 0x40FC;
 }

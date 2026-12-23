@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Contracts.Items;
 using System.Collections.Generic;
 using System.Numerics;
 using System.Threading.Tasks;
@@ -103,6 +104,11 @@ public sealed partial class AuthoritativeWorld
                 if (!_players.TryGetByConnection(connectionId, out PlayerState? state) || state.IsDead)
                 {
                     return OpStatus.Forbidden;
+                }
+
+                if (state.Session.SelectedHotbarSlot != slotIndex)
+                {
+                    this.EndFishingLocked(state, FishingPhase.Cancelled);
                 }
 
                 byte tier = _inventory.ResolveHarvestTier(state.Inventory, slotIndex, ushort.MaxValue);

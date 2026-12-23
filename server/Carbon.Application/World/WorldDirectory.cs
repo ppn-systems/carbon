@@ -744,6 +744,14 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldZoneTran
         this.ResolveForConnection(connectionId).TryGetInventorySnapshot(connectionId, output);
 
     /// <inheritdoc/>
+    public ValueTask<WorldMutationOutcome> SubmitFishingCastAsync(ulong connectionId, int tileX, int tileY) =>
+        this.ResolveForConnection(connectionId).SubmitFishingCastAsync(connectionId, tileX, tileY);
+
+    /// <inheritdoc/>
+    public ValueTask<WorldMutationOutcome> SubmitFishingReelAsync(ulong connectionId) =>
+        this.ResolveForConnection(connectionId).SubmitFishingReelAsync(connectionId);
+
+    /// <inheritdoc/>
     public ValueTask<WorldMutationOutcome> SubmitSelectHotbarSlotAsync(ulong connectionId, byte slotIndex) =>
         this.ResolveForConnection(connectionId).SubmitSelectHotbarSlotAsync(connectionId, slotIndex);
 

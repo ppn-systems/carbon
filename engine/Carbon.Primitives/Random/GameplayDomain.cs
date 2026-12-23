@@ -64,4 +64,7 @@ public static class GameplayDomain
 
     /// <summary>Lucky Wheel prize wedge rolls when redeeming spin tickets (ADR-082).</summary>
     public const ulong LuckyWheel = 0x4C454548575F4B47UL; // "GK_WHEEL"
+
+    /// <summary>Fishing bite wait and species rolls (ADR-083 D2).</summary>
+    public const ulong Fishing = 0x4E485349465F4B47UL; // "GK_FISHN"
 }
