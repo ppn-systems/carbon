@@ -49,3 +49,54 @@ Add friend, Invite to guild).
 | Member | | | | | |
 
 Friend lists and guilds are saved (`friends`, `guilds`, `guild_members`, migration `0029_friends_guilds`).
+
+## Guild vault and levels
+
+One shared vault per guild ([ADR-085](adr/ADR-085-guild-vault-and-levels.md)), opened at the guild chest on the Skyhaven
+square (the `guildVaultTile` of `skyhaven.json`; press **F** beside it). The window shows the level, the gold given,
+the slots, your bag and the log. Every member of a guild can open it.
+
+| Level | Gold to give (in total) | Slots |
+| :---: | :---: | :---: |
+| 1 | 0 | 18 |
+| 2 | 10,000 | 27 |
+| 3 | 35,000 | 36 |
+| 4 | 95,000 | 45 |
+| 5 | 245,000 | 54 |
+
+The table lives in the server-only `economy.json → guild`; the client learns the numbers from the vault packets.
+
+| Action | Who | Limit |
+| :--- | :--- | :--- |
+| Deposit an item | every member | a free slot, or a stack with room |
+| Donate gold | every member | the gold is destroyed and cannot come back; refused at level 5. The window asks twice. |
+| Withdraw | leader, officers | none |
+| Withdraw | member | 5 stacks per UTC day, and only 24 hours after joining |
+
+- Leaving or being kicked ends every right at once, also with the window open.
+- A guild with items in its vault cannot be disbanded, and its last member cannot leave.
+- The daily count is read from the log, so it survives a restart, and leaving and joining again.
+- An item keeps its enhancement, durability, enchantments and affixes. **Freshness is paused in the vault**, the same
+  as in a wooden chest: food neither spoils nor gets fresher there.
+- The log keeps the last 100 operations. Withdrawals of the current day are kept even past 100, so that pushing lines out
+  cannot reset a member's limit.
+
+### How an operation is saved
+
+The vault, the character and the log line change in **one database transaction**. Vault operations and membership changes
+of one guild take turns. In order:
+
+1. The server checks rank, wait time and daily count.
+2. On the world tick it checks that the player is alive, at the chest and not trading, and takes from the player what is
+   leaving (the deposited stack or the gold). A withdrawn stack is not in the live bag yet. From here the character is
+   not saved by the periodic flush or at logout, and cannot change world.
+3. It waits for any older save of that character still in flight.
+4. It commits: character, vault slots, guild level and total, log line.
+5. On the tick it applies the outcome, then answers. A withdrawn stack that no longer fits the bag drops at the
+   player's feet.
+
+A crash before the commit ends leaves the database as before the operation; a crash after it leaves it as after. When the
+server cannot tell whether a commit happened, it asks the database until it knows, and only then answers.
+
+Saved in `guild_vault_slots`, `guild_vault_log` and new columns of `guilds` and `guild_members` (migration
+`0034_guild_vault`). A member who was already in a guild before that migration counts as having joined long ago.
