@@ -106,7 +106,7 @@ public sealed class SeasonWorldTests
     public void Exchange_SentTwiceWithTokensForOne_TradesExactlyOnce()
     {
         Fixture f = new("2026-12-23T12:00:00");
-        PlayerState state = f.Enter(Conn, (0, Stack("token_christmas", 40)));
+        PlayerState state = f.Enter(Conn, (0, Stack("token_christmas", 24)));
         f.StepSecond();
         ulong keeper = f.Hub.Seasons.KeeperNetworkId;
         ushort tree = Id("christmas_tree");
