@@ -12,7 +12,7 @@ Hold a mount on the hotbar and stand on dry land: you are riding. Decided by [AD
 
 Sprinting is 1.67. Speeds are `mountSpeed` in `resources/config/items.json`. Slow ground (swamp, desert, snow) slows a mount and a road speeds it up, as for walking. Walking bonuses and slows apply too.
 
-In the economy tests' grind model a level 20–34 player earns the horse in about 7 hours, the wolf in about 8 and the stag in about 14.
+In the economy tests' grind model a level 20–34 player earns the horse in about 7 hours, the wolf in about 8 and the stag in about 16.
 
 ## In the saddle
 
