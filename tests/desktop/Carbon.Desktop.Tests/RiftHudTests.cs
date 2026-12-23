@@ -109,6 +109,18 @@ public sealed class RiftHudTests
         RiftTorchRenderer.CopyTorches(in run, new Vector2(-64f, -64f), 32f, torches).Should().Be(0);
     }
 
+    [Theory]
+    [InlineData(0b00, 0b00, 0)]
+    [InlineData(0b10, 0b00, 1)]
+    [InlineData(0b01, 0b10, 2)]
+    [InlineData(0b10, 0b10, 1)]
+    public void RunPanel_ListsOnlyMembersDownOrAway(int down, int away, int rows)
+    {
+        RiftView run = Apply(default, p => { p.Phase = RiftPhase.Run; p.MemberCount = 2; p.DownMask = (byte)down; p.AwayMask = (byte)away; });
+
+        RiftRunWidget.Rows(in run).Should().Be(rows);
+    }
+
     private static RiftView Apply(RiftView view, Action<RiftStatus> fill)
     {
         using RiftStatus packet = new();

@@ -14,7 +14,8 @@ using Carbon.Items.Rift;
 namespace Carbon.Desktop.Hud.Rift;
 
 /// <summary>
-/// The run display in a rift (ADR-106 D3): room, clock, both rules, the party and the button that leaves. It sits at the
+/// The run display in a rift (ADR-106 D3): room, clock, both rules, the members who are down or away (the party frame
+/// shows the rest) and the button that leaves. It sits at the
 /// top centre, under the target frame, where the tower's sits.
 /// </summary>
 internal sealed class RiftRunWidget
@@ -30,8 +31,15 @@ internal sealed class RiftRunWidget
     private readonly CachedLabel<(string Name, int State, int Version)>[] _members = CachedLabel<(string Name, int State, int Version)>.Rows(RiftRules.MaxMembers);
     private readonly CachedLabel<(int Seconds, int Version)> _respawn = new();
 
-    public static RectangleF Panel(int viewportWidth, int members) =>
-        new(MathF.Round((viewportWidth - PanelW) * 0.5f), Top, PanelW, HeadH + (Math.Min(members, RiftRules.MaxMembers) * RowH) + 8f);
+    public static RectangleF Panel(int viewportWidth, int rows) =>
+        new(MathF.Round((viewportWidth - PanelW) * 0.5f), Top, PanelW, HeadH + (Math.Min(rows, RiftRules.MaxMembers) * RowH) + 8f);
+
+    /// <summary>The rows under the rules: one for each member who is down or away.</summary>
+    public static int Rows(in RiftView view)
+    {
+        int shown = (view.DownMask | view.AwayMask) & ((1 << Math.Min((int)view.MemberCount, RiftRules.MaxMembers)) - 1);
+        return BitOperations.PopCount((uint)shown);
+    }
 
     public static RectangleF LeaveButton(int viewportWidth)
     {
@@ -48,7 +56,7 @@ internal sealed class RiftRunWidget
             return;
         }
 
-        RectangleF panel = Panel(viewportWidth, view.MemberCount);
+        RectangleF panel = Panel(viewportWidth, Rows(in view));
         skin.DrawFill(spriteBatch, in panel, UiPalette.GlassWindow);
         skin.DrawOutline(spriteBatch, in panel, UiPalette.Hairline);
         RectangleF leave = LeaveButton(viewportWidth);
@@ -66,7 +74,7 @@ internal sealed class RiftRunWidget
 
         ColorRgba outline = UiPalette.TextOutline;
         int version = GameText.Current.Version;
-        RectangleF panel = Panel(viewportWidth, view.MemberCount);
+        RectangleF panel = Panel(viewportWidth, Rows(in view));
         string room = _room.Get(
             (view.Tier, view.Room, version),
             static k => GameText.Format(
@@ -88,15 +96,19 @@ internal sealed class RiftRunWidget
             static k => k.First + " · " + k.Second);
         NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, font, rules, new Vector2(panel.X + 14f, panel.Y + 60f), PanelW - 28f, UiPalette.TextMuted, outline, UiMetrics.CaptionScale);
 
+        int row = 0;
         for (int i = 0; i < view.MemberCount && i < RiftRules.MaxMembers; i++)
         {
             int state = (view.AwayMask & (1 << i)) != 0 ? 2 : (view.DownMask & (1 << i)) != 0 ? 1 : 0;
+            if (state == 0)
+            {
+                continue;
+            }
+
             string line = _members[i].Get(
                 (view.Member(i), state, version),
-                static k => k.State == 0
-                    ? k.Name
-                    : GameText.Format(k.State == 1 ? "rift.member.down" : "rift.member.away", new TextArg("name", k.Name)));
-            NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, font, line, new Vector2(panel.X + 14f, panel.Y + HeadH + (i * RowH)), PanelW - 28f, state == 0 ? UiPalette.TextPrimary : UiPalette.TextMuted, outline, UiMetrics.CaptionScale);
+                static k => GameText.Format(k.State == 1 ? "rift.member.down" : "rift.member.away", new TextArg("name", k.Name)));
+            NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, font, line, new Vector2(panel.X + 14f, panel.Y + HeadH + (row++ * RowH)), PanelW - 28f, UiPalette.TextMuted, outline, UiMetrics.CaptionScale);
         }
 
         RectangleF leave = LeaveButton(viewportWidth);
