@@ -150,10 +150,10 @@ public sealed partial class AuthoritativeWorld
             return true;
         }
 
-        Entity target = this.FindTameTargetLocked(state, rules, out bool tooHealthy, out ushort species, out ulong targetId);
+        Entity target = this.FindTameTargetLocked(state, rules, out bool tooHealthy, out bool notYours, out ushort species, out ulong targetId);
         if (!target.IsValid)
         {
-            companion.Result = tooHealthy ? PetResult.TooHealthy : PetResult.NoTarget;
+            companion.Result = notYours ? PetResult.NotYours : tooHealthy ? PetResult.TooHealthy : PetResult.NoTarget;
             return true;
         }
 
@@ -182,9 +182,42 @@ public sealed partial class AuthoritativeWorld
         return true;
     }
 
-    private Entity FindTameTargetLocked(PlayerState state, PetRules rules, out bool tooHealthy, out ushort species, out ulong networkId)
+    // What one blow records for taming, without the blow (tests).
+    internal void NoteTameDamage(PlayerState attacker, ulong monsterNetworkId, float damage)
+    {
+        if (_actorsByNetworkId.TryGetValue(monsterNetworkId, out NpcActorProfile meta))
+        {
+            _ = this.NoteTameDamageLocked(attacker, monsterNetworkId, meta, damage);
+        }
+    }
+
+    // Only a tameable beast keeps count; a hit that found it unhurt starts a new fight.
+    private NpcActorProfile NoteTameDamageLocked(PlayerState attacker, ulong monsterNetworkId, NpcActorProfile meta, float damage)
+    {
+        if (damage <= 0f || meta.Rank >= MonsterRank.Elite || _petRules is not { } rules || !rules.TryGetTrait(meta.ArchetypeId, out _) ||
+            !_simulation.TryGetEntityByNetworkId(monsterNetworkId, out Entity monster) || !_simulation.Entities.HasHealth(monster))
+        {
+            return meta;
+        }
+
+        TameClaim claim = meta.Tame ?? new TameClaim();
+        HealthComponent hp = _simulation.Entities.GetHealth(monster);
+        claim.Record(attacker.Session.CharacterId, damage, fresh: hp.Current + damage >= hp.Max);
+        meta = meta with { Tame = claim };
+        _actorsByNetworkId[monsterNetworkId] = meta;
+        return meta;
+    }
+
+    private Entity FindTameTargetLocked(
+        PlayerState state,
+        PetRules rules,
+        out bool tooHealthy,
+        out bool notYours,
+        out ushort species,
+        out ulong networkId)
     {
         tooHealthy = false;
+        notYours = false;
         species = 0;
         networkId = 0UL;
         Vector2 origin = _simulation.Entities.GetTransform(state.Entity).Position;
@@ -198,7 +231,8 @@ public sealed partial class AuthoritativeWorld
                 !_simulation.TryGetNetworkIdentity(candidate, out NetworkIdentity identity) ||
                 !_actorsByNetworkId.TryGetValue(identity.NetworkId, out NpcActorProfile meta) ||
                 meta.Rank >= MonsterRank.Elite || meta.IsBattleMonster || this.IsTreasureGuardLocked(identity.NetworkId) ||
-                !rules.TryGetTrait(meta.ArchetypeId, out _))
+                !rules.TryGetTrait(meta.ArchetypeId, out _) ||
+                (_simulation.Entities.GetComponent<MonsterComponent>(candidate).Traits & MonsterTraits.Summoned) != 0)
             {
                 continue;
             }
@@ -213,6 +247,12 @@ public sealed partial class AuthoritativeWorld
             if (hp.Current >= hp.Max * rules.Settings.TameHealthFraction)
             {
                 tooHealthy = true;
+                continue;
+            }
+
+            if (meta.Tame is not { } claim || !claim.Allows(state.Session.CharacterId))
+            {
+                notYours = true;
                 continue;
             }
 
@@ -266,7 +306,8 @@ public sealed partial class AuthoritativeWorld
     }
 
     private bool IsPetHiddenLocked(PlayerState state) =>
-        state.IsDead || state.Bout is not null || this.IsTowerWorld || state.SwimState != SwimState.Walking || this.IsAboardLocked(state);
+        state.IsDead || state.Bout is not null || this.IsTowerWorld || state.SwimState != SwimState.Walking || this.IsAboardLocked(state) ||
+        this.IsRidingLocked(state);
 
     private void StepPetsLocked(float dt)
     {

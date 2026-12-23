@@ -183,4 +183,13 @@ internal enum WorldCommandKind : byte
 
     /// <summary>A pet request (ADR-104): Arg0 the <c>PetAction</c>, Arg1 the stable slot, Arg2 the bag slot.</summary>
     PetCommand = 108,
+
+    /// <summary>Identify a mail reader (ADR-110); mail commands run on the mail's own queue.</summary>
+    MailOpen = 123,
+
+    /// <summary>Take what a letter sends (ADR-110 D6).</summary>
+    MailSend = 124,
+
+    /// <summary>Claim the contents of a letter (ADR-110 D6).</summary>
+    MailClaim = 125,
 }

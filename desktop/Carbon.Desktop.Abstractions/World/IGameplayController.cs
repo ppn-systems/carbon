@@ -7,6 +7,7 @@ using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
 using Carbon.Desktop.Abstractions.Auction;
 using Carbon.Desktop.Abstractions.Chat;
+using Carbon.Desktop.Abstractions.Mail;
 using Carbon.Desktop.Abstractions.Social;
 using Carbon.Desktop.Abstractions.World.Bounties;
 using Carbon.Desktop.Abstractions.World.Duels;
@@ -46,6 +47,9 @@ public interface IGameplayController
 
     /// <summary>Gets the auction house (ADR-086).</summary>
     IAuctionSession Auction { get; }
+
+    /// <summary>Gets mail (ADR-110).</summary>
+    IMailSession Mail { get; }
 
     /// <summary>Gets storage chests (ADR-072).</summary>
     IChestSession Storage { get; }

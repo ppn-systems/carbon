@@ -196,7 +196,8 @@ public sealed class TraderCatalog
                 }
             }
 
-            entries.Add(new TraderStockEntry(item.Id, weight, min, max, mask, diamondPrice));
+            bool guaranteed = e.TryGetProperty("guaranteed", out JsonElement g) && g.GetBoolean();
+            entries.Add(new TraderStockEntry(item.Id, weight, min, max, mask, diamondPrice, guaranteed));
         }
 
         if (entries.Count < slots)

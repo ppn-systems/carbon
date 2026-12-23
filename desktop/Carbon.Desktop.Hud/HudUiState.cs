@@ -19,8 +19,10 @@ using Carbon.Desktop.Hud.Codex;
 using Carbon.Desktop.Hud.Social;
 using Carbon.Desktop.Hud.Repair;
 using Carbon.Desktop.Abstractions.Auction;
+using Carbon.Desktop.Abstractions.Mail;
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Hud.Auction;
+using Carbon.Desktop.Hud.Mail;
 using Carbon.Desktop.Hud.Storage;
 using Carbon.Progression.Skills;
 using Carbon.Desktop.Hud.Minimap.WorldMap;
@@ -39,7 +41,7 @@ public sealed class HudUiState
     private static readonly HudModalKind[] s_drawPriority =
     [
         HudModalKind.Settings, HudModalKind.Player, HudModalKind.SkillMaster, HudModalKind.LuckyWheel, HudModalKind.Tower, HudModalKind.Trade, HudModalKind.Repair,
-        HudModalKind.Furnace, HudModalKind.Chest, HudModalKind.GuildVault, HudModalKind.Auction, HudModalKind.PlayerTrade, HudModalKind.Forge, HudModalKind.Social, HudModalKind.BountyBoard, HudModalKind.Codex, HudModalKind.Pets, HudModalKind.WorldMap,
+        HudModalKind.Furnace, HudModalKind.Chest, HudModalKind.GuildVault, HudModalKind.Auction, HudModalKind.Mail, HudModalKind.PlayerTrade, HudModalKind.Forge, HudModalKind.Social, HudModalKind.BountyBoard, HudModalKind.Codex, HudModalKind.Pets, HudModalKind.WorldMap,
     ];
 
     private readonly List<SkillDefinition> _skillScratch = new(8);
@@ -59,6 +61,8 @@ public sealed class HudUiState
     private GuildVaultContents? _lastGuildVault;
     private AuctionContents? _auction;
     private AuctionContents? _lastAuction;
+    private MailContents? _mail;
+    private MailContents? _lastMail;
     private readonly RepairWindowState _repairSnapshot = new();
 
     /// <summary>Gets or sets the NPC network ID for the open Skill Master training modal (ADR-080).</summary>
@@ -268,6 +272,29 @@ public sealed class HudUiState
     /// <summary>Gets the auction window's own state.</summary>
     public AuctionViewState AuctionView { get; } = new();
 
+    /// <summary>Gets or sets what the open mail window shows (ADR-110).</summary>
+    public MailContents? Mail
+    {
+        get => this.IsOpen(HudModalKind.Mail) ? _mail : null;
+        set
+        {
+            _mail = value;
+            this.SetOpen(HudModalKind.Mail, value is not null);
+        }
+    }
+
+    /// <summary>Gets what the mail window draws, its closing animation included.</summary>
+    public MailContents? DisplayedMail => this.Mail ?? (this.ModalTransition.IsVisible ? _lastMail : null);
+
+    /// <summary>Gets the mail window's own state.</summary>
+    public MailViewState MailView { get; } = new();
+
+    /// <summary>Gets or sets the unopened letters the envelope shows.</summary>
+    public int MailUnread { get; set; }
+
+    /// <summary>Gets whether a text box of the mail window has the keyboard.</summary>
+    public bool IsMailInputCapturingText => this.Mail is not null && this.MailView.IsCapturingText;
+
     /// <summary>Gets or sets the open player trade window's trade (ADR-059), or <see langword="null"/>.</summary>
     public PlayerTradeView? PlayerTrade
     {
@@ -400,6 +427,7 @@ public sealed class HudUiState
         or HudModalKind.Chest
         or HudModalKind.GuildVault
         or HudModalKind.Auction
+        or HudModalKind.Mail
         or HudModalKind.BountyBoard
         or HudModalKind.Codex
         or HudModalKind.Pets
@@ -464,6 +492,11 @@ public sealed class HudUiState
                 _lastAuction = this.Auction;
             }
 
+            if (this.Mail is not null)
+            {
+                _lastMail = this.Mail;
+            }
+
             if (this.PlayerTrade is not null)
             {
                 _lastPlayerTrade = this.PlayerTrade;
@@ -495,6 +528,7 @@ public sealed class HudUiState
         this.IsWorldMapInputCapturingText ||
         this.IsCreativeSearchCapturingText ||
         this.IsAuctionInputCapturingText ||
+        this.IsMailInputCapturingText ||
         this.Chat.IsTyping;
 
     /// <summary>Gets whether the Creative Mode catalog search input currently captures keyboard text.</summary>
@@ -561,6 +595,7 @@ public sealed class HudUiState
         this.FurnaceDragSlot = -1;
         this.GuildVault = null;
         this.Auction = null;
+        this.Mail = null;
         this.Chest = null;
         this.ChestDragBagSlot = -1;
         this.ChestDragChestSlot = -1;
@@ -627,6 +662,7 @@ public sealed class HudUiState
         this.Trader = null;
         this.GuildVault = null;
         this.Auction = null;
+        this.Mail = null;
         this.Furnace = null;
         this.FurnaceDragSlot = -1;
         this.Chest = null;

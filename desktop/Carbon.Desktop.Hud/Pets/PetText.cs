@@ -40,6 +40,7 @@ internal static class PetText
         PetResult.Tamed => GameText.Get("pets.result.tamed"),
         PetResult.Missed => GameText.Get("pets.result.missed"),
         PetResult.NoTarget => GameText.Get("pets.result.no_target"),
+        PetResult.NotYours => GameText.Get("pets.result.not_yours"),
         PetResult.TooHealthy => GameText.Get("pets.result.too_healthy"),
         PetResult.StableFull => GameText.Get("pets.result.full"),
         PetResult.NotHere => GameText.Get("pets.result.not_here"),

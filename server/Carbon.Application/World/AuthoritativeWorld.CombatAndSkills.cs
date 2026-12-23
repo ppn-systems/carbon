@@ -54,6 +54,7 @@ public sealed partial class AuthoritativeWorld
         }
 
         this.NotePetOwnerTargetLocked(attacker, monsterNetworkId);
+        meta = this.NoteTameDamageLocked(attacker, monsterNetworkId, meta, effectiveDamage);
         ExperiencePoolState updated = meta.ExperiencePool.GrantHit(
             _progressionService.Config,
             meta.MaxHealth,
@@ -447,6 +448,8 @@ public sealed partial class AuthoritativeWorld
         public void Wake(PlayerState state) => owner.WakeLocked(state);
 
         public bool IsAboard(PlayerState state) => owner.IsAboardLocked(state);
+
+        public bool IsRiding(PlayerState state) => owner.IsRidingLocked(state);
 
         public bool TryBeginEating(PlayerState state, in ItemSlot activeSlot) => owner.TryBeginEatingActiveSlotLocked(state, in activeSlot);
 

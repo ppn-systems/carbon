@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Desktop.Hud.Auction;
+using Carbon.Desktop.Hud.Mail;
 using Carbon.Desktop.Abstractions.Auction;
 using Carbon.Contracts.Items;
 using Carbon.Desktop.Abstractions.Hud;
@@ -147,6 +148,7 @@ public sealed partial class HudInput
             HudModalKind.Pets => _modalDispatch.PetWindow.IsReleaseArmed ? 1 : 0,
             HudModalKind.GuildVault => _state.GuildVaultView.ShowLog ? 1 : 0,
             HudModalKind.Auction => (int)_state.AuctionView.Tab,
+            HudModalKind.Mail => (int)_state.MailView.Tab,
             HudModalKind.None or HudModalKind.Trade or HudModalKind.Repair or HudModalKind.WorldMap or HudModalKind.Furnace or
             HudModalKind.Chest or HudModalKind.BountyBoard or HudModalKind.SkillMaster or HudModalKind.PlayerTrade or HudModalKind.Tower or _ => 0,
         };
@@ -239,6 +241,9 @@ public sealed partial class HudInput
 
             case HudModalKind.Tower:
                 this.CollectTower(world, width, height);
+                break;
+            case HudModalKind.Mail:
+                this.CollectMail(width, height);
                 break;
             case HudModalKind.Auction:
                 this.CollectAuction(world, width, height);
@@ -596,6 +601,52 @@ public sealed partial class HudInput
         }
 
         this.Add(TowerWindowLayout.Close(in panel));
+    }
+
+    private void CollectMail(int width, int height)
+    {
+        if (_state.Mail is not { } contents)
+        {
+            return;
+        }
+
+        (float ox, float oy) = MailLayout.Origin(width, height);
+        this.Add(MailLayout.TabRect(ox, oy, 0));
+        this.Add(MailLayout.TabRect(ox, oy, 1));
+        if (_state.MailView.Tab == MailTab.Inbox)
+        {
+            for (int i = 0; i < contents.Letters.Count && i < MailLimits.PageSize; i++)
+            {
+                this.Add(MailLayout.LetterRect(ox, oy, i));
+            }
+
+            if (MailLabels.Opened(contents, _state.MailView) is { } opened)
+            {
+                this.Add(opened.HasContents ? MailLayout.ClaimRect(ox, oy) : MailLayout.DeleteRect(ox, oy));
+            }
+
+            this.Add(MailLayout.PreviousRect(ox, oy));
+            this.Add(MailLayout.NextRect(ox, oy));
+        }
+        else
+        {
+            this.Add(MailLayout.RecipientRect(ox, oy));
+            this.Add(MailLayout.MessageRect(ox, oy));
+            for (int i = 0; i < PlayerInventoryLayout.BagLimit; i++)
+            {
+                this.Add(MailLayout.BagRect(ox, oy, i));
+            }
+
+            for (int i = 0; i < MailLimits.MaxItems; i++)
+            {
+                this.Add(MailLayout.AttachedRect(ox, oy, i));
+            }
+
+            this.Add(MailLayout.GoldRect(ox, oy));
+            this.Add(MailLayout.SendRect(ox, oy));
+        }
+
+        this.Add(MailLayout.CloseRect(ox, oy));
     }
 
     private void CollectAuction(IWorldSession world, int width, int height)

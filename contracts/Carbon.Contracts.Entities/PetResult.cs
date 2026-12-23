@@ -46,4 +46,7 @@ public enum PetResult : byte
 
     /// <summary>The request names no pet or cannot be done.</summary>
     Refused = 13,
+
+    /// <summary>Someone else fought that beast, or the player has not.</summary>
+    NotYours = 14,
 }

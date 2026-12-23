@@ -6,6 +6,7 @@ using System.IO;
 using System.Linq;
 using System.Numerics;
 using System.Threading.Tasks;
+using Carbon.Creatures.Components;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.World;
 using Carbon.Abstractions.World.Snapshots;
@@ -20,6 +21,7 @@ using Carbon.Creatures.Pets;
 using Carbon.Creatures.Scaling;
 using Carbon.Creatures.Spawning;
 using Carbon.Economy;
+using Carbon.Items.Definitions;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Serialization;
@@ -201,6 +203,82 @@ public sealed class PetWorldTests
         f.Step(1);
         f.LastStatus.Result.Should().Be(PetResult.NotFood);
         f.Treats.Should().Be(10);
+    }
+
+    [Fact]
+    public void FetchingPet_LeavesWhatItsOwnerThrewDown()
+    {
+        Fixture f = new();
+        _ = f.GivePet();
+        f.World.TryDropInventoryItem(Conn, 0, 0).Should().Be(OpStatus.Ok);
+
+        f.Step(3 * TickRate);
+
+        f.Treats.Should().Be(0);
+        f.World.GroundLootCount.Should().Be(1);
+    }
+
+    [Fact]
+    public void SummonedBeast_CannotBeTamed()
+    {
+        Fixture f = new(tameChance: "1");
+        _ = f.SpawnMonster("wild_slime", health: 0.2f, traits: MonsterTraits.Summoned);
+
+        f.UseTreat();
+
+        f.LastStatus.Result.Should().Be(PetResult.NoTarget);
+        f.Treats.Should().Be(10);
+    }
+
+    [Theory]
+    [InlineData(0f, 0f)]
+    [InlineData(10f, 30f)]
+    public void Treat_OnABeastSomeoneElseFought_IsRefused(float own, float rival)
+    {
+        Fixture f = new(tameChance: "1");
+        f.EnterOther();
+        Entity slime = f.SpawnMonster("wild_slime", health: 0.2f, foughtByHero: false);
+        f.Damage(Conn, slime, own);
+        f.Damage(Other, slime, rival);
+
+        f.UseTreat();
+
+        f.LastStatus.Result.Should().Be(PetResult.NotYours);
+        f.Treats.Should().Be(10);
+        f.World.Simulation.Entities.IsAlive(slime).Should().BeTrue();
+    }
+
+    [Fact]
+    public void Pet_IsPutAwayWhileItsOwnerRides()
+    {
+        Fixture f = new();
+        _ = f.GivePet();
+        const uint horse = 440;
+        f.Economy.ItemRules.Items.TryGet(horse, out ItemArchetype? def).Should().BeTrue();
+        f.Hero.Inventory.SetSlot(5, new ItemSlot(horse, 1, InstanceId: 9, Durability: def!.MaxDurability));
+        f.World.TrySelectHotbarSlot(Conn, 5).Should().Be(OpStatus.Ok);
+        f.Step(2);
+        f.Hero.Companion.Presence.Should().Be(PetPresence.Hidden);
+
+        f.World.TrySelectHotbarSlot(Conn, 1).Should().Be(OpStatus.Ok);
+        f.Step(2);
+        f.Hero.Companion.Presence.Should().Be(PetPresence.Following);
+    }
+
+    [Fact]
+    public void Treat_AfterARealBlow_IsAllowed()
+    {
+        Fixture f = new(tameChance: "1");
+        Entity slime = f.SpawnMonster("wild_slime", health: 1f, foughtByHero: false, maxHealth: 100_000f);
+        f.Step(2 * TickRate);
+        f.Attack(1);
+        f.World.Simulation.Entities.GetHealth(slime).Current.Should().BeLessThan(100_000f);
+        f.World.Simulation.Entities.SetHealth(slime, new HealthComponent(100f, 100_000f));
+        f.World.Simulation.Entities.SetTransform(slime, new Transform2D(f.Position(f.Hero.Entity) + new Vector2(32f, 0f)));
+
+        f.UseTreat();
+
+        f.LastStatus.Result.Should().Be(PetResult.Tamed);
     }
 
     [Fact]
@@ -476,14 +554,21 @@ public sealed class PetWorldTests
         public void RecomputeHero() =>
             this.World.TrySelectHotbarSlot(Conn, 1).Should().Be(OpStatus.Ok);
 
-        public Entity SpawnMonster(string id, float health, float tiles = 1f, MonsterRank rank = MonsterRank.Normal, float maxHealth = 100f)
+        public Entity SpawnMonster(
+            string id,
+            float health,
+            float tiles = 1f,
+            MonsterRank rank = MonsterRank.Normal,
+            float maxHealth = 100f,
+            MonsterTraits traits = MonsterTraits.None,
+            bool foughtByHero = true)
         {
             ushort index = _creatures.Catalog.GetIndex(id);
             Vector2 at = this.Position(this.Hero.Entity) + new Vector2(tiles * 32f, 0f);
             ScaledMonsterStats stats = new MonsterScaling(_creatures.Spawning).Compute(0f, false, _creatures.Catalog.GetDefinition(index));
             Entity monster = MonsterFactory.Spawn(
                 this.World.Simulation, _creatures.Catalog, index, at, in stats,
-                _creatures.Spawning.MonsterLayer, _creatures.Spawning.TargetLayerMask, rankOverride: rank);
+                _creatures.Spawning.MonsterLayer, _creatures.Spawning.TargetLayerMask, rankOverride: rank, traits: traits);
             this.Step(1);
 
             // It stands still and harmless to the owner, so only the test decides what happens to it.
@@ -493,8 +578,17 @@ public sealed class PetWorldTests
             this.World.Simulation.Entities.SetHealth(monster, new HealthComponent(maxHealth * health, maxHealth));
             this.World.Simulation.Entities.SetTransform(monster, new Transform2D(at));
             this.Spawned.Add(monster);
+            if (foughtByHero)
+            {
+                this.Damage(Conn, monster, 10f);
+            }
+
             return monster;
         }
+
+        // What a blow records for taming, without the blow.
+        public void Damage(ulong connection, Entity monster, float amount) =>
+            this.World.NoteTameDamage(this.Player(connection), this.NetworkId(monster), amount);
 
         public void Attack(byte hotbarSlot = 0)
         {

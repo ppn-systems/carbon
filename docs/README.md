@@ -11,6 +11,7 @@ Active design specifications, architecture decision records, balance reports, an
 - [treasure.md](treasure.md) — Treasure maps: the circle, digging, guards, drops and value ([ADR-088](adr/ADR-088-treasure-maps.md)).
 - [weather.md](weather.md) — Changing weather, rain effects, lightning and shelter ([ADR-091](adr/ADR-091-weather-with-gameplay-effect.md)).
 - [boats.md](boats.md) — Held boats: speed on water, what is refused on board, wear and prediction ([ADR-094](adr/ADR-094-boats.md)).
+- [mounts.md](mounts.md) — Held mounts: speeds, being thrown by a hit, where no one rides ([ADR-105](adr/ADR-105-mounts.md)).
 - [smelting.md](smelting.md) — Time-based furnace smelting, fuel units, and the 6-tier ore-to-ingot ladder ([ADR-053](adr/ADR-053-smelting-furnace.md)).
 - [enhancement.md](enhancement.md) — `+0..+10` forge enhancement odds, catalysts, protection scrolls, and sheen visuals ([ADR-024](adr/ADR-024-forge-enhancement-outcomes.md)).
 - [enchanting.md](enchanting.md) — 29-line enchantment pool, category budgets, scrolls, and exponential gold sink ([ADR-052](adr/ADR-052-enchanting.md)).
@@ -22,6 +23,7 @@ Active design specifications, architecture decision records, balance reports, an
 - [base-defence.md](base-defence.md) — Guard post, war horn, five monster waves, rebuilding and the victory reward ([ADR-096](adr/ADR-096-base-defence-waves.md)).
 - [villages-and-traders.md](villages-and-traders.md) — Procedural faction settlements, deterministic restocking traders, and village blacksmiths.
 - [auction-house.md](auction-house.md) — Buy-now listings, fee and tax, and the claim box ([ADR-086](adr/ADR-086-auction-house.md)).
+- [mail.md](mail.md) — Letters with items and gold, postage, limits and return after 30 days ([ADR-110](adr/ADR-110-mail.md)).
 
 ## Multiplayer & Social
 

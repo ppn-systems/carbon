@@ -132,6 +132,7 @@ public sealed class StatusEffectDefinition
             "stunned" => ActorVisualEffectMask.Stunned,
             "slowed" => ActorVisualEffectMask.Slowed,
             "iron_aegis" => ActorVisualEffectMask.IronAegis,
+            "unsaddled" => ActorVisualEffectMask.Unsaddled,
             _ => ActorVisualEffectMask.None,
         };
 

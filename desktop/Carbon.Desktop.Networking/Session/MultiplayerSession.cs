@@ -12,6 +12,7 @@ using Carbon.Contracts.Entities;
 using Carbon.Contracts.Identity;
 using Carbon.Contracts.Maps;
 using Carbon.Desktop.Abstractions.Auction;
+using Carbon.Desktop.Abstractions.Mail;
 using Carbon.Desktop.Abstractions.Chat;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Configuration.Synced;
@@ -33,6 +34,7 @@ using Carbon.Desktop.Abstractions.World.Smelting;
 using Carbon.Desktop.Abstractions.World.Storage;
 using Carbon.Desktop.Abstractions.World.Trading;
 using Carbon.Desktop.Networking.Auction;
+using Carbon.Desktop.Networking.Mail;
 using Carbon.Desktop.Networking.Bounties;
 using Carbon.Desktop.Networking.Chat;
 using Carbon.Desktop.Networking.Codex;
@@ -108,6 +110,7 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
     private readonly RepairSession _repair;
     private readonly FurnaceSession _furnace;
     private readonly AuctionSession _auction;
+    private readonly MailSession _mail;
     private readonly ChestSession _chest;
     private readonly BountySession _bounties;
     private readonly CodexSession _codex = new();
@@ -208,6 +211,9 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
     public IAuctionSession Auction => _auction;
 
     /// <inheritdoc/>
+    public IMailSession Mail => _mail;
+
+    /// <inheritdoc/>
     public IChestSession Storage => _chest;
 
     /// <inheritdoc/>
@@ -269,6 +275,7 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
         _pets = new PetSession(() => this.IsReady ? _connection.Tcp : null);
         _furnace = new FurnaceSession(() => this.IsReady ? _connection.Tcp : null);
         _auction = new AuctionSession(() => this.IsReady ? _connection.Tcp : null);
+        _mail = new MailSession(() => this.IsReady ? _connection.Tcp : null);
         _chest = new ChestSession(() => this.IsReady ? _connection.Tcp : null);
         _bounties = new BountySession(() => this.IsReady ? _connection.Tcp : null);
         _chat = new ChatSession(() => this.IsReady ? _connection.Tcp : null);
@@ -1102,7 +1109,10 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
             bool isMoving = !movementLocked && moveDir.LengthSquared() > 0.001f;
             float hullSpeed = this.LocalHullSpeed();
             bool aboard = this.IsLocalAboard();
-            bool canSprint = this.PredictStaminaTick(fdt, sprint && isMoving && !aboard, isMoving);
+            float mountSpeed = this.LocalMountSpeed();
+            bool unsaddled = this.IsLocalUnsaddled();
+            bool riding = mountSpeed > 0f && !unsaddled;
+            bool canSprint = this.PredictStaminaTick(fdt, sprint && isMoving && !aboard && !riding, isMoving);
             this.ComputePredictedMovementAndMana(out float moveSpeedMultiplier, out float manaRegenPerSecond);
             bool isCreativeFlying = ((_local.Traits & CharacterTraits.CreativeMode) != 0) &&
                                     ((_local.Traits & CharacterTraits.CreativeFlying) != 0);
@@ -1114,6 +1124,8 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
                 : baseMoveSpeed
                     * moveSpeedMultiplier
                     * statusMoveScale;
+            float rideSpeed = movementLocked ? 0f : MovementSystem.BaseWalkSpeed * moveSpeedMultiplier * statusMoveScale * mountSpeed;
+            float commandSpeed = riding ? rideSpeed : speed;
 
             _local.RegenerateMana(fdt, manaRegenPerSecond);
 
@@ -1137,7 +1149,7 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
 
                 if (isMoving || jumpThisTick)
                 {
-                    _world.Simulation.EnqueueCommand(SimulationCommand.MoveInput(_localPlayer, moveDir, speed, _clientTick, jumpThisTick, hullSpeed));
+                    _world.Simulation.EnqueueCommand(SimulationCommand.MoveInput(_localPlayer, moveDir, commandSpeed, _clientTick, jumpThisTick, hullSpeed));
                 }
 
                 int ticks = _world.Simulation.Update(dt);
@@ -1161,7 +1173,9 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
                             HasPreJumpSnapshot: t == 0,
                             PreJumpState: preJump,
                             PreColliderMask: preMask,
-                            HullSpeed: hullSpeed));
+                            HullSpeed: hullSpeed,
+                            RideSpeed: rideSpeed,
+                            Unsaddled: unsaddled));
                     }
 
                     bool shouldTransmit = isMoving || jumpThisTick || _wasMovingLastTick || _idleKeepAliveTimer >= IdleKeepAliveSeconds;

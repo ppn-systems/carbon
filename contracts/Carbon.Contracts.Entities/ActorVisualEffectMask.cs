@@ -43,4 +43,7 @@ public enum ActorVisualEffectMask : ushort
 
     /// <summary>Entity has an active defensive aegis (<c>iron_aegis</c>).</summary>
     IronAegis = 1 << 9,
+
+    /// <summary>Thrown off their mount by a hit (ADR-105 D4): others draw them on foot.</summary>
+    Unsaddled = 1 << 10,
 }

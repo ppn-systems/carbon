@@ -88,6 +88,7 @@ public sealed partial class AuthoritativeWorld
         {
             _guildVault.CloseLocked();
             _auction.CloseLocked();
+            _mail.CloseLocked();
         }
 
         _playerTrade.FailPendingCommands();
@@ -134,6 +135,11 @@ public sealed partial class AuthoritativeWorld
                 if (!this.TryResolveAlivePlayerInTileSightLocked(connectionId, tileX, tileY, out PlayerState? state, out WorldMutationOutcome failure))
                 {
                     return failure;
+                }
+
+                if (this.IsRidingLocked(state))
+                {
+                    return new WorldMutationOutcome(OpStatus.Forbidden, 0); // ADR-105 D3
                 }
 
                 // Shares the attack cooldown with the tick-path tool swing, so the packet path cannot strike faster

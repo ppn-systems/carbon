@@ -5,7 +5,8 @@ A player tames a common wild beast, and it follows, fights and grows beside them
 
 ## Taming
 
-- Six species can be tamed. Elite and boss monsters cannot.
+- Six species can be tamed. Elite and boss monsters cannot, and neither can a summoned monster, whoever summoned it.
+- Only a player who has damaged the beast may bait it, and not while another player has dealt it more damage.
 - Craft **Taming Bait** (item 426) by hand from raw meat, grilled fish or wheat, each with two berries.
 - Weaken a beast below 25 % health, hold the bait and use it within 3 tiles.
 - The chance is 35 %, and each miss adds 15 % for the next try on the same species.
@@ -15,7 +16,7 @@ A player tames a common wild beast, and it follows, fights and grows beside them
 
 | Species | Trait | What it does |
 | :--- | :--- | :--- |
-| Wild slime | Fetcher | Picks up the owner's loot within 4 tiles (not in a duel). |
+| Wild slime | Fetcher | Picks up kill loot reserved for the owner within 4 tiles; never a thrown-down stack, a death drop or unclaimed items. |
 | Plains stalker hound | Watchful | Points to the nearest monster. |
 | Thornback boar | Provoker | Every 15 s draws its target away for 2 s. |
 | Frost wolf | Chilling | Its bites slow the target. |
@@ -40,7 +41,7 @@ A player tames a common wild beast, and it follows, fights and grows beside them
 
 ## Where pets are put away
 
-Duels, the guild war, the challenge tower, swimming, boats and death put the pet away; it comes back afterwards.
+Duels, the guild war, the challenge tower, swimming, boats, riding a mount and death put the pet away; it comes back afterwards.
 
 ## Controls and wire
 

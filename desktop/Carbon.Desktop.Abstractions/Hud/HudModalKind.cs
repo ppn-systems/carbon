@@ -61,4 +61,7 @@ public enum HudModalKind
 
     /// <summary>The pet window (ADR-104).</summary>
     Pets,
+
+    /// <summary>The mail window (ADR-110).</summary>
+    Mail,
 }

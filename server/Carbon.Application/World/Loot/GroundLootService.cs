@@ -347,7 +347,7 @@ internal sealed class GroundLootService
         }
     }
 
-    /// <summary>Lists the loot within <paramref name="radius"/> that is <paramref name="owner"/>'s own (a fetching pet, ADR-104 D4).</summary>
+    /// <summary>Lists the kill loot within <paramref name="radius"/> still reserved for <paramref name="owner"/> (a fetching pet, ADR-104 D4).</summary>
     public void CollectOwnedWithin(Guid owner, Vector2 center, float radius, List<ulong> output)
     {
         ArgumentNullException.ThrowIfNull(output);
@@ -357,12 +357,14 @@ internal sealed class GroundLootService
             return;
         }
 
+        ulong now = _currentTick();
         Span<Entity> nearby = stackalloc Entity[32];
         _simulation.OverlapCircle(center, radius, nearby, out int count, LootLayer, includeTriggers: true);
         for (int i = 0; i < count; i++)
         {
             if (_simulation.TryGetNetworkIdentity(nearby[i], out NetworkIdentity identity) &&
-                _byNetworkId.TryGetValue(identity.NetworkId, out GroundLootEntry entry) && entry.OwnerCharacterId == owner)
+                _byNetworkId.TryGetValue(identity.NetworkId, out GroundLootEntry entry) &&
+                entry.IsKillLoot && entry.OwnerCharacterId == owner && entry.IsProtectedAt(now))
             {
                 output.Add(identity.NetworkId);
             }
@@ -485,7 +487,7 @@ internal sealed class GroundLootService
         Entity lootEntity = _simulation.SpawnNetworkEntity(netId, worldPos, 8f);
         _simulation.Entities.SetCollider(lootEntity, new Collider2D(ColliderKind.Circle, 8f, default, IsTrigger: true, LootLayer, 0U));
         _simulation.Entities.SetComponent(lootEntity, new LootDropComponent(item, 0, now + claim.LifetimeTicks));
-        _byNetworkId[netId] = new GroundLootEntry(item, now, claim.OwnerCharacterId, claim.OwnerNetworkId, claim.ProtectedUntilTick, claim.LifetimeTicks, currency, amount, creditReason);
+        _byNetworkId[netId] = new GroundLootEntry(item, now, claim.OwnerCharacterId, claim.OwnerNetworkId, claim.ProtectedUntilTick, claim.LifetimeTicks, currency, amount, creditReason) { IsKillLoot = claim.IsKillLoot };
         return netId;
     }
 
