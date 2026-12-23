@@ -63,6 +63,7 @@ public sealed class WindowKeyboardContractTests : IDisposable
 
     private readonly SubstituteWorldSession _fake = new();
     private readonly HudUiState _state = new();
+    private readonly WindowKeyboard _keyboard = new();
     private readonly UiScaleState _uiScale = new(() => null);
     private readonly HudOverlayRenderer _hud;
     private readonly GameplayHotkeyRouter _router;
@@ -228,7 +229,7 @@ public sealed class WindowKeyboardContractTests : IDisposable
     }
 
     private DesktopInputFrame Apply(in DesktopInputFrame input) =>
-        WindowKeyboard.Apply(in input, _fake, _hud, _state, Width, Height);
+        _keyboard.Apply(in input, _fake, _hud, _state, Width, Height);
 
     private Vector2 Focus(bool backwards)
     {

@@ -3,7 +3,6 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
-using Carbon.Contracts.Social;
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Hud.Bounties;
@@ -70,17 +69,33 @@ public sealed partial class HudInput
         _focusRect = _focusTargets[_focusIndex];
     }
 
+    /// <summary>
+    /// Drops the focus when another layer is on top or the control under the ring is no longer the one focused, so Enter
+    /// never presses what the ring is not on.
+    /// </summary>
+    public void ValidateFocus(IWorldSession world, int windowWidth, int windowHeight)
+    {
+        ArgumentNullException.ThrowIfNull(world);
+        if (_focusIndex >= 0 &&
+            (_focusLayer != this.FocusLayer() ||
+             _focusIndex >= this.CollectFocusTargets(world, windowWidth, windowHeight) ||
+             !_focusTargets[_focusIndex].Equals(_focusRect)))
+        {
+            _focusIndex = -1;
+        }
+    }
+
     /// <summary>Returns the window-pixel centre of the focused control, where Enter clicks.</summary>
     public bool TryGetFocusPoint(IWorldSession world, int windowWidth, int windowHeight, out Vector2 point)
     {
         ArgumentNullException.ThrowIfNull(world);
         point = default;
-        if (_focusIndex < 0 || _focusLayer != this.FocusLayer() || _focusIndex >= this.CollectFocusTargets(world, windowWidth, windowHeight))
+        this.ValidateFocus(world, windowWidth, windowHeight);
+        if (_focusIndex < 0)
         {
             return false;
         }
 
-        _focusRect = _focusTargets[_focusIndex];
         point = _resources.UiScale.ToWindow(new Vector2(
             _focusRect.X + (_focusRect.Width * 0.5f),
             _focusRect.Y + (_focusRect.Height * 0.5f)));
@@ -115,7 +130,8 @@ public sealed partial class HudInput
             HudModalKind.Settings => ((int)_settingsModal.CurrentPage << 1) | (_settingsModal.IsConfirmingLocalCheats ? 1 : 0),
             HudModalKind.Player => ((int)_state.ActivePlayerTab << 4) |
                                    (_characterModal.IsRespecPopupOpen ? 1 : 0) |
-                                   (_characterModal.UpgradePopupAttribute is not null ? 2 : 0),
+                                   (_characterModal.UpgradePopupAttribute is not null ? 2 : 0) |
+                                   (_bagModal.Dialog.IsOpen ? 4 : 0),
             HudModalKind.Codex => (int)_state.Codex.ActiveTab,
             HudModalKind.Social => ((int)_state.Social.ActiveTab << 1) | (_state.Social.HasConfirmDialog ? 1 : 0),
             HudModalKind.Forge => _forgeModal.EnchantMode ? 1 : 0,
@@ -187,14 +203,6 @@ public sealed partial class HudInput
             case HudModalKind.Furnace:
                 {
                     (float ox, float oy) = FurnaceLayout.Origin(width, height);
-                    this.Add(FurnaceLayout.InputRect(ox, oy));
-                    this.Add(FurnaceLayout.FuelRect(ox, oy));
-                    this.Add(FurnaceLayout.OutputRect(ox, oy));
-                    for (int i = 0; i < PlayerInventoryLayout.BagLimit; i++)
-                    {
-                        this.Add(FurnaceLayout.BagRect(ox, oy, i));
-                    }
-
                     this.Add(FurnaceLayout.CloseRect(ox, oy));
                     break;
                 }
@@ -203,16 +211,6 @@ public sealed partial class HudInput
                 {
                     int capacity = _state.Chest?.Capacity ?? ChestLayout.SingleChestSlots;
                     (float ox, float oy) = ChestLayout.Origin(width, height, capacity);
-                    for (int i = 0; i < capacity; i++)
-                    {
-                        this.Add(ChestLayout.ChestSlotRect(ox, oy, i, capacity));
-                    }
-
-                    for (int i = 0; i < PlayerInventoryLayout.BagLimit; i++)
-                    {
-                        this.Add(ChestLayout.BagRect(ox, oy, i, capacity));
-                    }
-
                     this.Add(ChestLayout.CloseRect(ox, oy));
                     break;
                 }
@@ -365,11 +363,8 @@ public sealed partial class HudInput
                         return;
                     }
 
-                    for (int i = 0; i < PlayerInventoryLayout.TotalCapacity; i++)
-                    {
-                        this.Add(InventoryModalLayout.GetSlotRect(in layout, i));
-                    }
-
+                    // No item slot takes focus here or in a chest, furnace or vault: a click there picks up or moves
+                    // the stack, and Enter must never do that by itself.
                     this.Add(InventoryModalLayout.GetCharacterDetailsButtonRect(in layout));
                     this.Add(InventoryModalLayout.GetSkillsButtonRect(in layout));
                     this.Add(UiWindowFrame.CloseRect(new RectangleF(layout.Ox, layout.Oy, layout.PanelW, layout.PanelH)));
@@ -540,19 +535,6 @@ public sealed partial class HudInput
 
         this.Add(GuildVaultLayout.TabRect(ox, oy, 0));
         this.Add(GuildVaultLayout.TabRect(ox, oy, 1));
-        if (!_state.GuildVaultView.ShowLog)
-        {
-            for (int i = 0; i < SocialLimits.MaxGuildVaultSlots; i++)
-            {
-                this.Add(GuildVaultLayout.VaultRect(ox, oy, i));
-            }
-
-            for (int i = 0; i < PlayerInventoryLayout.BagLimit; i++)
-            {
-                this.Add(GuildVaultLayout.BagRect(ox, oy, i));
-            }
-        }
-
         this.Add(GuildVaultLayout.CloseRect(ox, oy));
     }
 

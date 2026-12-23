@@ -40,7 +40,7 @@ namespace Carbon.Desktop.Tests;
 /// routing moved out of it. The scene runs headless (its renderers create GPU resources on first draw) with a fake
 /// session and fake input in a 1280×720 window.
 /// </summary>
-public sealed class WorldGameplaySceneInputTests : IDisposable
+public sealed partial class WorldGameplaySceneInputTests : IDisposable
 {
     private readonly SubstituteWorldSession _fake = new();
     private readonly IWorldSession _session;
