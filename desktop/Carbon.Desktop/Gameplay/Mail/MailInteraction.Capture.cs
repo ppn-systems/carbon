@@ -3,6 +3,7 @@
 using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Contracts.Entities;
+using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Mail;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Hud.Mail;
@@ -96,7 +97,7 @@ internal sealed partial class MailInteraction
     {
         this.View.ClearLetter();
         Type(this.View.Recipient, recipient);
-        Type(this.View.Message, "Gửi bạn ít đồ rèn, chúc đi săn may mắn!");
+        Type(this.View.Message, GameText.Get("mail.sample"));
         Type(this.View.Gold, "500");
         for (int i = 0, attached = 0; i < PlayerInventoryLayout.BagLimit && attached < 2; i++)
         {
