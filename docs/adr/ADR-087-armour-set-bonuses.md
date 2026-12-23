@@ -1,7 +1,7 @@
 # ADR-087: Thưởng khi mặc đủ bộ giáp
 
 - **Date**: 2026-12-23
-- **Status**: Proposed
+- **Status**: Accepted
 - **Scope**: `engine/Carbon.Items/`, `engine/Carbon.Progression/`, `server/`, `desktop/Carbon.Desktop.Hud/`, `resources/config/`, `resources/localization/`
 
 ## Context

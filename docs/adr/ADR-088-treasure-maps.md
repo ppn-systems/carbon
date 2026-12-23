@@ -1,7 +1,7 @@
 # ADR-088: Bản đồ kho báu
 
 - **Date**: 2026-12-23
-- **Status**: Proposed
+- **Status**: Accepted
 - **Scope**: `contracts/Carbon.Contracts.Items/`, `engine/Carbon.Items/`, `engine/Carbon.Economy/`, `server/`, `desktop/`, `resources/config/`, `resources/localization/`
 
 ## Context

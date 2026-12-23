@@ -1,7 +1,7 @@
 # ADR-089: Thương nhân lang thang
 
 - **Date**: 2026-12-23
-- **Status**: Proposed
+- **Status**: Accepted
 - **Scope**: `engine/Carbon.Economy/`, `contracts/Carbon.Contracts.Social/`, `server/`, `desktop/`, `resources/config/`, `resources/localization/`
 
 ## Context
