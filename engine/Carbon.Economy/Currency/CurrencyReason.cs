@@ -67,4 +67,7 @@ public enum CurrencyReason : byte
 
     /// <summary>Faucet: gold or diamonds won on the Lucky Wheel (ADR-082).</summary>
     LuckyWheel = 19,
+
+    /// <summary>Faucet: gold of a found treasure (ADR-088).</summary>
+    Treasure = 23,
 }

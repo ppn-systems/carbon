@@ -42,4 +42,7 @@ public interface IPlayerStateSink
 
     /// <summary>Tells a player the state of their own cast (ADR-083); <paramref name="itemId"/> is set only for a caught fish.</summary>
     void SendFishingStatus(ulong connectionId, FishingPhase phase, int tileX, int tileY, uint itemId);
+
+    /// <summary>Sends the owner its treasure hunt (ADR-088). The treasure's tile is never passed here.</summary>
+    void SendTreasureStatus(ulong connectionId, TreasureEvent treasureEvent, byte tier, int centreX, int centreY, ushort radiusTiles) { }
 }

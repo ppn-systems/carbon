@@ -247,6 +247,9 @@ public sealed class HudUiState
     /// <summary>Gets or sets the trade request shown above the minimap, or <see langword="null"/> (ADR-059).</summary>
     public PlayerTradeInviteView? TradeInvite { get; set; }
 
+    /// <summary>Gets or sets whether the treasure tracker's Give up waits for its second click (ADR-088).</summary>
+    public bool TreasureConfirmingGiveUp { get; set; }
+
     /// <summary>Focuses <paramref name="networkId"/> in <see cref="PlayerTargets"/>, adding it (and dropping the oldest) when new.</summary>
     /// <param name="networkId">The player's network id.</param>
     public void FocusPlayerTarget(ulong networkId)

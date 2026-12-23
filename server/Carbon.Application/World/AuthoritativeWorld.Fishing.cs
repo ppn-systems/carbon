@@ -245,6 +245,8 @@ public sealed partial class AuthoritativeWorld
             _groundLoot.SpawnClaimed(line.Origin, in fish, in claim);
         }
 
+        this.TryFishUpTreasureMapLocked(state, line.Origin);
+
         ItemSlot held = state.Inventory.GetSlot(line.Slot);
         if (!state.IsCreative)
         {

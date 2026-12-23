@@ -9,6 +9,7 @@ using System;
 using Carbon.Abstractions.Chat;
 using Carbon.Abstractions.World;
 using Carbon.Application.World.Persistence;
+using Carbon.Application.World.Treasure;
 using Carbon.AI.Components;
 using Carbon.AI.Threat;
 using Carbon.Application.World.Actors;
@@ -132,6 +133,7 @@ public sealed partial class AuthoritativeWorld
                 this.AdvanceFoodSpoilageLocked(SpoilageStepSeconds);
             }
             this.ProcessAttackUtilitiesLocked();
+            this.StepTreasureLocked();
             this.BindSpawnedMonstersLocked();
             this.QueueAttackPhasesLocked();
 
@@ -514,9 +516,29 @@ public sealed partial class AuthoritativeWorld
 
         DateTimeOffset now = _time.GetUtcNow();
         WorldPersistenceFlusher.FlushBatch batch;
-        lock (_gate)
+        await _treasureLedger.EnterAsync(ct).ConfigureAwait(false);
+        try
         {
-            batch = _flusher.CollectLocked(_persistence, _players.Values, _currentTick, now);
+            TreasureHuntLedger.Batch hunts;
+            lock (_gate)
+            {
+                // Collected with the characters and saved first: a saved bag never runs ahead of its hunt (ADR-088).
+                hunts = _treasureLedger.CollectLocked();
+                batch = _flusher.CollectLocked(_persistence, _players.Values, _currentTick, now);
+            }
+
+            try
+            {
+                await _treasureLedger.SaveAsync(hunts, ct).ConfigureAwait(false);
+            }
+            catch (Exception ex) when (ex is not OutOfMemoryException)
+            {
+                (failures ??= []).Add(ex);
+            }
+        }
+        finally
+        {
+            _treasureLedger.Exit();
         }
 
         await _flusher.SaveAsync(batch, ct).ConfigureAwait(false);

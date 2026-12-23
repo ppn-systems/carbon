@@ -138,4 +138,7 @@ internal enum WorldCommandKind : byte
 
     /// <summary>Reel in the running cast (ADR-083).</summary>
     FishingReel = 71,
+
+    /// <summary>Dig for the treasure or give the hunt up; Arg0 is the <c>TreasureAction</c> (ADR-088).</summary>
+    TreasureDig = 77,
 }

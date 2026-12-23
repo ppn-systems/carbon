@@ -364,6 +364,13 @@ internal sealed class PlayerActionService
             return true;
         }
 
+        if (_host.TryUseTreasureMap(state, def.Id))
+        {
+            // The map leaves the bag when a hiding place is found, not here (ADR-088).
+            this.StartCooldown(state.Entity, ConsumableAbilityId, (uint)Math.Max(15, (int)MathF.Round(_tickRate * 1.5f)));
+            return true;
+        }
+
         if (def.UnlocksSkillId > 0)
         {
             _ = this.TryUseSkillScroll(state, def);

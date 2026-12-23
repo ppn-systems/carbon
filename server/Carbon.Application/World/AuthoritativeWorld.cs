@@ -35,6 +35,7 @@ using Carbon.Application.World.Replication;
 using Carbon.Application.World.Replication.Messages;
 using Carbon.Application.World.Smelting;
 using Carbon.Application.World.Storage;
+using Carbon.Application.World.Treasure;
 using Carbon.Application.World.Stamina;
 using Carbon.Application.World.StatusEffects;
 using Carbon.Application.World.Water;
@@ -378,6 +379,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         _statsSnapshots = new PlayerStatsSnapshotBuilder(_simulation, _progressionService, _needs, () => _currentTick, this.TickRate, () => _skills);
         _persistence = new CharacterPersistenceService(_simulation, _needs, _statusEffects, _time);
         _commandExecutor = new WorldCommandExecutor(this);
+        _treasureLedger = new TreasureHuntLedger(_gate, dependencies.TreasureStore);
         _playerTrade = new PlayerTradeService(_players, _simulation, this.TileSize, this.TickRate, () => _currentTick, () => _itemRules, _outbound, this.OnPlayerTradedLocked, _logger);
         _trade = new TradeService(_entropy.TraderStockKey, _players, _simulation, _actorsByNetworkId, () => _economy, _outbound, _time, () => _currentTick, s => this.MarkCharacterDirtyLocked(s), dependencies.TraderStock, _playerTrade.IsBagFrozen);
         _furnaces = new FurnaceService(
@@ -409,6 +411,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             () => _currentTick,
             (tx, ty) => _crypts!.IsCryptChestBossLocked(tx, ty));
         _crypts = new CavernCryptCoordinator(
+            this.RollCryptTreasureMapLocked,
             _simulation,
             _actorsByNetworkId,
             _chests,
@@ -1018,6 +1021,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
 
         _outboundSink.SendWorldEnvironment(connectionId, in initialEnvironment);
         _codex.StartHydration(enteredPlayer);
+        this.StartTreasureLoad(connectionId, enteredPlayer);
         if (outcome.Status == OpStatus.Ok && this.LifecycleObserver is { } observer)
         {
             WorldLifecycleEvent ev = new(
@@ -1435,6 +1439,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         }
 
         _persistence.SnapshotOnLeave(state);
+        this.LeaveTreasureLocked(state.SourceCharacter.Id);
         _worldBounties.OnPlayerRemovedLocked(state.SourceCharacter.Id);
         _codex.OnPlayerRemovedLocked(state);
         _furnaces.RemoveViewerLocked(connectionId);
@@ -1498,6 +1503,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
     internal async Task FlushTransferredPlayerAsync(CharacterRecord transferredRecord, CancellationToken ct = default)
     {
         ArgumentNullException.ThrowIfNull(transferredRecord);
+        await this.FlushTreasureAsync(ct).ConfigureAwait(false);
         await _flusher.SaveSingleCharacterAsync(transferredRecord, ct).ConfigureAwait(false);
         await _worldBounties.FlushCharacterDirtyAsync(transferredRecord.Id, ct).ConfigureAwait(false);
         await _codex.FlushCharacterDirtyAsync(transferredRecord.Id, ct).ConfigureAwait(false);

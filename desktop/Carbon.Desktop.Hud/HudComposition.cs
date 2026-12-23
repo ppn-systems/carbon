@@ -18,6 +18,7 @@ internal static class HudComposition
         HudElement.Minimap,
         HudElement.PlayerTargetFrame,
         HudElement.TradeInvite,
+        HudElement.TreasureTracker,
         HudElement.BountyTracker,
         HudElement.Hotbar,
         HudElement.BuildPalette,

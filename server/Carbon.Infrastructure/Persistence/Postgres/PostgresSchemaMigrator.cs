@@ -325,6 +325,24 @@ public sealed class PostgresSchemaMigrator : ISchemaMigrator
             """,
             ct).ConfigureAwait(false);
 
+        // ADR-088: One running treasure hunt per character.
+        await ApplyDdlMigrationAsync(
+            conn,
+            tx,
+            "0036_treasure_hunt",
+            """
+            CREATE TABLE IF NOT EXISTS treasure_hunts (
+                character_id UUID    NOT NULL PRIMARY KEY,
+                tier         INTEGER NOT NULL,
+                world_id     TEXT    NOT NULL,
+                tile_x       INTEGER NOT NULL,
+                tile_y       INTEGER NOT NULL,
+                centre_x     INTEGER NOT NULL,
+                centre_y     INTEGER NOT NULL
+            );
+            """,
+            ct).ConfigureAwait(false);
+
         await tx.CommitAsync(ct).ConfigureAwait(false);
     }
 

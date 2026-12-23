@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Maps;
+using Carbon.Desktop.Abstractions.World.Treasure;
 using Carbon.Maps.Streaming;
 using Carbon.Simulation.World;
 
@@ -60,6 +61,9 @@ public interface IWorldTerrainView
 
     /// <summary>Gets the local player's line in the water (ADR-083); none when offline.</summary>
     FishingView LocalFishing => default;
+
+    /// <summary>Gets the local player's treasure hunt (ADR-088); default when there is none.</summary>
+    TreasureView LocalTreasure => default;
 
     /// <summary>
     /// Gets whether the authoritative world time is in the night window (monsters empowered), or <see langword="null"/>

@@ -3970,6 +3970,54 @@
       "healHealth": 40.0,
       "restoreStamina": 45.0,
       "actionHint": "Hearty Food | Use: +40 HP & +45 Stamina"
+    },
+    {
+      "id": 385,
+      "code": "old_treasure_map",
+      "name": "Old Treasure Map",
+      "category": "consumable",
+      "rarity": "uncommon",
+      "tier": 2,
+      "maxStack": 20,
+      "basePrice": 40,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "treasure_map"
+      ],
+      "actionHint": "Use: start a treasure hunt"
+    },
+    {
+      "id": 386,
+      "code": "silver_treasure_map",
+      "name": "Silver Treasure Map",
+      "category": "consumable",
+      "rarity": "rare",
+      "tier": 4,
+      "maxStack": 20,
+      "basePrice": 120,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "treasure_map"
+      ],
+      "actionHint": "Use: start a silver treasure hunt"
+    },
+    {
+      "id": 387,
+      "code": "ancient_treasure_map",
+      "name": "Ancient Treasure Map",
+      "category": "consumable",
+      "rarity": "epic",
+      "tier": 6,
+      "maxStack": 20,
+      "basePrice": 320,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "treasure_map"
+      ],
+      "actionHint": "Use: start an ancient treasure hunt"
     }
   ]
 }

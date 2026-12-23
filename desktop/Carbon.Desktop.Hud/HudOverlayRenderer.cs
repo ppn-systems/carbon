@@ -5,24 +5,36 @@ using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Contracts.Social;
 using Carbon.Desktop.Abstractions.Chat;
+using Carbon.Desktop.Abstractions.Configuration;
+using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.Social;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.PlayerTrade;
+using Carbon.Desktop.Hud.Banners;
+using Carbon.Desktop.Hud.Bounties;
+using Carbon.Desktop.Hud.Build;
+using Carbon.Desktop.Hud.Character;
+using Carbon.Desktop.Hud.Chat;
+using Carbon.Desktop.Hud.Clock;
+using Carbon.Desktop.Hud.Crafting;
+using Carbon.Desktop.Hud.Inventory;
+using Carbon.Desktop.Hud.Minimap;
+using Carbon.Desktop.Hud.Minimap.WorldMap;
+using Carbon.Desktop.Hud.PlayerTrade;
+using Carbon.Desktop.Hud.Repair;
+using Carbon.Desktop.Hud.Settings;
+using Carbon.Desktop.Hud.Social;
+using Carbon.Desktop.Hud.StatusEffects;
+using Carbon.Desktop.Hud.Targeting;
+using Carbon.Desktop.Hud.Treasure;
+using Carbon.Desktop.Hud.Water;
 using Carbon.Desktop.Rendering.Effects;
 using Carbon.Desktop.Rendering.Feedback;
 using Carbon.Desktop.Rendering.Water;
 using Carbon.Desktop.Rendering.World;
 using Carbon.Desktop.Ui.Fonts;
-using Carbon.Desktop.Hud.Character;
-using Carbon.Desktop.Hud.Chat;
-using Carbon.Desktop.Hud.Crafting;
-using Carbon.Desktop.Hud.Inventory;
-using Carbon.Desktop.Hud.Minimap;
-using Carbon.Desktop.Hud.PlayerTrade;
-using Carbon.Desktop.Hud.Repair;
-using Carbon.Desktop.Hud.Social;
-using Carbon.Desktop.Hud.StatusEffects;
+using Carbon.Desktop.Ui.Menu.Widgets;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Desktop.VectorArt;
 using Carbon.Graphics.Batching;
@@ -31,17 +43,6 @@ using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Sprites;
 using Carbon.Graphics.Fonts.Rendering;
 using Carbon.Graphics.OpenGL.Abstractions;
-using Carbon.Desktop.Abstractions.Configuration;
-using Carbon.Desktop.Hud.Water;
-using Carbon.Desktop.Abstractions.Hud;
-using Carbon.Desktop.Hud.Settings;
-using Carbon.Desktop.Hud.Banners;
-using Carbon.Desktop.Hud.Bounties;
-using Carbon.Desktop.Ui.Menu.Widgets;
-using Carbon.Desktop.Hud.Minimap.WorldMap;
-using Carbon.Desktop.Hud.Build;
-using Carbon.Desktop.Hud.Clock;
-using Carbon.Desktop.Hud.Targeting;
 
 namespace Carbon.Desktop.Hud;
 
@@ -87,6 +88,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
     private readonly ChatPanelWidget _chat;
     private readonly SocialModalWidget _social;
     private readonly BountyTrackerWidget _bountyTracker = new();
+    private readonly TreasureTrackerWidget _treasureTracker = new();
 
     private float _animTime;
     private bool _disposed;
@@ -724,8 +726,15 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
             case HudElement.Chat:
                 _chat.DrawSkin(spriteBatch, _resources.UiSkin, f.Fonts.Ui, f.ViewportWidth, f.ViewportHeight);
                 break;
+            case HudElement.TreasureTracker:
+                if (f.World.LocalTreasure is { IsShown: true } card)
+                {
+                    TreasureTrackerWidget.DrawSkin(spriteBatch, _resources.UiSkin, in card, f.ViewportWidth, this.GetTreasureTrackerTop(f.ViewportWidth), f.BackgroundMouse, _state.TreasureConfirmingGiveUp);
+                }
+
+                break;
             case HudElement.BountyTracker:
-                _bountyTracker.DrawSkin(spriteBatch, _resources.UiSkin, f.World, f.ViewportWidth, this.GetBountyTrackerTop(f.ViewportWidth));
+                _bountyTracker.DrawSkin(spriteBatch, _resources.UiSkin, f.World, f.ViewportWidth, this.GetBountyTrackerTop(f.World, f.ViewportWidth));
                 break;
             case HudElement.DeathVeil:
             case HudElement.UnderwaterVeil:
@@ -790,6 +799,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
             case HudElement.StatusEffects:
                 _statusStrip.DrawGeometry(_resources.GeometryBatch, f.World, _art, f.ViewportWidth);
                 break;
+            case HudElement.TreasureTracker:
             case HudElement.DeathVeil:
                 DeathScreenWidget.DrawVeil(_resources.GeometryBatch, f.ViewportWidth, f.ViewportHeight);
                 break;
@@ -813,7 +823,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
                 break;
             case HudElement.LevelUpBanner:
             case HudElement.BountyTracker:
-                _bountyTracker.DrawGeometry(_resources.GeometryBatch, f.World, f.ViewportWidth, this.GetBountyTrackerTop(f.ViewportWidth));
+                _bountyTracker.DrawGeometry(_resources.GeometryBatch, f.World, f.ViewportWidth, this.GetBountyTrackerTop(f.World, f.ViewportWidth));
                 break;
             case HudElement.WorldEventBanner:
             case HudElement.DeathScreen:
@@ -914,8 +924,15 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
             case HudElement.Chat:
                 _chat.DrawText(spriteBatch, f.Fonts.Ui, f.Fonts.NumericCaption, f.ViewportWidth, f.ViewportHeight, f.World.LocalPlayerDiamonds);
                 break;
+            case HudElement.TreasureTracker:
+                if (f.World.LocalTreasure is { IsShown: true } hunt)
+                {
+                    _treasureTracker.DrawText(spriteBatch, f.Font, in hunt, f.ViewportWidth, this.GetTreasureTrackerTop(f.ViewportWidth), _state.TreasureConfirmingGiveUp);
+                }
+
+                break;
             case HudElement.BountyTracker:
-                _bountyTracker.DrawText(spriteBatch, f.Font, f.World, f.ViewportWidth, this.GetBountyTrackerTop(f.ViewportWidth));
+                _bountyTracker.DrawText(spriteBatch, f.Font, f.World, f.ViewportWidth, this.GetBountyTrackerTop(f.World, f.ViewportWidth));
                 break;
             case HudElement.DeathVeil:
             case HudElement.DeathScreen:
@@ -925,8 +942,13 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
         }
     }
 
-    private float GetBountyTrackerTop(int viewportWidth) =>
+    /// <summary>Gets where the treasure tracker starts: at the foot of the right-hand column.</summary>
+    public float GetTreasureTrackerTop(int viewportWidth) =>
         HudLayout.GetStackBottom(viewportWidth, this.Settings.ShowMinimap, _statusStrip.Rows, _minimap.ColumnInset) + HudLayout.Gap;
+
+    // The bounty rows move down while a hunt's card shows above them.
+    private float GetBountyTrackerTop(IWorldReadModel world, int viewportWidth) =>
+        this.GetTreasureTrackerTop(viewportWidth) + (world.LocalTreasure.IsShown ? TreasureTrackerWidget.Height + HudLayout.Gap : 0f);
 
     /// <summary>Per-frame inputs shared by every element of a draw list.</summary>
     private readonly record struct HudFrame(

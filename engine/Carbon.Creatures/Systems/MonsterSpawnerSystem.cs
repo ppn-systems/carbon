@@ -158,6 +158,30 @@ public sealed class MonsterSpawnerSystem : ISimulationSystem
         return (int)MathF.Ceiling(_config.BaseCellCap * density);
     }
 
+    /// <summary>
+    /// Picks a species that lives at <paramref name="position"/> at its area level, for a group the world spawns and owns
+    /// itself (treasure guards, ADR-088 D2). The spawner does not track, cap or despawn it.
+    /// </summary>
+    /// <returns><see langword="false"/> when nothing spawns there.</returns>
+    public bool TryPickForGroup(Vector2 position, float roll, out ushort monsterIndex, out float originDistance)
+    {
+        originDistance = Vector2.Distance(position, _worldOrigin);
+        monsterIndex = 0;
+        if (!_surface.TrySampleSpawnBiome(position, out BiomeKind biome) || _tables[(byte)biome] is not { } table)
+        {
+            return false;
+        }
+
+        int level = (int)MathF.Floor(_scaling.EvaluateLevel(originDistance, out _));
+        return table.TryPick(roll, this.IsNight, this.IsNight && this.IsBloodMoon, level, out monsterIndex);
+    }
+
+    /// <summary>Gets how far from a village nothing spawns, in tiles.</summary>
+    public int VillageSafeMarginTiles => _config.VillageSafeMarginTiles;
+
+    /// <summary>Gets the area level at <paramref name="position"/> (distance from the world origin).</summary>
+    public int GetAreaLevel(Vector2 position) => (int)MathF.Floor(_scaling.EvaluateLevel(Vector2.Distance(position, _worldOrigin), out _));
+
     /// <inheritdoc/>
     public void Update(WorldSimulation world, FixedTickArgs tick)
     {

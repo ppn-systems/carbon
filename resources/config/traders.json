@@ -302,7 +302,8 @@
         "blood_monster",
         "water",
         "scroll",
-        "enchanting"
+        "enchanting",
+        "treasure_map"
       ],
       "excludeTags": [
         "ore",

@@ -23,6 +23,8 @@ using Carbon.Desktop.Gameplay.Interaction;
 using Carbon.Desktop.Gameplay.Audio;
 using Carbon.Desktop.Gameplay.Repair;
 using Carbon.Desktop.Gameplay.PlayerTrade;
+using Carbon.Desktop.Gameplay.Treasure;
+using Carbon.Desktop.Ui.Skin;
 using Carbon.Desktop.Gameplay.Smelting;
 using Carbon.Desktop.Gameplay.Storage;
 using Carbon.Desktop.Gameplay.Trade;
@@ -81,6 +83,7 @@ public sealed class WorldGameplayScene : GameScene
     private float _sinceLastSpacePress = 999f;
     private BountyBoardInteraction? _bountyBoard;
     private PlayerTradeInteraction? _playerTrade;
+    private readonly TreasureInteraction _treasure = new();
     private RepairInteraction? _repair;
     private IWorldSceneCapture? _worldCapture;
     private GameplayHotkeyRouter? _hotkeys;
@@ -293,6 +296,7 @@ public sealed class WorldGameplayScene : GameScene
         if (!_hudState.IsSingleplayer)
         {
             _playerTrade?.Sync(_frameCount);
+            _hudState.TreasureConfirmingGiveUp = _treasure.IsConfirmingGiveUp(_hudState.FrameTime);
         }
 
         _repair?.Update((float)dt, _frameCount);
@@ -425,7 +429,8 @@ public sealed class WorldGameplayScene : GameScene
         {
             _modalRouter.HandleSocialModalInput(in input, context.WindowWidth, context.WindowHeight, (float)dt);
         }
-        else if (!_hudState.Chat.IsTyping && !chatUsedClick && (_hudState.IsSingleplayer || _playerTrade?.HandleHudClick(in input, context.WindowWidth, context.WindowHeight) != true))
+        else if (!_hudState.Chat.IsTyping && !chatUsedClick && (_hudState.IsSingleplayer || _playerTrade?.HandleHudClick(in input, context.WindowWidth, context.WindowHeight) != true) &&
+            !this.HandleTreasureClick(in input, context.WindowWidth, context.WindowHeight))
         {
             _worldInput!.Handle(in input, _mouseWorldPosition, context.WindowWidth, context.WindowHeight);
         }
@@ -891,5 +896,25 @@ public sealed class WorldGameplayScene : GameScene
         {
             Console.WriteLine($"[Screenshot Error] {ex.Message}");
         }
+    }
+
+    // A click on the hunt's card must not also swing at the world behind it.
+    private bool HandleTreasureClick(in DesktopInputFrame input, int width, int height)
+    {
+        if (!input.LeftClickPressed || _hudRenderer is null || _session is null || _hudState.IsSingleplayer)
+        {
+            return false;
+        }
+
+        UiScaleState ui = _hudRenderer.UiScale;
+        ui.Resize(width, height);
+        return _treasure.HandleClick(
+            ui.ToCanvas(input.MouseScreenPosition),
+            ui.CanvasWidth,
+            _hudRenderer.GetTreasureTrackerTop(ui.CanvasWidth),
+            _session.LocalTreasure,
+            _hudState.FrameTime,
+            _session.TryDigTreasure,
+            _session.TryGiveUpTreasure);
     }
 }

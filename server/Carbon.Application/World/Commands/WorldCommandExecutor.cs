@@ -3,6 +3,7 @@
 using System;
 using Carbon.Abstractions.World;
 using Carbon.Contracts.Common;
+using Carbon.Contracts.Items;
 using Carbon.Contracts.Entities;
 
 namespace Carbon.Application.World.Commands;
@@ -97,6 +98,7 @@ internal sealed class WorldCommandExecutor
         WorldCommandKind.CharacterRespec => new(_handlers.TryCharacterRespec(command.ConnectionId), 0),
         WorldCommandKind.FishingCast => new(_handlers.TryFishingCast(command.ConnectionId, command.TileX, command.TileY), 0),
         WorldCommandKind.FishingReel => new(_handlers.TryFishingReel(command.ConnectionId), 0),
+        WorldCommandKind.TreasureDig => new(_handlers.TryTreasureAction(command.ConnectionId, (TreasureAction)command.Arg0), 0),
         // Trading runs on TradeService's own queue (drained on the same tick, under the same lock).
         WorldCommandKind.TraderOpen or WorldCommandKind.TraderSellBatch or WorldCommandKind.TraderBuyBatch => new WorldMutationOutcome(OpStatus.Invalid, 0),
         // Furnaces run on FurnaceService's own queue (ADR-053).

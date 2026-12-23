@@ -83,6 +83,9 @@ internal sealed class GroundLootService
     /// <summary>Gets the number of tracked ground stacks.</summary>
     public int Count => _byNetworkId.Count;
 
+    /// <summary>Gets the tracked stacks, for tests.</summary>
+    public IEnumerable<GroundLootEntry> Entries => _byNetworkId.Values;
+
     /// <summary>Gets the tracked stack for <paramref name="networkId"/>.</summary>
     public bool TryGet(ulong networkId, out GroundLootEntry entry) => _byNetworkId.TryGetValue(networkId, out entry);
 
