@@ -103,6 +103,8 @@ public sealed class PredictionReconciler
         bool hasJump = simulation.Entities.HasComponent<JumpComponent>(localEntity);
         JumpComponent jumpState = hasJump ? simulation.Entities.GetComponent<JumpComponent>(localEntity) : default;
 
+        bool afloat = !_history.IsEmpty && MovementSystem.IsAfloat(_history[0].HullSpeed, pos, physics);
+
         for (int i = 0; i < _history.Count; i++)
         {
             ref PredictedTickRecord future = ref _history[i];
@@ -121,7 +123,11 @@ public sealed class PredictionReconciler
                 _ = JumpSystem.TryStartJump(ref jumpState, ref col, hasCol);
             }
 
-            _ = MovementSystem.ApplyMoveInput(future.MoveDirection, future.BaseSpeed, pos, drag, isNoClip ? null : physics, ref vel);
+            IWorldPhysics2D? movePhysics = isNoClip ? null : physics;
+            if (MovementSystem.ApplyMoveInput(future.MoveDirection, future.BaseSpeed, pos, drag, movePhysics, ref vel, future.HullSpeed))
+            {
+                afloat = MovementSystem.IsAfloat(future.HullSpeed, pos, movePhysics);
+            }
 
             _ = MovementSystem.StepSingle(
                 ref pos,
@@ -130,7 +136,8 @@ public sealed class PredictionReconciler
                 in col,
                 hasCol,
                 dt,
-                physics);
+                physics,
+                afloat);
 
             _ = JumpSystem.StepSingle(ref jumpState, ref col, hasCol, dt);
 
@@ -156,7 +163,9 @@ public sealed class PredictionReconciler
         simulation.Entities.SetPreviousTransform(localEntity, new PreviousTransform2D(pos, transform.Rotation));
         if (simulation.Entities.HasVelocity(localEntity))
         {
-            simulation.Entities.GetVelocity(localEntity).Linear = vel;
+            ref Velocity2D velocity = ref simulation.Entities.GetVelocity(localEntity);
+            velocity.Linear = vel;
+            velocity.Afloat = afloat;
         }
 
         if (hasCol)

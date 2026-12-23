@@ -2257,6 +2257,22 @@
       "tier": 6,
       "accentColor": "#A9781F",
       "file": "items/ancient_treasure_map.cvg.json"
+    },
+    {
+      "itemId": 403,
+      "id": "wood_boat",
+      "displayName": "Wooden Boat",
+      "tier": 1,
+      "accentColor": "#B7793E",
+      "file": "items/wood_boat.cvg.json"
+    },
+    {
+      "itemId": 404,
+      "id": "sail_boat",
+      "displayName": "Sailing Boat",
+      "tier": 3,
+      "accentColor": "#E2E8F0",
+      "file": "items/sail_boat.cvg.json"
     }
   ],
   "props": [

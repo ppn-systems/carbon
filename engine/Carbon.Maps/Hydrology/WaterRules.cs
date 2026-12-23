@@ -48,6 +48,12 @@ public sealed record WaterRules
     /// <summary>Gets the status effect (<c>status_effects.json</c> key) applied while out of oxygen.</summary>
     public string DrowningEffect { get; init; } = "drowning";
 
+    /// <summary>Gets the durability a boat loses when its sailor is hit (ADR-094 D4).</summary>
+    public float BoatWearPerHit { get; init; } = 5f;
+
+    /// <summary>Gets the durability a boat loses per minute of sailing (ADR-094 D4).</summary>
+    public float BoatWearPerMinute { get; init; } = 1f;
+
     /// <summary>Gets the swim state for a depth tier.</summary>
     /// <param name="tier">The tier.</param>
     /// <returns>The swim state.</returns>
@@ -130,6 +136,11 @@ public sealed record WaterRules
                 RefillPerSecond = Number(oxygen, "refillPerSecond"),
                 DrowningEffect = Required(oxygen, "drowningEffect").GetString() ?? string.Empty,
             };
+            if (root.TryGetProperty("boatWear", out JsonElement wear))
+            {
+                rules = rules with { BoatWearPerHit = Number(wear, "perHit"), BoatWearPerMinute = Number(wear, "perMovingMinute") };
+            }
+
             rules.Validate();
             return rules;
         }
@@ -150,6 +161,8 @@ public sealed record WaterRules
         Range(this.DeepDrainPerSecond, 0f, 100f, "oxygen.drainPerSecond.deep");
         Range(this.AbyssDrainPerSecond, 0f, 100f, "oxygen.drainPerSecond.abyss");
         Range(this.RefillPerSecond, 0.01f, 1000f, "oxygen.refillPerSecond");
+        Range(this.BoatWearPerHit, 0f, 1000f, "boatWear.perHit");
+        Range(this.BoatWearPerMinute, 0f, 1000f, "boatWear.perMovingMinute");
         if (string.IsNullOrWhiteSpace(this.DrowningEffect))
         {
             throw new InvalidDataException("water.json oxygen.drowningEffect must name a status effect.");

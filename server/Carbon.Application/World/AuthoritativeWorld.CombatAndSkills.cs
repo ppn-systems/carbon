@@ -413,6 +413,8 @@ public sealed partial class AuthoritativeWorld
 
         public void Wake(PlayerState state) => owner.WakeLocked(state);
 
+        public bool IsAboard(PlayerState state) => owner.IsAboardLocked(state);
+
         public bool TryBeginEating(PlayerState state, in ItemSlot activeSlot) => owner.TryBeginEatingActiveSlotLocked(state, in activeSlot);
 
         public void UsePlaceable(PlayerState state, Vector2 attackerPos, ItemSlot activeSlot, ItemArchetype archetype) =>

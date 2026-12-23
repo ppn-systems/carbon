@@ -150,7 +150,11 @@ internal sealed class PlayerActionService
 
         if (AbilityInputEncoding.TryDecodeSkill(state.PendingAttackAbility, out ushort skillSlot))
         {
-            this.UseSkill(state, skillSlot);
+            if (!_host.IsAboard(state))
+            {
+                this.UseSkill(state, skillSlot);
+            }
+
             return;
         }
 
@@ -181,6 +185,12 @@ internal sealed class PlayerActionService
                 ? state.Inventory.GetSlot(state.Session.SelectedHotbarSlot)
                 : ItemSlot.Empty,
             ushort.MaxValue);
+
+        // Checked after the slot switch above: attacking with another item leaves the boat first.
+        if (_host.IsAboard(state))
+        {
+            return;
+        }
 
         // ADR-084 D7: no consumables in a duel; one in hand does nothing.
         if (state.Duel is not null && (_needs.TryGetFoodCode(activeSlot.ItemId, out _) ||

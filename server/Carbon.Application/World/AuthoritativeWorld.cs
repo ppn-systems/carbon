@@ -371,7 +371,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             () => _skills,
             _statusEffects,
             () => _progressionService.Config);
-        _oxygen = new OxygenService(_simulation, _chunkWorld, _statusEffects, _outbound);
+        _oxygen = new OxygenService(_simulation, _chunkWorld, _statusEffects, _outbound, this.IsAboardLocked);
         _playerEntry = new PlayerEntryService(_simulation, () => _itemRules, () => _economy, () => _races, _progressionService, _needs, _statusEffects, _inventory, _commerce);
         this.ConfigureAccessPolicy(
             dependencies.SingleplayerMode,
