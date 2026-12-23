@@ -78,14 +78,22 @@ public sealed class AuctionSession(Func<TcpSession?> tcp) : IAuctionSession
     }
 
     /// <inheritdoc/>
-    public bool TryCreate(ushort bagSlot, ushort itemId, int quantity, long price) =>
-        this.Active is not null && this.Send<AuctionCreate>(p =>
+    public bool TryCreate(ushort bagSlot, ushort itemId, int quantity, long price)
+    {
+        if (this.Active is null || _tcp() is not { IsConnected: true } session)
+        {
+            return false;
+        }
+
+        _ = SendAsync<AuctionCreate>(session, p =>
         {
             p.BagSlot = bagSlot;
             p.ExpectedItemId = itemId;
             p.ExpectedQuantity = quantity;
             p.Price = price;
         });
+        return true;
+    }
 
     /// <inheritdoc/>
     public bool TryBuy(ulong listingId, long price) => this.SendCommand(AuctionRequestKind.Buy, listingId, price);
@@ -233,31 +241,37 @@ public sealed class AuctionSession(Func<TcpSession?> tcp) : IAuctionSession
         }
     }
 
-    private bool Send<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.All)] TPacket>(Action<TPacket> populate)
-        where TPacket : PacketBase<TPacket>, IPacketStaticOpcode, new()
+    private bool SendQuery(AuctionSearch search)
     {
         if (_tcp() is not { IsConnected: true } session)
         {
             return false;
         }
 
-        _ = SendAsync(session, populate);
+        _ = SendAsync<AuctionQuery>(session, p =>
+        {
+            p.Page = search.Page;
+            p.Category = search.Category;
+            p.Tier = search.Tier;
+            p.Sort = search.Sort;
+            p.ItemIds = [.. search.ItemIds];
+        });
         return true;
     }
 
-    private bool SendQuery(AuctionSearch search) => this.Send<AuctionQuery>(p =>
+    private bool SendCommand(AuctionRequestKind action, ulong id, long price)
     {
-        p.Page = search.Page;
-        p.Category = search.Category;
-        p.Tier = search.Tier;
-        p.Sort = search.Sort;
-        p.ItemIds = [.. search.ItemIds];
-    });
+        if (this.Active is null || _tcp() is not { IsConnected: true } session)
+        {
+            return false;
+        }
 
-    private bool SendCommand(AuctionRequestKind action, ulong id, long price) => this.Active is not null && this.Send<AuctionCommand>(p =>
-    {
-        p.Action = action;
-        p.Id = id;
-        p.Price = price;
-    });
+        _ = SendAsync<AuctionCommand>(session, p =>
+        {
+            p.Action = action;
+            p.Id = id;
+            p.Price = price;
+        });
+        return true;
+    }
 }

@@ -229,7 +229,7 @@ internal sealed class GuildVaultWorldService
             }
         }
 
-        ticket.PriorWrites = _settlement.Hold(ticket.CharacterId);
+        ticket.PriorWrites = _settlement.HoldAsync(ticket.CharacterId);
         if (ticket.Action == GuildVaultAction.Withdraw)
         {
             // The record holds the stack; the live bag gets it only once the commit is known.

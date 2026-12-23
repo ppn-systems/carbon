@@ -199,7 +199,7 @@ internal sealed class AuctionWorldService
 
         ticket.Moved = listing.Item;
         ticket.Held = true;
-        ticket.PriorWrites = _settlement.Hold(ticket.CharacterId);
+        ticket.PriorWrites = _settlement.HoldAsync(ticket.CharacterId);
         ticket.Character = _settlement.BuildRecord(state, listing.Item, bagSlot: -1, gold: 0L);
         _settlement.QueueWallet(state);
         _markInventoryDirty(state);
@@ -225,7 +225,7 @@ internal sealed class AuctionWorldService
 
         ticket.Moved = claim.Item;
         ticket.Held = true;
-        ticket.PriorWrites = _settlement.Hold(ticket.CharacterId);
+        ticket.PriorWrites = _settlement.HoldAsync(ticket.CharacterId);
         ticket.Character = _settlement.BuildRecord(state, claim.Item, bagSlot: -1, claim.Gold);
         return AuctionResultCode.Ok;
     }
@@ -233,7 +233,7 @@ internal sealed class AuctionWorldService
     private AuctionResultCode HoldAndApplyLocked(AuctionTicket ticket, PlayerState state, ItemSlot[] before)
     {
         ticket.Held = true;
-        ticket.PriorWrites = _settlement.Hold(ticket.CharacterId);
+        ticket.PriorWrites = _settlement.HoldAsync(ticket.CharacterId);
         ticket.Character = _persistence.BuildRecord(state, serializeInventory: true);
         _settlement.QueueBagChanges(ticket.ConnectionId, before, state.Inventory);
         _settlement.QueueWallet(state);

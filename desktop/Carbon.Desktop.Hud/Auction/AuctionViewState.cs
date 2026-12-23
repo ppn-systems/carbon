@@ -5,19 +5,6 @@ using Carbon.Desktop.Hud.Social;
 
 namespace Carbon.Desktop.Hud.Auction;
 
-/// <summary>The three tabs of the auction window.</summary>
-public enum AuctionTab
-{
-    /// <summary>Search and buy.</summary>
-    Search,
-
-    /// <summary>Own listings and selling.</summary>
-    Mine,
-
-    /// <summary>The claim box.</summary>
-    Claims,
-}
-
 /// <summary>Client-only state of the auction window: tab, filters, what is typed, and what waits for a second click.</summary>
 public sealed class AuctionViewState
 {
@@ -25,7 +12,7 @@ public sealed class AuctionViewState
     public const int NameLength = 32;
 
     /// <summary>Digits of the highest price.</summary>
-    public const int PriceLength = 9;
+    public const int MaxDigits = 9;
 
     /// <summary>Gets the window's cached strings.</summary>
     public AuctionLabels Labels { get; } = new();
@@ -34,7 +21,7 @@ public sealed class AuctionViewState
     public SocialTextInput Name { get; } = new(NameLength);
 
     /// <summary>Gets the price box of the sell panel.</summary>
-    public SocialTextInput Price { get; } = new(PriceLength);
+    public SocialTextInput Price { get; } = new(MaxDigits);
 
     /// <summary>Gets or sets the tab shown.</summary>
     public AuctionTab Tab { get; set; }

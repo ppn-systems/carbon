@@ -56,7 +56,7 @@ internal sealed class HeldCharacterSettlement
     }
 
     /// <summary>Holds the character's saves and gets the older saves the commit must wait for.</summary>
-    public System.Threading.Tasks.Task Hold(Guid characterId)
+    public System.Threading.Tasks.Task HoldAsync(Guid characterId)
     {
         _persistence.Hold(characterId);
         return _writes.WhenIdleAsync(characterId);
