@@ -2,7 +2,6 @@
 
 using System;
 using System.Collections.Generic;
-using System.Linq;
 using System.Text.Json;
 
 namespace Carbon.Maps.Building.Defence;
@@ -59,8 +58,8 @@ public sealed record DefenceRules
             (other.PlotRadiusTiles, other.WaveSeconds, other.SpawnMinTiles, other.SpawnMaxTiles, other.PresenceRadiusTiles, other.PresenceGraceSeconds) &&
         (this.CooldownSeconds, this.MaxBattles, this.RestoreDurabilityFraction, this.HornReachTiles, this.EliteMonster) ==
             (other.CooldownSeconds, other.MaxBattles, other.RestoreDurabilityFraction, other.HornReachTiles, other.EliteMonster) &&
-        this.WaveSizes.SequenceEqual(other.WaveSizes) &&
-        this.Monsters.SequenceEqual(other.Monsters, StringComparer.Ordinal);
+        Same(this.WaveSizes, other.WaveSizes) &&
+        Same(this.Monsters, other.Monsters);
 
     /// <inheritdoc/>
     public override int GetHashCode() =>
@@ -99,6 +98,24 @@ public sealed record DefenceRules
         }
 
         return rules;
+    }
+
+    private static bool Same<T>(IReadOnlyList<T> left, IReadOnlyList<T> right)
+    {
+        if (left.Count != right.Count)
+        {
+            return false;
+        }
+
+        for (int i = 0; i < left.Count; i++)
+        {
+            if (!EqualityComparer<T>.Default.Equals(left[i], right[i]))
+            {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     private static int Positive(JsonElement element, string name) =>

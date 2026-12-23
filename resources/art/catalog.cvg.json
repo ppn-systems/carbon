@@ -2845,6 +2845,12 @@
       "id": "fish_tank",
       "displayName": "Fish Tank",
       "file": "structures/fish_tank.cvg.json"
+    },
+    {
+      "structureType": 48,
+      "id": "guard_post",
+      "displayName": "Guard Post",
+      "file": "structures/guard_post.cvg.json"
     }
   ],
   "uiIcons": [
