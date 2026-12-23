@@ -5,6 +5,7 @@ using System.Threading.Tasks;
 using Carbon.Abstractions.World.Snapshots;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities.S2C;
+using Carbon.Contracts.Items;
 using Carbon.Contracts.Items.S2C;
 using Microsoft.Extensions.Logging;
 using Nalix.Abstractions.Networking;
@@ -53,6 +54,15 @@ internal sealed partial class WorldOutboundSink
         if (this.TryResolveConnection(connectionId, out IConnection? conn) && conn is not null)
         {
             _ = DispatchItemDurabilityAlertAsync(conn, kind, itemId, upgradeLevel, _logger);
+        }
+    }
+
+    /// <inheritdoc/>
+    public void SendFishingStatus(ulong connectionId, FishingPhase phase, int tileX, int tileY, uint itemId)
+    {
+        if (this.TryResolveConnection(connectionId, out IConnection? conn) && conn is not null)
+        {
+            _ = DispatchFishingStatusAsync(conn, phase, tileX, tileY, itemId, _logger);
         }
     }
 
@@ -210,6 +220,25 @@ internal sealed partial class WorldOutboundSink
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
             LogSendFailure(logger, nameof(ItemDurabilityAlert), ex);
+        }
+    }
+
+    private static async Task DispatchFishingStatusAsync(IConnection connection, FishingPhase phase, int tileX, int tileY, uint itemId, ILogger logger)
+    {
+        try
+        {
+            using PacketScope<FishingStatus> lease = PacketFactory<FishingStatus>.Acquire();
+            FishingStatus pkt = lease.Value;
+            pkt.Phase = phase;
+            pkt.TileX = tileX;
+            pkt.TileY = tileY;
+            pkt.ItemId = (ushort)itemId;
+
+            await SendStreamAsync(connection, pkt).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            LogSendFailure(logger, nameof(FishingStatus), ex);
         }
     }
 

@@ -1,0 +1,109 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using Carbon.Economy.Fishing;
+using Carbon.Maps.Biomes;
+using Carbon.Maps.Hydrology;
+using Carbon.Primitives.Random;
+using FluentAssertions;
+using Xunit;
+using Xunit.Abstractions;
+
+namespace Carbon.Economy.Tests;
+
+/// <summary>The server-only fishing table (ADR-083): what it rejects, what bites where, and what fishing earns.</summary>
+public sealed class FishingTableTests(ITestOutputHelper output)
+{
+    private static readonly string s_json = ShippedConfig.Read("fishing.json");
+
+    [Theory]
+    [InlineData("\"item\": \"minnow\"", "\"item\": \"no_such_fish\"", "unknown item")]
+    [InlineData("\"item\": \"wood_rod\"", "\"item\": \"wood_axe\"", "Fishing capability")]
+    [InlineData("\"castRangeTiles\": 6", "\"castRangeTiles\": 40", "castRangeTiles")]
+    [InlineData("\"reelWindowSeconds\": 1.5", "\"reelWindowSeconds\": 0.1", "reelWindowSeconds")]
+    [InlineData("\"minWaitSeconds\": 6, \"maxWaitSeconds\": 12", "\"minWaitSeconds\": 13, \"maxWaitSeconds\": 12", "minWaitSeconds")]
+    [InlineData("\"weight\": 75", "\"weight\": 0", "weight")]
+    [InlineData("\"fromHour\": 6, \"toHour\": 18", "\"fromHour\": 6, \"toHour\": 30", "toHour")]
+    [InlineData("\"minRod\": \"wood_rod\"", "\"minRod\": \"gold_rod\"", "unknown rod")]
+    [InlineData("[\"Deep\", \"Abyss\"]", "[]", "no water tier")]
+    [InlineData("[\"Deep\", \"Abyss\"]", "[\"Dry\"]", "unknown water tier")]
+    public void LoadFromJson_BrokenDocument_IsRejected(string find, string replace, string problem)
+    {
+        ArgumentNullException.ThrowIfNull(find);
+        s_json.Should().Contain(find, "the case must change the shipped document");
+        int at = s_json.IndexOf(find, StringComparison.Ordinal);
+        string broken = string.Concat(s_json.AsSpan(0, at), replace, s_json.AsSpan(at + find.Length));
+
+        Action load = () => FishingTable.LoadFromJson(broken, ShippedConfig.Items);
+
+        load.Should().Throw<InvalidDataException>().WithMessage($"*{problem}*");
+    }
+
+    [Fact]
+    public void LoadFromJson_TierWithNoFishAtSomeHour_IsRejected()
+    {
+        // The one all-day fish of every tier now stops at night.
+        string broken = s_json.Replace("\"fromHour\": 0, \"toHour\": 24, \"minRod\": \"wood_rod\"", "\"fromHour\": 6, \"toHour\": 18, \"minRod\": \"wood_rod\"", StringComparison.Ordinal);
+
+        Action load = () => FishingTable.LoadFromJson(broken, ShippedConfig.Items);
+
+        load.Should().Throw<InvalidDataException>().WithMessage("*no fish bites*");
+    }
+
+    [Fact]
+    public void RollFish_BetterRod_OpensFishTheWorstRodNeverLands()
+    {
+        FishingTable table = ShippedConfig.Fishing;
+        uint[] worst = Landed(table, rank: 0);
+        uint[] best = Landed(table, rank: table.Rods.Length - 1);
+
+        best.Should().Contain(worst).And.HaveCountGreaterThan(worst.Length);
+        best.Should().HaveCount(table.Fish.Length, "every fish can be caught");
+        for (int i = 1; i < table.Rods.Length; i++)
+        {
+            table.Rods[i].MinWaitSeconds.Should().BeLessThan(table.Rods[i - 1].MinWaitSeconds);
+            table.Rods[i].MaxWaitSeconds.Should().BeLessThan(table.Rods[i - 1].MaxWaitSeconds);
+        }
+    }
+
+    [Fact]
+    public void Gold_FromFishing_RawOrCooked_IsAtMostHalfOfHuntingAtEveryLevelWithEveryRod()
+    {
+        // ADR-083 D6: fishing is never the best way to earn. Items have no level lock (ADR-080), so every rod is judged
+        // against every band of the report. The fisher may move between waters and hours, keeps what they like to cook,
+        // pays the station fee and buys the other ingredients; cooking itself takes no time.
+        (string Band, double PerHour)[] hunting = [.. File.ReadAllLines(Path.Combine(AppContext.BaseDirectory, "config", "gold-bands.csv"))
+            .Skip(1)
+            .Where(line => line.Length > 0)
+            .Select(line => line.Split(','))
+            .Select(c => ($"{c[0]}-{c[1]}", double.Parse(c[3], CultureInfo.InvariantCulture) / double.Parse(c[2], CultureInfo.InvariantCulture)))];
+        hunting.Should().NotBeEmpty();
+        FishingTable table = ShippedConfig.Fishing;
+        FishMarket market = FishMarket.Load(table);
+
+        foreach (FishingRod rod in table.Rods)
+        {
+            double[][] waters = market.CatchesPerHour(table, rod);
+            double raw = waters.Max(market.RawValue);
+            double best = market.BestGoldPerHour(waters);
+            output.WriteLine($"rod {rod.ItemId}: raw {raw:F0} gold/h, raw or cooked {best:F0} gold/h; hunting {string.Join(", ", hunting.Select(h => $"{h.Band}: {h.PerHour:F0}"))}");
+            best.Should().BeGreaterThanOrEqualTo(raw - 1e-6);
+            foreach ((string band, double perHour) in hunting)
+            {
+                best.Should().BeLessThanOrEqualTo(perHour / 2, $"rod {rod.ItemId}, selling raw and cooked, must stay under half of band {band}");
+            }
+        }
+    }
+
+    private static uint[] Landed(FishingTable table, int rank)
+    {
+        DeterministicRandom random = new(1UL);
+        return [.. Enumerable.Range(0, 200_000)
+            .Select(i => table.RollFish((WaterDepthTier)(1 + (i % 5)), i / 5 % 24, BiomeKind.LushPlains, rank, ref random))
+            .Distinct()
+            .Order()];
+    }
+}

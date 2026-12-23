@@ -85,6 +85,11 @@ internal sealed record ServerGameConfig(
                 throw new InvalidDataException("lucky_wheel_odds.json must be present and valid on the server (ADR-082).");
             }
 
+            if (economy.Fishing is null)
+            {
+                throw new InvalidDataException("fishing.json must be present and valid on the server (ADR-083).");
+            }
+
             NeedsConfig needs = NeedsConfig.LoadFromJson(Read(catalog, "needs.json"));
             FoodCatalog food = FoodCatalog.LoadFromJson(Read(catalog, "food.json"), needs.FoodMax);
             ProgressionConfig progression = ProgressionConfig.LoadFromJson(Read(catalog, "progression.json"));

@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "castRangeTiles": 6,
+  "reelWindowSeconds": 1.5,
+  "rods": [
+    { "item": "wood_rod", "minWaitSeconds": 6, "maxWaitSeconds": 12 },
+    { "item": "iron_rod", "minWaitSeconds": 5, "maxWaitSeconds": 10 },
+    { "item": "crystal_rod", "minWaitSeconds": 4, "maxWaitSeconds": 8 }
+  ],
+  "fish": [
+    { "item": "minnow", "weight": 75, "tiers": ["Shore", "Shallow", "Medium", "Deep", "Abyss"], "fromHour": 0, "toHour": 24, "minRod": "wood_rod" },
+    { "item": "river_perch", "weight": 6, "tiers": ["Shore", "Shallow", "Medium"], "fromHour": 6, "toHour": 18, "minRod": "wood_rod" },
+    { "item": "mud_carp", "weight": 30, "tiers": ["Shallow", "Medium", "Deep"], "fromHour": 18, "toHour": 6, "minRod": "wood_rod" },
+    { "item": "silver_herring", "weight": 6, "tiers": ["Medium", "Deep", "Abyss"], "fromHour": 0, "toHour": 24, "minRod": "wood_rod" },
+    { "item": "moon_eel", "weight": 5, "tiers": ["Shallow", "Medium", "Deep"], "fromHour": 19, "toHour": 5, "minRod": "iron_rod" },
+    { "item": "sun_bass", "weight": 2, "tiers": ["Shore", "Shallow", "Medium"], "fromHour": 9, "toHour": 17,
+      "biomes": ["BeachSand", "LushPlains", "DuneDesert", "RedMesa", "TropicalJungle", "Savanna"], "minRod": "iron_rod" },
+    { "item": "deep_grouper", "weight": 2, "tiers": ["Deep", "Abyss"], "fromHour": 0, "toHour": 24, "minRod": "crystal_rod" },
+    { "item": "abyss_angler", "weight": 1, "tiers": ["Abyss"], "fromHour": 20, "toHour": 4, "minRod": "crystal_rod" }
+  ]
+}

@@ -132,4 +132,10 @@ internal enum WorldCommandKind : byte
 
     /// <summary>Consume one attribute-reset consumable from the backpack and refund 100% of spent Potential (ADR-081).</summary>
     CharacterRespec = 36,
+
+    /// <summary>Cast the held rod at the water tile in TileX/TileY (ADR-083).</summary>
+    FishingCast = 70,
+
+    /// <summary>Reel in the running cast (ADR-083).</summary>
+    FishingReel = 71,
 }

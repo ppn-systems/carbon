@@ -7,6 +7,7 @@ using System.Numerics;
 using System.Reflection;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
+using Carbon.Contracts.Items;
 using Carbon.Desktop.Abstractions.Events;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Combat;
@@ -378,6 +379,30 @@ public sealed class AudioSettingsAndDirectorTests
         AllocationResult window = AllocationProbe.Measure(400, warmupIterations: 400, _ =>
             director.Update(frame, enragedRemotes, 0.016f));
         window.Bytes.Should().Be(0, $"remote status tracking allocates nothing per frame ({window})");
+    }
+
+    [Fact]
+    public void Director_FishingBite_SplashesOnceWhenTheServerSaysSo()
+    {
+#pragma warning disable CA2000 // GameAudio owns the engine, which disposes backend.
+        SpyAudioBackend backend = new();
+        AudioCatalog catalog = AudioCatalog.Parse(File.ReadAllText(Path.Combine(s_audioRoot, "audio.json")));
+        using GameAudio audio = GameAudio.FromEngine(new AudioEngine(backend, catalog, new OggAssetSource(s_audioRoot)));
+#pragma warning restore CA2000
+        audio.Engine.LoadClips();
+        WorldSoundDirector director = new(audio);
+        WorldSoundFrame frame = Frame(WorldKind.Overworld, BiomeKind.LushPlains);
+        frame.Fishing = new FishingView(FishingPhase.Waiting, 2, 0);
+        director.Update(frame, [], 0.016f);
+        int waiting = backend.VoicesStarted;
+
+        director.Update(frame, [], 0.016f);
+        backend.VoicesStarted.Should().Be(waiting, "a waiting line is quiet");
+        frame.Fishing = new FishingView(FishingPhase.Bite, 2, 0);
+        director.Update(frame, [], 0.016f);
+        director.Update(frame, [], 0.016f);
+
+        backend.VoicesStarted.Should().Be(waiting + 1, "one bite, one splash");
     }
 
     private sealed class SpyAudioBackend : IAudioBackend
