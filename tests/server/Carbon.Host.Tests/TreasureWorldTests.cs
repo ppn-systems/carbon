@@ -248,14 +248,16 @@ public sealed class TreasureWorldTests
         f.Step(5);
         f.GroundLootCount.Should().Be(0, "nothing drops while the row still exists");
 
-        store.FailDeletes = false;
-        Fixture restarted = new(store: store, character: saved);
+        // The disk as the stopped server left it. A copy, because the first world's flush may still run in this process.
+        InMemoryTreasureHuntStore disk = new();
+        await disk.UpsertAsync((await store.LoadAsync(f.CharacterId).ConfigureAwait(true))!).ConfigureAwait(true);
+        Fixture restarted = new(store: disk, character: saved);
         await restarted.World.WaitForTreasureWorkAsync().ConfigureAwait(true);
         await restarted.RaiseGuardsAsync(startHunt: false).ConfigureAwait(true);
         await restarted.WinAsync().ConfigureAwait(true);
 
         restarted.Statuses.Count(s => s.Event == TreasureEvent.Found).Should().Be(1);
-        (await store.LoadAsync(restarted.CharacterId).ConfigureAwait(true)).Should().BeNull();
+        (await disk.LoadAsync(restarted.CharacterId).ConfigureAwait(true)).Should().BeNull();
     }
 
     [Theory]
