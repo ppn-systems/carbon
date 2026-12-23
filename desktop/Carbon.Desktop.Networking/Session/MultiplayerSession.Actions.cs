@@ -559,7 +559,8 @@ public sealed partial class MultiplayerSession
         if (status != OpStatus.Ok)
         {
             _hudNotifications.Add(HudNotice.Warning(
-                GameText.Get(status == OpStatus.Conflict ? "forge.missing_costs"
+                GameText.Get(status == OpStatus.RateLimited ? RequestRejections.TooFastKey
+                : status == OpStatus.Conflict ? "forge.missing_costs"
                 : status == OpStatus.OutOfRange ? "forge.out_of_range"
                 : "forge.refused")));
             return;
