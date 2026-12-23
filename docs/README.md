@@ -8,6 +8,7 @@ Active design specifications, architecture decision records, balance reports, an
 - [economy.md](economy.md) — Gold & Diamond faucets/sinks, loot rolls, station crafting, 6-tier gear progression, and grind curves.
 - [challenge-tower.md](challenge-tower.md) — Thirty solo floors, weekly milestone rewards and arenas ([ADR-095](adr/ADR-095-challenge-tower.md)).
 - [fishing.md](fishing.md) — Rods, fish, bite timing, cooking and the gold limit ([ADR-083](adr/ADR-083-fishing.md)).
+- [world-boss.md](world-boss.md) — The boss every two hours: schedule, scaling, who is rewarded and what the client shows ([ADR-102](adr/ADR-102-scheduled-world-boss.md)).
 - [treasure.md](treasure.md) — Treasure maps: the circle, digging, guards, drops and value ([ADR-088](adr/ADR-088-treasure-maps.md)).
 - [weather.md](weather.md) — Changing weather, rain effects, lightning and shelter ([ADR-091](adr/ADR-091-weather-with-gameplay-effect.md)).
 - [boats.md](boats.md) — Held boats: speed on water, what is refused on board, wear and prediction ([ADR-094](adr/ADR-094-boats.md)).
