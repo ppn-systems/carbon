@@ -99,6 +99,7 @@ internal sealed class StatusEffectService
 
         ActorVisualEffectMask beforeVisual = buffer.ActiveVisualMask;
         ActiveStatusEffect active = StatusEffectCatalog.CreateActive(definition, _tickRate, caster, source, sourceId, durationSeconds, stacks, level);
+        active = active with { PulseCap = buffer.LastBlow };
         bool changed = buffer.ApplyOrRefresh(in active);
         if (buffer.ActiveVisualMask != beforeVisual)
         {

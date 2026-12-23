@@ -66,4 +66,8 @@ public sealed partial class WorldBossStatus : PacketBase<WorldBossStatus>, IPack
     /// <summary>Units of material paid to the receiver.</summary>
     [SerializeOrder(11)]
     public ushort Items { get; set; }
+
+    /// <summary>Tiles around the appearance where nothing can be built while the turn is announced or running.</summary>
+    [SerializeOrder(12)]
+    public ushort NoBuildTiles { get; set; }
 }

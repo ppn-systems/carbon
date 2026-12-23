@@ -18,6 +18,7 @@ namespace Carbon.Desktop.Abstractions.World.Bosses;
 /// <param name="Qualified">Whether the player has earned a reward.</param>
 /// <param name="Gold">Gold paid to the player.</param>
 /// <param name="Items">Units of material paid to the player.</param>
+/// <param name="NoBuildTiles">Tiles around the appearance where the server refuses to build.</param>
 public readonly record struct WorldBossView(
     WorldBossPhase Phase,
     string NameKey,
@@ -29,11 +30,20 @@ public readonly record struct WorldBossView(
     int NearSeconds,
     bool Qualified,
     long Gold,
-    int Items)
+    int Items,
+    int NoBuildTiles)
 {
     /// <summary>Gets whether there is a turn to show.</summary>
     public bool IsShown => this.Phase != WorldBossPhase.None;
 
     /// <summary>Gets whether the boss has a place to mark on a map.</summary>
     public bool IsOnMap => this.Phase is WorldBossPhase.Announced or WorldBossPhase.Active;
+
+    /// <summary>Whether nothing can be built on the tile while this turn is announced or running.</summary>
+    public bool ForbidsBuilding(int tileX, int tileY, float tileSize)
+    {
+        long dx = tileX - (long)MathF.Floor(this.Position.X / tileSize);
+        long dy = tileY - (long)MathF.Floor(this.Position.Y / tileSize);
+        return this.IsOnMap && (dx * dx) + (dy * dy) < (long)this.NoBuildTiles * this.NoBuildTiles;
+    }
 }

@@ -1,10 +1,12 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
 using System.Numerics;
 using Carbon.AI.Threat;
+using Carbon.Contracts.Common;
 using Carbon.Contracts.Maps;
 using Carbon.Contracts.Maps.S2C;
 using Carbon.Contracts.Social;
@@ -269,6 +271,145 @@ public sealed class WorldBossWorldTests(ITestOutputHelper output)
 
         Vector2.Distance(f.BossPosition, f.World.WorldBossSpot).Should().BeLessThan(32f);
         f.BossHealth.Should().Be(health, "being pulled back heals nothing");
+    }
+
+    [Theory]
+    [InlineData("bleeding")]
+    [InlineData("burning")]
+    [InlineData("poisoned")]
+    public void PercentEffect_CountsFromTheLairBoss_AndNeverPulsesPastItsBlow(string effect)
+    {
+        WorldBossFixture f = new(players: 30);
+        f.Raise();
+        for (ulong c = 1; c <= 30; c++)
+        {
+            f.World.LandBlowOnWorldBoss(c, 1f);
+        }
+
+        f.Step(1); // the maximum has grown to the crowd's
+        const float Blow = 4f;
+        f.World.StrikeWorldBoss(1UL, Blow * 100f); // an earlier, heavier blow must not set the limit
+        float unstruck = f.BossHealth;
+        f.World.StrikeWorldBoss(1UL, Blow);
+        float struck = f.BossHealth;
+        float dealt = unstruck - struck;
+        f.World.AfflictWorldBoss(1UL, effect);
+
+        List<float> pulses = [];
+        float before = struck;
+        for (int tick = 0; tick < 4 * 30; tick++)
+        {
+            f.Step(1);
+            if (f.BossHealth < before)
+            {
+                pulses.Add(before - f.BossHealth);
+            }
+
+            before = f.BossHealth;
+        }
+
+        pulses.Should().NotBeEmpty();
+        pulses.Should().OnlyContain(taken => MathF.Abs(taken - dealt) < 0.05f, "the last blow sets the limit");
+    }
+
+    [Fact]
+    public void PercentEffect_IsAShareOfTheLairBoss_NotOfTheGrownMaximum()
+    {
+        WorldBossFixture f = new(players: 30);
+        f.Raise();
+        for (ulong c = 1; c <= 30; c++)
+        {
+            f.World.LandBlowOnWorldBoss(c, 1f);
+        }
+
+        f.Step(1);
+        f.World.LandBlowOnWorldBoss(1UL, f.World.WorldBossLairHealth * 0.5f); // no pulse reaches this limit
+        float before = f.BossHealth;
+        f.World.AfflictWorldBoss(1UL, "burning");
+        while (f.BossHealth >= before)
+        {
+            f.Step(1);
+        }
+
+        (before - f.BossHealth).Should().BeApproximately(f.World.WorldBossLairHealth * 0.02f, 1f);
+    }
+
+    [Fact]
+    public void Pulse_AddsDamage_ButIsNoBlowAndJoinsNoScaling()
+    {
+        WorldBossFixture f = new(players: 2);
+        f.Raise();
+        f.World.LandBlowOnWorldBoss(1UL, 100f);
+        f.Step();
+        f.World.AfflictWorldBoss(2UL, "burning"); // an effect from a character who never landed a blow
+        float max = f.BossMaxHealth;
+        f.World.LandBlowOnWorldBoss(1UL, 100f);
+
+        f.Step(5 * 30);
+
+        f.LastStatus(2UL).Hits.Should().Be(0);
+        f.BossMaxHealth.Should().Be(max);
+        f.LastStatus(1UL).Hits.Should().Be(2);
+    }
+
+    [Fact]
+    public void Building_IsRefusedAroundTheSpot_FromTheAnnouncementToTheEnd()
+    {
+        WorldBossFixture f = new(traits: CharacterTraits.StarterLoadoutGranted | CharacterTraits.CreativeMode);
+        f.At(-600);
+        int tx = (int)MathF.Floor(f.World.WorldBossSpot.X / 32f);
+        int ty = (int)MathF.Floor(f.World.WorldBossSpot.Y / 32f);
+        OpStatus Build(int x)
+        {
+            f.Move(1UL, new Vector2((x + 1.5f) * 32f, (ty + 0.5f) * 32f));
+            return f.World.TryPlaceStructure(1UL, x, ty, StructureKind.WoodWall).Status;
+        }
+
+        Build(tx + 4).Should().Be(OpStatus.Forbidden, "announced");
+        f.At(0);
+        Build(tx + 29).Should().Be(OpStatus.Forbidden, "running, 29 tiles out");
+        Build(tx + 33).Should().NotBe(OpStatus.Forbidden, "past the radius");
+        f.LastStatus().NoBuildTiles.Should().Be(30);
+        f.World.LandBlowOnWorldBoss(1UL, f.BossMaxHealth);
+        f.Step();
+
+        Build(tx + 4).Should().Be(OpStatus.Ok, "the fight is over");
+    }
+
+    [Fact]
+    public void Spot_IsOpenAndOutOfTheLeashesReachOfAnyVillage_AndIsNormallyFound()
+    {
+        int found = 0;
+        ulong[] seeds = [1UL, 7UL, 42UL, 1337UL, 2024UL, 9999UL, 31337UL, 123456UL];
+        foreach (ulong seed in seeds)
+        {
+            WorldBossFixture f = new(seed: seed);
+            f.At(-600);
+            if (f.World.WorldBossPhase != WorldBossPhase.Announced)
+            {
+                output.WriteLine($"seed {seed}: no spot");
+                continue;
+            }
+
+            found++;
+            int tx = (int)MathF.Floor(f.World.WorldBossSpot.X / 32f);
+            int ty = (int)MathF.Floor(f.World.WorldBossSpot.Y / 32f);
+            f.World.Chunks.Generator.Landmarks!.IsNearAny(tx, ty, 40 + 20).Should().BeFalse($"seed {seed}: leash plus village margin");
+            for (int dy = -8; dy <= 8; dy++)
+            {
+                for (int dx = -8; dx <= 8; dx++)
+                {
+                    if ((dx * dx) + (dy * dy) <= 64)
+                    {
+                        f.World.Chunks.GetTileAtWorld(tx + dx, ty + dy).IsSolid.Should().BeFalse($"seed {seed}");
+                        f.World.Chunks.HasSolidPropAt(tx + dx, ty + dy).Should().BeFalse($"seed {seed}: open ground at {dx},{dy}");
+                    }
+                }
+            }
+        }
+
+        output.WriteLine($"spot found for {found} of {seeds.Length} seeds");
+        found.Should().BeGreaterThanOrEqualTo(seeds.Length - 1);
     }
 
     [Fact]

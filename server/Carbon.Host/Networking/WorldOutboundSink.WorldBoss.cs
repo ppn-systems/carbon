@@ -40,6 +40,7 @@ internal sealed partial class WorldOutboundSink
             pkt.Qualified = status.Qualified;
             pkt.Gold = status.Gold;
             pkt.Items = status.Items;
+            pkt.NoBuildTiles = status.NoBuildTiles;
             await SendStreamAsync(connection, pkt).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)

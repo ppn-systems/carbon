@@ -63,6 +63,18 @@ public sealed class WorldBossClientTests
         session.View.IsShown.Should().BeFalse();
     }
 
+    [Fact]
+    public void Status_SaysWhereNothingCanBeBuilt()
+    {
+        WorldBossSession session = new(_ => null);
+        using WorldBossStatus pkt = new() { Phase = WorldBossPhase.Announced, X = 3216f, Y = 3216f, NoBuildTiles = 30 };
+        session.OnStatus(pkt);
+
+        session.View.ForbidsBuilding(129, 100, 32f).Should().BeTrue("29 tiles out");
+        session.View.ForbidsBuilding(130, 100, 32f).Should().BeFalse("30 tiles out");
+        (session.View with { Phase = WorldBossPhase.Defeated }).ForbidsBuilding(100, 100, 32f).Should().BeFalse();
+    }
+
     [Theory]
     [InlineData(SystemNoticeKind.WorldBossDefeated)]
     [InlineData(SystemNoticeKind.WorldBossEscaped)]

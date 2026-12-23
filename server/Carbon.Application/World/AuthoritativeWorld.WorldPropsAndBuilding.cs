@@ -941,6 +941,11 @@ public sealed partial class AuthoritativeWorld
             return BuildMutationOutcome.Fail(BuildOutcomeCode.PermissionDenied);
         }
 
+        if (this.IsWorldBossGroundLocked(tileX, tileY, type, rotation))
+        {
+            return BuildMutationOutcome.Fail(BuildOutcomeCode.PermissionDenied);
+        }
+
         if (state.IsCreative)
         {
             return _construction.PlaceCreativeInstant(actor, tileX, tileY, type, rotation);

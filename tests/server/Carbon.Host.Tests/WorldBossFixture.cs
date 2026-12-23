@@ -36,7 +36,8 @@ internal sealed class WorldBossFixture
         DateTimeOffset? now = null,
         ulong seed = 1337UL,
         int players = 1,
-        int bagItems = 0)
+        int bagItems = 0,
+        CharacterTraits traits = CharacterTraits.StarterLoadoutGranted)
     {
         this.Clock = new TurnClock(now ?? DateTimeOffset.UnixEpoch.AddSeconds((1000L * Period) - 660));
         string directory = GameEconomy.FindConfigDirectory(AppContext.BaseDirectory)!;
@@ -88,7 +89,7 @@ internal sealed class WorldBossFixture
                 SelectedHotbarSlot: 0,
                 InventoryBlob: InventoryBinaryCodec.Serialize(bag),
                 UpdatedAtUtc: DateTimeOffset.UnixEpoch,
-                Flags: CharacterTraits.StarterLoadoutGranted);
+                Flags: traits);
             _characters[connection] = record;
             this.Enter(connection);
         }

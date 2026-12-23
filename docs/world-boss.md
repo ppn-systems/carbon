@@ -7,9 +7,11 @@ Every two hours one ground boss appears in the Overworld for everyone to fight (
 | Step | What happens |
 | :--- | :--- |
 | Announcement | Ten minutes ahead, every world is told the boss and its map position. The species and the spot are chosen with a secret key, so nobody can work them out earlier. The species differs from the turn before. |
-| The spot | Dry open land in a ring around the Overworld spawn, clear of villages and of player structures. When none is found the turn is skipped and logged. |
+| The spot | Walkable ground with nothing solid within 8 tiles, in a ring around the Overworld spawn, clear of player structures and at least the leash plus the village margin from every village, so the boss cannot be led into one. When none is found the turn is skipped and logged. |
+| No building | From the announcement until the end nobody can place a structure within the structure clearance of the spot, so the boss cannot be walled in. The client says so. |
 | Appearance | The level follows the median equivalent stage of the players in the Overworld, within the configured bounds. Health starts at a multiple of the lair boss and grows with each newcomer, keeping the share that is left, up to a participant limit. |
 | Fight | It never hits structures and is pulled back past its leash. It calls no minions and drops no ordinary loot. |
+| Damage over time | An effect that takes a share of maximum health counts from the health of the same boss in an ordinary lair at that level, and one pulse never exceeds the damage of the blow that applied it. Ordinary monsters are unchanged. A pulse adds to the character's damage but is no blow, and only a blow makes a player count toward the health growth. |
 | End | It is defeated, or leaves after twenty minutes with no reward for anyone. |
 
 A server restart cancels a running fight; nothing about a turn is saved.

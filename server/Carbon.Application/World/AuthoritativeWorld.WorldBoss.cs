@@ -46,6 +46,9 @@ public sealed partial class AuthoritativeWorld
 {
     private const int BossSpotAttempts = 200;
 
+    // Open walkable ground this far around the spot.
+    private const int BossOpenTiles = 8;
+
     private readonly Dictionary<Guid, BossContribution> _bossFighters = new(64);
     private readonly List<BossClaim> _bossClaims = new(64);
     private readonly List<(SystemNoticeKind Kind, string[] Args)> _bossNotices = new(2);
@@ -56,8 +59,8 @@ public sealed partial class AuthoritativeWorld
     private int _bossSpecies;
     private ushort _bossArchetype;
 
-    // The full health of the fight that just ended: the result still states each player's share of it.
-    private float _bossEndHealth;
+    // The maximum last applied to the boss: the shares are measured against it, also after it is gone.
+    private float _bossMaxHealth;
     private Vector2 _bossSpot;
     private Entity _bossEntity;
     private ulong _bossNetworkId;
@@ -92,6 +95,11 @@ public sealed partial class AuthoritativeWorld
             }
 
             Entity target = _bossEntity;
+            if (_statusEffects.TryGetBuffer(target, out Carbon.Combat.Statuses.StatusEffectBuffer struck))
+            {
+                struck.LastBlow = damage;
+            }
+
             HealthComponent hp = _simulation.Entities.GetHealth(target);
             float left = MathF.Max(0f, hp.Current - damage);
             _simulation.Entities.SetHealth(target, new HealthComponent(left, hp.Max));
@@ -101,6 +109,34 @@ public sealed partial class AuthoritativeWorld
                 Vector2 at = _simulation.Entities.GetTransform(target).Position;
                 this.OnMonsterKilledLocked(state, boss.NetworkId, at);
                 _simulation.DespawnEntity(target);
+            }
+        }
+    }
+
+    /// <summary>Test seam: a hit through the combat path every swing, shot and skill takes.</summary>
+    internal void StrikeWorldBoss(ulong connectionId, float damage)
+    {
+        lock (_gate)
+        {
+            if (_players.TryGetByConnection(connectionId, out PlayerState? state))
+            {
+                _combatHitScratch[0] = _bossEntity;
+                _ = this.ApplyMonsterHitsFromScratchLocked(
+                    state, _simulation.Entities.GetTransform(_bossEntity).Position, Vector2.UnitX, 1, damage, false, 0f);
+            }
+        }
+    }
+
+    /// <summary>Test seam: an effect of the player's on the boss, applied as a proc applies it.</summary>
+    internal void AfflictWorldBoss(ulong connectionId, string effectKey)
+    {
+        lock (_gate)
+        {
+            if (_players.TryGetByConnection(connectionId, out PlayerState? state) &&
+                _statusEffects.Catalog.TryGetByKey(effectKey, out Carbon.Combat.Statuses.Config.StatusEffectDefinition definition))
+            {
+                _ = _statusEffects.Attach(_bossEntity);
+                _ = _statusEffects.Apply(_bossEntity, definition, state.Entity, Carbon.Combat.Statuses.StatusSource.Skill, 0);
             }
         }
     }
@@ -253,35 +289,82 @@ public sealed partial class AuthoritativeWorld
 
     private bool IsWorldBossSpotLocked(WorldBossDocument settings, int tx, int ty)
     {
-        if (_chunkWorld.Generator.Landmarks?.IsNearAny(tx, ty, settings.VillageMarginTiles) == true)
+        // The leash may take it that far from the spot, and the safe margin of a village starts there.
+        if (_chunkWorld.Generator.Landmarks?.IsNearAny(tx, ty, settings.LeashTiles + settings.VillageMarginTiles) == true ||
+            !this.IsOpenAroundLocked(tx, ty))
         {
             return false;
         }
 
-        for (int dy = -2; dy <= 2; dy += 2)
-        {
-            for (int dx = -2; dx <= 2; dx += 2)
-            {
-                MapTile tile = _chunkWorld.PeekTileAtWorld(tx + dx, ty + dy);
-                if (tile.IsSolid || tile.Biome is BiomeKind.DeepOcean or BiomeKind.ShallowWater || _chunkWorld.HasSolidPropAt(tx + dx, ty + dy))
-                {
-                    return false;
-                }
-            }
-        }
-
-        long clearance = (long)settings.StructureClearanceTiles * settings.StructureClearanceTiles;
         foreach (KeyValuePair<(int X, int Y), StructureTile> placed in _chunkWorld.Buildings.PlacedStructures)
         {
-            long x = placed.Key.X - tx;
-            long y = placed.Key.Y - ty;
-            if ((x * x) + (y * y) < clearance)
+            if (IsInClearance(settings, placed.Key.X - tx, placed.Key.Y - ty))
             {
                 return false;
             }
         }
 
         return true;
+    }
+
+    // The ground first, without loading anything; then the props, which need the chunks loaded so that the answer does
+    // not depend on who stood where.
+    private bool IsOpenAroundLocked(int tx, int ty)
+    {
+        for (int dy = -BossOpenTiles; dy <= BossOpenTiles; dy++)
+        {
+            for (int dx = -BossOpenTiles; dx <= BossOpenTiles; dx++)
+            {
+                if ((dx * dx) + (dy * dy) > BossOpenTiles * BossOpenTiles)
+                {
+                    continue;
+                }
+
+                MapTile tile = _chunkWorld.PeekTileAtWorld(tx + dx, ty + dy);
+                if (tile.IsSolid || tile.Biome is BiomeKind.DeepOcean or BiomeKind.ShallowWater)
+                {
+                    return false;
+                }
+            }
+        }
+
+        for (int dy = -BossOpenTiles; dy <= BossOpenTiles; dy++)
+        {
+            for (int dx = -BossOpenTiles; dx <= BossOpenTiles; dx++)
+            {
+                if ((dx * dx) + (dy * dy) > BossOpenTiles * BossOpenTiles)
+                {
+                    continue;
+                }
+
+                _ = _chunkWorld.GetTileAtWorld(tx + dx, ty + dy);
+                if (_chunkWorld.HasSolidPropAt(tx + dx, ty + dy))
+                {
+                    return false;
+                }
+            }
+        }
+
+        return true;
+    }
+
+    private static bool IsInClearance(WorldBossDocument settings, long dx, long dy) =>
+        (dx * dx) + (dy * dy) < (long)settings.StructureClearanceTiles * settings.StructureClearanceTiles;
+
+    // From the announcement until the end nothing is built around the spot, so the boss cannot be walled in (ADR-102 D7).
+    private bool IsWorldBossGroundLocked(int tileX, int tileY, StructureKind type, StructureRotation rotation)
+    {
+        if (_bossPhase is not (WorldBossPhase.Announced or WorldBossPhase.Active) || _economy?.WorldBoss is not { } table)
+        {
+            return false;
+        }
+
+        (int width, int height) = _construction.Catalog.TryGet(type, out StructureDefinition def) ? def.GetFootprint(rotation) : (1, 1);
+        int spotX = (int)MathF.Floor(_bossSpot.X / this.TileSize);
+        int spotY = (int)MathF.Floor(_bossSpot.Y / this.TileSize);
+        int nearestX = Math.Clamp(spotX, tileX, tileX + width - 1);
+        int nearestY = Math.Clamp(spotY, tileY, tileY + height - 1);
+        return IsInClearance(table.Settings, nearestX - spotX, nearestY - spotY);
     }
 
     private void RaiseWorldBossLocked(WorldBossTable table)
@@ -310,6 +393,8 @@ public sealed partial class AuthoritativeWorld
         // ADR-102 D7: it never walks home healing, and the leash is checked every tick.
         AiBrainComponent brain = _simulation.Entities.GetComponent<AiBrainComponent>(_bossEntity);
         _simulation.Entities.SetComponent(_bossEntity, brain with { LeashRadius = settings.LeashTiles * this.TileSize, Marches = true });
+        _statusEffects.Attach(_bossEntity).PercentHealthBase = _bossLairHealth;
+        _bossMaxHealth = stats.MaxHealth;
         _bossNetworkId = 0UL;
         _bossPhase = WorldBossPhase.Active;
         _bossPhaseEndTick = _currentTick + ((ulong)settings.DurationSeconds * this.TickRate);
@@ -352,6 +437,7 @@ public sealed partial class AuthoritativeWorld
                 _actorsByNetworkId[_bossNetworkId] = meta with { MaxHealth = max };
             }
 
+            _bossMaxHealth = max;
             _simulation.MarkDirty(_bossEntity, EntityDirtyMask.Health);
         }
 
@@ -406,6 +492,18 @@ public sealed partial class AuthoritativeWorld
         return true;
     }
 
+    // A pulse of an effect adds its damage and is no blow: it never counts toward the blows or the health scaling.
+    private bool TryRecordWorldBossPulseLocked(PlayerState caster, ulong monsterNetworkId, float damage)
+    {
+        if (_bossPhase != WorldBossPhase.Active || !this.IsWorldBossLocked(monsterNetworkId))
+        {
+            return false;
+        }
+
+        CollectionsMarshal.GetValueRefOrAddDefault(_bossFighters, caster.SourceCharacter.Id, out _).Damage += damage;
+        return true;
+    }
+
     private bool TryTakeKilledWorldBossLocked(ulong monsterNetworkId)
     {
         if (_bossPhase != WorldBossPhase.Active || !this.IsWorldBossLocked(monsterNetworkId) || _economy?.WorldBoss is not { } table)
@@ -424,10 +522,7 @@ public sealed partial class AuthoritativeWorld
     private void EndWorldBossLocked(WorldBossTable table, WorldBossPhase outcome)
     {
         WorldBossDocument settings = table.Settings;
-        float max = _simulation.Entities.IsAlive(_bossEntity)
-            ? _simulation.Entities.GetHealth(_bossEntity).Max
-            : WorldBossRules.MaxHealth(settings, _bossLairHealth, _bossFighters.Count);
-        _bossEndHealth = max;
+        float max = _bossMaxHealth;
         if (outcome == WorldBossPhase.Defeated)
         {
             long expires = _time.GetUtcNow().ToUnixTimeSeconds() + settings.OfflineClaimSeconds;
@@ -567,7 +662,7 @@ public sealed partial class AuthoritativeWorld
 
         uint left = 0U;
         ushort healthPermille = 0;
-        float max = _bossPhase is WorldBossPhase.Defeated or WorldBossPhase.Escaped ? _bossEndHealth : 0f;
+        float max = _bossPhase is WorldBossPhase.Defeated or WorldBossPhase.Escaped ? _bossMaxHealth : 0f;
         if (_bossPhase == WorldBossPhase.Announced)
         {
             left = (uint)Math.Max(0L, (_bossAppearUnix * 1000L) - _time.GetUtcNow().ToUnixTimeMilliseconds());
@@ -597,7 +692,8 @@ public sealed partial class AuthoritativeWorld
                     (ushort)Math.Min(own.NearSeconds, ushort.MaxValue),
                     max > 0f && WorldBossRules.Qualifies(table.Settings, own.Damage, max, own.Hits, own.NearSeconds),
                     own.Gold,
-                    (ushort)Math.Min(own.Items, ushort.MaxValue))));
+                    (ushort)Math.Min(own.Items, ushort.MaxValue),
+                    (ushort)table.Settings.StructureClearanceTiles)));
         }
     }
 

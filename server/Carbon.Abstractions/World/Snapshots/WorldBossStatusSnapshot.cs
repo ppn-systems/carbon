@@ -17,4 +17,5 @@ public readonly record struct WorldBossStatusSnapshot(
     ushort NearSeconds,
     bool Qualified,
     long Gold,
-    ushort Items);
+    ushort Items,
+    ushort NoBuildTiles);
