@@ -33,7 +33,7 @@ internal sealed class TowerRunWidget
         return new RectangleF(panel.X + PanelW - 96f, panel.Y + 8f, 88f, 26f);
     }
 
-    public static void DrawSkin(SpriteBatch spriteBatch, NineSliceUiSkin skin, in TowerView view, int viewportWidth, Vector2? mouse)
+    public static void DrawSkin(SpriteBatch spriteBatch, NineSliceUiSkin skin, in TowerView view, int viewportWidth, Vector2? mouse, bool pointerDown)
     {
         ArgumentNullException.ThrowIfNull(spriteBatch);
         ArgumentNullException.ThrowIfNull(skin);
@@ -42,10 +42,11 @@ internal sealed class TowerRunWidget
             return;
         }
 
-        skin.DrawCard(spriteBatch, Panel(viewportWidth), UiPalette.BorderOuter, bodyAlpha: 224);
+        RectangleF panel = Panel(viewportWidth);
+        skin.DrawFill(spriteBatch, in panel, UiPalette.GlassWindow);
+        skin.DrawOutline(spriteBatch, in panel, UiPalette.Hairline);
         RectangleF leave = LeaveButton(viewportWidth);
-        bool hover = mouse is { } at && leave.Contains(at);
-        skin.DrawButton(spriteBatch, in leave, hover ? UiPalette.SlotHoverFill : UiPalette.DangerFill, UiPalette.DangerBorder);
+        UiButton.Draw(spriteBatch, skin, in leave, UiButtonKind.Danger, UiButton.Resolve(in leave, mouse, pointerDown));
     }
 
     public void DrawText(SpriteBatch spriteBatch, BitmapFont font, in TowerView view, int viewportWidth)
@@ -61,7 +62,7 @@ internal sealed class TowerRunWidget
         int version = GameText.Current.Version;
         RectangleF panel = Panel(viewportWidth);
         string floor = _floor.Get((view.Floor, version), static k => GameText.Format("tower.run.floor", new TextArg("floor", k.Floor)));
-        spriteBatch.DrawOutlinedString(font, floor, new Vector2(panel.X + 14f, panel.Y + 12f), UiPalette.TextWarm, outline, 1, 1f);
+        spriteBatch.DrawOutlinedString(font, floor, new Vector2(panel.X + 14f, panel.Y + 12f), UiPalette.TextWarm, outline, 1, UiMetrics.TitleScale);
         string state = _state.Get(
             (view.Phase, view.MonstersLeft, view.SecondsLeft, version),
             static k => k.Phase == TowerPhase.Break
@@ -71,8 +72,8 @@ internal sealed class TowerRunWidget
                     new TextArg("count", k.Monsters),
                     new TextArg("minutes", k.Seconds / 60),
                     new TextArg("seconds", (k.Seconds % 60).ToString("00", System.Globalization.CultureInfo.InvariantCulture))));
-        spriteBatch.DrawOutlinedString(font, state, new Vector2(panel.X + 14f, panel.Y + 40f), UiPalette.TextPrimary, outline, 1, 0.88f);
+        spriteBatch.DrawOutlinedString(font, state, new Vector2(panel.X + 14f, panel.Y + 40f), UiPalette.TextPrimary, outline, 1, UiMetrics.BodyScale);
         RectangleF leave = LeaveButton(viewportWidth);
-        NineSliceUiSkin.DrawCenteredText(spriteBatch, font, GameText.Get("tower.leave"), in leave, UiPalette.TextPrimary, outline, 0.86f);
+        NineSliceUiSkin.DrawCenteredText(spriteBatch, font, GameText.Get("tower.leave"), in leave, UiPalette.TextPrimary, outline, UiMetrics.BodyScale);
     }
 }

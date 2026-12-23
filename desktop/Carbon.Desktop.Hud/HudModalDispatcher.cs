@@ -290,9 +290,7 @@ internal sealed class HudModalDispatcher(
 
             case HudModalKind.Tower:
                 DrawScrim(geometryBatch, in backdropProj, viewportWidth, viewportHeight, Dim(138, state));
-                spriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: screenProj);
-                _towerModal.Render(spriteBatch, uiSkin, hudFont, world, viewportWidth, viewportHeight, mouseScreenPos);
-                spriteBatch.End();
+                _towerModal.Render(spriteBatch, geometryBatch, uiSkin, hudFont, screenProj, world, viewportWidth, viewportHeight, mouseScreenPos, state.PointerDown);
                 break;
 
             case HudModalKind.PlayerTrade:

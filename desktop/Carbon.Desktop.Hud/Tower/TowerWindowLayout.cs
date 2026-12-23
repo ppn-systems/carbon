@@ -2,6 +2,7 @@
 
 using System;
 using System.Numerics;
+using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Items.Tower;
 
@@ -24,7 +25,7 @@ internal static class TowerWindowLayout
     public static RectangleF Panel(int viewportWidth, int viewportHeight) =>
         new(MathF.Round((viewportWidth - PanelW) * 0.5f), MathF.Round((viewportHeight - PanelH) * 0.5f), PanelW, PanelH);
 
-    public static RectangleF Close(in RectangleF panel) => new(panel.X + PanelW - 40f, panel.Y + 10f, 28f, 28f);
+    public static RectangleF Close(in RectangleF panel) => UiWindowFrame.CloseRect(in panel);
 
     /// <summary>The button that starts a run at floor <c>1 + 5 * index</c>.</summary>
     public static RectangleF Start(in RectangleF panel, int index)

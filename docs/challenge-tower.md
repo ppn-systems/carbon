@@ -21,7 +21,7 @@ Tower monsters give no gold, items, Power or bounty and codex progress. The bala
 ## Rules in the arena
 
 - Arenas are separate: players in different arenas never see or hit each other.
-- No building, harvesting, resting or dropping items.
+- No building, harvesting, resting or dropping items, and no duels ([ADR-084](adr/ADR-084-consensual-duels.md)).
 - Only the Tower Keeper leads into the tower. A portal, waystone or home recall never does, and leaving by one ends the run.
 
 ## Server authority and storage

@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Abstractions.World;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -270,6 +271,24 @@ public sealed class TowerWorldTests
         f.ClearWave();
         f.LastStatus(left).Phase.Should().Be(TowerPhase.Break);
         f.LastStatus(right).Phase.Should().Be(TowerPhase.Break);
+    }
+
+    [Fact]
+    public async Task Duel_IsRefusedInTheTower()
+    {
+        using TowerWorldFixture f = new();
+        TowerWorldFixture.Climber first = f.Join();
+        TowerWorldFixture.Climber second = f.Join();
+        await f.EnterAsync(first);
+        await f.EnterAsync(second);
+
+        Task<WorldMutationOutcome> pending = f.Tower.Duels
+            .SubmitDuelCommandAsync(first.Connection, DuelAction.Invite, f.State(second).Session.PlayerNetworkId)
+            .AsTask();
+        f.Step(1);
+
+        WorldMutationOutcome outcome = await pending.ConfigureAwait(true);
+        ((DuelResult)outcome.Revision).Should().Be(DuelResult.NotHere);
     }
 
     [Fact]
