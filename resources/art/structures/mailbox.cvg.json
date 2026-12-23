@@ -1,0 +1,92 @@
+{
+  "schemaVersion": 2,
+  "structureType": 58,
+  "id": "mailbox",
+  "displayName": "Mailbox",
+  "size": [
+    1,
+    1
+  ],
+  "palette": {
+    "post": "#5B3A1E",
+    "body": "#1D4E89",
+    "lid": "#2563A8",
+    "rim": "#0F2A4D",
+    "slot": "#0B1220",
+    "paper": "#FEF3C7",
+    "flag": "#DC2626",
+    "shadow": "#00000040"
+  },
+  "shapes": [
+    {
+      "kind": "rect",
+      "x": 5,
+      "y": 28,
+      "w": 22,
+      "h": 3,
+      "color": "$shadow"
+    },
+    {
+      "kind": "rect",
+      "x": 14,
+      "y": 17,
+      "w": 4,
+      "h": 13,
+      "color": "$post"
+    },
+    {
+      "kind": "rect",
+      "x": 6,
+      "y": 9,
+      "w": 20,
+      "h": 10,
+      "color": "$body",
+      "outlineColor": "$rim",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "rect",
+      "x": 8,
+      "y": 5,
+      "w": 16,
+      "h": 5,
+      "color": "$lid",
+      "outlineColor": "$rim",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "rect",
+      "x": 10,
+      "y": 13,
+      "w": 12,
+      "h": 2,
+      "color": "$slot"
+    },
+    {
+      "kind": "rect",
+      "x": 12,
+      "y": 15,
+      "w": 8,
+      "h": 4,
+      "color": "$paper",
+      "outlineColor": "$rim",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "rect",
+      "x": 26,
+      "y": 6,
+      "w": 2,
+      "h": 9,
+      "color": "$post"
+    },
+    {
+      "kind": "rect",
+      "x": 26,
+      "y": 4,
+      "w": 5,
+      "h": 4,
+      "color": "$flag"
+    }
+  ]
+}

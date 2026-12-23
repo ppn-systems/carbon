@@ -91,4 +91,10 @@ public enum CurrencyReason : byte
 
     /// <summary>Faucet: reward of a quest of the chain (ADR-107 D5).</summary>
     Quest = 29,
+
+    /// <summary>Sink: postage of a letter (ADR-110 D3).</summary>
+    MailPostage = 30,
+
+    /// <summary>Gold attached to a letter: the sender's debit and the recipient's credit (ADR-110 D3).</summary>
+    Mail = 32,
 }

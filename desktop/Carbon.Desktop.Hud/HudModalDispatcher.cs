@@ -11,6 +11,7 @@ using Carbon.Desktop.Abstractions.World.Storage;
 using Carbon.Desktop.Abstractions.World.Trading;
 using Carbon.Desktop.Ui.Fonts;
 using Carbon.Desktop.Hud.Auction;
+using Carbon.Desktop.Hud.Mail;
 using Carbon.Desktop.Hud.Bounties;
 using Carbon.Desktop.Hud.Character;
 using Carbon.Desktop.Hud.Codex;
@@ -35,6 +36,7 @@ using Carbon.Graphics.Fonts.Rendering;
 using Carbon.Graphics.OpenGL.Abstractions;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Auction;
+using Carbon.Desktop.Abstractions.Mail;
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Hud.Settings;
 using Carbon.Desktop.Hud.Minimap.WorldMap;
@@ -60,18 +62,19 @@ internal sealed class HudModalDispatcher(
     // Close-button priority, highest first. Settings and the player window close through their own chrome.
     private static readonly HudModalKind[] s_closePriority =
     [
-        HudModalKind.Forge, HudModalKind.SkillMaster, HudModalKind.LuckyWheel, HudModalKind.Tower, HudModalKind.Quests, HudModalKind.Trade, HudModalKind.Repair, HudModalKind.Furnace, HudModalKind.Chest, HudModalKind.GuildVault, HudModalKind.Auction, HudModalKind.BountyBoard, HudModalKind.Codex, HudModalKind.PlayerTrade, HudModalKind.Social, HudModalKind.WorldMap, HudModalKind.Player,
+        HudModalKind.Forge, HudModalKind.SkillMaster, HudModalKind.LuckyWheel, HudModalKind.Tower, HudModalKind.Quests, HudModalKind.Trade, HudModalKind.Repair, HudModalKind.Furnace, HudModalKind.Chest, HudModalKind.GuildVault, HudModalKind.Auction, HudModalKind.Mail, HudModalKind.BountyBoard, HudModalKind.Codex, HudModalKind.PlayerTrade, HudModalKind.Social, HudModalKind.WorldMap, HudModalKind.Player,
     ];
 
     // Contains-point priority, highest first.
     private static readonly HudModalKind[] s_containsPriority =
     [
         HudModalKind.WorldMap, HudModalKind.Settings, HudModalKind.Player, HudModalKind.SkillMaster, HudModalKind.LuckyWheel, HudModalKind.Tower, HudModalKind.Quests, HudModalKind.Forge,
-        HudModalKind.Trade, HudModalKind.Repair, HudModalKind.Furnace, HudModalKind.Chest, HudModalKind.GuildVault, HudModalKind.Auction, HudModalKind.BountyBoard, HudModalKind.Codex, HudModalKind.PlayerTrade, HudModalKind.Social,
+        HudModalKind.Trade, HudModalKind.Repair, HudModalKind.Furnace, HudModalKind.Chest, HudModalKind.GuildVault, HudModalKind.Auction, HudModalKind.Mail, HudModalKind.BountyBoard, HudModalKind.Codex, HudModalKind.PlayerTrade, HudModalKind.Social,
     ];
 
     private readonly PlayerTradeModalWidget _playerTradeWidget = new();
     private readonly AuctionTooltip _auctionTooltip = new();
+    private readonly MailTooltip _mailTooltip = new();
     private readonly BountyBoardModalWidget _bountyModal = new();
     private readonly CodexModalWidget _codexModal = new();
     private readonly SkillMasterModalWidget _skillMasterModal = new();
@@ -122,6 +125,12 @@ internal sealed class HudModalDispatcher(
                 {
                     (float ox, float oy) = AuctionLayout.Origin(viewportWidth, viewportHeight);
                     return AuctionLayout.CloseRect(ox, oy).Contains(mousePos);
+                }
+
+            case HudModalKind.Mail:
+                {
+                    (float ox, float oy) = MailLayout.Origin(viewportWidth, viewportHeight);
+                    return MailLayout.CloseRect(ox, oy).Contains(mousePos);
                 }
 
             case HudModalKind.PlayerTrade:
@@ -191,6 +200,7 @@ internal sealed class HudModalDispatcher(
             HudModalKind.Chest => ChestLayout.Contains(mousePos, viewportWidth, viewportHeight, (state.DisplayedChest ?? state.Chest)?.Capacity ?? ChestLayout.SingleChestSlots),
             HudModalKind.GuildVault => GuildVaultLayout.Contains(mousePos, viewportWidth, viewportHeight),
             HudModalKind.Auction => AuctionLayout.Contains(mousePos, viewportWidth, viewportHeight),
+            HudModalKind.Mail => MailLayout.Contains(mousePos, viewportWidth, viewportHeight),
             HudModalKind.PlayerTrade => PlayerTradeLayout.Contains(mousePos, viewportWidth, viewportHeight),
             HudModalKind.Social => SocialModalLayout.ContainsPoint(mousePos, viewportWidth, viewportHeight),
             HudModalKind.BountyBoard => BountyBoardLayout.Contains(mousePos, viewportWidth, viewportHeight),
@@ -316,6 +326,16 @@ internal sealed class HudModalDispatcher(
                 {
                     AuctionModalWidget.Render(spriteBatch, geometryBatch, uiSkin, hudFont, art, screenProj, world, auction, state.AuctionView, viewportWidth, viewportHeight, mouseScreenPos, state.PointerDown);
                     _auctionTooltip.Render(spriteBatch, geometryBatch, hudFonts, screenProj, world, auction, state.AuctionView.Tab, viewportWidth, viewportHeight, mouseScreenPos);
+                }
+
+                break;
+
+            case HudModalKind.Mail:
+                DrawScrim(geometryBatch, in backdropProj, viewportWidth, viewportHeight, Dim(138, state));
+                if (state.DisplayedMail is MailContents mail)
+                {
+                    MailModalWidget.Render(spriteBatch, geometryBatch, uiSkin, hudFont, art, screenProj, world, mail, state.MailView, viewportWidth, viewportHeight, mouseScreenPos, state.PointerDown);
+                    _mailTooltip.Render(spriteBatch, geometryBatch, hudFonts, screenProj, world, mail, state.MailView, viewportWidth, viewportHeight, mouseScreenPos);
                 }
 
                 break;

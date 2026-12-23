@@ -1,0 +1,44 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using System.Threading;
+using System.Threading.Tasks;
+using Carbon.Contracts.Items;
+
+namespace Carbon.Abstractions.Mail;
+
+/// <summary>Saves mail (ADR-110 D8; migration <c>0045_mail</c>).</summary>
+public interface IMailStore
+{
+    /// <summary>
+    /// Settles every letter that ran out of time: one with contents goes back to its sender once, with
+    /// <paramref name="keepMs"/> to collect it; every other one is deleted.
+    /// </summary>
+    Task ExpireAsync(long nowUnixMs, long keepMs, CancellationToken ct = default);
+
+    /// <summary>Finds a character by name, ignoring case, or <see langword="null"/>.</summary>
+    Task<MailRecipient?> FindRecipientAsync(string name, CancellationToken ct = default);
+
+    /// <summary>Gets a page of an inbox, newest first; expired letters are skipped.</summary>
+    Task<MailInbox> ListAsync(Guid characterId, int page, int pageSize, long nowUnixMs, CancellationToken ct = default);
+
+    /// <summary>Gets how many letters of an inbox are unopened.</summary>
+    Task<int> CountUnreadAsync(Guid characterId, long nowUnixMs, CancellationToken ct = default);
+
+    /// <summary>Gets a letter of a character's inbox that has not expired, or <see langword="null"/>.</summary>
+    Task<MailRecord?> FindAsync(Guid characterId, long mailId, long nowUnixMs, CancellationToken ct = default);
+
+    /// <summary>Marks a letter opened.</summary>
+    /// <returns><see langword="false"/> when the inbox has no such letter.</returns>
+    Task<bool> MarkReadAsync(Guid characterId, long mailId, CancellationToken ct = default);
+
+    /// <summary>Deletes a letter with nothing left to collect.</summary>
+    Task<MailResultCode> DeleteAsync(Guid characterId, long mailId, CancellationToken ct = default);
+
+    /// <summary>Writes the letter and the character in one transaction: all or nothing.</summary>
+    /// <returns><see cref="MailResultCode.Ok"/> when committed, else why nothing was written.</returns>
+    Task<MailResultCode> CommitAsync(MailCommit commit, CancellationToken ct = default);
+
+    /// <summary>Gets whether the operation's transaction committed.</summary>
+    Task<bool> IsCommittedAsync(Guid operationId, CancellationToken ct = default);
+}

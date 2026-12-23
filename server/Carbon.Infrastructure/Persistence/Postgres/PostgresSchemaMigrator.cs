@@ -501,6 +501,46 @@ public sealed class PostgresSchemaMigrator : ISchemaMigrator
             """,
             ct).ConfigureAwait(false);
 
+        // ADR-110 D8: letters, the per-character counters that serialize concurrent sends, and the operation ids.
+        await ApplyDdlMigrationAsync(
+            conn,
+            tx,
+            "0045_mail",
+            """
+            CREATE TABLE IF NOT EXISTS mails (
+                mail_id        BIGINT NOT NULL PRIMARY KEY,
+                sender_id      UUID NOT NULL,
+                sender_name    TEXT NOT NULL,
+                recipient_id   UUID NOT NULL,
+                recipient_name TEXT NOT NULL,
+                body           TEXT NOT NULL,
+                gold           BIGINT NOT NULL,
+                items          BYTEA NOT NULL,
+                has_contents   BIGINT NOT NULL,
+                sent_at_ms     BIGINT NOT NULL,
+                expires_at_ms  BIGINT NOT NULL,
+                is_read        BIGINT NOT NULL,
+                returned       BIGINT NOT NULL
+            );
+            CREATE INDEX IF NOT EXISTS ix_mails_inbox ON mails (recipient_id, sent_at_ms, mail_id);
+            CREATE INDEX IF NOT EXISTS ix_mails_expiry ON mails (expires_at_ms);
+            CREATE TABLE IF NOT EXISTS mail_boxes (
+                owner_id UUID NOT NULL PRIMARY KEY,
+                received BIGINT NOT NULL
+            );
+            CREATE TABLE IF NOT EXISTS mail_send_days (
+                sender_id UUID NOT NULL,
+                day       BIGINT NOT NULL,
+                sent      BIGINT NOT NULL,
+                PRIMARY KEY (sender_id, day)
+            );
+            CREATE TABLE IF NOT EXISTS mail_operations (
+                operation_id UUID NOT NULL PRIMARY KEY,
+                at_ms        BIGINT NOT NULL
+            );
+            """,
+            ct).ConfigureAwait(false);
+
         await tx.CommitAsync(ct).ConfigureAwait(false);
     }
 

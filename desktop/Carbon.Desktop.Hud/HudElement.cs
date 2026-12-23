@@ -85,4 +85,7 @@ internal enum HudElement : byte
 
     /// <summary>Top-centre display of a base defence battle and its result (ADR-096).</summary>
     DefenceBanner,
+
+    /// <summary>The envelope beside the clock while unopened letters wait (ADR-110).</summary>
+    Mail,
 }

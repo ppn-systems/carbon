@@ -183,6 +183,17 @@ public static class Program
             () => world.DefaultWorld.AuctionTerms,
             logger);
 
+        // ADR-110: letters live in the store; only their world steps run on the tick.
+        Carbon.Application.Mail.MailService mail = new(
+            stores.Mail,
+            world,
+            outboundSink,
+            stores.ChatModeration,
+            chatRules.MaskedWords,
+            () => world.DefaultWorld.MailTerms,
+            name => chat.TryFindOnlinePlayer(name, out Carbon.Abstractions.Commands.OnlinePlayerEntry found) ? found.ConnectionId : 0UL,
+            logger);
+
         world.Notices = chat;
         chat.GuildChannel = social;
         world.Presence = new PlayerPresenceFanout(chat, social);
@@ -292,7 +303,8 @@ public static class Program
             roleTracker,
             commandDispatcher,
             chat,
-            auction);
+            auction,
+            mail);
         await using ConfiguredAsyncDisposable appScope = app.ConfigureAwait(false);
 
         // Audit TS-5: a failed tick stops the network app too, and the process exits non-zero so its supervisor restarts it.

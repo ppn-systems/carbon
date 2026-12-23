@@ -18,6 +18,7 @@ using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.CaptureHooks;
 using Carbon.Desktop.Diagnostics;
 using Carbon.Desktop.Gameplay.Auction;
+using Carbon.Desktop.Gameplay.Mail;
 using Carbon.Desktop.Gameplay.Bounties;
 using Carbon.Desktop.Gameplay.Input;
 using Carbon.Desktop.Gameplay.Interaction;
@@ -86,6 +87,7 @@ public sealed class WorldGameplayScene : GameScene
     private ChestInteraction? _chest;
     private GuildVaultInteraction? _guildVault;
     private AuctionInteraction? _auction;
+    private MailInteraction? _mail;
     private float _sinceLastSpacePress = 999f;
     private BountyBoardInteraction? _bountyBoard;
     private PlayerTradeInteraction? _playerTrade;
@@ -169,6 +171,7 @@ public sealed class WorldGameplayScene : GameScene
         _chest = new ChestInteraction(_session, _hudRenderer);
         _guildVault = new GuildVaultInteraction(_session, _hudRenderer);
         _auction = new AuctionInteraction(_session, _hudRenderer);
+        _mail = new MailInteraction(_session, _hudRenderer, _options);
         _bountyBoard = new BountyBoardInteraction(_session, _hudRenderer);
         _playerTrade = new PlayerTradeInteraction(_session, _hudRenderer, _options);
         if (_sound is not null)
@@ -315,6 +318,8 @@ public sealed class WorldGameplayScene : GameScene
         }
 
         _bountyBoard?.Sync();
+        _mail?.Sync((float)dt);
+        _mail?.Automate(_frameCount);
         if (!_hudState.IsSingleplayer)
         {
             _playerTrade?.Sync(_frameCount);
@@ -440,6 +445,10 @@ public sealed class WorldGameplayScene : GameScene
         else if (_hudState.Auction is not null)
         {
             _auction?.HandleWindowInput(in input, context.WindowWidth, context.WindowHeight, (float)dt);
+        }
+        else if (_hudState.Mail is not null)
+        {
+            _mail?.HandleWindowInput(in input, context.WindowWidth, context.WindowHeight, (float)dt);
         }
         else if (_hudState.ShowBountyBoardModal)
         {
@@ -647,7 +656,8 @@ public sealed class WorldGameplayScene : GameScene
             bool interactionsWaiting =
                 _trade?.IsCaptureWaiting(_frameCount) == true || _repair?.IsCaptureWaiting(_frameCount) == true ||
                 _furnace?.IsCaptureWaiting(_frameCount) == true || _playerTrade?.IsCaptureWaiting(_frameCount) == true ||
-                _duels?.IsCaptureWaiting(_frameCount) == true || _guildWars?.IsCaptureWaiting(_frameCount) == true;
+                _duels?.IsCaptureWaiting(_frameCount) == true || _guildWars?.IsCaptureWaiting(_frameCount) == true ||
+                _mail?.IsCaptureWaiting(_frameCount) == true;
             _worldCapture.AfterFrame(
                 context,
                 _frameCount,
@@ -826,6 +836,10 @@ public sealed class WorldGameplayScene : GameScene
         if (_hudState.IsSocialInputCapturingText)
         {
             _ = _hudRenderer?.Input.AppendSocialChar(ch);
+        }
+        else if (_hudState.IsMailInputCapturingText)
+        {
+            _mail?.TypeChar(ch);
         }
         else if (_hudState.IsAuctionInputCapturingText)
         {

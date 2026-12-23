@@ -51,6 +51,9 @@ public sealed record EconomyConfig
     /// <summary>Gets the auction house terms (ADR-086).</summary>
     public AuctionConfig Auction { get; set; } = new();
 
+    /// <summary>Gets the mail terms (ADR-110).</summary>
+    public MailConfig Mail { get; set; } = new();
+
     /// <summary>Gets the designed income bands asserted by tests.</summary>
     public DesignTargets DesignTargets { get; set; } = new();
 
@@ -96,6 +99,7 @@ public sealed record EconomyConfig
         Require(this.Guild.CreateGold is >= 0 and <= uint.MaxValue, "guild.createGold must be in [0, 4294967295]");
         Require(this.Guild.IsVaultValid(), "guild.vaultLevels must start at gold 0 and grow in gold and slots (at most 54), with at most 255 withdrawals a day");
         Require(this.Auction.IsValid(), "auction needs percents in [0, 100], 1 <= minPrice <= maxPrice <= 4294967295, maxListings in [1, 255] and listingHours in [1, 720]");
+        Require(this.Mail.IsValid(), "mail needs non-negative postage, goldPercent in [0, 100], sendsPerDay and inboxSize of at least 1, keepDays in [1, 365] and maxGold in [0, 4294967295]");
         Require(this.Gold.DropChancePercent is >= 0 and <= 100, "gold.dropChancePercent must be in [0, 100]");
         Require(this.Gold.LevelExponent is >= 0d and <= 3d, "gold.levelExponent must be in [0, 3]");
         Require(this.Gold.VariancePercent is >= 0 and <= 100, "gold.variancePercent must be in [0, 100]");

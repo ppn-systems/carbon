@@ -3027,6 +3027,12 @@
       "id": "guard_post",
       "displayName": "Guard Post",
       "file": "structures/guard_post.cvg.json"
+    },
+    {
+      "structureType": 58,
+      "id": "mailbox",
+      "displayName": "Mailbox",
+      "file": "structures/mailbox.cvg.json"
     }
   ],
   "uiIcons": [
