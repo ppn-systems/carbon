@@ -1,0 +1,302 @@
+{
+  "schemaVersion": 1,
+  "itemId": 377,
+  "id": "silver_herring",
+  "displayName": "Silver Herring",
+  "tier": 0,
+  "categoryLabel": "Fish",
+  "accentColor": "#CBD5E1",
+  "gripX": 0.0,
+  "gripY": 0.0,
+  "restAngleDeg": 0.0,
+  "worldScale": 0.72,
+  "palette": {},
+  "heldVisible": false,
+  "shapes": [
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          4.8,
+          0
+        ],
+        [
+          9.4,
+          -3.61
+        ],
+        [
+          8.2,
+          0
+        ]
+      ],
+      "color": "#64748B",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          4.8,
+          0
+        ],
+        [
+          8.2,
+          0
+        ],
+        [
+          9.4,
+          3.61
+        ]
+      ],
+      "color": "#4A5667",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          -4.4,
+          -3.23
+        ],
+        [
+          -0.6,
+          -6.2
+        ],
+        [
+          2.0,
+          -2.85
+        ]
+      ],
+      "color": "#64748B",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          -9.2,
+          0
+        ],
+        [
+          -7.6,
+          -2.36
+        ],
+        [
+          -4.2,
+          -3.8
+        ],
+        [
+          0.2,
+          -3.61
+        ],
+        [
+          3.6,
+          -2.28
+        ],
+        [
+          5.6,
+          -0.84
+        ],
+        [
+          5.6,
+          0.84
+        ],
+        [
+          3.6,
+          2.28
+        ],
+        [
+          0.2,
+          3.61
+        ],
+        [
+          -4.2,
+          3.8
+        ],
+        [
+          -7.6,
+          2.36
+        ]
+      ],
+      "color": "#C3D0DF",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          -7.8,
+          -1.14
+        ],
+        [
+          -4.6,
+          -2.96
+        ],
+        [
+          0,
+          -2.81
+        ],
+        [
+          3.2,
+          -1.67
+        ],
+        [
+          -3.0,
+          -1.37
+        ]
+      ],
+      "color": "#FFFFFF"
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          -7.0,
+          1.52
+        ],
+        [
+          3.4,
+          1.14
+        ],
+        [
+          0,
+          2.81
+        ],
+        [
+          -4.4,
+          2.96
+        ]
+      ],
+      "color": "#809CBC"
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          -3.6,
+          0.4
+        ],
+        [
+          -0.4,
+          0.2
+        ],
+        [
+          -1.6,
+          2.36
+        ]
+      ],
+      "color": "#64748B"
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          -7.4,
+          -0.84
+        ],
+        [
+          -7.1,
+          -1.54
+        ],
+        [
+          -6.4,
+          -1.84
+        ],
+        [
+          -5.7,
+          -1.54
+        ],
+        [
+          -5.4,
+          -0.84
+        ],
+        [
+          -5.7,
+          -0.14
+        ],
+        [
+          -6.4,
+          0.16
+        ],
+        [
+          -7.1,
+          -0.14
+        ]
+      ],
+      "color": "#FFFFFF",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          -7.05,
+          -0.84
+        ],
+        [
+          -6.92,
+          -1.15
+        ],
+        [
+          -6.6,
+          -1.29
+        ],
+        [
+          -6.28,
+          -1.15
+        ],
+        [
+          -6.15,
+          -0.84
+        ],
+        [
+          -6.28,
+          -0.52
+        ],
+        [
+          -6.6,
+          -0.39
+        ],
+        [
+          -6.92,
+          -0.52
+        ]
+      ],
+      "color": "#0F172A"
+    },
+    {
+      "kind": "line",
+      "bone": "root",
+      "facing": "any",
+      "x": -4.6,
+      "y": -2.09,
+      "x2": -4.2,
+      "y2": 1.9,
+      "thickness": 0.45,
+      "color": "#708FB3"
+    }
+  ]
+}

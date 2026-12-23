@@ -508,6 +508,8 @@ public sealed partial class WorldSceneRenderer : IDisposable
             _animTime,
             _atmosphere.Night,
             _atmosphere.Rain);
+        FishingLineRenderer.Draw(_geometryBatch, world.LocalFishing, playerPos, tileSize, _animTime);
+
         // The weather joins the scene batch, before the lighting: it is lit like the rest of the world, and it needs no
         // overlay batch (one draw call) of its own.
         this.DrawWeatherOverlay(cameraRig, minX, minY, maxX, maxY, playerPos, isDungeon);
