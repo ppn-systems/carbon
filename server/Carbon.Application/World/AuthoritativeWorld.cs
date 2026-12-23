@@ -319,7 +319,8 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             _outbound,
             state => this.MarkCharacterDirtyLocked(state, inventoryChanged: true),
             _codex.RecordItemDiscoveredLocked,
-            state => this.IsBagLocked(state.Session.ConnectionId));
+            state => this.IsBagLocked(state.Session.ConnectionId),
+            this.ShareGoldLocked);
         _commerce = new EconomyService(_entropy, this.TickRate, () => _economy, () => _currentTick, _groundLoot, _outbound);
         _progressionService = new CharacterProgressionService(_simulation, dependencies.Progression ?? ProgressionConfig.LoadShippedDefaults(), _creatureCatalog, () => _itemRules,
             () => _currentTick, state => this.MarkCharacterDirtyLocked(state, inventoryChanged: false), _commerce.QueueWalletSync, _entropy, () => _skills);

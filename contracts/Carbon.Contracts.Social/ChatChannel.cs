@@ -22,4 +22,7 @@ public enum ChatChannel : byte
 
     /// <summary>Server notices; players cannot send on it.</summary>
     System = 5,
+
+    /// <summary>The sender's party members online (ADR-101).</summary>
+    Party = 6,
 }

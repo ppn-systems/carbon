@@ -307,6 +307,13 @@ internal sealed class SocialGuildTab
                     return true;
                 }
 
+                if (selected.Online && SocialSkinPrimitives.PartyButtonRect(detailCard, whisperRect, scale).Contains(mouse))
+                {
+                    state.PendingPartyInvite = selected.Name;
+                    state.BlurAllInputs();
+                    return true;
+                }
+
                 if ((canPromote || canDemote) && rankRect.Contains(mouse))
                 {
                     _ = social.TryGuild(canPromote ? GuildAction.Promote : GuildAction.Demote, selected.Name);
@@ -473,6 +480,8 @@ internal sealed class SocialGuildTab
             if (sel.Online)
             {
                 SocialSkinPrimitives.DrawButton(spriteBatch, skin, whisperRect, UiButtonKind.Primary, pointer.State(whisperRect));
+                RectangleF partyRect = SocialSkinPrimitives.PartyButtonRect(detailCard, whisperRect, scale);
+                SocialSkinPrimitives.DrawButton(spriteBatch, skin, partyRect, UiButtonKind.Secondary, pointer.State(partyRect));
             }
 
             if (canPromote || canDemote)
@@ -748,6 +757,8 @@ internal sealed class SocialGuildTab
                 if (selected.Online)
                 {
                     UiButton.DrawLabel(spriteBatch, cap, GameText.Get("social.action.whisper"), in whisperRect, pointer.State(whisperRect), 1f);
+                    RectangleF partyRect = SocialSkinPrimitives.PartyButtonRect(detailCard, whisperRect, scale);
+                    UiButton.DrawLabel(spriteBatch, cap, GameText.Get("social.action.invite_party"), in partyRect, pointer.State(partyRect), 1f);
                 }
 
                 if (canPromote || canDemote)

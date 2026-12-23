@@ -46,6 +46,17 @@ public static class TraderStockRoller
         DeterministicRandom random = stockKey.CreateRandom(GameplayDomain.TraderStock, traderKey, (ulong)epoch);
         int count = 0;
         int want = Math.Min(profile.Slots, destination.Length);
+        for (int i = 0; i < entryCount && count < want; i++)
+        {
+            TraderStockEntry entry = profile.Entries[i];
+            if (entry.Guaranteed && !used[i])
+            {
+                used[i] = true;
+                total -= entry.Weight;
+                destination[count++] = new TraderStockSlot(entry.ItemId, random.NextInt(entry.MinQuantity, entry.MaxQuantity + 1), profile.PriceMarkupPercent, entry.DiamondPrice);
+            }
+        }
+
         while (count < want && total > 0)
         {
             int roll = random.NextInt(0, total);

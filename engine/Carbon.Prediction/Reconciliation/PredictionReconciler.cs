@@ -124,7 +124,7 @@ public sealed class PredictionReconciler
             }
 
             IWorldPhysics2D? movePhysics = isNoClip ? null : physics;
-            if (MovementSystem.ApplyMoveInput(future.MoveDirection, future.BaseSpeed, pos, drag, movePhysics, ref vel, future.HullSpeed))
+            if (MovementSystem.ApplyMoveInput(future.MoveDirection, future.Speed, pos, drag, movePhysics, ref vel, future.HullSpeed))
             {
                 afloat = MovementSystem.IsAfloat(future.HullSpeed, pos, movePhysics);
             }
@@ -175,6 +175,21 @@ public sealed class PredictionReconciler
         }
 
         return new ReconciliationOutcome(true, pos, oldPredictedPos - pos);
+    }
+
+    /// <summary>
+    /// Records that the rider was thrown off, or may ride again, on every tick the server has not acknowledged yet
+    /// (ADR-105 D4). The status reaches the client some ticks after the hit: replaying those ticks at the new speed
+    /// makes the next correction the only one.
+    /// </summary>
+    /// <param name="unsaddled">Whether the rider is unsaddled.</param>
+    public void SetUnsaddled(bool unsaddled)
+    {
+        for (int i = 0; i < _history.Count; i++)
+        {
+            ref PredictedTickRecord record = ref _history[i];
+            record = record with { Unsaddled = unsaddled };
+        }
     }
 
     /// <summary>

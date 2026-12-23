@@ -154,7 +154,7 @@ internal sealed class PlayerActionService
 
         if (AbilityInputEncoding.TryDecodeSkill(state.PendingAttackAbility, out ushort skillSlot))
         {
-            if (!_host.IsAboard(state))
+            if (!_host.IsAboard(state) && !_host.IsRiding(state))
             {
                 this.UseSkill(state, skillSlot);
             }
@@ -190,8 +190,8 @@ internal sealed class PlayerActionService
                 : ItemSlot.Empty,
             ushort.MaxValue);
 
-        // Checked after the slot switch above: attacking with another item leaves the boat first.
-        if (_host.IsAboard(state))
+        // Checked after the slot switch above: attacking with another item leaves the boat or mount first.
+        if (_host.IsAboard(state) || _host.IsRiding(state))
         {
             return;
         }

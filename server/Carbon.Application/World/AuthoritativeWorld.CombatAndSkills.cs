@@ -8,6 +8,7 @@ using Carbon.Application.World.Actors;
 using Carbon.Application.World.Commerce;
 using Carbon.Application.World.Bouts;
 using Carbon.Application.World.Actions;
+using Carbon.Application.World.Parties;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Projectiles;
 using Carbon.Combat.Statuses;
@@ -53,6 +54,21 @@ public sealed partial class AuthoritativeWorld
             return;
         }
 
+        // ADR-101 D4: a party splits the hit between the members near the monster; a lone player is paid as before.
+        if (_partyShare.Roster is not null &&
+            _simulation.TryGetEntityByNetworkId(monsterNetworkId, out Entity hit) &&
+            _simulation.Entities.HasTransform(hit))
+        {
+            PartyShare share = this.CollectPartyShareLocked(attacker, _simulation.Entities.GetTransform(hit).Position);
+            if (share.Count > 1)
+            {
+                _actorsByNetworkId[monsterNetworkId] = meta.WithExperiencePool(
+                    meta.ExperiencePool.AccrueBase(meta.MaxHealth, effectiveDamage, isKilled, out ulong basePoints));
+                this.GrantPartyRewardLocked(share, basePoints, meta.Level);
+                return;
+            }
+        }
+
         ExperiencePoolState updated = meta.ExperiencePool.GrantHit(
             _progressionService.Config,
             meta.MaxHealth,
@@ -93,9 +109,12 @@ public sealed partial class AuthoritativeWorld
                 return;
             }
 
+            // ADR-101 D3: the members near the monster when it dies share the drops, the reward and the kill credit.
+            PartyShare share = this.CollectPartyShareLocked(attacker, position);
+
             string? resolvedTable = meta.LootTableId ?? EconomyService.ResolveLootTableId(meta.ArchetypeId);
             int attackerStage = _progressionService.Config.GetEquivalentStage(attacker.Power);
-            if (_commerce.TryRollLoot(attacker, resolvedTable, meta.Level, monsterNetworkId, position, attackerStage))
+            if (_commerce.TryRollLoot(attacker, resolvedTable, meta.Level, monsterNetworkId, position, attackerStage, share))
             {
                 // ADR-048 / ADR-068: Elite, Champion, Mythic, and Blood Moon monsters grant bonus loot table rolls.
                 int bonusRolls = Carbon.Creatures.Scaling.MonsterRankPolicy.GetBonusLootRolls(_creatures.Spawner.Ranks, meta.Rank);
@@ -106,7 +125,7 @@ public sealed partial class AuthoritativeWorld
                 for (int r = 0; r < bonusRolls; r++)
                 {
                     Vector2 offset = new((r - 0.5f) * 14f, (r % 2 == 0 ? 1 : -1) * 10f);
-                    _ = _commerce.TryRollLoot(attacker, resolvedTable, meta.Level, monsterNetworkId + (ulong)(r + 1), position + offset, attackerStage);
+                    _ = _commerce.TryRollLoot(attacker, resolvedTable, meta.Level, monsterNetworkId + (ulong)(r + 1), position + offset, attackerStage, share);
                 }
             }
 
@@ -126,7 +145,14 @@ public sealed partial class AuthoritativeWorld
                             ? droppedDef.MaxDurability
                             : 0f;
                         ItemSlot gearLoot = new(droppedItemId, 1, 0, dur);
-                        this.SpawnGroundLootLocked(position + new Vector2(8f, -6f), in gearLoot);
+                        if (share.Count > 1)
+                        {
+                            _commerce.SpawnOwnedDrop(share.NextLootOwner(attacker), position + new Vector2(8f, -6f), in gearLoot);
+                        }
+                        else
+                        {
+                            this.SpawnGroundLootLocked(position + new Vector2(8f, -6f), in gearLoot);
+                        }
                     }
                 }
             }
@@ -134,10 +160,17 @@ public sealed partial class AuthoritativeWorld
             this.TryDropTreasureMapLocked(attacker, attackerStage, in meta, monsterNetworkId, position);
             this.TryDropSeasonTokenLocked(attacker, attackerStage, in meta, monsterNetworkId, position);
 
-            _ = meta.ExperiencePool.DrainRemaining(_progressionService.Config, meta.Level, attacker.Power, out ulong remainingReward);
-            if (remainingReward > 0UL)
+            if (share.Count > 1)
             {
-                this.GrantPowerAndPotentialLocked(attacker, remainingReward);
+                this.GrantPartyRewardLocked(share, meta.ExperiencePool.RemainingBase, meta.Level);
+            }
+            else
+            {
+                _ = meta.ExperiencePool.DrainRemaining(_progressionService.Config, meta.Level, attacker.Power, out ulong remainingReward);
+                if (remainingReward > 0UL)
+                {
+                    this.GrantPowerAndPotentialLocked(attacker, remainingReward);
+                }
             }
 
             if (this.LifecycleObserver is not null)
@@ -160,6 +193,18 @@ public sealed partial class AuthoritativeWorld
             _worldBounties.OnMonsterKilledLocked(attacker, meta.ArchetypeId, dayNumber);
             _codex.RecordMonsterKillLocked(attacker, meta.ArchetypeId);
             this.MarkCharacterDirtyLocked(attacker, inventoryChanged: false);
+
+            // ADR-101 D6: the kill counts for every member near it; the diamond pity counter stays the killer's.
+            for (int i = 0; i < share.Count; i++)
+            {
+                PlayerState member = share[i];
+                if (member != attacker)
+                {
+                    _worldBounties.OnMonsterKilledLocked(member, meta.ArchetypeId, dayNumber);
+                    _codex.RecordMonsterKillLocked(member, meta.ArchetypeId);
+                    this.MarkCharacterDirtyLocked(member, inventoryChanged: false);
+                }
+            }
         }
     }
 
@@ -445,6 +490,8 @@ public sealed partial class AuthoritativeWorld
         public void Wake(PlayerState state) => owner.WakeLocked(state);
 
         public bool IsAboard(PlayerState state) => owner.IsAboardLocked(state);
+
+        public bool IsRiding(PlayerState state) => owner.IsRidingLocked(state);
 
         public float FireworkCooldownSeconds => owner._economy?.Festivals?.FireworkCooldownSeconds ?? 3f;
 
