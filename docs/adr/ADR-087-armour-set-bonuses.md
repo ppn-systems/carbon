@@ -2,6 +2,7 @@
 
 - **Date**: 2026-12-23
 - **Status**: Accepted
+- **Amended by**: [ADR-098](ADR-098-armour-set-values.md) (D2: chỉ số bộ Sắt và Vảy bão)
 - **Scope**: `engine/Carbon.Items/`, `engine/Carbon.Progression/`, `server/`, `desktop/Carbon.Desktop.Hud/`, `resources/config/`, `resources/localization/`
 
 ## Context
