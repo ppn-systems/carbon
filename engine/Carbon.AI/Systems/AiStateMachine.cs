@@ -52,7 +52,8 @@ internal sealed class AiStateMachine
         ref AiPathBudget budget,
         Func<EntityRegistry, Entity, float>? getMoveSpeedScale = null,
         Action<WorldSimulation, Entity>? onFleeStarted = null,
-        float nightAggroBonus = 1f)
+        float nightAggroBonus = 1f,
+        float detectionScale = 1f)
     {
         if (brain.RepathCooldownTicks > 0)
         {
@@ -79,6 +80,7 @@ internal sealed class AiStateMachine
             Terrain = ref terrain,
             Tactics = ref tactics,
             AggroMultiplier = aggroMult,
+            DetectionScale = detectionScale,
             LeashRadiusSquared = leashSq,
             StatusSpeedScale = statusSpeedScale,
             TickIndex = tickIndex,
@@ -154,7 +156,7 @@ internal sealed class AiStateMachine
         float aggroMult = context.AggroMultiplier;
         ulong tickIndex = context.TickIndex;
         Span<Entity> aggroScratch = context.AggroScratch;
-        Entity target = _targetSelector.SelectTarget(world, context.Entities, threatStore, aiEntity, pos, in brain, in tactics, in terrain, aggroMult, tickIndex, aggroScratch);
+        Entity target = _targetSelector.SelectTarget(world, context.Entities, threatStore, aiEntity, pos, in brain, in tactics, in terrain, aggroMult * context.DetectionScale, tickIndex, aggroScratch);
         if (target.IsValid)
         {
             brain = brain with

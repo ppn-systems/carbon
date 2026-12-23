@@ -378,6 +378,8 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             dependencies.SingleplayerDefaultGameMode,
             dependencies.SingleplayerCheatsOverride,
             dependencies.RoleTracker);
+        _weatherRules = dependencies.Weather;
+        _creatures.Ai.GetDetectionScale = this.DetectionScaleAt;
         _statsSnapshots = new PlayerStatsSnapshotBuilder(_simulation, _progressionService, _needs, () => _currentTick, this.TickRate, () => _skills);
         _persistence = new CharacterPersistenceService(_simulation, _needs, _statusEffects, _time);
         _commandExecutor = new WorldCommandExecutor(this);

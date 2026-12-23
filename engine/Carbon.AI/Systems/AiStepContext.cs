@@ -27,6 +27,7 @@ internal ref struct AiStepContext
     public ref readonly AiActorTerrain Terrain;
     public ref readonly AiTacticsComponent Tactics;
     public float AggroMultiplier;
+    public float DetectionScale;
     public float LeashRadiusSquared;
     public float StatusSpeedScale;
     public ulong TickIndex;

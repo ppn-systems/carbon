@@ -108,6 +108,12 @@ public struct WorldSoundFrame
     /// <summary>Gets or sets the float position in world pixels, meaningful while <see cref="Fishing"/> is active.</summary>
     public Vector2 FloatPosition { get; set; }
 
+    /// <summary>Gets or sets how many lightning strikes have landed (a change is a strike's sound).</summary>
+    public uint LandedStrikes { get; set; }
+
+    /// <summary>Gets or sets where the latest strike landed.</summary>
+    public Vector2 StrikePosition { get; set; }
+
     /// <summary>Gets or sets the local actor's active replicated status visual bitmask (ADR-067).</summary>
     public ActorVisualEffectMask LocalVisualEffects { get; set; }
 }

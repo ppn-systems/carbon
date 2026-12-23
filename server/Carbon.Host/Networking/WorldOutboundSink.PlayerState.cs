@@ -3,6 +3,7 @@
 using System;
 using System.Threading.Tasks;
 using Carbon.Abstractions.World.Snapshots;
+using Carbon.Contracts.Maps.S2C;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities.S2C;
 using Carbon.Contracts.Items;
@@ -72,6 +73,15 @@ internal sealed partial class WorldOutboundSink
         if (this.TryResolveConnection(connectionId, out IConnection? conn) && conn is not null)
         {
             _ = DispatchDefenceStatusAsync(conn, status, _logger);
+        }
+    }
+
+    /// <inheritdoc/>
+    public void SendLightningWarning(ulong connectionId, float x, float y, ulong strikeTick)
+    {
+        if (this.TryResolveConnection(connectionId, out IConnection? conn) && conn is not null)
+        {
+            _ = DispatchLightningWarningAsync(conn, x, y, strikeTick, _logger);
         }
     }
 
@@ -270,6 +280,24 @@ internal sealed partial class WorldOutboundSink
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
             LogSendFailure(logger, nameof(FishingStatus), ex);
+        }
+    }
+
+    private static async Task DispatchLightningWarningAsync(IConnection connection, float x, float y, ulong strikeTick, ILogger logger)
+    {
+        try
+        {
+            using PacketScope<LightningWarning> lease = PacketFactory<LightningWarning>.Acquire();
+            LightningWarning pkt = lease.Value;
+            pkt.X = x;
+            pkt.Y = y;
+            pkt.StrikeTick = strikeTick;
+
+            await SendStreamAsync(connection, pkt).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            LogSendFailure(logger, nameof(LightningWarning), ex);
         }
     }
 
