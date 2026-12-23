@@ -174,6 +174,10 @@ public static class Program
 
         await world.AttachGuildWarAsync(social, stores.GuildWar, logger).ConfigureAwait(false);
 
+        // ADR-101: parties live in memory and span every world; the directory steps them after the worlds.
+        Carbon.Application.Parties.PartyService party = new(new Carbon.Application.Parties.PartyRules(), outboundSink, chat, blocks: chat);
+        world.AttachParties(party);
+
         // ADR-086: the auction house keeps its state in the store; only its world steps run on the tick.
         Carbon.Application.Auction.AuctionService auction = new(
             stores.Auction,
@@ -184,7 +188,8 @@ public static class Program
 
         world.Notices = chat;
         chat.GuildChannel = social;
-        world.Presence = new PlayerPresenceFanout(chat, social);
+        chat.Parties = party;
+        world.Presence = new PlayerPresenceFanout(chat, social, party);
         world.ApplyGameData(gameData.Economy, gameData.Needs, gameData.Food, gameData.Progression, gameData.StatusEffects, gameData.Stamina, gameData.Water, gameData.Props, gameData.Races, gameData.Harvest, gameData.Skills);
 
         HostModdingRuntime modding = HostModdingComposition.Create(config, world, chat, outboundSink, logger);
@@ -291,7 +296,8 @@ public static class Program
             roleTracker,
             commandDispatcher,
             chat,
-            auction);
+            auction,
+            party);
         await using ConfiguredAsyncDisposable appScope = app.ConfigureAwait(false);
 
         // Audit TS-5: a failed tick stops the network app too, and the process exits non-zero so its supervisor restarts it.

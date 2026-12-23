@@ -88,4 +88,7 @@ public enum CurrencyReason : byte
 
     /// <summary>Gold from the guard post of a won base defence battle (ADR-096).</summary>
     Defence = 26,
+
+    /// <summary>Neutral: a member's part of a monster gold pile another member picked up (ADR-101 D5).</summary>
+    PartyShare = 31,
 }

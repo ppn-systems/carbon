@@ -44,7 +44,8 @@ internal static class HostStartupBindings
         IConnectionRoleTracker? roleTracker,
         ICommandDispatcher? commandDispatcher,
         IOnlinePlayerRoster? commandRoster,
-        IAuctionService? auction)
+        IAuctionService? auction,
+        IPartyService? party = null)
     {
         builder = builder
             .MapHandlers(() => new IdentityHandlers(authService, world, transportRegistry, configStore, singleplayerLoopbackOnly: options.Singleplayer, roleTracker: roleTracker, commandDispatcher: commandDispatcher, visibility: world))
@@ -69,6 +70,11 @@ internal static class HostStartupBindings
         if (social is not null)
         {
             builder = builder.MapHandlers(() => new SocialHandlers(social, transportRegistry, world as IWorldGuildWarService));
+        }
+
+        if (party is not null)
+        {
+            builder = builder.MapHandlers(() => new PartyHandlers(party, transportRegistry));
         }
 
         if (auction is not null)

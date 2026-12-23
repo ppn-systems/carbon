@@ -66,6 +66,9 @@ internal sealed class PlayerState(
     public float BlindnessWard { get; set; }
     public ulong Power { get; set; } = 100UL;
     public ulong Potential { get; set; }
+
+    /// <summary>Gets or sets the fraction of a party reward point not paid yet (ADR-101 D4).</summary>
+    public double PartyRewardCarry { get; set; }
     public CharacterProgressionState Progression { get; } = new();
 
     /// <summary>Gets or sets the stat changes of this character's race from <c>races.json</c> (ADR-042).</summary>
