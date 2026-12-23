@@ -203,6 +203,7 @@ public sealed partial class AuthoritativeWorld
                 {
                     _worldBounties.OnMonsterKilledLocked(member, meta.ArchetypeId, dayNumber);
                     _codex.RecordMonsterKillLocked(member, meta.ArchetypeId);
+                    this.OnPlayerDeedLocked(member, PlayerDeed.Kill, meta.ArchetypeId);
                     this.MarkCharacterDirtyLocked(member, inventoryChanged: false);
                 }
             }
