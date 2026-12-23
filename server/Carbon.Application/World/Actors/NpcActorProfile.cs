@@ -33,7 +33,8 @@ internal readonly record struct NpcActorProfile(
     byte WeaponUpgrade = 0,
     ulong GrantedBaseExperience = 0UL,
     float PendingExperienceFraction = 0f,
-    bool IsBattleMonster = false)
+    bool IsBattleMonster = false,
+    long DepartsAtUnixSeconds = 0L)
 {
     /// <summary>Gets the immutable conservation snapshot of remaining monster base experience.</summary>
     internal ExperiencePoolState ExperiencePool => new(this.ExperienceReward, this.GrantedBaseExperience, this.PendingExperienceFraction);

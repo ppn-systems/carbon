@@ -11,6 +11,7 @@ using Carbon.Desktop.Abstractions.World.Interaction;
 using Carbon.Maps.Building;
 using Carbon.Maps.Building.Structures;
 using Carbon.Progression.Actors;
+using Carbon.Desktop.Gameplay.Storage;
 using Carbon.Desktop.Hud.Targeting;
 
 namespace Carbon.Desktop.Gameplay.Interaction;
@@ -116,6 +117,7 @@ internal sealed class InteractionController(IWorldSession session)
             InteractionKind.BountyBoard => openBountyBoard is not null && openBountyBoard(target.TileX, target.TileY),
             InteractionKind.Furnace => _session.Smelting.TryOpen(target.TileX, target.TileY),
             InteractionKind.Chest => _session.Storage.TryOpen(target.TileX, target.TileY),
+            InteractionKind.GuildVault => _session.Social.Vault.TryOpen(),
             InteractionKind.None => false,
             _ => false,
         };
@@ -214,7 +216,10 @@ internal sealed class InteractionController(IWorldSession session)
                     }
                     else if (st.Type is StructureKind.WoodChest or StructureKind.CryptChest)
                     {
-                        output[count++] = new InteractionCandidate(new InteractionTarget(InteractionKind.Chest, centre, 0UL, x, y), ContainerRadius);
+                        InteractionKind kind = GuildVaultChest.TryGet(_session.WorldId, out int vaultX, out int vaultY) && x == vaultX && y == vaultY
+                            ? InteractionKind.GuildVault
+                            : InteractionKind.Chest;
+                        output[count++] = new InteractionCandidate(new InteractionTarget(kind, centre, 0UL, x, y), ContainerRadius);
                     }
                     else if (st.Type == StructureKind.AirshipBalloon)
                     {

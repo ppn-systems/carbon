@@ -72,6 +72,14 @@
       "level": 15,
       "radius": 8.0,
       "capabilities": ["LuckyWheel"]
+    },
+    {
+      "archetypeId": 212,
+      "code": "wandering_trader",
+      "name": "Wandering Trader",
+      "level": 12,
+      "radius": 8.0,
+      "capabilities": ["Trader"]
     }
   ]
 }

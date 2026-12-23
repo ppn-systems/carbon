@@ -68,6 +68,9 @@ public enum CurrencyReason : byte
     /// <summary>Faucet: gold or diamonds won on the Lucky Wheel (ADR-082).</summary>
     LuckyWheel = 19,
 
+    /// <summary>Sink: gold donated to a guild and destroyed (ADR-085).</summary>
+    GuildDonation = 20,
+
     /// <summary>Gold from the guard post of a won base defence battle (ADR-096).</summary>
     Defence = 26,
 }

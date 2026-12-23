@@ -110,8 +110,10 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
     private readonly WorldCommandQueue _commands = new();
     private readonly WorldCommandExecutor _commandExecutor;
     private readonly TradeService _trade;
+    private readonly WanderingTraderService _wanderer;
     private readonly FurnaceService _furnaces;
     private readonly ChestService _chests;
+    private readonly GuildVaultWorldService _guildVault;
     private readonly CavernCryptCoordinator _crypts;
     private readonly WorldBountyCoordinator _worldBounties;
     private readonly WorldCodexCoordinator _codex;
@@ -307,7 +309,8 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             () => _currentTick,
             _outbound,
             state => this.MarkCharacterDirtyLocked(state, inventoryChanged: true),
-            _codex.RecordItemDiscoveredLocked);
+            _codex.RecordItemDiscoveredLocked,
+            state => this.IsBagLocked(state.Session.ConnectionId));
         _commerce = new EconomyService(_entropy, this.TickRate, () => _economy, () => _currentTick, _groundLoot, _outbound);
         _progressionService = new CharacterProgressionService(_simulation, dependencies.Progression ?? ProgressionConfig.LoadShippedDefaults(), _creatureCatalog, () => _itemRules,
             () => _currentTick, state => this.MarkCharacterDirtyLocked(state, inventoryChanged: false), _commerce.QueueWalletSync, _entropy, () => _skills);
@@ -381,12 +384,14 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         _weatherRules = dependencies.Weather;
         _creatures.Ai.GetDetectionScale = this.DetectionScaleAt;
         _statsSnapshots = new PlayerStatsSnapshotBuilder(_simulation, _progressionService, _needs, () => _currentTick, this.TickRate, () => _skills);
-        _persistence = new CharacterPersistenceService(_simulation, _needs, _statusEffects, _time);
+        CharacterWriteLedger characterWrites = dependencies.CharacterWrites ?? new CharacterWriteLedger();
+        _persistence = new CharacterPersistenceService(_simulation, _needs, _statusEffects, _time, characterWrites);
         _commandExecutor = new WorldCommandExecutor(this);
-        _playerTrade = new PlayerTradeService(_players, _simulation, this.TileSize, this.TickRate, () => _currentTick, () => _itemRules, _outbound, this.OnPlayerTradedLocked, _logger);
+        _playerTrade = new PlayerTradeService(_players, _simulation, this.TileSize, this.TickRate, () => _currentTick, () => _itemRules, _outbound, this.OnPlayerTradedLocked, _logger,
+            state => _persistence.IsHeld(state.SourceCharacter.Id));
         _duels = new Duels.DuelService(_players, _simulation, _statusEffects, this.TileSize, this.TickRate, this.WorldKind != WorldKind.TownHub, () => _currentTick,
-            connectionId => _playerTrade.TryGetSession(connectionId, out _), () => this.Notices as Carbon.Abstractions.Chat.IChatBlockList, this.OnDuelStartedLocked, _outbound);
-        _trade = new TradeService(_entropy.TraderStockKey, _players, _simulation, _actorsByNetworkId, () => _economy, _outbound, _time, () => _currentTick, s => this.MarkCharacterDirtyLocked(s), dependencies.TraderStock, _playerTrade.IsBagFrozen);
+            connectionId => _playerTrade.TryGetSession(connectionId, out _) || _guildVault!.IsBusy(connectionId), () => this.Notices as Carbon.Abstractions.Chat.IChatBlockList, this.OnDuelStartedLocked, _outbound);
+        _trade = new TradeService(_entropy.TraderStockKey, _players, _simulation, _actorsByNetworkId, () => _economy, _outbound, _time, () => _currentTick, s => this.MarkCharacterDirtyLocked(s), dependencies.TraderStock, this.IsBagLocked);
         _furnaces = new FurnaceService(
             _players,
             _simulation,
@@ -399,7 +404,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             _flusher.MarkTileDirty,
             this.ReplicateFurnaceLitLocked,
             s => this.MarkCharacterDirtyLocked(s, inventoryChanged: true),
-            _playerTrade.IsBagFrozen);
+            this.IsBagLocked);
         _chests = new ChestService(
             _players,
             _simulation,
@@ -411,10 +416,25 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             _groundLoot,
             _flusher.MarkTileDirty,
             s => this.MarkCharacterDirtyLocked(s, inventoryChanged: true),
-            _playerTrade.IsBagFrozen,
+            this.IsBagLocked,
             _entropy,
             () => _currentTick,
-            (tx, ty) => _crypts!.IsCryptChestBossLocked(tx, ty));
+            (tx, ty) => _crypts!.IsCryptChestBossLocked(tx, ty),
+            (tx, ty) => _guildVault!.IsGuildChest(tx, ty));
+        _guildVault = new GuildVaultWorldService(
+            this.WorldId,
+            _players,
+            _simulation,
+            _chunkWorld,
+            this.TileSize,
+            _persistence,
+            characterWrites,
+            _outbound,
+            _groundLoot,
+            () => _itemRules,
+            s => this.MarkCharacterDirtyLocked(s, inventoryChanged: true),
+            this.IsBagLocked,
+            () => _currentTick);
         _crypts = new CavernCryptCoordinator(
             _simulation,
             _actorsByNetworkId,
@@ -433,6 +453,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         _villageSafeMarginTiles = creatureContent.Spawning.VillageSafeMarginTiles;
         VillageMaterializer villages = new(_chunkWorld, VillageBuildingCatalog.Default, _construction.Catalog);
         _settlements = new SettlementNpcSpawner(_simulation, _chunkWorld, _actorsByNetworkId, () => ++_nextNetworkId, this.TileSize, this.TickRate, DefaultEntityRadius, PlayerLayer, MonsterLayer, NpcLayer, villages, _flusher.DirtyChunks, _npcs, (tx, ty, role, sx, sy, seeded) => _chests.SeedVillageChestLocked(tx, ty, role, sx, sy, seeded));
+        _wanderer = new WanderingTraderService(_entropy.WanderingTraderKey, _players, _simulation, _settlements, _actorsByNetworkId, this.WorldKind == WorldKind.Overworld ? _generator.Landmarks : null, () => _economy, _outbound, _time, this.TileSize);
         _cavePortals = new Carbon.Maps.Caverns.CavePortalStreamer(_chunkWorld, _crypts.SeedCavernChestLocked);
         AppBounties.BountyService? defaultBounties = dependencies.SharedBountyService
             ?? (dependencies.BountyStore is not null
@@ -451,7 +472,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             this.TickRate,
             this.TileSize,
             () => _itemRules,
-            _playerTrade,
+            this.IsBagLocked,
             _outbound,
             this.MarkCharacterDirtyLocked,
             this.GrantPowerAndPotentialLocked,
@@ -804,6 +825,9 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
 
     /// <summary>Test seam: player-to-player trade (ADR-059).</summary>
     internal PlayerTradeService PlayerTrades => _playerTrade;
+
+    /// <summary>Test seam: the wandering trader (ADR-089).</summary>
+    internal WanderingTraderService Wanderer => _wanderer;
 
     internal ProjectileService Projectiles => _projectiles;
 
@@ -1484,6 +1508,15 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
                 return false;
             }
 
+            // A vault commit in flight (ADR-085) holds this world's record; the player moves on once it is known.
+            if (_persistence.IsHeld(state.SourceCharacter.Id))
+            {
+                snapshot = null;
+                leaveX = 0f;
+                leaveY = 0f;
+                return false;
+            }
+
             Vector2 pos = _simulation.Entities.GetTransform(state.Entity).Position;
             leaveX = pos.X;
             leaveY = pos.Y;
@@ -1626,6 +1659,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
     {
         this.RecomputeDerivedStatsLocked(state);
         this.MarkCharacterDirtyLocked(state, inventoryChanged: true);
+        _persistence.MarkTraded(state.SourceCharacter.Id);
         this.EnqueueStatsSyncLocked(state, leveledUp: false);
         if (_simulation.Entities.HasTransform(state.Entity))
         {
@@ -1635,6 +1669,15 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
 
     /// <inheritdoc/>
     public bool IsBagFrozen(ulong connectionId) => _playerTrade.IsBagFrozen(connectionId);
+
+    /// <summary>
+    /// Gets whether nothing may move between this character and a place saved apart from it (another character, a chest, a
+    /// furnace, the ground, a trader, a bounty): it is in a running trade or a duel, or a guild vault commit holds its saves
+    /// (ADR-085 D5), so the two sides would not be saved together.
+    /// </summary>
+    public bool IsBagLocked(ulong connectionId) =>
+        _playerTrade.IsBagFrozen(connectionId) ||
+        (_players.TryGetByConnection(connectionId, out PlayerState? state) && (state.Duel is not null || _persistence.IsHeld(state.SourceCharacter.Id)));
 
     private void EnqueueEquipmentBroadcastLocked(PlayerState state, Vector2 worldPos)
     {

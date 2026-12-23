@@ -34,7 +34,7 @@ using Carbon.Progression.Actors;
 namespace Carbon.Host.Tests;
 
 /// <summary>Trading with village traders through the real world, persistence included (ADR-025).</summary>
-public sealed class TraderWorldTests
+public sealed partial class TraderWorldTests
 {
     private const ulong Seed = 1337UL;
 

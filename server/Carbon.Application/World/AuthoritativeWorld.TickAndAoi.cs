@@ -78,11 +78,17 @@ public sealed partial class AuthoritativeWorld
             }
 
             _trade.DrainLocked();
+            if ((_currentTick % this.TickRate) == 0UL)
+            {
+                _wanderer.UpdateLocked(_currentTick);
+            }
+
             this.DrainLuckyWheelSpinsLocked();
             _furnaces.DrainLocked();
             _furnaces.TickLocked(_currentTick);
             _chests.DrainLocked();
             _chests.TickLocked(_currentTick);
+            _guildVault.DrainLocked();
             _playerTrade.DrainLocked();
             _playerTrade.TickLocked();
             _duels.DrainLocked();

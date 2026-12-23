@@ -162,7 +162,10 @@ public static class Program
             () => world.DefaultWorld.GuildCreateGold,
             blocks: chat,
             gold: world,
-            logger: logger);
+            logger: logger,
+            vault: stores.GuildVault,
+            vaultWorld: world,
+            vaultConfig: () => world.DefaultWorld.GuildConfig);
 
         social.LoadGuilds(await stores.Social.LoadGuildsAsync().ConfigureAwait(false));
         social.LoadGuildApplications(await stores.Social.LoadGuildApplicationsAsync().ConfigureAwait(false));

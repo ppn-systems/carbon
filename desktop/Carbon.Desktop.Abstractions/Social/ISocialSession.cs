@@ -40,4 +40,7 @@ public interface ISocialSession
     /// <param name="page">Zero-based page index.</param>
     /// <returns><see langword="true"/> when the request was sent.</returns>
     bool TryRequestGuildDirectory(string searchQuery = "", GuildDirectorySort sort = GuildDirectorySort.Rank, ushort page = 0);
+
+    /// <summary>Gets the guild vault (ADR-085).</summary>
+    IGuildVaultSession Vault { get; }
 }

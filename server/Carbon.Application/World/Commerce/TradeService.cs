@@ -104,7 +104,9 @@ internal sealed class TradeService : IWorldTradeService
         OreBrokerProfile => TraderKind.OreBroker,
         ProvisionerProfile => TraderKind.Provisioner,
         ScrollMerchantProfile => TraderKind.ScrollMerchant,
-        _ => TraderKind.None,
+        // None is the wandering trader alone: the window hides its sell side. An unknown (modded) profile trades as a general store.
+        WanderingSchedule.ProfileId => TraderKind.None,
+        _ => TraderKind.General,
     };
 
     /// <inheritdoc/>
@@ -343,6 +345,8 @@ internal sealed class TradeService : IWorldTradeService
             WorldCommandKind.Respawn or WorldCommandKind.FurnaceOpen or WorldCommandKind.FurnaceTransfer or
             WorldCommandKind.ChestOpen or WorldCommandKind.ChestTransfer or
             WorldCommandKind.FishingCast or WorldCommandKind.FishingReel or
+            WorldCommandKind.GuildVaultOpen or WorldCommandKind.GuildVaultDeposit or WorldCommandKind.GuildVaultWithdraw or
+            WorldCommandKind.GuildVaultDonate or
             WorldCommandKind.PlayerTradeRequest or WorldCommandKind.PlayerTradeRespond or WorldCommandKind.PlayerTradeOffer or
             WorldCommandKind.PlayerTradeCommand or WorldCommandKind.DuelCommand => OpStatus.Invalid,
             _ => OpStatus.Invalid,
@@ -366,6 +370,12 @@ internal sealed class TradeService : IWorldTradeService
 
         if (!_actors.TryGetValue(traderNetworkId, out NpcActorProfile meta) || meta.TraderProfileId is null ||
             !_simulation.TryGetEntityByNetworkId(traderNetworkId, out Entity npc) || !_simulation.Entities.HasTransform(npc))
+        {
+            return OpStatus.NotFound;
+        }
+
+        // The wandering trader is gone from the second the visit ends, even before the NPC is removed (ADR-089 D7).
+        if (meta.DepartsAtUnixSeconds != 0L && _time.GetUtcNow().ToUnixTimeSeconds() >= meta.DepartsAtUnixSeconds)
         {
             return OpStatus.NotFound;
         }
@@ -406,6 +416,13 @@ internal sealed class TradeService : IWorldTradeService
             offers,
             out long epoch,
             out int secondsToRestock);
+
+        // The wandering trader counts down to departure, not to the next window.
+        if (_actors.TryGetValue(traderNetworkId, out NpcActorProfile meta) && meta.DepartsAtUnixSeconds != 0L)
+        {
+            secondsToRestock = (int)Math.Max(1L, meta.DepartsAtUnixSeconds - _time.GetUtcNow().ToUnixTimeSeconds());
+        }
+
         if (count < 0 || !economy.Traders!.TryGet(trader.ProfileId, out TraderProfile profile))
         {
             return OpStatus.NotFound;

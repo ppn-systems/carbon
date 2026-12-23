@@ -30,13 +30,14 @@ public static class PersistenceStoreFactory
             if (provider == DatabaseProvider.Postgres)
             {
                 NpgsqlDataSource postgresSource = PostgresDataSourceFactory.Create(connectionString);
+                CachedCharacterStore characters = new(new PostgresCharacterStore(postgresSource), cache.Cache);
                 return new PersistenceStores(
                     cache,
                     postgresSource,
                     sqliteFactory: null,
                     new PostgresSchemaMigrator(postgresSource),
                     new CachedAccountStore(new PostgresAccountStore(postgresSource), cache.Cache),
-                    new CachedCharacterStore(new PostgresCharacterStore(postgresSource), cache.Cache),
+                    characters,
                     new PostgresChunkDeltaStore(postgresSource),
                     new PostgresTraderStockStore(postgresSource),
                     new PostgresBuildPermissionStore(postgresSource),
@@ -45,19 +46,21 @@ public static class PersistenceStoreFactory
                     new PostgresChatModerationStore(postgresSource),
                     new PostgresSocialStore(postgresSource),
                     new PostgresBountyStore(postgresSource),
-                    new PostgresCodexStore(postgresSource));
+                    new PostgresCodexStore(postgresSource),
+                    new CachedGuildVaultStore(new PostgresGuildVaultStore(postgresSource), characters));
             }
 
             if (provider == DatabaseProvider.Sqlite)
             {
                 SqliteConnectionFactory sqliteFactory = new(connectionString);
+                CachedCharacterStore characters = new(new SqliteCharacterStore(sqliteFactory), cache.Cache);
                 return new PersistenceStores(
                     cache,
                     postgresSource: null,
                     sqliteFactory,
                     new SqliteSchemaMigrator(sqliteFactory),
                     new CachedAccountStore(new SqliteAccountStore(sqliteFactory), cache.Cache),
-                    new CachedCharacterStore(new SqliteCharacterStore(sqliteFactory), cache.Cache),
+                    characters,
                     new SqliteChunkDeltaStore(sqliteFactory),
                     new SqliteTraderStockStore(sqliteFactory),
                     new SqliteBuildPermissionStore(sqliteFactory),
@@ -66,7 +69,8 @@ public static class PersistenceStoreFactory
                     new SqliteChatModerationStore(sqliteFactory),
                     new SqliteSocialStore(sqliteFactory),
                     new SqliteBountyStore(sqliteFactory),
-                    new SqliteCodexStore(sqliteFactory));
+                    new SqliteCodexStore(sqliteFactory),
+                    new CachedGuildVaultStore(new SqliteGuildVaultStore(sqliteFactory), characters));
             }
 
             throw new ArgumentOutOfRangeException(nameof(provider), provider, "Unsupported database provider.");

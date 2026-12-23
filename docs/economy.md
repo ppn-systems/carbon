@@ -67,7 +67,9 @@ Instant server-side craft on the world tick (`InventoryService.Craft` → `Craft
 | **Station fee** | `(flat + 10% outputs base value) × rarity%` (flat: hand/bench 0, stove 1, forge 2, alchemy 5; `rarity%`: 100/150/250/400/600). |
 | **Forge (`+1..+10`)** | `levelGold × tierMultiplier` + tier ingot + `+7..+10` rare catalyst ([enhancement.md](enhancement.md), [ADR-024](adr/ADR-024-forge-enhancement-outcomes.md)). |
 | **Enchanting** | `baseGoldByTier[tier] × 2.8^n` (cap `×200`, bases `530..3,000`) + scroll ([enchanting.md](enchanting.md), [ADR-052](adr/ADR-052-enchanting.md), [ADR-081](adr/ADR-081-tier-weapon-wear-band-upgrade-income-and-potential-respec.md)). |
+| **Wandering trader** | Rare wares at 2–3 times the list price, gold only, never bought back; a village is visited 15% of each 2 h window ([villages-and-traders.md](villages-and-traders.md), [ADR-089](adr/ADR-089-wandering-trader.md)). |
 | **Guild founding** | `guild.createGold` (`10,000g`) charged once on creation ([ADR-060](adr/ADR-060-friends-guilds.md)). |
+| **Guild donations** | `guild.vaultLevels` (`10,000` / `25,000` / `60,000` / `150,000g` more per level, `245,000g` to level 5). Donated gold is destroyed and ledgered as `CurrencyReason.GuildDonation`; levels buy vault slots only ([ADR-085](adr/ADR-085-guild-vault-and-levels.md), [social](social.md#guild-vault-and-levels)). |
 | **Death drop** | `clamp(10% carried gold, 2×level, 30×level)` in 1–5 piles (`120s` owner lock, `300s` despawn); Diamonds never drop ([ADR-031](adr/ADR-031-player-death-state-respawn-and-gold-drop.md)). |
 
 ## 6. Gear Tiers, Stat Curve & Grind Targets
