@@ -1,0 +1,75 @@
+{
+  "schemaVersion": 2,
+  "structureType": 48,
+  "id": "guard_post",
+  "displayName": "Guard Post",
+  "palette": {
+    "wood": "#8B5E34",
+    "stone": "#A8A29E",
+    "banner": "#B91C1C",
+    "trim": "#292524",
+    "gold": "#FACC15"
+  },
+  "shapes": [
+    {
+      "kind": "rect",
+      "x": 6,
+      "y": 22,
+      "w": 20,
+      "h": 8,
+      "color": "$stone",
+      "outlineColor": "$trim",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "rect",
+      "x": 13,
+      "y": 4,
+      "w": 6,
+      "h": 19,
+      "color": "$wood",
+      "outlineColor": "$trim",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "rect",
+      "x": 7,
+      "y": 8,
+      "w": 18,
+      "h": 3,
+      "color": "$wood",
+      "outlineColor": "$trim",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "rect",
+      "x": 8,
+      "y": 11,
+      "w": 7,
+      "h": 9,
+      "color": "$banner",
+      "outlineColor": "$trim",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "rect",
+      "x": 17,
+      "y": 11,
+      "w": 7,
+      "h": 9,
+      "color": "$banner",
+      "outlineColor": "$trim",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "rect",
+      "x": 12,
+      "y": 1,
+      "w": 8,
+      "h": 4,
+      "color": "$gold",
+      "outlineColor": "$trim",
+      "outlineThickness": 1.0
+    }
+  ]
+}

@@ -62,6 +62,9 @@ public interface IWorldTerrainView
     /// <summary>Gets the local player's line in the water (ADR-083); none when offline.</summary>
     FishingView LocalFishing => default;
 
+    /// <summary>Gets the local player's base defence battle or its result (ADR-096); none when offline.</summary>
+    DefenceView LocalDefence => default;
+
     /// <summary>Copies the lightning strikes on screen (ADR-091) and returns how many; none when offline.</summary>
     int CopyLightning(System.Span<LightningView> destination) => 0;
 

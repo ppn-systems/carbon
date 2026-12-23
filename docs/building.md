@@ -39,3 +39,7 @@ All mutations validate server-side through `PlacementValidator` and `Constructio
 
 - **No-Roof & Permissions**: `MapRoofToggle` (`0x110B`) toggles open-sky tiles (`ChunkDelta` v7); `MapBuildPermissionUpdate` (`0x110A`) persists guest access.
 - **Sync**: `MapConstructionChanged` (`0x1133`) pushes stage changes and 10% progress steps to client `ConstructionMarkerBook`. Deconstruction progress is in-memory only.
+
+## 3. Base defence
+
+A Guard Post lets its owner start a battle for the structures around it. While a battle runs, the tiles of structures it has broken are locked, and those structures are rebuilt when it ends; see [base-defence.md](base-defence.md).

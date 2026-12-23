@@ -125,6 +125,16 @@ internal static class BalanceReportWriter
         }
 
         Line(md, $"");
+        Line(md, $"## Base defence: a won battle vs 20 minutes of hunting (ADR-096 D6)");
+        Line(md, $"");
+        Line(md, $"| Stages | Reward gold | Reward materials (sale value) | 20 min of hunting | Reward / hunting |");
+        Line(md, $"| --- | ---: | ---: | ---: | ---: |");
+        foreach (DefenceRewardRow d in data.Defence)
+        {
+            Line(md, $"| {d.MinLevel}–{d.MaxLevel} | {d.RewardGold:N0} | {d.RewardMaterials:N0} | {d.Hunting:N0} | {d.Ratio:0.00} |");
+        }
+
+        Line(md, $"");
         Line(md, $"## Gear tiers: sequential completion (no player level lock, ADR-080)");
         Line(md, $"");
         Line(md, $"| Tier | Ref stages | First piece stage | Kit complete stage | Hours at completion | Skipped slots | Weapon +{p.ForgeTarget} stage | Weapon fully enchanted stage |");

@@ -82,6 +82,14 @@ public sealed class MonsterScaling
         ArgumentNullException.ThrowIfNull(def);
 
         int level = (int)MathF.Floor(this.EvaluateLevel(distance, out int bandIndex));
+        return this.ComputeAtLevel(level, bandIndex, isNight, def, isBloodMoon);
+    }
+
+    /// <summary>Scales a monster to a chosen level, wherever it stands (base defence waves, ADR-096 D5).</summary>
+    public ScaledMonsterStats ComputeAtLevel(int level, int bandIndex, bool isNight, MonsterDefinition def, bool isBloodMoon = false)
+    {
+        ArgumentNullException.ThrowIfNull(def);
+        level = (int)Math.Clamp(level, 1f, _config.Level.MaxLevel);
         StatCurvesConfig curves = _config.StatCurves;
         float statMult = !isNight
             ? 1f

@@ -2451,6 +2451,27 @@
         { "item": "lucky_spin_ticket", "weight": 8, "min": 1, "max": 1, "minLevel": 1 },
         { "item": "marrow_cleansing_elixir", "weight": 8, "min": 1, "max": 1, "minLevel": 1 }
       ]
+    },
+    {
+      "id": "defence_reward",
+      "kind": "defence",
+      "minLevel": 1,
+      "maxLevel": 100,
+      "goldBase": 21,
+      "diamondBasePpm": 0,
+      "rolls": 3,
+      "nothingWeight": 20,
+      "guaranteed": [
+        { "item": "stone_chunk", "min": 10, "max": 16, "minLevel": 1 },
+        { "item": "iron_ingot", "min": 2, "max": 4, "minLevel": 1 }
+      ],
+      "entries": [
+        { "item": "stone_chunk", "weight": 30, "min": 6, "max": 10, "minLevel": 1 },
+        { "item": "iron_ingot", "weight": 22, "min": 1, "max": 3, "minLevel": 1 },
+        { "item": "cloth", "weight": 20, "min": 2, "max": 4, "minLevel": 1 },
+        { "item": "leather", "weight": 18, "min": 1, "max": 3, "minLevel": 1 },
+        { "item": "rough_gem", "weight": 10, "min": 1, "max": 1, "minLevel": 1 }
+      ]
     }
   ]
 }

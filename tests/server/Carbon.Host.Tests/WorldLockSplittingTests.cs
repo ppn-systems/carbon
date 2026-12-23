@@ -222,6 +222,8 @@ public sealed class WorldLockSplittingTests(ITestOutputHelper output)
         public void SendPlayerStatsSync(ulong connectionId, in PlayerStatsSnapshot snapshot, ReadOnlySpan<CooldownEntry> cooldowns = default) =>
             this.ProbeWorldLockReleased();
 
+        public void SendDefenceStatus(ulong connectionId, in DefenceSnapshot status) => this.ProbeWorldLockReleased();
+
         public void SendFishingStatus(ulong connectionId, FishingPhase phase, int tileX, int tileY, uint itemId) => this.ProbeWorldLockReleased();
 
         public void SendTowerStatus(ulong connectionId, in TowerStatusSnapshot status) => this.ProbeWorldLockReleased();

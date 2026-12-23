@@ -6,6 +6,7 @@ using System.Buffers.Binary;
 using System.Collections.Generic;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Building.Construction;
+using Carbon.Maps.Building.Defence;
 using Carbon.Maps.Building.Furnaces;
 using Carbon.Maps.Building.Storage;
 using Carbon.Maps.Building.Structures;
@@ -30,6 +31,9 @@ internal static class ChunkDeltaCodec
     private const int PlantedSize = 2 + 1;
     private const int FurnaceSize = 2 + (6 * 2) + (3 * 2) + 1;
     private const int ChestSlotEntrySize = 1 + 2 + 4 + 8 + 4 + 1 + 4 + 8 + 1;
+    private const int RuinFurnaceSize = (9 * 2) + 1;
+    private const int RuinBaseSize = 2 + 1 + 1 + 8 + 1 + 1 + RuinFurnaceSize;
+    private const int MarkSize = 2 + 8 + 16 + 1 + 4;
 
     public static byte[] Serialize(ChunkDelta delta, ulong currentTick)
     {
@@ -57,6 +61,17 @@ internal static class ChunkDeltaCodec
             2 + (delta.NoRoofTiles.Count * 2) +
             2 + (delta.RawFurnaces.Count * FurnaceSize) +
             2 + chestBytes;
+
+        // Trailing section, written only while a battle left something behind (ADR-096 D8).
+        bool hasDefence = delta.RawRuins.Count > 0 || delta.RawMarks.Count > 0;
+        if (hasDefence)
+        {
+            totalSize += 4 + (delta.RawMarks.Count * MarkSize);
+            foreach (DefenceRuin ruin in delta.RawRuins.Values)
+            {
+                totalSize += RuinBaseSize + (ruin.Width * ruin.Height);
+            }
+        }
 
         byte[] buffer = new byte[totalSize];
         Span<byte> span = buffer;
@@ -91,7 +106,12 @@ internal static class ChunkDeltaCodec
             o = WritePlanted(delta, span, o, keyBuffer);
             o = WriteNoRoof(delta, span, o, keyBuffer);
             o = WriteFurnaces(delta, span, o, keyBuffer);
-            _ = WriteChests(delta, span, o, keyBuffer);
+            o = WriteChests(delta, span, o, keyBuffer);
+            if (hasDefence)
+            {
+                WriteDefence(delta, currentTick, span[o..]);
+            }
+
             return buffer;
         }
         finally
@@ -127,7 +147,11 @@ internal static class ChunkDeltaCodec
         o = ReadPlanted(delta, data, o);
         o = ReadNoRoof(delta, data, o);
         o = ReadFurnaces(delta, data, o);
-        _ = ReadChests(delta, data, o);
+        o = ReadChests(delta, data, o);
+        if (o < data.Length)
+        {
+            ReadDefence(delta, data, o, currentTick);
+        }
 
         delta.RestoreRevision(revision);
         return delta;
@@ -289,6 +313,127 @@ internal static class ChunkDeltaCodec
         }
 
         return o;
+    }
+
+    private static void WriteDefence(ChunkDelta delta, ulong currentTick, Span<byte> span)
+    {
+        // Ordered by tile so equal deltas give equal bytes; battles are rare, so sorting into new arrays is fine here.
+        int[] keys = [.. delta.RawRuins.Keys];
+        Array.Sort(keys);
+        BinaryPrimitives.WriteUInt16LittleEndian(span, (ushort)keys.Length);
+        int o = 2;
+        foreach (int key in keys)
+        {
+            DefenceRuin ruin = delta.RawRuins[key];
+            BinaryPrimitives.WriteUInt16LittleEndian(span[o..], (ushort)key);
+            span[o + 2] = (byte)ruin.Type;
+            span[o + 3] = (byte)ruin.Rotation;
+            BinaryPrimitives.WriteUInt64LittleEndian(span[(o + 4)..], ruin.OwnerId);
+            span[o + 12] = (byte)ruin.Width;
+            span[o + 13] = (byte)ruin.Height;
+            WriteRuinFurnace(ruin.Furnace, span[(o + 14)..]);
+            o += RuinBaseSize;
+            for (int i = 0; i < ruin.Width * ruin.Height; i++)
+            {
+                span[o++] = (byte)ruin.Floors[i];
+            }
+        }
+
+        (int Index, ulong OwnerId)[] markKeys = [.. delta.RawMarks.Keys];
+        Array.Sort(markKeys);
+        BinaryPrimitives.WriteUInt16LittleEndian(span[o..], (ushort)markKeys.Length);
+        o += 2;
+        foreach ((int Index, ulong OwnerId) markKey in markKeys)
+        {
+            DefenceMark mark = delta.RawMarks[markKey];
+            BinaryPrimitives.WriteUInt16LittleEndian(span[o..], (ushort)markKey.Index);
+            BinaryPrimitives.WriteUInt64LittleEndian(span[(o + 2)..], mark.OwnerId);
+            _ = mark.CharacterId.TryWriteBytes(span[(o + 10)..]);
+            span[o + 26] = (byte)((mark.IsActive ? 1 : 0) | (mark.IsHornOwed ? 2 : 0));
+            ulong left = mark.CooldownUntilTick > currentTick ? mark.CooldownUntilTick - currentTick : 0UL;
+            BinaryPrimitives.WriteUInt32LittleEndian(span[(o + 27)..], (uint)Math.Min(left, uint.MaxValue));
+            o += MarkSize;
+        }
+    }
+
+    private static void WriteRuinFurnace(in FurnaceState f, Span<byte> span)
+    {
+        BinaryPrimitives.WriteUInt16LittleEndian(span, f.InputItemId);
+        BinaryPrimitives.WriteUInt16LittleEndian(span[2..], f.InputCount);
+        BinaryPrimitives.WriteUInt16LittleEndian(span[4..], f.FuelItemId);
+        BinaryPrimitives.WriteUInt16LittleEndian(span[6..], f.FuelCount);
+        BinaryPrimitives.WriteUInt16LittleEndian(span[8..], f.OutputItemId);
+        BinaryPrimitives.WriteUInt16LittleEndian(span[10..], f.OutputCount);
+        BinaryPrimitives.WriteUInt16LittleEndian(span[12..], f.FuelCharge);
+        BinaryPrimitives.WriteUInt16LittleEndian(span[14..], f.FuelChargeMax);
+        BinaryPrimitives.WriteUInt16LittleEndian(span[16..], f.ProgressTicks);
+        span[18] = f.IsSmelting ? (byte)1 : (byte)0;
+    }
+
+    private static FurnaceState ReadRuinFurnace(ReadOnlySpan<byte> e) => new()
+    {
+        InputItemId = BinaryPrimitives.ReadUInt16LittleEndian(e),
+        InputCount = BinaryPrimitives.ReadUInt16LittleEndian(e[2..]),
+        FuelItemId = BinaryPrimitives.ReadUInt16LittleEndian(e[4..]),
+        FuelCount = BinaryPrimitives.ReadUInt16LittleEndian(e[6..]),
+        OutputItemId = BinaryPrimitives.ReadUInt16LittleEndian(e[8..]),
+        OutputCount = BinaryPrimitives.ReadUInt16LittleEndian(e[10..]),
+        FuelCharge = BinaryPrimitives.ReadUInt16LittleEndian(e[12..]),
+        FuelChargeMax = BinaryPrimitives.ReadUInt16LittleEndian(e[14..]),
+        ProgressTicks = BinaryPrimitives.ReadUInt16LittleEndian(e[16..]),
+        IsSmelting = e[18] != 0,
+    };
+
+    private static void ReadDefence(ChunkDelta delta, ReadOnlySpan<byte> data, int o, ulong currentTick)
+    {
+        Require(data, o + 2);
+        int ruins = BinaryPrimitives.ReadUInt16LittleEndian(data[o..]);
+        o += 2;
+        for (int i = 0; i < ruins; i++)
+        {
+            Require(data, o + RuinBaseSize);
+            int key = ReadIndex(data[o..]);
+            int width = data[o + 12];
+            int height = data[o + 13];
+            if (width is < 1 or > ConstructionSite.MaxFootprintSide || height is < 1 or > ConstructionSite.MaxFootprintSide)
+            {
+                throw new FormatException("Chunk delta ruin is malformed.");
+            }
+
+            Require(data, o + RuinBaseSize + (width * height));
+            StructureKind[] floors = new StructureKind[width * height];
+            for (int f = 0; f < floors.Length; f++)
+            {
+                floors[f] = (StructureKind)data[o + RuinBaseSize + f];
+            }
+
+            delta.RawRuins[key] = new DefenceRuin(
+                (StructureKind)data[o + 2],
+                (StructureRotation)data[o + 3],
+                BinaryPrimitives.ReadUInt64LittleEndian(data[(o + 4)..]),
+                width,
+                height,
+                floors,
+                ReadRuinFurnace(data[(o + 14)..]));
+            o += RuinBaseSize + floors.Length;
+        }
+
+        Require(data, o + 2);
+        int marks = BinaryPrimitives.ReadUInt16LittleEndian(data[o..]);
+        o += 2;
+        Require(data, o + (marks * MarkSize));
+        for (int i = 0; i < marks; i++, o += MarkSize)
+        {
+            int key = ReadIndex(data[o..]);
+            uint left = BinaryPrimitives.ReadUInt32LittleEndian(data[(o + 27)..]);
+            ulong owner = BinaryPrimitives.ReadUInt64LittleEndian(data[(o + 2)..]);
+            delta.RawMarks[(key, owner)] = new DefenceMark(
+                owner,
+                new Guid(data.Slice(o + 10, 16)),
+                (data[o + 26] & 1) != 0,
+                (data[o + 26] & 2) != 0,
+                left > 0U ? currentTick + left : 0UL);
+        }
     }
 
     private static int WriteFurnaces(ChunkDelta delta, Span<byte> span, int o, int[]? keyBuffer)
