@@ -2,6 +2,7 @@
 
 - **Date**: 2026-11-27
 - **Status**: Accepted
+- **Amended by**: [ADR-101](ADR-101-party.md) — kill loot and gold are shared inside a party
 - **Scope**: `contracts/Carbon.Contracts.Entities`, `engine/Carbon.Economy`, `server/`, `desktop/`, `resources/config/economy.json`, `tests/`, `docs/`
 
 ## Context
