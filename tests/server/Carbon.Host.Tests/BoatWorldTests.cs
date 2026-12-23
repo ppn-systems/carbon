@@ -14,6 +14,7 @@ using Carbon.Items.Serialization;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Data;
 using Carbon.Maps.Hydrology;
+using Carbon.Simulation.ECS;
 using Carbon.Simulation.ECS.Components;
 using Carbon.Simulation.ECS.Systems;
 using FluentAssertions;
@@ -198,6 +199,7 @@ public sealed class BoatWorldTests
         float last = 0f;
         for (int i = 0; i < ticks; i++)
         {
+            ClearCreatures(world, state);
             Vector2 from = Position(world, state);
             world.EnqueueMoveInput(Conn, state.LastClientTick + 1U, direction ?? s_east, sprint: false);
             world.StepFixedTick();
@@ -205,6 +207,19 @@ public sealed class BoatWorldTests
         }
 
         return last;
+    }
+
+    // A sea creature that bumps into the sailor pushes them and would skew a measured distance.
+    private static void ClearCreatures(AuthoritativeWorld world, PlayerState sailor)
+    {
+        foreach (int slot in world.Simulation.Entities.GetPool<Velocity2D>().EntitySlots.ToArray())
+        {
+            Entity other = world.Simulation.Entities.GetEntity(slot);
+            if (other != sailor.Entity)
+            {
+                world.Simulation.DespawnEntity(other);
+            }
+        }
     }
 
     private static Vector2 Position(AuthoritativeWorld world, PlayerState state) => world.Simulation.Entities.GetTransform(state.Entity).Position;

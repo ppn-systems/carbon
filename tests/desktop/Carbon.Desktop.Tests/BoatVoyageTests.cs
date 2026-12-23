@@ -85,6 +85,7 @@ public sealed class BoatVoyageTests
             for (int i = 0; i < ticks; i++)
             {
                 Vector2 from = server.Simulation.Entities.GetTransform(state!.Entity).Position;
+                Clear(server.Simulation, state.Entity);
                 server.EnqueueMoveInput(Conn, ++tick, direction, sprint: true, jump: false);
                 server.StepFixedTick();
                 client.Update(dt, direction, sprint: true);
@@ -117,6 +118,19 @@ public sealed class BoatVoyageTests
         server.Chunks.GetWaterTierAt(server.Simulation.Entities.GetTransform(state!.Entity).Position)
             .Should().Be(WaterDepthTier.Dry, "the voyage ends ashore");
         longestStride.Should().BeGreaterThan(180f / 30f * 1.15f, "the boat was faster than walking on the way");
+    }
+
+    // A sea creature that bumps into the sailor pushes them, and this client replicates no creatures.
+    private static void Clear(WorldSimulation simulation, Entity sailor)
+    {
+        foreach (int slot in simulation.Entities.GetPool<Velocity2D>().EntitySlots.ToArray())
+        {
+            Entity other = simulation.Entities.GetEntity(slot);
+            if (other != sailor)
+            {
+                simulation.DespawnEntity(other);
+            }
+        }
     }
 
     // West to east: land, shore, shallows, then deeper water out to the abyss.
