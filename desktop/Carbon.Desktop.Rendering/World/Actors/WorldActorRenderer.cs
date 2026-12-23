@@ -118,6 +118,10 @@ internal sealed class WorldActorRenderer(IVectorArtLibrary? art)
             DrawSlimedFeet(batch, footPos, col.Radius, animTime);
         }
 
+        MountRenderer.Breed mount = isFlying || world.LocalDeath is not null
+            ? MountRenderer.Breed.None
+            : MountRenderer.Resolve(world.ChunkWorld, world.WorldKind, world.WorldId, HeldDefinition(world, LocalHeldItemId(world)), localVfx, entityPos);
+        bool riding = mount != MountRenderer.Breed.None;
         ActionState action = ActorClipResolver.ShownAction(world.CurrentAction, impact);
         Vector2 facing = action.IsActive
             ? action.AimDirection
@@ -153,9 +157,17 @@ internal sealed class WorldActorRenderer(IVectorArtLibrary? art)
         {
             clip = isNorm ? clip : "idle"; // a sailor stands; the boat does the moving
         }
+        else if (riding)
+        {
+            clip = isNorm ? clip : "idle"; // a rider sits; the mount does the walking
+        }
 
         bool suppressWade = isFlying || jumpHeight > 2f;
-        if (hull.IsAboard)
+        if (riding)
+        {
+            MountRenderer.DrawBehind(batch, footPos + jumpOffset, mount, facing, velocity, animTime);
+        }
+        else if (hull.IsAboard)
         {
             BoatRenderer.DrawBehind(batch, footPos, in hull, facing, velocity, animTime);
         }
@@ -223,7 +235,7 @@ internal sealed class WorldActorRenderer(IVectorArtLibrary? art)
             ItemSlot activeItem = world.SelectedHotbarSlot < PlayerInventoryLayout.HotbarCount
                 ? world.GetInventorySlot(world.SelectedHotbarSlot)
                 : ItemSlot.Empty;
-            uint shownId = restClip is not null || (hull.IsAboard && !action.IsActive)
+            uint shownId = restClip is not null || ((hull.IsAboard || riding) && !action.IsActive)
                 ? 0U
                 : (action.IsActive && action.EquippedItemId != 0U ? action.EquippedItemId : activeItem.ItemId);
             CompiledItemVectorArt? equipped = null;
@@ -251,7 +263,7 @@ internal sealed class WorldActorRenderer(IVectorArtLibrary? art)
             VectorRigRenderer.DrawEntityRig(
                 batch,
                 rig,
-                footPos + jumpOffset + new Vector2(0f, hull.IsAboard ? -BoatRenderer.DeckLift : suppressWade ? 0f : wade.Sink) + lean,
+                footPos + jumpOffset + new Vector2(0f, riding ? -MountRenderer.SaddleLift : hull.IsAboard ? -BoatRenderer.DeckLift : suppressWade ? 0f : wade.Sink) + lean,
                 dir8,
                 clip,
                 eval,
@@ -304,6 +316,7 @@ internal sealed class WorldActorRenderer(IVectorArtLibrary? art)
         }
 
         BoatRenderer.DrawFront(batch, footPos, in hull, facing, animTime);
+        MountRenderer.DrawFront(batch, footPos + jumpOffset, mount, facing, velocity, animTime);
     }
 
     private static uint LocalHeldItemId(IWorldReadModel world) =>
@@ -365,8 +378,16 @@ internal sealed class WorldActorRenderer(IVectorArtLibrary? art)
         WadingRenderer.Wade wade = hull.IsAboard
             ? default
             : WadingRenderer.Resolve(world.ChunkWorld, remote.Position, hasRig ? rig!.WorldHeight : 35f, r);
+        MountRenderer.Breed remoteMount = remote.Kind == EntityKind.Player && (remote.MaxHealth <= 0f || remote.CurrentHealth > 0f)
+            ? MountRenderer.Resolve(world.ChunkWorld, world.WorldKind, world.WorldId, HeldDefinition(world, remote.EquippedWeaponId), remote.VisualEffects, remote.Position)
+            : MountRenderer.Breed.None;
+        bool remoteRiding = remoteMount != MountRenderer.Breed.None;
         bool suppressWade = jumpHeight > 2f;
-        if (hull.IsAboard)
+        if (remoteRiding)
+        {
+            MountRenderer.DrawBehind(batch, footPos + jumpOffset, remoteMount, facing, remote.Velocity, animTime);
+        }
+        else if (hull.IsAboard)
         {
             BoatRenderer.DrawBehind(batch, footPos, in hull, facing, remote.Velocity, animTime);
         }
@@ -426,7 +447,7 @@ internal sealed class WorldActorRenderer(IVectorArtLibrary? art)
             CompiledItemVectorArt? remoteWeapon = null;
             RigOverlay overlays = RigOverlay.None;
             VisualEquipmentLoadout remoteLoadout = default;
-            string clip = moving && !hull.IsAboard ? WalkClip : "idle";
+            string clip = moving && !hull.IsAboard && !remoteRiding ? WalkClip : "idle";
             ActionState remoteAction = default;
             bool norm = false;
             float eval = animTime + (remote.NetworkId % 7 * 0.13f);
@@ -439,11 +460,11 @@ internal sealed class WorldActorRenderer(IVectorArtLibrary? art)
                     remote.EquippedChestId,
                     remote.EquippedLegsId,
                     remote.EquippedFeetId,
-                    hull.IsAboard ? (ushort)0 : remote.EquippedWeaponId,
+                    hull.IsAboard || remoteRiding ? (ushort)0 : remote.EquippedWeaponId,
                     remote.WeaponUpgradeLevel,
                     remote.WeaponEnchantLines,
                     ArmorFxOf(in remote));
-                if (remote.EquippedWeaponId != 0 && !hull.IsAboard)
+                if (remote.EquippedWeaponId != 0 && !hull.IsAboard && !remoteRiding)
                 {
                     _ = art.TryGetItem(remote.EquippedWeaponId, out remoteWeapon);
                     if (PlayerLightResolver.TryGetItemLightSpec(world, remote.EquippedWeaponId, out float lightRadius, out ColorRgba lightColor, out float lightIntensity, out bool lightFlicker))
@@ -591,7 +612,7 @@ internal sealed class WorldActorRenderer(IVectorArtLibrary? art)
                 VectorRigRenderer.DrawEntityRig(
                     batch,
                     rig,
-                    footPos + jumpOffset + hurtOffset + new Vector2(trembleX, hull.IsAboard ? -BoatRenderer.DeckLift : suppressWade ? 0f : wade.Sink) + (remoteAction.IsActive ? ActorClipResolver.AttackLean(in remoteAction) : Vector2.Zero),
+                    footPos + jumpOffset + hurtOffset + new Vector2(trembleX, remoteRiding ? -MountRenderer.SaddleLift : hull.IsAboard ? -BoatRenderer.DeckLift : suppressWade ? 0f : wade.Sink) + (remoteAction.IsActive ? ActorClipResolver.AttackLean(in remoteAction) : Vector2.Zero),
                     dir8,
                     clip,
                     eval,
@@ -627,6 +648,7 @@ internal sealed class WorldActorRenderer(IVectorArtLibrary? art)
                 }
 
                 BoatRenderer.DrawFront(batch, footPos, in hull, facing, animTime);
+                MountRenderer.DrawFront(batch, footPos + jumpOffset, remoteMount, facing, remote.Velocity, animTime);
 
                 if (!remoteDead && (vfx & (ActorVisualEffectMask.Stunned | ActorVisualEffectMask.Burning | ActorVisualEffectMask.Poisoned | ActorVisualEffectMask.Bleeding)) != 0)
                 {
@@ -731,7 +753,7 @@ internal sealed class WorldActorRenderer(IVectorArtLibrary? art)
     public static Vector2 AttackLean(in ActionState action) => ActorClipResolver.AttackLean(in action);
 
     /// <summary>Resolves whether the local player is slowed and their active status-effect visual mask in a single pass (ADR-029).</summary>
-    private static (bool IsSlowed, ActorVisualEffectMask VisualEffects) ResolveLocalStatusVisuals(IWorldCombatView world)
+    internal static (bool IsSlowed, ActorVisualEffectMask VisualEffects) ResolveLocalStatusVisuals(IWorldCombatView world)
     {
         bool slowed = false;
         ActorVisualEffectMask mask = ActorVisualEffectMask.None;

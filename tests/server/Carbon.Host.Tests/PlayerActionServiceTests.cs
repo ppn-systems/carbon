@@ -711,6 +711,8 @@ public sealed class PlayerActionServiceTests
 
         public bool IsAboard(PlayerState state) => false;
 
+        public bool IsRiding(PlayerState state) => false;
+
         public bool TryBeginEating(PlayerState state, in ItemSlot activeSlot) => false;
 
         public void UsePlaceable(PlayerState state, Vector2 attackerPos, ItemSlot activeSlot, ItemArchetype archetype)

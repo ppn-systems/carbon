@@ -136,6 +136,11 @@ public sealed partial class AuthoritativeWorld
                     return failure;
                 }
 
+                if (this.IsRidingLocked(state))
+                {
+                    return new WorldMutationOutcome(OpStatus.Forbidden, 0); // ADR-105 D3
+                }
+
                 // Shares the attack cooldown with the tick-path tool swing, so the packet path cannot strike faster
                 // than a normal swing (previously only the global per-connection packet limit applied).
                 if (!state.IsCreative &&

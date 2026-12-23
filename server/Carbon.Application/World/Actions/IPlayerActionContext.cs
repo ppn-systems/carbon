@@ -58,4 +58,7 @@ internal interface IPlayerActionContext
 
     /// <summary>Gets whether the player is on a boat, where nothing is attacked or cast (ADR-094 D3).</summary>
     bool IsAboard(PlayerState state);
+
+    /// <summary>Gets whether the player is riding a mount, where nothing is attacked, cast or harvested (ADR-105 D3).</summary>
+    bool IsRiding(PlayerState state);
 }

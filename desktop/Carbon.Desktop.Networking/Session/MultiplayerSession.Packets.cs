@@ -968,6 +968,12 @@ public sealed partial class MultiplayerSession : IGameplayPacketTransport
         LocalStatusEffect[] effects = CombatPacketViews.ToLocalStatusEffects(pkt);
         lock (_world.Gate)
         {
+            bool unsaddled = this.HasUnsaddled(effects);
+            if (unsaddled != this.IsLocalUnsaddled())
+            {
+                _reconciler.SetUnsaddled(unsaddled); // ADR-105 D4: replay the unacknowledged ticks at the new speed
+            }
+
             _localStatusEffects = effects;
         }
     }

@@ -168,6 +168,9 @@ internal sealed class PlayerState(
     /// <summary>Gets or sets the seconds sailed since the last wear of a boat (ADR-094 D4).</summary>
     public float BoatMovingSeconds { get; set; }
 
+    /// <summary>Gets or sets the seconds ridden since the last wear of a mount (ADR-105 D7).</summary>
+    public float MountMovingSeconds { get; set; }
+
     /// <summary>Gets or sets the depth tier under the player, as of the last tick.</summary>
     public WaterDepthTier WaterTier { get; set; }
 

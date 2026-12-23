@@ -4058,6 +4058,63 @@
       "actionHint": "Fast Boat | Hold in water to sail"
     },
     {
+      "id": 440,
+      "code": "brown_horse",
+      "name": "Brown Horse",
+      "category": "tool",
+      "rarity": "rare",
+      "tier": 2,
+      "requiredLevel": 1,
+      "maxStack": 1,
+      "basePrice": 5000,
+      "maxDurability": 300,
+      "vendorBuyable": true,
+      "tags": [
+        "mount"
+      ],
+      "equipSlot": "Tool",
+      "mountSpeed": 1.85,
+      "actionHint": "Horse | Hold on dry land to ride"
+    },
+    {
+      "id": 441,
+      "code": "grey_wolf",
+      "name": "Grey Wolf",
+      "category": "tool",
+      "rarity": "epic",
+      "tier": 3,
+      "requiredLevel": 1,
+      "maxStack": 1,
+      "basePrice": 9000,
+      "maxDurability": 500,
+      "vendorBuyable": false,
+      "tags": [
+        "mount"
+      ],
+      "equipSlot": "Tool",
+      "mountSpeed": 2.0,
+      "actionHint": "Mount | Hold on dry land to ride"
+    },
+    {
+      "id": 442,
+      "code": "forest_stag",
+      "name": "Forest Stag",
+      "category": "tool",
+      "rarity": "legendary",
+      "tier": 4,
+      "requiredLevel": 1,
+      "maxStack": 1,
+      "basePrice": 12000,
+      "maxDurability": 800,
+      "vendorBuyable": false,
+      "tags": [
+        "mount"
+      ],
+      "equipSlot": "Tool",
+      "mountSpeed": 2.15,
+      "actionHint": "Mount | Hold on dry land to ride"
+    },
+    {
       "id": 388,
       "code": "ruby_1",
       "name": "Ruby I",

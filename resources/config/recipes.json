@@ -5434,6 +5434,70 @@
           "qty": 1
         }
       ]
+    },
+    {
+      "id": 215,
+      "code": "grey_wolf",
+      "station": "workbench",
+      "unlockLevel": 20,
+      "skill": "none",
+      "skillLevel": 0,
+      "ingredients": [
+        {
+          "item": "wolf_pelt",
+          "qty": 300
+        },
+        {
+          "item": "steel_ingot",
+          "qty": 170
+        },
+        {
+          "item": "leather",
+          "qty": 120
+        },
+        {
+          "item": "rope",
+          "qty": 40
+        }
+      ],
+      "outputs": [
+        {
+          "item": "grey_wolf",
+          "qty": 1
+        }
+      ]
+    },
+    {
+      "id": 216,
+      "code": "forest_stag",
+      "station": "workbench",
+      "unlockLevel": 35,
+      "skill": "none",
+      "skillLevel": 0,
+      "ingredients": [
+        {
+          "item": "rootwarden_heart",
+          "qty": 6
+        },
+        {
+          "item": "heartwood",
+          "qty": 90
+        },
+        {
+          "item": "steel_ingot",
+          "qty": 80
+        },
+        {
+          "item": "rope",
+          "qty": 30
+        }
+      ],
+      "outputs": [
+        {
+          "item": "forest_stag",
+          "qty": 1
+        }
+      ]
     }
   ],
   "fuels": [

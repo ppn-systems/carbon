@@ -1,0 +1,48 @@
+# Mounts
+
+Hold a mount on the hotbar and stand on dry land: you are riding. Decided by [ADR-105](adr/ADR-105-mounts.md).
+
+## The three mounts
+
+| Item | Speed (walking = 1) | Durability | How to get it |
+| :--- | :--- | :--- | :--- |
+| Brown Horse (440) | 1.85 | 300 | 5,000 gold, always in the General Trader's stock |
+| Grey Wolf (441) | 2.0 | 500 | workbench recipe 215, level 20: 300 wolf pelts, 170 steel ingots, 120 leather, 40 rope |
+| Forest Stag (442) | 2.15 | 800 | workbench recipe 216, level 35: 6 rootwarden hearts, 90 heartwood, 80 steel ingots, 30 rope |
+
+Sprinting is 1.67. Speeds are `mountSpeed` in `resources/config/items.json`. Slow ground (swamp, desert, snow) slows a mount and a road speeds it up, as for walking. Walking bonuses and slows apply too.
+
+In the economy tests' grind model a level 20–34 player earns the horse in about 7 hours, the wolf in about 8 and the stag in about 14.
+
+## In the saddle
+
+- No stamina is used. No sprint, no attacks, skills or harvesting. Jumping and picking up loot work.
+- To eat, select the food: you step off while it is in your hand.
+- Choosing another hotbar slot dismounts. A mount in the bag does nothing.
+
+## Thrown
+
+A hit that lands throws the rider: **Unsaddled** for 6 seconds, at normal speed. Each new hit restarts the 6 seconds. A hit also marks a player on foot who carries a mount anywhere in the inventory, so nobody gets on in the middle of a fight. Damage over time does not count as a hit.
+
+## Where not
+
+Water (the shore included), caverns, the challenge tower, every other dungeon world, the guild war field and duels.
+
+## Wear
+
+Every full minute under way takes 1 durability; standing still takes none. At 0 the mount is gone ([ADR-035](adr/ADR-035-items-break-at-zero-durability.md)). Mounts are repaired with leather.
+
+## Authority and prediction
+
+The server derives "riding" from its own selected slot, the ground under the player and their status effects. Client prediction derives the same and records the mount with each predicted tick. When the unsaddled status arrives, some ticks after the hit, the client replays the unacknowledged ticks at walking speed, so the position is corrected once and the correction is smoothed. No new packet or opcode.
+
+Other players see the mount from the held item already replicated with each player; an `Unsaddled` bit in the visual effect mask draws a thrown rider on foot.
+
+## Captures
+
+Real client, Vietnamese (`tools/screenshots/capture.sh --lang vi <dir> '^mount_'`):
+[horse](screenshots/mount_horse_vi.png) · [wolf](screenshots/mount_wolf_vi.png) · [stag](screenshots/mount_stag_vi.png) · [another player on a stag](screenshots/mount_other_vi.png).
+
+## Out of scope
+
+Fighting from the saddle, passengers, and mounts that stand in the world.

@@ -181,4 +181,7 @@ public enum SystemNoticeKind : byte
 
     /// <summary>A rough gem was cut into a gem (ADR-099). Args: the gem item id.</summary>
     GemCut = 76,
+
+    /// <summary>A hit threw the player off their mount (ADR-105 D4). Args: none.</summary>
+    Unsaddled = 93,
 }

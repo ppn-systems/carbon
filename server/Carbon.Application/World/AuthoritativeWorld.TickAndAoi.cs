@@ -349,6 +349,17 @@ public sealed partial class AuthoritativeWorld
             }
         }
 
+        // ADR-105 D3: no sprint in the saddle, so no stamina is spent; jumping stays.
+        float mountSpeed = this.MountSpeedLocked(state);
+        if (mountSpeed > 0f)
+        {
+            wantsSprint = false;
+            if (isMoving)
+            {
+                this.StepMountWearLocked(state, dt);
+            }
+        }
+
         float staminaRegenMult = _statusEffects.GetStaminaRegenMultiplier(state.Entity)
             * state.Enchants.StaminaRegenScale;
         if (state.RestMode == RestMode.SleepingComfortable && this.IsBedroomCachedLocked(state))
@@ -377,7 +388,7 @@ public sealed partial class AuthoritativeWorld
             // ADR-033: sprint drains stamina and is off while exhausted.
             float baseMoveSpeed = state.IsCreativeFlying
                 ? MovementSystem.SprintSpeed * (isSprinting ? CreativeColliders.FlightSprintMultiplier : CreativeColliders.FlightSpeedMultiplier)
-                : (isSprinting ? MovementSystem.SprintSpeed : MovementSystem.BaseWalkSpeed);
+                : (isSprinting ? MovementSystem.SprintSpeed : MovementSystem.BaseWalkSpeed * (mountSpeed > 0f ? mountSpeed : 1f));
             float speed = movementLocked
                 ? 0f
                 : baseMoveSpeed
@@ -845,6 +856,7 @@ public sealed partial class AuthoritativeWorld
                 this.WearBoatLocked(victim, _chunkWorld.WaterRules.BoatWearPerHit);
             }
 
+            this.UnsaddleOnHitLocked(victim);
             this.InterruptMealOnDamageLocked(victim);
         }
 
