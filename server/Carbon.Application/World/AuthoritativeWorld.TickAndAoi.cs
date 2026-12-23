@@ -575,11 +575,6 @@ public sealed partial class AuthoritativeWorld
             (failures ??= []).Add(ex);
         }
 
-        await this.SaveTowerBestAsync(ct).ConfigureAwait(false);
-        if (_riftLedger is { HasUnsaved: true } ledger)
-        {
-            await ledger.SaveAsync(this.LogRiftStoreFailure, ct).ConfigureAwait(false);
-        }
         TreasureHuntLedger.Batch hunts;
         WorldPersistenceFlusher.FlushBatch batch;
         List<Guid> traded = [];
@@ -660,6 +655,7 @@ public sealed partial class AuthoritativeWorld
     {
         List<Exception>? failures = null;
         await this.SaveTowerBestAsync(ct).ConfigureAwait(false);
+        await this.SaveRiftProgressAsync(ct).ConfigureAwait(false); // Before the wallets below.
 
         // The gate is held over the whole save, so an older farm plot row never lands after a newer one (ADR-103).
         await _treasureLedger.EnterAsync(ct).ConfigureAwait(false);

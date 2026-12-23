@@ -28,6 +28,7 @@ public sealed partial class PartyService : IPartyService, IPartyRoster, IPlayerP
     private readonly Dictionary<Guid, Party> _partyOf = [];
     private readonly List<Party> _parties = [];
     private long _lastPartyId;
+    private readonly Dictionary<long, Guid> _lapses = []; // Parties that ended because a held seat ran out, and whose.
     private readonly Dictionary<(Guid Inviter, Guid Invitee), DateTimeOffset> _invites = [];
 
     /// <summary>Initializes a new instance of the <see cref="PartyService"/> class.</summary>
@@ -182,6 +183,15 @@ public sealed partial class PartyService : IPartyService, IPartyRoster, IPlayerP
             bool found = _partyOf.TryGetValue(characterId, out Party? party);
             partyId = found ? party!.Id : 0L;
             return found;
+        }
+    }
+
+    /// <inheritdoc/>
+    public bool TryGetLapse(long partyId, out Guid characterId)
+    {
+        lock (_gate)
+        {
+            return _lapses.TryGetValue(partyId, out characterId);
         }
     }
 

@@ -23,6 +23,9 @@ internal sealed class RiftRun(long partyId, int zone, int tier, RiftModifier fir
     /// <summary>Whether everyone has been brought in and the clock runs.</summary>
     public bool IsStarted { get; set; }
 
+    /// <summary>Set when the party lapsed with an absent member's seat: the run no longer depends on it (ADR-106 D7).</summary>
+    public bool OutlivedParty { get; set; }
+
     /// <summary>Room being fought, from 0.</summary>
     public int Room { get; set; }
 

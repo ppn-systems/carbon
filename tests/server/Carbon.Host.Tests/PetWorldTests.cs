@@ -520,6 +520,12 @@ public sealed class PetWorldTests
     {
         public bool Exists(long partyId) => partyId == 1L;
 
+        public bool TryGetLapse(long partyId, out Guid characterId)
+        {
+            characterId = default;
+            return false;
+        }
+
         public bool TryGetPartyId(Guid characterId, out long partyId)
         {
             partyId = 1L;

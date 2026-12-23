@@ -9,7 +9,7 @@ A timed run for two to four party members: three rooms of monsters, then a boss,
 - The window shows the tier, the monster level, both rules and who has agreed, **before** anyone agrees.
 - The run starts when four have agreed, or when everyone offered has answered, or when the time runs out, with at least two agreed. If the leader declines, or fewer than two agree, the offer is cancelled.
 - A member who reconnects or leaves Skyhaven during an offer has to agree again.
-- The two rules of a refused or abandoned offer are **held** for ten minutes for everyone who was offered them, so asking again, or changing companions, does not reroll them. Clearing a run releases them.
+- The two rules of a refused or abandoned offer are **held** for ten minutes for everyone who was offered them, so asking again does not reroll them. Clearing a run releases them. When companions change, the leader's own held pair wins; if the leader holds none, the most recently drawn pair among the members is used.
 
 | Offer | Room |
 | --- | --- |

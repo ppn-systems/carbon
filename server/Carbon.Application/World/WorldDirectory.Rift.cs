@@ -208,12 +208,13 @@ public sealed partial class WorldDirectory
             }
 
             DateTimeOffset now = _riftWorld.RiftNow;
-            if (!ledger.TryGetHeld(ids, now, out RiftModifier first, out RiftModifier second))
+            if (!ledger.TryGetHeld(leaderId, ids, now, out RiftModifier first, out RiftModifier second, out DateTimeOffset drawn))
             {
                 (first, second) = rolled;
+                drawn = now;
             }
 
-            ledger.Hold(ids, first, second, now, TimeSpan.FromSeconds(table.HeldModifierSeconds));
+            ledger.Hold(ids, first, second, now, TimeSpan.FromSeconds(table.HeldModifierSeconds), drawn);
             RiftOffer offer = new(partyId, leaderId, tier, first, second, _riftTicks + ((ulong)table.OfferSeconds * this.TickRate));
             foreach ((Guid id, string name, ulong connection) in candidates)
             {
@@ -525,7 +526,7 @@ public sealed partial class WorldDirectory
             }
             finally
             {
-                rift.BeginRift(zone, arrived);
+                rift.BeginRift(zone, offer.PartyId, arrived);
             }
 
             // Those offered who did not go see the offer closed.

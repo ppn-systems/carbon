@@ -3,6 +3,7 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
+using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.World.Snapshots;
 using Carbon.Application.World.Actors;
@@ -141,11 +142,16 @@ public sealed partial class AuthoritativeWorld
     }
 
     /// <summary>Starts the clock once the members have been brought in; fewer than two call the run off.</summary>
-    internal void BeginRift(int zone, IReadOnlyList<Guid> arrived)
+    internal void BeginRift(int zone, long partyId, IReadOnlyList<Guid> arrived)
     {
         lock (_gate)
         {
-            RiftRun run = _riftRuns[zone]!;
+            // Everyone may have come and gone while the last one was being brought in: the zone is then free, or taken again.
+            if (_riftRuns[zone] is not { IsStarted: false } run || run.PartyId != partyId)
+            {
+                return;
+            }
+
             foreach (RiftMember member in run.Members)
             {
                 bool here = false;
@@ -228,6 +234,7 @@ public sealed partial class AuthoritativeWorld
         }
 
         member.IsGone = true;
+        member.GoneReason = RiftEndReason.Left;
         this.QueueRiftEndLocked(run!, member, RiftEndReason.Left, gold: 0);
         if (run!.ActiveCount == 0)
         {
@@ -400,6 +407,19 @@ public sealed partial class AuthoritativeWorld
         }
     }
 
+    private static bool WasDisconnectedOut(RiftRun run, Guid characterId)
+    {
+        foreach (RiftMember member in run.Members)
+        {
+            if (member.CharacterId == characterId)
+            {
+                return member.GoneReason == RiftEndReason.Disconnected;
+            }
+        }
+
+        return false;
+    }
+
     private void StepRiftRunLocked(RiftRun run, bool second)
     {
         if (_economy?.Rift is not { } table)
@@ -408,12 +428,6 @@ public sealed partial class AuthoritativeWorld
         }
 
         this.ReadRiftConnectionsLocked(run);
-        if (this.Parties is { } roster && !roster.Exists(run.PartyId))
-        {
-            this.EndRiftLocked(run, RiftEndReason.PartyDisbanded);
-            return;
-        }
-
         foreach (RiftMember member in run.Members)
         {
             if (member.IsGone)
@@ -440,6 +454,17 @@ public sealed partial class AuthoritativeWorld
             {
                 this.RemoveRiftMemberLocked(run, member, RiftEndReason.Disconnected);
             }
+        }
+
+        if (!run.OutlivedParty && this.Parties is { } roster && !roster.Exists(run.PartyId))
+        {
+            if (!roster.TryGetLapse(run.PartyId, out Guid lapsed) || !WasDisconnectedOut(run, lapsed))
+            {
+                this.EndRiftLocked(run, RiftEndReason.PartyDisbanded);
+                return;
+            }
+
+            run.OutlivedParty = true;
         }
 
         if (run.ActiveCount == 0)
@@ -729,6 +754,7 @@ public sealed partial class AuthoritativeWorld
     private void RemoveRiftMemberLocked(RiftRun run, RiftMember member, RiftEndReason reason, int gold = 0)
     {
         member.IsGone = true;
+        member.GoneReason = reason;
         this.QueueRiftEndLocked(run, member, reason, gold);
         if (member.ConnectionId != 0UL && _players.TryGetByConnection(member.ConnectionId, out PlayerState? state))
         {
@@ -830,13 +856,12 @@ public sealed partial class AuthoritativeWorld
         }
     }
 
-    private void SaveRiftProgress()
-    {
-        if (_riftLedger is { HasUnsaved: true } ledger)
-        {
-            _ = ledger.SaveAsync(this.LogRiftStoreFailure, System.Threading.CancellationToken.None);
-        }
-    }
+    private void SaveRiftProgress() => _ = this.SaveRiftProgressAsync(System.Threading.CancellationToken.None);
+
+    // The day's count is stored before the wallet it paid into (the flush and the move home both await this first): a
+    // crash between the two loses that one reward, never pays a sixth.
+    private Task SaveRiftProgressAsync(System.Threading.CancellationToken ct) =>
+        _riftLedger is { HasUnsaved: true } ledger ? ledger.SaveAsync(this.LogRiftStoreFailure, ct) : Task.CompletedTask;
 
     internal void LogRiftStoreFailure(Exception ex)
     {

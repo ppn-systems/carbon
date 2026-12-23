@@ -2,6 +2,7 @@
 
 using System;
 using Carbon.Abstractions.World.Snapshots;
+using Carbon.Contracts.Items;
 
 namespace Carbon.Application.World.Rift;
 
@@ -17,6 +18,9 @@ internal sealed class RiftMember(Guid characterId, string name)
 
     /// <summary>Whether the member is out of the run for good.</summary>
     public bool IsGone { get; set; }
+
+    /// <summary>Why the run removed the member; <see cref="RiftEndReason.None"/> while in it, or if never brought in.</summary>
+    public RiftEndReason GoneReason { get; set; }
 
     /// <summary>Set by a leave; the rift step removes the member.</summary>
     public bool IsLeaving { get; set; }

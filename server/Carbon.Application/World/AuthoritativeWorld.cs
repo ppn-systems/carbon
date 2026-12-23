@@ -1621,6 +1621,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
     {
         ArgumentNullException.ThrowIfNull(transferredRecord);
         await this.FlushTreasureAsync(ct).ConfigureAwait(false);
+        await this.SaveRiftProgressAsync(ct).ConfigureAwait(false); // Before the wallet it paid into.
         await this.SaveTransferredCharacterAsync(transferredRecord, ct).ConfigureAwait(false);
         await _worldBounties.FlushCharacterDirtyAsync(transferredRecord.Id, ct).ConfigureAwait(false);
         await _codex.FlushCharacterDirtyAsync(transferredRecord.Id, ct).ConfigureAwait(false);

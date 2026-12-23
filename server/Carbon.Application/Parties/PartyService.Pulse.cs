@@ -30,7 +30,12 @@ public sealed partial class PartyService
                 {
                     if (i < party.Seats.Count && party.Seats[i].ConnectionId == 0UL && now >= party.Seats[i].HeldUntil)
                     {
+                        Guid lapsed = party.Seats[i].CharacterId;
                         this.RemoveLocked(party, i, Carbon.Contracts.Social.SystemNoticeKind.PartyLeft);
+                        if (party.Seats.Count == 0)
+                        {
+                            _lapses[party.Id] = lapsed;
+                        }
                     }
                 }
             }

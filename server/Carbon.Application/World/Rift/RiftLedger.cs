@@ -18,7 +18,7 @@ internal sealed class RiftLedger(IRiftStore store)
     private readonly System.Threading.Lock _gate = new();
     private readonly Dictionary<Guid, RiftProgressRecord> _rows = [];
     private readonly HashSet<Guid> _unsaved = [];
-    private readonly Dictionary<Guid, (RiftModifier First, RiftModifier Second, DateTimeOffset Until)> _held = [];
+    private readonly Dictionary<Guid, HeldPair> _held = [];
 
     /// <summary>Reads a character's row from the store and keeps the higher of both copies.</summary>
     public async Task LoadAsync(Guid characterId, CancellationToken ct = default)
@@ -96,39 +96,50 @@ internal sealed class RiftLedger(IRiftStore store)
         }
     }
 
-    /// <summary>The first drawn pair still held for any of <paramref name="characterIds"/>.</summary>
-    public bool TryGetHeld(IReadOnlyList<Guid> characterIds, DateTimeOffset now, out RiftModifier first, out RiftModifier second)
+    /// <summary>
+    /// The pair this offer must show: the leader's own held pair, or else the one drawn most recently among those the
+    /// members hold.
+    /// </summary>
+    public bool TryGetHeld(
+        Guid leaderId, IReadOnlyList<Guid> characterIds, DateTimeOffset now,
+        out RiftModifier first, out RiftModifier second, out DateTimeOffset drawn)
     {
         lock (_gate)
         {
-            DateTimeOffset oldest = DateTimeOffset.MaxValue;
-            first = second = RiftModifier.None;
-            for (int i = 0; i < characterIds.Count; i++)
+            if (!_held.TryGetValue(leaderId, out HeldPair best) || best.Until <= now)
             {
-                if (_held.TryGetValue(characterIds[i], out (RiftModifier First, RiftModifier Second, DateTimeOffset Until) held) &&
-                    held.Until > now && held.Until < oldest)
+                best = default;
+                for (int i = 0; i < characterIds.Count; i++)
                 {
-                    (first, second, oldest) = held;
+                    if (_held.TryGetValue(characterIds[i], out HeldPair held) && held.Until > now &&
+                        (best.First == RiftModifier.None || held.Drawn > best.Drawn))
+                    {
+                        best = held;
+                    }
                 }
             }
 
+            (first, second, drawn) = (best.First, best.Second, best.Drawn);
             return first != RiftModifier.None;
         }
     }
 
     /// <summary>
-    /// Keeps the pair for those offered it until they clear a rift or the time is up, so declining, leaving, losing or
-    /// changing companions never draws an easier one. A member who already holds a pair keeps that one.
+    /// Keeps the pair for those offered it until they clear a rift or the time is up, so declining, leaving or losing
+    /// never rerolls it. A member who already holds a pair keeps that one. A pair passed on keeps the time it was
+    /// rolled (<paramref name="drawn"/>), so it does not become newer.
     /// </summary>
-    public void Hold(IReadOnlyList<Guid> characterIds, RiftModifier first, RiftModifier second, DateTimeOffset now, TimeSpan duration)
+    public void Hold(
+        IReadOnlyList<Guid> characterIds, RiftModifier first, RiftModifier second, DateTimeOffset now, TimeSpan duration,
+        DateTimeOffset? drawn = null)
     {
         lock (_gate)
         {
             for (int i = 0; i < characterIds.Count; i++)
             {
-                if (!_held.TryGetValue(characterIds[i], out (RiftModifier First, RiftModifier Second, DateTimeOffset Until) held) || held.Until <= now)
+                if (!_held.TryGetValue(characterIds[i], out HeldPair held) || held.Until <= now)
                 {
-                    _held[characterIds[i]] = (first, second, now + duration);
+                    _held[characterIds[i]] = new HeldPair(first, second, drawn ?? now, now + duration);
                 }
             }
         }
@@ -141,4 +152,6 @@ internal sealed class RiftLedger(IRiftStore store)
             _ = _held.Remove(characterId);
         }
     }
+
+    private readonly record struct HeldPair(RiftModifier First, RiftModifier Second, DateTimeOffset Drawn, DateTimeOffset Until);
 }

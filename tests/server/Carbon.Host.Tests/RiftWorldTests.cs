@@ -12,6 +12,7 @@ using System.Globalization;
 using System.Linq;
 using System.Numerics;
 using System.Threading.Tasks;
+using Carbon.Application.World.Rift;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.World.Snapshots;
 using Carbon.Contracts.Common;
@@ -183,7 +184,7 @@ public sealed class RiftWorldTests
         }
 
         f.Time.Now += TimeSpan.FromMinutes(3);
-        f.Rift.RiftLedger!.TryGetHeld([party[0].Record.Id], f.Time.Now, out _, out _).Should().BeFalse("ten minutes have passed");
+        f.Rift.RiftLedger!.TryGetHeld(party[0].Record.Id, [party[0].Record.Id], f.Time.Now, out _, out _, out _).Should().BeFalse("ten minutes have passed");
     }
 
     [Fact]
@@ -339,6 +340,60 @@ public sealed class RiftWorldTests
         RoomOf(f, back).Should().Be((0, 1));
         f.LastStatus(back).Phase.Should().Be(RiftPhase.Run);
         f.LastStatus(back).Room.Should().Be(2);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void HeldPair_TheLeadersWins_OrElseTheMostRecentlyDrawn(bool leaderHolds)
+    {
+        using RiftWorldFixture f = new();
+        RiftLedger ledger = f.Rift.RiftLedger!;
+        DateTimeOffset now = f.Time.GetUtcNow();
+        Guid leader = Guid.NewGuid();
+        Guid older = Guid.NewGuid();
+        Guid newer = Guid.NewGuid();
+        TimeSpan held = TimeSpan.FromMinutes(10);
+        if (leaderHolds)
+        {
+            ledger.Hold([leader], RiftModifier.Frenzied, RiftModifier.Swift, now.AddMinutes(-3), held);
+        }
+
+        ledger.Hold([older], RiftModifier.Withering, RiftModifier.Volatile, now.AddMinutes(-2), held);
+        ledger.Hold([newer], RiftModifier.Vampiric, RiftModifier.Fortified, now.AddMinutes(-1), held);
+
+        ledger.TryGetHeld(leader, [leader, older, newer], now, out RiftModifier first, out _, out _).Should().BeTrue();
+
+        first.Should().Be(leaderHolds ? RiftModifier.Frenzied : RiftModifier.Vampiric);
+    }
+
+    [Fact]
+    public void BeginRift_ForAZoneFreedMeanwhile_DoesNothing()
+    {
+        using RiftWorldFixture f = new();
+
+        Action begin = () => f.Rift.BeginRift(3, 1L, []);
+
+        begin.Should().NotThrow();
+    }
+
+    [Fact]
+    public async Task Disconnect_WhenTheHeldSeatExpires_TheSurvivorGoesOnAndIsPaid()
+    {
+        using RiftWorldFixture f = new();
+        Hero[] party = f.Party("An", "Binh");
+        await f.StartAsync(party);
+        long gold = f.State(party[0]).Wallet.Gold;
+        _ = await f.DisconnectAsync(party[1]);
+        f.StepSeconds(RiftWorldFixture.ReconnectSeconds + 2);
+
+        f.Time.Now = f.Time.Now.AddSeconds(301); // Past the party's held seat: two-member parties dissolve.
+        f.StepSeconds(3);
+
+        f.Parties.TryGetPartyId(party[0].Record.Id, out _).Should().BeFalse();
+        f.WorldOf(party[0]).Should().BeSameAs(f.Rift, "ADR-106 D7: the others go on");
+        f.Win();
+        f.State(party[0]).Wallet.Gold.Should().BeGreaterThan(gold);
     }
 
     [Fact]
