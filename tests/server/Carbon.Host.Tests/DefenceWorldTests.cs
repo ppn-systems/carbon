@@ -25,6 +25,19 @@ namespace Carbon.Host.Tests;
 public sealed class DefenceWorldTests
 {
     [Fact]
+    public async Task ADefender_IsNotFreeForAGuildWar()
+    {
+        using DefenceWorldFixture f = await DefenceWorldFixture.CreateAsync().ConfigureAwait(true);
+        await f.EnterWithPostAsync().ConfigureAwait(true);
+        f.World.IsFreeForWar(DefenceWorldFixture.Conn).Should().BeTrue("no battle runs yet");
+
+        f.Blow();
+
+        f.World.DefenceBattles.Should().ContainSingle();
+        f.World.IsFreeForWar(DefenceWorldFixture.Conn).Should().BeFalse("they are holding their base");
+    }
+
+    [Fact]
     public async Task Horn_BesideTheOwnPost_StartsWaveOneAtTheHighestDefenderLevel()
     {
         using DefenceWorldFixture f = await CreateAsync().ConfigureAwait(true);

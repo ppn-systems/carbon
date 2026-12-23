@@ -29,6 +29,7 @@ Active design specifications, architecture decision records, balance reports, an
 - [social.md](social.md) — Social & Guild Hub (`[O]`), Friends, Guild ranks, Guild Directory, and presence metadata ([ADR-060](adr/ADR-060-friends-guilds.md), [ADR-066](adr/ADR-066-social-hub-guild-directory-and-presence-metadata.md)).
 - [trade.md](trade.md) — Atomic face-to-face player-to-player item and gold trading ([ADR-059](adr/ADR-059-p2p-trade.md)).
 - [duels.md](duels.md) — Consensual duels that cost the loser nothing ([ADR-084](adr/ADR-084-consensual-duels.md)).
+- [guild-war.md](guild-war.md) — Scheduled wars between two guilds for renown ([ADR-097](adr/ADR-097-guild-war.md)).
 
 ## Client, Art, Balance & Modding
 

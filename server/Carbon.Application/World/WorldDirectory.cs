@@ -348,8 +348,9 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldZoneTran
     {
         ArgumentNullException.ThrowIfNull(character);
 
+        // ADR-097: nobody logs in onto the battlefield.
         character = this.LeaveEndedTowerRun(character);
-        string targetId = _debugEntryWorldId ?? (!string.IsNullOrWhiteSpace(character.WorldId) && _worlds.ContainsKey(character.WorldId)
+        string targetId = _debugEntryWorldId ?? (!string.IsNullOrWhiteSpace(character.WorldId) && _worlds.TryGetValue(character.WorldId, out AuthoritativeWorld? saved) && !saved.IsWarWorld
             ? character.WorldId
             : _defaultWorldId);
 
@@ -592,6 +593,8 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldZoneTran
         Vector2? destinationWorldPosition,
         bool notifyOutbound,
         CancellationToken ct,
+        bool war = false,
+        uint warMatchId = 0U,
         bool intoTower = false)
     {
         if (string.IsNullOrWhiteSpace(targetWorldId) || !_worlds.TryGetValue(targetWorldId.Trim(), out AuthoritativeWorld? target))
@@ -602,6 +605,12 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldZoneTran
         AuthoritativeWorld source = this.ResolveForConnection(connectionId);
         // ADR-095: only the Tower Keeper leads into the tower, never a portal, a waystone or an admin move.
         if (target.IsTowerWorld && !intoTower)
+        {
+            return WorldTransferOutcome.Failed(OpStatus.Invalid);
+        }
+
+        // ADR-097: only the guild war leads onto the battlefield and off it, never a portal, a recall or an admin move.
+        if (!war && (source.IsWarWorld || target.IsWarWorld))
         {
             return WorldTransferOutcome.Failed(OpStatus.Invalid);
         }
@@ -644,6 +653,15 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldZoneTran
             nextRecord = BuildTransferRecord(source, target, snapshot, leaveX, leaveY);
         }
 
+        // A war fighter's saved record stays the one from before the war (ADR-097 D5); they enter rested and clean.
+        CharacterRecord saved = nextRecord;
+        if (target.IsWarWorld)
+        {
+            saved = snapshot;
+            target.ExpectWarFighter(snapshot, warMatchId);
+            nextRecord = nextRecord with { CurrentHealth = snapshot.MaxHealth, CurrentMana = snapshot.MaxMana, CurrentStamina = snapshot.MaxStamina, StatusEffects = string.Empty };
+        }
+
         // Counted before the player can act in the target world, so a vault commit there waits for this save.
         _characterWrites.Begin(nextRecord.Id);
         using CharacterWrite write = new(_characterWrites, nextRecord.Id);
@@ -659,7 +677,7 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldZoneTran
         this.Presence?.OnPlayerEntered(connectionId, nextRecord.Id, nextRecord.Name, entered.PlayerNetworkId, entered.Power, entered.ClassId);
         try
         {
-            await source.FlushTransferredPlayerAsync(nextRecord, ct).ConfigureAwait(false);
+            await source.FlushTransferredPlayerAsync(saved, ct).ConfigureAwait(false);
         }
         catch
         {

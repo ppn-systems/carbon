@@ -27,7 +27,7 @@ namespace Carbon.Application.Social;
 /// gate live in <see cref="SocialState"/>; friend commands run in <see cref="FriendCommands"/> and guild commands in
 /// <see cref="GuildCommands"/>, while this class keeps presence (entry, exit, guild chat recipients).
 /// </summary>
-public sealed class SocialService : ISocialService, IGuildChannel, IPlayerPresenceObserver, IDisposable
+public sealed partial class SocialService : ISocialService, IGuildChannel, IPlayerPresenceObserver, IDisposable
 {
     private readonly ISocialOutboundSink _sink;
     private readonly SocialState _state;

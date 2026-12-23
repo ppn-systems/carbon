@@ -81,4 +81,8 @@ public sealed partial class GuildDirectorySync : PacketBase<GuildDirectorySync>,
     /// <summary>Tags of guilds for which the requester currently has a pending join application.</summary>
     [SerializeOrder(15)]
     public string[] AppliedGuildTags { get; set; } = [];
+
+    /// <summary>Renown from guild wars per guild (ADR-097).</summary>
+    [SerializeOrder(16)]
+    public uint[] Renowns { get; set; } = [];
 }

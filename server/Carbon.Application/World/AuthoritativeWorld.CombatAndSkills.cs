@@ -6,7 +6,7 @@ using System.Globalization;
 using System.Numerics;
 using Carbon.Application.World.Actors;
 using Carbon.Application.World.Commerce;
-using Carbon.Application.World.Duels;
+using Carbon.Application.World.Bouts;
 using Carbon.Application.World.Actions;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Projectiles;
@@ -338,10 +338,10 @@ public sealed partial class AuthoritativeWorld
                 return false;
             }
 
-            DuelFighter? fighter = shooter.Duel;
-            if (projectile.DuelId != 0U && fighter?.Duel.Id != projectile.DuelId)
+            BoutFighter? fighter = shooter.Bout;
+            if (projectile.BoutId != 0U && (fighter?.BoutId != projectile.BoutId || !fighter.IsFighting))
             {
-                // Fired in a duel that is over: it hits nothing.
+                // Fired in a bout that is over, or by a fighter who is down: it hits nothing.
                 duelist = true;
                 return true;
             }
@@ -352,18 +352,30 @@ public sealed partial class AuthoritativeWorld
             }
 
             duelist = true;
-            Entity target = fighter.Opponent.Entity;
-            if (!owner._simulation.Entities.HasTransform(target) ||
-                ProjectileService.DistancePointToSegmentSq(
-                    owner._simulation.Entities.GetTransform(target).Position, segmentStart, segmentEnd, out _) >
-                (DefaultEntityRadius + 5f) * (DefaultEntityRadius + 5f))
+            PlayerState? victim = null;
+            for (int i = 0; i < fighter.OpponentCount && victim is null; i++)
+            {
+                PlayerState opponent = fighter.OpponentAt(i);
+                if (opponent.Bout is { IsFighting: true } &&
+                    owner._simulation.Entities.HasTransform(opponent.Entity) &&
+                    ProjectileService.DistancePointToSegmentSq(
+                        owner._simulation.Entities.GetTransform(opponent.Entity).Position, segmentStart, segmentEnd, out _) <=
+                    (DefaultEntityRadius + 5f) * (DefaultEntityRadius + 5f))
+                {
+                    victim = opponent;
+                }
+            }
+
+            if (victim is null)
             {
                 return false;
             }
 
+            Entity target = victim.Entity;
             Vector2 direction = projectile.Velocity.LengthSquared() > 1e-4f ? Vector2.Normalize(projectile.Velocity) : Vector2.UnitX;
             bool damaged = owner.StrikeOpponentLocked(
                 shooter,
+                victim,
                 segmentStart,
                 direction,
                 projectile.Damage,
@@ -371,7 +383,7 @@ public sealed partial class AuthoritativeWorld
                 knockbackSpeed: 85f,
                 projectile.IsWeaponShot,
                 projectile.DamageKind);
-            if (damaged && shooter.Duel is not null && !string.IsNullOrEmpty(projectile.ProcEffectKey) &&
+            if (damaged && ReferenceEquals(shooter.Bout, fighter) && !string.IsNullOrEmpty(projectile.ProcEffectKey) &&
                 owner._statusEffects.Catalog.TryGetByKey(projectile.ProcEffectKey, out StatusEffectDefinition procDef))
             {
                 DeterministicRandom rng = owner._entropy.KeyAt(owner._currentTick).CreateRandom(
@@ -473,8 +485,8 @@ public sealed partial class AuthoritativeWorld
 
         public void RecordItemDiscovered(PlayerState state, uint itemId) => owner._codex.RecordItemDiscoveredLocked(state, itemId);
 
-        public bool StrikeOpponent(PlayerState state, Vector2 origin, Vector2 aimDir, float damage, bool isCritical, float knockbackSpeed, bool weaponStrike, DamageKind kind) =>
-            owner.StrikeOpponentLocked(state, origin, aimDir, damage, isCritical, knockbackSpeed, weaponStrike, kind);
+        public bool StrikeOpponent(PlayerState state, PlayerState opponent, Vector2 origin, Vector2 aimDir, float damage, bool isCritical, float knockbackSpeed, bool weaponStrike, DamageKind kind) =>
+            owner.StrikeOpponentLocked(state, opponent, origin, aimDir, damage, isCritical, knockbackSpeed, weaponStrike, kind);
 
         public void ApplySkillSelfStatus(PlayerState state, SkillDefinition skill, in SkillSpec spec)
         {

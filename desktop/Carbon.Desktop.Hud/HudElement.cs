@@ -53,6 +53,9 @@ internal enum HudElement : byte
     /// <summary>The duel notice and countdown (ADR-084).</summary>
     DuelNotice,
 
+    /// <summary>The guild war panel at the top centre (ADR-097).</summary>
+    GuildWar,
+
     /// <summary>The chat panel at the bottom-left (ADR-058).</summary>
     Chat,
 

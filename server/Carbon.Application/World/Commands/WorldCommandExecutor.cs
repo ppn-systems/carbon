@@ -123,6 +123,8 @@ internal sealed class WorldCommandExecutor
         // Player-to-player trade runs on PlayerTradeService's own queue (ADR-059).
         WorldCommandKind.PlayerTradeRequest or WorldCommandKind.PlayerTradeRespond or WorldCommandKind.PlayerTradeOffer or
         WorldCommandKind.PlayerTradeCommand => new WorldMutationOutcome(OpStatus.Invalid, 0),
+        // Guild wars run on GuildWarService's own queue (ADR-097).
+        WorldCommandKind.GuildWarCommand => new WorldMutationOutcome(OpStatus.Invalid, 0),
         // Duels run on DuelService's own queue (ADR-084).
         WorldCommandKind.DuelCommand => new WorldMutationOutcome(OpStatus.Invalid, 0),
         _ => new WorldMutationOutcome(OpStatus.Invalid, 0),

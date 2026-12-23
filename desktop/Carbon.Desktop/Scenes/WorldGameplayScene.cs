@@ -24,6 +24,7 @@ using Carbon.Desktop.Gameplay.Interaction;
 using Carbon.Desktop.Gameplay.Audio;
 using Carbon.Desktop.Gameplay.Repair;
 using Carbon.Desktop.Gameplay.Duels;
+using Carbon.Desktop.Gameplay.GuildWars;
 using Carbon.Desktop.Gameplay.PlayerTrade;
 using Carbon.Desktop.Gameplay.Treasure;
 using Carbon.Desktop.Ui.Skin;
@@ -90,6 +91,7 @@ public sealed class WorldGameplayScene : GameScene
     private PlayerTradeInteraction? _playerTrade;
     private readonly TreasureInteraction _treasure = new();
     private DuelInteraction? _duels;
+    private GuildWarInteraction? _guildWars;
     private RepairInteraction? _repair;
     private IWorldSceneCapture? _worldCapture;
     private GameplayHotkeyRouter? _hotkeys;
@@ -174,6 +176,7 @@ public sealed class WorldGameplayScene : GameScene
             _playerTrade.SfxCue += _sound.OnPlayerTradeCue;
         }
         _duels = new DuelInteraction(_session, _hudRenderer, _options);
+        _guildWars = new GuildWarInteraction(_session, _hudRenderer, _options);
         _worldCapture = _flow.Capture?.CreateWorldCapture(_session, _hudRenderer, _options);
         _trade = new TradeInteraction(_session, _hudRenderer, _options, this.IsTraderNpc, this.OpenForgeWindow, () => _repair.Open(RepairVenue.Blacksmith));
         _hotkeys = new GameplayHotkeyRouter(_session, _hudRenderer, _hudState, _inventoryInput, _repair, this.ToggleForgeStationModal);
@@ -317,6 +320,7 @@ public sealed class WorldGameplayScene : GameScene
             _playerTrade?.Sync(_frameCount);
             _hudState.TreasureConfirmingGiveUp = _treasure.IsConfirmingGiveUp(_hudState.FrameTime);
             _duels?.Sync(_frameCount);
+            _guildWars?.Sync(_frameCount);
         }
 
         _repair?.Update((float)dt, _frameCount);
@@ -474,7 +478,8 @@ public sealed class WorldGameplayScene : GameScene
         }
         else if (!_hudState.Chat.IsTyping && !chatUsedClick &&
             !(input.LeftClickPressed && _hudRenderer?.Input.HandleTowerRunClick(_session, _session, input.MouseScreenPosition, context.WindowWidth) == true) && (_hudState.IsSingleplayer ||
-            (_duels?.HandleHudClick(in input, context.WindowWidth, context.WindowHeight) != true &&
+            (_guildWars?.HandleHudClick(in input, context.WindowWidth, context.WindowHeight) != true &&
+            _duels?.HandleHudClick(in input, context.WindowWidth, context.WindowHeight) != true &&
             _playerTrade?.HandleHudClick(in input, context.WindowWidth, context.WindowHeight) != true)) &&
             !this.HandleTreasureClick(in input, context.WindowWidth, context.WindowHeight))
         {
@@ -579,6 +584,7 @@ public sealed class WorldGameplayScene : GameScene
         _worldRenderer.PixelArtMode = _hudRenderer.Settings.PixelArtMode; // cosmetic only (ADR-051)
         _worldRenderer.PixelScaleChoice = _hudRenderer.Settings.PixelScaleChoice;
         _worldRenderer.DuelRing = _hudState.Duel is { Phase: DuelPhase.Countdown or DuelPhase.Fighting } ring ? (ring.Center, ring.Radius) : null;
+        _worldRenderer.WarFlags = _hudState.GuildWar is { OnField: true } war ? (war.Arena, war.CentreFlag, war.NorthFlag, war.SouthFlag) : null;
         _worldRenderer.Render(
             _session,
             _cameraRig,
@@ -628,7 +634,7 @@ public sealed class WorldGameplayScene : GameScene
             bool interactionsWaiting =
                 _trade?.IsCaptureWaiting(_frameCount) == true || _repair?.IsCaptureWaiting(_frameCount) == true ||
                 _furnace?.IsCaptureWaiting(_frameCount) == true || _playerTrade?.IsCaptureWaiting(_frameCount) == true ||
-                _duels?.IsCaptureWaiting(_frameCount) == true;
+                _duels?.IsCaptureWaiting(_frameCount) == true || _guildWars?.IsCaptureWaiting(_frameCount) == true;
             _worldCapture.AfterFrame(
                 context,
                 _frameCount,
@@ -860,7 +866,7 @@ public sealed class WorldGameplayScene : GameScene
             _hudRenderer.HandleChatTypingKeys(_session.Chat, input.ChatUpPressed, input.ChatDownPressed, input.ChatTabPressed, input.ShiftHeld);
             if (input.ConfirmPressed)
             {
-                _hudRenderer.SubmitChat(_session.Chat, _session.LocalPlayerDiamonds, _hudState.IsSingleplayer ? null : _session.Social, _hudState.IsSingleplayer || _duels is null ? null : _duels.InviteByName);
+                _hudRenderer.SubmitChat(_session.Chat, _session.LocalPlayerDiamonds, _hudState.IsSingleplayer ? null : _session.Social, _hudState.IsSingleplayer || _duels is null ? null : _duels.InviteByName, _hudState.IsSingleplayer || _guildWars is null ? null : _guildWars.Challenge);
             }
             else if (input.BackspacePressed)
             {

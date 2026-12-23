@@ -177,4 +177,7 @@ internal enum WorldCommandKind : byte
 
     /// <summary>Collect a claim.</summary>
     AuctionClaim = 84,
+
+    /// <summary>A guild war request (ADR-097); runs on the war's own queue.</summary>
+    GuildWarCommand = 85,
 }

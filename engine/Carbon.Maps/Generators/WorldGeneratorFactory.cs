@@ -23,6 +23,9 @@ public static class WorldGeneratorFactory
     /// <summary>Generator kind identifier for the challenge tower arenas (ADR-095).</summary>
     public const string TowerKind = "tower";
 
+    /// <summary>Generator kind identifier for the guild war battlefield (ADR-097).</summary>
+    public const string WarfieldKind = "warfield";
+
     /// <summary>Creates an <see cref="IWorldGenerator"/> matching <paramref name="generatorKind"/>.</summary>
     /// <param name="generatorKind">Configured zone generator kind.</param>
     /// <param name="seed">Deterministic world seed.</param>
@@ -54,6 +57,11 @@ public static class WorldGeneratorFactory
         if (string.Equals(generatorKind, TowerKind, StringComparison.OrdinalIgnoreCase))
         {
             return new TowerGenerator(seed, frequency, tileSize, structures);
+        }
+
+        if (string.Equals(generatorKind, WarfieldKind, StringComparison.OrdinalIgnoreCase))
+        {
+            return new WarfieldGenerator(seed, frequency, tileSize, structures);
         }
 
         return new ProceduralWorldGenerator(new WorldGenerationConfig(seed, frequency, tileSize), structures: structures);

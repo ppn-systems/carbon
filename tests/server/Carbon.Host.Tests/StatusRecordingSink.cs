@@ -20,6 +20,11 @@ internal sealed class StatusRecordingSink : IWorldOutboundSink
     {
     }
 
+    public List<(ulong ConnectionId, GuildWarStatusSnapshot Status)> GuildWarStatuses { get; } = [];
+
+    public void SendGuildWarStatus(ulong connectionId, in GuildWarStatusSnapshot status) =>
+        this.GuildWarStatuses.Add((connectionId, status));
+
     public void SendEntityDespawn(ulong connectionId, ulong networkId)
     {
     }

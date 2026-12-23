@@ -249,7 +249,7 @@ internal sealed class DuelService : IWorldDuelService
     /// <summary>Calls off the duel of <paramref name="state"/>, if it is in countdown or fight, restoring both first.</summary>
     public void CancelLocked(PlayerState state)
     {
-        if (state.Duel is { } fighter)
+        if (state.Bout is DuelFighter fighter)
         {
             this.FinishLocked(fighter.Duel, -1, DuelResult.Cancelled);
         }
@@ -267,7 +267,7 @@ internal sealed class DuelService : IWorldDuelService
     /// <summary><paramref name="state"/> was brought to 0 HP or finished off: a fight is lost, a countdown is called off.</summary>
     public void DefeatLocked(PlayerState state)
     {
-        if (state.Duel is { } fighter)
+        if (state.Bout is DuelFighter fighter)
         {
             ActiveDuel duel = fighter.Duel;
             bool fighting = duel.Phase == DuelPhase.Fighting;
@@ -370,7 +370,9 @@ internal sealed class DuelService : IWorldDuelService
             return DuelResult.InCombat;
         }
 
-        if (_isTrading(a.Session.ConnectionId) || _isTrading(b.Session.ConnectionId))
+        // ADR-097: a player in a guild war takes no duel.
+        if (a.Bout is not null and not DuelFighter || b.Bout is not null and not DuelFighter ||
+            _isTrading(a.Session.ConnectionId) || _isTrading(b.Session.ConnectionId))
         {
             return DuelResult.Busy;
         }
@@ -394,14 +396,14 @@ internal sealed class DuelService : IWorldDuelService
             _simulation.Entities.GetHealth(state.Entity).Current,
             _statusEffects.TryGetBuffer(state.Entity, out StatusEffectBuffer buffer) ? buffer.ActiveEffects : default);
         duel.Fighters[side] = fighter;
-        state.Duel = fighter;
+        state.Bout = fighter;
         _onStarted(state);
     }
 
     private void Restore(DuelFighter fighter)
     {
         PlayerState state = fighter.State;
-        state.Duel = null;
+        state.Bout = null;
         if (!_simulation.Entities.IsAlive(state.Entity))
         {
             return;

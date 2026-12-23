@@ -68,6 +68,8 @@ public sealed class ServerTextNeutralityTests
         "GuildDirectorySync.AppliedGuildTags",
         "GuildApplicationsSync.ApplicantNames",
         "GuildVaultLog.Names",
+        "GuildWarStatus.OpponentName",
+        "GuildWarStatus.OpponentTag",
 
         // Auction sellers (ADR-086 D8): character names players chose.
         "AuctionPage.SellerNames",

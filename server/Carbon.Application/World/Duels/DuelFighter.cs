@@ -1,8 +1,12 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using Carbon.Abstractions.Persistence;
+using Carbon.Application.World.Bouts;
 using Carbon.Application.World.Players;
+using Carbon.Application.World.StatusEffects;
 using Carbon.Combat.Statuses;
+using Carbon.Contracts.Entities;
 
 namespace Carbon.Application.World.Duels;
 
@@ -10,18 +14,39 @@ namespace Carbon.Application.World.Duels;
 /// One side of a duel from the moment it is accepted: the opponent, and the values the player held before the countdown,
 /// which the duel puts back and which are the only ones ever saved while it runs (ADR-084 D5).
 /// </summary>
-internal sealed class DuelFighter(ActiveDuel duel, PlayerState state, PlayerState opponent)
+internal sealed class DuelFighter(ActiveDuel duel, PlayerState state, PlayerState opponent) : BoutFighter(state)
 {
     private ActiveStatusEffect[] _effects = [];
 
     /// <summary>Gets the duel.</summary>
     public ActiveDuel Duel { get; } = duel;
 
-    /// <summary>Gets the fighter.</summary>
-    public PlayerState State { get; } = state;
-
     /// <summary>Gets the other fighter.</summary>
     public PlayerState Opponent { get; } = opponent;
+
+    /// <inheritdoc/>
+    public override bool IsFighting => this.Duel.Phase == DuelPhase.Fighting;
+
+    /// <inheritdoc/>
+    public override bool IsImmobile => false;
+
+    /// <inheritdoc/>
+    public override uint BoutId => this.Duel.Id;
+
+    /// <inheritdoc/>
+    public override int OpponentCount => 1;
+
+    /// <inheritdoc/>
+    public override PlayerState OpponentAt(int index) => this.Opponent;
+
+    /// <inheritdoc/>
+    public override CharacterRecord ApplyHeld(CharacterRecord record, StatusEffectService statusEffects) => record with
+    {
+        CurrentHealth = this.Health,
+        CurrentMana = this.Mana,
+        CurrentStamina = this.Stamina,
+        StatusEffects = statusEffects.Serialize(this.Effects),
+    };
 
     /// <summary>Gets the health before the countdown.</summary>
     public float Health { get; private set; }

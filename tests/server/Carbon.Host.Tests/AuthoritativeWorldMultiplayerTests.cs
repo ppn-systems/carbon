@@ -2158,6 +2158,10 @@ public sealed class AuthoritativeWorldMultiplayerTests
         public void SendEntitySpawn(ulong connectionId, in EntitySpawnSnapshot spawn) =>
             this.Spawns.Add((connectionId, spawn));
 
+        public void SendGuildWarStatus(ulong connectionId, in Carbon.Abstractions.World.Snapshots.GuildWarStatusSnapshot status)
+        {
+        }
+
         public void SendEntityDespawn(ulong connectionId, ulong networkId)
         {
             this.Despawns.Add((connectionId, networkId));

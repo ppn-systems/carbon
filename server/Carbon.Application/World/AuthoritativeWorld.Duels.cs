@@ -4,6 +4,7 @@ using System;
 using System.Numerics;
 using Carbon.Abstractions.Chat;
 using Carbon.Abstractions.World;
+using Carbon.Application.World.Bouts;
 using Carbon.Application.World.Duels;
 using Carbon.Application.World.Players;
 using Carbon.Combat.Statuses;
@@ -24,7 +25,7 @@ public sealed partial class AuthoritativeWorld
     internal DuelService DuelRules => _duels;
 
     /// <inheritdoc/>
-    public bool IsDueling(ulong connectionId) => _players.TryGetByConnection(connectionId, out PlayerState? state) && state.Duel is not null;
+    public bool IsDueling(ulong connectionId) => _players.TryGetByConnection(connectionId, out PlayerState? state) && state.Bout is not null;
 
     /// <summary>
     /// A fighter's melee swing, skill or projectile reaching the opponent: the rules of a hit on a monster for the
@@ -34,6 +35,7 @@ public sealed partial class AuthoritativeWorld
     /// <returns><see langword="true"/> when damage was dealt.</returns>
     private bool StrikeOpponentLocked(
         PlayerState attacker,
+        PlayerState defender,
         Vector2 attackerPos,
         Vector2 aimDir,
         float damage,
@@ -42,12 +44,11 @@ public sealed partial class AuthoritativeWorld
         bool weaponStrike,
         DamageKind kind)
     {
-        if (attacker.Duel is not { } fighter || fighter.Duel.Phase != Carbon.Contracts.Entities.DuelPhase.Fighting)
+        if (attacker.Bout is not { IsFighting: true } || defender.Bout is not { IsFighting: true })
         {
             return false;
         }
 
-        PlayerState defender = fighter.Opponent;
         Entity target = defender.Entity;
         if (!_simulation.Entities.HasTransform(target))
         {
@@ -106,21 +107,21 @@ public sealed partial class AuthoritativeWorld
         this.QueueCombatHitLocked(targetPos, attackerId, targetId, dealt, remaining, isCritical, false);
         if (finishing)
         {
-            _duels.DefeatLocked(defender);
+            this.DefeatFighterLocked(defender, byEnemy: true);
         }
 
         return true;
     }
 
     /// <summary>ADR-084 D4 and D6 for a damage pulse on a fighter, already applied by the status system.</summary>
-    private void SettleDuelPulseLocked(PlayerState state, DuelFighter fighter, in StatusPulseEvent pulse)
+    private void SettleBoutPulseLocked(PlayerState state, BoutFighter fighter, in StatusPulseEvent pulse)
     {
         HealthComponent hp = _simulation.Entities.GetHealth(state.Entity);
 
         // A pulse the opponent's strike caused does the same share as the strike. Scale the pulse itself, not what it
         // removed: that is capped at the health left, so sharing it out would never finish a fighter.
         float applied = pulse.Applied;
-        if (pulse.IsDamage && applied > 0f && pulse.Caster == fighter.Opponent.Entity)
+        if (pulse.IsDamage && applied > 0f && fighter.IsOpponent(pulse.Caster))
         {
             float before = hp.Current + applied;
             float nominal = pulse.IsPercentMaxHealth ? pulse.TotalMagnitude * hp.Max : pulse.TotalMagnitude;
@@ -144,9 +145,27 @@ public sealed partial class AuthoritativeWorld
             (ushort)pulse.EffectId,
             pulse.Level);
 
-        if (hp.Current <= 0f)
+        // A guild war fighter who already stands down takes no further harm.
+        if (hp.Current < 1f && !fighter.IsFighting && fighter is not DuelFighter)
+        {
+            _simulation.Entities.SetHealth(state.Entity, new HealthComponent(1f, hp.Max));
+        }
+        else if (hp.Current <= 0f)
+        {
+            this.DefeatFighterLocked(state, byEnemy: fighter.IsOpponent(pulse.Caster));
+        }
+    }
+
+    /// <summary>A fighter was brought down: a duel is lost, a guild war fighter goes down for a while.</summary>
+    private void DefeatFighterLocked(PlayerState state, bool byEnemy)
+    {
+        if (state.Bout is DuelFighter)
         {
             _duels.DefeatLocked(state);
+        }
+        else
+        {
+            _war?.DownLocked(state, byEnemy);
         }
     }
 

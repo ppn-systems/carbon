@@ -20,6 +20,7 @@ internal static class HudComposition
         HudElement.TradeInvite,
         HudElement.DuelNotice,
         HudElement.TreasureTracker,
+        HudElement.GuildWar,
         HudElement.BountyTracker,
         HudElement.Hotbar,
         HudElement.BuildPalette,

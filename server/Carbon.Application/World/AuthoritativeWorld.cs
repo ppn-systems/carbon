@@ -492,7 +492,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             (pos, drop) => this.SpawnGroundLootLocked(pos, in drop),
             _logger,
             defaultBounties);
-        if (this.WorldKind == WorldKind.TownHub)
+        if (this.WorldKind == WorldKind.TownHub && !this.IsWarWorld)
         {
             _settlements.SpawnSkyhavenHub();
         }
@@ -1029,6 +1029,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             BiomeKind spawnBiome = _chunkWorld.GetTileAtWorld(spawnTileX, spawnTileY).Biome;
 
             _players.Add(playerState);
+            this.AttachWarFighterLocked(playerState);
             _replication.Track(connectionId);
             _worldBounties.OnPlayerEntered(
                 character.Id,
@@ -1181,7 +1182,8 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             return OpStatus.Invalid;
         }
 
-        if (this.IsSafeZoneWorld)
+        // The battlefield is closed to building and harvesting like a town, and open to the war's own blows (ADR-097).
+        if (this.IsSafeZoneWorld && !this.IsWarWorld)
         {
             return OpStatus.Forbidden;
         }
@@ -1497,6 +1499,8 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         }
 
         _persistence.SnapshotOnLeave(state);
+        // After the snapshot: it must hold the values from before the war (ADR-097).
+        _war?.RemoveLocked(state);
         this.LeaveTreasureLocked(state.SourceCharacter.Id);
         _worldBounties.OnPlayerRemovedLocked(state.SourceCharacter.Id);
         _codex.OnPlayerRemovedLocked(state);
@@ -1693,7 +1697,10 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
     }
 
     /// <inheritdoc/>
-    public bool IsBagFrozen(ulong connectionId) => _playerTrade.IsBagFrozen(connectionId);
+    public bool IsBagFrozen(ulong connectionId) =>
+        _playerTrade.IsBagFrozen(connectionId) ||
+        // ADR-097 D5: nothing is used up or changed in a guild war.
+        (_players.TryGetByConnection(connectionId, out PlayerState? fighter) && fighter.Bout is War.WarFighter);
 
     /// <summary>
     /// Gets whether nothing may move between this character and a place saved apart from it (another character, a chest, a
@@ -1702,7 +1709,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
     /// </summary>
     public bool IsBagLocked(ulong connectionId) =>
         _playerTrade.IsBagFrozen(connectionId) ||
-        (_players.TryGetByConnection(connectionId, out PlayerState? state) && (state.Duel is not null || _persistence.IsHeld(state.SourceCharacter.Id)));
+        (_players.TryGetByConnection(connectionId, out PlayerState? state) && (state.Bout is not null || _persistence.IsHeld(state.SourceCharacter.Id)));
 
     private void EnqueueEquipmentBroadcastLocked(PlayerState state, Vector2 worldPos)
     {

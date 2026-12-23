@@ -185,9 +185,9 @@ public sealed partial class AuthoritativeWorld
                 _simulation.Entities.HasTransform(state.Entity))
             {
                 // ADR-084 D4: in a duel nobody dies; the fighter loses it. A duel that just restored them leaves them alive.
-                if (state.Duel is not null)
+                if (state.Bout is not null)
                 {
-                    _duels.DefeatLocked(state);
+                    this.DefeatFighterLocked(state, byEnemy: false);
                     continue;
                 }
 

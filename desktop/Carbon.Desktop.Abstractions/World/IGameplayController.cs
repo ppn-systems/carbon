@@ -10,6 +10,7 @@ using Carbon.Desktop.Abstractions.Chat;
 using Carbon.Desktop.Abstractions.Social;
 using Carbon.Desktop.Abstractions.World.Bounties;
 using Carbon.Desktop.Abstractions.World.Duels;
+using Carbon.Desktop.Abstractions.World.GuildWars;
 using Carbon.Desktop.Abstractions.World.Interaction;
 using Carbon.Desktop.Abstractions.World.PlayerTrade;
 using Carbon.Desktop.Abstractions.World.Repair;
@@ -63,6 +64,9 @@ public interface IGameplayController
 
     /// <summary>Gets consensual duels (ADR-084).</summary>
     IDuelSession Duels { get; }
+
+    /// <summary>Gets the scheduled guild wars (ADR-097).</summary>
+    IGuildWarSession GuildWars { get; }
 
     /// <summary>Gets chat (ADR-058).</summary>
     IChatSession Chat { get; }

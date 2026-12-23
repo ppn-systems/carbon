@@ -95,6 +95,13 @@ public sealed partial class AuthoritativeWorld
             return;
         }
 
+        // ADR-097 D5: nobody dies on the guild war battlefield.
+        if (victim.Bout is War.WarFighter)
+        {
+            _war!.DownLocked(victim, byEnemy: false);
+            return;
+        }
+
         // ADR-084: a death that is not the duel's (an admin command) calls the duel off and restores first.
         _duels.CancelLocked(victim);
         if (this.IsTowerWorld)

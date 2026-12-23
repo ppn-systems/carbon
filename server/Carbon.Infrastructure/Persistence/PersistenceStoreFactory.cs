@@ -50,7 +50,8 @@ public static class PersistenceStoreFactory
                     new PostgresTreasureHuntStore(postgresSource),
                     new CachedGuildVaultStore(new PostgresGuildVaultStore(postgresSource), characters),
                     new PostgresTowerStore(postgresSource),
-                    new CachedAuctionStore(new PostgresAuctionStore(postgresSource), characters));
+                    new CachedAuctionStore(new PostgresAuctionStore(postgresSource), characters),
+                    new PostgresGuildWarStore(postgresSource));
             }
 
             if (provider == DatabaseProvider.Sqlite)
@@ -76,7 +77,8 @@ public static class PersistenceStoreFactory
                     new SqliteTreasureHuntStore(sqliteFactory),
                     new CachedGuildVaultStore(new SqliteGuildVaultStore(sqliteFactory), characters),
                     new SqliteTowerStore(sqliteFactory),
-                    new CachedAuctionStore(new SqliteAuctionStore(sqliteFactory), characters));
+                    new CachedAuctionStore(new SqliteAuctionStore(sqliteFactory), characters),
+                    new SqliteGuildWarStore(sqliteFactory));
             }
 
             throw new ArgumentOutOfRangeException(nameof(provider), provider, "Unsupported database provider.");

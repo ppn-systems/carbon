@@ -214,7 +214,7 @@ public sealed class WeatherWorldTests
 
         f.Step(8 * TickRate);
 
-        f.Hero.Duel.Should().NotBeNull("the duel is still running");
+        f.Hero.Bout.Should().NotBeNull("the duel is still running");
         f.Sink.LightningWarnings.Should().BeEmpty();
         f.Health.Should().Be(full);
         f.HealthOf(92UL).Should().Be(opponent);
@@ -538,7 +538,7 @@ public sealed class WeatherWorldTests
             this.EnterFar(92UL, new Vector2(2f * 32f, 0f));
             this.World.DuelRules.ApplyLocked(Conn, DuelAction.Invite, this.NetworkId(92UL)).Should().Be(DuelResult.None);
             this.World.DuelRules.ApplyLocked(92UL, DuelAction.Accept, this.NetworkId(Conn)).Should().Be(DuelResult.None);
-            this.Hero.Duel.Should().NotBeNull();
+            this.Hero.Bout.Should().NotBeNull();
         }
 
         public float HealthOf(ulong connection)

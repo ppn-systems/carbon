@@ -22,6 +22,9 @@ internal sealed class Guild(Guid id, string name, string tag, DateTimeOffset cre
 
     public List<GuildMemberRecord> Members { get; } = [];
 
+    /// <summary>Renown from guild wars (ADR-097).</summary>
+    public int Renown { get; set; }
+
     public int IndexOf(Guid characterId)
     {
         for (int i = 0; i < this.Members.Count; i++)
@@ -54,5 +57,5 @@ internal sealed class Guild(Guid id, string name, string tag, DateTimeOffset cre
         return i < 0 ? GuildRank.None : this.Members[i].Rank;
     }
 
-    public GuildRecord ToRecord() => new(this.Id, this.Name, this.Tag, this.CreatedUtc, [.. this.Members], this.Notice);
+    public GuildRecord ToRecord() => new(this.Id, this.Name, this.Tag, this.CreatedUtc, [.. this.Members], this.Notice, this.Renown);
 }

@@ -729,7 +729,7 @@ public sealed class PlayerActionServiceTests
 
         public void BroadcastEquipment(PlayerState state) => this.EquipmentBroadcasts++;
 
-        public bool StrikeOpponent(PlayerState state, Vector2 origin, Vector2 aimDir, float damage, bool isCritical, float knockbackSpeed, bool weaponStrike, DamageKind kind) => false;
+        public bool StrikeOpponent(PlayerState state, PlayerState opponent, Vector2 origin, Vector2 aimDir, float damage, bool isCritical, float knockbackSpeed, bool weaponStrike, DamageKind kind) => false;
 
         public void ApplySkillSelfStatus(PlayerState state, SkillDefinition skill, in SkillSpec spec)
         {

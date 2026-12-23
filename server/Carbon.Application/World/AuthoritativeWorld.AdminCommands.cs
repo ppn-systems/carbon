@@ -271,7 +271,16 @@ public sealed partial class AuthoritativeWorld
         public void QueueCombatHitLocked(Vector2 pos, ulong attackerNetId, ulong victimNetId, float damage, float remainingHp, bool isCrit, bool isKill) =>
             world.QueueCombatHitLocked(pos, attackerNetId, victimNetId, damage, remainingHp, isCrit, isKill);
 
-        public void CancelDuelLocked(PlayerState state) => world._duels.CancelLocked(state);
+        public void CancelDuelLocked(PlayerState state)
+        {
+            world._duels.CancelLocked(state);
+
+            // ADR-097: an admin act on a fighter sends them home first.
+            if (state.Bout is War.WarFighter fighter)
+            {
+                world._war!.LeaveLocked(fighter);
+            }
+        }
 
         public void KillPlayerLocked(PlayerState victim, ulong killerNetId, Vector2 pos, DeathCause cause) =>
             world.KillPlayerLocked(victim, killerNetId, pos, cause);

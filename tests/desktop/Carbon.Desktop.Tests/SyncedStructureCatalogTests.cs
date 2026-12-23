@@ -71,6 +71,24 @@ public sealed class SyncedStructureCatalogTests : IDisposable
     }
 
     [Fact]
+    public async Task CreateZoneGenerator_Warfield_BuildsTheBattlefieldNotTheOverworld()
+    {
+        MultiplayerSession session = this.NewSession();
+        await using (session.ConfigureAwait(true))
+        {
+            session.ApplyConfigCatalog(Catalog(1, ShippedJson()));
+
+            IWorldGenerator generator = session.CreateZoneGenerator(
+                WorldGeneratorFactory.WarfieldKind,
+                1337UL,
+                ProceduralWorldGenerator.DefaultFrequency,
+                WorldGenerationConfig.DefaultTileSize);
+
+            generator.Should().BeOfType<WarfieldGenerator>("its frequency and tile size are the overworld's");
+        }
+    }
+
+    [Fact]
     public async Task TryCreateWorldGenerator_SameSeedAndCatalog_HandsTheBackdropsGeneratorToTheWorld()
     {
         // ADR-045 D7: one generator per world, so entering the world reuses the regions the backdrop built.

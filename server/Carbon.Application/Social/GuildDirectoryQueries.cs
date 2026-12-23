@@ -91,6 +91,7 @@ internal sealed class GuildDirectoryQueries(SocialState state)
         ulong[] avgPowers = new ulong[take];
         long[] createdUnix = new long[take];
         string[] notices = new string[take];
+        uint[] renowns = new uint[take];
 
         for (int i = 0; i < take; i++)
         {
@@ -106,6 +107,7 @@ internal sealed class GuildDirectoryQueries(SocialState state)
             avgPowers[i] = e.AveragePower;
             createdUnix[i] = e.Guild.CreatedUtc.ToUnixTimeSeconds();
             notices[i] = e.Guild.Notice;
+            renowns[i] = (uint)Math.Max(0, e.Guild.Renown);
         }
 
         string[] appliedTags = this.CollectAppliedTagsLocked(requester.CharacterId);
@@ -125,7 +127,8 @@ internal sealed class GuildDirectoryQueries(SocialState state)
             avgPowers,
             createdUnix,
             notices,
-            appliedTags);
+            appliedTags,
+            renowns);
     }
 
     private string[] CollectAppliedTagsLocked(Guid characterId)

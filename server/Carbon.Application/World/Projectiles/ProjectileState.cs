@@ -20,5 +20,5 @@ internal readonly record struct ProjectileState(
     float ProcChance = 0f,
     byte ProcLevel = 1,
     bool IsWeaponShot = false,
-    uint DuelId = 0U,
+    uint BoutId = 0U,
     Carbon.Progression.Characters.DamageKind DamageKind = Carbon.Progression.Characters.DamageKind.Physical);

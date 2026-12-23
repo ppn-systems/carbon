@@ -250,6 +250,7 @@ public sealed class SocialSession(Func<TcpSession?> tcp) : ISocialSession
         ulong[] avgPowers = pkt.AveragePowers ?? [];
         long[] created = pkt.CreatedUnixSeconds ?? [];
         string[] notices = pkt.Notices ?? [];
+        uint[] renowns = pkt.Renowns ?? [];
         string[] appliedRaw = pkt.AppliedGuildTags ?? [];
 
         GuildDirectoryEntry[] entries = new GuildDirectoryEntry[names.Length];
@@ -266,7 +267,8 @@ public sealed class SocialSession(Func<TcpSession?> tcp) : ISocialSession
                 i < totalPowers.Length ? totalPowers[i] : 0UL,
                 i < avgPowers.Length ? avgPowers[i] : 0UL,
                 i < created.Length ? created[i] : 0L,
-                i < notices.Length ? notices[i] ?? string.Empty : string.Empty);
+                i < notices.Length ? notices[i] ?? string.Empty : string.Empty,
+                i < renowns.Length ? renowns[i] : 0U);
         }
 
         string[] applied = new string[appliedRaw.Length];

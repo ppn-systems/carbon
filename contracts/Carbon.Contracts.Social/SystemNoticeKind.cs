@@ -173,6 +173,12 @@ public enum SystemNoticeKind : byte
     /// <summary>The wandering trader leaves a village near the player in five minutes (ADR-089). Args: village tile X, tile Y.</summary>
     WanderingTraderLeaving = 54,
 
+    /// <summary>Another guild challenges the receiver's guild to a war; answer with Accept/Decline. Args: guild name.</summary>
+    GuildWarChallenge = 71,
+
+    /// <summary>A guild war was accepted; Accept signs the receiver up. Args: the other guild's name.</summary>
+    GuildWarSignUp = 72,
+
     /// <summary>A rough gem was cut into a gem (ADR-099). Args: the gem item id.</summary>
     GemCut = 76,
 }

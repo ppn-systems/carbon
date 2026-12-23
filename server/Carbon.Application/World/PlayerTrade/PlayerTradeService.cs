@@ -698,7 +698,7 @@ internal sealed class PlayerTradeService : IWorldPlayerTradeService
     private PlayerTradeResult CheckPair(PlayerState a, PlayerState b, ulong now)
     {
         // A held character (ADR-085) is not saved with its partner, which ADR-059 D4 needs.
-        if (a.IsDead || b.IsDead || a.Duel is not null || b.Duel is not null || _isHeld(a) || _isHeld(b) || !_simulation.Entities.HasTransform(a.Entity) || !_simulation.Entities.HasTransform(b.Entity))
+        if (a.IsDead || b.IsDead || a.Bout is not null || b.Bout is not null || _isHeld(a) || _isHeld(b) || !_simulation.Entities.HasTransform(a.Entity) || !_simulation.Entities.HasTransform(b.Entity))
         {
             return PlayerTradeResult.Busy;
         }

@@ -33,7 +33,7 @@ public abstract class SqlSocialStore : ISocialStore
 
     private const string FriendDeleteSql = "DELETE FROM friends WHERE (character_id = @a AND friend_id = @b) OR (character_id = @b AND friend_id = @a);";
 
-    private const string GuildsLoadSql = "SELECT guild_id, name, tag, created_at_utc, notice FROM guilds;";
+    private const string GuildsLoadSql = "SELECT guild_id, name, tag, created_at_utc, notice, renown FROM guilds;";
 
     private const string MembersLoadSql = """
         SELECT m.guild_id, m.character_id, m.character_name, m.rank, c.power, c.class_id, c.last_online_utc, m.joined_at_utc
@@ -157,7 +157,7 @@ public abstract class SqlSocialStore : ISocialStore
             Guid id = ReadId(guildReader, 0);
             DateTimeOffset created = DateTimeOffset.FromUnixTimeMilliseconds(guildReader.GetInt64(3));
             string notice = await guildReader.IsDBNullAsync(4, ct).ConfigureAwait(false) ? string.Empty : guildReader.GetString(4);
-            guilds.Add(new GuildRecord(id, guildReader.GetString(1), guildReader.GetString(2), created, members.TryGetValue(id, out List<GuildMemberRecord>? list) ? list : [], notice));
+            guilds.Add(new GuildRecord(id, guildReader.GetString(1), guildReader.GetString(2), created, members.TryGetValue(id, out List<GuildMemberRecord>? list) ? list : [], notice, Convert.ToInt32(guildReader.GetValue(5), System.Globalization.CultureInfo.InvariantCulture)));
         }
 
         return guilds;
