@@ -16,4 +16,5 @@ namespace Carbon.Creatures.Serialization;
     UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow)]
 [JsonSerializable(typeof(MonsterCatalogDocument))]
 [JsonSerializable(typeof(SpawningConfig))]
+[JsonSerializable(typeof(Carbon.Creatures.Pets.PetDocument))]
 internal sealed partial class CreaturesJsonContext : JsonSerializerContext;

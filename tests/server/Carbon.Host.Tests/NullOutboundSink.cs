@@ -83,6 +83,10 @@ internal sealed class NullOutboundSink : IWorldOutboundSink
     {
     }
 
+    public void SendFarmPlot(ReadOnlySpan<ulong> recipientConnectionIds, Carbon.Abstractions.World.Snapshots.FarmPlotSnapshot plot)
+    {
+    }
+
     public void SendQuestStatus(ulong connectionId, CharacterQuest quest)
     {
     }
@@ -124,6 +128,10 @@ internal sealed class NullOutboundSink : IWorldOutboundSink
     }
 
     public void SendPlayerTradeInvite(ulong connectionId, in PlayerTradeInviteSnapshot invite)
+    {
+    }
+
+    public void SendPetStatus(ulong connectionId, in Carbon.Abstractions.World.Snapshots.PetStatusSnapshot status)
     {
     }
 

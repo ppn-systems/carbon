@@ -102,7 +102,8 @@ internal sealed class CharacterCreator
             Flags: CharacterTraits.StarterLoadoutGranted,
             UnlockedSkills: CharacterSkillMask.None,
             ProgressionBlob: [],
-            Gold: kit.StartingGold);
+            Gold: kit.StartingGold,
+            Pets: kit.StartingPets);
 
         bool inserted = await _characters.TryCreateAsync(created, ct).ConfigureAwait(false);
         return inserted

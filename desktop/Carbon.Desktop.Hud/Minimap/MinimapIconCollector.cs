@@ -164,7 +164,7 @@ internal static class MinimapIconCollector
         for (int i = 0; i < remotes.Count && count < destination.Length; i++)
         {
             RemoteEntityView r = remotes[i];
-            if (r.Kind is EntityKind.LootDrop or EntityKind.Projectile)
+            if (r.Kind is EntityKind.LootDrop or EntityKind.Projectile or EntityKind.Pet)
             {
                 continue;
             }
@@ -205,6 +205,7 @@ internal static class MinimapIconCollector
                 };
             case EntityKind.Projectile:
             case EntityKind.LootDrop:
+            case EntityKind.Pet:
             default:
                 return MinimapIconKind.Monster;
         }

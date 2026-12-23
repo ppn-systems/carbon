@@ -57,6 +57,7 @@ internal sealed class CaptureSubject(string subject)
         int framed = _subject switch
         {
             "monster" => CountMonstersOnScreen(world, worldToScreen, width, height),
+            "petfight" => CountPetFightsOnScreen(world, worldToScreen, width, height),
             "swim" => water.SwimState == SwimState.Swimming ? 1 : 0,
             "dive" => water.SwimState == SwimState.Diving ? 1 : 0,
             _ => -1,
@@ -75,7 +76,7 @@ internal sealed class CaptureSubject(string subject)
             {
                 > 0 => $"[Subject] {_subject} framed ({framed}) at frame {frame}",
                 0 => $"[Subject] MISSING {_subject} after {frame} frames (player {water.SwimState})",
-                _ => $"[Subject] unknown subject '{_subject}' (use monster, swim or dive)",
+                _ => $"[Subject] unknown subject '{_subject}' (use monster, petfight, swim or dive)",
             });
             return false;
         }
@@ -95,7 +96,7 @@ internal sealed class CaptureSubject(string subject)
     public Vector2 Steer(Vector2 move, IReadOnlyList<RemoteEntityView> world, Vector2 player)
     {
         ArgumentNullException.ThrowIfNull(world);
-        if (_reported || _subject != "monster")
+        if (_reported || _subject is not ("monster" or "petfight"))
         {
             return move;
         }
@@ -139,5 +140,33 @@ internal sealed class CaptureSubject(string subject)
         }
 
         return count;
+    }
+
+    // A pet standing at a wounded monster: the shot of a fight with a pet (ADR-104).
+    private static int CountPetFightsOnScreen(IReadOnlyList<RemoteEntityView> world, Func<Vector2, Vector2> worldToScreen, int width, int height)
+    {
+        int fights = 0;
+        for (int p = 0; p < world.Count; p++)
+        {
+            if (world[p].Kind != EntityKind.Pet)
+            {
+                continue;
+            }
+
+            for (int m = 0; m < world.Count; m++)
+            {
+                RemoteEntityView monster = world[m];
+                Vector2 screen = worldToScreen(monster.Position);
+                if (monster.Kind == EntityKind.Monster && monster.CurrentHealth < monster.MaxHealth &&
+                    Vector2.DistanceSquared(monster.Position, world[p].Position) < 60f * 60f &&
+                    screen.X > width * SideMargin && screen.X < width * (1f - SideMargin) &&
+                    screen.Y > height * TopMargin && screen.Y < height * (1f - BottomMargin))
+                {
+                    fights++;
+                }
+            }
+        }
+
+        return fights;
     }
 }

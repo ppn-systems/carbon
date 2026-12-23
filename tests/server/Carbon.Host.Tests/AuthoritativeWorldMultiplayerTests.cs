@@ -2115,6 +2115,10 @@ public sealed class AuthoritativeWorldMultiplayerTests
 
         public List<(ulong ConnectionId, DuelStatusSnapshot Status)> DuelStatuses { get; } = [];
 
+        public List<(ulong ConnectionId, Carbon.Abstractions.World.Snapshots.PetStatusSnapshot Status)> PetStatuses { get; } = [];
+
+        public void SendPetStatus(ulong connectionId, in Carbon.Abstractions.World.Snapshots.PetStatusSnapshot status) => this.PetStatuses.Add((connectionId, status));
+
         public void SendDuelStatus(ulong connectionId, in DuelStatusSnapshot status) => this.DuelStatuses.Add((connectionId, status));
 
         public void SendPlayerTradeStatus(ulong connectionId, in PlayerTradeStatusSnapshot status) => this.PlayerTradeStatuses.Add((connectionId, status));
@@ -2270,6 +2274,10 @@ public sealed class AuthoritativeWorldMultiplayerTests
             this.FishingStatuses.Add((connectionId, phase, tileX, tileY, itemId));
 
         public List<(ulong ConnectionId, TreasureEvent Event, byte Tier, int CentreX, int CentreY, ushort Radius)> TreasureStatuses { get; } = [];
+
+        public void SendFarmPlot(ReadOnlySpan<ulong> recipientConnectionIds, Carbon.Abstractions.World.Snapshots.FarmPlotSnapshot plot)
+        {
+        }
 
         public void SendTreasureStatus(ulong connectionId, TreasureEvent treasureEvent, byte tier, int centreX, int centreY, ushort radiusTiles) =>
             this.TreasureStatuses.Add((connectionId, treasureEvent, tier, centreX, centreY, radiusTiles));

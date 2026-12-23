@@ -2467,6 +2467,174 @@
       "file": "items/war_horn.cvg.json"
     },
     {
+      "itemId": 406,
+      "id": "watering_can",
+      "displayName": "Watering Can",
+      "tier": 1,
+      "accentColor": "#38BDF8",
+      "file": "items/watering_can.cvg.json"
+    },
+    {
+      "itemId": 407,
+      "id": "hoe",
+      "displayName": "Hoe",
+      "tier": 1,
+      "accentColor": "#A16207",
+      "file": "items/hoe.cvg.json"
+    },
+    {
+      "itemId": 408,
+      "id": "wheat_seed",
+      "displayName": "Wheat Seed",
+      "tier": 0,
+      "accentColor": "#EAB308",
+      "file": "items/wheat_seed.cvg.json"
+    },
+    {
+      "itemId": 409,
+      "id": "carrot_seed",
+      "displayName": "Carrot Seed",
+      "tier": 0,
+      "accentColor": "#F97316",
+      "file": "items/carrot_seed.cvg.json"
+    },
+    {
+      "itemId": 410,
+      "id": "potato_seed",
+      "displayName": "Potato Seed",
+      "tier": 0,
+      "accentColor": "#D6A15F",
+      "file": "items/potato_seed.cvg.json"
+    },
+    {
+      "itemId": 411,
+      "id": "tomato_seed",
+      "displayName": "Tomato Seed",
+      "tier": 0,
+      "accentColor": "#EF4444",
+      "file": "items/tomato_seed.cvg.json"
+    },
+    {
+      "itemId": 412,
+      "id": "pumpkin_seed",
+      "displayName": "Pumpkin Seed",
+      "tier": 0,
+      "accentColor": "#EA580C",
+      "file": "items/pumpkin_seed.cvg.json"
+    },
+    {
+      "itemId": 413,
+      "id": "moonflower_seed",
+      "displayName": "Moonflower Seed",
+      "tier": 0,
+      "accentColor": "#A5B4FC",
+      "file": "items/moonflower_seed.cvg.json"
+    },
+    {
+      "itemId": 414,
+      "id": "carrot",
+      "displayName": "Carrot",
+      "tier": 0,
+      "accentColor": "#F97316",
+      "file": "items/carrot.cvg.json"
+    },
+    {
+      "itemId": 415,
+      "id": "potato",
+      "displayName": "Potato",
+      "tier": 0,
+      "accentColor": "#D6A15F",
+      "file": "items/potato.cvg.json"
+    },
+    {
+      "itemId": 416,
+      "id": "tomato",
+      "displayName": "Tomato",
+      "tier": 0,
+      "accentColor": "#EF4444",
+      "file": "items/tomato.cvg.json"
+    },
+    {
+      "itemId": 417,
+      "id": "pumpkin",
+      "displayName": "Pumpkin",
+      "tier": 0,
+      "accentColor": "#EA580C",
+      "file": "items/pumpkin.cvg.json"
+    },
+    {
+      "itemId": 418,
+      "id": "moonflower",
+      "displayName": "Moonflower",
+      "tier": 0,
+      "accentColor": "#A5B4FC",
+      "file": "items/moonflower.cvg.json"
+    },
+    {
+      "itemId": 419,
+      "id": "baked_potato",
+      "displayName": "Baked Potato",
+      "tier": 1,
+      "accentColor": "#D97706",
+      "file": "items/baked_potato.cvg.json"
+    },
+    {
+      "itemId": 420,
+      "id": "vegetable_salad",
+      "displayName": "Vegetable Salad",
+      "tier": 1,
+      "accentColor": "#22C55E",
+      "file": "items/vegetable_salad.cvg.json"
+    },
+    {
+      "itemId": 421,
+      "id": "tomato_soup",
+      "displayName": "Tomato Soup",
+      "tier": 1,
+      "accentColor": "#EF4444",
+      "file": "items/tomato_soup.cvg.json"
+    },
+    {
+      "itemId": 422,
+      "id": "pumpkin_soup",
+      "displayName": "Pumpkin Soup",
+      "tier": 1,
+      "accentColor": "#F97316",
+      "file": "items/pumpkin_soup.cvg.json"
+    },
+    {
+      "itemId": 423,
+      "id": "meat_pie",
+      "displayName": "Meat Pie",
+      "tier": 1,
+      "accentColor": "#D97706",
+      "file": "items/meat_pie.cvg.json"
+    },
+    {
+      "itemId": 424,
+      "id": "farmhouse_stew",
+      "displayName": "Farmhouse Stew",
+      "tier": 2,
+      "accentColor": "#C2410C",
+      "file": "items/farmhouse_stew.cvg.json"
+    },
+    {
+      "itemId": 425,
+      "id": "moonflower_elixir",
+      "displayName": "Moonflower Elixir",
+      "tier": 2,
+      "accentColor": "#818CF8",
+      "file": "items/moonflower_elixir.cvg.json"
+    },
+    {
+      "itemId": 426,
+      "id": "taming_bait",
+      "displayName": "Taming Bait",
+      "tier": 1,
+      "accentColor": "#D97706",
+      "file": "items/taming_bait.cvg.json"
+    },
+    {
       "itemId": 460,
       "id": "token_tet",
       "displayName": "Lucky Envelope",
@@ -3243,6 +3411,12 @@
       "id": "guard_post",
       "displayName": "Guard Post",
       "file": "structures/guard_post.cvg.json"
+    },
+    {
+      "structureType": 49,
+      "id": "farm_plot",
+      "displayName": "Farm Plot",
+      "file": "structures/farm_plot.cvg.json"
     },
     {
       "structureType": 50,

@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Application.World.Pets;
 using System.Numerics;
 using Carbon.Contracts.Entities;
 
@@ -36,6 +37,9 @@ internal readonly record struct NpcActorProfile(
     bool IsBattleMonster = false,
     long DepartsAtUnixSeconds = 0L)
 {
+    /// <summary>Gets the record of who fought this monster, kept only for a tameable one (ADR-104).</summary>
+    public TameClaim Tame { get; init; }
+
     /// <summary>Gets the immutable conservation snapshot of remaining monster base experience.</summary>
     internal ExperiencePoolState ExperiencePool => new(this.ExperienceReward, this.GrantedBaseExperience, this.PendingExperienceFraction);
 

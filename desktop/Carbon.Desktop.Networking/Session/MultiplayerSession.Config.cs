@@ -98,6 +98,11 @@ public sealed partial class MultiplayerSession
         _ = _questCatalog.Apply(catalog);
         this.ApplyFestivals(catalog);
         _ = _structures.Apply(catalog);
+        if (_farmingRules.Apply(catalog))
+        {
+            _farmPlots.Rules = _farmingRules.Current;
+        }
+
         if (_waterRules.Apply(catalog) && _world.ChunkWorld is not null)
         {
             _world.ChunkWorld.WaterRules = _waterRules.Current;

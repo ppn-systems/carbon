@@ -894,7 +894,7 @@
       "ingredients": [
         {
           "item": "wheat",
-          "qty": 3
+          "qty": 6
         }
       ],
       "outputs": [
@@ -5436,6 +5436,202 @@
       ]
     },
     {
+      "id": 207,
+      "code": "baked_potato",
+      "station": "stove",
+      "unlockLevel": 1,
+      "skill": "cooking",
+      "skillLevel": 0,
+      "ingredients": [
+        {
+          "item": "potato",
+          "qty": 3
+        }
+      ],
+      "outputs": [
+        {
+          "item": "baked_potato",
+          "qty": 1
+        }
+      ]
+    },
+    {
+      "id": 208,
+      "code": "vegetable_salad",
+      "station": "stove",
+      "unlockLevel": 1,
+      "skill": "cooking",
+      "skillLevel": 0,
+      "ingredients": [
+        {
+          "item": "carrot",
+          "qty": 2
+        },
+        {
+          "item": "tomato",
+          "qty": 1
+        }
+      ],
+      "outputs": [
+        {
+          "item": "vegetable_salad",
+          "qty": 1
+        }
+      ]
+    },
+    {
+      "id": 209,
+      "code": "tomato_soup",
+      "station": "stove",
+      "unlockLevel": 3,
+      "skill": "cooking",
+      "skillLevel": 1,
+      "ingredients": [
+        {
+          "item": "tomato",
+          "qty": 3
+        },
+        {
+          "item": "carrot",
+          "qty": 1
+        }
+      ],
+      "outputs": [
+        {
+          "item": "tomato_soup",
+          "qty": 1
+        }
+      ]
+    },
+    {
+      "id": 210,
+      "code": "pumpkin_soup",
+      "station": "stove",
+      "unlockLevel": 4,
+      "skill": "cooking",
+      "skillLevel": 1,
+      "ingredients": [
+        {
+          "item": "pumpkin",
+          "qty": 2
+        },
+        {
+          "item": "wheat",
+          "qty": 2
+        }
+      ],
+      "outputs": [
+        {
+          "item": "pumpkin_soup",
+          "qty": 1
+        }
+      ]
+    },
+    {
+      "id": 211,
+      "code": "meat_pie",
+      "station": "stove",
+      "unlockLevel": 4,
+      "skill": "cooking",
+      "skillLevel": 1,
+      "ingredients": [
+        {
+          "item": "wheat",
+          "qty": 3
+        },
+        {
+          "item": "potato",
+          "qty": 1
+        },
+        {
+          "item": "raw_meat",
+          "qty": 1
+        }
+      ],
+      "outputs": [
+        {
+          "item": "meat_pie",
+          "qty": 1
+        }
+      ]
+    },
+    {
+      "id": 212,
+      "code": "farmhouse_stew",
+      "station": "stove",
+      "unlockLevel": 6,
+      "skill": "cooking",
+      "skillLevel": 2,
+      "ingredients": [
+        {
+          "item": "pumpkin",
+          "qty": 2
+        },
+        {
+          "item": "potato",
+          "qty": 1
+        },
+        {
+          "item": "carrot",
+          "qty": 1
+        },
+        {
+          "item": "raw_meat",
+          "qty": 1
+        }
+      ],
+      "outputs": [
+        {
+          "item": "farmhouse_stew",
+          "qty": 1
+        }
+      ]
+    },
+    {
+      "id": 213,
+      "code": "moonflower_elixir",
+      "station": "alchemy",
+      "unlockLevel": 6,
+      "skill": "alchemy",
+      "skillLevel": 1,
+      "ingredients": [
+        {
+          "item": "moonflower",
+          "qty": 3
+        }
+      ],
+      "outputs": [
+        {
+          "item": "moonflower_elixir",
+          "qty": 1
+        }
+      ]
+    },
+    {
+      "id": 214,
+      "code": "watering_can",
+      "station": "workbench",
+      "unlockLevel": 1,
+      "skill": "carpentry",
+      "skillLevel": 0,
+      "ingredients": [
+        {
+          "item": "wood_log",
+          "qty": 4
+        },
+        {
+          "item": "copper_ingot",
+          "qty": 1
+        }
+      ],
+      "outputs": [
+        {
+          "item": "watering_can",
+          "qty": 1
+        }
+      ]
+    },
+    {
       "id": 215,
       "code": "grey_wolf",
       "station": "workbench",
@@ -5495,6 +5691,78 @@
       "outputs": [
         {
           "item": "forest_stag",
+          "qty": 1
+        }
+      ]
+    },
+    {
+      "id": 217,
+      "code": "taming_bait",
+      "station": "none",
+      "unlockLevel": 1,
+      "skill": "none",
+      "skillLevel": 0,
+      "ingredients": [
+        {
+          "item": "raw_meat",
+          "qty": 1
+        },
+        {
+          "item": "berries",
+          "qty": 2
+        }
+      ],
+      "outputs": [
+        {
+          "item": "taming_bait",
+          "qty": 1
+        }
+      ]
+    },
+    {
+      "id": 218,
+      "code": "taming_bait_fish",
+      "station": "none",
+      "unlockLevel": 1,
+      "skill": "none",
+      "skillLevel": 0,
+      "ingredients": [
+        {
+          "item": "grilled_fish",
+          "qty": 1
+        },
+        {
+          "item": "berries",
+          "qty": 2
+        }
+      ],
+      "outputs": [
+        {
+          "item": "taming_bait",
+          "qty": 1
+        }
+      ]
+    },
+    {
+      "id": 219,
+      "code": "taming_bait_grain",
+      "station": "none",
+      "unlockLevel": 1,
+      "skill": "none",
+      "skillLevel": 0,
+      "ingredients": [
+        {
+          "item": "wheat",
+          "qty": 3
+        },
+        {
+          "item": "berries",
+          "qty": 2
+        }
+      ],
+      "outputs": [
+        {
+          "item": "taming_bait",
           "qty": 1
         }
       ]

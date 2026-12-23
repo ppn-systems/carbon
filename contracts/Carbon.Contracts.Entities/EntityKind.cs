@@ -22,4 +22,7 @@ public enum EntityKind : byte
 
     /// <summary>Dropped item pickup on the ground.</summary>
     LootDrop = 4,
+
+    /// <summary>A tamed monster following its owner (ADR-104).</summary>
+    Pet = 5,
 }

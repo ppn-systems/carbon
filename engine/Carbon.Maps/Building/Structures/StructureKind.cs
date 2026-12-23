@@ -254,6 +254,9 @@ public enum StructureKind : byte
     /// </summary>
     GuardPost = 48,
 
+    /// <summary>Tilled bed that grows one crop (ADR-103).</summary>
+    FarmPlot = 49,
+
     /// <summary>
     /// Festival decoration: peach blossom branch (ADR-109).
     /// </summary>

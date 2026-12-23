@@ -25,6 +25,7 @@ using Carbon.Desktop.Hud.Codex;
 using Carbon.Desktop.Hud.Crafting;
 using Carbon.Desktop.Hud.Inventory;
 using Carbon.Desktop.Hud.LuckyWheel;
+using Carbon.Desktop.Hud.Pets;
 using Carbon.Desktop.Hud.Minimap.WorldMap;
 using Carbon.Desktop.Hud.Settings;
 using Carbon.Desktop.Hud.Social;
@@ -146,6 +147,7 @@ public sealed partial class HudInput
             HudModalKind.Social => ((int)_state.Social.ActiveTab << 1) | (_state.Social.HasConfirmDialog ? 1 : 0),
             HudModalKind.Forge => _forgeModal.EnchantMode ? 1 : _forgeModal.SocketMode ? 2 : 0,
             HudModalKind.LuckyWheel => _modalDispatch.LuckyWheelModal.IsShowcaseOpen ? 1 : 0,
+            HudModalKind.Pets => _modalDispatch.PetWindow.IsReleaseArmed ? 1 : 0,
             HudModalKind.GuildVault => _state.GuildVaultView.ShowLog ? 1 : 0,
             HudModalKind.Auction => (int)_state.AuctionView.Tab,
             HudModalKind.Mail => (int)_state.MailView.Tab,
@@ -271,6 +273,19 @@ public sealed partial class HudInput
                 break;
             case HudModalKind.Codex:
                 this.CollectCodex(width, height);
+                break;
+            case HudModalKind.Pets:
+                for (int i = 0; i < world.Pets.Slots.Count; i++)
+                {
+                    this.Add(PetWindowLayout.Row(width, height, i));
+                }
+
+                for (int i = 0; i < 3 && world.Pets.Slots.Count > 0; i++)
+                {
+                    this.Add(PetWindowLayout.Button(width, height, i));
+                }
+
+                this.Add(PetWindowLayout.Close(width, height));
                 break;
             case HudModalKind.SkillMaster:
                 {

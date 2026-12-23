@@ -74,6 +74,9 @@ public interface IGameplayController : IQuestActions
     /// <summary>Gets the scheduled guild wars (ADR-097).</summary>
     IGuildWarSession GuildWars { get; }
 
+    /// <summary>Asks to summon, dismiss, feed or release a pet (ADR-104); false when nothing was sent.</summary>
+    bool TrySendPetCommand(PetAction action, byte slot, byte bagSlot) => false;
+
     /// <summary>Gets the party session (ADR-101).</summary>
     IPartySession Parties { get; }
 
@@ -232,4 +235,7 @@ public interface IGameplayController : IQuestActions
     /// </summary>
     System.Threading.Tasks.Task RequestPortalInteractAsync(string targetWorldId, int portalTileX, int portalTileY) =>
         System.Threading.Tasks.Task.CompletedTask;
+
+    /// <summary>Asks the server to plant, water, harvest or clear a farm plot (ADR-103).</summary>
+    bool TryFarm(Carbon.Contracts.Maps.FarmActionKind action, int tileX, int tileY) => false;
 }

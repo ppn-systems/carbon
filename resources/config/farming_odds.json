@@ -1,0 +1,6 @@
+{
+  "version": 1,
+  "produceMin": 2,
+  "produceMax": 4,
+  "bonusSeedPercent": 15
+}

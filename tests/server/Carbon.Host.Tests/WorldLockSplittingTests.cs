@@ -224,6 +224,8 @@ public sealed class WorldLockSplittingTests(ITestOutputHelper output)
 
         public void SendDefenceStatus(ulong connectionId, in DefenceSnapshot status) => this.ProbeWorldLockReleased();
 
+        public void SendFarmPlot(ReadOnlySpan<ulong> recipientConnectionIds, Carbon.Abstractions.World.Snapshots.FarmPlotSnapshot plot) => this.ProbeWorldLockReleased();
+
         public void SendQuestStatus(ulong connectionId, CharacterQuest quest) => this.ProbeWorldLockReleased();
 
         public void SendFishingStatus(ulong connectionId, FishingPhase phase, int tileX, int tileY, uint itemId) => this.ProbeWorldLockReleased();
@@ -255,6 +257,10 @@ public sealed class WorldLockSplittingTests(ITestOutputHelper output)
         public void SendChestStatus(ulong connectionId, in ChestStatusSnapshot status) => this.ProbeWorldLockReleased();
 
         public void SendPlayerTradeInvite(ulong connectionId, in PlayerTradeInviteSnapshot invite) => this.ProbeWorldLockReleased();
+
+        public void SendPetStatus(ulong connectionId, in Carbon.Abstractions.World.Snapshots.PetStatusSnapshot status)
+        {
+        }
 
         public void SendDuelStatus(ulong connectionId, in DuelStatusSnapshot status) => this.ProbeWorldLockReleased();
 

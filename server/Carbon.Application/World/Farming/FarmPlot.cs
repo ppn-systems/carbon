@@ -1,0 +1,28 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using Carbon.Contracts.Maps;
+
+namespace Carbon.Application.World.Farming;
+
+/// <summary>A farm plot of this world. Times are UTC unix seconds.</summary>
+internal sealed class FarmPlot
+{
+    public required int TileX { get; init; }
+
+    public required int TileY { get; init; }
+
+    public required ulong OwnerId { get; init; }
+
+    public CropKind Crop { get; set; }
+
+    public long PlantedAt { get; set; }
+
+    public long GrownSeconds { get; set; }
+
+    public long SettledAt { get; set; }
+
+    public long WateredUntil { get; set; }
+
+    /// <summary>Whether a roof kept rain off since <see cref="SettledAt"/>. Not saved: the buildings give it back.</summary>
+    public bool Roofed { get; set; }
+}

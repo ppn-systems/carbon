@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "waterSeconds": 1800,
+  "plotLimit": 64,
+  "wateringCan": "watering_can",
+  "hoe": "hoe",
+  "crops": [
+    { "id": "wheat", "seed": "wheat_seed", "produce": "wheat", "growMinutes": 20 },
+    { "id": "carrot", "seed": "carrot_seed", "produce": "carrot", "growMinutes": 25 },
+    { "id": "potato", "seed": "potato_seed", "produce": "potato", "growMinutes": 30 },
+    { "id": "tomato", "seed": "tomato_seed", "produce": "tomato", "growMinutes": 40 },
+    { "id": "pumpkin", "seed": "pumpkin_seed", "produce": "pumpkin", "growMinutes": 60 },
+    { "id": "moonflower", "seed": "moonflower_seed", "produce": "moonflower", "growMinutes": 90 }
+  ]
+}

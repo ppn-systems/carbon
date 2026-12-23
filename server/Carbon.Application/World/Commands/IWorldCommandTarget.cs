@@ -77,6 +77,9 @@ internal interface IWorldCommandTarget
     /// <summary>Reels in the running cast (ADR-083).</summary>
     OpStatus TryFishingReel(ulong connectionId);
 
+    /// <summary>Plants, waters, harvests or clears a farm plot (ADR-103).</summary>
+    OpStatus TryFarmAction(ulong connectionId, Carbon.Contracts.Maps.FarmActionKind action, int tileX, int tileY);
+
     OpStatus TryAcceptQuest(ulong connectionId);
 
     OpStatus TryTurnInQuest(ulong connectionId, ulong npcNetworkId);
@@ -101,4 +104,6 @@ internal interface IWorldCommandTarget
 
     /// <summary>Gets whether the player is in a duel's countdown or fight (ADR-084).</summary>
     bool IsDueling(ulong connectionId);
+
+    OpStatus TryPetCommand(ulong connectionId, Carbon.Contracts.Entities.PetAction action, byte slot, byte bagSlot);
 }

@@ -27,6 +27,7 @@ internal sealed class OutboundBatch
     public List<OutboundDurabilityAlert> DurabilityAlerts { get; } = new(8);
     public List<OutboundFishingStatus> FishingStatuses { get; } = new(8);
 
+    public List<OutboundFarmPlot> FarmPlots { get; } = new(8);
     public List<OutboundQuestStatus> QuestStatuses { get; } = new(8);
 
     public List<OutboundTreasureStatus> TreasureStatuses { get; } = new(8);
@@ -68,6 +69,7 @@ internal sealed class OutboundBatch
 
     /// <summary>Queued duel statuses.</summary>
     public List<OutboundDuelStatus> DuelStatuses { get; } = new(8);
+    public List<OutboundPetStatus> PetStatuses { get; } = new(8);
 
     /// <summary>Queued guild war statuses.</summary>
     public List<OutboundGuildWarStatus> GuildWarStatuses { get; } = new(8);
@@ -127,12 +129,14 @@ internal sealed class OutboundBatch
         this.FurnaceStatuses.Clear();
         this.ChestStatuses.Clear();
         this.DuelStatuses.Clear();
+        this.PetStatuses.Clear();
         this.GuildWarStatuses.Clear();
         this.WorldBossStatuses.Clear();
         this.PlayerTradeInvites.Clear();
         this.PlayerTradeStatuses.Clear();
         this.DurabilityAlerts.Clear();
         this.FishingStatuses.Clear();
+        this.FarmPlots.Clear();
         this.QuestStatuses.Clear();
         this.TreasureStatuses.Clear();
         this.TowerStatuses.Clear();

@@ -185,6 +185,12 @@ internal sealed class OutboundTickBuffer
                 st.IsDamaged);
         }
 
+        for (int i = 0; i < batch.FarmPlots.Count; i++)
+        {
+            OutboundFarmPlot farm = batch.FarmPlots[i];
+            sink.SendFarmPlot(recipientsSpan.Slice(farm.RecipientsOffset, farm.RecipientsCount), farm.Plot);
+        }
+
         for (int i = 0; i < batch.EquipmentChanges.Count; i++)
         {
             OutboundEquipmentChange eq = batch.EquipmentChanges[i];
@@ -260,6 +266,13 @@ internal sealed class OutboundTickBuffer
         }
 
         // After the slot changes and wallet syncs, so a completed trade window closes over the bag it filled (ADR-059).
+        for (int i = 0; i < batch.PetStatuses.Count; i++)
+        {
+            OutboundPetStatus pet = batch.PetStatuses[i];
+            PetStatusSnapshot petStatus = pet.Status;
+            sink.SendPetStatus(pet.ConnectionId, in petStatus);
+        }
+
         for (int i = 0; i < batch.DuelStatuses.Count; i++)
         {
             OutboundDuelStatus duel = batch.DuelStatuses[i];

@@ -767,6 +767,10 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldZoneTran
         this.ResolveForConnection(connectionId).SubmitSetRestingAsync(connectionId, rest);
 
     /// <inheritdoc/>
+    public ValueTask<WorldMutationOutcome> SubmitPetCommandAsync(ulong connectionId, Carbon.Contracts.Entities.PetAction action, byte slot, byte bagSlot) =>
+        this.ResolveForConnection(connectionId).SubmitPetCommandAsync(connectionId, action, slot, bagSlot);
+
+    /// <inheritdoc/>
     public async ValueTask<WorldMutationOutcome> SubmitRespawnAsync(ulong connectionId, RespawnMode mode = RespawnMode.Sanctuary)
     {
         AuthoritativeWorld current = this.ResolveForConnection(connectionId);
@@ -791,6 +795,14 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldZoneTran
     /// <inheritdoc/>
     public bool TryGetInventorySnapshot(ulong connectionId, List<(ushort SlotIndex, ItemSlot Slot)> output) =>
         this.ResolveForConnection(connectionId).TryGetInventorySnapshot(connectionId, output);
+
+    /// <inheritdoc/>
+    public ValueTask<WorldMutationOutcome> SubmitFarmActionAsync(ulong connectionId, Carbon.Contracts.Maps.FarmActionKind action, int tileX, int tileY) =>
+        this.ResolveForConnection(connectionId).SubmitFarmActionAsync(connectionId, action, tileX, tileY);
+
+    /// <inheritdoc/>
+    public bool TryPopulateFarmPlotSync(ulong connectionId, int chunkX, int chunkY, int start, Carbon.Contracts.Maps.S2C.FarmPlotSync packet) =>
+        this.ResolveForConnection(connectionId).TryPopulateFarmPlotSync(connectionId, chunkX, chunkY, start, packet);
 
     /// <inheritdoc/>
     public ValueTask<WorldMutationOutcome> SubmitFishingCastAsync(ulong connectionId, int tileX, int tileY) =>

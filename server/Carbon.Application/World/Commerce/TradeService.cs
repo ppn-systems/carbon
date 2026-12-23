@@ -336,6 +336,7 @@ internal sealed class TradeService : IWorldTradeService
             WorldCommandKind.DemolishStructure or WorldCommandKind.RepairStructure or WorldCommandKind.UninstallStructure or
             WorldCommandKind.ToggleDoor or WorldCommandKind.ToggleNoRoof or WorldCommandKind.UpdateBuildPermission or
             WorldCommandKind.SetResting or WorldCommandKind.SelectHotbarSlot or
+            WorldCommandKind.FarmPlant or WorldCommandKind.FarmWater or WorldCommandKind.FarmHarvest or WorldCommandKind.FarmClear or
             WorldCommandKind.CraftRecipe or WorldCommandKind.MoveInventorySlot or WorldCommandKind.UpgradeInventoryItem or
             WorldCommandKind.DropInventoryItem or WorldCommandKind.SplitInventorySlot or WorldCommandKind.SortInventory or
             WorldCommandKind.DestroyInventoryItem or
@@ -352,7 +353,7 @@ internal sealed class TradeService : IWorldTradeService
             WorldCommandKind.GuildVaultOpen or WorldCommandKind.GuildVaultDeposit or WorldCommandKind.GuildVaultWithdraw or
             WorldCommandKind.GuildVaultDonate or
             WorldCommandKind.PlayerTradeRequest or WorldCommandKind.PlayerTradeRespond or WorldCommandKind.PlayerTradeOffer or
-            WorldCommandKind.PlayerTradeCommand or WorldCommandKind.DuelCommand or WorldCommandKind.GuildWarCommand => OpStatus.Invalid,
+            WorldCommandKind.PlayerTradeCommand or WorldCommandKind.DuelCommand or WorldCommandKind.GuildWarCommand or WorldCommandKind.PetCommand => OpStatus.Invalid,
             _ => OpStatus.Invalid,
         };
         return new WorldMutationOutcome(status, 0);

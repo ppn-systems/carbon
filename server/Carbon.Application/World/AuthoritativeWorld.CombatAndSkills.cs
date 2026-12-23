@@ -43,7 +43,14 @@ public sealed partial class AuthoritativeWorld
     /// <summary>Grants per-hit damage experience from the monster's finite XP pool without double-awarding on kill.</summary>
     private void OnMonsterDamagedLocked(PlayerState attacker, ulong monsterNetworkId, float effectiveDamage, bool isKilled)
     {
-        if (this.IsArenaWorld || this.TryRecordWorldBossBlowLocked(attacker, monsterNetworkId, effectiveDamage))
+        if (this.IsArenaWorld)
+        {
+            return;
+        }
+
+        // The pet fights what its owner strikes, the event boss included.
+        this.NotePetOwnerTargetLocked(attacker, monsterNetworkId);
+        if (this.TryRecordWorldBossBlowLocked(attacker, monsterNetworkId, effectiveDamage))
         {
             return;
         }
@@ -54,6 +61,8 @@ public sealed partial class AuthoritativeWorld
         {
             return;
         }
+
+        meta = this.NoteTameDamageLocked(attacker, monsterNetworkId, meta, effectiveDamage);
 
         // ADR-101 D4: a party splits the hit between the members near the monster; a lone player is paid as before.
         if (_partyShare.Roster is not null &&
@@ -167,6 +176,8 @@ public sealed partial class AuthoritativeWorld
 
             this.TryDropTreasureMapLocked(attacker, attackerStage, in meta, monsterNetworkId, position);
             this.TryDropSeasonTokenLocked(attacker, attackerStage, in meta, monsterNetworkId, position);
+
+            this.GrowPetLocked(attacker, meta.Level);
 
             if (share.Count > 1)
             {
@@ -547,6 +558,8 @@ public sealed partial class AuthoritativeWorld
 
             return true;
         }
+
+        public bool TryUseTamingTreat(PlayerState state, uint itemId) => owner.TryUseTamingTreatLocked(state, itemId);
 
         public bool TryUseTreasureMap(PlayerState state, uint itemId) => owner.TryUseTreasureMapLocked(state, itemId);
 

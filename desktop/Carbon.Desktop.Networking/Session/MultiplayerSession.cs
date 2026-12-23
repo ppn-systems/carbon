@@ -47,6 +47,7 @@ using Carbon.Desktop.Networking.Crafting;
 using Carbon.Desktop.Networking.Duels;
 using Carbon.Desktop.Networking.GuildWars;
 using Carbon.Desktop.Networking.Parties;
+using Carbon.Desktop.Networking.Pets;
 using Carbon.Desktop.Networking.Player;
 using Carbon.Desktop.Networking.PlayerTrade;
 using Carbon.Desktop.Networking.Replication;
@@ -124,6 +125,7 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink,
     private readonly GuildWarSession _guildWars;
     private readonly Bosses.WorldBossSession _worldBoss;
     private readonly PartySession _party;
+    private readonly PetSession _pets;
 
     private readonly ChatSession _chat;
     private readonly SocialSession _social;
@@ -304,6 +306,7 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink,
         _guildWars = new GuildWarSession(() => this.IsReady ? _connection.Tcp : null);
         _worldBoss = new Bosses.WorldBossSession(this.ResolveMonsterNameKey);
         _party = new PartySession(() => this.IsReady ? _connection.Tcp : null);
+        _pets = new PetSession(() => this.IsReady ? _connection.Tcp : null);
         _furnace = new FurnaceSession(() => this.IsReady ? _connection.Tcp : null);
         _auction = new AuctionSession(() => this.IsReady ? _connection.Tcp : null);
         _mail = new MailSession(() => this.IsReady ? _connection.Tcp : null);
@@ -1363,6 +1366,7 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink,
         _modAssets.ClearSessionAssets();
         _death.Reset();
         _fishing.Reset();
+        _farmPlots.Reset();
         _treasure.Reset();
         _worldBoss.Reset();
         this.ResetSeason();
@@ -1419,5 +1423,6 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink,
         _playerTrade.Reset();
         _duels.Reset();
         _party.Reset();
+        _pets.Reset();
     }
 }

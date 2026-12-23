@@ -42,6 +42,7 @@ public sealed class PersistenceStores : IDisposable
         ITowerStore tower,
         IAuctionStore auction,
         IGuildWarStore guildWar,
+        IFarmPlotStore farmPlots,
         IMailStore mail,
         IAchievementStore achievements,
         IRiftStore rift)
@@ -66,6 +67,7 @@ public sealed class PersistenceStores : IDisposable
         this.Tower = tower;
         this.Auction = auction;
         this.GuildWar = guildWar;
+        this.FarmPlots = farmPlots;
         this.Mail = mail;
         this.Achievements = achievements;
         this.Rift = rift;
@@ -123,6 +125,9 @@ public sealed class PersistenceStores : IDisposable
 
     /// <summary>Gets the guild war result store (ADR-097).</summary>
     public IGuildWarStore GuildWar { get; }
+
+    /// <summary>Gets the farm plot store (ADR-103).</summary>
+    public IFarmPlotStore FarmPlots { get; }
 
     /// <summary>Gets the mail store (ADR-110).</summary>
     public IMailStore Mail { get; }

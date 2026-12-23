@@ -496,6 +496,12 @@ internal sealed class PlayerActionService
             return true;
         }
 
+        if (_host.TryUseTamingTreat(state, def.Id))
+        {
+            this.StartCooldown(state.Entity, ConsumableAbilityId, (uint)_tickRate);
+            return true;
+        }
+
         if (_host.TryUseTreasureMap(state, def.Id))
         {
             // The map leaves the bag when a hiding place is found, not here (ADR-088).

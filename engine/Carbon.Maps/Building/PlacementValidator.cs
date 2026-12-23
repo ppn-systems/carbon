@@ -220,6 +220,11 @@ internal sealed class PlacementValidator
             return BuildOutcomeCode.InsufficientAffordance;
         }
 
+        if (definition.Type == StructureKind.FarmPlot && !BuildingFoundation.IsFarmland(terrain.Biome))
+        {
+            return BuildOutcomeCode.InsufficientAffordance;
+        }
+
         if (_ledger.IsReserved(x, y))
         {
             return BuildOutcomeCode.BlockedByConstructionSite;

@@ -35,6 +35,9 @@ internal readonly record struct GroundLootEntry(
     /// <summary>Gets whether this is a gold or diamond pile rather than an item stack.</summary>
     public bool IsCurrency => this.Currency != 0;
 
+    /// <summary>Gets a value indicating whether a killed monster left this for <see cref="OwnerCharacterId"/> (ADR-104 D4).</summary>
+    public bool IsKillLoot { get; init; }
+
     /// <summary>Gets whether the stack is still reserved for its owner at <paramref name="tick"/>.</summary>
     public bool IsProtectedAt(ulong tick) => this.OwnerCharacterId != Guid.Empty && tick < this.ProtectedUntilTick;
 

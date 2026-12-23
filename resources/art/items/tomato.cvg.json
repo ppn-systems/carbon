@@ -1,0 +1,240 @@
+{
+  "schemaVersion": 1,
+  "itemId": 416,
+  "id": "tomato",
+  "displayName": "Tomato",
+  "tier": 0,
+  "categoryLabel": "Material",
+  "accentColor": "#EF4444",
+  "gripX": 0.0,
+  "gripY": 0.0,
+  "restAngleDeg": 0.0,
+  "worldScale": 0.72,
+  "palette": {},
+  "heldVisible": false,
+  "shapes": [
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          8.8,
+          1.5
+        ],
+        [
+          7.12,
+          5.97
+        ],
+        [
+          2.72,
+          8.73
+        ],
+        [
+          -2.72,
+          8.73
+        ],
+        [
+          -7.12,
+          5.97
+        ],
+        [
+          -8.8,
+          1.5
+        ],
+        [
+          -7.12,
+          -2.97
+        ],
+        [
+          -2.72,
+          -5.73
+        ],
+        [
+          2.72,
+          -5.73
+        ],
+        [
+          7.12,
+          -2.97
+        ]
+      ],
+      "color": "#DC2626",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          0.0,
+          -1.0
+        ],
+        [
+          -0.57,
+          0.29
+        ],
+        [
+          -2.07,
+          1.09
+        ],
+        [
+          -3.93,
+          1.09
+        ],
+        [
+          -5.43,
+          0.29
+        ],
+        [
+          -6.0,
+          -1.0
+        ],
+        [
+          -5.43,
+          -2.29
+        ],
+        [
+          -3.93,
+          -3.09
+        ],
+        [
+          -2.07,
+          -3.09
+        ],
+        [
+          -0.57,
+          -2.29
+        ]
+      ],
+      "color": "#F87171"
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          7.0,
+          5.5
+        ],
+        [
+          6.14,
+          6.68
+        ],
+        [
+          3.89,
+          7.4
+        ],
+        [
+          1.11,
+          7.4
+        ],
+        [
+          -1.14,
+          6.68
+        ],
+        [
+          -2.0,
+          5.5
+        ],
+        [
+          -1.14,
+          4.32
+        ],
+        [
+          1.11,
+          3.6
+        ],
+        [
+          3.89,
+          3.6
+        ],
+        [
+          6.14,
+          4.32
+        ]
+      ],
+      "color": "#B91C1C"
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          0,
+          -4.5
+        ],
+        [
+          -4.5,
+          -8.5
+        ],
+        [
+          -1,
+          -8.0
+        ]
+      ],
+      "color": "#16A34A",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          0,
+          -4.5
+        ],
+        [
+          -0.5,
+          -10.0
+        ],
+        [
+          1.8,
+          -7.5
+        ]
+      ],
+      "color": "#22C55E",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          0,
+          -4.5
+        ],
+        [
+          4.5,
+          -8.5
+        ],
+        [
+          3,
+          -5.5
+        ]
+      ],
+      "color": "#16A34A",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "line",
+      "bone": "root",
+      "facing": "any",
+      "x": 0,
+      "y": -5,
+      "x2": 0.5,
+      "y2": -8.5,
+      "thickness": 1.2,
+      "color": "#166534"
+    }
+  ]
+}

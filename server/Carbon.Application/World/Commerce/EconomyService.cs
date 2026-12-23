@@ -103,7 +103,7 @@ internal sealed class EconomyService
         LootRollOutcome result = LootRoller.Roll(table, context, ref random, ref pity, drops);
         killer.LootPity = pity;
 
-        LootClaim claim = this.CreateKillClaim(economy.Config.GroundLoot, killer.Session, tick);
+        LootClaim claim = this.CreateKillClaim(economy.Config.GroundLoot, killer.Session, tick) with { IsKillLoot = true };
         for (int i = 0; i < result.ItemCount; i++)
         {
             LootDrop drop = drops[i];

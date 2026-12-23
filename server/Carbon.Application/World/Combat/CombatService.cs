@@ -92,14 +92,15 @@ internal sealed class CombatService
         float damage,
         bool isCritical,
         float knockbackSpeed,
-        bool weaponStrike = false) =>
-        this.ApplyMonsterHits(attacker, attackerPos, aimDir, targets, damage, isCritical, knockbackSpeed, default, out _, weaponStrike);
+        bool weaponStrike = false,
+        ulong strikerNetworkId = 0UL) =>
+        this.ApplyMonsterHits(attacker, attackerPos, aimDir, targets, damage, isCritical, knockbackSpeed, default, out _, weaponStrike, strikerNetworkId);
 
     /// <summary>
     /// Applies a player's hit of <paramref name="damage"/> to each visible, damageable target in <paramref name="targets"/>,
     /// recording the surviving/hit targets written to <paramref name="damagedDestination"/> (<paramref name="damagedCount"/>).
     /// A <paramref name="weaponStrike"/> (melee swing or weapon shot, not a skill) also runs the attacker's weapon enchant
-    /// effects (ADR-052).
+    /// effects (ADR-052). <paramref name="strikerNetworkId"/> is who is seen to hit when it is not the attacker (ADR-104).
     /// </summary>
     public bool ApplyMonsterHits(
         PlayerState attacker,
@@ -111,7 +112,8 @@ internal sealed class CombatService
         float knockbackSpeed,
         Span<Entity> damagedDestination,
         out int damagedCount,
-        bool weaponStrike = false)
+        bool weaponStrike = false,
+        ulong strikerNetworkId = 0UL)
     {
         EntityAttachmentStore<ThreatTable> threatStore = _simulation.Entities.GetAttachmentStore<ThreatTable>();
         bool anyDamaged = false;
@@ -226,7 +228,7 @@ internal sealed class CombatService
                 _simulation.DespawnEntity(target);
             }
 
-            this.QueueCombatHit(targetPos, attacker.Session.PlayerNetworkId, targetIdentity.NetworkId, dealt, remaining, isCritical, killed);
+            this.QueueCombatHit(targetPos, strikerNetworkId != 0UL ? strikerNetworkId : attacker.Session.PlayerNetworkId, targetIdentity.NetworkId, dealt, remaining, isCritical, killed);
         }
 
         return anyDamaged;

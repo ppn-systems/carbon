@@ -78,6 +78,7 @@ public sealed partial class MultiplayerSession : IGameplayPacketTransport
         tcpSubs.Add(tcp.On<GuildWarStatus>(_guildWars.OnStatus));
         tcpSubs.Add(tcp.On<PartyStatus>(_party.OnStatus));
         tcpSubs.Add(tcp.On<PartyVitals>(_party.OnVitals));
+        tcpSubs.Add(tcp.On<PetStatus>(_pets.OnStatus));
         tcpSubs.Add(tcp.On<ChatMessage>(_chat.OnChatMessage));
         tcpSubs.Add(tcp.On<SystemNotice>(_chat.OnSystemNotice));
         tcpSubs.Add(tcp.On<SystemNotice>(_achievements.OnNotice));
@@ -103,6 +104,7 @@ public sealed partial class MultiplayerSession : IGameplayPacketTransport
         tcpSubs.Add(tcp.On<GuildApplicationsSync>(_social.OnGuildApplicationsSync));
         tcpSubs.Add(tcp.On<PlayerDeath>(_death.OnPlayerDeath));
         tcpSubs.Add(tcp.On<FishingStatus>(_fishing.OnStatus));
+        tcpSubs.Add(tcp.On<Carbon.Contracts.Maps.S2C.FarmPlotSync>(this.OnFarmPlotSync));
         tcpSubs.Add(tcp.On<QuestStatus>(this.OnQuestStatus));
         tcpSubs.Add(tcp.On<TreasureStatus>(_treasure.OnStatus));
         tcpSubs.Add(tcp.On<WorldBossStatus>(_worldBoss.OnStatus));
@@ -145,6 +147,7 @@ public sealed partial class MultiplayerSession : IGameplayPacketTransport
     private void OnConnectionLost()
     {
         _fishing.Reset();
+        _farmPlots.Reset();
         _treasure.Reset();
         _worldBoss.Reset();
         this.ResetSeason();
@@ -387,11 +390,13 @@ public sealed partial class MultiplayerSession : IGameplayPacketTransport
             pkt.ActiveNightEvent,
             pkt.NightEventPhase,
             pkt.MoonPhaseOverride);
+        _farmPlots.SetRaining(pkt.Weather != Carbon.Contracts.Maps.WeatherKind.Clear, Stopwatch.GetElapsedTime(0).TotalSeconds);
     }
 
     internal void OnWorldZoneTransfer(WorldZoneTransfer transfer)
     {
         _fishing.Reset();
+        _farmPlots.Reset();
         _treasure.Reset();
         _worldBoss.Reset();
         this.ResetSeason();
@@ -942,7 +947,7 @@ public sealed partial class MultiplayerSession : IGameplayPacketTransport
                     attackerState.FacingDir = Vector2.Normalize(aimDelta);
                 }
 
-                ActionAnimationKind attackerKind = attackerState.Kind == EntityKind.Monster
+                ActionAnimationKind attackerKind = attackerState.Kind is EntityKind.Monster or EntityKind.Pet
                     ? ActionAnimationKind.MonsterStrike
                     : ActionAnimationRules.ResolveActionKind(_items.Rules.Items.TryGet(attackerState.EquippedWeaponId, out ItemArchetype? attackerWeapon) ? attackerWeapon : null);
                 attackerState.StartSwing(attackerKind, 0.30f, _comboClock);

@@ -969,7 +969,7 @@
       "rarity": "common",
       "tier": 0,
       "maxStack": 99,
-      "basePrice": 2,
+      "basePrice": 1,
       "maxDurability": 0,
       "vendorBuyable": true,
       "tags": [
@@ -4370,6 +4370,356 @@
         "beast"
       ],
       "actionHint": "Horn | Use beside your Guard Post: start a defence battle"
+    },
+    {
+      "id": 406,
+      "code": "watering_can",
+      "name": "Watering Can",
+      "category": "tool",
+      "rarity": "common",
+      "tier": 1,
+      "maxStack": 1,
+      "basePrice": 25,
+      "maxDurability": 20,
+      "vendorBuyable": true,
+      "tags": [
+        "tool"
+      ],
+      "equipSlot": "Tool",
+      "actionHint": "Watering Can | Fill at water, then water a plot"
+    },
+    {
+      "id": 407,
+      "code": "hoe",
+      "name": "Hoe",
+      "category": "tool",
+      "rarity": "common",
+      "tier": 1,
+      "maxStack": 1,
+      "basePrice": 15,
+      "maxDurability": 0,
+      "vendorBuyable": true,
+      "tags": [
+        "tool"
+      ],
+      "equipSlot": "Tool",
+      "actionHint": "Hoe | Clears a farm plot"
+    },
+    {
+      "id": 408,
+      "code": "wheat_seed",
+      "name": "Wheat Seed",
+      "category": "resource",
+      "rarity": "common",
+      "tier": 0,
+      "maxStack": 99,
+      "basePrice": 2,
+      "maxDurability": 0,
+      "vendorBuyable": true,
+      "tags": [
+        "plant",
+        "seed"
+      ]
+    },
+    {
+      "id": 409,
+      "code": "carrot_seed",
+      "name": "Carrot Seed",
+      "category": "resource",
+      "rarity": "common",
+      "tier": 0,
+      "maxStack": 99,
+      "basePrice": 2,
+      "maxDurability": 0,
+      "vendorBuyable": true,
+      "tags": [
+        "plant",
+        "seed"
+      ]
+    },
+    {
+      "id": 410,
+      "code": "potato_seed",
+      "name": "Potato Seed",
+      "category": "resource",
+      "rarity": "common",
+      "tier": 0,
+      "maxStack": 99,
+      "basePrice": 2,
+      "maxDurability": 0,
+      "vendorBuyable": true,
+      "tags": [
+        "plant",
+        "seed"
+      ]
+    },
+    {
+      "id": 411,
+      "code": "tomato_seed",
+      "name": "Tomato Seed",
+      "category": "resource",
+      "rarity": "common",
+      "tier": 0,
+      "maxStack": 99,
+      "basePrice": 2,
+      "maxDurability": 0,
+      "vendorBuyable": true,
+      "tags": [
+        "plant",
+        "seed"
+      ]
+    },
+    {
+      "id": 412,
+      "code": "pumpkin_seed",
+      "name": "Pumpkin Seed",
+      "category": "resource",
+      "rarity": "common",
+      "tier": 0,
+      "maxStack": 99,
+      "basePrice": 2,
+      "maxDurability": 0,
+      "vendorBuyable": true,
+      "tags": [
+        "plant",
+        "seed"
+      ]
+    },
+    {
+      "id": 413,
+      "code": "moonflower_seed",
+      "name": "Moonflower Seed",
+      "category": "resource",
+      "rarity": "common",
+      "tier": 0,
+      "maxStack": 99,
+      "basePrice": 2,
+      "maxDurability": 0,
+      "vendorBuyable": true,
+      "tags": [
+        "plant",
+        "seed"
+      ]
+    },
+    {
+      "id": 414,
+      "code": "carrot",
+      "name": "Carrot",
+      "category": "resource",
+      "rarity": "common",
+      "tier": 0,
+      "maxStack": 99,
+      "basePrice": 1,
+      "maxDurability": 0,
+      "vendorBuyable": true,
+      "tags": [
+        "plant",
+        "crop"
+      ]
+    },
+    {
+      "id": 415,
+      "code": "potato",
+      "name": "Potato",
+      "category": "resource",
+      "rarity": "common",
+      "tier": 0,
+      "maxStack": 99,
+      "basePrice": 1,
+      "maxDurability": 0,
+      "vendorBuyable": true,
+      "tags": [
+        "plant",
+        "crop"
+      ]
+    },
+    {
+      "id": 416,
+      "code": "tomato",
+      "name": "Tomato",
+      "category": "resource",
+      "rarity": "common",
+      "tier": 0,
+      "maxStack": 99,
+      "basePrice": 1,
+      "maxDurability": 0,
+      "vendorBuyable": true,
+      "tags": [
+        "plant",
+        "crop"
+      ]
+    },
+    {
+      "id": 417,
+      "code": "pumpkin",
+      "name": "Pumpkin",
+      "category": "resource",
+      "rarity": "common",
+      "tier": 0,
+      "maxStack": 99,
+      "basePrice": 1,
+      "maxDurability": 0,
+      "vendorBuyable": true,
+      "tags": [
+        "plant",
+        "crop"
+      ]
+    },
+    {
+      "id": 418,
+      "code": "moonflower",
+      "name": "Moonflower",
+      "category": "resource",
+      "rarity": "common",
+      "tier": 0,
+      "maxStack": 99,
+      "basePrice": 2,
+      "maxDurability": 0,
+      "vendorBuyable": true,
+      "tags": [
+        "plant",
+        "crop"
+      ]
+    },
+    {
+      "id": 419,
+      "code": "baked_potato",
+      "name": "Baked Potato",
+      "category": "consumable",
+      "rarity": "common",
+      "tier": 1,
+      "maxStack": 20,
+      "basePrice": 5,
+      "maxDurability": 0,
+      "vendorBuyable": true,
+      "tags": [
+        "food"
+      ],
+      "healHealth": 18.0,
+      "restoreStamina": 22.0,
+      "actionHint": "Food | Use: +18 HP & +22 Stamina"
+    },
+    {
+      "id": 420,
+      "code": "vegetable_salad",
+      "name": "Vegetable Salad",
+      "category": "consumable",
+      "rarity": "common",
+      "tier": 1,
+      "maxStack": 20,
+      "basePrice": 5,
+      "maxDurability": 0,
+      "vendorBuyable": true,
+      "tags": [
+        "food"
+      ],
+      "healHealth": 15.0,
+      "restoreStamina": 22.0,
+      "actionHint": "Food | Use: +15 HP & +22 Stamina"
+    },
+    {
+      "id": 421,
+      "code": "tomato_soup",
+      "name": "Tomato Soup",
+      "category": "consumable",
+      "rarity": "common",
+      "tier": 1,
+      "maxStack": 20,
+      "basePrice": 8,
+      "maxDurability": 0,
+      "vendorBuyable": true,
+      "tags": [
+        "food"
+      ],
+      "healHealth": 35.0,
+      "restoreStamina": 35.0,
+      "actionHint": "Food | Use: +35 HP & +35 Stamina"
+    },
+    {
+      "id": 422,
+      "code": "pumpkin_soup",
+      "name": "Pumpkin Soup",
+      "category": "consumable",
+      "rarity": "common",
+      "tier": 1,
+      "maxStack": 20,
+      "basePrice": 8,
+      "maxDurability": 0,
+      "vendorBuyable": true,
+      "tags": [
+        "food"
+      ],
+      "healHealth": 40.0,
+      "restoreStamina": 40.0,
+      "actionHint": "Food | Use: +40 HP & +40 Stamina"
+    },
+    {
+      "id": 423,
+      "code": "meat_pie",
+      "name": "Meat Pie",
+      "category": "consumable",
+      "rarity": "common",
+      "tier": 1,
+      "maxStack": 20,
+      "basePrice": 8,
+      "maxDurability": 0,
+      "vendorBuyable": true,
+      "tags": [
+        "food"
+      ],
+      "healHealth": 40.0,
+      "restoreStamina": 40.0,
+      "actionHint": "Food | Use: +40 HP & +40 Stamina"
+    },
+    {
+      "id": 424,
+      "code": "farmhouse_stew",
+      "name": "Farmhouse Stew",
+      "category": "consumable",
+      "rarity": "uncommon",
+      "tier": 2,
+      "maxStack": 20,
+      "basePrice": 8,
+      "maxDurability": 0,
+      "vendorBuyable": true,
+      "tags": [
+        "food"
+      ],
+      "healHealth": 45.0,
+      "restoreStamina": 45.0,
+      "actionHint": "Food | Use: +45 HP & +45 Stamina"
+    },
+    {
+      "id": 425,
+      "code": "moonflower_elixir",
+      "name": "Moonflower Elixir",
+      "category": "consumable",
+      "rarity": "uncommon",
+      "tier": 2,
+      "maxStack": 20,
+      "basePrice": 8,
+      "maxDurability": 0,
+      "vendorBuyable": true,
+      "tags": [
+        "potion"
+      ],
+      "healHealth": 30.0,
+      "restoreMana": 40.0,
+      "actionHint": "Elixir | Use: +30 HP & +40 MP"
+    },
+    {
+      "id": 426,
+      "code": "taming_bait",
+      "name": "Taming Bait",
+      "category": "consumable",
+      "rarity": "uncommon",
+      "tier": 1,
+      "maxStack": 20,
+      "basePrice": 12,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": ["beast"],
+      "actionHint": "Bait | Use within 3 tiles of a weakened beast to tame it"
     },
     {
       "id": 460,

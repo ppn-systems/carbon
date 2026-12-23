@@ -469,6 +469,9 @@ public sealed class RiftWorldTests
         Invoke(f.WorldOf(party[0]), "OnAchievementDeedLocked", state, AchievementDeed.TradeCompleted, 0U, 1U);
         Invoke(f.WorldOf(party[0]), "OnPlayerDeedLocked", state, PlayerDeed.Sleep, 0U, 1);
 
+        // Pets stay outside (ADR-106 D7): the same rule that hides them also refuses taming.
+        typeof(AuthoritativeWorld).GetMethod("IsPetHiddenLocked", BindingFlags.Instance | BindingFlags.NonPublic)!
+            .Invoke(f.WorldOf(party[0]), [state]).Should().Be(true);
         state.Quest.Progress.Should().Be(0);
         (await probe.CountAsync(id, AchievementCounter.Trades)).Should().Be(0U);
     }

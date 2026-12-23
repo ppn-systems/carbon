@@ -607,6 +607,76 @@ public sealed partial class TraderWorldTests
         }
     }
 
+    [Fact]
+    public async Task Transfer_WithUnsavedFarmPlots_SavesTraderSalesBeforeTheBag()
+    {
+        string dbPath = Path.Combine(Path.GetTempPath(), $"carbon-farm-transfer-{Guid.NewGuid():N}.db");
+        try
+        {
+            using SqliteConnectionFactory factory = new($"Data Source={dbPath}");
+            await new SqliteSchemaMigrator(factory).MigrateAsync().ConfigureAwait(true);
+            await SeedGameplaySecretAsync(factory).ConfigureAwait(true);
+            string configDir = GameEconomy.FindConfigDirectory(AppContext.BaseDirectory)!;
+            FailFirstSaveTraderStockStore traders = new(failFirstSave: false);
+            MemoryFarmPlotStore plots = new();
+            (int fx, int fy) = MerchantFrontTile();
+            RecordingOutboundSink sink = new();
+            AuthoritativeWorld world = new(new AuthoritativeWorldDependencies
+            {
+                WorldSeed = Seed,
+                TileSize = 32f,
+                Frequency = 0.0008f,
+                TickRate = 30,
+                ChunkDeltaStore = new SqliteChunkDeltaStore(factory),
+                CharacterStore = new SqliteCharacterStore(factory),
+                OutboundSink = sink,
+                Economy = GameEconomy.LoadFromDirectory(configDir),
+                TraderStock = traders,
+                FarmPlots = plots,
+                Farming = Carbon.Maps.Farming.FarmingRules.LoadFromJson(await File.ReadAllTextAsync(Path.Combine(configDir, "farming.json")).ConfigureAwait(true)),
+                FarmingOdds = Carbon.Maps.Farming.FarmingRules.LoadOdds(await File.ReadAllTextAsync(Path.Combine(configDir, "farming_odds.json")).ConfigureAwait(true)),
+                Entropy = await GameplayEntropy.LoadAsync(new SqliteGameplaySecretStore(factory), null, null, 30).ConfigureAwait(true),
+            });
+            await world.InitializeFromStoreAsync().ConfigureAwait(true);
+            CharacterRecord buyer = Character("Farmer", fx, fy, gold: 5_000, firstBagItem: new ItemSlot(StarterGameCatalog.WoodLog, 30));
+            world.TryEnterWorld(Conn, buyer).Status.Should().Be(OpStatus.Ok);
+            Step(world, 12);
+            ulong merchant = sink.Spawns.First(s => s.Snapshot.Kind == EntityKind.Npc && s.Snapshot.ArchetypeId == WorldActorCatalog.VillageMerchant).Snapshot.NetworkId;
+            (await Run(world, world.Trade.SubmitTraderOpenAsync(Conn, merchant))).Should().Be(OpStatus.Ok);
+            TraderStockSnapshot stock = sink.TraderStocks.Last(t => t.ConnectionId == Conn).Stock;
+            int slot = Array.FindIndex(stock.Remaining.ToArray(), r => r >= 1);
+            (await Run(world, BuyLine(world, merchant, stock, slot, 1, stock.Epoch))).Should().Be(OpStatus.Ok);
+            PlacePlotNear(world, fx, fy).Should().BeTrue("a plot near the buyer is not saved yet");
+
+            await world.FlushTransferredPlayerAsync(buyer).ConfigureAwait(true);
+
+            plots.Commits.Should().ContainSingle().Which.Characters.Should().Contain(c => c.Id == buyer.Id);
+            traders.Saves.Should().Be(1, "the bag bought from the trader, so the sale is saved with it");
+        }
+        finally
+        {
+            SqliteConnection.ClearAllPools();
+            if (File.Exists(dbPath))
+            {
+                File.Delete(dbPath);
+            }
+        }
+    }
+
+    private static bool PlacePlotNear(AuthoritativeWorld world, int tileX, int tileY)
+    {
+        foreach ((int dx, int dy) in new[] { (0, 2), (0, -2), (-2, 0), (2, 0), (2, 2), (-2, -2), (2, -2), (-2, 2), (1, 2), (-1, -2), (3, 0), (-3, 0) })
+        {
+            world.Chunks.SetTileAtWorld(tileX + dx, tileY + dy, new Carbon.Maps.Data.MapTile(Carbon.Maps.Biomes.BiomeKind.LushPlains, 0.5f, 0.5f, 0.5f, false, 0));
+            if (world.TryPlaceStructure(Conn, tileX + dx, tileY + dy, Carbon.Maps.Building.Structures.StructureKind.FarmPlot).Status == OpStatus.Ok)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     private static bool PlaceWallNear(AuthoritativeWorld world, int tileX, int tileY)
     {
         foreach ((int dx, int dy) in new[] { (0, 2), (0, -2), (-2, 0), (2, 0), (2, 2), (-2, -2), (2, -2), (-2, 2), (1, 2), (-1, -2), (3, 0), (-3, 0) })
