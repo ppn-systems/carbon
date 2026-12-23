@@ -62,7 +62,9 @@ public sealed partial class AuthoritativeWorld : INearbyPlayerQuery, IDiamondFee
     {
         while (_feeCharges.TryDequeue(out FeeCharge? charge))
         {
+            // A guild is saved apart from the founder's gold; a diamond fee buys nothing that is saved.
             bool paid = _players.TryGetByConnection(charge.ConnectionId, out PlayerState? state) &&
+                (charge.Reason != CurrencyReason.GuildCreate || !this.IsBagLocked(charge.ConnectionId)) &&
                 state.Wallet.TrySpend(charge.Kind, charge.Amount, charge.Reason, _currentTick).IsOk;
             if (paid)
             {

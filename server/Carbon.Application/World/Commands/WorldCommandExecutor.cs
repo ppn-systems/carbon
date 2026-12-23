@@ -38,6 +38,7 @@ internal sealed class WorldCommandExecutor
     public WorldMutationOutcome Execute(WorldCommand command) =>
         (command.Kind != WorldCommandKind.Respawn && _handlers.IsPlayerDead(command.ConnectionId)) ||
         (IsBagCommand(command.Kind) && _handlers.IsBagFrozen(command.ConnectionId)) ||
+        (LeavesCharacter(command.Kind) && _handlers.IsBagLocked(command.ConnectionId)) ||
         (command.Kind is WorldCommandKind.HarvestProp or WorldCommandKind.CharacterRespec && _handlers.IsDueling(command.ConnectionId))
             ? new WorldMutationOutcome(OpStatus.Forbidden, 0)
             : this.Run(command);
@@ -49,6 +50,11 @@ internal sealed class WorldCommandExecutor
         WorldCommandKind.DestroyInventoryItem or WorldCommandKind.RepairItem or WorldCommandKind.EnchantItem or
         WorldCommandKind.CreativeSpawnItem or WorldCommandKind.CharacterRespec or
         WorldCommandKind.FishingCast or WorldCommandKind.FishingReel;
+
+    // Commands that move an item between the character and the ground or a structure, which are saved apart from it.
+    private static bool LeavesCharacter(WorldCommandKind kind) => kind is
+        WorldCommandKind.DropInventoryItem or WorldCommandKind.PlaceStructure or WorldCommandKind.PlaceStructureBatch or
+        WorldCommandKind.DemolishStructure or WorldCommandKind.RepairStructure or WorldCommandKind.UninstallStructure;
 
     private WorldMutationOutcome Run(WorldCommand command) => command.Kind switch
     {

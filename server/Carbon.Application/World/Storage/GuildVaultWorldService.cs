@@ -51,7 +51,7 @@ internal sealed class GuildVaultWorldService
     private readonly GroundLootService _groundLoot;
     private readonly Func<ItemRules> _itemRules;
     private readonly Action<PlayerState> _markInventoryDirty;
-    private readonly Func<ulong, bool> _isBagFrozen;
+    private readonly Func<ulong, bool> _isBagLocked;
     private readonly Func<ulong> _currentTick;
     private readonly float _tileSize;
     private readonly bool _hasChest;
@@ -69,7 +69,7 @@ internal sealed class GuildVaultWorldService
         GroundLootService groundLoot,
         Func<ItemRules> itemRules,
         Action<PlayerState> markInventoryDirty,
-        Func<ulong, bool> isBagFrozen,
+        Func<ulong, bool> isBagLocked,
         Func<ulong> currentTick)
     {
         _hasChest = string.Equals(worldId, GuildVaultSite.WorldId, StringComparison.OrdinalIgnoreCase);
@@ -83,7 +83,7 @@ internal sealed class GuildVaultWorldService
         _groundLoot = groundLoot;
         _itemRules = itemRules;
         _markInventoryDirty = markInventoryDirty;
-        _isBagFrozen = isBagFrozen;
+        _isBagLocked = isBagLocked;
         _currentTick = currentTick;
         _execute = this.Execute;
     }
@@ -192,8 +192,8 @@ internal sealed class GuildVaultWorldService
             return GuildVaultResult.Ok;
         }
 
-        // A fighter does not move things (ADR-084).
-        if (state.Duel is not null || _isBagFrozen(ticket.ConnectionId) || _persistence.IsHeld(ticket.CharacterId))
+        // _isBagLocked: a trade, a duel or an earlier vault commit. OwesSave: this hold would split a save from its pair.
+        if (_isBagLocked(ticket.ConnectionId) || _persistence.OwesSave(ticket.CharacterId))
         {
             return GuildVaultResult.Unavailable;
         }

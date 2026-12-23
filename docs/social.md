@@ -76,6 +76,9 @@ The table lives in the server-only `economy.json → guild`; the client learns t
 - Leaving or being kicked ends every right at once, also with the window open.
 - A duel and the vault exclude each other: a fighter cannot move anything, and no duel starts while a vault operation is
   still being saved.
+- While a vault operation is being saved, nothing moves between that character and a place saved apart from it: no player
+  trade, chest, furnace, building, dropping or picking up, trader, bounty claim, wheel, fishing or guild founding, and a
+  death takes no gold. Right after a trade the vault answers "unavailable" until both traders are saved (within seconds).
 - A guild with items in its vault cannot be disbanded, and its last member cannot leave.
 - The daily count is read from the log, so it survives a restart, and leaving and joining again.
 - An item keeps its enhancement, durability, enchantments and affixes. **Freshness is paused in the vault**, the same

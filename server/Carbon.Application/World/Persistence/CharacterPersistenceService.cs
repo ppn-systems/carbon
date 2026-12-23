@@ -47,6 +47,9 @@ internal sealed class CharacterPersistenceService
     private readonly HashSet<Guid> _held = [];
     private readonly CharacterWriteLedger _writes;
 
+    /// <summary>Characters that traded and are not yet part of a save batch with their partner (ADR-059 D4).</summary>
+    private readonly HashSet<Guid> _traded = [];
+
     /// <summary>Initializes a new instance of the <see cref="CharacterPersistenceService"/> class.</summary>
     public CharacterPersistenceService(
         WorldSimulation simulation,
@@ -248,6 +251,7 @@ internal sealed class CharacterPersistenceService
                 batch.Add(kvp.Value);
                 _inFlight[kvp.Key] = kvp.Value;
                 _writes.Begin(kvp.Key);
+                _ = _traded.Remove(kvp.Key);
                 _ = _dirty.Remove(kvp.Key);
             }
         }
@@ -316,6 +320,15 @@ internal sealed class CharacterPersistenceService
     /// <summary>Stops handing this character to the store until <see cref="Unhold"/>.</summary>
     public void Hold(Guid characterId) => _ = _held.Add(characterId);
 
+    /// <summary>The character traded: it and its partner are dirty and go into the next batch together.</summary>
+    public void MarkTraded(Guid characterId) => _ = _traded.Add(characterId);
+
+    /// <summary>
+    /// Gets whether holding the character now could save its trade partner without it: a trade not yet in a batch, or a
+    /// failed save waiting to be retried.
+    /// </summary>
+    public bool OwesSave(Guid characterId) => _traded.Contains(characterId) || _dirty.ContainsKey(characterId);
+
     /// <summary>Lets the character be saved again.</summary>
     public void Unhold(Guid characterId) => _ = _held.Remove(characterId);
 
@@ -340,6 +353,7 @@ internal sealed class CharacterPersistenceService
     {
         _ = _dirty.Remove(characterId);
         _ = _inFlight.Remove(characterId);
+        _ = _traded.Remove(characterId);
     }
 
     private void Snapshot(PlayerState state, bool serializeInventory)
