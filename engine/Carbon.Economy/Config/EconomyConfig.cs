@@ -91,6 +91,7 @@ public sealed record EconomyConfig
         Require(this.MaxLevel is >= 1 and <= 1000, "maxLevel must be in [1, 1000]");
         Require(this.Currencies.GoldCap > 0 && this.Currencies.DiamondCap > 0, "currency caps must be positive");
         Require(this.Guild.CreateGold is >= 0 and <= uint.MaxValue, "guild.createGold must be in [0, 4294967295]");
+        Require(this.Guild.IsVaultValid(), "guild.vaultLevels must start at gold 0 and grow in gold and slots (at most 54), with at most 255 withdrawals a day");
         Require(this.Gold.DropChancePercent is >= 0 and <= 100, "gold.dropChancePercent must be in [0, 100]");
         Require(this.Gold.LevelExponent is >= 0d and <= 3d, "gold.levelExponent must be in [0, 3]");
         Require(this.Gold.VariancePercent is >= 0 and <= 100, "gold.variancePercent must be in [0, 100]");

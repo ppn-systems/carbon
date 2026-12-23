@@ -100,6 +100,9 @@ internal sealed class WorldCommandExecutor
         WorldCommandKind.FurnaceOpen or WorldCommandKind.FurnaceTransfer => new WorldMutationOutcome(OpStatus.Invalid, 0),
         // Chests run on ChestService's own queue (ADR-072).
         WorldCommandKind.ChestOpen or WorldCommandKind.ChestTransfer => new WorldMutationOutcome(OpStatus.Invalid, 0),
+        // The guild vault runs on GuildVaultWorldService's own queue (ADR-085).
+        WorldCommandKind.GuildVaultOpen or WorldCommandKind.GuildVaultDeposit or WorldCommandKind.GuildVaultWithdraw or
+        WorldCommandKind.GuildVaultDonate => new WorldMutationOutcome(OpStatus.Invalid, 0),
         // Player-to-player trade runs on PlayerTradeService's own queue (ADR-059).
         WorldCommandKind.PlayerTradeRequest or WorldCommandKind.PlayerTradeRespond or WorldCommandKind.PlayerTradeOffer or
         WorldCommandKind.PlayerTradeCommand => new WorldMutationOutcome(OpStatus.Invalid, 0),

@@ -54,6 +54,9 @@ public sealed partial class AuthoritativeWorld : INearbyPlayerQuery, IDiamondFee
     /// <summary>Gets the gold it costs to found a guild (<c>economy.json → guild.createGold</c>, ADR-060).</summary>
     public long GuildCreateGold => _economy?.Config.Guild.CreateGold ?? new Carbon.Economy.Config.GuildConfig().CreateGold;
 
+    /// <summary>Gets the guild tunables (<c>economy.json → guild</c>).</summary>
+    public Carbon.Economy.Config.GuildConfig GuildConfig => _economy?.Config.Guild ?? new Carbon.Economy.Config.GuildConfig();
+
     /// <summary>Applies the queued diamond and gold fees, all or nothing each. Call on the tick, under the world lock.</summary>
     private void DrainFeeChargesLocked()
     {

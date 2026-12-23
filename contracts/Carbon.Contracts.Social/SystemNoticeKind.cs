@@ -160,4 +160,7 @@ public enum SystemNoticeKind : byte
 
     /// <summary>A daily bounty contract reward was claimed. Args: slot index, gold reward, xp reward.</summary>
     BountyClaimed = 50,
+
+    /// <summary>The guild cannot be disbanded or emptied while its vault holds items (ADR-085 D7). Args: none.</summary>
+    GuildVaultNotEmpty = 51,
 }

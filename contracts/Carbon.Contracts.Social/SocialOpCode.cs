@@ -38,6 +38,9 @@ public static class SocialOpCode
     /// <summary>The player queries the guild directory and leaderboard (ADR-066).</summary>
     public const ushort GuildDirectoryRequest = 0x5007;
 
+    /// <summary>The player opens the guild vault, deposits, withdraws or donates gold (ADR-085).</summary>
+    public const ushort GuildVaultCommand = 0x5008;
+
     // ── S2C: Server → Client (0x5010–0x501F) ────────────────────────────────
 
     /// <summary>One chat line delivered to a recipient.</summary>
@@ -75,4 +78,10 @@ public static class SocialOpCode
 
     /// <summary>Pending guild join applications visible to officers and the leader (ADR-066).</summary>
     public const ushort GuildApplicationsSync = 0x501B;
+
+    /// <summary>The guild's level, progress and vault contents (ADR-085).</summary>
+    public const ushort GuildVaultStatus = 0x501C;
+
+    /// <summary>The newest lines of the guild vault log (ADR-085).</summary>
+    public const ushort GuildVaultLog = 0x501D;
 }

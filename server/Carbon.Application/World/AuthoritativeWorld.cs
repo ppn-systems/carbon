@@ -111,6 +111,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
     private readonly TradeService _trade;
     private readonly FurnaceService _furnaces;
     private readonly ChestService _chests;
+    private readonly GuildVaultWorldService _guildVault;
     private readonly CavernCryptCoordinator _crypts;
     private readonly WorldBountyCoordinator _worldBounties;
     private readonly WorldCodexCoordinator _codex;
@@ -376,7 +377,8 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             dependencies.SingleplayerCheatsOverride,
             dependencies.RoleTracker);
         _statsSnapshots = new PlayerStatsSnapshotBuilder(_simulation, _progressionService, _needs, () => _currentTick, this.TickRate, () => _skills);
-        _persistence = new CharacterPersistenceService(_simulation, _needs, _statusEffects, _time);
+        CharacterWriteLedger characterWrites = dependencies.CharacterWrites ?? new CharacterWriteLedger();
+        _persistence = new CharacterPersistenceService(_simulation, _needs, _statusEffects, _time, characterWrites);
         _commandExecutor = new WorldCommandExecutor(this);
         _playerTrade = new PlayerTradeService(_players, _simulation, this.TileSize, this.TickRate, () => _currentTick, () => _itemRules, _outbound, this.OnPlayerTradedLocked, _logger);
         _trade = new TradeService(_entropy.TraderStockKey, _players, _simulation, _actorsByNetworkId, () => _economy, _outbound, _time, () => _currentTick, s => this.MarkCharacterDirtyLocked(s), dependencies.TraderStock, _playerTrade.IsBagFrozen);
@@ -407,7 +409,22 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             _playerTrade.IsBagFrozen,
             _entropy,
             () => _currentTick,
-            (tx, ty) => _crypts!.IsCryptChestBossLocked(tx, ty));
+            (tx, ty) => _crypts!.IsCryptChestBossLocked(tx, ty),
+            (tx, ty) => _guildVault!.IsGuildChest(tx, ty));
+        _guildVault = new GuildVaultWorldService(
+            this.WorldId,
+            _players,
+            _simulation,
+            _chunkWorld,
+            this.TileSize,
+            _persistence,
+            characterWrites,
+            _outbound,
+            _groundLoot,
+            () => _itemRules,
+            s => this.MarkCharacterDirtyLocked(s, inventoryChanged: true),
+            _playerTrade.IsBagFrozen,
+            () => _currentTick);
         _crypts = new CavernCryptCoordinator(
             _simulation,
             _actorsByNetworkId,
@@ -1455,6 +1472,15 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         lock (_gate)
         {
             if (!_players.TryGetByConnection(connectionId, out PlayerState? state))
+            {
+                snapshot = null;
+                leaveX = 0f;
+                leaveY = 0f;
+                return false;
+            }
+
+            // A vault commit in flight (ADR-085) holds this world's record; the player moves on once it is known.
+            if (_persistence.IsHeld(state.SourceCharacter.Id))
             {
                 snapshot = null;
                 leaveX = 0f;

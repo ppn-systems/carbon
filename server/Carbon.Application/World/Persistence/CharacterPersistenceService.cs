@@ -43,9 +43,19 @@ internal sealed class CharacterPersistenceService
     /// </summary>
     private readonly Dictionary<Guid, CharacterRecord> _inFlight = new();
 
+    /// <summary>Characters whose saves wait for a guild vault commit (ADR-085).</summary>
+    private readonly HashSet<Guid> _held = [];
+    private readonly CharacterWriteLedger _writes;
+
     /// <summary>Initializes a new instance of the <see cref="CharacterPersistenceService"/> class.</summary>
-    public CharacterPersistenceService(WorldSimulation simulation, NeedsService needs, StatusEffectService statusEffects, TimeProvider time)
+    public CharacterPersistenceService(
+        WorldSimulation simulation,
+        NeedsService needs,
+        StatusEffectService statusEffects,
+        TimeProvider time,
+        CharacterWriteLedger? writes = null)
     {
+        _writes = writes ?? new CharacterWriteLedger();
         _statusEffects = statusEffects ?? throw new ArgumentNullException(nameof(statusEffects));
         _simulation = simulation ?? throw new ArgumentNullException(nameof(simulation));
         _needs = needs ?? throw new ArgumentNullException(nameof(needs));
@@ -229,11 +239,16 @@ internal sealed class CharacterPersistenceService
         {
             foreach (KeyValuePair<Guid, CharacterRecord> kvp in _dirty)
             {
+                if (_held.Contains(kvp.Key))
+                {
+                    continue;
+                }
+
                 batch.Add(kvp.Value);
                 _inFlight[kvp.Key] = kvp.Value;
+                _writes.Begin(kvp.Key);
+                _ = _dirty.Remove(kvp.Key);
             }
-
-            _dirty.Clear();
         }
     }
 
@@ -244,6 +259,7 @@ internal sealed class CharacterPersistenceService
         for (int i = 0; i < batch.Count; i++)
         {
             CharacterRecord saved = batch[i];
+            _writes.End(saved.Id);
             if (_inFlight.TryGetValue(saved.Id, out CharacterRecord? current) && ReferenceEquals(current, saved))
             {
                 _ = _inFlight.Remove(saved.Id);
@@ -294,6 +310,28 @@ internal sealed class CharacterPersistenceService
 
         character = null;
         return false;
+    }
+
+    /// <summary>Stops handing this character to the store until <see cref="Unhold"/>.</summary>
+    public void Hold(Guid characterId) => _ = _held.Add(characterId);
+
+    /// <summary>Lets the character be saved again.</summary>
+    public void Unhold(Guid characterId) => _ = _held.Remove(characterId);
+
+    /// <summary>Gets whether the character's saves are held.</summary>
+    public bool IsHeld(Guid characterId) => _held.Contains(characterId);
+
+    /// <summary>Rewrites the record waiting to be saved for a player who has left.</summary>
+    public bool TryPatchPending(Guid characterId, Func<CharacterRecord, CharacterRecord> patch)
+    {
+        ArgumentNullException.ThrowIfNull(patch);
+        if (!_dirty.TryGetValue(characterId, out CharacterRecord? record))
+        {
+            return false;
+        }
+
+        _dirty[characterId] = patch(record);
+        return true;
     }
 
     /// <summary>Discards any queued dirty snapshot for <paramref name="characterId"/> when transferring to another world.</summary>

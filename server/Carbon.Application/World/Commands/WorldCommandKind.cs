@@ -132,4 +132,16 @@ internal enum WorldCommandKind : byte
 
     /// <summary>Consume one attribute-reset consumable from the backpack and refund 100% of spent Potential (ADR-081).</summary>
     CharacterRespec = 36,
+
+    /// <summary>Open the guild vault (ADR-085); vault commands run on the vault's own queue.</summary>
+    GuildVaultOpen = 73,
+
+    /// <summary>Deposit into the guild vault.</summary>
+    GuildVaultDeposit = 74,
+
+    /// <summary>Withdraw from the guild vault.</summary>
+    GuildVaultWithdraw = 75,
+
+    /// <summary>Donate gold to the guild.</summary>
+    GuildVaultDonate = 76,
 }
