@@ -2251,6 +2251,30 @@
       "file": "items/fish_stew.cvg.json"
     },
     {
+      "itemId": 385,
+      "id": "old_treasure_map",
+      "displayName": "Old Treasure Map",
+      "tier": 2,
+      "accentColor": "#8B6B43",
+      "file": "items/old_treasure_map.cvg.json"
+    },
+    {
+      "itemId": 386,
+      "id": "silver_treasure_map",
+      "displayName": "Silver Treasure Map",
+      "tier": 4,
+      "accentColor": "#8A99AA",
+      "file": "items/silver_treasure_map.cvg.json"
+    },
+    {
+      "itemId": 387,
+      "id": "ancient_treasure_map",
+      "displayName": "Ancient Treasure Map",
+      "tier": 6,
+      "accentColor": "#A9781F",
+      "file": "items/ancient_treasure_map.cvg.json"
+    },
+    {
       "itemId": 403,
       "id": "wood_boat",
       "displayName": "Wooden Boat",

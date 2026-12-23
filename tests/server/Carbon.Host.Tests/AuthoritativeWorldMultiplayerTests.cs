@@ -2246,6 +2246,11 @@ public sealed class AuthoritativeWorldMultiplayerTests
         public void SendFishingStatus(ulong connectionId, FishingPhase phase, int tileX, int tileY, uint itemId) =>
             this.FishingStatuses.Add((connectionId, phase, tileX, tileY, itemId));
 
+        public List<(ulong ConnectionId, TreasureEvent Event, byte Tier, int CentreX, int CentreY, ushort Radius)> TreasureStatuses { get; } = [];
+
+        public void SendTreasureStatus(ulong connectionId, TreasureEvent treasureEvent, byte tier, int centreX, int centreY, ushort radiusTiles) =>
+            this.TreasureStatuses.Add((connectionId, treasureEvent, tier, centreX, centreY, radiusTiles));
+
         public void SendInventorySlotChanged(ulong connectionId, ushort slotIndex, uint itemId, int quantity, float durability, byte upgradeLevel = 0, float freshnessSeconds = 0f, ulong enchantLines = 0UL, byte enchantCount = 0)
         {
             this.SlotChanges.Add((connectionId, slotIndex, itemId, quantity));

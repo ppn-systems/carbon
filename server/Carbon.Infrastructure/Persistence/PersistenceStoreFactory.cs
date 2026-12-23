@@ -47,6 +47,7 @@ public static class PersistenceStoreFactory
                     new PostgresSocialStore(postgresSource),
                     new PostgresBountyStore(postgresSource),
                     new PostgresCodexStore(postgresSource),
+                    new PostgresTreasureHuntStore(postgresSource),
                     new CachedGuildVaultStore(new PostgresGuildVaultStore(postgresSource), characters),
                     new PostgresTowerStore(postgresSource));
             }
@@ -71,6 +72,7 @@ public static class PersistenceStoreFactory
                     new SqliteSocialStore(sqliteFactory),
                     new SqliteBountyStore(sqliteFactory),
                     new SqliteCodexStore(sqliteFactory),
+                    new SqliteTreasureHuntStore(sqliteFactory),
                     new CachedGuildVaultStore(new SqliteGuildVaultStore(sqliteFactory), characters),
                     new SqliteTowerStore(sqliteFactory));
             }

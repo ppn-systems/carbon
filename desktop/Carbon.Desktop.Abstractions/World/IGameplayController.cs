@@ -45,6 +45,12 @@ public interface IGameplayController
     /// <summary>Gets storage chests (ADR-072).</summary>
     IChestSession Storage { get; }
 
+    /// <summary>Asks to dig where the player stands during a treasure hunt (ADR-088).</summary>
+    bool TryDigTreasure() => false;
+
+    /// <summary>Asks to give the running treasure hunt up.</summary>
+    bool TryGiveUpTreasure() => false;
+
     /// <summary>Gets daily bounty board commands (ADR-077).</summary>
     IBountySession Bounties { get; }
 

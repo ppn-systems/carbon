@@ -69,6 +69,15 @@ internal sealed partial class WorldOutboundSink
     }
 
     /// <inheritdoc/>
+    public void SendTreasureStatus(ulong connectionId, TreasureEvent treasureEvent, byte tier, int centreX, int centreY, ushort radiusTiles)
+    {
+        if (this.TryResolveConnection(connectionId, out IConnection? conn) && conn is not null)
+        {
+            _ = DispatchTreasureStatusAsync(conn, treasureEvent, tier, centreX, centreY, radiusTiles, _logger);
+        }
+    }
+
+    /// <inheritdoc/>
     public void SendTowerStatus(ulong connectionId, in TowerStatusSnapshot status)
     {
         if (this.TryResolveConnection(connectionId, out IConnection? conn) && conn is not null)
@@ -274,6 +283,27 @@ internal sealed partial class WorldOutboundSink
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
             LogSendFailure(logger, nameof(FishingStatus), ex);
+        }
+    }
+
+    private static async Task DispatchTreasureStatusAsync(
+        IConnection connection, TreasureEvent treasureEvent, byte tier, int centreX, int centreY, ushort radiusTiles, ILogger logger)
+    {
+        try
+        {
+            using PacketScope<TreasureStatus> lease = PacketFactory<TreasureStatus>.Acquire();
+            TreasureStatus pkt = lease.Value;
+            pkt.Event = treasureEvent;
+            pkt.Tier = tier;
+            pkt.CentreX = centreX;
+            pkt.CentreY = centreY;
+            pkt.RadiusTiles = radiusTiles;
+
+            await SendStreamAsync(connection, pkt).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            LogSendFailure(logger, nameof(TreasureStatus), ex);
         }
     }
 
