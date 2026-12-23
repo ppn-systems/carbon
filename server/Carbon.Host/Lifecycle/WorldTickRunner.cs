@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Diagnostics;
 using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.World;
@@ -103,7 +104,14 @@ internal sealed class WorldTickRunner
             _world.FailPendingCommands();
             try
             {
+                long flushStarted = Stopwatch.GetTimestamp();
                 await _world.FlushDirtyPersistenceAsync(CancellationToken.None).ConfigureAwait(false);
+                if (_logger.IsEnabled(LogLevel.Information))
+                {
+                    _logger.LogInformation(
+                        "Final persistence flush completed in {Milliseconds:F0} ms.",
+                        Stopwatch.GetElapsedTime(flushStarted).TotalMilliseconds);
+                }
             }
             catch (Exception ex) when (ex is not OutOfMemoryException)
             {
