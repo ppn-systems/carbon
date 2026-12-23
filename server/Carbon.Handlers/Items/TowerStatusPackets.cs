@@ -1,0 +1,30 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using Carbon.Abstractions.World.Snapshots;
+using Carbon.Contracts.Items.S2C;
+
+namespace Carbon.Handlers.Items;
+
+/// <summary>Writes a tower snapshot into its packet, for both the reply and the push.</summary>
+public static class TowerStatusPackets
+{
+    /// <summary>Sets every field of <paramref name="packet"/> (a pooled packet keeps nothing).</summary>
+    public static void Populate(TowerStatus packet, in TowerStatusSnapshot status)
+    {
+        ArgumentNullException.ThrowIfNull(packet);
+        packet.Status = status.Status;
+        packet.Error = status.Error;
+        packet.IsReply = status.IsReply;
+        packet.Phase = status.Phase;
+        packet.EndReason = status.EndReason;
+        packet.Floor = status.Floor;
+        packet.MonstersLeft = status.MonstersLeft;
+        packet.SecondsLeft = status.SecondsLeft;
+        packet.HighestFloor = status.HighestFloor;
+        packet.ClaimedMask = status.ClaimedMask;
+        packet.RewardGolds = status.RewardGolds ?? [];
+        packet.RewardItemIds = status.RewardItemIds ?? [];
+        packet.RewardItemCounts = status.RewardItemCounts ?? [];
+    }
+}

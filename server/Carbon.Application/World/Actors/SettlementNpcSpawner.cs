@@ -31,6 +31,8 @@ namespace Carbon.Application.World.Actors;
 /// </summary>
 internal sealed partial class SettlementNpcSpawner
 {
+    private static readonly (int X, int Y) s_towerKeeperTile = (-8, -6);
+
     private readonly WorldSimulation _simulation;
     private readonly ChunkWorld2D _chunkWorld;
     private readonly Dictionary<ulong, NpcActorProfile> _actors;
@@ -162,6 +164,33 @@ internal sealed partial class SettlementNpcSpawner
         }
 
         this.SpawnAuctioneer();
+        this.SpawnTowerKeeper();
+    }
+
+    /// <summary>
+    /// Spawns the Tower Keeper beside the plaza (ADR-095 D1): the first standable tile around <see cref="s_towerKeeperTile"/>.
+    /// </summary>
+    private void SpawnTowerKeeper()
+    {
+        if (!this.TryFindAdjacentStandableTile(s_towerKeeperTile.X, s_towerKeeperTile.Y, out int tx, out int ty))
+        {
+            return;
+        }
+
+        NpcArchetypeSpec spec = _npcs.GetSpec(WorldActorCatalog.TowerKeeper);
+        _ = this.SpawnActor(new NpcActorProfile(
+            EntityKind.Npc,
+            spec.ArchetypeId,
+            spec.Name,
+            spec.Level,
+            this.TileCenter(tx, ty),
+            200f,
+            40f,
+            spec.Radius,
+            0f,
+            0U,
+            0U,
+            PatrolRadius: 0f));
     }
 
     // Placed from code, not skyhaven.json (ADR-086 D2): the tile is AuctionSite's. It does not patrol, so reach is stable.

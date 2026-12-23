@@ -6,7 +6,7 @@ namespace Carbon.Progression.Actors;
 
 /// <summary>Capability flags governing NPC services such as forging and healing shrines.</summary>
 [Flags]
-public enum NpcCapabilities : byte
+public enum NpcCapabilities : ushort
 {
     /// <summary>Standard dialogue or patrol NPC.</summary>
     None = 0,
@@ -29,6 +29,9 @@ public enum NpcCapabilities : byte
     /// <summary>Celestial Fortune Teller operating the Lucky Wheel prize spinner (ADR-082).</summary>
     LuckyWheel = 1 << 6,
 
+    /// <summary>Tower Keeper opening the challenge tower (ADR-095).</summary>
+    Tower = 1 << 7,
+
     /// <summary>Auctioneer of the auction house (ADR-086).</summary>
-    Auction = 1 << 7,
+    Auction = 1 << 8,
 }

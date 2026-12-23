@@ -2,6 +2,7 @@
 
 using System;
 using System.Numerics;
+using Carbon.Contracts.Items;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
 using Carbon.Desktop.Abstractions.Auction;
@@ -172,6 +173,13 @@ public interface IGameplayController
 
     /// <summary>Requests spinning the Fortune Teller's Lucky Wheel (<c>1x</c> or <c>10x</c>; ADR-082).</summary>
     bool TrySpinLuckyWheel(ulong npcNetworkId, byte spinCount) => false;
+
+    /// <summary>Sends a challenge tower command (ADR-095).</summary>
+    /// <param name="action">What to do.</param>
+    /// <param name="npcNetworkId">The nearby Tower Keeper; 0 to leave a run.</param>
+    /// <param name="floor">Floor to start on, or milestone floor to claim.</param>
+    /// <returns><see langword="false"/> when it could not be sent.</returns>
+    bool TrySendTowerCommand(TowerAction action, ulong npcNetworkId, byte floor) => false;
 
     /// <summary>Assigns or clears an active skill bar slot (<c>0..4</c>) (ADR-048).</summary>
     bool TryEquipSkillSlot(byte slotIndex, ushort skillId) => false;

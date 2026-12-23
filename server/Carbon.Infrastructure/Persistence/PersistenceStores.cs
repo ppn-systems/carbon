@@ -38,6 +38,7 @@ public sealed class PersistenceStores : IDisposable
         ICodexStore codex,
         ITreasureHuntStore treasure,
         IGuildVaultStore guildVault,
+        ITowerStore tower,
         IAuctionStore auction)
     {
         _cache = cache;
@@ -57,6 +58,7 @@ public sealed class PersistenceStores : IDisposable
         this.Codex = codex;
         this.TreasureHunts = treasure;
         this.GuildVault = guildVault;
+        this.Tower = tower;
         this.Auction = auction;
     }
 
@@ -100,6 +102,9 @@ public sealed class PersistenceStores : IDisposable
     public ITreasureHuntStore TreasureHunts { get; }
     /// <summary>Gets the guild vault store (ADR-085).</summary>
     public IGuildVaultStore GuildVault { get; }
+
+    /// <summary>Gets the challenge tower progress store (ADR-095).</summary>
+    public ITowerStore Tower { get; }
 
     /// <summary>Gets the auction house store (ADR-086).</summary>
     public IAuctionStore Auction { get; }

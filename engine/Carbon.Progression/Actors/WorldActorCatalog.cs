@@ -89,6 +89,9 @@ public static class WorldActorCatalog
     /// <summary>Auctioneer NPC archetype identifier (ADR-086).</summary>
     public const ushort Auctioneer = 211;
 
+    /// <summary>Challenge tower keeper NPC archetype identifier (ADR-095).</summary>
+    public const ushort TowerKeeper = 213;
+
     private static readonly MonsterArchetypeSpec[] s_monsters =
     [
         new(WildSlime, "Wild Slime", BaseLevel: 1, BaseMaxHealth: 75f, MoveSpeed: 130f, Radius: 8f, BaseAttackDamage: 9f, WindupTicks: 8U),

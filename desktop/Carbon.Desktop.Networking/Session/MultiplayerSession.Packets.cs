@@ -29,6 +29,7 @@ using Carbon.Desktop.Networking.Replication;
 using Carbon.Desktop.Networking.World;
 using Carbon.Items.Definitions;
 using Carbon.Maps.Data;
+using Carbon.Maps.Generators;
 using Carbon.Maps.Networking;
 using Carbon.Maps.Props.Growth;
 using Carbon.Maps.Streaming;
@@ -95,6 +96,7 @@ public sealed partial class MultiplayerSession : IGameplayPacketTransport
         tcpSubs.Add(tcp.On<PlayerDeath>(_death.OnPlayerDeath));
         tcpSubs.Add(tcp.On<FishingStatus>(_fishing.OnStatus));
         tcpSubs.Add(tcp.On<TreasureStatus>(_treasure.OnStatus));
+        tcpSubs.Add(tcp.On<TowerStatus>(this.OnTowerStatus));
         tcpSubs.Add(tcp.On<LightningWarning>(this.OnLightningWarning));
         tcpSubs.Add(tcp.On<PlayerOxygenSync>(_water.OnPlayerOxygenSync));
         tcpSubs.Add(tcp.On<EnhancementAnnouncement>(this.OnEnhancementAnnouncement));
@@ -131,6 +133,7 @@ public sealed partial class MultiplayerSession : IGameplayPacketTransport
     {
         _fishing.Reset();
         _treasure.Reset();
+        _tower.Reset();
         _lightning.Reset();
         lock (_world.Gate)
         {
@@ -374,6 +377,11 @@ public sealed partial class MultiplayerSession : IGameplayPacketTransport
         _fishing.Reset();
         _treasure.Reset();
         _lightning.Reset();
+        if (!string.Equals(transfer.WorldId, WorldGeneratorFactory.TowerKind, StringComparison.Ordinal))
+        {
+            _tower.LeaveArena();
+        }
+
         int generation;
         lock (_world.Gate)
         {

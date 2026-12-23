@@ -88,6 +88,14 @@
       "level": 12,
       "radius": 8.0,
       "capabilities": ["Trader"]
+    },
+    {
+      "archetypeId": 213,
+      "code": "tower_keeper",
+      "name": "Tower Keeper",
+      "level": 20,
+      "radius": 8.0,
+      "capabilities": ["Tower"]
     }
   ]
 }

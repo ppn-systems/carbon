@@ -99,6 +99,7 @@ public sealed partial class AuthoritativeWorld
         }
 
         this.FailPendingLuckyWheelSpins();
+        this.FailPendingTowerPayments();
         this.FailNearbyLookups();
         this.FailPendingAdminActions();
     }
@@ -109,7 +110,7 @@ public sealed partial class AuthoritativeWorld
     /// </summary>
     public WorldMutationOutcome TryHarvestProp(ulong connectionId, int tileX, int tileY)
     {
-        if (this.IsSafeZoneWorld)
+        if (this.IsBuildingForbidden)
         {
             return new WorldMutationOutcome(OpStatus.Forbidden, 0);
         }
@@ -253,7 +254,7 @@ public sealed partial class AuthoritativeWorld
         StructureRotation rotation = StructureRotation.North,
         bool requireBuildTool = false)
     {
-        if (this.IsSafeZoneWorld)
+        if (this.IsBuildingForbidden)
         {
             return new WorldMutationOutcome(OpStatus.Forbidden, 0);
         }
@@ -296,7 +297,7 @@ public sealed partial class AuthoritativeWorld
         bool requireBuildTool = false)
     {
         ArgumentNullException.ThrowIfNull(tiles);
-        if (this.IsSafeZoneWorld)
+        if (this.IsBuildingForbidden)
         {
             return new WorldMutationOutcome(OpStatus.Forbidden, 0);
         }
