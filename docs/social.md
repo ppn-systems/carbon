@@ -51,6 +51,9 @@ Add friend, Invite to guild).
 
 Friend lists and guilds are saved (`friends`, `guilds`, `guild_members`, migration `0029_friends_guilds`).
 
+Letters with items and gold, also to players who are offline, are in [mail.md](mail.md). Blocking a player also
+refuses their letters.
+
 ## Guild vault and levels
 
 One shared vault per guild ([ADR-085](adr/ADR-085-guild-vault-and-levels.md)), opened at the guild chest on the Skyhaven

@@ -58,4 +58,7 @@ public enum HudModalKind
 
     /// <summary>The auction house window (ADR-086).</summary>
     Auction,
+
+    /// <summary>The mail window (ADR-110).</summary>
+    Mail,
 }

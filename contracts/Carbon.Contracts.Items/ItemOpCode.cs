@@ -123,6 +123,23 @@ public static class ItemOpCode
     /// <summary>S2C: the owner's item is about to break, or broke and was destroyed (ADR-035).</summary>
     public const ushort ItemDurabilityAlert = 0x4090;
 
+    // ── Mail (ADR-110) ──────────────────────────────────────────────────────
+
+    /// <summary>C2S: the unread count or a page of the inbox; answered with <see cref="MailPage"/> or <see cref="MailNotice"/>.</summary>
+    public const ushort MailQuery = 0x4094;
+
+    /// <summary>C2S: send a letter; answered with <see cref="MailNotice"/>.</summary>
+    public const ushort MailSend = 0x4095;
+
+    /// <summary>C2S: claim, delete or mark a letter read; answered with <see cref="MailNotice"/>.</summary>
+    public const ushort MailCommand = 0x4096;
+
+    /// <summary>S2C: a page of the inbox.</summary>
+    public const ushort MailPage = 0x4098;
+
+    /// <summary>S2C: the outcome of a mail request, or the arrival of a letter.</summary>
+    public const ushort MailNotice = 0x4099;
+
     // 0x40A0..0x40A3 were RememberTokenRequest, RememberTokenResult, TokenSignInRequest, RememberTokenRevoke,
     // moved to IdentityOpCode (0x0107..0x0109, 0x0112) by ADR-070 and retired: never reuse them.
 
