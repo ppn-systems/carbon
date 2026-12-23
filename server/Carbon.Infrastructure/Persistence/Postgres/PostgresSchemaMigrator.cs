@@ -196,11 +196,21 @@ public sealed class PostgresSchemaMigrator : ISchemaMigrator
             ct).ConfigureAwait(false);
 
         // Widen characters.experience from 32-bit INTEGER to 64-bit BIGINT to match uint range without truncation.
+        // 0001_initial no longer creates the column, so only a database that still has it is altered.
         await ApplyDdlMigrationAsync(
             conn,
             tx,
             "0026_character_experience_bigint",
-            "ALTER TABLE characters ALTER COLUMN experience TYPE BIGINT;",
+            """
+            DO $$
+            BEGIN
+                IF EXISTS (
+                    SELECT 1 FROM information_schema.columns
+                    WHERE table_schema = current_schema() AND table_name = 'characters' AND column_name = 'experience') THEN
+                    ALTER TABLE characters ALTER COLUMN experience TYPE BIGINT;
+                END IF;
+            END $$;
+            """,
             ct).ConfigureAwait(false);
 
         // ADR-050: isolate persisted chunk deltas per world_id so Skyhaven doors/tiles never leak into Overworld.
