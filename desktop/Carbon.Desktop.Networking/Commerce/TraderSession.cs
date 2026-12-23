@@ -16,6 +16,8 @@ using Carbon.Contracts.Items;
 using Carbon.Contracts.Items.C2S;
 using Carbon.Contracts.Items.S2C;
 using Carbon.Desktop.Abstractions.World.Trading;
+using Carbon.Desktop.Abstractions.Localization;
+using Carbon.Desktop.Networking.Session;
 
 namespace Carbon.Desktop.Networking.Commerce;
 
@@ -174,11 +176,15 @@ public sealed class TraderSession(Func<TcpSession?> tcp, Action<string> notify) 
         TradeBatchReply answer;
         try
         {
-            RequestOptions options = RequestOptions.Default.WithTimeout(4000).WithEncrypt(session.State.EncryptionEnabled);
+            RequestOptions options = RequestOptions.Default.WithTimeout(4000).WithEncrypt(session.State.EncryptionEnabled).WithFailOnDirective(true);
             using PacketScope<TPacket> lease = PacketFactory<TPacket>.Acquire();
             populate(lease.Value);
             using TraderBatchResult reply = await session.RequestAsync<TraderBatchResult>(lease.Value, options, predicate: null, CancellationToken.None).ConfigureAwait(false);
             answer = new TradeBatchReply(reply.TraderNetworkId, reply.Kind, reply.Status, reply.Error, reply.Line);
+        }
+        catch (RequestRejectedException ex)
+        {
+            answer = new TradeBatchReply(traderNetworkId, kind, RequestRejections.StatusOf(ex, OpStatus.Invalid), TradeBatchError.None, TraderBatchResult.NoLine);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
@@ -188,7 +194,7 @@ public sealed class TraderSession(Func<TcpSession?> tcp, Action<string> notify) 
         _replies.Enqueue(answer);
         if (!answer.IsOk)
         {
-            _notify(TradeBasket.DescribeFailure(answer));
+            _notify(answer.Status == OpStatus.RateLimited ? GameText.Get(RequestRejections.TooFastKey) : TradeBasket.DescribeFailure(answer));
         }
     }
 }

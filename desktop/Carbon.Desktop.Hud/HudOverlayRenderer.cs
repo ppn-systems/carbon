@@ -572,6 +572,11 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
             this.DrawElements(HudComposition.DeathScreen, spriteBatch, screenProj, in deathFrame);
         }
 
+        if (_state.HasActiveModal || _state.ModalTransition.IsVisible || (_state.DeathPreview ?? world.LocalDeath) is not null)
+        {
+            this.DrawElements(HudComposition.CoveredNotices, spriteBatch, screenProj, in frame);
+        }
+
         if (_connectionBanner.IsVisible)
         {
             this.DrawElements(HudComposition.ConnectionBanner, spriteBatch, screenProj, in frame);

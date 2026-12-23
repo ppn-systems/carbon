@@ -81,7 +81,7 @@ public sealed class ForgeSessionTests
         ForgeSession forge = this.Create();
         EnchantOutcomeView refused = new(EnchantError.NotEnoughGold, EnchantAction.Enchant, 3, 0, 0, 0);
 
-        forge.ApplyEnchantReply(refused);
+        forge.ApplyEnchantReply(refused, OpStatus.Invalid);
 
         forge.EnchantResultSerial.Should().Be(1U, "the panel shakes on a refusal, so every reply counts");
         lock (_gate)
@@ -100,5 +100,5 @@ public sealed class ForgeSessionTests
             _forgeCallbacks++;
             _forgeCallbackHeldLock = _gate.IsHeldByCurrentThread;
         },
-        _ => _enchantCallbacks++);
+        (_, _) => _enchantCallbacks++);
 }

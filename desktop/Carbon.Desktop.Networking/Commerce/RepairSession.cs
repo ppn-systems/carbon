@@ -12,6 +12,7 @@ using Nalix.SDK.Options;
 using Nalix.SDK.Transport;
 using Nalix.SDK.Transport.Extensions;
 using Carbon.Desktop.Abstractions.World.Repair;
+using Carbon.Desktop.Networking.Session;
 
 namespace Carbon.Desktop.Networking.Commerce;
 
@@ -51,7 +52,7 @@ public sealed class RepairSession(Func<TcpSession?> tcp, Action<string> notify) 
     /// <summary>Gets the localized message key of a refusal (<c>[repair]</c> section).</summary>
     /// <param name="error">Server reason.</param>
     /// <param name="status">Queue or world status (used when the error is unset).</param>
-    /// <returns>The key.</returns>
+    /// <returns>The key: <c>[repair]</c>, or <c>net.rate_limited</c> when the request came too fast.</returns>
     public static string ErrorKey(RepairError error, OpStatus status) => error switch
     {
         RepairError.InvalidRequest => "repair.error.invalid",
@@ -63,6 +64,7 @@ public sealed class RepairSession(Func<TcpSession?> tcp, Action<string> notify) 
         RepairError.StationTierTooLow => "repair.error.station_tier",
         RepairError.MissingMaterials => "repair.error.materials",
         RepairError.NotEnoughGold => "repair.error.gold",
+        RepairError.None when status == OpStatus.RateLimited => RequestRejections.TooFastKey,
         RepairError.None => status == OpStatus.OutOfRange ? "repair.error.out_of_range" : "repair.error.failed",
         _ => "repair.error.failed",
     };
@@ -85,7 +87,7 @@ public sealed class RepairSession(Func<TcpSession?> tcp, Action<string> notify) 
         RepairOutcomeView result;
         try
         {
-            RequestOptions options = RequestOptions.Default.WithTimeout(4000).WithEncrypt(session.State.EncryptionEnabled);
+            RequestOptions options = RequestOptions.Default.WithTimeout(4000).WithEncrypt(session.State.EncryptionEnabled).WithFailOnDirective(true);
             using PacketScope<RepairItemRequest> lease = PacketFactory<RepairItemRequest>.Acquire();
             lease.Value.SlotIndex = slotIndex;
             lease.Value.ExpectedItemId = expectedItemId;
@@ -93,6 +95,10 @@ public sealed class RepairSession(Func<TcpSession?> tcp, Action<string> notify) 
             lease.Value.Venue = venue;
             using RepairItemResult reply = await session.RequestAsync<RepairItemResult>(lease.Value, options, predicate: null, CancellationToken.None).ConfigureAwait(false);
             result = new RepairOutcomeView(reply.Status, reply.Error, reply.SlotIndex, reply.Steps);
+        }
+        catch (RequestRejectedException ex)
+        {
+            result = new RepairOutcomeView(RequestRejections.StatusOf(ex, OpStatus.Invalid), RepairError.None, slotIndex, 0);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {

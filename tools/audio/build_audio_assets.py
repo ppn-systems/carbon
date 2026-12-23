@@ -2,13 +2,14 @@
 """Builds resources/audio/{sfx,ambience,music}/*.ogg and ATTRIBUTION.txt (ADR-057).
 
 Sources:
-  * Juhani Junkala CC0 packs from OpenGameArt (downloaded separately, paths passed on the command line).
+  * The Juhani Junkala CC0 sound effect pack from OpenGameArt (downloaded separately, path passed on the command line).
+  * One CC0 music track per cue from OpenGameArt (see MUSIC below), downloaded into one folder.
   * Procedural sounds synthesized here (numpy), released by Carbon under CC0.
 
 Usage:
   python3 tools/audio/build_audio_assets.py --sfx-pack <dir of "The Essential Retro ... By Juhani Junkala">
-      --retro-music <dir with "Retro Game Music Pack" wavs> --adventure-music <dir with "Chiptune Adventures" oggs>
-Requires numpy and ffmpeg (libvorbis).
+      --music <folder holding every MUSIC source file, under the name on its page; unpack the archives into it>
+Run tools/audio/master_audio.py afterwards. Requires numpy and ffmpeg (libvorbis).
 """
 import argparse
 import os
@@ -23,8 +24,6 @@ SR = 44100
 AMB_SR = 22050
 
 SFX_PACK_URL = "https://opengameart.org/content/512-sound-effects-8-bit-style"
-RETRO_URL = "https://opengameart.org/content/5-chiptunes-action"
-ADVENTURE_URL = "https://opengameart.org/content/4-chiptunes-adventure"
 CC0 = "CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)"
 
 rng = np.random.default_rng(57)
@@ -417,26 +416,57 @@ PACK = {
     "sfx/ui/close.ogg": "General Sounds/Pause Sounds/sfx_sounds_pause1_out.wav",
     "sfx/ui/error.ogg": "General Sounds/Negative Sounds/sfx_sounds_error1.wav",
     "sfx/ui/notify.ogg": "General Sounds/Simple Bleeps/sfx_sounds_Blip3.wav",
-    "music/death_sting.ogg": "General Sounds/Negative Sounds/sfx_sounds_negative2.wav",
 }
 
-# Output path -> (pack key, file name inside it, ffmpeg filter or None). Night tracks are slowed, low-passed,
-# echoed derivatives of the day tracks (CC0 permits derivatives).
-NIGHT = "asetrate=44100*0.84,aresample=44100,lowpass=f=2600,aecho=0.8:0.6:120:0.25"
+# Output path -> (author, title, page slug, source file, loop start s, loop end s, seam crossfade s). Every page states CC0.
+# Loop end None keeps the whole file (an authored loop, or the death sting). Otherwise the crossfade takes the audio that
+# follows the end point into the head; the points were picked where that audio matches the start.
+OGA = "https://opengameart.org/content/"
 MUSIC = {
-    "music/menu.ogg": ("retro", "Juhani Junkala [Retro Game Music Pack] Title Screen.wav", None),
-    "music/town.ogg": ("adventure", "Juhani Junkala [Chiptune Adventures] 4. Stage Select.ogg", None),
-    "music/temperate_day.ogg": ("retro", "Juhani Junkala [Retro Game Music Pack] Level 1.wav", None),
-    "music/temperate_night.ogg": ("retro", "Juhani Junkala [Retro Game Music Pack] Level 1.wav", NIGHT),
-    "music/arid_day.ogg": ("adventure", "Juhani Junkala [Chiptune Adventures] 1. Stage 1.ogg", None),
-    "music/arid_night.ogg": ("adventure", "Juhani Junkala [Chiptune Adventures] 1. Stage 1.ogg", NIGHT),
-    "music/cold_day.ogg": ("adventure", "Juhani Junkala [Chiptune Adventures] 2. Stage 2.ogg", None),
-    "music/cold_night.ogg": ("adventure", "Juhani Junkala [Chiptune Adventures] 2. Stage 2.ogg", NIGHT),
-    "music/volcanic.ogg": ("retro", "Juhani Junkala [Retro Game Music Pack] Level 2.wav", None),
-    "music/calm_night.ogg": ("retro", "Juhani Junkala [Retro Game Music Pack] Ending.wav", NIGHT),
-    "music/combat.ogg": ("retro", "Juhani Junkala [Retro Game Music Pack] Level 3.wav", None),
-    "music/boss.ogg": ("adventure", "Juhani Junkala [Chiptune Adventures] 3. Boss Fight.ogg", None),
+    "music/menu.ogg": ("RandomMind", "Medieval: Exploration", "medieval-exploration", "Exploration_0.mp3", 1.15, 217.14, 0.3),
+    "music/town.ogg": ("RandomMind", "Medieval: The Bard's Tale", "medieval-the-bards-tale", "Loop_The_Bards_Tale.wav", 0, None, 0),
+    "music/temperate_day.ogg": ("RandomMind", "Medieval: Harvest Season", "medieval-harvest-season", "harvestseason.wav", 0.2, 196.03, 0.3),
+    "music/temperate_night.ogg": ("CleytonKauffman", "Forest Whisper Theme", "forest-whisper-theme", "Forest Whisper.wav", 0, None, 0),
+    "music/arid_day.ogg": ("KarateStudios", "Desert Overworld", "desert-overworld", "Desert Overworld.flac", 0.0, 51.69, 0.3),
+    "music/arid_night.ogg": ("yd", "Desert Theme", "desert-theme", "caravan.ogg.ogg", 3.0, 76.20, 3.0),
+    "music/cold_day.ogg": ("Synth-thetic", "Beyond the Frozen Veil", "beyond-the-frozen-veil", "Beyond the Frozen Veil (Loop).flac", 0, None, 0),
+    "music/cold_night.ogg": ("RandomMind", "Fantasy: Rising Moon", "fantasy-rising-moon", "Rising_Moon_0.mp3", 0.5, 212.06, 3.0),
+    "music/volcanic.ogg": ("Umplix", "Ambience of a Fallen Age: entering the volcano", "ambience-of-a-fallen-age", "entering_the_volcano.wav", 0.15, 120.14, 3.0),
+    "music/calm_night.ogg": ("yd", "Dungeon Ambience", "dungeon-ambience", "dungeon002_0.ogg", 6.0, 193.96, 3.0),
+    "music/combat.ogg": ("RandomMind", "Medieval: Battle", "medieval-battle", "battle_1.wav", 0.05, 61.19, 0.3),
+    "music/boss.ogg": ("Umplix", "The Fire Dragon (loop v2)", "the-fire-dragon", "the_fire_dragon_loopv2.wav", 0.93, None, 0),
+    "music/death_sting.ogg": ("CleytonKauffman", "Game Over Theme II (v1)", "game-over-theme-ii", "Game Over II ~ v1.wav", 0, None, 0),
 }
+STINGS = ("music/death_sting.ogg",)  # not streamed, so mono like every loaded clip
+
+
+def find(root, name):
+    for folder, _, files in os.walk(root):
+        if name in files:
+            return os.path.join(folder, name)
+    raise FileNotFoundError(f"{name} is not under {root}")
+
+
+def loop_cut(x, start, end, fade, sr=SR):
+    """Cuts [start, end) out of x (samples x channels) so that it restarts without a seam."""
+    s = seconds(start, sr)
+    if end is None:
+        return x[s:]
+    e, f = seconds(end, sr), seconds(fade, sr)
+    t = np.linspace(0, np.pi / 2, f)[:, None]
+    y = x[s:e].copy()
+    y[:f] = x[e:e + f] * np.cos(t) + x[s:s + f] * np.sin(t)
+    return y
+
+
+def encode_music(src, dst, channels, start, end, fade):
+    raw = subprocess.run(["ffmpeg", "-v", "error", "-i", src, "-ac", str(channels), "-ar", str(SR), "-f", "f32le", "-"],
+                         capture_output=True, check=True).stdout
+    y = loop_cut(np.frombuffer(raw, "<f4").reshape(-1, channels), start, end, fade)
+    os.makedirs(os.path.dirname(dst), exist_ok=True)
+    subprocess.run(["ffmpeg", "-y", "-v", "error", "-f", "f32le", "-ar", str(SR), "-ac", str(channels), "-i", "-",
+                    "-c:a", "libvorbis", "-q:a", "8", dst], input=y.astype("<f4").tobytes(), check=True)
+
 
 # --------------------------------------------------------------------------- encoding
 
@@ -463,8 +493,7 @@ def ffmpeg(src, dst, extra):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--sfx-pack", required=True)
-    ap.add_argument("--retro-music", required=True)
-    ap.add_argument("--adventure-music", required=True)
+    ap.add_argument("--music", required=True)
     args = ap.parse_args()
     out = os.path.abspath(OUT)
     credits = []
@@ -473,15 +502,10 @@ def main():
         ffmpeg(os.path.join(args.sfx_pack, src), os.path.join(out, dst), ["-ac", "1", "-q:a", "3"])
         credits.append((dst, "Juhani Junkala", SFX_PACK_URL, CC0, "The Essential Retro Video Game Sound Effects Collection: " + os.path.basename(src)))
 
-    roots = {"retro": (args.retro_music, RETRO_URL, "5 Chiptunes (Action)"), "adventure": (args.adventure_music, ADVENTURE_URL, "4 Chiptunes (Adventure)")}
-    for dst, (pack, name, flt) in MUSIC.items():
-        root, url, title = roots[pack]
-        extra = ["-ac", "2", "-ar", "44100", "-b:a", "96k"]
-        if flt:
-            extra = ["-af", flt] + extra
-        ffmpeg(os.path.join(root, name), os.path.join(out, dst), extra)
-        note = f"{title}: {name}" + (" (slowed, low-passed night derivative by Carbon)" if flt else "")
-        credits.append((dst, "Juhani Junkala", url, CC0, note))
+    for dst, (author, title, slug, name, start, end, fade) in MUSIC.items():
+        encode_music(find(args.music, name), os.path.join(out, dst), 1 if dst in STINGS else 2, start, end, fade)
+        note = f"{title}: {name}" + ("" if end is None and not start else " (trimmed to a seamless loop by Carbon)")
+        credits.append((dst, author, OGA + slug, CC0, note))
 
     for dst, builder in PROCEDURAL.items():
         encode_array(builder(), os.path.join(out, dst), SR)
@@ -501,8 +525,8 @@ def main():
         f.write("Every file below allows free commercial use and bundling. Regenerate with tools/audio/build_audio_assets.py.\n\n")
         f.write("Sources\n")
         f.write(f"  Juhani Junkala - The Essential Retro Video Game Sound Effects Collection [512 sounds] - {CC0} - {SFX_PACK_URL}\n")
-        f.write(f"  Juhani Junkala - 5 Chiptunes (Action) - {CC0} - {RETRO_URL}\n")
-        f.write(f"  Juhani Junkala - 4 Chiptunes (Adventure) - {CC0} - {ADVENTURE_URL}\n")
+        for author, title, slug in sorted({(m[0], m[1], m[2]) for m in MUSIC.values()}):
+            f.write(f"  {author} - {title} - {CC0} - {OGA}{slug}\n")
         f.write(f"  original, Carbon - procedural sounds synthesized by tools/audio/build_audio_assets.py - {CC0}\n\n")
         f.write("Runtime libraries (not audio assets): OpenAL Soft (LGPL-2.0-or-later, dynamically loaded, replaceable), NVorbis (MIT), Silk.NET OpenAL bindings (MIT). See docs/audio.md.\n\n")
         f.write("Files (path | author | source | license | note)\n")

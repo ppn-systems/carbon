@@ -2,7 +2,7 @@
 
 - **Date**: 2026-11-27
 - **Status**: Accepted
-- **Amended by**: [ADR-038](ADR-038-retire-dead-wire-opcodes-and-fields.md) D7 (`PlayerDeath` carries only `Cause` and `KillerArchetypeId`)
+- **Amended by**: [ADR-038](ADR-038-retire-dead-wire-opcodes-and-fields.md) D7 (`PlayerDeath` carries only `Cause` and `KillerArchetypeId`), [ADR-084](ADR-084-consensual-duels.md) (D8: a duel never drops gold)
 - **Scope**: `contracts/Carbon.Contracts.Common`, `contracts/Carbon.Contracts.Items`, `engine/Carbon.Economy`, `engine/Carbon.Primitives`, `server/`, `resources/config/economy.json`, `desktop/`, `resources/localization/`, `tests/`
 - **Builds on**: [ADR-012](ADR-012-server-authoritative-wallet-persistence-and-sync.md), [ADR-017](ADR-017-tick-queued-world-commands.md), [ADR-019](ADR-019-ground-currency-pickups-and-kill-loot-protection.md), [ADR-026](ADR-026-server-secret-gameplay-entropy.md)
 
