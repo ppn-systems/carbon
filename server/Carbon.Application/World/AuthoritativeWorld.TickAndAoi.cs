@@ -6,6 +6,7 @@ using System.Runtime.ExceptionServices;
 using System.Threading.Tasks;
 using System.Threading;
 using System;
+using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.Chat;
 using Carbon.Abstractions.World;
 using Carbon.Application.World.Persistence;
@@ -533,13 +534,10 @@ public sealed partial class AuthoritativeWorld
         return state.RestIsBedroom;
     }
 
-    /// <inheritdoc/>
-    /// <remarks>
-    /// Trader sales, chunk deltas and characters are saved independently: a failing store keeps its own rows dirty
-    /// for the next flush, but never stops the other stores from saving in this one. The failures are rethrown at
-    /// the end (one as-is, several as an <see cref="AggregateException"/>) so the host logs them.
-    /// </remarks>
-    public async Task FlushDirtyPersistenceAsync(CancellationToken ct = default)
+    // Trader sales first, then hunts, characters, chunks and plots collected under one lock: a saved bag never runs ahead
+    // of its hunt (ADR-088) or of the trader's stock, and a plot never runs ahead of its bag (ADR-103). Call with the
+    // treasure ledger's gate held. The transferred character has left the world, so it is added to the batch by hand.
+    private async Task<List<Exception>?> SaveRowsGatedAsync(CharacterRecord? transferred, CancellationToken ct)
     {
         List<Exception>? failures = null;
         try
@@ -569,60 +567,96 @@ public sealed partial class AuthoritativeWorld
             (failures ??= []).Add(ex);
         }
 
-        await this.SaveTowerBestAsync(ct).ConfigureAwait(false);
-
-        DateTimeOffset now = _time.GetUtcNow();
+        TreasureHuntLedger.Batch hunts;
         WorldPersistenceFlusher.FlushBatch batch;
-        // The gate is held over the whole flush, so an older farm plot row never lands after a newer one (ADR-103).
-        await _treasureLedger.EnterAsync(ct).ConfigureAwait(false);
+        List<Guid> traded = [];
+        lock (_gate)
+        {
+            hunts = _treasureLedger.CollectLocked();
+            foreach (PlayerState state in _players.Values)
+            {
+                // Read before the characters are collected, which clears the mark.
+                Guid id = state.SourceCharacter.Id;
+                if (hunts.HasHuntOf(id) && _persistence.HasTraded(id))
+                {
+                    traded.Add(id);
+                }
+            }
+
+            batch = _flusher.CollectLocked(_persistence, _players.Values, _currentTick, _time.GetUtcNow());
+        }
+
+        CharacterRecord? extra = transferred;
         try
         {
-            TreasureHuntLedger.Batch hunts;
-            List<Guid> traded = [];
+            await _treasureLedger.SaveAsync(hunts, ct).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            (failures ??= []).Add(ex);
             lock (_gate)
             {
-                // Collected with the characters and saved first: a saved bag never runs ahead of its hunt (ADR-088).
-                hunts = _treasureLedger.CollectLocked();
-                foreach (PlayerState state in _players.Values)
+                HashSet<Guid> held = [];
+                foreach (CharacterRecord deferred in WorldPersistenceFlusher.DeferUnsavedHunts(_persistence, batch, hunts, traded))
                 {
-                    // Read before the characters are collected, which clears the mark.
-                    Guid id = state.SourceCharacter.Id;
-                    if (hunts.HasHuntOf(id) && _persistence.HasTraded(id))
-                    {
-                        traded.Add(id);
-                    }
+                    _ = held.Add(deferred.Id);
                 }
 
-                batch = _flusher.CollectLocked(_persistence, _players.Values, _currentTick, now);
-            }
-
-            try
-            {
-                await _treasureLedger.SaveAsync(hunts, ct).ConfigureAwait(false);
-            }
-            catch (Exception ex) when (ex is not OutOfMemoryException)
-            {
-                (failures ??= []).Add(ex);
-                lock (_gate)
+                if (extra is not null && (traded.Count > 0 || hunts.HasHuntOf(extra.Id)))
                 {
-                    WorldPersistenceFlusher.DeferUnsavedHunts(_persistence, batch, hunts, traded);
+                    _ = held.Add(extra.Id);
+                    extra = null;
                 }
-            }
 
-            await _flusher.SaveAsync(batch, ct).ConfigureAwait(false);
-            lock (_gate)
-            {
-                _flusher.CompleteLocked(_persistence, batch);
+                _flusher.HoldBackPlotsLocked(batch, held);
             }
         }
-        finally
+
+        if (extra is not null)
         {
-            _treasureLedger.Exit();
+            batch.Characters.Add(extra);
+        }
+
+        await _flusher.SaveAsync(batch, ct).ConfigureAwait(false);
+        lock (_gate)
+        {
+            // Its caller saves the transferred record again if this failed; it was never marked in flight here.
+            if (extra is not null)
+            {
+                _ = batch.Characters.Remove(extra);
+            }
+
+            _flusher.CompleteLocked(_persistence, batch);
         }
 
         if (batch.Failures.Count > 0)
         {
             (failures ??= []).AddRange(batch.Failures);
+        }
+
+        return failures;
+    }
+
+    /// <inheritdoc/>
+    /// <remarks>
+    /// Trader sales, chunk deltas and characters are saved independently: a failing store keeps its own rows dirty
+    /// for the next flush, but never stops the other stores from saving in this one. The failures are rethrown at
+    /// the end (one as-is, several as an <see cref="AggregateException"/>) so the host logs them.
+    /// </remarks>
+    public async Task FlushDirtyPersistenceAsync(CancellationToken ct = default)
+    {
+        List<Exception>? failures = null;
+        await this.SaveTowerBestAsync(ct).ConfigureAwait(false);
+
+        // The gate is held over the whole save, so an older farm plot row never lands after a newer one (ADR-103).
+        await _treasureLedger.EnterAsync(ct).ConfigureAwait(false);
+        try
+        {
+            failures = await this.SaveRowsGatedAsync(transferred: null, ct).ConfigureAwait(false);
+        }
+        finally
+        {
+            _treasureLedger.Exit();
         }
 
         try

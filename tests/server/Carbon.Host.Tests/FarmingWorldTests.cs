@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Numerics;
+using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.World;
@@ -40,6 +41,18 @@ public sealed class FarmingWorldTests
     private const int WheatSeconds = 20 * 60;
     private static readonly string s_configDir = GameEconomy.FindConfigDirectory(AppContext.BaseDirectory)!;
     private static readonly GameEconomy s_economy = GameEconomy.LoadFromDirectory(s_configDir);
+
+    private static readonly GameEconomy s_treasureEconomy = GameEconomy.Load(
+        File.ReadAllText(Path.Combine(s_configDir, "items.json")),
+        File.ReadAllText(Path.Combine(s_configDir, "recipes.json")),
+        File.ReadAllText(Path.Combine(s_configDir, "economy.json")),
+        File.ReadAllText(Path.Combine(s_configDir, "loot.json")),
+        File.ReadAllText(Path.Combine(s_configDir, "enhancement.json")),
+        File.ReadAllText(Path.Combine(s_configDir, "repair.json")),
+        // Short distances keep the search for a site quick.
+        treasureJson: File.ReadAllText(Path.Combine(s_configDir, "treasure.json"))
+            .Replace("\"minDistanceTiles\": 300", "\"minDistanceTiles\": 30", StringComparison.Ordinal)
+            .Replace("\"maxDistanceTiles\": 1200", "\"maxDistanceTiles\": 60", StringComparison.Ordinal));
 
     [Fact]
     public async Task Growth_WithNobodyInTheWorld_CountsTheWateredTimeOnly()
@@ -278,6 +291,59 @@ public sealed class FarmingWorldTests
     }
 
     [Fact]
+    public async Task Harvest_StartsASaveAtOnce()
+    {
+        Fixture f = new();
+        (int x, int y) = f.RipeWheat();
+
+        f.Act(FarmActionKind.Harvest, x, y, Fixture.EmptySlot).Should().Be(OpStatus.Ok);
+        await f.World.HarvestSave.ConfigureAwait(true);
+
+        f.Store.Rows[(x, y)].Crop.Should().Be((byte)CropKind.None);
+        f.Store.Commits[^1].Characters.Should().Contain(c => c.Id == f.State(Owner).SourceCharacter.Id);
+    }
+
+    [Fact]
+    public async Task Harvest_ByACharacterWhoseHuntIsNotSaved_KeepsThePlotBackWithTheBag()
+    {
+        BrokenHuntStore hunts = new();
+        Fixture f = new(hunts: hunts);
+        (int x, int y) = f.RipeWheat();
+        await f.Flush().ConfigureAwait(true);
+        hunts.Fails = true;
+        await f.StartHuntAsync().ConfigureAwait(true);
+        int before = f.Store.Commits.Count;
+
+        f.Act(FarmActionKind.Harvest, x, y, Fixture.EmptySlot).Should().Be(OpStatus.Ok);
+        await f.World.HarvestSave.ConfigureAwait(true);
+
+        f.Store.Commits.Skip(before).SelectMany(c => c.Characters).Should().NotContain(c => c.Id == f.State(Owner).SourceCharacter.Id);
+        f.Store.Rows[(x, y)].Crop.Should().Be((byte)CropKind.Wheat, "the plot waits for the bag");
+
+        hunts.Fails = false;
+        await f.Flush().ConfigureAwait(true);
+
+        f.Store.Rows[(x, y)].Crop.Should().Be((byte)CropKind.None);
+        f.Store.Commits[^1].Characters.Should().Contain(c => c.Id == f.State(Owner).SourceCharacter.Id);
+    }
+
+    [Fact]
+    public void Growth_AfterTheClockIsSetBack_IsNotCountedTwice()
+    {
+        Fixture f = new();
+        (int x, int y) = f.PlotWithPumpkin();
+        f.Act(FarmActionKind.Water, x, y, Fixture.CanSlot).Should().Be(OpStatus.Ok);
+        f.Clock.Advance(TimeSpan.FromMinutes(10));
+        f.Act(FarmActionKind.Water, x, y, Fixture.CanSlot).Should().Be(OpStatus.Ok);
+
+        f.Clock.Advance(TimeSpan.FromMinutes(-5));
+        f.Act(FarmActionKind.Water, x, y, Fixture.CanSlot).Should().Be(OpStatus.Ok);
+        f.Clock.Advance(TimeSpan.FromMinutes(5));
+
+        f.Grown(x, y).Should().Be(10 * 60);
+    }
+
+    [Fact]
     public void StepFixedTick_WithIdlePlots_AllocatesNoMoreThanWithout()
     {
         Fixture f = new(sink: new NullOutboundSink());
@@ -290,6 +356,18 @@ public sealed class FarmingWorldTests
         AllocationResult window = AllocationProbe.Measure(600, warmupIterations: 0, _ => f.World.StepFixedTick());
 
         window.BytesPerIteration.Should().BeLessThanOrEqualTo(ServerTickAllocationTests.MaxBytesPerTick, $"plots cost the tick nothing ({window})");
+    }
+
+    private sealed class BrokenHuntStore : ITreasureHuntStore
+    {
+        public bool Fails { get; set; }
+
+        public Task<TreasureHuntRecord?> LoadAsync(Guid characterId, CancellationToken ct = default) => Task.FromResult<TreasureHuntRecord?>(null);
+
+        public Task UpsertAsync(TreasureHuntRecord record, CancellationToken ct = default) =>
+            this.Fails ? Task.FromException(new IOException("disk gone")) : Task.CompletedTask;
+
+        public Task DeleteAsync(Guid characterId, CancellationToken ct = default) => Task.CompletedTask;
     }
 
     private sealed class MutableClock : TimeProvider
@@ -310,6 +388,7 @@ public sealed class FarmingWorldTests
         public const byte EmptySlot = 4;
 
         private readonly PersistenceStores? _stores;
+        private readonly ITreasureHuntStore? _hunts;
         private readonly bool _weatherOn;
         private readonly int _plotLimit;
         private readonly Carbon.Abstractions.World.Sinks.IWorldOutboundSink? _sink;
@@ -317,8 +396,9 @@ public sealed class FarmingWorldTests
         private readonly AuthoritativeWorldMultiplayerTests.RecordingOutboundSink _recording = new();
         private ulong _sequence;
 
-        public Fixture(bool weather = false, bool creative = false, int plotLimit = 64, PersistenceStores? stores = null, Carbon.Abstractions.World.Sinks.IWorldOutboundSink? sink = null)
+        public Fixture(bool weather = false, bool creative = false, int plotLimit = 64, PersistenceStores? stores = null, Carbon.Abstractions.World.Sinks.IWorldOutboundSink? sink = null, ITreasureHuntStore? hunts = null)
         {
+            _hunts = hunts;
             _weatherOn = weather;
             _plotLimit = plotLimit;
             _stores = stores;
@@ -406,6 +486,32 @@ public sealed class FarmingWorldTests
             }
 
             this.World.Chunks.Buildings.TryGetStructure(x, y, out _).Should().BeFalse();
+        }
+
+        // Uses a map and waits for the hunt it starts; the hunt stays unsaved until a save succeeds.
+        public async Task StartHuntAsync()
+        {
+            this.State(Owner).Inventory.SetSlot(6, this.Stack("old_treasure_map", 1));
+            _ = this.World.TrySelectHotbarSlot(Owner, 6);
+            for (int i = 0; i < 60; i++)
+            {
+                this.World.StepFixedTick(); // the item cooldown
+            }
+
+            Vector2 position = this.World.Simulation.Entities.GetTransform(this.State(Owner).Entity).Position;
+            this.World.EnqueueAttackInput(Owner, 0UL, position + new Vector2(10f, 0f), 6).Should().Be(OpStatus.Ok);
+            this.World.StepFixedTick();
+            uint map = s_economy.ItemRules.ItemCatalog.ResolveId("old_treasure_map");
+            for (int i = 0; i < 4 && this.State(Owner).Inventory.CountItem(map) > 0; i++)
+            {
+                await this.World.WaitForTreasureWorkAsync().ConfigureAwait(true);
+                for (int tick = 0; tick < 70; tick++)
+                {
+                    this.World.StepFixedTick();
+                }
+            }
+
+            this.State(Owner).Inventory.CountItem(s_economy.ItemRules.ItemCatalog.ResolveId("old_treasure_map")).Should().Be(0, $"the hunt began ({string.Join(',', _recording.TreasureStatuses.Select(t => t.Event))}; selected {this.State(Owner).Session.SelectedHotbarSlot}; held {this.State(Owner).Inventory.GetSlot(6).Quantity})");
         }
 
         public Task Flush() => this.World.FlushDirtyPersistenceAsync();
@@ -496,6 +602,14 @@ public sealed class FarmingWorldTests
             }
         }
 
+        // No wandering monsters: only the hunt matters here.
+        private static Carbon.Creatures.CreatureContent QuietCreatures()
+        {
+            Carbon.Creatures.CreatureContent creatures = Carbon.Creatures.CreatureContent.LoadDefault();
+            creatures.Spawning.BaseCellCap = 0;
+            return creatures;
+        }
+
         private AuthoritativeWorld Create()
         {
             FarmingRules rules = FarmingRules.LoadFromJson(File.ReadAllText(Path.Combine(s_configDir, "farming.json"))
@@ -514,7 +628,9 @@ public sealed class FarmingWorldTests
                 Weather = _weatherOn ? this.Weather : null,
                 Time = this.Clock,
                 OutboundSink = _sink ?? _recording,
-                Economy = s_economy,
+                Economy = _hunts is null ? s_economy : s_treasureEconomy,
+                TreasureStore = _hunts,
+                Creatures = _hunts is null ? null : QuietCreatures(),
                 Entropy = TestGameplayEntropy.Create(103UL),
             });
         }

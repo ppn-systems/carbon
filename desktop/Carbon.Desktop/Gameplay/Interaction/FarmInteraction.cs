@@ -39,7 +39,6 @@ internal static class FarmInteraction
         Vector2 player = session.LocalPlayerInterpolatedPosition;
         float tile = session.ChunkWorld.TileSize;
         double now = Stopwatch.GetElapsedTime(0).TotalSeconds;
-        bool raining = session.AuthoritativeWeather is { } weather && weather != WeatherKind.Clear;
         int reach = structures.Rules.BuilderReachTiles;
         float radius = (reach + 0.5f) * tile;
         int px = (int)MathF.Floor(player.X / tile);
@@ -54,7 +53,7 @@ internal static class FarmInteraction
                 if (session.ChunkWorld.Buildings.TryGetStructure(x, y, out StructureTile structure) &&
                     !structure.IsDestroyed && structure.Type == StructureKind.FarmPlot)
                 {
-                    if (plots.TryGet(x, y, now, raining, out FarmPlotView plot))
+                    if (plots.TryGet(x, y, now, out FarmPlotView plot))
                     {
                         kind = Choose(rules, in plot, item, held, can);
                     }

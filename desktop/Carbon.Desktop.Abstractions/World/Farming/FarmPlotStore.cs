@@ -10,8 +10,8 @@ using Carbon.Maps.Farming;
 namespace Carbon.Desktop.Abstractions.World.Farming;
 
 /// <summary>
-/// The farm plots the server has told of (ADR-103). Between pushes the client only counts time on so the drawing grows;
-/// what may be harvested is the server's decision. Thread-safe: pushes arrive on the network thread.
+/// The farm plots the server has told of (ADR-103). Between pushes the client counts growth on, under
+/// the weather that holds meanwhile; what may be harvested is the server's decision. Thread-safe: pushes arrive on the network thread.
 /// </summary>
 public sealed class FarmPlotStore
 {
@@ -20,6 +20,8 @@ public sealed class FarmPlotStore
 
     /// <summary>Gets or sets the synced rules; without them nothing is shown.</summary>
     public FarmingRules? Rules { get; set; }
+
+    private bool _raining;
 
     /// <summary>Takes a push; <paramref name="now"/> is the client clock in seconds.</summary>
     public void Apply(FarmPlotSync packet, double now)
@@ -38,31 +40,55 @@ public sealed class FarmPlotStore
                     continue;
                 }
 
-                _plots[key] = new Entry(
-                    (CropKind)packet.Crops[i],
-                    (packet.PlotFlags[i] & FarmPlotSync.FlagRoofed) != 0,
-                    packet.GrownSeconds[i],
-                    packet.WateredSeconds[i],
-                    now);
+                _plots[key] = new Entry
+                {
+                    Crop = (CropKind)packet.Crops[i],
+                    Roofed = (packet.PlotFlags[i] & FarmPlotSync.FlagRoofed) != 0,
+                    Grown = packet.GrownSeconds[i],
+                    WaterLeft = packet.WateredSeconds[i],
+                    At = now,
+                };
             }
         }
     }
 
-    /// <summary>Gets the plot of a tile as it looks at <paramref name="now"/>.</summary>
-    public bool TryGet(int tileX, int tileY, double now, bool raining, out FarmPlotView view)
+    /// <summary>
+    /// Takes a change of weather. Every plot is counted up to <paramref name="now"/> under the weather that held until then:
+    /// rain that fell stays in the crop, and the dry time before rain does not count.
+    /// </summary>
+    public void SetRaining(bool raining, double now)
     {
         lock (_gate)
         {
-            if (this.Rules is not { } rules || !_plots.TryGetValue(Key(tileX, tileY), out Entry entry))
+            if (raining == _raining)
+            {
+                return;
+            }
+
+            foreach (Entry entry in _plots.Values)
+            {
+                (entry.Grown, entry.WaterLeft) = entry.CountTo(now, _raining);
+                entry.At = now;
+            }
+
+            _raining = raining;
+        }
+    }
+
+    /// <summary>Gets the plot of a tile as it looks at <paramref name="now"/>.</summary>
+    public bool TryGet(int tileX, int tileY, double now, out FarmPlotView view)
+    {
+        lock (_gate)
+        {
+            if (this.Rules is not { } rules || !_plots.TryGetValue(Key(tileX, tileY), out Entry? entry))
             {
                 view = default;
                 return false;
             }
 
-            double elapsed = Math.Max(0, now - entry.ReceivedAt);
-            double wet = raining && !entry.Roofed ? elapsed : Math.Min(elapsed, entry.WateredSeconds);
-            int stage = entry.Crop == CropKind.None ? 0 : rules.StageOf(entry.Crop, entry.GrownSeconds + wet);
-            view = new FarmPlotView(tileX, tileY, entry.Crop, stage, elapsed < entry.WateredSeconds || (raining && !entry.Roofed));
+            (double grown, double waterLeft) = entry.CountTo(now, _raining);
+            int stage = entry.Crop == CropKind.None ? 0 : rules.StageOf(entry.Crop, grown);
+            view = new FarmPlotView(tileX, tileY, entry.Crop, stage, waterLeft > 0 || (_raining && !entry.Roofed));
             return true;
         }
     }
@@ -78,5 +104,23 @@ public sealed class FarmPlotStore
 
     private static long Key(int tileX, int tileY) => ((long)tileX << 32) | (uint)tileY;
 
-    private readonly record struct Entry(CropKind Crop, bool Roofed, int GrownSeconds, int WateredSeconds, double ReceivedAt);
+    private sealed class Entry
+    {
+        public CropKind Crop { get; init; }
+
+        public bool Roofed { get; init; }
+
+        public double Grown { get; set; }
+
+        public double WaterLeft { get; set; }
+
+        public double At { get; set; }
+
+        public (double Grown, double WaterLeft) CountTo(double now, bool raining)
+        {
+            double elapsed = Math.Max(0, now - this.At);
+            double wet = raining && !this.Roofed ? elapsed : Math.Min(elapsed, this.WaterLeft);
+            return (this.Grown + wet, Math.Max(0, this.WaterLeft - elapsed));
+        }
+    }
 }

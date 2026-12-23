@@ -381,6 +381,7 @@ public sealed partial class MultiplayerSession : IGameplayPacketTransport
             pkt.ActiveNightEvent,
             pkt.NightEventPhase,
             pkt.MoonPhaseOverride);
+        _farmPlots.SetRaining(pkt.Weather != Carbon.Contracts.Maps.WeatherKind.Clear, Stopwatch.GetElapsedTime(0).TotalSeconds);
     }
 
     internal void OnWorldZoneTransfer(WorldZoneTransfer transfer)

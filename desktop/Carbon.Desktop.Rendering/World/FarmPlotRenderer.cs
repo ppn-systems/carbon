@@ -35,7 +35,6 @@ internal static class FarmPlotRenderer
 
         float tile = chunks.TileSize;
         double now = Stopwatch.GetElapsedTime(0).TotalSeconds;
-        bool raining = world.AuthoritativeWeather is { } weather && weather != WeatherKind.Clear;
         int lastX = (int)MathF.Floor(maxX / tile);
         int lastY = (int)MathF.Floor(maxY / tile);
         for (int y = (int)MathF.Floor(minY / tile); y <= lastY; y++)
@@ -43,7 +42,7 @@ internal static class FarmPlotRenderer
             for (int x = (int)MathF.Floor(minX / tile); x <= lastX; x++)
             {
                 if (!chunks.Buildings.TryGetStructure(x, y, out StructureTile structure) || structure.IsDestroyed ||
-                    structure.Type != StructureKind.FarmPlot || !plots.TryGet(x, y, now, raining, out FarmPlotView plot))
+                    structure.Type != StructureKind.FarmPlot || !plots.TryGet(x, y, now, out FarmPlotView plot))
                 {
                     continue;
                 }

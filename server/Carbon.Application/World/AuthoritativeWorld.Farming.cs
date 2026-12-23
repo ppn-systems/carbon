@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Microsoft.Extensions.Logging;
 using System;
 using System.Collections.Generic;
 using System.Numerics;
@@ -11,7 +12,6 @@ using Carbon.Abstractions.World.Snapshots;
 using Carbon.Application.World.Commands;
 using Carbon.Application.World.Construction;
 using Carbon.Application.World.Farming;
-using Carbon.Application.World.Persistence;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Replication.Messages;
 using Carbon.Contracts.Common;
@@ -45,6 +45,7 @@ public sealed partial class AuthoritativeWorld
     private IFarmPlotStore? _farmStore;
     private Func<long, bool>? _rainsIn;
     private ulong _farmNonce;
+    private bool _harvestSaveQueued;
 
     private void ConfigureFarming(AuthoritativeWorldDependencies dependencies)
     {
@@ -136,8 +137,14 @@ public sealed partial class AuthoritativeWorld
             }
 
             _farm.MarkDirty(plot);
+            _farm.Touch(plot, state.SourceCharacter.Id);
             this.QueueFarmPlotLocked(plot, removed: false);
             this.StageBagChangesLocked(state, before);
+            if (action == FarmActionKind.Harvest)
+            {
+                this.StartHarvestSaveLocked();
+            }
+
             return OpStatus.Ok;
         }
     }
@@ -162,7 +169,7 @@ public sealed partial class AuthoritativeWorld
         plot.Crop = crop;
         plot.PlantedAt = now;
         plot.GrownSeconds = 0;
-        plot.SettledAt = now;
+        plot.SettledAt = Math.Max(plot.SettledAt, now);
         return OpStatus.Ok;
     }
 
@@ -260,7 +267,7 @@ public sealed partial class AuthoritativeWorld
 
         plot.Crop = CropKind.None;
         plot.GrownSeconds = 0;
-        plot.SettledAt = now;
+        plot.SettledAt = Math.Max(plot.SettledAt, now);
         return OpStatus.Ok;
     }
 
@@ -288,7 +295,9 @@ public sealed partial class AuthoritativeWorld
     private void SettleLocked(FarmPlot plot, long now)
     {
         plot.GrownSeconds = this.GrownAtLocked(plot, now);
-        plot.SettledAt = now;
+
+        // A clock set back must not give the same interval twice.
+        plot.SettledAt = Math.Max(plot.SettledAt, now);
     }
 
     private FarmPlotSnapshot SnapshotPlotLocked(FarmPlot plot, long now, bool removed) =>
@@ -513,43 +522,73 @@ public sealed partial class AuthoritativeWorld
         }
     }
 
-    // A character that leaves with unsaved plots takes them with it: its bag never runs ahead of its plots.
+    // A character that leaves while plots are unsaved is saved with them, as in a flush: its bag never runs ahead of them.
     private async Task SaveTransferredCharacterAsync(CharacterRecord character, CancellationToken ct)
     {
         await _treasureLedger.EnterAsync(ct).ConfigureAwait(false);
         try
         {
-            WorldPersistenceFlusher.FlushBatch? batch = null;
+            bool plotsUnsaved;
             lock (_gate)
             {
-                if (_farmStore is not null && _farm.HasChanges)
-                {
-                    batch = _flusher.CollectLocked(_persistence, _players.Values, _currentTick, _time.GetUtcNow());
-                }
+                plotsUnsaved = _farmStore is not null && _farm.HasChanges;
             }
 
-            if (batch is null)
+            if (!plotsUnsaved)
             {
                 await _flusher.SaveSingleCharacterAsync(character, ct).ConfigureAwait(false);
                 return;
             }
 
-            batch.Characters.Add(character);
-            await _flusher.SaveAsync(batch, ct).ConfigureAwait(false);
-            lock (_gate)
+            if (await this.SaveRowsGatedAsync(character, ct).ConfigureAwait(false) is { } failures)
             {
-                _ = batch.Characters.Remove(character);
-                _flusher.CompleteLocked(_persistence, batch);
-            }
-
-            if (batch.Failures.Count > 0)
-            {
-                throw new AggregateException("The transferred character was not saved.", batch.Failures);
+                throw new AggregateException("The transferred character was not saved.", failures);
             }
         }
         finally
         {
             _treasureLedger.Exit();
+        }
+    }
+
+    /// <summary>Gets the save started by the latest harvest.</summary>
+    internal Task HarvestSave { get; private set; } = Task.CompletedTask;
+
+    // A harvested crop is in the bag before its plot is saved, and another commit may write the bag: save both at once.
+    private void StartHarvestSaveLocked()
+    {
+        if (_farmStore is not null && !_harvestSaveQueued)
+        {
+            _harvestSaveQueued = true;
+            this.HarvestSave = Task.Run(this.SaveHarvestAsync);
+        }
+    }
+
+    private async Task SaveHarvestAsync()
+    {
+        try
+        {
+            await _treasureLedger.EnterAsync(CancellationToken.None).ConfigureAwait(false);
+            try
+            {
+                lock (_gate)
+                {
+                    _harvestSaveQueued = false;
+                }
+
+                if (await this.SaveRowsGatedAsync(transferred: null, CancellationToken.None).ConfigureAwait(false) is { } failures)
+                {
+                    _logger.LogWarning(new AggregateException(failures), "Saving a harvest failed; the next flush retries.");
+                }
+            }
+            finally
+            {
+                _treasureLedger.Exit();
+            }
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            _logger.LogWarning(ex, "Saving a harvest failed; the next flush retries.");
         }
     }
 

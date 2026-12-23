@@ -8,6 +8,7 @@ Build a plot, plant a seed, keep it watered, harvest. Decided by [ADR-103](adr/A
 - One character owns at most 64 plots, blueprints included. Refusals arrive as a system notice.
 - Who may build or open a chest may tend the plot: the owner and everyone the owner granted build permission. There is no automatic guild permission.
 - A plot can be walked on. Demolishing it removes the crop with it.
+- A plot broken by a raid or a monster loses its crop; one that is rebuilt comes back empty. A broken plot does not count toward the 64, so rebuilding after a battle can pass the limit; new builds are then refused until the count is below it.
 
 ## Actions
 

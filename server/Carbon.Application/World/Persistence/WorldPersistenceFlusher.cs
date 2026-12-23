@@ -201,7 +201,7 @@ internal sealed class WorldPersistenceFlusher
     /// ahead of its hunt). One of them having traded puts the whole batch back, so partners stay saved together
     /// (ADR-059 D4). Call under the world lock, before <see cref="SaveAsync"/>.
     /// </summary>
-    public static void DeferUnsavedHunts(
+    public static List<CharacterRecord> DeferUnsavedHunts(
         CharacterPersistenceService characters, FlushBatch batch, TreasureHuntLedger.Batch hunts, List<Guid> traded)
     {
         List<CharacterRecord> deferred = traded.Count > 0
@@ -212,6 +212,18 @@ internal sealed class WorldPersistenceFlusher
         foreach (Guid id in traded)
         {
             characters.MarkTraded(id);
+        }
+
+        return deferred;
+    }
+
+    /// <summary>Keeps out of the batch the plots of characters whose bag stays behind. Call under the world lock.</summary>
+    public void HoldBackPlotsLocked(FlushBatch batch, IReadOnlySet<Guid> characters)
+    {
+        ArgumentNullException.ThrowIfNull(batch);
+        if (batch.Farm is { } farm)
+        {
+            _farm!.HoldBack(farm, characters);
         }
     }
 
