@@ -83,7 +83,7 @@ public sealed partial class AuthoritativeWorld
                 return OpStatus.OutOfRange;
             }
 
-            DeterministicRandom random = this.CreateFishingRandomLocked(state);
+            DeterministicRandom random = CreateFishingRandom(_entropy.KeyAt(_currentTick), _currentTick, state.Session.PlayerNetworkId, ++_fishingNonce);
             float waitSeconds = FishingTable.RollWaitSeconds(in rod, ref random);
             int standX = (int)MathF.Floor(position.X / this.TileSize);
             int standY = (int)MathF.Floor(position.Y / this.TileSize);
@@ -209,7 +209,7 @@ public sealed partial class AuthoritativeWorld
         FishingTable table = _economy!.Fishing!;
         FishingLine line = state.Fishing;
         _ = table.TryGetRod(line.RodItemId, out FishingRod rod);
-        DeterministicRandom random = this.CreateFishingRandomLocked(state);
+        DeterministicRandom random = CreateFishingRandom(_entropy.KeyAt(_currentTick), _currentTick, state.Session.PlayerNetworkId, ++_fishingNonce);
         int hour = (int)_environment.ComputeTimeOfDayHours(_currentTick, this.TickRate) % 24;
         uint fishId = table.RollFish(this.FishingTierLocked(line.TileX, line.TileY), hour, line.Biome, rod.Rank, ref random);
         if (fishId == 0U)
@@ -260,8 +260,8 @@ public sealed partial class AuthoritativeWorld
 
     private ulong FishingWindowTicksLocked() => (ulong)MathF.Round((_economy?.Fishing?.ReelWindowSeconds ?? 0f) * this.TickRate);
 
-    private DeterministicRandom CreateFishingRandomLocked(PlayerState state) =>
-        _entropy.KeyAt(_currentTick).CreateRandom(GameplayDomain.Fishing, _currentTick, state.Session.PlayerNetworkId, ++_fishingNonce);
+    private static DeterministicRandom CreateFishingRandom(GameplayKey key, ulong tick, ulong ownerId, ulong nonce) =>
+        key.CreateRandom(GameplayDomain.Fishing, tick, ownerId, nonce);
 
     private WaterDepthTier FishingTierLocked(int tileX, int tileY) => _chunkWorld.GetWaterTierAt(new Vector2((tileX + 0.5f) * this.TileSize, (tileY + 0.5f) * this.TileSize));
 

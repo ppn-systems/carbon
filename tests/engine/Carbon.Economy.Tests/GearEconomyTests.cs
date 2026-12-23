@@ -40,7 +40,10 @@ public sealed class GearEconomyTests(ITestOutputHelper output)
     {
         SmeltingTable smelting = ShippedConfig.Recipes.Smelting;
         List<string> missing = [];
-        foreach (ItemCatalogEntry item in DroppedResources())
+        // Fish come out of the water, not off a monster (ADR-083), and answer to the same two-recipe rule.
+        IEnumerable<ItemCatalogEntry> fish = ShippedConfig.Fishing.Fish.ToArray()
+            .Select(f => ShippedConfig.Items.TryGet(f.ItemId, out ItemCatalogEntry? item) ? item : throw new InvalidOperationException($"fish {f.ItemId}"));
+        foreach (ItemCatalogEntry item in DroppedResources().Concat(fish))
         {
             if (s_nonRecipeUses.Contains(item.Code))
             {

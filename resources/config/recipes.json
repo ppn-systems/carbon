@@ -5187,7 +5187,7 @@
       "outputs": [
         {
           "item": "grilled_fish",
-          "qty": 1
+          "qty": 2
         }
       ]
     },
@@ -5239,7 +5239,7 @@
       "outputs": [
         {
           "item": "grilled_fish",
-          "qty": 1
+          "qty": 3
         }
       ]
     },
@@ -5267,7 +5267,7 @@
       "outputs": [
         {
           "item": "fish_stew",
-          "qty": 1
+          "qty": 2
         }
       ]
     },
@@ -5336,7 +5336,7 @@
           "qty": 3
         },
         {
-          "item": "iron_ingot",
+          "item": "steel_ingot",
           "qty": 2
         },
         {
