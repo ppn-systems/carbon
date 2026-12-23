@@ -71,10 +71,18 @@ public sealed class BuildPaletteState
         this.CancelDrag();
     }
 
+    /// <summary>Gets or sets the card page of the active category, for a category with more cards than the palette holds.</summary>
+    public int CategoryPage { get; set; }
+
     /// <summary>Switches to a structure category tab.</summary>
     public void SelectCategory(StructureCategory category)
     {
         this.IsOrdersTabSelected = false;
+        if (this.ActiveCategory != category)
+        {
+            this.CategoryPage = 0;
+        }
+
         this.ActiveCategory = category;
     }
 

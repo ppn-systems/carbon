@@ -96,6 +96,9 @@ public sealed class StructureDefinition
     /// <summary>Gets a value indicating whether players are allowed to place blueprints for this structure.</summary>
     public bool Buildable { get; init; } = true;
 
+    /// <summary>Gets the cosiness points one piece adds to a closed room (ADR-092, 0 = not decoration).</summary>
+    public int Cosiness { get; init; }
+
     /// <summary>Gets a value indicating whether the completed structure blocks movement.</summary>
     public bool IsSolid =>
         this.Passability == StructurePassability.Impassable &&

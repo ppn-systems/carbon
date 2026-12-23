@@ -1,0 +1,114 @@
+{
+  "schemaVersion": 2,
+  "structureType": 47,
+  "id": "fish_tank",
+  "displayName": "Fish Tank",
+  "palette": {
+    "wood": "#57340F",
+    "glass": "#0EA5E9",
+    "water": "#38BDF8",
+    "sand": "#FDE68A",
+    "fish": "#F97316",
+    "fish2": "#FACC15",
+    "weed": "#15803D",
+    "frame": "#E2E8F0",
+    "shadow": "#00000038"
+  },
+  "shapes": [
+    {
+      "kind": "ellipse",
+      "x": 16,
+      "y": 29,
+      "rx": 14,
+      "ry": 2.5,
+      "color": "$shadow"
+    },
+    {
+      "kind": "rect",
+      "x": 4,
+      "y": 23,
+      "w": 24,
+      "h": 6,
+      "color": "$wood"
+    },
+    {
+      "kind": "rect",
+      "x": 3,
+      "y": 6,
+      "w": 26,
+      "h": 17,
+      "color": "$water",
+      "outlineColor": "$frame",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "rect",
+      "x": 4,
+      "y": 19,
+      "w": 24,
+      "h": 3,
+      "color": "$sand"
+    },
+    {
+      "kind": "line",
+      "x": 7,
+      "y": 19,
+      "x2": 6,
+      "y2": 12,
+      "thickness": 2,
+      "color": "$weed"
+    },
+    {
+      "kind": "line",
+      "x": 24,
+      "y": 19,
+      "x2": 26,
+      "y2": 11,
+      "thickness": 2,
+      "color": "$weed"
+    },
+    {
+      "kind": "ellipse",
+      "x": 13,
+      "y": 12,
+      "rx": 3.5,
+      "ry": 2.3,
+      "color": "$fish"
+    },
+    {
+      "kind": "line",
+      "x": 9,
+      "y": 10,
+      "x2": 9,
+      "y2": 14,
+      "thickness": 1.5,
+      "color": "$fish"
+    },
+    {
+      "kind": "ellipse",
+      "x": 20,
+      "y": 16,
+      "rx": 3,
+      "ry": 2,
+      "color": "$fish2"
+    },
+    {
+      "kind": "line",
+      "x": 23.5,
+      "y": 14.5,
+      "x2": 23.5,
+      "y2": 17.5,
+      "thickness": 1.5,
+      "color": "$fish2"
+    },
+    {
+      "kind": "rect",
+      "x": 3,
+      "y": 5,
+      "w": 26,
+      "h": 2,
+      "color": "$glass"
+    }
+  ],
+  "openShapes": []
+}
