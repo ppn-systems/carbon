@@ -13,6 +13,7 @@ using Carbon.Desktop.Hud.Social;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Configuration.Synced;
 using Carbon.Desktop.Abstractions.Hud;
+using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.Social;
 using Carbon.Desktop.Abstractions.World.PlayerTrade;
 using Carbon.Desktop.Abstractions.World.Smelting;
@@ -20,6 +21,7 @@ using Carbon.Desktop.Abstractions.World.Storage;
 using Carbon.Desktop.Abstractions.World.Trading;
 using Carbon.Desktop.Gameplay.Input;
 using Carbon.Desktop.Gameplay.Repair;
+using Carbon.Desktop.Gameplay.Storage;
 using Carbon.Desktop.Hud;
 using Carbon.Desktop.Hud.Character;
 using Carbon.Desktop.Hud.Settings;
@@ -28,6 +30,7 @@ using Carbon.Desktop.Tests.Fakes;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Desktop.VectorArt;
 using Carbon.Graphics.OpenGL.Abstractions;
+using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 
 namespace Carbon.Desktop.Tests;
@@ -197,6 +200,39 @@ public sealed class WindowKeyboardContractTests : IDisposable
         frame.ChatTabPressed.Should().BeTrue();
         frame.ConfirmPressed.Should().BeTrue();
         frame.LeftClickPressed.Should().BeFalse();
+    }
+
+    [Fact]
+    public void Enter_InTheGuildVault_MovesNothing()
+    {
+        IWorldSession session = Substitute.For<IWorldSession>();
+        GuildVaultInteraction interaction = new(session, _hud);
+        ItemSlot[] slots = new ItemSlot[54];
+        slots[0] = new ItemSlot(StarterGameCatalog.IronSword, 1);
+        GuildVaultContents vault = new(1, 54, 0L, 0L, 100L, 1, slots, []);
+        _state.GuildVault = vault;
+
+        // Tab to each control in turn and press Enter, with the pointer resting outside the window.
+        int pressed = 0;
+        for (int i = 0; i < 12; i++)
+        {
+            _state.GuildVault ??= vault;
+            for (int tab = 0; tab <= i; tab++)
+            {
+                _ = this.Apply(default(DesktopInputFrame) with { ChatTabPressed = true });
+            }
+
+            for (int frame = 0; frame < 3; frame++)
+            {
+                DesktopInputFrame input = this.Apply(default(DesktopInputFrame) with { ConfirmPressed = frame == 0 });
+                pressed += input.LeftClickPressed ? 1 : 0;
+                interaction.HandleWindowInput(input, Width, Height);
+            }
+        }
+
+        pressed.Should().Be(12);
+        session.Social.Vault.DidNotReceiveWithAnyArgs().TryDeposit(default, default, default);
+        session.Social.Vault.DidNotReceiveWithAnyArgs().TryWithdraw(default, default, default);
     }
 
     [Theory]

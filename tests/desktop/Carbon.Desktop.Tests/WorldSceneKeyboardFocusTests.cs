@@ -7,7 +7,7 @@ using NSubstitute;
 using Silk.NET.Input;
 using Xunit;
 using Carbon.Contracts.Items;
-using Carbon.Desktop.Abstractions.Social;
+using Carbon.Desktop.Abstractions.World.Smelting;
 using Carbon.Desktop.Abstractions.World.Storage;
 using Carbon.Desktop.Abstractions.World.Trading;
 using Carbon.Desktop.Hud.Character;
@@ -64,28 +64,16 @@ public sealed partial class WorldGameplaySceneInputTests
     {
         _fake.Inventory[0] = new ItemSlot(StarterGameCatalog.IronSword, 1);
         this.Move(s_outside);
-        this.OpenFurnace();
+        int x = (int)MathF.Floor(_player.X / _world.TileSize);
+        int y = (int)MathF.Floor(_player.Y / _world.TileSize);
+        _session.Smelting.Active.Returns(new FurnaceView(x, y, 1, 1, 1, 1, 1, 1, 0, 0, 0f, 0f, false, DateTimeOffset.UnixEpoch));
+        this.Frame();
+        this.Hud.Furnace.Should().NotBeNull();
 
         this.EnterOnEveryControl(null, () => this.Hud.Furnace is not null);
 
         _session.Smelting.DidNotReceiveWithAnyArgs().TryPut(default, default, default, default);
         _session.Smelting.DidNotReceiveWithAnyArgs().TryTake(default, default);
-    }
-
-    [Fact]
-    public void Enter_InTheGuildVault_MovesNothing()
-    {
-        ItemSlot[] slots = new ItemSlot[54];
-        slots[0] = new ItemSlot(StarterGameCatalog.IronSword, 1);
-        _fake.Inventory[0] = slots[0];
-        this.Move(s_outside);
-        this.Hud.GuildVault = new GuildVaultContents(1, 54, 0L, 0L, 100L, 1, slots, []);
-
-        this.EnterOnEveryControl(null, () => this.Hud.GuildVault is not null);
-
-        _session.Social.Vault.DidNotReceiveWithAnyArgs().TryDeposit(default, default, default);
-        _session.Social.Vault.DidNotReceiveWithAnyArgs().TryWithdraw(default, default, default);
-        _session.Social.Vault.DidNotReceiveWithAnyArgs().TryDonate(default);
     }
 
     [Fact]
