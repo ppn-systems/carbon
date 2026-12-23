@@ -5,6 +5,7 @@ using System.Numerics;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;
+using Carbon.Graphics.Fonts.Rendering;
 
 namespace Carbon.Desktop.Ui.Skin;
 
@@ -48,6 +49,17 @@ public static class UiButton
     /// <summary>Gets the label colour of a button.</summary>
     public static ColorRgba TextColor(UiButtonState state) =>
         state == UiButtonState.Disabled ? UiPalette.TextDisabled : UiPalette.TextPrimary;
+
+    /// <summary>Gets where the label of a button goes: one unit lower while held, so the state is not told by fill alone.</summary>
+    public static RectangleF LabelRect(in RectangleF bounds, UiButtonState state) =>
+        state == UiButtonState.Pressed ? new RectangleF(bounds.X, bounds.Y + 1f, bounds.Width, bounds.Height) : bounds;
+
+    /// <summary>Draws the label centred on the button and cut to its width, in a window's text pass.</summary>
+    public static void DrawLabel(SpriteBatch spriteBatch, BitmapFont font, ReadOnlySpan<char> label, in RectangleF bounds, UiButtonState state, float scale = UiMetrics.BodyScale)
+    {
+        RectangleF at = LabelRect(in bounds, state);
+        NineSliceUiSkin.DrawCenteredTruncatedText(spriteBatch, font, label, in at, at.Width - UiMetrics.Space2, TextColor(state), UiPalette.TextOutline, scale);
+    }
 
     /// <summary>Draws the button in a window's skin pass.</summary>
     public static void Draw(SpriteBatch spriteBatch, NineSliceUiSkin skin, in RectangleF bounds, UiButtonKind kind, UiButtonState state)

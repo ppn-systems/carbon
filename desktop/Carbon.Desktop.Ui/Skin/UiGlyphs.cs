@@ -24,6 +24,21 @@ public static class UiGlyphs
         batch.DrawLine(c + new Vector2(-half, half), c + new Vector2(half, -half), color, thickness);
     }
 
+    /// <summary>
+    /// Draws a small cross in a dark box: the mark of something that is missing or cannot be paid, so that the state is
+    /// not told by colour alone.
+    /// </summary>
+    public static void DrawLacking(GeometryBatch batch, in RectangleF box)
+    {
+        ArgumentNullException.ThrowIfNull(batch);
+        batch.FillRectangle(in box, UiPalette.TextOutline);
+        float inset = MathF.Max(2f, MathF.Round(box.Width * 0.22f));
+        Vector2 min = new(box.X + inset, box.Y + inset);
+        Vector2 max = new(box.Right - inset, box.Bottom - inset);
+        batch.DrawLine(min, max, UiPalette.DangerText, 2f);
+        batch.DrawLine(new Vector2(min.X, max.Y), new Vector2(max.X, min.Y), UiPalette.DangerText, 2f);
+    }
+
     /// <summary>Draws a plus centred in <paramref name="button"/>.</summary>
     public static void DrawPlus(GeometryBatch batch, in RectangleF button, ColorRgba color)
     {
