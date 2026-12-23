@@ -2,6 +2,7 @@
 
 - **Date**: 2026-12-08
 - **Status**: Accepted
+- **Amended by**: [ADR-085](ADR-085-guild-vault-and-levels.md) (guild level and vault packets)
 - **Amends**: [ADR-060](ADR-060-friends-guilds.md) (`WireProtocol.Version` 19 → 21), [ADR-065](ADR-065-slash-commands-and-rbac.md) (`WireProtocol.Version` 20 → 21)
 - **Scope**: `contracts/Carbon.Contracts.Common/WireProtocol.cs`, `contracts/Carbon.Contracts.Social/`, `server/Carbon.Abstractions/`, `server/Carbon.Infrastructure/Persistence/`, `server/Carbon.Application/` (`Social/`, `Chat/`, `World/`), `server/Carbon.Handlers/Social/`, `server/Carbon.Host/`, `desktop/` (`Abstractions`, `Networking`, `Hud`, `Input`, `Scenes`), `resources/localization/`
 
