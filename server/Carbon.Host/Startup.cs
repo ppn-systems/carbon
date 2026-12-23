@@ -17,11 +17,17 @@ using Carbon.Infrastructure.Configuration;
 using Carbon.Infrastructure.Security;
 using Carbon.Maps.Networking;
 using Microsoft.Extensions.Logging;
+using Nalix.Abstractions;
+using Nalix.Abstractions.Networking;
 using Nalix.Codec.Options;
 using Nalix.Environment.Configuration;
 using Nalix.Environment.Options;
+using Nalix.Framework.Injection;
+using Nalix.Framework.Memory.Buffers;
 using Nalix.Framework.Memory.Pools;
 using Nalix.Hosting;
+using Nalix.Hosting.Protocols;
+using Nalix.Network.Connections;
 using Nalix.Network.Options;
 using Carbon.Host.Networking.Columns;
 
@@ -87,7 +93,16 @@ internal static class Startup
             roleTracker,
             commandDispatcher,
             commandRoster);
-        builder = HostStartupBindings.BindTransports(builder, options);
+        // NALIX044 looks for MapTcp only in the method that calls Build.
+        builder = HostStartupBindings.BindTransports(builder.MapTcp<DefaultProtocol>(), options);
+
+        // Pass on the instances Carbon already resolves: registering another one disposes the previous one, which would
+        // drop its connections and split buffers across two pools.
+#pragma warning disable CA2000 // InstanceManager owns both and disposes them; Build must not.
+        _ = builder
+            .UseConnectionHub(InstanceManager.Instance.GetExistingInstance<IConnectionHub>() ?? new ConnectionHub())
+            .UseBufferPoolManager(InstanceManager.Instance.GetExistingInstance<IBufferPoolManager>() ?? new BufferPoolManager());
+#pragma warning restore CA2000
 
         transportRegistry.ConfigureStreamClosedCallback(streamConnectionId =>
         {

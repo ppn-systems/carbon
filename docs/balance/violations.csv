@@ -1,5 +1,3 @@
 severity,rule,subject,detail
-Warning,dead-material,"copper_ore","263 obtained, 4.9 % used by crafts, upgrades, repairs and consumables"
-Warning,gold-sinks,"stages 8–19","sinks remove 29 % of income (design minimum 35 %)"
 Warning,pacing,"stage 11","0.04 h after 0.13 h at stage 10"
 Warning,pacing,"stage 26","0.49 h after 0.12 h at stage 25"
