@@ -10,6 +10,21 @@
     "restBonus": [0.05, 0.1, 0.15],
     "moodBonus": [2, 4, 6]
   },
+  "defence": {
+    "plotRadiusTiles": 20,
+    "waveSizes": [6, 8, 10, 12, 14],
+    "waveSeconds": 90,
+    "spawnMinTiles": 20,
+    "spawnMaxTiles": 30,
+    "presenceRadiusTiles": 40,
+    "presenceGraceSeconds": 30,
+    "cooldownSeconds": 7200,
+    "maxBattles": 8,
+    "restoreDurabilityFraction": 0.5,
+    "hornReachTiles": 4,
+    "monsters": ["thornback_boar", "gnoll_raider", "frost_wolf"],
+    "eliteMonster": "gnoll_raider"
+  },
   "structures": [
     {
       "id": "wood_wall",
@@ -1246,6 +1261,34 @@
         1
       ],
       "moveSpeed": 1.0
+    },
+    {
+      "id": "guard_post",
+      "type": "GuardPost",
+      "category": "Furniture",
+      "material": "Wood",
+      "cost": [
+        {
+          "item": "wood_log",
+          "qty": 20
+        },
+        {
+          "item": "stone_chunk",
+          "qty": 12
+        },
+        {
+          "item": "iron_ingot",
+          "qty": 3
+        }
+      ],
+      "work": 240,
+      "hitPoints": 5000,
+      "toolTier": 1,
+      "affordance": "Medium",
+      "size": [
+        1,
+        1
+      ]
     }
   ],
   "builderWorkPerSecond": 60

@@ -76,4 +76,7 @@ internal enum HudElement : byte
 
     /// <summary>The challenge tower run display at the top centre (ADR-095).</summary>
     TowerRun,
+
+    /// <summary>Top-centre display of a base defence battle and its result (ADR-096).</summary>
+    DefenceBanner,
 }

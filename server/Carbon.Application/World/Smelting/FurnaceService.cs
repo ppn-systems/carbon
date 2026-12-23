@@ -188,6 +188,28 @@ internal sealed class FurnaceService : IWorldSmeltingService
         _litScratch.Clear();
     }
 
+    /// <summary>Puts back the contents of a furnace built again after a base defence battle (ADR-096 D4).</summary>
+    /// <param name="tileX">World tile X.</param>
+    /// <param name="tileY">World tile Y.</param>
+    /// <param name="state">What it held when it broke.</param>
+    public void RestoreLocked(int tileX, int tileY, in FurnaceState state)
+    {
+        if (state.IsEmpty || !_chunkWorld.TryGetDelta(Chunk2D.ToChunkCoord(tileX), Chunk2D.ToChunkCoord(tileY), out ChunkDelta? delta) || delta is null)
+        {
+            return;
+        }
+
+        delta.SetFurnace(Chunk2D.ToLocalCoord(tileX), Chunk2D.ToLocalCoord(tileY), in state);
+        long key = Pack(tileX, tileY);
+        _ = _stocked.Add(key);
+        if (FurnaceSmelter.CanProgress(state, _itemRules().RecipeCatalog.Smelting))
+        {
+            this.Activate(key);
+        }
+
+        _markChunkDirty(tileX, tileY);
+    }
+
     /// <summary>
     /// Advances every active furnace by one tick; furnaces that run out of input, fuel or room go out and leave the active
     /// set. Every <see cref="SweepIntervalTicks"/> ticks the contents of furnaces that were demolished are spilled on the

@@ -2237,6 +2237,9 @@ public sealed class AuthoritativeWorldMultiplayerTests
 
         public void SendTowerStatus(ulong connectionId, in TowerStatusSnapshot status) =>
             this.TowerStatuses.Add((connectionId, status));
+        public List<(ulong ConnectionId, DefenceSnapshot Status)> DefenceStatuses { get; } = [];
+
+        public void SendDefenceStatus(ulong connectionId, in DefenceSnapshot status) => this.DefenceStatuses.Add((connectionId, status));
 
         public List<(ulong ConnectionId, float X, float Y, ulong StrikeTick)> LightningWarnings { get; } = [];
 

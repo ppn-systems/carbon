@@ -105,7 +105,8 @@ public sealed class StructureCatalog
             BuilderReachTiles = ReadInt(root, "builderReachTiles", BuildingRules.Default.BuilderReachTiles),
             PlacementReachTiles = ReadInt(root, "placementReachTiles", BuildingRules.Default.PlacementReachTiles),
             BuilderWorkPerSecond = ReadFloat(root, "builderWorkPerSecond", BuildingRules.Default.BuilderWorkPerSecond),
-            Cosiness = CosinessRules.Read(root)
+            Cosiness = CosinessRules.Read(root),
+            Defence = Carbon.Maps.Building.Defence.DefenceRules.Read(root)
         };
 
         if (!(rules.BuilderWorkPerSecond > 0f))

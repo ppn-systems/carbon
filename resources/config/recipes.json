@@ -5406,6 +5406,34 @@
           "qty": 1
         }
       ]
+    },
+    {
+      "id": 206,
+      "code": "war_horn",
+      "station": "forge",
+      "unlockLevel": 10,
+      "skill": "smithing",
+      "skillLevel": 5,
+      "ingredients": [
+        {
+          "item": "bone",
+          "qty": 4
+        },
+        {
+          "item": "iron_ingot",
+          "qty": 2
+        },
+        {
+          "item": "leather",
+          "qty": 2
+        }
+      ],
+      "outputs": [
+        {
+          "item": "war_horn",
+          "qty": 1
+        }
+      ]
     }
   ],
   "fuels": [

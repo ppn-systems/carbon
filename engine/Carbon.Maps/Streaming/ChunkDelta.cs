@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Diagnostics.CodeAnalysis;
 using Carbon.Maps.Building.Construction;
+using Carbon.Maps.Building.Defence;
 using Carbon.Maps.Building.Furnaces;
 using Carbon.Maps.Building.Storage;
 using Carbon.Maps.Building.Structures;
@@ -35,6 +36,8 @@ public sealed class ChunkDelta
     private readonly Dictionary<int, StructureRecord> _records = new();
     private readonly Dictionary<int, FurnaceState> _furnaces = new();
     private readonly Dictionary<int, ChestState> _chests = new();
+    private readonly Dictionary<int, DefenceRuin> _ruins = new();
+    private readonly Dictionary<(int Index, ulong OwnerId), DefenceMark> _marks = new();
     private readonly ReadOnlyDictionary<int, MapTile> _tilesView;
     private readonly ReadOnlyDictionary<int, PropDestructibility> _propStatesView;
     private readonly ReadOnlyDictionary<int, StructureTile> _structuresView;
@@ -92,7 +95,45 @@ public sealed class ChunkDelta
 
     /// <summary>Gets a value indicating whether the delta holds no changes.</summary>
     public bool IsEmpty => _tiles.Count == 0 && _propStates.Count == 0 && _structures.Count == 0 && _sites.Count == 0 && _records.Count == 0 &&
-        _planted.Count == 0 && _noRoof.Count == 0 && _furnaces.Count == 0 && _chests.Count == 0;
+        _planted.Count == 0 && _noRoof.Count == 0 && _furnaces.Count == 0 && _chests.Count == 0 &&
+        _ruins.Count == 0 && _marks.Count == 0;
+
+    /// <summary>
+    /// Gets the structures broken in a running battle, keyed by the local index of their anchor (ADR-096). Server-side
+    /// state like <see cref="Furnaces"/>: persisted, never replicated, and changing it does not bump <see cref="Revision"/>.
+    /// </summary>
+    public IReadOnlyDictionary<int, DefenceRuin> Ruins => _ruins;
+
+    /// <summary>
+    /// Gets the battle marks of guard post tiles, keyed by local tile index and plot owner (ADR-096), so another owner's
+    /// battle on the same tile keeps an earlier cooldown.
+    /// </summary>
+    public IReadOnlyDictionary<(int Index, ulong OwnerId), DefenceMark> DefenceMarks => _marks;
+
+    /// <summary>Records a broken structure on its anchor tile.</summary>
+    /// <param name="localX">Local tile X.</param>
+    /// <param name="localY">Local tile Y.</param>
+    /// <param name="ruin">The structure.</param>
+    public void SetRuin(int localX, int localY, DefenceRuin ruin) => _ruins[ToLocalIndex(localX, localY)] = ruin;
+
+    /// <summary>Forgets the broken structure anchored on a tile (it was built again).</summary>
+    /// <param name="localX">Local tile X.</param>
+    /// <param name="localY">Local tile Y.</param>
+    /// <returns><see langword="true"/> when there was one.</returns>
+    public bool RemoveRuin(int localX, int localY) => _ruins.Remove(ToLocalIndex(localX, localY));
+
+    /// <summary>Records the battle mark of a tile.</summary>
+    /// <param name="localX">Local tile X.</param>
+    /// <param name="localY">Local tile Y.</param>
+    /// <param name="mark">The mark.</param>
+    public void SetDefenceMark(int localX, int localY, in DefenceMark mark) =>
+        _marks[(ToLocalIndex(localX, localY), mark.OwnerId)] = mark;
+
+    /// <summary>Drops the battle mark an owner has on a tile.</summary>
+    /// <param name="localX">Local tile X.</param>
+    /// <param name="localY">Local tile Y.</param>
+    /// <param name="ownerId">Plot owner.</param>
+    public void RemoveDefenceMark(int localX, int localY, ulong ownerId) => _ = _marks.Remove((ToLocalIndex(localX, localY), ownerId));
 
     /// <summary>
     /// Gets the contents of the furnaces standing in this chunk (ADR-053), keyed by local tile index. Server-side state:
@@ -480,6 +521,16 @@ public sealed class ChunkDelta
             }
         }
 
+        foreach (KeyValuePair<int, DefenceRuin> kvp in _ruins)
+        {
+            migrated._ruins[kvp.Key] = kvp.Value;
+        }
+
+        foreach (KeyValuePair<(int Index, ulong OwnerId), DefenceMark> kvp in _marks)
+        {
+            migrated._marks[kvp.Key] = kvp.Value;
+        }
+
         migrated.Revision = this.Revision + 1;
         return migrated;
     }
@@ -505,6 +556,10 @@ public sealed class ChunkDelta
     internal Dictionary<int, FurnaceState> RawFurnaces => _furnaces;
 
     internal Dictionary<int, ChestState> RawChests => _chests;
+
+    internal Dictionary<int, DefenceRuin> RawRuins => _ruins;
+
+    internal Dictionary<(int Index, ulong OwnerId), DefenceMark> RawMarks => _marks;
 
     internal static ChunkDelta CreateDeserialized(int chunkX, int chunkY, ushort generatorVersion) =>
         new(chunkX, chunkY) { GeneratorVersion = generatorVersion };

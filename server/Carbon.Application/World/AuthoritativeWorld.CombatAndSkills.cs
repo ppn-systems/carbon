@@ -87,6 +87,12 @@ public sealed partial class AuthoritativeWorld
 
         if (_actorsByNetworkId.Remove(monsterNetworkId, out NpcActorProfile meta))
         {
+            // ADR-096 D5: battle monsters pay nothing and count for nothing.
+            if (meta.IsBattleMonster)
+            {
+                return;
+            }
+
             string? resolvedTable = meta.LootTableId ?? EconomyService.ResolveLootTableId(meta.ArchetypeId);
             int attackerStage = _progressionService.Config.GetEquivalentStage(attacker.Power);
             if (_commerce.TryRollLoot(attacker, resolvedTable, meta.Level, monsterNetworkId, position, attackerStage))
@@ -443,6 +449,8 @@ public sealed partial class AuthoritativeWorld
         }
 
         public bool TryRequestHomeRecall(PlayerState state) => owner.QueueHomeRecallLocked(state);
+
+        public bool TryStartDefence(PlayerState state) => owner.TryStartDefenceLocked(state);
 
         public bool TryResetAttributesFromConsumable(PlayerState state)
         {
