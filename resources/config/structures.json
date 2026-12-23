@@ -1315,6 +1315,206 @@
       ]
     },
     {
+      "id": "peach_blossom",
+      "cosiness": 2,
+      "type": "PeachBlossom",
+      "category": "Furniture",
+      "material": "Wood",
+      "passability": "Standable",
+      "minifiable": true,
+      "rotatable": true,
+      "cost": [
+        {
+          "item": "peach_blossom",
+          "qty": 1
+        }
+      ],
+      "work": 40,
+      "hitPoints": 70,
+      "toolTier": 1,
+      "affordance": "Light",
+      "size": [
+        1,
+        1
+      ],
+      "moveSpeed": 1.0
+    },
+    {
+      "id": "kumquat_tree",
+      "cosiness": 2,
+      "type": "KumquatTree",
+      "category": "Furniture",
+      "material": "Wood",
+      "passability": "Standable",
+      "minifiable": true,
+      "rotatable": true,
+      "cost": [
+        {
+          "item": "kumquat_tree",
+          "qty": 1
+        }
+      ],
+      "work": 40,
+      "hitPoints": 70,
+      "toolTier": 1,
+      "affordance": "Light",
+      "size": [
+        1,
+        1
+      ],
+      "moveSpeed": 1.0
+    },
+    {
+      "id": "bronze_drum",
+      "cosiness": 2,
+      "type": "BronzeDrum",
+      "category": "Furniture",
+      "material": "Wood",
+      "passability": "Standable",
+      "minifiable": true,
+      "rotatable": true,
+      "cost": [
+        {
+          "item": "bronze_drum",
+          "qty": 1
+        }
+      ],
+      "work": 40,
+      "hitPoints": 70,
+      "toolTier": 1,
+      "affordance": "Light",
+      "size": [
+        1,
+        1
+      ],
+      "moveSpeed": 1.0
+    },
+    {
+      "id": "star_lantern",
+      "cosiness": 2,
+      "type": "StarLantern",
+      "category": "Furniture",
+      "material": "Wood",
+      "passability": "Standable",
+      "minifiable": true,
+      "rotatable": true,
+      "cost": [
+        {
+          "item": "star_lantern",
+          "qty": 1
+        }
+      ],
+      "work": 40,
+      "hitPoints": 70,
+      "toolTier": 1,
+      "affordance": "Light",
+      "size": [
+        1,
+        1
+      ],
+      "moveSpeed": 1.0
+    },
+    {
+      "id": "lion_head",
+      "cosiness": 2,
+      "type": "LionHead",
+      "category": "Furniture",
+      "material": "Wood",
+      "passability": "Standable",
+      "minifiable": true,
+      "rotatable": true,
+      "cost": [
+        {
+          "item": "lion_head",
+          "qty": 1
+        }
+      ],
+      "work": 40,
+      "hitPoints": 70,
+      "toolTier": 1,
+      "affordance": "Light",
+      "size": [
+        1,
+        1
+      ],
+      "moveSpeed": 1.0
+    },
+    {
+      "id": "jack_o_lantern",
+      "cosiness": 2,
+      "type": "JackOLantern",
+      "category": "Furniture",
+      "material": "Wood",
+      "passability": "Standable",
+      "minifiable": true,
+      "rotatable": true,
+      "cost": [
+        {
+          "item": "jack_o_lantern",
+          "qty": 1
+        }
+      ],
+      "work": 40,
+      "hitPoints": 70,
+      "toolTier": 1,
+      "affordance": "Light",
+      "size": [
+        1,
+        1
+      ],
+      "moveSpeed": 1.0
+    },
+    {
+      "id": "christmas_tree",
+      "cosiness": 2,
+      "type": "ChristmasTree",
+      "category": "Furniture",
+      "material": "Wood",
+      "passability": "Standable",
+      "minifiable": true,
+      "rotatable": true,
+      "cost": [
+        {
+          "item": "christmas_tree",
+          "qty": 1
+        }
+      ],
+      "work": 40,
+      "hitPoints": 70,
+      "toolTier": 1,
+      "affordance": "Light",
+      "size": [
+        1,
+        1
+      ],
+      "moveSpeed": 1.0
+    },
+    {
+      "id": "snowman",
+      "cosiness": 2,
+      "type": "Snowman",
+      "category": "Furniture",
+      "material": "Wood",
+      "passability": "Standable",
+      "minifiable": true,
+      "rotatable": true,
+      "cost": [
+        {
+          "item": "snowman",
+          "qty": 1
+        }
+      ],
+      "work": 40,
+      "hitPoints": 70,
+      "toolTier": 1,
+      "affordance": "Light",
+      "size": [
+        1,
+        1
+      ],
+      "moveSpeed": 1.0
+    },
+    {
       "id": "farm_plot",
       "type": "FarmPlot",
       "category": "Furniture",
@@ -1335,5 +1535,6 @@
         1
       ]
     }
-  ]
+  ],
+  "builderWorkPerSecond": 60
 }

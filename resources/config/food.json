@@ -28,5 +28,10 @@
   {"itemId": "tomato_soup", "nutrition": 45, "quality": "simple", "poisonChance": 0.01, "moodOffset": 2, "moodDurationSeconds": 600, "eatSeconds": 4, "spoilSeconds": 0, "spoilsInto": ""},
   {"itemId": "pumpkin_soup", "nutrition": 45, "quality": "simple", "poisonChance": 0.01, "moodOffset": 2, "moodDurationSeconds": 600, "eatSeconds": 4, "spoilSeconds": 0, "spoilsInto": ""},
   {"itemId": "meat_pie", "nutrition": 45, "quality": "simple", "poisonChance": 0.01, "moodOffset": 2, "moodDurationSeconds": 600, "eatSeconds": 4, "spoilSeconds": 0, "spoilsInto": ""},
-  {"itemId": "farmhouse_stew", "nutrition": 60, "quality": "fine", "poisonChance": 0.01, "moodOffset": 5, "moodDurationSeconds": 900, "eatSeconds": 4, "spoilSeconds": 0, "spoilsInto": ""}
+  {"itemId": "farmhouse_stew", "nutrition": 60, "quality": "fine", "poisonChance": 0.01, "moodOffset": 5, "moodDurationSeconds": 900, "eatSeconds": 4, "spoilSeconds": 0, "spoilsInto": ""},
+  {"itemId": "banh_chung", "nutrition": 40, "quality": "simple", "poisonChance": 0.0, "moodOffset": 3, "moodDurationSeconds": 600, "eatSeconds": 4, "spoilSeconds": 0, "spoilsInto": ""},
+  {"itemId": "banh_day", "nutrition": 40, "quality": "simple", "poisonChance": 0.0, "moodOffset": 3, "moodDurationSeconds": 600, "eatSeconds": 4, "spoilSeconds": 0, "spoilsInto": ""},
+  {"itemId": "mooncake", "nutrition": 40, "quality": "simple", "poisonChance": 0.0, "moodOffset": 3, "moodDurationSeconds": 600, "eatSeconds": 4, "spoilSeconds": 0, "spoilsInto": ""},
+  {"itemId": "pumpkin_cake", "nutrition": 40, "quality": "simple", "poisonChance": 0.0, "moodOffset": 3, "moodDurationSeconds": 600, "eatSeconds": 4, "spoilSeconds": 0, "spoilsInto": ""},
+  {"itemId": "yule_log", "nutrition": 40, "quality": "simple", "poisonChance": 0.0, "moodOffset": 3, "moodDurationSeconds": 600, "eatSeconds": 4, "spoilSeconds": 0, "spoilsInto": ""}
 ]

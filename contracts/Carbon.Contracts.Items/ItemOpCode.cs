@@ -251,4 +251,9 @@ public static class ItemOpCode
 
     /// <summary>S2C: the state of the player's own treasure hunt.</summary>
     public const ushort TreasureStatus = 0x4074;
+
+    // ── Seasonal events (0x4076, ADR-109) ───────────────────────────────
+
+    /// <summary>Client trades event tokens at the festival keeper.</summary>
+    public const ushort SeasonExchange = 0x4076;
 }

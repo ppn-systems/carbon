@@ -477,6 +477,7 @@ public sealed partial class HostRuntimeOptions : ConfigurationLoader
             UsePlantedGrove = string.Equals(readEnv("CARBON_DEBUG_PLANTED_GROVE"), "1", StringComparison.Ordinal),
             UseFarmField = string.Equals(readEnv("CARBON_DEBUG_FARM"), "1", StringComparison.Ordinal),
             UseFurnace = string.Equals(readEnv("CARBON_DEBUG_FURNACE"), "1", StringComparison.Ordinal),
+            Season = readEnv("CARBON_DEBUG_SEASON")?.Trim() ?? string.Empty,
         };
 #else
         return new WorldDebugOverrides();

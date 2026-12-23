@@ -14,7 +14,7 @@ namespace Carbon.Survival.Tests;
 
 public sealed class SurvivalConfigTests
 {
-    private static readonly string[] s_expectedFoods = ["berries", "raw_meat", "cooked_meat", "bread", "stew", "slime_jelly", "roast_meat", "arcane_pie", "rotten_food", "slime_jelly_preserve", "wild_mushroom", "coconut", "cavern_mushroom_stew", "spiced_hunter_roast", "minnow", "river_perch", "mud_carp", "silver_herring", "moon_eel", "sun_bass", "deep_grouper", "abyss_angler", "grilled_fish", "fish_stew", "baked_potato", "vegetable_salad", "tomato_soup", "pumpkin_soup", "meat_pie", "farmhouse_stew"];
+    private static readonly string[] s_expectedFoods = ["berries", "raw_meat", "cooked_meat", "bread", "stew", "slime_jelly", "roast_meat", "arcane_pie", "rotten_food", "slime_jelly_preserve", "wild_mushroom", "coconut", "cavern_mushroom_stew", "spiced_hunter_roast", "minnow", "river_perch", "mud_carp", "silver_herring", "moon_eel", "sun_bass", "deep_grouper", "abyss_angler", "grilled_fish", "fish_stew", "baked_potato", "vegetable_salad", "tomato_soup", "pumpkin_soup", "meat_pie", "farmhouse_stew", "banh_chung", "banh_day", "mooncake", "pumpkin_cake", "yule_log"];
 
     [Fact]
     public void LoadFromJson_RepositoryNeedsJson_LoadsAndMatchesDocumentedTimeline()

@@ -1,0 +1,136 @@
+{
+  "schemaVersion": 1,
+  "itemId": 480,
+  "id": "firework_mid_autumn",
+  "displayName": "Moon Firework",
+  "tier": 1,
+  "categoryLabel": "Consumable",
+  "accentColor": "#FDE047",
+  "gripX": 0.0,
+  "gripY": 0.0,
+  "restAngleDeg": 0.0,
+  "worldScale": 0.75,
+  "palette": {},
+  "shapes": [
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          -3.0,
+          -3.0
+        ],
+        [
+          3.0,
+          -3.0
+        ],
+        [
+          3.0,
+          7.0
+        ],
+        [
+          -3.0,
+          7.0
+        ]
+      ],
+      "color": "#FDE047",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          -4.0,
+          -3.0
+        ],
+        [
+          0.0,
+          -9.0
+        ],
+        [
+          4.0,
+          -3.0
+        ]
+      ],
+      "color": "#C1A40B",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          -2.0,
+          -2.0
+        ],
+        [
+          -0.5,
+          -2.0
+        ],
+        [
+          -0.5,
+          6.0
+        ],
+        [
+          -2.0,
+          6.0
+        ]
+      ],
+      "color": "#FFFF83"
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          -0.6,
+          7.0
+        ],
+        [
+          0.6,
+          7.0
+        ],
+        [
+          0.6,
+          9.5
+        ],
+        [
+          -0.6,
+          9.5
+        ]
+      ],
+      "color": "#9A6232"
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          5.0,
+          -8.0
+        ],
+        [
+          8.0,
+          -5.0
+        ],
+        [
+          5.0,
+          -2.0
+        ],
+        [
+          2.0,
+          -5.0
+        ]
+      ],
+      "color": "#FDE047"
+    }
+  ]
+}

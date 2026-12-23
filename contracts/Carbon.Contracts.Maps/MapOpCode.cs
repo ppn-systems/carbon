@@ -92,4 +92,7 @@ public static class MapOpCode
 
     /// <summary>State of farm plots (ADR-103).</summary>
     public const ushort FarmPlotSync = 0x1138;
+
+    /// <summary>Server pushes the running seasonal event (ADR-109).</summary>
+    public const ushort SeasonStatus = 0x1139;
 }

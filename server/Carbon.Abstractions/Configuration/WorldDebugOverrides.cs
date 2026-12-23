@@ -97,6 +97,9 @@ public sealed record WorldDebugOverrides
     /// </summary>
     public bool UseFurnace { get; init; }
 
+    /// <summary>Gets the event forced on (<c>CARBON_DEBUG_SEASON=tet|…</c>, ADR-109), or empty to follow the calendar.</summary>
+    public string Season { get; init; } = string.Empty;
+
     /// <summary>
     /// Gets a value indicating whether a field of farm plots, one column per crop and one row per stage, starts north of the
     /// spawn (ADR-103), for screenshot review of the crop drawings.
@@ -115,5 +118,5 @@ public sealed record WorldDebugOverrides
     /// <summary>Gets a value indicating whether any override is set.</summary>
     public bool IsActive => this.SpawnTile.HasValue || this.SpawnBiome is not null || this.SpawnPoi is not null || this.SpawnWorld is not null || this.StartHour.HasValue ||
         this.SpawnOffset != default || this.StartLevel.HasValue || this.UseForgeKit || this.StarterItems.Count > 0 || this.UseWornGear || this.WornGearPercents.Count > 0 || this.ArmorFxLevel > 0 || this.ArmorFxLines > 0 ||
-        this.StatusEffects.Length > 0 || this.UseTreeStages || this.UsePlantedGrove || this.UseFurnace || this.UseFarmField;
+        this.StatusEffects.Length > 0 || this.UseTreeStages || this.UsePlantedGrove || this.UseFurnace || this.UseFarmField || this.Season.Length > 0;
 }

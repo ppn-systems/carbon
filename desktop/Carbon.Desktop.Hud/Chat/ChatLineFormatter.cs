@@ -5,9 +5,10 @@ using System.Globalization;
 using Carbon.Contracts.Social;
 using Carbon.Desktop.Abstractions.Chat;
 using Carbon.Desktop.Abstractions.Localization;
-using Carbon.Graphics.Batching.Common;
 using Carbon.Desktop.Hud.Chat.Autocomplete;
+using Carbon.Desktop.Hud.Festivals;
 using Carbon.Desktop.Hud.Inventory;
+using Carbon.Graphics.Batching.Common;
 
 namespace Carbon.Desktop.Hud.Chat;
 
@@ -106,6 +107,8 @@ internal static class ChatLineFormatter
             SystemNoticeKind.BossSpawned => GameText.Format("chat.notice.boss_spawned", new TextArg("monster", GameText.MonsterName(a0, a0))),
             SystemNoticeKind.WanderingTraderArrived => GameText.Format("chat.notice.wandering_trader_arrived", new TextArg("x", a0), new TextArg("y", a1)),
             SystemNoticeKind.WanderingTraderLeaving => GameText.Format("chat.notice.wandering_trader_leaving", new TextArg("x", a0), new TextArg("y", a1)),
+            SystemNoticeKind.SeasonRunning => GameText.Format("chat.notice.season_running", new TextArg("season", SeasonNames.Of(a0))),
+            SystemNoticeKind.SeasonEnded => GameText.Format("chat.notice.season_ended", new TextArg("season", SeasonNames.Of(a0))),
             SystemNoticeKind.Announcement => GameText.Format("chat.notice.announcement", new TextArg("text", a0)),
             SystemNoticeKind.PlayerNotFound => GameText.Format("chat.notice.player_not_found", new TextArg("name", a0)),
             SystemNoticeKind.FarmPlotLimit => GameText.Format("chat.notice.farm_plot_limit", new TextArg("limit", a0)),

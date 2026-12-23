@@ -13,7 +13,9 @@ using Carbon.Desktop.Hud;
 using Carbon.Desktop.Input;
 using Carbon.Desktop.Menu;
 using Carbon.Desktop.Rendering.Feedback;
+using Carbon.Contracts.Entities;
 using Carbon.Desktop.Scenes;
+using Carbon.Progression.Actors;
 using Carbon.Graphics.Scenes.Base;
 using Carbon.Graphics.Scenes.Director;
 using Carbon.Desktop.Abstractions.Configuration.Servers;
@@ -107,6 +109,20 @@ internal sealed class DesktopCaptureSession(DesktopOptions options) : ICaptureSe
         public Vector2 SteerMovement(Vector2 move, IReadOnlyList<RemoteEntityView> remotes, Vector2 playerPos) =>
             _subject.Steer(move, remotes, playerPos);
 
+        // The keeper arrives a moment after the world does: open the shop once, when the keeper is in view.
+        private bool OpenFestivalShop(IReadOnlyList<RemoteEntityView> remotes)
+        {
+            for (int i = 0; i < remotes.Count && !hud.State.ShowFestivalModal; i++)
+            {
+                if (remotes[i].Kind == EntityKind.Npc && remotes[i].ArchetypeId == WorldActorCatalog.FestivalKeeper)
+                {
+                    hud.State.OpenFestival(remotes[i].NetworkId);
+                }
+            }
+
+            return hud.State.ShowFestivalModal;
+        }
+
         public void AfterFrame(
             SceneContext context,
             int frame,
@@ -116,7 +132,8 @@ internal sealed class DesktopCaptureSession(DesktopOptions options) : ICaptureSe
             Func<Vector2, Vector2> worldToScreen,
             bool playerDead)
         {
-            if (frame == 15 && options.CaptureModal.Length > 0)
+            bool shopWaiting = options.CaptureModal == "festival" && !this.OpenFestivalShop(remotes);
+            if (frame == 15 && options.CaptureModal.Length > 0 && options.CaptureModal != "festival")
             {
                 CaptureModalOpener.Open(hud, session, options.CaptureModal);
             }
@@ -125,6 +142,7 @@ internal sealed class DesktopCaptureSession(DesktopOptions options) : ICaptureSe
                 context,
                 frame,
                 otherInteractionsWaiting ||
+                shopWaiting ||
                 _enchant.IsCaptureWaiting(frame) ||
                 _equip.IsCaptureWaiting(frame) ||
                 _subject.IsCaptureWaiting(frame, remotes, water, worldToScreen, context.WindowWidth, context.WindowHeight, playerDead));

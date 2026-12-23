@@ -294,6 +294,7 @@ public sealed class ItemCatalog : IStackSizeProvider
             Light = light,
             BoatSpeed = item.BoatSpeed,
             MountSpeed = item.MountSpeed,
+            Firework = item.Firework,
         };
     }
 

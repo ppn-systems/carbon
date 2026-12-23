@@ -172,6 +172,10 @@ internal sealed class StatusRecordingSink : IWorldOutboundSink
     {
     }
 
+    public void SendSeasonStatus(ulong connectionId, SeasonKind season, long endsAtUnixSeconds)
+    {
+    }
+
     public void SendChatSettings(ulong connectionId, ushort worldFeeDiamonds)
     {
     }

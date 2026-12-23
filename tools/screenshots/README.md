@@ -49,6 +49,7 @@ under the client's `runtimes/<rid>/native/`. `filmstrip.sh` does not add that fo
 | `CARBON_DEBUG_STARTER_ITEMS=id[xQty][+Level],...` | New characters also get these items (e.g. `3+10,4x40`: a +10 iron sword and 40 logs), to review enhanced gear. |
 | `CARBON_DEBUG_ARMOR_FX=level:lines` | New characters start wearing iron armour at forge `level` (0..10) with `lines` (0..4) defense enchant lines on each piece (ADR-055). `0:0` wears nothing, and any level above 0 changes how the armour is drawn; for plain iron use `CARBON_DEBUG_STARTER_ITEMS=17,18,19,20` with `CARBON_EQUIP_ARMOR=1`. |
 | `CARBON_DEBUG_PLANTED_GROVE=1` | A grove of planted saplings and young trees (every other tile of a 7 × 3 patch) starts just south of the spawn (ADR-040 planting review). |
+| `CARBON_DEBUG_SEASON=tet\|hung_kings\|mid_autumn\|halloween\|christmas` | The event is forced on, whatever the date (ADR-109); the `season_*` scenarios use it, `season_shop` with `CARBON_CAPTURE_MODAL=festival`. |
 | `CARBON_DEBUG_FURNACE=1` | A burning furnace loaded with copper ore, coal and two finished ingots starts two tiles east of the spawn (ADR-053 furnace review). |
 | `CARBON_DEBUG_FARM=1` | A field of farm plots starts north of the spawn, one column per crop and one row per stage, the ripe row next to the player (ADR-103 review). |
 | `CARBON_DEBUG_TREE_STAGES=1` | The trees nearest the spawn (out to 14 tiles) start at stump, sapling, young and mature in turn and do not grow on (ADR-040 stage art review). |

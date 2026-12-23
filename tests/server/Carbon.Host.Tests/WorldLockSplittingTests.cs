@@ -263,6 +263,8 @@ public sealed class WorldLockSplittingTests(ITestOutputHelper output)
         public void SendSystemNotice(ReadOnlySpan<ulong> recipientConnectionIds, SystemNoticeKind kind, string[] args, uint noticeId, ulong serverTick) =>
             this.ProbeWorldLockReleased();
 
+        public void SendSeasonStatus(ulong connectionId, SeasonKind season, long endsAtUnixSeconds) => this.ProbeWorldLockReleased();
+
         public void SendChatSettings(ulong connectionId, ushort worldFeeDiamonds) => this.ProbeWorldLockReleased();
 
         public void SendBlockedList(ulong connectionId, string[] names) => this.ProbeWorldLockReleased();

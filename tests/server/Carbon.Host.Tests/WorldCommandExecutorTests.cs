@@ -282,6 +282,11 @@ public sealed class WorldCommandExecutorTests
 
         public OpStatus TryFishingReel(ulong connectionId) => this.Slot($"FishingReel {connectionId}");
 
+        public OpStatus TrySeasonExchange(ulong connectionId, ulong keeperNetworkId, ushort itemId, ushort quantity) =>
+            this.Slot($"SeasonExchange {connectionId} {keeperNetworkId} {itemId} {quantity}");
+
+        public OpStatus TrySeasonSwitch(ushort season) => this.Slot($"SeasonSwitch {season}");
+
         public OpStatus TryTreasureAction(ulong connectionId, Carbon.Contracts.Items.TreasureAction action) => this.Slot($"TreasureAction {connectionId} {action}");
 
         private WorldMutationOutcome Tile(string call)

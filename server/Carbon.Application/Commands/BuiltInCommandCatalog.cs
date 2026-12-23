@@ -32,7 +32,7 @@ public static class BuiltInCommandCatalog
         commands.AddRange(new NavigationCommands(deps.Roster, deps.World, deps.ZoneTransfer ?? deps.World as Carbon.Abstractions.World.IWorldZoneTransferService, deps.World.TileSize).CreateCommands());
         commands.AddRange(new InventoryCommands(deps.Roster, deps.World).CreateCommands());
         commands.AddRange(new CombatCommands(deps.Roster, deps.World).CreateCommands());
-        commands.AddRange(new EnvironmentCommands(deps.Authorization, deps.World).CreateCommands());
+        commands.AddRange(new EnvironmentCommands(deps.Authorization, deps.World, deps.World).CreateCommands());
         commands.AddRange(new ModInspectionCommands(deps.ModCatalog).CreateCommands());
 
         List<ISlashCommand> extensionCommands = new ModScriptCommands(deps.ModScripts, deps.ModScriptContext, deps.World, deps.Roster, deps.World.TickRate).CreateCommands();

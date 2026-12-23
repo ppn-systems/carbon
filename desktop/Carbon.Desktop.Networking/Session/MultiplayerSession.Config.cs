@@ -94,6 +94,7 @@ public sealed partial class MultiplayerSession
         _ = _monsters.Apply(catalog);
         _ = _skills.Apply(catalog);
         _ = _npcs.Apply(catalog);
+        this.ApplyFestivals(catalog);
         _ = _structures.Apply(catalog);
         if (_farmingRules.Apply(catalog))
         {

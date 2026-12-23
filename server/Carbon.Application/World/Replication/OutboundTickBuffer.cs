@@ -124,6 +124,12 @@ internal sealed class OutboundTickBuffer
             sink.SendTowerStatus(connectionId, in status);
         }
 
+        for (int i = 0; i < batch.SeasonStatuses.Count; i++)
+        {
+            OutboundSeasonStatus status = batch.SeasonStatuses[i];
+            sink.SendSeasonStatus(status.ConnectionId, status.Season, status.EndsAtUnixSeconds);
+        }
+
         for (int i = 0; i < batch.LightningWarnings.Count; i++)
         {
             OutboundLightningWarning warning = batch.LightningWarnings[i];

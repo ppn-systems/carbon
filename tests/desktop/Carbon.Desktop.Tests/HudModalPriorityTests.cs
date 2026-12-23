@@ -314,6 +314,9 @@ public sealed class HudModalPriorityTests : IDisposable
             case HudModalKind.Mail:
                 state.Mail = new MailContents(0, 0, [], 20L, 30L, 2, 100_000_000L);
                 break;
+            case HudModalKind.Festival:
+                state.OpenFestival(1UL);
+                break;
             case HudModalKind.Auction:
                 state.Auction = new AuctionContents(new AuctionTerms(2, 5, 1L, 1L, 100_000_000L, 10), 0, 0, [], [], []);
                 break;

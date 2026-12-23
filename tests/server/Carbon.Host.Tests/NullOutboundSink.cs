@@ -134,6 +134,10 @@ internal sealed class NullOutboundSink : IWorldOutboundSink
     {
     }
 
+    public void SendSeasonStatus(ulong connectionId, SeasonKind season, long endsAtUnixSeconds)
+    {
+    }
+
     public void SendChatSettings(ulong connectionId, ushort worldFeeDiamonds)
     {
     }

@@ -458,6 +458,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
         bool trample = this.Quality != GraphicsQuality.Low;
         _trample.BeginFrame(_animTime);
 
+        this.DrawFestivalDecorations(world, tileSize);
         this.DrawYSortedPass(world, tileSize, trample);
 
         _actors.DrawDyingMonsters(_geometryBatch, world, _animTime);
@@ -542,6 +543,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
         }
 
         this.DrawLightning(world, in viewProj, tileSize);
+        this.DrawFireworks(world, in viewProj);
 
         this.DrawScreenOverlays(world, chunkWorld, cameraRig, viewportWidth, viewportHeight, spriteBatch, font, fontSet, showCombatNumbers, showRealmTitles, playerPos, tileSize);
     }
@@ -606,6 +608,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
                     break;
                 case GroundItemKind.RemoteEntity:
                     _actors.DrawRemoteEntity(_geometryBatch, world, in remotes[key.Index], in _sun, _impact, this.Feel, _lights, _animTime, isNight);
+                    this.DrawFestivalCostume(world, in remotes[key.Index]);
                     break;
                 default:
                     break;

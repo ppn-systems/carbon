@@ -50,7 +50,7 @@ internal sealed class WorldCommandExecutor
         WorldCommandKind.CraftRecipe or WorldCommandKind.MoveInventorySlot or WorldCommandKind.UpgradeInventoryItem or
         WorldCommandKind.DropInventoryItem or WorldCommandKind.SplitInventorySlot or WorldCommandKind.SortInventory or
         WorldCommandKind.DestroyInventoryItem or WorldCommandKind.RepairItem or WorldCommandKind.EnchantItem or
-        WorldCommandKind.SocketItem or WorldCommandKind.CreativeSpawnItem or WorldCommandKind.CharacterRespec or
+        WorldCommandKind.SocketItem or WorldCommandKind.SeasonExchange or WorldCommandKind.CreativeSpawnItem or WorldCommandKind.CharacterRespec or
         WorldCommandKind.FishingCast or WorldCommandKind.FishingReel or
         WorldCommandKind.FarmPlant or WorldCommandKind.FarmWater or WorldCommandKind.FarmHarvest or WorldCommandKind.FarmClear;
 
@@ -116,6 +116,14 @@ internal sealed class WorldCommandExecutor
         WorldCommandKind.FarmWater => this.Farm(command, FarmActionKind.Water),
         WorldCommandKind.FarmHarvest => this.Farm(command, FarmActionKind.Harvest),
         WorldCommandKind.FarmClear => this.Farm(command, FarmActionKind.Clear),
+        WorldCommandKind.SeasonExchange => new(
+            _handlers.TrySeasonExchange(
+                command.ConnectionId,
+                ((ulong)(uint)command.TileY << 32) | (uint)command.TileX,
+                command.Arg0,
+                command.Arg1),
+            0),
+        WorldCommandKind.SeasonSwitch => new(_handlers.TrySeasonSwitch(command.Arg0), 0),
         WorldCommandKind.TreasureDig => new(_handlers.TryTreasureAction(command.ConnectionId, (TreasureAction)command.Arg0), 0),
         // Trading runs on TradeService's own queue (drained on the same tick, under the same lock).
         WorldCommandKind.TraderOpen or WorldCommandKind.TraderSellBatch or WorldCommandKind.TraderBuyBatch => new WorldMutationOutcome(OpStatus.Invalid, 0),

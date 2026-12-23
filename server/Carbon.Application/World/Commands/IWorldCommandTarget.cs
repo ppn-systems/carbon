@@ -81,6 +81,10 @@ internal interface IWorldCommandTarget
     OpStatus TryFarmAction(ulong connectionId, Carbon.Contracts.Maps.FarmActionKind action, int tileX, int tileY);
 
     /// <summary>Digs for the treasure or gives the hunt up (ADR-088).</summary>
+    OpStatus TrySeasonExchange(ulong connectionId, ulong keeperNetworkId, ushort itemId, ushort quantity);
+
+    OpStatus TrySeasonSwitch(ushort season);
+
     OpStatus TryTreasureAction(ulong connectionId, Carbon.Contracts.Items.TreasureAction action);
 
     /// <summary>Gets whether the connection's player is dead and waiting to respawn (ADR-031).</summary>

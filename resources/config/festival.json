@@ -1,0 +1,111 @@
+{
+  "version": 1,
+  "keeperTileX": -5,
+  "keeperTileY": 3,
+  "fireworkCooldownSeconds": 3,
+  "festivals": [
+    {
+      "season": "tet",
+      "token": "token_tet",
+      "costumeMonster": 118,
+      "offers": [
+        { "item": "peach_blossom", "tokens": 24 },
+        { "item": "kumquat_tree", "tokens": 18 },
+        { "item": "banh_chung", "tokens": 5 },
+        { "item": "firework_tet", "tokens": 9 }
+      ],
+      "decorations": [
+        { "structureType": 50, "x": -3, "y": -3 },
+        { "structureType": 51, "x": 3, "y": -3 },
+        { "structureType": 50, "x": -3, "y": 3 },
+        { "structureType": 51, "x": 3, "y": 3 },
+        { "structureType": 50, "x": -8, "y": -1 },
+        { "structureType": 51, "x": 8, "y": 1 },
+        { "structureType": 50, "x": -2, "y": 8 },
+        { "structureType": 51, "x": 2, "y": 8 }
+      ]
+    },
+    {
+      "season": "hung_kings",
+      "token": "token_hung_kings",
+      "costumeMonster": 118,
+      "offers": [
+        { "item": "bronze_drum", "tokens": 42 },
+        { "item": "banh_day", "tokens": 5 },
+        { "item": "firework_hung_kings", "tokens": 9 }
+      ],
+      "decorations": [
+        { "structureType": 52, "x": -3, "y": -3 },
+        { "structureType": 52, "x": 3, "y": -3 },
+        { "structureType": 52, "x": -3, "y": 3 },
+        { "structureType": 52, "x": 3, "y": 3 },
+        { "structureType": 52, "x": -8, "y": -1 },
+        { "structureType": 52, "x": 8, "y": 1 },
+        { "structureType": 52, "x": -2, "y": 8 },
+        { "structureType": 52, "x": 2, "y": 8 }
+      ]
+    },
+    {
+      "season": "mid_autumn",
+      "token": "token_mid_autumn",
+      "costumeMonster": 123,
+      "offers": [
+        { "item": "star_lantern", "tokens": 18 },
+        { "item": "lion_head", "tokens": 24 },
+        { "item": "mooncake", "tokens": 5 },
+        { "item": "firework_mid_autumn", "tokens": 9 }
+      ],
+      "decorations": [
+        { "structureType": 53, "x": -3, "y": -3 },
+        { "structureType": 54, "x": 3, "y": -3 },
+        { "structureType": 53, "x": -3, "y": 3 },
+        { "structureType": 54, "x": 3, "y": 3 },
+        { "structureType": 53, "x": -8, "y": -1 },
+        { "structureType": 54, "x": 8, "y": 1 },
+        { "structureType": 53, "x": -2, "y": 8 },
+        { "structureType": 54, "x": 2, "y": 8 }
+      ]
+    },
+    {
+      "season": "halloween",
+      "token": "token_halloween",
+      "costumeMonster": 105,
+      "offers": [
+        { "item": "jack_o_lantern", "tokens": 42 },
+        { "item": "pumpkin_cake", "tokens": 5 },
+        { "item": "firework_halloween", "tokens": 9 }
+      ],
+      "decorations": [
+        { "structureType": 55, "x": -3, "y": -3 },
+        { "structureType": 55, "x": 3, "y": -3 },
+        { "structureType": 55, "x": -3, "y": 3 },
+        { "structureType": 55, "x": 3, "y": 3 },
+        { "structureType": 55, "x": -8, "y": -1 },
+        { "structureType": 55, "x": 8, "y": 1 },
+        { "structureType": 55, "x": -2, "y": 8 },
+        { "structureType": 55, "x": 2, "y": 8 }
+      ]
+    },
+    {
+      "season": "christmas",
+      "token": "token_christmas",
+      "costumeMonster": 101,
+      "offers": [
+        { "item": "christmas_tree", "tokens": 24 },
+        { "item": "snowman", "tokens": 18 },
+        { "item": "yule_log", "tokens": 5 },
+        { "item": "firework_christmas", "tokens": 9 }
+      ],
+      "decorations": [
+        { "structureType": 56, "x": -3, "y": -3 },
+        { "structureType": 57, "x": 3, "y": -3 },
+        { "structureType": 56, "x": -3, "y": 3 },
+        { "structureType": 57, "x": 3, "y": 3 },
+        { "structureType": 56, "x": -8, "y": -1 },
+        { "structureType": 57, "x": 8, "y": 1 },
+        { "structureType": 56, "x": -2, "y": 8 },
+        { "structureType": 57, "x": 2, "y": 8 }
+      ]
+    }
+  ]
+}
