@@ -70,4 +70,10 @@ public enum CurrencyReason : byte
 
     /// <summary>Sink: gold donated to a guild and destroyed (ADR-085).</summary>
     GuildDonation = 20,
+
+    /// <summary>Sink: listing fee of the auction house (ADR-086).</summary>
+    AuctionFee = 21,
+
+    /// <summary>Gold of an auction sale: the buyer's price, and the seller's proceeds (ADR-086).</summary>
+    AuctionSale = 22,
 }

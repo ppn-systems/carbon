@@ -118,7 +118,36 @@ public sealed class CachedCharacterStore : ICharacterStore
         this.Publish(characters);
     }
 
-    /// <summary>Caches records another transaction has just committed (the guild vault, ADR-085).</summary>
+    /// <summary>
+    /// Runs a transaction that writes the character row itself (ADR-085, ADR-086): the record is cached when it commits,
+    /// and the old one is dropped when it does not or its outcome is not known.
+    /// </summary>
+    internal async Task<T> CommitThroughAsync<T>(CharacterRecord? character, Func<Task<T>> commit, Predicate<T> committed)
+    {
+        bool done = false;
+        try
+        {
+            T result = await commit().ConfigureAwait(false);
+            done = committed(result);
+            return result;
+        }
+        finally
+        {
+            if (character is not null)
+            {
+                if (done)
+                {
+                    this.Publish([character]);
+                }
+                else
+                {
+                    this.Evict(character);
+                }
+            }
+        }
+    }
+
+    /// <summary>Caches records another transaction has just committed.</summary>
     internal void Publish(IReadOnlyList<CharacterRecord> characters)
     {
         lock (_cacheGate)

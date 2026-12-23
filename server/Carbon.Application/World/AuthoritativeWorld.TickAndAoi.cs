@@ -84,6 +84,7 @@ public sealed partial class AuthoritativeWorld
             _chests.DrainLocked();
             _chests.TickLocked(_currentTick);
             _guildVault.DrainLocked();
+            _auction.DrainLocked();
             _playerTrade.DrainLocked();
             _playerTrade.TickLocked();
             _duels.DrainLocked();

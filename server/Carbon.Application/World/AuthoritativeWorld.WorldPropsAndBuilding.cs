@@ -87,6 +87,7 @@ public sealed partial class AuthoritativeWorld
         lock (_gate)
         {
             _guildVault.CloseLocked();
+            _auction.CloseLocked();
         }
 
         _playerTrade.FailPendingCommands();

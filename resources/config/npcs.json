@@ -72,6 +72,14 @@
       "level": 15,
       "radius": 8.0,
       "capabilities": ["LuckyWheel"]
+    },
+    {
+      "archetypeId": 211,
+      "code": "auctioneer",
+      "name": "Auctioneer",
+      "level": 20,
+      "radius": 8.0,
+      "capabilities": []
     }
   ]
 }

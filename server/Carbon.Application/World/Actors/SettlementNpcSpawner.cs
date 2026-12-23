@@ -7,6 +7,7 @@ using Carbon.AI.Components;
 using Carbon.AI.Threat;
 using Carbon.Application.World.Commerce;
 using Carbon.Contracts.Entities;
+using Carbon.Economy.Auction;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Data;
 using Carbon.Maps.Landmarks;
@@ -159,6 +160,27 @@ internal sealed class SettlementNpcSpawner
                     PatrolRadius: 8f));
             }
         }
+
+        this.SpawnAuctioneer();
+    }
+
+    // Placed from code, not skyhaven.json (ADR-086 D2): the tile is AuctionSite's. It does not patrol, so reach is stable.
+    private void SpawnAuctioneer()
+    {
+        NpcArchetypeSpec spec = _npcs.GetSpec(AuctionSite.AuctioneerArchetypeId);
+        this.SpawnActor(new NpcActorProfile(
+            EntityKind.Npc,
+            spec.ArchetypeId,
+            spec.Name,
+            spec.Level,
+            this.TileCenter(AuctionSite.TileX, AuctionSite.TileY),
+            200f,
+            0f,
+            spec.Radius,
+            0f,
+            0U,
+            0U,
+            PatrolRadius: 0f));
     }
 
     private void SpawnSkyhavenTrader(

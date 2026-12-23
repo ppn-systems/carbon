@@ -44,25 +44,16 @@ public sealed class CachedGuildVaultStore : IGuildVaultStore
     public Task<bool> IsCommittedAsync(Guid operationId, CancellationToken ct = default) => _inner.IsCommittedAsync(operationId, ct);
 
     /// <inheritdoc/>
-    public async Task CommitAsync(GuildVaultCommit commit, CancellationToken ct = default)
+    public Task CommitAsync(GuildVaultCommit commit, CancellationToken ct = default)
     {
         ArgumentNullException.ThrowIfNull(commit);
-        bool committed = false;
-        try
-        {
-            await _inner.CommitAsync(commit, ct).ConfigureAwait(false);
-            committed = true;
-        }
-        finally
-        {
-            if (committed)
+        return _characters.CommitThroughAsync(
+            commit.Character,
+            async () =>
             {
-                _characters.Publish([commit.Character]);
-            }
-            else
-            {
-                _characters.Evict(commit.Character);
-            }
-        }
+                await _inner.CommitAsync(commit, ct).ConfigureAwait(false);
+                return true;
+            },
+            static done => done);
     }
 }

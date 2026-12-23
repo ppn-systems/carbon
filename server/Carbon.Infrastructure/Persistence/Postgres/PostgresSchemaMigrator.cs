@@ -371,6 +371,57 @@ public sealed class PostgresSchemaMigrator : ISchemaMigrator
             """,
             ct).ConfigureAwait(false);
 
+        await ApplyDdlMigrationAsync(
+            conn,
+            tx,
+            "0035_auction_house",
+            """
+            CREATE TABLE IF NOT EXISTS auction_listings (
+                listing_id        BIGINT NOT NULL PRIMARY KEY,
+                created_op        UUID NOT NULL,
+                closed_op         UUID,
+                state             INTEGER NOT NULL,
+                seller_id         UUID NOT NULL,
+                seller_account    UUID NOT NULL,
+                seller_name       TEXT NOT NULL,
+                category          INTEGER NOT NULL,
+                tier              INTEGER NOT NULL,
+                price             BIGINT NOT NULL,
+                expires_at_ms     BIGINT NOT NULL,
+                item_id           INTEGER NOT NULL,
+                quantity          INTEGER NOT NULL,
+                instance_id       BIGINT NOT NULL,
+                durability        REAL NOT NULL,
+                upgrade_level     INTEGER NOT NULL,
+                freshness_seconds REAL NOT NULL,
+                enchant_lines     BIGINT NOT NULL,
+                enchant_count     INTEGER NOT NULL
+            );
+            CREATE INDEX IF NOT EXISTS ix_auction_listings_expiry ON auction_listings (state, expires_at_ms, listing_id);
+            CREATE INDEX IF NOT EXISTS ix_auction_listings_price ON auction_listings (state, price, listing_id);
+            CREATE INDEX IF NOT EXISTS ix_auction_listings_seller ON auction_listings (seller_id, state);
+            CREATE INDEX IF NOT EXISTS ix_auction_listings_created ON auction_listings (created_op);
+            CREATE INDEX IF NOT EXISTS ix_auction_listings_closed ON auction_listings (closed_op);
+            CREATE TABLE IF NOT EXISTS auction_claims (
+                listing_id        BIGINT NOT NULL PRIMARY KEY,
+                character_id      UUID NOT NULL,
+                gold              BIGINT NOT NULL,
+                created_at_ms     BIGINT NOT NULL,
+                claimed_op        UUID,
+                item_id           INTEGER NOT NULL,
+                quantity          INTEGER NOT NULL,
+                instance_id       BIGINT NOT NULL,
+                durability        REAL NOT NULL,
+                upgrade_level     INTEGER NOT NULL,
+                freshness_seconds REAL NOT NULL,
+                enchant_lines     BIGINT NOT NULL,
+                enchant_count     INTEGER NOT NULL
+            );
+            CREATE INDEX IF NOT EXISTS ix_auction_claims_owner ON auction_claims (character_id, claimed_op, created_at_ms);
+            CREATE INDEX IF NOT EXISTS ix_auction_claims_op ON auction_claims (claimed_op);
+            """,
+            ct).ConfigureAwait(false);
+
         await tx.CommitAsync(ct).ConfigureAwait(false);
     }
 

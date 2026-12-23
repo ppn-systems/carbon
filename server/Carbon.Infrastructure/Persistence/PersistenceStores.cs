@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using Carbon.Abstractions.Auction;
 using Carbon.Abstractions.Chat;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.Social;
@@ -35,7 +36,8 @@ public sealed class PersistenceStores : IDisposable
         ISocialStore social,
         IBountyStore bounties,
         ICodexStore codex,
-        IGuildVaultStore guildVault)
+        IGuildVaultStore guildVault,
+        IAuctionStore auction)
     {
         _cache = cache;
         _postgresSource = postgresSource;
@@ -53,6 +55,7 @@ public sealed class PersistenceStores : IDisposable
         this.Bounties = bounties;
         this.Codex = codex;
         this.GuildVault = guildVault;
+        this.Auction = auction;
     }
 
     /// <summary>Gets the schema migrator.</summary>
@@ -93,6 +96,9 @@ public sealed class PersistenceStores : IDisposable
 
     /// <summary>Gets the guild vault store (ADR-085).</summary>
     public IGuildVaultStore GuildVault { get; }
+
+    /// <summary>Gets the auction house store (ADR-086).</summary>
+    public IAuctionStore Auction { get; }
 
     /// <inheritdoc/>
     public void Dispose()

@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Abstractions.Auction;
 using Carbon.Abstractions.Chat;
 using Carbon.Abstractions.Commands;
 using Carbon.Abstractions.Identity;
@@ -42,7 +43,8 @@ internal static class HostStartupBindings
         ISocialService? social,
         IConnectionRoleTracker? roleTracker,
         ICommandDispatcher? commandDispatcher,
-        IOnlinePlayerRoster? commandRoster)
+        IOnlinePlayerRoster? commandRoster,
+        IAuctionService? auction)
     {
         builder = builder
             .MapHandlers(() => new IdentityHandlers(authService, world, transportRegistry, configStore, singleplayerLoopbackOnly: options.Singleplayer, roleTracker: roleTracker, commandDispatcher: commandDispatcher, visibility: world))
@@ -67,6 +69,11 @@ internal static class HostStartupBindings
         if (social is not null)
         {
             builder = builder.MapHandlers(() => new SocialHandlers(social, transportRegistry));
+        }
+
+        if (auction is not null)
+        {
+            builder = builder.MapHandlers(() => new AuctionHandlers(auction, transportRegistry));
         }
 
         if (commandDispatcher is not null && roleTracker is not null && commandRoster is not null)

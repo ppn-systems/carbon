@@ -170,6 +170,14 @@ public static class Program
         social.LoadGuilds(await stores.Social.LoadGuildsAsync().ConfigureAwait(false));
         social.LoadGuildApplications(await stores.Social.LoadGuildApplicationsAsync().ConfigureAwait(false));
 
+        // ADR-086: the auction house keeps its state in the store; only its world steps run on the tick.
+        Carbon.Application.Auction.AuctionService auction = new(
+            stores.Auction,
+            world,
+            outboundSink,
+            () => world.DefaultWorld.AuctionTerms,
+            logger);
+
         world.Notices = chat;
         chat.GuildChannel = social;
         world.Presence = new PlayerPresenceFanout(chat, social);
@@ -278,7 +286,8 @@ public static class Program
             social,
             roleTracker,
             commandDispatcher,
-            chat);
+            chat,
+            auction);
         await using ConfiguredAsyncDisposable appScope = app.ConfigureAwait(false);
 
         // Audit TS-5: a failed tick stops the network app too, and the process exits non-zero so its supervisor restarts it.
