@@ -97,6 +97,15 @@
     "memberWithdrawalsPerDay": 5,
     "memberWithdrawWaitHours": 24
   },
+  "auction": {
+    "feePercent": 2,
+    "minFee": 1,
+    "taxPercent": 5,
+    "maxListings": 10,
+    "listingHours": 48,
+    "minPrice": 1,
+    "maxPrice": 100000000
+  },
   "designTargets": {
     "killsPerHour": 120,
     "goldPerHour": [

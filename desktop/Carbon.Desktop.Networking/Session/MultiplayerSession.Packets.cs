@@ -86,6 +86,9 @@ public sealed partial class MultiplayerSession : IGameplayPacketTransport
         tcpSubs.Add(tcp.On<GuildInfo>(_social.OnGuildInfo));
         tcpSubs.Add(tcp.On<GuildVaultStatus>(_social.VaultPushes.OnStatus));
         tcpSubs.Add(tcp.On<GuildVaultLog>(_social.VaultPushes.OnLog));
+        tcpSubs.Add(tcp.On<AuctionPage>(_auction.OnPage));
+        tcpSubs.Add(tcp.On<AuctionOwnStatus>(_auction.OnOwnStatus));
+        tcpSubs.Add(tcp.On<AuctionResult>(_auction.OnResult));
         tcpSubs.Add(tcp.On<GuildTagSync>(_social.OnGuildTagSync));
         tcpSubs.Add(tcp.On<BlockedList>(_social.OnBlockedList));
         tcpSubs.Add(tcp.On<GuildDirectorySync>(_social.OnGuildDirectorySync));

@@ -55,4 +55,7 @@ public enum InteractionKind : byte
 
     /// <summary>Open the challenge tower window at a Tower Keeper NPC (ADR-095).</summary>
     Tower = 16,
+
+    /// <summary>Talk to the auctioneer (ADR-086).</summary>
+    Auction,
 }

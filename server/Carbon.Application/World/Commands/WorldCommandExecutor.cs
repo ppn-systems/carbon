@@ -115,6 +115,9 @@ internal sealed class WorldCommandExecutor
         // The guild vault runs on GuildVaultWorldService's own queue (ADR-085).
         WorldCommandKind.GuildVaultOpen or WorldCommandKind.GuildVaultDeposit or WorldCommandKind.GuildVaultWithdraw or
         WorldCommandKind.GuildVaultDonate => new WorldMutationOutcome(OpStatus.Invalid, 0),
+        // The auction house runs on AuctionWorldService's own queue (ADR-086).
+        WorldCommandKind.AuctionOpen or WorldCommandKind.AuctionCreate or WorldCommandKind.AuctionBuy or
+        WorldCommandKind.AuctionCancel or WorldCommandKind.AuctionClaim => new WorldMutationOutcome(OpStatus.Invalid, 0),
         // Player-to-player trade runs on PlayerTradeService's own queue (ADR-059).
         WorldCommandKind.PlayerTradeRequest or WorldCommandKind.PlayerTradeRespond or WorldCommandKind.PlayerTradeOffer or
         WorldCommandKind.PlayerTradeCommand => new WorldMutationOutcome(OpStatus.Invalid, 0),

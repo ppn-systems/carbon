@@ -121,6 +121,7 @@ internal sealed class InteractionController(IWorldSession session)
             InteractionKind.Furnace => _session.Smelting.TryOpen(target.TileX, target.TileY),
             InteractionKind.Chest => _session.Storage.TryOpen(target.TileX, target.TileY),
             InteractionKind.GuildVault => _session.Social.Vault.TryOpen(),
+            InteractionKind.Auction => _session.Auction.TryOpen(),
             InteractionKind.None => false,
             _ => false,
         };
@@ -265,7 +266,8 @@ internal sealed class InteractionController(IWorldSession session)
 
         // A trading blacksmith trades on E (its forge stays on U); a forge artisan who does not trade opens the forge.
         NpcCapabilities caps = _session.GetNpcCapabilities(e.ArchetypeId);
-        return (caps & NpcCapabilities.Tower) != 0 ? (InteractionKind.Tower, TalkRadius)
+        return (caps & NpcCapabilities.Auction) != 0 ? (InteractionKind.Auction, TalkRadius)
+            : (caps & NpcCapabilities.Tower) != 0 ? (InteractionKind.Tower, TalkRadius)
             : (caps & NpcCapabilities.LuckyWheel) != 0 ? (InteractionKind.LuckyWheel, TalkRadius)
             : (caps & NpcCapabilities.SkillMaster) != 0 ? (InteractionKind.SkillMaster, TalkRadius)
             : (caps & NpcCapabilities.Trader) != 0 ? (InteractionKind.Trade, TalkRadius)

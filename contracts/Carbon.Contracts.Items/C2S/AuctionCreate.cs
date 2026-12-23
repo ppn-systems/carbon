@@ -1,0 +1,35 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using Nalix.Abstractions.Networking.Packets;
+using Nalix.Abstractions.Serialization;
+using Nalix.Codec.DataFrames;
+
+namespace Carbon.Contracts.Items.C2S;
+
+/// <summary>
+/// Puts a whole bag stack up for sale (ADR-086 D5). Answered by an <see cref="S2C.AuctionResult"/>.
+/// </summary>
+[Packet]
+[GenerateFormatter]
+[SerializePackable(SerializeLayout.Explicit)]
+public sealed partial class AuctionCreate : PacketBase<AuctionCreate>, IPacketStaticOpcode
+{
+    /// <inheritdoc/>
+    public static ushort StaticOpCode => ItemOpCode.AuctionCreate;
+
+    /// <summary>Source bag slot.</summary>
+    [SerializeOrder(0)]
+    public ushort BagSlot { get; set; }
+
+    /// <summary>Item the player saw there.</summary>
+    [SerializeOrder(1)]
+    public ushort ExpectedItemId { get; set; }
+
+    /// <summary>Quantity the player saw there.</summary>
+    [SerializeOrder(2)]
+    public int ExpectedQuantity { get; set; }
+
+    /// <summary>Price of the whole stack.</summary>
+    [SerializeOrder(3)]
+    public long Price { get; set; }
+}

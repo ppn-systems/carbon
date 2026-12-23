@@ -72,6 +72,7 @@ Instant server-side craft on the world tick (`InventoryService.Craft` → `Craft
 | **Wandering trader** | Rare wares at 2–3 times the list price, gold only, never bought back; a village is visited 15% of each 2 h window ([villages-and-traders.md](villages-and-traders.md), [ADR-089](adr/ADR-089-wandering-trader.md)). |
 | **Guild founding** | `guild.createGold` (`10,000g`) charged once on creation ([ADR-060](adr/ADR-060-friends-guilds.md)). |
 | **Guild donations** | `guild.vaultLevels` (`10,000` / `25,000` / `60,000` / `150,000g` more per level, `245,000g` to level 5). Donated gold is destroyed and ledgered as `CurrencyReason.GuildDonation`; levels buy vault slots only ([ADR-085](adr/ADR-085-guild-vault-and-levels.md), [social](social.md#guild-vault-and-levels)). |
+| **Auction house** | Listing fee `auction.feePercent` (2%, at least `minFee`), never refunded, and `taxPercent` (5%) of every sale, both destroyed. Gold paid by a buyer otherwise moves to the seller through the claim box ([auction house](auction-house.md), [ADR-086](adr/ADR-086-auction-house.md)). |
 | **Death drop** | `clamp(10% carried gold, 2×level, 30×level)` in 1–5 piles (`120s` owner lock, `300s` despawn); Diamonds never drop ([ADR-031](adr/ADR-031-player-death-state-respawn-and-gold-drop.md)). |
 
 ## 6. Gear Tiers, Stat Curve & Grind Targets
