@@ -1,5 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Application.World.Quests;
+using Carbon.Maps.Biomes;
 using System.Collections.Generic;
 using System.Numerics;
 using System.Runtime.ExceptionServices;
@@ -219,7 +221,9 @@ public sealed partial class AuthoritativeWorld
                 {
                     observer.LastCodexTileX = obsTileX;
                     observer.LastCodexTileY = obsTileY;
-                    _codex.RecordBiomeLocked(observer, _chunkWorld.GetTileAtWorld(obsTileX, obsTileY).Biome);
+                    BiomeKind biome = _chunkWorld.GetTileAtWorld(obsTileX, obsTileY).Biome;
+                    _codex.RecordBiomeLocked(observer, biome);
+                    this.OnPlayerDeedLocked(observer, PlayerDeed.Reach, (uint)biome);
                 }
 
                 int obsChunkX = Chunk2D.ToChunkCoord(obsTileX);

@@ -209,6 +209,12 @@ public enum SystemNoticeKind : byte
     /// <summary>A hit threw the player off their mount (ADR-105 D4). Args: none.</summary>
     Unsaddled = 93,
 
+    /// <summary>A quest of the chain was turned in (ADR-107). Args: the quest id.</summary>
+    QuestCompleted = 98,
+
+    /// <summary>The goal of the accepted quest is met. Args: the quest id.</summary>
+    QuestReady = 99,
+
     /// <summary>A seasonal event is running (ADR-109 D4). Args: the season's code (for example <c>christmas</c>).</summary>
     SeasonRunning = 102,
 

@@ -100,6 +100,7 @@ public sealed partial class MultiplayerSession : IGameplayPacketTransport
         tcpSubs.Add(tcp.On<GuildApplicationsSync>(_social.OnGuildApplicationsSync));
         tcpSubs.Add(tcp.On<PlayerDeath>(_death.OnPlayerDeath));
         tcpSubs.Add(tcp.On<FishingStatus>(_fishing.OnStatus));
+        tcpSubs.Add(tcp.On<QuestStatus>(this.OnQuestStatus));
         tcpSubs.Add(tcp.On<TreasureStatus>(_treasure.OnStatus));
         tcpSubs.Add(tcp.On<TowerStatus>(this.OnTowerStatus));
         tcpSubs.Add(tcp.On<DefenceStatus>(_defence.OnStatus));

@@ -2,6 +2,7 @@
 
 using System;
 using System.Threading.Tasks;
+using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.World.Snapshots;
 using Carbon.Contracts.Maps.S2C;
 using Carbon.Contracts.Common;
@@ -65,6 +66,15 @@ internal sealed partial class WorldOutboundSink
         if (this.TryResolveConnection(connectionId, out IConnection? conn) && conn is not null)
         {
             _ = DispatchFishingStatusAsync(conn, phase, tileX, tileY, itemId, _logger);
+        }
+    }
+
+    /// <inheritdoc/>
+    public void SendQuestStatus(ulong connectionId, CharacterQuest quest)
+    {
+        if (this.TryResolveConnection(connectionId, out IConnection? conn) && conn is not null)
+        {
+            _ = DispatchQuestStatusAsync(conn, quest, _logger);
         }
     }
 
@@ -306,6 +316,25 @@ internal sealed partial class WorldOutboundSink
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
             LogSendFailure(logger, nameof(DefenceStatus), ex);
+        }
+    }
+
+    private static async Task DispatchQuestStatusAsync(IConnection connection, CharacterQuest quest, ILogger logger)
+    {
+        try
+        {
+            using PacketScope<QuestStatus> lease = PacketFactory<QuestStatus>.Acquire();
+            QuestStatus pkt = lease.Value;
+            pkt.Completed = (ushort)Math.Clamp(quest.Completed, 0, ushort.MaxValue);
+            pkt.Accepted = quest.Accepted;
+            pkt.Progress = (uint)Math.Clamp(quest.Progress, 0L, uint.MaxValue);
+            pkt.Tracked = !quest.Hidden;
+
+            await SendStreamAsync(connection, pkt).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            LogSendFailure(logger, nameof(QuestStatus), ex);
         }
     }
 

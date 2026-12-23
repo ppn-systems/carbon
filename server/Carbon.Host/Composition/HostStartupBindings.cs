@@ -74,6 +74,11 @@ internal static class HostStartupBindings
             builder = builder.MapHandlers(() => new SocialHandlers(social, transportRegistry, world as IWorldGuildWarService));
         }
 
+        if (mail is not null)
+        {
+            builder = builder.MapHandlers(() => new MailHandlers(mail, transportRegistry));
+        }
+
         if (party is not null)
         {
             builder = builder.MapHandlers(() => new PartyHandlers(party, transportRegistry));

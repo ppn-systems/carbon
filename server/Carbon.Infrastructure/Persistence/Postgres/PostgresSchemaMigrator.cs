@@ -488,6 +488,19 @@ public sealed class PostgresSchemaMigrator : ISchemaMigrator
             """,
             ct).ConfigureAwait(false);
 
+        // ADR-107 D8: the quest chain is saved in the character's own row, so a reward commits with it.
+        await ApplyDdlMigrationAsync(
+            conn,
+            tx,
+            "0043_character_quests",
+            """
+            ALTER TABLE characters ADD COLUMN quests_done INTEGER NOT NULL DEFAULT 0;
+            ALTER TABLE characters ADD COLUMN quest_accepted BOOLEAN NOT NULL DEFAULT FALSE;
+            ALTER TABLE characters ADD COLUMN quest_progress BIGINT NOT NULL DEFAULT 0;
+            ALTER TABLE characters ADD COLUMN quest_hidden BOOLEAN NOT NULL DEFAULT FALSE;
+            """,
+            ct).ConfigureAwait(false);
+
         // ADR-110 D8: letters, the per-character counters that serialize concurrent sends, and the operation ids.
         await ApplyDdlMigrationAsync(
             conn,

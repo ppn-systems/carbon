@@ -195,6 +195,15 @@ internal sealed class WorldInteractionInput
                             break;
                         }
 
+                        if (((npcCaps & NpcCapabilities.Quest) != 0 || _session.IsQuestGoalNpc(entity.ArchetypeId)) &&
+                            Vector2.DistanceSquared(aimWorld, entity.Position) <= (24f * 24f) &&
+                            Vector2.DistanceSquared(_session.LocalPlayerInterpolatedPosition, entity.Position) <= (StationReach.NpcPx * StationReach.NpcPx))
+                        {
+                            _hud.State.OpenQuests(entity.NetworkId);
+                            openedForgeNpc = true;
+                            break;
+                        }
+
                         if ((npcCaps & NpcCapabilities.Festival) != 0 &&
                             Vector2.DistanceSquared(aimWorld, entity.Position) <= (24f * 24f) &&
                             Vector2.DistanceSquared(_session.LocalPlayerInterpolatedPosition, entity.Position) <= (StationReach.NpcPx * StationReach.NpcPx))
@@ -325,6 +334,11 @@ internal sealed class WorldInteractionInput
                 npcId =>
                 {
                     _hud.Input.OpenTowerModal(_session, npcId);
+                    return true;
+                },
+                npcId =>
+                {
+                    _hud.State.OpenQuests(npcId);
                     return true;
                 },
                 npcId =>

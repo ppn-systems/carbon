@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Abstractions.World.Quests;
 using System;
 using System.Numerics;
 using Carbon.Contracts.Items;
@@ -26,7 +27,7 @@ namespace Carbon.Desktop.Abstractions.World;
 /// <summary>
 /// Role-segregated gameplay command dispatch port for movement, combat, harvesting, crafting, and construction (ISP).
 /// </summary>
-public interface IGameplayController
+public interface IGameplayController : IQuestActions
 {
     /// <summary>Advances client simulation, prediction reconciliation, chunk streaming, and interpolation for the frame.</summary>
     void Update(double dt, Vector2 moveDir, bool sprint, bool jump = false);

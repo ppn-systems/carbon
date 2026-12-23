@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Application.World.Quests;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -192,6 +193,7 @@ public sealed partial class AuthoritativeWorld
             int dayNumber = Math.Max(1, _environment.ComputeDayNumber(_currentTick, this.TickRate));
             _worldBounties.OnMonsterKilledLocked(attacker, meta.ArchetypeId, dayNumber);
             _codex.RecordMonsterKillLocked(attacker, meta.ArchetypeId);
+            this.OnPlayerDeedLocked(attacker, PlayerDeed.Kill, meta.ArchetypeId);
             this.MarkCharacterDirtyLocked(attacker, inventoryChanged: false);
 
             // ADR-101 D6: the kill counts for every member near it; the diamond pity counter stays the killer's.
@@ -202,6 +204,7 @@ public sealed partial class AuthoritativeWorld
                 {
                     _worldBounties.OnMonsterKilledLocked(member, meta.ArchetypeId, dayNumber);
                     _codex.RecordMonsterKillLocked(member, meta.ArchetypeId);
+                    this.OnPlayerDeedLocked(member, PlayerDeed.Kill, meta.ArchetypeId);
                     this.MarkCharacterDirtyLocked(member, inventoryChanged: false);
                 }
             }

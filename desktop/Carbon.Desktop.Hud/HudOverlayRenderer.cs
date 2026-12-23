@@ -11,6 +11,7 @@ using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.Social;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.PlayerTrade;
+using Carbon.Desktop.Hud.Quests;
 using Carbon.Desktop.Hud.Banners;
 using Carbon.Desktop.Hud.Bounties;
 using Carbon.Desktop.Hud.Build;
@@ -97,6 +98,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
     private readonly ChatPanelWidget _chat;
     private readonly SocialModalWidget _social;
     private readonly BountyTrackerWidget _bountyTracker = new();
+    private readonly QuestTrackerWidget _questTracker = new();
     private readonly TreasureTrackerWidget _treasureTracker = new();
     private readonly MailIconWidget _mailIcon = new();
 
@@ -856,6 +858,9 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
                 }
 
                 break;
+            case HudElement.QuestTracker:
+                QuestTrackerWidget.DrawSkin(spriteBatch, _resources.UiSkin, f.World, f.ViewportWidth, this.GetQuestTrackerTop(f.World, f.ViewportWidth));
+                break;
             case HudElement.BountyTracker:
                 _bountyTracker.DrawSkin(spriteBatch, _resources.UiSkin, f.World, f.ViewportWidth, this.GetBountyTrackerTop(f.World, f.ViewportWidth));
                 break;
@@ -976,6 +981,9 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
                 break;
             case HudElement.ModAssetSyncBanner:
                 _modSyncBanner.DrawGeometry(_resources.GeometryBatch, f.Font, f.ViewportWidth);
+                break;
+            case HudElement.QuestTracker:
+                QuestTrackerWidget.DrawGeometry(_resources.GeometryBatch, f.World, f.ViewportWidth, this.GetQuestTrackerTop(f.World, f.ViewportWidth));
                 break;
             case HudElement.LevelUpBanner:
             case HudElement.BountyTracker:
@@ -1127,6 +1135,9 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
                 }
 
                 break;
+            case HudElement.QuestTracker:
+                _questTracker.DrawText(spriteBatch, f.Font, f.World, f.ViewportWidth, this.GetQuestTrackerTop(f.World, f.ViewportWidth));
+                break;
             case HudElement.BountyTracker:
                 _bountyTracker.DrawText(spriteBatch, f.Font, f.World, f.ViewportWidth, this.GetBountyTrackerTop(f.World, f.ViewportWidth));
                 break;
@@ -1142,9 +1153,13 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
     public float GetTreasureTrackerTop(int viewportWidth) =>
         HudLayout.GetStackBottom(viewportWidth, this.Settings.ShowMinimap, _statusStrip.Rows, _minimap.ColumnInset) + HudLayout.Gap;
 
-    // The bounty rows move down while a hunt's card shows above them.
-    private float GetBountyTrackerTop(IWorldReadModel world, int viewportWidth) =>
+    // The quest card moves down while a hunt's card shows above it.
+    private float GetQuestTrackerTop(IWorldReadModel world, int viewportWidth) =>
         this.GetTreasureTrackerTop(viewportWidth) + (world.LocalTreasure.IsShown ? TreasureTrackerWidget.Height + HudLayout.Gap : 0f);
+
+    // The bounty rows start under the quest card.
+    private float GetBountyTrackerTop(IWorldReadModel world, int viewportWidth) =>
+        this.GetQuestTrackerTop(world, viewportWidth) + (QuestTrackerWidget.IsShown(world) ? QuestTrackerWidget.Height + HudLayout.Gap : 0f);
 
     /// <summary>Per-frame inputs shared by every element of a draw list.</summary>
     private readonly record struct HudFrame(

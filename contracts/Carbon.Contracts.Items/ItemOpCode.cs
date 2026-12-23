@@ -256,4 +256,12 @@ public static class ItemOpCode
 
     /// <summary>Client trades event tokens at the festival keeper.</summary>
     public const ushort SeasonExchange = 0x4076;
+
+    // ── Quest chain (0x408C–0x408D, ADR-107) ────────────────────────────
+
+    /// <summary>C2S: accept, turn in or track the current quest; answered with <c>MutationResult</c>.</summary>
+    public const ushort QuestCommand = 0x408C;
+
+    /// <summary>S2C: the state of the player's own quest chain.</summary>
+    public const ushort QuestStatus = 0x408D;
 }

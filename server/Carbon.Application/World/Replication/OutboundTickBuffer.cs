@@ -112,6 +112,12 @@ internal sealed class OutboundTickBuffer
             sink.SendDefenceStatus(defence.ConnectionId, defence.Status);
         }
 
+        for (int i = 0; i < batch.QuestStatuses.Count; i++)
+        {
+            OutboundQuestStatus quest = batch.QuestStatuses[i];
+            sink.SendQuestStatus(quest.ConnectionId, quest.Quest);
+        }
+
         for (int i = 0; i < batch.FishingStatuses.Count; i++)
         {
             OutboundFishingStatus status = batch.FishingStatuses[i];

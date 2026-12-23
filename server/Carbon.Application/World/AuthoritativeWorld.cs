@@ -38,6 +38,7 @@ using Carbon.Application.World.Smelting;
 using Carbon.Application.World.Storage;
 using Carbon.Application.World.Treasure;
 using Carbon.Application.World.Stamina;
+using Carbon.Application.World.Quests;
 using Carbon.Application.World.StatusEffects;
 using Carbon.Application.World.Water;
 using Carbon.Combat.Cooldowns;
@@ -463,7 +464,8 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             () => _currentTick,
             this.TileSize,
             MonsterLayer);
-        _construction.SetStructureLifecycleCallbacks(_chests.OnStructureRemovedLocked, _chests.OnStructureCompletedLocked);
+        _quests = QuestRules.Compile(dependencies.Quests ?? Carbon.Progression.Quests.QuestCatalog.Embedded, _creatureCatalog, _itemRules.ItemCatalog, _npcs);
+        _construction.SetStructureLifecycleCallbacks(_chests.OnStructureRemovedLocked, this.OnStructureCompletedLocked);
         _defence = new DefenceGrounds(_chunkWorld, _construction.Permissions, _flusher.MarkTileDirty)
         {
             RadiusTiles = _construction.Catalog.Rules.Defence.PlotRadiusTiles,
@@ -1042,6 +1044,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
                 character.Id,
                 Math.Max(1, _environment.ComputeDayNumber(_currentTick, this.TickRate)));
             _codex.SeedEntryStateLocked(playerState, spawnBiome);
+            this.EnterQuestLocked(playerState);
             enteredPlayer = playerState;
             if (refunded || diedBeforeLogout || completedTraining)
             {
@@ -1669,6 +1672,8 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         {
             _codex.RecordInventoryItemsLocked(state);
         }
+
+        this.RefreshQuestLocked(state);
     }
 
     private void RecomputeDerivedStatsLocked(PlayerState state) => _progressionService.RecomputeDerivedStats(state);

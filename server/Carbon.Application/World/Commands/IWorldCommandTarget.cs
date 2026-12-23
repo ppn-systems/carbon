@@ -77,6 +77,12 @@ internal interface IWorldCommandTarget
     /// <summary>Reels in the running cast (ADR-083).</summary>
     OpStatus TryFishingReel(ulong connectionId);
 
+    OpStatus TryAcceptQuest(ulong connectionId);
+
+    OpStatus TryTurnInQuest(ulong connectionId, ulong npcNetworkId);
+
+    OpStatus TryTrackQuest(ulong connectionId, bool tracked);
+
     /// <summary>Digs for the treasure or gives the hunt up (ADR-088).</summary>
     OpStatus TrySeasonExchange(ulong connectionId, ulong keeperNetworkId, ushort itemId, ushort quantity);
 
