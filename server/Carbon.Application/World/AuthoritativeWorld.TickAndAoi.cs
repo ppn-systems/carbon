@@ -584,6 +584,12 @@ public sealed partial class AuthoritativeWorld
             (failures ??= []).Add(ex);
         }
 
+        // ADR-097: a war result being written is waited for; a failed write was logged and never faults the flush.
+        if (_war is { } war)
+        {
+            await war.Saves.ConfigureAwait(false);
+        }
+
         if (failures is null)
         {
             return;

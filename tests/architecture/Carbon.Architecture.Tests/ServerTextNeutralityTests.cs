@@ -68,6 +68,8 @@ public sealed class ServerTextNeutralityTests
         "GuildDirectorySync.AppliedGuildTags",
         "GuildApplicationsSync.ApplicantNames",
         "GuildVaultLog.Names",
+        "GuildWarStatus.OpponentName",
+        "GuildWarStatus.OpponentTag",
 
         // Slash commands (ADR-065): non-prose command tree syntax descriptors and numeric/identifier arguments
         // formatted from CommandFeedbackCode on the client.

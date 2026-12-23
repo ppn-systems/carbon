@@ -423,6 +423,8 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
     /// <summary>Opens the details of <paramref name="effectId"/> (screenshot previews).</summary>
     public void OpenStatusEffectDetails(ushort effectId) => _statusStrip.Open(effectId);
 
+    private readonly GuildWarWidget _guildWarPanel = new();
+
     // The duel notice sits under the trade request when both show.
     private float DuelNoticeTop => _state.TradeInvite is not null ? PlayerTradeInviteWidget.ColumnInset : 0f;
 
@@ -880,7 +882,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
             case HudElement.GuildWar:
                 if (!_state.IsSingleplayer && _state.GuildWar is { } warText)
                 {
-                    GuildWarWidget.DrawText(spriteBatch, f.Fonts.Ui, f.ViewportWidth, f.ViewportHeight, warText, _state.FrameTime);
+                    _guildWarPanel.DrawText(spriteBatch, f.Fonts.Ui, f.ViewportWidth, f.ViewportHeight, warText, _state.FrameTime);
                 }
 
                 break;

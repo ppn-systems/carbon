@@ -20,7 +20,7 @@ namespace Carbon.Desktop.Hud.GuildWars;
 /// flags, and one button (sign up, or leave). A flag is told apart by shape and word as well as by colour: a square is
 /// ours, a triangle the enemy's, a ring nobody's. A downed fighter sees the respawn wait large.
 /// </summary>
-internal static class GuildWarWidget
+internal sealed class GuildWarWidget
 {
     private const float Width = 440f;
     private const float ShortHeight = 62f;
@@ -37,11 +37,11 @@ internal static class GuildWarWidget
     // Texts built once each, or once per server message: the frame path does not allocate in steady state.
     private static readonly string?[] s_clock = new string?[901];
     private static readonly string?[] s_scores = new string?[1024];
-    private static GuildWarView? s_textFor;
-    private static int s_textVersion;
-    private static string s_title = string.Empty;
-    private static string s_counts = string.Empty;
-    private static string s_renown = string.Empty;
+    private GuildWarView? _textFor;
+    private int _textVersion;
+    private string _title = string.Empty;
+    private string _counts = string.Empty;
+    private string _renown = string.Empty;
 
     /// <summary>Gets the panel.</summary>
     public static RectangleF Rect(int viewportWidth, GuildWarView war)
@@ -117,7 +117,7 @@ internal static class GuildWarWidget
     }
 
     /// <summary>Draws the title, clock, score, flag words, button label, respawn wait and result.</summary>
-    public static void DrawText(
+    public void DrawText(
         SpriteBatch spriteBatch,
         BitmapFont font,
         int viewportWidth,
@@ -126,11 +126,11 @@ internal static class GuildWarWidget
         DateTimeOffset now)
     {
         ArgumentNullException.ThrowIfNull(war);
-        Refresh(war);
+        this.Refresh(war);
         RectangleF r = Rect(viewportWidth, war);
         float centre = r.X + (r.Width * 0.5f);
         ColorRgba outline = UiPalette.TextOutline;
-        DrawCentred(spriteBatch, font, s_title, centre, r.Y + 6f, UiPalette.TextWarm, 0.9f);
+        DrawCentred(spriteBatch, font, this._title, centre, r.Y + 6f, UiPalette.TextWarm, 0.9f);
         if (war.Phase != GuildWarPhase.Ended)
         {
             string clock = Clock(war.EndsAt - now);
@@ -150,7 +150,7 @@ internal static class GuildWarWidget
         }
         else
         {
-            DrawCentred(spriteBatch, font, s_counts, centre, r.Y + 23f, UiPalette.TextMuted, 0.8f);
+            DrawCentred(spriteBatch, font, this._counts, centre, r.Y + 23f, UiPalette.TextMuted, 0.8f);
         }
 
         GuildWarAction action = ButtonAction(war);
@@ -165,7 +165,7 @@ internal static class GuildWarWidget
             DrawCentred(spriteBatch, font, GameText.Get(ResultKey(war.Result)), centre, r.Y + 74f, s_gold, 1f);
             if (war.Renown > 0)
             {
-                DrawCentred(spriteBatch, font, s_renown, centre, r.Bottom + 4f, s_gold, 0.9f);
+                DrawCentred(spriteBatch, font, this._renown, centre, r.Bottom + 4f, s_gold, 0.9f);
             }
         }
         else if (war.RespawnAt is { } respawn && respawn > now)
@@ -196,16 +196,16 @@ internal static class GuildWarWidget
         GuildWarResult.None or GuildWarResult.NotFound or _ => "guild_war.result.not_found",
     };
 
-    private static void Refresh(GuildWarView war)
+    private void Refresh(GuildWarView war)
     {
         int version = GameText.Current.Version;
-        if (ReferenceEquals(s_textFor, war) && s_textVersion == version)
+        if (ReferenceEquals(this._textFor, war) && this._textVersion == version)
         {
             return;
         }
 
-        s_textFor = war;
-        s_textVersion = version;
+        this._textFor = war;
+        this._textVersion = version;
         string key = war.Phase switch
         {
             GuildWarPhase.Challenged => war.Incoming ? "guild_war.challenged_in" : "guild_war.challenged_out",
@@ -213,9 +213,9 @@ internal static class GuildWarWidget
             GuildWarPhase.Deploying => "guild_war.deploying",
             GuildWarPhase.None or GuildWarPhase.Fighting or GuildWarPhase.Ended or _ => "guild_war.fighting",
         };
-        s_title = GameText.Format(key, new TextArg("name", war.OpponentName), new TextArg("tag", war.OpponentTag));
-        s_counts = GameText.Format("guild_war.counts", new TextArg("own", war.OwnCount), new TextArg("enemy", war.EnemyCount));
-        s_renown = GameText.Format("guild_war.renown", new TextArg("renown", war.Renown));
+        this._title = GameText.Format(key, new TextArg("name", war.OpponentName), new TextArg("tag", war.OpponentTag));
+        this._counts = GameText.Format("guild_war.counts", new TextArg("own", war.OwnCount), new TextArg("enemy", war.EnemyCount));
+        this._renown = GameText.Format("guild_war.renown", new TextArg("renown", war.Renown));
     }
 
     private static string Score(int score)

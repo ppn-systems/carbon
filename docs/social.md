@@ -29,6 +29,7 @@ Add friend, Invite to guild).
 | `/gcreate guild name TAG` | Found a guild; the last word is the tag. Costs gold (`economy.json → guild.createGold`, 10,000). |
 | `/ginvite name` | Invite an online player (officers and the leader). They Accept or Decline in chat within 60 s. |
 | `/gleave` | Leave your guild. The leader hands over the lead first, or disbands. |
+| `/war TAG` | Leader or officer: challenge that guild to a [guild war](guild-war.md). |
 | `/g text` | Guild chat: your guild members online. |
 
 ## Rules
