@@ -239,6 +239,7 @@ public static class Program
             e.Cancel = true;
             cts.Cancel();
         };
+        using IDisposable terminationSignal = TerminationSignal.Register(cts, logger);
 
         // Hot reload swaps the served manifest and the running domains together (ServerGameConfig.BindHotReload).
         using ConfigHotReloadWatcher? configWatcher = options.ConfigHotReload ? new(config, logger) : null;

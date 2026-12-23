@@ -21,6 +21,9 @@ services:
       context: ..
       dockerfile: deploy/Dockerfile.host
     restart: unless-stopped
+    # SIGTERM saves the world before the server exits: up to 5 s for world generation builds on top of the final flush.
+    # Docker's default of 10 s leaves little room for a slow database.
+    stop_grace_period: 30s
     depends_on:
       postgres:
         condition: service_healthy
