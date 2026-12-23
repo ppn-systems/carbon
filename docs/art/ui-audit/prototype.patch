@@ -1,0 +1,215 @@
+diff --git a/desktop/Carbon.Desktop.Hud/Inventory/InventoryModalWidget.cs b/desktop/Carbon.Desktop.Hud/Inventory/InventoryModalWidget.cs
+index e8b12dab..80c37792 100644
+--- a/desktop/Carbon.Desktop.Hud/Inventory/InventoryModalWidget.cs
++++ b/desktop/Carbon.Desktop.Hud/Inventory/InventoryModalWidget.cs
+@@ -135,6 +135,11 @@ public bool TryHitTestSkillsButton(Vector2 mousePos, int viewportWidth, int view
+         }
+ 
+         PlayerModalTabs.DrawWindowChromeSkin(spriteBatch, skin, in layout);
++        if (UiProto.Style != 0)
++        {
++            RectangleF window = new(layout.Ox, layout.Oy, layout.PanelW, layout.PanelH);
++            UiProto.DrawHeader(spriteBatch, skin, in window, mouseScreenPos is Vector2 m && UiProto.CloseRect(in window).Contains(m));
++        }
+ 
+         if (world.IsLocalPlayerCreative)
+         {
+@@ -202,6 +207,12 @@ public bool TryHitTestSkillsButton(Vector2 mousePos, int viewportWidth, int view
+         GraphicsQuality quality = GraphicsQuality.Medium,
+         BitmapFont? searchFont = null)
+     {
++        if (UiProto.Style != 0)
++        {
++            PlayerModalLayout chrome = this.ComputeCurrentLayout(viewportWidth, viewportHeight);
++            UiGlyphs.DrawClose(batch, UiProto.CloseRect(new RectangleF(chrome.Ox, chrome.Oy, chrome.PanelW, chrome.PanelH)), UiPalette.TextPrimary);
++        }
++
+         PlayerModalLayout layout = this.ComputeCurrentLayout(viewportWidth, viewportHeight);
+         float s = layout.Scale;
+         Span<ItemSlot> slots = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
+@@ -347,7 +358,18 @@ public bool TryHitTestSkillsButton(Vector2 mousePos, int viewportWidth, int view
+         string windowTitle = world.IsLocalPlayerCreative
+             ? GameText.Get(CreativeCatalogPanel.CategoryKey(state.CreativeCatalog.ActiveCategory))
+             : GameText.Get("hud.window.inventory");
+-        PlayerModalTabs.DrawWindowChromeText(spriteBatch, uiFont, in layout, windowTitle);
++        if (UiProto.Style == 0)
++        {
++            PlayerModalTabs.DrawWindowChromeText(spriteBatch, uiFont, in layout, windowTitle);
++        }
++        else
++        {
++            float scale = layout.TextScale * (UiProto.Style == 1 ? 1.25f : 1.4f);
++            float x = UiProto.Style == 1
++                ? MathF.Floor(layout.Ox + ((layout.PanelW - uiFont.MeasureString(windowTitle, TextLayoutOptions.Default, scale).Width) * 0.5f))
++                : layout.ContentX;
++            spriteBatch.DrawOutlinedString(uiFont, windowTitle, new Vector2(x, layout.Oy + 10f), UiProto.Style == 2 ? UiPalette.TextPrimary : UiPalette.TextWarm, UiPalette.TextOutline, 1, scale);
++        }
+         if (world.IsLocalPlayerCreative)
+         {
+             _creativePanel.DrawText(spriteBatch, uiFont, fonts.Caption, in layout, UiPalette.TextOutline);
+diff --git a/desktop/Carbon.Desktop.Hud/Trade/TradeModalWidget.cs b/desktop/Carbon.Desktop.Hud/Trade/TradeModalWidget.cs
+index b0b28292..61ab3f15 100644
+--- a/desktop/Carbon.Desktop.Hud/Trade/TradeModalWidget.cs
++++ b/desktop/Carbon.Desktop.Hud/Trade/TradeModalWidget.cs
+@@ -307,7 +307,15 @@ private static bool TryHitTestBag(Vector2 mouse, in TradeModalLayout layout, Rea
+         skin.DrawCard(spriteBatch, new RectangleF(layout.Ox + 422f, layout.Oy + 44f, 322f, TopCardH), UiPalette.BorderSubtle, bodyAlpha: 236);
+ 
+         RectangleF close = layout.CloseButton;
+-        skin.DrawButton(spriteBatch, in close, Hover(mouse, close) ? s_closeHover : UiPalette.DangerFill, UiPalette.DangerBorder);
++        if (UiProto.Style == 0)
++        {
++            skin.DrawButton(spriteBatch, in close, Hover(mouse, close) ? s_closeHover : UiPalette.DangerFill, UiPalette.DangerBorder);
++        }
++        else
++        {
++            RectangleF window = new(layout.Ox, layout.Oy, PanelW, PanelH);
++            UiProto.DrawHeader(spriteBatch, skin, in window, Hover(mouse, UiProto.CloseRect(in window)));
++        }
+ 
+         for (int i = 0; i < layout.VisibleStock; i++)
+         {
+@@ -392,7 +400,7 @@ private static void DrawCardSkin(SpriteBatch spriteBatch, NineSliceUiSkin skin,
+         TradeBasket basket,
+         IVectorArtLibrary? art)
+     {
+-        UiGlyphs.DrawClose(batch, layout.CloseButton, UiPalette.TextPrimary);
++        UiGlyphs.DrawClose(batch, UiProto.Style == 0 ? layout.CloseButton : UiProto.CloseRect(new RectangleF(layout.Ox, layout.Oy, PanelW, PanelH)), UiPalette.TextPrimary);
+         CompiledItemVectorArt? coin = null;
+         if (trader.UsesDiamonds)
+         {
+@@ -496,7 +504,9 @@ private static void DrawLineIcons(GeometryBatch batch, IVectorArtLibrary? art, R
+     private static void DrawHeaderText(SpriteBatch spriteBatch, BitmapFont font, in TradeModalLayout layout, TraderView trader)
+     {
+         ColorRgba black = UiPalette.TextOutline;
+-        spriteBatch.DrawOutlinedString(font, Title(trader.Kind), new Vector2(layout.Ox + 18f, layout.Oy + 13f), UiPalette.TextWarm, black, 1, 1f);
++        float titleScale = UiProto.Style == 0 ? 1f : UiProto.Style == 1 ? 1.25f : 1.4f;
++        float titleX = UiProto.Style == 1 ? MathF.Floor(layout.Ox + ((PanelW - Width(font, Title(trader.Kind), titleScale)) * 0.5f)) : layout.Ox + 18f;
++        spriteBatch.DrawOutlinedString(font, Title(trader.Kind), new Vector2(titleX, layout.Oy + (UiProto.Style == 0 ? 13f : 10f)), UiProto.Style == 2 ? UiPalette.TextPrimary : UiPalette.TextWarm, black, 1, titleScale);
+         int seconds = trader.SecondsUntilRestock(DateTimeOffset.UtcNow);
+         string restock = s_restockLabel.Get(
+             (seconds, GameText.Current.Version),
+diff --git a/desktop/Carbon.Desktop.Ui/Skin/NineSliceUiSkin.cs b/desktop/Carbon.Desktop.Ui/Skin/NineSliceUiSkin.cs
+index 47e118f7..ecb664d4 100644
+--- a/desktop/Carbon.Desktop.Ui/Skin/NineSliceUiSkin.cs
++++ b/desktop/Carbon.Desktop.Ui/Skin/NineSliceUiSkin.cs
+@@ -378,6 +378,25 @@ public static ColorRgba ParseHexColor(string? hex, ColorRgba fallback)
+         in RectangleF bounds,
+         ColorRgba bodyColor,
+         ColorRgba frameColor)
++    {
++        if (UiProto.Style != 0)
++        {
++            UiProto.DrawPanel(this, spriteBatch, style, in bounds, bodyColor, frameColor);
++            return;
++        }
++
++        this.NineSlice(spriteBatch, style, in bounds, bodyColor, frameColor);
++    }
++
++    /// <summary>Prototype: a solid quad from the skin atlas, so it joins the panel batch (no extra draw call).</summary>
++    internal void Fill(SpriteBatch spriteBatch, in RectangleF r, ColorRgba color)
++    {
++        RectangleF body = _entries[(int)UiPanelStyle.Slot].BodySource;
++        RectangleF texel = new(MathF.Floor(body.X + (body.Width * 0.5f)), MathF.Floor(body.Y + (body.Height * 0.5f)), 1f, 1f);
++        spriteBatch.Draw(_atlas, new Vector2(r.X, r.Y), texel, color, 0f, Vector2.Zero, new Vector2(r.Width, r.Height), SpriteEffects.None, 0f, r.Bottom, 0);
++    }
++
++    internal void NineSlice(SpriteBatch spriteBatch, UiPanelStyle style, in RectangleF bounds, ColorRgba bodyColor, ColorRgba frameColor)
+     {
+         ObjectDisposedException.ThrowIf(_disposed, this);
+         ArgumentNullException.ThrowIfNull(spriteBatch);
+diff --git a/desktop/Carbon.Desktop.Ui/Skin/UiProto.cs b/desktop/Carbon.Desktop.Ui/Skin/UiProto.cs
+new file mode 100644
+index 00000000..d120bfe5
+--- /dev/null
++++ b/desktop/Carbon.Desktop.Ui/Skin/UiProto.cs
+@@ -0,0 +1,89 @@
++// PROTOTYPE (prompt 39): two window styles behind CARBON_UI_PROTO=a|b. Not for merging.
++
++using System;
++using System.Numerics;
++using Carbon.Graphics.Batching.Common;
++using Carbon.Graphics.Batching.Sprites;
++
++namespace Carbon.Desktop.Ui.Skin;
++
++/// <summary>Prototype window styles: A "iron and brass" (framed, header band), B "night glass" (flat, hairlines).</summary>
++public static class UiProto
++{
++    /// <summary>0 = present look, 1 = direction A, 2 = direction B. Read once, so no per-frame allocation.</summary>
++    public static readonly int Style = Environment.GetEnvironmentVariable("CARBON_UI_PROTO") switch { "a" => 1, "b" => 2, _ => 0 };
++
++    /// <summary>Height of the shared title bar.</summary>
++    public const float Header = 38f;
++
++    private static readonly ColorRgba s_brass = new(196, 160, 98, 255);
++    private static readonly ColorRgba s_brassDim = new(112, 88, 56, 235);
++    private static readonly ColorRgba s_ember = new(214, 122, 62, 255);
++    private static readonly ColorRgba s_hair = new(255, 255, 255, 30);
++    private static readonly ColorRgba s_none = new(0, 0, 0, 0);
++
++    /// <summary>The one close button of a window whose outer rectangle is <paramref name="window"/>.</summary>
++    public static RectangleF CloseRect(in RectangleF window) => Style == 1
++        ? new RectangleF(window.Right - 36f, window.Y + 8f, 26f, 26f)
++        : new RectangleF(window.Right - 38f, window.Y + 6f, 30f, 30f);
++
++    /// <summary>Draws the shared title bar (A) or divider (B) and the close button's box.</summary>
++    public static void DrawHeader(SpriteBatch spriteBatch, NineSliceUiSkin skin, in RectangleF window, bool closeHover)
++    {
++        RectangleF close = CloseRect(in window);
++        if (Style == 1)
++        {
++            skin.Fill(spriteBatch, new RectangleF(window.X + 6f, window.Y + 6f, window.Width - 12f, Header - 6f), new ColorRgba(58, 42, 27, 255));
++            skin.Fill(spriteBatch, new RectangleF(window.X + 6f, window.Y + Header, window.Width - 12f, 2f), s_brass);
++            skin.DrawButton(spriteBatch, in close, closeHover ? UiPalette.DangerHoverFill : new ColorRgba(30, 22, 16, 255), s_brass);
++        }
++        else if (Style == 2)
++        {
++            skin.Fill(spriteBatch, new RectangleF(window.X + 16f, window.Y + Header + 1f, window.Width - 32f, 1f), s_hair);
++            if (closeHover)
++            {
++                skin.Fill(spriteBatch, in close, s_hair);
++            }
++        }
++    }
++
++    internal static void DrawPanel(NineSliceUiSkin skin, SpriteBatch batch, UiPanelStyle style, in RectangleF r, ColorRgba body, ColorRgba frame)
++    {
++        bool neutral = Same(frame, UiPalette.BorderSubtle) || Same(frame, UiPalette.BorderOuter) || Same(frame, UiPalette.SocketEmptyBorder);
++        bool confirm = Same(frame, UiPalette.ConfirmBorder);
++        bool hover = Same(body, UiPalette.SlotHoverFill);
++        bool window = style == UiPanelStyle.OrnateWindow;
++        bool card = style is UiPanelStyle.DoubleCard;
++        if (Style == 1)
++        {
++            body = confirm ? new ColorRgba(128, 94, 40, 255) : hover ? new ColorRgba(70, 52, 32, 255)
++                : window ? new ColorRgba(24, 19, 16, 250) : card ? new ColorRgba(36, 29, 23, 245) : new ColorRgba(17, 14, 12, 245);
++            frame = confirm || window ? s_brass : neutral ? s_brassDim : frame;
++            skin.NineSlice(batch, style, in r, body, frame);
++            return;
++        }
++
++        body = confirm ? new ColorRgba(176, 92, 42, 255) : hover ? new ColorRgba(52, 62, 84, 255)
++            : window ? new ColorRgba(11, 15, 24, 244) : card ? new ColorRgba(255, 255, 255, 8) : new ColorRgba(255, 255, 255, 18);
++        skin.Fill(batch, in r, body);
++        if (window)
++        {
++            Border(skin, batch, in r, s_hair);
++            skin.Fill(batch, new RectangleF(r.X, r.Y, r.Width, 3f), s_ember);
++        }
++        else if (!neutral && !confirm)
++        {
++            // A meaningful frame (rarity, selection, hover) becomes a bar under the cell.
++            skin.Fill(batch, new RectangleF(r.X, r.Bottom - 3f, r.Width, 3f), Same(frame, UiPalette.BorderActive) ? s_ember : frame);
++        }
++    }
++
++    private static void Border(NineSliceUiSkin skin, SpriteBatch batch, in RectangleF r, ColorRgba color)
++    {
++        skin.Fill(batch, new RectangleF(r.X, r.Y, 1f, r.Height), color);
++        skin.Fill(batch, new RectangleF(r.Right - 1f, r.Y, 1f, r.Height), color);
++        skin.Fill(batch, new RectangleF(r.X, r.Bottom - 1f, r.Width, 1f), color);
++    }
++
++    private static bool Same(ColorRgba a, ColorRgba b) => a.R == b.R && a.G == b.G && a.B == b.B && a.A == b.A;
++}
