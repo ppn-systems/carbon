@@ -41,9 +41,10 @@ public sealed class SpatialHashGridRegionTests
             else
             {
                 _ = grid.Update(id, new System.Numerics.Vector2(cell.X * CellSize, cell.Y * CellSize));
-                if (!positions.ContainsKey(id) || positions[id] != cell)
+                bool placed = positions.TryGetValue(id, out old);
+                if (!placed || old != cell)
                 {
-                    if (positions.TryGetValue(id, out old))
+                    if (placed)
                     {
                         cells[old].Remove(id);
                     }
