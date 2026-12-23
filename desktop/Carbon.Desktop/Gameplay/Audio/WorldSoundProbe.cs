@@ -104,6 +104,7 @@ internal sealed class WorldSoundProbe
             Fishing = session.LocalFishing,
             FloatPosition = new Vector2((session.LocalFishing.TileX + 0.5f) * tileSize, (session.LocalFishing.TileY + 0.5f) * tileSize),
         };
+        (frame.LandedStrikes, frame.StrikePosition) = session.LandedStrikes;
 
         ScanStructures(buildings, ptx, pty, tileSize, ref frame);
         return frame;

@@ -9,6 +9,7 @@ using Carbon.Abstractions.Persistence;
 using Carbon.Application.World;
 using Carbon.Contracts.Common;
 using Carbon.Economy;
+using Carbon.Maps.Weather;
 using Carbon.Infrastructure.Persistence.Sqlite;
 using Carbon.Testing;
 using Nalix.Abstractions.Primitives;
@@ -57,7 +58,9 @@ internal sealed class TickAllocationHarness : IDisposable
     /// <param name="economy">Economy (loot tables, items) the world runs with; none when <see langword="null"/>.</param>
     /// <param name="inventoryBlob">Serialized bag every character enters with; an empty bag when <see langword="null"/>.</param>
     /// <param name="logger">Logger the world writes to; none when <see langword="null"/>.</param>
-    public static TickAllocationHarness Create(int players, IWorldOutboundSink? sink = null, WorldDebugOverrides? overrides = null, GameEconomy? economy = null, byte[]? inventoryBlob = null, ILogger? logger = null)
+    /// <param name="weather">Weather rules; the weather never changes by itself when <see langword="null"/>.</param>
+    /// <param name="time">World clock; the system clock when <see langword="null"/>.</param>
+    public static TickAllocationHarness Create(int players, IWorldOutboundSink? sink = null, WorldDebugOverrides? overrides = null, GameEconomy? economy = null, byte[]? inventoryBlob = null, ILogger? logger = null, WeatherRules? weather = null, TimeProvider? time = null)
     {
         string dbPath = Path.Combine(Path.GetTempPath(), $"carbon-tick-alloc-{Guid.NewGuid():N}.db");
         SqliteConnectionFactory factory = new($"Data Source={dbPath}");
@@ -77,6 +80,8 @@ internal sealed class TickAllocationHarness : IDisposable
             Entropy = TestGameplayEntropy.Create(1337UL),
             BountyStore = new SqliteBountyStore(factory),
             Logger = logger,
+            Weather = weather,
+            Time = time,
         });
         world.InitializeFromStoreAsync().GetAwaiter().GetResult();
         if (overrides is not null)

@@ -50,6 +50,9 @@ internal sealed class PlayerState(
     /// <summary>Gets or sets the earliest tick at which a subterranean floor trap may next trigger on this player (ADR-077).</summary>
     public long NextTrapTriggerTick { get; set; }
 
+    /// <summary>Gets or sets the tick of the next lightning strike near this player; 0 outside a storm (ADR-091).</summary>
+    public ulong NextStrikeTick { get; set; }
+
     /// <summary>Gets or sets the last tile X verified safe from subterranean floor hazards (ADR-077).</summary>
     public int LastSafeHazardTileX { get; set; } = int.MinValue;
 

@@ -7,6 +7,7 @@ using System.Linq;
 using Carbon.Economy.Fishing;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Hydrology;
+using Carbon.Maps.Weather;
 using Carbon.Primitives.Random;
 using FluentAssertions;
 using Xunit;
@@ -69,8 +70,10 @@ public sealed class FishingTableTests(ITestOutputHelper output)
         }
     }
 
-    [Fact]
-    public void Gold_FromFishing_RawOrCooked_IsAtMostHalfOfHuntingAtEveryLevelWithEveryRod()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Gold_FromFishing_RawOrCooked_IsAtMostHalfOfHuntingAtEveryLevelWithEveryRod(bool raining)
     {
         // ADR-083 D6: fishing is never the best way to earn. Items have no level lock (ADR-080), so every rod is judged
         // against every band of the report. The fisher may move between waters and hours, keeps what they like to cook,
@@ -84,8 +87,11 @@ public sealed class FishingTableTests(ITestOutputHelper output)
         FishingTable table = ShippedConfig.Fishing;
         FishMarket market = FishMarket.Load(table);
 
-        foreach (FishingRod rod in table.Rods)
+        // ADR-091 D3: rain shortens every wait.
+        float wait = raining ? WeatherRules.LoadFromJson(ShippedConfig.Read("weather.json")).RainFishingWaitMultiplier : 1f;
+        foreach (FishingRod dry in table.Rods)
         {
+            FishingRod rod = new(dry.ItemId, dry.Rank, dry.MinWaitSeconds * wait, dry.MaxWaitSeconds * wait);
             double[][] waters = market.CatchesPerHour(table, rod);
             double raw = waters.Max(market.RawValue);
             double best = market.BestGoldPerHour(waters);
