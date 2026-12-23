@@ -370,6 +370,12 @@ internal sealed class TradeService : IWorldTradeService
             return OpStatus.NotFound;
         }
 
+        // The wandering trader is gone from the second the visit ends, even before the NPC is removed (ADR-089 D7).
+        if (meta.DepartsAtUnixSeconds != 0L && _time.GetUtcNow().ToUnixTimeSeconds() >= meta.DepartsAtUnixSeconds)
+        {
+            return OpStatus.NotFound;
+        }
+
         Vector2 playerPos = _simulation.Entities.GetTransform(state.Entity).Position;
         Vector2 npcPos = _simulation.Entities.GetTransform(npc).Position;
         if (Vector2.DistanceSquared(playerPos, npcPos) > EconomyService.VendorRangeSq)
@@ -406,6 +412,13 @@ internal sealed class TradeService : IWorldTradeService
             offers,
             out long epoch,
             out int secondsToRestock);
+
+        // The wandering trader counts down to departure, not to the next window.
+        if (_actors.TryGetValue(traderNetworkId, out NpcActorProfile meta) && meta.DepartsAtUnixSeconds != 0L)
+        {
+            secondsToRestock = (int)Math.Max(1L, meta.DepartsAtUnixSeconds - _time.GetUtcNow().ToUnixTimeSeconds());
+        }
+
         if (count < 0 || !economy.Traders!.TryGet(trader.ProfileId, out TraderProfile profile))
         {
             return OpStatus.NotFound;

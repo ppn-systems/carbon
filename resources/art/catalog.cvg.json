@@ -503,6 +503,14 @@
       "subtitle": "LUCKY WHEEL",
       "accentColor": "#FACC15",
       "file": "npcs/fortune_teller.cvg.json"
+    },
+    {
+      "archetypeId": 212,
+      "id": "wandering_trader",
+      "title": "Wandering Trader",
+      "subtitle": "RARE WARES",
+      "accentColor": "#E879F9",
+      "file": "npcs/wandering_trader.cvg.json"
     }
   ],
   "items": [

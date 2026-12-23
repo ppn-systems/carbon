@@ -160,4 +160,10 @@ public enum SystemNoticeKind : byte
 
     /// <summary>A daily bounty contract reward was claimed. Args: slot index, gold reward, xp reward.</summary>
     BountyClaimed = 50,
+
+    /// <summary>The wandering trader reached a village near the player (ADR-089). Args: village tile X, tile Y.</summary>
+    WanderingTraderArrived = 51,
+
+    /// <summary>The wandering trader leaves a village near the player in five minutes (ADR-089). Args: village tile X, tile Y.</summary>
+    WanderingTraderLeaving = 52,
 }

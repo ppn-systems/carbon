@@ -67,4 +67,7 @@ public static class GameplayDomain
 
     /// <summary>Fishing bite wait and species rolls (ADR-083 D2).</summary>
     public const ulong Fishing = 0x4E485349465F4B47UL; // "GK_FISHN"
+
+    /// <summary>Wandering trader schedule key and visit rolls (ADR-089 D2).</summary>
+    public const ulong WanderingTrader = 0x444E41575F4B47UL; // "GK_WAND"
 }
