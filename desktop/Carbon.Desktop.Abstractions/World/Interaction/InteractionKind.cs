@@ -82,4 +82,7 @@ public enum InteractionKind : byte
 
     /// <summary>Pull up a crop with the hoe.</summary>
     FarmClear = 23,
+
+    /// <summary>Open the party rift window at a Rift Keeper NPC (ADR-106).</summary>
+    Rift = 17,
 }

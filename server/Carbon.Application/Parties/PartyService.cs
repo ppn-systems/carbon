@@ -27,6 +27,8 @@ public sealed partial class PartyService : IPartyService, IPartyRoster, IPlayerP
     private readonly Dictionary<string, ulong> _byName = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<Guid, Party> _partyOf = [];
     private readonly List<Party> _parties = [];
+    private long _lastPartyId;
+    private readonly Dictionary<long, Guid> _lapses = []; // Parties that ended because a held seat ran out, and whose.
     private readonly Dictionary<(Guid Inviter, Guid Invitee), DateTimeOffset> _invites = [];
 
     /// <summary>Initializes a new instance of the <see cref="PartyService"/> class.</summary>
@@ -170,6 +172,43 @@ public sealed partial class PartyService : IPartyService, IPartyRoster, IPlayerP
             bool found = _partyOf.TryGetValue(characterId, out Party? party);
             leaderId = found ? party!.LeaderId : Guid.Empty;
             return found;
+        }
+    }
+
+    /// <inheritdoc/>
+    public bool TryGetPartyId(Guid characterId, out long partyId)
+    {
+        lock (_gate)
+        {
+            bool found = _partyOf.TryGetValue(characterId, out Party? party);
+            partyId = found ? party!.Id : 0L;
+            return found;
+        }
+    }
+
+    /// <inheritdoc/>
+    public bool TryGetLapse(long partyId, out Guid characterId)
+    {
+        lock (_gate)
+        {
+            return _lapses.TryGetValue(partyId, out characterId);
+        }
+    }
+
+    /// <inheritdoc/>
+    public bool Exists(long partyId)
+    {
+        lock (_gate)
+        {
+            for (int i = 0; i < _parties.Count; i++)
+            {
+                if (_parties[i].Id == partyId)
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
     }
 
@@ -331,7 +370,7 @@ public sealed partial class PartyService : IPartyService, IPartyRoster, IPlayerP
 
             if (!_partyOf.TryGetValue(inviterId, out Party? party))
             {
-                party = new Party { LeaderId = inviterId };
+                party = new Party { Id = ++_lastPartyId, LeaderId = inviterId };
                 party.Seats.Add(new PartySeat { CharacterId = inviterId, Name = inviterName, ConnectionId = inviter });
                 _partyOf[inviterId] = party;
                 _parties.Add(party);

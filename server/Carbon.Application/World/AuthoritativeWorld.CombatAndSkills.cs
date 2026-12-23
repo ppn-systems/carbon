@@ -43,7 +43,7 @@ public sealed partial class AuthoritativeWorld
     /// <summary>Grants per-hit damage experience from the monster's finite XP pool without double-awarding on kill.</summary>
     private void OnMonsterDamagedLocked(PlayerState attacker, ulong monsterNetworkId, float effectiveDamage, bool isKilled)
     {
-        if (this.IsTowerWorld)
+        if (this.IsArenaWorld)
         {
             return;
         }
@@ -110,9 +110,10 @@ public sealed partial class AuthoritativeWorld
             return;
         }
 
-        // ADR-095 D5: a tower monster pays nothing and counts for nothing.
-        if (this.IsTowerWorld)
+        // ADR-095 D5, ADR-106 D6: an arena monster pays nothing and counts for nothing.
+        if (this.IsArenaWorld)
         {
+            this.OnRiftMonsterKilledLocked(position);
             _ = _actorsByNetworkId.Remove(monsterNetworkId);
             return;
         }
@@ -485,7 +486,7 @@ public sealed partial class AuthoritativeWorld
                 float hitR = DefaultEntityRadius + 5f;
                 if (ProjectileService.DistancePointToSegmentSq(playerPos, segmentStart, segmentEnd, out _) <= (hitR * hitR))
                 {
-                    _ = owner.ApplyDamageToPlayerLocked(
+                    float dealt = owner.ApplyDamageToPlayerLocked(
                         player,
                         projectile.OwnerNetworkId,
                         player.Entity,
@@ -496,6 +497,11 @@ public sealed partial class AuthoritativeWorld
                         projectile.ProcEffectKey,
                         projectile.ProcChance,
                         projectile.ProcLevel);
+                    if (owner._simulation.TryGetEntityByNetworkId(projectile.OwnerNetworkId, out Entity shooter))
+                    {
+                        owner.OnRiftMonsterHit(shooter, dealt);
+                    }
+
                     return true;
                 }
             }

@@ -479,6 +479,7 @@ public sealed partial class HostRuntimeOptions : ConfigurationLoader
             UseFarmField = string.Equals(readEnv("CARBON_DEBUG_FARM"), "1", StringComparison.Ordinal),
             UseFurnace = string.Equals(readEnv("CARBON_DEBUG_FURNACE"), "1", StringComparison.Ordinal),
             Season = readEnv("CARBON_DEBUG_SEASON")?.Trim() ?? string.Empty,
+            RiftClearRooms = byte.TryParse(readEnv("CARBON_DEBUG_RIFT_CLEAR"), NumberStyles.Integer, CultureInfo.InvariantCulture, out byte cleared) ? cleared : (byte)0,
         };
 #else
         return new WorldDebugOverrides();

@@ -443,7 +443,7 @@ public sealed partial class AuthoritativeWorld
     private OpStatus ExecuteSlotCommand(ulong connectionId, in InventorySlotCommand command)
     {
         // ADR-095: what is dropped in an arena would be swept away with it.
-        if (command.Kind == InventorySlotCommandKind.Drop && this.IsTowerWorld)
+        if (command.Kind == InventorySlotCommandKind.Drop && this.IsArenaWorld)
         {
             return OpStatus.Forbidden;
         }

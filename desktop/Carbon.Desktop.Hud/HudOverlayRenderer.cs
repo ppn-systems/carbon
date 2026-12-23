@@ -52,6 +52,7 @@ using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;
 using Carbon.Graphics.Fonts.Rendering;
 using Carbon.Graphics.OpenGL.Abstractions;
+using Carbon.Desktop.Hud.Rift;
 using Carbon.Desktop.Hud.Tower;
 
 namespace Carbon.Desktop.Hud;
@@ -64,6 +65,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
 {
     private readonly OxygenBarWidget _oxygenBar = new();
     private readonly TowerRunWidget _towerRun = new();
+    private readonly RiftRunWidget _riftRun = new();
     private readonly HudResourceSet _resources;
     private readonly WorldExplorationTracker _exploration = new();
     private readonly HudModalDispatcher _modalDispatch;
@@ -859,6 +861,10 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
                 TowerView run = f.World.Tower;
                 TowerRunWidget.DrawSkin(spriteBatch, _resources.UiSkin, in run, f.ViewportWidth, f.BackgroundMouse, this.State.PointerDown);
                 break;
+            case HudElement.RiftRun:
+                RiftView rift = f.World.Rift;
+                RiftRunWidget.DrawSkin(spriteBatch, _resources.UiSkin, in rift, f.ViewportWidth, f.BackgroundMouse, this.State.PointerDown);
+                break;
             case HudElement.ConnectionBanner:
                 _connectionBanner.DrawSkin(spriteBatch, _resources.UiSkin, f.Font, f.ViewportWidth);
                 break;
@@ -1008,6 +1014,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
             case HudElement.Toasts:
             case HudElement.ConnectionBanner:
             case HudElement.TowerRun:
+            case HudElement.RiftRun:
                 break;
             case HudElement.ModAssetSyncBanner:
                 _modSyncBanner.DrawGeometry(_resources.GeometryBatch, f.Font, f.ViewportWidth);
@@ -1141,6 +1148,10 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
             case HudElement.TowerRun:
                 TowerView tower = f.World.Tower;
                 _towerRun.DrawText(spriteBatch, f.Fonts.Ui, in tower, f.ViewportWidth);
+                break;
+            case HudElement.RiftRun:
+                RiftView riftRun = f.World.Rift;
+                _riftRun.DrawText(spriteBatch, f.Fonts.Ui, in riftRun, f.ViewportWidth);
                 break;
             case HudElement.LevelUpBanner:
                 _levelUp.DrawText(spriteBatch, f.Font, f.ViewportWidth, 0, 0);

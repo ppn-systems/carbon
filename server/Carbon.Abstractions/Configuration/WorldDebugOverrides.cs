@@ -118,8 +118,14 @@ public sealed record WorldDebugOverrides
     /// <summary>Gets how many defense enchant lines (<c>0..4</c>) each worn armour piece starts with (see <see cref="ArmorFxLevel"/>).</summary>
     public byte ArmorFxLines { get; init; }
 
+    /// <summary>
+    /// Gets how many rooms of every rift run clear themselves shortly after they open
+    /// (<c>CARBON_DEBUG_RIFT_CLEAR=0..4</c>), so a screenshot can reach the boss or the result.
+    /// </summary>
+    public byte RiftClearRooms { get; init; }
+
     /// <summary>Gets a value indicating whether any override is set.</summary>
     public bool IsActive => this.SpawnTile.HasValue || this.SpawnBiome is not null || this.SpawnPoi is not null || this.SpawnWorld is not null || this.StartHour.HasValue ||
         this.SpawnOffset != default || this.StartLevel.HasValue || this.UseForgeKit || this.UsePetKit || this.StarterItems.Count > 0 || this.UseWornGear || this.WornGearPercents.Count > 0 || this.ArmorFxLevel > 0 || this.ArmorFxLines > 0 ||
-        this.StatusEffects.Length > 0 || this.UseTreeStages || this.UsePlantedGrove || this.UseFurnace || this.UseFarmField || this.Season.Length > 0;
+        this.StatusEffects.Length > 0 || this.UseTreeStages || this.UsePlantedGrove || this.UseFurnace || this.UseFarmField || this.Season.Length > 0 || this.RiftClearRooms > 0;
 }

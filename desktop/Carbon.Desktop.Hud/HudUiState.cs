@@ -41,7 +41,7 @@ public sealed class HudUiState
     // Draw priority of CurrentModalKind, highest first.
     private static readonly HudModalKind[] s_drawPriority =
     [
-        HudModalKind.Settings, HudModalKind.Player, HudModalKind.SkillMaster, HudModalKind.LuckyWheel, HudModalKind.Tower, HudModalKind.Festival, HudModalKind.Quests, HudModalKind.Trade, HudModalKind.Repair,
+        HudModalKind.Settings, HudModalKind.Player, HudModalKind.SkillMaster, HudModalKind.LuckyWheel, HudModalKind.Tower, HudModalKind.Festival, HudModalKind.Quests, HudModalKind.Rift, HudModalKind.Trade, HudModalKind.Repair,
         HudModalKind.Furnace, HudModalKind.Chest, HudModalKind.GuildVault, HudModalKind.Auction, HudModalKind.Mail, HudModalKind.PlayerTrade, HudModalKind.Forge, HudModalKind.Social, HudModalKind.BountyBoard, HudModalKind.Codex, HudModalKind.Pets, HudModalKind.WorldMap,
     ];
 
@@ -440,6 +440,7 @@ public sealed class HudUiState
         or HudModalKind.Tower
         or HudModalKind.Quests
         or HudModalKind.Festival
+        or HudModalKind.Rift
         or HudModalKind.PlayerTrade => (_openModals & Bit(kind)) != 0,
         HudModalKind.None or _ => false,
     };
@@ -596,6 +597,7 @@ public sealed class HudUiState
         this.ShowTowerModal = false;
         this.ShowQuestModal = false;
         this.ShowFestivalModal = false;
+        this.ShowRiftModal = false;
         this.WorldMap.OnClosed();
         this.Social.Close();
         this.Trader = null;
@@ -688,6 +690,28 @@ public sealed class HudUiState
         this.ShowFestivalModal = true;
     }
 
+    /// <summary>Gets or sets the NPC network ID of the Rift Keeper the window was opened at (ADR-106).</summary>
+    public ulong RiftNpcNetworkId { get; set; }
+
+    /// <summary>Gets or sets the tier chosen in the rift window; 0 for the highest the player may open.</summary>
+    public int RiftTier { get; set; }
+
+    /// <summary>Gets or sets whether the rift window is open.</summary>
+    public bool ShowRiftModal
+    {
+        get => this.IsOpen(HudModalKind.Rift);
+        set => this.SetOpen(HudModalKind.Rift, value);
+    }
+
+    /// <summary>Closes every window and opens the rift window.</summary>
+    public void OpenRift(ulong npcNetworkId)
+    {
+        this.CloseAllModals();
+        this.RiftNpcNetworkId = npcNetworkId;
+        this.RiftTier = 0;
+        this.ShowRiftModal = true;
+    }
+
     /// <summary>Closes all active modals cleanly.</summary>
     public void CloseAllModals(bool keepSettings = false)
     {
@@ -703,6 +727,7 @@ public sealed class HudUiState
         this.ShowTowerModal = false;
         this.ShowQuestModal = false;
         this.ShowFestivalModal = false;
+        this.ShowRiftModal = false;
         this.WorldMap.OnClosed();
         this.Social.Close();
         this.Trader = null;

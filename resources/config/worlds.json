@@ -67,6 +67,18 @@
       "portals": []
     },
     {
+      "worldId": "rift",
+      "worldKind": "Dungeon",
+      "generatorKind": "rift",
+      "worldSeed": 1337,
+      "tileSize": 32,
+      "frequency": 0.0008,
+      "isStarterDefault": false,
+      "spawnX": 0,
+      "spawnY": 0,
+      "portals": []
+    },
+    {
       "worldId": "warfield",
       "worldKind": "TownHub",
       "generatorKind": "warfield",

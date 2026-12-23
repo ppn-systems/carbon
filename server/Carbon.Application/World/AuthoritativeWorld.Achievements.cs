@@ -19,7 +19,7 @@ public sealed partial class AuthoritativeWorld
     private void OnAchievementDeedLocked(PlayerState state, AchievementDeed deed, uint subject = 0U, uint amount = 1U)
     {
         _ = subject; // Named for the next listener (quests); achievements only count.
-        if (state.IsCreative || this.Achievements is not { } achievements)
+        if (state.IsCreative || this.IsRiftWorld || this.Achievements is not { } achievements)
         {
             return;
         }

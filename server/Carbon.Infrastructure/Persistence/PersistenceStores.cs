@@ -44,7 +44,8 @@ public sealed class PersistenceStores : IDisposable
         IGuildWarStore guildWar,
         IFarmPlotStore farmPlots,
         IMailStore mail,
-        IAchievementStore achievements)
+        IAchievementStore achievements,
+        IRiftStore rift)
     {
         _cache = cache;
         _postgresSource = postgresSource;
@@ -69,6 +70,7 @@ public sealed class PersistenceStores : IDisposable
         this.FarmPlots = farmPlots;
         this.Mail = mail;
         this.Achievements = achievements;
+        this.Rift = rift;
     }
 
     /// <summary>Gets the schema migrator.</summary>
@@ -114,6 +116,9 @@ public sealed class PersistenceStores : IDisposable
 
     /// <summary>Gets the challenge tower progress store (ADR-095).</summary>
     public ITowerStore Tower { get; }
+
+    /// <summary>Gets the rift progress store (ADR-106).</summary>
+    public IRiftStore Rift { get; }
 
     /// <summary>Gets the auction house store (ADR-086).</summary>
     public IAuctionStore Auction { get; }

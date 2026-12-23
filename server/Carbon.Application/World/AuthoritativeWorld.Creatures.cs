@@ -90,7 +90,7 @@ public sealed partial class AuthoritativeWorld
             MonsterDefinition def = _creatureCatalog.GetDefinition(evt.MonsterIndex);
             ulong netId = ++_nextNetworkId;
             _simulation.BindNetworkIdentity(evt.Monster, netId);
-            if (evt.Rank == MonsterRank.Boss && evt.Monster != _bossEntity && !this.IsTowerWorld && _simulation.Entities.HasTransform(evt.Monster))
+            if (evt.Rank == MonsterRank.Boss && evt.Monster != _bossEntity && !this.IsArenaWorld && _simulation.Entities.HasTransform(evt.Monster))
             {
                 this.QueueBossSpawnNoticeLocked(_simulation.Entities.GetTransform(evt.Monster).Position, def.Id);
             }
@@ -108,7 +108,7 @@ public sealed partial class AuthoritativeWorld
                 evt.Level,
                 evt.Rank,
                 evt.IsNight,
-                this.IsTowerWorld ? null : _economy?.Items,
+                this.IsArenaWorld ? null : _economy?.Items,
                 ref gearRng);
             if (isBattleMonster)
             {
@@ -365,7 +365,7 @@ public sealed partial class AuthoritativeWorld
             _creatureCatalog.TryGetAttackProfileDefinition(attack.ProfileId, out AttackProfileDefinition? resolved)
             ? resolved
             : null;
-        _ = this.ApplyDamageToPlayerLocked(
+        float dealt = this.ApplyDamageToPlayerLocked(
             victimState,
             attackerNet.NetworkId,
             victim,
@@ -376,6 +376,7 @@ public sealed partial class AuthoritativeWorld
             prof?.ProcEffectKey,
             prof?.ProcChance ?? 1f,
             prof?.ProcLevel ?? 1);
+        this.OnRiftMonsterHit(attacker, dealt);
         return true;
     }
 

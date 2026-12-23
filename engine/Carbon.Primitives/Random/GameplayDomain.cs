@@ -97,4 +97,7 @@ public static class GameplayDomain
 
     /// <summary>Whether a kill during a seasonal event also drops a token (ADR-109 D2).</summary>
     public const ulong SeasonToken = 0x4E534145535F4B47UL; // "GK_SEASN"
+
+    /// <summary>The two modifiers of a rift offer (ADR-106 D5).</summary>
+    public const ulong Rift = 0x544649525F4B47UL; // "GK_RIFT"
 }

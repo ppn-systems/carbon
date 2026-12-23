@@ -518,6 +518,20 @@ public sealed class PetWorldTests
 
     private sealed class Pair(Guid first, Guid second) : IPartyRoster
     {
+        public bool Exists(long partyId) => partyId == 1L;
+
+        public bool TryGetLapse(long partyId, out Guid characterId)
+        {
+            characterId = default;
+            return false;
+        }
+
+        public bool TryGetPartyId(Guid characterId, out long partyId)
+        {
+            partyId = 1L;
+            return true;
+        }
+
         public int CopyMembers(Guid characterId, Span<PartyMemberRef> members)
         {
             members[0] = new PartyMemberRef(first, Conn);

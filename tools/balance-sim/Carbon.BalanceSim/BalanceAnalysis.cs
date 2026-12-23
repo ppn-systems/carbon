@@ -60,6 +60,8 @@ internal static class BalanceAnalysis
         TowerRewardModel.Check(tower, violations);
         IReadOnlyList<WorldBossRow> worldBoss = WorldBossRewardModel.Measure(content.Economy);
         WorldBossRewardModel.Check(worldBoss, violations);
+        IReadOnlyList<RiftRow> rifts = RiftRewardModel.Measure(content, simulator.Combat, search, ladder, run);
+        RiftRewardModel.Check(rifts, violations);
         CheckGearTiming(run, violations);
         CheckRealms(realms, violations);
         CheckInflation(content.Economy.Config, run, violations);
@@ -76,6 +78,7 @@ internal static class BalanceAnalysis
             Defence = DefenceRewardModel.Measure(content.Economy, run),
             WorldBoss = worldBoss,
             SeasonShops = seasons,
+            Rifts = rifts,
         };
     }
 
@@ -510,6 +513,9 @@ internal sealed record BalanceReportData(
     public IReadOnlyList<WorldBossRow> WorldBoss { get; init; } = [];
     /// <summary>Gets the hours each event's shop takes (ADR-109 D3).</summary>
     public IReadOnlyList<SeasonShopRow> SeasonShops { get; init; } = [];
+
+    /// <summary>Gets the party rift tiers (ADR-106).</summary>
+    public IReadOnlyList<RiftRow> Rifts { get; init; } = [];
 
     /// <summary>Gets the critical violations.</summary>
     public IEnumerable<Violation> Critical => this.Violations.Where(v => v.Severity == Severity.Critical);

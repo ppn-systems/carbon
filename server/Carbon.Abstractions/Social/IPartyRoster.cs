@@ -21,6 +21,18 @@ public interface IPartyRoster
     /// <summary>The leader of <paramref name="characterId"/>'s party.</summary>
     bool TryGetLeader(Guid characterId, out Guid leaderId);
 
+    /// <summary>The number of the party <paramref name="characterId"/> is in; numbers are never used twice.</summary>
+    bool TryGetPartyId(Guid characterId, out long partyId);
+
+    /// <summary>Whether the party still exists.</summary>
+    bool Exists(long partyId);
+
+    /// <summary>
+    /// Whether the party ended only because the held seat of a disconnected member ran out (not by a disband, kick or
+    /// leave), and whose seat that was.
+    /// </summary>
+    bool TryGetLapse(long partyId, out Guid characterId);
+
     /// <summary>A counter that grows by one per call for that party: the round-robin turn of item drops.</summary>
     int TakeLootTurn(Guid characterId);
 }

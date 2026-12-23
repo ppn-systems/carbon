@@ -5,6 +5,7 @@ using Carbon.Economy.Config;
 using Carbon.Economy.Fishing;
 using Carbon.Economy.Loot;
 using Carbon.Economy.LuckyWheel;
+using Carbon.Economy.Rift;
 using Carbon.Economy.Tower;
 
 namespace Carbon.Economy.Serialization;
@@ -24,4 +25,5 @@ namespace Carbon.Economy.Serialization;
 [JsonSerializable(typeof(Carbon.Economy.Treasure.TreasureDocument))]
 [JsonSerializable(typeof(TowerDocument))]
 [JsonSerializable(typeof(Carbon.Economy.WorldBoss.WorldBossDocument))]
+[JsonSerializable(typeof(RiftDocument))]
 public sealed partial class EconomyJsonContext : JsonSerializerContext;

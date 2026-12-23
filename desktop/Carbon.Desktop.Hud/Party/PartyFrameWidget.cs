@@ -157,6 +157,7 @@ internal sealed class PartyFrameWidget
                 "caverns" => "party.world.caverns",
                 "tower" => "party.world.tower",
                 "warfield" => "party.world.warfield",
+                "rift" => "party.world.rift",
                 _ => "party.world.elsewhere",
             });
         }

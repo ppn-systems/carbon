@@ -79,6 +79,8 @@ public sealed partial class MultiplayerSession
         bool isProcedural =
             !string.Equals(generatorKind, Carbon.Maps.Generators.WorldGeneratorFactory.SkyhavenKind, StringComparison.OrdinalIgnoreCase) &&
             !string.Equals(generatorKind, Carbon.Maps.Generators.WorldGeneratorFactory.CavernKind, StringComparison.OrdinalIgnoreCase) &&
+            !string.Equals(generatorKind, Carbon.Maps.Generators.WorldGeneratorFactory.TowerKind, StringComparison.OrdinalIgnoreCase) &&
+            !string.Equals(generatorKind, Carbon.Maps.Generators.WorldGeneratorFactory.RiftKind, StringComparison.OrdinalIgnoreCase) &&
             !string.Equals(generatorKind, Carbon.Maps.Generators.WorldGeneratorFactory.WarfieldKind, StringComparison.OrdinalIgnoreCase);
 
         if (isProcedural &&

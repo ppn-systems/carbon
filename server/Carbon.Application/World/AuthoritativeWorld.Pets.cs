@@ -139,7 +139,7 @@ public sealed partial class AuthoritativeWorld
         PetCompanion companion = state.Companion;
         companion.IsDirty = true;
         int bagSlot = state.Session.SelectedHotbarSlot;
-        if (this.IsTowerWorld || state.Bout is not null || this.IsBagFrozen(state.Session.ConnectionId) ||
+        if (this.IsArenaWorld || state.Bout is not null || this.IsBagFrozen(state.Session.ConnectionId) ||
             this.IsBagLocked(state.Session.ConnectionId))
         {
             companion.Result = PetResult.NotHere;
@@ -312,7 +312,7 @@ public sealed partial class AuthoritativeWorld
     }
 
     private bool IsPetHiddenLocked(PlayerState state) =>
-        state.IsDead || state.Bout is not null || this.IsTowerWorld || state.SwimState != SwimState.Walking || this.IsAboardLocked(state) ||
+        state.IsDead || state.Bout is not null || this.IsArenaWorld || state.SwimState != SwimState.Walking || this.IsAboardLocked(state) ||
         this.IsRidingLocked(state);
 
     private void StepPetsLocked(float dt)

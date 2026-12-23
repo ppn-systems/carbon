@@ -11,6 +11,7 @@ using Carbon.Economy.Crafting;
 using Carbon.Economy.Fishing;
 using Carbon.Economy.Loot;
 using Carbon.Economy.LuckyWheel;
+using Carbon.Economy.Rift;
 using Carbon.Economy.Tower;
 using Carbon.Economy.Treasure;
 using Carbon.Economy.WorldBoss;
@@ -156,6 +157,9 @@ public sealed class GameEconomy
     /// <summary>Gets the festival goods, or <see langword="null"/> when no <c>festival.json</c> was loaded.</summary>
     public FestivalCatalog? Festivals { get; }
 
+    /// <summary>Gets the server-only party rift table, or <see langword="null"/> when no <c>rift.json</c> was loaded.</summary>
+    public RiftTable? Rift { get; private init; }
+
     /// <summary>Gets the vendor service.</summary>
     public VendorExchange Vendor { get; }
 
@@ -253,6 +257,7 @@ public sealed class GameEconomy
     /// <param name="worldBossJson"><c>world_boss.json</c> text, or <see langword="null"/> for no world boss.</param>
     /// <param name="seasonsJson"><c>seasons.json</c> text, or <see langword="null"/> for no seasonal events.</param>
     /// <param name="festivalJson"><c>festival.json</c> text, or <see langword="null"/> for no festival goods.</param>
+    /// <param name="riftJson"><c>rift.json</c> text, or <see langword="null"/> for no party rifts.</param>
     /// <returns>The validated economy.</returns>
     /// <exception cref="InvalidDataException">Thrown when any document is malformed or inconsistent.</exception>
     public static GameEconomy Load(
@@ -273,7 +278,8 @@ public sealed class GameEconomy
         string? gemsJson = null,
         string? worldBossJson = null,
         string? seasonsJson = null,
-        string? festivalJson = null)
+        string? festivalJson = null,
+        string? riftJson = null)
     {
         ItemCatalog items = ItemCatalog.LoadFromJson(itemsJson);
         RecipeCatalog recipes = RecipeCatalog.LoadFromJson(recipesJson, items);
@@ -293,7 +299,10 @@ public sealed class GameEconomy
         WorldBossTable? worldBoss = worldBossJson is null ? null : WorldBossTable.LoadFromJson(worldBossJson, items);
         SeasonCalendar? seasons = seasonsJson is null ? null : SeasonCalendar.LoadFromJson(seasonsJson);
         FestivalCatalog? festivals = festivalJson is null ? null : FestivalCatalog.LoadFromJson(festivalJson, items);
-        return new GameEconomy(items, recipes, config, loot, enhancement, repair, traders, enchantments, luckyWheel, luckyWheelOdds, fishing, treasure, itemSets, tower, gems, worldBoss, seasons, festivals);
+        return new GameEconomy(items, recipes, config, loot, enhancement, repair, traders, enchantments, luckyWheel, luckyWheelOdds, fishing, treasure, itemSets, tower, gems, worldBoss, seasons, festivals)
+        {
+            Rift = riftJson is null ? null : RiftTable.LoadFromJson(riftJson),
+        };
     }
 
     /// <summary>
@@ -325,7 +334,8 @@ public sealed class GameEconomy
             config.Contains(Path.GetFileNameWithoutExtension(GemsFile)) ? Read(config, GemsFile) : null,
             config.Contains(Path.GetFileNameWithoutExtension(WorldBossTable.FileName)) ? Read(config, WorldBossTable.FileName) : null,
             config.Contains(Path.GetFileNameWithoutExtension(SeasonCalendar.FileName)) ? Read(config, SeasonCalendar.FileName) : null,
-            config.Contains(FestivalCatalog.DocumentName) ? Read(config, FestivalCatalog.FileName) : null);
+            config.Contains(FestivalCatalog.DocumentName) ? Read(config, FestivalCatalog.FileName) : null,
+            config.Contains(Path.GetFileNameWithoutExtension(RiftTable.FileName)) ? Read(config, RiftTable.FileName) : null);
     }
 
     /// <summary>
@@ -356,7 +366,8 @@ public sealed class GameEconomy
             File.Exists(Path.Combine(configDirectory, GemsFile)) ? File.ReadAllText(Path.Combine(configDirectory, GemsFile)) : null,
             File.Exists(Path.Combine(configDirectory, WorldBossTable.FileName)) ? File.ReadAllText(Path.Combine(configDirectory, WorldBossTable.FileName)) : null,
             File.Exists(Path.Combine(configDirectory, SeasonCalendar.FileName)) ? File.ReadAllText(Path.Combine(configDirectory, SeasonCalendar.FileName)) : null,
-            File.Exists(Path.Combine(configDirectory, FestivalCatalog.FileName)) ? File.ReadAllText(Path.Combine(configDirectory, FestivalCatalog.FileName)) : null);
+            File.Exists(Path.Combine(configDirectory, FestivalCatalog.FileName)) ? File.ReadAllText(Path.Combine(configDirectory, FestivalCatalog.FileName)) : null,
+            File.Exists(Path.Combine(configDirectory, RiftTable.FileName)) ? File.ReadAllText(Path.Combine(configDirectory, RiftTable.FileName)) : null);
     }
 
     /// <summary>

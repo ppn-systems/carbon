@@ -243,7 +243,11 @@ internal sealed class SubstituteWorldSession : IWorldSession
     // Default interface members, forwarded so a test can set them.
     global::Carbon.Desktop.Abstractions.World.TowerView global::Carbon.Desktop.Abstractions.World.IWorldEconomyView.Tower => this.Inner.Tower;
 
+    global::Carbon.Desktop.Abstractions.World.RiftView global::Carbon.Desktop.Abstractions.World.IWorldEconomyView.Rift => this.Inner.Rift;
+
     global::System.Boolean global::Carbon.Desktop.Abstractions.World.IGameplayController.TrySendTowerCommand(global::Carbon.Contracts.Items.TowerAction action, global::System.UInt64 npcNetworkId, global::System.Byte floor) => this.Inner.TrySendTowerCommand(action, npcNetworkId, floor);
+
+    global::System.Boolean global::Carbon.Desktop.Abstractions.World.IGameplayController.TrySendRiftCommand(global::Carbon.Contracts.Items.RiftAction action, global::System.UInt64 npcNetworkId, global::System.Byte tier) => this.Inner.TrySendRiftCommand(action, npcNetworkId, tier);
 
     global::Carbon.Desktop.Abstractions.World.PlayerTrade.IPlayerTradeSession global::Carbon.Desktop.Abstractions.World.IGameplayController.PlayerTrade => this.Inner.PlayerTrade;
 

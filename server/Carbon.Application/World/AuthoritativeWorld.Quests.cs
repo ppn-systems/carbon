@@ -196,7 +196,8 @@ public sealed partial class AuthoritativeWorld
     private void OnPlayerDeedLocked(PlayerState state, PlayerDeed deed, uint target, int count = 1)
     {
         int index = state.Quest.Completed;
-        if (!state.Quest.Accepted || state.IsCreative || index >= _quests.Catalog.Count)
+        // ADR-106 D6: nothing done inside a rift counts.
+        if (!state.Quest.Accepted || state.IsCreative || this.IsRiftWorld || index >= _quests.Catalog.Count)
         {
             return;
         }

@@ -96,6 +96,7 @@ internal sealed class InteractionController(IWorldSession session)
     /// <param name="openTower">Optional callback opening the challenge tower window for the target NPC network ID.</param>
     /// <param name="openQuests">Optional callback opening the quest book beside the target NPC network ID.</param>
     /// <param name="openFestival">Optional callback opening the festival shop for the target NPC network ID.</param>
+    /// <param name="openRift">Optional callback opening the party rift window for the target NPC network ID.</param>
     /// <returns><see langword="true"/> when a request was sent or a window opened.</returns>
     public bool TryInteract(
         Func<bool> openForge,
@@ -104,7 +105,8 @@ internal sealed class InteractionController(IWorldSession session)
         Func<ulong, bool>? openLuckyWheel = null,
         Func<ulong, bool>? openTower = null,
         Func<ulong, bool>? openQuests = null,
-        Func<ulong, bool>? openFestival = null)
+        Func<ulong, bool>? openFestival = null,
+        Func<ulong, bool>? openRift = null)
     {
         ArgumentNullException.ThrowIfNull(openForge);
         InteractionTarget target = this.Current;
@@ -117,6 +119,7 @@ internal sealed class InteractionController(IWorldSession session)
             InteractionKind.Tower => openTower is not null && openTower(target.NetworkId),
             InteractionKind.Quest => openQuests is not null && openQuests(target.NetworkId),
             InteractionKind.Festival => openFestival is not null && openFestival(target.NetworkId),
+            InteractionKind.Rift => openRift is not null && openRift(target.NetworkId),
             InteractionKind.OpenDoor or InteractionKind.CloseDoor => _session.TryToggleDoor(target.TileX, target.TileY),
             InteractionKind.Forge => openForge(),
             InteractionKind.Portal => this.TriggerPortalInteract(target.TileX, target.TileY),
@@ -286,6 +289,7 @@ internal sealed class InteractionController(IWorldSession session)
             : (caps & NpcCapabilities.Auction) != 0 ? (InteractionKind.Auction, TalkRadius)
             : (caps & NpcCapabilities.Tower) != 0 ? (InteractionKind.Tower, TalkRadius)
             : (caps & NpcCapabilities.Festival) != 0 ? (InteractionKind.Festival, TalkRadius)
+            : (caps & NpcCapabilities.Rift) != 0 ? (InteractionKind.Rift, TalkRadius)
             : (caps & NpcCapabilities.LuckyWheel) != 0 ? (InteractionKind.LuckyWheel, TalkRadius)
             : (caps & NpcCapabilities.SkillMaster) != 0 ? (InteractionKind.SkillMaster, TalkRadius)
             : (caps & NpcCapabilities.Trader) != 0 ? (InteractionKind.Trade, TalkRadius)

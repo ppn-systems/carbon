@@ -183,6 +183,7 @@ public sealed partial class AuthoritativeWorld
             this.ProcessDespawnedEntitiesLocked();
             this.StepFishingLocked();
             this.StepTowerLocked();
+            this.StepRiftLocked();
 
             if ((_currentTick % this.TickRate) == 0UL)
             {
@@ -220,7 +221,8 @@ public sealed partial class AuthoritativeWorld
                 Vector2 obsPos = _simulation.Entities.GetTransform(observer.Entity).Position;
                 int obsTileX = (int)MathF.Floor(obsPos.X / this.TileSize);
                 int obsTileY = (int)MathF.Floor(obsPos.Y / this.TileSize);
-                if (observer.LastCodexTileX != obsTileX || observer.LastCodexTileY != obsTileY)
+                // ADR-106 D6: a rift unlocks nothing, not even a biome.
+                if (!this.IsRiftWorld && (observer.LastCodexTileX != obsTileX || observer.LastCodexTileY != obsTileY))
                 {
                     observer.LastCodexTileX = obsTileX;
                     observer.LastCodexTileY = obsTileY;
@@ -653,6 +655,7 @@ public sealed partial class AuthoritativeWorld
     {
         List<Exception>? failures = null;
         await this.SaveTowerBestAsync(ct).ConfigureAwait(false);
+        await this.SaveRiftProgressAsync(ct).ConfigureAwait(false); // Before the wallets below.
 
         // The gate is held over the whole save, so an older farm plot row never lands after a newer one (ADR-103).
         await _treasureLedger.EnterAsync(ct).ConfigureAwait(false);

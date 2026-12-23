@@ -59,7 +59,7 @@ internal sealed class WorldExplorationTracker
         if (_lastObservedWorldId is not null &&
             !string.Equals(_lastObservedWorldId, world.WorldId, StringComparison.Ordinal) &&
             (_lastObservedWorldKind == WorldKind.TownHub || world.WorldKind == WorldKind.TownHub) &&
-            !IsTower(_lastObservedWorldId) && !IsTower(world.WorldId))
+            !IsArena(_lastObservedWorldId) && !IsArena(world.WorldId))
         {
             this.AirshipFlightRemaining = AirshipFlightCutscene.DurationSeconds;
             this.AirshipFlightAscending = world.WorldKind == WorldKind.TownHub;
@@ -69,9 +69,10 @@ internal sealed class WorldExplorationTracker
         _lastObservedWorldKind = world.WorldKind;
     }
 
-    // The Tower Keeper sends the climber in and out (ADR-095); no airship flies there.
-    private static bool IsTower(string worldId) =>
-        string.Equals(worldId, WorldGeneratorFactory.TowerKind, StringComparison.Ordinal);
+    // The Tower and Rift Keepers send players in and out (ADR-095, ADR-106); no airship flies there.
+    private static bool IsArena(string worldId) =>
+        string.Equals(worldId, WorldGeneratorFactory.TowerKind, StringComparison.Ordinal) ||
+        string.Equals(worldId, WorldGeneratorFactory.RiftKind, StringComparison.Ordinal);
 
     public void StepCutscene(float frameDt) =>
         this.AirshipFlightRemaining = Math.Max(0f, this.AirshipFlightRemaining - frameDt);

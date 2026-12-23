@@ -32,6 +32,7 @@ namespace Carbon.Application.World.Actors;
 internal sealed partial class SettlementNpcSpawner
 {
     private static readonly (int X, int Y) s_towerKeeperTile = (-8, -6);
+    private static readonly (int X, int Y) s_riftKeeperTile = (8, -6);
 
     private readonly WorldSimulation _simulation;
     private readonly ChunkWorld2D _chunkWorld;
@@ -165,6 +166,7 @@ internal sealed partial class SettlementNpcSpawner
 
         this.SpawnAuctioneer();
         this.SpawnTowerKeeper();
+        this.SpawnRiftKeeper();
     }
 
     /// <summary>
@@ -178,6 +180,32 @@ internal sealed partial class SettlementNpcSpawner
         }
 
         NpcArchetypeSpec spec = _npcs.GetSpec(WorldActorCatalog.TowerKeeper);
+        _ = this.SpawnActor(new NpcActorProfile(
+            EntityKind.Npc,
+            spec.ArchetypeId,
+            spec.Name,
+            spec.Level,
+            this.TileCenter(tx, ty),
+            200f,
+            40f,
+            spec.Radius,
+            0f,
+            0U,
+            0U,
+            PatrolRadius: 0f));
+    }
+
+    /// <summary>
+    /// Spawns the Rift Keeper beside the plaza (ADR-106 D1): the first standable tile around <see cref="s_riftKeeperTile"/>.
+    /// </summary>
+    private void SpawnRiftKeeper()
+    {
+        if (!this.TryFindAdjacentStandableTile(s_riftKeeperTile.X, s_riftKeeperTile.Y, out int tx, out int ty))
+        {
+            return;
+        }
+
+        NpcArchetypeSpec spec = _npcs.GetSpec(WorldActorCatalog.RiftKeeper);
         _ = this.SpawnActor(new NpcActorProfile(
             EntityKind.Npc,
             spec.ArchetypeId,

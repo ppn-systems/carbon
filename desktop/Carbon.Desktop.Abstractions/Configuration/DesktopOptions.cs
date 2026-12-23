@@ -147,6 +147,14 @@ public sealed class DesktopOptions
     /// </summary>
     public string? PartyCapture { get; init; }
 
+    /// <summary>Gets the screenshot automation of rifts (<c>CARBON_RIFT=open|agree</c>).</summary>
+    public string? RiftAuto { get; init; }
+
+    /// <summary>
+    /// Gets what a capture waits for (<c>CARBON_RIFT_SHOT=offer|room|boss|result</c>); <see langword="null"/> does not wait.
+    /// </summary>
+    public string? RiftCapture { get; init; }
+
     /// <summary>
     /// Gets or sets the venue at which the scene opens the repair window once in the world (ADR-028;
     /// <c>CARBON_OPEN_REPAIR=blacksmith|station</c>; screenshot tool), or <see cref="RepairVenue.None"/>.
@@ -411,6 +419,8 @@ public sealed class DesktopOptions
             GuildWarAuto = get("CARBON_WAR") is { Length: > 0 } war ? war.Trim().ToLowerInvariant() : null,
             PartyAuto = get("CARBON_PARTY") is { Length: > 0 } party ? party.Trim() : null,
             PartyCapture = get("CARBON_PARTY_SHOT") is { Length: > 0 } partyShot ? partyShot.Trim().ToLowerInvariant() : null,
+            RiftAuto = get("CARBON_RIFT") is { Length: > 0 } rift ? rift.Trim().ToLowerInvariant() : null,
+            RiftCapture = get("CARBON_RIFT_SHOT") is { Length: > 0 } riftShot ? riftShot.Trim().ToLowerInvariant() : null,
             GuildWarCapture = get("CARBON_WAR_SHOT") is { Length: > 0 } shot ? shot.Trim().ToLowerInvariant() : null,
             OpenRepair = get("CARBON_OPEN_REPAIR") switch
             {

@@ -156,7 +156,12 @@ while IFS= read -r line <&3 || [[ -n "$line" ]]; do
         # CARBON_COMPANION_PARTY=<mode> logs in a companion that invites to or accepts a party (ADR-101) by itself.
         party_mode="${BASH_REMATCH[1]}"
         client_env="${client_env//CARBON_COMPANION_PARTY=$party_mode/}"
-        run_companion "$name" "CARBON_PARTY=$party_mode CARBON_CHARACTER=${COMPANION_CHARACTER:-bartholomewvale} ${COMPANION_ENV:-}"
+        companion_rift=""
+        if [[ "$client_env" =~ CARBON_COMPANION_RIFT=([a-z]+) ]]; then
+            companion_rift="CARBON_RIFT=${BASH_REMATCH[1]}"
+            client_env="${client_env//CARBON_COMPANION_RIFT=${BASH_REMATCH[1]}/}"
+        fi
+        run_companion "$name" "$companion_rift CARBON_PARTY=$party_mode CARBON_CHARACTER=${COMPANION_CHARACTER:-bartholomewvale} ${COMPANION_ENV:-}"
         sleep "${COMPANION_HEAD_START:-6}"
     elif [[ "$client_env" =~ CARBON_COMPANION_MAIL=([a-z]+) ]]; then
         mail_mode="${BASH_REMATCH[1]}"

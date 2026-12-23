@@ -92,6 +92,9 @@ public static class WorldActorCatalog
     /// <summary>Challenge tower keeper NPC archetype identifier (ADR-095).</summary>
     public const ushort TowerKeeper = 213;
 
+    /// <summary>Rift keeper NPC archetype identifier (ADR-106).</summary>
+    public const ushort RiftKeeper = 214;
+
     /// <summary>Festival keeper of the seasonal events (ADR-109).</summary>
     public const ushort FestivalKeeper = 216;
 

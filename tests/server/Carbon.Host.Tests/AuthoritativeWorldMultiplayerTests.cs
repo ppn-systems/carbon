@@ -2248,6 +2248,8 @@ public sealed class AuthoritativeWorldMultiplayerTests
 
         public List<(ulong ConnectionId, TowerStatusSnapshot Status)> TowerStatuses { get; } = [];
 
+        public List<(ulong ConnectionId, RiftStatusSnapshot Status)> RiftStatuses { get; } = [];
+        public void SendRiftStatus(ulong connectionId, in RiftStatusSnapshot status) => this.RiftStatuses.Add((connectionId, status));
         public void SendTowerStatus(ulong connectionId, in TowerStatusSnapshot status) =>
             this.TowerStatuses.Add((connectionId, status));
         public List<(ulong ConnectionId, DefenceSnapshot Status)> DefenceStatuses { get; } = [];
@@ -2347,8 +2349,9 @@ public sealed class AuthoritativeWorldMultiplayerTests
         public void SendWorldEnvironment(ulong connectionId, in WorldEnvironmentSnapshot environment) =>
             this.EnvironmentSyncs.Add((connectionId, environment));
 
-        public void SendWorldZoneTransfer(ulong connectionId, in WorldTransferOutcome transfer)
-        {
-        }
+        public List<(ulong ConnectionId, WorldTransferOutcome Transfer)> ZoneTransfers { get; } = [];
+
+        public void SendWorldZoneTransfer(ulong connectionId, in WorldTransferOutcome transfer) =>
+            this.ZoneTransfers.Add((connectionId, transfer));
     }
 }

@@ -59,6 +59,9 @@ public enum HudModalKind
     /// <summary>The quest book, also the elder's dialogue (ADR-107).</summary>
     Quests,
 
+    /// <summary>The party rift window: the offer and the result (ADR-106).</summary>
+    Rift,
+
     /// <summary>The auction house window (ADR-086).</summary>
     Auction,
 

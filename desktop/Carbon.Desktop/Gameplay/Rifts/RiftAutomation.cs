@@ -1,0 +1,100 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using System.Collections.Generic;
+using Carbon.Contracts.Entities;
+using Carbon.Contracts.Items;
+using Carbon.Desktop.Abstractions.Configuration;
+using Carbon.Desktop.Abstractions.Session;
+using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Hud;
+using Carbon.Progression.Actors;
+
+namespace Carbon.Desktop.Gameplay.Rifts;
+
+/// <summary>
+/// Screenshot automation of party rifts (<c>CARBON_RIFT</c>, <c>CARBON_RIFT_SHOT</c>): real requests only, the ones a
+/// player would send by clicking.
+/// </summary>
+/// <param name="session">World session.</param>
+/// <param name="hud">HUD whose rift window the leader opens.</param>
+/// <param name="options">Desktop options.</param>
+internal sealed class RiftAutomation(IWorldSession session, HudOverlayRenderer hud, DesktopOptions options)
+{
+    private readonly IWorldSession _session = session ?? throw new ArgumentNullException(nameof(session));
+    private readonly HudOverlayRenderer _hud = hud ?? throw new ArgumentNullException(nameof(hud));
+    private readonly DesktopOptions _options = options ?? throw new ArgumentNullException(nameof(options));
+    private int _nextFrame;
+    private int _seenFrame;
+
+    /// <summary>Sends what the mode calls for, at most once a second or two.</summary>
+    public void Step(int frame)
+    {
+        if (_options.RiftAuto is not { } mode || frame < _nextFrame || !_session.IsReady)
+        {
+            return;
+        }
+
+        RiftView rift = _session.Rift;
+        if (mode == "agree" && rift.Phase == RiftPhase.Offer && (rift.AgreedMask & (1 << rift.SelfIndex)) == 0)
+        {
+            _nextFrame = frame + 60;
+            _ = _session.TrySendRiftCommand(RiftAction.Agree, 0UL, 0);
+        }
+        else if (mode == "open" && rift.Phase == RiftPhase.None && _hud.State.Party is { Members.Count: > 1 })
+        {
+            // A moment after the party forms, so both have arrived.
+            _nextFrame = frame + 180;
+            ulong keeper = this.FindKeeper();
+            if (keeper == 0UL)
+            {
+                return;
+            }
+
+            if (!rift.HasProgress)
+            {
+                _hud.Input.OpenRiftModal(_session, keeper);
+            }
+            else
+            {
+                _ = _session.TrySendRiftCommand(RiftAction.Open, keeper, 1);
+            }
+        }
+    }
+
+    /// <summary>Whether a capture should still wait for the moment it wants.</summary>
+    public bool IsCaptureWaiting(int frame)
+    {
+        if (_options.RiftCapture is not { } shot || frame >= 6000)
+        {
+            return false;
+        }
+
+        RiftView rift = _session.Rift;
+        bool there = shot switch
+        {
+            "offer" => rift.Phase == RiftPhase.Offer,
+            "room" => rift.IsRunning && rift.MonstersLeft > 0,
+            "boss" => rift.IsRunning && rift.Room >= 4 && rift.MonstersLeft > 0,
+            _ => rift.Phase == RiftPhase.Ended,
+        };
+        _seenFrame = !there ? 0 : _seenFrame == 0 ? frame : _seenFrame;
+
+        // A second or so for the world and the windows to settle; less in a room, before the monsters have closed in.
+        return _seenFrame == 0 || frame < _seenFrame + (shot == "room" ? 30 : 75);
+    }
+
+    private ulong FindKeeper()
+    {
+        IReadOnlyList<RemoteEntityView> remotes = _session.RemoteEntities;
+        for (int i = 0; i < remotes.Count; i++)
+        {
+            if (remotes[i].Kind == EntityKind.Npc && (_session.GetNpcCapabilities(remotes[i].ArchetypeId) & NpcCapabilities.Rift) != 0)
+            {
+                return remotes[i].NetworkId;
+            }
+        }
+
+        return 0UL;
+    }
+}

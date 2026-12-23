@@ -44,6 +44,8 @@ Tables in `loot.json` (keyed by `lootTableId`, themed + `generic` tags only) rol
 
 **The scheduled world boss** pays each qualified character once per turn, worth about 15 minutes of hunting at their level ([world-boss.md](world-boss.md), [ADR-102](adr/ADR-102-scheduled-world-boss.md)).
 
+**Party rifts** pay each member gold for a cleared run, about 20 minutes of hunting at the tier's level (20% more with five minutes left), at most five times a UTC day; monsters inside pay nothing ([rifts.md](rifts.md), [ADR-106](adr/ADR-106-party-rifts.md)).
+
 ## 4. Crafting & Smelting (`Carbon.Items.Crafting`)
 
 Instant server-side craft on the world tick (`InventoryService.Craft` → `CraftingCheckout.TryCraft`):

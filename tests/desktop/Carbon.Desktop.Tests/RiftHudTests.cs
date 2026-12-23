@@ -1,0 +1,143 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using System.Numerics;
+using Carbon.Contracts.Items;
+using Carbon.Contracts.Items.S2C;
+using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Hud.Rift;
+using Carbon.Desktop.Networking.Commerce;
+using Carbon.Desktop.Rendering.World;
+using Carbon.Graphics.Batching.Common;
+using Carbon.Maps.Rift;
+using FluentAssertions;
+using Xunit;
+
+namespace Carbon.Desktop.Tests;
+
+/// <summary>The rift on the client (ADR-106): what the server says, and what a click in the window asks for.</summary>
+public sealed class RiftHudTests
+{
+    private static RectangleF Panel => RiftWindowLayout.Panel(1280, 720);
+
+    [Fact]
+    public void Status_AnOfferThenARun_EachBringsTheWindowUpOnce()
+    {
+        RiftView view = default;
+        view = Apply(view, p => Offer(p, seconds: 30));
+        uint offered = view.Prompt;
+        view = Apply(view, p => Offer(p, seconds: 29));
+
+        offered.Should().Be(1U);
+        view.Prompt.Should().Be(offered, "the countdown is not a new offer");
+        view.Member(1).Should().Be("Binh");
+
+        view = Apply(view, p => { p.Phase = RiftPhase.Run; p.Room = 1; p.MaxTier = 0; p.MemberCount = 2; p.Member0 = "An"; p.Member1 = "Binh"; });
+        view.IsRunning.Should().BeTrue();
+        view.MaxTier.Should().Be(1, "a run push does not carry the player's limits");
+
+        view = Apply(view, p => { p.Phase = RiftPhase.Ended; p.EndReason = RiftEndReason.Completed; p.Gold = 195; });
+        view.Prompt.Should().Be(offered + 1U);
+        view.Gold.Should().Be(195);
+    }
+
+    [Fact]
+    public void Status_ARefusal_KeepsTheOfferOnScreen()
+    {
+        RiftView view = Apply(default, p => Offer(p, seconds: 30));
+
+        view = Apply(view, p => { p.IsReply = true; p.Error = RiftError.TierLocked; });
+
+        view.Phase.Should().Be(RiftPhase.Offer);
+        view.Error.Should().Be(RiftError.TierLocked);
+    }
+
+    [Fact]
+    public void Status_AClosedOffer_DoesNotPopUpAResult()
+    {
+        RiftView view = Apply(default, p => Offer(p, seconds: 30));
+
+        view = Apply(view, p => { p.Phase = RiftPhase.Ended; p.EndReason = RiftEndReason.Cancelled; });
+
+        view.Phase.Should().Be(RiftPhase.Ended);
+        view.Prompt.Should().Be(1U);
+    }
+
+    [Fact]
+    public void Window_AtTheKeeper_StepsTheTierWithinTheLimit()
+    {
+        RiftView view = new() { HasProgress = true, MaxTier = 3 };
+        RectangleF panel = Panel;
+
+        RiftModalWidget.ChosenTier(in view, 0).Should().Be(3, "the highest open tier is offered first");
+        RiftModalWidget.HitTest(in view, in panel, Centre(RiftWindowLayout.TierUp(in panel)), 0).Should().Be(RiftWindowAction.None);
+        RiftModalWidget.HitTest(in view, in panel, Centre(RiftWindowLayout.TierDown(in panel)), 0).Should().Be(RiftWindowAction.TierDown);
+        RiftModalWidget.HitTest(in view, in panel, Centre(RiftWindowLayout.Primary(in panel)), 2).Should().Be(RiftWindowAction.Open);
+    }
+
+    [Fact]
+    public void Window_InAnOffer_AgreesOnlyOnceAndOnlyWithinTheLimit()
+    {
+        RectangleF panel = Panel;
+        Vector2 agree = Centre(RiftWindowLayout.Agree(in panel));
+        RiftView asked = new() { Phase = RiftPhase.Offer, Tier = 2, MaxTier = 2, SelfIndex = 1, AgreedMask = 0b01 };
+        RiftView agreed = asked with { AgreedMask = 0b11 };
+        RiftView locked = asked with { Tier = 4 };
+
+        RiftModalWidget.HitTest(in asked, in panel, agree, 0).Should().Be(RiftWindowAction.Agree);
+        RiftModalWidget.HitTest(in agreed, in panel, agree, 0).Should().Be(RiftWindowAction.None);
+        RiftModalWidget.HitTest(in locked, in panel, agree, 0).Should().Be(RiftWindowAction.None);
+        RiftModalWidget.HitTest(in asked, in panel, Centre(RiftWindowLayout.Decline(in panel)), 0).Should().Be(RiftWindowAction.Decline);
+    }
+
+    [Fact]
+    public void Room_InARun_IsLitByTorchesInsideIt_AndNothingElsewhere()
+    {
+        RiftView run = Apply(default, p => p.Phase = RiftPhase.Run);
+        (int x, int y) = RiftArenaLayout.GetOrigin(2, 1);
+        Vector2 inRoom = new((x + 10) * 32f, (y + 10) * 32f);
+        Span<(int Tx, int Ty)> torches = stackalloc (int, int)[RiftTorchRenderer.Count];
+
+        RiftTorchRenderer.CopyTorches(in run, inRoom, 32f, torches).Should().Be(RiftTorchRenderer.Count);
+        foreach ((int tx, int ty) in torches)
+        {
+            RiftArenaLayout.TryGetRoom(tx, ty, out int zone, out int room).Should().BeTrue();
+            (zone, room).Should().Be((2, 1));
+        }
+
+        RiftTorchRenderer.CopyTorches(default, inRoom, 32f, torches).Should().Be(0);
+        RiftTorchRenderer.CopyTorches(in run, new Vector2(-64f, -64f), 32f, torches).Should().Be(0);
+    }
+
+    [Theory]
+    [InlineData(0b00, 0b00, 0)]
+    [InlineData(0b10, 0b00, 1)]
+    [InlineData(0b01, 0b10, 2)]
+    [InlineData(0b10, 0b10, 1)]
+    public void RunPanel_ListsOnlyMembersDownOrAway(int down, int away, int rows)
+    {
+        RiftView run = Apply(default, p => { p.Phase = RiftPhase.Run; p.MemberCount = 2; p.DownMask = (byte)down; p.AwayMask = (byte)away; });
+
+        RiftRunWidget.Rows(in run).Should().Be(rows);
+    }
+
+    private static RiftView Apply(RiftView view, Action<RiftStatus> fill)
+    {
+        using RiftStatus packet = new();
+        fill(packet);
+        return RiftSession.Apply(in view, packet);
+    }
+
+    private static Vector2 Centre(RectangleF rect) => new(rect.X + (rect.Width / 2f), rect.Y + (rect.Height / 2f));
+
+    private static void Offer(RiftStatus packet, ushort seconds)
+    {
+        packet.Phase = RiftPhase.Offer;
+        packet.Tier = 1;
+        packet.SecondsLeft = seconds;
+        packet.MaxTier = 1;
+        packet.MemberCount = 2;
+        packet.Member0 = "An";
+        packet.Member1 = "Binh";
+    }
+}

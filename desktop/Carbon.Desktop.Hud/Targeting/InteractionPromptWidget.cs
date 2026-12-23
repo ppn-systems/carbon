@@ -50,6 +50,7 @@ internal sealed class InteractionPromptWidget
         InteractionKind.FarmClear => "interact.farm_clear",
         InteractionKind.Quest => "interact.quest",
         InteractionKind.Festival => "interact.festival",
+        InteractionKind.Rift => "interact.rift",
         InteractionKind.None => null,
         _ => null,
     };

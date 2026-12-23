@@ -236,6 +236,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         _entropy = dependencies.Entropy ?? GameplayEntropy.CreateEphemeral(this.TickRate);
 
         _towerStore = dependencies.TowerStore;
+        _riftStore = dependencies.RiftStore;
         _chunkDeltaStore = dependencies.ChunkDeltaStore;
         _outboundSink = dependencies.OutboundSink;
         _time = dependencies.Time ?? TimeProvider.System;
@@ -257,7 +258,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             // Never mutate shared dependencies.Creatures.Spawning — clone with an unbounded safe zone for TownHub.
             creatureContent = creatureContent with { Spawning = creatureContent.Spawning.WithSafeZoneRadius(1_000_000f) };
         }
-        else if (this.IsTowerWorld)
+        else if (this.IsArenaWorld)
         {
             creatureContent = creatureContent with { Spawning = creatureContent.Spawning.ForArena() };
         }
@@ -410,7 +411,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         _treasureLedger = new TreasureHuntLedger(_gate, dependencies.TreasureStore);
         _playerTrade = new PlayerTradeService(_players, _simulation, this.TileSize, this.TickRate, () => _currentTick, () => _itemRules, _outbound, this.OnPlayerTradedLocked, _logger,
             state => _persistence.IsHeld(state.SourceCharacter.Id));
-        _duels = new Duels.DuelService(_players, _simulation, _statusEffects, this.TileSize, this.TickRate, this.WorldKind != WorldKind.TownHub && !this.IsTowerWorld, () => _currentTick,
+        _duels = new Duels.DuelService(_players, _simulation, _statusEffects, this.TileSize, this.TickRate, this.WorldKind != WorldKind.TownHub && !this.IsArenaWorld, () => _currentTick,
             connectionId => _playerTrade.TryGetSession(connectionId, out _) || _guildVault!.IsBusy(connectionId), () => this.Notices as Carbon.Abstractions.Chat.IChatBlockList, this.OnDuelStartedLocked, _outbound)
         {
             Won = state => this.OnAchievementDeedLocked(state, AchievementDeed.DuelWon),
@@ -1587,6 +1588,13 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
                 this.AbandonTowerRunLocked(charId);
             }
 
+            // ADR-106 D7: likewise out of a rift, which is leaving the run.
+            if (this.IsRiftWorld)
+            {
+                _ = _towerReturning.Remove(connectionId);
+                this.AbandonRiftLocked(charId);
+            }
+
             _ = _persistence.TryGetPending(_players.Values, charId, out snapshot);
             _persistence.DiscardPending(charId);
             return snapshot is not null;
@@ -1613,6 +1621,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
     {
         ArgumentNullException.ThrowIfNull(transferredRecord);
         await this.FlushTreasureAsync(ct).ConfigureAwait(false);
+        await this.SaveRiftProgressAsync(ct).ConfigureAwait(false); // Before the wallet it paid into.
         await this.SaveTransferredCharacterAsync(transferredRecord, ct).ConfigureAwait(false);
         await _worldBounties.FlushCharacterDirtyAsync(transferredRecord.Id, ct).ConfigureAwait(false);
         await _codex.FlushCharacterDirtyAsync(transferredRecord.Id, ct).ConfigureAwait(false);

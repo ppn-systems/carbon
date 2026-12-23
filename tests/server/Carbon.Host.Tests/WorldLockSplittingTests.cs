@@ -230,6 +230,7 @@ public sealed class WorldLockSplittingTests(ITestOutputHelper output)
 
         public void SendFishingStatus(ulong connectionId, FishingPhase phase, int tileX, int tileY, uint itemId) => this.ProbeWorldLockReleased();
 
+        public void SendRiftStatus(ulong connectionId, in RiftStatusSnapshot status) => this.ProbeWorldLockReleased();
         public void SendTowerStatus(ulong connectionId, in TowerStatusSnapshot status) => this.ProbeWorldLockReleased();
         public void SendWorldBossStatus(ulong connectionId, in Carbon.Abstractions.World.Snapshots.WorldBossStatusSnapshot status) => this.ProbeWorldLockReleased();
 

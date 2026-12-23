@@ -121,6 +121,30 @@ internal sealed partial class WorldOutboundSink
     }
 
     /// <inheritdoc/>
+    public void SendRiftStatus(ulong connectionId, in RiftStatusSnapshot status)
+    {
+        if (this.TryResolveConnection(connectionId, out IConnection? conn) && conn is not null)
+        {
+            _ = DispatchRiftStatusAsync(conn, status, _logger);
+        }
+    }
+
+    private static async Task DispatchRiftStatusAsync(IConnection connection, RiftStatusSnapshot status, ILogger logger)
+    {
+        try
+        {
+            using PacketScope<RiftStatus> lease = PacketFactory<RiftStatus>.Acquire();
+            RiftStatus packet = lease.Value;
+            RiftStatusPackets.Populate(packet, in status);
+            await SendStreamAsync(connection, packet).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            LogSendFailure(logger, nameof(RiftStatus), ex);
+        }
+    }
+
+    /// <inheritdoc/>
     public void SendLightningWarning(ulong connectionId, float x, float y, ulong strikeTick)
     {
         if (this.TryResolveConnection(connectionId, out IConnection? conn) && conn is not null)

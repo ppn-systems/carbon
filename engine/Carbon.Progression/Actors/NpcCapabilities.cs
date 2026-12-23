@@ -35,6 +35,9 @@ public enum NpcCapabilities : ushort
     /// <summary>Tower Keeper opening the challenge tower (ADR-095).</summary>
     Tower = 1 << 7,
 
+    /// <summary>Rift Keeper opening party rifts (ADR-106).</summary>
+    Rift = 1 << 8,
+
     /// <summary>Quest giver of the main chain (ADR-107 D2).</summary>
     Quest = 1 << 9,
 
