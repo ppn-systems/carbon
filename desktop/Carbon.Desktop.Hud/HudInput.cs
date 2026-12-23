@@ -34,7 +34,7 @@ namespace Carbon.Desktop.Hud;
 /// onto the UI-scale canvas itself, and answers only while the HUD (and, where it applies, the right window) is shown.
 /// Built by the renderer and reached through <see cref="HudOverlayRenderer.Input"/>.
 /// </summary>
-public sealed class HudInput
+public sealed partial class HudInput
 {
     private readonly HudUiState _state;
     private readonly UiSettings _settings;

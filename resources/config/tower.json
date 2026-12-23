@@ -1,0 +1,58 @@
+{
+  "version": 1,
+  "floorSeconds": 180,
+  "breakSeconds": 10,
+  "reconnectSeconds": 60,
+  "firstFloorLevel": 5,
+  "lastFloorLevel": 100,
+  "bands": [
+    {
+      "monsters": ["wild_slime", "sand_crawler_hatchling", "blood_bat"],
+      "count": 4,
+      "boss": "slime_king",
+      "bossEscort": 1,
+      "gold": 1600,
+      "items": [{ "item": "enchant_scroll_minor", "count": 1 }, { "item": "iron_ingot", "count": 3 }]
+    },
+    {
+      "monsters": ["frost_wolf", "rock_golem", "skeleton_archer"],
+      "count": 4,
+      "boss": "orc_warlord",
+      "bossEscort": 1,
+      "gold": 850,
+      "items": [{ "item": "enchant_scroll_minor", "count": 2 }, { "item": "steel_ingot", "count": 3 }]
+    },
+    {
+      "monsters": ["orc_shaman", "bone_stalker", "bog_lurker"],
+      "count": 5,
+      "boss": "orc_warlord",
+      "bossEscort": 2,
+      "gold": 950,
+      "items": [{ "item": "enchant_scroll_greater", "count": 1 }, { "item": "silverthorn_ingot", "count": 3 }]
+    },
+    {
+      "monsters": ["ash_wraith", "shade_panther", "abyss_gazer"],
+      "count": 5,
+      "boss": "crypt_warden",
+      "bossEscort": 1,
+      "gold": 500,
+      "items": [{ "item": "enchant_scroll_greater", "count": 2 }, { "item": "emberite_ingot", "count": 3 }]
+    },
+    {
+      "monsters": ["storm_harpy", "sand_wyrm", "cinder_salamander"],
+      "count": 5,
+      "boss": "crypt_warden",
+      "bossEscort": 2,
+      "gold": 500,
+      "items": [{ "item": "enchant_scroll_ancient", "count": 1 }, { "item": "starfall_ingot", "count": 2 }]
+    },
+    {
+      "monsters": ["crimson_demon", "sand_wyrm", "storm_harpy"],
+      "count": 6,
+      "boss": "crypt_warden",
+      "bossEscort": 3,
+      "gold": 300,
+      "items": [{ "item": "enchant_scroll_ancient", "count": 1 }, { "item": "starfall_ingot", "count": 2 }]
+    }
+  ]
+}

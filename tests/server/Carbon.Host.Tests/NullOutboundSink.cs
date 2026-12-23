@@ -82,6 +82,10 @@ internal sealed class NullOutboundSink : IWorldOutboundSink
     {
     }
 
+    public void SendTowerStatus(ulong connectionId, in TowerStatusSnapshot status)
+    {
+    }
+
     public void SendLightningWarning(ulong connectionId, float x, float y, ulong strikeTick)
     {
     }

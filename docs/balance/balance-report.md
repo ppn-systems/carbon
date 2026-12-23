@@ -82,6 +82,19 @@ Tiers 1–8 are measured directly from the kill-by-kill run; higher tiers integr
 | 55–74 | 15.4 | 33,867 | 6,709 | 20,142 | 5,677 | 966 | 3,200 | 7,030 | 2,321 | 81 | 97 % | 3,437 |
 | 75–155 | 276.2 | 962,014 | 415,493 | 324,913 | 242,868 | 51,211 | 478,940 | 68,036 | 168,112 | 157 | 97 % | 46,864 |
 
+## Challenge tower: a week of rewards vs 2 h of hunting (ADR-095)
+
+Rewards add up to the milestone, each paid once a week. Items count at vendor sell value; hunting counts kill gold only. Boss floor time is the run's hero of that stage against the boss and its escort.
+
+| Floor | Level | Gold | Item value | Weekly total | Hunting value | Share | Boss floor (s) | Limit (s) |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 5 | 18 | 1,600 | 32 | 1,632 | 1,666 | 98 % | 31 | 180 |
+| 10 | 34 | 2,450 | 93 | 2,543 | 2,581 | 99 % | 52 | 180 |
+| 15 | 51 | 3,400 | 292 | 3,692 | 3,723 | 99 % | 78 | 180 |
+| 20 | 67 | 3,900 | 690 | 4,590 | 4,488 | 102 % | 167 | 180 |
+| 25 | 84 | 4,400 | 1,375 | 5,775 | 5,718 | 101 % | 164 | 180 |
+| 30 | 100 | 4,700 | 2,060 | 6,760 | 6,375 | 106 % | 174 | 180 |
+
 ## Base defence: a won battle vs 20 minutes of hunting (ADR-096 D6)
 
 | Stages | Reward gold | Reward materials (sale value) | 20 min of hunting | Reward / hunting |

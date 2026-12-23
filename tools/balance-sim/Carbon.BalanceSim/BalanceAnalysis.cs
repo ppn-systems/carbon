@@ -55,7 +55,9 @@ internal static class BalanceAnalysis
         IReadOnlyList<CombatRow> combat = CombatBands(content, simulator.Combat, run, ladder, search);
         IReadOnlyList<OutlierRow> outliers = Outliers(content, simulator.Combat, run, ladder);
         IReadOnlyList<MaterialRow> materials = Materials(content, run);
+        IReadOnlyList<TowerRow> tower = TowerRewardModel.Measure(content, simulator.Combat, search, ladder, run);
         List<Violation> violations = [];
+        TowerRewardModel.Check(tower, violations);
         CheckGearTiming(run, violations);
         CheckRealms(realms, violations);
         CheckInflation(content.Economy.Config, run, violations);
@@ -65,7 +67,7 @@ internal static class BalanceAnalysis
         CheckMaterials(materials, violations);
         CheckUpgrades(upgrades, violations);
         violations.Sort(static (a, b) => a.Severity != b.Severity ? b.Severity.CompareTo(a.Severity) : string.CompareOrdinal(a.Kind, b.Kind));
-        return new BalanceReportData(run, realms, upgrades, builds, ladderRows, combat, outliers, materials, violations)
+        return new BalanceReportData(run, realms, upgrades, builds, ladderRows, combat, outliers, materials, violations, tower)
         {
             Defence = DefenceRewardModel.Measure(content.Economy, run),
         };
@@ -482,6 +484,7 @@ internal static class BalanceAnalysis
 /// <param name="Outliers">Per-monster time-to-kill per band.</param>
 /// <param name="Materials">Material use.</param>
 /// <param name="Violations">Flagged problems, critical first.</param>
+/// <param name="Tower">Challenge tower milestones (ADR-095).</param>
 internal sealed record BalanceReportData(
     SimulationResult Run,
     IReadOnlyList<PowerRealmRow> Realms,
@@ -491,7 +494,8 @@ internal sealed record BalanceReportData(
     IReadOnlyList<CombatRow> Combat,
     IReadOnlyList<OutlierRow> Outliers,
     IReadOnlyList<MaterialRow> Materials,
-    IReadOnlyList<Violation> Violations)
+    IReadOnlyList<Violation> Violations,
+    IReadOnlyList<TowerRow> Tower)
 {
     /// <summary>Gets the reward of a won base defence battle against 20 minutes of hunting (ADR-096 D6).</summary>
     public IReadOnlyList<DefenceRewardRow> Defence { get; init; } = [];

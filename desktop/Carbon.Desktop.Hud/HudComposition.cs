@@ -24,6 +24,7 @@ internal static class HudComposition
         HudElement.Hotbar,
         HudElement.BuildPalette,
         HudElement.OxygenBar,
+        HudElement.TowerRun,
         HudElement.SkillBar,
         HudElement.InteractPrompt,
         HudElement.LevelUpBanner,

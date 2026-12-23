@@ -117,6 +117,12 @@ internal sealed class OutboundTickBuffer
             sink.SendFishingStatus(status.ConnectionId, status.Phase, status.TileX, status.TileY, status.ItemId);
         }
 
+        for (int i = 0; i < batch.TowerStatuses.Count; i++)
+        {
+            (ulong connectionId, TowerStatusSnapshot status) = batch.TowerStatuses[i];
+            sink.SendTowerStatus(connectionId, in status);
+        }
+
         for (int i = 0; i < batch.LightningWarnings.Count; i++)
         {
             OutboundLightningWarning warning = batch.LightningWarnings[i];
