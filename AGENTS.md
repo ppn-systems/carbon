@@ -53,7 +53,7 @@ dotnet test tests/Carbon.Architecture.Tests.slnx -c Release
 ```
 
 - After any code change run that solution as well as the tests of the layer: most repository rules fail there, and the message names the remedy.
-- Before every push run `tools/ci/verify.sh --merge-master`, which repeats what CI runs. Scoped runs and exceptions are in `review-gates`.
+- Before every push run `tools/ci/verify.sh --merge-master`, which repeats what CI runs. Exceptions are in `review-gates`.
 - A PR that touches only `docs/` or `*.md` starts no CI run. For changes to this file or a skill, run `python3 -I tools/audit/stale_doc_refs.py --instructions`.
 
 ## Before you report work as done
@@ -64,7 +64,7 @@ dotnet test tests/Carbon.Architecture.Tests.slnx -c Release
 
 ## Skills
 
-Skills are in `.claude/skills/<name>/SKILL.md`. Read the ones whose row matches before you start that work; they list the files that must change together and the rules no test enforces.
+Skills are in `.claude/skills/<name>/SKILL.md`. Read the ones whose row matches before you start that work; they hold the rules no test enforces.
 
 | Work | Skill |
 | :--- | :--- |

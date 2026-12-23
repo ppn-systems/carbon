@@ -54,7 +54,7 @@ EXTERNAL_HINT = {"Span", "ReadOnlySpan", "Memory", "Task", "ValueTask", "List", 
 
 # Strict mode only: real names the instructions use that no tracked file contains, because they belong to Git,
 # GitHub, .NET, Nalix or the prompt template. A name of Carbon's own code never belongs here.
-EXTERNAL_NAMES = {"NoWarn", "HasFlag", "Sonnet", "Haiku", "SerializeIgnore", "Verification"}
+EXTERNAL_NAMES = {"HasFlag", "Haiku", "Sonnet", "Verification"}
 # Folders the instructions describe that exist only once something has been put into them.
 ON_DEMAND = ("docs/execution", "resources/thirdparty", "artifacts", "deploy/.env")
 INSTRUCTIONS = ("AGENTS.md", ".claude/skills")
