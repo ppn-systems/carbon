@@ -51,6 +51,9 @@ public sealed record ItemCatalogEntry : IDataDefinition<uint>
     /// <summary>Gets the <c>StructureKind</c> byte placed by placeable kits.</summary>
     public byte PlaceableStructureType { get; set; }
 
+    /// <summary>Gets or sets the season value of the firework this item sets off (ADR-109 D5); 0 is none.</summary>
+    public byte Firework { get; set; }
+
     /// <summary>Gets the baseline melee combat damage.</summary>
     public float BaseDamage { get; set; } = 12f;
 
@@ -89,6 +92,9 @@ public sealed record ItemCatalogEntry : IDataDefinition<uint>
 
     /// <summary>Gets the speed, as a multiple of walking, of the boat this item is (ADR-094); <c>0</c> = not a boat.</summary>
     public float BoatSpeed { get; set; }
+
+    /// <summary>Gets the speed, as a multiple of walking, of the mount this item is (ADR-105); <c>0</c> = not a mount.</summary>
+    public float MountSpeed { get; set; }
 
     /// <summary>Gets the projectile speed (<c>0</c> = melee).</summary>
     public float ProjectileSpeed { get; set; }

@@ -1,6 +1,10 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Threading.Tasks;
+using Carbon.Abstractions.Persistence;
+using Carbon.Progression.Quests;
+using Carbon.Progression.Achievements;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
@@ -187,6 +191,32 @@ public sealed class WorldBossWorldTests(ITestOutputHelper output)
         f.LastStatus(2UL).DamagePermille.Should().BeInRange(1, 10);
         f.LastStatus(3UL).Qualified.Should().BeTrue();
         f.LastStatus(4UL).Qualified.Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task Defeat_IsAKillForQuestsAndAchievements_ForTheQualifiedOnly()
+    {
+        WorldBossFixture f = new(players: 2);
+        AchievementProbe probe = new();
+        f.World.Achievements = probe.Ledger;
+        int boss = 0;
+        while (QuestCatalog.Embedded[boss].Id != "first_boss")
+        {
+            boss++;
+        }
+
+        f.Raise();
+        f.Player(1UL).Quest = new CharacterQuest(boss, true, 0L, false);
+        f.Player(2UL).Quest = new CharacterQuest(boss, true, 0L, false);
+        float max = f.BossMaxHealth;
+        f.World.LandBlowOnWorldBoss(2UL, 1f);
+        f.World.LandBlowOnWorldBoss(1UL, max);
+        f.Step();
+
+        f.Player(1UL).Quest.Progress.Should().Be(1L);
+        f.Player(2UL).Quest.Progress.Should().Be(0L, "one blow does not qualify");
+        (await probe.CountAsync(f.Player(1UL).SourceCharacter.Id, AchievementCounter.MonsterKills)).Should().Be(1U);
+        (await probe.CountAsync(f.Player(2UL).SourceCharacter.Id, AchievementCounter.MonsterKills)).Should().Be(0U);
     }
 
     [Fact]

@@ -32,10 +32,11 @@ internal readonly struct CodexModalLayout
         float tabY = oy + hdrH + MathF.Round(6f * scale);
         float tabAreaW = this.Window.Width - (pad * 2f);
         float tabGap = MathF.Round(8f * scale);
-        float singleTabW = MathF.Floor((tabAreaW - (tabGap * 2f)) / 3f);
+        float singleTabW = MathF.Floor((tabAreaW - (tabGap * 3f)) / 4f);
         this.TabBestiary = new RectangleF(ox + pad, tabY, singleTabW, tabH);
         this.TabBiomes = new RectangleF(this.TabBestiary.Right + tabGap, tabY, singleTabW, tabH);
         this.TabCompendium = new RectangleF(this.TabBiomes.Right + tabGap, tabY, singleTabW, tabH);
+        this.TabAchievements = new RectangleF(this.TabCompendium.Right + tabGap, tabY, singleTabW, tabH);
 
         float bodyY = tabY + tabH + MathF.Round(12f * scale);
         float bodyH = this.Window.Bottom - pad - bodyY;
@@ -51,6 +52,7 @@ internal readonly struct CodexModalLayout
     public RectangleF TabBestiary { get; }
     public RectangleF TabBiomes { get; }
     public RectangleF TabCompendium { get; }
+    public RectangleF TabAchievements { get; }
     public RectangleF LeftPane { get; }
     public RectangleF RightPane { get; }
 
@@ -78,6 +80,7 @@ internal readonly struct CodexModalLayout
             CodexModalTab.Bestiary => this.TabBestiary,
             CodexModalTab.Biomes => this.TabBiomes,
             CodexModalTab.Compendium => this.TabCompendium,
+            CodexModalTab.Achievements => this.TabAchievements,
             _ => this.TabBestiary,
         };
 
@@ -111,6 +114,45 @@ internal readonly struct CodexModalLayout
         int col = index % BiomeColumns;
         int row = index / BiomeColumns;
         return new RectangleF(this.LeftPane.X + pad + (col * (cellW + gap)), startY + (row * (cellH + gap)), cellW, cellH);
+    }
+
+    /// <summary>Gets the row of achievement group <paramref name="index"/>.</summary>
+    public RectangleF GetAchievementGroupRect(int index)
+    {
+        float s = this.Scale;
+        float pad = MathF.Round(8f * s);
+        float rowH = MathF.Round(48f * s);
+        float gap = MathF.Round(6f * s);
+        return new RectangleF(this.LeftPane.X + pad, this.LeftPane.Y + pad + (index * (rowH + gap)), this.LeftPane.Width - (pad * 2f), rowH);
+    }
+
+    /// <summary>Gets the button that shows the realm title again.</summary>
+    public RectangleF GetNoTitleRect()
+    {
+        float s = this.Scale;
+        float pad = MathF.Round(8f * s);
+        float h = MathF.Round(32f * s);
+        return new RectangleF(this.LeftPane.X + pad, this.LeftPane.Bottom - pad - h, this.LeftPane.Width - (pad * 2f), h);
+    }
+
+    /// <summary>Gets the row of the achievement at <paramref name="index"/> of the selected group.</summary>
+    public RectangleF GetAchievementRowRect(int index)
+    {
+        float s = this.Scale;
+        float pad = MathF.Round(8f * s);
+        float rowH = MathF.Round(48f * s);
+        float gap = MathF.Round(3f * s);
+        return new RectangleF(this.RightPane.X + pad, this.RightPane.Y + pad + (index * (rowH + gap)), this.RightPane.Width - (pad * 2f), rowH);
+    }
+
+    /// <summary>Gets the button of an achievement row that shows its title.</summary>
+    public RectangleF GetUseTitleRect(int index)
+    {
+        RectangleF row = this.GetAchievementRowRect(index);
+        float s = this.Scale;
+        float w = MathF.Round(150f * s);
+        float h = MathF.Round(30f * s);
+        return new RectangleF(row.Right - w - MathF.Round(8f * s), row.Y + MathF.Floor((row.Height - h) * 0.5f), w, h);
     }
 
     public RectangleF GetCompendiumCellRect(int visibleIndex)

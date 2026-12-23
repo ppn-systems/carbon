@@ -114,6 +114,16 @@ Rewards add up to the milestone, each paid once a week. Items count at vendor se
 | 40 | 213 | 143 | 356 | 1.00 |
 | 100 | 483 | 314 | 797 | 1.00 |
 
+## Seasonal events: hours of hunting for a whole shop (ADR-109 D3)
+
+| Event | Tokens | Kills per hour | Hours |
+| --- | ---: | ---: | ---: |
+| Tet | 56 | 70 | 10.0 |
+| HungKings | 56 | 70 | 10.0 |
+| MidAutumn | 56 | 70 | 10.0 |
+| Halloween | 56 | 70 | 10.0 |
+| Christmas | 56 | 70 | 10.0 |
+
 ## Gear tiers: sequential completion (no player level lock, ADR-080)
 
 | Tier | Ref stages | First piece stage | Kit complete stage | Hours at completion | Skipped slots | Weapon +10 stage | Weapon fully enchanted stage |

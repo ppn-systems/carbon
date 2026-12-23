@@ -3,6 +3,8 @@
 using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
+using Carbon.Abstractions.Achievements;
+using Carbon.Progression.Achievements;
 using Carbon.Abstractions.Chat;
 using Carbon.Abstractions.Social;
 using Carbon.Abstractions.World;
@@ -84,6 +86,13 @@ public sealed partial class SocialService : ISocialService, IGuildChannel, IPlay
 
         _applications = new GuildApplicationCommands(_state, rules, sink, _guilds, _directory, _time);
         _guilds.AttachApplications(_applications);
+    }
+
+    /// <summary>Gets or sets where friends and guild membership are counted (ADR-108).</summary>
+    public IAchievementRecorder? Achievements
+    {
+        get => _state.Achievements;
+        set => _state.Achievements = value;
     }
 
     /// <summary>Gets the number of guilds.</summary>
@@ -384,6 +393,9 @@ public sealed partial class SocialService : ISocialService, IGuildChannel, IPlay
             }
         }
 
+        // ADR-108 D2: friends and a guild from before count, without a notice.
+        _state.Achievements?.Seed(member.CharacterId, AchievementCounter.Friends, (uint)friends.Count);
+        _state.Achievements?.Seed(member.CharacterId, AchievementCounter.GuildJoined, ownTag.Length > 0 ? 1U : 0U);
         _sink.SendFriendList(member.ConnectionId, friendListView);
         if (friendsOnline.Count > 0)
         {

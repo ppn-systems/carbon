@@ -33,6 +33,7 @@ using FluentAssertions;
 using Nalix.Abstractions.Primitives;
 using Xunit;
 using Xunit.Abstractions;
+using Carbon.Progression.Achievements;
 
 namespace Carbon.Host.Tests;
 
@@ -56,6 +57,22 @@ public sealed class DuelWorldTests(ITestOutputHelper output)
         Shutdown,
     }
 
+    [Fact]
+    public async Task ADuelist_WithAMount_IsOnFootUntilTheDuelEnds()
+    {
+        using Fixture f = await Fixture.CreateAsync().ConfigureAwait(true);
+        await f.EnterPairAsync(0, (1, new ItemSlot(440U, 1, Durability: 300f))).ConfigureAwait(true);
+        bool Unsaddled() => f.World.StatusRules.HasActiveKey(f.Player(ConnA).Entity, MountRules.UnsaddledEffectKey);
+        await f.StartFightAsync().ConfigureAwait(true);
+
+        Unsaddled().Should().BeTrue();
+
+        _ = await f.CommandAsync(ConnA, DuelAction.Forfeit, ConnB).ConfigureAwait(true);
+        f.Step(2);
+
+        Unsaddled().Should().BeFalse("the duel's end restores the effects held before it");
+    }
+
     [Theory]
     [InlineData(Ending.LethalHit)]
     [InlineData(Ending.Forfeit)]
@@ -68,6 +85,8 @@ public sealed class DuelWorldTests(ITestOutputHelper output)
     public async Task EveryEnding_RestoresBothFighters_AndGivesTheResult(Ending ending)
     {
         using Fixture f = await Fixture.CreateAsync().ConfigureAwait(true);
+        AchievementProbe achievements = new();
+        f.World.Achievements = achievements.Ledger;
         await f.EnterPairAsync().ConfigureAwait(true);
         f.Wound(ConnA, 0.7f);
         f.Wound(ConnB, 0.6f);
@@ -162,6 +181,11 @@ public sealed class DuelWorldTests(ITestOutputHelper output)
         }
 
         f.Sink.PlayerDeaths.Should().BeEmpty();
+        if (ending == Ending.LethalHit)
+        {
+            (await achievements.CountAsync(f.CharacterId(ConnA), AchievementCounter.DuelsWon).ConfigureAwait(true)).Should().Be(1U);
+            (await achievements.CountAsync(f.CharacterId(ConnB), AchievementCounter.DuelsWon).ConfigureAwait(true)).Should().Be(0U);
+        }
     }
 
     [Fact]

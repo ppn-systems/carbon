@@ -31,6 +31,7 @@ Add friend, Invite to guild).
 | `/gleave` | Leave your guild. The leader hands over the lead first, or disbands. |
 | `/war TAG` | Leader or officer: challenge that guild to a [guild war](guild-war.md). |
 | `/g text` | Guild chat: your guild members online. |
+| `/invite name`, `/p text` | Invite to a [party](party.md), talk to it. |
 
 ## Rules
 

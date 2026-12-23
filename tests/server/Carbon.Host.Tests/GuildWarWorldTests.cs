@@ -22,6 +22,7 @@ using Xunit;
 using Xunit.Abstractions;
 
 using F = Carbon.Host.Tests.GuildWarFixture;
+using Carbon.Progression.Achievements;
 
 namespace Carbon.Host.Tests;
 
@@ -265,6 +266,8 @@ public sealed class GuildWarWorldTests(ITestOutputHelper output)
     public async Task Flags_AndDowns_Score_AndSixHundredEndsTheWar()
     {
         using F f = await F.CreateAsync().ConfigureAwait(true);
+        AchievementProbe achievements = new();
+        f.Field.Achievements = achievements.Ledger;
         ulong[] a = await f.GuildAsync("AAA", 3).ConfigureAwait(true);
         ulong[] b = await f.GuildAsync("BBB", 3).ConfigureAwait(true);
         await f.StartWarAsync(a, b).ConfigureAwait(true);
@@ -300,6 +303,8 @@ public sealed class GuildWarWorldTests(ITestOutputHelper output)
         f.Last(a[0]).OwnScore.Should().BeGreaterThanOrEqualTo(GuildWarRules.TargetScore);
         f.Last(a[0]).Renown.Should().Be(GuildWarRules.WinRenown);
         f.Last(b[0]).Renown.Should().Be(GuildWarRules.LossRenown);
+        (await achievements.CountAsync(f.CharacterId(a[0]), AchievementCounter.WarWins).ConfigureAwait(true)).Should().Be(1U);
+        (await achievements.CountAsync(f.CharacterId(b[0]), AchievementCounter.WarWins).ConfigureAwait(true)).Should().Be(0U);
     }
 
     [Fact]

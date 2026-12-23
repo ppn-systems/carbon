@@ -89,4 +89,7 @@ public static class MapOpCode
 
     /// <summary>Server replicates the scheduled world boss and the receiver's contribution to it (ADR-102).</summary>
     public const ushort WorldBossStatus = 0x1137;
+
+    /// <summary>Server pushes the running seasonal event (ADR-109).</summary>
+    public const ushort SeasonStatus = 0x1139;
 }

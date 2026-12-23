@@ -2,6 +2,7 @@
 
 using System;
 using System.Threading.Tasks;
+using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.World.Snapshots;
 using Carbon.Contracts.Maps.S2C;
 using Carbon.Contracts.Common;
@@ -69,6 +70,15 @@ internal sealed partial class WorldOutboundSink
     }
 
     /// <inheritdoc/>
+    public void SendQuestStatus(ulong connectionId, CharacterQuest quest)
+    {
+        if (this.TryResolveConnection(connectionId, out IConnection? conn) && conn is not null)
+        {
+            _ = DispatchQuestStatusAsync(conn, quest, _logger);
+        }
+    }
+
+    /// <inheritdoc/>
     public void SendTreasureStatus(ulong connectionId, TreasureEvent treasureEvent, byte tier, int centreX, int centreY, ushort radiusTiles)
     {
         if (this.TryResolveConnection(connectionId, out IConnection? conn) && conn is not null)
@@ -116,6 +126,15 @@ internal sealed partial class WorldOutboundSink
         if (this.TryResolveConnection(connectionId, out IConnection? conn) && conn is not null)
         {
             _ = DispatchLightningWarningAsync(conn, x, y, strikeTick, _logger);
+        }
+    }
+
+    /// <inheritdoc/>
+    public void SendSeasonStatus(ulong connectionId, SeasonKind season, long endsAtUnixSeconds)
+    {
+        if (this.TryResolveConnection(connectionId, out IConnection? conn) && conn is not null)
+        {
+            _ = DispatchSeasonStatusAsync(conn, season, endsAtUnixSeconds, _logger);
         }
     }
 
@@ -300,6 +319,25 @@ internal sealed partial class WorldOutboundSink
         }
     }
 
+    private static async Task DispatchQuestStatusAsync(IConnection connection, CharacterQuest quest, ILogger logger)
+    {
+        try
+        {
+            using PacketScope<QuestStatus> lease = PacketFactory<QuestStatus>.Acquire();
+            QuestStatus pkt = lease.Value;
+            pkt.Completed = (ushort)Math.Clamp(quest.Completed, 0, ushort.MaxValue);
+            pkt.Accepted = quest.Accepted;
+            pkt.Progress = (uint)Math.Clamp(quest.Progress, 0L, uint.MaxValue);
+            pkt.Tracked = !quest.Hidden;
+
+            await SendStreamAsync(connection, pkt).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            LogSendFailure(logger, nameof(QuestStatus), ex);
+        }
+    }
+
     private static async Task DispatchFishingStatusAsync(IConnection connection, FishingPhase phase, int tileX, int tileY, uint itemId, ILogger logger)
     {
         try
@@ -355,6 +393,23 @@ internal sealed partial class WorldOutboundSink
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
             LogSendFailure(logger, nameof(LightningWarning), ex);
+        }
+    }
+
+    private static async Task DispatchSeasonStatusAsync(IConnection connection, SeasonKind season, long endsAtUnixSeconds, ILogger logger)
+    {
+        try
+        {
+            using PacketScope<SeasonStatus> lease = PacketFactory<SeasonStatus>.Acquire();
+            SeasonStatus pkt = lease.Value;
+            pkt.Season = season;
+            pkt.EndsAtUnixSeconds = endsAtUnixSeconds;
+
+            await SendStreamAsync(connection, pkt).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            LogSendFailure(logger, nameof(SeasonStatus), ex);
         }
     }
 

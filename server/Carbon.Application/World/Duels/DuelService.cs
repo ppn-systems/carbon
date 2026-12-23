@@ -37,6 +37,9 @@ internal sealed class DuelService : IWorldDuelService
     /// <summary>Radius of the ring in tiles.</summary>
     public const float RingTiles = 12f;
 
+    /// <summary>Gets or sets who hears a duel's winner (ADR-108).</summary>
+    public Action<PlayerState>? Won { get; set; }
+
     /// <summary>Seconds an invitation waits.</summary>
     public const int InviteSeconds = 20;
 
@@ -303,6 +306,11 @@ internal sealed class DuelService : IWorldDuelService
         {
             DuelResult mine = winner < 0 ? result : winner == side ? DuelResult.Victory : DuelResult.Defeat;
             this.Send(duel, side, mine);
+            if (mine == DuelResult.Victory && duel.Fighters[side] is { } victor)
+            {
+                this.Won?.Invoke(victor.State);
+            }
+
             _ = _byConnection.Remove(duel.ConnectionOf(side));
         }
 
@@ -423,6 +431,8 @@ internal sealed class DuelService : IWorldDuelService
         {
             _statusEffects.Attach(state.Entity).Restore(fighter.Effects);
         }
+
+        _simulation.MarkDirty(state.Entity, EntityDirtyMask.Custom);
 
         state.IsStatsDirty = true;
         state.IsPersistenceDirty = true;

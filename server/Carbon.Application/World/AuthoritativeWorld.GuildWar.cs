@@ -31,7 +31,10 @@ public sealed partial class AuthoritativeWorld
     internal async Task AttachGuildWarAsync(IGuildWarRoster roster, IGuildWarStore? store, Action<GuildWarMove> onMove)
     {
         GuildWarService war = new(
-            _players, _simulation, _statusEffects, this.TileSize, this.TickRate, () => _currentTick, _outbound, roster, store, _time, _logger);
+            _players, _simulation, _statusEffects, this.TileSize, this.TickRate, () => _currentTick, _outbound, roster, store, _time, _logger)
+        {
+            Won = state => this.OnAchievementDeedLocked(state, AchievementDeed.GuildWarWon),
+        };
         if (store is not null)
         {
             long now = _time.GetUtcNow().ToUnixTimeMilliseconds();

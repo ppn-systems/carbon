@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Abstractions.Achievements;
 using Carbon.Abstractions.Auction;
 using Carbon.Abstractions.Mail;
 using Carbon.Abstractions.Chat;
@@ -46,7 +47,8 @@ internal static class HostStartupBindings
         ICommandDispatcher? commandDispatcher,
         IOnlinePlayerRoster? commandRoster,
         IAuctionService? auction,
-        IMailService? mail)
+        IPartyService? party = null,
+        IMailService? mail = null)
     {
         builder = builder
             .MapHandlers(() => new IdentityHandlers(authService, world, transportRegistry, configStore, singleplayerLoopbackOnly: options.Singleplayer, roleTracker: roleTracker, commandDispatcher: commandDispatcher, visibility: world))
@@ -71,6 +73,20 @@ internal static class HostStartupBindings
         if (social is not null)
         {
             builder = builder.MapHandlers(() => new SocialHandlers(social, transportRegistry, world as IWorldGuildWarService));
+            if (world is IAchievementService achievements)
+            {
+                builder = builder.MapHandlers(() => new AchievementHandlers(achievements, transportRegistry));
+            }
+        }
+
+        if (mail is not null)
+        {
+            builder = builder.MapHandlers(() => new MailHandlers(mail, transportRegistry));
+        }
+
+        if (party is not null)
+        {
+            builder = builder.MapHandlers(() => new PartyHandlers(party, transportRegistry));
         }
 
         if (mail is not null)

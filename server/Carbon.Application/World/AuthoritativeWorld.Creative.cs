@@ -240,6 +240,7 @@ public sealed partial class AuthoritativeWorld
         this.RecomputeDerivedStatsLocked(state);
         state.IsStatsDirty = true;
 
+        this.Achievements?.SetCreative(state.SourceCharacter.Id, creative);
         if (wasCreative != creative && state.Codex.IsHydrated)
         {
             _codex.QueueStatusSyncLocked(state);

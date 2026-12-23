@@ -29,6 +29,7 @@ Tables in `loot.json` (keyed by `lootTableId`, themed + `generic` tags only) rol
    multiplier  = ×3 elite | ×12 boss, ×(100 + 10×distanceTier)%, ×20% if trivial
    gold        = mean × multiplier × uniform(75%..125%)      (70% chance normal; 100% elite/boss)
    ```
+   In a [party](party.md), monster gold is split at pickup among the members near the pile.
 4. **Diamonds**:
    ```
    ppm(level) = diamondBasePpm × (100 + 10 × level) / 100
@@ -62,6 +63,10 @@ Instant server-side craft on the world tick (`InventoryService.Craft` → `Craft
 | — | gold ore (47) | gold ingot (55) | 2 | 79 | 16 | 16 |
 | fuel | wood log (2) | charcoal (5) | 1 | 3 | 0 | 1 |
 
+The quest chain is a one-time faucet, about three hours of hunting over all 25 quests (`quests.json`, `CurrencyReason.Quest`, [quests.md](quests.md)).
+
+Seasonal event tokens are a separate, non-gold currency: they drop from same-stage kills during an event and buy only festival goods, none of which an NPC buys ([seasons.md](seasons.md)).
+
 ## 5. Gold Sinks
 
 | Sink | Formula / Rule (`economy.json`, `repair.json`) |
@@ -78,6 +83,8 @@ Instant server-side craft on the world tick (`InventoryService.Craft` → `Craft
 | **Auction house** | Listing fee `auction.feePercent` (2%, at least `minFee`), never refunded, and `taxPercent` (5%) of every sale, both destroyed. Gold paid by a buyer otherwise moves to the seller through the claim box ([auction house](auction-house.md), [ADR-086](adr/ADR-086-auction-house.md)). |
 | **Mail postage** | `mail.postage` (20) + `postagePerItem` (30) a stack + `goldPercent` (2%) of the attached gold, destroyed and ledgered as `CurrencyReason.MailPostage`; the attached gold moves to the recipient ([mail](mail.md), [ADR-110](adr/ADR-110-mail.md)). |
 | **Death drop** | `clamp(10% carried gold, 2×level, 30×level)` in 1–5 piles (`120s` owner lock, `300s` despawn); Diamonds never drop ([ADR-031](adr/ADR-031-player-death-state-respawn-and-gold-drop.md)). |
+
+**Mounts** ([mounts.md](mounts.md)): the horse is a 5,000 gold sink at the General Trader (sells back for 1,250); the wolf and stag recipes consume wolf pelts, steel and silverthorn ingots, leather, rope, heartwood and rootwarden hearts.
 
 ## 6. Gear Tiers, Stat Curve & Grind Targets
 

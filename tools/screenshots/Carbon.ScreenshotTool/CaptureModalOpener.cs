@@ -5,15 +5,19 @@ using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Hud;
 using Carbon.Desktop.Hud.Character;
 using Carbon.Desktop.Hud.Settings;
+using Carbon.Contracts.Entities;
 
 namespace Carbon.ScreenshotTool;
 
 /// <summary>
 /// Opens the HUD window named by <c>CARBON_CAPTURE_MODAL</c> before a headless capture (ADR-023 D8):
-/// <c>settings</c>, <c>controls</c>, <c>inventory</c>, <c>character</c>, <c>skills</c>, <c>crafting</c>, <c>map</c> (the World Map) or <c>build</c> (the Architect build palette).
+/// <c>settings</c>, <c>controls</c>, <c>inventory</c>, <c>character</c>, <c>skills</c>, <c>crafting</c>, <c>map</c> (the World Map), <c>build</c> (the Architect build palette), <c>quests</c> (the quest book) or
+/// <c>elder</c> (the quest book opened by talking to the Elder).
 /// </summary>
 internal static class CaptureModalOpener
 {
+    private const ushort ElderArchetypeId = 215;
+
     /// <summary>Opens <paramref name="modal"/> on <paramref name="hud"/>; unknown names open the Settings window.</summary>
     /// <param name="hud">The HUD renderer.</param>
     /// <param name="world">The world read model (player-window tabs check class skills).</param>
@@ -25,6 +29,18 @@ internal static class CaptureModalOpener
         if (string.Equals(modal, "map", StringComparison.Ordinal))
         {
             hud.Input.OpenWorldMapModal(world);
+            return;
+        }
+
+        if (string.Equals(modal, "quests", StringComparison.Ordinal))
+        {
+            hud.State.OpenQuests(0UL);
+            return;
+        }
+
+        if (string.Equals(modal, "elder", StringComparison.Ordinal))
+        {
+            hud.State.OpenQuests(FindElder(world));
             return;
         }
 
@@ -54,5 +70,19 @@ internal static class CaptureModalOpener
             string.Equals(modal, "controls", StringComparison.Ordinal) ? SettingsPage.Controls
             : string.Equals(modal, "audio", StringComparison.Ordinal) ? SettingsPage.Audio
             : SettingsPage.Menu);
+    }
+
+    private static ulong FindElder(IWorldReadModel world)
+    {
+        foreach (RemoteEntityView entity in world.RemoteEntities)
+        {
+            if (entity.Kind == EntityKind.Npc && entity.ArchetypeId == ElderArchetypeId)
+            {
+                return entity.NetworkId;
+            }
+        }
+
+        Console.WriteLine("[Subject] MISSING elder");
+        return 0UL;
     }
 }

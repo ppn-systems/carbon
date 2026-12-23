@@ -20,15 +20,19 @@ using Carbon.Desktop.Hud.Chat;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Desktop.Abstractions.Hud;
+using Carbon.Desktop.Abstractions.World.Achievements;
+using Carbon.Desktop.Hud.Codex;
+using Carbon.Progression.Achievements;
 
 namespace Carbon.ScreenshotTool;
 
 /// <summary>
 /// Client-only screenshot aids driven by <see cref="DesktopOptions"/> (<c>CARBON_CAPTURE_MOUSE</c>,
-/// <c>CARBON_OPEN_PANEL</c>, <c>CARBON_UI_PREVIEW</c>). Purely visual: nothing here sends a request to the server.
+/// <c>CARBON_OPEN_PANEL</c>, <c>CARBON_UI_PREVIEW</c>). Visual only, except <c>title:</c> (ADR-108), which chooses an earned title.
 /// </summary>
 internal sealed class ScreenshotAids(DesktopOptions options)
 {
+    private bool _titleSent;
     private bool _openedPanel;
     private long _nextBreakToastMs;
     private bool _chatPreviewed;
@@ -221,6 +225,29 @@ internal sealed class ScreenshotAids(DesktopOptions options)
         }
     }
 
+    // ADR-108 review: the codex tab and the banner of the real session; "title:<id>" shows an earned title to others.
+    private void ApplyAchievementPreview(HudOverlayRenderer hud, IWorldSession session, string preview)
+    {
+        if (preview == "achievement-banner")
+        {
+            hud.PreviewAchievement("kill_100");
+        }
+        else if (preview == "achievements")
+        {
+            if (!hud.State.ShowCodexModal)
+            {
+                hud.Input.OpenCodexModal();
+                hud.State.Codex.ActiveTab = CodexModalTab.Achievements;
+                hud.State.Codex.SelectedAchievementGroup = AchievementGroup.Challenge;
+            }
+        }
+        else if (!_titleSent && session is IAchievementSession achievements && session.Achievements.Earned.Count > 0)
+        {
+            _titleSent = true;
+            achievements.SelectTitle(preview["title:".Length..]);
+        }
+    }
+
     private Vector2? ApplyUiPreview(HudOverlayRenderer? hud, IWorldSession session, int viewportWidth, int viewportHeight)
     {
         ArgumentNullException.ThrowIfNull(session);
@@ -238,6 +265,13 @@ internal sealed class ScreenshotAids(DesktopOptions options)
         if (hud is not null && options.UiPreview is "chat" or "chat-idle")
         {
             this.ApplyChatPreview(hud.State.Chat, typing: options.UiPreview == "chat");
+            return null;
+        }
+
+        if (hud is not null && options.UiPreview is { } achievementPreview &&
+            (achievementPreview is "achievements" or "achievement-banner" || achievementPreview.StartsWith("title:", StringComparison.Ordinal)))
+        {
+            this.ApplyAchievementPreview(hud, session, achievementPreview);
             return null;
         }
 

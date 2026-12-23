@@ -2128,6 +2128,11 @@ public sealed class AuthoritativeWorldMultiplayerTests
         public void SendSystemNotice(ReadOnlySpan<ulong> recipientConnectionIds, SystemNoticeKind kind, string[] args, uint noticeId, ulong serverTick) =>
             this.SystemNotices.Add((recipientConnectionIds.ToArray(), kind, args));
 
+        public List<(ulong Connection, SeasonKind Season, long EndsAt)> SeasonStatuses { get; } = [];
+
+        public void SendSeasonStatus(ulong connectionId, SeasonKind season, long endsAtUnixSeconds) =>
+            this.SeasonStatuses.Add((connectionId, season, endsAtUnixSeconds));
+
         public void SendChatSettings(ulong connectionId, ushort worldFeeDiamonds)
         {
         }
@@ -2254,6 +2259,10 @@ public sealed class AuthoritativeWorldMultiplayerTests
 
         public void SendLightningWarning(ulong connectionId, float x, float y, ulong strikeTick) =>
             this.LightningWarnings.Add((connectionId, x, y, strikeTick));
+
+        public List<(ulong ConnectionId, CharacterQuest Quest)> QuestStatuses { get; } = [];
+
+        public void SendQuestStatus(ulong connectionId, CharacterQuest quest) => this.QuestStatuses.Add((connectionId, quest));
 
         public void SendFishingStatus(ulong connectionId, FishingPhase phase, int tileX, int tileY, uint itemId) =>
             this.FishingStatuses.Add((connectionId, phase, tileX, tileY, itemId));

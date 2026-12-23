@@ -272,6 +272,7 @@ public sealed partial class AuthoritativeWorld
             this.WearBoatLocked(state, _chunkWorld.WaterRules.BoatWearPerHit);
         }
 
+        this.UnsaddleOnHitLocked(state);
         this.WakeLocked(state);
         this.InterruptMealOnDamageLocked(state);
         this.QueueCombatHitLocked(at, 0UL, state.Session.PlayerNetworkId, hp.Current - left, left, false, false);

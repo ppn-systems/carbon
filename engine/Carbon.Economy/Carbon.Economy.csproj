@@ -11,4 +11,8 @@
         <ProjectReference Include="..\Carbon.Progression\Carbon.Progression.csproj" />
         <ProjectReference Include="..\Carbon.Configuration\Carbon.Configuration.csproj" />
     </ItemGroup>
+
+    <ItemGroup>
+        <EmbeddedResource Include="..\..\resources\config\festival.json" LogicalName="Carbon.Economy.Seasons.festival.json" Link="Seasons\festival.json" />
+    </ItemGroup>
 </Project>

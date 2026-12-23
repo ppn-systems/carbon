@@ -103,6 +103,12 @@ public sealed class SocialPacketTests
 
         foreach (Type packetType in typeof(SocialOpCode).Assembly.GetTypes())
         {
+            // ADR-101 D7: party members are shown on each other's map, and only to each other.
+            if (packetType == typeof(PartyVitals))
+            {
+                continue;
+            }
+
             foreach (PropertyInfo prop in packetType.GetProperties())
             {
                 Assert.DoesNotContain(prop.Name, s_forbiddenLocationProperties, StringComparer.OrdinalIgnoreCase);

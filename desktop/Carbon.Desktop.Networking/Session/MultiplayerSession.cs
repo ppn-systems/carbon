@@ -28,6 +28,7 @@ using Carbon.Desktop.Abstractions.World.Codex;
 using Carbon.Desktop.Abstractions.World.Combat;
 using Carbon.Desktop.Abstractions.World.Duels;
 using Carbon.Desktop.Abstractions.World.GuildWars;
+using Carbon.Desktop.Abstractions.World.Parties;
 using Carbon.Desktop.Abstractions.World.PlayerTrade;
 using Carbon.Desktop.Abstractions.World.Repair;
 using Carbon.Desktop.Abstractions.World.Smelting;
@@ -37,11 +38,15 @@ using Carbon.Desktop.Networking.Auction;
 using Carbon.Desktop.Networking.Mail;
 using Carbon.Desktop.Networking.Bounties;
 using Carbon.Desktop.Networking.Chat;
+using Carbon.Desktop.Abstractions.World.Achievements;
+using Carbon.Desktop.Networking.Achievements;
+using Carbon.Progression.Achievements;
 using Carbon.Desktop.Networking.Codex;
 using Carbon.Desktop.Networking.Commerce;
 using Carbon.Desktop.Networking.Crafting;
 using Carbon.Desktop.Networking.Duels;
 using Carbon.Desktop.Networking.GuildWars;
+using Carbon.Desktop.Networking.Parties;
 using Carbon.Desktop.Networking.Player;
 using Carbon.Desktop.Networking.PlayerTrade;
 using Carbon.Desktop.Networking.Replication;
@@ -74,7 +79,8 @@ namespace Carbon.Desktop.Networking.Session;
 /// low-latency movement/combat state over Authenticated UDP (<see cref="DatagramSession"/>),
 /// with automatic TCP fallback, background UDP auto-reconnect, prediction reconciliation, and snapshot interpolation.
 /// </summary>
-public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
+public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink,
+    IAchievementSession
 {
     private const double InterpolationDelaySeconds = 0.065;
     private const float IdleKeepAliveSeconds = 2.5f;
@@ -117,9 +123,12 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
     private readonly DuelSession _duels;
     private readonly GuildWarSession _guildWars;
     private readonly Bosses.WorldBossSession _worldBoss;
+    private readonly PartySession _party;
 
     private readonly ChatSession _chat;
     private readonly SocialSession _social;
+    private readonly AchievementSession _achievements;
+    private readonly SyncedAchievementCatalog _achievementCatalog = new();
     private readonly GameplayCommandSender _commands;
     private readonly ForgeSession _forge;
     private readonly LuckyWheelSession _luckyWheel;
@@ -234,10 +243,31 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
     public IGuildWarSession GuildWars => _guildWars;
 
     /// <inheritdoc/>
+    public IPartySession Parties => _party;
+
+    /// <inheritdoc/>
     public IChatSession Chat => _chat;
 
     /// <inheritdoc/>
     public ISocialSession Social => _social;
+
+    /// <inheritdoc/>
+    public AchievementView Achievements => _achievements.View;
+
+    /// <inheritdoc/>
+    public AchievementCatalog AchievementCatalog => _achievementCatalog.Current;
+
+    /// <inheritdoc/>
+    public string GetPlayerTitle(string playerName) => _achievements.GetTitle(playerName);
+
+    /// <inheritdoc/>
+    public void RefreshAchievements() => _achievements.RefreshAchievements();
+
+    /// <inheritdoc/>
+    public void SelectTitle(string titleId) => _achievements.SelectTitle(titleId);
+
+    /// <inheritdoc/>
+    public bool TryTakeEarnedAchievement(out string achievementId) => _achievements.TryTakeEarnedAchievement(out achievementId);
 
     /// <inheritdoc/>
     public string GetGuildTag(string playerName) => _social.GetGuildTag(playerName);
@@ -272,13 +302,15 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
         _duels = new DuelSession(() => this.IsReady ? _connection.Tcp : null);
         _guildWars = new GuildWarSession(() => this.IsReady ? _connection.Tcp : null);
         _worldBoss = new Bosses.WorldBossSession(this.ResolveMonsterNameKey);
+        _party = new PartySession(() => this.IsReady ? _connection.Tcp : null);
         _furnace = new FurnaceSession(() => this.IsReady ? _connection.Tcp : null);
         _auction = new AuctionSession(() => this.IsReady ? _connection.Tcp : null);
         _mail = new MailSession(() => this.IsReady ? _connection.Tcp : null);
         _chest = new ChestSession(() => this.IsReady ? _connection.Tcp : null);
         _bounties = new BountySession(() => this.IsReady ? _connection.Tcp : null);
         _chat = new ChatSession(() => this.IsReady ? _connection.Tcp : null);
-        _social = new SocialSession(() => this.IsReady ? _connection.Tcp : null);
+        _achievements = new AchievementSession(() => this.IsReady ? _connection.Tcp : null);
+        _social = new SocialSession(() => this.IsReady ? _connection.Tcp : null, _achievements.GetTitle);
         _commands = new GameplayCommandSender(this);
         _forge = new ForgeSession(() => _connection.Tcp, _world.Gate, this.OnForgeResultLocked, this.OnEnchantResultLocked);
         _luckyWheel = new LuckyWheelSession(() => _connection.Tcp, _world.Gate);
@@ -1108,7 +1140,10 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
             bool isMoving = !movementLocked && moveDir.LengthSquared() > 0.001f;
             float hullSpeed = this.LocalHullSpeed();
             bool aboard = this.IsLocalAboard();
-            bool canSprint = this.PredictStaminaTick(fdt, sprint && isMoving && !aboard, isMoving);
+            float mountSpeed = this.LocalMountSpeed();
+            bool unsaddled = this.IsLocalUnsaddled();
+            bool riding = mountSpeed > 0f && !unsaddled;
+            bool canSprint = this.PredictStaminaTick(fdt, sprint && isMoving && !aboard && !riding, isMoving);
             this.ComputePredictedMovementAndMana(out float moveSpeedMultiplier, out float manaRegenPerSecond);
             bool isCreativeFlying = ((_local.Traits & CharacterTraits.CreativeMode) != 0) &&
                                     ((_local.Traits & CharacterTraits.CreativeFlying) != 0);
@@ -1120,6 +1155,8 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
                 : baseMoveSpeed
                     * moveSpeedMultiplier
                     * statusMoveScale;
+            float rideSpeed = movementLocked ? 0f : MovementSystem.BaseWalkSpeed * moveSpeedMultiplier * statusMoveScale * mountSpeed;
+            float commandSpeed = riding ? rideSpeed : speed;
 
             _local.RegenerateMana(fdt, manaRegenPerSecond);
 
@@ -1143,7 +1180,7 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
 
                 if (isMoving || jumpThisTick)
                 {
-                    _world.Simulation.EnqueueCommand(SimulationCommand.MoveInput(_localPlayer, moveDir, speed, _clientTick, jumpThisTick, hullSpeed));
+                    _world.Simulation.EnqueueCommand(SimulationCommand.MoveInput(_localPlayer, moveDir, commandSpeed, _clientTick, jumpThisTick, hullSpeed));
                 }
 
                 int ticks = _world.Simulation.Update(dt);
@@ -1167,7 +1204,9 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
                             HasPreJumpSnapshot: t == 0,
                             PreJumpState: preJump,
                             PreColliderMask: preMask,
-                            HullSpeed: hullSpeed));
+                            HullSpeed: hullSpeed,
+                            RideSpeed: rideSpeed,
+                            Unsaddled: unsaddled));
                     }
 
                     bool shouldTransmit = isMoving || jumpThisTick || _wasMovingLastTick || _idleKeepAliveTimer >= IdleKeepAliveSeconds;
@@ -1324,7 +1363,9 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
         _fishing.Reset();
         _treasure.Reset();
         _worldBoss.Reset();
+        this.ResetSeason();
         _tower.Reset();
+        this.ResetQuest();
         _defence.Reset();
         _lightning.Reset();
         lock (_world.Gate)
@@ -1374,5 +1415,6 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
         _chest.Close();
         _playerTrade.Reset();
         _duels.Reset();
+        _party.Reset();
     }
 }

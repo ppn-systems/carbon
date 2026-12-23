@@ -6,6 +6,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Text;
 using System.Text.Json;
+using Carbon.Application.World.Quests;
 using Carbon.Application.World;
 using Carbon.Combat.Statuses.Config;
 using Carbon.Infrastructure.Config;
@@ -28,6 +29,7 @@ using Carbon.Survival.Stamina;
 using Carbon.Maps.Props.Growth;
 using Carbon.Progression.Skills;
 using Carbon.Progression.Actors;
+using Carbon.Progression.Quests;
 using Carbon.Progression.Config;
 
 namespace Carbon.Host.Configuration;
@@ -50,6 +52,7 @@ namespace Carbon.Host.Configuration;
 /// <param name="Npcs">Friendly NPC definitions (<c>npcs.json</c>).</param>
 /// <param name="Creatures">Monster definitions and spawn rules (<c>monsters.json</c> and <c>spawning.json</c>).</param>
 /// <param name="Weather">Weather shares and effects (<c>weather.json</c>, ADR-091).</param>
+/// <param name="Quests">The quest chain (<c>quests.json</c>, ADR-107).</param>
 internal sealed record ServerGameConfig(
     GameEconomy Economy,
     NeedsConfig Needs,
@@ -64,7 +67,8 @@ internal sealed record ServerGameConfig(
     DefinitionRegistry<ushort, SkillDefinition> Skills,
     NpcCatalog Npcs,
     CreatureContent Creatures,
-    WeatherRules Weather)
+    WeatherRules Weather,
+    QuestCatalog Quests)
 {
     /// <summary>
     /// Documents a running server cannot swap yet, because the building service and the creature systems are built once
@@ -72,7 +76,7 @@ internal sealed record ServerGameConfig(
     /// Restart the server to apply them.
     /// </summary>
     public static readonly FrozenSet<string> RestartRequiredDocuments =
-        FrozenSet.ToFrozenSet(["structures", "monsters", "spawning", "npcs", "weather"], StringComparer.Ordinal);
+        FrozenSet.ToFrozenSet(["structures", "monsters", "spawning", "npcs", "weather", "quests"], StringComparer.Ordinal);
 
     /// <summary>Builds and validates every swappable server domain from <paramref name="catalog"/>.</summary>
     /// <param name="catalog">Config snapshot.</param>
@@ -141,8 +145,12 @@ internal sealed record ServerGameConfig(
             NpcCatalog npcs = catalog.TryGet(NpcCatalog.DocumentName, out ConfigCatalogEntry? npcsEntry)
                 ? NpcCatalog.LoadFromJson(Encoding.UTF8.GetString(npcsEntry.Utf8.Span))
                 : NpcCatalog.LoadEmbedded();
+            QuestCatalog quests = catalog.TryGet(QuestCatalog.DocumentName, out ConfigCatalogEntry? questsEntry)
+                ? QuestCatalog.LoadFromJson(Encoding.UTF8.GetString(questsEntry.Utf8.Span))
+                : QuestCatalog.LoadEmbedded();
+            _ = QuestRules.Compile(quests, monsters, economy.ItemRules.ItemCatalog, npcs);
             WeatherRules weather = WeatherRules.LoadFromJson(Read(catalog, WeatherRules.DocumentName + ".json"));
-            return new ServerGameConfig(economy, needs, food, progression, statusEffects, stamina, water, props, races, harvest, skills, npcs, creatures, weather);
+            return new ServerGameConfig(economy, needs, food, progression, statusEffects, stamina, water, props, races, harvest, skills, npcs, creatures, weather, quests);
         }
         catch (Exception ex) when (ex is JsonException or KeyNotFoundException or ArgumentException or FormatException)
         {

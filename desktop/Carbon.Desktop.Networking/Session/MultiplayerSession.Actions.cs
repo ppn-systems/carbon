@@ -48,7 +48,7 @@ public sealed partial class MultiplayerSession
     public bool TryTriggerPrimaryAction(Vector2 aimWorldPosition, out (int ChunkX, int ChunkY) invalidatedChunk)
     {
         invalidatedChunk = default;
-        if (!this.IsReady || _connection.Tcp is not { IsConnected: true } || this.IsAboardNow())
+        if (!this.IsReady || _connection.Tcp is not { IsConnected: true } || this.IsAboardNow() || this.IsRidingNow())
         {
             return false;
         }
@@ -260,6 +260,7 @@ public sealed partial class MultiplayerSession
         if (!this.IsReady ||
             _connection.Tcp is not { IsConnected: true } ||
             this.IsAboardNow() ||
+            this.IsRidingNow() ||
             !_skills.Current.TryGet(skillId, out SkillDefinition? skillDef) ||
             skillDef is null)
         {
@@ -1194,7 +1195,7 @@ public sealed partial class MultiplayerSession
     public bool TryHarvestNearbyProp(out (int ChunkX, int ChunkY) modifiedChunk)
     {
         modifiedChunk = default;
-        if (!this.IsReady || _connection.Tcp is not { IsConnected: true })
+        if (!this.IsReady || _connection.Tcp is not { IsConnected: true } || this.IsRidingNow())
         {
             return false;
         }

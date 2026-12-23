@@ -181,6 +181,20 @@ internal enum WorldCommandKind : byte
     /// <summary>A guild war request (ADR-097); runs on the war's own queue.</summary>
     GuildWarCommand = 85,
 
+    /// <summary>Accept the current quest of the chain (ADR-107).</summary>
+    QuestAccept = 116,
+
+    /// <summary>Turn the accepted quest in: TileX/TileY the NPC's network id, 0 from the book.</summary>
+    QuestTurnIn = 117,
+
+    /// <summary>Show (<c>Arg0</c> = 1) or hide the quest tracker line.</summary>
+    QuestTrack = 118,
+    /// <summary>Trade event tokens at the festival keeper (ADR-109).</summary>
+    SeasonExchange = 121,
+
+    /// <summary>An administrator switches the seasonal event (ADR-109 D6).</summary>
+    SeasonSwitch = 122,
+
     /// <summary>Identify a mail reader (ADR-110); mail commands run on the mail's own queue.</summary>
     MailOpen = 123,
 

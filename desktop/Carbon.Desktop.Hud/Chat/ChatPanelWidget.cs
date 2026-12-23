@@ -162,7 +162,8 @@ internal sealed class ChatPanelWidget
     /// <param name="social">Friends and guilds, for <c>/friend</c>, <c>/gcreate</c> and the other social commands (ADR-060).</param>
     /// <param name="duel">Challenges the named player, for <c>/duel</c> (ADR-084).</param>
     /// <param name="war">Challenges the guild with the tag, for <c>/war</c> (ADR-097).</param>
-    internal void Submit(IChatSession session, long diamonds = long.MaxValue, ISocialSession? social = null, Action<string>? duel = null, Action<string>? war = null)
+    /// <param name="party">Sends a party request, for <c>/invite</c> and the other party commands (ADR-101).</param>
+    internal void Submit(IChatSession session, long diamonds = long.MaxValue, ISocialSession? social = null, Action<string>? duel = null, Action<string>? war = null, Action<PartyAction, string>? party = null)
     {
         ArgumentNullException.ThrowIfNull(session);
         string typed = _state.TakeInput();
@@ -213,6 +214,21 @@ internal sealed class ChatPanelWidget
                 break;
             case ChatCommandKind.GuildWar:
                 war?.Invoke(command.TargetName);
+                break;
+            case ChatCommandKind.PartyInvite:
+                party?.Invoke(PartyAction.Invite, command.TargetName);
+                break;
+            case ChatCommandKind.PartyKick:
+                party?.Invoke(PartyAction.Kick, command.TargetName);
+                break;
+            case ChatCommandKind.PartyPromote:
+                party?.Invoke(PartyAction.Promote, command.TargetName);
+                break;
+            case ChatCommandKind.PartyLeave:
+                party?.Invoke(PartyAction.Leave, string.Empty);
+                break;
+            case ChatCommandKind.PartyDisband:
+                party?.Invoke(PartyAction.Disband, string.Empty);
                 break;
             case ChatCommandKind.Invalid:
                 _state.Add(new ChatLine { Channel = ChatChannel.System, NoticeKind = SystemNoticeKind.MessageRejected });
@@ -706,6 +722,37 @@ internal sealed class ChatPanelWidget
         _ = session.TryAnswer(line.NoticeId, accept);
         _state.InvalidateRows();
         return true;
+    }
+
+    /// <summary>Gets whether a line still offers Accept/Decline.</summary>
+    internal bool HasOpenOffer
+    {
+        get
+        {
+            for (int i = _state.Log.Count - 1; i >= 0; i--)
+            {
+                if (_state.Log[i].HasOpenOffer)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+    }
+
+    /// <summary>Accepts the newest unanswered offer (screenshot automation: a client with nobody at the keyboard).</summary>
+    internal bool AcceptOpenOffer(IChatSession session)
+    {
+        for (int i = _state.Log.Count - 1; i >= 0; i--)
+        {
+            if (_state.Log[i] is { HasOpenOffer: true } line)
+            {
+                return this.AnswerOffer(session, line, accept: true);
+            }
+        }
+
+        return false;
     }
 
     private void UseChannel(in ChatCommand command)

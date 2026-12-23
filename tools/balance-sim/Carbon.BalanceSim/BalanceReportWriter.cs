@@ -145,6 +145,16 @@ internal static class BalanceReportWriter
         }
 
         Line(md, $"");
+        Line(md, $"## Seasonal events: hours of hunting for a whole shop (ADR-109 D3)");
+        Line(md, $"");
+        Line(md, $"| Event | Tokens | Kills per hour | Hours |");
+        Line(md, $"| --- | ---: | ---: | ---: |");
+        foreach (SeasonShopRow s in data.SeasonShops)
+        {
+            Line(md, $"| {s.Season} | {s.Tokens} | {s.KillsPerHour:0} | {s.Hours:0.0} |");
+        }
+
+        Line(md, $"");
         Line(md, $"## Gear tiers: sequential completion (no player level lock, ADR-080)");
         Line(md, $"");
         Line(md, $"| Tier | Ref stages | First piece stage | Kit complete stage | Hours at completion | Skipped slots | Weapon +{p.ForgeTarget} stage | Weapon fully enchanted stage |");

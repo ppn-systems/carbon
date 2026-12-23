@@ -455,6 +455,9 @@ public sealed partial class MultiplayerSession
             _remoteViewsDirty = true;
         }
 
+        // Titles and progress are pushed before the reply too.
+        _achievements.Reset();
+
         CharacterEnterWorld entered;
         try
         {

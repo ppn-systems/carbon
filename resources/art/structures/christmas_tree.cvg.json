@@ -1,0 +1,286 @@
+{
+  "schemaVersion": 2,
+  "structureType": 56,
+  "id": "christmas_tree",
+  "displayName": "Christmas Tree",
+  "palette": {},
+  "shapes": [
+    {
+      "kind": "rect",
+      "x": 13,
+      "y": 26,
+      "w": 6,
+      "h": 5,
+      "color": "#78350F",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          5.0,
+          27.0
+        ],
+        [
+          16.0,
+          14.0
+        ],
+        [
+          27.0,
+          27.0
+        ]
+      ],
+      "color": "#166534",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          7.0,
+          20.0
+        ],
+        [
+          16.0,
+          8.0
+        ],
+        [
+          25.0,
+          20.0
+        ]
+      ],
+      "color": "#15803D",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          9.0,
+          13.0
+        ],
+        [
+          16.0,
+          3.0
+        ],
+        [
+          23.0,
+          13.0
+        ]
+      ],
+      "color": "#16A34A",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          18.5,
+          3.0
+        ],
+        [
+          18.02,
+          4.47
+        ],
+        [
+          16.77,
+          5.38
+        ],
+        [
+          15.23,
+          5.38
+        ],
+        [
+          13.98,
+          4.47
+        ],
+        [
+          13.5,
+          3.0
+        ],
+        [
+          13.98,
+          1.53
+        ],
+        [
+          15.23,
+          0.62
+        ],
+        [
+          16.77,
+          0.62
+        ],
+        [
+          18.02,
+          1.53
+        ]
+      ],
+      "color": "#FDE047",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          13.5,
+          19.0
+        ],
+        [
+          13.21,
+          19.88
+        ],
+        [
+          12.46,
+          20.43
+        ],
+        [
+          11.54,
+          20.43
+        ],
+        [
+          10.79,
+          19.88
+        ],
+        [
+          10.5,
+          19.0
+        ],
+        [
+          10.79,
+          18.12
+        ],
+        [
+          11.54,
+          17.57
+        ],
+        [
+          12.46,
+          17.57
+        ],
+        [
+          13.21,
+          18.12
+        ]
+      ],
+      "color": "#EF4444",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          21.5,
+          23.0
+        ],
+        [
+          21.21,
+          23.88
+        ],
+        [
+          20.46,
+          24.43
+        ],
+        [
+          19.54,
+          24.43
+        ],
+        [
+          18.79,
+          23.88
+        ],
+        [
+          18.5,
+          23.0
+        ],
+        [
+          18.79,
+          22.12
+        ],
+        [
+          19.54,
+          21.57
+        ],
+        [
+          20.46,
+          21.57
+        ],
+        [
+          21.21,
+          22.12
+        ]
+      ],
+      "color": "#38BDF8",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          19.5,
+          14.0
+        ],
+        [
+          19.21,
+          14.88
+        ],
+        [
+          18.46,
+          15.43
+        ],
+        [
+          17.54,
+          15.43
+        ],
+        [
+          16.79,
+          14.88
+        ],
+        [
+          16.5,
+          14.0
+        ],
+        [
+          16.79,
+          13.12
+        ],
+        [
+          17.54,
+          12.57
+        ],
+        [
+          18.46,
+          12.57
+        ],
+        [
+          19.21,
+          13.12
+        ]
+      ],
+      "color": "#FBBF24",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    }
+  ],
+  "openShapes": []
+}

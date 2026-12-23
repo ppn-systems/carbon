@@ -688,6 +688,8 @@ public sealed class PlayerActionServiceTests
 
     private sealed class RecordingHost : IPlayerActionContext
     {
+        public float FireworkCooldownSeconds => 3f;
+
         private static readonly ItemRules s_rules = ItemRules.LoadShippedDefaults();
         private static readonly ProgressionConfig s_progression = ProgressionConfig.LoadShippedDefaults();
 
@@ -710,6 +712,8 @@ public sealed class PlayerActionServiceTests
         public void Wake(PlayerState state) => this.Wakes++;
 
         public bool IsAboard(PlayerState state) => false;
+
+        public bool IsRiding(PlayerState state) => false;
 
         public bool TryBeginEating(PlayerState state, in ItemSlot activeSlot) => false;
 

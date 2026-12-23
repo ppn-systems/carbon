@@ -1,5 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Application.World.Quests;
+using Carbon.Maps.Biomes;
 using System.Collections.Generic;
 using System.Numerics;
 using System.Runtime.ExceptionServices;
@@ -82,6 +84,7 @@ public sealed partial class AuthoritativeWorld
             if ((_currentTick % this.TickRate) == 0UL)
             {
                 _wanderer.UpdateLocked(_currentTick);
+                _seasons.UpdateLocked(_currentTick);
             }
 
             this.DrainLuckyWheelSpinsLocked();
@@ -219,7 +222,9 @@ public sealed partial class AuthoritativeWorld
                 {
                     observer.LastCodexTileX = obsTileX;
                     observer.LastCodexTileY = obsTileY;
-                    _codex.RecordBiomeLocked(observer, _chunkWorld.GetTileAtWorld(obsTileX, obsTileY).Biome);
+                    BiomeKind biome = _chunkWorld.GetTileAtWorld(obsTileX, obsTileY).Biome;
+                    _codex.RecordBiomeLocked(observer, biome);
+                    this.OnPlayerDeedLocked(observer, PlayerDeed.Reach, (uint)biome);
                 }
 
                 int obsChunkX = Chunk2D.ToChunkCoord(obsTileX);
@@ -351,6 +356,17 @@ public sealed partial class AuthoritativeWorld
             }
         }
 
+        // ADR-105 D3: no sprint in the saddle, so no stamina is spent; jumping stays.
+        float mountSpeed = this.MountSpeedLocked(state);
+        if (mountSpeed > 0f)
+        {
+            wantsSprint = false;
+            if (isMoving)
+            {
+                this.StepMountWearLocked(state, dt);
+            }
+        }
+
         float staminaRegenMult = _statusEffects.GetStaminaRegenMultiplier(state.Entity)
             * state.Enchants.StaminaRegenScale;
         if (state.RestMode == RestMode.SleepingComfortable && this.IsBedroomCachedLocked(state))
@@ -379,7 +395,7 @@ public sealed partial class AuthoritativeWorld
             // ADR-033: sprint drains stamina and is off while exhausted.
             float baseMoveSpeed = state.IsCreativeFlying
                 ? MovementSystem.SprintSpeed * (isSprinting ? CreativeColliders.FlightSprintMultiplier : CreativeColliders.FlightSpeedMultiplier)
-                : (isSprinting ? MovementSystem.SprintSpeed : MovementSystem.BaseWalkSpeed);
+                : (isSprinting ? MovementSystem.SprintSpeed : MovementSystem.BaseWalkSpeed * (mountSpeed > 0f ? mountSpeed : 1f));
             float speed = movementLocked
                 ? 0f
                 : baseMoveSpeed
@@ -848,6 +864,7 @@ public sealed partial class AuthoritativeWorld
                 this.WearBoatLocked(victim, _chunkWorld.WaterRules.BoatWearPerHit);
             }
 
+            this.UnsaddleOnHitLocked(victim);
             this.InterruptMealOnDamageLocked(victim);
         }
 

@@ -30,6 +30,7 @@ public sealed class ServerTextNeutralityTests
 
         // World zone and generator identifiers (ADR-050; localized on client via worlds/biomes).
         "CharacterEnterWorld.WorldId",
+        "PartyVitals.WorldId",
         "CharacterEnterWorld.GeneratorKind",
         "WorldZoneTransfer.WorldId",
         "WorldZoneTransfer.GeneratorKind",
@@ -57,6 +58,7 @@ public sealed class ServerTextNeutralityTests
         "GuildInfo.Name",
         "GuildInfo.Tag",
         "GuildInfo.MemberNames",
+        "PartyStatus.Names",
         "GuildInfo.Notice",
         "GuildTagSync.Names",
         "GuildTagSync.Tags",
@@ -70,6 +72,12 @@ public sealed class ServerTextNeutralityTests
         "GuildVaultLog.Names",
         "GuildWarStatus.OpponentName",
         "GuildWarStatus.OpponentTag",
+
+        // Achievements and titles (ADR-108 D6): achievement and title ids, and character names players chose.
+        "AchievementStatus.EarnedIds",
+        "AchievementStatus.TitleId",
+        "PlayerTitleSync.Names",
+        "PlayerTitleSync.TitleIds",
 
         // Auction sellers (ADR-086 D8): character names players chose.
         "AuctionPage.SellerNames",

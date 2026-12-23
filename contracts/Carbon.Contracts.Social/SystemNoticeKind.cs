@@ -182,6 +182,30 @@ public enum SystemNoticeKind : byte
     /// <summary>A rough gem was cut into a gem (ADR-099). Args: the gem item id.</summary>
     GemCut = 76,
 
+    /// <summary>An offer to join a party (ADR-101). Args: inviter name.</summary>
+    PartyInvite = 77,
+
+    /// <summary>A member joined the party. Args: name.</summary>
+    PartyJoined = 78,
+
+    /// <summary>A member left the party or lost the held seat. Args: name.</summary>
+    PartyLeft = 79,
+
+    /// <summary>A member was removed by the leader. Args: name.</summary>
+    PartyKicked = 80,
+
+    /// <summary>The party ended. Args: none.</summary>
+    PartyDisbanded = 81,
+
+    /// <summary>The party has a new leader. Args: name.</summary>
+    PartyLeaderChanged = 82,
+
+    /// <summary>The invited player declined. Args: name.</summary>
+    PartyDeclined = 83,
+
+    /// <summary>A party request was refused (not leader, full, already in a party, blocked). Args: name, may be empty.</summary>
+    PartyRefused = 84,
+
     /// <summary>A world boss will appear (ADR-102). Args: monster id, tile X, tile Y, minutes until then.</summary>
     WorldBossAnnounced = 85,
 
@@ -190,4 +214,25 @@ public enum SystemNoticeKind : byte
 
     /// <summary>The world boss left unbeaten. Args: monster id.</summary>
     WorldBossEscaped = 87,
+
+    /// <summary>A hit threw the player off their mount (ADR-105 D4). Args: none.</summary>
+    Unsaddled = 93,
+
+    /// <summary>A quest of the chain was turned in (ADR-107). Args: the quest id.</summary>
+    QuestCompleted = 98,
+
+    /// <summary>The goal of the accepted quest is met. Args: the quest id.</summary>
+    QuestReady = 99,
+
+    /// <summary>The player earned an achievement (ADR-108). Args: the achievement id.</summary>
+    AchievementEarned = 100,
+
+    /// <summary>A guild member earned a rare achievement (ADR-108 D5). Args: the member's name, the achievement id.</summary>
+    GuildAchievement = 101,
+
+    /// <summary>A seasonal event is running (ADR-109 D4). Args: the season's code (for example <c>christmas</c>).</summary>
+    SeasonRunning = 102,
+
+    /// <summary>The seasonal event ended (ADR-109). Args: the season's code.</summary>
+    SeasonEnded = 103,
 }

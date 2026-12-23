@@ -1,0 +1,59 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using System.Threading.Tasks;
+using Carbon.Abstractions.Achievements;
+using Carbon.Abstractions.Chat;
+using Carbon.Abstractions.Persistence;
+using Carbon.Application.Achievements;
+using Carbon.Contracts.Social;
+using Carbon.Infrastructure.Persistence.InMemory;
+using Carbon.Progression.Achievements;
+
+namespace Carbon.Host.Tests;
+
+/// <summary>A real ledger over an in-memory store, recording what it sends, to attach to a test world (ADR-108).</summary>
+internal sealed class AchievementProbe : IAchievementOutboundSink, ISystemNoticeService
+{
+    public AchievementProbe(IAchievementStore? store = null, IAchievementHistory? history = null)
+    {
+        this.Store = store ?? new InMemoryAchievementStore();
+        this.Ledger = new AchievementLedger(AchievementCatalog.Embedded, this.Store, this, this, static power => (int)(power / 100UL), history);
+    }
+
+    public IAchievementStore Store { get; }
+
+    public AchievementLedger Ledger { get; }
+
+    public List<(ulong Connection, bool IsReply, AchievementResult Result, string Title, uint[] Counters, string[] Earned)> Statuses { get; } = [];
+
+    public List<(ulong[] Connections, bool Replace, string[] Names, string[] Titles)> Titles { get; } = [];
+
+    public List<(ulong Connection, SystemNoticeKind Kind, string[] Args)> Notices { get; } = [];
+
+    /// <summary>Saves and returns the stored counter of a character.</summary>
+    public async Task<uint> CountAsync(Guid characterId, AchievementCounter counter)
+    {
+        await this.Ledger.FlushAsync().ConfigureAwait(false);
+        CharacterAchievementRecord? record = await this.Store.LoadAsync(characterId).ConfigureAwait(false);
+        string prefix = counter.ToString() + "=";
+        string? pair = record?.Counters.Split(';').FirstOrDefault(p => p.StartsWith(prefix, StringComparison.Ordinal));
+        return pair is null ? 0U : uint.Parse(pair.AsSpan(prefix.Length), CultureInfo.InvariantCulture);
+    }
+
+    public void SendAchievementStatus(ulong connectionId, bool isReply, AchievementResult result, string titleId, uint[] counters, string[] earnedIds) =>
+        this.Statuses.Add((connectionId, isReply, result, titleId, counters, earnedIds));
+
+    public void SendPlayerTitles(ReadOnlySpan<ulong> connectionIds, bool replace, string[] names, string[] titleIds) =>
+        this.Titles.Add((connectionIds.ToArray(), replace, names, titleIds));
+
+    public void Notify(ulong connectionId, SystemNoticeKind kind, params string[] args) => this.Notices.Add((connectionId, kind, args));
+
+    public uint Offer(ulong connectionId, SystemNoticeKind kind, TimeSpan lifetime, Action<bool> answer, params string[] args) =>
+        throw new NotSupportedException("Achievements make no offers.");
+
+    public void Announce(string text) => throw new NotSupportedException("Achievements make no announcements.");
+}

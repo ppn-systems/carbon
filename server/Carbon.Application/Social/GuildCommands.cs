@@ -9,6 +9,7 @@ using Carbon.Abstractions.Chat;
 using Carbon.Abstractions.Social;
 using Carbon.Application.Chat;
 using Carbon.Contracts.Social;
+using Carbon.Progression.Achievements;
 using Carbon.Abstractions.World.Commerce;
 
 namespace Carbon.Application.Social;
@@ -225,6 +226,7 @@ internal sealed class GuildCommands
             _state.Guilds[guild.Id] = guild;
             _state.GuildByTag[guild.Tag] = guild;
             _state.GuildOf[me.CharacterId] = guild;
+            _state.Achievements?.Reach(me.CharacterId, AchievementCounter.GuildJoined, 1U);
             HashSet<Guid> touchedGuilds = [];
             _state.ClearApplicationsForCharacterLocked(me.CharacterId, touchedGuilds);
             this.CollectApplicationUpdatesLocked(touchedGuilds, appUpdates);
@@ -357,6 +359,7 @@ internal sealed class GuildCommands
 
             guild.Members.Add(new GuildMemberRecord(targetId, target.Name, GuildRank.Member, target.Power, target.ClassId, 0L, _time.GetUtcNow().ToUnixTimeSeconds()));
             _state.GuildOf[targetId] = guild;
+            _state.Achievements?.Reach(targetId, AchievementCounter.GuildJoined, 1U);
             HashSet<Guid> touchedGuilds = [];
             _state.ClearApplicationsForCharacterLocked(targetId, touchedGuilds);
             this.CollectApplicationUpdatesLocked(touchedGuilds, appUpdates);

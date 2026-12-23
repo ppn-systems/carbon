@@ -25,6 +25,7 @@ using NSubstitute;
 using Xunit;
 using Carbon.Abstractions.Session;
 using RecordingOutboundSink = Carbon.Host.Tests.AuthoritativeWorldMultiplayerTests.RecordingOutboundSink;
+using Carbon.Progression.Achievements;
 
 namespace Carbon.Host.Tests;
 
@@ -35,10 +36,12 @@ public sealed class ConstructionPhase1BuildTests
     private const ulong Conn = 5_100UL;
 
     [Fact]
-    public void PlaceBatch_ThreeWoodWalls_AutoContinuesBuildQueueUntilAllComplete()
+    public async Task PlaceBatch_ThreeWoodWalls_AutoContinuesBuildQueueUntilAllComplete()
     {
         RecordingOutboundSink sink = new();
         AuthoritativeWorld world = CreateWorld(sink);
+        AchievementProbe achievements = new();
+        world.Achievements = achievements.Ledger;
         Vector2 pos = world.DefaultSpawnWorldPosition;
         int tx = (int)MathF.Floor(pos.X / TileSize);
         int ty = (int)MathF.Floor(pos.Y / TileSize);
@@ -46,7 +49,8 @@ public sealed class ConstructionPhase1BuildTests
         byte[] inv = SerializeBag(
             new ItemSlot(StarterGameCatalog.WoodHammer, 1, 0UL, 120f),
             new ItemSlot(StarterGameCatalog.WoodLog, 20));
-        world.TryEnterWorld(Conn, Character("BatchBuilder", pos.X, pos.Y, inv)).Status.Should().Be(OpStatus.Ok);
+        CharacterRecord builder = Character("BatchBuilder", pos.X, pos.Y, inv);
+        world.TryEnterWorld(Conn, builder).Status.Should().Be(OpStatus.Ok);
 
         (int X, int Y)[] line = FindThreeFreeAdjacentTiles(world, tx, ty);
         world.TryPlaceStructureBatch(Conn, line, StructureKind.WoodWall, StructureRotation.North, requireBuildTool: true)
@@ -63,6 +67,7 @@ public sealed class ConstructionPhase1BuildTests
             world.Chunks.Buildings.TryGetStructure(lx, ly, out StructureTile placed).Should().BeTrue();
             placed.Type.Should().Be(StructureKind.WoodWall);
         }
+        (await achievements.CountAsync(builder.Id, AchievementCounter.Built).ConfigureAwait(true)).Should().Be(3U);
     }
 
     [Fact]

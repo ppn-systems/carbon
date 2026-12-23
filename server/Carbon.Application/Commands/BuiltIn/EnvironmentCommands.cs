@@ -7,6 +7,9 @@ using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Commands;
 using Carbon.Abstractions.Permissions;
+using Carbon.Abstractions.World;
+using Carbon.Contracts.Common;
+using Carbon.Economy.Seasons;
 using Carbon.Contracts.Maps;
 using Carbon.Contracts.Social;
 using Carbon.Abstractions.World.Admin;
@@ -21,12 +24,16 @@ public sealed class EnvironmentCommands
 {
     private readonly ICommandAuthorization _authorization;
     private readonly IWorldAdminService _world;
+    private readonly IWorldInventoryService _seasons;
+
+    private const string SeasonUsage = "/season <tet|hung_kings|mid_autumn|halloween|christmas|off|auto>";
 
     /// <summary>Initializes a new instance of the <see cref="EnvironmentCommands"/> class.</summary>
-    public EnvironmentCommands(ICommandAuthorization authorization, IWorldAdminService world)
+    public EnvironmentCommands(ICommandAuthorization authorization, IWorldAdminService world, IWorldInventoryService seasons)
     {
         _authorization = authorization ?? throw new ArgumentNullException(nameof(authorization));
         _world = world ?? throw new ArgumentNullException(nameof(world));
+        _seasons = seasons ?? throw new ArgumentNullException(nameof(seasons));
     }
 
     /// <summary>Creates the environment command descriptors and handlers.</summary>
@@ -35,6 +42,7 @@ public sealed class EnvironmentCommands
         new DelegateSlashCommand(new CommandDescriptor("time", [], "/time <query|set|add|freeze> [value]", CommandPermissions.TimeQuery), this.ExecuteTimeAsync),
         new DelegateSlashCommand(new CommandDescriptor("weather", [], "/weather <clear|rain|thunder>", CommandPermissions.Weather), this.ExecuteWeatherAsync),
         new DelegateSlashCommand(new CommandDescriptor("moon", [], "/moon [query|<phase>|auto]", CommandPermissions.TimeQuery), this.ExecuteMoonAsync),
+        new DelegateSlashCommand(new CommandDescriptor("season", [], SeasonUsage, CommandPermissions.Weather), this.ExecuteSeasonAsync),
         new DelegateSlashCommand(new CommandDescriptor("event", [], "/event <bloodmoon|clear>", CommandPermissions.Weather), this.ExecuteEventAsync),
     ];
 
@@ -168,6 +176,32 @@ public sealed class EnvironmentCommands
             CommandFeedbackCode.MoonSet,
             res.Arg0,
             res.Flag ? CommandFeedbackTokens.Manual : CommandFeedbackTokens.Auto);
+    }
+
+    // ADR-109 D6: switches an event on or off for testing; "auto" follows the calendar again.
+    private async Task<CommandOutcome> ExecuteSeasonAsync(CommandInvocation invocation, CancellationToken ct)
+    {
+        if (invocation.Args.Length != 1)
+        {
+            return CommandOutcome.Fail(CommandFeedbackCode.InvalidSyntax, SeasonUsage);
+        }
+
+        SeasonKind? forced = null;
+        string word = invocation.Args[0];
+        if (!string.Equals(word, "auto", StringComparison.OrdinalIgnoreCase))
+        {
+            if (!SeasonCodes.TryParse(string.Equals(word, "off", StringComparison.OrdinalIgnoreCase) ? "none" : word, out SeasonKind season))
+            {
+                return CommandOutcome.Fail(CommandFeedbackCode.InvalidArgument, word, CommandFeedbackTokens.Valid);
+            }
+
+            forced = season;
+        }
+
+        WorldMutationOutcome outcome = await _seasons.SubmitSeasonSwitchAsync(invocation.Caller.ConnectionId, forced).ConfigureAwait(false);
+        return outcome.Status == OpStatus.Ok
+            ? CommandOutcome.Ok(CommandFeedbackCode.SeasonSet, word.ToLowerInvariant())
+            : CommandOutcome.Fail(CommandFeedbackCode.PermissionDenied, "season");
     }
 
     private async Task<CommandOutcome> ExecuteEventAsync(CommandInvocation invocation, CancellationToken ct)

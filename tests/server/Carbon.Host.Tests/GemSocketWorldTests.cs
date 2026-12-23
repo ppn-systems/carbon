@@ -22,6 +22,7 @@ using FluentAssertions;
 using Microsoft.Data.Sqlite;
 using Nalix.Abstractions.Primitives;
 using Xunit;
+using Carbon.Progression.Achievements;
 
 namespace Carbon.Host.Tests;
 
@@ -39,6 +40,8 @@ public sealed class GemSocketWorldTests
     public async Task Socketing_AtAForge_MovesTheGemChargesTheFeeAndPersists()
     {
         using Fixture f = await Fixture.CreateAsync().ConfigureAwait(true);
+        AchievementProbe achievements = new();
+        f.World.Achievements = achievements.Ledger;
         CharacterRecord smith = await f.CreateAsync("Jeweller", gold: 10_000, (SwordSlot, f.Saber()), (GemSlot, new ItemSlot(Ruby, 1))).ConfigureAwait(true);
         f.World.TryEnterWorld(Player, smith).Status.Should().Be(OpStatus.Ok);
 
@@ -55,6 +58,7 @@ public sealed class GemSocketWorldTests
 
         f.Bag()[SwordSlot].Sockets.IsEmpty.Should().BeTrue();
         f.Bag().Values.Should().ContainSingle(s => s.ItemId == Ruby).Which.Quantity.Should().Be(1);
+        (await achievements.CountAsync(smith.Id, AchievementCounter.Socketed).ConfigureAwait(true)).Should().Be(1U);
     }
 
     [Fact]

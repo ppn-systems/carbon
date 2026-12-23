@@ -112,6 +112,12 @@ internal sealed class OutboundTickBuffer
             sink.SendDefenceStatus(defence.ConnectionId, defence.Status);
         }
 
+        for (int i = 0; i < batch.QuestStatuses.Count; i++)
+        {
+            OutboundQuestStatus quest = batch.QuestStatuses[i];
+            sink.SendQuestStatus(quest.ConnectionId, quest.Quest);
+        }
+
         for (int i = 0; i < batch.FishingStatuses.Count; i++)
         {
             OutboundFishingStatus status = batch.FishingStatuses[i];
@@ -129,6 +135,12 @@ internal sealed class OutboundTickBuffer
             OutboundWorldBossStatus boss = batch.WorldBossStatuses[i];
             WorldBossStatusSnapshot snapshot = boss.Status;
             sink.SendWorldBossStatus(boss.ConnectionId, in snapshot);
+        }
+
+        for (int i = 0; i < batch.SeasonStatuses.Count; i++)
+        {
+            OutboundSeasonStatus status = batch.SeasonStatuses[i];
+            sink.SendSeasonStatus(status.ConnectionId, status.Season, status.EndsAtUnixSeconds);
         }
 
         for (int i = 0; i < batch.LightningWarnings.Count; i++)

@@ -2,12 +2,14 @@
 
 using System.Threading.Tasks;
 using Carbon.Application.World;
+using Carbon.Application.World.Players;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Maps.Props;
 using FluentAssertions;
 using Xunit;
 using Carbon.Maps.Props.Growth;
+using Carbon.Progression.Achievements;
 
 namespace Carbon.Host.Tests;
 
@@ -40,12 +42,16 @@ public sealed class PropRegrowthWorldTests
         (int x, int y) = RegrowthWorldFixture.FindProp(p => p.Type == MapPropKind.Bush, outsideClearing: true);
         using RegrowthWorldFixture f = await RegrowthWorldFixture.CreateAsync(
             RegrowthWorldFixture.Rules(ForageSeconds, bushSeconds: ForageSeconds), x, y, ItemSlot.Empty).ConfigureAwait(true);
+        AchievementProbe achievements = new();
+        f.World.Achievements = achievements.Ledger;
+        f.World.Players.TryGetByConnection(RegrowthWorldFixture.Conn, out PlayerState? forager).Should().BeTrue();
 
         f.StrikeUntilGone(x, y);
         f.IsDestroyed(x, y).Should().BeTrue();
         f.Step((ForageSeconds + 2) * TickRate);
 
         f.IsDestroyed(x, y).Should().BeFalse("regrowing flora returns after its configured delay");
+        (await achievements.CountAsync(forager!.SourceCharacter.Id, AchievementCounter.Harvested).ConfigureAwait(true)).Should().Be(1U);
     }
 
     [Fact]

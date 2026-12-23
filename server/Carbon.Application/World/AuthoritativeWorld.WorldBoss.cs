@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Numerics;
 using System.Runtime.InteropServices;
+using Carbon.Application.World.Quests;
 using Carbon.Abstractions.World.Snapshots;
 using Carbon.AI.Components;
 using Carbon.AI.Threat;
@@ -753,6 +754,9 @@ public sealed partial class AuthoritativeWorld
         ulong experience = _progressionService.Config.ComputeRankedKillReward(
             _bossLairHealth, _bossLevel, MonsterRankPolicy.GetExperienceMultiplier(_creatures.Spawner.Ranks, MonsterRank.Boss), isNight: false);
         this.GrantPowerAndPotentialLocked(state, _progressionService.Config.ScaleKillReward(experience, _bossLevel, stage));
+        // It is a monster kill for quests and achievements, for those who qualified only. No season token (ADR-109).
+        this.OnAchievementDeedLocked(state, AchievementDeed.MonsterKilled, _bossArchetype);
+        this.OnPlayerDeedLocked(state, PlayerDeed.Kill, _bossArchetype);
         this.MarkCharacterDirtyLocked(state, inventoryChanged: _mutationSlotScratch.Count > 0);
 
         if (claim.Turn == _bossTurn)

@@ -14,6 +14,7 @@ using Carbon.Infrastructure.Persistence.InMemory;
 using FluentAssertions;
 using Xunit;
 using Carbon.Abstractions.World.Commerce;
+using Carbon.Progression.Achievements;
 
 namespace Carbon.Host.Tests;
 
@@ -28,6 +29,8 @@ public sealed class SocialServiceTests
     public async Task FriendRequest_Accepted_AddsBothSides_SavesAndSendsLists()
     {
         Harness h = Harness.Create();
+        AchievementProbe achievements = new();
+        h.Social.Achievements = achievements.Ledger;
 
         await h.Social.FriendAsync(Ann, FriendAction.Request, "bob").ConfigureAwait(true);
         h.LastNotice(Ann).Kind.Should().Be(SystemNoticeKind.FriendRequestSent);
@@ -39,6 +42,8 @@ public sealed class SocialServiceTests
         h.ExpectNotice(Ann, SystemNoticeKind.FriendAdded, "Bob");
         (await h.Store.LoadFriendsAsync(h.Id(Ann)).ConfigureAwait(true)).Should().ContainSingle().Which.FriendName.Should().Be("Bob");
         (await h.Store.LoadFriendsAsync(h.Id(Bob)).ConfigureAwait(true)).Should().ContainSingle().Which.FriendName.Should().Be("Ann");
+        (await achievements.CountAsync(h.Id(Ann), AchievementCounter.Friends).ConfigureAwait(true)).Should().Be(1U);
+        (await achievements.CountAsync(h.Id(Bob), AchievementCounter.Friends).ConfigureAwait(true)).Should().Be(1U);
     }
 
     [Fact]
@@ -135,6 +140,8 @@ public sealed class SocialServiceTests
     {
         Harness h = Harness.Create(cost: 500);
         h.Wallet[Ann] = 800;
+        AchievementProbe achievements = new();
+        h.Social.Achievements = achievements.Ledger;
 
         await h.Social.GuildAsync(Ann, GuildAction.Create, null, "  Dragon   Riders ", "dr").ConfigureAwait(true);
 
@@ -146,6 +153,7 @@ public sealed class SocialServiceTests
         info.MemberNames.Should().Equal("Ann");
         h.SocialSink.Tags.Last().Should().BeEquivalentTo(new SentTags([Ann, Bob, Cid], false, ["Ann"], ["DR"]));
         (await h.Store.LoadGuildsAsync().ConfigureAwait(true)).Should().ContainSingle().Which.Tag.Should().Be("DR");
+        (await achievements.CountAsync(h.Id(Ann), AchievementCounter.GuildJoined).ConfigureAwait(true)).Should().Be(1U);
     }
 
     [Fact]

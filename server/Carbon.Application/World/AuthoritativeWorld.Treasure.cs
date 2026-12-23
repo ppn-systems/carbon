@@ -467,6 +467,7 @@ public sealed partial class AuthoritativeWorld
             _treasureLedger.DeleteLocked(
                 id,
                 new TreasurePayment(id, state.Session.PlayerNetworkId, hunt.Record.Tier, hunt.Record.TileX, hunt.Record.TileY));
+            this.OnAchievementDeedLocked(state, AchievementDeed.TreasureFound, hunt.Record.Tier);
             _ = Task.Run(this.FlushTreasureSafeAsync);
             return false;
         }
@@ -618,7 +619,7 @@ public sealed partial class AuthoritativeWorld
             return;
         }
 
-        this.DropTreasureMapLocked(attacker, table.MapForLevel(meta.Level).ItemId, position);
+        this.DropTreasureMapLocked(_partyShare.NextLootOwner(attacker), table.MapForLevel(meta.Level).ItemId, position);
     }
 
     private void TryFishUpTreasureMapLocked(PlayerState state, Vector2 position)
