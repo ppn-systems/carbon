@@ -149,7 +149,7 @@ public sealed class InteractionTargetingTests
                     InteractionKind.PickUp => $"PickUp({target.NetworkId})",
                     InteractionKind.Trade or InteractionKind.SkillMaster => $"Trade({target.NetworkId})",
                     InteractionKind.OpenDoor or InteractionKind.CloseDoor => $"Door({target.TileX},{target.TileY})",
-                    InteractionKind.Forge or InteractionKind.Portal or InteractionKind.Furnace or InteractionKind.Chest or InteractionKind.EnterCave or InteractionKind.ExitCave or InteractionKind.Waystone or InteractionKind.BountyBoard or InteractionKind.LuckyWheel or InteractionKind.GuildVault or InteractionKind.Tower or InteractionKind.Auction or InteractionKind.FarmPlant or InteractionKind.FarmWater or InteractionKind.FarmFill or InteractionKind.FarmHarvest or InteractionKind.FarmClear or InteractionKind.Mailbox or InteractionKind.Festival or InteractionKind.None => string.Empty,
+                    InteractionKind.Forge or InteractionKind.Portal or InteractionKind.Furnace or InteractionKind.Chest or InteractionKind.EnterCave or InteractionKind.ExitCave or InteractionKind.Waystone or InteractionKind.BountyBoard or InteractionKind.LuckyWheel or InteractionKind.GuildVault or InteractionKind.Tower or InteractionKind.Auction or InteractionKind.Mailbox or InteractionKind.FarmPlant or InteractionKind.FarmWater or InteractionKind.FarmFill or InteractionKind.FarmHarvest or InteractionKind.FarmClear or InteractionKind.Festival or InteractionKind.Quest or InteractionKind.None => string.Empty,
                     _ => string.Empty,
                 };
                 if (target.Kind == InteractionKind.Forge)

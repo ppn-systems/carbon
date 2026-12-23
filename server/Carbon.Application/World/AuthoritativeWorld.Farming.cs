@@ -98,6 +98,11 @@ public sealed partial class AuthoritativeWorld
                 return OpStatus.OutOfRange;
             }
 
+            if (this.IsRidingLocked(state))
+            {
+                return OpStatus.Invalid; // ADR-105 D3: no work from the saddle.
+            }
+
             byte slotIndex = state.Session.SelectedHotbarSlot;
             ItemSlot held = state.Inventory.GetSlot(slotIndex);
             string heldCode = !held.IsEmpty && _itemRules.ItemCatalog.TryGet(held.ItemId, out ItemCatalogEntry? entry) ? entry.Code : string.Empty;

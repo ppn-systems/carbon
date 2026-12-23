@@ -344,6 +344,18 @@ public sealed class FarmingWorldTests
     }
 
     [Fact]
+    public void Harvest_FromTheSaddle_IsRefused()
+    {
+        Fixture f = new();
+        (int x, int y) = f.RipeWheat();
+        f.State(Owner).Inventory.SetSlot(6, new ItemSlot(440U, 1, InstanceId: 999UL, Durability: 100f));
+
+        f.Act(FarmActionKind.Harvest, x, y, 6).Should().Be(OpStatus.Invalid);
+        f.Count("wheat").Should().Be(0);
+        f.Act(FarmActionKind.Harvest, x, y, Fixture.EmptySlot).Should().Be(OpStatus.Ok);
+    }
+
+    [Fact]
     public void StepFixedTick_WithIdlePlots_AllocatesNoMoreThanWithout()
     {
         Fixture f = new(sink: new NullOutboundSink());

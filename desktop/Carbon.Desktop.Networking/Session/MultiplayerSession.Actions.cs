@@ -1297,6 +1297,11 @@ public sealed partial class MultiplayerSession
             }
         }
 
+        if (this.IsRefusedByWorldBoss([(tileX, tileY)]))
+        {
+            return false;
+        }
+
         _ = _commands.SendStructurePlaceAsync(tileX, tileY, structureType, rotation);
         return true;
     }
@@ -1321,6 +1326,11 @@ public sealed partial class MultiplayerSession
             {
                 return false;
             }
+        }
+
+        if (this.IsRefusedByWorldBoss(tiles))
+        {
+            return false;
         }
 
         int[] xs = new int[tiles.Length];

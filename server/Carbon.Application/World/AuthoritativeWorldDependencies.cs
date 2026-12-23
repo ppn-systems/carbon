@@ -136,6 +136,9 @@ public sealed record AuthoritativeWorldDependencies
     /// <summary>Gets the optional friendly NPC catalog loaded from <c>npcs.json</c> (defaults to embedded).</summary>
     public NpcCatalog? Npcs { get; init; }
 
+    /// <summary>Gets the optional quest chain loaded from <c>quests.json</c> (defaults to embedded, ADR-107).</summary>
+    public Carbon.Progression.Quests.QuestCatalog? Quests { get; init; }
+
     /// <summary>Gets the weather rules of <c>weather.json</c> (ADR-091); without them the weather only changes on command.</summary>
     public Carbon.Maps.Weather.WeatherRules? Weather { get; init; }
 

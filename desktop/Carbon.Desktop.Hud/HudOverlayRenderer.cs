@@ -10,7 +10,9 @@ using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.Social;
 using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Abstractions.World.Achievements;
 using Carbon.Desktop.Abstractions.World.PlayerTrade;
+using Carbon.Desktop.Hud.Quests;
 using Carbon.Desktop.Hud.Banners;
 using Carbon.Desktop.Hud.Bounties;
 using Carbon.Desktop.Hud.Build;
@@ -39,6 +41,7 @@ using Carbon.Desktop.Ui.Fonts;
 using Carbon.Desktop.Hud.GuildWars;
 using Carbon.Desktop.Abstractions.World.Parties;
 using Carbon.Desktop.Hud.Party;
+using Carbon.Desktop.Hud.Pets;
 using Carbon.Desktop.Ui.Menu.Widgets;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Desktop.VectorArt;
@@ -88,6 +91,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
     private readonly ModAssetSyncBannerWidget _modSyncBanner = new();
     private readonly ModPackIconCache _modIconCache = new();
     private readonly LevelUpBannerWidget _levelUp = new();
+    private readonly AchievementBannerWidget _achievementBanner = new();
     private readonly WorldEventBannerWidget _worldEventBanner = new();
     private readonly DefenceBannerWidget _defenceBanner = new();
     private byte _lastSeenRealmTier;
@@ -97,7 +101,9 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
     private readonly ChatPanelWidget _chat;
     private readonly SocialModalWidget _social;
     private readonly BountyTrackerWidget _bountyTracker = new();
+    private readonly QuestTrackerWidget _questTracker = new();
     private readonly TreasureTrackerWidget _treasureTracker = new();
+    private readonly Bosses.WorldBossWidget _worldBoss = new();
     private readonly MailIconWidget _mailIcon = new();
 
     private float _animTime;
@@ -409,6 +415,9 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
         _levelUp.Show(realm?.Tier ?? 1, realm?.Code ?? "forsaken_stray", hold: true);
     }
 
+    /// <summary>Holds the achievement banner on screen (screenshot previews).</summary>
+    public void PreviewAchievement(string achievementId) => _achievementBanner.Show(achievementId, hold: true);
+
     /// <summary>Gets the server link state the banner shows (the preview's, else the session's as of the last <see cref="Update"/>).</summary>
     public SessionLinkState LinkState => _connectionBanner.State;
 
@@ -471,6 +480,12 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
     public void OpenStatusEffectDetails(ushort effectId) => _statusStrip.Open(effectId);
 
     private readonly GuildWarWidget _guildWarPanel = new();
+    private readonly PetFrameWidget _petFrame = new();
+
+    // Under the player target card and its rows, which take the top left corner while something is targeted.
+    private float PetFrameTop => _state.IsSingleplayer || _playerTargetCount == 0
+        ? HudLayout.TopMargin
+        : (_playerTargetCount == 1 ? PlayerTargetWidget.CardRect() : PlayerTargetWidget.RowRect(_playerTargetCount - 2)).Bottom + 8f;
     private readonly PartyFrameWidget _partyFrame = new();
 
     // The duel notice sits under the trade request when both show.
@@ -522,11 +537,13 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
         _state.IsCreativeMode = world.IsLocalPlayerCreative;
         _state.CreativeCatalog.SearchInput.Step(frameDt);
         _forgeModal.Update(frameDt, world);
+        _petFrame.Step(world, _toasts);
         _toasts.Step(frameDt);
         _worldEventBanner.Update(world.AuthoritativeNightEvent, world.AuthoritativeNightEventPhase, frameDt);
         _connectionBanner.Update(_state.LinkPreview ?? world.LinkState, frameDt);
         _modSyncBanner.Update(_state.ModSyncPreview ?? world.ModAssetSyncProgress, _connectionBanner.IsVisible, frameDt);
         this.StepLevelUpBanner(world, frameDt);
+        _achievementBanner.Step(frameDt, world as IAchievementSession);
         _exploration.TrackWorldTransition(world);
 
         _resources.EnsureReady();
@@ -739,6 +756,9 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
                 }
 
                 break;
+            case HudElement.PetFrame:
+                PetFrameWidget.DrawSkin(spriteBatch, _resources.UiSkin, f.World.Pets, this.PetFrameTop);
+                break;
             case HudElement.Party:
                 if (!_state.IsSingleplayer && _state.Party is { } partySkin)
                 {
@@ -826,6 +846,9 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
             case HudElement.LevelUpBanner:
                 _levelUp.DrawSkin(spriteBatch, _resources.UiSkin, f.Font, f.ViewportWidth, 0, 0);
                 break;
+            case HudElement.AchievementBanner:
+                _achievementBanner.DrawSkin(spriteBatch, _resources.UiSkin, f.Font, f.ViewportWidth);
+                break;
             case HudElement.WorldEventBanner:
                 _worldEventBanner.DrawSkin(spriteBatch, _resources.UiSkin, f.Font, f.ViewportWidth);
                 break;
@@ -856,6 +879,16 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
                 }
 
                 break;
+            case HudElement.WorldBoss:
+                if (f.World.WorldBoss.IsShown)
+                {
+                    Bosses.WorldBossWidget.DrawSkin(spriteBatch, _resources.UiSkin, f.ViewportWidth, this.GetWorldBossTop(f.World, f.ViewportWidth));
+                }
+
+                break;
+            case HudElement.QuestTracker:
+                QuestTrackerWidget.DrawSkin(spriteBatch, _resources.UiSkin, f.World, f.ViewportWidth, this.GetQuestTrackerTop(f.World, f.ViewportWidth));
+                break;
             case HudElement.BountyTracker:
                 _bountyTracker.DrawSkin(spriteBatch, _resources.UiSkin, f.World, f.ViewportWidth, this.GetBountyTrackerTop(f.World, f.ViewportWidth));
                 break;
@@ -880,6 +913,9 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
                     PlayerTargetWidget.DrawGeometry(_resources.GeometryBatch, _playerTargets.AsSpan(0, _playerTargetCount), _state.PlayerTargetActions);
                 }
 
+                break;
+            case HudElement.PetFrame:
+                PetFrameWidget.DrawGeometry(_resources.GeometryBatch, f.World, _art, this.PetFrameTop, _animTime);
                 break;
             case HudElement.Party:
                 if (!_state.IsSingleplayer && _state.Party is { } partyGeometry)
@@ -950,7 +986,6 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
             case HudElement.StatusEffects:
                 _statusStrip.DrawGeometry(_resources.GeometryBatch, f.World, _art, f.ViewportWidth);
                 break;
-            case HudElement.TreasureTracker:
             case HudElement.DeathVeil:
                 DeathScreenWidget.DrawVeil(_resources.GeometryBatch, f.ViewportWidth, f.ViewportHeight);
                 break;
@@ -977,14 +1012,20 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
             case HudElement.ModAssetSyncBanner:
                 _modSyncBanner.DrawGeometry(_resources.GeometryBatch, f.Font, f.ViewportWidth);
                 break;
+            case HudElement.QuestTracker:
+                QuestTrackerWidget.DrawGeometry(_resources.GeometryBatch, f.World, f.ViewportWidth, this.GetQuestTrackerTop(f.World, f.ViewportWidth));
+                break;
             case HudElement.LevelUpBanner:
             case HudElement.BountyTracker:
                 _bountyTracker.DrawGeometry(_resources.GeometryBatch, f.World, f.ViewportWidth, this.GetBountyTrackerTop(f.World, f.ViewportWidth));
                 break;
             case HudElement.WorldEventBanner:
             case HudElement.DefenceBanner:
+            case HudElement.AchievementBanner:
             case HudElement.DeathScreen:
             case HudElement.InteractPrompt:
+            case HudElement.TreasureTracker:
+            case HudElement.WorldBoss:
             default:
                 break;
         }
@@ -1000,7 +1041,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
             case HudElement.PlayerTargetFrame:
                 if (!_state.IsSingleplayer)
                 {
-                    PlayerTargetWidget.DrawText(spriteBatch, _resources.UiSkin, f.Fonts.Ui, _playerTargets.AsSpan(0, _playerTargetCount), f.BackgroundMouse, _state.PlayerTargetActions, f.World.Progression?.Current, this.Settings.ShowRealmTitles);
+                    PlayerTargetWidget.DrawText(spriteBatch, _resources.UiSkin, f.Fonts.Ui, _playerTargets.AsSpan(0, _playerTargetCount), f.BackgroundMouse, _state.PlayerTargetActions, f.World.Progression?.Current, this.Settings.ShowRealmTitles, f.World.GetPlayerTitle(_playerTargets[0].Name ?? string.Empty));
                 }
 
                 break;
@@ -1010,6 +1051,9 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
                     _partyFrame.DrawText(spriteBatch, f.Fonts.Ui, partyText, f.World.Progression?.Current);
                 }
 
+                break;
+            case HudElement.PetFrame:
+                _petFrame.DrawText(spriteBatch, f.Fonts.Ui, f.World, this.PetFrameTop);
                 break;
             case HudElement.GuildWar:
                 if (!_state.IsSingleplayer && _state.GuildWar is { } warText)
@@ -1101,6 +1145,9 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
             case HudElement.LevelUpBanner:
                 _levelUp.DrawText(spriteBatch, f.Font, f.ViewportWidth, 0, 0);
                 break;
+            case HudElement.AchievementBanner:
+                _achievementBanner.DrawText(spriteBatch, f.Font, f.ViewportWidth);
+                break;
             case HudElement.WorldEventBanner:
                 _worldEventBanner.DrawText(spriteBatch, f.Font, f.ViewportWidth);
                 break;
@@ -1127,6 +1174,16 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
                 }
 
                 break;
+            case HudElement.WorldBoss:
+                if (f.World.WorldBoss is { IsShown: true } boss)
+                {
+                    _worldBoss.DrawText(spriteBatch, f.Font, in boss, DateTimeOffset.UtcNow, f.World.ChunkWorld.TileSize, f.ViewportWidth, this.GetWorldBossTop(f.World, f.ViewportWidth));
+                }
+
+                break;
+            case HudElement.QuestTracker:
+                _questTracker.DrawText(spriteBatch, f.Font, f.World, f.ViewportWidth, this.GetQuestTrackerTop(f.World, f.ViewportWidth));
+                break;
             case HudElement.BountyTracker:
                 _bountyTracker.DrawText(spriteBatch, f.Font, f.World, f.ViewportWidth, this.GetBountyTrackerTop(f.World, f.ViewportWidth));
                 break;
@@ -1142,9 +1199,17 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
     public float GetTreasureTrackerTop(int viewportWidth) =>
         HudLayout.GetStackBottom(viewportWidth, this.Settings.ShowMinimap, _statusStrip.Rows, _minimap.ColumnInset) + HudLayout.Gap;
 
-    // The bounty rows move down while a hunt's card shows above them.
-    private float GetBountyTrackerTop(IWorldReadModel world, int viewportWidth) =>
+    // The boss card sits under a hunt's card.
+    private float GetWorldBossTop(IWorldReadModel world, int viewportWidth) =>
         this.GetTreasureTrackerTop(viewportWidth) + (world.LocalTreasure.IsShown ? TreasureTrackerWidget.Height + HudLayout.Gap : 0f);
+
+    // The quest card moves down while a hunt's or the boss's card shows above it.
+    private float GetQuestTrackerTop(IWorldReadModel world, int viewportWidth) =>
+        this.GetWorldBossTop(world, viewportWidth) + (world.WorldBoss.IsShown ? Bosses.WorldBossWidget.Height + HudLayout.Gap : 0f);
+
+    // The bounty rows start under the quest card.
+    private float GetBountyTrackerTop(IWorldReadModel world, int viewportWidth) =>
+        this.GetQuestTrackerTop(world, viewportWidth) + (QuestTrackerWidget.IsShown(world) ? QuestTrackerWidget.Height + HudLayout.Gap : 0f);
 
     /// <summary>Per-frame inputs shared by every element of a draw list.</summary>
     private readonly record struct HudFrame(

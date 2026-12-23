@@ -21,6 +21,7 @@ using Nalix.Abstractions.Primitives;
 using Xunit;
 using RecordingOutboundSink = Carbon.Host.Tests.AuthoritativeWorldMultiplayerTests.RecordingOutboundSink;
 using Carbon.Abstractions.World.Snapshots;
+using Carbon.Progression.Achievements;
 
 namespace Carbon.Host.Tests;
 
@@ -52,6 +53,8 @@ public sealed class KillLootWorldTests
                 economy: economy,
                 entropy: TestGameplayEntropy.Create(1337UL));
             await world.InitializeFromStoreAsync().ConfigureAwait(true);
+            AchievementProbe achievements = new();
+            world.Achievements = achievements.Ledger;
 
             InventoryContainer bag = new(PlayerInventoryLayout.TotalCapacity);
             StarterGameCatalog.GrantStarterLoadout(bag);
@@ -138,6 +141,8 @@ public sealed class KillLootWorldTests
             await world.FlushDirtyPersistenceAsync().ConfigureAwait(true);
             CharacterRecord? reloaded = await characters.FindByIdAsync(slayer.Id).ConfigureAwait(true);
             reloaded!.Gold.Should().Be(gold, "the credited balance is saved with the character");
+
+            (await achievements.CountAsync(slayer.Id, AchievementCounter.MonsterKills).ConfigureAwait(true)).Should().Be(1U);
         }
         finally
         {

@@ -3,6 +3,7 @@
 using System;
 using System.Globalization;
 using Carbon.Contracts.Social;
+using Carbon.Desktop.Hud.Codex;
 using Carbon.Desktop.Abstractions.Chat;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Hud.Chat.Autocomplete;
@@ -101,10 +102,15 @@ internal static class ChatLineFormatter
 
         string a0 = line.Args.Length > 0 ? line.Args[0] : string.Empty;
         string a1 = line.Args.Length > 1 ? line.Args[1] : string.Empty;
+        string a2 = line.Args.Length > 2 ? line.Args[2] : string.Empty;
+        string a3 = line.Args.Length > 3 ? line.Args[3] : string.Empty;
         return line.NoticeKind switch
         {
             SystemNoticeKind.LevelUp => GameText.Format("chat.notice.realm_breakthrough", new TextArg("realm", GameText.PowerRealmName(a0))),
             SystemNoticeKind.BossSpawned => GameText.Format("chat.notice.boss_spawned", new TextArg("monster", GameText.MonsterName(a0, a0))),
+            SystemNoticeKind.WorldBossAnnounced => GameText.Format("chat.notice.world_boss_announced", new TextArg("monster", GameText.MonsterName(a0, a0)), new TextArg("x", a1), new TextArg("y", a2), new TextArg("minutes", a3)),
+            SystemNoticeKind.WorldBossDefeated => GameText.Format("chat.notice.world_boss_defeated", new TextArg("monster", GameText.MonsterName(a0, a0))),
+            SystemNoticeKind.WorldBossEscaped => GameText.Format("chat.notice.world_boss_escaped", new TextArg("monster", GameText.MonsterName(a0, a0))),
             SystemNoticeKind.WanderingTraderArrived => GameText.Format("chat.notice.wandering_trader_arrived", new TextArg("x", a0), new TextArg("y", a1)),
             SystemNoticeKind.WanderingTraderLeaving => GameText.Format("chat.notice.wandering_trader_leaving", new TextArg("x", a0), new TextArg("y", a1)),
             SystemNoticeKind.SeasonRunning => GameText.Format("chat.notice.season_running", new TextArg("season", SeasonNames.Of(a0))),
@@ -179,6 +185,10 @@ internal static class ChatLineFormatter
             },
             SystemNoticeKind.GemCut => GameText.Format("chat.notice.gem_cut", new TextArg("gem", GemText.Name(a0))),
             SystemNoticeKind.Unsaddled => GameText.Get("chat.notice.unsaddled"),
+            SystemNoticeKind.QuestCompleted => GameText.Format("chat.notice.quest_completed", new TextArg("quest", GameText.Get("quest." + a0 + ".title"))),
+            SystemNoticeKind.QuestReady => GameText.Format("chat.notice.quest_ready", new TextArg("quest", GameText.Get("quest." + a0 + ".title"))),
+            SystemNoticeKind.AchievementEarned => GameText.Format("chat.notice.achievement_earned", new TextArg("achievement", AchievementText.Name(a0))),
+            SystemNoticeKind.GuildAchievement => GameText.Format("chat.notice.guild_achievement", new TextArg("name", a0), new TextArg("achievement", AchievementText.Name(a1))),
             SystemNoticeKind.None => string.Empty,
             _ => ((byte)line.NoticeKind).ToString(CultureInfo.InvariantCulture),
         };

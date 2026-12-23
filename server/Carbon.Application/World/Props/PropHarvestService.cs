@@ -60,6 +60,9 @@ internal sealed class PropHarvestService
     private readonly ToolWearHandler _wearTool;
     private readonly Action<PlayerState, uint> _grantHarvestExperience;
 
+    /// <summary>Gets or sets who hears a prop broken by a player outside Creative Mode (ADR-108).</summary>
+    public Action<PlayerState>? Harvested { get; set; }
+
     /// <summary>Initializes a new instance of the <see cref="PropHarvestService"/> class.</summary>
     public PropHarvestService(
         WorldSimulation simulation,
@@ -186,6 +189,11 @@ internal sealed class PropHarvestService
 
         _ = _dirtyChunks.Add(Chunk2D.PackKey(Chunk2D.ToChunkCoord(tileX), Chunk2D.ToChunkCoord(tileY)));
         uint revision = this.ChunkRevision(tileX, tileY);
+        if (updated.Destructibility.IsDestroyed)
+        {
+            this.Harvested?.Invoke(state);
+        }
+
         if (updated.Destructibility.IsDestroyed && isTree)
         {
             updated = this.FellOrDigUp(state, tileX, tileY, in existing, in updated, rules, trees);

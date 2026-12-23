@@ -80,6 +80,12 @@ internal interface IWorldCommandTarget
     /// <summary>Plants, waters, harvests or clears a farm plot (ADR-103).</summary>
     OpStatus TryFarmAction(ulong connectionId, Carbon.Contracts.Maps.FarmActionKind action, int tileX, int tileY);
 
+    OpStatus TryAcceptQuest(ulong connectionId);
+
+    OpStatus TryTurnInQuest(ulong connectionId, ulong npcNetworkId);
+
+    OpStatus TryTrackQuest(ulong connectionId, bool tracked);
+
     /// <summary>Digs for the treasure or gives the hunt up (ADR-088).</summary>
     OpStatus TrySeasonExchange(ulong connectionId, ulong keeperNetworkId, ushort itemId, ushort quantity);
 
@@ -98,4 +104,6 @@ internal interface IWorldCommandTarget
 
     /// <summary>Gets whether the player is in a duel's countdown or fight (ADR-084).</summary>
     bool IsDueling(ulong connectionId);
+
+    OpStatus TryPetCommand(ulong connectionId, Carbon.Contracts.Entities.PetAction action, byte slot, byte bagSlot);
 }

@@ -12,6 +12,9 @@ namespace Carbon.Application.World.Loot;
 /// <param name="LifetimeTicks">Ticks the loot lies on the ground (renewed after a partial pickup).</param>
 internal readonly record struct LootClaim(Guid OwnerCharacterId, ulong OwnerNetworkId, ulong ProtectedUntilTick, ulong LifetimeTicks)
 {
+    /// <summary>Gets a value indicating whether this is what a killed monster left its killer (a fetching pet takes nothing else).</summary>
+    public bool IsKillLoot { get; init; }
+
     /// <summary>Builds a claim from server <c>groundLoot</c> config.</summary>
     public static LootClaim FromRules(
         GroundLootConfig rules,

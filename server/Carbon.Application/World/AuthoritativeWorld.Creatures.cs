@@ -90,7 +90,7 @@ public sealed partial class AuthoritativeWorld
             MonsterDefinition def = _creatureCatalog.GetDefinition(evt.MonsterIndex);
             ulong netId = ++_nextNetworkId;
             _simulation.BindNetworkIdentity(evt.Monster, netId);
-            if (evt.Rank == MonsterRank.Boss && !this.IsTowerWorld && _simulation.Entities.HasTransform(evt.Monster))
+            if (evt.Rank == MonsterRank.Boss && evt.Monster != _bossEntity && !this.IsTowerWorld && _simulation.Entities.HasTransform(evt.Monster))
             {
                 this.QueueBossSpawnNoticeLocked(_simulation.Entities.GetTransform(evt.Monster).Position, def.Id);
             }
@@ -100,7 +100,8 @@ public sealed partial class AuthoritativeWorld
             AiBrainComponent brain = _simulation.Entities.GetComponent<AiBrainComponent>(evt.Monster);
             MonsterComponent monster = _simulation.Entities.GetComponent<MonsterComponent>(evt.Monster);
 
-            bool isBattleMonster = this.IsBattleMonsterLocked(evt.Monster);
+            // ADR-102: like a battle monster, the event boss wears no gear and pays nothing on the ordinary path.
+            bool isBattleMonster = this.IsBattleMonsterLocked(evt.Monster) || evt.Monster == _bossEntity;
             DeterministicRandom gearRng = _entropy.KeyAt(_currentTick).CreateRandom(GameplayDomain.MonsterDrop, _currentTick, netId);
             MonsterEquipmentLoadout gear = MonsterEquipmentPolicy.Roll(
                 def.ArchetypeId,
@@ -197,7 +198,7 @@ public sealed partial class AuthoritativeWorld
             // AttackSystem.ExecutePhase already applied the authoritative self-heal once on Active tick 1;
             // the host processes only the companion minion summons here to prevent double healing.
             if (util.SummonCount > 0 && !this.IsBattleMonsterLocked(util.Attacker) &&
-                !_treasureGuards.Contains(util.Attacker) &&
+                !_treasureGuards.Contains(util.Attacker) && util.Attacker != _bossEntity &&
                 _creatureCatalog.TryGetAttackProfileDefinition(util.ProfileId, out AttackProfileDefinition? prof) &&
                 prof is not null &&
                 !string.IsNullOrEmpty(prof.SummonMonsterId) &&
@@ -225,7 +226,7 @@ public sealed partial class AuthoritativeWorld
                         spawnPos = center;
                     }
 
-                    MonsterTraits traits = MonsterTraits.None;
+                    MonsterTraits traits = MonsterTraits.Summoned;
                     if (summonDef.RareProc is { SpawnChance: > 0f } rareProc)
                     {
                         double roll = _entropy.KeyAt(_currentTick).Sample(
@@ -235,7 +236,7 @@ public sealed partial class AuthoritativeWorld
                             (uint)s);
                         if (roll < rareProc.SpawnChance)
                         {
-                            traits = MonsterTraits.RareProc;
+                            traits |= MonsterTraits.RareProc;
                         }
                     }
 
@@ -354,6 +355,10 @@ public sealed partial class AuthoritativeWorld
         }
 
         _ = _players.TryGetByNetworkId(victimNet.NetworkId, out PlayerState? victimState);
+        if (victimState is not null)
+        {
+            this.NotePetOwnerAttackerLocked(victimState, attacker);
+        }
 
         AttackKind kind = _simulation.Entities.TryGetComponent(attacker, out AttackStateComponent attack) ? attack.Kind : AttackKind.Melee;
         AttackProfileDefinition? prof = attack.Phase != AttackPhase.None &&

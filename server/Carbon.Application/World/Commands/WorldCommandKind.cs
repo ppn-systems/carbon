@@ -193,6 +193,18 @@ internal enum WorldCommandKind : byte
     /// <summary>Pull up the crop of a plot.</summary>
     FarmClear = 107,
 
+
+    /// <summary>A pet request (ADR-104): Arg0 the <c>PetAction</c>, Arg1 the stable slot, Arg2 the bag slot.</summary>
+    PetCommand = 108,
+
+    /// <summary>Accept the current quest of the chain (ADR-107).</summary>
+    QuestAccept = 116,
+
+    /// <summary>Turn the accepted quest in: TileX/TileY the NPC's network id, 0 from the book.</summary>
+    QuestTurnIn = 117,
+
+    /// <summary>Show (<c>Arg0</c> = 1) or hide the quest tracker line.</summary>
+    QuestTrack = 118,
     /// <summary>Trade event tokens at the festival keeper (ADR-109).</summary>
     SeasonExchange = 121,
 

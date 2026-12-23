@@ -89,6 +89,12 @@ public static class GameplayDomain
     /// <summary>Farm harvest yields (ADR-103 D6).</summary>
     public const ulong Farming = 0x4D5241465F_4B47UL; // "GKFARM"
 
+    /// <summary>Whether a taming treat works (ADR-104 D1).</summary>
+    public const ulong PetTaming = 0x53544550_5F4B47UL; // "GKPETS"
+
+    /// <summary>World boss species and spot per turn, and each character's reward (ADR-102).</summary>
+    public const ulong WorldBoss = 0x534F42574B47UL; // "GKWBOS"
+
     /// <summary>Whether a kill during a seasonal event also drops a token (ADR-109 D2).</summary>
     public const ulong SeasonToken = 0x4E534145535F4B47UL; // "GK_SEASN"
 }

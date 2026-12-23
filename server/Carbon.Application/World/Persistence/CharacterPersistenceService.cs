@@ -214,6 +214,8 @@ internal sealed class CharacterPersistenceService
             NeedsRest = needs.Rest,
             StatusEffects = _statusEffects.Serialize(state.Entity),
             LastOnlineUtcMs = now.ToUnixTimeMilliseconds(),
+            Quest = state.Quest,
+            Pets = state.Pets.Serialize(),
         };
 
         // ADR-084 D5, ADR-097 D5: a bout's state is never saved, only the values from before it.

@@ -78,8 +78,12 @@ public sealed partial class MultiplayerSession : IGameplayPacketTransport
         tcpSubs.Add(tcp.On<GuildWarStatus>(_guildWars.OnStatus));
         tcpSubs.Add(tcp.On<PartyStatus>(_party.OnStatus));
         tcpSubs.Add(tcp.On<PartyVitals>(_party.OnVitals));
+        tcpSubs.Add(tcp.On<PetStatus>(_pets.OnStatus));
         tcpSubs.Add(tcp.On<ChatMessage>(_chat.OnChatMessage));
         tcpSubs.Add(tcp.On<SystemNotice>(_chat.OnSystemNotice));
+        tcpSubs.Add(tcp.On<SystemNotice>(_achievements.OnNotice));
+        tcpSubs.Add(tcp.On<AchievementStatus>(_achievements.OnStatus));
+        tcpSubs.Add(tcp.On<PlayerTitleSync>(_achievements.OnTitles));
         tcpSubs.Add(tcp.On<ChatSettings>(_chat.OnChatSettings));
         tcpSubs.Add(tcp.On<CommandTreeSync>(_chat.OnCommandTreeSync));
         tcpSubs.Add(tcp.On<CommandFeedback>(_chat.OnCommandFeedback));
@@ -101,7 +105,9 @@ public sealed partial class MultiplayerSession : IGameplayPacketTransport
         tcpSubs.Add(tcp.On<PlayerDeath>(_death.OnPlayerDeath));
         tcpSubs.Add(tcp.On<FishingStatus>(_fishing.OnStatus));
         tcpSubs.Add(tcp.On<Carbon.Contracts.Maps.S2C.FarmPlotSync>(this.OnFarmPlotSync));
+        tcpSubs.Add(tcp.On<QuestStatus>(this.OnQuestStatus));
         tcpSubs.Add(tcp.On<TreasureStatus>(_treasure.OnStatus));
+        tcpSubs.Add(tcp.On<WorldBossStatus>(_worldBoss.OnStatus));
         tcpSubs.Add(tcp.On<TowerStatus>(this.OnTowerStatus));
         tcpSubs.Add(tcp.On<DefenceStatus>(_defence.OnStatus));
         tcpSubs.Add(tcp.On<LightningWarning>(this.OnLightningWarning));
@@ -142,6 +148,7 @@ public sealed partial class MultiplayerSession : IGameplayPacketTransport
         _fishing.Reset();
         _farmPlots.Reset();
         _treasure.Reset();
+        _worldBoss.Reset();
         this.ResetSeason();
         _tower.Reset();
         _defence.Reset();
@@ -389,6 +396,7 @@ public sealed partial class MultiplayerSession : IGameplayPacketTransport
         _fishing.Reset();
         _farmPlots.Reset();
         _treasure.Reset();
+        _worldBoss.Reset();
         this.ResetSeason();
         _defence.Reset();
         _lightning.Reset();
@@ -937,7 +945,7 @@ public sealed partial class MultiplayerSession : IGameplayPacketTransport
                     attackerState.FacingDir = Vector2.Normalize(aimDelta);
                 }
 
-                ActionAnimationKind attackerKind = attackerState.Kind == EntityKind.Monster
+                ActionAnimationKind attackerKind = attackerState.Kind is EntityKind.Monster or EntityKind.Pet
                     ? ActionAnimationKind.MonsterStrike
                     : ActionAnimationRules.ResolveActionKind(_items.Rules.Items.TryGet(attackerState.EquippedWeaponId, out ItemArchetype? attackerWeapon) ? attackerWeapon : null);
                 attackerState.StartSwing(attackerKind, 0.30f, _comboClock);

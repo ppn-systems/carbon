@@ -16,6 +16,7 @@ namespace Carbon.Combat.Statuses;
 /// <param name="Level">Level of the pulsing effect (ADR-036), sent with the tinted combat hit.</param>
 /// <param name="Applied">Health actually removed or restored, set by <see cref="StatusEffectSystem"/> when it publishes.</param>
 /// <param name="IsPercentMaxHealth">Whether <paramref name="TotalMagnitude"/> scales by target max health.</param>
+/// <param name="Cap">The applying blow's damage; read only for a target with <see cref="StatusEffectBuffer.PercentHealthBase"/>.</param>
 public readonly record struct StatusPulseEvent(
     Entity Caster,
     Entity Target,
@@ -25,4 +26,5 @@ public readonly record struct StatusPulseEvent(
     bool Lethal = true,
     float Applied = 0f,
     byte Level = 1,
-    bool IsPercentMaxHealth = false);
+    bool IsPercentMaxHealth = false,
+    float Cap = 0f);

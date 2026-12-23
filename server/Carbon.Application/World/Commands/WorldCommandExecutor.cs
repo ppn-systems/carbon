@@ -40,7 +40,7 @@ internal sealed class WorldCommandExecutor
     public WorldMutationOutcome Execute(WorldCommand command) =>
         (command.Kind != WorldCommandKind.Respawn && _handlers.IsPlayerDead(command.ConnectionId)) ||
         (IsBagCommand(command.Kind) && _handlers.IsBagFrozen(command.ConnectionId)) ||
-        ((LeavesCharacter(command.Kind) || command.Kind == WorldCommandKind.SocketItem) && _handlers.IsBagLocked(command.ConnectionId)) ||
+        ((LeavesCharacter(command.Kind) || command.Kind is WorldCommandKind.SocketItem or WorldCommandKind.QuestTurnIn) && _handlers.IsBagLocked(command.ConnectionId)) ||
         (command.Kind is WorldCommandKind.HarvestProp or WorldCommandKind.CharacterRespec && _handlers.IsDueling(command.ConnectionId))
             ? new WorldMutationOutcome(OpStatus.Forbidden, 0)
             : this.Run(command);
@@ -51,7 +51,7 @@ internal sealed class WorldCommandExecutor
         WorldCommandKind.DropInventoryItem or WorldCommandKind.SplitInventorySlot or WorldCommandKind.SortInventory or
         WorldCommandKind.DestroyInventoryItem or WorldCommandKind.RepairItem or WorldCommandKind.EnchantItem or
         WorldCommandKind.SocketItem or WorldCommandKind.SeasonExchange or WorldCommandKind.CreativeSpawnItem or WorldCommandKind.CharacterRespec or
-        WorldCommandKind.FishingCast or WorldCommandKind.FishingReel or
+        WorldCommandKind.FishingCast or WorldCommandKind.FishingReel or WorldCommandKind.QuestTurnIn or
         WorldCommandKind.FarmPlant or WorldCommandKind.FarmWater or WorldCommandKind.FarmHarvest or WorldCommandKind.FarmClear;
 
     // Commands that move an item between the character and the ground or a structure, which are saved apart from it.
@@ -116,6 +116,10 @@ internal sealed class WorldCommandExecutor
         WorldCommandKind.FarmWater => this.Farm(command, FarmActionKind.Water),
         WorldCommandKind.FarmHarvest => this.Farm(command, FarmActionKind.Harvest),
         WorldCommandKind.FarmClear => this.Farm(command, FarmActionKind.Clear),
+        WorldCommandKind.PetCommand => new(_handlers.TryPetCommand(command.ConnectionId, (PetAction)command.Arg0, (byte)command.Arg1, (byte)command.Arg2), 0),
+        WorldCommandKind.QuestAccept => new(_handlers.TryAcceptQuest(command.ConnectionId), 0),
+        WorldCommandKind.QuestTurnIn => new(_handlers.TryTurnInQuest(command.ConnectionId, ((ulong)(uint)command.TileY << 32) | (uint)command.TileX), 0),
+        WorldCommandKind.QuestTrack => new(_handlers.TryTrackQuest(command.ConnectionId, command.Arg0 != 0), 0),
         WorldCommandKind.SeasonExchange => new(
             _handlers.TrySeasonExchange(
                 command.ConnectionId,

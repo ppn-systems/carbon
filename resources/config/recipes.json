@@ -5694,6 +5694,78 @@
           "qty": 1
         }
       ]
+    },
+    {
+      "id": 217,
+      "code": "taming_bait",
+      "station": "none",
+      "unlockLevel": 1,
+      "skill": "none",
+      "skillLevel": 0,
+      "ingredients": [
+        {
+          "item": "raw_meat",
+          "qty": 1
+        },
+        {
+          "item": "berries",
+          "qty": 2
+        }
+      ],
+      "outputs": [
+        {
+          "item": "taming_bait",
+          "qty": 1
+        }
+      ]
+    },
+    {
+      "id": 218,
+      "code": "taming_bait_fish",
+      "station": "none",
+      "unlockLevel": 1,
+      "skill": "none",
+      "skillLevel": 0,
+      "ingredients": [
+        {
+          "item": "grilled_fish",
+          "qty": 1
+        },
+        {
+          "item": "berries",
+          "qty": 2
+        }
+      ],
+      "outputs": [
+        {
+          "item": "taming_bait",
+          "qty": 1
+        }
+      ]
+    },
+    {
+      "id": 219,
+      "code": "taming_bait_grain",
+      "station": "none",
+      "unlockLevel": 1,
+      "skill": "none",
+      "skillLevel": 0,
+      "ingredients": [
+        {
+          "item": "wheat",
+          "qty": 3
+        },
+        {
+          "item": "berries",
+          "qty": 2
+        }
+      ],
+      "outputs": [
+        {
+          "item": "taming_bait",
+          "qty": 1
+        }
+      ]
     }
   ],
   "fuels": [

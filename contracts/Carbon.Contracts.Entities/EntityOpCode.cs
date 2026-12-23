@@ -43,6 +43,9 @@ public static class EntityOpCode
     /// <summary>Client request to invite to, answer or forfeit a duel (ADR-084).</summary>
     public const ushort DuelCommand = 0x120B;
 
+    /// <summary>Client request to summon, dismiss, feed or release a pet (ADR-104).</summary>
+    public const ushort PetCommand = 0x120C;
+
     // ── S2C: Server → Client push (0x1230–0x12FF) ───────────────────────────
 
     /// <summary>Notifies a client that an entity entered its Area of Interest.</summary>
@@ -86,4 +89,7 @@ public static class EntityOpCode
 
     /// <summary>Tells a player where their duel stands (ADR-084).</summary>
     public const ushort DuelStatus = 0x123D;
+
+    /// <summary>The local player's stable and chosen pet (ADR-104).</summary>
+    public const ushort PetStatus = 0x123E;
 }

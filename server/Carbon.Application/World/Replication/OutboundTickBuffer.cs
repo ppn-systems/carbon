@@ -112,6 +112,12 @@ internal sealed class OutboundTickBuffer
             sink.SendDefenceStatus(defence.ConnectionId, defence.Status);
         }
 
+        for (int i = 0; i < batch.QuestStatuses.Count; i++)
+        {
+            OutboundQuestStatus quest = batch.QuestStatuses[i];
+            sink.SendQuestStatus(quest.ConnectionId, quest.Quest);
+        }
+
         for (int i = 0; i < batch.FishingStatuses.Count; i++)
         {
             OutboundFishingStatus status = batch.FishingStatuses[i];
@@ -122,6 +128,13 @@ internal sealed class OutboundTickBuffer
         {
             (ulong connectionId, TowerStatusSnapshot status) = batch.TowerStatuses[i];
             sink.SendTowerStatus(connectionId, in status);
+        }
+
+        for (int i = 0; i < batch.WorldBossStatuses.Count; i++)
+        {
+            OutboundWorldBossStatus boss = batch.WorldBossStatuses[i];
+            WorldBossStatusSnapshot snapshot = boss.Status;
+            sink.SendWorldBossStatus(boss.ConnectionId, in snapshot);
         }
 
         for (int i = 0; i < batch.SeasonStatuses.Count; i++)
@@ -247,6 +260,13 @@ internal sealed class OutboundTickBuffer
         }
 
         // After the slot changes and wallet syncs, so a completed trade window closes over the bag it filled (ADR-059).
+        for (int i = 0; i < batch.PetStatuses.Count; i++)
+        {
+            OutboundPetStatus pet = batch.PetStatuses[i];
+            PetStatusSnapshot petStatus = pet.Status;
+            sink.SendPetStatus(pet.ConnectionId, in petStatus);
+        }
+
         for (int i = 0; i < batch.DuelStatuses.Count; i++)
         {
             OutboundDuelStatus duel = batch.DuelStatuses[i];

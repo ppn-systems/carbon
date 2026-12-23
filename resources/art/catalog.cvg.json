@@ -527,6 +527,14 @@
       "subtitle": "CHALLENGE TOWER",
       "accentColor": "#F97316",
       "file": "npcs/tower_keeper.cvg.json"
+    },
+    {
+      "archetypeId": 215,
+      "id": "elder",
+      "title": "Elder",
+      "subtitle": "QUESTS",
+      "accentColor": "#FBBF24",
+      "file": "npcs/elder.cvg.json"
     }
   ],
   "items": [
@@ -2609,6 +2617,14 @@
       "tier": 2,
       "accentColor": "#818CF8",
       "file": "items/moonflower_elixir.cvg.json"
+    },
+    {
+      "itemId": 426,
+      "id": "taming_bait",
+      "displayName": "Taming Bait",
+      "tier": 1,
+      "accentColor": "#D97706",
+      "file": "items/taming_bait.cvg.json"
     },
     {
       "itemId": 460,

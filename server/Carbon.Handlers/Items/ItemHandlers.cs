@@ -105,6 +105,20 @@ public sealed partial class ItemHandlers
         PacketReplies.ExecuteMutationAsync(context, _transports, ItemOpCode.TreasureDig, (connId, req) =>
             _world.SubmitTreasureActionAsync(connId, req.Action));
 
+    /// <summary>Opcode <c>0x408C</c>. Accepts, turns in or tracks the current quest (ADR-107).</summary>
+    [PacketOpcode(ItemOpCode.QuestCommand)]
+    [PacketPermission(PermissionLevel.USER)]
+    [PacketRateLimit(10, 5)]
+    [PacketTimeout(5_000)]
+    public ValueTask HandleQuestCommandAsync(IPacketContext<QuestCommand> context) =>
+        PacketReplies.ExecuteMutationAsync(context, _transports, ItemOpCode.QuestCommand, (connId, req) => req.Action switch
+        {
+            QuestAction.Accept => _world.SubmitQuestAcceptAsync(connId),
+            QuestAction.TurnIn => _world.SubmitQuestTurnInAsync(connId, req.NpcNetworkId),
+            QuestAction.Track => _world.SubmitQuestTrackAsync(connId, req.Tracked),
+            _ => ValueTask.FromResult(new WorldMutationOutcome(OpStatus.Invalid, 0)),
+        });
+
     /// <summary>Opcode <c>0x4076</c>. Trades event tokens at the festival keeper (ADR-109).</summary>
     [PacketOpcode(ItemOpCode.SeasonExchange)]
     [PacketPermission(PermissionLevel.USER)]

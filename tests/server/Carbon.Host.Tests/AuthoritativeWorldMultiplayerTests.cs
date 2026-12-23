@@ -2115,6 +2115,10 @@ public sealed class AuthoritativeWorldMultiplayerTests
 
         public List<(ulong ConnectionId, DuelStatusSnapshot Status)> DuelStatuses { get; } = [];
 
+        public List<(ulong ConnectionId, Carbon.Abstractions.World.Snapshots.PetStatusSnapshot Status)> PetStatuses { get; } = [];
+
+        public void SendPetStatus(ulong connectionId, in Carbon.Abstractions.World.Snapshots.PetStatusSnapshot status) => this.PetStatuses.Add((connectionId, status));
+
         public void SendDuelStatus(ulong connectionId, in DuelStatusSnapshot status) => this.DuelStatuses.Add((connectionId, status));
 
         public void SendPlayerTradeStatus(ulong connectionId, in PlayerTradeStatusSnapshot status) => this.PlayerTradeStatuses.Add((connectionId, status));
@@ -2252,8 +2256,17 @@ public sealed class AuthoritativeWorldMultiplayerTests
 
         public List<(ulong ConnectionId, float X, float Y, ulong StrikeTick)> LightningWarnings { get; } = [];
 
+        public List<(ulong ConnectionId, Carbon.Abstractions.World.Snapshots.WorldBossStatusSnapshot Status)> WorldBossStatuses { get; } = [];
+
+        public void SendWorldBossStatus(ulong connectionId, in Carbon.Abstractions.World.Snapshots.WorldBossStatusSnapshot status) =>
+            this.WorldBossStatuses.Add((connectionId, status));
+
         public void SendLightningWarning(ulong connectionId, float x, float y, ulong strikeTick) =>
             this.LightningWarnings.Add((connectionId, x, y, strikeTick));
+
+        public List<(ulong ConnectionId, CharacterQuest Quest)> QuestStatuses { get; } = [];
+
+        public void SendQuestStatus(ulong connectionId, CharacterQuest quest) => this.QuestStatuses.Add((connectionId, quest));
 
         public void SendFishingStatus(ulong connectionId, FishingPhase phase, int tileX, int tileY, uint itemId) =>
             this.FishingStatuses.Add((connectionId, phase, tileX, tileY, itemId));

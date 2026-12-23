@@ -1,5 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Application.World.Quests;
+using Carbon.Maps.Biomes;
 using System.Collections.Generic;
 using System.Numerics;
 using System.Runtime.ExceptionServices;
@@ -152,6 +154,7 @@ public sealed partial class AuthoritativeWorld
             this.ProcessAttackUtilitiesLocked();
             this.StepTreasureLocked();
             this.StepDefenceLocked();
+            this.StepWorldBossLocked();
             this.BindSpawnedMonstersLocked();
             this.QueueAttackPhasesLocked();
 
@@ -172,6 +175,7 @@ public sealed partial class AuthoritativeWorld
                 }
             }
 
+            this.StepPetsLocked(dt);
             this.ProcessBuildJobsLocked(dt);
             _doors.StepAutoDoorsLocked();
             this.ProcessMonsterStructureInteractionsLocked();
@@ -220,7 +224,9 @@ public sealed partial class AuthoritativeWorld
                 {
                     observer.LastCodexTileX = obsTileX;
                     observer.LastCodexTileY = obsTileY;
-                    _codex.RecordBiomeLocked(observer, _chunkWorld.GetTileAtWorld(obsTileX, obsTileY).Biome);
+                    BiomeKind biome = _chunkWorld.GetTileAtWorld(obsTileX, obsTileY).Biome;
+                    _codex.RecordBiomeLocked(observer, biome);
+                    this.OnPlayerDeedLocked(observer, PlayerDeed.Reach, (uint)biome);
                 }
 
                 int obsChunkX = Chunk2D.ToChunkCoord(obsTileX);
@@ -703,6 +709,7 @@ public sealed partial class AuthoritativeWorld
         this.MirrorTradeRequestsInChat();
         this.MirrorDuelInvitesInChat();
         this.DispatchGuildWar();
+        this.DispatchWorldBoss();
         this.DispatchLevelChanges();
         this.DispatchHomeRecalls();
         this.DispatchTowerOutputs();
@@ -789,7 +796,7 @@ public sealed partial class AuthoritativeWorld
             int mty = (int)MathF.Floor(pos.Y * invTile);
 
             // ADR-096: a battle monster only touches the plot under attack; DefenceService drives its siege.
-            if (hasTraps &&
+            if (hasTraps && kvp.Key != _bossNetworkId &&
                 (!meta.IsBattleMonster || _defence.PlotAt(mtx, mty) is not null) &&
                 _construction.TryGetTrapDamage(mtx, mty, out float trapDamage) &&
                 _simulation.Entities.HasHealth(ent))

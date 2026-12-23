@@ -41,8 +41,8 @@ public sealed class HudUiState
     // Draw priority of CurrentModalKind, highest first.
     private static readonly HudModalKind[] s_drawPriority =
     [
-        HudModalKind.Settings, HudModalKind.Player, HudModalKind.SkillMaster, HudModalKind.LuckyWheel, HudModalKind.Tower, HudModalKind.Festival, HudModalKind.Trade, HudModalKind.Repair,
-        HudModalKind.Furnace, HudModalKind.Chest, HudModalKind.GuildVault, HudModalKind.Auction, HudModalKind.Mail, HudModalKind.PlayerTrade, HudModalKind.Forge, HudModalKind.Social, HudModalKind.BountyBoard, HudModalKind.Codex, HudModalKind.WorldMap,
+        HudModalKind.Settings, HudModalKind.Player, HudModalKind.SkillMaster, HudModalKind.LuckyWheel, HudModalKind.Tower, HudModalKind.Festival, HudModalKind.Quests, HudModalKind.Trade, HudModalKind.Repair,
+        HudModalKind.Furnace, HudModalKind.Chest, HudModalKind.GuildVault, HudModalKind.Auction, HudModalKind.Mail, HudModalKind.PlayerTrade, HudModalKind.Forge, HudModalKind.Social, HudModalKind.BountyBoard, HudModalKind.Codex, HudModalKind.Pets, HudModalKind.WorldMap,
     ];
 
     private readonly List<SkillDefinition> _skillScratch = new(8);
@@ -144,6 +144,13 @@ public sealed class HudUiState
     {
         get => this.IsOpen(HudModalKind.Codex);
         set => this.SetOpen(HudModalKind.Codex, value);
+    }
+
+    /// <summary>Gets or sets whether the pet window is open (ADR-104).</summary>
+    public bool ShowPetModal
+    {
+        get => this.IsOpen(HudModalKind.Pets);
+        set => this.SetOpen(HudModalKind.Pets, value);
     }
 
     /// <summary>Gets the Codex &amp; Cosmetic Wardrobe UI state (ADR-079).</summary>
@@ -427,9 +434,11 @@ public sealed class HudUiState
         or HudModalKind.Mail
         or HudModalKind.BountyBoard
         or HudModalKind.Codex
+        or HudModalKind.Pets
         or HudModalKind.SkillMaster
         or HudModalKind.LuckyWheel
         or HudModalKind.Tower
+        or HudModalKind.Quests
         or HudModalKind.Festival
         or HudModalKind.PlayerTrade => (_openModals & Bit(kind)) != 0,
         HudModalKind.None or _ => false,
@@ -581,9 +590,11 @@ public sealed class HudUiState
         this.ShowWorldMapModal = false;
         this.ShowBountyBoardModal = false;
         this.ShowCodexModal = false;
+        this.ShowPetModal = false;
         this.ShowSkillMasterModal = false;
         this.ShowLuckyWheelModal = false;
         this.ShowTowerModal = false;
+        this.ShowQuestModal = false;
         this.ShowFestivalModal = false;
         this.WorldMap.OnClosed();
         this.Social.Close();
@@ -641,6 +652,24 @@ public sealed class HudUiState
         this.ShowTowerModal = true;
     }
 
+    /// <summary>Gets or sets the NPC the quest book was opened by talking to; 0 when opened by its key (ADR-107).</summary>
+    public ulong QuestNpcNetworkId { get; set; }
+
+    /// <summary>Gets or sets whether the quest book is open.</summary>
+    public bool ShowQuestModal
+    {
+        get => this.IsOpen(HudModalKind.Quests);
+        set => this.SetOpen(HudModalKind.Quests, value);
+    }
+
+    /// <summary>Closes every window and opens the quest book.</summary>
+    public void OpenQuests(ulong npcNetworkId)
+    {
+        this.CloseAllModals();
+        this.QuestNpcNetworkId = npcNetworkId;
+        this.ShowQuestModal = true;
+    }
+
     /// <summary>Gets or sets the network id of the festival keeper whose shop is open (ADR-109).</summary>
     public ulong FestivalKeeperNetworkId { get; set; }
 
@@ -668,9 +697,11 @@ public sealed class HudUiState
         this.ShowWorldMapModal = false;
         this.ShowBountyBoardModal = false;
         this.ShowCodexModal = false;
+        this.ShowPetModal = false;
         this.ShowSkillMasterModal = false;
         this.ShowLuckyWheelModal = false;
         this.ShowTowerModal = false;
+        this.ShowQuestModal = false;
         this.ShowFestivalModal = false;
         this.WorldMap.OnClosed();
         this.Social.Close();

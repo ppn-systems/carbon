@@ -280,6 +280,12 @@ public sealed class WorldCommandExecutorTests
 
         public OpStatus TryFishingCast(ulong connectionId, int tileX, int tileY) => this.Slot($"FishingCast {connectionId} {tileX} {tileY}");
 
+        public OpStatus TryAcceptQuest(ulong connectionId) => this.Slot($"AcceptQuest {connectionId}");
+
+        public OpStatus TryTurnInQuest(ulong connectionId, ulong npcNetworkId) => this.Slot($"TurnInQuest {connectionId} {npcNetworkId}");
+
+        public OpStatus TryTrackQuest(ulong connectionId, bool tracked) => this.Slot($"TrackQuest {connectionId} {tracked}");
+
         public OpStatus TryFishingReel(ulong connectionId) => this.Slot($"FishingReel {connectionId}");
 
         public OpStatus TrySeasonExchange(ulong connectionId, ulong keeperNetworkId, ushort itemId, ushort quantity) =>
@@ -288,6 +294,9 @@ public sealed class WorldCommandExecutorTests
         public OpStatus TrySeasonSwitch(ushort season) => this.Slot($"SeasonSwitch {season}");
 
         public OpStatus TryTreasureAction(ulong connectionId, Carbon.Contracts.Items.TreasureAction action) => this.Slot($"TreasureAction {connectionId} {action}");
+
+        public OpStatus TryPetCommand(ulong connectionId, PetAction action, byte slot, byte bagSlot) =>
+            this.Slot($"PetCommand {connectionId} {action} {slot} {bagSlot}");
 
         private WorldMutationOutcome Tile(string call)
         {

@@ -373,6 +373,12 @@ public sealed class WorldGameplayScene : GameScene
             _hudState.ShowLuckyWheelModal = false;
         }
 
+        if (_hudState.ShowQuestModal && _hudState.QuestNpcNetworkId != 0UL &&
+            !IsWithinNpcReach(_session, _hudState.QuestNpcNetworkId, StationReach.NpcPx + 10f))
+        {
+            _hudState.ShowQuestModal = false;
+        }
+
         if (_hudState.ShowTowerModal && !IsWithinNpcReach(_session, _hudState.TowerNpcNetworkId, StationReach.NpcPx + 10f))
         {
             _hudState.ShowTowerModal = false;
@@ -476,6 +482,17 @@ public sealed class WorldGameplayScene : GameScene
             if (input.LeftClickPressed)
             {
                 _ = _hudRenderer?.Input.HandleTowerClick(_session, _session, input.MouseScreenPosition, context.WindowWidth, context.WindowHeight);
+            }
+        }
+        else if (_hudState.ShowPetModal)
+        {
+            _ = _hudRenderer?.Input.HandlePetClick(_session, _session, input.MouseScreenPosition, input.LeftClickPressed, context.WindowWidth, context.WindowHeight);
+        }
+        else if (_hudState.ShowQuestModal)
+        {
+            if (input.LeftClickPressed)
+            {
+                _ = _hudRenderer?.Input.HandleQuestClick(_session, _session, input.MouseScreenPosition, context.WindowWidth, context.WindowHeight);
             }
         }
         else if (_hudState.ShowFestivalModal)
@@ -661,8 +678,8 @@ public sealed class WorldGameplayScene : GameScene
                 _trade?.IsCaptureWaiting(_frameCount) == true || _repair?.IsCaptureWaiting(_frameCount) == true ||
                 _furnace?.IsCaptureWaiting(_frameCount) == true || _playerTrade?.IsCaptureWaiting(_frameCount) == true ||
                 _duels?.IsCaptureWaiting(_frameCount) == true || _guildWars?.IsCaptureWaiting(_frameCount) == true ||
-                _party?.IsCaptureWaiting(_frameCount) == true ||
-                _mail?.IsCaptureWaiting(_frameCount) == true;
+                _mail?.IsCaptureWaiting(_frameCount) == true ||
+                _party?.IsCaptureWaiting(_frameCount) == true;
             _worldCapture.AfterFrame(
                 context,
                 _frameCount,

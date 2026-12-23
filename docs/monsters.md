@@ -71,6 +71,10 @@ All bosses (`isBoss: true`) scale across open stages, enforce `≥ 18` windup ti
 
 See `docs/screenshots/bosses_showcase.png` and `docs/screenshots/boss_attack_phases.png`.
 
+Eight of the ground species also appear on a schedule for everyone to fight ([world-boss.md](world-boss.md)).
+
+Six of the common land species can be tamed into pets; see [pets.md](pets.md).
+
 ## 3. Attack Timeline & Wire Contract (`EntityAttackPhase`, `0x1238`)
 
 Every attack steps `Windup → Travel → Active → Recovery` (0-tick phases skipped); **damage resolves only in `Active`**:

@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Application.World.Quests;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -47,12 +48,21 @@ public sealed partial class AuthoritativeWorld
             return;
         }
 
+        // The pet fights what its owner strikes, the event boss included.
+        this.NotePetOwnerTargetLocked(attacker, monsterNetworkId);
+        if (this.TryRecordWorldBossBlowLocked(attacker, monsterNetworkId, effectiveDamage))
+        {
+            return;
+        }
+
         if (!_actorsByNetworkId.TryGetValue(monsterNetworkId, out NpcActorProfile meta) ||
             meta.Kind != EntityKind.Monster ||
             this.IsTreasureGuardLocked(monsterNetworkId))
         {
             return;
         }
+
+        meta = this.NoteTameDamageLocked(attacker, monsterNetworkId, meta, effectiveDamage);
 
         // ADR-101 D4: a party splits the hit between the members near the monster; a lone player is paid as before.
         if (_partyShare.Roster is not null &&
@@ -90,6 +100,12 @@ public sealed partial class AuthoritativeWorld
     {
         // ADR-088 D2: a treasure guard pays nothing, so digging again cannot be farmed.
         if (this.TryTakeKilledGuardLocked(monsterNetworkId))
+        {
+            return;
+        }
+
+        // ADR-102: the event boss pays through its own path.
+        if (this.TryTakeKilledWorldBossLocked(monsterNetworkId))
         {
             return;
         }
@@ -160,6 +176,8 @@ public sealed partial class AuthoritativeWorld
             this.TryDropTreasureMapLocked(attacker, attackerStage, in meta, monsterNetworkId, position);
             this.TryDropSeasonTokenLocked(attacker, attackerStage, in meta, monsterNetworkId, position);
 
+            this.GrowPetLocked(attacker, meta.Level);
+
             if (share.Count > 1)
             {
                 this.GrantPartyRewardLocked(share, meta.ExperiencePool.RemainingBase, meta.Level);
@@ -192,6 +210,8 @@ public sealed partial class AuthoritativeWorld
             int dayNumber = Math.Max(1, _environment.ComputeDayNumber(_currentTick, this.TickRate));
             _worldBounties.OnMonsterKilledLocked(attacker, meta.ArchetypeId, dayNumber);
             _codex.RecordMonsterKillLocked(attacker, meta.ArchetypeId);
+            this.OnAchievementDeedLocked(attacker, AchievementDeed.MonsterKilled, meta.ArchetypeId);
+            this.OnPlayerDeedLocked(attacker, PlayerDeed.Kill, meta.ArchetypeId);
             this.MarkCharacterDirtyLocked(attacker, inventoryChanged: false);
 
             // ADR-101 D6: the kill counts for every member near it; the diamond pity counter stays the killer's.
@@ -202,6 +222,8 @@ public sealed partial class AuthoritativeWorld
                 {
                     _worldBounties.OnMonsterKilledLocked(member, meta.ArchetypeId, dayNumber);
                     _codex.RecordMonsterKillLocked(member, meta.ArchetypeId);
+                    this.OnAchievementDeedLocked(member, AchievementDeed.MonsterKilled, meta.ArchetypeId);
+                    this.OnPlayerDeedLocked(member, PlayerDeed.Kill, meta.ArchetypeId);
                     this.MarkCharacterDirtyLocked(member, inventoryChanged: false);
                 }
             }
@@ -530,6 +552,8 @@ public sealed partial class AuthoritativeWorld
 
             return true;
         }
+
+        public bool TryUseTamingTreat(PlayerState state, uint itemId) => owner.TryUseTamingTreatLocked(state, itemId);
 
         public bool TryUseTreasureMap(PlayerState state, uint itemId) => owner.TryUseTreasureMapLocked(state, itemId);
 

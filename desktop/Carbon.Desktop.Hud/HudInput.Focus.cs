@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Hud.Quests;
 using System;
 using System.Collections.Generic;
 using System.Numerics;
@@ -23,6 +24,7 @@ using Carbon.Desktop.Hud.Codex;
 using Carbon.Desktop.Hud.Crafting;
 using Carbon.Desktop.Hud.Inventory;
 using Carbon.Desktop.Hud.LuckyWheel;
+using Carbon.Desktop.Hud.Pets;
 using Carbon.Desktop.Hud.Minimap.WorldMap;
 using Carbon.Desktop.Hud.Settings;
 using Carbon.Desktop.Hud.Social;
@@ -144,11 +146,12 @@ public sealed partial class HudInput
             HudModalKind.Social => ((int)_state.Social.ActiveTab << 1) | (_state.Social.HasConfirmDialog ? 1 : 0),
             HudModalKind.Forge => _forgeModal.EnchantMode ? 1 : _forgeModal.SocketMode ? 2 : 0,
             HudModalKind.LuckyWheel => _modalDispatch.LuckyWheelModal.IsShowcaseOpen ? 1 : 0,
+            HudModalKind.Pets => _modalDispatch.PetWindow.IsReleaseArmed ? 1 : 0,
             HudModalKind.GuildVault => _state.GuildVaultView.ShowLog ? 1 : 0,
             HudModalKind.Auction => (int)_state.AuctionView.Tab,
             HudModalKind.Mail => (int)_state.MailView.Tab,
             HudModalKind.None or HudModalKind.Trade or HudModalKind.Repair or HudModalKind.WorldMap or HudModalKind.Furnace or
-            HudModalKind.Chest or HudModalKind.BountyBoard or HudModalKind.SkillMaster or HudModalKind.PlayerTrade or HudModalKind.Tower or HudModalKind.Festival or _ => 0,
+            HudModalKind.Chest or HudModalKind.BountyBoard or HudModalKind.SkillMaster or HudModalKind.PlayerTrade or HudModalKind.Tower or HudModalKind.Festival or HudModalKind.Quests or _ => 0,
         };
         return ((int)kind << 8) | page;
     }
@@ -237,6 +240,15 @@ public sealed partial class HudInput
                     break;
                 }
 
+            case HudModalKind.Quests:
+                {
+                    RectangleF panel = QuestWindowLayout.Panel(width, height);
+                    this.Add(QuestWindowLayout.Primary(in panel));
+                    this.Add(QuestWindowLayout.Track(in panel));
+                    this.Add(QuestWindowLayout.Close(in panel));
+                }
+
+                break;
             case HudModalKind.Tower:
                 this.CollectTower(world, width, height);
                 break;
@@ -257,6 +269,19 @@ public sealed partial class HudInput
                 break;
             case HudModalKind.Codex:
                 this.CollectCodex(width, height);
+                break;
+            case HudModalKind.Pets:
+                for (int i = 0; i < world.Pets.Slots.Count; i++)
+                {
+                    this.Add(PetWindowLayout.Row(width, height, i));
+                }
+
+                for (int i = 0; i < 3 && world.Pets.Slots.Count > 0; i++)
+                {
+                    this.Add(PetWindowLayout.Button(width, height, i));
+                }
+
+                this.Add(PetWindowLayout.Close(width, height));
                 break;
             case HudModalKind.SkillMaster:
                 {
@@ -733,6 +758,7 @@ public sealed partial class HudInput
         this.Add(layout.TabBestiary);
         this.Add(layout.TabBiomes);
         this.Add(layout.TabCompendium);
+        this.Add(layout.TabAchievements);
         switch (_state.Codex.ActiveTab)
         {
             case CodexModalTab.Bestiary:
@@ -748,6 +774,19 @@ public sealed partial class HudInput
                     this.Add(layout.GetCompendiumCellRect(i));
                 }
 
+                break;
+            case CodexModalTab.Achievements:
+                for (int i = 0; i < CodexAchievementsPage.Groups; i++)
+                {
+                    this.Add(layout.GetAchievementGroupRect(i));
+                }
+
+                for (int i = 0; i < CodexAchievementsPage.VisibleRows; i++)
+                {
+                    this.Add(layout.GetUseTitleRect(i));
+                }
+
+                this.Add(layout.GetNoTitleRect());
                 break;
             case CodexModalTab.Biomes:
             default:

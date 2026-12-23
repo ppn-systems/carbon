@@ -3,8 +3,11 @@
 using Carbon.Configuration.Modding.Assets;
 using Carbon.Desktop.Abstractions.Identity;
 using Carbon.Desktop.Abstractions.Session;
+using Carbon.Desktop.Abstractions.World.Achievements;
 using Carbon.Desktop.Abstractions.World.Bounties;
 using Carbon.Desktop.Abstractions.World.Codex;
+using Carbon.Desktop.Abstractions.World.Pets;
+using Carbon.Desktop.Abstractions.World.Quests;
 using Carbon.Progression.Actors;
 
 namespace Carbon.Desktop.Abstractions.World;
@@ -26,7 +29,10 @@ public interface IWorldReadModel :
     IWorldConstructionView,
     IWorldDyingMonsterView,
     IWorldBountyView,
-    IWorldCodexView
+    IWorldCodexView,
+    IWorldPetView,
+    IWorldQuestView,
+    IWorldAchievementView
 {
     /// <summary>Gets live server resource-pack download progress when syncing assets.</summary>
     ModAssetSyncProgress ModAssetSyncProgress => ModAssetSyncProgress.Idle;

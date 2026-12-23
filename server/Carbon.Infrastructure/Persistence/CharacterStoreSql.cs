@@ -27,7 +27,8 @@ internal static class CharacterStoreSql
                class_id, character_flags, skill_flags, progression_blob,
                gold, diamonds, wallet_sequence, diamond_pity,
                needs_food, needs_malnutrition, needs_poison_seconds, needs_rest, status_effects,
-               world_id, return_world_id, return_position_x, return_position_y, has_return_position, last_online_utc
+               world_id, return_world_id, return_position_x, return_position_y, has_return_position, last_online_utc,
+               quests_done, quest_accepted, quest_progress, quest_hidden, pets
         FROM characters
         WHERE account_id = @account_id
         ORDER BY name ASC;
@@ -40,7 +41,8 @@ internal static class CharacterStoreSql
                class_id, character_flags, skill_flags, progression_blob,
                gold, diamonds, wallet_sequence, diamond_pity,
                needs_food, needs_malnutrition, needs_poison_seconds, needs_rest, status_effects,
-               world_id, return_world_id, return_position_x, return_position_y, has_return_position, last_online_utc
+               world_id, return_world_id, return_position_x, return_position_y, has_return_position, last_online_utc,
+               quests_done, quest_accepted, quest_progress, quest_hidden, pets
         FROM characters
         WHERE id = @id
         LIMIT 1;
@@ -61,8 +63,9 @@ internal static class CharacterStoreSql
             class_id, character_flags, skill_flags, progression_blob,
             gold, diamonds, wallet_sequence, diamond_pity,
             needs_food, needs_malnutrition, needs_poison_seconds, needs_rest, status_effects,
-            world_id, return_world_id, return_position_x, return_position_y, has_return_position, last_online_utc)
-        VALUES (@id, @account_id, @name, @power, @appearance, @px, @py, @hp, @max_hp, @slot, @inv, @updated, @potential, @mp, @max_mp, @stam, @max_stam, @class_id, @cflags, @sflags, @pblob, @gold, @diamonds, @wseq, @pity, @nfood, @nmal, @npoison, @nrest, @nstatus, @world_id, @rworld_id, @rpx, @rpy, @has_ret, @last_online_utc)
+            world_id, return_world_id, return_position_x, return_position_y, has_return_position, last_online_utc,
+            quests_done, quest_accepted, quest_progress, quest_hidden, pets)
+        VALUES (@id, @account_id, @name, @power, @appearance, @px, @py, @hp, @max_hp, @slot, @inv, @updated, @potential, @mp, @max_mp, @stam, @max_stam, @class_id, @cflags, @sflags, @pblob, @gold, @diamonds, @wseq, @pity, @nfood, @nmal, @npoison, @nrest, @nstatus, @world_id, @rworld_id, @rpx, @rpy, @has_ret, @last_online_utc, @q_done, @q_accepted, @q_progress, @q_hidden, @pets)
         ON CONFLICT DO NOTHING;
         """;
 
@@ -100,7 +103,12 @@ internal static class CharacterStoreSql
             return_position_x = @rpx,
             return_position_y = @rpy,
             has_return_position = @has_ret,
-            last_online_utc = @last_online_utc
+            last_online_utc = @last_online_utc,
+            quests_done = @q_done,
+            quest_accepted = @q_accepted,
+            quest_progress = @q_progress,
+            quest_hidden = @q_hidden,
+            pets = @pets
         WHERE id = @id;
         """;
 
@@ -155,7 +163,13 @@ internal static class CharacterStoreSql
             reader.GetFloat(32),
             reader.GetFloat(33),
             isSqlite ? reader.GetInt32(34) != 0 : reader.GetBoolean(34),
-            reader.GetInt64(35));
+            reader.GetInt64(35),
+            new CharacterQuest(
+                reader.GetInt32(36),
+                isSqlite ? reader.GetInt32(37) != 0 : reader.GetBoolean(37),
+                reader.GetInt64(38),
+                isSqlite ? reader.GetInt32(39) != 0 : reader.GetBoolean(39)),
+            await reader.IsDBNullAsync(40, ct).ConfigureAwait(false) ? null : await reader.GetFieldValueAsync<byte[]>(40, ct).ConfigureAwait(false));
     }
 
     internal static void AddPostgresMutableParameters(NpgsqlParameterCollection parameters, CharacterRecord c)
@@ -193,6 +207,11 @@ internal static class CharacterStoreSql
         _ = parameters.Add(new NpgsqlParameter("rpy", NpgsqlDbType.Real) { Value = c.ReturnPositionY });
         _ = parameters.Add(new NpgsqlParameter("has_ret", NpgsqlDbType.Boolean) { Value = c.HasReturnPosition });
         _ = parameters.Add(new NpgsqlParameter("last_online_utc", NpgsqlDbType.Bigint) { Value = c.LastOnlineUtcMs });
+        _ = parameters.Add(new NpgsqlParameter("q_done", NpgsqlDbType.Integer) { Value = c.Quest.Completed });
+        _ = parameters.Add(new NpgsqlParameter("q_accepted", NpgsqlDbType.Boolean) { Value = c.Quest.Accepted });
+        _ = parameters.Add(new NpgsqlParameter("q_progress", NpgsqlDbType.Bigint) { Value = c.Quest.Progress });
+        _ = parameters.Add(new NpgsqlParameter("q_hidden", NpgsqlDbType.Boolean) { Value = c.Quest.Hidden });
+        _ = parameters.Add(new NpgsqlParameter("pets", NpgsqlDbType.Bytea) { Value = (object?)c.Pets ?? DBNull.Value });
     }
 
     internal static SqliteMutableParameters CreateSqliteMutableParameters(SqliteParameterCollection parameters) =>
@@ -242,6 +261,11 @@ internal static class CharacterStoreSql
         private readonly SqliteParameter _returnPy = parameters.Add("@rpy", SqliteType.Real);
         private readonly SqliteParameter _hasReturn = parameters.Add("@has_ret", SqliteType.Integer);
         private readonly SqliteParameter _lastOnlineUtc = parameters.Add("@last_online_utc", SqliteType.Integer);
+        private readonly SqliteParameter _questsDone = parameters.Add("@q_done", SqliteType.Integer);
+        private readonly SqliteParameter _questAccepted = parameters.Add("@q_accepted", SqliteType.Integer);
+        private readonly SqliteParameter _questProgress = parameters.Add("@q_progress", SqliteType.Integer);
+        private readonly SqliteParameter _questHidden = parameters.Add("@q_hidden", SqliteType.Integer);
+        private readonly SqliteParameter _pets = parameters.Add("@pets", SqliteType.Blob);
 
         public void Bind(CharacterRecord c)
         {
@@ -278,6 +302,11 @@ internal static class CharacterStoreSql
             _returnPy.Value = c.ReturnPositionY;
             _hasReturn.Value = c.HasReturnPosition ? 1 : 0;
             _lastOnlineUtc.Value = c.LastOnlineUtcMs;
+            _questsDone.Value = c.Quest.Completed;
+            _questAccepted.Value = c.Quest.Accepted ? 1 : 0;
+            _questProgress.Value = c.Quest.Progress;
+            _questHidden.Value = c.Quest.Hidden ? 1 : 0;
+            _pets.Value = (object?)c.Pets ?? DBNull.Value;
         }
     }
 }

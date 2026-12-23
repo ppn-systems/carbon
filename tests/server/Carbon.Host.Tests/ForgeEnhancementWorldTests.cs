@@ -20,6 +20,7 @@ using Nalix.Abstractions.Primitives;
 using Xunit;
 using Carbon.Items.Enhancement;
 using Carbon.Abstractions.World.Commerce;
+using Carbon.Progression.Achievements;
 
 namespace Carbon.Host.Tests;
 
@@ -36,6 +37,8 @@ public sealed class ForgeEnhancementWorldTests
     public async Task TryEnhanceInventoryItem_BlessedAttemptsAtPlus7_PersistLevelGoldAndCostsAndAnnounceTheSuccess()
     {
         using WorldFixture f = await WorldFixture.CreateAsync().ConfigureAwait(true);
+        AchievementProbe achievements = new();
+        f.World.Achievements = achievements.Ledger;
         InventoryContainer bag = new(PlayerInventoryLayout.TotalCapacity);
         bag.SetSlot(0, new ItemSlot(StarterGameCatalog.IronSword, 1, Durability: 200f, UpgradeLevel: 7));
         f.AddMaterials(bag, 99, 9, "mana_crystal", "iron_ingot", "stone_core");
@@ -93,6 +96,7 @@ public sealed class ForgeEnhancementWorldTests
         reloaded.CountItem(blessed).Should().Be(20 - attempts, "one scroll per attempt");
         reloaded.CountItem(f.Economy.Items.ResolveId("iron_ingot")).Should().Be(99 - attempts, "+7 costs 1 iron ingot (the tier-2 ingot) per attempt");
         reloaded.CountItem(f.Economy.Items.ResolveId("stone_core")).Should().Be(99 - attempts, "and 1 stone core (the tier-2 catalyst)");
+        (await achievements.CountAsync(smith.Id, AchievementCounter.Enhanced).ConfigureAwait(true)).Should().Be(1U);
     }
 
     [Fact]

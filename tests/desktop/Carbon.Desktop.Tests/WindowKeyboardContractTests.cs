@@ -66,6 +66,7 @@ public sealed class WindowKeyboardContractTests : IDisposable
         [HudModalKind.Chest] = null,
         [HudModalKind.BountyBoard] = null,
         [HudModalKind.Codex] = "codex",
+        [HudModalKind.Pets] = "pets",
         [HudModalKind.SkillMaster] = null,
         [HudModalKind.LuckyWheel] = null,
         [HudModalKind.PlayerTrade] = null,
@@ -73,6 +74,7 @@ public sealed class WindowKeyboardContractTests : IDisposable
         [HudModalKind.GuildVault] = null,
         [HudModalKind.Tower] = null,
         [HudModalKind.Auction] = null,
+        [HudModalKind.Quests] = "quests",
         [HudModalKind.Mail] = null,
         [HudModalKind.Festival] = null,
     };
@@ -380,6 +382,8 @@ public sealed class WindowKeyboardContractTests : IDisposable
             "forge" => frame with { ToggleForgePressed = true },
             "map" => frame with { ToggleMinimapPressed = true },
             "codex" => frame with { ToggleCodexPressed = true },
+            "pets" => frame with { TogglePetsPressed = true },
+            "quests" => frame with { ToggleQuestsPressed = true },
             "social" => frame with { ToggleSocialPressed = true },
             _ => throw new ArgumentOutOfRangeException(nameof(key), key, "no such window key"),
         };
@@ -431,6 +435,9 @@ public sealed class WindowKeyboardContractTests : IDisposable
             case HudModalKind.Codex:
                 _state.ShowCodexModal = true;
                 break;
+            case HudModalKind.Pets:
+                _state.ShowPetModal = true;
+                break;
             case HudModalKind.SkillMaster:
                 _state.ShowSkillMasterModal = true;
                 break;
@@ -442,6 +449,9 @@ public sealed class WindowKeyboardContractTests : IDisposable
                 break;
             case HudModalKind.PlayerTrade:
                 _state.PlayerTrade = new PlayerTradeView(1u, PlayerTradePhase.Open, 2UL, "Partner", 0u, DateTimeOffset.UnixEpoch, false, false, false, false, 0L, 0L, [], []);
+                break;
+            case HudModalKind.Quests:
+                _state.ShowQuestModal = true;
                 break;
             case HudModalKind.Tower:
                 _state.OpenTower(1UL);

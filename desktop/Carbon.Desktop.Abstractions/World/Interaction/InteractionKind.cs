@@ -62,6 +62,9 @@ public enum InteractionKind : byte
     /// <summary>Talk to the auctioneer (ADR-086).</summary>
     Auction,
 
+    /// <summary>Talk to a quest giver, or to the NPC the quest asks for (ADR-107).</summary>
+    Quest,
+
     /// <summary>Open the mailbox (ADR-110).</summary>
     Mailbox,
 

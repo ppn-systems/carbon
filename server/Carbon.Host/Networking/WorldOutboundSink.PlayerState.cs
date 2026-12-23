@@ -2,6 +2,7 @@
 
 using System;
 using System.Threading.Tasks;
+using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.World.Snapshots;
 using Carbon.Contracts.Maps.S2C;
 using Carbon.Contracts.Common;
@@ -69,14 +70,11 @@ internal sealed partial class WorldOutboundSink
     }
 
     /// <inheritdoc/>
-    public void SendFarmPlot(ReadOnlySpan<ulong> recipientConnectionIds, FarmPlotSnapshot plot)
+    public void SendQuestStatus(ulong connectionId, CharacterQuest quest)
     {
-        for (int i = 0; i < recipientConnectionIds.Length; i++)
+        if (this.TryResolveConnection(connectionId, out IConnection? conn) && conn is not null)
         {
-            if (this.TryResolveConnection(recipientConnectionIds[i], out IConnection? conn) && conn is not null)
-            {
-                _ = DispatchFarmPlotAsync(conn, plot, _logger);
-            }
+            _ = DispatchQuestStatusAsync(conn, quest, _logger);
         }
     }
 
@@ -321,23 +319,22 @@ internal sealed partial class WorldOutboundSink
         }
     }
 
-    private static async Task DispatchFarmPlotAsync(IConnection connection, FarmPlotSnapshot plot, ILogger logger)
+    private static async Task DispatchQuestStatusAsync(IConnection connection, CharacterQuest quest, ILogger logger)
     {
         try
         {
-            using PacketScope<FarmPlotSync> lease = PacketFactory<FarmPlotSync>.Acquire();
-            FarmPlotSync pkt = lease.Value;
-            pkt.TileXs = [plot.TileX];
-            pkt.TileYs = [plot.TileY];
-            pkt.Crops = [plot.Crop];
-            pkt.PlotFlags = [plot.Flags];
-            pkt.GrownSeconds = [plot.GrownSeconds];
-            pkt.WateredSeconds = [plot.WateredSeconds];
-            await SendSingleStreamAsync(connection, pkt, nameof(FarmPlotSync), logger).ConfigureAwait(false);
+            using PacketScope<QuestStatus> lease = PacketFactory<QuestStatus>.Acquire();
+            QuestStatus pkt = lease.Value;
+            pkt.Completed = (ushort)Math.Clamp(quest.Completed, 0, ushort.MaxValue);
+            pkt.Accepted = quest.Accepted;
+            pkt.Progress = (uint)Math.Clamp(quest.Progress, 0L, uint.MaxValue);
+            pkt.Tracked = !quest.Hidden;
+
+            await SendStreamAsync(connection, pkt).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            LogSendFailure(logger, nameof(FarmPlotSync), ex);
+            LogSendFailure(logger, nameof(QuestStatus), ex);
         }
     }
 
@@ -464,6 +461,38 @@ internal sealed partial class WorldOutboundSink
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
             LogSendFailure(logger, nameof(PlayerOxygenSync), ex);
+        }
+    }
+
+    /// <inheritdoc/>
+    public void SendFarmPlot(ReadOnlySpan<ulong> recipientConnectionIds, FarmPlotSnapshot plot)
+    {
+        for (int i = 0; i < recipientConnectionIds.Length; i++)
+        {
+            if (this.TryResolveConnection(recipientConnectionIds[i], out IConnection? conn) && conn is not null)
+            {
+                _ = DispatchFarmPlotAsync(conn, plot, _logger);
+            }
+        }
+    }
+
+    private static async Task DispatchFarmPlotAsync(IConnection connection, FarmPlotSnapshot plot, ILogger logger)
+    {
+        try
+        {
+            using PacketScope<FarmPlotSync> lease = PacketFactory<FarmPlotSync>.Acquire();
+            FarmPlotSync pkt = lease.Value;
+            pkt.TileXs = [plot.TileX];
+            pkt.TileYs = [plot.TileY];
+            pkt.Crops = [plot.Crop];
+            pkt.PlotFlags = [plot.Flags];
+            pkt.GrownSeconds = [plot.GrownSeconds];
+            pkt.WateredSeconds = [plot.WateredSeconds];
+            await SendSingleStreamAsync(connection, pkt, nameof(FarmPlotSync), logger).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            LogSendFailure(logger, nameof(FarmPlotSync), ex);
         }
     }
 }

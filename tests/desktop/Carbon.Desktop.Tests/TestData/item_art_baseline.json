@@ -2013,6 +2013,15 @@
     {"id": "meat_pie", "itemId": 423, "gripX": 0.0, "gripY": 0.0, "restAngleDeg": 0.0, "worldScale": 0.72, "heldVisible": false},
     {"id": "farmhouse_stew", "itemId": 424, "gripX": 0.0, "gripY": 0.0, "restAngleDeg": 0.0, "worldScale": 0.72, "heldVisible": false},
     {"id": "moonflower_elixir", "itemId": 425, "gripX": 0.0, "gripY": 0.0, "restAngleDeg": 0.0, "worldScale": 0.72, "heldVisible": false},
+    {
+      "id": "taming_bait",
+      "itemId": 426,
+      "gripX": 0.0,
+      "gripY": 0.0,
+      "restAngleDeg": 0.0,
+      "worldScale": 0.72,
+      "heldVisible": false
+    },
     {"id": "token_tet", "itemId": 460, "gripX": 0.0, "gripY": 0.0, "restAngleDeg": 0.0, "worldScale": 0.75, "heldVisible": false},
     {"id": "token_hung_kings", "itemId": 461, "gripX": 0.0, "gripY": 0.0, "restAngleDeg": 0.0, "worldScale": 0.75, "heldVisible": false},
     {"id": "token_mid_autumn", "itemId": 462, "gripX": 0.0, "gripY": 0.0, "restAngleDeg": 0.0, "worldScale": 0.75, "heldVisible": false},

@@ -39,6 +39,9 @@ internal static class MutationReplies
     /// <summary>Matches the reply to <c>FarmAction</c>.</summary>
     public static readonly Func<MutationResult, bool> FarmAction = static r => r.RequestOpCode == Carbon.Contracts.Maps.MapOpCode.FarmAction;
 
+    /// <summary>Matches the reply to <c>QuestCommand</c>.</summary>
+    public static readonly Func<MutationResult, bool> QuestCommand = static r => r.RequestOpCode == ItemOpCode.QuestCommand;
+
     /// <summary>Matches the reply to <c>FishingReel</c>.</summary>
     public static readonly Func<MutationResult, bool> FishingReel = static r => r.RequestOpCode == ItemOpCode.FishingReel;
 

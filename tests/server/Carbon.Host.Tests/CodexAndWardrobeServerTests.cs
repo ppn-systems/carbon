@@ -20,6 +20,7 @@ using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Logging.Abstractions;
 using Nalix.Abstractions.Primitives;
 using Xunit;
+using Carbon.Progression.Achievements;
 
 namespace Carbon.Host.Tests;
 
@@ -140,6 +141,8 @@ public sealed class CodexAndWardrobeServerTests
             });
 
             await world.InitializeFromStoreAsync();
+            AchievementProbe achievements = new();
+            world.Achievements = achievements.Ledger;
             const ulong connId = 88UL;
             world.TryEnterWorld(connId, starter).Status.Should().Be(OpStatus.Ok);
             await world.WaitForCodexHydrationAsync();
@@ -154,6 +157,10 @@ public sealed class CodexAndWardrobeServerTests
             CharacterCodexRecord? persisted = await codexStore.LoadAsync(charId);
             persisted.Should().NotBeNull();
             persisted!.DiscoveredBiomeMask.Should().Be(snapshot.DiscoveredBiomeMask);
+
+            await world.WaitForCodexHydrationAsync();
+            (await achievements.CountAsync(charId, AchievementCounter.Biomes).ConfigureAwait(true)).Should().Be(1U);
+            (await achievements.CountAsync(charId, AchievementCounter.ItemsSeen).ConfigureAwait(true)).Should().BeGreaterThan(0U);
         }
         finally
         {

@@ -31,6 +31,7 @@ using Carbon.Testing;
 using FluentAssertions;
 using NSubstitute;
 using Xunit;
+using Carbon.Progression.Achievements;
 
 namespace Carbon.Host.Tests;
 
@@ -49,9 +50,11 @@ public sealed class FishingWorldTests
     private static readonly HashSet<uint> s_fishIds = [.. s_economy.Fishing!.Fish.ToArray().Select(x => x.ItemId)];
 
     [Fact]
-    public void Reel_AfterTheBite_PutsOneFishInTheBagAndWearsTheRod()
+    public async Task Reel_AfterTheBite_PutsOneFishInTheBagAndWearsTheRod()
     {
         Fixture f = new();
+        AchievementProbe achievements = new();
+        f.World.Achievements = achievements.Ledger;
         f.Cast().Should().Be(OpStatus.Ok);
         ulong castTick = f.World.CurrentTick;
 
@@ -66,6 +69,8 @@ public sealed class FishingWorldTests
         f.FishInBag().Should().Be(1);
         f.Slot(0).Durability.Should().Be(59f, "one successful reel wears the rod by one");
         f.World.TryFishingReel(Conn).Should().Be(OpStatus.NotFound, "the cast is over");
+        f.World.Players.TryGetByConnection(Conn, out PlayerState? fisher).Should().BeTrue();
+        (await achievements.CountAsync(fisher!.SourceCharacter.Id, AchievementCounter.Fished).ConfigureAwait(true)).Should().Be(1U);
     }
 
     [Fact]

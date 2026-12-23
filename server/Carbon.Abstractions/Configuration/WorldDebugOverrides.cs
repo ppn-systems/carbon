@@ -57,6 +57,9 @@ public sealed record WorldDebugOverrides
     /// </summary>
     public bool UseForgeKit { get; init; }
 
+    /// <summary>Gets a value indicating whether new characters start with pets, for screenshot review (ADR-104).</summary>
+    public bool UsePetKit { get; init; }
+
     /// <summary>Gets extra items granted to newly created characters (screenshots of enhanced gear, ADR-020).</summary>
     public IReadOnlyList<DebugStarterItem> StarterItems { get; init; } = [];
 
@@ -117,6 +120,6 @@ public sealed record WorldDebugOverrides
 
     /// <summary>Gets a value indicating whether any override is set.</summary>
     public bool IsActive => this.SpawnTile.HasValue || this.SpawnBiome is not null || this.SpawnPoi is not null || this.SpawnWorld is not null || this.StartHour.HasValue ||
-        this.SpawnOffset != default || this.StartLevel.HasValue || this.UseForgeKit || this.StarterItems.Count > 0 || this.UseWornGear || this.WornGearPercents.Count > 0 || this.ArmorFxLevel > 0 || this.ArmorFxLines > 0 ||
+        this.SpawnOffset != default || this.StartLevel.HasValue || this.UseForgeKit || this.UsePetKit || this.StarterItems.Count > 0 || this.UseWornGear || this.WornGearPercents.Count > 0 || this.ArmorFxLevel > 0 || this.ArmorFxLines > 0 ||
         this.StatusEffects.Length > 0 || this.UseTreeStages || this.UsePlantedGrove || this.UseFurnace || this.UseFarmField || this.Season.Length > 0;
 }

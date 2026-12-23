@@ -119,7 +119,7 @@ public sealed class EntityNameKeys
     {
         lock (_gate)
         {
-            if (kind == EntityKind.Monster)
+            if (kind is EntityKind.Monster or EntityKind.Pet)
             {
                 return _monsterKeys.GetValueOrDefault(archetypeId);
             }

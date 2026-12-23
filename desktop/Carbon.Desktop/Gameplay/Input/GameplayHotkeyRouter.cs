@@ -238,6 +238,18 @@ internal sealed class GameplayHotkeyRouter
             }
         }
 
+        if (input.ToggleQuestsPressed)
+        {
+            if (_state.ShowQuestModal)
+            {
+                _state.ShowQuestModal = false;
+            }
+            else
+            {
+                _state.OpenQuests(0UL);
+            }
+        }
+
         if (input.ToggleCodexPressed)
         {
             if (_state.ShowCodexModal)
@@ -248,6 +260,19 @@ internal sealed class GameplayHotkeyRouter
             {
                 _inventoryInput.ResetDragState();
                 _hud.Input.OpenCodexModal();
+            }
+        }
+
+        if (input.TogglePetsPressed)
+        {
+            if (_state.ShowPetModal)
+            {
+                _state.ShowPetModal = false;
+            }
+            else
+            {
+                _inventoryInput.ResetDragState();
+                _hud.Input.OpenPetModal(_session);
             }
         }
     }

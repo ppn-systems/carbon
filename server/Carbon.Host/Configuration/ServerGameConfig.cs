@@ -6,12 +6,14 @@ using System.Collections.Generic;
 using System.IO;
 using System.Text;
 using System.Text.Json;
+using Carbon.Application.World.Quests;
 using Carbon.Application.World;
 using Carbon.Combat.Statuses.Config;
 using Carbon.Infrastructure.Config;
 using Carbon.Configuration.Catalog;
 using Carbon.Creatures;
 using Carbon.Creatures.Definitions;
+using Carbon.Creatures.Pets;
 using Carbon.Data.Registry;
 using Carbon.Economy;
 using Carbon.Economy.Tower;
@@ -29,6 +31,7 @@ using Carbon.Survival.Stamina;
 using Carbon.Maps.Props.Growth;
 using Carbon.Progression.Skills;
 using Carbon.Progression.Actors;
+using Carbon.Progression.Quests;
 using Carbon.Progression.Config;
 
 namespace Carbon.Host.Configuration;
@@ -53,6 +56,7 @@ namespace Carbon.Host.Configuration;
 /// <param name="Weather">Weather shares and effects (<c>weather.json</c>, ADR-091).</param>
 /// <param name="Farming">Crop rules (<c>farming.json</c>, ADR-103).</param>
 /// <param name="FarmingOdds">Harvest odds (<c>farming_odds.json</c>).</param>
+/// <param name="Quests">The quest chain (<c>quests.json</c>, ADR-107).</param>
 internal sealed record ServerGameConfig(
     GameEconomy Economy,
     NeedsConfig Needs,
@@ -69,7 +73,8 @@ internal sealed record ServerGameConfig(
     CreatureContent Creatures,
     WeatherRules Weather,
     FarmingRules Farming,
-    FarmingOddsDocument FarmingOdds)
+    FarmingOddsDocument FarmingOdds,
+    QuestCatalog Quests)
 {
     /// <summary>
     /// Documents a running server cannot swap yet, because the building service and the creature systems are built once
@@ -77,7 +82,7 @@ internal sealed record ServerGameConfig(
     /// Restart the server to apply them.
     /// </summary>
     public static readonly FrozenSet<string> RestartRequiredDocuments =
-        FrozenSet.ToFrozenSet(["structures", "monsters", "spawning", "npcs", "weather", "farming", "farming_odds"], StringComparer.Ordinal);
+        FrozenSet.ToFrozenSet(["structures", "monsters", "spawning", "npcs", "weather", "farming", "farming_odds", "pets", "quests"], StringComparer.Ordinal);
 
     /// <summary>Builds and validates every swappable server domain from <paramref name="catalog"/>.</summary>
     /// <param name="catalog">Config snapshot.</param>
@@ -116,6 +121,12 @@ internal sealed record ServerGameConfig(
             }
 
             RequireKnownTowerMonsters(economy.Tower, monsters);
+            if (economy.WorldBoss is null)
+            {
+                throw new InvalidDataException("world_boss.json must be present and valid on the server (ADR-102).");
+            }
+
+            RequireKnownWorldBosses(economy.WorldBoss, monsters);
             RequireKnownProcMonsters(statusEffects, monsters);
             RequireKnownEnchantFamilies(economy.ItemRules.Enchantments, monsters);
             if (!statusEffects.TryGetByKey("bleeding", out _))
@@ -140,10 +151,14 @@ internal sealed record ServerGameConfig(
             NpcCatalog npcs = catalog.TryGet(NpcCatalog.DocumentName, out ConfigCatalogEntry? npcsEntry)
                 ? NpcCatalog.LoadFromJson(Encoding.UTF8.GetString(npcsEntry.Utf8.Span))
                 : NpcCatalog.LoadEmbedded();
+            QuestCatalog quests = catalog.TryGet(QuestCatalog.DocumentName, out ConfigCatalogEntry? questsEntry)
+                ? QuestCatalog.LoadFromJson(Encoding.UTF8.GetString(questsEntry.Utf8.Span))
+                : QuestCatalog.LoadEmbedded();
+            _ = QuestRules.Compile(quests, monsters, economy.ItemRules.ItemCatalog, npcs);
             WeatherRules weather = WeatherRules.LoadFromJson(Read(catalog, WeatherRules.DocumentName + ".json"));
             FarmingRules farming = FarmingRules.LoadFromJson(Read(catalog, FarmingRules.DocumentName + ".json"));
             FarmingOddsDocument farmingOdds = FarmingRules.LoadOdds(Read(catalog, "farming_odds.json"));
-            return new ServerGameConfig(economy, needs, food, progression, statusEffects, stamina, water, props, races, harvest, skills, npcs, creatures, weather, farming, farmingOdds);
+            return new ServerGameConfig(economy, needs, food, progression, statusEffects, stamina, water, props, races, harvest, skills, npcs, creatures, weather, farming, farmingOdds, quests);
         }
         catch (Exception ex) when (ex is JsonException or KeyNotFoundException or ArgumentException or FormatException)
         {
@@ -166,7 +181,8 @@ internal sealed record ServerGameConfig(
     public static CreatureContent LoadCreatures(ConfigCatalog catalog)
     {
         ArgumentNullException.ThrowIfNull(catalog);
-        return CreatureContent.FromJson(Read(catalog, CreatureContent.MonstersFileName), Read(catalog, CreatureContent.SpawningFileName));
+        CreatureContent creatures = CreatureContent.FromJson(Read(catalog, CreatureContent.MonstersFileName), Read(catalog, CreatureContent.SpawningFileName));
+        return creatures with { Pets = PetRules.LoadFromJson(Read(catalog, PetRules.FileName), creatures.Catalog) };
     }
 
     /// <summary>
@@ -232,6 +248,18 @@ internal sealed record ServerGameConfig(
                 {
                     throw new InvalidDataException($"tower.json names unknown monster '{monster}'.");
                 }
+            }
+        }
+    }
+
+    /// <summary>Rejects a <c>world_boss.json</c> species that is no boss of <c>monsters.json</c>.</summary>
+    internal static void RequireKnownWorldBosses(Carbon.Economy.WorldBoss.WorldBossTable table, MonsterCatalog monsters)
+    {
+        foreach (Carbon.Economy.WorldBoss.WorldBossSpecies species in table.Settings.Species)
+        {
+            if (!monsters.TryGetIndex(species.Monster, out ushort index) || !monsters.GetDefinition(index).IsBoss)
+            {
+                throw new InvalidDataException($"world_boss.json names '{species.Monster}', which is not a boss.");
             }
         }
     }

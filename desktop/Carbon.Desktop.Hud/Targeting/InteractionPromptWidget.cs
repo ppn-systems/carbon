@@ -48,6 +48,7 @@ internal sealed class InteractionPromptWidget
         InteractionKind.FarmFill => "interact.farm_fill",
         InteractionKind.FarmHarvest => "interact.farm_harvest",
         InteractionKind.FarmClear => "interact.farm_clear",
+        InteractionKind.Quest => "interact.quest",
         InteractionKind.Festival => "interact.festival",
         InteractionKind.None => null,
         _ => null,

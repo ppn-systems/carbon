@@ -206,6 +206,15 @@ public enum SystemNoticeKind : byte
     /// <summary>A party request was refused (not leader, full, already in a party, blocked). Args: name, may be empty.</summary>
     PartyRefused = 84,
 
+    /// <summary>A world boss will appear (ADR-102). Args: monster id, tile X, tile Y, minutes until then.</summary>
+    WorldBossAnnounced = 85,
+
+    /// <summary>The world boss was defeated. Args: monster id.</summary>
+    WorldBossDefeated = 86,
+
+    /// <summary>The world boss left unbeaten. Args: monster id.</summary>
+    WorldBossEscaped = 87,
+
     /// <summary>The character already has every farm plot it may (ADR-103 D1). Args: the limit.</summary>
     FarmPlotLimit = 88,
 
@@ -214,6 +223,18 @@ public enum SystemNoticeKind : byte
 
     /// <summary>A hit threw the player off their mount (ADR-105 D4). Args: none.</summary>
     Unsaddled = 93,
+
+    /// <summary>A quest of the chain was turned in (ADR-107). Args: the quest id.</summary>
+    QuestCompleted = 98,
+
+    /// <summary>The goal of the accepted quest is met. Args: the quest id.</summary>
+    QuestReady = 99,
+
+    /// <summary>The player earned an achievement (ADR-108). Args: the achievement id.</summary>
+    AchievementEarned = 100,
+
+    /// <summary>A guild member earned a rare achievement (ADR-108 D5). Args: the member's name, the achievement id.</summary>
+    GuildAchievement = 101,
 
     /// <summary>A seasonal event is running (ADR-109 D4). Args: the season's code (for example <c>christmas</c>).</summary>
     SeasonRunning = 102,

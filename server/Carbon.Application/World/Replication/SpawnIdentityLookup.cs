@@ -20,6 +20,10 @@ internal sealed class SpawnIdentityLookup
     private readonly ProjectileService _projectiles;
     private readonly Func<ItemRules> _itemRules;
     private readonly ushort _tickRate;
+    private readonly PetResolver? _pets;
+
+    /// <summary>Tells what a pet's network id is (ADR-104).</summary>
+    public delegate bool PetResolver(ulong networkId, out SpawnIdentity identity);
 
     /// <summary>Initializes a new instance of the <see cref="SpawnIdentityLookup"/> class.</summary>
     /// <param name="players">Players in the world.</param>
@@ -28,13 +32,15 @@ internal sealed class SpawnIdentityLookup
     /// <param name="projectiles">Projectiles in flight.</param>
     /// <param name="itemRules">Returns the current item rules (enchantment glow of held gear).</param>
     /// <param name="tickRate">Fixed simulation tick rate (loot protection time).</param>
+    /// <param name="pets">Names the pets (ADR-104).</param>
     public SpawnIdentityLookup(
         PlayerRegistry players,
         Dictionary<ulong, NpcActorProfile> actorsByNetworkId,
         GroundLootService groundLoot,
         ProjectileService projectiles,
         Func<ItemRules> itemRules,
-        ushort tickRate)
+        ushort tickRate,
+        PetResolver? pets = null)
     {
         _players = players ?? throw new ArgumentNullException(nameof(players));
         _actorsByNetworkId = actorsByNetworkId ?? throw new ArgumentNullException(nameof(actorsByNetworkId));
@@ -42,6 +48,7 @@ internal sealed class SpawnIdentityLookup
         _projectiles = projectiles ?? throw new ArgumentNullException(nameof(projectiles));
         _itemRules = itemRules ?? throw new ArgumentNullException(nameof(itemRules));
         _tickRate = tickRate;
+        _pets = pets;
     }
 
     /// <summary>Resolves what a replicated entity is: a player (name, look, gear), an NPC, a loot stack or a projectile.</summary>
@@ -84,6 +91,11 @@ internal sealed class SpawnIdentityLookup
                 WeaponUpgrade = meta.WeaponUpgrade,
                 MonsterRank = meta.Rank,
             };
+        }
+
+        if (_pets is not null && _pets(networkId, out SpawnIdentity petIdentity))
+        {
+            return petIdentity;
         }
 
         if (_groundLoot.TryGetSpawnIdentity(networkId, _tickRate, out SpawnIdentity lootIdentity))

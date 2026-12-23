@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Abstractions.Persistence;
 using Carbon.Contracts.Items;
 using System;
 using System.Collections.Generic;
@@ -115,11 +116,19 @@ internal sealed class StatusRecordingSink : IWorldOutboundSink
     {
     }
 
+    public void SendQuestStatus(ulong connectionId, CharacterQuest quest)
+    {
+    }
+
     public void SendFishingStatus(ulong connectionId, FishingPhase phase, int tileX, int tileY, uint itemId)
     {
     }
 
     public void SendTowerStatus(ulong connectionId, in TowerStatusSnapshot status)
+    {
+    }
+
+    public void SendWorldBossStatus(ulong connectionId, in Carbon.Abstractions.World.Snapshots.WorldBossStatusSnapshot status)
     {
     }
 
@@ -153,6 +162,10 @@ internal sealed class StatusRecordingSink : IWorldOutboundSink
     }
 
     public void SendPlayerTradeInvite(ulong connectionId, in PlayerTradeInviteSnapshot invite)
+    {
+    }
+
+    public void SendPetStatus(ulong connectionId, in Carbon.Abstractions.World.Snapshots.PetStatusSnapshot status)
     {
     }
 

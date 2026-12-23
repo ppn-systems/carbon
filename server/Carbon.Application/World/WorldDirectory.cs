@@ -166,6 +166,7 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldZoneTran
         for (int i = 0; i < _worldList.Count; i++)
         {
             _worldList[i].SetHomeRecallCallback(_fastTravelRouter.ExecuteHomeRecallAsync);
+            _worldList[i].WorldBossNotices = this.NotifyEveryWorld;
         }
         string[] ids = new string[_worldList.Count];
         for (int i = 0; i < _worldList.Count; i++)
@@ -754,6 +755,10 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldZoneTran
         this.ResolveForConnection(connectionId).SubmitSetRestingAsync(connectionId, rest);
 
     /// <inheritdoc/>
+    public ValueTask<WorldMutationOutcome> SubmitPetCommandAsync(ulong connectionId, Carbon.Contracts.Entities.PetAction action, byte slot, byte bagSlot) =>
+        this.ResolveForConnection(connectionId).SubmitPetCommandAsync(connectionId, action, slot, bagSlot);
+
+    /// <inheritdoc/>
     public async ValueTask<WorldMutationOutcome> SubmitRespawnAsync(ulong connectionId, RespawnMode mode = RespawnMode.Sanctuary)
     {
         AuthoritativeWorld current = this.ResolveForConnection(connectionId);
@@ -794,6 +799,18 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldZoneTran
     /// <inheritdoc/>
     public ValueTask<WorldMutationOutcome> SubmitFishingReelAsync(ulong connectionId) =>
         this.ResolveForConnection(connectionId).SubmitFishingReelAsync(connectionId);
+
+    /// <inheritdoc/>
+    public ValueTask<WorldMutationOutcome> SubmitQuestAcceptAsync(ulong connectionId) =>
+        this.ResolveForConnection(connectionId).SubmitQuestAcceptAsync(connectionId);
+
+    /// <inheritdoc/>
+    public ValueTask<WorldMutationOutcome> SubmitQuestTurnInAsync(ulong connectionId, ulong npcNetworkId) =>
+        this.ResolveForConnection(connectionId).SubmitQuestTurnInAsync(connectionId, npcNetworkId);
+
+    /// <inheritdoc/>
+    public ValueTask<WorldMutationOutcome> SubmitQuestTrackAsync(ulong connectionId, bool tracked) =>
+        this.ResolveForConnection(connectionId).SubmitQuestTrackAsync(connectionId, tracked);
 
     /// <inheritdoc/>
     public ValueTask<WorldMutationOutcome> SubmitSeasonExchangeAsync(ulong connectionId, ulong keeperNetworkId, ushort itemId, ushort quantity) =>
@@ -924,6 +941,11 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldZoneTran
         for (int i = 0; i < _worldList.Count; i++)
         {
             await _worldList[i].FlushDirtyPersistenceAsync(ct).ConfigureAwait(false);
+        }
+
+        if (_achievements is { } achievements)
+        {
+            await achievements.FlushAsync(ct).ConfigureAwait(false);
         }
     }
 
