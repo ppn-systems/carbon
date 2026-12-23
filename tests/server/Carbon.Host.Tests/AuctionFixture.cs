@@ -49,6 +49,9 @@ internal sealed class AuctionFixture : IDisposable
 
     public GameEconomy Economy { get; } = GameEconomy.LoadFromDirectory(GameEconomy.FindConfigDirectory(AppContext.BaseDirectory)!);
 
+    /// <summary>What the worlds sent; the trade tests read the trade window's revision from it.</summary>
+    public AuthoritativeWorldMultiplayerTests.RecordingOutboundSink Outbound { get; } = new();
+
     public AuctionSink Sink { get; } = new();
 
     public GuildVaultFixture.Clock Time { get; private set; } = null!;
@@ -81,7 +84,7 @@ internal sealed class AuctionFixture : IDisposable
             TickRate = 30,
             ChunkDeltaStore = f.Stores.ChunkDeltas,
             CharacterStore = f.Characters,
-            OutboundSink = new NullOutboundSink(),
+            OutboundSink = f.Outbound,
             Economy = f.Economy,
             FoodCatalog = LoadFood(),
             Logger = NullLogger.Instance,

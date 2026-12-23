@@ -6,7 +6,7 @@ namespace Carbon.Progression.Actors;
 
 /// <summary>Capability flags governing NPC services such as forging and healing shrines.</summary>
 [Flags]
-public enum NpcCapabilities : ushort
+public enum NpcCapabilities : byte
 {
     /// <summary>Standard dialogue or patrol NPC.</summary>
     None = 0,
@@ -16,6 +16,9 @@ public enum NpcCapabilities : ushort
 
     /// <summary>Master artisan unlocking nearby Gear Enhancement Forging.</summary>
     ForgeArtisan = 1 << 1,
+
+    /// <summary>Auctioneer of the auction house (ADR-086).</summary>
+    Auction = 1 << 2,
 
     /// <summary>Sanctuary healing shrine keeper.</summary>
     Shrine = 1 << 3,
@@ -31,7 +34,4 @@ public enum NpcCapabilities : ushort
 
     /// <summary>Tower Keeper opening the challenge tower (ADR-095).</summary>
     Tower = 1 << 7,
-
-    /// <summary>Auctioneer of the auction house (ADR-086).</summary>
-    Auction = 1 << 8,
 }
