@@ -50,6 +50,7 @@ under the client's `runtimes/<rid>/native/`. `filmstrip.sh` does not add that fo
 | `CARBON_DEBUG_ARMOR_FX=level:lines` | New characters start wearing iron armour at forge `level` (0..10) with `lines` (0..4) defense enchant lines on each piece (ADR-055). `0:0` wears nothing, and any level above 0 changes how the armour is drawn; for plain iron use `CARBON_DEBUG_STARTER_ITEMS=17,18,19,20` with `CARBON_EQUIP_ARMOR=1`. |
 | `CARBON_DEBUG_PLANTED_GROVE=1` | A grove of planted saplings and young trees (every other tile of a 7 × 3 patch) starts just south of the spawn (ADR-040 planting review). |
 | `CARBON_DEBUG_FURNACE=1` | A burning furnace loaded with copper ore, coal and two finished ingots starts two tiles east of the spawn (ADR-053 furnace review). |
+| `CARBON_DEBUG_FARM=1` | A field of farm plots starts north of the spawn, one column per crop and one row per stage, the ripe row next to the player (ADR-103 review). |
 | `CARBON_DEBUG_TREE_STAGES=1` | The trees nearest the spawn (out to 14 tiles) start at stump, sapling, young and mature in turn and do not grow on (ADR-040 stage art review). |
 | `CARBON_DEBUG_WORN_GEAR=1` or `=p1,p2,...` | Gear from the other Debug kits starts worn to 40 % durability (blacksmith repair review; new characters otherwise start with nothing, ADR-030). A list of percents wears the durable items in slot order to those shares of their maximum, the last one repeating (durability warning review, ADR-035). |
 

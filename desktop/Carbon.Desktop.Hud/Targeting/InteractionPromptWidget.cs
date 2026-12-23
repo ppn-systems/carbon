@@ -42,6 +42,11 @@ internal sealed class InteractionPromptWidget
         InteractionKind.SkillMaster => "interact.skill_master",
         InteractionKind.LuckyWheel => "interact.lucky_wheel",
         InteractionKind.Tower => "interact.tower",
+        InteractionKind.FarmPlant => "interact.farm_plant",
+        InteractionKind.FarmWater => "interact.farm_water",
+        InteractionKind.FarmFill => "interact.farm_fill",
+        InteractionKind.FarmHarvest => "interact.farm_harvest",
+        InteractionKind.FarmClear => "interact.farm_clear",
         InteractionKind.None => null,
         _ => null,
     };

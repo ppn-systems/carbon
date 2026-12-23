@@ -25,6 +25,8 @@
         <None Include="..\..\..\resources\config\monsters.json" Link="config\monsters.json" CopyToOutputDirectory="PreserveNewest" />
         <None Include="..\..\..\resources\config\spawning.json" Link="config\spawning.json" CopyToOutputDirectory="PreserveNewest" />
         <None Include="..\..\..\resources\config\props.json" Link="config\props.json" CopyToOutputDirectory="PreserveNewest" />
+        <None Include="..\..\..\resources\config\farming.json" Link="config\farming.json" CopyToOutputDirectory="PreserveNewest" />
+        <None Include="..\..\..\resources\config\farming_odds.json" Link="config\farming_odds.json" CopyToOutputDirectory="PreserveNewest" />
         <None Include="..\..\..\resources\config\fishing.json" Link="config\fishing.json" CopyToOutputDirectory="PreserveNewest" />
         <None Include="..\..\..\resources\config\food.json" Link="config\food.json" CopyToOutputDirectory="PreserveNewest" />
         <None Include="..\..\..\resources\config\structures.json" Link="config\structures.json" CopyToOutputDirectory="PreserveNewest" />

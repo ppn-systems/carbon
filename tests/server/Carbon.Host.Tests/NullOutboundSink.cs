@@ -82,6 +82,10 @@ internal sealed class NullOutboundSink : IWorldOutboundSink
     {
     }
 
+    public void SendFarmPlot(ReadOnlySpan<ulong> recipientConnectionIds, Carbon.Abstractions.World.Snapshots.FarmPlotSnapshot plot)
+    {
+    }
+
     public void SendFishingStatus(ulong connectionId, FishingPhase phase, int tileX, int tileY, uint itemId)
     {
     }

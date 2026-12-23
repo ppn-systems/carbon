@@ -1,0 +1,86 @@
+{
+  "schemaVersion": 2,
+  "structureType": 49,
+  "id": "farm_plot",
+  "displayName": "Farm Plot",
+  "size": [
+    1,
+    1
+  ],
+  "palette": {
+    "border": "#8B5E34",
+    "edge": "#4A3120",
+    "soil": "#6B4426",
+    "furrow": "#4E3019",
+    "ridge": "#8A5F3A"
+  },
+  "shapes": [
+    {
+      "kind": "rect",
+      "x": 1,
+      "y": 1,
+      "w": 30,
+      "h": 30,
+      "color": "$border",
+      "outlineColor": "$edge",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "rect",
+      "x": 3,
+      "y": 3,
+      "w": 26,
+      "h": 26,
+      "color": "$soil"
+    },
+    {
+      "kind": "rect",
+      "x": 4,
+      "y": 6,
+      "w": 24,
+      "h": 4,
+      "color": "$furrow"
+    },
+    {
+      "kind": "rect",
+      "x": 4,
+      "y": 10,
+      "w": 24,
+      "h": 1,
+      "color": "$ridge"
+    },
+    {
+      "kind": "rect",
+      "x": 4,
+      "y": 13,
+      "w": 24,
+      "h": 4,
+      "color": "$furrow"
+    },
+    {
+      "kind": "rect",
+      "x": 4,
+      "y": 17,
+      "w": 24,
+      "h": 1,
+      "color": "$ridge"
+    },
+    {
+      "kind": "rect",
+      "x": 4,
+      "y": 20,
+      "w": 24,
+      "h": 4,
+      "color": "$furrow"
+    },
+    {
+      "kind": "rect",
+      "x": 4,
+      "y": 24,
+      "w": 24,
+      "h": 1,
+      "color": "$ridge"
+    }
+  ],
+  "openShapes": []
+}

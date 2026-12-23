@@ -104,6 +104,8 @@ internal static class ChatLineFormatter
             SystemNoticeKind.WanderingTraderLeaving => GameText.Format("chat.notice.wandering_trader_leaving", new TextArg("x", a0), new TextArg("y", a1)),
             SystemNoticeKind.Announcement => GameText.Format("chat.notice.announcement", new TextArg("text", a0)),
             SystemNoticeKind.PlayerNotFound => GameText.Format("chat.notice.player_not_found", new TextArg("name", a0)),
+            SystemNoticeKind.FarmPlotLimit => GameText.Format("chat.notice.farm_plot_limit", new TextArg("limit", a0)),
+            SystemNoticeKind.FarmGroundUnsuitable => GameText.Get("chat.notice.farm_ground_unsuitable"),
             SystemNoticeKind.Muted => GameText.Format("chat.notice.muted", new TextArg("seconds", a0)),
             SystemNoticeKind.RateLimited => GameText.Get("chat.notice.rate_limited"),
             SystemNoticeKind.Blocked => GameText.Format("chat.notice.blocked", new TextArg("name", a0)),

@@ -1,0 +1,82 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using System.Collections.Generic;
+using System.Threading;
+using Carbon.Contracts.Maps;
+using Carbon.Contracts.Maps.S2C;
+using Carbon.Maps.Farming;
+
+namespace Carbon.Desktop.Abstractions.World.Farming;
+
+/// <summary>
+/// The farm plots the server has told of (ADR-103). Between pushes the client only counts time on so the drawing grows;
+/// what may be harvested is the server's decision. Thread-safe: pushes arrive on the network thread.
+/// </summary>
+public sealed class FarmPlotStore
+{
+    private readonly Lock _gate = new();
+    private readonly Dictionary<long, Entry> _plots = [];
+
+    /// <summary>Gets or sets the synced rules; without them nothing is shown.</summary>
+    public FarmingRules? Rules { get; set; }
+
+    /// <summary>Takes a push; <paramref name="now"/> is the client clock in seconds.</summary>
+    public void Apply(FarmPlotSync packet, double now)
+    {
+        ArgumentNullException.ThrowIfNull(packet);
+        int count = Math.Min(packet.TileXs.Length, Math.Min(packet.TileYs.Length, packet.Crops.Length));
+        count = Math.Min(count, Math.Min(packet.PlotFlags.Length, Math.Min(packet.GrownSeconds.Length, packet.WateredSeconds.Length)));
+        lock (_gate)
+        {
+            for (int i = 0; i < count; i++)
+            {
+                long key = Key(packet.TileXs[i], packet.TileYs[i]);
+                if ((packet.PlotFlags[i] & FarmPlotSync.FlagRemoved) != 0)
+                {
+                    _ = _plots.Remove(key);
+                    continue;
+                }
+
+                _plots[key] = new Entry(
+                    (CropKind)packet.Crops[i],
+                    (packet.PlotFlags[i] & FarmPlotSync.FlagRoofed) != 0,
+                    packet.GrownSeconds[i],
+                    packet.WateredSeconds[i],
+                    now);
+            }
+        }
+    }
+
+    /// <summary>Gets the plot of a tile as it looks at <paramref name="now"/>.</summary>
+    public bool TryGet(int tileX, int tileY, double now, bool raining, out FarmPlotView view)
+    {
+        lock (_gate)
+        {
+            if (this.Rules is not { } rules || !_plots.TryGetValue(Key(tileX, tileY), out Entry entry))
+            {
+                view = default;
+                return false;
+            }
+
+            double elapsed = Math.Max(0, now - entry.ReceivedAt);
+            double wet = raining && !entry.Roofed ? elapsed : Math.Min(elapsed, entry.WateredSeconds);
+            int stage = entry.Crop == CropKind.None ? 0 : rules.StageOf(entry.Crop, entry.GrownSeconds + wet);
+            view = new FarmPlotView(tileX, tileY, entry.Crop, stage, elapsed < entry.WateredSeconds || (raining && !entry.Roofed));
+            return true;
+        }
+    }
+
+    /// <summary>Forgets every plot: the world they stand in is gone.</summary>
+    public void Reset()
+    {
+        lock (_gate)
+        {
+            _plots.Clear();
+        }
+    }
+
+    private static long Key(int tileX, int tileY) => ((long)tileX << 32) | (uint)tileY;
+
+    private readonly record struct Entry(CropKind Crop, bool Roofed, int GrownSeconds, int WateredSeconds, double ReceivedAt);
+}

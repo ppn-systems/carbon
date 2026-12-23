@@ -560,6 +560,7 @@ public sealed partial class AuthoritativeWorld
 
         DateTimeOffset now = _time.GetUtcNow();
         WorldPersistenceFlusher.FlushBatch batch;
+        // The gate is held over the whole flush, so an older farm plot row never lands after a newer one (ADR-103).
         await _treasureLedger.EnterAsync(ct).ConfigureAwait(false);
         try
         {
@@ -594,16 +595,16 @@ public sealed partial class AuthoritativeWorld
                     WorldPersistenceFlusher.DeferUnsavedHunts(_persistence, batch, hunts, traded);
                 }
             }
+
+            await _flusher.SaveAsync(batch, ct).ConfigureAwait(false);
+            lock (_gate)
+            {
+                _flusher.CompleteLocked(_persistence, batch);
+            }
         }
         finally
         {
             _treasureLedger.Exit();
-        }
-
-        await _flusher.SaveAsync(batch, ct).ConfigureAwait(false);
-        lock (_gate)
-        {
-            _flusher.CompleteLocked(_persistence, batch);
         }
 
         if (batch.Failures.Count > 0)

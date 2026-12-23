@@ -1989,6 +1989,26 @@
     {"id": "amethyst_1", "itemId": 400, "gripX": 0.0, "gripY": 0.0, "restAngleDeg": 0.0, "worldScale": 0.72, "heldVisible": false},
     {"id": "amethyst_2", "itemId": 401, "gripX": 0.0, "gripY": 0.0, "restAngleDeg": 0.0, "worldScale": 0.72, "heldVisible": false},
     {"id": "amethyst_3", "itemId": 402, "gripX": 0.0, "gripY": 0.0, "restAngleDeg": 0.0, "worldScale": 0.72, "heldVisible": false},
-    {"id": "war_horn", "itemId": 405, "gripX": 0.0, "gripY": 0.0, "restAngleDeg": 0.0, "worldScale": 0.72, "heldVisible": false}
+    {"id": "war_horn", "itemId": 405, "gripX": 0.0, "gripY": 0.0, "restAngleDeg": 0.0, "worldScale": 0.72, "heldVisible": false},
+    {"id": "watering_can", "itemId": 406, "gripX": 0.0, "gripY": 0.0, "restAngleDeg": 0.0, "worldScale": 0.72, "heldVisible": false},
+    {"id": "hoe", "itemId": 407, "gripX": 0.0, "gripY": 0.0, "restAngleDeg": 0.0, "worldScale": 0.72, "heldVisible": false},
+    {"id": "wheat_seed", "itemId": 408, "gripX": 0.0, "gripY": 0.0, "restAngleDeg": 0.0, "worldScale": 0.72, "heldVisible": false},
+    {"id": "carrot_seed", "itemId": 409, "gripX": 0.0, "gripY": 0.0, "restAngleDeg": 0.0, "worldScale": 0.72, "heldVisible": false},
+    {"id": "potato_seed", "itemId": 410, "gripX": 0.0, "gripY": 0.0, "restAngleDeg": 0.0, "worldScale": 0.72, "heldVisible": false},
+    {"id": "tomato_seed", "itemId": 411, "gripX": 0.0, "gripY": 0.0, "restAngleDeg": 0.0, "worldScale": 0.72, "heldVisible": false},
+    {"id": "pumpkin_seed", "itemId": 412, "gripX": 0.0, "gripY": 0.0, "restAngleDeg": 0.0, "worldScale": 0.72, "heldVisible": false},
+    {"id": "moonflower_seed", "itemId": 413, "gripX": 0.0, "gripY": 0.0, "restAngleDeg": 0.0, "worldScale": 0.72, "heldVisible": false},
+    {"id": "carrot", "itemId": 414, "gripX": 0.0, "gripY": 0.0, "restAngleDeg": 0.0, "worldScale": 0.72, "heldVisible": false},
+    {"id": "potato", "itemId": 415, "gripX": 0.0, "gripY": 0.0, "restAngleDeg": 0.0, "worldScale": 0.72, "heldVisible": false},
+    {"id": "tomato", "itemId": 416, "gripX": 0.0, "gripY": 0.0, "restAngleDeg": 0.0, "worldScale": 0.72, "heldVisible": false},
+    {"id": "pumpkin", "itemId": 417, "gripX": 0.0, "gripY": 0.0, "restAngleDeg": 0.0, "worldScale": 0.72, "heldVisible": false},
+    {"id": "moonflower", "itemId": 418, "gripX": 0.0, "gripY": 0.0, "restAngleDeg": 0.0, "worldScale": 0.72, "heldVisible": false},
+    {"id": "baked_potato", "itemId": 419, "gripX": 0.0, "gripY": 0.0, "restAngleDeg": 0.0, "worldScale": 0.72, "heldVisible": false},
+    {"id": "vegetable_salad", "itemId": 420, "gripX": 0.0, "gripY": 0.0, "restAngleDeg": 0.0, "worldScale": 0.72, "heldVisible": false},
+    {"id": "tomato_soup", "itemId": 421, "gripX": 0.0, "gripY": 0.0, "restAngleDeg": 0.0, "worldScale": 0.72, "heldVisible": false},
+    {"id": "pumpkin_soup", "itemId": 422, "gripX": 0.0, "gripY": 0.0, "restAngleDeg": 0.0, "worldScale": 0.72, "heldVisible": false},
+    {"id": "meat_pie", "itemId": 423, "gripX": 0.0, "gripY": 0.0, "restAngleDeg": 0.0, "worldScale": 0.72, "heldVisible": false},
+    {"id": "farmhouse_stew", "itemId": 424, "gripX": 0.0, "gripY": 0.0, "restAngleDeg": 0.0, "worldScale": 0.72, "heldVisible": false},
+    {"id": "moonflower_elixir", "itemId": 425, "gripX": 0.0, "gripY": 0.0, "restAngleDeg": 0.0, "worldScale": 0.72, "heldVisible": false}
   ]
 }

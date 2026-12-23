@@ -69,6 +69,18 @@ internal sealed partial class WorldOutboundSink
     }
 
     /// <inheritdoc/>
+    public void SendFarmPlot(ReadOnlySpan<ulong> recipientConnectionIds, FarmPlotSnapshot plot)
+    {
+        for (int i = 0; i < recipientConnectionIds.Length; i++)
+        {
+            if (this.TryResolveConnection(recipientConnectionIds[i], out IConnection? conn) && conn is not null)
+            {
+                _ = DispatchFarmPlotAsync(conn, plot, _logger);
+            }
+        }
+    }
+
+    /// <inheritdoc/>
     public void SendTreasureStatus(ulong connectionId, TreasureEvent treasureEvent, byte tier, int centreX, int centreY, ushort radiusTiles)
     {
         if (this.TryResolveConnection(connectionId, out IConnection? conn) && conn is not null)
@@ -297,6 +309,26 @@ internal sealed partial class WorldOutboundSink
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
             LogSendFailure(logger, nameof(DefenceStatus), ex);
+        }
+    }
+
+    private static async Task DispatchFarmPlotAsync(IConnection connection, FarmPlotSnapshot plot, ILogger logger)
+    {
+        try
+        {
+            using PacketScope<FarmPlotSync> lease = PacketFactory<FarmPlotSync>.Acquire();
+            FarmPlotSync pkt = lease.Value;
+            pkt.TileXs = [plot.TileX];
+            pkt.TileYs = [plot.TileY];
+            pkt.Crops = [plot.Crop];
+            pkt.PlotFlags = [plot.Flags];
+            pkt.GrownSeconds = [plot.GrownSeconds];
+            pkt.WateredSeconds = [plot.WateredSeconds];
+            await SendSingleStreamAsync(connection, pkt, nameof(FarmPlotSync), logger).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            LogSendFailure(logger, nameof(FarmPlotSync), ex);
         }
     }
 

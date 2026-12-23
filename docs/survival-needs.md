@@ -13,7 +13,7 @@ Food is `0..100`, draining at `1.6667 × activityMultiplier` per minute:
 
 - `EatActionSystem.BeginEat` checks state (`Conflict` if eating or food ≥90%). Meal takes `eatSeconds`; any non-starvation damage interrupts (`MealInterruptedEvent`) without consuming the item. On completion, `MealCompletedEvent` adds nutrition, mood memory, and rolls poisoning via `FoodPoisoningRoll.Sample` (ADR-026 secret key).
 - **Food poisoning**: 2 min (`poisoned` status effect, ADR-029): −12 mood, ×0.85 speed, regen blocked, 1 dmg/2s (non-lethal).
-- **Spoilage ([ADR-016](adr/ADR-016-perishable-food-freshness.md))**: Raw food spoils while online (`raw_meat` 20m, `slime_jelly` 30m, `berries` 40m → `rotten_food`: +5 food, 60% poison, −10 mood). Cooked meals (`cooked_meat`, `roast_meat`, `bread`, `stew`, `slime_jelly_preserve`, `arcane_pie`) never spoil.
+- **Spoilage ([ADR-016](adr/ADR-016-perishable-food-freshness.md))**: Raw food spoils while online (`raw_meat` 20m, `slime_jelly` 30m, `berries` 40m → `rotten_food`: +5 food, 60% poison, −10 mood). Cooked meals (`cooked_meat`, `roast_meat`, `bread`, `stew`, `slime_jelly_preserve`, `arcane_pie`, and the dishes made from [farm crops](farming.md)) never spoil. Raw crops do not spoil either.
 
 ## 3. Rest ([ADR-018](adr/ADR-018-rest-need-sleep-and-sit.md)) & Mood
 

@@ -1313,6 +1313,7 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
         _modAssets.ClearSessionAssets();
         _death.Reset();
         _fishing.Reset();
+        _farmPlots.Reset();
         _treasure.Reset();
         _tower.Reset();
         _defence.Reset();

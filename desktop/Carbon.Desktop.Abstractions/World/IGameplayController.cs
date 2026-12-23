@@ -212,4 +212,7 @@ public interface IGameplayController
     /// </summary>
     System.Threading.Tasks.Task RequestPortalInteractAsync(string targetWorldId, int portalTileX, int portalTileY) =>
         System.Threading.Tasks.Task.CompletedTask;
+
+    /// <summary>Asks the server to plant, water, harvest or clear a farm plot (ADR-103).</summary>
+    bool TryFarm(Carbon.Contracts.Maps.FarmActionKind action, int tileX, int tileY) => false;
 }

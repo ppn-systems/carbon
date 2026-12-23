@@ -175,6 +175,13 @@ public sealed class ItemReachabilityTests
             }
         }
 
+        // A farm plot turns a seed into its crop and a seed (ADR-103).
+        foreach ((string seed, string produce) in Crops())
+        {
+            Add(produce, "farm:" + seed);
+            Add(seed, "farm:" + seed);
+        }
+
         using (JsonDocument food = JsonDocument.Parse(ShippedConfig.Read("food.json")))
         {
             foreach (JsonElement entry in food.RootElement.EnumerateArray())
@@ -221,9 +228,18 @@ public sealed class ItemReachabilityTests
         // A gem is set into gear or combined (ADR-093).
         sinks.UnionWith(GemCodes());
 
+        // Seeds are planted in farm plots (ADR-103).
+        sinks.UnionWith(Crops().Select(c => c.Seed));
+
         // Saplings are planted (ADR-040).
         _ = sinks.Add("sapling");
         return sinks;
+    }
+
+    private static (string Seed, string Produce)[] Crops()
+    {
+        using JsonDocument farming = JsonDocument.Parse(ShippedConfig.Read("farming.json"));
+        return [.. farming.RootElement.GetProperty("crops").EnumerateArray().Select(c => (c.GetProperty("seed").GetString()!, c.GetProperty("produce").GetString()!))];
     }
 
     private static IEnumerable<string> GemCodes()

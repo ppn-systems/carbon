@@ -122,6 +122,10 @@ internal sealed class InteractionController(IWorldSession session)
             InteractionKind.Chest => _session.Storage.TryOpen(target.TileX, target.TileY),
             InteractionKind.GuildVault => _session.Social.Vault.TryOpen(),
             InteractionKind.Auction => _session.Auction.TryOpen(),
+            InteractionKind.FarmPlant => _session.TryFarm(FarmActionKind.Plant, target.TileX, target.TileY),
+            InteractionKind.FarmWater or InteractionKind.FarmFill => _session.TryFarm(FarmActionKind.Water, target.TileX, target.TileY),
+            InteractionKind.FarmHarvest => _session.TryFarm(FarmActionKind.Harvest, target.TileX, target.TileY),
+            InteractionKind.FarmClear => _session.TryFarm(FarmActionKind.Clear, target.TileX, target.TileY),
             InteractionKind.None => false,
             _ => false,
         };
@@ -249,7 +253,7 @@ internal sealed class InteractionController(IWorldSession session)
             }
         }
 
-        return count;
+        return doorsOnly ? count : count + FarmInteraction.Collect(_session, output[count..]);
     }
 
     private (InteractionKind Kind, float Radius) Classify(in RemoteEntityView e)

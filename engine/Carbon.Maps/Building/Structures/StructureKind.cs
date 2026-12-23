@@ -252,5 +252,8 @@ public enum StructureKind : byte
     /// <summary>
     /// Guard post a war horn starts a base defence battle beside (ADR-096).
     /// </summary>
-    GuardPost = 48
+    GuardPost = 48,
+
+    /// <summary>Tilled bed that grows one crop (ADR-103).</summary>
+    FarmPlot = 49
 }

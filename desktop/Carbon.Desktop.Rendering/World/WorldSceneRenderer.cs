@@ -411,6 +411,8 @@ public sealed partial class WorldSceneRenderer : IDisposable
             _atmosphere.DrawCloudShadows(_geometryBatch, minX, minY, maxX, maxY);
         }
 
+        FarmPlotRenderer.Draw(_geometryBatch, world, chunkWorld, minX, minY, maxX, maxY, _animTime);
+
         if (this.ShowDebugOverlay)
         {
             DrawDebugSolids(_geometryBatch, chunkWorld, tileSize, minX, minY, maxX, maxY);

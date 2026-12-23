@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
+using Carbon.Application.World.Farming;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Treasure;
 using Carbon.Maps.Data;
@@ -26,14 +27,20 @@ internal sealed class WorldPersistenceFlusher
     private readonly ICharacterStore _characterStore;
     private readonly IBuildPermissionStore? _buildPermissionStore;
     private readonly string _worldId;
+    private readonly FarmPlotBook? _farm;
+    private readonly IFarmPlotStore? _farmStore;
 
     public WorldPersistenceFlusher(
         ChunkWorld2D chunkWorld,
         IChunkDeltaStore chunkDeltaStore,
         ICharacterStore characterStore,
         IBuildPermissionStore? buildPermissionStore,
-        string worldId)
+        string worldId,
+        FarmPlotBook? farm = null,
+        IFarmPlotStore? farmStore = null)
     {
+        _farm = farm;
+        _farmStore = farmStore;
         _chunkWorld = chunkWorld ?? throw new ArgumentNullException(nameof(chunkWorld));
         _chunkDeltaStore = chunkDeltaStore ?? throw new ArgumentNullException(nameof(chunkDeltaStore));
         _characterStore = characterStore ?? throw new ArgumentNullException(nameof(characterStore));
@@ -61,6 +68,11 @@ internal sealed class WorldPersistenceFlusher
     {
         ArgumentNullException.ThrowIfNull(characters);
         FlushBatch batch = new();
+        if (_farmStore is not null && _farm is { HasChanges: true })
+        {
+            batch.Farm = _farm.Collect(_worldId);
+        }
+
         if (_dirtyChunks.Count > 0)
         {
             foreach (long key in _dirtyChunks)
@@ -110,7 +122,12 @@ internal sealed class WorldPersistenceFlusher
     public async Task SaveAsync(FlushBatch batch, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(batch);
-        if (batch.Chunks.Count > 0)
+        if (batch.Farm is { } farm)
+        {
+            await this.SaveFarmAsync(batch, farm, ct).ConfigureAwait(false);
+        }
+
+        if (batch.Farm is null && batch.Chunks.Count > 0)
         {
             try
             {
@@ -123,7 +140,7 @@ internal sealed class WorldPersistenceFlusher
             }
         }
 
-        if (batch.Characters.Count > 0)
+        if (batch.Farm is null && batch.Characters.Count > 0)
         {
             try
             {
@@ -160,6 +177,22 @@ internal sealed class WorldPersistenceFlusher
                 batch.FailedPermissions.Add((ownerId, guestId, allow));
                 batch.Failures.Add(ex);
             }
+        }
+    }
+
+    // ADR-103 D9: the plots, the chunks holding them and the bags that paid or gained are one transaction.
+    private async Task SaveFarmAsync(FlushBatch batch, FarmPlotBatch farm, CancellationToken ct)
+    {
+        try
+        {
+            await _farmStore!.CommitAsync(new FarmCommit(_worldId, farm.Plots, farm.Removed, batch.Chunks, batch.Characters), ct).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            batch.HasChunkFailure = true;
+            batch.HasCharacterFailure = true;
+            batch.HasFarmFailure = true;
+            batch.Failures.Add(ex);
         }
     }
 
@@ -208,6 +241,10 @@ internal sealed class WorldPersistenceFlusher
         }
 
         _pendingPermissionWrites.AddRange(batch.FailedPermissions);
+        if (batch.HasFarmFailure)
+        {
+            _farm!.Requeue(batch.Farm!);
+        }
     }
 
     /// <summary>The rows of one flush and what failed while saving them.</summary>
@@ -226,5 +263,9 @@ internal sealed class WorldPersistenceFlusher
         public bool HasChunkFailure { get; set; }
 
         public bool HasCharacterFailure { get; set; }
+
+        public FarmPlotBatch? Farm { get; set; }
+
+        public bool HasFarmFailure { get; set; }
     }
 }

@@ -160,6 +160,12 @@ internal sealed class OutboundTickBuffer
                 st.IsDamaged);
         }
 
+        for (int i = 0; i < batch.FarmPlots.Count; i++)
+        {
+            OutboundFarmPlot farm = batch.FarmPlots[i];
+            sink.SendFarmPlot(recipientsSpan.Slice(farm.RecipientsOffset, farm.RecipientsCount), farm.Plot);
+        }
+
         for (int i = 0; i < batch.EquipmentChanges.Count; i++)
         {
             OutboundEquipmentChange eq = batch.EquipmentChanges[i];

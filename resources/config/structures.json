@@ -1289,7 +1289,27 @@
         1,
         1
       ]
+    },
+    {
+      "id": "farm_plot",
+      "type": "FarmPlot",
+      "category": "Furniture",
+      "passability": "Standable",
+      "material": "Wood",
+      "cost": [
+        {
+          "item": "wood_log",
+          "qty": 2
+        }
+      ],
+      "work": 40,
+      "hitPoints": 40,
+      "toolTier": 0,
+      "affordance": "Light",
+      "size": [
+        1,
+        1
+      ]
     }
-  ],
-  "builderWorkPerSecond": 60
+  ]
 }

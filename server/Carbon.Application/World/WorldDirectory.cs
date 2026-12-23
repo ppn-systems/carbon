@@ -778,6 +778,14 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldZoneTran
         this.ResolveForConnection(connectionId).TryGetInventorySnapshot(connectionId, output);
 
     /// <inheritdoc/>
+    public ValueTask<WorldMutationOutcome> SubmitFarmActionAsync(ulong connectionId, Carbon.Contracts.Maps.FarmActionKind action, int tileX, int tileY) =>
+        this.ResolveForConnection(connectionId).SubmitFarmActionAsync(connectionId, action, tileX, tileY);
+
+    /// <inheritdoc/>
+    public bool TryPopulateFarmPlotSync(ulong connectionId, int chunkX, int chunkY, int start, Carbon.Contracts.Maps.S2C.FarmPlotSync packet) =>
+        this.ResolveForConnection(connectionId).TryPopulateFarmPlotSync(connectionId, chunkX, chunkY, start, packet);
+
+    /// <inheritdoc/>
     public ValueTask<WorldMutationOutcome> SubmitFishingCastAsync(ulong connectionId, int tileX, int tileY) =>
         this.ResolveForConnection(connectionId).SubmitFishingCastAsync(connectionId, tileX, tileY);
 

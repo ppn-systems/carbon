@@ -27,6 +27,8 @@ internal sealed class OutboundBatch
     public List<OutboundDurabilityAlert> DurabilityAlerts { get; } = new(8);
     public List<OutboundFishingStatus> FishingStatuses { get; } = new(8);
 
+    public List<OutboundFarmPlot> FarmPlots { get; } = new(8);
+
     public List<OutboundTreasureStatus> TreasureStatuses { get; } = new(8);
     public List<(ulong ConnectionId, Carbon.Abstractions.World.Snapshots.TowerStatusSnapshot Status)> TowerStatuses { get; } = new(16);
     public List<OutboundDefenceStatus> DefenceStatuses { get; } = new(8);
@@ -124,6 +126,7 @@ internal sealed class OutboundBatch
         this.PlayerTradeStatuses.Clear();
         this.DurabilityAlerts.Clear();
         this.FishingStatuses.Clear();
+        this.FarmPlots.Clear();
         this.TreasureStatuses.Clear();
         this.TowerStatuses.Clear();
         this.DefenceStatuses.Clear();

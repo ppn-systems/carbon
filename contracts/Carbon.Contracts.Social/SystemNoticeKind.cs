@@ -181,4 +181,10 @@ public enum SystemNoticeKind : byte
 
     /// <summary>A rough gem was cut into a gem (ADR-099). Args: the gem item id.</summary>
     GemCut = 76,
+
+    /// <summary>The character already has every farm plot it may (ADR-103 D1). Args: the limit.</summary>
+    FarmPlotLimit = 88,
+
+    /// <summary>A farm plot only goes on farm soil in the Overworld (ADR-103 D1). Args: none.</summary>
+    FarmGroundUnsuitable = 89,
 }

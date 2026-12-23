@@ -1,0 +1,58 @@
+# Farming
+
+Build a plot, plant a seed, keep it watered, harvest. Decided by [ADR-103](adr/ADR-103-farming.md). Rules live in `resources/config/farming.json`, which the client also reads; harvest odds live in `resources/config/farming_odds.json`, which the server never sends.
+
+## Plots
+
+- The farm plot is a structure built with the Builder's Hammer from 2 wood logs, only in the Overworld and only on farm soil: lush plains, ancient forest, savanna, blossom woods, tropical jungle and misty swamp.
+- One character owns at most 64 plots, blueprints included. Refusals arrive as a system notice.
+- Who may build or open a chest may tend the plot: the owner and everyone the owner granted build permission. There is no automatic guild permission.
+- A plot can be walked on. Demolishing it removes the crop with it.
+
+## Actions
+
+All use the interact key on a plot within builder reach, and depend on the held item.
+
+| Held | Plot | Action |
+| :--- | :--- | :--- |
+| anything | ripe | harvest |
+| a seed | empty | plant |
+| watering can with water | dry | water |
+| watering can | a water tile | fill to 20 uses |
+| hoe | has a crop | clear |
+
+## Crops
+
+| Crop | Grows for | Seed | Seed also found on |
+| :--- | :--- | :--- | :--- |
+| Wheat | 20 min | `wheat_seed` | dune grass |
+| Carrot | 25 min | `carrot_seed` | dry bush |
+| Potato | 30 min | `potato_seed` | bush |
+| Tomato | 40 min | `tomato_seed` | |
+| Pumpkin | 60 min | `pumpkin_seed` | |
+| Moonflower | 90 min | `moonflower_seed` | |
+
+The food provisioner sells every seed, the watering can and the hoe; the can can also be crafted. A harvest gives 2 to 4 of the crop and 1 seed, with a 15 % chance of a second seed. A bag that cannot take both keeps the crop on the plot.
+
+## Water and time
+
+- Growth is worked out from saved UTC times when somebody looks at the plot, so it costs the tick nothing and goes on while the owner is away.
+- One watering lasts 30 minutes. Dry soil stops the growth; a crop never dies.
+- Rain and storms water plots that have no roof, only while they last. Plots follow the weather schedule of [ADR-091](adr/ADR-091-weather-with-gameplay-effect.md); weather set with `/weather` does not change them.
+
+## Cooking and alchemy
+
+Recipes 207–214 use the crops: baked potato, vegetable salad, tomato soup, pumpkin soup, meat pie, farmhouse stew, moonflower elixir and the watering can. Bread takes 6 wheat.
+
+## Gold limit
+
+Selling what 64 plots grow, raw or cooked, earns at most 40 % of hunting at level 10 over the same time. `FarmingEconomyTests` checks it against the shipped prices.
+
+## Saving
+
+Table `farm_plots` (migration `0040_farm_plots`). Plots, the chunks that hold their structures and the characters' bags are saved in one transaction.
+
+## Screens
+
+![Every crop at four stages, in sun](screenshots/farm_field_sun_vi.png)
+![The same field in rain](screenshots/farm_field_rain_vi.png)

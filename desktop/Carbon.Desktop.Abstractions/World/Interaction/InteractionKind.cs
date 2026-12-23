@@ -58,4 +58,19 @@ public enum InteractionKind : byte
 
     /// <summary>Talk to the auctioneer (ADR-086).</summary>
     Auction,
+
+    /// <summary>Plant the held seed (ADR-103).</summary>
+    FarmPlant = 18,
+
+    /// <summary>Water a farm plot.</summary>
+    FarmWater = 19,
+
+    /// <summary>Fill the watering can.</summary>
+    FarmFill = 20,
+
+    /// <summary>Harvest a ripe plot.</summary>
+    FarmHarvest = 21,
+
+    /// <summary>Pull up a crop with the hoe.</summary>
+    FarmClear = 22,
 }

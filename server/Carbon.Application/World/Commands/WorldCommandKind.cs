@@ -180,4 +180,16 @@ internal enum WorldCommandKind : byte
 
     /// <summary>A guild war request (ADR-097); runs on the war's own queue.</summary>
     GuildWarCommand = 85,
+
+    /// <summary>Plant the held seed in the plot at TileX/TileY (ADR-103).</summary>
+    FarmPlant = 104,
+
+    /// <summary>Water the plot, or fill the watering can.</summary>
+    FarmWater = 105,
+
+    /// <summary>Harvest a ripe plot.</summary>
+    FarmHarvest = 106,
+
+    /// <summary>Pull up the crop of a plot.</summary>
+    FarmClear = 107,
 }
