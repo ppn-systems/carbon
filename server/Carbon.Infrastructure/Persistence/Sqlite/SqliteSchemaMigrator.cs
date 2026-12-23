@@ -474,6 +474,46 @@ public sealed class SqliteSchemaMigrator : ISchemaMigrator
             """,
             ct).ConfigureAwait(false);
 
+        // ADR-110 D8: letters, the per-character counters that serialize concurrent sends, and the operation ids.
+        await ApplyDdlMigrationAsync(
+            conn,
+            tx,
+            "0045_mail",
+            """
+            CREATE TABLE IF NOT EXISTS mails (
+                mail_id        BIGINT NOT NULL PRIMARY KEY,
+                sender_id      TEXT NOT NULL,
+                sender_name    TEXT NOT NULL,
+                recipient_id   TEXT NOT NULL,
+                recipient_name TEXT NOT NULL,
+                body           TEXT NOT NULL,
+                gold           BIGINT NOT NULL,
+                items          BLOB NOT NULL,
+                has_contents   INTEGER NOT NULL,
+                sent_at_ms     BIGINT NOT NULL,
+                expires_at_ms  BIGINT NOT NULL,
+                is_read        INTEGER NOT NULL,
+                returned       INTEGER NOT NULL
+            );
+            CREATE INDEX IF NOT EXISTS ix_mails_inbox ON mails (recipient_id, sent_at_ms, mail_id);
+            CREATE INDEX IF NOT EXISTS ix_mails_expiry ON mails (expires_at_ms);
+            CREATE TABLE IF NOT EXISTS mail_boxes (
+                owner_id TEXT NOT NULL PRIMARY KEY,
+                received BIGINT NOT NULL
+            );
+            CREATE TABLE IF NOT EXISTS mail_send_days (
+                sender_id TEXT NOT NULL,
+                day       BIGINT NOT NULL,
+                sent      INTEGER NOT NULL,
+                PRIMARY KEY (sender_id, day)
+            );
+            CREATE TABLE IF NOT EXISTS mail_operations (
+                operation_id TEXT NOT NULL PRIMARY KEY,
+                at_ms        BIGINT NOT NULL
+            );
+            """,
+            ct).ConfigureAwait(false);
+
         await tx.CommitAsync(ct).ConfigureAwait(false);
     }
 

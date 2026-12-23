@@ -20,6 +20,7 @@ using Carbon.Desktop.Hud.Clock;
 using Carbon.Desktop.Hud.Crafting;
 using Carbon.Desktop.Hud.Duels;
 using Carbon.Desktop.Hud.Inventory;
+using Carbon.Desktop.Hud.Mail;
 using Carbon.Desktop.Hud.Minimap;
 using Carbon.Desktop.Hud.Minimap.WorldMap;
 using Carbon.Desktop.Hud.PlayerTrade;
@@ -96,6 +97,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
     private readonly BountyTrackerWidget _bountyTracker = new();
     private readonly TreasureTrackerWidget _treasureTracker = new();
     private readonly Bosses.WorldBossWidget _worldBoss = new();
+    private readonly MailIconWidget _mailIcon = new();
 
     private float _animTime;
     private bool _disposed;
@@ -727,6 +729,13 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
                 }
 
                 break;
+            case HudElement.Mail:
+                if (_state.MailUnread > 0)
+                {
+                    MailIconWidget.DrawSkin(spriteBatch, _resources.UiSkin, HudLayout.GetClockRect(f.ViewportWidth, this.Settings.ShowMinimap, _clock.ColumnInset));
+                }
+
+                break;
             case HudElement.Clock:
                 _clock.DrawSkin(
                     spriteBatch,
@@ -862,6 +871,13 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
                 }
 
                 break;
+            case HudElement.Mail:
+                if (_state.MailUnread > 0)
+                {
+                    MailIconWidget.DrawGeometry(_resources.GeometryBatch, HudLayout.GetClockRect(f.ViewportWidth, this.Settings.ShowMinimap, _clock.ColumnInset));
+                }
+
+                break;
             case HudElement.Clock:
                 _clock.DrawGeometry(
                     _resources.GeometryBatch,
@@ -969,6 +985,13 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
                 if (!_state.IsSingleplayer && _state.TradeInvite is PlayerTradeInviteView inviteText)
                 {
                     PlayerTradeInviteWidget.DrawText(spriteBatch, f.Fonts.Ui, f.ViewportWidth, inviteText, _state.FrameTime);
+                }
+
+                break;
+            case HudElement.Mail:
+                if (_state.MailUnread > 0)
+                {
+                    _mailIcon.DrawText(spriteBatch, f.Font, HudLayout.GetClockRect(f.ViewportWidth, this.Settings.ShowMinimap, _clock.ColumnInset), _state.MailUnread);
                 }
 
                 break;

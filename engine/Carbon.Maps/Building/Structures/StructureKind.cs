@@ -252,5 +252,10 @@ public enum StructureKind : byte
     /// <summary>
     /// Guard post a war horn starts a base defence battle beside (ADR-096).
     /// </summary>
-    GuardPost = 48
+    GuardPost = 48,
+
+    /// <summary>
+    /// The Skyhaven mailbox letters are sent and read at (ADR-110 D1); players cannot build it.
+    /// </summary>
+    Mailbox = 58
 }

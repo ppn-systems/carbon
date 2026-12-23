@@ -85,4 +85,7 @@ internal enum HudElement : byte
 
     /// <summary>The scheduled world boss card in the right-hand column (ADR-102).</summary>
     WorldBoss,
+
+    /// <summary>The envelope beside the clock while unopened letters wait (ADR-110).</summary>
+    Mail,
 }
