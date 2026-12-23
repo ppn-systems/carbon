@@ -5,13 +5,15 @@ using System.Runtime.CompilerServices;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
+using Carbon.Items.Sets;
 
 namespace Carbon.Items.Enchanting;
 
 /// <summary>
 /// The summed enchant values of everything a player wields and wears (ADR-052), one value per
 /// <see cref="EnchantEffect"/>: the held weapon or tool and the armor and accessory slots, each only when the player
-/// meets its required level (an under-levelled item gives no enchant bonus, like its base stats). Unmanaged and
+/// meets its required level (an under-levelled item gives no enchant bonus, like its base stats), plus the armor set
+/// bonuses (ADR-087) that use an enchant hook (stamina regeneration and thorns). Unmanaged and
 /// recomputed with the derived stats, so the combat, stamina, status and harvest hooks read it without allocating.
 /// </summary>
 public struct EnchantProfile
@@ -19,7 +21,13 @@ public struct EnchantProfile
     /// <summary>The number of effect slots (one past the largest <see cref="EnchantEffect"/> value).</summary>
     public const int Capacity = 32;
 
+    /// <summary>The most stamina regeneration enchants and set bonuses add together, as a fraction.</summary>
+    public const float MaxStaminaRegenBonus = 0.3f;
+
     private EffectValues _values;
+
+    /// <summary>Gets the stamina regeneration multiplier of this profile, capped at <see cref="MaxStaminaRegenBonus"/>.</summary>
+    public readonly float StaminaRegenScale => 1f + MathF.Min(MaxStaminaRegenBonus, this.Fraction(EnchantEffect.StaminaRegenPercent));
 
     /// <summary>Gets a value indicating whether no effect has a value.</summary>
     public readonly bool IsEmpty
@@ -90,6 +98,10 @@ public struct EnchantProfile
             }
         }
 
+        // ADR-087 D3: the set bonuses with an enchant hook add to the same total, so its caps apply to the sum.
+        ItemSetBonus sets = rules.ItemSets.Sum(inventory);
+        profile.Add(EnchantEffect.StaminaRegenPercent, sets.StaminaRegenPercent);
+        profile.Add(EnchantEffect.ThornsPercent, sets.ThornsPercent);
         return profile;
     }
 

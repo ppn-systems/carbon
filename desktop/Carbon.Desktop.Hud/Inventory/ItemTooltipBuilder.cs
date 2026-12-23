@@ -31,22 +31,36 @@ internal sealed class ItemTooltipBuilder
     private int _languageVersion = -1;
     private ushort _playerLevel;
     private FoodCatalog? _foodCatalog;
+    private (uint Head, uint Chest, uint Legs, uint Feet) _worn;
 
     /// <summary>Gets the lines of the last built tooltip.</summary>
     public IReadOnlyList<ItemTooltipLine> Lines => _lines;
 
-    /// <summary>Rebuilds the lines when <paramref name="slotIndex"/> or <paramref name="slot"/> changed.</summary>
+    /// <summary>
+    /// Rebuilds the lines when <paramref name="slotIndex"/>, <paramref name="slot"/> or the worn armor in
+    /// <paramref name="inventory"/> changed.
+    /// </summary>
     /// <returns><see langword="true"/> when the lines were rebuilt.</returns>
-    public bool Update(SyncedItemCatalog items, int slotIndex, in ItemSlot slot, ushort playerLevel, SyncedFoodCatalog? foods = null)
+    public bool Update(
+        SyncedItemCatalog items,
+        int slotIndex,
+        in ItemSlot slot,
+        ushort playerLevel,
+        SyncedFoodCatalog? foods = null,
+        ReadOnlySpan<ItemSlot> inventory = default)
     {
         ArgumentNullException.ThrowIfNull(items);
         int languageVersion = GameText.Current.Version;
         FoodCatalog? foodCatalog = foods?.Current;
+        Span<uint> ids = stackalloc uint[PlayerInventoryLayout.ArmorSlotCount];
+        ItemSetTooltipLines.CopyWorn(inventory, ids);
+        (uint, uint, uint, uint) worn = (ids[0], ids[1], ids[2], ids[3]);
         if (slotIndex == _slotIndex &&
             slot == _slot &&
             playerLevel == _playerLevel &&
             languageVersion == _languageVersion &&
             ReferenceEquals(foodCatalog, _foodCatalog) &&
+            worn == _worn &&
             _lines.Count > 0)
         {
             return false;
@@ -54,10 +68,11 @@ internal sealed class ItemTooltipBuilder
 
         _languageVersion = languageVersion;
         _foodCatalog = foodCatalog;
+        _worn = worn;
         _slotIndex = slotIndex;
         _slot = slot;
         _playerLevel = playerLevel;
-        Build(items, in slot, slotIndex, playerLevel, _lines, foods);
+        Build(items, in slot, slotIndex, playerLevel, _lines, foods, inventory);
         return true;
     }
 
@@ -68,7 +83,8 @@ internal sealed class ItemTooltipBuilder
         int slotIndex,
         ushort playerLevel,
         List<ItemTooltipLine> output,
-        SyncedFoodCatalog? foods = null)
+        SyncedFoodCatalog? foods = null,
+        ReadOnlySpan<ItemSlot> inventory = default)
     {
         ArgumentNullException.ThrowIfNull(items);
         ArgumentNullException.ThrowIfNull(output);
@@ -141,6 +157,7 @@ internal sealed class ItemTooltipBuilder
             }
 
             AddEnchantLines(rules, in slot, def, playerLevel, output);
+            ItemSetTooltipLines.Append(rules, slot.ItemId, slotIndex, inventory, output);
 
             if (def.MaxDurability > 0f)
             {
