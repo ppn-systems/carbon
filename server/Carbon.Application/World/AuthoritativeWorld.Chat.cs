@@ -54,12 +54,17 @@ public sealed partial class AuthoritativeWorld : INearbyPlayerQuery, IDiamondFee
     /// <summary>Gets the gold it costs to found a guild (<c>economy.json → guild.createGold</c>, ADR-060).</summary>
     public long GuildCreateGold => _economy?.Config.Guild.CreateGold ?? new Carbon.Economy.Config.GuildConfig().CreateGold;
 
+    /// <summary>Gets the guild tunables (<c>economy.json → guild</c>).</summary>
+    public Carbon.Economy.Config.GuildConfig GuildConfig => _economy?.Config.Guild ?? new Carbon.Economy.Config.GuildConfig();
+
     /// <summary>Applies the queued diamond and gold fees, all or nothing each. Call on the tick, under the world lock.</summary>
     private void DrainFeeChargesLocked()
     {
         while (_feeCharges.TryDequeue(out FeeCharge? charge))
         {
+            // A guild is saved apart from the founder's gold; a diamond fee buys nothing that is saved.
             bool paid = _players.TryGetByConnection(charge.ConnectionId, out PlayerState? state) &&
+                (charge.Reason != CurrencyReason.GuildCreate || !this.IsBagLocked(charge.ConnectionId)) &&
                 state.Wallet.TrySpend(charge.Kind, charge.Amount, charge.Reason, _currentTick).IsOk;
             if (paid)
             {

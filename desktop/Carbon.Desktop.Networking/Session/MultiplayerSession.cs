@@ -99,6 +99,7 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
     private readonly DeathSession _death;
     private readonly FishingSession _fishing;
     private readonly TreasureSession _treasure;
+    private readonly LightningSession _lightning = new(TimeProvider.System);
     private readonly RepairSession _repair;
     private readonly FurnaceSession _furnace;
     private readonly ChestSession _chest;
@@ -1296,6 +1297,7 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
         _death.Reset();
         _fishing.Reset();
         _treasure.Reset();
+        _lightning.Reset();
         lock (_world.Gate)
         {
             _world.DiscardPending();

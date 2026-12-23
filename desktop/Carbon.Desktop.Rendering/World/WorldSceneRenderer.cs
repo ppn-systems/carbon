@@ -538,7 +538,27 @@ public sealed partial class WorldSceneRenderer : IDisposable
             _geometryBatch.End();
         }
 
+        this.DrawLightning(world, in viewProj, tileSize);
+
         this.DrawScreenOverlays(world, chunkWorld, cameraRig, viewportWidth, viewportHeight, spriteBatch, font, fontSet, showCombatNumbers, showRealmTitles, playerPos, tileSize);
+    }
+
+    private void DrawLightning(IWorldReadModel world, in Matrix4x4 viewProj, float tileSize)
+    {
+        Span<LightningView> strikes = stackalloc LightningView[16];
+        int count = world.CopyLightning(strikes);
+        if (count == 0)
+        {
+            return;
+        }
+
+        _geometryBatch.Begin(viewProj);
+        for (int i = 0; i < count; i++)
+        {
+            LightningRenderer.Draw(_geometryBatch, in strikes[i], tileSize);
+        }
+
+        _geometryBatch.End();
     }
 
     private void DrawTerrainPass(ChunkWorld2D chunkWorld, in Matrix4x4 viewProj, float tileSize, float minX, float maxX, float minY, float maxY)

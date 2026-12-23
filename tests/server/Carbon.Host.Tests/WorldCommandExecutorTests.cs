@@ -219,6 +219,8 @@ public sealed class WorldCommandExecutorTests
 
         public bool IsBagFrozen(ulong connectionId) => this.Frozen;
 
+        public bool IsBagLocked(ulong connectionId) => false;
+
         public bool IsDueling(ulong connectionId) => false;
 
         public bool Frozen { get; set; }

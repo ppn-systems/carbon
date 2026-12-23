@@ -61,6 +61,16 @@ internal sealed class SocialState : IDisposable
 
     public ConcurrentQueue<Func<ISocialStore, Task>> Saves { get; } = new();
 
+    // One per guild: vault operations (ADR-085) and membership changes take turns. Taken before Gate, never under it.
+    private readonly ConcurrentDictionary<Guid, SemaphoreSlim> _guildLocks = new();
+
+    public async Task<SemaphoreSlim> LockGuildAsync(Guid guildId)
+    {
+        SemaphoreSlim guildLock = _guildLocks.GetOrAdd(guildId, static _ => new SemaphoreSlim(1, 1));
+        await guildLock.WaitAsync().ConfigureAwait(false);
+        return guildLock;
+    }
+
     public void AddApplicationLocked(GuildApplicationRecord app)
     {
         if (!this.ApplicationsByGuild.TryGetValue(app.GuildId, out List<GuildApplicationRecord>? byGuild))
@@ -180,7 +190,14 @@ internal sealed class SocialState : IDisposable
         }
     }
 
-    public void Dispose() => _saveGate.Dispose();
+    public void Dispose()
+    {
+        _saveGate.Dispose();
+        foreach (SemaphoreSlim guildLock in _guildLocks.Values)
+        {
+            guildLock.Dispose();
+        }
+    }
 
     public async Task DrainSavesAsync()
     {

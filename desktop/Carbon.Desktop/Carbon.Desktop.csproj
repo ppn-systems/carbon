@@ -31,6 +31,7 @@
         <ProjectReference Include="..\Carbon.Desktop.Rendering\Carbon.Desktop.Rendering.csproj" />
         <ProjectReference Include="..\Carbon.Desktop.Ui\Carbon.Desktop.Ui.csproj" />
         <ProjectReference Include="..\Carbon.Desktop.VectorArt\Carbon.Desktop.VectorArt.csproj" />
+        <ProjectReference Include="..\..\engine\Carbon.Economy\Carbon.Economy.csproj" />
         <ProjectReference Include="..\..\graphics\Carbon.Graphics.Batching\Carbon.Graphics.Batching.csproj" />
         <ProjectReference Include="..\..\graphics\Carbon.Graphics.Fonts\Carbon.Graphics.Fonts.csproj" />
         <ProjectReference Include="..\..\graphics\Carbon.Graphics.OpenGL\Carbon.Graphics.OpenGL.csproj" />

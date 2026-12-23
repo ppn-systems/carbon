@@ -35,7 +35,8 @@ public sealed class PersistenceStores : IDisposable
         ISocialStore social,
         IBountyStore bounties,
         ICodexStore codex,
-        ITreasureHuntStore treasure)
+        ITreasureHuntStore treasure,
+        IGuildVaultStore guildVault)
     {
         _cache = cache;
         _postgresSource = postgresSource;
@@ -53,6 +54,7 @@ public sealed class PersistenceStores : IDisposable
         this.Bounties = bounties;
         this.Codex = codex;
         this.TreasureHunts = treasure;
+        this.GuildVault = guildVault;
     }
 
     /// <summary>Gets the schema migrator.</summary>
@@ -93,6 +95,8 @@ public sealed class PersistenceStores : IDisposable
 
     /// <summary>Gets the treasure hunt store (ADR-088).</summary>
     public ITreasureHuntStore TreasureHunts { get; }
+    /// <summary>Gets the guild vault store (ADR-085).</summary>
+    public IGuildVaultStore GuildVault { get; }
 
     /// <inheritdoc/>
     public void Dispose()

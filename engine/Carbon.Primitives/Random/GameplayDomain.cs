@@ -68,6 +68,9 @@ public static class GameplayDomain
     /// <summary>Fishing bite wait and species rolls (ADR-083 D2).</summary>
     public const ulong Fishing = 0x4E485349465F4B47UL; // "GK_FISHN"
 
+    /// <summary>Weather of each period and lightning strikes (ADR-091 D2).</summary>
+    public const ulong Weather = 0x48544557465F4B47UL; // "GK_WETH"
+
     /// <summary>Treasure site, circle offset, guards, reward and map drop rolls (ADR-088 D5).</summary>
     public const ulong Treasure = 0x5341455254_4B47UL; // "GKTREAS"
 }

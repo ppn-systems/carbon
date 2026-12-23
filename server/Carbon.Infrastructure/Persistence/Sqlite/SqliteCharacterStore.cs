@@ -112,6 +112,18 @@ public sealed class SqliteCharacterStore : ICharacterStore
         SqliteTransaction tx = (SqliteTransaction)await conn.BeginTransactionAsync(ct).ConfigureAwait(false);
         await using ConfiguredAsyncDisposable txScope = tx.ConfigureAwait(false);
 
+        await WriteBatchAsync(conn, tx, characters, requireRows: false, ct).ConfigureAwait(false);
+        await tx.CommitAsync(ct).ConfigureAwait(false);
+    }
+
+    /// <summary>Updates the rows inside an open transaction (also the guild vault commit, ADR-085).</summary>
+    internal static async Task WriteBatchAsync(
+        SqliteConnection conn,
+        SqliteTransaction tx,
+        IReadOnlyList<CharacterRecord> characters,
+        bool requireRows,
+        CancellationToken ct)
+    {
         SqliteCommand cmd = new(CharacterStoreSql.UpdateSql, conn, tx);
         await using ConfiguredAsyncDisposable cmdScope = cmd.ConfigureAwait(false);
 
@@ -124,9 +136,10 @@ public sealed class SqliteCharacterStore : ICharacterStore
             CharacterRecord c = characters[i];
             pId.Value = c.Id.ToString("D");
             mutable.Bind(c);
-            _ = await cmd.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
+            if (await cmd.ExecuteNonQueryAsync(ct).ConfigureAwait(false) != 1 && requireRows)
+            {
+                throw new InvalidOperationException($"Character {c.Id} is not saved.");
+            }
         }
-
-        await tx.CommitAsync(ct).ConfigureAwait(false);
     }
 }

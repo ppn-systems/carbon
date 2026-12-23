@@ -43,7 +43,7 @@ namespace Carbon.Application.World;
 /// Multi-world coordinator hosting concurrent <see cref="AuthoritativeWorld"/> instances (e.g. Skyhaven and Overworld),
 /// routing per-connection commands and executing atomic cross-world portal transfers (ADR-050).
 /// </summary>
-public sealed class WorldDirectory : IAuthoritativeWorld, IWorldZoneTransferService, INearbyPlayerQuery, IDiamondFeeCollector, IGoldFeeCollector
+public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldZoneTransferService, INearbyPlayerQuery, IDiamondFeeCollector, IGoldFeeCollector
 {
     private readonly Dictionary<string, AuthoritativeWorld> _worlds;
     private readonly List<AuthoritativeWorld> _worldList;
@@ -57,6 +57,7 @@ public sealed class WorldDirectory : IAuthoritativeWorld, IWorldZoneTransferServ
     private readonly WorldFastTravelRouter _fastTravelRouter;
     private readonly BountyService? _sharedBounties;
     private readonly CodexTransferCache _sharedCodexCache = new();
+    private readonly Persistence.CharacterWriteLedger _characterWrites = new();
     private readonly Carbon.Creatures.Definitions.MonsterCatalog? _sharedCreatureCatalog;
     private readonly string _defaultWorldId;
     private readonly IReadOnlyList<string> _worldIds;
@@ -85,6 +86,7 @@ public sealed class WorldDirectory : IAuthoritativeWorld, IWorldZoneTransferServ
                 GeneratorKind = template.GeneratorKind,
                 TileSize = template.TileSize,
                 Frequency = template.Frequency,
+                CharacterWrites = _characterWrites,
             };
             allDeps[i] = deps;
             firstDeps ??= deps;
@@ -631,6 +633,9 @@ public sealed class WorldDirectory : IAuthoritativeWorld, IWorldZoneTransferServ
             nextRecord = BuildTransferRecord(source, target, snapshot, leaveX, leaveY);
         }
 
+        // Counted before the player can act in the target world, so a vault commit there waits for this save.
+        _characterWrites.Begin(nextRecord.Id);
+        using CharacterWrite write = new(_characterWrites, nextRecord.Id);
         EnterWorldOutcome entered = target.TryEnterWorld(connectionId, nextRecord);
         if (entered.Status != OpStatus.Ok)
         {
@@ -975,6 +980,11 @@ public sealed class WorldDirectory : IAuthoritativeWorld, IWorldZoneTransferServ
             PositionX = destSpawn.X,
             PositionY = destSpawn.Y,
         };
+    }
+
+    private readonly struct CharacterWrite(Persistence.CharacterWriteLedger writes, Guid characterId) : IDisposable
+    {
+        public void Dispose() => writes.End(characterId);
     }
 
     private sealed class WorldDirectoryTradeRouter(WorldDirectory directory) : IWorldTradeService

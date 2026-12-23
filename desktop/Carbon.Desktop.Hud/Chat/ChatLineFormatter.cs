@@ -125,6 +125,7 @@ internal static class ChatLineFormatter
             SystemNoticeKind.GuildJoined => GameText.Format("chat.notice.guild_joined", new TextArg("name", a0)),
             SystemNoticeKind.GuildLeft => GameText.Format("chat.notice.guild_left", new TextArg("name", a0)),
             SystemNoticeKind.GuildKicked => GameText.Format("chat.notice.guild_kicked", new TextArg("name", a0)),
+            SystemNoticeKind.GuildVaultNotEmpty => GameText.Get("chat.notice.guild_vault_not_empty"),
             SystemNoticeKind.GuildRankChanged => GameText.Format("chat.notice.guild_rank_changed", new TextArg("name", a0), new TextArg("rank", RankName(a1))),
             SystemNoticeKind.GuildLeaderChanged => GameText.Format("chat.notice.guild_leader_changed", new TextArg("name", a0)),
             SystemNoticeKind.GuildDisbanded => GameText.Format("chat.notice.guild_disbanded", new TextArg("guild", a0)),

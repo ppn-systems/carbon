@@ -124,6 +124,18 @@ public sealed class MapOpCodeCoverageTests
     }
 
     [Fact]
+    public void LightningWarning_RoundTrip_PreservesFields()
+    {
+        using LightningWarning original = new() { X = -96.5f, Y = 4096.25f, StrikeTick = ulong.MaxValue - 1 };
+
+        using LightningWarning copy = LightningWarning.Deserialize(original.Serialize());
+
+        Assert.Equal(original.X, copy.X);
+        Assert.Equal(original.Y, copy.Y);
+        Assert.Equal(original.StrikeTick, copy.StrikeTick);
+    }
+
+    [Fact]
     public void MapStructurePlace_RoundTrip_PreservesFields()
     {
         using MapStructurePlace original = new() { TileX = -100, TileY = 250, StructureType = 3 };

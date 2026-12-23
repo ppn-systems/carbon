@@ -28,6 +28,13 @@ public sealed class SocialSession(Func<TcpSession?> tcp) : ISocialSession
     private readonly Lock _gate = new();
     private readonly Dictionary<string, string> _tags = new(StringComparer.OrdinalIgnoreCase);
     private SocialSnapshot _snapshot = SocialSnapshot.Empty;
+    private readonly GuildVaultSession _vault = new(tcp);
+
+    /// <inheritdoc/>
+    public IGuildVaultSession Vault => _vault;
+
+    /// <summary>Gets the vault session that takes the server's pushes.</summary>
+    internal GuildVaultSession VaultPushes => _vault;
 
     /// <inheritdoc/>
     public SocialSnapshot Snapshot => Volatile.Read(ref _snapshot);

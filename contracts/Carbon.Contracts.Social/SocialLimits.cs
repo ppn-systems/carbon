@@ -37,4 +37,10 @@ public static class SocialLimits
 
     /// <summary>Longest search query accepted by <see cref="C2S.GuildDirectoryRequest"/> (ADR-066).</summary>
     public const int MaxGuildSearchLength = 24;
+
+    /// <summary>Lines of the vault log a guild shows (ADR-085 D6).</summary>
+    public const int GuildVaultLogLines = 100;
+
+    /// <summary>Most slots a vault can be configured with.</summary>
+    public const int MaxGuildVaultSlots = 54;
 }

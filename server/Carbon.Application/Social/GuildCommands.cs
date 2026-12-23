@@ -3,6 +3,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Chat;
 using Carbon.Abstractions.Social;
@@ -27,6 +28,7 @@ internal sealed class GuildCommands
     private readonly GuildNameRules _names;
     private readonly GuildDirectoryQueries _directory;
     private readonly TimeProvider _time;
+    private readonly IGuildVaultStore? _vault;
     private GuildApplicationCommands? _applications;
 
     public GuildCommands(
@@ -38,8 +40,10 @@ internal sealed class GuildCommands
         Func<long> createCost,
         GuildNameRules names,
         GuildDirectoryQueries directory,
-        TimeProvider time)
+        TimeProvider time,
+        IGuildVaultStore? vault = null)
     {
+        _vault = vault;
         _state = state;
         _rules = rules;
         _sink = sink;
@@ -93,7 +97,62 @@ internal sealed class GuildCommands
         }
     }
 
-    public ValueTask HandleAsync(ulong connectionId, GuildAction action, string? targetName, string? guildName, string? guildTag, string? notice = null) => action switch
+    public ValueTask HandleAsync(ulong connectionId, GuildAction action, string? targetName, string? guildName, string? guildTag, string? notice = null) =>
+        action is GuildAction.Leave or GuildAction.Kick or GuildAction.Promote or GuildAction.Demote or GuildAction.TransferLeader or GuildAction.Disband
+            ? this.ChangeMembershipAsync(connectionId, action, targetName)
+            : this.DispatchAsync(connectionId, action, targetName, guildName, guildTag, notice);
+
+    /// <summary>Runs a change of membership or rank while no vault operation of the guild is in flight (ADR-085).</summary>
+    private async ValueTask ChangeMembershipAsync(ulong connectionId, GuildAction action, string? targetName)
+    {
+        Guild? guild = null;
+        lock (_state.Gate)
+        {
+            if (_state.ByConnection.TryGetValue(connectionId, out SocialMember? me))
+            {
+                _ = _state.GuildOf.TryGetValue(me.CharacterId, out guild);
+            }
+        }
+
+        if (guild is null)
+        {
+            await this.DispatchAsync(connectionId, action, targetName, null, null, null).ConfigureAwait(false);
+            return;
+        }
+
+        SemaphoreSlim guildLock = await _state.LockGuildAsync(guild.Id).ConfigureAwait(false);
+        try
+        {
+            if (this.WouldEmptyGuild(connectionId, action) && _vault is not null && await _vault.HasItemsAsync(guild.Id).ConfigureAwait(false))
+            {
+                _state.Notices.Notify(connectionId, SystemNoticeKind.GuildVaultNotEmpty);
+                return;
+            }
+
+            await this.DispatchAsync(connectionId, action, targetName, null, null, null).ConfigureAwait(false);
+        }
+        finally
+        {
+            _ = guildLock.Release();
+        }
+    }
+
+    private bool WouldEmptyGuild(ulong connectionId, GuildAction action)
+    {
+        lock (_state.Gate)
+        {
+            if (!_state.ByConnection.TryGetValue(connectionId, out SocialMember? me) || !_state.GuildOf.TryGetValue(me.CharacterId, out Guild? guild))
+            {
+                return false;
+            }
+
+            return action == GuildAction.Disband
+                ? GuildPermissions.CanDisband(guild.RankOf(me.CharacterId))
+                : action == GuildAction.Leave && guild.Members.Count <= 1;
+        }
+    }
+
+    private ValueTask DispatchAsync(ulong connectionId, GuildAction action, string? targetName, string? guildName, string? guildTag, string? notice) => action switch
     {
         GuildAction.Create => this.CreateGuildAsync(connectionId, guildName, guildTag),
         GuildAction.Invite => this.InviteAsync(connectionId, targetName),
@@ -162,7 +221,7 @@ internal sealed class GuildCommands
             }
 
             guild = new Guild(Guid.NewGuid(), name, tag, _time.GetUtcNow());
-            guild.Members.Add(new GuildMemberRecord(me.CharacterId, me.Name, GuildRank.Leader, me.Power, me.ClassId, 0L));
+            guild.Members.Add(new GuildMemberRecord(me.CharacterId, me.Name, GuildRank.Leader, me.Power, me.ClassId, 0L, _time.GetUtcNow().ToUnixTimeSeconds()));
             _state.Guilds[guild.Id] = guild;
             _state.GuildByTag[guild.Tag] = guild;
             _state.GuildOf[me.CharacterId] = guild;
@@ -296,7 +355,7 @@ internal sealed class GuildCommands
                 return;
             }
 
-            guild.Members.Add(new GuildMemberRecord(targetId, target.Name, GuildRank.Member, target.Power, target.ClassId, 0L));
+            guild.Members.Add(new GuildMemberRecord(targetId, target.Name, GuildRank.Member, target.Power, target.ClassId, 0L, _time.GetUtcNow().ToUnixTimeSeconds()));
             _state.GuildOf[targetId] = guild;
             HashSet<Guid> touchedGuilds = [];
             _state.ClearApplicationsForCharacterLocked(targetId, touchedGuilds);

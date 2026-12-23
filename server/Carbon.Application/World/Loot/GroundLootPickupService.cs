@@ -27,6 +27,7 @@ internal sealed class GroundLootPickupService
     private readonly OutboundTickBuffer _outbound;
     private readonly Action<PlayerState> _markInventoryDirty;
     private readonly Action<PlayerState, uint>? _onItemPickedUp;
+    private readonly Func<PlayerState, bool>? _isBagLocked;
     private readonly List<ulong> _pickupScratch = new(32);
 
     public GroundLootPickupService(
@@ -36,7 +37,7 @@ internal sealed class GroundLootPickupService
         Func<ulong> currentTick,
         OutboundTickBuffer outbound,
         Action<PlayerState> markInventoryDirty,
-        Action<PlayerState, uint>? onItemPickedUp = null)
+        Action<PlayerState, uint>? onItemPickedUp = null, Func<PlayerState, bool>? isBagLocked = null)
     {
         _simulation = simulation ?? throw new ArgumentNullException(nameof(simulation));
         _groundLoot = groundLoot ?? throw new ArgumentNullException(nameof(groundLoot));
@@ -45,6 +46,7 @@ internal sealed class GroundLootPickupService
         _outbound = outbound ?? throw new ArgumentNullException(nameof(outbound));
         _markInventoryDirty = markInventoryDirty ?? throw new ArgumentNullException(nameof(markInventoryDirty));
         _onItemPickedUp = onItemPickedUp;
+        _isBagLocked = isBagLocked;
     }
 
     /// <summary>Picks up every ground-loot stack within auto-pickup range of <paramref name="playerPos"/> that fits.</summary>
@@ -70,7 +72,8 @@ internal sealed class GroundLootPickupService
     public bool TryPickup(PlayerState state, ulong lootNetId, float maxRangeSq)
     {
         ArgumentNullException.ThrowIfNull(state);
-        if (!_groundLoot.TryGet(lootNetId, out GroundLootEntry meta) ||
+        if (_isBagLocked?.Invoke(state) == true ||
+            !_groundLoot.TryGet(lootNetId, out GroundLootEntry meta) ||
             !_simulation.TryGetEntityByNetworkId(lootNetId, out Entity lootEnt) ||
             !_simulation.Entities.IsAlive(lootEnt) ||
             !_simulation.Entities.HasTransform(lootEnt) ||

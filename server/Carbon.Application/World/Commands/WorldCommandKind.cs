@@ -142,6 +142,18 @@ internal enum WorldCommandKind : byte
     /// <summary>Invite, accept, decline or forfeit a duel: TileX/TileY the target's network id, Arg0 the action (ADR-084; DuelService queue).</summary>
     DuelCommand = 72,
 
+    /// <summary>Open the guild vault (ADR-085); vault commands run on the vault's own queue.</summary>
+    GuildVaultOpen = 73,
+
+    /// <summary>Deposit into the guild vault.</summary>
+    GuildVaultDeposit = 74,
+
+    /// <summary>Withdraw from the guild vault.</summary>
+    GuildVaultWithdraw = 75,
+
+    /// <summary>Donate gold to the guild.</summary>
+    GuildVaultDonate = 76,
+
     /// <summary>Dig for the treasure or give the hunt up; Arg0 is the <c>TreasureAction</c> (ADR-088).</summary>
     TreasureDig = 77,
 }
