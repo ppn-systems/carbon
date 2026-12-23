@@ -29,6 +29,7 @@ using Carbon.Items.Definitions;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;
+using Carbon.Maps.Landmarks;
 using Carbon.Primitives.Random;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.ECS.Components;
@@ -49,6 +50,14 @@ public sealed partial class AuthoritativeWorld
     // Open walkable ground this far around the spot.
     private const int BossOpenTiles = 8;
 
+    // The spot is looked for this long before the announcement, one bounded step a tick: a try samples the ground and
+    // loads chunks, and all of that in one tick would stall the world.
+    // A try is at most 11 steps: the draw, 6 of ground and 4 chunks.
+    private const int BossSearchLeadSeconds = 120;
+
+    private const int BossGroundRowsPerStep = 3;
+    private const int BossGroundSteps = ((2 * BossOpenTiles) + BossGroundRowsPerStep) / BossGroundRowsPerStep;
+
     private readonly Dictionary<Guid, BossContribution> _bossFighters = new(64);
     private readonly List<BossClaim> _bossClaims = new(64);
     private readonly List<(SystemNoticeKind Kind, string[] Args)> _bossNotices = new(2);
@@ -62,6 +71,11 @@ public sealed partial class AuthoritativeWorld
     // The maximum last applied to the boss: the shares are measured against it, also after it is gone.
     private float _bossMaxHealth;
     private Vector2 _bossSpot;
+    private long _bossSearchTurn = long.MinValue;
+    private int _bossSearchAttempt;
+    private int _bossSearchStep;
+    private (int X, int Y) _bossSearchTile;
+    private bool _bossSearchDone;
     private Entity _bossEntity;
     private ulong _bossNetworkId;
     private float _bossLairHealth;
@@ -72,6 +86,8 @@ public sealed partial class AuthoritativeWorld
 
     /// <summary>Test seams.</summary>
     internal WorldBossPhase WorldBossPhase => _bossPhase;
+
+    internal bool WorldBossSearching => _bossPhase == WorldBossPhase.None && _bossSearchTurn > _bossTurn && !_bossSearchDone;
 
     internal Entity WorldBossEntity => _bossEntity;
 
@@ -172,6 +188,10 @@ public sealed partial class AuthoritativeWorld
         {
             this.HoldWorldBossLocked(table);
         }
+        else if (this.WorldBossSearching)
+        {
+            this.SearchWorldBossSpotLocked(table.Settings);
+        }
 
         if (_currentTick % this.TickRate != 0UL)
         {
@@ -227,7 +247,21 @@ public sealed partial class AuthoritativeWorld
 
         long turn = WorldBossRules.NextTurn(now, settings.PeriodSeconds);
         long appear = turn * settings.PeriodSeconds;
-        if (turn > _bossTurn && appear - now <= settings.AnnounceSeconds)
+        if (turn <= _bossTurn || appear - now > settings.AnnounceSeconds + BossSearchLeadSeconds)
+        {
+            return;
+        }
+
+        if (turn != _bossSearchTurn)
+        {
+            _bossSearchTurn = turn;
+            _bossSearchAttempt = 0;
+            _bossSearchStep = 0;
+            _bossSearchDone = false;
+        }
+
+        // A search still running here (a restart inside the window) announces as soon as it ends.
+        if (_bossSearchDone && appear - now <= settings.AnnounceSeconds)
         {
             this.AnnounceWorldBossLocked(table, turn, appear, now);
         }
@@ -235,10 +269,20 @@ public sealed partial class AuthoritativeWorld
 
     private void AnnounceWorldBossLocked(WorldBossTable table, long turn, long appear, long now)
     {
+        bool found = _bossSearchAttempt < BossSpotAttempts;
+
+        // Nothing stops building before the announcement, so the clearance is looked at once more.
+        if (found && this.IsBuiltAroundLocked(table.Settings, _bossSearchTile.X, _bossSearchTile.Y))
+        {
+            this.NextWorldBossTryLocked();
+            _bossSearchDone = false;
+            return;
+        }
+
         _bossTurn = turn;
         _bossSpecies = WorldBossRules.PickSpecies(_entropy.WorldBossKey, turn, table.Settings.Species.Count);
         string monster = table.Settings.Species[_bossSpecies].Monster;
-        if (!_creatureCatalog.TryGetIndex(monster, out ushort index) || !this.TryFindWorldBossSpotLocked(table.Settings, turn, out _bossSpot))
+        if (!_creatureCatalog.TryGetIndex(monster, out ushort index) || !found)
         {
             if (_logger.IsEnabled(LogLevel.Warning))
             {
@@ -248,6 +292,7 @@ public sealed partial class AuthoritativeWorld
             return;
         }
 
+        _bossSpot = new Vector2((_bossSearchTile.X + 0.5f) * this.TileSize, (_bossSearchTile.Y + 0.5f) * this.TileSize);
         _bossArchetype = _creatureCatalog.GetDefinition(index).ArchetypeId;
         _bossAppearUnix = appear;
         _bossFighters.Clear();
@@ -255,63 +300,126 @@ public sealed partial class AuthoritativeWorld
         _bossNotices.Add((SystemNoticeKind.WorldBossAnnounced,
         [
             monster,
-            ((int)MathF.Floor(_bossSpot.X / this.TileSize)).ToString(CultureInfo.InvariantCulture),
-            ((int)MathF.Floor(_bossSpot.Y / this.TileSize)).ToString(CultureInfo.InvariantCulture),
+            _bossSearchTile.X.ToString(CultureInfo.InvariantCulture),
+            _bossSearchTile.Y.ToString(CultureInfo.InvariantCulture),
             Math.Max(1L, (appear - now + 59L) / 60L).ToString(CultureInfo.InvariantCulture),
         ]));
     }
 
-    // Dry open ground in the ring around the spawn point, clear of villages and of what players built (ADR-102 D2).
-    private bool TryFindWorldBossSpotLocked(WorldBossDocument settings, long turn, out Vector2 spot)
+    // One step: the draw of a candidate, a few rows of its ground, or the props of one chunk around it. Each try is drawn from the key, the turn
+    // and its number, so the spot does not depend on when the steps ran.
+    private void SearchWorldBossSpotLocked(WorldBossDocument settings)
     {
-        DeterministicRandom random = _entropy.WorldBossKey.CreateRandom(GameplayDomain.WorldBoss, (ulong)turn, 2UL);
+        if (_bossSearchAttempt >= BossSpotAttempts)
+        {
+            _bossSearchDone = true;
+            return;
+        }
+
+        if (_bossSearchStep == 0)
+        {
+            if (this.TryDrawWorldBossTileLocked(settings, out _bossSearchTile))
+            {
+                _bossSearchStep++;
+            }
+            else
+            {
+                this.NextWorldBossTryLocked();
+            }
+
+            return;
+        }
+
+        (int tx, int ty) = _bossSearchTile;
+        if (_bossSearchStep <= BossGroundSteps)
+        {
+            if (this.IsOpenGroundLocked(tx, ty, -BossOpenTiles + ((_bossSearchStep - 1) * BossGroundRowsPerStep)))
+            {
+                _bossSearchStep++;
+            }
+            else
+            {
+                this.NextWorldBossTryLocked();
+            }
+
+            return;
+        }
+
+        int chunk = _bossSearchStep - BossGroundSteps - 1;
+        int firstX = Chunk2D.ToChunkCoord(tx - BossOpenTiles);
+        int firstY = Chunk2D.ToChunkCoord(ty - BossOpenTiles);
+        int wide = Chunk2D.ToChunkCoord(tx + BossOpenTiles) - firstX + 1;
+        int high = Chunk2D.ToChunkCoord(ty + BossOpenTiles) - firstY + 1;
+        if (!this.IsFreeOfPropsLocked(tx, ty, firstX + (chunk % wide), firstY + (chunk / wide)))
+        {
+            this.NextWorldBossTryLocked();
+        }
+        else if (chunk + 1 < wide * high)
+        {
+            _bossSearchStep++;
+        }
+        else if (this.IsBuiltAroundLocked(settings, tx, ty))
+        {
+            this.NextWorldBossTryLocked();
+        }
+        else
+        {
+            _bossSearchDone = true;
+        }
+    }
+
+    private void NextWorldBossTryLocked()
+    {
+        _bossSearchAttempt++;
+        _bossSearchStep = 0;
+    }
+
+    // The first look at a village site spaces it against its neighbours and costs tens of milliseconds, so the sites a
+    // search can ask about are built with the world, before its first tick.
+    private void PrepareWorldBossSites()
+    {
+        if (this.WorldKind != WorldKind.Overworld || _economy?.WorldBoss is not { Settings: { } settings } ||
+            _chunkWorld.Generator.Landmarks is not { } landmarks)
+        {
+            return;
+        }
+
+        Vector2 origin = _chunkWorld.SpawnWorldPosition / this.TileSize;
+        int reach = settings.MaxSpawnTiles + settings.LeashTiles + settings.VillageMarginTiles;
+        for (int y = SiteOf(origin.Y - reach); y <= SiteOf(origin.Y + reach); y++)
+        {
+            for (int x = SiteOf(origin.X - reach); x <= SiteOf(origin.X + reach); x++)
+            {
+                _ = landmarks.GetSite(x, y);
+            }
+        }
+
+        static int SiteOf(float tile) => (int)MathF.Floor(tile / PointOfInterestResolver.SiteSize);
+    }
+
+    // Walkable ground in the ring around the spawn point, out of the leash's reach of any village (ADR-102 D2).
+    private bool TryDrawWorldBossTileLocked(WorldBossDocument settings, out (int X, int Y) tile)
+    {
+        DeterministicRandom random = _entropy.WorldBossKey.CreateRandom(
+            GameplayDomain.WorldBoss, (ulong)_bossSearchTurn, 2UL + (ulong)_bossSearchAttempt);
         Vector2 origin = _chunkWorld.SpawnWorldPosition;
         float min = settings.MinSpawnTiles;
         float max = settings.MaxSpawnTiles;
-        for (int attempt = 0; attempt < BossSpotAttempts; attempt++)
-        {
-            float angle = random.NextFloat() * MathF.Tau;
-            float tiles = MathF.Sqrt((min * min) + (random.NextFloat() * ((max * max) - (min * min))));
-            int tx = (int)MathF.Floor((origin.X / this.TileSize) + (MathF.Cos(angle) * tiles));
-            int ty = (int)MathF.Floor((origin.Y / this.TileSize) + (MathF.Sin(angle) * tiles));
-            Vector2 centre = new((tx + 0.5f) * this.TileSize, (ty + 0.5f) * this.TileSize);
-            float away = Vector2.Distance(centre, origin) / this.TileSize;
-            if (away >= min && away <= max && this.IsWorldBossSpotLocked(settings, tx, ty))
-            {
-                spot = centre;
-                return true;
-            }
-        }
+        float angle = random.NextFloat() * MathF.Tau;
+        float tiles = MathF.Sqrt((min * min) + (random.NextFloat() * ((max * max) - (min * min))));
+        int tx = (int)MathF.Floor((origin.X / this.TileSize) + (MathF.Cos(angle) * tiles));
+        int ty = (int)MathF.Floor((origin.Y / this.TileSize) + (MathF.Sin(angle) * tiles));
+        tile = (tx, ty);
+        float away = Vector2.Distance(new Vector2((tx + 0.5f) * this.TileSize, (ty + 0.5f) * this.TileSize), origin) / this.TileSize;
 
-        spot = default;
-        return false;
+        // The leash may take the boss that far from the spot, and the safe margin of a village starts there.
+        return away >= min && away <= max &&
+            _chunkWorld.Generator.Landmarks?.IsNearAny(tx, ty, settings.LeashTiles + settings.VillageMarginTiles) != true;
     }
 
-    private bool IsWorldBossSpotLocked(WorldBossDocument settings, int tx, int ty)
+    private bool IsOpenGroundLocked(int tx, int ty, int firstRow)
     {
-        // The leash may take it that far from the spot, and the safe margin of a village starts there.
-        if (_chunkWorld.Generator.Landmarks?.IsNearAny(tx, ty, settings.LeashTiles + settings.VillageMarginTiles) == true ||
-            !this.IsOpenAroundLocked(tx, ty))
-        {
-            return false;
-        }
-
-        foreach (KeyValuePair<(int X, int Y), StructureTile> placed in _chunkWorld.Buildings.PlacedStructures)
-        {
-            if (IsInClearance(settings, placed.Key.X - tx, placed.Key.Y - ty))
-            {
-                return false;
-            }
-        }
-
-        return true;
-    }
-
-    // The ground first, without loading anything; then the props, which need the chunks loaded so that the answer does
-    // not depend on who stood where.
-    private bool IsOpenAroundLocked(int tx, int ty)
-    {
-        for (int dy = -BossOpenTiles; dy <= BossOpenTiles; dy++)
+        for (int dy = firstRow; dy < firstRow + BossGroundRowsPerStep && dy <= BossOpenTiles; dy++)
         {
             for (int dx = -BossOpenTiles; dx <= BossOpenTiles; dx++)
             {
@@ -320,19 +428,26 @@ public sealed partial class AuthoritativeWorld
                     continue;
                 }
 
-                MapTile tile = _chunkWorld.PeekTileAtWorld(tx + dx, ty + dy);
-                if (tile.IsSolid || tile.Biome is BiomeKind.DeepOcean or BiomeKind.ShallowWater)
+                MapTile ground = _chunkWorld.PeekTileAtWorld(tx + dx, ty + dy);
+                if (ground.IsSolid || ground.Biome is BiomeKind.DeepOcean or BiomeKind.ShallowWater)
                 {
                     return false;
                 }
             }
         }
 
+        return true;
+    }
+
+    // The props need the chunk loaded, so that the answer does not depend on who stood where.
+    private bool IsFreeOfPropsLocked(int tx, int ty, int chunkX, int chunkY)
+    {
         for (int dy = -BossOpenTiles; dy <= BossOpenTiles; dy++)
         {
             for (int dx = -BossOpenTiles; dx <= BossOpenTiles; dx++)
             {
-                if ((dx * dx) + (dy * dy) > BossOpenTiles * BossOpenTiles)
+                if ((dx * dx) + (dy * dy) > BossOpenTiles * BossOpenTiles ||
+                    Chunk2D.ToChunkCoord(tx + dx) != chunkX || Chunk2D.ToChunkCoord(ty + dy) != chunkY)
                 {
                     continue;
                 }
@@ -346,6 +461,19 @@ public sealed partial class AuthoritativeWorld
         }
 
         return true;
+    }
+
+    private bool IsBuiltAroundLocked(WorldBossDocument settings, int tx, int ty)
+    {
+        foreach (KeyValuePair<(int X, int Y), StructureTile> placed in _chunkWorld.Buildings.PlacedStructures)
+        {
+            if (IsInClearance(settings, placed.Key.X - tx, placed.Key.Y - ty))
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private static bool IsInClearance(WorldBossDocument settings, long dx, long dy) =>

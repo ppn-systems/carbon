@@ -53,12 +53,34 @@ public sealed class WorldBossWorldTests(ITestOutputHelper output)
     }
 
     [Fact]
+    public void Search_RunsOverManyTicksAheadOfTheAnnouncement()
+    {
+        WorldBossFixture f = new();
+        f.Clock.Now = DateTimeOffset.UnixEpoch.AddSeconds((1000L * WorldBossFixture.Period) - 700);
+
+        int searching = 0;
+        for (int i = 0; i < 90 * 30; i++)
+        {
+            f.Step(1);
+            searching += f.World.WorldBossSearching ? 1 : 0;
+        }
+
+        f.World.WorldBossSearching.Should().BeFalse();
+        searching.Should().BeGreaterThan(5, "a try is spread over several ticks");
+        f.World.WorldBossPhase.Should().Be(WorldBossPhase.None, "nothing is said before the announcement is due");
+        f.Sink.WorldBossStatuses.Should().BeEmpty();
+        f.At(-600);
+        f.World.WorldBossPhase.Should().Be(WorldBossPhase.Announced);
+    }
+
+    [Fact]
     public void Restart_KeepsTheTurnsChoiceWhileAnnouncedAndDropsARunningFight()
     {
         WorldBossFixture first = new();
         first.At(-600);
         WorldBossFixture announced = new(now: DateTimeOffset.UnixEpoch.AddSeconds((1000L * WorldBossFixture.Period) - 300));
         announced.Step();
+        announced.Settle();
 
         announced.World.WorldBossSpot.Should().Be(first.World.WorldBossSpot);
         announced.World.WorldBossArchetype.Should().Be(first.World.WorldBossArchetype);

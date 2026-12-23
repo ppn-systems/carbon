@@ -138,6 +138,18 @@ internal sealed class WorldBossFixture
     {
         this.Clock.Now = DateTimeOffset.UnixEpoch.AddSeconds((turn * Period) + secondsFromAppearance);
         this.Step();
+        this.Settle();
+    }
+
+    /// <summary>Steps until a running spot search has ended and, inside the window, the turn was announced.</summary>
+    public void Settle()
+    {
+        while (this.World.WorldBossSearching)
+        {
+            this.Step(1);
+        }
+
+        this.Step();
     }
 
     /// <summary>Announces and raises the boss of turn 1000, and keeps every player unharmed.</summary>
