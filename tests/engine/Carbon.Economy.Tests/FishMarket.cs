@@ -8,6 +8,7 @@ using Carbon.Economy.Fishing;
 using Carbon.Economy.Vendor;
 using Carbon.Items.Containers;
 using Carbon.Items.Crafting;
+using Carbon.Items.Definitions;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Hydrology;
 
@@ -15,10 +16,12 @@ namespace Carbon.Economy.Tests;
 
 /// <summary>
 /// What a fisher can earn from the shipped config: each fish sold raw to whoever pays most, or cooked by any recipe that
-/// takes a fish and sold as the dish, less the station fee and the bought ingredients.
+/// takes a fish and sold as the dish, less the station fee. Plants a player can grow or pick are free; the rest is bought.
 /// </summary>
 internal sealed class FishMarket
 {
+    private static readonly string[] s_homeGrown = ["wheat", "berries", "wild_mushroom"];
+
     private readonly uint[] _fish;
     private readonly double[] _raw;
     private readonly (double[] Uses, double Gold)[] _recipes;
@@ -29,6 +32,9 @@ internal sealed class FishMarket
         _raw = raw;
         _recipes = recipes;
     }
+
+    private static bool IsHomeGrown(uint itemId) =>
+        ShippedConfig.Items.TryGet(itemId, out ItemCatalogEntry? item) && s_homeGrown.Contains(item.Code);
 
     public static FishMarket Load(FishingTable table)
     {
@@ -50,7 +56,7 @@ internal sealed class FishMarket
                 {
                     uses[index] += ingredient.Quantity;
                 }
-                else
+                else if (!IsHomeGrown(ingredient.ItemId))
                 {
                     gold -= prices.GetListPrice(ingredient.ItemId) * ingredient.Quantity;
                 }

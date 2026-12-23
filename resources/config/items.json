@@ -3871,7 +3871,7 @@
       "rarity": "uncommon",
       "tier": 2,
       "maxStack": 99,
-      "basePrice": 6,
+      "basePrice": 4,
       "maxDurability": 0,
       "vendorBuyable": false,
       "tags": [
@@ -3907,7 +3907,7 @@
       "rarity": "rare",
       "tier": 3,
       "maxStack": 99,
-      "basePrice": 9,
+      "basePrice": 5,
       "maxDurability": 0,
       "vendorBuyable": false,
       "tags": [
@@ -3961,7 +3961,7 @@
       "rarity": "uncommon",
       "tier": 2,
       "maxStack": 20,
-      "basePrice": 17,
+      "basePrice": 11,
       "maxDurability": 0,
       "vendorBuyable": false,
       "tags": [

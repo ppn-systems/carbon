@@ -39,9 +39,9 @@ The water depth tier is that of the tile under the float; the biome is the one u
 | River perch | shore to medium | 06–18 | wood | 3 | 1 | grilled fish, fish stew |
 | Mud carp | shallow to deep | 18–06 | wood | 2 | 0 | grilled fish, fish stew |
 | Silver herring | medium to abyss | all day | wood | 3 | 1 | grilled fish, fish stew |
-| Moon eel | shallow to deep | 19–05 | iron | 6 | 2 | grilled fish, fish stew |
+| Moon eel | shallow to deep | 19–05 | iron | 4 | 1 | grilled fish, fish stew |
 | Sun bass (warm biomes) | shore to medium | 09–17 | iron | 6 | 2 | two grilled fish |
-| Deep grouper | deep, abyss | all day | crystal | 9 | 3 | fish stew (two) |
+| Deep grouper | deep, abyss | all day | crystal | 5 | 1 | fish stew (two) |
 | Abyss angler | abyss | 20–04 | crystal | 15 | 5 | grilled fish, fish stew |
 
 Raw fish are food that can poison and spoils into rotten food. Grilled fish and fish stew are cooked dishes (recipes 193–200).
@@ -50,12 +50,12 @@ Raw fish are food that can poison and spoils into rotten food. Grilled fish and 
 
 Fishing must stay at or below half of monster hunting gold (ADR-083 D6), whether the fish are sold raw or cooked into dishes and sold. Items have no level lock ([ADR-080](adr/ADR-080-power-potential-progression-and-timed-skill-mastery.md)), so every rod is checked against every band of [`balance/gold-bands.csv`](balance/gold-bands.csv). The strictest limit is half of the first band, about 142 gold per hour.
 
-The check takes the best mix of raw sales and recipes over any water, hour and biome, reeling the moment a fish bites, paying the station fee and buying the other ingredients, with cooking taking no time.
+The check takes the best mix of raw sales and recipes over any water, hour and biome, reeling the moment a fish bites, paying the station fee, with cooking and growing taking no time. Wheat, berries and mushrooms count as free, because a player can grow or pick them.
 
 | Rod | Best gold per hour, raw or cooked |
 | :--- | ---: |
 | Wood | 55 |
 | Iron | 86 |
-| Crystal | 121 |
+| Crystal | 108 |
 
-With the current prices cooking never earns more than selling the same fish raw: dishes are for eating. `FishingTableTests` fails a config change that breaks the limit.
+With the current prices the best hour of cooking earns no more than the best hour of selling raw: dishes are for eating. `FishingTableTests` fails a config change that breaks the limit.
