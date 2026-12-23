@@ -23,7 +23,8 @@ public sealed class LightningSessionTests
         LightningView[] shown = new LightningView[LightningSession.Capacity];
 
         // The client's latest server time is tick 300; the strike is 30 ticks later.
-        session.OnWarning(new LightningWarning { X = 10f, Y = 20f, StrikeTick = 330 }, serverSeconds: 10.0, TickRate);
+        using LightningWarning warning = new() { X = 10f, Y = 20f, StrikeTick = 330 };
+        session.OnWarning(warning, serverSeconds: 10.0, TickRate);
 
         session.Copy(shown).Should().Be(1);
         shown[0].Position.Should().Be(new Vector2(10f, 20f));
@@ -45,7 +46,8 @@ public sealed class LightningSessionTests
     {
         LightningSession session = new(new Clock());
         LightningView[] shown = new LightningView[1];
-        session.OnWarning(new LightningWarning { StrikeTick = 900 }, serverSeconds: 0.0, TickRate);
+        using LightningWarning warning = new() { StrikeTick = 900 };
+        session.OnWarning(warning, serverSeconds: 0.0, TickRate);
 
         session.Copy(shown).Should().Be(1);
         shown[0].SecondsToStrike.Should().Be(LightningWarning.WarningSeconds);
