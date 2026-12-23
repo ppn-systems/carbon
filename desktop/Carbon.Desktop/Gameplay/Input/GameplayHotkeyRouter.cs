@@ -250,5 +250,18 @@ internal sealed class GameplayHotkeyRouter
                 _hud.Input.OpenCodexModal();
             }
         }
+
+        if (input.TogglePetsPressed)
+        {
+            if (_state.ShowPetModal)
+            {
+                _state.ShowPetModal = false;
+            }
+            else
+            {
+                _inventoryInput.ResetDragState();
+                _hud.Input.OpenPetModal(_session);
+            }
+        }
     }
 }

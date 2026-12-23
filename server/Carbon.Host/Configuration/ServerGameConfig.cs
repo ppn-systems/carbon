@@ -12,6 +12,7 @@ using Carbon.Infrastructure.Config;
 using Carbon.Configuration.Catalog;
 using Carbon.Creatures;
 using Carbon.Creatures.Definitions;
+using Carbon.Creatures.Pets;
 using Carbon.Data.Registry;
 using Carbon.Economy;
 using Carbon.Economy.Tower;
@@ -72,7 +73,7 @@ internal sealed record ServerGameConfig(
     /// Restart the server to apply them.
     /// </summary>
     public static readonly FrozenSet<string> RestartRequiredDocuments =
-        FrozenSet.ToFrozenSet(["structures", "monsters", "spawning", "npcs", "weather"], StringComparer.Ordinal);
+        FrozenSet.ToFrozenSet(["structures", "monsters", "spawning", "npcs", "weather", "pets"], StringComparer.Ordinal);
 
     /// <summary>Builds and validates every swappable server domain from <paramref name="catalog"/>.</summary>
     /// <param name="catalog">Config snapshot.</param>
@@ -159,7 +160,8 @@ internal sealed record ServerGameConfig(
     public static CreatureContent LoadCreatures(ConfigCatalog catalog)
     {
         ArgumentNullException.ThrowIfNull(catalog);
-        return CreatureContent.FromJson(Read(catalog, CreatureContent.MonstersFileName), Read(catalog, CreatureContent.SpawningFileName));
+        CreatureContent creatures = CreatureContent.FromJson(Read(catalog, CreatureContent.MonstersFileName), Read(catalog, CreatureContent.SpawningFileName));
+        return creatures with { Pets = PetRules.LoadFromJson(Read(catalog, PetRules.FileName), creatures.Catalog) };
     }
 
     /// <summary>

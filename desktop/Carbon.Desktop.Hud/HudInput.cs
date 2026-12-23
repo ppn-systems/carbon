@@ -251,6 +251,33 @@ public sealed partial class HudInput
         _state.ShowCodexModal = true;
     }
 
+    /// <summary>Opens the pet window (ADR-104).</summary>
+    public void OpenPetModal(IWorldReadModel world)
+    {
+        _state.CloseAllModals();
+        _modalDispatch.PetWindow.OnOpened(world);
+        _state.ShowPetModal = true;
+    }
+
+    /// <summary>Processes mouse clicks inside the pet window.</summary>
+    public bool HandlePetClick(IWorldReadModel world, IGameplayController controller, Vector2 mousePos, bool leftClickPressed, int viewportWidth, int viewportHeight)
+    {
+        ArgumentNullException.ThrowIfNull(world);
+        if (!_state.IsVisible || !_state.ShowPetModal || !leftClickPressed || viewportWidth <= 0 || viewportHeight <= 0)
+        {
+            return false;
+        }
+
+        (mousePos, viewportWidth, viewportHeight) = this.ToCanvas(mousePos, viewportWidth, viewportHeight);
+        if (!_modalDispatch.PetWindow.HandleClick(mousePos, world, controller, viewportWidth, viewportHeight))
+        {
+            _state.ShowPetModal = false;
+            return false;
+        }
+
+        return true;
+    }
+
     /// <summary>Processes mouse clicks inside the Codex modal.</summary>
     public bool HandleCodexClick(IWorldReadModel world, Vector2 mousePos, bool leftClickPressed, int viewportWidth, int viewportHeight)
     {

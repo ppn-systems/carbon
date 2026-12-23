@@ -10,7 +10,7 @@ namespace Carbon.ScreenshotTool;
 
 /// <summary>
 /// Opens the HUD window named by <c>CARBON_CAPTURE_MODAL</c> before a headless capture (ADR-023 D8):
-/// <c>settings</c>, <c>controls</c>, <c>inventory</c>, <c>character</c>, <c>skills</c>, <c>crafting</c>, <c>map</c> (the World Map) or <c>build</c> (the Architect build palette).
+/// <c>settings</c>, <c>controls</c>, <c>inventory</c>, <c>character</c>, <c>skills</c>, <c>crafting</c>, <c>map</c> (the World Map), <c>pets</c> or <c>build</c> (the Architect build palette).
 /// </summary>
 internal static class CaptureModalOpener
 {
@@ -25,6 +25,12 @@ internal static class CaptureModalOpener
         if (string.Equals(modal, "map", StringComparison.Ordinal))
         {
             hud.Input.OpenWorldMapModal(world);
+            return;
+        }
+
+        if (string.Equals(modal, "pets", StringComparison.Ordinal))
+        {
+            hud.Input.OpenPetModal(world);
             return;
         }
 

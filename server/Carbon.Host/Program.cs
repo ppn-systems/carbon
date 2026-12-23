@@ -41,7 +41,7 @@ public static class Program
     /// Config documents the server uses but never sends to clients: drop rates, Lucky Wheel roll weights, price tunables,
     /// and spawn rules are server decisions a client has no reason to see.
     /// </summary>
-    internal static readonly string[] ServerOnlyDocuments = ["chat", "economy", "fishing", "loot", "lucky_wheel_odds", "roles", "spawning", "tower", "traders", "treasure", "weather"];
+    internal static readonly string[] ServerOnlyDocuments = ["chat", "economy", "fishing", "loot", "lucky_wheel_odds", "pets", "roles", "spawning", "tower", "traders", "treasure", "weather"];
 
     /// <summary>Boots migrations, initializes the authoritative world, and runs listeners until shutdown.</summary>
     public static async Task<int> Main(string[] args)
@@ -215,6 +215,7 @@ public static class Program
             DebugKit = new DebugStarterKit
             {
                 ForgeKit = options.DebugOverrides.UseForgeKit,
+                PetKit = options.DebugOverrides.UsePetKit,
                 StarterItems = options.DebugOverrides.StarterItems,
                 WornGear = options.DebugOverrides.UseWornGear,
                 WornGearPercents = options.DebugOverrides.WornGearPercents,

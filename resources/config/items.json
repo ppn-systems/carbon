@@ -4313,6 +4313,20 @@
         "beast"
       ],
       "actionHint": "Horn | Use beside your Guard Post: start a defence battle"
+    },
+    {
+      "id": 426,
+      "code": "taming_bait",
+      "name": "Taming Bait",
+      "category": "consumable",
+      "rarity": "uncommon",
+      "tier": 1,
+      "maxStack": 20,
+      "basePrice": 12,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": ["beast"],
+      "actionHint": "Bait | Use within 3 tiles of a weakened beast to tame it"
     }
   ]
 }

@@ -40,6 +40,7 @@ using Carbon.Desktop.Networking.Commerce;
 using Carbon.Desktop.Networking.Crafting;
 using Carbon.Desktop.Networking.Duels;
 using Carbon.Desktop.Networking.GuildWars;
+using Carbon.Desktop.Networking.Pets;
 using Carbon.Desktop.Networking.Player;
 using Carbon.Desktop.Networking.PlayerTrade;
 using Carbon.Desktop.Networking.Replication;
@@ -113,6 +114,7 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
     private readonly PlayerTradeSession _playerTrade;
     private readonly DuelSession _duels;
     private readonly GuildWarSession _guildWars;
+    private readonly PetSession _pets;
 
     private readonly ChatSession _chat;
     private readonly SocialSession _social;
@@ -264,6 +266,7 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
         _playerTrade = new PlayerTradeSession(() => this.IsReady ? _connection.Tcp : null);
         _duels = new DuelSession(() => this.IsReady ? _connection.Tcp : null);
         _guildWars = new GuildWarSession(() => this.IsReady ? _connection.Tcp : null);
+        _pets = new PetSession(() => this.IsReady ? _connection.Tcp : null);
         _furnace = new FurnaceSession(() => this.IsReady ? _connection.Tcp : null);
         _auction = new AuctionSession(() => this.IsReady ? _connection.Tcp : null);
         _chest = new ChestSession(() => this.IsReady ? _connection.Tcp : null);
@@ -1364,5 +1367,6 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
         _chest.Close();
         _playerTrade.Reset();
         _duels.Reset();
+        _pets.Reset();
     }
 }

@@ -1,0 +1,59 @@
+# Pets
+
+A player tames a common wild beast, and it follows, fights and grows beside them. The decision is
+[ADR-104](adr/ADR-104-pets.md). The numbers below are in `resources/config/pets.json` (server-only, restart to apply).
+
+## Taming
+
+- Six species can be tamed. Elite and boss monsters cannot.
+- Craft **Taming Bait** (item 426) by hand from raw meat, grilled fish or wheat, each with two berries.
+- Weaken a beast below 25 % health, hold the bait and use it within 3 tiles.
+- The chance is 35 %, and each miss adds 15 % for the next try on the same species.
+- A bait leaves the bag only when the chance is rolled. A beast that is too healthy, too far, not tameable, or a full
+  stable costs nothing.
+- A tamed beast leaves no loot, no Power and no kill.
+
+| Species | Trait | What it does |
+| :--- | :--- | :--- |
+| Wild slime | Fetcher | Picks up the owner's loot within 4 tiles (not in a duel). |
+| Plains stalker hound | Watchful | Points to the nearest monster. |
+| Thornback boar | Provoker | Every 15 s draws its target away for 2 s. |
+| Frost wolf | Chilling | Its bites slow the target. |
+| Bloom moth | Glowing | Lights the dark around it. |
+| Rock golem | Prospector | Points to the nearest ore. |
+
+## Stable and care
+
+- At most six pets, and one follows. Pets cannot be traded or sold, and releasing one loses it.
+- A pet eats meat, fish or crops (`foodItems`). The pet window feeds it the item in the player's hand.
+- A full pet starves in 30 minutes of following. A hungry pet follows but does not fight.
+- At 0 health it is knocked out and returns after 3 minutes, also across a relog. A pet never dies.
+- A pet grows from its own experience (levels 1 to 30) and is drawn larger from level 10 and from level 20.
+
+## Fighting
+
+- A pet attacks what its owner is attacking, or what is attacking its owner, only within 6 tiles of the owner and in
+  the owner's line of sight.
+- One bite is 4 % to 9 % of the owner's own strike, so it stays below a tenth at every stage.
+- A pet's kill counts as the owner's for Power, loot and wanted level, once.
+- Players can neither hit a pet nor be hit by one.
+
+## Where pets are put away
+
+Duels, the guild war, the challenge tower, swimming, boats and death put the pet away; it comes back afterwards.
+
+## Controls and wire
+
+- **K** opens the pet window. A small frame at the top left shows the active pet, and an arrow when its trait has found
+  something.
+- `PetCommand` (`0x120C`, client to server) summons, dismisses, feeds and releases. `PetStatus` (`0x123E`) carries the
+  stable and the pet that is out. A pet enters view as `EntityKind.Pet` (5).
+- The stable is saved in the `pets` column of the character (migration `0041_character_pets`).
+
+## Screenshots
+
+Captured with `tools/screenshots/capture.sh --lang vi` (`CARBON_DEBUG_PETS=1`, Debug host only).
+
+![A pet beside its owner](screenshots/pet_beside.png)
+![A pet fighting](screenshots/pet_fight.png)
+![The pet window](screenshots/pet_window.png)

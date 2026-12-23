@@ -305,7 +305,7 @@ internal sealed class WorldEntityOverlayRenderer
                 ? (r.Rank != MonsterRank.Normal ? UiPalette.ResolveMonsterRankAppearance(r.Rank).Accent : new ColorRgba(254, 215, 215, 255))
                 : r.Kind == EntityKind.Npc
                     ? new ColorRgba(253, 224, 71, 255)
-                    : new ColorRgba(110, 231, 183, 255);
+                    : r.Kind == EntityKind.Pet ? new ColorRgba(153, 246, 228, 255) : new ColorRgba(110, 231, 183, 255);
             BitmapFont nameFont = r.Kind == EntityKind.Monster && r.Rank == MonsterRank.Boss
                 ? (fontSet?.Display ?? font)
                 : font;
@@ -375,7 +375,7 @@ internal sealed class WorldEntityOverlayRenderer
 
         if (art is not null)
         {
-            if (remote.Kind == EntityKind.Monster && art.TryGetMonster(remote.ArchetypeId, out CompiledVectorRig? mr))
+            if (remote.Kind is EntityKind.Monster or EntityKind.Pet && art.TryGetMonster(remote.ArchetypeId, out CompiledVectorRig? mr))
             {
                 worldHeight = mr.WorldHeight;
             }
@@ -401,7 +401,7 @@ internal sealed class WorldEntityOverlayRenderer
 
         if (art is not null)
         {
-            if (remote.Kind == EntityKind.Monster && art.TryGetMonster(remote.ArchetypeId, out CompiledVectorRig? mr))
+            if (remote.Kind is EntityKind.Monster or EntityKind.Pet && art.TryGetMonster(remote.ArchetypeId, out CompiledVectorRig? mr))
             {
                 return mr.AccentColor;
             }

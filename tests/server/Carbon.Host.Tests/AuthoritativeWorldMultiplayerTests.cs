@@ -2115,6 +2115,10 @@ public sealed class AuthoritativeWorldMultiplayerTests
 
         public List<(ulong ConnectionId, DuelStatusSnapshot Status)> DuelStatuses { get; } = [];
 
+        public List<(ulong ConnectionId, Carbon.Abstractions.World.Snapshots.PetStatusSnapshot Status)> PetStatuses { get; } = [];
+
+        public void SendPetStatus(ulong connectionId, in Carbon.Abstractions.World.Snapshots.PetStatusSnapshot status) => this.PetStatuses.Add((connectionId, status));
+
         public void SendDuelStatus(ulong connectionId, in DuelStatusSnapshot status) => this.DuelStatuses.Add((connectionId, status));
 
         public void SendPlayerTradeStatus(ulong connectionId, in PlayerTradeStatusSnapshot status) => this.PlayerTradeStatuses.Add((connectionId, status));

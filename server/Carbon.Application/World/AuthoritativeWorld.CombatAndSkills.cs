@@ -53,6 +53,7 @@ public sealed partial class AuthoritativeWorld
             return;
         }
 
+        this.NotePetOwnerTargetLocked(attacker, monsterNetworkId);
         ExperiencePoolState updated = meta.ExperiencePool.GrantHit(
             _progressionService.Config,
             meta.MaxHealth,
@@ -132,6 +133,8 @@ public sealed partial class AuthoritativeWorld
             }
 
             this.TryDropTreasureMapLocked(attacker, attackerStage, in meta, monsterNetworkId, position);
+
+            this.GrowPetLocked(attacker, meta.Level);
 
             _ = meta.ExperiencePool.DrainRemaining(_progressionService.Config, meta.Level, attacker.Power, out ulong remainingReward);
             if (remainingReward > 0UL)
@@ -480,6 +483,8 @@ public sealed partial class AuthoritativeWorld
 
             return true;
         }
+
+        public bool TryUseTamingTreat(PlayerState state, uint itemId) => owner.TryUseTamingTreatLocked(state, itemId);
 
         public bool TryUseTreasureMap(PlayerState state, uint itemId) => owner.TryUseTreasureMapLocked(state, itemId);
 

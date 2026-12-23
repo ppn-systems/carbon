@@ -278,7 +278,7 @@ internal sealed class WorldMapModalWidget : IDisposable
         for (int i = 0; i < remotes.Count; i++)
         {
             RemoteEntityView r = remotes[i];
-            if (r.Kind is Contracts.Entities.EntityKind.LootDrop or Contracts.Entities.EntityKind.Projectile)
+            if (r.Kind is Contracts.Entities.EntityKind.LootDrop or Contracts.Entities.EntityKind.Projectile or Contracts.Entities.EntityKind.Pet)
             {
                 continue;
             }

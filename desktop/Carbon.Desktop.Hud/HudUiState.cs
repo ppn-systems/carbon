@@ -39,7 +39,7 @@ public sealed class HudUiState
     private static readonly HudModalKind[] s_drawPriority =
     [
         HudModalKind.Settings, HudModalKind.Player, HudModalKind.SkillMaster, HudModalKind.LuckyWheel, HudModalKind.Tower, HudModalKind.Trade, HudModalKind.Repair,
-        HudModalKind.Furnace, HudModalKind.Chest, HudModalKind.GuildVault, HudModalKind.Auction, HudModalKind.PlayerTrade, HudModalKind.Forge, HudModalKind.Social, HudModalKind.BountyBoard, HudModalKind.Codex, HudModalKind.WorldMap,
+        HudModalKind.Furnace, HudModalKind.Chest, HudModalKind.GuildVault, HudModalKind.Auction, HudModalKind.PlayerTrade, HudModalKind.Forge, HudModalKind.Social, HudModalKind.BountyBoard, HudModalKind.Codex, HudModalKind.Pets, HudModalKind.WorldMap,
     ];
 
     private readonly List<SkillDefinition> _skillScratch = new(8);
@@ -139,6 +139,13 @@ public sealed class HudUiState
     {
         get => this.IsOpen(HudModalKind.Codex);
         set => this.SetOpen(HudModalKind.Codex, value);
+    }
+
+    /// <summary>Gets or sets whether the pet window is open (ADR-104).</summary>
+    public bool ShowPetModal
+    {
+        get => this.IsOpen(HudModalKind.Pets);
+        set => this.SetOpen(HudModalKind.Pets, value);
     }
 
     /// <summary>Gets the Codex &amp; Cosmetic Wardrobe UI state (ADR-079).</summary>
@@ -395,6 +402,7 @@ public sealed class HudUiState
         or HudModalKind.Auction
         or HudModalKind.BountyBoard
         or HudModalKind.Codex
+        or HudModalKind.Pets
         or HudModalKind.SkillMaster
         or HudModalKind.LuckyWheel
         or HudModalKind.Tower
@@ -542,6 +550,7 @@ public sealed class HudUiState
         this.ShowWorldMapModal = false;
         this.ShowBountyBoardModal = false;
         this.ShowCodexModal = false;
+        this.ShowPetModal = false;
         this.ShowSkillMasterModal = false;
         this.ShowLuckyWheelModal = false;
         this.ShowTowerModal = false;
@@ -609,6 +618,7 @@ public sealed class HudUiState
         this.ShowWorldMapModal = false;
         this.ShowBountyBoardModal = false;
         this.ShowCodexModal = false;
+        this.ShowPetModal = false;
         this.ShowSkillMasterModal = false;
         this.ShowLuckyWheelModal = false;
         this.ShowTowerModal = false;

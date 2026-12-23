@@ -63,6 +63,7 @@ public sealed class WindowKeyboardContractTests : IDisposable
         [HudModalKind.Chest] = null,
         [HudModalKind.BountyBoard] = null,
         [HudModalKind.Codex] = "codex",
+        [HudModalKind.Pets] = "pets",
         [HudModalKind.SkillMaster] = null,
         [HudModalKind.LuckyWheel] = null,
         [HudModalKind.PlayerTrade] = null,
@@ -375,6 +376,7 @@ public sealed class WindowKeyboardContractTests : IDisposable
             "forge" => frame with { ToggleForgePressed = true },
             "map" => frame with { ToggleMinimapPressed = true },
             "codex" => frame with { ToggleCodexPressed = true },
+            "pets" => frame with { TogglePetsPressed = true },
             "social" => frame with { ToggleSocialPressed = true },
             _ => throw new ArgumentOutOfRangeException(nameof(key), key, "no such window key"),
         };
@@ -425,6 +427,9 @@ public sealed class WindowKeyboardContractTests : IDisposable
                 break;
             case HudModalKind.Codex:
                 _state.ShowCodexModal = true;
+                break;
+            case HudModalKind.Pets:
+                _state.ShowPetModal = true;
                 break;
             case HudModalKind.SkillMaster:
                 _state.ShowSkillMasterModal = true;

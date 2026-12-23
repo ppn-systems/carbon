@@ -119,6 +119,25 @@ public sealed class ThreatTable : IReusableAttachment
         _tauntUntilTick = untilTick;
     }
 
+    /// <summary>Forgets <paramref name="target"/>, and its taunt with it.</summary>
+    /// <param name="target">Entity handle.</param>
+    public void Remove(Entity target)
+    {
+        for (int i = 0; i < _count; i++)
+        {
+            if (_entries[i].Target == target)
+            {
+                this.RemoveAt(i);
+                break;
+            }
+        }
+
+        if (_tauntTarget == target)
+        {
+            _tauntTarget = Entity.Null;
+        }
+    }
+
     /// <summary>
     /// Selects the target to pursue with switch hysteresis: an active taunt wins, otherwise the threat leader replaces
     /// <paramref name="current"/> only when its threat exceeds the current target's threat times <paramref name="switchMargin"/>.

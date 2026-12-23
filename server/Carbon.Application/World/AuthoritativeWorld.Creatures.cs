@@ -354,6 +354,10 @@ public sealed partial class AuthoritativeWorld
         }
 
         _ = _players.TryGetByNetworkId(victimNet.NetworkId, out PlayerState? victimState);
+        if (victimState is not null)
+        {
+            this.NotePetOwnerAttackerLocked(victimState, attacker);
+        }
 
         AttackKind kind = _simulation.Entities.TryGetComponent(attacker, out AttackStateComponent attack) ? attack.Kind : AttackKind.Melee;
         AttackProfileDefinition? prof = attack.Phase != AttackPhase.None &&

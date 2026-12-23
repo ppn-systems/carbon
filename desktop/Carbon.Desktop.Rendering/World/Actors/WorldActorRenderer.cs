@@ -355,7 +355,7 @@ internal sealed class WorldActorRenderer(IVectorArtLibrary? art)
         {
             EntityKind.Player => CharacterLookResolver.TryResolve(art, world.Races.Current, remote.Look, out rig, out palette),
             EntityKind.Npc => art.TryGetNpc(remote.ArchetypeId, out rig),
-            EntityKind.Monster => art.TryGetMonster(remote.ArchetypeId, out rig),
+            EntityKind.Monster or EntityKind.Pet => art.TryGetMonster(remote.ArchetypeId, out rig),
             EntityKind.Projectile or EntityKind.LootDrop or _ => false,
         };
         uint wadeSeed = (uint)remote.NetworkId;
@@ -497,7 +497,7 @@ internal sealed class WorldActorRenderer(IVectorArtLibrary? art)
                     clip = "idle";
                 }
             }
-            else if (remote.Kind == EntityKind.Monster)
+            else if (remote.Kind is EntityKind.Monster or EntityKind.Pet)
             {
                 if (remote.EquippedHeadId != 0 || remote.EquippedChestId != 0 || remote.EquippedLegsId != 0 || remote.EquippedFeetId != 0 || remote.EquippedWeaponId != 0)
                 {
@@ -521,7 +521,7 @@ internal sealed class WorldActorRenderer(IVectorArtLibrary? art)
                 }
 
                 // Night empowerment, elite status and boss enrage are painted on the rig (eye-glow, aura, crown, flames), never as lights.
-                overlays = (isNight ? RigOverlay.NightGlow : RigOverlay.None) |
+                overlays = (isNight && remote.Kind == EntityKind.Monster ? RigOverlay.NightGlow : RigOverlay.None) |
                            ((rig.IsElite || remote.Rank >= MonsterRank.Elite) ? RigOverlay.EliteCrown : RigOverlay.None) |
                            ((BossEnrage.IsEnraged(remote.Rank, remote.CurrentHealth, remote.MaxHealth) || (vfx & ActorVisualEffectMask.WarHaste) != 0) ? RigOverlay.EnrageAura : RigOverlay.None) |
                            (remote.Kind == EntityKind.Monster ? RigOverlay.HostileEyes : RigOverlay.None) |
@@ -556,7 +556,7 @@ internal sealed class WorldActorRenderer(IVectorArtLibrary? art)
 
             float heightOverride = remote.Kind == EntityKind.Monster && rig is not null
                 ? ActorClipResolver.ResolveMonsterRankHeight(rig, remote.Rank)
-                : 0f;
+                : remote.Kind == EntityKind.Pet && rig is not null ? rig.WorldHeight * PetScale(remote.Level) : 0f;
 
             if (rig is not null)
             {
@@ -854,4 +854,7 @@ internal sealed class WorldActorRenderer(IVectorArtLibrary? art)
 
     internal static byte ArmorGlow(EnchantmentCatalog enchants, ReadOnlySpan<ItemSlot> slots, int index) =>
         index < slots.Length ? enchants.GetGlow(slots[index].Enchantments).Pack() : (byte)0;
+
+    // ADR-104 D4: a pet is smaller than its wild kin and grows visibly at level 10 and again at level 20.
+    private static float PetScale(int level) => level >= 20 ? 0.95f : level >= 10 ? 0.8f : 0.65f;
 }

@@ -50,6 +50,9 @@ internal interface IPlayerActionContext
     /// <summary>Resets all allocated primary attributes and refunds 100% of spent Potential when consuming a respec elixir (ADR-081).</summary>
     bool TryResetAttributesFromConsumable(PlayerState state) => false;
 
+    /// <summary>Offers the taming bait to a monster (ADR-104); returns whether <paramref name="itemId"/> was the bait.</summary>
+    bool TryUseTamingTreat(PlayerState state, uint itemId) => false;
+
     /// <summary>Starts a treasure hunt when <paramref name="itemId"/> is a map (ADR-088); returns whether it was one.</summary>
     bool TryUseTreasureMap(PlayerState state, uint itemId) => false;
 

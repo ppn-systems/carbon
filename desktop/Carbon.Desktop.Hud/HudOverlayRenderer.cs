@@ -36,6 +36,7 @@ using Carbon.Desktop.Rendering.Water;
 using Carbon.Desktop.Rendering.World;
 using Carbon.Desktop.Ui.Fonts;
 using Carbon.Desktop.Hud.GuildWars;
+using Carbon.Desktop.Hud.Pets;
 using Carbon.Desktop.Ui.Menu.Widgets;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Desktop.VectorArt;
@@ -440,6 +441,12 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
     public void OpenStatusEffectDetails(ushort effectId) => _statusStrip.Open(effectId);
 
     private readonly GuildWarWidget _guildWarPanel = new();
+    private readonly PetFrameWidget _petFrame = new();
+
+    // Under the player target card and its rows, which take the top left corner while something is targeted.
+    private float PetFrameTop => _state.IsSingleplayer || _playerTargetCount == 0
+        ? HudLayout.TopMargin
+        : (_playerTargetCount == 1 ? PlayerTargetWidget.CardRect() : PlayerTargetWidget.RowRect(_playerTargetCount - 2)).Bottom + 8f;
 
     // The duel notice sits under the trade request when both show.
     private float DuelNoticeTop => _state.TradeInvite is not null ? PlayerTradeInviteWidget.ColumnInset : 0f;
@@ -488,6 +495,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
         _state.IsCreativeMode = world.IsLocalPlayerCreative;
         _state.CreativeCatalog.SearchInput.Step(frameDt);
         _forgeModal.Update(frameDt, world);
+        _petFrame.Step(world, _toasts);
         _toasts.Step(frameDt);
         _worldEventBanner.Update(world.AuthoritativeNightEvent, world.AuthoritativeNightEventPhase, frameDt);
         _connectionBanner.Update(_state.LinkPreview ?? world.LinkState, frameDt);
@@ -705,6 +713,9 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
                 }
 
                 break;
+            case HudElement.PetFrame:
+                PetFrameWidget.DrawSkin(spriteBatch, _resources.UiSkin, f.World.Pets, this.PetFrameTop);
+                break;
             case HudElement.GuildWar:
                 if (!_state.IsSingleplayer && _state.GuildWar is { } warSkin)
                 {
@@ -833,6 +844,9 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
                 }
 
                 break;
+            case HudElement.PetFrame:
+                PetFrameWidget.DrawGeometry(_resources.GeometryBatch, f.World, _art, this.PetFrameTop, _animTime);
+                break;
             case HudElement.GuildWar:
                 if (!_state.IsSingleplayer && _state.GuildWar is { } warGeometry)
                 {
@@ -941,6 +955,9 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
                     PlayerTargetWidget.DrawText(spriteBatch, _resources.UiSkin, f.Fonts.Ui, _playerTargets.AsSpan(0, _playerTargetCount), f.BackgroundMouse, _state.PlayerTargetActions, f.World.Progression?.Current, this.Settings.ShowRealmTitles);
                 }
 
+                break;
+            case HudElement.PetFrame:
+                _petFrame.DrawText(spriteBatch, f.Fonts.Ui, f.World, this.PetFrameTop);
                 break;
             case HudElement.GuildWar:
                 if (!_state.IsSingleplayer && _state.GuildWar is { } warText)

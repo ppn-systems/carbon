@@ -68,6 +68,9 @@ public interface IGameplayController
     /// <summary>Gets the scheduled guild wars (ADR-097).</summary>
     IGuildWarSession GuildWars { get; }
 
+    /// <summary>Asks to summon, dismiss, feed or release a pet (ADR-104); false when nothing was sent.</summary>
+    bool TrySendPetCommand(PetAction action, byte slot, byte bagSlot) => false;
+
     /// <summary>Gets chat (ADR-058).</summary>
     IChatSession Chat { get; }
 

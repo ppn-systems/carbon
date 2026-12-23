@@ -18,7 +18,8 @@ namespace Carbon.Abstractions.Persistence;
 /// persists the rest need (ADR-018); a negative value spawns the character fully rested. <c>StatusEffects</c> persists
 /// the active status effects marked <c>persist</c> as <c>key:remainingMs:stacks</c> entries joined by <c>;</c> (ADR-029 D8).
 /// <c>Look</c> is the structured appearance (race, body type, option choices) validated against <c>races.json</c> on
-/// create (ADR-042). The other members above are trailing optional members so existing call sites keep compiling.
+/// create (ADR-042). <c>Pets</c> is the stable and the chosen pet (ADR-104 D8), saved with the bag a treat came from.
+/// The other members above are trailing optional members so existing call sites keep compiling.
 /// </remarks>
 public sealed record CharacterRecord(
     Guid Id,
@@ -56,4 +57,5 @@ public sealed record CharacterRecord(
     float ReturnPositionX = 0f,
     float ReturnPositionY = 0f,
     bool HasReturnPosition = false,
-    long LastOnlineUtcMs = 0L);
+    long LastOnlineUtcMs = 0L,
+    byte[]? Pets = null);

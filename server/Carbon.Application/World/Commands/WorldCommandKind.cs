@@ -180,4 +180,7 @@ internal enum WorldCommandKind : byte
 
     /// <summary>A guild war request (ADR-097); runs on the war's own queue.</summary>
     GuildWarCommand = 85,
+
+    /// <summary>A pet request (ADR-104): Arg0 the <c>PetAction</c>, Arg1 the stable slot, Arg2 the bag slot.</summary>
+    PetCommand = 108,
 }

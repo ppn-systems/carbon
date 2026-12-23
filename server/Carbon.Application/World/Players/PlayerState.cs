@@ -2,6 +2,8 @@
 
 using System;
 using System.Numerics;
+using Carbon.Application.World.Pets;
+using Carbon.Creatures.Pets;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.World;
 using Carbon.Application.World.Codex;
@@ -71,6 +73,12 @@ internal sealed class PlayerState(
     /// <summary>Gets or sets the stat changes of this character's race from <c>races.json</c> (ADR-042).</summary>
     public StatBlock? RaceModifiers { get; set; }
     public uint CombatRollNonce { get; set; }
+
+    /// <summary>Gets or sets the stable and the chosen pet (ADR-104).</summary>
+    public PetRoster Pets { get; set; } = new();
+
+    /// <summary>Gets the following pet's place in this world (ADR-104).</summary>
+    public PetCompanion Companion { get; } = new();
     public DerivedCharacterStats Stats { get; set; } = new(100f, 80f, 100f, 2f, 1f, 1f);
 
     /// <summary>Gets the summed enchant lines of what the player wields and wears (ADR-052), recomputed with <see cref="Stats"/>.</summary>

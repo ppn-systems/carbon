@@ -27,7 +27,7 @@ internal static class CharacterStoreSql
                class_id, character_flags, skill_flags, progression_blob,
                gold, diamonds, wallet_sequence, diamond_pity,
                needs_food, needs_malnutrition, needs_poison_seconds, needs_rest, status_effects,
-               world_id, return_world_id, return_position_x, return_position_y, has_return_position, last_online_utc
+               world_id, return_world_id, return_position_x, return_position_y, has_return_position, last_online_utc, pets
         FROM characters
         WHERE account_id = @account_id
         ORDER BY name ASC;
@@ -40,7 +40,7 @@ internal static class CharacterStoreSql
                class_id, character_flags, skill_flags, progression_blob,
                gold, diamonds, wallet_sequence, diamond_pity,
                needs_food, needs_malnutrition, needs_poison_seconds, needs_rest, status_effects,
-               world_id, return_world_id, return_position_x, return_position_y, has_return_position, last_online_utc
+               world_id, return_world_id, return_position_x, return_position_y, has_return_position, last_online_utc, pets
         FROM characters
         WHERE id = @id
         LIMIT 1;
@@ -61,8 +61,8 @@ internal static class CharacterStoreSql
             class_id, character_flags, skill_flags, progression_blob,
             gold, diamonds, wallet_sequence, diamond_pity,
             needs_food, needs_malnutrition, needs_poison_seconds, needs_rest, status_effects,
-            world_id, return_world_id, return_position_x, return_position_y, has_return_position, last_online_utc)
-        VALUES (@id, @account_id, @name, @power, @appearance, @px, @py, @hp, @max_hp, @slot, @inv, @updated, @potential, @mp, @max_mp, @stam, @max_stam, @class_id, @cflags, @sflags, @pblob, @gold, @diamonds, @wseq, @pity, @nfood, @nmal, @npoison, @nrest, @nstatus, @world_id, @rworld_id, @rpx, @rpy, @has_ret, @last_online_utc)
+            world_id, return_world_id, return_position_x, return_position_y, has_return_position, last_online_utc, pets)
+        VALUES (@id, @account_id, @name, @power, @appearance, @px, @py, @hp, @max_hp, @slot, @inv, @updated, @potential, @mp, @max_mp, @stam, @max_stam, @class_id, @cflags, @sflags, @pblob, @gold, @diamonds, @wseq, @pity, @nfood, @nmal, @npoison, @nrest, @nstatus, @world_id, @rworld_id, @rpx, @rpy, @has_ret, @last_online_utc, @pets)
         ON CONFLICT DO NOTHING;
         """;
 
@@ -100,7 +100,8 @@ internal static class CharacterStoreSql
             return_position_x = @rpx,
             return_position_y = @rpy,
             has_return_position = @has_ret,
-            last_online_utc = @last_online_utc
+            last_online_utc = @last_online_utc,
+            pets = @pets
         WHERE id = @id;
         """;
 
@@ -155,7 +156,8 @@ internal static class CharacterStoreSql
             reader.GetFloat(32),
             reader.GetFloat(33),
             isSqlite ? reader.GetInt32(34) != 0 : reader.GetBoolean(34),
-            reader.GetInt64(35));
+            reader.GetInt64(35),
+            await reader.IsDBNullAsync(36, ct).ConfigureAwait(false) ? null : await reader.GetFieldValueAsync<byte[]>(36, ct).ConfigureAwait(false));
     }
 
     internal static void AddPostgresMutableParameters(NpgsqlParameterCollection parameters, CharacterRecord c)
@@ -193,6 +195,7 @@ internal static class CharacterStoreSql
         _ = parameters.Add(new NpgsqlParameter("rpy", NpgsqlDbType.Real) { Value = c.ReturnPositionY });
         _ = parameters.Add(new NpgsqlParameter("has_ret", NpgsqlDbType.Boolean) { Value = c.HasReturnPosition });
         _ = parameters.Add(new NpgsqlParameter("last_online_utc", NpgsqlDbType.Bigint) { Value = c.LastOnlineUtcMs });
+        _ = parameters.Add(new NpgsqlParameter("pets", NpgsqlDbType.Bytea) { Value = (object?)c.Pets ?? DBNull.Value });
     }
 
     internal static SqliteMutableParameters CreateSqliteMutableParameters(SqliteParameterCollection parameters) =>
@@ -242,6 +245,7 @@ internal static class CharacterStoreSql
         private readonly SqliteParameter _returnPy = parameters.Add("@rpy", SqliteType.Real);
         private readonly SqliteParameter _hasReturn = parameters.Add("@has_ret", SqliteType.Integer);
         private readonly SqliteParameter _lastOnlineUtc = parameters.Add("@last_online_utc", SqliteType.Integer);
+        private readonly SqliteParameter _pets = parameters.Add("@pets", SqliteType.Blob);
 
         public void Bind(CharacterRecord c)
         {
@@ -278,6 +282,7 @@ internal static class CharacterStoreSql
             _returnPy.Value = c.ReturnPositionY;
             _hasReturn.Value = c.HasReturnPosition ? 1 : 0;
             _lastOnlineUtc.Value = c.LastOnlineUtcMs;
+            _pets.Value = (object?)c.Pets ?? DBNull.Value;
         }
     }
 }

@@ -107,6 +107,7 @@ internal sealed class WorldCommandExecutor
         WorldCommandKind.CharacterRespec => new(_handlers.TryCharacterRespec(command.ConnectionId), 0),
         WorldCommandKind.FishingCast => new(_handlers.TryFishingCast(command.ConnectionId, command.TileX, command.TileY), 0),
         WorldCommandKind.FishingReel => new(_handlers.TryFishingReel(command.ConnectionId), 0),
+        WorldCommandKind.PetCommand => new(_handlers.TryPetCommand(command.ConnectionId, (PetAction)command.Arg0, (byte)command.Arg1, (byte)command.Arg2), 0),
         WorldCommandKind.TreasureDig => new(_handlers.TryTreasureAction(command.ConnectionId, (TreasureAction)command.Arg0), 0),
         // Trading runs on TradeService's own queue (drained on the same tick, under the same lock).
         WorldCommandKind.TraderOpen or WorldCommandKind.TraderSellBatch or WorldCommandKind.TraderBuyBatch => new WorldMutationOutcome(OpStatus.Invalid, 0),

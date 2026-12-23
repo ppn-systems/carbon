@@ -347,6 +347,28 @@ internal sealed class GroundLootService
         }
     }
 
+    /// <summary>Lists the loot within <paramref name="radius"/> that is <paramref name="owner"/>'s own (a fetching pet, ADR-104 D4).</summary>
+    public void CollectOwnedWithin(Guid owner, Vector2 center, float radius, List<ulong> output)
+    {
+        ArgumentNullException.ThrowIfNull(output);
+        output.Clear();
+        if (_byNetworkId.Count == 0)
+        {
+            return;
+        }
+
+        Span<Entity> nearby = stackalloc Entity[32];
+        _simulation.OverlapCircle(center, radius, nearby, out int count, LootLayer, includeTriggers: true);
+        for (int i = 0; i < count; i++)
+        {
+            if (_simulation.TryGetNetworkIdentity(nearby[i], out NetworkIdentity identity) &&
+                _byNetworkId.TryGetValue(identity.NetworkId, out GroundLootEntry entry) && entry.OwnerCharacterId == owner)
+            {
+                output.Add(identity.NetworkId);
+            }
+        }
+    }
+
     private bool TryMergeIntoStack(
         Entity existingEnt,
         ulong existingNetId,

@@ -474,6 +474,16 @@ public sealed class SqliteSchemaMigrator : ISchemaMigrator
             """,
             ct).ConfigureAwait(false);
 
+        // ADR-104 D8: the stable and the chosen pet, saved with the bag a treat came from.
+        await ApplyDdlMigrationAsync(
+            conn,
+            tx,
+            "0041_character_pets",
+            """
+            ALTER TABLE characters ADD COLUMN pets BLOB;
+            """,
+            ct).ConfigureAwait(false);
+
         await tx.CommitAsync(ct).ConfigureAwait(false);
     }
 
