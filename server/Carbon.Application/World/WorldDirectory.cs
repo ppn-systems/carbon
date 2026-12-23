@@ -904,6 +904,8 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldZoneTran
         {
             _worldList[i].StepFixedTick();
         }
+
+        this.StepParties();
     }
 
     /// <inheritdoc/>

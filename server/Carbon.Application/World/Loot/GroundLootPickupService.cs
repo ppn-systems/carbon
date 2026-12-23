@@ -6,6 +6,7 @@ using System.Numerics;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Replication;
 using Carbon.Application.World.Replication.Messages;
+using Carbon.Economy.Currency;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Simulation.ECS;
@@ -28,6 +29,7 @@ internal sealed class GroundLootPickupService
     private readonly Action<PlayerState> _markInventoryDirty;
     private readonly Action<PlayerState, uint>? _onItemPickedUp;
     private readonly Func<PlayerState, bool>? _isBagLocked;
+    private readonly Func<PlayerState, Vector2, long, long>? _shareGold;
     private readonly List<ulong> _pickupScratch = new(32);
 
     public GroundLootPickupService(
@@ -37,7 +39,8 @@ internal sealed class GroundLootPickupService
         Func<ulong> currentTick,
         OutboundTickBuffer outbound,
         Action<PlayerState> markInventoryDirty,
-        Action<PlayerState, uint>? onItemPickedUp = null, Func<PlayerState, bool>? isBagLocked = null)
+        Action<PlayerState, uint>? onItemPickedUp = null, Func<PlayerState, bool>? isBagLocked = null,
+        Func<PlayerState, Vector2, long, long>? shareGold = null)
     {
         _simulation = simulation ?? throw new ArgumentNullException(nameof(simulation));
         _groundLoot = groundLoot ?? throw new ArgumentNullException(nameof(groundLoot));
@@ -47,6 +50,7 @@ internal sealed class GroundLootPickupService
         _markInventoryDirty = markInventoryDirty ?? throw new ArgumentNullException(nameof(markInventoryDirty));
         _onItemPickedUp = onItemPickedUp;
         _isBagLocked = isBagLocked;
+        _shareGold = shareGold;
     }
 
     /// <summary>Picks up every ground-loot stack within auto-pickup range of <paramref name="playerPos"/> that fits.</summary>
@@ -128,7 +132,11 @@ internal sealed class GroundLootPickupService
     /// </summary>
     private bool TryPickupCurrency(PlayerState state, ulong lootNetId, Entity lootEnt, Vector2 lootPos, in GroundLootEntry meta)
     {
-        if (!state.Wallet.TryCredit(meta.Currency, meta.CurrencyAmount, meta.CreditReason, _currentTick()).IsOk)
+        // ADR-101 D5: a monster's gold pile is split with the party members near it; the picker keeps the rest.
+        long credit = meta.Currency == CurrencyKind.Gold && meta.CreditReason == CurrencyReason.MonsterLoot && _shareGold is not null
+            ? _shareGold(state, lootPos, meta.CurrencyAmount)
+            : meta.CurrencyAmount;
+        if (!state.Wallet.TryCredit(meta.Currency, credit, meta.CreditReason, _currentTick()).IsOk)
         {
             return false;
         }

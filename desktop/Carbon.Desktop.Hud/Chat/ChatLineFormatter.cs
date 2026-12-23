@@ -26,6 +26,9 @@ internal static class ChatLineFormatter
     /// <summary>Whisper colour.</summary>
     internal static readonly ColorRgba WhisperColor = new(226, 156, 236, 255);
 
+    /// <summary>Party colour.</summary>
+    internal static readonly ColorRgba PartyColor = new(56, 220, 210, 255);
+
     /// <summary>Guild colour.</summary>
     internal static readonly ColorRgba GuildColor = new(124, 216, 146, 255);
 
@@ -51,6 +54,7 @@ internal static class ChatLineFormatter
         ChatChannel.World => WorldColor,
         ChatChannel.Whisper => WhisperColor,
         ChatChannel.Guild => GuildColor,
+        ChatChannel.Party => PartyColor,
         ChatChannel.System => SystemColor,
         ChatChannel.None => NearbyColor,
         ChatChannel.Nearby => NearbyColor,
@@ -110,6 +114,14 @@ internal static class ChatLineFormatter
             SystemNoticeKind.RateLimited => GameText.Get("chat.notice.rate_limited"),
             SystemNoticeKind.Blocked => GameText.Format("chat.notice.blocked", new TextArg("name", a0)),
             SystemNoticeKind.Unblocked => GameText.Format("chat.notice.unblocked", new TextArg("name", a0)),
+            SystemNoticeKind.PartyInvite => GameText.Format("chat.notice.party_invite", new TextArg("name", a0)),
+            SystemNoticeKind.PartyJoined => GameText.Format("chat.notice.party_joined", new TextArg("name", a0)),
+            SystemNoticeKind.PartyLeft => GameText.Format("chat.notice.party_left", new TextArg("name", a0)),
+            SystemNoticeKind.PartyKicked => GameText.Format("chat.notice.party_kicked", new TextArg("name", a0)),
+            SystemNoticeKind.PartyLeaderChanged => GameText.Format("chat.notice.party_leader_changed", new TextArg("name", a0)),
+            SystemNoticeKind.PartyDeclined => GameText.Format("chat.notice.party_declined", new TextArg("name", a0)),
+            SystemNoticeKind.PartyDisbanded => GameText.Get("chat.notice.party_disbanded"),
+            SystemNoticeKind.PartyRefused => GameText.Get("chat.notice.party_refused"),
             SystemNoticeKind.GuildUnavailable => GameText.Get("chat.notice.guild_unavailable"),
             SystemNoticeKind.TradeInvite => GameText.Format("chat.notice.trade_invite", new TextArg("name", a0)),
             SystemNoticeKind.DuelInvite => GameText.Format("chat.notice.duel_invite", new TextArg("name", a0)),
@@ -188,6 +200,7 @@ internal static class ChatLineFormatter
         ChatChannel.World => GameText.Get("chat.channel.world"),
         ChatChannel.Whisper => GameText.Format("chat.channel.whisper", new TextArg("name", whisperTarget)),
         ChatChannel.Guild => GameText.Get("chat.channel.guild"),
+        ChatChannel.Party => GameText.Get("chat.channel.party"),
         ChatChannel.None => GameText.Get("chat.channel.nearby"),
         ChatChannel.Nearby => GameText.Get("chat.channel.nearby"),
         ChatChannel.System => GameText.Get("chat.channel.nearby"),

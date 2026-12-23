@@ -29,6 +29,7 @@ Tables in `loot.json` (keyed by `lootTableId`, themed + `generic` tags only) rol
    multiplier  = ×3 elite | ×12 boss, ×(100 + 10×distanceTier)%, ×20% if trivial
    gold        = mean × multiplier × uniform(75%..125%)      (70% chance normal; 100% elite/boss)
    ```
+   In a [party](party.md), monster gold is split at pickup among the members near the pile.
 4. **Diamonds**:
    ```
    ppm(level) = diamondBasePpm × (100 + 10 × level) / 100

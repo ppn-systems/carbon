@@ -80,6 +80,9 @@ public sealed class ChatService : IChatService, ISystemNoticeService, IPlayerPre
     /// <summary>Gets or sets the Guild channel's recipients (guilds, ADR-060); without one a Guild line answers <see cref="SystemNoticeKind.GuildUnavailable"/>.</summary>
     public IGuildChannel? GuildChannel { get; set; }
 
+    /// <summary>Gets or sets the Party channel's recipients (ADR-101); without one a Party line is refused.</summary>
+    public IPartyService? Parties { get; set; }
+
     /// <summary>Gets the number of players in the chat roster.</summary>
     public int OnlineCount => _byConnection.Count;
 
@@ -247,7 +250,7 @@ public sealed class ChatService : IChatService, ISystemNoticeService, IPlayerPre
             return;
         }
 
-        if (channel is not (ChatChannel.World or ChatChannel.Nearby or ChatChannel.Whisper or ChatChannel.Guild) ||
+        if (channel is not (ChatChannel.World or ChatChannel.Nearby or ChatChannel.Whisper or ChatChannel.Guild or ChatChannel.Party) ||
             !ChatTextSanitizer.TryClean(text, _rules.MaxTextLength, out string clean))
         {
             this.NotifyMember(sender, SystemNoticeKind.MessageRejected);
@@ -262,6 +265,16 @@ public sealed class ChatService : IChatService, ISystemNoticeService, IPlayerPre
             if (this.GuildChannel?.TryCollectGuildRecipients(sender.ConnectionId, guildRecipients) != true)
             {
                 this.NotifyMember(sender, SystemNoticeKind.GuildUnavailable);
+                return;
+            }
+        }
+
+        if (channel == ChatChannel.Party)
+        {
+            guildRecipients = new List<ulong>(8);
+            if (this.Parties?.TryCollectPartyRecipients(sender.ConnectionId, guildRecipients) != true)
+            {
+                this.NotifyMember(sender, SystemNoticeKind.PartyRefused, string.Empty);
                 return;
             }
         }
@@ -311,9 +324,9 @@ public sealed class ChatService : IChatService, ISystemNoticeService, IPlayerPre
 
             _sink.SendChatMessage([sender.ConnectionId], ChatChannel.Whisper, target.NetworkId, target.Name, line, tick, isOutgoing: true);
         }
-        else if (channel == ChatChannel.Guild)
+        else if (channel is ChatChannel.Guild or ChatChannel.Party)
         {
-            this.SendToGuild(sender, guildRecipients!, line, tick);
+            this.SendToGroup(channel, sender, guildRecipients!, line, tick);
         }
         else
         {
@@ -534,7 +547,7 @@ public sealed class ChatService : IChatService, ISystemNoticeService, IPlayerPre
         }
     }
 
-    private void SendToGuild(ChatMember sender, List<ulong> recipients, string line, ulong tick)
+    private void SendToGroup(ChatChannel channel, ChatMember sender, List<ulong> recipients, string line, ulong tick)
     {
         if (!recipients.Contains(sender.ConnectionId))
         {
@@ -550,7 +563,7 @@ public sealed class ChatService : IChatService, ISystemNoticeService, IPlayerPre
             }
         }
 
-        _sink.SendChatMessage(System.Runtime.InteropServices.CollectionsMarshal.AsSpan(recipients), ChatChannel.Guild, sender.NetworkId, sender.Name, line, tick, isOutgoing: false);
+        _sink.SendChatMessage(System.Runtime.InteropServices.CollectionsMarshal.AsSpan(recipients), channel, sender.NetworkId, sender.Name, line, tick, isOutgoing: false);
     }
 
     private async ValueTask SendNearbyAsync(ChatMember sender, string line, ulong tick)
