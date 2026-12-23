@@ -17,7 +17,7 @@ One chain of 25 quests in five chapters that leads a new player from the first n
 | Kill, Boss | Each kill the player is credited with. |
 | Craft | Each item a craft produces. |
 | Gather | The number of that item in the bag. What is already carried counts. |
-| Build | A structure of that kind the player finishes; one they already own nearby counts at once. |
+| Build | A structure of that kind the player finishes; one they already own nearby counts at once, and building another always counts. |
 | Reach | Stepping into the biome; a biome already in the Codex counts at once. |
 | Realm | The character's level. A level already reached counts at once. |
 | Sleep, Fish, Enhance | Resting at a bed, a landed catch, a successful enhancement. |
@@ -25,7 +25,7 @@ One chain of 25 quests in five chapters that leads a new player from the first n
 
 Apart from the finished states above, only what happens after a quest is taken counts. Progress never goes down.
 
-A build goal reads only the chunks the server has in memory, so a structure far away may have to be built again.
+A build goal reads only the chunks the server has in memory, so a structure far away, or in another world, may have to be built again.
 
 ## Rewards
 

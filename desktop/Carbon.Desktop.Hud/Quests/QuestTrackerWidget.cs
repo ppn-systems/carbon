@@ -24,12 +24,12 @@ internal sealed class QuestTrackerWidget
     private const float MarginRight = 14f;
     private const float TextScale = 0.82f;
 
-    private readonly CachedLabel<(int Index, int Version)> _title = new();
-    private readonly CachedLabel<(int Index, long Progress, bool Accepted, int Version)> _goal = new();
+    private readonly CachedLabel<(string Id, int Version)> _title = new();
+    private readonly CachedLabel<(string Id, QuestGoalKind Kind, int Count, long Progress, bool Accepted, int Version)> _goal = new();
     private readonly CachedLabel<(int Key, int Version)> _hint = new();
 
     /// <summary>Gets whether the tracker takes its place in the right-hand column.</summary>
-    public static bool IsShown(IWorldReadModel world)
+    public static bool IsShown(IWorldQuestView world)
     {
         ArgumentNullException.ThrowIfNull(world);
         QuestView view = world.Quest;
@@ -61,7 +61,7 @@ internal sealed class QuestTrackerWidget
         geometryBatch.FillRectangle(new RectangleF(viewportWidth - Width - MarginRight + 3f, top + 6f, 3f, Height - 12f), accent);
     }
 
-    public void DrawText(SpriteBatch spriteBatch, BitmapFont font, IWorldReadModel world, int viewportWidth, float top)
+    public void DrawText(SpriteBatch spriteBatch, BitmapFont font, IWorldQuestView world, int viewportWidth, float top)
     {
         ArgumentNullException.ThrowIfNull(spriteBatch);
         ArgumentNullException.ThrowIfNull(font);
@@ -70,34 +70,40 @@ internal sealed class QuestTrackerWidget
             return;
         }
 
-        QuestView view = world.Quest;
-        int index = view.Completed;
-        QuestDefinition quest = world.Quests[index];
-        int version = GameText.Current.Version;
+        (string title, string goal, string hint) = this.Refresh(world);
         float x = viewportWidth - Width - MarginRight + 14f;
         float width = Width - 24f;
         ColorRgba outline = UiPalette.TextOutline;
-
-        string title = _title.Get((index, version), _ => GameText.Get("quest." + quest.Id + ".title"));
         NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, font, title, new Vector2(x, top + 6f), width, UiPalette.TextWarm, outline, TextScale);
-
-        string goal = _goal.Get(
-            (index, view.Progress, view.Accepted, version),
-            k => !k.Accepted
-                ? GameText.Get("quest.not_accepted")
-                : quest.Kind == QuestGoalKind.Talk
-                    ? GameText.Get("quest." + quest.Id + ".goal")
-                    : GameText.Format("quest.progress", new TextArg("progress", (int)k.Progress), new TextArg("count", quest.Count)) +
-                        "  " + GameText.Get("quest." + quest.Id + ".goal"));
         NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, font, goal, new Vector2(x, top + 26f), width, IsReady(world) ? UiPalette.ConfirmBorder : UiPalette.TextPrimary, outline, TextScale);
-
-        string hint = _hint.Get(
-            (((int)ControlBindings.Quests.Key * 2) + (IsReady(world) ? 1 : 0), version),
-            k => GameText.Format((k.Key & 1) == 1 ? "quest.hint_ready" : "quest.key_hint", new TextArg("key", GameText.Get(ControlBindings.Quests.KeyLabel))));
         NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, font, hint, new Vector2(x, top + 48f), width, UiPalette.TextMuted, outline, TextScale);
     }
 
-    private static bool IsReady(IWorldReadModel world)
+    /// <summary>Gets the three lines of the accepted or offered quest, formatted again only when they change.</summary>
+    internal (string Title, string Goal, string Hint) Refresh(IWorldQuestView world)
+    {
+        QuestView view = world.Quest;
+        QuestDefinition quest = world.Quests[view.Completed];
+        int version = GameText.Current.Version;
+
+        // Static lambdas: a capturing one allocates on every frame, also when the label is unchanged.
+        string title = _title.Get((quest.Id, version), static k => GameText.Get("quest." + k.Id + ".title"));
+        string goal = _goal.Get(
+            (quest.Id, quest.Kind, quest.Count, view.Progress, view.Accepted, version),
+            static k => !k.Accepted
+                ? GameText.Get("quest.not_accepted")
+                : k.Kind == QuestGoalKind.Talk
+                    ? GameText.Get("quest." + k.Id + ".goal")
+                    : GameText.Format("quest.progress", new TextArg("progress", (int)k.Progress), new TextArg("count", k.Count)) +
+                        "  " + GameText.Get("quest." + k.Id + ".goal"));
+
+        string hint = _hint.Get(
+            (((int)ControlBindings.Quests.Key * 2) + (IsReady(world) ? 1 : 0), version),
+            static k => GameText.Format((k.Key & 1) == 1 ? "quest.hint_ready" : "quest.key_hint", new TextArg("key", GameText.Get(ControlBindings.Quests.KeyLabel))));
+        return (title, goal, hint);
+    }
+
+    private static bool IsReady(IWorldQuestView world)
     {
         QuestView view = world.Quest;
         return view.Accepted && view.Completed < world.Quests.Count &&
