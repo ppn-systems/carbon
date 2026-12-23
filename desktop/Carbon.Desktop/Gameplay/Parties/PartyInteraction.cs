@@ -86,8 +86,21 @@ internal sealed class PartyInteraction(IWorldSession session, HudOverlayRenderer
     }
 
     /// <summary>Gets whether a screenshot should wait for the party the <c>CARBON_PARTY</c> mode forms.</summary>
-    public bool IsCaptureWaiting(int frame) =>
-        _options.PartyCapture && frame < 200_000 && (_joinedFrame == 0 || frame < _joinedFrame + 120);
+    public bool IsCaptureWaiting(int frame)
+    {
+        if (_options.PartyCapture is null || frame >= 200_000)
+        {
+            return false;
+        }
+
+        if (string.Equals(_options.PartyCapture, "invite", StringComparison.Ordinal))
+        {
+            return !_hud.HasOpenChatOffer;
+        }
+
+        // Two seconds or so after joining, so the other members' vitals are in.
+        return _joinedFrame == 0 || frame < _joinedFrame + 120;
+    }
 
     // Screenshot automation (CARBON_PARTY=invite:Name|accept): real requests only, at most one every 240 frames.
     private void Automate(int frame)
@@ -102,6 +115,10 @@ internal sealed class PartyInteraction(IWorldSession session, HudOverlayRenderer
         if (_hud.State.Party is null && mode.StartsWith(AutoInvite, StringComparison.OrdinalIgnoreCase))
         {
             this.Send(PartyAction.Invite, mode[AutoInvite.Length..]);
+        }
+        else if (_hud.State.Party is null && string.Equals(mode, "accept", StringComparison.OrdinalIgnoreCase))
+        {
+            _ = _hud.AcceptOpenChatOffer(_session.Chat);
         }
     }
 }

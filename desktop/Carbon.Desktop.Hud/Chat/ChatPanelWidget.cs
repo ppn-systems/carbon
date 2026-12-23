@@ -724,6 +724,37 @@ internal sealed class ChatPanelWidget
         return true;
     }
 
+    /// <summary>Gets whether a line still offers Accept/Decline.</summary>
+    internal bool HasOpenOffer
+    {
+        get
+        {
+            for (int i = _state.Log.Count - 1; i >= 0; i--)
+            {
+                if (_state.Log[i].HasOpenOffer)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+    }
+
+    /// <summary>Accepts the newest unanswered offer (screenshot automation: a client with nobody at the keyboard).</summary>
+    internal bool AcceptOpenOffer(IChatSession session)
+    {
+        for (int i = _state.Log.Count - 1; i >= 0; i--)
+        {
+            if (_state.Log[i] is { HasOpenOffer: true } line)
+            {
+                return this.AnswerOffer(session, line, accept: true);
+            }
+        }
+
+        return false;
+    }
+
     private void UseChannel(in ChatCommand command)
     {
         _state.InputChannel = command.Channel;

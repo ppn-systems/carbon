@@ -261,6 +261,12 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
         _exploration.Archive.InvalidateChunk(chunkX, chunkY);
     }
 
+    /// <summary>Gets whether a chat offer still waits for an answer.</summary>
+    public bool HasOpenChatOffer => _chat.HasOpenOffer;
+
+    /// <summary>Accepts the newest unanswered chat offer (<c>CARBON_PARTY=accept</c>).</summary>
+    public bool AcceptOpenChatOffer(IChatSession session) => _chat.AcceptOpenOffer(session);
+
     /// <summary>Drains pushed chat lines and advances the chat panel's idle fade (ADR-058).</summary>
     /// <param name="session">Chat session.</param>
     /// <param name="frameDt">Frame seconds.</param>
