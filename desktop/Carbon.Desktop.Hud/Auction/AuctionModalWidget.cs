@@ -213,7 +213,7 @@ public static class AuctionModalWidget
                 {
                     RectangleF row = AuctionLayout.FoundRow(ox, oy, i);
                     AuctionRow line = labels.Found[i];
-                    float ty = row.Y + 3f;
+                    float ty = row.Y + 1f;
                     Write(spriteBatch, font, line.Item, row.X + 8f, ty, UiPalette.TextPrimary);
                     Write(spriteBatch, font, line.Seller, row.X + 248f, ty, UiPalette.TextMuted);
                     Write(spriteBatch, font, line.Time, row.X + 362f, ty, UiPalette.TextMuted);
@@ -229,7 +229,7 @@ public static class AuctionModalWidget
                 {
                     RectangleF row = AuctionLayout.MineRow(ox, oy, i);
                     AuctionRow line = labels.Mine[i];
-                    float ty = row.Y + 3f;
+                    float ty = row.Y + 1f;
                     Write(spriteBatch, font, line.Item, row.X + 8f, ty, UiPalette.TextPrimary);
                     Write(spriteBatch, font, line.Time, row.X + 362f, ty, UiPalette.TextMuted);
                     Right(spriteBatch, font, line.Price, row.X + 524f, ty, UiPalette.TextWarm);
@@ -262,7 +262,7 @@ public static class AuctionModalWidget
                 for (int i = 0; i < labels.Claims.Length; i++)
                 {
                     RectangleF row = AuctionLayout.ClaimRect(ox, oy, i);
-                    Write(spriteBatch, font, labels.Claims[i].Item, row.X + 8f, row.Y + 3f, UiPalette.TextPrimary);
+                    Write(spriteBatch, font, labels.Claims[i].Item, row.X + 8f, row.Y + 1f, UiPalette.TextPrimary);
                     Center(spriteBatch, font, GameText.Get("auction.claim"), AuctionLayout.ClaimButton(ox, oy, i));
                 }
 
