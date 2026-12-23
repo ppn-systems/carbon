@@ -20,6 +20,7 @@ namespace Carbon.Progression.Characters;
 /// <param name="Evasion">Evasion rating; the dodge chance depends on the attacker's level.</param>
 /// <param name="HealthRegenPerSecond">Out-of-combat health regeneration per second.</param>
 /// <param name="ManaRegenPerSecond">Mana regeneration per second.</param>
+/// <param name="DamageBonus">Weapon and skill damage added by set bonuses (ADR-087), as a fraction; adds to the weapon's damage enchant.</param>
 public readonly record struct DerivedCharacterStats(
     float MaxHealth,
     float MaxMana,
@@ -34,4 +35,5 @@ public readonly record struct DerivedCharacterStats(
     float AttackSpeedMultiplier = 1f,
     float Evasion = 0f,
     float HealthRegenPerSecond = 3f,
-    float ManaRegenPerSecond = 6f);
+    float ManaRegenPerSecond = 6f,
+    float DamageBonus = 0f);
