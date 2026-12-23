@@ -200,7 +200,7 @@ public sealed partial class AuthoritativeWorld
             return meta;
         }
 
-        TameClaim claim = meta.Tame ?? new TameClaim();
+        TameClaim claim = meta.Tame;
         HealthComponent hp = _simulation.Entities.GetHealth(monster);
         claim.Record(attacker.Session.CharacterId, damage, fresh: hp.Current + damage >= hp.Max);
         meta = meta with { Tame = claim };
@@ -250,7 +250,7 @@ public sealed partial class AuthoritativeWorld
                 continue;
             }
 
-            if (meta.Tame is not { } claim || !claim.Allows(state.Session.CharacterId))
+            if (!meta.Tame.Allows(state.Session.CharacterId))
             {
                 notYours = true;
                 continue;

@@ -1,47 +1,82 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using System.Collections.Generic;
+using System.Runtime.CompilerServices;
 
 namespace Carbon.Application.World.Pets;
 
-/// <summary>Who has fought one tameable monster, and how hard; it lives and dies with the monster's actor profile.</summary>
-internal sealed class TameClaim
+/// <summary>
+/// Who has fought one tameable monster, and how hard. It is a value held in the monster's actor profile, so a fight
+/// allocates nothing and there is nothing to clean up. It keeps the <see cref="Capacity"/> hardest hitters.
+/// </summary>
+internal struct TameClaim : IEquatable<TameClaim>
 {
-    private readonly List<(Guid Character, float Damage)> _fighters = new(2);
+    /// <summary>The number of fighters remembered at once.</summary>
+    public const int Capacity = 4;
+
+    private Fighters _fighters;
 
     /// <summary>Adds <paramref name="damage"/> of <paramref name="character"/>; <paramref name="fresh"/> starts a new fight.</summary>
     public void Record(Guid character, float damage, bool fresh)
     {
+        Span<(Guid Character, float Damage)> slots = _fighters;
         if (fresh)
         {
-            _fighters.Clear();
+            slots.Clear();
         }
 
-        for (int i = 0; i < _fighters.Count; i++)
+        // Its own slot, else the weakest one (an empty slot holds no damage).
+        int weakest = 0;
+        for (int i = 0; i < slots.Length; i++)
         {
-            if (_fighters[i].Character == character)
+            if (slots[i].Character == character)
             {
-                _fighters[i] = (character, _fighters[i].Damage + damage);
+                slots[i].Damage += damage;
                 return;
             }
+
+            weakest = slots[i].Damage < slots[weakest].Damage ? i : weakest;
         }
 
-        _fighters.Add((character, damage));
+        slots[weakest] = (character, damage);
     }
 
     /// <summary>Returns whether <paramref name="character"/> has fought it and nobody else dealt more.</summary>
-    public bool Allows(Guid character)
+    public readonly bool Allows(Guid character)
     {
         float own = 0f;
         float most = 0f;
-        for (int i = 0; i < _fighters.Count; i++)
+        ReadOnlySpan<(Guid Character, float Damage)> slots = _fighters;
+        foreach ((Guid fighter, float damage) in slots)
         {
-            (Guid fighter, float damage) = _fighters[i];
             own = fighter == character ? damage : own;
             most = MathF.Max(most, damage);
         }
 
         return own > 0f && own >= most;
+    }
+
+    /// <inheritdoc/>
+    public readonly bool Equals(TameClaim other)
+    {
+        ReadOnlySpan<(Guid Character, float Damage)> mine = _fighters;
+        ReadOnlySpan<(Guid Character, float Damage)> theirs = other._fighters;
+        return mine.SequenceEqual(theirs);
+    }
+
+    /// <inheritdoc/>
+    public override readonly bool Equals(object? obj) => obj is TameClaim other && this.Equals(other);
+
+    /// <inheritdoc/>
+    public override readonly int GetHashCode()
+    {
+        ReadOnlySpan<(Guid Character, float Damage)> slots = _fighters;
+        return HashCode.Combine(slots[0], slots[1], slots[2], slots[3]);
+    }
+
+    [InlineArray(Capacity)]
+    private struct Fighters
+    {
+        private (Guid Character, float Damage) _first;
     }
 }

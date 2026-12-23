@@ -38,7 +38,7 @@ internal readonly record struct NpcActorProfile(
     long DepartsAtUnixSeconds = 0L)
 {
     /// <summary>Gets the record of who fought this monster, kept only for a tameable one (ADR-104).</summary>
-    public TameClaim? Tame { get; init; }
+    public TameClaim Tame { get; init; }
 
     /// <summary>Gets the immutable conservation snapshot of remaining monster base experience.</summary>
     internal ExperiencePoolState ExperiencePool => new(this.ExperienceReward, this.GrantedBaseExperience, this.PendingExperienceFraction);
