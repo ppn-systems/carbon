@@ -12,6 +12,7 @@ using Carbon.Contracts.Entities;
 using Carbon.Contracts.Identity;
 using Carbon.Contracts.Maps;
 using Carbon.Desktop.Abstractions.Auction;
+using Carbon.Desktop.Abstractions.Mail;
 using Carbon.Desktop.Abstractions.Chat;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Configuration.Synced;
@@ -34,6 +35,7 @@ using Carbon.Desktop.Abstractions.World.Smelting;
 using Carbon.Desktop.Abstractions.World.Storage;
 using Carbon.Desktop.Abstractions.World.Trading;
 using Carbon.Desktop.Networking.Auction;
+using Carbon.Desktop.Networking.Mail;
 using Carbon.Desktop.Networking.Bounties;
 using Carbon.Desktop.Networking.Chat;
 using Carbon.Desktop.Networking.Codex;
@@ -109,6 +111,7 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
     private readonly RepairSession _repair;
     private readonly FurnaceSession _furnace;
     private readonly AuctionSession _auction;
+    private readonly MailSession _mail;
     private readonly ChestSession _chest;
     private readonly BountySession _bounties;
     private readonly CodexSession _codex = new();
@@ -209,6 +212,9 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
     public IAuctionSession Auction => _auction;
 
     /// <inheritdoc/>
+    public IMailSession Mail => _mail;
+
+    /// <inheritdoc/>
     public IChestSession Storage => _chest;
 
     /// <inheritdoc/>
@@ -273,6 +279,7 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
         _party = new PartySession(() => this.IsReady ? _connection.Tcp : null);
         _furnace = new FurnaceSession(() => this.IsReady ? _connection.Tcp : null);
         _auction = new AuctionSession(() => this.IsReady ? _connection.Tcp : null);
+        _mail = new MailSession(() => this.IsReady ? _connection.Tcp : null);
         _chest = new ChestSession(() => this.IsReady ? _connection.Tcp : null);
         _bounties = new BountySession(() => this.IsReady ? _connection.Tcp : null);
         _chat = new ChatSession(() => this.IsReady ? _connection.Tcp : null);

@@ -76,6 +76,10 @@ public sealed class ServerTextNeutralityTests
         // Auction sellers (ADR-086 D8): character names players chose.
         "AuctionPage.SellerNames",
 
+        // Mail (ADR-110 D2): the sender's chosen name and the message they typed, cleaned and masked.
+        "MailPage.SenderNames",
+        "MailPage.Texts",
+
         // Slash commands (ADR-065): non-prose command tree syntax descriptors and numeric/identifier arguments
         // formatted from CommandFeedbackCode on the client.
         "CommandTreeSync.Entries",

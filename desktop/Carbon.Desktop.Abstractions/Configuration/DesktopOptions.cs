@@ -112,6 +112,13 @@ public sealed class DesktopOptions
     public string? PlayerTradeAuto { get; init; }
 
     /// <summary>
+    /// Gets how the client drives mail by itself for screenshots (ADR-110; <c>CARBON_MAIL</c>): <c>send</c> mails the nearest
+    /// player a letter, <c>inbox</c> opens the first letter received, <c>claim</c> also claims it, <c>write</c> fills in a new
+    /// letter to the nearest player. Every step is a real request. <see langword="null"/> when unset.
+    /// </summary>
+    public string? MailAuto { get; init; }
+
+    /// <summary>
     /// Gets how the client drives a duel by itself for screenshots (ADR-084; <c>CARBON_DUEL</c>): <c>invite</c> challenges
     /// the nearest player, <c>invited</c> waits with their challenge on screen, <c>accept</c> accepts it and waits for the
     /// fight, <c>forfeit</c> accepts, fights a moment, gives up and waits for the result. Every step is a real request the
@@ -399,6 +406,7 @@ public sealed class DesktopOptions
             TradePreview = string.Equals(get("CARBON_TRADE_PREVIEW"), "basket", StringComparison.Ordinal),
             OpenFurnace = string.Equals(get("CARBON_OPEN_FURNACE"), "1", StringComparison.Ordinal),
             PlayerTradeAuto = get("CARBON_PLAYER_TRADE") is { Length: > 0 } playerTrade ? playerTrade.Trim().ToLowerInvariant() : null,
+            MailAuto = get("CARBON_MAIL") is { Length: > 0 } mail ? mail.Trim().ToLowerInvariant() : null,
             DuelAuto = get("CARBON_DUEL") is { Length: > 0 } duel ? duel.Trim().ToLowerInvariant() : null,
             GuildWarAuto = get("CARBON_WAR") is { Length: > 0 } war ? war.Trim().ToLowerInvariant() : null,
             PartyAuto = get("CARBON_PARTY") is { Length: > 0 } party ? party.Trim() : null,
