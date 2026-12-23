@@ -76,4 +76,7 @@ public enum CurrencyReason : byte
 
     /// <summary>Gold of an auction sale: the buyer's price, and the seller's proceeds (ADR-086).</summary>
     AuctionSale = 22,
+
+    /// <summary>Faucet: gold of a found treasure (ADR-088).</summary>
+    Treasure = 23,
 }

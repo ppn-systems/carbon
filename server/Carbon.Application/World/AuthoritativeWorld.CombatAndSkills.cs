@@ -42,7 +42,8 @@ public sealed partial class AuthoritativeWorld
     private void OnMonsterDamagedLocked(PlayerState attacker, ulong monsterNetworkId, float effectiveDamage, bool isKilled)
     {
         if (!_actorsByNetworkId.TryGetValue(monsterNetworkId, out NpcActorProfile meta) ||
-            meta.Kind != EntityKind.Monster)
+            meta.Kind != EntityKind.Monster ||
+            this.IsTreasureGuardLocked(monsterNetworkId))
         {
             return;
         }
@@ -66,6 +67,12 @@ public sealed partial class AuthoritativeWorld
     /// <summary>A player killed a monster: drop its loot.json table loot and grant experience.</summary>
     private void OnMonsterKilledLocked(PlayerState attacker, ulong monsterNetworkId, Vector2 position)
     {
+        // ADR-088 D2: a treasure guard pays nothing, so digging again cannot be farmed.
+        if (this.TryTakeKilledGuardLocked(monsterNetworkId))
+        {
+            return;
+        }
+
         if (_actorsByNetworkId.Remove(monsterNetworkId, out NpcActorProfile meta))
         {
             string? resolvedTable = meta.LootTableId ?? EconomyService.ResolveLootTableId(meta.ArchetypeId);
@@ -105,6 +112,8 @@ public sealed partial class AuthoritativeWorld
                     }
                 }
             }
+
+            this.TryDropTreasureMapLocked(attacker, attackerStage, in meta, monsterNetworkId, position);
 
             _ = meta.ExperiencePool.DrainRemaining(_progressionService.Config, meta.Level, attacker.Power, out ulong remainingReward);
             if (remainingReward > 0UL)
@@ -439,6 +448,8 @@ public sealed partial class AuthoritativeWorld
 
             return true;
         }
+
+        public bool TryUseTreasureMap(PlayerState state, uint itemId) => owner.TryUseTreasureMapLocked(state, itemId);
 
         public void RecordItemDiscovered(PlayerState state, uint itemId) => owner._codex.RecordItemDiscoveredLocked(state, itemId);
 

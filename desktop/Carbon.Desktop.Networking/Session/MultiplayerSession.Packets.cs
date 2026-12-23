@@ -94,6 +94,7 @@ public sealed partial class MultiplayerSession : IGameplayPacketTransport
         tcpSubs.Add(tcp.On<GuildApplicationsSync>(_social.OnGuildApplicationsSync));
         tcpSubs.Add(tcp.On<PlayerDeath>(_death.OnPlayerDeath));
         tcpSubs.Add(tcp.On<FishingStatus>(_fishing.OnStatus));
+        tcpSubs.Add(tcp.On<TreasureStatus>(_treasure.OnStatus));
         tcpSubs.Add(tcp.On<LightningWarning>(this.OnLightningWarning));
         tcpSubs.Add(tcp.On<PlayerOxygenSync>(_water.OnPlayerOxygenSync));
         tcpSubs.Add(tcp.On<EnhancementAnnouncement>(this.OnEnhancementAnnouncement));
@@ -129,6 +130,7 @@ public sealed partial class MultiplayerSession : IGameplayPacketTransport
     private void OnConnectionLost()
     {
         _fishing.Reset();
+        _treasure.Reset();
         _lightning.Reset();
         lock (_world.Gate)
         {
@@ -370,6 +372,7 @@ public sealed partial class MultiplayerSession : IGameplayPacketTransport
     internal void OnWorldZoneTransfer(WorldZoneTransfer transfer)
     {
         _fishing.Reset();
+        _treasure.Reset();
         _lightning.Reset();
         int generation;
         lock (_world.Gate)

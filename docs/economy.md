@@ -39,6 +39,8 @@ Tables in `loot.json` (keyed by `lootTableId`, themed + `generic` tags only) rol
 
 **Fishing** is a second source of food and a small one of gold: fish come out of the water, not from a loot table, and selling them stays under half of hunting gold ([fishing.md](fishing.md), [ADR-083](adr/ADR-083-fishing.md)).
 
+**Treasure maps** pay gold, materials and sometimes a scroll once per map, worth about 30 minutes of hunting of the same tier ([treasure.md](treasure.md), [ADR-088](adr/ADR-088-treasure-maps.md)).
+
 ## 4. Crafting & Smelting (`Carbon.Items.Crafting`)
 
 Instant server-side craft on the world tick (`InventoryService.Craft` → `CraftingCheckout.TryCraft`):

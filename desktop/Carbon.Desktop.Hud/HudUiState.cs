@@ -290,6 +290,9 @@ public sealed class HudUiState
     /// <summary>Gets or sets the trade request shown above the minimap, or <see langword="null"/> (ADR-059).</summary>
     public PlayerTradeInviteView? TradeInvite { get; set; }
 
+    /// <summary>Gets or sets whether the treasure tracker's Give up waits for its second click (ADR-088).</summary>
+    public bool TreasureConfirmingGiveUp { get; set; }
+
     /// <summary>Gets or sets the duel shown above the minimap, or <see langword="null"/> (ADR-084).</summary>
     public DuelView? Duel { get; set; }
 

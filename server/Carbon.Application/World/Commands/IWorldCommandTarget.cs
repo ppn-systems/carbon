@@ -74,6 +74,9 @@ internal interface IWorldCommandTarget
     /// <summary>Reels in the running cast (ADR-083).</summary>
     OpStatus TryFishingReel(ulong connectionId);
 
+    /// <summary>Digs for the treasure or gives the hunt up (ADR-088).</summary>
+    OpStatus TryTreasureAction(ulong connectionId, Carbon.Contracts.Items.TreasureAction action);
+
     /// <summary>Gets whether the connection's player is dead and waiting to respawn (ADR-031).</summary>
     bool IsPlayerDead(ulong connectionId);
 
