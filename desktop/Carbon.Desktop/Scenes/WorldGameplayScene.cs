@@ -79,6 +79,7 @@ public sealed class WorldGameplayScene : GameScene
     private TradeInteraction? _trade;
     private FurnaceInteraction? _furnace;
     private ChestInteraction? _chest;
+    private GuildVaultInteraction? _guildVault;
     private float _sinceLastSpacePress = 999f;
     private BountyBoardInteraction? _bountyBoard;
     private PlayerTradeInteraction? _playerTrade;
@@ -156,6 +157,7 @@ public sealed class WorldGameplayScene : GameScene
         _repair = new RepairInteraction(_session, _hudState, _options, _flow.Ui);
         _furnace = new FurnaceInteraction(_session, _hudRenderer, _options);
         _chest = new ChestInteraction(_session, _hudRenderer);
+        _guildVault = new GuildVaultInteraction(_session, _hudRenderer);
         _bountyBoard = new BountyBoardInteraction(_session, _hudRenderer);
         _playerTrade = new PlayerTradeInteraction(_session, _hudRenderer, _options);
         if (_sound is not null)
@@ -293,6 +295,11 @@ public sealed class WorldGameplayScene : GameScene
         _trade?.Sync(_frameCount);
         _furnace?.Sync(_frameCount);
         _chest?.Sync();
+        if (!_hudState.IsSingleplayer)
+        {
+            _guildVault?.Sync();
+        }
+
         _bountyBoard?.Sync();
         if (!_hudState.IsSingleplayer)
         {
@@ -400,6 +407,10 @@ public sealed class WorldGameplayScene : GameScene
         else if (_hudState.Chest is not null)
         {
             _chest?.HandleWindowInput(input, context.WindowWidth, context.WindowHeight);
+        }
+        else if (_hudState.GuildVault is not null)
+        {
+            _guildVault?.HandleWindowInput(input, context.WindowWidth, context.WindowHeight);
         }
         else if (_hudState.ShowBountyBoardModal)
         {

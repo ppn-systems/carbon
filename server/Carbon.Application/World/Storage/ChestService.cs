@@ -57,6 +57,7 @@ internal sealed class ChestService : IWorldStorageService
     private readonly IGameplayEntropy _entropy;
     private readonly Func<ulong> _currentTick;
     private readonly Func<int, int, bool> _isChestBossLocked;
+    private readonly Func<int, int, bool> _isGuildChest;
     private readonly Func<int, int, ulong> _ownerOf;
     private readonly HashSet<long> _stocked = new(64);
     private readonly Dictionary<ulong, long> _viewers = new(16);
@@ -79,7 +80,8 @@ internal sealed class ChestService : IWorldStorageService
         Func<ulong, bool>? isBagFrozen = null,
         IGameplayEntropy? entropy = null,
         Func<ulong>? currentTick = null,
-        Func<int, int, bool>? isChestBossLocked = null)
+        Func<int, int, bool>? isChestBossLocked = null,
+        Func<int, int, bool>? isGuildChest = null)
     {
         _players = players ?? throw new ArgumentNullException(nameof(players));
         _simulation = simulation ?? throw new ArgumentNullException(nameof(simulation));
@@ -95,6 +97,7 @@ internal sealed class ChestService : IWorldStorageService
         _entropy = entropy ?? throw new ArgumentNullException(nameof(entropy));
         _currentTick = currentTick ?? (static () => 0UL);
         _isChestBossLocked = isChestBossLocked ?? (static (_, _) => false);
+        _isGuildChest = isGuildChest ?? (static (_, _) => false);
         _ownerOf = this.OwnerOf;
         _execute = this.Execute;
     }
@@ -622,6 +625,12 @@ internal sealed class ChestService : IWorldStorageService
             structure.IsDestroyed)
         {
             return OpStatus.NotFound;
+        }
+
+        // The guild chest holds the guild vault (ADR-085), never a shared world chest.
+        if (_isGuildChest(tileX, tileY))
+        {
+            return OpStatus.Forbidden;
         }
 
         if (structure.Type == StructureKind.CryptChest && _isChestBossLocked(tileX, tileY))

@@ -84,6 +84,11 @@ public sealed partial class AuthoritativeWorld
         _trade.FailPendingCommands();
         _furnaces.FailPendingCommands();
         _chests.FailPendingCommands();
+        lock (_gate)
+        {
+            _guildVault.CloseLocked();
+        }
+
         _playerTrade.FailPendingCommands();
         _duels.FailPendingCommands();
         lock (_gate)

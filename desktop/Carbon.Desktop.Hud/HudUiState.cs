@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using Carbon.Configuration.Modding.Assets;
 using Carbon.Desktop.Abstractions.Session;
+using Carbon.Desktop.Abstractions.Social;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Construction;
 using Carbon.Desktop.Abstractions.World.Duels;
@@ -17,6 +18,7 @@ using Carbon.Desktop.Hud.Codex;
 using Carbon.Desktop.Hud.Social;
 using Carbon.Desktop.Hud.Repair;
 using Carbon.Desktop.Abstractions.Hud;
+using Carbon.Desktop.Hud.Storage;
 using Carbon.Progression.Skills;
 using Carbon.Desktop.Hud.Minimap.WorldMap;
 using Carbon.Desktop.Hud.Targeting;
@@ -34,7 +36,7 @@ public sealed class HudUiState
     private static readonly HudModalKind[] s_drawPriority =
     [
         HudModalKind.Settings, HudModalKind.Player, HudModalKind.SkillMaster, HudModalKind.LuckyWheel, HudModalKind.Tower, HudModalKind.Trade, HudModalKind.Repair,
-        HudModalKind.Furnace, HudModalKind.Chest, HudModalKind.PlayerTrade, HudModalKind.Forge, HudModalKind.Social, HudModalKind.BountyBoard, HudModalKind.Codex, HudModalKind.WorldMap,
+        HudModalKind.Furnace, HudModalKind.Chest, HudModalKind.GuildVault, HudModalKind.PlayerTrade, HudModalKind.Forge, HudModalKind.Social, HudModalKind.BountyBoard, HudModalKind.Codex, HudModalKind.WorldMap,
     ];
 
     private readonly List<SkillDefinition> _skillScratch = new(8);
@@ -50,6 +52,8 @@ public sealed class HudUiState
     private PlayerTradeView? _lastPlayerTrade;
     private FurnaceView? _lastFurnace;
     private ChestView? _lastChest;
+    private GuildVaultContents? _guildVault;
+    private GuildVaultContents? _lastGuildVault;
     private readonly RepairWindowState _repairSnapshot = new();
 
     /// <summary>Gets or sets the NPC network ID for the open Skill Master training modal (ADR-080).</summary>
@@ -218,6 +222,23 @@ public sealed class HudUiState
     /// <summary>Gets the chest to draw: the open one, or the last one while the window fades out.</summary>
     public ChestView? DisplayedChest => this.Chest ?? (this.ModalTransition.IsVisible ? _lastChest : null);
 
+    /// <summary>Gets or sets the vault the guild vault window shows (ADR-085), or <see langword="null"/>.</summary>
+    public GuildVaultContents? GuildVault
+    {
+        get => this.IsOpen(HudModalKind.GuildVault) ? _guildVault : null;
+        set
+        {
+            _guildVault = value;
+            this.SetOpen(HudModalKind.GuildVault, value is not null);
+        }
+    }
+
+    /// <summary>Gets the vault to draw: the open one, or the last one while the window fades out.</summary>
+    public GuildVaultContents? DisplayedGuildVault => this.GuildVault ?? (this.ModalTransition.IsVisible ? _lastGuildVault : null);
+
+    /// <summary>Gets the guild vault window's own state.</summary>
+    public GuildVaultViewState GuildVaultView { get; } = new();
+
     /// <summary>Gets or sets the open player trade window's trade (ADR-059), or <see langword="null"/>.</summary>
     public PlayerTradeView? PlayerTrade
     {
@@ -336,6 +357,7 @@ public sealed class HudUiState
         or HudModalKind.WorldMap
         or HudModalKind.Furnace
         or HudModalKind.Chest
+        or HudModalKind.GuildVault
         or HudModalKind.BountyBoard
         or HudModalKind.Codex
         or HudModalKind.SkillMaster
@@ -387,6 +409,11 @@ public sealed class HudUiState
             if (this.Chest is not null)
             {
                 _lastChest = this.Chest;
+            }
+
+            if (this.GuildVault is not null)
+            {
+                _lastGuildVault = this.GuildVault;
             }
 
             if (this.PlayerTrade is not null)
@@ -479,6 +506,7 @@ public sealed class HudUiState
         this.Trader = null;
         this.Furnace = null;
         this.FurnaceDragSlot = -1;
+        this.GuildVault = null;
         this.Chest = null;
         this.ChestDragBagSlot = -1;
         this.ChestDragChestSlot = -1;
@@ -542,6 +570,7 @@ public sealed class HudUiState
         this.WorldMap.OnClosed();
         this.Social.Close();
         this.Trader = null;
+        this.GuildVault = null;
         this.Furnace = null;
         this.FurnaceDragSlot = -1;
         this.Chest = null;

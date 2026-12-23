@@ -10,7 +10,6 @@ using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.World.Commerce;
 using Carbon.Application.Bounties;
-using Carbon.Application.World.PlayerTrade;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Replication;
 using Carbon.Application.World.Replication.Messages;
@@ -64,7 +63,7 @@ internal sealed class WorldBountyCoordinator : IWorldBountyService
     private readonly ushort _tickRate;
     private readonly float _tileSize;
     private readonly Func<ItemRules> _itemRules;
-    private readonly PlayerTradeService _playerTrade;
+    private readonly Func<ulong, bool> _isBagLocked;
     private readonly OutboundTickBuffer _outbound;
     private readonly Action<PlayerState, bool> _markCharacterDirtyLocked;
     private readonly Action<PlayerState, ulong> _grantExperienceLocked;
@@ -92,7 +91,7 @@ internal sealed class WorldBountyCoordinator : IWorldBountyService
         ushort tickRate,
         float tileSize,
         Func<ItemRules> itemRules,
-        PlayerTradeService playerTrade,
+        Func<ulong, bool> isBagLocked,
         OutboundTickBuffer outbound,
         Action<PlayerState, bool> markCharacterDirtyLocked,
         Action<PlayerState, ulong> grantExperienceLocked,
@@ -109,7 +108,7 @@ internal sealed class WorldBountyCoordinator : IWorldBountyService
         _tickRate = tickRate;
         _tileSize = tileSize;
         _itemRules = itemRules ?? throw new ArgumentNullException(nameof(itemRules));
-        _playerTrade = playerTrade ?? throw new ArgumentNullException(nameof(playerTrade));
+        _isBagLocked = isBagLocked ?? throw new ArgumentNullException(nameof(isBagLocked));
         _outbound = outbound ?? throw new ArgumentNullException(nameof(outbound));
         _markCharacterDirtyLocked = markCharacterDirtyLocked ?? throw new ArgumentNullException(nameof(markCharacterDirtyLocked));
         _grantExperienceLocked = grantExperienceLocked ?? throw new ArgumentNullException(nameof(grantExperienceLocked));
@@ -286,7 +285,8 @@ internal sealed class WorldBountyCoordinator : IWorldBountyService
                     BountyContractTemplate template = templates[slotIndex];
                     BountySlotState currentState = charState.Slots[slotIndex].State;
 
-                    if (currentState == BountySlotState.Claimed)
+                    // The claim is saved apart from the character, items or not (see AuthoritativeWorld.IsBagLocked).
+                    if (currentState == BountySlotState.Claimed || _isBagLocked(connectionId))
                     {
                         status = OpStatus.Conflict;
                         break;
@@ -300,8 +300,7 @@ internal sealed class WorldBountyCoordinator : IWorldBountyService
                             break;
                         }
 
-                        if (_playerTrade.IsBagFrozen(connectionId) ||
-                            !this.TryConsumeBountyMaterialLocked(state, template.TargetId, template.RequiredCount))
+                        if (!this.TryConsumeBountyMaterialLocked(state, template.TargetId, template.RequiredCount))
                         {
                             status = OpStatus.Conflict;
                             break;
@@ -985,7 +984,7 @@ internal sealed class WorldBountyCoordinator : IWorldBountyService
 
     private bool TryConsumeBountyMaterialLocked(PlayerState state, ushort itemId, ushort requiredQty)
     {
-        if (requiredQty == 0 || _playerTrade.IsBagFrozen(state.Session.ConnectionId))
+        if (requiredQty == 0)
         {
             return false;
         }

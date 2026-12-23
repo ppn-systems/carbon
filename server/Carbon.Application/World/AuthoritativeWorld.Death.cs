@@ -139,7 +139,10 @@ public sealed partial class AuthoritativeWorld
             cause = DeathCause.Unknown;
         }
 
-        long goldDropped = _commerce.DropDeathGold(victim, deathPos, _progressionService.Config.GetEquivalentStage(victim.Power));
+        // Gold on the ground while the victim's record is held by a vault commit would exist twice.
+        long goldDropped = _persistence.IsHeld(victim.SourceCharacter.Id)
+            ? 0L
+            : _commerce.DropDeathGold(victim, deathPos, _progressionService.Config.GetEquivalentStage(victim.Power));
         _outbound.Pending.PlayerDeaths.Add(new OutboundPlayerDeath(
             victim.Session.ConnectionId,
             new PlayerDeathSnapshot(cause, killerArchetype, cause == DeathCause.Unknown ? 0UL : killerNetworkId, goldDropped)));

@@ -85,4 +85,20 @@ public sealed class SocialHandlers
         ushort page = p.Page;
         await _social.RequestGuildDirectoryAsync(connectionId, searchQuery, sort, page).ConfigureAwait(false);
     }
+
+    /// <summary>Opcode <c>0x5008</c>. Runs a guild vault command; the reply follows once its outcome is saved.</summary>
+    /// <param name="context">The packet context.</param>
+    /// <returns>A task that completes when the reply is queued.</returns>
+    [PacketOpcode(SocialOpCode.GuildVaultCommand)]
+    [PacketPermission(PermissionLevel.USER)]
+    [PacketRateLimit(10, 10)]
+    public async ValueTask HandleGuildVaultCommandAsync(IPacketContext<GuildVaultCommand> context)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+
+        ulong connectionId = _transports.ResolveLogicalConnectionId(context.Connection);
+        GuildVaultCommand p = context.Packet;
+        GuildVaultRequest request = new(p.Action, p.VaultSlot, p.BagSlot, p.Quantity, p.ExpectedItemId, p.Gold);
+        await _social.GuildVaultAsync(connectionId, request).ConfigureAwait(false);
+    }
 }

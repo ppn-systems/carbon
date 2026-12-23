@@ -35,6 +35,7 @@ public sealed class PersistenceStores : IDisposable
         ISocialStore social,
         IBountyStore bounties,
         ICodexStore codex,
+        IGuildVaultStore guildVault,
         ITowerStore tower)
     {
         _cache = cache;
@@ -52,6 +53,7 @@ public sealed class PersistenceStores : IDisposable
         this.Social = social;
         this.Bounties = bounties;
         this.Codex = codex;
+        this.GuildVault = guildVault;
         this.Tower = tower;
     }
 
@@ -90,6 +92,9 @@ public sealed class PersistenceStores : IDisposable
 
     /// <summary>Gets the Codex &amp; Cosmetic Wardrobe store (ADR-079).</summary>
     public ICodexStore Codex { get; }
+
+    /// <summary>Gets the guild vault store (ADR-085).</summary>
+    public IGuildVaultStore GuildVault { get; }
 
     /// <summary>Gets the challenge tower progress store (ADR-095).</summary>
     public ITowerStore Tower { get; }

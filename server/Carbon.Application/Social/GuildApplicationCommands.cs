@@ -333,7 +333,7 @@ internal sealed class GuildApplicationCommands
                     resolvedName = onlineApplicant.Name;
                 }
 
-                guild.Members.Add(new GuildMemberRecord(app.CharacterId, resolvedName, GuildRank.Member, appPower, appClassId, 0L));
+                guild.Members.Add(new GuildMemberRecord(app.CharacterId, resolvedName, GuildRank.Member, appPower, appClassId, 0L, _time.GetUtcNow().ToUnixTimeSeconds()));
                 _state.GuildOf[app.CharacterId] = guild;
                 HashSet<Guid> touchedGuildIds = [];
                 _state.ClearApplicationsForCharacterLocked(app.CharacterId, touchedGuildIds);

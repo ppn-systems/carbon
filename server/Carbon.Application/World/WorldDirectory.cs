@@ -57,6 +57,7 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldZoneTran
     private readonly WorldFastTravelRouter _fastTravelRouter;
     private readonly BountyService? _sharedBounties;
     private readonly CodexTransferCache _sharedCodexCache = new();
+    private readonly Persistence.CharacterWriteLedger _characterWrites = new();
     private readonly Carbon.Creatures.Definitions.MonsterCatalog? _sharedCreatureCatalog;
     private readonly string _defaultWorldId;
     private readonly IReadOnlyList<string> _worldIds;
@@ -86,6 +87,7 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldZoneTran
                 GeneratorKind = template.GeneratorKind,
                 TileSize = template.TileSize,
                 Frequency = template.Frequency,
+                CharacterWrites = _characterWrites,
             };
             allDeps[i] = deps;
             firstDeps ??= deps;
@@ -642,6 +644,9 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldZoneTran
             nextRecord = BuildTransferRecord(source, target, snapshot, leaveX, leaveY);
         }
 
+        // Counted before the player can act in the target world, so a vault commit there waits for this save.
+        _characterWrites.Begin(nextRecord.Id);
+        using CharacterWrite write = new(_characterWrites, nextRecord.Id);
         EnterWorldOutcome entered = target.TryEnterWorld(connectionId, nextRecord);
         if (entered.Status != OpStatus.Ok)
         {
@@ -982,6 +987,11 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldZoneTran
             PositionX = destSpawn.X,
             PositionY = destSpawn.Y,
         };
+    }
+
+    private readonly struct CharacterWrite(Persistence.CharacterWriteLedger writes, Guid characterId) : IDisposable
+    {
+        public void Dispose() => writes.End(characterId);
     }
 
     private sealed class WorldDirectoryTradeRouter(WorldDirectory directory) : IWorldTradeService

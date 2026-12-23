@@ -335,6 +335,42 @@ public sealed class PostgresSchemaMigrator : ISchemaMigrator
             """,
             ct).ConfigureAwait(false);
 
+        await ApplyDdlMigrationAsync(
+            conn,
+            tx,
+            "0034_guild_vault",
+            """
+            ALTER TABLE guilds ADD COLUMN IF NOT EXISTS vault_level INTEGER NOT NULL DEFAULT 1;
+            ALTER TABLE guilds ADD COLUMN IF NOT EXISTS donated_gold BIGINT NOT NULL DEFAULT 0;
+            ALTER TABLE guild_members ADD COLUMN IF NOT EXISTS joined_at_utc BIGINT NOT NULL DEFAULT 0;
+            CREATE TABLE IF NOT EXISTS guild_vault_slots (
+                guild_id          UUID    NOT NULL,
+                slot              INTEGER NOT NULL,
+                item_id           INTEGER NOT NULL,
+                quantity          INTEGER NOT NULL,
+                instance_id       BIGINT NOT NULL,
+                durability        REAL    NOT NULL,
+                upgrade_level     INTEGER NOT NULL,
+                freshness_seconds REAL    NOT NULL,
+                enchant_lines     BIGINT NOT NULL,
+                enchant_count     INTEGER NOT NULL,
+                PRIMARY KEY (guild_id, slot)
+            );
+            CREATE TABLE IF NOT EXISTS guild_vault_log (
+                op_id          UUID    NOT NULL PRIMARY KEY,
+                guild_id       UUID    NOT NULL,
+                seq            BIGINT NOT NULL,
+                character_id   UUID    NOT NULL,
+                character_name TEXT    NOT NULL,
+                kind           INTEGER NOT NULL,
+                item_id        INTEGER NOT NULL,
+                amount         BIGINT NOT NULL,
+                at_ms          BIGINT NOT NULL
+            );
+            CREATE INDEX IF NOT EXISTS ix_guild_vault_log_guild ON guild_vault_log (guild_id, seq);
+            """,
+            ct).ConfigureAwait(false);
+
         // ADR-095: highest cleared tower floor and the milestones paid this week.
         await ApplyDdlMigrationAsync(
             conn,
