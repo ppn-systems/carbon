@@ -77,15 +77,14 @@ internal static class HostStartupBindings
         return builder;
     }
 
-    internal static INetworkApplicationBuilder BindTransports(INetworkApplicationBuilder builder, HostRuntimeOptions options)
+    internal static INetworkApplicationBuilder BindTransports(IProtocolBindingBuilder tcpBinding, HostRuntimeOptions options)
     {
-        IProtocolBindingBuilder tcpBinding = builder.MapTcp<DefaultProtocol>();
         if (options.TcpPort is ushort tcpPort)
         {
             tcpBinding = tcpBinding.OnPort(tcpPort);
         }
 
-        builder = tcpBinding.Bind()
+        INetworkApplicationBuilder builder = tcpBinding.Bind()
             .MapDatagram<DefaultProtocol>()
                 .OnPort(options.UdpPort)
                 .Bind();
