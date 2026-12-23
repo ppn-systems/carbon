@@ -2419,6 +2419,30 @@
       "file": "items/sail_boat.cvg.json"
     },
     {
+      "itemId": 440,
+      "id": "brown_horse",
+      "displayName": "Brown Horse",
+      "tier": 2,
+      "accentColor": "#8B522D",
+      "file": "items/brown_horse.cvg.json"
+    },
+    {
+      "itemId": 441,
+      "id": "grey_wolf",
+      "displayName": "Grey Wolf",
+      "tier": 3,
+      "accentColor": "#7D8796",
+      "file": "items/grey_wolf.cvg.json"
+    },
+    {
+      "itemId": 442,
+      "id": "forest_stag",
+      "displayName": "Forest Stag",
+      "tier": 4,
+      "accentColor": "#B07A46",
+      "file": "items/forest_stag.cvg.json"
+    },
+    {
       "itemId": 405,
       "id": "war_horn",
       "displayName": "War Horn",
@@ -3115,6 +3139,10 @@
     {
       "id": "status_hearty_meal",
       "file": "ui/status_hearty_meal.cvg.json"
+    },
+    {
+      "id": "status_unsaddled",
+      "file": "ui/status_unsaddled.cvg.json"
     },
     {
       "id": "repair",
