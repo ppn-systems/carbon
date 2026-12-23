@@ -15,6 +15,12 @@
 
     <ItemGroup>
         <ProjectReference Include="..\..\..\contracts\Carbon.Contracts.Entities\Carbon.Contracts.Entities.csproj" />
+        <ProjectReference Include="..\..\..\engine\Carbon.AI\Carbon.AI.csproj" />
+        <ProjectReference Include="..\..\..\engine\Carbon.Combat\Carbon.Combat.csproj" />
+        <ProjectReference Include="..\..\..\engine\Carbon.Creatures\Carbon.Creatures.csproj" />
+        <ProjectReference Include="..\..\..\engine\Carbon.Maps\Carbon.Maps.csproj" />
+        <ProjectReference Include="..\..\..\engine\Carbon.Physics\Carbon.Physics.csproj" />
+        <ProjectReference Include="..\..\..\engine\Carbon.Primitives\Carbon.Primitives.csproj" />
         <ProjectReference Include="..\..\..\engine\Carbon.Simulation\Carbon.Simulation.csproj" />
     </ItemGroup>
 </Project>
