@@ -10,6 +10,7 @@ using Nalix.Abstractions.Networking;
 using Nalix.Abstractions.Networking.Protocols;
 using Nalix.Abstractions.Primitives;
 using Nalix.Abstractions.Security;
+using NSubstitute;
 
 namespace Carbon.Host.Tests.Fakes;
 
@@ -73,9 +74,10 @@ internal sealed class SynchronousConnection(ulong connectionId, bool holdSends =
 
     public IOpCodeExtractor PacketClassifier => throw Unused();
 
-    public INetworkEndpoint NetworkEndpoint => throw Unused();
+    public INetworkEndpoint NetworkEndpoint { get; } = Substitute.For<INetworkEndpoint>();
 
-    public IObjectMap<AttributeKey, object> Attributes => throw Unused();
+    // The real ConnectionHub reads these and the endpoint when it registers a connection; the send path reads neither.
+    public IObjectMap<AttributeKey, object> Attributes { get; } = Substitute.For<IObjectMap<AttributeKey, object>>();
 
     public ConcurrentDictionary<ushort, object> RateLimitCache => throw Unused();
 
