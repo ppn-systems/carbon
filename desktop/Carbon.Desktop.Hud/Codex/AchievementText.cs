@@ -1,5 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System.Collections.Frozen;
+using System.Collections.Generic;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Progression.Achievements;
 
@@ -8,9 +10,13 @@ namespace Carbon.Desktop.Hud.Codex;
 /// <summary>Localized achievement and title texts. They build a key, so a widget keeps the result while the id is the same.</summary>
 internal static class AchievementText
 {
+    // The target frame asks every frame, so a shipped title's key is built once.
+    private static readonly FrozenDictionary<string, string> s_titleKeys = BuildTitleKeys();
+
     public static string Name(string achievementId) => GameText.Get("achievement." + achievementId);
 
-    public static string Title(string titleId) => GameText.Get("title." + titleId);
+    public static string Title(string titleId) =>
+        GameText.Get(s_titleKeys.TryGetValue(titleId, out string? key) ? key : "title." + titleId);
 
     /// <summary>The lower_snake name of a counter in <c>achievement.counter.*</c> keys.</summary>
     public static string CounterKey(AchievementCounter counter) => counter switch
@@ -38,4 +44,18 @@ internal static class AchievementText
         AchievementCounter.DefencesWon => "defences_won",
         _ => "monster_kills",
     };
+
+    private static FrozenDictionary<string, string> BuildTitleKeys()
+    {
+        Dictionary<string, string> keys = [];
+        foreach (AchievementDefinition definition in AchievementCatalog.Embedded.Achievements)
+        {
+            if (definition.Title.Length > 0)
+            {
+                keys[definition.Title] = "title." + definition.Title;
+            }
+        }
+
+        return keys.ToFrozenDictionary();
+    }
 }

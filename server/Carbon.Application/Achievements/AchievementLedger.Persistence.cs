@@ -173,7 +173,8 @@ public sealed partial class AchievementLedger
 
             for (int i = 0; i < entry.Counters.Length; i++)
             {
-                uint held = entry.IsCreative ? 0U : Math.Max(entry.Seeds[i], history is not null && i < history.Length ? history[i] : 0U);
+                // History was earned before this session: Creative Mode must not drop it, because it is read only once.
+                uint held = Math.Max(entry.IsCreative ? 0U : entry.Seeds[i], history is not null && i < history.Length ? history[i] : 0U);
                 if (held > entry.Counters[i])
                 {
                     entry.Counters[i] = held;

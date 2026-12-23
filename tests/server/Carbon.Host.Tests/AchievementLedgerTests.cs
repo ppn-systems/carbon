@@ -82,6 +82,36 @@ public sealed class AchievementLedgerTests
     }
 
     [Fact]
+    public async Task ExistingCharacter_FirstLoadedInCreativeMode_KeepsItsHistory()
+    {
+        string path = Path.Combine(Path.GetTempPath(), $"carbon-achievements-{Guid.NewGuid():N}.db");
+        try
+        {
+            using SqliteConnectionFactory factory = new($"Data Source={path}");
+            await new SqliteSchemaMigrator(factory).MigrateAsync();
+            SqliteAchievementStore store = new(factory);
+            Guid ann = Guid.NewGuid();
+            AchievementProbe probe = new(store, new FixedHistory(AchievementCounter.MonsterKills, 500U));
+
+            probe.Ledger.SetCreative(ann, creative: true);
+            probe.Ledger.OnPlayerEntered(Ann, ann, "Ann", 101UL, power: 0UL);
+            await probe.Ledger.WaitForLoadsAsync();
+            probe.Ledger.SetCreative(ann, creative: false);
+            probe.Ledger.Add(ann, AchievementCounter.MonsterKills);
+            await probe.Ledger.FlushAsync();
+
+            CharacterAchievementRecord? record = await store.LoadAsync(ann);
+            record!.Counters.Should().Contain("MonsterKills=501;");
+            record.Earned.Should().Contain("kill_100");
+        }
+        finally
+        {
+            SqliteConnection.ClearAllPools();
+            File.Delete(path);
+        }
+    }
+
+    [Fact]
     public void Seed_OnAnAlreadyLoadedCharacter_IsPushedWithoutABanner()
     {
         AchievementProbe probe = new();
