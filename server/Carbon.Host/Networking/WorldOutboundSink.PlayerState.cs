@@ -13,6 +13,7 @@ using Nalix.Abstractions.Networking;
 using Nalix.Codec.Pooling;
 using Nalix.Framework.Memory.Objects;
 using Carbon.Host.Networking.Columns;
+using Carbon.Handlers.Items;
 
 namespace Carbon.Host.Networking;
 
@@ -64,6 +65,39 @@ internal sealed partial class WorldOutboundSink
         if (this.TryResolveConnection(connectionId, out IConnection? conn) && conn is not null)
         {
             _ = DispatchFishingStatusAsync(conn, phase, tileX, tileY, itemId, _logger);
+        }
+    }
+
+    /// <inheritdoc/>
+    public void SendTreasureStatus(ulong connectionId, TreasureEvent treasureEvent, byte tier, int centreX, int centreY, ushort radiusTiles)
+    {
+        if (this.TryResolveConnection(connectionId, out IConnection? conn) && conn is not null)
+        {
+            _ = DispatchTreasureStatusAsync(conn, treasureEvent, tier, centreX, centreY, radiusTiles, _logger);
+        }
+    }
+
+    /// <inheritdoc/>
+    public void SendTowerStatus(ulong connectionId, in TowerStatusSnapshot status)
+    {
+        if (this.TryResolveConnection(connectionId, out IConnection? conn) && conn is not null)
+        {
+            _ = DispatchTowerStatusAsync(conn, status, _logger);
+        }
+    }
+
+    private static async Task DispatchTowerStatusAsync(IConnection connection, TowerStatusSnapshot status, ILogger logger)
+    {
+        try
+        {
+            using PacketScope<TowerStatus> lease = PacketFactory<TowerStatus>.Acquire();
+            TowerStatus packet = lease.Value;
+            TowerStatusPackets.Populate(packet, in status);
+            await SendStreamAsync(connection, packet).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            LogSendFailure(logger, nameof(TowerStatus), ex);
         }
     }
 
@@ -249,6 +283,27 @@ internal sealed partial class WorldOutboundSink
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
             LogSendFailure(logger, nameof(FishingStatus), ex);
+        }
+    }
+
+    private static async Task DispatchTreasureStatusAsync(
+        IConnection connection, TreasureEvent treasureEvent, byte tier, int centreX, int centreY, ushort radiusTiles, ILogger logger)
+    {
+        try
+        {
+            using PacketScope<TreasureStatus> lease = PacketFactory<TreasureStatus>.Acquire();
+            TreasureStatus pkt = lease.Value;
+            pkt.Event = treasureEvent;
+            pkt.Tier = tier;
+            pkt.CentreX = centreX;
+            pkt.CentreY = centreY;
+            pkt.RadiusTiles = radiusTiles;
+
+            await SendStreamAsync(connection, pkt).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            LogSendFailure(logger, nameof(TreasureStatus), ex);
         }
     }
 

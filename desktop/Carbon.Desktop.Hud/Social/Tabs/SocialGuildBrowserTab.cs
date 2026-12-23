@@ -48,7 +48,7 @@ internal sealed class SocialGuildBrowserTab
         float tabH = MathF.Round(28f * scale);
         float gap = MathF.Round(6f * scale);
         float refreshW = MathF.Round(76f * scale);
-        float tabW = MathF.Round(160f * scale);
+        float tabW = MathF.Round(200f * scale);
 
         directoryTab = new RectangleF(content.X, content.Y, tabW, tabH);
         createTab = new RectangleF(directoryTab.Right + gap, content.Y, tabW, tabH);
@@ -329,20 +329,20 @@ internal sealed class SocialGuildBrowserTab
         long localBalance,
         in RectangleF content,
         float scale,
-        Vector2? mouse)
+        SocialPointer pointer)
     {
         ComputeSubTabRects(content, scale, out RectangleF directoryTab, out RectangleF createTab, out RectangleF refreshBtn, out RectangleF body);
         bool isDir = state.GuildBrowserMode == SocialGuildBrowserMode.Directory;
-        SocialSkinPrimitives.DrawButton(spriteBatch, skin, directoryTab, true, mouse is { } m1 && directoryTab.Contains(m1), selected: isDir);
-        SocialSkinPrimitives.DrawButton(spriteBatch, skin, createTab, true, mouse is { } m2 && createTab.Contains(m2), selected: !isDir);
+        SocialSkinPrimitives.DrawButton(spriteBatch, skin, directoryTab, UiButtonKind.Secondary, pointer.State(directoryTab), selected: isDir);
+        SocialSkinPrimitives.DrawButton(spriteBatch, skin, createTab, UiButtonKind.Secondary, pointer.State(createTab), selected: !isDir);
         if (isDir)
         {
-            SocialSkinPrimitives.DrawButton(spriteBatch, skin, refreshBtn, true, mouse is { } m3 && refreshBtn.Contains(m3));
-            this.DrawDirectorySkin(spriteBatch, skin, social, state, body, scale, mouse);
+            SocialSkinPrimitives.DrawButton(spriteBatch, skin, refreshBtn, UiButtonKind.Secondary, pointer.State(refreshBtn));
+            this.DrawDirectorySkin(spriteBatch, skin, social, state, body, scale, pointer);
         }
         else
         {
-            this.DrawCreateSkin(spriteBatch, skin, social, state, localBalance, body, scale, mouse);
+            this.DrawCreateSkin(spriteBatch, skin, social, state, localBalance, body, scale, pointer);
         }
     }
 
@@ -353,7 +353,7 @@ internal sealed class SocialGuildBrowserTab
         SocialModalState state,
         in RectangleF body,
         float scale,
-        Vector2? mouse)
+        SocialPointer pointer)
     {
         ComputeDirectoryRects(
             body,
@@ -370,14 +370,14 @@ internal sealed class SocialGuildBrowserTab
             out RectangleF rightPane,
             out RectangleF applyBtn);
 
-        skin.DrawCard(spriteBatch, leftPane, UiPalette.BorderSubtle, bodyAlpha: 235);
-        skin.DrawCard(spriteBatch, rightPane, UiPalette.BorderSubtle, bodyAlpha: 235);
-        state.DirectorySearchInput.DrawSkin(spriteBatch, skin, searchBox, mouse is { } ms && searchBox.Contains(ms));
+        UiSurface.DrawCard(spriteBatch, skin, leftPane);
+        UiSurface.DrawCard(spriteBatch, skin, rightPane);
+        state.DirectorySearchInput.DrawSkin(spriteBatch, skin, searchBox, pointer.Over(searchBox));
 
-        SocialSkinPrimitives.DrawButton(spriteBatch, skin, sortRank, true, mouse is { } sr && sortRank.Contains(sr), selected: state.DirectorySort == GuildDirectorySort.Rank);
-        SocialSkinPrimitives.DrawButton(spriteBatch, skin, sortMembers, true, mouse is { } sm && sortMembers.Contains(sm), selected: state.DirectorySort == GuildDirectorySort.Members);
-        SocialSkinPrimitives.DrawButton(spriteBatch, skin, sortOnline, true, mouse is { } so && sortOnline.Contains(so), selected: state.DirectorySort == GuildDirectorySort.Online);
-        SocialSkinPrimitives.DrawButton(spriteBatch, skin, sortNewest, true, mouse is { } sn && sortNewest.Contains(sn), selected: state.DirectorySort == GuildDirectorySort.Newest);
+        SocialSkinPrimitives.DrawButton(spriteBatch, skin, sortRank, UiButtonKind.Secondary, pointer.State(sortRank), selected: state.DirectorySort == GuildDirectorySort.Rank);
+        SocialSkinPrimitives.DrawButton(spriteBatch, skin, sortMembers, UiButtonKind.Secondary, pointer.State(sortMembers), selected: state.DirectorySort == GuildDirectorySort.Members);
+        SocialSkinPrimitives.DrawButton(spriteBatch, skin, sortOnline, UiButtonKind.Secondary, pointer.State(sortOnline), selected: state.DirectorySort == GuildDirectorySort.Online);
+        SocialSkinPrimitives.DrawButton(spriteBatch, skin, sortNewest, UiButtonKind.Secondary, pointer.State(sortNewest), selected: state.DirectorySort == GuildDirectorySort.Newest);
 
         GuildDirectorySnapshot dir = social.Snapshot.DirectoryOrEmpty;
         float rowH = MathF.Round(SocialModalLayout.DirectoryRowHeight * scale);
@@ -391,19 +391,19 @@ internal sealed class SocialGuildBrowserTab
             GuildDirectoryEntry entry = dir.Entries[offset + r];
             RectangleF rowRect = new(listRect.X, listRect.Y + (r * rowH), rowW, rowH - 2f);
             bool isRowSelected = string.Equals(entry.Tag, state.SelectedDirectoryTag, StringComparison.OrdinalIgnoreCase);
-            SocialSkinPrimitives.DrawRowSlot(spriteBatch, skin, rowRect, mouse is { } mp && rowRect.Contains(mp), isRowSelected);
+            SocialSkinPrimitives.DrawRowSlot(spriteBatch, skin, rowRect, pointer.Over(rowRect), isRowSelected);
         }
 
         int totalPages = Math.Max(1, (dir.TotalGuilds + SocialLimits.GuildDirectoryPageSize - 1) / SocialLimits.GuildDirectoryPageSize);
-        SocialSkinPrimitives.DrawButton(spriteBatch, skin, prevPageBtn, dir.Page > 0, dir.Page > 0 && mouse is { } mp1 && prevPageBtn.Contains(mp1));
-        SocialSkinPrimitives.DrawButton(spriteBatch, skin, nextPageBtn, dir.Page + 1 < totalPages, dir.Page + 1 < totalPages && mouse is { } mn1 && nextPageBtn.Contains(mn1));
+        SocialSkinPrimitives.DrawButton(spriteBatch, skin, prevPageBtn, UiButtonKind.Secondary, pointer.State(prevPageBtn, dir.Page > 0));
+        SocialSkinPrimitives.DrawButton(spriteBatch, skin, nextPageBtn, UiButtonKind.Secondary, pointer.State(nextPageBtn, dir.Page + 1 < totalPages));
 
         if (this.TryGetSelectedEntry(social.Snapshot, state, out GuildDirectoryEntry sel))
         {
             bool applied = social.Snapshot.HasAppliedTo(sel.Tag);
             bool full = sel.MemberCount >= sel.MaxMembers;
             bool enabled = applied || !full;
-            SocialSkinPrimitives.DrawButton(spriteBatch, skin, applyBtn, enabled, enabled && mouse is { } ma && applyBtn.Contains(ma), selected: !applied && enabled);
+            SocialSkinPrimitives.DrawButton(spriteBatch, skin, applyBtn, applied ? UiButtonKind.Secondary : UiButtonKind.Primary, pointer.State(applyBtn, enabled));
         }
     }
 
@@ -415,16 +415,16 @@ internal sealed class SocialGuildBrowserTab
         long localBalance,
         in RectangleF body,
         float scale,
-        Vector2? mouse)
+        SocialPointer pointer)
     {
         ComputeCreateRects(body, scale, out RectangleF leftPane, out RectangleF nameRect, out RectangleF tagRect, out RectangleF rightPane, out RectangleF submitBtn);
-        skin.DrawCard(spriteBatch, leftPane, UiPalette.BorderSubtle, bodyAlpha: 235);
-        skin.DrawCard(spriteBatch, rightPane, UiPalette.BorderSubtle, bodyAlpha: 235);
-        state.CreateNameInput.DrawSkin(spriteBatch, skin, nameRect, mouse is { } mn && nameRect.Contains(mn));
-        state.CreateTagInput.DrawSkin(spriteBatch, skin, tagRect, mouse is { } mt && tagRect.Contains(mt));
+        UiSurface.DrawCard(spriteBatch, skin, leftPane);
+        UiSurface.DrawCard(spriteBatch, skin, rightPane);
+        state.CreateNameInput.DrawSkin(spriteBatch, skin, nameRect, pointer.Over(nameRect));
+        state.CreateTagInput.DrawSkin(spriteBatch, skin, tagRect, pointer.Over(tagRect));
 
         bool valid = ValidateCreateForm(state.CreateNameInput.Text, state.CreateTagInput.Text, localBalance, social.Snapshot.CreateCostGold, out _, out _, out _);
-        SocialSkinPrimitives.DrawButton(spriteBatch, skin, submitBtn, valid, valid && mouse is { } ms && submitBtn.Contains(ms), selected: valid);
+        SocialSkinPrimitives.DrawButton(spriteBatch, skin, submitBtn, UiButtonKind.Primary, pointer.State(submitBtn, valid));
     }
 
     public void DrawGeometry(
@@ -432,6 +432,7 @@ internal sealed class SocialGuildBrowserTab
         ISocialSession social,
         SocialModalState state,
         GameFontSet fonts,
+        long localBalance,
         in RectangleF content,
         float scale)
     {
@@ -450,24 +451,17 @@ internal sealed class SocialGuildBrowserTab
 
             for (int r = 0; r < visible && (offset + r) < dir.Entries.Count; r++)
             {
-                GuildDirectoryEntry entry = dir.Entries[offset + r];
                 RectangleF rowRect = new(listRect.X, listRect.Y + (r * rowH), rowW, rowH - 2f);
-                if (string.Equals(entry.Tag, state.SelectedDirectoryTag, StringComparison.OrdinalIgnoreCase))
-                {
-                    batch.FillRectangle(new RectangleF(rowRect.X + 1f, rowRect.Y + 4f, 3f, rowRect.Height - 8f), UiPalette.BorderActive);
-                }
-
                 RectangleF badge = new(rowRect.X + 8f, rowRect.Y + 10f, 30f, 26f);
-                batch.FillRectangle(badge, RankBadgeFill(entry.Rank));
-                batch.DrawRectangle(badge, RankBadgeBorder(entry.Rank), 1f);
+                batch.FillRectangle(badge, UiPalette.GlassCell);
             }
 
             if (hasScrollbar)
             {
                 RectangleF trackBounds = SocialModalLayout.ScrollbarTrackRect(listRect, scale);
                 MenuListScrollbar.ComputeGeometry(trackBounds.X, trackBounds.Y, trackBounds.Height, dir.Entries.Count, visible, offset, out RectangleF track, out RectangleF thumb);
-                batch.FillRectangle(track, UiPalette.BarTrack);
-                batch.FillRectangle(thumb, UiPalette.BorderOuter);
+                batch.FillRectangle(track, UiPalette.GaugeTrack);
+                batch.FillRectangle(thumb, UiPalette.TextMuted);
             }
 
             if (this.TryGetSelectedEntry(social.Snapshot, state, out _))
@@ -481,6 +475,11 @@ internal sealed class SocialGuildBrowserTab
             state.CreateNameInput.DrawCaret(batch, fonts.Ui, nameRect);
             state.CreateTagInput.DrawCaret(batch, fonts.Ui, tagRect);
             SocialGlyphs.DrawGuildCrest(batch, new Vector2(MathF.Floor(rightPane.X + (rightPane.Width * 0.5f)), MathF.Floor(rightPane.Y + 54f)));
+            if (!CanAffordFee(localBalance, social.Snapshot.CreateCostGold))
+            {
+                RectangleF mark = FeeMarkRect(in rightPane, scale);
+                UiGlyphs.DrawLacking(batch, in mark);
+            }
         }
     }
 
@@ -491,7 +490,8 @@ internal sealed class SocialGuildBrowserTab
         SocialModalState state,
         long localBalance,
         in RectangleF content,
-        float scale)
+        float scale,
+        SocialPointer pointer)
     {
         ComputeSubTabRects(content, scale, out RectangleF directoryTab, out RectangleF createTab, out RectangleF refreshBtn, out RectangleF body);
         bool isDir = state.GuildBrowserMode == SocialGuildBrowserMode.Directory;
@@ -499,17 +499,17 @@ internal sealed class SocialGuildBrowserTab
         BitmapFont cap = fonts.Caption;
         BitmapFont numCap = fonts.NumericCaption;
 
-        SocialSkinPrimitives.DrawCenteredText(spriteBatch, ui, GameText.Get("social.directory.subtab"), in directoryTab, isDir ? UiPalette.TextWarm : UiPalette.TextMuted, UiMetrics.BodyScale);
-        SocialSkinPrimitives.DrawCenteredText(spriteBatch, ui, GameText.Get("social.create.subtab"), in createTab, !isDir ? UiPalette.TextWarm : UiPalette.TextMuted, UiMetrics.BodyScale);
+        UiButton.DrawLabel(spriteBatch, ui, GameText.Get("social.directory.subtab"), in directoryTab, pointer.State(directoryTab));
+        UiButton.DrawLabel(spriteBatch, ui, GameText.Get("social.create.subtab"), in createTab, pointer.State(createTab));
 
         if (isDir)
         {
-            SocialSkinPrimitives.DrawCenteredText(spriteBatch, cap, GameText.Get("social.directory.refresh"), in refreshBtn, UiPalette.TextPrimary);
-            this.DrawDirectoryText(spriteBatch, ui, cap, numCap, social, state, body, scale);
+            UiButton.DrawLabel(spriteBatch, cap, GameText.Get("social.directory.refresh"), in refreshBtn, pointer.State(refreshBtn), 1f);
+            this.DrawDirectoryText(spriteBatch, ui, cap, numCap, social, state, body, scale, pointer);
         }
         else
         {
-            this.DrawCreateText(spriteBatch, ui, cap, social, state, localBalance, body, scale);
+            this.DrawCreateText(spriteBatch, ui, cap, social, state, localBalance, body, scale, pointer);
         }
     }
 
@@ -521,7 +521,8 @@ internal sealed class SocialGuildBrowserTab
         ISocialSession social,
         SocialModalState state,
         in RectangleF body,
-        float scale)
+        float scale,
+        SocialPointer pointer)
     {
         ComputeDirectoryRects(
             body,
@@ -539,16 +540,16 @@ internal sealed class SocialGuildBrowserTab
             out RectangleF applyBtn);
 
         state.DirectorySearchInput.DrawText(spriteBatch, ui, searchBox, GameText.Get("social.directory.search_placeholder"));
-        SocialSkinPrimitives.DrawCenteredText(spriteBatch, cap, GameText.Get("social.directory.sort.rank"), in sortRank, state.DirectorySort == GuildDirectorySort.Rank ? UiPalette.TextWarm : UiPalette.TextMuted);
-        SocialSkinPrimitives.DrawCenteredText(spriteBatch, cap, GameText.Get("social.directory.sort.members"), in sortMembers, state.DirectorySort == GuildDirectorySort.Members ? UiPalette.TextWarm : UiPalette.TextMuted);
-        SocialSkinPrimitives.DrawCenteredText(spriteBatch, cap, GameText.Get("social.directory.sort.online"), in sortOnline, state.DirectorySort == GuildDirectorySort.Online ? UiPalette.TextWarm : UiPalette.TextMuted);
-        SocialSkinPrimitives.DrawCenteredText(spriteBatch, cap, GameText.Get("social.directory.sort.newest"), in sortNewest, state.DirectorySort == GuildDirectorySort.Newest ? UiPalette.TextWarm : UiPalette.TextMuted);
+        UiButton.DrawLabel(spriteBatch, cap, GameText.Get("social.directory.sort.rank"), in sortRank, pointer.State(sortRank), 1f);
+        UiButton.DrawLabel(spriteBatch, cap, GameText.Get("social.directory.sort.members"), in sortMembers, pointer.State(sortMembers), 1f);
+        UiButton.DrawLabel(spriteBatch, cap, GameText.Get("social.directory.sort.online"), in sortOnline, pointer.State(sortOnline), 1f);
+        UiButton.DrawLabel(spriteBatch, cap, GameText.Get("social.directory.sort.newest"), in sortNewest, pointer.State(sortNewest), 1f);
 
         GuildDirectorySnapshot dir = social.Snapshot.DirectoryOrEmpty;
         if (dir.Entries.Count == 0)
         {
             string emptyMsg = dir.TotalAllGuilds == 0 ? GameText.Get("social.directory.empty") : GameText.Get("social.empty.search");
-            SocialSkinPrimitives.DrawCenteredText(spriteBatch, ui, emptyMsg, in listRect, UiPalette.TextMuted, UiMetrics.BodyScale);
+            SocialSkinPrimitives.DrawHint(spriteBatch, ui, emptyMsg, in listRect, UiPalette.TextMuted, UiMetrics.BodyScale);
         }
         else
         {
@@ -582,14 +583,14 @@ internal sealed class SocialGuildBrowserTab
                 string entryTitle = r < CachedRowCapacity
                     ? _rowTitles[r].Get((entry.Tag, entry.Name), static k => $"[{k.Tag}] {k.Name}")
                     : $"[{entry.Tag}] {entry.Name}";
-                NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, ui, entryTitle.AsSpan(), new Vector2(textX, MathF.Floor(rowRect.Y + 5f)), nameMaxW, UiPalette.TextPrimary, UiPalette.TextOutline, UiMetrics.BodyScale);
+                SocialSkinPrimitives.DrawRowText(spriteBatch, ui, entryTitle, new Vector2(textX, MathF.Floor(rowRect.Y + 5f)), nameMaxW, UiPalette.TextPrimary, pointer, in rowRect, UiMetrics.BodyScale);
                 string sub = r < CachedRowCapacity
                     ? _rowSubs[r].Get((entry.LeaderName, entry.TotalPowers, entry.OnlineCount, localeVer), static k => GameText.Format("social.directory.row_sub", new TextArg("leader", k.Leader), new TextArg("power", Carbon.Desktop.Abstractions.Formatting.PowerNumberFormatter.FormatCompact(k.Power)), new TextArg("online", k.Online)))
                     : GameText.Format("social.directory.row_sub", new TextArg("leader", entry.LeaderName), new TextArg("power", Carbon.Desktop.Abstractions.Formatting.PowerNumberFormatter.FormatCompact(entry.TotalPowers)), new TextArg("online", entry.OnlineCount));
-                NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, cap, sub.AsSpan(), new Vector2(textX, MathF.Floor(rowRect.Y + 25f)), nameMaxW, UiPalette.TextMuted, UiPalette.TextOutline, 1f);
+                SocialSkinPrimitives.DrawRowText(spriteBatch, cap, sub, new Vector2(textX, MathF.Floor(rowRect.Y + 25f)), nameMaxW, UiPalette.TextMuted, pointer, in rowRect);
 
                 float countX = MathF.Floor(rowRect.Right - 8f - countW);
-                spriteBatch.DrawOutlinedString(numCap, countText, new Vector2(countX, MathF.Floor(rowRect.Y + 7f)), UiPalette.TextWarm, UiPalette.TextOutline, 1, 1f);
+                spriteBatch.DrawOutlinedString(numCap, countText, new Vector2(countX, MathF.Floor(rowRect.Y + 7f)), UiPalette.TextPrimary, UiPalette.TextOutline, 1, 1f);
                 if (appliedText.Length > 0)
                 {
                     float appX = MathF.Floor(rowRect.Right - 8f - appliedW);
@@ -599,8 +600,8 @@ internal sealed class SocialGuildBrowserTab
         }
 
         int totalPages = Math.Max(1, (dir.TotalGuilds + SocialLimits.GuildDirectoryPageSize - 1) / SocialLimits.GuildDirectoryPageSize);
-        SocialSkinPrimitives.DrawCenteredText(spriteBatch, cap, "<", in prevPageBtn, dir.Page > 0 ? UiPalette.TextPrimary : UiPalette.TextMuted);
-        SocialSkinPrimitives.DrawCenteredText(spriteBatch, cap, ">", in nextPageBtn, dir.Page + 1 < totalPages ? UiPalette.TextPrimary : UiPalette.TextMuted);
+        UiButton.DrawLabel(spriteBatch, cap, "<", in prevPageBtn, pointer.State(prevPageBtn, dir.Page > 0), 1f);
+        UiButton.DrawLabel(spriteBatch, cap, ">", in nextPageBtn, pointer.State(nextPageBtn, dir.Page + 1 < totalPages), 1f);
         RectangleF pagerCenter = new(prevPageBtn.Right + 4f, prevPageBtn.Y, nextPageBtn.X - prevPageBtn.Right - 8f, prevPageBtn.Height);
         string pageInfo = _pageInfoText.Format("social.directory.page_info", new TextArg("page", dir.Page + 1), new TextArg("pages", totalPages), new TextArg("total", dir.TotalGuilds));
         SocialSkinPrimitives.DrawCenteredText(spriteBatch, cap, pageInfo, in pagerCenter, UiPalette.TextMuted);
@@ -608,7 +609,7 @@ internal sealed class SocialGuildBrowserTab
         // Right detail pane
         if (!this.TryGetSelectedEntry(social.Snapshot, state, out GuildDirectoryEntry selected))
         {
-            SocialSkinPrimitives.DrawCenteredText(spriteBatch, ui, GameText.Get("social.directory.select_hint"), in rightPane, UiPalette.TextMuted, UiMetrics.BodyScale);
+            SocialSkinPrimitives.DrawHint(spriteBatch, ui, GameText.Get("social.directory.select_hint"), in rightPane, UiPalette.TextMuted, UiMetrics.BodyScale);
             return;
         }
 
@@ -616,7 +617,7 @@ internal sealed class SocialGuildBrowserTab
         float headerX = MathF.Floor(rightPane.X + 48f);
         float headerW = MathF.Max(80f, rightPane.Right - headerX - pad);
         string selTitle = _detailTitle.Get((selected.Tag, selected.Name), static k => $"[{k.Tag}] {k.Name}");
-        NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, ui, selTitle.AsSpan(), new Vector2(headerX, MathF.Floor(rightPane.Y + 12f)), headerW, UiPalette.TextWarm, UiPalette.TextOutline, 1f);
+        NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, ui, selTitle.AsSpan(), new Vector2(headerX, MathF.Floor(rightPane.Y + 12f)), headerW, UiPalette.TextPrimary, UiPalette.TextOutline, 1f);
         string rankSub = _detailRankText.Format("social.directory.detail_rank", new TextArg("rank", selected.Rank), new TextArg("leader", selected.LeaderName));
         NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, cap, rankSub.AsSpan(), new Vector2(headerX, MathF.Floor(rightPane.Y + 34f)), headerW, UiPalette.TextMuted, UiPalette.TextOutline, 1f);
 
@@ -635,10 +636,10 @@ internal sealed class SocialGuildBrowserTab
         TextLayoutOptions statsWrap = new(dw, wordWrap: true);
         spriteBatch.DrawOutlinedString(cap, statsText.AsSpan(), new Vector2(dx, MathF.Floor(rightPane.Y + 62f)), in statsWrap, UiPalette.TextPrimary, UiPalette.TextOutline, 1, 1f);
 
-        NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, cap, GameText.Get("social.guild.notice_title").AsSpan(), new Vector2(dx, MathF.Floor(rightPane.Y + 132f)), dw, UiPalette.TextWarm, UiPalette.TextOutline, 1f);
+        NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, cap, GameText.Get("social.guild.notice_title").AsSpan(), new Vector2(dx, MathF.Floor(rightPane.Y + 132f)), dw, UiPalette.TextPrimary, UiPalette.TextOutline, 1f);
         string renownText = _detailRenownText.Format("social.directory.renown", new TextArg("renown", selected.Renown));
         float renownW = cap.MeasureString(renownText.AsSpan(), default, 1f).Width;
-        spriteBatch.DrawOutlinedString(cap, renownText, new Vector2(MathF.Floor(dx + dw - renownW), MathF.Floor(rightPane.Y + 132f)), UiPalette.TextWarm, UiPalette.TextOutline, 1, 1f);
+        spriteBatch.DrawOutlinedString(cap, renownText, new Vector2(MathF.Floor(dx + dw - renownW), MathF.Floor(rightPane.Y + 132f)), UiPalette.TextPrimary, UiPalette.TextOutline, 1, 1f);
         string noticeText = selected.Notice.Length > 0 ? selected.Notice : GameText.Get("social.guild.notice_empty");
         TextLayoutOptions noticeWrap = new(dw, wordWrap: true);
         spriteBatch.DrawOutlinedString(cap, noticeText.AsSpan(), new Vector2(dx, MathF.Floor(rightPane.Y + 152f)), in noticeWrap, selected.Notice.Length > 0 ? UiPalette.TextPrimary : UiPalette.TextMuted, UiPalette.TextOutline, 1, 1f);
@@ -648,7 +649,7 @@ internal sealed class SocialGuildBrowserTab
         string applyLabel = applied
             ? GameText.Get("social.directory.cancel_apply")
             : full ? GameText.Get("social.directory.guild_full") : GameText.Get("social.directory.apply");
-        SocialSkinPrimitives.DrawCenteredText(spriteBatch, ui, applyLabel, in applyBtn, (applied || !full) ? UiPalette.TextPrimary : UiPalette.TextMuted, UiMetrics.BodyScale);
+        UiButton.DrawLabel(spriteBatch, ui, applyLabel, in applyBtn, pointer.State(applyBtn, applied || !full));
     }
 
     private void DrawCreateText(
@@ -659,14 +660,15 @@ internal sealed class SocialGuildBrowserTab
         SocialModalState state,
         long localBalance,
         in RectangleF body,
-        float scale)
+        float scale,
+        SocialPointer pointer)
     {
         ComputeCreateRects(body, scale, out RectangleF leftPane, out RectangleF nameRect, out RectangleF tagRect, out RectangleF rightPane, out RectangleF submitBtn);
         float pad = MathF.Round(14f * scale);
         float lx = MathF.Floor(leftPane.X + pad);
         float lw = leftPane.Width - (pad * 2f);
 
-        NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, ui, GameText.Get("social.create.title").AsSpan(), new Vector2(lx, MathF.Floor(leftPane.Y + 14f)), lw, UiPalette.TextWarm, UiPalette.TextOutline, 1f);
+        NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, ui, GameText.Get("social.create.title").AsSpan(), new Vector2(lx, MathF.Floor(leftPane.Y + 14f)), lw, UiPalette.TextPrimary, UiPalette.TextOutline, 1f);
         NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, cap, GameText.Get("social.create.name_label").AsSpan(), new Vector2(lx, MathF.Floor(nameRect.Y - 22f)), lw, UiPalette.TextPrimary, UiPalette.TextOutline, 1f);
         state.CreateNameInput.DrawText(spriteBatch, ui, nameRect, GameText.Get("social.create.name_placeholder"));
 
@@ -684,18 +686,27 @@ internal sealed class SocialGuildBrowserTab
         string previewTag = cleanTag.Length > 0 ? cleanTag : GameText.Get("social.create.tag_preview");
         string previewName = cleanName.Length > 0 ? cleanName : GameText.Get("social.create.preview_placeholder");
         string previewHeader = _previewTitle.Get((previewTag, previewName), static k => $"[{k.Tag}] {k.Name}");
-        SocialSkinPrimitives.DrawCenteredText(spriteBatch, ui, previewHeader, new RectangleF(rx, rightPane.Y + 86f, rw, 28f), UiPalette.TextWarm);
+        RectangleF previewRect = new(rx, rightPane.Y + 86f, rw, 28f);
+        SocialSkinPrimitives.DrawCenteredText(spriteBatch, ui, previewHeader, in previewRect, UiPalette.TextPrimary);
 
         uint fee = social.Snapshot.CreateCostGold;
         string feeLine = fee > 0U
             ? _feeText.Get((fee, Math.Max(0L, localBalance), GameText.Current.Version), static k => GameText.Format("social.create.fee", new TextArg("gold", k.Fee.ToString("N0", CultureInfo.InvariantCulture)), new TextArg("balance", k.Balance.ToString("N0", CultureInfo.InvariantCulture))))
             : GameText.Get("social.create.free");
-        bool canAfford = fee == 0U || localBalance >= fee;
-        TextLayoutOptions feeWrap = new(rw, wordWrap: true);
-        spriteBatch.DrawOutlinedString(cap, feeLine.AsSpan(), new Vector2(rx, MathF.Floor(rightPane.Y + 132f)), in feeWrap, canAfford ? UiPalette.ConfirmBorder : UiPalette.DangerBorder, UiPalette.TextOutline, 1, 1f);
+        bool canAfford = CanAffordFee(localBalance, fee);
+        RectangleF mark = FeeMarkRect(in rightPane, scale);
+        float feeX = canAfford ? rx : MathF.Floor(mark.Right + 6f);
+        TextLayoutOptions feeWrap = new(rightPane.Right - pad - feeX, wordWrap: true);
+        spriteBatch.DrawOutlinedString(cap, feeLine.AsSpan(), new Vector2(feeX, mark.Y), in feeWrap, canAfford ? UiPalette.ConfirmBorder : UiPalette.DangerText, UiPalette.TextOutline, 1, 1f);
 
-        SocialSkinPrimitives.DrawCenteredText(spriteBatch, ui, SocialModalWidget.CreateLabel(fee), in submitBtn, valid ? UiPalette.TextPrimary : UiPalette.TextMuted, UiMetrics.BodyScale);
+        UiButton.DrawLabel(spriteBatch, ui, SocialModalWidget.CreateLabel(fee), in submitBtn, pointer.State(submitBtn, valid));
     }
+
+    /// <summary>Gets whether the guild creation fee can be paid; when not, the fee line carries a mark.</summary>
+    internal static bool CanAffordFee(long localBalance, uint fee) => fee == 0U || localBalance >= fee;
+
+    internal static RectangleF FeeMarkRect(in RectangleF rightPane, float scale) =>
+        new(MathF.Floor(rightPane.X + MathF.Round(14f * scale)), MathF.Floor(rightPane.Y + 132f), 12f, 12f);
 
     internal static bool ValidateCreateForm(
         string rawName,
@@ -765,27 +776,5 @@ internal sealed class SocialGuildBrowserTab
         return false;
     }
 
-    private static ColorRgba RankBadgeFill(ushort rank) => rank switch
-    {
-        1 => new ColorRgba(74, 58, 22, 235),
-        2 => new ColorRgba(48, 56, 68, 235),
-        3 => new ColorRgba(64, 42, 28, 235),
-        _ => UiPalette.SlotFill,
-    };
-
-    private static ColorRgba RankBadgeBorder(ushort rank) => rank switch
-    {
-        1 => new ColorRgba(242, 198, 72, 255),
-        2 => new ColorRgba(188, 206, 228, 255),
-        3 => new ColorRgba(205, 138, 86, 255),
-        _ => UiPalette.BorderSubtle,
-    };
-
-    private static ColorRgba RankTextColor(ushort rank) => rank switch
-    {
-        1 => new ColorRgba(252, 214, 92, 255),
-        2 => new ColorRgba(214, 228, 244, 255),
-        3 => new ColorRgba(230, 166, 114, 255),
-        _ => UiPalette.TextMuted,
-    };
+    private static ColorRgba RankTextColor(ushort rank) => rank is >= 1 and <= 3 ? UiPalette.GoldText : UiPalette.TextMuted;
 }

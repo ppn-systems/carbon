@@ -14,6 +14,7 @@ using Carbon.Creatures;
 using Carbon.Creatures.Definitions;
 using Carbon.Data.Registry;
 using Carbon.Economy;
+using Carbon.Economy.Tower;
 using Carbon.Items.Definitions;
 using Carbon.Items.Enchanting;
 using Carbon.Progression.Races;
@@ -93,12 +94,23 @@ internal sealed record ServerGameConfig(
                 throw new InvalidDataException("fishing.json must be present and valid on the server (ADR-083).");
             }
 
+            if (economy.Treasure is null)
+            {
+                throw new InvalidDataException("treasure.json must be present and valid on the server (ADR-088).");
+            }
+
             NeedsConfig needs = NeedsConfig.LoadFromJson(Read(catalog, "needs.json"));
             FoodCatalog food = FoodCatalog.LoadFromJson(Read(catalog, "food.json"), needs.FoodMax);
             ProgressionConfig progression = ProgressionConfig.LoadFromJson(Read(catalog, "progression.json"));
             StatusEffectCatalog statusEffects = StatusEffectCatalog.LoadFromJson(Read(catalog, "status_effects.json"));
             CreatureContent creatures = LoadCreatures(catalog);
             MonsterCatalog monsters = creatures.Catalog;
+            if (economy.Tower is null)
+            {
+                throw new InvalidDataException("tower.json must be present and valid on the server (ADR-095).");
+            }
+
+            RequireKnownTowerMonsters(economy.Tower, monsters);
             RequireKnownProcMonsters(statusEffects, monsters);
             RequireKnownEnchantFamilies(economy.ItemRules.Enchantments, monsters);
             if (!statusEffects.TryGetByKey("bleeding", out _))
@@ -200,6 +212,21 @@ internal sealed record ServerGameConfig(
                 data.Skills);
             return () => applySnapshot(snapshot);
         });
+    }
+
+    /// <summary>Rejects a <c>tower.json</c> wave that names a monster missing from <c>monsters.json</c>.</summary>
+    internal static void RequireKnownTowerMonsters(TowerTable tower, MonsterCatalog monsters)
+    {
+        foreach (TowerBand band in tower.Bands)
+        {
+            foreach (string monster in (IEnumerable<string>)[.. band.Monsters, band.Boss])
+            {
+                if (!monsters.TryGetIndex(monster, out _))
+                {
+                    throw new InvalidDataException($"tower.json names unknown monster '{monster}'.");
+                }
+            }
+        }
     }
 
     /// <summary>Rejects a monster proc that names a monster missing from <c>monsters.json</c> (ADR-029 D1).</summary>

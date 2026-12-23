@@ -1,0 +1,67 @@
+{
+  "version": 1,
+  "circleRadiusTiles": 24,
+  "digSeconds": 3,
+  "findRadiusTiles": 1.5,
+  "veryNearTiles": 8,
+  "nearTiles": 18,
+  "minDistanceTiles": 300,
+  "maxDistanceTiles": 1200,
+  "guardLeashTiles": 40,
+  "guardAwaySeconds": 300,
+  "minGuards": 2,
+  "maxGuards": 4,
+  "eliteMapChance": 0.035,
+  "bossMapChance": 0.25,
+  "cryptChestMapChance": 0.12,
+  "fishingMapChance": 0.0012,
+  "maps": [
+    {
+      "item": "old_treasure_map",
+      "minLevel": 1,
+      "minGold": 110,
+      "maxGold": 190,
+      "materialRolls": 3,
+      "materials": [
+        { "item": "iron_ingot", "weight": 40, "min": 2, "max": 4 },
+        { "item": "gold_ore", "weight": 30, "min": 1, "max": 3 },
+        { "item": "mana_crystal", "weight": 25, "min": 2, "max": 4 },
+        { "item": "rough_gem", "weight": 5, "min": 1, "max": 1 }
+      ],
+      "scrollChance": 0.3,
+      "scroll": "enchant_scroll_minor",
+      "nextMapChance": 0.1
+    },
+    {
+      "item": "silver_treasure_map",
+      "minLevel": 20,
+      "minGold": 300,
+      "maxGold": 500,
+      "materialRolls": 4,
+      "materials": [
+        { "item": "iron_ingot", "weight": 25, "min": 3, "max": 6 },
+        { "item": "gold_ingot", "weight": 35, "min": 2, "max": 4 },
+        { "item": "mana_crystal", "weight": 20, "min": 3, "max": 6 },
+        { "item": "rough_gem", "weight": 20, "min": 1, "max": 2 }
+      ],
+      "scrollChance": 0.25,
+      "scroll": "enchant_scroll_greater",
+      "nextMapChance": 0.08
+    },
+    {
+      "item": "ancient_treasure_map",
+      "minLevel": 55,
+      "minGold": 1200,
+      "maxGold": 1800,
+      "materialRolls": 5,
+      "materials": [
+        { "item": "gold_ingot", "weight": 40, "min": 4, "max": 8 },
+        { "item": "mana_crystal", "weight": 20, "min": 5, "max": 10 },
+        { "item": "rough_gem", "weight": 40, "min": 1, "max": 3 }
+      ],
+      "scrollChance": 0.2,
+      "scroll": "enchant_scroll_ancient",
+      "nextMapChance": 0
+    }
+  ]
+}

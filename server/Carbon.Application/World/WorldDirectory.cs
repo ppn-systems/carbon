@@ -62,6 +62,7 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldZoneTran
     private readonly string _defaultWorldId;
     private readonly IReadOnlyList<string> _worldIds;
     private string? _debugEntryWorldId;
+    private readonly Microsoft.Extensions.Logging.ILogger? _logger;
 
     /// <summary>Initializes a new <see cref="WorldDirectory"/> from a catalog and per-template dependency builder.</summary>
     public WorldDirectory(
@@ -152,6 +153,8 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldZoneTran
             _worldList.Add(world);
         }
 
+        _logger = firstDeps?.Logger;
+        this.AttachTower();
         _fastTravelRouter = new WorldFastTravelRouter(
             this.ResolveForConnection,
             () => this.DefaultWorld,
@@ -346,6 +349,7 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldZoneTran
         ArgumentNullException.ThrowIfNull(character);
 
         // ADR-097: nobody logs in onto the battlefield.
+        character = this.LeaveEndedTowerRun(character);
         string targetId = _debugEntryWorldId ?? (!string.IsNullOrWhiteSpace(character.WorldId) && _worlds.TryGetValue(character.WorldId, out AuthoritativeWorld? saved) && !saved.IsWarWorld
             ? character.WorldId
             : _defaultWorldId);
@@ -590,7 +594,8 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldZoneTran
         bool notifyOutbound,
         CancellationToken ct,
         bool war = false,
-        uint warMatchId = 0U)
+        uint warMatchId = 0U,
+        bool intoTower = false)
     {
         if (string.IsNullOrWhiteSpace(targetWorldId) || !_worlds.TryGetValue(targetWorldId.Trim(), out AuthoritativeWorld? target))
         {
@@ -598,6 +603,12 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldZoneTran
         }
 
         AuthoritativeWorld source = this.ResolveForConnection(connectionId);
+        // ADR-095: only the Tower Keeper leads into the tower, never a portal, a waystone or an admin move.
+        if (target.IsTowerWorld && !intoTower)
+        {
+            return WorldTransferOutcome.Failed(OpStatus.Invalid);
+        }
+
         // ADR-097: only the guild war leads onto the battlefield and off it, never a portal, a recall or an admin move.
         if (!war && (source.IsWarWorld || target.IsWarWorld))
         {
@@ -773,6 +784,10 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldZoneTran
     /// <inheritdoc/>
     public ValueTask<WorldMutationOutcome> SubmitFishingReelAsync(ulong connectionId) =>
         this.ResolveForConnection(connectionId).SubmitFishingReelAsync(connectionId);
+
+    /// <inheritdoc/>
+    public ValueTask<WorldMutationOutcome> SubmitTreasureActionAsync(ulong connectionId, TreasureAction action) =>
+        this.ResolveForConnection(connectionId).SubmitTreasureActionAsync(connectionId, action);
 
     /// <inheritdoc/>
     public ValueTask<WorldMutationOutcome> SubmitSelectHotbarSlotAsync(ulong connectionId, byte slotIndex) =>

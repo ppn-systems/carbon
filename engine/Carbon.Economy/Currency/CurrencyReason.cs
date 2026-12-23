@@ -70,4 +70,10 @@ public enum CurrencyReason : byte
 
     /// <summary>Sink: gold donated to a guild and destroyed (ADR-085).</summary>
     GuildDonation = 20,
+
+    /// <summary>Faucet: gold of a found treasure (ADR-088).</summary>
+    Treasure = 23,
+
+    /// <summary>Faucet: weekly challenge tower milestone reward (ADR-095).</summary>
+    Tower = 25,
 }

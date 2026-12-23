@@ -35,6 +35,7 @@ using Carbon.Application.World.Replication;
 using Carbon.Application.World.Replication.Messages;
 using Carbon.Application.World.Smelting;
 using Carbon.Application.World.Storage;
+using Carbon.Application.World.Treasure;
 using Carbon.Application.World.Stamina;
 using Carbon.Application.World.StatusEffects;
 using Carbon.Application.World.Water;
@@ -228,6 +229,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         this.TickRate = dependencies.TickRate > 0 ? dependencies.TickRate : (ushort)30;
         _entropy = dependencies.Entropy ?? GameplayEntropy.CreateEphemeral(this.TickRate);
 
+        _towerStore = dependencies.TowerStore;
         _chunkDeltaStore = dependencies.ChunkDeltaStore;
         _outboundSink = dependencies.OutboundSink;
         _time = dependencies.Time ?? TimeProvider.System;
@@ -248,6 +250,10 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         {
             // Never mutate shared dependencies.Creatures.Spawning — clone with an unbounded safe zone for TownHub.
             creatureContent = creatureContent with { Spawning = creatureContent.Spawning.WithSafeZoneRadius(1_000_000f) };
+        }
+        else if (this.IsTowerWorld)
+        {
+            creatureContent = creatureContent with { Spawning = creatureContent.Spawning.ForArena() };
         }
         else if (this.WorldKind == WorldKind.Dungeon)
         {
@@ -386,9 +392,10 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         CharacterWriteLedger characterWrites = dependencies.CharacterWrites ?? new CharacterWriteLedger();
         _persistence = new CharacterPersistenceService(_simulation, _needs, _statusEffects, _time, characterWrites);
         _commandExecutor = new WorldCommandExecutor(this);
+        _treasureLedger = new TreasureHuntLedger(_gate, dependencies.TreasureStore);
         _playerTrade = new PlayerTradeService(_players, _simulation, this.TileSize, this.TickRate, () => _currentTick, () => _itemRules, _outbound, this.OnPlayerTradedLocked, _logger,
             state => _persistence.IsHeld(state.SourceCharacter.Id));
-        _duels = new Duels.DuelService(_players, _simulation, _statusEffects, this.TileSize, this.TickRate, this.WorldKind != WorldKind.TownHub, () => _currentTick,
+        _duels = new Duels.DuelService(_players, _simulation, _statusEffects, this.TileSize, this.TickRate, this.WorldKind != WorldKind.TownHub && !this.IsTowerWorld, () => _currentTick,
             connectionId => _playerTrade.TryGetSession(connectionId, out _) || _guildVault!.IsBusy(connectionId), () => this.Notices as Carbon.Abstractions.Chat.IChatBlockList, this.OnDuelStartedLocked, _outbound);
         _trade = new TradeService(_entropy.TraderStockKey, _players, _simulation, _actorsByNetworkId, () => _economy, _outbound, _time, () => _currentTick, s => this.MarkCharacterDirtyLocked(s), dependencies.TraderStock, this.IsBagLocked);
         _furnaces = new FurnaceService(
@@ -435,6 +442,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             this.IsBagLocked,
             () => _currentTick);
         _crypts = new CavernCryptCoordinator(
+            this.RollCryptTreasureMapLocked,
             _simulation,
             _actorsByNetworkId,
             _chests,
@@ -941,6 +949,8 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
                 _ = this.RemovePlayerLocked(connectionId);
             }
 
+            _ = _towerReturning.Remove(connectionId);
+
             // Anti-duplication guard: evict any duplicate active session for the same character ID.
             ulong duplicateConnectionId = 0UL;
             foreach (KeyValuePair<ulong, PlayerState> kvp in _players)
@@ -1053,6 +1063,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
 
         _outboundSink.SendWorldEnvironment(connectionId, in initialEnvironment);
         _codex.StartHydration(enteredPlayer);
+        this.StartTreasureLoad(connectionId, enteredPlayer);
         if (outcome.Status == OpStatus.Ok && this.LifecycleObserver is { } observer)
         {
             WorldLifecycleEvent ev = new(
@@ -1475,6 +1486,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         _persistence.SnapshotOnLeave(state);
         // After the snapshot: it must hold the values from before the war (ADR-097).
         _war?.RemoveLocked(state);
+        this.LeaveTreasureLocked(state.SourceCharacter.Id);
         _worldBounties.OnPlayerRemovedLocked(state.SourceCharacter.Id);
         _codex.OnPlayerRemovedLocked(state);
         _furnaces.RemoveViewerLocked(connectionId);
@@ -1522,6 +1534,13 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
                 return false;
             }
 
+            // ADR-095: moving out of the tower ends the run; only a disconnect keeps it for a while.
+            if (this.IsTowerWorld)
+            {
+                _ = _towerReturning.Remove(connectionId);
+                this.AbandonTowerRunLocked(charId);
+            }
+
             _ = _persistence.TryGetPending(_players.Values, charId, out snapshot);
             _persistence.DiscardPending(charId);
             return snapshot is not null;
@@ -1547,6 +1566,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
     internal async Task FlushTransferredPlayerAsync(CharacterRecord transferredRecord, CancellationToken ct = default)
     {
         ArgumentNullException.ThrowIfNull(transferredRecord);
+        await this.FlushTreasureAsync(ct).ConfigureAwait(false);
         await _flusher.SaveSingleCharacterAsync(transferredRecord, ct).ConfigureAwait(false);
         await _worldBounties.FlushCharacterDirtyAsync(transferredRecord.Id, ct).ConfigureAwait(false);
         await _codex.FlushCharacterDirtyAsync(transferredRecord.Id, ct).ConfigureAwait(false);

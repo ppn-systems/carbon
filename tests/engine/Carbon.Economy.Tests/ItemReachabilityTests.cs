@@ -122,6 +122,15 @@ public sealed class ItemReachabilityTests
             }
         }
 
+        using (JsonDocument treasure = JsonDocument.Parse(ShippedConfig.Read("treasure.json")))
+        {
+            foreach (JsonElement map in treasure.RootElement.GetProperty("maps").EnumerateArray())
+            {
+                // Elites, bosses, crypt chests and fishing hand out the maps (ADR-088 D6).
+                Add(map.GetProperty("item").GetString()!, "treasure");
+            }
+        }
+
         using (JsonDocument recipes = JsonDocument.Parse(ShippedConfig.Read("recipes.json")))
         {
             foreach (JsonElement recipe in recipes.RootElement.GetProperty("recipes").EnumerateArray())

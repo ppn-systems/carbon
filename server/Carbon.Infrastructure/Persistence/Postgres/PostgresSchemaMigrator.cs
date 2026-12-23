@@ -371,6 +371,39 @@ public sealed class PostgresSchemaMigrator : ISchemaMigrator
             """,
             ct).ConfigureAwait(false);
 
+        // ADR-088: One running treasure hunt per character.
+        await ApplyDdlMigrationAsync(
+            conn,
+            tx,
+            "0036_treasure_hunt",
+            """
+            CREATE TABLE IF NOT EXISTS treasure_hunts (
+                character_id UUID    NOT NULL PRIMARY KEY,
+                tier         INTEGER NOT NULL,
+                world_id     TEXT    NOT NULL,
+                tile_x       INTEGER NOT NULL,
+                tile_y       INTEGER NOT NULL,
+                centre_x     INTEGER NOT NULL,
+                centre_y     INTEGER NOT NULL
+            );
+            """,
+            ct).ConfigureAwait(false);
+
+        // ADR-095: highest cleared tower floor and the milestones paid this week.
+        await ApplyDdlMigrationAsync(
+            conn,
+            tx,
+            "0037_tower_progress",
+            """
+            CREATE TABLE IF NOT EXISTS tower_progress (
+                character_id  UUID   NOT NULL PRIMARY KEY,
+                highest_floor INTEGER NOT NULL,
+                week          INTEGER NOT NULL,
+                claimed_mask  INTEGER NOT NULL
+            );
+            """,
+            ct).ConfigureAwait(false);
+
         // ADR-097: guild renown and the fought wars, for the daily limits.
         await ApplyDdlMigrationAsync(
             conn,

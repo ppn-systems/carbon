@@ -2,6 +2,7 @@
 
 using System;
 using System.Numerics;
+using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Items.Catalog;
 
@@ -39,7 +40,7 @@ public static class FurnaceLayout
     public static RectangleF HeaderIconRect(float ox, float oy) => new(ox + 21f, oy + 3f, 26f, 26f);
 
     /// <summary>Gets the close button.</summary>
-    public static RectangleF CloseRect(float ox, float oy) => new(ox + PanelW - 34f, oy + 10f, 24f, 24f);
+    public static RectangleF CloseRect(float ox, float oy) => UiWindowFrame.CloseRect(new RectangleF(ox, oy, PanelW, PanelH));
 
     /// <summary>Gets the furnace card.</summary>
     public static RectangleF FurnaceCard(float ox, float oy) => new(ox + 16f, oy + 44f, PanelW - 32f, 192f);

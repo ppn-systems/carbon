@@ -24,6 +24,14 @@ public static class UiWindowFrame
     public static RectangleF CloseRect(in RectangleF window, float scale = 1f) =>
         new(window.Right - MathF.Round((CloseSize + 8f) * scale), window.Y + MathF.Round(6f * scale), MathF.Round(CloseSize * scale), MathF.Round(CloseSize * scale));
 
+    /// <summary>Dims the world behind a window, faded by <paramref name="fade"/> in the range 0 to 1.</summary>
+    public static void DrawScrim(GeometryBatch batch, int viewportWidth, int viewportHeight, float fade = 1f)
+    {
+        ArgumentNullException.ThrowIfNull(batch);
+        ColorRgba scrim = UiPalette.Scrim with { A = (byte)MathF.Round(UiPalette.Scrim.A * Math.Clamp(fade, 0f, 1f)) };
+        batch.FillRectangle(new RectangleF(0f, 0f, viewportWidth, viewportHeight), scrim);
+    }
+
     /// <summary>Draws the panel, the header divider and the close button's highlight in the skin pass.</summary>
     public static void Draw(SpriteBatch spriteBatch, NineSliceUiSkin skin, in RectangleF window, UiButtonState close, float scale = 1f)
     {
@@ -45,6 +53,30 @@ public static class UiWindowFrame
     {
         RectangleF button = CloseRect(in window, scale);
         UiGlyphs.DrawClose(batch, in button, UiPalette.TextPrimary);
+    }
+
+    /// <summary>Draws a confirm dialog's panel in a skin pass, with the same edge and ember line as a window.</summary>
+    public static void DrawDialog(SpriteBatch spriteBatch, NineSliceUiSkin skin, in RectangleF box)
+    {
+        ArgumentNullException.ThrowIfNull(skin);
+        skin.DrawFill(spriteBatch, in box, UiPalette.GlassWindow);
+        skin.DrawOutline(spriteBatch, in box, UiPalette.Hairline);
+        skin.DrawFill(spriteBatch, new RectangleF(box.X, box.Y, box.Width, EmberHeight), UiPalette.Ember);
+    }
+
+    /// <summary>Draws the close cross in a skin pass, for a window that has no geometry pass of its own.</summary>
+    public static void DrawCloseCross(SpriteBatch spriteBatch, NineSliceUiSkin skin, in RectangleF window, float scale = 1f)
+    {
+        ArgumentNullException.ThrowIfNull(skin);
+        RectangleF button = CloseRect(in window, scale);
+        float half = MathF.Round(button.Width * 0.2f);
+        float cx = button.X + (button.Width * 0.5f);
+        float cy = button.Y + (button.Height * 0.5f);
+        for (float step = -half; step <= half; step += 1f)
+        {
+            skin.DrawFill(spriteBatch, new RectangleF(cx + step - 1f, cy + step - 1f, 2f, 2f), UiPalette.TextPrimary);
+            skin.DrawFill(spriteBatch, new RectangleF(cx + step - 1f, cy - step - 1f, 2f, 2f), UiPalette.TextPrimary);
+        }
     }
 
     /// <summary>Draws the title at <paramref name="left"/> in the header, cut at <paramref name="maxWidth"/>.</summary>

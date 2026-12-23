@@ -57,14 +57,13 @@ internal sealed class CodexCompendiumPage
         NineSliceUiSkin skin,
         in CodexModalLayout layout,
         CodexModalState state,
-        Vector2? mouse)
+        Vector2? mouse,
+        bool pointerDown)
     {
         for (int f = 0; f < 4; f++)
         {
             RectangleF chip = layout.GetFilterChipRect(f);
-            bool active = (int)state.CompendiumFilter == f;
-            bool hover = mouse.HasValue && chip.Contains(mouse.Value);
-            skin.DrawButton(spriteBatch, in chip, active ? UiPalette.ConfirmFill : (hover ? UiPalette.SlotHoverFill : UiPalette.SlotFill), active ? UiPalette.ConfirmBorder : UiPalette.BorderSubtle);
+            CodexModalWidget.DrawToggle(spriteBatch, skin, in chip, (int)state.CompendiumFilter == f, mouse, pointerDown);
         }
 
         int cStart = state.CompendiumScrollRow * CodexModalLayout.CompendiumColumns;
@@ -76,7 +75,7 @@ internal sealed class CodexCompendiumPage
             RectangleF cell = layout.GetCompendiumCellRect(i);
             bool selected = item.Id == selectedItem?.Id;
             bool hover = mouse.HasValue && cell.Contains(mouse.Value);
-            skin.DrawInset(spriteBatch, in cell, selected ? UiPalette.ConfirmFill : (hover ? UiPalette.SlotHoverFill : UiPalette.SlotFill), selected ? UiPalette.ConfirmBorder : UiPalette.BorderSubtle);
+            UiSurface.DrawSlot(spriteBatch, skin, in cell, empty: false, hover, selected ? UiPalette.Ember : default);
         }
     }
 
@@ -100,8 +99,8 @@ internal sealed class CodexCompendiumPage
         {
             RectangleF track = layout.GetCompendiumScrollbarTrack();
             RectangleF thumb = CodexModalLayout.ComputeScrollbarThumb(in track, state.CompendiumScrollRow, CodexModalLayout.CompendiumVisibleRows, totalRows);
-            batch.FillRectangle(in track, new ColorRgba(12, 16, 24, 210));
-            batch.FillRectangle(in thumb, new ColorRgba(148, 163, 184, 220));
+            batch.FillRectangle(in track, UiPalette.GaugeTrack);
+            batch.FillRectangle(in thumb, UiPalette.TextMuted);
         }
 
         int cStart = state.CompendiumScrollRow * CodexModalLayout.CompendiumColumns;
@@ -127,20 +126,16 @@ internal sealed class CodexCompendiumPage
         if (selDisc && art.TryGetItem(selItem.Id, out CompiledItemVectorArt? selIcon) && selIcon is not null)
         {
             RectangleF iconBox = new(layout.RightPane.X + MathF.Round(16f * s), layout.RightPane.Y + MathF.Round(16f * s), MathF.Round(72f * s), MathF.Round(72f * s));
-            batch.FillRectangle(in iconBox, new ColorRgba(10, 14, 22, 220));
-            batch.DrawRectangle(in iconBox, UiPalette.BorderSubtle, 1f);
+            batch.FillRectangle(in iconBox, UiPalette.GlassCell);
             VectorRigRenderer.DrawItemIcon(batch, selIcon, new Vector2(iconBox.X + (iconBox.Width * 0.5f), iconBox.Y + (iconBox.Height * 0.5f)), MathF.Round(52f * s));
         }
 
         if (selDisc && TryFindPrimaryRecipe(world.Items.Rules, selItem.Id, out CraftingRecipe? recipe) && recipe is not null)
         {
-            float recY = layout.RightPane.Bottom - MathF.Round(84f * s);
-            float ingX = layout.RightPane.X + MathF.Round(16f * s);
             for (int r = 0; r < recipe.Ingredients.Count && r < 5; r++)
             {
-                RectangleF rBox = new(ingX + (r * MathF.Round(96f * s)), recY + MathF.Round(26f * s), MathF.Round(36f * s), MathF.Round(36f * s));
-                batch.FillRectangle(in rBox, UiPalette.SlotFill);
-                batch.DrawRectangle(in rBox, UiPalette.BorderSubtle, 1f);
+                RectangleF rBox = layout.GetIngredientRect(r);
+                batch.FillRectangle(in rBox, UiPalette.GlassCell);
                 if (art.TryGetItem(recipe.Ingredients[r].ItemId, out CompiledItemVectorArt? ingArt) && ingArt is not null)
                 {
                     VectorRigRenderer.DrawItemIcon(batch, ingArt, new Vector2(rBox.X + (rBox.Width * 0.5f), rBox.Y + (rBox.Height * 0.5f)), MathF.Round(24f * s));
@@ -151,15 +146,20 @@ internal sealed class CodexCompendiumPage
 
     public void DrawText(
         SpriteBatch spriteBatch,
+        NineSliceUiSkin skin,
         BitmapFont font,
         in CodexModalLayout layout,
         CodexModalState state,
         IWorldReadModel world,
         CodexView codex,
-        bool isCreative)
+        bool isCreative,
+        Vector2? mouse,
+        bool pointerDown,
+        int viewportWidth,
+        int viewportHeight)
     {
         float s = layout.Scale;
-        ColorRgba outline = new(8, 10, 16, 255);
+        ColorRgba outline = UiPalette.TextOutline;
 
         for (int f = 0; f < 4; f++)
         {
@@ -171,7 +171,7 @@ internal sealed class CodexCompendiumPage
                 _ => "codex.item_filter.materials",
             };
             RectangleF chip = layout.GetFilterChipRect(f);
-            NineSliceUiSkin.DrawCenteredTruncatedText(spriteBatch, font, GameText.Get(fKey), in chip, chip.Width - 6f, (int)state.CompendiumFilter == f ? UiPalette.TextWarm : UiPalette.TextMuted, outline, 0.80f);
+            UiButton.DrawLabel(spriteBatch, font, GameText.Get(fKey), in chip, UiButton.Resolve(in chip, mouse, pointerDown), UiMetrics.CaptionScale);
         }
 
         int discoveredInFilter = 0;
@@ -197,7 +197,7 @@ internal sealed class CodexCompendiumPage
             UiPalette.TextWarm,
             outline,
             1,
-            0.88f);
+            UiMetrics.BodyScale);
 
         int cStart = state.CompendiumScrollRow * CodexModalLayout.CompendiumColumns;
         int cMax = CodexModalLayout.CompendiumColumns * CodexModalLayout.CompendiumVisibleRows;
@@ -207,7 +207,7 @@ internal sealed class CodexCompendiumPage
             if (!isCreative && !codex.IsItemDiscovered((ushort)item.Id))
             {
                 RectangleF cell = layout.GetCompendiumCellRect(i);
-                NineSliceUiSkin.DrawCenteredTruncatedText(spriteBatch, font, "?", in cell, cell.Width, UiPalette.TextMuted, outline, 0.95f);
+                NineSliceUiSkin.DrawCenteredTruncatedText(spriteBatch, font, "?", in cell, cell.Width, UiPalette.TextMuted, outline, UiMetrics.BodyScale);
             }
         }
 
@@ -222,7 +222,7 @@ internal sealed class CodexCompendiumPage
         float iy = layout.RightPane.Y + MathF.Round(20f * s);
         if (!disc)
         {
-            spriteBatch.DrawOutlinedString(font, GameText.Get("codex.unknown_entry"), new Vector2(ix, iy), UiPalette.TextWarm, outline, 1, 1.0f);
+            spriteBatch.DrawOutlinedString(font, GameText.Get("codex.unknown_entry"), new Vector2(ix, iy), UiPalette.TextWarm, outline, 1, UiMetrics.TitleScale);
             return;
         }
 
@@ -234,44 +234,54 @@ internal sealed class CodexCompendiumPage
 
         if (_detailLines.Count > 0)
         {
-            spriteBatch.DrawOutlinedString(font, _detailLines[0].Text, new Vector2(ix, iy), _detailLines[0].Color, outline, 1, 1.05f);
+            NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, font, _detailLines[0].Text, new Vector2(ix, iy), layout.RightPane.Right - ix - UiMetrics.Space2, _detailLines[0].Color, outline, UiMetrics.TitleScale);
         }
 
         if (_detailLines.Count > 1)
         {
-            spriteBatch.DrawOutlinedString(font, _detailLines[1].Text, new Vector2(ix, iy + MathF.Round(26f * s)), _detailLines[1].Color, outline, 1, 0.86f);
+            spriteBatch.DrawOutlinedString(font, _detailLines[1].Text, new Vector2(ix, iy + MathF.Round(26f * s)), _detailLines[1].Color, outline, 1, UiMetrics.BodyScale);
         }
 
         float bodyX = layout.RightPane.X + MathF.Round(16f * s);
         float bodyY = layout.RightPane.Y + MathF.Round(102f * s);
-        float maxBodyY = layout.RightPane.Bottom - MathF.Round(96f * s);
+        float maxBodyY = layout.RecipeTop - UiMetrics.Space2;
         TextLayoutOptions wrapOpts = new(maxWidth: layout.RightPane.Width - MathF.Round(32f * s), wordWrap: true, lineSpacing: MathF.Round(3f * s));
         for (int l = 2; l < _detailLines.Count && bodyY < maxBodyY; l++)
         {
             ItemTooltipLine line = _detailLines[l];
-            spriteBatch.DrawOutlinedString(font, line.Text, new Vector2(bodyX, bodyY), in wrapOpts, line.Color, outline, 1, 0.88f);
-            float h = font.MeasureString(line.Text, in wrapOpts, 0.88f).Height;
+            spriteBatch.DrawOutlinedString(font, line.Text, new Vector2(bodyX, bodyY), in wrapOpts, line.Color, outline, 1, UiMetrics.BodyScale);
+            float h = font.MeasureString(line.Text, in wrapOpts, UiMetrics.BodyScale).Height;
             bodyY += h + MathF.Round(6f * s);
         }
 
         if (TryFindPrimaryRecipe(world.Items.Rules, selItem.Id, out CraftingRecipe? recipe) && recipe is not null)
         {
-            float recY = layout.RightPane.Bottom - MathF.Round(84f * s);
+            float recY = layout.RecipeTop;
             string stationName = GameText.Get(StationKey(recipe.Station));
-            spriteBatch.DrawOutlinedString(font, $"{GameText.Get("codex.recipe_header")}  ({stationName})", new Vector2(bodyX, recY), UiPalette.TextWarm, outline, 1, 0.90f);
+            spriteBatch.DrawOutlinedString(font, $"{GameText.Get("codex.recipe_header")}  ({stationName})", new Vector2(bodyX, recY), UiPalette.TextWarm, outline, 1, UiMetrics.BodyScale);
 
+            string? tip = null;
+            RectangleF tipAnchor = default;
             for (int r = 0; r < recipe.Ingredients.Count && r < 5; r++)
             {
                 RecipeIngredient ing = recipe.Ingredients[r];
-                float cellX = bodyX + (r * MathF.Round(96f * s));
-                float textX = cellX + MathF.Round(42f * s);
-                float textY = recY + MathF.Round(28f * s);
-                spriteBatch.DrawOutlinedString(font, $"x{ing.Quantity}", new Vector2(textX, textY), UiPalette.TextWarm, outline, 1, 0.84f);
+                RectangleF icon = layout.GetIngredientRect(r);
+                RectangleF nameBox = layout.GetIngredientNameRect(r);
+                spriteBatch.DrawOutlinedString(font, $"x{ing.Quantity}", new Vector2(icon.Right + MathF.Round(6f * s), icon.Y + MathF.Round(10f * s)), UiPalette.TextWarm, outline, 1, UiMetrics.CaptionScale);
                 string ingName = world.Items.Rules.ItemCatalog.TryGet(ing.ItemId, out ItemCatalogEntry? ingEntry) && ingEntry is not null
                     ? GameText.ItemName(ingEntry.Code, ingEntry.Name)
                     : world.Items.Rules.GetDisplayName(ing.ItemId);
-                RectangleF nameBox = new(textX, textY + MathF.Round(16f * s), MathF.Round(52f * s), MathF.Round(18f * s));
-                NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, font, ingName, new Vector2(nameBox.X, nameBox.Y), nameBox.Width, UiPalette.TextMuted, outline, 0.76f);
+                bool cut = TwoLineText.Draw(spriteBatch, font, ingName, in nameBox, UiPalette.TextMuted);
+                if (cut && mouse is { } point && (nameBox.Contains(point) || icon.Contains(point)))
+                {
+                    tip = ingName;
+                    tipAnchor = nameBox;
+                }
+            }
+
+            if (tip is not null)
+            {
+                TwoLineText.DrawTip(spriteBatch, skin, font, tip, in tipAnchor, viewportWidth, viewportHeight);
             }
         }
     }
@@ -321,13 +331,9 @@ internal sealed class CodexCompendiumPage
             TryFindPrimaryRecipe(world.Items.Rules, selItem.Id, out CraftingRecipe? recipe) &&
             recipe is not null)
         {
-            float s = layout.Scale;
-            float recY = layout.RightPane.Bottom - MathF.Round(84f * s);
-            float ingX = layout.RightPane.X + MathF.Round(16f * s);
             for (int r = 0; r < recipe.Ingredients.Count && r < 5; r++)
             {
-                RectangleF rBox = new(ingX + (r * MathF.Round(96f * s)), recY + MathF.Round(26f * s), MathF.Round(36f * s), MathF.Round(36f * s));
-                if (rBox.Contains(mousePos))
+                if (layout.GetIngredientRect(r).Contains(mousePos))
                 {
                     state.CompendiumFilter = CodexCompendiumFilter.All;
                     state.SelectedCompendiumItemId = (ushort)recipe.Ingredients[r].ItemId;

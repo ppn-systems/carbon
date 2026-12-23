@@ -5,45 +5,48 @@ using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Contracts.Social;
 using Carbon.Desktop.Abstractions.Chat;
+using Carbon.Desktop.Abstractions.Configuration;
+using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.Social;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.PlayerTrade;
+using Carbon.Desktop.Hud.Banners;
+using Carbon.Desktop.Hud.Bounties;
+using Carbon.Desktop.Hud.Build;
+using Carbon.Desktop.Hud.Character;
+using Carbon.Desktop.Hud.Chat;
+using Carbon.Desktop.Hud.Clock;
+using Carbon.Desktop.Hud.Crafting;
+using Carbon.Desktop.Hud.Duels;
+using Carbon.Desktop.Hud.Inventory;
+using Carbon.Desktop.Hud.Minimap;
+using Carbon.Desktop.Hud.Minimap.WorldMap;
+using Carbon.Desktop.Hud.PlayerTrade;
+using Carbon.Desktop.Hud.Repair;
+using Carbon.Desktop.Hud.Settings;
+using Carbon.Desktop.Hud.Social;
+using Carbon.Desktop.Hud.StatusEffects;
+using Carbon.Desktop.Hud.Targeting;
+using Carbon.Desktop.Hud.Treasure;
+using Carbon.Desktop.Hud.Water;
 using Carbon.Desktop.Rendering.Effects;
 using Carbon.Desktop.Rendering.Feedback;
 using Carbon.Desktop.Rendering.Water;
 using Carbon.Desktop.Rendering.World;
 using Carbon.Desktop.Ui.Fonts;
-using Carbon.Desktop.Hud.Character;
-using Carbon.Desktop.Hud.Chat;
-using Carbon.Desktop.Hud.Crafting;
-using Carbon.Desktop.Hud.Inventory;
-using Carbon.Desktop.Hud.Minimap;
-using Carbon.Desktop.Hud.Duels;
 using Carbon.Desktop.Hud.GuildWars;
-using Carbon.Desktop.Hud.PlayerTrade;
-using Carbon.Desktop.Hud.Repair;
-using Carbon.Desktop.Hud.Social;
-using Carbon.Desktop.Hud.StatusEffects;
+using Carbon.Desktop.Ui.Menu.Widgets;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Desktop.VectorArt;
 using Carbon.Graphics.Batching;
 using Carbon.Graphics.Batching.Camera;
 using Carbon.Graphics.Batching.Common;
+using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;
 using Carbon.Graphics.Fonts.Rendering;
 using Carbon.Graphics.OpenGL.Abstractions;
-using Carbon.Desktop.Abstractions.Configuration;
-using Carbon.Desktop.Hud.Water;
-using Carbon.Desktop.Abstractions.Hud;
-using Carbon.Desktop.Hud.Settings;
-using Carbon.Desktop.Hud.Banners;
-using Carbon.Desktop.Hud.Bounties;
-using Carbon.Desktop.Ui.Menu.Widgets;
-using Carbon.Desktop.Hud.Minimap.WorldMap;
-using Carbon.Desktop.Hud.Build;
-using Carbon.Desktop.Hud.Clock;
-using Carbon.Desktop.Hud.Targeting;
+using Carbon.Desktop.Hud.Tower;
 
 namespace Carbon.Desktop.Hud;
 
@@ -54,6 +57,7 @@ namespace Carbon.Desktop.Hud;
 public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
 {
     private readonly OxygenBarWidget _oxygenBar = new();
+    private readonly TowerRunWidget _towerRun = new();
     private readonly HudResourceSet _resources;
     private readonly WorldExplorationTracker _exploration = new();
     private readonly HudModalDispatcher _modalDispatch;
@@ -89,6 +93,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
     private readonly ChatPanelWidget _chat;
     private readonly SocialModalWidget _social;
     private readonly BountyTrackerWidget _bountyTracker = new();
+    private readonly TreasureTrackerWidget _treasureTracker = new();
 
     private float _animTime;
     private bool _disposed;
@@ -271,7 +276,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
         ISocialSession? social = null)
     {
         (Vector2 mouse, int width, int height) = this.ToCanvas(mouseWindowPos ?? Vector2.Zero, windowWidth, windowHeight);
-        bool mouseOverHud = mouseWindowPos is not null && _state.IsVisible && !_state.HasActiveModal;
+        bool mouseOverHud = mouseWindowPos is not null && _state.IsVisible && !_state.HasActiveModal && !this.IsBuildPaletteVisible;
         _chat.Update(session, frameDt, mouseOverHud ? mouse : null, width, height, world, social);
     }
 
@@ -381,7 +386,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
     /// <summary>Returns the protection scroll picked in the forge window for the selected item (<c>0</c> for none).</summary>
     public ushort ResolveForgeProtection(IWorldReadModel world) => _forgeModal.ResolveProtection(world);
 
-    private bool IsBuildPaletteVisible => _state.BuildPalette.IsOpen && !_state.HasActiveModal;
+    private bool IsBuildPaletteVisible => _state.IsBuildPaletteShown;
 
     /// <summary>Gets the window-pixel centre of inventory slot <paramref name="slotIndex"/> (screenshot previews).</summary>
     public Vector2 GetInventorySlotCenter(int slotIndex, int viewportWidth, int viewportHeight)
@@ -542,7 +547,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
         {
             // Hide the main HUD overlay whenever a modal is open (or still animating out) so the workspace fills the screen without clutter.
             this.DrawElements(HudComposition.MainHud, spriteBatch, screenProj, in frame);
-            if (_chat.HasOverlay)
+            if (_chat.HasOverlay && !this.IsBuildPaletteVisible)
             {
                 _chat.DrawMenuOverlay(spriteBatch, _resources.GeometryBatch, _resources.UiSkin, hudFont, in screenProj, viewportWidth, viewportHeight, hudFonts.Caption);
             }
@@ -586,6 +591,11 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
             this.DrawElements(HudComposition.DeathScreen, spriteBatch, screenProj, in deathFrame);
         }
 
+        if (this.Input.FocusedRect is { } focused)
+        {
+            this.DrawFocusRing(in focused, in screenProj);
+        }
+
         if (_state.HasActiveModal || _state.ModalTransition.IsVisible || (_state.DeathPreview ?? world.LocalDeath) is not null)
         {
             this.DrawElements(HudComposition.CoveredNotices, spriteBatch, screenProj, in frame);
@@ -618,6 +628,23 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
                 rainIntensity);
             _exploration.StepCutscene(frameDt);
         }
+    }
+
+    // Keyboard focus is an ember ring just outside the control, over whichever window holds it.
+    private void DrawFocusRing(in RectangleF rect, in Matrix4x4 screenProj)
+    {
+        const float Thickness = 2f;
+        GeometryBatch batch = _resources.GeometryBatch;
+        float x = rect.X - Thickness;
+        float y = rect.Y - Thickness;
+        float w = rect.Width + (Thickness * 2f);
+        float h = rect.Height + (Thickness * 2f);
+        batch.Begin(screenProj);
+        batch.FillRectangle(new RectangleF(x, y, w, Thickness), UiPalette.Ember);
+        batch.FillRectangle(new RectangleF(x, rect.Bottom, w, Thickness), UiPalette.Ember);
+        batch.FillRectangle(new RectangleF(x, rect.Y, Thickness, h - (Thickness * 2f)), UiPalette.Ember);
+        batch.FillRectangle(new RectangleF(rect.Right, rect.Y, Thickness, h - (Thickness * 2f)), UiPalette.Ember);
+        batch.End();
     }
 
     /// <summary>
@@ -710,7 +737,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
                 _hotbar.DrawSkin(spriteBatch, _resources.UiSkin, f.World, f.ViewportWidth, f.ViewportHeight, hideHotbarSlots: this.IsBuildPaletteVisible);
                 break;
             case HudElement.BuildPalette:
-                if (!_state.HasActiveModal)
+                if (this.IsBuildPaletteVisible)
                 {
                     _buildPalette.DrawSkin(spriteBatch, _resources.UiSkin, f.World, f.World, _state.BuildPalette, f.ViewportWidth, f.ViewportHeight, f.BackgroundMouse);
                 }
@@ -743,6 +770,10 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
             case HudElement.WorldEventBanner:
                 _worldEventBanner.DrawSkin(spriteBatch, _resources.UiSkin, f.Font, f.ViewportWidth);
                 break;
+            case HudElement.TowerRun:
+                TowerView run = f.World.Tower;
+                TowerRunWidget.DrawSkin(spriteBatch, _resources.UiSkin, in run, f.ViewportWidth, f.BackgroundMouse, this.State.PointerDown);
+                break;
             case HudElement.ConnectionBanner:
                 _connectionBanner.DrawSkin(spriteBatch, _resources.UiSkin, f.Font, f.ViewportWidth);
                 break;
@@ -750,10 +781,21 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
                 _modSyncBanner.DrawSkin(spriteBatch, _resources.UiSkin, f.Font, f.ViewportWidth);
                 break;
             case HudElement.Chat:
-                _chat.DrawSkin(spriteBatch, _resources.UiSkin, f.Fonts.Ui, f.ViewportWidth, f.ViewportHeight);
+                if (!this.IsBuildPaletteVisible)
+                {
+                    _chat.DrawSkin(spriteBatch, _resources.UiSkin, f.Fonts.Ui, f.ViewportWidth, f.ViewportHeight);
+                }
+
+                break;
+            case HudElement.TreasureTracker:
+                if (f.World.LocalTreasure is { IsShown: true } card)
+                {
+                    TreasureTrackerWidget.DrawSkin(spriteBatch, _resources.UiSkin, in card, f.ViewportWidth, this.GetTreasureTrackerTop(f.ViewportWidth), f.BackgroundMouse, _state.TreasureConfirmingGiveUp);
+                }
+
                 break;
             case HudElement.BountyTracker:
-                _bountyTracker.DrawSkin(spriteBatch, _resources.UiSkin, f.World, f.ViewportWidth, this.GetBountyTrackerTop(f.ViewportWidth));
+                _bountyTracker.DrawSkin(spriteBatch, _resources.UiSkin, f.World, f.ViewportWidth, this.GetBountyTrackerTop(f.World, f.ViewportWidth));
                 break;
             case HudElement.DeathVeil:
             case HudElement.UnderwaterVeil:
@@ -820,7 +862,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
                 hoveredSlot = _hotbar.DrawGeometry(_resources.GeometryBatch, f.World, f.World, _art, f.Feedback, f.ViewportWidth, f.ViewportHeight, f.BackgroundMouse, _animTime, hideHotbarSlots: this.IsBuildPaletteVisible, quality: this.Settings.EffectiveGraphicsQuality);
                 break;
             case HudElement.BuildPalette:
-                if (!_state.HasActiveModal)
+                if (this.IsBuildPaletteVisible)
                 {
                     _buildPalette.DrawGeometry(_resources.GeometryBatch, f.World, f.World, _art, _state.BuildPalette, f.ViewportWidth, f.ViewportHeight);
                 }
@@ -832,6 +874,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
             case HudElement.StatusEffects:
                 _statusStrip.DrawGeometry(_resources.GeometryBatch, f.World, _art, f.ViewportWidth);
                 break;
+            case HudElement.TreasureTracker:
             case HudElement.DeathVeil:
                 DeathScreenWidget.DrawVeil(_resources.GeometryBatch, f.ViewportWidth, f.ViewportHeight);
                 break;
@@ -845,17 +888,22 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
                 OxygenBarWidget.DrawGeometry(_resources.GeometryBatch, in breath, f.ViewportWidth, f.ViewportHeight, _animTime);
                 break;
             case HudElement.Chat:
-                _chat.DrawGeometry(_resources.GeometryBatch, _art, f.ViewportWidth, f.ViewportHeight);
+                if (!this.IsBuildPaletteVisible)
+                {
+                    _chat.DrawGeometry(_resources.GeometryBatch, _art, f.ViewportWidth, f.ViewportHeight);
+                }
+
                 break;
             case HudElement.Toasts:
             case HudElement.ConnectionBanner:
+            case HudElement.TowerRun:
                 break;
             case HudElement.ModAssetSyncBanner:
                 _modSyncBanner.DrawGeometry(_resources.GeometryBatch, f.Font, f.ViewportWidth);
                 break;
             case HudElement.LevelUpBanner:
             case HudElement.BountyTracker:
-                _bountyTracker.DrawGeometry(_resources.GeometryBatch, f.World, f.ViewportWidth, this.GetBountyTrackerTop(f.ViewportWidth));
+                _bountyTracker.DrawGeometry(_resources.GeometryBatch, f.World, f.ViewportWidth, this.GetBountyTrackerTop(f.World, f.ViewportWidth));
                 break;
             case HudElement.WorldEventBanner:
             case HudElement.DeathScreen:
@@ -925,7 +973,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
                 _hotbar.DrawText(spriteBatch, f.Fonts, f.World, f.World, f.ViewportWidth, f.ViewportHeight, hoveredSlot, hideHotbarSlots: this.IsBuildPaletteVisible);
                 break;
             case HudElement.BuildPalette:
-                if (!_state.HasActiveModal)
+                if (this.IsBuildPaletteVisible)
                 {
                     _buildPalette.DrawText(spriteBatch, f.Fonts.Ui, f.World, f.World, _state.BuildPalette, f.ViewportWidth, f.ViewportHeight);
                 }
@@ -955,6 +1003,10 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
                 WaterView breath = f.World.LocalWater;
                 _oxygenBar.DrawText(spriteBatch, f.Fonts.Ui, in breath, f.ViewportWidth, f.ViewportHeight);
                 break;
+            case HudElement.TowerRun:
+                TowerView tower = f.World.Tower;
+                _towerRun.DrawText(spriteBatch, f.Fonts.Ui, in tower, f.ViewportWidth);
+                break;
             case HudElement.LevelUpBanner:
                 _levelUp.DrawText(spriteBatch, f.Font, f.ViewportWidth, 0, 0);
                 break;
@@ -968,10 +1020,21 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
                 _modSyncBanner.DrawText(spriteBatch, f.Font, f.ViewportWidth);
                 break;
             case HudElement.Chat:
-                _chat.DrawText(spriteBatch, f.Fonts.Ui, f.Fonts.NumericCaption, f.ViewportWidth, f.ViewportHeight, f.World.LocalPlayerDiamonds);
+                if (!this.IsBuildPaletteVisible)
+                {
+                    _chat.DrawText(spriteBatch, f.Fonts.Ui, f.Fonts.NumericCaption, f.ViewportWidth, f.ViewportHeight, f.World.LocalPlayerDiamonds);
+                }
+
+                break;
+            case HudElement.TreasureTracker:
+                if (f.World.LocalTreasure is { IsShown: true } hunt)
+                {
+                    _treasureTracker.DrawText(spriteBatch, f.Font, in hunt, f.ViewportWidth, this.GetTreasureTrackerTop(f.ViewportWidth), _state.TreasureConfirmingGiveUp);
+                }
+
                 break;
             case HudElement.BountyTracker:
-                _bountyTracker.DrawText(spriteBatch, f.Font, f.World, f.ViewportWidth, this.GetBountyTrackerTop(f.ViewportWidth));
+                _bountyTracker.DrawText(spriteBatch, f.Font, f.World, f.ViewportWidth, this.GetBountyTrackerTop(f.World, f.ViewportWidth));
                 break;
             case HudElement.DeathVeil:
             case HudElement.DeathScreen:
@@ -981,8 +1044,13 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
         }
     }
 
-    private float GetBountyTrackerTop(int viewportWidth) =>
+    /// <summary>Gets where the treasure tracker starts: at the foot of the right-hand column.</summary>
+    public float GetTreasureTrackerTop(int viewportWidth) =>
         HudLayout.GetStackBottom(viewportWidth, this.Settings.ShowMinimap, _statusStrip.Rows, _minimap.ColumnInset) + HudLayout.Gap;
+
+    // The bounty rows move down while a hunt's card shows above them.
+    private float GetBountyTrackerTop(IWorldReadModel world, int viewportWidth) =>
+        this.GetTreasureTrackerTop(viewportWidth) + (world.LocalTreasure.IsShown ? TreasureTrackerWidget.Height + HudLayout.Gap : 0f);
 
     /// <summary>Per-frame inputs shared by every element of a draw list.</summary>
     private readonly record struct HudFrame(

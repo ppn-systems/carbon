@@ -325,6 +325,9 @@ internal sealed class CharacterPersistenceService
     /// <summary>The character traded: it and its partner are dirty and go into the next batch together.</summary>
     public void MarkTraded(Guid characterId) => _ = _traded.Add(characterId);
 
+    /// <summary>Gets whether a trade of the character is not yet in a save batch.</summary>
+    public bool HasTraded(Guid characterId) => _traded.Contains(characterId);
+
     /// <summary>
     /// Gets whether holding the character now could save its trade partner without it: a trade not yet in a batch, or a
     /// failed save waiting to be retried.

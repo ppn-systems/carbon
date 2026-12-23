@@ -9,6 +9,7 @@ using System;
 using Carbon.Abstractions.Chat;
 using Carbon.Abstractions.World;
 using Carbon.Application.World.Persistence;
+using Carbon.Application.World.Treasure;
 using Carbon.AI.Components;
 using Carbon.AI.Threat;
 using Carbon.Application.World.Actors;
@@ -145,6 +146,7 @@ public sealed partial class AuthoritativeWorld
                 this.AdvanceFoodSpoilageLocked(SpoilageStepSeconds);
             }
             this.ProcessAttackUtilitiesLocked();
+            this.StepTreasureLocked();
             this.BindSpawnedMonstersLocked();
             this.QueueAttackPhasesLocked();
 
@@ -171,6 +173,7 @@ public sealed partial class AuthoritativeWorld
             this.StepLightningLocked();
             this.ProcessDespawnedEntitiesLocked();
             this.StepFishingLocked();
+            this.StepTowerLocked();
 
             if ((_currentTick % this.TickRate) == 0UL)
             {
@@ -299,6 +302,9 @@ public sealed partial class AuthoritativeWorld
         (_dispatchHomeRecalls, _pendingHomeRecalls) = (_pendingHomeRecalls, _dispatchHomeRecalls);
         _pendingHomeRecalls.Clear();
         _lifecycleEvents.SwapBuffers();
+        (_dispatchTowerReturns, _pendingTowerReturns) = (_pendingTowerReturns, _dispatchTowerReturns);
+        _pendingTowerReturns.Clear();
+        (_dispatchTowerSave, _pendingTowerSave) = (_pendingTowerSave, false);
     }
 
     /// <summary>
@@ -548,11 +554,48 @@ public sealed partial class AuthoritativeWorld
             (failures ??= []).Add(ex);
         }
 
+        await this.SaveTowerBestAsync(ct).ConfigureAwait(false);
+
         DateTimeOffset now = _time.GetUtcNow();
         WorldPersistenceFlusher.FlushBatch batch;
-        lock (_gate)
+        await _treasureLedger.EnterAsync(ct).ConfigureAwait(false);
+        try
         {
-            batch = _flusher.CollectLocked(_persistence, _players.Values, _currentTick, now);
+            TreasureHuntLedger.Batch hunts;
+            List<Guid> traded = [];
+            lock (_gate)
+            {
+                // Collected with the characters and saved first: a saved bag never runs ahead of its hunt (ADR-088).
+                hunts = _treasureLedger.CollectLocked();
+                foreach (PlayerState state in _players.Values)
+                {
+                    // Read before the characters are collected, which clears the mark.
+                    Guid id = state.SourceCharacter.Id;
+                    if (hunts.HasHuntOf(id) && _persistence.HasTraded(id))
+                    {
+                        traded.Add(id);
+                    }
+                }
+
+                batch = _flusher.CollectLocked(_persistence, _players.Values, _currentTick, now);
+            }
+
+            try
+            {
+                await _treasureLedger.SaveAsync(hunts, ct).ConfigureAwait(false);
+            }
+            catch (Exception ex) when (ex is not OutOfMemoryException)
+            {
+                (failures ??= []).Add(ex);
+                lock (_gate)
+                {
+                    WorldPersistenceFlusher.DeferUnsavedHunts(_persistence, batch, hunts, traded);
+                }
+            }
+        }
+        finally
+        {
+            _treasureLedger.Exit();
         }
 
         await _flusher.SaveAsync(batch, ct).ConfigureAwait(false);
@@ -612,6 +655,7 @@ public sealed partial class AuthoritativeWorld
         this.DispatchGuildWar();
         this.DispatchLevelChanges();
         this.DispatchHomeRecalls();
+        this.DispatchTowerOutputs();
         _lifecycleEvents.DrainAndDispatch(this.LifecycleObserver);
     }
 
@@ -766,6 +810,7 @@ public sealed partial class AuthoritativeWorld
         if (!_simulation.Entities.IsAlive(targetEntity) ||
             !_simulation.Entities.HasHealth(targetEntity) ||
             victim?.IsDead == true ||
+            (victim is not null && this.IsLeavingTowerLocked(victim)) ||
             victim?.IsGodMode == true ||
             victim?.IsCreative == true)
         {

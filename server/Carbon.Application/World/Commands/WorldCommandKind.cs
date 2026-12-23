@@ -154,6 +154,9 @@ internal enum WorldCommandKind : byte
     /// <summary>Donate gold to the guild.</summary>
     GuildVaultDonate = 76,
 
+    /// <summary>Dig for the treasure or give the hunt up; Arg0 is the <c>TreasureAction</c> (ADR-088).</summary>
+    TreasureDig = 77,
+
     /// <summary>A guild war request (ADR-097); runs on the war's own queue.</summary>
     GuildWarCommand = 85,
 }

@@ -69,6 +69,22 @@ public sealed class FishingWorldTests
     }
 
     [Fact]
+    public void Reel_WhenTheWaterHoldsAMap_DropsItAtTheFeet()
+    {
+        string treasure = File.ReadAllText(Path.Combine(s_configDir, "treasure.json"))
+            .Replace("\"fishingMapChance\": 0.0012", "\"fishingMapChance\": 1", StringComparison.Ordinal);
+        Fixture f = new(treasureJson: treasure);
+        uint mapId = s_economy.ItemRules.ItemCatalog.ResolveId("old_treasure_map");
+        f.Cast().Should().Be(OpStatus.Ok);
+        f.StepToBite();
+
+        f.World.TryFishingReel(Conn).Should().Be(OpStatus.Ok);
+        f.World.StepFixedTick();
+
+        f.World.GroundLootItemIds.Should().Contain(mapId);
+    }
+
+    [Fact]
     public void Reel_BeforeTheBite_EndsTheCastWithoutAFish()
     {
         Fixture f = new();
@@ -299,9 +315,11 @@ public sealed class FishingWorldTests
 
     private sealed class Fixture
     {
-        public Fixture(bool partner = false, bool fillBag = false, string? fishingJson = null, int anglers = 1, IWorldOutboundSink? sink = null)
+        public Fixture(bool partner = false, bool fillBag = false, string? fishingJson = null, int anglers = 1, IWorldOutboundSink? sink = null, string? treasureJson = null)
         {
-            GameEconomy economy = fishingJson is null ? s_economy : LoadEconomy(fishingJson);
+            GameEconomy economy = fishingJson is null && treasureJson is null
+                ? s_economy
+                : LoadEconomy(fishingJson ?? File.ReadAllText(Path.Combine(s_configDir, "fishing.json")), treasureJson);
             this.RodId = (ushort)economy.ItemRules.ItemCatalog.ResolveId("wood_rod");
             this.Sink = new AuthoritativeWorldMultiplayerTests.RecordingOutboundSink();
             this.World = new AuthoritativeWorld(new AuthoritativeWorldDependencies
@@ -477,7 +495,7 @@ public sealed class FishingWorldTests
             return entered.PlayerNetworkId;
         }
 
-        private static GameEconomy LoadEconomy(string fishingJson)
+        private static GameEconomy LoadEconomy(string fishingJson, string? treasureJson)
         {
             static string Read(string file) => File.ReadAllText(Path.Combine(s_configDir, file));
             return GameEconomy.Load(
@@ -487,7 +505,8 @@ public sealed class FishingWorldTests
                 Read("loot.json"),
                 Read("enhancement.json"),
                 Read("repair.json"),
-                fishingJson: fishingJson);
+                fishingJson: fishingJson,
+                treasureJson: treasureJson);
         }
     }
 }

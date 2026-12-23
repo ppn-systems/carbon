@@ -1,0 +1,191 @@
+{
+  "schemaVersion": 1,
+  "itemId": 385,
+  "id": "old_treasure_map",
+  "displayName": "Old Treasure Map",
+  "tier": 2,
+  "categoryLabel": "Map",
+  "accentColor": "#8B6B43",
+  "gripX": 0.0,
+  "gripY": 0.0,
+  "restAngleDeg": 0.0,
+  "worldScale": 0.72,
+  "palette": {},
+  "heldVisible": false,
+  "shapes": [
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          -9,
+          -7
+        ],
+        [
+          -3,
+          -9
+        ],
+        [
+          -3,
+          7
+        ],
+        [
+          -9,
+          9
+        ]
+      ],
+      "color": "#D9B98A",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          -3,
+          -9
+        ],
+        [
+          3,
+          -7
+        ],
+        [
+          3,
+          9
+        ],
+        [
+          -3,
+          7
+        ]
+      ],
+      "color": "#8B6B43",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          3,
+          -7
+        ],
+        [
+          9,
+          -9
+        ],
+        [
+          9,
+          7
+        ],
+        [
+          3,
+          9
+        ]
+      ],
+      "color": "#D9B98A",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          3.6,
+          -1.8
+        ],
+        [
+          4.6,
+          -2.8
+        ],
+        [
+          8.4,
+          1
+        ],
+        [
+          7.4,
+          2
+        ]
+      ],
+      "color": "#B4372F"
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          7.4,
+          -2.8
+        ],
+        [
+          8.4,
+          -1.8
+        ],
+        [
+          4.6,
+          2
+        ],
+        [
+          3.6,
+          1
+        ]
+      ],
+      "color": "#B4372F"
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          -7.4,
+          3.6
+        ],
+        [
+          -6,
+          2.8
+        ],
+        [
+          -5.4,
+          4
+        ],
+        [
+          -6.8,
+          4.8
+        ]
+      ],
+      "color": "#8B6B43"
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          -5.6,
+          0.2
+        ],
+        [
+          -4.2,
+          -0.6
+        ],
+        [
+          -3.6,
+          0.6
+        ],
+        [
+          -5,
+          1.4
+        ]
+      ],
+      "color": "#8B6B43"
+    }
+  ]
+}

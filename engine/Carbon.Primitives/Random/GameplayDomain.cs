@@ -65,6 +65,9 @@ public static class GameplayDomain
     /// <summary>Lucky Wheel prize wedge rolls when redeeming spin tickets (ADR-082).</summary>
     public const ulong LuckyWheel = 0x4C454548575F4B47UL; // "GK_WHEEL"
 
+    /// <summary>Challenge tower wave composition (ADR-095 D6).</summary>
+    public const ulong Tower = 0x5245574F545F4B47UL; // "GK_TOWER"
+
     /// <summary>Fishing bite wait and species rolls (ADR-083 D2).</summary>
     public const ulong Fishing = 0x4E485349465F4B47UL; // "GK_FISHN"
 
@@ -73,4 +76,7 @@ public static class GameplayDomain
 
     /// <summary>Wandering trader schedule key and visit rolls (ADR-089 D2).</summary>
     public const ulong WanderingTrader = 0x444E41575F4B47UL; // "GK_WAND"
+
+    /// <summary>Treasure site, circle offset, guards, reward and map drop rolls (ADR-088 D5).</summary>
+    public const ulong Treasure = 0x5341455254_4B47UL; // "GKTREAS"
 }

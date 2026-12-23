@@ -2237,6 +2237,11 @@ public sealed class AuthoritativeWorldMultiplayerTests
 
         public List<(ulong ConnectionId, FishingPhase Phase, int TileX, int TileY, uint ItemId)> FishingStatuses { get; } = [];
 
+        public List<(ulong ConnectionId, TowerStatusSnapshot Status)> TowerStatuses { get; } = [];
+
+        public void SendTowerStatus(ulong connectionId, in TowerStatusSnapshot status) =>
+            this.TowerStatuses.Add((connectionId, status));
+
         public List<(ulong ConnectionId, float X, float Y, ulong StrikeTick)> LightningWarnings { get; } = [];
 
         public void SendLightningWarning(ulong connectionId, float x, float y, ulong strikeTick) =>
@@ -2244,6 +2249,11 @@ public sealed class AuthoritativeWorldMultiplayerTests
 
         public void SendFishingStatus(ulong connectionId, FishingPhase phase, int tileX, int tileY, uint itemId) =>
             this.FishingStatuses.Add((connectionId, phase, tileX, tileY, itemId));
+
+        public List<(ulong ConnectionId, TreasureEvent Event, byte Tier, int CentreX, int CentreY, ushort Radius)> TreasureStatuses { get; } = [];
+
+        public void SendTreasureStatus(ulong connectionId, TreasureEvent treasureEvent, byte tier, int centreX, int centreY, ushort radiusTiles) =>
+            this.TreasureStatuses.Add((connectionId, treasureEvent, tier, centreX, centreY, radiusTiles));
 
         public void SendInventorySlotChanged(ulong connectionId, ushort slotIndex, uint itemId, int quantity, float durability, byte upgradeLevel = 0, float freshnessSeconds = 0f, ulong enchantLines = 0UL, byte enchantCount = 0)
         {

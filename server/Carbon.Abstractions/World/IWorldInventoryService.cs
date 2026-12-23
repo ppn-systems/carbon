@@ -88,6 +88,13 @@ public interface IWorldInventoryService
     ValueTask<LuckyWheelSpinReceipt> SubmitLuckyWheelSpinAsync(ulong connectionId, ulong npcNetworkId, byte spinCount) =>
         ValueTask.FromResult(LuckyWheelSpinReceipt.Refused(OpStatus.Invalid, Carbon.Contracts.Items.LuckyWheelError.InvalidRequest));
 
+    /// <summary>
+    /// Queries, enters, leaves or claims from the challenge tower (ADR-095) next to <paramref name="npcNetworkId"/>.
+    /// Entering moves the player to the tower world; leaving moves them back on the next tick.
+    /// </summary>
+    ValueTask<Snapshots.TowerStatusSnapshot> SubmitTowerCommandAsync(ulong connectionId, Carbon.Contracts.Items.TowerAction action, ulong npcNetworkId, byte floor) =>
+        ValueTask.FromResult(Snapshots.TowerStatusSnapshot.Refused(OpStatus.Invalid, Carbon.Contracts.Items.TowerError.InvalidRequest));
+
     /// <summary>Gets trading with village traders (ADR-025).</summary>
     IWorldTradeService Trade { get; }
 
@@ -102,6 +109,9 @@ public interface IWorldInventoryService
 
     /// <summary>Gets daily bounty board contracts (ADR-077).</summary>
     IWorldBountyService Bounties { get; }
+
+    /// <summary>Digs for the treasure or gives the hunt up (ADR-088).</summary>
+    ValueTask<WorldMutationOutcome> SubmitTreasureActionAsync(ulong connectionId, Carbon.Contracts.Items.TreasureAction action);
 
     /// <summary>Queues a cast of the held rod at a water tile for the next tick (ADR-083).</summary>
     ValueTask<WorldMutationOutcome> SubmitFishingCastAsync(ulong connectionId, int tileX, int tileY);

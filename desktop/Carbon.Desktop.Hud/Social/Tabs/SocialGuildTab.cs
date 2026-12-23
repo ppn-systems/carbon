@@ -107,7 +107,7 @@ internal sealed class SocialGuildTab
         SocialModalLayout.SplitColumns(body, scale, out leftPane, out rightPane);
 
         float inputH = MathF.Round(28f * scale);
-        float filterW = MathF.Round(56f * scale);
+        float filterW = MathF.Round(72f * scale);
         filterOnline = new RectangleF(leftPane.Right - pad - filterW, leftPane.Y + pad, filterW, inputH);
         filterAll = new RectangleF(filterOnline.X - MathF.Round(6f * scale) - filterW, leftPane.Y + pad, filterW, inputH);
         searchBox = new RectangleF(leftPane.X + pad, leftPane.Y + pad, MathF.Max(40f, filterAll.X - MathF.Round(6f * scale) - (leftPane.X + pad)), inputH);
@@ -397,7 +397,7 @@ internal sealed class SocialGuildTab
         string selfName,
         in RectangleF content,
         float scale,
-        Vector2? mouse)
+        SocialPointer pointer)
     {
         SocialSnapshot snapshot = social.Snapshot;
         ComputeRects(
@@ -420,31 +420,31 @@ internal sealed class SocialGuildTab
             out RectangleF inviteBtn,
             out RectangleF footerBtn);
 
-        skin.DrawCard(spriteBatch, bannerRect, UiPalette.BorderOuter, bodyAlpha: 242);
-        SocialSkinPrimitives.DrawButton(spriteBatch, skin, guildChatBtn, true, mouse is { } mg && guildChatBtn.Contains(mg), selected: true);
-        skin.DrawCard(spriteBatch, leftPane, UiPalette.BorderSubtle, bodyAlpha: 235);
-        skin.DrawCard(spriteBatch, noticeCard, UiPalette.BorderSubtle, bodyAlpha: 235);
-        skin.DrawCard(spriteBatch, detailCard, UiPalette.BorderSubtle, bodyAlpha: 235);
-        skin.DrawCard(spriteBatch, inviteCard, UiPalette.BorderSubtle, bodyAlpha: 235);
+        UiSurface.DrawCard(spriteBatch, skin, bannerRect);
+        SocialSkinPrimitives.DrawButton(spriteBatch, skin, guildChatBtn, UiButtonKind.Secondary, pointer.State(guildChatBtn));
+        UiSurface.DrawCard(spriteBatch, skin, leftPane);
+        UiSurface.DrawCard(spriteBatch, skin, noticeCard);
+        UiSurface.DrawCard(spriteBatch, skin, detailCard);
+        UiSurface.DrawCard(spriteBatch, skin, inviteCard);
 
-        state.MemberSearchInput.DrawSkin(spriteBatch, skin, searchBox, mouse is { } ms && searchBox.Contains(ms));
-        SocialSkinPrimitives.DrawButton(spriteBatch, skin, filterAll, true, mouse is { } ma && filterAll.Contains(ma), selected: !state.GuildOnlineOnly);
-        SocialSkinPrimitives.DrawButton(spriteBatch, skin, filterOnline, true, mouse is { } mo && filterOnline.Contains(mo), selected: state.GuildOnlineOnly);
+        state.MemberSearchInput.DrawSkin(spriteBatch, skin, searchBox, pointer.Over(searchBox));
+        SocialSkinPrimitives.DrawButton(spriteBatch, skin, filterAll, UiButtonKind.Secondary, pointer.State(filterAll), selected: !state.GuildOnlineOnly);
+        SocialSkinPrimitives.DrawButton(spriteBatch, skin, filterOnline, UiButtonKind.Secondary, pointer.State(filterOnline), selected: state.GuildOnlineOnly);
 
         if (snapshot.MyRank >= GuildRank.Officer)
         {
-            SocialSkinPrimitives.DrawButton(spriteBatch, skin, noticeEditBtn, true, mouse is { } mn && noticeEditBtn.Contains(mn), selected: state.IsEditingNotice);
+            SocialSkinPrimitives.DrawButton(spriteBatch, skin, noticeEditBtn, state.IsEditingNotice ? UiButtonKind.Primary : UiButtonKind.Secondary, pointer.State(noticeEditBtn));
             if (state.IsEditingNotice)
             {
-                state.NoticeInput.DrawSkin(spriteBatch, skin, noticeInput, mouse is { } mni && noticeInput.Contains(mni));
+                state.NoticeInput.DrawSkin(spriteBatch, skin, noticeInput, pointer.Over(noticeInput));
             }
 
-            state.InviteMemberInput.DrawSkin(spriteBatch, skin, inviteInput, mouse is { } mii && inviteInput.Contains(mii));
+            state.InviteMemberInput.DrawSkin(spriteBatch, skin, inviteInput, pointer.Over(inviteInput));
             bool canSendInv = state.InviteMemberInput.Text.Trim().Length > 0;
-            SocialSkinPrimitives.DrawButton(spriteBatch, skin, inviteBtn, canSendInv, canSendInv && mouse is { } mib && inviteBtn.Contains(mib), selected: canSendInv);
+            SocialSkinPrimitives.DrawButton(spriteBatch, skin, inviteBtn, UiButtonKind.Primary, pointer.State(inviteBtn, canSendInv));
         }
 
-        SocialSkinPrimitives.DrawButton(spriteBatch, skin, footerBtn, true, mouse is { } mf && footerBtn.Contains(mf));
+        SocialSkinPrimitives.DrawButton(spriteBatch, skin, footerBtn, UiButtonKind.Danger, pointer.State(footerBtn));
 
         IReadOnlyList<GuildMemberEntry> items = this.CollectFiltered(snapshot, state);
         float rowH = MathF.Round(SocialModalLayout.RowHeight * scale);
@@ -458,7 +458,7 @@ internal sealed class SocialGuildTab
             GuildMemberEntry m = items[offset + r];
             RectangleF rowRect = new(listRect.X, listRect.Y + (r * rowH), rowW, rowH - 2f);
             bool selected = string.Equals(m.Name, state.SelectedMemberName, StringComparison.OrdinalIgnoreCase);
-            bool hovered = mouse is { } mp && rowRect.Contains(mp);
+            bool hovered = pointer.Over(rowRect);
             SocialSkinPrimitives.DrawRowSlot(spriteBatch, skin, rowRect, hovered, selected);
         }
 
@@ -472,22 +472,22 @@ internal sealed class SocialGuildTab
             ComputeMemberButtons(detailCard, scale, sel.Online, canPromote, canDemote, canTransfer, canKick, out RectangleF whisperRect, out RectangleF rankRect, out RectangleF transferRect, out RectangleF kickRect);
             if (sel.Online)
             {
-                SocialSkinPrimitives.DrawButton(spriteBatch, skin, whisperRect, true, mouse is { } mw && whisperRect.Contains(mw), selected: true);
+                SocialSkinPrimitives.DrawButton(spriteBatch, skin, whisperRect, UiButtonKind.Primary, pointer.State(whisperRect));
             }
 
             if (canPromote || canDemote)
             {
-                SocialSkinPrimitives.DrawButton(spriteBatch, skin, rankRect, true, mouse is { } mr && rankRect.Contains(mr));
+                SocialSkinPrimitives.DrawButton(spriteBatch, skin, rankRect, UiButtonKind.Secondary, pointer.State(rankRect));
             }
 
             if (canTransfer)
             {
-                SocialSkinPrimitives.DrawButton(spriteBatch, skin, transferRect, true, mouse is { } mt && transferRect.Contains(mt));
+                SocialSkinPrimitives.DrawButton(spriteBatch, skin, transferRect, UiButtonKind.Secondary, pointer.State(transferRect));
             }
 
             if (canKick)
             {
-                SocialSkinPrimitives.DrawButton(spriteBatch, skin, kickRect, true, mouse is { } mk && kickRect.Contains(mk));
+                SocialSkinPrimitives.DrawButton(spriteBatch, skin, kickRect, UiButtonKind.Danger, pointer.State(kickRect));
             }
         }
     }
@@ -498,8 +498,7 @@ internal sealed class SocialGuildTab
         SocialModalState state,
         GameFontSet fonts,
         in RectangleF content,
-        float scale,
-        Vector2? mouse)
+        float scale)
     {
         SocialSnapshot snapshot = social.Snapshot;
         ComputeRects(
@@ -520,7 +519,7 @@ internal sealed class SocialGuildTab
             out _,
             out RectangleF inviteInput,
             out _,
-            out RectangleF footerBtn);
+            out _);
 
         SocialGlyphs.DrawGuildCrest(batch, new Vector2(MathF.Floor(bannerRect.X + 24f), MathF.Floor(bannerRect.Y + (bannerRect.Height * 0.5f))));
         state.MemberSearchInput.DrawCaret(batch, fonts.Ui, searchBox);
@@ -545,15 +544,10 @@ internal sealed class SocialGuildTab
         {
             GuildMemberEntry m = items[offset + r];
             RectangleF rowRect = new(listRect.X, listRect.Y + (r * rowH), rowW, rowH - 2f);
-            if (string.Equals(m.Name, state.SelectedMemberName, StringComparison.OrdinalIgnoreCase))
-            {
-                batch.FillRectangle(new RectangleF(rowRect.X + 1f, rowRect.Y + 4f, 3f, rowRect.Height - 8f), UiPalette.BorderActive);
-            }
-
             Vector2 dot = new(MathF.Floor(rowRect.X + 14f), MathF.Floor(rowRect.Y + (rowRect.Height * 0.5f)));
             if (m.Online)
             {
-                batch.FillCircle(dot, 6f, new ColorRgba(96, 168, 128, 56), 12);
+                batch.FillCircle(dot, 6f, UiPalette.ConfirmBorder with { A = 56 }, 12);
             }
 
             batch.FillCircle(dot, 3.5f, m.Online ? UiPalette.ConfirmBorder : UiPalette.TextMuted, 12);
@@ -564,11 +558,9 @@ internal sealed class SocialGuildTab
         {
             RectangleF trackBounds = SocialModalLayout.ScrollbarTrackRect(listRect, scale);
             MenuListScrollbar.ComputeGeometry(trackBounds.X, trackBounds.Y, trackBounds.Height, items.Count, visible, offset, out RectangleF track, out RectangleF thumb);
-            batch.FillRectangle(track, UiPalette.BarTrack);
-            batch.FillRectangle(thumb, UiPalette.BorderOuter);
+            batch.FillRectangle(track, UiPalette.GaugeTrack);
+            batch.FillRectangle(thumb, UiPalette.TextMuted);
         }
-
-        batch.DrawRectangle(footerBtn, mouse is { } mf && footerBtn.Contains(mf) ? UiPalette.DangerBorder : new ColorRgba(160, 68, 74, 160), 1f);
     }
 
     public void DrawText(
@@ -579,7 +571,8 @@ internal sealed class SocialGuildTab
         string selfName,
         in RectangleF content,
         float scale,
-        DateTimeOffset nowUtc)
+        DateTimeOffset nowUtc,
+        SocialPointer pointer)
     {
         SocialSnapshot snapshot = social.Snapshot;
         ComputeRects(
@@ -611,7 +604,7 @@ internal sealed class SocialGuildTab
         string bannerTitle = _bannerTitle.Get((snapshot.GuildTag, snapshot.GuildName), static k => $"[{k.Tag}] {k.Name}");
         float bannerTextX = MathF.Floor(bannerRect.X + 44f);
         float bannerTextW = MathF.Max(100f, guildChatBtn.X - bannerTextX - 10f);
-        NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, ui, bannerTitle.AsSpan(), new Vector2(bannerTextX, MathF.Floor(bannerRect.Y + 8f)), bannerTextW, UiPalette.TextWarm, UiPalette.TextOutline, 1f);
+        SocialSkinPrimitives.DrawRowText(spriteBatch, ui, bannerTitle, new Vector2(bannerTextX, MathF.Floor(bannerRect.Y + 8f)), bannerTextW, UiPalette.TextPrimary, pointer, in bannerRect);
 
         int onlineCount = 0;
         for (int i = 0; i < snapshot.Members.Count; i++)
@@ -639,13 +632,13 @@ internal sealed class SocialGuildTab
                     new TextArg("founded", foundedPart),
                     new TextArg("rank", rankPart.Length > 0 ? rankPart : "-"));
             });
-        NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, cap, bannerMeta.AsSpan(), new Vector2(bannerTextX, MathF.Floor(bannerRect.Y + 30f)), bannerTextW, UiPalette.TextMuted, UiPalette.TextOutline, 1f);
-        SocialSkinPrimitives.DrawCenteredText(spriteBatch, cap, GameText.Get("social.guild.chat_btn"), in guildChatBtn, UiPalette.TextPrimary);
+        SocialSkinPrimitives.DrawRowText(spriteBatch, cap, bannerMeta, new Vector2(bannerTextX, MathF.Floor(bannerRect.Y + 30f)), bannerTextW, UiPalette.TextMuted, pointer, in bannerRect);
+        UiButton.DrawLabel(spriteBatch, cap, GameText.Get("social.guild.chat_btn"), in guildChatBtn, pointer.State(guildChatBtn), 1f);
 
         // Left: Member list
         state.MemberSearchInput.DrawText(spriteBatch, ui, searchBox, GameText.Get("social.search_placeholder"));
-        SocialSkinPrimitives.DrawCenteredText(spriteBatch, cap, GameText.Get("social.filter.all"), in filterAll, !state.GuildOnlineOnly ? UiPalette.TextWarm : UiPalette.TextMuted);
-        SocialSkinPrimitives.DrawCenteredText(spriteBatch, cap, GameText.Get("social.filter.online"), in filterOnline, state.GuildOnlineOnly ? UiPalette.TextWarm : UiPalette.TextMuted);
+        UiButton.DrawLabel(spriteBatch, cap, GameText.Get("social.filter.all"), in filterAll, pointer.State(filterAll), 1f);
+        UiButton.DrawLabel(spriteBatch, cap, GameText.Get("social.filter.online"), in filterOnline, pointer.State(filterOnline), 1f);
 
         string rosterHeader = _rosterHeader.Get(
             (snapshot.MyRank, onlineCount, snapshot.Members.Count, localeVer),
@@ -655,7 +648,7 @@ internal sealed class SocialGuildTab
         IReadOnlyList<GuildMemberEntry> members = this.CollectFiltered(snapshot, state);
         if (members.Count == 0)
         {
-            SocialSkinPrimitives.DrawCenteredText(spriteBatch, ui, GameText.Get("social.empty.search"), in listRect, UiPalette.TextMuted, UiMetrics.BodyScale);
+            SocialSkinPrimitives.DrawHint(spriteBatch, ui, GameText.Get("social.empty.search"), in listRect, UiPalette.TextMuted, UiMetrics.BodyScale);
         }
         else
         {
@@ -678,15 +671,7 @@ internal sealed class SocialGuildTab
                 float statusW = statusRawW + 10f;
                 float nameMaxW = MathF.Max(60f, rowRect.Right - nameX - statusW);
 
-                NineSliceUiSkin.DrawTruncatedOutlinedString(
-                    spriteBatch,
-                    ui,
-                    m.Name.AsSpan(),
-                    new Vector2(nameX, MathF.Floor(rowRect.Y + 4f)),
-                    nameMaxW,
-                    m.Online ? UiPalette.TextPrimary : UiPalette.TextMuted,
-                    UiPalette.TextOutline,
-                    UiMetrics.BodyScale);
+                SocialSkinPrimitives.DrawRowText(spriteBatch, ui, m.Name, new Vector2(nameX, MathF.Floor(rowRect.Y + 4f)), nameMaxW, m.Online ? UiPalette.TextPrimary : UiPalette.TextMuted, pointer, in rowRect, UiMetrics.BodyScale);
 
                 string sub = r < CachedRowCapacity
                     ? _rowSubs[r].Get((m.Rank, m.Power, m.ClassId, localeVer), static k => $"{SocialTimeFormatter.RankName(k.Rank)} · {SocialTimeFormatter.LevelAndClass(k.Power, k.ClassId)}")
@@ -697,7 +682,7 @@ internal sealed class SocialGuildTab
                     sub.AsSpan(),
                     new Vector2(nameX, MathF.Floor(rowRect.Y + 22f)),
                     nameMaxW,
-                    m.Rank == GuildRank.Leader ? UiPalette.TextWarm : UiPalette.TextMuted,
+                    m.Rank == GuildRank.Leader ? UiPalette.TextPrimary : UiPalette.TextMuted,
                     UiPalette.TextOutline,
                     1f);
 
@@ -708,11 +693,11 @@ internal sealed class SocialGuildTab
 
         // Right top: Guild Notice / MOTD
         float npad = MathF.Round(10f * scale);
-        NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, ui, GameText.Get("social.guild.notice_title").AsSpan(), new Vector2(MathF.Floor(noticeCard.X + npad), MathF.Floor(noticeCard.Y + 8f)), noticeCard.Width - 88f, UiPalette.TextWarm, UiPalette.TextOutline, UiMetrics.BodyScale);
+        NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, ui, GameText.Get("social.guild.notice_title").AsSpan(), new Vector2(MathF.Floor(noticeCard.X + npad), MathF.Floor(noticeCard.Y + 8f)), noticeCard.Width - 88f, UiPalette.TextPrimary, UiPalette.TextOutline, UiMetrics.BodyScale);
         if (snapshot.MyRank >= GuildRank.Officer)
         {
             string btnLabel = GameText.Get(state.IsEditingNotice ? "social.guild.notice_save" : "social.guild.notice_edit");
-            SocialSkinPrimitives.DrawCenteredText(spriteBatch, cap, btnLabel, in noticeEditBtn, UiPalette.TextPrimary);
+            UiButton.DrawLabel(spriteBatch, cap, btnLabel, in noticeEditBtn, pointer.State(noticeEditBtn), 1f);
         }
 
         if (state.IsEditingNotice && snapshot.MyRank >= GuildRank.Officer)
@@ -737,13 +722,13 @@ internal sealed class SocialGuildTab
         // Right middle: Selected member details
         if (!this.TryGetSelectedMember(snapshot, state, out GuildMemberEntry selected))
         {
-            SocialSkinPrimitives.DrawCenteredText(spriteBatch, cap, GameText.Get("social.guild.select_member_hint"), in detailCard, UiPalette.TextMuted);
+            SocialSkinPrimitives.DrawHint(spriteBatch, cap, GameText.Get("social.guild.select_member_hint"), in detailCard, UiPalette.TextMuted);
         }
         else
         {
             float dx = MathF.Floor(detailCard.X + npad);
             float dw = detailCard.Width - (npad * 2f);
-            NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, ui, selected.Name.AsSpan(), new Vector2(dx, MathF.Floor(detailCard.Y + 10f)), dw, UiPalette.TextWarm, UiPalette.TextOutline, 1f);
+            NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, ui, selected.Name.AsSpan(), new Vector2(dx, MathF.Floor(detailCard.Y + 10f)), dw, UiPalette.TextPrimary, UiPalette.TextOutline, 1f);
             string memberMeta = _selMeta.Get((selected.Rank, selected.Power, selected.ClassId, localeVer), static k => $"{SocialTimeFormatter.RankName(k.Rank)} · {SocialTimeFormatter.LevelAndClass(k.Power, k.ClassId)}");
             NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, cap, memberMeta.AsSpan(), new Vector2(dx, MathF.Floor(detailCard.Y + 34f)), dw, UiPalette.TextPrimary, UiPalette.TextOutline, 1f);
 
@@ -762,41 +747,41 @@ internal sealed class SocialGuildTab
                 ComputeMemberButtons(detailCard, scale, selected.Online, canPromote, canDemote, canTransfer, canKick, out RectangleF whisperRect, out RectangleF rankRect, out RectangleF transferRect, out RectangleF kickRect);
                 if (selected.Online)
                 {
-                    SocialSkinPrimitives.DrawCenteredText(spriteBatch, cap, GameText.Get("social.action.whisper"), in whisperRect, UiPalette.TextPrimary);
+                    UiButton.DrawLabel(spriteBatch, cap, GameText.Get("social.action.whisper"), in whisperRect, pointer.State(whisperRect), 1f);
                 }
 
                 if (canPromote || canDemote)
                 {
-                    SocialSkinPrimitives.DrawCenteredText(spriteBatch, cap, GameText.Get(canPromote ? "social.action.promote" : "social.action.demote"), in rankRect, UiPalette.TextPrimary);
+                    UiButton.DrawLabel(spriteBatch, cap, GameText.Get(canPromote ? "social.action.promote" : "social.action.demote"), in rankRect, pointer.State(rankRect), 1f);
                 }
 
                 if (canTransfer)
                 {
-                    SocialSkinPrimitives.DrawCenteredText(spriteBatch, cap, GameText.Get("social.action.make_leader"), in transferRect, UiPalette.TextPrimary);
+                    UiButton.DrawLabel(spriteBatch, cap, GameText.Get("social.action.make_leader"), in transferRect, pointer.State(transferRect), 1f);
                 }
 
                 if (canKick)
                 {
-                    SocialSkinPrimitives.DrawCenteredText(spriteBatch, cap, GameText.Get("social.action.kick"), in kickRect, UiPalette.DangerBorder);
+                    UiButton.DrawLabel(spriteBatch, cap, GameText.Get("social.action.kick"), in kickRect, pointer.State(kickRect), 1f);
                 }
             }
         }
 
         // Right invite card
-        NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, cap, GameText.Get("social.guild.invite_title").AsSpan(), new Vector2(MathF.Floor(inviteCard.X + npad), MathF.Floor(inviteCard.Y + 8f)), inviteCard.Width - (npad * 2f), UiPalette.TextWarm, UiPalette.TextOutline, 1f);
+        NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, cap, GameText.Get("social.guild.invite_title").AsSpan(), new Vector2(MathF.Floor(inviteCard.X + npad), MathF.Floor(inviteCard.Y + 8f)), inviteCard.Width - (npad * 2f), UiPalette.TextPrimary, UiPalette.TextOutline, 1f);
         if (snapshot.MyRank >= GuildRank.Officer)
         {
             state.InviteMemberInput.DrawText(spriteBatch, ui, inviteInput, GameText.Get("social.guild.invite_placeholder"));
-            SocialSkinPrimitives.DrawCenteredText(spriteBatch, cap, GameText.Get("social.guild.invite_btn"), in inviteBtn, UiPalette.TextPrimary);
+            UiButton.DrawLabel(spriteBatch, cap, GameText.Get("social.guild.invite_btn"), in inviteBtn, pointer.State(inviteBtn, state.InviteMemberInput.Text.Trim().Length > 0), 1f);
         }
         else
         {
-            NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, cap, GameText.Get("social.guild.officer_only").AsSpan(), new Vector2(MathF.Floor(inviteCard.X + npad), MathF.Floor(inviteCard.Y + 34f)), inviteCard.Width - (npad * 2f), UiPalette.TextMuted, UiPalette.TextOutline, 1f);
+            SocialSkinPrimitives.DrawHint(spriteBatch, cap, GameText.Get("social.guild.officer_only"), new RectangleF(inviteCard.X, inviteCard.Y + 24f, inviteCard.Width, inviteCard.Height - 24f), UiPalette.TextMuted);
         }
 
         bool isLeaderDisband = snapshot.MyRank == GuildRank.Leader && snapshot.Members.Count > 1;
         string footerLabel = GameText.Get(isLeaderDisband ? "social.guild.disband" : "social.guild.leave");
-        SocialSkinPrimitives.DrawCenteredText(spriteBatch, ui, footerLabel, in footerBtn, UiPalette.TextPrimary, UiMetrics.BodyScale);
+        UiButton.DrawLabel(spriteBatch, ui, footerLabel, in footerBtn, pointer.State(footerBtn));
     }
 
     private bool TryGetSelectedMember(SocialSnapshot snapshot, SocialModalState state, out GuildMemberEntry member)

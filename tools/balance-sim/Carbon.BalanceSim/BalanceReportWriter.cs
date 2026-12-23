@@ -113,6 +113,18 @@ internal static class BalanceReportWriter
         }
 
         Line(md, $"");
+        Line(md, $"## Challenge tower: a week of rewards vs {TowerRewardModel.HuntingHours:0} h of hunting (ADR-095)");
+        Line(md, $"");
+        Line(md, $"Rewards add up to the milestone, each paid once a week. Items count at vendor sell value; hunting counts kill gold only. Boss floor time is the run's hero of that stage against the boss and its escort.");
+        Line(md, $"");
+        Line(md, $"| Floor | Level | Gold | Item value | Weekly total | Hunting value | Share | Boss floor (s) | Limit (s) |");
+        Line(md, $"| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |");
+        foreach (TowerRow t in data.Tower)
+        {
+            Line(md, $"| {t.Floor} | {t.Level} | {t.Gold:N0} | {t.ItemValue:N0} | {t.Total:N0} | {t.HuntingValue:N0} | {t.Share:P0} | {t.BossFloorSeconds:0} | {t.LimitSeconds} |");
+        }
+
+        Line(md, $"");
         Line(md, $"## Gear tiers: sequential completion (no player level lock, ADR-080)");
         Line(md, $"");
         Line(md, $"| Tier | Ref stages | First piece stage | Kit complete stage | Hours at completion | Skipped slots | Weapon +{p.ForgeTarget} stage | Weapon fully enchanted stage |");

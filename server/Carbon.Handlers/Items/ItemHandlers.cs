@@ -17,6 +17,7 @@ using Nalix.Codec.Pooling;
 using Nalix.Framework.Memory.Pools;
 using Carbon.Abstractions.Session;
 using Carbon.Abstractions.World.Commerce;
+using Carbon.Abstractions.World.Snapshots;
 
 namespace Carbon.Handlers.Items;
 
@@ -93,6 +94,15 @@ public sealed partial class ItemHandlers
     public ValueTask HandleSelectHotbarSlotAsync(IPacketContext<SelectHotbarSlot> context) =>
         PacketReplies.ExecuteMutationAsync(context, _transports, ItemOpCode.SelectHotbarSlot, (connId, req) =>
             _world.SubmitSelectHotbarSlotAsync(connId, req.SlotIndex));
+
+    /// <summary>Opcode <c>0x4070</c>. Digs for the treasure or gives the hunt up (ADR-088).</summary>
+    [PacketOpcode(ItemOpCode.TreasureDig)]
+    [PacketPermission(PermissionLevel.USER)]
+    [PacketRateLimit(10, 5)]
+    [PacketTimeout(5_000)]
+    public ValueTask HandleTreasureDigAsync(IPacketContext<TreasureDig> context) =>
+        PacketReplies.ExecuteMutationAsync(context, _transports, ItemOpCode.TreasureDig, (connId, req) =>
+            _world.SubmitTreasureActionAsync(connId, req.Action));
 
     /// <summary>Opcode <c>0x40F8</c>. Casts the held rod at a water tile (ADR-083).</summary>
     [PacketOpcode(ItemOpCode.FishingCast)]
@@ -298,6 +308,30 @@ public sealed partial class ItemHandlers
                 : receipt.Error;
         reply.SpinCount = receipt.IsOk ? receipt.SpinCount : (byte)0;
         reply.WedgeIndices = receipt.IsOk ? receipt.WedgeIndices : ReadOnlyMemory<byte>.Empty;
+        await sender.ReplyAsync(reply, ct).ConfigureAwait(false);
+    }
+
+    /// <summary>Opcode <c>0x40D8</c>. Queries, enters, leaves or claims from the challenge tower (ADR-095).</summary>
+    [PacketOpcode(ItemOpCode.TowerCommand)]
+    [PacketPermission(PermissionLevel.USER)]
+    [PacketRateLimit(5, 5)]
+    [PacketTimeout(5_000)]
+    public async ValueTask HandleTowerCommandAsync(IPacketContext<TowerCommand> context)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+
+        IPacketSender sender = context.Sender;
+        CancellationToken ct = context.CancellationToken;
+        ulong connectionId = _transports.ResolveLogicalConnectionId(context.Connection);
+        TowerCommand request = context.Packet;
+        TowerAction action = request.Action;
+        ulong npcNetworkId = request.NpcNetworkId;
+        byte floor = request.Floor;
+        TowerStatusSnapshot status = await _world.SubmitTowerCommandAsync(connectionId, action, npcNetworkId, floor).ConfigureAwait(false);
+
+        using PacketScope<TowerStatus> lease = PacketFactory<TowerStatus>.Acquire();
+        TowerStatus reply = lease.Value;
+        TowerStatusPackets.Populate(reply, in status);
         await sender.ReplyAsync(reply, ct).ConfigureAwait(false);
     }
 }

@@ -2,6 +2,7 @@
 
 using System;
 using System.Numerics;
+using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Items.Catalog;
 
@@ -47,7 +48,7 @@ public static class PlayerTradeLayout
         (MathF.Floor((viewportWidth - PanelW) * 0.5f), MathF.Floor((viewportHeight - PanelH) * 0.5f));
 
     /// <summary>Gets the close cross (same as Cancel).</summary>
-    public static RectangleF CloseRect(float ox, float oy) => new(ox + PanelW - 34f, oy + 10f, 24f, 24f);
+    public static RectangleF CloseRect(float ox, float oy) => UiWindowFrame.CloseRect(new RectangleF(ox, oy, PanelW, PanelH));
 
     /// <summary>Gets the header trade icon.</summary>
     public static RectangleF HeaderIconRect(float ox, float oy) => new(ox + 18f, oy + 8f, 26f, 26f);

@@ -6,9 +6,13 @@ using System.Globalization;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Hud.Clock;
+using Carbon.Desktop.Hud.Minimap.Pins;
+using Carbon.Desktop.Hud.Treasure;
 using Carbon.Desktop.Ui.Fonts;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Desktop.VectorArt;
+using Carbon.Desktop.VectorArt.Rendering;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;
@@ -17,9 +21,6 @@ using Carbon.Graphics.OpenGL.Abstractions;
 using Carbon.Graphics.OpenGL.Textures;
 using Carbon.Maps.Data;
 using Carbon.Maps.Streaming;
-using Carbon.Desktop.VectorArt.Rendering;
-using Carbon.Desktop.Hud.Minimap.Pins;
-using Carbon.Desktop.Hud.Clock;
 
 namespace Carbon.Desktop.Hud.Minimap;
 
@@ -214,6 +215,21 @@ internal sealed class MinimapRadarWidget : IMinimapTextureSink, IDisposable
         if (wash.A > 0)
         {
             batch.FillCircle(map.Center, map.Width * 0.5f, wash, MaskSegments * 4);
+        }
+
+        if (world.LocalTreasure is { IsHunting: true } hunt)
+        {
+            Vector2 centre = _view.Project(hunt.CentreX + 0.5f, hunt.CentreY + 0.5f);
+            float half = map.Width * 0.5f * 0.7f; // the square inside the round map
+            RectangleF plot = new(map.Center.X - half, map.Center.Y - half, half * 2f, half * 2f);
+            TreasureCircle.Draw(batch, centre, hunt.RadiusTiles * _view.PixelsPerTile, in plot);
+            Vector2 offset = centre - map.Center;
+            if (offset.Length() > (map.Width * 0.5f) - 8f)
+            {
+                // Off the radar: an arrow on the rim says which way to walk.
+                Vector2 direction = Vector2.Normalize(offset);
+                MapPinGlyphs.DrawDirectionArrow(batch, map.Center + (direction * ((map.Width * 0.5f) - 8f)), direction, 6.6f, TreasureCircle.Color);
+            }
         }
 
         _iconCount = MinimapIconCollector.Collect(world.ChunkWorld, world.RemoteEntities, npcs, lockedTargetNetworkId, in _view, world.ChunkWorld.TileSize, _icons);

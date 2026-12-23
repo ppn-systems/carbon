@@ -10,6 +10,13 @@
         <NoWarn>$(NoWarn);IDE0058;CS1591</NoWarn>
         <!-- FluentAssertions otherwise writes an agent skill into .agents/ at the repository root on every local build. -->
         <FluentAssertionsSkill>false</FluentAssertionsSkill>
+        <!--
+          Zero-allocation tests read GC.GetAllocatedBytesForCurrentThread. A background GC can add the unused tail of a
+          thread's allocation context to that counter, so a thread that allocated nothing reports a few KB once
+          (dotnet/runtime#134724, fixed by dotnet/runtime#134855 in the .NET 12 line). Remove this when the runtime the
+          tests run on has that fix.
+        -->
+        <ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>
     </PropertyGroup>
 
     <ItemGroup>

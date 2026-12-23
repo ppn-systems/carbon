@@ -90,7 +90,7 @@ public sealed partial class AuthoritativeWorld
             MonsterDefinition def = _creatureCatalog.GetDefinition(evt.MonsterIndex);
             ulong netId = ++_nextNetworkId;
             _simulation.BindNetworkIdentity(evt.Monster, netId);
-            if (evt.Rank == MonsterRank.Boss && _simulation.Entities.HasTransform(evt.Monster))
+            if (evt.Rank == MonsterRank.Boss && !this.IsTowerWorld && _simulation.Entities.HasTransform(evt.Monster))
             {
                 this.QueueBossSpawnNoticeLocked(_simulation.Entities.GetTransform(evt.Monster).Position, def.Id);
             }
@@ -106,7 +106,7 @@ public sealed partial class AuthoritativeWorld
                 evt.Level,
                 evt.Rank,
                 evt.IsNight,
-                _economy?.Items,
+                this.IsTowerWorld ? null : _economy?.Items,
                 ref gearRng);
             if (gear.HasAny)
             {
@@ -190,6 +190,7 @@ public sealed partial class AuthoritativeWorld
             // AttackSystem.ExecutePhase already applied the authoritative self-heal once on Active tick 1;
             // the host processes only the companion minion summons here to prevent double healing.
             if (util.SummonCount > 0 &&
+                !_treasureGuards.Contains(util.Attacker) &&
                 _creatureCatalog.TryGetAttackProfileDefinition(util.ProfileId, out AttackProfileDefinition? prof) &&
                 prof is not null &&
                 !string.IsNullOrEmpty(prof.SummonMonsterId) &&

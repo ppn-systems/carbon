@@ -160,10 +160,8 @@ public sealed class SocialTextInput(int maxLength, bool asciiUpperOnly = false)
     {
         ArgumentNullException.ThrowIfNull(spriteBatch);
         ArgumentNullException.ThrowIfNull(skin);
-        ColorRgba border = this.IsFocused
-            ? UiPalette.BorderActive
-            : hovered ? UiPalette.BorderOuter : UiPalette.BorderSubtle;
-        skin.DrawInset(spriteBatch, in bounds, UiPalette.SlotFill, border);
+        skin.DrawFill(spriteBatch, in bounds, hovered ? UiPalette.GlassCellHover : UiPalette.GlassCell);
+        skin.DrawOutline(spriteBatch, in bounds, this.IsFocused ? UiPalette.Ember : UiPalette.SlotOutline);
     }
 
     /// <summary>Draws the blinking caret inside geometry pass when focused.</summary>
@@ -182,7 +180,7 @@ public sealed class SocialTextInput(int maxLength, bool asciiUpperOnly = false)
         float cx = MathF.Floor(bounds.X + 8f + m.Width + 1f);
         float cy = MathF.Floor(bounds.Y + 6f);
         float ch = MathF.Max(10f, bounds.Height - 12f);
-        batch.FillRectangle(new RectangleF(cx, cy, 1.5f, ch), UiPalette.BorderActive);
+        batch.FillRectangle(new RectangleF(cx, cy, 1.5f, ch), UiPalette.Ember);
     }
 
     /// <summary>Draws either the active text (tail-clipped) or muted placeholder.</summary>

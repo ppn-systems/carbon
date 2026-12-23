@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Maps;
+using Carbon.Desktop.Abstractions.World.Treasure;
 using Carbon.Maps.Streaming;
 using Carbon.Simulation.World;
 
@@ -66,6 +67,9 @@ public interface IWorldTerrainView
 
     /// <summary>Gets how many strikes have landed and where the latest did, for the sound of it.</summary>
     (uint Count, Vector2 Position) LandedStrikes => default;
+
+    /// <summary>Gets the local player's treasure hunt (ADR-088); default when there is none.</summary>
+    TreasureView LocalTreasure => default;
 
     /// <summary>
     /// Gets whether the authoritative world time is in the night window (monsters empowered), or <see langword="null"/>
