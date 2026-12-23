@@ -4,6 +4,7 @@ using Carbon.Contracts.Entities;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Networking.Player;
 using Carbon.Items.Definitions;
+using Carbon.Items.Enchanting;
 using Carbon.Maps.Hydrology;
 using Carbon.Survival.Components;
 using Carbon.Survival.Stamina;
@@ -43,7 +44,8 @@ public sealed partial class MultiplayerSession
             _local.RestMode != RestMode.None,
             (RestState)_local.RestState,
             (HungerState)_local.HungerState,
-            this.GetLocalStatusStaminaRegenMultiplier());
+            this.GetLocalStatusStaminaRegenMultiplier()
+                * EnchantProfile.Sum(_items.Rules, _inventory, _selectedSlot, ushort.MaxValue).StaminaRegenScale);
         bool isSwimming = this.LocalWater.SwimState >= SwimState.Swimming;
         return _stamina.Tick(deltaSeconds, wantsSprint, in context, _local.MaxStamina, isSwimming);
     }
