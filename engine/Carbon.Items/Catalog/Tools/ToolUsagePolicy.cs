@@ -34,11 +34,15 @@ public static class ToolUsagePolicy
     /// <summary>
     /// Evaluates melee combat damage and durability wear for <paramref name="slot"/>.
     /// </summary>
-    public static CombatStrikeEvaluation EvaluateCombatStrike(ItemRules rules, in ItemSlot slot)
+    /// <param name="rules">Item rules.</param>
+    /// <param name="slot">Held item.</param>
+    /// <param name="damageBonus">Set bonus damage as a fraction (ADR-087); it adds to the weapon's damage enchant.</param>
+    /// <returns>The evaluation.</returns>
+    public static CombatStrikeEvaluation EvaluateCombatStrike(ItemRules rules, in ItemSlot slot, float damageBonus = 0f)
     {
         ArgumentNullException.ThrowIfNull(rules);
         float upgradeMult = ItemEnhancementPolicy.GetStatMultiplier(rules, ItemEnhancementPolicy.GetUpgradeLevel(in slot));
-        float enchantMult = 1f + (rules.Enchantments.SumEffect(in slot, EnchantEffect.WeaponDamagePercent) * 0.01f);
+        float enchantMult = 1f + (rules.Enchantments.SumEffect(in slot, EnchantEffect.WeaponDamagePercent) * 0.01f) + damageBonus;
         float baseDamage = rules.GetWeaponBaseDamage(slot.ItemId) * upgradeMult * enchantMult;
         if (slot.IsEmpty || !rules.Items.TryGet(slot.ItemId, out ItemArchetype? def) || def.MaxDurability <= 0f)
         {
