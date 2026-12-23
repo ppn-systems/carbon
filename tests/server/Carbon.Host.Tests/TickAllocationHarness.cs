@@ -57,7 +57,8 @@ internal sealed class TickAllocationHarness : IDisposable
     /// <param name="economy">Economy (loot tables, items) the world runs with; none when <see langword="null"/>.</param>
     /// <param name="inventoryBlob">Serialized bag every character enters with; an empty bag when <see langword="null"/>.</param>
     /// <param name="logger">Logger the world writes to; none when <see langword="null"/>.</param>
-    public static TickAllocationHarness Create(int players, IWorldOutboundSink? sink = null, WorldDebugOverrides? overrides = null, GameEconomy? economy = null, byte[]? inventoryBlob = null, ILogger? logger = null)
+    /// <param name="offset">World offset from spawn for player <c>i</c>; the tight grid when <see langword="null"/>.</param>
+    public static TickAllocationHarness Create(int players, IWorldOutboundSink? sink = null, WorldDebugOverrides? overrides = null, GameEconomy? economy = null, byte[]? inventoryBlob = null, ILogger? logger = null, Func<int, Vector2>? offset = null)
     {
         string dbPath = Path.Combine(Path.GetTempPath(), $"carbon-tick-alloc-{Guid.NewGuid():N}.db");
         SqliteConnectionFactory factory = new($"Data Source={dbPath}");
@@ -90,8 +91,8 @@ internal sealed class TickAllocationHarness : IDisposable
         DateTimeOffset createdAt = new(2026, 11, 1, 0, 0, 0, TimeSpan.Zero);
         for (int i = 0; i < players; i++)
         {
-            // A 4-wide grid two tiles apart, so every player sees the others and the same monsters.
-            Vector2 position = world.DefaultSpawnWorldPosition + (new Vector2(i % 4, i / 4) * 64f);
+            // By default a 4-wide grid two tiles apart, so every player sees the others and the same monsters.
+            Vector2 position = world.DefaultSpawnWorldPosition + (offset?.Invoke(i) ?? (new Vector2(i % 4, i / 4) * 64f));
             Guid accountId = Guid.NewGuid();
             CharacterRecord hero = new(Guid.NewGuid(), accountId, $"Bench{i}", 1, default, position.X, position.Y, 100f, 100f, 0, inventoryBlob ?? [], createdAt);
             _ = accounts.TryCreateAsync(new AccountRecord(accountId, $"bench{i}", $"BENCH{i}", Bytes32.Zero, [1], createdAt, false)).GetAwaiter().GetResult();
