@@ -47,7 +47,8 @@ internal sealed class WorldCommandExecutor
         WorldCommandKind.CraftRecipe or WorldCommandKind.MoveInventorySlot or WorldCommandKind.UpgradeInventoryItem or
         WorldCommandKind.DropInventoryItem or WorldCommandKind.SplitInventorySlot or WorldCommandKind.SortInventory or
         WorldCommandKind.DestroyInventoryItem or WorldCommandKind.RepairItem or WorldCommandKind.EnchantItem or
-        WorldCommandKind.CreativeSpawnItem or WorldCommandKind.CharacterRespec;
+        WorldCommandKind.CreativeSpawnItem or WorldCommandKind.CharacterRespec or
+        WorldCommandKind.FishingCast or WorldCommandKind.FishingReel;
 
     private WorldMutationOutcome Run(WorldCommand command) => command.Kind switch
     {
@@ -95,6 +96,8 @@ internal sealed class WorldCommandExecutor
         WorldCommandKind.CreativeSpawnItem => new(_handlers.TryCreativeSpawnItem(command.ConnectionId, command.Arg0, (ushort)command.Arg2, command.Arg1, (Carbon.Contracts.Items.CreativeInventoryOp)command.Arg3), 0),
         WorldCommandKind.CreativeFlight => new(_handlers.TrySetCreativeFlight(command.ConnectionId, command.Arg0 != 0), 0),
         WorldCommandKind.CharacterRespec => new(_handlers.TryCharacterRespec(command.ConnectionId), 0),
+        WorldCommandKind.FishingCast => new(_handlers.TryFishingCast(command.ConnectionId, command.TileX, command.TileY), 0),
+        WorldCommandKind.FishingReel => new(_handlers.TryFishingReel(command.ConnectionId), 0),
         // Trading runs on TradeService's own queue (drained on the same tick, under the same lock).
         WorldCommandKind.TraderOpen or WorldCommandKind.TraderSellBatch or WorldCommandKind.TraderBuyBatch => new WorldMutationOutcome(OpStatus.Invalid, 0),
         // Furnaces run on FurnaceService's own queue (ADR-053).

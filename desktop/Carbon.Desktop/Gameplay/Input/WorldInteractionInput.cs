@@ -255,7 +255,8 @@ internal sealed class WorldInteractionInput
                 ItemSlot active = _session.SelectedHotbarSlot < curSlots.Length ? curSlots[_session.SelectedHotbarSlot] : ItemSlot.Empty;
                 bool blockRepeat = !active.IsEmpty &&
                     _session.Items.Rules.Items.TryGet(active.ItemId, out ItemArchetype? activeDef) &&
-                    activeDef.Category is ItemCategory.Consumable or ItemCategory.Placeable;
+                    (activeDef.Category is ItemCategory.Consumable or ItemCategory.Placeable ||
+                        (activeDef.Capabilities & ToolCapabilities.Fishing) != 0); // holding the button must not reel at once
                 if (!blockRepeat)
                 {
                     Vector2 aimWorld = _camera.ScreenToWorld(in mouseScreen);

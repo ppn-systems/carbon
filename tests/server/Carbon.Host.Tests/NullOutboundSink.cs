@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Contracts.Items;
 using System;
 using Carbon.Abstractions.World;
 using Carbon.Contracts.Common;
@@ -70,6 +71,10 @@ internal sealed class NullOutboundSink : IWorldOutboundSink
     }
 
     public void SendItemDurabilityAlert(ulong connectionId, DurabilityAlertKind kind, uint itemId, byte upgradeLevel)
+    {
+    }
+
+    public void SendFishingStatus(ulong connectionId, FishingPhase phase, int tileX, int tileY, uint itemId)
     {
     }
 

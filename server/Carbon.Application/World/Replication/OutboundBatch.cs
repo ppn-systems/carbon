@@ -25,6 +25,7 @@ internal sealed class OutboundBatch
     public List<OutboundSlotChange> SlotChanges { get; } = new(32);
 
     public List<OutboundDurabilityAlert> DurabilityAlerts { get; } = new(8);
+    public List<OutboundFishingStatus> FishingStatuses { get; } = new(8);
 
     public List<OutboundPropChange> PropChanges { get; } = new(16);
 
@@ -113,6 +114,7 @@ internal sealed class OutboundBatch
         this.PlayerTradeInvites.Clear();
         this.PlayerTradeStatuses.Clear();
         this.DurabilityAlerts.Clear();
+        this.FishingStatuses.Clear();
         this.PropChanges.Clear();
         this.StructureChanges.Clear();
         this.ConstructionChanges.Clear();

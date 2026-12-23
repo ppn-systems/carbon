@@ -11,10 +11,12 @@ using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.World;
 using Carbon.Application.World;
 using Carbon.Application.World.Duels;
+using Carbon.Application.World.Fishing;
 using Carbon.Application.World.Players;
 using Carbon.Combat.Statuses;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
+using Carbon.Contracts.Items;
 using Carbon.Economy;
 using Carbon.Infrastructure.Persistence.Sqlite;
 using Carbon.Items.Catalog;
@@ -272,6 +274,20 @@ public sealed class DuelWorldTests(ITestOutputHelper output)
     }
 
     [Fact]
+    public async Task ACastRunningWhenTheDuelStarts_IsCalledOff()
+    {
+        using Fixture f = await Fixture.CreateAsync().ConfigureAwait(true);
+        await f.EnterPairAsync().ConfigureAwait(true);
+        f.Player(ConnA).Fishing = new FishingLine { Phase = FishingPhase.Waiting, BiteTick = ulong.MaxValue };
+        f.Player(ConnA).Fishing.IsActive.Should().BeTrue();
+
+        (await f.CommandAsync(ConnA, DuelAction.Invite, ConnB).ConfigureAwait(true)).Should().Be(DuelResult.None);
+        (await f.CommandAsync(ConnB, DuelAction.Accept, ConnA).ConfigureAwait(true)).Should().Be(DuelResult.None);
+
+        f.Player(ConnA).Fishing.IsActive.Should().BeFalse();
+    }
+
+    [Fact]
     public async Task Save_DuringADuel_HoldsTheValuesFromBeforeIt()
     {
         using Fixture f = await Fixture.CreateAsync().ConfigureAwait(true);
@@ -325,7 +341,7 @@ public sealed class DuelWorldTests(ITestOutputHelper output)
         ComponentPool<LootDropComponent> loot = f.World.Simulation.Entities.GetPool<LootDropComponent>();
         loot.EntitySlots.Length.Should().Be(1);
         f.World.Simulation.TryGetNetworkIdentity(f.World.Simulation.Entities.GetEntity(loot.EntitySlots[0]), out NetworkIdentity drop).Should().BeTrue();
-        _ = f.World.EnqueuePickupLoot(ConnB, drop.NetworkId);
+        _ = f.World.EnqueuePickupLoot(ConnA, drop.NetworkId);
         f.Step(2 * TickRate);
         loot.EntitySlots.Length.Should().Be(1, "nothing is picked up in a duel, asked for or not");
         bagA = f.Bag(ConnA);
@@ -339,8 +355,9 @@ public sealed class DuelWorldTests(ITestOutputHelper output)
         bob.Wallet.Gold.Should().Be(250);
 
         // The control: the same drop and the same request do pick up once the duel is over.
-        f.Place(ConnB, 0f);
-        _ = f.World.EnqueuePickupLoot(ConnB, drop.NetworkId);
+        f.Step(5 * TickRate);
+        f.World.Simulation.Entities.SetTransform(alice.Entity, new Transform2D(f.World.Simulation.Entities.GetTransform(f.World.Simulation.Entities.GetEntity(loot.EntitySlots[0])).Position));
+        _ = f.World.EnqueuePickupLoot(ConnA, drop.NetworkId);
         f.Step(2);
         loot.EntitySlots.Length.Should().Be(0);
     }
@@ -375,10 +392,10 @@ public sealed class DuelWorldTests(ITestOutputHelper output)
     }
 
     [Theory]
-    [InlineData(1, "copper_sword", "leather_cap", "leather_tunic", "leather_greaves", "leather_boots", 8d)]
-    [InlineData(20, "iron_sword", "iron_helmet", "iron_chestplate", "iron_leggings", "iron_boots", 8d)]
-    [InlineData(75, "starfall_greatsword", "stormscale_circlet", "stormscale_mantle", "stormscale_legguards", "stormscale_striders", 0d)]
-    public async Task EqualFighters_AttackingWithoutPause_LastBetweenEightAndThirtySeconds(int level, string weapon, string head, string chest, string legs, string feet, double atLeast)
+    [InlineData(1, "copper_sword", "leather_cap", "leather_tunic", "leather_greaves", "leather_boots")]
+    [InlineData(20, "iron_sword", "iron_helmet", "iron_chestplate", "iron_leggings", "iron_boots")]
+    [InlineData(75, "starfall_greatsword", "stormscale_circlet", "stormscale_mantle", "stormscale_legguards", "stormscale_striders")]
+    public async Task EqualFighters_AttackingWithoutPause_LastBetweenEightAndThirtySeconds(int level, string weapon, string head, string chest, string legs, string feet)
     {
         using Fixture f = await Fixture.CreateAsync().ConfigureAwait(true);
         ulong power = level == 1 ? 100UL : ProgressionConfig.LoadShippedDefaults().GetStagePowerThreshold(level);
@@ -399,8 +416,7 @@ public sealed class DuelWorldTests(ITestOutputHelper output)
 
         double seconds = (f.World.CurrentTick - start) / (double)TickRate;
         output.WriteLine($"level {level}: {seconds:F1} s");
-        // Common gear exists at level 1 only. The high band is reported, not held to 8 s: ADR-084 fixes the factor (see the PR).
-        seconds.Should().BeInRange(atLeast, 30d);
+        seconds.Should().BeInRange(8d, 30d);
     }
 
     [Fact]

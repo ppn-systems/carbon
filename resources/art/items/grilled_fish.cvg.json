@@ -1,0 +1,138 @@
+{
+  "schemaVersion": 1,
+  "itemId": 382,
+  "id": "grilled_fish",
+  "displayName": "Grilled Fish",
+  "tier": 1,
+  "categoryLabel": "Food",
+  "accentColor": "#C98A3D",
+  "gripX": 0.0,
+  "gripY": 0.0,
+  "restAngleDeg": 0.0,
+  "worldScale": 0.72,
+  "palette": {},
+  "heldVisible": false,
+  "shapes": [
+    {
+      "kind": "capsule",
+      "bone": "root",
+      "facing": "any",
+      "x": -9.0,
+      "y": 8.0,
+      "x2": 9.0,
+      "y2": -8.0,
+      "thickness": 1.2,
+      "color": "#9A6232",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "capsule",
+      "bone": "root",
+      "facing": "any",
+      "x": -4.4,
+      "y": 4.0,
+      "x2": 4.4,
+      "y2": -3.8,
+      "thickness": 7.0,
+      "color": "#C98A3D",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "line",
+      "bone": "root",
+      "facing": "any",
+      "x": -5.0,
+      "y": 1.8,
+      "x2": 2.2,
+      "y2": -4.6,
+      "thickness": 1.2,
+      "color": "#E1BF95"
+    },
+    {
+      "kind": "line",
+      "bone": "root",
+      "facing": "any",
+      "x": -2.0,
+      "y": 5.2,
+      "x2": 5.4,
+      "y2": -1.4,
+      "thickness": 1.4,
+      "color": "#7D5523"
+    },
+    {
+      "kind": "line",
+      "bone": "root",
+      "facing": "any",
+      "x": -3.6,
+      "y": 0.8,
+      "x2": -0.6,
+      "y2": 4.2,
+      "thickness": 0.9,
+      "color": "#5B3416"
+    },
+    {
+      "kind": "line",
+      "bone": "root",
+      "facing": "any",
+      "x": -0.8,
+      "y": -1.6,
+      "x2": 2.2,
+      "y2": 1.8,
+      "thickness": 0.9,
+      "color": "#5B3416"
+    },
+    {
+      "kind": "line",
+      "bone": "root",
+      "facing": "any",
+      "x": 2.0,
+      "y": -4.0,
+      "x2": 4.8,
+      "y2": -0.8,
+      "thickness": 0.9,
+      "color": "#5B3416"
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          -5.3,
+          4.2
+        ],
+        [
+          -5.09,
+          3.71
+        ],
+        [
+          -4.6,
+          3.5
+        ],
+        [
+          -4.11,
+          3.71
+        ],
+        [
+          -3.9,
+          4.2
+        ],
+        [
+          -4.11,
+          4.69
+        ],
+        [
+          -4.6,
+          4.9
+        ],
+        [
+          -5.09,
+          4.69
+        ]
+      ],
+      "color": "#1E293B"
+    }
+  ]
+}

@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Contracts.Items;
 using System.Collections.Generic;
 using System.Numerics;
 using System.Threading.Tasks;
@@ -250,6 +251,7 @@ public sealed partial class AuthoritativeWorld
     private void InterruptMealOnDamageLocked(PlayerState victim)
     {
         _ = EatActionSystem.CancelEat(_simulation, victim.Entity, MealInterruptReason.Damaged);
+        this.EndFishingLocked(victim, FishingPhase.Cancelled);
         this.WakeLocked(victim);
     }
 

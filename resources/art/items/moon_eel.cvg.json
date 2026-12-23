@@ -1,0 +1,298 @@
+{
+  "schemaVersion": 1,
+  "itemId": 378,
+  "id": "moon_eel",
+  "displayName": "Moon Eel",
+  "tier": 2,
+  "categoryLabel": "Fish",
+  "accentColor": "#818CF8",
+  "gripX": 0.0,
+  "gripY": 0.0,
+  "restAngleDeg": 0.0,
+  "worldScale": 0.72,
+  "palette": {},
+  "heldVisible": false,
+  "shapes": [
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          4.8,
+          0
+        ],
+        [
+          9.4,
+          -2.47
+        ],
+        [
+          8.2,
+          0
+        ]
+      ],
+      "color": "#A5B4FC",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          4.8,
+          0
+        ],
+        [
+          8.2,
+          0
+        ],
+        [
+          9.4,
+          2.47
+        ]
+      ],
+      "color": "#6A83FA",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          -4.4,
+          -2.21
+        ],
+        [
+          -0.6,
+          -5.0
+        ],
+        [
+          2.0,
+          -1.95
+        ]
+      ],
+      "color": "#A5B4FC",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          -9.2,
+          0
+        ],
+        [
+          -7.6,
+          -1.61
+        ],
+        [
+          -4.2,
+          -2.6
+        ],
+        [
+          0.2,
+          -2.47
+        ],
+        [
+          3.6,
+          -1.56
+        ],
+        [
+          5.6,
+          -0.57
+        ],
+        [
+          5.6,
+          0.57
+        ],
+        [
+          3.6,
+          1.56
+        ],
+        [
+          0.2,
+          2.47
+        ],
+        [
+          -4.2,
+          2.6
+        ],
+        [
+          -7.6,
+          1.61
+        ]
+      ],
+      "color": "#6D6FC4",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          -7.8,
+          -0.78
+        ],
+        [
+          -4.6,
+          -2.03
+        ],
+        [
+          0,
+          -1.92
+        ],
+        [
+          3.2,
+          -1.14
+        ]
+      ],
+      "color": "#B6B7E1"
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          -7.0,
+          1.04
+        ],
+        [
+          3.4,
+          0.78
+        ],
+        [
+          0,
+          1.92
+        ],
+        [
+          -4.4,
+          2.03
+        ]
+      ],
+      "color": "#3A3C91"
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          -3.6,
+          0.4
+        ],
+        [
+          -0.4,
+          0.2
+        ],
+        [
+          -1.6,
+          1.61
+        ]
+      ],
+      "color": "#A5B4FC"
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          -7.4,
+          -0.57
+        ],
+        [
+          -7.1,
+          -1.27
+        ],
+        [
+          -6.4,
+          -1.57
+        ],
+        [
+          -5.7,
+          -1.27
+        ],
+        [
+          -5.4,
+          -0.57
+        ],
+        [
+          -5.7,
+          0.13
+        ],
+        [
+          -6.4,
+          0.43
+        ],
+        [
+          -7.1,
+          0.13
+        ]
+      ],
+      "color": "#FDE68A",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          -7.05,
+          -0.57
+        ],
+        [
+          -6.92,
+          -0.89
+        ],
+        [
+          -6.6,
+          -1.02
+        ],
+        [
+          -6.28,
+          -0.89
+        ],
+        [
+          -6.15,
+          -0.57
+        ],
+        [
+          -6.28,
+          -0.26
+        ],
+        [
+          -6.6,
+          -0.12
+        ],
+        [
+          -6.92,
+          -0.26
+        ]
+      ],
+      "color": "#0F172A"
+    },
+    {
+      "kind": "line",
+      "bone": "root",
+      "facing": "any",
+      "x": -4.6,
+      "y": -1.4300000000000002,
+      "x2": -4.2,
+      "y2": 1.3,
+      "thickness": 0.45,
+      "color": "#33357E"
+    }
+  ]
+}

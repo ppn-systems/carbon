@@ -28,8 +28,8 @@ namespace Carbon.Application.World.Duels;
 /// </summary>
 internal sealed class DuelService : IWorldDuelService
 {
-    /// <summary>Share of the damage a strike would do that a duel strike does (ADR-084 D6). The only place to tune it.</summary>
-    public const float DamageFactor = 0.35f;
+    /// <summary>Share of the damage a strike would do that a duel strike does (ADR-090). The only place to tune it.</summary>
+    public const float DamageFactor = 0.17f;
 
     /// <summary>Farthest apart, in tiles, to invite and accept.</summary>
     public const float ReachTiles = 4f;

@@ -2,6 +2,7 @@
 
 - **Date**: 2026-12-23
 - **Status**: Accepted
+- **Amended by**: [ADR-090](ADR-090-duel-damage-factor.md) (D6: hệ số sát thương 0,17)
 - **Amends**: [ADR-031](ADR-031-player-death-state-respawn-and-gold-drop.md) D8 (chỉ riêng đấu tay đôi: không rơi vàng)
 - **Scope**: `contracts/Carbon.Contracts.Entities/`, `server/`, `desktop/`, `resources/localization/`
 

@@ -158,6 +158,7 @@ public sealed partial class AuthoritativeWorld
             _doors.StepAutoDoorsLocked();
             this.ProcessMonsterStructureInteractionsLocked();
             this.ProcessDespawnedEntitiesLocked();
+            this.StepFishingLocked();
 
             if ((_currentTick % this.TickRate) == 0UL)
             {

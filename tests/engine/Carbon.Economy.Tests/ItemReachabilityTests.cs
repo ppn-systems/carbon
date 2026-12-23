@@ -114,6 +114,14 @@ public sealed class ItemReachabilityTests
             }
         }
 
+        using (JsonDocument fishing = JsonDocument.Parse(ShippedConfig.Read("fishing.json")))
+        {
+            foreach (JsonElement fish in fishing.RootElement.GetProperty("fish").EnumerateArray())
+            {
+                Add(fish.GetProperty("item").GetString()!, "fishing");
+            }
+        }
+
         using (JsonDocument recipes = JsonDocument.Parse(ShippedConfig.Read("recipes.json")))
         {
             foreach (JsonElement recipe in recipes.RootElement.GetProperty("recipes").EnumerateArray())

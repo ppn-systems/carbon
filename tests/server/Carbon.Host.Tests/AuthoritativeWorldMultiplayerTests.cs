@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Contracts.Items;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -2229,6 +2230,11 @@ public sealed class AuthoritativeWorldMultiplayerTests
 
         public void SendItemDurabilityAlert(ulong connectionId, DurabilityAlertKind kind, uint itemId, byte upgradeLevel) =>
             this.DurabilityAlerts.Add((connectionId, kind, itemId, upgradeLevel));
+
+        public List<(ulong ConnectionId, FishingPhase Phase, int TileX, int TileY, uint ItemId)> FishingStatuses { get; } = [];
+
+        public void SendFishingStatus(ulong connectionId, FishingPhase phase, int tileX, int tileY, uint itemId) =>
+            this.FishingStatuses.Add((connectionId, phase, tileX, tileY, itemId));
 
         public void SendInventorySlotChanged(ulong connectionId, ushort slotIndex, uint itemId, int quantity, float durability, byte upgradeLevel = 0, float freshnessSeconds = 0f, ulong enchantLines = 0UL, byte enchantCount = 0)
         {

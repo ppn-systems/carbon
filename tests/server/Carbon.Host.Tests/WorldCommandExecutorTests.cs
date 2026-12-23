@@ -241,6 +241,10 @@ public sealed class WorldCommandExecutorTests
         public OpStatus TryCharacterRespec(ulong connectionId) =>
             this.Slot($"CharacterRespec {connectionId}");
 
+        public OpStatus TryFishingCast(ulong connectionId, int tileX, int tileY) => this.Slot($"FishingCast {connectionId} {tileX} {tileY}");
+
+        public OpStatus TryFishingReel(ulong connectionId) => this.Slot($"FishingReel {connectionId}");
+
         private WorldMutationOutcome Tile(string call)
         {
             this.Calls.Add(call);

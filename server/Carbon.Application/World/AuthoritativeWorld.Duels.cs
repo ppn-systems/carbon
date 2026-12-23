@@ -7,6 +7,7 @@ using Carbon.Abstractions.World;
 using Carbon.Application.World.Duels;
 using Carbon.Application.World.Players;
 using Carbon.Combat.Statuses;
+using Carbon.Contracts.Items;
 using Carbon.Contracts.Social;
 using Carbon.Progression.Characters;
 using Carbon.Simulation.ECS;
@@ -155,6 +156,7 @@ public sealed partial class AuthoritativeWorld
     {
         this.InterruptMealOnDamageLocked(state);
         state.PendingPickupLootId = 0UL;
+        this.EndFishingLocked(state, FishingPhase.Cancelled);
         state.HasPendingAttack = false;
     }
 

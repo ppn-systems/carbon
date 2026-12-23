@@ -7,6 +7,7 @@ using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Identity;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Abstractions.World.Smelting;
 using Carbon.Desktop.Menu;
 using Carbon.Desktop.Hud;
 using Carbon.Desktop.Hud.Character;
@@ -405,6 +406,32 @@ public sealed class WorldGameplaySceneInputTests : IDisposable
     }
 
     [Fact]
+    public void EscapeKey_FurnaceOpen_ClosesItAndTellsTheServerOnce()
+    {
+        this.OpenFurnace();
+
+        this.Press(Key.Escape);
+        this.Frame();
+
+        this.Hud.Furnace.Should().BeNull();
+        this.Hud.ShowSettingsModal.Should().BeFalse("Escape closed the furnace, it did not open the menu");
+        _session.Smelting.Received(1).Close();
+    }
+
+    [Fact]
+    public void DeathScreen_FurnaceOpen_ClosesItAndTellsTheServerOnce()
+    {
+        this.OpenFurnace();
+
+        _session.LocalDeath.Returns(new DeathView(Contracts.Common.DeathCause.Monster, 0, "monster.wild_slime.name"));
+        this.Frame();
+        this.Frame();
+
+        this.Hud.Furnace.Should().BeNull();
+        _session.Smelting.Received(1).Close();
+    }
+
+    [Fact]
     public void DeathScreen_SwallowsKeysAndClosesWindows()
     {
         this.Press(Key.E);
@@ -572,6 +599,17 @@ public sealed class WorldGameplaySceneInputTests : IDisposable
 
     private static RemoteEntityView Monster(ulong id, Vector2 position) =>
         new(id, Contracts.Entities.EntityKind.Monster, "Slime", position, Vector2.Zero, 8f, 50f, 50f);
+
+    // The furnace the server pushed, on the player's own tile; Close() drops it as the real session does.
+    private void OpenFurnace()
+    {
+        int x = (int)MathF.Floor(_player.X / _world.TileSize);
+        int y = (int)MathF.Floor(_player.Y / _world.TileSize);
+        _session.Smelting.Active.Returns(new FurnaceView(x, y, 0, 0, 0, 0, 0, 0, 0, 0, 0f, 0f, false, DateTimeOffset.UnixEpoch));
+        _session.Smelting.When(s => s.Close()).Do(_ => _session.Smelting.Active.Returns((FurnaceView?)null));
+        this.Frame();
+        this.Hud.Furnace.Should().NotBeNull();
+    }
 
     private void Frame()
     {

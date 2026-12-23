@@ -5062,6 +5062,294 @@
           "qty": 1
         }
       ]
+    },
+    {
+      "id": 193,
+      "code": "grilled_minnow_perch",
+      "station": "stove",
+      "unlockLevel": 1,
+      "skill": "cooking",
+      "skillLevel": 0,
+      "ingredients": [
+        {
+          "item": "minnow",
+          "qty": 2
+        },
+        {
+          "item": "river_perch",
+          "qty": 1
+        }
+      ],
+      "outputs": [
+        {
+          "item": "grilled_fish",
+          "qty": 1
+        }
+      ]
+    },
+    {
+      "id": 194,
+      "code": "grilled_carp_herring",
+      "station": "stove",
+      "unlockLevel": 1,
+      "skill": "cooking",
+      "skillLevel": 0,
+      "ingredients": [
+        {
+          "item": "mud_carp",
+          "qty": 2
+        },
+        {
+          "item": "silver_herring",
+          "qty": 1
+        }
+      ],
+      "outputs": [
+        {
+          "item": "grilled_fish",
+          "qty": 1
+        }
+      ]
+    },
+    {
+      "id": 195,
+      "code": "minnow_carp_stew",
+      "station": "stove",
+      "unlockLevel": 6,
+      "skill": "cooking",
+      "skillLevel": 6,
+      "ingredients": [
+        {
+          "item": "minnow",
+          "qty": 2
+        },
+        {
+          "item": "mud_carp",
+          "qty": 1
+        },
+        {
+          "item": "wheat",
+          "qty": 1
+        }
+      ],
+      "outputs": [
+        {
+          "item": "fish_stew",
+          "qty": 1
+        }
+      ]
+    },
+    {
+      "id": 196,
+      "code": "perch_herring_stew",
+      "station": "stove",
+      "unlockLevel": 8,
+      "skill": "cooking",
+      "skillLevel": 8,
+      "ingredients": [
+        {
+          "item": "river_perch",
+          "qty": 1
+        },
+        {
+          "item": "silver_herring",
+          "qty": 1
+        },
+        {
+          "item": "berries",
+          "qty": 2
+        }
+      ],
+      "outputs": [
+        {
+          "item": "fish_stew",
+          "qty": 1
+        }
+      ]
+    },
+    {
+      "id": 197,
+      "code": "grilled_eel_bass",
+      "station": "stove",
+      "unlockLevel": 10,
+      "skill": "cooking",
+      "skillLevel": 8,
+      "ingredients": [
+        {
+          "item": "moon_eel",
+          "qty": 1
+        },
+        {
+          "item": "sun_bass",
+          "qty": 1
+        }
+      ],
+      "outputs": [
+        {
+          "item": "grilled_fish",
+          "qty": 2
+        }
+      ]
+    },
+    {
+      "id": 198,
+      "code": "eel_grouper_stew",
+      "station": "stove",
+      "unlockLevel": 20,
+      "skill": "cooking",
+      "skillLevel": 10,
+      "ingredients": [
+        {
+          "item": "moon_eel",
+          "qty": 1
+        },
+        {
+          "item": "deep_grouper",
+          "qty": 1
+        },
+        {
+          "item": "wild_mushroom",
+          "qty": 1
+        }
+      ],
+      "outputs": [
+        {
+          "item": "fish_stew",
+          "qty": 1
+        }
+      ]
+    },
+    {
+      "id": 199,
+      "code": "grilled_bass_angler",
+      "station": "stove",
+      "unlockLevel": 20,
+      "skill": "cooking",
+      "skillLevel": 10,
+      "ingredients": [
+        {
+          "item": "sun_bass",
+          "qty": 1
+        },
+        {
+          "item": "abyss_angler",
+          "qty": 1
+        }
+      ],
+      "outputs": [
+        {
+          "item": "grilled_fish",
+          "qty": 3
+        }
+      ]
+    },
+    {
+      "id": 200,
+      "code": "grouper_angler_stew",
+      "station": "stove",
+      "unlockLevel": 22,
+      "skill": "cooking",
+      "skillLevel": 12,
+      "ingredients": [
+        {
+          "item": "deep_grouper",
+          "qty": 1
+        },
+        {
+          "item": "abyss_angler",
+          "qty": 1
+        },
+        {
+          "item": "wheat",
+          "qty": 1
+        }
+      ],
+      "outputs": [
+        {
+          "item": "fish_stew",
+          "qty": 2
+        }
+      ]
+    },
+    {
+      "id": 201,
+      "code": "wood_rod",
+      "station": "none",
+      "unlockLevel": 1,
+      "skill": "none",
+      "skillLevel": 0,
+      "ingredients": [
+        {
+          "item": "wood_log",
+          "qty": 3
+        },
+        {
+          "item": "rope",
+          "qty": 1
+        }
+      ],
+      "outputs": [
+        {
+          "item": "wood_rod",
+          "qty": 1
+        }
+      ]
+    },
+    {
+      "id": 202,
+      "code": "iron_rod",
+      "station": "forge",
+      "unlockLevel": 8,
+      "skill": "smithing",
+      "skillLevel": 8,
+      "ingredients": [
+        {
+          "item": "iron_ingot",
+          "qty": 2
+        },
+        {
+          "item": "wood_plank",
+          "qty": 2
+        },
+        {
+          "item": "rope",
+          "qty": 2
+        }
+      ],
+      "outputs": [
+        {
+          "item": "iron_rod",
+          "qty": 1
+        }
+      ]
+    },
+    {
+      "id": 203,
+      "code": "crystal_rod",
+      "station": "forge",
+      "unlockLevel": 20,
+      "skill": "smithing",
+      "skillLevel": 16,
+      "ingredients": [
+        {
+          "item": "mana_crystal",
+          "qty": 3
+        },
+        {
+          "item": "steel_ingot",
+          "qty": 2
+        },
+        {
+          "item": "silk_thread",
+          "qty": 2
+        }
+      ],
+      "outputs": [
+        {
+          "item": "crystal_rod",
+          "qty": 1
+        }
+      ]
     }
   ],
   "fuels": [

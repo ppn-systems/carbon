@@ -97,6 +97,7 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
     private readonly MapMutationApplier _mapMutations;
     private readonly TraderSession _trading;
     private readonly DeathSession _death;
+    private readonly FishingSession _fishing;
     private readonly RepairSession _repair;
     private readonly FurnaceSession _furnace;
     private readonly ChestSession _chest;
@@ -240,6 +241,7 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
         _entityNames = new EntityNameKeys(_items);
         _mapMutations = new MapMutationApplier(_world.DirtyChunks, _propImpactEvents, _combatEvents, _hudNotifications);
         _trading = new TraderSession(() => this.IsReady ? _connection.Tcp : null, text => { lock (_world.Gate) { _hudNotifications.Add(HudNotice.Info(text)); } });
+        _fishing = new FishingSession(this.SendFishingCastAsync, this.SendFishingReelAsync, this.ShowFishingRefusal);
         _death = new DeathSession(this.SendRespawnRequestAsync, id => _entityNames.Resolve(EntityKind.Monster, id, LootCurrency.None, null));
         _repair = new RepairSession(() => this.IsReady ? _connection.Tcp : null, text => { lock (_world.Gate) { _hudNotifications.Add(HudNotice.Info(text)); } });
         _playerTrade = new PlayerTradeSession(() => this.IsReady ? _connection.Tcp : null);
@@ -1287,6 +1289,7 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
     {
         _modAssets.ClearSessionAssets();
         _death.Reset();
+        _fishing.Reset();
         lock (_world.Gate)
         {
             _world.DiscardPending();

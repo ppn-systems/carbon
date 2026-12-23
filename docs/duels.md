@@ -1,6 +1,6 @@
 # Duels
 
-Two players fight by consent, and the loser loses nothing. The decision and its numbers are in [ADR-084](adr/ADR-084-consensual-duels.md); the timings and distances are constants in `server/Carbon.Application/World/Duels/DuelService.cs`.
+Two players fight by consent, and the loser loses nothing. The decision and its numbers are in [ADR-084](adr/ADR-084-consensual-duels.md), amended by [ADR-090](adr/ADR-090-duel-damage-factor.md); the timings and distances are constants in `server/Carbon.Application/World/Duels/DuelService.cs`.
 
 ## Flow
 

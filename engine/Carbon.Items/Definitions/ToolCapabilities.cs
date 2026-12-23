@@ -30,4 +30,7 @@ public enum ToolCapabilities : byte
 
     /// <summary>Construction hammer enabling blueprint placement, upgrades, and repairs up to its harvest tier.</summary>
     Build = 1 << 5,
+
+    /// <summary>Fishing rod: casts into water and reels in the bite (ADR-083).</summary>
+    Fishing = 1 << 6,
 }

@@ -58,6 +58,9 @@ public interface IWorldTerrainView
     /// <summary>Gets the local player in the water (ADR-032): swim state, depth and oxygen. Dry land when offline.</summary>
     WaterView LocalWater => default;
 
+    /// <summary>Gets the local player's line in the water (ADR-083); none when offline.</summary>
+    FishingView LocalFishing => default;
+
     /// <summary>
     /// Gets whether the authoritative world time is in the night window (monsters empowered), or <see langword="null"/>
     /// when running offline.

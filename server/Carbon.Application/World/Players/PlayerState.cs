@@ -6,6 +6,7 @@ using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.World;
 using Carbon.Application.World.Codex;
 using Carbon.Application.World.Construction;
+using Carbon.Application.World.Fishing;
 using Carbon.Contracts.Entities;
 using Carbon.Economy.Currency;
 using Carbon.Economy.Loot;
@@ -134,6 +135,11 @@ internal sealed class PlayerState(
     public int RestRoomBedY { get; set; }
     public bool RestIsBedroom { get; set; }
     public BuildJob Build { get; } = new();
+
+    private FishingLine _fishing;
+
+    /// <summary>Gets the running cast (ADR-083); never persisted. Mutate through the reference.</summary>
+    public ref FishingLine Fishing => ref _fishing;
 
     /// <summary>Server-authoritative gold/diamond balances (in-memory until a persistence ADR lands).</summary>
     public Wallet Wallet { get; init; } = new(session.PlayerNetworkId);
