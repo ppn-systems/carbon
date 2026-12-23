@@ -267,27 +267,28 @@ internal static class PlayerModalTabs
         }
     }
 
+    /// <summary>The whole window of <paramref name="layout"/>, for the shared frame.</summary>
+    public static RectangleF WindowRect(in PlayerModalLayout layout) => new(layout.Ox, layout.Oy, layout.PanelW, layout.PanelH);
+
+    /// <summary>The back-to-bag button, left of the frame's close cross.</summary>
     public static RectangleF GetBackToInventoryButtonRect(in PlayerModalLayout layout)
     {
         float s = layout.Scale;
         float w = MathF.Round(104f * s);
         float h = MathF.Round(26f * s);
-        return new RectangleF(layout.ContentX + layout.ContentW - w, layout.Oy + MathF.Round(6f * s), w, h);
+        RectangleF close = UiWindowFrame.CloseRect(WindowRect(in layout), s);
+        return new RectangleF(close.X - MathF.Round(8f * s) - w, layout.Oy + MathF.Round(8f * s), w, h);
     }
 
     public static void DrawBackToInventorySkin(
         SpriteBatch spriteBatch,
         NineSliceUiSkin skin,
         in PlayerModalLayout layout,
-        Vector2? mouseScreenPos)
+        Vector2? mouseScreenPos,
+        bool pointerDown = false)
     {
         RectangleF backBtn = GetBackToInventoryButtonRect(in layout);
-        bool backHover = mouseScreenPos.HasValue && backBtn.Contains(mouseScreenPos.Value);
-        skin.DrawButton(
-            spriteBatch,
-            in backBtn,
-            backHover ? UiPalette.SlotHoverFill : UiPalette.CardFill,
-            backHover ? UiPalette.BorderActive : UiPalette.BorderOuter);
+        UiButton.Draw(spriteBatch, skin, in backBtn, UiButtonKind.Secondary, UiButton.Resolve(in backBtn, mouseScreenPos, pointerDown));
     }
 
     /// <summary>Draws the back chevron at the left of the back-to-bag button.</summary>
@@ -304,13 +305,14 @@ internal static class PlayerModalTabs
         in PlayerModalLayout layout)
     {
         RectangleF backBtn = GetBackToInventoryButtonRect(in layout);
-        NineSliceUiSkin.DrawCenteredText(
+        NineSliceUiSkin.DrawCenteredTruncatedText(
             spriteBatch,
             uiFont,
-            NineSliceUiSkin.TruncateToWidth(uiFont, Abstractions.Localization.GameText.Get("character.back_to_inventory"), backBtn.Width - MathF.Round(8f * layout.Scale), layout.TextScale),
+            Abstractions.Localization.GameText.Get("character.back_to_inventory"),
             in backBtn,
+            backBtn.Width - MathF.Round(24f * layout.Scale),
             UiPalette.TextPrimary,
             UiPalette.TextOutline,
-            layout.TextScale);
+            UiMetrics.BodyScale);
     }
 }
