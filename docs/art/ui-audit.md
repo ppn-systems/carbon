@@ -1,6 +1,6 @@
 # UI and HUD audit
 
-What a player meets today in the in-game HUD and windows, ranked by effect, with two directions for a shared window style and a plan to build the chosen one. This document proposes; it changes no code. Line numbers are from `master` at `29398db`.
+What a player meets today in the in-game HUD and windows, ranked by effect, with two directions for a shared window style and a plan to build the chosen one. This document proposes; it changes no code. Captures were made at `29398db`, before the rejection notices of #329; line numbers are from `master` at `0b15530c`.
 
 ## Pick a direction
 
@@ -142,7 +142,7 @@ Windows: all.
 
 ![Eight title bars with different frames, fonts and close buttons](ui-audit/p10-title-bars.png)
 
-- Close button: none (inventory), filled red (trade, forge, codex), outline (social, map), small white (skill master), a literal letter "X" (`desktop/Carbon.Desktop.Hud/LuckyWheel/LuckyWheelModalWidget.cs:835`). Codex draws its own cross (`desktop/Carbon.Desktop.Hud/Codex/CodexModalWidget.cs:250`).
+- Close button: none (inventory), filled red (trade, forge, codex), outline (social, map), small white (skill master), a literal letter "X" (`desktop/Carbon.Desktop.Hud/LuckyWheel/LuckyWheelModalWidget.cs:839`). Codex draws its own cross (`desktop/Carbon.Desktop.Hud/Codex/CodexModalWidget.cs:250`).
 - Titles: left text, boxed tab (furnace), serif capitals (social).
 - Background dimming: 120 in trade, 138 in most, 146 in the wheel, 160 in settings.
 - Lucky wheel, bounties and social build their own colours beside `UiPalette`.
