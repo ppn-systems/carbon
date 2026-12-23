@@ -77,6 +77,10 @@ internal sealed class ForgeSession
     public void SendEnchant(ushort slotIndex, ushort expectedItemId, EnchantAction action, ushort scrollItemId, byte lineIndex, ushort seq) =>
         _ = this.ExecuteEnchantRequestAsync(slotIndex, expectedItemId, action, scrollItemId, lineIndex, seq);
 
+    /// <summary>Sends one socket action (ADR-093); <paramref name="onRefused"/> runs for a refusal, the slots arrive on their own.</summary>
+    public void SendSocket(SocketAction action, ushort slotIndex, byte socketIndex, ushort gemSlotIndex, ushort seq, Action<OpStatus> onRefused) =>
+        _ = this.ExecuteSocketRequestAsync(action, slotIndex, socketIndex, gemSlotIndex, seq, onRefused);
+
     /// <summary>Runs the pulse down; the caller holds the world lock.</summary>
     public void TickLocked(float dt)
     {
@@ -191,6 +195,51 @@ internal sealed class ForgeSession
             this.ApplyEnchantReply(
                 new EnchantOutcomeView(EnchantError.InvalidRequest, action, slotIndex, lineIndex, 0, 0),
                 RequestRejections.StatusOf(ex, OpStatus.Invalid));
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            // Transient transport error ignored cleanly.
+        }
+    }
+
+    private async Task ExecuteSocketRequestAsync(
+        SocketAction action,
+        ushort slotIndex,
+        byte socketIndex,
+        ushort gemSlotIndex,
+        ushort seq,
+        Action<OpStatus> onRefused)
+    {
+        TcpSession? tcp = _tcp();
+        if (tcp is null || !tcp.IsConnected)
+        {
+            return;
+        }
+
+        try
+        {
+            RequestOptions reqOpts = RequestOptions.Default.WithTimeout(4000).WithEncrypt(tcp.State.EncryptionEnabled).WithFailOnDirective(true);
+            using PacketScope<SocketItemRequest> lease = PacketFactory<SocketItemRequest>.Acquire();
+            SocketItemRequest request = lease.Value;
+            request.Action = action;
+            request.SlotIndex = slotIndex;
+            request.SocketIndex = socketIndex;
+            request.GemSlotIndex = gemSlotIndex;
+            request.SequenceId = seq;
+
+            using MutationResult reply = await tcp.RequestAsync<MutationResult>(
+                request,
+                reqOpts,
+                MutationReplies.SocketItem,
+                CancellationToken.None).ConfigureAwait(false);
+            if (reply.Status != OpStatus.Ok)
+            {
+                onRefused(reply.Status);
+            }
+        }
+        catch (RequestRejectedException ex)
+        {
+            onRefused(RequestRejections.StatusOf(ex, OpStatus.Invalid));
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {

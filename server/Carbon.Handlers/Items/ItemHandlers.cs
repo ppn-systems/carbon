@@ -72,6 +72,7 @@ public sealed partial class ItemHandlers
                     pkt.FreshnessSeconds = slot.FreshnessSeconds;
                     pkt.EnchantLines = slot.Enchantments.PackedLines;
                     pkt.EnchantCount = slot.Enchantments.AppliedCount;
+                    pkt.Sockets = slot.Sockets.Packed;
                     await sender.ReplyAsync(pkt, ct).ConfigureAwait(false);
                 }
             }
@@ -276,6 +277,29 @@ public sealed partial class ItemHandlers
         reply.EnchantId = ok ? receipt.EnchantId : (byte)0;
         reply.Rank = ok ? receipt.Rank : (byte)0;
         await sender.ReplyAsync(reply, ct).ConfigureAwait(false);
+    }
+
+    /// <summary>Opcode <c>0x40A4</c>. Queues one socket action and answers with a <c>MutationResult</c> (ADR-093, ADR-099).</summary>
+    [PacketOpcode(ItemOpCode.SocketItemRequest)]
+    [PacketPermission(PermissionLevel.USER)]
+    [PacketRateLimit(10, 5)]
+    [PacketTimeout(5_000)]
+    public async ValueTask HandleSocketItemRequestAsync(IPacketContext<SocketItemRequest> context)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+
+        IPacketSender sender = context.Sender;
+        CancellationToken ct = context.CancellationToken;
+        ulong connectionId = _transports.ResolveLogicalConnectionId(context.Connection);
+        SocketItemRequest request = context.Packet;
+        WorldMutationOutcome outcome = await _world.SubmitSocketItemAsync(
+            connectionId,
+            request.Action,
+            request.SlotIndex,
+            request.SocketIndex,
+            request.GemSlotIndex).ConfigureAwait(false);
+
+        await PacketReplies.SendMutationAsync(sender, outcome.Status, ItemOpCode.SocketItemRequest, ct).ConfigureAwait(false);
     }
 
     /// <summary>Opcode <c>0x40F0</c>. Queues a <c>1x</c> or <c>10x</c> Lucky Wheel spin and answers with <see cref="LuckyWheelSpinResult"/> (ADR-082).</summary>

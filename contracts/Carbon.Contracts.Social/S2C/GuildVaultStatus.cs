@@ -82,4 +82,8 @@ public sealed partial class GuildVaultStatus : PacketBase<GuildVaultStatus>, IPa
     /// <summary>Enchantment count per occupied entry.</summary>
     [SerializeOrder(15)]
     public byte[] EnchantCounts { get; set; } = [];
+
+    /// <summary>Socketed gems per occupied entry (ADR-093).</summary>
+    [SerializeOrder(16)]
+    public ushort[] Sockets { get; set; } = [];
 }

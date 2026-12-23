@@ -126,6 +126,10 @@ public static class ItemOpCode
     // 0x40A0..0x40A3 were RememberTokenRequest, RememberTokenResult, TokenSignInRequest, RememberTokenRevoke,
     // moved to IdentityOpCode (0x0107..0x0109, 0x0112) by ADR-070 and retired: never reuse them.
 
+    // ── Sockets (ADR-093, ADR-099) ──────────────────────────────────────────
+    /// <summary>C2S: insert or remove a gem, cut a rough gem or combine gems at a forge, answered with a <c>MutationResult</c>.</summary>
+    public const ushort SocketItemRequest = 0x40A4;
+
     // ── Base defence (0x40A8–0x40AF, ADR-096) ──────────────────────────
 
     /// <summary>S2C: the state of a base defence battle, or why it did not start (ADR-096).</summary>

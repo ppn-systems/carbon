@@ -15,6 +15,7 @@ namespace Carbon.Maps.Building.Storage;
 /// <param name="FreshnessSeconds">Remaining freshness seconds for perishable food (<c>0</c> otherwise).</param>
 /// <param name="EnchantLines">Packed enchantment lines (ADR-052).</param>
 /// <param name="EnchantCount">Total enchants applied to the item.</param>
+/// <param name="Sockets">The packed gems set in the item (ADR-093).</param>
 public readonly record struct StoredItemSlot(
     ushort ItemId,
     int Quantity,
@@ -23,7 +24,8 @@ public readonly record struct StoredItemSlot(
     byte UpgradeLevel = 0,
     float FreshnessSeconds = 0f,
     ulong EnchantLines = 0UL,
-    byte EnchantCount = 0)
+    byte EnchantCount = 0,
+    ushort Sockets = 0)
 {
     /// <summary>Gets an empty chest slot.</summary>
     public static StoredItemSlot Empty => default;
@@ -32,5 +34,5 @@ public readonly record struct StoredItemSlot(
     public bool IsEmpty => this.ItemId == 0 || this.Quantity <= 0;
 
     /// <summary>Gets a value indicating whether stacks of this item can merge by <see cref="ItemId"/>.</summary>
-    public bool IsStackable => this.InstanceId == 0UL && this.UpgradeLevel == 0 && this.EnchantLines == 0UL && this.EnchantCount == 0;
+    public bool IsStackable => this.InstanceId == 0UL && this.UpgradeLevel == 0 && this.EnchantLines == 0UL && this.EnchantCount == 0 && this.Sockets == 0;
 }

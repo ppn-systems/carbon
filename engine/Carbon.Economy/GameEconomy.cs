@@ -22,6 +22,7 @@ using Carbon.Items.Enhancement;
 using Carbon.Items.LuckyWheel;
 using Carbon.Items.Repair;
 using Carbon.Items.Sets;
+using Carbon.Items.Sockets;
 
 namespace Carbon.Economy;
 
@@ -55,6 +56,9 @@ public sealed class GameEconomy
     /// <summary>File name of the armor sets (ADR-087).</summary>
     public const string ItemSetsFile = "item_sets.json";
 
+    /// <summary>File name of the socket and gem rules (ADR-093).</summary>
+    public const string GemsFile = "gems.json";
+
     /// <summary>File name of the Lucky Wheel prize layout (ADR-082; the shipped copy is used when a config set has none).</summary>
     public const string LuckyWheelFile = "lucky_wheel.json";
 
@@ -84,7 +88,8 @@ public sealed class GameEconomy
         FishingTable? fishing,
         TreasureTable? treasure,
         ItemSetCatalog itemSets,
-        TowerTable? tower)
+        TowerTable? tower,
+        GemCatalog gems)
     {
         this.Fishing = fishing;
         this.Treasure = treasure;
@@ -95,7 +100,7 @@ public sealed class GameEconomy
         this.Recipes = recipes;
         this.Config = config;
         this.Loot = loot;
-        this.ItemRules = new ItemRules(items, recipes, enhancement, repair, enchantments, luckyWheel, itemSets);
+        this.ItemRules = new ItemRules(items, recipes, enhancement, repair, enchantments, luckyWheel, itemSets, gems);
         this.Prices = new PriceBook(items, config, traders);
         this.Vendor = new VendorExchange(this.Prices);
         this.Checkout = new CraftingCheckout(this.Prices);
@@ -227,6 +232,7 @@ public sealed class GameEconomy
     /// <param name="treasureJson"><c>treasure.json</c> text, or <see langword="null"/> for no treasure maps.</param>
     /// <param name="itemSetsJson"><c>item_sets.json</c> text, or <see langword="null"/> for the shipped copy.</param>
     /// <param name="towerJson"><c>tower.json</c> text, or <see langword="null"/> for no challenge tower.</param>
+    /// <param name="gemsJson"><c>gems.json</c> text, or <see langword="null"/> for the shipped copy.</param>
     /// <returns>The validated economy.</returns>
     /// <exception cref="InvalidDataException">Thrown when any document is malformed or inconsistent.</exception>
     public static GameEconomy Load(
@@ -243,7 +249,8 @@ public sealed class GameEconomy
         string? fishingJson = null,
         string? treasureJson = null,
         string? itemSetsJson = null,
-        string? towerJson = null)
+        string? towerJson = null,
+        string? gemsJson = null)
     {
         ItemCatalog items = ItemCatalog.LoadFromJson(itemsJson);
         RecipeCatalog recipes = RecipeCatalog.LoadFromJson(recipesJson, items);
@@ -259,7 +266,8 @@ public sealed class GameEconomy
         TreasureTable? treasure = treasureJson is null ? null : TreasureTable.LoadFromJson(treasureJson, items);
         ItemSetCatalog itemSets = ItemSetCatalog.LoadFromJson(itemSetsJson ?? ItemRules.ReadShippedDocument(ItemSetsFile), items);
         TowerTable? tower = towerJson is null ? null : TowerTable.LoadFromJson(towerJson, items);
-        return new GameEconomy(items, recipes, config, loot, enhancement, repair, traders, enchantments, luckyWheel, luckyWheelOdds, fishing, treasure, itemSets, tower);
+        GemCatalog gems = GemCatalog.LoadFromJson(gemsJson ?? ItemRules.ReadShippedDocument(GemsFile), items);
+        return new GameEconomy(items, recipes, config, loot, enhancement, repair, traders, enchantments, luckyWheel, luckyWheelOdds, fishing, treasure, itemSets, tower, gems);
     }
 
     /// <summary>
@@ -287,7 +295,8 @@ public sealed class GameEconomy
             config.Contains(Path.GetFileNameWithoutExtension(FishingFile)) ? Read(config, FishingFile) : null,
             config.Contains(Path.GetFileNameWithoutExtension(TreasureFile)) ? Read(config, TreasureFile) : null,
             config.Contains(Path.GetFileNameWithoutExtension(ItemSetsFile)) ? Read(config, ItemSetsFile) : null,
-            config.Contains(Path.GetFileNameWithoutExtension(TowerTable.FileName)) ? Read(config, TowerTable.FileName) : null);
+            config.Contains(Path.GetFileNameWithoutExtension(TowerTable.FileName)) ? Read(config, TowerTable.FileName) : null,
+            config.Contains(Path.GetFileNameWithoutExtension(GemsFile)) ? Read(config, GemsFile) : null);
     }
 
     /// <summary>
@@ -314,7 +323,8 @@ public sealed class GameEconomy
             File.Exists(Path.Combine(configDirectory, FishingFile)) ? File.ReadAllText(Path.Combine(configDirectory, FishingFile)) : null,
             File.Exists(Path.Combine(configDirectory, TreasureFile)) ? File.ReadAllText(Path.Combine(configDirectory, TreasureFile)) : null,
             File.Exists(Path.Combine(configDirectory, ItemSetsFile)) ? File.ReadAllText(Path.Combine(configDirectory, ItemSetsFile)) : null,
-            File.Exists(Path.Combine(configDirectory, TowerTable.FileName)) ? File.ReadAllText(Path.Combine(configDirectory, TowerTable.FileName)) : null);
+            File.Exists(Path.Combine(configDirectory, TowerTable.FileName)) ? File.ReadAllText(Path.Combine(configDirectory, TowerTable.FileName)) : null,
+            File.Exists(Path.Combine(configDirectory, GemsFile)) ? File.ReadAllText(Path.Combine(configDirectory, GemsFile)) : null);
     }
 
     /// <summary>

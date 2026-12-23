@@ -985,6 +985,19 @@ public sealed partial class HudInput
             _forgeModal.TryHandleEnchantClick(mousePos, world, viewportWidth, viewportHeight, out request);
     }
 
+    /// <summary>
+    /// Routes a click to the forge window's socket tab (ADR-093). Returns whether it was consumed; <paramref name="request"/>
+    /// is the action to send when the player pressed the action button on a valid action.
+    /// </summary>
+    public bool TryHandleForgeSocketClick(Vector2 mousePos, IWorldReadModel world, int viewportWidth, int viewportHeight, out SocketRequest request)
+    {
+        ArgumentNullException.ThrowIfNull(world);
+        request = default;
+        (mousePos, viewportWidth, viewportHeight) = this.ToCanvas(mousePos, viewportWidth, viewportHeight);
+        return _state.IsVisible && _state.ShowForgeModal && viewportWidth > 0 && viewportHeight > 0 &&
+            _forgeModal.TryHandleSocketClick(mousePos, world, viewportWidth, viewportHeight, out request);
+    }
+
     /// <summary>Gets a value indicating whether the status effect details panel is open (ADR-029).</summary>
     public bool IsStatusEffectDetailsOpen => _statusStrip.IsPanelOpen;
 

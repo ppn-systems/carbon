@@ -68,4 +68,8 @@ public sealed partial class AuctionPage : PacketBase<AuctionPage>, IPacketStatic
     /// <summary>Enchantment count per entry.</summary>
     [SerializeOrder(12)]
     public byte[] EnchantCounts { get; set; } = [];
+
+    /// <summary>Socketed gems per entry (ADR-093).</summary>
+    [SerializeOrder(13)]
+    public ushort[] Sockets { get; set; } = [];
 }

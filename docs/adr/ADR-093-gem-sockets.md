@@ -3,6 +3,7 @@
 - **Date**: 2026-12-23
 - **Status**: Accepted
 - **Builds on**: [ADR-052](ADR-052-enchanting.md), [ADR-087](ADR-087-armour-set-bonuses.md)
+- **Amended by**: [ADR-099](ADR-099-gem-cutting-packet.md) (D6, D7: cắt và ghép ngọc, định dạng lưu), [ADR-100](ADR-100-gem-values.md) (D2: trị số ngọc)
 - **Scope**: `contracts/Carbon.Contracts.Items/`, `engine/`, `server/`, `desktop/`, `resources/`
 
 ## Context

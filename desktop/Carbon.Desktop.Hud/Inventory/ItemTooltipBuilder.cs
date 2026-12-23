@@ -11,6 +11,7 @@ using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
 using Carbon.Items.Repair;
+using Carbon.Items.Sockets;
 using Carbon.Survival.Food;
 using Carbon.Desktop.VectorArt.Items;
 using Carbon.Items.Enhancement;
@@ -157,6 +158,7 @@ internal sealed class ItemTooltipBuilder
             }
 
             AddEnchantLines(rules, in slot, def, playerLevel, output);
+            AddSocketLines(rules, in slot, def, output);
             ItemSetTooltipLines.Append(rules, slot.ItemId, slotIndex, inventory, output);
 
             if (def.MaxDurability > 0f)
@@ -218,6 +220,29 @@ internal sealed class ItemTooltipBuilder
         if (!active)
         {
             output.Add(new ItemTooltipLine(GameText.Get("enchanting.tooltip.inactive"), UiPalette.DangerBorder));
+        }
+    }
+
+    // One line per socket of a piece (ADR-093); a loose gem tells what it does in either place.
+    private static void AddSocketLines(ItemRules rules, in ItemSlot slot, ItemArchetype def, List<ItemTooltipLine> output)
+    {
+        Gem loose = Gem.FromItem(slot.ItemId);
+        if (loose.IsValid)
+        {
+            output.Add(new ItemTooltipLine(GameText.Format("tooltip.gem_weapon", new TextArg("effect", GemText.Effect(rules, loose, inWeapon: true))), UiPalette.TextPrimary));
+            output.Add(new ItemTooltipLine(GameText.Format("tooltip.gem_armor", new TextArg("effect", GemText.Effect(rules, loose, inWeapon: false))), UiPalette.TextPrimary));
+            return;
+        }
+
+        int count = rules.Gems.GetSocketCount(slot.ItemId);
+        for (int i = 0; i < count; i++)
+        {
+            Gem gem = slot.Sockets[i];
+            output.Add(gem.IsValid
+                ? new ItemTooltipLine(
+                    GameText.Format("tooltip.socket", new TextArg("gem", GemText.Name(gem)), new TextArg("effect", GemText.Effect(rules, gem, def.Category == ItemCategory.Weapon))),
+                    UiPalette.TextWarm)
+                : new ItemTooltipLine(GameText.Get("tooltip.socket_empty"), UiPalette.TextMuted));
         }
     }
 

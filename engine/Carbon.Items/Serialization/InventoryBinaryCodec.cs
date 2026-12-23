@@ -4,6 +4,7 @@ using System;
 using System.Buffers.Binary;
 using Carbon.Items.Containers;
 using Carbon.Items.Enchanting;
+using Carbon.Items.Sockets;
 
 namespace Carbon.Items.Serialization;
 
@@ -13,9 +14,12 @@ namespace Carbon.Items.Serialization;
 /// </summary>
 public static class InventoryBinaryCodec
 {
-    private const byte FormatVersion = 1;
+    private const byte FormatVersion = 2;
     private const int HeaderBytes = 5;
-    private const int EntryBytes = 36;
+    private const int EntryBytes = 38;
+
+    // Version 1 is the same entry without the two socket bytes (ADR-093 D6).
+    private const int EntryBytesV1 = 36;
 
     /// <summary>
     /// Serializes all non-empty slots in <paramref name="container"/> into a binary payload.
@@ -60,6 +64,7 @@ public static class InventoryBinaryCodec
             BinaryPrimitives.WriteInt32LittleEndian(span.Slice(offset + 23, 4), BitConverter.SingleToInt32Bits(slot.FreshnessSeconds));
             BinaryPrimitives.WriteUInt64LittleEndian(span.Slice(offset + 27, 8), slot.Enchantments.PackedLines);
             span[offset + 35] = slot.Enchantments.AppliedCount;
+            BinaryPrimitives.WriteUInt16LittleEndian(span.Slice(offset + 36, 2), slot.Sockets.Packed);
             offset += EntryBytes;
         }
 
@@ -68,7 +73,7 @@ public static class InventoryBinaryCodec
 
     /// <summary>
     /// Attempts to deserialize <paramref name="data"/> into <paramref name="target"/>.
-    /// Accepts the current format (v1, ADR-073); any other payload is refused, and the caller treats the record as
+    /// Accepts the current format (v2, ADR-093) and v1, whose items load without gems; any other payload is refused, and the caller treats the record as
     /// having no inventory (<c>CharacterPersistenceService.LoadInventory</c> grants the starter loadout). Non-finite or negative
     /// durability loads as <c>0</c>, and a repeated slot index keeps its first entry.
     /// </summary>
@@ -79,13 +84,14 @@ public static class InventoryBinaryCodec
     {
         ArgumentNullException.ThrowIfNull(target);
 
-        if (data.Length < HeaderBytes || data[0] != FormatVersion)
+        if (data.Length < HeaderBytes || data[0] is not (1 or FormatVersion))
         {
             return false;
         }
 
+        int entryBytes = data[0] == 1 ? EntryBytesV1 : EntryBytes;
         ushort entryCount = BinaryPrimitives.ReadUInt16LittleEndian(data.Slice(3, 2));
-        if (data.Length < HeaderBytes + (entryCount * EntryBytes))
+        if (data.Length < HeaderBytes + (entryCount * entryBytes))
         {
             return false;
         }
@@ -112,12 +118,13 @@ public static class InventoryBinaryCodec
             }
 
             ItemEnchantments enchantments = new(BinaryPrimitives.ReadUInt64LittleEndian(data.Slice(offset + 27, 8)), data[offset + 35]);
-            offset += EntryBytes;
+            ItemSockets sockets = entryBytes == EntryBytes ? new(BinaryPrimitives.ReadUInt16LittleEndian(data.Slice(offset + 36, 2))) : default;
+            offset += entryBytes;
 
             // A repeated slot index keeps the first entry rather than silently overwriting it.
             if (slotIndex < target.Capacity && itemId > 0 && quantity > 0 && target.GetSlot(slotIndex).IsEmpty)
             {
-                target.SetSlot(slotIndex, new ItemSlot(itemId, quantity, instanceId, durability, upgradeLevel, freshness, enchantments));
+                target.SetSlot(slotIndex, new ItemSlot(itemId, quantity, instanceId, durability, upgradeLevel, freshness, enchantments, sockets));
             }
         }
 

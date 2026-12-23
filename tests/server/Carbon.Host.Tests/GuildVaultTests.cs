@@ -13,6 +13,7 @@ using Carbon.Contracts.Entities;
 using Carbon.Contracts.Social;
 using Carbon.Items.Containers;
 using Carbon.Items.Enchanting;
+using Carbon.Items.Sockets;
 using Carbon.Abstractions.World.Commerce;
 using Carbon.Application.World.PlayerTrade;
 using Carbon.Application.World.Storage;
@@ -329,10 +330,11 @@ public sealed class GuildVaultTests
         ItemSlot food;
         using GuildVaultFixture first = await GuildVaultFixture.CreateAsync(time: clock).ConfigureAwait(true);
         {
-            sword = new ItemSlot(first.Sword, 1, 444555UL, 12.5f, 6, 0f, new ItemEnchantments(0x8301_0204_0301_0204UL, 2));
+            sword = new ItemSlot(first.Sword, 1, 444555UL, 12.5f, 6, 0f, new ItemEnchantments(0x8301_0204_0301_0204UL, 2), new ItemSockets(0x0D02));
             food = new ItemSlot(first.Log, 3, FreshnessSeconds: 45.5f);
             ann = (await first.JoinWorldAsync(Ann, "Ann", 0L, (0, sword), (1, food)).ConfigureAwait(true)).Id;
             sword = first.Bag(Ann)[0];
+            sword.Sockets.Packed.Should().Be(0x0D02);
             food = first.Bag(Ann)[1];
             await first.FoundAsync(Ann).ConfigureAwait(true);
             await first.SendAsync(Ann, GuildVaultAction.Deposit, vaultSlot: 0, bagSlot: 0).ConfigureAwait(true);
@@ -609,7 +611,9 @@ public sealed class GuildVaultTests
             ALTER TABLE guild_members DROP COLUMN joined_at_utc;
             DROP TABLE guild_vault_slots;
             DROP TABLE guild_vault_log;
-            DELETE FROM schema_migrations WHERE id = '0034_guild_vault';
+            ALTER TABLE auction_listings DROP COLUMN sockets;
+            ALTER TABLE auction_claims DROP COLUMN sockets;
+            DELETE FROM schema_migrations WHERE id IN ('0034_guild_vault', '0039_gem_sockets');
             INSERT INTO guilds (guild_id, name, name_key, tag, created_at_utc) VALUES ('aaaaaaaa-0000-0000-0000-000000000001', 'Old', 'old', 'OLD', 0);
             INSERT INTO guild_members (character_id, guild_id, character_name, rank)
             VALUES ('aaaaaaaa-0000-0000-0000-000000000002', 'aaaaaaaa-0000-0000-0000-000000000001', 'Elder', 2);

@@ -178,4 +178,7 @@ public enum SystemNoticeKind : byte
 
     /// <summary>A guild war was accepted; Accept signs the receiver up. Args: the other guild's name.</summary>
     GuildWarSignUp = 72,
+
+    /// <summary>A rough gem was cut into a gem (ADR-099). Args: the gem item id.</summary>
+    GemCut = 76,
 }

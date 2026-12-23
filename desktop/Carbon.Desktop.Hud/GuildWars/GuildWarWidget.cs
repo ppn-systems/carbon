@@ -89,16 +89,10 @@ internal sealed class GuildWarWidget
         }
 
         RectangleF button = ButtonRect(viewportWidth, war);
-        bool hover = mouse.HasValue && button.Contains(mouse.Value);
-        if (action == GuildWarAction.Leave)
-        {
-            skin.DrawButton(spriteBatch, in button, hover ? new ColorRgba(158, 46, 52, 245) : UiPalette.DangerFill, UiPalette.DangerBorder);
-        }
-        else
-        {
-            skin.DrawButton(spriteBatch, in button, hover ? UiPalette.ConfirmHoverFill : UiPalette.ConfirmFill, UiPalette.ConfirmBorder);
-        }
+        UiButton.Draw(spriteBatch, skin, in button, ButtonKind(action), UiButton.Resolve(in button, mouse, pointerDown: false));
     }
+
+    private static UiButtonKind ButtonKind(GuildWarAction action) => action == GuildWarAction.Leave ? UiButtonKind.Danger : UiButtonKind.Primary;
 
     /// <summary>Draws the flags.</summary>
     public static void DrawGeometry(GeometryBatch batch, int viewportWidth, GuildWarView war)
@@ -157,7 +151,7 @@ internal sealed class GuildWarWidget
         if (action != GuildWarAction.None)
         {
             RectangleF button = ButtonRect(viewportWidth, war);
-            DrawCentred(spriteBatch, font, GameText.Get(action == GuildWarAction.Leave ? "guild_war.leave" : "guild_war.sign_up"), centre, button.Y + 3f, UiPalette.TextPrimary, 0.85f);
+            UiButton.DrawLabel(spriteBatch, font, GameText.Get(action == GuildWarAction.Leave ? "guild_war.leave" : "guild_war.sign_up"), in button, UiButtonState.Normal, 0.85f);
         }
 
         if (war.Phase == GuildWarPhase.Ended)

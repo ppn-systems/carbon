@@ -18,6 +18,7 @@ using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Enchanting;
 using Carbon.Items.Serialization;
+using Carbon.Items.Sockets;
 using Carbon.Maps.Building.Storage;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;
@@ -59,7 +60,8 @@ public sealed class ChestServiceTests
                     InstanceId: 444555UL,
                     Durability: 82.5f,
                     UpgradeLevel: 6,
-                    Enchantments: new ItemEnchantments(0x0301_0204UL, 2)));
+                    Enchantments: new ItemEnchantments(0x0301_0204UL, 2),
+                    Sockets: new ItemSockets(0x0401)));
                 bag.SetSlot(ExtraLogBagSlot, new ItemSlot(f.WoodLog, 5, FreshnessSeconds: 20f));
             }).ConfigureAwait(true);
 
@@ -85,6 +87,7 @@ public sealed class ChestServiceTests
         storedSword.UpgradeLevel.Should().Be(6);
         storedSword.EnchantLines.Should().Be(0x0301_0204UL);
         storedSword.EnchantCount.Should().Be(2);
+        storedSword.Sockets.Should().Be(0x0401);
 
         // Putting another item into occupied slot 26 is refused cleanly.
         (await f.TakeAsync(OwnerConn, f.ChestX, f.ChestY, 0, WoodLogBagSlot, 3, (ushort)f.WoodLog).ConfigureAwait(true)).Should().Be(OpStatus.Ok);
@@ -97,6 +100,7 @@ public sealed class ChestServiceTests
         returnedSword.Durability.Should().Be(82.5f);
         returnedSword.UpgradeLevel.Should().Be(6);
         returnedSword.Enchantments.Should().Be(new ItemEnchantments(0x0301_0204UL, 2));
+        returnedSword.Sockets.Should().Be(new ItemSockets(0x0401));
     }
 
     [Fact]
@@ -212,8 +216,13 @@ public sealed class ChestServiceTests
                     OwnerConn,
                     first.OwnerCharId,
                     "Saver",
-                    bag => bag.SetSlot(WoodLogBagSlot, new ItemSlot(first.WoodLog, 9))).ConfigureAwait(true);
+                    bag =>
+                    {
+                        bag.SetSlot(WoodLogBagSlot, new ItemSlot(first.WoodLog, 9));
+                        bag.SetSlot(SwordBagSlot, new ItemSlot(first.WoodSword, 1, InstanceId: 5UL, Durability: 60f, Sockets: new ItemSockets(0x0D02)));
+                    }).ConfigureAwait(true);
                 (await first.PutAsync(OwnerConn, first.ChestX, first.ChestY, 3, WoodLogBagSlot, 0, (ushort)first.WoodLog).ConfigureAwait(true)).Should().Be(OpStatus.Ok);
+                (await first.PutAsync(OwnerConn, first.ChestX, first.ChestY, 4, SwordBagSlot, 0, (ushort)first.WoodSword).ConfigureAwait(true)).Should().Be(OpStatus.Ok);
                 await first.World.FlushDirtyPersistenceAsync().ConfigureAwait(true);
                 chestX = first.ChestX;
                 chestY = first.ChestY;
@@ -225,6 +234,7 @@ public sealed class ChestServiceTests
             delta!.TryGetChest(Chunk2D.ToLocalCoord(chestX), Chunk2D.ToLocalCoord(chestY), out ChestState? loaded).Should().BeTrue();
             loaded!.GetSlot(3).ItemId.Should().Be((ushort)woodLogId);
             loaded.GetSlot(3).Quantity.Should().Be(9);
+            loaded.GetSlot(4).Sockets.Should().Be(0x0D02);
         }
         finally
         {

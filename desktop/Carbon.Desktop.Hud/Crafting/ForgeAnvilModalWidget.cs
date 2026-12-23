@@ -22,6 +22,7 @@ using Carbon.Items.Crafting;
 using Carbon.Items.Definitions;
 using Carbon.Items.Enchanting;
 using Carbon.Items.Enhancement;
+using Carbon.Items.Sockets;
 using Carbon.Maps.Building.Structures;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.VectorArt.Rendering;
@@ -65,6 +66,7 @@ internal sealed class ForgeAnvilModalWidget
     private int _protectionChoice = -1;
     private uint _lastTargetItemId;
     private bool _enchantMode;
+    private bool _socketMode;
     private float _animTime;
 
     /// <summary>Gets the hammer-on-anvil animation shown in the enhance stage (ADR-024).</summary>
@@ -82,10 +84,47 @@ internal sealed class ForgeAnvilModalWidget
             if (_enchantMode != value)
             {
                 _enchantMode = value;
+                _socketMode &= !value;
                 _selectedSlot = -1;
                 _scrollOffset = 0;
             }
         }
+    }
+
+    /// <summary>Gets the socket tab (ADR-093).</summary>
+    public SocketPanel Sockets { get; } = new();
+
+    /// <summary>Gets or sets a value indicating whether the socket tab is shown instead of Enhance.</summary>
+    public bool SocketMode
+    {
+        get => _socketMode;
+        set
+        {
+            if (_socketMode != value)
+            {
+                _socketMode = value;
+                _enchantMode &= !value;
+                _selectedSlot = -1;
+                _scrollOffset = 0;
+            }
+        }
+    }
+
+    /// <summary>
+    /// Handles a click on the socket tab's detail column. Returns whether it was consumed; <paramref name="submit"/> names
+    /// the request to send when the action button was pressed on a valid action.
+    /// </summary>
+    public bool TryHandleSocketClick(Vector2 mousePos, IWorldReadModel world, int viewportWidth, int viewportHeight, out SocketRequest submit)
+    {
+        ArgumentNullException.ThrowIfNull(world);
+        submit = default;
+        if (!_socketMode)
+        {
+            return false;
+        }
+
+        (float ox, float oy) = ForgeAnvilLayout.ComputeOrigin(viewportWidth, viewportHeight);
+        return this.Sockets.HandleClick(mousePos, ox, oy, world, this.ResolveTargetSlot(world), out submit);
     }
 
     /// <summary>Advances the forge animation and picks up new server results.</summary>
@@ -171,17 +210,18 @@ internal sealed class ForgeAnvilModalWidget
     public bool TryHitTestForgeButton(Vector2 mousePos, int viewportWidth, int viewportHeight)
     {
         (float ox, float oy) = ForgeAnvilLayout.ComputeOrigin(viewportWidth, viewportHeight);
-        return !_enchantMode && ForgeAnvilLayout.GetForgeButtonRect(ox, oy).Contains(mousePos);
+        return !_enchantMode && !_socketMode && ForgeAnvilLayout.GetForgeButtonRect(ox, oy).Contains(mousePos);
     }
 
     public bool TrySelectGearAt(Vector2 mousePos, IWorldInventoryView world, int viewportWidth, int viewportHeight)
     {
         (float ox, float oy) = ForgeAnvilLayout.ComputeOrigin(viewportWidth, viewportHeight);
-        for (int tab = 0; tab < 2; tab++)
+        for (int tab = 0; tab < ForgeAnvilLayout.TabCount; tab++)
         {
             if (ForgeAnvilLayout.GetTabRect(ox, oy, tab).Contains(mousePos))
             {
                 this.EnchantMode = tab == 1;
+                this.SocketMode = tab == 2;
                 return true;
             }
         }
@@ -198,8 +238,8 @@ internal sealed class ForgeAnvilModalWidget
             return true;
         }
 
-        int protections = _enchantMode ? -1 : world.Items.Rules.Enhancement.Protections.Length;
-        for (int i = -1; i < protections; i++)
+        int protections = _enchantMode || _socketMode ? -1 : world.Items.Rules.Enhancement.Protections.Length;
+        for (int i = -1; !_socketMode && i < protections; i++)
         {
             if (ForgeAnvilLayout.GetProtectionRect(ox, oy, i, protections).Contains(mousePos))
             {
@@ -296,10 +336,10 @@ internal sealed class ForgeAnvilModalWidget
             UiSurface.DrawSlot(spriteBatch, skin, in row, empty: false, hover, sIdx == activeSlot ? UiPalette.Ember : default);
         }
 
-        for (int tab = 0; tab < 2; tab++)
+        for (int tab = 0; tab < ForgeAnvilLayout.TabCount; tab++)
         {
             RectangleF tabRect = ForgeAnvilLayout.GetTabRect(ox, oy, tab);
-            bool on = tab == 1 == _enchantMode;
+            bool on = tab == this.ActiveTab;
             UiButton.Draw(spriteBatch, skin, in tabRect, on ? UiButtonKind.Primary : UiButtonKind.Secondary, UiButton.Resolve(in tabRect, mouseScreenPos, pointerDown));
         }
 
@@ -307,6 +347,12 @@ internal sealed class ForgeAnvilModalWidget
         {
             ItemSlot enchantTarget = activeSlot >= 0 && activeSlot < slots.Length ? slots[activeSlot] : ItemSlot.Empty;
             this.Enchanting.DrawSkin(spriteBatch, skin, inventory, economy, in enchantTarget, ox, oy, mouseScreenPos, pointerDown);
+            return;
+        }
+
+        if (_socketMode)
+        {
+            this.Sockets.DrawSkin(spriteBatch, skin, inventory, economy, activeSlot, ox, oy, mouseScreenPos, pointerDown);
             return;
         }
 
@@ -375,6 +421,12 @@ internal sealed class ForgeAnvilModalWidget
         if (_enchantMode)
         {
             this.Enchanting.DrawGeometry(batch, world, art, in target, ox, oy, quality, gold);
+            return;
+        }
+
+        if (_socketMode)
+        {
+            this.Sockets.DrawGeometry(batch, art, this.ResolveTargetSlot(world), ox, oy);
             return;
         }
 
@@ -466,15 +518,21 @@ internal sealed class ForgeAnvilModalWidget
 
         int activeSlot = this.ResolveTargetSlot(inventory);
         ItemSlot target = activeSlot >= 0 && activeSlot < slots.Length ? slots[activeSlot] : ItemSlot.Empty;
-        for (int tab = 0; tab < 2; tab++)
+        for (int tab = 0; tab < ForgeAnvilLayout.TabCount; tab++)
         {
             RectangleF tabRect = ForgeAnvilLayout.GetTabRect(ox, oy, tab);
-            UiButton.DrawLabel(spriteBatch, font, GameText.Get(tab == 0 ? "enchanting.tab.enhance" : "enchanting.tab.enchant"), in tabRect, UiButton.Resolve(in tabRect, mouseScreenPos, pointerDown));
+            UiButton.DrawLabel(spriteBatch, font, GameText.Get(tab == 0 ? "enchanting.tab.enhance" : tab == 1 ? "enchanting.tab.enchant" : "forge.socket.tab"), in tabRect, UiButton.Resolve(in tabRect, mouseScreenPos, pointerDown));
         }
 
         if (_enchantMode)
         {
             this.Enchanting.DrawText(spriteBatch, font, inventory, economy, in target, ox, oy, pointerDown);
+            return;
+        }
+
+        if (_socketMode)
+        {
+            this.Sockets.DrawText(spriteBatch, font, inventory, economy, activeSlot, ox, oy, mouseScreenPos, pointerDown);
             return;
         }
 
@@ -489,7 +547,7 @@ internal sealed class ForgeAnvilModalWidget
         UiWindowFrame.DrawTitle(spriteBatch, font, GameText.Get("forge.title"), ox + 18f, oy, 210f);
         bool stationNear = world.IsNearForgeStation();
         string station = GameText.Get(stationNear ? "forge.station_active" : "forge.station_missing");
-        float stationLeft = ForgeAnvilLayout.GetTabRect(ox, oy, 1).Right + UiMetrics.Space3;
+        float stationLeft = ForgeAnvilLayout.GetTabRect(ox, oy, ForgeAnvilLayout.TabCount - 1).Right + UiMetrics.Space3;
         float stationMax = ForgeAnvilLayout.GetCloseButtonRect(ox, oy).X - UiMetrics.Space2 - stationLeft;
         float stationW = MathF.Min(stationMax, font.MeasureString(station, TextLayoutOptions.Default, UiMetrics.BodyScale).Width);
         NineSliceUiSkin.DrawTruncatedOutlinedString(
@@ -778,10 +836,24 @@ internal sealed class ForgeAnvilModalWidget
                 _eligibleScratch.Add((ushort)s);
             }
         }
+
+        // The socket tab also lists what can be cut or combined, after the gear.
+        for (int s = 0; _socketMode && s < PlayerInventoryLayout.BagLimit && s < slots.Length; s++)
+        {
+            Gem gem = Gem.FromItem(slots[s].ItemId);
+            if (!slots[s].IsEmpty && (slots[s].ItemId == rules.Gems.RoughGemItemId || (gem.IsValid && gem.Level < Gem.Levels)))
+            {
+                _eligibleScratch.Add((ushort)s);
+            }
+        }
     }
 
+    private int ActiveTab => _socketMode ? 2 : _enchantMode ? 1 : 0;
+
     private bool IsEligibleGear(ItemRules rules, in ItemSlot slot) =>
-        !slot.IsEmpty && (_enchantMode
+        !slot.IsEmpty && (_socketMode
+            ? rules.Gems.GetSocketCount(slot.ItemId) > 0
+            : _enchantMode
             ? rules.Items.TryGet(slot.ItemId, out ItemArchetype? item) && EnchantmentCatalog.GetTargetKind(item) != EnchantTargets.None
             : ItemEnhancementPolicy.IsEnhanceable(rules, slot.ItemId));
 

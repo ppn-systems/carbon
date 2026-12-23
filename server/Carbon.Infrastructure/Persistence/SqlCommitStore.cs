@@ -1,6 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Buffers.Binary;
+using System.Data;
 using System.Data.Common;
 using System.Globalization;
 using System.Runtime.CompilerServices;
@@ -16,6 +18,21 @@ namespace Carbon.Infrastructure.Persistence;
 /// </summary>
 public abstract class SqlCommitStore
 {
+    /// <summary>
+    /// The PostgreSQL statement behind <see cref="OperationLockSql"/>. The two-key form has its own key space, so it never
+    /// meets the schema migrator's single-key lock.
+    /// </summary>
+    protected const string PostgresOperationLockSql = "SELECT pg_advisory_xact_lock(@lockClass, @lockKey);";
+
+    private const int OperationLockClass = 0x434F5053; // "COPS"
+
+    /// <summary>
+    /// Locks one operation id until the transaction ends, or <see langword="null"/> where a commit has ended by the time
+    /// its caller hears of it (SQLite, in process). A server database can still be committing when the answer is lost, so
+    /// the commit takes this lock before any write and the look-up takes it before it reads.
+    /// </summary>
+    protected internal virtual string? OperationLockSql => null;
+
     /// <summary>Opens a connection.</summary>
     /// <param name="ct">Cancellation token.</param>
     /// <returns>An open connection the caller disposes.</returns>
@@ -69,6 +86,44 @@ public abstract class SqlCommitStore
         DbCommand cmd = Command(conn, tx, sql, parameters);
         await using ConfiguredAsyncDisposable cmdScope = cmd.ConfigureAwait(false);
         return await cmd.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
+    }
+
+    /// <summary>Takes <see cref="OperationLockSql"/>: the first statement of a commit that can be looked up later.</summary>
+    protected async Task LockOperationAsync(DbConnection conn, DbTransaction tx, Guid operationId, CancellationToken ct)
+    {
+        if (this.OperationLockSql is not { } sql)
+        {
+            return;
+        }
+
+        Span<byte> id = stackalloc byte[16];
+        _ = operationId.TryWriteBytes(id);
+        // Two operations with the same key only wait for each other.
+        int key = BinaryPrimitives.ReadInt32LittleEndian(id) ^ BinaryPrimitives.ReadInt32LittleEndian(id[4..])
+            ^ BinaryPrimitives.ReadInt32LittleEndian(id[8..]) ^ BinaryPrimitives.ReadInt32LittleEndian(id[12..]);
+        _ = await ExecuteAsync(conn, tx, sql, ct, ("@lockClass", OperationLockClass), ("@lockKey", key)).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// Whether <paramref name="countSql"/> finds rows of the operation, once the transaction that wrote them has ended.
+    /// Throws, rather than answering no, while it cannot tell.
+    /// </summary>
+    protected async Task<bool> IsOperationCommittedAsync(string countSql, Guid operationId, CancellationToken ct)
+    {
+        if (this.OperationLockSql is null)
+        {
+            return await this.ScalarAsync(countSql, ct, ("@op", this.IdValue(operationId))).ConfigureAwait(false) > 0L;
+        }
+
+        DbConnection conn = await this.OpenAsync(ct).ConfigureAwait(false);
+        await using ConfiguredAsyncDisposable connScope = conn.ConfigureAwait(false);
+        // READ COMMITTED whatever the server's default: the read below must see what ended while the lock waited.
+        DbTransaction tx = await conn.BeginTransactionAsync(IsolationLevel.ReadCommitted, ct).ConfigureAwait(false);
+        await using ConfiguredAsyncDisposable txScope = tx.ConfigureAwait(false);
+        await this.LockOperationAsync(conn, tx, operationId, ct).ConfigureAwait(false);
+        DbCommand cmd = Command(conn, tx, countSql, ("@op", this.IdValue(operationId)));
+        await using ConfiguredAsyncDisposable cmdScope = cmd.ConfigureAwait(false);
+        return Convert.ToInt64(await cmd.ExecuteScalarAsync(ct).ConfigureAwait(false), CultureInfo.InvariantCulture) > 0L;
     }
 
     /// <summary>Reads one number on its own connection.</summary>

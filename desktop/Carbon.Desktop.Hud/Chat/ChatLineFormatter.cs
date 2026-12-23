@@ -7,6 +7,7 @@ using Carbon.Desktop.Abstractions.Chat;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Desktop.Hud.Chat.Autocomplete;
+using Carbon.Desktop.Hud.Inventory;
 
 namespace Carbon.Desktop.Hud.Chat;
 
@@ -159,6 +160,7 @@ internal static class ChatLineFormatter
                 "gold" => GameText.Format("chat.notice.bounty_claimed", new TextArg("amount", a1)),
                 _ => GameText.Format("chat.notice.bounty_claimed", new TextArg("amount", a0)),
             },
+            SystemNoticeKind.GemCut => GameText.Format("chat.notice.gem_cut", new TextArg("gem", GemText.Name(a0))),
             SystemNoticeKind.None => string.Empty,
             _ => ((byte)line.NoticeKind).ToString(CultureInfo.InvariantCulture),
         };

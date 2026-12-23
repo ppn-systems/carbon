@@ -547,6 +547,7 @@ internal sealed class PlayerTradeService : IWorldPlayerTradeService
                 live.UpgradeLevel != offered.UpgradeLevel ||
                 live.Durability != offered.Durability ||
                 live.Enchantments != offered.Enchantments ||
+                live.Sockets != offered.Sockets ||
                 live.Quantity < offered.Quantity)
             {
                 return false;
@@ -667,6 +668,11 @@ internal sealed class PlayerTradeService : IWorldPlayerTradeService
             if (!item.Enchantments.IsEmpty)
             {
                 _ = text.Append(System.Globalization.CultureInfo.InvariantCulture, $" e{item.Enchantments.PackedLines:X}");
+            }
+
+            if (!item.Sockets.IsEmpty)
+            {
+                _ = text.Append(System.Globalization.CultureInfo.InvariantCulture, $" g{item.Sockets.Packed:X}");
             }
         }
 

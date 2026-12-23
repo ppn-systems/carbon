@@ -12,6 +12,7 @@ using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
 using Carbon.Items.Enchanting;
+using Carbon.Items.Sockets;
 using Carbon.Progression.Characters;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.World;
@@ -130,9 +131,11 @@ internal sealed class CombatModel
     public double TimeToKill(CharacterLoadout loadout, in DerivedCharacterStats stats, MonsterDefinition def, in ScaledMonsterStats monster)
     {
         ArgumentNullException.ThrowIfNull(def);
-        // Set thorns (ADR-087) reflect a share of the damage taken. Counted on every attack and before the monster's
-        // armor, so it is an upper bound.
-        double thorns = _content.Economy.ItemRules.ItemSets.Sum(loadout.Equipment).ThornsPercent * 0.01d;
+        // Set and gem thorns (ADR-087, ADR-093) reflect a share of the damage taken. Counted on every attack and before
+        // the monster's armor, so it is an upper bound.
+        ItemRules rules = _content.Economy.ItemRules;
+        double thorns = (rules.ItemSets.Sum(loadout.Equipment).ThornsPercent +
+            rules.Gems.Sum(rules, loadout.Equipment, 0)[GemStat.ThornsPercent]) * 0.01d;
         double reflected = thorns <= 0d ? 0d : thorns * this.IncomingDamagePerSecond(def, in monster, MonsterRank.Normal, in stats);
         double plain = monster.MaxHealth / Math.Max(1e-3, this.DamagePerSecond(loadout, in stats, monster.Armor) + reflected);
 
@@ -150,7 +153,8 @@ internal sealed class CombatModel
             }
         }
 
-        double execute = enchants.SumEffect(weapon.Enchantments, EnchantEffect.ExecuteDamagePercent);
+        double execute = enchants.SumEffect(weapon.Enchantments, EnchantEffect.ExecuteDamagePercent) +
+            rules.Gems.Sum(rules, loadout.Equipment, 0)[GemStat.ExecuteDamagePercent];
         double head = (1d - ExecuteHealthFraction) / (1d + (bane * 0.01d));
         double tail = ExecuteHealthFraction / (1d + ((bane + execute) * 0.01d));
         return plain * (head + tail);

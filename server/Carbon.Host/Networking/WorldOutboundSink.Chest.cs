@@ -67,16 +67,17 @@ internal sealed partial class WorldOutboundSink
         float[] freshnessSeconds = new float[occupied];
         ulong[] enchantLines = new ulong[occupied];
         byte[] enchantCounts = new byte[occupied];
+        ushort[] sockets = new ushort[occupied];
 
         int k = 0;
         if (status.Primary is not null)
         {
-            k = WriteHalfSlots(status.Primary.Slots, slotOffset: 0, k, occupied, slotIndices, itemIds, quantities, durabilities, upgradeLevels, freshnessSeconds, enchantLines, enchantCounts);
+            k = WriteHalfSlots(status.Primary.Slots, slotOffset: 0, k, occupied, slotIndices, itemIds, quantities, durabilities, upgradeLevels, freshnessSeconds, enchantLines, enchantCounts, sockets);
         }
 
         if (status.Secondary is not null)
         {
-            _ = WriteHalfSlots(status.Secondary.Slots, slotOffset: ChestState.SlotCount, k, occupied, slotIndices, itemIds, quantities, durabilities, upgradeLevels, freshnessSeconds, enchantLines, enchantCounts);
+            _ = WriteHalfSlots(status.Secondary.Slots, slotOffset: ChestState.SlotCount, k, occupied, slotIndices, itemIds, quantities, durabilities, upgradeLevels, freshnessSeconds, enchantLines, enchantCounts, sockets);
         }
 
         pkt.SlotIndices = slotIndices;
@@ -87,6 +88,7 @@ internal sealed partial class WorldOutboundSink
         pkt.FreshnessSeconds = freshnessSeconds;
         pkt.EnchantLines = enchantLines;
         pkt.EnchantCounts = enchantCounts;
+        pkt.Sockets = sockets;
     }
 
     private static int WriteHalfSlots(
@@ -101,7 +103,8 @@ internal sealed partial class WorldOutboundSink
         byte[] upgradeLevels,
         float[] freshnessSeconds,
         ulong[] enchantLines,
-        byte[] enchantCounts)
+        byte[] enchantCounts,
+        ushort[] sockets)
     {
         for (int i = 0; i < slots.Length && k < occupied; i++)
         {
@@ -119,6 +122,7 @@ internal sealed partial class WorldOutboundSink
             freshnessSeconds[k] = s.FreshnessSeconds;
             enchantLines[k] = s.EnchantLines;
             enchantCounts[k] = s.EnchantCount;
+            sockets[k] = s.Sockets;
             k++;
         }
 
@@ -135,5 +139,6 @@ internal sealed partial class WorldOutboundSink
         pkt.FreshnessSeconds = [];
         pkt.EnchantLines = [];
         pkt.EnchantCounts = [];
+        pkt.Sockets = [];
     }
 }

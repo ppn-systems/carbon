@@ -52,6 +52,7 @@ public sealed class AuctionPacketTests
             UpgradeLevels = [6],
             EnchantLines = [0x8301_0204UL],
             EnchantCounts = [2],
+            Sockets = [0x0401],
         };
         using AuctionPage copy = AuctionPage.Deserialize(page.Serialize());
 
@@ -67,6 +68,7 @@ public sealed class AuctionPacketTests
         Assert.Equal(page.UpgradeLevels, copy.UpgradeLevels);
         Assert.Equal(page.EnchantLines, copy.EnchantLines);
         Assert.Equal(page.EnchantCounts, copy.EnchantCounts);
+        Assert.Equal(page.Sockets, copy.Sockets);
     }
 
     [Fact]
@@ -90,6 +92,7 @@ public sealed class AuctionPacketTests
             UpgradeLevels = [6, 0],
             EnchantLines = [7UL, 0UL],
             EnchantCounts = [1, 0],
+            Sockets = [0x0401, 0],
         };
         using AuctionOwnStatus copy = AuctionOwnStatus.Deserialize(status.Serialize());
         using AuctionResult result = new() { Request = AuctionRequestKind.Buy, Result = AuctionResultCode.PriceChanged, Id = 42UL };
@@ -107,6 +110,7 @@ public sealed class AuctionPacketTests
         Assert.Equal(status.UpgradeLevels, copy.UpgradeLevels);
         Assert.Equal(status.EnchantLines, copy.EnchantLines);
         Assert.Equal(status.EnchantCounts, copy.EnchantCounts);
+        Assert.Equal(status.Sockets, copy.Sockets);
         Assert.Equal((result.Request, result.Result, result.Id), (answered.Request, answered.Result, answered.Id));
     }
 }

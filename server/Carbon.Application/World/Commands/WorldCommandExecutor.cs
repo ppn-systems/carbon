@@ -39,7 +39,7 @@ internal sealed class WorldCommandExecutor
     public WorldMutationOutcome Execute(WorldCommand command) =>
         (command.Kind != WorldCommandKind.Respawn && _handlers.IsPlayerDead(command.ConnectionId)) ||
         (IsBagCommand(command.Kind) && _handlers.IsBagFrozen(command.ConnectionId)) ||
-        (LeavesCharacter(command.Kind) && _handlers.IsBagLocked(command.ConnectionId)) ||
+        ((LeavesCharacter(command.Kind) || command.Kind == WorldCommandKind.SocketItem) && _handlers.IsBagLocked(command.ConnectionId)) ||
         (command.Kind is WorldCommandKind.HarvestProp or WorldCommandKind.CharacterRespec && _handlers.IsDueling(command.ConnectionId))
             ? new WorldMutationOutcome(OpStatus.Forbidden, 0)
             : this.Run(command);
@@ -49,7 +49,7 @@ internal sealed class WorldCommandExecutor
         WorldCommandKind.CraftRecipe or WorldCommandKind.MoveInventorySlot or WorldCommandKind.UpgradeInventoryItem or
         WorldCommandKind.DropInventoryItem or WorldCommandKind.SplitInventorySlot or WorldCommandKind.SortInventory or
         WorldCommandKind.DestroyInventoryItem or WorldCommandKind.RepairItem or WorldCommandKind.EnchantItem or
-        WorldCommandKind.CreativeSpawnItem or WorldCommandKind.CharacterRespec or
+        WorldCommandKind.SocketItem or WorldCommandKind.CreativeSpawnItem or WorldCommandKind.CharacterRespec or
         WorldCommandKind.FishingCast or WorldCommandKind.FishingReel;
 
     // Commands that move an item between the character and the ground or a structure, which are saved apart from it.
@@ -86,6 +86,8 @@ internal sealed class WorldCommandExecutor
         WorldCommandKind.RepairItem => _handlers.TryRepairItem(command.ConnectionId, command.Arg0, command.Arg1, (byte)command.Arg2, (RepairVenue)command.Arg3),
         WorldCommandKind.EnchantItem => _handlers.TryEnchantItem(
             command.ConnectionId, command.Arg0, command.Arg1, (EnchantAction)(command.Arg2 & 0xFF), command.Arg3, (byte)((command.Arg2 >> 8) & 0xFF)),
+        WorldCommandKind.SocketItem => _handlers.TrySocketItem(
+            command.ConnectionId, (SocketAction)(command.Arg2 & 0xFF), command.Arg0, (byte)((command.Arg2 >> 8) & 0xFF), command.Arg1),
         WorldCommandKind.AllocateCharacterPoint => new(
             _handlers.TryAllocateCharacterPoint(command.ConnectionId, (PointAllocationKind)command.Arg0, command.Arg1, (ushort)Math.Clamp(command.Arg2, 1, ushort.MaxValue)),
             0),
