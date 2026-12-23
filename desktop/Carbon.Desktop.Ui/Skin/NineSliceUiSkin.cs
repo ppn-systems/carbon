@@ -429,6 +429,37 @@ public sealed class NineSliceUiSkin : IDisposable
         }
     }
 
+    /// <summary>Draws a flat rectangle from the skin atlas, so it stays in the panels' batch (no extra draw call).</summary>
+    public void DrawFill(SpriteBatch spriteBatch, in RectangleF bounds, ColorRgba color)
+    {
+        ObjectDisposedException.ThrowIf(_disposed, this);
+        ArgumentNullException.ThrowIfNull(spriteBatch);
+        RectangleF body = _entries[(int)UiPanelStyle.Slot].BodySource;
+        RectangleF texel = new(MathF.Floor(body.X + (body.Width * 0.5f)), MathF.Floor(body.Y + (body.Height * 0.5f)), 1f, 1f);
+        RectangleF destination = SnapToPixels(in bounds, this.PixelScale);
+        spriteBatch.Draw(
+            _atlas,
+            new Vector2(destination.X, destination.Y),
+            texel,
+            color,
+            0f,
+            Vector2.Zero,
+            new Vector2(destination.Width, destination.Height),
+            SpriteEffects.None,
+            0f,
+            destination.Bottom,
+            0);
+    }
+
+    /// <summary>Draws a one-unit outline just inside <paramref name="bounds"/>.</summary>
+    public void DrawOutline(SpriteBatch spriteBatch, in RectangleF bounds, ColorRgba color)
+    {
+        this.DrawFill(spriteBatch, new RectangleF(bounds.X, bounds.Y, bounds.Width, 1f), color);
+        this.DrawFill(spriteBatch, new RectangleF(bounds.X, bounds.Bottom - 1f, bounds.Width, 1f), color);
+        this.DrawFill(spriteBatch, new RectangleF(bounds.X, bounds.Y + 1f, 1f, bounds.Height - 2f), color);
+        this.DrawFill(spriteBatch, new RectangleF(bounds.Right - 1f, bounds.Y + 1f, 1f, bounds.Height - 2f), color);
+    }
+
     /// <summary>Draws an ornate dialog window backdrop and frame.</summary>
     public void DrawWindow(SpriteBatch spriteBatch, in RectangleF bounds, ColorRgba frameColor, byte bodyAlpha = 246) =>
         this.DrawPanel(spriteBatch, UiPanelStyle.OrnateWindow, in bounds, new ColorRgba(UiPalette.WindowFill.R, UiPalette.WindowFill.G, UiPalette.WindowFill.B, bodyAlpha), frameColor);

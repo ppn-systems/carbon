@@ -251,6 +251,7 @@ public sealed class WorldGameplayScene : GameScene
 
         _cameraRig.Resize(context.WindowWidth, context.WindowHeight);
         DesktopInputFrame input = DesktopInputController.Poll(context.Input, _hudRenderer.Settings.SkillKeybinds);
+        _hudState.PointerDown = input.LeftMouseDown;
         if (_worldCapture is not null)
         {
             input = _worldCapture.PinInput(in input);
