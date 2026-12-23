@@ -105,6 +105,7 @@ public sealed partial class MultiplayerSession : IGameplayPacketTransport
         tcpSubs.Add(tcp.On<FishingStatus>(_fishing.OnStatus));
         tcpSubs.Add(tcp.On<QuestStatus>(this.OnQuestStatus));
         tcpSubs.Add(tcp.On<TreasureStatus>(_treasure.OnStatus));
+        tcpSubs.Add(tcp.On<WorldBossStatus>(_worldBoss.OnStatus));
         tcpSubs.Add(tcp.On<TowerStatus>(this.OnTowerStatus));
         tcpSubs.Add(tcp.On<DefenceStatus>(_defence.OnStatus));
         tcpSubs.Add(tcp.On<LightningWarning>(this.OnLightningWarning));
@@ -144,6 +145,7 @@ public sealed partial class MultiplayerSession : IGameplayPacketTransport
     {
         _fishing.Reset();
         _treasure.Reset();
+        _worldBoss.Reset();
         this.ResetSeason();
         _tower.Reset();
         _defence.Reset();
@@ -389,6 +391,7 @@ public sealed partial class MultiplayerSession : IGameplayPacketTransport
     {
         _fishing.Reset();
         _treasure.Reset();
+        _worldBoss.Reset();
         this.ResetSeason();
         _defence.Reset();
         _lightning.Reset();

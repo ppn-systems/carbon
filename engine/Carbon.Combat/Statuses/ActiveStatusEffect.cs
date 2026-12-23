@@ -34,6 +34,8 @@ namespace Carbon.Combat.Statuses;
 /// <param name="ExtinguishedByWater">Whether water removes the effect (burning).</param>
 /// <param name="IsPercentMaxHealth">Whether <paramref name="MagnitudePerStack"/> is a fraction of target max health.</param>
 /// <param name="VisualMask">Compact replicated visual effect mask (ADR-067).</param>
+/// <param name="PulseCap">The most one percent pulse takes from a target with <see cref="StatusEffectBuffer.PercentHealthBase"/>:
+/// the damage of the blow that applied the effect.</param>
 public readonly record struct ActiveStatusEffect(
     uint EffectId,
     Entity Caster,
@@ -58,7 +60,8 @@ public readonly record struct ActiveStatusEffect(
     float ViewRadiusMultiplier = 1f,
     bool ExtinguishedByWater = false,
     bool IsPercentMaxHealth = false,
-    ActorVisualEffectMask VisualMask = ActorVisualEffectMask.None)
+    ActorVisualEffectMask VisualMask = ActorVisualEffectMask.None,
+    float PulseCap = 0f)
 {
     /// <summary>
     /// Gets the strength used by <see cref="StatusStacking.Strongest"/> at one level: magnitude plus the speed, damage and

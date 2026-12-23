@@ -89,6 +89,9 @@ public enum CurrencyReason : byte
     /// <summary>Gold from the guard post of a won base defence battle (ADR-096).</summary>
     Defence = 26,
 
+    /// <summary>Faucet: a share of a defeated world boss (ADR-102).</summary>
+    WorldBoss = 27,
+
     /// <summary>Faucet: reward of a quest of the chain (ADR-107 D5).</summary>
     Quest = 29,
 

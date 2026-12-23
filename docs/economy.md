@@ -42,6 +42,8 @@ Tables in `loot.json` (keyed by `lootTableId`, themed + `generic` tags only) rol
 
 **Treasure maps** pay gold, materials and sometimes a scroll once per map, worth about 30 minutes of hunting of the same tier ([treasure.md](treasure.md), [ADR-088](adr/ADR-088-treasure-maps.md)).
 
+**The scheduled world boss** pays each qualified character once per turn, worth about 15 minutes of hunting at their level ([world-boss.md](world-boss.md), [ADR-102](adr/ADR-102-scheduled-world-boss.md)).
+
 ## 4. Crafting & Smelting (`Carbon.Items.Crafting`)
 
 Instant server-side craft on the world tick (`InventoryService.Craft` → `CraftingCheckout.TryCraft`):

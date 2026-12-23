@@ -9,6 +9,7 @@ Active design specifications, architecture decision records, balance reports, an
 - [challenge-tower.md](challenge-tower.md) — Thirty solo floors, weekly milestone rewards and arenas ([ADR-095](adr/ADR-095-challenge-tower.md)).
 - [quests.md](quests.md) — The 25-quest chain: what counts, rewards and the quest book ([ADR-107](adr/ADR-107-quest-chain.md)).
 - [fishing.md](fishing.md) — Rods, fish, bite timing, cooking and the gold limit ([ADR-083](adr/ADR-083-fishing.md)).
+- [world-boss.md](world-boss.md) — The boss every two hours: schedule, scaling, who is rewarded and what the client shows ([ADR-102](adr/ADR-102-scheduled-world-boss.md)).
 - [treasure.md](treasure.md) — Treasure maps: the circle, digging, guards, drops and value ([ADR-088](adr/ADR-088-treasure-maps.md)).
 - [seasons.md](seasons.md) — Vietnamese-calendar events: tokens, the festival shop, decorations and fireworks ([ADR-109](adr/ADR-109-seasonal-events.md)).
 - [weather.md](weather.md) — Changing weather, rain effects, lightning and shelter ([ADR-091](adr/ADR-091-weather-with-gameplay-effect.md)).

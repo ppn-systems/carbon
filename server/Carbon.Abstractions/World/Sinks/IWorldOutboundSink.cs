@@ -22,6 +22,7 @@ public interface IWorldOutboundSink :
     IPlayerTradeOutboundSink,
     IDuelOutboundSink,
     IGuildWarOutboundSink,
+    IWorldBossOutboundSink,
     IChatOutboundSink,
     ICommandOutboundSink,
     IWorldEnvironmentSink,

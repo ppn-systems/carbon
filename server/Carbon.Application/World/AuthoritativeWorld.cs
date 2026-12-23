@@ -518,6 +518,8 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             _settlements.SpawnSkyhavenHub();
         }
         _replication = new AoiReplicator(_simulation, _outbound, this.TileSize * 24f, DefaultEntityRadius, new SpawnIdentityLookup(_players, _actorsByNetworkId, _groundLoot, _projectiles, () => _itemRules, this.TickRate).Resolve);
+
+        this.PrepareWorldBossSites();
     }
 
     /// <summary>

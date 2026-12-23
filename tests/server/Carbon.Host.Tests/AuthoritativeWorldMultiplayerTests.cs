@@ -2252,6 +2252,11 @@ public sealed class AuthoritativeWorldMultiplayerTests
 
         public List<(ulong ConnectionId, float X, float Y, ulong StrikeTick)> LightningWarnings { get; } = [];
 
+        public List<(ulong ConnectionId, Carbon.Abstractions.World.Snapshots.WorldBossStatusSnapshot Status)> WorldBossStatuses { get; } = [];
+
+        public void SendWorldBossStatus(ulong connectionId, in Carbon.Abstractions.World.Snapshots.WorldBossStatusSnapshot status) =>
+            this.WorldBossStatuses.Add((connectionId, status));
+
         public void SendLightningWarning(ulong connectionId, float x, float y, ulong strikeTick) =>
             this.LightningWarnings.Add((connectionId, x, y, strikeTick));
 

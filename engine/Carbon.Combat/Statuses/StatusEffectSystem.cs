@@ -87,9 +87,16 @@ public sealed class StatusEffectSystem : ISimulationSystem
                 if (pulse.TotalMagnitude > 0f && entities.HasHealth(entity))
                 {
                     ref HealthComponent health = ref entities.GetHealth(entity);
-                    float amount = pulse.IsPercentMaxHealth
-                        ? pulse.TotalMagnitude * health.Max
-                        : pulse.TotalMagnitude;
+                    float amount = pulse.TotalMagnitude;
+                    if (pulse.IsPercentMaxHealth)
+                    {
+                        // ADR-102: the event boss's maximum grows with the crowd, so its percent damage counts from a
+                        // fixed base and never exceeds the blow that applied it.
+                        amount = pulse.IsDamage && buffer.PercentHealthBase > 0f
+                            ? MathF.Min(pulse.TotalMagnitude * buffer.PercentHealthBase, pulse.Cap)
+                            : pulse.TotalMagnitude * health.Max;
+                    }
+
                     if (!health.IsDead && pulse.IsDamage && (controlMask & CrowdControlMask.Invulnerable) == 0)
                     {
                         // ADR-029 D5: a non-lethal effect never takes the last hit point.

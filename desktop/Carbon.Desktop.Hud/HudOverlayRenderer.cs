@@ -102,6 +102,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
     private readonly BountyTrackerWidget _bountyTracker = new();
     private readonly QuestTrackerWidget _questTracker = new();
     private readonly TreasureTrackerWidget _treasureTracker = new();
+    private readonly Bosses.WorldBossWidget _worldBoss = new();
     private readonly MailIconWidget _mailIcon = new();
 
     private float _animTime;
@@ -867,6 +868,13 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
                 }
 
                 break;
+            case HudElement.WorldBoss:
+                if (f.World.WorldBoss.IsShown)
+                {
+                    Bosses.WorldBossWidget.DrawSkin(spriteBatch, _resources.UiSkin, f.ViewportWidth, this.GetWorldBossTop(f.World, f.ViewportWidth));
+                }
+
+                break;
             case HudElement.QuestTracker:
                 QuestTrackerWidget.DrawSkin(spriteBatch, _resources.UiSkin, f.World, f.ViewportWidth, this.GetQuestTrackerTop(f.World, f.ViewportWidth));
                 break;
@@ -964,7 +972,6 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
             case HudElement.StatusEffects:
                 _statusStrip.DrawGeometry(_resources.GeometryBatch, f.World, _art, f.ViewportWidth);
                 break;
-            case HudElement.TreasureTracker:
             case HudElement.DeathVeil:
                 DeathScreenWidget.DrawVeil(_resources.GeometryBatch, f.ViewportWidth, f.ViewportHeight);
                 break;
@@ -1003,6 +1010,8 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
             case HudElement.AchievementBanner:
             case HudElement.DeathScreen:
             case HudElement.InteractPrompt:
+            case HudElement.TreasureTracker:
+            case HudElement.WorldBoss:
             default:
                 break;
         }
@@ -1148,6 +1157,13 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
                 }
 
                 break;
+            case HudElement.WorldBoss:
+                if (f.World.WorldBoss is { IsShown: true } boss)
+                {
+                    _worldBoss.DrawText(spriteBatch, f.Font, in boss, DateTimeOffset.UtcNow, f.World.ChunkWorld.TileSize, f.ViewportWidth, this.GetWorldBossTop(f.World, f.ViewportWidth));
+                }
+
+                break;
             case HudElement.QuestTracker:
                 _questTracker.DrawText(spriteBatch, f.Font, f.World, f.ViewportWidth, this.GetQuestTrackerTop(f.World, f.ViewportWidth));
                 break;
@@ -1166,9 +1182,13 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
     public float GetTreasureTrackerTop(int viewportWidth) =>
         HudLayout.GetStackBottom(viewportWidth, this.Settings.ShowMinimap, _statusStrip.Rows, _minimap.ColumnInset) + HudLayout.Gap;
 
-    // The quest card moves down while a hunt's card shows above it.
-    private float GetQuestTrackerTop(IWorldReadModel world, int viewportWidth) =>
+    // The boss card sits under a hunt's card.
+    private float GetWorldBossTop(IWorldReadModel world, int viewportWidth) =>
         this.GetTreasureTrackerTop(viewportWidth) + (world.LocalTreasure.IsShown ? TreasureTrackerWidget.Height + HudLayout.Gap : 0f);
+
+    // The quest card moves down while a hunt's or the boss's card shows above it.
+    private float GetQuestTrackerTop(IWorldReadModel world, int viewportWidth) =>
+        this.GetWorldBossTop(world, viewportWidth) + (world.WorldBoss.IsShown ? Bosses.WorldBossWidget.Height + HudLayout.Gap : 0f);
 
     // The bounty rows start under the quest card.
     private float GetBountyTrackerTop(IWorldReadModel world, int viewportWidth) =>

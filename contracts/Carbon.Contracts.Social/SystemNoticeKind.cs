@@ -206,6 +206,15 @@ public enum SystemNoticeKind : byte
     /// <summary>A party request was refused (not leader, full, already in a party, blocked). Args: name, may be empty.</summary>
     PartyRefused = 84,
 
+    /// <summary>A world boss will appear (ADR-102). Args: monster id, tile X, tile Y, minutes until then.</summary>
+    WorldBossAnnounced = 85,
+
+    /// <summary>The world boss was defeated. Args: monster id.</summary>
+    WorldBossDefeated = 86,
+
+    /// <summary>The world boss left unbeaten. Args: monster id.</summary>
+    WorldBossEscaped = 87,
+
     /// <summary>A hit threw the player off their mount (ADR-105 D4). Args: none.</summary>
     Unsaddled = 93,
 

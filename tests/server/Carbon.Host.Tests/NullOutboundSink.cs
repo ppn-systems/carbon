@@ -95,6 +95,10 @@ internal sealed class NullOutboundSink : IWorldOutboundSink
     {
     }
 
+    public void SendWorldBossStatus(ulong connectionId, in Carbon.Abstractions.World.Snapshots.WorldBossStatusSnapshot status)
+    {
+    }
+
     public void SendLightningWarning(ulong connectionId, float x, float y, ulong strikeTick)
     {
     }
